@@ -1,0 +1,195 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+R version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 | meta 8.5.0 | metasens 1.5.3 
+[info] REML tau2 default threshold: 0.02239517493 
+[info] REML tau2 threshold 1e-12: 0.02239453097 
+
+[info] predict(rma REML, test='knha') PI: -0.09873025 0.5365098  (knha also changes the CI; not used for the check)
+                                    claim                                  pkg
+                         RE REML estimate                    metafor::rma REML
+                           RE DL estimate                      metafor::rma DL
+                                Egger t/z                  metafor::regtest lm
+                                  Egger p                  metafor::regtest lm
+                         Thompson-Sharp z               metafor::regtest rma z
+                         Thompson-Sharp p               metafor::regtest rma z
+                            Regtest slope                     metafor::regtest
+                         Regtest slope SE                     metafor::regtest
+                        Regtest limit est                     metafor::regtest
+                         Regtest limit lb                     metafor::regtest
+                         Regtest limit ub                     metafor::regtest
+                             Regtest tau2                     metafor::regtest
+                              Kendall tau                    metafor::ranktest
+                                Kendall p                    metafor::ranktest
+                                   T&F k0                 metafor::trimfill L0
+                                T&F SE k0                    metafor::trimfill
+                                  T&F est                    metafor::trimfill
+                                   T&F SE                    metafor::trimfill
+                                    T&F p                    metafor::trimfill
+                                 T&F tau2                    metafor::trimfill
+                                   T&F I2                    metafor::trimfill
+                         T&F k after fill                    metafor::trimfill
+                       T&F PI lb (t,43df) manual mu+-qt(.975,43)sqrt(tau2+se2)
+                                T&F PI ub                               manual
+                        meta::trimfill k0                       meta::trimfill
+ meta::trimfill est (type L, REML random)                       meta::trimfill
+                        meta::trimfill SE                       meta::trimfill
+                      meta::trimfill tau2                       meta::trimfill
+                              Selmodel mu            metafor::selmodel stepfun
+                           Selmodel mu SE                    metafor::selmodel
+                            Selmodel tau2                    metafor::selmodel
+                          Selmodel delta2                    metafor::selmodel
+                       Selmodel delta2 SE                    metafor::selmodel
+                        Selmodel LRT chi2                    metafor::selmodel
+                           Selmodel LRT p                    metafor::selmodel
+                          Selmodel logLik                    metafor::selmodel
+                  Fail-safe N (Rosenthal)                         metafor::fsn
+                                    fsn p                         metafor::fsn
+                             TES observed                         metafor::tes
+                             TES expected                         metafor::tes
+                            TES ratio O/E                         metafor::tes
+                                 TES chi2                         metafor::tes
+                                    TES p                         metafor::tes
+                           TES theta (FE)                         metafor::tes
+                          TES theta limit                         metafor::tes
+                            TES power min                         metafor::tes
+                            TES power max                         metafor::tes
+                         TES power median                         metafor::tes
+                              FE estimate                      metafor::rma FE
+                                    FE SE                              metafor
+                            PET intercept            stats::lm(te~se,w=1/se^2)
+                                   PET SE                                   lm
+                          PET p (2-sided)                                   lm
+                          PET one-sided p                                   lm
+                          PEESE intercept          stats::lm(te~se^2,w=1/se^2)
+                                 PEESE SE                                   lm
+                                  PEESE p                                   lm
+                 PET-PEESE page T&F FE k0                 metafor::trimfill FE
+                               T&F FE est                              metafor
+                                T&F FE SE                              metafor
+                                 Limit FE                                 meta
+                         RE DL est (meta)                                 meta
+                                 RE DL SE                                 meta
+                     Limit (beta0,DL) est                  metasens::limitmeta
+                                 Limit SE                             metasens
+                              Limit CI lb                             metasens
+                              Limit CI ub                             metasens
+                     RE DL PI lb (t,36df)                               manual
+                              RE DL PI ub                               manual
+                     Limit REML beta0 est                  metasens::limitmeta
+                   Limit REML betalim est                  metasens::limitmeta
+                     Limit REML mulim est                  metasens::limitmeta
+                            limit mulim p                             metasens
+              limit tau2 REML (converged)                                 meta
+                          Copas unadj est                      metasens::copas
+                           Copas unadj SE                             metasens
+                                Copas tau                             metasens
+                            Copas adj est                             metasens
+                             Copas adj SE                             metasens
+                          Copas adj CI lb                             metasens
+                          Copas adj CI ub                             metasens
+                              Copas adj p                             metasens
+                              Copas rsb p                             metasens
+                           Copas N unpubl                             metasens
+                              Copas slope                             metasens
+                   Copas page unadj PI lb                       manual t_{k-1}
+                   Copas page unadj PI ub                       manual t_{k-1}
+                   Funnel Egger intercept                   lm(yi/sei ~ 1/sei)
+                Funnel Egger intercept SE                                   lm
+                           Funnel Egger t                                   lm
+            Studies with two-sided p<0.05                               base R
+           ...of which positive direction                               base R
+             page                R   tol            diff agree
+  2.190000000e-01  2.188897743e-01 5e-04 1.102256919e-04  TRUE
+  2.140000000e-01  2.138889357e-01 5e-04 1.110643161e-04  TRUE
+  2.382000000e+00  2.382414417e+00 5e-04 4.144166026e-04  TRUE
+  2.300000000e-02  2.276419970e-02 5e-04 2.358002966e-04  TRUE
+  2.105500000e+00  2.105507002e+00 5e-05 7.002431348e-06  TRUE
+  3.520000000e-02  3.524719842e-02 5e-05 4.719842303e-05  TRUE
+  8.447000000e-01  8.446849677e-01 5e-05 1.503233593e-05  TRUE
+  4.012000000e-01  4.011788926e-01 5e-05 2.110736812e-05  TRUE
+  2.160000000e-02  2.160966788e-02 5e-05 9.667878164e-06  TRUE
+ -1.774000000e-01 -1.774416739e-01 5e-05 4.167387677e-05  TRUE
+  2.207000000e-01  2.206610096e-01 5e-05 3.899036690e-05  TRUE
+  1.520000000e-02  1.521773351e-02 5e-05 1.773351334e-05  TRUE
+  1.441000000e-01  1.441441441e-01 5e-05 4.414414414e-05  TRUE
+  2.157000000e-01  2.156881247e-01 5e-05 1.187533039e-05  TRUE
+  7.000000000e+00  7.000000000e+00 0e+00 0.000000000e+00  TRUE
+  4.039900000e+00  4.039937260e+00 5e-05 3.726004692e-05  TRUE
+  1.745000000e-01  1.744711721e-01 5e-05 2.882794529e-05  TRUE
+  4.840000000e-02  4.843172197e-02 5e-05 3.172197226e-05  TRUE
+  3.000000000e-04  3.152742480e-04 5e-05 1.527424803e-05  TRUE
+  2.450000000e-02  2.445570570e-02 5e-05 4.429430180e-05  TRUE
+  2.880100000e+01  2.880095496e+01 5e-03 4.503712985e-05  TRUE
+  4.400000000e+01  4.400000000e+01 0e+00 0.000000000e+00  TRUE
+ -1.560000000e-01 -1.556838071e-01 5e-04 3.161928972e-04  TRUE
+  5.050000000e-01  5.046261512e-01 5e-04 3.738487878e-04  TRUE
+  7.000000000e+00  7.000000000e+00 0e+00 0.000000000e+00  TRUE
+  1.725000000e-01  1.725170625e-01 5e-05 1.706251838e-05  TRUE
+  4.880000000e-02  4.878613491e-02 5e-05 1.386508872e-05  TRUE
+  2.540000000e-02  2.544566229e-02 5e-05 4.566229088e-05  TRUE
+  1.944010000e-01  1.944015385e-01 5e-06 5.385145562e-07  TRUE
+  7.978340000e-02  7.978348147e-02 5e-06 8.147012341e-08  TRUE
+  1.662260000e-02  1.662262971e-02 5e-07 2.971243566e-08  TRUE
+  7.643940000e-01  7.643952430e-01 5e-06 1.243029452e-06  TRUE
+  5.989370000e-01  5.989381990e-01 5e-06 1.198974709e-06  TRUE
+  1.170530000e-01  1.170527275e-01 5e-06 2.725175407e-07  TRUE
+  7.323000000e-01  7.322532918e-01 5e-05 4.670817264e-05  TRUE
+ -1.009010000e+01 -1.009007604e+01 5e-05 2.395685921e-05  TRUE
+  3.930000000e+02  3.930000000e+02 0e+00 0.000000000e+00  TRUE
+  1.040000000e-08  1.038344757e-08 5e-11 1.655242509e-11  TRUE
+  7.000000000e+00  7.000000000e+00 0e+00 0.000000000e+00  TRUE
+  4.808000000e+00  4.808022662e+00 5e-05 2.266182617e-05  TRUE
+  1.455900000e+00  1.455899960e+00 5e-05 4.021460187e-08  TRUE
+  1.148600000e+00  1.148575860e+00 5e-05 2.413951253e-05  TRUE
+  1.419000000e-01  1.419237352e-01 5e-05 2.373520488e-05  TRUE
+  1.858000000e-01  1.857602036e-01 5e-05 3.979635321e-05  TRUE
+  1.745000000e-01  1.745326124e-01 5e-05 3.261242741e-05  TRUE
+  5.730000000e-02  5.734934893e-02 5e-05 4.934892772e-05  TRUE
+  4.582000000e-01  4.582346010e-01 5e-05 3.460101146e-05  TRUE
+  9.700000000e-02  9.696476193e-02 5e-05 3.523806943e-05  TRUE
+  1.860000000e-01  1.857602036e-01 5e-04 2.397963532e-04  TRUE
+  3.700000000e-02  3.730330081e-02 5e-04 3.033008147e-04  TRUE
+  5.000000000e-03  5.037323075e-03 5e-04 3.732307546e-05  TRUE
+  8.600000000e-02  8.590232661e-02 5e-04 9.767339314e-05  TRUE
+  9.540000000e-01  9.535722843e-01 5e-04 4.277157266e-04  TRUE
+  4.768000000e-01  4.767861421e-01 5e-04 1.385786330e-05  TRUE
+  1.200000000e-01  1.200807647e-01 5e-04 8.076466431e-05  TRUE
+  5.200000000e-02  5.190339892e-02 5e-04 9.660108000e-05  TRUE
+  2.700000000e-02  2.668809702e-02 5e-04 3.119029823e-04  TRUE
+  7.000000000e+00  7.000000000e+00 0e+00 0.000000000e+00  TRUE
+  1.560000000e-01  1.555995779e-01 5e-04 4.004221003e-04  TRUE
+  3.600000000e-02  3.643512428e-02 5e-04 4.351242781e-04  TRUE
+  1.860000000e-01  1.857602036e-01 5e-04 2.397963532e-04  TRUE
+  2.140000000e-01  2.138889357e-01 5e-04 1.110643161e-04  TRUE
+  4.700000000e-02  4.712263944e-02 5e-04 1.226394375e-04  TRUE
+  8.800000000e-02  8.814145458e-02 5e-04 1.414545778e-04  TRUE
+  7.800000000e-02  7.801516037e-02 5e-04 1.516036583e-05  TRUE
+ -6.500000000e-02 -6.476544999e-02 5e-04 2.345500127e-04  TRUE
+  2.410000000e-01  2.410483591e-01 5e-04 4.835914294e-05  TRUE
+ -6.800000000e-02 -6.754875223e-02 5e-04 4.512477693e-04  TRUE
+  4.950000000e-01  4.953266236e-01 5e-04 3.266235986e-04  TRUE
+  9.657640000e-02  9.657643207e-02 5e-07 3.206977570e-08  TRUE
+  6.227500000e-02  6.227496796e-02 5e-07 3.203809565e-08  TRUE
+  8.713670000e-02  8.713665402e-02 5e-07 4.597700735e-08  TRUE
+  1.950000000e-02  1.949663054e-02 5e-05 3.369455305e-06  TRUE
+  2.239450000e-02  2.239453097e-02 5e-08 3.097238122e-08  TRUE
+  2.190000000e-01  2.188897743e-01 5e-04 1.102256919e-04  TRUE
+  4.900000000e-02  4.939579453e-02 5e-04 3.957945328e-04  TRUE
+  1.500000000e-01  1.496501752e-01 5e-04 3.498248204e-04  TRUE
+  1.801222895e-01  1.801222895e-01 1e-09 1.387778781e-16  TRUE
+  5.004405869e-02  5.004405869e-02 1e-09 2.775557562e-17  TRUE
+  8.203773685e-02  8.203773685e-02 1e-09 1.942890293e-16  TRUE
+  2.782068422e-01  2.782068422e-01 1e-09 1.110223025e-16  TRUE
+  3.191065732e-04  3.191065732e-04 1e-09 5.475220971e-18  TRUE
+  1.141623567e-01  1.141623567e-01 1e-07 6.813993814e-15  TRUE
+  3.501457732e+00  3.501457732e+00 1e-07 3.508304758e-14  TRUE
+  2.839050350e-01  2.839050350e-01 1e-08 1.988409437e-13  TRUE
+ -1.010000000e-01 -1.007208497e-01 5e-04 2.791503258e-04  TRUE
+  5.390000000e-01  5.385003983e-01 5e-04 4.996017095e-04  TRUE
+  9.020000000e-01  9.019326539e-01 5e-04 6.734614460e-05  TRUE
+  3.790000000e-01  3.785792462e-01 5e-04 4.207538495e-04  TRUE
+  2.380000000e+00  2.382414417e+00 5e-03 2.414416603e-03  TRUE
+  7.000000000e+00  7.000000000e+00 0e+00 0.000000000e+00  TRUE
+  7.000000000e+00  7.000000000e+00 0e+00 0.000000000e+00  TRUE
+
+AGREE 92 of 92 
