@@ -19,6 +19,13 @@ test('HTA: Run DSA fills the tornado table, and names dominance instead of an IC
   await expect(page.locator('#dsa-results-body')).not.toContainText(/\b0\.00\b/);
   await expect(page.locator('#dsa-note')).toContainText('no ICER');
   await expect(page.locator('#dsa-note')).toContainText('its limits if uniform');
+  await page.evaluate(() => {
+    window.app.project.parameters.c_progressed = { value: 500 };
+    window.app.project.parameters.p_progression_drugA = { value: 0.2, distribution: { type: 'uniform', min: 0.1, max: 0.4 } };
+  });
+  await run();
+  await expect(rows.filter({ hasText: 'p_progression_drugA' })).toContainText('saved per QALY lost');
+  await expect(page.locator('#dsa-note')).toContainText('above the threshold');
   await page.evaluate(() => window.app.loadDemoModel());   // the note goes with the table it describes
   await expect(rows).toHaveCount(0);
   await expect(page.locator('#dsa-note')).toHaveText('');

@@ -1216,7 +1216,7 @@ class HTAApp {
 
         // Populate table
         const tbody = document.getElementById('dsa-results-body');
-        const cell = (value, noIcer) => Number.isFinite(value) ? value.toFixed(2) : this.escapeHTML(String(noIcer || '-').replace(/_/g, ' '));
+        const cell = (value, noIcer, savings) => Number.isFinite(value) ? value.toFixed(2) + (savings ? ' saved per QALY lost' : '') : this.escapeHTML(String(noIcer || '-').replace(/_/g, ' '));
         let html = '';
         params.forEach((p, i) => {
             html += `
@@ -1224,8 +1224,8 @@ class HTAApp {
                     <td>${i + 1}</td>
                     <td class="mono">${this.escapeHTML(p.parameter)}</td>
                     <td class="mono">${p.baseValue.toFixed(4)}</td>
-                    <td class="mono">${cell(p.lowResult, p.lowNoIcer)}</td>
-                    <td class="mono">${cell(p.highResult, p.highNoIcer)}</td>
+                    <td class="mono">${cell(p.lowResult, p.lowNoIcer, p.lowSavings)}</td>
+                    <td class="mono">${cell(p.highResult, p.highNoIcer, p.highSavings)}</td>
                     <td class="mono" style="font-weight: 600;">${cell(p.swing)}</td>
                 </tr>
             `;
@@ -1238,7 +1238,9 @@ class HTAApp {
             const none = r.baselineNoIcer || r.parameters.some(p => p.lowNoIcer || p.highNoIcer);
             note.textContent = `Low and high are the 2.5th and 97.5th percentiles of the parameter's distribution (its limits if uniform), or the base value ` +
                 `±${pct}% where it has none or not a valid one.` + (none ? ' Where the strategy is dominant or dominated there is no ICER: the reason is shown ' +
-                'instead, there is no bar, and Net Monetary Benefit is the better metric for this model.' : '');
+                'instead, there is no bar, and Net Monetary Benefit is the better metric for this model.' : '') +
+                (r.baselineSavings || r.parameters.some(p => p.lowSavings || p.highSavings) ? ' "Saved per QALY lost": the strategy is less costly ' +
+                'and less effective, so it is cost-effective when the figure is above the threshold, not below it.' : '');
         }
 
         // Render tornado chart
@@ -1256,8 +1258,10 @@ class HTAApp {
         // Prepare data - params should be in reverse order for tornado (most influential at top)
         const reversed = [...params].reverse();
         const labels = reversed.map(p => p.parameter);
-        const lowDeltas = reversed.map(p => Number.isFinite(p.lowResult - baseline) ? p.lowResult - baseline : null);
-        const highDeltas = reversed.map(p => Number.isFinite(p.highResult - baseline) ? p.highResult - baseline : null);
+        // No bar where there is no ICER, or where it means the opposite of the base case's (saved per QALY lost)
+        const delta = (value, savings) => Number.isFinite(value - baseline) && !!savings === !!this.dsaResults?.baselineSavings ? value - baseline : null;
+        const lowDeltas = reversed.map(p => delta(p.lowResult, p.lowSavings));
+        const highDeltas = reversed.map(p => delta(p.highResult, p.highSavings));
 
         this.charts.tornado = new Chart(ctx, {
             type: 'bar',

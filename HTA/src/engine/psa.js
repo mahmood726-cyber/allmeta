@@ -1291,7 +1291,12 @@ class DSAEngine {
             // Restore original value
             project.parameters[paramId].value = originalValue;
 
-            const swing = Math.abs(highOutcome - lowOutcome);   // NaN when either end has no ICER
+            // An ICER of a less costly, less effective strategy is money saved per QALY lost: high is good, so it
+            // cannot be subtracted from an ICER of a more costly, more effective one.
+            const lowSavings = outcomeMetric === 'icer' && this.isSavingsIcer(lowRun);
+            const highSavings = outcomeMetric === 'icer' && this.isSavingsIcer(highRun);
+            const swing = lowSavings === highSavings
+                ? Math.abs(highOutcome - lowOutcome) : NaN;   // NaN also when either end has no ICER
             results.push({
                 parameter: paramId,
                 label: param.label || paramId,
@@ -1305,6 +1310,8 @@ class DSAEngine {
                 // set only where the ICER does not exist at that end ('dominant', 'dominated', ...)
                 lowNoIcer: outcomeMetric === 'icer' ? this.noIcerReason(lowRun) : null,
                 highNoIcer: outcomeMetric === 'icer' ? this.noIcerReason(highRun) : null,
+                lowSavings: lowSavings,
+                highSavings: highSavings,
                 swing: swing,
                 // Legacy property names for backward compatibility
                 lowOutcome: lowOutcome,
@@ -1330,12 +1337,19 @@ class DSAEngine {
         return {
             baseline: baselineIcer,
             baselineNoIcer: base,
+            baselineSavings: outcomeMetric === 'icer' && this.isSavingsIcer(baseline),
             percentageRange: percentageRange,
             metric: outcomeMetric,
             wtp: resolvedWtp,
             parameters: results,
             topParameters: results.slice(0, 10)  // Top 10 most influential
         };
+    }
+
+    /** True when the ICER is a saving per QALY lost (less costly and less effective, the south-west quadrant). */
+    isSavingsIcer(results) {
+        const comp = results?.incremental?.comparisons?.[0];
+        return typeof comp?.icer === 'number' && comp.incremental_qalys < 0;
     }
 
     /** Why the first comparison has no ICER ('dominant', 'dominated', ...), or null when it has one. */

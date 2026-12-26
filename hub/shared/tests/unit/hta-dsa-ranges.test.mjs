@@ -91,6 +91,21 @@ test('a dominant or dominated end is not reported as an ICER of 0', () => {
   assert.equal(r.parameters.at(-1).lowNoIcer, 'dominant');   // unchanged at both ends: last
 });
 
+test('an ICER of a less costly, less effective end is marked and not subtracted from an ordinary one', () => {
+  const { DSAEngine } = load();
+  const project = demo();
+  project.parameters.c_drugA.value = 1500;
+  project.parameters.c_progressed = { value: 500 };
+  project.parameters.p_progression_drugA = { value: 0.2, distribution: { type: 'uniform', min: 0.1, max: 0.4 } };
+  const r = new DSAEngine().run(project, {}, {}, { metric: 'icer' });
+  const p = r.parameters.find(x => x.parameter === 'p_progression_drugA');
+  assert.equal(p.lowSavings, false);
+  assert.equal(p.highSavings, true);
+  near(p.lowResult, 2681.792901005); near(p.highResult, 85.8943770429);   // the same cohort model in R
+  assert.ok(Number.isNaN(p.swing), `swing ${p.swing}`);
+  assert.equal(new DSAEngine().run(project, {}, {}, { metric: 'nmb' }).parameters.every(x => Number.isFinite(x.swing) && !x.highSavings), true);
+});
+
 test('threshold search treats a dominated strategy as not cost-effective', () => {
   const { DSAEngine } = load();
   const project = demo();
