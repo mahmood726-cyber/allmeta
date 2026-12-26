@@ -75,3 +75,15 @@ test("data that cannot be planned gives a message, not an empty panel", async ({
   await expect(page.locator("#plan")).toHaveCount(0); expect((await page.locator("#out").innerText()).length).toBeGreaterThan(40);
   await page.locator("#data").fill("study,effect,se\nS1,0.2,0.1\n"); await page.locator("#go-plan").click(); expect((await page.locator("#out").innerText()).length).toBeGreaterThan(40); expect(bad).toEqual([]);
 });
+
+test("the other checks of the page work next to the plan, and those that show estimates wait until it has been run", async ({ page }) => {
+  const bad = watch(page); await planFor(page, "binary-bcg");
+  await expect(page.locator("#sc")).toBeVisible(); await expect(page.locator("#cf")).toHaveCount(0); await expect(page.locator("#wc")).toHaveCount(0);
+  await item(page, "main").getByLabel("Effect measure").selectOption("RR"); await page.locator("#plan-run").click(); await page.locator("#plan-run").click();
+  await expect(page.locator("#cf")).toHaveCount(1); await expect(page.locator("#wc")).toHaveCount(1); await expect(page.locator("#out")).toContainText("use the standard analysis (RR,");
+  const older = await page.evaluate(() => document.getElementById("data").value.trim().split("\n").slice(0, -1).join("\n"));
+  await page.locator("#wc-old").fill(older); await page.locator("#wc-go").click(); await expect(page.locator("#wc-out")).toContainText("0.489");
+  await page.locator("#cf-go").click(); await expect(page.locator("#cf-out p").first()).toBeVisible({ timeout: 30000 });
+  await planFor(page, "network"); await page.locator("#plan-run").click(); await expect(page.locator("#plan-status")).toContainText("Done"); await expect(page.locator("#cf, #wc, #sc")).toHaveCount(0);
+  expect(bad).toEqual([]);
+});
