@@ -1886,14 +1886,15 @@ class AdvancedFeaturesUI {
         }
 
         try {
+            // First of all: reading the rows can throw, and the table of an earlier run must not stay on screen
+            this.showPanel('cnma-results', false);
+            this.showPanel('cnma-prediction', false);
+
             const nmaData = this.getNMADataFromInputs();
             if (!nmaData || nmaData.length < 2) {
                 this.app.showToast('Enter NMA study-arm rows first', 'warning');
                 return;
             }
-
-            this.showPanel('cnma-results', false);
-            this.showPanel('cnma-prediction', false);
 
             const byStudy = {};
             nmaData.forEach(row => {
@@ -1930,18 +1931,17 @@ class AdvancedFeaturesUI {
                 throw new Error(`studies with more than two arms are not supported here (${multiArm.slice(0, 5).join(', ')}). No result is shown.`);
             }
 
-            let cnmaData = [];
-            Object.values(byStudy).forEach(arms => {
-                if (arms.length < 2) return;
-                const base = arms[0];
-                const comp = arms[1];
-                cnmaData.push({
-                    yi: comp.effect - base.effect,
-                    vi: Math.pow(comp.se, 2) + Math.pow(base.se, 2),
-                    treat1Components: this.parseComponentLabel(base.treatment),
-                    treat2Components: this.parseComponentLabel(comp.treatment)
-                });
-            });
+            // The rows are arms (n with events, or n, mean and sd), so each study's contrast comes from the Network MA
+            // engine: log odds ratio, or Hedges' g for a continuous outcome. (The rows have no effect or se of their own.)
+            const outcomeType = this.synthesis?.value('nma-outcome', 'binary') || 'binary';
+            const network = new NetworkMetaAnalysis({ outcomeType });
+            network.setData(nmaData, outcomeType);
+            const cnmaData = network.contrasts.map(c => ({
+                yi: c.effect,
+                vi: c.variance,
+                treat1Components: this.parseComponentLabel(c.treatment1),
+                treat2Components: this.parseComponentLabel(c.treatment2)
+            }));
 
             // Arms are never compared across studies: a study contributes only if it has two arms.
             if (cnmaData.length === 0) {
@@ -1951,24 +1951,28 @@ class AdvancedFeaturesUI {
 
             const model = document.getElementById('cnma-model')?.value || 'additive';
             const results = engine.componentNMA(cnmaData, { model, inactive });
+            if (!(results.componentEffects || []).every(e => Number.isFinite(e.estimate) && Number.isFinite(e.se))) {
+                throw new Error('the fit did not give finite estimates. No result is shown.');
+            }
             this.cnmaLatest = results;
             this.showPanel('cnma-results', true);
+            const scale = outcomeType === 'binary' ? 'log odds ratio' : "standardised mean difference (Hedges' g)";
+            this.setText('cnma-scale-note', `Effects are on the ${scale} scale: the change when the component is added. ` +
+                `Random effects (DerSimonian-Laird), tau² = ${this.formatNum(results.tau2, 4)}, ${results.nStudies} two-arm studies.`);
 
             const effectsBody = document.getElementById('cnma-effects-body');
             if (effectsBody) {
-                const totalContribution = Math.max(
-                    1e-12,
-                    (results.componentEffects || []).reduce((sum, effect) => sum + Math.abs(effect.estimate), 0)
-                );
-                effectsBody.innerHTML = (results.componentEffects || []).map(effect => `
+                const row = (name, effect) => `
                     <tr>
-                        <td>${this.escapeHTML(effect.component)}</td>
+                        <td>${this.escapeHTML(name)}</td>
                         <td>${this.formatNum(effect.estimate)}</td>
                         <td>${this.formatNum(effect.ci[0])} to ${this.formatNum(effect.ci[1])}</td>
                         <td>${this.formatNum(effect.pValue, 4)}</td>
-                        <td>${this.formatNum(100 * Math.abs(effect.estimate) / totalContribution, 1)}%</td>
+                        <td>${this.formatNum(effect.se)}</td>
                     </tr>
-                `).join('');
+                `;
+                effectsBody.innerHTML = (results.componentEffects || []).map(effect => row(effect.component, effect)).join('') +
+                    (results.interactionEffects || []).map(effect => row(`${effect.components.join(' × ')} (interaction)`, effect)).join('');
             }
 
             const compSelect = document.getElementById('cnma-components-select');
