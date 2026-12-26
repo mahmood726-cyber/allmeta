@@ -65,3 +65,17 @@ test('the three buttons do not carry the "Journal-backed" badge', () => {
   for (const m of ['fragilityIndex', 'reverseFragilityIndex', 'nmaFragilityIndex']) assert.ok(block.includes(`method === '${m}'`), m);
   assert.match(block, /label: 'Own heuristic'/);
 });
+
+// The build source (IPD-Meta-Pro/dev/modules) must not bring the old counts back. It still writes the normal tail as
+// 1 - jStat.normal.cdf(), as the rest of that module does; apart from that its functions are the page's.
+test('the build modules carry the same three functions, button labels and badge as the page', () => {
+  const read = name => readFileSync(new URL('../../../../IPD-Meta-Pro/dev/modules/' + name, import.meta.url), 'utf8');
+  const module = read('02_22_beyond-r40.js'), badge = read('02_22a_method-confidence-ui.js');
+  const part = (text, from, to) => { const i = text.indexOf(from); assert.ok(i > 0, from); return text.slice(i, text.indexOf(to, i)); };
+  const plain = text => text.replace(/\(1 - jStat\.normal\.cdf\((.*), 0, 1\)\)/g, 'AlmTail.pnormUpper($1)').replace(/\s+/g, ' ');
+  for (const [from, to] of [['    nmaFragilityIndex: function', '    // Feature 32:'], ['    fragilityIndex: function', '    // Feature 39:'],
+    ["        if (method === 'nmaFragilityIndex') {", "            return;"]]) assert.equal(plain(part(module, from, to)), plain(part(html, from, to)));
+  assert.doesNotMatch(module, />31\. NMA Fragility Index<|>37\. Fragility Index<|>38\. Reverse Fragility</);
+  const block = "if (method === 'fragilityIndex' ||", end = "tier: 'journal-backed'";
+  assert.equal(part(badge, block, end), part(html, block, end));
+});

@@ -71,3 +71,15 @@ test('nma-pro MAIC: the built-in demonstration is matched and says that its data
   assert.ok(r.effectiveESS < r.originalESS - 1);
   assert.match(html, /do not report these numbers/);
 });
+
+// Second check: the last Newton step was refused when rounding kept the criterion from falling, and a target with good
+// overlap was then reported as "No weights match all target means at once".
+test('nma-pro MAIC: every target inside the data is matched', () => {
+  const patients = Array.from({ length: 137 }, (_, i) => ({ arm: i % 2 ? 'A' : 'P', age: 40 + (i * 37 % 101) * 0.45, male: i * 7 % 10 < 7 ? 1 : 0, outcome: i * 11 % 5 < 2 ? 1 : 0 }));
+  const refused = [];
+  for (let meanAge = 46; meanAge <= 80; meanAge++) for (const propMale of [0.52, 0.6, 0.7, 0.8, 0.85, 0.9]) {
+    const r = M.analyze({ treatment: 'A', comparator: 'P', patients }, { meanAge, propMale }, { effectMeasure: 'RD' });
+    if (!r.applicable || !r.covariateBalance.every(c => c.balanced)) refused.push([meanAge, propMale]);
+  }
+  assert.deepEqual(refused, []);
+});

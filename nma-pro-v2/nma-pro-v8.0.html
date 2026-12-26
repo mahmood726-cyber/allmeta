@@ -4992,7 +4992,7 @@ if(!k||Math.max(...g.map(Math.abs))<1e-9){matched=true;break;}
 const H=g.map((gj,j)=>g.map((gl,l)=>cur.w.reduce((s,w,i)=>s+w*Z[i][j]*Z[i][l],0)-gj*gl));
 let step;try{const inv=Matrix.inverse(H);step=inv.map(r=>r.reduce((s,v,l)=>s+v*g[l],0));}catch(_e){break;}
 let t=1,next=null;
-for(let h=0;h<40;h++,t/=2){const a=alpha.map((v,j)=>v-t*step[j]);const c=fit(a);if(Number.isFinite(c.f)&&c.f<=cur.f){next={a,c};break;}}
+for(let h=0;h<40;h++,t/=2){const a=alpha.map((v,j)=>v-t*step[j]);const c=fit(a);if(Number.isFinite(c.f)&&c.f<=cur.f+1e-12){next={a,c};break;}/* 1e-12: at the minimum the last step may not lower f by more than rounding */}
 if(!next)break;
 alpha=next.a;cur=next.c;
 }
