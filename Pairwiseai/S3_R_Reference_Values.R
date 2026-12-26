@@ -22,7 +22,7 @@ library(metafor)
 library(meta)
 
 # Open output file (use absolute path)
-sink("C:/Truthcert1/S3_R_Reference_Values.txt")
+sink("S3_R_Reference_Values.txt")
 
 cat("TruthCert-PairwisePro R Reference Values\n")
 cat("Generated:", format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "\n")
