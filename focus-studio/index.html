@@ -551,6 +551,7 @@
           { id: crypto.randomUUID(), title: "Polish one project end-to-end", tag: "build", done: false }
         ],
         activeTaskId: null,
+        blockMinutes: null, // length the running block started with, if the setting was changed since
         log: []
       };
 
@@ -590,6 +591,9 @@
           }
           return out;
         }
+        // A null default is a slot filled later (active task id, last tick time):
+        // typeof null is "object", so the check below would drop every saved value.
+        if (def === null) return (typeof got === "string" || Number.isFinite(got)) ? got : def;
         // Primitive: keep the saved value only if it's the same primitive type.
         return (typeof got === typeof def) ? got : def;
       }
@@ -657,6 +661,7 @@
         state.mode = mode;
         if (shouldReset) {
           state.remaining = state.durations[mode] * 60;
+          state.blockMinutes = null;
           state.running = false;
           state.lastTick = null;
         }
@@ -688,15 +693,16 @@
         }
       }
 
-      function finishTimer() {
+      function finishTimer(endedAt) {
         state.running = false;
         state.lastTick = null;
         if (state.mode === "focus") {
           state.sessionsCompleted += 1;
           state.log.unshift({
             id: crypto.randomUUID(),
-            completedAt: new Date().toISOString(),
-            minutes: state.durations.focus,
+            // A block that ran out while the page was closed is dated when it ran out, not at reopening.
+            completedAt: new Date(endedAt || Date.now()).toISOString(),
+            minutes: state.blockMinutes || state.durations.focus,
             taskTitle: activeTask() ? activeTask().title : "Untargeted focus block"
           });
           state.log = state.log.slice(0, 20);
@@ -705,6 +711,7 @@
         const next = nextMode();
         state.mode = next;
         state.remaining = state.durations[next] * 60;
+        state.blockMinutes = null;
         persistAndRender();
       }
 
@@ -718,10 +725,11 @@
         if (elapsed <= 0) {
           return;
         }
+        const endedAt = lastTick + state.remaining * 1000;
         state.lastTick = now;
         state.remaining = Math.max(0, state.remaining - elapsed);
         if (state.remaining <= 0) {
-          finishTimer();
+          finishTimer(endedAt);
           return;
         }
         persistAndRender(false);
@@ -744,6 +752,7 @@
         state.running = false;
         state.lastTick = null;
         state.remaining = state.durations[state.mode] * 60;
+        state.blockMinutes = null;
         persistAndRender();
       }
 
@@ -751,6 +760,9 @@
         const numeric = Number(value);
         if (!Number.isFinite(numeric) || numeric < 1) {
           return;
+        }
+        if (state.mode === mode) {
+          state.blockMinutes = state.running ? (state.blockMinutes || state.durations[mode]) : null;
         }
         state.durations[mode] = Math.round(numeric);
         if (state.mode === mode && !state.running) {
