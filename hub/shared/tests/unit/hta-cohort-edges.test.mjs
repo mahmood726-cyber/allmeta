@@ -34,6 +34,14 @@ test('a dead state without a utility gives no QALYs; other states without one st
   close(r.total_qalys, alive(0.2));
 });
 
+test('a dead state called "Died" or "Deceased" is dead too (it gave a QALY and a life-year for every year)', () => {
+  for (const label of ['Died', 'Deceased']) {
+    const r = new MarkovEngine().run(project({ die: { from: 'well', to: 'dead', probability: 0.2 }, stay: { from: 'well', to: 'well', probability: 'complement' } }, { label }));
+    close(r.total_qalys, 0.8 * alive(0.2));
+    close(r.life_years, alive(0.2));
+  }
+});
+
 test('a second complement transition from one state is reported', () => {
   const p = project({ stay: { from: 'well', to: 'well', probability: 'C' }, die: { from: 'well', to: 'dead', probability: 'complement' } }, { utility: 0 });
   const r = new MarkovEngine().run(p);

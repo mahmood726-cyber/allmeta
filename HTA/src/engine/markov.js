@@ -567,7 +567,7 @@ class MarkovEngine {
             // Get utility for this state: 1 when none is given, but 0 for an absorbing dead state (it gave the dead
             // a full QALY a year while their life-years were rightly 0)
             const label = String(state.label || stateId).toLowerCase();
-            const appearsDead = label.includes('dead') || label.includes('death');
+            const appearsDead = /dead|death|\bdied\b|deceased/.test(label);
             let utility = state.type === 'absorbing' && appearsDead ? 0 : 1;
             if (typeof state.utility === 'number') {
                 utility = state.utility;
