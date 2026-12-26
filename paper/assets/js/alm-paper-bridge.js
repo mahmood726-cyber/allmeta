@@ -84,19 +84,21 @@
   }
 
   // The study bus holds whatever was shared last, which need not be the studies behind the pooled
-  // result. Its heterogeneity is used only when the number of studies agrees and the studies pool to
-  // (about) the pooled result: inside that result's own 95% CI.
+  // result. Its heterogeneity is used only when the number of studies agrees and pooling them (common
+  // effect, or random effects with any of the tau² estimators the pages offer) gives the pooled result
+  // itself. Lying inside its CI is not enough: two outcomes of the same trials often do.
   function sameAnalysis(pooled, studies) {
     if (!global.AlmMaCore || !studies || studies.length < 2) return false;
     if (pooled.k != null && Number(pooled.k) !== studies.length) return false;
-    var lo = pooled.ciLo != null ? pooled.ciLo : pooled.ciLow, hi = pooled.ciHi != null ? pooled.ciHi : pooled.ciHigh;
-    if (lo == null || hi == null) return true;
-    try {
-      var mu = global.AlmMaCore.pool(studies.map(function (s) { return s.est; }), studies.map(function (s) { return s.se * s.se; }), { method: "REML" }).mu;
-      if (mu == null || !isFinite(mu)) return true;
-      var m = pooled.scale === "ratio" && lo > 0 ? Math.exp(mu) : mu;
-      return m >= lo && m <= hi;
-    } catch (e) { return false; }
+    var num = function (a, b) { return a != null ? Number(a) : b != null ? Number(b) : NaN; };
+    var tx = pooled.scale === "ratio" ? Math.log : Number;
+    var est = tx(num(pooled.pointEstimate, pooled.estimate));
+    var width = tx(num(pooled.ciHi, pooled.ciHigh)) - tx(num(pooled.ciLo, pooled.ciLow));
+    if (!isFinite(est) || !(width > 0)) return false;
+    var yi = studies.map(function (s) { return s.est; }), vi = studies.map(function (s) { return s.se * s.se; });
+    return ["REML", "PM", "DL", "FE", "ML", "HE", "HS", "SJ"].some(function (m) {
+      try { return Math.abs(global.AlmMaCore.pool(yi, vi, { method: m }).mu - est) <= 0.005 * width; } catch (e) { return false; }
+    });
   }
 
   function buildState() {
