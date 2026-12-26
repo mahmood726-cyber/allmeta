@@ -72,3 +72,15 @@ test('the printed z stands to the right of every point, also when the largest re
     assert.ok(labels.length && Math.min(...labels) > right, `label starts at ${Math.min(...labels)}, points reach ${right}`);
   }
 });
+
+test('a design far more precise than the rest keeps its z, and one without indirect evidence still has none', () => {
+  // By hand: direct 0.1 (SE se), indirect A-C + C-B = 0.6 - 0.1 = 0.5 (variance 0.02): z = -0.4 / sqrt(0.02 + se^2).
+  for (const se of [1e-6, 1e-5, 1e-4, 1e-3, 0.05]) {
+    const got = zs(draw([['A', 'B', 0.1, se], ['B', 'C', 0.1, 0.1], ['A', 'C', 0.6, 0.1]], 1)).map(Number), hand = 0.4 / Math.sqrt(0.02 + se * se);
+    got.forEach((v, i) => assert.ok(Math.abs(Math.abs(v) - hand) < 0.006, `SE ${se}, design ${i}: z ${v}, by hand ${hand}`));
+    assert.ok(got[0] < 0, `SE ${se}: ${got[0]}`);
+  }
+  // A-B lies on no loop although the network has one
+  const svg = draw([['A', 'B', 0.1, 1e-6], ['B', 'C', 0.1, 0.1], ['B', 'D', 0.4, 0.1], ['C', 'D', 0.1, 0.1]], 1);
+  assert.equal(zs(svg)[0], 'n/a'); assert.ok(zs(svg).slice(1).every(v => v !== 'n/a'));
+});

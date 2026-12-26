@@ -527,6 +527,7 @@
     var P = prepare(s), x = P.x, sc = P.sc;
     if (x.some(function (v) { return v < 0; })) throw new Error("Box-Cox needs non-negative values");
     var pairs = sc === "S3" ? [[0, 4], [1, 3]] : [[0, 2]], mi = sc === "S3" ? 2 : 1;
+    if (pairs.some(function (pr) { return x[pr[0]] === x[mi] && x[pr[1]] === x[mi]; })) throw new Error("both quartiles (or both extremes) equal the median: the Box-Cox criterion is 0/0 and estmeansd stops");
     // The lower quantile at the median makes the criterion infinite at every lambda; every upper quantile at the median
     // makes it constant. optimize() then ends at an arbitrary lambda, which estmeansd reports; so does the page, flagged.
     if (pairs.some(function (pr) { return x[pr[0]] === x[mi]; }) || pairs.every(function (pr) { return x[pr[1]] === x[mi]; })) {

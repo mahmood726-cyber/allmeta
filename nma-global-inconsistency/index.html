@@ -296,6 +296,20 @@ C, D, -0.35, 0.14, CD</textarea>
       return { beta, fit: fit_, Q, df, I2, tau2, trts, designs, nBasic, X, inv };
     }
 
+    // The estimate of a design's comparison from all other designs, or null when they do not connect its two treatments.
+    function indirect(rows, dRows) {
+      const a = dRows[0].A, b = dRows[0].B, others = rows.filter((r) => !dRows.includes(r)), seen = new Set([a]);
+      for (let grew = true; grew;) {
+        grew = false;
+        for (const r of others) if (seen.has(r.A) !== seen.has(r.B)) { seen.add(r.A); seen.add(r.B); grew = true; }
+      }
+      if (!seen.has(b)) return null;
+      const f = fit(others.filter((r) => seen.has(r.A)), a, false);
+      if (!f) return null;
+      const j = f.trts.indexOf(b) - 1;
+      return { est: -f.beta[j], v: f.inv[j][j] };   // beta is b minus the reference a in the sign of this parametrisation
+    }
+
     // Accurate chi-square CDF = regularised lower incomplete gamma
     // P(k/2, x/2) (Numerical Recipes gammp; ~1e-14). Replaces a
     // Wilson-Hilferty approximation that was notably inaccurate at low df
@@ -425,10 +439,17 @@ C, D, -0.35, 0.14, CD</textarea>
         let cross = 0, vPred = 0;
         for (let j = 0; j < nB; j++) for (let k = 0; k < nB; k++) { cross += xc[j] * cons.inv[j][k] * xm[k]; vPred += xm[j] * cons.inv[j][k] * xm[k]; }
         const vRes = vObs - 2 * cross + vPred;
-        // That 0 comes out as a rounding error of about 1e-17, which would otherwise set the scale of the plot.
-        const res = Math.abs(vRes) <= 1e-9 * vObs ? 0 : meanObs - meanPred;
-        const seRes = vRes > 1e-9 * vObs ? Math.sqrt(vRes) : NaN;
-        const z = Number.isFinite(seRes) ? res / seRes : NaN;
+        // Whether there is indirect evidence is a question about the network, not about the size of vRes: a design that
+        // is far more precise than the rest leaves a real residual so small that vRes is lost in rounding (SE 0.000001
+        // beside 0.1). There the difference from the indirect estimate, divided by its standard error, is the same z.
+        const ind = vRes > 1e-6 * vObs ? null : indirect(rows, dRows);
+        let res, seRes, z;
+        if (vRes > 1e-6 * vObs) { res = meanObs - meanPred; seRes = Math.sqrt(vRes); z = res / seRes; }
+        else if (!ind) { res = 0; seRes = NaN; z = NaN; }   // rounding would otherwise set the scale of the plot
+        else {
+          const v = vObs + ind.v;
+          res = (meanObs - ind.est) * vObs / v; seRes = vObs / Math.sqrt(v); z = (meanObs - ind.est) / Math.sqrt(v);
+        }
         residuals.push({ design: d, shown, obs: meanObs, pred: meanPred, res, seRes, z });
         __perBodyParts.push(`<tr><td><code>${escHtml(shown)}</code></td><td>${fmt(meanObs)}</td><td>${fmt(meanPred)}</td><td>${fmt(res)}</td></tr>`);
       }
