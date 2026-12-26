@@ -831,6 +831,17 @@
               'not reported — every point of the orthogonal line shows residual selection bias at p ≤ ' +
               fit.sign_rsb + ', which is metasens’s condition for withholding the adjusted estimate');
         }
+        if (fit.warning !== 'orthogonal-line.empty' && fit.single_start && fit.single_start.differs) {
+          var ss = fit.single_start;
+          row('Note: differs from metasens here',
+              'With one start, as metasens::copas() runs it, the residual-selection-bias fit stops short at ' +
+              fit.rsb_second_start_better + ' point(s) of the orthogonal line, and metasens would ' +
+              (Number.isFinite(ss.TE_adjust)
+                ? 'report an adjusted effect of ' + fmt(ss.TE_adjust) + ' (SE ' + fmt(ss.seTE_adjust) +
+                  '; p, residual selection bias ' + fmtP(ss.pval_rsb_adj) + ')'
+                : 'withhold the adjusted effect') +
+              '. This page starts that fit a second time and keeps the better likelihood, which gives the result above.');
+        }
         row('Selection model', 'ρ bound ' + fit.rho_bound + ', ' +
             (fit.left ? 'left (small studies over-reported)' : 'right') +
             ', grid ' + fit.ngrid + '×' + fit.ngrid +
