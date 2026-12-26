@@ -105,6 +105,7 @@
     <section class="panel">
       <h2>Per-look decisions</h2>
       <p id="overall" style="font-size:0.95rem;font-weight:600"></p>
+      <p id="skipped-rows" class="hint" role="status" style="font-size:0.85rem"></p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Looks table"><table id="looks"><thead><tr><th>t</th><th>z</th><th>α spent</th><th>α boundary</th><th>Futility</th><th>Decision</th></tr></thead><tbody></tbody></table></div>
       <div class="plot"><svg id="plot-host" viewBox="0 0 720 340" width="100%" role="img" aria-label="α-boundary plot"></svg></div>
     
@@ -118,21 +119,32 @@
   <script>
   (function () {
     "use strict";
+    // The whole field must be one number: parseFloat read "5 0" (from "0,5 0,2 100") as 5 and "1.2abc" as 1.2.
+    function num(s) { return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN; }
     function parse(text) {
       var lines = text.split(/\r?\n/);
       var rows = [];
+      rows.skipped = [];
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
+        // Numbers written with a decimal comma ("0,5 0,12") would otherwise be read as comma-separated fields.
+        var words = line.split(/\s+/);
+        if (words.length >= 2 && words.every(function (w) { return /^[-+]?\d+,\d+$/.test(w); })) {
+          rows.skipped.push("Line " + (i + 1) + ": decimal comma. Write numbers with a decimal point and separate columns with commas; row skipped.");
+          continue;
+        }
         var parts = line.split(/\s*,\s*/);
         if (parts.length === 2) {
-          var t = parseFloat(parts[0]), z = parseFloat(parts[1]);
-          if (!isFinite(t) || !isFinite(z)) continue;
+          var t = num(parts[0]), z = num(parts[1]);
+          if (!isFinite(t) || !isFinite(z)) { rows.skipped.push("Line " + (i + 1) + ": not two numbers (t, z) with decimal points; row skipped."); continue; }
           rows.push({ kind: "tz", t: t, z: z });
         } else if (parts.length >= 3) {
-          var y = parseFloat(parts[0]), se = parseFloat(parts[1]), n = parseFloat(parts[2]);
-          if (!isFinite(y) || !isFinite(se) || se <= 0 || !isFinite(n) || n <= 0) continue;
+          var y = num(parts[0]), se = num(parts[1]), n = num(parts[2]);
+          if (!isFinite(y) || !isFinite(se) || se <= 0 || !isFinite(n) || n <= 0) { rows.skipped.push("Line " + (i + 1) + ": needs numbers with decimal points: y_cum, se_cum > 0, n_cum > 0; row skipped."); continue; }
           rows.push({ kind: "ysn", y_cum: y, se_cum: se, n_cum: n });
+        } else {
+          rows.skipped.push("Line " + (i + 1) + ": expected t, z or y_cum, se_cum, n_cum; row skipped.");
         }
       }
       return rows;
@@ -195,6 +207,7 @@
       document.querySelector("#looks tbody").innerHTML = "";
       document.getElementById("plot-host").innerHTML = "";
       document.getElementById("overall").textContent = "";
+      document.getElementById("skipped-rows").textContent = rowsParsed.skipped.join(" ");
       if (!rowsParsed.length) { document.getElementById("overall").textContent = "No looks to analyse: enter t, z or y_cum, se_cum, n_cum rows."; return; }
       var looks, ris = null;
       if (rowsParsed[0].kind === "tz") looks = rowsParsed.map(function (r) { return { t: r.t, z: r.z }; });
