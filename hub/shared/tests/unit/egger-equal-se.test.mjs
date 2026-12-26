@@ -59,6 +59,9 @@ test('workbench tile shows no Egger statistic for equal SEs', () => {
   const egger = vm.runInNewContext('(' + src + ')');
   assert.equal(egger(ys(7).map((est) => ({ est, se: 0.15 }))), null);
   assert.ok(egger([[-.42, .18], [-.31, .2], [-.55, .25], [-.18, .15]].map(([est, se]) => ({ est, se }))));
+  // the same data as for the shared test above: the tile said "no test when all are equal"
+  const r = egger([.1, .3, -.2, .4, .05, .25, 0].map((v, i) => ({ est: v - 10 * (i + 1) / 7, se: .15 * (1 + 1e-7 * i) })));
+  assert.ok(r && Math.abs(r.tAlpha + 34.0364239486) < 1e-6, `t ${r?.tAlpha}`);
 });
 
 // registry-pubbias reads the shared engine too: an unavailable test (null) was worded "Egger shows no asymmetry (p=n/a)".

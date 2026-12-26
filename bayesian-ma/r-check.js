@@ -167,7 +167,7 @@
     "base_check(\"theta new\", full$pred, sum(w * M$m), wsd(M$m, M$s2 + tg^2), function(p) qmix(p, M$m, sqrt(M$s2 + tg^2)))",
     "for (i in seq_len(kf)) { B <- s2f[i] / (s2f[i] + tg^2); m <- B * M$m + (1 - B) * yi[i]; v <- (1 - B) * s2f[i] + B^2 * M$s2",
     "  base_check(paste(\"study\", i), full$shrink[[i]], sum(w * m), wsd(m, v), function(p) qmix(p, m, sqrt(v)), Inf) }",
-    "if (is.na(full$lbf_tau)) say(\"Bayes factors: the page gives none, because this tau prior is improper\") else {",
+    "if (!prior_proper) say(\"Bayes factors: the page gives none, because this tau prior is improper\") else {",
     "  chkf(\"log BF for tau = 0\", moments(0)$ll - lZ, full$lbf_tau, 1e-6, max(1, abs(full$lbf_tau)))",
     "  if (flat) say(\"BF for mu = 0 and marginal likelihood: need a proper effect prior; the page gives none\") else {",
     "    l0 <- lse(g$lw + g$u + lp - lnorm0 - 0.5 * rowSums(log(2 * pi * outer(tg^2, s2f, \"+\")) + sweep(1 / outer(tg^2, s2f, \"+\"), 2, yi^2, \"*\")))",
@@ -231,6 +231,7 @@
         .map(function (k) { return ", " + k + " = " + rNum(t[k]); }).join("") + ")",
       "mu_prior <- " + (r.flatMu ? "c(NA_real_, NA_real_)   # flat (improper) prior for the overall effect" : rVec([m.mean, m.sd]) + "   # normal prior for the overall effect: mean, SD"),
       "level <- " + rNum(r.level),
+      "prior_proper <- " + (r.priorProper === false ? "FALSE" : "TRUE") + "   # an improper tau prior has no Bayes factor",
       "full <- list(tau = " + q(r.tau) + ",", "  mu = " + q(r.mu) + ",", "  pred = " + q(r.pred) + ",",
       "  lbf_tau = " + rNum(r.log_bf_tau0) + ", lbf_mu = " + rNum(r.log_bf_mu0) + ", logml = " + rNum(r.logml) + ",",
       "  shrink = list(", r.shrink.map(function (o) { return "    " + q(o); }).join(",\n") + "))"].join("\n");

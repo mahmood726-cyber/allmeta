@@ -15,6 +15,12 @@ test('very early looks close together: the interim and the final Z are the conve
   assert.ok(Math.abs(c[1] - 9.9696) < 1.1e-3 && Math.abs(c[2] - 1.95996) < 3e-5, String(c));
 });
 
+test('an interim Z near 10 is right to four decimals when the grid can give it', () => {
+  // R (gsDesign's recursion, r = 960): 9.9551 9.9244 1.9600; the second was 9.9234 without a word
+  const b = z(design([0.05, 0.0505, 1]));
+  [9.9551, 9.9244, 1.9600].forEach((v, i) => assert.ok(Math.abs(b[i] - v) < 1e-4, `look ${i + 1}: ${b[i]} vs ${v}`));
+});
+
 test('two-sided alpha 0.05 with looks at 0.05, 0.0501 and 1 is computed, not a script error', () => {
   const b = design([0.05, 0.0501, 1], { alpha: 0.05, twoSided: true });
   assert.equal(b.length, 3);

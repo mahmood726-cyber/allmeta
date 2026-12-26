@@ -4374,9 +4374,9 @@ function tauMedian(nodes,scale){
 function posterior(c,n){let nodes=[],max=-Infinity,groups=[];if(c.family==='binomial'){for(const d of c.data){let g=groups.find(g=>g.r===d.r&&g.n===d.n);if(g)g.count++;else groups.push({...d,count:1});}}
  for(const v of gl(n)){let t=6*c.tauScale*(v.x+1),base=Math.log(v.w*6*c.tauScale)-.5*(t/c.tauScale)**2;
  if(c.family==='normal'){ // estimates and prior mean are taken about y0 (the mean estimate): ss-h*h*bv cancels when they are far from zero
- let y0=0,far=0;for(const d of c.data){y0+=d.y/c.data.length;far=Math.max(far,d.se);}for(const d of c.data)far=Math.max(far,Math.abs(d.y-y0));
- // only when the estimates sit more than 1000 scale units from zero, so that ordinary data keep the archived draws bit for bit
- if(!(Math.abs(y0)>1000*Math.max(far,c.tauScale)))y0=0;let m0=c.betaMean-y0,precision=1/c.betaSD**2,h=m0/c.betaSD**2,ss=m0**2/c.betaSD**2,ll=0;for(const d of c.data){let vv=d.se*d.se+t*t,yc=d.y-y0;precision+=1/vv;h+=yc/vv;ss+=yc*yc/vv;ll+=Math.log(vv);}let bv=1/precision,b=y0+h*bv,logw=base-.5*(ll+Math.log(precision)+ss-h*h*bv);nodes.push({t,b,bv,s:Math.sqrt(t*t+bv),logw});max=Math.max(max,logw);}
+ let y0=0,least=Infinity;for(const d of c.data){y0+=d.y/c.data.length;least=Math.min(least,d.se);}
+ // only when the estimates sit more than 1000 of the smallest standard error from zero (one imprecise study must not hide it), so that ordinary data keep the archived draws bit for bit
+ if(!(Math.abs(y0)>1000*least))y0=0;let m0=c.betaMean-y0,precision=1/c.betaSD**2,h=m0/c.betaSD**2,ss=m0**2/c.betaSD**2,ll=0;for(const d of c.data){let vv=d.se*d.se+t*t,yc=d.y-y0;precision+=1/vv;h+=yc/vv;ss+=yc*yc/vv;ll+=Math.log(vv);}let bv=1/precision,b=y0+h*bv,logw=base-.5*(ll+Math.log(precision)+ss-h*h*bv);nodes.push({t,b,bv,s:Math.sqrt(t*t+bv),logw});max=Math.max(max,logw);}
  else {
  // Conditional beta density is log-concave (normal prior and log-concave
  // binomial-normal convolutions). Locate its mode and a 42-log-unit support

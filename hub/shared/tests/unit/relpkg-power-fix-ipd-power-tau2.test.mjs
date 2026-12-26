@@ -24,7 +24,7 @@ function load(file) {
   const ctx = { Math, Number, Array, Object, console, parseFloat, parseInt, document, els }; vm.createContext(ctx);
   vm.runInContext(readFileSync(join(root, 'shared', 'upper-tail.js'), 'utf8'), ctx);
   vm.runInContext('this.MathUtils = { normCDF: (z) => 1 - AlmTail.pnormUpper(z), normQuantile: (p) => { let lo = -40, hi = 40; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (1 - AlmTail.pnormUpper(m) < p) lo = m; else hi = m; } return (lo + hi) / 2; } };', ctx);
-  vm.runInContext(block('function calculatePower()') + '\n' + block('function calculateSampleSize()') + '\n' + block('const IPDPowerCalculator = {') + '; this.IPDPowerCalculator = IPDPowerCalculator;', ctx);
+  vm.runInContext(block('function wholeNumberIn(id)') + '\n' + block('function calculatePower()') + '\n' + block('function calculateSampleSize()') + '\n' + block('const IPDPowerCalculator = {') + '; this.IPDPowerCalculator = IPDPowerCalculator;', ctx);
   return ctx;
 }
 const set = (ctx, o) => Object.keys(o).forEach((k) => { ctx.document.getElementById(k).value = String(o[k]); });

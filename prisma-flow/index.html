@@ -572,6 +572,8 @@
     }
 
     function buildSvg(s) {
+      // A blank count is not a count of 0: "383 assessed, 100 studies, 0 reports" must not be drawn.
+      const entered = (k) => Array.isArray(s._blank) && s._blank.includes(k) ? "(n not entered)" : "(n = " + fmtN(s[k]) + ")";
       // Canvas: 840 x 1060, widened by a second column when studies were found by other methods
       const other = usesOtherMethods(s);
       const W = other ? 1400 : 840, H = 1060;
@@ -698,8 +700,8 @@
       }
       parts.push(arrow(mainX + mainW / 2, assessedY + boxH, mainX + mainW / 2, includedTop - 2));
       parts.push(box(mainX, includedTop, mainW, boxH + 10, [
-        (s.updated ? "New studies" : "Studies") + " included in review (n = " + fmtN(s.studies) + ")",
-        "Reports of " + (s.updated ? "new " : "") + "included studies (n = " + fmtN(s.reports) + ")"
+        (s.updated ? "New studies" : "Studies") + " included in review " + entered("studies"),
+        "Reports of " + (s.updated ? "new " : "") + "included studies " + entered("reports")
       ], {fill: "#e8f0f7"}));
 
       // Section labels — derived from dynamic box positions so they track the boxes.

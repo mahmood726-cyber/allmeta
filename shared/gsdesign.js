@@ -238,7 +238,7 @@
   // gsDesign 3.11.0 uses +-20 (EXTREMEZ) for absent bounds and as the Newton clamp
   var GS_MAXITER = 20, GS_ZCLAMP = 20, EXTREMEZ = 20;
   // Grid refinement for near-coincident looks: r >= R_CLOSE_STEP / (SD of the move between two looks), capped.
-  var R_CLOSE_STEP = 1.5, R_CLOSE_MAX = 240, TINY_SPEND = 1e-9, BOUND_SETTLED = 3e-5, BOUND_SETTLED_TINY = 1e-3;
+  var R_CLOSE_STEP = 1.5, R_CLOSE_MAX = 240, TINY_SPEND = 1e-9, BOUND_SETTLED = 3e-5, BOUND_SETTLED_TINY = 1e-4, BOUND_ACCEPTED_TINY = 1e-3;
 
   // Lower and upper bounds under theta = 0 (gsbound.c).
   function gsBound(I, trueneg, falsepos, tol, r) {
@@ -471,13 +471,16 @@
     }
   }
   // Smallest r, doubling from the given one, whose upper bounds differ from those at 2r by less than BOUND_SETTLED (by less than
-  // BOUND_SETTLED_TINY at a look that spends below TINY_SPEND: its Z of 7 or more rests on the far tail of the grid).
+  // BOUND_SETTLED_TINY at a look that spends below TINY_SPEND: its Z of 7 or more rests on the far tail of the grid; at the finest grid 0.001 is accepted there).
   function settledGrid(timing, spend, tol, r) {
     var a = timing.map(function () { return -EXTREMEZ; });
     var at = function (q) { return gsBound1(0, timing, a, spend, tol, q); };
     for (var x = at(r); ; ) {
       var q = Math.min(2 * r, 2 * R_CLOSE_MAX), y = at(q);
-      if (!x.error && !y.error && x.b.every(function (b, i) { return Math.abs(b - y.b[i]) < (spend[i] < TINY_SPEND ? BOUND_SETTLED_TINY : BOUND_SETTLED); })) return r;
+      var moved = !x.error && !y.error && x.b.map(function (b, i) { return Math.abs(b - y.b[i]); });
+      var within = function (tiny) { return !!moved && moved.every(function (d, i) { return d < (spend[i] < TINY_SPEND ? tiny : BOUND_SETTLED); }); };
+      if (within(BOUND_SETTLED_TINY)) return r;
+      if (q > R_CLOSE_MAX && within(BOUND_ACCEPTED_TINY)) return r;
       if (q > R_CLOSE_MAX) throw new Error("the boundary of these looks cannot be computed accurately (looks very close together, or so early that almost nothing is spent); merge or drop such looks");
       r = q; x = y;
     }

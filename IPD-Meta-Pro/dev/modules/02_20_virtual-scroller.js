@@ -3017,17 +3017,25 @@ const IPDPowerCalculator = {
 
 
 
+// "1e3" is a thousand; parseInt read it as 1. NaN when it is not a whole number, for the caller to refuse.
+function wholeNumberIn(id) {
+    const text = document.getElementById(id).value.trim(), v = Number(text);
+    return text !== '' && Number.isInteger(v) ? v : NaN;
+}
+
 function runPowerCalculation(type) {
 
     // blank or impossible inputs gave NaN or a negative variance; the last result must not stay beside them
     const value = (id) => { const el = document.getElementById(id); return el ? Number(el.value.trim() === '' ? NaN : el.value) : NaN; };
     const rules = type === 'studies'
         ? [['pwrEffectSize', (v) => v !== 0, 'the effect size must be a number other than 0'], ['pwrTau2', (v) => v >= 0, 'τ² must be 0 or above'],
-           ['pwrAvgN', (v) => v >= 1, 'patients per study must be 1 or more'], ['pwrEvents', (v) => v >= 1, 'events per study must be 1 or more'],
+           ['pwrAvgN', (v) => v >= 1 && Number.isInteger(v), 'patients per study must be a whole number of 1 or more'], ['pwrEvents', (v) => v >= 1 && Number.isInteger(v), 'events per study must be a whole number of 1 or more'],
            ['pwrPower', (v) => v > 0 && v < 1, 'the desired power must be between 0 and 1']]
         : type === 'power'
         ? [['pwrEffectSize2', () => true, 'the effect size must be a number'], ['pwrTau22', (v) => v >= 0, 'τ² must be 0 or above'],
-           ['pwrNumStudies', (v) => v >= 1, 'the number of studies must be 1 or more'], ['pwrAvgN2', (v) => v >= 1, 'patients per study must be 1 or more']] : [];
+           ['pwrNumStudies', (v) => v >= 1 && Number.isInteger(v), 'the number of studies must be a whole number of 1 or more'], ['pwrAvgN2', (v) => v >= 1 && Number.isInteger(v), 'patients per study must be a whole number of 1 or more']]
+        : [['pwrTau23', (v) => v >= 0, 'τ² must be 0 or above'], ['pwrNumStudies3', (v) => v >= 1 && Number.isInteger(v), 'the number of studies must be a whole number of 1 or more'],
+           ['pwrEvents3', (v) => v >= 1 && Number.isInteger(v), 'events per study must be a whole number of 1 or more'], ['pwrPower3', (v) => v > 0 && v < 1, 'the desired power must be between 0 and 1']];
     const broken = rules.find(([id, ok]) => { const v = value(id); return !Number.isFinite(v) || !ok(v); });
     if (broken) { document.getElementById('powerResults').innerHTML = ''; showNotification('Not computed: ' + broken[2] + '.', 'warning'); return; }
 
@@ -3043,9 +3051,9 @@ function runPowerCalculation(type) {
 
             tau2: parseFloat(document.getElementById('pwrTau2').value),
 
-            avgStudyN: parseInt(document.getElementById('pwrAvgN').value),
+            avgStudyN: wholeNumberIn('pwrAvgN'),
 
-            avgEvents: parseInt(document.getElementById('pwrEvents').value),
+            avgEvents: wholeNumberIn('pwrEvents'),
 
             outcomeType: document.getElementById('pwrOutcome').value,
 
@@ -3131,9 +3139,9 @@ function runPowerCalculation(type) {
 
             tau2: parseFloat(document.getElementById('pwrTau22').value),
 
-            numStudies: parseInt(document.getElementById('pwrNumStudies').value),
+            numStudies: wholeNumberIn('pwrNumStudies'),
 
-            avgStudyN: parseInt(document.getElementById('pwrAvgN2').value)
+            avgStudyN: wholeNumberIn('pwrAvgN2')
 
         });
 
@@ -3207,9 +3215,9 @@ function runPowerCalculation(type) {
 
             tau2: parseFloat(document.getElementById('pwrTau23').value),
 
-            numStudies: parseInt(document.getElementById('pwrNumStudies3').value),
+            numStudies: wholeNumberIn('pwrNumStudies3'),
 
-            avgEvents: parseInt(document.getElementById('pwrEvents3').value),
+            avgEvents: wholeNumberIn('pwrEvents3'),
 
             power: parseFloat(document.getElementById('pwrPower3').value)
 
@@ -10278,9 +10286,9 @@ function calculatePower() {
 
     const effect = parseFloat(document.getElementById('pwrEffect').value);
 
-    const k = parseInt(document.getElementById('pwrStudies').value);
+    const k = wholeNumberIn('pwrStudies');
 
-    const n = parseInt(document.getElementById('pwrN').value);
+    const n = wholeNumberIn('pwrN');
 
     const tau2 = parseFloat(document.getElementById('pwrTau2').value);
 
@@ -10290,8 +10298,8 @@ function calculatePower() {
 
     const pwRefuse = (msg) => { document.getElementById('powerResult').innerHTML = '<div class="alert alert-warning">Not computed: ' + msg + '</div>'; };
     if (!Number.isFinite(effect)) return pwRefuse('enter the expected effect as a number.');
-    if (!(k >= 1)) return pwRefuse('the number of studies must be 1 or more.');
-    if (!(n >= 1)) return pwRefuse('the number of patients per study must be 1 or more.');
+    if (!(k >= 1)) return pwRefuse('the number of studies must be a whole number of 1 or more.');
+    if (!(n >= 1)) return pwRefuse('the number of patients per study must be a whole number of 1 or more.');
     if (!(tau2 >= 0)) return pwRefuse('τ² must be 0 or above.');
     if (!(alpha > 0 && alpha < 1)) return pwRefuse('α must be between 0 and 1.');
 
@@ -10398,6 +10406,7 @@ function calculateSampleSize() {
 
     // (within + tau2) / k = requiredVar (was within / max(0.001, requiredVar - tau2): tau2 not divided by k)
     const k = Math.ceil((withinVar + tau2) / requiredVar);
+    if (!Number.isSafeInteger(k)) return ssRefuse('Not computed: the effect is so small, or the variance so large, that the number of studies cannot be counted.');
 
 
 
