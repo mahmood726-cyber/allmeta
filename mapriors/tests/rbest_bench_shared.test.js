@@ -17,4 +17,13 @@ test('A12 summary sd unchanged on an ordinary mixture (0.4 N(0,1) + 0.6 N(3,2): 
   assert.ok(Math.abs(E.summary(m).sd - Math.sqrt(v)) < 1e-14); });
 test('A22 postmix refuses a non-finite sample mean instead of returning NaN weights', () => { assert.throws(() => E.postmix({ family: 'normal', sigma: 1, comps: [N(1, 0, 1)] }, { m: NaN, n: 3 })); });
 test('B10 ESS panel footnote names the draw-order sensitivity of the EM fit', () => { assert.ok(/draws are in a different order/.test(h.slice(h.indexOf('function engineESSHTML')))); });
+// Same 4,000 draws (sorted they are identical), only their order differs with the seed: seed 36 (the page's) gives K = 2 and
+// Morita ESS 165.6, seed 1 gives K = 4 and 243.1. The footnote may not state a small typical difference as if it were the size.
+test('B10 footnote states how far draw order can move Morita ESS', () => {
+  const g = E.gMAP({ family: 'binomial', data: [[50, 112], [69, 144], [47, 131], [23, 48], [29, 74], [55, 113]].map(([r, n]) => ({ r, n })), tauScale: 1, betaMean: 0, betaSD: 2 });
+  const [p, q] = [36, 1].map((seed) => E.fitMixture(g, { seed })), a = E.ess(p, 'morita'), b = E.ess(q, 'morita');
+  assert.strictEqual(p.fit.K, 2); assert.strictEqual(q.fit.K, 4); assert.ok(Math.round(a) === 166 && Math.round(b) === 243, a + ' ' + b);
+  const note = h.slice(h.indexOf('function engineESSHTML')).slice(0, 2500);
+  assert.ok(!/about 3%/.test(note)); assert.ok(/47% \(166 against 243\)/.test(note));
+});
 console.log(passed + '/' + total);
