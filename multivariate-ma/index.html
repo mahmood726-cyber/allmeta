@@ -178,7 +178,7 @@
     <p id="est-status" class="note" role="status" aria-live="polite"></p>
     <p id="est-floor-note" class="note" role="note" hidden></p>
     <h3>Between-study covariance by estimator</h3>
-    <table><caption class="note">&tau;&sup2; per outcome, between-study covariance and correlation</caption><thead><tr><th scope="col">Estimator</th><th scope="col">&tau;&sup2; outcome 1</th><th scope="col">&tau;&sup2; outcome 2</th><th scope="col">Covariance</th><th scope="col">Correlation</th><th scope="col">Note</th></tr></thead><tbody id="est-g-body"></tbody></table>
+    <table><caption class="note" id="est-g-caption">&tau;&sup2; per outcome, between-study covariance and correlation. The REML and ML log-likelihoods in the Note column are on different scales (restricted and full likelihood): do not compare one with the other.</caption><thead><tr><th scope="col">Estimator</th><th scope="col">&tau;&sup2; outcome 1</th><th scope="col">&tau;&sup2; outcome 2</th><th scope="col">Covariance</th><th scope="col">Correlation</th><th scope="col">Note</th></tr></thead><tbody id="est-g-body"></tbody></table>
     <h3>Pooled means by estimator</h3>
     <table><caption class="note"><span class="est-lv">95</span>% normal confidence intervals and Wald z tests</caption><thead><tr><th scope="col">Estimator: outcome</th><th scope="col">Mean [<span class="est-lv">95</span>% CI]</th><th scope="col">SE</th><th scope="col">z</th><th scope="col">p</th></tr></thead><tbody id="est-mu-body"></tbody></table>
     <h3>Study-specific estimates (BLUPs) and random-effect deviations</h3>
@@ -215,7 +215,7 @@ Trial 5, 1988</textarea>
     <h3>Tests</h3>
     <table><caption class="note">Residual heterogeneity (chi-square) and Wald tests of the moderators</caption><thead><tr><th scope="col">Test</th><th scope="col">Result</th></tr></thead><tbody id="mr-tests-body"></tbody></table>
     <h3>Fit statistics</h3>
-    <table><caption class="note">logLik, AIC and BIC on mvmeta's scale (BIC uses log(n &minus; p) for REML); the second column is the REML logLik on mixmeta/metafor's scale (+ &frac12; log|&Sigma;X&prime;X|)</caption><thead><tr><th scope="col">logLik (mvmeta)</th><th scope="col">logLik (mixmeta / metafor)</th><th scope="col">AIC</th><th scope="col">BIC</th><th scope="col">Parameters</th></tr></thead><tbody id="mr-fit-body"></tbody></table>
+    <table><caption class="note" id="mr-fit-caption">logLik, AIC and BIC on mvmeta's scale (BIC uses log(n &minus; p) for REML); the second column is the REML logLik on mixmeta/metafor's scale (+ &frac12; log|&Sigma;X&prime;X|). With REML, the mvmeta-scale logLik, AIC and BIC change when a moderator is rescaled (Berkey 1998 on publication year: AIC 21.08 with the year, &minus;6.55 with the year divided by 1000, same fit), and no REML value may be compared between models with different moderators or with an ML value. To compare sets of moderators, fit them with ML.</caption><thead><tr><th scope="col">logLik (mvmeta)</th><th scope="col">logLik (mixmeta / metafor)</th><th scope="col">AIC</th><th scope="col">BIC</th><th scope="col">Parameters</th></tr></thead><tbody id="mr-fit-body"></tbody></table>
     <div class="toolbar"><button type="button" id="mr-dl-r">Download R script (mvmeta)</button></div>
   </section>
 </main>
