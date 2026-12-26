@@ -320,7 +320,10 @@
 
     // ---- Mini SVG builders (compact versions for tile previews) ----
 
-    function miniForest(studies, pool) {
+    // The "Null value" field as a number: blank is 0 (the default); text that is not a number gives no reference line.
+    function nullValue(text) { const t = String(text == null ? "" : text).trim(); if (t === "") return 0; const x = Number(t); return isFinite(x) ? x : NaN; }
+    function miniForest(studies, pool, nullV) {
+      if (nullV === undefined) nullV = 0;
       const W=400, H=40 + studies.length*20 + 50, L=140, R=30;
       let lo=Infinity, hi=-Infinity;
       for (const s of studies) { if (s.est-Z975 *s.se < lo) lo = s.est-Z975 *s.se; if (s.est+Z975 *s.se > hi) hi = s.est+Z975 *s.se; }
@@ -331,8 +334,8 @@
       const p = [];
       p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\">");
       p.push("<rect x=\"0\" y=\"0\" width=\""+W+"\" height=\""+H+"\" fill=\"#fff\"/>");
-      // Null line
-      if (lo < 0 && hi > 0) p.push("<line x1=\""+x(0)+"\" y1=\"10\" x2=\""+x(0)+"\" y2=\""+(H-30)+"\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\"/>");
+      // Null line, at the page's Null value
+      if (lo < nullV && hi > nullV) p.push("<line x1=\""+x(nullV)+"\" y1=\"10\" x2=\""+x(nullV)+"\" y2=\""+(H-30)+"\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\"/>");
       for (let i=0;i<studies.length;i++) {
         const s = studies[i];
         const y = 20 + i*20;
@@ -505,7 +508,7 @@
       const hetTile = document.getElementById("tile-het");
       const tsaTile = document.getElementById("tile-tsa");
       if (parsed.studies.length) {
-        fTile.innerHTML = miniForest(parsed.studies, pool);
+        fTile.innerHTML = miniForest(parsed.studies, pool, nullValue(state.nullVal));
         funTile.innerHTML = miniFunnel(parsed.studies, pool);
         hetTile.innerHTML = miniHet(pool, parsed.studies);
         tsaTile.innerHTML = miniTSA(parsed.studies);
@@ -619,7 +622,7 @@
         parsed.studies.map(s => "<tr><td>" + escapeXml(s.label) + "</td><td class=\"num\">" + fmt(s.est) + "</td><td class=\"num\">" + fmt(s.se) + "</td><td class=\"num\">[" + fmt(s.est-Z975 *s.se) + ", " + fmt(s.est+Z975 *s.se) + "]</td></tr>").join(""),
         "</tbody></table>",
 
-        "<h2>Forest plot</h2>", miniForest(parsed.studies, pool),
+        "<h2>Forest plot</h2>", miniForest(parsed.studies, pool, nullValue(state.nullVal)),
         "<h2>Funnel plot</h2>", miniFunnel(parsed.studies, pool),
         "<h2>Trial sequential view</h2>", miniTSA(parsed.studies), "<p>" + escapeXml(tsaText(parsed.studies)) + "</p>",
 
