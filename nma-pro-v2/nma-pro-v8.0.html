@@ -6285,6 +6285,8 @@ const EquivalenceNMA={
     const treatments=results.treatments;
     const pairwise=typeof buildPairwiseFromResults==='function'?buildPairwiseFromResults(results):[];
     const logMargin=isRatio?Math.log(1+margin):margin;
+    // Which sign is "better" follows the page's direction setting (default: a lower value is better).
+    const lowerBetter=(AppState.direction??'lower')==='lower';
     const comparisons=[];
     treatments.forEach(t=>{
       if(t===ref)return;
@@ -6298,13 +6300,16 @@ const EquivalenceNMA={
       const p2=Stats.pnorm(t2);
       const pTOST=Math.max(p1,p2);
       const equivalent=pTOST<alpha;
-      const pNonInf=Stats.pnormU(t1);
+      // Non-inferiority: the estimate lies significantly on the good side of the margin on the worse side
+      // (below +margin when lower is better, above -margin when higher is better).
+      const pNonInf=lowerBetter?p2:p1;
       const nonInferior=pNonInf<alpha;
+      const better=lowerBetter?est<0:est>0;
       let classification;
       if(equivalent)classification='Equivalent';
+      else if(e.pValue<alpha&&better)classification='Superior';
       else if(nonInferior)classification='Non-inferior';
-      else if(e.pValue<alpha&&est<0)classification='Superior';
-      else if(e.pValue<alpha&&est>0)classification='Inferior';
+      else if(e.pValue<alpha&&!better&&est!==0)classification='Inferior';
       else classification='Inconclusive';
       comparisons.push({
         treatment:t,estimate:isRatio?Math.exp(est):est,se,
@@ -12913,7 +12918,7 @@ if(!result||!result.applicable){html='<h4 class="font-semibold mb-2">Equivalence
 const isRatioEq=['OR','RR','HR'].includes(AppState.effectMeasure??'OR');
 html='<h4 class="font-semibold mb-2">Equivalence &amp; Non-Inferiority Testing (TOST)</h4>';
 html+='<div class="alert alert--info mb-3"><span class="alert__icon">i</span><div class="alert__text">'+Security.escapeHtml(result.interpretation)+'</div></div>';
-html+='<p class="text-xs text-secondary mb-2">Margin: '+Security.escapeHtml(String(result.margin))+(isRatioEq?' (ratio scale)':' (absolute scale)')+'</p>';
+html+='<p class="text-xs text-secondary mb-2">Margin: '+Security.escapeHtml(String(result.margin))+(isRatioEq?' (ratio scale)':' (absolute scale)')+'. Direction: '+((AppState.direction??'lower')==='lower'?'a lower value is better':'a higher value is better')+' (non-inferior = not worse than the reference by more than the margin).</p>';
 html+='<div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Treatment</th><th>Estimate</th><th>90% CI</th><th>TOST p</th><th>NI p</th><th>Classification</th></tr></thead><tbody>';
 (result.comparisons??[]).forEach(c=>{
 const clsCls=c.classification==='Equivalent'?'text-success':c.classification==='Non-inferior'?'text-info':c.classification==='Inconclusive'?'text-warning':'text-secondary';
