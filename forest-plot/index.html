@@ -714,17 +714,39 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
 
     function fmt(x, digits) {
       if (!isFinite(x)) return "--";
-      return x.toFixed(digits == null ? 2 : digits);
+      return x.toFixed(digits == null ? _effectDp : digits);
     }
 
-    function axisLabel(v, scale) {
+    // Decimals for effects and their limits: 2, more only when a standard error is below 0.005. Effects per small
+    // unit (0.0012, SE 0.0004) read "0.00 [0.00, 0.00]" with two decimals, for every study and the pooled rows.
+    var _effectDp = 2;
+    function effectDecimals(studies) {
+      let least = Infinity;
+      for (const s of studies) if (s.se > 0 && s.se < least) least = s.se;
+      const fe = studies.length ? poolFE(studies) : null;
+      if (fe && fe.se > 0 && studies.length > 1 && least < 0.005) least = fe.se;
+      if (!(least < 0.005)) return 2;
+      return Math.min(15, Math.ceil(-Math.log10(2 * least)));
+    }
+    // tau^2 is on the squared scale: a value that four decimals would print as 0.0000 is written in scientific form.
+    function fmtTau2(x) {
+      return Number.isFinite(x) && x > 0 && x < 0.00005 ? x.toExponential(2) : fmt(x, 4);
+    }
+    // Decimals that keep neighbouring axis ticks apart.
+    function tickDecimals(step) {
+      return step > 0 && step < 0.01 ? Math.min(15, Math.ceil(-Math.log10(step) - 1e-9)) : 2;
+    }
+
+    function axisLabel(v, scale, step) {
+      if (step > 0 && Math.abs(v) < step * 1e-6) v = 0;   // rounding residue of the tick at 0: not "-0.00"
       if (scale === "exp") {
         const e = Math.exp(v);
+        if (step * e < 0.01 && e >= 0.1) return e.toFixed(tickDecimals(step * e));
         if (e >= 10) return e.toFixed(1);
         if (e >= 0.1) return e.toFixed(2);
         return e.toFixed(3);
       }
-      return fmt(v, 2);
+      return fmt(v, tickDecimals(step));
     }
 
     function niceTicks(lo, hi, n) {
@@ -797,17 +819,17 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       let titleA11y = "Forest plot of " + k + " studies of " + titleStr;
       let descA11y = "";
       if (re && isFinite(re.mu)) {
-        descA11y = "Random-effects pooled estimate " + re.mu.toFixed(2) +
-                   " (95% " + (lab.ci || "Hartung-Knapp CI") + " " + re.lo.toFixed(2) + " to " + re.hi.toFixed(2) + ").";
+        descA11y = "Random-effects pooled estimate " + fmt(re.mu) +
+                   " (95% " + (lab.ci || "Hartung-Knapp CI") + " " + fmt(re.lo) + " to " + fmt(re.hi) + ").";
         if (isFinite(re.piLo) && isFinite(re.piHi)) {
-          descA11y += " 95% prediction interval " + re.piLo.toFixed(2) + " to " + re.piHi.toFixed(2) + ".";
+          descA11y += " 95% prediction interval " + fmt(re.piLo) + " to " + fmt(re.piHi) + ".";
         }
         if (typeof re.I2 === "number" && isFinite(re.I2)) {
           descA11y += " I-squared = " + Math.round(re.I2) + " percent.";
         }
       } else if (fe && isFinite(fe.mu)) {
-        descA11y = "Fixed-effect pooled estimate " + fe.mu.toFixed(2) +
-                   " (95% CI " + fe.lo.toFixed(2) + " to " + fe.hi.toFixed(2) + ").";
+        descA11y = "Fixed-effect pooled estimate " + fmt(fe.mu) +
+                   " (95% CI " + fmt(fe.lo) + " to " + fmt(fe.hi) + ").";
       } else {
         descA11y = "Per-study confidence intervals shown without a pooled summary.";
       }
@@ -893,14 +915,14 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       const ticks = niceTicks(lo, hi, 5);
       for (const t of ticks) {
         p.push("<line x1=\"" + x(t) + "\" y1=\"" + axisY + "\" x2=\"" + x(t) + "\" y2=\"" + (axisY + 4) + "\" stroke=\"#15181d\" stroke-width=\"1\"/>");
-        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + 16) + "\" text-anchor=\"middle\" font-size=\"10\" font-variant-numeric=\"tabular-nums\" fill=\"#5c6470\">" + escapeXml(axisLabel(t, state.scale)) + "</text>");
+        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + 16) + "\" text-anchor=\"middle\" font-size=\"10\" font-variant-numeric=\"tabular-nums\" fill=\"#5c6470\">" + escapeXml(axisLabel(t, state.scale, ticks.length > 1 ? ticks[1] - ticks[0] : 0)) + "</text>");
       }
       // Axis title
       p.push("<text x=\"" + (LEFT + PLOT_W / 2) + "\" y=\"" + (axisY + 36) + "\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">" + escapeXml(state.effect || "Effect") + "</text>");
 
       // Heterogeneity note
       if (re) {
-        const note = "Q = " + fmt(re.Q) + "  |  I\u00b2 = " + fmt(re.I2, 1) + "%  |  \u03c4\u00b2 = " + fmt(re.tau2, 4) + "  |  k = " + k;
+        const note = "Q = " + fmt(re.Q, 2) + "  |  I\u00b2 = " + fmt(re.I2, 1) + "%  |  \u03c4\u00b2 = " + fmtTau2(re.tau2) + "  |  k = " + k;
         p.push("<text x=\"" + (LEFT + PLOT_W / 2) + "\" y=\"" + (H - 22) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">" + escapeXml(note) + "</text>");
       }
 
@@ -928,8 +950,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const qpci = qProfileCI(studies);
         parts.push(statCard("I\u00b2", fmt(re.I2, 1) + "%" +
           (qpci ? " [" + fmt(qpci.I2Lo, 1) + ", " + fmt(qpci.I2Hi, 1) + "]" : "")));
-        parts.push(statCard("\u03c4\u00b2", fmt(re.tau2, 4) +
-          (qpci ? " [" + fmt(qpci.tau2Lo, 4) + ", " + fmt(qpci.tau2Hi, 4) + "]" : "")));
+        parts.push(statCard("\u03c4\u00b2", fmtTau2(re.tau2) +
+          (qpci ? " [" + fmtTau2(qpci.tau2Lo) + ", " + fmtTau2(qpci.tau2Hi) + "]" : "")));
       }
       statsWrap.innerHTML = "<div class=\"stats\">" + parts.join("") + "</div>";
     }
@@ -966,6 +988,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         fe = null; re = null; parsed.studies = [];
         parsed.warnings.push('Analysis blocked: ' + (error.message || String(error)));
       }
+      _effectDp = effectDecimals(parsed.studies);
       renderWarnings(parsed.warnings);
       _lastFE = fe; _lastRE = re; _lastStudies = parsed.studies;
       // 2026-05-25: expose the most recent computed state on window so
