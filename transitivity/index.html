@@ -106,7 +106,7 @@
     "use strict";
     var $ = function (id) { return document.getElementById(id); };
     var toast = function (m) { try { if (window.Toast && Toast.show) Toast.show(m); } catch (e) {} };
-    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     // A cell is a number, blank / "not reported" (null = missing), or unreadable (NaN = refused). parseFloat read
     // "45-60" as 45 and "12 years" as 12.
     var MISSING = /^(|-+|\u2013|\u2014|\.|\?|na|n\/a|nan|nr|n\.r\.|not reported|missing|null|none)$/i;
