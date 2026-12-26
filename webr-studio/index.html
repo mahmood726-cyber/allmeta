@@ -133,6 +133,8 @@
         <span class="hint" id="data-note" role="status" style="color:var(--warn)"></span>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%" disabled>Run in R</button>
+      <button type="button" id="btn-example" style="width:100%;margin-top:0.4rem">Restore the example data and code</button>
+      <div class="kbd-hint">Your data and code are kept in this browser, separately for each analysis.</div>
       <div class="kbd-hint">Tip: edit the R code below to customise the call. <code>Ctrl+Enter</code> runs · <code>Esc</code> returns focus to the Run button.</div>
       <h2 style="margin-top:1rem">R code</h2>
       <textarea id="r-code" style="min-height:12rem" spellcheck="false" aria-label="R code editor"></textarea>
@@ -508,14 +510,34 @@ print(summary(res))`,
     }
 
     // UI glue
+    // What the user typed is kept per template, in this browser: choosing another template, or
+    // reloading the page, used to replace the pasted data and edited code with the example.
+    const DRAFT_KEY = "webr-studio-drafts-v1";
+    let drafts = {};
+    try { drafts = JSON.parse(localStorage.getItem(DRAFT_KEY)) || {}; } catch (_) { drafts = {}; }
+    function saveDrafts() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts)); } catch (_) { /* this visit only */ } }
     function updateTemplate() {
       const key = document.getElementById("tpl").value;
-      const tpl = TEMPLATES[key];
-      document.getElementById("data").value = tpl.data;
+      const tpl = TEMPLATES[key], draft = drafts[key] || {};
+      document.getElementById("data").value = typeof draft.data === "string" ? draft.data : tpl.data;
       document.getElementById("data-hint").textContent = tpl.hint;
-      document.getElementById("r-code").value = tpl.code();
+      document.getElementById("r-code").value = typeof draft.code === "string" ? draft.code : tpl.code();
+      drafts.last = key;
     }
-    document.getElementById("tpl").addEventListener("change", updateTemplate);
+    function keepDraft(field, id) {
+      const key = document.getElementById("tpl").value;
+      drafts[key] = Object.assign({}, drafts[key], { [field]: document.getElementById(id).value });
+      drafts.last = key;
+      saveDrafts();
+    }
+    if (drafts.last && Object.prototype.hasOwnProperty.call(TEMPLATES, drafts.last) && drafts[drafts.last]) document.getElementById("tpl").value = drafts.last;
+    document.getElementById("data").addEventListener("input", () => keepDraft("data", "data"));
+    document.getElementById("r-code").addEventListener("input", () => keepDraft("code", "r-code"));
+    document.getElementById("btn-example").addEventListener("click", () => {
+      delete drafts[document.getElementById("tpl").value];
+      document.getElementById("tpl").dispatchEvent(new Event("change"));
+    });
+    document.getElementById("tpl").addEventListener("change", () => { updateTemplate(); saveDrafts(); });
     updateTemplate();
     function noteLines() {
       const tpl = TEMPLATES[document.getElementById("tpl").value];
