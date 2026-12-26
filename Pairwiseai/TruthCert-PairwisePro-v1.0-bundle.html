@@ -26467,7 +26467,10 @@ function runPowerAnalysis() {
   const k = r.studies.length;
   const effect = Math.abs(r.pooled.theta);
   const se = r.pooled.se;
-  const tau2 = r.heterogeneity?.tau2 || 0;
+  // tau2 of the analysis: stored at the top level of the results (results.heterogeneity is never set, so this read 0 every time)
+  const tau2 = Number.isFinite(r.tau2) ? r.tau2 : (Number.isFinite(r.het?.tau2) ? r.het.tau2 : NaN);
+  const tau2Text = !Number.isFinite(tau2) ? 'τ² is not available for this analysis; with heterogeneity the actual power may vary.'
+    : 'With τ² = ' + (tau2 === 0 || tau2 >= 0.00005 ? tau2.toFixed(4) : tau2.toExponential(2)) + ', actual power may vary.';
   // Power calculation
   const alpha = 0.05;
   const zAlpha = 1.96;
@@ -26495,7 +26498,7 @@ function runPowerAnalysis() {
         </div>
       </div>
       <p style="margin-top: var(--space-2); font-size: var(--text-xs); color: var(--text-secondary);">
-        Power analysis assumes fixed effect size. With τ² = ${tau2.toFixed(4)}, actual power may vary.
+        Power analysis assumes fixed effect size. ${tau2Text}
       </p>
     `;
   }
