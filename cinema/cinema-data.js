@@ -58,13 +58,14 @@
     if (Object.prototype.hasOwnProperty.call(RATING, t)) return { value: RATING[t] };
     return { error: true };
   }
-  /* text -> { rows, errors, hasRob, hasIndirect }. A first line whose estimate is not a number is taken as a header. */
+  /* text -> { rows, errors, hasRob, hasIndirect }. A first line whose estimate AND standard error are both not numbers is taken
+   * as a header; with only one of them unreadable it is a study with a typing error, and is reported, not skipped. */
   function parseRows(text) {
     var lines = String(text == null ? "" : text).split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== "#"; });
     var rows = [], errors = [], byStudy = Object.create(null);
     lines.forEach(function (line, k) {
       var f = splitLine(line), where = "Row " + (k + 1) + ": ";
-      if (k === 0 && f.length >= 5 && !isFinite(Number(f[3])) ) return;                      // header
+      if (k === 0 && f.length >= 5 && !isFinite(Number(f[3])) && !isFinite(Number(f[4]))) return;                      // header
       if (f.length < 5) { errors.push(where + "needs study, treatment A, treatment B, estimate, standard error."); return; }
       if (f.length > 7) { errors.push(where + "has " + f.length + " fields; at most 7 are read (quote nothing, use no commas in names)."); return; }
       var est = f[3] === "" ? NaN : Number(f[3]), se = f[4] === "" ? NaN : Number(f[4]);
@@ -178,7 +179,8 @@
     });
     var studies = []; obs.forEach(function (o) { if (studies.indexOf(o.study) < 0) studies.push(o.study); });
     var ratingOf = Object.create(null); rows.forEach(function (r) { ratingOf[String(r.study)] = { rob: r.rob == null ? null : r.rob, indirect: r.indirect == null ? null : r.indirect }; });
-    var glob = { Q: a.decomp.Q[2], df: a.decomp.df[2], p: a.decomp.pval[2] };
+    // two treatments only: no designs to compare, so no decomposition of Q (a.decomp is null)
+    var glob = a.decomp ? { Q: a.decomp.Q[2], df: a.decomp.df[2], p: a.decomp.pval[2] } : { Q: 0, df: 0, p: null };
     var Z = D.Z975, pnorm2 = function (z) { return 2 * E._dist.pnormUpper(Math.abs(z)); };
     var comparisons = hat.all.map(function (pair, r) {
       var i = pair[0], j = pair[1], key = i + ":" + j, est = L.TE[i][j], se = L.seTE[i][j], lower = L.lower[i][j], upper = L.upper[i][j];

@@ -280,22 +280,40 @@
       let res;
       try { res = AlmCinemaData.assess(parsed.rows, opts); } catch (e) { return { ok: false, errors: [e.message] }; }
       if (!res.ok) return { ok: false, errors: [res.error] };
-      const old = Object.fromEntries(ROWS.map(r => [r.comparison, r]));
+      // The reviewer's own work survives a second run: a comparison is matched under either order of its two names.
+      const isDemo = r => DOMAINS.some(d => rationaleOf(r, d) === DEMO_WHY);
+      const own = ROWS.filter(r => !isDemo(r)), taken = new Set();
+      const find = (rows, c) => rows.find(r => [c.t1 + " vs " + c.t2, c.t2 + " vs " + c.t1].includes(String(r.comparison).trim()));
+      const ownReason = (r, d) => { const t = rationaleOf(r, d); return t === DEMO_WHY ? "" : t; };
+      const previous = ROWS;
       ROWS = res.comparisons.map(c => {
-        const row = newRow(c.label), prev = old[c.label];
+        const row = newRow(c.label), prev = find(own, c) || find(ROWS, c);
         row.auto = Object.fromEntries(DOMAINS.map(d => [d, c.domains[d]]));
         row.estimate = { est: c.est, lower: c.lower, upper: c.upper, piLower: c.piLower, piUpper: c.piUpper, kDirect: c.kDirect };
         for (const d of DOMAINS) { const v = autoValue(row, d); if (v !== null) row[d] = v; }
         // a judgement the reviewer had already made by hand, with its reason, is kept (never a demo one: the demo's treatments are
         // also called A to D, and its invented judgements must not rate a real network)
-        if (prev) for (const d of DOMAINS) if (domainSource(prev, d) === "reviewer" && rationaleOf(prev, d) && rationaleOf(prev, d) !== DEMO_WHY) { row[d] = prev[d]; (row.rationale = row.rationale || {})[d] = rationaleOf(prev, d); }
+        // A comment on a data-derived domain and the final rating the reviewer set, with its reason, are kept too.
+        if (prev) {
+          taken.add(prev);
+          for (const d of DOMAINS) if (ownReason(prev, d)) { if (domainSource(prev, d) === "reviewer") row[d] = prev[d]; (row.rationale = row.rationale || {})[d] = ownReason(prev, d); }
+          if (prev.override && !isDemo(prev)) { row.override = prev.override; row.overrideReason = prev.overrideReason; }
+        }
         return row;
       });
+      // Comparisons that are not in this network but carry the reviewer's reasons stay, at the end of the table, without
+      // anything that was read from an earlier network.
+      const kept = previous.filter(r => !taken.has(r) && (DOMAINS.some(d => ownReason(r, d)) || (r.override && String(r.overrideReason || "").trim())));
+      for (const r of kept) {
+        for (const d of DOMAINS) if (domainSource(r, d) === "data") r[d] = "unclear";
+        delete r.auto; delete r.estimate;
+        ROWS.push(r);
+      }
       NETWORK = { model: res.model, tau2: res.tau2, clinicallyImportantDifference: res.delta, withinStudyBiasRule: res.robRule, indirectnessRule: res.indirectRule,
         treatments: res.treatments.length, studies: res.k, studyComparisons: res.m, contributionMethod: "shortestpath",
         designByTreatment: { Q: res.global.Q, df: res.global.df, p: res.global.p },
         studiesWithoutRiskOfBiasRating: res.unratedRob.length, studiesWithoutIndirectnessRating: res.unratedIndirect.length };
-      return { ok: true, errors: [], network: NETWORK };
+      return { ok: true, errors: [], network: NETWORK, comparisons: res.comparisons.length, kept: kept.map(r => r.comparison) };
     }
     function dataNoteHtml(row, d) {
       const a = autoOf(row, d);
@@ -446,11 +464,12 @@
       const res = assessFromData(document.getElementById("net-data").value, o);
       if (!res.ok) { netStatus("Not assessed: " + res.errors.slice(0, 5).join(" ") + (res.errors.length > 5 ? " (and " + (res.errors.length - 5) + " more)" : ""), true); return; }
       const n = res.network, dbt = n.designByTreatment;
-      netStatus(`${n.studies} studies, ${n.treatments} treatments, ${ROWS.length} comparisons; ${n.model === "random" ? "random effects, tau-squared " + (n.tau2 === null ? "not estimable" : n.tau2.toFixed(4)) : "common effect"}. ` +
+      netStatus(`${n.studies} studies, ${n.treatments} treatments, ${res.comparisons} comparisons; ${n.model === "random" ? "random effects, tau-squared " + (n.tau2 === null ? "not estimable" : n.tau2.toFixed(4)) : "common effect"}. ` +
         (dbt.df > 0 ? `Design-by-treatment test Q = ${dbt.Q.toFixed(2)} on ${dbt.df} df, p = ${dbt.p < 0.0001 ? "< 0.0001" : dbt.p.toFixed(4)}. ` : "No closed loop: the design-by-treatment test cannot be computed. ") +
         (n.clinicallyImportantDifference === null ? "No clinically important difference set: imprecision and heterogeneity are not assessed. " : "") +
         (n.studiesWithoutRiskOfBiasRating ? `${n.studiesWithoutRiskOfBiasRating} of ${n.studies} studies have no risk of bias rating. ` : "") +
         (n.studiesWithoutIndirectnessRating ? `${n.studiesWithoutIndirectnessRating} of ${n.studies} studies have no indirectness rating. ` : "") +
+        (res.kept.length ? `Kept at the end of the table, because you gave reasons for them and they are not in this network: ${res.kept.join("; ")}. ` : "") +
         "Reporting bias is never assessed from data.", false);
       renderTable();
     });
