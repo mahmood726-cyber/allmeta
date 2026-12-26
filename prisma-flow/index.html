@@ -311,19 +311,16 @@
     const warnEl = document.getElementById("warn-banner");
     const svgHost = document.getElementById("svg-host");
 
-    function readOne(el) {
-      const parsed = parseInt(el.value, 10);
-      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-    }
     function readState() {
       const out = {};
       for (const [k, id] of Object.entries(fields)) {
         const el = document.getElementById(id);
         if (!el) continue;
         if (el.type === "number") {
-          const raw = el.value;
-          const parsed = parseInt(raw, 10);
-          out[k] = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+          // Blank = 0. Anything else that is not a whole number is reported by countProblems() and blocks
+          // the diagram, so the 0 here is never drawn for it.
+          const raw = el.value.trim();
+          out[k] = isWholeCount(raw) ? Number(raw) : 0;
         } else {
           out[k] = el.value || "";
         }
@@ -332,12 +329,48 @@
       return out;
     }
 
+    const rejectedText = {}; // field id -> imported text its number input could not hold
+    function isWholeCount(raw) {
+      return /^\d+$/.test(raw) && Number.isSafeInteger(Number(raw));
+    }
+
+    // A count field must hold a non-negative whole number (digits only) or be blank (= 0). parseInt used to
+    // turn "-1000" into 0, "1000.7" into 1000 and "1e3" into 1 without a word. Such a field is now NAMED in the
+    // consistency checks and blocks the diagram, the downloads and the autosave, the way an unreadable
+    // search-log line does. Text a number input cannot hold (an imported "abc") is kept in rejectedText.
+    function countProblems() {
+      const out = [];
+      for (const id of Object.values(fields)) {
+        const el = document.getElementById(id);
+        if (!el || el.type !== "number") continue;
+        let shown = null;
+        if (rejectedText[id] !== undefined) shown = '"' + rejectedText[id] + '"';
+        else if (el.validity && el.validity.badInput) shown = "unreadable text";
+        else {
+          const raw = el.value.trim();
+          if (raw !== "" && !isWholeCount(raw)) shown = '"' + raw + '"';
+        }
+        if (shown !== null) {
+          out.push((el.getAttribute("aria-label") || id) + ": " + shown + " is not a non-negative whole number (digits only: no sign, decimal point or exponent). Correct or clear it; the diagram and downloads are blocked until then.");
+        }
+      }
+      return out;
+    }
+
     function writeState(state) {
       for (const [k, id] of Object.entries(fields)) {
         const el = document.getElementById(id);
         if (!el) continue;
         if (k in state) {
-          el.value = state[k];
+          const v = state[k];
+          el.value = v;
+          if (el.type === "number") {
+            delete rejectedText[id];
+            // A number input silently drops text it cannot hold; keep it so countProblems() can name it.
+            if (el.value === "" && v !== null && v !== undefined && String(v).trim() !== "") {
+              rejectedText[id] = typeof v === "object" ? JSON.stringify(v) : String(v);
+            }
+          }
         }
       }
       // The log belongs to the counts it came with: a state without one clears the old log, whose next edit would
@@ -351,6 +384,11 @@
     function validate(s) {
       const warnings = [];
       const idTotal = s.db + s.reg;
+      // A stage cannot remove more records than entered it (checked even when the
+      // later stages are blank/0, which otherwise gate the reconciliation checks off).
+      if (s.removed > idTotal) {
+        warnings.push("Records removed before screening (" + s.removed + ") exceeds records identified (" + idTotal + ").");
+      }
       const expectedScreened = Math.max(0, idTotal - s.removed);
       if (s.screened && idTotal && s.screened !== expectedScreened) {
         warnings.push("Records screened (" + s.screened + ") should equal identified (" + idTotal + ") minus removed (" + s.removed + ") = " + expectedScreened + ".");
@@ -361,6 +399,9 @@
       const expectedSought = Math.max(0, s.screened - s.excludedScreen);
       if (s.sought && s.screened && s.sought !== expectedSought) {
         warnings.push("Reports sought (" + s.sought + ") should equal screened (" + s.screened + ") minus excluded (" + s.excludedScreen + ") = " + expectedSought + ".");
+      }
+      if (s.notRetrieved > s.sought) {
+        warnings.push("Reports not retrieved (" + s.notRetrieved + ") exceeds reports sought (" + s.sought + ").");
       }
       const expectedAssessed = Math.max(0, s.sought - s.notRetrieved);
       if (s.assessed && s.sought && s.assessed !== expectedAssessed) {
@@ -382,14 +423,8 @@
         warnings.push("Studies included (" + s.studies + ") cannot exceed reports assessed for eligibility (" + s.assessed + ").");
       }
       // Impossible counts the reconciliation rungs above skip when a neighbouring stage is 0 or blank.
-      if (s.removed > idTotal && !(s.screened && idTotal)) {
-        warnings.push("Records removed before screening (" + s.removed + ") exceeds records identified (" + idTotal + ").");
-      }
       if (s.sought && !s.screened) {
         warnings.push("Reports sought (" + s.sought + ") but no records screened.");
-      }
-      if (s.notRetrieved > s.sought && !(s.assessed && s.sought)) {
-        warnings.push("Reports not retrieved (" + s.notRetrieved + ") exceeds reports sought (" + s.sought + ").");
       }
       if (s.assessed && !s.sought) {
         warnings.push("Reports assessed (" + s.assessed + ") but no reports sought.");
@@ -398,22 +433,6 @@
         warnings.push("Studies/reports included (" + (s.studies || s.reports) + ") but no reports assessed for eligibility.");
       }
       return warnings;
-    }
-
-    // Entries a whole-number field cannot hold (1e3, -5, 12.7) were read as 1, 0 and 12 with nothing said.
-    function inputWarnings() {
-      const out = [];
-      for (const [k, id] of Object.entries(fields)) {
-        const el = document.getElementById(id);
-        if (!el || el.type !== "number") continue;
-        const raw = String(el.value || "").trim();
-        if (raw === "" ) continue;
-        if (!/^\d+$/.test(raw)) {
-          const lbl = (el.getAttribute("aria-label") || id);
-          out.push(lbl + ": \"" + raw + "\" is not a whole number of 0 or more; it is counted as " + readOne(el) + ". Enter a whole number such as 1000.");
-        }
-      }
-      return out;
     }
 
     function renderWarnings(list) {
@@ -583,17 +602,25 @@
     let searchLogWarnings = [], searchLogNotes = [];
     // An unreadable search-log line leaves Databases/Registers empty; no diagram, export or autosave may then
     // show or keep 0 records for them.
+    // The same holds for a count field that is not a non-negative whole number (see countProblems).
     function searchLogBlocked() {
-      if (!searchLogWarnings.length) return false;
-      if (typeof alert === "function") alert("Correct the search log first: " + searchLogWarnings.join(" "));
+      const problems = searchLogWarnings.concat(countProblems());
+      if (!problems.length) return false;
+      if (typeof alert === "function") alert("Correct the search log and count fields first: " + problems.join(" "));
       return true;
     }
     function render() {
       const state = readState();
-      const warnings = searchLogWarnings.concat(searchLogNotes, inputWarnings(), validate(state));
+      const countWarnings = countProblems();
+      // With an unreadable count the reconciliation would run on a coerced number, so it is not run.
+      const warnings = searchLogWarnings.concat(countWarnings, searchLogNotes, countWarnings.length ? [] : validate(state));
       renderWarnings(warnings);
       if (searchLogWarnings.length) {
         svgHost.innerHTML = '<p class="hint" role="alert">No diagram until the search log line(s) named above are corrected.</p>';
+        return;
+      }
+      if (countWarnings.length) {
+        svgHost.innerHTML = '<p class="hint" role="alert">No diagram until the count field(s) named above are corrected.</p>';
         return;
       }
       const svg = buildSvg(state);
@@ -709,6 +736,7 @@
         const el = document.getElementById(id);
         if (!el) continue;
         el.value = el.type === "number" ? "0" : "";
+        delete rejectedText[id];
       }
       var sl = document.getElementById('f-search-log'); if (sl) sl.value = ''; searchLogWarnings = []; searchLogNotes = [];
       render();
@@ -747,6 +775,7 @@
       });
       const dbEl = document.getElementById("f-db");
       const regEl = document.getElementById("f-reg");
+      delete rejectedText["f-db"]; delete rejectedText["f-reg"]; // an imported "abc" is replaced here
       if (dbEl) dbEl.value = searchLogWarnings.length ? "" : String(dbSum);
       if (regEl) regEl.value = searchLogWarnings.length ? "" : String(regSum);
     }
@@ -754,7 +783,7 @@
     function attachInputs() {
       for (const id of Object.values(fields)) {
         const el = document.getElementById(id);
-        if (el) el.addEventListener("input", render);
+        if (el) el.addEventListener("input", function () { delete rejectedText[id]; render(); });
       }
       // Search-log textarea: recompute Identification totals on every keystroke
       // then call render to redraw the diagram. Empty search log = manual mode.
