@@ -19,6 +19,12 @@ the section is renamed to that version and dated, and a fresh
   fits R-referenced fixtures with multi-row clusters through the page.
 
 ### Changed
+- Registry survival: the Guyot step is written from the equations of the 2012
+  paper. When two at-risk times fall before the same curve point, it no longer
+  loses events or takes seconds. Other tables give the same patients.
+- HTA: four methods in `frontierMeta.js` that returned fixed numbers (joint model,
+  multi-state, landmark, pseudo-observations) are removed, and covariate-adjusted
+  RMST is refused. No page used them.
 - Dose-response: `shared/dose-response.js` no longer contains code from mixmeta
   (GPL-3 or later), which could not be combined with dosresmeta (GPL-2 only).
   The REML, ML and moment fits follow mvmeta 1.0.3 and the starting values are
