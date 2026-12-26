@@ -4,7 +4,7 @@
     "stats": "4.6.0",
     "jsonlite": "2.0.0"
   },
-  "method": "stats::lm(y ~ x, weights = ESS, tol = 1e-7); y = ln(DOR), x = 1/sqrt(ESS); +0.5 only to rows with a zero cell",
+  "method": "stats::lm(y ~ x, weights = ESS, tol = 1e-7); y = ln(DOR), x = 1/sqrt(ESS); +0.5 in ln(DOR) only, for rows with a zero cell",
   "cases": [
     {
       "id": "constant100",
@@ -144,8 +144,8 @@
         {
           "tp": 0,
           "fp": 20,
-          "fn": 99,
-          "tn": 79
+          "fn": 100,
+          "tn": 80
         },
         {
           "tp": 70,
@@ -381,11 +381,11 @@
       "rank": 2,
       "slopeAliased": false,
       "expected": {
-        "slope": 78.6492676650711,
-        "intercept": -0.664955393637324,
-        "t": 3.11677261147553,
+        "slope": 78.4418230477852,
+        "intercept": -0.657866844064571,
+        "t": 3.18277183309272,
         "df": 5,
-        "p": 0.0263481764982692
+        "p": 0.0244621399555595
       }
     }
   ]
