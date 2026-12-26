@@ -55,10 +55,10 @@ S3,A,30,0.319,0.290049
 S3,B,30,0.489,0.235996`;
 
 // With #918's joint model (one tau2 for every arm, study offsets and curves profiled out) the DL estimate of this fixture
-// is 0 (Q 5.934 < df 6), so the "positive tau2" case now uses REML. R/numpy references below were recomputed independently
-// for the joint design (study indicators + A/B log(dose + 2.5), weights 1/se^2):
-//   fixed-effect Q 5.934050127878, residual df 12 - 6 = 6, Q p-value 0.43062, H2 = Q/df 0.98901, I2 0;
-//   joint REML tau2 (root of the restricted likelihood of rma(y, v, mods = design, intercept = FALSE)) 0.0095127684.
+// was 0 while the curves had no zero at dose 0, so the "positive tau2" case uses REML. R/numpy references below were recomputed independently
+// for the joint design (study indicators + A/B log((dose + 2.5) / 2.5), weights 1/se^2):
+//   fixed-effect Q 7.29876926358, residual df 12 - 6 = 6, Q p-value 0.29410, H2 = Q/df 1.21646, I2 17.8%;
+//   joint REML tau2 (root of the restricted likelihood of rma(y, v, mods = design, intercept = FALSE)) 0.0137871385.
 // The old expectations (df 9 = sum of per-curve df, H2 0.659, per-treatment DL tau2 0.00238) left the study offsets off the
 // df and are contradicted by R (lm df 6).
 for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.html']) {
@@ -79,18 +79,18 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
       q: window._nmaState.globalQ,
       df: window._nmaState.residualDf
     }));
-    near(s.global, 0.009512768443579196, 'joint REML tau2');
+    near(s.global, 0.0137871385464139, 'joint REML tau2');
     for (const t of ['Placebo', 'A', 'B']) near(s.tau[t], s.global, `tau2 of ${t} is the joint value`);
-    near(s.q, 5.934050127878088, 'R fixed-effect weighted residual sum');
+    near(s.q, 7.29876926358378, 'R fixed-effect weighted residual sum');
     assert.equal(s.df, 6);
-    near(s.h2, 0.989008354646348, 'R fixed-effect H2 = Q/df');
+    near(s.h2, 1.21646154393063, 'R fixed-effect H2 = Q/df');
     // Q, df, Q p-value, Q/df, I2 and H2 describe the fixed-effect joint fit together.
-    await expect(page.locator('#diagQ')).toHaveText('5.934');
+    await expect(page.locator('#diagQ')).toHaveText('7.299');
     await expect(page.locator('#diagDf')).toHaveText('6.000');
-    await expect(page.locator('#diagQp')).toHaveText('0.431');
-    await expect(page.locator('#diagH2')).toHaveText('0.989');
-    await expect(page.locator('#diagDispersion')).toHaveText('0.989');
-    await expect(page.locator('#diagI2')).toHaveText('0.0%');
+    await expect(page.locator('#diagQp')).toHaveText('0.294');
+    await expect(page.locator('#diagH2')).toHaveText('1.216');
+    await expect(page.locator('#diagDispersion')).toHaveText('1.216');
+    await expect(page.locator('#diagI2')).toHaveText('17.8%');
 
     // A later dataset must not reuse the saved diagnostic from this fit.
     await page.locator('.main-nav-tab[data-main-tab="model"]').click();
@@ -102,9 +102,9 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
       row[3] = Number(row[3]) / 2;
       return row.join(',');
     }).join('\n'));
-    // effects halved: Q / 4 = 1.48351, H2 = Q / 6 = 0.24725
-    await expect(page.locator('#diagQ')).toHaveText('1.484');
-    await expect(page.locator('#diagH2')).toHaveText('0.247');
-    await expect(page.locator('#diagDispersion')).toHaveText('0.247');
+    // effects halved: Q / 4 = 1.82469, H2 = Q / 6 = 0.30412
+    await expect(page.locator('#diagQ')).toHaveText('1.825');
+    await expect(page.locator('#diagH2')).toHaveText('0.304');
+    await expect(page.locator('#diagDispersion')).toHaveText('0.304');
   });
 }

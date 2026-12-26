@@ -40,10 +40,11 @@ async function parse(page, csv) {
 
 // Auto reports the exact joint least-squares fit of the structure it selects (#1168/#1170), and the structure, the
 // heterogeneity statistics, the unidentified-curve handling and the model-average withholding follow #918's joint model.
-// Reference numbers were recomputed independently (numpy normal equations, not the page's code) for the design the page
-// selects on the sample: study indicators + one FP(1) term x = (dose + shift) / highest dose per drug, Placebo the
-// reference arm (no column), weights 1 / se^2: Q 0.4015653266, residual df 13 - 7 = 6, target effects at dose 10
-// 0.4878583086 / 0.4169213583 / 0.4421091278. #1170's earlier figures (0.4193 / 0.3663 / 0.3943, Q 0.2563) were for a
+// Reference numbers are from R (metafor 4.8-0, method "FE" and "REML") for the design the page
+// selects on the sample: study indicators + one FP1 term per drug (powers 0.5, 0.5, 0, the lowest AICc of the 512
+// combinations) in x = (dose + shift) / highest dose, minus its value at dose 0, Placebo the
+// reference arm (no column), weights 1 / se^2: Q 0.1552164005, residual df 13 - 7 = 6, target effects at dose 10
+// 0.5201503751 / 0.4193550956 / 0.4894158052. #1170's earlier figures (0.4193 / 0.3663 / 0.3943, Q 0.2563) were for a
 // design with an extra free Placebo level column, which #918 does not fit.
 for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.html']) {
   test(`${entry}: Auto refreshes heterogeneity after the joint solve`, async t => {
@@ -52,21 +53,21 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
     await parse(page, sample.split('\n').map((line, i) => {
       if (!i) return line;
       const row = line.split(',');
-      row[4] = Number(row[4]) / 5.5;
+      row[4] = Number(row[4]) / 9;
       return row.join(',');
     }).join('\n'));
     const s = await page.evaluate(() => {
       const s = window._nmaState;
       return { q: s.globalQ, df: s.residualDf, i2: s.globalI2, h2: s.globalH2, tau2: s.globalTau2, tau: s.tau2ByTreatment };
     });
-    near(s.q, 12.147351130201967, 'joint lm.wfit Q (numpy)');
+    near(s.q, 12.572528436541, 'joint Q (R)');
     assert.equal(s.df, 6); // 13 rows - 5 study offsets... = 13 - 7 estimated columns
-    near(s.i2, 0.5060651548071089, 'I2 = (Q - df) / Q');
-    near(s.h2, 2.0245585217003277, 'H2 = Q / df');
-    near(s.tau2, 0.0005945362237023835, 'joint REML tau2 (numpy restricted likelihood)');
+    near(s.i2, 0.522769025317016, 'I2 = (Q - df) / Q');
+    near(s.h2, 2.09542140609017, 'H2 = Q / df');
+    near(s.tau2, 0.000239745908817988, 'joint REML tau2 (R)');
     for (const t of ['Placebo', 'DrugA', 'DrugB', 'DrugC']) near(s.tau[t], s.tau2, `${t} carries the one joint tau2`);
-    await expect(page.locator('#diagI2')).toHaveText('50.6%');
-    await expect(page.locator('#diagH2')).toHaveText('2.025');
+    await expect(page.locator('#diagI2')).toHaveText('52.3%');
+    await expect(page.locator('#diagH2')).toHaveText('2.095');
   });
 
   test(`${entry}: Auto reports the least-squares fit of the selected structure and withholds the model averages`, async t => {
@@ -75,18 +76,18 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
       fits: window._nmaState.fits, candidates: window._nmaState.fitCandidates, stats: window._nmaState.lastStats,
       q: window._nmaState.globalQ, df: window._nmaState.residualDf
     }));
-    near(q, 0.4015653266182467, 'joint lm.wfit Q (numpy)');
+    near(q, 0.155216400451147, 'joint Q (R)');
     assert.equal(df, 6);
-    const expected = { DrugA: 0.48785830856062323, DrugB: 0.4169213582241463, DrugC: 0.44210912776826283 };
+    const expected = { DrugA: 0.520150375069044, DrugB: 0.419355095552357, DrugC: 0.489415805163713 };
     for (const [treatment, target] of Object.entries(expected)) {
       assert.equal(fits[treatment].model, 'fp', `${treatment} model`);
-      near(stats.find(s => s.treatment === treatment).target, target, `${treatment} target at dose 10 (numpy lm.wfit)`);
+      near(stats.find(s => s.treatment === treatment).target, target, `${treatment} target at dose 10 (R)`);
       // #918: Target MA / AUC MA / weights need a jointly fitted and scored ensemble; Auto withholds them.
       assert.ok(!Number.isFinite(stats.find(s => s.treatment === treatment).targetAvg), `${treatment} Target MA withheld`);
     }
     assert.deepEqual(candidates, {});
     const row = page.locator('#summaryBody tr').filter({ has: page.locator('td:first-child', { hasText: /^DrugA$/ }) });
-    await expect(row.locator('td').nth(20)).toHaveText('0.488');
+    await expect(row.locator('td').nth(20)).toHaveText('0.520');
     await expect(page.locator('#qualityWarnings')).toContainText('Target MA, AUC MA and model weights are withheld');
   });
 
