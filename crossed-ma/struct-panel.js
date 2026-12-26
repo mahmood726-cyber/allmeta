@@ -148,28 +148,32 @@
   function render(inp, f, cis, comp) {
     var pct = Math.round(f.level * 100) + "%", stat = f.test === "t" ? "t" : "z", h = "", v0 = function (v) { return v === 0 ? "0" : K.fmt(v, 4); };
     if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
+    var un = f.unidentified, dag = un && un.seAffected ? " †" : "", dagM = un && un.meansAffected ? " †" : "";
+    if (un) h += '<div class="msg err" id="almst-unidentified" role="alert"><p><strong>Warning: ' + (un.params.length === 1 ? "a parameter is" : "parameters are") + " not identified by these data.</strong> " + K.esc(un.message) + "</p><p>The numbers are shown because a single run gives them (R prints such values too); every number that depends on the starting value is marked † below.</p></div>";
     if (!f.converged) h += '<p class="msg err" id="almst-notconv">The optimiser did not bring the gradient below 1e-10 (it is ' + f.gradMax.toExponential(1) + "). Treat the numbers with caution, or choose a simpler structure.</p>";
     h += '<p id="almst-summary"><strong>' + f.k + " effect sizes</strong> in " + f.outerLevels + " levels of " + K.esc(inp.input.outerName) + ", " + (inp.input.coords ? f.m + " locations (" + K.esc(inp.input.innerName) + ", " + inp.input.distance + " distance)" : f.m + " levels of " + K.esc(inp.input.innerName) + " (" + K.esc(f.levels.join(", ")) + ")") + "; structure " + f.struct + ", " + f.method +
       (f.test === "t" ? ", t distribution with " + f.ddf + " df" : "") + (f.rhoW !== 0 ? ", sampling errors within a study correlated " + f.rhoW : "") + ".</p>";
     h += K.table(f.fixed === "levels" ? "Mean effect for every level, " + pct + " confidence intervals" : "Common mean effect, " + pct + " confidence interval", [f.fixed === "levels" ? "Level" : "Coefficient", "Estimate", "SE", stat, "p-value", pct + " CI"],
-      f.beta.map(function (b, i) { return [f.fixed === "levels" ? f.names[i] : "Common mean", K.fmt(b, 4), K.fmt(f.se[i], 4), K.fmt(f.statistic[i], 4), K.fmtP(f.pval[i]), K.fmt(f.lower[i], 4) + " to " + K.fmt(f.upper[i], 4)]; }), { id: "almst-coef" });
+      f.beta.map(function (b, i) { return [f.fixed === "levels" ? f.names[i] : "Common mean", K.fmt(b, 4) + dagM, K.fmt(f.se[i], 4) + dag, K.fmt(f.statistic[i], 4) + dag, K.fmtP(f.pval[i]) + dag, K.fmt(f.lower[i], 4) + " to " + K.fmt(f.upper[i], 4) + dag]; }), { id: "almst-coef" });
+    if (un && un.seAffected) h += '<p class="msg warn" id="almst-coef-unidentified">† The ' + (un.meansAffected ? "estimates, " : "") + "standard errors, statistics, p-values and intervals in this table depend on the unidentified parameter" + (un.params.length === 1 ? "" : "s") + ": another starting value gives other values with the same log-likelihood." + (un.meansAffected ? "" : " The estimates themselves do not change.") + "</p>";
     if (f.fixed === "levels") h += '<div id="almst-plot">' + meansPlot(f, pct) + "</div>";
     var tests = [["Residual heterogeneity (Q)", K.fmt(f.QE.statistic, 5), String(f.QE.df), K.fmtP(f.QE.p)]];
     var dfText = function (q) { return f.test === "t" ? q.df + ", " + q.df2 : String(q.df); }, nm = f.test === "t" ? "F" : "Wald chi-square";
-    if (f.QM) tests.push(["All means are zero (" + nm + ")", K.fmt(f.QM.statistic, 5), dfText(f.QM), K.fmtP(f.QM.p)]);
-    if (f.equal) tests.push(["All means are equal (" + nm + ")", K.fmt(f.equal.statistic, 5), dfText(f.equal), K.fmtP(f.equal.p)]);
+    if (f.QM) tests.push(["All means are zero (" + nm + ")", K.fmt(f.QM.statistic, 5) + dag, dfText(f.QM), K.fmtP(f.QM.p) + dag]);
+    if (f.equal) tests.push(["All means are equal (" + nm + ")", K.fmt(f.equal.statistic, 5) + dag, dfText(f.equal), K.fmtP(f.equal.p) + dag]);
     h += K.table("Tests", ["Test", "Statistic", "df", "p-value"], tests, { id: "almst-tests" });
     var head = ["Parameter", "Estimate"]; if (cis) head.push(pct + " CI (profile likelihood)"); head.push("Note");
     h += K.table("Variances and correlations of the true effects", head, f.params.map(function (pm, i) {
-      var r = [pm.kind === "range" ? "range ρ (distance at which the correlation fades)" : pm.name.replace("tau2", "variance τ²").replace("rho", "correlation ρ"), /not identified|not estimable/.test(pm.note) ? "not available" : v0(pm.estimate)];
+      var r = [(pm.kind === "range" ? "range ρ (distance at which the correlation fades)" : pm.name.replace("tau2", "variance τ²").replace("rho", "correlation ρ")) + (pm.unidentified ? " (not identified)" : ""), /not identified|not estimable/.test(pm.note) ? "not available" : v0(pm.estimate) + (pm.unidentified ? " †" : "")];
       if (cis) {
         var c = cis[i];
         var lower = c.lower !== c.lower ? "not available" : v0(c.lower) + (c.lowerAtBound ? " (bound)" : "");
         var upper = c.upper !== c.upper ? "not available" : c.upper === Infinity ? "no upper limit" : v0(c.upper) + (c.upperAtBound ? " (bound)" : "");
-        r.push((lower === "not available" && upper === "not available" ? lower : lower + " to " + upper) + (c.unreliable ? " (a profile fit failed, did not converge or was numerically unreliable: limit not reliable)" : ""));
+        r.push((pm.unidentified ? "not estimable †" + (lower === "not available" && upper === "not available" ? "" : " (computed: " + lower + " to " + upper + ")") : lower === "not available" && upper === "not available" ? lower : lower + " to " + upper) + (c.unreliable ? " (a profile fit failed, did not converge or was numerically unreliable: limit not reliable)" : ""));
       }
-      r.push(pm.note || ""); return r;
+      r.push(pm.unidentified ? "not identified: depends on the starting value" + (pm.note ? "; " + pm.note : "") : pm.note || ""); return r;
     }), { id: "almst-params" });
+    if (un) h += '<p class="msg err" id="almst-params-unidentified">† Not identified: ' + K.esc(un.params.join(un.params.length === 2 ? " and " : ", ").replace(/tau2/g, "τ²").replace(/rho/g, "ρ")) + (un.params.length === 1 ? " is" : " are") + " where the search stopped and depend" + (un.params.length === 1 ? "s" : "") + " on its starting value. The value" + (un.params.length === 1 ? " is" : "s are") + " kept so that nothing is hidden, but " + (un.params.length === 1 ? "it is not an estimate" : "they are not estimates") + (cis && f.params.some(function (pm, i) { return pm.unidentified && (cis[i].lower === cis[i].lower || cis[i].upper === cis[i].upper); }) ? "; the bracketed limits were computed by the usual profile method and are not a confidence interval" : "") + ". The covariance matrix below is built from " + (un.params.length === 1 ? "it" : "them") + ".</p>";
     if (f.params.some(function (pm) { return /boundary/.test(pm.note); })) h += '<p class="hint">An estimate on a boundary is where the likelihood is highest inside the allowed range (variance at least 0, correlation between -1 and 1). R approaches such a value without reaching it.</p>';
     if (f.indefiniteG) h += '<p class="msg warn" id="almst-indefinite">' + (f.struct === "UN"
       ? "The UN matrix below is not a possible covariance matrix of true effects (it is not positive semidefinite). As in R's metafor, missing-pair correlations are replaced by 0 after constructing the Cholesky covariance. This replacement can make the reported matrix indefinite; fully observed submatrices retain their constraints. Read it as a sign that this structure does not suit the data."
@@ -179,11 +183,12 @@
     else h += K.table("Covariance matrix of the true effects (variances on the diagonal, covariances below it, correlations above it)", [""].concat(f.levels), f.levels.map(function (lv, i) {
       return [lv].concat(f.levels.map(function (_, j) { return j <= i ? v0(f.G[i][j]) : K.fixed(f.R[i][j], 3); })); }), { id: "almst-G" });
     if (!(inp.input.coords && f.m > 12)) h += K.table("Data behind each " + (inp.input.coords ? "location" : "level"), [inp.input.coords ? "Location" : "Level", "Effect sizes", "Levels of " + inp.input.outerName], f.levels.map(function (lv, i) { return [lv, String(f.kLevel[i]), String(f.outerPerLevel[i])]; }), { id: "almst-counts" });
-    h += '<p class="hint" id="almst-fit">Log-likelihood ' + K.fmt(f.logLik, 7) + " (" + f.method + "); " + f.parms + " parameters; AIC " + K.fmt(f.AIC, 6) + "; BIC " + K.fmt(f.BIC, 6) + "; AICc " + K.fmt(f.AICc, 6) + ".</p>";
+    h += '<p class="hint" id="almst-fit">Log-likelihood ' + K.fmt(f.logLik, 7) + " (" + f.method + "); " + f.parms + " parameters" + (un ? " (" + un.params.length + " of them not identified †, counted as R's metafor counts them)" : "") + "; AIC " + K.fmt(f.AIC, 6) + "; BIC " + K.fmt(f.BIC, 6) + "; AICc " + K.fmt(f.AICc, 6) + ".</p>";
     if (comp) {
       h += K.table("All structures on the same data (" + f.method + ")", ["Structure", "Parameters", "Log-likelihood", "AIC", "BIC", "AICc"], comp.map(function (c) {
-        return c.error ? [c.struct, "", "not fitted: " + c.error, "", "", ""] : [c.struct + (c.struct === f.struct ? " (shown above)" : "") + (c.indefiniteG ? " (invalid covariance: not positive semidefinite)" : ""), String(c.parms), K.fmt(c.logLik, 7) + (c.converged ? "" : " (not converged)"), K.fmt(c.AIC, 6), K.fmt(c.BIC, 6), K.fmt(c.AICc, 6)]; }), { id: "almst-compare-table" });
-      h += '<p class="hint">Lower AIC or BIC is better only among valid covariance models. Invalid rows are shown for diagnostics and must not be used to select a random-effects model. ' + (f.method === "REML" ? "REML log-likelihoods can be compared between structures here because the mean model is the same in every row." : "") + "</p>";
+        return c.error ? [c.struct, "", "not fitted: " + c.error, "", "", ""] : [c.struct + (c.struct === f.struct ? " (shown above)" : "") + (c.indefiniteG ? " (invalid covariance: not positive semidefinite)" : "") + (c.unidentified ? " († " + c.unidentified + " not identified by these data)" : ""), String(c.parms), K.fmt(c.logLik, 7) + (c.converged ? "" : " (not converged)"), K.fmt(c.AIC, 6), K.fmt(c.BIC, 6), K.fmt(c.AICc, 6)]; }), { id: "almst-compare-table" });
+      if (comp.some(function (c) { return c.unidentified; })) h += '<p class="msg warn" id="almst-compare-unidentified">† A row marked "not identified" has parameters that these data cannot determine. Its log-likelihood is correct, but its AIC and BIC count those parameters (as R\'s metafor does), so the row is penalised for parameters that add nothing: do not read the difference as evidence against a simpler row with the same log-likelihood.</p>';
+    h += '<p class="hint">Lower AIC or BIC is better only among valid covariance models. Invalid rows are shown for diagnostics and must not be used to select a random-effects model. ' + (f.method === "REML" ? "REML log-likelihoods can be compared between structures here because the mean model is the same in every row." : "") + "</p>";
     }
     h += '<details class="almst-rbox"><summary>R code for this fit</summary><pre id="almst-rcode">' + K.esc(rScript(inp.input, f)) + "</pre></details>";
     $("almst-out").innerHTML = h;
@@ -226,13 +231,16 @@
       "# The page iterates until the gradient of the log-likelihood vanishes; metafor's optimiser stops a little",
       "# earlier, so expect agreement to about four to six digits, and a log-likelihood that is never above the page's.",
       "# Where the page reports a correlation of exactly 1 or -1 (a boundary), metafor prints a value close to it.");
+    if (f.unidentified) L.push("", "# WARNING: NOT IDENTIFIED (" + f.unidentified.params.join("; ") + ").", "# " + f.unidentified.message,
+      "# To see it, run rma.mv() again with other starting values, e.g. control = list(tau2.init = 0.5, rho.init = 0.9),", "# and compare the variances, the standard errors and logLik(res).");
     return L.join("\n") + "\n";
   }
   function csv() {
     var f = last.fit, rows = [["section", "name", "estimate", "se", "statistic", "p_value", "lower", "upper", "note"]];
     rows.push(["fit", "indefiniteG", f.indefiniteG ? "true" : "false", "", "", "", "", "", f.indefiniteG ? "invalid covariance: not positive semidefinite; do not use for inference or model selection" : ""]);
-    f.beta.forEach(function (b, i) { rows.push(["mean effect", f.names[i], b, f.se[i], f.statistic[i], f.pval[i], f.lower[i], f.upper[i], ""]); });
-    f.params.forEach(function (pm, i) { var c = last.cis ? last.cis[i] : null; rows.push([pm.kind === "rho" ? "correlation" : pm.kind === "range" ? "range" : "variance", pm.name, /not identified|not estimable/.test(pm.note) ? "" : pm.estimate, "", "", "", c ? c.lower : "", c ? c.upper : "", pm.note + (c && c.unreliable ? (pm.note ? "; " : "") + "a profile fit failed or did not converge: limit not reliable" : "")]); });
+    if (f.unidentified) rows.push(["warning", "NOT IDENTIFIED: " + f.unidentified.params.join("; "), "", "", "", "", "", "", f.unidentified.message]);
+    f.beta.forEach(function (b, i) { rows.push(["mean effect", f.names[i], b, f.se[i], f.statistic[i], f.pval[i], f.lower[i], f.upper[i], f.unidentified && f.unidentified.seAffected ? "standard error, statistic, p-value and interval depend on the unidentified parameters (starting value)" : ""]); });
+    f.params.forEach(function (pm, i) { var c = last.cis ? last.cis[i] : null; rows.push([pm.kind === "rho" ? "correlation" : pm.kind === "range" ? "range" : "variance", pm.name, /not identified|not estimable/.test(pm.note) ? "" : pm.estimate, "", "", "", c ? c.lower : "", c ? c.upper : "", (pm.unidentified ? "NOT IDENTIFIED: depends on the starting value; the limits are not a confidence interval" + (pm.note ? "; " : "") : "") + pm.note + (c && c.unreliable ? (pm.note || pm.unidentified ? "; " : "") + "a profile fit failed or did not converge: limit not reliable" : "")]); });
     f.levels.forEach(function (a, i) { f.levels.forEach(function (b, j) { if (j <= i) rows.push(["covariance of true effects", a + " : " + b, f.G[i][j], "", "", "", "", "", ""]); }); });
     rows.push(["test", "residual heterogeneity Q (df " + f.QE.df + ")", "", "", f.QE.statistic, f.QE.p, "", "", ""]);
     if (f.QM) rows.push(["test", "all means zero (df " + f.QM.df + (f.QM.df2 ? ", " + f.QM.df2 : "") + ")", "", "", f.QM.statistic, f.QM.p, "", "", ""]);
@@ -243,6 +251,7 @@
     return K.toCSV(rows.map(function (r) { return r.map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }); }));
   }
 
+  function unText(g) { return g.unidentified ? g.unidentified.params.join(", ").replace(/tau2/g, "τ²").replace(/rho/g, "ρ") : ""; }
   function run() {
     var inp = readInputs();
     $("almst-issues").innerHTML = "";
@@ -255,8 +264,8 @@
       f = G.fit(inp.input);
       if ($("almst-profile").checked) cis = f.params.map(function (_, i) { return f.profileInterval(i); });
       if ($("almst-compare").checked) comp = (inp.input.coords ? ["ID"].concat(SPATIAL) : ORDER).map(function (s) {
-        if (s === f.struct) return { struct: s, parms: f.parms, logLik: f.logLik, AIC: f.AIC, BIC: f.BIC, AICc: f.AICc, converged: f.converged, indefiniteG: f.indefiniteG };
-        try { var o = Object.assign({}, inp.input, { struct: s }), g = G.fit(o); return { struct: s, parms: g.parms, logLik: g.logLik, AIC: g.AIC, BIC: g.BIC, AICc: g.AICc, converged: g.converged, indefiniteG: g.indefiniteG }; }
+        if (s === f.struct) return { struct: s, parms: f.parms, logLik: f.logLik, AIC: f.AIC, BIC: f.BIC, AICc: f.AICc, converged: f.converged, indefiniteG: f.indefiniteG, unidentified: unText(f) };
+        try { var o = Object.assign({}, inp.input, { struct: s }), g = G.fit(o); return { struct: s, parms: g.parms, logLik: g.logLik, AIC: g.AIC, BIC: g.BIC, AICc: g.AICc, converged: g.converged, indefiniteG: g.indefiniteG, unidentified: unText(g) }; }
         catch (e) { return { struct: s, error: /must hold numbers/.test(e.message) ? "the levels are not numbers" : /Too few rows/.test(e.message) ? "too few rows" : e.message }; }
       });
     } catch (e) { clearOut("No result: " + e.message, "err"); return false; }
@@ -265,7 +274,7 @@
     window.__almStruct = last;
     $("almst-csv").disabled = false; $("almst-r").disabled = false;
     var invalidComparison = comp && comp.some(function (c) { return c.indefiniteG; });
-    setStatus(f.indefiniteG || invalidComparison ? "warn" : "ok", f.indefiniteG ? "Fitted, but the random-effects covariance is invalid. See the warning below." : invalidComparison ? "Fitted, but a comparison model has an invalid random-effects covariance. See the flagged comparison rows below." : "Fitted for the current input.");
+    setStatus(f.indefiniteG || invalidComparison || f.unidentified ? "warn" : "ok", f.unidentified && !f.indefiniteG ? "Fitted, but " + unText(f) + (f.unidentified.params.length === 1 ? " is" : " are") + " not identified by these data: the values shown depend on the starting value. See the warning below." : f.indefiniteG ? "Fitted, but the random-effects covariance is invalid. See the warning below." : invalidComparison ? "Fitted, but a comparison model has an invalid random-effects covariance. See the flagged comparison rows below." : "Fitted for the current input.");
     return true;
   }
 

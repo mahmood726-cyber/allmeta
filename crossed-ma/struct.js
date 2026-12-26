@@ -447,7 +447,103 @@
     if (S.struct === "HCS" || S.struct === "HAR") {
       if ((P.m === 2 && free < 2) || P.blocks.every(function (b) { return b.rows.length === 1; })) fx[S.nt] = 0;
     }
+    // CS, AR, CAR: with one row in every outer level no two true effects share a level, so the correlation
+    // does not enter the likelihood at all. metafor fixes it at 0 with a warning and does not count it as a
+    // parameter; an optimiser left alone returns its starting value.
+    if ((S.struct === "CS" || S.struct === "AR" || S.struct === "CAR") && P.blocks.every(function (b) { return b.rows.length === 1; })) fx[S.nt] = 0;
     return fx;
+  }
+  /* Which variance and correlation parameters do the data identify? (Decision of 24 Dec 2026: never refuse a fit
+   * that metafor returns; report instead.) The likelihood sees the parameters only through V + D(theta), where
+   * D = blockdiag(Z_b G Z_b'); REML sees D only through H D H, H being the projector that removes the fixed
+   * effects. With D_k the derivative of D in parameter k at a generic point, the Gram matrix tr(H D_k H D_l) has
+   * full rank exactly when no direction in the parameters leaves the likelihood unchanged. A zero diagonal entry
+   * is a parameter the likelihood does not depend on at all; a dependent row is a parameter that cannot be told
+   * apart from the others. Two more Gram matrices say what else moves along a flat direction: tr(D_k D_l) (does V
+   * change? then the standard errors of the means change) and tr(D_k H D_l) (does V change by more than
+   * X A X'? then the means change too). Everything is built block by block; no n x n matrix is formed.
+   * Examples: all rows in one outer level with CS, a common mean and REML (G = tau2*(1-rho)*I + tau2*rho*11',
+   * REML removes 11', only tau2*(1-rho) is identified); all rows in one outer level with one mean per level
+   * and REML (the level indicators span Z G Z' for every G, so nothing is identified).
+   * Returns null when every free parameter is identified, otherwise
+   * { items: [{ index (theta index, or -1), tau2Level, pair }], absorbed, all, seAffected, meansAffected }. */
+  function identification(P, fixed) {
+    var S = P.S, m = P.m, n = P.n, p = P.p, reml = P.method !== "ML", k, l, i, j, a, b, bi;
+    if (S.spatial) return null;                     // the spatial structures have their own checks in fit()
+    var items = [], points;
+    if (S.chol) {                                   // G is linear in its observed entries: use them directly
+      var actOf = []; for (a = 0; a < m; a++) actOf.push(S.act.indexOf(a) >= 0);
+      for (a = 0; a < m; a++) if (actOf[a]) { var e1 = new Float64Array(m * m); e1[a * m + a] = 1; items.push({ index: -1, tau2Level: a, mats: [e1] }); }
+      for (a = 0; a < m; a++) for (b = a + 1; b < m; b++) if (actOf[a] && actOf[b] && P.pairs[a][b] > 0) { var e2 = new Float64Array(m * m); e2[a * m + b] = e2[b * m + a] = 1; items.push({ index: -1, pair: [a, b], mats: [e2] }); }
+    } else {
+      // two generic points; a structural dependence shows at both
+      points = [0.37, 0.61].map(function (r, t) { return S.kind.map(function (kd, ix) { return fixed[ix] != null ? fixed[ix] : kd === "rho" ? r : 1 + 0.13 * ix + 0.29 * t; }); });
+      var dGs = points.map(function (th) { return S.dG(th); });
+      for (k = 0; k < S.q; k++) if (fixed[k] == null) items.push({ index: k, mats: dGs.map(function (d) { return d[k]; }) });
+    }
+    var q = items.length; if (!q) return null;
+    var XtX = new Float64Array(p * p);
+    for (i = 0; i < n; i++) for (a = 0; a < p; a++) for (b = 0; b < p; b++) XtX[a * p + b] += P.X[i][a] * P.X[i][b];
+    var C = symInverse(XtX, p).inv, worst = null;
+    for (var pt = 0; pt < items[0].mats.length; pt++) {
+      var raw = [], half = [], proj = [], DX = [], XDX = [];
+      for (k = 0; k < q; k++) { raw.push(new Array(q).fill(0)); half.push(new Array(q).fill(0)); proj.push(new Array(q).fill(0)); DX.push(new Float64Array(n * p)); XDX.push(new Float64Array(p * p)); }
+      for (bi = 0; bi < P.blocks.length; bi++) {
+        var rows = P.blocks[bi].rows, nb = rows.length, blk = [];
+        for (k = 0; k < q; k++) {
+          var A = items[k].mats[pt], d = new Float64Array(nb * nb);
+          for (i = 0; i < nb; i++) for (j = 0; j < nb; j++) d[i * nb + j] = A[P.innerIdx[rows[i]] * m + P.innerIdx[rows[j]]];
+          blk.push(d);
+          for (i = 0; i < nb; i++) for (a = 0; a < p; a++) { var s0 = 0; for (j = 0; j < nb; j++) s0 += d[i * nb + j] * P.X[rows[j]][a]; DX[k][rows[i] * p + a] = s0; }
+        }
+        for (k = 0; k < q; k++) for (l = k; l < q; l++) { var t0 = 0; for (i = 0; i < nb * nb; i++) t0 += blk[k][i] * blk[l][i]; raw[k][l] += t0; }
+      }
+      for (k = 0; k < q; k++) for (a = 0; a < p; a++) for (b = 0; b < p; b++) { var s1 = 0; for (i = 0; i < n; i++) s1 += P.X[i][a] * DX[k][i * p + b]; XDX[k][a * p + b] = s1; }
+      for (k = 0; k < q; k++) for (l = k; l < q; l++) {
+        var t1 = 0, t2 = 0;
+        if (reml) {
+          var M = new Float64Array(p * p);            // (D_k X)' (D_l X)
+          for (i = 0; i < n; i++) for (a = 0; a < p; a++) { var da = DX[k][i * p + a]; if (da !== 0) for (b = 0; b < p; b++) M[a * p + b] += da * DX[l][i * p + b]; }
+          for (a = 0; a < p; a++) for (b = 0; b < p; b++) t1 += C[a * p + b] * M[b * p + a];
+          var CA = new Float64Array(p * p), CB = new Float64Array(p * p), c;
+          for (a = 0; a < p; a++) for (b = 0; b < p; b++) { var sa = 0, sb = 0; for (c = 0; c < p; c++) { sa += C[a * p + c] * XDX[k][c * p + b]; sb += C[a * p + c] * XDX[l][c * p + b]; } CA[a * p + b] = sa; CB[a * p + b] = sb; }
+          for (a = 0; a < p; a++) for (b = 0; b < p; b++) t2 += CA[a * p + b] * CB[b * p + a];
+        }
+        raw[l][k] = raw[k][l];
+        half[k][l] = half[l][k] = raw[k][l] - t1;               // tr(D_k H D_l)
+        proj[k][l] = proj[l][k] = raw[k][l] - 2 * t1 + t2;      // tr(H D_k H D_l)
+      }
+      // null pivots of a Gram matrix scaled by the unprojected sizes (Cholesky in the given order)
+      var nullPivots = function (gm, order) {
+        var Lc = [], nul = [], kept = [];
+        order.forEach(function (jj) {
+          var dj = gm[jj][jj] / raw[jj][jj];
+          if (!(raw[jj][jj] > 0) || !(dj > 1e-10)) { nul.push(jj); return; }
+          var row = [], rem = 1;
+          for (var c2 = 0; c2 < kept.length; c2++) {
+            var e0 = gm[jj][kept[c2]] / Math.sqrt(gm[jj][jj] * gm[kept[c2]][kept[c2]]);
+            for (var k2 = 0; k2 < c2; k2++) e0 -= row[k2] * Lc[c2][k2];
+            row.push(e0 / Lc[c2][c2]); rem -= row[c2] * row[c2];
+          }
+          if (!(rem > 1e-9)) { nul.push(jj); return; }
+          row.push(Math.sqrt(rem)); Lc.push(row); kept.push(jj);
+        });
+        return nul;
+      };
+      var all = []; for (k = 0; k < q; k++) all.push(k);
+      var nulProj = nullPivots(proj, all);
+      if (!nulProj.length) return null;             // identified at a generic point: identified
+      var unid = [], absorbed = [];
+      all.forEach(function (jj) {
+        if (!(raw[jj][jj] > 0) || !(proj[jj][jj] / raw[jj][jj] > 1e-10)) { absorbed.push(jj); unid.push(jj); return; }
+        var order = all.filter(function (x) { return x !== jj; }); order.push(jj);
+        if (nullPivots(proj, order).indexOf(jj) >= 0) unid.push(jj);
+      });
+      var rep = { items: unid.map(function (jj) { return items[jj]; }), absorbed: absorbed.length, all: unid.length === q, flat: nulProj.length,
+        seAffected: nullPivots(raw, all).length < nulProj.length, meansAffected: nullPivots(half, all).length < nulProj.length };
+      if (!worst || rep.items.length < worst.items.length) worst = rep;
+    }
+    return worst;
   }
   function starts(P, scale0) {
     var S = P.S, mean = 0, i, varY = 0;
@@ -549,6 +645,38 @@
     return { tau2: tau2, rho: rho, G: Gm, R: R };
   }
 
+  /* Plain-words warning for parameters that the data do not identify (see identification()).
+   * The sentences about R's metafor are written only for the configurations that were run in metafor 4.8-0
+   * (webR, R 4.5.1, 24 Dec 2026) from several starting values: all rows in one outer level with REML and
+   * (a) CS with a common mean, (b) ID, CS, AR or CAR with one mean per level. */
+  function describeUnidentified(P, out, marked, idn, outerName, startGiven) {
+    var S = P.S, names = marked.map(function (pos) { return out.params[pos].name; });
+    var plain = function (nm) { return nm.replace("tau2", "the variance tau2").replace("rho", "the correlation rho"); };
+    var list = names.map(plain), listText = list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1];
+    var one = P.blocks.length === 1 && P.method === "REML", several = names.length > 1, parts = [], inMetafor = false, advice;
+    if (one && P.fixed === "levels" && idn.absorbed === idn.items.length) {
+      parts.push("All rows are in one " + outerName + " and there is one mean for every level, so the means already account for every difference that these random effects could explain. Under REML the likelihood does not depend on " + listText + " at all: every value gives the same log-likelihood.");
+      inMetafor = S.struct === "ID" || S.struct === "CS" || S.struct === "AR" || S.struct === "CAR";
+      advice = 'Choose "one common mean" with the structure ID, or use data from more than one ' + outerName + ", for a model that the data identify.";
+    } else if (one && P.fixed === "intercept" && S.struct === "CS") {
+      parts.push("All rows are in one " + outerName + ", so a shift that is common to all its effects cannot be told apart from the mean. Under REML " + listText + " cannot be told apart from these data: only the product tau2 x (1 - rho) is determined, and every pair of values with that product gives the same log-likelihood.");
+      inMetafor = true;
+      advice = "Use the structure ID, or data from more than one " + outerName + ", for a model that the data identify.";
+    } else {
+      parts.push(listText.charAt(0).toUpperCase() + listText.slice(1) + (several ? " cannot be told apart from these data under " + P.method + ": the likelihood is the same along a whole line of values." : " cannot be estimated from these data under " + P.method + ": the likelihood is the same for a whole range of values."));
+      advice = "Use a simpler structure or a simpler mean model for a model that the data identify.";
+    }
+    var what = several ? (idn.absorbed === idn.items.length ? "values" : "split") : "value";
+    parts.push("The " + what + " shown " + (several ? (what === "split" ? "is" : "are") : "is") + " not " + (several && what === "values" ? "estimates: they are" : "an estimate: it is") + " where the search stopped, and " + (several && what === "values" ? "they depend" : "it depends") + " on the starting value" + (startGiven ? "" : " (here the page's own starting value)") + ".");
+    if (inMetafor) parts.push("R's metafor (4.8-0) behaves the same way: run from several starting values (control = list(tau2.init = ..., rho.init = ...)) it returned a different " + (what === "values" ? "set of values" : what) + " each time with the same log-likelihood, so its printed numbers need not equal the ones here.");
+    parts.push(idn.meansAffected ? "The estimated means, their standard errors, intervals and p-values change along with it, so read those with the same caution."
+      : idn.seAffected ? "The estimated means do not change along with it, but their standard errors, intervals and p-values do, so those are not determined either."
+      : "The estimated means and their standard errors do not depend on it.");
+    parts.push("The log-likelihood, AIC and BIC are the same for all these values; the parameter count includes the unidentified parameter" + (several ? "s" : "") + ", as metafor's does.");
+    parts.push(advice);
+    return { params: names, indices: marked.slice(), all: idn.all, seAffected: !!idn.seAffected, meansAffected: !!idn.meansAffected, method: P.method, metaforChecked: inMetafor, message: parts.join(" ") };
+  }
+
   function fit(input) {
     var P = prepare(input), S = P.S, n = P.n, p = P.p, m = P.m, i, j, a, b;
     // For one study with a single positive distance d, G = tau2*((1-f)*A + f*11'),
@@ -627,6 +755,25 @@
     if (S.struct === "UN") { for (a = 0; a < m; a++) for (b = a + 1; b < m; b++) { out.params.push({ name: "rho (" + P.levels[a] + ", " + P.levels[b] + ")", kind: "rho", estimate: d.rho[pr], note: rhoNote(d.rho[pr], a, b, S.nt + pr), index: S.chol ? -1 : S.nt + pr }); pr++; } }
     else if (S.spatial) out.params.push({ name: "range rho", kind: "range", estimate: d.rho[0], note: !anyTau ? "not identified (all variances are 0)" : opt.atKink ? "the likelihood has a corner here: the range equals a within-study distance" + (opt.converged ? "; the one-sided range derivatives satisfy the maximum conditions" : "; joint convergence was not established") : "", index: S.nt });
     else if (d.rho.length) out.params.push({ name: "rho", kind: "rho", estimate: d.rho[0], note: rhoNote(d.rho[0], null, null, S.nt), index: S.nt });
+    // Parameters that the data do not identify (flat likelihood). The fit above is kept as it is; the result
+    // carries `unidentified` and the parameters are marked, so that the page can warn. A parameter whose note
+    // already says that it is not identified (a variance estimated as 0) is not reported a second time.
+    out.unidentified = null;
+    var idn = identification(P, opt.fixed);
+    if (idn) {
+      var marked = [];
+      idn.items.forEach(function (it) {
+        var pos = -1;
+        if (it.index >= 0) out.params.forEach(function (pm, ix) { if (pm.index === it.index) pos = ix; });
+        else if (it.tau2Level != null) pos = it.tau2Level;
+        else { var c0 = nT; for (a = 0; a < m; a++) for (b = a + 1; b < m; b++) { if (a === it.pair[0] && b === it.pair[1]) pos = c0; c0++; } }
+        if (pos >= 0 && !/not identified|not estimable|held at 0|fixed at 0/.test(out.params[pos].note)) marked.push(pos);
+      });
+      if (marked.length) {
+        marked.forEach(function (pos) { out.params[pos].unidentified = true; });
+        out.unidentified = describeUnidentified(P, out, marked, idn, outerName, !!input.start);
+      }
+    }
     if (S.chol) {                       // is the estimated G on the edge of the positive semi-definite matrices?
       var piv = S.act.map(function (lv, r) { return Math.abs(th[r * (r + 1) / 2 + r]) / Math.sqrt(Math.max(d.tau2[lv], 1e-300)); });
       out.singularG = S.act.some(function (lv, r) { return d.tau2[lv] > 0 && piv[r] < 1e-6; });
