@@ -1,7 +1,7 @@
 /* copas/copas-unit-note.js -- does the displayed Copas fit depend on the unit the effects were entered in?
  *
- * shared/copas-core.js is a port of metasens::copas() including R's optim(), whose finite-difference steps
- * and stopping rules are absolute numbers. The same data entered in another unit (every effect and SE
+ * shared/copas-core.js holds the port (its header names the R code). As in metasens::copas(), the optim() steps
+ * and stopping rules in it are absolute numbers. The same data entered in another unit (every effect and SE
  * multiplied by a constant) can therefore give another residual-bias p, adjusted SE or adjusted estimate.
  * Decision of 24 Dec 2026: the displayed numbers stay those of the port; this file refits the same data
  * divided by the median standard error and reports when the headline results differ, so the page can say so.
