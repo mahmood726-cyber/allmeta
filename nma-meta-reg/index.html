@@ -223,6 +223,16 @@ S10, A, B, -0.32, 0.10, 70</textarea>
     // "<b>B</b>" is shown as typed and pasted markup cannot become live elements.
     function esc(v) { return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
+    // A slope whose standard error is below 0.001 would print as 0.0000 at fixed decimals
+    // (a moderator in large units, such as a sample size or a cost). Such an estimate, its
+    // SE and its interval are printed with 4 significant digits; everything else is unchanged.
+    function fmtEst(x, d, se) {
+      var a = Math.abs(se);
+      if (!(typeof x === "number" && isFinite(x)) || !(a > 0 && a < 1e-3)) return fmt(x, d);
+      if (x === 0) return "0";
+      var m = Math.abs(x);
+      return (m >= 1e-3 && m < 1e5) ? String(+x.toPrecision(4)) : x.toExponential(3);
+    }
 
     // series: [{ key, label, get(prediction) -> summary }]; the default model plots each treatment vs the reference.
     function drawPredictionPlot(predictions, treatments, refTrt, series) {
@@ -444,7 +454,7 @@ S10, A, B, -0.32, 0.10, 70</textarea>
         var g = fit.gamma[key];
         var lab = key === "common" ? (umie ? "Common slope (every comparison)" : "Common slope (every treatment vs " + treatments[0] + ")") :
           umie ? key : key + " vs " + treatments[0];
-        gHtml += "<tr><td>" + esc(lab) + "</td><td>" + fmt(g.estimate, 4) + "</td><td>" + fmt(g.se, 4) + "</td><td>" + fmt(g.ci_lo, 3) + ", " + fmt(g.ci_hi, 3) + "</td></tr>";
+        gHtml += "<tr><td>" + esc(lab) + "</td><td>" + fmtEst(g.estimate, 4, g.se) + "</td><td>" + fmtEst(g.se, 4, g.se) + "</td><td>" + fmtEst(g.ci_lo, 3, g.se) + ", " + fmtEst(g.ci_hi, 3, g.se) + "</td></tr>";
       });
       document.querySelector("#gamma tbody").innerHTML = gHtml;
 
