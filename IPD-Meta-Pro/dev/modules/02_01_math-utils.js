@@ -8712,10 +8712,10 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  var studySummaries = [];
 
+ var armError = null;
  studyIds.forEach(function(studyId) {
-
+ if (armError) return;
  var rows = (byStudy[studyId] || []).map(function(row) { return Object.assign({}, row); });
-
  var levelMap = {};
 
  var orderedLevels = [];
@@ -8731,16 +8731,15 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
  });
 
  if (orderedLevels.length !== 2) return;
-
- orderedLevels.forEach(function(level, idx) {
-
- var mapped = normalizeSurvivalBinaryTreatment(level);
-
- if (mapped === null) mapped = idx === 0 ? 0 : 1;
-
- levelMap[level] = mapped;
-
- });
+ // Which arm is the control must not depend on which arm's patient is listed first in a trial.
+ var known = orderedLevels.map(normalizeSurvivalBinaryTreatment);
+ if (known[0] === null && known[1] !== null) known[0] = 1 - known[1];
+ if (known[1] === null && known[0] !== null) known[1] = 1 - known[0];
+ if (known[0] === null || known[0] === known[1]) {
+ armError = 'The control arm cannot be told from the labels `' + orderedLevels.join('`, `') + '` in ' + studyId + '. Label the arms 0/1 or Control/Treatment.';
+ return;
+ }
+ orderedLevels.forEach(function(level, idx) { levelMap[level] = known[idx]; });
 
  rows.forEach(function(row) {
 
@@ -8940,6 +8939,7 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  });
 
+ if (armError) return { error: armError };
  if (studySummaries.length < 2) {
 
  return { error: 'Need at least 2 studies with analyzable treatment/control survival IPD.' };
