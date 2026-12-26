@@ -146,7 +146,7 @@
       if (!window.RIPD) { vb.innerHTML = '<p class="badge none">Engine not loaded.</p>'; return; }
       // competing-risks mode is auto-detected from a per-arm `competing_events` count
       var refusalMsgs = window.RegistryInputChecks ? RegistryInputChecks.refusals(trial) : [];
-      if (refusalMsgs.length) { vb.innerHTML = '<div class="verdict bad"><strong>Refused: inconsistent input.</strong> ' + refusalMsgs.map(esc).join(" ") + "</div>"; $("km").innerHTML = ""; return; }
+      if (refusalMsgs.length) { vb.innerHTML = '<div class="verdict bad"><strong>Refused: inconsistent input.</strong> ' + refusalMsgs.map(esc).join(" ") + "</div>"; $("km").innerHTML = ""; $("surv-summary").innerHTML = ""; $("cif").innerHTML = ""; $("cif-panel").style.display = "none"; return; }
       var hasCR = (trial.arms || []).some(function (a) { return a && a.competing_events > 0; });
       var r;
       try { r = (hasCR && RIPD.reconstructCompetingRisks) ? RIPD.reconstructCompetingRisks(trial, { bootstrap: 200 }) : RIPD.reconstruct(trial, { bootstrap: 200 }); }
