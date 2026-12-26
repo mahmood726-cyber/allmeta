@@ -158,6 +158,15 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
 
+    // An entry of Σ_RE that was not estimated (τ not estimable; correlation set to 0 for want of rows) is named, not
+    // shown as the number 0.0000.
+    function sigmaCell(fit, i, j) {
+      var te = fit.tauEstimable || [];
+      if (te[i] === false || te[j] === false) return "not estimable";
+      if ((fit.corrNotEstimated || []).some(function (c) { return (c[0] === i && c[1] === j) || (c[0] === j && c[1] === i); })) return "not estimated (0 used)";
+      return fmt(fit.Sigma_RE_outcomes[i][j], 4);
+    }
+
     function run() {
       // Clear first, so a refusal never leaves the previous fit on screen.
       window.__almLastMultiOutcomeNMA = function () { return null; };
@@ -198,7 +207,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       document.getElementById("meta").innerHTML =
         "K = " + fit.K + " outcomes, m = " + fit.n_studies + " studies, " +
         fit.n_contrasts + " contrast rows. Ref = <code>" + esc(treatments[0]) + "</code>. " +
-        "τ̂ per outcome = [" + fit.taus.map(function (t) { return t.toFixed(3); }).join(", ") + "]." +
+        "τ̂ per outcome = [" + fit.taus.map(function (t, k) { return fit.tauEstimable && fit.tauEstimable[k] === false ? "not estimable" : t.toFixed(3); }).join(", ") + "]." +
         (parsed.warn ? '<br><span style="color:var(--warn)">' + esc(parsed.warn) + "</span>" : "") +
         (fit.warnings || []).map(function (w) { return '<br><span style="color:var(--warn)">' + esc(w) + "</span>"; }).join("");
 
@@ -223,7 +232,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       var tbody = "";
       for (var i = 0; i < fit.K; i++) {
         tbody += "<tr><th>O" + (i + 1) + "</th>";
-        for (var j = 0; j < fit.K; j++) tbody += "<td>" + fmt(fit.Sigma_RE_outcomes[i][j], 4) + "</td>";
+        for (var j = 0; j < fit.K; j++) tbody += "<td>" + sigmaCell(fit, i, j) + "</td>";
         tbody += "</tr>";
       }
       document.querySelector("#sigma thead").innerHTML = thead;
