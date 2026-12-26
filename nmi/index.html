@@ -300,7 +300,7 @@
 
       document.getElementById("atpill").textContent = "x∗ = " + xstar + "  ·  reference " + fit.refTreat + "  ·  " + (model === "re" ? "random" : "fixed") + "  ·  " + (100 * (1 - alpha)).toFixed(0) + "% CI";
       renderInterp(fit);
-      renderNetwork(fit, naive, alpha);
+      renderNetwork(fit, naive, alpha, data);
       renderHet(fit, naive, model);
       warnEl.textContent = pageWarn.concat(fit.warnings || []).map(function (w) { return "⚠ " + w; }).join(" ");
     }
@@ -355,7 +355,20 @@
       return { est: est, se: se, lo: est - z * se, hi: est + z * se };
     }
 
-    function renderNetwork(fit, naive, alpha) {
+    // What a large shift can be put down to. It always says that the naive estimate is not the one for x*. Imbalance
+    // between studies is named only for a comparison no study makes directly, when the studies differ in their
+    // average modifier level (weighted as the naive analysis weights the two subgroups).
+    function shiftReason(from, to, data) {
+      var t = " &mdash; larger than the naive standard error: the naive estimate is not the effect in the population at x∗.";
+      if (data.some(function (r) { return (r.t1 === from && r.t2 === to) || (r.t1 === to && r.t2 === from); })) return t;
+      var lev = data.map(function (r) { return poolIV(r.xa, r.sa, r.xb, r.sb).est; });
+      var lo = Math.min.apply(null, lev), hi = Math.max.apply(null, lev);
+      if (fmtG(lo) === fmtG(hi)) return t;
+      return t + " No study compares " + esc(from) + " and " + esc(to) + " directly, and the studies differ in their average modifier levels, " +
+        fmtG(lo) + " to " + fmtG(hi) + ": this imbalance can bias the naive indirect comparison.";
+    }
+
+    function renderNetwork(fit, naive, alpha, data) {
       var z = AlmNMI._qnorm(1 - alpha / 2);
       var tb = document.getElementById("net"); tb.innerHTML = "";
       var plot = [];
@@ -369,7 +382,7 @@
           "<td class=mono>" + fmt(nv.est) + " [" + fmt(nv.lo) + ", " + fmt(nv.hi) + "]</td>" +
           "<td class=mono>" + signed(d) + "</td>";
         tb.appendChild(tr);
-        plot.push({ label: label, nmi: c, naive: nv });
+        plot.push({ label: label, from: c.from, to: c.to, nmi: c, naive: nv });
       });
       drawForest(plot);
       // interpretation: highlight the indirect contrast(s) that move the most
@@ -379,7 +392,7 @@
         var shift = moved.nmi.est - moved.naive.est;
         interp.innerHTML = "Adjusting to the common population (x∗) shifts <strong>" + esc(moved.label) +
           "</strong> by <strong>" + signed(shift) + "</strong> on the analysis scale versus the naive network estimate" +
-          (Math.abs(shift) > moved.naive.se ? " &mdash; larger than its own standard error, so effect-modifier imbalance was materially biasing the indirect comparison." : ".");
+          (Math.abs(shift) > moved.naive.se ? shiftReason(moved.from, moved.to, data) : ".");
       }
     }
 
