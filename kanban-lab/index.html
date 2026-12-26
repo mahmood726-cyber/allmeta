@@ -597,7 +597,7 @@
         const before = state.cards;
         state.cards = freshSeed();
         persistAndRender();
-        AlmUndo.offer("Board reset to the seed cards.", () => JSON.stringify(state.cards), () => { state.cards = before; persistAndRender(); });
+        AlmUndo.offer("Board reset to the seed cards.", () => JSON.stringify(state.cards.map(c => ({ ...c, id: 0 }))), () => { state.cards = before; persistAndRender(); });
       });
 
       render();
