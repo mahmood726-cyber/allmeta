@@ -31,9 +31,14 @@
       if (yy(g("4.1"))) return "high"; var diff = g("4.2"); if (yy(diff)) return "high";
       var ok = nn(diff) ? "low" : "some"; if (nn(g("4.3"))) return ok; if (nn(g("4.4"))) return ok; return nn(g("4.5")) ? "some" : "high"; } },
     D5: { name: "Selection of the reported result", qs: ["5.1", "5.2", "5.3"], judge: function (g) {
-      var m = g("5.2"), an = g("5.3"); if (yy(m) || yy(an)) return "high"; if (nn(m) && nn(an)) return yy(g("5.1")) ? "low" : "some"; return "some"; } }
+      // a Y/PY on either 5.2 or 5.3 is High on its own, also while the other is unanswered (Table 14; same as the page)
+      var yes = function (q) { try { return yy(g(q)); } catch (e) { if (e === MISSING) return false; throw e; } };
+      if (yes("5.2") || yes("5.3")) return "high";
+      var m = g("5.2"), an = g("5.3"); if (nn(m) && nn(an)) return yy(g("5.1")) ? "low" : "some"; return "some"; } }
   };
   var ORDER = ["D1", "D2", "D3", "D4", "D5"], LEVEL = { low: 0, some: 1, high: 2 }, NAME = { low: "Low", some: "Some concerns", high: "High", ni: "not judged" };
+  // asked in every assessment, whatever the other answers: never report these as "not reached"
+  var ALWAYS = ["1.1", "1.2", "1.3", "2.1", "2.2", "2.6", "3.1", "4.1", "4.2", "5.1", "5.2", "5.3"];
   var MISSING = {};
   function derive(dom, answers) {
     var spec = D[dom], path = [], unanswered = [];
@@ -61,7 +66,8 @@
         issues.push({ code: "DOMAIN_MISMATCH", domain: d, severity: lower ? "error" : "warn", manual: m, derived: r.judgement, path: r.path,
           msg: D[d].name + ": you judged " + NAME[m] + ", but the signalling answers (" + pathText(r.path) + ") lead to " + NAME[r.judgement] + " by the algorithm." + (lower ? " Your judgement is more favourable than the answers support." : " Your judgement is less favourable than the algorithm gives; the guidance allows a reviewer to override, so give the reason.") });
       }
-      if (r.unreached.length) issues.push({ code: "ANSWER_NOT_USED", domain: d, severity: "info", msg: D[d].name + ": " + r.unreached.join(", ") + " answered but not used by the algorithm for these answers (the guidance says these questions are not reached)." });
+      var skipped = r.unreached.filter(function (q) { return ALWAYS.indexOf(q) < 0; });
+      if (skipped.length) issues.push({ code: "ANSWER_NOT_USED", domain: d, severity: "info", msg: D[d].name + ": " + skipped.join(", ") + " answered but not used by the algorithm for these answers (the guidance says these questions are not reached)." });
     });
     var mo = manual.overall;
     if (mo) {

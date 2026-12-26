@@ -54,3 +54,11 @@ test('overall Low is flagged as soon as one domain is High, even before the othe
   const r=C.check({answers:{D1:{'1.1':'Y','1.2':'N','1.3':'N'}},manual:{overall:'low'}}); assert.ok(r.issues.some(i=>i.code==='OVERALL_TOO_LOW'));
   assert.ok(!C.check({answers:{D1:{'1.1':'Y','1.2':'Y','1.3':'N'}},manual:{overall:'low'}}).issues.some(i=>i.code==='OVERALL_TOO_LOW'));
 });
+
+test('questions the guidance always asks are never reported as "not reached"; skipped follow-ups are',()=>{
+  const codes=(answers)=>C.check({answers,manual:{}}).issues.filter(i=>i.code==='ANSWER_NOT_USED').map(i=>i.msg);
+  assert.deepEqual(codes({D1:{'1.1':'Y','1.2':'N','1.3':'N'}}),[]);
+  assert.deepEqual(codes({D2:{'2.1':'Y','2.2':'Y','2.3':'N','2.6':'Y'}}),[]);
+  assert.deepEqual(codes({D5:{'5.1':'Y','5.2':'Y','5.3':'N'}}),[]);
+  const m=codes({D2:{'2.1':'N','2.2':'N','2.3':'Y','2.6':'Y'}}); assert.equal(m.length,1); assert.match(m[0],/2\.3 answered but not used/);
+});
