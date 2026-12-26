@@ -48,6 +48,10 @@
     if (tagList.length > 1) {
       notes.push("The studies carry different effect measures (" + tagList.join(", ") + "); pooling different measures is not valid (Cochrane Handbook 10.2). The numbers below are shown as read; check the extraction.");
     }
+    var untagged = studies.filter(function (s) { return !(typeof s.measure === "string" && s.measure); }).length;
+    if (studyMeasure && untagged) {
+      notes.push(untagged + " of " + studies.length + " studies name no effect measure; the other studies are tagged " + studyMeasure + ". Check that every study is on that measure.");
+    }
     var scale = pl && pl.scale ? pl.scale : (studyMeasure ? (RATIO_MEASURES[studyMeasure] ? "ratio" : "linear") : "linear");
     var measure = pl && pl.measure ? pl.measure : studyMeasure;
     var logScale = false;

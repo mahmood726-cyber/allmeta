@@ -136,3 +136,13 @@ def test_mixed_measures_without_pooled_measure_do_not_say_no_measure():
     st[2]["measure"] = "RR"
     out = _render(st)
     assert "no measure on the pooled result or the studies" not in out["text"]
+
+
+def test_partly_tagged_studies_carry_a_note():
+    # Two of three studies name OR and one names nothing: the page may read them as OR, but must say so.
+    st = _or_studies("OR")
+    del st[2]["measure"]
+    out = _render(st)
+    assert _keyfinding(out["text"])[0] == "OR"
+    assert "1 of 3 studies name no effect measure" in out["text"]
+    assert "name no effect measure" not in _render(_or_studies("OR"))["text"]
