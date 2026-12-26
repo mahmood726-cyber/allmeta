@@ -289,22 +289,40 @@
 
       // Traffic-light geometry
       const cell = 32;
-      const labelW = 180;
-      const domainHdrH = 100; // for rotated labels
+      // Size label areas from the text so nothing falls outside the viewBox (exports would lose it).
+      // Measured with a canvas, and never less than ~6.3 px/char at 12 px (study labels) or ~5.8 px/char at
+      // 11 px (domain names): capitals and Chinese or Japanese text are wider than those averages;
+      // domain headers are rotated -55 deg, so they rise by length * sin(55 deg). Minimums keep
+      // the default layout unchanged.
+      const measure = document.createElement("canvas").getContext("2d");
+      const textPx = (t, font, perChar) => {
+        let w = 0;
+        if (measure) { measure.font = font + " system-ui, sans-serif"; w = measure.measureText(String(t)).width * 1.03; }
+        return Math.max(w, String(t).length * perChar);
+      };
+      const longest = (arr, font, perChar) => arr.reduce((m, t) => Math.max(m, textPx(t, font, perChar)), 0);
+      const rowLblPx = longest(rows.map(r => r.label), "12px", 6.3);
+      const domLblPx = longest(domains, "700 11px", 5.8);
+      const labelW = Math.max(180, Math.ceil(rowLblPx) + 4);
+      const domainHdrH = Math.max(100, Math.ceil(domLblPx * Math.sin(55 * Math.PI / 180)) + 16); // for rotated labels
       const tlMarginTop = state.title ? 60 : 30;
       const nRows = rows.length;
       const nCols = domains.length;
-      const tlBodyW = labelW + nCols * cell + 16;
+      // right-most reach of a rotated header = its column x + length * cos(55 deg)
+      let hdrRight = 0;
+      for (let j = 0; j < nCols; j++) hdrRight = Math.max(hdrRight, j * cell + cell / 2 + textPx(domains[j], "700 11px", 5.8) * Math.cos(55 * Math.PI / 180) + 8);
+      const tlBodyW = Math.max(labelW + nCols * cell + 16, Math.ceil(labelW + hdrRight));
       const tlBodyH = nRows * cell + 20;
 
       const barMarginTop = 40;
       const barRowH = 28;
-      const barLabelW = 180;
+      const barLabelW = Math.max(180, Math.ceil(domLblPx) + 4);
       const barBodyW = 360;
       const barBodyH = nCols * barRowH + 20;
 
       const bodyW = Math.max(tlBodyW, barLabelW + barBodyW + 120);
       let W = bodyW + 40;
+      if (state.title) W = Math.max(W, Math.ceil(textPx(state.title, "700 15px", 8.7)) + 40); // 15 px bold, centred
       let H = tlMarginTop + (showTL ? domainHdrH + tlBodyH + 30 : 0) + (showBar ? barMarginTop + barBodyH + 40 : 0) + 20;
       if (H < 220) H = 220;
 
