@@ -9,5 +9,7 @@ for (const page of ['dta-glmm', 'prediction-interval-ma', 'prediction-model-ma']
     const K = require(`../../../../${page}/page-kit.js`);
     const csv = K.toCSV([['=HYPERLINK("x")', '+1+1', '@SUM(A1)', '-2+3', '\tx', 'plain', -0.5, '-0.5', 'a,b']]);
     assert.equal(csv, `"'=HYPERLINK(""x"")",'+1+1,'@SUM(A1),'-2+3,'\tx,plain,-0.5,-0.5,"a,b"\r\n`);
+    // A limit of minus infinity (numOut writes "-Inf") is a number for R's read.csv, not text.
+    assert.equal(K.toCSV([[K.numOut(-Infinity), K.numOut(-1.5e-7), '-Info']]), "-Inf,-1.5e-7,'-Info\r\n");
   });
 }
