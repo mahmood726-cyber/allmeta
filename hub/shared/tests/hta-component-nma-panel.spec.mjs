@@ -67,3 +67,11 @@ test('HTA component NMA: arm rows with mean and sd give Hedges g effects', async
   expect(rows.map(r => [r[0], r[1], r[4]])).toEqual([['A', '-0.444', '0.187'], ['B', '-0.609', '0.178']]);
   expect(note).toContain('Hedges');
 });
+
+test('HTA component NMA: a refused run does not leave the earlier effects on screen', async ({ page }) => {
+  await open(page);
+  await run(page, BINARY);
+  await expect(page.locator('#cnma-results')).toBeVisible();
+  await run(page, BINARY + '\nS7,Placebo,50,9\nS7,A,50,8\nS7,B,50,7'); // three arms: refused
+  await expect(page.locator('#cnma-results')).toBeHidden();
+});

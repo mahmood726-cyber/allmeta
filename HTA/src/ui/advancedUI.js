@@ -1886,14 +1886,15 @@ class AdvancedFeaturesUI {
         }
 
         try {
+            // First of all: reading the rows can throw, and the table of an earlier run must not stay on screen
+            this.showPanel('cnma-results', false);
+            this.showPanel('cnma-prediction', false);
+
             const nmaData = this.getNMADataFromInputs();
             if (!nmaData || nmaData.length < 2) {
                 this.app.showToast('Enter NMA study-arm rows first', 'warning');
                 return;
             }
-
-            this.showPanel('cnma-results', false);
-            this.showPanel('cnma-prediction', false);
 
             const byStudy = {};
             nmaData.forEach(row => {
