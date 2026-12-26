@@ -398,7 +398,7 @@ function corpus(nWanted) {
 }
 const CORPUS = corpus(1500);   // ill-conditioned (SE spread up to 2^34) and some disconnected networks
 
-test('(6i) smallest sampling weight in [0.5, 2): every decision and every output identical to origin/main', { skip: mainSkip }, () => {
+test('(6i) smallest sampling weight in [0.5, 2): every decision and every output identical to origin/main, but for the additive likelihood', { skip: mainSkip }, () => {
   const bad = [];
   const nets = CORPUS.concat(['four', 'three'].map(name => ({ rows: rowsOf(ref.networks[name], 1), trts: refCase(name, 1).treatments })));
   let fitted = 0, refit = 0;
@@ -414,7 +414,12 @@ test('(6i) smallest sampling weight in [0.5, 2): every decision and every output
       const df = h.n - h.p, Q = exactWLS(c.rows.filter(r => r.trtA !== r.trtB), c.trts, h.additive.tau2).Q;
       if (h.additive.tau2 > 0 ? Math.abs(Q - df) <= 1e-6 * df : Q <= df) { refit++; continue; }
     }
-    if (JSON.stringify(h) !== JSON.stringify(m)) bad.push(JSON.stringify(c.rows).slice(0, 160));
+    // The additive model's AIC is now taken at its maximum likelihood instead of at the Paule-Mandel tau2, so these fields
+    // may move, in one direction only: that likelihood can only rise. Everything else stays identical.
+    if (h.ok && m.ok && h.additive.logLik !== null && m.additive.logLik !== null &&
+        !(h.additive.logLik >= m.additive.logLik - 1e-9 * Math.max(1, Math.abs(m.additive.logLik)))) bad.push('lower likelihood: ' + JSON.stringify(c.rows).slice(0, 140));
+    const rest = f => (f.ok ? JSON.stringify({ ...f, aicDiff: f.aicDiff === null, prefer: f.aicDiff === null ? f.prefer : 0, additive: { tau2: f.additive.tau2 } }) : JSON.stringify(f));
+    if (rest(h) !== rest(m)) bad.push(JSON.stringify(c.rows).slice(0, 160));
   }
   assert.ok(refit <= 12, `${refit} refits main refuses`);
   assert.ok(fitted > 500, `only ${fitted} of ${nets.length} fitted`);

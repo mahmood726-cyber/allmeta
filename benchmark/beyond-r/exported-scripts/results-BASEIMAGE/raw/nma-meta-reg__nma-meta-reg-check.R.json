@@ -1,0 +1,470 @@
+{
+ "app": "nma-meta-reg",
+ "file": "nma-meta-reg-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "166839d31e2dd3a23c902728165db15647e55c0c7084138b445c5075bcbc9dc5",
+ "seconds": 7,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "rows used n",
+   "page": 10,
+   "r": 10,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  },
+  {
+   "label": "invalid input rows excluded",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  },
+  {
+   "label": "dropped multi-arm contrasts",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  },
+  {
+   "label": "parameters p",
+   "page": 4,
+   "r": 4,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  },
+  {
+   "label": "treatments",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  },
+  {
+   "label": "QE",
+   "page": 1.1062195106728,
+   "r": 1.106219511,
+   "diff": 0,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "QE df",
+   "page": 6,
+   "r": 6,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  },
+  {
+   "label": "x-bar (covariate mean)",
+   "page": 58,
+   "r": 58,
+   "diff": 0,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "tau^2",
+   "page": 0,
+   "r": 3.014563007e-12,
+   "diff": 3.014563007e-12,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "beta at x-bar B vs A estimate",
+   "page": -0.3216986394924,
+   "r": -0.3216986395,
+   "diff": 8.02413691e-13,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "beta at x-bar B vs A SE",
+   "page": 0.0438692519051,
+   "r": 0.04386925191,
+   "diff": 5.835901207e-12,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "beta at x-bar B vs A CI lower",
+   "page": -0.4076807932552,
+   "r": -0.4076807933,
+   "diff": 1.063571453e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "beta at x-bar B vs A CI upper",
+   "page": -0.2357164857296,
+   "r": -0.2357164857,
+   "diff": 1.224054191e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "gamma B vs A estimate",
+   "page": 0.0009635749957,
+   "r": 0.0009635749957,
+   "diff": 7.275451942e-14,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "gamma B vs A SE",
+   "page": 0.004946216826,
+   "r": 0.004946216827,
+   "diff": 6.958756488e-13,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "gamma B vs A CI lower",
+   "page": -0.008730831843,
+   "r": -0.008730831844,
+   "diff": 1.291135601e-12,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "gamma B vs A CI upper",
+   "page": 0.0106579818343,
+   "r": 0.01065798184,
+   "diff": 1.436644206e-12,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "beta at x-bar C vs A estimate",
+   "page": -0.482849943116,
+   "r": -0.4828499431,
+   "diff": 2.116640196e-13,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "beta at x-bar C vs A SE",
+   "page": 0.0601846685023,
+   "r": 0.06018466851,
+   "diff": 5.835609773e-12,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "beta at x-bar C vs A CI lower",
+   "page": -0.6008097258021,
+   "r": -0.6008097258,
+   "diff": 1.122590909e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "beta at x-bar C vs A CI upper",
+   "page": -0.3648901604299,
+   "r": -0.3648901604,
+   "diff": 1.164923713e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "gamma C vs A estimate",
+   "page": -0.0012447662914,
+   "r": -0.001244766292,
+   "diff": 7.87102588e-14,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "gamma C vs A SE",
+   "page": 0.0080772311197,
+   "r": 0.008077231121,
+   "diff": 8.671900004e-13,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "gamma C vs A CI lower",
+   "page": -0.0170758483809,
+   "r": -0.01707584838,
+   "diff": 1.778369119e-12,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "gamma C vs A CI upper",
+   "page": 0.014586315798,
+   "r": 0.0145863158,
+   "diff": 1.620948167e-12,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=40 B vs A estimate",
+   "page": -0.3390429894142,
+   "r": -0.3390429894,
+   "diff": 5.072053888e-13,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=40 B vs A SE",
+   "page": 0.0975917824743,
+   "r": 0.09759178249,
+   "diff": 1.295608065e-11,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=40 B vs A CI lower",
+   "page": -0.5303193682509,
+   "r": -0.5303193683,
+   "diff": 2.590061499e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=40 B vs A CI upper",
+   "page": -0.1477666105774,
+   "r": -0.1477666106,
+   "diff": 2.488620421e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=40 C vs A estimate",
+   "page": -0.4604441498701,
+   "r": -0.4604441499,
+   "diff": 1.628475133e-12,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=40 C vs A SE",
+   "page": 0.1723046783806,
+   "r": 0.1723046784,
+   "diff": 1.695338314e-11,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=40 C vs A CI lower",
+   "page": -0.7981551138639,
+   "r": -0.7981551139,
+   "diff": 3.159961182e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=40 C vs A CI upper",
+   "page": -0.1227331858763,
+   "r": -0.1227331858,
+   "diff": 3.485645106e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=50 B vs A estimate",
+   "page": -0.3294072394576,
+   "r": -0.3294072395,
+   "diff": 2.203792704e-13,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=50 B vs A SE",
+   "page": 0.0578353376205,
+   "r": 0.05783533763,
+   "diff": 7.414742431e-12,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=50 B vs A CI lower",
+   "page": -0.4427624182276,
+   "r": -0.4427624182,
+   "diff": 1.431221808e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=50 B vs A CI upper",
+   "page": -0.2160520606877,
+   "r": -0.2160520607,
+   "diff": 1.475297662e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=50 C vs A estimate",
+   "page": -0.4728918127845,
+   "r": -0.4728918128,
+   "diff": 8.413825192e-13,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=50 C vs A SE",
+   "page": 0.0999403062595,
+   "r": 0.09994030627,
+   "diff": 9.336045825e-12,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=50 C vs A CI lower",
+   "page": -0.668771213657,
+   "r": -0.6687712137,
+   "diff": 1.745681377e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=50 C vs A CI upper",
+   "page": -0.277012411912,
+   "r": -0.2770124119,
+   "diff": 1.913963432e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=60 B vs A estimate",
+   "page": -0.3197714895011,
+   "r": -0.3197714895,
+   "diff": 9.479084184e-13,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=60 B vs A SE",
+   "page": 0.0453729955675,
+   "r": 0.04537299557,
+   "diff": 6.207472036e-12,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=60 B vs A CI lower",
+   "page": -0.4087009266841,
+   "r": -0.4087009267,
+   "diff": 1.121852611e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=60 B vs A CI upper",
+   "page": -0.2308420523182,
+   "r": -0.2308420523,
+   "diff": 1.311431519e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=60 C vs A estimate",
+   "page": -0.4853394756989,
+   "r": -0.4853394757,
+   "diff": 5.42899059e-14,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=60 C vs A SE",
+   "page": 0.057754306773,
+   "r": 0.05775430678,
+   "diff": 5.988237683e-12,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=60 C vs A CI lower",
+   "page": -0.5985358369261,
+   "r": -0.5985358369,
+   "diff": 1.16824328e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=60 C vs A CI upper",
+   "page": -0.3721431144717,
+   "r": -0.3721431145,
+   "diff": 1.179101261e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=70 B vs A estimate",
+   "page": -0.3101357395446,
+   "r": -0.3101357395,
+   "diff": 1.675437566e-12,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=70 B vs A SE",
+   "page": 0.0752695380202,
+   "r": 0.07526953803,
+   "diff": 1.093215796e-11,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=70 B vs A CI lower",
+   "page": -0.4576613231971,
+   "r": -0.4576613232,
+   "diff": 1.975114516e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=70 B vs A CI upper",
+   "page": -0.1626101558921,
+   "r": -0.1626101559,
+   "diff": 2.310204805e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=70 C vs A estimate",
+   "page": -0.4977871386133,
+   "r": -0.4977871386,
+   "diff": 7.328582186e-13,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=70 C vs A SE",
+   "page": 0.098647795711,
+   "r": 0.09864779572,
+   "diff": 1.175438913e-11,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=70 C vs A CI lower",
+   "page": -0.6911332653611,
+   "r": -0.6911332654,
+   "diff": 2.377098518e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "prediction x=70 C vs A CI upper",
+   "page": -0.3044410118655,
+   "r": -0.3044410118,
+   "diff": 2.230526874e-11,
+   "tol": 0.0005,
+   "pass": true
+  }
+ ],
+ "stdout": "+00 0e+00  1.00000000000 0.000000000e+00 TRUE\r\n                    parameters p  4.0000000000000  4.000000000e+00 0e+00  1.00000000000 0.000000000e+00 TRUE\r\n                      treatments  3.0000000000000  3.000000000e+00 0e+00  1.00000000000 0.000000000e+00 TRUE\r\n                              QE  1.1062195106728  1.106219511e+00 1e-09  1.00000000000 0.000000000e+00 TRUE\r\n                           QE df  6.0000000000000  6.000000000e+00 0e+00  1.00000000000 0.000000000e+00 TRUE\r\n          x-bar (covariate mean) 58.0000000000000  5.800000000e+01 1e-09 58.56620185739 0.000000000e+00 TRUE\r\n                           tau^2  0.0000000000000  3.014563007e-12 5e-05  0.01322500000 3.014563007e-12 TRUE\r\n   beta at x-bar B vs A estimate -0.3216986394924 -3.216986395e-01 5e-05  0.11500000000 8.024136910e-13 TRUE\r\n         beta at x-bar B vs A SE  0.0438692519051  4.386925191e-02 5e-05  0.11500000000 5.835901207e-12 TRUE\r\n   beta at x-bar B vs A CI lower -0.4076807932552 -4.076807933e-01 5e-04  0.11500000000 1.063571453e-11 TRUE\r\n   beta at x-bar B vs A CI upper -0.2357164857296 -2.357164857e-01 5e-04  0.11500000000 1.224054191e-11 TRUE\r\n           gamma B vs A estimate  0.0009635749957  9.635749957e-04 5e-05  0.01415552146 7.275451942e-14 TRUE\r\n                 gamma B vs A SE  0.0049462168260  4.946216827e-03 5e-05  0.01415552146 6.958756488e-13 TRUE\r\n           gamma B vs A CI lower -0.0087308318430 -8.730831844e-03 5e-04  0.01415552146 1.291135601e-12 TRUE\r\n           gamma B vs A CI upper  0.0106579818343  1.065798184e-02 5e-04  0.01415552146 1.436644206e-12 TRUE\r\n   beta at x-bar C vs A estimate -0.4828499431160 -4.828499431e-01 5e-05  0.11500000000 2.116640196e-13 TRUE\r\n         beta at x-bar C vs A SE  0.0601846685023  6.018466851e-02 5e-05  0.11500000000 5.835609773e-12 TRUE\r\n   beta at x-bar C vs A CI lower -0.6008097258021 -6.008097258e-01 5e-04  0.11500000000 1.122590909e-11 TRUE\r\n   beta at x-bar C vs A CI upper -0.3648901604299 -3.648901604e-01 5e-04  0.11500000000 1.164923713e-11 TRUE\r\n           gamma C vs A estimate -0.0012447662914 -1.244766292e-03 5e-05  0.01415552146 7.871025880e-14 TRUE\r\n                 gamma C vs A SE  0.0080772311197  8.077231121e-03 5e-05  0.01415552146 8.671900004e-13 TRUE\r\n           gamma C vs A CI lower -0.0170758483809 -1.707584838e-02 5e-04  0.01415552146 1.778369119e-12 TRUE\r\n           gamma C vs A CI upper  0.0145863157980  1.458631580e-02 5e-04  0.01415552146 1.620948167e-12 TRUE\r\n prediction x=40 B vs A estimate -0.3390429894142 -3.390429894e-01 5e-04  0.11500000000 5.072053888e-13 TRUE\r\n       prediction x=40 B vs A SE  0.0975917824743  9.759178249e-02 5e-05  0.11500000000 1.295608065e-11 TRUE\r\n prediction x=40 B vs A CI lower -0.5303193682509 -5.303193683e-01 5e-04  0.11500000000 2.590061499e-11 TRUE\r\n prediction x=40 B vs A CI upper -0.1477666105774 -1.477666106e-01 5e-04  0.11500000000 2.488620421e-11 TRUE\r\n prediction x=40 C vs A estimate -0.4604441498701 -4.604441499e-01 5e-04  0.11500000000 1.628475133e-12 TRUE\r\n       prediction x=40 C vs A SE  0.1723046783806  1.723046784e-01 5e-05  0.11500000000 1.695338314e-11 TRUE\r\n prediction x=40 C vs A CI lower -0.7981551138639 -7.981551139e-01 5e-04  0.11500000000 3.159961182e-11 TRUE\r\n prediction x=40 C vs A CI upper -0.1227331858763 -1.227331858e-01 5e-04  0.11500000000 3.485645106e-11 TRUE\r\n prediction x=50 B vs A estimate -0.3294072394576 -3.294072395e-01 5e-04  0.11500000000 2.203792704e-13 TRUE\r\n       prediction x=50 B vs A SE  0.0578353376205  5.783533763e-02 5e-05  0.11500000000 7.414742431e-12 TRUE\r\n prediction x=50 B vs A CI lower -0.4427624182276 -4.427624182e-01 5e-04  0.11500000000 1.431221808e-11 TRUE\r\n prediction x=50 B vs A CI upper -0.2160520606877 -2.160520607e-01 5e-04  0.11500000000 1.475297662e-11 TRUE\r\n prediction x=50 C vs A estimate -0.4728918127845 -4.728918128e-01 5e-04  0.11500000000 8.413825192e-13 TRUE\r\n       prediction x=50 C vs A SE  0.0999403062595  9.994030627e-02 5e-05  0.11500000000 9.336045825e-12 TRUE\r\n prediction x=50 C vs A CI lower -0.6687712136570 -6.687712137e-01 5e-04  0.11500000000 1.745681377e-11 TRUE\r\n prediction x=50 C vs A CI upper -0.2770124119120 -2.770124119e-01 5e-04  0.11500000000 1.913963432e-11 TRUE\r\n prediction x=60 B vs A estimate -0.3197714895011 -3.197714895e-01 5e-04  0.11500000000 9.479084184e-13 TRUE\r\n       prediction x=60 B vs A SE  0.0453729955675  4.537299557e-02 5e-05  0.11500000000 6.207472036e-12 TRUE\r\n prediction x=60 B vs A CI lower -0.4087009266841 -4.087009267e-01 5e-04  0.11500000000 1.121852611e-11 TRUE\r\n prediction x=60 B vs A CI upper -0.2308420523182 -2.308420523e-01 5e-04  0.11500000000 1.311431519e-11 TRUE\r\n prediction x=60 C vs A estimate -0.4853394756989 -4.853394757e-01 5e-04  0.11500000000 5.428990590e-14 TRUE\r\n       prediction x=60 C vs A SE  0.0577543067730  5.775430678e-02 5e-05  0.11500000000 5.988237683e-12 TRUE\r\n prediction x=60 C vs A CI lower -0.5985358369261 -5.985358369e-01 5e-04  0.11500000000 1.168243280e-11 TRUE\r\n prediction x=60 C vs A CI upper -0.3721431144717 -3.721431145e-01 5e-04  0.11500000000 1.179101261e-11 TRUE\r\n prediction x=70 B vs A estimate -0.3101357395446 -3.101357395e-01 5e-04  0.11500000000 1.675437566e-12 TRUE\r\n       prediction x=70 B vs A SE  0.0752695380202  7.526953803e-02 5e-05  0.11500000000 1.093215796e-11 TRUE\r\n prediction x=70 B vs A CI lower -0.4576613231971 -4.576613232e-01 5e-04  0.11500000000 1.975114516e-11 TRUE\r\n prediction x=70 B vs A CI upper -0.1626101558921 -1.626101559e-01 5e-04  0.11500000000 2.310204805e-11 TRUE\r\n prediction x=70 C vs A estimate -0.4977871386133 -4.977871386e-01 5e-04  0.11500000000 7.328582186e-13 TRUE\r\n       prediction x=70 C vs A SE  0.0986477957110  9.864779572e-02 5e-05  0.11500000000 1.175438913e-11 TRUE\r\n prediction x=70 C vs A CI lower -0.6911332653611 -6.911332654e-01 5e-04  0.11500000000 2.377098518e-11 TRUE\r\n prediction x=70 C vs A CI upper -0.3044410118655 -3.044410118e-01 5e-04  0.11500000000 2.230526874e-11 TRUE\r\nMATCH 57/57\r\n",
+ "stderr": "Warning: package 'netmeta' was built under R version 4.6.1\r\nWarning: package 'meta' was built under R version 4.6.1\r\nWarning: package 'metabook' was built under R version 4.6.1\r\n"
+}
