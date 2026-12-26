@@ -144,7 +144,7 @@
         else if (!(Number(parts[1]) > 0)) reason = "SE must be positive";
         if (reason) { errors.push({ line, reason }); return; }
         if (dc) notes.push({ line, reason: `"${dc[1]}" looks like decimal commas, use dots. It was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator` });
-        rows.push({ te: Number(parts[0]), se: Number(parts[1]), label: parts[2] || `Study ${i + 1}` });
+        rows.push({ te: Number(parts[0]), se: Number(parts[1]), label: parts.slice(2).filter(Boolean).join(", ") || `Study ${i + 1}` });
       });
       return { rows, errors, notes };
     }

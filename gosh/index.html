@@ -754,7 +754,7 @@
     if (window.MaStudies && MaStudies.attachButtons) {
       MaStudies.attachButtons({
         btnLoad: "#btn-bus-load",
-        textarea: "#src", format: "est-se-label",
+        textarea: "#src", format: "est-se-label", plainLabels: true,
         onAfterLoad: run,
       });
       document.getElementById('btn-bus-save').addEventListener('click', function () {
