@@ -204,6 +204,7 @@
     <div class="progress-bar" id="progressBar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Checklist completion"><div class="progress-fill" id="progressFill"></div></div>
 
     <div id="migrateNote" class="migrate-note" role="alert" hidden></div>
+    <div id="saveNote" class="migrate-note" role="alert" hidden></div>
     <div id="checklist"></div>
   </main>
 
@@ -340,19 +341,50 @@
 
     // Debounced persist (P1-15) — typing into 32 textareas should not pay
     // for a full DOM walk + JSON.stringify per keystroke.
+    // Only the items edited here are written, onto what is stored now: writing all 32 boxes erased the
+    // answers saved meanwhile in another tab. An edit is also written when the page is left, because
+    // one made in the last 250 ms was lost.
     let persistTimer = null;
-    function persist() {
+    const edited = new Set();
+    function readStored() {
+      let raw = null;
+      try { raw = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { /* unreadable */ }
+      return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null;
+    }
+    function flush() {
+      if (persistTimer) { clearTimeout(persistTimer); persistTimer = null; }
+      if (!edited.size) return;
+      const cur = readStored(), out = cur || {};   // nothing stored: write every box, as there is nothing to keep
+      document.querySelectorAll("textarea[data-num]").forEach(t => {
+        if (cur && !edited.has(t.dataset.num)) return;
+        if (t.value.trim()) out[t.dataset.num] = t.value; else delete out[t.dataset.num];
+      });
+      const note = document.getElementById("saveNote");
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(out)); edited.clear(); note.hidden = true; }
+      catch {   // storage full or blocked: the edits stay marked, so the next save tries them again
+        note.textContent = "Your latest answers could not be saved in this browser (storage is full or blocked). Export the checklist before you close this page.";
+        note.hidden = false;
+      }
+    }
+    function persist(ev) {
+      edited.add(ev.target.dataset.num);
       updateProgress(); // counter UI updates without delay
       if (persistTimer) clearTimeout(persistTimer);
-      persistTimer = setTimeout(() => {
-        const out = {};
-        document.querySelectorAll("textarea[data-num]").forEach(t => {
-          if (t.value.trim()) out[t.dataset.num] = t.value;
-        });
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(out)); }
-        catch { /* quota exceeded — nothing we can do client-side */ }
-      }, 250);
+      persistTimer = setTimeout(flush, 250);
     }
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
+    // Another tab saved or cleared: show its answers in the boxes that have no unsaved edit here.
+    window.addEventListener("storage", ev => {
+      if (ev.key !== STORAGE_KEY) return;
+      const cur = readStored() || {};
+      document.querySelectorAll("textarea[data-num]").forEach(t => {
+        if (edited.has(t.dataset.num)) return;
+        const v = typeof cur[t.dataset.num] === "string" ? cur[t.dataset.num] : "";
+        if (t.value !== v) t.value = v;
+      });
+      updateProgress();
+    });
 
     function updateProgress() {
       let filled = 0;
@@ -477,6 +509,8 @@
       if (!confirm("Clear all responses? This cannot be undone.")) return;
       document.querySelectorAll("textarea[data-num]").forEach(t => { t.value = ""; });
       Object.keys(saved).forEach(k => delete saved[k]);
+      edited.clear();
+      document.getElementById("saveNote").hidden = true;
       // Drop the old-layout copy too, or the next load would migrate it back.
       try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(V1_KEY); } catch { /* ignore */ }
       updateProgress();
