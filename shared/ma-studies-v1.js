@@ -249,7 +249,8 @@
   function _csvQuote(s) {
     if (s == null) return "";
     var x = String(s);
-    return /[,"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
+    if (/^[=+@\t\r]/.test(x) || (x.charAt(0) === "-" && isNaN(Number(x)))) x = "'" + x;
+    return /[,"\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
   }
 
   function toCSV(studies) {
