@@ -413,7 +413,16 @@
         return { mu, seMu, tau2, Q, df, wRE, swRE };
       }
 
-      function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
+      // Decimals for effects, standard errors and their limits: 3, more only when a standard error is below 0.005.
+      // Effects per small unit (0.0012, SE 0.0004) read "0.001, SE 0.000 [0.001, 0.002]" with three decimals.
+      var _effectDp = 3;
+      function effectDecimals(ses) {
+        if (!ses.some(function (s) { return s > 0 && s < 0.005; })) return 3;
+        var pooledSe = 1 / Math.sqrt(ses.reduce(function (a, s) { return a + 1 / (s * s); }, 0));
+        return pooledSe > 0 ? Math.min(15, Math.max(3, Math.ceil(-Math.log10(pooledSe)) + 1)) : 15;
+      }
+      function fmt(x, d = _effectDp) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
+      function fmt4(x) { return fmt(x, Math.max(4, _effectDp)); }
       function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
       // Plot labels: a name longer than max is shortened with an ellipsis (the full name stays in the element's <title>).
       function shortLabel(s, max) { const a = Array.from(String(s)); return a.length > max ? a.slice(0, max - 1).join('') + '\u2026' : String(s); }
@@ -575,6 +584,7 @@
         });
         _lastDiag = diag;
 
+        _effectDp = effectDecimals(rows.map(r => r.se));
         const body = document.getElementById("body");
         const __bodyParts = [""];
         // While the Validate corpus replay has locked the page (input disabled), new controls stay disabled too.
@@ -678,13 +688,13 @@
         if (kHeader) kHeader.textContent = showEx ? `Excluding ${ex.length} stud${ex.length === 1 ? "y" : "ies"}` : "After exclusion";
         const lines = [
           ["Studies (k)", full.k, kept && kept.k, x => String(x), true],
-          ["Pooled estimate", full.mu, kept && kept.mu, x => fmt(x, 4), true],
-          ["Standard error", full.seMu, kept && kept.seMu, x => fmt(x, 4), true],
-          ["95% CI lower", full.ciLo, kept && kept.ciLo, x => fmt(x, 4), true],
-          ["95% CI upper", full.ciHi, kept && kept.ciHi, x => fmt(x, 4), true],
+          ["Pooled estimate", full.mu, kept && kept.mu, x => fmt4(x), true],
+          ["Standard error", full.seMu, kept && kept.seMu, x => fmt4(x), true],
+          ["95% CI lower", full.ciLo, kept && kept.ciLo, x => fmt4(x), true],
+          ["95% CI upper", full.ciHi, kept && kept.ciHi, x => fmt4(x), true],
           // t with k-1 df; "—" when not defined (k < 2)
-          ["95% PI lower (t, k−1 df)", full.piLo, kept && kept.piLo, x => fmt(x, 4), true],
-          ["95% PI upper (t, k−1 df)", full.piHi, kept && kept.piHi, x => fmt(x, 4), true],
+          ["95% PI lower (t, k−1 df)", full.piLo, kept && kept.piLo, x => fmt4(x), true],
+          ["95% PI upper (t, k−1 df)", full.piHi, kept && kept.piHi, x => fmt4(x), true],
           ["z", full.z, kept && kept.z, x => fmt(x, 3), true],
           ["p (two-sided)", full.p, kept && kept.p, fmtP, false],
           ["τ² (REML)", full.tau2, kept && kept.tau2, fmtS, true],
@@ -707,7 +717,7 @@
           const names = ex.map(i => diag[i].label);
           const list = names.length <= 6 ? names.join(", ") : names.slice(0, 6).join(", ") + ` and ${names.length - 6} more`;
           msg.textContent = `Re-pooled without ${ex.length} stud${ex.length === 1 ? "y" : "ies"}.`;
-          sentence.textContent = `Excluding ${ex.length} of ${full.k} studies (${list}) changes the pooled estimate from ${fmt(full.mu, 4)} (95% CI ${fmt(full.ciLo, 4)} to ${fmt(full.ciHi, 4)}) to ${fmt(kept.mu, 4)} (95% CI ${fmt(kept.ciLo, 4)} to ${fmt(kept.ciHi, 4)}); τ² changes from ${fmtS(full.tau2)} to ${fmtS(kept.tau2)} and I² from ${fmt(full.I2, 1)}% to ${fmt(kept.I2, 1)}%. This is a sensitivity analysis: it shows how much the result depends on these studies, not that they are wrong.`;
+          sentence.textContent = `Excluding ${ex.length} of ${full.k} studies (${list}) changes the pooled estimate from ${fmt4(full.mu)} (95% CI ${fmt4(full.ciLo)} to ${fmt4(full.ciHi)}) to ${fmt4(kept.mu)} (95% CI ${fmt4(kept.ciLo)} to ${fmt4(kept.ciHi)}); τ² changes from ${fmtS(full.tau2)} to ${fmtS(kept.tau2)} and I² from ${fmt(full.I2, 1)}% to ${fmt(kept.I2, 1)}%. This is a sensitivity analysis: it shows how much the result depends on these studies, not that they are wrong.`;
         } else {
           msg.textContent = "";
           sentence.textContent = flagged.length
@@ -761,7 +771,7 @@
         s.push(`<line x1="${X(0)}" y1="${Y(-2)}" x2="${X(xMax)}" y2="${Y(rad.slope * xMax - 2)}" stroke="var(--warn)" stroke-dasharray="4 3" opacity="0.6"/>`);
         rad.x.forEach((xi, i) => {
           const out = Math.abs(rad.resid[i]) > 2;
-          const label = esc(rows[i].label || (i + 1)), residual = fmt(rad.resid[i]);
+          const label = esc(rows[i].label || (i + 1)), residual = fmt(rad.resid[i], 3);
           const status = out ? "Outlier" : "Not an outlier";
           s.push(`<g data-i="${i}"><title>${label}: fixed-effect residual ${residual}; ${status}</title><circle cx="${X(xi)}" cy="${Y(rad.z[i])}" r="4" fill="${out ? 'var(--warn)' : 'var(--accent)'}" fill-opacity="0.6" stroke="currentColor" stroke-width="0.6"/></g>`);
           summaryRows.push(`<tr><th scope="row">${label}</th><td>${residual}</td><td>${status}</td></tr>`);
