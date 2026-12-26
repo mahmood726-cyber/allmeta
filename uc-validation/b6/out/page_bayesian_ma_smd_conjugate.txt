@@ -1,0 +1,16 @@
+K
+9
+PRIOR
+N(0.00, 1.00²)
+Τ² STRATEGY
+PM (empirical Bayes) = 0.7943
+POSTERIOR MEAN
+-0.490
+95% CRI (Τ²-CONDITIONAL)
+[-1.069, 0.089]
+⚠ CAVEAT
+Selected τ² is treated as known; uncertainty in heterogeneity is not integrated. With one study, PM sets τ² to zero rather than estimating it.
+P(Θ < 0.00)
+0.951
+P(|Θ| < 0.10)
+0.070

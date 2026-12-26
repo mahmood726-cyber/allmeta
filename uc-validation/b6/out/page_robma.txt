@@ -1,0 +1,8 @@
+Effect: BF10 = 1.14 weak · P(effect) = 0.532
+Heterogeneity: BF = 8.624e+19 extreme · P(τ>0) = 1.000
+Model-averaged effect = -0.2566
+---
+H0 · fixed	0.000	6.328e-35
+H1 · fixed	0.000	1.589e-26
+H0 · random	0.468	6.407e-7
+H1 · random	0.532	7.297e-7

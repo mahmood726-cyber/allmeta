@@ -1,0 +1,59 @@
+R: R version 4.6.0 (2026-04-24 ucrt) 
+
+(a) independent R implementation, not a package
+inclusion BF, effect               page 1.14         independent R 1.13901      |diff| 9.91e-04  tol 5e-03  agree
+P(effect)                          page 0.532        independent R 0.532494     |diff| 4.94e-04  tol 5e-04  agree
+inclusion BF, heterogeneity (rel.) page 8.624e+19    independent R 8.6243e+19   |diff| 2.97e+15  tol 4e+17  agree
+P(H0 random)                       page 0.468        independent R 0.467506     |diff| 4.94e-04  tol 5e-04  agree
+P(H1 random)                       page 0.532        independent R 0.532494     |diff| 4.94e-04  tol 5e-04  agree
+model-averaged effect              page -0.2566      independent R -0.256628    |diff| 2.82e-05  tol 5e-04  agree
+exact BF_effect 1.139009 ; BF_het 8.62430e+19 ; mu_avg -0.256628 ; post probs H0f=0.000000 H1f=0.000000 H0r=0.467506 H1r=0.532494
+
+(b) RoBMA 5.0.0 with prior_bias = NULL (four effect x heterogeneity models)
+seed 1 
+
+Robust Bayesian Model-Averaged Random-Effects Model (k = 9)
+
+Component Inclusion
+              Prior prob. Post. prob. Inclusion BF error%(Inclusion BF)
+Effect              0.500       0.531        1.132                1.541
+Heterogeneity       0.500       1.000   >39999.000                   NA
+
+Estimates
+      Mean    SD  0.025   0.5 0.975 error(MCMC) error(MCMC)/SD   ESS R-hat
+mu  -0.256 0.336 -1.018 0.000 0.064     0.00227          0.007 22009 1.000
+tau  1.002 0.267  0.602 0.961seed 3 
+NULL
+Estimates
+      Mean    SD  0.025seed 2 
+
+Robust Bayesian Model-Averaged Random-Effects Model (k = 9)
+
+Component Inclusion
+              Prior prob. Post. prob. Inclusion BF error%(Inclusion BF)
+Effect              0.500       0.534        1.145                1.588
+Heterogeneity       0.500       1.000   >39999.000                   NA
+
+Estimates
+      Mean    SD  0.025   0.5 0.975 error(MCMC) error(MCMC)/SD   ESS R-hat
+mu  -0.257 0.336 -1.019 0.000 0.063     0.00231          0.007 21128 1.000
+tau  1.002 0.266  0.596 0.962 1.622     0.00214          0.008 15574 1.000
+
+seed 3 
+
+Robust Bayesian Model-Averaged Random-Effects Model (k = 9)
+
+Component Inclusion
+              Prior prob. Post. prob. Inclusion BF error%(Inclusion BF)
+Effect              0.500       0.531        1.133                1.547
+Heterogeneity       0.500       1.000   >39999.000                   NA
+
+Estimates
+      Mean    SD  0.025   0.5 0.975 error(MCMC) error(MCMC)/SD   ESS R-hat
+mu  -0.256 0.333 -1.005 0.000 0.050     0.00227          0.007 21474 1.000
+tau  0.997 0.265  0.599 0.956 1.624     0.00205          0.008 16678 1.000
+
+
+(c) page-exported full script (with bias models) is run separately: see robma_exported_run.txt
+Warning message:
+package 'RoBMA' was built under R version 4.6.2 

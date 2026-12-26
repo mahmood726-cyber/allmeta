@@ -1,0 +1,13 @@
+Warning message:
+The page and its paper were checked with RoBMA 4.0.0; installed is 5.0.0. The call below uses the same arguments and priors; the MCMC bias-model part can differ in the last digits and by version defaults. 
+Welcome to RoBMA 5.0.0.
+See `vignette('v00-introduction', package = 'RoBMA')` for introduction to the package.
+
+Attaching package: 'RoBMA'
+
+The following objects are masked from 'package:stats':
+
+    covratio, dffits
+
+Warning message:
+package 'RoBMA' was built under R version 4.6.2 

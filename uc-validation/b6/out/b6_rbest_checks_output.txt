@@ -1,0 +1,26 @@
+Warning message:
+package 'RBesT' was built under R version 4.6.2 
+R: R version 4.6.0 (2026-04-24 ucrt) | RBesT 1.12.2 
+      seed map_mean map_sd map_lo map_hi rob_mean rob_ess_moment rob_ess_morita rob_ess_elir map_ess_moment map_ess_morita map_ess_elir ncomp rhat_max neff_min
+1 20261104   0.2593 0.0886 0.1134 0.4753   0.3074         5.6084        77.4276      26.4401        23.4569        90.5925      37.5999     4       NA       NA
+2        1   0.2587 0.0880 0.1120 0.4706   0.3069         5.6113        79.6515      26.2472        23.7839        93.2244      37.3454     4       NA       NA
+3        2   0.2580 0.0872 0.1129 0.4691   0.3064         5.6153        76.2607      25.8317        24.1502        89.3416      36.8003     4       NA       NA
+4        3   0.2589 0.0873 0.1132 0.4685   0.3071         5.6341        74.4426      25.5062        24.1455        87.1702      36.4071     4       NA       NA
+5        4   0.2583 0.0869 0.1122 0.4677   0.3067         5.6319        76.7433      26.5276        24.3461        89.8668      37.6847     4       NA       NA
+
+convergence gate (Stan, 4 chains x 15000 kept): Rhat max < 1.01 : TRUE ; n_eff min > 400 : TRUE 
+
+Page vs RBesT over 5 seeds (page value | RBesT min..max | in range?)
+map_mean         page 0.2585    RBesT 0.2580 .. 0.2593  inside seed range
+map_sd           page 0.0872    RBesT 0.0869 .. 0.0886  inside seed range
+map_lo           page 0.1085    RBesT 0.1120 .. 0.1134  outside range, within 5% of mid
+map_hi           page 0.4817    RBesT 0.4677 .. 0.4753  outside range, within 5% of mid
+rob_mean         page 0.3068    RBesT 0.3064 .. 0.3074  inside seed range
+rob_ess_moment   page 5.6304    RBesT 5.6084 .. 5.6341  inside seed range
+rob_ess_morita   page 47.0483   RBesT 74.4426 .. 79.6515  OUTSIDE
+rob_ess_elir     page 24.1897   RBesT 25.5062 .. 26.5276  OUTSIDE
+map_ess_moment   page 24.2190   RBesT 23.4569 .. 24.3461  inside seed range
+map_ess_morita   page 55.2775   RBesT 87.1702 .. 93.2244  OUTSIDE
+map_ess_elir     page 34.6892   RBesT 36.4071 .. 37.6847  OUTSIDE
+
+Note: Morita ESS differs across RBesT seeds because it depends on the fitted mixture shape; the page fits its own mixture to deterministic quadrature output. Quote a range, not a point.

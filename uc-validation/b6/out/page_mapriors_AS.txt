@@ -1,0 +1,14 @@
+RBesT-model posterior: beta ~ N(0, 2²); tau ~ HalfNormal(1). Vague weight 0.2.
+
+Distribution (response scale)	Mean	SD	Lower	Upper
+Predictive (quadrature)	0.258278	0.0874142	0.110851	0.471436
+MAP mixture	0.258527	0.0871839	0.108537	0.481677
+Robust mixture	0.306822	0.179100	0.0804722	0.875003
+
+Quadrature row: 95% interval; mixture rows: 95% intervals. beta posterior mean / SD: -1.10371 / 0.189341; tau mean / median: 0.379461 / 0.352858. Quadrature converged at order 256 (change 3.0189184485607257e-12).
+---ESS---
+Mixture	Moment	Morita*	ELIR*
+MAP	24.2190	55.2775	34.6892
+Robust	5.63037	47.0483	24.1897
+
+* Morita (s = 100) and ELIR follow the RBesT 1.12-0 ess() definitions. Moment ESS drives the supplementary sample-size calculation.
