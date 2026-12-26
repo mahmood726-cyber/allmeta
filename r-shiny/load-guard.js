@@ -15,6 +15,8 @@
     d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;padding:14px 16px;background:#fff4d5;color:#5c4300;border-bottom:2px solid #c99a1c;font:15px/1.4 system-ui,sans-serif';
     d.innerHTML = '<strong>This R app has not loaded.</strong> It runs R in your browser (WebR) and needs to download the R runtime and packages; that download failed or is taking too long (offline, or a network filter blocking the file hosts). Check your connection and <a href="">reload the page</a>, or use the <a href="../../local-install/">local R install</a> instead.';
     document.body.appendChild(d);
+    // A slow load is not a failed load: take the message away once the loading animation is gone.
+    var watch = setInterval(function () { if (!stillLoading()) { clearInterval(watch); if (d.parentNode) d.parentNode.removeChild(d); } }, 1000);
   }
   window.addEventListener('unhandledrejection', function () { setTimeout(show, 15000); });
   setTimeout(show, ms);
