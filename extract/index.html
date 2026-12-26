@@ -571,6 +571,7 @@
           var base = ex.manual || Object.assign({}, pickPrimary(ex) || { measure: "HR", point: null, lo: null, hi: null });
           var f = inp.getAttribute("data-m");
           base[f] = f === "measure" ? inp.value : num(inp.value);
+          if (f === "level" && base.level > 0 && base.level < 1) base.level = +(100 * base.level).toFixed(6); // 0.9 typed for 90%
           ex.manual = base; renderStats(); save();
         });
       });
@@ -755,12 +756,12 @@
     function aiPrompt(batch) {
       return [
         "# Structured data extraction for a systematic review", "",
-        "For EACH record below, extract from the title + abstract (and full text if you have it): study design; PICO (population, intervention, comparator, outcome); total and per-arm sample sizes; the primary effect size with its measure (HR/RR/OR/MD/SMD), point estimate and 95% CI; event counts (n/N per arm) where reported; and risk-of-bias cues (randomisation, blinding, allocation concealment, intention-to-treat).",
+        "For EACH record below, extract from the title + abstract (and full text if you have it): study design; PICO (population, intervention, comparator, outcome); total and per-arm sample sizes; the primary effect size with its measure (HR/RR/OR/MD/SMD), point estimate, confidence limits and the confidence level in per cent as printed (`level`, usually 95); event counts (n/N per arm) where reported; and risk-of-bias cues (randomisation, blinding, allocation concealment, intention-to-treat).",
         "Leave a field null rather than guessing. This can also be produced by the installable rct-extractor engine (17 specialties).", "",
         "For `primaryEffect`, include a `quote`: the VERBATIM sentence from the source `text` below that reports that effect (copied exactly, so it can be verified). Do not paraphrase the quote.", "",
         "## Output (STRICT) — write `extract-ai-results.json`, a JSON array, one object per record with the same `id`:", "",
         '```json',
-        '[{"id":"<id>","design":"RCT","pico":{"population":"","intervention":"","comparator":"","outcome":""},"sampleSizes":{"total":0,"perArm":[]},"primaryEffect":{"measure":"HR","point":0.0,"lo":0.0,"hi":0.0,"quote":"<verbatim supporting sentence>"},"events":[{"events":0,"total":0}],"rob":{"randomized":true,"blinding":"double","allocationConcealment":true,"intentionToTreat":true}}]',
+        '[{"id":"<id>","design":"RCT","pico":{"population":"","intervention":"","comparator":"","outcome":""},"sampleSizes":{"total":0,"perArm":[]},"primaryEffect":{"measure":"HR","point":0.0,"lo":0.0,"hi":0.0,"level":95,"quote":"<verbatim supporting sentence>"},"events":[{"events":0,"total":0}],"rob":{"randomized":true,"blinding":"double","allocationConcealment":true,"intentionToTreat":true}}]',
         '```', "",
         "## Records (" + batch.length + ")", '```json',
         JSON.stringify(batch.map(function (r) { return { id: r.id, title: r.title, text: clean(recordText(r), 12000), year: r.year }; }), null, 2),
@@ -786,6 +787,11 @@
         var pe = o.primaryEffect;
         if (pe && ["HR", "RR", "OR", "MD", "SMD"].indexOf(pe.measure) >= 0 && pe.point != null && pe.lo != null && pe.hi != null) {
           ex.manual = { measure: pe.measure, point: num(pe.point), lo: num(pe.lo), hi: num(pe.hi) };
+          // the level the model reports, else the one printed with the same interval in the text
+          var lv = pe.level == null ? null : num(pe.level);
+          if (lv > 0 && lv < 1) lv = +(100 * lv).toFixed(6);
+          if (!(lv > 0)) (ex.effects || []).forEach(function (f) { if (f.lo === ex.manual.lo && f.hi === ex.manual.hi && f.point === ex.manual.point) lv = f.level; });
+          if (lv > 0) ex.manual.level = lv;
           // span-grounding: validate the model's supporting quote against the
           // record's source text; an unverifiable quote is flagged, not trusted.
           if (window.SrGrounding) {
@@ -806,7 +812,7 @@
       var prov = $("ai-provider").value, model = $("ai-model").value.trim();
       var batch = (aiUndecided().length ? aiUndecided() : records).slice(0, 25);
       if (!batch.length) { toast("Nothing to extract."); return; }
-      var sys = "You extract structured systematic-review data from the provided source text. Return ONLY a JSON array, one object per record with the same id and the schema {id,design,pico:{population,intervention,comparator,outcome},sampleSizes:{total},primaryEffect:{measure,point,lo,hi,quote},rob:{randomized,blinding,allocationConcealment,intentionToTreat}}. Use null for unknown fields; measure is HR/RR/OR/MD/SMD. `quote` MUST be the verbatim sentence from the source text that reports primaryEffect (copied exactly, not paraphrased) so it can be verified; if you cannot find such a sentence, set primaryEffect to null.";
+      var sys = "You extract structured systematic-review data from the provided source text. Return ONLY a JSON array, one object per record with the same id and the schema {id,design,pico:{population,intervention,comparator,outcome},sampleSizes:{total},primaryEffect:{measure,point,lo,hi,level,quote},rob:{randomized,blinding,allocationConcealment,intentionToTreat}}. Use null for unknown fields; measure is HR/RR/OR/MD/SMD; level is the printed confidence level in per cent (usually 95). `quote` MUST be the verbatim sentence from the source text that reports primaryEffect (copied exactly, not paraphrased) so it can be verified; if you cannot find such a sentence, set primaryEffect to null.";
       var user = JSON.stringify(batch.map(function (r) { return { id: r.id, title: r.title, text: clean(recordText(r), 12000) }; }));
       var req;
       if (prov === "openai") req = fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key }, body: JSON.stringify({ model: model || "gpt-4o-mini", temperature: 0, messages: [{ role: "system", content: sys }, { role: "user", content: user }] }) }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (j) { return j.choices[0].message.content; });

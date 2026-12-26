@@ -32,3 +32,17 @@ test('rct-extractor: 90% and 99% intervals give their own SE', async ({ page }) 
   const md = await page.evaluate(() => window.__almRctBus([{ effect_type: 'MD', point_estimate: 0.8, ci: { lower: -0.4, upper: 2 }, ci_level: 0.99 }]).rows[0].se);
   expect(md).toBeCloseTo(0.465869379755, 9);
 });
+
+test('extract: 0.9 typed as the level is 90%, and AI results keep the printed level', async ({ page }) => {
+  await page.goto(BASE + '/extract/');
+  await page.evaluate((r) => window.__almExtract.setRecords(r), REC);
+  const se = () => page.evaluate(() => window.__almExtract.busStudies()[0].se);
+  await page.locator('tr.row-click').first().click();
+  await page.locator('[data-m="level"]').fill('0.9');
+  expect(await se()).toBeCloseTo(0.0554218180288, 10);
+  const ai = (level) => page.evaluate((lv) => window.__almExtract.applyAiResults([{ id: 'a', primaryEffect: { measure: 'RR', point: 0.93, lo: 0.85, hi: 1.02, quote: '', ...(lv ? { level: lv } : {}) } }]), level);
+  await ai();
+  expect(await se()).toBeCloseTo(0.0554218180288, 10); // printed as 90% in the abstract
+  await ai(95);
+  expect(await se()).toBeCloseTo(0.0465114558819, 10);
+});
