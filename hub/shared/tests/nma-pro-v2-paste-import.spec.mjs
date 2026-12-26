@@ -47,3 +47,23 @@ test('effect and standard error columns still work', async ({ page }) => {
   const r = await paste(page, [['studlab', 'treat1', 'treat2', 'TE', 'seTE'], ['s1', 'A', 'B', -0.5, 0.2]]);
   expect(r.direct).toEqual([['s1', 'A', 'B', -0.5, 0.2]]);
 });
+
+test('without a header, treatments named "Control" or "T1" are not taken for column names', async ({ page }) => {
+  for (const [a, b] of [['Drug', 'Control'], ['T1', 'T2']]) {
+    const rows = [['s1', a, 10, 100, b, 15, 110], ['s2', a, 12, 150, b, 20, 140]];
+    expect((await paste(page, rows)).rows).toEqual(rows);
+  }
+  const r = await paste(page, [['s1', 'Drug', 'Control', -0.5, 0.2], ['s2', 'Drug', 'Control', -0.4, 0.3]]);
+  expect(r.direct).toEqual([['s1', 'Drug', 'Control', -0.5, 0.2], ['s2', 'Drug', 'Control', -0.4, 0.3]]);
+});
+
+test('impossible counts and unreadable effects are left out and named, not changed', async ({ page }) => {
+  const h = ['study', 'treatment1', 'events1', 'n1', 'treatment2', 'events2', 'n2'];
+  const r = await paste(page, [h, ...want, ['s3', 'A', 120, 100, 'B', 4, 80], ['s4', 'A', 3, 100, 'B', -4, 80]]);
+  expect(r.rows).toEqual(want);
+  expect(r.body).toContain('Row 4 (s3: A vs B) not used: events1=120, n1=100');
+  expect(r.body).toContain('Row 5 (s4: A vs B) not used: events2=-4, n2=80');
+  const e = await paste(page, [['studlab', 'treat1', 'treat2', 'TE', 'seTE'], ['s1', 'A', 'B', -0.5, 0.2], ['s2', 'A', 'B', '-0,4', '0,3']]);
+  expect(e.direct).toEqual([['s1', 'A', 'B', -0.5, 0.2]]);
+  expect(e.body).toContain('Row 3 (s2: A vs B) not used: yi=-0,4, se=0,3');
+});

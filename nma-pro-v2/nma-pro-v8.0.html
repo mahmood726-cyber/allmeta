@@ -5519,20 +5519,30 @@ const header=lines[0],colMap={},ignored=[];
 header.forEach((h,i)=>{const key=h.toLowerCase().replace(/[^a-z0-9]/g,'');const f=Object.keys(this.fields).find(k=>this.fields[k].test(key)&&colMap[k]===undefined);if(f)colMap[f]=i;else if(h)ignored.push(h)});
 const has=(...k)=>k.every(x=>colMap[x]!==undefined);
 let start=1;
+// a row with plain numbers is data, also when a cell reads like a column name (a treatment called "Control" or "T1")
+const num=c=>c!==''&&c!=null&&Number.isFinite(Number(c));
+if(header.some(num)){Object.keys(colMap).forEach(k=>delete colMap[k]);ignored.length=0}
 if(!Object.keys(colMap).length&&(header.length===5||header.length>=7)){
 // no known header: fixed column order. A first row that holds numbers is data, not a header.
 const order=header.length>=7?['name','treatment1','events1','n1','treatment2','events2','n2','year']:['name','treatment1','treatment2','yi','se'];
 order.forEach((k,i)=>{if(i<header.length)colMap[k]=i});ignored.length=0;
-if([header.length>=7?colMap.n1:colMap.yi].every(c=>header[c]!==''&&Number.isFinite(Number(header[c]))))start=0;
+if(header.some(num))start=0;
 }
 const missing=['treatment1','treatment2'].filter(k=>!has(k));
 if(!(has('events1','n1','events2','n2')||(has('yi')&&(has('se')||has('vi')))||has('mean1','sd1','n1','mean2','sd2','n2')))missing.push('events1, n1, events2, n2 (or yi and se, or mean, sd and n for each arm)');
 if(missing.length)return{studies:[],errors:['columns not found: '+missing.join(', ')],dropped:[],detectedColumns:colMap,ignored,nRows:0,nCols:header.length,headerLabels:header};
 // same checks and messages as a CSV file: a row with a missing count is left out and named
 const cols=Object.keys(colMap);const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-const rows=lines.slice(start).filter(r=>r.some(c=>c)).map((r,i)=>cols.map(k=>q(k==='name'?(r[colMap.name]||'Study '+(i+1)):r[colMap[k]])).concat(has('name')?[]:[q('Study '+(i+1))]).join(','));
+const effectOnly=!has('events1','n1','events2','n2')&&!has('mean1','sd1','n1','mean2','sd2','n2'),bad=[];
+// importCSV would cut events above n to n, and take an effect that is not a number ("-0,5") as an empty row
+const problem=r=>{const at=k=>colMap[k]===undefined?'':r[colMap[k]]??'';
+for(const a of['1','2']){const e=at('events'+a),n=at('n'+a);if(num(e)&&num(n)&&!(Number.isInteger(Number(e))&&Number(e)>=0&&Number(e)<=Number(n)))return`events${a}=${e}, n${a}=${n} (events must be a whole number from 0 to n)`}
+if(effectOnly&&!(num(at('yi'))&&(Number(at('se'))>0||Number(at('vi'))>0)))return['yi','se','vi'].filter(k=>has(k)).map(k=>`${k}=${at(k)||'blank'}`).join(', ')+' (needs an effect and a standard error or variance above 0, with a decimal point)';
+return''};
+const rows=lines.slice(start).filter(r=>r.some(c=>c)).map((r,i)=>{const p=problem(r);if(!p)return r;
+bad.push({message:`Row ${i+2} (${(has('name')&&r[colMap.name])||'Study '+(i+1)}: ${r[colMap.treatment1]||''} vs ${r[colMap.treatment2]||''}) not used: ${p}`});return null}).map((r,i)=>r===null?'':cols.map(k=>q(k==='name'?(r[colMap.name]||'Study '+(i+1)):r[colMap[k]])).concat(has('name')?[]:[q('Study '+(i+1))]).join(','));
 const res=importCSV([cols.concat(has('name')?[]:['name']).join(',')].concat(rows).join('\n'));
-return{studies:res.studies,errors:res.errors||[],dropped:res.dropped||[],detectedColumns:colMap,ignored,nRows:res.studies.length,nCols:header.length,headerLabels:header};
+return{studies:res.studies,errors:(res.errors||[]).filter(e=>!(bad.length&&/^No (data rows|valid studies) found/.test(e))),dropped:[...bad,...(res.dropped||[])],detectedColumns:colMap,ignored,nRows:res.studies.length,nCols:header.length,headerLabels:header};
 },
 import(text){
 const parsed=this.parse(text);
