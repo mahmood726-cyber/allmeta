@@ -2451,6 +2451,9 @@ class AdvancedFeaturesUI {
         }
 
         try {
+            const emptyBody = document.getElementById('fabrication-table-body');
+            if (emptyBody) emptyBody.innerHTML = '<tr><td colspan="6" style="padding: 24px; text-align: center; color: var(--text-muted);">No results</td></tr>';
+            this.setText('fabrication-note', '');
             const rows = this.parseCSVTextArea('fabrication-data-input');
             const data = rows.map((row, idx) => ({
                 id: this.getRowValue(row, ['study', 'id'], `Study${idx + 1}`),
@@ -2475,6 +2478,20 @@ class AdvancedFeaturesUI {
             if (data.length === 0) {
                 this.app.showToast('Enter fabrication-test data with study,n,mean,sd', 'warning');
                 return;
+            }
+
+            // One result per row: two rows can carry the same study name (two outcomes of one trial).
+            const names = data.map(study => study.id);
+            data.forEach((study, idx) => {
+                if (data.filter(other => other.id === study.id).length > 1) names[idx] = `${study.id} (row ${idx + 1})`;
+            });
+            data.forEach((study, idx) => { study.id = names[idx]; });
+            const notTested = rows.map((row, idx) => ({ row, idx })).filter(({ row }) =>
+                ![['n', 'sample_size'], ['mean'], ['sd', 'std_dev', 'standard_deviation']].every(keys =>
+                    Number.isFinite(this.parseNumber(this.getRowValue(row, keys, ''), NaN))))
+                .map(({ row, idx }) => this.getRowValue(row, ['study', 'id'], `row ${idx + 1}`));
+            if (notTested.length) {
+                this.setText('fabrication-note', `n, mean or SD missing or not a number, so GRIM, GRIMMER and SPRITE were not run for: ${notTested.join(', ')}.`);
             }
 
             const decimals = parseInt(document.getElementById('fab-decimals')?.value || '2', 10);
@@ -2515,6 +2532,8 @@ class AdvancedFeaturesUI {
                             <td style="padding: 12px;">${this.escapeHTML(row.study)}</td>
                             <td style="padding: 12px; text-align: center;">${this.escapeHTML(row.grim)}</td>
                             <td style="padding: 12px; text-align: center;">${this.escapeHTML(row.grimmer)}</td>
+                            <td style="padding: 12px; text-align: center;">${this.escapeHTML(row.sprite)}</td>
+                            <td style="padding: 12px; text-align: center;">${this.escapeHTML(row.statcheck)}</td>
                             <td style="padding: 12px; text-align: center; font-weight: 600; color: ${failed ? '#dc2626' : '#16a34a'};">
                                 ${failed ? 'FLAG' : 'OK'}
                             </td>
