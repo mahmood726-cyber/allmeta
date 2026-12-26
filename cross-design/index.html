@@ -147,6 +147,14 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
     // A first line is a header only if its number fields name columns ("te, se", "yi, vi", "y_o1, se_o1"); any other
     // text there (unavailable, Not reported, NA) is a data row to refuse by line, not a header to skip.
     var EFFECT_COL = /^(?:y|yi|te|es|est|estimate|effect|d|g|md|smd|or|rr|hr|rd|(?:log|ln)[\s_.-]?(?:or|rr|hr)|beta|b|coef|diff|q|qte)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    var SE_COL = /^(?:[a-z]\w*[\s_.-])?(?:se|sei|sete|stderr|std[\s_.-]?err(?:or)?|standard[\s_.-]?error)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    // Glued and bracketed names: selogOR, selnRR, SE(logOR), SE (log OR).
+    var SE_COL2 = /^(?:se|sei|std[\s_.-]?err(?:or)?|standard[\s_.-]?error)[\s_.-]?\(?(?:log|ln|te|yi|es|md|smd|rd|or|rr|hr|beta|b)[\s_.-]?(?:or|rr|hr|odds ratio|risk ratio|hazard ratio)?\)?$/i;
+    // A squared standard error is already a variance (se_squared, SE_sq, se2 beside an effect not numbered 2): never square it again.
+    function namesSe(col, effectCol) {
+      if (/sq(?:uared?)?\)?$/i.test(col) || (/^(?:se|sei|std[\s_.-]?err|stderr)[\s_.-]?2$/i.test(col) && !/2$/.test(effectCol))) return false;
+      return SE_COL.test(col) || SE_COL2.test(col);
+    }
     var VAR_COL = /^(?:[a-z]\w*[\s_.-])?(?:v|vi|var|variance)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
     // Main's header rule is kept: a first line whose number fields are all words (not missing markers such as NA or Not
     // reported, which are data to refuse) is skipped. Unless it names the documented columns, a warning names it.
@@ -158,7 +166,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       var out = [];
       out.bad = [];
       out.warns = [];
-      var lines = text.split(/\r?\n/), seen = 0;
+      var lines = text.split(/\r?\n/), seen = 0, seCol = false;
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
@@ -169,10 +177,14 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         var design = (parts[3] || "").toLowerCase();
         if (seen++ === 0 && parts.length === 4) {   // only the first non-blank, non-comment line can be a header
           if (EFFECT_COL.test(parts[1]) && VAR_COL.test(parts[2])) continue;   // header: label, yi, vi, design
+          // header that names the third column as a standard error (label, yi, se, design): the column is read as SEs
+          // and squared. Until 2026-12-24 such a header was skipped with the generic note and the SEs were used as
+          // variances (SE 0.14 read as variance 0.14, i.e. SE 0.37).
+          if (wordsHeader([parts[1], parts[2]]) && namesSe(parts[2], parts[1])) { seCol = true; out.seColumn = parts[2]; out.warns.push("Line " + (i + 1) + " names the third column \u201c" + parts[2] + "\u201d: its values are read as standard errors and squared to variances."); continue; }
           if (wordsHeader([parts[1], parts[2]])) { out.warns.push(headerWarning(i + 1, line)); continue; }
         }
         if (parts.length !== 4 || !isFinite(yi) || !isFinite(vi) || vi <= 0 || (design !== "rct" && design !== "obs")) { out.bad.push(i + 1); continue; }
-        out.push({ label: label, yi: yi, vi: vi, design: design });
+        out.push({ label: label, yi: yi, vi: seCol ? vi * vi : vi, design: design });
       }
       return out;
     }
