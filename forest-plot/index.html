@@ -1247,6 +1247,12 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         if (!studies.length) { Toast.show("No shared studies yet. Paste or save from another tool first.", "warn"); return; }
         const lines = studies.map(s => [MaStudies.lineLabel(s.label), s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
+        // The bus tags each study with its effect measure (Extract does). Carry one agreed measure across;
+        // never keep the example's measure for these rows, and never guess when the rows disagree.
+        const mc = window.MaStudies && MaStudies.measureConsistency ? MaStudies.measureConsistency(studies) : null;
+        const one = mc && mc.measures.length === 1 && KNOWN_MEASURES[mc.measures[0]] ? mc.measures[0] : "";
+        setAutoMeasure(one);
+        if (mc && mc.mixed) Toast.show("The shared studies use different measures (" + mc.measures.join(", ") + "); the measure is left unspecified. Do not pool them together.", "warn");
         render();
       } catch (e) { Toast.show("Could not load shared studies: " + e.message, "warn"); }
     }

@@ -386,7 +386,7 @@
       if (!built) return null;
       // Tag the analysis scale so the §10.4 mixed-measure guard
       // (MaStudies.measureConsistency) can flag silent OR-with-RR pooling.
-      return { label: clean(ex.title, 80) || ex.id, est: built.est, se: built.se, year: num(ex.year), measure: eff.measure };
+      return { label: clean(ex.title, 300) || ex.id, est: built.est, se: built.se, year: num(ex.year), measure: eff.measure };
     }
     function busStudies() {
       var out = [];
@@ -865,6 +865,8 @@
 
     // ===================== example =====================
     function loadExample() {
+      // The example replaces the working set; never do that silently over records the user imported.
+      if (records.length && !confirm("Load example will replace the " + records.length + " record(s) now in Extract (and the saved extraction). Replace them?")) return;
       setRecords([
         { id: "ex1", title: "Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction (DAPA-HF)", year: "2019", journal: "N Engl J Med", doi: "10.1056/NEJMoa1911303",
           abstract: "In this randomized, double-blind, placebo-controlled trial, 4744 patients with heart failure and a reduced ejection fraction were randomly assigned to receive dapagliflozin (n=2373) or placebo (n=2371). Over a median follow-up of 18.2 months, the primary outcome of worsening heart failure or cardiovascular death occurred in 386/2373 patients in the dapagliflozin group and 502/2371 in the placebo group. Dapagliflozin reduced the primary outcome compared with placebo (hazard ratio 0.74; 95% CI, 0.65 to 0.85; P<0.001). Analyses were by intention-to-treat." },
