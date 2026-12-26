@@ -22,6 +22,7 @@
     var m = mean(a);
     return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));
   }
+  function _short(v) { return String(Number(v.toPrecision(4))); }
   function isNum(v) { return typeof v === "number" && isFinite(v); }
 
   // trials: [{node, mods:{modId:value}}]; modifiers: [{id,name}].
@@ -33,12 +34,14 @@
     var trials = input.trials || [];
     var modifiers = input.modifiers || [];
     var thr = input.flagThreshold != null ? input.flagThreshold : 0.15;
-    var nodes = {};
+    // No prototype: a node called "constructor" or "__proto__" is an ordinary label (on {} it threw, and the page kept
+    // the previous table).
+    var nodes = Object.create(null);
     trials.forEach(function (t) { if (!t || t.node == null) return; (nodes[t.node] = nodes[t.node] || []).push(t); });
     var nodeNames = Object.keys(nodes);
 
     var rows = modifiers.map(function (mod) {
-      var nodeMeans = {};
+      var nodeMeans = Object.create(null);
       nodeNames.forEach(function (n) {
         var vals = nodes[n].map(function (t) { return (t.mods || {})[mod.id]; }).filter(isNum);
         if (vals.length) nodeMeans[n] = mean(vals);
@@ -61,13 +64,20 @@
     });
     var flags = rows.filter(function (r) { return r.status === "flag"; }).length;
     var assessed = rows.filter(function (r) { return r.status !== "na"; }).length;
+    // Modifiers with data in two or more nodes that the CV cannot screen (a node mean of 0 or below), e.g. 0% diabetes
+    // in one node and 100% in another. They are not flagged, but the verdict must name them: it speaks for the network.
+    var notScreened = rows.filter(function (r) { return r.status === "na" && r.range > 0; });
+    var naText = notScreened.length
+      ? "Not screened, judge from the node means: " + notScreened.map(function (r) { return r.name + " (range " + _short(r.range) + ")"; }).join(", ")
+        + ". The coefficient of variation needs every node mean to be above 0."
+      : "";
     return {
-      modifiers: rows, nodes: nodeNames, nNodes: nodeNames.length, flags: flags, assessed: assessed,
-      verdict: flags
+      modifiers: rows, nodes: nodeNames, nNodes: nodeNames.length, flags: flags, assessed: assessed, notScreened: notScreened.length,
+      verdict: (flags
         ? (flags + " modifier" + (flags === 1 ? "" : "s") + " vary substantially across the network — transitivity is questionable; consider network meta-regression, subgrouping, or restricting the network.")
         : (assessed
           ? "No assessed modifier varies substantially across nodes — transitivity is plausible on these modifiers (a screen, not proof; unmeasured modifiers may still differ)."
-          : "Not enough node-level data to screen transitivity.")
+          : (naText ? "No modifier could be screened." : "Not enough node-level data to screen transitivity."))) + (naText ? " " + naText : "")
     };
   }
 
@@ -99,13 +109,18 @@
     });
     var flags = rows.filter(function (r) { return r.status === "flag"; }).length;
     var assessed = rows.filter(function (r) { return r.status !== "na"; }).length;
+    var notScaled = rows.filter(function (r) { return r.status === "na" && r.diff != null; });   // both values given, no scale
+    var naText = notScaled.length
+      ? "Not assessed: " + notScaled.map(function (r) { return r.name + " (difference " + _short(r.diff) + ")"; }).join(", ")
+        + ". The target mean is 0 and no target SD was given, so the difference has no scale; add the SD."
+      : "";
     return {
-      modifiers: rows, flags: flags, assessed: assessed,
-      verdict: flags
+      modifiers: rows, flags: flags, assessed: assessed, notScaled: notScaled.length,
+      verdict: (flags
         ? (flags + " modifier" + (flags === 1 ? "" : "s") + " differ substantially from the target — the evidence may not be representative; effects may not transport without adjustment (see the Transportability app).")
         : (assessed
           ? "The trial population matches the target on the assessed modifiers — the evidence is broadly representative."
-          : "Not enough paired modifier data to assess representativeness.")
+          : (naText ? "No modifier could be assessed." : "Not enough paired modifier data to assess representativeness."))) + (naText ? " " + naText : "")
     };
   }
 
