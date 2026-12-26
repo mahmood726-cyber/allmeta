@@ -239,6 +239,7 @@
 
     function handleFile(file) {
       if (!file) return;
+      pushStatus.style.display = "none"; pushStatus.innerHTML = "";
       setStatus("Reading " + file.name + " (" + Math.round(file.size / 1024) + " KB)…");
       file.arrayBuffer().then(function (buf) {
         return window.RevmanReader.parse(buf, { jszip: window.JSZip });
@@ -252,7 +253,7 @@
         STATE.parsed = null;
         comparisonSel.disabled = true;
         pushBtn.disabled = true;
-        metaEl.innerHTML = '';
+        metaEl.textContent = "Drop a file to see the review title, version, comparisons, and outcomes.";
         previewEl.innerHTML = '';
         setStatus("Parse failed: " + (err && err.message ? err.message : String(err)), "err");
       });

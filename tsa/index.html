@@ -140,6 +140,14 @@
           </label>
         </div>
         <label>
+          <span class="lbl">α convention (monitoring boundary)</span>
+          <select id="f-convention" aria-label="α convention (monitoring boundary)">
+            <option value="total">Total α over both sides (Lan-DeMets, default)</option>
+            <option value="per-side">α per side (RTSA, ldbounds, gsDesign)</option>
+          </select>
+          <span class="hint">The α above stays the two-sided level. "Per side" spends the O'Brien-Fleming function of α/2 on each side (RTSA, ldbounds and gsDesign, whose one-sided α is α/2), which gives a different boundary from the default. The RIS does not depend on it.</span>
+        </label>
+        <label>
           <span class="lbl">Manual RIS (Σ 1/SE² at target)</span>
           <input type="number" id="f-ris-manual" step="any" value="200" aria-label="Manual RIS (Σ 1/SE² at target)">
         </label>
@@ -184,7 +192,7 @@
 </section>
   </main>
 
-  <p class="footer-note">Monitoring boundary: Lan-DeMets O'Brien-Fleming-type α-spending, a(t) = 2 − 2Φ(z<sub>α/2</sub>/√t) spent over both sides, solved exactly at every look (each trial) with t<sub>k</sub> = cumulative information / RIS (<code>shared/sequential-ma.js</code>). Cumulative model: fixed effect (default) or DerSimonian-Laird random effects with the diversity-adjusted RIS (DARIS = RIS / (1 − D²); metafor <code>cumul(rma(method = "DL"))</code>, <code>tsa/tests/test_tsa_random_effects.py</code>). No futility boundary is computed on this page. <strong>R-parity:</strong> RIS and cumulative Z match R to 1e-9; boundaries match an exact multivariate-normal (mvtnorm) solution to 1e-6 and, with RTSA's per-side spending convention, RTSA 0.2.2 (<code>tsa/tests/test_tsa_engine.py</code>).</p>
+  <p class="footer-note">Monitoring boundary: Lan-DeMets O'Brien-Fleming-type α-spending, a(t) = 2 − 2Φ(z<sub>α/2</sub>/√t) spent over both sides, solved exactly at every look (each trial); the "α convention" selector switches to the per-side convention of RTSA, ldbounds and gsDesign (the O'Brien-Fleming function of α/2 on each side; default unchanged) with t<sub>k</sub> = cumulative information / RIS (<code>shared/sequential-ma.js</code>). Cumulative model: fixed effect (default) or DerSimonian-Laird random effects with the diversity-adjusted RIS (DARIS = RIS / (1 − D²); metafor <code>cumul(rma(method = "DL"))</code>, <code>tsa/tests/test_tsa_random_effects.py</code>). No futility boundary is computed on this page. <strong>R-parity:</strong> RIS and cumulative Z match R to 1e-9; boundaries match an exact multivariate-normal (mvtnorm) solution to 1e-6 and, with the per-side convention selected, RTSA 0.2.2 (<code>tsa/tests/test_tsa_engine.py</code>).</p>
 
   <script>
     // Cycle 7.1: exact qnorm(0.975) for 95% CIs (was 1.96; ~1.3e-5 drift vs metafor).
@@ -196,7 +204,7 @@
 
     const fields = {
       data:"f-data", risMode:"f-ris-mode", delta:"f-delta", alpha:"f-alpha",
-      power:"f-power", risManual:"f-ris-manual", diversity:"f-diversity", title:"f-title", model:"f-model"
+      power:"f-power", risManual:"f-ris-manual", diversity:"f-diversity", title:"f-title", model:"f-model", convention:"f-convention"
     };
     const EXAMPLE = "# Cumulative trials (logOR, SE)\nTrial A 2015, -0.18, 0.22\nTrial B 2017, -0.25, 0.18\nTrial C 2019, -0.28, 0.12\nTrial D 2021, -0.22, 0.08\nTrial E 2023, -0.19, 0.06";
 
@@ -208,7 +216,7 @@
     function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k] == null ? "" : String(s[k]); } }
     // A state saved before the random-effects option (no "model" field) was a fixed-effect analysis: read it as one,
     // not under whichever model is on screen.
-    function writeSavedState(s) { writeState(Object.assign({ model: "FE" }, s)); }
+    function writeSavedState(s) { writeState(Object.assign({ model: "FE", convention: "total" }, s)); }
 
     function parseStudies(text) {
       const studies=[], warnings=[];
@@ -287,6 +295,7 @@
     // metafor cumul(rma(yi, vi, method = "DL"))), with the diversity D^2 = (V_DL - V_FE) / V_DL of that look
     // (Wetterslev 2009). cumInfo is always the fixed-effect information sum(1/SE^2): the information axis of TSA.
     function modelOf(state) { return state && state.model === "DL" ? "DL" : "FE"; }
+    function convOf(state) { return state && state.convention === "per-side" ? "per-side" : "total"; }
     function cumulative(studies, model) {
       const out = [];
       let sw=0, swy=0, sw2=0, swyy=0;
@@ -340,7 +349,7 @@
       function y(z) { return T + plotH/2 - (z/zMax) * (plotH/2 - 10); }
 
       let bLooks;
-      try { bLooks = ldBoundaries(series.map(s => s.cumInfo / ris), alpha); }
+      try { bLooks = ldBoundaries(series.map(s => s.cumInfo / ris), alpha, convOf(state)); }
       catch (e) { bLooks = series.map(() => NaN); }   // reported by render(); plot the data without a boundary
       for (let i = 1; i < bLooks.length; i++) if (!isFinite(bLooks[i])) bLooks[i] = bLooks[i - 1];   // t >= 1: final boundary
 
@@ -439,7 +448,7 @@
           rState = { studies: parsed.studies.map(s => ({ label: s.label, est: s.est, se: s.se })),
             ris: { mode: state.risMode === "manual" ? "manual" : "auto", delta: parseFloat(state.delta), alpha: parseFloat(state.alpha),
                    power: parseFloat(state.power), manual: parseFloat(state.risManual), D: readDiversity(state).D },
-            alpha: alpha,
+            alpha: alpha, convention: convOf(state),
             page: { k: parsed.studies.length, ris: ris, info: cur.cumInfo, pct: 100*cur.cumInfo/ris, z: cur.z, mu: cur.cumMu,
                     lo: cur.cumMu-Z975*cur.cumSE, hi: cur.cumMu+Z975*cur.cumSE, bnd: null, crossed: null, tlo: null, thi: null } };
 
@@ -448,12 +457,13 @@
           // Boundary at the current look; once the information has passed the RIS (t >= 1) all alpha is spent, and
           // later looks are compared with the final boundary (the boundary of the first look with t >= 1).
           let bAll = null;
-          try { bAll = ldBoundaries(series.map(s => s.cumInfo / ris), alpha); }
+          try { bAll = ldBoundaries(series.map(s => s.cumInfo / ris), alpha, convOf(state)); }
           catch (e) { boundaryError = "Monitoring boundary not computed: " + e.message + "."; }
           if (bAll) {
           let bnd = bAll[bAll.length - 1];
           for (let i = bAll.length - 1; !isFinite(bnd) && i > 0; i--) bnd = bAll[i - 1];
           parts.push(statCard("OF boundary (now)", "±" + fmt(bnd, 2)));
+          parts.push(statCard("α convention", convOf(state) === "per-side" ? "α per side (RTSA / ldbounds / gsDesign)" : "Total α (Lan-DeMets)"));
           const crossed = Math.abs(cur.z) > bnd ? "Yes" : "No";
           parts.push(statCard("Crossed?", crossed));
           // TSA-adjusted confidence interval (TSA program; RTSA inference()): estimate +/- the monitoring
@@ -573,6 +583,7 @@
       document.getElementById("f-ris-manual").value = "200";
       document.getElementById("f-diversity").value = "1.00";
       document.getElementById("f-model").value = "FE";
+      document.getElementById("f-convention").value = "total";
       document.getElementById("f-title").value = "";
       render();
     }
@@ -759,6 +770,11 @@
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
       AlmAutosave.install({ appKey: 'tsa', onRestore: function (n, values) {
+        // A draft saved before the convention option has no f-convention: it used the default total-alpha convention.
+        if (values && !Object.prototype.hasOwnProperty.call(values, 'f-convention')) {
+          const ec = document.getElementById('f-convention');
+          if (ec && ec.value !== 'total') { ec.value = 'total'; ec.dispatchEvent(new Event('input', { bubbles: true })); }
+        }
         // A draft saved before the random-effects option has no f-model: it was a fixed-effect analysis.
         if (values && !Object.prototype.hasOwnProperty.call(values, 'f-model')) {
           const el = document.getElementById('f-model');

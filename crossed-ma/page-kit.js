@@ -43,6 +43,7 @@
   /* parseTable(text, spec)
    *   spec.columns: [{ key, names: [header synonyms], type: "label" | "number" | "text", required: true|false }]
    *   spec.allowExtra: keep columns whose header is not in spec (returned in row.extra by header name)
+   *   spec.extraColumns: with allowExtra, reserve these headers as extras before alias matching (trimmed, case-insensitive)
    * Without a header row the fields are read in the order of spec.columns.
    * Returns { rows: [{ line, values, extra }], header, delimiter, decimalComma, issues: [..], notes: [..] }.
    * Any entry in issues means the table should not be analysed: nothing is dropped silently.
@@ -56,6 +57,7 @@
     res.delimiter = delim;
     var decimalComma = delim !== ",";
     var cols = spec.columns, byName = {};
+    var extraColumns = spec.allowExtra ? (spec.extraColumns || []).map(function (nm) { return String(nm).trim().toLowerCase(); }) : [];
     cols.forEach(function (c) { [c.key].concat(c.names || []).forEach(function (nm) { byName[norm(nm)] = c; }); });
 
     var first = splitLine(lines[0].text, delim), map = null, start = 0;
@@ -64,9 +66,17 @@
       var numericCells = first.filter(function (f) { return parseNumber(f, decimalComma) != null; }).length;
       if (hits >= 2 || (spec.allowExtra && numericCells === 0 && first.length > 1)) {
         map = []; res.header = first.slice(); start = 1;
-        var seen = {};
+        var seen = {}, seenHeaders = Object.create(null);
         first.forEach(function (f, j) {
-          var c = byName[norm(f)];
+          // Extra/grouping/coordinate lookup is trimmed and case-insensitive too.
+          // Reject collisions before row.extra can overwrite a value.
+          var headerKey = f.trim().toLowerCase();
+          if (headerKey in seenHeaders) {
+            res.issues.push("line " + lines[0].n + ': duplicate header "' + f + '" (also "' + seenHeaders[headerKey] + '"); use unique column names');
+            return;
+          }
+          seenHeaders[headerKey] = f;
+          var c = extraColumns.indexOf(headerKey) >= 0 ? null : byName[norm(f)];
           if (c && seen[c.key]) { res.issues.push("line " + lines[0].n + ': two columns are both read as "' + c.key + '" (' + seen[c.key] + " and " + f + ")"); }
           if (c) { seen[c.key] = f; map[j] = { col: c }; }
           else if (spec.allowExtra) { map[j] = { extra: f }; res.extraNames.push(f); }

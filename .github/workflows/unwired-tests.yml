@@ -54,8 +54,10 @@ jobs:
       #   261 (21 Dec, #1173): 258 existing skips + 3 browser-dependent skips from the information-fraction suite.
       #   Recount at e87918e31: 105 folders, 2218 passed, 261 skipped, 0 failed (Windows, R/Chrome discovery disabled).
       #   The new suite has 5 engine checks using saved R fixtures and no live-R test. Ubuntu CI was not rerun.
+      #   271 (24 Dec): 268 existing skips + 3 browser-dependent skips, measured by CI on the #1300 head; the tsa and sequential-ma alpha-convention suites add 10 skips
+      #   (live-R page-vs-R cases, no Rscript / node playwright-core here); their saved-fixture and closed-form checks run.
       - name: Every per-app pytest folder, one at a time
-        run: python .github/scripts/run_pytest_folders.py --max-all-skipped 1 --max-skipped 261
+        run: python .github/scripts/run_pytest_folders.py --max-all-skipped 1 --max-skipped 271
 
   # Test files that drive Playwright for Python run here, with it and its browsers installed, so a
   # browser test that skipped is never counted as run (#833 review). A skip because Playwright itself

@@ -37,10 +37,13 @@
     L.push("# group-sequential probability by recursive numerical integration in base R (no package needed).");
     L.push("# The paper's validation compares the page with RTSA 0.2.2, ldbounds 2.0.2 and an exact recursive-");
     L.push("# integration reference checked against mvtnorm; RTSA/ldbounds are not used here (not available in WebR).");
+    L.push("# Spending convention: " + (((state.result && state.result.spendingConvention) || state.convention) === "per-side" ? "PER SIDE (spending function of alpha/2 on each side, as RTSA / ldbounds / gsDesign at one-sided alpha/2)." : "TOTAL alpha over both sides (Lan-DeMets 1983, the default)."));
     L.push("");
     L.push("## Inputs (as analysed by the page)");
     L.push("alpha <- " + num(state.alpha) + "        # two-sided");
     L.push("family <- " + str((state.result && state.result.family) || state.family) + "   # OBF | POCOCK | LINEAR (alpha spending; beta spending uses the same family)");
+    var conv = ((state.result && state.result.spendingConvention) || state.convention) === "per-side" ? "per-side" : "total";
+    L.push("convention <- " + str(conv) + "   # total: Lan-DeMets a(t) over both sides, a(t)/2 per side (default) | per-side: spending function of alpha/2 on each side (RTSA, ldbounds, gsDesign)");
     L.push("futility <- " + (state.futility ? "TRUE" : "FALSE") + "   # non-binding beta-spending futility (RTSA convention), beta = 0.20");
     L.push("beta <- 0.20");
     if (tz) {
@@ -118,7 +121,8 @@
     "  }",
     "  b",
     "}",
-    "cum_side <- spendf(family, alpha, t) / 2   # total spending a(t), half per side (Lan-DeMets 1983)",
+    "cumside <- function(x) if (convention == \"per-side\") spendf(family, alpha / 2, x) else spendf(family, alpha, x) / 2",
+    "cum_side <- cumside(t)   # total: a(t)/2 per side (Lan-DeMets 1983); per-side: spending function of alpha/2 on each side (RTSA, ldbounds, gsDesign)",
     "inc_side <- pmax(0, diff(c(0, cum_side)))",
     "bound <- efficacy(t, inc_side)",
     "spent <- inc_side * 2",
@@ -175,7 +179,7 @@
     "if (futility) {",
     "  theta <- qnorm(1 - alpha / 2) + qnorm(1 - beta)",
     "  if (t[K] < 1) {                            # design needs its final analysis at t = 1",
-    "    td <- c(t, 1); cd <- spendf(family, alpha, td) / 2; ed <- efficacy(td, pmax(0, diff(c(0, cd))))",
+    "    td <- c(t, 1); cd <- cumside(td); ed <- efficacy(td, pmax(0, diff(c(0, cd))))",
     "  } else {                                   # the design ends at the first look with t >= 1",
     "    kEnd <- which(t >= 1)[1]; td <- t[1:kEnd]; ed <- bound[1:kEnd]",
     "  }",

@@ -45,7 +45,8 @@ def test_information_fraction_skips_fit_the_non_browser_budget(tmp_path):
     # 21 Dec 2026, e87918e31: all 105 folders, R/Chrome discovery disabled on Windows,
     # 261 skips including this suite's 3. The existing sequential suite alone has 11
     # skips, unchanged by the PR; all other per-app Python suites are unchanged.
-    baseline = 258
+    # 24 Dec 2026, #1300: CI measured 271; the two alpha-convention suites add 10 live-R/Chrome skips to the 258.
+    baseline = 268
     total = baseline + counts["skipped"]
     assert runner.threshold_errors(total, [], limit, 1) == [], (
         f"{baseline} existing skips + {counts['skipped']} browser skips exceed {limit}"

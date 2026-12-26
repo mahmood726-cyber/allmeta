@@ -68,6 +68,11 @@
     #meta-row .summary-line { margin: 0; }
     .sens-bar { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; }
     #rho-sens { margin-top: 0.6rem; }
+    #rho-live { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; }
+    #rho-live input[type=range] { flex: 1 1 14rem; min-width: 0; max-width: 24rem; }
+    #rho-tip { margin-top: 0.6rem; min-width: 0; }
+    #rho-tip svg { width: 100%; max-width: 38rem; height: auto; display: block; }
+    #rho-tip .table-wrap { max-width: 100%; overflow-x: auto; }
     #alm-export-mount { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.82rem; max-width: 110ch; }
@@ -78,6 +83,8 @@
   <script src="../shared/rve-eigen.js"></script>
   <script src="../shared/rve.js"></script>
   <script src="../shared/rve-extras.js"></script>
+<script src="cwb.js"></script>
+<script src="cwb-ui.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
@@ -324,6 +331,14 @@
         <span class="help" id="rho-sens-help">Refits at ρ = 0, 0.2, 0.4, 0.6, 0.8 and 1 (robumeta's <code>sensitivity()</code> grid) and adds df, confidence intervals and p-values, flagging any coefficient whose sign or 5% significance changes.</span>
       </div>
       <div id="rho-sens" role="region" aria-live="polite" aria-label="Working-correlation sensitivity" hidden></div>
+      <div id="rho-live" role="group" aria-label="Working correlation slider">
+        <label for="rho-slider">Move ρ and refit:</label>
+        <input type="range" id="rho-slider" min="0" max="1" step="0.01" value="0.8" disabled aria-describedby="rho-live-help">
+        <output id="rho-slider-out" for="rho-slider">0.80</output>
+        <button type="button" class="secondary" id="btn-rho-tip" disabled>Find tipping points (ρ = 0 to 1)</button>
+        <span class="help" id="rho-live-help">The slider refits the model at each ρ you drop it on (the table above updates). The tipping-point search scans ρ in steps of 0.01 and then bisects every place where a coefficient's p &lt; 0.05 status or sign changes.</span>
+      </div>
+      <div id="rho-tip" role="region" aria-live="polite" aria-label="Working-correlation tipping points" hidden></div>
       <div id="alm-export-mount" role="group" aria-label="Export results">
         <button type="button" class="secondary" data-action="report-md" title="Methods, results table, warnings and input data (Markdown)">Report (.md)</button>
         <button type="button" class="secondary" data-action="csv" title="One row per coefficient">Coefficients (.csv)</button>
@@ -331,6 +346,12 @@
         <button type="button" class="secondary" data-action="json" title="Inputs, coefficients and full fit object">JSON</button>
         <button type="button" class="secondary" data-action="r-script" title="Script that refits this model with robumeta and clubSandwich">R script (.R)</button>
       </div>
+    </section>
+
+    <section class="panel" id="cwb-panel" data-alm-noautosave aria-labelledby="cwb-h">
+      <h2 id="cwb-h">Cluster wild bootstrap test</h2>
+      <p class="help">An alternative to the CR2 tests above for few clusters, most useful for testing several coefficients together, where the standard small-sample test (HTZ) can lack power. It flips the sign of each cluster's residuals under the null model and refits. With up to 14 clusters every sign pattern is used, so the p-value is exact for the procedure and needs no seed; R's <code>wildmeta</code> draws patterns at random. Testing one coefficient also gives a 95% interval. The results above do not change. Method: <a href="https://doi.org/10.1002/jrsm.1554">Joshi, Pustejovsky and Beretvas 2022</a>.</p>
+      <div id="cwb-body"></div>
     </section>
 
     <div id="alm-flow-mount" aria-live="polite"></div>
@@ -362,13 +383,18 @@
     function setExportsEnabled(on) {
       Array.prototype.forEach.call(document.querySelectorAll("#alm-export-mount button"), function (b) { b.disabled = !on; });
       $("btn-rho-sens").disabled = !on || $("f-model").value === "HIER";
+      var live = !on || $("f-model").value === "HIER";
+      $("rho-slider").disabled = live; $("btn-rho-tip").disabled = live;
     }
+    var keepTip = false, lastTip = null;
 
     function clearResults() {
       window.__almLastRVE = null; lastResult = null; lastState = null; lastSens = null;
       $("coef-body").innerHTML = "";
       $("rho-sens").hidden = true; $("rho-sens").innerHTML = "";
+      if (!keepTip) { $("rho-tip").hidden = true; $("rho-tip").innerHTML = ""; lastTip = null; }
       setExportsEnabled(false);
+      if (window.AlmRveCwbUI) AlmRveCwbUI.invalidate();
     }
 
     function showError(msg) {
@@ -480,6 +506,8 @@
       var frozen = lastResult;
       window.__almLastRVE = function () { return frozen; };
       setExportsEnabled(true);
+      if (window.AlmRveCwbUI) AlmRveCwbUI.invalidate();
+      if (model === "CORR") { $("rho-slider").value = String(rho); $("rho-slider-out").textContent = rho.toFixed(2); }
     }
 
     function runSensitivity() {
@@ -507,6 +535,47 @@
       $("btn-rho-csv").addEventListener("click", function () { exportAction("rho-csv"); });
     }
     $("btn-rho-sens").addEventListener("click", runSensitivity);
+    // ---- live rho slider and tipping points ----
+    function tipRefit() { // slider moved: refit at this rho, keep the tipping panel (it does not depend on rho)
+      var v = Number($("rho-slider").value);
+      $("rho-slider-out").textContent = v.toFixed(2); $("f-rho").value = String(v);
+      var line = document.getElementById("rho-now-line");
+      if (line && lastTip) { var x = lastTip.x0 + v * lastTip.w; line.setAttribute("x1", x); line.setAttribute("x2", x); }
+      whenEigenReady(function () { keepTip = true; try { run(); } finally { keepTip = false; } });
+    }
+    $("rho-slider").addEventListener("input", tipRefit);
+    function tipSvg(series, ci, tips, name) {
+      var W = 520, H = 190, L = 46, R = 12, T = 14, B = 34, w = W - L - R, h = H - T - B, pts = series.filter(function (z) { return !z.error; });
+      var pmax = Math.max(0.1, Math.min(1, Math.max.apply(null, pts.map(function (z) { return z.p; })) * 1.05));
+      function x(r) { return L + r * w; } function y(p) { return T + (1 - Math.min(p, pmax) / pmax) * h; }
+      var d = pts.map(function (z, i) { return (i ? "L" : "M") + x(z.rho).toFixed(1) + " " + y(z.p).toFixed(1); }).join(" ");
+      var o = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="p-value of ' + esc(name) + ' against working correlation rho; dashed line is 0.05">';
+      o += '<rect x="' + L + '" y="' + T + '" width="' + w + '" height="' + h + '" fill="none" stroke="currentColor" opacity="0.3"/>';
+      o += '<line x1="' + L + '" x2="' + (L + w) + '" y1="' + y(0.05) + '" y2="' + y(0.05) + '" stroke="currentColor" stroke-dasharray="4 3"/><text x="' + (L + 4) + '" y="' + (y(0.05) - 3) + '" font-size="10" fill="currentColor">p = 0.05</text>';
+      o += '<path d="' + d + '" fill="none" stroke="#1d4ed8" stroke-width="2"/>';
+      tips.forEach(function (t) { o += '<circle cx="' + x(t.rho) + '" cy="' + y(t.kind === "p" ? 0.05 : Math.min(pmax, 0.5)) + '" r="4" fill="#b91c1c"/>'; });
+      o += '<line id="rho-now-line" x1="' + x(Number($("rho-slider").value)) + '" x2="' + x(Number($("rho-slider").value)) + '" y1="' + T + '" y2="' + (T + h) + '" stroke="#b45309" stroke-width="1.5"/>';
+      [0, 0.25, 0.5, 0.75, 1].forEach(function (r) { o += '<text x="' + x(r) + '" y="' + (H - 18) + '" font-size="10" text-anchor="middle" fill="currentColor">' + r + "</text>"; });
+      [0, pmax].forEach(function (p) { o += '<text x="' + (L - 4) + '" y="' + (y(p) + 3) + '" font-size="10" text-anchor="end" fill="currentColor">' + p.toFixed(2) + "</text>"; });
+      o += '<text x="' + (L + w / 2) + '" y="' + (H - 4) + '" font-size="11" text-anchor="middle" fill="currentColor">working correlation ρ</text></svg>';
+      return o;
+    }
+    $("btn-rho-tip").addEventListener("click", function () {
+      if (!lastState || lastState.model !== "CORR") return;
+      var t = E.rhoTipping(lastState.fitRows), cn = lastState.coefNames, h = "";
+      lastTip = { x0: 46, w: 520 - 46 - 12 };
+      if (t.refused.length === t.steps + 1) { $("rho-tip").innerHTML = '<p class="note">The model could not be fitted at any ρ, so there is nothing to scan.</p>'; $("rho-tip").hidden = false; return; }
+      if (!t.tipping.length) h += '<p class="note info" id="rho-tip-flag">No coefficient changes sign or crosses p = 0.05 anywhere in ρ = 0 to 1 (checked at 0.01 steps' + (t.refused.length ? "; " + t.refused.length + " ρ value(s) refused and skipped" : "") + ").</p>";
+      else h += '<p class="note" id="rho-tip-flag"><strong>Conclusion depends on ρ.</strong> Tipping points:</p><ul id="rho-tip-list">' + t.tipping.map(function (z) {
+        return "<li>" + esc(cn[z.coef_index]) + ": " + (z.kind === "p" ? "p crosses 0.05 at ρ = <strong>" + z.rho.toFixed(4) + "</strong> (" + (z.significant_below ? "significant below, not significant above" : "not significant below, significant above") + ")" : "estimate changes sign at ρ = <strong>" + z.rho.toFixed(4) + "</strong>") + "</li>"; }).join("") + "</ul>";
+      if (t.unresolved.length) h += '<p class="note">' + t.unresolved.length + " change(s) lie next to a ρ at which the model is refused and could not be pinned down.</p>";
+      for (var j = 0; j < t.series.length; j++) h += "<p><strong>" + esc(cn[j]) + "</strong></p>" + tipSvg(t.series[j], null, t.tipping.filter(function (z) { return z.coef_index === j; }), cn[j]);
+      h += '<p class="help">' + (t.evaluations) + " refits in " + Math.round(t.ms) + ' ms. The tipping points come from this page\'s own engine; the R script below finds them with <code>uniroot</code> in robumeta + clubSandwich so you can check them (allmeta has not run that script).</p>';
+      h += '<p><button type="button" class="secondary" id="btn-rho-tip-r">Download R script for the tipping points</button></p>';
+      $("rho-tip").innerHTML = h; $("rho-tip").hidden = false;
+      $("btn-rho-tip-r").addEventListener("click", function () { download(E.toRhoTippingRScript({ rows: lastState.rows, names: lastState.names, rho: lastState.rho, centred: lastState.centred, version: (window.AlmBuildInfo || {}).version }), "rve-meta-rho-tipping.R", "text/plain"); });
+    });
+
 
     function download(text, name, type) {
       var a = document.createElement("a");
@@ -551,6 +620,7 @@
       $(id).addEventListener("input", function () { if (window.__almLastRVE) $("stale-note").hidden = false; });
       $(id).addEventListener("change", function () { if (window.__almLastRVE) $("stale-note").hidden = false; });
     });
+    if (window.AlmRveCwbUI) AlmRveCwbUI.mount(function () { return lastState; });
     window.__almRveRun = function () { whenEigenReady(run); };
     whenEigenReady(run);
   })();
