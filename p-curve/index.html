@@ -956,19 +956,20 @@ Replication 4, -0.05, 0.05, r</textarea>
         p_values_used: raw,
       });
 
+      const fmtP = p => p < 0.001 ? "&lt; 0.001" : fmt(p, 3);   // a p-value is never exactly 0
       const chip = (ok, txt) => `<span class="chip ${ok ? "ok" : "bad"}">${txt}</span>`;
       const cell = (q, txt) => `<td data-q="${q}">${txt}</td>`;
       const rows = [];
-      rows.push(`<tr><td><code>Right-skew (full, Fisher 2014)</code></td>${cell("fisher_chisq", "&#x3c7;&sup2; = " + fmt(A.fisher_chisq, 2))}${cell("fisher_p", fmt(A.fisher_p, 3))}<td>${chip(A.fisher_p < 0.05, A.fisher_p < 0.05 ? "evidential value" : "no evidential value")}</td></tr>`);
+      rows.push(`<tr><td><code>Right-skew (full, Fisher 2014)</code></td>${cell("fisher_chisq", "&#x3c7;&sup2; = " + fmt(A.fisher_chisq, 2))}${cell("fisher_p", fmtP(A.fisher_p))}<td>${chip(A.fisher_p < 0.05, A.fisher_p < 0.05 ? "evidential value" : "no evidential value")}</td></tr>`);
       const skewRow = (label, z, p, qz, qp) => Number.isFinite(z)
-        ? `<tr><td><code>${label}</code></td>${cell(qz, "Z = " + fmt(z, 2))}${cell(qp, fmt(p, 3))}<td>${chip(p < 0.05, p < 0.05 ? "right-skewed" : "not right-skewed")}</td></tr>`
+        ? `<tr><td><code>${label}</code></td>${cell(qz, "Z = " + fmt(z, 2))}${cell(qp, fmtP(p))}<td>${chip(p < 0.05, p < 0.05 ? "right-skewed" : "not right-skewed")}</td></tr>`
         : `<tr><td><code>${label}</code></td><td>&mdash;</td><td>&mdash;</td><td><span class="chip bad">no p &lt; .025</span></td></tr>`;
       rows.push(skewRow("Right-skew (full, Stouffer)", A.skew_full_z, A.skew_full_p, "skew_full_z", "skew_full_p"));
       rows.push(skewRow("Right-skew (half, p&lt;.025, Stouffer)", A.skew_half_z, A.skew_half_p, "skew_half_z", "skew_half_p"));
       const flatRow = (label, k, z, p, qz, qp) => {
         if (!Number.isFinite(z)) return `<tr><td><code>${label}</code></td><td>&mdash;</td><td>&mdash;</td><td><span class="chip bad">no p in range</span></td></tr>`;
         const txt = p < 0.05 ? "flatter than 33% power (inadequate)" : "not flatter than 33% power";
-        return `<tr><td><code>${label}</code> <span class="hint" style="display:inline;color:var(--muted);font-size:0.72rem">k=${k}, ${A.flat_family}, ncp=${fmt(A.ncp33, 2)}</span></td>${cell(qz, "Z = " + fmt(z, 2))}${cell(qp, fmt(p, 3))}<td>${chip(!(p < 0.05), txt)}</td></tr>`;
+        return `<tr><td><code>${label}</code> <span class="hint" style="display:inline;color:var(--muted);font-size:0.72rem">k=${k}, ${A.flat_family}, ncp=${fmt(A.ncp33, 2)}</span></td>${cell(qz, "Z = " + fmt(z, 2))}${cell(qp, fmtP(p))}<td>${chip(!(p < 0.05), txt)}</td></tr>`;
       };
       rows.push(flatRow("Flatness (full, vs 33% power)", A.k, A.flat_full_z, A.flat_full_p, "flat_full_z", "flat_full_p"));
       rows.push(flatRow("Flatness (half, p&lt;.025, vs 33% power)", A.k_half, A.flat_half_z, A.flat_half_p, "flat_half_z", "flat_half_p"));
