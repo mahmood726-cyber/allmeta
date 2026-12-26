@@ -50,3 +50,12 @@ test('pooled cure fraction agrees with R, and is withheld when a trial shows no 
   assert.match(z.interpretation, /1 of 3 trials/);
   assert.doesNotMatch(z.interpretation, /are cured/);
 });
+
+test('SE stays right when follow-up is long and nearly every uncured patient has had the event', () => {
+  // The estimate is then almost the share without an event, 10/12 and 38/100. R: numDeriv::hessian of the same likelihood
+  const few = [1, 2, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120].map((time, i) => ({ time, event: i < 2 ? 1 : 0 }));
+  near(fit(few).cureFraction, 0.833333, 'cure fraction');
+  near(fit(few).cureFractionSE, 0.107583, 'SE');
+  const long = Array.from({ length: 100 }, (_, i) => i < 62 ? { time: -Math.log(1 - (i + 0.5) / 62) * 2, event: 1 } : { time: 24 + (i % 12), event: 0 });
+  near(fit(long).cureFractionSE, Math.sqrt(0.38 * 0.62 / 100), 'SE, plain proportion when nobody is left at risk');
+});

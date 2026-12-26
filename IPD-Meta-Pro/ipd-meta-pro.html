@@ -10823,9 +10823,20 @@ function fitMixtureCureModel(survivalData, covariates) {
  return inside;
  };
  var ci = [pi > 0 ? edge(pi, 0) : 0, edge(pi, 1 - 1e-9)];
- var h = Math.min(pi, maxPi - pi) / 20;
- var curvature = pi > 0 ? (2 * best - at(pi - h) - at(pi + h)) / (h * h) : NaN;
- var sePi = curvature > 0 ? 1 / Math.sqrt(curvature) : null;
+ // SE from the observed information, second derivatives written out. (Finite differences lost all precision when the
+ // estimate was near the share without an event, as with long follow-up: the SE came out up to 18 times too small.)
+ var sePi = null;
+ if (pi > 0) {
+ var iPP = nEvents / ((1 - pi) * (1 - pi)), iLL = nEvents / (lambda * lambda), iPL = 0;
+ censored.forEach(function(t) {
+ var s = Math.exp(-lambda * t), d = pi + (1 - pi) * s, dP = 1 - s, dL = -(1 - pi) * t * s;
+ iPP += dP * dP / (d * d);
+ iPL += dP * dL / (d * d) - t * s / d;
+ iLL += dL * dL / (d * d) - (1 - pi) * t * t * s / d;
+ });
+ var information = iPP - iPL * iPL / iLL;
+ if (information > 0) sePi = 1 / Math.sqrt(information);
+ }
  var lr = 2 * (best - ll0);
  var posteriorUncuredWeights = times.map(function(t, j) {
  if (events[j] === 1) return 1;
