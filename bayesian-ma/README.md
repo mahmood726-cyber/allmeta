@@ -85,3 +85,17 @@ status 1 only on genuine failures.
 `tests/fixtures/bayes-full-edge-reference.json`: log Bayes factors far from 1
 integrated on the log scale, and the analytic tail exponents (checked against
 the measured log-log slope of p(tau | y)) that decide which moments exist.
+
+## R script
+
+"Download R script" repeats the plug-in result. When the full Bayesian panel has been run on the same studies, the
+script repeats the panel too, with the same priors and credible level: in base R (Simpson's rule on log tau, always
+counted) and with bayesmeta where that package is installed. bayesmeta is not part of the R that runs in the browser,
+so there the output says that the panel was not repeated with it. The modes and the shortest intervals of tau, mu and
+theta new, and the shortest intervals of the study effects, are checked with bayesmeta only.
+
+bayesmeta finds modes and shortest intervals with absolute tolerances, so its answer depends on the unit of the
+outcome. The script runs it on the estimates divided by a power of 2 that brings the median standard error near 0.1,
+and multiplies the results back. It compares to 0.002 posterior SDs (SDs to 1%, modes to 0.01 SDs) and states what it
+cannot compare: the Bayes factor for tau = 0 with a flat effect prior (bayesmeta gives NA), moments that do not exist,
+modes of a posterior with several modes, and a fit that bayesmeta stops.
