@@ -157,18 +157,22 @@ class SurvivalAnalysisEngine {
      * before t (n.risk in R's survfit): d = n (1 - S/S_previous), and whoever is neither an event nor at risk at
      * the next point was censored in between (placed at t, exact when every censoring time has its own row).
      *
-     * A published risk table read at a few set times is different: n already falls after time 0, before any drop in
-     * the curve, and the drop at t happened somewhere since the previous row. See reconstructFromRiskTable.
+     * A published risk table read at a few set times is different: n(t) counts who is left after the drops since the
+     * previous row, and those drops happened somewhere in between. See isRiskTable and reconstructFromRiskTable.
      */
     reconstructFromAtRisk(points) {
-        if (points.length > 1 && points[0].time === 0 && points[0].survival === 1 && points[1].atRisk < points[0].atRisk) {
+        if (this.isRiskTable(points)) {
+            if (!(points[0].time === 0 && points[0].survival === 1)) {
+                throw new Error('The numbers at risk look like a published risk table that does not start at time 0. Add a row for time 0 with survival 1 and the number of patients at the start');
+            }
             return this.reconstructFromRiskTable(points);
         }
         const events = [];
         let previous = 1;
         points.forEach((point, i) => {
-            const died = Math.min(point.atRisk, Math.round(point.atRisk * (1 - (previous > 0 ? point.survival / previous : 1))));
             const nextAtRisk = i + 1 < points.length ? points[i + 1].atRisk : 0;
+            // no more can die than leave before the next row, and none can come back when a rounded S sits above the curve
+            const died = Math.max(0, Math.min(point.atRisk - nextAtRisk, Math.round(point.atRisk * (1 - (previous > 0 ? point.survival / previous : 1)))));
             const censored = Math.max(0, point.atRisk - died - nextAtRisk);
             if (died > 0 || censored > 0) {
                 events.push({
@@ -180,7 +184,8 @@ class SurvivalAnalysisEngine {
                     cumHazard: -Math.log(Math.max(point.survival, 0.001))
                 });
             }
-            previous = point.survival;
+            // the curve of the deaths found so far, not the rounded S of the file, so that rounding does not add up
+            if (point.atRisk > 0) previous *= 1 - died / point.atRisk;
         });
         return {
             events,
@@ -191,16 +196,47 @@ class SurvivalAnalysisEngine {
     }
 
     /**
+     * Which of the two is it? In a risk table the curve can never fall by a larger share than n does between two rows
+     * (censoring only lowers n). With n(t) just before each drop, n (1 - S/S_previous) is a whole number of deaths and
+     * these patients are gone at the next row. Both are checked within the rounding of S. When the file fits both
+     * and S is too rounded to tell, it is a table if n falls straight after time 0 or the rows are equally spaced.
+     */
+    isRiskTable(points) {
+        let digits = 0;
+        while (digits < 10 && points.some(p => Math.abs(p.survival * 10 ** digits - Math.round(p.survival * 10 ** digits)) > 1e-7)) digits++;
+        const rounding = 10 ** -digits;     // twice half a unit in the last decimal place
+        let table = true, exact = true, sharp = true;
+        points.forEach((point, i) => {
+            const before = i > 0 ? points[i - 1] : { survival: 1 }, n = point.atRisk;
+            if (!(before.survival > 0)) return;
+            const kept = point.survival / before.survival, slack = rounding / before.survival + 1e-9;
+            const died = n * (1 - kept);
+            if (n * slack > 0.05) sharp = false;     // rounding hides whether the deaths are a whole number
+            if (Math.abs(died - Math.round(died)) > n * slack) exact = false;
+            if (i + 1 < points.length && died - n * slack > n - points[i + 1].atRisk) exact = false;
+            if (i > 0 && kept + slack < n / before.atRisk) table = false;
+        });
+        if (table !== exact) return table;
+        if (exact && sharp) return false;
+        const gaps = points.slice(1).map((p, i) => p.time - points[i].time);
+        return (points[0].time === 0 && points[0].survival === 1 && points.length > 1 && points[1].atRisk < points[0].atRisk) ||
+            (table && gaps.length > 1 && gaps.every(gap => Math.abs(gap - gaps[0]) <= 1e-6 * gaps[0]));
+    }
+
+    /**
      * Events d and censorings c between two rows of a risk table, both placed at the later row. With q = 1 - S/S_previous,
      * the actuarial (life-table) relation d = q (n_previous - c / 2) and c = n_previous - n - d give
      * d = q (n_previous + n) / (2 - q), which is exact when nobody is censored.
      */
     reconstructFromRiskTable(points) {
         const events = [];
+        let rest = 0;      // part of a death left over by rounding, passed on to the next row so that it does not add up
         for (let i = 1; i < points.length; i++) {
             const point = points[i], before = points[i - 1], left = before.atRisk - point.atRisk;
             const q = before.survival > 0 ? 1 - point.survival / before.survival : 0;
-            const died = Math.min(left, Math.round(q * (before.atRisk + point.atRisk) / (2 - q)));
+            rest += q * (before.atRisk + point.atRisk) / (2 - q);
+            const died = Math.max(0, Math.min(left, Math.round(rest)));
+            rest -= died;
             const censored = left - died + (i === points.length - 1 ? point.atRisk : 0);
             if (died > 0 || censored > 0) {
                 events.push({

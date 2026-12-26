@@ -61,3 +61,35 @@ test('a risk table at set times: exact without censoring, close to the patient d
     assert.equal(got.events.reduce((sum, e) => sum + e.events + e.censored, 0), 300);
   }
 });
+
+// Second check: the table was recognised only when n fell in the very first interval. 100 patients, none lost by month 6,
+// then 80, 65, 50 without censoring, came out as 40 events (and 101 patients in all) with no word on the page.
+test('a risk table is recognised when nobody is lost in the first interval, and refused without its time 0 row', () => {
+  const engine = new SurvivalAnalysisEngine();
+  const rows = list => list.map(([time, survival, atRisk]) => ({ time, survival, atRisk }));
+  const table = [[0, 1, 100], [6, 1, 100], [12, 0.8, 80], [18, 0.65, 65], [24, 0.5, 50]];
+  const km = engine.importKaplanMeier(rows(table));
+  assert.equal(km.raw.fromRiskTable, true);
+  assert.equal(km.totalEvents, 50);
+  assert.equal(km.events.reduce((sum, e) => sum + e.events + e.censored, 0), 100);
+  assert.throws(() => engine.importKaplanMeier(rows(table.slice(2))), /Add a row for time 0/);
+});
+
+test('patient-level rows stay exact: an early censoring without its own row, and equally spaced times', () => {
+  const engine = new SurvivalAnalysisEngine();
+  const early = engine.importKaplanMeier([[0, 1, 100], [2, 0.989899, 99], [5, 0.979798, 98]].map(([time, survival, atRisk]) => ({ time, survival, atRisk })));
+  assert.equal(early.raw.fromRiskTable, undefined);
+  assert.equal(early.totalEvents, 2);
+  const weekly = engine.importKaplanMeier([[1, 0.9, 20], [2, 0.75, 18], [3, 0.65, 15], [4, 0.45, 13]].map(([time, survival, atRisk]) => ({ time, survival, atRisk })));
+  assert.equal(weekly.raw.fromRiskTable, undefined);
+  assert.equal(weekly.totalEvents, 11);      // 2 + 3 + 2 + 4, nobody censored before week 4
+});
+
+test('survival rounded to two decimals does not create patients or add up its rounding', () => {
+  const engine = new SurvivalAnalysisEngine();
+  // 300 patients, one death a day for 60 days and nobody censored: S = 1 - day/300, printed with two decimals
+  const days = Array.from({ length: 60 }, (_, i) => ({ time: i + 1, survival: +(1 - (i + 1) / 300).toFixed(2), atRisk: 300 - i }));
+  const km = engine.importKaplanMeier([{ time: 0, survival: 1, atRisk: 300 }, ...days]);
+  assert.equal(km.events.reduce((sum, e) => sum + e.events + e.censored, 0), 300);
+  assert.ok(Math.abs(km.totalEvents - 60) <= 2, `${km.totalEvents} events, truth 60`);
+});

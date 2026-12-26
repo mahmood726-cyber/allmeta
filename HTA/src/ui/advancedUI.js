@@ -456,7 +456,7 @@ class AdvancedFeaturesUI {
             const { points, totalPatients, notes } = this.normaliseKMPoints(data);
             const kmData = this.survivalEngine.importKaplanMeier(points, totalPatients ? { totalPatients } : {});
             if (kmData.raw.fromRiskTable) {
-                notes.push('The numbers at risk already fall between time 0 and the next row, so they were read as a published risk table at set times: the events and censorings between two rows are estimated, not exact.');
+                notes.push('The numbers at risk were read as a published risk table at set times: the events and censorings between two rows are estimated, not exact. They are placed at the later row, so with rows far apart the fitted rates come out too low and the Weibull shape too high.');
             }
             this.kmData = { ...kmData, notes };
             this.displayKMData();
