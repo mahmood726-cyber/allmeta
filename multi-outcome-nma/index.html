@@ -200,7 +200,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
         fit.n_contrasts + " contrast rows. Ref = <code>" + esc(treatments[0]) + "</code>. " +
         "τ̂ per outcome = [" + fit.taus.map(function (t) { return t.toFixed(3); }).join(", ") + "]." +
         (parsed.warn ? '<br><span style="color:var(--warn)">' + esc(parsed.warn) + "</span>" : "") +
-        (fit.warnings || []).map(function (w) { return '<br><span style="color:var(--warn)">' + esc(w) + "</span>"; }).join("");
+        (fit.warnings || []).concat(fit.notes || []).map(function (w) { return '<br><span style="color:var(--warn)">' + esc(w) + "</span>"; }).join("");
 
       var html = "";
       for (var ko = 0; ko < fit.K; ko++) {
