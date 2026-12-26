@@ -19,6 +19,11 @@ test('mh-peto full paper corpus and complete restoration',async({page})=>{
   console.log('MH/PETO CORPUS',JSON.stringify({checks:result.checks,passed:result.passed,failed:result.failed,tails:{checks:result.tails.checks,passed:result.tails.passed}}));
   expect(result.checks).toBe(68461);expect(result.passed).toBe(68461);expect(result.failed).toEqual([]);
   expect(result.tails.checks).toBeGreaterThan(0);expect(result.tails.passed).toBe(result.tails.checks);
+  // Per-study risk differences of the 415 corpus tables with a zero cell are compared with meta 8.3-0 / metafor 4.8-0
+  // (validate/rd-study-interval-reference.js); the 153 the archived reference left out (SE 0) add 306 checks
+  // outside the primary denominator.
+  expect(result.zeroCell).toEqual({checks:306,passed:306,replaced:415});
+  expect(result.summaryLines.join(' ')).toContain('415 tables with a zero cell');
   expect(await snapshot()).toEqual(before);
   await expect(page.locator('#alm-validate [role=status]')).toContainText('68461/68461 passed; 0 failed');
 });
