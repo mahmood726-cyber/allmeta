@@ -880,7 +880,12 @@ class DTAMetaAnalysis {
             srocCurve: {
                 // SROC: Se = f(1-Sp) parameterized by Lambda, Theta
                 equation: `logit(Se) = Lambda + Theta * (logit(Se) - logit(Sp)) + random`,
-                auc: this._calculateHSROCAUC(lambda, theta)
+                auc: this._calculateHSROCAUC(lambda, theta),
+                aucNote: Math.abs(theta) < 1
+                    ? 'Area under logit(Se) = Lambda/(1 - Theta) + (1 + Theta)/(1 - Theta) * logit(FPR), FPR 0 to 1.'
+                    : (Number.isFinite(lambda) && Number.isFinite(theta)
+                        ? 'No AUC: with Theta outside (-1, 1) the fitted line is not a rising curve in ROC space.'
+                        : 'No AUC: Lambda or Theta is undefined (the studies do not differ in threshold, so no line can be fitted).')
             },
             nStudies: data.length
         };
@@ -1069,8 +1074,19 @@ class DTAMetaAnalysis {
     }
 
     _calculateHSROCAUC(lambda, theta) {
-        // AUC from HSROC parameters
-        return 1 / (1 + Math.exp(-lambda / Math.sqrt(1 + theta * theta)));
+        // The fallback fit is the line D = lambda + theta * S with D = logit(Se) + logit(Sp) and
+        // S = logit(Se) - logit(Sp), i.e. logit(Se) = lambda/(1 - theta) + (1 + theta)/(1 - theta) * logit(FPR).
+        // Its AUC is the integral of Se over FPR 0..1 (Simpson's rule in t = logit FPR). For theta = 0 this is
+        // D/(D-1)^2 * (D - 1 - ln D) with D = exp(lambda) (Walter 2002). Outside |theta| < 1 the line is not a
+        // rising ROC curve, so no area is reported.
+        if (!Number.isFinite(lambda) || !Number.isFinite(theta) || Math.abs(theta) >= 1) return NaN;
+        const a = lambda / (1 - theta), b = (1 + theta) / (1 - theta);
+        const expit = x => 1 / (1 + Math.exp(-x));
+        const g = t => { const e = expit(t); return expit(a + b * t) * e * (1 - e); };
+        const n = 8000, lo = -40, h = 80 / n;
+        let sum = g(lo) + g(-lo);
+        for (let i = 1; i < n; i++) sum += g(lo + i * h) * (i % 2 ? 4 : 2);
+        return sum * h / 3;
     }
 
     _normalCDF(x) {
