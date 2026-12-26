@@ -52,6 +52,7 @@
     .status { font-size: 0.82rem; color: var(--muted); margin: 0.4rem 0; }
     .status.active { color: var(--accent); }
     .status.error { color: var(--warn); }
+    .status.warning { color: var(--warn); }
     svg { width: 100%; height: auto; display: block; margin-top: 0.5rem; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
@@ -142,15 +143,28 @@
       }
     }
 
-    function parseSeedInput(text) {
-      return text.trim().split(/\n/).map(s => s.trim()).filter(Boolean).map(s => {
-        if (/^https:\/\/openalex\.org\/W\d+/i.test(s)) return { type: "openalex", id: s.split("/").pop() };
-        if (/^W\d+$/i.test(s)) return { type: "openalex", id: s.toUpperCase() };
-        if (/^10\./.test(s)) return { type: "doi", id: s };
-        if (s.startsWith("https://doi.org/")) return { type: "doi", id: s.slice("https://doi.org/".length) };
-        return null;
-      }).filter(Boolean);
+    // Returns the recognised seeds AND the non-blank lines that were not
+    // recognised, so the run can say what it left out instead of silently
+    // dropping it (reach must not be reported as coverage).
+    function parseSeedLines(text) {
+      const seeds = [], dropped = [];
+      for (const raw of text.trim().split(/\n/)) {
+        const s = raw.trim();
+        if (!s) continue;
+        let seed = null;
+        if (/^https:\/\/openalex\.org\/W\d+/i.test(s)) seed = { type: "openalex", id: s.split("/").pop() };
+        else if (/^W\d+$/i.test(s)) seed = { type: "openalex", id: s.toUpperCase() };
+        else if (/^10\./.test(s)) seed = { type: "doi", id: s };
+        else {
+          // "doi:10.x/y", "doi: 10.x/y", "http(s)://(dx.)doi.org/10.x/y" (case-insensitive prefix)
+          const m = s.match(/^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)(10\.\S*)$/i);
+          if (m) seed = { type: "doi", id: m[1] };
+        }
+        if (seed) seeds.push(seed); else dropped.push(s);
+      }
+      return { seeds, dropped };
     }
+    function parseSeedInput(text) { return parseSeedLines(text).seeds; }
 
     async function resolveSeed(seed) {
       const url = seed.type === "doi"
@@ -174,8 +188,12 @@
       };
     }
 
-    async function fetchBackwards(seedWork) {
+    // `gaps` (optional) accumulates what was NOT collected: refTotal = references
+    // listed on the seed, refGot = references actually returned, refFailed =
+    // batch requests that failed.
+    async function fetchBackwards(seedWork, gaps) {
       const ids = seedWork.referenced_works || [];
+      if (gaps) gaps.refTotal += ids.length;
       if (ids.length === 0) return [];
       // Fetch in batches via the ids filter (up to 50 per request via pipe-separated)
       const short = ids.map(shortId);
@@ -186,16 +204,50 @@
         const url = `${API}/works?filter=openalex_id:${b.join("|")}&per-page=${b.length}`;
         try {
           const data = await fetchJSON(url);
-          for (const w of data.results || []) out.push(normalize(w));
-        } catch (e) { /* skip batch on error */ }
+          for (const w of data.results || []) { out.push(normalize(w)); if (gaps) gaps.refGot++; }
+        } catch (e) {
+          if (e && e.name === "AbortError") break;
+          if (gaps) gaps.refFailed++;   // batch skipped; shortfall is reported in the final status
+        }
       }
       return out;
     }
 
-    async function fetchForwards(seedId, max) {
+    // Returns the works plus `total` (OpenAlex meta.count, or null if absent) so
+    // truncation of the single page requested can be reported.
+    async function fetchForwards(seedId, max, gaps) {
       const url = `${API}/works?filter=cites:${seedId}&per-page=${Math.min(200, max)}&sort=cited_by_count:desc`;
       const data = await fetchJSON(url);
-      return (data.results || []).slice(0, max).map(normalize);
+      const works = (data.results || []).slice(0, max).map(normalize);
+      const count = data.meta && Number.isFinite(data.meta.count) ? data.meta.count : null;
+      if (gaps) {
+        gaps.citeGot += works.length;
+        if (count !== null) { gaps.citeTotal += count; }
+        else { gaps.citeTotalUnknown = true; gaps.citeFullPage = gaps.citeFullPage || works.length >= Math.min(200, max); }
+      }
+      return works;
+    }
+
+    function fmtN(n) { return Number(n).toLocaleString("en-US"); }
+
+    // Builds the "Not collected: ..." clause; "" when nothing is missing.
+    function gapSummary(g) {
+      const parts = [];
+      const refMissing = g.refTotal - g.refGot;
+      if (refMissing > 0 || g.refFailed > 0) {
+        parts.push(`${fmtN(Math.max(refMissing, 0))} of ${fmtN(g.refTotal)} references` +
+          (g.refFailed > 0 ? ` (${g.refFailed} request${g.refFailed === 1 ? "" : "s"} failed)` : ""));
+      }
+      if (g.citeTotal > g.citeGot) parts.push(`cited-by ${fmtN(g.citeGot)} of ${fmtN(g.citeTotal)}`);
+      else if (g.citeTotalUnknown && g.citeFullPage) parts.push(`cited-by ${fmtN(g.citeGot)} (total unknown; list may be truncated)`);
+      if (g.citeFailed > 0) parts.push(`cited-by request failed for ${g.citeFailed} seed${g.citeFailed === 1 ? "" : "s"}`);
+      if (g.seedFailed > 0) parts.push(`${g.seedFailed} seed${g.seedFailed === 1 ? "" : "s"} could not be resolved`);
+      let msg = parts.length ? ` Not collected: ${parts.join("; ")}.` : "";
+      if (g.dropped.length) {
+        const shown = g.dropped.slice(0, 5).map(l => `"${l.length > 40 ? l.slice(0, 40) + "…" : l}"`).join(", ");
+        msg += ` ${g.dropped.length} seed line${g.dropped.length === 1 ? "" : "s"} not recognised: ${shown}${g.dropped.length > 5 ? `, +${g.dropped.length - 5} more` : ""}.`;
+      }
+      return msg;
     }
 
     let ABORT = null;
@@ -210,8 +262,14 @@
       btnCancel.style.display = "block";
       DEDUP.clear();
       try {
-        const seeds = parseSeedInput(document.getElementById("seeds").value);
-        if (seeds.length === 0) { status("No valid DOIs/OpenAlex IDs found in input.", "error"); return; }
+        const parsed = parseSeedLines(document.getElementById("seeds").value);
+        const seeds = parsed.seeds;
+        const gaps = { dropped: parsed.dropped, refTotal: 0, refGot: 0, refFailed: 0, citeGot: 0, citeTotal: 0,
+                       citeTotalUnknown: false, citeFullPage: false, citeFailed: 0, seedFailed: 0 };
+        if (seeds.length === 0) {
+          status("No valid DOIs/OpenAlex IDs found in input." + gapSummary(gaps), "error");
+          return;
+        }
         const direction = document.getElementById("direction").value;
         const maxCites = parseInt(document.getElementById("max-cites").value, 10) || 50;
         let refCount = 0, citeCount = 0;
@@ -225,7 +283,7 @@
             seedWorks.push(w);
             const n = normalize(w);
             DEDUP.set(n.id, { work: n, source: "seed" });
-          } catch (e) { status(`Seed error: ${e.message}`, "error"); }
+          } catch (e) { gaps.seedFailed++; status(`Seed error: ${e.message}`, "error"); }
         }
         render();
 
@@ -235,7 +293,7 @@
           if (direction === "refs" || direction === "both") {
             status(`Fetching references for ${sid}...`);
             try {
-              const refs = await fetchBackwards(sw);
+              const refs = await fetchBackwards(sw, gaps);
               for (const r of refs) {
                 if (!DEDUP.has(r.id)) { DEDUP.set(r.id, { work: r, source: "references" }); refCount++; }
               }
@@ -245,17 +303,19 @@
           if (direction === "cites" || direction === "both") {
             status(`Fetching cited-by for ${sid}...`);
             try {
-              const cites = await fetchForwards(sid, maxCites);
+              const cites = await fetchForwards(sid, maxCites, gaps);
               for (const c of cites) {
                 if (!DEDUP.has(c.id)) { DEDUP.set(c.id, { work: c, source: "cited-by" }); citeCount++; }
               }
-            } catch (e) { status(`Cite error: ${e.message}`, "error"); }
+            } catch (e) { gaps.citeFailed++; status(`Cite error: ${e.message}`, "error"); }
           }
           render();
         }
+        const gapMsg = gapSummary(gaps);
         status(ABORT.signal.aborted
           ? `Cancelled. ${DEDUP.size} unique works collected so far.`
-          : `Done. ${DEDUP.size} unique works, ${refCount} refs, ${citeCount} cited-by.`, "active");
+          : `Done. ${DEDUP.size} unique works, ${refCount} refs, ${citeCount} cited-by.${gapMsg}`,
+          !ABORT.signal.aborted && gapMsg ? "warning" : "active");
       } catch (err) {
         status(`Unexpected error: ${err.message}`, "error");
       } finally {
@@ -352,6 +412,7 @@
     // them are not tested here).
     window.__almChase = {
       parseSeedInput: t => parseSeedInput(t || ""),
+      parseSeedLines: t => parseSeedLines(t || ""),
       normalize: w => normalize(w || {}),
       shortId: u => shortId(u || ""),
     };
