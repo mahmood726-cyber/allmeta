@@ -1034,10 +1034,10 @@
       var std = rows.map(function (r) { return { te: r.te / scale, se: r.se / scale }; });
       // threshold 1e-10 (strict: true); if that does not converge, the default threshold on the standardised effects
       // (strict: false, and the note must not call it converged); null when neither works
-      function refit(fn) {
-        var keep = REML_THR;
-        try { REML_THR = 1e-10; return { fit: fn(std), strict: true }; }
-        catch (e) { REML_THR = keep; try { return { fit: fn(std), strict: false }; } catch (e2) { return null; } }
+      function refit(fn, set) {
+        var keep = REML_THR; set = set || std;
+        try { REML_THR = 1e-10; return { fit: fn(set), strict: true }; }
+        catch (e) { REML_THR = keep; try { return { fit: fn(set), strict: false }; } catch (e2) { return null; } }
         finally { REML_THR = keep; }
       }
       var out = { scale: scale, tolerance: REML_UNIT_TOL, thompson: null, trimfill: null, thompsonStrict: null, trimfillStrict: null, thompsonDiffers: false, trimfillDiffers: false, flag: false };
@@ -1055,6 +1055,15 @@
           out.trimfillStrict = rb.strict;
           out.trimfill = { k0: b.k0, est: b.est * scale, se: b.se * scale, tau2: b.tau2 * scale * scale };
           out.trimfillDiffers = b.k0 !== tf.k0 || Math.abs(out.trimfill.est - tf.est) > REML_UNIT_TOL * tf.se || Math.abs(out.trimfill.se - tf.se) > REML_UNIT_TOL * tf.se;
+          // Dividing by the median SE also rounds, and with studies tied in distance from the centre that alone can move
+          // k0. Dividing by the nearest power of 2 is exact: if the converged fit there gives the table's row, the stop
+          // rule changed nothing and the row is not reported as depending on the unit.
+          if (b.k0 !== tf.k0) {
+            var p2 = Math.pow(2, Math.round(Math.log2(scale))), rc = refit(fitTF, rows.map(function (r) { return { te: r.te / p2, se: r.se / p2 }; })), c = rc && rc.fit;
+            if (c && c.k0 === tf.k0 && Math.abs(c.est * p2 - tf.est) <= REML_UNIT_TOL * tf.se && Math.abs(c.se * p2 - tf.se) <= REML_UNIT_TOL * tf.se) {
+              out.trimfill = { k0: c.k0, est: c.est * p2, se: c.se * p2, tau2: c.tau2 * p2 * p2 }; out.trimfillStrict = rc.strict; out.trimfillDiffers = false;
+            }
+          }
         }
       }
       out.flag = out.thompsonDiffers || out.trimfillDiffers;

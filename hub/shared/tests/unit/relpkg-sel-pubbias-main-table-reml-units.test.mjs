@@ -125,3 +125,13 @@ test('review D: the note says "fitted to convergence" only for a refit that met 
   const none = E.remlUnitCheck(r, tf, ts, { thompsonSharp: () => { throw new Error('x'); }, trimFill: () => { throw new Error('x'); } });
   assert.equal(none.thompson, null); assert.equal(none.trimfill, null); assert.equal(none.flag, false);
 });
+
+// Second check, 26 Dec 2026: seven studies on a 0.1 grid, tau^2 = 0 (the stop rule plays no part). Dividing by the median SE
+// (0.2) rounds the tied distances from the centre, k0 went 3 -> 2, and the note blamed the REML stop rule and "small units".
+test('a k0 that moves only through rounding of tied distances is not put down to the unit', () => {
+  const r = [[0.4, 0.2], [0.3, 0.2], [0.3, 0.2], [0.2, 0.2], [0.2, 0.1], [0.5, 0.2], [0.4, 0.2]].map(([te, se]) => ({ te, se }));
+  const tf = E.trimFill(r), ts = E.thompsonSharp(r), chk = E.remlUnitCheck(r, tf, ts);
+  assert.equal(tf.k0, 3); assert.ok(tf.tau2 < 1e-12, 'tau^2 ' + tf.tau2);
+  assert.equal(chk.trimfillDiffers, false); assert.equal(chk.trimfill.k0, 3);
+  assert.equal(E.remlUnitNote(chk, tf, ts), '');
+});
