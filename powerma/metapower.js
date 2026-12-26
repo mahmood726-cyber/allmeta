@@ -218,6 +218,7 @@
         var zs = es.map(Math.atanh); S.r = { es: zs, v: 1 / (nPer - 3) }; S.exact = { es: zs, v: 1 / (nPer - 3) };
       } else {
         var mAll = mean(es);
+        if (!finite(varD(nPer, mAll, false)) || !finite(es.reduce(function (a, x) { return a + (x - mAll) * (x - mAll); }, 0))) fail('The effect sizes are too large to compute a variance (their squares overflow).');
         S.r = { es: es.slice(), v: varD(nPer, mAll, true) }; S.exact = { es: es.slice(), v: varD(nPer, mAll, false) };
       }
     }
