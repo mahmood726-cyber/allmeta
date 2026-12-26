@@ -74,3 +74,14 @@ test('install() mounts save + load controls', async ({ page }) => {
   await expect(page.locator('#proj-mount .alm-proj-load')).toBeVisible();
   await expect(page.locator('#proj-mount .alm-proj-load input[type=file]')).toHaveCount(1);
 });
+
+// A file input keeps its value, so picking the same file a second time fired no "change": nothing was restored
+// while the earlier "Loaded N items" message stayed on screen.
+test('the same project file can be loaded a second time', async ({ page }) => {
+  await page.goto(URL, { waitUntil: 'load' });
+  const file = { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ _schema: 'allmeta-project-v1', entries: { 'ma-studies-v1': '[1]' } })) };
+  const input = page.locator('.alm-proj-load input');
+  await input.setInputFiles(file);
+  await expect(page.locator('.alm-proj-status')).toContainText('Loaded 1');
+  await expect(input).toHaveValue('');
+});
