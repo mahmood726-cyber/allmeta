@@ -2948,8 +2948,8 @@ const{reference,effectMeasure='OR',interactionSelection='forward',lambdaLasso=1.
 const sep=String(separator||'+');const escSep=sep.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const parseComponents=name=>String(name||'').split(new RegExp(`\\s*${escSep}\\s*`)).map(c=>c.trim()).filter(c=>c.length>0);
 const allComponents=new Set();studies.forEach(s=>{parseComponents(s.treatment1).forEach(c=>allComponents.add(c));parseComponents(s.treatment2).forEach(c=>allComponents.add(c))});
-const components=[...allComponents].sort();const nComp=components.length;
-if(nComp<2)return{applicable:false,message:'Need at least 2 components to run CNMA',components,componentEffects:[]};
+let components=[...allComponents].sort();
+if(components.length<2)return{applicable:false,message:'Need at least 2 components to run CNMA',components,componentEffects:[]};
 // Disconnected network detection
 const adjList=new Map();
 studies.forEach(s=>{
@@ -2980,6 +2980,17 @@ options._bridgingComponents=bridging;
 options._subNetworks=subNets.length;
 }
 const processed=FrequentistNMA.calcEffects(studies,effectMeasure).filter(s=>Number.isFinite(s.yi)&&Number.isFinite(s.vi)&&s.vi>0);const n=processed.length;
+// Without enough combination trials only differences between components are known. The reference is then the inactive
+// component (effect 0), as in netmeta::netcomb(inactive = reference). Its near-singular fit gave limits near +/- 9800.
+const rowOf=(s,comps)=>{const c1=parseComponents(s.treatment1),c2=parseComponents(s.treatment2);return comps.map(c=>(c1.includes(c)?1:0)-(c2.includes(c)?1:0))};
+const estimable=comps=>this.matrixRank(processed.map(s=>rowOf(s,comps)))===comps.length;
+let inactive=null;
+if(!estimable(components)){
+const active=components.filter(c=>c!==reference);
+if(active.length===components.length||!estimable(active))return{applicable:false,message:'The component effects cannot be separated with these comparisons; add trials that differ by a single component',components,componentEffects:[]};
+inactive=reference;components=active;
+}
+const nComp=components.length;
 if(n<Math.max(3,nComp))return{applicable:false,message:'Insufficient valid contrasts for CNMA',components,componentEffects:[]};
 const X_additive=Matrix.zeros(n,nComp);const y=processed.map(p=>p.yi);const v=processed.map(p=>Math.max(NMA_CONSTANTS.VARIANCE_GUARD,p.vi));
 processed.forEach((s,i)=>{const c1=parseComponents(s.treatment1);const c2=parseComponents(s.treatment2);c1.forEach(c=>{const idx=components.indexOf(c);if(idx>=0)X_additive[i][idx]=1});c2.forEach(c=>{const idx=components.indexOf(c);if(idx>=0)X_additive[i][idx]-=1})});
@@ -3000,7 +3011,17 @@ const maxLasso=Math.max(1e-12,...Object.values(lassoByComp));
 const _cnmaZ=getCritVal(AppState.confLevel??0.95);
 const componentEffects=components.map(c=>{const est=additiveResult.coefficients[c]||0;const se=additiveResult.standardErrors?.[c];const ci95=Number.isFinite(se)?[est-_cnmaZ*se,est+_cnmaZ*se]:[est,est];return{component:c,estimate:est,se:Number.isFinite(se)?se:null,ci95,ci_lower:ci95[0],ci_upper:ci95[1],pValue:Number.isFinite(se)&&se>0?2*(Stats.pnormU(Math.abs(est/se))):null,shrinkage:Math.min(1,lassoByComp[c]/maxLasso)}});
 const interactionEffects=selectedInteractions.map(name=>{const est=bestModel.coefficients?.[name]||0;const se=bestModel.standardErrors?.[name];const ci95=Number.isFinite(se)?[est-_cnmaZ*se,est+_cnmaZ*se]:[est,est];const shrinkageFactor=1/(1+Math.max(0,Number(lambdaLasso)||0));return{pair:name,synergy:est,se:Number.isFinite(se)?se:null,ci95,shrinkageFactor}});
-return{applicable:true,components,componentEffects,interactions:interactionEffects,additive:{coefficients:additiveResult.coefficients,components,BIC:this.calcBIC(additiveResult.residuals,W,nComp),interpretation:'Additive model assumes component effects sum linearly'},selectedModel:{coefficients:bestModel.coefficients,components,interactions:selectedInteractions,BIC:bestModel.BIC,interpretation:selectedInteractions.length>0?`Selected ${selectedInteractions.length} interaction(s): ${selectedInteractions.join(', ')}`:'Additive model preferred (no significant interactions)'},lassoSelection:{selectedComponents:lassoResult.selected,lambda:lambdaLasso,interpretation:'LASSO-based sparse selection'},modelComparison:{additiveBIC:this.calcBIC(additiveResult.residuals,W,nComp).toFixed(2),selectedBIC:bestModel.BIC.toFixed(2),preferredModel:selectedInteractions.length>0?'Interaction':'Additive'},reference:'Welton et al, Stat Med 2009; Rücker et al, BMC Med Res Methodol 2023',isDisconnected:!!options._disconnectedWarning,_disconnectedWarning:options._disconnectedWarning||null,_bridgingComponents:options._bridgingComponents||null,_subNetworks:options._subNetworks||null}},
+return{applicable:true,inactive,components,componentEffects,interactions:interactionEffects,additive:{coefficients:additiveResult.coefficients,components,BIC:this.calcBIC(additiveResult.residuals,W,nComp),interpretation:'Additive model assumes component effects sum linearly'},selectedModel:{coefficients:bestModel.coefficients,components,interactions:selectedInteractions,BIC:bestModel.BIC,interpretation:selectedInteractions.length>0?`Selected ${selectedInteractions.length} interaction(s): ${selectedInteractions.join(', ')}`:'Additive model preferred (no significant interactions)'},lassoSelection:{selectedComponents:lassoResult.selected,lambda:lambdaLasso,interpretation:'LASSO-based sparse selection'},modelComparison:{additiveBIC:this.calcBIC(additiveResult.residuals,W,nComp).toFixed(2),selectedBIC:bestModel.BIC.toFixed(2),preferredModel:selectedInteractions.length>0?'Interaction':'Additive'},reference:'Welton et al, Stat Med 2009; Rücker et al, BMC Med Res Methodol 2023',isDisconnected:!!options._disconnectedWarning,_disconnectedWarning:options._disconnectedWarning||null,_bridgingComponents:options._bridgingComponents||null,_subNetworks:options._subNetworks||null}},
+matrixRank(rows){
+const M=rows.map(row=>[...row]);let rank=0;
+for(let j=0;j<(M[0]||[]).length;j++){
+let pivot=-1;for(let i=rank;i<M.length;i++)if(Math.abs(M[i][j])>1e-9&&(pivot<0||Math.abs(M[i][j])>Math.abs(M[pivot][j])))pivot=i;
+if(pivot<0)continue;
+[M[rank],M[pivot]]=[M[pivot],M[rank]];
+for(let i=rank+1;i<M.length;i++){const factor=M[i][j]/M[rank][j];for(let k=j;k<M[i].length;k++)M[i][k]-=factor*M[rank][k]}
+rank++;
+}
+return rank},
 fitWeightedLS(X,y,W,names,opts={}){
 const ridgeLambda=Number.isFinite(Number(opts.ridgeLambda))?Number(opts.ridgeLambda):1e-8;
 const n=X.length,p=(X[0]||[]).length;if(n===0||p===0)return{coefficients:{},beta:[],residuals:[],vcov:[],standardErrors:{},singular:true};
@@ -12336,7 +12357,8 @@ ${result._disconnectedWarning?`<div class="alert alert--warning" style="margin-b
 <table class="data-table"><thead><tr><th>Component</th><th>Effect</th><th>95% CI</th></tr></thead><tbody>
 ${(result.componentEffects||[]).map(c=>`<tr><td>${Security.escapeHtml(c.component)}</td><td>${c.estimate?.toFixed(3)||'N/A'}</td><td>${c.ci95?.[0]?.toFixed(2)||'?'}–${c.ci95?.[1]?.toFixed(2)||'?'}</td></tr>`).join('')}
 </tbody></table>
-${result.interactions?`<h5 class="font-semibold mt-3 mb-1">Interactions (shrinkage-adjusted)</h5><ul class="text-sm">${result.interactions.slice(0,3).map(i=>`<li>${Security.escapeHtml(i.pair)}: ${i.synergy?.toFixed(3)||'N/A'} (?=${Security.escapeHtml(String(i.shrinkageFactor??'N/A'))})</li>`).join('')}</ul>`:''}
+${result.inactive?`<p class="text-sm mt-2">Effects are against ${Security.escapeHtml(result.inactive)}, taken as inactive (effect 0), because these comparisons only show differences between components.</p>`:''}
+${result.interactions?.length?`<h5 class="font-semibold mt-3 mb-1">Interactions (shrinkage-adjusted)</h5><ul class="text-sm">${result.interactions.slice(0,3).map(i=>`<li>${Security.escapeHtml(i.pair)}: ${i.synergy?.toFixed(3)||'N/A'} (?=${Security.escapeHtml(String(i.shrinkageFactor??'N/A'))})</li>`).join('')}</ul>`:''}
 <p class="text-xs text-secondary mt-2">Ref: Rücker et al., Biom J 2020</p>`;
 break}
 case 'gflpool':{
