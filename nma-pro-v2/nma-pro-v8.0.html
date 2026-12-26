@@ -3316,7 +3316,7 @@ return{found:false,message:'Conclusion robust across censoring assumptions'}}
 };
 
 const ContributionMatrix={
-description:'Evidence contribution via GLS hat matrix (Papakonstantinou et al. 2018)',
+description:'Evidence contribution: absolute GLS study weights summed per direct comparison (not netmeta::netcontrib)',
 calculate(processed,matrices,tau2,glsResult){
 if(!matrices||!matrices.X||!matrices.y) return{applicable:false,reason:'No design matrix available'};
 const{X,V,n,p,treatments}=matrices;
@@ -3386,7 +3386,7 @@ edges,
 contrastLabels,
 contributions,
 directEvidence,
-method:'GLS hat matrix (Papakonstantinou 2018)',
+method:'Absolute GLS study weights summed per direct comparison, scaled to 100% per contrast (not netmeta::netcontrib)',
 // hatMatrix omitted to save memory (n×n array unused downstream)
 interpretation:{warnings,summary:warnings.length===0?'Evidence is well-distributed across network':warnings.length+' concern(s) identified'}
 };
@@ -3420,7 +3420,7 @@ html+='<div class="alert alert--warning mt-4"><div class="alert__icon">!</div><d
 result.interpretation.warnings.forEach(w=>{html+='<li>'+esc(w)+'</li>'});
 html+='</ul></div></div>';
 }
-html+='<p class="text-xs text-secondary mt-3"><em>Interpretation: Cells show % contribution of each direct comparison to network estimates via hat matrix. Ref: Papakonstantinou et al., Res Synth Methods 2018</em></p>';
+html+='<p class="text-xs text-secondary mt-3"><em>Interpretation: Cells show the share of each direct comparison in the generalised-least-squares weights of each network estimate (absolute study weights summed per direct comparison, each column scaled to 100%). This is a simpler quantity than the flow-based contribution matrix of Papakonstantinou et al. (Res Synth Methods 2018; netmeta::netcontrib): the two agree on star networks and can differ by several percentage points where indirect paths exist.</em></p>';
 return html;
 }
 };
