@@ -30,3 +30,8 @@ test('ordinary risks are still given per 1,000', () => {
 test('a refused risk names the assumed risk that was typed', () => {
   assert.match(rr('5 per 100,000', { effectType: 'RD', effect: '-0.01', ciLo: '-0.02', ciHi: '-0.001' }).why, /assumed risk of 5 per 100,000 gives/);
 });
+test('an assumed risk between 0.5 and 1 per 1,000 is not rounded to 1 per 1,000, and per 100.000 is per 100,000', () => {
+  assert.equal(rr('8 per 10,000').text, '6 per 10,000 (5 to 10)');
+  assert.equal(rr('0.08%').text, '6 per 10,000 (5 to 10)');
+  assert.equal(rr('5 per 100.000').text, '4 per 100,000 (3 to 6)');
+});
