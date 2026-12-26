@@ -1283,7 +1283,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         // The bus tags each study with its effect measure (Extract does). Carry one agreed measure across;
         // never keep the example's measure for these rows, and never guess when the rows disagree.
         const mc = window.MaStudies && MaStudies.measureConsistency ? MaStudies.measureConsistency(studies) : null;
-        const one = mc && mc.measures.length === 1 && KNOWN_MEASURES[mc.measures[0]] ? mc.measures[0] : "";
+        // One untagged row is enough to leave it out: naming HR would exponentiate that row in "-> GRADE".
+        const one = mc && mc.measures.length === 1 && studies.every(s => s.measure) && KNOWN_MEASURES[mc.measures[0]] ? mc.measures[0] : "";
         setAutoMeasure(one);
         if (mc && mc.mixed) Toast.show("The shared studies use different measures (" + mc.measures.join(", ") + "); the measure is left unspecified. Do not pool them together.", "warn");
         render();
@@ -1645,6 +1646,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       AlmWebR.attachLiveButton({
         btn: "#btn-verify-live",
         method: "PM", test: "adhoc",
+        // The studies on screen, as for "Verify in R": never the saved shared bus.
+        getStudies: function () { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; },
         getJsResult: function () {
           var s = (typeof window._almForestState === "function") ? window._almForestState() : null;
           return s && s.pool ? {
