@@ -34,6 +34,8 @@
       var m = g("5.2"), an = g("5.3"); if (yy(m) || yy(an)) return "high"; if (nn(m) && nn(an)) return yy(g("5.1")) ? "low" : "some"; return "some"; } }
   };
   var ORDER = ["D1", "D2", "D3", "D4", "D5"], LEVEL = { low: 0, some: 1, high: 2 }, NAME = { low: "Low", some: "Some concerns", high: "High", ni: "not judged" };
+  // asked in every assessment, whatever the other answers: never report these as "not reached"
+  var ALWAYS = ["1.1", "1.2", "1.3", "2.1", "2.2", "2.6", "3.1", "4.1", "4.2", "5.1", "5.2", "5.3"];
   var MISSING = {};
   function derive(dom, answers) {
     var spec = D[dom], path = [], unanswered = [];
@@ -61,7 +63,8 @@
         issues.push({ code: "DOMAIN_MISMATCH", domain: d, severity: lower ? "error" : "warn", manual: m, derived: r.judgement, path: r.path,
           msg: D[d].name + ": you judged " + NAME[m] + ", but the signalling answers (" + pathText(r.path) + ") lead to " + NAME[r.judgement] + " by the algorithm." + (lower ? " Your judgement is more favourable than the answers support." : " Your judgement is less favourable than the algorithm gives; the guidance allows a reviewer to override, so give the reason.") });
       }
-      if (r.unreached.length) issues.push({ code: "ANSWER_NOT_USED", domain: d, severity: "info", msg: D[d].name + ": " + r.unreached.join(", ") + " answered but not used by the algorithm for these answers (the guidance says these questions are not reached)." });
+      var skipped = r.unreached.filter(function (q) { return ALWAYS.indexOf(q) < 0; });
+      if (skipped.length) issues.push({ code: "ANSWER_NOT_USED", domain: d, severity: "info", msg: D[d].name + ": " + skipped.join(", ") + " answered but not used by the algorithm for these answers (the guidance says these questions are not reached)." });
     });
     var mo = manual.overall;
     if (mo) {
