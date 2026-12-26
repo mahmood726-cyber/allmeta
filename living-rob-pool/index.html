@@ -56,6 +56,7 @@
   <script src="../shared/sequential-ma.js"></script>
   <script src="../shared/living-forecast.js"></script>
   <script src="../shared/living-rob-pool.js"></script>
+  <script src="../shared/symmetry-anytime.js"></script>
   <script src="../shared/citation.js"></script>
 </head>
 <body>
@@ -92,6 +93,10 @@
         <span>Bias sizes to compare (multipliers of the RoB map; 1 = the map as it stands)</span>
         <input id="f-scales" type="text" value="0, 0.5, 1, 1.5, 2" aria-label="Bias multipliers">
       </label>
+      <label>
+        <span>Expected effect size, for the symmetry check (on the scale of yi)</span>
+        <input id="f-sym-scale" type="number" step="any" min="0" value="0.4" aria-label="Expected effect size">
+      </label>
       <p id="rob-issues" role="status" aria-live="polite" style="color:var(--warn);font-size:.85rem;margin:.4rem 0"></p>
       <button type="button" id="btn-run" class="primary" style="width:100%">Compute snapshot series</button>
       <div class="note">
@@ -100,15 +105,15 @@
     </section>
     <section class="panel">
       <h2>Snapshot series</h2>
-      <table id="series"><thead><tr><th>Date</th><th>k</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>95% PI</th><th>τ²</th><th>Δ vs prev</th></tr></thead><tbody></tbody></table>
+      <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Snapshot table"><table id="series"><thead><tr><th>Date</th><th>k</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>95% PI</th><th>τ²</th><th>Δ vs prev</th></tr></thead><tbody></tbody></table></div>
       <div class="plot"><svg id="plot-host" viewBox="0 0 720 340" width="100%" role="img" aria-label="Pooled effect over snapshot dates"></svg></div>
       <h2 style="margin-top:1.2rem">How much does the assumed bias size matter? (latest snapshot)</h2>
       <p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.5rem">The down-weights (1 − bias) rest on an assumed size for each bias that the data cannot confirm. The pool is repeated with the whole RoB map multiplied by each factor; factor 0 is the ordinary random-effects pool.</p>
-      <table id="sens"><thead><tr><th>Factor</th><th>k</th><th>μ̂</th><th>95% CI</th><th>CI excludes 0?</th></tr></thead><tbody></tbody></table>
+      <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Sensitivity table"><table id="sens"><thead><tr><th>Factor</th><th>k</th><th>μ̂</th><th>95% CI</th><th>CI excludes 0?</th></tr></thead><tbody></tbody></table></div>
       <p id="sens-tip" role="status" style="font-size:0.85rem"></p>
       <h2 style="margin-top:1.2rem">Protection against chance findings (α-spending boundaries)</h2>
       <p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.5rem">Each snapshot is a look at accumulating information. The O'Brien-Fleming-type Lan-DeMets boundary (two-sided alpha split as alpha/2 spent on each side, the gsDesign convention) says how large |z| must be at that look for a result to stay significant after repeated updating (same engine as the sequential-ma and tsa pages). A pooled effect that is significant at the usual 1.96 but inside the boundary is provisional.</p>
-      <table id="seq"><thead><tr><th>Date</th><th>Information fraction</th><th>|z|</th><th>Boundary</th><th>Beyond boundary?</th></tr></thead><tbody></tbody></table>
+      <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Boundary table"><table id="seq"><thead><tr><th>Date</th><th>Information fraction</th><th>|z|</th><th>Boundary</th><th>Beyond boundary?</th></tr></thead><tbody></tbody></table></div>
       <p id="seq-note" role="status" style="font-size:0.82rem"></p>
       <div class="plot"><svg id="seq-plot" viewBox="0 0 720 300" width="100%" role="img" aria-label="Cumulative z against the spending boundary"></svg></div>
       <h2 style="margin-top:1.2rem">Will the next trial change this result? (predictive forecast)</h2>
@@ -133,11 +138,16 @@
       <div class="plot"><svg id="fc-plot" viewBox="0 0 720 300" width="100%" role="img" aria-label="Flip contour: new-trial effect that flips the decision against the standard error of the new trial"></svg></div>
       <p id="fc-trials" role="status" style="font-size:0.88rem"></p>
       <p id="fc-note" style="font-size:0.8rem;color:var(--muted)"></p>
+      <h2 style="margin-top:1.2rem">Check that needs no heterogeneity value (symmetry)</h2>
+      <p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.5rem">Updated after every study, in date order. If there is no average effect and effects vary symmetrically around their mean, the e-value ever reaches 20 with probability at most 5%, whatever the between-study SD and however often you look. The price: no finding is possible before the 6th study, and intervals are wide. It uses every study once, without the risk-of-bias weights. Treat it as a planned secondary analysis (Cochrane Handbook 6.5.1, section 10.15.3).</p>
+      <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Symmetry check table"><table id="sym"><thead><tr><th>Studies</th><th>Date</th><th>e-value</th><th>Anytime 95% interval</th><th>No effect rejected?</th></tr></thead><tbody></tbody></table></div>
+      <p id="sym-note" role="status" style="font-size:0.82rem"></p>
+      <details style="font-size:0.82rem"><summary>R script for this check</summary><pre id="sym-r" tabindex="0" style="overflow-x:auto"></pre></details>
     </section>
   <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 </main>
   <footer>
-    Engine: <code>shared/living-rob-pool.js</code>. Default RoB → bias mapping: low=0, some concerns/moderate=0.25, high/serious/critical=0.5, very high=0.7, unclear/no information=0.25; any other rating, and any date not written YYYY-MM-DD, is refused. Override per project as needed. References: Elliott et al. 2017 (PLOS Med 14:e1002264) on living systematic reviews; Cochrane Handbook §10.10 on bias-adjusted sensitivity analyses. The (1 − bias) weights are this page's own sensitivity heuristic, not a published method; given those weights, μ̂, SE and τ² (Paule–Mandel) reproduce R metafor::rma (archived reference generated with R 4.6.0 and metafor 5.2.1) to 1e-9 on 179 pooled snapshots; another 48 archived snapshots check insufficient-study handling, for 227 snapshots in total, including all 16 default page snapshots (<code>hub/shared/tests/unit/living-rob-pool-r-validation.R</code>). Every study must have a publication date. Publication, RoB rating and snapshot dates must be real calendar dates in yyyy-mm-dd format; the engine rejects missing publication dates and surrounding whitespace in date values. The page trims surrounding input whitespace before validation. Invalid dates are refused by name before pooling or automatic snapshot generation, and failed computations clear the previous chart.
+    Symmetry check: e-value for a symmetric null from Vovk &amp; Wang (<a href="https://arxiv.org/abs/2208.08925">arXiv 2208.08925</a>, section 6) and Larsson, Ramdas &amp; Ruf (<a href="https://arxiv.org/abs/2402.18810">arXiv 2402.18810</a>, section 5.4). Engine: <code>shared/living-rob-pool.js</code>. Default RoB → bias mapping: low=0, some concerns/moderate=0.25, high/serious/critical=0.5, very high=0.7, unclear/no information=0.25; any other rating, and any date not written YYYY-MM-DD, is refused. Override per project as needed. References: Elliott et al. 2017 (PLOS Med 14:e1002264) on living systematic reviews; Cochrane Handbook §10.10 on bias-adjusted sensitivity analyses. The (1 − bias) weights are this page's own sensitivity heuristic, not a published method; given those weights, μ̂, SE and τ² (Paule–Mandel) reproduce R metafor::rma (archived reference generated with R 4.6.0 and metafor 5.2.1) to 1e-9 on 179 pooled snapshots; another 48 archived snapshots check insufficient-study handling, for 227 snapshots in total, including all 16 default page snapshots (<code>hub/shared/tests/unit/living-rob-pool-r-validation.R</code>). Every study must have a publication date. Publication, RoB rating and snapshot dates must be real calendar dates in yyyy-mm-dd format; the engine rejects missing publication dates and surrounding whitespace in date values. The page trims surrounding input whitespace before validation. Invalid dates are refused by name before pooling or automatic snapshot generation, and failed computations clear the previous chart.
   </footer>
   <script>
   (function () {
@@ -296,6 +306,21 @@
       window.__almLastSequential = function () { return ov; };
     }
 
+    function renderSymmetry(rows) {
+      var tb = document.querySelector("#sym tbody"), note = document.getElementById("sym-note"), code = document.getElementById("sym-r");
+      tb.innerHTML = ""; note.textContent = ""; code.textContent = "";
+      if (!rows) return;
+      var raw = document.getElementById("f-sym-scale").value.trim(), opts = { scale: raw === "" ? NaN : Number(raw) };
+      var sorted = rows.slice().sort(function (a, b) { var x = new Date(a.published_date).getTime() || -Infinity, y = new Date(b.published_date).getTime() || -Infinity; return x === y ? 0 : x - y; }), seq;
+      try { seq = AlmSymmetryAnytime.sequence(sorted, opts); } catch (e) { note.textContent = "Not calculated: " + e.message.charAt(0).toLowerCase() + e.message.slice(1); return; }
+      tb.innerHTML = seq.map(function (l, i) {
+        return "<tr><td>" + l.k + "</td><td>" + String(sorted[i].published_date || "—").replace(/[&<>]/g, "") + "</td><td>" + l.e.toPrecision(3) + "</td><td>" + (isFinite(l.lo) && isFinite(l.hi) ? l.lo.toFixed(3) + ", " + l.hi.toFixed(3) : l.k < 6 ? "needs 6 studies" : "none") + "</td><td>" + (l.crossed ? "yes" : "no") + "</td></tr>";
+      }).join("");
+      var first = seq.filter(function (l) { return l.crossed; })[0];
+      note.textContent = first ? "No effect was first rejected at study " + first.k + "." : "No effect has not been rejected at any update.";
+      code.textContent = AlmSymmetryAnytime.rScript(sorted, opts);
+    }
+
 
     function renderForecast(rows, series) {
       if (typeof AlmLivingForecast === "undefined") return;   // module not loaded: the rest of the page is unaffected
@@ -386,6 +411,7 @@
 
     function run() {
       clearResults();
+      renderSymmetry(null);
       var rows;
       var snapInput = (document.getElementById("f-snaps").value || "").trim();
       var snaps;
@@ -434,6 +460,7 @@
       drawPlot(series);
       renderSensitivity(rows, series);
       renderSequential(series);
+      renderSymmetry(rows);
       renderForecast(rows, series);
       window.__almLastLivingRoB = function () { return { rows: rows, snaps: snaps, series: series }; };
     }
