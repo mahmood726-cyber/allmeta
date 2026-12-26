@@ -4034,13 +4034,14 @@ const BeyondR40 = {
 
 
 
-        // Heterogeneity-corrected PET
+        // Heterogeneity-corrected PET: tau2 enters the weights only. (It was in the predictor as well, so the intercept
+        // was the effect at sqrt(vi + tau2) = 0, a point that no trial of any size can reach.)
 
         const petHetResult = this._runWLS(
 
             studies.map(s => s.yi),
 
-            studies.map(s => Math.sqrt(s.vi + tau2)),
+            studies.map(s => Math.sqrt(s.vi)),
 
             studies.map(s => 1 / (s.vi + tau2))
 
@@ -4054,7 +4055,7 @@ const BeyondR40 = {
 
             studies.map(s => s.yi),
 
-            studies.map(s => s.vi + tau2),
+            studies.map(s => s.vi),
 
             studies.map(s => 1 / (s.vi + tau2))
 
@@ -4067,6 +4068,8 @@ const BeyondR40 = {
         const usePeese = petHetResult.interceptPValue < 0.10;
 
         const conditionalEst = usePeese ? peeseHetResult : petHetResult;
+        // t with k - 2 df, as the p-value beside it (the normal quantile could exclude 0 at p = 0.08)
+        const tCrit = jStat.studentt.inv(1 - AlmTail.pnormUpper(getConfZ()), k - 2);
 
 
 
@@ -4097,12 +4100,13 @@ const BeyondR40 = {
                 estimate: conditionalEst.intercept,
 
                 se: conditionalEst.interceptSE,
+                p: conditionalEst.interceptPValue,
 
                 ci: {
 
-                    lower: conditionalEst.intercept - getConfZ() *conditionalEst.interceptSE,
+                    lower: conditionalEst.intercept - tCrit * conditionalEst.interceptSE,
 
-                    upper: conditionalEst.intercept + getConfZ() *conditionalEst.interceptSE
+                    upper: conditionalEst.intercept + tCrit * conditionalEst.interceptSE
 
                 }
 
