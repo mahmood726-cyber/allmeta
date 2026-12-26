@@ -186,7 +186,9 @@
     // A field is a number only if the whole field is one (R's as.numeric would agree): "0.2x", "0x10", "0,5" and
     // "Infinity" are not. A line that cannot be read is named in the Notes and left out; nothing is read from the
     // leading digits of a field and no line is dropped without a note. Before the first study, up to three lines
-    // whose last two fields do not look like numbers at all are headings (a title, a header row) and stay silent.
+    // whose last two fields are column names ("logOR", "SE"), or which have fewer than three fields (a title), are
+    // headings and stay silent. Any other text there ("NR", "not estimable") is a study without numbers: it is named.
+    const COLUMN_NAME = /^["']?(?:(?:log|ln)[ _.]*)?(?:y|yi|est|estimate|effect(?:[ _.]*(?:size|estimate))?|te|es|theta|beta|or|rr|hr|rd|md|smd|irr|g|d|se|sei|sem|s\.e\.?|std\.?[ _.]*err(?:or)?\.?|standard[ _.]*error|var|vi|(?:odds|risk|hazard)[ _.]*ratio|mean[ _.]*difference)(?:[ _.]+\(?[a-z]+\)?|\([a-z]+\))?[ _.]*\d?["']?$/i;
     const NUM_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
     function parseStudies(text) {
       const studies=[], warnings=[];
@@ -208,8 +210,7 @@
         }
         const tEst = parts[parts.length-2], tSe = parts[parts.length-1];
         if (!NUM_RE.test(tEst) || !NUM_RE.test(tSe) || !isFinite(Number(tEst)) || !isFinite(Number(tSe))) {
-          if (!studies.length && headings < 3 && !numLike(tEst) && !numLike(tSe) && !decComma &&
-              !/^[+-]?(inf(inity)?|nan|na)$/i.test(tEst) && !/^[+-]?(inf(inity)?|nan|na)$/i.test(tSe)) { headings++; continue; }
+          if (!studies.length && headings < 3 && COLUMN_NAME.test(tEst) && COLUMN_NAME.test(tSe)) { headings++; continue; }
           const badTok = !NUM_RE.test(tEst) || !isFinite(Number(tEst)) ? tEst : tSe;
           warnings.push("Line "+(i+1)+": non-numeric (" + show(badTok) + " is not a number; line not used)" +
             (decComma || raw.indexOf(";") >= 0 ? ". Semicolons and decimal commas are not read: put a comma or a tab between label, effect and SE, and use decimal points" : ""));
@@ -217,10 +218,20 @@
         }
         const est = Number(tEst), se = Number(tSe);
         if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
+        const vi = se * se;
+        if (!(vi > 0 && isFinite(vi) && isFinite(1 / vi) && isFinite(est / vi))) { warnings.push("Line "+(i+1)+": SE too small or too large to calculate with; line not used"); continue; }
+        // A decimal comma splits a number into the label ("Trial A, -0,22, 0.11" -> label "Trial A, -0", effect 22). A
+        // signed number at the end of the label is certain evidence; an unsigned one may be a year and is only named.
+        const lastLab = parts.length > 3 ? parts[parts.length-3] : "";
+        if (/^[+-]\d*\.?\d+$/.test(lastLab)) {
+          warnings.push("Line "+(i+1)+": "+show(lastLab+","+tEst)+" looks like a number with a decimal comma; line not used. Write decimals with a point"); continue;
+        }
         // Four or more trailing whole-number fields ("A,0,3,0,2") are read as before (label "A, 0, 3", effect 0,
         // SE 2), but decimal commas in a comma-separated line look exactly like this: say so.
         if (parts.length >= 5 && parts.slice(-4).every(t => /^[+-]?\d+$/.test(t)))
           warnings.push("Line "+(i+1)+": read as effect "+tEst+", SE "+tSe+" (label "+show(parts.slice(0, parts.length-2).join(", "))+"). If these are decimal commas (0,3 for 0.3), use decimal points");
+        else if (/^\d+(\.\d+)?$/.test(lastLab) && (/^\d+$/.test(tEst) || /^\d+$/.test(tSe)))
+          warnings.push("Line "+(i+1)+": read as effect "+tEst+", SE "+tSe+" (label "+show(parts.slice(0, parts.length-2).join(", "))+"). If a number has a decimal comma, write it with a point");
         const label = parts.slice(0, parts.length-2).join(", ") || ("Study "+(studies.length+1));
         studies.push({ label, est, se, v: se*se });
       }
@@ -518,7 +529,8 @@
         document.getElementById("tile-tsa-stat").textContent = tsaText(parsed.studies);
       } else {
         for (const el of [fTile, funTile, hetTile, tsaTile]) el.innerHTML = "";
-        for (const id of ["forest", "funnel", "het", "tsa"]) document.getElementById("tile-" + id + "-stat").textContent = "";
+        // The captions too: they belong to the data that was there before.
+        for (const id of ["tile-forest-stat", "tile-funnel-stat", "tile-het-stat", "tile-tsa-stat"]) document.getElementById(id).textContent = "";
       }
 
       if (parsed.warnings.length) {
