@@ -14109,52 +14109,33 @@ function renderPCurvePlot(e, t = "pCurvePlot") {
   })
 }
 
+// Describes the significant z-values only. It used to print the mean observed power as the "Expected Replication Rate" and
+// 1 minus it as the "Max False Discovery Rate". z-curve (Brunner & Schimmack 2020) fits a mixture to the significant z-values
+// to correct for selection; nothing is fitted here, so neither rate can be given. Same change as Truthcert1 (PR #1972).
 function zCurveAnalysis(e) {
-  const t = e.map(e => ({
-    z: Math.abs(e.yi / e.sei),
-    name: e.name
-  })).filter(e => e.z > 1.96);
-  if (t.length < 5) return {
+  const cut = qnorm(.975),
+    zAll = e.map(e => Math.abs(e.yi / e.sei)),
+    z = zAll.filter(e => e > cut);
+  if (z.length < 5) return {
     ok: !1,
     message: "Insufficient significant studies (need ≥ 5)",
-    n: t.length
+    n: z.length
   };
-  const n = t.map(e => e.z),
-    a = n.map(e => AlmTail.pnormUpper(1.96 - e) + pnorm(-1.96 - e)),
-    s = a.reduce((e, t) => e + t, 0) / a.length,
-    i = e.length,
-    r = t.length,
-    o = r / i,
-    l = s,
-    d = (1 - s) / (s + 1 - s),
-    c = .5,
-    u = [];
-  for (let e = 0; e <= 6; e += c) {
-    const t = n.filter(t => t >= e && t < e + c).length;
-    u.push({
-      z: e + .25,
-      count: t
-    })
-  }
-  const p = u.map(e => {
-    const t = dnorm(e.z - qnorm(.975));
-    return {
-      z: e.z,
-      density: t * r * c * 2
-    }
+  const power = z.map(e => AlmTail.pnormUpper(cut - e) + pnorm(-cut - e)),
+    bins = [];
+  // the last bar holds every z of 6 or more
+  for (let e = 0; e <= 6; e += .5) bins.push({
+    z: e + .25,
+    count: z.filter(t => t >= e && (6 === e || t < e + .5)).length
   });
   return {
     ok: !0,
-    nTotal: i,
-    nSignificant: r,
-    observedDiscoveryRate: o,
-    expectedReplicationRate: l,
-    meanObservedPower: s,
-    maxFDR: d,
-    zScores: n,
-    bins: u,
-    theoreticalCurve: p,
-    interpretation: l > .5 ? "Good replicability expected" : "Low replicability - possible publication bias"
+    nTotal: zAll.length,
+    nSignificant: z.length,
+    observedDiscoveryRate: z.length / zAll.length,
+    meanObservedPower: power.reduce((e, t) => e + t, 0) / power.length,
+    zScores: z,
+    bins
   }
 }
 
@@ -14183,10 +14164,10 @@ function renderZCurvePlot(e, t = "zCurvePlot") {
       }
     }],
     a = {
-      title: `Z-Curve Analysis<br><sub>ERR = ${(100*e.expectedReplicationRate).toFixed(0)}%, EDR = ${(100*e.observedDiscoveryRate).toFixed(0)}%</sub>`,
+      title: `Significant z-values<br><sub>${e.nSignificant} of ${e.nTotal} studies</sub>`,
       xaxis: {
-        title: "Z-score",
-        range: [0, 6]
+        title: "|z| (last bar: 6 or more)",
+        range: [0, 6.5]
       },
       yaxis: {
         title: "Frequency"
@@ -14196,18 +14177,7 @@ function renderZCurvePlot(e, t = "zCurvePlot") {
       font: {
         color: getComputedStyle(document.documentElement).getPropertyValue("--text-primary")
       },
-      showlegend: !0,
-      annotations: [{
-        x: 4,
-        y: .9 * Math.max(...e.bins.map(e => e.count)),
-        text: `ERR: ${(100*e.expectedReplicationRate).toFixed(0)}%<br>Max FDR: ${(100*e.maxFDR).toFixed(0)}%`,
-        showarrow: !1,
-        bgcolor: "rgba(0,0,0,0.5)",
-        font: {
-          color: "#fff",
-          size: 12
-        }
-      }]
+      showlegend: !0
     };
   Plotly.newPlot(t, n, a, {
     responsive: !0
@@ -15104,7 +15074,7 @@ function runZCurveAnalysis() {
   try {
     const e = zCurveAnalysis(t);
     if (!e.ok) return void(document.getElementById("zCurveResults").innerHTML = `<p class="text-warning">${e.message}</p>`);
-    renderZCurvePlot(e, "zCurvePlot"), document.getElementById("zCurveResults").innerHTML = `\n          <p><strong>Expected Replication Rate:</strong> ${(100*e.expectedReplicationRate).toFixed(0)}%</p>\n          <p><strong>Observed Discovery Rate:</strong> ${(100*e.observedDiscoveryRate).toFixed(0)}%</p>\n          <p><strong>Max False Discovery Rate:</strong> ${(100*e.maxFDR).toFixed(0)}%</p>\n          <p><em>${e.interpretation}</em></p>\n        `, showToast("Z-Curve complete", "success")
+    renderZCurvePlot(e, "zCurvePlot"), document.getElementById("zCurveResults").innerHTML = `\n          <p><strong>Observed discovery rate:</strong> ${(100*e.observedDiscoveryRate).toFixed(0)}% (${e.nSignificant} of ${e.nTotal} studies)</p>\n          <p><strong>Mean observed power of the significant studies:</strong> ${(100*e.meanObservedPower).toFixed(0)}%. This is not a replication rate: it is too high when only significant results are looked at.</p>\n          <p class="text-warning">Expected replication rate and false discovery rate: not available. They need the z-curve mixture model, which this page does not fit. Use the zcurve package in R.</p>\n        `, showToast("Z-Curve complete", "success")
   } catch (e) {
     showToast("Z-Curve failed: " + e.message, "error"), console.error(e)
   }
@@ -15633,7 +15603,7 @@ function robustBayesianMA(e, t, n = {}) {
     w = u.filter(e => e.hasEffect).reduce((e, t) => e + t.weight, 0),
     M = u.filter(e => e.hasBias).reduce((e, t) => e + t.weight, 0),
     S = u.filter(e => !e.hasEffect).reduce((e, t) => e + t.weight, 0) || .001,
-    E = (1 - S) / S / (s.priorH0 / (1 - s.priorH0));
+    E = (1 - S) / S / (u.filter(e => e.hasEffect).length / u.filter(e => !e.hasEffect).length);
   let A = "";
   return A = w > .95 ? "Strong evidence for effect" : w > .75 ? "Moderate evidence for effect" : w > .25 ? "Inconclusive evidence" : "Evidence favors null", M > .75 && (A += " (likely publication bias)"), {
     ok: !0,
@@ -15782,7 +15752,7 @@ function runRoBMA() {
   t && (t.disabled = !0, t.innerHTML = '<span class="btn-spinner">...</span> Running...'), n && (n.style.display = "block");
   const i = e.studies.map(e => e.yi),
     r = e.studies.map(e => e.vi),
-    o = new Blob(["\n        // Statistical functions needed by RoBMA\n        function pnorm(x) {\n          const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;\n          const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;\n          const sign = x < 0 ? -1 : 1;\n          x = Math.abs(x) / Math.sqrt(2);\n          const t = 1.0 / (1.0 + p * x);\n          const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);\n          return 0.5 * (1.0 + sign * y);\n        }\n\n        function qnorm(p) {\n          if (p <= 0) return -Infinity;\n          if (p >= 1) return Infinity;\n          if (p === 0.5) return 0;\n          const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239e0];\n          const b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];\n          const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838e0, -2.549732539343734e0, 4.374664141464968e0, 2.938163982698783e0];\n          const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996e0, 3.754408661907416e0];\n          const pLow = 0.02425, pHigh = 1 - pLow;\n          let q, r;\n          if (p < pLow) {\n            q = Math.sqrt(-2 * Math.log(p));\n            return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);\n          } else if (p <= pHigh) {\n            q = p - 0.5; r = q * q;\n            return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);\n          } else {\n            q = Math.sqrt(-2 * Math.log(1 - p));\n            return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);\n          }\n        }\n\n        function lgamma(x) {\n          const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];\n          let y = x, tmp = x + 5.5;\n          tmp -= (x + 0.5) * Math.log(tmp);\n          let ser = 1.000000000190015;\n          for (let j = 0; j < 6; j++) ser += c[j] / ++y;\n          return -tmp + Math.log(2.5066282746310005 * ser / x);\n        }\n\n        /* no effect, heterogeneous: mean 0, tau2 by maximum likelihood (one parameter); without it heterogeneity alone counted as evidence for an effect */\n        function nullHetModelRoBMA(y,v){const f=t=>{let s=0;for(let i=0;i<y.length;i++){const V=v[i]+t;s+=-.5*(Math.log(2*Math.PI*V)+y[i]*y[i]/V)}return s};let hi=0,lo=1/0;for(let i=0;i<y.length;i++){hi=Math.max(hi,y[i]*y[i],v[i]);lo=Math.min(lo,v[i])}let t=0;if(hi>0&&isFinite(lo)&&lo>0){const a0=Math.log(lo*1e-6),b0=Math.log(4*hi),n=200;let bu=a0,bf=-1/0;for(let j=0;j<=n;j++){const u=a0+(b0-a0)*j/n,q=f(Math.exp(u));if(q>bf){bf=q;bu=u}}let a=bu-(b0-a0)/n,b=bu+(b0-a0)/n;for(let it=0;it<80;it++){const c=a+(b-a)/3,d=b-(b-a)/3;if(f(Math.exp(c))<f(Math.exp(d)))a=c;else b=d}const tt=Math.exp((a+b)/2);if(f(tt)>f(0))t=tt}const ll=f(t);return{name:\"Null, heterogeneous (no effect)\",theta:0,se:.001,tau2:t,ll:ll,bic:-2*ll+Math.log(y.length),hasBias:!1,hasEffect:!1}}\n\n        // Simplified RoBMA for worker\n        function robustBayesianMAWorker(yi, vi) {\n          const n = yi.length;\n          const sei = vi.map(v => Math.sqrt(v));\n\n          self.postMessage({ type: 'progress', current: 1, total: 6, status: 'Fitting RE model...' });\n\n          // Model 1: Random Effects\n          const wi = vi.map(v => 1 / v);\n          const sumW = wi.reduce((a, b) => a + b, 0);\n          const thetaFE = wi.reduce((s, w, i) => s + w * yi[i], 0) / sumW;\n          const Q = wi.reduce((s, w, i) => s + w * Math.pow(yi[i] - thetaFE, 2), 0);\n          const C = sumW - wi.reduce((s, w) => s + w * w, 0) / sumW;\n          const tau2 = Math.max(0, (Q - (n - 1)) / C);\n\n          const wiRE = vi.map(v => 1 / (v + tau2));\n          const sumWRE = wiRE.reduce((a, b) => a + b, 0);\n          const thetaRE = wiRE.reduce((s, w, i) => s + w * yi[i], 0) / sumWRE;\n          const seRE = Math.sqrt(1 / sumWRE);\n\n          const llRE = -0.5 * wiRE.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * Math.pow(yi[i] - thetaRE, 2), 0);\n          const bicRE = -2 * llRE + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 2, total: 6, status: 'Fitting FE model...' });\n\n          // Model 2: Fixed Effect\n          const seFE = Math.sqrt(1 / sumW);\n          const llFE = -0.5 * wi.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * Math.pow(yi[i] - thetaFE, 2), 0);\n          const bicFE = -2 * llFE + 1 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 3, total: 6, status: 'Fitting PET model...' });\n\n          // Model 3: PET\n          const meanSE = sei.reduce((a, b) => a + b, 0) / n;\n          const meanY = thetaFE;\n          let ssXY = 0, ssXX = 0;\n          for (let i = 0; i < n; i++) {\n            ssXY += wi[i] * (sei[i] - meanSE) * (yi[i] - meanY);\n            ssXX += wi[i] * Math.pow(sei[i] - meanSE, 2);\n          }\n          const petSlope = ssXX > 0 ? ssXY / ssXX : 0;\n          const petIntercept = meanY - petSlope * meanSE;\n          const petResiduals = yi.map((y, i) => y - petIntercept - petSlope * sei[i]);\n          const petRSS = petResiduals.reduce((s, r, i) => s + wi[i] * r * r, 0);\n          const llPET = -0.5 * n * Math.log(2 * Math.PI) - 0.5 * vi.reduce((s, v) => s + Math.log(v), 0) - 0.5 * petRSS;\n          const bicPET = -2 * llPET + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 4, total: 6, status: 'Fitting PEESE model...' });\n\n          // Model 4: PEESE\n          const se2 = sei.map(s => s * s);\n          const meanSE2 = se2.reduce((a, b) => a + b, 0) / n;\n          let ssXY2 = 0, ssXX2 = 0;\n          for (let i = 0; i < n; i++) {\n            ssXY2 += wi[i] * (se2[i] - meanSE2) * (yi[i] - meanY);\n            ssXX2 += wi[i] * Math.pow(se2[i] - meanSE2, 2);\n          }\n          const peeseSlope = ssXX2 > 0 ? ssXY2 / ssXX2 : 0;\n          const peeseIntercept = meanY - peeseSlope * meanSE2;\n          const peeseResiduals = yi.map((y, i) => y - peeseIntercept - peeseSlope * se2[i]);\n          const peeseRSS = peeseResiduals.reduce((s, r, i) => s + wi[i] * r * r, 0);\n          const llPEESE = -0.5 * n * Math.log(2 * Math.PI) - 0.5 * vi.reduce((s, v) => s + Math.log(v), 0) - 0.5 * peeseRSS;\n          const bicPEESE = -2 * llPEESE + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 5, total: 6, status: 'Fitting selection model...' });\n\n          // Model 5: Selection (simplified - use adjusted estimate)\n          const zScores = yi.map((y, i) => y / sei[i]);\n          const significant = zScores.filter(z => Math.abs(z) > 1.96).length;\n          const selectionBias = significant / n > 0.7;  // If >70% significant, likely bias\n          const selTheta = selectionBias ? thetaRE * 0.7 : thetaRE;  // Shrink if bias suspected\n          const llSel = llRE - (selectionBias ? 5 : 0);  // Penalty for complexity\n          const bicSel = -2 * llSel + 3 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 6, total: 6, status: 'Computing model weights...' });\n\n          // Model 6: Null\n          const llNull = -0.5 * wi.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * yi[i] * yi[i], 0);\n          const bicNull = -2 * llNull;\n\n          // Collect models\n          const models = [\n            { name: 'RE (no bias)', theta: thetaRE, se: seRE, bic: bicRE, hasBias: false, hasEffect: true },\n            { name: 'FE (no bias)', theta: thetaFE, se: seFE, bic: bicFE, hasBias: false, hasEffect: true },\n            { name: 'PET', theta: petIntercept, se: seFE, bic: bicPET, hasBias: true, hasEffect: true },\n            { name: 'PEESE', theta: peeseIntercept, se: seFE, bic: bicPEESE, hasBias: true, hasEffect: true },\n            { name: 'Selection', theta: selTheta, se: seRE, bic: bicSel, hasBias: true, hasEffect: true },\n            { name: 'Null', theta: 0, se: 0.001, bic: bicNull, hasBias: false, hasEffect: false },\n            nullHetModelRoBMA(yi, vi)\n          ];\n\n          // BIC weights\n          const bics = models.map(m => m.bic);\n          const minBIC = Math.min(...bics);\n          const deltaBIC = bics.map(b => b - minBIC);\n          const rawWeights = deltaBIC.map(d => Math.exp(-0.5 * d));\n          const sumWeights = rawWeights.reduce((a, b) => a + b, 0);\n          const modelWeights = rawWeights.map(w => w / sumWeights);\n\n          models.forEach((m, i) => {\n            m.weight = modelWeights[i];\n            m.deltaBIC = deltaBIC[i];\n          });\n\n          // Model-averaged estimate\n          const thetaMA = models.reduce((s, m) => s + m.weight * m.theta, 0);\n          const varWithin = models.reduce((s, m) => s + m.weight * m.se * m.se, 0);\n          const varBetween = models.reduce((s, m) => s + m.weight * Math.pow(m.theta - thetaMA, 2), 0);\n          const seMA = Math.sqrt(varWithin + varBetween);\n\n          const pEffect = models.filter(m => m.hasEffect).reduce((s, m) => s + m.weight, 0);\n          const pBias = models.filter(m => m.hasBias).reduce((s, m) => s + m.weight, 0);\n\n          const nullWeight = models.filter(m => !m.hasEffect).reduce((s, m) => s + m.weight, 0) || 0.001;\n          const effectWeight = 1 - nullWeight;\n          const bf10 = (effectWeight / nullWeight) / (0.5 / 0.5);\n\n          let interpretation = pEffect > 0.95 ? 'Strong evidence for effect' :\n                              pEffect > 0.75 ? 'Moderate evidence for effect' :\n                              pEffect > 0.25 ? 'Inconclusive evidence' : 'Evidence favors null';\n          if (pBias > 0.75) interpretation += ' (likely publication bias)';\n\n          return {\n            ok: true,\n            theta: thetaMA,\n            se: seMA,\n            ciLower: thetaMA - 1.96 * seMA,\n            ciUpper: thetaMA + 1.96 * seMA,\n            pEffect: pEffect,\n            pBias: pBias,\n            bf10: bf10,\n            models: models.sort((a, b) => b.weight - a.weight),\n            interpretation: interpretation,\n            method: 'RoBMA (BIC approximation)'\n          };\n        }\n\n        self.onmessage = function(e) {\n          const { yi, vi } = e.data;\n          try {\n            const result = robustBayesianMAWorker(yi, vi);\n            self.postMessage({ type: 'result', data: result });\n          } catch (err) {\n            self.postMessage({ type: 'error', message: err.message });\n          }\n        };\n      "], {
+    o = new Blob(["\n        // Statistical functions needed by RoBMA\n        function pnorm(x) {\n          const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;\n          const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;\n          const sign = x < 0 ? -1 : 1;\n          x = Math.abs(x) / Math.sqrt(2);\n          const t = 1.0 / (1.0 + p * x);\n          const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);\n          return 0.5 * (1.0 + sign * y);\n        }\n\n        function qnorm(p) {\n          if (p <= 0) return -Infinity;\n          if (p >= 1) return Infinity;\n          if (p === 0.5) return 0;\n          const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239e0];\n          const b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];\n          const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838e0, -2.549732539343734e0, 4.374664141464968e0, 2.938163982698783e0];\n          const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996e0, 3.754408661907416e0];\n          const pLow = 0.02425, pHigh = 1 - pLow;\n          let q, r;\n          if (p < pLow) {\n            q = Math.sqrt(-2 * Math.log(p));\n            return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);\n          } else if (p <= pHigh) {\n            q = p - 0.5; r = q * q;\n            return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);\n          } else {\n            q = Math.sqrt(-2 * Math.log(1 - p));\n            return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);\n          }\n        }\n\n        function lgamma(x) {\n          const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];\n          let y = x, tmp = x + 5.5;\n          tmp -= (x + 0.5) * Math.log(tmp);\n          let ser = 1.000000000190015;\n          for (let j = 0; j < 6; j++) ser += c[j] / ++y;\n          return -tmp + Math.log(2.5066282746310005 * ser / x);\n        }\n\n        /* no effect, heterogeneous: mean 0, tau2 by maximum likelihood (one parameter); without it heterogeneity alone counted as evidence for an effect */\n        function nullHetModelRoBMA(y,v){const f=t=>{let s=0;for(let i=0;i<y.length;i++){const V=v[i]+t;s+=-.5*(Math.log(2*Math.PI*V)+y[i]*y[i]/V)}return s};let hi=0,lo=1/0;for(let i=0;i<y.length;i++){hi=Math.max(hi,y[i]*y[i],v[i]);lo=Math.min(lo,v[i])}let t=0;if(hi>0&&isFinite(lo)&&lo>0){const a0=Math.log(lo*1e-6),b0=Math.log(4*hi),n=200;let bu=a0,bf=-1/0;for(let j=0;j<=n;j++){const u=a0+(b0-a0)*j/n,q=f(Math.exp(u));if(q>bf){bf=q;bu=u}}let a=bu-(b0-a0)/n,b=bu+(b0-a0)/n;for(let it=0;it<80;it++){const c=a+(b-a)/3,d=b-(b-a)/3;if(f(Math.exp(c))<f(Math.exp(d)))a=c;else b=d}const tt=Math.exp((a+b)/2);if(f(tt)>f(0))t=tt}const ll=f(t);return{name:\"Null, heterogeneous (no effect)\",theta:0,se:.001,tau2:t,ll:ll,bic:-2*ll+Math.log(y.length),hasBias:!1,hasEffect:!1}}\n\n        // Simplified RoBMA for worker\n        function robustBayesianMAWorker(yi, vi) {\n          const n = yi.length;\n          const sei = vi.map(v => Math.sqrt(v));\n\n          self.postMessage({ type: 'progress', current: 1, total: 6, status: 'Fitting RE model...' });\n\n          // Model 1: Random Effects\n          const wi = vi.map(v => 1 / v);\n          const sumW = wi.reduce((a, b) => a + b, 0);\n          const thetaFE = wi.reduce((s, w, i) => s + w * yi[i], 0) / sumW;\n          const Q = wi.reduce((s, w, i) => s + w * Math.pow(yi[i] - thetaFE, 2), 0);\n          const C = sumW - wi.reduce((s, w) => s + w * w, 0) / sumW;\n          const tau2 = Math.max(0, (Q - (n - 1)) / C);\n\n          const wiRE = vi.map(v => 1 / (v + tau2));\n          const sumWRE = wiRE.reduce((a, b) => a + b, 0);\n          const thetaRE = wiRE.reduce((s, w, i) => s + w * yi[i], 0) / sumWRE;\n          const seRE = Math.sqrt(1 / sumWRE);\n\n          const llRE = -0.5 * wiRE.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * Math.pow(yi[i] - thetaRE, 2), 0);\n          const bicRE = -2 * llRE + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 2, total: 6, status: 'Fitting FE model...' });\n\n          // Model 2: Fixed Effect\n          const seFE = Math.sqrt(1 / sumW);\n          const llFE = -0.5 * wi.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * Math.pow(yi[i] - thetaFE, 2), 0);\n          const bicFE = -2 * llFE + 1 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 3, total: 6, status: 'Fitting PET model...' });\n\n          // Model 3: PET\n          const meanSE = sei.reduce((a, b) => a + b, 0) / n;\n          const meanY = thetaFE;\n          let ssXY = 0, ssXX = 0;\n          for (let i = 0; i < n; i++) {\n            ssXY += wi[i] * (sei[i] - meanSE) * (yi[i] - meanY);\n            ssXX += wi[i] * Math.pow(sei[i] - meanSE, 2);\n          }\n          const petSlope = ssXX > 0 ? ssXY / ssXX : 0;\n          const petIntercept = meanY - petSlope * meanSE;\n          const petResiduals = yi.map((y, i) => y - petIntercept - petSlope * sei[i]);\n          const petRSS = petResiduals.reduce((s, r, i) => s + wi[i] * r * r, 0);\n          const llPET = -0.5 * n * Math.log(2 * Math.PI) - 0.5 * vi.reduce((s, v) => s + Math.log(v), 0) - 0.5 * petRSS;\n          const bicPET = -2 * llPET + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 4, total: 6, status: 'Fitting PEESE model...' });\n\n          // Model 4: PEESE\n          const se2 = sei.map(s => s * s);\n          const meanSE2 = se2.reduce((a, b) => a + b, 0) / n;\n          let ssXY2 = 0, ssXX2 = 0;\n          for (let i = 0; i < n; i++) {\n            ssXY2 += wi[i] * (se2[i] - meanSE2) * (yi[i] - meanY);\n            ssXX2 += wi[i] * Math.pow(se2[i] - meanSE2, 2);\n          }\n          const peeseSlope = ssXX2 > 0 ? ssXY2 / ssXX2 : 0;\n          const peeseIntercept = meanY - peeseSlope * meanSE2;\n          const peeseResiduals = yi.map((y, i) => y - peeseIntercept - peeseSlope * se2[i]);\n          const peeseRSS = peeseResiduals.reduce((s, r, i) => s + wi[i] * r * r, 0);\n          const llPEESE = -0.5 * n * Math.log(2 * Math.PI) - 0.5 * vi.reduce((s, v) => s + Math.log(v), 0) - 0.5 * peeseRSS;\n          const bicPEESE = -2 * llPEESE + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 5, total: 6, status: 'Fitting selection model...' });\n\n          // Model 5: Selection (simplified - use adjusted estimate)\n          const zScores = yi.map((y, i) => y / sei[i]);\n          const significant = zScores.filter(z => Math.abs(z) > 1.96).length;\n          const selectionBias = significant / n > 0.7;  // If >70% significant, likely bias\n          const selTheta = selectionBias ? thetaRE * 0.7 : thetaRE;  // Shrink if bias suspected\n          const llSel = llRE - (selectionBias ? 5 : 0);  // Penalty for complexity\n          const bicSel = -2 * llSel + 3 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 6, total: 6, status: 'Computing model weights...' });\n\n          // Model 6: Null\n          const llNull = -0.5 * wi.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * yi[i] * yi[i], 0);\n          const bicNull = -2 * llNull;\n\n          // Collect models\n          const models = [\n            { name: 'RE (no bias)', theta: thetaRE, se: seRE, bic: bicRE, hasBias: false, hasEffect: true },\n            { name: 'FE (no bias)', theta: thetaFE, se: seFE, bic: bicFE, hasBias: false, hasEffect: true },\n            { name: 'PET', theta: petIntercept, se: seFE, bic: bicPET, hasBias: true, hasEffect: true },\n            { name: 'PEESE', theta: peeseIntercept, se: seFE, bic: bicPEESE, hasBias: true, hasEffect: true },\n            { name: 'Selection', theta: selTheta, se: seRE, bic: bicSel, hasBias: true, hasEffect: true },\n            { name: 'Null', theta: 0, se: 0.001, bic: bicNull, hasBias: false, hasEffect: false },\n            nullHetModelRoBMA(yi, vi)\n          ];\n\n          // BIC weights\n          const bics = models.map(m => m.bic);\n          const minBIC = Math.min(...bics);\n          const deltaBIC = bics.map(b => b - minBIC);\n          const rawWeights = deltaBIC.map(d => Math.exp(-0.5 * d));\n          const sumWeights = rawWeights.reduce((a, b) => a + b, 0);\n          const modelWeights = rawWeights.map(w => w / sumWeights);\n\n          models.forEach((m, i) => {\n            m.weight = modelWeights[i];\n            m.deltaBIC = deltaBIC[i];\n          });\n\n          // Model-averaged estimate\n          const thetaMA = models.reduce((s, m) => s + m.weight * m.theta, 0);\n          const varWithin = models.reduce((s, m) => s + m.weight * m.se * m.se, 0);\n          const varBetween = models.reduce((s, m) => s + m.weight * Math.pow(m.theta - thetaMA, 2), 0);\n          const seMA = Math.sqrt(varWithin + varBetween);\n\n          const pEffect = models.filter(m => m.hasEffect).reduce((s, m) => s + m.weight, 0);\n          const pBias = models.filter(m => m.hasBias).reduce((s, m) => s + m.weight, 0);\n\n          const nullWeight = models.filter(m => !m.hasEffect).reduce((s, m) => s + m.weight, 0) || 0.001;\n          const effectWeight = 1 - nullWeight;\n          const bf10 = (effectWeight / nullWeight) / (models.filter(m => m.hasEffect).length / models.filter(m => !m.hasEffect).length);\n\n          let interpretation = pEffect > 0.95 ? 'Strong evidence for effect' :\n                              pEffect > 0.75 ? 'Moderate evidence for effect' :\n                              pEffect > 0.25 ? 'Inconclusive evidence' : 'Evidence favors null';\n          if (pBias > 0.75) interpretation += ' (likely publication bias)';\n\n          return {\n            ok: true,\n            theta: thetaMA,\n            se: seMA,\n            ciLower: thetaMA - 1.96 * seMA,\n            ciUpper: thetaMA + 1.96 * seMA,\n            pEffect: pEffect,\n            pBias: pBias,\n            bf10: bf10,\n            models: models.sort((a, b) => b.weight - a.weight),\n            interpretation: interpretation,\n            method: 'RoBMA (BIC approximation)'\n          };\n        }\n\n        self.onmessage = function(e) {\n          const { yi, vi } = e.data;\n          try {\n            const result = robustBayesianMAWorker(yi, vi);\n            self.postMessage({ type: 'result', data: result });\n          } catch (err) {\n            self.postMessage({ type: 'error', message: err.message });\n          }\n        };\n      "], {
       type: "application/javascript"
     }),
     l = URL.createObjectURL(o),
@@ -19721,27 +19691,13 @@ function metaAnalyticZCurve(yi, vi) {
   const nSig = pvals.filter(p => p < 0.05).length;
   const observedDiscoveryRate = nSig / k;
 
-  // Expected discovery rate under various power scenarios
+  // Mean observed power of the significant results. It is not a z-curve estimate: nothing is fitted here, so there is
+  // no expected discovery rate, replication rate or file drawer ratio.
   const zCritical = 1.96;
   const significantZ = z.filter((zz, i) => pvals[i] < 0.05).map(Math.abs);
-
-  // Estimate mean power from significant z-values
-  let expectedDiscoveryRate = 0;
-  if (significantZ.length > 0) {
-    const meanSigZ = significantZ.reduce((a, b) => a + b, 0) / significantZ.length;
-    const estimatedNCP = meanSigZ; // Non-centrality parameter
-    expectedDiscoveryRate = AlmTail.pnormUpper(zCritical - estimatedNCP);
-  }
-
-  // Expected replicability
-  const expectedReplicability = significantZ.length > 0
+  const meanObservedPower = significantZ.length > 0
     ? significantZ.reduce((s, zz) => s + AlmTail.pnormUpper(zCritical - zz), 0) / significantZ.length
-    : 0;
-
-  // File drawer ratio
-  const fileDrawerRatio = expectedDiscoveryRate > 0
-    ? (observedDiscoveryRate - expectedDiscoveryRate) / expectedDiscoveryRate
-    : 0;
+    : null;
 
   // Z-curve density estimation (simplified)
   const zBins = [];
@@ -19751,20 +19707,16 @@ function metaAnalyticZCurve(yi, vi) {
   }
 
   return {
-    method: 'Meta-analytic Z-curve',
+    method: 'Summary of the z-values (no z-curve fitted)',
     k,
     nSignificant: nSig,
     observedDiscoveryRate,
-    expectedDiscoveryRate,
-    expectedReplicability,
-    fileDrawerRatio,
+    meanObservedPower,
+    expectedDiscoveryRate: null,
+    expectedReplicability: null,
+    fileDrawerRatio: null,
     zDistribution: zBins,
-    interpretation: fileDrawerRatio > 0.5
-      ? 'Substantial evidence of publication bias'
-      : fileDrawerRatio > 0.2
-        ? 'Moderate evidence of publication bias'
-        : 'Little evidence of publication bias',
-    reference: 'Bartoš & Schimmack (2025)'
+    interpretation: 'Not available: no z-curve is fitted here. Shown are the observed discovery rate and the mean observed power of the significant results, which is not a replication rate.'
   };
 }
 

@@ -66,7 +66,7 @@ export function loadPage(page, { shared = [], pick = () => true, storage = {}, g
   };
   Object.assign(c, globals);
   c.window = c; c.self = c; c.globalThis = c;
-  c.alm = sink;
+  c.alm = globals.alm || sink;
   vm.createContext(c);
   for (const f of shared) vm.runInContext(readFileSync(new URL(f, ROOT), 'utf8'), c, { filename: f });
   const html = readFileSync(new URL(page, ROOT), 'utf8');

@@ -406,7 +406,7 @@
     if (m === "REML") return e.logLik != null ? "logLik " + fmt4(e.logLik) : "";
     if (m === "ML") return "logLik " + fmt4(e.logLik);
     var s = "eigenvalues raised to sqrt(eps): " + e.floored + " (negative: " + e.negeigen + ")";
-    if (m === "VC") s += "; iterations " + e.niter + (e.converged ? ", converged" : ", NOT converged (maximum 100 reached)");
+    if (m === "VC") s += "; iterations " + e.niter + (e.converged ? ", converged" : ", NOT converged (maximum 100 reached); as in mvmeta and mixmeta, the mean and its SE belong to the previous iteration, not to the covariance shown");
     return s;
   }
 

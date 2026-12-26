@@ -14,61 +14,50 @@ NMA Dose-Response Studio is a comprehensive, browser-based statistical analysis 
 
 ## Features
 
-### Core Meta-Analysis
-- **Heterogeneity Estimation**: DerSimonian-Laird, REML (default), Paule-Mandel, Sidik-Jonkman, Empirical Bayes
-- **Confidence Intervals**: Wald, Hartung-Knapp-Sidik-Jonkman (recommended for small k)
-- **Prediction Intervals**: 6 different methods
-- **Bootstrap**: Up to 10,000 iterations with reproducible seeds
+The lists below give what the page runs. Methods that the page shows but refuses to run are under
+[Switched off](#switched-off). Running is not the same as validated: see **Validation status**.
 
-### Network Meta-Analysis
-- **Ranking**: SUCRA, P-scores, P(best)
-- **Inconsistency**: Node-splitting, design-by-treatment interaction
-- **Transitivity**: Covariate balance assessment
-- **Visualization**: Network graphs, rankograms
+### Dose-response network fit (the main analysis)
+- **Models**: Emax, Sigmoid Emax (Hill), Log-linear, Restricted cubic splines, Fractional polynomials, or automatic choice by AICc
+- **Effects**: fixed or random; tau² by DerSimonian-Laird, REML (default), Paule-Mandel, Sidik-Jonkman or Empirical Bayes
+- **Ranking**: target effect, and SUCRA and P(best) from the bootstrap
+- **Bootstrap**: up to 1,000 iterations, with an optional seed for reproducible results
+- **Covariate**: one numeric covariate with a common slope
+- **Charts**: dose-response curves, ranking, network graph, funnel, Baujat, residual and Q-Q plots
+- **Diagnostics panel**: model fit, loop inconsistency, a direct against fitted comparison with the chosen reference,
+  and screening figures labelled Egger, Begg and Trim-fill. These three are computed from one treatment's curve residuals.
+  They are not the standard tests, and "Trim-fill missing" is only the difference between the numbers of points above
+  and below the curve, not the Duval-Tweedie method.
+  "Design Q" and "Design p" are not available: the study offsets cancel that statistic.
 
-### Dose-Response Modeling
-- **Models**: Linear, Emax, Sigmoid Emax (Hill), Log-linear, Restricted cubic splines, Fractional polynomials
-- **Bayesian**: Gaussian Process (non-parametric)
-- **Optimal Dose**: MED finding, risk-adjusted optimization
+### Pairwise tools (one effect per study)
+These need one row per study. On data with several arms or doses per study, such as the built-in sample, they answer
+"Not run" and give the reason.
+- Heterogeneity panel: DerSimonian-Laird, REML, Paule-Mandel, Sidik-Jonkman, Empirical Bayes
+- Leave-one-out, cumulative meta-analysis, influence diagnostics (Cook's distance, DFBETAS)
+- P-curve (at least 3 studies) and Orwin's fail-safe N
+- Galbraith plot
 
-### Publication Bias (8+ methods)
-- Egger's regression test
-- Begg-Mazumdar rank correlation
-- Peters', Harbord's, Macaskill's tests
-- Trim-and-fill (L0/R0/Q0 estimators)
-- PET-PEESE
-- Selection models (Vevea-Hedges, Copas, 3PSM)
-- P-curve, Z-curve
-- Fail-safe N (Rosenthal, Orwin, Rosenberg)
+### Switched off
+The page shows a control for each of these, but the control is disabled for every data set, with the reason beside it.
+None of them gives a result.
+- **Publication bias**: Begg-Mazumdar, Peters, Macaskill and Deeks tests; trim-and-fill (L0/R0/Q0); PET, PEESE and
+  PET-PEESE; Vevea-Hedges, Copas, 3PSM and other selection models; Rosenthal and Rosenberg fail-safe N;
+  contour-enhanced funnel plot; excess significance; limit meta-analysis; p-uniform*; WAAP; z-curve; LFK index and Doi plot
+- **Intervals**: Hartung-Knapp, prediction intervals, exact intervals, Q-profile interval for I², Satterthwaite, Kenward-Roger
+- **Network**: node-splitting report, design-by-treatment interaction, net heat plot, contribution matrix,
+  transitivity assessment, component NMA, network meta-regression, Bayesian NMA
+- **Dose**: optimal-dose and minimum-effective-dose finders, dose optimizer, Gaussian process, 3D surface
+- **Diagnostic accuracy**: all of it (bivariate, HSROC, SROC, diagnostic odds ratio, likelihood ratios, threshold effect)
+- **Individual patient data**: all of it (one-stage, two-stage, dose-response, subgroups, interactions, pseudo-IPD)
+- **Time-to-event**: all of it (hazard ratio and RMST pooling, survival NMA, time-varying HR, Kaplan-Meier reconstruction)
+- **Other**: Bayesian model averaging, RoBMA, living-review simulation, GOSH, GRIME, SPRITE, RIVETS, Benford's law
 
-### Diagnostic Accuracy Meta-Analysis
-- **Bivariate Model**: Joint pooling of sensitivity/specificity (Reitsma et al. 2005)
-- **HSROC Model**: Hierarchical summary ROC
-- **SROC Curve**: Summary ROC with AUC calculation
-- **Diagnostic Odds Ratio**: DOR pooling with heterogeneity
-- **Likelihood Ratios**: LR+/LR- pooling
-- **Threshold Effect**: Assessment of heterogeneity from threshold variation
+Three more give no result, although their controls are not disabled. **Harbord's test** needs 2x2 counts, which the data
+format does not carry, so it cannot run on any data set. The **permutation test** button says that it is not implemented.
+**P-scores** have no control on the page.
 
-### IPD Meta-Analysis
-- **One-Stage Model**: Mixed-effects with patient-level data (Debray et al. 2015)
-- **Two-Stage Model**: Study-level aggregation approach
-- **IPD Dose-Response**: Non-linear mixed-effects with individual covariates
-- **Subgroup Analysis**: Patient-level subgroup effects
-- **Treatment Interactions**: Covariate-treatment interaction modeling
-- **Pseudo-IPD**: Aggregate data to pseudo-IPD conversion
-
-### Time-to-Event Meta-Analysis
-- **Hazard Ratio Pooling**: Random-effects HR meta-analysis
-- **RMST Pooling**: Restricted mean survival time analysis
-- **Survival NMA**: Network meta-analysis for survival outcomes (Woods et al. 2010)
-- **Time-Varying HR**: Fractional polynomial models
-- **KM Reconstruction**: Digitize and reconstruct Kaplan-Meier curves
-
-### Advanced Features
-- **Bayesian Model Averaging**: MCMC with posterior distributions
-- **Living Review Simulation**: Predict evidence stability
-- **Component NMA**: Decompose complex interventions
-- **Data Quality Tests**: GRIME, SPRITE, RIVETS, Benford's law
+### Page features
 - **Interactive Tutorial**: 8-step guided walkthrough
 - **Keyboard Shortcuts**: Full accessibility support (press ? for help)
 
@@ -110,9 +99,10 @@ For publication-quality analyses, we recommend:
 | Setting | Recommendation | Rationale |
 |---------|---------------|-----------|
 | τ² Estimator | REML | Gold standard (Veroniki et al. 2016) |
-| Confidence Intervals | Hartung-Knapp | Better coverage for small k (IntHout et al. 2014) |
 | Bootstrap Seed | Set explicitly | Reproducibility for publication |
-| I² CI | Q-profile method | Standard practice (Higgins & Thompson 2002) |
+
+The page cannot apply the Hartung-Knapp interval or the Q-profile interval for I² (both are switched off). With few
+studies, compute them in R, for example with metafor.
 
 ## Validation status (P61 validation archive `dosenma-reproducible`)
 
@@ -171,17 +161,11 @@ For publication-quality analyses, we recommend:
 - DerSimonian R, Laird N. (1986). Control Clin Trials. 7(3):177-188.
 - Veroniki AA, et al. (2016). Res Synth Methods. 7(1):55-79.
 
-### Confidence Intervals
-- Hartung J, Knapp G. (2001). Stat Med. 20(24):3875-3889.
-- IntHout J, et al. (2014). BMC Med Res Methodol. 14:25.
-
 ### Publication Bias
 - Egger M, et al. (1997). BMJ. 315(7109):629-634.
-- Duval S, Tweedie R. (2000). Biometrics. 56(2):455-463.
-- Stanley TD, Doucouliagos H. (2014). Res Synth Methods. 5(1):60-78.
+- Simonsohn U, Nelson LD, Simmons JP. (2014). J Exp Psychol Gen. 143(2):534-547.
 
 ### Network Meta-Analysis
-- Lu G, Ades AE. (2004). Stat Med. 23(20):3105-3124.
 - Salanti G, et al. (2014). Ann Intern Med. 160(3):191-198.
 
 ### Dose-Response

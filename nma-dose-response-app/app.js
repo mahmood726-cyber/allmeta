@@ -7236,7 +7236,7 @@ S4,DrugC,35,1.02,0.16`;
     directEstimates: new Map(),
     loopMetrics: { count: NaN, maxAbs: NaN, q: NaN, p: NaN },
     inconsistency: { q: NaN, df: NaN },
-    designByTreatment: { q: NaN, df: NaN },
+    designByTreatment: null,
     bootstrap: { iterations: 200, running: false },
     bootstrapResult: null,
     bootstrapKey: "",
@@ -10153,87 +10153,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     return { q, df };
   }
 
-  function computeDesignByTreatment(data, fits) {
-    const designAgg = new Map();
-    const byStudy = new Map();
-    data.forEach(row => {
-      if (!fits[row.treatment]) return;
-      if (!byStudy.has(row.study)) byStudy.set(row.study, []);
-      byStudy.get(row.study).push(row);
-    });
+  // The former figure summed each study's weighted residuals. The study offsets already force that sum to zero, so Q was 0
+  // and p was 1 on every data set, including a strongly inconsistent network. Nothing replaces it until a real
+  // design-by-treatment test is checked against R.
+  const DESIGN_TEST_REASON = "the study offsets cancel this statistic, so it was 0 with p = 1 on every data set";
 
-    byStudy.forEach(rows => {
-      const treatments = Array.from(new Set(rows.map(row => row.treatment))).sort();
-      const key = treatments.join("|");
-      let sum = 0;
-      let weightSum = 0;
-      rows.forEach(row => {
-        const pred = predictModel(fits[row.treatment], row.dose);
-        const resid = row.value - pred;
-        const weight = Number.isFinite(row.weight) ? row.weight : 1;
-        sum += weight * resid;
-        weightSum += weight;
-      });
-      if (!designAgg.has(key)) {
-        designAgg.set(key, { sum: 0, weight: 0, designs: [] });
-      }
-      const entry = designAgg.get(key);
-      entry.sum += sum;
-      entry.weight += weightSum;
-      if (!entry.designs) entry.designs = [];
-      entry.designs.push({ design: key, n: rows.length });
-    });
-
-    let q = 0;
-    let totalWeight = 0;
-    const designEffects = [];
-
-    designAgg.forEach(entry => {
-      if (!entry.weight) return;
-      const meanResid = entry.sum / entry.weight;
-      q += entry.weight * meanResid * meanResid;
-      totalWeight += entry.weight;
-      designEffects.push({ design: entry.designs?.[0]?.design || key, effect: meanResid, weight: entry.weight });
-    });
-
-    const df = Math.max(designAgg.size - 1, 0);
-
-    // Calculate p-value using chi-square distribution
-    let pValue = NaN;
-    if (df > 0 && q >= 0) {
-      pValue = AlmTail.pchisqUpper(q, df);
-    }
-
-    // Calculate consistency model fit statistics
-    const consistency = {
-      q: q,
-      df: df,
-      pValue: pValue,
-      isConsistent: pValue > 0.05, // Conservative threshold
-      totalWeight: totalWeight,
-      nDesigns: designAgg.size,
-      designEffects: designEffects
-    };
-
-    // Add interpretation
-    if (pValue < 0.001) {
-      consistency.interpretation = "Strong evidence of inconsistency (p < 0.001)";
-      consistency.severity = "high";
-    } else if (pValue < 0.01) {
-      consistency.interpretation = "Moderate evidence of inconsistency (p < 0.01)";
-      consistency.severity = "moderate";
-    } else if (pValue < 0.05) {
-      consistency.interpretation = "Marginal evidence of inconsistency (p < 0.05)";
-      consistency.severity = "low";
-    } else if (pValue >= 0.05) {
-      consistency.interpretation = "No significant inconsistency detected (p >= 0.05)";
-      consistency.severity = "none";
-    } else {
-      consistency.interpretation = "Unable to assess consistency";
-      consistency.severity = "unknown";
-    }
-
-    return consistency;
+  function computeDesignByTreatment() {
+    return { available: false, q: null, df: null, pValue: null, reason: `Not available: ${DESIGN_TEST_REASON}.` };
   }
 
   function buildCurves(fits, range, referenceFit) {
@@ -10848,9 +10774,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     dom.diagIncQ.textContent = formatNumber(state.inconsistency?.q);
     dom.diagIncDf.textContent = formatNumber(state.inconsistency?.df);
     dom.diagIncP.textContent = formatNumber(chiSquarePValue(state.inconsistency?.q, state.inconsistency?.df));
-    dom.diagDesignQ.textContent = formatNumber(state.designByTreatment?.q);
-    dom.diagDesignDf.textContent = formatNumber(state.designByTreatment?.df);
-    dom.diagDesignP.textContent = formatNumber(chiSquarePValue(state.designByTreatment?.q, state.designByTreatment?.df));
+    dom.diagDesignQ.textContent = "-";
+    dom.diagDesignDf.textContent = "-";
+    dom.diagDesignP.textContent = "Not available";
     dom.diagCovBeta.textContent = formatNumber(state.covariateBeta);
     dom.diagCovMean.textContent = formatNumber(state.covariateMean);
     dom.diagDensity.textContent = formatNumber(state.networkMetrics?.density);
@@ -11615,7 +11541,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     state.directEstimates = computeDirectPairEstimates(state.data, state.treatments);
     state.loopMetrics = computeLoopInconsistency(state.treatments, state.directEstimates);
     state.inconsistency = computeInconsistency(state.data, state.fits);
-    state.designByTreatment = computeDesignByTreatment(state.data, state.fits);
+    state.designByTreatment = computeDesignByTreatment();
 
     const referenceFit = state.reference ? state.fits[state.reference] : null;
     state.relativeMode = Boolean(referenceFit);
@@ -21503,33 +21429,29 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
         <h3 style="color:#1e40af; margin:15px 0 10px;">2. Analysis Tabs</h3>
         <ul style="margin:5px 0; padding-left:20px;">
-          <li><strong>Summary:</strong> Pooled effects, heterogeneity (I², τ²)</li>
-          <li><strong>Forest Plot:</strong> Visual display of study effects</li>
-          <li><strong>Funnel Plot:</strong> Publication bias assessment</li>
-          <li><strong>Network:</strong> Treatment network visualization</li>
-          <li><strong>Dose-Response:</strong> Dose-response modeling</li>
-          <li><strong>Diagnostics:</strong> Influence analysis, leave-one-out</li>
+          <li><strong>Dose:</strong> Fitted dose-response curves</li>
+          <li><strong>Ranking:</strong> Target effect, SUCRA, P(best)</li>
+          <li><strong>Network:</strong> Treatment network</li>
+          <li><strong>Bias:</strong> Funnel and Baujat plots</li>
+          <li><strong>Diagnostics:</strong> Residual and Q-Q plots</li>
         </ul>
 
         <h3 style="color:#1e40af; margin:15px 0 10px;">3. Key Features</h3>
         <ul style="margin:5px 0; padding-left:20px;">
-          <li><strong>20+ Novel Methods:</strong> Methods from 2024-2025 literature</li>
-          <li><strong>Robust Analysis:</strong> t-distribution, ARFIS, bootstrap CI</li>
-          <li><strong>Publication Bias:</strong> Egger, PET-PEESE, trim-fill, z-curve</li>
-          <li><strong>Export:</strong> PNG (300 DPI), CSV, JSON formats</li>
+          <li><strong>Dose-response models:</strong> Emax, Hill, log-linear, spline, fractional polynomial</li>
+          <li><strong>One effect per study:</strong> P-curve, Orwin fail-safe N, leave-one-out, cumulative, influence</li>
+          <li><strong>Export:</strong> PNG, CSV, JSON, Word, LaTeX</li>
+          <li><strong>Switched off:</strong> Greyed-out buttons do not run on any data. The reason is beside each one</li>
         </ul>
 
         <h3 style="color:#1e40af; margin:15px 0 10px;">4. Tips</h3>
         <ul style="margin:5px 0; padding-left:20px;">
-          <li>Use HKSJ adjustment for small number of studies (k < 10)</li>
-          <li>Check prediction intervals for future study estimates</li>
-          <li>Review influence diagnostics to identify outliers</li>
-          <li>For robust methods, use bootstrap CI (1000+ iterations)</li>
+          <li>Hartung-Knapp and prediction intervals are not available here. With few studies, compute them in R</li>
+          <li>Set a bootstrap seed so that the intervals can be reproduced</li>
         </ul>
 
         <h3 style="color:#1e40af; margin:15px 0 10px;">5. Documentation</h3>
-        <p>Full methodology documented in source code header. All methods validated
-        against R packages (metafor, netmeta, dosresmeta) with <0.001 deviation.</p>
+        <p>See the README. Its "Validation status" section lists the only methods that were checked against R.</p>
       </div>
       <div style="margin-top:25px; display:flex; gap:10px; justify-content:flex-end;">
         <button id="quickstart-dismiss" style="

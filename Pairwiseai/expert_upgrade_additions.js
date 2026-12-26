@@ -2450,9 +2450,10 @@
     const se = Math.sqrt(varWithin + varBetween);
     const pEffect = valid.filter((m) => m.hasEffect).reduce((acc, m) => acc + m.weight, 0);
     const pBias = valid.filter((m) => m.hasBias).reduce((acc, m) => acc + m.weight, 0);
-    const priorH0 = tcClamp(tcToFiniteNumber(opts.priorH0, 0.5), 0.01, 0.99);
-    const priorOdds = (1 - priorH0) / priorH0;
-    // BF10 = (summed weight of the effect models / weight of the null model) / prior odds, formed on the log scale from
+    // Every model has the same prior weight, so the prior odds of an effect are the number of effect models to the
+    // number of no-effect models.
+    const priorOdds = valid.filter((m) => m.hasEffect).length / valid.filter((m) => !m.hasEffect).length;
+    // BF10 = (summed weight of the effect models / summed weight of the no-effect models) / prior odds, formed on the log scale from
     // the BICs. The null weight used to be clamped to [1e-6, 1 - 1e-6], which returned and exported every factor above
     // 999999 as exactly 999999 (and every one below 1e-6 as 1e-6). bf10 may now be Infinity or 0 when the factor is
     // outside the double range; log10Bf10 is always its log10.

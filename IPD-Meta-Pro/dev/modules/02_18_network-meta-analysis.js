@@ -32398,25 +32398,22 @@ const AdvancedBayesian = {
 
     // Bayes Factor calculation
 
-    bayesFactor: function(mcmcNull, mcmcAlt, priorOdds) {
-
+    bayesFactor: function(mcmcNull, mcmcAlt, priorOdds, prior) {
         priorOdds = priorOdds || 1;
 
-
-
-        // Savage-Dickey density ratio approximation
-
-        const nullDensity = Stats.normalPDF(0, mcmcAlt.muMean, mcmcAlt.muSD);
-
-        const priorDensity = Stats.normalPDF(0, 0, 10); // prior at null
-
-
+        // Savage-Dickey density ratio with a normal approximation to the posterior. prior = the options given to runMCMC
+        // (priorMuMean, priorMuSD): the ratio is meaningless without the prior that was used, so there is no default.
+        const post = (mcmcAlt && mcmcAlt.mu) || { mean: mcmcAlt && mcmcAlt.muMean, sd: mcmcAlt && mcmcAlt.muSD };
+        const priorMean = prior && prior.priorMuMean !== undefined ? prior.priorMuMean : 0;
+        if (!prior || !(prior.priorMuSD > 0) || !Number.isFinite(priorMean) || !Number.isFinite(post.mean) || !(post.sd > 0)) {
+            return { BF10: null, BF01: null, logBF10: null, posteriorOdds: null,
+                error: "Bayes factor not available: it needs the posterior mean and SD, and the prior mean and SD that were used" };
+        }
+        const nullDensity = Stats.normalPDF(0, post.mean, post.sd);
+        const priorDensity = Stats.normalPDF(0, priorMean, prior.priorMuSD);
 
         const bf10 = priorDensity / nullDensity;
-
         const bf01 = 1 / bf10;
-
-
 
         let interpretation;
 
