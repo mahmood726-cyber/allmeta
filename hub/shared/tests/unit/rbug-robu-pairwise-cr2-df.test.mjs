@@ -35,7 +35,7 @@ function cut(src, name) {
 }
 function load(file) {
   const src = readFileSync(path.join(root, 'Pairwiseai', file), 'utf8');
-  const code = cut(src, 'clubSandwichCR2') + '\n' + cut(src, 'runCR2Analysis');
+  const code = cut(src, 'clubSandwichCR2') + '\n' + cut(src, 'clubSandwichCR2Weighted') + '\n' + cut(src, 'runCR2Analysis');
   const box = { html: '', toast: null };
   const stubT = { ptUpper: () => 0.5 };
   const fn = new Function('AlmTail', 'pt', 'qt', 'AppState', 'document', 'showToast', 'console',
@@ -88,4 +88,25 @@ test('df does not depend on the unit of the effect size (x0.001 and x1000)', () 
     assert.ok(rel(r.df, base.df) < 1e-9, `df at x${s}: ${r.df} vs ${base.df}`);
     assert.ok(rel(r.se_robust_CR2 / s, base.se_robust_CR2) < 1e-9);
   }
+});
+
+// Third review, 26 Dec 2026: GENQ and GENQM pool with the weights 1 / vi whatever tau2 is, and the card used 1 / (vi + tau2).
+// clubSandwich on rma(y, v, weights = 1/v, method = "GENQ") for the k5 set: p 0.133, 95% CI -0.404 to 1.317 (the card had
+// 0.0172 and 0.138 to 0.775); GENQM p 0.141 (the card had 0.0154).
+const { createRequire } = await import('node:module');
+const Tail = createRequire(import.meta.url)('../../../../shared/upper-tail.js');
+const qt = (p, df) => { let lo = 0, hi = 1e6; for (let i = 0; i < 300; i++) { const m = (lo + hi) / 2; if (Tail.ptUpper(m, df) > 1 - p) lo = m; else hi = m; } return lo; };
+for (const file of FILES) test(`${file}: under GENQ and GENQM the CR2 card uses the weights that the pooled model used`, () => {
+  const src = readFileSync(path.join(root, 'Pairwiseai', file), 'utf8'), box = {}, state = {};
+  const code = ['clubSandwichCR2', 'clubSandwichCR2Weighted', 'runCR2Analysis', 'resolveGenQWeights', 'computeInterceptProjectionStats', 'calculatePooledEstimate', 'estimateTau2_GENQ', 'powerAvgN'].map((n) => cut(src, n)).join('\n');
+  const api = new Function('AlmTail', 'qt', 'sum', 'pnorm', 'pt', 'AppState', 'document', 'showToast', 'console', code + '\nreturn { runCR2Analysis, calculatePooledEstimate, estimateTau2_GENQ, clubSandwichCR2, clubSandwichCR2Weighted, powerAvgN };')(
+    Tail, qt, (a) => a.reduce((p, q) => p + q, 0), (z) => 1 - Tail.pnormUpper(z), (t, df) => 1 - Tail.ptUpper(t, df), state, { getElementById: () => ({ set innerHTML(h) { box.html = h; } }) }, () => {}, { error() {}, log() {} });
+  const { y, v } = DATA.k5, tau2 = api.estimateTau2_GENQ(y, v).tau2, pooled = api.calculatePooledEstimate(y, v, tau2, 'GENQ'), studies = y.map((yi, i) => ({ yi, vi: v[i] }));
+  state.results = { studies, tau2, pooled }; api.runCR2Analysis();
+  assert.match(box.html, />0\.1334</); assert.match(box.html, /\[-0\.4044, 1\.3173\]/);
+  // the power card takes the same model's variance
+  assert.ok(Math.abs((4 / api.powerAvgN(state.results) + tau2) / 5 - pooled.se ** 2) < 1e-12);
+  // with weights 1 / (vi + tau2) both routes are the same calculation
+  for (const t of [0, 0.035, 0.4]) { const q = api.calculatePooledEstimate(y, v, t), phi = v.map((x) => x + t), a = api.clubSandwichCR2Weighted(y, phi, q.weights, q.theta), b = api.clubSandwichCR2(y, phi, [0, 1, 2, 3, 4], q.theta);
+    assert.ok(rel(a.se_robust_CR2, b.se_robust_CR2) < 1e-12); assert.ok(rel(a.df, b.df) < 1e-10); assert.ok(rel(a.ci_upper, b.ci_upper) < 1e-10); }
 });

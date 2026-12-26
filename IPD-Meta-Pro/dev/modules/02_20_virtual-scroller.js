@@ -3310,7 +3310,6 @@ const MetaAnalyticSEM = {
 
         const studies = [...new Set(data.map(d => d[studyVar]))];
 
-        const k = studies.length;
 
 
 
@@ -3319,6 +3318,7 @@ const MetaAnalyticSEM = {
         const correlations = [];
 
         const sampleSizes = [];
+        const leftOut = [];
 
 
 
@@ -3328,21 +3328,27 @@ const MetaAnalyticSEM = {
 
             const n = studyData.length;
 
-            sampleSizes.push(n);
-
-
-
             // Calculate correlations
 
             const vars = [exposure, mediator, outcome, ...covariates];
 
             const corMatrix = this.calculateCorrelationMatrix(studyData, vars);
 
+            // Fisher's z has variance 1/(n - 3): a study of 3 patients or fewer, or one with a constant or perfectly
+            // correlated variable, has no usable one (it made every SE, p-value and interval NaN). It is left out by name.
+            if (n <= 3) { leftOut.push(`${study} (n = ${n}; at least 4 needed)`); continue; }
+            if (!corMatrix.matrix.every((row, i) => row.every((r, j) => i === j || Math.abs(r) < 1 - 1e-12))) {
+                leftOut.push(`${study} (a variable is constant, or two are perfectly correlated)`); continue;
+            }
+            sampleSizes.push(n);
             correlations.push(corMatrix);
 
         }
 
 
+
+        const k = correlations.length;
+        if (k === 0) throw new Error('no study can be used. Left out: ' + leftOut.join('; ') + '.');
 
         // Pool correlation matrices using random-effects
 
@@ -3369,6 +3375,8 @@ const MetaAnalyticSEM = {
             method: 'Two-Stage Structural Equation Modeling (TSSEM)',
 
             nStudies: k,
+
+            leftOut: leftOut,
 
             totalN: totalN,
 
@@ -3508,7 +3516,7 @@ const MetaAnalyticSEM = {
 
                 const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
 
-                const tau2 = Math.max(0, (Q - df) / C);
+                const tau2 = df > 0 ? Math.max(0, (Q - df) / C) : 0;   // one study: 0/0
 
 
 
@@ -3714,7 +3722,7 @@ const MetaAnalyticSEM = {
 
                 const df = k - 1;
 
-                const I2 = Math.max(0, (Q - df) / Q) * 100;
+                const I2 = Q > 0 ? Math.max(0, (Q - df) / Q) * 100 : 0;
 
 
 
@@ -3751,6 +3759,7 @@ const MetaAnalyticSEM = {
         const direct = results.effects.direct;
 
         const prop = results.effects.proportionMediated;
+        if (!Number.isFinite(indirect.p)) return 'Not judged: the test of the indirect effect could not be computed.';
 
 
 
@@ -4161,6 +4170,7 @@ function runMASEMAnalysis() {
                 <div style="margin-top:1rem;padding:0.75rem;background:var(--bg-secondary);border-radius:6px;font-size:0.85rem;">
 
                     <strong>Study Information:</strong> ${result.nStudies} studies, N = ${result.totalN.toLocaleString()} patients
+                    ${result.leftOut.length ? `<br><strong>Left out:</strong> ${escapeHTML(result.leftOut.join('; '))}.` : ''}
 
                 </div>
 
@@ -4172,7 +4182,9 @@ function runMASEMAnalysis() {
 
         document.getElementById('masemResults').innerHTML = html;
 
-        showNotification('Mediation analysis completed successfully', 'success');
+        if (!Number.isFinite(effects.indirect.p)) showNotification('Mediation analysis: the test of the indirect effect could not be computed', 'warning');
+        else if (result.leftOut.length) showNotification('Mediation analysis completed without ' + result.leftOut.join('; '), 'warning');
+        else showNotification('Mediation analysis completed successfully', 'success');
 
 
 
