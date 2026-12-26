@@ -1,0 +1,54 @@
+{
+ "app": "evalue",
+ "file": "evalue-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "75c13c8f458f1c3bfc7c3c874d5bcbe64b06bd497f7b9841b93ee0167fed4b7a",
+ "seconds": 2.1,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "E-value (point estimate)",
+   "page": 3.414213562,
+   "r": 3.414213562,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "E-value (CI limit nearest null)",
+   "page": 2.366025404,
+   "r": 2.366025404,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Approx. risk ratio used",
+   "page": 2,
+   "r": 2,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Approx. risk ratio, CI lower",
+   "page": 1.5,
+   "r": 1.5,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Approx. risk ratio, CI upper",
+   "page": 2.7,
+   "r": 2.7,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "R 4.6.0; EValue 4.1.4; measure RR\r\nE-value (point estimate)                       R 3.414213562      page 3.414213562      |diff| 0.0e+00  ok\r\nE-value (CI limit nearest null)                R 2.366025404      page 2.366025404      |diff| 0.0e+00  ok\r\nApprox. risk ratio used                        R 2                page 2                |diff| 0.0e+00  ok\r\nApprox. risk ratio, CI lower                   R 1.5              page 1.5              |diff| 0.0e+00  ok\r\nApprox. risk ratio, CI upper                   R 2.7              page 2.7              |diff| 0.0e+00  ok\r\nMATCH 5/5\r\n",
+ "stderr": ""
+}

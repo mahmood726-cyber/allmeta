@@ -1291,7 +1291,8 @@ class BeginnerMode {
 
         data.studies.forEach(s => {
             const weight = ((1/(s.se**2 + (window.lastResults?.heterogeneity?.tauSquared || 0))) / totalWeight * 100).toFixed(2);
-            csv += `"${s.study}",${s.effect},${s.se},${weight}%\n`;
+            const name = String(s.study ?? ''), guard = /^[=+@\t\r]/.test(name) || (name.charAt(0) === '-' && isNaN(Number(name))) ? "'" : '';
+            csv += `"${guard}${name.replace(/"/g, '""')}",${s.effect},${s.se},${weight}%\n`;
         });
 
         // Add summary if available

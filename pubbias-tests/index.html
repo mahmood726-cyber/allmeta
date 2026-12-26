@@ -155,6 +155,7 @@
 
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
+    <section id="alm-glance" class="panel" hidden style="grid-column:1/-1;min-width:0"></section>
     <section id="alm-regtest" class="panel" aria-labelledby="rtv-title" style="grid-column:1/-1;min-width:0">
       <style>
         #alm-regtest .rtv-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
@@ -284,6 +285,77 @@
       <p style="margin:0.5rem 0 0.2rem">R code for the same fit (<code>yi</code> = effects, <code>vi</code> = SE&sup2;):</p>
       <pre id="selp-rcall" role="region" tabindex="0" aria-label="R code for this selection model"></pre>
     </section>
+    <section class="panel" id="csel-panel" data-alm-noautosave aria-labelledby="csel-h" style="grid-column:1/-1;min-width:0">
+      <style>#csel-panel tbody th { text-transform:none; letter-spacing:0; }</style>
+      <h2 id="csel-h">Selection model when studies contribute several effects</h2>
+      <p class="help" id="csel-note">The selection models above treat every effect as independent. This one fits a single step at one-sided p = 0.025 and lets its intervals allow for effects from the same study, by resampling studies and then effects within them. It needs about 30 studies or more. The penalties that stabilise the fit were chosen for standardised mean differences. Method: <a href="https://doi.org/10.1017/rsm.2026.10117">Pustejovsky and colleagues 2026</a>, R package <code>metaselection</code>.</p>
+      <label for="csel-data">One effect per line: study, effect, variance</label>
+      <textarea id="csel-data" rows="8" spellcheck="false" aria-describedby="csel-note" style="width:100%;box-sizing:border-box"></textarea>
+      <label>Favoured direction <select id="csel-dir"><option value="greater">positive effects</option><option value="less">negative effects</option></select></label>
+      <label>Bootstrap samples <input type="number" id="csel-draws" min="199" max="4999" step="100" value="999"></label>
+      <label>Seed <input type="number" id="csel-seed" min="0" step="1" value="1"></label>
+      <button type="button" id="csel-run">Fit clustered selection model</button>
+      <button type="button" id="csel-r" disabled>Download R script</button>
+      <p id="csel-status" class="help" role="status" aria-live="polite"></p>
+      <div style="overflow-x:auto"><table><caption class="help">Estimates with 95% intervals</caption><thead><tr><th scope="col">Quantity</th><th scope="col">Estimate</th><th scope="col">Bootstrap interval</th><th scope="col">Cluster-robust interval</th></tr></thead><tbody id="csel-body"></tbody></table></div>
+    </section>
+    <section id="alm-fixw" class="panel" data-alm-noautosave aria-labelledby="fixw-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-fixw .fixw-actions { display:flex; gap:0.5rem; flex-wrap:wrap; align-items:flex-end; margin:0.5rem 0; }
+        #alm-fixw .fixw-actions label { flex:0 1 14rem; }
+        #alm-fixw [hidden] { display:none !important; }
+        #alm-fixw button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-fixw button.primary { background:var(--accent); color:#fff; }
+        #alm-fixw button:focus-visible, #alm-fixw select:focus-visible, #alm-fixw input:focus-visible, #alm-fixw summary:focus-visible, #alm-fixw pre:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-fixw button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-fixw table { font-size:0.8rem; margin:0.4rem 0; }
+        #alm-fixw caption { text-align:left; font-weight:600; padding-bottom:0.3rem; }
+        #alm-fixw th, #alm-fixw td { white-space:nowrap; }
+        #alm-fixw tr.fixw-notfit td { white-space:normal; color:var(--warn); }
+        #alm-fixw pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; }
+        #alm-fixw .fixw-legend { list-style:none; padding:0; margin:0.2rem 0 0.6rem; display:flex; flex-wrap:wrap; gap:0.3rem 1.2rem; font-size:0.8rem; }
+        #alm-fixw .fixw-legend li { display:flex; align-items:center; gap:0.4rem; }
+        #alm-fixw .fixw-legend svg { flex:0 0 46px; width:46px; height:10px; }
+        #alm-fixw #fixw-notes { font-size:0.85rem; }
+        #fixw-status.fixw-refused { color:var(--warn); font-weight:600; }
+      </style>
+      <h2 id="fixw-title">Sensitivity analysis with fixed selection weights (Vevea and Woods)</h2>
+      <p id="fixw-note">Optional. Asks how far the mean effect moves if studies were published with given relative probabilities that depend on their p-values. The weights are fixed in advance and only the mean (and the between-study variance) are estimated, so it also works when there are too few studies to estimate a selection model. This is <code>metafor::selmodel(type = "stepfun", steps = , delta = )</code> with every weight given, and <code>weightr::weightfunct(weights = )</code>. The four standard sets are those of Vevea and Woods (2005): moderate and severe selection, one-tailed and two-tailed.</p>
+      <div class="fixw-actions">
+        <label for="fixw-set"><span>Weights</span>
+          <select id="fixw-set" aria-describedby="fixw-note">
+            <option value="vw" selected>Vevea and Woods: all four sets</option>
+            <option value="custom">My own cut-points and weights</option>
+          </select></label>
+        <label for="fixw-alt"><span>p-values</span>
+          <select id="fixw-alt">
+            <option value="greater" selected>One-sided, selection favours positive effects</option>
+            <option value="less">One-sided, selection favours negative effects</option>
+            <option value="two.sided">Two-sided</option>
+          </select></label>
+        <label for="fixw-model"><span>Model</span>
+          <select id="fixw-model">
+            <option value="RE" selected>Random effects (maximum likelihood)</option>
+            <option value="EE">Equal effects</option>
+          </select></label>
+        <label for="fixw-level"><span>Confidence level</span>
+          <input id="fixw-level" type="text" value="0.95" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="fixw-actions" id="fixw-custom" hidden>
+        <label for="fixw-steps" style="flex:1 1 18rem"><span>Cut-points on the p-value scale, increasing (1 is added as the last)</span>
+          <input id="fixw-steps" type="text" value="0.025, 0.5" inputmode="decimal" autocomplete="off"></label>
+        <label for="fixw-delta" style="flex:1 1 18rem"><span>One weight for each interval (relative probability of publication)</span>
+          <input id="fixw-delta" type="text" value="1, 0.7, 0.4" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="fixw-actions">
+        <button type="button" id="fixw-run" class="primary">Run sensitivity analysis</button>
+        <button type="button" id="fixw-csv" disabled>Download sensitivity analysis (CSV)</button>
+      </div>
+      <p id="fixw-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="fixw-out"></div>
+      <p style="margin:0.5rem 0 0.2rem">R code for the same analysis (<code>yi</code> = effects, <code>vi</code> = SE&sup2;):</p>
+      <pre id="fixw-rcall" role="region" tabindex="0" aria-label="R code for this sensitivity analysis"></pre>
+    </section>
     <section id="alm-metabias-binary" class="panel" aria-labelledby="mb-title" style="grid-column:1/-1;min-width:0">
       <h2 id="mb-title">More tests for two-by-two data (meta::metabias)</h2>
       <p>Small-study-effect tests in <code>meta::metabias</code> for odds-ratio data that the table above does not run: R&uuml;cker&rsquo;s arcsine test (Egger&rsquo;s regression on the arcsine difference, which needs no continuity correction), Schwarzer&rsquo;s rank correlation on the non-central hypergeometric scale, and the Macaskill (total sample size), Deeks (effective sample size) and Pustejovsky (modified standard error) regressions; t tests on k&minus;2 degrees of freedom except Schwarzer (z). Same studies as the table above; when that leaves out studies with no events (or only events) in both groups, the arcsine test is also shown on all input studies, because R keeps them for the arcsine difference. Checked against meta 8.3-0 on 114 two-by-two data sets (<code>validate/b3-metabias-binary.R</code>), except Macaskill, which uses the published weights 1/(1/events + 1/non-events) and is checked against R <code>lm</code> (<code>validate/b3-macaskill-fpv.R</code>): meta 8.3-0 weighted it by inverse variance, which its authors list as a bug.</p>
@@ -393,7 +465,7 @@
     </section>
   </main>
   <footer>
-    Tests: Egger (continuous), Begg-Mazumdar rank correlation, Harbord-Egger modification for binary OR with log-score transform, Peters' test for log-OR using 1/(total sample size) as predictor, Thompson-Sharp as a REML random-effects meta-regression on the standard error (z test, as metafor regtest model="rma"; agrees with metafor 5.2-1 on all 152 corpus configurations, checked by "Validate the extras in R"). See Sterne JAC, Sutton AJ, Ioannidis JPA, et al. <em>BMJ</em> 2011;343:d4002 for funnel-plot recommendations and power comparisons. Egger reports a t statistic, not a z statistic. The selection-model row uses ML and one step at p = 0.025; its estimate, selection weight and likelihood-ratio p agree with <code>metafor::selmodel</code> on the 169 pinned corpus data sets (its SE and &#964;&#178; can differ when &#964;&#178; is at 0). The separate <em>Selection models</em> panel is a port of <code>metafor::selmodel</code> (step function with any cut-points, beta, half-normal, negative-exponential, logistic and power) checked against metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-selmodel-panel.test.mjs</code>). The <em>Fail-safe N</em> panel is a port of <code>metafor::fsn</code> (Rosenthal, Binomial, Orwin, Rosenberg and General) checked against metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-pubbias-fsn.test.mjs</code>).
+    Tests: Egger (continuous), Begg-Mazumdar rank correlation, Harbord-Egger modification for binary OR with log-score transform, Peters' test for log-OR using 1/(total sample size) as predictor, Thompson-Sharp as a REML random-effects meta-regression on the standard error (z test, as metafor regtest model="rma"; agrees with metafor 5.2-1 on all 152 corpus configurations, checked by "Validate the extras in R"). See Sterne JAC, Sutton AJ, Ioannidis JPA, et al. <em>BMJ</em> 2011;343:d4002 for funnel-plot recommendations and power comparisons. Egger reports a t statistic, not a z statistic. The selection-model row uses ML and one step at p = 0.025; its estimate and likelihood-ratio p agree with <code>metafor::selmodel</code> on the 169 pinned corpus data sets, and its selection weight on the 80 with studies on both sides of p = 0.025 (with every study on one side the weight cannot be estimated and is not comparable, and the SE of the estimate, which this row does not show, can differ). The separate <em>Selection models</em> panel is a port of <code>metafor::selmodel</code> (step function with any cut-points, beta, half-normal, negative-exponential, logistic and power) checked against metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-selmodel-panel.test.mjs</code>). The <em>Fail-safe N</em> panel is a port of <code>metafor::fsn</code> (Rosenthal, Binomial, Orwin, Rosenberg and General) checked against metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-pubbias-fsn.test.mjs</code>).
   </footer>
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -557,6 +629,17 @@
     function analysisSet(binary, text) {
       if (!binary) { var te = parseTESE(text); return { rows: te, excluded: [], kInput: te.length }; }
       return binaryStudySet(parseBinary(text));
+    }
+
+    // Every SE equal: Egger's regression, the Begg rank test, Thompson-Sharp and the automatic trim-and-fill side
+    // all need SEs that differ. Decided here, on the SEs themselves, because 1/SE rounds: for some SEs (0.118) the
+    // regression looked non-singular and gave a t of rounding size, for others (0.2) it stopped as singular.
+    // meta::metabias() and meta::trimfill() stop on this input too; trimfill(left = ) runs, as the panel below does.
+    function equalPrecision(rows) {
+      if (rows.length < 2) return null;
+      var s0 = rows[0].se;
+      for (var i = 1; i < rows.length; i++) if (Math.abs(rows[i].se - s0) > 1e-12 * s0) return null;
+      return 'every study has the same standard error, so Egger\u2019s test, the Begg rank test, Thompson-Sharp and the automatic side for trim and fill are not defined (R\u2019s metabias() and trimfill() stop on this input too). Trim and fill still runs in the panel below if you choose the side.';
     }
 
     function wls(xs, ys, ws) {
@@ -974,6 +1057,8 @@
         return;
       }
 
+      var equal = equalPrecision(rows);
+      if (equal) throw new Error(equal);
       var egger = eggerGeneric(rows);
       var begg  = beggMazumdar(rows);
       var tf    = trimFill(rows);
@@ -1018,7 +1103,7 @@
         : null;
       if (sel && isFinite(sel.mu)) {
         var selCls = (sel.LRTp < 0.05) ? 'bad' : 'ok';
-        body.innerHTML += '<tr><td><code>Selection model (Vevea-Hedges, ML)</code><br><strong>agrees with metafor <code>selmodel</code> for &#956;, &#948; and the LRT p (169 corpus data sets); SE and &#964;&#178; can differ when &#964;&#178; is at 0</strong></td><td>&#948;&#8322;=' + fmt(sel.delta[1], 3) + '</td><td>' + fmt(sel.LRTp, 3) + '</td><td>adjusted &#956;=' + fmt(sel.mu, 3) + ' (unadj ' + fmt(sel.unadjusted.mu, 3) + ')</td><td><span class="chip ' + selCls + '">' + (smallK(rows.length) ? (sel.LRTp < 0.05 ? 'LRT p &lt; 0.05' : 'LRT p &#8805; 0.05') + smallK(rows.length) : sel.LRTp < 0.05 ? 'evidence of selection' : 'no evidence') + '</span></td></tr>';
+        body.innerHTML += '<tr><td><code>Selection model (Vevea-Hedges, ML)</code><br><strong>agrees with metafor <code>selmodel</code> for &#956; and the LRT p (169 corpus data sets), and for &#948; when studies fall on both sides of p = 0.025 (otherwise &#948; cannot be estimated)</strong></td><td>&#948;&#8322;=' + fmt(sel.delta[1], 3) + '</td><td>' + fmt(sel.LRTp, 3) + '</td><td>adjusted &#956;=' + fmt(sel.mu, 3) + ' (unadj ' + fmt(sel.unadjusted.mu, 3) + ')</td><td><span class="chip ' + selCls + '">' + (smallK(rows.length) ? (sel.LRTp < 0.05 ? 'LRT p &lt; 0.05' : 'LRT p &#8805; 0.05') + smallK(rows.length) : sel.LRTp < 0.05 ? 'evidence of selection' : 'no evidence') + '</span></td></tr>';
       }
 
       // Store for export
@@ -1061,7 +1146,22 @@
 
       // URL state
       if (window.alm && window.alm.urlState) {
-        window.alm.urlState.write({ format: fmt_, src: text.substring(0, 600) });
+        // The whole data set or none: a link with the first 600 characters opened an analysis of fewer studies.
+        var sharedData = window.alm.urlState.write({ format: fmt_, src: text });
+        var shareNote = document.getElementById('share-data-note');
+        if (sharedData) {
+          if (shareNote) shareNote.remove();
+        } else if (!window.alm.urlState.isSuspended || !window.alm.urlState.isSuspended()) {
+          window.alm.urlState.write({ format: fmt_ });   // replaces the link of an earlier, shorter data set
+          if (!shareNote) {
+            shareNote = document.createElement('div');
+            shareNote.id = 'share-data-note';
+            shareNote.className = 'note';
+            shareNote.setAttribute('role', 'status');
+            shareNote.textContent = 'Data too long for a link — use Export/Download to share the data';
+            document.getElementById('analysis-status').before(shareNote);
+          }
+        }
       }
     }
 
@@ -1159,6 +1259,7 @@
         var binary = document.getElementById('format').value === 'binary';
         var rows = analysisSet(binary, document.getElementById('src').value).rows;
         if (rows.length < 5) return [];
+        if (equalPrecision(rows)) return [];
         eggerGeneric(rows); beggMazumdar(rows); trimFill(rows);
         if (binary) { petersTest(rows); harbordTest(rows); }
         // The selection model is fitted unguarded in runAnalysis(), so its errors refuse
@@ -1176,7 +1277,7 @@
     window.__almPubBiasEngine = {
       parseTESE: parseTESE, trimFill: trimFill, trimFillPi: trimFillPi, remlSlopeNeg: remlSlopeNeg, wls: wls,
       parseBinary: parseBinary, binaryStudySet: binaryStudySet, analysisSet: analysisSet, eggerGeneric: eggerGeneric, beggMazumdar: beggMazumdar,
-      petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp,
+      petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp, equalPrecision: equalPrecision,
     };
 
     // ---- events ----
@@ -1284,6 +1385,8 @@
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="trimfill-options.js"></script>
 <script src="trimfill-options-ui.js"></script>
+<script src="clustered-selection.js"></script>
+<script src="clustered-selection-ui.js"></script>
 
 <script>
 (function () {
@@ -1394,10 +1497,18 @@
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-adapter.js"></script>
 <script src="selmodel-panel.js"></script>
+<script src="fixed-weights.js"></script>
+<script src="fixed-weights-ui.js"></script>
 <script src="../shared/upper-tail.js"></script>
 <script src="fsn.js"></script>
 <script src="fsn-ui.js"></script>
 <script src="tes.js"></script>
 <script src="tes-ui.js"></script>
+<script src="../shared/webr-runner.js"></script>
+<script src="../shared/page-rcheck.js"></script>
+<script src="../shared/parity-badge.js"></script>
+<script src="dashboard-rcheck.js"></script>
+<script src="bias-dashboard.js"></script>
+<script src="bias-dashboard-ui.js"></script>
 </body>
 </html>

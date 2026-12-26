@@ -205,11 +205,66 @@
     var cx = cholInverse(XtX, p);
     if (cx) for (a = 0; a < p; a++) if (!(cx.inv[a * p + a] * XtX[a * p + a] < 1e10)) { cx = null; break; }   // variance inflation: numerically rank deficient
     if (!cx) fail("The moderators are collinear (or constant): the model matrix is not of full rank.");
-    var logdetXtX = cx.logdet, reml = method === "REML";
+    var logdetXtX = cx.logdet, reml = method === "REML", hasK = groups.some(function (g0) { return !!g0.K; });
+    function Dmat(j) {                          // n x n matrix of d M / d sigma2_j
+      var g = groups[j].index, Kj = groups[j].K, rl = groups[j].levels, Dm = new Float64Array(n * n), r, c;
+      for (r = 0; r < n; r++) for (c = 0; c < n; c++) Dm[r * n + c] = Kj ? Kj[g[r] * rl + g[c]] : (g[r] === g[c] ? 1 : 0);
+      return Dm;
+    }
+    function checkIdentifiable() {
+      if (!hasK) return;
+      // ML identifies the D_j themselves; REML only sees their residual contrasts
+      // H D_j H, H = I - X (X'X)^-1 X'. A nonidentity K need not distinguish terms.
+      var basis = [], tol = 1e-10;
+      function norm(d) { var ss = 0; for (var k = 0; k < d.length; k++) ss += d[k] * d[k]; return Math.sqrt(ss); }
+      function reject() {
+        fail('The variance components are not identifiable under ' + method +
+          (reml ? ' after removing the fixed effects' : '') +
+          ': their covariance matrices are linearly dependent. Drop a redundant random-effects term or use a distinguishable known matrix.');
+      }
+      for (var term = 0; term < q; term++) {
+        var d = Dmat(term), scale = 0, k, r, c, a, b, pass;
+        for (k = 0; k < d.length; k++) scale = Math.max(scale, Math.abs(d[k]));
+        for (k = 0; k < d.length; k++) d[k] /= scale;
+        var originalNorm = norm(d);
+        // Residualize each row and transpose, twice, to project both matrix axes.
+        if (reml) for (pass = 0; pass < 2; pass++) {
+          var projected = new Float64Array(n * n);
+          for (r = 0; r < n; r++) {
+            var dx = new Float64Array(p), coef = new Float64Array(p);
+            for (c = 0; c < n; c++) for (a = 0; a < p; a++) dx[a] += d[r * n + c] * X[c][a];
+            for (a = 0; a < p; a++) for (b = 0; b < p; b++) coef[a] += cx.inv[a * p + b] * dx[b];
+            for (c = 0; c < n; c++) {
+              var value = d[r * n + c];
+              for (a = 0; a < p; a++) value -= coef[a] * X[c][a];
+              projected[c * n + r] = value;
+            }
+          }
+          d = projected;
+        }
+        var length = norm(d);
+        if (!(length > tol * originalNorm)) reject();
+        for (k = 0; k < d.length; k++) d[k] /= length;
+        // Reorthogonalized Gram-Schmidt on normalized covariance vectors keeps
+        // this rank check invariant to the units of each supplied matrix.
+        for (pass = 0; pass < 2; pass++) basis.forEach(function (v0) {
+          var dot = 0; for (k = 0; k < d.length; k++) dot += d[k] * v0[k];
+          for (k = 0; k < d.length; k++) d[k] -= dot * v0[k];
+        });
+        length = norm(d);
+        if (!(length > tol)) reject();
+        for (k = 0; k < d.length; k++) d[k] /= length;
+        basis.push(d);
+      }
+    }
     function evaluate(s, wantDeriv) {
       var M = new Float64Array(n * n), r, c;
       for (r = 0; r < n; r++) M[r * n + r] = v[r];
-      for (j = 0; j < q; j++) if (s[j] !== 0) { var g = groups[j].index, sj = s[j]; for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (g[r] === g[c]) M[r * n + c] += sj; }
+      for (j = 0; j < q; j++) if (s[j] !== 0) {
+        var g = groups[j].index, sj = s[j], Kj = groups[j].K, rl = groups[j].levels;
+        if (Kj) { for (r = 0; r < n; r++) for (c = 0; c < n; c++) M[r * n + c] += sj * Kj[g[r] * rl + g[c]]; }
+        else for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (g[r] === g[c]) M[r * n + c] += sj;
+      }
       var ch = cholInverse(M, n); if (!ch) return null;
       var Mi = ch.inv, MiX = new Float64Array(n * p), XtMiX = new Float64Array(p * p);
       for (r = 0; r < n; r++) for (a = 0; a < p; a++) { var t = 0; for (c = 0; c < n; c++) t += Mi[r * n + c] * X[c][a]; MiX[r * p + a] = t; }
@@ -230,6 +285,26 @@
       if (reml) { A = new Float64Array(n * n); var MiXVb = new Float64Array(n * p);
         for (r = 0; r < n; r++) for (a = 0; a < p; a++) { var q1 = 0; for (b = 0; b < p; b++) q1 += MiX[r * p + b] * Vb[b * p + a]; MiXVb[r * p + a] = q1; }
         for (r = 0; r < n; r++) for (c = 0; c < n; c++) { var q2 = Mi[r * n + c]; for (a = 0; a < p; a++) q2 -= MiXVb[r * p + a] * MiX[c * p + a]; A[r * n + c] = q2; } }
+      if (hasK) {                              // a known correlation matrix in a term: dense D_j = Z_j K_j Z_j'
+        var grad2 = new Array(q), info2 = [], obs2 = [], ADs = [], wv2 = [], Pw2 = [];
+        for (j = 0; j < q; j++) {
+          var D = Dmat(j), AD = new Float64Array(n * n), wj2 = new Float64Array(n), pw2 = new Float64Array(n), xm2 = new Float64Array(p), tr2 = 0, qd2 = 0;
+          for (r = 0; r < n; r++) for (c = 0; c < n; c++) { var dv = D[r * n + c]; if (dv === 0) continue; wj2[r] += dv * Py[c]; for (var e2 = 0; e2 < n; e2++) AD[e2 * n + c] += A[e2 * n + r] * dv; }
+          for (r = 0; r < n; r++) { tr2 += AD[r * n + r]; qd2 += Py[r] * wj2[r]; }
+          grad2[j] = -0.5 * tr2 + 0.5 * qd2; ADs.push(AD); wv2.push(wj2);
+          for (r = 0; r < n; r++) { var acc2 = 0; for (c = 0; c < n; c++) acc2 += Mi[r * n + c] * wj2[c]; pw2[r] = acc2; }
+          for (r = 0; r < n; r++) for (a = 0; a < p; a++) xm2[a] += MiX[r * p + a] * wj2[r];
+          for (r = 0; r < n; r++) for (a = 0; a < p; a++) { var vb2 = 0; for (b = 0; b < p; b++) vb2 += Vb[a * p + b] * xm2[b]; pw2[r] -= MiX[r * p + a] * vb2; }
+          Pw2.push(pw2); info2.push(new Array(q).fill(0)); obs2.push(new Array(q).fill(0));
+        }
+        for (j = 0; j < q; j++) for (var l2 = j; l2 < q; l2++) {
+          var ss2 = 0; for (r = 0; r < n; r++) for (c = 0; c < n; c++) ss2 += ADs[j][r * n + c] * ADs[l2][c * n + r];
+          var wp2 = 0; for (r = 0; r < n; r++) wp2 += wv2[j][r] * Pw2[l2][r];
+          info2[j][l2] = info2[l2][j] = 0.5 * ss2; obs2[j][l2] = obs2[l2][j] = wp2 - 0.5 * ss2;
+        }
+        out.grad = grad2; out.info = info2; out.observed = obs2;
+        return out;
+      }
       var grad = new Array(q), info = [], AZ = [];
       for (j = 0; j < q; j++) {                // AZ[j] : n x r_j
         var gj = groups[j].index, rj = groups[j].levels, m = new Float64Array(n * rj);
@@ -294,7 +369,7 @@
       }
       return { sigma2: s, fit: cur, iterations: it, converged: converged };
     }
-    return { evaluate: evaluate, maximise: maximise, n: n, p: p, q: q };
+    return { evaluate: evaluate, maximise: maximise, checkIdentifiable: checkIdentifiable, n: n, p: p, q: q };
   }
 
   /* Root of f on [a, b] where f(a) and f(b) have opposite signs (bisection with secant steps). */
@@ -302,11 +377,53 @@
     for (var i = 0; i < 200; i++) {
       var m = 0.5 * (a + b), sx = a - fa * (b - a) / (fb - fa);
       var x = (sx > Math.min(a, b) + 0.05 * Math.abs(b - a) && sx < Math.max(a, b) - 0.05 * Math.abs(b - a)) ? sx : m, fx = f(x);
+      if (!isFinite(fx)) return NaN;
       if (fx === 0) return x;
       if ((fx < 0) === (fa < 0)) { a = x; fa = fx; } else { b = x; fb = fx; }
-      if (Math.abs(b - a) <= 1e-11 * (1e-3 + Math.abs(a) + Math.abs(b))) break;
+      // A supplied matrix can put variance roots far below 1e-14. An absolute
+      // tolerance floor would change the interval when only matrix units change.
+      if (Math.abs(b - a) <= 1e-11 * Math.max(Math.abs(a), Math.abs(b))) break;
     }
     return 0.5 * (a + b);
+  }
+
+  function validateKnownNames(R, terms) {
+    Object.keys(R || {}).forEach(function (name) {
+      if (!terms.some(function (t) { return t.name === name; })) fail('Known correlation matrix for "' + name + '": no matching random-effects term.');
+    });
+  }
+
+  /* A known correlation matrix for a term (metafor's R = list(term = matrix)): { labels: [...], matrix: [[...]] }.
+   * The levels of the term are matched to the labels; labels the data never use are dropped (as metafor does).
+   * The returned K is levels x levels, row-major, in the order of the term's levels. */
+  function knownMatrix(name, spec, keys, ncols) {
+    if (ncols !== 1) fail('Known correlation matrix for "' + name + '": only a term on one column can have one.');
+    var labels = spec && spec.labels, M = spec && spec.matrix, m = labels ? labels.length : 0, i, j;
+    if (!m || !M || M.length !== m) fail('Known correlation matrix for "' + name + '": the labels and the matrix must have the same size.');
+    var pos = Object.create(null);
+    labels.forEach(function (l, k) { var key = String(l).trim(); if (key in pos) fail('Known correlation matrix for "' + name + '": the label "' + key + '" appears twice.'); pos[key] = k; });
+    for (i = 0; i < m; i++) {
+      if (!M[i] || M[i].length !== m) fail('Known correlation matrix for "' + name + '" is not square.');
+      for (j = 0; j < m; j++) {
+        if (typeof M[i][j] !== "number" || !isFinite(M[i][j])) fail('Known correlation matrix for "' + name + '": entry (' + (i + 1) + ", " + (j + 1) + ") is not a number.");
+      }
+    }
+    // No unrelated entry (observed or unused) may inflate a pair's tolerance.
+    // Check the supplied matrix before dropping unused levels, as for its shape
+    // and numeric entries, so exported matrices satisfy the same input contract.
+    for (i = 0; i < m; i++) for (j = 0; j < i; j++) {
+      var a = M[i][j], b = M[j][i], scale = Math.max(Math.abs(a), Math.abs(b));
+      if (scale > 0 && Math.abs(a / scale - b / scale) > 1e-10) fail('Known correlation matrix for "' + name + '" is not symmetric (' + labels[i] + " and " + labels[j] + ").");
+    }
+    var r = keys.length, K = new Float64Array(r * r), idx = keys.map(function (k) {
+      var key = String(k).trim(); if (!(key in pos)) fail('Known correlation matrix for "' + name + '": the level "' + key + '" of the data is not in the matrix (labels: ' + labels.slice(0, 8).join(", ") + (m > 8 ? ", …" : "") + ").");
+      return pos[key];
+    });
+    for (i = 0; i < r; i++) for (j = 0; j < r; j++) K[i * r + j] = M[idx[i]][idx[j]];
+    for (i = 0; i < r; i++) if (!(K[i * r + i] > 0)) fail('Known correlation matrix for "' + name + '": the diagonal entry of "' + keys[i] + '" must be greater than 0.');
+    var chk = cholInverse(Float64Array.from(K), r);
+    if (!chk) fail('Known correlation matrix for "' + name + '" is not positive definite on the levels in the data (two levels may be identical, or the matrix is not a correlation matrix).');
+    return K;
   }
 
   /* fit({ yi, vi, columns: { name: [labels] }, terms: ["a/b", "c"], mods: { name: [numbers] },
@@ -323,6 +440,7 @@
     }
     var terms = expandTerms(input.terms);
     if (!terms.length) fail("Name at least one random-effects term.");
+    validateKnownNames(input.R, terms);
     var groups = terms.map(function (t) {
       t.cols.forEach(function (c) { if (!input.columns || !input.columns[c]) fail('Random-effects term "' + t.name + '": there is no column "' + c + '".'); if (input.columns[c].length !== n) fail('Column "' + c + '" has ' + input.columns[c].length + " values for " + n + " rows."); });
       var map = Object.create(null), index = new Int32Array(n), labels = [];
@@ -331,7 +449,9 @@
         if (map[key] == null) { map[key] = labels.length; labels.push(key); }
         index[r] = map[key];
       }
-      return { name: t.name, cols: t.cols, index: index, levels: labels.length };
+      var grp = { name: t.name, cols: t.cols, index: index, levels: labels.length, labels: labels.map(function (k) { return k.split("\u0000").join(" : "); }) };
+      if (input.R && input.R[t.name] != null) grp.K = knownMatrix(t.name, input.R[t.name], labels, t.cols.length);
+      return grp;
     });
     var notes = [];
     for (i = 0; i < groups.length; i++) {
@@ -340,6 +460,14 @@
         if (groups[i].levels !== groups[j].levels) continue;
         var same = true, mp = {};
         for (var r2 = 0; r2 < n && same; r2++) { var a2 = groups[i].index[r2], b2 = groups[j].index[r2]; if (mp[a2] == null) mp[a2] = b2; else if (mp[a2] !== b2) same = false; }
+        if (same && !!groups[i].K !== !!groups[j].K) {
+          // Fast rejection of scaled identities; the covariance rank check below also accounts for fixed effects.
+          var kk = groups[i].K || groups[j].K, nm = groups[i].K ? groups[i].name : groups[j].name, rr = groups[i].levels, ident = true, q;
+          for (q = 0; q < rr * rr && ident; q++) { var di = Math.floor(q / rr) === q % rr; if (di ? Math.abs(kk[q] - kk[0]) > 1e-10 * Math.abs(kk[0]) : Math.abs(kk[q]) > 1e-10 * Math.abs(kk[0])) ident = false; }
+          if (ident) fail('The known matrix of "' + nm + '" is an identity matrix (up to scale) and the other term "' + (groups[i].K ? groups[j].name : groups[i].name) + '" groups the rows in the same way: the two variances cannot be told apart. Drop one of the terms, or use a distinguishable matrix.');
+          continue;
+        }
+        if (!!groups[i].K !== !!groups[j].K) continue;
         if (same) fail('Random-effects terms "' + groups[j].name + '" and "' + groups[i].name + '" group the rows in the same way: their variances cannot be told apart.');
       }
     }
@@ -348,12 +476,44 @@
     var p = X[0].length, q = groups.length;
     if (n <= p) fail("Too few rows (" + n + ") for " + p + " coefficient" + (p === 1 ? "" : "s") + ".");
     var model = makeModel(y, v, X, groups, method);
+    model.checkIdentifiable();
 
     // start: the total excess variance of a weighted fixed-effects fit, shared between the terms
     var W = 0, Wy = 0; for (i = 0; i < n; i++) { W += 1 / v[i]; Wy += y[i] / v[i]; }
     var mu0 = Wy / W, tot = 0, vbar = 0; for (i = 0; i < n; i++) { tot += (y[i] - mu0) * (y[i] - mu0) / (n - 1); vbar += v[i] / n; }
     var s0 = Math.max(tot - vbar, 0.1 * tot, 1e-6) / q, start = new Array(q).fill(s0);
-    var best = model.maximise(start);
+    var hasKnown = groups.some(function (g) { return !!g.K; });
+    var scales = groups.map(function (g) {
+      var diagonal = 1;
+      if (g.K) { diagonal = 0; for (var r = 0; r < n; r++) diagonal += g.K[g.index[r] * g.levels + g.index[r]] / n; }
+      return s0 / diagonal;
+    });
+    function maximise(st, fixed, quick) {
+      fixed = fixed || [];
+      var best = model.maximise(st, fixed);
+      if (!hasKnown || quick) return best;
+      function tryStart(seed, face) {
+        var candidate = model.maximise(seed, face || fixed);
+        // Release artificial boundary constraints before checking joint convergence.
+        if (face) candidate = model.maximise(candidate.sigma2, fixed);
+        var gain = candidate.fit.ll - best.fit.ll, tol = 1e-12 * Math.max(1, Math.abs(best.fit.ll));
+        if (gain > tol || (Math.abs(gain) <= tol && candidate.converged && !best.converged)) best = candidate;
+      }
+      // Known matrices can create separated maxima. Deterministic scales and boundary
+      // faces are also used for nuisance fits, so profiles use the same search policy.
+      [0.01, 1, 100].forEach(function (factor) { tryStart(scales.map(function (x) { return x * factor; })); });
+      tryStart(new Array(q).fill(0));
+      for (var idx = 0; idx < q; idx++) {
+        if (fixed[idx] != null) continue;
+        var face = fixed.slice(); face[idx] = 0;
+        tryStart(scales, face);
+        var axis = fixed.slice();
+        for (var other = 0; other < q; other++) if (other !== idx && axis[other] == null) axis[other] = 0;
+        tryStart(scales.map(function (x) { return x * q; }), axis);
+      }
+      return best;
+    }
+    var best = maximise(start);
     var cur = best.fit, s = best.sigma2, Vb = cur.Vb, k;
     var ddf = test === "t" ? n - p : Infinity, alpha = 1 - level, crit = test === "t" ? qt(1 - alpha / 2, ddf) : qnorm(1 - alpha / 2);
     var out = { method: method, test: test, level: level, k: n, p: p, names: names, converged: best.converged, iterations: best.iterations, notes: notes };
@@ -366,7 +526,9 @@
     out.vcov = []; for (k = 0; k < p; k++) out.vcov.push(Array.from(Vb.slice(k * p, k * p + p)));
     out.ddf = test === "t" ? ddf : null;
     out.sigma2 = s.slice(); out.gradient = cur.grad.slice(); out.logLik = cur.ll;
-    var sumS = s.reduce(function (a3, b3) { return a3 + b3; }, 0);
+    // with a known correlation matrix the variance of a random effect is sigma2 * K[l,l]; use its average over the rows
+    var eff = groups.map(function (g0, idx) { if (!g0.K) return s[idx]; var t0 = 0; for (var r3 = 0; r3 < n; r3++) t0 += g0.K[g0.index[r3] * g0.levels + g0.index[r3]]; return s[idx] * t0 / n; });
+    var sumS = eff.reduce(function (a3, b3) { return a3 + b3; }, 0);
     // Fit statistics as metafor: parameters = coefficients + variance components
     var parms = p + q, kk = method === "REML" ? n - p : n;
     out.AIC = -2 * cur.ll + 2 * parms; out.BIC = -2 * cur.ll + parms * Math.log(kk);
@@ -380,7 +542,7 @@
     out.QE = { statistic: QE, df: n - p, p: pchisqUpper(QE, n - p) };
     var typ = (n - p) / trP;
     out.typicalVariance = typ; out.I2total = 100 * sumS / (sumS + typ);
-    out.terms = groups.map(function (g, idx) { return { name: g.name, columns: g.cols, levels: g.levels, sigma2: s[idx], sigma: Math.sqrt(s[idx]), I2: 100 * s[idx] / (sumS + typ), onBoundary: s[idx] <= 0 }; });
+    out.terms = groups.map(function (g, idx) { return { name: g.name, columns: g.cols, levels: g.levels, sigma2: s[idx], sigma: Math.sqrt(s[idx]), effectiveVariance: eff[idx], I2: 100 * eff[idx] / (sumS + typ), onBoundary: s[idx] <= 0, knownCorrelation: !!g.K }; });
     // Wald test of the moderators
     if (p > 1) {
       var m = p - 1, sub = new Float64Array(m * m); for (a = 1; a < p; a++) for (b = 1; b < p; b++) sub[(a - 1) * m + (b - 1)] = Vb[a * p + b];
@@ -391,24 +553,42 @@
       var pse = Math.sqrt(out.se[0] * out.se[0] + sumS);
       out.prediction = { lower: cur.beta[0] - crit * pse, upper: cur.beta[0] + crit * pse };
     }
-    // Profile-likelihood intervals of the variance components
+    // Profile-likelihood intervals of the variance components.
+    // Each interval is found with one warm-started fit per step (the multi-start search is for the main fit and for
+    // checking the answer); the two limits are then re-checked with the full search, and the whole interval is redone
+    // with the full search at every step only if a limit does not hold up. Same answer, a fraction of the fits.
     if (input.profile !== false) {
       var cut = qchisq(level, 1) / 2, llmax = cur.ll;
       out.terms.forEach(function (t, idx) {
-        var warm = s.slice();
-        var drop = function (val) { var fx = []; fx[idx] = val; var st = warm.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = model.maximise(st, fx); warm = r.sigma2.slice(); return llmax - r.fit.ll - cut; };
-        var lo, hi, f0 = s[idx] > 0 ? drop(0) : -cut;
-        if (s[idx] <= 0 || f0 < 0) lo = 0; else lo = root(drop, 0, s[idx], f0, -cut);
-        var up = Math.max(s[idx] * 2, typ * 0.5, 1e-4), fu = drop(up), tries = 0;
-        while (fu < 0 && tries < 60) { up *= 2; fu = drop(up); tries++; }
-        hi = fu < 0 ? Infinity : root(drop, Math.max(s[idx], 0), up, -cut, fu);
-        t.lower = lo; t.upper = hi; t.lowerAtBoundary = lo === 0;
+        function interval(quick) {
+          var warm = s.slice();
+          var drop = function (val) { var fx = []; fx[idx] = val; var st = warm.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = maximise(st, fx, quick); if (quick) warm = r.sigma2.slice(); return llmax - r.fit.ll - cut; };
+          var lo, hi, f0 = s[idx] > 0 ? drop(0) : -cut;
+          if (s[idx] <= 0 || f0 < 0) lo = 0; else lo = root(drop, 0, s[idx], f0, -cut);
+          var up = Math.max(s[idx] * 2, typ * 0.5 * scales[idx] / s0, 1e-4 * scales[idx] / s0), fu = drop(up), tries = 0;
+          while (fu < 0 && tries < 60) { up *= 2; fu = drop(up); tries++; }
+          hi = fu < 0 ? Infinity : root(drop, Math.max(s[idx], 0), up, -cut, fu);
+          return { lo: lo, hi: hi };
+        }
+        function holdsUp(iv) {
+          var chk = function (val) { var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = maximise(st, fx); return r.converged ? llmax - r.fit.ll - cut : NaN; };
+          var tol = 1e-7 * Math.max(1, cut);
+          if (!isFinite(iv.lo) || isNaN(iv.hi)) return false;
+          var lowerDrop = chk(iv.lo), upperDrop = isFinite(iv.hi) ? chk(iv.hi) : 0;
+          if (!isFinite(lowerDrop) || (iv.lo > 0 ? Math.abs(lowerDrop) > tol : lowerDrop > tol)) return false;
+          if (!isFinite(upperDrop) || Math.abs(upperDrop) > tol) return false;
+          return true;
+        }
+        var iv = interval(true);
+        if (!holdsUp(iv)) iv = interval(false);
+        if (!holdsUp(iv)) fail('Profile-likelihood interval for "' + t.name + '" failed validation after retry; no reliable interval can be reported. Disable profile intervals to inspect the point estimates.');
+        t.lower = iv.lo; t.upper = iv.hi; t.lowerAtBoundary = iv.lo === 0;
       });
     }
     // 2 * (maximum log-likelihood - profile log-likelihood with component idx held at val); for checks
     Object.defineProperty(out, "profileDeviance", { enumerable: false, value: function (idx, val) {
       var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val;
-      return 2 * (cur.ll - model.maximise(st, fx).fit.ll);
+      return 2 * (cur.ll - maximise(st, fx).fit.ll);
     } });
     return out;
   }
@@ -416,7 +596,18 @@
   /* Log-likelihood and gradient at given variance components (used by the tests). */
   function logLikAt(input, sigma2) {
     var terms = expandTerms(input.terms), n = input.yi.length;
-    var groups = terms.map(function (t) { var map = Object.create(null), index = new Int32Array(n), c = 0; for (var r = 0; r < n; r++) { var key = t.cols.map(function (cl) { return String(input.columns[cl][r]); }).join("\u0000"); if (map[key] == null) map[key] = c++; index[r] = map[key]; } return { index: index, levels: c }; });
+    validateKnownNames(input.R, terms);
+    var groups = terms.map(function (t) {
+      var map = Object.create(null), index = new Int32Array(n), labels = [];
+      for (var r = 0; r < n; r++) {
+        var key = t.cols.map(function (cl) { return String(input.columns[cl][r]); }).join("\u0000");
+        if (map[key] == null) { map[key] = labels.length; labels.push(key); }
+        index[r] = map[key];
+      }
+      var grp = { index: index, levels: labels.length };
+      if (input.R && input.R[t.name] != null) grp.K = knownMatrix(t.name, input.R[t.name], labels, t.cols.length);
+      return grp;
+    });
     var modNames = input.mods ? Object.keys(input.mods) : [], X = input.yi.map(function (_, i) { return [1].concat(modNames.map(function (m) { return input.mods[m][i]; })); });
     var e = makeModel(input.yi, input.vi, X, groups, input.method || "REML").evaluate(sigma2, true);
     return { logLik: e.ll, gradient: e.grad };
