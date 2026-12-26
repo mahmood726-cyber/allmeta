@@ -124,6 +124,7 @@
         <button type="button" id="btn-download-md" class="ghost">Download .md</button>
         <button type="button" id="btn-clear" class="ghost">Clear all</button>
       </div>
+      <p id="save-note" role="alert" style="margin:0.4rem 0;color:#b42318;font-weight:600"></p>
       <div class="note">PROSPERO's online form has its own validation — this app generates clean, copy-paste-ready text for each field. Save to your computer first; PROSPERO doesn't auto-save mid-submission.</div>
     </section>
 
@@ -205,7 +206,14 @@
     }
 
     function buildPreview() {
-      var s = readState();
+      var s = readState(), note = "";
+      showPreview(s);
+      try { localStorage.setItem(LS_KEY, JSON.stringify(s)); }
+      catch (_) { note = "Not saved: this browser's storage is full or blocked. Download the Markdown before you leave the page."; }
+      document.getElementById("save-note").textContent = note;
+    }
+
+    function showPreview(s) {
       var html = "";
       for (var i = 0; i < FIELDS.length; i++) {
         var v = (s[FIELDS[i][0]] || "").trim();
@@ -216,7 +224,6 @@
         html += '\n\n';
       }
       document.getElementById("preview").innerHTML = html;
-      try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (_) {}
     }
 
     function buildMarkdown() {
@@ -286,6 +293,15 @@
       if (raw) writeState(JSON.parse(raw));
     } catch (_) {}
     buildPreview();
+
+    // The form is also open in another tab: show what was typed there, or the next key here would put
+    // the old text back.
+    window.addEventListener("storage", function (e) {
+      if (e.key !== LS_KEY || !e.newValue) return;
+      if (document.getElementById("save-note").textContent) return;   // this tab's text could not be saved: it is the only copy
+      try { writeState(JSON.parse(e.newValue)); } catch (_) { return; }
+      showPreview(readState());
+    });
 
     window.__almProspero = function () { return { state: readState(), markdown: buildMarkdown() }; };
   })();
