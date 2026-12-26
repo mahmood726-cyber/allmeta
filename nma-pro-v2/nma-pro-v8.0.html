@@ -12065,7 +12065,7 @@ showLoading(`Running ${method} analysis...`,40);
 await new Promise(r=>setTimeout(r,100));
 try{
 const container=document.getElementById('advancedResultsContainer');
-let result,html='';
+let result,html='',rendered=false;// rendered: the case has already filled the panel (and drawn its plot in it)
 switch(method){
 case 'threshold':{
 result=ThresholdAnalysis.analyze(AppState.results,1.0,AppState.effectMeasure||'OR');
@@ -12830,7 +12830,7 @@ html+='<td>'+(r.disagrees?'<span class="text-danger font-semibold">Disagree</spa
 html+='</tbody></table></div>';
 html+='<div id="directVsNetScatter" class="plot-container mt-4" style="height:400px;"></div>';
 html+='<p class="text-xs text-secondary mt-2">Direct = inverse-variance FE pairwise MA. Network = NMA estimate. Agreement test: Wald z-test of difference (Dias et al. 2010).</p>';
-container.innerHTML=html;
+container.innerHTML=html;rendered=true;
 // Scatter plot
 try{
 const _xd=result.rows.map(r=>_dvnIsRatio?Math.exp(r.direct.estimate):r.direct.estimate);
@@ -12856,7 +12856,7 @@ html='<h4 class="font-semibold mb-2">Treatment Timeline</h4>';
 html+='<div class="alert alert--info mb-3"><div class="alert__text">Evidence spans '+result.minYear+' to '+result.maxYear+'. '+result.traces.length+' treatments across '+AppState.studies.filter(s=>s.year&&Number.isFinite(s.year)).length+' studies. Bubble size = sample size.</div></div>';
 html+='<div id="timelinePlotContainer" class="plot-container" style="height:'+Math.max(350,result.treatments.length*35+80)+'px;"></div>';
 html+='<p class="text-xs text-secondary mt-2">Treatment timeline visualization. Each bubble represents a study involving that treatment. Size proportional to total sample size.</p>';
-container.innerHTML=html;
+container.innerHTML=html;rendered=true;
 try{
 const _tc=getThemeColors();
 Plotly.newPlot('timelinePlotContainer',result.traces,{
@@ -12878,7 +12878,7 @@ html+='<div class="alert alert--info mb-3"><div class="alert__text">'+Security.e
 html+='<div class="stat-grid mb-4"><div class="stat-card"><div class="stat-card__value">'+result.growth.yearSpan+'</div><div class="stat-card__label">Year Span</div></div><div class="stat-card"><div class="stat-card__value">'+result.growth.studiesPerYear.toFixed(1)+'</div><div class="stat-card__label">Studies/Year</div></div><div class="stat-card"><div class="stat-card__value">'+(result.snapshots[result.snapshots.length-1].density*100).toFixed(0)+'%</div><div class="stat-card__label">Final Density</div></div></div>';
 html+='<div id="netEvolutionPlot" class="plot-container" style="height:400px;"></div>';
 html+='<p class="text-xs text-secondary mt-2">Network evolution showing cumulative growth of studies, treatments, and comparisons. Density = proportion of possible comparisons observed.</p>';
-container.innerHTML=html;
+container.innerHTML=html;rendered=true;
 try{
 const _ec=getThemeColors();
 const _sn=result.snapshots;
@@ -12902,7 +12902,7 @@ case 'gapmap':{
 result=EvidenceGapMap.analyze(AppState.studies,AppState.results);
 if(!result){html='<h4 class="font-semibold mb-2">Evidence Gap Map</h4><p class="text-secondary">Run analysis first.</p>';break}
 html='';
-container.innerHTML=html;
+container.innerHTML=html;rendered=true;
 renderEvidenceGapMap(result);
 recordAudit('evidence_gap_map',{nGaps:result.nGaps,totalPairs:result.totalPairs});
 break}
@@ -12910,7 +12910,7 @@ case 'robtraffic':{
 result=RoBTrafficLight.generate(AppState.studies);
 if(!result){html='<h4 class="font-semibold mb-2">ROB Traffic Light</h4><p class="text-secondary">No studies loaded.</p>';break}
 html='';
-container.innerHTML=html;
+container.innerHTML=html;rendered=true;
 renderRoBTrafficLight(result);
 recordAudit('rob_traffic_light',{applicable:result.applicable,nStudies:result.studies?.length??0});
 break}
@@ -12918,7 +12918,7 @@ case 'samplesize':{
 result=SampleSizeConclusive.analyze(AppState.results,AppState.ranking);
 if(!result||!result.applicable){html='<h4 class="font-semibold mb-2">Sample Size for Conclusiveness</h4><p class="text-secondary">'+(result?.message??'Run analysis first.')+'</p>';break}
 html='';
-container.innerHTML=html;
+container.innerHTML=html;rendered=true;
 renderSampleSizeConclusive(result);
 recordAudit('sample_size_conclusive',{nNeedMore:result.needMore.length,allConclusive:result.allConclusive});
 break}
@@ -13005,7 +13005,7 @@ html+='<tr><td>'+Security.escapeHtml(c.treatment)+'</td><td class="font-mono tex
 });
 html+='</tbody></table></div>';
 html+='<p class="text-xs text-secondary mt-2">Ref: Chaimani et al., BMJ 2013; PRISMA-NMA extension (Hutton et al., Ann Int Med 2015)</p>';
-container.innerHTML=html;
+container.innerHTML=html;rendered=true;
 try{Plotly.newPlot('indirectPropPlotContainer',ipTraces,ipLayout,{responsive:true})}catch(e){void 0}
 recordAudit('indirect_proportion',{nComparisons:result.comparisons.length,nMostlyDirect:result.nMostlyDirect,nMostlyIndirect:result.nMostlyIndirect});
 break}
@@ -13027,7 +13027,7 @@ html+='<tr><td>'+Security.escapeHtml(m.study)+'</td><td class="font-mono text-ri
 html+='</tbody></table></div>';
 }
 html+='<p class="text-xs text-secondary mt-2">Ref: Veroniki et al., Stat Med 2016; Noma et al., J Biopharm Stat 2020</p>';
-container.innerHTML=html;
+container.innerHTML=html;rendered=true;
 try{Plotly.newPlot('exclusionHeatmapContainer',[eiTrace],eiLayout,{responsive:true})}catch(e){void 0}
 recordAudit('exclusion_impact',{nStudies:result.matrix.length,nInfluential:result.nInfluential});
 break}
@@ -13070,14 +13070,14 @@ html+='<tr><td>'+Security.escapeHtml(covLabels[b.covariate]??b.covariate)+'</td>
 html+='</tbody></table></div>';
 html+='<p class="text-xs text-secondary mt-2">Bubble size = R2 (larger = stronger association). Green = positive slope, red = negative. Gold border = R2 &gt; 0.3.</p>';
 html+='<p class="text-xs text-secondary mt-1">Ref: Baker et al., Res Synth Methods 2009; Salanti et al., Stat Med 2011</p>';
-container.innerHTML=html;
+container.innerHTML=html;rendered=true;
 try{Plotly.newPlot('metaRegBubblePlotContainer',[mrTrace],mrLayout,{responsive:true})}catch(e){void 0}
 recordAudit('meta_reg_matrix',{nBubbles:result.bubbles.length,nSignificant:result.nSignificant,covariates:result.covariates});
 break}
 default:
 html=`<p class="text-secondary">Unknown method: ${Security.escapeHtml(method)}</p>`;
 }
-container.innerHTML=html;
+if(!rendered)container.innerHTML=html;
 refreshPostAnalysisSynthesis('advanced_'+String(method||''),true);
 hideLoading();
 switchTab('advanced');
