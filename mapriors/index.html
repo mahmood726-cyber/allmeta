@@ -2155,7 +2155,7 @@ let ocWorkerAbort = false;
 function runOCSimulation() {
   if (!mapResult) return;
   ocWorkerAbort = false;
-  const r = mapResult;
+  const r = { ...mapResult, patientSD: ocPatientSD() };   // the data the run starts with
   const isBin = r.type === 'binary';
   const nCtrlRaw = parseInt(document.getElementById('ocNCtrl').value);
   const nCtrl = isFinite(nCtrlRaw) ? nCtrlRaw : 50;
@@ -2322,7 +2322,7 @@ function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, thresh
 function runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrlMean, trueDelta, r, threshold, lowerBetter = true) {
   // Patient SD of the historical studies, as in the ESS (root mean SD^2). It was sqrt(mean(SD^2 / n) * mean(n)),
   // which exceeds the SD whenever the studies differ in size (four studies with SD 88 gave 191).
-  const avgSD = ocPatientSD();
+  const avgSD = Number.isFinite(r.patientSD) ? r.patientSD : ocPatientSD();   // of the table when the run started
 
   // Generate data
   let sumCtrl = 0, sumTrt = 0;
@@ -2394,7 +2394,7 @@ function finishOC(results) {
   document.getElementById('ocProgress').style.display = 'none';
 
   if (!results) {
-    document.getElementById('ocStatus').textContent = 'Simulation cancelled.';
+    document.getElementById('ocStatus').textContent = 'Simulation cancelled: the data or the settings changed while it was running.';
     return;
   }
 
@@ -2449,7 +2449,7 @@ function finishOC(results) {
 function runPowerCurve() {
   if (!mapResult) return;
   ocWorkerAbort = false;
-  const r = mapResult;
+  const r = { ...mapResult, patientSD: ocPatientSD() };   // the data the curve starts with
   const isBin = r.type === 'binary';
   const nCtrlR2 = parseInt(document.getElementById('ocNCtrl').value);
   const nCtrl = isFinite(nCtrlR2) ? nCtrlR2 : 50;
@@ -2519,7 +2519,7 @@ function finishPowerCurve(effects, powerMap, powerVague) {
   document.getElementById('ocProgress').style.display = 'none';
 
   if (!effects) {
-    document.getElementById('ocStatus').textContent = 'Power curve cancelled.';
+    document.getElementById('ocStatus').textContent = 'Power curve cancelled: the data or the settings changed while it was running.';
     return;
   }
 
@@ -3794,16 +3794,38 @@ function pdcBinaryPredictive(mu, se, x, n) {
   const mean = m1 / total, sd = Math.sqrt(Math.max(0, m2 / total - mean * mean) + sampling / total / n);
   return { tail: Math.min(1, 2 * Math.min(le, ge) / total), resid: (x / n - mean) / sd };
 }
+// log of the prior predictive probability of x events in n patients when logit(p) ~ N(mu, v), without the binomial
+// coefficient (it cancels between two priors): log of the integral of p^x (1-p)^(n-x) over that normal. The integrand is
+// log-concave, so the integral runs over the stretch around its mode where it is above exp(-45) of the maximum.
+function pdcLogMarginal(mu, v, x, n) {
+  const f = th => -x * Math.log1p(Math.exp(-th)) - (n - x) * (th > 700 ? th : Math.log1p(Math.exp(th))) - (th - mu) ** 2 / (2 * v);
+  // mode: the root of the decreasing derivative x - n p - (th - mu)/v, between mu and mu + v (x - n p) at its extremes
+  let lo = mu - v * (n - x) - 1, hi = mu + v * x + 1;
+  for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (x - n / (1 + Math.exp(-m)) - (m - mu) / v > 0) lo = m; else hi = m; }
+  const mode = (lo + hi) / 2, top = f(mode), p = 1 / (1 + Math.exp(-mode)), scale = 1 / Math.sqrt(n * p * (1 - p) + 1 / v);
+  const edge = dir => { let near = 0, far = scale; while (f(mode + dir * far) - top > -45) { near = far; far *= 2; }
+    for (let i = 0; i < 40; i++) { const m = (near + far) / 2; if (f(mode + dir * m) - top > -45) near = m; else far = m; } return mode + dir * far; };
+  const a = edge(-1), b = edge(1), G = 4000, h = (b - a) / G;
+  let s = 0;
+  for (let i = 0; i <= G; i++) s += (i === 0 || i === G ? 1 : i % 2 ? 4 : 2) * Math.exp(f(a + i * h) - top);
+  return top + Math.log(s * h / 3) - 0.5 * Math.log(2 * Math.PI * v);
+}
 function runPDC() {
   if (!mapResult) return;
   const r = mapResult;
   const isBin = r.type === 'binary';
+  const refuse = why => { document.getElementById('pdcContent').textContent = 'Not checked: ' + why; };
 
-  const obsRaw = parseFloat(document.getElementById('pdcObserved').value);
-  if (!isFinite(obsRaw)) return;
-
-  const newN = parseInt(document.getElementById('pdcNewN').value) || 50;
-  if (newN < 1) { document.getElementById('pdcContent').textContent = 'Not checked: the new trial needs at least 1 patient.'; return; }
+  // Read as written: parseInt took "1e3" as 1 patient, 10.9 as 10, and a blank or 0 as 50.
+  const obsRead = readCell(document.getElementById('pdcObserved').value.trim(), false);
+  if (obsRead.why) return refuse('the observed value ' + obsRead.why + '.');
+  const obsRaw = obsRead.v;
+  if (isBin && !(obsRaw >= 0 && obsRaw <= 1)) return refuse('the observed rate must be between 0 and 1.');
+  const nRead = readCell(document.getElementById('pdcNewN').value.trim(), true);
+  const newN = nRead.v;
+  if (newN < 1 || /is negative$/.test(nRead.why || '')) return refuse('the new trial needs at least 1 patient.');
+  if (nRead.why) return refuse('the size of the new trial ' + nRead.why + '.');
+  const events = isBin ? Math.round(obsRaw * newN) : NaN;   // the whole number of events nearest to the observed rate
 
   let obs_logit, obs_display;
   if (isBin) {
@@ -3819,8 +3841,8 @@ function runPDC() {
   // distribution of that estimate (Box 1980): between-trial spread of the MAP prior plus sampling error. Comparing the
   // estimate with the MAP prior alone called 4 events in 10 patients a strong conflict with a historical rate of 18%.
   // Under a mixture model: what posterior weight would the MAP component get?
-  // P(MAP | data) proportional to w * N(obs | MAP_mu, MAP_var + se_new^2)
-  // P(vague | data) proportional to (1-w) * N(obs | vague_mu, vague_var + se_new^2)
+  // P(MAP | data) proportional to w * m(data | MAP), P(vague | data) to (1-w) * m(data | vague), with m the prior
+  // predictive probability: binomial for events, N(obs | mu, var + se_new^2) for a mean.
   const vague_var = isBin ? 100 : parseFloat(r.vague_se) ** 2;
   let se_new_sq;
   if (isBin) {
@@ -3830,20 +3852,21 @@ function runPDC() {
     const avg_sd = Math.sqrt(studies.reduce((s, st) => s + st.sd * st.sd, 0) / r.k);
     se_new_sq = (avg_sd * avg_sd) / newN;
   }
-  const lik_map = normalPDF(obs_logit, r.map_mu, Math.sqrt(r.map_var + se_new_sq));
-  const lik_vague = normalPDF(obs_logit, r.vague_mu, Math.sqrt(vague_var + se_new_sq));
   const pred_se = Math.sqrt(r.map_var + se_new_sq);
   const dev = Math.abs(obs_logit - r.map_mu);
 
   // ---- Tail probability (prior predictive, two-sided) and standardized residual ----
-  const pred = isBin && newN <= 10000 ? pdcBinaryPredictive(r.map_mu, r.map_se, Math.round(Math.max(0, Math.min(1, obsRaw)) * newN), newN)
+  const pred = isBin && newN <= 10000 ? pdcBinaryPredictive(r.map_mu, r.map_se, events, newN)
     : { tail: 2 * normalCDF(-dev / pred_se), resid: (obs_logit - r.map_mu) / pred_se };
   const tailProb = pred.tail, bayesPval = pred.tail, standardizedResid = pred.resid;
 
   // ---- Box's conflict measure: -2 [log m(y_new | MAP) - log m(y_new | vague)]; positive = MAP predicts worse ----
-  const minus2log = (m, v) => Math.log(v) + (obs_logit - m) ** 2 / v;   // up to a constant that cancels
-  const boxMeasure = minus2log(r.map_mu, r.map_var + se_new_sq) - minus2log(r.vague_mu, vague_var + se_new_sq);
-  const postW_map = (r.w * lik_map) / (r.w * lik_map + (1 - r.w) * lik_vague);
+  // A binary endpoint uses the binomial probability of the events. The normal curve of the observed logit is far off near
+  // 0% and 100%: 0 events in 25 patients gave 3.4 and a MAP weight of 42% where the binomial gives 7.6 and 8%.
+  const minus2log = (m, v) => isBin ? -2 * pdcLogMarginal(m, v, events, newN)
+    : Math.log(v + se_new_sq) + (obs_logit - m) ** 2 / (v + se_new_sq);   // up to a constant that cancels
+  const boxMeasure = minus2log(r.map_mu, r.map_var) - minus2log(r.vague_mu, vague_var);
+  const postW_map = r.w <= 0 ? 0 : r.w >= 1 ? 1 : 1 / (1 + (1 - r.w) / r.w * Math.exp(boxMeasure / 2));
 
   // Traffic light
   let lightClass, lightLabel, lightDesc;
@@ -3863,6 +3886,7 @@ function runPDC() {
 
   let html = '<div style="margin-top:12px">';
   html += '<p style="font-size:0.95rem"><span class="traffic-light ' + lightClass + '"></span><strong>' + lightLabel + '</strong></p>';
+  if (isBin) html += '<p style="font-size:0.85rem;color:var(--text-muted)">Checked as ' + events + ' event' + (events === 1 ? '' : 's') + ' in ' + newN + ' patient' + (newN === 1 ? '' : 's') + ' (' + (100 * events / newN).toFixed(1) + '%).</p>';
 
   // Multi-measure diagnostic table
   html += '<table class="oc-table" style="margin:12px 0">';
@@ -4552,7 +4576,7 @@ exportRCode=function(){if(!mapResult?.engine)return quickExportRCode();engineDow
 exportReport=function(){if(!mapResult?.engine)return quickExportReport();const r=mapResult;let csv='distribution,mean,sd,lower,upper,moment_ess,morita,elir\n';for(const[name,m]of[['MAP',r.mixture],['Robust',r.robustMixture]]){let s=MAPEngine.summary(m),a=(1-r.confLevel)/2;csv+=[name,s.mean,s.sd,MAPEngine.qmix(m,a),MAPEngine.qmix(m,1-a),...['moment','morita','elir'].map(method=>MAPEngine.ess(m,method))].join(',')+'\n';}csv+='\nfamily,w,a,b,m,s\n';for(const m of[r.mixture,r.robustMixture])for(const c of m.comps)csv+=[m.family,c.w,c.a??'',c.b??'',c.m??'',c.s??''].join(',')+'\n';engineDownload('map_prior_results.csv',csv,'text/csv');};
 generateRegulatoryReport=function(){if(!mapResult?.engine)return quickRegulatoryReport();const r=mapResult;let html='<!doctype html><meta charset="utf-8"><title>MAP prior model report</title><h1>MAP prior model report</h1>'+engineSummaryHTML()+engineESSHTML()+'<h2>Historical studies</h2><pre>'+escapeHtml(JSON.stringify(studies,null,2))+'</pre><h2>Mixture components</h2><pre>'+escapeHtml(JSON.stringify({MAP:r.mixture,robust:r.robustMixture},null,2))+'</pre><h2>Supplementary design tools (normal approximations)</h2>'+document.getElementById('comparisonContent').innerHTML+document.getElementById('sampleSizeContent').innerHTML+'<h2>R appendix: same data and priors</h2><pre>'+escapeHtml(MAPEngine.exportR(r.settings,r.w_vague,MAPEngine.summary(r.mixture).mean))+'</pre>';engineDownload('map_prior_report.html',html,'text/html');};
 const engineOriginalSync=sync;
-sync=function(){if(engineWorker){engineWorker.terminate();engineWorker=null;document.getElementById('runBtn').textContent='Derive MAP Prior';}engineOriginalSync();engineCache=null;mapResult=null;document.getElementById('results').style.display='none';};
+sync=function(){if(engineWorker){engineWorker.terminate();engineWorker=null;document.getElementById('runBtn').textContent='Derive MAP Prior';}engineOriginalSync();ocWorkerAbort=true;engineCache=null;mapResult=null;document.getElementById('results').style.display='none';};
 /* ==== End MAPEngine UI integration ==== */
 autoLoadDemo();
 
