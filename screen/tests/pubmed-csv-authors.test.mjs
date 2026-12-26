@@ -14,6 +14,9 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const start = html.indexOf('    function clean('), end = html.indexOf('    function addRecords(');
 assert.ok(start > 0 && end > start, 'import markers');
 const ctx = vm.createContext({ csvRows: W.csvRows });
+// The page's reader uses window.AlmCitationImport from the shared module, loaded before it.
+ctx.window = ctx;
+vm.runInContext(readFileSync(new URL('../../shared/citation-import.js', import.meta.url), 'utf8'), ctx);
 vm.runInContext('var LS_KEY = "screen-v1"; var W = { normalize: function (rec) { return rec; }, csvRows: csvRows };\n' + html.slice(start, end) + '\nthis.detectAndParse = detectAndParse; this.dedupCore = dedupCore;', ctx);
 
 const HEAD = 'PMID,Title,Authors,Citation,First Author,Journal/Book,Publication Year,Create Date,PMCID,NIHMS ID,DOI\r\n';
