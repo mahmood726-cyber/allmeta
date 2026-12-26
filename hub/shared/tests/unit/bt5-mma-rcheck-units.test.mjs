@@ -53,3 +53,10 @@ test('effects with SEs below 0.5: tolerances unchanged', () => {
   assert.match(script, /pm\$tau2, 1e-6\)/);
   assert.match(script, /threshold = 1e-12, maxiter = 10000\)/);
 });
+test('one very imprecise study does not loosen the check: the tolerance follows the precise studies', () => {
+  for (const [M, details] of [['PM', false], ['REML', true], ['DL', true]]) {
+    const st = state([1.2, 1.9, 0.7, 1.4, 30], [0.21, 0.18, 0.3, 0.25, 400], M, details), script = ctx.AlmRCheck.buildScript(st);
+    assert.ok(tolOf(script, M + ' tau^2', st.re.tau2) < 5e-5, `${M} tau^2 tolerance ${tolOf(script, M + ' tau^2', st.re.tau2)}, tau^2 ${st.re.tau2}`);
+    assert.ok(tolOf(script, M + ' estimate', 1.4) < 5e-5, M);
+  }
+});

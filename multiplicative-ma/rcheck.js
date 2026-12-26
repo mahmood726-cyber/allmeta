@@ -143,12 +143,13 @@
   function isDefault(o) { return !o || (o.method === "PM" && o.test === "z" && !o.details); }
   // Tolerances follow the units of the data. The page's normal quantile is good to about 1.6e-9, so a z limit differs
   // from R's by up to 1.6e-9 x SE: with a fixed 1e-9 every fixed-effect SE above 0.63 (mmHg, days, money) was printed
-  // as MISMATCH although page and R agree to 9 digits. U = twice the largest total standard deviation of a study,
+  // as MISMATCH although page and R agree to 9 digits. U = twice the SMALLEST total standard deviation of a study
+  // (no additive-model SE can exceed it; with the largest, one study with SE 400 let a tau^2 of 0.6 pass for 0.13),
   // never below 1: for effects on a log or standardised scale the script is unchanged. tau^2 tolerances take U^2, and
   // so do metafor's own absolute stopping rules.
   function unitOf(s) {
-    var m = 0, t2 = Math.max(0, (s.page.pm && s.page.pm.tau2) || 0, (s.re && s.re.tau2) || 0);
-    s.sei.forEach(function (x) { if (x > m) m = x; });
+    var m = Infinity, t2 = Math.max(0, (s.page.pm && s.page.pm.tau2) || 0, (s.re && s.re.tau2) || 0);
+    s.sei.forEach(function (x) { if (x < m) m = x; });
     var U = 2 * Math.sqrt(m * m + t2);
     return U > 1 && isFinite(U * U) ? U : 1;
   }
