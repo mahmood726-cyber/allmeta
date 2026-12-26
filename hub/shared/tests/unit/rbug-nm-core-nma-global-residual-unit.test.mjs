@@ -59,3 +59,13 @@ test('the plot says which rule it uses', () => {
   assert.match(svg, /standardised residual/i);
   assert.match(svg, /1\.96/);
 });
+
+test('the printed z stands to the right of every point, also when the largest residual is positive', () => {
+  for (const sign of [1, -1]) {
+    const svg = draw(rows.map(([a, b, y, se]) => [a, b, sign * y, se]), 1);
+    const right = Math.max(...xs(svg)) + 4;
+    // the label ends at x (text-anchor end) and is at most 11 characters of 10 px type, about 5 px each
+    const labels = [...svg.matchAll(/<text x="([\d.]+)"[^>]*>z = ([^<]*)/g)].map(m => +m[1] - 5 * (4 + m[2].length));
+    assert.ok(labels.length && Math.min(...labels) > right, `label starts at ${Math.min(...labels)}, points reach ${right}`);
+  }
+});
