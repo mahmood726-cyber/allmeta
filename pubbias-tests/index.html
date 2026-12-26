@@ -558,7 +558,7 @@
       return k < 10 ? ' — but only k = ' + k + ' studies: asymmetry tests are unreliable with fewer than 10 studies (Sterne 2011)' : '';
     }
 
-    // Strict line parser: every non-blank line must hold exactly `names.length` numbers, optionally preceded by a
+    // Strict line parser: every non-blank line must hold exactly `names.length` numbers, optionally preceded or followed by a
     // non-numeric label (fields separated by comma, semicolon or tab; whitespace only when none of those is present).
     // Any other line is reported with its line number and the analysis is refused: rows are never dropped silently.
     // (Previously every numeric token was kept, so "Aronson 1948, -0.889, 0.571" read te=1948, se=-0.889 and the
@@ -570,7 +570,12 @@
         var line = lines[i].trim();
         if (!line) continue;
         var fields = (/[,;\t]/.test(line) ? line.split(/\s*[,;\t]\s*/) : line.split(/\s+/)).map(function (f) { return f.trim(); });
-        if (fields.length === names.length + 1 && !num.test(fields[0])) fields = fields.slice(1);
+        // A label may lead ("Smith 2020, 0.25, 0.08") or trail ("0.25, 0.08, Smith 2020", the text the shared bus's
+        // "Load from bus" writes); with numbers at both ends the line stays refused rather than guessed.
+        if (fields.length === names.length + 1) {
+          if (!num.test(fields[0])) fields = fields.slice(1);
+          else if (!num.test(fields[fields.length - 1])) fields = fields.slice(0, -1);
+        }
         var msg = null;
         if (fields.length !== names.length) msg = 'expected ' + names.length + ' numbers (' + names.join(', ') + '), optionally after a label, but found ' + fields.length + ' fields';
         else {
