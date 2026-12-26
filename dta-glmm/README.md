@@ -103,6 +103,17 @@ Browser checks: `hub/shared/tests/dta-glmm.spec.mjs` (8 tests) and `dta-glmm-a11
 4. glmer cannot integrate the two random effects more exactly than Laplace; the page offers
    5 x 5, 9 x 9 and 15 x 15 points.
 
+## Publication-bias sensitivity analysis
+
+Panel "Publication bias: what if studies are missing?" (`copas-t.js`, `copas-t-panel.js`, `copas-t-worker.js`): the
+sensitivity analysis of Hu, Zhou, Zhou and Hattori (Stat Med 2026, doi:10.1002/sim.70465) for this page's model. The user
+chooses the share p of all studies that was published; publication depends on the t-statistic of logit sensitivity,
+logit specificity or their sum (Copas t-statistic selection function). At p = 1 the row is the page's own fit. The
+selection slope is searched between 0 and 2. The probability of selection is summed over all possible tables (counts
+of margins above 150 are thinned by a rule checked against the full sum); the paper uses a normal approximation there.
+Every study must report both groups. The likelihood can have several peaks: the highest found is shown and others within
+2 log-likelihood units are named. Checks, simulation and limits: `validation/dta-copas-t/RESULTS.md`.
+
 ## Not covered
 
 Covariates (bivariate meta-regression), several thresholds per study, comparison of two tests,
