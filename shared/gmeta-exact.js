@@ -21,7 +21,7 @@
   var Pima = global.AlmPima || (isNode ? require("./pima.js") : null);
   var Rate = global.AlmRateGlmm || (isNode ? require("./rate-glmm.js") : null);
   var qnorm = Rate._dist.qnorm, pnormUpper = Rate._dist.pnormUpper, lgamma = Rate._dist.lgamma;
-  var zeroin = Pima.zeroin, ONE_MINUS = 1 - Math.pow(0.1, 12);
+  var zeroin = Pima.zeroin, TINY = 1e-300;
   function pnorm(z) { return pnormUpper(-z); }
   function uniroot(f, lo, hi, tol) {
     var flo = f(lo), fhi = f(hi);
@@ -46,6 +46,12 @@
     // upper tail P(X > x) summed directly, smallest terms first: 1 - P(X <= x) loses the whole value once the tail
     // is below 1e-16 and can come out negative, which then has no normal quantile
     for (i = r.hi; i > x && i >= r.lo; i--) c += r.p[i - r.lo];
+    return Math.min(1, c + d / 2);
+  }
+  // 1 - midp, also summed directly: P(X < x) + P(X = x) / 2
+  function midpLower(x, N, M, t, odds) {
+    var r = fnch(N, M, t, odds), c = 0, i, d = x < r.lo || x > r.hi ? 0 : r.p[x - r.lo];
+    for (i = r.lo; i < x && i <= r.hi; i++) c += r.p[i - r.lo];
     return Math.min(1, c + d / 2);
   }
 
@@ -244,12 +250,17 @@
     })(j);
     function make(adj) {
       return function (th) {
-        var z = 0, i, ff;
+        var z = 0, i, ff, low;
         for (i = 0; i < K; i++) {
           ff = midp(x[i], n[i], m[i], tt[i], th);
-          if (adj) ff = adjustBeta(ff, n[i], est.ptHat[i], m[i], est.pcHat[i]);
-          ff = ff < ONE_MINUS ? ff : ONE_MINUS;
-          z += w[i] * qnorm(ff);
+          // The quantile comes from the smaller tail. A value next to 1 was capped at 1 - 1e-12 while a value next to 0
+          // was not, so of two exactly opposite studies one counted more (0/1000 v 100/1000 and the reverse gave OR 3.5,
+          // p = 0.0008; it is 1). The two-sided bound of 1e-300 only keeps the quantile finite.
+          low = ff > 0.5;
+          if (low) ff = midpLower(x[i], n[i], m[i], tt[i], th);
+          // the beta correction is symmetric about 1/2; its shape is that of the half the value lies in
+          if (adj) ff = low ? adjustBeta(ff, m[i], est.pcHat[i], n[i], est.ptHat[i]) : adjustBeta(ff, n[i], est.ptHat[i], m[i], est.pcHat[i]);
+          z += w[i] * (low ? -1 : 1) * qnorm(Math.max(ff, TINY));
         }
         return pnorm(z / sw2);
       };
