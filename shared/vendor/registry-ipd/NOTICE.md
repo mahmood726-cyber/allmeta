@@ -1,6 +1,6 @@
 # Vendored: registry-ipd engine
 
-`engine.js` and `examples.js` are vendored **verbatim** (offline, no CDN) from
+`engine.js` and `examples.js` are vendored (offline, no CDN) from
 the **registry-ipd** project — *Registry-Native Pseudo-IPD Reconstructor*
 (reconstructs pseudo individual-patient survival data from ClinicalTrials.gov /
 AACT structured summary tables, **without digitizing a Kaplan–Meier figure**).
@@ -17,5 +17,11 @@ AACT structured summary tables, **without digitizing a Kaplan–Meier figure**).
   reuse beats re-implementation. The allmeta app `registry-survival/` is a thin,
   honest UI over this engine.
 
-Do not edit these files in place — re-copy from the upstream project if it
-updates, so provenance stays intact.
+**Local change (26 December 2026):** `guyotCore()` in `engine.js` was written
+again from the equations of Guyot et al. 2012, because the terms of the R code
+published with that paper are not stated. It gives the same patients as before,
+except when two at-risk times fall before the same curve point. There the old
+function could lose events and take seconds; the later at-risk number is now used.
+
+Do not edit anything else in place. When copying a newer version from the
+upstream project, keep this change unless upstream has it.

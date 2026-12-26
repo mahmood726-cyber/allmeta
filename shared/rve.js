@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Ported in part or in full from: robumeta 2.1 (GPL-2 only).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* shared/rve.js — Robust Variance Estimation (Hedges, Tipton, Johnson 2010)
  *
  * Closes a methodological gap vs robumeta / clubSandwich: when effect sizes
@@ -35,7 +39,7 @@
  * is binary64 (e.g. macOS arm64) R's sum()/mean() round differently, and under
  * a non-C collation R orders character cluster labels differently, so results
  * there can differ from this engine at the 1e-9 level.
- * CR2 needs shared/rve-eigen.js (R's LAPACK DSYEVR/DGEEV via WebAssembly).
+ * CR2 needs shared/rve-eigen.js (LAPACK's DSYEVR/DGEEV, which R calls, via WebAssembly).
  * Browser checks: hub/shared/tests/rve-meta-wasm-render.spec.mjs (rendered
  * page, multi-row clusters, R fixture) and rve-meta-cr2-parity.spec.mjs.
  *
@@ -123,7 +127,7 @@
   }
 
   // Symmetric eigendecomposition via cyclic Jacobi rotations (Numerical Recipes
-  // formulation). Not used by the CR2 fit (which calls R's LAPACK through
+  // formulation). Not used by the CR2 fit (which calls LAPACK through
   // rve-eigen.js); kept for rve-extras.js's condition number. Returns
   // { values: [...], vectors } where vectors[i][c] is component i of eigvec c.
   function symEig(Ain) {

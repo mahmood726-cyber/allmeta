@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Ported in part or in full from: dosresmeta 2.2.0 (GPL-2 only); mvmeta 1.0.3 (GPL (>= 2)); R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* shared/dose-response.js — dose-response meta-analysis (dosresmeta-equivalent).
  *
  * Greenland & Longnecker (1992) / Orsini et al. (2006, 2012): pool dose-response curves across
@@ -6,7 +10,7 @@
  * method reconstructs that covariance from the cell counts (Hamling et al. 2008 is the
  * alternative; "independent" ignores it).
  *
- * fitDR(studies, opts) ports the algorithms of the R packages dosresmeta 2.2.0 and mixmeta, and
+ * fitDR(studies, opts) ports the algorithms of the R packages dosresmeta 2.2.0 and mvmeta 1.0.3, and
  * reproduces dosresmeta on all 16 multi-study binary datasets it ships, across linear,
  * quadratic and restricted-cubic-spline models; GL/Hamling/independent covariance; two-stage
  * (REML/ML/MM/fixed, optional meta-regression) and one-stage (REML/ML/fixed) approaches; Q, Wald
@@ -170,13 +174,13 @@
   // ==========================================================================================
   // fitDR — dosresmeta-equivalent dose-response meta-analysis.
   //
-  // Ports the algorithms of the R packages dosresmeta 2.2.0 (Crippa & Orsini) and mixmeta
+  // Ports the algorithms of the R packages dosresmeta 2.2.0 (Crippa & Orsini) and mvmeta 1.0.3
   // (Gasparrini) so that, given the same data, the app reproduces dosresmeta's estimates:
   //   covariance  "gl" (grl), "h" (hamling: Nelder–Mead on the pseudo-count equations), "indep"
   //   design      dose relative to each study's reference row (dosresmeta center = TRUE)
   //   models      linear, quadratic, restricted cubic spline (rms::rcs basis; any knots)
-  //   2stage      per-study GLS, then mixmeta.fit: "reml"/"ml" (10 (R)IGLS iterations from
-  //               Ψ = 0.001·I, then BFGS = R's vmmin with the analytic gradient, reltol =
+  //   2stage      per-study GLS, then the mvmeta estimators: "reml"/"ml" (10 (R)IGLS iterations
+  //               from Ψ = 0.001·I, then BFGS = R's vmmin with the analytic gradient, reltol =
   //               sqrt(eps), maxit 100), "mm" (multivariate method of moments), "fixed";
   //               optional study-level covariate (meta-regression, dosresmeta `mod`)
   //   1stage      dosresmeta.reml/.ml (10 IGLS iterations from Ψ = 1e-4·I, then Nelder–Mead =
@@ -264,8 +268,8 @@
     return { values: a.map(function (r, i) { return r[i]; }), vectors: V };
   }
   function fromEigen(e, vals) { var n = vals.length, M = mz(n, n); for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) { var s = 0; for (var k = 0; k < n; k++) s += e.vectors[i][k] * vals[k] * e.vectors[j][k]; M[i][j] = s; } return M; }
-  function checkPD(M) { // mixmeta::checkPD(force = TRUE): negative eigenvalues -> sqrt(eps)
-    var e = symEigen(M); if (!e.values.some(function (v) { return v < 0; })) return M;
+  function nearestPD(M) { // a covariance estimate must not have negative variances: such eigenvalues become sqrt(eps)
+    var e = symEigen(M); if (Math.min.apply(null, e.values) >= 0) return M;
     return fromEigen(e, e.values.map(function (v) { return v < 0 ? SQRT_EPS : v; }));
   }
   // vech (lower triangle, column-major) <-> matrices
@@ -378,7 +382,7 @@
     return { x: b, f: Fmin, fail: iter < maxit ? 0 : 1, iter: iter };
   }
 
-  // ---- generalised least squares (mixmeta/dosresmeta glsfit) ----
+  // ---- generalised least squares (mvmeta/dosresmeta glsfit) ----
   function glsfit(Xl, yl, Sigl) {
     var o = { Ul: [], invUl: [], tUXl: [], tUyl: [], tUX: [], tUy: [] };
     for (var i = 0; i < Xl.length; i++) {
@@ -394,7 +398,7 @@
   function sumLogDiag(U) { var s = 0; for (var i = 0; i < U.length; i++) s += Math.log(U[i][i]); return s; }
   function sumCross(l) { var S = null; l.forEach(function (A) { var C = crossp(A); S = S ? madd(S, C) : C; }); return S; }
 
-  // Sigma_i = S_i + Z_i Psi Z_i' (Z_i = null: identity, the two-stage mixmeta case)
+  // Sigma_i = S_i + Z_i Psi Z_i' (Z_i = null: identity, the two-stage case)
   function sigmas(ctx, Psi) { return ctx.S.map(function (S, i) { var Z = ctx.Z ? ctx.Z[i] : null; return madd(S, Z ? mmul(mmul(Z, Psi), mt(Z)) : Psi); }); }
   function loglik(ctx, Psi) {
     var g = glsfit(ctx.X, ctx.y, sigmas(ctx, Psi)), ll = -0.5 * glsRSS(g);
@@ -403,7 +407,7 @@
     return ll + ctx.const;
   }
   // analytic gradient of the (RE)ML log-likelihood wrt the lower-Cholesky parameters of Psi
-  // (mixmeta gradchol.reml / gradchol.ml; two-stage case Z = I)
+  // (mvmeta gradchol.reml / gradchol.ml; two-stage case Z = I)
   function llGrad(ctx, par) {
     var k = ctx.k, Lm = parToL(par, k), Psi = mmul(Lm, mt(Lm)), g = glsfit(ctx.X, ctx.y, sigmas(ctx, Psi));
     var invS = g.invUl.map(function (iU) { return mmul(iU, mt(iU)); });
@@ -423,21 +427,24 @@
       return gr;
     });
   }
-  // mixmeta rigls.iter (REML) / igls.iter (ML) for an unstructured Psi, Z = I
-  function iglsIterMix(ctx, Psi) {
-    var k = ctx.k, g = glsfit(ctx.X, ctx.y, sigmas(ctx, Psi));
-    var invS = g.invUl.map(function (iU) { return mmul(iU, mt(iU)); });
-    var iXWX = ctx.reml ? cholInv(crossp(g.tUX), "X'WX") : null; // solve(crossprod(invtUX))
-    var pos = vechIdx(k), Q = pos.map(function (ab) { var M = mz(k, k); M[ab[0]][ab[1]] = 1; M[ab[1]][ab[0]] = 1; return M; });
-    var T = pos.length, XtVX = mz(T, T), XtVy = new Array(T).fill(0);
-    for (var i = 0; i < invS.length; i++) {
-      var X = ctx.X[i], fit = mvec(X, g.coef), r = ctx.y[i].map(function (v, j) { return v - fit[j]; }), f = mz(k, k);
-      for (var a = 0; a < k; a++) for (var b = 0; b < k; b++) f[a][b] = r[a] * r[b] - ctx.S[i][a][b];
-      if (iXWX) f = madd(f, mmul(mmul(X, iXWX), mt(X)));
-      var A = Q.map(function (Qt) { return mmul(Qt, invS[i]); }), Bm = mmul(f, invS[i]);
-      for (var t1 = 0; t1 < T; t1++) { XtVy[t1] += trProd(A[t1], Bm); for (var t2 = 0; t2 < T; t2++) XtVX[t1][t2] += trProd(A[t1], A[t2]); }
-    }
-    return checkPD(xpnd(mvec(cholInv(XtVX, "IGLS system"), XtVy), k));
+  // One step of (restricted) iterative generalised least squares for the two-stage starting value, from
+  // Goldstein (1986) Biometrika 73:43 (ML) and (1989) Biometrika 76:622 (REML). With r_i the residuals at
+  // the current Psi and W_i = (S_i + Psi)^-1, the matrix M_i = r_i r_i' - S_i has expectation Psi once
+  // X_i V X_i' is added for the estimated coefficients (V their covariance; REML only). The new Psi is the
+  // weighted least-squares fit to the M_i:  [sum W_i (x) W_i] vec(Psi) = vec(sum W_i M_i W_i).
+  function rescaledStep(ctx, Psi) {
+    var k = ctx.k, g = glsfit(ctx.X, ctx.y, sigmas(ctx, Psi)), V = ctx.reml ? vcovFromR(g.R) : null, lhs = null, rhs = null;
+    g.invUl.forEach(function (iU, i) {
+      var X = ctx.X[i], W = mmul(iU, mt(iU)), fit = mvec(X, g.coef);
+      var r = ctx.y[i].map(function (v, j) { return v - fit[j]; });
+      var M = ctx.S[i].map(function (row, a) { return row.map(function (v, b) { return r[a] * r[b] - v; }); });
+      if (V) M = madd(M, mmul(mmul(X, V), mt(X)));
+      var WMW = mmul(mmul(W, M), W), WW = kron(W, W);
+      lhs = lhs ? madd(lhs, WW) : WW; rhs = rhs ? madd(rhs, WMW) : WMW;
+    });
+    var v = mvec(cholInv(lhs, "IGLS system"), [].concat.apply([], rhs)), out = mz(k, k);
+    for (var a = 0; a < k; a++) for (var b = 0; b < k; b++) out[a][b] = (v[a * k + b] + v[b * k + a]) / 2;
+    return nearestPD(out);
   }
   // dosresmeta iter.igls (one-stage initial values), ported verbatim including its basis matrices
   function iglsIterDR(ctx, Psi) {
@@ -458,7 +465,7 @@
     var th = qrLS(rowsZ, rowsF).coef, e = symEigen(xpnd(th, q));
     return fromEigen(e, e.values.map(function (v) { return Math.max(v, 1e-8); }));
   }
-  // multivariate method of moments (mixmeta.mm), two-stage, no missing outcomes
+  // multivariate method of moments (mvmeta.mm), two-stage, no missing outcomes
   function mmPsi(ctx) {
     var k = ctx.k, m = ctx.X.length, g = glsfit(ctx.X, ctx.y, ctx.S), N = m * k, P = ctx.X[0][0].length, i, j, a, b;
     var W = mz(N, N); g.invUl.forEach(function (iU, s) { var Wi = mmul(iU, mt(iU)); for (a = 0; a < k; a++) for (b = 0; b < k; b++) W[s * k + a][s * k + b] = Wi[a][b]; });
@@ -475,7 +482,7 @@
     var rhs = []; for (b = 0; b < k; b++) for (a = 0; a < k; a++) rhs.push(Qm[a][b] - btrB[a][b]);
     var v = qrLS(tBA, rhs).coef, P1 = mz(k, k); for (b = 0; b < k; b++) for (a = 0; a < k; a++) P1[a][b] = v[b * k + a];
     var Psi = mz(k, k); for (a = 0; a < k; a++) for (b = 0; b < k; b++) Psi[a][b] = (P1[a][b] + P1[b][a]) / 2;
-    return checkPD(Psi);
+    return nearestPD(Psi);
   }
 
   // ---- within-study covariance of the non-reference log relative risks ----
@@ -689,7 +696,7 @@
     // The likelihood can have more than one local maximum (seen with dosresmeta's alcohol_cvd data, powers
     // 1 and 2 or 1 and 3), so the climb starts from the optimiser's Psi, from its diagonal and from c I for
     // c = 1e-4, 0.01, 0.1 and 1 (in the orthonormal basis); the highest maximum found is kept.
-    var P = checkPD(Psi), starts = [], dg = mz(k, k), ii;
+    var P = nearestPD(Psi), starts = [], dg = mz(k, k), ii;
     for (ii = 0; ii < k; ii++) dg[ii][ii] = Math.max(P[ii][ii], 1e-6);
     try { starts.push(psiToPar(P)); } catch (e) { if (!(e instanceof DRError)) throw e; }
     starts.push(psiToPar(dg));
@@ -713,12 +720,12 @@
         EXTRA_C.forEach(function (c, ci) {
           if (!full && ci !== 4) return;
           var Mo = meye(k).map(function (r, a) { return r.map(function (v, b) { return c * (0.1 * v * dsc[a] * dsc[a] + 0.9 * sv[a] * sv[b]); }); });
-          try { starts.push(psiToPar(checkPD(fwd(Mo)))); } catch (e) { if (!(e instanceof DRError)) throw e; }
+          try { starts.push(psiToPar(nearestPD(fwd(Mo)))); } catch (e) { if (!(e instanceof DRError)) throw e; }
         });
       });
     }
     // starts handed in by the caller (the one-stage fit hands in the two-stage Psi, which is often close)
-    if (multi) (extraPsi || []).forEach(function (E) { try { starts.push(psiToPar(checkPD(fwd(E)))); } catch (e) { if (!(e instanceof DRError)) throw e; } });
+    if (multi) (extraPsi || []).forEach(function (E) { try { starts.push(psiToPar(nearestPD(fwd(E)))); } catch (e) { if (!(e instanceof DRError)) throw e; } });
     var scouts = [];
     starts.forEach(function (st) { var c; try { c = scout(st); } catch (e) { if (!(e instanceof DRError)) throw e; c = null; } if (c && isFinite(c.f)) scouts.push(c); });
     if (!scouts.length) throw new DRError("the log-likelihood could not be maximised");
@@ -940,15 +947,20 @@
       var U0 = cholU(sumCross(ctx.X));
       ctx.const = ctx.reml ? -0.5 * (nall - ctx.X[0][0].length) * LOG2PI + sumLogDiag(U0) : -0.5 * nall * LOG2PI;
       Psi = mz(q, q); for (var i = 0; i < q; i++) Psi[i][i] = 0.001;
-      for (var it = 0; it < 10; it++) {
-        var old = Psi; Psi = iglsIterMix(ctx, Psi);
-        var conv = true; for (var a = 0; a < q; a++) for (var b = 0; b < q; b++) if (!(Math.abs(Psi[a][b] - old[a][b]) < SQRT_EPS * Math.abs(Psi[a][b] + SQRT_EPS))) conv = false;
-        if (conv) break;
+      var rescue = false;
+      try {
+        for (var it = 0; it < 10; it++) Psi = rescaledStep(ctx, Psi);
+        var opt = vmmin(function (p) { return -loglik(ctx, parToPsi(p, q)); }, function (p) { return llGrad(ctx, p).map(function (v) { return -v; }); },
+          psiToPar(Psi), 100, SQRT_EPS);
+        Psi = parToPsi(opt.x, q); logLik = -opt.f; converged = opt.fail === 0; niter = opt.iter;
+      } catch (e) {
+        // On very small or very large doses the search in the doses' own units can fail on rounding alone (a
+        // Cholesky error at a nearly singular Psi). The likelihood is still well defined, so the search is then
+        // made on rescaled dose terms (polishPsi), which does not depend on the unit of the dose.
+        if (!(e instanceof DRError)) throw e;
+        rescue = true; Psi = mz(q, q); for (var i0 = 0; i0 < q; i0++) Psi[i0][i0] = 0.001;
       }
-      var opt = vmmin(function (p) { return -loglik(ctx, parToPsi(p, q)); }, function (p) { return llGrad(ctx, p).map(function (v) { return -v; }); },
-        psiToPar(Psi), 100, SQRT_EPS);
-      Psi = parToPsi(opt.x, q); logLik = -opt.f; converged = opt.fail === 0; niter = opt.iter;
-      if (polish) { var pol = polishPsi(ctx, Psi, colScale(S, q), polish === "quick" ? false : polish); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad, polStarts = pol.starts; }
+      if (polish || rescue) { var pol = polishPsi(ctx, Psi, colScale(S, q), polish === "quick" ? false : polish); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad, polStarts = pol.starts; }
     }
     g = glsfit(ctx.X, ctx.y, Psi ? sigmas(ctx, Psi) : ctx.S);
     var vcov = vcovFromR(g.R), coef = g.coef;

@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Ported in part or in full from: metamedian 1.2.2 (GPL (>= 3)); Hmisc (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* quantile-ma/pool-medians.js
  * Meta-analysis of medians, the page's version of the R package metamedian (McGrath et al. 2019, 2020, 2024;
  * Ozturk and Balakrishnan 2020):

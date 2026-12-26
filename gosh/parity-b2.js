@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* GOSH marginal histograms (metafor plot.gosh.rma xhist / yhist / breaks / hh), batch 2.
  * Drafted by Codex, rewritten and validated against R 4.6.0 / metafor 5.2.1 by lane p13v (see PARITY_BATCH.md).
  * Bins follow graphics::hist.default exactly: breaks sorted, right-closed, lowest included, the 1e-7 "fuzz",

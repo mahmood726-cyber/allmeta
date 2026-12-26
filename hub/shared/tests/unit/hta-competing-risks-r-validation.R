@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Ported in part or in full from: cmprsk 2.2-12 (GPL (>= 2)).
+# Not covered by allmeta's MIT licence. Details: NOTICE.
 # Reference for HTA Pro competingRisks.js: cmprsk 2.2-12 routines transcribed to R (cmprsk_port part, checked against
 # the package's own tests/test.Rout.save) run on simulated two-cause data.
 # R transcription of cmprsk 2.2-12 (GPL >= 2) Fortran routines cinc (cincsub.f) and crst/crstm (crstm.f).

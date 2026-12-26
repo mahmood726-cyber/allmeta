@@ -2,8 +2,8 @@ allmeta
 Copyright (c) 2026 Mahmood Ahmad
 
 allmeta is licensed under the MIT License (see LICENSE), with the exceptions
-listed below. Each exception applies only to the file(s) named; it does not
-change the licence of any other file in this repository.
+listed below. Each exception applies to the file(s) named; it does not change
+the licence that any other file has on its own.
 
 ----------------------------------------------------------------------------
 GPL-2.0-only component
@@ -29,20 +29,432 @@ The file is distributed in source form (served to browsers unminified, exactly
 as in this repository), which is its complete corresponding source.
 
 ----------------------------------------------------------------------------
-GPL-3.0 component
+Compiled BSD component
 ----------------------------------------------------------------------------
 
 File:     shared/rve-eigen.js
 Used by:  rve-meta/index.html
-Licence:  GNU General Public License, version 3 (GPL-3.0), as distributed by
-          webR (https://github.com/r-wasm/webr)
+Licence:  modified BSD for the compiled LAPACK and reference BLAS (BSD-3-Clause)
+          and BSD-3-Clause-Open-MPI; MIT for the wrapper
           Details: shared/numerics/LICENSES-rve-eigen.md
 
-This file inlines, unchanged, webR's builds of libRblas and libRlapack (R's
-reference BLAS and LAPACK). The upstream modified-BSD (LAPACK/BLAS) and
-Apache-2.0-with-LLVM-exception notices are kept verbatim in
-shared/numerics/LICENSES-rve-eigen.md. The JavaScript wrapper
-(shared/numerics/rve-eigen-runtime.js, shared/numerics/build-rve-eigen.cjs) is MIT.
+This file contains LAPACK's DSYEVR and DGEEV and the reference BLAS, compiled to
+WebAssembly from the C translations in OpenBLAS 0.3.30 and NumPy 1.26.4 by
+shared/numerics/lapack/build.mjs. The notices are kept verbatim in the file and
+in shared/numerics/LICENSES-rve-eigen.md. Until 26 December 2026 it embedded
+webR's builds, which are GPL-3.
+
+----------------------------------------------------------------------------
+Code ported from R packages
+----------------------------------------------------------------------------
+
+The files below contain JavaScript, or R in test scripts, that was ported from the source
+code of the packages named, so the package's licence applies to that code and
+allmeta's MIT licence does not cover it. The package licences were read from
+each package's DESCRIPTION file on 26 December 2026. "Ported" means that the file
+says so itself, or that it follows the package's source step by step. A page
+that loads one of these files passes the GPL terms on to the combination.
+Full texts: LICENSES/GPL-2.0.txt and LICENSES/GPL-3.0.txt.
+The files are served unminified, so each is its own complete source.
+
+Authors of the packages:
+  pimeta        Kengo Nagashima, Hisashi Noma, Toshi A. Furukawa
+  gmeta         Guang Yang, Jerry Q. Cheng, Minge Xie, Wei Qian
+  metasens      Guido Schwarzer, James R. Carpenter, Gerta Ruecker
+  meta          Guido Schwarzer
+  metafor       Wolfgang Viechtbauer
+  netmeta       Gerta Ruecker, Ulrike Krahn, Jochem Koenig, Orestis Efthimiou, Annabel Davies,
+                Theodoros Papakonstantinou, Guido Schwarzer and others
+  dosresmeta    Alessio Crippa
+  mvmeta        Antonio Gasparrini
+  robumeta      Zachary Fisher, Elizabeth Tipton, Hou Zhipeng
+  EValue        Maya B. Mathur, Louisa H. Smith, Peng Ding, Tyler J. VanderWeele
+  nmathresh     David Phillippo
+  dampack       Fernando Alarid-Escudero, Greg Knowlton, Caleb W. Easterly, David Garibay, Eva Enns
+  IPDfromKM     Na Liu, J. Jack Lee, Yanhong Zhou
+  estmeansd     Sean McGrath, XiaoFei Zhao, Russell Steele, Andrea Benedetti
+  metamedian    Sean McGrath, XiaoFei Zhao, Stephan Katzenschlager, Omer Ozturk and others
+  cmprsk        Bob Gray
+  survival      Terry M Therneau, Thomas Lumley, Elizabeth Atkinson, Cynthia Crowson
+  RTSA          Anne Lyngholm Soerensen, Markus Harboe Olsen, Theis Lange, Christian Gluud
+  MendelianRandomization  Stephen Burgess, Olena Yavorska, James Staley, Fernando Hartwig and others
+  Hmisc         Frank E Harrell Jr, Cole Beck, Charles Dupont
+  puniform      Robbie C.M. van Aert
+  RBesT         Novartis Pharma AG (copyright holder), Sebastian Weber and others
+  gsDesign      Keaven Anderson; Merck & Co., Inc., Rahway, NJ, USA and its affiliates (copyright holder)
+  rpact         Gernot Wassmer, Friedrich Pahlke and others
+  CompQuadForm  Pierre Lafaye De Micheaux, Pierre Duchesne, Robert B. Davies, R. W. Farebrother and others
+  R             The R Core Team and the R Foundation; L-BFGS-B by Zhu, Byrd, Lu and Nocedal
+
+Copyright in the original code stays with those authors. JavaScript versions and
+changes Copyright (C) 2026 Mahmood Ahmad and allmeta contributors.
+
+File:     shared/pima.js
+Ported:   prediction interval methods; R's random number generator and root finder
+From:     pimeta 1.1.4 (GPL-3); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 3 (GPL-3.0-only)
+
+----------------------------------------------------------------------------
+File:     shared/gmeta-exact.js
+Ported:   gmeta.exact.indiv, gmeta.exact.combine; R's Nelder-Mead
+From:     gmeta 2.3-1 (GPL (>= 2)); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     shared/copas-core.js
+Ported:   copas(); R's contour lines, L-BFGS-B and pnorm
+From:     metasens 1.5-3 (GPL (>= 2)); meta 8.3-0 (GPL (>= 2)); metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     shared/dose-response.js
+Ported:   dosresmeta estimation and count reconstruction; mvmeta REML, ML and
+          moment fits; R's optimisers
+From:     dosresmeta 2.2.0 (GPL-2 only); mvmeta 1.0.3 (GPL (>= 2)); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 (GPL-2.0-only)
+Note:     an earlier version ported the starting-value steps from mixmeta 1.2.2 (GPL (>= 3)).
+          They are now written from Goldstein (1986, Biometrika 73:43; 1989, 76:622).
+          The author of the new steps had read the mixmeta version.
+
+----------------------------------------------------------------------------
+File:     shared/dta-bivariate.js
+Ported:   the bivariate fit that mada calls; R's vmmin
+From:     mvmeta 1.0.3 (GPL (>= 2)); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     dta-sroc/plus-bivariate.js
+Ported:   the bivariate fit that mada calls; R's vmmin
+From:     mvmeta 1.0.3 (GPL (>= 2)); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     shared/evalue.js
+Ported:   evalues.RR, evalues.OLS, evalues.RD
+From:     EValue 4.1.4 (GPL-2 only)
+Licence:  GNU General Public License, version 2 (GPL-2.0-only)
+
+----------------------------------------------------------------------------
+File:     evalue/parity-b1.js
+Ported:   evalues.RD
+From:     EValue 4.1.4 (GPL-2 only)
+Licence:  GNU General Public License, version 2 (GPL-2.0-only)
+
+----------------------------------------------------------------------------
+File:     shared/rve.js
+Ported:   robu() working covariance, moment estimators and small-sample steps (same intermediate quantities as robu.R)
+From:     robumeta 2.1 (GPL-2 only)
+Licence:  GNU General Public License, version 2 (GPL-2.0-only)
+
+----------------------------------------------------------------------------
+File:     shared/gsdesign.js
+Ported:   gsbound.c, gsbound1.c, hupdate.c, gridpts.c, probrej; rpact's simulation stage rules; R's zeroin
+From:     gsDesign 3.11.0 (GPL (>= 3)); rpact 4.4.0 (LGPL-3); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 3 or any later version (GPL-3.0-or-later)
+
+----------------------------------------------------------------------------
+File:     shared/stats-qt.js
+Ported:   qt.c
+From:     R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     HTA/src/engine/nmaThreshold.js
+Ported:   nma_thresh()
+From:     nmathresh 0.1.6 (GPL-3)
+Licence:  GNU General Public License, version 3 (GPL-3.0-only)
+
+----------------------------------------------------------------------------
+File:     hub/shared/tests/unit/hta-guyot-ipd-r-validation.R
+Ported:   preprocess() and getIPD() (test script, not part of a page)
+From:     IPDfromKM 0.1.10 (GPL-2 only)
+Licence:  GNU General Public License, version 2 (GPL-2.0-only)
+
+----------------------------------------------------------------------------
+File:     hub/shared/tests/unit/hta-competing-risks-r-validation.R
+Ported:   the Fortran routines cinc, crst, crstm, crrfsv and crrvv (test script, not part of a page)
+From:     cmprsk 2.2-12 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     hub/shared/tests/unit/hta-frontier-mr-r-validation.R
+Ported:   weighted.median() and weighted.median.boot.se() (test script, not part of a page)
+From:     MendelianRandomization 0.10.0 (GPL-2 | GPL-3)
+Licence:  GNU General Public License, version 3 (GPL-3.0-only)
+
+----------------------------------------------------------------------------
+File:     hub/shared/tests/unit/registry-survival-r-validation.R
+Ported:   the median rule minmin() of survmean() (test script, not part of a page)
+From:     survival 3.8-13 (LGPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+Note:     the LGPL allows its code to be passed on under the GPL (version 2, section 3).
+
+----------------------------------------------------------------------------
+File:     hub/shared/tests/unit/gsdesign-4.0.0-c-shim.R
+Ported:   the numerical kernel in C (test script, not part of a page)
+From:     gsDesign 4.0.0 (GPL (>= 3))
+Licence:  GNU General Public License, version 3 or any later version (GPL-3.0-or-later)
+
+----------------------------------------------------------------------------
+File:     hub/shared/tests/unit/rtsa-0.2.2-cpp-shim.R
+Ported:   src/first.cpp (test script, not part of a page)
+From:     RTSA 0.2.2 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     median-to-mean/tests/fixtures/estmeansd-ref-functions.R
+Ported:   qe.mean.sd(), bc.mean.sd() and mln.mean.sd() (test script, not part of a page)
+From:     estmeansd 1.0.1 (GPL (>= 3))
+Licence:  GNU General Public License, version 3 or any later version (GPL-3.0-or-later)
+Note:     the Luo and Wan formulas are the published ones, which metaBLUE 1.0.0 (GPL-2) also uses.
+
+----------------------------------------------------------------------------
+File:     HTA/src/engine/markov.js
+Ported:   calculate_icers() only; the rest of the file was written for allmeta
+From:     dampack 1.0.x (GPL-3)
+Licence:  GNU General Public License, version 3 (GPL-3.0-only)
+
+----------------------------------------------------------------------------
+File:     HTA/src/engine/editorialRevisions.js
+Ported:   trimfill() only; the rest of the file was written for allmeta
+From:     metafor 4.8-0 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     median-to-mean/fivenum-engine.js
+Ported:   conv.fivenum(); R's pnorm and integrate
+From:     metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     median-to-mean/fivenum-estmeansd.js
+Ported:   qe, bc and mln methods; R's optimize and Nelder-Mead
+From:     estmeansd 1.0.1 (GPL (>= 3)); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 3 or any later version (GPL-3.0-or-later)
+
+----------------------------------------------------------------------------
+File:     forest-plot/henmi-copas.js
+Ported:   hc(); R's integrate and zeroin
+From:     metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     forest-plot/pooling-options.js
+Ported:   the pooled rows of metagen()
+From:     meta 8.3-0 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     heterogeneity/tau2-ci-panel.js
+Ported:   the Farebrother routine (AS 204)
+From:     CompQuadForm (GPL (>= 2)); metafor 4.8-0 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     influence/estimator-panel.js
+Ported:   influence.rma.uni() and leave1out.rma.uni()
+From:     metafor 4.8-0 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     influence/radial-re.js
+Ported:   radial.rma() and baujat.rma()
+From:     metafor 4.8-0 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     meta-regression/estimator-panel.js
+Ported:   rma.uni()
+From:     metafor 4.8-0 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     cumulative-subgroup/cumulative-estimators.js
+Ported:   metacum() and cumul()
+From:     meta 8.3-0 (GPL (>= 2)); metafor 4.8-0 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     limit-ma/limit-adjust.js
+Ported:   limitmeta() and radialregression()
+From:     metasens 1.5-3 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     limit-ma/index.html
+Ported:   radialregression() and limitmeta(), in the page's inline script
+From:     metasens 1.5-3 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     copas/copas-orbbound.js
+Ported:   orbbound()
+From:     metasens 1.5-3 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     component-nma/cnma-multiarm.js
+Ported:   discomb(), nma_additive() and multiarm()
+From:     netmeta 3.4-0 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     nma-inconsistency/net-impact.js
+Ported:   netimpact() and netpairwise()
+From:     netmeta 3.4-0 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     nma/displays-panel.js
+Ported:   hatmatrix.aggr(), netcontrib() and rankogram()
+From:     netmeta 3.4-0 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     effect-size-converter/correlation-escalc.js
+Ported:   escalc()
+From:     metafor 5.2-1 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     effect-size-converter/prepost-escalc.js
+Ported:   escalc()
+From:     metafor 5.2-1 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     p-curve/snapshot.js
+Ported:   snapshot(), snapshot_naive() and req_ni_r()
+From:     puniform 0.2.8 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     p-curve/puni-star.js
+Ported:   puni_star() likelihood and tests; R's pnorm and qnorm
+From:     puniform 0.2.8 (GPL (>= 2)); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     p-curve/index.html
+Ported:   R's normal, t and non-central t functions, in the page's inline script
+From:     R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     quantile-ma/pool-medians.js
+Ported:   pool.med(), cd(), metamedian_survival(); wtd.quantile()
+From:     metamedian 1.2.2 (GPL (>= 3)); Hmisc (GPL (>= 2))
+Licence:  GNU General Public License, version 3 or any later version (GPL-3.0-or-later)
+
+----------------------------------------------------------------------------
+File:     pubbias-tests/fsn.js
+Ported:   fsn(); R's zeroin
+From:     metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     pubbias-tests/tes.js
+Ported:   tes(); R's integrate and zeroin
+From:     metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     pubbias-tests/regtest-variants.js
+Ported:   regtest() and ranktest()
+From:     metafor 4.8-0 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     pubbias-tests/selmodel-panel.js
+Ported:   selmodel.rma.uni(); R's pnorm and qnorm
+From:     metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     pubbias-tests/trimfill-options.js
+Ported:   trimfill() and the rma.uni() estimators
+From:     metafor 4.8-0 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     pubbias-tests/index.html
+Ported:   trimfill.rma.uni() and rma.uni() Fisher scoring, in the page's inline script
+From:     metafor 5.2-1 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     multivariate-ma/estimators.js
+Ported:   mvmeta.mm() and mvmeta.vc()
+From:     mvmeta 1.0.3 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     gosh/estimators.js
+Ported:   the Fisher scoring of rma.uni()
+From:     metafor 4.8-0 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     gosh/parity-b2.js
+Ported:   pretty.c and hist.default()
+From:     R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     mapriors/index.html
+Ported:   automixfit(), in the page's inline script
+From:     RBesT 1.12-0 (GPL (>= 3))
+Licence:  GNU General Public License, version 3 or any later version (GPL-3.0-or-later)
+
+----------------------------------------------------------------------------
+File:     prediction-interval-ma/validate/bootport.R
+Ported:   the C++ bootstrap code (test script, not part of a page)
+From:     pimeta 1.1.4 (GPL-3)
+Licence:  GNU General Public License, version 3 (GPL-3.0-only)
+
+----------------------------------------------------------------------------
+Ported code under permissive licences
+----------------------------------------------------------------------------
+
+shared/ma-comparisons-v1.js
+          detLog() is a port of __ieee754_log from fdlibm:
+          Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+          Permission to use, copy, modify, and distribute this software is
+          freely granted, provided that this notice is preserved.
+
+screen/index.html
+          The stopping rule is a port of calculate_h0() from buscarR
+          (https://github.com/mcallaghan/buscarr), MIT License,
+          Copyright (c) 2023 Max Callaghan. The MIT permission notice is the one
+          in LICENSE.
+
+validation/screen/asreview_sim.py
+          Model settings copied from ASReview (Apache-2.0).
+
+----------------------------------------------------------------------------
+Written from published formulas, with an R package as the reference
+----------------------------------------------------------------------------
+
+These files reproduce the results of a package, and some follow rules read from
+its source, but the code was written for allmeta. They are listed so that the
+judgement can be checked: shared/fragility.js (fragility), shared/doi-lfk.js
+(metasens), shared/missing-outcome.js (metasens), shared/pubbias-sensitivity.js
+(PublicationBias, robumeta), shared/andrews-kasy.js (the authors' MetaStudiesApp,
+which is CC BY-NC-SA 4.0; none of its code is used), nma/netheat-panel.js,
+nma/netmetabin-panel.js and nma/netposet-panel.js (netmeta),
+heterogeneity/tau2-more-panel.js and effect-size-converter/es-plus.js (metafor),
+dta-sroc/phm-panel.js (mada), proportion-ma/glmm-browser.js and
+rare-events-glmm/umrs.js (metafor, lme4).
+HTA/src/engine/guyotIPD.js (IPDfromKM) was a port of the package until 26
+December 2026. It was then written again from the equations of Guyot et al. 2012
+(BMC Medical Research Methodology 12:9), by an author who had read the port, and
+it keeps the package's rule for the last interval. It returns the same patients.
+guyotCore() in shared/survival-reconstruction.js and
+shared/vendor/registry-ipd/engine.js was described as a port of KM.reconstruct, the
+R code published with that paper. The paper is under CC BY 2.0
+(https://creativecommons.org/licenses/by/2.0/), but the code file states no terms,
+so the function was written again from the paper's equations on 26 December 2026, by
+an author who had read the earlier function.
 
 ----------------------------------------------------------------------------
 Third-party material (keeps its own licence; not covered by allmeta's MIT licence)
