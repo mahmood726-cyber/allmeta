@@ -43,9 +43,10 @@
       : "Continuity correction " + cc + " is set, but no arm had a zero count, so nothing was added (R meta default).";
     if (cc !== 0 && engine) {
       try {
-        var a = engine.fit(rows, { cc: cc, ccTo: mode }), b = engine.fit(rows, { cc: cc, ccTo: mode === "all" ? "only0" : "all" });
+        // Same model, tau^2 estimator and reference as the fit shown; only the placement of the correction differs.
+        var a = engine.fit(rows, Object.assign({}, opts, { cc: cc, ccTo: mode })), b = engine.fit(rows, Object.assign({}, opts, { cc: cc, ccTo: mode === "all" ? "only0" : "all" }));
         Object.keys(a.pooled).forEach(function (t) { if (b.pooled[t]) maxDiff = Math.max(maxDiff, Math.abs(a.pooled[t].logHR - b.pooled[t].logHR)); });
-        text += " The other choice would move a pooled log-HR by up to " + maxDiff.toFixed(4) + ".";
+        if (Object.keys(a.pooled).length) text += " The other choice would move a pooled log-HR by up to " + maxDiff.toFixed(4) + ".";
       } catch (e) { maxDiff = NaN; }
     }
     return { mode: mode, cc: cc, total: total, zero: zero, corrected: corrected, maxDiff: maxDiff, text: text };

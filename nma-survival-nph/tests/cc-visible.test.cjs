@@ -25,3 +25,18 @@ test('no zero counts: only0 says nothing was added; zero correction says none',(
  const z=P.correctionSummary(nz,{cc:0,ccTo:'all'},S);
  assert.match(z.text,/No continuity correction/);assert.equal(z.maxDiff,0);
 });
+test('the stated difference is that of the model, tau2 estimator and reference on show',()=>{
+ const z=[r('s1','A','1',12,1000),r('s1','B','1',3,1000),r('s2','A','1',8,900),r('s2','C','1',0,900),r('s3','B','1',6,850),r('s3','C','1',1,800),
+  r('s4','A','1',20,1500),r('s4','B','1',22,1400),r('s5','A','1',9,700),r('s5','C','1',7,650),r('s6','A','1',4,500),r('s6','B','1',0,500)];
+ // log-HRs B and C vs A from meta::pairwise(sm = "IRR", method.incr = "only0" or "all") and netmeta(random, method.tau = m)
+ const R={DL:[[-0.551374,-1.325994],[-0.519324,-1.207034]],REML:[[-0.566836,-1.354940],[-0.537911,-1.237013]]};
+ for(const m of ['DL','REML'])for(const ccTo of ['all','only0']){
+  const want=Math.max(...[0,1].map(i=>Math.abs(R[m][0][i]-R[m][1][i])));
+  assert.ok(Math.abs(P.correctionSummary(z,{cc:0.5,ccTo,model:'re',method:m},S).maxDiff-want)<3e-6,m+' '+ccTo);
+ }
+ const o={cc:0.5,model:'fe',ref:'B'},a=S.fit(z,o),b=S.fit(z,{...o,ccTo:'only0'});
+ assert.equal(P.correctionSummary(z,o,S).maxDiff,Math.max(...['A','C'].map(t=>Math.abs(a.pooled[t].logHR-b.pooled[t].logHR))));
+});
+test('nothing pooled: no statement about how far a pooled log-HR would move',()=>{
+ assert.doesNotMatch(P.correctionSummary([r('s1','A','1',5,10),r('s2','B','1',3,10)],{cc:0.5},S).text,/would move/);
+});
