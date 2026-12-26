@@ -40,3 +40,9 @@ test('the examples of all templates read in full, without a note', () => {
     assert.equal(note(k, text), '', k);
   }
 });
+
+test('an effect of 0 written without a space is not taken for a decimal comma', () => {
+  assert.equal(note('rma', '0,0.1,Smith\n0.2,0.1,Jones\n0,2e-1,Khan'), '');
+  assert.equal(note('netmeta', 'A,B,0,0.12,S1'), '');
+  assert.match(note('rma', '0,25,0,08'), /decimal commas/);
+});
