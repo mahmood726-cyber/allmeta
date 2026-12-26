@@ -50,3 +50,19 @@ test('RD uses 0 as the null; upgrade and ceiling prompts; a manual certainty tha
   const c=G.check({effectType:'RR',effect:'1',ciLo:'0.5',ciHi:'2',certainty:'notassessed',grade:{design:'rct',rob:0,inc:0,ind:0,imp:0,pub:0,large:0,dose:false,conf:false,aux:{}}});
   assert.ok(!c.messages.some(m=>m.domain==='certainty'));
 });
+test('MD and SMD use 0 as the null (they are differences, not ratios) and get no ratio-based large-effect suggestion',()=>{
+  // SMD -0.2 (-0.5 to 0.1): the interval includes no effect (0). With a null of 1 it was reported as "excludes no effect (1)".
+  const smd=G.suggest({effectType:'SMD',effect:'-0.2',ciLo:'-0.5',ciHi:'0.1'},{});
+  assert.equal(smd.imp.level,1); assert.match(smd.imp.rule,/includes no effect \(0\)/); assert.equal(smd.large,undefined);
+  // MD 1.5 (0.5 to 2.5): the interval excludes 0. With a null of 1 it was downgraded for "including no effect (1)".
+  const md=G.suggest({effectType:'MD',effect:'1.5',ciLo:'0.5',ciHi:'2.5'},{});
+  assert.equal(md.imp.level,0); assert.match(md.imp.rule,/excludes no effect \(0\)/);
+  // a mean difference of 3 is not a "3-fold" effect
+  assert.equal(G.suggest({effectType:'MD',effect:'3',ciLo:'2.2',ciHi:'4.4'},{}).large,undefined);
+  // prediction interval against 0 for a difference measure
+  const inc=G.suggest({effectType:'SMD',effect:'-0.4',ciLo:'-0.6',ciHi:'-0.2'},{piLo:'-0.9',piHi:'0.1'}).inc;
+  assert.equal(inc.level,1); assert.match(inc.rule,/crosses the null \(0\)/);
+  // ratio measures are unchanged, and a ratio of 0 or below gets no "Infinity-fold" upgrade
+  for(const t of ['RR','OR','HR']) assert.equal(G.suggest({effectType:t,effect:'3.1',ciLo:'2.2',ciHi:'4.4'},{}).large.level,1,t);
+  assert.equal(G.suggest({effectType:'RR',effect:'0',ciLo:'0',ciHi:'0.5'},{}).large,undefined);
+});
