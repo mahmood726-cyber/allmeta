@@ -14562,46 +14562,52 @@ function showValidationDetails() {
   document.body.insertAdjacentHTML("beforeend", '\n        <div id="validationModal" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;">\n          <div style="background:var(--color-bg-primary);border-radius:12px;max-width:900px;max-height:90vh;overflow:auto;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);">\n            <div style="padding:24px;border-bottom:1px solid var(--color-border);">\n              <div style="display:flex;justify-content:space-between;align-items:center;">\n                <h2 style="margin:0;font-size:1.5rem;">📊 TruthCert V7.1 Algorithm Validation Study</h2>\n                <button onclick="document.getElementById(\'validationModal\').remove()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;">&times;</button>\n              </div>\n            </div>\n            <div style="padding:24px;">\n              <h3>Study Design</h3>\n              <table style="width:100%;border-collapse:collapse;margin:16px 0;">\n                <tr><td style="padding:8px;border:1px solid var(--color-border);"><strong>Total Simulations</strong></td><td style="padding:8px;border:1px solid var(--color-border);">38,400 (200 per scenario × 192 scenarios)</td></tr>\n                <tr><td style="padding:8px;border:1px solid var(--color-border);"><strong>Number of Studies (k)</strong></td><td style="padding:8px;border:1px solid var(--color-border);">5, 10, 20</td></tr>\n                <tr><td style="padding:8px;border:1px solid var(--color-border);"><strong>True Effect Sizes</strong></td><td style="padding:8px;border:1px solid var(--color-border);">0 (null), -0.15 (small), -0.35 (moderate)</td></tr>\n                <tr><td style="padding:8px;border:1px solid var(--color-border);"><strong>Heterogeneity (τ²)</strong></td><td style="padding:8px;border:1px solid var(--color-border);">0 (none), 0.08 (moderate), 0.25 (high)</td></tr>\n                <tr><td style="padding:8px;border:1px solid var(--color-border);"><strong>Publication Bias</strong></td><td style="padding:8px;border:1px solid var(--color-border);">0 (none), 0.5 (moderate suppression)</td></tr>\n                <tr><td style="padding:8px;border:1px solid var(--color-border);"><strong>MCID (δ)</strong></td><td style="padding:8px;border:1px solid var(--color-border);">0.1054 (~10% RRR on log scale)</td></tr>\n              </table>\n\n              <h3>Operating Characteristics</h3>\n              <table style="width:100%;border-collapse:collapse;margin:16px 0;">\n                <tr style="background:var(--color-bg-secondary);">\n                  <th style="padding:12px;border:1px solid var(--color-border);text-align:left;">Metric</th>\n                  <th style="padding:12px;border:1px solid var(--color-border);text-align:center;">Result</th>\n                  <th style="padding:12px;border:1px solid var(--color-border);text-align:center;">Target</th>\n                  <th style="padding:12px;border:1px solid var(--color-border);text-align:center;">Status</th>\n                </tr>\n                <tr>\n                  <td style="padding:12px;border:1px solid var(--color-border);">Type I Error (null -> STABLE)</td>\n                  <td style="padding:12px;border:1px solid var(--color-border);text-align:center;font-weight:bold;">3.1% <span style="font-size:0.8rem;color:var(--color-text-secondary);">(95% CI: 2.8-3.5%)</span></td>\n                  <td style="padding:12px;border:1px solid var(--color-border);text-align:center;">≤ 5%</td>\n                  <td style="padding:12px;border:1px solid var(--color-border);text-align:center;color:var(--color-success-600);">✓ PASS</td>\n                </tr>\n                <tr>\n                  <td style="padding:12px;border:1px solid var(--color-border);">Sensitivity (important -> STABLE/MODERATE)</td>\n                  <td style="padding:12px;border:1px solid var(--color-border);text-align:center;font-weight:bold;">70.3% <span style="font-size:0.8rem;color:var(--color-text-secondary);">(95% CI: 69.6-70.9%)</span></td>\n                  <td style="padding:12px;border:1px solid var(--color-border);text-align:center;">≥ 60%</td>\n                  <td style="padding:12px;border:1px solid var(--color-border);text-align:center;color:var(--color-success-600);">✓ PASS</td>\n                </tr>\n                <tr>\n                  <td style="padding:12px;border:1px solid var(--color-border);">False Negative Rate (important -> UNCERTAIN)</td>\n                  <td style="padding:12px;border:1px solid var(--color-border);text-align:center;font-weight:bold;">8.5% <span style="font-size:0.8rem;color:var(--color-text-secondary);">(95% CI: 8.1-8.9%)</span></td>\n                  <td style="padding:12px;border:1px solid var(--color-border);text-align:center;">≤ 10%</td>\n                  <td style="padding:12px;border:1px solid var(--color-border);text-align:center;color:var(--color-success-600);">✓ PASS</td>\n                </tr>\n              </table>\n\n              <h3>Verdict Distribution by True Effect</h3>\n              <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:0.9rem;">\n                <tr style="background:var(--color-bg-secondary);">\n                  <th style="padding:8px;border:1px solid var(--color-border);">True Effect</th>\n                  <th style="padding:8px;border:1px solid var(--color-border);">STABLE</th>\n                  <th style="padding:8px;border:1px solid var(--color-border);">STABLE-NID</th>\n                  <th style="padding:8px;border:1px solid var(--color-border);">MODERATE</th>\n                  <th style="padding:8px;border:1px solid var(--color-border);">EXPOSED</th>\n                  <th style="padding:8px;border:1px solid var(--color-border);">UNCERTAIN</th>\n                </tr>\n                <tr>\n                  <td style="padding:8px;border:1px solid var(--color-border);"><strong>Null (0)</strong></td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;">3.1%</td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;background:#e8f5e9;">35.8%</td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;">19.1%</td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;">33.1%</td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;">9.0%</td>\n                </tr>\n                <tr>\n                  <td style="padding:8px;border:1px solid var(--color-border);"><strong>Sub-MCID</strong></td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;">13.4%</td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;">19.3%</td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;">26.2%</td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;">32.0%</td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;">9.1%</td>\n                </tr>\n                <tr>\n                  <td style="padding:8px;border:1px solid var(--color-border);"><strong>Moderate+</strong></td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;background:#e8f5e9;">29.7%</td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;">2.4%</td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;background:#fff3e0;">40.6%</td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;">18.8%</td>\n                  <td style="padding:8px;border:1px solid var(--color-border);text-align:center;">8.5%</td>\n                </tr>\n              </table>\n\n              <h3>Performance Under Ideal Conditions (τ²=0, no publication bias)</h3>\n              <p style="color:var(--color-text-secondary);margin-bottom:16px;">When meta-analyses have no heterogeneity and no publication bias:</p>\n              <ul style="margin:0;padding-left:24px;">\n                <li><strong>Null effects:</strong> 35.8% correctly classified as STABLE-NID</li>\n                <li><strong>Important effects:</strong> 70.3% correctly classified as STABLE or MODERATE</li>\n                <li><strong>k=30 scenarios:</strong> 0% UNCERTAIN (all classified with confidence)</li>\n              </ul>\n\n              <h3 style="margin-top:24px;">Key Algorithm Features (V7.1)</h3>\n              <ol style="margin:0;padding-left:24px;">\n                <li><strong>No p-value gating:</strong> Removed dependency on statistical significance testing</li>\n                <li><strong>TOST equivalence:</strong> Uses Two One-Sided Tests for STABLE-NID classification</li>\n                <li><strong>Four-threat assessment:</strong> Small k, high I², publication bias, estimator instability</li>\n                <li><strong>MCID-relative precision:</strong> 2×, 4×, 8× MCID thresholds (empirically calibrated)</li>\n                <li><strong>Signal-to-noise ratio:</strong> Uses effect/CI-width ratio instead of p-value proxies</li>\n                <li><strong>Graduated heterogeneity:</strong> Combined I² and prediction interval assessment</li>\n              </ol>\n\n              <h3 style="margin-top:24px;">Case Study Validation</h3>\n              <p style="color:var(--color-text-secondary);margin-bottom:16px;">\n                Historical meta-analyses where subsequent large trials confirmed/refuted findings:\n              </p>\n              <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:0.85rem;">\n                <tr style="background:var(--color-bg-secondary);">\n                  <th style="padding:10px;border:1px solid var(--color-border);text-align:left;">Case</th>\n                  <th style="padding:10px;border:1px solid var(--color-border);text-align:left;">Early MA Finding</th>\n                  <th style="padding:10px;border:1px solid var(--color-border);text-align:left;">Large Trial Result</th>\n                  <th style="padding:10px;border:1px solid var(--color-border);text-align:left;">Expected Verdict</th>\n                </tr>\n                <tr>\n                  <td style="padding:10px;border:1px solid var(--color-border);"><strong>Magnesium for MI</strong><br><span style="color:var(--color-text-secondary);font-size:0.8rem;">Teo 1991, ISIS-4 1995</span></td>\n                  <td style="padding:10px;border:1px solid var(--color-border);">55% mortality reduction (7 trials, n=1,301)</td>\n                  <td style="padding:10px;border:1px solid var(--color-border);">No benefit (ISIS-4, n=58,050)</td>\n                  <td style="padding:10px;border:1px solid var(--color-border);background:#fff3e0;">EXPOSED<br><span style="font-size:0.8rem;">Small k, pub bias</span></td>\n                </tr>\n                <tr>\n                  <td style="padding:10px;border:1px solid var(--color-border);"><strong>Albumin in Critical Illness</strong><br><span style="color:var(--color-text-secondary);font-size:0.8rem;">Cochrane 1998, SAFE 2004</span></td>\n                  <td style="padding:10px;border:1px solid var(--color-border);">6% increased mortality (24 trials)</td>\n                  <td style="padding:10px;border:1px solid var(--color-border);">No difference (SAFE, n=6,997)</td>\n                  <td style="padding:10px;border:1px solid var(--color-border);background:#fff3e0;">MODERATE<br><span style="font-size:0.8rem;">High I², imprecise</span></td>\n                </tr>\n                <tr>\n                  <td style="padding:10px;border:1px solid var(--color-border);"><strong>Steroids for Septic Shock</strong><br><span style="color:var(--color-text-secondary);font-size:0.8rem;">Annane 2002, CORTICUS 2008</span></td>\n                  <td style="padding:10px;border:1px solid var(--color-border);">Mortality benefit in refractory shock</td>\n                  <td style="padding:10px;border:1px solid var(--color-border);">No benefit (CORTICUS)</td>\n                  <td style="padding:10px;border:1px solid var(--color-border);background:#e8f5e9;">MODERATE<br><span style="font-size:0.8rem;">Subgroup effect</span></td>\n                </tr>\n                <tr>\n                  <td style="padding:10px;border:1px solid var(--color-border);"><strong>Intensive Glucose Control</strong><br><span style="color:var(--color-text-secondary);font-size:0.8rem;">Van den Berghe 2001, NICE-SUGAR 2009</span></td>\n                  <td style="padding:10px;border:1px solid var(--color-border);">Mortality benefit (single-center RCT)</td>\n                  <td style="padding:10px;border:1px solid var(--color-border);">Increased mortality (NICE-SUGAR, n=6,104)</td>\n                  <td style="padding:10px;border:1px solid var(--color-border);background:#ffebee;">UNCERTAIN<br><span style="font-size:0.8rem;">k=1, single center</span></td>\n                </tr>\n                <tr>\n                  <td style="padding:10px;border:1px solid var(--color-border);"><strong>Statin for Primary Prevention</strong><br><span style="color:var(--color-text-secondary);font-size:0.8rem;">CTT Collaboration</span></td>\n                  <td style="padding:10px;border:1px solid var(--color-border);">~20% CVD reduction per mmol/L LDL</td>\n                  <td style="padding:10px;border:1px solid var(--color-border);">Confirmed by multiple IPD-MAs</td>\n                  <td style="padding:10px;border:1px solid var(--color-border);background:#e8f5e9;">STABLE<br><span style="font-size:0.8rem;">Large k, consistent</span></td>\n                </tr>\n              </table>\n              <p style="font-size:0.85rem;color:var(--color-text-secondary);margin-top:8px;">\n                <em>Note: These retrospective classifications demonstrate how the V6 algorithm would have flagged\n                unstable evidence that was later overturned by large trials.</em>\n              </p>\n\n              <div style="margin-top:24px;padding:16px;background:var(--color-bg-secondary);border-radius:8px;">\n                <h4 style="margin:0 0 8px 0;">Validation Files</h4>\n                <p style="margin:0;font-family:monospace;font-size:0.85rem;">\n                  R Script: TruthCert_V7_1_Rebalanced.R<br>\n                  Results CSV: TruthCert_validation_v71.csv<br>\n                  Date: December 2025\n                </p>\n              </div>\n            </div>\n          </div>\n        </div>\n      ')
 }
 
-function petersTest(e) {
-  const t = e.filter(e => void 0 !== e.yi && e.sei > 0 && e.n_t > 0 && e.n_c > 0);
-  if (t.length < 3) return {
-    ok: !1,
-    reason: "Insufficient studies for Peters test"
-  };
-  const n = t.length;
-  let a = 0,
-    s = 0,
-    i = 0,
-    r = 0;
-  t.forEach(e => {
-    const t = 1 / (e.n_t + e.n_c),
-      n = e.yi / e.sei;
-    a += t, s += n, i += t * n, r += t * t
-  });
-  const o = (n * i - a * s) / (n * r - a * a),
-    l = (s - o * a) / n;
-  let d = 0;
-  t.forEach(e => {
-    const t = 1 / (e.n_t + e.n_c),
-      n = e.yi / e.sei;
-    d += (n - (l + o * t)) ** 2
-  });
-  const c = d / (n - 2),
-    u = Math.sqrt(c * (1 / n + (a / n) ** 2 / (r - a * a / n))),
-    p = l / u,
-    m = n - 2,
-    h = 2 * AlmTail.ptUpper(Math.abs(p), m);
-  return {
-    ok: !0,
-    method: "Peters",
-    intercept: l,
-    slope: o,
-    se: u,
-    t: p,
-    df: m,
-    p: h,
-    biasDetected: h < .1
-  }
+function petersTest(e){
+/* Peters 2006: yi on 1/N, weights 1/(1/events+1/non-events); tests the slope (R meta::metabias). */
+const t=e.filter(e=>void 0!==e.yi&&e.sei>0&&e.n_t>0&&e.n_c>0&&e.events_t+e.events_c>0&&e.events_t+e.events_c<e.n_t+e.n_c);
+if(t.length<3)return{
+ok:!1,
+reason:"Insufficient studies for Peters test"
+};
+const n=t.length,
+X=t.map(e=>1/(e.n_t+e.n_c)),
+W=t.map(e=>1/(1/(e.events_t+e.events_c)+1/(e.n_t+e.n_c-e.events_t-e.events_c)));
+let w=0,
+a=0,
+s=0,
+i=0,
+r=0;
+t.forEach((e,t)=>{
+w+=W[t],a+=W[t]*X[t],s+=W[t]*e.yi,i+=W[t]*X[t]*e.yi,r+=W[t]*X[t]*X[t]
+});
+const x=r-a*a/w,
+o=(i-a*s/w)/x,
+l=(s-o*a)/w;
+let d=0;
+t.forEach((e,t)=>{
+d+=W[t]*(e.yi-(l+o*X[t]))**2
+});
+const c=d/(n-2),
+u=Math.sqrt(c/x),
+p=o/u,
+m=n-2,
+h=2*AlmTail.ptUpper(Math.abs(p),m);
+if(X.every(e=>e===X[0])||!isFinite(h))return{
+ok:!1,
+sameN:X.every(e=>e===X[0]),
+reason:"Not computed: every study has the same total sample size, so 1/N does not vary and the regression has no slope to test."
+};
+return{
+ok:!0,
+method:"Peters",
+intercept:l,
+slope:o,
+se:u,
+t:p,
+df:m,
+p:h,
+biasDetected:h<.1
+}
 }
 
 function selectSmallStudyTest(e, t) {
@@ -14705,35 +14711,64 @@ function breakdownPoint(e, t, n) {
   }
 }
 
-function permutationCI(e, t) {
-  if (e.length < 3) return {
-    ok: !1,
-    reason: "Insufficient studies for permutation test"
-  };
-  e.length;
-  const n = t.permReps || 1e4;
-  let a = t.seed || 12345;
-  const s = e.map(e => e.yi),
-    i = e.map(e => e.sei * e.sei),
-    r = calculatePooledEstimate(s, i, estimateTau2_DL(s, i).tau2),
-    o = [];
-  for (let e = 0; e < n; e++) {
-    const e = s.map(e => (a = 1103515245 * a + 12345 & 2147483647, a / 2147483647 < .5 ? e : -e)),
-      t = calculatePooledEstimate(e, i, estimateTau2_DL(e, i).tau2);
-    o.push(t.theta)
-  }
-  o.sort((e, t) => e - t);
-  const l = o[Math.floor(.025 * n)],
-    d = o[Math.floor(.975 * n)],
-    c = t.delta > 0 ? Math.abs(l - r.ci_lower) > t.delta || Math.abs(d - r.ci_upper) > t.delta : null;
-  return logDecision("check", `Permutation CI: [${l.toFixed(4)}, ${d.toFixed(4)}]`), {
-    ok: !0,
-    ci_lo: l,
-    ci_hi: d,
-    original_ci_lo: r.ci_lower,
-    original_ci_hi: r.ci_upper,
-    materiallyDifferent: c
-  }
+function permutationCI(e,t){
+// Sign-flip permutation interval by test inversion: the set of effects theta0 for which the permutation test of
+// yi - theta0 (statistic: the DerSimonian-Laird pooled estimate) gives p > 0.05. All 2^k sign patterns are used
+// when there are no more than permReps of them, otherwise permReps seeded random patterns.
+// Was: the 2.5% and 97.5% points of the sign-flipped estimates of yi itself, which is the null distribution
+// centred on zero, not an interval for the effect (so it "differed materially" from the CI whenever there was an effect).
+const k=e.length;
+if(k<6)return{
+ok:!1,
+reason:"A 95% permutation interval needs at least 6 studies (with fewer, no sign pattern can reach p < 0.05)"
+};
+const n=t.permReps||1e4,alpha=.05,
+y=e.map(e=>e.yi),
+v=e.map(e=>e.sei*e.sei),
+w=v.map(e=>1/e),
+sw=sum(w),
+cc=sw-sum(w.map(e=>e*e))/sw,
+r=calculatePooledEstimate(y,v,estimateTau2_DL(y,v).tau2),
+exact=Math.pow(2,k)<=n,
+N=exact?Math.pow(2,k):n,
+S=new Int8Array(N*k);
+if(exact)for(let b=0;b<N;b++)for(let j=0;j<k;j++)S[b*k+j]=b>>j&1?-1:1;
+else{const rng=pwRng(t.seed||12345);for(let b=0;b<N*k;b++)S[b]=rng()<.5?1:-1}
+const stat=(d,o)=>{
+let f=0,q=0,a=0,b=0;
+for(let j=0;j<k;j++)f+=w[j]*(o<0?d[j]:S[o+j]*d[j]);
+f/=sw;
+for(let j=0;j<k;j++){const x=(o<0?d[j]:S[o+j]*d[j])-f;q+=w[j]*x*x}
+const t2=Math.max(0,(q-(k-1))/cc);
+for(let j=0;j<k;j++){const u=1/(v[j]+t2);a+=u*(o<0?d[j]:S[o+j]*d[j]);b+=u}
+return a/b
+},
+pval=th=>{
+const d=y.map(e=>e-th),obs=Math.abs(stat(d,-1))-1e-12;
+let c=0;
+for(let b=0;b<N;b++)Math.abs(stat(d,b*k))>=obs&&c++;
+return c/N
+},
+span=20*Math.sqrt(Math.max(...v))+(Math.max(...y)-Math.min(...y)),
+edge=dir=>{
+let inn=r.theta,out=r.theta+dir*span;
+for(let i=0;i<60;i++){const mid=(inn+out)/2;pval(mid)>alpha?inn=mid:out=mid}
+return(inn+out)/2
+},
+l=edge(-1),
+d=edge(1),
+c=t.delta>0 ? Math.abs(l-r.ci_lower)>t.delta||Math.abs(d-r.ci_upper)>t.delta:null;
+return logDecision("check",`Permutation CI:[${l.toFixed(4)},${d.toFixed(4)}]`),{
+ok:!0,
+ci_lo:l,
+ci_hi:d,
+original_ci_lo:r.ci_lower,
+original_ci_hi:r.ci_upper,
+materiallyDifferent:c,
+method:"sign-flip test inversion",
+exact:exact,
+nPatterns:N
+}
 }
 
 function rhoSweep(e, t = [0, .3, .5, .7, .9], cfg) {
@@ -14972,8 +15007,8 @@ function buildThreatLedger(e, t) {
     g = h.fi;
   n.push({
     name: "Fragility Index",
-    status: ">50" === g || g >= v.good ? "green" : g >= v.moderate ? "amber" : "red",
-    detail: void 0 !== g ? `FI = ${g}` : "N/A (non-binary)",
+    status: void 0 === g ? "na" : ">50" === g || g >= v.good ? "green" : g >= v.moderate ? "amber" : "red",
+    detail: void 0 !== g ? `FI = ${g}` : "Not assessed",
     weight: void 0 !== g && ">50" !== g && g < v.good ? 1 : 0
   });
   const f = e.predictionInterval || {};
@@ -15036,7 +15071,7 @@ function determineSeverity(e, t) {
   o("Low breakdown point", a.lowBreakdown || 1, (e.breakdownPoint?.fractionNull || 0) < d);
   const c = s.fragility?.good || 3,
     u = e.fragilityIndex?.fi;
-  o("Low fragility", a.lowFragility || 1, ">50" !== u && (u || 0) < c), o("PI crosses null", a.piCrossesNull || 1, e.predictionInterval?.crossesNull), o("Permutation conflict", a.permDifferent || 1, e.permutationCI?.materiallyDifferent), o("OIS not met", a.oisNotMet || 1, !e.ois?.notComputed && !e.ois?.metOIS), o("RoB sensitivity", a.robSensitive || 1, e.robSensitivity?.triggered);
+  o("Low fragility", a.lowFragility || 1, void 0 !== u && ">50" !== u && u < c), o("PI crosses null", a.piCrossesNull || 1, e.predictionInterval?.crossesNull), o("Permutation conflict", a.permDifferent || 1, e.permutationCI?.materiallyDifferent), o("OIS not met", a.oisNotMet || 1, !e.ois?.notComputed && !e.ois?.metOIS), o("RoB sensitivity", a.robSensitive || 1, e.robSensitivity?.triggered);
   const p = s.influence?.maxFlagged || 2;
   return o("Multiple influential", a.highInfluence || 1, (e.influence?.nFlagged || 0) >= p), {
     total: r,
@@ -15171,6 +15206,11 @@ function assessGRADE(e, t, n = {}) {
     },
     s = e.studies?.filter(e => "high" === e.rob_overall).length || 0,
     i = e.k || 1;
+  e.studies?.some(e => e.rob_overall) || (a.riskOfBias = {
+    rating: "Not assessed",
+    reason: "Not assessed: the page has no risk-of-bias input",
+    downgrade: 0
+  });
   s / i > .5 ? a.riskOfBias = {
     rating: "Serious",
     reason: ">50% high RoB",
@@ -15204,8 +15244,8 @@ function assessGRADE(e, t, n = {}) {
       reason: e[0],
       downgrade: 1
     } : a.indirectness = {
-      rating: "None",
-      reason: "Direct evidence (user should verify)",
+      rating: "Not assessed",
+      reason: "Not assessed: needs your judgement",
       downgrade: 0
     }
   }
@@ -15247,7 +15287,7 @@ function assessGRADE(e, t, n = {}) {
     downgrade: 1
   });
   const u = Object.values(a).reduce((e, t) => e + t.downgrade, 0),
-    p = ["Very Low", "Low", "Moderate", "High"][Math.max(0, 3 - u)] + (c > 0 ? "" : " at most (imprecision not assessed: no MCID)");
+    p = "At most " + ["Very Low", "Low", "Moderate", "High"][Math.max(0, 3 - u)] + (c > 0 ? "" : " (imprecision not assessed: no MCID)");
   return {
     certainty: p,
     domains: a,
@@ -18680,7 +18720,9 @@ function runTruthCertAnalysis() {
       }),
       o = i(() => trimAndFill(a, s, "auto", "L0", 100, AppState.settings.tau2Method), {}),
       l = i(() => breakdownPoint(n, t, C), {}),
-      d = i(() => fragilityIndex(n, C), {}),
+      d = {
+        reason: "Not available: this fragility count has not been checked."
+      },
       c = i(() => permutationCI(n, C), {}),
       u = i(() => rhoSweep(n, void 0, C), []),
       p = i(() => calcOIS(n, C), {}),
@@ -18702,9 +18744,10 @@ function runTruthCertAnalysis() {
         k: n.length,
         theta: t.theta,
         se: t.se,
-        ci_lower: t.ci_lower,
-        ci_upper: t.ci_upper,
-        pValue: t.p_value,
+        // the interval in use: Hartung-Knapp when it is on
+        ci_lower: (e.hksj || t).ci_lower,
+        ci_upper: (e.hksj || t).ci_upper,
+        pValue: (e.hksj || t).p_value,
         I2: e.het?.I2 || t.I2 || 0,
         tau2: e.tau2Result?.tau2 || t.tau2 || y,
         tau2Stable: w,
