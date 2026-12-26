@@ -1,5 +1,11 @@
 # B9 round 2: learned pairwise matcher for citation-dedup (21 Dec 2026)
 
+> **Superseded by round 3 (23 Dec 2026): [`validation/dedup/RESULTS.md`](../../validation/dedup/RESULTS.md).** Two corrections.
+> (1) The Depression figures below (.9884 record, .9909 pair) came from the standalone script. The page's own learned matcher
+> scored .9429 (pair, held out) there, because it read PubMed's "10.x/y [doi]" as a different DOI; fixed in round 3, now .9906.
+> The same bug held the Rules engine at .9557; it is now .9910. (2) ASySD has since been run (0.4.7, PR #1401), so use the
+> as-run figures there instead of the paper figures quoted below.
+
 Round 1 (`../b9-attempt-2026-12/README.md`) tried hand rules (author overlap, DOI-conflict override) and lost on held-out
 data. Round 2 replaces hand rules with a **learned pairwise matcher** that also reads the fields the page ignored
 (pages, volume, issue, journal, abstract start), as ASySD does.
@@ -25,14 +31,17 @@ paper counts duplicates removed). ASySD figures are copied from its paper (BMC B
 | NeuroImaging | **.9950** (.994 / .996) | .9873 | .991 (.985 / .998) |
 | Cardiac | .9909 (.984 / .998) | .9854 | **.996** (.992 / .999) |
 | SRSR | **.9940** (.990 / .998) | .9934 | .989 (.981 / .998) |
-| Depression | **.9884** (.982 / .994) | .9806 | .972 (.951 / .994) |
+| Depression | **.9884** (.982 / .994) † | .9806 | .972 (.951 / .994) |
 
 Pairwise F1 (the round-1 metric), learned vs shipped: Diabetes .9929 vs .9764, Neuro .9945 vs .9865, Cardiac .9908 vs
-.9850, SRSR .9932 vs .9927, Depression .9909 vs .9557. Training on only the three small sets and testing on the two large
-ones (a stricter split) gave SRSR .9943 and Depression .9885 pairwise F1.
+.9850, SRSR .9932 vs .9927, Depression .9909 † vs .9557. Training on only the three small sets and testing on the two large
+ones (a stricter split) gave SRSR .9943 and Depression .9885 † pairwise F1.
+
+† Standalone script (`learned_dedup.cjs`), not the page. The page's own learned matcher scored .9429 (pairwise, held out) on
+Depression at the time and .9906 after the DOI fix in round 3.
 
 ## Honest reading
-* Better than the shipped rules on all five sets, on the three small sets (+.006 to +.012 record-level F1) and on Depression (.9806 -> .9884; missed pairs 1,192 -> ~215);
+* Better than the shipped rules on all five sets, on the three small sets (+.006 to +.012 record-level F1) and on Depression (.9806 -> .9884; missed pairs 1,192 -> ~215) †;
   on SRSR the gain is within noise (.9934 -> .9940 record-level).
 * Versus ASySD's published figures: ahead on NeuroImaging, SRSR, Depression; **behind on Diabetes and Cardiac**. So it equals
   ASySD on the whole, not beats it everywhere.

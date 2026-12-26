@@ -9,8 +9,12 @@ const script = HTML.match(/<script>([\s\S]*?)<\/script>/)[1];
 function el(id) { const l = {}; return { id, value: "", textContent: "", innerHTML: "", style: {}, children: [], addEventListener(t, f) { (l[t] = l[t] || []).push(f); }, click() {}, appendChild(c) { return c; }, setAttribute() {}, remove() {}, querySelector() { return el(); }, querySelectorAll() { return []; }, classList: { add() {}, remove() {}, toggle() {} } }; }
 const els = new Map();
 const document = { getElementById(i) { if (!els.has(i)) els.set(i, el(i)); return els.get(i); }, createElement() { return el(); }, body: el("body"), addEventListener() {} };
-const window = {};
-vm.runInContext(script, vm.createContext({ document, window, console, setTimeout, clearTimeout, URL: { createObjectURL() { return ""; }, revokeObjectURL() {} }, Blob: function () {} }));
+function load(src) {
+  const window = {};
+  vm.runInContext(src, vm.createContext({ document, window, console, setTimeout, clearTimeout, URL: { createObjectURL() { return ""; }, revokeObjectURL() {} }, Blob: function () {} }));
+  return window;
+}
+const window = load(script);
 const dedup = (recs, o) => window.__almDedup(recs, o);
 
 function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
@@ -49,12 +53,41 @@ test("the search for candidate pairs is exact: same clusters at several threshol
   }
 });
 
-test("a list of 8,000 records is deduplicated in under 30 seconds", () => {
-  const recs = make(6000, 11);
+// Cost checks that do not depend on how busy the machine is (a 30 s wall-clock limit failed on a loaded PC):
+//   1. the number of record pairs compared, which is the same on every machine;
+//   2. CPU time (not wall time) per possible pair, relative to a run in the same process that does compare every pair.
+// Measured 23 Dec 2026: 0.16 of all pairs compared, and about 0.12 of the all-pairs CPU cost.
+const MAX_PAIR_SHARE = 0.25, MAX_CPU_SHARE = 0.4;
+function replaceOnce(src, from, to) {
+  assert.strictEqual(src.split(from).length, 2, "the page no longer has exactly one: " + from);
+  return src.replace(from, () => to);
+}
+const COUNTED = replaceOnce(script, "const consider = (i, j) => {", "const consider = (i, j) => { window.__compared++;");
+function cost(win, recs, threshold) {
+  win.__compared = 0;
+  const c0 = process.cpuUsage();
+  const res = win.__almDedup(recs, { threshold });
+  const c = process.cpuUsage(c0), pairs = recs.length * (recs.length - 1) / 2;
+  return { res, share: win.__compared / pairs, cpuPerPair: (c.user + c.system) / pairs };
+}
+
+test("a list of about 8,000 records is deduplicated without comparing every pair", () => {
+  const win = load(COUNTED), recs = make(6000, 11);
   assert.ok(recs.length > 7500);
-  const t0 = Date.now();
-  const res = dedup(recs, { threshold: 0.85 });
-  const sec = (Date.now() - t0) / 1000;
-  assert.ok(res.nClusters < recs.length && res.nClusters > 5000);
-  assert.ok(sec < 30, "took " + sec + " s");
+  const big = cost(win, recs, 0.85);
+  assert.ok(big.res.nClusters < recs.length && big.res.nClusters > 5000);
+  assert.ok(big.share > 0, "the comparison counter did not run");
+  assert.ok(big.share < MAX_PAIR_SHARE, "compared " + big.share.toFixed(3) + " of all pairs");
+  const all = cost(win, make(750, 11), 0);       // threshold 0 compares every pair
+  assert.strictEqual(all.share, 1);
+  const rel = big.cpuPerPair / all.cpuPerPair;
+  assert.ok(rel < MAX_CPU_SHARE, "CPU per possible pair is " + rel.toFixed(3) + " of an all-pairs run");
+});
+
+test("both cost limits are exceeded when the page is changed to compare every pair", () => {
+  const win = load(replaceOnce(COUNTED, "if (!(threshold > 0)) {", "if (true) {")), recs = make(750, 11);
+  const bad = cost(win, recs, 0.85), all = cost(win, recs, 0);
+  assert.ok(bad.share > MAX_PAIR_SHARE);
+  const rel = bad.cpuPerPair / all.cpuPerPair;
+  assert.ok(rel > MAX_CPU_SHARE, "all-pairs version costs only " + rel.toFixed(3));
 });
