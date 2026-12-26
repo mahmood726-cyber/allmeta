@@ -94,6 +94,7 @@ C, D, -0.35, 0.14, CD</textarea>
       <h2 style="margin-top:0.6rem">Likelihood-ratio test</h2>
       <div id="lr-result"></div>
       <h2 style="margin-top:0.6rem">Per-design effect on the observed contrast</h2>
+      <p>Observed effect = the inverse-variance-weighted mean of that design's study contrasts (common-effect, 1/SE² weights). Prediction = the consistency model's fitted contrast for the design. Residual = observed − prediction, in the direction the rows were entered. This is this page's own per-design residual; it is not a netmeta output (netmeta reports the Q split by design, not these residuals) and it is not a standardised or leverage-adjusted residual. Values are shown to 3 decimals; the exact values are checked against R to 1e-9 of the effect scale.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Table 2"><table>
         <thead><tr><th>Design</th><th>Observed effect</th><th>Consistency-model prediction</th><th>Residual</th></tr></thead>
         <tbody id="per-body"></tbody>
@@ -105,7 +106,7 @@ C, D, -0.35, 0.14, CD</textarea>
       <div id="alm-flow-mount" aria-live="polite"></div>
 </main>
   <footer>
-    Method: fit the common-effect WLS consistency model (X' W X)⁻¹ X' W y; the τ² column is the generalised DerSimonian-Laird τ² of each model, (Q − df)/tr(P), reported for heterogeneity only (it does not enter the fit or the LR test). Fit "design model": effect = basic-parameter sum + design-specific deviation. Q_cons - Q_full has Chi-squared distribution on (n_designs - n_basic) df. <strong>R-parity:</strong> consistency / full-design / ΔQ match <code>netmeta(common=TRUE)</code> <code>decomp.design()</code> (Total / Within designs / Between designs) and the LR p uses an exact χ² CDF — verified to 1e-4; the τ² column matches <code>netmeta(method.tau = "DL")</code> (consistency) and <code>metafor::rma(method = "DL", mods = design)</code> (design model) (<code>hub/shared/tests/nma-global-inconsistency-parity.spec.mjs</code>).
+    Method: fit the common-effect WLS consistency model (X' W X)⁻¹ X' W y; the τ² column is the generalised DerSimonian-Laird τ² of each model, (Q − df)/tr(P), reported for heterogeneity only (it does not enter the fit or the LR test). Fit "design model": effect = basic-parameter sum + design-specific deviation. Q_cons - Q_full has Chi-squared distribution on (n_designs - n_basic) df. <strong>R-parity:</strong> consistency / full-design / ΔQ match <code>netmeta(common=TRUE)</code> <code>decomp.design()</code> (Total / Within designs / Between designs) and the LR p uses an exact χ² CDF — verified to 1e-4 on the page spec; the unit check agrees with netmeta to 6e-14 (relative) on 12 fits; the τ² column matches <code>netmeta(method.tau = "DL")</code> (consistency) and <code>metafor::rma(method = "DL", mods = design)</code> (design model) (<code>hub/shared/tests/nma-global-inconsistency-parity.spec.mjs</code>).
   </footer>
   <script>
     // A whole field that is one finite number ("0,5", "-20x" and "" are not).
@@ -274,8 +275,8 @@ C, D, -0.35, 0.14, CD</textarea>
       const fit_ = y.map((yi, i) => X[i].reduce((s, x, j) => s + x * beta[j], 0));
       const Q = y.reduce((s, yi, i) => s + w[i] * (yi - fit_[i]) ** 2, 0);
       const df = Math.max(0, rows.length - cols);
-      // I² = (Q - df)/Q
-      const I2 = Q > df ? 100 * (Q - df) / Q : 0;
+      // I² = (Q - df)/Q; with df = 0 it does not exist, and Q is only rounding noise (it read as 100%)
+      const I2 = df > 0 && Q > df ? 100 * (Q - df) / Q : 0;
       // tau² via the generalised DerSimonian-Laird estimator for a weighted regression
       // (netmeta method.tau = "DL"; metafor rma(method = "DL", mods)):
       //   tau² = max(0, (Q - df) / tr(P)),  tr(P) = tr(W) - tr((X'WX)^-1 X'W²X).
@@ -342,6 +343,8 @@ C, D, -0.35, 0.14, CD</textarea>
 
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
 
+    const i2Text = (m) => m.df > 0 ? m.I2.toFixed(1) + "%" : "not estimable";
+
     let _lastNgi = null;
 
     function run() {
@@ -365,8 +368,8 @@ C, D, -0.35, 0.14, CD</textarea>
 
       const body = document.getElementById("cmp-body");
       const __bodyParts = [""];
-      __bodyParts.push(`<tr><td><code>Consistency</code></td><td>${fmt(cons.Q, 2)}</td><td>${cons.df}</td><td>${fmt(cons.tau2, 4)}</td><td>${cons.I2.toFixed(1)}%</td></tr>`);
-      __bodyParts.push(`<tr><td><code>Design (full)</code></td><td>${fmt(full.Q, 2)}</td><td>${full.df}</td><td>${fmt(full.tau2, 4)}</td><td>${full.I2.toFixed(1)}%</td></tr>`);
+      __bodyParts.push(`<tr><td><code>Consistency</code></td><td>${fmt(cons.Q, 2)}</td><td>${cons.df}</td><td>${fmt(cons.tau2, 4)}</td><td>${i2Text(cons)}</td></tr>`);
+      __bodyParts.push(`<tr><td><code>Design (full)</code></td><td>${fmt(full.Q, 2)}</td><td>${full.df}</td><td>${fmt(full.tau2, 4)}</td><td>${i2Text(full)}</td></tr>`);
 
       const lr = document.getElementById("lr-result");
       const flag = p < 0.05 ? "incon" : "cons";
@@ -405,6 +408,7 @@ C, D, -0.35, 0.14, CD</textarea>
         cons: { Q: cons.Q, df: cons.df, tau2: cons.tau2, I2: cons.I2 },
         full: { Q: full.Q, df: full.df, tau2: full.tau2, I2: full.I2 },
         dQ: dQ, dDf: dDf, p: p,
+        designResiduals: residuals,   // full precision; the table prints 3 decimals
       };
     }
 

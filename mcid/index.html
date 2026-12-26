@@ -134,7 +134,7 @@
         rows.push({ m: "0.3·SD", v: 0.3 * sd, rat: "Lower-bound effect detection; sometimes used as 'small' effect." });
       }
       if (Number.isFinite(sem)) {
-        rows.push({ m: "1·SEM", v: sem, rat: "One SEM; matches SD in highly reliable measures." });
+        rows.push({ m: "1·SEM", v: sem, rat: "One SEM = SD × √(1 − ICC): small in reliable measures, and equal to 0.5·SD when the ICC is 0.75." });
         rows.push({ m: "1.96·SEM", v: Z975 * sem, rat: "95% band around a single measurement (one-occasion noise)." });
         // SDC of a change score: two measurements are involved, so sqrt(2) (de Vet 2006, HQLO 4:54).
         rows.push({ m: "SDC = 1.96·√2·SEM", v: Z975 * Math.SQRT2 * sem, rat: "Smallest detectable change between two occasions — outside test-retest noise (de Vet 2006)." });
