@@ -23,13 +23,13 @@ test('hazard ratio uses 1 - (1 - p)^HR', () => {
 test('risk ratio is unchanged', () => {
   assert.equal(f('RR', 0.8, 0.3), '60 fewer per 1000');
   assert.equal(f('risk ratio', 1.5, 0.1), '50 more per 1000');
-  assert.equal(f(undefined, 0.75, 0.2), '50 fewer per 1000'); // no measure named: read as a risk ratio, as before
 });
 test('risk difference is the absolute effect itself', () => {
   assert.equal(f('RD', -0.05, 0.2), '50 fewer per 1000');
   assert.equal(f('risk difference', 0.03, 0.2), '30 more per 1000');
 });
 test('no number where none is defined', () => {
+  assert.equal(f(undefined, 0.75, 0.2), null); // no measure named: not guessed
   assert.equal(f('MD', -2, 0.2), null);
   assert.equal(f('SMD', 0.4, 0.2), null);
   assert.equal(f('logOR', -0.5, 0.2), null);

@@ -757,29 +757,19 @@ class GRADEAutomationEngine {
 
         if (estimate === null || baselineRisk === null) return null;
 
+        // Risk with the intervention from the baseline risk p, by measure (GRADE handbook; Cochrane Handbook ch. 14).
+        // Until 2026-12-26 every measure was treated as a risk ratio. Other measures (MD, SMD, log ratios) or an
+        // unnamed one have no absolute risk here.
         const p = baselineRisk;
-        if (!(p >= 0 && p <= 1) || !Number.isFinite(estimate)) return null;
-
-        // Risk in the treated group (Cochrane Handbook 15.4.4). A result without a named measure is read as a
-        // risk ratio; a measure with no absolute risk (MD, SMD, log scale) gives none.
+        if (!(p >= 0 && p <= 1)) return null;
         const measure = String(results.measure || results.effectMeasure || '').trim().toLowerCase();
-        let risk;
-        if (/log/.test(measure)) return null;
-        if (measure === 'or' || /odds/.test(measure)) {
-            if (!(estimate > 0)) return null;
-            risk = estimate * p / (1 - p + estimate * p);
-        } else if (measure === 'hr' || /hazard/.test(measure)) {
-            if (!(estimate > 0)) return null;
-            risk = 1 - Math.pow(1 - p, estimate);
-        } else if (measure === 'rd' || /risk difference/.test(measure)) {
-            risk = p + estimate;
-        } else if (measure === '' || measure === 'rr' || measure === 'irr' || /ratio|relative risk/.test(measure)) {
-            if (!(estimate > 0)) return null;
-            risk = p * estimate;
-        } else {
-            return null;
-        }
-        if (!(risk >= 0 && risk <= 1)) return null;
+        let risk = null;
+        if (measure === 'rd' || measure === 'risk difference') risk = p + estimate;
+        else if (!(estimate >= 0)) return null;
+        else if (['rr', 'risk ratio', 'relative risk'].includes(measure)) risk = p * estimate;
+        else if (['or', 'odds ratio'].includes(measure)) risk = p * estimate / (1 - p + p * estimate);
+        else if (['hr', 'hazard ratio'].includes(measure)) risk = 1 - Math.pow(1 - p, estimate);
+        if (risk === null || !(risk >= 0 && risk <= 1)) return null;
 
         const riskDiff = (risk - p) * 1000;
         const verb = riskDiff < 0 ? 'fewer' : 'more';
