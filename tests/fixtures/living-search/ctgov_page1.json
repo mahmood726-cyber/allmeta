@@ -1,0 +1,249 @@
+{
+ "totalCount": 50,
+ "studies": [
+  {
+   "protocolSection": {
+    "identificationModule": {
+     "nctId": "NCT05084235",
+     "orgStudyIdInfo": {
+      "id": "S-20210028-1"
+     },
+     "organization": {
+      "fullName": "Odense University Hospital",
+      "class": "OTHER"
+     },
+     "briefTitle": "The Cardiac Effects of Empagliflozin in Patients With High Risk of Heart Failure",
+     "officialTitle": "Empagliflozin to Elderly and Obese Patients With Cardiovascular Disease (Empire Prevent: Cardiac): A Randomized Controlled Trial"
+    },
+    "statusModule": {
+     "statusVerifiedDate": "2025-01",
+     "overallStatus": "COMPLETED",
+     "expandedAccessInfo": {
+      "hasExpandedAccess": false
+     },
+     "startDateStruct": {
+      "date": "2021-09-02",
+      "type": "ACTUAL"
+     },
+     "primaryCompletionDateStruct": {
+      "date": "2025-01-16",
+      "type": "ACTUAL"
+     },
+     "completionDateStruct": {
+      "date": "2025-01-16",
+      "type": "ACTUAL"
+     },
+     "studyFirstSubmitDate": "2021-09-03",
+     "studyFirstSubmitQcDate": "2021-10-06",
+     "studyFirstPostDateStruct": {
+      "date": "2021-10-19",
+      "type": "ACTUAL"
+     },
+     "lastUpdateSubmitDate": "2025-01-26",
+     "lastUpdatePostDateStruct": {
+      "date": "2025-01-29",
+      "type": "ACTUAL"
+     }
+    },
+    "conditionsModule": {
+     "conditions": [
+      "Heart Failure",
+      "Obesity"
+     ]
+    },
+    "designModule": {
+     "studyType": "INTERVENTIONAL",
+     "phases": [
+      "PHASE2"
+     ],
+     "designInfo": {
+      "allocation": "RANDOMIZED",
+      "interventionModel": "PARALLEL",
+      "primaryPurpose": "PREVENTION",
+      "maskingInfo": {
+       "masking": "QUADRUPLE",
+       "whoMasked": [
+        "PARTICIPANT",
+        "CARE_PROVIDER",
+        "INVESTIGATOR",
+        "OUTCOMES_ASSESSOR"
+       ]
+      }
+     },
+     "enrollmentInfo": {
+      "count": 191,
+      "type": "ACTUAL"
+     }
+    },
+    "armsInterventionsModule": {
+     "armGroups": [
+      {
+       "label": "Empaglifloxin",
+       "type": "ACTIVE_COMPARATOR",
+       "interventionNames": [
+        "Drug: Empagliflozin 10 MG"
+       ]
+      },
+      {
+       "label": "Placebo",
+       "type": "PLACEBO_COMPARATOR",
+       "interventionNames": [
+        "Drug: Placebo"
+       ]
+      }
+     ],
+     "interventions": [
+      {
+       "type": "DRUG",
+       "name": "Empagliflozin 10 MG",
+       "description": "Patients are randomized 1:1 to receive either Empagliflozin or matching placebo for 180 days",
+       "armGroupLabels": [
+        "Empaglifloxin"
+       ]
+      },
+      {
+       "type": "DRUG",
+       "name": "Placebo",
+       "description": "Placebo matches the active drug in appearance, odor and labelling",
+       "armGroupLabels": [
+        "Placebo"
+       ]
+      }
+     ]
+    }
+   },
+   "hasResults": false
+  },
+  {
+   "protocolSection": {
+    "identificationModule": {
+     "nctId": "NCT03200860",
+     "orgStudyIdInfo": {
+      "id": "2017-001679-22"
+     },
+     "organization": {
+      "fullName": "University Medical Center Groningen",
+      "class": "OTHER"
+     },
+     "briefTitle": "Effects of Empagliflozin on Clinical Outcomes in Patients With Acute Decompensated Heart Failure",
+     "officialTitle": "Randomized, Double Blind, Placebo Controlled, Multicenter Pilot Study on the Effects of Empagliflozin on Clinical Outcomes in Patients With Acute Decompensated Heart Failure (EMPA-RESPONSE-AHF)",
+     "acronym": "EMPA-RESPONSE"
+    },
+    "statusModule": {
+     "statusVerifiedDate": "2024-04",
+     "overallStatus": "COMPLETED",
+     "expandedAccessInfo": {
+      "hasExpandedAccess": false
+     },
+     "startDateStruct": {
+      "date": "2017-12-18",
+      "type": "ACTUAL"
+     },
+     "primaryCompletionDateStruct": {
+      "date": "2019-09-18",
+      "type": "ACTUAL"
+     },
+     "completionDateStruct": {
+      "date": "2019-09-18",
+      "type": "ACTUAL"
+     },
+     "studyFirstSubmitDate": "2017-06-23",
+     "studyFirstSubmitQcDate": "2017-06-26",
+     "studyFirstPostDateStruct": {
+      "date": "2017-06-27",
+      "type": "ACTUAL"
+     },
+     "resultsFirstSubmitDate": "2020-01-08",
+     "resultsFirstSubmitQcDate": "2020-02-09",
+     "resultsFirstPostDateStruct": {
+      "date": "2020-02-19",
+      "type": "ACTUAL"
+     },
+     "lastUpdateSubmitDate": "2024-04-16",
+     "lastUpdatePostDateStruct": {
+      "date": "2024-04-17",
+      "type": "ACTUAL"
+     }
+    },
+    "conditionsModule": {
+     "conditions": [
+      "Heart Failure Acute",
+      "Heart Failure\uff0cCongestive",
+      "Heart Failure; With Decompensation"
+     ],
+     "keywords": [
+      "heart failure",
+      "diuretic response",
+      "empagliflozin"
+     ]
+    },
+    "designModule": {
+     "studyType": "INTERVENTIONAL",
+     "phases": [
+      "PHASE2"
+     ],
+     "designInfo": {
+      "allocation": "RANDOMIZED",
+      "interventionModel": "PARALLEL",
+      "interventionModelDescription": "randomized, placebo-controlled, double-blind, parallel group, multicenter study",
+      "primaryPurpose": "TREATMENT",
+      "maskingInfo": {
+       "masking": "QUADRUPLE",
+       "maskingDescription": "double blind, placebo controlled",
+       "whoMasked": [
+        "PARTICIPANT",
+        "CARE_PROVIDER",
+        "INVESTIGATOR",
+        "OUTCOMES_ASSESSOR"
+       ]
+      }
+     },
+     "enrollmentInfo": {
+      "count": 80,
+      "type": "ACTUAL"
+     }
+    },
+    "armsInterventionsModule": {
+     "armGroups": [
+      {
+       "label": "Empagliflozin",
+       "type": "ACTIVE_COMPARATOR",
+       "description": "Empagliflozin 10 mg daily, oral, 30 days",
+       "interventionNames": [
+        "Drug: Empagliflozin 10 MG"
+       ]
+      },
+      {
+       "label": "Placebo",
+       "type": "PLACEBO_COMPARATOR",
+       "description": "Matching Placebo 10 mg daily, oral, 30 days",
+       "interventionNames": [
+        "Drug: Placebo Oral Tablet"
+       ]
+      }
+     ],
+     "interventions": [
+      {
+       "type": "DRUG",
+       "name": "Empagliflozin 10 MG",
+       "description": "10 mg daily, oral, 30 days",
+       "armGroupLabels": [
+        "Empagliflozin"
+       ]
+      },
+      {
+       "type": "DRUG",
+       "name": "Placebo Oral Tablet",
+       "description": "Matching Placebo, 10 mg daily, oral, 30 days",
+       "armGroupLabels": [
+        "Placebo"
+       ]
+      }
+     ]
+    }
+   },
+   "hasResults": true
+  }
+ ],
+ "nextPageToken": "ZVd75sGOmvk2wRk2CJf6_LLhwYqWP8cod7KrgP4Ynz6TvPsw"
+}
