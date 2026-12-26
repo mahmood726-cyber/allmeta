@@ -204,3 +204,15 @@ def test_ratio_measure_on_the_linear_scale_is_called_log():
     out = _render(_or_studies("OR"), pooled)
     assert _keyfinding(out["text"]) == ("log OR", "-0.40", "-0.99", "0.19")
     assert "read as log OR" in out["text"]
+
+
+def test_mixed_measures_leave_out_a_saved_pooled_result_too():
+    st = _or_studies("OR")
+    st[2]["measure"] = "RR"
+    for measure in ("OR", None):
+        pooled = {"pointEstimate": 0.6, "ciLo": 0.4, "ciHi": 0.9, "scale": "ratio", "k": 3}
+        if measure:
+            pooled["measure"] = measure
+        out = _render(st, pooled)["text"]
+        assert "No pooled result" in out and "the saved pooled result is left out" in out
+        assert "The pooled" not in out and "Conclusions" not in out

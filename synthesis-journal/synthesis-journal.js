@@ -48,7 +48,8 @@
     var studyMeasure = tagList.length === 1 ? tagList[0] : null;
     var notes = [];
     if (tagList.length > 1) {
-      notes.push("The studies carry different effect measures (" + tagList.join(", ") + "); pooling different measures is not valid (Cochrane Handbook 10.2). No summary across them is computed here; check the extraction.");
+      notes.push("The studies carry different effect measures (" + tagList.join(", ") + "); pooling different measures is not valid (Cochrane Handbook 10.2). No summary across them is given here" + (pl ? ", and the saved pooled result is left out" : "") + "; check the extraction.");
+      pl = null;
     }
     // The pooled result and the study list are separate stores. A ratio cannot summarise mean or risk differences, nor a
     // difference summarise ratios: exponentiating the studies, or testing the pooled value against the other null, would

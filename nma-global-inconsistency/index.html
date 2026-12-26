@@ -425,31 +425,14 @@ C, D, -0.35, 0.14, CD</textarea>
         const meanObs = dRows.reduce((a, r) => a + (1 / (r.se * r.se)) * r.te, 0) / wTot;
         const predArr = dRows.map((r, i) => cons.fit[rows.indexOf(r)]);
         const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;
-        // Standard error of this residual under the consistency model (common-effect weights, as the fit):
-        // res = c'y - m'X b, c = within-design inverse-variance weights, m = 1/n on the design's rows, so
-        // Var(res) = sum(c_i^2 se_i^2) - 2 (X'c)' V (X'm) + (X'm)' V (X'm), V = (X'WX)^-1.
-        // A design with no indirect evidence has Var(res) = 0 (its residual is 0 by construction): no z.
-        const nB = cons.inv.length, xc = new Array(nB).fill(0), xm = new Array(nB).fill(0);
-        let vObs = 0;
-        dRows.forEach((r) => {
-          const i = rows.indexOf(r), ci = (1 / (r.se * r.se)) / wTot, mi = 1 / dRows.length;
-          vObs += ci * ci * r.se * r.se;
-          for (let j = 0; j < nB; j++) { xc[j] += ci * cons.X[i][j]; xm[j] += mi * cons.X[i][j]; }
-        });
-        let cross = 0, vPred = 0;
-        for (let j = 0; j < nB; j++) for (let k = 0; k < nB; k++) { cross += xc[j] * cons.inv[j][k] * xm[k]; vPred += xm[j] * cons.inv[j][k] * xm[k]; }
-        const vRes = vObs - 2 * cross + vPred;
-        // Whether there is indirect evidence is a question about the network, not about the size of vRes: a design that
-        // is far more precise than the rest leaves a real residual so small that vRes is lost in rounding (SE 0.000001
-        // beside 0.1). There the difference from the indirect estimate, divided by its standard error, is the same z.
-        const ind = vRes > 1e-6 * vObs ? null : indirect(rows, dRows);
-        let res, seRes, z;
-        if (vRes > 1e-6 * vObs) { res = meanObs - meanPred; seRes = Math.sqrt(vRes); z = res / seRes; }
-        else if (!ind) { res = 0; seRes = NaN; z = NaN; }   // rounding would otherwise set the scale of the plot
-        else {
-          const v = vObs + ind.v;
-          res = (meanObs - ind.est) * vObs / v; seRes = vObs / Math.sqrt(v); z = (meanObs - ind.est) / Math.sqrt(v);
-        }
+        // Residual and z from the difference between the direct estimate and the indirect one, d with variance
+        // v = vDir + vInd: residual = d vDir / v, its standard error = vDir / sqrt(v), z = d / sqrt(v). This is the
+        // residual of the consistency model (common-effect weights, as the fit) without the subtraction
+        // vDir - vFitted, which is lost in rounding when designs differ much in precision (SE 0.000001 beside 0.1,
+        // or several very precise designs). No indirect evidence: the residual is 0 by construction and has no z.
+        const vDir = 1 / wTot, ind = indirect(rows, dRows);
+        const diff = ind ? meanObs - ind.est : 0, v = ind ? vDir + ind.v : NaN;
+        const res = ind ? diff * vDir / v : 0, seRes = vDir / Math.sqrt(v), z = diff / Math.sqrt(v);
         residuals.push({ design: d, shown, obs: meanObs, pred: meanPred, res, seRes, z });
         __perBodyParts.push(`<tr><td><code>${escHtml(shown)}</code></td><td>${fmt(meanObs)}</td><td>${fmt(meanPred)}</td><td>${fmt(res)}</td></tr>`);
       }
