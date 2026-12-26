@@ -32,3 +32,11 @@ test('row 46: group labels that contain "|" are only labels', () => {
   const F = g => X.fit({ yi: [.1, .4, .2, .9, .3, .5], vi: [.01, .02, .012, .01, .02, .02], columns: { s: g }, terms: ['s'], mods: {}, method: 'REML', profile: false }).sigma2[0];
   assert.equal(F(['a|b', 'a|b', 'a', 'a', 'b|a', 'b|a']), F(['1', '1', '2', '2', '3', '3']));
 });
+test('row 46: two-column groups that read the same when joined with "|" stay apart', () => {
+  // (a|b, c) and (a, b|c) are different groups; numbered groups 1, 2, 3 in one column are the same partition
+  const yi = [.1, .4, .2, .9, .3, .5], vi = [.01, .02, .012, .01, .02, .02], o = { mods: {}, method: 'REML', profile: false };
+  const two = X.fit({ yi, vi, columns: { s: ['a|b', 'a|b', 'a', 'a', 'x', 'x'], t: ['c', 'c', 'b|c', 'b|c', 'y', 'y'] }, terms: ['s:t'], ...o });
+  const one = X.fit({ yi, vi, columns: { g: ['1', '1', '2', '2', '3', '3'] }, terms: ['g'], ...o });
+  assert.equal(two.terms[0].levels, 3);
+  assert.equal(two.sigma2[0], one.sigma2[0]);
+});

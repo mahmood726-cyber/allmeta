@@ -32,9 +32,23 @@ test('coverage of the left-out effects includes their sampling variance', () => 
   assert.equal(o.interpretation.coverage, 'Adequate coverage');
 });
 
-test('nominal coverage and the verdict follow the page confidence level', () => {
+test('nominal coverage follows the page confidence level', () => {
   const at = l => run(page(), l);
   assert.equal(at(0.9).summary.expectedCoverage, 90);     // was 95 at every level
   assert.equal(at(0.95).summary.expectedCoverage, 95);
   assert.equal(at(0.99).summary.expectedCoverage, 99);
+});
+
+test('the verdict is judged against the page confidence level, not against 90', () => {
+  // ten equal studies at 0 and one at y: only the far one can be missed, so coverage is 10/11 = 90.9 or 100
+  const p = page(), at = l => {
+    p.sandbox.__s = [...Array(10).fill(0), 3].map((yi, i) => ({ study: 'S' + i, yi, vi: .04 }));
+    p.run(`APP.config.confLevel = ${l}`);
+    return p.run('BeyondR40.internalExternalCV(__s)');
+  };
+  for (const [l, verdict] of [[.95, 'Adequate coverage'], [.99, 'Undercoverage detected']]) {
+    const o = at(l);
+    assert.ok(Math.abs(o.summary.coverage - 1000 / 11) < 1e-9, String(o.summary.coverage));
+    assert.equal(o.interpretation.coverage, verdict);     // limits 90 and 94; a fixed 90 calls both adequate
+  }
 });
