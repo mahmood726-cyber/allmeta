@@ -150,7 +150,7 @@
       let m = /^(?:https?:\/\/)?(?:www\.)?openalex\.org\/(W\d+)$/i.exec(s);
       if (m) return { type: "openalex", id: m[1].toUpperCase() };
       if (/^W\d+$/i.test(s)) return { type: "openalex", id: s.toUpperCase() };
-      m = /^(?:doi:\s*|(?:https?:\/\/)?(?:dx\.)?doi\.org\/)?(10\.\d{4,9}\/\S+)$/i.exec(s);
+      m = /^(?:doi:\s*|(?:https?:\/\/)?(?:dx\.|www\.)?doi\.org\/)?(10\.\d{4,9}(?:\.\d+)*\/\S+)$/i.exec(s);
       if (m) return { type: "doi", id: m[1].replace(/[.,;]+$/, "") };
       return null;
     }
@@ -281,7 +281,7 @@
         if (refMissing) notes.push(`${refMissing} listed reference(s) could not be retrieved`);
         if (refFailed) notes.push(`reference list(s) could not be fetched for ${refFailed} seed(s)`);
         if (citeFailed) notes.push(`cited-by list(s) could not be fetched for ${citeFailed} seed(s)`);
-        if (citeNotFetched) notes.push(`${citeNotFetched} citing work(s) not fetched (cap of ${maxCites} per seed)`);
+        if (citeNotFetched) notes.push(`${citeNotFetched} citing work(s) not fetched (cap of ${Math.min(200, maxCites)} per seed)`);
         status((ABORT.signal.aborted
           ? `Cancelled. ${DEDUP.size} unique works collected so far.`
           : `Done. ${DEDUP.size} unique works, ${refCount} refs, ${citeCount} cited-by.`) +

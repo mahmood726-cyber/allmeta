@@ -31,7 +31,7 @@ test.before(async () => {
 });
 test.after(async () => { await browser?.close(); server?.close(); });
 
-async function chase(seeds, { failSeed = false, failCites = null } = {}) {
+async function chase(seeds, { failSeed = false, failCites = null, max = '10' } = {}) {
   const page = await browser.newPage();
   await page.route('https://api.openalex.org/**', route => {
     const u = new URL(route.request().url());
@@ -50,7 +50,7 @@ async function chase(seeds, { failSeed = false, failCites = null } = {}) {
   await page.goto(base + '/citation-chaser/');
   await page.fill('#seeds', seeds);
   await page.selectOption('#direction', 'both');
-  await page.fill('#max-cites', '10');
+  await page.fill('#max-cites', max);
   await page.click('#btn-run');
   await page.waitForFunction(() => /^(Done|Cancelled|No valid)/.test(document.getElementById('status').textContent), null, { timeout: 10000 });
   const out = { status: await page.textContent('#status'), n: Number(await page.textContent('#m-n')),
@@ -116,4 +116,15 @@ test('cancelling mid-chase keeps the references already retrieved', async () => 
   await page.close();
   assert.equal(n, 41, 'seed + 40 retrieved references: ' + status);
   assert.match(status, /^Cancelled\. 41 unique works/);
+});
+
+test('DOIs with a subdivided registrant (10.1000.10/...) and www.doi.org links are read', async () => {
+  const r = await chase('10.1000.10/123\nhttps://www.doi.org/10.1000/xyz');
+  assert.deepEqual(r.parsed.map(s => s.id), ['10.1000.10/123', '10.1000/xyz']);
+  assert.doesNotMatch(r.status, /not recognised/);
+});
+
+test('the cap named in the message is the one applied (OpenAlex gives at most 200 per request)', async () => {
+  const r = await chase('10.1056/NEJMoa1911303', { max: '500' });
+  assert.match(r.status, /cap of 200 per seed/);
 });
