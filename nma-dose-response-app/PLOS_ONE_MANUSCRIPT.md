@@ -10,7 +10,7 @@
 
 **Objective:** We developed NMA Dose-Response Studio, a browser-based JavaScript application implementing comprehensive meta-analysis methods including 20 advanced techniques from 2024-2025 literature.
 
-**Methods:** The application (25,525 source lines of code) requires no installation. Core methods were validated against R packages (metafor, netmeta, dosresmeta) with numerical accuracy <0.001. Features include DerSimonian-Laird and REML estimation, HKSJ adjustment, eight publication bias methods, and robust meta-analysis approaches.
+**Methods:** The application (25,525 source lines of code) requires no installation. Core methods were compared with R packages (metafor, netmeta, dosresmeta) with an acceptance criterion of <0.001; for the quadratic and spline dose-response models the dosresmeta reference fits had not converged, so that comparison is with an unconverged reference. Features include DerSimonian-Laird and REML estimation, HKSJ adjustment, eight publication bias methods, and robust meta-analysis approaches.
 
 **Results:** Validation against 31 R benchmarks achieved 100% concordance. The application implements robust t-distribution meta-analysis, ARFIS adaptive methods, comprehensive prediction intervals (6 methods), Edgington permutation, exact likelihood NMA, and semi-parametric benchmark dose modeling. Performance benchmarks demonstrate <2 seconds for typical analyses (k≤50) across modern browsers.
 
@@ -214,7 +214,7 @@ For small meta-analyses (k < 10) or complex models, extended settings are recomm
 
 Validation employed three approaches:
 
-1. **R Package Benchmarking**: 31 tests comparing output against metafor, netmeta, and dosresmeta with acceptance criterion of <0.001 deviation.
+1. **R Package Benchmarking**: 31 tests comparing output against metafor, netmeta, and dosresmeta with acceptance criterion of <0.001 deviation. Qualifier: the dosresmeta reference fits for the quadratic and spline models carry dosresmeta's own warning that convergence was not reached (recorded in `bench/benchmark_r_packages_results_*.json`), so for those models the comparison is with an unconverged reference, not with the maximum of the likelihood.
 
 2. **Automated Functional Testing**: 79 Selenium tests covering data handling, statistical functions, visualization, and error handling.
 
