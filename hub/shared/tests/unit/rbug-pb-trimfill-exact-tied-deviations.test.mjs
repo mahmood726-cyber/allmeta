@@ -107,8 +107,9 @@ for (const m of ['REML', 'DL']) for (const ty of ['L', 'R']) for (const mc of [t
 const T9 = [0.4, 0.6, 0.6, 0.4, 0.6, 0.1, 0.8, 0.6, 0.7, 0.8, 1];
 const T29 = [0.1, 0.4, 0.4, 0.5, 0.2, 0.3, 0.2, 0.8];
 const SE = 0.2;
-// Unequal SEs, automatic side: fixed-effect k0 2 as computed, 0 with the tied distances ranked as equal.
-const D9 = { te: [1.1, 0.9, 0.2, 1.1, 0.4, 0.3, 1.1, 0.5, 0.7], se: [0.1, 0.2, 0.1, 0.2, 0.1, 0.2, 0.1, 0.2, 0.1] };
+// Unequal SEs, automatic side: fixed-effect k0 2 as computed, 4 with the tied distances ranked as equal. No distance is 0 here,
+// so the shared engine's rule for distances of rounding size does not settle it.
+const D9 = { te: [0.8, 0.4, 0.4, 0, 1, 0.9, 1, 0.8, -0.1, 0.6], se: [0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.2, 0.2, 0.1, 0.1] };
 // REML with tau^2 = 0 at the trimmed fit: k0 1 as computed, 2 with the tied distances ranked as equal.
 const D6 = { te: [0.7, 0.6, 0.4, 0.4, -0.1, 0.2], se: [0.4, 0.2, 0.2, 0.2, 0.2, 0.2] };
 
@@ -143,15 +144,17 @@ test('exact arithmetic: T9 right gives k0 0 and T29 right gives k0 1', () => {
   assert.equal(exactL0(T29, T29.map(() => SE), 'right'), 1);
 });
 
-test('numbers kept: the engines give what they gave on main, rounding included', () => {
+test('numbers kept: without the option the engines give their own k0, rounding included', () => {
   const v = (te) => te.map(() => SE * SE);
   const got = (name) => [T9, T29].map((te) => ENGINES[name].run(te, v(te), 'right').k0);
-  assert.deepEqual(got('shared/trimfill.js FE (funnel-plot)'), [2, 2]);
-  assert.deepEqual(got('shared/trimfill.js DL maCommon (limit-ma comparisons)'), [2, 2]);
+  // The shared engine reads a distance of rounding size as 0 (fix for sets of identical effects), so on these two sets it
+  // gives the exact k0 (0 and 1); before that fix it gave 2 and 2.
+  assert.deepEqual(got('shared/trimfill.js FE (funnel-plot)'), [0, 1]);
+  assert.deepEqual(got('shared/trimfill.js DL maCommon (limit-ma comparisons)'), [0, 1]);
   assert.deepEqual(got('pubbias-tests options: metafor FE L0'), [2, 2]);
   assert.deepEqual(got('pubbias-tests options: metafor DL L0'), [0, 1]);
   assert.deepEqual(got('Truthcert1/app.min.js (REML)'), [0, 1]);
-  // the same data with the variance written 0.04: the last bit of the weights moves k0
+  // the same data with the variance written 0.04: the last bit of the weights no longer moves k0
   assert.deepEqual([T9, T29].map((te) => S.trimAndFill(te, te.map(() => 0.04), { method: 'FE', side: 'right' }).k0), [0, 1]);
 });
 
@@ -180,8 +183,8 @@ test('the check and its text', () => {
   const v = D9.se.map((q) => q * q), shown = S.trimAndFill(D9.te, v, { method: 'FE' });
   assert.equal(shown.k0, 2);
   const c = N.tieCheck({ k0: shown.k0, est: shown.mu }, () => { const q = S.trimAndFill(D9.te, v, { method: 'FE', tieTol: N.TIE_TOL }); return { k0: q.k0, est: q.mu }; });
-  assert.equal(c.k0, 2); assert.equal(c.k0Alt, 0); assert.equal(c.k0Alt, exactL0(D9.te, D9.se, shown.side, 'first'));
-  assert.match(N.tieText(c), /^Tied distances: some studies are the same distance from the trimmed mean to within rounding error, and k0 turns on how they are ranked\. Ranked as exactly equal, k0 would be 0 \(filled estimate [-0-9.]+\); k0 = 2 is shown, as computed\. metafor and meta are decided by rounding on such data too\.$/);
+  assert.equal(c.k0, 2); assert.equal(c.k0Alt, 4); assert.equal(c.k0Alt, exactL0(D9.te, D9.se, shown.side, 'first'));
+  assert.match(N.tieText(c), /^Tied distances: some studies are the same distance from the trimmed mean to within rounding error, and k0 turns on how they are ranked\. Ranked as exactly equal, k0 would be 4 \(filled estimate [-0-9.]+\); k0 = 2 is shown, as computed\. metafor and meta are decided by rounding on such data too\.$/);
   assert.equal(N.tieCheck({ k0: 2, est: 1 }, () => ({ k0: 2, est: 1 })), null);
   assert.equal(N.tieCheck({ k0: 2, est: 1 }, () => { throw Error('refused'); }), null);
 });
@@ -248,7 +251,7 @@ test('limit-ma comparisons panel: note when rounding decides k0, numbers unchang
   assert.equal(main.k0, 2);
   assert.deepEqual(Object.keys(tf), ['status', 'values'], 'the result object keeps its keys');
   assert.equal(note.hidden, false);
-  assert.match(note.textContent, /^Trim-and-fill\. Tied distances: [^]*k0 would be 0 [^]*k0 = 2 is shown, as computed\./);
+  assert.match(note.textContent, /^Trim-and-fill\. Tied distances: [^]*k0 would be 4 [^]*k0 = 2 is shown, as computed\./);
   await go(FRESH[3]);
   assert.equal(note.hidden, true); assert.equal(note.textContent, '');
 });
