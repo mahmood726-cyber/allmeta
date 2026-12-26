@@ -109,6 +109,20 @@
     if (flagged) p.append(Object.entries(counts).map(([f, n]) => FLAG_TEXT[f] + ' (' + n + ')').join('; ') + '.');
     applyFilter();
   }
+  // Note under the leave-one-out table when a trim-and-fill k0 differs on standardised effects (numbers in the table kept).
+  function unitNote(u) {
+    if (!u || !u.differs.length) return '';
+    const who = d => (d.omit === null ? 'all studies' : 'without study ' + d.omit) + ': ' + d.standardised + ' (table ' + d.shown + ')';
+    const list = a => a.length ? a.join(', ') : 'none';
+    return 'Unit of the effects: the trim-and-fill k0 in this table depends on the unit the effects are entered in. Trim-and-fill estimates \u03c4\u00b2 by REML and stops when \u03c4\u00b2 changes by less than 0.00001, an absolute number (metafor\u2019s default), so for effects in small units the search stops early. The table keeps the values that rule gives. On standardised effects (every effect and SE divided by the median SE, ' +
+      Number(u.medianSE.toPrecision(4)) + '), which do not depend on the unit, k0 is different in ' + u.differs.length + ' of ' + u.shown.length + ' rows \u2014 ' + u.differs.map(who).join('; ') +
+      '. Studies flagged \u201ck0 changes\u201d: ' + list(u.flaggedShown) + ' in the table, ' + list(u.flaggedStandardised) + ' on standardised effects.';
+  }
+  function renderUnit(u) {
+    const sum = el('plus-loo-summary'), text = unitNote(u);
+    if (!text) return;
+    const p = node('p', sum, text); p.dataset.plusUnit = 'trimfill'; p.setAttribute('role', 'status'); p.style.color = 'var(--warn)'; p.style.fontWeight = '600';
+  }
   function applyFilter() {
     const only = el('plus-only-flagged').checked;
     for (const tr of el('plus-loo-body').querySelectorAll('tr')) tr.hidden = only && tr.dataset.plusRow !== 'none' && tr.dataset.flagged !== 'true';
@@ -123,6 +137,7 @@
       const why = /^Analysis unavailable/.test(document.getElementById('body').textContent) ? 'the main analysis was refused (' + document.getElementById('body').textContent.replace(/^Analysis unavailable: /, '') + ')' : 'the page needs at least 5 studies';
       out.textContent = 'Main results table not shown (' + why + '), so full-data identity is not applicable.'; out.dataset.plusIdentity = 'not-applicable'; return null;
     }
+    const shownP = p => p < 0.001 ? '< 0.001' : p.toFixed(3);   // as the main table prints it
     const b = result.loo.values.rows[0], mism = [];
     const pairs = [['Egger t', b.egger, 'statistic', last.egger_t], ['Egger p', b.egger, 'p', last.egger_p], ['Begg tau', b.begg, 'tau', last.begg_tau], ['Begg p', b.begg, 'p', last.begg_p], ['trim-and-fill k0', b.trimfill, 'k0', last.tf_k0], ['trim-and-fill estimate', b.trimfill, 'est', last.tf_est]];
     for (const [label, r, q, v] of pairs) if (!(r.status === 'ok' && Object.is(r.values[q], v))) mism.push(label);
@@ -131,12 +146,12 @@
       const cells = [...document.querySelectorAll('#body tr')].map(tr => [...tr.cells].map(c => c.textContent));
       for (const [m, name] of [['peters', 'Peters (binary)'], ['harbord', 'Harbord (binary)']]) {
         const row = cells.find(c => c[0] === name), r = b[m];
-        if (!row || r.status !== 'ok' || row[1] !== r.values.statistic.toFixed(3) || row[2] !== r.values.p.toFixed(3)) mism.push(name);
+        if (!row || r.status !== 'ok' || row[1] !== r.values.statistic.toFixed(3) || row[2] !== shownP(r.values.p)) mism.push(name);
       }
     }
     { // Thompson-Sharp: same rendered text, or both refused.
       const row = [...document.querySelectorAll('#body tr')].map(tr => [...tr.cells].map(c => c.textContent)).find(c => c[0] === 'Thompson-Sharp'), r = b.thompson;
-      if (!row || (r.status === 'ok' ? row[1] !== r.values.statistic.toFixed(3) || row[2] !== r.values.p.toFixed(3) : !/^refused/.test(row[4] || ''))) mism.push('Thompson-Sharp');
+      if (!row || (r.status === 'ok' ? row[1] !== r.values.statistic.toFixed(3) || row[2] !== shownP(r.values.p) : !/^refused/.test(row[4] || ''))) mism.push('Thompson-Sharp');
     }
     out.dataset.plusIdentity = mism.length ? 'mismatch' : 'match';
     out.textContent = mism.length ? 'FAIL: the full-data row differs from the main results table for ' + mism.join(', ') + '.'
@@ -145,8 +160,8 @@
   }
 
   function render(result, binary, note) {
-    state = { result, binary };
-    renderPP(result.full); renderLOO(result.loo, !!binary);
+    state = { result, binary, key: el('format').value + '\n' + el('src').value };
+    renderPP(result.full); renderLOO(result.loo, !!binary); renderUnit(result.trimfillUnit);
     el('plus-csv').disabled = result.loo.status !== 'ok';
     el('plus-k').textContent = 'k = ' + result.k + (binary ? ' (2x2 counts; Peters and Harbord included)' : ' (effect and SE)') + (note || '');
   }
@@ -186,9 +201,23 @@
     a.href = url; a.download = 'pubbias-leave-one-out.csv'; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
+  // The studies changed (typed, loaded, format switched) or the main table was re-run: what is on screen belongs to the
+  // previous studies, so remove it and the CSV behind the download button, as every other panel of the page does.
+  // run() presses "Run analysis" itself before it computes, so its own result is drawn after this.
+  function clear() {
+    if (!state && el('plus-csv').disabled) return;
+    state = null;
+    for (const id of ['plus-pp-body', 'plus-loo-head', 'plus-loo-body', 'plus-loo-summary', 'plus-identity']) el(id).replaceChildren();
+    el('plus-k').textContent = '';
+    el('plus-csv').disabled = true; el('plus-status').textContent = 'Not calculated for the current input.';
+  }
+  for (const id of ['src', 'format']) if (el(id)) { el(id).addEventListener('input', clear); el(id).addEventListener('change', clear); }
+  // "Run analysis" with the same text and format leaves the panel alone; examples and loaders that set the text without an input event are caught here.
+  const inputKey = () => el('format').value + '\n' + el('src').value;
+  if (el('btn-run')) el('btn-run').addEventListener('click', () => { if (!state || state.key !== inputKey()) clear(); });
   el('plus-run').addEventListener('click', run);
   el('plus-example').addEventListener('click', example);
   el('plus-csv').addEventListener('click', download);
   el('plus-only-flagged').addEventListener('change', applyFilter);
-  window.AlmPubbiasPlusUI = { run, example, render, csv, identity, display, explain, snapshot: () => state, EXAMPLE };
+  window.AlmPubbiasPlusUI = { run, example, render, unitNote, csv, identity, display, explain, clear, snapshot: () => state, EXAMPLE };
 })();

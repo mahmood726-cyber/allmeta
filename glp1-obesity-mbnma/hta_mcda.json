@@ -9,12 +9,22 @@
   "tirzepatide"
  ],
  "value_median": {
-  "semaglutide": 0.582,
+  "semaglutide": 0.573,
   "tirzepatide": 0.764
  },
+ "cv_input": {
+  "semaglutide": {
+   "hr": 0.82,
+   "is_mace": true
+  },
+  "tirzepatide": {
+   "hr": 0.62,
+   "is_mace": false
+  }
+ },
  "p_best": {
-  "semaglutide": 0.079375,
-  "tirzepatide": 0.920625
+  "semaglutide": 0.07225,
+  "tirzepatide": 0.92775
  },
  "note": "PoC network MCDA fusing transported efficacy + CV survival + safety; full CEA/EVPPI = allmeta/HTA engine"
 }

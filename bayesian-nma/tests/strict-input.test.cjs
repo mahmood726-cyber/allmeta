@@ -109,7 +109,9 @@ test('valid input: same numbers as before and as metafor DL with the design matr
     for (const e of r.effects) { assert.ok(Math.abs(e.estimate-want[e.contrast][0])<1e-6, e.contrast); assert.ok(Math.abs(e.se-want[e.contrast][1])<1e-6, e.contrast); }
     assert.equal(r.tau2, 0);
   }
-  // numbered treatments in compact rows are names, not a decimal comma
+  // numbered treatments in compact rows are names, not a decimal comma. The reference box says "1" here: a reference that is
+  // not in the table (the default "A") is refused, not silently replaced by the first treatment (reference-not-in-data.test.cjs).
+  h.el('ref').value='1';
   h.run(EX.map(r=>r.replace(/A/g,'1').replace(/B/g,'2').replace(/C/g,'3').replace(/D/g,'4').replace(/, /g,',')).join('\n'));
   assert.deepEqual(h.c.__almLastBNMA().effects.map(e=>e.contrast), ['2 vs 1','3 vs 1','4 vs 1']);
   const hook=h.c.__almBNMA(EX.join('\n'),'A','negative');

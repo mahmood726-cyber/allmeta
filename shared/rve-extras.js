@@ -362,11 +362,43 @@
     return M;
   }
 
+  // Eigenvalues of a symmetric matrix by cyclic Jacobi with a RELATIVE stopping rule: rotate until every off-diagonal
+  // entry is negligible against its own two diagonal entries. (An absolute rule leaves a small block unrotated when
+  // another entry is much larger, and reports half or less of its condition number.)
+  function jacobiValues(A) {
+    var n = A.length;
+    A = A.map(function (r) { return r.slice(); });
+    for (var sweep = 0, moved = true; moved && sweep < 100; sweep++) {
+      moved = false;
+      for (var p = 0; p < n; p++) for (var q = p + 1; q < n; q++) {
+        var apq = A[p][q];
+        if (apq === 0 || Math.abs(apq) <= 1e-17 * Math.sqrt(Math.abs(A[p][p])) * Math.sqrt(Math.abs(A[q][q]))) continue;
+        moved = true;
+        var theta = (A[q][q] - A[p][p]) / (2 * apq);
+        var t = isFinite(theta * theta) ? (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1)) : 1 / (2 * theta);
+        var c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        A[p][p] -= t * apq; A[q][q] += t * apq; A[p][q] = A[q][p] = 0;
+        for (var r = 0; r < n; r++) if (r !== p && r !== q) {
+          var arp = A[r][p], arq = A[r][q];
+          A[r][p] = A[p][r] = c * arp - s * arq;
+          A[r][q] = A[q][r] = s * arp + c * arq;
+        }
+      }
+    }
+    return A.map(function (r, i) { return r[i]; });
+  }
+
   function kappaXtWX(rows, weights) {
     if (!rows.length) return NaN;
     var M = xtwx(rows, weights);
     if (M.length === 1) return 1;
-    var eig = global.AlmRVE._symEig(M).values.map(Math.abs);
+    // Normalize so a common fitted-weight scale cannot underflow or overflow; it cancels in the ratio.
+    var scale = 0;
+    for (var r = 0; r < M.length; r++) for (var c = 0; c < M.length; c++) scale = Math.max(scale, Math.abs(M[r][c]));
+    if (scale > 0 && isFinite(scale)) {
+      for (var a = 0; a < M.length; a++) for (var b = 0; b < M.length; b++) M[a][b] /= scale;
+    }
+    var eig = jacobiValues(M).map(Math.abs);
     var mx = Math.max.apply(null, eig), mn = Math.min.apply(null, eig);
     return mn > 0 ? mx / mn : Infinity;
   }
@@ -724,6 +756,13 @@
   }
 
   function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d) : "NA"; }
+  // As the page table: a coefficient whose SE is below 0.001 is printed with 4 significant digits.
+  function fmtEst(x, d, se) {
+    var a = Math.abs(se), m = Math.abs(x);
+    if (!(typeof x === "number" && isFinite(x)) || !(a > 0 && a < 1e-3)) return fmt(x, d);
+    if (x === 0) return "0";
+    return (m >= 1e-3 && m < 1e5) ? String(+x.toPrecision(4)) : x.toExponential(3);
+  }
   function mdCell(s) { return String(s).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ").replace(/[<>]/g, function (c) { return c === "<" ? "&lt;" : "&gt;"; }); }
   function kappaText(k) { return isFinite(k) ? k.toExponential(2) : "infinite"; }
 
@@ -752,7 +791,7 @@
     L.push("| Term | Estimate | SE (CR2) | t | df (Satterthwaite) | 95% CI | p |");
     L.push("|---|---:|---:|---:|---:|---|---:|");
     res.coefficients.forEach(function (c) {
-      L.push("| " + mdCell(c.term) + " | " + fmt(c.estimate, 4) + " | " + fmt(c.se, 4) + " | " + fmt(c.t, 2) + " | " + fmt(c.df, 2) + " | " + fmt(c.ci_lo, 4) + " to " + fmt(c.ci_hi, 4) + " | " + (c.p < 0.001 ? "<0.001" : fmt(c.p, 3)) + " |");
+      L.push("| " + mdCell(c.term) + " | " + fmtEst(c.estimate, 4, c.se) + " | " + fmtEst(c.se, 4, c.se) + " | " + fmt(c.t, 2) + " | " + fmt(c.df, 2) + " | " + fmtEst(c.ci_lo, 4, c.se) + " to " + fmtEst(c.ci_hi, 4, c.se) + " | " + (c.p < 0.001 ? "<0.001" : fmt(c.p, 3)) + " |");
     });
     if (res.warnings.length) {
       L.push("");

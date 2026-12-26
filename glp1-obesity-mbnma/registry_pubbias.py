@@ -47,24 +47,27 @@ y = pub.loss.values; se = np.sqrt(pub['var'].values)
 # Egger: regress y/se on 1/se ; intercept != 0 => asymmetry
 prec = 1.0 / se
 res = stats.linregress(prec, y / se)
+# res.pvalue tests the SLOPE (the pooled effect); the asymmetry test is on the INTERCEPT, t with k-2 df
+egger_se = float(res.intercept_stderr)
+egger_p = float(2 * stats.t.sf(abs(res.intercept / egger_se), len(pub) - 2))
+asym = egger_p < 0.10
+shift = mu_c - mu_p
 print(f'\n=== 2. INFERENCE on the published set alone (Egger asymmetry) ===')
-print(f'  Egger intercept {res.intercept:+.2f} (SE {res.stderr:.2f}), p = {res.pvalue:.2f}  '
-      f'-> {"asymmetry detected" if res.pvalue < 0.10 else "NO asymmetry detected"}')
+print(f'  Egger intercept {res.intercept:+.2f} (SE {egger_se:.2f}), p = {egger_p:.2f}  '
+      f'-> {"asymmetry detected" if asym else "NO asymmetry detected"}')
 print(f'  (k={len(pub)}; Egger is low-power for k<10 and the single ghost is one trial among many)')
 print(f'  Copas selection model: INAPPLICABLE here (requires k>=15; we have {len(pub)}).')
 
-spurious = res.pvalue < 0.10 and abs(mu_c - mu_p) < 0.5
+if asym:
+    finding = (f'Egger flags asymmetry (p={egger_p:.2f}); the OBSERVED ghost moves the pooled mean by {shift:+.2f}pp, '
+               'so the posted-but-unpublished trial does not account for the asymmetry.')
+else:
+    finding = (f'Egger finds no funnel asymmetry on the published set (intercept {res.intercept:+.2f}, p={egger_p:.2f}, '
+               f'k={len(pub)}; low power), and adding the OBSERVED ghost moves the pooled mean by only {shift:+.2f}pp. '
+               'Both agree: no sign of reporting bias in this node.')
+finding += ' Copas inapplicable (k<15).'
 print(f'\n=== clinician / methods read (the registry as GROUND TRUTH) ===')
-print(f'  - Egger flags significant funnel asymmetry (intercept {res.intercept:+.2f}, p={res.pvalue:.2f}) on the')
-print(f'    published set -- a naive analyst would invoke publication bias and a trim-and-fill "correction"')
-print(f'    would shift the pooled estimate.')
-print(f'  - BUT the registry OBSERVES the one posted-but-unpublished trial: {gh.loss.iloc[0]:.1f} pp, only '
-      f'{mu_c-mu_p:+.2f} pp')
-print(f'    below the pooled mean. The real suppressed-trial contribution is negligible.')
-if spurious:
-    print(f'  - => the Egger asymmetry is NOT reporting bias; it is small-study heterogeneity (follow-up varies')
-    print(f'    44-104 wk, differing populations). A publication-bias correction here would be SPURIOUS. The')
-    print(f'    registry prevents a wrong "correction" that inference alone would invite.')
+print(f'  - {finding}')
 print(f'  - This is the wide gap: ordinary MA can only INFER missing evidence from funnel shape and cannot tell')
 print(f'    true suppression from look-alike asymmetry; registry-native synthesis MEASURES the missing trials')
 print(f'    directly and supplies the ground truth that disambiguates -- preventing both missed and spurious bias.')
@@ -78,10 +81,11 @@ print(f'    level ROB-ME assessment are the rigorous follow-ups. Copas (k>=15) r
 json.dump({'node': 'semaglutide-sc-weekly 2.4mg', 'k_published': int(len(pub)), 'k_ghost': int(len(gh)),
            'published_pooled_pp': round(float(mu_p), 2), 'complete_pooled_pp': round(float(mu_c), 2),
            'measured_reporting_bias_shift_pp': round(float(mu_c - mu_p), 2),
-           'egger_intercept': round(float(res.intercept), 2), 'egger_p': round(float(res.pvalue), 3),
-           'egger_detects_asymmetry': bool(res.pvalue < 0.10), 'copas_applicable': False,
+           'egger_intercept': round(float(res.intercept), 2), 'egger_intercept_se': round(egger_se, 2),
+           'egger_p': round(egger_p, 3),
+           'egger_detects_asymmetry': bool(asym), 'copas_applicable': False,
            'measured_bias_negligible': bool(abs(mu_c - mu_p) < 0.5),
-           'finding': 'Egger flags asymmetry (p~0.00) but the OBSERVED ghost is only -0.12pp from the pooled mean -> the asymmetry is small-study heterogeneity, NOT reporting bias; a trim-and-fill correction would be spurious. Registry ground truth disambiguates true suppression from look-alike asymmetry, preventing both missed and spurious bias. Copas inapplicable (k<15).',
+           'finding': finding,
            'caveat': '1 ghost in this dose-node (small local shift); cohort-level 6-ghost channel (GHOST_TRIALS.md) is the substantive quantity'},
           open(f'{ROOT}/registry_pubbias.json', 'w'), indent=1)
 print('\nwrote registry_pubbias.json')

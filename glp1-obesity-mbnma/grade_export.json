@@ -6,21 +6,21 @@
  "summary_of_findings": [
   {
    "outcome": "Body-weight % change (>=36 wk) - CRITICAL",
-   "np": "~17,401 (19 RCTs, indirect)",
+   "np": "10,703 (19 RCTs, indirect)",
    "cert": "Low",
    "rel": "MD (continuous)",
-   "comp": "Mean -14.6 pp with semaglutide",
-   "inter": "MD 2.9 pp greater loss (95% CrI -0.2 to 6.0)",
-   "comments": "Indirect (no head-to-head); imprecision binding; CrI conservative."
+   "comp": "Mean -14.6 pp with semaglutide 7.2 mg",
+   "inter": "MD 2.9 pp greater loss (95% CrI -0.1 to 6.0)",
+   "comments": "Indirect estimate (each drug vs placebo); imprecision binding. NCT05822830 compares them directly (tirzepatide 15 mg vs semaglutide 2.4 mg, Baseline, Week 72, n=636): 6.5 pp more loss with tirzepatide (95% CI 4.9 to 8.1). The estimate in this row is for a different semaglutide dose, 7.2 mg (tirzepatide 15 mg), so the two figures are not in conflict. It is in the extracted data but NOT in this estimate, the certainty rating or the recommendation; the panel should weigh it."
   },
   {
    "outcome": "Major adverse CV events (MACE) - CRITICAL",
    "np": "no head-to-head",
    "cert": "Not estimable (contrast)",
-   "rel": "vs placebo: sema HR 0.81, tirz 0.62",
-   "comp": "Both reduce MACE vs placebo",
+   "rel": "vs placebo: sema HR 0.82 (0.76 to 0.88), k=4; tirz: no MACE HR posted",
+   "comp": "Semaglutide reduces MACE vs placebo",
    "inter": "Between-drug difference NOT estimable",
-   "comments": "No head-to-head CV trial; weight loss is NOT a validated CV surrogate -> no inference permitted."
+   "comments": "The only tirzepatide composite HR in the data, 0.62, is a heart-failure outcome (NCT04847557), not MACE. No head-to-head CV trial; weight loss is NOT a validated CV surrogate -> no inference permitted."
   },
   {
    "outcome": "Nausea - IMPORTANT (harm)",
@@ -76,6 +76,6 @@
   "k=1 apex agents INSUFFICIENT",
   "every rating traceable + re-runnable from cited data"
  ],
- "key_evidence_gap": "indirect comparison; no incoherence check; head-to-head trial (SURMOUNT-5) is highest-value",
+ "key_evidence_gap": "the estimate above is indirect and is for semaglutide 7.2 mg, a dose no trial has compared with tirzepatide directly. At 2.4 mg there is direct evidence, which is not used here. NCT05822830 compares them directly (tirzepatide 15 mg vs semaglutide 2.4 mg, Baseline, Week 72, n=636): 6.5 pp more loss with tirzepatide (95% CI 4.9 to 8.1).",
  "export_note": "GRADEpro/iEtD-style; DRAFT decision-support; panel confirms; every cell traceable"
 }

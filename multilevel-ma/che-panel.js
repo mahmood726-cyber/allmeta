@@ -18,7 +18,7 @@
     if (v === 0) return '0';
     return Math.abs(v) >= 1e-4 ? Number(v.toPrecision(6)).toString() : v.toExponential(4);
   }
-  function showP(p) { return !finite(p) ? String(p) : p < 1e-4 ? p.toExponential(2) : Number(p.toPrecision(4)).toString(); }
+  function showP(p) { return root.AlmCHE.formatP(p); }
   var SENS = [0, 0.2, 0.4, 0.6, 0.8, 0.9];
 
   function mount() {

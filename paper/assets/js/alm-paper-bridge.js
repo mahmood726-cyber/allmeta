@@ -68,6 +68,23 @@
     return byLabel;
   }
 
+  // Several outcomes can be waiting on the pooled bus. The paper's result is the one the writer chose on
+  // the page, or the one named like the primary outcome, else the last in the list; `from` says which, so
+  // that the page can show it and offer the others. The sending pages leave the name optional, so a result
+  // without one is identified, and shown, by its numbers.
+  var CHOICE_KEY = "alm-paper-outcome-v1";
+  function outcomeKey(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().toLowerCase(); }
+  function resultId(p) { return p.label || "(no name) " + p.pointEstimate.toFixed(2) + " (" + p.ciLo.toFixed(2) + " to " + p.ciHi.toFixed(2) + "), " + p.k + " studies"; }
+  function pickPooled(list, primaryOutcome) {
+    if (!list.length) return { pooled: null, from: null };
+    var chosen = lsGet(CHOICE_KEY), want = outcomeKey(primaryOutcome);
+    var named = list.filter(function (p) { return resultId(p) === chosen; });
+    if (!named.length && want) named = list.filter(function (p) { return outcomeKey(p.label) === want; });
+    var pooled = named.length ? named[named.length - 1] : list[list.length - 1];
+    var labels = list.map(resultId).filter(function (id, i, all) { return all.indexOf(id) === i; });
+    return { pooled: pooled, from: { label: resultId(pooled), labels: labels } };
+  }
+
   // Optional heterogeneity fill from the per-study effects when the pooled
   // record doesn't carry i2/tau2 (ma-pooled-v1 carries tau2 sometimes, i2 rarely).
   function heterogeneity(studies) {
@@ -83,6 +100,24 @@
     } catch (e) { return {}; }
   }
 
+  // The study bus holds whatever was shared last, which need not be the studies behind the pooled
+  // result. Its heterogeneity is used only when the number of studies agrees and pooling them (common
+  // effect, or random effects with any of the tau² estimators the pages offer) gives the pooled result
+  // itself. Lying inside its CI is not enough: two outcomes of the same trials often do.
+  function sameAnalysis(pooled, studies) {
+    if (!global.AlmMaCore || !studies || studies.length < 2) return false;
+    if (pooled.k != null && Number(pooled.k) !== studies.length) return false;
+    var num = function (a, b) { return a != null ? Number(a) : b != null ? Number(b) : NaN; };
+    var tx = pooled.scale === "ratio" ? Math.log : Number;
+    var est = tx(num(pooled.pointEstimate, pooled.estimate));
+    var width = tx(num(pooled.ciHi, pooled.ciHigh)) - tx(num(pooled.ciLo, pooled.ciLow));
+    if (!isFinite(est) || !(width > 0)) return false;
+    var yi = studies.map(function (s) { return s.est; }), vi = studies.map(function (s) { return s.se * s.se; });
+    return ["REML", "PM", "DL", "FE", "ML", "HE", "HS", "SJ"].some(function (m) {
+      try { return Math.abs(global.AlmMaCore.pool(yi, vi, { method: m }).mu - est) <= 0.005 * width; } catch (e) { return false; }
+    });
+  }
+
   function buildState() {
     var proj = lsGet("sr-project-v1") || {};
     var pico = proj.pico || proj.protocol || {};
@@ -91,7 +126,7 @@
     var included = includedRecords(recs);
     var studies = (global.MaStudies && global.MaStudies.read && global.MaStudies.read()) || [];
     var pooledList = (global.MaPooled && global.MaPooled.read && global.MaPooled.read()) || [];
-    var pooled = pooledList.length ? pooledList[pooledList.length - 1] : null;
+    var picked = pickPooled(pooledList, pico.out || pico.outcome || pico.primaryOutcome), pooled = picked.pooled;
 
     var studyIdx = buildStudyIndex(studies);
     // Consensus-included records become trials, each carrying its screening status and
@@ -154,7 +189,7 @@
       });
     }
 
-    var het = heterogeneity(studies);
+    var het = pooled && sameAnalysis(pooled, studies) ? heterogeneity(studies) : {};
     var results = pooled ? {
       estimate: pooled.pointEstimate != null ? pooled.pointEstimate : (pooled.estimate != null ? pooled.estimate : null),
       ciLow: pooled.ciLo != null ? pooled.ciLo : (pooled.ciLow != null ? pooled.ciLow : null),
@@ -168,7 +203,8 @@
       n: pooled.nTotal != null ? pooled.nTotal : null,
       measureType: pooled.measure || "",
       measure: pooled.measure || "", scale: pooled.scale || "",
-      k: pooled.k != null ? pooled.k : (included.length || studies.length)
+      k: pooled.k != null ? pooled.k : (included.length || studies.length),
+      from: picked.from
     } : null;
 
     return {
@@ -201,6 +237,10 @@
   };
   if (!RM.switchTab) RM.switchTab = function () {};
   if (RM.__paperStudioHooked === undefined) RM.__paperStudioHooked = false;
+  RM.chooseOutcome = function (label) {
+    try { localStorage.setItem(CHOICE_KEY, JSON.stringify(String(label))); } catch (e) { /* this visit only */ }
+    return RM.rebuildStateFromBuses();
+  };
   RM.rebuildStateFromBuses = function () { RM.state = buildState(); return RM.state; };
   global.RapidMeta = RM;
 

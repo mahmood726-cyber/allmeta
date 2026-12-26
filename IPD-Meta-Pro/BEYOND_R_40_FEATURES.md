@@ -172,10 +172,10 @@
 - **Innovation:** Bayesian predictive ranking with CrI
 - **R Status:** Not available
 
-### 31. Fragility Index for NMA
-- **Reference:** Xing et al. (2020) *BMC Medical Research Methodology*
-- **Innovation:** Evidence stability in networks
-- **R Status:** Not available
+### 31. Fragility Index for NMA (not available in the app)
+- **Reference:** Xing, Chu & Lin (2020) *Statistics in Medicine*
+- **Status:** Switched off. It needs arm-level event counts and a refit of the network after each changed event
+- **R Status:** `fragility::frag.nma`
 
 ### 32. Node-Splitting with Multiple Comparisons
 - **Reference:** Dias et al. (2010) *Statistics in Medicine*
@@ -206,15 +206,13 @@
 - **Innovation:** Cook's D, DFBETAS, leverage visualization
 - **R Status:** metafor has functions, no integrated dashboard
 
-### 37. Fragility Index for Meta-Analysis
-- **Reference:** Atal et al. (2019) *Journal of Clinical Epidemiology*
-- **Innovation:** Event status changes to alter significance
-- **R Status:** fragility package limited
+### 37. Effect-shift sensitivity
+- **What it counts:** Shifts of 0.1 in single study estimates that change the verdict. No events are changed, so it is not the fragility index of Atal et al. (2019)
+- **R Status:** The event-count index is `fragility::frag.ma` (and the allmeta Fragility page)
 
-### 38. Reverse Fragility Index
-- **Reference:** Khan et al. (2020) *JAMA Network Open*
-- **Innovation:** Robustness of non-significant findings
-- **R Status:** Not available
+### 38. Effect-shift sensitivity for a non-significant result
+- **What it counts:** The same shifts, away from zero, until the result is significant
+- **R Status:** The event-count index is `fragility::frag.ma`
 
 ### 39. Trial Sequential Analysis Dashboard
 - **Reference:** Wetterslev et al. (2017) *BMC Medical Research Methodology*

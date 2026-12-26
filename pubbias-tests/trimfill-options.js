@@ -122,9 +122,12 @@
       else {
         tau2 = Math.max(0, he);
         let change = Infinity;
-        // Stop when the change is below 1e-12, relative to tau^2 once tau^2 > 1 (an absolute 1e-12 is below the
-        // floating-point spacing of a large tau^2, e.g. 1e4 for effects on a scale of hundreds).
-        while (threshold === undefined ? change > THRESHOLD * Math.max(1, tau2) : change > threshold) {
+        // Stop when the change is below 1e-12 relative to the size of the problem: tau^2 itself, or the typical
+        // sampling variance while tau^2 is still smaller than that (capped at 1, so ordinary data stop as before).
+        // An absolute 1e-12 is below the floating-point spacing of a large tau^2 (1e4 for effects in hundreds) and far
+        // too loose for effects in very small units, where tau^2 itself is near 1e-12.
+        const unit = Math.min(1, sum(v) / k);
+        while (threshold === undefined ? change > THRESHOLD * Math.max(unit, tau2) : change > threshold) {
           iter++;
           const old = tau2, f = wfit(y, X, wAt(tau2), method !== 'EB');
           let adj = method === 'ML' ? (f.yPPy - f.sw) / f.sw2
@@ -143,7 +146,7 @@
             return method === 'ML' ? -0.5 * k * Math.log(2 * Math.PI) - 0.5 * sl - 0.5 * f.Q
               : -0.5 * (k - p) * Math.log(2 * Math.PI) - 0.5 * sl - 0.5 * logdet - 0.5 * f.Q;
           };
-          if (ll(0) - ll(tau2) > LL0TOL && tau2 > (threshold === undefined ? THRESHOLD : threshold)) tau2 = 0;
+          if (ll(0) - ll(tau2) > LL0TOL && tau2 > (threshold === undefined ? THRESHOLD * Math.min(1, sum(v) / k) : threshold)) tau2 = 0;
         }
       }
     } else throw Error('Unknown tau^2 estimator "' + method + '".');
@@ -175,8 +178,16 @@
 
   // Indices sorted by value, ties kept in input order (R's sort(index.return = TRUE) and order() are stable).
   const orderOf = (a) => a.map((_, i) => i).sort((i, j) => (a[i] - a[j]) || (i - j));
-  function ranksFirst(a) { // rank(a, ties.method = "first")
-    const r = new Array(a.length); orderOf(a).forEach((i, pos) => { r[i] = pos + 1; }); return r;
+  // tol (optional, default off): values within tol of the first of a run are ranked as equal, in input order. Used
+  // only for the "tied distances" note; the result shown never uses it.
+  function ranksFirst(a, tol) { // rank(a, ties.method = "first")
+    const r = new Array(a.length);
+    if (tol > 0) {
+      const o = orderOf(a), b = a.slice();
+      for (let s = 0; s < o.length;) { let e = s; while (e + 1 < o.length && a[o[e + 1]] - a[o[s]] <= tol) { e++; b[o[e]] = a[o[s]]; } s = e + 1; }
+      orderOf(b).forEach((i, pos) => { r[i] = pos + 1; }); return r;
+    }
+    orderOf(a).forEach((i, pos) => { r[i] = pos + 1; }); return r;
   }
   function ranksAverage(a, tol) { // rank(a), ties averaged; values within tol of the first of a run count as tied
     const o = orderOf(a), r = new Array(a.length), t = tol > 0 ? tol : 0;
@@ -211,7 +222,8 @@
       const yt = y.slice(0, k - k0), vt = v.slice(0, k - k0), Xt = design(yt.length), t2 = tau2Of(yt, vt, Xt, o.method).tau2;
       beta = wfit(yt, Xt, vt.map((x) => 1 / (x + t2))).beta[0];
       yc = y.map((x) => x - beta);
-      const r = ranksFirst(yc.map(Math.abs)), rs = yc.map((c, i) => Math.sign(c) * r[i]);
+      const tolAbs = o.tieTol > 0 ? o.tieTol * Math.max(Math.abs(beta), Math.abs(y[0]), Math.abs(y[k - 1])) : 0;
+      const r = ranksFirst(yc.map(Math.abs), tolAbs), rs = yc.map((c, i) => (Math.abs(c) <= tolAbs ? 0 : Math.sign(c)) * r[i]);
       let k0r;
       if (o.estimator === 'R0') {
         const neg = rs.filter((x) => x < 0);

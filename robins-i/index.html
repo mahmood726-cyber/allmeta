@@ -88,13 +88,13 @@
     <section class="panel">
       <h2>Judgement</h2>
       <div class="summary-grid" id="summary"></div>
-      <p class="overall-note" id="overall-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 1rem">Overall is shown as not judged / no information while any domain is unanswered, even if another domain is already high or critical. This differs from the published guidance by design.</p>
+      <p class="overall-note" id="overall-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 1rem">A Critical or Serious domain sets the overall judgement even while other domains are unanswered, as in the published guidance (Sterne 2016, Table 2); answering the rest can only keep it or make it worse. Otherwise the overall is shown as no information until every domain is answered.</p>
       <h2 style="margin-top:1rem">Traffic light</h2>
       <svg id="traffic" viewBox="0 0 620 220" role="img" aria-label="Traffic-light plot of ROBINS-I domain judgments"></svg>
     </section>
   </main>
   <footer>
-    Domains (Sterne 2016): Pre-intervention — D1 Confounding, D2 Selection of participants. At-intervention — D3 Classification of interventions. Post-intervention — D4 Deviations from intended interventions, D5 Missing data, D6 Measurement of outcomes, D7 Selection of reported result. Overall: the worst domain judgment (any critical → critical; any serious and no critical → serious; etc.). An NI for any domain leaves the overall as NI. <strong>Behaviourally verified:</strong> all seven per-domain judgments and the worst-domain overall (incl. NI-precedence) are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/robins-i-behavior.spec.mjs</code>).
+    Domains (Sterne 2016): Pre-intervention — D1 Confounding, D2 Selection of participants. At-intervention — D3 Classification of interventions. Post-intervention — D4 Deviations from intended interventions, D5 Missing data, D6 Measurement of outcomes, D7 Selection of reported result. Overall: the worst domain judgment (any critical → critical; any serious and no critical → serious; etc.). An NI for any domain leaves the overall as NI only when no domain is serious or critical. <strong>Behaviourally verified:</strong> all seven per-domain judgments and the worst-domain overall (incl. how unanswered domains are treated) are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/robins-i-behavior.spec.mjs</code>).
   </footer>
   <script>
     const Y = "Y", PY = "PY", PN = "PN", N = "N", NI = "NI";
@@ -220,9 +220,9 @@
 
     function overall(v) {
       const vals = Object.values(v);
-      if (vals.some(x => x === "ni")) return "ni";
       if (vals.some(x => x === "crit")) return "crit";
       if (vals.some(x => x === "ser")) return "ser";
+      if (vals.some(x => x === "ni")) return "ni";
       if (vals.some(x => x === "mod")) return "mod";
       return "low";
     }
@@ -309,7 +309,7 @@
     }
 
     // Pure-compute hook for behavioural tests (deterministic Sterne-2016
-    // per-domain D1-D7 + worst-domain overall, ni-precedence).
+    // per-domain D1-D7 + worst-domain overall; ni only when no domain is ser/crit).
     window.__almRobinsI = function (answers) {
       const verdicts = {};
       for (const d of DOMAINS) {

@@ -34,7 +34,11 @@
     var uLo = Math.log(1e-9 * ds), uHi = opts.family === "uniform" ? Math.log(s) : Math.log(1e9 * Math.max(ds, s));
     if (!(uHi > uLo)) uHi = uLo + PANEL;
     var nP = Math.max(1, Math.ceil((uHi - uLo) / PANEL)), h = (uHi - uLo) / nP;
-    var p0 = opts.mu && isFinite(opts.mu.sd) ? 1 / (opts.mu.sd * opts.mu.sd) : 0, m0 = opts.mu && isFinite(opts.mu.sd) ? opts.mu.m0 : 0;
+    // The effects are centred (on their mean) before anything is squared: sum(w y^2) - m^2 P below is a difference
+    // of two numbers of size effect^2 / SE^2, and with effects near 1e6 (SE about 0.1) the log-weights lost five
+    // digits (SD 0.0988 for 0.1084). The centre c is added back to the conditional means in fit().
+    var c = centre(yi); yi = yi.map(function (y) { return y - c; });
+    var p0 = opts.mu && isFinite(opts.mu.sd) ? 1 / (opts.mu.sd * opts.mu.sd) : 0, m0 = opts.mu && isFinite(opts.mu.sd) ? opts.mu.m0 - c : 0;
     var rows = [], maxLw = -Infinity;
     for (var p = 0; p < nP; p++) for (var j = 0; j < GL.x.length; j++) {
       var u = uLo + h * (p + 0.5 + 0.5 * GL.x[j]), tau = Math.exp(u), t2 = tau * tau, W = 0, Wy = 0, q = 0;
@@ -48,8 +52,10 @@
     var out = [], Z = 0; rows.forEach(function (r) { r.w = Math.exp(r.lw - maxLw); });
     rows.forEach(function (r) { if (r.w > 1e-14) { out.push(r); Z += r.w; } });
     out.forEach(function (r) { r.w /= Z; });
+    out.centre = c;       // every r.m is the conditional mean minus this
     return out;
   }
+  function centre(yi) { var m = 0; for (var i = 0; i < yi.length; i++) m += yi[i] / yi.length; return m; }
   function quantile(nd, p) {
     var lo = Infinity, hi = -Infinity; nd.forEach(function (r) { lo = Math.min(lo, r.m - 40 * r.sd); hi = Math.max(hi, r.m + 40 * r.sd); });
     var F = function (x) { var a = 0; for (var i = 0; i < nd.length; i++) a += nd[i].w * pnorm((x - nd[i].m) / nd[i].sd); return a; };
@@ -63,10 +69,13 @@
     if (opts.mu && !(opts.mu.sd > 0)) return { ok: false, error: "Effect prior SD must be positive." };
     for (var i = 0; i < k; i++) if (!isFinite(yi[i]) || !(vi[i] > 0) || !isFinite(vi[i])) return { ok: false, error: "Every study needs a finite effect and a positive variance." };
     var nd = nodes(yi, vi, opts); if (!nd.length) return { ok: false, error: "The posterior could not be integrated for this input." };
-    var m1 = 0, m2 = 0; nd.forEach(function (r) { m1 += r.w * r.m; m2 += r.w * (r.sd * r.sd + r.m * r.m); });
+    // nd holds the posterior of mu - c (c = nd.centre): moments are taken there and c is added to locations only
+    var c = nd.centre, m1 = 0, m2 = 0; nd.forEach(function (r) { m1 += r.w * r.m; });
+    // second moment about the mean itself: a normal effect prior far from the data puts mu - c far from zero as well
+    nd.forEach(function (r) { var d = r.m - m1; m2 += r.w * (r.sd * r.sd + d * d); });
     var muFinite = !!(opts.mu && isFinite(opts.mu.sd)), sdFinite = muFinite || opts.family !== "halfCauchy" || k > 2;
     var t1 = 0; nd.forEach(function (r) { t1 += r.w * r.tau; });
-    return { ok: true, mean: m1, sd: sdFinite ? Math.sqrt(Math.max(0, m2 - m1 * m1)) : null, lo: quantile(nd, 0.025), hi: quantile(nd, 0.975), tauMean: t1, nodes: nd.length,
+    return { ok: true, mean: c + m1, sd: sdFinite ? Math.sqrt(m2) : null, lo: c + quantile(nd, 0.025), hi: c + quantile(nd, 0.975), tauMean: t1, nodes: nd.length,
       note: sdFinite ? "" : "The posterior SD of mu does not exist here (flat prior on mu, half-Cauchy on tau, two studies); the interval is still exact." };
   }
   function excludes(f) { return f.lo > 0 || f.hi < 0; }

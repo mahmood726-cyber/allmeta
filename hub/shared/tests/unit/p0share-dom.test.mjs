@@ -6,7 +6,9 @@ const root = new URL('../../../../', import.meta.url);
 const writer = fs.readFileSync(new URL('hub/shared/url-state.js', root), 'utf8');
 for (const app of ['gosh', 'copas']) {
   const html = fs.readFileSync(new URL(app + '/index.html', root), 'utf8');
-  const block = html.split('// URL state')[1].split(/\r?\n    }/)[0];
+  const start = html.indexOf('var LINK_OPTIONS ='); // the page's own reader of the fit options, called inside the block
+  const helpers = start < 0 ? '' : html.slice(start, html.indexOf('function applyLinkOptions(', start)) + '\n';
+  const block = helpers + html.split('// URL state')[1].split(/\r?\n    }/)[0];
   function harness() {
     let note = null;
     const source = { value: '' };

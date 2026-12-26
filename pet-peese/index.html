@@ -66,6 +66,7 @@
   <script src="../shared/upper-tail.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
@@ -124,6 +125,7 @@
         <button type="button" id="btn-bus-save" title="Save current studies to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor. It re-fits only the fixed-effect meta-analysis row (inverse-variance, z interval) in R, not PET, PEESE, the conditional choice or trim-and-fill." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
         <div id="alm-undo-mount" style="display:inline-flex"></div>
       </div>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Run</div>
     </section>
     <section class="panel">
       <h2>Results</h2>
@@ -517,7 +519,15 @@
       return { k0, side, mu: s * beta, adjusted, imputed, direction: s };
     }
 
-    function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
+    // Decimals for effects, standard errors and their limits: 3, more only when a standard error is below 0.005.
+    // Effects per small unit (0.0012, SE 0.0004) read "0.001, SE 0.000 [0.001, 0.002]" with three decimals.
+    var _effectDp = 3;
+    function effectDecimals(ses) {
+      if (!ses.some(function (s) { return s > 0 && s < 0.005; })) return 3;
+      var pooledSe = 1 / Math.sqrt(ses.reduce(function (a, s) { return a + 1 / (s * s); }, 0));
+      return pooledSe > 0 ? Math.min(15, Math.max(3, Math.ceil(-Math.log10(pooledSe)) + 1)) : 15;
+    }
+    function fmt(x, d = _effectDp) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
     // p-values: three decimals, "<0.001" below that (a p is never "0.000"; funnel-plot convention).
     function fmtP(p) { return !Number.isFinite(p) ? "—" : (p < 0.001 ? "&lt;0.001" : p.toFixed(3)); }
 
@@ -525,6 +535,7 @@
     var _lastPET = null;
     var _lastPEESE = null;
     var _lastFE = null;
+    var _lastRest = null;  // intervals, the conditional choice and trim-and-fill, as shown
     var _lastRows = [];
     // What the WebR validator re-fits: the studies of the LAST ANALYSED run, set by run()
     // together with the "FE meta-analysis" row it fitted (review of PR #537). The input box
@@ -535,9 +546,11 @@
     window._almLastPET     = function () { return _lastPET; };
     window._almLastPEESE   = function () { return _lastPEESE; };
     window._almLastFE      = function () { return _lastFE; };
+    window._almLastRest    = function () { return _lastRest; };
     window._almLastRows    = function () { return _lastRows; };
 
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       const text = document.getElementById("src").value;
       const tfEst = document.getElementById("tf-est").value;
       const warnSlot = document.getElementById("warn-slot");
@@ -547,7 +560,7 @@
         warnSlot.innerHTML = `<div class="note" role="alert"><strong>Refused:</strong> ${esc}</div>`;
         document.getElementById("res-body").innerHTML = `<tr><td colspan="5">Correct the input above and run again.</td></tr>`;
         document.getElementById("funnel").innerHTML = "";
-        _lastRows = []; _lastPET = null; _lastPEESE = null; _lastFE = null; _validatorStudies = null;
+        _lastRows = []; _lastPET = null; _lastPEESE = null; _lastFE = null; _lastRest = null; _validatorStudies = null;
       };
       // PET significance threshold, read strictly. It was parseFloat(...) || 0.10: 5 (a
       // percentage typed as a number) ran as alpha = 5, and 0 or an empty box became 0.10.
@@ -576,7 +589,7 @@
       }
       if (rows.length < 3) {
         document.getElementById("res-body").innerHTML = `<tr><td colspan="5">Need at least 3 studies.</td></tr>`;
-        _lastPET = null; _lastPEESE = null; _lastFE = null; _validatorStudies = null;
+        _lastPET = null; _lastPEESE = null; _lastFE = null; _lastRest = null; _validatorStudies = null;
         return;
       }
       const fe = fePool(rows);
@@ -601,6 +614,13 @@
       const tf = trimAndFill(rows, tfEst);
       // PET/PEESE intercept CI on the same t(k-2) as its p-value (= confint(lm)); was z.
       const tq = qt975(pet.n - 2);
+      _lastRest = {
+        pet_ci: [pet.b0 - tq * pet.seB0, pet.b0 + tq * pet.seB0],
+        peese_ci: [peese.b0 - tq * peese.seB0, peese.b0 + tq * peese.seB0],
+        // petIntP holds 0.5 as a stand-in when the intercept points away from the pooled effect; export the real p.
+        pet_onesided_p: direction * petZ > 0 ? petIntP : 1 - pt2(petZ, pet.n - 2) / 2, alpha, conditional: !pet.identified ? null : (petIntP < alpha ? "PEESE" : "PET"),
+        tfEst, tf
+      };
 
       const resRows = [
         { name: "FE meta-analysis", est: fe.mean, se: fe.se, ci: fe.ci, p: fe.p },
@@ -614,6 +634,7 @@
           ? { name: "Trim-and-fill", refused: `not computed: ${tf.reason}` }
           : { name: `Trim-and-fill (k₀=${tf.k0}, sensitivity only)`, est: tf.adjusted.mean, se: tf.adjusted.se, ci: tf.adjusted.ci, p: tf.adjusted.p },
       ];
+      _effectDp = effectDecimals(rows.map(r => r.se));
       const body = document.getElementById("res-body");
       const __bodyParts = [""];
       for (const r of resRows) {
@@ -636,20 +657,37 @@
       const padL = 60, padR = 30, padT = 20, padB = 40;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const all = [...rows.map(r => r.te), ...tf.imputed.map(r => r.te)];
-      const xMin = Math.min(...all) - 0.1, xMax = Math.max(...all) + 0.1;
+      let xMin = Math.min(...all) - 0.1, xMax = Math.max(...all) + 0.1;
       const ses = rows.map(r => r.se);
-      const seMax = Math.max(...ses) * 1.1;
+      let seMin = 0, seMax = Math.max(...ses) * 1.1;
+      // Limits typed in the axis controls; an empty box keeps the automatic limit, and so does a pair that would leave no range.
+      const ax = window.__almAxis || {}, axX = ax.x || [], axY = ax.y || [];
+      const lim = (v, auto) => (typeof v === "number" && isFinite(v)) ? v : auto;
+      const x0 = lim(axX[0], xMin), x1 = lim(axX[1], xMax), s0 = Math.max(0, lim(axY[0], seMin)), s1 = lim(axY[1], seMax);
+      if (x0 < x1) { xMin = x0; xMax = x1; }
+      if (s0 < s1) { seMin = s0; seMax = s1; }
       const X = t => padL + (t - xMin) / (xMax - xMin) * plotW;
-      const Y = s => padT + (s / seMax) * plotH;  // larger SE lower
+      const Y = s => padT + (s - seMin) / (seMax - seMin) * plotH;  // larger SE lower
+      const onPlot = r => r.te >= xMin && r.te <= xMax && r.se >= seMin && r.se <= seMax;
       svg.innerHTML = "";
       // axes
       svg.innerHTML += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="currentColor" opacity="0.5"/>`;
       svg.innerHTML += `<line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="currentColor" opacity="0.5"/>`;
       svg.innerHTML += `<text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">Effect</text>`;
-      svg.innerHTML += `<text x="15" y="${padT + plotH / 2}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7" transform="rotate(-90 15 ${padT + plotH / 2})">SE</text>`;
+      svg.innerHTML += `<text x="11" y="${padT + plotH / 2}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7" transform="rotate(-90 11 ${padT + plotH / 2})">SE</text>`;
+      // axis values: without them the plot could not be read, nor could chosen limits
+      const ticks = (a, b) => {
+        const raw = (b - a) / 8, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+        const step = [1, 2, 5, 10].find(m => m * mag >= raw * (1 - 1e-9)) * mag, dp = Math.min(15, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9))), out = [];
+        for (let i = Math.ceil(a / step - 1e-9); i * step <= b + step * 1e-9; i++) out.push({ v: i * step, text: i === 0 ? "0" : (i * step).toFixed(dp) });
+        return out;
+      };
+      const base = padT + plotH;
+      for (const t of ticks(xMin, xMax)) svg.innerHTML += `<polyline points="${X(t.v)},${base} ${X(t.v)},${base + 4}" stroke="currentColor" opacity="0.5"/><text class="funnel-xtick" x="${X(t.v)}" y="${base + 15}" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.7">${t.text}</text>`;
+      for (const t of ticks(seMin, seMax)) svg.innerHTML += `<polyline points="${padL - 4},${Y(t.v)} ${padL},${Y(t.v)}" stroke="currentColor" opacity="0.5"/><text class="funnel-ytick" x="${padL - 7}" y="${Y(t.v) + 3.5}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.7">${t.text}</text>`;
       // zero line
-      svg.innerHTML += `<line x1="${X(0)}" y1="${padT}" x2="${X(0)}" y2="${padT + plotH}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.35"/>`;
-      // PET / PEESE fitted curves, effect = b0 + b1 * SE^pow over SE in [0, seMax].
+      svg.innerHTML += `<line x1="${X(0)}" y1="${padT}" x2="${X(0)}" y2="${padT + plotH}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.35" clip-path="url(#pp-plot-area)"/>`;
+      // PET / PEESE fitted curves, effect = b0 + b1 * SE^pow over the plotted SE range.
       // PET is fitted on SE (pow 1, a straight line); PEESE on SE^2 = vi (pow 2, a parabola),
       // so it is drawn as a curve: the straight segment b0 + b1 * SE showed a different model
       // (far end wrong for every input; off the plot on the built-in example). Both are clipped
@@ -659,7 +697,7 @@
         if (!fit.identified || !Number.isFinite(fit.b0) || !Number.isFinite(fit.b1)) return;
         const n = pow === 1 ? 1 : 64, pts = [];
         for (let i = 0; i <= n; i++) {
-          const s = seMax * i / n;
+          const s = seMin + (seMax - seMin) * i / n;
           pts.push(`${X(fit.b0 + fit.b1 * Math.pow(s, pow))},${Y(s)}`);
         }
         svg.innerHTML += `<polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="1.5" opacity="0.8" stroke-dasharray="${dash || ''}" clip-path="url(#pp-plot-area)"/>`;
@@ -667,13 +705,15 @@
       drawFit(pet, 1, "var(--accent)", "");
       drawFit(peese, 2, "var(--warn)", "4 2");
       // observed studies
-      for (const r of rows) {
+      for (const r of rows.filter(onPlot)) {
         svg.innerHTML += `<circle cx="${X(r.te)}" cy="${Y(r.se)}" r="4.5" fill="var(--accent)" opacity="0.85"/>`;
       }
       // imputed studies
-      for (const r of tf.imputed) {
+      for (const r of tf.imputed.filter(onPlot)) {
         svg.innerHTML += `<circle cx="${X(r.te)}" cy="${Y(r.se)}" r="4.5" fill="none" stroke="var(--imputed)" stroke-width="2"/>`;
       }
+      const off = rows.concat(tf.imputed).filter(r => !onPlot(r)).length;
+      if (off) svg.innerHTML += `<text id="pp-off-plot" x="${padL + 6}" y="${padT + plotH - 6}" font-size="10" fill="currentColor">${off} ${off === 1 ? "study" : "studies"} outside the chosen axis limits, not drawn</text>`;
       // legend
       const lyB = padT + 12;
       svg.innerHTML += `<rect x="${padL + plotW - 140}" y="${lyB - 9}" width="8" height="8" fill="var(--accent)"/><text x="${padL + plotW - 128}" y="${lyB - 2}" font-size="10" fill="currentColor">observed</text>`;
@@ -694,6 +734,10 @@
     // The model of the "FE meta-analysis" row (fePool: inverse-variance fixed effect, z CI),
     // which the validator can re-fit. Lane estho: before, none was sent (validator PM/z).
     window.__almValidatorModel = function () { return { method: "FE", test: "z" }; };
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src", "alpha", "tf-est"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     // The result row does not name its estimator: recompute when the selection changes.
     document.getElementById("tf-est").addEventListener("change", run);
@@ -719,9 +763,6 @@
   <script>
   // =======================================================================
   // Cycle 2.2 shared-module integration block
-  // Deferred: axis-controls renders but does NOT yet drive drawFunnel()
-  //   domain — drawFunnel() auto-computes domain; wiring __almAxis into
-  //   drawFunnel() requires threading overrides — deferred to a future cycle.
   // =======================================================================
   (function () {
     if (!window.alm) return;  // fail-open: modules not loaded, skip silently
@@ -729,16 +770,14 @@
     // ---- adapter shims --------------------------------------------------
 
     // Load rows from csv-upload (format: [{study, yi, sei}, ...]) into the
-    // textarea using the app's native "effect, SE" line format, then
-    // trigger run() to re-render.
+    // textarea using the app's native "effect, SE, label" line format, then
+    // trigger run() to re-render. Every row is written, also one with a missing value or an SE of 0:
+    // run() then refuses it by line, as for typed input. Filtering here analysed the other studies without a word.
     window.__almLoad = function (rows) {
-      var lines = rows.filter(function (r) {
-        return isFinite(r.yi) && isFinite(r.sei) && r.sei > 0;
-      }).map(function (r) {
-        // Keep the study name; quoted when a comma or quote inside it would be read as a separator.
-        var name = String(r.study == null ? '' : r.study).replace(/[\r\n]+/g, ' ').trim();
-        if (/[",;]/.test(name)) name = '"' + name.replace(/"/g, '""') + '"';
-        return r.yi + ', ' + r.sei + (name ? ', ' + name : '');
+      var cell = function (v) { return typeof v === 'number' && isFinite(v) ? String(v) : 'NA'; };
+      var lines = rows.map(function (r) {
+        var name = r.study == null ? '' : String(r.study).replace(/\s+/g, ' ').trim();
+        return cell(r.yi) + ', ' + cell(r.sei) + (name ? ', "' + name.replace(/"/g, '""') + '"' : '');
       });
       var ta = document.getElementById('src');
       if (!ta) return;
@@ -782,6 +821,24 @@
         out.peese_b1    = peese.b1;
         out.peese_p     = pt2(peeseZ, peese.n - 2);
       }
+      // The rest of what the page shows: intervals, the conditional estimator and the trim-and-fill row.
+      var rest = window._almLastRest ? window._almLastRest() : null;
+      if (rest) {
+        if (pet.identified) {
+          out.pet_ci_lb = rest.pet_ci[0]; out.pet_ci_ub = rest.pet_ci[1];
+          out.pet_onesided_p = rest.pet_onesided_p; out.pet_alpha = rest.alpha;
+          out.conditional_estimator = rest.conditional;
+        }
+        if (peese.identified) { out.peese_ci_lb = rest.peese_ci[0]; out.peese_ci_ub = rest.peese_ci[1]; }
+        out.trimfill_estimator = rest.tfEst;
+        if (rest.tf.refused) out.trimfill_not_computed = rest.tf.reason;
+        else {
+          out.trimfill_k0 = rest.tf.k0; out.trimfill_side = rest.tf.side;
+          out.trimfill_mu = rest.tf.adjusted.mean; out.trimfill_se = rest.tf.adjusted.se;
+          out.trimfill_ci_lb = rest.tf.adjusted.ci[0]; out.trimfill_ci_ub = rest.tf.adjusted.ci[1];
+          out.trimfill_p = rest.tf.adjusted.p;
+        }
+      }
       return out;
     };
 
@@ -823,18 +880,20 @@
       },
     });
 
-    // Axis controls: x = effect (linear or optional log toggle),
-    // y = SE (linear, inverted). Override deferred — drawFunnel() auto-computes domain.
+    // Axis controls: x = effect, y = SE (larger SE lower); drawFunnel() reads window.__almAxis.
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
         { key: 'x', label: 'Effect axis', range: [null, null], log: false },
-        { key: 'y', label: 'Max SE (y-axis)', range: [null, null], log: false },
+        { key: 'y', label: 'SE axis', range: [null, null], log: false },
       ],
       onChange: function (state) {
         window.__almAxis = state;
+        run();
       },
     });
+    // Effects are on the analysis scale (they can be negative) and the SE axis starts at 0: neither axis can be logarithmic.
+    document.querySelectorAll('#alm-axis-mount [data-edge="log"]').forEach(function (box) { box.closest('label').remove(); });
 
     window.alm.resultsExport({
       target: '#alm-export-mount',
