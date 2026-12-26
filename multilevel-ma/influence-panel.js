@@ -26,8 +26,8 @@
     var details = el('details', { id: 'infl-r' }); details.append(el('summary', {}, 'Equivalent R code (metafor)'));
     var pre = el('pre', { id: 'infl-rcode', style: 'white-space:pre-wrap;font-size:.8rem' }); details.append(pre);
     host.append(status, plot, wrap, details);
-    var last = null;
-    function clear(msg) { last = null; tb.replaceChildren(); plot.replaceChildren(); pre.textContent = ''; dl.disabled = true; status.textContent = msg; }
+    var last = null, key = null;
+    function clear(msg) { last = null; key = null; tb.replaceChildren(); plot.replaceChildren(); pre.textContent = ''; dl.disabled = true; status.textContent = msg; }
     function calculate() {
       var parse = root.__almMlmaParse;
       if (typeof parse !== 'function') { clear('Not calculated: the page parser is not available.'); return; }
@@ -37,7 +37,9 @@
       var rows = parsed.map(function (r) { return { cluster: r.study, y: r.te, v: r.se * r.se }; });
       var inf;
       try { inf = E.influence(rows); } catch (e) { if (!e.refusal) throw e; clear('Not calculated: ' + e.message); return; }
-      last = inf; tb.replaceChildren();
+      last = inf; key = src.value; tb.replaceChildren();
+      var unused = []; src.value.split(/\r?\n/).forEach(function (l, i) { if (l.trim() && !parse(l).length) unused.push(i + 1); });
+      var noted = inf.rows.filter(function (x) { return x.note; });
       var maxCook = Math.max.apply(null, inf.rows.map(function (x) { return finite(x.cook) ? x.cook : -1; }));
       inf.rows.forEach(function (x) {
         var r = el('tr'); if (x.cook === maxCook) r.setAttribute('data-largest', '1');
@@ -49,12 +51,16 @@
       plot.innerHTML = E.orchard(rows, { mu: f.mu, ciLo: f.mu - 1.959963984540054 * f.se, ciHi: f.mu + 1.959963984540054 * f.se, piLo: f.mu - 1.959963984540054 * sp, piHi: f.mu + 1.959963984540054 * sp });
       pre.textContent = E.rCall(rows);
       dl.disabled = false;
-      status.textContent = 'Full-data estimate ' + show(f.mu) + ' (SE ' + show(f.se) + '), ' + inf.rows.length + ' studies. Largest Cook\'s distance: ' + inf.rows.filter(function (x) { return x.cook === maxCook; })[0].cluster + '.';
+      status.textContent = 'Full-data estimate ' + show(f.mu) + ' (SE ' + show(f.se) + '), ' + inf.rows.length + ' studies. Largest Cook\'s distance: ' + inf.rows.filter(function (x) { return x.cook === maxCook; })[0].cluster + '.' +
+        (unused.length ? (unused.length === 1 ? ' Line ' + unused[0] + ' is' : ' Lines ' + unused.join(', ') + ' are') + ' not used, as in the main analysis (each line needs a study, a numeric effect and a positive SE).' : '') +
+        (noted.length ? ' ' + noted.map(function (x) { return x.cluster + ': ' + x.note; }).join('; ') + '.' : '');
     }
     run.addEventListener('click', calculate);
-    src.addEventListener('input', function () { if (last) clear('Not calculated: the data changed. Run again.'); });
+    var stale = function () { if (key !== null && key !== src.value) clear('Not calculated: the data changed. Run again.'); };
+    src.addEventListener('input', stale);
+    setInterval(stale, 200); // upload, undo and a shared link change the box without an input event
     dl.addEventListener('click', function () {
-      if (!last) return;
+      stale(); if (!last) return;
       var a = el('a', { href: URL.createObjectURL(new Blob([E.csv(last)], { type: 'text/csv' })), download: 'multilevel-influence.csv' });
       document.body.append(a); a.click(); a.remove();
     });

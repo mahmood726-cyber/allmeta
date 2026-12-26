@@ -21,6 +21,10 @@
     return 1 / tot;
   }
 
+  // True when every study has one effect: V = diag(s3 + s2 + v), so REML determines the sum s3 + s2 and not the split.
+  function oneEach(rows) { var n = Object.create(null); return rows.every(function (r) { var c = String(r.cluster); n[c] = (n[c] || 0) + 1; return n[c] === 1; }); }
+  var NOTE = 'without it every study has one effect: the two variances cannot be separated, so DFBETAS is not defined';
+
   function influence(rows) {
     var M = root.AlmMultilevelREML || (typeof require === 'function' ? require('../shared/multilevel-reml.js') : null);
     if (!M || typeof M.fit !== 'function') fail('The REML engine is not loaded.');
@@ -29,11 +33,15 @@
     if (ids.length < 3) fail('Leave-one-study-out needs at least 3 studies (clusters); with ' + ids.length + ' one refit would have fewer than 2.');
     var full = M.fit(rows);
     if (!full || !finite(full.mu) || !finite(full.se) || !(full.se > 0)) fail('The full-data model did not fit, so no refit can be compared with it.');
+    var fullOne = oneEach(rows);
     var out = ids.map(function (c) {
       var rest = rows.filter(function (r) { return String(r.cluster) !== c; });
       var f = null; try { f = M.fit(rest); } catch (e) { f = null; }
       if (!f || !finite(f.mu) || !finite(f.se) || !(f.se > 0)) return { cluster: c, k: rows.length - rest.length, error: 'refit failed' };
       var d = full.mu - f.mu;
+      // The estimate, its SE and Cook's distance depend on the sum of the variances only; the DFBETAS denominator is taken
+      // in the full data, where the split matters (unless the full data also has one effect per study).
+      if (!fullOne && oneEach(rest)) return { cluster: c, k: rows.length - rest.length, mu: f.mu, se: f.se, delta: d, cook: d * d / (full.se * full.se), dfbetas: NaN, sigma2Between: NaN, sigma2Within: NaN, note: NOTE };
       return { cluster: c, k: rows.length - rest.length, mu: f.mu, se: f.se, delta: d, cook: d * d / (full.se * full.se), dfbetas: d / Math.sqrt(fixedVar(rows, f.sigma2Within, f.sigma2Between)),
         sigma2Between: f.sigma2Between, sigma2Within: f.sigma2Within };
     });
@@ -55,8 +63,8 @@
 
   function csv(r) {
     var n = function (v) { return finite(v) ? String(v) : ''; }, q = function (s) { var t = String(s); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
-    var L = ['study,effects,estimate_without,se_without,change,cooks_distance,dfbetas,between_without,within_without'];
-    r.rows.forEach(function (x) { L.push([q(x.cluster), x.k, n(x.mu), n(x.se), n(x.delta), n(x.cook), n(x.dfbetas), n(x.sigma2Between), n(x.sigma2Within)].join(',')); });
+    var L = ['study,effects,estimate_without,se_without,change,cooks_distance,dfbetas,between_without,within_without,note'];
+    r.rows.forEach(function (x) { L.push([q(x.cluster), x.k, n(x.mu), n(x.se), n(x.delta), n(x.cook), n(x.dfbetas), n(x.sigma2Between), n(x.sigma2Within), q(x.note || x.error || '')].join(',')); });
     return L.join('\n');
   }
 
@@ -70,10 +78,10 @@
     var X = function (v) { return L + (v - lo) / (hi - lo) * (W - L - R); };
     var maxP = Math.max.apply(null, rows.map(function (r) { return 1 / Math.sqrt(r.v); })), cy = T + (H - T - B) / 2;
     var s = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Orchard plot: each effect size as a circle sized by precision, the pooled estimate with its confidence and prediction intervals">'];
-    s.push('<line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#888" stroke-dasharray="4 3"/>');
+    if (lo < 0 && hi > 0) s.push('<line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#888" stroke-dasharray="4 3"/>');
     var seed = 12345, rnd = function () { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
     rows.forEach(function (r) {
-      var rad = 3 + 9 * (1 / Math.sqrt(r.v)) / maxP;
+      var rad = 12 * Math.sqrt((1 / Math.sqrt(r.v)) / maxP); // area proportional to 1/se
       s.push('<circle cx="' + X(r.y).toFixed(2) + '" cy="' + (cy - 70 + rnd() * 140).toFixed(2) + '" r="' + rad.toFixed(2) + '" fill="#2a6fb0" fill-opacity="0.35" stroke="#2a6fb0"/>');
     });
     s.push('<line x1="' + X(est.piLo) + '" x2="' + X(est.piHi) + '" y1="' + cy + '" y2="' + cy + '" stroke="#111" stroke-width="1.5"/>');
