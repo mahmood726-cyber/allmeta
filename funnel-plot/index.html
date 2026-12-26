@@ -310,6 +310,12 @@
     function fmt(x, d) { if (!isFinite(x)) return "--"; return x.toFixed(d == null ? 3 : d); }
     // p-values: three decimals, and "<0.001" below that (a p is never "0.000").
     function fmtP(p) { if (!isFinite(p)) return "--"; return p < 0.001 ? "<0.001" : p.toFixed(3); }
+    // Tick text: two decimals, more when ticks are closer than 0.01 (they all read 0.00 for effects per small unit).
+    function tickText(t, ticks) {
+      const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
+      if (Math.abs(t) < step * 1e-6) t = 0;
+      return fmt(t, step < 0.01 ? Math.min(15, Math.ceil(-Math.log10(step) - 1e-9)) : 2);
+    }
     function niceTicks(lo, hi, n) {
       if (!(hi > lo)) return [lo];
       const range = hi - lo;
@@ -432,7 +438,7 @@
       const xTicks = niceTicks(xLo, xHi, 6);
       for (const t of xTicks) {
         p.push("<line x1=\"" + x(t) + "\" y1=\"" + axisY + "\" x2=\"" + x(t) + "\" y2=\"" + (axisY + 4) + "\" stroke=\"#15181d\"/>");
-        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + 16) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">" + fmt(t, 2) + "</text>");
+        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + 16) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">" + tickText(t, xTicks) + "</text>");
       }
       p.push("<text x=\"" + (L + plotW / 2) + "\" y=\"" + (axisY + 36) + "\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">" + escapeXml(state.effect || "Effect") + "</text>");
 
@@ -440,7 +446,7 @@
       const yTicks = niceTicks(0, maxSE, 5);
       for (const t of yTicks) {
         p.push("<line x1=\"" + L + "\" y1=\"" + y(t) + "\" x2=\"" + (L - 4) + "\" y2=\"" + y(t) + "\" stroke=\"#15181d\"/>");
-        p.push("<text x=\"" + (L - 8) + "\" y=\"" + (y(t) + 3) + "\" text-anchor=\"end\" font-size=\"10\" fill=\"#5c6470\">" + fmt(t, 2) + "</text>");
+        p.push("<text x=\"" + (L - 8) + "\" y=\"" + (y(t) + 3) + "\" text-anchor=\"end\" font-size=\"10\" fill=\"#5c6470\">" + tickText(t, yTicks) + "</text>");
       }
       p.push("<text transform=\"translate(" + (L - 46) + "," + (T + plotH / 2) + ") rotate(-90)\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">Standard error</text>");
 
