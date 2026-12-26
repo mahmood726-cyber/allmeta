@@ -280,7 +280,7 @@ A, B, -0.32, 0.08</textarea>
       // Refit with random-effects weights
       const wRE = rows.map(r => 1 / (r.se * r.se + tau2));
       const res2 = fit(wRE);
-      return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: Q > df ? 100 * (Q - df) / Q : 0 };
+      return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: df > 0 && Q > df ? 100 * (Q - df) / Q : 0 };   // df = 0 (a tree): Q is rounding residue, no heterogeneity information
     }
 
     // --- exact ranking under the multivariate-normal posterior ---
