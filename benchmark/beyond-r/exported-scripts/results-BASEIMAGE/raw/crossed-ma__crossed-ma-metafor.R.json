@@ -1,0 +1,13 @@
+{
+ "app": "crossed-ma",
+ "file": "crossed-ma-metafor.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "de66e9394d08d2e5051dcaa7167e2eeb9c8d733cbb39cbb1871697b5afa85848",
+ "seconds": 3.5,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "\r\nMultivariate Meta-Analysis Model (k = 56; method: REML)\r\n\r\nVariance Components:\r\n\r\n            estim    sqrt  nlvls  fixed           factor \r\nsigma^2.1  0.0651  0.2551     11     no         district \r\nsigma^2.2  0.0327  0.1809     56     no  district/school \r\n\r\nTest for Heterogeneity:\r\nQ(df = 55) = 578.8640, p-val < .0001\r\n\r\nModel Results:\r\n\r\nestimate      se    zval    pval   ci.lb   ci.ub    \r\n  0.1847  0.0846  2.1845  0.0289  0.0190  0.3504  * \r\n\r\n---\r\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\r\n\r\n\r\n   pred     se  ci.lb  ci.ub   pi.lb  pi.ub \r\n 0.1847 0.0846 0.0190 0.3504 -0.4502 0.8197 \r\n\r\n\r\n          estimate  ci.lb  ci.ub \r\nsigma^2.1   0.0651 0.0222 0.2072 \r\nsigma.1     0.2551 0.1491 0.4552 \r\n\r\n          estimate  ci.lb  ci.ub \r\nsigma^2.2   0.0327 0.0163 0.0628 \r\nsigma.2     0.1809 0.1276 0.2507 \r\n\r\n[1] 63.32484 31.86248\r\n",
+ "stderr": "Loading required package: Matrix\r\nLoading required package: metadat\r\nLoading required package: numDeriv\r\n\r\nLoading the 'metafor' package (version 5.2-1). For an\r\nintroduction to the package please type: help(metafor)\r\n\r\nWarning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}

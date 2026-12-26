@@ -911,10 +911,22 @@ class AdvancedFeaturesUI {
         // Get calibration settings
         const method = document.getElementById('calibration-method')?.value || 'nelder-mead';
         const maxIter = parseInt(document.getElementById('calibration-iterations')?.value || '1000');
+        const tolerance = this.parseNumber(document.getElementById('calibration-tolerance')?.value, 1e-8);
+
+        // Nothing of an earlier run stays on the page if this one stops
+        const container = document.getElementById('calibration-results');
+        if (container) container.style.display = 'none';
 
         // Get calibration parameters and targets from UI
-        const calibParams = this.getCalibrationParameters();
-        const targets = this.getCalibrationTargets();
+        let calibParams, targets;
+        try {
+            if (!(tolerance > 0)) throw new Error('the tolerance must be above 0');
+            calibParams = this.getCalibrationParameters();
+            targets = this.getCalibrationTargets();
+        } catch (e) {
+            this.app.showToast(`Error: ${e.message}`, 'error');
+            return;
+        }
 
         if (calibParams.length === 0 || targets.length === 0) {
             this.app.showToast('Define calibration parameters and targets', 'warning');
@@ -938,7 +950,13 @@ class AdvancedFeaturesUI {
                 this.app.project,
                 inputs.params,
                 inputs.targets,
-                { method, maxIterations: maxIter }
+                {
+                    method,
+                    maxIterations: maxIter,
+                    tolerance,
+                    // grid search: as many equally spaced points per parameter as the iterations allow
+                    gridPoints: Math.max(2, Math.floor(Math.pow(maxIter, 1 / inputs.params.length) + 1e-9))
+                }
             );
 
             this.displayCalibrationResults(results);
@@ -975,7 +993,11 @@ class AdvancedFeaturesUI {
             if (!Number.isFinite(t.time)) {
                 throw new Error(`Target "${t.name}": enter a time`);
             }
-            const target = { id: t.name, observed: t.observed, weight: t.weight, time: Math.round(t.time / cycleLength) };
+            const cycle = t.time / cycleLength;
+            if (Math.abs(cycle - Math.round(cycle)) > 1e-6) {
+                throw new Error(`Target "${t.name}": time ${t.time} is not a whole number of model cycles (cycle length ${cycleLength} years)`);
+            }
+            const target = { id: t.name, observed: t.observed, weight: t.weight, time: Math.round(cycle) };
             const state = findState(t.name);
             if (t.type === 'state_proportion') {
                 if (!state) {
@@ -996,14 +1018,17 @@ class AdvancedFeaturesUI {
         const params = [];
         const rows = document.querySelectorAll('.calibration-param-row');
 
-        rows.forEach(row => {
-            const name = row.querySelector('.calib-param-name')?.value;
-            const lower = parseFloat(row.querySelector('.calib-param-lower')?.value);
-            const upper = parseFloat(row.querySelector('.calib-param-upper')?.value);
+        rows.forEach((row, i) => {
+            const cell = cls => String(row.querySelector(cls)?.value ?? '').trim();
+            const name = cell('.calib-param-name');
+            const lower = parseFloat(cell('.calib-param-lower'));
+            const upper = parseFloat(cell('.calib-param-upper'));
+            if (!name && isNaN(lower) && isNaN(upper)) return; // an empty row
 
-            if (name && !isNaN(lower) && !isNaN(upper)) {
-                params.push({ name, bounds: [lower, upper] });
-            }
+            // a row that is only half filled is reported, never left out in silence
+            if (!name) throw new Error(`Parameter row ${i + 1}: enter a parameter name`);
+            if (isNaN(lower) || isNaN(upper)) throw new Error(`Parameter "${name}": enter a lower and an upper bound`);
+            params.push({ name, bounds: [lower, upper] });
         });
 
         return params;
@@ -1014,16 +1039,20 @@ class AdvancedFeaturesUI {
         const targets = [];
         const rows = document.querySelectorAll('.calibration-target-row');
 
-        rows.forEach(row => {
-            const name = row.querySelector('.calib-target-name')?.value;
-            const observed = parseFloat(row.querySelector('.calib-target-observed')?.value);
-            const type = row.querySelector('.calib-target-type')?.value || 'state_proportion';
-            const time = parseFloat(row.querySelector('.calib-target-time')?.value);
-            const weight = parseFloat(row.querySelector('.calib-target-weight')?.value) || 1;
+        rows.forEach((row, i) => {
+            const cell = cls => String(row.querySelector(cls)?.value ?? '').trim();
+            const name = cell('.calib-target-name');
+            const observed = parseFloat(cell('.calib-target-observed'));
+            const type = cell('.calib-target-type') || 'state_proportion';
+            const time = parseFloat(cell('.calib-target-time'));
+            // blank means 1; a typed 0 is not turned into 1
+            const weight = cell('.calib-target-weight') === '' ? 1 : parseFloat(cell('.calib-target-weight'));
+            if (!name && isNaN(observed) && isNaN(time)) return; // an empty row
 
-            if (name && !isNaN(observed)) {
-                targets.push({ name, observed, type, time, weight });
-            }
+            if (!name) throw new Error(`Target row ${i + 1}: enter a target name`);
+            if (isNaN(observed)) throw new Error(`Target "${name}": enter an observed value`);
+            if (!(weight > 0)) throw new Error(`Target "${name}": the weight must be above 0 (remove the row to leave the target out)`);
+            targets.push({ name, observed, type, time, weight });
         });
 
         return targets;
@@ -1036,7 +1065,12 @@ class AdvancedFeaturesUI {
         container.style.display = 'block';
 
         // Summary
-        document.getElementById('calib-converged').textContent = results.converged ? 'Yes' : 'No';
+        // A grid search does not converge: it is as fine as its grid
+        document.getElementById('calib-converged').textContent = results.method === 'grid' ? 'Not applicable (grid)' : results.converged ? 'Yes' : 'No';
+        const strategies = Object.values(this.app.project?.strategies || {});
+        this.setText('calib-note', `Targets are compared with the first strategy${strategies[0]?.label ? ` (${strategies[0].label})` : ''}. ` +
+            'There is no box for the standard error of a target, so 10% of each observed value is used; the log-likelihood, AIC, BIC and Std. Error rest on it.' +
+            (results.method === 'grid' ? ` Best of ${results.gridPoints} equally spaced values per parameter between its bounds; a value between grid points may fit better.` : ''));
         document.getElementById('calib-iterations').textContent = results.iterations ?? results.samples ?? results.totalEvaluations ?? '-';
         document.getElementById('calib-log-likelihood').textContent = results.logLikelihood?.toFixed(4) || '-';
 
@@ -1053,11 +1087,11 @@ class AdvancedFeaturesUI {
         const paramBody = document.getElementById('calib-param-results-body');
         let paramHtml = '';
         for (const [name, value] of Object.entries(results.parameters || results.calibratedParameters || {})) {
-            const original = this.app.project.parameters[name]?.value || '-';
+            const original = this.app.project.parameters[name]?.value ?? '-';
             paramHtml += `
                 <tr>
-                    <td>${name}</td>
-                    <td>${original}</td>
+                    <td>${this.escapeHTML(name)}</td>
+                    <td>${this.escapeHTML(original)}</td>
                     <td><strong>${value.toFixed(6)}</strong></td>
                     <td>${(results.posteriorSDs?.[name] ?? results.uncertainty?.[name]?.se)?.toFixed(6) || '-'}</td>
                 </tr>
@@ -1073,7 +1107,7 @@ class AdvancedFeaturesUI {
             const pctDiff = (diff / target.observed * 100).toFixed(1);
             targetHtml += `
                 <tr>
-                    <td>${target.name ?? target.id}</td>
+                    <td>${this.escapeHTML(target.name ?? target.id)}</td>
                     <td>${target.observed.toFixed(4)}</td>
                     <td>${target.predicted.toFixed(4)}</td>
                     <td class="${Math.abs(diff) < 0.01 ? 'good-fit' : 'poor-fit'}">${pctDiff}%</td>
