@@ -42400,160 +42400,10 @@ function buildNetworkFromData() {
 
 
 function runMLSubgroupDetection() {
-
- if (!APP.data || APP.data.length === 0) {
-
- showNotification('Please load data first', 'warning');
-
- return;
-
- }
-
-
-
- const treatmentVar = APP.config.treatmentVar || 'treatment';
-
- const outcomeVar = APP.config.eventVar || 'event';
-
-
-
- const excludeVars = [treatmentVar, outcomeVar, 'study_id', 'patient_id', 'treatment_name', 'time_months'];
-
- const firstRow = APP.data[0] || {};
-
- const covariates = Object.keys(firstRow).filter(k => !excludeVars.includes(k));
-
-
-
- if (covariates.length === 0) {
-
- showNotification('No covariates available for subgroup analysis', 'warning');
-
- return;
-
- }
-
-
-
- const tree = new DecisionTree(3, 30);
-
- tree.fit(APP.data, covariates, treatmentVar, outcomeVar);
-
-
-
- const subgroups = tree.getSubgroups();
-
-
-
- subgroups.sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect));
-
-
-
- const resultsDiv = document.createElement('div');
-
- resultsDiv.className = 'card';
-
- resultsDiv.innerHTML = `
-
- <div class="card-header">
-
- <div class="card-title">
-
- <div class="card-title-icon">ML</div>
-
- ML-Detected Treatment Effect Subgroups
-
- </div>
-
- <span class="badge badge-info">${subgroups.length} subgroups</span>
-
- </div>
-
- <div class="alert alert-info">
-
- Machine learning (decision tree) identified patient subgroups with heterogeneous treatment effects.
-
- Larger |effect| indicates stronger treatment response or resistance.
-
- </div>
-
- <div class="data-table-container">
-
- <table class="results-table">
-
- <thead>
-
- <tr>
-
- <th>Subgroup Definition</th>
-
- <th>N</th>
-
- <th>Treatment Effect</th>
-
- <th>Effect Direction</th>
-
- </tr>
-
- </thead>
-
- <tbody>
-
- ${subgroups.map(sg => `
-
- <tr>
-
- <td style="max-width: 400px;">${sg.path ? escapeHTML(sg.path) : 'Overall'}</td>
-
- <td>${sg.n}</td>
-
- <td>${sg.effect ? sg.effect.toFixed(3) : 'N/A'}</td>
-
- <td>
-
- ${sg.effect < -0.1 ? '<span class="badge badge-success">Benefit</span>' :
-
- sg.effect > 0.1 ? '<span class="badge badge-danger">Harm</span>' :
-
- '<span class="badge badge-secondary">Neutral</span>'}
-
- </td>
-
- </tr>
-
- `).join('')}
-
- </tbody>
-
- </table>
-
- </div>
-
- `;
-
-
-
- const resultsPanel = document.getElementById('panel-results');
-
- if (resultsPanel) {
-
- const existing = resultsPanel.querySelector('.ml-subgroup-results');
-
- if (existing) existing.remove();
-
- resultsDiv.classList.add('ml-subgroup-results');
-
- resultsPanel.appendChild(resultsDiv);
-
- }
-
-
-
- showNotification(`Found ${subgroups.length} treatment effect subgroups`, 'success');
-
- return subgroups;
-
- }
+ // One subgroup search for both buttons. This one used to compare crude means of the 0/1 or outcome column over all
+ // trials together, only read treatment coded 0/1, and split on any difference at all.
+ return showMLSubgroupDiscovery();
+}
 
 
 
@@ -64450,11 +64300,20 @@ const MLSubgroupDiscovery = {
 
         const treatment = config.treatmentVar;
 
+        // Columns computed from the outcome, and patient numbers, are not patient characteristics.
+        const derived = new Set(ipdOutcomeDerivedColumns(data, { ...config, eventVar: outcome }).excluded.map(x => x.name));
+
         const covariates = APP.variables.map(v => getVarName(v)).filter(Boolean).filter(v =>
 
-            v !== outcome && v !== treatment && v !== config.studyVar && v !== config.timeVar
+            v !== outcome && v !== treatment && v !== config.studyVar && v !== config.timeVar &&
+
+            !derived.has(v) && !/^(study|trial|patient|subject|participant)?_?(id|no|number)$|^(study|trial|treatment_name|event|time)$/i.test(v)
 
         );
+
+        const overall = this.createLeaf(data, treatment, outcome, config);
+
+        if (!Number.isFinite(overall.effect)) throw new Error(overall.error || 'the treatment effect cannot be estimated');
 
 
 
@@ -64508,11 +64367,13 @@ const MLSubgroupDiscovery = {
 
         let bestGain = 0;
 
+        let nTried = 0;
+
 
 
         for (const covariate of covariates) {
 
-            const values = data.map(d => d[covariate]).filter(v => v !== undefined && v !== null);
+            const values = data.map(d => d[covariate]).filter(v => v !== undefined && v !== null && v !== '');
 
             if (values.length === 0) continue;
 
@@ -64524,15 +64385,17 @@ const MLSubgroupDiscovery = {
 
             if (isNumeric) {
 
-                // Try different split points
+                // Try the deciles of the covariate
 
-                const sorted = [...new Set(values)].sort((a, b) => a - b);
+                const sorted = values.slice().sort((a, b) => a - b);
 
-                for (let i = 0; i < Math.min(sorted.length - 1, 10); i++) {
+                const cuts = [...new Set([1, 2, 3, 4, 5, 6, 7, 8, 9].map(q => sorted[Math.floor(q * (sorted.length - 1) / 10)]))];
 
-                    const splitPoint = (sorted[i] + sorted[i + 1]) / 2;
+                for (const splitPoint of cuts) {
 
-                    const gain = this.calculateGain(data, covariate, splitPoint, treatment, outcome, config);
+                    const gain = this.calculateGain(data, covariate, splitPoint, treatment, outcome, config, false, minNodeSize);
+
+                    if (gain > 0) nTried++;
 
                     if (gain > bestGain) {
 
@@ -64552,7 +64415,9 @@ const MLSubgroupDiscovery = {
 
                 if (categories.length === 2) {
 
-                    const gain = this.calculateGain(data, covariate, categories[0], treatment, outcome, config, true);
+                    const gain = this.calculateGain(data, covariate, categories[0], treatment, outcome, config, true, minNodeSize);
+
+                    if (gain > 0) nTried++;
 
                     if (gain > bestGain) {
 
@@ -64570,7 +64435,8 @@ const MLSubgroupDiscovery = {
 
 
 
-        if (!bestSplit || bestGain < 0.01) {
+        // bestGain is the z value of the largest difference. Split only if it is clear after allowing for every cut tried.
+        if (!bestSplit || 2 * AlmTail.pnormUpper(bestGain) * nTried >= 0.05) {
 
             return this.createLeaf(data, treatment, outcome, config);
 
@@ -64584,15 +64450,15 @@ const MLSubgroupDiscovery = {
 
         if (bestSplit.isNumeric) {
 
-            leftData = data.filter(d => d[bestSplit.covariate] <= bestSplit.splitPoint);
+            leftData = data.filter(d => typeof d[bestSplit.covariate] === 'number' && d[bestSplit.covariate] <= bestSplit.splitPoint);
 
-            rightData = data.filter(d => d[bestSplit.covariate] > bestSplit.splitPoint);
+            rightData = data.filter(d => typeof d[bestSplit.covariate] === 'number' && d[bestSplit.covariate] > bestSplit.splitPoint);
 
         } else {
 
             leftData = data.filter(d => d[bestSplit.covariate] === bestSplit.splitValue);
 
-            rightData = data.filter(d => d[bestSplit.covariate] !== bestSplit.splitValue);
+            rightData = data.filter(d => d[bestSplit.covariate] !== bestSplit.splitValue && d[bestSplit.covariate] != null && d[bestSplit.covariate] !== '');
 
         }
 
@@ -64632,105 +64498,36 @@ const MLSubgroupDiscovery = {
 
 
 
+    // lm(outcome ~ treatment + trial)
+    trialAdjustedDifference: function(data, cfg) {
+        const arms = ipdResolveBinaryArmMapping(APP.data, cfg.treatmentVar);
+        if (arms.error) return { effect: NaN, se: NaN, error: arms.error };
+        const ok = d => typeof d[cfg.eventVar] === 'number' && Number.isFinite(d[cfg.eventVar]);
+        let sw = 0, swd = 0, rss = 0, df = -1;
+        const parts = [];
+        new Set(data.map(d => d[cfg.studyVar])).forEach(study => {
+            const split = ipdSplitBinaryArms(data.filter(d => d[cfg.studyVar] === study && ok(d)), cfg.treatmentVar, arms);
+            const y1 = split.treat1.map(d => d[cfg.eventVar]), y0 = split.treat0.map(d => d[cfg.eventVar]);
+            [y1, y0].forEach(y => { if (y.length) { const m = Stats.mean(y); rss += y.reduce((s, v) => s + (v - m) * (v - m), 0); } });
+            df += y1.length + y0.length - (y1.length + y0.length ? 1 : 0);
+            if (!y1.length || !y0.length) return;
+            const w = y1.length * y0.length / (y1.length + y0.length), d = Stats.mean(y1) - Stats.mean(y0);
+            sw += w; swd += w * d; parts.push([w, d]);
+        });
+        if (!(sw > 0) || df < 1) return { effect: NaN, se: NaN, error: 'too few patients in one of the treatment groups' };
+        const effect = swd / sw;
+        parts.forEach(([w, d]) => { rss += w * (d - effect) * (d - effect); });
+        return { effect, se: Math.sqrt(rss / df / sw) };
+    },
+
     createLeaf: function(data, treatment, outcome, config) {
 
-        const treated = data.filter(d => d[treatment] === 1 || d[treatment] === 'treatment' || d[treatment] === 'Treatment');
-
-        const control = data.filter(d => d[treatment] === 0 || d[treatment] === 'control' || d[treatment] === 'Control');
-
-
-
-        let effect = NaN, se = NaN;
-
-
-
-        // Guard: need at least 1 subject in each group
-
-        if (treated.length === 0 || control.length === 0) {
-
-            return { type: 'leaf', n: data.length, nTreated: treated.length, nControl: control.length,
-
-                     effect: NaN, se: NaN, ci_lower: NaN, ci_upper: NaN, pValue: NaN, error: 'Empty treatment group' };
-
-        }
-
-
-
-        if (config.outcomeType === 'continuous') {
-
-            // Guard: need at least 2 subjects per group for variance calculation
-
-            if (treated.length < 2 || control.length < 2) {
-
-                return { type: 'leaf', n: data.length, nTreated: treated.length, nControl: control.length,
-
-                         effect: NaN, se: NaN, ci_lower: NaN, ci_upper: NaN, pValue: NaN, error: 'Insufficient subjects for variance' };
-
-            }
-
-            const meanT = treated.reduce((s, d) => s + (d[outcome] ?? 0), 0) / treated.length;
-
-            const meanC = control.reduce((s, d) => s + (d[outcome] ?? 0), 0) / control.length;
-
-            effect = meanT - meanC;
-
-
-
-            const varT = treated.reduce((s, d) => s + Math.pow((d[outcome] ?? 0) - meanT, 2), 0) / (treated.length - 1);
-
-            const varC = control.reduce((s, d) => s + Math.pow((d[outcome] ?? 0) - meanC, 2), 0) / (control.length - 1);
-
-            se = Math.sqrt(varT / treated.length + varC / control.length);
-
-        } else if (config.outcomeType === 'binary') {
-
-            const eventsT = treated.filter(d => d[outcome] === 1).length;
-
-            const eventsC = control.filter(d => d[outcome] === 1).length;
-
-            // Use 0.5 continuity correction for zero cells
-
-            const pT = (eventsT + 0.5) / (treated.length + 1);
-
-            const pC = (eventsC + 0.5) / (control.length + 1);
-
-
-
-            const or = (pT / (1 - pT)) / (pC / (1 - pC));
-
-            effect = Math.log(or);
-
-            se = Math.sqrt(1/((eventsT + 0.5)) + 1/((treated.length - eventsT + 0.5)) +
-
-                          1/((eventsC + 0.5)) + 1/((control.length - eventsC + 0.5)));
-
-        } else {
-
-            // Survival - simplified log-rank
-
-            const eventsT = treated.filter(d => d[outcome] === 1).length;
-
-            const eventsC = control.filter(d => d[outcome] === 1).length;
-
-            // Guard: need at least 1 event in each group
-
-            if (eventsT === 0 || eventsC === 0) {
-
-                return { type: 'leaf', n: data.length, nTreated: treated.length, nControl: control.length,
-
-                         effect: NaN, se: NaN, ci_lower: NaN, ci_upper: NaN, pValue: NaN, error: 'No events in group' };
-
-            }
-
-            const hr = (eventsT / treated.length) / (eventsC / control.length);
-
-            effect = Math.log(hr);
-
-            se = Math.sqrt(1/eventsT + 1/eventsC);
-
-        }
-
-
+        // Patients are only compared with patients of their own trial. Survival and binary: the per-trial estimate of
+        // Run Analysis (Cox log HR, log OR), pooled across trials. Continuous: a regression with one level per trial and
+        // one residual variance, because in a small subgroup a trial can have two or three patients in an arm, and its own
+        // variance can then be near 0 and take all the weight.
+        const cfg = { studyVar: config.studyVar, treatmentVar: treatment, eventVar: outcome, timeVar: config.timeVar, outcomeType: config.outcomeType };
+        const g = config.outcomeType === 'continuous' ? this.trialAdjustedDifference(data, cfg) : calculateGroupEffect(data, cfg);
 
         return {
 
@@ -64738,19 +64535,17 @@ const MLSubgroupDiscovery = {
 
             n: data.length,
 
-            nTreated: treated.length,
+            effect: g.effect,
 
-            nControl: control.length,
+            se: g.se,
 
-            effect: effect,
+            ci_lower: g.effect - getConfZ() * g.se,
 
-            se: se,
+            ci_upper: g.effect + getConfZ() * g.se,
 
-            ci_lower: effect - getConfZ() *se,
+            pValue: 2 * AlmTail.pnormUpper(Math.abs(g.effect / g.se)),
 
-            ci_upper: effect + getConfZ() *se,
-
-            pValue: 2 * AlmTail.pnormUpper(Math.abs(effect / se))
+            error: g.error
 
         };
 
@@ -64758,7 +64553,7 @@ const MLSubgroupDiscovery = {
 
 
 
-    calculateGain: function(data, covariate, splitPoint, treatment, outcome, config, isCategorical = false) {
+    calculateGain: function(data, covariate, splitPoint, treatment, outcome, config, isCategorical = false, minNodeSize = 30) {
 
         let leftData, rightData;
 
@@ -64768,19 +64563,20 @@ const MLSubgroupDiscovery = {
 
             leftData = data.filter(d => d[covariate] === splitPoint);
 
-            rightData = data.filter(d => d[covariate] !== splitPoint);
+            rightData = data.filter(d => d[covariate] !== splitPoint && d[covariate] != null && d[covariate] !== '');
 
         } else {
 
-            leftData = data.filter(d => d[covariate] <= splitPoint);
+            leftData = data.filter(d => typeof d[covariate] === 'number' && d[covariate] <= splitPoint);
 
-            rightData = data.filter(d => d[covariate] > splitPoint);
+            rightData = data.filter(d => typeof d[covariate] === 'number' && d[covariate] > splitPoint);
 
         }
 
 
 
-        if (leftData.length < 30 || rightData.length < 30) return 0;
+        // A cut that leaves too few patients on one side can never be used, so it must not hide one that can.
+        if (leftData.length < minNodeSize || rightData.length < minNodeSize) return 0;
 
 
 
@@ -64791,6 +64587,8 @@ const MLSubgroupDiscovery = {
 
 
         // Gain = difference in treatment effects between subgroups
+
+        if (!Number.isFinite(leftLeaf.effect) || !Number.isFinite(rightLeaf.effect)) return 0;
 
         const effectDiff = Math.abs(leftLeaf.effect - rightLeaf.effect);
 
@@ -64840,9 +64638,9 @@ const MLSubgroupDiscovery = {
 
         if (node.isNumeric) {
 
-            leftPath.push(`${node.covariate} ≤ ${node.splitPoint.toFixed(1)}`);
+            leftPath.push(`${node.covariate} ≤ ${Number(node.splitPoint.toPrecision(6))}`);
 
-            rightPath.push(`${node.covariate} > ${node.splitPoint.toFixed(1)}`);
+            rightPath.push(`${node.covariate} > ${Number(node.splitPoint.toPrecision(6))}`);
 
         } else {
 
@@ -64874,7 +64672,7 @@ const MLSubgroupDiscovery = {
 
         for (const covariate of covariates.slice(0, 10)) { // Limit to 10 covariates
 
-            const values = data.map(d => d[covariate]).filter(v => v !== undefined && v !== null);
+            const values = data.map(d => d[covariate]).filter(v => v !== undefined && v !== null && v !== '');
 
             if (values.length < data.length * 0.5) continue;
 
@@ -64888,11 +64686,14 @@ const MLSubgroupDiscovery = {
 
                 // Continuous interaction
 
-                const median = values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
+                const median = values.sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)];
 
-                const lowData = data.filter(d => d[covariate] <= median);
+                // a yes/no covariate with a median of 1 has nobody above it: compare below with at the median
+                const top = values[values.length - 1] === median;
 
-                const highData = data.filter(d => d[covariate] > median);
+                const lowData = data.filter(d => typeof d[covariate] === 'number' && (top ? d[covariate] < median : d[covariate] <= median));
+
+                const highData = data.filter(d => typeof d[covariate] === 'number' && (top ? d[covariate] >= median : d[covariate] > median));
 
 
 
@@ -65004,13 +64805,15 @@ function showMLSubgroupDiscovery() {
 
         try {
 
-            const result = MLSubgroupDiscovery.runCART(APP.data, APP.config);
+            const cfg = ipdFormAnalysisConfig();
+
+            const result = MLSubgroupDiscovery.runCART(APP.data, cfg);
 
 
 
-            const isLogScale = APP.config.outcomeType === 'survival' ||
+            const isLogScale = cfg.outcomeType === 'survival' || cfg.outcomeType === 'binary';
 
-                (APP.config.outcomeType === 'binary' && APP.config.effectMeasure !== 'RD');
+            const none = result.tree.type === 'leaf';
 
 
 
@@ -65036,9 +64839,9 @@ function showMLSubgroupDiscovery() {
 
                         <strong>Beyond R:</strong> Automated CART-based recursive partitioning to discover
 
-                        treatment effect heterogeneity. Tests all covariates for effect modification without
-
-                        multiple testing burden of exhaustive subgroup analysis.
+                        treatment effect heterogeneity. Patients are only compared with patients of their own trial. The data are
+                        split only if the effects on the two sides differ at p &lt; 0.05 after allowing for every cut tried.
+                        A subgroup found this way still needs confirming in other data.
 
                     </div>
 
@@ -65046,7 +64849,8 @@ function showMLSubgroupDiscovery() {
 
                     <div class="card" style="background:var(--bg-tertiary);margin-bottom:1rem;">
 
-                        <h4 style="color:var(--accent-primary);margin-bottom:1rem;">Discovered Subgroups</h4>
+                        <h4 style="color:var(--accent-primary);margin-bottom:1rem;">${none ? 'No subgroup found' : 'Discovered Subgroups'}</h4>
+                        ${none ? '<p style="font-size:0.85rem;">No covariate divides the patients into groups whose treatment effects clearly differ. The row below is the effect in all patients.</p>' : ''}
 
                         <table class="results-table">
 
@@ -65056,9 +64860,9 @@ function showMLSubgroupDiscovery() {
 
                                 <th>N</th>
 
-                                <th>Effect ${isLogScale ? '(HR/OR)' : ''}</th>
+                                <th>Effect ${cfg.outcomeType === 'survival' ? '(HR)' : isLogScale ? '(OR)' : '(MD)'}</th>
 
-                                <th>95% CI</th>
+                                <th>${Math.round((Number(cfg.confLevel) || 0.95) * 100)}% CI</th>
 
                                 <th>p-value</th>
 
