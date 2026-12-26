@@ -154,22 +154,25 @@
   var VTYPE_TEXT = { LS: "LS: large-sample (escalc default)", LS2: "LS2: large-sample, alternative form",
     UB: "UB: unbiased estimate of the variance", H0: "H0: variance if the true change is zero (for a test, not for an interval)" };
   // Plain-language cautions for results whose 95% limits are easy to misread. They change no number.
-  // Coverage figures are from simulations of bivariate-normal pre/post scores (4,000 samples a scenario; see
-  // hub/shared/tests/unit/rbug-es-paired-coverage-reference.json and rbug-es-paired-prepost.test.mjs, pins PR 1619).
+  // Coverage figures: metafor escalc on simulated bivariate-normal pre/post scores, 8,000 samples a scenario, n = 12 and
+  // 50, correlation 0.3, 0.5, 0.8 and 0.9, true change 0 and 1.5 time-1 SDs. Coverage falls as the correlation rises, so
+  // each figure is given with its correlation.
   function cautionsFor(measure, vtype, v, lb, ub) {
     var out = [];
     if (vtype === "H0")
       out.push("vtype H0 is the sampling variance if the true change were zero. It does not grow with the size of the change, so the limits " +
-        "shown are a 95% confidence interval only when the true change is zero (in simulations they covered a true standardised change of 1.5 " +
-        "about 63 to 68% of the time). For an interval use LS or UB.");
+        "shown are a 95% confidence interval only when the true change is zero (in simulations with a true change of 1.5 SDs " +
+        "they covered it about 79 to 86% of the time at a pre-post correlation of 0.3 to 0.5, 65 to 68% at 0.8 and 51 to 56% at 0.9). For an interval use LS or UB.");
     if (measure === "SMCR" && vtype !== "H0")
-      out.push("This variance assumes the same SD at both time points. If the time-2 SD differs clearly from the time-1 SD, the interval is too " +
-        "narrow (about 77 to 85% coverage in simulations with a time-2 SD twice the time-1 SD); SMCRH allows unequal SDs.");
+      out.push("This variance assumes the same SD at both time points. If the time-2 SD differs clearly from the time-1 SD, the interval has the " +
+        "wrong width. With a time-2 SD twice the time-1 SD it is too narrow (in simulations, coverage 75 to 84% at a pre-post correlation of 0.3 to 0.5, and as low as " +
+        "65% at 0.8 and 55% at 0.9); SMCRH allows unequal SDs.");
     if (measure === "SMCRP") {
       var ratio = v.sd1i > 0 && v.sd2i > 0 ? Math.max(v.sd1i / v.sd2i, v.sd2i / v.sd1i) : Infinity;
       if (ratio >= 1.5)
         out.push("The two SDs differ by a factor of " + (Number.isFinite(ratio) ? ratio.toPrecision(3) : "more than 1.5") + ". This variance assumes equal SDs, " +
-          "and the interval is then too narrow (about 87 to 92% coverage in simulations at a factor of 1.5 to 2); SMCRPH allows unequal SDs.");
+          "and the interval is then too narrow, more so at a high pre-post correlation (in simulations at a factor of 2, coverage 91 to 94% at a correlation of 0.3 to 0.5, " +
+          "and as low as 86% at 0.8 and 76% at 0.9); SMCRPH allows unequal SDs.");
     }
     if (measure === "CLESCN" || measure === "AUCCN") {
       out.push("What this estimates: the probability that a time-1 score is higher than a time-2 score when the two scores are drawn " +

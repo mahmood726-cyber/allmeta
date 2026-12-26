@@ -61,3 +61,36 @@ test('cautions change no number and other measures carry none', () => {
   assert.ok(Math.abs(r.vi - (PP._cmi(9, true) ** 2 / 10 * 9 / 7)) < 1e-15);
   for (const m of ['SMCC', 'SMCRH', 'SMCRPH', 'ROMC', 'CVRC', 'VRC']) assert.deepEqual(PP.compute(m, base).cautions, []);
 });
+
+// Second check: the coverage figures were quoted without the correlation they hold for. "77 to 85%" (SMCR) and "87 to 92%"
+// (SMCRP) are far too kind at r = 0.9, and "63 to 68%" for H0 does not hold at r = 0.5. This simulates the panel's own
+// intervals and checks them against the figures on screen.
+function coverage(measure, vtype, r, delta, sd2, truth, reps = 6000, n = 12) {
+  let a = 20261226 >>> 0, hit = 0;
+  const u = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const z = () => Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u());
+  for (let k = 0; k < reps; k++) {
+    let sx = 0, sy = 0, xx = 0, yy = 0, xy = 0;
+    for (let i = 0; i < n; i++) { const e = z(), y = (r * e + Math.sqrt(1 - r * r) * z()) * sd2, x = e + delta; sx += x; sy += y; xx += x * x; yy += y * y; xy += x * y; }
+    const vx = (xx - sx * sx / n) / (n - 1), vy = (yy - sy * sy / n) / (n - 1), c = (xy - sx * sy / n) / (n - 1);
+    const o = PP.compute(measure, { m1i: sx / n, m2i: sy / n, sd1i: Math.sqrt(vx), sd2i: Math.sqrt(vy), ni: n, ri: c / Math.sqrt(vx * vy) }, { vtype });
+    if (o.lb <= truth && truth <= o.ub) hit++;
+  }
+  return hit / reps;
+}
+const near = (got, want) => assert.ok(Math.abs(got - want) < 0.025, `coverage ${got}, metafor simulation ${want}`);
+test('the coverage figures in the cautions depend on the correlation and match a simulation', () => {
+  near(coverage('SMCR', 'LS', 0.5, 0, 2, 0), 0.77);
+  near(coverage('SMCR', 'LS', 0.9, 0, 2, 0), 0.575);
+  near(coverage('SMCRP', 'LS', 0.9, 0, 2, 0), 0.77);
+  near(coverage('SMCC', 'H0', 0.5, 1.5, 1, 1.5), 0.825);
+  near(coverage('SMCR', 'H0', 0.8, 1.5, 1, 1.5), 0.65);
+  near(coverage('SMCR', 'H0', 0.9, 1.5, 1, 1.5), 0.51);
+  assert.ok(said(PP.compute('SMCR', base), /55% at 0\.9/));
+  assert.ok(said(PP.compute('SMCRP', { ...base, sd2i: 4 }), /76% at 0\.9/));
+  assert.ok(said(PP.compute('SMCC', base, { vtype: 'H0' }), /79 to 86%.*0\.3 to 0\.5.*65 to 68% at 0\.8.*51 to 56% at 0\.9/));
+});
+test('SMCR: a smaller time-2 SD can make the interval too wide, so the note does not say it is always too narrow', () => {
+  assert.ok(coverage('SMCR', 'LS', 0.3, 0, 0.5, 0) > 0.955);
+  assert.ok(said(PP.compute('SMCR', base), /wrong width/));
+});
