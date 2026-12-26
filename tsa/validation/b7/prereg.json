@@ -1,0 +1,47 @@
+{
+  "_comment": "PRE-DECLARED before the comparison was first run.",
+  "engine": "shared/sequential-ma.js computeBoundary (efficacy boundaries) and the tsa page's __almTsaCompute (cumulative pooling, required information size), driven as tsa/tests/test_tsa_engine.py drives them",
+  "boundaries": {
+    "comparators": {
+      "RTSA": "RTSA::boundaries(type design, es_alpha esOF/esPoc)",
+      "ldbounds": "ldbounds::ldBounds(iuse 1 = OBF type, 2 = Pocock type)",
+      "gsDesign": "gsDesign::gsDesign test.type 1 or 2, sfLDOF/sfLDPocock (exact third reference used to attribute a disagreement)"
+    },
+    "sets": 60,
+    "seed": 5001,
+    "looks": "uniform integer 2..8; increasing information fractions in (0,1], last = 1",
+    "alphas": [
+      0.05,
+      0.025,
+      0.01
+    ],
+    "sided": [
+      1,
+      2
+    ],
+    "families": [
+      "OBF",
+      "POCOCK"
+    ],
+    "spending_convention": "total (page default; alpha is the total two-sided level when sided = 2)",
+    "design_assignment": "set i uses alpha = alphas[i mod 3], sided = sided[floor(i/3) mod 2], family = families[floor(i/6) mod 2]",
+    "checks": "one per look: the page's alpha_boundary against each comparator",
+    "tolerance_abs": {
+      "RTSA": 0.0001,
+      "ldbounds": 0.0001,
+      "gsDesign": 1e-06
+    },
+    "tolerance_rationale": "ldbounds and RTSA integrate on a coarse grid (a few 1e-5 observed in a pilot of ONE design before declaring); gsDesign is the tight reference"
+  },
+  "cumulative": {
+    "comparator": "metafor::rma (method FE and DL), fitted on each prefix of the studies",
+    "datasets": 60,
+    "seed": 5101,
+    "studies": "uniform integer 3..10; est ~ N(0.2, 0.3) log-scale; se uniform(0.1, 0.5)",
+    "checks": "per prefix k: cumulative pooled estimate, its SE, z; for DL also tau2; per dataset: required information size against the closed form (qnorm(1-alpha/2)+qnorm(power))^2/delta^2 x (1/(1-D2) for DL, D for FE) with D2 taken from metafor",
+    "tolerance_rel": 1e-08
+  },
+  "not_compared": "the LINEAR spending family and futility boundaries (no equivalent ldbounds/RTSA call was run); powerma (its R oracle needs metapower, not installed and no metafor-based equivalent was built); binding futility (not offered by the page)",
+  "counting_rule": "one check = one number; a set the page refuses counts as FAILED for every number it would have produced.",
+  "_post_hoc_amendment": "After seeing arm A (page default 'total' convention) disagree with all three references for every two-sided OBF look, arm B was added: the same sets with spendingConvention 'per-side' (the convention tsa/tests/test_tsa_engine.py ties to the exact solution). Arm A counts are the pre-declared result; arm B counts (suffix _perside) are post hoc and reported separately."
+}

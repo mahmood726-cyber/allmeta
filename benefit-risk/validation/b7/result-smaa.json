@@ -1,0 +1,18 @@
+{
+  "planted": false,
+  "tolerance_abs": 1e-09,
+  "versions": {
+    "R": "R version 4.6.0 (2026-04-24 ucrt)",
+    "smaa": "0.3.4"
+  },
+  "smaa": {
+    "n_total": 511,
+    "n_match": 511,
+    "mismatches": []
+  },
+  "base_R": {
+    "n_total": 314,
+    "n_match": 314,
+    "mismatches": []
+  }
+}

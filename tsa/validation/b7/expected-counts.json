@@ -1,0 +1,30 @@
+{
+ "RTSA": {
+  "n_match": 196,
+  "n_total": 286
+ },
+ "ldbounds": {
+  "n_match": 182,
+  "n_total": 286
+ },
+ "gsDesign": {
+  "n_match": 170,
+  "n_total": 286
+ },
+ "metafor": {
+  "n_match": 3039,
+  "n_total": 3039
+ },
+ "RTSA_perside": {
+  "n_match": 260,
+  "n_total": 286
+ },
+ "ldbounds_perside": {
+  "n_match": 239,
+  "n_total": 286
+ },
+ "gsDesign_perside": {
+  "n_match": 221,
+  "n_total": 286
+ }
+}
