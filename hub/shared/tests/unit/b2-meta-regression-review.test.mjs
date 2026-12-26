@@ -6,9 +6,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import vm from 'node:vm';
 
 const root = new URL('../../../../', import.meta.url);
+const { lineLabel } = createRequire(import.meta.url)('../../../../shared/ma-studies-v1.js'); // the page's own
 const read = p => readFileSync(new URL(p, root), 'utf8');
 const html = read('meta-regression/index.html');
 const blocks = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
@@ -34,7 +36,7 @@ function harness({ bus = [] } = {}) {
   const ctx = vm.createContext({ document, console, Math, Number, JSON, Date, Event: class { constructor(t) { this.type = t; } },
     localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
     Toast: { show: noop }, confirm: () => true, setTimeout, clearTimeout,
-    MaStudies: { read: () => bus, write: () => true },
+    MaStudies: { read: () => bus, write: () => true, lineLabel },
     alm: { analysisLifecycle: fn => fn, plotExport: noop, axisControls: noop, csvUpload: noop, resultsExport: noop,
       urlState: Object.assign(noop, { read: () => ({}), write: noop }), resetUndo: Object.assign(noop, { snapshot: noop }), tooltips: noop } });
   ctx.window = ctx; ctx.globalThis = ctx;

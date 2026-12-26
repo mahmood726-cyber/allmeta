@@ -77,6 +77,7 @@
         <thead><tr><th>Study</th><th>Code</th><th>Theme</th><th></th></tr></thead>
         <tbody id="tbl"></tbody>
       </table>
+      <p id="save-note" role="alert" style="margin:0 0 0.4rem;color:var(--warn);font-size:0.85rem"></p>
       <button type="button" id="btn-export" class="secondary" style="margin-right:0.5rem">Export JSON</button>
       <button type="button" id="btn-clear" class="secondary">Clear</button>
     </section>
@@ -100,7 +101,24 @@
       { study: "Khan 2022", quote: "After that visit I trusted the health centre more.", code: "trust building", theme: "Positive care experiences" },
       { study: "Singh 2023", quote: "Nobody explained why I needed the second dose.", code: "information gap", theme: "Information barriers" },
     ];
-    let DATA = [];
+    const STORAGE_KEY = "thematic-synthesis-v1";
+    let DATA = readSaved();
+
+    function readSaved() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return (Array.isArray(saved) ? saved : [])
+          .filter(r => r && typeof r.quote === "string" && typeof r.code === "string" && typeof r.theme === "string")
+          .map(r => ({ study: String(r.study || "—"), quote: r.quote, code: r.code, theme: r.theme }));
+      } catch (e) { return []; }
+    }
+
+    function save() {
+      let note = "";
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); }
+      catch (e) { note = "Not saved: this browser's storage is full or blocked. Export JSON before you leave the page."; }
+      document.getElementById("save-note").textContent = note;
+    }
 
     function esc(s) {
       return String(s == null ? "" : s)
@@ -108,7 +126,9 @@
         .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
-    function render() {
+    function render() { save(); paint(); }
+
+    function paint() {
       const tbody = document.getElementById("tbl");
       const rows = DATA.map((r, i) =>
         `<tr><td>${esc(r.study)}</td><td>${esc(r.code)}</td><td>${esc(r.theme)}</td>` +
@@ -136,9 +156,20 @@
       render();
     });
 
-    document.getElementById("btn-demo").addEventListener("click", () => {
-      DATA = JSON.parse(JSON.stringify(DEMO));
+    // The example and Clear replace every saved entry: offer a way back.
+    function replaceData(next, message) {
+      const before = DATA;
+      DATA = next;
       render();
+      if (before.length && JSON.stringify(before) !== JSON.stringify(next)) {
+        AlmUndo.offer(message, () => JSON.stringify(DATA), () => { DATA = before; render(); });
+      }
+    }
+
+    document.getElementById("btn-demo").addEventListener("click", () => {
+      if (DATA.length && JSON.stringify(DATA) !== JSON.stringify(DEMO) &&
+          !confirm("Replace your " + DATA.length + " saved " + (DATA.length === 1 ? "entry" : "entries") + " with the example?")) return;
+      replaceData(JSON.parse(JSON.stringify(DEMO)), "Entries replaced by the demo.");
     });
 
     document.getElementById("btn-export").addEventListener("click", () => {
@@ -156,7 +187,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     });
 
-    document.getElementById("btn-clear").addEventListener("click", () => { DATA = []; render(); });
+    document.getElementById("btn-clear").addEventListener("click", () => replaceData([], "Entries cleared."));
 
     function drawTree() {
       const svg = document.getElementById("tree");
@@ -206,8 +237,14 @@
       });
     }
 
-    render();
+    // Another tab changed the entries: show them, so the next save here does not undo them.
+    window.addEventListener("storage", e => {
+      if (e.key === STORAGE_KEY || e.key === null) { DATA = readSaved(); paint(); }
+    });
+
+    paint();
   </script>
+<script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
 </body>

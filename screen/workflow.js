@@ -124,15 +124,16 @@
       } else c.pendingFull++;
     }); return c;
   }
-  function csvRows(text) {
+  function csvRows(text, delim) {
+    delim=delim || ',';
     var rows=[], row=[], cell='', quoted=false, closed=false;
     text=String(text).replace(/^\uFEFF/,'');
     for(var i=0;i<text.length;i++) {
       var ch=text[i];
       if(quoted){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++;}else{quoted=false;closed=true;}}else cell+=ch;continue;}
-      if(closed && ![',','\r','\n'].includes(ch)) throw Error('Unexpected text after closing quote.');
+      if(closed && ![delim,'\r','\n'].includes(ch)) throw Error('Unexpected text after closing quote.');
       if(ch==='"'){if(cell)throw Error('Unexpected quote in CSV field.');quoted=true;}
-      else if(ch===','){row.push(cell);cell='';closed=false;}
+      else if(ch===delim){row.push(cell);cell='';closed=false;}
       else if(ch==='\r'||ch==='\n'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(Boolean))rows.push(row);row=[];cell='';closed=false;}
       else cell+=ch;
     }

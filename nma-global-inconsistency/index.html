@@ -84,6 +84,7 @@ A, D, -0.48, 0.14, AD
 B, D, -0.25, 0.18, BD
 C, D, -0.35, 0.14, CD</textarea>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit &amp; test</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Fit &amp; test</div>
     </section>
     <section class="panel">
       <h2>Model comparison</h2>
@@ -171,6 +172,11 @@ C, D, -0.35, 0.14, CD</textarea>
           if (wordsHeader([parts[2] || "", parts[3] || ""])) { warns.push(headerWarning(n + 1, line)); continue; }
         }
         if (parts.length < 4 || parts.length > 5) return bad('expected treatment 1, treatment 2, effect, SE and an optional design. Use a point for decimals, and put a name that holds a comma in double quotes ("Drug, low").');
+        // A decimal comma in the effect leaves five cells: "A, B, -0,30, 0.10" is -0 | 30 | 0.10, read as effect -0,
+        // SE 30 and design "0.10", with every cell valid. An integer effect, an all-digit SE and a number where a
+        // design label would be is the shape a decimal comma leaves behind, so it is refused rather than guessed.
+        if (parts.length === 5 && /^[+-]?\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]) && strictNum(parts[4]) > 0)
+          return bad(`"${parts[2]}, ${parts[3]}, ${parts[4]}" may be a number written with a decimal comma. Use a decimal point (-0.30, 0.10); if the effect and SE really are whole numbers, write them as 2.0 and 3.0.`);
         if (!parts[0] || !parts[1]) return bad("a treatment name is missing.");
         if (parts[0] === parts[1]) return bad("the two treatments are the same.");
         if (!Number.isFinite(te)) return bad("the effect is not a number.");
@@ -199,6 +205,8 @@ C, D, -0.35, 0.14, CD</textarea>
       for (const r of rows) {
         const label = labels.get(r.pair);
         r.label = pairsOfLabel.get(label) > 1 ? `${label} (${r.A} vs ${r.B})` : label;
+        // What the tables and the plot print: a generated name ("metfplac") reads as one word, so show the pair.
+        r.shown = r.typed ? r.label : `${r.A} vs ${r.B}`;
         r.design = r.pair;
       }
       return { rows, warns };
@@ -285,7 +293,7 @@ C, D, -0.35, 0.14, CD</textarea>
       let trP = w.reduce((a, b) => a + b, 0);
       for (let i = 0; i < cols; i++) for (let j = 0; j < cols; j++) trP -= inv[i][j] * XtW2X[j][i];
       const tau2 = (df > 0 && trP > 0) ? Math.max(0, (Q - df) / trP) : 0;
-      return { beta, fit: fit_, Q, df, I2, tau2, trts, designs, nBasic };
+      return { beta, fit: fit_, Q, df, I2, tau2, trts, designs, nBasic, X, inv };
     }
 
     // Accurate chi-square CDF = regularised lower incomplete gamma
@@ -341,13 +349,25 @@ C, D, -0.35, 0.14, CD</textarea>
       return y < s + 1 ? 1 - pchi(x, k) : _gammqCF(s, y);   // series branch: P is not near 1 there
     }
 
-    function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
+    // Extra decimals for effects in small units (0 while the smallest SE is 0.01 or more), set by each run: with three
+    // decimals every effect, SE and limit of such data was shown as 0.000.
+    let MORE = 0;
+    function moreDigits(ses) {
+      const e = Math.floor(Math.log10(Math.min.apply(null, ses)));
+      return isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;
+    }
+    // The default number of decimals is for effects; 4 is asked for τ² only, which is in squared units.
+    function fmt(x, d = 3 + MORE) {
+      if (!Number.isFinite(x)) return "—";
+      return MORE && d === 4 && x > 0 && x < 1e-3 ? x.toExponential(3) : x.toFixed(d);
+    }
 
     const i2Text = (m) => m.df > 0 ? m.I2.toFixed(1) + "%" : "not estimable";
 
     let _lastNgi = null;
 
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       const refuse = (msg) => {
         _lastNgi = null;
         for (const id of ["cmp-body", "per-body", "plot"]) document.getElementById(id).innerHTML = "";
@@ -357,6 +377,7 @@ C, D, -0.35, 0.14, CD</textarea>
       if (parsed.error) return refuse(parsed.error);
       const rows = parsed.rows;
       if (rows.length < 3) return refuse("Enter at least three contrasts.");
+      MORE = moreDigits(rows.map(r => r.se));
       const cons = fit(rows, null, false);
       const full = fit(rows, null, true);
       if (!cons || !full) {
@@ -385,14 +406,30 @@ C, D, -0.35, 0.14, CD</textarea>
       const designs = [...new Set(rows.map(r => r.design))];
       const residuals = [];
       for (const key of designs) {
-        const dRows = rows.filter(r => r.design === key), d = dRows[0].label;
+        const dRows = rows.filter(r => r.design === key), d = dRows[0].label, shown = dRows[0].shown;
         const wTot = dRows.reduce((a, r) => a + 1 / (r.se * r.se), 0);
         const meanObs = dRows.reduce((a, r) => a + (1 / (r.se * r.se)) * r.te, 0) / wTot;
         const predArr = dRows.map((r, i) => cons.fit[rows.indexOf(r)]);
         const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;
         const res = meanObs - meanPred;
-        residuals.push({ design: d, obs: meanObs, pred: meanPred, res });
-        __perBodyParts.push(`<tr><td><code>${escHtml(d)}</code></td><td>${fmt(meanObs)}</td><td>${fmt(meanPred)}</td><td>${fmt(res)}</td></tr>`);
+        // Standard error of this residual under the consistency model (common-effect weights, as the fit):
+        // res = c'y - m'X b, c = within-design inverse-variance weights, m = 1/n on the design's rows, so
+        // Var(res) = sum(c_i^2 se_i^2) - 2 (X'c)' V (X'm) + (X'm)' V (X'm), V = (X'WX)^-1.
+        // A design with no indirect evidence has Var(res) = 0 (its residual is 0 by construction): no z.
+        const nB = cons.inv.length, xc = new Array(nB).fill(0), xm = new Array(nB).fill(0);
+        let vObs = 0;
+        dRows.forEach((r) => {
+          const i = rows.indexOf(r), ci = (1 / (r.se * r.se)) / wTot, mi = 1 / dRows.length;
+          vObs += ci * ci * r.se * r.se;
+          for (let j = 0; j < nB; j++) { xc[j] += ci * cons.X[i][j]; xm[j] += mi * cons.X[i][j]; }
+        });
+        let cross = 0, vPred = 0;
+        for (let j = 0; j < nB; j++) for (let k = 0; k < nB; k++) { cross += xc[j] * cons.inv[j][k] * xm[k]; vPred += xm[j] * cons.inv[j][k] * xm[k]; }
+        const vRes = vObs - 2 * cross + vPred;
+        const seRes = vRes > 1e-9 * vObs ? Math.sqrt(vRes) : NaN;
+        const z = Number.isFinite(seRes) ? res / seRes : NaN;
+        residuals.push({ design: d, shown, obs: meanObs, pred: meanPred, res, seRes, z });
+        __perBodyParts.push(`<tr><td><code>${escHtml(shown)}</code></td><td>${fmt(meanObs)}</td><td>${fmt(meanPred)}</td><td>${fmt(res)}</td></tr>`);
       }
       drawResiduals(residuals);
       body.innerHTML = __bodyParts.join("");
@@ -420,25 +457,34 @@ C, D, -0.35, 0.14, CD</textarea>
 
     function drawResiduals(residuals) {
       const svg = document.getElementById("plot");
-      const W = 600, H = 260, padL = 80, padR = 20, padT = 20, padB = 50;
+      const W = 600, H = 260, padL = 80, padR = 70, padT = 20, padB = 50;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const __svgParts = [""];
       const res = residuals.map(r => r.res);
-      const maxAbs = Math.max(0.1, ...res.map(Math.abs));
+      // Axis half-width: the largest residual or 1.96 standard errors, whichever is larger, so residuals
+      // inside their own noise look small. No floor in outcome units (the plot must not depend on the unit).
+      const maxAbs = Math.max(0, ...res.map(Math.abs), ...residuals.map(r => (Number.isFinite(r.seRes) ? 1.96 * r.seRes : 0))) || 1;
       const X = v => padL + (v + maxAbs) / (2 * maxAbs) * plotW;
       __svgParts.push(`<line x1="${X(0)}" y1="${padT}" x2="${X(0)}" y2="${padT + plotH}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>`);
       residuals.forEach((r, i) => {
         const y = padT + 10 + i * ((plotH - 20) / Math.max(residuals.length - 1, 1));
-        __svgParts.push(`<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor">${escHtml(r.design)}</text>`);
-        const col = Math.abs(r.res) > 0.3 ? "var(--incon)" : "var(--cons)";
+        __svgParts.push(`<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor">${escHtml(r.shown || r.design)}</text>`);
+        // Coloured when the standardised residual exceeds 1.96 in absolute value (unit-free). The old rule,
+        // |residual| > 0.3 in outcome units, changed with the unit the outcome was written in.
+        const col = Number.isFinite(r.z) && Math.abs(r.z) > 1.96 ? "var(--incon)" : "var(--cons)";
         __svgParts.push(`<line x1="${X(0)}" y1="${y}" x2="${X(r.res)}" y2="${y}" stroke="${col}" stroke-width="3"/>`);
         __svgParts.push(`<circle cx="${X(r.res)}" cy="${y}" r="4" fill="${col}"/>`);
+        __svgParts.push(`<text x="${W - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.8">z = ${Number.isFinite(r.z) ? r.z.toFixed(2) : "n/a"}</text>`);
       });
-      __svgParts.push(`<text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">Residual (observed − consistency prediction)</text>`);
+      __svgParts.push(`<text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">Residual (observed − consistency prediction). Red: |standardised residual z| &gt; 1.96</text>`);
       svg.innerHTML = __svgParts.join("");
 
     }
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     run();
   </script>

@@ -8,7 +8,7 @@ for (const r of JSON.parse(readFileSync(`${W}/data/rb2.json`, "utf8"))) if (!out
   const s = R.suggestRoB2(r.full_paper); const J = {};
   for (const a of ["low", "high", "unclear"]) { // verdicts the page would give for each possible attrition judgment
     const y = a === "low" ? "PY" : a === "high" ? "PN" : "NI"; const D = R.ROB2_DOMAINS;
-    J[a] = { D2: D[1].judge({ ...s.answers.D2, "2.5": y }), D3: D[2].judge({ "3.1": y, "3.2": a === "low" ? "PY" : "NI" }) };
+    J[a] = { D2: D[1].judge({ ...s.answers.D2, "2.6": y }), D3: D[2].judge({ "3.1": y, "3.2": a === "low" ? "PY" : "NI" }) };
   }
   out[r.text] = { page: s.raw.attrition.judgment, ev: sents(r.full_paper).filter((x) => rx.test(x)).slice(0, 40), J };
 }

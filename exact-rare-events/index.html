@@ -170,7 +170,10 @@
         return none("No result: the input has problems (listed under the data box).");
       }
       if (inp.studies.length < 2) return none("No result: at least 2 studies are needed (R gmeta stops with one study).");
-      var S = inp.studies, o = inp.opts, g;
+      var S = inp.studies, o = inp.opts, g, noInfo = K.noInformation(S);
+      // With no event anywhere the engine returned a median odds ratio of 0 with the interval 0 to infinite and p = 1,
+      // and with events everywhere an optimiser message; neither is an estimate.
+      if (noInfo) return none("No result: " + noInfo + ".");
       try { g = G.exact1(S.map(function (s) { return s.x; }), S.map(function (s) { return s.n; }), S.map(function (s) { return s.y; }), S.map(function (s) { return s.m; }), { level: o.level }); }
       catch (e) { return none("No result: " + e.message + " (R gmeta fails in the same way)."); }
       var fn = f(o), pct = Math.round(o.level * 100) + "%", h = "", zeroAll = S.filter(function (s) { return s.x + s.y === 0; }).length;
@@ -179,6 +182,13 @@
       var body = [["Exact (exact1)", K.fmt(fn(g.mean), 4), iv(fn, g.ci[0], g.ci[1]), K.fmtP(g.pvalue)]];
       body.push(["Adjusted (mixed beta)", g.adjustedAvailable ? K.fmt(fn(g.meanAdj), 4) : "not available", g.adjustedAvailable ? iv(fn, g.ciAdj[0], g.ciAdj[1]) : "not available", g.adjustedAvailable ? K.fmtP(g.pvalueAdj) : "not available"]);
       h += K.table("Common " + (o.exp ? "odds ratio" : "log odds ratio") + " (treatment versus control)", ["Version", "Median of the confidence distribution", pct + " interval", "p-value (odds ratio 1)"], body, { id: "tbl-combined" });
+      if (G.toleranceGap(g) > 0.01) {
+        var cv = [["Exact (exact1), limits solved to full precision", K.fmt(fn(g.converged.mean), 4), iv(fn, g.converged.ci[0], g.converged.ci[1]), ""]];
+        if (g.adjustedAvailable && g.convergedAdj) cv.push(["Adjusted (mixed beta), limits solved to full precision", K.fmt(fn(g.convergedAdj.mean), 4), iv(fn, g.convergedAdj.ci[0], g.convergedAdj.ci[1]), ""]);
+        h += '<p class="msg warn" id="tol-note">The table above follows R gmeta, which stops its search for each limit within 0.001 on the odds-ratio scale. For odds ratios this small that rule is coarse: at least one value above differs by ' + K.fmt(100 * G.toleranceGap(g), 3) + "% from the value of the same confidence distribution solved to full precision. Report the values below; the R-rule values are kept for comparison with R.</p>";
+        h += K.table("Same confidence distribution, limits solved to full precision", ["Version", "Median of the confidence distribution", pct + " interval", ""], cv, { id: "tbl-converged" });
+      }
+      if (zeroAll) h += '<p class="hint" id="zero-note">Studies with no events in either arm add nothing to the numerator of the combined statistic, but their weights enter its denominator, so the interval and the p-value depend on how many such studies are included (as in R gmeta).</p>';
       if (!g.adjustedAvailable) h += '<p class="msg warn" id="adj-note">The adjusted version is not available because one arm has no events in any study (the conditional estimate of the odds ratio is ' + (g.orHat === 0 ? "0" : g.orHat === Infinity ? "infinite" : "undefined") + "), as in R.</p>";
       h += "<p class=\"hint\">Empirical-Bayes estimate of the common odds ratio (the weights' fit): " + K.fmt(g.orHat, 4) + ".</p>";
       $("result").innerHTML = h;
@@ -191,6 +201,7 @@
     function csv() {
       var n = K.numOut, g = last.result, fn = f(last.opts), rows = [["version", "median", "ci_lower", "ci_upper", "p_value", "scale", "level"]];
       rows.push(["exact1", n(fn(g.mean)), n(fn(g.ci[0])), n(fn(g.ci[1])), n(g.pvalue), last.opts.exp ? "odds ratio" : "log odds ratio", last.opts.level]);
+      rows.push(["exact1_full_precision", n(fn(g.converged.mean)), n(fn(g.converged.ci[0])), n(fn(g.converged.ci[1])), "", last.opts.exp ? "odds ratio" : "log odds ratio", last.opts.level]);
       rows.push(["adjusted", n(fn(g.meanAdj)), n(fn(g.ciAdj[0])), n(fn(g.ciAdj[1])), n(g.pvalueAdj), last.opts.exp ? "odds ratio" : "log odds ratio", last.opts.level]);
       var s = K.toCSV(rows) + "\r\n" + K.toCSV([["study", "x", "n", "y", "m", "median_or", "ci_lower_or", "ci_upper_or", "weight"]].concat(last.studies.map(function (t, i) { return [t.label, t.x, t.n, t.y, t.m, n(Math.exp(g.indiv[i].median)), n(Math.exp(g.indiv[i].ci[0])), n(Math.exp(g.indiv[i].ci[1])), n(g.weight[i])]; })));
       return s;

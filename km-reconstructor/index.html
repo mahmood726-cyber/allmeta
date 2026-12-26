@@ -154,6 +154,7 @@
       <h2 style="margin-top:0.2rem">K-M overlay: digitized vs reconstructed</h2>
       <svg id="km-plot" viewBox="0 0 600 320" role="img" aria-label="Kaplan-Meier overlay comparing digitized curve and reconstructed IPD fit"></svg>
       <div id="km-error" class="note" style="display:none"></div>
+      <div id="km-cautions" class="note" role="status" aria-live="polite" style="display:none"></div>
       <div class="note"><strong>How it works (Guyot method):</strong> the digitised coordinates are cleaned exactly as IPDfromKM's <code>preprocess</code> does (sorting, removal of isolated jumps, monotone survival, first/last point per time, (0, 1) prepended); then, interval by interval of the at-risk table, the number censored is iterated until the reconstructed number at risk at the next table time matches the table, with censoring spread evenly inside the interval and events taken from the survival drops. Inputs IPDfromKM refuses (fewer than 5 points, an inconsistent table) are refused here too. <strong>Earlier heuristic:</strong> Between each pair of adjacent digitized points this tool estimates events from the survival drop (d &asymp; n&middot;(1 &minus; S<sub>k</sub>/S<sub>k&minus;1</sub>)) and assigns the residual decrease in the at-risk count to censoring, so the reconstructed K-M tracks the digitized curve and the at-risk totals approximately follow the table. This is a <strong>simplified heuristic</strong>, not Guyot et al.'s full iterative product-limit reconciliation. The output is one row per subject (event time + event/censor indicator); always verify total events / median / log-rank p against the published trial.</div>
     </section>
     <section class="panel" id="cmp-panel" aria-label="Two-arm comparison">
@@ -396,6 +397,8 @@
       if (rvOut) { rvOut.hidden = true; rvOut.textContent = ""; }
       const errEl = document.getElementById("km-error");
       if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+      const cautEl = document.getElementById("km-cautions");
+      if (cautEl) { cautEl.style.display = "none"; cautEl.textContent = ""; }
       const method = ((document.getElementById("km-method") || {}).value) || "guyot";
       // read whole: parseInt made 1e2 a total of 1, and -0.5 and 200.9 totals of 0 and 200
       const teText = String(document.getElementById("tot-events").value || "").trim(), te = teText === "" ? NaN : Number(teText);
@@ -502,6 +505,55 @@
         median_survival: medianSurvival(km), median_ci_lower: Number.isFinite(ci[0]) ? ci[0] : null,
         median_ci_upper: Number.isFinite(ci[1]) ? ci[1] : null, n_risk_intervals: risk.length,
         curve_source: eff.src, reconstruction_tier: tierInfo ? tierInfo.tier : null, method: method };
+      const cautions = kmCautions({ method, risk, te, ipd, raw, maxy });
+      _lastKM.cautions = cautions; window.__almKmLast.cautions = cautions.slice();
+      if (cautEl && cautions.length) { cautEl.style.display = ""; cautEl.textContent = "Check before use: " + cautions.join(" "); }
+    }
+    // Inputs on which R IPDfromKM 0.1.10 (and so the default method, which reproduces it) is known to mislead. The
+    // numbers are left as IPDfromKM gives them; each case is stated next to the result instead of passing silently
+    // (register rows K1, K2, K3 and M1 in r-package-bug-registers/ALLMETA_VS_SURVIVAL_PACKAGES.md;
+    // tests/rbug_surv_cautions.test.cjs).
+    function kmCautions(o) {
+      const out = [], risk = o.risk, guyot = o.method !== "heuristic";
+      const events = o.ipd.filter(r => r.event === 1).length;
+      // K3: the first at-risk number is taken as the cohort at time 0 whatever its time
+      if (risk[0].t > 0) out.push("The at-risk table starts at time " + risk[0].t + ", not 0. The number there (" + risk[0].n +
+        ") is used as the cohort at time 0" + (guyot ? ", as IPDfromKM does" : "") + ", so patients who had an event or were censored before time " +
+        risk[0].t + " are missing from the reconstruction (N " + o.ipd.length + "). Add the number at risk at time 0.");
+      if (!guyot) return out;
+      // K1: tot.events only limits the censoring in the last at-risk interval
+      if (Number.isFinite(o.te) && events !== o.te) out.push("The reported total is " + o.te + " events; the reconstruction has " + events +
+        ". IPDfromKM uses the reported total only to limit censoring in the last at-risk interval and does not make the totals agree " +
+        "(the original Guyot 2012 algorithm adjusts the last interval until they do).");
+      let prep = null;
+      try {
+        const pts = o.raw.map(p => ({ time: p.t, surv: p.s }));
+        prep = risk.length > 1 ? AlmKmGuyot.preprocess(pts, risk.map(r => r.t), risk.map(r => r.n), null, o.maxy)
+                               : AlmKmGuyot.preprocess(pts, null, null, risk[0].n, o.maxy);
+      } catch (e) { prep = null; }
+      if (!prep) return out;
+      // M1: the clean-up of digitised points drops a large final fall (its last point counts as followed by an outlier)
+      const inPts = o.raw.map(p => ({ t: p.t, s: o.maxy === 100 ? p.s / 100 : p.s })).filter(p => p.t >= 0 && p.s >= 0 && p.s <= 1);
+      if (inPts.length) {
+        const lastIn = inPts.reduce((a, b) => (b.t > a.t || (b.t === a.t && b.s < a.s)) ? b : a);
+        const lowIn = Math.min(...inPts.map(p => p.s)), lastKept = prep.dat[prep.dat.length - 1], lowKept = Math.min(...prep.dat.map(d => d.surv));
+        if (lastKept.time < lastIn.t && lowKept > lowIn + 1e-12) out.push("IPDfromKM's clean-up of digitised points discarded the end of the curve: " +
+          "your last point is time " + lastIn.t + ", survival " + fmt(lastIn.s, 3) + ", but the reconstruction stops at time " + lastKept.time +
+          ", survival " + fmt(lastKept.surv, 3) + " (a large final fall is treated as a stray click). The events of that fall are missing; " +
+          "add a point just after it, or check the curve.");
+      }
+      // K2: censoring after the last at-risk time = (mean censored per earlier interval) x (time left) / (width of the
+      // LAST table interval only), so with unevenly spaced at-risk times the result depends on that one width
+      const rm = prep.riskmat;
+      if (rm.length > 2) {
+        const w = []; for (let i = 1; i < rm.length; i++) w.push(rm[i].trisk - rm[i - 1].trisk);
+        const tEnd = prep.dat[prep.dat.length - 1].time, tLast = rm[rm.length - 1].trisk;
+        if (tEnd > tLast && Math.max(...w) > Math.min(...w) * (1 + 1e-9)) out.push("The at-risk times are unevenly spaced and the curve runs past the last one (" +
+          tLast + " to " + tEnd + "). IPDfromKM sets the censoring after time " + tLast + " from the mean number censored per earlier interval and the width of the last " +
+          "table interval alone (" + rm[rm.length - 2].trisk + " to " + tLast + "), so the events and censoring after time " + tLast +
+          " depend on how the table is spaced. Compare the total of events with the published one.");
+      }
+      return out;
     }
     var _lastKM = null;
     // results export: the current reconstruction, plus the two-arm comparison when both arms are set

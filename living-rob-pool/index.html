@@ -94,6 +94,7 @@
       </label>
       <p id="rob-issues" role="status" aria-live="polite" style="color:var(--warn);font-size:.85rem;margin:.4rem 0"></p>
       <button type="button" id="btn-run" class="primary" style="width:100%">Compute snapshot series</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Compute snapshot series</div>
       <div class="note">
         <strong>Time-varying RoB is the key innovation:</strong> the pool at 2024-01-01 will use a study's RoB AS RATED ON 2023-12-31 (or earlier). The pool at 2025-01-01 may use a different RoB for the SAME study because its rating was updated. This makes the pool's drift reflect both NEW studies AND updated judgements on existing ones — the two reasons a living SR's bottom line moves.
       </div>
@@ -386,6 +387,7 @@
     }
 
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       clearResults();
       var rows;
       var snapInput = (document.getElementById("f-snaps").value || "").trim();
@@ -439,6 +441,10 @@
       window.__almLastLivingRoB = function () { return { rows: rows, snaps: snaps, series: series }; };
     }
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src", "f-snaps", "f-delta", "f-scales"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     ["fc-mode", "fc-threshold", "fc-alpha", "fc-mult", "fc-se", "fc-assumed"].forEach(function (id) {
       document.getElementById(id).addEventListener("change", function () { if (window.__almLastLivingRoB) { var d = window.__almLastLivingRoB(); renderForecast(d.rows, d.series); } });

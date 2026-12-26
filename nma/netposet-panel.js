@@ -144,7 +144,9 @@
     r.P.forEach(function (row, i) { L.push("  " + row.map(rnum).join(", ") + (i < r.n - 1 ? "," : "")); });
     L.push("  ), nrow = " + r.n + ", byrow = TRUE,", "  dimnames = list(c(" + r.treatments.map(rstr).join(", ") + "),", "                  c(" + r.outcomes.map(rstr).join(", ") + ")))",
       "po <- netposet(P)", "po$M.common    # 1 = row treatment at least as good as column treatment on every outcome", "po$O.common", "po            # reduced matrix M0", "plot(po)      # first two outcomes; plot(po, sel.x = 1, sel.y = 3) for others");
-    if (r.o > 2) L.push('plot(po, "biplot")   # principal components: prcomp(P, scale = TRUE)$x, PC2 across, PC1 up');
+    // R's prcomp stops where the page gives no components: a missing value, or an outcome that does not vary.
+    var pc = r.o > 2; try { if (pc) api.prcomp(r.P); } catch (e) { if (!e.refusal) throw e; pc = false; }
+    if (pc) L.push('plot(po, "biplot")   # principal components: prcomp(P, scale = TRUE)$x, PC2 across, PC1 up');
     L.push("hasse(po)     # needs the Bioconductor package Rgraphviz");
     if (r.ties.length) L.push("# Note: " + r.ties.map(function (g) { return g.map(function (x) { return r.treatments[x]; }).join(" and "); }).join("; ") + " have the same values on every outcome. po$M0.common then has -1 on its", "# diagonal and no steps between them and the other treatments; the page keeps those steps.");
     return L.join("\n");

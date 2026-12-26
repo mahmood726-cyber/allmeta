@@ -313,13 +313,27 @@
       const t = String(text == null ? "" : text).trim();
       return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
     }
+    // "5 per 100 000" (space, no-break or thin space as the thousands separator) is per 100,000, not per 100.
+    function joinSpacedThousands(text) {
+      return String(text == null ? "" : text).replace(/(\d)[ \u00a0\u2009\u202f](?=\d{3}(?!\d))/g, "$1")
+        .replace(/(per\s*)(\d{1,3}(?:\.\d{3})+)(?![\d.])/i, (all, per, n) => per + n.replace(/\./g, "")); // per 100.000
+    }
+    // Risks are given per 1,000. An assumed risk below 1 per 1,000 (8 per 10,000 x 0.8 is not "1 per 1,000"), or a
+    // corresponding risk that would round to "0 per 1,000", is given per the
+    // typed denominator when that is large enough ("5 per 100,000"), else per 10,000, 100,000 or 1,000,000.
+    function riskDenominator(typed, p, corr) {
+      const low = Math.min(p, corr > 0 ? corr : p), m = typed.replace(/,/g, "").match(/per\s*(\d+)/i);
+      const fits = (d) => low * d >= 1 - 1e-9;
+      if (p * 1000 >= 1 - 1e-9 && low * 1000 >= 0.5) return 1000;
+      return [m ? Number(m[1]) : 0, 10000, 100000, 1000000].find((d) => d > 1000 && fits(d)) || 1000000;
+    }
     // { text, why }: the corresponding risk, or the reason none is given (shown to the user).
     function correspondingRiskDetail(o) {
       const no = (why) => ({ text: null, why: why });
-      const type = o.effectType, per = (x) => Math.round(x * 1000).toLocaleString("en-US") + " per 1,000";
+      const type = o.effectType, per = (x, d) => Math.round(x * (d || 1000)).toLocaleString("en-US") + " per " + (d || 1000).toLocaleString("en-US");
       if (["RR", "OR", "HR", "RD"].indexOf(type) < 0) return no("Cannot compute: choose an effect type of RR, OR, HR or RD (a corresponding risk is not defined for " + (type || "an unspecified measure") + ").");
       if (/^\s*[-\u2212]/.test(String(o.assumed == null ? "" : o.assumed))) return no("Cannot compute: the assumed risk cannot be negative.");
-      const p = parseAssumedRisk(o.assumed);
+      const typed = joinSpacedThousands(o.assumed), p = parseAssumedRisk(typed);
       if (p == null) return no("Cannot compute: enter an assumed risk such as '72 per 1,000' or '7.2%' (above 0 and below 100%).");
       const fields = [["estimate", o.effect], ["lower confidence limit", o.ciLo], ["upper confidence limit", o.ciHi]];
       const vals = [];
@@ -333,13 +347,13 @@
       const pts = vals.map((x) => absoluteEffect(type, x, p));
       for (let i = 0; i < 3; i++) {
         if (!isFinite(pts[i]) || pts[i] < 0 || pts[i] > 1) {
-          const what = type + " " + vals[i] + " (" + fields[i][0] + ") applied to an assumed risk of " + per(p) + " gives " + per(pts[i]);
+          const what = type + " " + vals[i] + " (" + fields[i][0] + ") applied to an assumed risk of " + per(p, riskDenominator(typed, p, p)) + " gives " + per(pts[i]);
           return no("Cannot compute: " + what + (pts[i] > 1 ? ", above 1,000 per 1,000. Check the effect and the assumed risk." : ", below 0." + (type === "RD" ? " A risk difference is entered as a proportion (-0.05 for 5 fewer per 100)." : " Check the effect and the assumed risk.")));
         }
       }
-      const r = (x) => Math.round(x * 1000);
+      const den = riskDenominator(typed, p, pts[0]), r = (x) => Math.round(x * den);
       const a = Math.min(pts[1], pts[2]), b = Math.max(pts[1], pts[2]);
-      return { text: r(pts[0]) + " per 1,000 (" + r(a) + " to " + r(b) + ")", why: null };
+      return { text: r(pts[0]) + " per " + den.toLocaleString("en-US") + " (" + r(a) + " to " + r(b) + ")", why: null };
     }
     function correspondingRisk(o) { return correspondingRiskDetail(o).text; }
     // GRADE 5-domain compute. Returns { level, label, rationale }.

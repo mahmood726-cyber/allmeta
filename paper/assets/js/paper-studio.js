@@ -74,8 +74,43 @@
     });
   }
 
+  // Working copy only: with several pooled outcomes waiting, say which one the paper's numbers are
+  // from and let the writer change it.
+  function resultSourceNote() {
+    var RM = window.RapidMeta, f = RM && RM.state && RM.state.results && RM.state.results.from;
+    if (!f || f.labels.length < 2 || !RM.chooseOutcome) return "";
+    return '<p class="section-help no-clean-pdf" id="resultSource"><label>' + f.labels.length +
+      ' results were sent to this paper. Its numbers are from <select id="resultSourcePick">' +
+      f.labels.map(function (l) { return '<option value="' + escAttr(l) + '"' + (l === f.label ? " selected" : "") + '>' + esc(l) + '</option>'; }).join("") +
+      '</select>, which should be your primary outcome.</label></p>';
+  }
+  document.addEventListener("change", function (ev) {
+    if (!ev.target || ev.target.id !== "resultSourcePick") return;
+    window.RapidMeta.chooseOutcome(ev.target.value);
+    PS.loadRapidMetaData();
+    seedAutoText();
+    PS.render();
+    PS.embedFigures();
+    PS.save();
+  });
+
   /* ---------------- autofill from RapidMeta ---------------- */
   PS.loadRapidMetaData = function () {
+    var draft = autoResultText();
+    fillFromRapidMeta();
+    refreshAutoResultText(draft);
+  };
+  // The Results paragraph and the measure named in the Methods are drafted once and then kept as the
+  // writer's text. While they still read exactly as drafted they follow the result; once edited they stay.
+  function autoResultText() {
+    return { results: buildResultsNarrative(), measure: "Treatment effects were summarised using the " + (PS.state.analysis.effectMeasure || "the chosen effect measure") + ", and a " };
+  }
+  function refreshAutoResultText(old) {
+    var now = autoResultText(), t = PS.state.studentText, m = t.methodsAutoPara2 || "";
+    if (old.results && t.resultsPrimaryNarrative === old.results) t.resultsPrimaryNarrative = now.results;
+    if (m.indexOf(old.measure) === 0) t.methodsAutoPara2 = now.measure + m.slice(old.measure.length);
+  }
+  function fillFromRapidMeta() {
     try {
       var RM = window.RapidMeta;
       var proto = (RM && RM.state && RM.state.protocol) || {};
@@ -88,6 +123,9 @@
 
       var r = RM && RM.state && RM.state.results;
       if (r) {
+        // These describe ONE analysis. What the current result does not give is unknown, not the
+        // value of the result shown before it (its measure, I², tau², participants).
+        a.effectMeasure = ""; a.effectScale = ""; a.i2 = ""; a.tau2 = ""; a.totalParticipants = ""; a.predictionInterval = "";
         // Effect-measure label. resolveEffectMeasure only knows ratio measures
         // (OR/RR/HR), so for continuous/mean-difference results we must label it
         // ourselves — otherwise a negative MD prints as an impossible "RR -2.40".
@@ -150,7 +188,7 @@
         }
       } catch (e2) {}
     } catch (e) { console.warn("PaperStudio: autofill failed", e); }
-  };
+  }
 
   // Round numeric-ish values to 2 dp; pass through non-numeric strings unchanged.
   function round2(v) {
@@ -329,13 +367,15 @@
   }
   function dcLinks(t) {
     var out = [];
-    var ct = t.ctgovUrl || (t.nct ? "https://clinicaltrials.gov/study/" + t.nct : "");
+    // Records come from imported files, so an address may be anything: escape quotes, and link only to web pages.
+    function web(u) { return /^https?:\/\//i.test(u) ? u : ""; }
+    var ct = web(t.ctgovUrl) || (t.nct ? "https://clinicaltrials.gov/study/" + t.nct : "");
     var pm = t.pmid ? "https://pubmed.ncbi.nlm.nih.gov/" + String(t.pmid).replace(/\D/g, "") + "/" : "";
     var doiUrl = t.doi ? "https://doi.org/" + String(t.doi).replace(/^doi:/i, "") : "";
-    if (ct) out.push('<a class="dc-link ct" target="_blank" rel="noopener noreferrer" href="' + esc(ct) + '">CT.gov</a>');
-    if (pm) out.push('<a class="dc-link" target="_blank" rel="noopener noreferrer" href="' + esc(pm) + '">PubMed</a>');
-    if (doiUrl) out.push('<a class="dc-link" target="_blank" rel="noopener noreferrer" href="' + esc(doiUrl) + '">DOI</a>');
-    else if (!ct && !pm && t.sourceUrl) out.push('<a class="dc-link" target="_blank" rel="noopener noreferrer" href="' + esc(t.sourceUrl) + '">Source</a>');
+    if (ct) out.push('<a class="dc-link ct" target="_blank" rel="noopener noreferrer" href="' + escAttr(ct) + '">CT.gov</a>');
+    if (pm) out.push('<a class="dc-link" target="_blank" rel="noopener noreferrer" href="' + escAttr(pm) + '">PubMed</a>');
+    if (doiUrl) out.push('<a class="dc-link" target="_blank" rel="noopener noreferrer" href="' + escAttr(doiUrl) + '">DOI</a>');
+    else if (!ct && !pm && web(t.sourceUrl)) out.push('<a class="dc-link" target="_blank" rel="noopener noreferrer" href="' + escAttr(t.sourceUrl) + '">Source</a>');
     return out.length ? '<span class="dc-links">' + out.join("") + "</span>" : "";
   }
   PS.renderDataCheck = function () {
@@ -487,7 +527,8 @@
     else if (est) sentences.push("The pooled " + measure + " was " + est + ".");
     if (i2 != null && i2 !== "") {
       var i2n = Number(i2);
-      var level = i2n < 25 ? "low" : i2n < 75 ? "moderate" : "high";
+      // Same bands and words as analyse-my-data (shared/analyse-my-data.js interpret): one I² must not read "moderate" here and "substantial" there.
+      var level = i2n < 30 ? "low" : i2n < 60 ? "moderate" : i2n < 75 ? "substantial" : "considerable";
       var het = "Statistical heterogeneity was " + level + " (I² = " + i2 + "%)";
       if (tau2 != null && tau2 !== "") het += ", τ² = " + tau2;
       sentences.push(het + ".");
@@ -694,6 +735,7 @@
     html += helper("The “pooled estimate” (or “combined result”) is the single result you get after combining all the studies together. " + learnChip("pooling"));
     html += '<p><strong>Evidence base.</strong> ' + auto("analysis.kStudies") + ' studies · ' + auto("analysis.totalParticipants") + ' participants · ' + esc(a.model) + ' meta-analysis</p>';
     html += '<p><strong>Primary result.</strong> ' + esc(emEst) + ', ' + ciTxt + ' ' + learnChip("confidence_interval") + '</p>';
+    html += resultSourceNote();
     html += '<p><strong>Heterogeneity.</strong> I² = ' + auto("analysis.i2") + '%' + (a.tau2 ? ' · τ² = ' + esc(a.tau2) : '') + ' ' + learnChip("heterogeneity") + '</p>';
     html += '<p><strong>Certainty.</strong> ' + auto("analysis.certainty", "(complete from GRADE)") + ' ' + learnChip("grade") + '</p>';
     html += '</div>';

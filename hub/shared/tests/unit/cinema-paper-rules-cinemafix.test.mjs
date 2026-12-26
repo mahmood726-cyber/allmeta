@@ -19,7 +19,10 @@ import { loadPage } from './helpers/page-vm.mjs';
 
 function page() { return loadPage('cinema/index.html', { pick: s => /DEFAULT_ROWS/.test(s) }); }
 const run = (p, js) => vm.runInContext(js, p.ctx);
-const base = { within: 'none', reporting: 'undetected', indirect: 'none', imprecision: 'none', hetero: 'none', incoherence: 'none' };
+// Since the placeholder fix a judgement entered by hand counts only with its reason (b10-cinema-placeholders.test.mjs),
+// so the rows of these rule tests carry one for every domain.
+const why = Object.fromEntries(['within', 'reporting', 'indirect', 'imprecision', 'hetero', 'incoherence'].map(d => [d, 'reason']));
+const base = { within: 'none', reporting: 'undetected', indirect: 'none', imprecision: 'none', hetero: 'none', incoherence: 'none', rationale: why };
 const sugg = (p, row) => run(p, 'suggestedRating(' + JSON.stringify(row) + ').label');
 const fin = (p, row) => run(p, 'finalRating(' + JSON.stringify(row) + ')');
 

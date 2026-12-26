@@ -1,0 +1,47 @@
+// pubbias-tests, "Trim and fill, every option" and "Regression and rank tests, every variant" panels: the REML, ML and
+// EB estimates of tau^2 must not depend on the unit the effects are entered in. Multiplying every effect and standard
+// error by c multiplies tau^2 by c^2 and leaves z, p and k0 unchanged. Both panels stopped their Fisher scoring on an
+// absolute change of 1e-12, so with effects in very small units (tau^2 itself near 1e-12) the iteration ended early:
+// BCG log risk ratios x 1e-6 gave a REML tau^2 1.3% off in the regression test (p 0.4218 -> 0.4252).
+// Same class as the absolute tolerances of metafor's rma.uni (which bite far earlier, at tau^2 near 1e-5).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+globalThis.AlmMaCore = require('../../../../shared/ma-core.js');
+const TF = require('../../../../pubbias-tests/trimfill-options.js');
+const RT = require('../../../../pubbias-tests/regtest-variants.js');
+const yi = [-0.8893113339202054, -1.5853886572014306, -1.3480731482996928, -1.4415511900213054, -0.2175473222112957, -0.786115585818864, -1.6208982235983924, 0.011952333523841173, -0.4694176487381487, -1.3713448034727846, -0.33935882833839015, 0.4459134005713783, -0.017313948216879493];
+const vi = [0.3255847650039614, 0.19458112139814387, 0.41536796536796533, 0.020010031902247573, 0.05121017216963086, 0.0069056184559087574, 0.22301724757231517, 0.003961579297817733, 0.056434210463248966, 0.07302479361302891, 0.012412214303764718, 0.5325058452001528, 0.07140466407212978];
+const rel = (a, b) => Math.abs(a - b) / Math.abs(b);
+const SCALES = [1e-3, 1e-5, 1e-6, 1e-8, 1e-12, 1e3, 1e6];
+
+test('trim-and-fill panel: REML, ML and EB tau^2 of the filled model scale with the unit of the effects', () => {
+  for (const method of ['REML', 'ML', 'EB']) {
+    const b = TF.trimfill(yi, vi, { method });
+    for (const c of SCALES) {
+      const s = TF.trimfill(yi.map(y => y * c), vi.map(v => v * c * c), { method });
+      assert.equal(s.k0, b.k0, `${method} x${c} k0`);
+      assert.ok(rel(s.fit.tau2 / c / c, b.fit.tau2) < 1e-8, `${method} x${c}: tau2 ${s.fit.tau2 / c / c} vs ${b.fit.tau2}`);
+      assert.ok(rel(s.fit.est / c, b.fit.est) < 1e-8 && rel(s.fit.se / c, b.fit.se) < 1e-8, `${method} x${c}: estimate`);
+    }
+  }
+});
+
+test('regression-test panel: REML, ML and EB tau^2, z and p do not change with the unit of the effects', () => {
+  for (const method of ['REML', 'ML', 'EB']) for (const test_ of ['z', 'knha']) {
+    const b = RT.regtest(yi, vi, { method, test: test_ });
+    for (const c of SCALES) {
+      const s = RT.regtest(yi.map(y => y * c), vi.map(v => v * c * c), { method, test: test_ });
+      assert.ok(rel(s.tau2 / c / c, b.tau2) < 1e-8, `${method} ${test_} x${c}: tau2 ${s.tau2 / c / c} vs ${b.tau2}`);
+      assert.ok(rel(s.zval, b.zval) < 1e-8 && rel(s.pval, b.pval) < 1e-8, `${method} ${test_} x${c}: z ${s.zval} vs ${b.zval}`);
+    }
+  }
+});
+
+test('ordinary units are untouched: the values metafor 4.8-0 gives for the BCG data', () => {
+  // rma(yi, vi, method = "REML", control = list(threshold = 1e-12))$tau2 and regtest(...)$zval
+  assert.ok(Math.abs(TF.rma(yi, vi, 'REML').tau2 - 0.3132433) < 5e-7);
+  assert.ok(Math.abs(RT.regtest(yi, vi, { method: 'REML' }).zval - (-0.8033)) < 5e-4);
+});

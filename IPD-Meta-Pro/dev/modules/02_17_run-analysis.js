@@ -1819,14 +1819,40 @@ function runMetaRegression(moderatorArg) {
 
 
 
- document.querySelectorAll('.var-chip').forEach(chip => {
-
- chip.addEventListener('click', () => {
-
- chip.classList.toggle('selected');
-
+ // Moderators for the meta-regression: the numeric columns of the loaded data whose trial averages differ.
+ function updateModeratorChips() {
+ const box = document.getElementById('moderatorVars');
+ if (!box || !APP.data || !APP.data.length) return;
+ const cfg = ipdFormAnalysisConfig(), studyVar = cfg.studyVar || 'study_id';
+ const mapped = [cfg.studyVar, cfg.treatmentVar, cfg.timeVar, cfg.eventVar];
+ const names = Object.keys(APP.data[0]).filter(name => {
+ if (mapped.includes(name) || /^(patient|subject|participant|record|row)?[_ ]?id$/i.test(name)) return false;
+ const sums = {};
+ for (const row of APP.data) {
+ const v = row[name];
+ if (v === null || v === undefined || typeof v === 'boolean' || String(v).trim() === '') continue;
+ if (!Number.isFinite(Number(v))) return false;
+ const s = sums[row[studyVar]] || (sums[row[studyVar]] = { sum: 0, n: 0 });
+ s.sum += Number(v); s.n++;
+ }
+ const means = Object.values(sums).map(s => s.sum / s.n);
+ return means.length > 1 && Math.max(...means) > Math.min(...means);
  });
-
+ const before = (box.querySelector('.var-chip.selected') || { dataset: {} }).dataset.var;
+ const chosen = names.includes(before) ? before : names[0];
+ box.innerHTML = names.length ? names.map(name => '<span class="var-chip' + (name === chosen ? ' selected' : '') + '" data-var="' + escapeHTML(name) + '">' + escapeHTML(name) + '</span>').join('')
+ : '<span style="color: var(--text-muted); font-size: 0.8rem;">No numeric column whose trial averages differ</span>';
+ }
+ document.addEventListener('click', event => {
+ const chip = event.target.closest && event.target.closest('#moderatorVars .var-chip');
+ if (chip) { // one moderator at a time is fitted
+ document.querySelectorAll('#moderatorVars .var-chip').forEach(c => c.classList.toggle('selected', c === chip));
+ return;
+ }
+ const tab = event.target.closest && event.target.closest('.nav-tab[data-panel]');
+ if (!tab) return;
+ if (tab.dataset.panel === 'metareg') updateModeratorChips();
+ if (tab.dataset.panel === 'covariates') updateCovariatePanel();
  });
 
 

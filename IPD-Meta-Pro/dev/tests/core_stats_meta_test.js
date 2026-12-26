@@ -231,10 +231,10 @@ function run() {
   assertTrue(
     'PRISMA-IPD flow summary is dataset-derived and deterministic',
     prismaStudies.length === 2
-      && flowSummary.identified === 2
+      && flowSummary.identified === null
       && flowSummary.ipdObtained === 2
       && flowSummary.analyzed === 2
-      && flowSummary.note.includes('not recoverable'),
+      && flowSummary.note.includes('does not say how many records'),
     JSON.stringify({ prismaStudies, flowSummary }),
   );
   assertTrue(
@@ -259,7 +259,7 @@ function run() {
   );
   const prismaSection = virtualScrollerSource.slice(
     virtualScrollerSource.indexOf('const PRISMAIPDGenerator = {'),
-    virtualScrollerSource.indexOf('generateChecklist: function()'),
+    virtualScrollerSource.indexOf('generateChecklist: function('),
   );
   assertTrue(
     'PRISMAIPDGenerator avoids Math.random placeholders',

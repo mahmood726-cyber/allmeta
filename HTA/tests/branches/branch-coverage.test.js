@@ -2173,7 +2173,8 @@ describe('frontierMeta.js branches', () => {
         const data = [];
         for (let s = 0; s < 3; s++) {
             for (let i = 0; i < 10; i++) {
-                data.push({ study: `S${s}`, treatment: i < 5 ? 1 : 0, outcome: Math.random() > 0.5 ? 1 : 0 });
+                // Fixed outcomes, both values in both arms: random ones sometimes gave an arm without events and no estimate.
+                data.push({ study: `S${s}`, treatment: i < 5 ? 1 : 0, outcome: (i + s) % 3 === 0 ? 1 : 0 });
             }
         }
         const result = ipd.oneStage(data, { outcome: 'binary' });
@@ -2434,12 +2435,15 @@ describe('DSAEngine branches', () => {
         expect(dsa.getOutcome({ incremental: { comparisons: [] } }, 'icer', 30000)).toBe(0);
     });
 
-    test('getOutcome returns 0 for non-numeric icer', () => {
+    test('getOutcome gives no number for a dominated strategy, with the reason', () => {
         const dsa = new DSAEngine();
         const mockResults = {
             incremental: { comparisons: [{ icer: 'Dominated' }] }
         };
-        expect(dsa.getOutcome(mockResults, 'icer', 30000)).toBe(0);
+        expect(dsa.getOutcome(mockResults, 'icer', 30000)).toBeNaN();
+        expect(dsa.noIcerReason(mockResults)).toBe('no ICER');
+        mockResults.incremental.comparisons[0].dominance = 'dominated';
+        expect(dsa.noIcerReason(mockResults)).toBe('dominated');
     });
 
     test('getDistributionRange for beta', () => {

@@ -68,8 +68,10 @@
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/selmodel.js"></script>
+  <script src="../shared/trimfill-notes.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
@@ -138,6 +140,10 @@
         <tbody id="body"></tbody>
       </table>
       <p id="tf-pi" class="hint" aria-live="polite"></p>
+      <p id="sel-unit" class="hint" role="status" hidden style="color:var(--warn);font-weight:600"></p>
+      <p id="reml-unit-note" class="hint" role="note" aria-live="polite" hidden></p>
+      <p id="tf-order-note" class="hint" role="note" hidden></p>
+      <p id="tf-ties-note" class="hint" role="note" hidden></p>
       <h2 style="margin-top:0.5rem">Funnel + regression overlay</h2>
       <svg id="funnel" viewBox="0 0 600 300" role="img" aria-label="Funnel plot with regression lines"></svg>
 
@@ -251,7 +257,7 @@
         #alm-selpanel table { font-size:0.8rem; }
         #alm-selpanel th, #alm-selpanel td { white-space:nowrap; }
         #alm-selpanel pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; }
-        #selp-warn { color:var(--warn); font-weight:600; }
+        #selp-warn, #selp-unit { color:var(--warn); font-weight:600; }
       </style>
       <h2 id="selp-title">Selection models (metafor <code>selmodel</code>)</h2>
       <p id="selp-note">Optional. Fits a selection model to the studies above, as <code>metafor::selmodel(rma(yi, vi, method = "ML"), type = ...)</code> with metafor&rsquo;s defaults (one-sided p-values, <code>alternative = "greater"</code>): a step function with your own p-value cut-points (1 is added as the last one), or a beta, half-normal, negative-exponential, logistic or power weight function. You get the adjusted mean &mu;, &tau;&sup2;, the selection parameters &delta; with standard errors from the Hessian, and the likelihood-ratio test against the unadjusted ML random-effects model. Matched to metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-selmodel-panel.test.mjs</code>). The main table&rsquo;s selection-model row is unchanged.</p>
@@ -272,6 +278,7 @@
       </div>
       <p id="selp-status" role="status" aria-live="polite">Not calculated.</p>
       <p id="selp-warn" role="alert"></p>
+      <p id="selp-unit" role="status" hidden></p>
       <div style="overflow-x:auto">
         <table aria-label="Selection model: adjusted mean and heterogeneity">
           <thead><tr><th scope="col">Parameter</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">95% CI lower</th><th scope="col">95% CI upper</th><th scope="col">z</th><th scope="col">p-value</th></tr></thead>
@@ -465,7 +472,7 @@
     </section>
   </main>
   <footer>
-    Tests: Egger (continuous), Begg-Mazumdar rank correlation, Harbord-Egger modification for binary OR with log-score transform, Peters' test for log-OR using 1/(total sample size) as predictor, Thompson-Sharp as a REML random-effects meta-regression on the standard error (z test, as metafor regtest model="rma"; agrees with metafor 5.2-1 on all 152 corpus configurations, checked by "Validate the extras in R"). See Sterne JAC, Sutton AJ, Ioannidis JPA, et al. <em>BMJ</em> 2011;343:d4002 for funnel-plot recommendations and power comparisons. Egger reports a t statistic, not a z statistic. The selection model uses ML and is experimental, not validated against metafor. The separate <em>Selection models</em> panel is a port of <code>metafor::selmodel</code> (step function with any cut-points, beta, half-normal, negative-exponential, logistic and power) checked against metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-selmodel-panel.test.mjs</code>). The <em>Fail-safe N</em> panel is a port of <code>metafor::fsn</code> (Rosenthal, Binomial, Orwin, Rosenberg and General) checked against metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-pubbias-fsn.test.mjs</code>).
+    Tests: Egger (continuous), Begg-Mazumdar rank correlation, Harbord-Egger modification for binary OR with log-score transform, Peters' test for log-OR using 1/(total sample size) as predictor, Thompson-Sharp as a REML random-effects meta-regression on the standard error (z test, as metafor regtest model="rma"; agrees with metafor 5.2-1 on all 152 corpus configurations, checked by "Validate the extras in R"). See Sterne JAC, Sutton AJ, Ioannidis JPA, et al. <em>BMJ</em> 2011;343:d4002 for funnel-plot recommendations and power comparisons. Egger reports a t statistic, not a z statistic. The selection-model row uses ML and one step at p = 0.025; its estimate and likelihood-ratio p agree with <code>metafor::selmodel</code> on the 169 pinned corpus data sets, and its selection weight on the 80 with studies on both sides of p = 0.025 (with every study on one side the weight cannot be estimated and is not comparable, and the SE of the estimate, which this row does not show, can differ). The separate <em>Selection models</em> panel is a port of <code>metafor::selmodel</code> (step function with any cut-points, beta, half-normal, negative-exponential, logistic and power) checked against metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-selmodel-panel.test.mjs</code>). The <em>Fail-safe N</em> panel is a port of <code>metafor::fsn</code> (Rosenthal, Binomial, Orwin, Rosenberg and General) checked against metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-pubbias-fsn.test.mjs</code>).
   </footer>
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -541,6 +548,8 @@
       var x = df / (df + t * t);
       return betaInc(df / 2, 0.5, x);
     }
+    // Shown p-values: 0.0002 is '< 0.001', never '0.000'.
+    function fmtP(p) { return p < 0.001 ? '&lt; 0.001' : fmt(p, 3); }
     function fmt(x, d) {
       d = d === undefined ? 3 : d;
       return Number.isFinite(x) ? x.toFixed(d) : '&#8212;';
@@ -554,7 +563,7 @@
       return k < 10 ? ' — but only k = ' + k + ' studies: asymmetry tests are unreliable with fewer than 10 studies (Sterne 2011)' : '';
     }
 
-    // Strict line parser: every non-blank line must hold exactly `names.length` numbers, optionally preceded by a
+    // Strict line parser: every non-blank line must hold exactly `names.length` numbers, optionally preceded or followed by a
     // non-numeric label (fields separated by comma, semicolon or tab; whitespace only when none of those is present).
     // Any other line is reported with its line number and the analysis is refused: rows are never dropped silently.
     // (Previously every numeric token was kept, so "Aronson 1948, -0.889, 0.571" read te=1948, se=-0.889 and the
@@ -566,7 +575,12 @@
         var line = lines[i].trim();
         if (!line) continue;
         var fields = (/[,;\t]/.test(line) ? line.split(/\s*[,;\t]\s*/) : line.split(/\s+/)).map(function (f) { return f.trim(); });
-        if (fields.length === names.length + 1 && !num.test(fields[0])) fields = fields.slice(1);
+        // A label may lead ("Smith 2020, 0.25, 0.08") or trail ("0.25, 0.08, Smith 2020", the text the shared bus's
+        // "Load from bus" writes); with numbers at both ends the line stays refused rather than guessed.
+        if (fields.length === names.length + 1) {
+          if (!num.test(fields[0])) fields = fields.slice(1);
+          else if (!num.test(fields[fields.length - 1])) fields = fields.slice(0, -1);
+        }
         var msg = null;
         if (fields.length !== names.length) msg = 'expected ' + names.length + ' numbers (' + names.join(', ') + '), optionally after a label, but found ' + fields.length + ' fields';
         else {
@@ -807,7 +821,12 @@
     // Side via REML meta-regression on sqrt(vi); per-iteration trimmed-set
     // estimate and final augmented refit both REML (metafor refits with the
     // original model's method); ranks use ties.method='first'.
+    // _tfTieTol (0 = off, the page's own call): rank distances equal within rounding as tied. It is set only by
+    // trimFillTied() below, for the "tied distances" note; trimFill(rows) and its result are as before.
+    var _tfTieTol = 0;
+    function trimFillTied(rows, tol) { _tfTieTol = tol; try { return trimFill(rows); } finally { _tfTieTol = 0; } }
     function trimFill(rows) {
+      var tieTol = _tfTieTol;
       var k = rows.length;
       remlPool(rows);
       var yi0 = rows.map(function (r) { return r.te; });
@@ -830,15 +849,21 @@
           return { te: t, se: Math.sqrt(v[i]) }; })).est;
         var yc = y.map(function (t) { return t - beta; });
         // rank(abs(yc), ties.method='first'): stable by sorted-array index.
+        var tolAbs = tieTol > 0 ? tieTol * Math.max(Math.abs(beta), Math.abs(y[0]), Math.abs(y[k - 1])) : 0;
+        var absC = yc.map(Math.abs);
         var order = yc.map(function (_, i) { return i; }).sort(function (a, b) {
-          var d = Math.abs(yc[a]) - Math.abs(yc[b]);
+          var d = absC[a] - absC[b];
           return d !== 0 ? d : a - b;
         });
+        if (tolAbs > 0) {
+          for (var g0 = 0; g0 < k;) { var g1 = g0 + 1; while (g1 < k && absC[order[g1]] - absC[order[g0]] <= tolAbs) { absC[order[g1]] = absC[order[g0]]; g1++; } g0 = g1; }
+          order.sort(function (a, b) { var d = absC[a] - absC[b]; return d !== 0 ? d : a - b; });
+        }
         var rnk = new Array(k);
         order.forEach(function (origI, pos) { rnk[origI] = pos + 1; });
         var Sr = 0;
         for (var i = 0; i < k; i++) {
-          var sr = Math.sign(yc[i]) * rnk[i];
+          var sr = (tolAbs > 0 && Math.abs(yc[i]) <= tolAbs ? 0 : Math.sign(yc[i])) * rnk[i];
           if (sr > 0) Sr += sr;
         }
         k0 = Math.max(0, Math.round((4 * Sr - k * (k + 1)) / (2 * k - 1)));
@@ -855,6 +880,24 @@
       var fin = remlPool(augY.map(function (t, i) {
         return { te: t, se: Math.sqrt(augV[i]) }; }));
       return { k0: k0, est: fin.est, se: fin.se, tau2: fin.tau2, k: k };
+    }
+    // Tied effects with different SEs: the trim-and-fill row can depend on the order of those rows (as in metafor).
+    // trimFill() and its return object are untouched; this only reruns it on the same rows in other orders.
+    function tfOrderNote(rows) {
+      var box = document.getElementById('tf-order-note'), N = window.AlmTrimFillNotes, c = null;
+      if (!box) return;
+      // The SEs are passed as entered (the check only compares them), so each rerun sees the same numbers as the row.
+      if (rows && N) c = N.orderCheck(rows.map(function (r) { return r.te; }), rows.map(function (r) { return r.se; }), function (y, se) {
+        var t = trimFill(y.map(function (te, i) { return { te: te, se: se[i] }; })); return { k0: t.k0, est: t.est }; });
+      box.hidden = !c; box.textContent = c ? 'Trim-and-fill row. ' + N.orderText(c) : '';
+    }
+    // Distances from the trimmed mean equal within rounding: k0 can turn on the last bit. The row is unchanged; the
+    // note gives the k0 that ranking them as equal would give (trimFillTied).
+    function tfTiesNote(rows, tf) {
+      var box = document.getElementById('tf-ties-note'), N = window.AlmTrimFillNotes, c = null;
+      if (!box) return;
+      if (rows && tf && N && N.tieCheck) c = N.tieCheck({ k0: tf.k0, est: tf.est }, function () { var t = trimFillTied(rows, N.TIE_TOL); return { k0: t.k0, est: t.est }; });
+      box.hidden = !c; box.textContent = c ? 'Trim-and-fill row. ' + N.tieText(c) : '';
     }
     // 95% prediction interval of the (augmented) REML trim-and-fill fit: est +/- t_{n-1} sqrt(tau2 + SE^2),
     // n = k + k0 studies in that fit (observed + imputed, as predict() on metafor's trimfill object counts them);
@@ -878,7 +921,12 @@
 
     // Intercept-only port of metafor 5.2-1 rma.uni default Fisher scoring.
     // HE start; step halving at zero; threshold=1e-5, maxiter=100.
+    // The threshold is an absolute change in tau^2, as in metafor, so the result depends on the unit of the effects
+    // when tau^2 is near or below 1e-5; remlUnitCheck() refits on standardised effects and the page says so when the
+    // two disagree. REML_THR is changed only inside that check (and put back).
+    var REML_THR = 1e-5;
     function remlPool(rows) {
+      var thr = REML_THR;
       var y=rows.map(function(r){return r.te;}), v=rows.map(function(r){return r.se*r.se;});
       var n=y.length, mean=y.reduce(function(a,b){return a+b;},0)/n;
       if(n===1) return {est:y[0],se:Math.sqrt(v[0]),tau2:0};
@@ -893,14 +941,14 @@
         for(var i=0;i<n;i++){var w=1/(v[i]+tau),r=y[i]-mean-mu;q+=w*r*r;ypy+=w*w*r*r;}
         return {est:mu+mean,se:Math.sqrt(1/sw),tr:sw-sw2/sw,tr2:sw2-2*sw3/sw+sw2*sw2/(sw*sw),ypy:ypy,ll:-0.5*(sl+Math.log(sw)+q)};
       }
-      while(change>1e-5){
+      while(change>thr){
         var old=t,z=at(t),adj=(z.ypy-z.tr)/z.tr2;
         if(Number.isNaN(adj)) adj=0;
         while(t+adj<0) adj/=2;
         t+=adj;change=Math.abs(t-old);
         if(++iter>100) throw new Error('Fisher scoring algorithm did not converge.');
       }
-      if(t>1e-5 && at(0).ll-at(t).ll>Math.pow(Number.EPSILON,0.25)) t=0;
+      if(t>thr && at(0).ll-at(t).ll>Math.pow(Number.EPSILON,0.25)) t=0;
       var fit=at(t);return {est:fit.est,se:fit.se,tau2:t};
     }
 
@@ -950,6 +998,7 @@
     }
 
     function thompsonSharp(rows) {
+      var thr = REML_THR; // metafor's default 1e-5; see remlPool
       // Thompson & Sharp (1999) random-effects meta-regression test, as metafor::regtest(rma(yi, vi,
       // method="REML"), model="rma", predictor="sei"): REML meta-regression yi ~ sei, z test of the sei
       // coefficient. Port of metafor 5.2-1 rma.uni REML Fisher scoring (HE start on centred yi, threshold 1e-5,
@@ -977,8 +1026,8 @@
         rss += e * e;
         trPV += v[i] * (1 - (ols.A[0] + 2 * ols.A[1] * s[i] + ols.A[2] * s[i] * s[i]));
       }
-      var tau2 = Math.max(0, (rss - trPV) / (k - 2)), change = 1e-5 + 1, iter = 0;
-      while (change > 1e-5) {
+      var tau2 = Math.max(0, (rss - trPV) / (k - 2)), change = thr + 1, iter = 0;
+      while (change > thr) {
         iter++;
         var old = tau2, w = v.map(function (vi) { return 1 / (vi + tau2); }), f = fit(w, yc);
         var M = [0, 0, 0], C = [0, 0, 0], sw = 0, sw2 = 0, ypy = 0;
@@ -1005,10 +1054,81 @@
         for (var i = 0; i < k; i++) { var e = yc[i] - f.b0 - f.b1 * s[i]; q += w[i] * e * e; sl += Math.log(v[i] + t); }
         return -0.5 * sl - 0.5 * Math.log(f.det) - 0.5 * q;
       }
-      if (reml(0) - reml(tau2) > Math.pow(Number.EPSILON, 0.25) && tau2 > 1e-5) tau2 = 0;
+      if (reml(0) - reml(tau2) > Math.pow(Number.EPSILON, 0.25) && tau2 > thr) tau2 = 0;
       var wf = v.map(function (vi) { return 1 / (vi + tau2); }), fin = fit(wf, y);
       var z = fin.b1 / Math.sqrt(fin.A[2]);
       return { statistic: z, p: pz(z), b0: fin.b1, limit: fin.b0, tau2: tau2, name: 'Thompson-Sharp', applicable: 'REML meta-regression on SE (z test)', k: k };
+    }
+
+    // Unit check for the two REML rows of the table (Thompson-Sharp, trim and fill). Both follow metafor's default
+    // Fisher scoring, which stops on an absolute change in tau^2 below 1e-5; for effects in small units the iteration
+    // ends early and z, p, the adjusted estimate and its SE change with the unit. The table keeps metafor's values.
+    // Here the same code is run on standardised effects (every effect and SE divided by the median SE, which makes
+    // the input the same whatever the unit) with a stop threshold of 1e-10, and the results are scaled back.
+    // flag is true when a row of the table differs from that refit by more than REML_UNIT_TOL.
+    var REML_UNIT_TOL = 5e-4;
+    // fns (tests only) replaces the two fitters, to exercise the fallback.
+    function remlUnitCheck(rows, tf, ts, fns) {
+      var fitTS = fns && fns.thompsonSharp || thompsonSharp, fitTF = fns && fns.trimFill || trimFill;
+      var ses = rows.map(function (r) { return r.se; }).sort(function (a, b) { return a - b; }), h = ses.length >> 1;
+      var scale = ses.length % 2 ? ses[h] : (ses[h - 1] + ses[h]) / 2;
+      if (!(scale > 0) || !isFinite(scale)) return null;
+      var std = rows.map(function (r) { return { te: r.te / scale, se: r.se / scale }; });
+      // threshold 1e-10 (strict: true); if that does not converge, the default threshold on the standardised effects
+      // (strict: false, and the note must not call it converged); null when neither works
+      function refit(fn, set) {
+        var keep = REML_THR; set = set || std;
+        try { REML_THR = 1e-10; return { fit: fn(set), strict: true }; }
+        catch (e) { REML_THR = keep; try { return { fit: fn(set), strict: false }; } catch (e2) { return null; } }
+        finally { REML_THR = keep; }
+      }
+      var out = { scale: scale, tolerance: REML_UNIT_TOL, thompson: null, trimfill: null, thompsonStrict: null, trimfillStrict: null, thompsonDiffers: false, trimfillDiffers: false, flag: false };
+      if (ts && !ts.refused && isFinite(ts.statistic)) {
+        var ra = refit(fitTS), a = ra && ra.fit;
+        if (a) {
+          out.thompsonStrict = ra.strict;
+          out.thompson = { statistic: a.statistic, p: a.p, tau2: a.tau2 * scale * scale };
+          out.thompsonDiffers = Math.abs(a.statistic - ts.statistic) > REML_UNIT_TOL * Math.max(1, Math.abs(a.statistic)) || Math.abs(a.p - ts.p) > REML_UNIT_TOL;
+        }
+      }
+      if (tf && isFinite(tf.est) && isFinite(tf.se)) {
+        var rb = refit(fitTF), b = rb && rb.fit;
+        if (b) {
+          out.trimfillStrict = rb.strict;
+          out.trimfill = { k0: b.k0, est: b.est * scale, se: b.se * scale, tau2: b.tau2 * scale * scale };
+          out.trimfillDiffers = b.k0 !== tf.k0 || Math.abs(out.trimfill.est - tf.est) > REML_UNIT_TOL * tf.se || Math.abs(out.trimfill.se - tf.se) > REML_UNIT_TOL * tf.se;
+          // Dividing by the median SE also rounds, and with studies tied in distance from the centre that alone can move
+          // k0. Dividing by the nearest power of 2 is exact: if the converged fit there gives the table's row, the stop
+          // rule changed nothing and the row is not reported as depending on the unit.
+          if (b.k0 !== tf.k0) {
+            var p2 = Math.pow(2, Math.round(Math.log2(scale))), rc = refit(fitTF, rows.map(function (r) { return { te: r.te / p2, se: r.se / p2 }; })), c = rc && rc.fit;
+            if (c && c.k0 === tf.k0 && Math.abs(c.est * p2 - tf.est) <= REML_UNIT_TOL * tf.se && Math.abs(c.se * p2 - tf.se) <= REML_UNIT_TOL * tf.se) {
+              out.trimfill = { k0: c.k0, est: c.est * p2, se: c.se * p2, tau2: c.tau2 * p2 * p2 }; out.trimfillStrict = rc.strict; out.trimfillDiffers = false;
+            }
+          }
+        }
+      }
+      out.flag = out.thompsonDiffers || out.trimfillDiffers;
+      return out;
+    }
+    function sig(x, d) { return isFinite(x) ? String(Number(x.toPrecision(d))) : 'n/a'; }
+    // Plain-text sentence for the page; '' when the table and the standardised refit agree.
+    function remlUnitNote(chk, tf, ts) {
+      if (!chk || !chk.flag) return '';
+      var parts = [], allStrict = true;
+      function how(strict) { // each refit says how it stopped, once any of those shown fell back
+        if (!strict) allStrict = false;
+        return strict ? ' (fitted to convergence)' : ' (default stopping rule; a stricter one did not converge, so this may still stop early)';
+      }
+      var hTS = chk.thompsonDiffers ? how(chk.thompsonStrict) : '', hTF = chk.trimfillDiffers ? how(chk.trimfillStrict) : '';
+      if (chk.thompsonDiffers) parts.push('Thompson-Sharp z = ' + sig(chk.thompson.statistic, 4) + ', p = ' + sig(chk.thompson.p, 4)
+        + (allStrict ? '' : hTS) + ' (table: z = ' + sig(ts.statistic, 4) + ', p = ' + sig(ts.p, 4) + ')');
+      if (chk.trimfillDiffers) parts.push('trim and fill k0 = ' + chk.trimfill.k0 + ', adjusted estimate ' + sig(chk.trimfill.est, 5) + ', SE ' + sig(chk.trimfill.se, 5)
+        + (allStrict ? '' : hTF) + ' (table: k0 = ' + tf.k0 + ', estimate ' + sig(tf.est, 5) + ', SE ' + sig(tf.se, 5) + ')');
+      return 'Unit of the effects: the Thompson-Sharp and trim-and-fill rows estimate \u03C4\u00B2 by REML with metafor\u2019s default stopping rule '
+        + '(stop when \u03C4\u00B2 changes by less than 0.00001, an absolute number), so for effects in small units the search stops early and the '
+        + 'result depends on the unit. The table keeps the value that rule gives. ' + (allStrict ? 'Fitted to convergence' : 'Refitted') + ' on standardised effects (every effect and SE divided by the median SE, '
+        + sig(chk.scale, 4) + ', then scaled back), which does not depend on the unit: ' + parts.join('; ') + '.';
     }
 
     // ---- axis state ----
@@ -1022,6 +1142,11 @@
     function run() {
       _lastResults = null;
       document.getElementById('tf-pi').textContent = '';
+      var selUnitOld = document.getElementById('sel-unit'); if (selUnitOld) { selUnitOld.textContent = ''; selUnitOld.hidden = true; }
+      var unitNote = document.getElementById('reml-unit-note');
+      if (unitNote) { unitNote.textContent = ''; unitNote.hidden = true; }
+      tfOrderNote(null);
+      tfTiesNote(null);
       try { runAnalysis(); }
       catch (error) {
         var body = document.getElementById('body'), tr = document.createElement('tr'), td = document.createElement('td');
@@ -1079,7 +1204,7 @@
         var verdict = t.refused ? 'refused: ' + t.refused.replace(/</g, '&lt;')
           : smallK(rows.length) ? (t.p < 0.05 ? 'p &lt; 0.05' : 'p &#8805; 0.05') + smallK(rows.length)
           : t.p < 0.05 ? 'evidence of bias' : 'no evidence';
-        body.innerHTML += '<tr><td><code>' + t.name + '</code></td><td>' + fmt(t.statistic, 3) + '</td><td>' + fmt(t.p, 3) + '</td><td>' + t.applicable + '</td><td><span class="chip ' + cls + '">' + verdict + '</span></td></tr>';
+        body.innerHTML += '<tr><td><code>' + t.name + '</code></td><td>' + fmt(t.statistic, 3) + '</td><td>' + fmtP(t.p) + '</td><td>' + t.applicable + '</td><td><span class="chip ' + cls + '">' + verdict + '</span></td></tr>';
       }
       // Egger-on-binary caveat: for binary (log-OR) outcomes the standardised
       // effect te/se and its precision 1/se are mathematically correlated, so the
@@ -1092,18 +1217,37 @@
       // Trim-and-fill summary row
       body.innerHTML += '<tr><td><code>Trim-and-fill</code></td><td>k0=' + tf.k0 + '</td><td>&#8212;</td><td>adjusted est=' + fmt(tf.est, 3) + '</td><td><span class="chip ' + (tf.k0 > 0 ? 'bad' : 'ok') + '">' + (tf.k0 > 0 ? 'imputed ' + tf.k0 + ' studies' : 'symmetric') + smallK(rows.length) + '</span></td></tr>';
       // Trim-and-fill 95% prediction interval, beside the table (metafor's trimfill print and meta's trimfill give no PI).
+      tfOrderNote(rows);
+      tfTiesNote(rows, tf);
       var tfPi = trimFillPi(tf, rows.length);
       document.getElementById('tf-pi').textContent = tfPi.piLo != null
         ? 'Trim-and-fill adjusted 95% prediction interval: [' + fmt(tfPi.piLo, 3) + ', ' + fmt(tfPi.piHi, 3) + '] (t, ' + (tfPi.kFit - 1) + ' df; ' + tf.k0 + ' imputed studies included).'
         : '';
+      // Unit check of the two REML rows: a note only when the table and a converged, standardised refit disagree.
+      var unitChk = remlUnitCheck(rows, tf, thompson), unitText = remlUnitNote(unitChk, tf, thompson);
+      var unitEl = document.getElementById('reml-unit-note');
+      if (unitEl) { unitEl.textContent = unitText; unitEl.hidden = !unitText; }
 
       // Vevea-Hedges step-function selection model (publication-bias-adjusted mean).
       var sel = (window.AlmSelModel && rows.length >= 4)
         ? window.AlmSelModel.fit(rows.map(function (r) { return r.te; }), rows.map(function (r) { return r.se * r.se; }), { steps: [0.025], method: 'REML' } /* REML starting values only; selection fit and LRT use ML. */)
         : null;
+      // Unit check for the selection row. The search (shared/selmodel.js, Nelder-Mead) takes steps in the unit of the
+      // effects, so its result can depend on that unit. The row keeps what the search gives. The same studies are
+      // fitted again on standardised effects (every effect and SE divided by the median SE; the same in every unit),
+      // and when that fit differs a warning is shown on the row and under the table.
+      var selUnit = sel && isFinite(sel.mu) ? selUnitCheck(rows, sel) : null;
       if (sel && isFinite(sel.mu)) {
         var selCls = (sel.LRTp < 0.05) ? 'bad' : 'ok';
-        body.innerHTML += '<tr><td><code>Selection model (Vevea-Hedges, ML)</code><br><strong>experimental, not validated against metafor</strong></td><td>&#948;&#8322;=' + fmt(sel.delta[1], 3) + '</td><td>' + fmt(sel.LRTp, 3) + '</td><td>adjusted &#956;=' + fmt(sel.mu, 3) + ' (unadj ' + fmt(sel.unadjusted.mu, 3) + ')</td><td><span class="chip ' + selCls + '">' + (smallK(rows.length) ? (sel.LRTp < 0.05 ? 'LRT p &lt; 0.05' : 'LRT p &#8805; 0.05') + smallK(rows.length) : sel.LRTp < 0.05 ? 'evidence of selection' : 'no evidence') + '</span></td></tr>';
+        body.innerHTML += '<tr><td><code>Selection model (Vevea-Hedges, ML)</code><br><strong>agrees with metafor <code>selmodel</code> for &#956; and the LRT p (169 corpus data sets), and for &#948; when studies fall on both sides of p = 0.025 (otherwise &#948; cannot be estimated)</strong>' + (selUnit && selUnit.differs ? '<br><strong class="sel-unit-flag">depends on the unit of the effects &#8212; see the note under the table</strong>' : '') + '</td><td>&#948;&#8322;=' + fmt(sel.delta[1], 3) + '</td><td>' + fmtP(sel.LRTp) + '</td><td>adjusted &#956;=' + fmt(sel.mu, 3) + ' (unadj ' + fmt(sel.unadjusted.mu, 3) + ')</td><td><span class="chip ' + selCls + '">' + (smallK(rows.length) ? (sel.LRTp < 0.05 ? 'LRT p &lt; 0.05' : 'LRT p &#8805; 0.05') + smallK(rows.length) : sel.LRTp < 0.05 ? 'evidence of selection' : 'no evidence') + '</span></td></tr>';
+      }
+
+      var selUnitEl = document.getElementById('sel-unit');
+      if (selUnit && selUnit.differs && selUnitEl) {
+        selUnitEl.textContent = 'Unit of the effects: the selection-model row depends on the unit the effects are entered in. Its search takes steps in the unit of the effects and can stop at a different point in another unit. The row keeps the value that search gives. The same studies fitted on standardised effects (every effect and SE divided by the median SE, '
+          + selUnit.medianSE.toPrecision(4) + ', then scaled back) give adjusted \u03bc=' + Number(selUnit.mu.toPrecision(4)) + ', \u03b4\u2082=' + fmt(selUnit.delta2, 3) + ', LRT p' + (selUnit.LRTp < 0.001 ? ' < 0.001' : '=' + fmt(selUnit.LRTp, 3))
+          + ' (likelihood-ratio statistic ' + selUnit.LRT.toFixed(4) + ' against ' + sel.LRT.toFixed(4) + ' in the row; the larger one is the better fit). Read the adjusted mean and the verdict with caution.';
+        selUnitEl.hidden = false;
       }
 
       // Store for export
@@ -1141,6 +1285,15 @@
         // [B3/C1] true when k < 10: every verdict above carries the small-sample caution.
         small_k_caution: !!smallK(rows.length),
       };
+      // Present only when the warning is shown, so ordinary exports are unchanged.
+      if (selUnit && selUnit.differs) _lastResults.sel_unit_check = selUnit;
+      // Only present when the note is shown, so ordinary exports are unchanged.
+      if (unitChk && unitChk.flag) _lastResults.reml_unit_check = {
+        note: unitText, scale: unitChk.scale, tolerance: unitChk.tolerance,
+        thompson_z: unitChk.thompson ? unitChk.thompson.statistic : null, thompson_p: unitChk.thompson ? unitChk.thompson.p : null,
+        tf_k0: unitChk.trimfill ? unitChk.trimfill.k0 : null, tf_est: unitChk.trimfill ? unitChk.trimfill.est : null, tf_se: unitChk.trimfill ? unitChk.trimfill.se : null,
+        thompson_converged: unitChk.thompsonStrict, tf_converged: unitChk.trimfillStrict,
+      };
 
       drawFunnel(rows);
 
@@ -1173,8 +1326,11 @@
       var ses = rows.map(function (r) { return r.se; });
 
       // Apply axis overrides
-      var xMin = Math.min.apply(null, xs) - 0.1;
-      var xMax = Math.max.apply(null, xs) + 0.1;
+      // The margin was always 0.1: with effects near 0.001 every study sat on one vertical line.
+      var spread = Math.max.apply(null, xs) - Math.min.apply(null, xs);
+      var xMargin = spread > 0 && spread < 0.1 ? 0.1 * spread : 0.1;
+      var xMin = Math.min.apply(null, xs) - xMargin;
+      var xMax = Math.max.apply(null, xs) + xMargin;
       var seMax = Math.max.apply(null, ses) * 1.1;
       if (_axisState && Array.isArray(_axisState.x)) {
         if (_axisState.x[0] !== null) xMin = _axisState.x[0];
@@ -1189,15 +1345,37 @@
       var __svgParts = [''];
       __svgParts.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="currentColor" opacity="0.5"/>');
       __svgParts.push('<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) + '" stroke="currentColor" opacity="0.5"/>');
+      // Tick marks and values: the plot had none, so no effect or standard error could be read off it.
+      var ticks = function (lo, hi) {
+        if (!(hi > lo)) return [];
+        var raw = (hi - lo) / 8, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+        var step = [1, 2, 5, 10].filter(function (m) { return m * mag >= raw * (1 - 1e-9); })[0] * mag;
+        var dp = Math.min(15, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9))), out = [];
+        for (var i = Math.ceil(lo / step - 1e-9); i * step <= hi + step * 1e-9; i++) out.push({ v: i * step, text: i === 0 ? '0' : (i * step).toFixed(dp) });
+        return out;
+      };
+      var base = padT + plotH, tickText = ' font-size="10" fill="currentColor" opacity="0.7">';
+      ticks(xMin, xMax).forEach(function (t) {
+        __svgParts.push('<polyline points="' + X(t.v) + ',' + base + ' ' + X(t.v) + ',' + (base + 4) + '" stroke="currentColor" opacity="0.5"/>' +
+          '<text class="funnel-xtick" x="' + X(t.v) + '" y="' + (base + 15) + '" text-anchor="middle"' + tickText + t.text + '</text>');
+      });
+      ticks(0, seMax).forEach(function (t) {
+        __svgParts.push('<polyline points="' + (padL - 4) + ',' + Y(t.v) + ' ' + padL + ',' + Y(t.v) + '" stroke="currentColor" opacity="0.5"/>' +
+          '<text class="funnel-ytick" x="' + (padL - 7) + '" y="' + (Y(t.v) + 3.5) + '" text-anchor="end"' + tickText + t.text + '</text>');
+      });
       // Egger regression line (y = b0 + b1 * SE plotted as effect vs SE funnel)
       var r = wls(rows.map(function (rr) { return rr.se; }), rows.map(function (rr) { return rr.te; }), rows.map(function (rr) { return 1 / (rr.se * rr.se); }));
-      __svgParts.push('<line x1="' + X(r.b0) + '" y1="' + Y(0) + '" x2="' + X(r.b0 + r.b1 * seMax) + '" y2="' + Y(seMax) + '" stroke="var(--accent)" stroke-width="1.5" opacity="0.7"/>');
+      // Clipped to the plot area: a flat line ran out over the axis values and off the drawing.
+      __svgParts.push('<clipPath id="pubbias-funnel-plot"><polyline points="' + [padL + ',' + padT, (padL + plotW) + ',' + padT, (padL + plotW) + ',' + base, padL + ',' + base].join(' ') + '"/></clipPath>');
+      __svgParts.push('<line clip-path="url(#pubbias-funnel-plot)" x1="' + X(r.b0) + '" y1="' + Y(0) + '" x2="' + X(r.b0 + r.b1 * seMax) + '" y2="' + Y(seMax) + '" stroke="var(--accent)" stroke-width="1.5" opacity="0.7"/>');
+      // With chosen limits, studies outside them are not drawn over the axes.
+      var clip = [].concat(_axisState.x || [], _axisState.y || []).some(function (v) { return v !== null; }) ? ' clip-path="url(#pubbias-funnel-plot)"' : '';
       for (var ii = 0; ii < rows.length; ii++) {
         var rr = rows[ii];
-        __svgParts.push('<circle cx="' + X(rr.te) + '" cy="' + Y(rr.se) + '" r="4" fill="var(--accent)" opacity="0.8"/>');
+        __svgParts.push('<circle cx="' + X(rr.te) + '" cy="' + Y(rr.se) + '" r="4" fill="var(--accent)" opacity="0.8"' + clip + '/>');
       }
       __svgParts.push('<text x="' + (padL + plotW / 2) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">Effect</text>');
-      __svgParts.push('<text x="18" y="' + (padT + plotH / 2) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7" transform="rotate(-90 18 ' + (padT + plotH / 2) + ')">SE</text>');
+      __svgParts.push('<text x="11" y="' + (padT + plotH / 2) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7" transform="rotate(-90 11 ' + (padT + plotH / 2) + ')">SE</text>');
       svg.innerHTML = __svgParts.join('');
     }
 
@@ -1271,13 +1449,26 @@
       } catch (_) { return []; }
     };
 
+    // Selection row on standardised effects. Differs: likelihood-ratio statistic different by more than 0.001, or the
+    // adjusted mean different by more than 1% of the median SE. A refit that fails is reported as no difference.
+    var SEL_UNIT_TOL = { LRT: 1e-3, meanInMedianSE: 0.01 };
+    function selUnitCheck(rows, sel) {
+      var ses = rows.map(function (r) { return r.se; }).sort(function (a, b) { return a - b; }), s = ses[(ses.length - 1) >> 1], o;
+      try { o = window.AlmSelModel.fit(rows.map(function (r) { return r.te / s; }), rows.map(function (r) { return (r.se / s) * (r.se / s); }), { steps: [0.025], method: 'REML' }); }
+      catch (_) { return { differs: false, failed: true, medianSE: s }; }
+      if (!o || !isFinite(o.mu) || !isFinite(o.LRT)) return { differs: false, failed: true, medianSE: s };
+      return { medianSE: s, mu: o.mu * s, tau2: o.tau2 * s * s, delta2: o.delta[1], LRT: o.LRT, LRTp: o.LRTp, tol: SEL_UNIT_TOL,
+        differs: Math.abs(o.LRT - sel.LRT) > SEL_UNIT_TOL.LRT || Math.abs(o.mu * s - sel.mu) > SEL_UNIT_TOL.meanInMedianSE * s };
+    }
+
     // Expose for export
     window._almLastPubbias = function () { return _lastResults; };
     // Expose the test engine for R-parity tests (parseBinary + each test).
     window.__almPubBiasEngine = {
-      parseTESE: parseTESE, trimFill: trimFill, trimFillPi: trimFillPi, remlSlopeNeg: remlSlopeNeg, wls: wls,
+      parseTESE: parseTESE, trimFill: trimFill, trimFillTied: trimFillTied, trimFillPi: trimFillPi, remlSlopeNeg: remlSlopeNeg, wls: wls,
       parseBinary: parseBinary, binaryStudySet: binaryStudySet, analysisSet: analysisSet, eggerGeneric: eggerGeneric, beggMazumdar: beggMazumdar,
-      petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp, equalPrecision: equalPrecision,
+      petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp, equalPrecision: equalPrecision, selUnitCheck: selUnitCheck,
+      remlUnitCheck: remlUnitCheck, remlUnitNote: remlUnitNote,
     };
 
     // ---- events ----
@@ -1289,14 +1480,35 @@
     });
 
 
-    if (window.MaStudies && MaStudies.attachButtons) {
-      // pubbias supports binary/SE inputs; bus contract is logged effect + SE
-      // only, so the bus button is meaningful in the "effect, SE" mode (the
-      // default). For binary mode the user should compute logOR first.
-      MaStudies.attachButtons({
-        btnLoad: "#btn-bus-load", btnSave: "#btn-bus-save",
-        textarea: "#src", format: "est-se-label",
-        onAfterLoad: run,
+    if (window.MaStudies) {
+      // Not MaStudies.attachButtons: it writes "effect, SE, label", which this page refuses (a label comes
+      // first here), and it saved 2x2 counts as they stand (12 events of 150 became effect 12, SE 150).
+      var busNotify = function (msg, kind) { if (window.Toast) Toast.show(msg, kind || 'warn'); };
+      document.getElementById('btn-bus-load').addEventListener('click', function () {
+        var studies = MaStudies.read();
+        if (!studies.length) { busNotify('No shared studies yet.'); return; }
+        document.getElementById('format').value = 'te-se';
+        document.getElementById('src').value = studies.map(function (s, i) {
+          var label = String(s.label == null ? '' : s.label).replace(/[,;\s]+/g, ' ').trim();
+          return [/[^\d.eE+\- ]/.test(label) ? label : ('Study ' + (label || i + 1)), s.est, s.se].join(', ');
+        }).join('\n');
+        document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
+        run();
+      });
+      document.getElementById('btn-bus-save').addEventListener('click', function () {
+        var rows;
+        try { rows = window.__almPubbiasBusStudies(); }
+        catch (e) { busNotify('Not saved. ' + e.message, 'error'); return; }
+        if (!rows.length) { busNotify('Nothing to save.'); return; }
+        if (document.getElementById('format').value === 'te-se') {
+          // One row per non-blank line, in order: keep the names typed before the numbers.
+          document.getElementById('src').value.split(/\r?\n/).filter(function (l) { return l.trim(); }).forEach(function (l, i) {
+            var f = l.trim().split(/[,;\t]/);
+            if (f.length === 3 && f[0].trim()) rows[i].label = f[0].trim();
+          });
+        }
+        var ok = MaStudies.write(rows);
+        busNotify(ok ? ('Saved ' + rows.length + ' studies to shared bus' + (rows[0].measure === 'OR' ? ' as log odds ratios.' : '.')) : 'Could not save to bus.', ok ? 'warn' : 'error');
       });
     }
 
@@ -1345,8 +1557,8 @@
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'X axis (effect)',    range: [null, null], log: false },
-        { key: 'y', label: 'Y axis (SE)',         range: [null, null], log: false },
+        { key: 'x', label: 'X axis (effect)',    range: [null, null], log: false, off: ['log'] },
+        { key: 'y', label: 'Y axis (SE)',         range: [null, null], log: false, off: ['min', 'log'] },
       ],
       onChange: function (state) {
         _axisState = state;

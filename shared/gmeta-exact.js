@@ -43,8 +43,10 @@
   function dF(x, m1, m2, t, odds) { var r = fnch(m1, m2, t, odds); return x < r.lo || x > r.hi ? 0 : r.p[x - r.lo]; }
   function midp(x, N, M, t, odds) {
     var r = fnch(N, M, t, odds), c = 0, i, d = x < r.lo || x > r.hi ? 0 : r.p[x - r.lo];
-    for (i = r.lo; i <= Math.min(x, r.hi); i++) c += r.p[i - r.lo];
-    return 1 - c + d / 2;
+    // upper tail P(X > x) summed directly, smallest terms first: 1 - P(X <= x) loses the whole value once the tail
+    // is below 1e-16 and can come out negative, which then has no normal quantile
+    for (i = r.hi; i > x && i >= r.lo; i--) c += r.p[i - r.lo];
+    return Math.min(1, c + d / 2);
   }
 
   // ---- distributions used by the weights ----
@@ -211,6 +213,19 @@
     if (pu === 15) return Infinity;
     return uniroot(f, Math.pow(10, -pl), Math.pow(10, pu), 0.001);
   }
+  // The same quantile solved on the log odds-ratio scale to full precision (bisection). R's rule above stops within
+  // 0.001 on the odds-ratio scale, which is coarse when the quantile itself is below about 0.01: the search can stop at
+  // the end of its bracket (a power of ten). Returns 0 or Infinity in the cases where R's rule does.
+  function quantileCDConverged(CDF, p) {
+    var f = function (t) { return CDF(t) - p; }, pl, pu, lo, hi, mid, i;
+    for (pl = 0; pl <= 15; pl++) if (f(Math.pow(10, -pl)) < 0) break;
+    for (pu = 0; pu <= 15; pu++) if (f(Math.pow(10, pu)) > 0) break;
+    if (pl >= 15) return 0;
+    if (pu >= 15) return Infinity;
+    lo = -pl * Math.LN10; hi = pu * Math.LN10;
+    for (i = 0; i < 200; i++) { mid = (lo + hi) / 2; if (f(Math.exp(mid)) < 0) lo = mid; else hi = mid; if (hi - lo < 1e-13) break; }
+    return Math.exp((lo + hi) / 2);
+  }
 
   function exact1(x, n, y, m, opt) {
     opt = opt || {};
@@ -244,17 +259,29 @@
       mean: Math.log(quantileCD(F, 0.5)), ci: [Math.log(quantileCD(F, alpha / 2)), Math.log(quantileCD(F, 1 - alpha / 2))],
       pvalue: 2 * Math.min(F(1), 1 - F(1))
     };
+    // Converged values of the same confidence distribution (not R's stopping rule); see quantileCDConverged.
+    var conv = function (CD) { return { mean: Math.log(quantileCDConverged(CD, 0.5)), ci: [Math.log(quantileCDConverged(CD, alpha / 2)), Math.log(quantileCDConverged(CD, 1 - alpha / 2))] }; };
+    out.converged = conv(F);
     if (isNaN(est.orHat) || est.orHat === 0 || est.orHat === Infinity) {
       out.meanAdj = est.orHat; out.ciAdj = [NaN, NaN]; out.pvalueAdj = NaN; out.adjustedAvailable = false;
     } else {
       var Fa = make(true);
       out.meanAdj = Math.log(quantileCD(Fa, 0.5)); out.ciAdj = [Math.log(quantileCD(Fa, alpha / 2)), Math.log(quantileCD(Fa, 1 - alpha / 2))];
       out.pvalueAdj = 2 * Math.min(Fa(1), 1 - Fa(1)); out.adjustedAvailable = true;
+      out.convergedAdj = conv(Fa);
     }
     return out;
   }
 
-  var api = { exact1: exact1, midp: midp, fnch: fnch, dF: dF, nelderMead: nelderMead, estimates: estimates, quantileCD: quantileCD, pbeta: pbeta, adjustBeta: adjustBeta, integrate: integrate, conditionalMLE: conditionalMLE, dbinom: dbinom, dbeta: dbeta, estimates1arm: estimates1arm };
+  // Largest relative difference, on the odds-ratio scale, between R's stopping rule and the converged values.
+  function toleranceGap(g) {
+    var worst = 0, pairs = [[g.mean, g.converged.mean], [g.ci[0], g.converged.ci[0]], [g.ci[1], g.converged.ci[1]]];
+    if (g.adjustedAvailable && g.convergedAdj) pairs.push([g.meanAdj, g.convergedAdj.mean], [g.ciAdj[0], g.convergedAdj.ci[0]], [g.ciAdj[1], g.convergedAdj.ci[1]]);
+    pairs.forEach(function (q) { if (isFinite(q[0]) && isFinite(q[1])) worst = Math.max(worst, Math.abs(Math.exp(q[0] - q[1]) - 1)); });
+    return worst;
+  }
+
+  var api = { exact1: exact1, toleranceGap: toleranceGap, midp: midp, fnch: fnch, dF: dF, nelderMead: nelderMead, estimates: estimates, quantileCD: quantileCD, quantileCDConverged: quantileCDConverged, pbeta: pbeta, adjustBeta: adjustBeta, integrate: integrate, conditionalMLE: conditionalMLE, dbinom: dbinom, dbeta: dbeta, estimates1arm: estimates1arm };
   if (isNode) module.exports = api;
   global.AlmGmetaExact = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -143,6 +143,8 @@ def DOM_CHECK(dom, R):
         name = row[0]
         for got, q, d in ((row[1], " weight", 3), (row[2], " mu", 4), (row[3], " SE", 4), (row[4], " tau^2 mode", 4)):
             exp = fmt(R[name + q], d)
+            if q == " weight":   # the page writes a weight that rounds to 0.000 / 1.000 as a bound
+                exp = {"0.000": "< 0.001", "1.000": "> 0.999"}.get(exp, exp)
             n += 1
             if got != exp:
                 bad.append((name + q, got, exp))

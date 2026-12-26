@@ -92,6 +92,7 @@
   <script src="../shared/diagnostic-plots.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/ma-comparisons-v1.js"></script>
@@ -203,6 +204,7 @@ StudyE, 4, 600, 10, 600</textarea>
         <tbody id="per-body"></tbody>
       </table>
       </div>
+      <p class="note" id="rd-range-note" role="status" hidden></p>
       <h2 style="margin-top:0.5rem">Forest</h2>
       <svg id="forest" viewBox="0 0 600 280" role="img" aria-label="Forest plot of per-study and pooled effects"></svg>
       <h2 style="margin-top:0.5rem">L'Abbé plot</h2>
@@ -459,7 +461,10 @@ StudyE, 4, 600, 10, 600</textarea>
       for (var k = 300; k >= 1; k--) f = x + k / f;
       return phi / f;
     }
-    function fmt(x, d) { d = d === undefined ? 3 : d; return Number.isFinite(x) ? x.toFixed(d) : '—'; }
+    // Decimals for estimates and limits: 3, more for a pooled risk difference with a standard error below 0.002. With rare
+    // events it read "-0.000 [-0.001, -0.000]" beside p = 0.029.
+    var _effectDp = 3;
+    function fmt(x, d) { d = d === undefined ? _effectDp : d; return Number.isFinite(x) ? x.toFixed(d) : '—'; }
     // p for the heterogeneity/association tables only (the pooled-table p format is part of the archived display contract).
     function fmtP(p) { return (p === null || !Number.isFinite(p)) ? '—' : (p < 0.001 ? '&lt;0.001' : p.toFixed(3)); }
     function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -718,6 +723,20 @@ StudyE, 4, 600, 10, 600</textarea>
       return { measure: measure, full: base, rows: out };
     }
 
+    // A Wald interval for a risk difference (estimate +- 1.96 SE, as metafor and meta print it) can pass -1 or 1,
+    // which no risk difference can reach. The limits are shown as computed; this note says so when it happens.
+    // items: [{ label, lo, hi }]. Returns '' when every limit is within -1 to 1.
+    function rdRangeNote(items, measure) {
+      if (measure !== 'RD') return '';
+      var out = [];
+      (items || []).forEach(function (it) {
+        if (Number.isFinite(it.lo) && it.lo < -1) out.push(it.label + ' lower limit ' + it.lo.toFixed(3));
+        if (Number.isFinite(it.hi) && it.hi > 1) out.push(it.label + ' upper limit ' + it.hi.toFixed(3));
+      });
+      if (!out.length) return '';
+      return 'Outside the possible range: ' + out.slice(0, 6).join('; ') + (out.length > 6 ? '; and ' + (out.length - 6) + ' more' : '') +
+        '. A risk difference lies between -1 and 1. These are Wald limits (estimate plus or minus 1.96 standard errors, as metafor and meta print them) and are shown as computed, not truncated; read a limit beyond 1 as 1 and a limit below -1 as -1.';
+    }
     function perStudy(rows, measure) {
       return rows.map(function (r) {
         // 0.5 correction for display
@@ -793,6 +812,7 @@ StudyE, 4, 600, 10, 600</textarea>
       _lastResults = null;
       ['pooled-body', 'per-body', 'forest', 'labbe', 'het-body', 'assoc-body', 'conv-body'].forEach(function (id) { document.getElementById(id).innerHTML = ''; });
       ['k-note', 'estimability-note', 'zero-note', 'conv-note'].forEach(function (id) { document.getElementById(id).textContent = ''; });
+      (function (n) { n.textContent = ''; n.hidden = true; })(document.getElementById('rd-range-note'));
       clearLoo('');
     }
     // Leave-one-out output belongs to the input it was run on; any re-analysis clears it.
@@ -870,6 +890,7 @@ StudyE, 4, 600, 10, 600</textarea>
       var parts = [];
       var firstPooled = pooled.find(function (p) { return p.name.indexOf('MH ') === 0; }) || null;
       // Methods in a fixed order; an undefined estimate is a row with its reason, never left out silently.
+      _effectDp = measure === 'RD' && firstPooled && firstPooled.se > 0 && firstPooled.se < 0.002 ? Math.min(15, Math.ceil(-Math.log10(firstPooled.se)) + 1) : 3;
       (measure === 'OR' ? ['MH OR', 'Peto OR'] : ['MH ' + measure]).forEach(function (name) {
         var p = pooled.find(function (q) { return q.name === name; });
         if (!p) {
@@ -878,7 +899,7 @@ StudyE, 4, 600, 10, 600</textarea>
         }
         var z = p.logEst !== undefined ? p.logEst / p.seLog : p.est / p.se;
         var pval = 2 * normUpper(Math.abs(z));
-        parts.push('<tr><td><code>' + p.name + '</code></td><td>' + fmt(p.est) + '</td><td>[' + fmt(p.lo) + ', ' + fmt(p.hi) + ']</td><td>' + fmt(z, 2) + '</td><td>' + fmt(pval, 3) + '</td></tr>');
+        parts.push('<tr><td><code>' + p.name + '</code></td><td>' + fmt(p.est) + '</td><td>[' + fmt(p.lo) + ', ' + fmt(p.hi) + ']</td><td>' + fmt(z, 2) + '</td><td>' + fmtP(pval) + '</td></tr>');
       });
       body.innerHTML = parts.join('');
       document.getElementById('estimability-note').textContent = undefinedMethods.length
@@ -977,6 +998,9 @@ StudyE, 4, 600, 10, 600</textarea>
         perParts.push('<tr><td>' + esc(s.label) + '</td><td>' + s.e1 + '/' + s.n1 + '</td><td>' + s.e2 + '/' + s.n2 + '</td><td>' + fmt(s.est) + '</td><td>[' + fmt(s.lo) + ', ' + fmt(s.hi) + ']</td></tr>');
       }
       perBody.innerHTML = perParts.join('');
+      var rdNote = document.getElementById('rd-range-note');
+      rdNote.textContent = rdRangeNote(studies.map(function (s) { return { label: s.label, lo: s.lo, hi: s.hi }; }).concat(pooled.map(function (q) { return { label: 'pooled ' + q.name, lo: q.lo, hi: q.hi }; })), measure);
+      rdNote.hidden = !rdNote.textContent;
 
       drawForest(studies, pooled, measure);
       drawLabbe(rows, measure);
@@ -1031,7 +1055,7 @@ StudyE, 4, 600, 10, 600</textarea>
 
       // Persist URL state
       if (window.alm && window.alm.urlState) {
-        window.alm.urlState.write({ src: document.getElementById('src').value, measure: measure });
+        window.alm.urlState.write({ src: document.getElementById('src').value, measure: measure }, { dropStaleOnOversize: true });
       }
     }
 
@@ -1401,7 +1425,7 @@ StudyE, 4, 600, 10, 600</textarea>
       if (snap.measure !== undefined) document.getElementById('measure').value = snap.measure;
       // Clear all and Undo can both restore empty input, which run() cannot pool or persist.
       if (!document.getElementById('src').value.trim() && window.alm && window.alm.urlState) {
-        window.alm.urlState.write(snapshot());
+        window.alm.urlState.write(snapshot(), { dropStaleOnOversize: true });
       }
       run();
       if (typeof noteUserRun === 'function') noteUserRun();

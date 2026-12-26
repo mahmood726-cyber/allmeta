@@ -330,6 +330,13 @@
         {
           parts.push(statCard("⚠ caveat", "Selected τ² is treated as known; uncertainty in heterogeneity is not integrated. With one study, PM sets τ² to zero rather than estimating it."));
         }
+        // The default prior N(0, 1²) suits log ratios and SMDs. On another scale (mmHg, mL) it can outweigh the studies, and the
+        // posterior then restates the prior: say so when it carries half the weight or more, or is over 3 SD from the studies.
+        {
+          const alone = wsum(parsed.studies, t.tau2), share = post.sd*post.sd/(tau0*tau0);
+          const z = Math.abs(alone.mu - mu0) / Math.sqrt(tau0*tau0 + 1/alone.sw);
+          if (share >= 0.5 || z > 3) parts.push(statCard("⚠ prior and studies", "The prior " + (share >= 0.5 ? "carries " + fmt(100*share, 0) + "% of the weight in this posterior" : "is " + fmt(z, 1) + " SD away from the studies") + "; the studies alone give " + fmt(alone.mu, 3) + ". If the effects are not log ratios or standardised differences, widen τ₀ to suit their unit."));
+        }
         const threshold = parseFloat(state.threshold);
         if (isFinite(threshold)) {
           const pLess = normCDF((threshold - post.mu) / post.sd);

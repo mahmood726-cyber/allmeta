@@ -6,10 +6,11 @@
  "complete_pooled_pp": 11.49,
  "measured_reporting_bias_shift_pp": -0.12,
  "egger_intercept": -0.91,
- "egger_p": 0.0,
- "egger_detects_asymmetry": true,
+ "egger_intercept_se": 3.0,
+ "egger_p": 0.768,
+ "egger_detects_asymmetry": false,
  "copas_applicable": false,
  "measured_bias_negligible": true,
- "finding": "Egger flags asymmetry (p~0.00) but the OBSERVED ghost is only -0.12pp from the pooled mean -> the asymmetry is small-study heterogeneity, NOT reporting bias; a trim-and-fill correction would be spurious. Registry ground truth disambiguates true suppression from look-alike asymmetry, preventing both missed and spurious bias. Copas inapplicable (k<15).",
+ "finding": "Egger finds no funnel asymmetry on the published set (intercept -0.91, p=0.77, k=13; low power), and adding the OBSERVED ghost moves the pooled mean by only -0.12pp. Both agree: no sign of reporting bias in this node. Copas inapplicable (k<15).",
  "caveat": "1 ghost in this dose-node (small local shift); cohort-level 6-ghost channel (GHOST_TRIALS.md) is the substantive quantity"
 }

@@ -359,7 +359,21 @@
         covA.push(row);
       }
     }
-    return { shared: s, alpha: al, logLik: A.F, cov: cov, covNuisance: covA, gradient: A.gs, gradNuisanceMax: A.gaMax, iterations: it, converged: converged };
+    // The derivatives are numerical, and their rounding error grows with the counts: with a few thousand
+    // participants or events per study the gradient cannot get below 1e-9 although the optimum is reached.
+    // Second rule, used only when the gradient rule has failed: the last Newton step is below 1e-6 of a
+    // standard error for every parameter (shared and nuisance). No estimate changes; convergedBy says which rule held.
+    var convergedBy = converged ? "gradient" : null, scaledStep = null;
+    if (cov) {
+      scaledStep = 0;
+      for (a = 0; a < m; a++) {
+        var stepA = 0; for (b2 = 0; b2 < m; b2++) stepA += cov[a][b2] * A.gs[b2];
+        scaledStep = cov[a][a] > 0 ? Math.max(scaledStep, Math.abs(stepA) / Math.sqrt(cov[a][a])) : NaN;
+      }
+      if (al) for (i = 0; i < nClusters; i++) if (A.Haa[i] < 0 && A.ga[i] !== 0) scaledStep = Math.max(scaledStep, Math.abs(A.ga[i]) / Math.sqrt(-A.Haa[i]));
+      if (!converged && scaledStep < 1e-6) { converged = true; convergedBy = "step"; }
+    }
+    return { shared: s, alpha: al, logLik: A.F, cov: cov, covNuisance: covA, gradient: A.gs, gradNuisanceMax: A.gaMax, iterations: it, converged: converged, convergedBy: convergedBy, scaledStep: scaledStep };
   }
 
   function fail(msg) { var e = new Error(msg); e.userMessage = msg; throw e; }
@@ -414,7 +428,7 @@
     var p = best.shared, sg = p[2] < 0 ? -1 : 1, l11 = Math.abs(p[2]), l21 = sg * p[3], l22 = Math.abs(p[4]);
     var varA = l11 * l11, varB = l21 * l21 + l22 * l22, covAB = l11 * l21, rho = varA > 0 && varB > 0 ? covAB / Math.sqrt(varA * varB) : null;
     var cov = best.cov, z = qnorm(1 - (1 - level) / 2);
-    var out = { k: k, nAGQ: nq, level: level, converged: best.converged, iterations: best.iterations, gradient: best.gradient.slice(), logLik: best.logLik };
+    var out = { k: k, nAGQ: nq, level: level, converged: best.converged, convergedBy: best.convergedBy, scaledStep: best.scaledStep, iterations: best.iterations, gradient: best.gradient.slice(), logLik: best.logLik };
     out.par = { muA: p[0], muB: p[1], l11: l11, l21: l21, l22: l22 };
     var nobs = 0; studies.forEach(function (d) { if (d.tp + d.fn > 0) nobs++; if (d.fp + d.tn > 0) nobs++; });
     out.nobs = nobs; out.AIC = -2 * best.logLik + 10; out.BIC = -2 * best.logLik + 5 * Math.log(nobs);

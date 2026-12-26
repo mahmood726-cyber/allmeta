@@ -322,6 +322,21 @@
     }
     function restore(snap) {
       if (!snap) return;
+      // "Clear all" hands over an empty snapshot: it must empty the whole form (names, effects, SEs, the pasted CSV and
+      // the result), not blank only the names and then report a rejected import of saved inputs.
+      if (typeof snap === 'object' && Object.keys(snap).length === 0) {
+        ['dAC','seAC','dBC','seBC','treatA','treatB','treatC'].forEach(id => { document.getElementById(id).value = ''; });
+        const pasted = document.querySelector('#alm-csv-mount textarea');
+        if (pasted) pasted.value = '';
+        _lastResults = null; _nStudies = null; _importMeta = null; _requiresCompute = true;
+        document.getElementById('body').innerHTML =
+          '<tr><td colspan="5">Cleared. Enter three treatments and the A\u2013C and B\u2013C effects, or paste a CSV, then click Compute.</td></tr>';
+        document.getElementById('plot').replaceChildren();
+        document.getElementById('import-status').textContent = 'Cleared.';
+        // The address still held the cleared numbers: a reload or a copied link brought them back.
+        if (window.alm && window.alm.urlState && window.alm.urlState.clear) window.alm.urlState.clear();
+        return;
+      }
       ['dAC','seAC','dBC','seBC','scale','treatA','treatB','treatC'].forEach(id => {
         if (snap[id] !== undefined) document.getElementById(id).value = snap[id];
       });
@@ -456,7 +471,7 @@
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'X axis (effect size)', range: [null, null], log: false },
+        { key: 'x', label: 'X axis (effect size)', range: [null, null], log: false, off: ['log'] },
       ],
       onChange: function (state) {
         _axisState = state;

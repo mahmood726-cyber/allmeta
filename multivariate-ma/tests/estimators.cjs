@@ -25,12 +25,17 @@ test('VC estimator matches mvmeta method="vc" (1e-6), iterations and convergence
   assert.equal(e.status, 'ok'); assert.equal(e.niter, 8); assert.equal(e.converged, true); assert.equal(e.negeigen, 0);
   nearG(e.G, [0.0152354253197709, 0.00805495785456738, 0.0228598026666032], 1e-6, 'VC');
 });
-test('REML BLUPs, PI and deviations match mvmeta::blup / mixmeta::blup(type="residual")', () => {
+test('REML BLUP and deviation point values match mvmeta::blup / mixmeta::blup(type="residual"); SEs are the predictor error SEs', () => {
   const e = est.compute(rows, fit, 95).estimators.REML, b = e.blup[0], d = e.ranef[0];
   near(b.blup[0], 0.4175761, 1e-6, 'blup1'); near(b.blup[1], -0.3248929, 1e-6, 'blup2');
-  near(b.se[0], 0.08810731, 1e-6, 'blup se1'); near(b.se[1], 0.11813656, 1e-6, 'blup se2'); near(b.cov, 0.005184868, 1e-6, 'blup cov');
-  near(b.lo[0], 0.2448889, 1e-6, 'PI lo1'); near(b.hi[1], -0.09334953, 1e-6, 'PI hi2');
-  near(d.dev[0], 0.06414791, 1e-6, 'dev1'); near(d.dev[1], 0.014322243, 1e-6, 'dev2'); near(d.se[0], 0.06557237, 1e-6, 'dev se1');
+  near(d.dev[0], 0.06414791, 1e-6, 'dev1'); near(d.dev[1], 0.014322243, 1e-6, 'dev2');
+  // The SEs no longer follow mvmeta::blup (0.08810731, 0.11813656, covariance 0.005184868, PI 0.2448889 / -0.09334953)
+  // or mixmeta::blup(type = "residual") (0.06557237): those omit a term (mixmeta 1.2.2 fault register, row 5).
+  // Values below: direct algebra at the page's G, (I - A) C (I - A)' + G - A G and G - A G + A C A'
+  // (tests/rbug-mixmeta-multivariate-ma-blup-se.cjs checks them against the stacked model, R and simulation).
+  near(b.se[0], 0.06976645, 1e-6, 'blup se1'); near(b.se[1], 0.08068795, 1e-6, 'blup se2');
+  near(b.lo[0], b.blup[0] - 1.959963984540054 * b.se[0], 1e-12, 'PI lo1'); near(b.hi[1], b.blup[1] + 1.959963984540054 * b.se[1], 1e-12, 'PI hi2');
+  near(d.se[0], 0.07521687, 1e-6, 'dev se1'); // metafor ranef at mixmeta's slightly different G: 0.075241
 });
 test('REML residuals match metafor residuals.rma (response, pearson)', () => {
   const s = est.compute(rows, fit, 95).resid;

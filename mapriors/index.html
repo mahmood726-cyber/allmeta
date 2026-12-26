@@ -1406,9 +1406,13 @@ function deriveMAPContinuous(w, confLevel) {
     const sumW2 = wi3.reduce((s,w)=>s+w,0);
     const sumW3 = wi2.reduce((s,w)=>s+w*w*w,0);
     const ddL = 0.5*sumW2 - sumW3/sw2 + 0.5*(sumW2*sumW2)/(sw2*sw2);
-    if (Math.abs(ddL)<1e-15) break;
+    // Stopping rules relative to the scale of the variances (ddL is in 1/variance^2, the step in variance units).
+    // They were absolute (1e-15, 1e-10): with means in large units the loop stopped before its first step and the
+    // DerSimonian-Laird start was reported as REML. Test: hub/shared/tests/unit/rbug-mapriors-quick-reml-units.test.mjs.
+    const vScale = vi.reduce((s,v)=>s+v,0)/k + tau2;
+    if (!(Math.abs(ddL)*vScale*vScale > 1e-15)) break;
     tau2 = Math.max(0, tau2 + dL/ddL);
-    if (Math.abs(dL/ddL)<1e-10) break;
+    if (Math.abs(dL/ddL) < 1e-10*vScale) break;
   }
 
   const wi_f = vi.map(v=>1/(v+tau2));
@@ -2071,6 +2075,21 @@ function runPDC() {
 // ============================================================
 // Phase 2: OC Simulation — slider helpers
 // ============================================================
+// Continuous endpoints: one unit of the sliders follows the outcome's own scale, the 1, 2 or 5 times a power of ten
+// nearest to half the patient SD (1 for the UC example), so an outcome in the tens or hundreds is not cut to -10..10 for the control mean
+// and -2..2 for the effect. With powers of ten alone an SD of 6 kept the unit 1, and an effect of half an SD was out of
+// reach. Binary endpoints keep rate / log-OR.
+function ocPatientSD() { return Math.sqrt(studies.reduce((s, st) => s + st.sd * st.sd, 0) / studies.length); }
+function ocScale() {
+  if (!mapResult || mapResult.type === 'binary') return 1;
+  const l = Math.log10(ocPatientSD() / 2), e = Math.floor(l);
+  const m = [1, 2, 5, 10].reduce((a, b) => Math.abs(Math.log10(b) - (l - e)) < Math.abs(Math.log10(a) - (l - e)) ? b : a);
+  const s = Number(m + 'e' + e);
+  return isFinite(s) && s > 0 ? s : 1;
+}
+function ocFixed(x, decimalsAtScale1) {
+  return x.toFixed(Math.min(20, Math.max(0, decimalsAtScale1 - Math.floor(Math.log10(ocScale()) + 1e-9))));
+}
 function updateOCSliders() {
   const isBin = mapResult && mapResult.type === 'binary';
   const ctrlVal = parseInt(document.getElementById('ocTrueCtrl').value);
@@ -2081,8 +2100,8 @@ function updateOCSliders() {
     document.getElementById('ocTrueEffVal').textContent = (effVal / 100).toFixed(2);
   } else {
     // For continuous, reinterpret slider ranges
-    document.getElementById('ocTrueCtrlVal').textContent = (ctrlVal / 10).toFixed(1);
-    document.getElementById('ocTrueEffVal').textContent = (effVal / 100).toFixed(2);
+    document.getElementById('ocTrueCtrlVal').textContent = ocFixed(ctrlVal / 10 * ocScale(), 1);
+    document.getElementById('ocTrueEffVal').textContent = ocFixed(effVal / 100 * ocScale(), 2);
   }
 }
 
@@ -2109,9 +2128,10 @@ function configureOCSliders() {
     document.getElementById('pdcObserved').value = r.p_hat.toFixed(2);
   } else {
     document.getElementById('ocTrueCtrlLabel').textContent = 'True control mean:';
-    document.getElementById('ocTrueCtrl').min = -100;
-    document.getElementById('ocTrueCtrl').max = 100;
-    document.getElementById('ocTrueCtrl').value = Math.round(r.mu * 10);
+    const ctrlPos = Math.round(r.mu / ocScale() * 10);   // the historical mean must lie inside the slider's range
+    document.getElementById('ocTrueCtrl').min = Math.min(-100, ctrlPos - 100);
+    document.getElementById('ocTrueCtrl').max = Math.max(100, ctrlPos + 100);
+    document.getElementById('ocTrueCtrl').value = ctrlPos;
 
     document.getElementById('ocTrueEffLabel').textContent = 'True treatment effect (mean diff):';
     document.getElementById('ocTrueEff').min = -200;
@@ -2119,10 +2139,10 @@ function configureOCSliders() {
     document.getElementById('ocTrueEff').value = -50;
 
     document.getElementById('pdcInputLabel').textContent = 'Observed mean:';
-    document.getElementById('pdcObserved').min = -999;
-    document.getElementById('pdcObserved').max = 999;
-    document.getElementById('pdcObserved').step = 0.1;
-    document.getElementById('pdcObserved').value = r.mu.toFixed(1);
+    document.getElementById('pdcObserved').removeAttribute('min');
+    document.getElementById('pdcObserved').removeAttribute('max');
+    document.getElementById('pdcObserved').step = ocScale() === 1 ? 0.1 : 'any';
+    document.getElementById('pdcObserved').value = ocFixed(r.mu, 1);
   }
   updateOCSliders();
 }
@@ -2151,8 +2171,8 @@ function runOCSimulation() {
     trueCtrl = parseInt(document.getElementById('ocTrueCtrl').value) / 100;
     trueEffect = parseInt(document.getElementById('ocTrueEff').value) / 100; // log-OR
   } else {
-    trueCtrl = parseInt(document.getElementById('ocTrueCtrl').value) / 10;
-    trueEffect = parseInt(document.getElementById('ocTrueEff').value) / 100;
+    trueCtrl = parseInt(document.getElementById('ocTrueCtrl').value) / 10 * ocScale();
+    trueEffect = parseInt(document.getElementById('ocTrueEff').value) / 100 * ocScale();
   }
 
   document.getElementById('ocProgress').style.display = 'block';
@@ -2300,8 +2320,9 @@ function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, thresh
 }
 
 function runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrlMean, trueDelta, r, threshold, lowerBetter = true) {
-  // Average SD from historical data
-  const avgSD = Math.sqrt(r.vi.reduce((a, b) => a + b, 0) / r.k * (studies.reduce((s, st) => s + st.n, 0) / r.k));
+  // Patient SD of the historical studies, as in the ESS (root mean SD^2). It was sqrt(mean(SD^2 / n) * mean(n)),
+  // which exceeds the SD whenever the studies differ in size (four studies with SD 88 gave 191).
+  const avgSD = ocPatientSD();
 
   // Generate data
   let sumCtrl = 0, sumTrt = 0;
@@ -2393,10 +2414,10 @@ function finishOC(results) {
   const coverage_v = results.vague.reduce((s, r) => s + r.covers, 0) / nSim * 100;
 
   // The settings the run started with (runOCSimulation); results without them read the current controls.
-  const settings = results.settings || { trueEffect: parseInt(document.getElementById('ocTrueEff').value) / 100, lowerBetter: ocLowerBetter() };
+  const settings = results.settings || { trueEffect: parseInt(document.getElementById('ocTrueEff').value) / 100 * ocScale(), lowerBetter: ocLowerBetter() };
   const trueEff = settings.trueEffect;
   const lowerBetter = settings.lowerBetter;
-  const isNull = Math.abs(trueEff) < 0.001;
+  const isNull = trueEff === 0;
 
   // Compute bias = mean estimate - true effect
   const bias_map = meanEst_map - trueEff;
@@ -2406,7 +2427,7 @@ function finishOC(results) {
   let html = `<table class="oc-table">
     <thead><tr><th>Metric</th><th>MAP Prior</th><th>Vague Prior</th></tr></thead>
     <tbody>
-      <tr><td>${isNull ? 'Type I Error' : 'Power'} (at effect=${trueEff.toFixed(2)}; ${lowerBetter ? 'lower' : 'higher'} is better)</td>
+      <tr><td>${isNull ? 'Type I Error' : 'Power'} (at effect=${ocFixed(trueEff, 2)}; ${lowerBetter ? 'lower' : 'higher'} is better)</td>
           <td>${power_map.toFixed(1)}%</td><td>${power_v.toFixed(1)}%</td></tr>
       <tr><td>Bias</td><td>${bias_map.toFixed(4)}</td><td>${bias_v.toFixed(4)}</td></tr>
       <tr><td>Mean Estimate</td><td>${meanEst_map.toFixed(4)}</td><td>${meanEst_v.toFixed(4)}</td></tr>
@@ -2443,13 +2464,13 @@ function runPowerCurve() {
   if (isBin) {
     trueCtrl = parseInt(document.getElementById('ocTrueCtrl').value) / 100;
   } else {
-    trueCtrl = parseInt(document.getElementById('ocTrueCtrl').value) / 10;
+    trueCtrl = parseInt(document.getElementById('ocTrueCtrl').value) / 10 * ocScale();
   }
 
   // Effect size range
   const effectPts = [];
   const nPts = 15;
-  const effMin = -1.5, effMax = 1.5;
+  const effMin = -1.5 * ocScale(), effMax = 1.5 * ocScale();
   for (let i = 0; i <= nPts; i++) {
     effectPts.push(effMin + (effMax - effMin) * i / nPts);
   }
@@ -2555,7 +2576,7 @@ function finishPowerCurve(effects, powerMap, powerVague) {
 
   // X-axis labels
   for (let i = 0; i < effects.length; i += 3) {
-    svg += `<text x="${xScale(effects[i])}" y="${H - 5}" text-anchor="middle" font-size="9" fill="var(--text-muted)">${effects[i].toFixed(1)}</text>`;
+    svg += `<text x="${xScale(effects[i])}" y="${H - 5}" text-anchor="middle" font-size="9" fill="var(--text-muted)">${ocFixed(effects[i], 1)}</text>`;
   }
   // X-axis title
   const xLabel = mapResult.type === 'binary' ? 'True Treatment Effect (log-OR)' : 'True Treatment Effect (Mean Diff)';
@@ -3752,6 +3773,27 @@ function chi2CDF(x, df) { return chi2Tails(x, df).p; }
 
 // Enhanced runPDC with multiple diagnostic measures
 const _origRunPDC = runPDC;
+// Prior predictive distribution of x events in n patients when logit(rate) ~ N(mu, se^2): two-sided tail probability
+// 2 min(P(X <= x), P(X >= x)) and the standardized residual of x / n. Simpson's rule over mu +/- 9 se.
+function pdcBinaryPredictive(mu, se, x, n) {
+  const G = 1200, lnC = new Float64Array(n + 1);
+  for (let j = 1; j <= n; j++) lnC[j] = lnC[j - 1] + Math.log(n - j + 1) - Math.log(j);
+  let le = 0, ge = 0, m1 = 0, m2 = 0, sampling = 0, total = 0;
+  for (let i = 0; i <= G; i++) {
+    const z = -9 + 18 * i / G, th = mu + se * z;
+    const w = (i === 0 || i === G ? 1 : i % 2 ? 4 : 2) * Math.exp(-0.5 * z * z);
+    const lp = -Math.log1p(Math.exp(-th)), lq = -Math.log1p(Math.exp(th)), p = Math.exp(lp);
+    let lo = 0, hi = 0;
+    for (let j = 0; j <= n; j++) {
+      const d = Math.exp(lnC[j] + (j ? j * lp : 0) + (n - j ? (n - j) * lq : 0));
+      if (j <= x) lo += d;
+      if (j >= x) hi += d;
+    }
+    total += w; le += w * lo; ge += w * hi; m1 += w * p; m2 += w * p * p; sampling += w * p * (1 - p);
+  }
+  const mean = m1 / total, sd = Math.sqrt(Math.max(0, m2 / total - mean * mean) + sampling / total / n);
+  return { tail: Math.min(1, 2 * Math.min(le, ge) / total), resid: (x / n - mean) / sd };
+}
 function runPDC() {
   if (!mapResult) return;
   const r = mapResult;
@@ -3761,6 +3803,7 @@ function runPDC() {
   if (!isFinite(obsRaw)) return;
 
   const newN = parseInt(document.getElementById('pdcNewN').value) || 50;
+  if (newN < 1) { document.getElementById('pdcContent').textContent = 'Not checked: the new trial needs at least 1 patient.'; return; }
 
   let obs_logit, obs_display;
   if (isBin) {
@@ -3772,28 +3815,13 @@ function runPDC() {
     obs_display = obsRaw.toFixed(3);
   }
 
-  // ---- Diagnostic 1: Tail probability ----
-  const dev = Math.abs(obs_logit - r.map_mu);
-  const tailProb = 2 * (1 - normalCDF(dev / r.map_se));
-
-  // ---- Diagnostic 2: Box's conflict measure ----
-  // Box (1980): -2 * [log p(y_new | MAP) - log p(y_new | vague)]
-  // For normal priors: difference in log-likelihoods
-  const logLik_MAP = -0.5 * Math.log(2 * Math.PI * r.map_var) - 0.5 * (obs_logit - r.map_mu) ** 2 / r.map_var;
-  const vague_var = isBin ? 100 : parseFloat(r.vague_se) ** 2;
-  const logLik_vague = -0.5 * Math.log(2 * Math.PI * vague_var) - 0.5 * (obs_logit - r.vague_mu) ** 2 / vague_var;
-  const boxMeasure = -2 * (logLik_MAP - logLik_vague);
-  // Positive Box measure = MAP fits worse than vague -> conflict
-
-  // ---- Diagnostic 3: Bayesian p-value (calibrated) ----
-  // P(|T(y_rep)| >= |T(y_obs)|) where T = standardized residual
-  const standardizedResid = (obs_logit - r.map_mu) / r.map_se;
-  const bayesPval = 2 * (1 - normalCDF(Math.abs(standardizedResid)));
-
-  // ---- Diagnostic 4: Posterior borrowing weight ----
+  // The observed value is an ESTIMATE from newN patients, so every diagnostic below refers to the prior PREDICTIVE
+  // distribution of that estimate (Box 1980): between-trial spread of the MAP prior plus sampling error. Comparing the
+  // estimate with the MAP prior alone called 4 events in 10 patients a strong conflict with a historical rate of 18%.
   // Under a mixture model: what posterior weight would the MAP component get?
   // P(MAP | data) proportional to w * N(obs | MAP_mu, MAP_var + se_new^2)
   // P(vague | data) proportional to (1-w) * N(obs | vague_mu, vague_var + se_new^2)
+  const vague_var = isBin ? 100 : parseFloat(r.vague_se) ** 2;
   let se_new_sq;
   if (isBin) {
     const p = Math.max(0.01, Math.min(0.99, obsRaw));
@@ -3804,6 +3832,17 @@ function runPDC() {
   }
   const lik_map = normalPDF(obs_logit, r.map_mu, Math.sqrt(r.map_var + se_new_sq));
   const lik_vague = normalPDF(obs_logit, r.vague_mu, Math.sqrt(vague_var + se_new_sq));
+  const pred_se = Math.sqrt(r.map_var + se_new_sq);
+  const dev = Math.abs(obs_logit - r.map_mu);
+
+  // ---- Tail probability (prior predictive, two-sided) and standardized residual ----
+  const pred = isBin && newN <= 10000 ? pdcBinaryPredictive(r.map_mu, r.map_se, Math.round(Math.max(0, Math.min(1, obsRaw)) * newN), newN)
+    : { tail: 2 * normalCDF(-dev / pred_se), resid: (obs_logit - r.map_mu) / pred_se };
+  const tailProb = pred.tail, bayesPval = pred.tail, standardizedResid = pred.resid;
+
+  // ---- Box's conflict measure: -2 [log m(y_new | MAP) - log m(y_new | vague)]; positive = MAP predicts worse ----
+  const minus2log = (m, v) => Math.log(v) + (obs_logit - m) ** 2 / v;   // up to a constant that cancels
+  const boxMeasure = minus2log(r.map_mu, r.map_var + se_new_sq) - minus2log(r.vague_mu, vague_var + se_new_sq);
   const postW_map = (r.w * lik_map) / (r.w * lik_map + (1 - r.w) * lik_vague);
 
   // Traffic light
@@ -3811,7 +3850,7 @@ function runPDC() {
   if (tailProb >= 0.20 && boxMeasure < 3) {
     lightClass = 'traffic-green';
     lightLabel = 'No Conflict';
-    lightDesc = 'The observed value is well within the MAP prior. All diagnostics agree: no evidence of prior-data conflict.';
+    lightDesc = 'The observed value is well within what the MAP prior predicts for ' + newN + ' patients. All diagnostics agree: no evidence of prior-data conflict.';
   } else if (tailProb >= 0.05 || (boxMeasure < 6 && tailProb >= 0.01)) {
     lightClass = 'traffic-yellow';
     lightLabel = 'Possible Conflict';
@@ -3831,7 +3870,7 @@ function runPDC() {
   html += '<tbody>';
   html += '<tr><td style="text-align:left">Tail Probability</td><td>' + (tailProb * 100).toFixed(2) + '%</td><td style="text-align:left">' + (tailProb >= 0.20 ? 'Consistent' : tailProb >= 0.05 ? 'Borderline' : '<strong>Conflict</strong>') + '</td></tr>';
   html += '<tr><td style="text-align:left">Box Conflict Measure</td><td>' + boxMeasure.toFixed(3) + '</td><td style="text-align:left">' + (boxMeasure < 3 ? 'Consistent (< 3)' : boxMeasure < 6 ? 'Borderline (3-6)' : '<strong>Conflict (&gt; 6)</strong>') + '</td></tr>';
-  html += '<tr><td style="text-align:left">Bayesian p-value</td><td>' + bayesPval.toFixed(4) + '</td><td style="text-align:left">' + (bayesPval >= 0.10 ? 'Consistent' : bayesPval >= 0.025 ? 'Borderline' : '<strong>Conflict</strong>') + '</td></tr>';
+  html += '<tr><td style="text-align:left">Bayesian p-value</td><td>' + bayesPval.toFixed(4) + '</td><td style="text-align:left">' + (bayesPval >= 0.20 ? 'Consistent' : bayesPval >= 0.05 ? 'Borderline' : '<strong>Conflict</strong>') + '</td></tr>';
   html += '<tr><td style="text-align:left">Standardized Residual</td><td>' + standardizedResid.toFixed(3) + '</td><td style="text-align:left">' + (Math.abs(standardizedResid) < 2 ? 'Within 2 SD' : Math.abs(standardizedResid) < 3 ? 'Marginal (2-3 SD)' : '<strong>Extreme (&gt;3 SD)</strong>') + '</td></tr>';
   html += '<tr><td style="text-align:left">Posterior MAP Weight</td><td>' + (postW_map * 100).toFixed(1) + '%</td><td style="text-align:left">' + (postW_map > 0.5 ? 'MAP dominates: data consistent' : '<strong>Vague dominates: data conflicts</strong>') + '</td></tr>';
   html += '</tbody></table>';
@@ -3850,14 +3889,14 @@ function runPDC() {
   html += '<span style="font-size:0.82rem;min-width:80px">Vague (' + ((1 - postW_map) * 100).toFixed(0) + '%)</span>';
   html += '</div></div>';
 
-  // Density overlay plot
+  // Density overlay plot: predictive distribution of the estimate from newN patients
   const W = 500, H_plot = 160;
   const margin = { left: 40, right: 20, top: 15, bottom: 25 };
   const pW = W - margin.left - margin.right;
   const pH_plot = H_plot - margin.top - margin.bottom;
 
-  const xMin = Math.min(r.map_mu - 4 * r.map_se, obs_logit - r.map_se);
-  const xMax = Math.max(r.map_mu + 4 * r.map_se, obs_logit + r.map_se);
+  const xMin = Math.min(r.map_mu - 4 * pred_se, obs_logit - pred_se);
+  const xMax = Math.max(r.map_mu + 4 * pred_se, obs_logit + pred_se);
   const nPts = 150;
   const dx = (xMax - xMin) / nPts;
   const xs = [], dens = [];
@@ -3865,7 +3904,7 @@ function runPDC() {
   for (let i = 0; i <= nPts; i++) {
     const x = xMin + i * dx;
     xs.push(x);
-    const d = normalPDF(x, r.map_mu, r.map_se);
+    const d = normalPDF(x, r.map_mu, pred_se);
     dens.push(d);
     if (d > yMaxD) yMaxD = d;
   }
@@ -4249,9 +4288,10 @@ function logdensity(m,c,x){if(m.family==='normal')return-.5*((x-c.m)/c.s)**2-Mat
 function dmix(m,x){if(m.family==='beta'&&(x<0||x>1))return 0;if(m.family==='beta'&&(x===0||x===1)){return m.comps.reduce((s,c)=>{let a=x===0?c.a:c.b,b=x===0?c.b:c.a;return s+(c.w===0?0:c.w*(a<1?Infinity:a===1?b:0));},0);}return m.comps.reduce((s,c)=>s+c.w*Math.exp(logdensity(m,c,x)),0);}
 function pmix(m,x){return m.comps.reduce((s,c)=>s+c.w*(m.family==='beta'?ibeta(x,c.a,c.b):cdf((x-c.m)/c.s)),0);}
 function qmix(m,p){if(!(p>=0&&p<=1))throw Error('Invalid probability');let lo=m.family==='beta'?0:Math.min(...m.comps.map(c=>c.m-40*c.s)),hi=m.family==='beta'?1:Math.max(...m.comps.map(c=>c.m+40*c.s));if(p===0)return m.family==='beta'?0:-Infinity;if(p===1)return m.family==='beta'?1:Infinity;let x=(lo+hi)/2;for(let i=0;i<160;i++){let err=pmix(m,x)-p;if(err>0)hi=x;else lo=x;if(Math.abs(err)<2e-15*Math.min(p,1-p))return x;let y=x-err/dmix(m,x);if(!(y>lo&&y<hi)||!Number.isFinite(y))y=(lo+hi)/2;if(y===x||hi-lo<2e-15*Math.max(1e-100,Math.abs(x)))return x;x=y;}return x;}
-function summary(m){let mean=0,s2=0;for(const c of m.comps){let u=m.family==='beta'?c.a/(c.a+c.b):c.m,v=m.family==='beta'?u*(1-u)/(c.a+c.b+1):c.s*c.s;mean+=c.w*u;s2+=c.w*(v+u*u);}return{mean,sd:Math.sqrt(Math.max(0,s2-mean*mean))};}
+function summary(m){ // variance about the mean (two passes): E[x^2]-E[x]^2 cancels when |mean|/SD is large (SD 0 at means near 1e9)
+ let mean=0,s2=0;const u=m.comps.map(c=>m.family==='beta'?c.a/(c.a+c.b):c.m);m.comps.forEach((c,i)=>{mean+=c.w*u[i];});m.comps.forEach((c,i)=>{let v=m.family==='beta'?u[i]*(1-u[i])/(c.a+c.b+1):c.s*c.s;s2+=c.w*(v+(u[i]-mean)**2);});return{mean,sd:Math.sqrt(Math.max(0,s2))};}
 function robustify(m,weight,mean,n=1,sigma=m.sigma){validate(m);if(!(weight>=0&&weight<=1&&n>0))throw Error('Invalid robustification');let c=m.family==='beta'?{w:weight,a:mean*(n+1),b:(1-mean)*(n+1)}:{w:weight,m:mean,s:sigma/Math.sqrt(n)};return validate({...m,comps:[...m.comps.map(c=>({...c,w:c.w*(1-weight)})),c]});}
-function postmix(m,data){validate(m);let logs=[],comps=m.comps.map(c=>{if(m.family==='beta'){let{r,n}=data;if(!(r>=0&&r<=n))throw Error('Invalid counts');logs.push(Math.log(c.w)+lbeta(c.a+r,c.b+n-r)-lbeta(c.a,c.b));return{w:0,a:c.a+r,b:c.b+n-r};}let n=data.n,sigma=data.sigma||m.sigma;if(!(n>=0&&sigma>0))throw Error('Invalid normal data');if(!n){logs.push(Math.log(c.w));return{...c};}let v=sigma*sigma/n,s2=1/(1/(c.s*c.s)+1/v);logs.push(Math.log(c.w)-.5*Math.log(c.s*c.s+v)-.5*(data.m-c.m)**2/(c.s*c.s+v));return{w:0,m:s2*(c.m/(c.s*c.s)+data.m/v),s:Math.sqrt(s2)};});let max=Math.max(...logs),z=logs.reduce((s,l)=>s+Math.exp(l-max),0);comps.forEach((c,i)=>c.w=Math.exp(logs[i]-max)/z);return{...m,comps};}
+function postmix(m,data){validate(m);let logs=[],comps=m.comps.map(c=>{if(m.family==='beta'){let{r,n}=data;if(!(r>=0&&r<=n))throw Error('Invalid counts');logs.push(Math.log(c.w)+lbeta(c.a+r,c.b+n-r)-lbeta(c.a,c.b));return{w:0,a:c.a+r,b:c.b+n-r};}let n=data.n,sigma=data.sigma||m.sigma;if(!(n>=0&&sigma>0))throw Error('Invalid normal data');if(n>0&&!Number.isFinite(data.m))throw Error('Invalid normal data: the sample mean is not a finite number');if(!n){logs.push(Math.log(c.w));return{...c};}let v=sigma*sigma/n,s2=1/(1/(c.s*c.s)+1/v);logs.push(Math.log(c.w)-.5*Math.log(c.s*c.s+v)-.5*(data.m-c.m)**2/(c.s*c.s+v));return{w:0,m:s2*(c.m/(c.s*c.s)+data.m/v),s:Math.sqrt(s2)};});let max=Math.max(...logs),z=logs.reduce((s,l)=>s+Math.exp(l-max),0);comps.forEach((c,i)=>c.w=Math.exp(logs[i]-max)/z);return{...m,comps};}
 const glCache=new Map();
 function gl(n){if(glCache.has(n))return glCache.get(n);let out=[];for(let i=1;i<=n;i++){let z=Math.cos(PI*(i-.25)/(n+.5)),pp;for(let j=0;j<30;j++){let p=1,q=0;for(let k=1;k<=n;k++){let t=q;q=p;p=((2*k-1)*z*q-(k-1)*t)/k;}pp=n*(z*p-q)/(z*z-1);let d=p/pp;z-=d;if(Math.abs(d)<2e-16)break;}out.push({x:z,w:2/((1-z*z)*pp*pp)});}out.sort((a,b)=>a.x-b.x);glCache.set(n,out);return out;}
 const ghCache=new Map();
@@ -4306,7 +4346,10 @@ function tauMedian(nodes,scale){
 }
 function posterior(c,n){let nodes=[],max=-Infinity,groups=[];if(c.family==='binomial'){for(const d of c.data){let g=groups.find(g=>g.r===d.r&&g.n===d.n);if(g)g.count++;else groups.push({...d,count:1});}}
  for(const v of gl(n)){let t=6*c.tauScale*(v.x+1),base=Math.log(v.w*6*c.tauScale)-.5*(t/c.tauScale)**2;
- if(c.family==='normal'){let precision=1/c.betaSD**2,h=c.betaMean/c.betaSD**2,ss=c.betaMean**2/c.betaSD**2,ll=0;for(const d of c.data){let vv=d.se*d.se+t*t;precision+=1/vv;h+=d.y/vv;ss+=d.y*d.y/vv;ll+=Math.log(vv);}let bv=1/precision,b=h*bv,logw=base-.5*(ll+Math.log(precision)+ss-h*h*bv);nodes.push({t,b,bv,s:Math.sqrt(t*t+bv),logw});max=Math.max(max,logw);}
+ if(c.family==='normal'){ // estimates and prior mean are taken about y0 (the mean estimate): ss-h*h*bv cancels when they are far from zero
+ let y0=0,far=0;for(const d of c.data){y0+=d.y/c.data.length;far=Math.max(far,d.se);}for(const d of c.data)far=Math.max(far,Math.abs(d.y-y0));
+ // only when the estimates sit more than 1000 scale units from zero, so that ordinary data keep the archived draws bit for bit
+ if(!(Math.abs(y0)>1000*Math.max(far,c.tauScale)))y0=0;let m0=c.betaMean-y0,precision=1/c.betaSD**2,h=m0/c.betaSD**2,ss=m0**2/c.betaSD**2,ll=0;for(const d of c.data){let vv=d.se*d.se+t*t,yc=d.y-y0;precision+=1/vv;h+=yc/vv;ss+=yc*yc/vv;ll+=Math.log(vv);}let bv=1/precision,b=y0+h*bv,logw=base-.5*(ll+Math.log(precision)+ss-h*h*bv);nodes.push({t,b,bv,s:Math.sqrt(t*t+bv),logw});max=Math.max(max,logw);}
  else {
  // Conditional beta density is log-concave (normal prior and log-concave
  // binomial-normal convolutions). Locate its mode and a 42-log-unit support
@@ -4330,7 +4373,10 @@ function conditional(g,y,density=false){let x=(2*y-g.left-g.right)/(g.right-g.le
 function latent(nodes,y,density=false){if(!nodes.groups)return nodes.reduce((s,v)=>s+v.w*(density?pdf((y-v.b)/v.s)/v.s:cdf((y-v.b)/v.s)),0);let sum=0;for(const g of nodes.groups){if(g.coeff){let v=0;for(const h of gh(16))v+=h.w*conditional(g,y-g.t*h.x,density);sum+=g.w*v;}else for(const v of g.nodes)sum+=v.w*(density?pdf((y-v.b)/v.s)/v.s:cdf((y-v.b)/v.s));}return sum;}
 function predCDF(nodes,x,binary){return latent(nodes,binary?logit(x):x);}
 function predQuantile(nodes,p,binary){let lo=Math.min(...nodes.filter(v=>v.w>1e-20).map(v=>v.b-10*v.s)),hi=Math.max(...nodes.filter(v=>v.w>1e-20).map(v=>v.b+10*v.s));for(let i=0;i<70;i++){let x=(lo+hi)/2,v=latent(nodes,x);if(v<p)lo=x;else hi=x;}let x=(lo+hi)/2;return binary?expit(x):x;}
-function describe(nodes,binary){let bm=0,bs=0,tm=0,mean=0,second=0;for(const v of nodes){bm+=v.w*v.b;bs+=v.w*(v.b*v.b+v.bv);tm+=v.w*v.t;if(binary){let oldM=-1,oldS=-1,m=0,s=0;for(const n of [32,64,128,256]){m=0;s=0;for(const h of gh(n)){let p=expit(v.b+v.s*h.x);m+=h.w*p;s+=h.w*p*p;}if(Math.max(Math.abs(m-oldM),Math.abs(s-oldS))<1e-12)break;oldM=m;oldS=s;}mean+=v.w*m;second+=v.w*s;}else{mean+=v.w*v.b;second+=v.w*(v.b*v.b+v.s*v.s);}}return{predictive:{mean,sd:Math.sqrt(Math.max(0,second-mean*mean)),q2_5:predQuantile(nodes,.025,binary),q50:predQuantile(nodes,.5,binary),q97_5:predQuantile(nodes,.975,binary)},beta:{mean:bm,sd:Math.sqrt(Math.max(0,bs-bm*bm))},tau:{mean:tm}};}
+function describe(nodes,binary){let bm=0,bs=0,tm=0,mean=0,second=0;for(const v of nodes){bm+=v.w*v.b;bs+=v.w*(v.b*v.b+v.bv);tm+=v.w*v.t;if(binary){let oldM=-1,oldS=-1,m=0,s=0;for(const n of [32,64,128,256]){m=0;s=0;for(const h of gh(n)){let p=expit(v.b+v.s*h.x);m+=h.w*p;s+=h.w*p*p;}if(Math.max(Math.abs(m-oldM),Math.abs(s-oldS))<1e-12)break;oldM=m;oldS=s;}mean+=v.w*m;second+=v.w*s;}else{mean+=v.w*v.b;}}
+ // second moments about the mean (second pass), see summary(); the binary scale is [0, 1] and keeps the direct form
+ let bs2=0;for(const v of nodes)bs2+=v.w*(v.bv+(v.b-bm)**2);if(binary)second-=mean*mean;else{second=0;for(const v of nodes)second+=v.w*(v.s*v.s+(v.b-mean)**2);}
+ return{predictive:{mean,sd:Math.sqrt(Math.max(0,second)),q2_5:predQuantile(nodes,.025,binary),q50:predQuantile(nodes,.5,binary),q97_5:predQuantile(nodes,.975,binary)},beta:{mean:bm,sd:Math.sqrt(Math.max(0,bs2))},tau:{mean:tm}};}
 function gMAP(options){const c=config(options),binary=c.family==='binomial';let previous,result,nodes,delta=Infinity,order=0;const tolerance=binary?1e-8:1e-10;for(const n of [32,64,128,256,512]){nodes=posterior(c,n);result=describe(nodes,binary);result.tau.median=tauMedian(nodes,c.tauScale);let values=[...Object.values(result.predictive),...Object.values(result.beta),result.tau.mean,result.tau.median];if(previous)delta=Math.max(...values.map((x,i)=>Math.abs(x-previous[i])/Math.max(1,Math.abs(x))));order=n;if(options.trace)console.log('quadrature',n,delta,result.predictive);if(delta<tolerance)break;previous=values;}
  result.convergence={converged:delta<tolerance,order,relativeChange:delta,tolerance,tauMedian:'integrated Legendre expansion of marginal density'};result.settings=c;
  let lo=predQuantile(nodes,.000001,binary),hi=predQuantile(nodes,.999999,binary);result.density=[];for(let i=0;i<=400;i++){let x=lo+(hi-lo)*i/400,y=binary?logit(x):x,d=latent(nodes,y,true)/(binary?x*(1-x):1);result.density.push({x,density:d});}
@@ -4485,7 +4531,7 @@ runMAP=function(){if(!studies.length)return;const weight=Number(document.getElem
 };
 function engineFormat(x){return Number(x).toPrecision(6);}
 function engineSummaryHTML(){let r=mapResult,E=MAPEngine,alpha=(1-r.confLevel)/2;let rows=[['Predictive (quadrature)',r.model.predictive.mean,r.model.predictive.sd,r.model.predictive.q2_5,r.model.predictive.q97_5],...[["MAP mixture",r.mixture],["Robust mixture",r.robustMixture]].map(([name,m])=>{let s=E.summary(m);return[name,s.mean,s.sd,E.qmix(m,alpha),E.qmix(m,1-alpha)];})];return '<p>RBesT-model posterior: beta ~ N('+r.settings.betaMean+', '+r.settings.betaSD+'²); tau ~ HalfNormal('+r.settings.tauScale+'). Vague weight '+r.w_vague+'.</p><table class="dt"><tr><th>Distribution (response scale)</th><th>Mean</th><th>SD</th><th>Lower</th><th>Upper</th></tr>'+rows.map(row=>'<tr>'+row.map((x,i)=>'<td>'+(i?engineFormat(x):x)+'</td>').join('')+'</tr>').join('')+'</table><p>Quadrature row: 95% interval; mixture rows: '+(100*r.confLevel)+'% intervals. beta posterior mean / SD: '+engineFormat(r.model.beta.mean)+' / '+engineFormat(r.model.beta.sd)+'; tau mean / median: '+engineFormat(r.model.tau.mean)+' / '+engineFormat(r.model.tau.median)+'. Quadrature '+(r.model.convergence.converged?'converged':'NOT converged')+' at order '+r.model.convergence.order+' (change '+r.model.convergence.relativeChange+').</p>';}
-function engineESSHTML(){let r=mapResult,E=MAPEngine;return '<table class="dt"><tr><th>Mixture</th><th>Moment</th><th>Morita*</th><th>ELIR*</th></tr>'+[['MAP',r.mixture],['Robust',r.robustMixture]].map(([name,m])=>'<tr><td>'+name+'</td>'+['moment','morita','elir'].map(method=>'<td>'+engineFormat(E.ess(m,method))+'</td>').join('')+'</tr>').join('')+'</table><p>* Morita (s = 100) and ELIR follow the RBesT 1.12-0 ess() definitions. Moment ESS drives the supplementary sample-size calculation.</p>';}
+function engineESSHTML(){let r=mapResult,E=MAPEngine;return '<table class="dt"><tr><th>Mixture</th><th>Moment</th><th>Morita*</th><th>ELIR*</th></tr>'+[['MAP',r.mixture],['Robust',r.robustMixture]].map(([name,m])=>'<tr><td>'+name+'</td>'+['moment','morita','elir'].map(method=>'<td>'+engineFormat(E.ess(m,method))+'</td>').join('')+'</tr>').join('')+'</table><p>* Morita (s = 100) and ELIR follow the RBesT 1.12-0 ess() definitions. Moment ESS drives the supplementary sample-size calculation. The mixture is fitted by a port of RBesT\'s EM (automixfit), which, like RBesT, can stop on a different path when the draws are in a different order; Morita ESS usually changed by less than 1% between orders, but by 47% (166 against 243) in one test set where another order led to 4 components instead of 2.</p>';}
 function engineDensityPlot(){const E=MAPEngine,r=mapResult,binary=r.type==='binary',lo=binary?.001:E.qmix(r.robustMixture,.001),hi=binary?.999:E.qmix(r.robustMixture,.999),points=[];let ymax=0;for(let i=0;i<=300;i++){let x=lo+(hi-lo)*i/300,a=E.dmix(r.mixture,x),b=E.dmix(r.robustMixture,x);points.push({x,a,b});ymax=Math.max(ymax,a,b);}let path=key=>points.map((p,i)=>(i?'L':'M')+(40+620*(p.x-lo)/(hi-lo)).toFixed(2)+' '+(230-210*p[key]/ymax).toFixed(2)).join(' ');document.getElementById('densityPlot').innerHTML='<svg viewBox="0 0 700 265" role="img" aria-label="MAP and robust mixture densities on the response scale"><path d="'+path('a')+'" fill="none" stroke="var(--map-color)" stroke-width="2"/><path d="'+path('b')+'" fill="none" stroke="var(--robust-color)" stroke-width="2"/><text x="40" y="255" fill="currentColor">'+engineFormat(lo)+'</text><text x="570" y="255" fill="currentColor">'+engineFormat(hi)+'</text></svg>';document.getElementById('densityLegend').innerHTML='Blue: fitted MAP ('+r.mixture.fit.K+' components); orange: robust mixture. Response scale.';}
 renderResultsAll=function(){if(!mapResult?.engine){quickRenderResultsAll();return;}const r=mapResult;document.getElementById('results').style.display='block';document.getElementById('metricsGrid').innerHTML=engineSummaryHTML();engineDensityPlot();
  // Preserve the study forest, then replace its MAP/robust bands with exact

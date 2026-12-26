@@ -376,6 +376,7 @@
     </main>
   </div>
 
+  <script src="../shared/save-notice.js"></script>
   <script>
     (function () {
       const STORAGE_KEY = "evidence-board-state-v1";
@@ -416,14 +417,14 @@
           // V11-E08 — guard against null / non-object payloads (JSON.parse('null')
           // is a valid value); accessing .entries on null throws TypeError.
           if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { entries: SEED.map(e => ({ ...e })) };
-          return { entries: Array.isArray(parsed.entries) ? parsed.entries : SEED.map(e => ({ ...e })) };
+          return { entries: Array.isArray(parsed.entries) ? parsed.entries.filter(e => e && typeof e === "object") : SEED.map(e => ({ ...e })) };
         } catch (error) {
           return { entries: SEED.map(e => ({ ...e })) };
         }
       }
 
       function saveState() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        AlmSaveNotice.save(STORAGE_KEY, JSON.stringify(state));
       }
 
       function persistAndRender() {
@@ -533,14 +534,17 @@
             editor.querySelector('[data-edit="action"]').value = entry.action || "";
             article.appendChild(editor);
             editor.querySelector('[data-edit="title"]').focus();
-            editor.querySelector('[data-edit-action="cancel"]').addEventListener("click", function () { editor.remove(); });
+            editor.querySelector('[data-edit-action="cancel"]').addEventListener("click", render);
             editor.querySelector('[data-edit-action="save"]').addEventListener("click", function () {
               const t = editor.querySelector('[data-edit="title"]').value.trim();
               const f = editor.querySelector('[data-edit="finding"]').value.trim();
               const a = editor.querySelector('[data-edit="action"]').value.trim();
-              if (t) entry.title = t;
-              if (f) entry.finding = f;
-              entry.action = a;
+              // Another tab may have saved since this editor opened: edit the note as it is now.
+              const current = state.entries.find((item) => item.id === entry.id) || entry;
+              if (!state.entries.includes(current)) state.entries.unshift(current);
+              if (t) current.title = t;
+              if (f) current.finding = f;
+              current.action = a;
               persistAndRender();
             });
           });
@@ -552,6 +556,10 @@
 
           notes.appendChild(article);
         });
+      }
+
+      function offerUndo(message, before) {
+        AlmUndo.offer(message, () => JSON.stringify(state.entries), () => { state.entries = before; persistAndRender(); });
       }
 
       noteForm.addEventListener("submit", function (event) {
@@ -579,8 +587,10 @@
       });
 
       document.getElementById("resetSeed").addEventListener("click", function () {
+        const before = state.entries;
         state.entries = SEED.map(e => ({ ...e }));
         persistAndRender();
+        offerUndo("Notes reset to the seed notes.", before);
       });
 
       searchInput.addEventListener("input", render);
@@ -603,6 +613,7 @@
         }
         const reader = new FileReader();
         reader.onload = function () {
+          const before = state.entries;
           try {
             const parsed = JSON.parse(String(reader.result || ""));
             // V11-E08 — null-guard before .entries access.
@@ -630,16 +641,25 @@
             // V9-E10 — non-blocking error surface; never fall back to alert().
             notifyError("That JSON file does not match the expected Evidence Board format.");
           } finally {
+            if (state.entries !== before) offerUndo("Board replaced by the imported file.", before);
             importJson.value = "";
           }
         };
         reader.readAsText(file);
       });
 
+      // Another tab saved: take its version, so the next save here does not undo its work.
+      window.addEventListener("storage", function (event) {
+        if (event.key !== STORAGE_KEY) return;
+        state = loadState();
+        if (!notes.querySelector(".inline-editor")) render();   // an open editor keeps its text
+      });
+
       render();
     })();
   </script>
   <script src="../shared/toast.js" defer></script>
+  <script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>

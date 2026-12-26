@@ -8,14 +8,14 @@ import io, sys, json
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 import numpy as np, pandas as pd
 from scipy import stats
+from mace_select import is_mace3
 from aact_kit import load_table, location_from_path
 
 ROOT = r'C:/Projects/glp1-doseresp-nma/glp1-obesity-mbnma'
 LOC = location_from_path(r'C:/Users/mahmo/AACT/20260601_pipe-delimited-export.zip')
 hrs = pd.read_csv(f'{ROOT}/survival_hrs.csv')
-PRIM = r'major adverse|mace|cardiovascular death|composite|first occurrence'
 sema = hrs[hrs.agent == 'semaglutide'].copy()
-sema = sema[sema.title.str.contains(PRIM, case=False, na=False) | True]  # keep primary-ish
+sema = sema[sema.title.map(is_mace3)]   # MACE trials only (the kidney-outcome trial NCT03819153 is not one)
 sema['lhr'] = np.log(sema.hr)
 sema['se'] = (np.log(sema.ci_upper_limit) - np.log(sema.ci_lower_limit)) / (2 * 1.959964)
 sema = sema[sema.se.notna() & (sema.se > 0)].drop_duplicates('nct_id').sort_values('se', ascending=False)

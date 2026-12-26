@@ -222,7 +222,7 @@
     <button type="button" id="btn-prisma" class="primary" title="Write counts to prisma-flow-v1">→ PRISMA Flow</button>
     <button type="button" id="btn-help" title="Keyboard shortcuts">?</button>
     <button type="button" id="btn-reset">Reset</button>
-    <input type="file" id="file-import" class="file-input-hidden" accept=".ris,.txt,.nbib,.csv,.json,application/json,text/csv" aria-label="File import">
+    <input type="file" id="file-import" class="file-input-hidden" accept=".ris,.txt,.nbib,.bib,.csv,.tsv,.json,application/json,text/csv" aria-label="File import">
   </div>
 
   <div class="workflow-strip" aria-label="Review workflow">
@@ -333,13 +333,13 @@
 
       <section class="panel">
         <h2>Local ML ranking</h2>
-        <p class="hint" style="margin-top:0">Label a few records with <kbd>i</kbd>/<kbd>e</kbd>, then train an in-browser classifier (TF-IDF + Naive Bayes, with class-balanced weighting) to rank the rest by predicted relevance. Retrain after each small batch for continuous active learning. 100% local, no key, reproducible.</p>
+        <p class="hint" style="margin-top:0">Label a few records with <kbd>i</kbd>/<kbd>e</kbd>, then train an in-browser classifier (TF-IDF + linear SVM, combined with a second SVM on latent semantic features, with class-balanced weighting) to rank the rest by predicted relevance. Above 20,000 records it uses a lighter Naive Bayes ranker instead, because the SVM ranker can freeze the browser at that size. Retrain after each small batch for continuous active learning. 100% local, no key, reproducible.</p>
 
         <label class="toggle"><input id="f-auto-rank" type="checkbox"> Retrain after each 10 new decisions</label>
         <div id="ml-status" style="margin-top:0.5rem;font-size:0.82rem;color:var(--muted)">Not trained yet.</div>
         <div id="ml-terms" style="margin-top:0.5rem;font-size:0.76rem"></div>
         <div id="ml-perf" style="margin-top:0.4rem;font-size:0.76rem;color:var(--muted)"></div>
-        <p class="hint" style="margin-top:0.5rem">Features: title/abstract unigrams + MeSH/keywords. Blind mode trains only on your labels; unblinded mode can use both reviewers. Scores are not calibrated probabilities. Cross-validation describes the labelled subset, not unseen-record recall. No automatic stopping or exclusion.</p>
+        <p class="hint" style="margin-top:0.5rem">Features: title/abstract/keyword single words and word pairs. Blind mode trains only on your labels; unblinded mode can use both reviewers. Scores are not calibrated probabilities. Cross-validation describes the labelled subset, not unseen-record recall. No automatic stopping or exclusion.</p>
       </section>
 
       <section class="panel">
@@ -449,6 +449,7 @@
   <script src="../shared/alm-auth-config.js"></script>
   <script src="../shared/alm-auth.js" defer></script>
   <script src="../shared/sr-collab-v1.js"></script>
+  <script src="../shared/citation-import.js"></script>
   <script src="workflow.js"></script>
   <script src="../shared/stop-screening.js"></script>
   <script src="../shared/rct-classifier-v1.js"></script>
@@ -563,15 +564,67 @@
         else seenDoi[d] = recs[i].id;
       }
       // live entries keep their ORIGINAL record index (oi) for survivor choice
+      // The numbers in a title, read whole and in order: "0.5" and ".5" are not "5", "2.0" is "2", "1,000" and "1 000" are "1000" ("D3 800" stays 3 and 800).
+      // A slash divides only a small proper fraction in lowest terms ("1/2", "3/16"): "5/160 mg" and "10/320 mg" keep both numbers, as do "100/25", "4/5 mg" against "8/10 mg"
+      // (4/5 is the only fraction that reads 0.8) and "3/6-month" against "6/12-month".
+      // Fractions read as their value ("½" and "1/2" are 0.5, "1½" is 1.5); "0,125" is a decimal (thousands never start with 0);
+      // a hyphen after a letter or digit ("D-3 800") starts neither a sign nor a thousands group; a minus after "≤", "≥" or "≈" is a sign.
+      // "~20" is about 20, not minus 20 (the sign marker is a private-use character that titles do not contain).
+      // A Roman numeral after "phase", "stage", "type", "grade" or "class" is always read as its number, so "phase III" is "phase 3" and
+      // "type I" is not "type II"; "type-II" and the one-character "Ⅱ" are "type II".
+      // mode "sep" reads "12/23" as the two numbers 12 and 23; mode "mixed" reads "1 1/2" and "1 ½" as 1.5.
+      // Two databases write one number in different ways, so some rules have a second reading, named by a letter in alt:
+      // "p" reads PubMed's "10(9)" and "10^9" as "109" (a superscript lost in Scopus);
+      // "t" keeps "2 100" as 2 and 100; "c" keeps "1,25" as 1 and 25; "s" reads "- 5" as minus 5; "h" reads the hyphen in "Omega-3" as a minus.
+      // A dash written for a minus ("–20", "‐20") is that minus, and "+/-" is "±". can collects the letters that apply to this title.
+      function titleNumbers(t, mode, alt, can) {
+        var s = String(t || "");
+        function frac(a, b) { var x = Number(a), y = Number(b), r; if (!(x < y && y <= 16)) return false; while (y) { r = x % y; x = y; y = r; } return x === 1; }
+        function use(flag, re) { var hit = re.test(s); if (hit && can && can.indexOf(flag) < 0) can.push(flag); return hit && String(alt || "").indexOf(flag) >= 0; }
+        s = s.replace(/[\u2160-\u217f]/g, function (x) { return x.normalize("NFKC"); }).replace(/\b((?:phase|stage|type|grade|class)(?:\s+|\s?-\s?))([ivx]+[ab]?(?:\s?[\/-]\s?[ivx]+[ab]?)*)(?![\p{L}\d])/giu, function (m, w, r) {
+          var ok = true, out = r.replace(/[ivx]+/gi, function (x) { var v = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"].indexOf(x.toLowerCase()) + 1; if (!v) ok = false; return String(v); });
+          return ok ? w + out : m;
+        });
+        if (mode === "mixed") s = s.replace(/(?<![\d.,\/])(\d{1,3})\s+(\d{1,3})[\/⁄](\d{1,3})(?![\d.,\/])/g, function (m, w, a, b) { return frac(a, b) ? String(Number(w) + Number(a) / Number(b)) : m; });
+        s = s.replace(mode === "mixed" ? /(?:(\d)\s?)?([¼-¾⅐-⅞])/g : /(\d)?([¼-¾⅐-⅞])/g, function (m, d, f) { var p = f.normalize("NFKC").split("⁄"), v = Number(p[0]) / Number(p[1]); return String(d ? Number(d) + v : v); })
+          .normalize("NFKC").replace(/[‐-―−]/g, "-").replace(/\+ ?\/ ?-/g, "±");
+        if (use("p", /(?<![\d.,])10(?:\^\(?|\(\^?)-?\d{1,2}/)) s = s.replace(/(?<![\d.,])10(?:\^\(?|\(\^?)(-?\d{1,2})\)?/g, "10$1");
+        s = s.replace(/(?<![\d.,\/])(\d{1,3})[\/⁄](\d{1,3})(?![\d.,\/])/g, function (m, a, b) { return mode !== "sep" && frac(a, b) ? String(Number(a) / Number(b)) : m; })
+          .replace(/(?<![\d.,])0,(?=\d)/g, "0.").replace(/(\d),(?=\d{3}\b)/g, "$1");
+        if (!use("t", /(?<![\p{L}\d.,])(?<![\p{L}\d]-)\d{1,3}[    ]\d{3}\b/u)) s = s.replace(/(?<![\p{L}\d.,])(?<![\p{L}\d]-)(\d{1,3})[    ](?=\d{3}\b)/gu, "$1");
+        if (!use("c", /\d,\d{1,2}(?!\d)/)) s = s.replace(/(\d),(?=\d{1,2}(?!\d))/g, "$1.");
+        if (use("h", /\p{L}-[.·]?\d/u)) s = s.replace(/(?<=\p{L})-(?=[.·]?\d)/gu, " ");
+        s = use("s", /(?:^|[\s(\[\/:;=<>~≈≤≥])-[  ][.·]?\d/) ? s.replace(/(^|[\s(\[\/:;=<>~≈≤≥])-[  ]?(?=[.·]?\d)/g, "$1") : s.replace(/(^|[\s(\[\/:;=<>~≈≤≥])-(?=[.·]?\d)/g, "$1");
+        return (s.match(/?\d*[.·]?\d+/g) || [])
+          .map(function (x) { return (x[0] === "" ? -1 : 1) * Number(x.replace("", "").replace("·", ".")); }).join(",");
+      }
+      // Every reading of a title's numbers. Two titles count as having different numbers only when
+      // no reading agrees, so an ambiguous slash, spacing, dash or notation keeps main's merge.
+      function titleNumberKeys(t) {
+        var can = [], keys = [titleNumbers(t, "", "", can)], m;
+        if (!keys[0]) return [];
+        if (/[\/⁄／¼-¾⅐-⅞]/.test(t)) keys.push(titleNumbers(t, "sep"), titleNumbers(t, "mixed"));
+        for (m = 1; m < (1 << can.length); m++) keys.push(titleNumbers(t, "", can.filter(function (f, n) { return m >> n & 1; }).join("")));
+        return keys.filter(function (k, n) { return keys.indexOf(k) === n; });
+      }
+      function numbersDiffer(a, b) {
+        return a.length > 0 && b.length > 0 && !a.some(function (k) { return b.indexOf(k) >= 0; });
+      }
       var live = [];
       for (i = 0; i < recs.length; i++) if (!recs[i].dup) {
         var nt = normTitle(recs[i].title);
-        live.push({ r: recs[i], oi: i, nt: nt, t: trigrams(nt), toks: nt ? nt.split(" ") : [] });
+        live.push({ r: recs[i], oi: i, nt: nt, t: trigrams(nt), toks: nt ? nt.split(" ") : [],
+          nums: titleNumberKeys(recs[i].title) });
       }
       function tryMerge(a, b) {
         info.comparisons++;
         if (a.r.dup || b.r.dup) return;
         if (!a.t.size || !b.t.size) return;
+        // Titles that differ in their numbers name different papers or trials ("CRASH-2" vs
+        // "CRASH-3", "type 1" vs "type 2", "12-month" vs "24-month"); a duplicate flag would
+        // drop one from screening, and the same author and year is common for such reports.
+        // A title that lost its numbers (truncated) can still match on the other fields.
+        if (numbersDiffer(a.nums, b.nums)) return;
         var jac = jaccard(a.t, b.t), merge = false;
         if (jac >= DEDUP_T_STRICT) merge = true;
         else if (!bruteOnly && jac >= DEDUP_T_ASSIST) {
@@ -720,14 +773,79 @@
       }
       out.push(cur); return out;
     }
+    // Tab-delimited exports (Web of Science savedrecs.txt, Excel "Text (Tab delimited)"): cells split
+    // on tabs. A cell that starts with a quote is a quoted cell (Excel): it may hold tabs, line breaks
+    // and doubled quotes. If a quote is never closed, fall back to one record per line.
+    function tsvRows(text) {
+      var t = String(text).replace(/^\uFEFF/, ""), rows = [], row = [], cur = "", inQ = false, cellStart = true, i, ch, line = 1, qLine = 0, qAt = 0, nx, nl;
+      for (i = 0; i < t.length; i++) {
+        ch = t.charAt(i);
+        if (ch === "\n" || (ch === "\r" && t.charAt(i + 1) !== "\n")) line++;
+        if (inQ) {
+          if (ch === '"') {
+            if (t.charAt(i + 1) === '"') { cur += '"'; i++; }
+            else {
+              inQ = false;
+              nx = t.charAt(i + 1);
+              // A quoted cell ends at a tab, a line end or the file end. Text after the closing quote
+              // means it was not a quoted cell. On one line (a title that starts with a quoted word)
+              // the cell is read as written. Across lines it is a lost closing quote: the lines after
+              // it cannot be told apart from records, so the import is refused (nothing is added).
+              if (nx !== "" && nx !== "\t" && nx !== "\n" && nx !== "\r") {
+                nl = t.slice(qAt, i).search(/[\r\n]/);
+                if (nl >= 0) throw new Error("tab-delimited file: the quote opened on line " + qLine + " does not close its cell; fix the file and import it again.");
+                cur = t.slice(qAt, i + 1);
+              }
+            }
+          }
+          else cur += ch;
+        } else if (ch === '"' && cellStart) { inQ = true; cellStart = false; qLine = line; qAt = i; }
+        else if (ch === "\t") { row.push(cur); cur = ""; cellStart = true; }
+        else if (ch === "\n" || ch === "\r") {
+          if (ch === "\r" && t.charAt(i + 1) === "\n") { i++; line++; }
+          row.push(cur); rows.push(row); row = []; cur = ""; cellStart = true;
+        } else { cur += ch; cellStart = false; }
+      }
+      // An unclosed quote leaves the rest of the file unreadable: refuse the import (nothing is added)
+      // rather than split it into lines and invent records.
+      if (inQ) throw new Error("tab-delimited file: the quote opened on line " + qLine + " is never closed; fix the file and import it again.");
+      if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+      return rows.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
+    }
+    function isTabDelimited(text) {
+      var first = String(text).replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0];
+      return first.split("\t").length > 1 && first.split("\t").length > first.split(",").length;
+    }
+    // PubMed's CSV writes authors as "McMurray JJV, Solomon SD, Langkilde AM; DAPA-HF Trial Committees and
+    // Investigators.": commas between authors, each a surname followed by initials, any group author after a
+    // semicolon (kept whole), and a full stop that ends the cell. Other files keep "Surname, Given" inside one author.
+    function splitAuthorCell(s) {
+      var person = /^\S.*\s\p{Lu}{1,4}(?: (?:Jr|Sr|2nd|3rd|4th|II|III|IV))?$/u;
+      function people(list) { return list.length > 0 && list.every(function (p) { return person.test(p); }); }
+      var segs = String(s || "").trim().replace(/\.$/, "").split(/\s*;\s*/).filter(Boolean);
+      var first = segs.length ? segs[0].split(/\s*,\s*/) : [];
+      if (!people(first) || (first.length < 2 && !/\.\s*$/.test(s))) return splitAuthors(s);
+      return segs.slice(1).reduce(function (out, seg) {
+        var more = seg.split(/ and |&/).map(function (p) { return p.trim(); });
+        return out.concat(people(more) ? more : [seg]);
+      }, first);
+    }
     function parseCSVRecords(text) {
-      var lines = W.csvRows(text);
+      var CI = window.AlmCitationImport, N = CI.CSV_NAMES;
+      // Excel in many countries saves "CSV" with semicolons, and some tools with tabs.
+      var delim = CI.csvDelimiter(text);
+      var lines = delim === "\t" || (delim === "," && isTabDelimited(text)) ? tsvRows(text) : W.csvRows(text, delim);
       if (!lines.length) return [];
       var header = lines[0].map(function (h) { return h.trim().toLowerCase(); });
       function idx(names) { for (var n = 0; n < names.length; n++) { var i = header.indexOf(names[n]); if (i >= 0) return i; } return -1; }
-      var iT = idx(["title", "ti"]), iA = idx(["abstract", "ab"]), iAu = idx(["authors", "author", "au"]),
-        iY = idx(["year", "py", "pubyear", "publication year"]), iJ = idx(["journal", "source", "jo", "publication"]),
-        iD = idx(["doi"]), iId = idx(["id", "record id", "key", "refid"]), iP = idx(["pmid"]), iK = idx(["keywords", "kw"]);
+      // CSV_NAMES covers generic files plus Scopus, PubMed, Covidence and Zotero; added here are the Web of
+      // Science field codes (SO, DI, PM, UT, DE) and Scopus' "PubMed ID" and "Author Keywords".
+      // Scopus also has a "Source" column that always reads "Scopus", and in Web of Science "ID" is
+      // Keywords Plus, so "source title" and "ut" are tried before "source" and "id".
+      var iT = idx(N.title), iA = idx(N.abstract), iAu = idx(N.authors),
+        iY = idx(N.year), iJ = idx(N.journal.concat("so")),
+        iD = idx(["doi", "di"]), iId = idx(["ut", "ut (unique wos id)", "id", "record id", "key", "refid"]), iP = idx(["pmid", "pubmed id", "pm"]),
+        iK = idx(["keywords", "kw", "author keywords", "de"]);
       var recs = [], start = iT >= 0 ? 1 : 0, r, c;
       for (r = start; r < lines.length; r++) {
         c = lines[r]; if (!c.length) continue;
@@ -735,7 +853,7 @@
         var rec;
         if (iT >= 0) {
           rec = {
-            id: get(iId), title: get(iT), abstract: get(iA), authors: splitAuthors(get(iAu)),
+            id: get(iId), title: get(iT), abstract: get(iA), authors: splitAuthorCell(get(iAu)),
             year: get(iY), journal: get(iJ), doi: get(iD), pmid: get(iP),
             keywords: get(iK) ? get(iK).split(/[;|]/).map(function (s) { return s.trim(); }).filter(Boolean) : []
           };
@@ -749,6 +867,15 @@
 
     function parseRIS(text) {
       var recs = [], cur = null, last = null;
+      // Some exporters write the title under both T1 and TI, or the abstract under both AB and
+      // N2. Keep the first tag's text; only a repeat of that same tag continues the field.
+      function put(field, tag, val) {
+        var k = "_" + field;
+        if (!cur[field]) { cur[field] = val; cur[k] = tag; }
+        else if (cur[k] === tag) cur[field] += " " + val;
+        else return;
+        last = field;
+      }
       function flush() { if (cur && (cur.title || cur.abstract)) recs.push(cur); cur = null; last = null; }
       var lines = String(text).split(/\r?\n/), i, m, tag, val;
       for (i = 0; i < lines.length; i++) {
@@ -759,8 +886,8 @@
         if (!cur) cur = { authors: [], keywords: [] };
         last = null;
         switch (tag) {
-          case "TI": case "T1": cur.title = (cur.title ? cur.title + " " : "") + val; last = "title"; break;
-          case "AB": case "N2": cur.abstract = (cur.abstract ? cur.abstract + " " : "") + val; last = "abstract"; break;
+          case "TI": case "T1": put("title", tag, val); break;
+          case "AB": case "N2": put("abstract", tag, val); break;
           case "AU": case "A1": case "A2": if (val) cur.authors.push(val); break;
           case "PY": case "Y1": cur.year = (val.match(/\d{4}/) || [""])[0]; break;
           case "JO": case "JF": case "JA": case "T2": if (!cur.journal) cur.journal = val; break;
@@ -799,6 +926,39 @@
       return recs.map(normalizeImported);
     }
 
+    // Web of Science plain-text export: "TI title", continuation lines indented by three
+    // spaces; under AU each continuation line is another author.
+    function parseWoS(text) {
+      var recs = [], cur = null, tag = null, lines = String(text).split(/\r?\n/), i, m, val, curLine = 0;
+      var LIST = { AU: 1, DE: 1, ID: 1 };
+      function add(tg, v) {
+        if (!cur || !v) return;
+        if (LIST[tg]) { (cur[tg] = cur[tg] || []).push(v); if (tg !== "AU") cur[tg] = cur[tg].join("; ").split(/;\s*/); }
+        else cur[tg] = cur[tg] ? cur[tg] + " " + v : v;
+      }
+      function finish() {
+        if (cur && (cur.TI || cur.AB)) recs.push({
+          id: cur.UT || "", title: cur.TI || "", abstract: cur.AB || "", authors: cur.AU || [],
+          year: cur.PY || "", journal: cur.SO || "", doi: cur.DI || "", pmid: cur.PM || "",
+          keywords: (cur.DE || []).filter(Boolean)
+        });
+      }
+      for (i = 0; i < lines.length; i++) {
+        if (/^ {3}\S/.test(lines[i])) { add(tag, lines[i].trim()); continue; }
+        m = lines[i].match(/^([A-Z][A-Z0-9])(?: (.*))?$/);
+        if (!m) continue;
+        tag = m[1]; val = (m[2] || "").trim();
+        // A "PT" line while a record is still open (its ER was lost in editing or combining files)
+        // starts a new record; the open one is kept, not overwritten.
+        if (tag === "PT") { finish(); cur = {}; curLine = i + 1; continue; }
+        if (tag === "ER") { finish(); cur = null; tag = null; continue; }
+        add(tag, val);
+      }
+      // A file that stops inside a record (no ER) was cut off: refuse it rather than import it short.
+      if (cur) throw new Error("Web of Science file ends inside the record that starts on line " + curLine + " (no ER line): the export may be cut off; export it again.");
+      return recs.map(normalizeImported);
+    }
+
     function detectAndParse(text, name) {
       var t = text.replace(/^﻿/, ""), trimmed = t.replace(/^\s+/, "");
       // JSON
@@ -817,11 +977,15 @@
       }
       // RIS: starts with "TY  -"
       if (/^\s*TY\s\s?-\s/m.test(t)) return parseRIS(t);
+      // Web of Science plain text: two-letter field codes, records end with "ER"
+      // (a file that starts with the "FN" header is Web of Science even if cut off before its first ER)
+      if ((/^(FN |PT [A-Z]\s*$)/m.test(t) && /^ER\s*$/m.test(t)) || (/^FN \S/.test(trimmed) && /^PT [A-Z]\s*$/m.test(t))) return parseWoS(t);
       // nbib / MEDLINE: has "PMID-" lines
       if (/^PMID\s*-\s/m.test(t)) return parseNbib(t);
       // by extension
       if (/\.ris$/i.test(name || "")) return parseRIS(t);
       if (/\.nbib$/i.test(name || "")) return parseNbib(t);
+      if (/\.bib$/i.test(name || "") || AlmCitationImport.isBibtex(t)) return AlmCitationImport.parseBibtex(t).map(normalizeImported);
       // default CSV
       return parseCSVRecords(t);
     }
@@ -1650,12 +1814,19 @@
     // ---- ranker configuration (overridable; benchmark ablation reads these) ----
     // ML_TF: "sublinear" (1+log tf, default) damps repeated-term dominance, the
     //   standard Salton TF for screening; "raw" = plain counts (pre-upgrade).
-    // ML_MODEL_MODE: "ens" (default) averages logistic regression with a
-    //   complement-Naive-Bayes log-ratio scorer — NB is one supported local alternative
-    //   and is very robust under heavy class imbalance, so the ensemble lifts the
-    //   hardest low-prevalence sets; "lr"/"nb" select a single ranker (ablation).
+    // ML_MODEL_MODE: "svm" (default) = linear SVM on unigram+bigram TF-IDF (see ML_SVM). "nb" = the previous default,
+    //   kept selectable so earlier results stay reproducible; "lr"/"ens" are ablation modes.
+    //   Evidence for the default: held-out SYNERGY comparison in the PR that made it the default (it improves on "nb", it does not beat ASReview ELAS u5).
     var ML_TF = "raw";
-    var ML_MODEL_MODE = "nb";
+    var ML_MODEL_MODE = "svm";
+    // Above this many records the default falls back to "nb": on 40,000 records the SVM's latent semantic step took about
+    // 1.7 GB and froze the tab for about 107 s. A mode asked for by name (benchmarks) is never changed.
+    var ML_SVM_MAX_RECORDS = 20000;
+    function mlModeFor(n) { return ML_MODEL_MODE === "svm" && n > ML_SVM_MAX_RECORDS ? "nb" : ML_MODEL_MODE; }
+    // C, ratio and features follow ASReview's published ELAS u5 configuration. titleWeight = times a title term counts.
+    // lsa = weight, relative to that SVM (both scores z-scored over the records being ranked), of a second SVM on a
+    // truncated SVD of the same features (latent semantic analysis), computed in the browser from the project's own records.
+    var ML_SVM = { C: 0.024, ratio: 9.242, maxDf: 1, tol: 0.01, maxEpoch: 200, titleWeight: 2, lsa: 0.5, lsaDim: 128, lsaC: 0.024, lsaRatio: 9.242 };
     // Unigram-only vocabulary by default (ML_NGRAM_MAX=1, matching ASReview's
     // TfidfVectorizer default). Kaizen ablation (2026-06-09, full 19-set, multi-seed)
     // found adjacent bigrams add no measured WSS@95 over unigrams here and roughly
@@ -1690,7 +1861,153 @@
       return out;
     }
     function mlText(r) { return r.title + " " + r.title + " " + r.abstract + " " + (r.keywords || []).join(" "); }
-    function mlBuildVocab(recs) {
+    function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    // ---- "svm" mode features: every token of 2+ letters/digits, unigrams + bigrams, sublinear TF, smoothed IDF,
+    // L2 norm (scikit-learn TfidfVectorizer semantics). A term found in one record only cannot influence any other
+    // record, so it is kept as a per-record scalar (`self`) instead of a column: same result, far smaller model.
+    function mlSvmCounts(r) {
+      var tf = new Map();
+      function add(text, w) {
+        var t = text.toLowerCase().match(/[\p{L}\p{N}_]{2,}/gu) || [], i, k;
+        for (i = 0; i < t.length; i++) {
+          tf.set(t[i], (tf.get(t[i]) || 0) + w);
+          if (i + 1 < t.length) { k = t[i] + " " + t[i + 1]; tf.set(k, (tf.get(k) || 0) + w); }
+        }
+      }
+      add(String(r.title || "") + " " + String(r.abstract || "") + " " + (r.keywords || []).join(" "), 1);
+      if (ML_SVM.titleWeight > 1) add(String(r.title || ""), ML_SVM.titleWeight - 1);
+      return tf;
+    }
+    // The vocabulary (and its LSA basis, the slow part) depends on the record texts only, not on decisions, so the last one
+    // is reused until a title, abstract, keyword list, the number of records or a setting changes.
+    var ML_SVM_LAST = null;
+    function mlSvmVocab(recs) {
+      var cfg = JSON.stringify(ML_SVM), key = recs.map(function (r) { return [r.title, r.abstract, (r.keywords || []).join(" ")]; });
+      if (ML_SVM_LAST && ML_SVM_LAST.cfg === cfg && ML_SVM_LAST.key.length === key.length && key.every(function (t, i) { var o = ML_SVM_LAST.key[i]; return t[0] === o[0] && t[1] === o[1] && t[2] === o[2]; })) return ML_SVM_LAST.V;
+      ML_SVM_LAST = { cfg: cfg, key: key, V: mlSvmVocabBuild(recs) };
+      return ML_SVM_LAST.V;
+    }
+    function mlSvmVocabBuild(recs) {
+      var df = new Map(), N = recs.length, maxDf = ML_SVM.maxDf * N, terms = [], vocab = new Map(), common = new Set(), i;
+      for (i = 0; i < N; i++) mlSvmCounts(recs[i]).forEach(function (_, w) { df.set(w, (df.get(w) || 0) + 1); });
+      df.forEach(function (d, w) { if (d > maxDf) common.add(w); else if (d >= 2) terms.push(w); });
+      terms.sort(function (a, b) { return df.get(b) - df.get(a); });
+      var idf = new Float64Array(terms.length);
+      for (i = 0; i < terms.length; i++) { vocab.set(terms[i], i); idf[i] = Math.log((1 + N) / (1 + df.get(terms[i]))) + 1; }
+      var V = { mode: "svm", vocab: vocab, idf: idf, terms: terms, idf1: Math.log((1 + N) / 2) + 1, tooCommon: common };
+      if (ML_SVM.lsa > 0) V.basis = mlLsaBasis(recs, V);
+      return V;
+    }
+    function mlSvmVector(r, V) {
+      if (r._mlc && r._mlc.V === V) return r._mlc.vec;
+      var ind = [], val = [], nn = 0, own = 0, i;
+      mlSvmCounts(r).forEach(function (c, w) {
+        var j = V.vocab.get(w), v = 1 + Math.log(c);
+        if (j !== undefined) { v *= V.idf[j]; ind.push(j); val.push(v); nn += v * v; }
+        else if (!V.tooCommon.has(w)) { v *= V.idf1; own += v * v; }
+      });
+      nn += own;
+      var len = Math.sqrt(nn) || 1, self = nn ? own / nn : 0;
+      var x = { ind: Int32Array.from(ind), val: Float64Array.from(val), self: self, q: 1 + self, sum: 0 };
+      for (i = 0; i < x.val.length; i++) { x.val[i] /= len; x.q += x.val[i] * x.val[i]; x.sum += x.val[i]; }
+      try { Object.defineProperty(r, "_mlc", { value: { V: V, mode: "svm", vec: x }, writable: true, configurable: true }); } catch (e) { /* non-extensible record: skip cache */ }
+      return x;
+    }
+    // Truncated SVD by a randomised range finder (2 power iterations, fixed seed): a terms x k basis of the main directions.
+    function mlLsaBasis(recs, V) {
+      var N = recs.length, M = V.terms.length, k = Math.min(ML_SVM.lsaDim + 8, N, M), rnd = mulberry32(1), i, it;
+      var X = recs.map(function (r) { return mlSvmVector(r, V); });
+      function mulX(B) {
+        var Y = new Float64Array(N * k), i, p, c, x, v, o, y;
+        for (i = 0; i < N; i++) for (x = X[i], y = i * k, p = 0; p < x.ind.length; p++) { v = x.val[p]; o = x.ind[p] * k; for (c = 0; c < k; c++) Y[y + c] += v * B[o + c]; }
+        return Y;
+      }
+      function mulXt(Y) {
+        var B = new Float64Array(M * k), i, p, c, x, v, o, y;
+        for (i = 0; i < N; i++) for (x = X[i], y = i * k, p = 0; p < x.ind.length; p++) { v = x.val[p]; o = x.ind[p] * k; for (c = 0; c < k; c++) B[o + c] += v * Y[y + c]; }
+        return B;
+      }
+      function orth(A, n) { // modified Gram-Schmidt, updating all later columns in one row-wise pass (memory order)
+        var c, q, i, o, u, d, r = new Float64Array(k);
+        for (c = 0; c < k; c++) {
+          for (d = 0, i = 0; i < n; i++) d += A[i * k + c] * A[i * k + c]; d = Math.sqrt(d) || 1; for (i = 0; i < n; i++) A[i * k + c] /= d;
+          r.fill(0);
+          for (i = 0; i < n; i++) { o = i * k; u = A[o + c]; if (u) for (q = c + 1; q < k; q++) r[q] += u * A[o + q]; }
+          for (i = 0; i < n; i++) { o = i * k; u = A[o + c]; if (u) for (q = c + 1; q < k; q++) A[o + q] -= r[q] * u; }
+        }
+      }
+      var B = new Float64Array(M * k);
+      for (i = 0; i < B.length; i++) B[i] = Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+      var Y = mulX(B);
+      for (it = 0; it < 2; it++) { orth(Y, N); Y = mulX(mulXt(Y)); }
+      orth(Y, N); B = mulXt(Y); orth(B, M);
+      return { B: B, k: k };
+    }
+    function mlLsaVector(r, V) {
+      var x = mlSvmVector(r, V);
+      if (x.lsa) return x.lsa;
+      var k = V.basis.k, B = V.basis.B, z = new Float64Array(k), ind = new Int32Array(k), nn = 0, p, c, o;
+      for (p = 0; p < x.ind.length; p++) for (o = x.ind[p] * k, c = 0; c < k; c++) z[c] += x.val[p] * B[o + c];
+      for (c = 0; c < k; c++) { ind[c] = c; nn += z[c] * z[c]; }
+      nn = Math.sqrt(nn); if (nn) for (c = 0; c < k; c++) z[c] /= nn;
+      x.lsa = { ind: ind, val: z, self: 0, q: nn ? 2 : 1 };
+      return x.lsa;
+    }
+    // L2-regularised squared-hinge linear SVM with a regularised bias (the liblinear problem ASReview solves), by dual
+    // coordinate descent. prevAlpha (optional) warm-starts from an earlier fit; the optimum is the same.
+    function mlSvmSolve(recs, X, ys, sw, C, dim, prevAlpha) {
+      var n = recs.length, i, k, t, e, w = new Float64Array(dim), b = 0, alpha = new Float64Array(n), perm = new Int32Array(n), rnd = 1;
+      for (i = 0; i < n; i++) {
+        perm[i] = n - 1 - i;
+        var a = prevAlpha && prevAlpha.has(recs[i]) ? prevAlpha.get(recs[i]) * ys[i] : 0; // a changed label starts at 0
+        if (a > 0) { alpha[i] = a; b += a * ys[i]; for (k = 0; k < X[i].ind.length; k++) w[X[i].ind[k]] += a * ys[i] * X[i].val[k]; }
+      }
+      for (e = 0; e < ML_SVM.maxEpoch; e++) {
+        var mx = -Infinity, mn = Infinity;
+        if (e) for (t = n - 1; t > 0; t--) { rnd = (Math.imul(rnd, 1103515245) + 12345) & 0x7fffffff; var j = rnd % (t + 1), h = perm[t]; perm[t] = perm[j]; perm[j] = h; }
+        for (t = 0; t < n; t++) {
+          i = perm[t];
+          var x = X[i], ind = x.ind, val = x.val, y = ys[i], D = 0.5 / (C * sw[i]), f = b + y * alpha[i] * x.self;
+          for (k = 0; k < ind.length; k++) f += w[ind[k]] * val[k];
+          var G = y * f - 1 + D * alpha[i], PG = alpha[i] === 0 ? Math.min(G, 0) : G;
+          if (PG > mx) mx = PG;
+          if (PG < mn) mn = PG;
+          if (PG > 1e-12 || PG < -1e-12) {
+            var a1 = Math.max(alpha[i] - G / (x.q + D), 0), d = (a1 - alpha[i]) * y;
+            if (d !== 0) { alpha[i] = a1; b += d; for (k = 0; k < ind.length; k++) w[ind[k]] += d * val[k]; }
+          }
+        }
+        if (mx - mn <= ML_SVM.tol) break;
+      }
+      var am = new Map();
+      for (i = 0; i < n; i++) if (alpha[i] > 0) am.set(recs[i], alpha[i] * ys[i]);
+      return { w: w, b: b, alpha: am };
+    }
+    function mlSvmFit(labelled, V, prev) {
+      var recs = labelled.map(function (p) { return p[0]; }), y01 = labelled.map(function (p) { return p[1]; });
+      var ys = y01.map(function (v) { return v === 1 ? 1 : -1; }), X = recs.map(function (r) { return mlSvmVector(r, V); });
+      var warm = prev && prev.V === V ? prev : null;
+      var s = mlSvmSolve(recs, X, ys, mlSampleWeights(y01, ML_SVM.ratio), ML_SVM.C, V.terms.length, warm && warm.svm.alpha);
+      var model = { w: s.w, b: s.b, V: V, svm: s };
+      if (V.basis) model.lsa = mlSvmSolve(recs, recs.map(function (r) { return mlLsaVector(r, V); }), ys, mlSampleWeights(y01, ML_SVM.lsaRatio), ML_SVM.lsaC, V.basis.k, warm && warm.lsa && warm.lsa.alpha);
+      return model;
+    }
+    // Scores a set of records together: each component is z-scored over that set and added with its weight, then mapped back
+    // to SVM-margin units and passed through a sigmoid. Only the order is meaningful; 0.5 is about the SVM boundary.
+    function mlScoreAll(recs, model, V) {
+      if (!V || V.mode !== "svm") return recs.map(function (r) { return mlPredict(r, model, V); });
+      var n = recs.length;
+      if (!n) return [];
+      function dot(x, w) { var f = 0, k; for (k = 0; k < x.ind.length; k++) f += w[x.ind[k]] * x.val[k]; return f; }
+      function stats(v) { var m = 0, q = 0, i; for (i = 0; i < n; i++) m += v[i]; m /= n; for (i = 0; i < n; i++) q += (v[i] - m) * (v[i] - m); return { m: m, sd: Math.sqrt(q / n) || 1 }; }
+      var a = recs.map(function (r) { return model.b + dot(mlSvmVector(r, V), model.w); });
+      if (n === 1 || !model.lsa) return a.map(sigmoid);
+      var l = recs.map(function (r) { return model.lsa.b + dot(mlLsaVector(r, V), model.lsa.w); }), sa = stats(a), sl = stats(l);
+      return a.map(function (u, i) { return sigmoid(sa.m + sa.sd * ((u - sa.m) / sa.sd + ML_SVM.lsa * (l[i] - sl.m) / sl.sd) / (1 + ML_SVM.lsa)); });
+    }
+    function mlBuildVocab(recs, mode) {
+      if ((mode || mlModeFor(recs.length)) === "svm") return mlSvmVocab(recs);
+      ML_SVM_LAST = null; // release the SVM features of an earlier, smaller set
       var df = {}, N = recs.length, i;
       for (i = 0; i < N; i++) {
         var seen = {}, toks = mlTokenize(mlText(recs[i])), j;
@@ -1740,13 +2057,14 @@
     // counts. NB is cheap to refit, which is what makes per-record (continuous) active
     // learning affordable — the lever that drives WSS@95. ML_MODEL_MODE selects nb / lr
     // / ens (rank-fused average). Deterministic (zero-init LR, closed-form NB).
-    function mlFit(labelled, V) {
+    function mlFit(labelled, V, prev) {
+      if (V.mode === "svm") return mlSvmFit(labelled, V, prev);
       var n = V.terms.length, i, j, s;
       var ys = labelled.map(function (p) { return p[1]; });
       var ratio = (typeof ML_BALANCE_RATIO !== "undefined") ? ML_BALANCE_RATIO : 1.0;
       var sw = mlSampleWeights(ys, ratio);
       var X = labelled.map(function (p) { return mlVector(p[0], V); });
-      var mode = ML_MODEL_MODE || "ens", model = {};
+      var mode = ML_MODEL_MODE === "svm" ? "nb" : (ML_MODEL_MODE || "ens"), model = {};
       if (mode !== "nb") {
         var w = new Float64Array(n), b = 0, lr = 0.5, l2 = 1e-4, epochs = 300, e;
         for (e = 0; e < epochs; e++) {
@@ -1775,7 +2093,8 @@
       return model;
     }
     function mlPredict(r, model, V) {
-      var x = mlVector(r, V), j, mode = ML_MODEL_MODE || "ens";
+      if (V.mode === "svm") return mlScoreAll([r], model, V)[0];
+      var x = mlVector(r, V), j, mode = ML_MODEL_MODE === "svm" ? "nb" : (ML_MODEL_MODE || "ens");
       var lrP = null, nbP = null;
       if (mode !== "nb" && model.w) { var dot = model.b; for (j = 0; j < x.length; j++) dot += model.w[x[j][0]] * x[j][1]; lrP = sigmoid(dot); }
       if (mode !== "lr" && model.nb) { var sc = model.nb.priorDiff; for (j = 0; j < x.length; j++) sc += model.nb.dlp[x[j][0]] * x[j][1]; nbP = sigmoid(sc); }
@@ -1848,7 +2167,8 @@
         if (!tr.length || !te.length) continue;
         if (!tr.some(function (p) { return p[1] === 1; }) || !tr.some(function (p) { return p[1] === 0; })) continue;
         var m = mlFit(tr, V);
-        for (i = 0; i < te.length; i++) { scores.push(mlPredict(te[i][0], m, V)); labels.push(te[i][1]); }
+        var fs = mlScoreAll(te.map(function (p) { return p[0]; }), m, V);
+        for (i = 0; i < te.length; i++) { scores.push(fs[i]); labels.push(te[i][1]); }
       }
       if (!scores.length) return null;
       return { auc: aucScore(scores, labels), n: labelled.length, folds: k, pos: pos.length, neg: neg.length };
@@ -1923,10 +2243,8 @@
       if (!res.ok) return res;
       ML.model = res.model; ML.V = res.V; ML.trained = true;
       var ranked = 0;
-      S.records.forEach(function (r) {
-        if (!W.eligible(r,S)) { r.mlScore = null; return; }
-        r.mlScore = mlPredict(r, res.model, res.V); ranked++;
-      });
+      var pool = S.records.filter(function (r) { if (W.eligible(r,S)) return true; r.mlScore = null; return false; });
+      mlScoreAll(pool, res.model, res.V).forEach(function (v, i) { pool[i].mlScore = v; ranked++; });
       // Per-term influence for the explainability panel: logistic-regression weights
       // when available, else the Naive-Bayes log-ratio log p(t|inc)−log p(t|exc).
       var termW = res.model.w || (res.model.nb && res.model.nb.dlp) || new Float64Array(res.V.terms.length);
@@ -1935,13 +2253,15 @@
       ML.topPos = pairs.slice(0, 12).filter(function (p) { return p[1] > 0; });
       ML.topNeg = pairs.slice(-12).reverse().filter(function (p) { return p[1] < 0; });
       ML.cv = mlCrossVal(trainingRecords, mlLabelDefault, 5);
-      S.modelRun={version:"screen-nb-v2",stage:S.stage,reviewer:S.mode==="dual" && S.blind ? S.active:"consensus",at:new Date().toISOString(),stale:false,config:{tf:ML_TF,mode:ML_MODEL_MODE,ngram:ML_NGRAM_MAX,alpha:ML_NB_ALPHA,balance:ML_BALANCE_RATIO,maxDf:ML_DF_MAX_FRAC},labels:mlCollectLabelled(trainingRecords,mlLabelDefault).map(function(p){return {id:p[0].id,label:p[1]};})};
+      var svmUsed=res.V.mode==="svm", capped=ML_MODEL_MODE==="svm" && !svmUsed;
+      S.modelRun={version:svmUsed ? "screen-svm-v3" : "screen-nb-v2",stage:S.stage,reviewer:S.mode==="dual" && S.blind ? S.active:"consensus",at:new Date().toISOString(),stale:false,config:svmUsed ? Object.assign({mode:"svm",ngram:2,tf:"sublinear"},ML_SVM) : {tf:ML_TF,mode:capped ? "nb" : ML_MODEL_MODE,ngram:ML_NGRAM_MAX,alpha:ML_NB_ALPHA,balance:ML_BALANCE_RATIO,maxDf:ML_DF_MAX_FRAC},labels:mlCollectLabelled(trainingRecords,mlLabelDefault).map(function(p){return {id:p[0].id,label:p[1]};})};
       W.audit(S,"ranking",null,S.stage,null,S.modelRun);
       return {
         ok: true, inc: res.pos, exc: res.neg, ranked: ranked, cv: ML.cv,
         msg: "Trained on " + res.pos + " includes / " + res.neg + " excludes (" +
           (S.mode === "dual" ? (S.blind ? S.active.toUpperCase()+" only" : "both reviewers") : "R1") + "); ranked " + ranked + " records" +
-          (ML.cv ? "; 5-fold CV AUC " + ML.cv.auc.toFixed(2) : "") + "."
+          (ML.cv ? "; 5-fold CV AUC " + ML.cv.auc.toFixed(2) : "") + "." +
+          (capped ? " This stage has more than " + ML_SVM_MAX_RECORDS.toLocaleString("en-GB") + " records, so the lighter Naive Bayes ranker was used instead of the SVM ranker, which can freeze the browser at this size." : "")
       };
     }
     function onTrain() {
@@ -1969,7 +2289,6 @@
     // corpus, mimicking a reviewer who screens the top-ranked batch, reveals the
     // truth, retrains, and repeats. Returns the recall curve + WSS@95 so the
     // ranking regression can be measured without claiming competitor parity.
-    function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     function simulateActiveLearning(opts) {
       opts = opts || {};
       var src = opts.records || [];
@@ -1979,7 +2298,7 @@
       var totalPos = recs.reduce(function (a, r) { return a + r._gold; }, 0);
       if (totalPos < 2) return { ok: false, msg: "need >=2 relevant" };
       var batch = opts.batch || 100, seedN = opts.seed || 20, target = opts.target || 0.95;
-      var V = mlBuildVocab(recs);
+      var V = mlBuildVocab(recs, opts.model), prevModel = null; // opts.model "nb" reproduces the earlier reference values
       var rng = mulberry32(opts.rngSeed || 1234567);
       // initial seed: random draw, then force >=1 pos and >=1 neg present.
       var idx = recs.map(function (_, i) { return i; });
@@ -2009,11 +2328,11 @@
         var nNeg = labelled.length - nPos, rest = [];
         for (i = 0; i < N; i++) if (!labelledSet[i]) rest.push(i);
         if (nPos >= 1 && nNeg >= 2) {
-          var m = mlFit(labelled, V);
+          var m = prevModel = mlFit(labelled, V, prevModel);
           // Score each pooled record ONCE, then sort by the cached score. Scoring
           // inside the comparator would re-predict O(N log N) times per round —
           // ruinous under continuous (per-record) cadence; this keeps it O(N).
-          var sc = {}; for (i = 0; i < rest.length; i++) sc[rest[i]] = mlPredict(recs[rest[i]], m, V);
+          var sc = {}, all = mlScoreAll(rest.map(function (q) { return recs[q]; }), m, V); for (i = 0; i < rest.length; i++) sc[rest[i]] = all[i];
           rest.sort(function (a, b) { return sc[b] - sc[a]; });
         } // else: keep random shuffle order in `rest`
         var take = Math.max(1, Math.round(B));

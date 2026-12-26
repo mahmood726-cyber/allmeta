@@ -61,6 +61,7 @@ STATISTICAL METHODS (with references):
   <!-- Signed living-review audit trail (SHA-256 chain + optional HMAC) -->
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/living-monitor-v1.js"></script>
+  <script src="../shared/living-search-v1.js"></script>
 
   <!-- Google Fonts -->
   <style>
@@ -2745,7 +2746,7 @@ window.LMA = window.LMA || {};
     pathToRegex(path) {
       if (path === '*') return { pattern: /^.*$/, paramNames: [] };
       const paramNames = [];
-      const regexStr = path.replace(/\//g, '\\/').replace(/:([^/]+)/g, (_, name) => { paramNames.push(name); return '([^/]+)'; });
+      const regexStr = path.replace(/\//g, '\\/').replace(/:([^/\\]+)/g, (_, name) => { paramNames.push(name); return '([^/]+)'; });
       return { pattern: new RegExp(`^${regexStr}$`), paramNames };
     }
 
@@ -2773,6 +2774,9 @@ window.LMA = window.LMA || {};
 
       this.currentRoute = matchedRoute;
       this.params = params;
+      // The opened project is the current one: "Verify history" and the g s / g e / g a shortcuts read it.
+      // It stays current on pages without a project id, and an unknown id leaves none open.
+      if (params.id) LMA.store.dispatch(LMA.actions.setCurrentProject(LMA.store.getState().projects.find(p => p.id === params.id) || null));
 
       if (matchedRoute.title) document.title = `${matchedRoute.title} | Living Meta-Analysis`;
 
@@ -2811,13 +2815,187 @@ window.LMA = window.LMA || {};
           <div id="projects-list" class="grid gap-4 md:grid-cols-2"></div>
         </div>
       `, init: () => LMA.renderProjectsList() })
-      .register('/project/:id/search', { title: 'Search', render: () => '<div><h1>Search Studies</h1><p class="text-gray-500 mt-2">Search ClinicalTrials.gov for studies</p></div>' })
-      .register('/project/:id/extraction', { title: 'Extraction', render: () => '<div><h1>Data Extraction</h1><p class="text-gray-500 mt-2">Extract data from included studies</p></div>' })
-      .register('/project/:id/analysis', { title: 'Analysis', render: () => LMA.renderAnalysisPage() })
+      .register('/project/:id/search', { title: 'Search', render: (p) => LMA.renderSearchPage(p), init: (p) => LMA.initSearchPage(p) })
+      .register('/project/:id/extraction', { title: 'Extraction', render: (p) => LMA.renderExtractionPage(p), init: (p) => LMA.initExtractionPage(p) })
+      .register('/project/:id/analysis', { title: 'Analysis', render: (p) => LMA.renderAnalysisPage(p), init: (p) => LMA.initProjectPooling(p) })
       .register('/validation', { title: 'R Validation', render: () => LMA.renderValidationPage() })
       .register('*', { title: 'Not Found', render: () => '<div class="text-center py-12"><h1>Page Not Found</h1><a href="#/" class="btn btn-primary mt-4">Go to Projects</a></div>' });
 
     LMA.router.start();
+  };
+})(window.LMA);
+
+// ============================================================================
+// MODULE 13b: SEARCH AND EXTRACTION ROUTES (real, browser-only)
+// Search = ClinicalTrials.gov v2 + OpenAlex + PubMed E-utilities (CORS fetch).
+// Extraction = reviewer types the numbers; yi/vi computed by LivingSearch.computeEffect,
+// which refuses missing or impossible input. Nothing is read from abstracts or result tables.
+// ============================================================================
+
+(function(LMA) {
+  'use strict';
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const LS = () => window.LivingSearch;
+  const doFetch = (u, o) => (LMA.searchFetch || window.fetch.bind(window))(u, o);
+
+  LMA.renderSearchPage = function(params) {
+    return `
+      <div data-testid="search-page">
+        <div class="flex justify-between items-center mb-4">
+          <h1>Search Studies</h1>
+          <a href="#/project/${esc(params.id)}/extraction" class="btn btn-secondary">Go to extraction</a>
+        </div>
+        <p class="text-sm text-gray-600 mb-4">Searches run live from this page against ClinicalTrials.gov, OpenAlex and PubMed. They need an internet connection. A search lists records only (title, identifiers, year, registry status). It does not read effect sizes: numbers are typed in on the Extraction page.</p>
+        <form id="search-form" class="card p-4 mb-4 space-y-3">
+          <div><label class="text-sm font-medium" for="s-cond">Condition (ClinicalTrials.gov)</label><input id="s-cond" class="input" placeholder="e.g. heart failure"></div>
+          <div><label class="text-sm font-medium" for="s-intr">Intervention (ClinicalTrials.gov)</label><input id="s-intr" class="input" placeholder="e.g. empagliflozin"></div>
+          <div><label class="text-sm font-medium" for="s-text">Text query (OpenAlex and PubMed)</label><input id="s-text" class="input" placeholder="e.g. empagliflozin AND heart failure"></div>
+          <fieldset class="text-sm"><legend class="font-medium">Sources</legend>
+            <label class="mr-4"><input type="checkbox" id="src-ctgov" checked> ClinicalTrials.gov</label>
+            <label class="mr-4"><input type="checkbox" id="src-oa" checked> OpenAlex</label>
+            <label><input type="checkbox" id="src-pm" checked> PubMed</label></fieldset>
+          <button type="submit" class="btn btn-primary" id="search-run">Run search</button>
+        </form>
+        <div id="search-status" role="status" class="text-sm mb-3"></div>
+        <div id="search-results"></div>
+      </div>`;
+  };
+
+  LMA.initSearchPage = async function(params) {
+    const pid = params.id;
+    const status = document.getElementById('search-status'), box = document.getElementById('search-results');
+    const lastAtOpen = await LMA.db.appState.get('lastsearch_' + pid);
+    if (lastAtOpen) status.textContent = `Last search ${lastAtOpen.timestamp.slice(0, 10)}: ${lastAtOpen.keys.length} records. Run again to see what is new.`;
+    const included = new Set((await LMA.db.extraction.toArray()).filter(r => r.projectId === pid).map(r => r.key));
+
+    function renderList(records, diff) {
+      const newSet = new Set(diff ? diff.newIds : []);
+      box.innerHTML = `<p class="text-sm mb-2">${records.length} records after merging duplicates by DOI, PubMed ID or registry number (titles are never used to merge).</p>` +
+        records.map((r, i) => { const key = LS().recordKey(r); return `
+        <article class="card p-3 mb-2" data-key="${esc(key)}">
+          <div class="font-medium">${newSet.has(key) ? '<span class="badge badge-green">new</span> ' : ''}${esc(r.title) || '(no title)'}</div>
+          <div class="text-xs text-gray-500">${esc(r.sources.join(' + '))} · ${esc(r.id || '')}${r.doi ? ' · DOI ' + esc(r.doi) : ''}${r.pmid ? ' · PMID ' + esc(r.pmid) : ''}${r.year ? ' · ' + esc(r.year) : ''}${r.status ? ' · ' + esc(r.status) : ''}${r.enrollment != null ? ' · registered n=' + esc(r.enrollment) + ' (' + esc(String(r.enrollmentType || '').toLowerCase()) + ')' : ''}${r.hasResults ? ' · results posted' : ''}</div>
+          <button class="btn btn-secondary btn-sm mt-2" data-add="${i}" ${included.has(key) ? 'disabled' : ''}>${included.has(key) ? 'Included' : 'Include in review'}</button>
+        </article>`; }).join('');
+      box.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', async () => {
+        const r = records[Number(btn.dataset.add)], key = LS().recordKey(r);
+        await LMA.db.extraction.put({ id: LMA.uuid(), projectId: pid, key, label: (r.authors && r.authors[0] ? r.authors[0].split(' ')[0] + ' ' : '') + (r.year || ''), title: r.title, registeredN: r.enrollment == null ? null : r.enrollment, entry: null, yi: null, vi: null, scale: null });
+        included.add(key); btn.disabled = true; btn.textContent = 'Included';
+      }));
+    }
+
+    document.getElementById('search-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const last = await LMA.db.appState.get('lastsearch_' + pid);
+      const cond = document.getElementById('s-cond').value.trim(), intr = document.getElementById('s-intr').value.trim(), text = document.getElementById('s-text').value.trim();
+      const want = { ctgov: document.getElementById('src-ctgov').checked, oa: document.getElementById('src-oa').checked, pm: document.getElementById('src-pm').checked };
+      const jobs = [];
+      if (want.ctgov && (cond || intr)) jobs.push(['ClinicalTrials.gov', () => LS().fetchCtgov({ condition: cond, intervention: intr }, doFetch)]);
+      if (want.oa && text) jobs.push(['OpenAlex', () => LS().fetchOpenAlex(text, doFetch)]);
+      if (want.pm && text) jobs.push(['PubMed', () => LS().fetchPubmed(text, doFetch)]);
+      if (!jobs.length) { status.textContent = 'Nothing to search: fill in a condition or intervention for ClinicalTrials.gov, or a text query for OpenAlex and PubMed, and tick the matching source.'; return; }
+      status.textContent = 'Searching…'; box.innerHTML = '';
+      const all = [], lines = [];
+      for (const [name, run] of jobs) {
+        try { const out = await run(); all.push(...out.records); lines.push(`${name}: ${out.records.length} fetched of ${out.totalCount == null ? 'unknown' : out.totalCount} found${out.truncated ? ' (stopped at the page limit; narrow the query to see the rest)' : ''}`); }
+        catch (e) { lines.push(`${name}: FAILED (${e.message}). No records from this source.`); }
+      }
+      const merged = LS().dedupe(all);
+      const diff = LS().diffAgainst(last ? last.keys : null, merged);
+      const failed = lines.some(l => l.includes('FAILED'));
+      status.innerHTML = lines.map(esc).join('<br>') + (last ? `<br>${diff.newIds.length} new since the last search, ${diff.removedIds.length} no longer returned.` : '');
+      if (!failed) await LMA.db.appState.put({ id: 'lastsearch_' + pid, keys: merged.map(LS().recordKey), timestamp: new Date().toISOString() });
+      else status.innerHTML += '<br>The stored "last search" was NOT updated because a source failed.';
+      renderList(merged, last ? diff : null);
+    });
+  };
+
+  const TYPES = {
+    counts: ['Events and group sizes (2×2)', [['a', 'Events, group 1', 'number'], ['n1', 'Size, group 1', 'number'], ['c', 'Events, group 2', 'number'], ['n2', 'Size, group 2', 'number']], true],
+    md: ['Means, SDs and sizes', [['m1', 'Mean 1', 'number'], ['sd1', 'SD 1', 'number'], ['n1', 'Size 1', 'number'], ['m2', 'Mean 2', 'number'], ['sd2', 'SD 2', 'number'], ['n2', 'Size 2', 'number']], false],
+    ratio_ci: ['Ratio with 95% CI (HR, OR, RR)', [['est', 'Ratio', 'number'], ['lo', 'Lower 95%', 'number'], ['hi', 'Upper 95%', 'number']], false],
+    yi_se: ['Estimate and standard error', [['yi', 'Estimate', 'number'], ['se', 'Standard error', 'number'], ['scale', 'Scale label (e.g. SMD)', 'text']], false]
+  };
+
+  LMA.renderExtractionPage = function(params) {
+    return `<div data-testid="extraction-page">
+      <div class="flex justify-between items-center mb-4"><h1>Data Extraction</h1>
+        <a href="#/project/${esc(params.id)}/analysis" class="btn btn-secondary">Go to analysis</a></div>
+      <p class="text-sm text-gray-600 mb-4">Type the numbers exactly as the paper reports them. The page computes the effect and its variance and refuses missing or impossible input. It never fills a number in for you. Registered enrolment from a registry is shown for reference only and is not used in any calculation.</p>
+      <form id="manual-add" class="card p-3 mb-4 flex gap-2"><input id="manual-label" class="input" placeholder="Study label, e.g. Smith 2021" aria-label="Study label"><button class="btn btn-secondary" type="submit">Add study by hand</button></form>
+      <div id="extraction-list"></div></div>`;
+  };
+
+  LMA.initExtractionPage = async function(params) {
+    const pid = params.id, list = document.getElementById('extraction-list');
+    async function load() { return (await LMA.db.extraction.toArray()).filter(r => r.projectId === pid); }
+    async function draw() {
+      const rows = await load();
+      if (!rows.length) { list.innerHTML = '<p class="text-sm text-gray-500">No studies yet. Include records from the Search page, or add one by hand.</p>'; return; }
+      list.innerHTML = rows.map(r => {
+        const t = r.entry ? r.entry.type : 'counts';
+        return `<section class="card p-3 mb-3" data-row="${esc(r.id)}">
+          <div class="font-medium">${esc(r.label) || '(unlabelled)'} <span class="text-xs text-gray-500">${esc(r.title || '')}${r.registeredN != null ? ' · registered n=' + esc(r.registeredN) : ''}</span></div>
+          <div class="text-sm my-1" data-state>${r.yi == null ? '<em>No effect entered yet; this study is not pooled.</em>' : `Saved: ${esc(r.scale)} ${r.yi.toFixed(4)}, variance ${r.vi.toFixed(5)}${(r.warnings || []).map(w => '<br>⚠ ' + esc(w)).join('')}`}</div>
+          <label class="text-sm">Input type <select class="input" data-type>${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${esc(v[0])}</option>`).join('')}</select></label>
+          <div data-fields class="grid grid-cols-2 gap-2 my-2"></div>
+          <button class="btn btn-primary btn-sm" data-save>Save effect</button>
+          <button class="btn btn-ghost btn-sm" data-del>Remove study</button>
+          <div class="text-sm text-red-700 mt-1" data-err role="alert"></div></section>`; }).join('');
+      list.querySelectorAll('[data-row]').forEach(sec => {
+        const row = rows.find(r => r.id === sec.dataset.row), sel = sec.querySelector('[data-type]'), fields = sec.querySelector('[data-fields]');
+        const paint = () => { const def = TYPES[sel.value]; const e = row.entry && row.entry.type === sel.value ? row.entry : {};
+          fields.innerHTML = (def[2] ? '<label class="text-sm col-span-2">Measure <select class="input" data-f="measure"><option>OR</option><option>RR</option></select></label>' : '') +
+            def[1].map(([k, lab, ty]) => `<label class="text-sm">${esc(lab)}<input class="input" data-f="${k}" ${ty === 'number' ? 'inputmode="decimal"' : ''} value="${esc(e[k] == null ? '' : e[k])}"></label>`).join('');
+          if (def[2] && e.measure) fields.querySelector('[data-f="measure"]').value = e.measure; };
+        paint(); sel.addEventListener('change', paint);
+        sec.querySelector('[data-del]').addEventListener('click', async () => { await LMA.db.extraction.delete(row.id); draw(); });
+        sec.querySelector('[data-save]').addEventListener('click', async () => {
+          const entry = { type: sel.value }; let blank = false;
+          fields.querySelectorAll('[data-f]').forEach(inp => { const k = inp.dataset.f, def = TYPES[sel.value][1].find(f => f[0] === k);
+            if (k === 'measure') entry.measure = inp.value; else if (def && def[2] === 'text') entry[k] = inp.value.trim() || undefined;
+            else { const raw = inp.value.trim().replace(',', '.'); if (raw === '') { blank = true; entry[k] = undefined; } else entry[k] = Number(raw); } });
+          const err = sec.querySelector('[data-err]');
+          const res = blank ? { ok: false, errors: ['Fill in every number; nothing is filled in for you.'] } : LS().computeEffect(entry);
+          if (!res.ok) { err.textContent = res.errors.join(' '); return; }
+          err.textContent = '';
+          await LMA.db.extraction.put(Object.assign({}, row, { entry, yi: res.yi, vi: res.vi, scale: res.scale, warnings: res.warnings }));
+          draw();
+        });
+      });
+    }
+    document.getElementById('manual-add').addEventListener('submit', async (ev) => {
+      ev.preventDefault(); const inp = document.getElementById('manual-label'), label = inp.value.trim(); if (!label) return;
+      await LMA.db.extraction.put({ id: LMA.uuid(), projectId: pid, key: 'manual:' + label, label, title: '', registeredN: null, entry: null, yi: null, vi: null, scale: null });
+      inp.value = ''; draw();
+    });
+    draw();
+  };
+
+  // Analysis of the project's own extracted rows (the demo block stays, labelled as a demo).
+  LMA.renderProjectPooling = function(params) {
+    return `<div class="card p-6 mb-6" data-testid="project-pooling"><h2 class="mb-2">This project's extracted studies</h2>
+      <p class="text-sm text-gray-500 mb-3">Pools only studies with a saved effect, all on one scale, with REML. Re-run after each search or extraction update; each run can be recorded in the signed update history.</p>
+      <button class="btn btn-primary" id="pool-run">Pool my studies</button> <button class="btn btn-secondary" id="pool-record" disabled>Record this version</button>
+      <div id="pool-out" class="mt-4 text-sm" role="status"></div></div>`;
+  };
+  LMA.initProjectPooling = function(params) {
+    const out = document.getElementById('pool-out'); let last = null;
+    document.getElementById('pool-run').addEventListener('click', async () => {
+      const rows = (await LMA.db.extraction.toArray()).filter(r => r.projectId === params.id);
+      const done = rows.filter(r => r.yi != null), pending = rows.length - done.length;
+      document.getElementById('pool-record').disabled = true; last = null;
+      if (done.length < 2) { out.textContent = `Need at least 2 studies with a saved effect; have ${done.length}${pending ? ` (${pending} included without numbers)` : ''}.`; return; }
+      const p = LS().poolableRows(done);
+      if (!p.ok) { out.textContent = p.error; return; }
+      const m = LMA.metaAnalysis(p.yi, p.vi, { method: 'REML' });
+      last = { k: done.length, estimate: m.estimate, ci_lower: m.ci_lower, ci_upper: m.ci_upper, tau2: m.tau2, I2: m.I2 };
+      out.innerHTML = `k = ${done.length} studies (${esc(p.scale)})${pending ? `; ${pending} included studies have no saved effect and are NOT in this pool` : ''}<br>Pooled ${esc(p.scale)} = <strong>${m.estimate.toFixed(4)}</strong>, 95% CI [${m.ci_lower.toFixed(4)}, ${m.ci_upper.toFixed(4)}]<br>τ² = ${m.tau2.toFixed(4)}, I² = ${m.I2.toFixed(1)}%` + (/log/i.test(p.scale) ? `<br>On the ratio scale: ${Math.exp(m.estimate).toFixed(3)} [${Math.exp(m.ci_lower).toFixed(3)}, ${Math.exp(m.ci_upper).toFixed(3)}]` : '');
+      document.getElementById('pool-record').disabled = false;
+    });
+    document.getElementById('pool-record').addEventListener('click', async () => {
+      if (!last) return; await LMA.recordAnalysisVersion(params.id, last, 'Pooled from extracted studies'); LMA.showToast({ type: 'success', message: 'Version recorded in the update history' });
+    });
   };
 })(window.LMA);
 
@@ -2912,7 +3090,7 @@ window.LMA = window.LMA || {};
     }
 
     container.innerHTML = projects.map(p => `
-      <article class="card p-6 hover:shadow-lg transition cursor-pointer" onclick="window.location.hash='#/project/${p.id}/search'" tabindex="0" role="button" aria-label="Open project ${LMA.escapeHtml(p.name)}">
+      <article class="card p-6 hover:shadow-lg transition cursor-pointer" onclick="window.location.hash='#/project/${p.id}/search'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" tabindex="0" role="button" aria-label="Open project ${LMA.escapeHtml(p.name)}">
         <h3 class="font-semibold text-gray-900 mb-2">${LMA.escapeHtml(p.name)}</h3>
         <p class="text-sm text-gray-500 mb-4">${LMA.escapeHtml(p.description || 'No description')}</p>
         <p class="text-xs text-gray-400">Created ${LMA.formatRelativeTime(p.createdAt)}</p>
@@ -2920,13 +3098,14 @@ window.LMA = window.LMA || {};
     `).join('');
   };
 
-  LMA.renderAnalysisPage = function() {
+  LMA.renderAnalysisPage = function(params) {
     return `
       <div>
         <div class="flex justify-between items-center mb-6">
           <h1>Meta-Analysis</h1>
           <a href="#/validation" class="btn btn-secondary">View R Validation</a>
         </div>
+        ${LMA.renderProjectPooling(params || {})}
         <div class="card p-6 mb-6">
           <h2 class="mb-4">Demo Analysis (BCG Vaccine Data)</h2>
           <p class="text-sm text-gray-500 mb-4">Running meta-analysis on BCG vaccine efficacy data (13 trials)</p>

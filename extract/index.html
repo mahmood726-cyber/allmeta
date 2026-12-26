@@ -109,7 +109,7 @@
     <button type="button" id="btn-json">Export JSON</button>
     <button type="button" id="btn-csv">Export CSV</button>
     <button type="button" id="btn-reset">Reset</button>
-    <input type="file" id="file-import" class="file-input-hidden" accept=".ris,.txt,.nbib,.csv,.json,.bib,application/json,text/csv" aria-label="File import">
+    <input type="file" id="file-import" class="file-input-hidden" accept=".ris,.txt,.nbib,.csv,.tsv,.json,.bib,application/json,text/csv" aria-label="File import">
     <input type="file" id="file-pdf" class="file-input-hidden" accept=".pdf,application/pdf" multiple aria-label="PDF import">
   </div>
 
@@ -185,6 +185,7 @@
   <script src="../shared/extract-grounding-v1.js"></script>
   <script src="../shared/vendor/pdfjs/pdf.min.js"></script>
   <script src="../shared/pdf-extract-v1.js"></script>
+  <script src="../shared/citation-import.js"></script>
   <script src="../screen/workflow.js"></script>
   <script>
   (function () {
@@ -192,6 +193,7 @@
     var SCREEN_KEY = "screen-v1";
     var SR_RECORDS_KEY = "sr-records-v1";
     var EXTRACT_KEY = "sr-extract-v1";
+    var MEASURE_KEY = "extract-measure-v1";
     var AI_KEY_LS = "extract-ai-key";
     var toast = function (m) { try { if (window.Toast && Toast.show) return Toast.show(m); } catch (e) {} try { console.log(m); } catch (e) {} };
     var $ = function (id) { return document.getElementById(id); };
@@ -201,6 +203,18 @@
     var open = {};        // id -> expanded?
 
     function clean(s, cap) { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); cap = cap || 12000; return s.length > cap ? s.slice(0, cap) : s; }
+    // A study label for the shared bus, at most `cap` characters. A long title is shortened at a word
+    // and marked with an ellipsis, and a trial acronym in brackets at its end is kept ("... Fraction (DAPA-HF)"):
+    // a plain cut left labels such as "...Ejection Fraction (DAPA" and "(EMPEROR-Prese".
+    function busLabel(t, cap) {
+      t = clean(t, 100000);
+      if (t.length <= cap) return t;
+      var tail = "", m = /\s*\(([^()]{2,30})\)[\s.]*$/.exec(t);   // PubMed titles end with a full stop
+      if (m) { tail = " (" + m[1] + ")"; t = t.slice(0, m.index); }
+      var room = cap - tail.length - 1, head = t.slice(0, Math.max(room, 0)), sp = head.lastIndexOf(" ");
+      if (sp > room * 0.5 && t.charAt(room) !== " ") head = head.slice(0, sp);
+      return head.replace(/[\s,;:(-]+$/, "") + "\u2026" + tail;
+    }
     function escapeHtml(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
     function num(s) { var n = parseFloat(String(s).replace(/,/g, "")); return isFinite(n) ? n : null; }
     function splitAuthors(s) { if (!s) return []; return String(s).split(/;| and |&/).map(function (a) { return a.trim(); }).filter(Boolean); }
@@ -225,12 +239,17 @@
     };
     // measure keyword, point, then a 95% CI with lo<sep>hi. The point and CI must be
     // adjacent (within the same clause) so we don't pair a measure with a far-away CI.
+    // A number as journals print it: optional sign (hyphen-minus, U+2212 minus, or U+2013 en dash
+    // used as minus) directly before a digit, and "." or the Lancet middle dot "·" as decimal point.
+    // A dash between two numbers is still taken as the range separator (that separator is required).
+    var EFF_NUM = "([-\\u2212\\u2013]?\\d+(?:[.\\u00B7]\\d+)?)";
+    function effNum(s) { return num(String(s).replace(/\u00B7/g, ".").replace(/^[\u2212\u2013]/, "-")); }
     var EFFECT_RE = new RegExp(
       "(hazard ratio|relative risk|risk ratio|rate ratio|incidence rate ratio|odds ratio|standardi[sz]ed mean difference|mean difference|\\bHR\\b|\\bRR\\b|\\bOR\\b|\\bIRR\\b|\\bMD\\b|\\bSMD\\b)" +
       "[\\s,:=]*(?:of\\s+|was\\s+|=\\s*|,\\s*)?" +
-      "(-?\\d+(?:\\.\\d+)?)" +                                  // point estimate
-      "\\s*[;,(\\[]?\\s*(?:\\d+(?:\\.\\d+)?%\\s*)?(?:CI|confidence interval)s?[\\s:,=]*\\(?\\s*" +
-      "(-?\\d+(?:\\.\\d+)?)\\s*(?:to|[-–—]|,)\\s*(-?\\d+(?:\\.\\d+)?)",
+      EFF_NUM +                                                // point estimate
+      "\\s*[;,(\\[]?\\s*(?:(\\d+(?:[.\\u00B7]\\d+)?)%\\s*)?(?:CI|confidence interval)s?[\\s:,=]*\\(?\\s*" +
+      EFF_NUM + "\\s*(?:to|[-–—]|,)\\s*" + EFF_NUM,
       "gi");
     function extractEffects(text) {
       var out = [], m;
@@ -238,27 +257,94 @@
       while ((m = EFFECT_RE.exec(text)) !== null) {
         var key = m[1].toLowerCase().replace(/\s+/g, " ");
         var measure = MEASURE_CANON[key]; if (!measure) continue;
-        var point = num(m[2]), lo = num(m[3]), hi = num(m[4]);
+        var point = effNum(m[2]), lo = effNum(m[4]), hi = effNum(m[5]), level = m[3] ? effNum(m[3]) : 95;
         if (point == null || lo == null || hi == null) continue;
         if (hi < lo) { var t = lo; lo = hi; hi = t; }
         // sanity: point should sit within (or very near) its CI
         if (point < lo - Math.abs(lo) * 0.5 - 0.01 || point > hi + Math.abs(hi) * 0.5 + 0.01) continue;
-        out.push({ measure: measure, point: point, lo: lo, hi: hi, text: m[0].trim() });
+        // The printed level decides the SE: a 90% interval (usual in non-inferiority trials) read as a 95% one
+        // makes the SE 16% too small.
+        if (!(level >= 50 && level < 100)) continue;
+        out.push({ measure: measure, point: point, lo: lo, hi: hi, level: level, text: m[0].trim() });
       }
       return out;
     }
 
     // ---- sample sizes ----
     var NEG = /(not|non|never)\s*$/i;
+    // "screened for adverse events / at each visit" is monitoring of the sample, not eligibility screening:
+    // after "screened", a "for/at/during/every..." phrase that does not name eligibility, inclusion, enrolment,
+    // entry or the study keeps main's reading of the count as N (Codex r8).
+    var NOT_MONITORING = "(?!\\s+(?:for|at|during|throughout|every|each|weekly|monthly|daily|regularly|annually|periodically)\\b" +
+      "(?!\\s+(?:eligibility|inclusion|enrol|participation|entry|recruitment|the\\s+(?:study|trial))))";
+    var SCREEN_PRE_N = new RegExp("\\b(?:screened" + NOT_MONITORING + "|(?:assessed|approached)\\s+for\\s+(?:eligibility|inclusion))\\b(?:(?!randomi|randomly|assign|allocat|enrol|includ|consent|treat)[^;.])*$", "i");
+    // "screened and randomised" names the sample; so does "screened / assessed for eligibility and randomised (included...)"
+    // in one clause (Codex review of #945 @f5967e34). "...for eligibility and 300 participants were randomized" still skips.
+    var ELIG_PHRASE = "(?:\\s+for\\s+(?:eligibility|inclusion|enrol\\w*|participation|entry|recruitment|the\\s+(?:study|trial)))?";
+    var THEN_SAMPLE = "(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+)(?:includ|enrol|randomi|randomly|assign|allocat|consent|treat)";
+    var SCREEN_POST_N = new RegExp("^[\\d,]*\\s*\\)?\\s*(?:were\\s+|was\\s+)?(?:screened" + NOT_MONITORING + "\\b(?!" + ELIG_PHRASE + THEN_SAMPLE + ")|(?:assessed|approached)\\s+for\\s+eligibility\\b(?!" + THEN_SAMPLE + "))", "i");
+    var SCREEN_POST_PEOPLE = new RegExp("^\\s*(?:were\\s+|was\\s+)?screened" + NOT_MONITORING + "\\b(?!" + ELIG_PHRASE + THEN_SAMPLE + ")", "i");
+    var ASSESSED_THEN_SAMPLE = new RegExp("^\\s*(?:were\\s+|was\\s+)?(?:assessed|approached|invited|considered)" + ELIG_PHRASE + THEN_SAMPLE, "i");
+    var ELIGIBILITY_NEXT = new RegExp("^" + NOT_MONITORING, "i");
+    // A trial COUNT, not just a trial word: "412 patients were randomised", "enrolled 300 participants", "randomized (n=".
+    // "including 812 women" is a subgroup and "recruited from 12 clinics" names no sample (Claude API review of #945).
+    // The number before the verb ("412 patients were randomised", "4744 were randomly assigned") is looked at on its
+    // own: an age, a year, a duration or a threshold ("aged 30 to 65 years were enrolled", "aged 65 or older were
+    // enrolled", "over 50 were recruited", "in 2019 were included", "12 months were included") is not a trial count,
+    // so it does not set aside the screened cohort of a screening study (Claude API review of #945 @841a2010).
+    var TRIAL_COUNT_PRE = /(\d[\d,]*)\s+((?:[A-Za-z-]+\s+){0,2})(?:(?:were|was)\s+(?:then\s+|subsequently\s+)?|underwent\s+)(?:randomi[sz]|randomly|assigned|allocated|enrolled|included|recruited)/gi;
+    var NOT_A_COUNT_AFTER = /^(?:years?|yrs?|months?|weeks?|days?|hours?|or\s+(?:more|older|over|above|greater|higher|less|younger|under|below|lower))\b/i;
+    var NOT_A_COUNT_BEFORE = /(?:\b(?:aged?|ages|over|under|above|below|than|least|most|in|since|during|until|before|after|grade|stage|class|type|phase)\s+|\b[\d.]+\s*to\s+|\bbetween\s+[\d.]+\s+and\s+|\d\s*[-\u2013\u2014]\s*|[<>\u2264\u2265]\s*|[\d.,\/])$/i;
+    var TRIAL_COUNT = new RegExp(
+      "\\b(?:randomi[sz]ed|enrolled|included|recruited|allocated|assigned)\\s+(?:a\\s+total\\s+of\\s+|all\\s+|only\\s+)?\\d[\\d,]*\\s+(?:[A-Za-z-]+\\s+)?(?:patients|participants|subjects|individuals|adults|men|women|people|children)\\b" +
+      "|\\b(?:randomi[sz]ed|enrolled|included|allocated|assigned)\\s*\\(\\s*n\\s*=\\s*[\\d,]+(?![\\d,])(?!\\s*(?:per|each|in\\s+each)\\b)", "i");   // "(n=120 per group)" is per arm, not a total
+    // null when the text gives no trial count; otherwise the counts written before the verb ("4744 were randomly
+    // assigned"), which may be an empty list when the count is written after it ("enrolled 300 participants").
+    function trialCounts(text) {
+      var m, counts = [], found = false; TRIAL_COUNT_PRE.lastIndex = 0;
+      while ((m = TRIAL_COUNT_PRE.exec(text)) !== null) {
+        if (!NOT_A_COUNT_AFTER.test(m[2]) && !NOT_A_COUNT_BEFORE.test(text.slice(Math.max(0, m.index - 24), m.index))) { found = true; counts.push(num(m[1])); }
+        TRIAL_COUNT_PRE.lastIndex = m.index + m[1].length;   // look on from just after this number
+      }
+      return found || TRIAL_COUNT.test(text) ? counts : null;
+    }
     function extractSampleSizes(text) {
-      var cand = [], m, re;
+      var cand = [], screened = [], m, re;
       re = /\b[nN]\s*=\s*([\d,]{2,7})/g;
-      while ((m = re.exec(text)) !== null) { var v = num(m[1]); if (v && v >= 4 && v <= 5000000) cand.push(v); }
+      while ((m = re.exec(text)) !== null) {
+        // "screened for eligibility (n=6152)" / "Assessed for eligibility (n=812)": a screening count, not N.
+        if (SCREEN_PRE_N.test(text.slice(Math.max(0, m.index - 45), m.index))) { screened.push(num(m[1])); continue; }
+        // "Patients (n=600) were screened for eligibility": the screened count written before the verb.
+        if (SCREEN_POST_N.test(text.slice(re.lastIndex, re.lastIndex + 45))) { screened.push(num(m[1])); continue; }
+        var v = num(m[1]); if (v && v >= 4 && v <= 5000000) cand.push(v);
+      }
       re = /([\d,]{2,7})\s+(?:patients|participants|subjects|individuals|adults|men|women|people)\b/gi;
       while ((m = re.exec(text)) !== null) {
         var pre = text.slice(Math.max(0, m.index - 18), m.index);
         if (NEG.test(pre)) continue;                         // skip "not randomized 1807" style traps
+        // People screened or assessed are not the sample: "we screened 6152 patients, 4744 randomised".
+        // "Assessed" etc. count only with eligibility wording: "240 patients were assessed at 12 months" is the sample.
+        var post = text.slice(m.index + m[0].length, m.index + m[0].length + 60);
+        var pre25 = text.slice(Math.max(0, m.index - 25), m.index);
+        var forElig = /^[^;.]*?\b(?:for\s+(?:eligibility|inclusion|enrol\w*|participation|the\s+(?:study|trial))|to\s+(?:participate|take\s+part|join))\b/i.test(post);
+        // "screened and included/enrolled/randomised" (or "screened, randomised and ...") names the sample, not a screening count.
+        var screenedPost = SCREEN_POST_PEOPLE.test(post);
+        if ((/\bscreened\s+(?:a\s+total\s+of\s+|all\s+|about\s+|approximately\s+|over\s+|some\s+)?$/i.test(pre25 + " ") && ELIGIBILITY_NEXT.test(post)) || screenedPost ||
+            (forElig && (/\bassessed\s+(?:a\s+total\s+of\s+|all\s+)?$/i.test(pre25 + " ") ||
+              (/^\s*(?:were\s+|was\s+)?(?:assessed|approached|invited|considered)\b/i.test(post) && !ASSESSED_THEN_SAMPLE.test(post))))) { screened.push(num(m[1])); continue; }
         var v2 = num(m[1]); if (v2 && v2 >= 4 && v2 <= 5000000) cand.push(v2);
+      }
+      // A screening or diagnostic study screens its sample: with no trial count in the text (randomised, assigned,
+      // allocated, enrolled, included, recruited), the screened counts are the sample, as on main (Fable review of #945).
+      // When a trial count sets the screened counts aside, it is the sample, also with no noun after it ("Of 6152
+      // patients screened, 4744 were randomly assigned to A (n=2373) or B (n=2371)": 4744, not the larger arm). It is
+      // taken only up to the largest screened count, since no more can be randomised than were screened; a text
+      // without a screened count is read as on main (Claude API review of #945 @841a2010).
+      var tc = trialCounts(text);
+      if (!tc) screened.forEach(function (s) { if (s && s >= 4 && s <= 5000000) cand.push(s); });
+      else if (screened.length) {
+        var cap = Math.max.apply(null, screened.map(function (s) { return s || 0; }));
+        tc.forEach(function (c) { if (c && c >= 4 && c <= cap) cand.push(c); });
       }
       if (!cand.length) return { total: null, perArm: [] };
       // total = the largest plausible count; per-arm = the n= list (≤ total)
@@ -269,11 +355,39 @@
     }
 
     // ---- event counts (n/N) ----
-    function extractEvents(text) {
-      var out = [], m, re = /\b(\d{1,6})\s*\/\s*(\d{1,7})\b/g;
+    // Every n/N pair is read, as before. A pair that looks like a month/year date ("4/1950" can be 4 events
+    // in a 1950-patient arm) is kept, with a warning naming it. It is left out only when the text says it
+    // is a date: a zero-padded month ("03/2015"), "since/until/till/dated" before it, or the end of a
+    // range opened by such a date ("between 03/2015 and 12/2019"). A dose or pressure ("5/325 mg",
+    // "150/90 mmHg") is left out too. Each of these is named in a warning (optional array `warn`).
+    // The first two pairs become the two NMA arms.
+    function extractEvents(text, warn) {
+      var out = [], m, re = /\b(\d{1,6})\s*\/\s*(\d{1,7})\b/g, lastDateEnd = -1, lastDateBetween = false;
+      warn = warn || [];
       while ((m = re.exec(text)) !== null) {
         var e = num(m[1]), n = num(m[2]);
         if (e == null || n == null) continue;
+        var pair = m[1] + "/" + m[2];
+        if (e >= 1 && e <= 12 && n >= 1900 && n <= 2100) {
+          var before = text.slice(Math.max(0, m.index - 16), m.index);
+          // The end of a range: only a connector between the two dates ("03/2015 to 12/2019"), and "and" only
+          // after "between" ("between 03/2015 and 12/2019"). "ended in 03/2015, and 4/1950 patients died" is
+          // not a range (Codex r8).
+          var gap = lastDateEnd >= 0 ? text.slice(lastDateEnd, m.index) : null;
+          var rangeEnd = gap != null && (/^\s*(?:to|through|until|[-\u2013])\s*$/i.test(gap) || (lastDateBetween && /^\s*and\s*$/i.test(gap)));
+          if (/^0\d$/.test(m[1]) || rangeEnd || /\b(?:since|until|till|dated)\s*$/i.test(before)) {
+            lastDateEnd = re.lastIndex;
+            lastDateBetween = /\bbetween\s*$/i.test(before);
+            warn.push(pair + " is written as a date, so it was left out of the event counts.");
+            continue;
+          }
+          warn.push(pair + " looks like a date; remove it if it is not an event count (check the arms in the NMA app).");
+        }
+        var unit = /^\s*(mg|mcg|µg|μg|g|ml|mL|mmHg|IU|units?)\b/.exec(text.slice(re.lastIndex, re.lastIndex + 8));
+        if (unit) {
+          if (e <= n && n > 0) warn.push(pair + " " + unit[1] + " is a dose or measurement, so it was left out of the event counts.");
+          continue;
+        }
         if (e <= n && n > 0 && n <= 1000000 && !(e === 0 && n < 5)) out.push({ events: e, total: n });
       }
       return out.slice(0, 8);
@@ -351,11 +465,11 @@
     }
 
     function extractRecord(r) {
-      var text = recordText(r);
+      var text = recordText(r), evWarn = [];
       return {
         id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid,
         design: extractDesign(text), pico: extractPICO(text),
-        sampleSizes: extractSampleSizes(text), events: extractEvents(text),
+        sampleSizes: extractSampleSizes(text), events: extractEvents(text, evWarn), eventWarnings: evWarn,
         demographics: extractDemographics(text, r),
         effects: extractEffects(text), followup: extractFollowup(text), rob: extractRoB(text),
         // the chosen primary effect for meta-analysis (auto unless overridden)
@@ -365,21 +479,32 @@
 
     function preferredMeasure() { return $("f-measure").value; }
     function pickPrimary(ex) {
-      if (ex.manual && ex.manual.point != null && ex.manual.lo != null && ex.manual.hi != null) return ex.manual;
+      // An edit that is not yet (or not) three numbers is not sent: falling back to the automatic value would send a number the reviewer replaced.
+      if (ex.manual) return ex.manual.point != null && ex.manual.lo != null && ex.manual.hi != null ? ex.manual : null;
       var pref = preferredMeasure();
       if (pref !== "auto") { for (var i = 0; i < ex.effects.length; i++) if (ex.effects[i].measure === pref) return ex.effects[i]; }
       return ex.effects[0] || null;
+    }
+
+    // Confidence level of an effect in per cent; effects saved before levels were kept, and typed ones, are 95.
+    function effLevel(eff) { return eff && eff.level > 0 ? eff.level : 95; }
+
+    // A typed effect or limit: a point is the decimal mark. A comma is refused, never read as a
+    // thousands separator ("0,74" was read as 74).
+    function typedNumber(s) {
+      var t = String(s).trim().replace(/^[\u2212\u2013]/, "-").replace(/\u00B7/g, ".");
+      return /^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/.test(t) && isFinite(Number(t)) ? Number(t) : null;
     }
 
     // ---- ma-studies-v1 bus feed ----
     function toMaStudy(ex) {
       var eff = pickPrimary(ex); if (!eff) return null;
       var ratio = eff.measure === "HR" || eff.measure === "RR" || eff.measure === "OR";
-      var built = MaStudies.fromCI(eff.point, eff.lo, eff.hi, ratio ? "ratio" : "linear");
+      var built = MaStudies.fromCI(eff.point, eff.lo, eff.hi, ratio ? "ratio" : "linear", effLevel(eff));
       if (!built) return null;
       // Tag the analysis scale so the §10.4 mixed-measure guard
       // (MaStudies.measureConsistency) can flag silent OR-with-RR pooling.
-      return { label: clean(ex.title, 80) || ex.id, est: built.est, se: built.se, year: num(ex.year), measure: eff.measure };
+      return { label: busLabel(ex.title, 80) || ex.id, est: built.est, se: built.se, year: num(ex.year), measure: eff.measure };
     }
     function busStudies() {
       var out = [];
@@ -436,7 +561,7 @@
     }
 
     // ===================== UI =====================
-    function effLabel(eff) { return eff ? (eff.measure + " " + eff.point + " (" + eff.lo + "–" + eff.hi + ")") : "—"; }
+    function effLabel(eff) { return eff ? (eff.measure + " " + eff.point + " (" + (effLevel(eff) !== 95 ? effLevel(eff) + "% CI " : "") + eff.lo + "–" + eff.hi + ")") : "—"; }
     function robBadges(rob) {
       var b = [];
       if (rob.randomized) b.push('<span class="badge ok">randomized</span>');
@@ -461,7 +586,7 @@
           "<td>" + (ex.design ? '<span class="badge">' + escapeHtml(ex.design) + "</span>" : "—") + "</td>" +
           "<td>" + (n == null ? "—" : n) + "</td>" +
           "<td>" + (eff ? '<span class="badge ' + (ex.manual ? "warn" : "ok") + '">' + escapeHtml(effLabel(eff)) + "</span>" + (ex.effects.length > 1 ? ' <span class="hint">+' + (ex.effects.length - 1) + "</span>" : "") : '<span class="badge err">none found</span>') + "</td>" +
-          "<td>" + robBadges(ex.rob) + "</td></tr>";
+          "<td>" + robBadges(ex.rob) + (ex.eventWarnings && ex.eventWarnings.length ? ' <span class="badge warn" title="' + escapeHtml(ex.eventWarnings.join(" ")) + '">check events</span>' : "") + "</td></tr>";
         if (!open[r.id]) return main;
         return main + detailRow(r, ex);
       });
@@ -503,6 +628,12 @@
     function demogField(r, key, label, val) {
       return '<label><span class="lbl">' + label + '</span><input type="text" data-dm="' + key + '" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(val == null ? "" : val) + '"></label>';
     }
+    // Event-count doubts (a pair that looks like a date, a dose left out) are named, never dropped silently.
+    function evWarnHtml(ex) {
+      var w = Array.isArray(ex.eventWarnings) ? ex.eventWarnings : [];
+      return w.length ? '<p class="hint evwarn" style="margin:0 0 0.2rem;color:var(--warn)">Check the event counts: ' +
+        w.map(escapeHtml).join(" ") + "</p>" : "";
+    }
     function detailRow(r, ex) {
       var eff = pickPrimary(ex), man = ex.manual || (eff || {});
       var pico = ex.pico;
@@ -527,11 +658,13 @@
         '<label><span class="lbl">Outcome</span><input type="text" data-f="outcome" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(pico.outcome) + '"></label>' +
         "</div>" +
         '<p class="hint" style="margin:0.5rem 0 0.2rem">Effect for meta-analysis (edit to override the auto-pick). All detected: ' + effList + ". Event counts: " + escapeHtml(evts) + (ex.followup ? ". Follow-up: " + ex.followup.value + " " + ex.followup.unit : "") + ".</p>" +
+        evWarnHtml(ex) +
         '<div class="field-grid">' +
         '<label><span class="lbl">Measure</span><select data-m="measure" data-id="' + escapeHtml(r.id) + '">' + ["HR", "RR", "OR", "MD", "SMD"].map(function (mz) { return '<option value="' + mz + '"' + (man.measure === mz ? " selected" : "") + ">" + mz + "</option>"; }).join("") + "</select></label>" +
         '<label><span class="lbl">Point</span><input type="text" data-m="point" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.point == null ? "" : man.point) + '"></label>' +
-        '<label><span class="lbl">95% CI low</span><input type="text" data-m="lo" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.lo == null ? "" : man.lo) + '"></label>' +
-        '<label><span class="lbl">95% CI high</span><input type="text" data-m="hi" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.hi == null ? "" : man.hi) + '"></label>' +
+        '<label><span class="lbl">' + effLevel(man) + '% CI low</span><input type="text" data-m="lo" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.lo == null ? "" : man.lo) + '"></label>' +
+        '<label><span class="lbl">' + effLevel(man) + '% CI high</span><input type="text" data-m="hi" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.hi == null ? "" : man.hi) + '"></label>' +
+        '<label><span class="lbl">CI level (%)</span><input type="text" inputmode="decimal" data-m="level" data-id="' + escapeHtml(r.id) + '" value="' + effLevel(man) + '"></label>' +
         "</div></td></tr>";
     }
     function wireRows() {
@@ -553,7 +686,13 @@
           if (!ex.demographics) ex.demographics = {};
           var f = inp.getAttribute("data-dm"), v = inp.value.trim();
           // age / %female are numeric; the rest free text. Empty → null.
-          if (f === "age" || f === "pctFemale") ex.demographics[f] = v === "" ? null : num(v);
+          if (f === "age" || f === "pctFemale") {
+            // As for effects: a comma is refused, not stripped ("66,3" was saved as 663).
+            var comma = v.indexOf(",") >= 0;
+            ex.demographics[f] = v === "" || comma ? null : num(v);
+            inp.title = comma ? "Not saved: use a point for decimals" : "";
+            inp.setAttribute("aria-invalid", comma ? "true" : "false");
+          }
           else ex.demographics[f] = v === "" ? null : v;
           save();
         });
@@ -563,12 +702,22 @@
           var ex = extractions[inp.getAttribute("data-id")]; if (!ex) return;
           var base = ex.manual || Object.assign({}, pickPrimary(ex) || { measure: "HR", point: null, lo: null, hi: null });
           var f = inp.getAttribute("data-m");
-          base[f] = f === "measure" ? inp.value : num(inp.value);
+          base[f] = f === "measure" ? inp.value : f === "level" ? num(inp.value) : typedNumber(inp.value); // "90,5" as the level is 905: not a level, so not sent
+          if (f === "level" && base.level > 0 && base.level < 1) base.level = +(100 * base.level).toFixed(6); // 0.9 typed for 90%
           ex.manual = base; renderStats(); save();
         });
       });
     }
+    // The effect cell of an edited row follows the edit, so the table shows what will be sent.
+    function markEdited() {
+      Array.prototype.forEach.call($("etable").querySelectorAll(".row-click"), function (tr) {
+        var ex = extractions[tr.getAttribute("data-id")]; if (!ex || !ex.manual) return;
+        var eff = pickPrimary(ex);
+        tr.cells[4].innerHTML = '<span class="badge ' + (eff ? "warn" : "err") + '">' + escapeHtml(eff ? effLabel(eff) : "edit incomplete: not sent (use a point for decimals)") + "</span>";
+      });
+    }
     function renderStats() {
+      markEdited();
       var withEff = 0, withN = 0, busable = 0, rct = 0;
       records.forEach(function (r) {
         var ex = extractions[r.id]; if (!ex) return;
@@ -594,8 +743,19 @@
         fullText: clean(r.fullText, 200000), source: clean(r.source, 20)
       };
     }
+    // Extractions are keyed by record id, so two records with one id would show and send one
+    // study's numbers twice and lose the other. A repeated (or missing) id gets a free one.
+    function uniqueIds(list, existing) {
+      var taken = Object.create(null);
+      existing.forEach(function (r) { taken[r.id] = 1; });
+      list.forEach(function (r) {
+        while (taken[r.id] || r.id in Object.prototype) r.id = freshId();
+        taken[r.id] = 1;
+      });
+      return list;
+    }
     function setRecords(recs) {
-      records = recs.map(normRec); _id = records.length + 1;
+      records = uniqueIds(recs.map(normRec), []);
       extractAll(); save();
       $("msg").innerHTML = "Extracted <strong>" + records.length + "</strong> record(s). Click any row to review/edit; then <strong>Send to meta-analysis</strong>.";
     }
@@ -629,13 +789,35 @@
     }
 
     // CSV/RIS/JSON parse (compact; reuses Screen's field conventions)
-    function splitCSVLine(line) { var out = [], cur = "", q = false, i, ch; for (i = 0; i < line.length; i++) { ch = line[i]; if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else { if (ch === ",") { out.push(cur); cur = ""; } else if (ch === '"') q = true; else cur += ch; } } out.push(cur); return out; }
+    function splitCSVLine(line, delim) { var out = [], cur = "", q = false, i, ch; for (i = 0; i < line.length; i++) { ch = line[i]; if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else { if (ch === delim) { out.push(cur); cur = ""; } else if (ch === '"' && !cur.trim()) { q = true; cur = ""; } else cur += ch; } } out.push(cur); return out; }
+    // Rows of a CSV whose quoted cells may hold line breaks; a quote opens a cell only at its start. Null if one never closes.
+    function quotedRows(text, delim) {
+      var rows = [], row = [], cur = "", q = false, i, ch;
+      function endRow() { row.push(cur); cur = ""; if (row.some(function (c) { return c.trim(); })) rows.push(row); row = []; }
+      for (i = 0; i < text.length; i++) {
+        ch = text[i];
+        if (q) { if (ch !== '"') cur += ch; else if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else if (ch === '"' && !cur.trim()) { q = true; cur = ""; }
+        else if (ch === delim) { row.push(cur); cur = ""; }
+        else if (ch === "\n") endRow();
+        else if (ch !== "\r") cur += ch;
+      }
+      if (q) return null;
+      endRow();
+      return rows;
+    }
     function parseCSV(text) {
-      var lines = String(text).split(/\r?\n/).filter(function (l) { return l.trim() !== ""; }); if (!lines.length) return [];
-      var H = splitCSVLine(lines[0]).map(function (h) { return h.trim().toLowerCase(); });
+      var CI = AlmCitationImport, NM = CI.CSV_NAMES, delim = CI.csvDelimiter(text), lines;
+      // A quoted abstract can hold line breaks; read line by line, each of its lines became a record of its own.
+      // Quotes that never close (a stray one) fall back to line by line.
+      text = String(text).replace(/\r\n?/g, "\n");
+      lines = quotedRows(text, delim);
+      if (!lines) { lines = text.split("\n").filter(function (l) { return l.trim() !== ""; }).map(function (l) { return splitCSVLine(l, delim); }); }
+      if (!lines.length) return [];
+      var H = lines[0].map(function (h) { return h.trim().toLowerCase(); });
       function ix(names) { for (var i = 0; i < names.length; i++) { var j = H.indexOf(names[i]); if (j >= 0) return j; } return -1; }
-      var iT = ix(["title", "ti"]), iA = ix(["abstract", "ab"]), iAu = ix(["authors", "author"]), iY = ix(["year", "py"]), iJ = ix(["journal", "source"]), iD = ix(["doi"]), iP = ix(["pmid"]), iId = ix(["id", "record id", "record_id"]);
-      var out = [], r, c; for (r = (iT >= 0 ? 1 : 0); r < lines.length; r++) { c = splitCSVLine(lines[r]); function g(i) { return i >= 0 && i < c.length ? c[i].trim() : ""; } if (g(iT) || g(iA)) out.push({ id: g(iId), title: g(iT), abstract: g(iA), authors: g(iAu), year: g(iY), journal: g(iJ), doi: g(iD), pmid: g(iP) }); }
+      var iT = ix(NM.title), iA = ix(NM.abstract), iAu = ix(NM.authors), iY = ix(NM.year), iJ = ix(NM.journal), iD = ix(["doi"]), iP = ix(["pmid"]), iId = ix(["id", "record id", "record_id"]);
+      var out = [], r, c; for (r = (iT >= 0 ? 1 : 0); r < lines.length; r++) { c = lines[r]; function g(i) { return i >= 0 && i < c.length ? c[i].trim() : ""; } if (g(iT) || g(iA)) out.push({ id: g(iId), title: g(iT), abstract: g(iA), authors: g(iAu), year: g(iY), journal: g(iJ), doi: g(iD), pmid: g(iP) }); }
       return out;
     }
     function parseRIS(text) {
@@ -668,13 +850,27 @@
         } catch (e) {}
       }
       if (/^\s*TY\s\s?-\s/m.test(t)) return parseRIS(t);
+      if (/^PMID\s*-\s/m.test(t) || /\.nbib$/i.test(name || "")) return AlmCitationImport.parseNbib(t);
+      if (/\.bib$/i.test(name || "") || AlmCitationImport.isBibtex(t)) return AlmCitationImport.parseBibtex(t);
       return parseCSV(t);
     }
-    function onFile(file) { var rd = new FileReader(); rd.onload = function () { try { var recs = detectAndParse(String(rd.result), file.name); if (!recs.length) { toast("No records found in that file."); return; } setRecords(recs); } catch (e) { toast("Import failed: " + e.message); } }; rd.readAsText(file); }
+    function onFile(file) { var rd = new FileReader(); rd.onload = function () { try { if (restoreExport(String(rd.result))) return; var recs = detectAndParse(String(rd.result), file.name); if (!recs.length) { toast("No records found in that file."); return; } setRecords(recs); } catch (e) { toast("Import failed: " + e.message); } }; rd.readAsText(file); }
 
+    // Our own "Export JSON" holds the extraction and the reviewer's edits: restore it, do not re-extract.
+    function restoreExport(text) {
+      var p; try { p = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (e) { return false; }
+      if (!p || p._schema !== EXTRACT_KEY || !Array.isArray(p.records) || !p.records.length || !p.records[0].effects) return false;
+      extractions = {}; open = {};
+      if (!load(p)) return false;
+      if (p.measurePref) { $("f-measure").value = p.measurePref; saveMeasurePref(); }
+      save(); render();
+      $("msg").innerHTML = "Restored <strong>" + records.length + "</strong> record(s) from an Extract export, with its edits.";
+      return true;
+    }
+    function saveMeasurePref() { try { localStorage.setItem(MEASURE_KEY, $("f-measure").value); } catch (e) {} }
     // Append (don't replace) normalised records + run extraction over them.
     function appendRecords(recs) {
-      var add = recs.map(normRec);
+      var add = uniqueIds(recs.map(normRec), records);
       records = records.concat(add);
       add.forEach(function (r) { var ex = extractRecord(r); ex.useInMa = true; extractions[r.id] = ex; });
       save(); render();
@@ -709,20 +905,23 @@
         records: records.map(function (r) {
           var ex = extractions[r.id] || {}; var eff = pickPrimary(ex);
           return {
+            abstract: r.abstract, journal: r.journal, authors: r.authors, source: r.source,
+            manual: ex.manual || null, manualQuote: ex.manualQuote || "", manualGrounded: !!ex.manualGrounded,
             id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid,
             design: ex.design || "", pico: ex.pico || {}, sampleSizes: ex.sampleSizes || {}, events: ex.events || [],
             demographics: ex.demographics || {},
-            effects: ex.effects || [], primaryEffect: eff || null, followup: ex.followup || null, rob: ex.rob || {}, useInMa: ex.useInMa !== false
+            effects: ex.effects || [], primaryEffect: eff || null, followup: ex.followup || null, rob: ex.rob || {}, useInMa: ex.useInMa !== false,
+            eventWarnings: Array.isArray(ex.eventWarnings) ? ex.eventWarnings : []
           };
         })
       };
     }
-    function exportJSON() { downloadBlob(new Blob([JSON.stringify(envelope(), null, 2)], { type: "application/json" }), "extraction.json"); }
+    function exportJSON() { downloadBlob(new Blob([JSON.stringify(Object.assign({ measurePref: preferredMeasure() }, envelope()), null, 2)], { type: "application/json" }), "extraction.json"); }
     function exportCSV() {
-      var header = ["id", "title", "year", "first_author", "country", "centre", "mean_age", "pct_female", "design", "n_total", "measure", "effect", "ci_low", "ci_high", "population", "intervention", "comparator", "outcome", "randomized", "blinding", "itt", "use_in_ma"];
+      var header = ["id", "title", "year", "first_author", "country", "centre", "mean_age", "pct_female", "design", "n_total", "measure", "effect", "ci_low", "ci_high", "population", "intervention", "comparator", "outcome", "randomized", "blinding", "itt", "use_in_ma", "ci_level"];
       var rows = records.map(function (r) {
         var ex = extractions[r.id] || {}; var eff = pickPrimary(ex) || {}; var p = ex.pico || {}; var rob = ex.rob || {}; var dm = ex.demographics || {};
-        return [r.id, r.title, r.year, dm.firstAuthor, dm.country, dm.centre, dm.age, dm.pctFemale, ex.design, (ex.sampleSizes || {}).total, eff.measure, eff.point, eff.lo, eff.hi, p.population, p.intervention, p.comparator, p.outcome, rob.randomized ? "1" : "", rob.blinding || "", rob.intentionToTreat ? "1" : "", ex.useInMa !== false ? "1" : "0"].map(csvCell).join(",");
+        return [r.id, r.title, r.year, dm.firstAuthor, dm.country, dm.centre, dm.age, dm.pctFemale, ex.design, (ex.sampleSizes || {}).total, eff.measure, eff.point, eff.lo, eff.hi, p.population, p.intervention, p.comparator, p.outcome, rob.randomized ? "1" : "", rob.blinding || "", rob.intentionToTreat ? "1" : "", ex.useInMa !== false ? "1" : "0", eff.point == null ? "" : effLevel(eff)].map(csvCell).join(",");
       });
       downloadBlob(new Blob([[header.map(csvCell).join(",")].concat(rows).join("\n")], { type: "text/csv;charset=utf-8" }), "extraction.csv");
     }
@@ -748,12 +947,12 @@
     function aiPrompt(batch) {
       return [
         "# Structured data extraction for a systematic review", "",
-        "For EACH record below, extract from the title + abstract (and full text if you have it): study design; PICO (population, intervention, comparator, outcome); total and per-arm sample sizes; the primary effect size with its measure (HR/RR/OR/MD/SMD), point estimate and 95% CI; event counts (n/N per arm) where reported; and risk-of-bias cues (randomisation, blinding, allocation concealment, intention-to-treat).",
+        "For EACH record below, extract from the title + abstract (and full text if you have it): study design; PICO (population, intervention, comparator, outcome); total and per-arm sample sizes; the primary effect size with its measure (HR/RR/OR/MD/SMD), point estimate, confidence limits and the confidence level in per cent as printed (`level`, usually 95); event counts (n/N per arm) where reported; and risk-of-bias cues (randomisation, blinding, allocation concealment, intention-to-treat).",
         "Leave a field null rather than guessing. This can also be produced by the installable rct-extractor engine (17 specialties).", "",
         "For `primaryEffect`, include a `quote`: the VERBATIM sentence from the source `text` below that reports that effect (copied exactly, so it can be verified). Do not paraphrase the quote.", "",
         "## Output (STRICT) — write `extract-ai-results.json`, a JSON array, one object per record with the same `id`:", "",
         '```json',
-        '[{"id":"<id>","design":"RCT","pico":{"population":"","intervention":"","comparator":"","outcome":""},"sampleSizes":{"total":0,"perArm":[]},"primaryEffect":{"measure":"HR","point":0.0,"lo":0.0,"hi":0.0,"quote":"<verbatim supporting sentence>"},"events":[{"events":0,"total":0}],"rob":{"randomized":true,"blinding":"double","allocationConcealment":true,"intentionToTreat":true}}]',
+        '[{"id":"<id>","design":"RCT","pico":{"population":"","intervention":"","comparator":"","outcome":""},"sampleSizes":{"total":0,"perArm":[]},"primaryEffect":{"measure":"HR","point":0.0,"lo":0.0,"hi":0.0,"level":95,"quote":"<verbatim supporting sentence>"},"events":[{"events":0,"total":0}],"rob":{"randomized":true,"blinding":"double","allocationConcealment":true,"intentionToTreat":true}}]',
         '```', "",
         "## Records (" + batch.length + ")", '```json',
         JSON.stringify(batch.map(function (r) { return { id: r.id, title: r.title, text: clean(recordText(r), 12000), year: r.year }; }), null, 2),
@@ -778,7 +977,12 @@
         if (o.rob && typeof o.rob === "object") ex.rob = Object.assign(ex.rob, o.rob);
         var pe = o.primaryEffect;
         if (pe && ["HR", "RR", "OR", "MD", "SMD"].indexOf(pe.measure) >= 0 && pe.point != null && pe.lo != null && pe.hi != null) {
-          ex.manual = { measure: pe.measure, point: num(pe.point), lo: num(pe.lo), hi: num(pe.hi) };
+          ex.manual = { measure: pe.measure, point: typedNumber(pe.point), lo: typedNumber(pe.lo), hi: typedNumber(pe.hi) };
+          // the level the model reports, else the one printed with the same interval in the text
+          var lv = pe.level == null ? null : num(pe.level);
+          if (lv > 0 && lv < 1) lv = +(100 * lv).toFixed(6);
+          if (!(lv > 0)) (ex.effects || []).forEach(function (f) { if (f.lo === ex.manual.lo && f.hi === ex.manual.hi && f.point === ex.manual.point) lv = f.level; });
+          if (lv > 0) ex.manual.level = lv;
           // span-grounding: validate the model's supporting quote against the
           // record's source text; an unverifiable quote is flagged, not trusted.
           if (window.SrGrounding) {
@@ -799,7 +1003,7 @@
       var prov = $("ai-provider").value, model = $("ai-model").value.trim();
       var batch = (aiUndecided().length ? aiUndecided() : records).slice(0, 25);
       if (!batch.length) { toast("Nothing to extract."); return; }
-      var sys = "You extract structured systematic-review data from the provided source text. Return ONLY a JSON array, one object per record with the same id and the schema {id,design,pico:{population,intervention,comparator,outcome},sampleSizes:{total},primaryEffect:{measure,point,lo,hi,quote},rob:{randomized,blinding,allocationConcealment,intentionToTreat}}. Use null for unknown fields; measure is HR/RR/OR/MD/SMD. `quote` MUST be the verbatim sentence from the source text that reports primaryEffect (copied exactly, not paraphrased) so it can be verified; if you cannot find such a sentence, set primaryEffect to null.";
+      var sys = "You extract structured systematic-review data from the provided source text. Return ONLY a JSON array, one object per record with the same id and the schema {id,design,pico:{population,intervention,comparator,outcome},sampleSizes:{total},primaryEffect:{measure,point,lo,hi,level,quote},rob:{randomized,blinding,allocationConcealment,intentionToTreat}}. Use null for unknown fields; measure is HR/RR/OR/MD/SMD; level is the printed confidence level in per cent (usually 95). `quote` MUST be the verbatim sentence from the source text that reports primaryEffect (copied exactly, not paraphrased) so it can be verified; if you cannot find such a sentence, set primaryEffect to null.";
       var user = JSON.stringify(batch.map(function (r) { return { id: r.id, title: r.title, text: clean(recordText(r), 12000) }; }));
       var req;
       if (prov === "openai") req = fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key }, body: JSON.stringify({ model: model || "gpt-4o-mini", temperature: 0, messages: [{ role: "system", content: sys }, { role: "user", content: user }] }) }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (j) { return j.choices[0].message.content; });
@@ -810,15 +1014,40 @@
     }
 
     // ===================== persistence =====================
-    function save() { try { localStorage.setItem(EXTRACT_KEY, JSON.stringify(envelope())); } catch (e) {} }
-    function load() {
+    function save() {
+      var env = envelope();
+      try { localStorage.setItem(EXTRACT_KEY, JSON.stringify(env)); }
+      catch (e) {
+        // Too large for browser storage with the abstracts: keep the extraction and edits, and say so.
+        env.records.forEach(function (r) { r.abstract = ""; });
+        try {
+          localStorage.setItem(EXTRACT_KEY, JSON.stringify(env));
+          toast("Too large to save abstracts in this browser: extractions and edits are saved, but re-import the records before Re-extract.");
+        } catch (e2) { toast("Could not save in this browser. Export JSON to keep your work."); }
+      }
+    }
+    // A typed (or AI-proposed) effect overrides the automatic pick, so it has to survive a reload.
+    // Saves made before `manual` was stored only have primaryEffect: keep it when it is not one of the detected effects.
+    function restoreEdits(ex, pr) {
+      var pe = pr.primaryEffect;
+      if (pr.manual !== undefined) ex.manual = pr.manual;
+      else if (pe && !ex.effects.some(function (e) { return e.measure === pe.measure && e.point === pe.point && e.lo === pe.lo && e.hi === pe.hi; })) ex.manual = pe;
+      if (pr.manualQuote) { ex.manualQuote = pr.manualQuote; ex.manualGrounded = !!pr.manualGrounded; }
+    }
+    function load(saved) {
       try {
-        var p = JSON.parse(localStorage.getItem(EXTRACT_KEY) || "null");
+        var p = saved || JSON.parse(localStorage.getItem(EXTRACT_KEY) || "null");
         if (p && p._schema === EXTRACT_KEY && Array.isArray(p.records) && p.records.length) {
           records = p.records.map(normRec);
           p.records.forEach(function (pr, i) {
-            var r = records[i]; var ex = { id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid, design: pr.design || "", pico: pr.pico || { population: "", intervention: "", comparator: "", outcome: "" }, sampleSizes: pr.sampleSizes || { total: null, perArm: [] }, events: pr.events || [], effects: pr.effects || [], followup: pr.followup || null, rob: pr.rob || {}, manual: (pr.primaryEffect && pr.primaryEffect.measure) ? null : null, useInMa: pr.useInMa !== false };
+            var r = records[i]; var ex = { id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid, design: pr.design || "", pico: pr.pico || { population: "", intervention: "", comparator: "", outcome: "" }, sampleSizes: pr.sampleSizes || { total: null, perArm: [] }, events: pr.events || [], effects: pr.effects || [], followup: pr.followup || null, rob: pr.rob || {}, demographics: pr.demographics || {}, manual: (pr.primaryEffect && pr.primaryEffect.measure) ? null : null, useInMa: pr.useInMa !== false };
+            // Event-count warnings stay while the suspect pairs do (Codex r8). A save made before they were
+            // stored has no source text to re-read, so each kept pair that looks like a month/year is named again.
+            ex.eventWarnings = Array.isArray(pr.eventWarnings) ? pr.eventWarnings.map(String) : ex.events.filter(function (e) {
+              return e && e.events >= 1 && e.events <= 12 && e.total >= 1900 && e.total <= 2100;
+            }).map(function (e) { return e.events + "/" + e.total + " looks like a date; remove it if it is not an event count (check the arms in the NMA app)."; });
             extractions[r.id] = ex;
+            restoreEdits(ex, pr);
           });
           return true;
         }
@@ -828,6 +1057,8 @@
 
     // ===================== example =====================
     function loadExample() {
+      // The example replaces the working set; never do that silently over records the user imported.
+      if (records.length && !confirm("Load example will replace the " + records.length + " record(s) now in Extract (and the saved extraction). Replace them?")) return;
       setRecords([
         { id: "ex1", title: "Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction (DAPA-HF)", year: "2019", journal: "N Engl J Med", doi: "10.1056/NEJMoa1911303",
           abstract: "In this randomized, double-blind, placebo-controlled trial, 4744 patients with heart failure and a reduced ejection fraction were randomly assigned to receive dapagliflozin (n=2373) or placebo (n=2371). Over a median follow-up of 18.2 months, the primary outcome of worsening heart failure or cardiovascular death occurred in 386/2373 patients in the dapagliflozin group and 502/2371 in the placebo group. Dapagliflozin reduced the primary outcome compared with placebo (hazard ratio 0.74; 95% CI, 0.65 to 0.85; P<0.001). Analyses were by intention-to-treat." },
@@ -852,7 +1083,8 @@
       $("btn-json").addEventListener("click", exportJSON);
       $("btn-csv").addEventListener("click", exportCSV);
       $("btn-reset").addEventListener("click", function () { if (!confirm("Clear all extractions?")) return; records = []; extractions = {}; open = {}; try { localStorage.removeItem(EXTRACT_KEY); } catch (e) {} render(); $("msg").textContent = "Cleared."; });
-      $("f-measure").addEventListener("change", function () { render(); save(); });
+      $("f-measure").addEventListener("change", function () { saveMeasurePref(); render(); save(); });
+      try { var mp = localStorage.getItem(MEASURE_KEY); if (mp) $("f-measure").value = mp; } catch (e) {}
       $("btn-ai-export").addEventListener("click", aiExport);
       $("btn-ai-import").addEventListener("click", function () { $("ai-file").click(); });
       $("ai-file").addEventListener("change", function (e) { var f = e.target.files && e.target.files[0]; if (f) aiImport(f); e.target.value = ""; });
