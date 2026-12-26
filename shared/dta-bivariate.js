@@ -282,7 +282,7 @@
     if (k <= p + 1) throw new DTAError("too few studies for this many covariates");
     var ctx = { m: k, P: 2 * p, nall: 2 * k, y: st.map(function (s) { return s.y; }), S: st.map(function (s) { return s.S; }),
       X: Xd.map(function (x) { var z = new Array(p).fill(0); return [x.concat(z), z.concat(x)]; }) };
-    var Psi, g, ll = NaN, converged = null, niter = null, negeigen = null;
+    var Psi, g, ll = NaN, converged = null, niter = null, negeigen = null, optimumCheck = null;
     if (method === "fixed") {
       Psi = mz(2, 2); g = glsfit(ctx, Psi); ll = loglik(ctx, Psi, false);
     } else if (method === "reml" || method === "ml") {
@@ -292,6 +292,21 @@
       var opt = vmmin(function (q) { return -loglik(ctx, parToPsi(q), reml); },
         function (q) { return llGrad(ctx, q, reml).map(function (v) { return -v; }); }, [U0[0][0], U0[0][1], U0[1][1]], 100, SQRT_EPS);
       Psi = parToPsi(opt.x); g = glsfit(ctx, Psi); ll = -opt.f; converged = opt.fail === 0; niter = opt.iter;
+      // Optimum check. It never changes the fit above, which stays the port of mada / mvmeta. mvmeta's
+      // optimiser can stop below the maximum and still report convergence: a zero on the diagonal of the
+      // Cholesky factor is a stationary point by symmetry, and the IGLS start is often next to one.
+      // The same likelihood is therefore maximised again from the fit and from 8 interior covariance
+      // matrices (SDs 0.2 and 1; correlations -0.7 and 0.7) with a tight tolerance, and the highest
+      // log-likelihood found is reported in out.optimumCheck for the page to compare with the fit.
+      if (opts.optimumCheck !== false) {
+        var fnq = function (q) { return -loglik(ctx, parToPsi(q), reml); }, grq = function (q) { return llGrad(ctx, q, reml).map(function (v) { return -v; }); };
+        var chk = { f: opt.f, x: opt.x, starts: 0 }, sds = [0.2, 1], q0s = [opt.x.slice()];
+        sds.forEach(function (s1) { sds.forEach(function (s2) { [-0.7, 0.7].forEach(function (r) { q0s.push([s1, r * s2, Math.sqrt(1 - r * r) * s2]); }); }); });
+        q0s.forEach(function (q0) {
+          try { var o = vmmin(fnq, grq, q0, 500, 1e-11); chk.starts++; if (isFinite(o.f) && o.f < chk.f) { chk.f = o.f; chk.x = o.x; } } catch (e) { /* a start that fails is skipped */ }
+        });
+        optimumCheck = chk;
+      }
     } else if (method === "mm") {
       var mm = mmPsi(ctx); Psi = mm.M; negeigen = mm.negeigen; g = glsfit(ctx, Psi);
     } else {
@@ -312,6 +327,11 @@
       }),
       rawFpr: st.map(function (s) { return s.rawFpr; }),
     };
+    if (optimumCheck) { // gain = highest log-likelihood found by the restarts minus the fit's (0 when none is higher)
+      var PsiC = parToPsi(optimumCheck.x), gC = glsfit(ctx, PsiC);
+      out.optimumCheck = { logLik: -optimumCheck.f + sumJac, gain: -optimumCheck.f - ll, starts: optimumCheck.starts, Psi: PsiC, coef: gC.coef,
+        corRandom: PsiC[0][0] > 0 && PsiC[1][1] > 0 ? PsiC[0][1] / Math.sqrt(PsiC[0][0] * PsiC[1][1]) : null };
+    }
     if (p === 1) {
       var mu = [coef[0], coef[1]], covMu = vcov;
       var Se = _expit(mu[0]), FPR = _expit(mu[1]), Sp = 1 - FPR;
