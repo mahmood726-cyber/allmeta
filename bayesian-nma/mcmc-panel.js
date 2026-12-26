@@ -31,7 +31,7 @@
   var PLAIN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/, INF = /^[+-]?inf(?:inity)?$/i;
   function parse(text, kind) {
     if (!KINDS[kind]) throw new Error("unknown kind of data: " + kind);
-    var rows = [], errors = [], seen = {}, badStudy = {}, lines = String(text == null ? "" : text).split(/\r?\n/), first = true;
+    var rows = [], errors = [], seen = Object.create(null), badStudy = Object.create(null), lines = String(text == null ? "" : text).split(/\r?\n/), first = true;
     lines.forEach(function (raw, idx) {
       var line = raw.trim(); if (!line || line.charAt(0) === "#") return;
       var parts = (line.indexOf("\t") >= 0 ? line.split("\t") : line.indexOf(";") >= 0 ? line.split(";") : line.split(",")).map(function (x) { return x.trim(); });
@@ -79,7 +79,7 @@
     // a study with a refused line is not also reported as having too few arms
     errors.forEach(function (e) { var m = /^Line (\d+): /.exec(e); if (m) { var st = (lines[+m[1] - 1].trim().split(/[\t;,]/)[0] || "").trim(); if (st) badStudy[st] = true; } });
     // per study
-    var by = {}, order = [];
+    var by = Object.create(null), order = [];
     rows.forEach(function (r) { if (!by[r.study]) { by[r.study] = []; order.push(r.study); } by[r.study].push(r); });
     order.forEach(function (s) {
       var arms = by[s];
