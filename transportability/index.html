@@ -139,8 +139,11 @@
       return rows;
     }
     // exp() of a finite log ratio can overflow to Infinity or underflow to 0; show the log value then, never "Infinity"/"0.000".
+    // d decimals, but three significant figures for a value that d decimals would leave with fewer than two: a slope per
+    // unit of a modifier in the thousands was shown as "-0.0000", and a mean modifier of 0.0538 as "0.1".
+    function sig(v, d) { return v === 0 || Math.abs(v) >= Math.pow(10, 1 - d) ? v.toFixed(d) : v.toPrecision(3); }
     function fmt(v, log) {
-      if (!log) return v.toFixed(3);
+      if (!log) return sig(v, 3);
       var e = Math.exp(v);
       return (isFinite(e) && e >= 5e-4) ? e.toFixed(3) : "exp(" + v.toPrecision(6) + ")";
     }
@@ -179,12 +182,12 @@
         + '<div class="hint">95% CI ' + fmt(r.transported.ciLo, log) + " to " + fmt(r.transported.ciHi, log)
         + " &nbsp;·&nbsp; " + (transSig ? '<span class="badge ok">excludes the null</span>' : '<span class="badge warn">includes the null</span>') + "</div></div>";
       html += '<table><tr><th>Quantity</th><th>Value</th></tr>'
-        + row("Effect at the trials' weighted mean modifier (" + r.trialMean.toFixed(1) + ")", fmt(r.atTrialMean.est, log) + " [" + fmt(r.atTrialMean.ciLo, log) + ", " + fmt(r.atTrialMean.ciHi, log) + "]")
-        + row("Transport shift (modifier effect)", (log ? "×" + fmt(r.shift, true) : (r.shift >= 0 ? "+" : "") + r.shift.toFixed(3)))
-        + row("Effect-modification slope (per unit " + esc(modname) + (log ? "; log scale" : "") + ")", r.slope.est.toFixed(4) + " (p" + (r.slope.p < 0.0005 ? "" : "=") + fmtP(r.slope.p) + ") " + (slopeSig ? '<span class="badge ok">modifier</span>' : '<span class="badge muted">weak/none</span>'))
-        + row("Residual heterogeneity τ²" + (log ? " (log scale)" : ""), r.tau2.toFixed(4) + " · HKSJ q=" + r.q.toFixed(2) + " · k=" + r.k)
+        + row("Effect at the trials' weighted mean modifier (" + sig(r.trialMean, 1) + ")", fmt(r.atTrialMean.est, log) + " [" + fmt(r.atTrialMean.ciLo, log) + ", " + fmt(r.atTrialMean.ciHi, log) + "]")
+        + row("Transport shift (modifier effect)", (log ? "×" + fmt(r.shift, true) : (r.shift >= 0 ? "+" : "") + sig(r.shift, 3)))
+        + row("Effect-modification slope (per unit " + esc(modname) + (log ? "; log scale" : "") + ")", sig(r.slope.est, 4) + " (p" + (r.slope.p < 0.0005 ? "" : "=") + fmtP(r.slope.p) + ") " + (slopeSig ? '<span class="badge ok">modifier</span>' : '<span class="badge muted">weak/none</span>'))
+        + row("Residual heterogeneity τ²" + (log ? " (log scale)" : ""), sig(r.tau2, 4) + " · HKSJ q=" + r.q.toFixed(2) + " · k=" + r.k)
         + row("Unmeasured-modifier sensitivity", r.sensitivity.significant
-            ? ("an unmeasured shift of " + r.sensitivity.biasToNull.toFixed(3) + " (analysis scale) would move the CI to the null")
+            ? ("an unmeasured shift of " + sig(r.sensitivity.biasToNull, 3) + " (analysis scale) would move the CI to the null")
             : "transported CI already includes the null")
         + "</table>";
       // A non-significant slope does NOT make the transport shift small: the shift is slope x (x* - trial mean),
