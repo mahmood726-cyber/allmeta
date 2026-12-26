@@ -45,3 +45,19 @@ test('ordinary units are untouched: the values metafor 4.8-0 gives for the BCG d
   assert.ok(Math.abs(TF.rma(yi, vi, 'REML').tau2 - 0.3132433) < 5e-7);
   assert.ok(Math.abs(RT.regtest(yi, vi, { method: 'REML' }).zval - (-0.8033)) < 5e-4);
 });
+
+test('effects near 1 with very small standard errors: trim and fill converges, as it does about zero', () => {
+  // Second check of #1563: with the relative stopping rule the rounding noise of uncentred effects never settled
+  // ("Fisher scoring algorithm did not converge (REML)"). trimfill(rma(yi, vi, method = "REML")) in metafor 4.8-0: k0 = 0.
+  let seed = 7; const u = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 300; i++) {
+    const k = 4 + i % 8, d = [], v = [];
+    for (let j = 0; j < k; j++) { d.push((u() - 0.5) * 5); v.push((0.78 + 2.2 * u()) ** 2); }
+    for (const method of ['REML', 'ML', 'EB']) {
+      let b; try { b = TF.trimfill(d, v, { method }); } catch (e) { continue; } // Fisher scoring itself can cycle, in any unit
+      const s = TF.trimfill(d.map(x => 1 + x * 1e-5), v.map(x => x * 1e-10), { method });
+      assert.equal(s.k0, b.k0, `set ${i} ${method} k0`);
+      assert.ok(Math.abs(s.fit.tau2 * 1e10 - b.fit.tau2) < 1e-8 * (1 + b.fit.tau2), `set ${i} ${method}: ${s.fit.tau2 * 1e10} vs ${b.fit.tau2}`);
+    }
+  }
+});

@@ -1,5 +1,7 @@
 // IPD-Meta-Pro, Risk of Bias table: RoB 2 rates a result High when any domain is High, so a High domain decides the
-// overall even while other domains are empty. The table showed "-" (also in its CSV export) until every domain was filled.
+// overall even while other domains are empty. This is the older table of the module 02_02 (updateRoBSummary), which showed "-"
+// until every domain was filled. Nothing on the page opens it, so no user saw that. The newer table (assessRiskOfBias) has
+// always followed the rule: hub/shared/tests/ipd-meta-pro-rob2-table.spec.mjs runs it on the real page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

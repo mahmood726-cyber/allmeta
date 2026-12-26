@@ -36,7 +36,7 @@ test('ordinary forms are unchanged', () => {
 });
 
 test('capitals: OR between two words is the conjunction', () => {
-  assert.deepEqual(got('HAZARD RATIO FOR DEATH OR STROKE 0.80 (95% CI 0.70 TO 0.92)'.replace(' TO ', ' to ')), [['HR', 0.8, 0.7, 0.92]]);
+  assert.deepEqual(got('HAZARD RATIO FOR DEATH OR STROKE 0.80 (95% CI 0.70 TO 0.92)'), [['HR', 0.8, 0.7, 0.92]]);
   assert.deepEqual(got('OR FOR DEATH 0.80 (95% CI 0.70 to 0.92)'), [['OR', 0.8, 0.7, 0.92]]);
 });
 test('a risk that increased to a value is a relative risk; every wording of a reduction in per cent is not', () => {
@@ -46,4 +46,19 @@ test('a risk that increased to a value is a relative risk; every wording of a re
 });
 test('a long connector that turns to another quantity gives no estimate', () => {
   assert.deepEqual(got('The hazard ratio in the treated group could not be estimated, whereas the average change in score was 3.1 (95% CI 1.2 to 5.0)'), []);
+});
+
+test('capitals: "OR INJURY" is the conjunction, "RR REDUCTION" is no relative risk, and "TO" separates the limits', () => {
+  assert.deepEqual(got('HAZARD RATIO FOR DEATH OR INJURY 0.80 (95% CI 0.70 TO 0.92)'), [['HR', 0.8, 0.7, 0.92]]);
+  assert.deepEqual(got('OR IN WOMEN 0.80 (95% CI 0.70 TO 0.92)'), [['OR', 0.8, 0.7, 0.92]]);
+  for (const t of ['relative risk (RR) REDUCTION 15% (95% CI 3 to 26)', 'RR REDUCTION 15% (95% CI 3 to 26)', 'RELATIVE RISK REDUCTION 15% (95% CI 3 TO 26)', 'RR Reduction 0.15 (95% CI 0.03 to 0.26)']) assert.deepEqual(got(t), [], t);
+});
+test('a measure that was not estimated does not take the number of the next clause, and a number with a unit is no ratio', () => {
+  assert.deepEqual(got('The hazard ratio could not be estimated, and the survival time was 15 months (95% CI 3 to 26)'), []);
+  assert.deepEqual(got('The hazard ratio is given in the appendix of this report, and the survival score was 15 (95% CI 3 to 26)'), []);
+  assert.deepEqual(got('The hazard ratio is in the table; time was 15 months (95% CI 3 to 26)'), []);
+  assert.deepEqual(got('mean difference 15 months (95% CI 3 to 26)'), [['MD', 15, 3, 26]]);
+});
+test('results of one measure keep the order of the text, whether abbreviated or spelled out', () => {
+  assert.deepEqual(got('Primary outcome: HR 0.74 (95% CI 0.65 to 0.85). Death: hazard ratio 0.82 (95% CI 0.69 to 0.98). Stroke: aHR 0.91 (95% CI 0.70 to 1.18).').map((r) => r[1]), [0.74, 0.82, 0.91]);
 });

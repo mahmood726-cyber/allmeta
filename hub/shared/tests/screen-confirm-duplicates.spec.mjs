@@ -192,3 +192,48 @@ test('two copies with different DOIs, each paired with a third that has none, ca
   await group(page, 'similar').locator('[data-dup-bulk="confirm"]').click();
   expect((await state(page)).records.filter((r) => r.dup).map((r) => r.id)).toEqual(['y']);
 });
+
+test('records linked only through copies marked by hand are still suggested', async ({ page }) => {
+  await open(page);
+  const seven = Array.from({ length: 7 }, (_, i) => ({ id: 'r' + i, title: 'Aspirin after stroke' }));
+  // marked before the search
+  expect(await page.evaluate((records) => { const A = window.__almScreenpro; A.setState({ records }); return A.dupsToCheck().map((p) => p.a + p.b); },
+    seven.map((r, i) => i < 5 ? { ...r, dup: true, dupManual: true, dupOf: '(manual)' } : r))).toEqual(['r5r6']);
+  await page.locator('#btn-dedup').click();
+  await expect(page.locator('#workflow-status')).toContainText('Possible duplicates to check: 1 with similar titles');
+  // marked one at a time with the Duplicate button, after the search
+  await page.evaluate((records) => window.__almScreenpro.setState({ records }), seven);
+  for (let i = 0; i < 5; i++) {
+    await page.evaluate(() => window.__almScreenpro.dupsToCheck());
+    await page.locator('#card-host').getByText('Aspirin after stroke').first().waitFor();
+    await page.locator('[data-dec="duplicate"]').click();
+    if (i < 4) await page.keyboard.press('ArrowRight');
+  }
+  expect((await aside(page)).length).toBe(5);
+  expect(await page.evaluate(() => window.__almScreenpro.dupsToCheck().length)).toBe(1);
+});
+
+test('a screened record found through a copy already set aside is kept, in bulk and by button', async ({ page }) => {
+  await open(page);
+  const start = (a) => page.evaluate((a) => {
+    const A = window.__almScreenpro;
+    A.setState({ records: [{ id: 'a', title: 'Alpha drug for hypertension', doi: '10.1/a', r1: { d: a } }, { id: 'b', title: 'Alpha drug for hypertension trial results', doi: '10.1/a', pmid: '5' },
+      { id: 'c', title: 'Effects of the alpha medicine in people with raised blood pressure', pmid: '5', r1: { d: 'include' } }] });
+    A.confirmPairs(A.dupsToCheck().filter((p) => p.a === 'a'), 'b');
+  }, a);
+  const now = async () => (await state(page)).records.map((r) => [r.id, r.dupOf]);
+  await start('');
+  if (!(await page.locator('#dup-panel').evaluate((e) => e.open))) await page.locator('#dup-summary').click();
+  await group(page, 'exact').locator('[data-dup-bulk="all"]').click();
+  await group(page, 'exact').locator('[data-dup-bulk="confirm"]').click();
+  expect(await now()).toEqual([['a', 'c'], ['b', 'c'], ['c', null]]);
+  await start('');
+  await group(page, 'exact').getByRole('button', { name: /^Same paper, leave this copy set aside: .*\[b\]/ }).click();
+  expect(await now()).toEqual([['a', 'c'], ['b', 'c'], ['c', null]]);
+  // the copy kept earlier is screened as well: it stays, and a different decision is said first
+  await start('exclude');
+  await expect(group(page, 'exact')).toContainText('the decisions so far differ');
+  await group(page, 'exact').locator('[data-dup-bulk="all"]').click();
+  await group(page, 'exact').locator('[data-dup-bulk="confirm"]').click();
+  expect(await now()).toEqual([['a', null], ['b', 'a'], ['c', 'a']]);
+});

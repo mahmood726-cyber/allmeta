@@ -110,7 +110,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         <label>Between-study variance of the bias σ²_bias (blank = estimate it from the observational studies)<input id="f-bias-var" type="text" inputmode="decimal" value="" aria-label="Bias variance"></label>
       </fieldset>
       <div class="note">
-        <strong>When to use what:</strong> If RCT and observational estimates agree, all three methods give similar μ̂ — use the most efficient. If they disagree, the design-bias RE explicitly quantifies δ_obs (the size of the gap) and σ²_bias (how reliable the obs studies are amongst themselves); naive pooling buries both. Power prior is a middle ground when you trust obs studies partially.
+        <strong>When to use what:</strong> choose the main method before you see the results, and write it in the protocol. Picking the method after comparing the three estimates biases the answer. Report the other two as sensitivity analyses. The design-bias RE explicitly quantifies δ_obs (the size of the gap) and σ²_bias (how reliable the obs studies are amongst themselves); naive pooling buries both, so it suits only a case where you argue in advance that observational studies carry no design bias. Power prior is a middle ground when you trust obs studies partially.
       </div>
     </section>
     <section class="panel">
@@ -151,9 +151,9 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
     var SE_COL = /^(?:[a-z]\w*[\s_.-])?(?:se|sei|sete|stderr|std[\s_.-]?err(?:or)?|standard[\s_.-]?error)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
     // Glued and bracketed names: selogOR, selnRR, SE(logOR), SE (log OR).
     var SE_COL2 = /^(?:se|sei|std[\s_.-]?err(?:or)?|standard[\s_.-]?error)[\s_.-]?\(?(?:log|ln|te|yi|es|md|smd|rd|or|rr|hr|beta|b)[\s_.-]?(?:or|rr|hr|odds ratio|risk ratio|hazard ratio)?\)?$/i;
-    // A squared standard error is already a variance (se_squared, SE_sq, se2 beside an effect not numbered 2): never square it again.
+    // A squared standard error is already a variance (se_squared, SE_sq, se_squared_o1, SE_sq_logOR, se2 beside an effect not numbered 2): never square it again.
     function namesSe(col, effectCol) {
-      if (/sq(?:uared?)?\)?$/i.test(col) || (/^(?:se|sei|std[\s_.-]?err|stderr)[\s_.-]?2$/i.test(col) && !/2$/.test(effectCol))) return false;
+      if (/sq(?!rt)|\^\s*2|\u00b2/i.test(col) || (/^(?:se|sei|std[\s_.-]?err|stderr)[\s_.-]?2$/i.test(col) && !/2$/.test(effectCol))) return false;
       return SE_COL.test(col) || SE_COL2.test(col);
     }
     var VAR_COL = /^(?:[a-z]\w*[\s_.-])?(?:v|vi|var|variance)(?:\d+|[\s_.-]\w[\w.]*)?$/i;

@@ -49,7 +49,16 @@ test("the built-in example is unclipped and its geometry is unchanged (700 x 722
   await page.goto("/rob-traffic-light/index.html");
   const r = await clipped(page);
   expect(r.clipped).toEqual([]);
-  expect(r.vb).toEqual([700, 722]);
+  // 722 = 622 + 100 for the rotated headers. A wider system font (DejaVu Sans on GitHub's runner) needs more than 100
+  // for the longest header, measured here as on the page; nothing else may move.
+  const header = await page.evaluate(() => {
+    const c = document.createElement("canvas").getContext("2d"); c.font = "700 11px system-ui, sans-serif";
+    const names = [...document.querySelectorAll("#svg-host svg text[transform*='rotate(-55)']")].map((t) => t.textContent);
+    const px = Math.max(...names.map((t) => Math.max(c.measureText(t).width * 1.03, t.length * 5.8)));
+    return { n: names.length, h: Math.max(100, Math.ceil(px * Math.sin(55 * Math.PI / 180)) + 16) };
+  });
+  expect(header.n).toBeGreaterThan(4);
+  expect(r.vb).toEqual([700, 622 + header.h]);
 });
 
 test("labels wider than the average character (capitals, Chinese) are not clipped either", async ({ page }) => {

@@ -25,7 +25,7 @@ function load(file, measure) {
   const ctx = { Math, Number, logDecision: () => {}, TruthCertConfig: { delta: 0.1054 }, AppState: { settings: { effectMeasure: measure || 'SMD' } },
     estimateTau2_DL: () => ({ tau2: 0 }), calculatePooledEstimate: () => ({ theta: 0 }),      // the real one returns no I2
     qnorm: (p) => ({ 0.975: 1.959963984540054, 0.8: 0.8416212335729143 })[p] };
-  vm.createContext(ctx); vm.runInContext(fn(src, 'calcOIS') + ';' + fn(src, 'oisDetailText') + ';' + fn(src, 'oisPanelHTML'), ctx); return ctx;
+  vm.createContext(ctx); vm.runInContext(fn(src, 'calcOIS') + ';' + fn(src, 'oisArmsText') + ';' + fn(src, 'oisDetailText') + ';' + fn(src, 'oisPanelHTML'), ctx); return ctx;
 }
 const Z2 = (1.959963984540054 + 0.8416212335729143) ** 2;
 for (const file of FILES) {
@@ -48,7 +48,10 @@ test(file + ': unequal arms and unequal studies: sigma2 = sum(vi n_t n_c) / N, h
   // mean difference, outcome SD 10: study 1 arms 30/90, study 2 arms 200/200; vi = 100 (1/n_t + 1/n_c) exactly, so sigma2 = 100
   ctx.S = [{ yi: 3, sei: Math.sqrt(100 / 30 + 100 / 90), n_t: 30, n_c: 90 }, { yi: 3, sei: Math.sqrt(100 / 200 + 100 / 200), n_t: 200, n_c: 200 }];
   const r = vm.runInContext('calcOIS(S, { delta: 2.5 })', ctx);
-  assert.equal(r.totalN, 520); assert.equal(r.oisRequired, Math.ceil(4 * Z2 * 100 / 6.25)); assert.equal(r.oisRequired, 503); assert.equal(r.metOIS, true);
+  assert.equal(r.totalN, 520); assert.equal(r.oisRequired, Math.ceil(4 * Z2 * 100 / 6.25)); assert.equal(r.oisRequired, 503);
+  // 30 against 90 counts as 90 in equal arms, so 490 of 503 (information 1.225 where 1.256 is needed). Third review: the
+  // plain 520 was compared with 503. The two copies with an MCID input still do that, as on main.
+  assert.equal(r.metOIS, STALE.includes(file) ? false : true);
 });
 test(file + ': heterogeneity inflates the size by 1 / (1 - I2), I2 from Cochran Q', () => {
   // three equal studies (arms 100/100, vi = 0.02) with effects 0, 0.3, 0.6: Q = 0.18 / 0.02 = 9, I2 = (9 - 2) / 9, inflation 4.5; sigma2 = 1
@@ -128,7 +131,7 @@ function loadAll(file, measure, cfg) {
   const ctx = { Math, Number, Object, isFinite, logDecision: () => {}, TruthCertConfig: { delta: 0.1054, minK: 5, thresholds: {}, severity: {}, ...cfg }, AppState: { settings: { effectMeasure: measure } },
     estimateTau2_DL: () => ({ tau2: 0 }), calculatePooledEstimate: () => ({ theta: 0 }), qnorm: (p) => ({ 0.975: 1.959963984540054, 0.8: 0.8416212335729143 })[p] };
   vm.createContext(ctx);
-  for (const n of ['calcOIS', 'oisDetailText', 'oisPanelHTML', 'buildThreatLedger', 'determineSeverity', 'assessGRADE']) { const code = fnP(src, n); if (code) vm.runInContext(code, ctx); }
+  for (const n of ['calcOIS', 'oisArmsText', 'oisDetailText', 'oisPanelHTML', 'buildThreatLedger', 'determineSeverity', 'assessGRADE']) { const code = fnP(src, n); if (code) vm.runInContext(code, ctx); }
   return ctx;
 }
 // two studies of 100 (arms 50 / 50), vi = 0.04: sigma2 = 1, 200 participants
@@ -194,4 +197,18 @@ for (const file of FILES.slice(5)) test(`${file}: without an MCID the OIS is not
   const d = downstream(ctx, r, [0.25, 0.3, 0.35]);
   assert.equal(d.ledger.status, 'na'); assert.equal(d.ledger.weight, 0); assert.ok(!d.severity.includes('OIS not met'));
   assert.equal(d.imprecision.downgrade, 0); assert.equal(d.imprecision.rating, 'Not assessed');
+});
+
+// Third review, 26 Dec 2026: the size is for equal arms, so participants in unequal arms cannot be counted one for one.
+for (const file of STALE) test(file + ': four risk-ratio studies of 675 against 75: 37% of the size, not "103%, met"', () => {
+  const ctx = loadAll(file, 'RR'), vi = 1 / 270 - 1 / 675 + 1 / 38 - 1 / 75, yi = Math.log((270 / 675) / (38 / 75));
+  ctx.S = Array.from({ length: 4 }, () => ({ yi, sei: Math.sqrt(vi), n_t: 675, n_c: 75 }));
+  const r = vm.runInContext('calcOIS(S, TruthCertConfig)', ctx);
+  assert.equal(r.totalN, 3000); assert.equal(r.oisRequired, 2901); assert.ok(Math.abs(r.effectiveN - 1080) < 1e-9);
+  assert.equal(r.metOIS, false); assert.equal(r.percentOIS, '37');
+  // the same verdict from the information itself: sum(1 / vi) against (z_a + z_b)^2 / delta^2; 8,057 participants at 9 : 1
+  assert.ok(Math.abs((4 / vi) / (Z2 / 0.1054 ** 2) - r.effectiveN / r.oisRequired) < 1e-3); assert.equal(Math.round(3000 * r.oisRequired / r.effectiveN / 10), 806);
+  const d = downstream(ctx, r, [-0.3, yi, -0.12]); assert.equal(d.ledger.status, 'amber'); assert.equal(d.imprecision.downgrade, 1);
+  assert.match(ctx.oisDetailText(r), /^37% of required \(1080 of 2901 participants, counted as in equal arms: the 3,000 in these unequal arms give the information of 1,080 in equal ones; target/);
+  assert.match(ctx.oisPanelHTML(r), /1,080 \/ 2,901 participants, counted as in equal arms/);
 });

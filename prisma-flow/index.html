@@ -398,6 +398,8 @@
           out[k] = el.value || "";
         }
       }
+      // A count left empty is drawn as 0 but saved as empty: the checks tell the two apart.
+      out._blank = Object.keys(fields).filter((k) => document.getElementById(fields[k]).type === "number" && isBlank(k));
       out.searchLog = document.getElementById("f-search-log").value;
       return out;
     }
@@ -408,7 +410,7 @@
         if (!el) continue;
         if (k in state) {
           if (el.type === "checkbox") el.checked = state[k] === true;
-          else el.value = state[k];
+          else el.value = el.type === "number" && Array.isArray(state._blank) && state._blank.includes(k) && !Number(state[k]) ? "" : state[k];
         }
       }
       // The log belongs to the counts it came with: a state without one clears the old log, whose next edit would
@@ -422,7 +424,7 @@
     // Blank means not entered yet; readState() gives 0 for it, so the checks on included studies ask here.
     function isBlank(name) {
       const el = document.getElementById(fields[name]);
-      return el.value.trim() === "" && !el.validity.badInput;
+      return el.value.trim() === "" && !(el.validity && el.validity.badInput);
     }
 
     function validate(s) {
@@ -458,10 +460,10 @@
         warnings.push("Reports excluded with reasons (" + s.excludedEligible + ") exceeds assessed (" + s.assessed + ").");
       }
       // Final reconciliation rung: reports of included studies = assessed − excluded-with-reasons,
-      // and studies ≤ reports. Catches numerically-impossible diagrams (e.g. included > assessed).
+      // and studies ≤ reports. 0 reports is checked too; a blank field (null) is not. Catches numerically-impossible diagrams (e.g. included > assessed).
       const otherKept = Math.max(0, oAssessed - oExcl);
       const expectedReports = Math.max(0, s.assessed - s.excludedEligible) + otherKept;
-      if (s.reports && (s.assessed || oAssessed) && s.reports !== expectedReports) {
+      if (s.reports != null && (s.assessed || oAssessed) && s.reports !== expectedReports) {
         warnings.push("Reports of included studies (" + s.reports + ") should equal assessed (" + s.assessed + ") minus excluded with reasons (" + s.excludedEligible + ")" + (oAssessed ? " plus " + otherKept + " from other methods" : "") + " = " + expectedReports + ".");
       }
       // Every included study has at least one report, so 0 reports is checked too; a blank field (null) is not.

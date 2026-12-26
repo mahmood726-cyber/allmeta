@@ -299,3 +299,19 @@ test('agy #763 r12: CSV load keeps a study name holding commas and numbers', () 
   h.ctx.__almLoad([{ study: 'Smith, 1, 2, arm A', effect: '0.35', SE: '0.12', label: 'a' }, { study: 'B', effect: '0.3', SE: '0.1', label: 'b' }, { study: 'B', effect: '0.4', SE: '0.1', label: 'c' }]);
   assert.deepEqual(fields(h, h.els.get('src').value), [['Smith, 1, 2, arm A', 0.35, 0.12, 'a'], ['B', 0.3, 0.1, 'b'], ['B', 0.4, 0.1, 'c']]);
 });
+
+// Codex on #2170: an SE written "02", or a numeric label "0, 12", dropped the row although nothing else in the table
+// used decimal commas. metafor 4.8-0 on the four rows: 3.154 (2.067 to 4.241); without row 1: 3.000 (1.868 to 4.132).
+test('one sign of a decimal comma does not drop a row; the rest of the table can settle it', () => {
+  const h = harness(CASES.default_example), rest = '\nB, 3, 1, b\nC, 2, 1, c\nD, 4, 1, d';
+  assert.deepEqual(fields(h, 'A, 5, 02, 2020' + rest), [['A', 5, 2, '2020'], ['B', 3, 1, 'b'], ['C', 2, 1, 'c'], ['D', 4, 1, 'd']]);
+  assert.deepEqual(fields(h, 'A, 5, 2, 0, 12' + rest)[0], ['A', 5, 2, '0, 12']);
+  assert.deepEqual(plusRows('A, 5, 02, 2020' + rest).rows.map(r => [r.cluster, r.y, r.v]), [['A', 5, 4], ['B', 3, 1], ['C', 2, 1], ['D', 4, 1]]);
+  h.run('A, 5, 02, 2020' + rest);
+  assert.match(h.els.get('parse-msg').textContent, /line 1: read as effect 5, SE 02, label "2020"; if a decimal comma was meant/);
+  // the whole table in that form, or one certain row beside it, is a table with decimal commas
+  for (const t of ['A, 1,35, 0,12\nB, 1,28, 0,11\nC, 2,18, 0,09', 'A, 1,35, 0,12\nB, 0,28, 0,11']) {
+    assert.deepEqual(fields(h, t), [], t);
+    assert.match(plusRows(t).reason, /decimal comma/);
+  }
+});
