@@ -2896,12 +2896,26 @@ function animStep() {
 // Phase 3: R Code Export (RBesT equivalent)
 // ============================================================
 function exportRCode() {
+  if (!mapResult) { alert('Please derive the MAP prior first.'); return; }
+  const code = quickRScript();
+  if (!code) return;
+  const blob = new Blob([code], { type: 'text/plain;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'map_prior_quick_approximation.R';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+// The script behind "Export R Code" and the R appendix of the report in quick mode.
+function quickRScript() {
   // Quick-mode export (the RBesT-model mode replaces this function further down and exports gMAP code).
   // The quick mode shows a frequentist normal approximation, so the script recomputes THAT, from the studies
   // and settings this result was derived from, and prints every displayed quantity beside the page's value.
   // (It used to fit RBesT gMAP, a different model from the one on screen, and then stopped with an error in
   // decision2S(pc = postmix(...)); the live user path showed both, 17 Nov 2026.)
-  if (!mapResult) { alert('Please derive the MAP prior first.'); return; }
   const r = mapResult;
   const isBin = r.type === 'binary';
   // The studies this result was derived from, not the editable table (an edit made after Derive is not analysed yet).
@@ -2981,16 +2995,7 @@ function exportRCode() {
   L.push('print(data.frame(page = page, R = R, abs_diff = d, match = ok), digits = 10)');
   L.push('cat(sprintf("metafor %s, %s\\n", packageVersion("metafor"), R.version.string))');
   L.push('if (all(ok)) cat(sprintf("MATCH %d/%d\\n", sum(ok), length(ok))) else cat(sprintf("MISMATCH %d/%d match; differ: %s\\n", sum(ok), length(ok), paste(names(page)[!ok], collapse = ", ")))');
-  const code = L.join('\n') + '\n';
-  const blob = new Blob([code], { type: 'text/plain;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'map_prior_quick_approximation.R';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  return L.join('\n') + '\n';
 }
 
 // ============================================================
@@ -3030,31 +3035,10 @@ function generateRegulatoryReport() {
     compRows += '<tr><td>Commensurate Prior (tau=' + comm.tauComm.toFixed(2) + ')</td><td>N(' + comm.mu.toFixed(3) + ', ' + comm.var.toFixed(4) + ')</td><td>' + (isFinite(comm.ess) ? comm.ess.toFixed(1) : '>10000') + '</td><td>' + comm.se.toFixed(4) + '</td></tr>';
   }
 
-  // Generate R code snippet for appendix
-  // [B6] E8: gMAP takes its MCMC seed from R's random number generator; without a seed two runs of this script differ.
-  let rCode = 'library(RBesT)\nset.seed(20261104)  # gMAP takes its MCMC seed from R; fixed so that two runs agree\n\n';
-  if (isBin) {
-    rCode += 'data_hist <- data.frame(\n';
-    rCode += '  trial = c(' + studies.map(s => '"' + s.trial.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"').join(', ') + '),\n';
-    rCode += '  r     = c(' + studies.map(s => s.events).join(', ') + '),\n';
-    rCode += '  n     = c(' + studies.map(s => s.n).join(', ') + ')\n)\n\n';
-    rCode += 'map_mcmc <- gMAP(cbind(r, n-r) ~ 1 | trial, data=data_hist,\n';
-    rCode += '                 family=binomial, tau.dist="HalfNormal", tau.prior=1)\n';
-    rCode += 'map_prior <- automixfit(map_mcmc)\n';
-    rCode += 'robust_prior <- robustify(map_prior, weight=' + (1 - r.w).toFixed(2) + ', mean=0.5)\n';
-  } else {
-    rCode += 'data_hist <- data.frame(\n';
-    rCode += '  trial = c(' + studies.map(s => '"' + s.trial.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"').join(', ') + '),\n';
-    rCode += '  y     = c(' + studies.map(s => s.mean).join(', ') + '),\n';
-    rCode += '  se    = c(' + studies.map(s => (s.sd / Math.sqrt(s.n)).toFixed(4)).join(', ') + ')\n)\n\n';
-    rCode += 'map_mcmc <- gMAP(y | se ~ 1 | trial, data=data_hist,\n';
-    rCode += '                 family=gaussian, tau.dist="HalfNormal", tau.prior=1)\n';
-    rCode += 'map_prior <- automixfit(map_mcmc)\n';
-    const grandSD = Math.sqrt(r.vi.reduce((s2, v) => s2 + v, 0) / r.k) * 10;
-    rCode += 'robust_prior <- robustify(map_prior, weight=' + (1 - r.w).toFixed(2) + ', mean=' + r.map_mu.toFixed(2) + ', sigma=' + grandSD.toFixed(2) + ')\n';
-  }
-  rCode += 'ess(robust_prior)\n';
-
+  // The appendix is the "Export R Code" script, which recomputes the numbers of THIS report (REML, normal approximation).
+  // It used to print an RBesT gMAP call: another model, whose continuous response was written y | se, in R a logical OR
+  // that turns every study mean into TRUE.
+  const rCode = quickRScript() || '';
   const rCodeEscaped = escapeHtml(rCode);
 
   // Build the report HTML -- IMPORTANT: no literal closing script tag
@@ -3144,7 +3128,7 @@ function generateRegulatoryReport() {
     '<tbody>' + compRows + '</tbody>',
     '</table>',
     '',
-    '<h2>Appendix: R Code for Reproduction (RBesT)</h2>',
+    '<h2>Appendix: R Code for Reproduction (metafor)</h2>',
     '<pre>' + rCodeEscaped + '</pre>',
     '',
     '<div class="footer">',
