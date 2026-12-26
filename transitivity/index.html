@@ -107,37 +107,68 @@
     var $ = function (id) { return document.getElementById(id); };
     var toast = function (m) { try { if (window.Toast && Toast.show) Toast.show(m); } catch (e) {} };
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-    function num(v) { var n = parseFloat(v); return isFinite(n) ? n : null; }
+    // A cell is a number, blank / "not reported" (null = missing), or unreadable (NaN = refused). parseFloat read
+    // "45-60" as 45 and "12 years" as 12.
+    var MISSING = /^(|-+|\u2013|\u2014|\.|\?|na|n\/a|nan|nr|n\.r\.|not reported|missing|null|none)$/i;
+    var NUMBER = /^[+\-\u2212]?(\d+\.?\d*|\.\d+)(e[+\-]?\d+)?\s*%?$/i;
+    function num(v) {
+      var t = String(v == null ? "" : v).trim();
+      if (MISSING.test(t)) return null;
+      var n = NUMBER.test(t) ? Number(t.replace("\u2212", "-").replace(/\s*%$/, "")) : NaN;
+      return isFinite(n) ? n : NaN;
+    }
+    function tooMany(where, n, max, what) { return where + " has " + n + " values, " + what + " " + max + ". A decimal comma (5,7) splits a number in two: write 5.7."; }
+    function notNumber(where, v) { return where + ": \u201c" + v + "\u201d is not a number. Give one number, or leave the cell blank if it was not reported."; }
+    function refusal(problems) {
+      return '<div class="verdict flag"><strong>Not screened.</strong> ' + problems.slice(0, 5).map(esc).join("<br>")
+        + (problems.length > 5 ? "<br>and " + (problems.length - 5) + " more." : "") + "</div>";
+    }
+    // non-comment lines as {no: line number in the box, c: cells}
+    function tableLines(text) {
+      return String(text || "").split(/\r?\n/).map(function (l, i) { return { no: i + 1, text: l.trim() }; })
+        .filter(function (l) { return l.text && l.text[0] !== "#"; })
+        .map(function (l) { return { no: l.no, c: l.text.split(",").map(function (s) { return s.trim(); }) }; });
+    }
+    function trimCells(c, max) { c = c.slice(); while (c.length > max && c[c.length - 1] === "") c.pop(); return c; }
 
     function parseTransit(text) {
-      var lines = String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== "#"; });
-      if (lines.length < 2) return { trials: [], modifiers: [] };
-      var head = lines[0].split(",").map(function (s) { return s.trim(); });
+      var lines = tableLines(text), problems = [];
+      if (lines.length < 2) return { trials: [], modifiers: [], problems: problems };
+      var head = lines[0].c;
       var modCols = head.slice(2);
       var modifiers = modCols.map(function (n, i) { return { id: "m" + i, name: n }; });
       var trials = [];
       lines.slice(1).forEach(function (ln) {
-        var c = ln.split(",").map(function (s) { return s.trim(); });
-        if (c.length < 3) return;
+        var c = trimCells(ln.c, head.length), where = "Line " + ln.no + (c[0] ? " (" + c[0] + ")" : "");
+        if (c.length < 3 || !c[1]) { problems.push(where + " needs a trial, a node and at least one modifier value."); return; }
+        if (c.length > head.length) { problems.push(tooMany(where, c.length, head.length, "the header has")); return; }
         var mods = {};
-        modCols.forEach(function (mc, i) { var v = num(c[2 + i]); if (v != null) mods["m" + i] = v; });
+        modCols.forEach(function (mc, i) {
+          var v = num(c[2 + i]);
+          if (v !== v) problems.push(notNumber(where + ", " + mc, c[2 + i])); else if (v != null) mods["m" + i] = v;
+        });
         trials.push({ trial: c[0], node: c[1], mods: mods });
       });
-      return { trials: trials, modifiers: modifiers };
+      return { trials: trials, modifiers: modifiers, problems: problems };
     }
     function parseRep(text) {
-      var modifiers = [], trial = {}, target = {};
-      String(text || "").split(/\r?\n/).forEach(function (ln, i) {
-        ln = ln.trim(); if (!ln || ln[0] === "#") return;
-        var c = ln.split(",").map(function (s) { return s.trim(); });
-        if (c.length < 3) return;
-        var id = "r" + i, tm = num(c[1]), gm = num(c[2]), gsd = num(c[3]);
-        if (tm == null || gm == null) return;
+      var modifiers = [], trial = {}, target = {}, problems = [];
+      tableLines(text).forEach(function (ln, k) {
+        var c = trimCells(ln.c, 4), where = "Line " + ln.no + (c[0] ? " (" + c[0] + ")" : "");
+        if (k === 0 && /mean/i.test(c[1] || "") && /mean/i.test(c[2] || "")) return;   // a header row without the #
+        if (c.length < 3) { problems.push(where + " needs a modifier, a trial mean and a target mean."); return; }
+        if (c.length > 4) { problems.push(tooMany(where, c.length, 4, "the most is")); return; }
+        var id = "r" + ln.no, v = [1, 2, 3].map(function (j) { return num(c[j]); });
+        var bad = ["trial mean", "target mean", "target SD"].filter(function (n, j) {
+          if (v[j] === v[j]) return false;
+          problems.push(notNumber(where + ", " + n, c[j + 1])); return true;
+        });
+        if (bad.length) return;
         modifiers.push({ id: id, name: c[0] });
-        trial[id] = { mean: tm };
-        target[id] = gsd != null ? { mean: gm, sd: gsd } : { mean: gm };
+        trial[id] = { mean: v[0] };
+        target[id] = v[2] != null ? { mean: v[1], sd: v[2] } : { mean: v[1] };
       });
-      return { modifiers: modifiers, trial: trial, target: target };
+      return { modifiers: modifiers, trial: trial, target: target, problems: problems };
     }
 
     // Reviewer judgements, kept across re-runs (the screen re-runs on every keystroke in the inputs). Key: kind + name.
@@ -209,7 +240,8 @@
       window.__lastTransit = null;
       var tin = parseTransit($("f-transit").value);
       var tHost = $("transit-out");
-      if (tin.trials.length && tin.modifiers.length) {
+      if (tin.problems.length) tHost.innerHTML = refusal(tin.problems);
+      else if (tin.trials.length && tin.modifiers.length) {
         var tr = window.AlmTransitivity.assessTransitivity(tin);
         var nodes = tr.nodes;
         var rows = tr.modifiers.map(function (m) {
@@ -224,7 +256,8 @@
 
       var rin = parseRep($("f-rep").value);
       var rHost = $("rep-out");
-      if (rin.modifiers.length) {
+      if (rin.problems.length) { rHost.innerHTML = refusal(rin.problems); window.__lastRep = null; }
+      else if (rin.modifiers.length) {
         var rep = window.AlmTransitivity.assessRepresentativeness(rin);
         var rrows = rep.modifiers.map(function (m) {
           if (m.status === "na") return "<tr><td>" + esc(m.name) + '</td><td colspan="4"><span class="badge na">missing</span></td></tr>';
