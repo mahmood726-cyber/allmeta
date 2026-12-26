@@ -480,14 +480,23 @@
     function preferredMeasure() { return $("f-measure").value; }
     function pickPrimary(ex) {
       // An edit that is not yet (or not) three numbers is not sent: falling back to the automatic value would send a number the reviewer replaced.
-      if (ex.manual) return ex.manual.point != null && ex.manual.lo != null && ex.manual.hi != null ? ex.manual : null;
+      if (ex.manual) return ex.manual.point != null && ex.manual.lo != null && ex.manual.hi != null && effLevel(ex.manual) !== null ? ex.manual : null;
       var pref = preferredMeasure();
       if (pref !== "auto") { for (var i = 0; i < ex.effects.length; i++) if (ex.effects[i].measure === pref) return ex.effects[i]; }
       return ex.effects[0] || null;
     }
 
-    // Confidence level of an effect in per cent; effects saved before levels were kept, and typed ones, are 95.
-    function effLevel(eff) { return eff && eff.level > 0 ? eff.level : 95; }
+    // Confidence level of an effect in per cent. Effects saved before levels were kept have none and are 95; a level that
+    // was typed or imported but is not one (blank, "abc", 0, -90, "0,9") is null, and the effect is not sent.
+    function effLevel(eff) { return !eff || eff.level === undefined ? 95 : validLevel(eff.level) ? eff.level : null; }
+    function validLevel(v) { return typeof v === "number" && v >= 50 && v < 100; }
+    // 0.9 is 90%; a comma is refused, as for the effect
+    function readLevel(s) {
+      var v = typedNumber(String(s).replace(/\s*%\s*$/, ""));
+      if (v > 0 && v < 1) v = +(100 * v).toFixed(6);
+      return validLevel(v) ? v : null;
+    }
+    function levelLabel(eff, side) { var lv = effLevel(eff); return (lv === null ? "" : lv + "% ") + "CI " + side; }
 
     // A typed effect or limit: a point is the decimal mark. A comma is refused, never read as a
     // thousands separator ("0,74" was read as 74).
@@ -662,9 +671,9 @@
         '<div class="field-grid">' +
         '<label><span class="lbl">Measure</span><select data-m="measure" data-id="' + escapeHtml(r.id) + '">' + ["HR", "RR", "OR", "MD", "SMD"].map(function (mz) { return '<option value="' + mz + '"' + (man.measure === mz ? " selected" : "") + ">" + mz + "</option>"; }).join("") + "</select></label>" +
         '<label><span class="lbl">Point</span><input type="text" data-m="point" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.point == null ? "" : man.point) + '"></label>' +
-        '<label><span class="lbl">' + effLevel(man) + '% CI low</span><input type="text" data-m="lo" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.lo == null ? "" : man.lo) + '"></label>' +
-        '<label><span class="lbl">' + effLevel(man) + '% CI high</span><input type="text" data-m="hi" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.hi == null ? "" : man.hi) + '"></label>' +
-        '<label><span class="lbl">CI level (%)</span><input type="text" inputmode="decimal" data-m="level" data-id="' + escapeHtml(r.id) + '" value="' + effLevel(man) + '"></label>' +
+        '<label><span class="lbl" data-side="low">' + levelLabel(man, "low") + '</span><input type="text" data-m="lo" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.lo == null ? "" : man.lo) + '"></label>' +
+        '<label><span class="lbl" data-side="high">' + levelLabel(man, "high") + '</span><input type="text" data-m="hi" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.hi == null ? "" : man.hi) + '"></label>' +
+        '<label><span class="lbl">CI level (%)</span><input type="text" inputmode="decimal" data-m="level" data-id="' + escapeHtml(r.id) + '" value="' + (effLevel(man) === null ? "" : effLevel(man)) + '"></label>' +
         "</div></td></tr>";
     }
     function wireRows() {
@@ -702,8 +711,11 @@
           var ex = extractions[inp.getAttribute("data-id")]; if (!ex) return;
           var base = ex.manual || Object.assign({}, pickPrimary(ex) || { measure: "HR", point: null, lo: null, hi: null });
           var f = inp.getAttribute("data-m");
-          base[f] = f === "measure" ? inp.value : f === "level" ? num(inp.value) : typedNumber(inp.value); // "90,5" as the level is 905: not a level, so not sent
-          if (f === "level" && base.level > 0 && base.level < 1) base.level = +(100 * base.level).toFixed(6); // 0.9 typed for 90%
+          base[f] = f === "measure" ? inp.value : f === "level" ? readLevel(inp.value) : typedNumber(inp.value);
+          if (f === "level") {
+            inp.setAttribute("aria-invalid", base.level === null ? "true" : "false");
+            Array.prototype.forEach.call(inp.closest(".field-grid").querySelectorAll("[data-side]"), function (el) { el.textContent = levelLabel(base, el.getAttribute("data-side")); });
+          }
           ex.manual = base; renderStats(); save();
         });
       });
@@ -713,7 +725,7 @@
       Array.prototype.forEach.call($("etable").querySelectorAll(".row-click"), function (tr) {
         var ex = extractions[tr.getAttribute("data-id")]; if (!ex || !ex.manual) return;
         var eff = pickPrimary(ex);
-        tr.cells[4].innerHTML = '<span class="badge ' + (eff ? "warn" : "err") + '">' + escapeHtml(eff ? effLabel(eff) : "edit incomplete: not sent (use a point for decimals)") + "</span>";
+        tr.cells[4].innerHTML = '<span class="badge ' + (eff ? "warn" : "err") + '">' + escapeHtml(eff ? effLabel(eff) : "edit incomplete: not sent (use a point for decimals; CI level 50 to below 100)") + "</span>";
       });
     }
     function renderStats() {
@@ -979,10 +991,9 @@
         if (pe && ["HR", "RR", "OR", "MD", "SMD"].indexOf(pe.measure) >= 0 && pe.point != null && pe.lo != null && pe.hi != null) {
           ex.manual = { measure: pe.measure, point: typedNumber(pe.point), lo: typedNumber(pe.lo), hi: typedNumber(pe.hi) };
           // the level the model reports, else the one printed with the same interval in the text
-          var lv = pe.level == null ? null : num(pe.level);
-          if (lv > 0 && lv < 1) lv = +(100 * lv).toFixed(6);
-          if (!(lv > 0)) (ex.effects || []).forEach(function (f) { if (f.lo === ex.manual.lo && f.hi === ex.manual.hi && f.point === ex.manual.point) lv = f.level; });
-          if (lv > 0) ex.manual.level = lv;
+          // (of the same measure: an RR and an OR can share three numbers). A reported level that is not one is not sent.
+          if (pe.level != null) ex.manual.level = readLevel(pe.level);
+          else (ex.effects || []).some(function (f) { return f.measure === ex.manual.measure && f.lo === ex.manual.lo && f.hi === ex.manual.hi && f.point === ex.manual.point && ((ex.manual.level = f.level), true); });
           // span-grounding: validate the model's supporting quote against the
           // record's source text; an unverifiable quote is flagged, not trusted.
           if (window.SrGrounding) {

@@ -18144,12 +18144,15 @@ function runZCurveAnalysis() {
 }
 
 // Power card: metaAnalysisPower takes the variance of the pooled effect as (4 / avgN + tau2) / k. That is the variance of
-// the inverse-variance pooled effect, 1 / sum(1 / (vi + tau2)), only when 4 / avgN = k / sum(1 / (vi + tau2)) - tau2.
-// The plain harmonic mean of vi (tau2 added afterwards) is the same for equal studies or tau2 = 0, but with one very
-// precise study and heterogeneity it is far too small, so the power came out too high.
+// the pooled effect, sum(w^2 (vi + tau2)) / sum(w)^2 (1 / sum(1 / (vi + tau2)) for inverse-variance weights), only when
+// 4 / avgN = k times that variance - tau2. The plain harmonic mean of vi, with tau2 added afterwards, is the same for
+// equal studies or tau2 = 0, but with one very precise study and heterogeneity it is far too small, so the power came
+// out too high. The weights are those of the pooled model (GENQ and GENQM pool with 1 / vi).
 function powerAvgN(e) {
-  const t = Math.max(0, e.tau2 || 0);
-  return 4 / (e.studies.length / e.studies.reduce((e, n) => e + 1 / (n.vi + t), 0) - t);
+  const t = Math.max(0, e.tau2 || 0), n = e.studies,
+    a = e.pooled && Array.isArray(e.pooled.weights) && e.pooled.weights.length === n.length ? e.pooled.weights : n.map(e => 1 / (e.vi + t)),
+    s = a.reduce((e, t) => e + t, 0);
+  return 4 / (n.length * n.reduce((e, n, i) => e + a[i] * a[i] * (n.vi + t), 0) / (s * s) - t);
 }
 
 function runPowerAnalysis() {
@@ -18208,11 +18211,27 @@ function runPowerAnalysis() {
   }
 }
 
+// CR2 for a pooled mean whose weights are not 1 / phi (GENQ, GENQM pool with 1 / vi whatever tau2 is), one effect per
+// cluster. With h = w / sum(w) and working variances phi = vi + tau2, S = (I - H) phi (I - H)' has the elements
+// S_ij = [i = j] phi_i - h_i phi_i - h_j phi_j + sum(h^2 phi); the CR2 factor is A_i = sqrt(phi_i / S_ii), the variance
+// sum((h_i A_i e_i)^2), the Satterthwaite df tr(P)^2 / tr(P^2) with P_ij = h_i A_i h_j A_j S_ij. For w = 1 / phi this is
+// clubSandwichCR2(). Pustejovsky & Tipton (2018).
+function clubSandwichCR2Weighted(y, phi, w, theta) {
+  const k = y.length, W = w.reduce((a, b) => a + b, 0), h = w.map(x => x / W), T = h.reduce((a, x, i) => a + x * x * phi[i], 0);
+  const S = (i, j) => (i === j ? phi[i] : 0) - h[i] * phi[i] - h[j] * phi[j] + T;
+  const g = h.map((x, i) => x * Math.sqrt(phi[i] / S(i, i)));
+  let tr = 0, tr2 = 0;
+  for (let i = 0; i < k; i++) { tr += g[i] * g[i] * S(i, i); for (let j = 0; j < k; j++) tr2 += (g[i] * g[j] * S(i, j)) ** 2; }
+  const se = Math.sqrt(y.reduce((a, x, i) => a + (g[i] * (x - theta)) ** 2, 0)), df = tr * tr / tr2, t = theta / se, q = qt(.975, df);
+  return { theta: theta, se_model: Math.sqrt(T), se_robust_HC0: Math.sqrt(y.reduce((a, x, i) => a + (h[i] * (x - theta)) ** 2, 0)), se_robust_CR2: se, df: df, tStat: t,
+    pValue: 2 * AlmTail.ptUpper(Math.abs(t), df), ci_lower: theta - q * se, ci_upper: theta + q * se, nClusters: k, n: k, leverages: h, method: "CR2 (Tipton-Pustejovsky)" };
+}
+
 function runCR2Analysis() {
   const e = AppState.results;
   if (!e || !e.studies) return void showToast("Run analysis first", "error");
   const t = e.studies.map(e => e.yi),
-    n = e.studies.map(function (t) { return t.vi + (e.tau2 > 0 ? e.tau2 : 0) }), a = t.map((e, t) => t); try { const s = clubSandwichCR2(t, n, a, e.pooled.theta);
+    n = e.studies.map(function (t) { return t.vi + (e.tau2 > 0 ? e.tau2 : 0) }), a = t.map((e, t) => t); try { const s = (Array.isArray(e.pooled.weights) && e.pooled.weights.length === t.length ? clubSandwichCR2Weighted(t, n, e.pooled.weights, e.pooled.theta) : clubSandwichCR2(t, n, a, e.pooled.theta));
     document.getElementById("cr2Results").innerHTML = `\n          <div class="stat-grid" style="grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">\n            <div class="stat-card">\n              <div class="stat-card__label">Model SE</div>\n              <div class="stat-card__value">${s.se_model.toFixed(4)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">CR2 Robust SE</div>\n              <div class="stat-card__value">${s.se_robust_CR2.toFixed(4)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">Satterthwaite df</div>\n              <div class="stat-card__value">${s.df.toFixed(1)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">p-value (CR2)</div>\n              <div class="stat-card__value">${s.pValue<.001?"<0.001":s.pValue.toFixed(4)}</div>\n            </div>\n          </div>\n          <p style="margin-top: var(--space-3);"><strong>95% CI (CR2):</strong> [${s.ci_lower.toFixed(4)}, ${s.ci_upper.toFixed(4)}]</p>\n          <p style="font-size: var(--text-xs); color: var(--text-secondary);">Method: ${s.method}</p>\n        `, showToast("CR2 analysis complete", "success")
   } catch (e) {
     showToast("CR2 failed: " + e.message, "error"), console.error(e)
