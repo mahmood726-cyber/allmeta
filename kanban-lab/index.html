@@ -392,6 +392,7 @@
     </section>
   </main>
 
+  <script src="../shared/save-notice.js"></script>
   <script>
     (function () {
       const STORAGE_KEY = "kanban-lab-state-v1";
@@ -431,14 +432,14 @@
             return { cards: freshSeed() };
           }
           const parsed = JSON.parse(raw);
-          return { cards: Array.isArray(parsed.cards) ? parsed.cards : freshSeed() };
+          return { cards: Array.isArray(parsed.cards) ? parsed.cards.filter((card) => card && typeof card === "object") : freshSeed() };
         } catch (error) {
           return { cards: freshSeed() };
         }
       }
 
       function saveState() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        AlmSaveNotice.save(STORAGE_KEY, JSON.stringify(state));
       }
 
       function filteredCards(status) {
@@ -596,6 +597,13 @@
       document.getElementById("seedBoard").addEventListener("click", function () {
         state.cards = freshSeed();
         persistAndRender();
+      });
+
+      // Another tab saved: take its version, so the next save here does not undo its work.
+      window.addEventListener("storage", function (event) {
+        if (event.key !== STORAGE_KEY) return;
+        state = loadState();
+        render();
       });
 
       render();

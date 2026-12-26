@@ -536,6 +536,7 @@
     </main>
   </div>
 
+  <script src="../shared/save-notice.js"></script>
   <script>
     (function () {
       const STORAGE_KEY = "focus-studio-state-v1";
@@ -580,7 +581,7 @@
       // tampered/legacy payload like {"durations":"oops"} can't break the timer.
       function deepMergeState(def, got) {
         if (Array.isArray(def)) {
-          return Array.isArray(got) ? got : structuredClone(def);
+          return Array.isArray(got) ? got.filter((item) => item && typeof item === "object") : structuredClone(def);
         }
         if (def !== null && typeof def === "object") {
           if (got === null || typeof got !== "object" || Array.isArray(got)) return structuredClone(def);
@@ -610,7 +611,7 @@
       }
 
       function saveState() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        AlmSaveNotice.save(STORAGE_KEY, JSON.stringify(state));
       }
 
       function escapeHtml(value) {
@@ -904,6 +905,16 @@
       });
 
       ensureTicker();
+      // Another tab saved: take its version, so the next save here does not undo its work.
+      window.addEventListener("storage", function (event) {
+        if (event.key !== STORAGE_KEY) return;
+        const saved = loadState();   // tasks and log only: each tab runs its own clock
+        state.tasks = saved.tasks;
+        state.log = saved.log;
+        state.sessionsCompleted = saved.sessionsCompleted;
+        render();
+      });
+
       render();
     })();
   </script>
