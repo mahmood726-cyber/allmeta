@@ -146,45 +146,28 @@ class HKSJMetaAnalysis {
     }
 
     /**
-     * Calculate I² confidence interval using Q-profile method
-     * Reference: Higgins & Thompson (2002)
+     * I² confidence interval: the test-based interval of Higgins & Thompson (2002),
+     * computed on log H as R's meta package does (meta::metagen, calcH + isquared).
+     *   H = max(1, sqrt(Q / (k-1)));
+     *   se(log H) = 0.5 (log Q - log(k-1)) / (sqrt(2Q) - sqrt(2k-3))        if Q > k
+     *             = sqrt( 1/(2(k-2)) * (1 - 1/(3(k-2)^2)) )                 otherwise
+     *   limits of H are floored at 1, and I² = (H² - 1) / H².
+     * Not defined for k <= 2 (returns nulls). This is not the Q-profile interval.
      */
-    _calculateI2CI(Q, k, alpha = 0.05) {
-        if (k < 2) {
-            return { lower: 0, upper: 0 };
+    _calculateI2CI(Q, k, alpha = this.alpha) {
+        const method = 'Higgins-Thompson (test-based, on log H)';
+        if (!(k > 2) || !(Q >= 0)) {
+            return { lower: null, upper: null, method };
         }
-
-        const df = k - 1;
-
-        // Lower bound of I² from upper bound of Q
-        const QLower = this._chiSquareQuantile(1 - alpha / 2, df);
-        const QUpper = this._chiSquareQuantile(alpha / 2, df);
-
-        // I² = (Q - df) / Q when Q > df, else 0
-        const I2Lower = Q > QLower ? Math.max(0, (Q - QLower) / Q * 100) : 0;
-        const I2Upper = Q > QUpper ? Math.min(100, (Q - QUpper) / Q * 100) : 0;
-
-        // More accurate: use non-central chi-square
-        // But this approximation is commonly used
-        let lower = 0, upper = 0;
-
-        if (Q > df) {
-            // Based on uncertainty in Q
-            const B = 0.5 * Math.log(Q / df);
-            const seB = Math.sqrt(0.5 / df);
-            const zCrit = this._normalQuantile(1 - this.alpha / 2);
-            const BLower = B - zCrit * seB;
-            const BUpper = B + zCrit * seB;
-
-            lower = Math.max(0, (1 - Math.exp(-2 * BLower)) * 100);
-            upper = Math.min(100, (1 - Math.exp(-2 * BUpper)) * 100);
-        }
-
-        return {
-            lower: Math.max(0, lower),
-            upper: Math.min(100, upper),
-            method: 'Q-profile'
-        };
+        const H = Math.max(1, Math.sqrt(Q / (k - 1)));
+        const seLogH = Q > k
+            ? 0.5 * (Math.log(Q) - Math.log(k - 1)) / (Math.sqrt(2 * Q) - Math.sqrt(2 * k - 3))
+            : Math.sqrt(1 / (2 * (k - 2)) * (1 - 1 / (3 * (k - 2) * (k - 2))));
+        const z = this._normalQuantile(1 - alpha / 2);
+        const hLo = Math.max(1, Math.exp(Math.log(H) - z * seLogH));
+        const hHi = Math.max(1, Math.exp(Math.log(H) + z * seLogH));
+        const toI2 = h => 100 * (h * h - 1) / (h * h);
+        return { lower: toI2(hLo), upper: toI2(hHi), method };
     }
 
     _estimateTau2(effects, variances) {
@@ -205,34 +188,30 @@ class HKSJMetaAnalysis {
             return Math.max(0, (Q - (n - 1)) / C);
         }
 
-        // REML (default)
-        let tau2 = Math.max(0, (Q - (n - 1)) / (sumW - sumW2 / sumW));
-
-        for (let iter = 0; iter < this.maxIter; iter++) {
-            const wRE = variances.map(v => 1 / (v + tau2));
-            const sumWRE = wRE.reduce((a, b) => a + b, 0);
-            const sumWRE2 = wRE.reduce((s, wi) => s + wi * wi, 0);
-            const sumWRE3 = wRE.reduce((s, wi) => s + wi * wi * wi, 0);
-            const muRE = effects.reduce((s, e, i) => s + wRE[i] * e, 0) / sumWRE;
-
-            const QRE = effects.reduce((s, e, i) => s + wRE[i] * Math.pow(e - muRE, 2), 0);
-
-            // Score function
-            const score = -0.5 * sumWRE2 / sumWRE +
-                         0.5 * effects.reduce((s, e, i) => s + wRE[i] * wRE[i] * Math.pow(e - muRE, 2), 0);
-
-            // Fisher information
-            const fisher = 0.5 * (sumWRE3 / sumWRE - Math.pow(sumWRE2 / sumWRE, 2));
-
-            if (Math.abs(fisher) < 1e-15) break;
-
-            const tau2New = Math.max(0, tau2 + score / fisher);
-
-            if (Math.abs(tau2New - tau2) < this.tol) break;
-            tau2 = tau2New;
+        // REML (default): the root of the restricted score
+        //   S(tau2) = -1/2 tr(P) + 1/2 y'PPy,
+        //   tr(P) = sum(w) - sum(w^2)/sum(w),  y'PPy = sum(w^2 (y - mu)^2),  w = 1/(v + tau2),
+        // found by bracketing and bisection (scale free). tau2 = 0 when S(0) <= 0.
+        const score = t2 => {
+            let sw = 0, sw2 = 0, swy = 0;
+            for (let i = 0; i < n; i++) { const wi = 1 / (variances[i] + t2); sw += wi; sw2 += wi * wi; swy += wi * effects[i]; }
+            const mu = swy / sw;
+            let ypp = 0;
+            for (let i = 0; i < n; i++) { const wi = 1 / (variances[i] + t2); ypp += wi * wi * (effects[i] - mu) * (effects[i] - mu); }
+            return -0.5 * (sw - sw2 / sw) + 0.5 * ypp;
+        };
+        if (!(score(0) > 0)) return 0;
+        const vMean = variances.reduce((a, b) => a + b, 0) / n;
+        let lo = 0, hi = Math.max((Q - (n - 1)) / (sumW - sumW2 / sumW), vMean);
+        let guard = 0;
+        while (score(hi) > 0 && guard++ < 2000) { lo = hi; hi *= 2; }
+        if (score(hi) > 0) return hi;
+        for (let iter = 0; iter < 300; iter++) {
+            const mid = 0.5 * (lo + hi);
+            if (mid === lo || mid === hi) break;
+            if (score(mid) > 0) lo = mid; else hi = mid;
         }
-
-        return tau2;
+        return 0.5 * (lo + hi);
     }
 
     _calculateQ(effects, variances) {
@@ -303,18 +282,20 @@ class HKSJMetaAnalysis {
     }
 
     _tQuantile(p, df) {
-        // Approximation using normal for large df
-        if (df > 100) {
-            return this._normalQuantile(p);
+        // Exact Student t quantile: the root of pt(t, df, lower.tail = FALSE) = 1 - p, by bisection
+        // on the shared upper-tail routine. (The series expansion used before was 24% off at df = 1.)
+        if (!(p > 0 && p < 1) || !(df > 0)) return NaN;
+        if (p === 0.5) return 0;
+        if (p < 0.5) return -this._tQuantile(1 - p, df);
+        const target = 1 - p;
+        let lo = 0, hi = 1;
+        while (AlmTail.ptUpper(hi, df) > target && hi < 1e300) { lo = hi; hi *= 2; }
+        for (let iter = 0; iter < 400; iter++) {
+            const mid = 0.5 * (lo + hi);
+            if (mid === lo || mid === hi) break;
+            if (AlmTail.ptUpper(mid, df) > target) lo = mid; else hi = mid;
         }
-
-        // Hill's algorithm for small df
-        const x = this._normalQuantile(p);
-        const g1 = (x * x * x + x) / 4;
-        const g2 = (5 * Math.pow(x, 5) + 16 * x * x * x + 3 * x) / 96;
-        const g3 = (3 * Math.pow(x, 7) + 19 * Math.pow(x, 5) + 17 * x * x * x - 15 * x) / 384;
-
-        return x + g1 / df + g2 / (df * df) + g3 / (df * df * df);
+        return 0.5 * (lo + hi);
     }
 
     _chiSquareCDF(x, df) {
@@ -396,10 +377,16 @@ class PriorSensitivityAnalysis {
     }
 
     _createRNG(seed) {
-        let s = seed;
+        // mulberry32: exact 32-bit integer arithmetic. The generator used before multiplied in
+        // floating point (s * 1103515245 exceeds 2^53), which lost the low bits, made different
+        // seeds give nearly the same stream and left posterior SDs about 1-2% too large.
+        let a = (Math.floor(Number(seed)) >>> 0) || 0x9e3779b9;
         return () => {
-            s = (s * 1103515245 + 12345) & 0x7fffffff;
-            return s / 0x7fffffff;
+            a = (a + 0x6D2B79F5) >>> 0;
+            let t = a;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
         };
     }
 
@@ -1111,44 +1098,66 @@ class PublicationBiasTests {
     }
 
     /**
-     * Begg's rank correlation test
-     * Reference: Begg & Mazumdar (1994) Biometrics
+     * Begg & Mazumdar (1994) rank correlation test, as metafor::ranktest():
+     * Kendall's tau between the standardised deviates (y_i - theta_FE) / sqrt(v_i - 1/sum(1/v))
+     * and the sampling variances v_i. tau is tau-b. The p-value is exact (distribution of the
+     * number of inversions) when there are no ties and fewer than 200 studies, as
+     * cor.test(method = "kendall") does; otherwise the tie-corrected normal approximation
+     * without continuity correction.
      */
     beggTest(effects, ses) {
         const n = effects.length;
         if (n < 3) {
             return { error: 'Need at least 3 studies' };
         }
+        const v = ses.map(s => s * s);
+        const sumW = v.reduce((a, x) => a + 1 / x, 0);
+        const theta = effects.reduce((a, e, i) => a + e / v[i], 0) / sumW;
+        const dev = effects.map((e, i) => (e - theta) / Math.sqrt(v[i] - 1 / sumW));
+        if (dev.some(d => !Number.isFinite(d))) return { error: 'Standardised deviates are not finite' };
 
-        // Standardized effects
-        const z = effects.map((e, i) => e / ses[i]);
-
-        // Rank correlation between effect and variance
-        const ranks = this._rank(effects);
-        const varRanks = this._rank(ses.map(s => s * s));
-
-        // Kendall's tau
         let concordant = 0, discordant = 0;
-        for (let i = 0; i < n; i++) {
+        for (let i = 0; i < n - 1; i++) {
             for (let j = i + 1; j < n; j++) {
-                const sign1 = Math.sign(ranks[i] - ranks[j]);
-                const sign2 = Math.sign(varRanks[i] - varRanks[j]);
-                if (sign1 * sign2 > 0) concordant++;
-                else if (sign1 * sign2 < 0) discordant++;
+                const sgn = Math.sign(dev[i] - dev[j]) * Math.sign(v[i] - v[j]);
+                if (sgn > 0) concordant++; else if (sgn < 0) discordant++;
             }
         }
+        const tieSizes = arr => { const m = new Map(); arr.forEach(x => m.set(x, (m.get(x) || 0) + 1)); return [...m.values()].filter(c => c > 1); };
+        const tx = tieSizes(dev), ty = tieSizes(v);
+        const sum = (arr, f) => arr.reduce((a, t) => a + f(t), 0);
+        const T0 = n * (n - 1) / 2, T1 = sum(tx, t => t * (t - 1)) / 2, T2 = sum(ty, t => t * (t - 1)) / 2;
+        const S = concordant - discordant;
+        const denom = Math.sqrt((T0 - T1) * (T0 - T2));
+        if (!(denom > 0)) return { error: 'Rank correlation is undefined: every deviate or every variance is tied' };
+        const tau = S / denom;
+        const varS = (n * (n - 1) * (2 * n + 5) - sum(tx, t => t * (t - 1) * (2 * t + 5)) - sum(ty, t => t * (t - 1) * (2 * t + 5))) / 18
+            + sum(tx, t => t * (t - 1)) * sum(ty, t => t * (t - 1)) / (2 * n * (n - 1))
+            + sum(tx, t => t * (t - 1) * (t - 2)) * sum(ty, t => t * (t - 1) * (t - 2)) / (9 * n * (n - 1) * (n - 2));
+        const z_stat = S / Math.sqrt(varS);
 
-        const tau = (concordant - discordant) / (n * (n - 1) / 2);
-
-        // Variance of tau (adjusted for continuity)
-        const varTau = (2 * (2 * n + 5)) / (9 * n * (n - 1));
-        const z_stat = tau / Math.sqrt(varTau);
-        const pValue = 2 * AlmTail.pnormUpper(Math.abs(z_stat));
+        let pValue, method;
+        if (n < 200 && tx.length === 0 && ty.length === 0) {
+            let dist = [1];
+            for (let m = 2; m <= n; m++) {
+                const next = new Array(dist.length + m - 1).fill(0);
+                for (let t = 0; t < dist.length; t++) for (let j = 0; j < m; j++) next[t + j] += dist[t] / m;
+                dist = next;
+            }
+            let lower = 0, upper = 0;
+            for (let t = 0; t < dist.length; t++) { if (t <= concordant) lower += dist[t]; if (t >= concordant) upper += dist[t]; }
+            pValue = Math.min(1, 2 * Math.min(lower, upper));
+            method = "Exact test for Kendall's tau";
+        } else {
+            pValue = 2 * AlmTail.pnormUpper(Math.abs(z_stat));
+            method = "Normal approximation for Kendall's tau (tie-corrected variance, no continuity correction)";
+        }
 
         return {
             tau,
             z: z_stat,
             pValue,
+            method,
             biasDetected: pValue < this.alpha,
             interpretation: pValue < this.alpha ?
                 'Significant rank correlation (Begg test)' :
@@ -1309,96 +1318,111 @@ class PublicationBiasTests {
     }
 
     /**
-     * Trim and Fill method for publication bias adjustment
-     * Reference: Duval & Tweedie (2000) Biometrics
+     * Trim and fill (Duval & Tweedie 2000) with the L0 estimator, following
+     * metafor::trimfill(rma(yi, vi, method = "DL"), estimator = "L0") step by step:
+     *  - side 'auto': sign of the slope of the DerSimonian-Laird mixed-effects regression of
+     *    the effects on their standard errors (negative slope => missing studies on the right);
+     *  - studies are sorted (mirrored first when the side is right); each pass refits the
+     *    DerSimonian-Laird model to the k - k0 smallest, centres ALL studies on that estimate, and
+     *    sets k0 = round((4 Sr - k(k+1)) / (2k - 1)), Sr = sum of the positive signed ranks of
+     *    |centred effect| (ties ranked in order), rounding half to even as R does;
+     *  - the k0 largest studies are mirrored about the last trimmed estimate and the model refitted.
+     * Reference: Duval & Tweedie (2000) Biometrics 56:455-463
      */
-    trimAndFill(effects, variances, side = 'auto', maxIter = 50) {
-        const n = effects.length;
-        const ses = variances.map(v => Math.sqrt(v));
+    trimAndFill(effects, variances, side = 'auto', maxIter = 100) {
+        const k = effects.length;
+        const original = this._pool(effects, variances);
+        if (k < 2) {
+            return { originalEstimate: original, adjustedEstimate: original, nMissing: 0, seMissing: null,
+                     side: null, filledStudies: [], interpretation: 'Trim and fill needs at least 2 studies' };
+        }
 
-        // Initial pooled estimate
-        let pooled = this._pool(effects, variances);
-
-        // Determine side if auto
         let trimSide = side;
-        if (side === 'auto') {
-            // Count studies on each side
-            const left = effects.filter(e => e < pooled.effect).length;
-            const right = n - left;
-            trimSide = left > right ? 'left' : 'right';
+        if (side !== 'left' && side !== 'right') {
+            trimSide = this._dlRegressionSlope(effects, variances) < 0 ? 'right' : 'left';
         }
 
-        // Iterative procedure
-        let k0 = 0; // Number of missing studies
-        let filledEffects = [...effects];
-        let filledVariances = [...variances];
+        const flip = trimSide === 'right' ? -1 : 1;
+        const order = effects.map((_, i) => i).sort((a, b) => (flip * effects[a] - flip * effects[b]) || (a - b));
+        const y = order.map(i => flip * effects[i]);
+        const v = order.map(i => variances[i]);
+        const roundHalfEven = x => {
+            const f = Math.floor(x), d = x - f;
+            if (d > 0.5) return f + 1;
+            if (d < 0.5) return f;
+            return f % 2 === 0 ? f : f + 1;
+        };
 
+        let k0 = 0, k0Prev = -1, beta = 0, seK0 = 0, converged = false;
         for (let iter = 0; iter < maxIter; iter++) {
-            // Calculate residuals
-            const residuals = effects.map(e => e - pooled.effect);
-
-            // Rank absolute residuals
-            const absResiduals = residuals.map((r, i) => ({ r: Math.abs(r), i, sign: Math.sign(r) }));
-            absResiduals.sort((a, b) => a.r - b.r);
-            const ranks = new Array(n);
-            absResiduals.forEach((item, rank) => { ranks[item.i] = rank + 1; });
-
-            // Estimate k0 (L0 estimator)
-            let T = 0;
-            for (let i = 0; i < n; i++) {
-                const sign = trimSide === 'left' ? (residuals[i] < 0 ? 1 : 0) : (residuals[i] > 0 ? 1 : 0);
-                T += sign * ranks[i];
-            }
-
-            const newK0 = Math.max(0, Math.round(4 * T / n - 1));
-
-            if (newK0 === k0) break;
-            k0 = newK0;
-
-            // Identify and trim extreme studies
-            const sorted = effects.map((e, i) => ({ e, v: variances[i], i }));
-            sorted.sort((a, b) => trimSide === 'left' ? a.e - b.e : b.e - a.e);
-
-            // Remove k0 most extreme studies
-            const trimmed = sorted.slice(k0);
-
-            // Re-estimate pooled effect
-            pooled = this._pool(trimmed.map(s => s.e), trimmed.map(s => s.v));
+            if (k0 === k0Prev) { converged = true; break; }
+            k0Prev = k0;
+            beta = this._pool(y.slice(0, k - k0), v.slice(0, k - k0)).effect;
+            const c = y.map(e => e - beta);
+            const idx = c.map((_, i) => i).sort((a, b) => (Math.abs(c[a]) - Math.abs(c[b])) || (a - b));
+            let Sr = 0;
+            idx.forEach((i, r) => { if (c[i] > 0) Sr += r + 1; });
+            const raw = (4 * Sr - k * (k + 1)) / (2 * k - 1);
+            const varSr = (k * (k + 1) * (2 * k + 1) + 10 * raw ** 3 + 27 * raw ** 2 + 17 * raw
+                - 18 * k * raw ** 2 - 18 * k * raw + 6 * k * k * raw) / 24;
+            seK0 = Math.max(0, 4 * Math.sqrt(varSr) / (2 * k - 1));
+            k0 = Math.min(k - 1, Math.max(0, roundHalfEven(raw)));
         }
-
-        // Fill in the missing studies
-        const sorted = effects.map((e, i) => ({ e, v: variances[i], se: ses[i] }));
-        sorted.sort((a, b) => trimSide === 'left' ? a.e - b.e : b.e - a.e);
+        if (!converged && k0 !== k0Prev) {
+            return { error: 'Trim and fill algorithm did not converge', originalEstimate: original, side: trimSide };
+        }
 
         const filled = [];
-        for (let i = 0; i < k0; i++) {
-            const extreme = sorted[i];
-            const mirroredEffect = 2 * pooled.effect - extreme.e;
-            filled.push({
-                effect: mirroredEffect,
-                variance: extreme.v,
-                se: extreme.se,
-                imputed: true
-            });
+        for (let i = k - k0; i < k; i++) {
+            // mirror about the trimmed estimate, then undo the flip
+            filled.push({ effect: flip * (2 * beta - y[i]), variance: v[i], se: Math.sqrt(v[i]), imputed: true });
         }
-
-        // Combine original and filled
-        filledEffects = [...effects, ...filled.map(f => f.effect)];
-        filledVariances = [...variances, ...filled.map(f => f.variance)];
-
-        // Final adjusted estimate
-        const adjusted = this._pool(filledEffects, filledVariances);
+        const adjusted = k0 > 0
+            ? this._pool([...effects, ...filled.map(f => f.effect)], [...variances, ...filled.map(f => f.variance)])
+            : original;
 
         return {
-            originalEstimate: this._pool(effects, variances),
+            originalEstimate: original,
             adjustedEstimate: adjusted,
             nMissing: k0,
+            seMissing: seK0,
             side: trimSide,
+            estimator: 'L0',
             filledStudies: filled,
             interpretation: k0 > 0 ?
                 `${k0} missing studies imputed on the ${trimSide} side` :
                 'No missing studies detected'
         };
+    }
+
+    /**
+     * Slope of the DerSimonian-Laird mixed-effects regression of the effects on their
+     * standard errors (metafor rma(yi, vi, mods = sqrt(vi), method = "DL")).
+     */
+    _dlRegressionSlope(effects, variances) {
+        const k = effects.length;
+        const x = variances.map(v => Math.sqrt(v));
+        const fit = w => {
+            let s0 = 0, s1 = 0, s2 = 0, t0 = 0, t1 = 0;
+            for (let i = 0; i < k; i++) { s0 += w[i]; s1 += w[i] * x[i]; s2 += w[i] * x[i] * x[i]; t0 += w[i] * effects[i]; t1 += w[i] * x[i] * effects[i]; }
+            const det = s0 * s2 - s1 * s1;
+            return { a: (s2 * t0 - s1 * t1) / det, b: (s0 * t1 - s1 * t0) / det, s0, s1, s2, det };
+        };
+        const w = variances.map(v => 1 / v);
+        const f = fit(w);
+        if (!(Math.abs(f.det) > 0) || !Number.isFinite(f.b)) return 0;
+        if (k < 3) return f.b;
+        let QE = 0, u0 = 0, u1 = 0, u2 = 0;
+        for (let i = 0; i < k; i++) {
+            const r = effects[i] - f.a - f.b * x[i];
+            QE += w[i] * r * r;
+            u0 += w[i] * w[i]; u1 += w[i] * w[i] * x[i]; u2 += w[i] * w[i] * x[i] * x[i];
+        }
+        // trace(P) = sum(w) - tr[(X'WX)^-1 X'W^2X]
+        const trP = f.s0 - (f.s2 * u0 - 2 * f.s1 * u1 + f.s0 * u2) / f.det;
+        const tau2 = Math.max(0, (QE - (k - 2)) / trP);
+        const g = fit(variances.map(v => 1 / (v + tau2)));
+        return Number.isFinite(g.b) ? g.b : f.b;
     }
 
     _pool(effects, variances) {
@@ -1412,7 +1436,8 @@ class PublicationBiasTests {
         const mu = effects.reduce((s, e, i) => s + w[i] * e, 0) / sumW;
         const Q = effects.reduce((s, e, i) => s + w[i] * Math.pow(e - mu, 2), 0);
         const C = sumW - sumW2 / sumW;
-        const tau2 = Math.max(0, (Q - (n - 1)) / C);
+        // one study (or identical variances summing to C = 0): no between-study variance
+        const tau2 = (n > 1 && C > 0) ? Math.max(0, (Q - (n - 1)) / C) : 0;
 
         const wRE = variances.map(v => 1 / (v + tau2));
         const sumWRE = wRE.reduce((a, b) => a + b, 0);
@@ -1467,10 +1492,12 @@ class NumericalValidation {
             variances: [0.04, 0.09, 0.06, 0.08, 0.05]
         };
 
-        // Expected results (verified against metafor)
+        // Expected results: R 4.5.1 / metafor 4.8.0, rma(yi, vi, method = "DL") and REML
+        // (hub/shared/tests/unit/hta-editorial-r-validation.R, object "five"). Q = 1.60 on 4 df,
+        // so both estimators give tau2 = 0 and the same pooled effect. se is the model-based one.
         const expected = {
-            dl: { effect: 0.496, se: 0.084, tau2: 0.012, I2: 43.8 },
-            reml: { effect: 0.495, se: 0.089, tau2: 0.018, I2: 52.3 }
+            dl: { effect: 0.5218241042345277, se: 0.10828843135266503, tau2: 0, I2: 0 },
+            reml: { effect: 0.5218241042345277, se: 0.10828843135266503, tau2: 0, I2: 0 }
         };
 
         // Test DL
@@ -1481,8 +1508,15 @@ class NumericalValidation {
             test: 'DerSimonian-Laird pooled effect',
             expected: expected.dl.effect,
             actual: dlResult.effect,
-            pass: Math.abs(dlResult.effect - expected.dl.effect) < 0.05,
-            tolerance: 0.05
+            pass: Math.abs(dlResult.effect - expected.dl.effect) < 1e-9,
+            tolerance: 1e-9
+        });
+        this.testResults.push({
+            test: 'DerSimonian-Laird standard error (model-based)',
+            expected: expected.dl.se,
+            actual: dlResult.seStandard,
+            pass: Math.abs(dlResult.seStandard - expected.dl.se) < 1e-9,
+            tolerance: 1e-9
         });
 
         // Test HKSJ
@@ -1500,13 +1534,19 @@ class NumericalValidation {
 
         // Test prediction interval
         this.testResults.push({
-            test: 'Prediction interval wider than CI',
+            test: 'Prediction interval at least as wide as CI',
             expected: true,
-            actual: (hksjResult.predictionInterval.upper - hksjResult.predictionInterval.lower) >
+            actual: (hksjResult.predictionInterval.upper - hksjResult.predictionInterval.lower) >=
                     (hksjResult.ci[1] - hksjResult.ci[0]),
-            pass: (hksjResult.predictionInterval.upper - hksjResult.predictionInterval.lower) >
+            pass: (hksjResult.predictionInterval.upper - hksjResult.predictionInterval.lower) >=
                   (hksjResult.ci[1] - hksjResult.ci[0]),
-            note: 'Prediction interval should be wider than confidence interval'
+            note: 'Equal when tau² = 0 (as here), wider otherwise'
+        });
+        this.testResults.push({
+            test: 'REML tau² on the homogeneous example',
+            expected: expected.reml.tau2,
+            actual: hksjResult.tau2,
+            pass: hksjResult.tau2 === expected.reml.tau2
         });
     }
 

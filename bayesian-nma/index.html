@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="Contrast-based network meta-analysis with consistency via weighted least squares and Monte-Carlo SUCRA.">
+  <meta name="description" content="Contrast-based network meta-analysis with consistency via weighted least squares and exact SUCRA.">
   <meta name="color-scheme" content="light dark">
   <title>Approximate-Bayes NMA (WLS + MVN posterior)</title>
   <style>
@@ -53,7 +53,9 @@
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/build-info.js"></script>
+  <script src="../shared/upper-tail.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/ma-comparisons-v1.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
@@ -62,7 +64,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Network Meta-Analysis — contrast-based, with SUCRA</h1>
-    <p>Fit a consistency model over contrasts via weighted least squares. Draw posterior samples (flat-prior approximation, multivariate-normal) to compute treatment rankings and SUCRA. Not a full MCMC — suitable for rapid exploration; for formal publication use WinBUGS/JAGS/Stan. <strong>Two-arm contrasts only:</strong> each row is treated independently, so multi-arm trials (correlated contrasts that share a common arm) are not modelled — their shared-arm correlation (τ²/2) is ignored; interpret multi-arm networks with caution.</p>
+    <p>Fit a consistency model over contrasts via weighted least squares. Treatment rankings and SUCRA come from the multivariate-normal (flat-prior approximation) posterior of the fitted effects, computed exactly: no random draws, so the same data always give the same ranking. This quick analysis is not a full MCMC; for the full Bayesian model fitted to the data of each arm (as R's gemtc with JAGS) use the <a href="#alm-mcmc">MCMC panel below</a>. <strong>Two-arm contrasts only:</strong> each row is treated independently, so multi-arm trials (correlated contrasts that share a common arm) are not modelled — their shared-arm correlation (τ²/2) is ignored; interpret multi-arm networks with caution.</p>
   </header>
   <main>
     <section class="panel">
@@ -104,10 +106,12 @@ A, B, -0.32, 0.08</textarea>
       <svg id="sucra-plot" viewBox="0 0 600 260" role="img" aria-label="SUCRA bar chart"></svg>
       <h2>Network diagram</h2>
       <svg id="network" viewBox="0 0 600 340" role="img" aria-label="Network of comparisons"></svg>
-      <div class="note" id="fit-note"><span id="fit-summary"></span> <strong>Caveat:</strong> this is a consistency-only frequentist model with a Bayesian-style posterior approximation. It does not formally test loop inconsistency (use node-splitting or design-by-treatment in dedicated NMA software). Heterogeneity is captured via a pooled τ² across all contrasts; τ² is the network DerSimonian–Laird estimator (generalised Q about the consistency fit, trace denominator), which equals <code>netmeta</code>'s DL when every study has two arms; the input has no study column, so contrasts from a multi-arm study are treated as independent. <strong>R-parity:</strong> on a consistent network (τ²=0) the WLS point estimates and SE match <code>netmeta()</code> to 1e-4 and the MVN-posterior SUCRA tracks <code>netrank()</code> P-score within Monte-Carlo error (<code>hub/shared/tests/bayesian-nma-parity.spec.mjs</code>).</div>
+      <div class="note" id="fit-note"><span id="fit-summary"></span> <strong>Caveat:</strong> this is a consistency-only frequentist model with a Bayesian-style posterior approximation. It does not formally test loop inconsistency (use node-splitting or design-by-treatment in dedicated NMA software). Heterogeneity is captured via a pooled τ² across all contrasts; τ² is the network DerSimonian–Laird estimator (generalised Q about the consistency fit, trace denominator), which equals <code>netmeta</code>'s DL when every study has two arms; the input has no study column, so contrasts from a multi-arm study are treated as independent. <strong>R-parity:</strong> on a consistent network (τ²=0) the WLS point estimates and SE match <code>netmeta()</code> to 1e-4 (<code>hub/shared/tests/bayesian-nma-parity.spec.mjs</code>). On 14 published networks (the data sets shipped with netmeta, 4 to 22 treatments) the same quantities agree to 1e-12 (<code>hub/shared/tests/unit/real-networks-r-validation.test.mjs</code>). Across 96 further networks (τ² = 0 and τ² &gt; 0) the effects, SE, τ², I² and SUCRA equal <code>netmeta()</code> (random effects, DL) and the <code>netrank()</code> P-score, which is the exact SUCRA of a multivariate-normal posterior (Rücker &amp; Schwarzer 2015) (<code>hub/shared/tests/unit/bayesian-nma-r-validation.test.mjs</code>).</div>
+      <div id="parse-warn" style="display:none;background:var(--warn-soft);border-left:3px solid var(--warn);color:var(--warn);padding:0.55rem 0.8rem;border-radius:4px;font-size:0.82rem;margin-top:0.6rem" role="status" aria-live="polite"></div>
       <div id="k-warn" style="display:none;background:var(--warn-soft);border-left:3px solid var(--warn);color:var(--warn);padding:0.55rem 0.8rem;border-radius:4px;font-size:0.82rem;margin-top:0.6rem" role="status" aria-live="polite"></div>
     </section>
   
+    <section class="panel" id="alm-mcmc" aria-labelledby="mc-title" style="grid-column:1/-1"></section>
       <div id="alm-flow-mount" aria-live="polite"></div>
 </main>
   <footer>
@@ -118,15 +122,67 @@ A, B, -0.32, 0.08</textarea>
     var Z975 = 1.959963984540054;
 
     // --- parsing ---
+    // [B6] A row that is not read exactly is refused by line number, and run() analyses nothing
+    // while any row is refused (parseFloat read "A, B, -0,32, 0,08" as effect -0, SE 32, read
+    // "-0.32x" as -0.32, dropped unreadable rows silently, and analysed "B, B" as A vs B).
     function parse(text) {
-      return text.trim().split(/\n/).map(l => {
-        const parts = l.split(/,/).map(s => s.trim());
-        const te = parseFloat(parts[2]), se = parseFloat(parts[3]);
-        if (!parts[0] || !parts[1] || !Number.isFinite(te) || !Number.isFinite(se) || se <= 0) return null;
-        return { A: parts[0], B: parts[1], te, se };
-      }).filter(Boolean);
+      // Declared inside parse() so the parser is self-contained.
+      var STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+      // A first row naming its columns (treat1, treat2, TE, seTE) is a header, skipped as on main. Both the effect and
+      // the SE field must be a column name, so a study row with a bad value there is still refused.
+      const EFFECT_NAME = /^(?:(?:log|ln)?[ _.]*(?:or|rr|hr|rd|md|smd|irr)|yi?|te|es|est|estimate|effect(?:[ _.]*size)?|theta|d|g|beta|coef(?:ficient)?)$/i;
+      const SE_NAME = /^(?:s[.]?e[.]?|se[ _.]*(?:te|yi?|i)|std[.]?[ _.]*err(?:or)?[.]?|standard[ _.]*error|se[ _.]*[(]?(?:log|ln)?[ _.]*(?:or|rr|hr|rd|md|smd|irr)[)]?)$/i;
+      let first = true;
+      const rows = [], errors = [], warnings = [], hashed = [];
+      String(text == null ? "" : text).split(/\r?\n/).forEach((l, i) => {
+        const t = l.trim();
+        if (!t) return;
+        const raw = t.split(",");
+        const parts = raw.map(s => s.trim());
+        if (t.charAt(0) !== "#") {
+          const header = first && parts.length === 4 && EFFECT_NAME.test(parts[2]) && SE_NAME.test(parts[3]);
+          first = false;
+          if (header) return;
+        }
+        let reason = "";
+        // Six or more fields with an integer, a bare comma and digits in the effect/SE region ("A, B, -0,32, 0,08")
+        // is certain evidence of decimal commas or thousands separators: refused. Treatment codes ("1,2,...") are
+        // fields 1-2 and are not inspected.
+        for (let j = 2; raw.length > 4 && j + 1 < raw.length && !reason; j++) {
+          if (/^\s*[+-]?\d+$/.test(raw[j]) && /^\d+\s*$/.test(raw[j + 1]))
+            reason = `"${raw[j].trim()},${raw[j + 1].trim()}" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator`;
+        }
+        if (!reason && parts.length !== 4) reason = `expected treatmentA, treatmentB, effect, SE: found ${parts.length} fields`;
+        else if (!reason && (!parts[0] || !parts[1])) reason = "each treatment must be named";
+        else if (!reason && parts[0] === parts[1]) reason = `the same treatment (${parts[0]}) is on both sides of the contrast`;
+        else if (!reason && (!STRICT_NUMBER.test(parts[2]) || !STRICT_NUMBER.test(parts[3]) || !Number.isFinite(Number(parts[2])) || !Number.isFinite(Number(parts[3]))))
+          reason = "effect and SE must each be a whole decimal number (for example -0.30, 0.10)";
+        else if (!reason && !(Number(parts[3]) > 0)) reason = "SE must be positive";
+        // A line starting with # that is not a contrast row is a comment (main dropped it too). One that IS a
+        // valid contrast row is read, as on main ("#Drug" is a treatment name), and named in a warning.
+        if (t.charAt(0) === "#") {
+          // Four or more fields, the third and fourth both starting as numbers, are a contrast with a mistake in it
+          // ("#Drug, A, -2x, 0.1"), not a comment: dropped, its treatment would vanish from the ranking unsaid.
+          const numberish = s => /^[+-]?\.?\d/.test(s || "");
+          // Otherwise kept aside: it is a broken contrast if its first field is a treatment analysed on another row.
+          if (reason && !(parts.length >= 4 && numberish(parts[2]) && numberish(parts[3]))) { hashed.push({ line: i + 1, name: parts[0], reason }); return; }
+          if (reason) { errors.push({ line: i + 1, reason }); return; }
+          warnings.push({ line: i + 1, reason: `starts with # but is a valid contrast, so it was analysed (treatment "${parts[0]}"); delete the line if it is a comment` });
+        }
+        if (reason) { errors.push({ line: i + 1, reason }); return; }
+        // Four fields are read as four fields, as on main, whatever the spacing. When the last comma breaks a spaced
+        // row's pattern ("A, B, 0,1") it may be a decimal comma: the row is analysed and named in a warning.
+        if (/^\s/.test(raw[1]) && /^\s/.test(raw[2]) && !/^\s/.test(raw[3]) && /^[+-]?\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]))
+          warnings.push({ line: i + 1, reason: `"${parts[2]},${parts[3]}" was read as effect ${parts[2]} and SE ${parts[3]}; if it is one number with a decimal comma, write it with a decimal point` });
+        rows.push({ A: parts[0], B: parts[1], te: Number(parts[2]), se: Number(parts[3]) });
+      });
+      // "#Drug, A, -0.9," beside a valid "#Drug, A, -0.3, 0.1" is a contrast with a missing value, not a comment.
+      const named = new Set(); rows.forEach(r => { named.add(r.A); named.add(r.B); });
+      hashed.forEach(h => { if (named.has(h.name)) errors.push({ line: h.line, reason: h.reason }); });
+      errors.sort((x, y) => x.line - y.line);
+      return { rows, errors, warnings };
     }
-
+    function escapeHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     // --- matrix math ---
     function zeros(n, m) { return Array.from({ length: n }, () => Array(m).fill(0)); }
     function transpose(A) { return A[0].map((_, j) => A.map(r => r[j])); }
@@ -142,16 +198,21 @@ A, B, -0.32, 0.08</textarea>
     function diagInv(vec) { return vec.map(v => 1 / v); }
     function identity(n) { const I = zeros(n, n); for (let i = 0; i < n; i++) I[i][i] = 1; return I; }
 
-    // Matrix inverse via Gauss-Jordan
+    // Matrix inverse via Gauss-Jordan with partial pivoting. A pivot is "zero" relative to the size of the matrix
+    // (1e-12 x its largest entry), not below a fixed 1e-14: with large standard errors every entry of X'WX is tiny
+    // (SE 1e9 gives 1e-18) and a connected network was refused as "singular".
     function invert(M) {
       const n = M.length;
       const A = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);
+      let big = 0;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) big = Math.max(big, Math.abs(M[i][j]));
+      const tiny = 1e-12 * big;
       for (let i = 0; i < n; i++) {
-        let piv = A[i][i];
-        if (Math.abs(piv) < 1e-14) {
-          for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > 1e-14) { [A[i], A[k]] = [A[k], A[i]]; piv = A[i][i]; break; }
-        }
-        if (Math.abs(piv) < 1e-14) throw new Error("singular matrix");
+        let pr = i;
+        for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[pr][i])) pr = k;
+        if (pr !== i) [A[i], A[pr]] = [A[pr], A[i]];
+        const piv = A[i][i];
+        if (!(Math.abs(piv) > tiny)) throw new Error("singular matrix");
         for (let j = 0; j < 2 * n; j++) A[i][j] /= piv;
         for (let k = 0; k < n; k++) if (k !== i) {
           const f = A[k][i];
@@ -159,41 +220,6 @@ A, B, -0.32, 0.08</textarea>
         }
       }
       return A.map(r => r.slice(n));
-    }
-
-    // Cholesky L such that L·Lᵀ = M (for positive-definite M)
-    function chol(M) {
-      const n = M.length;
-      const L = zeros(n, n);
-      for (let i = 0; i < n; i++) {
-        for (let j = 0; j <= i; j++) {
-          let s = M[i][j];
-          for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
-          if (i === j) {
-            L[i][j] = Math.sqrt(Math.max(s, 1e-12));
-          } else {
-            L[i][j] = s / L[j][j];
-          }
-        }
-      }
-      return L;
-    }
-
-    // Seeded PRNG (mulberry32). The MVN sampler used to draw from the global
-    // Math.random(), so two identical runs produced different SUCRA / rank
-    // probabilities — a reproducibility defect for a ranking tool. A fixed
-    // default seed makes a given dataset yield identical rankings every run.
-    function mulberry32(a) {
-      return function () {
-        a |= 0; a = (a + 0x6D2B79F5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
-    }
-    function seededNormal(seed) {
-      const r = mulberry32((seed >>> 0) || 1);
-      return () => { const u1 = 1 - r(), u2 = r(); return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); };
     }
 
     // --- NMA fit ---
@@ -257,48 +283,32 @@ A, B, -0.32, 0.08</textarea>
       return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: Q > df ? 100 * (Q - df) / Q : 0 };
     }
 
-    // --- MC sampling for SUCRA ---
-    function sample(beta, cov, B = 10000, seed = 20240524) {
-      const n = beta.length;
-      const L = chol(cov);
-      const nrm = seededNormal(seed);
-      const draws = [];
-      for (let b = 0; b < B; b++) {
-        const z = Array.from({ length: n }, nrm);
-        const d = Array(n).fill(0);
-        for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) d[i] += L[i][j] * z[j];
-        for (let i = 0; i < n; i++) d[i] += beta[i];
-        draws.push(d);
+    // --- exact ranking under the multivariate-normal posterior ---
+    // The posterior of the effects is N(beta, cov) (reference fixed at 0). For treatments i and j,
+    // P(i better than j) = Phi(+-(d_j - d_i) / sqrt(Var(d_i - d_j))), and the expected SUCRA of treatment i is the mean
+    // of P(i better than j) over the other treatments (Ruecker & Schwarzer, BMC Med Res Methodol 2015;15:58): the
+    // P-score of netmeta::netrank(). The page used to estimate this from 5,000 random draws (Monte Carlo error about
+    // 0.7 percentage points, so the printed first decimal was noise); it is now the exact value.
+    function pUpper(z) { return window.AlmTail.pnormUpper(z); }
+    function ranking(beta, cov, direction) {
+      const n = beta.length + 1, d = [0, ...beta];
+      const C = (i, j) => (i && j) ? cov[i - 1][j - 1] : 0;
+      const pBetter = Array.from({ length: n }, () => Array(n).fill(null));
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        if (i === j) continue;
+        const sd = Math.sqrt(Math.max(0, C(i, i) + C(j, j) - 2 * C(i, j)));
+        const diff = d[i] - d[j];
+        // smaller is better ("negative"): P(d_i < d_j) = upper tail at (d_i - d_j) / sd
+        pBetter[i][j] = sd > 0 ? pUpper((direction === "negative" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direction === "negative" ? diff < 0 : diff > 0) ? 1 : 0));
       }
-      return draws;
-    }
-
-    function sucra(draws, direction) {
-      const nBasic = draws[0].length;
-      const nTrt = nBasic + 1;
-      // For each draw, rank treatments. Basic-params are d_ref,i for i=1..nBasic; ref effect = 0.
-      const rankCounts = Array.from({ length: nTrt }, () => Array(nTrt).fill(0));
-      for (const d of draws) {
-        const vals = [0, ...d];
-        const order = vals.map((v, i) => [v, i]).sort((a, b) => direction === "negative" ? a[0] - b[0] : b[0] - a[0]);
-        order.forEach(([_, trtIdx], rank) => rankCounts[trtIdx][rank]++);
-      }
-      const B = draws.length;
-      const probs = rankCounts.map(row => row.map(c => c / B));
-      // Cumulative ranking
-      const cum = probs.map(row => {
-        let s = 0; return row.map(p => s += p);
-      });
-      // SUCRA = mean of cumulative ranks 1..k-1
-      const sucraScores = cum.map(row => {
-        let sum = 0; for (let i = 0; i < row.length - 1; i++) sum += row[i];
-        return sum / (row.length - 1);
-      });
-      return { probs, cum, sucra: sucraScores };
+      const sucraScores = pBetter.map((row, i) => row.reduce((s, x, j) => j === i ? s : s + x, 0) / (n - 1));
+      return { pBetter, sucra: sucraScores };
     }
 
     // --- render ---
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
+    // [B6] Treatment names are data (textarea, CSV import, shared bus): escape them wherever they are rendered as HTML/SVG.
+    function escapeName(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 
     function clearOutputs() {
       ["sucra", "sucra-plot", "network", "fit-summary"].forEach(id => {
@@ -310,7 +320,8 @@ A, B, -0.32, 0.08</textarea>
 
     function run() {
       clearOutputs();
-      const rows = parse(document.getElementById("src").value);
+      const parsed = parse(document.getElementById("src").value);
+      const rows = parsed.rows;
       const refTrt = document.getElementById("ref").value.trim() || "A";
       const direction = document.getElementById("direction").value;
       // V9-D-2 — DL k<10 banner.
@@ -322,6 +333,17 @@ A, B, -0.32, 0.08</textarea>
         } else {
           kw.style.display = "none";
         }
+      }
+      const pw = document.getElementById("parse-warn");
+      if (pw) {
+        pw.textContent = parsed.warnings.length && !parsed.errors.length
+          ? "Check these rows: " + parsed.warnings.map(w => `line ${w.line}: ${w.reason}`).join("; ") + "." : "";
+        pw.style.display = pw.textContent ? "block" : "none";
+      }
+      if (parsed.errors.length) {
+        if (kw) kw.style.display = "none";
+        document.getElementById("eff-body").innerHTML = `<tr><td colspan="5" role="alert">Refused, nothing analysed: ${escapeHtml(parsed.errors.map(e => `line ${e.line}: ${e.reason}`).join("; "))}.</td></tr>`;
+        return;
       }
       if (rows.length < 2) { document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Need at least 2 contrasts.</td></tr>`; return; }
       // Disconnected-network guard: every treatment must reach the reference through
@@ -336,7 +358,7 @@ A, B, -0.32, 0.08</textarea>
       while (stack.length) { const t = stack.pop(); (adj[t] || []).forEach(u => { if (!seen.has(u)) { seen.add(u); stack.push(u); } }); }
       if (seen.size < allTrts.length) {
         const missing = allTrts.filter(t => !seen.has(t));
-        document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Network is <strong>disconnected</strong> — ${missing.join(", ")} not linked to the reference (${start}) through the comparison graph. NMA needs a single connected network; add a contrast joining the components.</td></tr>`;
+        document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Network is <strong>disconnected</strong> — ${missing.map(escapeName).join(", ")} not linked to the reference (${escapeName(start)}) through the comparison graph. NMA needs a single connected network; add a contrast joining the components.</td></tr>`;
         return;
       }
       let fit;
@@ -345,8 +367,8 @@ A, B, -0.32, 0.08</textarea>
         document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Cannot estimate this network (${e.message}). The design is rank-deficient — some contrasts are not identifiable against the reference.</td></tr>`;
         return;
       }
-      const draws = sample(fit.beta, fit.cov, 5000);
-      const { sucra: sucraScores } = sucra(draws, direction);
+      const rk = ranking(fit.beta, fit.cov, direction);
+      const sucraScores = rk.sucra;
 
       // Effects table
       const body = document.getElementById("eff-body");
@@ -355,27 +377,25 @@ A, B, -0.32, 0.08</textarea>
         const est = fit.beta[i];
         const se = Math.sqrt(fit.cov[i][i]);
         const lo = est - Z975 * se, hi = est + Z975 * se;
-        // P(better than ref): drawn diffs (d_i - 0) < 0 if direction=negative
-        const draws_i = draws.map(d => d[i]);
-        const pBetter = direction === "negative"
-          ? draws_i.filter(x => x < 0).length / draws_i.length
-          : draws_i.filter(x => x > 0).length / draws_i.length;
-        __bodyParts.push(`<tr><td><code>${fit.trts[i + 1]} vs ${fit.refTrt}</code></td><td>${fmt(est)}</td><td>${fmt(se)}</td><td>[${fmt(lo)}, ${fmt(hi)}]</td><td>${fmt(pBetter, 3)}</td></tr>`);
+        // P(better than ref), exact: Phi(-est/se) when smaller is better, Phi(est/se) otherwise
+        const pBetter = rk.pBetter[i + 1][0];
+        __bodyParts.push(`<tr><td><code>${escapeName(fit.trts[i + 1])} vs ${escapeName(fit.refTrt)}</code></td><td>${fmt(est)}</td><td>${fmt(se)}</td><td>[${fmt(lo)}, ${fmt(hi)}]</td><td>${fmt(pBetter, 3)}</td></tr>`);
       }
 
       // SUCRA list
       const sucraDiv = document.getElementById("sucra");
       const ranked = fit.trts.map((t, i) => ({ t, sucra: sucraScores[i] })).sort((a, b) => b.sucra - a.sucra);
       sucraDiv.innerHTML = "<table><thead><tr><th>Treatment</th><th>SUCRA</th></tr></thead><tbody>" +
-        ranked.map(r => `<tr><td><code>${r.t}</code></td><td>${(r.sucra * 100).toFixed(1)}%</td></tr>`).join("") + "</tbody></table>";
+        ranked.map(r => `<tr><td><code>${escapeName(r.t)}</code></td><td>${(r.sucra * 100).toFixed(1)}%</td></tr>`).join("") + "</tbody></table>";
 
       drawSucraBars(ranked);
       drawNetwork(rows, fit.trts);
 
       const summaryEl = document.getElementById("fit-summary");
-      if (summaryEl) summaryEl.innerHTML = `<strong>Fit:</strong> τ² = ${fmt(fit.tau2, 4)}, I² ≈ ${fit.I2.toFixed(1)}%.`;
+      if (summaryEl) summaryEl.innerHTML = `<strong>Fit:</strong> τ² = ${fmt(fit.tau2, 4)}, I² ≈ ${fit.I2.toFixed(1)}%.` + (fit.tau2 === 0 ? ` <strong>τ² is 0</strong> (the DerSimonian–Laird estimate sits at its boundary), so this ranking treats heterogeneity as absent; with few trials that overstates certainty. The <a href="#alm-mcmc">MCMC panel</a> averages over τ² and can rank differently.` : "");
       body.innerHTML = __bodyParts.join("");
       _lastBNMA = { _schema: "bayesian-nma-results-v1", reference: fit.refTrt, direction: direction,
+        parse_warnings: parsed.warnings.map(w => ({ line: w.line, reason: w.reason })),
         n_contrasts: rows.length, tau2: fit.tau2, I2: fit.I2,
         effects: fit.beta.map((est, i) => ({ contrast: fit.trts[i + 1] + " vs " + fit.refTrt,
           estimate: est, se: Math.sqrt(fit.cov[i][i]) })),
@@ -394,7 +414,7 @@ A, B, -0.32, 0.08</textarea>
       ranked.forEach((r, i) => {
         const y = 20 + i * 30;
         const w = r.sucra * plotW;
-        __svgParts.push(`<text x="${padL - 8}" y="${y + 15}" text-anchor="end" font-size="12" fill="currentColor">${r.t}</text>`);
+        __svgParts.push(`<text x="${padL - 8}" y="${y + 15}" text-anchor="end" font-size="12" fill="currentColor">${escapeName(r.t)}</text>`);
         __svgParts.push(`<rect x="${padL}" y="${y + 4}" width="${w}" height="18" fill="var(--accent)" opacity="0.85"/>`);
         __svgParts.push(`<text x="${padL + w + 6}" y="${y + 15}" font-size="11" fill="currentColor">${(r.sucra * 100).toFixed(1)}%</text>`);
       });
@@ -429,15 +449,19 @@ A, B, -0.32, 0.08</textarea>
       // Nodes
       for (const n of nodes) {
         svg.innerHTML += `<circle cx="${n.x}" cy="${n.y}" r="22" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>`;
-        svg.innerHTML += `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent)">${n.t}</text>`;
+        svg.innerHTML += `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent)">${escapeName(n.t)}</text>`;
       }
     }
 
     // Pure-compute hook for R-parity tests. Point estimates (WLS beta,
     // cov, DL tau2) are deterministic -> tight netmeta parity; SUCRA is
-    // MVN-sampled (Laplace approx) -> compared loosely to netrank P-score.
+    // Exact under the MVN (Laplace approx) posterior: equals the netrank P-score.
+    // The parser, for the MCMC panel's "Copy the contrasts above": it copies what this analysis reads, or nothing.
+    window.__almBNMAParse = parse;
     window.__almBNMA = function (text, refTrt, direction) {
-      const rows = parse(text);
+      const parsed = parse(text);
+      if (parsed.errors.length) throw new Error("line " + parsed.errors[0].line + ": " + parsed.errors[0].reason);
+      const rows = parsed.rows;
       const fit = fitNMA(rows, refTrt || "A");
       const est = {};
       fit.trts.forEach((t, i) => {
@@ -445,8 +469,7 @@ A, B, -0.32, 0.08</textarea>
           : { est: fit.beta[i - 1],
               se: Math.sqrt(Math.max(0, fit.cov[i - 1][i - 1])) };
       });
-      const sc = sucra(sample(fit.beta, fit.cov, 10000),
-                        direction || "negative");
+      const sc = ranking(fit.beta, fit.cov, direction || "negative");
       const sucraByTrt = {};
       fit.trts.forEach((t, i) => { sucraByTrt[t] = sc.sucra[i]; });
       return { trts: fit.trts, refTrt: fit.refTrt, estimates: est,
@@ -456,6 +479,8 @@ A, B, -0.32, 0.08</textarea>
     document.getElementById("btn-run").addEventListener("click", run);
     run();
   </script>
+<script src="mcmc-engine.js"></script>
+<script src="mcmc-panel.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>

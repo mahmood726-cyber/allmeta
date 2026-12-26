@@ -25,13 +25,20 @@ const HET = [
   ['S5', 'A', 'C', -0.60, -1.00], ['S6', 'A', 'C', -1.00, -0.60], ['S7', 'A', 'C', -0.70, -0.95], ['S8', 'A', 'C', -0.95, -0.65],
   ['S9', 'B', 'C', -0.20, -0.50], ['S10', 'B', 'C', -0.50, -0.20]];
 
-test('multi-outcome-nma: rho_between is the residual correlation (R -0.92599962), not cor(raw y)', () => {
+// PR 904 round 7: rho_between is now the UNCENTRED correlation of the same residuals,
+// sum(e1*e2) / sqrt(sum(e1^2) * sum(e2^2)). The residuals of the fitted contrast model have mean zero by model, and the
+// uncentred form is unchanged when any row is entered the other way round (both residuals flip together); the centred
+// cor() is not, so it depended on the direction rows were typed in. The requirement this test guards is unchanged:
+// residuals about the per-outcome network fit, not the raw y (cor(raw y) = +0.2846). Oracle: R 4.6.0,
+// lanes/mo_uncentred.R, residuals of lm(y ~ 0 + X) per outcome (equal SEs): centred cor -0.9259996214 (main's value,
+// reproduced), uncentred -0.9185357017.
+test('multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)', () => {
   const studies = HET.map(r => ({ id: r[0], contrasts: [{ trtA: r[1], trtB: r[2], outcomes: [{ yi: r[3], sei: 0.1 }, { yi: r[4], sei: 0.1 }] }] }));
   const f = M.fit(studies, ['A', 'B', 'C'], { K: 2 });
   assert.ok(Math.abs(f.taus[0] - 0.1625) < 1e-6 && Math.abs(f.taus[1] - 0.16038284) < 1e-6, String(f.taus));
   const rho = f.Sigma_RE_outcomes[0][1] / (f.taus[0] * f.taus[1]);
-  assert.ok(Math.abs(rho - -0.92599962) < 1e-6, 'rho ' + rho);
-  assert.ok(Math.abs(f.Sigma_RE_outcomes[0][1] - -0.0241336) < 1e-6, String(f.Sigma_RE_outcomes[0][1]));
+  assert.ok(Math.abs(rho - -0.9185357017) < 1e-8, 'rho ' + rho);
+  assert.ok(Math.abs(f.Sigma_RE_outcomes[0][1] - -0.023939072) < 1e-8, String(f.Sigma_RE_outcomes[0][1]));
 });
 
 test('multi-outcome-nma: default example equals netmeta common effects (tau = 0)', () => {

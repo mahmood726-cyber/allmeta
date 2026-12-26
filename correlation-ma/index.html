@@ -19,7 +19,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
     body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; line-height: 1.5; }
-    header { padding: 2rem clamp(1rem,3vw,3rem) 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
+    header { padding: 3rem clamp(1rem,3vw,3rem) 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
     header h1 { margin: 0 0 0.25rem; font-size: 1.6rem; }
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem,3vw,3rem); display: grid; gap: 1.5rem; grid-template-columns: minmax(280px,22rem) 1fr; align-items: start; }
@@ -40,11 +40,17 @@
     :root { --forest-ci:#2f6fa8; }
     @media (prefers-color-scheme:dark) { :root { --forest-ci:#6aa6d4; } }
     #forest-host svg line[stroke='#6aa6d4'] { stroke: var(--forest-ci); }
-    #alm-plus { margin: 0 clamp(1rem,3vw,3rem) 1.5rem; overflow-x: auto; }
+    /* The forest is drawn 560 px wide: on a narrower panel it scales down instead of widening the page. */
+    #forest-host svg { max-width: 100%; height: auto; }
+    main > * { min-width: 0; }
+    #alm-plus, #alm-hs, #alm-mod { margin: 0 clamp(1rem,3vw,3rem) 1.5rem; overflow-x: auto; }
+    #alm-hs textarea, #alm-mod textarea { min-height: 6rem; }
     #alm-plus fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 0.5rem 0; }
     #alm-plus label { display: inline-block; margin-right: 1rem; }
-    #alm-plus .plus-table caption { text-align: left; color: var(--muted); font-size: 0.8rem; caption-side: top; padding-bottom: 0.3rem; }
-    #alm-plus tr.plus-current { background: var(--accent-soft); font-weight: 600; }
+    #alm-hs label, #alm-mod label { display: block; margin: 0.3rem 0; }
+    #alm-hs label.plus-inline, #alm-mod label.plus-inline { display: inline-block; margin-right: 0.6rem; }
+    #alm-plus .plus-table caption, #alm-hs .plus-table caption, #alm-mod .plus-table caption { text-align: left; color: var(--muted); font-size: 0.8rem; caption-side: top; padding-bottom: 0.3rem; }
+    #alm-plus tr.plus-current, #alm-hs tr.plus-current { background: var(--accent-soft); font-weight: 600; }
     #alm-plus tr.plus-flag { outline: 2px solid #b04444; }
     .plus-loo-ci { stroke: var(--forest-ci); stroke-width: 1.5; }
     .plus-loo-ci.plus-loo-flag { stroke: #b04444; stroke-width: 2.5; }
@@ -83,6 +89,7 @@
     <p class="note" style="margin-top:0.5rem">Fisher z: <code>z = atanh(r)</code>, variance <code>1/(n−3)</code> (Fisher 1921). Pooling on the z-scale, back-transformed via <code>tanh</code>. Prediction interval uses t<sub>k−1</sub> (Cochrane v6.5).</p>
     <div id="f-tools" role="group" aria-label="Data tools"><button type="button" data-tool="example">Load example</button> <button type="button" data-tool="clear">Clear</button> <button type="button" data-tool="convert">Convert tabs/semicolons</button></div>
     <div id="f-notice" class="note" role="status" hidden></div>
+    <div id="alm-conv" role="group" aria-label="Bring in studies from a file or test statistics"></div>
   </section>
   <section class="panel">
     <h2>Pooled estimate</h2>
@@ -95,6 +102,9 @@
   </section>
 </main>
 <section id="alm-plus" class="panel" aria-label="Sensitivity, leave-one-out and reporting"></section>
+<section id="alm-hs" class="panel" aria-label="Hunter–Schmidt meta-analysis"></section>
+<section id="alm-mod" class="panel" aria-label="Moderator analysis"></section>
+<section id="alm-dep" class="panel" aria-label="Dependent correlations"></section>
 <footer>
   Random-effects pooling on the Fisher <em>z</em>-scale via the audited <code>shared/ma-core.js</code> (DL/PM/REML τ², t<sub>k−1</sub> prediction interval), back-transformed to <em>r</em>. Matches <code>metafor::escalc(measure="ZCOR") |&gt; rma()</code> to ~1e-6 (verified — <code>correlation-ma-parity.spec.mjs</code>). References: Fisher RA 1921; Hedges &amp; Olkin 1985, <em>Statistical Methods for Meta-Analysis</em>.
 </footer>
@@ -158,10 +168,20 @@
         r: r_pool, r_lo: r_lo, r_hi: r_hi, r_pi_lo: r_piLo, r_pi_hi: r_piHi,
         studies: rows.map(function (s) { return { label: s.label, r: s.r, n: s.n }; }),
       };
+      var build = window.AlmBuildInfo;
+      if (build) {
+        _last.producedBy = { version: build.version, sha: build.sha };
+      }
     }
 
     function forest(rows, pool) {
-      var W = 560, rowH = 24, H = 50 + (rows.length + 1) * rowH + 30, L = 150, R = 30, plotW = W - L - R;
+      // Label column: 150 px fits about 22 characters at 11 px. Longer labels widen the column (up to
+      // 48 characters shown, the rest elided with the full label in a <title>) so they never overlap the plot.
+      var LABEL_FIT = 22, LABEL_MAX = 48;
+      var longest = rows.reduce(function (m, s) { return Math.max(m, String(s.label).length); }, 0);
+      var L = longest <= LABEL_FIT ? 150 : Math.ceil(20 + 6.4 * Math.min(longest, LABEL_MAX));
+      var rowH = 24, H = 50 + (rows.length + 1) * rowH + 30, R = 30, plotW = 380, W = L + plotW + R;
+      var shown = function (label) { label = String(label); return label.length > LABEL_MAX ? label.slice(0, LABEL_MAX - 1) + "\u2026" : label; };
       var lo = -1, hi = 1, x = function (v) { return L + (v - lo) / (hi - lo) * plotW; };
       var p = ["<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "' font-family='system-ui,sans-serif'>"];
       p.push("<rect width='" + W + "' height='" + H + "' fill='" + (matchMedia('(prefers-color-scheme:dark)').matches ? '#1c1f23' : '#fff') + "'/>");
@@ -170,7 +190,7 @@
       [-1, -0.5, 0, 0.5, 1].forEach(function (t) { p.push("<text x='" + x(t) + "' y='" + (H - 14) + "' text-anchor='middle' font-size='10' fill='" + axEl + "'>" + t + "</text>"); });
       rows.forEach(function (s, i) {
         var y = 50 + i * rowH, slo = Math.tanh(s.z - Z975 * Math.sqrt(s.v)), shi = Math.tanh(s.z + Z975 * Math.sqrt(s.v));
-        p.push("<text x='10' y='" + (y + 4) + "' font-size='11' fill='currentColor'>" + esc(s.label) + "</text>");
+        p.push("<text x='10' y='" + (y + 4) + "' font-size='11' fill='currentColor'>" + (shown(s.label) === String(s.label) ? esc(s.label) : "<title>" + esc(s.label) + "</title>" + esc(shown(s.label))) + "</text>");
         p.push("<line x1='" + x(slo) + "' y1='" + y + "' x2='" + x(shi) + "' y2='" + y + "' stroke='#6aa6d4' stroke-width='1.5'/>");
         p.push("<circle cx='" + x(s.r) + "' cy='" + y + "' r='3.5' fill='#2c5e8a'/>");
       });
@@ -183,14 +203,24 @@
 
     // Observation/replay hooks only: use the same parser, calculation and renderer as input events.
     window.__almCorrValidationRun = run;
+    var replayBusy = false;
+    window.__almCorrValidationBusy = function () { return replayBusy; };
     window.__almCorrValidationSnapshot = function () {
       return { data: document.getElementById('f-data').value, method: document.getElementById('f-method').value,
         last: _last, nodes: ['headline', 'res-body', 'forest-host'].map(function (id) { return Array.from(document.getElementById(id).childNodes); }) };
+    };
+    window.__almCorrValidationBegin = function () {
+      if (replayBusy) throw Error('Validation replay already owns the studies. Please try again after validation finishes.');
+      var snapshot = window.__almCorrValidationSnapshot();
+      replayBusy = true;
+      return snapshot;
     };
     window.__almCorrValidationRestore = function (s) {
       document.getElementById('f-data').value = s.data; document.getElementById('f-method').value = s.method;
       _last = s.last;
       ['headline', 'res-body', 'forest-host'].forEach(function (id, i) { document.getElementById(id).replaceChildren.apply(document.getElementById(id), s.nodes[i]); });
+      replayBusy = false;
+      if (window.AlmCorrHSUI) window.AlmCorrHSUI.refresh();
     };
     document.getElementById("f-data").value = EXAMPLE;
     document.getElementById("f-data").addEventListener("input", run);
@@ -219,6 +249,17 @@
 <script src="../hub/shared/results-export.js"></script>
 <script src="plus-core.js"></script>
 <script src="plus-ui.js"></script>
+<script src="hs-core.js"></script>
+<script src="hs-ui.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="../meta-regression/estimator-panel.js"></script>
+<script src="mod-core.js"></script>
+<script src="mod-ui.js"></script>
+<script src="conv-core.js"></script>
+<script src="conv-ui.js"></script>
+<script src="../shared/multilevel-reml.js"></script>
+<script src="dep-core.js"></script>
+<script src="dep-ui.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/pins.js"></script>
 <script src="validate/adapter.js"></script>

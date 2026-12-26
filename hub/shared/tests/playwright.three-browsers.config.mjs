@@ -15,6 +15,10 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], channel } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    // WebKit: in a long run (about 600 tests on 2 workers) a few clicks stall for the whole test timeout (nma-e2e,
+    // cumulative-subgroup-e2e, rare-events-glmm-e2e, dark-mode axe checks); the same specs pass alone. A stalled test is
+    // run once more on a fresh worker. A test that fails twice still fails, and one that passes only on the retry is
+    // reported as flaky in the run summary.
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, retries: process.env.CI ? 1 : 0 },
   ],
 });

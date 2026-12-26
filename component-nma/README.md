@@ -50,6 +50,17 @@ random-effects weights use it. Failed inputs clear tables, plot and export
 state and reset the table headers to their defaults. JSON/CSV/Markdown and prose reports are generic results exports;
 this page does not supply a signed receipt or build-identity field.
 
+## Multi-arm studies panel
+
+An optional panel below the main results takes study-labelled contrasts (`study | treat1 | treat2 | TE | seTE`, all
+k(k-1)/2 contrasts of a k-arm study; the header line with the study column is required, and without it the rows are
+read as on the main panel, one two-arm study per row, with a warning) and fits the additive model as `netmeta::discomb` / `netcomb` do, with
+netmeta's multi-arm reduced weights and its multi-arm generalized DL tau-squared. Common and random components,
+implied treatment effects, Q, tau-squared, I-squared, the standard-NMA Q and additivity test and the network counts are
+shown, with the R call and a CSV download. Inconsistent multi-arm effects (tol 0.001) and negative implied arm
+variances are refused, as `netmeta()` refuses them. The main panel and its exports are unchanged. Checked against
+netmeta 3.4 on Linde2016, Linde2015 and the page fixtures (`hub/shared/tests/unit/cnma-multiarm.test.mjs`).
+
 ## Beyond netmeta (tested)
 
 - The additive-Q and additivity-test p-values are computed as upper tails, so strong evidence is reported as a small
@@ -57,3 +68,16 @@ this page does not supply a signed receipt or build-identity field.
 - Requested combinations and comparisons are checked: a request with no active component, two identical sides, a repeated
   component or an abbreviated name gets a specific message, where netmeta returns 0 with SE 0 and z NaN, silently counts
   the repeat once, or silently matches the prefix (evidence: `hub/shared/tests/unit/p19-batch2-r-advantage.out`).
+
+## Interaction between components panel
+
+Below the multi-arm panel, an optional panel adds interaction terms to the additive model, as netmeta does with
+`createC(C, comb.ia = "a+b")` followed by `discomb(..., C.matrix = C)` / `netcomb(net, C.matrix = C)`. One interaction
+per line, components separated by `+`; the C matrix gets one more column per interaction, 1 for the treatments that
+contain all its components. The panel reads the contrasts and the inactive component of the multi-arm panel and the
+page's model, confidence level and preset tau, and shows the component and interaction effects, every treatment's
+effect with and without the interaction, the heterogeneity statistics and the test of the interaction terms (Q of the
+additive model minus Q of the interaction model at common-effect weights, chi-squared on the number of interactions),
+with R code and a CSV download. An interaction no treatment contains, one that cannot be told apart from an existing
+term and a model that is not identifiable are refused by name (netmeta warns and drops the term, or reports NA).
+Checked against netmeta 3.4-0: see `validate/README-interactions.md`.

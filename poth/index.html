@@ -285,7 +285,11 @@
       refreshExport();
       if (window.AlmRCheck) window.AlmRCheck.set({ tok: p.rows.map(function (x) { return x.tok; }), labels: p.rows.map(function (x) { return x.label; }),
         page: { n: r.n, pct: p.pct, meanSucra: r.meanSucra, poth: r.poth, sucra: p.rows.map(function (x) { return x.v; }) } });
-      var b = band(r.poth);
+      // E2E-P1: SUCRAs / P-scores of all treatments of one network average 0.5. When the entered scores do not
+      // (beyond what rounding explains), the value below is their spread about 0.5, not the POTH of a
+      // ranking (three scores of 0.9 give 0.960), so no certainty band or verdict is attached to it.
+      var offCentre = Math.abs(r.meanSucra - 0.5) > 0.02;
+      var b = offCentre ? "off" : band(r.poth);
       var sorted = p.rows.slice().sort(function (a, c) { return c.v - a.v; });
       var maxV = sorted[0].v || 1;
       var rows = sorted.map(function (x) {
@@ -293,7 +297,9 @@
       }).join("");
       out.innerHTML =
         "<div class='big " + b + "'>" + r.poth.toFixed(3) + "</div>"
-        + "<div class='verdict'>" + verdictText(r.poth, r.n) + "</div>"
+        + "<div class='verdict'>" + (offCentre
+          ? "Not interpretable as the certainty of a hierarchy: these scores average " + r.meanSucra.toFixed(3) + ", but the SUCRAs or P-scores of all treatments in one network always average 0.5. The value above is their spread about 0.5, not the POTH of a ranking. Enter the scores of every treatment (for a subset, scores recomputed within that subset), and check that the values are SUCRAs or P-scores."
+          : verdictText(r.poth, r.n)) + "</div>"
         + "<div class='gauge'><div class='med' style='left:67.1%' title='median 0.671 across 267 networks'></div><div class='mark' style='left:calc(" + (r.poth * 100).toFixed(1) + "% - 1px)'></div></div>"
         + "<div class='scale-row'><span>0 — no hierarchy</span><span>median 0.67</span><span>1 — certain</span></div>"
         + "<table><thead><tr><th>Treatment</th><th>SUCRA</th><th></th></tr></thead><tbody>" + rows + "</tbody></table>"
@@ -336,7 +342,12 @@
         if (generation !== transferGeneration) return;
         importText(text);
       } catch (error) {
-        if (generation === transferGeneration) document.getElementById("transfer-status").textContent = "File could not be read: " + error.message;
+        // E2E-P5: say what is wrong with the file (the decoder's own message differs by browser), and do not
+        // leave "Reading CSV; previous results cleared." in the result panel.
+        if (generation === transferGeneration) {
+          document.getElementById("out").textContent = "CSV not imported. Correct the file or paste and retry.";
+          document.getElementById("transfer-status").textContent = "File could not be read as UTF-8 text; save the CSV as UTF-8 and choose it again (" + error.message + ").";
+        }
       } finally { event.target.value = ""; }
     });
     ["json", "csv", "r"].forEach(function (format) {

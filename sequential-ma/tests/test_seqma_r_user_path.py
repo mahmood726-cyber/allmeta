@@ -48,9 +48,9 @@ def _node_script(cases: list, outdir: Path) -> list:
 const S = require(process.argv[1] + '/shared/sequential-ma.js'), C = require(process.argv[1] + '/sequential-ma/rcheck.js');
 const cases = JSON.parse(process.argv[2]), fs = require('fs'), out = [];
 for (const c of cases) {
-  const looks = c.rows[0].kind === 'tz' ? c.rows.map(r => ({ t: r.t, z: r.z })) : S.looksFromRows(c.rows);
+  const looks = c.rows[0].kind === 'tz' ? c.rows.map(r => ({ t: r.t, z: r.z })) : S.looksFromRows(c.rows, { ris: c.ris });
   const r = S.computeBoundary(looks, { alpha: c.alpha, family: c.family, futility: c.futility, beta: 0.2 });
-  fs.writeFileSync(c.file, C.buildRScript({ rows: c.rows, alpha: c.alpha, family: c.family, futility: c.futility, result: r }));
+  fs.writeFileSync(c.file, C.buildRScript({ rows: c.rows, ris: c.ris, alpha: c.alpha, family: c.family, futility: c.futility, result: r }));
   out.push(r);
 }
 console.log(JSON.stringify(out));
@@ -170,6 +170,8 @@ def test_downloaded_script_carries_current_inputs_and_matches_in_r(server, tmp_p
         for j, nm in enumerate(names):
             got = [float(x) for x in re.search(r"^%s <- c\(([^)]*)\)" % nm, script, re.M).group(1).split(",")]
             assert got == [row[j] for row in rows], (nm, got)
+        if len(rows[0]) == 3:      # y, SE, N rows: R recomputes t = N / RIS with the page's RIS (B7)
+            assert re.search(r"^ris <- 4011(\.0*)?$", script, re.M) and "t_in <- n_cum / ris;" in script
     ok, total = _match(_rscript(f))
     assert ok == total == n
 

@@ -169,19 +169,20 @@ def test_futility_boundary_rises_with_information():
 
 
 def test_looksFromRows_n_cum_mode():
+    # t = n_cum / RIS (TSA), not n_cum / last n_cum: the last row is at t = 400 / 500 = 0.8, not 1 (B7).
     out = _run_node(f"""
         const M = require({json.dumps(str(MODULE))});
         const looks = M.looksFromRows([
           {{ y_cum: 0.30, se_cum: 0.10, n_cum: 100 }},
           {{ y_cum: 0.32, se_cum: 0.08, n_cum: 200 }},
           {{ y_cum: 0.33, se_cum: 0.06, n_cum: 400 }},
-        ]);
+        ], {{ ris: 500 }});
         console.log(JSON.stringify(looks));
     """)
     assert len(out) == 3
-    assert out[0]["t"] == 0.25     # 100/400
-    assert out[1]["t"] == 0.5
-    assert out[-1]["t"] == 1.0
+    assert out[0]["t"] == 0.2     # 100/500
+    assert out[1]["t"] == 0.4
+    assert out[-1]["t"] == 0.8
     # z = y/se
     assert abs(out[2]["z"] - 0.33 / 0.06) < 1e-9
 

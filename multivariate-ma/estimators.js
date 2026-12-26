@@ -249,7 +249,7 @@
       ranef.push({ dev: dv, se: [Math.sqrt(Math.max(0, D[0][0])), Math.sqrt(Math.max(0, D[1][1]))] });
     });
     if (bad) return { status: "refused", reason: "A study's total covariance S_i + G is not invertible." };
-    var rho = G[0][0] > 0 && G[1][1] > 0 ? Math.max(-1, Math.min(1, G[0][1] / Math.sqrt(G[0][0] * G[1][1]))) : null;
+    var rho = G[0][0] > 0 && G[1][1] > 0 ? Math.max(-1, Math.min(1, G[0][1] / (Math.sqrt(G[0][0]) * Math.sqrt(G[1][1])))) : null; // split roots: G11*G22 over/underflows at extreme scales
     return { status: "ok", G: [G[0].slice(), G[1].slice()], rho: rho, mu: mu.slice(), se: se, cov: C[0][1], vcov: [C[0].slice(), C[1].slice()],
       z: t.map(function (x) { return x.status === "ok" ? x.z : null; }), p: t.map(function (x) { return x.status === "ok" ? x.p : null; }),
       lo: [mu[0] - zc * se[0], mu[1] - zc * se[1]], hi: [mu[0] + zc * se[0], mu[1] + zc * se[1]], blup: blup, ranef: ranef };
@@ -275,10 +275,19 @@
     for (var a = 0; a < 2; a++) {
       var sa = Math.sqrt(Math.abs(fit.muVcov[a][a]));
       if (!(Math.abs(g.mu[a] - fit.mu[a]) <= 1e-8 * Math.max(Math.abs(fit.mu[a]), sa))) return false;
-      for (var b = 0; b < 2; b++) if (!(Math.abs(g.C[a][b] - fit.muVcov[a][b]) <= 1e-8 * Math.sqrt(Math.abs(fit.muVcov[a][a] * fit.muVcov[b][b])))) return false;
+      // split roots: the product of two variances near 1e-160 underflows to a zero tolerance
+      for (var b = 0; b < 2; b++) if (!(Math.abs(g.C[a][b] - fit.muVcov[a][b]) <= 1e-8 * Math.sqrt(Math.abs(fit.muVcov[a][a])) * Math.sqrt(Math.abs(fit.muVcov[b][b])))) return false;
     }
     return true;
   }
+  // Unit standardisation of the ML fit (as the engine's REML fit): outside the engine's band ML runs on rows divided
+  // by exact powers of two c_j and is carried back exactly (G_ab*c_a*c_b, logLik - k*sum log c_j). Its simplex and
+  // Newton tolerances are absolute, so otherwise G moved by 1.7e-6 relative at variances near 1e300. Inside the band
+  // (every R parity fixture) c is null and nothing changes. MM and VC are deliberately NOT rescaled: they keep
+  // mvmeta's absolute eigenvalue floor sqrt(eps), as R does (tests/estimators.cjs P1-1).
+  function unitScale(mvE, rows) { return mvE._unitScale ? mvE._unitScale(rows.map(function (r) { return { S: S_(r) }; }), 2) : null; }
+  function scaleRows(rows, c) { return rows.map(function (r) { return { y: [r.y[0] / c[0], r.y[1] / c[1]], v: [r.v[0] / c[0] / c[0], r.v[1] / c[1] / c[1]], cov: r.cov / c[0] / c[1] }; }); }
+  function scaleG(G, c, up) { return G.map(function (row, a) { return row.map(function (v, b) { return up ? v * c[a] * c[b] : v / c[a] / c[b]; }); }); }
   var _mlCache = { key: null, value: null };
   function compute(rows, fit, levelPct) {
     var mvE = req("AlmMultivariate", "../shared/multivariate-ma.js"), st = req("AlmStats", "../shared/stats-qt.js");
@@ -292,12 +301,16 @@
     out.estimators.REML.logLik = fit.logLik;
     // ML (cached on the rows: it does not depend on the level)
     var key = JSON.stringify(rows.map(function (r) { return [r.y, r.v, r.cov]; })), ml;
+    var c = unitScale(mvE, rows), rz = c ? scaleRows(rows, c) : rows;
     if (_mlCache.key === key) ml = _mlCache.value;
     else {
-      var D0 = [0, 1].map(function (j) { var m = 0, vbar = 0; rows.forEach(function (r) { m += r.y[j] / k; vbar += r.v[j] / k; }); var s = 0; rows.forEach(function (r) { s += (r.y[j] - m) * (r.y[j] - m) / (k - 1); }); return Math.max(s - vbar, 0.01 * vbar); });
+      var D0 = [0, 1].map(function (j) { var m = 0, vbar = 0; rz.forEach(function (r) { m += r.y[j] / k; vbar += r.v[j] / k; }); var s = 0; rz.forEach(function (r) { s += (r.y[j] - m) * (r.y[j] - m) / (k - 1); }); return Math.max(s - vbar, 0.01 * vbar); });
       var starts = [[[D0[0], 0], [0, D0[1]]], [[0.1 * D0[0], 0], [0, 0.1 * D0[1]]], [[10 * D0[0], 0], [0, 10 * D0[1]]],
-        [[D0[0], 0.9 * Math.sqrt(D0[0] * D0[1])], [0.9 * Math.sqrt(D0[0] * D0[1]), D0[1]]], [[D0[0], -0.9 * Math.sqrt(D0[0] * D0[1])], [-0.9 * Math.sqrt(D0[0] * D0[1]), D0[1]]], fit.G];
-      ml = fitML(rows, starts); _mlCache = { key: key, value: ml };
+        [[D0[0], 0.9 * Math.sqrt(D0[0] * D0[1])], [0.9 * Math.sqrt(D0[0] * D0[1]), D0[1]]], [[D0[0], -0.9 * Math.sqrt(D0[0] * D0[1])], [-0.9 * Math.sqrt(D0[0] * D0[1]), D0[1]]], c ? scaleG(fit.G, c, false) : fit.G];
+      ml = fitML(rz, starts);
+      if (ml && c) ml = { G: scaleG(ml.G, c, true), logLik: ml.logLik - k * (Math.log(c[0]) + Math.log(c[1])), boundary: ml.boundary,
+        gradG: ml.gradG ? [ml.gradG[0] / c[0] / c[0], ml.gradG[1] / c[0] / c[1], ml.gradG[2] / c[1] / c[1]] : ml.gradG, unitScale: c.slice() };
+      _mlCache = { key: key, value: ml };
     }
     var gm = ml ? gls(rows, ml.G) : null;
     if (ml && gm) { out.estimators.ML = block(rows, ml.G, gm.mu, gm.C, zc, mvE); out.estimators.ML.logLik = ml.logLik; out.estimators.ML.boundary = ml.boundary; }
@@ -308,8 +321,23 @@
     var vc = fitVC(rows);
     if (vc.status === "ok") { out.estimators.VC = block(rows, vc.G, vc.mu, vc.C, zc, mvE); out.estimators.VC.negeigen = vc.negeigen; out.estimators.VC.floored = vc.floored; out.estimators.VC.niter = vc.niter; out.estimators.VC.converged = vc.converged; }
     else out.estimators.VC = vc;
+    // g_floor_active: mvmeta's absolute floor set at least one eigenvalue of this G (numbers unchanged; flag only).
+    ["MM", "VC"].forEach(function (m) { if (out.estimators[m].status === "ok") out.estimators[m].g_floor_active = out.estimators[m].floored > 0; });
+    out.g_floor_active = !!(out.estimators.MM.g_floor_active || out.estimators.VC.g_floor_active);
     out.resid = residuals(rows, fit.G, fit.mu, fit.muVcov);
+    if (c) out.unitScale = c.slice();
     return out;
+  }
+
+  // The visible note when mvmeta's floor is active for a shown MM or VC fit ("" when it is not). The floor is kept as
+  // mvmeta applies it (tests/estimators.cjs P1-1); this only says that it decided G.
+  var FLOOR_NAMES = { MM: "method of moments (MM)", VC: "variance components (VC)" };
+  function floorNote(result) {
+    var on = !result || !result.estimators ? [] : ["MM", "VC"].filter(function (m) { var e = result.estimators[m]; return e && e.status === "ok" && e.g_floor_active === true; });
+    if (!on.length) return "";
+    return "Note: the between-study covariance G of the " + on.map(function (m) { return FLOOR_NAMES[m]; }).join(" and the ") + " fit" + (on.length > 1 ? "s" : "") +
+      " was floored at sqrt(machine epsilon) (about 1.49e-8), as mvmeta does (eigenvalues raised to the floor: " + on.map(function (m) { return m + " " + result.estimators[m].floored; }).join(", ") + "). This floor is in absolute units of the outcomes, so at very small outcome scales the " + on.join(" and ") +
+      " between-study covariance (and every number that depends on it) is dominated by the floor rather than by the data. Rescale the outcomes (for example to larger units) or use REML or ML, which are not floored.";
   }
 
   // R script reproducing every number of the panel (data literal; mvmeta, mixmeta, metafor). The REML and ML
@@ -325,6 +353,8 @@
     return [
       "# multivariate-ma: estimators (REML, ML, MM, VC), BLUPs, random-effect deviations and residuals",
       "# R >= 4.6 with mvmeta, mixmeta, metafor. Level " + num(level) + "%.",
+      "# g_floor_active: " + (result.g_floor_active ? "TRUE" : "FALSE") + "  (TRUE when mvmeta's sqrt(.Machine$double.eps) eigenvalue floor raised an eigenvalue of the MM or VC between-study covariance)",
+      result.g_floor_active ? "# " + floorNote(result) : null,
       "library(mvmeta); library(mixmeta); library(metafor)",
       "y1 <- " + col(function (r) { return num(r.y[0]); }), "v1 <- " + col(function (r) { return num(r.v[0]); }),
       "y2 <- " + col(function (r) { return num(r.y[1]); }), "v2 <- " + col(function (r) { return num(r.v[1]); }),
@@ -344,9 +374,11 @@
       "  list(means = fg, obj = o)",
       "}",
       "mlLogLik <- function(G) { mu <- as.numeric(coef(at_G(G)$means))",
-      "  sum(sapply(seq_len(k), function(i) { V <- S[[i]] + G; r <- Y[i, ] - mu; -0.5 * (log(det(V)) + drop(crossprod(r, solve(V, r)))) - log(2 * pi) })) }",
+      "  sum(sapply(seq_len(k), function(i) { V <- S[[i]] + G; r <- Y[i, ] - mu; -0.5 * (as.numeric(determinant(V, logarithm = TRUE)$modulus) + drop(crossprod(r, solve(V, r)))) - log(2 * pi) })) }",
       "fits <- list(REML = at_G(G_REML), ML = if (!is.null(G_ML)) at_G(G_ML),",
       "             MM = list(obj = mvmeta(Y ~ 1, S = S, method = \"mm\")), VC = list(obj = mvmeta(Y ~ 1, S = S, method = \"vc\")))",
+      result.unitScale ? "# NOTE: at this data scale the page fitted ML with outcome j divided by c_j = " + result.unitScale.map(num).join(", ") +
+        " (exact powers of two) and carried G back;\n# MM and VC are run as mvmeta runs them (absolute eigenvalue floor sqrt(.Machine$double.eps))." : null,
       "for (m in names(fits)) {",
       "  f <- fits[[m]]; if (is.null(f)) next; o <- f$obj; cat(\"\\n====\", m, \"\\n\"); print(o$Psi)",
       "  print(summary(if (is.null(f$means)) o else f$means, ci.level = level / 100)$coefficients)",
@@ -356,13 +388,13 @@
       "  mx <- mixmeta(Y, Svech, method = \"reml\"); mx$Psi <- o$Psi; mx$coefficients[] <- as.numeric(coef(o))",
       "  print(mixmeta::blup(mx, type = \"residual\", se = TRUE))  # random-effect deviations",
       "}",
-      "rho <- if (all(diag(G_REML) > 0)) max(-1, min(1, G_REML[1, 2] / sqrt(prod(diag(G_REML))))) else 0",
+      "rho <- if (all(diag(G_REML) > 0)) max(-1, min(1, G_REML[1, 2] / (sqrt(G_REML[1, 1]) * sqrt(G_REML[2, 2])))) else 0",
       "long <- data.frame(study = rep(seq_len(k), each = 2), outcome = factor(rep(c(\"o1\", \"o2\"), k)), yi = as.vector(t(Y)))",
       "r1 <- rma.mv(yi, bldiag(S), mods = ~ outcome - 1, random = ~ outcome | study, struct = \"UN\", data = long, tau2 = diag(G_REML), rho = rho)",
       "print(cbind(raw = residuals(r1, type = \"response\"), pearson = residuals(r1, type = \"pearson\")))",
       "print(rstandard(r1)); print(rstandard(r1, cluster = study)$cluster)  # standardized residuals, per-study X2",
       ""
-    ].join("\n");
+    ].filter(function (line) { return line !== null; }).join("\n");
   }
 
   // The "Note" cell of the estimator table. R's summary.mvmeta prints "Truncated estimate - N negative eigenvalues set
@@ -378,7 +410,7 @@
     return s;
   }
 
-  var api = { compute: compute, rScript: rScript, describe: describe, _eigFloor: eigFloor, _fitML: fitML, _fitMM: fitMM, _fitVC: fitVC, _mlObj: mlObj };
+  var api = { compute: compute, rScript: rScript, describe: describe, floorNote: floorNote, _eigFloor: eigFloor, _fitML: fitML, _fitMM: fitMM, _fitVC: fitVC, _mlObj: mlObj };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmMvEstimators = api;
 })(typeof window !== "undefined" ? window : globalThis);

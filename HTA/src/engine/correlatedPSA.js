@@ -31,6 +31,8 @@ var PCG32Ref = (function() {
  * @returns {number} Phi(x)
  */
 function normalCDF(x) {
+    // Full double precision where the shared tail library is loaded (the page loads it first)
+    if (typeof AlmTail !== 'undefined' && AlmTail.pnormUpper) return AlmTail.pnormUpper(-x);
     if (x < -8) return 0;
     if (x > 8) return 1;
     // Abramowitz & Stegun 7.1.26 approximation for erf(x)
@@ -172,87 +174,69 @@ function logGamma(z) {
  * Uses series expansion (converges well for all x when enough terms are used).
  */
 function gammaCDF(a, x) {
-    if (x < 0) return 0;
-    if (x === 0) return 0;
-
-    // Series expansion: P(a,x) = exp(-x + a*ln(x) - lnGamma(a)) * sum_{n=0}^{inf} x^n / (a*(a+1)*...*(a+n))
-    var sum = 0;
-    var term = 1.0 / a;
-    sum = term;
-    for (var n = 1; n < 1000; n++) {
-        term *= x / (a + n);
-        sum += term;
-        if (Math.abs(term) < 1e-14 * Math.abs(sum)) break;
+    if (x <= 0) return 0;
+    var lead = Math.exp(-x + a * Math.log(x) - logGamma(a));
+    if (x < a + 1) {
+        // Series: P(a,x) = lead * sum_{n>=0} x^n / (a (a+1) ... (a+n))
+        var sum = 1.0 / a, term = sum;
+        for (var n = 1; n < 100000; n++) {
+            term *= x / (a + n);
+            sum += term;
+            if (Math.abs(term) < 1e-16 * Math.abs(sum)) break;
+        }
+        return Math.min(Math.max(sum * lead, 0), 1);
     }
-    var result = sum * Math.exp(-x + a * Math.log(x) - logGamma(a));
-    return Math.min(Math.max(result, 0), 1);
+    // Continued fraction for the upper tail (the series alone stalls for large shapes: shape 2500 was wrong)
+    var b = x + 1 - a, c = 1 / 1e-300, d = 1 / b, h = d;
+    for (var i = 1; i <= 100000; i++) {
+        var an = -i * (i - a);
+        b += 2;
+        d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
+        c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300;
+        d = 1 / d;
+        var del = d * c;
+        h *= del;
+        if (Math.abs(del - 1) < 1e-16) break;
+    }
+    return Math.min(Math.max(1 - lead * h, 0), 1);
 }
 
 /**
- * Inverse gamma CDF via bisection + Newton hybrid.
- * Find x such that P(shape, x) = p, then multiply by scale.
+ * Root of cdf(x) = p on [lo, hi]: Newton steps kept inside a shrinking bracket, bisection when a step
+ * leaves it (geometric when the bracket spans orders of magnitude).
+ */
+function solveQuantile(cdf, pdf, p, lo, hi, x0) {
+    var x = (x0 > lo && x0 < hi) ? x0 : (lo + hi) / 2;
+    for (var i = 0; i < 2000; i++) {
+        var f = cdf(x) - p;
+        if (f === 0) return x;
+        if (f < 0) lo = x; else hi = x;
+        var d = pdf(x);
+        var xn = (d > 0 && isFinite(d)) ? x - f / d : NaN;
+        if (!(xn > lo && xn < hi)) xn = (lo > 0 && hi / lo > 4) ? Math.sqrt(lo * hi) : (lo + hi) / 2;
+        if (Math.abs(xn - x) <= 1e-15 * Math.abs(xn) || hi - lo <= 1e-16 * hi || xn === lo || xn === hi) return xn;
+        x = xn;
+    }
+    return x;
+}
+
+/**
+ * Inverse gamma CDF: find x such that P(shape, x) = p, then multiply by scale.
  */
 function gammaQuantile(shape, scale, p) {
     if (p <= 0) return 0;
     if (p >= 1) return Infinity;
-
     var a = shape;
-
-    // Initial guess using Wilson-Hilferty approximation
     var z = normalQuantile(p);
-    var x;
-
-    if (a >= 1) {
-        var wh = 1 - 2 / (9 * a) + z * Math.sqrt(2 / (9 * a));
-        x = a * Math.pow(Math.max(wh, 0.001), 3);
-    } else {
-        x = Math.pow(p * gammaFunction(a + 1), 1 / a);
-        if (x < 0.01) x = 0.01;
-    }
-
-    // Establish bisection bounds
-    var lo = 0, hi = Math.max(x * 4, a * 4);
-    // Widen hi until gammaCDF(a, hi) > p
-    for (var w = 0; w < 60; w++) {
-        if (gammaCDF(a, hi) >= p) break;
-        hi *= 2;
-    }
-
-    // Bisection with Newton acceleration
-    for (var iter = 0; iter < 80; iter++) {
-        var cdf = gammaCDF(a, x);
-        var err = cdf - p;
-        if (Math.abs(err) < 1e-12) break;
-
-        // Update bisection bounds
-        if (err < 0) {
-            lo = x;
-        } else {
-            hi = x;
-        }
-
-        // Try Newton step
-        var logPdf = (a - 1) * Math.log(Math.max(x, 1e-300)) - x - logGamma(a);
-        var pdf = Math.exp(logPdf);
-        var xNew;
-
-        if (pdf > 1e-30) {
-            var delta = err / pdf;
-            xNew = x - delta;
-        } else {
-            xNew = -1; // Force bisection
-        }
-
-        // If Newton step is out of bounds, use bisection
-        if (xNew <= lo || xNew >= hi || !isFinite(xNew)) {
-            xNew = (lo + hi) / 2;
-        }
-
-        if (Math.abs(xNew - x) < 1e-12 * Math.max(x, 1e-10)) break;
-        x = xNew;
-    }
-
-    return x * scale;
+    var x0 = a * Math.pow(1 - 1 / (9 * a) + z / Math.sqrt(9 * a), 3);   // Wilson-Hilferty
+    if (!(x0 > 0)) x0 = Math.min(a, 0.01);
+    var hi = Math.max(2 * x0, a + 10 * Math.sqrt(a) + 10);
+    for (var w = 0; w < 200 && gammaCDF(a, hi) < p; w++) hi *= 2;
+    var lg = logGamma(a);
+    return scale * solveQuantile(
+        function (x) { return gammaCDF(a, x); },
+        function (x) { return Math.exp((a - 1) * Math.log(x) - x - lg); },
+        p, 0, hi, x0);
 }
 
 /**
@@ -301,36 +285,13 @@ function betaCDF(alpha, beta, x) {
 function betaQuantile(alpha, beta, p) {
     if (p <= 0) return 0;
     if (p >= 1) return 1;
-
-    // Initial guess
-    var x = 0.5;
-
-    // Better initial guess using normal approximation for large alpha+beta
-    var mu = alpha / (alpha + beta);
-    var variance = (alpha * beta) / ((alpha + beta) * (alpha + beta) * (alpha + beta + 1));
-    var sd = Math.sqrt(variance);
-    var z = normalQuantile(p);
-    x = Math.min(Math.max(mu + z * sd, 0.001), 0.999);
-
     var logBetaAB = logGamma(alpha) + logGamma(beta) - logGamma(alpha + beta);
-
-    for (var iter = 0; iter < 80; iter++) {
-        var cdf = betaCDF(alpha, beta, x);
-        var logPdf = (alpha - 1) * Math.log(x) + (beta - 1) * Math.log(1 - x) - logBetaAB;
-        var pdf = Math.exp(logPdf);
-        if (pdf < 1e-30) {
-            // nudge toward the correct direction
-            if (cdf < p) x = x + (1 - x) * 0.1;
-            else x = x * 0.9;
-            continue;
-        }
-        var delta = (cdf - p) / pdf;
-        x = x - delta;
-        x = Math.min(Math.max(x, 1e-10), 1 - 1e-10);
-        if (Math.abs(delta) < 1e-12) break;
-    }
-
-    return x;
+    // Bracketed Newton: the unbracketed version ran to the edge for some shapes
+    // (Beta(2, 3) at p = 0.9998 returned 0.9999999999; R gives 0.9609)
+    return solveQuantile(
+        function (x) { return betaCDF(alpha, beta, x); },
+        function (x) { return Math.exp((alpha - 1) * Math.log(x) + (beta - 1) * Math.log1p(-x) - logBetaAB); },
+        p, 0, 1, alpha / (alpha + beta));
 }
 
 // ---------- CorrelatedPSAEngine ----------

@@ -125,6 +125,8 @@
   function levelValue(level) {
     const l=Number(level);
     if(!Number.isFinite(l)||l<=0||l>=100)throw Error(`Confidence level must be between 0 and 100 (got ${level})`);
+    // 0.95 is a proportion, not 0.95 per cent: metafor reads level = 0.95 as 95%, and the UM.RS panel refuses it too.
+    if(l<1)throw Error(`Type the confidence level in per cent, e.g. 95 (got ${level}; metafor would read it as a proportion)`);
     return l;
   }
   function critical(level) {return -S.qnorm((1-levelValue(level)/100)/2);}

@@ -34,7 +34,8 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 28rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
+    .panel { min-width: 0; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -58,6 +59,7 @@
     }
     button.primary:hover, button.secondary:hover { filter: brightness(1.05); }
     .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 1rem; }
+    @media (max-width: 480px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
     .metric { background: var(--accent-soft); border-radius: 6px; padding: 0.5rem 0.7rem; }
     .metric .k { display: block; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
     .metric .v { display: block; font-size: 1.15rem; font-weight: 700; }
@@ -102,7 +104,7 @@
 R002,Effects of SGLT2 inhibitor in heart failure patients,Smith J,2023,NEJM,10.1056/abc123
 R003,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet,10.1016/xyz
 R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-label="Citations"></textarea>
-          <span class="hint">CSV: first line headers optional. Case and punctuation in titles are normalized.</span>
+          <span class="hint">CSV: with a header row (it must have a <code>title</code> column) columns are matched by name in any order, so Rayyan/Zotero/Covidence exports work as-is; without one, columns are read in the order above. Case and punctuation in titles are normalized.</span>
         </label>
       </fieldset>
       <fieldset>
@@ -110,11 +112,19 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         <label>
           <span class="lbl">Title similarity threshold (Jaccard)</span>
           <input id="threshold" type="number" step="0.01" min="0" max="1" value="0.85" aria-label="Title similarity threshold (Jaccard)">
-          <span class="hint">Lower = more aggressive (more groups). 0.85 ≈ typical SR dedup.</span>
+          <span class="hint">Lower = more aggressive (more records merged, so fewer unique clusters). 0.85 ≈ typical SR dedup.</span>
         </label>
         <label>
           <span class="lbl">Year tolerance (± years)</span>
           <input id="year-tol" type="number" step="1" min="0" value="1" aria-label="Year tolerance (± years)">
+        </label>
+        <label>
+          <span class="lbl">Matching engine</span>
+          <select id="engine" aria-label="Matching engine">
+            <option value="rules" selected>Rules (title similarity, DOI, year, author)</option>
+            <option value="learned">Learned pairwise matcher (experimental; uses pages, volume, issue, journal, abstract when present)</option>
+          </select>
+          <span class="hint">The learned matcher ignores the threshold, year tolerance and surname settings above.</span>
         </label>
         <label>
           <span class="lbl">Require first-author surname match</span>
@@ -151,7 +161,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     </section>
   </main>
   <footer>
-    Title normalisation: lowercase, strip punctuation, collapse whitespace, drop stopwords (<code>a/an/the/of/in/on/for/and/or/to</code>). Similarity: Jaccard on character trigrams (n=3) over the normalised title. <strong>Behaviourally verified:</strong> DOI-variant merging, title near-duplicate merging, distinct-paper separation, the year-tolerance and same-author guards, and the normalisation/Jaccard primitives are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/citation-dedup-behavior.spec.mjs</code>).
+    Title normalisation: remove HTML/JATS markup and entities, fold accents to ASCII (<code>Ménière</code> = <code>Meniere</code>; also applied to the first-author surname), lowercase, strip punctuation and hyphens, collapse whitespace, drop stopwords (<code>a/an/the/of/in/on/for/and/or/to/with/at/by</code>). Similarity: Jaccard on character trigrams (n=3) over the normalised title. Records with two <em>different</em> DOIs (after DOI normalisation) are never put in one cluster, even through a DOI-less copy: co-publications and errata stay separate records. Titles whose numbers differ (<code>type 1</code> / <code>type 2</code>, <code>12-month</code> / <code>24-month</code>, <code>phase II</code> / <code>phase III</code>) are not merged unless the records share a DOI; a title without a number can still match a numbered one. <strong>Behaviourally verified:</strong> DOI-variant merging, title near-duplicate merging, distinct-paper separation, the year-tolerance and same-author guards, and the normalisation/Jaccard primitives are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/citation-dedup-behavior.spec.mjs</code>).
   </footer>
   <script>
     // Minimal toast helper for inline status notifications.
@@ -187,42 +197,96 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     // --- normalisation ---
     const STOPWORDS = new Set(["a","an","the","of","in","on","for","and","or","to","with","at","by"]);
 
+    // Fold what differs between two exports of the SAME record: HTML/JATS markup ("<i>", "<sub>") and entities
+    // ("&amp;", "&#39;", "&#x2019;") from Scopus/WoS/CrossRef, and accented letters that other databases
+    // transliterate ("Ménière" -> "meniere", "Søvn" -> "sovn", "Müller" -> "muller").
+    const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "-", mdash: "-",
+                       rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"', hellip: " " };
+    const TRANSLIT = { "ß": "ss", "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE", "ø": "o", "Ø": "O", "ł": "l", "Ł": "L",
+                       "đ": "d", "Đ": "D", "ð": "d", "Ð": "D", "þ": "th", "Þ": "TH", "ı": "i" };
+    const TAG_RE = /<\/?[a-z][a-z0-9:-]*(?:\s[^<>]*)?\/?>/gi;
+    function plainText(s) {
+      return String(s == null ? "" : s)
+        .replace(TAG_RE, "")
+        .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+          if (e[0] === "#") {
+            const cp = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+            return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : " ";
+          }
+          const v = ENTITIES[e.toLowerCase()];
+          return v == null ? m : v;
+        })
+        .replace(TAG_RE, "");
+    }
+    function foldText(s) {
+      if (!s) return "";
+      return plainText(s)
+        .normalize("NFKD").replace(/\p{M}+/gu, "")
+        .replace(/[ßæÆœŒøØłŁđĐðÐþÞı]/g, c => TRANSLIT[c]);
+    }
+
     function normTitle(s) {
       if (!s) return "";
-      return s.toLowerCase()
-              .replace(/[\u2013\u2014\u2010\u2011]/g, "-")   // normalize dashes
-              .replace(/[^\p{L}\p{N}\s-]/gu, " ")            // strip punct but keep letters/nums
+      return foldText(s).toLowerCase()
+              .replace(/[^\p{L}\p{N}\s]/gu, " ")             // strip punctuation, hyphens and dashes included
               .split(/\s+/)
               .filter(w => w && !STOPWORDS.has(w))
               .join(" ")
               .trim();
     }
 
+    // DOIs are case-insensitive. Exports spell the same DOI many ways: resolver URLs (http/https, dx./www., or no
+    // scheme), "doi:"/"DOI " labels, percent-encoded "/" (%2F) from copied links, and trailing reference-list
+    // punctuation ("." "," ";" ":"); all reduce to the bare lower-case "10.xxxx/..." form. A trailing ")" or "]" is
+    // dropped only when unbalanced, so DOIs such as 10.1016/S0140-6736(20)30183-5 stay intact.
     function normDOI(s) {
       if (!s) return "";
-      // Common DOI spellings: (http(s)://)(www.|dx.)doi.org/, "doi:" / "DOI ", MEDLINE "[doi]", a trailing full stop.
-      let d = s.toLowerCase().trim(), prev;
-      do {   // wrappers may be combined ("doi: https://doi.org/10...", "10... [doi].")
+      // A link's ?query / #fragment is not part of the DOI. Cut before decoding: "...CO;2-%23" is a DOI that ends in "#".
+      let d = String(s).trim().replace(/^((?:doi\s*:\s*)?(?:https?:\/\/)?(?:dx\.|www\.)?doi\.org\/[^?#]*)[?#].*$/i, "$1");
+      if (/%[0-9a-f]{2}/i.test(d)) { try { d = decodeURIComponent(d); } catch (e) { /* keep as typed */ } }
+      d = d.toLowerCase();
+      let prev;
+      do {
         prev = d;
-        d = d.replace(/^((?:https?:\/\/)?(?:www\.|dx\.)?doi\.org\/[^?#]*)[?#].*$/, "$1")   // a link's ?query / #fragment is not part of the DOI
-             .replace(/^(?:https?:\/\/)?(?:www\.|dx\.)?doi\.org\//, "")
-             .replace(/^doi\s*:?\s*/, "")
-             .replace(/\s*\[doi\]$/, "")
-             .replace(/[.,;]+$/, "")
-             .trim();
+        d = d.replace(/^\s+/, "")
+             .replace(/^(?:https?:\/\/)?(?:dx\.|www\.)?doi\.org\//, "")
+             .replace(/^doi\s*:\s*/, "")
+             .replace(/^doi\s+(?=10\.)/, "");
       } while (d !== prev);
-      if (/%[0-9a-f]{2}/.test(d)) { try { d = decodeURIComponent(d).toLowerCase().trim(); } catch (e) { /* keep as is */ } }
-      // Anything that is not a DOI ("N/A", "none", "-") is a missing DOI, not a different one.
-      return /^10\.\d+\//.test(d) ? d : "";
+      for (;;) {
+        const t = d.replace(/[\s.,;:]+$/, "");
+        const close = t.slice(-1), open = close === ")" ? "(" : close === "]" ? "[" : "";
+        const unbalanced = open && t.split(open).length - 1 < t.split(close).length - 1;
+        const next = unbalanced ? t.slice(0, -1) : t;
+        if (next === d) break;
+        d = next;
+      }
+      // Only a DOI ("10." + registrant code + "/" + suffix, DOI Handbook 2.2) counts: "NA", "-", "none" or a PMID
+      // in the DOI column are not DOIs and must not act as one (they would block merges as a "different DOI").
+      return /^10\.\d+(?:\.\d+)*\/\S/.test(d) ? d : "";
+    }
+
+    // Every DOI in a cell: exports sometimes hold two ("10.x/a; 10.x/b"). Split only where a new DOI starts, so
+    // a semicolon inside a DOI (SICI suffixes such as "...3.0.CO;2-E") is kept.
+    function normDOIs(s) {
+      if (!s) return [];
+      const out = [];
+      for (const part of String(s).split(/[;,|\s]+(?=(?:https?:\/\/|(?:dx\.|www\.)?doi|10\.\d))/i)) {
+        const d = normDOI(part);
+        if (d && !out.includes(d)) out.push(d);
+      }
+      return out;
     }
 
     function firstAuthorSurname(authors) {
       if (!authors) return "";
-      // authors: semicolon- or ampersand-separated; take first; surname = token
-      // before comma, else the longest alphabetic token (>=2) so initials-first
-      // ("Smith JA") and initials-last ("J Smith") both yield the surname
+      // authors: semicolon- or ampersand-separated; take first. With a comma, the
+      // surname is the whole text before it. Without a comma, take the longest letter token (>=2) so initials-first
+      // ("Smith JA") and initials-last ("J Smith") both yield the surname.
       const first = authors.split(/[;&]/)[0].trim();
-      if (!first) return "";
+      // A comma: the surname is the whole text before it, as on main. Dropping trailing initials ("INGRAM O, PELL V")
+      // was tried and reverted: every rule for when a group is initials disagreed with main on some plausible
+      // author format (Codex reviews of #752), so the weaker, consistent reading is kept (KNOWN_BUGS B25 e not fixed).
       if (first.includes(",")) return first.split(",")[0].trim().toLowerCase();
       const toks = first.toLowerCase().match(/[a-z]{2,}/g) || [];
       return toks.reduce((b, t) => (t.length > b.length ? t : b), "");
@@ -250,66 +314,96 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
         return lines.map((t, i) => ({ id: `R${i + 1}`, title: t, authors: "", year: "", journal: "", doi: "" }));
       }
-      // CSV: split into records with quotes respected, so a quoted field may hold commas,
-      // doubled quotes ("") and line breaks, as this app's own CSV export writes them.
-      const split = splitCSVRecords(String(text).replace(/^\uFEFF/, ""));   // a byte-order mark (Excel) is not data
-      const rows = split.filter(f => f.some(x => x.trim()));
+      // CSV (RFC 4180): rows are split by csvRows(), which keeps a quoted line break inside its field
+      const rows = csvRows(text);
+      // A first row with a recognised "title" column is a header: columns are then read BY NAME (any order, extra
+      // columns ignored), as R's synthesisr/revtools/ASySD readers do. Otherwise the positional layout applies.
+      const col = rows.length ? csvHeaderMap(rows[0]) : null;
+      const pos = { id: 0, title: 1, authors: 2, year: 3, journal: 4, doi: 5 };
+      const map = col || pos;
       const records = [];
-      if (split.warning) records.warning = split.warning;
-      for (let idx = 0; idx < rows.length; idx++) {
-        const fields = rows[idx].map(s => s.trim());
-        if (idx === 0 && fields.length > 1 && /^(id|record[ _]?id|title)$/i.test(fields[0])) continue; // skip header (the whole field, so "ID-001" is data)
-        while (fields.length < 6) fields.push("");
+      for (let idx = col ? 1 : 0; idx < rows.length; idx++) {
+        const fields = rows[idx];
+        const f = k => (map[k] == null ? "" : fields[map[k]] || "");
         records.push({
-          id: fields[0] || `R${idx + 1}`,
-          title: fields[1] || "",
-          authors: fields[2] || "",
-          year: fields[3] || "",
-          journal: fields[4] || "",
-          doi: fields[5] || "",
+          id: f("id") || `R${records.length + 1}`,
+          title: f("title"),
+          authors: f("authors"),
+          year: f("year"),
+          journal: f("journal"),
+          doi: f("doi"),
+          pages: f("pages"),
+          volume: f("volume"),
+          number: f("number"),
+          abstract: f("abstract"),
         });
       }
       return records;
     }
 
-    // A quote opens a quoted field only at the start of a field; elsewhere (an inch mark, 5" stent)
-    // it is a literal character. If a quoted field never closes, the rows before it are kept and
-    // the rest is read line by line, as before quoted line breaks were supported, with a warning.
-    function splitCSVLine(line) {
-      const out = []; let cur = "", inQ = false;
-      for (let i = 0; i < line.length; i++) {
-        const c = line[i];
-        if (c === '"') { inQ = !inQ; continue; }
-        if (c === "," && !inQ) { out.push(cur); cur = ""; continue; }
-        cur += c;
+    // Header synonyms used by common exports (Rayyan, Zotero, Covidence, EndNote/Mendeley CSV, Scopus, WoS tags).
+    // Earlier names win when several columns match the same field (e.g. Zotero's "Publication Year" over "Date").
+    const CSV_HEADER_ALIASES = {
+      id: ["id", "record_id", "recordid", "record id", "key", "ref id", "refid", "covidence #", "rec number"],
+      title: ["title", "article title", "document title", "primary title", "ti"],
+      authors: ["authors", "author", "author(s)", "author full names", "au"],
+      year: ["year", "publication year", "published year", "pub year", "publication_year", "py", "date", "publication date"],
+      journal: ["journal", "source title", "publication title", "journal/book", "secondary title", "source", "journal title", "so", "t2", "jo"],
+      doi: ["doi", "di"],
+      pages: ["pages", "page", "start page", "sp", "pg"],
+      volume: ["volume", "vl", "vol"],
+      number: ["number", "issue", "is"],
+      abstract: ["abstract", "ab", "abstract note"],
+    };
+    function csvHeaderMap(cells) {
+      const names = cells.map(c => c.toLowerCase().replace(/\s+/g, " ").trim());
+      if (!CSV_HEADER_ALIASES.title.some(a => names.includes(a))) {
+        // a header naming no title column but starting with an id column is still a header: read positionally
+        return /^(id|record_?id)$/.test(names[0]) && names.length > 1
+          ? { id: 0, title: 1, authors: 2, year: 3, journal: 4, doi: 5 } : null;
       }
-      out.push(cur);
-      return out;
+      const map = {};
+      for (const [field, aliases] of Object.entries(CSV_HEADER_ALIASES)) {
+        for (const a of aliases) {
+          const k = names.indexOf(a);
+          if (k >= 0) { map[field] = k; break; }
+        }
+      }
+      return map;
     }
-    function splitCSVRecords(text) {
-      const rows = []; let row = [], cur = "", inQ = false, fieldStart = true, line = 1, rowStart = 0, rowLine = 1;
+
+    // RFC 4180 reader: a field that STARTS with '"' is quoted and may hold commas, CR/LF and "" (an escaped quote);
+    // a '"' anywhere else is a literal character. Rows end at LF, CRLF or CR outside quotes. Splitting into lines
+    // first (as this used to) cut quoted line breaks into bogus records and dropped every escaped quote.
+    // Fields are trimmed; rows with no non-empty field are skipped.
+    function csvRows(text) {
+      const rows = []; let row = [], cur = "", inQ = false, quoted = false, line = 1, qLine = 1;
+      const endField = () => { row.push(quoted ? cur : cur.trim()); cur = ""; quoted = false; };
       for (let i = 0; i < text.length; i++) {
         const c = text[i];
+        if (c === "\n" || (c === "\r" && text[i + 1] !== "\n")) line++;
         if (inQ) {
-          if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
-          else { if (c === "\n") line++; cur += c; }
-        } else if (c === '"' && fieldStart) { inQ = true; fieldStart = false; cur = ""; }   // spaces before the quote are dropped
-        else if (c === ",") { row.push(cur); cur = ""; fieldStart = true; }
-        else if ((c === " " || c === "\t") && fieldStart) cur += c;   // still at the field start
-        else if (c === "\n" || c === "\r") {
-          if (c === "\r" && text[i + 1] === "\n") i++;
-          row.push(cur); rows.push(row); row = []; cur = ""; fieldStart = true;
-          line++; rowStart = i + 1; rowLine = line;
-        } else { cur += c; fieldStart = false; }
+          if (c === '"') {
+            if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false;
+          } else cur += c;
+        } else if (c === '"' && !quoted && cur.trim() === "") {
+          cur = ""; inQ = true; quoted = true; qLine = line;
+        } else if (c === ",") {
+          endField();
+        } else if (c === "\n" || c === "\r") {
+          if (c === "\r" && text[i + 1] === "\n") { i++; line++; }
+          endField(); rows.push(row); row = [];
+        } else if (!(quoted && /\s/.test(c))) {
+          cur += c;   // (whitespace after a closing quote is dropped)
+        }
       }
-      if (inQ) {
-        const rest = text.slice(rowStart).split(/\r?\n/).map(splitCSVLine);
-        const out = rows.concat(rest);
-        out.warning = "Line " + rowLine + ": a quote is never closed; from there on each line was read as one record. Check the file.";
-        return out;
-      }
-      if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
-      return rows;
+      // A quote still open at the end of the input swallowed every later row: certain evidence of a broken file,
+      // so refuse it, naming the line where the quote opened (Codex re-review of #850).
+      if (inQ) throw new RangeError("Unclosed quote: the quoted field opened on line " + qLine +
+        " never closes, so every later row would be read into it. Fix the quote and run again.");
+      endField(); rows.push(row);
+      return rows.map(r => r.map(f => f.replace(/^\uFEFF/, "").trim()))
+                 .filter(r => r.some(f => f !== ""));
     }
 
     // --- clustering via union-find ---
@@ -318,13 +412,74 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       find(x) { while (this.p[x] !== x) { this.p[x] = this.p[this.p[x]]; x = this.p[x]; } return x; }
       union(a, b) { const ra = this.find(a), rb = this.find(b); if (ra !== rb) this.p[ra] = rb; }
     }
+
+
+    // --- Learned pairwise matcher (experimental engine; the default engine stays the rule set above) ---
+    // A logistic model over 27 pair features (title trigram Jaccard, DOI equal/conflict, year gap, author surnames,
+    // journal, first page, volume, issue, abstract-start trigram Jaccard and their missingness flags). Candidate pairs come
+    // from blocking (DOI, year+page+volume, year+page+surname, abstract prefix, exact title, title trigram prefix filter),
+    // pairs scoring >= 0.5 are linked strongest first under the same one-DOI-per-cluster rule. Weights were fitted on the
+    // five ASySD labelled sets (benchmark/b9-round2/learned_dedup.cjs; leave-one-set-out F1 in its README).
+    const LEARNED_W = {"mu":[0.887165,1.72405e-05,0.548127,0.0907367,0.361136,0.223954,0.000775822,0.903764,0.781908,0.00255159,0.598163,0.727055,0.00229298,0.667086,0.348654,0.187094,0.617434,0.154837,0.640588,0.145941,0.57503,0.317104,0.76576,0.610995,0.502457,0.562281,0.548612],"sd":[0.264391,0.00415213,0.497678,0.287234,0.48033,0.838171,0.0278428,0.294915,0.41295,0.0504488,0.43715,0.357187,0.0478302,0.471256,0.476544,0.389987,0.486014,0.361749,0.479828,0.353047,0.462682,0.465348,0.411916,0.480217,0.499994,0.496106,0.474205],"w":[1.81387,0.0392685,0.960471,-1.04161,-0.00400758,-0.825827,0.0700883,0.695479,0.396634,0.00814306,-0.0964152,0.709475,-0.0544237,0.65352,0.141773,0.772351,-0.0293377,-0.579116,0.586164,-0.181419,1.51916,2.07619,0.373616,0.831477,-0.412855,-0.1499,1.27407],"b":3.06358};
+    function learnedEdges(records) {
+      const fold = s => String(s == null ? "" : s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const normT = s => fold(s).replace(/<[^>]*>/g, " ").replace(/[^a-z0-9 ]+/g, " ").replace(/\b(a|an|the|of|in|on|for|and|or|to|with|at|by)\b/g, " ").replace(/\s+/g, " ").trim();
+      const tri = s => { const o = new Set(); const t = "  " + s + "  "; for (let i = 0; i + 3 <= t.length; i++) o.add(t.slice(i, i + 3)); return o; };
+      const jac = (a, b) => { if (!a.size || !b.size) return 0; let i = 0; const s = a.size < b.size ? a : b, l = a.size < b.size ? b : a; for (const x of s) if (l.has(x)) i++; return i / (a.size + b.size - i); };
+      const lDOI = s => { s = fold(s).trim(); try { s = decodeURIComponent(s); } catch (e) { /* keep as is */ } s = s.replace(/^(https?:\/\/)?(dx\.)?(www\.)?doi\.org\//, "").replace(/^doi:?\s*/, "").replace(/%2f/g, "/").replace(/\s*\[.*$/, "").replace(/[.,;]+$/, ""); const m = s.match(/10\.\d{4,9}\/\S+/); return m ? m[0] : ""; };
+      const R = records.map((r, i) => {
+        const title = normT(r.title), ab = normT(r.abstract || ""), sn = fold(r.authors).replace(/[^a-z .\-']/g, " ").split(/\s+/).filter(x => x.replace(/[.\-']/g, "").length >= 3);
+        const pg = String(r.pages || "").trim();
+        return { i, title, tri: tri(title), ab, abT: ab ? tri(ab.slice(0, 400)) : new Set(), doi: lDOI(r.doi), snSet: new Set(sn), s1: sn[0] || "",
+          year: parseInt(r.year, 10) || NaN, jn: fold(r.journal).replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim(),
+          p0: (pg.match(/[a-z]?\d+/i) || [""])[0].toLowerCase(), p1: (pg.match(/\d+\s*[-\u2013]\s*(\d+)/) || [])[1] || "",
+          vol: String(r.volume || "").trim().toLowerCase(), num: String(r.number || "").trim().toLowerCase() };
+      });
+      const n = R.length, seen = new Set(), pairs = [];
+      const add = (i, j) => { if (i === j) return; if (i > j) { const t = i; i = j; j = t; } const k = i * n + j; if (!seen.has(k)) { seen.add(k); pairs.push([i, j]); } };
+      const block = (keyf, cap) => { const m = new Map(); R.forEach(r => { const k = keyf(r); if (k) { let l = m.get(k); if (!l) m.set(k, l = []); l.push(r.i); } }); for (const l of m.values()) if (l.length > 1 && l.length <= cap) for (let x = 0; x < l.length; x++) for (let y = x + 1; y < l.length; y++) add(l[x], l[y]); };
+      block(r => r.doi, 1000);
+      block(r => r.p0 && r.vol && !isNaN(r.year) ? [r.year, r.p0, r.vol].join("|") : "", 40);
+      block(r => r.p0 && r.s1 && !isNaN(r.year) ? [r.year, r.p0, r.s1].join("|") : "", 40);
+      block(r => r.ab.length > 60 ? r.ab.slice(0, 80) : "", 40);
+      block(r => r.title.length > 30 ? r.title : "", 60);
+      const T = 0.6, DFCAP = 150, tf = new Map(); R.forEach(r => { if (r.title) for (const g of r.tri) tf.set(g, (tf.get(g) || 0) + 1); });
+      const inv = new Map();
+      R.forEach(r => { if (!r.title) return; const gs = [...r.tri].sort((a, b) => (tf.get(a) - tf.get(b)) || (a < b ? -1 : 1)); const p = Math.min(gs.length, gs.length - Math.ceil(T * gs.length - 1e-9) + 1); const s = new Set();
+        for (let k = 0; k < p; k++) { let l = inv.get(gs[k]); if (!l) inv.set(gs[k], l = []); if (l.length > DFCAP) continue; for (const j of l) if (!s.has(j)) { s.add(j); if (jac(R[j].tri, r.tri) >= T) add(j, r.i); } l.push(r.i); } });
+      const prob = (a, b) => {
+        const tj = a.title && b.title ? jac(a.tri, b.tri) : 0, tm = a.title && b.title ? 0 : 1;
+        const doiBoth = a.doi && b.doi, doiEq = doiBoth && a.doi === b.doi ? 1 : 0, doiConf = doiBoth && a.doi !== b.doi ? 1 : 0;
+        const yb = !isNaN(a.year) && !isNaN(b.year), yd = yb ? Math.abs(a.year - b.year) : 0;
+        const sb = a.s1 && b.s1, sEq = sb && a.s1 === b.s1 ? 1 : 0;
+        let inter = 0; for (const x of a.snSet) if (b.snSet.has(x)) inter++;
+        const aj = a.snSet.size && b.snSet.size ? inter / (a.snSet.size + b.snSet.size - inter) : 0;
+        const jb = a.jn && b.jn; let jj = 0;
+        if (jb) { jj = jac(tri(a.jn), tri(b.jn)); const x = a.jn.length < b.jn.length ? a.jn : b.jn, y = a.jn.length < b.jn.length ? b.jn : a.jn; if (y.startsWith(x.slice(0, 5))) jj = Math.max(jj, 0.7); }
+        const pb = a.p0 && b.p0, pEq = pb && a.p0 === b.p0 ? 1 : 0, pEnd = a.p1 && b.p1 ? (a.p1 === b.p1 ? 1 : 0) : 0;
+        const vb = a.vol && b.vol, vEq = vb && a.vol === b.vol ? 1 : 0, nb = a.num && b.num, nEq = nb && a.num === b.num ? 1 : 0;
+        const ab = a.abT.size && b.abT.size, aab = ab ? jac(a.abT, b.abT) : 0;
+        const x = [tj, tm, doiEq, doiConf, doiBoth ? 0 : 1, Math.min(yd, 5), yb ? 0 : 1, yd === 0 && yb ? 1 : 0, sEq, sb ? 0 : 1, aj, jj, jb ? 0 : 1, pEq, pEnd, pb ? 0 : 1, vEq, vb && !vEq ? 1 : 0, nEq, nb && !nEq ? 1 : 0, aab, ab ? 0 : 1,
+          tj * (1 - tm) * sEq, tj * pEq, pEq * vEq, pEq * sEq * (yd === 0 ? 1 : 0), aab * tj];
+        let z = LEARNED_W.b; for (let k = 0; k < x.length; k++) z += LEARNED_W.w[k] * (x[k] - LEARNED_W.mu[k]) / LEARNED_W.sd[k];
+        return 1 / (1 + Math.exp(-z));
+      };
+      const edges = [];
+      for (const [i, j] of pairs) { const p = prob(R[i], R[j]); if (p >= 0.5) edges.push([i, j, p]); }
+      return edges;
+    }
+
     // The numbers in a title, read whole and in order: "0.5" and ".5" are not "5", "2.0" is "2", "1,000" and "1 000" are "1000".
     // Fractions read as their value ("½" and "1/2" are 0.5, "1½" is 1.5); "0,125" is a decimal (thousands never start with 0);
     // a hyphen after a letter or digit ("D-3 800") starts neither a sign nor a thousands group; a minus after "≤", "≥" or "≈" is a sign;
     // "~20" is about 20, not minus 20 (the sign marker is a private-use character that titles do not contain).
     // mode "sep" reads "12/23" as the two numbers 12 and 23; mode "mixed" reads "1 1/2" and "1 ½" as 1.5.
+    const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
     function titleNumbers(t, mode) {
-      var s = String(t || "");
+      var s = plainText(t);   // "&#39;" is an apostrophe, not the number 39; "CO<sub>2</sub>" is CO2
+      // Roman numerals after "type", "phase", "stage", "grade", "class" or "part" are numbers too: "phase II" is not "phase III".
+      s = s.replace(/\b(types?|phases?|stages?|grades?|class(?:es)?|parts?)[\s\u2010\u2011-]+((?:viii|vii|vi|iv|ix|iii|ii|i|v|x)[a-c]?(?:(?:\s*[\/,&+\u2013-]\s*|\s+(?:and|or|to)\s+)(?:viii|vii|vi|iv|ix|iii|ii|i|v|x)[a-c]?)*)(?![\p{L}\p{N}])/giu,
+        function (m, k, r) { return k + " " + r.replace(/viii|vii|vi|iv|ix|iii|ii|i|v|x/gi, function (x) { return ROMAN[x.toLowerCase()]; }); });
       if (mode === "mixed") s = s.replace(/(?<![\d.,\/])(\d{1,3})\s+(\d{1,3})[\/\u2044](\d{1,3})(?![\d.,\/])/g, function (m, w, a, b) { return Number(b) && Number(a) < Number(b) ? String(Number(w) + Number(a) / Number(b)) : m; });
       return (s.replace(mode === "mixed" ? /(?:(\d)\s?)?([\u00bc-\u00be\u2150-\u215e])/g : /(\d)?([\u00bc-\u00be\u2150-\u215e])/g, function (m, d, f) { var p = f.normalize("NFKC").split("\u2044"), v = Number(p[0]) / Number(p[1]); return String(d ? Number(d) + v : v); })
         .normalize("NFKC").replace(/(?<![\d.,\/])(\d{1,3})[\/\u2044](\d{1,3})(?![\d.,\/])/g, function (m, a, b) { return mode !== "sep" && Number(b) ? String(Number(a) / Number(b)) : m; })
@@ -342,38 +497,41 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       return a.length > 0 && b.length > 0 && !a.some(function (k) { return b.indexOf(k) >= 0; });
     }
 
-    function dedup(records, threshold, yearTol, requireAuthor) {
+    function dedup(records, threshold, yearTol, requireAuthor, engine) {
       const n = records.length;
       const uf = new UF(n);
+      const edges = [];   // candidate duplicate links, applied strongest-first below
       const feats = records.map(r => ({
         titleN: normTitle(r.title),
         trig: trigrams(normTitle(r.title)),
-        doi: normDOI(r.doi),
-        surname: firstAuthorSurname(r.authors),
+        dois: normDOIs(r.doi),
+        surname: firstAuthorSurname(foldText(r.authors)),   // "Müller" matches "Muller"
         year: parseInt(r.year, 10) || NaN,
         nums: titleNumberKeys(r.title),
       }));
-      // A cluster holds at most one DOI: a record without a DOI must not chain two different DOIs together.
-      const clusterDoi = feats.map(f => f.doi);
 
-      for (let i = 0; i < n; i++) {
-        for (let j = i + 1; j < n; j++) {
+      feats.forEach(f => { f.doi = f.dois.length ? f.dois[0] : ""; });
+      const sharesDoi = (a, b) => a.some(d => b.includes(d));
+      // Candidate pairs. A pair can link only if it shares a DOI (the DOI route) or has trigram Jaccard >= threshold
+      // (the title route), so all-pairs comparison is not needed: DOI matches come from a DOI index, and title matches
+      // from prefix filtering (Chaudhuri et al. 2006; Bayardo et al. 2007), which finds every pair with
+      // Jaccard >= threshold exactly. The result is identical to comparing every pair, but large lists (tens of
+      // thousands of records) finish in seconds. A threshold of 0 or below compares every pair, as it must.
+      const consider = (i, j) => {
           let dup = false;
+          const doiMatch = sharesDoi(feats[i].dois, feats[j].dois);
           // DOI exact match is strong evidence, but NOT on its own: a shared/erroneous
           // DOI (or a cross-criterion transitive chain — A~B by title, B~C by DOI) would
           // otherwise force-merge clearly different works and lose data. When both titles
           // are present, require a low title-similarity floor; a missing title trusts the
           // DOI alone. Floor ≤ the title threshold (DOI is the stronger signal).
-          if (feats[i].doi && feats[i].doi === feats[j].doi) {
+          if (doiMatch) {
             const bothTitled = feats[i].titleN && feats[j].titleN;
             dup = !bothTitled || jaccard(feats[i].trig, feats[j].trig) >= Math.min(0.30, threshold);
-          } else {
-            // title similarity check
-            // Similar titles are not enough when the records name different papers: two
-            // different DOIs, or different numbers in the title ("12-month" vs "24-month",
-            // "type 1" vs "type 2"). Merging those drops a report from the screening set.
-            const doiClash = feats[i].doi && feats[j].doi && feats[i].doi !== feats[j].doi;
-            const sim = (doiClash || numbersDiffer(feats[i].nums, feats[j].nums)) ? 0 : jaccard(feats[i].trig, feats[j].trig);
+          } else if (feats[i].titleN && feats[j].titleN) {
+            // title similarity check -- only when BOTH records have a title. trigrams("") is {""},
+            // so two empty titles would otherwise score Jaccard 1 and merge (KNOWN_BUGS B25 d).
+            const sim = jaccard(feats[i].trig, feats[j].trig);
             if (sim >= threshold) {
               let ok = true;
               if (requireAuthor === "yes" && feats[i].surname && feats[j].surname && feats[i].surname !== feats[j].surname) {
@@ -386,11 +544,76 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
               if (ok) dup = true;
             }
           }
-          if (dup) {
-            const ri = uf.find(i), rj = uf.find(j), di = clusterDoi[ri], dj = clusterDoi[rj];
-            if (ri !== rj && !(di && dj && di !== dj)) { uf.union(i, j); clusterDoi[uf.find(i)] = di || dj; }
-          }
+          if (dup) edges.push([i, j, (doiMatch ? 2 : 0) + jaccard(feats[i].trig, feats[j].trig)]);
+      };
+      // Candidate pairs. A pair can link only if it shares a DOI (the DOI route) or has trigram Jaccard >= threshold
+      // (the title route), so all-pairs comparison is not needed: DOI matches come from a DOI index, and title matches
+      // from prefix filtering (Chaudhuri et al. 2006; Bayardo et al. 2007), which finds every pair with
+      // Jaccard >= threshold exactly. The result is identical to comparing every pair, but lists of tens of
+      // thousands of records finish in seconds. A threshold of 0 or below compares every pair, as it must.
+      if (engine === "learned") { for (const e of learnedEdges(records)) edges.push(e); } else {
+      const byDoi = new Map();
+      feats.forEach((f, i) => f.dois.forEach(d => { if (!byDoi.has(d)) byDoi.set(d, []); byDoi.get(d).push(i); }));
+      const doiSeen = new Set();
+      for (const ids of byDoi.values()) {
+        for (let x = 0; x < ids.length; x++) for (let y = x + 1; y < ids.length; y++) {
+          const k = ids[x] * n + ids[y];
+          if (!doiSeen.has(k)) { doiSeen.add(k); consider(ids[x], ids[y]); }
         }
+      }
+      const viaDoi = (i, j) => sharesDoi(feats[i].dois, feats[j].dois);
+      if (!(threshold > 0)) {
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (!viaDoi(i, j)) consider(i, j);
+      } else {
+        const tf = new Map();
+        feats.forEach(f => { if (f.titleN) for (const g of f.trig) tf.set(g, (tf.get(g) || 0) + 1); });
+        const inv = new Map();
+        feats.forEach((f, i) => {
+          if (!f.titleN) return;
+          const gs = [...f.trig].sort((a, b) => (tf.get(a) - tf.get(b)) || (a < b ? -1 : a > b ? 1 : 0));
+          const p = Math.min(gs.length, gs.length - Math.ceil(threshold * gs.length - 1e-9) + 1);
+          const seen = new Set();
+          for (let k = 0; k < p; k++) {
+            let l = inv.get(gs[k]);
+            if (!l) inv.set(gs[k], l = []);
+            for (const j of l) if (!seen.has(j)) { seen.add(j); if (!viaDoi(i, j)) consider(j, i); }
+            l.push(i);
+          }
+        });
+      }
+      }
+
+      // Two different DOIs identify two registered publications (co-publications, errata, ...), so a cluster may hold
+      // at most one distinct DOI: a link that would join clusters with different DOIs is skipped -- also when it
+      // would happen transitively through a DOI-less record. Links are applied strongest first (DOI matches, then
+      // title similarity descending; ties broken by record content, not input position), so a DOI-less copy joins
+      // the cluster it matches best and the partition does not depend on the input order.
+      const key = i => [feats[i].dois.join(" "), feats[i].titleN, feats[i].surname, feats[i].year, String(records[i].id)].join("\u0000");
+      const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+      const ekey = e => [key(e[0]), key(e[1])].sort(cmpStr);
+      edges.sort((e, f) => {
+        if (f[2] !== e[2]) return f[2] - e[2];
+        const ke = ekey(e), kf = ekey(f);
+        return cmpStr(ke[0], kf[0]) || cmpStr(ke[1], kf[1]);
+      });
+      // A cluster's DOIs = the DOIs common to every DOI-bearing member (intersection, not union): a record listing
+      // "a; b" may join a cluster with DOI a, but the cluster then only accepts a, so a ~ "a; b" ~ b cannot chain a
+      // and b together. Two clusters conflict when both have DOIs and share none.
+      const clusterDois = feats.map(f => f.dois.slice());
+      // Titles that differ in a number ("type 1" / "type 2", "12-month" / "24-month") name different reports, however
+      // similar the rest is: merging them drops a study without a word. So a link that is not a shared DOI is skipped
+      // when both clusters hold numbered titles and no two of them agree -- also through a title without numbers.
+      const clusterNums = feats.map(f => (f.nums.length ? [f.nums] : []));
+      const numbersClash = (a, b) => a.length > 0 && b.length > 0 && !a.some(x => b.some(y => !numbersDiffer(x, y)));
+      for (const [i, j] of edges) {
+        const ri = uf.find(i), rj = uf.find(j);
+        if (ri === rj) continue;
+        if (!sharesDoi(feats[i].dois, feats[j].dois) && numbersClash(clusterNums[ri], clusterNums[rj])) continue;
+        const di = clusterDois[ri], dj = clusterDois[rj];
+        if (di.length && dj.length && !sharesDoi(di, dj)) continue;
+        uf.union(i, j);
+        clusterNums[uf.find(i)] = clusterNums[ri].concat(clusterNums[rj]);
+        clusterDois[uf.find(i)] = !di.length ? dj.slice() : !dj.length ? di.slice() : di.filter(d => dj.includes(d));
       }
 
       // Group indices by root
@@ -400,7 +623,22 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         if (!groups.has(r)) groups.set(r, []);
         groups.get(r).push(i);
       }
-      return [...groups.values()].map(g => g.sort((a, b) => a - b));
+      // The record KEPT (listed first: shown [KEEP], exported, first in __almDedup clusters) is the most complete
+      // one -- most non-empty of title/authors/year/journal/DOI, ties to the smallest content key, not input
+      // position, so the same record is kept for every input order -- as revtools'
+      // extract_unique_references() does, so the cleaned set never loses a DOI that a dropped copy had.
+      // A DOI cell counts only when it holds a real DOI: "NA", "-" or a PMID there must not tie with the real DOI.
+      const filled = i => ["title", "authors", "year", "journal"]
+        .filter(k => String(records[i][k] == null ? "" : records[i][k]).trim() !== "").length + (feats[i].dois.length ? 1 : 0);
+      return [...groups.values()].map(g => {
+        g.sort((a, b) => a - b);
+        // A copy with a valid DOI first (it is what keeps the cleaned record citable and matchable), then completeness,
+        // then the content key (Codex re-review of #850).
+        const hasDoi = i => (feats[i].dois.length ? 1 : 0);
+        const better = (i, b) => hasDoi(i) - hasDoi(b) || filled(i) - filled(b) || cmpStr(key(b), key(i));
+        const best = g.reduce((b, i) => (better(i, b) > 0 ? i : b), g[0]);
+        return [best, ...g.filter(i => i !== best)];
+      });
     }
 
     // --- render ---
@@ -493,9 +731,9 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       // text from external databases and this CSV is meant for spreadsheet
       // re-import. A field starting with = + @ TAB or CR is evaluated as a
       // formula by Excel/Sheets, so neutralize it with a leading apostrophe.
-      // Deliberately NOT '-': a legitimate leading minus (e.g. a numeric value)
-      // must not be mangled.
-      if (/^[=+@\t\r]/.test(str)) str = "'" + str;
+      // A leading '-' is guarded only when the cell is not a number, so a
+      // negative value is not mangled.
+      if (/^[=+@\t\r]/.test(str) || (str.charAt(0) === "-" && isNaN(Number(str)))) str = "'" + str;
       return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
     }
 
@@ -520,13 +758,20 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     document.getElementById("btn-run").addEventListener("click", () => {
       const text = document.getElementById("input").value;
       const format = document.getElementById("format").value;
-      const threshold = parseFloat(document.getElementById("threshold").value) || 0.85;
+      // A typed 0 is a valid threshold: only an empty/non-numeric field falls back to the 0.85 default
+      // (`|| 0.85` turned 0 into 0.85 silently; KNOWN_BUGS B25 b).
+      const thrRaw = parseFloat(document.getElementById("threshold").value);
+      const threshold = Number.isFinite(thrRaw) ? thrRaw : 0.85;
       const yearTol = parseInt(document.getElementById("year-tol").value, 10) || 0;
       const requireAuthor = document.getElementById("req-author").value;
-      const records = parseInput(text, format);
-      if (records.length === 0) { Toast.show("No citations parsed.", "warn"); return; }
-      if (records.warning) Toast.show(records.warning, "warn");
-      const groups = dedup(records, threshold, yearTol, requireAuthor);
+      // Nothing from an earlier run may stay on screen or in the exports when this input is refused.
+      const clearRun = () => { LAST_STATE = { records: [], groups: [] }; render(); };
+      let records;
+      try { records = parseInput(text, format); }
+      catch (e) { if (!(e instanceof RangeError)) throw e; clearRun(); Toast.show(e.message, "error"); return; }
+      if (records.length === 0) { clearRun(); Toast.show("No citations parsed.", "warn"); return; }
+      const engineEl = document.getElementById("engine");
+      const groups = dedup(records, threshold, yearTol, requireAuthor, engineEl && engineEl.value === "learned" ? "learned" : "rules");
       LAST_STATE = { records, groups };
       render();
     });
@@ -542,7 +787,8 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       const groups = dedup(records,
         opts.threshold == null ? 0.85 : +opts.threshold,
         opts.yearTol == null ? 0 : +opts.yearTol,
-        opts.requireAuthor || "no");
+        opts.requireAuthor || "no",
+        opts.engine === "learned" ? "learned" : "rules");
       return {
         clusters: groups.map(g => g.map(i => records[i].id)),
         nClusters: groups.length,

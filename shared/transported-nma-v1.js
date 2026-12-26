@@ -75,6 +75,25 @@
     if (Array.from(studies).some(function (s) { return !s || !s.cov; })) return { ok: false, error: "every study needs covariates" };
     var n = studies.length, j;
 
+    // Every study must have a finite value of every target covariate (checked before anything is set aside).
+    for (var i0 = 0; i0 < n; i0++) for (j = 0; j < covNames.length; j++)
+      if (!Number.isFinite((studies[i0].cov || {})[covNames[j]])) return { ok: false, error: "study " + (i0 + 1) + " missing covariate '" + covNames[j] + "'" };
+    // A covariate with one value in every study cannot be reweighted. If the target has that same value the
+    // constraint already holds for any weights: the covariate is set aside (named in constantDropped) and the
+    // others are balanced. (It used to make the Newton matrix singular: "did not converge", the cause not named.)
+    // If the target has another value no weights can reach it: refused, naming the covariate.
+    var constantDropped = [], allNames = covNames;
+    function isConstant(name) { var v0 = studies[0].cov[name]; return studies.every(function (s) { return s.cov[name] === v0; }); }
+    covNames = allNames.filter(function (name) {
+      if (isConstant(name) && target[name] === studies[0].cov[name]) { constantDropped.push(name); return false; }
+      return true;
+    });
+    for (j = 0; j < covNames.length; j++) if (isConstant(covNames[j]))
+      return { ok: false, error: "covariate '" + covNames[j] + "' has the same value (" + studies[0].cov[covNames[j]] + ") in every study, so the studies cannot be reweighted to a target of " + target[covNames[j]] };
+    if (!covNames.length)
+      return { ok: true, weights: new Array(n).fill(1 / n), ess: n, essRatio: 1, n: n, converged: true, covariates: [], target: {}, achieved: {},
+        maxImbalance: 0, constantDropped: constantDropped };
+
     // centred covariate matrix Z (n × p): X − target
     var Z = [];
     for (var i = 0; i < n; i++) {
@@ -130,8 +149,8 @@
     }
     return {
       ok: true, weights: w, ess: ess, essRatio: essRatio, n: n,
-      converged: converged, covariates: covNames, target: Object.assign({}, target),
-      achieved: achieved, maxImbalance: maxImb
+      converged: converged, covariates: covNames, target: covNames.reduce(function (o, name) { o[name] = target[name]; return o; }, {}),
+      achieved: achieved, maxImbalance: maxImb, constantDropped: constantDropped
     };
   }
 
@@ -192,8 +211,10 @@
       d = NMA._buildDesign(rows2, treatments);
       if (d.y.length < d.p) throw new Error("under-identified: " + d.y.length + " contrasts for " + d.p + " parameters");
       if (d.y.length <= d.p) throw new Error("residual degrees of freedom are zero; random-effects inference is not estimable");
-      tau2 = NMA._tau2_PM(d.X, d.y, d.v);
-      re = NMA._fitWLS(d.X, d.y, d.v, tau2);
+      // tau2 and the fit at tau2 come as one piece, so an ill-conditioned network is solved by the same solver in both.
+      // (An older cached shared/multiplicative-nma.js has no _reFit: the two separate calls it was written for.)
+      if (NMA._reFit) { var ar = NMA._reFit(d.X, d.y, d.v); tau2 = ar.tau2; re = ar.fit; }
+      else { tau2 = NMA._tau2_PM(d.X, d.y, d.v); re = NMA._fitWLS(d.X, d.y, d.v, tau2); }
     } catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
 
     var p = d.p, level = opts.level || 0.95, df = Math.max(1, d.y.length - p);

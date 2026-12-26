@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Meta-analysis with several random-effects terms: three-level, four-level and crossed (cross-classified) models with one variance per grouping, REML or ML, profile-likelihood intervals and multilevel I². Matches metafor rma.mv. Runs in the browser.">
+  <meta name="color-scheme" content="light dark">
+  <title>Crossed and multilevel random effects — meta-analysis with several variance components</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#4f5763; --accent:#2c5e8a; --accent-soft:#e8f0f7;
+      --warn:#8a4513; --warn-soft:#fbeedd; --border:#d9d5cc; --border-strong:#7a8294; --input-bg:#fbfaf6;
+      --ok:#0b6b22; --ok-soft:#dff3e0; --err:#912121; --err-soft:#fbd2d2; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#a6adba;
+      --accent:#7db4de; --accent-soft:#223044; --warn:#e8b07c; --warn-soft:#3a2d1c; --border:#2f343a; --border-strong:#5a6474;
+      --input-bg:#23272c; --ok:#6fd18c; --ok-soft:#1e3a27; --err:#f29090; --err-soft:#3a1e1e; } }
+    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+    *{box-sizing:border-box} html,body{margin:0;padding:0}
+    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5}
+    header{padding:1.5rem clamp(1rem,3vw,3rem) .75rem;border-bottom:1px solid var(--border);background:var(--panel)}
+    header h1{margin:0 0 .2rem;font-size:1.4rem;letter-spacing:-.01em}
+    header p{margin:0;color:var(--muted);font-size:.9rem;max-width:88ch}
+    .toolbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding:.6rem clamp(1rem,3vw,3rem);background:var(--panel);border-bottom:1px solid var(--border)}
+    .layout{display:grid;grid-template-columns:minmax(0,27rem) minmax(0,1fr);gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
+    .layout>*{min-width:0}
+    @media (max-width:1000px){.layout{grid-template-columns:1fr}}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
+    .panel h2{margin:0 0 .6rem;font-size:.82rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+    .panel h3{margin:.9rem 0 .4rem;font-size:.9rem}
+    .hint{color:var(--muted);font-size:.8rem}
+    textarea{width:100%;padding:.4rem .55rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;resize:vertical;min-height:11rem;white-space:pre;overflow:auto}
+    select,input[type=text]{font:inherit;font-size:.86rem;padding:.3rem .45rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);max-width:100%}
+    textarea:focus,select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px}
+    .field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.2rem .6rem;align-items:center;margin:.35rem 0;font-size:.86rem}
+    .field.check{grid-template-columns:auto 1fr;justify-content:start}
+    button{font:inherit;font-size:.86rem;padding:.42rem .8rem;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel);color:var(--ink);cursor:pointer}
+    button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+    @media (prefers-color-scheme:dark){button.primary{color:#0d1520}}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    button:focus-visible,a:focus-visible,.tablewrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .tablewrap{overflow-x:auto;margin:.3rem 0 .8rem}
+    table{border-collapse:collapse;font-size:.84rem;width:100%}
+    caption{text-align:left;font-weight:600;padding:.2rem 0 .35rem}
+    th,td{padding:.28rem .55rem;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    th[scope=row],thead th:first-child,td.l{text-align:left}
+    thead th{border-bottom:2px solid var(--border-strong);font-weight:600}
+    /* headings and row labels may wrap (numbers never do), so a table fits its panel at desktop width */
+    thead th,th[scope=row]{white-space:normal}
+    .msg{padding:.55rem .8rem;border-radius:6px;font-size:.86rem;margin:.4rem 0}
+    .msg.err{background:var(--err-soft);border-left:3px solid var(--err)}
+    .msg.warn{background:var(--warn-soft);border-left:3px solid var(--warn)}
+    .msg.ok{background:var(--ok-soft);border-left:3px solid var(--ok)}
+    .msg ul{margin:.2rem 0 0;padding-left:1.2rem}
+    svg{max-width:100%;height:auto}
+    /* on a narrow screen the chart keeps a readable size and scrolls sideways inside its own box */
+    #plot{overflow-x:auto}
+    #plot svg{min-width:32rem}
+    #plot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    svg text{fill:var(--ink);font-family:system-ui,sans-serif}
+    .footer-note{margin:0;color:var(--muted);font-size:.8rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:100ch}
+    code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+    [hidden]{display:none!important}
+  </style>
+  <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/crossed-ma.js"></script>
+  <script src="page-kit.js"></script>
+  <link rel="stylesheet" href="struct-panel.css">
+  <script defer src="struct.js"></script>
+  <script defer src="struct-panel.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+
+  <header>
+    <h1>Crossed and multilevel random effects <span style="font-size:.8rem;color:var(--muted);font-weight:400">· several variance components</span></h1>
+    <p>Meta-analysis in which effect sizes share more than one source of dependence: outcomes within studies within research groups (three or four levels), or studies crossed with species, raters, years or laboratories. Each grouping gets its own between-level variance. This is the model of the R function rma.mv in metafor with a list of random-intercept terms.</p>
+  </header>
+
+  <div class="toolbar">
+    <button type="button" id="btn-run" class="primary">Run analysis</button>
+    <label for="f-example" class="hint">Example</label>
+    <select id="f-example">
+      <option value="">Choose an example…</option>
+      <option value="konst">Nested: schools within districts, 56 effects (Konstantopoulos 2011)</option>
+      <option value="white">Crossed: studies and species, 186 effects (White 2020)</option>
+      <option value="assink">Nested with a moderator: 100 effects in 17 studies (Assink 2016)</option>
+      <option value="crossed">Crossed with a moderator: 6 raters at 5 sites (test data)</option>
+      <option value="known">Known correlation matrix: 24 species in 6 families, 72 effects (simulated)</option>
+    </select>
+    <button type="button" id="btn-csv" disabled>Download results (CSV)</button>
+    <button type="button" id="btn-r" disabled>Download R script</button>
+    <button type="button" id="btn-json" disabled>Download JSON</button>
+  </div>
+
+  <main class="layout">
+    <section aria-label="Inputs">
+      <div class="panel">
+        <h2>Effect sizes</h2>
+        <label for="f-data" id="input-format" class="hint" style="display:block;margin:.4rem 0 .3rem">One effect size per line, with a header row. Needed: <code>yi</code> (effect size) and <code>vi</code> (sampling variance) or <code>sei</code> (standard error). Every other column can be used as a grouping or a moderator. Columns may be separated by commas, semicolons or tabs; put a label that contains a comma in double quotes.</label>
+        <textarea id="f-data" aria-describedby="input-format" spellcheck="false"></textarea>
+        <div id="input-issues" role="alert"></div>
+      </div>
+      <div class="panel">
+        <h2>Model</h2>
+        <div class="field"><label for="f-terms">Random effects</label>
+          <input type="text" id="f-terms" aria-describedby="terms-help" autocomplete="off" spellcheck="false"></div>
+        <p class="hint" id="terms-help" style="margin:.1rem 0 .5rem">Column names, separated by commas. <code>district/school</code> means schools nested within districts (two variances). <code>study, species</code> means two crossed groupings. <code>a:b</code> is one grouping by the combination of two columns.</p>
+        <div class="field"><label for="f-mods">Moderators (optional)</label>
+          <input type="text" id="f-mods" aria-describedby="mods-help" autocomplete="off" spellcheck="false"></div>
+        <p class="hint" id="mods-help" style="margin:.1rem 0 .5rem">Names of numeric columns, separated by commas.</p>
+        <div class="field"><label for="f-known" id="known-label">Known correlations (optional)</label></div>
+        <textarea id="f-known" aria-labelledby="known-label" aria-describedby="known-help" spellcheck="false" rows="5" style="min-height:5rem"></textarea>
+        <p class="hint" id="known-help" style="margin:.1rem 0 .5rem">For a grouping whose levels are related in a known way (species on a phylogeny, family members, sites with a distance model): first line the column name, then a header line with the level names, then one line per level with its name and the correlations. Several matrices are separated by an empty line. The variance of that grouping is then σ² times the matrix (<code>R =</code> in rma.mv). To add an ordinary variance for the same grouping as well, copy the column under another name and list both in Random effects. The covariance components must remain distinguishable after accounting for the fixed effects under REML; a nonidentity matrix alone does not guarantee this.</p>
+        <div class="field"><label for="f-method">Estimation</label>
+          <select id="f-method"><option value="REML" selected>restricted maximum likelihood (REML)</option><option value="ML">maximum likelihood (ML)</option></select></div>
+        <div class="field"><label for="f-test">Interval and test based on</label>
+          <select id="f-test"><option value="z" selected>normal distribution (z)</option><option value="t">t distribution, k − p df</option></select></div>
+        <div class="field"><label for="f-level">Confidence level</label>
+          <select id="f-level"><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></div>
+        <div class="field"><label for="f-profile">Intervals for the variances</label>
+          <select id="f-profile" aria-describedby="profile-help"><option value="yes" selected>profile likelihood</option><option value="no">none (faster)</option></select></div>
+        <p class="hint" id="profile-help" style="margin:.1rem 0 .5rem">Profile intervals take a few seconds with 200 rows or more; with a known correlation matrix they can take about a minute at 200 rows. Untick profile intervals for a quick look.</p>
+      </div>
+    </section>
+
+    <section aria-label="Results">
+      <div class="panel">
+        <h2>Result</h2>
+        <p id="analysis-status" class="msg ok" role="status" hidden>Results are up to date with the inputs.</p>
+        <p id="analysis-stale" class="msg warn" role="status" hidden>The inputs changed after these results were made. Press <strong>Run analysis</strong>.</p>
+        <div id="result" aria-live="polite"><p class="hint">Enter effect sizes and press <strong>Run analysis</strong>, or choose an example.</p></div>
+      </div>
+      <div class="panel">
+        <h2>Where the variance lies</h2>
+        <div id="plot" tabindex="0" role="region" aria-label="Chart"></div>
+        <div id="components"><p class="hint">Shown after the analysis runs.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <p class="footer-note"><strong>Method.</strong> y<sub>i</sub> = x<sub>i</sub>′β + Σ<sub>j</sub> u<sub>j</sub>[g<sub>j</sub>(i)] + e<sub>i</sub>, with u<sub>j</sub> ~ N(0, σ²<sub>j</sub>) for the levels of grouping j and e<sub>i</sub> ~ N(0, v<sub>i</sub>) (sampling errors taken as independent). Estimated by REML or ML with Newton and Fisher-scoring steps on the exact gradient, until the gradient of every variance not on the zero boundary is below 1e-10. Intervals for the variances are profile-likelihood intervals. The share of variance (multilevel I²) uses the typical sampling variance of Higgins and Thompson, as on the metafor website (Konstantopoulos, Res Synth Methods 2011;2:61-76; Nakagawa and Santos, Evol Ecol 2012;26:1253-1274; Fernández-Castilla et al., Behav Res Methods 2020;52:2031-2052). The prediction interval adds the effective random-effect variances to the squared standard error. For known matrices, each component is weighted by its diagonal averaged over observed rows; the R export applies the same weighting. <strong>Checked against R:</strong> 35 saved fits of metafor 4.8-0 rma.mv on 6 data sets (nested, crossed, three terms, moderators, REML and ML, components on the boundary). For each, R also found the optimum independently from the matrix-form gradient: the page equals that optimum to 1e-10 and metafor's printed values to 1e-6, which is where metafor's optimiser stops. Profile intervals agree with metafor confint to 1e-4, R's root-finding tolerance. <strong>Not covered in this main analysis:</strong> correlated sampling errors (a V matrix), random slopes, cluster-robust standard errors. Known matrices are supported here; the panel below supports the listed covariance structures. The model is fitted with dense matrices, so it slows down above about 500 rows. Everything runs on your device.</p>
+
+  <script src="../hub/shared/analysis-lifecycle.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var K = window.AlmPageKit, G = window.AlmCrossedMa;
+    var $ = function (id) { return document.getElementById(id); };
+    var EX = {"konst":{"text":"district,school,study,year,yi,vi\n11,1,1,1976,-0.18,0.118\n11,2,2,1976,-0.22,0.118\n11,3,3,1976,0.23,0.144\n11,4,4,1976,-0.3,0.144\n12,1,5,1989,0.13,0.014\n12,2,6,1989,-0.26,0.014\n12,3,7,1989,0.19,0.015\n12,4,8,1989,0.32,0.024\n18,1,9,1994,0.45,0.023\n18,2,10,1994,0.38,0.043\n18,3,11,1994,0.29,0.012\n27,1,12,1976,0.16,0.02\n27,2,13,1976,0.65,0.004\n27,3,14,1976,0.36,0.004\n27,4,15,1976,0.6,0.007\n56,1,16,1997,0.08,0.019\n56,2,17,1997,0.04,0.007\n56,3,18,1997,0.19,0.005\n56,4,19,1997,-0.06,0.004\n58,1,20,1976,-0.18,0.02\n58,2,21,1976,0,0.018\n58,3,22,1976,0,0.019\n58,4,23,1976,-0.28,0.022\n58,5,24,1976,-0.04,0.02\n58,6,25,1976,-0.3,0.021\n58,7,26,1976,0.07,0.006\n58,8,27,1976,0,0.007\n58,9,28,1976,0.05,0.007\n58,10,29,1976,-0.08,0.007\n58,11,30,1976,-0.09,0.007\n71,1,31,1997,0.3,0.015\n71,2,32,1997,0.98,0.011\n71,3,33,1997,1.19,0.01\n86,1,34,1997,-0.07,0.001\n86,2,35,1997,-0.05,0.001\n86,3,36,1997,-0.01,0.001\n86,4,37,1997,0.02,0.001\n86,5,38,1997,-0.03,0.001\n86,6,39,1997,0,0.001\n86,7,40,1997,0.01,0.001\n86,8,41,1997,-0.1,0.001\n91,1,42,2000,0.5,0.01\n91,2,43,2000,0.66,0.011\n91,3,44,2000,0.2,0.01\n91,4,45,2000,0,0.009\n91,5,46,2000,0.05,0.013\n91,6,47,2000,0.07,0.013\n108,1,48,2000,-0.52,0.031\n108,2,49,2000,0.7,0.031\n108,3,50,2000,-0.03,0.03\n108,4,51,2000,0.27,0.03\n108,5,52,2000,-0.34,0.03\n644,1,53,1995,0.12,0.087\n644,2,54,1995,0.61,0.082\n644,3,55,1994,0.04,0.067\n644,4,56,1994,-0.05,0.067","terms":"district/school","mods":"","known":""},"white":{"text":"study_id,obs,species,class,yi,vi\np105,e001,Pseudomantis_albofimbriata,insecta,0.4685166289696673,0.02127659574468085\np11,e002,Cyanocitta_stelleri,aves,0.43561122323622437,0.05263157894736842\np11,e003,Cyanocitta_stelleri,aves,-0.3428282544153939,0.05263157894736842\np11,e004,Cyanocitta_stelleri,aves,-0.13073985002887845,0.05263157894736842\np11,e005,Cyanocitta_stelleri,aves,-0.0801713250375897,0.017857142857142856\np11,e006,Cyanocitta_stelleri,aves,-0.3205454093019461,0.017857142857142856\np11,e007,Cyanocitta_stelleri,aves,-0.12058102840844404,0.017857142857142856\np11,e008,Cyanocitta_stelleri,aves,0.15114043593646678,0.16666666666666666\np11,e009,Cyanocitta_stelleri,aves,-0.09024418785614682,0.16666666666666666\np11,e010,Cyanocitta_stelleri,aves,0.2768638226551001,0.06666666666666667\np125,e011,Zenaida_aurita,aves,0.2661084068736541,0.014492753623188406\np125,e012,Zenaida_aurita,aves,-0.3768859011881901,0.023255813953488372\np129,e013,Aptenodytes_patagonicus,aves,-0.2463664030798172,0.030303030303030304\np129,e014,Aptenodytes_patagonicus,aves,0.605709702370272,0.037037037037037035\np129,e015,Aptenodytes_patagonicus,aves,-0.1113580307302917,0.037037037037037035\np129,e016,Aptenodytes_patagonicus,aves,0.14715303129454652,0.037037037037037035\np137,e017,Lacerta_viridis,reptilia,0.2341894667593668,0.08333333333333333\np137,e018,Lacerta_viridis,reptilia,0.1819826886007058,0.08333333333333333\np137,e019,Lacerta_viridis,reptilia,0.17166666350057913,0.08333333333333333\np137,e020,Lacerta_viridis,reptilia,-0.07011467065432513,0.08333333333333333\np139,e021,Cyanistes_caeruleus,aves,0.1460292235257899,0.07692307692307693\np153,e022,Cyanistes_caeruleus,aves,0.020002667306849582,0.04\np158,e023,Aptenodytes_patagonicus,aves,1.9459101490553128,0.1\np158,e024,Aptenodytes_patagonicus,aves,1.0453705484668847,0.1\np158,e025,Aptenodytes_patagonicus,aves,-2.2975599250672945,0.1\np17,e026,Cyanistes_caeruleus,aves,-0.2027325540540822,0.06666666666666667\np199,e027,Passerina_caerulea,aves,0.3316471087051321,0.018867924528301886\np199,e028,Passerina_caerulea,aves,-0.020002667306849582,0.018867924528301886\np199,e029,Passerina_caerulea,aves,-0.06007215592103162,0.018867924528301886\np199,e030,Passerina_caerulea,aves,-0.2027325540540822,0.018867924528301886\np199,e031,Passerina_caerulea,aves,0.38842309971829614,0.018867924528301886\np199,e032,Passerina_caerulea,aves,0.4118000344786903,0.018867924528301886\np199,e033,Passerina_caerulea,aves,0.38842309971829614,0.018867924528301886\np199,e034,Passerina_caerulea,aves,0.10033534773107558,0.018867924528301886\np200,e035,Passerina_caerulea,aves,0.43561122323622437,0.01818181818181818\np200,e036,Passerina_caerulea,aves,0.05004172927849127,0.01818181818181818\np200,e037,Passerina_caerulea,aves,0.030009004863126472,0.01818181818181818\np200,e038,Passerina_caerulea,aves,0.42364893019360184,0.01818181818181818\np200,e039,Passerina_caerulea,aves,0.2768638226551001,0.01818181818181818\np200,e040,Passerina_caerulea,aves,0.3316471087051321,0.01818181818181818\np212,e041,Colias_eurytheme,insecta,0.7752987062055835,0.010526315789473684\np212,e042,Colias_eurytheme,insecta,0.10033534773107558,0.010526315789473684\np212,e043,Colias_eurytheme,insecta,0.4722308044204257,0.010526315789473684\np248,e044,Sialia_currucoides,aves,0.010000333353334763,0.009433962264150943\np248,e045,Sialia_currucoides,aves,0.11044691579009715,0.01020408163265306\np27,e046,Gallotia_galloti,reptilia,0.632833186665638,0.07142857142857142\np27,e047,Gallotia_galloti,reptilia,-0.3428282544153939,0.05263157894736842\np27,e048,Gallotia_galloti,reptilia,-0.7250050877529991,0.06666666666666667\np27,e049,Gallotia_galloti,reptilia,-0.28768207245178096,0.05263157894736842\np27,e050,Gallotia_galloti,reptilia,0.7250050877529991,0.07142857142857142\np27,e051,Gallotia_galloti,reptilia,0.43561122323622437,0.05\np27,e052,Gallotia_galloti,reptilia,-0.38842309971829614,0.07142857142857142\np27,e053,Gallotia_galloti,reptilia,-0.14092557607049389,0.05\np27,e054,Gallotia_galloti,reptilia,0.9729550745276566,0.07142857142857142\np27,e055,Gallotia_galloti,reptilia,0.5627297693521489,0.05\np27,e056,Gallotia_galloti,reptilia,0.6041556029622671,0.07142857142857142\np27,e057,Gallotia_galloti,reptilia,0.43561122323622437,0.05\np27,e058,Gallotia_galloti,reptilia,-0.6624627073717991,0.07142857142857142\np27,e059,Gallotia_galloti,reptilia,0.010000333353334763,0.05\np27,e060,Gallotia_galloti,reptilia,0.30951960420311175,0.07142857142857142\np27,e061,Gallotia_galloti,reptilia,0.010000333353334763,0.05\np272,e062,Circus_pygargus,aves,0.36544375427139614,0.16666666666666666\np272,e063,Circus_pygargus,aves,1.3757676565209744,0.16666666666666666\np28,e064,Geothlypis_trichas,aves,0.35409252896224297,0.02564102564102564\np28,e065,Geothlypis_trichas,aves,-0.5100703366133073,0.027777777777777776\np290,e066,Tachycineta_bicolor,aves,0.22365610902183242,0.03125\np290,e067,Tachycineta_bicolor,aves,0.030009004863126472,0.03125\np290,e068,Tachycineta_bicolor,aves,0.36544375427139614,0.03125\np290,e069,Tachycineta_bicolor,aves,-0.3316471087051321,0.03125\np293,e070,Lacerta_viridis,reptilia,0.5763397549691928,0.07142857142857142\np293,e071,Lacerta_viridis,reptilia,-0.06007215592103162,0.1111111111111111\np293,e072,Lacerta_viridis,reptilia,-0.10033534773107558,0.1\np293,e073,Lacerta_viridis,reptilia,-0.2027325540540822,0.08333333333333333\np305,e074,Meleagris_gallopavo,aves,0.5205183797843298,0.09090909090909091\np305,e075,Meleagris_gallopavo,aves,0.5493061443340548,0.09090909090909091\np305,e076,Meleagris_gallopavo,aves,1.0714316840586662,0.09090909090909091\np305,e077,Meleagris_gallopavo,aves,0.7089213594274083,0.09090909090909091\np333,e078,Coracias_garrulus,aves,0.07011467065432513,0.014084507042253521\np333,e079,Coracias_garrulus,aves,0.35409252896224297,0.013513513513513514\np333,e080,Coracias_garrulus,aves,0.04002135383676821,0.013888888888888888\np336,e081,Habronattus_pyrrithrix,arachnida,0.4000596500560566,0.018518518518518517\np336,e082,Habronattus_pyrrithrix,arachnida,0.28768207245178096,0.018518518518518517\np336,e083,Habronattus_pyrrithrix,arachnida,0.06007215592103162,0.018518518518518517\np336,e084,Habronattus_pyrrithrix,arachnida,0.2661084068736541,0.018518518518518517\np336,e085,Habronattus_pyrrithrix,arachnida,0.2341894667593668,0.018518518518518517\np336,e086,Habronattus_pyrrithrix,arachnida,0.4000596500560566,0.09090909090909091\np336,e087,Habronattus_pyrrithrix,arachnida,0.29856626366017835,0.09090909090909091\np336,e088,Habronattus_pyrrithrix,arachnida,-0.04002135383676821,0.09090909090909091\np336,e089,Habronattus_pyrrithrix,arachnida,0.12058102840844404,0.09090909090909091\np336,e090,Habronattus_pyrrithrix,arachnida,-0.06007215592103162,0.09090909090909091\np336,e091,Habronattus_pyrrithrix,arachnida,0.05645991644472859,0.09090909090909091\np362,e092,Sialia_sialis,aves,-0.31999234554920986,0.041666666666666664\np362,e093,Sialia_sialis,aves,-0.3963248751703956,0.041666666666666664\np362,e094,Sialia_sialis,aves,-0.34957660231007864,0.034482758620689655\np362,e095,Sialia_sialis,aves,-0.13114674778165897,0.16666666666666666\np362,e096,Sialia_sialis,aves,-0.3892343733522238,0.16666666666666666\np362,e097,Sialia_sialis,aves,-0.5503733805983712,0.16666666666666666\np363,e098,Eurema_hecabe,insecta,0.1125731373932576,0.0017574692442882249\np363,e099,Eurema_hecabe,insecta,0.02050287243265202,0.0017574692442882249\np363,e100,Eurema_hecabe,insecta,0.2768638226551001,0.0022222222222222222\np363,e101,Eurema_hecabe,insecta,0.07011467065432513,0.0022222222222222222\np363,e102,Eurema_hecabe,insecta,0.1819826886007058,0.0022222222222222222\np363,e103,Eurema_hecabe,insecta,0.030009004863126472,0.0022222222222222222\np367,e104,Lagopus_lagopus,aves,-0.5901451598411885,0.027777777777777776\np367,e105,Lagopus_lagopus,aves,0.04002135383676821,0.027777777777777776\np367,e106,Lagopus_lagopus,aves,-0.5493061443340548,0.037037037037037035\np367,e107,Lagopus_lagopus,aves,0.020002667306849582,0.037037037037037035\np367,e108,Lagopus_lagopus,aves,0.43561122323622437,0.014925373134328358\np367,e109,Lagopus_lagopus,aves,0.010000333353334763,0.014925373134328358\np367,e110,Lagopus_lagopus,aves,0.2661084068736541,0.021739130434782608\np367,e111,Lagopus_lagopus,aves,0.010000333353334763,0.021739130434782608\np372,e112,Cyanistes_caeruleus,aves,-0.019002286828680864,0.14285714285714285\np372,e113,Cyanistes_caeruleus,aves,0.010000333353334763,0.16666666666666666\np372,e114,Cyanistes_caeruleus,aves,0.04002135383676821,0.0625\np372,e115,Cyanistes_caeruleus,aves,0.08379557981579978,0.0625\np372,e116,Cyanistes_caeruleus,aves,-0.2341894667593668,0.14285714285714285\np372,e117,Cyanistes_caeruleus,aves,-0.07011467065432513,0.16666666666666666\np396,e118,Molothrus_ater,aves,0.35409252896224297,0.08333333333333333\np396,e119,Molothrus_ater,aves,0.48470027859405174,0.08333333333333333\np396,e120,Molothrus_ater,aves,0.3768859011881901,0.08333333333333333\np410,e121,Tetrao_tetrix,aves,0.48470027859405174,0.16666666666666666\np410,e122,Tetrao_tetrix,aves,0.7414161440812689,0.16666666666666666\np410,e123,Tetrao_tetrix,aves,1.2561528119880574,0.16666666666666666\np415,e124,Ptilonorhynchus_violaceus,aves,0.8107431254751375,0.14285714285714285\np415,e125,Ptilonorhynchus_violaceus,aves,0.8673005276940531,0.14285714285714285\np415,e126,Ptilonorhynchus_violaceus,aves,0.5627297693521489,0.14285714285714285\np446,e127,Volatinia_jacarina,aves,0.9504793805965235,0.1111111111111111\np451,e128,Sialia_sialis,aves,0.2341894667593668,0.0125\np451,e129,Sialia_sialis,aves,0.1923371692195453,0.008547008547008548\np451,e130,Sialia_sialis,aves,0.3205454093019461,0.015151515151515152\np48,e131,Colias_eurytheme,insecta,0.3205454093019461,0.022727272727272728\np48,e132,Colias_eurytheme,insecta,0.020002667306849582,0.022727272727272728\np48,e133,Colias_eurytheme,insecta,0.4000596500560566,0.022727272727272728\np48,e134,Colias_eurytheme,insecta,0.06007215592103162,0.022727272727272728\np529,e135,Eurema_hecabe,insecta,0.5360603366105666,0.0033222591362126247\np529,e136,Eurema_hecabe,insecta,0.4000596500560566,0.0036101083032490976\np529,e137,Eurema_hecabe,insecta,0.6041556029622671,0.0033222591362126247\np529,e138,Eurema_hecabe,insecta,0.010000333353334763,0.0036101083032490976\np529,e139,Eurema_hecabe,insecta,0.11044691579009715,0.010309278350515464\np529,e140,Eurema_hecabe,insecta,0.34957660231007864,0.008333333333333333\np529,e141,Eurema_hecabe,insecta,-0.01100044369887965,0.010309278350515464\np529,e142,Eurema_hecabe,insecta,-0.03201092938246551,0.008333333333333333\np551,e143,Melopsittacus_undulatus,aves,0.0801713250375897,0.02702702702702703\np551,e144,Melopsittacus_undulatus,aves,0.48470027859405174,0.02702702702702703\np551,e145,Melopsittacus_undulatus,aves,0.04002135383676821,0.02702702702702703\np62,e146,Tachycineta_bicolor,aves,0.497311287572031,0.058823529411764705\np682,e147,Aptenodytes_patagonicus,aves,0.28985353421619553,0.03571428571428571\np682,e148,Aptenodytes_patagonicus,aves,-0.5100703366133073,0.037037037037037035\np682,e149,Aptenodytes_patagonicus,aves,0.37000947484480917,0.03571428571428571\np682,e150,Aptenodytes_patagonicus,aves,0.5901451598411885,0.037037037037037035\np72,e151,Luscinia_svecica,aves,-0.22754764578999392,0.08333333333333333\np72,e152,Luscinia_svecica,aves,0.0010000003333335333,0.08333333333333333\np72,e153,Luscinia_svecica,aves,0.1738299582921872,0.08333333333333333\np72,e154,Luscinia_svecica,aves,0.13073985002887845,0.041666666666666664\np72,e155,Luscinia_svecica,aves,-0.14092557607049389,0.041666666666666664\np72,e156,Luscinia_svecica,aves,0.09024418785614682,0.041666666666666664\np742,e157,Tachycineta_bicolor,aves,0.6183813135744636,0.09090909090909091\np742,e158,Tachycineta_bicolor,aves,0.11044691579009715,0.09090909090909091\np923,e159,Cosmophasis_umbratica,arachnida,-0.10033534773107558,0.047619047619047616\np923,e160,Cosmophasis_umbratica,arachnida,-0.10033534773107558,0.05\np923,e161,Cosmophasis_umbratica,arachnida,0.14092557607049389,0.045454545454545456\np923,e162,Cosmophasis_umbratica,arachnida,0.07011467065432513,0.045454545454545456\np923,e163,Cosmophasis_umbratica,arachnida,1.2933446720489712,0.14285714285714285\np923,e164,Cosmophasis_umbratica,arachnida,0.16138669613152554,0.14285714285714285\np923,e165,Cosmophasis_umbratica,arachnida,0.04002135383676821,0.14285714285714285\np923,e166,Cosmophasis_umbratica,arachnida,0.28768207245178096,0.14285714285714285\np94,e167,Hirundo_rustica,aves,-0.02900813377136235,0.01282051282051282\np94,e168,Hirundo_rustica,aves,0.022003550364416202,0.01282051282051282\np94,e169,Hirundo_rustica,aves,-0.06408759671199883,0.01282051282051282\np94,e170,Hirundo_rustica,aves,-0.2173595895951185,0.014084507042253521\np94,e171,Hirundo_rustica,aves,-0.16755048227584546,0.014084507042253521\np94,e172,Hirundo_rustica,aves,-0.15216361120526764,0.014084507042253521\np94,e173,Hirundo_rustica,aves,-0.030109095245075306,0.02127659574468085\np94,e174,Hirundo_rustica,aves,-0.2818322280156959,0.02127659574468085\np94,e175,Hirundo_rustica,aves,0.061678092839366025,0.02127659574468085\np94,e176,Hirundo_rustica,aves,-0.18632674660710885,0.023255813953488372\np94,e177,Hirundo_rustica,aves,-0.16159195739093554,0.023255813953488372\np94,e178,Hirundo_rustica,aves,0.03831874379548608,0.023255813953488372\np94,e179,Hirundo_rustica,aves,0.024604964114574846,0.02127659574468085\np94,e180,Hirundo_rustica,aves,-0.024404843991802483,0.02127659574468085\np999,e181,Lacerta_viridis,reptilia,-0.17166666350057913,0.015625\np999,e182,Lacerta_viridis,reptilia,0.25541281188299536,0.015625\np999,e183,Lacerta_viridis,reptilia,0.0010000003333335333,0.015625\np999,e184,Lacerta_viridis,reptilia,0.0010000003333335333,0.015625\np519,e185,Poecile_atricapillus,aves,0.3711532082590144,0.058823529411764705\np519,e186,Poecile_atricapillus,aves,0.4985804204208512,0.058823529411764705","terms":"study_id, species","mods":"","known":""},"assink":{"text":"study,esid,yearc,yi,vi\n1,1,4.5,0.9066,0.074\n1,2,4.5,0.4295,0.0398\n1,3,4.5,0.2679,0.0481\n1,4,4.5,0.2078,0.0239\n1,5,4.5,0.0526,0.0331\n1,6,4.5,-0.0507,0.0886\n2,1,1.5,0.5117,0.0115\n2,2,1.5,0.4738,0.0076\n2,3,1.5,0.3544,0.0065\n3,1,-8.5,2.2844,0.3325\n3,2,-8.5,2.1771,0.3073\n3,3,-8.5,1.7777,0.2697\n3,4,-8.5,1.548,0.4533\n3,5,-6.5,1.4855,0.1167\n3,6,-6.5,1.4836,0.1706\n3,7,-8.5,1.2777,0.1538\n3,8,-8.5,1.0311,0.3132\n3,9,-6.5,0.9409,0.1487\n3,10,-6.5,0.6263,0.2139\n4,1,-7.5,-0.0447,0.0331\n5,1,-11.5,1.549,0.1384\n6,1,5.5,0.7516,0.0477\n6,2,5.5,0.3979,0.0449\n6,3,5.5,0.2062,0.3533\n6,4,5.5,-0.2927,0.0758\n6,5,5.5,-0.5067,0.0314\n7,1,3.5,1.7083,0.0729\n7,2,3.5,0.8003,0.0815\n7,3,3.5,0.7268,0.1394\n7,4,3.5,0.6569,0.0943\n7,5,3.5,0.5569,0.1355\n7,6,3.5,0.3504,0.0763\n8,1,1.5,0.3695,0.0199\n9,1,5.5,0.1048,0.0331\n9,2,5.5,0.1748,0.0346\n10,1,4.5,0.4549,0.0278\n10,2,4.5,0.3161,0.0185\n10,3,4.5,0.0826,0.0328\n10,4,4.5,0.0221,0.0612\n10,5,4.5,-0.0199,0.0127\n11,1,-6.5,2.358,0.1226\n11,2,-6.5,2.358,0.1226\n11,3,-6.5,2.3157,0.2416\n11,4,-6.5,2.0765,0.0844\n11,5,-6.5,2.0034,0.078\n11,6,-6.5,1.7716,0.0723\n11,7,-6.5,1.4918,0.0701\n11,8,-6.5,1.4476,0.0422\n11,9,-6.5,1.2897,0.0663\n11,10,-6.5,1.2637,0.0935\n11,11,-6.5,1.2423,0.0392\n11,12,-6.5,1.1769,0.0387\n11,13,-6.5,1.076,0.0391\n11,14,-6.5,1.0653,0.038\n11,15,-6.5,1.0379,0.1651\n11,16,-6.5,1.0101,0.0586\n11,17,-6.5,1.0087,0.0386\n11,18,-6.5,0.8765,0.0893\n11,19,-6.5,0.8615,0.1591\n11,20,-6.5,0.8531,0.035\n11,21,-6.5,0.6999,0.0353\n11,22,-6.5,0.6947,0.0353\n12,1,4.5,0.2994,0.0041\n12,2,4.5,0.2992,0.0042\n12,3,4.5,0.2989,0.0041\n12,4,4.5,0.291,0.0042\n12,5,4.5,0.217,0.0041\n13,1,-3.5,0.3874,0.0138\n13,2,-3.5,0.2178,0.0137\n14,1,-1.5,0.4571,0.01\n14,2,-1.5,0.1947,0.0059\n14,3,-1.5,0.0239,0.0025\n14,4,-1.5,-0.0575,0.0032\n14,5,-1.5,-0.119,0.0789\n14,6,-1.5,-0.2945,0.0179\n15,1,-13.5,0.713,0.1537\n15,2,-13.5,0.399,0.2334\n15,3,-13.5,-0.7645,0.1674\n16,1,2.5,0.7156,0.0914\n16,2,2.5,0.7067,0.0875\n16,3,2.5,0.6475,0.033\n16,4,2.5,0.6428,0.0861\n16,5,2.5,0.6271,0.04\n16,6,2.5,0.6238,0.068\n16,7,2.5,0.6025,0.1287\n16,8,2.5,0.5763,0.0332\n16,9,2.5,0.5171,0.0517\n16,10,2.5,-0.3797,0.039\n16,11,2.5,-0.4228,0.0664\n16,12,2.5,-0.4245,0.0809\n16,13,2.5,-0.4671,0.0667\n16,14,2.5,-0.523,0.0988\n16,15,2.5,-0.5675,0.034\n16,16,2.5,-0.7586,0.0437\n17,1,5.5,0.3453,0.034\n17,2,5.5,0.1221,0.0158\n17,3,5.5,0.0906,0.0107\n17,4,5.5,0.004,0.0208\n17,5,5.5,-0.0207,0.0123\n17,6,5.5,-0.066,0.01","terms":"study/esid","mods":"yearc","known":""},"crossed":{"text":"rater,site,dose,yi,vi\nR1,S1,1,0.6699,0.0988\nR2,S1,2,0.7495,0.0926\nR3,S1,4,0.836,0.0734\nR4,S1,1,0.5506,0.0949\nR5,S1,2,-0.1935,0.0222\nR6,S1,4,0.0642,0.0512\nR1,S2,1,0.642,0.0479\nR2,S2,2,0.5572,0.0226\nR3,S2,4,0.779,0.0404\nR4,S2,1,0.5464,0.0936\nR5,S2,2,0.3044,0.0666\nR6,S2,4,0.521,0.051\nR1,S3,1,0.6719,0.0603\nR2,S3,2,0.5423,0.0756\nR3,S3,4,0.5055,0.0911\nR4,S3,1,0.2477,0.0498\nR5,S3,2,0.2542,0.0297\nR6,S3,4,-0.0008,0.0312\nR1,S4,1,0.2482,0.0642\nR2,S4,2,0.3734,0.1152\nR3,S4,4,0.2482,0.025\nR4,S4,1,0.3887,0.1086\nR5,S4,2,-0.1695,0.0226\nR6,S4,4,-0.2761,0.0618\nR1,S5,1,0.2242,0.095\nR2,S5,2,0.4275,0.0519\nR3,S5,4,0.7628,0.0459\nR4,S5,1,0.3186,0.0303\nR5,S5,2,0.5225,0.1086\nR6,S5,4,-0.0538,0.0854","terms":"rater, site","mods":"dose","known":""},"known":{"text":"species,species2,yi,vi\nsp1,sp1,0.241,0.0569\nsp1,sp1,0.4561,0.0643\nsp1,sp1,-0.1659,0.0298\nsp2,sp2,0.4014,0.0602\nsp2,sp2,0.4593,0.0783\nsp3,sp3,0.5945,0.0303\nsp3,sp3,-0.4538,0.0826\nsp3,sp3,-0.3068,0.0321\nsp3,sp3,0.0611,0.0684\nsp4,sp4,0.1791,0.0859\nsp4,sp4,0.1028,0.0339\nsp4,sp4,-0.0824,0.0497\nsp5,sp5,0.3181,0.0371\nsp5,sp5,0.3616,0.0328\nsp6,sp6,0.6991,0.0214\nsp6,sp6,1.3432,0.0966\nsp6,sp6,0.2637,0.0776\nsp6,sp6,1.1905,0.0579\nsp7,sp7,-0.1803,0.0573\nsp7,sp7,0.1922,0.0932\nsp7,sp7,0.4112,0.0415\nsp8,sp8,0.6788,0.0707\nsp8,sp8,0.5259,0.0237\nsp9,sp9,0.4325,0.0493\nsp9,sp9,-0.0162,0.0227\nsp9,sp9,-0.058,0.0227\nsp9,sp9,0.0907,0.0887\nsp10,sp10,0.5598,0.023\nsp10,sp10,-0.0661,0.0595\nsp10,sp10,0.5195,0.0739\nsp11,sp11,-0.07,0.0284\nsp11,sp11,-0.7425,0.0647\nsp12,sp12,0.0366,0.0698\nsp12,sp12,-0.035,0.0469\nsp12,sp12,-0.2861,0.0451\nsp12,sp12,0.0959,0.0457\nsp13,sp13,0.5713,0.0614\nsp13,sp13,0.5249,0.072\nsp13,sp13,-0.0922,0.0522\nsp14,sp14,0.1308,0.0266\nsp14,sp14,0.334,0.0294\nsp15,sp15,-0.0628,0.0528\nsp15,sp15,0.3146,0.0996\nsp15,sp15,-0.0098,0.0393\nsp15,sp15,0.334,0.0567\nsp16,sp16,0.302,0.0747\nsp16,sp16,0.3747,0.0587\nsp16,sp16,0.1494,0.0458\nsp17,sp17,-0.2804,0.0348\nsp17,sp17,-0.1497,0.0989\nsp18,sp18,0.3135,0.0574\nsp18,sp18,-0.4633,0.0863\nsp18,sp18,0.5544,0.0507\nsp18,sp18,0.1732,0.0381\nsp19,sp19,0.1752,0.0641\nsp19,sp19,0.2455,0.0893\nsp19,sp19,-0.0515,0.0304\nsp20,sp20,0.5222,0.0513\nsp20,sp20,0.3701,0.038\nsp21,sp21,0.3959,0.0583\nsp21,sp21,0.9649,0.0857\nsp21,sp21,0.5188,0.0633\nsp21,sp21,0.4801,0.0369\nsp22,sp22,0.6229,0.0573\nsp22,sp22,0.6202,0.0993\nsp22,sp22,0.4405,0.0491\nsp23,sp23,-0.0264,0.0305\nsp23,sp23,0.3926,0.0569\nsp24,sp24,0.1587,0.0239\nsp24,sp24,-0.0969,0.0994\nsp24,sp24,0.264,0.0274\nsp24,sp24,-0.2956,0.087","terms":"species, species2","mods":"","known":"species\n,sp1,sp2,sp3,sp4,sp5,sp6,sp7,sp8,sp9,sp10,sp11,sp12,sp13,sp14,sp15,sp16,sp17,sp18,sp19,sp20,sp21,sp22,sp23,sp24\nsp1,1,0.6,0.6,0.6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\nsp2,0.6,1,0.6,0.6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\nsp3,0.6,0.6,1,0.6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\nsp4,0.6,0.6,0.6,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\nsp5,0,0,0,0,1,0.6,0.6,0.6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\nsp6,0,0,0,0,0.6,1,0.6,0.6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\nsp7,0,0,0,0,0.6,0.6,1,0.6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\nsp8,0,0,0,0,0.6,0.6,0.6,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\nsp9,0,0,0,0,0,0,0,0,1,0.6,0.6,0.6,0,0,0,0,0,0,0,0,0,0,0,0\nsp10,0,0,0,0,0,0,0,0,0.6,1,0.6,0.6,0,0,0,0,0,0,0,0,0,0,0,0\nsp11,0,0,0,0,0,0,0,0,0.6,0.6,1,0.6,0,0,0,0,0,0,0,0,0,0,0,0\nsp12,0,0,0,0,0,0,0,0,0.6,0.6,0.6,1,0,0,0,0,0,0,0,0,0,0,0,0\nsp13,0,0,0,0,0,0,0,0,0,0,0,0,1,0.6,0.6,0.6,0,0,0,0,0,0,0,0\nsp14,0,0,0,0,0,0,0,0,0,0,0,0,0.6,1,0.6,0.6,0,0,0,0,0,0,0,0\nsp15,0,0,0,0,0,0,0,0,0,0,0,0,0.6,0.6,1,0.6,0,0,0,0,0,0,0,0\nsp16,0,0,0,0,0,0,0,0,0,0,0,0,0.6,0.6,0.6,1,0,0,0,0,0,0,0,0\nsp17,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0.6,0.6,0.6,0,0,0,0\nsp18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.6,1,0.6,0.6,0,0,0,0\nsp19,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.6,0.6,1,0.6,0,0,0,0\nsp20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.6,0.6,0.6,1,0,0,0,0\nsp21,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0.6,0.6,0.6\nsp22,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.6,1,0.6,0.6\nsp23,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.6,0.6,1,0.6\nsp24,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.6,0.6,0.6,1"}};
+    var SPEC = { allowExtra: true, headerRequired: true, columns: [
+      { key: "yi", names: ["y", "es", "effect", "effect_size", "te", "d", "g", "smd", "zr"], type: "number" },
+      { key: "vi", names: ["v", "var", "variance", "sampling_variance"], type: "number", required: false },
+      { key: "sei", names: ["se", "sete", "std_error", "standard_error"], type: "number", required: false }] };
+    var last = null;
+    function list(id) { return $(id).value.split(",").map(function (s) { return s.trim(); }).filter(function (s) { return s !== ""; }); }
+
+    // Known correlation matrices: blocks separated by an empty line; name, header with the level names, one line per level.
+    function parseKnown(text) {
+      var R = {}, issues = [], blocks = String(text || "").replace(/\r/g, "").split(/\n\s*\n/).map(function (b) { return b.split("\n").filter(function (l) { return l.trim() !== ""; }); }).filter(function (b) { return b.length; });
+      blocks.forEach(function (b) {
+        var name = b[0].trim();
+        if (b.length < 3) { issues.push('Known correlations "' + name + '": give the column name, a header line with the level names and one line per level'); return; }
+        var delim = b[1].indexOf("\t") >= 0 ? "\t" : b[1].indexOf(";") >= 0 ? ";" : ",", head = K.splitLine(b[1], delim);
+        if (!head) { issues.push('Known correlations "' + name + '": the header line has an unclosed quote'); return; }
+        var rowLabels = head.length && head[0] === "";
+        if (rowLabels) head = head.slice(1);
+        head = head.map(function (h) { return h.trim(); });
+        var m = head.length, mat = [];
+        for (var i = 2; i < b.length; i++) {
+          var f = K.splitLine(b[i], delim);
+          if (!f) { issues.push('Known correlations "' + name + '", line ' + (i + 1) + ": unclosed quote"); return; }
+          if (rowLabels && f.length !== m + 1) { issues.push('Known correlations "' + name + '", line ' + (i + 1) + ": expected a row label and " + m + " values"); return; }
+          if (f.length === m + 1) { if (f[0].trim() !== head[i - 2]) issues.push('Known correlations "' + name + '": row ' + (i - 1) + " is named " + f[0].trim() + " but the header names column " + (i - 1) + " " + head[i - 2]); f = f.slice(1); }
+          if (f.length !== m) { issues.push('Known correlations "' + name + '", line ' + (i + 1) + ": " + f.length + " values for " + m + " levels"); return; }
+          var row = f.map(function (x) { return K.parseNumber(x, delim !== ","); });
+          if (row.some(function (x) { return x == null; })) { issues.push('Known correlations "' + name + '", line ' + (i + 1) + ": a value is not a number"); return; }
+          mat.push(row);
+        }
+        if (mat.length !== m) { issues.push('Known correlations "' + name + '": ' + m + " levels in the header but " + mat.length + " rows"); return; }
+        if (R[name]) { issues.push('Known correlations: "' + name + '" is given twice'); return; }
+        R[name] = { labels: head, matrix: mat };
+      });
+      return { R: R, issues: issues };
+    }
+
+    function readInputs() {
+      var known = {}, t = K.parseTable($("f-data").value, SPEC), issues = t.issues.slice(), yi = [], vi = [], columns = {}, mods = {}, terms = list("f-terms"), modNames = list("f-mods");
+      var header = t.header || [], names = t.extraNames || [], lower = {};
+      names.forEach(function (nm) { lower[nm.trim().toLowerCase()] = nm; });
+      var find = function (nm) { return names.indexOf(nm) >= 0 ? nm : lower[nm.toLowerCase()]; };
+      if (!issues.length) {
+        var hasV = t.rows.some(function (r) { return r.values.vi != null; }), hasS = t.rows.some(function (r) { return r.values.sei != null; });
+        if (!hasV && !hasS) issues.push('the table needs a "vi" (sampling variance) or "sei" (standard error) column');
+        if (hasV && hasS) issues.push('the table has both "vi" and "sei": keep one of them');
+        t.rows.forEach(function (r) {
+          var v = r.values.vi != null ? r.values.vi : (r.values.sei != null ? r.values.sei * r.values.sei : null);
+          if (v == null) issues.push("line " + r.line + ": no sampling variance");
+          else if (!(v > 0)) issues.push("line " + r.line + ": the sampling variance must be greater than 0");
+          yi.push(r.values.yi); vi.push(v);
+        });
+        if (!terms.length) issues.push("Random effects: name at least one column (for example " + (names[0] || "study") + ")");
+        var used = {}, cols;
+        try { cols = G.expandTerms(terms); } catch (e) { issues.push("Random effects: " + e.message); cols = []; }
+        cols.forEach(function (tm) { tm.cols.forEach(function (c) { used[c] = true; }); });
+        var rename = {};
+        Object.keys(used).forEach(function (c) {
+          var real = find(c);
+          if (!real) { issues.push('Random effects: there is no column "' + c + '" (columns: ' + (names.join(", ") || "none besides yi and vi") + ")"); return; }
+          rename[c] = real; columns[c] = t.rows.map(function (r) { return r.extra[real] == null ? "" : String(r.extra[real]).trim(); });
+          columns[c].forEach(function (val, i) { if (val === "") issues.push("line " + t.rows[i].line + ': column "' + real + '" is empty'); });
+        });
+        modNames.forEach(function (m) {
+          var real = find(m);
+          if (!real) { issues.push('Moderators: there is no column "' + m + '"'); return; }
+          mods[m] = t.rows.map(function (r) {
+            var val = K.parseNumber(r.extra[real] == null ? "" : r.extra[real], t.delimiter !== ",");
+            if (val == null) issues.push("line " + r.line + ': "' + r.extra[real] + '" is not a number (moderator ' + real + ")");
+            return val;
+          });
+        });
+        var kn = parseKnown($("f-known").value); known = kn.R; kn.issues.forEach(function (m) { issues.push(m); });
+        var expandedNames = cols.map(function (tm) { return tm.name; });
+        Object.keys(known).forEach(function (nm) { if (expandedNames.indexOf(nm) < 0) issues.push('Known correlations "' + nm + '" is not one of the Random effects terms (' + expandedNames.join(", ") + ")"); });
+        if (yi.length > 2000) issues.push(yi.length + " rows: this page fits the model with dense matrices and stops at 2,000 rows");
+      }
+      return { issues: issues, notes: t.notes.filter(function (n) { return !/is not used/.test(n); }),
+        input: { yi: yi, vi: vi, columns: columns, terms: terms, R: Object.keys(known).length ? known : null, mods: modNames.length ? mods : null, method: $("f-method").value, test: $("f-test").value, level: +$("f-level").value, profile: $("f-profile").value === "yes" } };
+    }
+
+    function clearOutputs(msg) {
+      $("components").innerHTML = '<p class="hint">' + (msg || "Shown after the analysis runs.") + "</p>"; $("plot").innerHTML = "";
+      ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; });
+      last = null; window.__almCrossedMa = null;
+    }
+
+    // One horizontal bar: share of the total variance by source. Direct labels; a table below carries the numbers.
+    function sharePlot(fit) {
+      var parts = fit.terms.map(function (t) { return { name: t.name, share: t.I2 }; });
+      parts.push({ name: "sampling error", share: 100 - fit.I2total });
+      var W = 720, left = 10, right = 10, barY = 34, barH = 30, H = 78 + parts.length * 20, x = left, wTot = W - left - right;
+      var dash = ["", "6 3", "2 3", "8 3 2 3", "1 4", "10 4"], s = '<svg viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-labelledby="plot-title plot-desc">';
+      s += '<title id="plot-title">Share of the total variance by source</title><desc id="plot-desc">' + K.esc(parts.map(function (p) { return p.name + " " + p.share.toFixed(1) + "%"; }).join("; ")) + ".</desc>";
+      s += '<text x="' + left + '" y="18" font-size="12" font-weight="600">Share of the total variance (typical sampling variance ' + K.fmt(fit.typicalVariance, 4) + ")</text>";
+      parts.forEach(function (p, i) {
+        var w = wTot * p.share / 100, last = i === parts.length - 1;
+        s += '<rect x="' + x + '" y="' + barY + '" width="' + Math.max(w, 0) + '" height="' + barH + '" fill="currentColor" fill-opacity="' + (last ? 0.08 : Math.max(0.25, 0.8 - 0.2 * i)) + '" stroke="currentColor" stroke-width="1"' + (dash[i % 6] && !last ? ' stroke-dasharray="' + dash[i % 6] + '"' : "") + "/>";
+        s += '<rect x="' + left + '" y="' + (barY + barH + 14 + i * 20) + '" width="14" height="12" fill="currentColor" fill-opacity="' + (last ? 0.08 : Math.max(0.25, 0.8 - 0.2 * i)) + '" stroke="currentColor"/>';
+        s += '<text x="' + (left + 22) + '" y="' + (barY + barH + 25 + i * 20) + '" font-size="12">' + K.esc(p.name) + ": " + p.share.toFixed(1) + "%</text>";
+        x += w;
+      });
+      return s + "</svg>";
+    }
+
+    function runOnce() {
+      var inp = readInputs();
+      $("input-issues").innerHTML = "";
+      if (inp.issues.length) {
+        $("input-issues").innerHTML = '<div class="msg err"><strong>Not analysed.</strong> Nothing is left out silently, so fix these first:<ul>' + inp.issues.slice(0, 12).map(function (m) { return "<li>" + K.esc(m) + "</li>"; }).join("") + (inp.issues.length > 12 ? "<li>… and " + (inp.issues.length - 12) + " more</li>" : "") + "</ul></div>";
+        $("result").innerHTML = '<p class="msg err">No result: the input has problems (listed under the data box).</p>'; clearOutputs("No result."); return false;
+      }
+      var fit;
+      try { fit = G.fit(inp.input); }
+      catch (e) { $("result").innerHTML = '<p class="msg err">No result: ' + K.esc(e.message) + "</p>"; clearOutputs("No result."); return false; }
+      var pct = Math.round(fit.level * 100) + "%", h = "", stat = fit.test === "t" ? "t" : "z";
+      if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
+      if (!fit.converged) h += '<p class="msg err">The optimiser did not reach a gradient below 1e-10. Treat the numbers with caution.</p>';
+      h += "<p><strong>" + fit.k + " effect sizes</strong>, " + fit.terms.length + " variance component" + (fit.terms.length === 1 ? "" : "s") + ", " + fit.method + (fit.test === "t" ? ", t distribution with " + fit.ddf + " df" : "") + ".</p>";
+      h += K.table(fit.p === 1 ? "Pooled effect, " + pct + " confidence interval" : "Model coefficients, " + pct + " confidence intervals", ["Coefficient", "Estimate", "SE", stat, "p-value", pct + " CI"],
+        fit.beta.map(function (b, i) { return [fit.names[i] === "intercept" ? (fit.p === 1 ? "Pooled effect" : "Intercept") : fit.names[i], K.fmt(b, 4), K.fmt(fit.se[i], 4), K.fmt(fit.statistic[i], 4), K.fmtP(fit.pval[i]), K.fmt(fit.lower[i], 4) + " to " + K.fmt(fit.upper[i], 4)]; }), { id: "tbl-main" });
+      if (fit.prediction) h += '<p id="pred">' + pct + " prediction interval for the effect in a new setting (a new level of every grouping): " + K.fmt(fit.prediction.lower, 4) + " to " + K.fmt(fit.prediction.upper, 4) + ".</p>";
+      var tests = [["Residual heterogeneity (Q)", K.fmt(fit.QE.statistic, 5), String(fit.QE.df), K.fmtP(fit.QE.p)]];
+      if (fit.QM) tests.push(["Moderators (" + (fit.test === "t" ? "F" : "Wald chi-square") + ")", K.fmt(fit.QM.statistic, 5), fit.test === "t" ? fit.QM.df + ", " + fit.QM.df2 : String(fit.QM.df), K.fmtP(fit.QM.p)]);
+      h += K.table("Tests", ["Test", "Statistic", "df", "p-value"], tests, { id: "tbl-tests" });
+      h += '<p class="hint" id="fitstats">Log-likelihood ' + K.fmt(fit.logLik, 7) + " (" + fit.method + "); AIC " + K.fmt(fit.AIC, 6) + "; BIC " + K.fmt(fit.BIC, 6) + "; AICc " + K.fmt(fit.AICc, 6) + ".</p>";
+      $("result").innerHTML = h;
+
+      var v0 = function (v) { return v <= 0 ? "0" : K.fmt(v, 4); };
+      var head = ["Grouping", "Levels", "Variance σ²", "SD σ", "Share of variance"], hasCI = fit.terms[0].upper != null;
+      if (hasCI) head.splice(3, 0, pct + " CI for σ² (profile)");
+      var body = fit.terms.map(function (t) {
+        var r = [t.name + (t.knownCorrelation ? " (known correlations)" : ""), String(t.levels), v0(t.sigma2) + (t.onBoundary ? " (boundary)" : ""), v0(t.sigma), t.I2.toFixed(1) + "%"];
+        if (hasCI) r.splice(3, 0, v0(t.lower) + " to " + K.fmt(t.upper, 4));
+        return r;
+      });
+      var tot = ["All groupings together", "", "", "", fit.I2total.toFixed(1) + "%"]; if (hasCI) tot.splice(3, 0, "");
+      body.push(tot);
+      var c = K.table("Variance components", head, body, { id: "tbl-comp" });
+      if (fit.terms.some(function (t) { return t.onBoundary; })) c += '<p class="hint">A variance on the boundary is estimated as exactly zero: the data show no variation between the levels of that grouping beyond what the other terms explain.</p>';
+      $("components").innerHTML = c; $("plot").innerHTML = sharePlot(fit);
+
+      last = { input: inp.input, fit: fit };
+      window.__almCrossedMa = last;
+      ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
+      return true;
+    }
+
+    function csv() {
+      var f = last.fit, rows = [["section", "name", "estimate", "se", "statistic", "p_value", "lower", "upper", "levels", "share_percent"]];
+      f.beta.forEach(function (b, i) { rows.push(["coefficient", f.names[i], b, f.se[i], f.statistic[i], f.pval[i], f.lower[i], f.upper[i], "", ""]); });
+      if (f.prediction) rows.push(["prediction interval", "new setting", "", "", "", "", f.prediction.lower, f.prediction.upper, "", ""]);
+      f.terms.forEach(function (t) { rows.push(["variance component", t.name, t.sigma2, "", "", "", t.lower == null ? "" : t.lower, t.upper == null ? "" : t.upper, t.levels, t.I2]); });
+      rows.push(["variance component", "all groupings", f.terms.reduce(function (a, t) { return a + t.effectiveVariance; }, 0), "", "", "", "", "", "", f.I2total]);
+      rows.push(["test", "residual heterogeneity Q (df " + f.QE.df + ")", "", "", f.QE.statistic, f.QE.p, "", "", "", ""]);
+      if (f.QM) rows.push(["test", "moderators (df " + f.QM.df + (f.QM.df2 ? ", " + f.QM.df2 : "") + ")", "", "", f.QM.statistic, f.QM.p, "", "", "", ""]);
+      [["logLik", f.logLik], ["AIC", f.AIC], ["BIC", f.BIC], ["AICc", f.AICc], ["typical sampling variance", f.typicalVariance]].forEach(function (r) { rows.push(["fit", r[0], r[1], "", "", "", "", "", "", ""]); });
+      rows.push(["fit", "method", f.method, "", "", "", "", "", "", ""]);
+      return K.toCSV(rows.map(function (r) { return r.map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }); }));
+    }
+
+    function rVar(nm) { return "R_" + String(nm).replace(/[^A-Za-z0-9._]/g, "."); }   // a syntactically safe R object name for a known matrix
+    function rName(s) { return /^[A-Za-z.][A-Za-z0-9._]*$/.test(s) ? s : "`" + s.replace(/`/g, "") + "`"; }
+    function rScript() {
+      var f = last.fit, inp = last.input, L = ["# Meta-analysis with several random-intercept terms, as run on the allmeta page", "# 'Crossed and multilevel random effects' (crossed-ma). Needs the R package metafor.", "library(metafor)", "", "dat <- data.frame("];
+      L.push("  yi = " + K.rVec(inp.yi) + ",", "  vi = " + K.rVec(inp.vi) + ",");
+      Object.keys(inp.columns).forEach(function (c) { L.push("  " + rName(c) + " = " + K.rStrVec(inp.columns[c]) + ","); });
+      if (inp.mods) Object.keys(inp.mods).forEach(function (m) { L.push("  " + rName(m) + " = " + K.rVec(inp.mods[m]) + ","); });
+      L.push("  stringsAsFactors = FALSE, check.names = FALSE)", "");
+      var rnd = inp.terms.map(function (t) {
+        return "~ 1 | " + t.split("/").map(function (part) { var cs = part.split(":").map(function (x) { return rName(x.trim()); }); return cs.length > 1 ? "interaction(" + cs.join(", ") + ")" : cs[0]; }).join("/");
+      });
+      var known = inp.R ? Object.keys(inp.R) : [], matrixNames = Object.create(null), usedNames = Object.create(null);
+      known.forEach(function (nm) {
+        var base = rVar(nm), name = base, suffix = 2;
+        while (usedNames[name]) name = base + "." + suffix++;
+        usedNames[name] = true; matrixNames[nm] = name;
+      });
+      known.forEach(function (nm) {
+        var M = inp.R[nm], name = matrixNames[nm];
+        L.push("# known correlation matrix for " + nm + (name !== "R_" + nm ? " (R object " + name + ")" : ""), name + " <- matrix(" + K.rVec([].concat.apply([], M.matrix.map(function (r) { return r; }))) + ", nrow = " + M.labels.length + ", byrow = TRUE,", "  dimnames = list(" + K.rStrVec(M.labels) + ", " + K.rStrVec(M.labels) + "))");
+      });
+      if (known.length) L.push("");
+      L.push("res <- rma.mv(yi, vi," + (inp.mods ? " mods = ~ " + Object.keys(inp.mods).map(rName).join(" + ") + "," : ""), "  random = list(" + rnd.join(", ") + ")," + (known.length ? " R = list(" + known.map(function (nm) { return rName(nm) + " = " + matrixNames[nm]; }).join(", ") + '), Rscale = "none",' : ""),
+        '  data = dat, method = "' + f.method + '", test = "' + f.test + '", level = ' + f.level * 100 + ")", "print(res)");
+      L.push("# Average the known-matrix diagonal over observed rows, including repeated groups.",
+        "effective_variance <- res$sigma2 * c(" + f.terms.map(function (t) {
+          if (!t.knownCorrelation) return "1";
+          var name = matrixNames[t.name];
+          return "mean(diag(" + name + ")[match(as.character(dat$" + rName(t.columns[0]) + "), rownames(" + name + "))])";
+        }).join(", ") + ")");
+      if (f.p === 1) {
+        if (!known.length) L.push("predict(res)");
+        else L.push("# Page prediction interval: use row-averaged random-effect variances.",
+          "prediction <- predict(res)",
+          'critical <- if (res$test == "t") qt(1 - res$level / 2, df = res$k - res$p) else qnorm(1 - res$level / 2)',
+          "prediction_se <- sqrt(prediction$se^2 + sum(effective_variance))",
+          "prediction$pi.lb <- prediction$cr.lb <- prediction$pred - critical * prediction_se",
+          "prediction$pi.ub <- prediction$cr.ub <- prediction$pred + critical * prediction_se",
+          "print(prediction)");
+      }
+      L.push("confint(res)   # profile-likelihood intervals of the variance components", "",
+        "# Page result: " + f.names.map(function (n, i) { return n + " " + f.beta[i] + " (SE " + f.se[i] + ")"; }).join("; "),
+        "# Variance components: " + f.terms.map(function (t) { return t.name + " " + t.sigma2; }).join("; "),
+        "# Known-matrix fits compare deterministic starts and zero-boundary solutions.",
+        "# Convergence is local, not a global-maximum guarantee. R can reach a different optimum;",
+        "# compare convergence and log-likelihoods before interpreting differences or profile intervals.", "",
+        "# Share of variance by grouping (multilevel I2):",
+        "W <- diag(1 / dat$vi); X <- model.matrix(res)", "P <- W - W %*% X %*% solve(t(X) %*% W %*% X) %*% t(X) %*% W",
+        "100 * effective_variance / (sum(effective_variance) + (res$k - res$p) / sum(diag(P)))");
+      return L.join("\n") + "\n";
+    }
+
+    var run = window.alm.analysisLifecycle(runOnce, function (ok) { return ok === true; }, "#f-data, #f-terms, #f-mods, #f-known, #f-method, #f-test, #f-level, #f-profile");
+    $("btn-run").addEventListener("click", run);
+    $("f-example").addEventListener("change", function () { var v = this.value; if (!v) return; $("f-data").value = EX[v].text; $("f-terms").value = EX[v].terms; $("f-mods").value = EX[v].mods; $("f-known").value = EX[v].known || ""; this.value = ""; run(); });
+    $("btn-csv").addEventListener("click", function () { if (last) K.download("crossed-ma-results.csv", csv(), "text/csv;charset=utf-8"); });
+    $("btn-r").addEventListener("click", function () { if (last) K.download("crossed-ma-metafor.R", rScript(), "text/plain;charset=utf-8"); });
+    $("btn-json").addEventListener("click", function () { if (last) K.download("crossed-ma-results.json", JSON.stringify({ page: "crossed-ma", input: last.input, result: last.fit }, null, 2), "application/json"); });
+    ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest("[aria-label=Inputs]") && last) ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); }, true); });
+    window.__almCrossedMaExports = { csv: csv, rScript: rScript };
+    if (!$("f-data").value.trim()) { $("f-data").value = EX.konst.text; $("f-terms").value = EX.konst.terms; $("f-mods").value = EX.konst.mods; $("f-known").value = ""; run(); }
+  })();
+  </script>
+<script src="../hub/shared/a11y-landmarks.js"></script>
+</body>
+</html>

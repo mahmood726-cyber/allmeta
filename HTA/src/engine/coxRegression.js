@@ -294,21 +294,27 @@ class CoxRegressionEngine {
             for (let j = 0; j < p * p; j++) S2[i][j] = cumS2[j];
         }
 
+        // Breslow: every event at a tied time has the same risk set, everyone with time >= t. The data are
+        // sorted by time, so that risk set starts at the first row with this time (it used to start at the
+        // event's own row, which dropped the tied events sorted before it).
+        let first = 0;
         for (let i = 0; i < n; i++) {
+            if (i > 0 && times[i] !== times[i - 1]) first = i;
             if (events[i] !== 1) continue;
+            const r = first;
             const xb = this._dot(X[i], beta);
-            ll += xb - Math.log(S0[i] + this.EPSILON);
+            ll += xb - Math.log(S0[r]);
 
             for (let j = 0; j < p; j++) {
-                const xbar = S1[i][j] / (S0[i] + this.EPSILON);
+                const xbar = S1[r][j] / S0[r];
                 score[j] += X[i][j] - xbar;
             }
 
             for (let j = 0; j < p; j++) {
                 for (let k = 0; k < p; k++) {
-                    const s2 = S2[i][j * p + k] / (S0[i] + this.EPSILON);
-                    const s1j = S1[i][j] / (S0[i] + this.EPSILON);
-                    const s1k = S1[i][k] / (S0[i] + this.EPSILON);
+                    const s2 = S2[r][j * p + k] / S0[r];
+                    const s1j = S1[r][j] / S0[r];
+                    const s1k = S1[r][k] / S0[r];
                     information[j * p + k] += s2 - s1j * s1k;
                 }
             }
@@ -560,7 +566,7 @@ class CoxRegressionEngine {
      */
     aft(data, covariates, distribution = 'weibull', options = {}) {
         const {
-            maxIter = 100,
+            maxIter = 500,
             tol = 1e-8,
             confLevel = 0.95
         } = options;
@@ -588,22 +594,39 @@ class CoxRegressionEngine {
         let iterations = 0;
         let logLik = 0;
 
+        // Start the scale at the spread of the event log-times (a start at 1 can sit far from the optimum)
+        if (eventLogTimes.length > 1) {
+            const sdLog = Math.sqrt(eventLogTimes.reduce((a, v) => a + (v - params[0]) ** 2, 0) / eventLogTimes.length);
+            if (sdLog > 0) params[nPar - 1] = Math.log(sdLog);
+        }
         for (let iter = 0; iter < maxIter; iter++) {
             iterations = iter + 1;
             const { ll, gradient, hessian } = this._aftLikelihood(params, data, covariates, distribution, nPar, n);
             logLik = ll;
 
-            const invHess = this._invertMatrix(hessian.map(v => -v), nPar);
-            if (!invHess) break;
-
-            const delta = this._matVecMul(invHess, gradient, nPar);
+            // Newton step, damped (Levenberg-Marquardt): solve (-H + lam * diag(-H)) d = g and raise lam until
+            // the log-likelihood does not fall. lam = 0 is the plain Newton step, taken whenever it is uphill.
+            const negH = hessian.map(v => -v);
+            let accepted = false, trial = params, usedLam = 0;
+            for (let lam = 0, h = 0; h < 40; h++, lam = lam === 0 ? 1e-4 : lam * 10) {
+                const A = negH.slice();
+                for (let j = 0; j < nPar; j++) A[j * nPar + j] += lam * Math.max(Math.abs(negH[j * nPar + j]), 1e-8);
+                const inv = this._invertMatrix(A, nPar);
+                if (!inv) continue;
+                const delta = this._matVecMul(inv, gradient, nPar);
+                trial = params.map((v, j) => v + delta[j]);
+                const llTrial = this._aftLikelihood(trial, data, covariates, distribution, nPar, n).ll;
+                if (Number.isFinite(llTrial) && llTrial >= ll - 1e-12 * Math.abs(ll)) { accepted = true; usedLam = lam; break; }
+            }
+            if (!accepted) break;
             let maxDelta = 0;
             for (let j = 0; j < nPar; j++) {
-                params[j] += delta[j];
-                if (Math.abs(delta[j]) > maxDelta) maxDelta = Math.abs(delta[j]);
+                if (Math.abs(trial[j] - params[j]) > maxDelta) maxDelta = Math.abs(trial[j] - params[j]);
             }
+            params = trial;
+            const step = usedLam === 0 ? 1 : 0;
 
-            if (maxDelta < tol) {
+            if (maxDelta < tol && step === 1) {
                 converged = true;
                 break;
             }
@@ -623,8 +646,8 @@ class CoxRegressionEngine {
             beta: params[0],
             se: invHess ? Math.sqrt(Math.max(0, invHess[0])) : NaN,
             accelerationFactor: Math.exp(params[0]),
-            zValue: 0,
-            pValue: 1
+            zValue: (invHess && invHess[0] > 0) ? params[0] / Math.sqrt(invHess[0]) : 0,
+            pValue: (invHess && invHess[0] > 0) ? this._zToPValue(params[0] / Math.sqrt(invHess[0])) : 1
         });
 
         for (let j = 0; j < p; j++) {
@@ -699,15 +722,15 @@ class CoxRegressionEngine {
                 // Gradient w.r.t. log(sigma): -1 - dlogf/dz * z
                 gradient[nPar - 1] += -1 - dlogf_dz * z;
 
-                // Hessian (negative, for Newton)
+                // Hessian of the log-likelihood (z = (log t - mu)/sigma, dz/dbeta = -x/sigma, dz/dlog(sigma) = -z)
                 for (let j = 0; j <= p; j++) {
                     for (let k = 0; k <= p; k++) {
-                        hessian[j * nPar + k] += -d2logf_dz2 / (sigma * sigma) * xi[j] * xi[k];
+                        hessian[j * nPar + k] += d2logf_dz2 / (sigma * sigma) * xi[j] * xi[k];
                     }
-                    hessian[j * nPar + (nPar - 1)] += (-d2logf_dz2 * z - dlogf_dz) / sigma * xi[j];
-                    hessian[(nPar - 1) * nPar + j] += (-d2logf_dz2 * z - dlogf_dz) / sigma * xi[j];
+                    hessian[j * nPar + (nPar - 1)] += (d2logf_dz2 * z + dlogf_dz) / sigma * xi[j];
+                    hessian[(nPar - 1) * nPar + j] += (d2logf_dz2 * z + dlogf_dz) / sigma * xi[j];
                 }
-                hessian[(nPar - 1) * nPar + (nPar - 1)] += -d2logf_dz2 * z * z - 2 * dlogf_dz * z;
+                hessian[(nPar - 1) * nPar + (nPar - 1)] += d2logf_dz2 * z * z + dlogf_dz * z;
             } else {
                 // Censored: log S(t)
                 ll += logS;
@@ -719,12 +742,12 @@ class CoxRegressionEngine {
 
                 for (let j = 0; j <= p; j++) {
                     for (let k = 0; k <= p; k++) {
-                        hessian[j * nPar + k] += -d2logS_dz2 / (sigma * sigma) * xi[j] * xi[k];
+                        hessian[j * nPar + k] += d2logS_dz2 / (sigma * sigma) * xi[j] * xi[k];
                     }
-                    hessian[j * nPar + (nPar - 1)] += (-d2logS_dz2 * z - dlogS_dz) / sigma * xi[j];
-                    hessian[(nPar - 1) * nPar + j] += (-d2logS_dz2 * z - dlogS_dz) / sigma * xi[j];
+                    hessian[j * nPar + (nPar - 1)] += (d2logS_dz2 * z + dlogS_dz) / sigma * xi[j];
+                    hessian[(nPar - 1) * nPar + j] += (d2logS_dz2 * z + dlogS_dz) / sigma * xi[j];
                 }
-                hessian[(nPar - 1) * nPar + (nPar - 1)] += -d2logS_dz2 * z * z - 2 * dlogS_dz * z;
+                hessian[(nPar - 1) * nPar + (nPar - 1)] += d2logS_dz2 * z * z + dlogS_dz * z;
             }
         }
 
@@ -749,16 +772,18 @@ class CoxRegressionEngine {
             }
             case 'lognormal': {
                 // Standard normal
-                const phi = Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
-                const Phi = this._normalCDF(z);
-                const logf = Math.log(phi + this.EPSILON);
-                const logS = Math.log(1 - Phi + this.EPSILON);
+                // exact upper tail (the 1e-7 approximation plus a 1e-10 floor used to be here);
+                // with the hazard lam = phi/S:  d log S/dz = -lam,  d2 log S/dz2 = lam (z - lam)
+                const logf = -0.5 * z * z - 0.5 * Math.log(2 * Math.PI);
+                const S = AlmTail.pnormUpper(z);
+                const logS = Math.log(S);
                 const dlogf_dz = -z;
-                const S = 1 - Phi + this.EPSILON;
-                const dlogS_dz = -phi / S;
+                // far in the tail S underflows: there lam -> z + 1/z (Mills ratio)
+                const lam = S > 0 ? Math.exp(logf) / S : z + 1 / z;
+                const dlogS_dz = -lam;
                 const d2logf_dz2 = -1;
-                const d2logS_dz2 = -((-z * phi) * S - (-phi) * (-phi)) / (S * S);
-                return { logf, logS, dlogf_dz, dlogS_dz, d2logf_dz2, d2logS_dz2 };
+                const d2logS_dz2 = lam * (z - lam);
+                return { logf, logS: S > 0 ? logS : logf - Math.log(lam), dlogf_dz, dlogS_dz, d2logf_dz2, d2logS_dz2 };
             }
             case 'loglogistic': {
                 // Standard logistic

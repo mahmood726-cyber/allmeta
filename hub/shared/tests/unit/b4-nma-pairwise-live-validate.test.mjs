@@ -32,7 +32,7 @@ function load(text) {
   const ctx = createContext({ document: doc, console });
   ctx.window = ctx;
   runInContext(read('shared/nma-multiarm-v1.js'), ctx);
-  runInContext(lift('contrastCells') + '\n' + lift('parseContrasts') + '\n' + hook(), ctx);
+  runInContext(lift('contrastCells') + '\n' + lift('parseContrasts') + '\n' + lift('tauOptions') + '\n' + hook(), ctx);
   runInContext(read('nma/validate/adapter.js'), ctx);
   return ctx;
 }

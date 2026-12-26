@@ -12,7 +12,7 @@ import { test, expect } from '@playwright/test';
 const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
 
 const PAGE = (process.env.RVE_BASE || ALM_BASE_URL) + (process.env.RVE_PAGE || '/rve-meta/index.html');
-const BENIGN = /frame-ancestors' is ignored when delivered via a <meta>|ERR_CONNECTION_REFUSED|favicon/;
+const BENIGN = /frame-ancestors' is ignored when delivered via (a <meta>|an HTML meta element)|ERR_CONNECTION_REFUSED|favicon/;
 
 // Uncentred calendar-year moderator: kappa(X'WX) ~ 1e11 (ill-conditioned).
 const YEAR_DATA = [
@@ -143,6 +143,20 @@ test('D11: the low-df warning is a styled note naming the affected coefficients'
   await expect(w).toBeVisible();
   await expect(w).toHaveClass(/note/);
   await expect(w).toContainText('dose_weeks');
+});
+
+// Owner decision (B2): "A " and "A" are two clusters, as read.csv reads them;
+// the page keeps them apart and says so in a visible note naming the labels.
+test('B2: cluster labels differing only by edge whitespace or case are kept apart and named in a visible note', async ({ page }) => {
+  const errors = await open(page);
+  await fitWith(page, 'study,yi,vi\nA,0.12,0.010\nA ,0.25,0.015\nB,0.05,0.012\nb,0.22,0.018\nC,0.60,0.025\nD,0.10,0.010');
+  await expect(page.locator('#meta-row')).toContainText('m = 6 clusters');
+  const n = page.locator('#cluster-label-note');
+  await expect(n).toBeVisible();
+  await expect(n).toHaveClass(/note/);
+  await expect(n).toContainText('"A", "A " differ only by surrounding whitespace');
+  await expect(n).toContainText('"B", "b" differ only by letter case');
+  expect(errors).toEqual([]);
 });
 
 test('D12: form controls have their visible labels as accessible names', async ({ page }) => {

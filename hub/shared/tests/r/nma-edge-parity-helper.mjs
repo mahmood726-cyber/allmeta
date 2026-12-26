@@ -11,16 +11,24 @@ export function readOracle(fresh = false) {
   const file = !fresh && existsSync(fixtureURL) ? fixtureURL : join(tmpdir(), 'nma-edge-parity-reference.json');
   return JSON.parse(readFileSync(file, 'utf8'));
 }
-export function appRows(c) {
-  if (!c.arms) return c.rows;
+function convert(c) {
   const studies = new Map();
   for (const a of c.arms) {
     if (!studies.has(a.study)) studies.set(a.study, { id: a.study, arms: [] });
     studies.get(a.study).arms.push({ treatment: a.treatment, events: a.events, n: a.n });
   }
-  return MC.toContrasts(MC.buildEnvelope([...studies.values()], c.sm)).map(r => ({
+  // The nma page's extraction import converts with netmeta pairwise() defaults.
+  return MC.toContrastsDetailed(MC.buildEnvelope([...studies.values()], c.sm), { convention: 'pairwise' });
+}
+export function appRows(c) {
+  if (!c.arms) return c.rows;
+  return convert(c).rows.map(r => ({
     study: r.study, t1: r.treatment2, t2: r.treatment1, est: r.te, se: r.se,
   }));
+}
+// Studies the converter left out of the analysis, with its stated reason (R: a pairwise() row with TE = NA).
+export function appExcluded(c) {
+  return c.arms ? convert(c).excluded || [] : [];
 }
 export function runCase(c, ci) {
   const rows = appRows(c);
@@ -67,11 +75,18 @@ export function comparisons(c, ref, results) {
     ref.pscore[direction][model].forEach((v, i) => put('ranking', `${direction}.${model}.${ref.treatments[i]}`, results[direction].pscore[model][perm[i]], v));
   }
   if (c.arms) {
-    const rows = appRows(c);
-    put('contrasts', 'rows.length', rows.length, c.rows.length);
-    for (const r of c.rows) {
+    // A pairwise() row with TE = NA (allstudies = FALSE) is a study netmeta leaves out: the app must
+    // leave it out too and name it among the excluded studies, never analyse a corrected double zero.
+    const rows = appRows(c), excluded = appExcluded(c);
+    const kept = c.rows.filter(r => r.est !== null);
+    put('contrasts', 'rows.length', rows.length, kept.length);
+    for (const r of kept) {
       const got = rows.find(x => x.study === r.study && x.t1 === r.t1 && x.t2 === r.t2);
       for (const field of ['est', 'se']) put('contrasts', `${r.study}.${r.t2}:${r.t1}.${field}`, got?.[field], r[field]);
+    }
+    for (const r of c.rows.filter(r => r.est === null)) {
+      put('contrasts', `${r.study}.analysed`, rows.some(x => x.study === r.study), false);
+      put('contrasts', `${r.study}.excluded`, excluded.some(x => x.study === r.study), true);
     }
   }
   return checks;

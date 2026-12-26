@@ -36,6 +36,7 @@
                   padding: 0.15rem 0.55rem; border-radius: 4px; font-size: 0.76rem; cursor: pointer; float: right; margin-bottom: -1.3rem; }
     button.copy:hover { background: var(--accent-soft); }
     table { width: 100%; border-collapse: collapse; font-size: 0.87rem; margin: 0.5rem 0; }
+    td code { overflow-wrap: anywhere; }
     th, td { padding: 0.4rem 0.55rem; border-bottom: 1px solid var(--border); text-align: left; }
     th { color: var(--muted); font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
     .pill { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; color: white; background: var(--accent); }
@@ -56,6 +57,7 @@
     <section>
       <h2>When do I need local R?</h2>
       <p>For the full capability matrix between browser-only, WebR, and local R:</p>
+      <div style="overflow-x:auto;max-width:100%" tabindex="0" role="region" aria-label="Capability matrix (scrollable)">
       <table>
         <thead><tr><th>Capability</th><th>Browser</th><th>WebR</th><th>Local R</th></tr></thead>
         <tbody>
@@ -69,6 +71,7 @@
           <tr><td>Very large networks (&gt;40 treatments)</td><td>—</td><td>slow</td><td>✓</td></tr>
         </tbody>
       </table>
+      </div>
       <p style="margin-top:1rem">
         <a class="button" href="../webr-studio/">Try WebR Studio first</a>
         <a class="button" href="../">Back to hub</a>

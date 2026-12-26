@@ -101,19 +101,25 @@
       <h2 style="margin-top:0.5rem">Modifications applied</h2>
       <ol id="mods" tabindex="0" aria-label="Applied event modifications"></ol>
       <div id="rcheck-mount"></div>
-      <div class="note"><strong>Read with care:</strong> the fragility index is a transparency metric, not a significance test. It is defined for a statistically significant pooled result (a non-significant result reports no FI here). Greedy event changes are a worst-case device — they do not represent a plausible data-generating process.</div>
+      <div class="note"><strong>Read with care:</strong> the fragility index is a transparency metric, not a significance test. For a statistically significant pooled result it counts the changes that remove significance; for a non-significant one, the changes that create it, in whichever direction needs fewer (as <code>frag.ma</code> reports). Greedy event changes are a worst-case device — they do not represent a plausible data-generating process.</div>
     </section>
   </main>
   <footer>
     Greedy procedure matching <code>fragility::frag.ma(method="DL")</code>: each step applies the single ±1
     event change (across any study, either arm) that pushes the watched DerSimonian-Laird 95% CI bound furthest
     toward the null (or the earliest that reaches the null), stopping when significance flips. FI = number of changes; FQ = FI ÷ total sample size.
+    A non-significant pooled result is searched in both directions (changes that push the pooled effect below the null, and changes that push it above),
+    each step keeping the change that moves the watched bound furthest past the null; FI is the smaller count (<code>mod.dir = "both"</code>).
     Zero-cell handling follows <code>frag.ma</code>'s defaults for <code>metafor</code> (add ½ to studies with a zero cell;
     double-zero studies are kept, <code>drop00 = FALSE</code>); at least two studies are required; the DL pool
     delegates to the audited <code>shared/ma-core.js</code>. Reference: Atal I, Porcher R, Boutron I, Ravaud P.
     The statistical significance of meta-analyses is frequently fragile. J Clin Epidemiol. 2019;111:32-40.
     doi:10.1016/j.jclinepi.2019.03.012. Verified vs the <code>fragility</code> R package in
-    <code>fragility/tests/test_frag_ma_parity.py</code>.
+    <code>fragility/tests/test_frag_ma_parity.py</code> and <code>hub/shared/tests/unit/fragility-r-validation.test.mjs</code>
+    (228 analyses run through <code>frag.ma</code> itself, significant and non-significant).
+    There are two path exceptions: <code>tiny 2</code> with OR and RD (two identical rows <code>1,2,1,2</code>).
+    FI and FQ agree, but floating-point near-ties change the study order; full path equality is not claimed for these cases.
+    Each search is limited to 100,000 changes; reaching that computation limit leaves FI and FQ undetermined, not proven impossible.
   </footer>
   <script>
     var EXAMPLE = [
@@ -173,7 +179,8 @@
       var inputError = FragilityPagePolicy.inputError(p.errs);
       if (inputError) { tbody.innerHTML = "<tr><td>" + esc(inputError) + "</td></tr>"; return; }
       if (!p.studies.length) {
-        tbody.innerHTML = "<tr><td>Paste at least one valid 2×2 study" + (p.errs.length ? " (check " + p.errs.join(", ") + ")" : "") + ".</td></tr>";
+        // two studies are needed (a single study is refused below): the message must not ask for "at least one"
+        tbody.innerHTML = "<tr><td>Paste at least two valid 2×2 studies" + (p.errs.length ? " (check " + p.errs.join(", ") + ")" : "") + ".</td></tr>";
         return;
       }
       var r;
@@ -199,9 +206,12 @@
       tbody.innerHTML =
         "<tr><th>Studies / total participants</th><td>" + p.studies.length + " / " + p.studies.reduce(function(n,s) { return n+s.n1+s.n0; },0) + "</td></tr>" +
         "<tr><th>Pooled " + measure + " (DL)</th><td>" + pooled + "</td></tr>"
+        + "<tr><th>95% prediction interval (t, k−1 df)</th><td>" + (r.pooled && r.pooled.piLo != null && isFinite(r.pooled.piLo)
+            ? "<code>" + fmt(tx(r.pooled.piLo)) + "</code>–<code>" + fmt(tx(r.pooled.piHi)) + "</code>"
+            : "— (needs at least 2 studies with an estimable effect)") + "</td></tr>"
         + "<tr><th>Fragility index</th>" + fiCell + "</tr>"
         + "<tr><th>Fragility quotient (FI ÷ N)</th><td>" + (Number.isFinite(r.FQ) ? fmt(r.FQ, 5) : "n/a") + "</td></tr>"
-        + "<tr><th>Direction</th><td>" + r.dir + "</td></tr>"
+        + "<tr><th>Direction</th><td>" + r.dir + (r.toward ? " (pooled effect moved " + r.toward + ")" : "") + "</td></tr>"
         + (p.errs.length ? "<tr><th>Skipped lines</th><td>" + p.errs.join(", ") + "</td></tr>" : "");
       if (r.modifications && r.modifications.length) {
         modsEl.innerHTML = r.modifications.map(function (m) {
@@ -209,7 +219,12 @@
           return "<li>Row " + m.study + " · " + esc(lbl) + " · " + m.arm + " arm · " + (m.dir > 0 ? "+1" : "−1") + " event</li>";
         }).join("");
       } else {
-        modsEl.innerHTML = "<li>(none — result is not significant or cannot be flipped)</li>";
+        // with a single study nothing was pooled or tested: do not describe its result as "not significant"
+        modsEl.innerHTML = r.status === "computation-limit"
+          ? "<li>(no completed path — computation limit reached)</li>"
+          : (r.pooled && r.pooled.est != null)
+            ? "<li>(none — result is not significant or cannot be flipped)</li>"
+            : "<li>(none: no fragility index was computed)</li>";
       }
     }
 
@@ -239,6 +254,7 @@
   </script>
 <script src="../shared/webr-runner.js"></script>
 <script src="r-check.js"></script>
+<script src="../shared/parity-badge.js"></script>
 <script>
   if (window.AlmFragilityRCheck) AlmFragilityRCheck.attach({ mount: "#rcheck-mount", filename: "fragility-r-check.R", getState: function () { return window.__almFragilityRState(); } });
 </script>
@@ -254,5 +270,8 @@
 <!-- BEGIN FRAGILITY B3 -->
 <script src="parity-b3.js"></script>
 <!-- END FRAGILITY B3 -->
+<!-- BEGIN FRAGILITY EXACT -->
+<script src="exact-fi.js"></script>
+<!-- END FRAGILITY EXACT -->
 </body>
 </html>

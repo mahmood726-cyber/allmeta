@@ -25,12 +25,25 @@
     if (typeof require === "function") return require(path);
     throw new Error(name + " is not loaded");
   }
+  // 2x2 inverse. When the determinant over- or underflows (entries near 1e+-150 and beyond, which the fit now
+  // handles) it is formed on M / s, s = max |m_ij|; a finite normal determinant keeps the original operations.
   function inv2(M) {
     var d = M[0][0] * M[1][1] - M[0][1] * M[1][0];
+    if (Number.isFinite(d) && Math.abs(d) >= 2.2250738585072014e-308) return [[M[1][1] / d, -M[0][1] / d], [-M[1][0] / d, M[0][0] / d]];
+    var s = Math.max(Math.abs(M[0][0]), Math.abs(M[0][1]), Math.abs(M[1][0]), Math.abs(M[1][1]));
+    if (!(s > 0 && Number.isFinite(s))) return null;
+    var a = M[0][0] / s, b = M[0][1] / s, c = M[1][0] / s, e = M[1][1] / s; d = a * e - b * c;
     if (!(Number.isFinite(d) && d !== 0)) return null;
-    return [[M[1][1] / d, -M[0][1] / d], [-M[1][0] / d, M[0][0] / d]];
+    return [[e / d / s, -b / d / s], [-c / d / s, a / d / s]];
   }
-  function quad(a, M, b) { return a[0] * (M[0][0] * b[0] + M[0][1] * b[1]) + a[1] * (M[1][0] * b[0] + M[1][1] * b[1]); }
+  // a' M b with a and b scaled to max |.| = 1 first and the scale multiplied back one factor at a time: residuals of
+  // 2e154 with variances 1e307 overflowed a[0] * a[0] before the division (Codex #810: Q Infinity, then a throw).
+  function quad(a, M, b) {
+    var sa = Math.max(Math.abs(a[0]), Math.abs(a[1])), sb = Math.max(Math.abs(b[0]), Math.abs(b[1]));
+    if (!(sa > 0) || !(sb > 0)) return sa === 0 || sb === 0 ? 0 : NaN;
+    var x = [a[0] / sa, a[1] / sa], y = [b[0] / sb, b[1] / sb];
+    return (x[0] * (M[0][0] * y[0] + M[0][1] * y[1]) + x[1] * (M[1][0] * y[0] + M[1][1] * y[1])) * sa * sb;
+  }
 
   var LEVEL_MIN = 1, LEVEL_MAX = 99.9;
   // The fit's GLS means and their covariance, re-derived from rows at the fit's G, must reproduce the fit.
@@ -48,7 +61,7 @@
     for (var a = 0; a < 2; a++) {
       var sa = Math.sqrt(Math.abs(fit.muVcov[a][a]));
       if (!(Math.abs(mu[a] - fit.mu[a]) <= tol * Math.max(Math.abs(fit.mu[a]), sa))) return false;
-      for (var b = 0; b < 2; b++) if (!(Math.abs(V[a][b] - fit.muVcov[a][b]) <= tol * Math.sqrt(Math.abs(fit.muVcov[a][a] * fit.muVcov[b][b])))) return false;
+      for (var b = 0; b < 2; b++) if (!(Math.abs(V[a][b] - fit.muVcov[a][b]) <= tol * Math.sqrt(Math.abs(fit.muVcov[a][a])) * Math.sqrt(Math.abs(fit.muVcov[b][b])))) return false;
     }
     return true;
   }
@@ -80,7 +93,7 @@
     var Q = [0, 0, 0];
     for (i = 0; i < k; i++) {
       var e = [rows[i].y[0] - muFE[0], rows[i].y[1] - muFE[1]];
-      Q[0] += quad(e, W[i], e); Q[1] += e[0] * e[0] / rows[i].v[0]; Q[2] += e[1] * e[1] / rows[i].v[1];
+      Q[0] += quad(e, W[i], e); var z1 = e[0] / Math.sqrt(rows[i].v[0]), z2 = e[1] / Math.sqrt(rows[i].v[1]); Q[1] += z1 * z1; Q[2] += z2 * z2;
     }
     var df = [2 * k - 2, k - 1, k - 1];
     var het = { Q: Q, df: df, p: Q.map(function (x, j) { return mv.chisqSF(Math.max(0, x), df[j]); }),
@@ -127,7 +140,7 @@
       "fe <- mvmeta(Y ~ 1, S = S, method = \"fixed\")",
       "print(summary(fe, ci.level = level / 100))          # common-effect fit",
       "sm <- summary(mixmeta(Y, Svech, method = \"fixed\")); print(sm$qstat[c(\"Q\", \"df\", \"pvalue\")]); print(sm$i2stat)",
-      "rho <- if (all(diag(G) > 0)) G[1, 2] / sqrt(prod(diag(G))) else 0",
+      "rho <- if (all(diag(G) > 0)) G[1, 2] / (sqrt(G[1, 1]) * sqrt(G[2, 2])) else 0",
       "long <- data.frame(study = rep(seq_len(k), each = 2), outcome = factor(rep(c(\"o1\", \"o2\"), k)), yi = as.vector(t(Y)))",
       "V <- bldiag(S)",
       "m1 <- rma.mv(yi, V, mods = ~ outcome - 1, random = ~ outcome | study, struct = \"UN\", data = long, tau2 = diag(G), rho = rho, level = level)",

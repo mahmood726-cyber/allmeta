@@ -35,7 +35,7 @@
     header p { margin:0; color:var(--muted); font-size:0.95rem; max-width:72ch; }
     .layout { display:grid; grid-template-columns:minmax(340px,30rem) 1fr;
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
-    @media (max-width:1100px) { .layout { grid-template-columns:1fr; } }
+    @media (max-width:1100px) { .layout { grid-template-columns:minmax(0,1fr); } }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
@@ -185,7 +185,7 @@
         <label>
           <span class="lbl">R console output</span>
           <textarea id="f-r-output" spellcheck="false" placeholder="Paste the full output of rma(...) here" aria-label="R console output"></textarea>
-          <span class="hint">The parser looks for <code>estimate</code>, <code>se</code>, <code>ci.lb</code>, <code>ci.ub</code>, <code>tau^2</code>, <code>I^2</code>, and <code>QE</code>.</span>
+          <span class="hint">The parser looks for <code>estimate</code>, <code>se</code>, <code>ci.lb</code>, <code>ci.ub</code>, <code>tau^2</code>, <code>I^2</code>, <code>QE</code>, and (random effects, k ≥ 2) the 95% prediction interval <code>pi.lb</code>, <code>pi.ub</code> (t with k−1 df).</span>
         </label>
         <div class="actions" style="margin-top:0.5rem;border-top:none;padding-top:0">
           <button type="button" id="btn-parse-r">Parse &amp; compare</button>
@@ -249,18 +249,31 @@
 
     function parseStudies(text) {
       const studies=[], warnings=[];
+      let sawData = false;   // a non-empty, non-comment line has been read (only the first can be a header)
       const lines = String(text||"").split(/\r?\n/);
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
         const parts = raw.split(/\s*[,\t]\s*/);
         if (parts.length < 3) { warnings.push("Line "+(i+1)+": <3 cols"); continue; }
-        const est = parseFloat(parts[parts.length-2]);
-        const se = parseFloat(parts[parts.length-1]);
+        // A whole finite number only: parseFloat read "-0.22x" as -0.22 and "0.1.5" as 0.1.
+        const num = t => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
+        const est = num(parts[parts.length-2]);
+        const se = num(parts[parts.length-1]);
         if (!isFinite(est) || !isFinite(se)) {
-          if (studies.length === 0 && i < 3) continue;
-          warnings.push("Line "+(i+1)+": non-numeric"); continue;
+          // Only a header is skipped quietly: the first data line, with NEITHER field a number ("study, yi, sei").
+          // A study row with one bad value ("Trial A, NA, 0.11") used to vanish here too, and browser and R
+          // then pooled k - 1 studies without a word.
+          // A header names its columns (yi, sei; log OR, SE(log OR); effect, standard error ...). Anything else that is
+          // not a number is a study row with a mistake in it, and is named in a warning.
+          const NAME = "(?:log|ln)?[ _.]*(?:or|rr|hr|rd|md|smd|irr)|yi?|te|es|est|estimates?|effect(?:[ _.]*size)?|theta|g|d|b|beta|coef(?:ficient)?";
+          const isEffect = t => new RegExp("^(?:" + NAME + ")$", "i").test(t);
+          const isSE = t => new RegExp("^(?:sei?|s\\.e\\.?|sete|std\\.?[ _.]*err(?:or)?\\.?|standard[ _.]*error)(?:[ _.]*(?:of[ _.]*)?\\(?(?:" + NAME + ")\\)?)?$", "i").test(t);
+          if (!sawData && isEffect(parts[parts.length-2]) && isSE(parts[parts.length-1])) { sawData = true; continue; }
+          sawData = true;
+          warnings.push("Line "+(i+1)+": non-numeric effect or SE (row excluded)"); continue;
         }
+        sawData = true;
         if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
         const label = parts.slice(0, parts.length-2).join(", ") || ("Study "+(studies.length+1));
         studies.push({ label, est, se, v: se*se });
@@ -297,8 +310,12 @@
       // (the q* >= 1 rule forest-plot's headline uses); offered so an app that uses it
       // is re-fitted with its own model. "knha" stays the raw, unfloored statistic.
       const knha = test === "knha" || test === "adhoc";
-      const f = AlmMaCore.pool(yi, vi, { method, knha, knhaFloor: test === "adhoc" });
-      return { estimate: f.mu, se: f.se, ci_lb: f.ciLo, ci_ub: f.ciHi, tau2: f.tau2, I2: f.I2, QE: f.Q, k: f.k };
+      // pi: the 95% prediction interval mu +/- t_{k-1} sqrt(tau2 + SE^2) with the model's own SE (Cochrane
+      // Handbook v6.5); none for FE or k < 2. predict() on a default test = "z" fit uses z instead, so the R
+      // script prints this formula rather than predict().
+      const f = AlmMaCore.pool(yi, vi, { method, knha, knhaFloor: test === "adhoc", pi: true });
+      return { estimate: f.mu, se: f.se, ci_lb: f.ciLo, ci_ub: f.ciHi, tau2: f.tau2, I2: f.I2, QE: f.Q, k: f.k,
+        pi_lb: f.piLo != null ? f.piLo : null, pi_ub: f.piHi != null ? f.piHi : null };
     }
     window.__almValidatorFit = browserFit; // test hook (reml-validator-parity.spec.mjs)
 
@@ -326,25 +343,41 @@
         "            as.numeric(res$b), as.numeric(res$se), as.numeric(res$ci.lb),",
         "            as.numeric(res$ci.ub), as.numeric(res$tau2), as.numeric(res$I2),",
         "            as.numeric(res$QE)))",
+      ].concat(method === "FE" ? [] : [
+        "# 95% prediction interval, t with k-1 df (Cochrane Handbook v6.5), with the model's SE as the browser",
+        "# uses it; predict(res) on a test = \"z\" fit would use z.",
+        "if (res$k >= 2) {",
+        "  pi.t <- as.numeric(res$b) + c(-1, 1) * qt(0.975, res$k - 1) * sqrt(res$tau2 + as.numeric(res$se)^2)",
+        "  cat(sprintf(\"pi.lb=%.10f\\npi.ub=%.10f\\n\", pi.t[1], pi.t[2]))",
+        "}",
+      ]).concat([
         'cat("R:", R.version.string, "| metafor", as.character(packageVersion("metafor")), "\\n")'
-      ].join("\n");
+      ]).join("\n");
     }
 
     // ---- R output parser ----
     function parseROutput(text) {
       const out = {};
+      // NUM also reads R's NA / NaN / Inf / -Inf (as NaN / +-Infinity): an R value that is not a number is a
+      // result to compare (it fails against a finite browser value), not an absent line to skip.
+      const NUM = "(-?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?|NA|NaN|-?Inf)(?![\\w.]|,\\d)";   // not the 0 of a decimal comma (0,9)
       const patterns = {
-        estimate: /estimate\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        se: /\bse\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        ci_lb: /ci\.lb\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        ci_ub: /ci\.ub\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        tau2: /tau\^?2\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/i,
-        I2: /I\^?2\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/i,
-        QE: /\bQE?\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/
+        estimate: new RegExp("(?<![\\w.])estimate\\s*=\\s*" + NUM),
+        se: new RegExp("(?<![\\w.])se\\s*=\\s*" + NUM),   // not robust.se
+        ci_lb: new RegExp("(?<![\\w.])ci\\.lb\\s*=\\s*" + NUM),
+        ci_ub: new RegExp("(?<![\\w.])ci\\.ub\\s*=\\s*" + NUM),
+        tau2: new RegExp("(?<![\\w.])tau\\^?2\\s*=\\s*" + NUM, "i"),
+        I2: new RegExp("(?<![\\w.])I\\^?2\\s*=\\s*" + NUM, "i"),
+        QE: new RegExp("(?<![\\w.])QE?\\s*=\\s*" + NUM),   // not residual.QE
+        // The optional prediction interval keeps main's reading: an NA there is "missing in R output", not n/a.
+        pi_lb: /pi\.lb\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
+        pi_ub: /pi\.ub\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/
       };
       for (const [k, rx] of Object.entries(patterns)) {
-        const m = text.match(rx);
-        out[k] = m ? parseFloat(m[1]) : null;
+        const vals = [...text.matchAll(new RegExp(rx.source, rx.flags + "g"))].map(m => m[1])
+          .map(v => v === "NA" || v === "NaN" ? NaN : v === "Inf" ? Infinity : v === "-Inf" ? -Infinity : parseFloat(v));
+        // Given twice with different values, a quantity is not known: NaN, which is never part of a Match.
+        out[k] = !vals.length ? null : vals.every(v => Object.is(v, vals[0])) ? vals[0] : NaN;
       }
       return out;
     }
@@ -352,14 +385,25 @@
     // ---- Compare ----
     function compare(browser, r, tol) {
       if (!tol) tol = 1e-4;
-      const KEYS = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE"];
+      const KEYS = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE", "pi_lb", "pi_ub"];
       const rows = [];
       let allMatch = true;
+      const missing = [];
+      const CORE = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE"];
       for (const k of KEYS) {
         const b = browser[k], rv = r[k];
         let status, cls;
-        if (rv == null) { status = "—"; cls = ""; }
-        else if (!isFinite(b) || !isFinite(rv)) { status = "n/a"; cls = ""; allMatch = false; }
+        // Explicit number checks: isFinite(null) is true and null - x treats null as 0, so a PI the page does not
+        // compute (FE: null) "matched" an R value of 0, and an R PI of NA (missing) next to a finite page PI
+        // still certified a match (Codex second opinion on #852). Missing, unavailable and compared are distinct.
+        const bNum = typeof b === "number" && Number.isFinite(b), rNum = typeof rv === "number" && Number.isFinite(rv);
+        if (rv == null && b == null) { status = "—"; cls = ""; }
+        // The seven core quantities must all be read from R's output: a missing one is never part of a Match.
+        // The prediction interval is optional (FE has none), so it is only flagged when the page computed one.
+        else if (rv == null) { const core = CORE.indexOf(k) >= 0; status = core ? "— not in the R output" : (bNum ? "missing in R output" : "—"); cls = core || bNum ? "mismatch" : ""; if (core || bNum) { allMatch = false; missing.push(k); } }
+        else if (b == null) { status = "not compared (the page computes none for this model)"; cls = ""; }
+        else if (!bNum || !rNum) { status = "n/a"; cls = ""; allMatch = false; }
+
         else {
           const diff = Math.abs(b - rv);
           const rel = Math.abs(b) > 1e-6 ? diff/Math.abs(b) : diff;
@@ -368,7 +412,7 @@
         }
         rows.push({ k, b, r: rv, status, cls });
       }
-      return { rows, allMatch };
+      return { rows, allMatch, missing };
     }
 
     function fmt(x) { if (x == null) return "—"; if (!isFinite(x)) return "∞"; const ax = Math.abs(x); if (ax !== 0 && (ax < 1e-3 || ax >= 1e6)) return x.toExponential(4); return x.toFixed(6); }
@@ -378,7 +422,7 @@
       if (!r) {
         const rows = ["<div class=\"compare-grid\">",
           "<div class=\"head\">Quantity</div><div class=\"head\">Browser</div><div class=\"head\">R</div><div class=\"head\">Check</div>"];
-        for (const k of ["estimate","se","ci_lb","ci_ub","tau2","I2","QE"]) {
+        for (const k of ["estimate","se","ci_lb","ci_ub","tau2","I2","QE","pi_lb","pi_ub"]) {
           rows.push("<div>"+k+"</div><div class=\"val\">"+fmt(browser[k])+"</div><div class=\"val\" style=\"color:var(--muted)\">—</div><div>—</div>");
         }
         rows.push("</div>");
@@ -397,6 +441,8 @@
       rows.push("</div>");
       compareHost.innerHTML = rows.join("");
       if (c.allMatch) setStatus("ready", "Match");
+      else if (c.missing.length && c.rows.every(x => x.cls !== "mismatch" || c.missing.includes(x.k)))
+        setStatus("error", "Incomplete: R output lacks " + c.missing.join(", "));
       else setStatus("error", "Mismatch");
     }
 

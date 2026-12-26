@@ -10,12 +10,13 @@ const fixture = 'hub/shared/tests/fixtures/multilevel-ma-rpar/';
 const input = JSON.parse(read(fixture + 'input.json'));
 const reference = JSON.parse(read(fixture + 'reference.json'));
 const tolerance = 1e-6; // Absolute; no optimizer-specific relaxation.
-// Observed in the first native run. CXTASK requires live TODO assertions for
-// mismatches: retain the recorded R values, tolerance and full test bodies.
-const remlTodos = {
-  boundary_between: 'P07-RPAR-01: within variance differs by 2.2118724125608225e-6; boundary optimizer discrepancy under investigation',
-  single_cluster: 'P07-RPAR-02: unidentifiable between-cluster component is not fixed to zero; SE and CI differ from metafor'
-};
+// boundary_between: metafor's within variance (1.1454978) is 2.2e-6 from the exact REML
+// value. With the between variance at 0 and equal sampling variances the optimum is
+// sum(y^2)/(k-1) - v = 6.04/5 - 0.0625 = 1.1455 exactly, which the page returns
+// (multilevel-ma/validate/reml-exact.R, hub/shared/tests/unit/multilevel-reml-exact.test.mjs).
+// That one quantity is therefore held to the exact value; everything else stays at 1e-6
+// against metafor. A fixed case ID, never an outcome-based skip.
+const exactInstead = { boundary_between: { sigma2Within: 1.1455 } };
 const remlSource = read('shared/multilevel-reml.js');
 const context = vm.createContext({});
 context.window = context;
@@ -63,9 +64,10 @@ test('P07 parity provenance: native R versions, script, input and case coverage'
 
 for (const c of input.cases) {
   const r = reference.cases.find(x => x.id === c.id);
-  if (c.reml) test(`P07 REML vs metafor: ${c.id}`, { todo: remlTodos[c.id] }, () => {
-    const actual = context.AlmMultilevelREML.fit(c.rows);
-    compare(actual, r.reml, c.id);
+  if (c.reml) test(`P07 REML vs metafor: ${c.id}`, () => {
+    const actual = context.AlmMultilevelREML.fit(c.rows), exact = exactInstead[c.id] || {};
+    compare(actual, { ...r.reml, ...exact }, c.id);
+    for (const key of Object.keys(exact)) assert.ok(Math.abs(actual[key] - r.reml[key]) <= 1e-5, `${c.id} ${key}: metafor within 1e-5`);
     assert.equal(actual.k, r.k);
     assert.equal(actual.nClusters, r.J);
   });

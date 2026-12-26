@@ -241,6 +241,17 @@
     body.focus-mode main { padding-top:.4rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <style>
+    /* This page has one dark palette (see the first style block). hub/app-style.css, loaded just above, redefines
+       the same variable names for its light theme, which left pale text on white panels and dark text on the dark
+       toolbar in a light-mode browser. The page's own palette is restated here so it holds in both modes. */
+    :root {
+      --bg:#0b1120; --panel:#162032; --ink:#e8eef6; --muted:#94a3b8;
+      --accent:#38bdf8; --accent-soft:#1e3148; --warn:#fbbf24; --warn-soft:#3a2c12;
+      --border:#27344a; --input-bg:#0e1828;
+      --panel-raised:#1e293b; --panel-tint:#1e3148; --border-strong:#334155;
+    }
+  </style>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/ma-pooled-v1.js"></script>
@@ -256,7 +267,7 @@
   <script src="../shared/toast.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:10px;z-index:99999;padding:6px 12px;background:rgba(15,23,42,0.9);color:#cfe6f6;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;border:1px solid #27344a">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:10px;left:auto !important;z-index:99999;padding:6px 12px;background:rgba(15,23,42,0.9);color:#cfe6f6;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;border:1px solid #27344a">← allmeta</a>
 <button type="button" id="focus-exit" aria-label="Exit focus mode">⛶ Exit focus</button>
 
   <div class="topbar">
@@ -614,7 +625,7 @@
       var knhaOff = synthOpts.method === "FE";
       return "<div class='synth-opts'>"
         + "<label>Model <select data-synth='method' aria-label='Pooling model'>" + opts + "</select></label>"
-        + "<label><input type='checkbox' data-synth='knha'" + (synthOpts.knha ? " checked" : "") + (knhaOff ? " disabled" : "") + "> Knapp–Hartung</label>"
+        + "<label><input type='checkbox' data-synth='knha'" + (synthOpts.knha && !knhaOff ? " checked" : "") + (knhaOff ? " disabled" : "") + "> Knapp–Hartung</label>"
         + "</div>";
     }
     // Re-pool the studies bus under synthOpts. Returns natural-scale point/CI/PI

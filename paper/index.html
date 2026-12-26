@@ -18,6 +18,11 @@
     .paper-studio-page { display: block; height: auto; min-height: 100vh; overflow-y: auto; }
     .alm-paper-top { display: flex; align-items: center; gap: 1rem; padding: 0.5rem 1rem; }
     .alm-paper-top .hub-back { text-decoration: none; }
+    /* The storage pill (shared/alm-auth.js fixes it to the top centre of the window) sits in this bar instead,
+       in the flow of the page, so it cannot lie over the links. */
+    .alm-paper-top #alm-auth { position: static; transform: none; }
+    .alm-paper-top { flex-wrap: wrap; row-gap: 0.4rem; }
+    .alm-paper-top #alm-auth button { white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -25,6 +30,7 @@
   <div class="alm-paper-top no-print">
     <a class="hub-back" href="../" aria-label="Back to allmeta hub">← allmeta</a>
     <a class="hub-back" href="../workflow/" aria-label="Back to the review workflow">← review workflow</a>
+    <div id="alm-auth"></div>
     <nav class="alm-stage-nav" aria-label="Jump back to a workflow stage">
       <span class="alm-stage-label">Double-check a stage:</span>
       <a href="../search/" title="Open the Search app — your records stay on the shared workspace">Search</a>

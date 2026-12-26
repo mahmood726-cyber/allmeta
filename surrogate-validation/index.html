@@ -46,6 +46,8 @@
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/surrogate-v1.js"></script>
+  <script src="../shared/surrogate-bivariate.js"></script>
+  <script src="../shared/surrogate-daniels-hughes.js"></script>
   <script src="view.js"></script>
 </head>
 <body>
@@ -59,6 +61,7 @@
   <div class="toolbar">
     <button type="button" id="btn-run" class="primary">Validate</button>
     <button type="button" id="btn-example">Load example</button>
+    <button type="button" id="btn-example-biv">Load bivariate example</button>
     <button type="button" id="btn-json" disabled>Download analysis JSON</button>
   </div>
 
@@ -66,6 +69,11 @@
     <aside aria-label="Inputs">
       <section class="panel">
         <h2>Trials</h2>
+        <label for="f-format" class="hint" style="display:block;margin:0 0 .2rem">Row format</label>
+        <select id="f-format" style="width:100%;margin:0 0 .5rem;font:inherit;font-size:.8rem;padding:.3rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink)">
+          <option value="4" selected>4 columns: label, surrogate, final, SE(final)</option>
+          <option value="6">6 columns: adds SE(surrogate) and within-trial correlation (fits the bivariate model)</option>
+        </select>
         <label for="f-data" id="input-format" class="hint" style="display:block;margin:0 0 .3rem">One per line: <code>label, surrogate effect, final effect (e.g. log HR), SE(final)</code></label>
         <textarea aria-describedby="input-format" id="f-data" aria-label="Trial surrogate/final pairs"></textarea>
         <p id="input-issues" class="hint" role="status" style="margin:.4rem 0 0;color:var(--warn)"></p>
@@ -78,6 +86,17 @@
         <h2>Surrogacy</h2>
         <div id="result" role="status" aria-live="polite"><p class="hint">Enter trials, then <strong>Validate</strong> — or <strong>Load example</strong>.</p></div>
       </section>
+      <section class="panel" id="biv-panel" hidden>
+        <h2>Bivariate random-effects model</h2>
+        <div id="biv-result" role="status" aria-live="polite"></div>
+      </section>
+      <section class="panel" id="dh-panel" hidden>
+        <h2>Daniels-Hughes model (Bayesian)</h2>
+        <p class="hint" style="margin:0 0 .5rem">Priors, in the units of your data:
+          <label for="dh-prior-sd">intercept and slope ~ Normal(0, SD</label> <input id="dh-prior-sd" type="text" inputmode="decimal" autocomplete="off" value="31.62" style="width:6em;font:inherit;font-size:.8rem;padding:.15rem .3rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink)">);
+          <label for="dh-tau-max">τ ~ Uniform(0,</label> <input id="dh-tau-max" type="text" inputmode="decimal" autocomplete="off" value="2" style="width:5em;font:inherit;font-size:.8rem;padding:.15rem .3rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink)">).</p>
+        <div id="dh-result" role="status" aria-live="polite"></div>
+      </section>
       <section class="panel">
         <h2>Surrogate vs final effect</h2>
         <div id="plot"></div>
@@ -89,7 +108,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Weighted regression of the final effects on the surrogate effects (weights 1/SE²); naive R² = weighted R². Moment-corrected R² = cov(s,f)² / (var(s)·(var(f)−mean SE²)), clipped to 1, and refused when Q≤k−1 or the adjusted final variance ≤ 25% of observed (too little signal). I²(final) shows the between-trial signal; STE = −intercept/slope. This fitted null crossing is withheld when absolute slope ≤ 1e-12 (a unit-dependent cutoff) and may lie outside the observed surrogate range; it is not a prediction-limit threshold. Checked against a numpy re-implementation in the page’s tests, and against R on a pre-registered corpus: slope, intercept, Q, df and I² against metafor; naive and leave-one-out R² against Surrogate::TrialLevelMA (weights 1/SE²); Pearson r against base R. Adjusted R² and STE (−intercept/slope, as defined here) were checked only against the printed definitions above, with no package oracle. Idea integrated from the glp1-obesity-mbnma surrogate arm. This moment correction does not fit the Daniels-Hughes or van Houwelingen models. Everything runs on your device.</p>
+  <p class="footer-note">Weighted regression of the final effects on the surrogate effects (weights 1/SE²); naive R² = weighted R². Moment-corrected R² = cov(s,f)² / (var(s)·(var(f)−mean SE²)), clipped to 1, and refused when Q≤k−1 or the adjusted final variance ≤ 25% of observed (too little signal). I²(final) shows the between-trial signal; STE = −intercept/slope. This fitted null crossing is withheld when absolute slope ≤ 1e-12 (a unit-dependent cutoff) and may lie outside the observed surrogate range; it is not a prediction-limit threshold. Checked against a numpy re-implementation in the page’s tests, and against R on a pre-registered corpus: slope, intercept, Q, df and I² against metafor; naive and leave-one-out R² against Surrogate::TrialLevelMA (weights 1/SE²); Pearson r against base R. Adjusted R² and STE (−intercept/slope, as defined here) were checked only against the printed definitions above, with no package oracle. Idea integrated from the glp1-obesity-mbnma surrogate arm. This moment correction does not fit the Daniels-Hughes or van Houwelingen models. With the 6-column row format the page also fits the van Houwelingen bivariate random-effects model (sampling error removed from both effects, each trial’s own standard errors and within-trial correlation; REML and ML), with an enclosing profile-likelihood interval for R². Estimates agree with an exact-gradient R reference to 1e-10 on the nine checked-in datasets; agreement with mvmeta on those fixtures does not establish a global optimum for other inputs. Fits with severe numerical cancellation or an unconverged scaled gradient are refused; some valid boundary inputs may also be refused. Correlation profile intervals are also available in metafor via confint(fit, rho=1). With the 6-column row format the page also fits the Bayesian Daniels-Hughes model (Daniels and Hughes 1997: true surrogate effects as fixed effects, a normal regression of the true final effect on the true surrogate effect with between-trial SD τ) by deterministic quadrature, with no MCMC, under the priors shown in its panel. The posterior means, SDs, distribution functions and log marginal likelihood agree with an independent R implementation (its own quadrature on 12 checked-in datasets, nested adaptive integration on one), and with a Gibbs sampler of the full model within Monte-Carlo error on two; no R package fits this model without JAGS or Stan, so that reference is not a package. Everything runs on your device.</p>
 
   <script src="../shared/toast.js"></script>
   <script>
@@ -118,20 +137,36 @@
       return out;
     }
     var lastIssues = [];   // rows not analysed: "line n: reason"
+    function fmt6() { return $("f-format").value === "6"; }
+    var HINT4 = "One per line: <code>label, surrogate effect, final effect (e.g. log HR), SE(final)</code>";
+    var HINT6 = "One per line: <code>label, surrogate effect, final effect (e.g. log HR), SE(final), SE(surrogate), within-trial correlation</code> (leave the last one out for 0)";
     function parse(text) {
       var pairs = []; lastIssues = [];
+      var six = fmt6();
       String(text || "").split(/\r?\n/).forEach(function (ln, i) {
         ln = ln.trim(); if (!ln || ln[0] === "#") return;
         var c = csvFields(ln), bad = function (why) { lastIssues.push("line " + (i + 1) + ": " + why); };
         if (!c) return bad("unterminated quote");
         if (c.length === 5 && c[4] === "") c.pop();   // a trailing comma (empty 5th field) was accepted on main
-        if (c.length !== 4) return bad(c.length + " fields (need exactly 4: label, surrogate, final, SE)");
-        var nn = [c[1], c[2], c[3]].filter(function (x) { return x !== "" && num(x) == null; });
+        if (six) {
+          if (c.length === 7 && c[6] === "") c.pop();
+          if (c.length === 6 && c[5] === "") c.pop();
+          if (c.length !== 5 && c.length !== 6) return bad(c.length + " fields (need 5 or 6: label, surrogate, final, SE(final), SE(surrogate), within-trial correlation)");
+        } else if (c.length !== 4) return bad(c.length + " fields (need exactly 4: label, surrogate, final, SE)");
+        var nn = c.slice(1).filter(function (x) { return x !== "" && num(x) == null; });
         if (nn.length) return bad('"' + nn[0] + '" is not a number');
         var s = num(c[1]), f = num(c[2]), e = num(c[3]);
         // Rows used to vanish here without a word while the analysis went on with the rest.
         if (s == null || f == null || e == null) return bad("missing value");
         if (!(e > 0)) return bad("SE not > 0");
+        if (six) {
+          var es = num(c[4]), rw = c.length === 6 ? num(c[5]) : 0;
+          if (es == null || rw == null) return bad("missing value");
+          if (!(es > 0)) return bad("SE(surrogate) not > 0");
+          if (!(Math.abs(rw) < 1)) return bad("within-trial correlation must lie strictly between -1 and 1");
+          pairs.push({ label: c[0], s: s, f: f, seF: e, seS: es, rho: rw });
+          return;
+        }
         pairs.push({ label: c[0], s: s, f: f, seF: e });
       });
       return pairs;
@@ -148,6 +183,11 @@
     function run() {
       $("btn-json").disabled = true;
       window.__lastSurrogate = null; window.__lastSurrogatePairs = null;   // no stale input for r-verify.js
+      window.__lastSurrogateBivariate = null; window.__lastSurrogateDH = null;
+      $("dh-panel").hidden = !fmt6(); $("dh-result").innerHTML = "";
+      var six = fmt6();
+      $("input-format").innerHTML = six ? HINT6 : HINT4;
+      $("biv-panel").hidden = !six; $("biv-result").innerHTML = "";
       var pairs = parse($("f-data").value);
       $("input-issues").textContent = lastIssues.length ? "Not analysed — " + lastIssues.join("; ") + "." : "";
       var host = $("result");
@@ -182,9 +222,60 @@
         + (r.adj_reason ? '<br><span style="color:var(--warn)">' + esc(r.adj_reason) + "</span>" : "") + "</p>";
       host.innerHTML += AlmSurrogateView.details(r);
       $("plot").innerHTML = AlmSurrogateView.drawScatter(pairs, r);
+      if (six) { runBivariate(pairs); runDanielsHughes(pairs); }
+    }
+
+    // Daniels-Hughes Bayesian model (6-column rows), by deterministic quadrature. Its own panel; nothing above changes.
+    function runDanielsHughes(pairs) {
+      var host = $("dh-result"), E = window.AlmSurrogateDH;
+      if (!E) return;
+      var sdTxt = String($("dh-prior-sd").value).trim(), mxTxt = String($("dh-tau-max").value).trim();
+      // Text fields read here, whole field or nothing (num). As number fields the browser dropped a decimal comma
+      // before the page saw it ("0,5" arrived as 05, a prior SD of 5), and unreadable text arrived empty and was
+      // taken as the default.
+      var sd = sdTxt === "" ? 31.62 : num(sdTxt), mx = mxTxt === "" ? 2 : num(mxTxt);
+      if (sd == null || mx == null) {
+        host.innerHTML = '<p class="hint">Not fitted: the ' + (sd == null ? "prior SD of the intercept and slope" : "upper limit of the prior for τ")
+          + " was typed as “" + esc(sd == null ? sdTxt : mxTxt) + "”, which is not a number. Use a decimal point (0.5), not a decimal comma.</p>";
+        return;
+      }
+      var r = E.fit({ pairs: pairs, alphaSD: sd, betaSD: sd, tauPrior: { type: "uniform", max: mx } });
+      if (!r.ok) { host.innerHTML = '<p class="hint">Not fitted: ' + esc(r.error) + ".</p>"; return; }
+      window.__lastSurrogateDH = r;
+      host.innerHTML = AlmSurrogateView.danielsHughes(r);
+    }
+
+    // van Houwelingen bivariate random-effects model (6-column rows). Shown in its own panel; the cards above are unchanged.
+    function runBivariate(pairs) {
+      var host = $("biv-result"), B = window.AlmSurrogateBivariate;
+      var reml = B.fit({ pairs: pairs, method: "reml" }), ml = B.fit({ pairs: pairs, method: "ml" });
+      if (!reml.ok) { host.innerHTML = '<p class="hint">Not fitted: ' + esc(reml.error) + ".</p>"; return; }
+      var finite = function (m) { return m.ok && [m.mu.s, m.mu.f, m.mu.seS, m.mu.seF, m.psi.ss, m.psi.ff, m.psi.sf, m.logLik].every(isFinite); };
+      if (!finite(reml)) { host.innerHTML = '<p class="hint">Not fitted: numerical range exceeded. Check for extremely small or large standard errors or effects, or rescale.</p>'; return; }
+      window.__lastSurrogateBivariate = { reml: reml, ml: (ml.ok && finite(ml)) ? ml : null };
+      host.innerHTML = AlmSurrogateView.bivariate(reml, window.__lastSurrogateBivariate.ml);
+    }
+
+    function loadBivariateExample() {
+      // ILLUSTRATIVE — SYNTHETIC effects on GENERIC labels, as the example above; not published estimates.
+      $("f-format").value = "6";
+      $("f-data").value = "# label, weight-loss % (surrogate), log HR MACE (final), SE(logHR), SE(weight loss), within-trial correlation  — illustrative/synthetic\n"
+        + "Trial A, -9.4, -0.33, 0.06, 0.7, 0.2\n"
+        + "Trial B, -4.3, -0.10, 0.07, 0.8, 0.2\n"
+        + "Trial C, -8.7, -0.22, 0.09, 0.9, 0.2\n"
+        + "Trial D, -7.0, -0.36, 0.06, 0.6, 0.2\n"
+        + "Trial E, -11.0, -0.30, 0.08, 0.8, 0.2\n"
+        + "Trial F, -2.3, -0.16, 0.05, 0.6, 0.2\n"
+        + "Trial G, -5.6, -0.21, 0.07, 0.7, 0.2\n"
+        + "Trial H, -12.4, -0.24, 0.09, 1.0, 0.2\n"
+        + "Trial I, -1.2, -0.09, 0.06, 0.7, 0.2\n"
+        + "Trial J, -6.5, -0.12, 0.08, 0.9, 0.2";
+      run();
+      toast("Illustrative bivariate example (synthetic data): not evidence of a validated surrogate.");
     }
 
     function loadExample() {
+      $("f-format").value = "4";
       // ILLUSTRATIVE — SYNTHETIC effects on GENERIC labels, NOT published estimates
       // and NOT evidence that weight loss is a validated MACE surrogate. A teaching
       // example of how the engine computes trial-level surrogacy; do not over-read.
@@ -201,7 +292,7 @@
 
     $("btn-json").addEventListener("click", function () {
       if (!window.__lastSurrogate) return;
-      var blob = new Blob([AlmSurrogateView.exportJSON(window.__lastSurrogatePairs, window.__lastSurrogate)], { type: "application/json;charset=utf-8" });
+      var blob = new Blob([AlmSurrogateView.exportJSON(window.__lastSurrogatePairs, window.__lastSurrogate, window.__lastSurrogateBivariate, window.__lastSurrogateDH)], { type: "application/json;charset=utf-8" });
       var url = URL.createObjectURL(blob), a = document.createElement("a");
       a.href = url; a.download = "surrogate-validation-analysis.json";
       document.body.appendChild(a); a.click(); a.remove();
@@ -209,6 +300,10 @@
     });
     $("btn-run").addEventListener("click", run);
     $("btn-example").addEventListener("click", loadExample);
+    $("btn-example-biv").addEventListener("click", loadBivariateExample);
+    $("f-format").addEventListener("change", run);
+    $("dh-prior-sd").addEventListener("change", run);
+    $("dh-tau-max").addEventListener("change", run);
     $("f-data").addEventListener("input", run);
 
     window.__almSurrogate = { run: function () { run(); return window.__lastSurrogate || null; } };
@@ -216,6 +311,8 @@
   </script>
   <script src="../shared/webr-runner.js"></script>
   <script src="r-verify.js"></script>
+  <script src="r2-calibrated.js"></script>
+  <script src="r2-panel.js"></script>
   <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>

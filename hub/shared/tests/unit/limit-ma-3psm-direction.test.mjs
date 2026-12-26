@@ -23,12 +23,13 @@ const fixture = JSON.parse(read('limit-ma/tests/fixtures/3psm-direction-less.jso
 const reference = JSON.parse(read('limit-ma/validate/plus/reference.json'));
 const corpus = JSON.parse(read('limit-ma/validate/plus/corpus.json'));
 const plain = v => JSON.parse(JSON.stringify(v));
-// Existing plus-pins tolerances (validate/plus-adapter.js `tolerance`).
-const tol = q => (/^(se|ciLo|ciHi)$/.test(q) ? 1e-4 : 1e-6);
+// SE/CI are held to the same 1e-6 as the estimates: the page computes the Hessian by the
+// algorithm metafor uses (numDeriv Richardson, d = 0.1, r = 6). The browser plus-pins
+// contract (validate/plus-adapter.js `tolerance`) still allows 1e-4 for SE/CI.
+const tol = () => 1e-6;
 const rel = (a, r) => Math.abs(a - r) / Math.max(1, Math.abs(r));
-const SE_TODO = new Set(['dat.spooner2002::001']);
 // The shared unit gate has a 120 s budget, so it replays a fixed subset: the three real
-// negative-benefit datasets, the two R-SE-NA cases, the SE_TODO case, every 10th other
+// negative-benefit datasets, the two R-SE-NA cases, the former SE outlier (dat.spooner2002), every 10th other
 // case (mirrors included). B3_3PSM_FULL=1 replays all 249 cases (about a minute).
 const FULL = process.env.B3_3PSM_FULL === '1';
 const NAMED = new Set(['dat.bcg::001', 'dat.colditz1994::001', 'dat.yusuf1985::001',
@@ -83,10 +84,12 @@ test('every fixture case matches metafor alternative="less" (status, reason, est
   for (const x of cases) {
     const a = selection(x.te, x.se, 'less'), r = x.selection;
     if (r.status === 'ok' && r.values.se === null) {
-      // metafor converged but warned "Error when trying to invert the Hessian" (SE NA).
-      // The page's own numerical Hessian may or may not invert (it then shows an SE or
-      // refuses 'selection-fit-undefined'). This SE divergence is direction-independent and
-      // left open (reported, not asserted); the point estimates must still match R.
+      // metafor converged but warned "Error when trying to invert the Hessian" (SE NA):
+      // the Hessian is not positive definite, so chol() fails. The page must not show an
+      // SE or CI either (it used to invert an indefinite Hessian by Gauss-Jordan and print
+      // SE 0.179 for dat.roever2022). The point estimates must still match R.
+      assert.equal(a.status, 'refused', `${x.id}: R has no SE, page shows ${JSON.stringify(a.values)}`);
+      assert.equal(a.reason, 'selection-fit-undefined', x.id);
       const v = x.se.map(s => s * s);
       const f = g.AlmLimitPlusSelModel.fit(x.te, v, { method: 'ML', steps: [0.025], alternative: 'less',
         optimize: g.AlmLimitPlusOptimize, start: g.AlmLimitPlusMLStart(x.te, v) });
@@ -99,7 +102,6 @@ test('every fixture case matches metafor alternative="less" (status, reason, est
     assert.equal(a.status, r.status, `${x.id} mirror=${x.mirror}: ${JSON.stringify(a)} vs ${JSON.stringify(r)}`);
     if (r.status !== 'ok') { assert.equal(a.reason, r.reason, x.id); refused++; continue; }
     for (const q of ['mu', 'tau2', 'delta', 'se', 'ciLo', 'ciHi', 'logLik']) {
-      if (SE_TODO.has(x.id + (x.mirror ? '#mirror' : '')) && /^(se|ciLo|ciHi)$/.test(q)) continue;
       const d = rel(a.values[q], r.values[q]);
       maxima[q] = Math.max(maxima[q] || 0, Math.abs(a.values[q] - r.values[q]));
       assert.ok(d <= tol(q), `${x.id} mirror=${x.mirror} ${q}: ${a.values[q]} vs R ${r.values[q]}`);
@@ -122,15 +124,12 @@ test('every fixture case matches metafor alternative="less" (status, reason, est
   assert.ok(ok >= 2);
 });
 
-// Numerical-Hessian SE divergence beyond the 1e-4 SE pin on one new dataset; the
-// estimates agree to 1e-6. Not direction-specific ("less" on y is bitwise "greater"
-// on -y), and left open rather than loosening the tolerance for every case.
-test('3PSM SE within 1e-4 of metafor on the cases excluded above', { todo: 'Hessian SE divergence (dat.spooner2002::001: rel 2.1e-4)' }, () => {
-  for (const key of SE_TODO) {
-    const [id, m] = key.split('#'), x = fixture.cases.find(c => c.id === id && !!m === c.mirror);
-    const a = selection(x.te, x.se, 'less');
-    for (const q of ['se', 'ciLo', 'ciHi']) assert.ok(rel(a.values[q], x.selection.values[q]) <= 1e-4, `${key} ${q}: ${a.values[q]} vs R ${x.selection.values[q]}`);
-  }
+// dat.spooner2002::001 was the one case whose SE missed the old 1e-4 pin (rel 2.1e-4,
+// one-step finite-difference Hessian). With the Richardson Hessian it agrees to 1e-6.
+test('3PSM SE on dat.spooner2002::001 agrees with metafor to 1e-6', () => {
+  const x = fixture.cases.find(c => c.id === 'dat.spooner2002::001' && !c.mirror);
+  const a = selection(x.te, x.se, 'less');
+  for (const q of ['se', 'ciLo', 'ciHi']) assert.ok(rel(a.values[q], x.selection.values[q]) <= 1e-6, `${q}: ${a.values[q]} vs R ${x.selection.values[q]}`);
 });
 
 test('weightr (mirrored, second reference) agrees with the page on mu/tau2/delta', () => {

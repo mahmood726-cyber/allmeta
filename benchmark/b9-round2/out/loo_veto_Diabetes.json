@@ -1,0 +1,1 @@
+{"model":"lr","train":"NeuroImaging+Cardiac+SRSR+Depression","test":"Diabetes","n":1845,"cand":3712,"candRecall":0.9969,"tau":0.5,"fj":16,"ms":20,"P":0.9937,"R":0.9922,"F1":0.9929,"recSens":0.996,"recPrec":0.9968,"recF1":0.9964}

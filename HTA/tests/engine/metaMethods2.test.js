@@ -138,19 +138,21 @@ describe('Begg test', () => {
         expect(result.error).toBeDefined();
     });
 
-    test('uses continuity correction for small samples (n < 10)', () => {
+    // As metafor::ranktest (stats::cor.test(method = "kendall", exact = TRUE)): the exact distribution of
+    // Kendall's tau when there are no ties, otherwise the normal approximation with tie-corrected
+    // variance (hub/shared/tests/unit/hta-synthesis-r-validation.*).
+    test('uses the exact distribution when there are no ties', () => {
         const ma = new MetaAnalysisMethods();
-        const smallStudies = studies.slice(0, 5);
-        const result = ma.beggTest(smallStudies);
-
-        expect(result.method).toContain('Continuity');
+        expect(ma.beggTest(studies.slice(0, 5)).method).toContain('Exact');
+        expect(ma.beggTest(largeStudies).method).toContain('Exact');
+        const many = Array.from({ length: 50 }, (_, i) => ({ effect: Math.sin(i * 1.7) * 0.3, se: 0.1 + 0.004 * i }));
+        expect(ma.beggTest(many).method).toContain('Exact');
     });
 
-    test('uses normal approximation for n >= 10', () => {
+    test('uses the normal approximation with tied variances', () => {
         const ma = new MetaAnalysisMethods();
-        const result = ma.beggTest(largeStudies);
-
-        expect(result.method).toContain('Normal');
+        const tied = largeStudies.map((s, i) => (i < 2 ? { ...s, se: largeStudies[0].se } : s));
+        expect(ma.beggTest(tied).method).toContain('Normal');
     });
 });
 

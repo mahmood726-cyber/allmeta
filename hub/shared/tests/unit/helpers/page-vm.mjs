@@ -37,7 +37,8 @@ function element(id) {
 // Load `page` (path from the repo root), run each listed shared script (repo-root
 // paths) and then every inline script for which `pick(src)` is true. `storage` seeds
 // localStorage before any script runs.
-export function loadPage(page, { shared = [], pick = () => true, storage = {} } = {}) {
+// globals: extra context properties a page needs (e.g. { WebAssembly, atob } for rve-meta's eigen backend).
+export function loadPage(page, { shared = [], pick = () => true, storage = {}, globals = {} } = {}) {
   const els = new Map();
   const byId = id => { if (!els.has(id)) els.set(id, element(id)); return els.get(id); };
   const store = new Map(Object.entries(storage));
@@ -63,6 +64,7 @@ export function loadPage(page, { shared = [], pick = () => true, storage = {} } 
     body: element('body'), head: element('head'), documentElement: element('html'),
     readyState: 'complete', addEventListener() {}, removeEventListener() {},
   };
+  Object.assign(c, globals);
   c.window = c; c.self = c; c.globalThis = c;
   c.alm = sink;
   vm.createContext(c);

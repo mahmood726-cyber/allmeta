@@ -26,6 +26,15 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 
 <!-- ALM-AUTO-README-END -->
 
+## Undo and clearing inputs
+
+Undo after Run restores the previous study text, pooling model, draw count and enumeration mode, then recomputes
+the analysis, including completed manually requested exact enumeration. Undo after CSV import restores the inputs
+that the import replaced, including edits that had not been run. Temporary summary captures and published-corpus
+replay do not change the inputs saved for Undo.
+Clear all empties the study box and main results and invalidates dependent panels, including optional sampling;
+run those panels again after restoring or entering studies.
+
 ## Study inclusion extras
 
 Refresh the separate extras panel to highlight subsets with or without a study, sort per-study mean/median estimate and mean I2 comparisons, and choose I2/H2/Q or DL tau2/tau for the highlight axis. These are descriptive summaries of overlapping subsets; no p-values are calculated. The original plot and summary remain separate.

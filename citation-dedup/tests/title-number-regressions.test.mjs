@@ -10,6 +10,8 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const start = html.indexOf('    const STOPWORDS'), end = html.indexOf('    // --- render ---');
 const ctx = vm.createContext({});
 vm.runInContext(html.slice(start, end) + '\nthis.dedup = dedup;', ctx);
+// main lists the record it keeps first in each cluster; these tests are about membership, so sort within clusters
+const page = ctx.dedup; ctx.dedup = (...a) => page(...a).map(g => [...g].sort((x, y) => x - y));
 const R = (id, title) => ({ id, title, authors: 'Smith J', year: '2020', journal: '', doi: '' });
 const clusters = (a, b) => JSON.stringify(ctx.dedup([R('1', a), R('2', b)], 0.85, 1, 'yes'));
 const ONE = '[[0,1]]', TWO = '[[0],[1]]';

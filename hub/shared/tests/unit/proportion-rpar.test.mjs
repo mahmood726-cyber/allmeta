@@ -20,7 +20,9 @@ test('P09 provenance: canonical R fixture, exact inputs, generator and offered o
   assert.equal(reference.provenance.script_md5, createHash('md5').update(script).digest('hex'));
   assert.deepEqual(reference.input, input);
   assert.equal(reference.provenance.serialization, 'base R; 17 significant digits');
-  for (const [id, expected] of [['trans',input.transforms],['tau-est',input.methods]]) {
+  // REML and ML are offered too; their R reference is proportion-reml-ml-reference.json (b1-proportion-reml-ml.test.mjs).
+  const remlMl = JSON.parse(readFileSync(new URL('../fixtures/proportion-reml-ml-reference.json', import.meta.url), 'utf8')).provenance.methods;
+  for (const [id, expected] of [['trans',input.transforms],['tau-est',[...input.methods, ...remlMl]]]) {
     const select = html.match(new RegExp(`<select id="${id}"[^>]*>([\\s\\S]*?)</select>`));
     assert.ok(select);
     const offered = [...select[1].matchAll(/<option value="([^"]+)"/g)].map(m => m[1]).sort();

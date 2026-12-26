@@ -20,12 +20,15 @@ function section(start, end) {
 const source = [
   section('    const fields =', '    let _pendingRef'),
   section('    function readState()', '    // CSV labels'),
+  // writeState checks an imported reference against the treatments in the imported data.
+  section('    function contrastCells(', '    function clearResults('),
+  section('    function uniqueTreatments(', '    function isConnected('),
   section('    function downloadBlob(', '    function slugify('),
   section('    function onDownloadJson()', '    function onReset()'),
 ].join('\n');
 const settings = {
   data: 'Trial 1, Placebo, Drug A, -0.22, 0.12\nTrial 2, Placebo, Drug A, -0.31, 0.14',
-  ref: 'Placebo', model: 're', ci: 'hk', dir: 'undesirable', scale: 'exp',
+  ref: 'Placebo', model: 're', tau: 'REML-exact', ci: 'hk', dir: 'undesirable', scale: 'exp',
   title: 'Trial "export", with settings',
 };
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -49,15 +52,19 @@ function harness({ loadBuild = true, allowed = true } = {}) {
     URL: { createObjectURL(value) { blob = value; return 'blob:nma-test'; }, revokeObjectURL() {} },
     setTimeout(fn) { fn(); },
     canExport() { gateCalls++; return allowed; },
-    render() {},
     alert(message) { assert.fail(message); },
     FileReader: class {
       readAsText(file) { this.result = file; this.onload(); }
     },
   });
   if (loadBuild) vm.runInContext(buildSource, context);
+  // The page holds an accepted reference until render() rebuilds the dropdown (renderResults ->
+  // populateRef). The stand-in does that one step, so a restored reference reaches the field.
+  vm.runInContext(`let _pendingRef = null;
+    function render() { if (_pendingRef != null) document.getElementById(fields.ref).value = _pendingRef; _pendingRef = null; }`, context);
   vm.runInContext(source, context);
   context.writeState(settings);
+  context.render();
   return {
     context, downloads,
     get gateCalls() { return gateCalls; },

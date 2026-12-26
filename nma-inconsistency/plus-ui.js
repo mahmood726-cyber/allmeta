@@ -30,35 +30,66 @@
       if (c === '\n') line++;
     }
     if (quoted) return { unterminated: quoteLine, ignored: [], extra: [] };
-    const ignored = [], extra = [];
+    const ignored = [], extra = [], decimalComma = [], noId = [], labels = new Map();
+    const whole = x => /^[+-]?\d+$/.test(x);
     records.forEach((r, i) => {
       const p = r.parts;
       if (p.every(x => x === '')) return;
       const te = Number(p[2]), se = Number(p[3]);
       let why = null;
-      if (!p[0] || !p[1]) why = 'a treatment label is missing';
+      // E2E-N7: a row that is not comma-separated used to be reported as "a treatment label is missing".
+      const count = c => p.join(',').split(c).length - 1;   // at least two separators: one may be part of a label
+      const sep = p.length < 4 ? (count(';') >= 2 ? 'semicolons' : count('\t') >= 2 ? 'tabs' : p.length === 1 && p[0].trim().split(/\s+/).length >= 4 ? 'spaces' : null) : null;
+      if (sep === 'spaces') why = 'has no commas: separate the fields with commas (A, B, effect, SE)';
+      else if (sep) why = `separates its fields with ${sep}, not commas` + (p.length > 1 ? ' (and its numbers appear to use decimal commas)' : '') + ': write A, B, effect, SE with commas between the fields and decimal points in the numbers';
+      else if (!p[0] || !p[1]) why = 'a treatment label is missing';
       else if (p[0] === p[1]) why = `both treatments are “${p[0]}”`;
       else if (!p[2] || !Number.isFinite(te)) why = i === 0 && p[2] && !Number.isFinite(te) && (p[3] === undefined || !Number.isFinite(se)) ? 'looks like a header' : `effect “${p[2] || ''}” is not a number`;
       else if (p[3] === undefined || p[3] === '') why = 'SE is missing';
       else if (!Number.isFinite(se)) why = `SE “${p[3] === undefined ? '' : p[3]}” is not a number`;
       else if (se <= 0) why = 'SE must be > 0';
-      if (why) ignored.push({ line: r.line, record: i + 1, why });
+      if (why) { ignored.push({ line: r.line, record: i + 1, why }); return; }
+      // E2E-N7: "A, B, -0,30, 0,10" is read as effect -0, SE 30, study "0" and a sixth column. The reading is
+      // kept (it is what the engine analyses) and the row is named, so the user is not left with only
+      // "Columns after the fifth are ignored".
+      if ((p.length === 6 || p.length === 7) && [2, 3, 4, 5].every(j => whole(p[j]))) decimalComma.push({ line: r.line, text: `${p[2]},${p[3]}`, te: p[2], se: p[3] });
       else if (p.length > 5 && p.slice(5).some(x => x !== '')) extra.push(r.line);
+      if (!p[4]) noId.push(r.line);
+      for (const t of [p[0], p[1]]) {
+        const key = t.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ');
+        if (!labels.has(key)) labels.set(key, new Set());
+        labels.get(key).add(t);
+      }
     });
-    return { unterminated: 0, ignored, extra };
+    // Accepted labels that differ only in letter case or internal spacing: analysed as typed, and named.
+    const similar = [...labels.values()].filter(set => set.size > 1).map(set => [...set]);
+    return { unterminated: 0, ignored, extra, decimalComma, similar, noId, accepted: records.length ? records.filter(r => !r.parts.every(x => x === '')).length - ignored.length : 0 };
   }
   function issueMessage(text) {
     const r = parseIssues(text);
     if (r.unterminated) return `A quotation mark opened on line ${r.unterminated} is never closed, so no rows can be read. Close the quote (or remove it) and run again.`;
     const parts = [];
-    if (r.ignored.length) parts.push(`${r.ignored.length} line${r.ignored.length > 1 ? 's' : ''} ignored: ` + r.ignored.slice(0, 6).map(x => `line ${x.line} ${x.why}`).join('; ') + (r.ignored.length > 6 ? `; and ${r.ignored.length - 6} more` : '') + '.');
-    if (r.extra.length) parts.push(`Columns after the fifth are ignored (line${r.extra.length > 1 ? 's' : ''} ${r.extra.slice(0, 6).join(', ')}).`);
+    if (r.ignored.length) {
+      // The same reason on every ignored line (a whole paste with the wrong separator) is said once.
+      const same = r.ignored.length > 1 && r.ignored.every(x => x.why === r.ignored[0].why) && /commas/.test(r.ignored[0].why);
+      parts.push(`${r.ignored.length} line${r.ignored.length > 1 ? 's' : ''} ignored: ` + (same ? `each ${r.ignored[0].why}`
+        : r.ignored.slice(0, 6).map(x => `line ${x.line} ${x.why}`).join('; ') + (r.ignored.length > 6 ? `; and ${r.ignored.length - 6} more` : '')) + '.');
+    }
+    const lines = a => `line${a.length > 1 ? 's' : ''} ${a.slice(0, 6).join(', ')}${a.length > 6 ? ` and ${a.length - 6} more` : ''}`;
+    if (r.decimalComma.length) { const d = r.decimalComma[0];
+      parts.push(`Possible decimal commas on ${lines(r.decimalComma.map(x => x.line))}: “${d.text}” was read as effect ${d.te} and SE ${d.se}, with the rest as study ID and an ignored column. Numbers must use a decimal point (for example -0.30, not -0,30).`); }
+    if (r.extra.length) parts.push(`Columns after the fifth are ignored (${lines(r.extra)}).`);
+    if (r.similar.length) parts.push(r.similar.slice(0, 3).map(g => `Treatment labels ${g.map(t => `“${t}”`).join(' and ')} differ only in letter case, spacing or the stored form of an accented letter and are analysed as different treatments.`).join(' ') +
+      (r.similar.length > 3 ? ` ${r.similar.length - 3} more such group${r.similar.length > 4 ? 's' : ''}.` : ''));
+    // E2E-N10: without a study ID the page cannot tell that rows belong to one multi-arm trial.
+    if (r.noId.length && r.accepted >= 3) parts.push(`${r.noId.length === r.accepted ? (r.accepted === 1 ? 'The row has' : `All ${r.accepted} rows have`) : `${r.noId.length} of ${r.accepted} rows have`} no study ID and ${r.noId.length === 1 ? 'is' : 'are'} analysed as independent two-arm studies; rows of one multi-arm trial must share a study ID (fifth column), or its correlated contrasts are counted as separate trials.`);
     return parts.join(' ');
   }
 
   // ---- U-A 1-3: examples, model change, live input, keyboard ---------------
   const src = $('src'), model = $('f-model'), msg = $('inco-input-msg');
   let shownText = null; // text of the analysis currently displayed
+  let exampleNote = null; // E2E-N1: the example the note under the buttons describes, and the note's text
   function showInputMessage() {
     if (!msg) return;
     const text = src.value, parts = [issueMessage(text)];
@@ -77,7 +108,7 @@
       b.addEventListener('click', () => {
         window.__almIncoLoad(e.text);
         const note = $('inco-example-note');
-        if (note) note.textContent = `Loaded ${e.label}. ${e.note} Source: ${e.citation}`;
+        if (note) { note.textContent = `Loaded ${e.label}. ${e.note} Source: ${e.citation}`; exampleNote = { text: e.text, shown: note.textContent }; }
       });
       holder.append(b);
     }
@@ -103,14 +134,21 @@
   const state = { gen: 0, rows: [], model: 'FE', base: null, compare: null, loo: null, busy: false, sort: { key: 'dQ', dir: 1 }, selected: null };
   let idleWaiters = [], pending = null; // pending: a refresh scheduled by a change to the validated region
   function settle() { state.busy = false; const w = idleWaiters; idleWaiters = []; w.forEach(f => f()); }
-  function refresh() {
+  // analysed: the input text the displayed analysis was run on (captured when the result region changed).
+  // E2E-N6: reading src.value here instead marked text typed in the 30 ms before this refresh as "shown",
+  // so the debounced run was skipped and the result table stayed on the previous input.
+  function refresh(analysed) {
     const gen = ++state.gen;
-    shownText = src.value;
+    const text = typeof analysed === 'string' ? analysed : src.value;
+    shownText = text;
     showInputMessage();
+    // E2E-N1: the "Loaded <example>" note describes that example only; other data in the box removes it.
+    const note = $('inco-example-note');
+    if (exampleNote && text !== exampleNote.text) { if (note && note.textContent === exampleNote.shown) note.textContent = ''; exampleNote = null; }
     // A refused import retains the input text; only a new base run may accept it.
     const last = typeof window._almLastInco === 'function' ? window._almLastInco() : null;
     const refused = last && last.status === 'refused';
-    state.rows = refused ? [] : window.parse(src.value); state.model = model.value; state.selected = null;
+    state.rows = refused ? [] : window.parse(text); state.model = model.value; state.selected = null;
     state.base = refused ? { status: 'refused', reason: last.reason } : P.fitAll(E, state.rows, state.model);
     state.compare = state.base.status === 'ok' ? P.compare3(E, state.rows) : null;
     state.loo = null;
@@ -285,7 +323,10 @@
   }
 
   // Any re-render of the validated global region (run, refusal, replay restore) refreshes the panel.
-  const schedule = () => { if (pending !== null) return; pending = later(() => { pending = null; refresh(); }, 30); if (pending === null) refresh(); };
+  // The observer runs right after the run that changed the region, before any later keystroke: the box still
+  // holds the analysed text. A second run before the refresh replaces it.
+  let analysedText = null;
+  const schedule = () => { analysedText = src.value; if (pending !== null) return; pending = later(() => { pending = null; refresh(analysedText); }, 30); if (pending === null) refresh(analysedText); };
   if (typeof MutationObserver === 'function') new MutationObserver(schedule).observe($('dbt'), { childList: true, subtree: true, characterData: true });
 
   window.AlmIncoPlus = {

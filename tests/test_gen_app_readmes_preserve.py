@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # cross-design and multi-outcome-ma were hand-edited only by a wrong DOI (sim.3445 = Moore 2008,
 # kxl018 = Ghosh 2006; Crossref). Corrected to citation.js's sim.3377 / kxm023, both READMEs
 # equal the generator output, so a full run reports them as unchanged, not preserved.
-HAND_EDITED = ['component-nma', 'nma-inconsistency', 'rve-meta']
+HAND_EDITED = ['component-nma', 'nma-inconsistency', 'personalised-te', 'rve-meta']  # personalised-te: README input format corrected by hand (B2/E11)
 NOW_GENERATED = ['cross-design', 'multi-outcome-ma']
 
 

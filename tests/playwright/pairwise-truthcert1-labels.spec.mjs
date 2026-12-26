@@ -60,9 +60,11 @@ test('study, subgroup and trial labels render as text in every panel', async ({ 
     window.__xerrOutlier = window.__xerr || null;   // asserted below (agy review of #573)
     const res = AppState.results;
     renderOutlierDetection(mlOutlierDetection(res.studies.map(s => s.yi), res.studies.map(s => s.vi), res.studies.map(s => s.name)), 'outlierResults');
+    // the Advanced tab's cumulative panel: renamed renderAdvCumulativePlot in #926, so that it no longer replaces the
+    // engine's renderCumulativePlot(results) of the same name
     const tmp = document.createElement('div'); tmp.id = '__cumFallback'; document.body.appendChild(tmp);
     const P = window.Plotly; window.Plotly = undefined;
-    try { renderCumulativePlot(cumulativeByPrecision(res.studies.map(s => s.yi), res.studies.map(s => s.vi), res.studies.map(s => s.name)), '__cumFallback', 'x'); }
+    try { renderAdvCumulativePlot(cumulativeByPrecision(res.studies.map(s => s.yi), res.studies.map(s => s.vi), res.studies.map(s => s.name)), '__cumFallback', 'x'); }
     finally { window.Plotly = P; }
     const mo = document.getElementById('multiOutcomeInput');
     if (mo) { mo.value = JSON.stringify([{ trial: '<img src=x onerror=alert(4)>', outcomes: {} }]); loadMultiOutcomeData(); }

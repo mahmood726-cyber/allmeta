@@ -19,6 +19,11 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem; grid-template-columns: minmax(320px, 26rem) 1fr; align-items: start; }
     @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    /* a phone: grid children may shrink below their content, and a wide table scrolls inside its own box
+       instead of widening the page */
+    main > * { min-width: 0; }
+    .table-scroll { overflow-x: auto; max-width: 100%; }
+    .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     textarea { width: 100%; min-height: 11rem; padding: 0.5rem 0.65rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 6px; font: 0.84rem/1.4 "SF Mono", Consolas, monospace; }
@@ -58,14 +63,22 @@
       <label>
         <span>Two formats accepted:<br>
               (1) <code>t, z</code> — information fraction (0,1] and cumulative Z<br>
-              (2) <code>y_cum, se_cum, n_cum</code> — cumulative pooled effect, SE, total N</span>
-        <textarea id="src" aria-label="Looks (one per row)">0.30, 4.2, 100
-0.55, 4.5, 200
-0.80, 4.8, 350
-1.00, 5.0, 500</textarea>
+              (2) <code>y_cum, se_cum, n_cum</code> — cumulative pooled effect, SE, total N; then t = n_cum / RIS and z = y_cum / se_cum<br>
+              Lines starting with <code>#</code> are ignored.</span>
+        <textarea id="src" aria-label="Looks (one per row)"># Magnesium in acute MI (metafor dat.egger2001): cumulative fixed-effect log OR, SE
+# (metafor rma() on the trials so far) and patients, after trials 3, 8, 13 and 14 (LIMIT-2)
+-1.080435, 0.353405, 746
+-0.764204, 0.261630, 1344
+-0.893485, 0.197228, 2026
+-0.510732, 0.117643, 4342</textarea>
         <div id="alm-hero-mount" aria-label="Load a famous benchmark dataset"></div>
         <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 
+      </label>
+      <label>
+        <span>Required information size (RIS, patients) — for y_cum, se_cum, n_cum rows</span>
+        <input id="f-ris" type="number" min="0" step="1" value="4011" aria-label="Required information size (RIS, patients)">
+        <small style="color:var(--muted)">Information fraction t = cumulative N / RIS (Wetterslev 2008). Example: control risk 10 %, RRR 25 %, α 5 %, power 80 % → 4011.</small>
       </label>
       <label>
         <span>Family</span>
@@ -92,7 +105,7 @@
     <section class="panel">
       <h2>Per-look decisions</h2>
       <p id="overall" style="font-size:0.95rem;font-weight:600"></p>
-      <table id="looks"><thead><tr><th>t</th><th>z</th><th>α spent</th><th>α boundary</th><th>Futility</th><th>Decision</th></tr></thead><tbody></tbody></table>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Looks table"><table id="looks"><thead><tr><th>t</th><th>z</th><th>α spent</th><th>α boundary</th><th>Futility</th><th>Decision</th></tr></thead><tbody></tbody></table></div>
       <div class="plot"><svg id="plot-host" viewBox="0 0 720 340" width="100%" role="img" aria-label="α-boundary plot"></svg></div>
     
       <div id="alm-flow-mount" aria-live="polite"></div>
@@ -100,6 +113,7 @@
   </main>
   <footer>
     Engine: <code>shared/sequential-ma.js</code>. Spending functions per Lan & DeMets 1983 (Biometrika 70:659-663); O'Brien-Fleming 1979 (Biometrics 35:549-556); Wetterslev et al. 2008 (Clin Epidemiol 1:215-242) on TSA.
+    <strong>Spending convention:</strong> the Lan-DeMets total-α convention, α spent over both sides of the two-sided test (a(t) = 2 − 2Φ(z<sub>α/2</sub>/√t) for O'Brien-Fleming). The engine also offers the per-side convention used by RTSA, ldbounds and gsDesign (<code>spendingConvention: "per-side"</code>), but this page does not expose it, so its boundaries differ from those packages unless that convention is selected there.
   </footer>
   <script>
   (function () {
@@ -182,19 +196,36 @@
       document.getElementById("plot-host").innerHTML = "";
       document.getElementById("overall").textContent = "";
       if (!rowsParsed.length) { document.getElementById("overall").textContent = "No looks to analyse: enter t, z or y_cum, se_cum, n_cum rows."; return; }
-      var looks;
+      var looks, ris = null;
       if (rowsParsed[0].kind === "tz") looks = rowsParsed.map(function (r) { return { t: r.t, z: r.z }; });
-      else looks = AlmSequentialMA.looksFromRows(rowsParsed);
-      var alpha = parseFloat(document.getElementById("f-alpha").value);
+      else {
+        // t = cumulative N / RIS (TSA). Before B7 t was N / (last N): the last row always spent all alpha.
+        var risText = document.getElementById("f-ris").value.trim();
+        ris = risText === "" ? NaN : Number(risText);
+        if (!(isFinite(ris) && ris > 0)) {
+          document.getElementById("overall").textContent = "Cannot compute boundaries: enter the required information size (RIS > 0, in patients) for y_cum, se_cum, n_cum rows; t = n_cum / RIS.";
+          return;
+        }
+        looks = AlmSequentialMA.looksFromRows(rowsParsed, { ris: ris });
+      }
+      // The whole field must be one number strictly between 0 and 1. An empty field used to show "α=NaN" over a
+      // table made with 0.05, and 0, 1, negative or huge values gave tables of dashes or "reject-H0" at α=1e9.
+      var alphaText = document.getElementById("f-alpha").value.trim();
+      var alpha = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(alphaText) ? Number(alphaText) : NaN;
+      if (!(alpha > 0 && alpha < 1)) {
+        document.getElementById("overall").textContent = "Nothing was calculated: α must be a number above 0 and below 1 (for example 0.05).";
+        return;
+      }
+
       var family = document.getElementById("f-family").value;
       var futility = document.getElementById("f-futility").value === "1";
       var r;
       try { r = AlmSequentialMA.computeBoundary(looks, { alpha: alpha, family: family, futility: futility, beta: 0.20 }); }
       catch (e) { document.getElementById("overall").textContent = "Cannot compute boundaries: " + e.message; return; }
       // What the R user path re-checks: the rows this run analysed, its settings and the result it displays.
-      lastState = { rows: rowsParsed, alpha: alpha, family: family, futility: futility, result: r };
+      lastState = { rows: rowsParsed, ris: ris, alpha: alpha, family: family, futility: futility, result: r };
       var color = r.decision === "reject-H0" ? "var(--accent)" : r.decision === "futility" ? "var(--warn)" : "var(--ink)";
-      document.getElementById("overall").innerHTML = 'Overall decision: <span style="color:' + color + '">' + r.decision + '</span> (' + family + ' family, α=' + alpha + ')';
+      document.getElementById("overall").innerHTML = 'Overall decision: <span style="color:' + color + '">' + r.decision + '</span> (' + family + ' family, α=' + alpha + (ris !== null ? '; t = N / RIS, RIS = ' + ris : '') + ')';
       var html = "";
       for (var i = 0; i < r.looks.length; i++) {
         var l = r.looks[i];
@@ -223,6 +254,7 @@
     document.getElementById("f-family").addEventListener("change", run);
     document.getElementById("f-alpha").addEventListener("input", run);
     document.getElementById("f-futility").addEventListener("change", run);
+    document.getElementById("f-ris").addEventListener("input", run);
     run();
   })();
   </script>
@@ -259,6 +291,10 @@
         container: "#alm-hero-mount",
         textarea: "#src",
         adapter: "sequential",
+        // a dataset that states its required information size sets the RIS field, then the page re-runs
+        onAfterLoad: function (ds) {
+          if (ds && ds.ris > 0) { var f = document.getElementById("f-ris"); f.value = ds.ris; f.dispatchEvent(new Event("input", { bubbles: true })); }
+        },
       });
     }
   });
@@ -287,7 +323,14 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'sequential-ma' });
+      AlmAutosave.install({ appKey: 'sequential-ma', onRestore: function (n, values) {
+        // A draft saved before the RIS field existed has no RIS. Keeping the example's 4011 would silently set the
+        // information fraction t = N / RIS for rows the user never gave an RIS for, so clear it and ask.
+        if (!values || !Object.prototype.hasOwnProperty.call(values, "f-ris")) {
+          var f = document.getElementById("f-ris");
+          if (f) { f.value = ""; f.dispatchEvent(new Event("input", { bubbles: true })); }
+        }
+      } });
     }
   });
 })();

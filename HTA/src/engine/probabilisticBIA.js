@@ -27,6 +27,22 @@ var PCG32Ref = (function() {
 // ============ HELPERS ============
 
 /**
+ * Natural log of the gamma function (Lanczos, g = 7, 9 terms), x > 0.
+ * Accurate to about 1e-14 relative; used for the Weibull mean.
+ */
+function lnGammaBIA(x) {
+    const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+        771.32342877765313, -176.61502916214059, 12.507343278686905,
+        -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lnGammaBIA(1 - x);
+    x -= 1;
+    let a = c[0];
+    const t = x + 7.5;
+    for (let i = 1; i < 9; i++) a += c[i] / (x + i);
+    return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
+/**
  * Deep clone a plain object (arrays, nested objects, primitives).
  * Does not handle Date, Map, Set, etc. — not needed for BIA configs.
  */
@@ -113,8 +129,8 @@ function distributionMean(dist) {
         case 'exponential':
             return 1 / dist.rate;
         case 'weibull':
-            // Approximate: scale * Gamma(1 + 1/shape); use scale for simplicity
-            return dist.scale;
+            // Mean of a Weibull: scale * Gamma(1 + 1/shape)
+            return dist.scale * Math.exp(lnGammaBIA(1 + 1 / dist.shape));
         default:
             return 0;
     }

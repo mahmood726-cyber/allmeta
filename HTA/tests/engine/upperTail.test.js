@@ -68,6 +68,8 @@ describe('upper-tail p-values agree with R lower.tail = FALSE', () => {
         expect(h.pValue).toBeLessThan(1e-300);
     });
 
+    // Re-pinned: 18.9427 was the page's old statistic (a log-rank test on a naive risk set). 19.0945 is Gray's
+    // test as cmprsk::cuminc computes it (see hub/shared/tests/unit/hta-competing-risks-r-validation.R).
     test("CompetingRisksEngine.grayTest: p equals pchisq(stat, 1, lower.tail = FALSE)", () => {
         const { CompetingRisksEngine } = loadEngine('competingRisks.js');
         const treatment = [], control = [];

@@ -121,6 +121,25 @@ class SurvivalAnalysisEngine {
             nRisk = Math.max(0, nRisk);
         }
 
+        // Patients still at risk after the last point are censored there (end of follow-up), as in
+        // Guyot et al. (2012). Dropping them made every fit treat the curve as if it had reached zero.
+        if (nRisk > 0 && points.length > 0) {
+            const lastPoint = points[points.length - 1];
+            const lastRow = events[events.length - 1];
+            if (lastRow && lastRow.time === lastPoint.time) {
+                lastRow.censored += nRisk;
+            } else {
+                events.push({
+                    time: lastPoint.time,
+                    events: 0,
+                    censored: nRisk,
+                    atRisk: nRisk,
+                    survival: lastPoint.survival,
+                    cumHazard: -Math.log(Math.max(lastPoint.survival, 0.001))
+                });
+            }
+        }
+
         return {
             events,
             totalPatients,
@@ -132,12 +151,16 @@ class SurvivalAnalysisEngine {
      * Calculate median survival from KM curve
      */
     calculateMedian(points) {
-        for (let i = 0; i < points.length; i++) {
-            if (points[i].survival <= 0.5) {
-                if (i === 0) return points[i].time;
+        // Everyone is alive at time 0: a curve whose first digitised point is later than 0 starts at (0, 1), so a
+        // first point already at or below 0.5 is interpolated from there like any other step (it used to be returned as is).
+        const pts = this._anchorAtZero(points);
+        for (let i = 0; i < pts.length; i++) {
+            if (pts[i].survival <= 0.5) {
+                if (i === 0) return pts[i].time;
                 // Linear interpolation
-                const prev = points[i - 1];
-                const curr = points[i];
+                const prev = pts[i - 1];
+                const curr = pts[i];
+                if (curr.survival === prev.survival) return curr.time;
                 const frac = (0.5 - prev.survival) / (curr.survival - prev.survival);
                 return prev.time + frac * (curr.time - prev.time);
             }
@@ -146,20 +169,47 @@ class SurvivalAnalysisEngine {
     }
 
     /**
+     * Points with the origin (time 0, survival 1) in front when the first point is later than time 0.
+     */
+    _anchorAtZero(points) {
+        if (points.length > 0 && points[0].time > 0) return [{ time: 0, survival: 1 }, ...points];
+        return points;
+    }
+
+    /**
      * Calculate restricted mean survival time (RMST)
      */
     calculateRestrictedMean(points, maxTime = null) {
         if (points.length === 0) return 0;
 
-        const tMax = maxTime || points[points.length - 1].time;
+        // The area runs from time 0, where survival is 1. Without a point at time 0 the first interval used to be
+        // left out (points (1, 0.9), (2, 0.8) gave 0.85, the area from 1 to 2 only; from 0 it is 1.8).
+        const pts = this._anchorAtZero(points);
+        const last = pts[pts.length - 1].time;
+        let tMax = last;
+        if (maxTime !== null && maxTime !== undefined) {
+            // A horizon is one positive number. Text, a vector or a negative value used to be compared as it came
+            // ("abc" and [1, 2] gave the unrestricted area, -1 gave 0) with nothing said.
+            if (typeof maxTime !== 'number' || !Number.isFinite(maxTime) || maxTime <= 0) {
+                throw new Error('RMST horizon must be one finite number greater than 0');
+            }
+            tMax = Math.min(maxTime, last); // no extrapolation beyond the last point
+        }
         let rmst = 0;
 
-        for (let i = 1; i < points.length; i++) {
-            if (points[i].time > tMax) break;
-
-            const dt = points[i].time - points[i - 1].time;
-            const avgSurv = (points[i].survival + points[i - 1].survival) / 2;
-            rmst += dt * avgSurv;
+        for (let i = 1; i < pts.length; i++) {
+            const t0 = pts[i - 1].time;
+            if (t0 >= tMax) break;
+            const t1 = pts[i].time;
+            const s0 = pts[i - 1].survival;
+            let end = t1;
+            let s1 = pts[i].survival;
+            if (t1 > tMax) {
+                // the horizon falls inside this interval: integrate up to it (the whole interval used to be dropped)
+                end = tMax;
+                s1 = s0 + (pts[i].survival - s0) * (tMax - t0) / (t1 - t0);
+            }
+            rmst += (end - t0) * (s0 + s1) / 2;
         }
 
         return rmst;
@@ -173,8 +223,8 @@ class SurvivalAnalysisEngine {
     fitAllDistributions(kmData, options = {}) {
         const {
             distributions = ['exponential', 'weibull', 'lognormal', 'loglogistic', 'gompertz', 'gamma'],
-            maxIterations = 1000,
-            tolerance = 1e-8
+            maxIterations = 5000,
+            tolerance = 1e-12
         } = options;
 
         const results = {};
@@ -235,15 +285,18 @@ class SurvivalAnalysisEngine {
         const n = events.length;
         const k = Object.keys(fit.parameters).length;
         const ll = fit.logLikelihood;
+        // Sample size for BIC and AICc: the patients in the likelihood (events + censored), as R's
+        // BIC(). It used to be the number of time points on the curve.
+        const nObs = events.reduce((s, e) => s + e.events + e.censored, 0);
 
         // AIC = -2*LL + 2*k
         const aic = -2 * ll + 2 * k;
 
         // BIC = -2*LL + k*ln(n)
-        const bic = -2 * ll + k * Math.log(n);
+        const bic = -2 * ll + k * Math.log(nObs);
 
         // AICc = AIC + 2*k*(k+1)/(n-k-1) - corrected for small samples
-        const aicc = n > k + 1 ? aic + (2 * k * (k + 1)) / (n - k - 1) : Infinity;
+        const aicc = nObs > k + 1 ? aic + (2 * k * (k + 1)) / (nObs - k - 1) : Infinity;
 
         // Calculate predicted vs observed
         let ssRes = 0;
@@ -458,8 +511,9 @@ class ExponentialDistribution {
             totalTime += e.atRisk * (e.time - (events.indexOf(e) > 0 ? events[events.indexOf(e) - 1].time : 0));
         }
 
-        // Simplified: use sum of event times
-        totalTime = events.reduce((sum, e) => sum + e.time * e.events, 0);
+        // Maximum likelihood: events / total time at risk, where censored patients contribute their
+        // follow-up time as well (the previous sum over event times alone ignored them).
+        totalTime = events.reduce((sum, e) => sum + e.time * (e.events + e.censored), 0);
         this.lambda = totalEvents / totalTime;
 
         // Log-likelihood
@@ -522,79 +576,37 @@ class WeibullDistribution {
     fit(events, options = {}) {
         const { maxIterations = 1000, tolerance = 1e-8 } = options;
 
-        // Initial estimates using linear regression on log-log scale
-        // log(-log(S(t))) = γ*log(λ) + γ*log(t)
-        const loglogData = events
-            .filter(e => e.survival > 0 && e.survival < 1)
-            .map(e => ({
-                x: Math.log(e.time),
-                y: Math.log(-Math.log(e.survival))
-            }));
-
-        if (loglogData.length < 2) {
-            // Fallback to exponential as starting point
-            this.gamma = 1;
-            const expDist = new ExponentialDistribution();
-            expDist.fit(events);
-            this.lambda = expDist.lambda;
-        } else {
-            // Linear regression
-            const n = loglogData.length;
-            const sumX = loglogData.reduce((s, p) => s + p.x, 0);
-            const sumY = loglogData.reduce((s, p) => s + p.y, 0);
-            const sumXY = loglogData.reduce((s, p) => s + p.x * p.y, 0);
-            const sumX2 = loglogData.reduce((s, p) => s + p.x * p.x, 0);
-
-            this.gamma = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-            const intercept = (sumY - this.gamma * sumX) / n;
-            this.lambda = Math.exp(intercept / this.gamma);
-        }
-
-        // Ensure valid starting values
-        this.gamma = Math.max(0.1, Math.min(10, this.gamma));
-        this.lambda = Math.max(0.001, Math.min(10, this.lambda));
-
-        // Newton-Raphson optimization
-        let converged = false;
-        let iter = 0;
-
-        for (iter = 0; iter < maxIterations; iter++) {
-            const { gradient, hessian } = this.calculateGradientHessian(events);
-
-            // Check convergence
-            if (Math.abs(gradient[0]) < tolerance && Math.abs(gradient[1]) < tolerance) {
+        // Maximum likelihood by the profile likelihood. With d events, n_i = events + censored at t_i:
+        //   for fixed γ the maximising λ has λ^γ = d / Σ n_i t_i^γ,
+        //   and γ solves  d/γ + Σ d_i log t_i − d Σ n_i t_i^γ log t_i / Σ n_i t_i^γ = 0,
+        // whose left side decreases in γ, so the root is bracketed and bisected to double precision.
+        // (The previous damped Newton iteration used an incomplete Hessian and could run off to
+        // λ ~ 1e8, γ ~ 0.04 without converging.)
+        const rows = events.filter(e => e.time > 0 && (e.events + e.censored) > 0);
+        const d = rows.reduce((a, e) => a + e.events, 0);
+        const tMax = rows.reduce((a, e) => Math.max(a, e.time), 0);
+        const sumDLog = rows.reduce((a, e) => a + e.events * Math.log(e.time / tMax), 0);
+        const pieces = (g) => {
+            let A = 0, B = 0;
+            for (const e of rows) { const r = e.time / tMax, w = (e.events + e.censored) * Math.pow(r, g); A += w; if (r < 1) B += w * Math.log(r); }
+            return { A, B };
+        };
+        const score = (g) => { const q = pieces(g); return d / g + sumDLog - d * q.B / q.A; };
+        let converged = false, iter = 0;
+        let lo = 1e-4, hi = 1;
+        if (d > 0 && tMax > 0) {
+            while (score(hi) > 0 && hi < 1e4) hi *= 2;
+            if (score(hi) <= 0) {
+                for (iter = 0; iter < 200; iter++) {
+                    const mid = (lo + hi) / 2;
+                    if (mid <= lo || mid >= hi) break;
+                    if (score(mid) > 0) lo = mid; else hi = mid;
+                }
                 converged = true;
-                break;
-            }
-
-            // Newton step with damping
-            const det = hessian[0][0] * hessian[1][1] - hessian[0][1] * hessian[1][0];
-            if (Math.abs(det) < 1e-10) break;
-
-            const invH = [
-                [hessian[1][1] / det, -hessian[0][1] / det],
-                [-hessian[1][0] / det, hessian[0][0] / det]
-            ];
-
-            let step = [
-                invH[0][0] * gradient[0] + invH[0][1] * gradient[1],
-                invH[1][0] * gradient[0] + invH[1][1] * gradient[1]
-            ];
-
-            // Damped update
-            const dampFactor = 0.5;
-            const newLambda = this.lambda - dampFactor * step[0];
-            const newGamma = this.gamma - dampFactor * step[1];
-
-            if (newLambda > 0 && newGamma > 0) {
-                this.lambda = newLambda;
-                this.gamma = newGamma;
-            } else {
-                // Reduce step size
-                this.lambda = Math.max(0.001, this.lambda - 0.1 * step[0]);
-                this.gamma = Math.max(0.1, this.gamma - 0.1 * step[1]);
             }
         }
+        this.gamma = (lo + hi) / 2;
+        this.lambda = d > 0 ? Math.pow(d / pieces(this.gamma).A, 1 / this.gamma) / tMax : NaN;
 
         return {
             parameters: { lambda: this.lambda, gamma: this.gamma },
@@ -776,8 +788,10 @@ class LogNormalDistribution {
 
         for (iter = 0; iter < maxIterations; iter++) {
             // Check convergence
+            // spread relative to the size of the objective: a log-likelihood near 2000 cannot be
+            // resolved below about 1e-12 in absolute terms
             const spread = simplex[n].fx - simplex[0].fx;
-            if (spread < tolerance) {
+            if (spread < tolerance * Math.max(1, Math.abs(simplex[0].fx))) {
                 converged = true;
                 break;
             }
@@ -1050,21 +1064,19 @@ class GeneralizedGammaDistribution {
 
     survival(t) {
         if (t <= 0) return 1;
-        if (Math.abs(this.Q) < 0.001) {
-            // Log-normal case
-            const lognorm = new LogNormalDistribution(this.mu, this.sigma);
-            return lognorm.survival(t);
-        }
+        const lognormalLimit = () => new LogNormalDistribution(this.mu, this.sigma).survival(t);
+        // Q -> 0 is the log-normal. The gamma form is used down to |Q| = 1e-5 (shape 1e10), where it
+        // differs from the log-normal by about 1e-6; the old switch at 0.001 left a jump of 1e-4.
+        if (Math.abs(this.Q) < 1e-5) return lognormalLimit();
 
+        // Prentice (1974) form, as flexsurv::pgengamma: with w = (log t − μ)/σ,
+        //   exp(Q w) / Q² ~ Gamma(shape 1/Q², rate 1);  Q > 0: S = upper tail,  Q < 0: S = lower tail.
+        // (The argument used to be Q² exp(Q w), which is not this distribution.)
         const w = (Math.log(t) - this.mu) / this.sigma;
         const Q2 = this.Q * this.Q;
-        const u = Q2 * Math.exp(this.Q * w);
-
-        if (this.Q > 0) {
-            return AlmTail.pgammaUpper(u, 1 / Q2);
-        } else {
-            return this.gammainc(1 / Q2, u);
-        }
+        const u = Math.exp(this.Q * w) / Q2;
+        const S = this.Q > 0 ? AlmTail.pgammaUpper(u, 1 / Q2) : AlmTail._gammaPQ(1 / Q2, u)[0];
+        return Number.isNaN(S) ? lognormalLimit() : S;
     }
 
     hazard(t) {
@@ -1076,19 +1088,29 @@ class GeneralizedGammaDistribution {
 
     density(t) {
         if (t <= 0) return 0;
-        if (Math.abs(this.Q) < 0.001) {
-            const lognorm = new LogNormalDistribution(this.mu, this.sigma);
-            return lognorm.density(t);
-        }
-
+        // flexsurv::dgengamma: with a = 1/Q²,
+        //   log f = log|Q| − log(σ t) + a log a − lgamma(a) + a (Q w − exp(Q w)).
         const w = (Math.log(t) - this.mu) / this.sigma;
+        const x = this.Q * w;
+        if (Math.abs(this.Q) < 0.05) {
+            // Small |Q|: the terms above are each ~1/Q² and cancel. Stirling's series for lgamma(a) gives
+            //   log f = −log(σ t) − ½ log(2π) − Q²/12 + Q⁶/360 − (exp(x) − 1 − x)/Q²,   x = Q w,
+            // which is the log-normal density at Q = 0 (the last term tends to w²/2).
+            let g;                                   // (exp(x) − 1 − x) / Q²
+            if (Math.abs(x) < 0.1) {
+                let term = 0.5, sum = 0.5;           // w² (1/2 + x/6 + x²/24 + ...)
+                for (let k = 3; k < 30; k++) { term *= x / k; sum += term; if (Math.abs(term) < 1e-18) break; }
+                g = w * w * sum;
+            } else {
+                g = (Math.expm1(x) - x) / (this.Q * this.Q);
+            }
+            const Q2s = this.Q * this.Q;
+            return Math.exp(-Math.log(this.sigma * t) - 0.5 * Math.log(2 * Math.PI) - Q2s / 12 + Q2s * Q2s * Q2s / 360 - g);
+        }
         const Q2 = this.Q * this.Q;
-        const absQ = Math.abs(this.Q);
-        const u = Q2 * Math.exp(this.Q * w);
-
-        const logf = Math.log(absQ) - Math.log(this.sigma) - Math.log(t) -
-                     this.lgamma(1 / Q2) +
-                     (1 / Q2 - 1) * Math.log(u) - u;
+        const logf = Math.log(Math.abs(this.Q)) - Math.log(this.sigma) - Math.log(t) -
+                     AlmTail._lgamma(1 / Q2) - Math.log(Q2) / Q2 +
+                     (x - Math.exp(x)) / Q2;
 
         return Math.exp(logf);
     }
@@ -1100,19 +1122,38 @@ class GeneralizedGammaDistribution {
     fit(events, options = {}) {
         const { maxIterations = 1000, tolerance = 1e-8 } = options;
 
-        // Initial estimates from log-normal fit
+        // Start from the log-normal fit (Q = 0) and from the Weibull fit (Q = 1: μ = −log λ, σ = 1/γ),
+        // the two special cases, and keep the better optimum; each is restarted once from where it stopped.
         const lognorm = new LogNormalDistribution();
         lognorm.fit(events, options);
-        this.mu = lognorm.mu;
-        this.sigma = lognorm.sigma;
-        this.Q = 0.1;
-
-        // Nelder-Mead optimization
-        const result = lognorm.nelderMead(
-            (p) => -this.evalLogLikelihood(events, p[0], Math.exp(p[1]), p[2]),
-            [this.mu, Math.log(this.sigma), this.Q],
-            { maxIterations, tolerance }
-        );
+        const starts = [[lognorm.mu, Math.log(lognorm.sigma), 0.1]];
+        const weib = new WeibullDistribution();
+        weib.fit(events, options);
+        if (weib.lambda > 0 && weib.gamma > 0 && Number.isFinite(weib.lambda) && Number.isFinite(weib.gamma)) {
+            starts.push([-Math.log(weib.lambda), -Math.log(weib.gamma), 1]);
+            // a third start further along the ridge sigma * Q = constant that Weibull-like data produce
+            starts.push([-Math.log(weib.lambda), -Math.log(weib.gamma) - Math.log(3), 3]);
+        }
+        // Negative Q (heavy right tail): the likelihood can have a second, higher mode far from the
+        // log-normal one, on the ridge sigma * |Q| = constant, so start along that ridge as well.
+        for (const q of [-1, -3, -10, -25]) {
+            starts.push([lognorm.mu, Math.log(lognorm.sigma) - Math.log(Math.abs(q)), q]);
+        }
+        const objective = (p) => -this.evalLogLikelihood(events, p[0], Math.exp(p[1]), p[2]);
+        let result = null;
+        for (const start of starts) {
+            let r = lognorm.nelderMead(objective, start, { maxIterations, tolerance });
+            let fx = objective(r.params);
+            // the simplex can stall on the curved ridge of this likelihood: restart until it stops improving
+            for (let restart = 0; restart < 12; restart++) {
+                const again = lognorm.nelderMead(objective, r.params, { maxIterations, tolerance });
+                const fxAgain = objective(again.params);
+                const gain = fx - fxAgain;
+                if (fxAgain < fx) { r = again; fx = fxAgain; }
+                if (!(gain > 1e-10 * Math.max(1, Math.abs(fx)))) break;
+            }
+            if (!result || fx < result.fx) result = { ...r, fx };
+        }
 
         this.mu = result.params[0];
         this.sigma = Math.exp(result.params[1]);
@@ -1132,18 +1173,20 @@ class GeneralizedGammaDistribution {
 
         let ll = 0;
         for (const e of events) {
+            // A zero density or survival makes the data impossible: the log-likelihood is −∞ (reported as a
+            // large negative number so the optimiser can compare it). Skipping the term scored it as 0.
             if (e.events > 0) {
                 const d = this.density(e.time);
-                if (d > 0) ll += e.events * Math.log(d);
+                ll += d > 0 ? e.events * Math.log(d) : -1e300;
             }
             if (e.censored > 0) {
                 const s = this.survival(e.time);
-                if (s > 0) ll += e.censored * Math.log(s);
+                ll += s > 0 ? e.censored * Math.log(s) : -1e300;
             }
         }
 
         this.mu = oldMu; this.sigma = oldSigma; this.Q = oldQ;
-        return ll;
+        return Number.isFinite(ll) ? ll : -1e300;
     }
 
     calculateLogLikelihood(events) {

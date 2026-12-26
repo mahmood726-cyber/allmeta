@@ -2,7 +2,9 @@
  * The script is built from the page's CURRENT analysed inputs (studies in order, RIS settings) and
  * the numbers the page displays, and recomputes each of them in R, as paper 46 validates them:
  *  - RIS = (z_{1-a/2} + z_{1-b})^2 / delta^2 x D (or manual RIS x D): published closed form, base R qnorm;
- *  - pooled mu, its 95% CI and the cumulative Z: fixed-effect inverse-variance pool, metafor::rma(method = "FE");
+ *  - pooled mu, its 95% CI and the cumulative Z: fixed-effect inverse-variance pool, metafor::rma(method = "FE"),
+ *    or, with the page's random-effects option, the DerSimonian-Laird pool metafor::rma(method = "DL"), its tau^2,
+ *    the diversity D^2 = (V_DL - V_FE) / V_DL and the diversity-adjusted RIS = RIS / (1 - D^2) (Wetterslev 2009);
  *  - cumulative information = sum(1/SE^2) and its fraction of the RIS: base R;
  *  - O'Brien-Fleming boundary: Lan-DeMets O'Brien-Fleming-type alpha-spending with the page's (total,
  *    Lan-DeMets 1983) convention a(t) = 2 - 2 Phi(z_{1-a/2}/sqrt t), solved exactly at every look with
@@ -39,10 +41,12 @@
   ].join("\n");
 
   // state: { studies:[{label,est,se}], ris:{mode,delta,alpha,power,manual,D}, alpha (boundary alpha),
-  //          page:{k, ris, info, pct, z, mu, lo, hi, bnd (null if not computed), crossed (bool|null), tlo, thi} }
+  //          page:{k, ris, info, pct, z, mu, lo, hi, bnd (null if not computed), crossed (bool|null), tlo, thi,
+  //                tau2, D2 (random effects)}, model: "FE" (default) | "DL" }
   function buildScript(state) {
     var S = state.studies, R = state.ris, p = state.page;
     var hasB = typeof p.bnd === "number" && isFinite(p.bnd);
+    var model = state.model === "DL" ? "DL" : "FE";
     var L = [
       "# allmeta tsa: R check of the trial sequential analysis currently on the page",
       "# Generated " + new Date().toISOString() + " from the page's current inputs.",
@@ -60,34 +64,68 @@
       "ris_mode <- " + str(R.mode) + "; delta <- " + num(R.delta) + "; alpha <- " + num(R.alpha) + "; power <- " + num(R.power) +
         "; ris_manual <- " + num(R.manual) + "; D <- " + num(R.D),
       "alpha_b <- " + num(state.alpha) + "   # two-sided alpha of the monitoring boundary",
-      "## ---- required information size ----",
-      "ris <- if (ris_mode == \"manual\") ris_manual * D else (qnorm(1 - alpha/2) + qnorm(power))^2 / delta^2 * D",
-      "## ---- fixed-effect inverse-variance pool of all studies (the page's 'Pooled mu' and 'Cumulative Z') ----",
-      "fit <- rma(yi = est, sei = se, method = \"FE\", slab = label)",
+      "model <- " + str(model) + "   # cumulative model: FE (fixed effect) or DL (DerSimonian-Laird random effects)",
+      "## ---- pool of all studies (the page's 'Pooled mu' and 'Cumulative Z'): FE inverse variance or DL ----",
+      "fit <- rma(yi = est, sei = se, method = model, slab = label)",
       "print(fit)",
+      "fit_fe <- rma(yi = est, sei = se, method = \"FE\")",
+      "D2 <- (fit$se^2 - fit_fe$se^2) / fit$se^2   # diversity (Wetterslev 2009); 0 for FE",
+      "## ---- required information size (DL: diversity-adjusted, RIS / (1 - D^2); the manual D is not applied) ----",
+      "ris_base <- if (ris_mode == \"manual\") ris_manual else (qnorm(1 - alpha/2) + qnorm(power))^2 / delta^2",
+      "ris <- if (model == \"DL\") ris_base / (1 - D2) else ris_base * D",
       "info <- cumsum(1 / se^2); tt <- info / ris; K <- length(tt)",
       "## ---- Lan-DeMets O'Brien-Fleming-type boundary, total spending, exact at every look ----",
       "## per-side cumulative spend a(t)/2 = upper tail of N(0,1) at z_{1-a/2}/sqrt(t) (computed as an upper tail, so a",
       "## spend of 1e-24 at a very early look is not lost to 1 - pnorm() cancellation); all of a/2 is spent at t >= 1",
       "cum_side <- ifelse(tt >= 1, alpha_b / 2, pnorm(qnorm(1 - alpha_b / 2) / sqrt(pmin(tt, 1)), lower.tail = FALSE))",
       "inc <- pmax(0, diff(c(0, cum_side)))",
-      "S <- outer(tt, tt, function(a, b) sqrt(pmin(a, b) / pmax(a, b)))",
-      "alg <- function(d) if (d <= 20) Miwa(steps = 1024) else GenzBretz(maxpts = 1e6, abseps = 1e-12, releps = 0)",
-      "b <- rep(Inf, K)",
+      "## Boundaries by exact recursive numerical integration (Armitage, McPherson & Rowe 1969), in base R: the density of Z_k on its",
+      "## continuation region is carried from look to look on a uniform Simpson grid (step <= 0.02 in z, finer for close looks, +/-14 SD).",
+      "## c_k solves P(|Z_j| < c_j for j < k, Z_k >= c_k) = inc[k]. (pmvnorm cannot do this at 16 looks: Miwa's cost grows about 6-fold per",
+      "## dimension and the Genz-Bretz error 1e-12 is far above the 1e-17 spent at early looks; see the cross-check below.)",
+      "zgrid <- function(lo, hi, mu, step) {",
+      "  a <- max(lo, mu - 14); b <- min(hi, mu + 14)",
+      "  if (!(b > a)) return(list(z = numeric(0), w = numeric(0)))",
+      "  n <- 2 * ceiling((b - a) / step / 2); if (n > 6000) stop(\"two looks are too close in information for this R check\")",
+      "  z <- seq(a, b, length.out = n + 1); h <- (b - a) / n",
+      "  w <- rep(c(2, 4), length.out = n + 1); w[1] <- 1; w[n + 1] <- 1",
+      "  list(z = z, w = w * h / 3)",
+      "}",
+      "gstep <- function(Iprev, Ik, Inext) {",
+      "  gap <- Inf; if (!is.na(Inext) && Inext > Ik) gap <- Inext - Ik; if (!is.na(Iprev) && Ik > Iprev) gap <- min(gap, Ik - Iprev)",
+      "  min(0.02, sqrt(gap / Ik) / 8)",
+      "}",
+      "gs_start <- function(I1, lo, hi, step) { g <- zgrid(lo, hi, 0, step); list(z = g$z, w = g$w, h = dnorm(g$z), I = I1) }",
+      "gs_cross <- function(s, Ik, cc) {   # P(continued to the previous look, then Z_k > cc), under H0",
+      "  d <- Ik - s$I; x <- (cc * sqrt(Ik) - s$z * sqrt(s$I)) / sqrt(d)",
+      "  sum(s$w * s$h * pnorm(x, lower.tail = FALSE))",
+      "}",
+      "gs_advance <- function(s, Ik, lo, hi, step) {",
+      "  d <- Ik - s$I; sd <- sqrt(d); g <- zgrid(lo, hi, 0, step)",
+      "  M <- dnorm(outer(g$z * sqrt(Ik), s$z * sqrt(s$I), \"-\") / sd)",
+      "  list(z = g$z, w = g$w, h = as.vector(M %*% (s$w * s$h)) * sqrt(Ik) / sd, I = Ik)",
+      "}",
+      "b <- rep(Inf, K); s <- NULL",
       "kend <- if (any(tt >= 1)) which(tt >= 1)[1] else K   # no alpha is spent after the first look with t >= 1",
       "for (k in seq_len(kend)) {",
-      "  if (!(inc[k] > 0)) next",
-      "  prev <- which(is.finite(b[seq_len(k - 1)]))   # a look that spends nothing restricts nothing: integrating it out is exact",
-      "  ## P(upper crossing at k and none before) = P(Z_k > c) - P(Z_k > c, an earlier crossing); the second term is at most the",
-      "  ## two-sided alpha already spent, 2 * sum(inc[prev]); when that is <= 1e-9 x inc[k] (very early looks) the univariate",
-      "  ## quantile is exact to a relative 1e-9 in probability, so it is used instead of a multivariate integral of ~0",
-      "  if (!length(prev) || 2 * sum(inc[prev]) <= 1e-9 * inc[k]) { b[k] <- qnorm(inc[k], lower.tail = FALSE); next }",
-      "  ix <- c(prev, k)",
-      "  ## Miwa replaces the infinite upper limit by 1000 and warns each time; that changes no probability, so only that warning is muffled",
-      "  b[k] <- withCallingHandlers(uniroot(function(x) as.numeric(pmvnorm(lower = c(-b[prev], x), upper = c(b[prev], Inf),",
-      "    sigma = S[ix, ix], algorithm = alg(length(ix)))) - inc[k], c(0, 40), tol = 1e-12)$root,",
-      "    warning = function(w) if (grepl(\"Approximating +/-Inf\", conditionMessage(w), fixed = TRUE)) invokeRestart(\"muffleWarning\"))",
+      "  if (inc[k] > 0) b[k] <- if (is.null(s)) qnorm(inc[k], lower.tail = FALSE) else",
+      "    uniroot(function(cc) gs_cross(s, tt[k], cc) - inc[k], c(0, 40), tol = 1e-12)$root",
+      "  if (k < kend && any(inc[(k + 1):kend] > 0)) {",
+      "    st <- gstep(if (k > 1) tt[k - 1] else NA, tt[k], tt[k + 1])",
+      "    s <- if (is.null(s)) gs_start(tt[k], -b[k], b[k], st) else gs_advance(s, tt[k], -b[k], b[k], st)",
+      "  }",
       "}",
+      "## ---- cross-check against mvtnorm::pmvnorm where it is reliable (<= 4 dimensions, alpha spent >= 1e-8) ----",
+      "S <- outer(tt, tt, function(a, b) sqrt(pmin(a, b) / pmax(a, b)))",
+      "xerr <- NA_real_",
+      "for (k in seq_len(kend)) {",
+      "  prev <- which(is.finite(b[seq_len(k - 1)])); ix <- c(prev, k)",
+      "  if (!(inc[k] >= 1e-8) || length(prev) == 0 || length(ix) > 4) next",
+      "  pm <- withCallingHandlers(as.numeric(pmvnorm(lower = c(-b[prev], b[k]), upper = c(b[prev], Inf), sigma = S[ix, ix], algorithm = Miwa(steps = 1024))),",
+      "    warning = function(w) if (grepl(\"Approximating +/-Inf\", conditionMessage(w), fixed = TRUE)) invokeRestart(\"muffleWarning\"))",
+      "  xerr <- max(xerr, abs(pm - inc[k]) / inc[k], na.rm = TRUE)",
+      "}",
+      "cat(sprintf(\"pmvnorm cross-check of the recursion (looks with <= 4 dimensions and alpha >= 1e-8): max relative error %s\\n\", if (is.na(xerr)) \"n/a (no such look)\" else format(xerr, digits = 2)))",
       "bnd <- b[K]; i <- K",
       "while (!is.finite(bnd) && i > 1) { i <- i - 1; bnd <- b[i] }   # after the RIS: the final boundary",
       "print(data.frame(study = label, cum_info = info, t = tt, boundary = b), row.names = FALSE)",
@@ -100,10 +138,14 @@
       "chk(\"current information\", info[K], page$info, 1)",
       "chk(\"information (% of RIS)\", 100 * info[K] / ris, page$pct, 1)",
       "chk(\"cumulative Z\", fit$zval, page$z, 2)",
-      "chk(\"pooled mu (FE)\", as.numeric(fit$b), page$mu, 3)",
+      "chk(paste0(\"pooled mu (\", model, \")\"), as.numeric(fit$b), page$mu, 3)",
       "chk(\"95% CI lower\", fit$ci.lb, page$lo, 3)",
       "chk(\"95% CI upper\", fit$ci.ub, page$hi, 3)"
     ];
+    if (model === "DL") L.push(
+      "chk(\"tau^2 (DL)\", fit$tau2, " + num(p.tau2) + ", 4)",
+      "chk(\"diversity D^2 (%)\", 100 * D2, " + num(100 * p.D2) + ", 1)"
+    );
     if (hasB) L.push(
       "page_b <- list(bnd = " + num(p.bnd) + ", crossed = " + (p.crossed ? "TRUE" : "FALSE") + ", tlo = " + num(p.tlo) + ", thi = " + num(p.thi) + ")",
       "chk(\"OF boundary (now)\", bnd, page_b$bnd, 2)",
@@ -132,7 +174,7 @@
     var bs = "padding:.45rem .85rem;border:1px solid var(--border-strong);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;font:inherit;font-size:.85rem";
     host.innerHTML = '<h2 style="margin-top:1rem">Check in R</h2>' +
       '<div style="display:flex;gap:.5rem;flex-wrap:wrap">' +
-      '<button type="button" id="rcheck-dl" style="' + bs + '" title="Download an R script that recomputes RIS, the fixed-effect pool, the cumulative Z and the exact O\'Brien-Fleming boundary (metafor + mvtnorm) and compares every displayed number">Download R script</button>' +
+      '<button type="button" id="rcheck-dl" style="' + bs + '" title="Download an R script that recomputes RIS, the fixed-effect (or DerSimonian-Laird) pool, the cumulative Z and the exact O\'Brien-Fleming boundary (metafor + mvtnorm) and compares every displayed number">Download R script</button>' +
       '<button type="button" id="rcheck-webr" style="' + bs + '" title="Run the same R script in this page (WebR; the first run loads R, a few minutes)">Verify in R here (WebR)</button></div>' +
       '<div id="rcheck-status" class="hint" role="status" style="margin-top:.4rem;font-size:.8rem;color:var(--muted)"></div>' +
       '<pre id="rcheck-out" style="white-space:pre-wrap;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;padding:.5rem;max-height:28rem;overflow:auto;display:none"></pre>';

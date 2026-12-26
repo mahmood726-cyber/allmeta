@@ -250,8 +250,8 @@ def test_exponentiated_checks_are_not_looser_than_the_display(browser, tmp_path,
     pg.close()
     rows = re.findall(r'chk\("(exp [^"]+)", ([-0-9.e+]+), ', script)
     if app == "multiplicative-ma":
-        assert sorted(q for q, _ in rows) == sorted("exp %s %s" % (m, w) for m in ("FE", "PM", "UWLS")
-                                                    for w in ("estimate", "CI lower", "CI upper"))
+        assert sorted(q for q, _ in rows) == sorted(["exp %s %s" % (m, w) for m in ("FE", "PM", "UWLS")
+                                                    for w in ("estimate", "CI lower", "CI upper")] + ["exp PM PI lower", "exp PM PI upper"])
     r, v = run_r(script, tmp_path, app + "-exp")
     assert v and re.match(r"^MATCH (\d+)/\1$", v[-1]), r.stdout[-3000:]
     for q, val in rows:

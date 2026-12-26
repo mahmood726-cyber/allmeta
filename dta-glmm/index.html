@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Diagnostic test accuracy meta-analysis with the bivariate binomial-normal generalised linear mixed model (exact within-study likelihood, no continuity correction): summary sensitivity and specificity, regions and summary ROC curve. Matches lme4 glmer. Runs in the browser.">
+  <meta name="color-scheme" content="light dark">
+  <title>Diagnostic accuracy — bivariate binomial mixed model meta-analysis</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#4f5763; --accent:#2c5e8a; --accent-soft:#e8f0f7;
+      --warn:#8a4513; --warn-soft:#fbeedd; --border:#d9d5cc; --border-strong:#7a8294; --input-bg:#fbfaf6;
+      --ok:#0b6b22; --ok-soft:#dff3e0; --err:#912121; --err-soft:#fbd2d2; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#a6adba;
+      --accent:#7db4de; --accent-soft:#223044; --warn:#e8b07c; --warn-soft:#3a2d1c; --border:#2f343a; --border-strong:#5a6474;
+      --input-bg:#23272c; --ok:#6fd18c; --ok-soft:#1e3a27; --err:#f29090; --err-soft:#3a1e1e; } }
+    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+    *{box-sizing:border-box} html,body{margin:0;padding:0}
+    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5}
+    header{padding:1.5rem clamp(1rem,3vw,3rem) .75rem;border-bottom:1px solid var(--border);background:var(--panel)}
+    header h1{margin:0 0 .2rem;font-size:1.4rem;letter-spacing:-.01em}
+    header p{margin:0;color:var(--muted);font-size:.9rem;max-width:88ch}
+    .toolbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding:.6rem clamp(1rem,3vw,3rem);background:var(--panel);border-bottom:1px solid var(--border)}
+    .layout{display:grid;grid-template-columns:minmax(0,27rem) minmax(0,1fr);gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
+    .layout>*{min-width:0}
+    @media (max-width:1000px){.layout{grid-template-columns:1fr}}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
+    .panel h2{margin:0 0 .6rem;font-size:.82rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+    .panel h3{margin:.9rem 0 .4rem;font-size:.9rem}
+    .hint{color:var(--muted);font-size:.8rem}
+    textarea{width:100%;padding:.4rem .55rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;resize:vertical;min-height:11rem;white-space:pre;overflow:auto}
+    select,input[type=text]{font:inherit;font-size:.86rem;padding:.3rem .45rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);max-width:100%}
+    textarea:focus,select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px}
+    .field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.2rem .6rem;align-items:center;margin:.35rem 0;font-size:.86rem}
+    .field.check{grid-template-columns:auto 1fr;justify-content:start}
+    button{font:inherit;font-size:.86rem;padding:.42rem .8rem;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel);color:var(--ink);cursor:pointer}
+    button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+    @media (prefers-color-scheme:dark){button.primary{color:#0d1520}}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    button:focus-visible,a:focus-visible,.tablewrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .tablewrap{overflow-x:auto;margin:.3rem 0 .8rem}
+    table{border-collapse:collapse;font-size:.84rem;width:100%}
+    caption{text-align:left;font-weight:600;padding:.2rem 0 .35rem}
+    th,td{padding:.28rem .55rem;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    th[scope=row],thead th:first-child,td.l{text-align:left}
+    thead th{border-bottom:2px solid var(--border-strong);font-weight:600}
+    /* headings and row labels may wrap (numbers never do), so a table fits its panel at desktop width */
+    thead th,th[scope=row]{white-space:normal}
+    .msg{padding:.55rem .8rem;border-radius:6px;font-size:.86rem;margin:.4rem 0}
+    .msg.err{background:var(--err-soft);border-left:3px solid var(--err)}
+    .msg.warn{background:var(--warn-soft);border-left:3px solid var(--warn)}
+    .msg.ok{background:var(--ok-soft);border-left:3px solid var(--ok)}
+    .msg ul{margin:.2rem 0 0;padding-left:1.2rem}
+    svg{max-width:100%;height:auto}
+    /* on a narrow screen the chart keeps a readable size and scrolls sideways inside its own box */
+    #plot{overflow-x:auto}
+    #plot svg{min-width:32rem}
+    #plot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    svg text{fill:var(--ink);font-family:system-ui,sans-serif}
+    .footer-note{margin:0;color:var(--muted);font-size:.8rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:100ch}
+    code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+    [hidden]{display:none!important}
+  </style>
+  <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/dta-glmm.js"></script>
+  <script src="page-kit.js"></script>
+  <script src="copula.js"></script>
+  <script src="copula-panel.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+
+  <header>
+    <h1>Diagnostic accuracy <span style="font-size:.8rem;color:var(--muted);font-weight:400">· bivariate binomial model</span></h1>
+    <p>Pools sensitivity and specificity together with the exact binomial likelihood inside each study (Chu and Cole 2006). No continuity correction is used, so studies with a zero cell or perfect sensitivity are kept as they are. This is the generalised linear mixed model that the Cochrane Handbook for diagnostic test accuracy recommends, fitted in R with glmer from lme4.</p>
+  </header>
+
+  <div class="toolbar">
+    <button type="button" id="btn-run" class="primary">Run analysis</button>
+    <label for="f-example" class="hint">Example</label>
+    <select id="f-example">
+      <option value="">Choose an example…</option>
+      <option value="AuditC">AUDIT-C for unhealthy alcohol use, 14 studies</option>
+      <option value="kearon1998">Ultrasonography for deep vein thrombosis, 34 studies (Kearon 1998)</option>
+      <option value="skin_tests">Skin tests, 10 studies (mada skin_tests)</option>
+      <option value="sparse">Sparse test data with zero cells, 9 studies</option>
+    </select>
+    <button type="button" id="btn-csv" disabled>Download results (CSV)</button>
+    <button type="button" id="btn-r" disabled>Download R script</button>
+    <button type="button" id="btn-json" disabled>Download JSON</button>
+  </div>
+
+  <main class="layout">
+    <section aria-label="Inputs">
+      <div class="panel">
+        <h2>Studies</h2>
+        <label for="f-data" id="input-format" class="hint" style="display:block;margin:.4rem 0 .3rem">One study per line: <code>study, TP, FN, FP, TN</code> (true positives, false negatives, false positives, true negatives). A header row is optional. If a study reports only the diseased or only the non-diseased group, enter 0 for the two cells of the other group. Columns may be separated by commas, semicolons or tabs; put a label that contains a comma in double quotes.</label>
+        <textarea id="f-data" aria-describedby="input-format" spellcheck="false"></textarea>
+        <div id="input-issues" role="alert"></div>
+      </div>
+      <div class="panel">
+        <h2>Options</h2>
+        <div class="field"><label for="f-nagq">Quadrature points</label>
+          <select id="f-nagq" aria-describedby="nagq-help"><option value="1" selected>1 (Laplace, as R glmer)</option><option value="5">5 × 5</option><option value="9">9 × 9</option><option value="15">15 × 15</option></select></div>
+        <p class="hint" id="nagq-help" style="margin:.1rem 0 .5rem">How exactly the two random effects are integrated out. R (lme4) can only use 1 for this model. More points are more exact, as in Stata metandi and SAS NLMIXED.</p>
+        <div class="field"><label for="f-level">Confidence level</label>
+          <select id="f-level"><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></div>
+      </div>
+    </section>
+
+    <section aria-label="Results">
+      <div class="panel">
+        <h2>Result</h2>
+        <p id="analysis-status" class="msg ok" role="status" hidden>Results are up to date with the inputs.</p>
+        <p id="analysis-stale" class="msg warn" role="status" hidden>The inputs changed after these results were made. Press <strong>Run analysis</strong>.</p>
+        <div id="result" aria-live="polite"><p class="hint">Enter studies and press <strong>Run analysis</strong>, or choose an example.</p></div>
+      </div>
+      <div class="panel">
+        <h2>ROC space and studies</h2>
+        <div id="plot" tabindex="0" role="region" aria-label="Chart"></div>
+        <div id="studies"><p class="hint">Shown after the analysis runs.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <p class="footer-note"><strong>Method.</strong> TP<sub>i</sub> ~ Binomial(diseased<sub>i</sub>, expit(μ<sub>A</sub> + a<sub>i</sub>)) and TN<sub>i</sub> ~ Binomial(non-diseased<sub>i</sub>, expit(μ<sub>B</sub> + b<sub>i</sub>)), with (a<sub>i</sub>, b<sub>i</sub>) bivariate normal (Chu and Cole, J Clin Epidemiol 2006;59:1331-1332; Reitsma et al. 2005 for the normal-approximation version). Maximum likelihood; the random effects are integrated by the Laplace approximation (1 point) or adaptive Gauss-Hermite quadrature on a grid. Summary sensitivity and specificity have Wald intervals on the logit scale; the diagnostic odds ratio and likelihood ratios use the delta method on the log scale. The confidence and prediction regions are ellipses on the logit scale (chi-square, 2 degrees of freedom). The summary ROC curve is the Rutter-Gatsonis curve implied by the bivariate estimates (Harbord et al., Biostatistics 2007;8:239-251), drawn over the observed range of specificity only. Study rows show observed proportions with Wilson intervals. <strong>Checked against R:</strong> glmer of lme4 2.0-1 on 7 data sets (5 from mada, dat.kearon1998 from metadat, one sparse test set), the optimum of lme4's objective after tightening its inner tolerance, and the same likelihood written out independently in R for 1, 5 and 9 quadrature points. The page's optimum is never lower than glmer's on lme4's own objective. <strong>Not covered:</strong> covariates (meta-regression), several thresholds per study, comparisons of two tests. Everything runs on your device.</p>
+
+  <script src="../hub/shared/analysis-lifecycle.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var K = window.AlmPageKit, G = window.AlmDtaGlmm;
+    var $ = function (id) { return document.getElementById(id); };
+    var EX = {"AuditC": "study,TP,FN,FP,TN\nStudy 1,47,9,101,738\nStudy 2,126,51,272,1543\nStudy 3,19,10,12,192\nStudy 4,36,3,78,276\nStudy 5,130,19,211,959\nStudy 6,84,2,68,89\nStudy 7,68,0,112,423\nStudy 8,752,0,3226,2977\nStudy 9,59,5,55,136\nStudy 10,142,50,571,2788\nStudy 11,137,24,107,358\nStudy 12,57,3,103,437\nStudy 13,34,1,21,56\nStudy 14,152,51,88,264", "kearon1998": "study,TP,FN,FP,TN\n\"Elias et al. 1987 (symptomatic, row 1)\",325,8,22,483\n\"Appleman et al. 1987 (symptomatic, row 2)\",0,0,2,47\n\"Vogel et al. 1987 (symptomatic, row 3)\",20,5,0,29\n\"Cronan et al. 1987 (symptomatic, row 4)\",25,3,0,23\n\"O'Leary et al. 1988 (symptomatic, row 5)\",22,3,1,24\n\"Lensing et al. 1989 (symptomatic, row 6)\",70,7,1,142\n\"Monreal et al. 1989 (symptomatic, row 7)\",40,6,1,18\n\"Rose et al. 1990 (symptomatic, row 8)\",27,7,5,36\n\"Mitchell et al. 1991 (symptomatic, row 9)\",25,4,7,28\n\"Schindler et al. 1990 (symptomatic, row 10)\",40,0,10,27\n\"Mattos et al. 1992 (symptomatic, row 11)\",39,2,7,29\n\"Heijboer et al. 1992 (symptomatic, row 12)\",75,22,1,59\n\"Quintavalla et al. 1992 (symptomatic, row 13)\",49,1,0,50\n\"Bradley et al. 1993 (symptomatic, row 14)\",33,1,0,75\n\"Aronen et al. 1994 (symptomatic, row 15)\",20,3,0,64\n\"Burke et al. 1994 (symptomatic, row 16)\",94,27,7,346\n\"Wells et al. 1995 (symptomatic, row 17)\",22,3,2,45\n\"Barnes et al. 1989 (asymptomatic, row 19)\",10,15,6,47\n\"Borris et al. 1989 (asymptomatic, row 20)\",15,9,3,29\n\"Borris et al. 1990 (asymptomatic, row 21)\",10,4,3,44\n\"Barnes et al. 1991 (asymptomatic, row 22)\",13,10,0,123\n\"Woolson et al. 1990 (asymptomatic, row 23)\",10,22,1,55\n\"Woolson and Pottorff 1991 (asymptomatic, row 24)\",16,45,2,184\n\"Ginsberg et al. 1991 (asymptomatic, row 25)\",12,37,1,137\n\"Agnelli et al. 1992 (asymptomatic, row 26)\",13,13,8,66\n\"Jongbloets et al. 1994 (asymptomatic, row 27)\",16,64,0,0\n\"Davidson et al. 1992 (asymptomatic, row 28)\",24,18,2,55\n\"Mattos et al. 1992 (asymptomatic, row 29)\",17,10,6,85\n\"Elliot et al. 1993 (asymptomatic, row 30)\",5,17,1,45\n\"Crippa et al. 1995 (asymptomatic, row 31)\",18,13,5,240\n\"Magnusson et al. 1996 (asymptomatic, row 32)\",24,4,0,104\n\"Atri et al. 1996 (asymptomatic, row 33)\",26,29,8,81", "skin_tests": "study,TP,FN,FP,TN\nStudy 1,8,1,3,184\nStudy 2,4,7,4,559\nStudy 3,2,3,3,122\nStudy 4,7,4,60,90\nStudy 5,1,5,1,28\nStudy 6,7,7,7,75\nStudy 7,2,23,1,312\nStudy 8,1,12,2,210\nStudy 9,2,40,28,350\nStudy 10,3,30,12,681", "sparse": "study,TP,FN,FP,TN\nStudy 1,12,0,1,30\nStudy 2,8,2,0,25\nStudy 3,20,3,4,41\nStudy 4,5,0,2,18\nStudy 5,9,1,0,22\nStudy 6,15,4,6,60\nStudy 7,7,0,1,15\nStudy 8,11,2,3,28\nStudy 9,6,1,0,19"};
+    var SPEC = { columns: [{ key: "study", names: ["label", "author", "studlab", "id", "name"], type: "label" },
+      { key: "TP", names: ["tp", "true_positive", "true_positives", "a"], type: "number" }, { key: "FN", names: ["fn", "false_negative", "false_negatives", "c"], type: "number" },
+      { key: "FP", names: ["fp", "false_positive", "false_positives", "b"], type: "number" }, { key: "TN", names: ["tn", "true_negative", "true_negatives", "d"], type: "number" }] };
+    var last = null;
+
+    function readInputs() {
+      var t = K.parseTable($("f-data").value, SPEC), issues = t.issues.slice(), studies = [], seen = {};
+      t.rows.forEach(function (r) {
+        var v = r.values, lab = v.study === "" ? "line " + r.line : v.study;
+        ["TP", "FN", "FP", "TN"].forEach(function (c) { if (!(v[c] >= 0) || Math.floor(v[c]) !== v[c]) issues.push("line " + r.line + ": " + c + " must be a whole number of 0 or more"); });
+        if (v.TP + v.FN + v.FP + v.TN === 0) issues.push("line " + r.line + ": all four cells are 0");
+        if (seen[lab]) issues.push("line " + r.line + ': the label "' + lab + '" is used twice (line ' + seen[lab] + ")"); else seen[lab] = r.line;
+        studies.push({ label: lab, tp: v.TP, fn: v.FN, fp: v.FP, tn: v.TN });
+      });
+      return { studies: studies, issues: issues, notes: t.notes, opts: { nAGQ: +$("f-nagq").value, level: +$("f-level").value } };
+    }
+    function clearOutputs(msg) {
+      $("studies").innerHTML = '<p class="hint">' + (msg || "Shown after the analysis runs.") + "</p>"; $("plot").innerHTML = "";
+      ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; });
+      last = null; window.__almDtaGlmm = null;
+    }
+    var pc = function (x) { return (100 * x).toFixed(1) + "%"; };
+    var ci = function (o, f) { return o.lower == null ? f(o.estimate) + " (interval not available)" : f(o.estimate) + " (" + f(o.lower) + " to " + f(o.upper) + ")"; };
+
+    function rocPlot(S, fit) {
+      var W = 560, H = 520, L = 62, R = 16, T = 30, B = 52, w = W - L - R, h = H - T - B;
+      var X = function (f) { return L + f * w; }, Y = function (s) { return T + (1 - s) * h; };
+      var path = function (pts) { return pts.map(function (p, i) { return (i ? "L" : "M") + X(p.fpr).toFixed(2) + " " + Y(p.sens).toFixed(2); }).join(" "); };
+      var s = '<svg viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-labelledby="plot-title plot-desc">';
+      s += '<title id="plot-title">ROC space: studies, summary point and regions</title>';
+      s += '<desc id="plot-desc">' + S.length + " studies plotted by 1 minus specificity (horizontal) and sensitivity (vertical). Summary point: sensitivity " + pc(fit.sens.estimate) + ", specificity " + pc(fit.spec.estimate) + "." + (fit.confidenceRegion ? " Solid outline: " + Math.round(fit.level * 100) + "% confidence region of the summary point. Dashed outline: prediction region for a new study." : "") + (fit.sroc ? " Line: summary ROC curve over the observed range of specificity." : "") + " The values of each study are in the table below.</desc>";
+      s += '<rect x="' + L + '" y="' + T + '" width="' + w + '" height="' + h + '" fill="none" stroke="currentColor"/>';
+      s += '<line x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(1) + '" y2="' + Y(1) + '" stroke="currentColor" stroke-dasharray="2 4" opacity=".5"/>';
+      for (var i = 0; i <= 5; i++) { var v = i / 5;
+        s += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + Y(0) + '" y2="' + (Y(0) + 5) + '" stroke="currentColor"/><text x="' + X(v) + '" y="' + (Y(0) + 18) + '" font-size="11" text-anchor="middle">' + v.toFixed(1) + "</text>";
+        s += '<line x1="' + (X(0) - 5) + '" x2="' + X(0) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="currentColor"/><text x="' + (X(0) - 8) + '" y="' + (Y(v) + 4) + '" font-size="11" text-anchor="end">' + v.toFixed(1) + "</text>"; }
+      s += '<text x="' + (L + w / 2) + '" y="' + (H - 12) + '" font-size="12" text-anchor="middle">1 − specificity</text>';
+      s += '<text x="16" y="' + (T + h / 2) + '" font-size="12" text-anchor="middle" transform="rotate(-90 16 ' + (T + h / 2) + ')">Sensitivity</text>';
+      if (fit.predictionRegion) s += '<path d="' + path(fit.predictionRegion) + ' Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 4"/>';
+      if (fit.confidenceRegion) s += '<path d="' + path(fit.confidenceRegion) + ' Z" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.4"/>';
+      if (fit.sroc) s += '<path d="' + path(fit.sroc.points) + '" fill="none" stroke="currentColor" stroke-width="2"/>';
+      S.forEach(function (d, j) { var o = fit.studies[j]; if (o.sens && o.spec) s += '<circle cx="' + X(1 - o.spec.estimate).toFixed(2) + '" cy="' + Y(o.sens.estimate).toFixed(2) + '" r="4" fill="none" stroke="currentColor" stroke-width="1.3"><title>' + K.esc(d.label) + ": sensitivity " + pc(o.sens.estimate) + ", specificity " + pc(o.spec.estimate) + "</title></circle>"; });
+      var sx = X(1 - fit.spec.estimate), sy = Y(fit.sens.estimate);
+      s += '<rect x="' + (sx - 5) + '" y="' + (sy - 5) + '" width="10" height="10" fill="currentColor" transform="rotate(45 ' + sx + " " + sy + ')"/>';
+      s += '<text x="' + (L + 8) + '" y="18" font-size="11">○ study   ◆ summary point' + (fit.confidenceRegion ? "   — confidence region   - - prediction region" : "") + (fit.sroc ? "   ━ summary ROC curve" : "") + "</text>";
+      return s + "</svg>";
+    }
+
+    function runOnce() {
+      document.dispatchEvent(new Event("dta-glmm-analysis"));
+      var inp = readInputs();
+      $("input-issues").innerHTML = "";
+      if (inp.issues.length) {
+        $("input-issues").innerHTML = '<div class="msg err"><strong>Not analysed.</strong> Nothing is left out silently, so fix these first:<ul>' + inp.issues.slice(0, 12).map(function (m) { return "<li>" + K.esc(m) + "</li>"; }).join("") + (inp.issues.length > 12 ? "<li>… and " + (inp.issues.length - 12) + " more</li>" : "") + "</ul></div>";
+        $("result").innerHTML = '<p class="msg err">No result: the input has problems (listed under the data box).</p>'; clearOutputs("No result."); return false;
+      }
+      var S = inp.studies, fit;
+      try { fit = G.fit(S, inp.opts); }
+      catch (e) { $("result").innerHTML = '<p class="msg err">No result: ' + K.esc(e.message) + "</p>"; clearOutputs("No result."); return false; }
+      var pct = Math.round(fit.level * 100) + "%", h = "", f4 = function (x) { return K.fmt(x, 4); };
+      if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
+      if (!fit.converged) h += '<p class="msg err">The optimiser did not reach a gradient below 1e-9. Treat the numbers with caution.</p>';
+      if (!fit.covarianceUsable) h += '<p class="msg warn">The curvature of the likelihood at the estimate does not give usable standard errors, so no intervals are shown.</p>';
+      var zeros = S.filter(function (d) { return d.tp === 0 || d.fn === 0 || d.fp === 0 || d.tn === 0; }).length;
+      h += "<p><strong>" + fit.k + " studies</strong>, " + (fit.nAGQ === 1 ? "Laplace approximation (1 quadrature point, as R glmer)" : fit.nAGQ + " × " + fit.nAGQ + " quadrature points") + "." + (zeros ? " " + zeros + " stud" + (zeros === 1 ? "y has" : "ies have") + " a zero cell; " + (zeros === 1 ? "it is" : "they are") + " used as observed, without a continuity correction." : "") + "</p>";
+      var oneG = S.filter(function (d) { return d.tp + d.fn === 0 || d.fp + d.tn === 0; }).length;
+      if (oneG) h += '<p class="hint" id="one-group">' + oneG + " stud" + (oneG === 1 ? "y reports" : "ies report") + " one group only and contribute" + (oneG === 1 ? "s" : "") + " to sensitivity or to specificity alone. R (glmer) stops on such data unless a check is switched off; the downloaded R script does that.</p>";
+      h += K.table("Summary accuracy, " + pct + " confidence interval", ["Measure", "Estimate (" + pct + " CI)", "Logit or log scale", "SE"], [
+        ["Sensitivity", ci(fit.sens, pc), f4(fit.logitSens.estimate), fit.logitSens.se == null ? "" : f4(fit.logitSens.se)],
+        ["Specificity", ci(fit.spec, pc), f4(fit.logitSpec.estimate), fit.logitSpec.se == null ? "" : f4(fit.logitSpec.se)],
+        ["Diagnostic odds ratio", ci(fit.dor, f4), f4(fit.dor.logEstimate), fit.dor.logSe == null ? "" : f4(fit.dor.logSe)],
+        ["Positive likelihood ratio", ci(fit.lrPos, f4), f4(fit.lrPos.logEstimate), fit.lrPos.logSe == null ? "" : f4(fit.lrPos.logSe)],
+        ["Negative likelihood ratio", ci(fit.lrNeg, f4), f4(fit.lrNeg.logEstimate), fit.lrNeg.logSe == null ? "" : f4(fit.lrNeg.logSe)]], { id: "tbl-main" });
+      var b = fit.between, v0 = function (v) { return v < 1e-10 ? "0" : f4(v); };
+      h += K.table("Between-study variation (logit scale)", ["Quantity", "Value"], [
+        ["Variance of logit sensitivity", v0(b.varSens) + " (SD " + v0(b.sdSens) + ")"], ["Variance of logit specificity", v0(b.varSpec) + " (SD " + v0(b.sdSpec) + ")"],
+        ["Correlation of logit sensitivity and logit specificity", b.corr == null ? "not defined (a variance is 0)" : b.corr.toFixed(4)]], { id: "tbl-between" });
+      if (b.onBoundary) h += '<p class="msg warn" id="boundary">The between-study covariance matrix is on the boundary (a variance of 0 or a correlation of ±1). This is common with few studies. The summary point is still the maximum-likelihood estimate, but the regions and the correlation should be read with caution.</p>';
+      h += '<p class="hint" id="fitstats">Log-likelihood ' + K.fmt(fit.logLik, 7) + "; AIC " + K.fmt(fit.AIC, 6) + "; BIC " + K.fmt(fit.BIC, 6) + " (5 parameters).</p>";
+      $("result").innerHTML = h;
+      $("plot").innerHTML = rocPlot(S, fit);
+      var w = function (o) { return o ? pc(o.estimate) + " (" + pc(o.lower) + " to " + pc(o.upper) + ")" : "no participants"; };
+      $("studies").innerHTML = K.table("Observed study results (Wilson " + pct + " intervals)", ["Study", "TP", "FN", "FP", "TN", "Sensitivity", "Specificity"],
+        S.map(function (d, j) { return [d.label, d.tp, d.fn, d.fp, d.tn, w(fit.studies[j].sens), w(fit.studies[j].spec)]; }), { id: "tbl-studies" });
+      last = { studies: S, opts: inp.opts, fit: fit, rawInput: $("f-data").value };
+      window.__almDtaGlmm = last;
+      ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
+      return true;
+    }
+
+    function csv() {
+      var f = last.fit, n = function (v) { return v == null ? "" : v; };
+      var rows = [["section", "name", "estimate", "lower", "upper", "scale_estimate", "scale_se", "scale"],
+        ["summary", "sensitivity", f.sens.estimate, n(f.sens.lower), n(f.sens.upper), f.logitSens.estimate, n(f.logitSens.se), "logit"],
+        ["summary", "specificity", f.spec.estimate, n(f.spec.lower), n(f.spec.upper), f.logitSpec.estimate, n(f.logitSpec.se), "logit"],
+        ["summary", "diagnostic odds ratio", f.dor.estimate, n(f.dor.lower), n(f.dor.upper), f.dor.logEstimate, n(f.dor.logSe), "log"],
+        ["summary", "positive likelihood ratio", f.lrPos.estimate, n(f.lrPos.lower), n(f.lrPos.upper), f.lrPos.logEstimate, n(f.lrPos.logSe), "log"],
+        ["summary", "negative likelihood ratio", f.lrNeg.estimate, n(f.lrNeg.lower), n(f.lrNeg.upper), f.lrNeg.logEstimate, n(f.lrNeg.logSe), "log"],
+        ["between-study", "variance of logit sensitivity", f.between.varSens, "", "", "", "", ""], ["between-study", "variance of logit specificity", f.between.varSpec, "", "", "", "", ""],
+        ["between-study", "covariance", f.between.cov, "", "", "", "", ""], ["between-study", "correlation", n(f.between.corr), "", "", "", "", ""],
+        ["fit", "covariance of logit sensitivity and logit specificity estimates", n(f.covFixed), "", "", "", "", ""],
+        ["fit", "log-likelihood", f.logLik, "", "", "", "", ""], ["fit", "AIC", f.AIC, "", "", "", "", ""], ["fit", "BIC", f.BIC, "", "", "", "", ""], ["fit", "quadrature points per dimension", f.nAGQ, "", "", "", "", ""]];
+      last.studies.forEach(function (d, j) { var o = f.studies[j];
+        if (o.sens) rows.push(["study sensitivity", d.label, o.sens.estimate, o.sens.lower, o.sens.upper, "", "", "Wilson interval"]);
+        if (o.spec) rows.push(["study specificity", d.label, o.spec.estimate, o.spec.lower, o.spec.upper, "", "", "Wilson interval"]); });
+      return K.toCSV(rows.map(function (r) { return r.map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }); }));
+    }
+
+    function rScript() {
+      var f = last.fit, S = last.studies, col = function (k) { return K.rVec(S.map(function (s) { return s[k]; })); };
+      var oneGroup = S.some(function (d) { return d.tp + d.fn === 0 || d.fp + d.tn === 0; });
+      var L = ["# Bivariate binomial model for diagnostic test accuracy (Chu and Cole 2006), as run on the", "# allmeta page 'Diagnostic accuracy: bivariate binomial model' (dta-glmm). Needs the R package lme4.", "library(lme4)", "",
+        "dat <- data.frame(", "  study = " + K.rStrVec(S.map(function (s) { return s.label; })) + ",", "  TP = " + col("tp") + ",", "  FN = " + col("fn") + ",", "  FP = " + col("fp") + ",", "  TN = " + col("tn") + ",", "  stringsAsFactors = FALSE)", "",
+        "# two rows per study: diseased (sensitivity) and non-diseased (specificity)",
+        "long <- data.frame(study = rep(dat$study, each = 2), sens = rep(c(1, 0), nrow(dat)), spec = rep(c(0, 1), nrow(dat)),",
+        "  true = c(rbind(dat$TP, dat$TN)), n = c(rbind(dat$TP + dat$FN, dat$FP + dat$TN)))",
+        "long <- long[long$n > 0, ]",
+        (oneGroup ? "# Some studies report one group only. lme4 then stops (\"number of observations < number of random effects\")\n# unless this check is switched off; the model is still identified.\n" : "") +
+        "fit <- glmer(cbind(true, n - true) ~ 0 + sens + spec + (0 + sens + spec | study), data = long, family = binomial" + (oneGroup ? ",\n  control = glmerControl(check.nobs.vs.nRE = \"ignore\"))" : ")"),
+        "summary(fit)", "plogis(fixef(fit))                       # summary sensitivity and specificity",
+        "plogis(confint(fit, parm = \"beta_\", method = \"Wald\", level = " + f.level + "))", "VarCorr(fit)", "",
+        "# Page result (logit scale): sensitivity " + f.logitSens.estimate + " (SE " + f.logitSens.se + "), specificity " + f.logitSpec.estimate + " (SE " + f.logitSpec.se + ")",
+        "# Between-study variances " + f.between.varSens + " and " + f.between.varSpec + ", correlation " + f.between.corr + "; log-likelihood " + f.logLik];
+      if (f.nAGQ === 1) L.push("# glmer stops a little before the optimum that the page reaches; expect agreement to about 1e-4 on the", "# logit estimates and 1e-3 on the variances (more when the covariance matrix is on its boundary).");
+      else L.push("# The page used " + f.nAGQ + " x " + f.nAGQ + " quadrature points. glmer can only use the Laplace approximation (nAGQ = 1) for", "# this model, so its numbers differ slightly; Stata metandi and SAS NLMIXED use quadrature.");
+      return L.join("\n") + "\n";
+    }
+
+    var run = window.alm.analysisLifecycle(runOnce, function (ok) { return ok === true; }, "#f-data, #f-nagq, #f-level");
+    $("btn-run").addEventListener("click", run);
+    $("f-example").addEventListener("change", function () { var v = this.value; if (!v) return; $("f-data").value = EX[v]; this.value = ""; run(); });
+    $("btn-csv").addEventListener("click", function () { if (last) K.download("dta-glmm-results.csv", csv(), "text/csv;charset=utf-8"); });
+    $("btn-r").addEventListener("click", function () { if (last) K.download("dta-glmm-lme4.R", rScript(), "text/plain;charset=utf-8"); });
+    $("btn-json").addEventListener("click", function () { if (last) K.download("dta-glmm-results.json", JSON.stringify({ page: "dta-glmm", options: last.opts, studies: last.studies, result: last.fit }, null, 2), "application/json"); });
+    ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest("[aria-label=Inputs]") && last) ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); }, true); });
+    window.__almDtaGlmmExports = { csv: csv, rScript: rScript };
+    if (!$("f-data").value.trim()) { $("f-data").value = EX.AuditC; run(); }
+  })();
+  </script>
+<script src="../hub/shared/a11y-landmarks.js"></script>
+</body>
+</html>

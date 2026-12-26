@@ -51,17 +51,20 @@ test.describe('km-reconstructor', () => {
       expect(maxDev, `max|S_recon - S_digitized| = ${maxDev}`)
         .toBeLessThan(0.02);
 
-      // 2. n == N0; total events hits the forced/reported value.
+      // 2. n == N0; events equal IPDfromKM's getIPD() for the same inputs.
+      //    (tot.events only sets the censoring in the last at-risk
+      //    interval in IPDfromKM; it does not force the total, so the
+      //    earlier "events within 3 of the reported total" check encoded
+      //    the old heuristic, not the Guyot algorithm.)
       expect(r.n, 'reconstructed N == N0').toBe(200);
-      expect(Math.abs(r.events - O.tot_events),
-        `events ${r.events} vs forced ${O.tot_events}`)
-        .toBeLessThanOrEqual(3);
+      expect(r.events, `events ${r.events} vs IPDfromKM ${O.guyot.events}`)
+        .toBe(O.guyot.events);
 
-      // 3. Median / events CLOSE to IPDfromKM full Guyot — a documented
-      //    heuristic band, NOT IPD-level parity (curve step = 2 units).
+      // 3. Median equals survfit on the IPDfromKM reconstruction (the page
+      //    implements the same algorithm; output is still pseudo-IPD).
       expect(Math.abs(r.median - O.guyot.median),
         `median ${r.median} vs Guyot ${O.guyot.median}`)
-        .toBeLessThanOrEqual(3);
+        .toBeLessThanOrEqual(1e-9);
       expect(Math.abs(r.median - O.true_median),
         `median ${r.median} vs true ${O.true_median}`)
         .toBeLessThanOrEqual(3);

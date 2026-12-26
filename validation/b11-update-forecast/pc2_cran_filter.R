@@ -1,0 +1,6 @@
+db <- readRDS("cran_db.rds"); cl <- function(x) gsub("\\s+"," ",x)
+txt <- cl(paste(db$Title, db$Description))
+ma <- grepl("meta-?analy|evidence synthesis|pooled (effect|estimate)", txt, ignore.case = TRUE)
+q <- grepl("conditional power|predictive (power|probab)|assurance|future (trial|stud)|new (trial|stud)|updated meta|sample size|sequential|information size|power", txt, ignore.case = TRUE)
+r <- db[ma & q, ]; cat(nrow(r), "candidates (meta-analysis AND power/predictive/sequential/sample-size terms)\n")
+for (i in seq_len(nrow(r))) cat(sprintf("%-22s %s\n", r$Package[i], substr(cl(r$Title[i]),1,100)))

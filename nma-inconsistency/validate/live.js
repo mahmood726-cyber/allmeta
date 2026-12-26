@@ -8,6 +8,9 @@ const fmt=(v,d=3)=>Number.isFinite(v)?v.toFixed(d):'—';
 function currentState() {
   const rows=window.parse($('src').value), reason=window.inputIssue(rows);
   if(reason) throw Error(reason);
+  // E2E-N5: the live R oracle fits independent two-arm contrasts only (its script stops on a repeated study ID, which
+  // used to surface as "R must emit exactly one ALMJSON record"). Say so before R is started.
+  if(typeof window.hasMultiArm==='function' && window.hasMultiArm(rows)) throw Error('this network has multi-arm studies, and the live R check covers independent two-arm studies only. Use the “Download R script (self-verifying)” button: it refits multi-arm networks with netmeta and compares every number shown.');
   const state=structuredClone(window._almLastInco());
   if(!state || state.status==='refused') throw Error(state?.reason || 'Run the analysis first.');
   // Recompute through the shipped page, but restore exactly what the user was viewing.
@@ -27,6 +30,13 @@ function currentState() {
     {key:'display.chartControls',value:a.chartControls()});
   return {rows,state,values:vals,note:'Live: self-hosted netmeta 3.4-0 / metafor 4.8-0. Paper: netmeta 3.7-0 / metafor 5.2-1. Numerical checks and table/global text; the pinned replay additionally checks every plot element.'};
 }
+// R source of the page's REML/ML likelihood fit, shared with the exported script (plus-core.js R_SOURCE.R_LIK).
+function likSource() {
+  const core=window.AlmIncoPlusCore;
+  if(!core || !core.R_SOURCE || typeof core.R_SOURCE.R_LIK!=='string') throw Error('REML/ML R source (plus-core.js) is not loaded.');
+  return core.R_SOURCE.R_LIK;
+}
+const num=x=>Number.isFinite(x)?x.toPrecision(17):'NA_real_';
 function buildScript(s) {
   const vector=(key,numeric=false)=>'c('+s.rows.map(r=>numeric?r[key].toPrecision(17):JSON.stringify(r[key])).join(',')+')';
   return `suppressPackageStartupMessages(library(netmeta))
@@ -53,6 +63,19 @@ if(model=='PM') {
    tau<-sqrt(u^2*upper*uniroot(function(x)g(x*upper),c(0,1),tol=1e-15,maxiter=1000)$root)
   }
  }
+}
+if(model %in% c('REML','ML')) {
+ # REML/ML tau2: metafor rma.mv likelihood (the exported script's lik_fit / check_lik). The page's tau2 is used when
+ # metafor's (restricted) log-likelihood there is not below its value at metafor's own tau2 and the two agree within
+ # 1e-4 (metafor's optimiser stops short on flat likelihoods) or the page's is strictly more likely; otherwise
+ # metafor's tau2 is used, so every random-effects quantity is compared at R's own estimate.
+ d <- data.frame(A=A,B=B,te=te,se=se,study=study,stringsAsFactors=FALSE)
+${likSource()}
+ app_tau2 <- ${num(s.state.tau2)}
+ lf <- lik_fit(d, model); la <- lik_fit(d, model, app_tau2)
+ near <- abs(app_tau2-lf$tau2) <= 1e-4*max(lf$tau2,1e-3*mean(se^2)); tl <- 1e-8*max(1,abs(lf$ll))
+ ok <- if(is.na(lf$ll)||is.na(la$ll)) near else la$ll>=lf$ll-tl && (near||la$ll>lf$ll+tl)
+ tau <- sqrt(if (isTRUE(ok)) app_tau2 else lf$tau2)
 }
 sep <- ' ~~ '
 while(any(grepl(sep,tr,fixed=TRUE))) sep<-paste0(sep,'~')

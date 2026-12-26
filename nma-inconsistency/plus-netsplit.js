@@ -170,7 +170,7 @@
     const drivers = driversText(R);
     const desRows = R.designs.map(x => `<tr><th scope="row">${esc(x.design.join(':'))}</th><td>${esc(x.studies)}</td><td>${x.df > 0 ? f(x.Q, 2) : '—'}</td><td>${esc(x.df)}</td><td>${fp(x.p)}</td><td>${f(x.contribution, 2)}</td>${re ? `<td>${f(x.contributionModel, 2)}</td>` : ''}</tr>`).join('');
     box.innerHTML = `
-      <p id="plus-ns-het">Heterogeneity (common-effect weights): Q = ${f(h.Q, 2)}, df = ${esc(h.df)}, p = ${fp(h.p)}; I² = ${pct(h.I2)}${h.lower !== null ? ` [95% CI ${pct(h.lower)}; ${pct(h.upper)}]` : ''}. ${re ? `Model τ² = ${f(h.tau2, 4)}, τ = ${f(h.tau, 4)} (${esc(R.model)}).` : 'Model: fixed effect (τ² = 0).'}</p>
+      <p id="plus-ns-het">Heterogeneity (common-effect weights): Q = ${f(h.Q, 2)}, df = ${esc(h.df)}, p ${fin(h.p) && h.p < 0.001 ? '' : '= '}${fp(h.p)}; I² = ${pct(h.I2)}${h.lower !== null ? ` [95% CI ${pct(h.lower)}; ${pct(h.upper)}]` : ''}. ${re ? `Model τ² = ${f(h.tau2, 4)}, τ = ${f(h.tau, 4)} (${esc(R.model)}).` : 'Model: fixed effect (τ² = 0).'}</p>
       <div class="plus-table-wrap"><table class="plus-table" id="plus-ns-table"><caption>Per split comparison: studies with direct evidence (k), proportion of direct evidence, and estimates with 95% confidence intervals [lower; upper]; difference is direct minus indirect. ${re ? 'Random-effects weights at the model τ².' : 'Fixed-effect weights.'}</caption>
         <thead><tr><th scope="col">Comparison</th><th scope="col">k</th><th scope="col">Direct proportion</th><th scope="col">Network</th><th scope="col">Direct</th><th scope="col">Indirect</th><th scope="col">Difference</th></tr></thead>
         <tbody>${splitRows || '<tr><td colspan="7">No comparison can be split.</td></tr>'}</tbody></table></div>

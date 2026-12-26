@@ -20,7 +20,7 @@
  * because the CORR weights are constant within a cluster, W_j = w_j·I, so the
  * within-cluster annihilator block ImHii_j = I − w_j·X_j Q X_jᵀ is SYMMETRIC
  * and A_j = ImHii_j^(−1/2) is a true symmetric inverse-square-root (eigenvalues
- * < 1e-10 zeroed, exactly as robumeta). Degrees of freedom are per-coefficient
+ * < 1e-10 zeroed, exactly as robumeta, for CORR; relative to the largest for HIER). Degrees of freedom are per-coefficient
  * Satterthwaite. CR1 (a single scalar correction, anticonservative at small m)
  * remains available via opts.method = "CR1".
  *
@@ -165,14 +165,30 @@
     return { values: vals, vectors: V };
   }
 
-  // Symmetric inverse square root: V diag(λ^{-1/2}) Vᵀ, with λ < 1e-10 → 0
-  // (matches robumeta's eigenval thresholding for rank-deficient leverage blocks).
-  function invSqrtSym(A) {
+  // Symmetric inverse square root: V diag(λ^{-1/2}) Vᵀ, small λ → 0 (generalised inverse for
+  // rank-deficient leverage blocks).
+  //  - CORR: the matrix I − H_jj is dimensionless, so robumeta's absolute cut-off (λ < 1e-10) is kept;
+  //    it does not depend on the unit of the effect size.
+  //  - HIER (requireHierAdjustment): the matrix has variance-squared units. robumeta 2.1 applies the
+  //    same absolute 1e-10 there, which drops real directions when variances are around 1e-5 or less
+  //    (standard errors shrink, to exactly 0 in smaller units). Here the cut-off is relative to the
+  //    largest eigenvalue of the block (λ < 1e-12·max|λ|), so the result is unit-free; it equals
+  //    robumeta wherever robumeta's own cut-off drops nothing or only a null direction.
+  function invSqrtSym(A, requireHierAdjustment) {
     var rEigen = global.AlmRVEEigen;
     if (!rEigen && typeof require === "function") rEigen = require("./rve-eigen.js");
     if (!rEigen) throw new Error("RVE: LAPACK eigen dependency unavailable");
     var n = A.length, eig = rEigen(A), V = eig.vectors;
-    var d = eig.values.map(function (l) { return l < 1e-10 ? 0 : 1 / Math.sqrt(l); });
+    var cut = 1e-10;
+    if (requireHierAdjustment) {
+      var big = 0;
+      eig.values.forEach(function (l) { if (Math.abs(l) > big) big = Math.abs(l); });
+      if (!eig.values.every(Number.isFinite) || !(big > 0) || !eig.values.some(function (l) { return l >= 1e-12 * big; })) {
+        throw new Error("RVE: HIER CR2 adjustment is not estimable (no positive direction in a cluster's adjustment matrix); inference is unavailable");
+      }
+      cut = 1e-12 * big;
+    }
+    var d = eig.values.map(function (l) { return l < cut ? 0 : 1 / Math.sqrt(l); });
     var out = zeros(n, n);
     for (var i = 0; i < n; i++)
       for (var j = 0; j < n; j++) {
@@ -366,15 +382,10 @@
   // Returns: { beta, cov_robust, se_robust, df (per-coefficient array),
   //   m_clusters, k_total, p, tau2, rho, method, weights }
 
-  function fitCORR(rows, opts) {
-    opts = opts || {};
-    var rho = (typeof opts.rho === "number" && opts.rho >= 0 && opts.rho <= 1) ? opts.rho : 0.8;
-    if (opts.rho !== undefined && (!Number.isFinite(opts.rho) || opts.rho < 0 || opts.rho > 1)) throw new Error("RVE: rho must be in [0, 1]");
-    var method = (opts.method === "CR1") ? "CR1" : "CR2";
+  // Validate rows and put them in robumeta's order (as.factor(studynum), then order(study)).
+  // Shared by the CORR and HIER fits.
+  function orderRows(rows, p) {
     var k = rows.length;
-    if (!k) throw new Error("RVE: no rows");
-    var p = rows[0].X.length; // includes intercept (robumeta's p+1)
-
     rows.forEach(function(r) {
       if (!r.X || r.X.length !== p || !r.X.every(Number.isFinite) || !Number.isFinite(r.yi) || !Number.isFinite(r.vi) || r.vi <= 0 || r.cluster == null || String(r.cluster).trim() === "" || (typeof r.cluster === "number" && !Number.isFinite(r.cluster))) throw new Error("RVE: invalid row or predictor count");
     });
@@ -398,6 +409,21 @@
       if (!byCluster[c]) { byCluster[c] = []; clusterOrder.push(c); }
       byCluster[c].push(i);
     }
+    return { rows: rows, inputOrder: inputOrder, clusterOrder: clusterOrder, byCluster: byCluster };
+  }
+
+  function fitCORR(rows, opts) {
+    opts = opts || {};
+    var rho = (typeof opts.rho === "number" && opts.rho >= 0 && opts.rho <= 1) ? opts.rho : 0.8;
+    if (opts.rho !== undefined && (!Number.isFinite(opts.rho) || opts.rho < 0 || opts.rho > 1)) throw new Error("RVE: rho must be in [0, 1]");
+    var method = (opts.method === "CR1") ? "CR1" : "CR2";
+    var k = rows.length;
+    if (!k) throw new Error("RVE: no rows");
+    var p = rows[0].X.length; // includes intercept (robumeta's p+1)
+
+    var ord = orderRows(rows, p);
+    rows = ord.rows;
+    var inputOrder = ord.inputOrder, clusterOrder = ord.clusterOrder, byCluster = ord.byCluster;
     var m = clusterOrder.length; // N in robumeta (number of studies/clusters)
 
 
@@ -591,6 +617,182 @@
     };
   }
 
+  // ----- HIER-model fit (robumeta modelweights = "HIER") -------------------
+  // Hierarchical effects working model (Hedges, Tipton & Johnson 2010, sec. 3.3;
+  // robumeta 2.1 robu.R): effect a in cluster j has variance v_ja + tau2 + omega2,
+  // where tau2 is the between-cluster and omega2 the between-effects-within-cluster
+  // component. First pass: weights 1/v_ja, residuals e; Qe = sum e^2/v and
+  // Qa = sum_j (sum_a e_ja)^2; tau2 and omega2 are the method-of-moments solution of
+  // robumeta's two moment equations (A1, B1, C1, A2, B2, C2 below), each truncated at 0.
+  // Final weights 1/(v + tau2 + omega2) (not constant within a cluster). CR2 adjustment
+  // A_j = E_j^(1/2) [E_j^(1/2) (I - X_j Q X_j' W_j) E_j^(3/2)]^(-1/2) E_j^(1/2), E_j = W_j^-1,
+  // The eigenvalue cut-off is relative to each block's largest eigenvalue (robumeta's is the
+  // absolute 1e-10, which depends on the unit of the effect size); HIER inference is refused
+  // if a block has no positive direction or the Satterthwaite df is undefined.
+  // Input rows and return shape as fitCORR; opts.method "CR2" (default) | "CR1".
+  // Returns also tau2, omega2 (rho is null).
+  function fitHIER(rows, opts) {
+    opts = opts || {};
+    var method = (opts.method === "CR1") ? "CR1" : "CR2";
+    var k = rows.length;
+    if (!k) throw new Error("RVE: no rows");
+    var p = rows[0].X.length;
+    var ord = orderRows(rows, p);
+    rows = ord.rows;
+    var inputOrder = ord.inputOrder, clusterOrder = ord.clusterOrder, byCluster = ord.byCluster;
+    var m = clusterOrder.length;
+    var X = rows.map(function (r) { return r.X.slice(); });
+    var y = rows.map(function (r) { return r.yi; });
+    var v = rows.map(function (r) { return r.vi; });
+    function addTo(S, M) { for (var i = 0; i < p; i++) for (var j = 0; j < p; j++) S[i][j] += M[i][j]; }
+    function outer(a, b) { return a.map(function (ai) { return b.map(function (bj) { return ai * bj; }); }); }
+    function fitW(weights) {
+      if (!weights.every(function (w) { return Number.isFinite(w) && w > 0; })) {
+        if (m <= p) throw tooFewClusters(m);
+        throw new Error("RVE: non-finite or non-positive weights");
+      }
+      var XtWX = zeros(p, p), Xty = new Array(p).fill(0);
+      for (var i = 0; i < k; i++) for (var a = 0; a < p; a++) {
+        Xty[a] += X[i][a] * weights[i] * y[i];
+        for (var b = 0; b < p; b++) XtWX[a][b] += X[i][a] * weights[i] * X[i][b];
+      }
+      var Minv = invert(XtWX);
+      return { M: Minv, beta: matVec(Minv, Xty) };
+    }
+    function residuals(beta) {
+      return y.map(function (yi, i) { var f = 0; for (var j = 0; j < p; j++) f += X[i][j] * beta[j]; return yi - f; });
+    }
+    function tr(A, B) { return trace(matMul(A, B)); }
+
+    var tau2, omega2;
+    if (typeof opts.tau2 === "number" && opts.tau2 >= 0 && typeof opts.omega2 === "number" && opts.omega2 >= 0) {
+      tau2 = opts.tau2; omega2 = opts.omega2;
+    } else {
+      var w0 = v.map(function (vi) { return 1 / vi; });
+      var f0 = fitW(w0), e0 = residuals(f0.beta), Vi = f0.M;
+      var sumXJX = zeros(p, p), sumXWJJX = zeros(p, p), sumXJJWX = zeros(p, p), sumXWWX = zeros(p, p),
+        sumXJWX = zeros(p, p), sumXWJX = zeros(p, p), sumXWJWX = zeros(p, p);
+      var trJJ = 0, Qe = 0, Qa = 0;
+      for (var c = 0; c < m; c++) {
+        var idx = byCluster[clusterOrder[c]], kj = idx.length;
+        var sX = new Array(p).fill(0), sWX = new Array(p).fill(0), se = 0;   // 1'X_j, w'X_j, 1'e_j
+        idx.forEach(function (i) {
+          for (var a = 0; a < p; a++) { sX[a] += X[i][a]; sWX[a] += w0[i] * X[i][a]; }
+          se += e0[i]; Qe += w0[i] * e0[i] * e0[i];
+          var xw2 = X[i].map(function (x) { return x * w0[i] * w0[i]; });
+          addTo(sumXWWX, outer(xw2, X[i]));
+        });
+        trJJ += kj * kj; Qa += se * se;
+        addTo(sumXJX, outer(sX, sX));
+        addTo(sumXWJJX, outer(sWX, sX).map(function (r) { return r.map(function (x) { return kj * x; }); }));
+        addTo(sumXJJWX, outer(sX, sWX).map(function (r) { return r.map(function (x) { return kj * x; }); }));
+        addTo(sumXJWX, outer(sX, sWX));
+        addTo(sumXWJX, outer(sWX, sX));
+        addTo(sumXWJWX, outer(sWX, sWX));
+      }
+      var sumV = rSum(v), sumW = rSum(w0);
+      var A1 = trJJ - tr(Vi, sumXJJWX) - tr(Vi, sumXWJJX) + tr(matMul(matMul(Vi, sumXJX), Vi), sumXWJWX);
+      var B1 = k - tr(Vi, sumXWJX) - tr(Vi, sumXJWX) + tr(matMul(matMul(Vi, sumXJX), Vi), sumXWWX);
+      var C1 = sumV - tr(Vi, sumXJX);
+      var A2 = sumW - tr(Vi, sumXWJWX);
+      var B2 = sumW - tr(Vi, sumXWWX);
+      var C2 = k - p;
+      // The two variance components require independent moment equations.
+      // Singleton clusters have identical between/within covariance structures.
+      // Scale each row before testing the determinant: an absolute cutoff is
+      // unit-dependent, and exact rank loss can leave a finite roundoff residue.
+      // Include the pre-subtraction trace scales to catch cancellation to zero.
+      var scale1 = Math.max(trJJ, Math.abs(A1), Math.abs(B1));
+      var scale2 = Math.max(sumW, Math.abs(A2), Math.abs(B2));
+      var momentDet = (B1 / scale1) * (A2 / scale2) - (B2 / scale2) * (A1 / scale1);
+      var momentTol = 1e-12;
+      if (m === k || !Number.isFinite(momentDet) || Math.abs(momentDet) <= momentTol || Math.abs(A2 / scale2) <= momentTol) {
+        throw new Error("RVE: HIER variance components are not estimable: the moment equations cannot distinguish between- and within-cluster variances at numerical precision");
+      }
+      var om1 = ((Qa - C1) * A2 - (Qe - C2) * A1) / (B1 * A2 - B2 * A1);
+      omega2 = om1 < 0 ? 0 : om1;
+      var t1 = (Qe - C2) / A2 - omega2 * (B2 / A2);
+      tau2 = t1 < 0 ? 0 : t1;
+      if (!Number.isFinite(tau2) || !Number.isFinite(omega2)) throw new Error("RVE: HIER variance components are not estimable for these data");
+    }
+
+    if (m <= p && method === "CR1") throw tooFewClusters(m);
+    var weights = v.map(function (vi) { return 1 / (vi + tau2 + omega2); });
+    var fit = fitW(weights), beta = fit.beta, Q = fit.M, resid = residuals(beta);
+    var XQ = matMul(X, Q);
+    var cov, dfArr, i5, j5;
+    if (method === "CR1") {
+      var meat1 = zeros(p, p);
+      clusterOrder.forEach(function (key) {
+        var u = new Array(p).fill(0);
+        byCluster[key].forEach(function (r) { for (var j = 0; j < p; j++) u[j] += X[r][j] * weights[r] * resid[r]; });
+        addTo(meat1, outer(u, u));
+      });
+      var cr1 = (m > 1) ? (m / (m - 1)) * ((k - 1) / Math.max(1, k - p)) : 1;
+      cov = matMul(matMul(Q, meat1.map(function (r) { return r.map(function (x) { return x * cr1; }); })), Q);
+      dfArr = []; for (var z = 0; z < p; z++) dfArr.push(Math.max(1, m - p));
+    } else {
+      var meat = zeros(p, p), Alist = [];
+      for (var cc = 0; cc < m; cc++) {
+        var idC = byCluster[clusterOrder[cc]], kj2 = idC.length;
+        var Ej = idC.map(function (i) { return 1 / weights[i]; });
+        // Inside = E^(1/2) (I - X_j Q X_j' W_j) E^(3/2) = E^2 - E^(1/2) X_j Q X_j' E^(1/2) (symmetric)
+        var inside = zeros(kj2, kj2);
+        for (var a = 0; a < kj2; a++) for (var b = 0; b < kj2; b++) {
+          var dot = 0; for (var l = 0; l < p; l++) dot += XQ[idC[a]][l] * X[idC[b]][l];
+          inside[a][b] = Math.sqrt(Ej[a]) * ((a === b ? 1 : 0) - dot * weights[idC[b]]) * Math.pow(Ej[b], 1.5);
+        }
+        // R's eigen() takes the symmetric LAPACK path when isSymmetric(); use the upper triangle.
+        for (a = 0; a < kj2; a++) for (b = 0; b < a; b++) inside[a][b] = inside[b][a];
+        var Ih = invSqrtSym(inside, true);
+        var Aj = Ih.map(function (row, a) { return row.map(function (x, b) { return Math.sqrt(Ej[a]) * x * Math.sqrt(Ej[b]); }); });
+        Alist.push(Aj);
+        // g_j = X_j' W_j A_j e_j
+        var Ae = Aj.map(function (row) { var s2 = 0; for (var b2 = 0; b2 < kj2; b2++) s2 += row[b2] * resid[idC[b2]]; return s2; });
+        var g = new Array(p).fill(0);
+        for (a = 0; a < kj2; a++) for (var j = 0; j < p; j++) g[j] += X[idC[a]][j] * weights[idC[a]] * Ae[a];
+        addTo(meat, outer(g, g));
+      }
+      if (m <= p) throw tooFewClusters(m);
+      cov = matMul(matMul(Q, meat), Q);
+      var ImH = zeros(k, k);
+      for (var aF = 0; aF < k; aF++) for (var gF = 0; gF < k; gF++) {
+        var dt = 0; for (var lF = 0; lF < p; lF++) dt += XQ[aF][lF] * X[gF][lF];
+        ImH[aF][gF] = (aF === gF ? 1 : 0) - dt * weights[gF];
+      }
+      dfArr = [];
+      for (var ic = 0; ic < p; ic++) {
+        var vList = [];
+        for (var cj = 0; cj < m; cj++) {
+          var idx2 = byCluster[clusterOrder[cj]], A2j = Alist[cj], n2 = idx2.length;
+          // P_j[:, ic] = A_j W_j (X_j Q)[:, ic]
+          var Pcol = new Array(n2);
+          for (var a7 = 0; a7 < n2; a7++) { var sp = 0; for (var b7 = 0; b7 < n2; b7++) sp += A2j[a7][b7] * weights[idx2[b7]] * XQ[idx2[b7]][ic]; Pcol[a7] = sp; }
+          var vv = new Array(k);
+          for (var gC = 0; gC < k; gC++) { var sv = 0; for (var a8 = 0; a8 < n2; a8++) sv += ImH[idx2[a8]][gC] * Pcol[a8]; vv[gC] = sv / Math.sqrt(weights[gC]); }
+          vList.push(vv);
+        }
+        var traceB = 0, sumSq = 0;
+        for (var jA = 0; jA < m; jA++) for (var jB = 0; jB < m; jB++) {
+          var dv = 0; for (var gD = 0; gD < k; gD++) dv += vList[jA][gD] * vList[jB][gD];
+          sumSq += dv * dv; if (jA === jB) traceB += dv;
+        }
+        var dfHier = (traceB * traceB) / sumSq;
+        if (!(sumSq > 0) || !Number.isFinite(sumSq) || !Number.isFinite(dfHier) || !(dfHier > 0)) {
+          throw new Error("RVE: HIER Satterthwaite degrees of freedom are not estimable at numerical precision; inference is unavailable");
+        }
+        dfArr.push(dfHier);
+      }
+    }
+    var se2 = []; for (i5 = 0; i5 < p; i5++) se2.push(Math.sqrt(Math.max(0, cov[i5][i5])));
+    var callerWeights = new Array(k);
+    inputOrder.forEach(function (x, i) { callerWeights[x.index] = weights[i]; });
+    return {
+      beta: beta, cov_robust: cov, se_robust: se2, df: dfArr, m_clusters: m, k_total: k, p: p,
+      tau2: tau2, omega2: omega2, rho: null, model: "HIER", method: method, weights: callerWeights,
+    };
+  }
+
   // Plain DL across all rows (ignores clustering) — retained for callers that
   // want a quick τ² approximation; the CORR fit uses the HTJ estimator above.
   function tau2_DL_simple(yi, vi) {
@@ -633,6 +835,7 @@
 
   var api = {
     fitCORR: fitCORR,
+    fitHIER: fitHIER,
     summary: summary,
     tau2_DL_simple: tau2_DL_simple,
     _invert: invert,

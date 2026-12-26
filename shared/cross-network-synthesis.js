@@ -39,6 +39,13 @@
 
   // ---- Per-contrast DL τ² + IV pool helpers (independent contrasts) ----
 
+  // shared/ma-core.js (prediction interval): the page loads it first; in node it is required.
+  function _core() {
+    if (global.AlmMaCore) return global.AlmMaCore;
+    if (typeof require === "function") { try { return require("./ma-core.js"); } catch (e) { return null; } }
+    return null;
+  }
+
   function _ivPool(rows, tau2) {
     var sw = 0, swy = 0;
     for (var i = 0; i < rows.length; i++) {
@@ -58,9 +65,13 @@
     var muFE = swy / sw;
     var Q = 0;
     for (var j = 0; j < k; j++) Q += w[j] * (rows[j].yi - muFE) * (rows[j].yi - muFE);
-    var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
-    var denom = sw - sw2 / sw;
-    if (denom <= 1e-12) return 0;
+    // sw - sum(w^2)/sw = sum_i w_i * (sum of the other weights) / sw: positive terms, no cancellation and no
+    // absolute cutoff (denom <= 1e-12 set tau2 = 0 whenever the variances were large, e.g. vi = 1e14; round 2).
+    var denom = 0, before = 0;
+    var suffix = new Array(k + 1); suffix[k] = 0;
+    for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];
+    for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }
+    if (!(denom > 0)) return 0;
     return Math.max(0, (Q - (k - 1)) / denom);
   }
 
@@ -107,6 +118,21 @@
 
     var results = Object.create(null);
     var warnings = [];
+    // Contrast labels are compared as written, so one comparison under two labels is pooled as two. Nothing can be
+    // merged safely (a reversed label needs the sign of its rows reversed, which only the user can confirm), so the
+    // pairs are named: labels that differ only in capitals, spaces or underscores, and labels that are each other's
+    // reverse ("A_vs_B" and "B_vs_A"; also "A vs B", "A versus B", "A v B").
+    (function () {
+      function norm(x) { return String(x).toLowerCase().replace(/[\s_]+/g, " ").trim(); }
+      function sides(x) { var m = /^(.+?)\s+(?:vs\.?|versus|v\.?)\s+(.+)$/.exec(norm(x)); return m ? [m[1].trim(), m[2].trim()] : null; }
+      for (var a = 0; a < contrastOrder.length; a++) for (var b = a + 1; b < contrastOrder.length; b++) {
+        var x = contrastOrder[a], y = contrastOrder[b], sx = sides(x), sy = sides(y);
+        if (norm(x) === norm(y))
+          warnings.push("\u201c" + x + "\u201d and \u201c" + y + "\u201d differ only in capitals, spaces or underscores and were pooled as two separate contrasts. If they are one comparison, write the label the same way on every row.");
+        else if (sx && sy && sx[0] === sy[1] && sx[1] === sy[0])
+          warnings.push("\u201c" + x + "\u201d and \u201c" + y + "\u201d look like one comparison written in both directions and were pooled as two separate contrasts. If they are one comparison, use one label and reverse the sign of the effects on the rows that were the other way round.");
+      }
+    })();
     for (var c = 0; c < contrastOrder.length; c++) {
       var cname = contrastOrder[c];
       var streams = byContrast[cname];
@@ -119,7 +145,7 @@
         anchor = _ivPool(rcts, tau2Rct);
       } else {
         anchor = { mu: NaN, se: NaN, k: 0 };
-        warnings.push(cname + ": no RCT anchor — synthesis falls back to naive pool");
+        warnings.push(cname + ": no RCT anchor — synthesis falls back to naive pool (DerSimonian-Laird random effects, not bias-corrected)");
       }
 
       // (b) IPD bias offset (typically ~0 if IPD is the same trials, but
@@ -139,8 +165,10 @@
             var wii = 1 / (ipds[kk].vi + tau2Rct);
             Qi += wii * (resI[kk] - deltaIpd) * (resI[kk] - deltaIpd);
           }
+          // No absolute cutoff on the denominator: with large variances (effects of order 1e8, so weights of order
+          // 1e-16) "denom > 1e-12" set the bias variance to 0 whatever the data said. The same fix _tau2_DL has.
           var denomI = swI - sw2I / swI;
-          sigma2Ipd = denomI > 1e-12 ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;
+          sigma2Ipd = denomI > 1e-12 * swI ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;
         }
       }
 
@@ -161,7 +189,7 @@
             Qo += wmm * (resO[mm] - deltaObs) * (resO[mm] - deltaObs);
           }
           var denomO = swO - sw2O / swO;
-          sigma2Obs = denomO > 1e-12 ? Math.max(0, (Qo - (obs.length - 1)) / denomO) : 0;
+          sigma2Obs = denomO > 1e-12 * swO ? Math.max(0, (Qo - (obs.length - 1)) / denomO) : 0;
         }
       }
 
@@ -242,14 +270,59 @@
         });
         seSyn = Math.sqrt(varSyn);
       }
+      // No RCT: no bias offset is estimable, so this is the plain random-effects pool of the rows as given (see the
+      // warning). The variance formula above is for a pool that includes an anchor and would give 0 here.
+      if (!rcts.length) {
+        var naiveRows = ipds.concat(obs), naive = _ivPool(naiveRows, _tau2_DL(naiveRows));
+        muSyn = naive.mu; seSyn = naive.se;
+        deltaIpd = deltaObs = NaN;   // not estimated, not zero
+      }
 
+      // (e) OPTIONAL external bias prior (opts.biasPrior = { obs: {mean, sd}, ipd: {mean, sd} }). Without it the offset
+      //     delta of a stream is estimated from the stream's own residuals about the RCT anchor, so the offset-corrected
+      //     rows sit on the anchor and the stream changes only the uncertainty. With it, a stream's bias is taken from
+      //     outside the data (a meta-epidemiological estimate, an expert elicitation, a sensitivity value):
+      //       y_j = mu + b_s + u_j + e_j,   b_s ~ N(mean_s, sd_s^2) shared by every row of stream s,
+      //       u_j ~ N(0, sigma2_s) (between-study bias variance, estimated as above), e_j ~ N(0, v_j + tau2).
+      //     The generalised least squares estimate has a closed form (Sherman-Morrison on each stream's block):
+      //       B_s = sum 1/D_j, D_j = v_j + tau2 + sigma2_s, S_s = sum (y_j - mean_s)/D_j,
+      //       W = W_RCT + sum B_s/(1 + sd_s^2 B_s),  mu = (W_RCT mu_RCT + sum S_s/(1 + sd_s^2 B_s)) / W,  SE = 1/sqrt(W).
+      //     sd_s = 0 takes the bias as known; sd_s -> infinity gives the stream no weight (the anchor).
+      var priorUsed = null, bp = opts.biasPrior;
+      if (bp && rcts.length >= 1) {
+        var okP = function (p) { return p && isFinite(p.mean) && isFinite(p.sd) && p.sd >= 0; };
+        var specs = [["ipd", ipds, sigma2Ipd], ["obs", obs, sigma2Obs]], WRp = 0, numR = 0;
+        for (var qr = 0; qr < rcts.length; qr++) { var wq = 1 / (rcts[qr].vi + tau2Rct); WRp += wq; numR += wq * rcts[qr].yi; }
+        var Wt = WRp, numT = numR, used = [], left = [];
+        specs.forEach(function (sp) {
+          var nm = sp[0], rr = sp[1], s2 = sp[2], pr = bp[nm];
+          if (!rr.length) return;
+          if (!okP(pr)) { left.push(nm); return; }
+          var B = 0, Sy = 0;
+          rr.forEach(function (r) { var D = r.vi + tau2Rct + s2; B += 1 / D; Sy += (r.yi - pr.mean) / D; });
+          var f = 1 + pr.sd * pr.sd * B;
+          Wt += B / f; numT += Sy / f; used.push(nm);
+        });
+        if (used.length) {
+          muSyn = numT / Wt; seSyn = Math.sqrt(1 / Wt); priorUsed = used;
+          left.forEach(function (nm) { warnings.push(cname + ": " + nm + " rows are not used: a bias prior was given for " + used.join(" and ") + " only; give a bias mean and SD for " + nm + " too, or clear the prior"); });
+        }
+      }
+
+      // 95% prediction interval of the RCT anchor (a univariate DL random-effects pool): mu +/- t_{k-1}
+      // sqrt(tau2 + SE^2) (Cochrane Handbook v6.5); null for k_rct < 2 or without shared/ma-core.js.
+      var core = _core();
+      var piA = core && isFinite(anchor.mu) ? core.predictionInterval({ mu: anchor.mu, se: anchor.se, tau2: tau2Rct, k: rcts.length }, 0.95) : null;
       results[cname] = {
         mu_anchor: anchor.mu, se_anchor: anchor.se, k_rct: rcts.length,
+        pi_lo: piA ? piA.lo : null, pi_hi: piA ? piA.hi : null,
         mu_synthesis: muSyn, se_synthesis: seSyn,
         ci_lo: muSyn - Z975 * seSyn, ci_hi: muSyn + Z975 * seSyn,
         delta_ipd: deltaIpd, sigma2_ipd: sigma2Ipd, k_ipd: ipds.length,
         delta_obs: deltaObs, sigma2_obs: sigma2Obs, k_obs: obs.length,
         tau2_rct: tau2Rct,
+        bias_prior_streams: priorUsed,
+        bias_prior: priorUsed ? { obs: (opts.biasPrior.obs || null), ipd: (opts.biasPrior.ipd || null) } : null,
       };
     }
 

@@ -2595,7 +2595,7 @@ cat("========================================================================\n"
 
                             <li><strong>REML:</strong> Fisher scoring algorithm (Viechtbauer 2005)</li>
 
-                            <li><strong>HKSJ:</strong> t-distribution with k-1 df (Hartung & Knapp 2001)</li>
+                            <li><strong>HKSJ:</strong> t-distribution with k-1 df (Hartung & Knapp 2001); the adjusted SE is never smaller than the unadjusted one (scale factor max(1, q)), which is metafor <code>test = "adhoc"</code>, not <code>test = "knha"</code></li>
 
                             <li><strong>Prediction intervals:</strong> k-2 df per Riley et al. (2011)</li>
 

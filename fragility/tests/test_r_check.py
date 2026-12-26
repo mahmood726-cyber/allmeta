@@ -61,7 +61,7 @@ CASES = [
     dict(COMMON, id="pasted-OR", text=PASTED, select=None),
     dict(COMMON, id="pasted-RR", text=PASTED, select="RR"),
     dict(COMMON, id="pasted-RD", text=PASTED, select="RD"),
-    # not significant: the page reports no FI; the script then checks the pooled part and the significance status
+    # not significant: the page reports the FI that creates significance (frag.ma mod.dir = "both"), checked like the others
     dict(COMMON, id="nonsig-OR", text="10, 100, 11, 100, X\n9, 100, 10, 100, Y", select=None),
 ]
 
@@ -111,5 +111,5 @@ def test_rscript_prints_match(driven, tmp_path, cid):
     if any("PACKAGE NOT AVAILABLE: 'fragility'" in ln for ln in lines):
         pytest.skip("R package fragility not installed: the full FI/FQ check cannot run")
     m = re.fullmatch(r"MATCH (\d+)/(\d+)", lines[-1])
-    expect = 4 if cid.startswith("nonsig") else 8
+    expect = 8
     assert m and m.group(1) == m.group(2) and int(m.group(2)) == expect, "\n".join(lines[-20:])

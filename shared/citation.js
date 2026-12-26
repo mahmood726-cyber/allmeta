@@ -185,8 +185,28 @@
     var text = formatAll(appKey);
     document.body.insertAdjacentHTML("beforeend", _modalHTML(appKey, text));
     var overlay = document.getElementById("alm-cite-overlay");
-    document.getElementById("alm-cite-close").addEventListener("click", function () { overlay.remove(); });
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) overlay.remove(); });
+    // A modal dialog: focus goes into it, Tab stays in it, Escape closes it and focus returns to the button that
+    // opened it (before, the keyboard stayed on the page underneath and only a pointer could close the dialog).
+    var opener = document.activeElement;
+    function close() {
+      document.removeEventListener("keydown", onKey, true);
+      overlay.remove();
+      if (opener && typeof opener.focus === "function" && document.contains(opener)) opener.focus();
+    }
+    function onKey(e) {
+      if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); e.stopPropagation(); close(); return; }
+      if (e.key !== "Tab") return;
+      var stops = overlay.querySelectorAll("button");
+      if (!stops.length) return;
+      var first = stops[0], last = stops[stops.length - 1];
+      if (!overlay.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+    document.addEventListener("keydown", onKey, true);
+    document.getElementById("alm-cite-close").addEventListener("click", close);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
+    document.getElementById("alm-cite-close").focus();
     document.getElementById("alm-cite-copy").addEventListener("click", function () {
       var t = formatAll(appKey);
       if (navigator.clipboard) {

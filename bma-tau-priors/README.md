@@ -29,3 +29,17 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 - Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
 
 <!-- ALM-AUTO-README-END -->
+
+## Independent R validation
+
+`validate/bma-r-validation.R` generates references for 13 datasets and six tau
+priors: nine synthetic numerical checks (including exactly identical effects)
+and four published datasets from `metadat`. It requires both `metadat` and
+`metafor` and stops explicitly if either package is missing. The numerical
+engine is unchanged; these fixtures extend validation coverage.
+
+Run `node --test hub/shared/tests/unit/bma-tau-priors-r-validation.test.mjs`
+from the repository root to compare the engine with the committed references.
+
+## Live prior sensitivity
+A panel under the results (`prior-panel.js`, engine `shared/prior-sensitivity.js`) lets you change the tau prior (half-Cauchy, half-normal, uniform) and its scale, and the effect prior (flat or normal), and shows the posterior mean, SD and 95% CrI instantly (no MCMC; exact quadrature), a sensitivity curve, and the prior scales at which the CrI starts or stops excluding 0. Verified against independent base-R integration in real WebR to 6e-10 (`benchmark/beyond-r/prior-sensitivity/`). bayesmeta itself was not run (not in the WebR bundle).

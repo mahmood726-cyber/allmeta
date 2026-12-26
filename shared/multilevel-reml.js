@@ -6,7 +6,10 @@
  *     Σ_c = σ²₃·1·1ᵀ + diag(σ²₂ + v_i),
  * i.e. a level-3 (between-cluster) variance σ²₃ shared by all rows in a cluster, plus a
  * level-2 (within-cluster, between-unit) variance σ²₂. μ is GLS; (σ²₂, σ²₃) by REML
- * (Nelder-Mead on √variance, kept ≥0). Each cluster block is inverted in closed form via
+ * (Nelder-Mead on √variance from several starts, boundaries included, then Newton steps on the
+ * exact gradient with the bounds ≥ 0; boundary candidates are checked explicitly and accepted
+ * components are exactly 0). This local optimisation does not guarantee the global optimum
+ * for every dataset. Each cluster block is inverted in closed form via
  * Sherman-Morrison (the σ²₃ term is rank-1), so it scales to large clusters.
  *
  * fit(rows) — rows: [{ cluster, y, v }, …]. Returns
@@ -19,7 +22,7 @@
   var LOG2PI = Math.log(2 * Math.PI);
 
   function _byCluster(rows) {
-    var map = {}, order = [];
+    var map = Object.create(null), order = [];
     rows.forEach(function (r) { var c = String(r.cluster); if (!map[c]) { map[c] = []; order.push(c); } map[c].push({ y: +r.y, v: +r.v }); });
     return order.map(function (c) { return map[c]; });
   }
@@ -73,6 +76,79 @@
     return { negLL: 0.5 * ll, mu: mu, infoMu: g.infoMu };
   }
 
+  // Exact gradient of 2 x (profiled REML negative log-likelihood) in (s2w, s2b). With
+  // d_i = 1/(s2w + v_i), per block S1 = sum d, S2 = sum d^2, r1 = sum (y-mu) d,
+  // R2 = sum (y-mu) d^2, RSS2 = sum (y-mu)^2 d^2, denom = 1 + s2b S1:
+  //   d/ds2w = sum[S1 - s2b S2/denom - RSS2 + 2 s2b r1 R2/denom - s2b^2 r1^2 S2/denom^2] - (sum S2/denom^2)/info
+  //   d/ds2b = sum[S1/denom - r1^2/denom^2] - (sum S1^2/denom^2)/info,   info = sum S1/denom.
+  // mu is the GLS mean, whose own derivative drops out (envelope).
+  function _gradient(clusters, s2w, s2b) {
+    var stats = clusters.map(function (grp) {
+      var S1 = 0, S2 = 0, Sy = 0, Sy2 = 0, Syy2 = 0, i;
+      for (i = 0; i < grp.length; i++) { var d = 1 / (s2w + grp[i].v); S1 += d; S2 += d * d; Sy += grp[i].y * d; Sy2 += grp[i].y * d * d; Syy2 += grp[i].y * grp[i].y * d * d; }
+      return { S1: S1, S2: S2, Sy: Sy, Sy2: Sy2, Syy2: Syy2, denom: 1 + s2b * S1 };
+    });
+    var num = 0, info = 0;
+    stats.forEach(function (b) { num += b.Sy / b.denom; info += b.S1 / b.denom; });
+    var mu = num / info, gw = 0, gb = 0, iw = 0, ib = 0;
+    stats.forEach(function (b) {
+      var r1 = b.Sy - mu * b.S1, R2 = b.Sy2 - mu * b.S2, RSS2 = b.Syy2 - 2 * mu * b.Sy2 + mu * mu * b.S2, dn = b.denom;
+      gw += b.S1 - s2b * b.S2 / dn - RSS2 + 2 * s2b * r1 * R2 / dn - s2b * s2b * r1 * r1 * b.S2 / (dn * dn);
+      gb += b.S1 / dn - r1 * r1 / (dn * dn);
+      iw += b.S2 / (dn * dn); ib += b.S1 * b.S1 / (dn * dn);
+    });
+    return [gw - iw / info, gb - ib / info];
+  }
+
+  // Newton polish on the exact gradient with the bounds s2w >= 0, s2b >= 0 (active set):
+  // a component sits at exactly 0 when the likelihood still falls as it leaves 0, as in
+  // metafor. `fixed[j]` holds component j at 0 throughout (unidentifiable component).
+  function _polish(clusters, x, fixed) {
+    var f = function (p) { return _negLL(clusters, p[0], p[1]).negLL; };
+    var scale = Math.max(x[0] + x[1], 1e-8), fx, it, j;
+    x = x.map(function (v, i) { return fixed[i] ? 0 : Math.max(0, v); });
+    // Check each boundary regardless of estimated heterogeneity: large sampling
+    // variances can flatten the objective before Nelder-Mead gets near zero, and
+    // the Newton Hessian may then be non-positive or numerically unresolved.
+    for (j = 0; j < 2; j++) if (!fixed[j]) {
+      var x0 = x.slice(); x0[j] = 0;
+      if (_gradient(clusters, x0[0], x0[1])[j] >= 0 && f(x0) <= f(x) + 1e-12) x = x0;
+    }
+    fx = f(x);
+    for (it = 0; it < 100; it++) {
+      var g = _gradient(clusters, x[0], x[1]);
+      var free = [0, 1].filter(function (i) { return !fixed[i] && !(x[i] === 0 && g[i] >= 0); });
+      if (!free.length) break;
+      // Hessian of the free block by central differences of the exact gradient
+      var H = free.map(function (a) {
+        var h = Math.max(1e-7 * scale, 1e-5 * x[a]), lo = x.slice(), hi = x.slice();
+        hi[a] += h; lo[a] = Math.max(0, lo[a] - h);
+        var gh = _gradient(clusters, hi[0], hi[1]), gl = _gradient(clusters, lo[0], lo[1]);
+        return free.map(function (b) { return (gh[b] - gl[b]) / (hi[a] - lo[a]); });
+      });
+      var step;
+      if (free.length === 1) step = H[0][0] > 0 ? [g[free[0]] / H[0][0]] : null;
+      else {
+        var det = H[0][0] * H[1][1] - H[0][1] * H[1][0];
+        step = (det > 0 && H[0][0] > 0) ? [(H[1][1] * g[0] - H[0][1] * g[1]) / det, (H[0][0] * g[1] - H[1][0] * g[0]) / det] : null;
+      }
+      if (!step || !step.every(Number.isFinite)) break;
+      var t = 1, moved = false;
+      for (var half = 0; half < 50; half++) {
+        var xn = x.slice();
+        free.forEach(function (a, i) { xn[a] = Math.max(0, x[a] - t * step[i]); });
+        var fn = f(xn);
+        if (fn <= fx + 1e-14 * (1 + Math.abs(fx))) {
+          moved = xn.some(function (v, i) { return Math.abs(v - x[i]) > 1e-15 * (scale + Math.abs(x[i])); });
+          x = xn; fx = fn; break;
+        }
+        t /= 2;
+      }
+      if (!moved) break;
+    }
+    return x;
+  }
+
   function fit(rows, opts) {
     opts = opts || {};
     // Remove the common effect location before squared block sums and the warm
@@ -89,14 +165,40 @@
     var start = [Math.sqrt(t0 / 2), Math.sqrt(t0 / 2)];
     var opt = _nelderMead(obj, start, Math.sqrt(t0) / 2 || 0.1, 1500);
     opt = _nelderMead(obj, opt.x, 0.01, 1000);
-    var s2w = opt.x[0] * opt.x[0], s2b = opt.x[1] * opt.x[1];
+    // A single interior start can miss a better boundary (even with one repeated
+    // cluster). Fit both axes explicitly, include the origin, then restart the
+    // unrestricted fit from each boundary to check competing interior basins.
+    var candidates = [{ x: [0, 0], f: obj([0, 0]) }], starts = [opt];
+    [0, 1].forEach(function (axis) {
+      var point = function (x) { var p = [0, 0]; p[axis] = x[0]; return p; };
+      var edge = _nelderMead(function (x) { return obj(point(x)); }, [Math.sqrt(t0)], Math.sqrt(t0) / 2, 1500);
+      var p = point(edge.x);
+      candidates.push({ x: p, f: edge.f });
+      starts.push(_nelderMead(obj, p, Math.sqrt(t0) / 2, 1500));
+    });
+    candidates = candidates.concat(starts);
+    opt = candidates[0];
+    candidates.forEach(function (candidate) {
+      // Prefer an exact zero boundary over roundoff-equivalent interior fits.
+      if (candidate.f < opt.f - 1e-12) opt = candidate;
+    });
+    // One cluster: the between-cluster variance adds the same constant to every covariance,
+    // which REML cannot separate from the mean, so it is fixed at 0 (as metafor: "Single-level
+    // factor(s) found in 'random' argument. Corresponding 'sigma2' value(s) fixed to 0.").
+    var betweenFixed = nC === 1;
+    if (betweenFixed) {
+      var one = _nelderMead(function (q) { return _negLL(clusters, q[0] * q[0], 0).negLL; }, [Math.sqrt(t0)], Math.sqrt(t0) / 2 || 0.1, 600);
+      opt = { x: [one.x[0], 0] };
+    }
+    var polished = _polish(clusters, [opt.x[0] * opt.x[0], opt.x[1] * opt.x[1]], [false, betweenFixed]);
+    var s2w = polished[0], s2b = polished[1];
     var fin = _negLL(clusters, s2w, s2b);
     var se = Math.sqrt(1 / fin.infoMu);
     var N = k, p = 1;
     // REML logLik: −½[(N−p)log2π + log|V| + RSS + log|X'V⁻¹X|] + ½log|X'X|, X=1 ⇒ |X'X|=N.
     var logLik = -fin.negLL - 0.5 * (N - p) * LOG2PI + 0.5 * Math.log(N);
     var mu = fin.mu + offset;
-    return { mu: mu, se: se, sigma2Between: s2b, sigma2Within: s2w, logLik: logLik, k: k, nClusters: nC,
+    return { mu: mu, se: se, sigma2Between: s2b, sigma2Within: s2w, logLik: logLik, k: k, nClusters: nC, betweenFixed: betweenFixed,
       ciLo: mu - 1.959963984540054 * se, ciHi: mu + 1.959963984540054 * se };
   }
 

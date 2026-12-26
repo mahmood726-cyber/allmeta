@@ -19,12 +19,18 @@ on:
   pull_request:
     paths:
       - 'copas/**'
+      - 'HTA/src/ui/advancedUI.js'
+      - 'HTA/service-worker.js'
       - 'shared/copas-core.js'
       - 'shared/copas-input.js'
       - 'shared/ma-core.js'
       - 'hub/shared/tests/copas-parity.spec.mjs'
       - '.github/workflows/copas-integrity.yml'
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   copas-integrity:
@@ -44,11 +50,16 @@ jobs:
       - run: node --test copas/tests/copas-core-metasens.test.mjs
       # The profile MLE against the second-dataset metasens oracle.
       - run: node --test copas/tests/copas-oracle.test.mjs
+      - run: node --test copas/tests/copas-stage5-starts.test.mjs
+      - run: node --test copas/tests/copas-reference-disclosure.test.mjs
       # The R base-stats routines the port reimplements (pnorm's two branches
       # and its far-tail cutoff, lambda, pchisq on 1 df, summary.lm's
       # rank-deficient branch), pinned straight against R. Each of the three
       # fixes in 43ae0db fails one of these.
       - run: node --test copas/tests/copas-core-rbase.test.mjs
+      # #650: metagen's start values (DL and REML tau2) and R's correctly rounded exp/log/pow.
+      - run: node --test copas/tests/copas-core-start.test.mjs
+      - run: node --test copas/tests/crmath.test.mjs
       # Inputs the model is not identified on. These guard against the
       # OPPOSITE of a crash: a NaN objective or an empty orthogonal line being
       # converted into a schema-valid, range-plausible estimate.
@@ -65,6 +76,7 @@ jobs:
       - run: node --test copas/tests/copas-input-review.test.mjs
       # Batch-2 advanced settings (nlevels, levels, slope, left, rho.bound) and the R script of a fit.
       - run: node --test copas/tests/copas-advanced.test.cjs
+      - run: node --test copas/tests/copas-worstcase.test.mjs
       # Every hermetic python suite in copas/tests, so a new file cannot be left unwired
       # (copas/tests/test_ci_wiring.py checks that this list stays complete).
       - run: python -m pytest copas/tests -q
