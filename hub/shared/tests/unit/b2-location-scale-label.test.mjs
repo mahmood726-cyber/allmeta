@@ -24,11 +24,12 @@ test('label count matches the corpus fixture (7 combinations, 5 datasets)', () =
 // Mahmood's decision (B2 mismatch 3): keep "experimental" and state the archive figure plainly.
 // Source: meta-regression/validate/README-plus.md ("82,680/91,515 experimental location-scale checks",
 // archive's strict comparator, 1,742 configurations). The archive itself is not in this repo.
-test('label keeps "experimental" and states the archive figure without claiming parity', () => {
+test('label keeps "experimental" and states the re-run counts without claiming parity', () => {
   assert.match(label, /Experimental/);
+  assert.match(label, /1,731 configurations/);
+  assert.match(label, /1,502/); assert.match(label, /higher in 140/); assert.match(label, /lower in none/); assert.match(label, /remaining 89/);
+  assert.equal(1502 + 140 + 89, 1731);
   assert.match(label, /82,680 of 91,515/);
-  assert.match(label, /1,742 configurations/);
-  assert.match(label, /strict comparator/);
   assert.match(label, /not claimed beyond/);
   assert.doesNotMatch(label, /\b(matches|reproduces|identical to|full parity)\b/i);
 });
