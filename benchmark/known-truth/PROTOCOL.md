@@ -99,4 +99,5 @@ No cell, measure, seed, repetition count or band is changed after the first run.
 - Model-proposed conditions. `claude.json`: Claude Fable 5.2, written after a preliminary table of 82 cells at 500 repetitions
   had been seen (not blind). `codex.json`: gpt-6-astra at high effort through Codex on pc2, 23:17:56 to 23:19:37 UTC, given only
   PROMPT.md from an empty folder; newer GPT models were refused by the account, so this is not the most advanced one.
-  `agy.json` (Gemini): awaited. Condition ids 1001-1012 Claude, 1013-1024 Codex. Frozen in `conditions.json` before any was run.
+  `agy.json`: agy on pc2 set to Gemini Neon (XHigh) (the setting; the tool did not confirm the model name), about 23:18 to 23:36 UTC,
+  same prompt, empty folder; committed before it was run. Condition ids 1001-1012 Claude, 1013-1024 Codex, 1025-1036 agy.
