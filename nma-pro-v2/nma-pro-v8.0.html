@@ -3221,19 +3221,13 @@ return{weights:normalizedWeights,effectiveSampleSize:Math.pow(Stats.sum(normaliz
 const RiskAverseDecision={
 description:'Treatment recommendations accounting for decision uncertainty and risk aversion',
 analyze(nmaResults,options={}){
-const{riskAversionParameter=0.5,costEffectivenessThreshold=30000,utilityScale=1.0}=options;
-const{effects,treatments,reference}=nmaResults;const results={rankings:{},evpi:{},recommendations:{}};
-const treatmentStats={};
-Object.entries(effects.effects).forEach(([treat,e])=>{const ev=e.estimate;const variance=e.se*e.se;const riskAdjustedValue=ev-riskAversionParameter*variance;const probBest=treat===reference?0.1:Math.max(0.01,Stats.pnormU(ev/e.se));
-treatmentStats[treat]={expectedValue:ev.toFixed(4),variance:variance.toFixed(6),se:e.se.toFixed(4),riskAdjustedValue:riskAdjustedValue.toFixed(4),probBest:probBest.toFixed(3)}});
-const ranked=Object.entries(treatmentStats).sort((a,b)=>parseFloat(a[1].riskAdjustedValue)-parseFloat(b[1].riskAdjustedValue));
-results.rankings={byExpectedValue:Object.entries(treatmentStats).sort((a,b)=>parseFloat(a[1].expectedValue)-parseFloat(b[1].expectedValue)).map(([t])=>t),byRiskAdjustedValue:ranked.map(([t])=>t),riskAversionParameter};
-const maxEV=Math.max(...Object.values(treatmentStats).map(s=>parseFloat(s.expectedValue)));const evWithUncertainty=parseFloat(ranked[0][1].expectedValue);const evpi=(maxEV-evWithUncertainty)*1000;
-results.evpi={estimate:evpi.toFixed(2),interpretation:evpi>100?'High value of additional research':'Limited value of additional research',perPatient:(evpi/100).toFixed(2)};
-const bestByEV=results.rankings.byExpectedValue[0];const bestByRiskAdj=results.rankings.byRiskAdjustedValue[0];
-results.recommendations={riskNeutral:{treatment:bestByEV,rationale:'Maximizes expected value'},riskAverse:{treatment:bestByRiskAdj,rationale:`Maximizes risk-adjusted value (?=${riskAversionParameter})`},agreementBetweenCriteria:bestByEV===bestByRiskAdj,uncertaintyNote:results.evpi.estimate>100?'Consider additional research before decision':'Decision robust to uncertainty'};
-results.utilities=Object.entries(treatmentStats).map(([t,v])=>({treatment:t,expectedUtility:parseFloat(v.riskAdjustedValue),certaintyEquivalent:parseFloat(v.expectedValue)}));
-results.optimalTreatment=bestByRiskAdj;
+const{riskAversionParameter=0.5,direction='lower'}=options;
+// Value = benefit against the reference (the effect, sign reversed when a lower value is better);
+// certainty equivalent = value - lambda x variance, so uncertainty always counts against a treatment.
+const sign=direction==='higher'?1:-1;
+const results={utilities:Object.entries(nmaResults.effects.effects).map(([treatment,e])=>{const value=sign*e.estimate+0,variance=e.se*e.se;return{treatment,value,variance,certaintyEquivalent:value-riskAversionParameter*variance}}).sort((x,y)=>y.certaintyEquivalent-x.certaintyEquivalent),riskAversionParameter,direction};
+results.optimalTreatment=results.utilities[0]?.treatment??null;
+results.riskNeutralTreatment=results.utilities.reduce((best,u)=>!best||u.value>best.value?u:best,null)?.treatment??null;
 results.reference='Claxton et al, J Health Econ 2005; Welton et al, medRxiv 2024';
 return results}
 };
@@ -12333,12 +12327,13 @@ ${mlnmrTreatments.map(t=>{const adj=adjustedEffects[t]?.estimate;const unadj=una
 </tbody></table>${result.error?`<p class="text-secondary mt-2">${Security.escapeHtml(result.error)}</p>`:''}<p class="text-xs text-secondary mt-2">${Security.escapeHtml(`tau2 reduction: ${result.diagnostics?.tau2Reduction||'N/A'}`)}</p><p class="text-xs text-secondary mt-2">Ref: Phillippo et al., JRSS-A 2020</p>`;
 break}
 case 'riskaverse':{
-result=RiskAverseDecision.analyze(AppState.results,{riskAversionParameter:0.5,utilityFunction:'exponential'});
+result=RiskAverseDecision.analyze(AppState.results,{riskAversionParameter:0.5,direction:AppState.direction||'lower'});
 html=`<h4 class="font-semibold mb-2">Risk-Averse Decision Analysis</h4>
-<table class="data-table"><thead><tr><th>Treatment</th><th>Utility</th><th>Certainty Equiv</th></tr></thead><tbody>
-${(result.utilities||[]).map(u=>`<tr><td>${Security.escapeHtml(u.treatment)}</td><td>${u.expectedUtility?.toFixed(3)||'N/A'}</td><td>${u.certaintyEquivalent?.toFixed(3)||'N/A'}</td></tr>`).join('')}
+<table class="data-table"><thead><tr><th>Treatment</th><th>Benefit vs reference</th><th>Variance</th><th>Certainty Equiv</th></tr></thead><tbody>
+${(result.utilities||[]).map(u=>`<tr><td>${Security.escapeHtml(u.treatment)}</td><td>${u.value.toFixed(3)}</td><td>${u.variance.toFixed(4)}</td><td>${u.certaintyEquivalent.toFixed(3)}</td></tr>`).join('')}
 </tbody></table>
-<p class="text-sm mt-2">Optimal: ${Security.escapeHtml(result.optimalTreatment||'N/A')}</p>
+<p class="text-sm mt-2">Optimal: ${Security.escapeHtml(result.optimalTreatment||'N/A')}${result.riskNeutralTreatment!==result.optimalTreatment?` (without risk aversion: ${Security.escapeHtml(result.riskNeutralTreatment||'N/A')})`:''}</p>
+<p class="text-xs text-secondary mt-1">${result.direction==='higher'?'Higher values are better.':'Lower values are better.'} Benefit is on the analysis scale (log for ratios). Certainty equivalent = benefit - ${result.riskAversionParameter} x variance. The reference has benefit 0 and variance 0.</p>
 <p class="text-xs text-secondary mt-2">Ref: Claxton, Health Econ 1999</p>`;
 break}
 case 'complik':{
