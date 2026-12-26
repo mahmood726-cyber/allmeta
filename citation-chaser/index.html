@@ -200,6 +200,7 @@
 
     let ABORT = null;
 
+    let RETRIEVED = "";
     async function run() {
       if (RUNNING) return;
       RUNNING = true;
@@ -209,6 +210,7 @@
       btnRun.disabled = true;
       btnCancel.style.display = "block";
       DEDUP.clear();
+      RETRIEVED = new Date().toISOString().slice(0, 16) + "Z";
       try {
         const seeds = parseSeedInput(document.getElementById("seeds").value);
         if (seeds.length === 0) { status("No valid DOIs/OpenAlex IDs found in input.", "error"); return; }
@@ -255,7 +257,7 @@
         }
         status(ABORT.signal.aborted
           ? `Cancelled. ${DEDUP.size} unique works collected so far.`
-          : `Done. ${DEDUP.size} unique works, ${refCount} refs, ${citeCount} cited-by.`, "active");
+          : `Done. ${DEDUP.size} unique works, ${refCount} refs, ${citeCount} cited-by. Retrieved ${RETRIEVED.replace("T", " ").replace("Z", " UTC")} from live OpenAlex: counts change as OpenAlex updates, so a re-run may differ. Record this date when reporting the search.`, "active");
       } catch (err) {
         status(`Unexpected error: ${err.message}`, "error");
       } finally {
@@ -327,7 +329,8 @@
 
     function downloadCSV() {
       const works = [...DEDUP.values()].map(v => ({ ...v.work, source: v.source }));
-      const header = ["id", "title", "year", "doi", "cited_by_count", "authors", "source"];
+      const header = ["id", "title", "year", "doi", "cited_by_count", "authors", "source", "retrieved_utc"];
+      works.forEach(w => { w.retrieved_utc = RETRIEVED; });
       // V9-E02: prepend "'" to cells starting with formula prefix [=+@\t\r] per
       // lessons.md "CSV formula injection: prepend ' to cells starting with =+@\t\r".
       const esc = s => {

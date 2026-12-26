@@ -101851,7 +101851,7 @@ function exportIPDData() {
     return {rows,measure:cfg.outcomeType==='continuous'?'MD':'OR',model:'common',componentNote,key:JSON.stringify({rows,measure:cfg.outcomeType})};
   }
   async function runtime() {
-    if(!runtimePromise)runtimePromise=(async()=>{let url=new URL('../r-shiny/shinylive/webr/webr.mjs',location.href);let mod;try{mod=await import(url.href);}catch{url=new URL('https://webr.r-wasm.org/v0.5.4/webr.mjs');mod=await import(url.href);}const r=new mod.WebR({baseUrl:new URL('.',url).href,interactive:false});await r.init();await r.installPackages(['netmeta']);return r;})().catch(e=>{runtimePromise=null;throw e;});
+    if(!runtimePromise)runtimePromise=(async()=>{let url=new URL('../r-shiny/shinylive/webr/webr.mjs',location.href);let mod;try{mod=await import(url.href);}catch{url=new URL('https://webr.r-wasm.org/v0.5.5/webr.mjs');mod=await import(url.href);}const r=new mod.WebR({baseUrl:new URL('.',url).href,interactive:false});await r.init();await r.installPackages(['netmeta']);return r;})().catch(e=>{runtimePromise=null;throw e;});
     return runtimePromise;
   }
   function paintNetHeat() {

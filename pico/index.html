@@ -148,8 +148,30 @@
       document.getElementById("q-sentence").textContent = sentence;
 
       // Boolean skeleton: components joined with AND; within each, alternatives split on "or"/"and"/";" or "/"
-      const tokenize = s => (s || "").split(/\s*(?:\bor\b|;|\/|,)\s*/i).filter(Boolean)
-                               .map(t => t.includes(" ") ? `"${t}"` : t);
+      // Split on "or" / ";" / "/" / "," only OUTSIDE parentheses, so "aspirin (ASA, acetylsalicylic acid)"
+      // stays one term and the generated query keeps balanced brackets.
+      // A bracket that is never closed does not hold terms together (paren = false).
+      const splitTerms = (s, paren = true) => {
+        const out = []; let depth = 0, cur = "";
+        const sep = /^\s*(?:\bor\b|;|\/|,)\s*/i;
+        for (let i = 0; i < s.length;) {
+          const ch = s[i];
+          if (ch === "(" && paren) depth++;
+          else if (ch === ")" && depth > 0) depth--;
+          if (depth === 0) {
+            const m = sep.exec(s.slice(i));
+            // "or" must be a word of its own: not the end of "factor", "tumor" or "inhibitor".
+            if (m && m[0].trim() && !(/^or/i.test(m[0]) && /\w$/.test(s.slice(0, i)))) {
+              out.push(cur); cur = ""; i += m[0].length; continue;
+            }
+          }
+          cur += ch; i++;
+        }
+        if (depth > 0) return splitTerms(s, false);
+        out.push(cur);
+        return out.map(t => t.trim()).filter(Boolean);
+      };
+      const tokenize = s => splitTerms(s || "").map(t => t.includes(" ") ? `"${t}"` : t);
       const boolBlocks = [];
       boolBlocks.push(`(${tokenize(P).join(" OR ") || "[P]"})`);
       boolBlocks.push(`(${tokenize(IorE).join(" OR ") || `[${ioeLabel}]`})`);
