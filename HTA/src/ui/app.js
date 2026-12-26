@@ -693,6 +693,12 @@ class HTAApp {
             this.showToast(`Unsupported model type: ${modelType}`, 'error');
             return;
         }
+        if (typeof engine.runAllStrategies !== 'function') {
+            this.showToast(modelType === 'microsimulation'
+                ? 'This is a microsimulation model: run it from the Microsimulation section.'
+                : `Base-case runs are available for Markov cohort models; this project's type is ${modelType}.`, 'error');
+            return;
+        }
 
 
         this.showLoading('Running model...');
@@ -1548,7 +1554,7 @@ ${r.frontier.map(f => `  ${f.label || f.strategy}: Costs ${this.currencyCode()} 
             report += `
 PSA Configuration:
   Iterations: ${psa.iterations || '-'}
-  Random Seed: ${psa.seed || '-'}
+  Random Seed: ${psa.seed ?? '-'}
   Convergence Status: ${psa.convergence?.converged ? 'Converged' : 'Not Converged'}
 
 PSA Results:
@@ -1561,7 +1567,7 @@ Per-draw ICER percentiles:
   Per-draw ICER 97.5th percentile (not a CI of the ICER): ${this.currencyCode()} ${s.ci_upper_icer?.toFixed(2) || '-'}
 
 Cost-Effectiveness Probabilities:
-  P(CE) at ${this.currencyCode()} 20,000/QALY: ${s.prob_ce_20k ? (s.prob_ce_20k * 100).toFixed(1) + '%' : '-'}
+  P(CE) at ${this.currencyCode()} 20,000/QALY: ${HTAOutputFormat.hasSummaryValue(s.prob_ce_20k) ? (s.prob_ce_20k * 100).toFixed(1) + '%' : '-'}
   P(CE) at ${this.currencyCode()} 30,000/QALY: ${HTAOutputFormat.hasSummaryValue(s.prob_ce_30k) ? (s.prob_ce_30k * 100).toFixed(1) + '%' : '-'}
 `;
             report += `  Quadrant (mean increments): ${this.psaQuadrantText(s, psa.primary_wtp).replace(' quadrant (mean increments):', ' quadrant:') || '-'}
@@ -1591,7 +1597,7 @@ EVPI Analysis:
   Population Size: ${evpi.population?.toLocaleString() || '-'}
   Time Horizon: ${evpi.timeHorizon ?? '-'} years
   Population EVPI: ${this.currencyCode()} ${evpi.populationEVPI?.toLocaleString() || '-'}
-  Probability of Wrong Decision: ${evpi.probWrongDecision ? (evpi.probWrongDecision * 100).toFixed(1) + '%' : '-'}
+  Probability of Wrong Decision: ${HTAOutputFormat.hasSummaryValue(evpi.probWrongDecision) ? (evpi.probWrongDecision * 100).toFixed(1) + '%' : '-'}
   Optimal Strategy (current info): ${HTAOutputFormat.evpiDecision(evpi)}
 `;
         } else {
