@@ -254,7 +254,7 @@
         #alm-selpanel table { font-size:0.8rem; }
         #alm-selpanel th, #alm-selpanel td { white-space:nowrap; }
         #alm-selpanel pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; }
-        #selp-warn { color:var(--warn); font-weight:600; }
+        #selp-warn, #selp-unit { color:var(--warn); font-weight:600; }
       </style>
       <h2 id="selp-title">Selection models (metafor <code>selmodel</code>)</h2>
       <p id="selp-note">Optional. Fits a selection model to the studies above, as <code>metafor::selmodel(rma(yi, vi, method = "ML"), type = ...)</code> with metafor&rsquo;s defaults (one-sided p-values, <code>alternative = "greater"</code>): a step function with your own p-value cut-points (1 is added as the last one), or a beta, half-normal, negative-exponential, logistic or power weight function. You get the adjusted mean &mu;, &tau;&sup2;, the selection parameters &delta; with standard errors from the Hessian, and the likelihood-ratio test against the unadjusted ML random-effects model. Matched to metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-selmodel-panel.test.mjs</code>). The main table&rsquo;s selection-model row is unchanged.</p>
@@ -275,6 +275,7 @@
       </div>
       <p id="selp-status" role="status" aria-live="polite">Not calculated.</p>
       <p id="selp-warn" role="alert"></p>
+      <p id="selp-unit" role="status" hidden></p>
       <div style="overflow-x:auto">
         <table aria-label="Selection model: adjusted mean and heterogeneity">
           <thead><tr><th scope="col">Parameter</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">95% CI lower</th><th scope="col">95% CI upper</th><th scope="col">z</th><th scope="col">p-value</th></tr></thead>
