@@ -1224,7 +1224,18 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       reader.onload = function () {
         try {
           const parsed = JSON.parse(reader.result);
-          if (parsed && typeof parsed === "object") { writeState(parsed); render(); }
+          // Only text/number values for this page's own inputs are taken; a select keeps its value unless the
+          // file names one of its options. Anything else (null, objects, a file from another page) used to
+          // blank or overwrite the inputs ("data":null cleared the data, {"a":1} became "[object Object]").
+          const known = Object.keys(fields).filter(function (k) {
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
+            if (typeof parsed[k] !== "string" && typeof parsed[k] !== "number") return false;
+            const el = document.getElementById(fields[k]);
+            return !(el && el.tagName === "SELECT" && !Array.from(el.options).some(function (o) { return o.value === String(parsed[k]); }));
+          });
+          if (!known.length) { Toast.show("This JSON is not a forest-plot export (no data, scale, null value, title or effect text found); nothing was changed.", "warn"); return; }
+          const clean = {}; known.forEach(function (k) { clean[k] = String(parsed[k]); });
+          writeState(clean); render();
         } catch (e) { Toast.show("Could not parse JSON: " + e.message, "warn"); }
       };
       reader.readAsText(file);
