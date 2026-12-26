@@ -1,9 +1,7 @@
 // NMA Pro (nma-pro-v2) evidence-contribution table vs netmeta::netcontrib
 //   nma-pro-v2-contribution-r-validation.R -> .json  (R 4.5.1 / netmeta 3.4.0: netcontrib "randomwalk" and "shortestpath", common effect)
-// The page's table is NOT netcontrib: it sums the absolute GLS study weights per direct comparison and scales each contrast to 100 %.
-//   - on a star network (every study compares a treatment with the reference) the two coincide;
-//   - on networks with indirect paths they differ, by up to 28 percentage points of a single cell (mean 1 to 5) in the 11 networks here.
-// So the page names its method for what it computes (the label that cited Papakonstantinou et al. 2018 was removed) and this test pins both facts.
+// Since #1960 the page's table is netcontrib(method = "shortestpath"): the hat matrix split into evidence streams by shortest path.
+// This test pins the agreement in every cell of the 11 networks (before, the page summed absolute GLS weights and differed by up to 28 points).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -60,22 +58,14 @@ test('star networks: the page equals netcontrib (random walk and shortest path) 
     for (const m of ['randomwalk', 'shortestpath']) assert.ok(compare(net, m).max < 1e-6, `${net.id} ${m}`);
 });
 
-test('networks with indirect paths: the page differs from netcontrib, within the recorded bounds (max 29 points in a cell, mean below 5)', () => {
-  let worst = 0;
-  for (const net of R.networks.filter(n => !n.id.startsWith('star')))
-    for (const m of ['randomwalk', 'shortestpath']) {
-      const c = compare(net, m); worst = Math.max(worst, c.max);
-      assert.ok(c.max < 29 && c.mean < 5, `${net.id} ${m}: max ${c.max} mean ${c.mean}`);
-    }
-  assert.ok(worst > 4, 'the page is not netcontrib on looped networks; if this fails the page may now implement it: update the label and this test');
+test('every network: the page gives netcontrib(method = "shortestpath") cell by cell', () => {
+  for (const net of R.networks) {
+    const c = compare(net, 'shortestpath');
+    assert.ok(c.max < 1e-4, `${net.id}: max ${c.max} percentage points`);
+  }
 });
-
-test('the page names what it computes (absolute GLS weights per direct comparison), not netcontrib / Papakonstantinou', () => {
-  const lbl = X.ContributionMatrix.calculate; assert.ok(lbl);
-  assert.ok(!/Papakonstantinou/.test(vm.runInContext('ContributionMatrix.description', ctx)));
-  const net = R.networks.find(n => n.id === 'star1'), d = net.data;
-  const st = d.study.map((n, i) => ({ name: n, study: n, treatment1: d.t1[i], treatment2: d.t2[i], yi: d.y[i], se: d.se[i], vi: d.se[i] ** 2 }));
-  const r = X.FrequentistNMA.analyze(st, { reference: 'A', effectMeasure: 'MD', estimator: 'FE', smallStudyCorrection: 'none' });
-  const cm = X.ContributionMatrix.calculate(r.processed, r.matrices, r.tau2, X.FrequentistNMA.fitGLS(r.matrices, r.tau2));
-  assert.match(cm.method, /absolute GLS/i); assert.ok(!/Papakonstantinou/.test(cm.method));
+test('the page names the method it computes (evidence streams by shortest path, as netmeta netcontrib)', () => {
+  const net = R.networks.find(n => n.id === 'star1'), { cm } = compare(net, 'shortestpath');
+  assert.match(vm.runInContext('ContributionMatrix.description', ctx), /shortest-path algorithm \(Papakonstantinou et al\. 2018\)/);
+  assert.match(cm.method, /evidence streams by shortest path/);
 });
