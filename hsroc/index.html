@@ -606,6 +606,12 @@
         : 'Model shown: univariate DerSimonian-Laird per margin (logit Se, logit FPR) with an empirical correlation — not the bivariate model. ' +
           (studies.length < 4 ? 'The shared bivariate engine fits only k&nbsp;&ge;&nbsp;4; <code>mada::reitsma</code> does fit k&nbsp;=&nbsp;3 and gives different estimates.'
                               : 'The bivariate ML fit failed' + (fm.mlError ? ' (' + escXml(fm.mlError) + ')' : '') + '.');
+      // A study with an empty diseased or non-diseased group is pooled as 0.5 through the 0.5 correction (both the
+      // bivariate fit and the per-margin fallback do this, as mada does for two zero cells; with three or more zero cells
+      // mada stops with an error and the note says so): name it.
+      var emptyList = (fit && fit.emptyGroupStudies) || (window.AlmDTABivariate && window.AlmDTABivariate.emptyGroups ? window.AlmDTABivariate.emptyGroups(studies) : []);
+      var emptyNote = emptyList.length ? window.AlmDTABivariate.emptyGroupNote(emptyList, studies.map(function (s) { return s.label; })) : '';
+      if (emptyNote) modelLine += ' <strong id="empty-group-note">' + escXml(emptyNote) + '</strong>';
       summaryWrap.innerHTML = '<p style="font-size:0.85rem;margin:0 0 0.4rem">' + modelLine + '</p><table><tbody>' +
         '<tr><td><strong>Pooled Sensitivity</strong></td><td><strong>' + fmtPct(sumSe) + '</strong></td><td>95% CI ' + fmtPct(ciSe[0]) + ' – ' + fmtPct(ciSe[1]) + '</td></tr>' +
         '<tr><td><strong>Pooled Specificity</strong></td><td><strong>' + fmtPct(sumSp) + '</strong></td><td>95% CI ' + fmtPct(ciSp[0]) + ' – ' + fmtPct(ciSp[1]) + '</td></tr>' +

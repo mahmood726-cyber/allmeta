@@ -166,6 +166,41 @@
     });
   }
 
+  // Studies whose diseased or non-diseased group is empty: [{ index (0-based), group, measure, zeroCells, madaRefuses }].
+  // zeroCells counts the zero cells of the study's 2x2 table. mada::reitsma runs checkdata() on the raw counts and
+  // stops with "Some study with three or more zeroes in 2x2 table!" (mada R/basics.R), so madaRefuses = zeroCells >= 3.
+  // Any study with three or more zero cells has an empty group, so it is always in this list.
+  function emptyGroups(rows) {
+    var list = [];
+    rows.forEach(function (r, i) {
+      var zeros = [r.tp, r.fp, r.fn, r.tn].filter(function (v) { return v === 0; }).length;
+      if (r.tp + r.fn === 0) list.push({ index: i, group: "diseased", measure: "sensitivity", zeroCells: zeros, madaRefuses: zeros >= 3 });
+      if (r.fp + r.tn === 0) list.push({ index: i, group: "non-diseased", measure: "specificity", zeroCells: zeros, madaRefuses: zeros >= 3 });
+    });
+    return list;
+  }
+  // One plain-text sentence per affected measure for the pages; "" when the list is empty. labels[i] names study i.
+  // With two zero cells mada pools the study the same way. If any study has three or more zero cells mada refuses
+  // the whole data set, so no sentence may claim agreement with mada: one closing sentence says so instead.
+  function emptyGroupNote(list, labels) {
+    if (!list || !list.length) return "";
+    var name = function (e) { var l = labels && labels[e.index]; return l == null || l === "" ? "study " + (e.index + 1) : String(l); };
+    var refused = [];
+    list.forEach(function (e) { if ((e.madaRefuses || e.zeroCells >= 3) && refused.indexOf(e.index) < 0) refused.push(e.index); });
+    var parts = ["sensitivity", "specificity"].map(function (m) {
+      var hit = list.filter(function (e) { return e.measure === m; });
+      if (!hit.length) return "";
+      var grp = m === "sensitivity" ? "diseased participants (TP + FN = 0)" : "non-diseased participants (FP + TN = 0)";
+      return (hit.length === 1 ? "This study has" : "These studies have") + " no " + grp + ": " + hit.map(name).join("; ")
+        + ". Such a study carries no information on " + m + ". After the continuity correction it enters the model as a " + m
+        + " of 0.5 (0.5 / 1) and is pooled with the others" + (refused.length ? "" : "; mada::reitsma pools it the same way")
+        + ". Consider removing it and comparing the pooled " + m + ".";
+    }).filter(Boolean);
+    if (refused.length) parts.push("mada::reitsma stops with an error for a study with three or more zero cells ("
+      + refused.map(function (i) { return name({ index: i }); }).join("; ") + "), so this result has no R counterpart.");
+    return parts.join(" ");
+  }
+
   // ---- mvmeta machinery, two outcomes; Xᵢ = I₂ ⊗ xᵢ (2 × 2p) ----
   function glsfit(ctx, Psi) {
     var o = { Ul: [], invUl: [], tUXl: [], tUX: [], tUy: [] };
@@ -312,6 +347,12 @@
       }),
       rawFpr: st.map(function (s) { return s.rawFpr; }),
     };
+    // A study with no diseased (TP + FN = 0) or no non-diseased (FP + TN = 0) participants has no information on
+    // sensitivity or specificity. The continuity correction turns it into 0.5/1 = 0.5 (logit 0, variance 4) and it is
+    // pooled like any other study; mada::reitsma does the same for a study with two zero cells, and stops in checkdata()
+    // at three or more zero cells (each entry carries zeroCells and madaRefuses; this engine still pools those).
+    // The numbers are kept and the studies are reported here, so that pages can name them.
+    out.emptyGroupStudies = emptyGroups(rows);
     if (p === 1) {
       var mu = [coef[0], coef[1]], covMu = vcov;
       var Se = _expit(mu[0]), FPR = _expit(mu[1]), Sp = 1 - FPR;
@@ -489,7 +530,7 @@
   // relative precision where 2 * (1 - tcdf(|t|)) would cancel to 0 (R: 2 * pt(-|t|, df)).
   function _tsf2(t, df) { return _betai(df / 2, 0.5, df / (df + t * t)); }
 
-  var api = { fit: fit, srocCurve: srocCurve, srocAt: srocAt, regionEllipse: regionEllipse, mosesLittenberg: mosesLittenberg,
+  var api = { fit: fit, emptyGroups: emptyGroups, emptyGroupNote: emptyGroupNote, srocCurve: srocCurve, srocAt: srocAt, regionEllipse: regionEllipse, mosesLittenberg: mosesLittenberg,
     thresholdSpearman: thresholdSpearman, fagan: fagan, deeksTest: deeksTest, DTAError: DTAError, _logit: _logit, _expit: _expit,
     _internal: { vmmin: vmmin, eig2: eig2, invSqrt2: invSqrt2, pnormUpper: _pnormUpper, tsf2: _tsf2 } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
