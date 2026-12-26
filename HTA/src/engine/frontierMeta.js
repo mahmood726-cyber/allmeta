@@ -1226,6 +1226,13 @@ class AdvancedPublicationBias {
             notConverged: [...(fit.convergence_slope || []), ...(fit.convergence_rsb || [])].filter(code => code !== 0).length,
             // points where the second stage-5 start (stage-4 maximum, no selection-bias term) beat metasens' single start
             residualBiasSecondStartBetter: fit.rsb_second_start_better || 0,
+            // The extra stage-5 start at tau = 0 is not used here (numbers stay as metasens gives them). When it
+            // would select a different point of the line, this carries the value it would give, for a visible note.
+            tau0StartWouldChange: !noSelectionOnly && fit.tau0_start && fit.tau0_start.differs ? {
+                points: fit.tau0_start.n_points_better,
+                estimate: fit.tau0_start.TE_adjust, se: fit.tau0_start.seTE_adjust,
+                pResidualBias: fit.tau0_start.pval_rsb_adj
+            } : null,
             interpretation: this._interpretCopas(fit, available, noSelectionOnly, signRsb),
             nStudies: fit.k,
             fit

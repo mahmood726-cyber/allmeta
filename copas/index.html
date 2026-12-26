@@ -198,6 +198,8 @@
           </select></label>
         <label for="opt-rhobound"><span>Bound on the correlation (<code>rho.bound</code>; default 0.9999)</span>
           <input id="opt-rhobound" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0.9999"></label>
+        <label for="opt-tau0start" style="display:flex;gap:0.4rem;align-items:flex-start"><input id="opt-tau0start" type="checkbox" style="width:auto;margin-top:0.2rem">
+          <span>Also start the residual-selection-bias fit at &#964; = 0 and keep the better likelihood (off by default; not part of <code>metasens::copas()</code>, so the result can differ from R)</span></label>
         <button type="button" id="btn-rscript" style="width:100%" disabled title="Runs unmodified metasens::copas() with these inputs and settings; does not reproduce the displayed fit because it omits the second start">Download an R reference analysis</button>
         <div id="adv-msg" role="status" aria-live="polite" style="font-size:0.8rem;margin-top:0.4rem"></div>
       </details>
@@ -392,7 +394,9 @@
       var el = function (id) { return document.getElementById(id); };
       var ng = el('opt-ngrid'), tt = el('opt-tau'), sr = el('opt-signrsb'), lv = el('opt-level');
       var signrsb = sr ? parseFloat(sr.value) : 0.1;
+      var t0 = el('opt-tau0start');
       return {
+        tau0_start: !!(t0 && t0.checked),
         ngrid: ng ? parseInt(ng.value, 10) : 20,
         method_tau: tt ? tt.value : 'REML',
         sign_rsb: Number.isFinite(signrsb) && signrsb > 0 && signrsb < 1 ? signrsb : 0.1,
@@ -497,7 +501,8 @@
         TE_random: sv.TE_random, seTE_random: sv.seTE_random, tau: sv.tau,
         ngrid: o.ngrid, nlevels: pick('nlevels'), levels: pick('levels'), slope: pick('slope'),
         left: pick('left'), rho_bound: pick('rho_bound'), sign_rsb: o.sign_rsb,
-        level_ma: o.level_ma
+        level_ma: o.level_ma,
+        better_optimum_stage5_tau0: o.tau0_start === true
       });
       if (o.levels === undefined && o.nlevels === undefined && (adv.levels || adv.nlevels !== undefined)) {
         // metasens stops ("subscript out of bounds") when no level crosses the surface.
@@ -741,6 +746,10 @@
         ngrid: fit.ngrid, nlevels: fit.nlevels_arg,
         sign_rsb: fit.sign_rsb, level_ma: fit.level_ma,
         rho_bound: fit.rho_bound, left: fit.left,
+        tau0_start: fit.tau0_start ? { used: fit.tau0_start.used, differs: fit.tau0_start.differs,
+          n_points_better: fit.tau0_start.n_points_better, other_is: fit.tau0_start.other_is,
+          other_TE_adjust: fit.tau0_start.TE_adjust, other_seTE_adjust: fit.tau0_start.seTE_adjust,
+          other_pval_rsb_adj: fit.tau0_start.pval_rsb_adj } : null,
         te_random: fit.TE_random, se_random: fit.seTE_random, tau: fit.tau,
         gamma0_range: fit.gamma0_range, gamma1_range: fit.gamma1_range,
         slope: fit.slope,
@@ -833,7 +842,34 @@
                 ? 'report an adjusted effect of ' + fmt(ss.TE_adjust) + ' (SE ' + fmt(ss.seTE_adjust) +
                   '; p, residual selection bias ' + fmtP(ss.pval_rsb_adj) + ')'
                 : 'withhold the adjusted effect') +
-              '. This page starts that fit a second time and keeps the better likelihood, which gives the result above.');
+              (fit.tau0_start && fit.tau0_start.used && fit.tau0_start.n_points_better > 0
+                ? '. This page starts that fit again (a second start, and the start at τ = 0 that is switched on) and keeps the best likelihood, which gives the result above.'
+                : '. This page starts that fit a second time and keeps the better likelihood, which gives the result above.'));
+        }
+        // The tau = 0 start (opt-in, shared/copas-core.js): say when it changes the adjusted estimate, and when it is on.
+        var t0s = fit.tau0_start;
+        // The page's default is the value to compare with metasens only when the second start changes nothing (single_start above).
+        var ssel = fit.single_start && fit.single_start.available ? fit.single_start.sel_adj : undefined;
+        if (fit.warning !== 'orthogonal-line.empty' && t0s && t0s.differs) {
+          var defaultIsR = ssel !== undefined && ssel === (t0s.used ? t0s.sel_adj : fit.sel_adj);
+          var t0other = Number.isFinite(t0s.TE_adjust)
+            ? 'an adjusted effect of ' + fmt(t0s.TE_adjust) + ' (SE ' + fmt(t0s.seTE_adjust) +
+              '; p, residual selection bias ' + fmtP(t0s.pval_rsb_adj) + ')'
+            : 'no adjusted effect (every point shows residual selection bias)';
+          if (t0s.used)
+            row('Note: extra start at τ = 0 is on',
+                'The result above uses the better likelihood found from a start at τ = 0 at ' + t0s.n_points_better +
+                ' point(s) of the orthogonal line. With the setting off, the page gives ' +
+                t0other + (defaultIsR ? ', which is the value to compare with metasens::copas().' : '.'));
+          else
+            row('Note: a better fit exists',
+                'At ' + t0s.n_points_better + ' point(s) of the orthogonal line the residual-selection-bias fit has a higher ' +
+                'likelihood at τ = 0 than the fit used here. Using it would select a different point and give ' + t0other +
+                '. The result above is unchanged' + (defaultIsR ? ' and is the one to compare with metasens::copas(). ' : '. ') +
+                'To use the better fit, tick “Also start the residual-selection-bias fit at τ = 0” under the advanced settings.');
+        } else if (t0s && t0s.used) {
+          row('Note: extra start at τ = 0 is on',
+              'It changes no adjusted estimate on these data (better likelihood at ' + t0s.n_points_better + ' point(s)).');
         }
         row('Selection model', 'ρ bound ' + fit.rho_bound + ', ' +
             (fit.left ? 'left (small studies over-reported)' : 'right') +
@@ -1273,7 +1309,7 @@
     // Debounced: each of these starts a multi-second synchronous fit, and
     // sign.rsb is a number input a user types into.
     ['opt-ngrid', 'opt-tau', 'opt-signrsb', 'opt-level',
-     'opt-nlevels', 'opt-levels', 'opt-slope', 'opt-left', 'opt-rhobound'].forEach(function (id) {
+     'opt-nlevels', 'opt-levels', 'opt-slope', 'opt-left', 'opt-rhobound', 'opt-tau0start'].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('change', runDebounced);
