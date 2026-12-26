@@ -69,6 +69,7 @@
   // As index.html commaSigns and decimalCommas: rows whose numbers were split at a decimal comma.
   function commaSigns(p) {
     const digits = x => /^\d+$/.test(x || '');
+    if (/^[-+]?0$/.test(p[1]) && /^0\d+$/.test(p[2]) && /^\d*\.\d+$/.test(p[3] || '')) return 2;
     if (!digits(p[2]) || !digits(p[3])) return 0;
     if (Number(p[2]) === 0) return 2;
     if (!/^[-+]?\d+$/.test(p[1])) return 0;
