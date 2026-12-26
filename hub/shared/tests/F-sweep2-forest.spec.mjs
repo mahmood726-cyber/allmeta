@@ -70,4 +70,28 @@ test.describe('forest-plot shared-bus load names the measure', () => {
     await page.waitForTimeout(500);
     expect(await page.inputValue('#f-measure')).toBe('');
   });
+
+  test('some rows untagged: no measure is claimed and GRADE gets the linear values', async ({ page }) => {
+    await page.goto(url('forest-plot'));
+    const b = JSON.parse(JSON.stringify(HF)); delete b.studies[1].measure;
+    await page.evaluate(x => localStorage.setItem('ma-studies-v1', JSON.stringify(x)), b);
+    await page.reload();
+    await page.click('#btn-bus-load');
+    expect(await page.inputValue('#f-measure')).toBe('');
+    await page.click('#btn-push-grade');
+    const r = (await page.evaluate(() => JSON.parse(localStorage.getItem('ma-pooled-v1')))).results[0];
+    expect(r.scale).toBe('linear');
+    expect(r.measure).toBeUndefined();
+    expect(r.pointEstimate).toBeLessThan(0); // the pooled log value, not exp() of it
+  });
+
+  test('a benchmark title does not stay over the loaded studies', async ({ page }) => {
+    await page.goto(url('forest-plot'));
+    await page.evaluate(x => localStorage.setItem('ma-studies-v1', JSON.stringify(x)), HF);
+    await page.evaluate(() => window.__almForestHeroLoaded({ name: 'BCG vaccine', measure: 'RR' }));
+    expect(await page.inputValue('#f-title')).toBe('BCG vaccine (log RR)');
+    await page.click('#btn-bus-load');
+    expect(await page.inputValue('#f-measure')).toBe('HR');
+    expect(await page.inputValue('#f-title')).toBe('Studies from the shared bus (log HR)');
+  });
 });

@@ -1199,12 +1199,14 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
         // The loaded rows replace the example: take the effect measure they were saved with (when
-        // they all name one), otherwise clear the example's "OR", and drop the example's title.
-        const tags = Array.from(new Set(studies.map(s => String(s.measure || "").toUpperCase()).filter(Boolean)));
+        // they all name one), otherwise clear the example's "OR", and drop the example's or a benchmark's title.
+        // One untagged row is enough to clear it: naming HR would exponentiate that row in "-> GRADE".
+        const tags = Array.from(new Set(studies.map(s => String(s.measure || "").toUpperCase())));
         const known = tags.length === 1 && KNOWN_MEASURES[tags[0]] ? tags[0] : "";
         setAutoMeasure(known);
         const ti = document.getElementById("f-title");
-        if ((ti.value || "").trim() === EXAMPLE_TITLE) ti.value = "Studies from the shared bus" + (known ? " (" + (RATIO_MEASURES[known] ? "log " : "") + known + ")" : "");
+        const cur = (ti.value || "").trim();
+        if (cur === EXAMPLE_TITLE || (_heroTitle !== null && cur === _heroTitle)) ti.value = "Studies from the shared bus" + (known ? " (" + (RATIO_MEASURES[known] ? "log " : "") + known + ")" : "");
         render();
       } catch (e) { Toast.show("Could not load shared studies: " + e.message, "warn"); }
     }
