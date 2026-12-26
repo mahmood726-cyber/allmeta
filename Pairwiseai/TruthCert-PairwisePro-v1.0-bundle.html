@@ -7111,11 +7111,22 @@ y_max:f+g*Math.max(...l)
 }
 
 function calculateNNT(e, t, n = "OR") {
-  let a;
-  if ("OR" === n) a = e / (1 - t + t * e);
-  else a = e;
-  const s = t * a,
-    i = t - s;
+  // No NNT where the inputs describe no possible risk (it used to print e.g. "Treatment Risk 125.00%").
+  const bad = why => ({
+    NNT: NaN,
+    NNT_exact: NaN,
+    type: "Not estimable",
+    baseline_risk: t,
+    not_estimable: why
+  });
+  if (!(t > 0 && t < 1)) return bad("the baseline risk must lie above 0% and below 100%");
+  if (!(e > 0) || !isFinite(e)) return bad("a ratio must be a number above 0");
+  let a, s;
+  if ("OR" === n) a = e / (1 - t + t * e), s = t * a;
+  else if ("HR" === n) s = 1 - Math.pow(1 - t, e), a = s / t; // proportional hazards (Altman & Andersen 1999), as the R export does
+  else a = e, s = t * a;
+  if (s > 1 + 1e-12) return bad("baseline risk x risk ratio is above 100%: this baseline risk is not compatible with the risk ratio");
+  const i = t - s;
   if (Math.abs(i) < 1e-10) return {
     NNT: 1 / 0,
     type: "None",
@@ -7131,7 +7142,7 @@ function calculateNNT(e, t, n = "OR") {
     RR: a,
     ARR: i,
     ARR_pct: 100 * i,
-    NNT: Math.ceil(r),
+    NNT: Math.ceil((1 - 16 * Number.EPSILON) * r),   // rounded up; only rounding error is forgiven (1 / (0.2 - 0.16) is 25.00000000000001, not 26)
     NNT_exact: r,
     type: o
   }
@@ -7141,15 +7152,29 @@ function calculateNNT_withCI(e, t, n, a = "OR") {
   const s = calculateNNT(e, n, a),
     i = calculateNNT(t.lower, n, a),
     r = calculateNNT(t.upper, n, a);
+  if (s.not_estimable) return {
+    ...s,
+    ci_lower: null,
+    ci_upper: null,
+    ci_note: "Not estimable: " + s.not_estimable,
+    ci_interpretation: "Not estimable: " + s.not_estimable
+  };
+  if (i.not_estimable || r.not_estimable) return {
+    ...s,
+    ci_lower: null,
+    ci_upper: null,
+    ci_note: "No interval: a confidence limit gives no possible risk at this baseline risk (" + (i.not_estimable || r.not_estimable) + ")",
+    ci_interpretation: `${s.type}: ${s.NNT} (no interval: a confidence limit gives no possible risk at this baseline risk)`
+  };
   if (t.lower < 1 && t.upper > 1) return {
     ...s,
     ci_lower: null,
     ci_upper: null,
     ci_note: "CI crosses null (effect = 1); NNT undefined at boundary",
-    ci_interpretation: "NNT range: " + Math.ceil(i.NNT_exact) + " (NNT) to ∞ to " + Math.ceil(r.NNT_exact) + " (NNH)"
+    ci_interpretation: "NNT range: " + Math.ceil((1 - 16 * Number.EPSILON) * i.NNT_exact) + " (NNT) to ∞ to " + Math.ceil((1 - 16 * Number.EPSILON) * r.NNT_exact) + " (NNH)"
   };
   let o, l;
-  return s.type, o = Math.ceil(Math.min(i.NNT_exact, r.NNT_exact)), l = Math.ceil(Math.max(i.NNT_exact, r.NNT_exact)), {
+  return s.type, o = Math.ceil((1 - 16 * Number.EPSILON) * Math.min(i.NNT_exact, r.NNT_exact)), l = Math.ceil((1 - 16 * Number.EPSILON) * Math.max(i.NNT_exact, r.NNT_exact)), {
     ...s,
     ci_lower: o,
     ci_upper: l,
@@ -12011,14 +12036,25 @@ function computeNntRangeFromPooled(e, t, n = "lower") {
         lower: Math.exp(e.ci_lower),
         upper: Math.exp(e.ci_upper)
       } : null,
-      s = "OR" === a ? "OR" : "RR";
+      s = "OR" === a ? "OR" : "HR" === a ? "HR" : "RR";
     return calculateNNT_range(t, s, n)
   }
   if ("RD" === a) {
     const t = [.01, .05, .1, .2, .3, .5];
     return t.map(t => {
       const a = "lower" === n ? -e.theta : e.theta,
-        s = Math.max(0, Math.min(1, t - a)),
+        raw = t - a;
+      // A risk difference that takes the treated risk below 0% or above 100% at this baseline risk gives no NNT
+      // there (the treated risk used to be cut to the boundary, so the ARR shown was not the pooled one).
+      if (!(raw >= -1e-12 && raw <= 1 + 1e-12)) return {
+        baseline_risk: t,
+        baseline_risk_pct: (100 * t).toFixed(0),
+        NNT: NaN,
+        NNT_exact: NaN,
+        type: "Not estimable",
+        not_estimable: "baseline risk and pooled risk difference give a treated risk outside 0% to 100%"
+      };
+      const s = Math.max(0, Math.min(1, raw)),
         i = t - s,
         r = Math.abs(i) > 1e-10 ? Math.ceil(1 / Math.abs(i)) : 1 / 0;
       return {
@@ -13643,7 +13679,7 @@ function renderClinicalPanel(e) {
     const t = document.getElementById("panel-clinical");
     if (!t) return void log.error("Clinical panel not found!");
     if (!e.nnt_range || !Array.isArray(e.nnt_range)) return log.error("NNT range data missing"), void(t.innerHTML = '<div class="card"><div class="card__body"><p class="text-danger">Error: NNT data not available</p></div></div>');
-    t.innerHTML = `\n          <div class="card">\n            <div class="card__header">\n              <h2 class="card__title">💊 Number Needed to Treat (NNT)</h2>\n            </div>\n            <div class="card__body">\n              <p class="text-sm text-secondary" style="margin-bottom: var(--space-4);">\n                NNT varies by baseline risk. Higher-risk patients benefit more in absolute terms.\n              </p>\n              \n              <table class="data-table data-table--mono">\n                <thead>\n                  <tr>\n                    <th>Baseline Risk</th>\n                    <th>Treatment Risk</th>\n                    <th>ARR</th>\n                    <th>NNT/NNH</th>\n                    <th>Type</th>\n                  </tr>\n                </thead>\n                <tbody>\n                  ${e.nnt_range.map(e=>`\n                    <tr>\n                      <td>${e.baseline_risk_pct||"N/A"}%</td>\n                      <td>${void 0!==e.treatment_risk?(100*e.treatment_risk).toFixed(2):"N/A"}%</td>\n                      <td>${void 0!==e.ARR_pct?e.ARR_pct.toFixed(2):"N/A"}%</td>\n                      <td class="${"NNT"===e.type?"text-success":"text-danger"}">${e.NNT===1/0?"∞":e.NNT||"N/A"}</td>\n                      <td>${e.type||"N/A"}</td>\n                    </tr>\n                  `).join("")}\n                </tbody>\n              </table>\n            </div>\n          </div>\n          \n          <div class="card" style="margin-top: var(--space-6);">\n            <div class="card__header">\n              <h2 class="card__title">📊 Effect Size Summary</h2>\n            </div>\n            <div class="card__body">\n              <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n                <div class="stat-card">\n                  <div class="stat-card__value">${e.measure}</div>\n                  <div class="stat-card__label">Measure</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value stat-card__value--accent">${formatEffect(e.pooled.theta,e.measure)}</div>\n                  <div class="stat-card__label">Point Estimate</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pooled.ci_lower,e.measure)} – ${formatEffect(e.pooled.ci_upper,e.measure)}</div>\n                  <div class="stat-card__label">95% CI</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pi.standard.lower,e.measure)} – ${formatEffect(e.pi.standard.upper,e.measure)}</div>\n                  <div class="stat-card__label">95% PI</div>\n                </div>\n              </div>\n            </div>\n          </div>\n        `
+    t.innerHTML = `\n          <div class="card">\n            <div class="card__header">\n              <h2 class="card__title">💊 Number Needed to Treat (NNT)</h2>\n            </div>\n            <div class="card__body">\n              <p class="text-sm text-secondary" style="margin-bottom: var(--space-4);">\n                NNT varies by baseline risk. Higher-risk patients benefit more in absolute terms.\n              </p>\n              \n              <table class="data-table data-table--mono">\n                <thead>\n                  <tr>\n                    <th>Baseline Risk</th>\n                    <th>Treatment Risk</th>\n                    <th>ARR</th>\n                    <th>NNT/NNH</th>\n                    <th>Type</th>\n                  </tr>\n                </thead>\n                <tbody>\n                  ${e.nnt_range.map(e=>`\n                    <tr>\n                      <td>${e.baseline_risk_pct||"N/A"}%</td>\n                      <td>${void 0!==e.treatment_risk?(100*e.treatment_risk).toFixed(2):"N/A"}%</td>\n                      <td>${void 0!==e.ARR_pct?e.ARR_pct.toFixed(2):"N/A"}%</td>\n                      <td class="${"NNT"===e.type?"text-success":"text-danger"}">${e.NNT===1/0?"∞":e.NNT||"N/A"}</td>\n                      <td>${e.type||"N/A"}</td>\n                    </tr>\n                  `).join("")}\n                </tbody>\n              </table>\n              ${e.nnt_range.some(e=>e.not_estimable)?'<p class="text-sm text-secondary" style="margin-top: var(--space-3);">No NNT is shown where the pooled effect gives no possible treated risk at that baseline risk: '+[...new Set(e.nnt_range.filter(e=>e.not_estimable).map(e=>e.not_estimable))].join("; ")+".</p>":""}${"HR"===String(e.measure||"").toUpperCase()?'<p class="text-sm text-secondary" style="margin-top: var(--space-3);">Hazard ratio: baseline risk is the control-group risk at one time point; treated risk = 1 - (1 - baseline risk)^HR (proportional hazards; Altman &amp; Andersen 1999).</p>':""}\n            </div>\n          </div>\n          \n          <div class="card" style="margin-top: var(--space-6);">\n            <div class="card__header">\n              <h2 class="card__title">📊 Effect Size Summary</h2>\n            </div>\n            <div class="card__body">\n              <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n                <div class="stat-card">\n                  <div class="stat-card__value">${e.measure}</div>\n                  <div class="stat-card__label">Measure</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value stat-card__value--accent">${formatEffect(e.pooled.theta,e.measure)}</div>\n                  <div class="stat-card__label">Point Estimate</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pooled.ci_lower,e.measure)} – ${formatEffect(e.pooled.ci_upper,e.measure)}</div>\n                  <div class="stat-card__label">95% CI</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pi.standard.lower,e.measure)} – ${formatEffect(e.pi.standard.upper,e.measure)}</div>\n                  <div class="stat-card__label">95% PI</div>\n                </div>\n              </div>\n            </div>\n          </div>\n        `
   } catch (e) {
     log.error("renderClinicalPanel failed:", e);
     const t = document.getElementById("panel-clinical");
@@ -26198,6 +26234,7 @@ function runClinicalTranslation() {
     // The direction set on the page says whether fewer events ("lower", the default) or more events ("higher", e.g. response) is the
     // benefit. A change the other way is a number needed to harm (it was always shown as "NNT").
     const harm = resultHigherIsBetter() ? results.absoluteRiskReduction > 0 : results.absoluteRiskReduction < 0;
+    results.nntType = harm ? 'NNH' : 'NNT';  // clinicalTranslation() does not know the direction; the page's setting decides
     rows.push(`<div><strong>${harm ? 'NNH (harm)' : 'NNT'}:</strong> ${results.nnt === Infinity ? '∞' : results.nnt}</div>`);
   }
   document.getElementById('clinicalResults').innerHTML = `
@@ -27049,13 +27086,24 @@ function clinicalTranslation(effect, se, cer = 0.2, measure = 'OR') {
     out.notComputed.push('SMD, probability of superiority, U3 and overlap need a standardised mean difference (a continuous outcome analysed as SMD).');
   }
   let rr = null;
+  // A control event rate outside (0, 1) is not a risk: nothing is translated from it (1.5 used to turn OR 2
+  // into "RR 0.80, NNT 3"). A risk ratio that takes the treated risk above 100% gives no ARR or NNT either.
+  const cerOk = cer > 0 && cer < 1;
+  let refused = false;
   if (m === 'OR') {
     out.oddsRatio = Math.exp(effect);
-    rr = out.oddsRatio / (1 - cer + cer * out.oddsRatio);  // Zhang & Yu 1998, at the control event rate entered
+    if (cerOk) rr = out.oddsRatio / (1 - cer + cer * out.oddsRatio);  // Zhang & Yu 1998, at the control event rate entered
   } else if (m === 'RR') {
-    rr = Math.exp(effect);
+    if (cerOk) rr = Math.exp(effect);
   }
-  if (rr !== null) {
+  if ((m === 'OR' || m === 'RR') && !cerOk) {
+    refused = true;
+    out.notComputed.push('Risk ratio, absolute risk reduction and NNT: the control event rate must be above 0 and below 1.');
+  } else if (rr !== null && cer * rr > 1 + 1e-12) {
+    refused = true;
+    out.riskRatio = rr;
+    out.notComputed.push('Absolute risk reduction and NNT: control event rate x risk ratio is above 100%, so this control event rate is not compatible with the risk ratio.');
+  } else if (rr !== null) {
     out.riskRatio = rr;
     out.absoluteRiskReduction = cer * (1 - rr);
   } else if (m === 'RD') {
@@ -27063,6 +27111,10 @@ function clinicalTranslation(effect, se, cer = 0.2, measure = 'OR') {
   }
   if (out.absoluteRiskReduction !== undefined) {
     out.nnt = Math.abs(out.absoluteRiskReduction) > 1e-12 ? Math.round(Math.abs(1 / out.absoluteRiskReduction)) : Infinity;  // only no change in risk has no NNT (was 0.001: a rare outcome with a real effect showed as infinity)
+    // For an unwanted event. ARR > 0: fewer events with treatment (number needed to treat); ARR < 0: more events (number needed to harm).
+    out.nntType = out.absoluteRiskReduction < 0 ? 'NNH' : 'NNT';
+  } else if (refused) {
+    // reason already given above
   } else {
     out.notComputed.push('Risk ratio, absolute risk reduction and NNT need a binary outcome analysed as OR, RR or RD (a hazard ratio needs event times as well).');
   }
