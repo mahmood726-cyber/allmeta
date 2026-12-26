@@ -1,0 +1,71 @@
+← allmeta
+Robust Variance Estimation (RVE)
+
+Meta-regression for dependent effect sizes (several effects per study) using the Hedges-Tipton-Johnson CORR working model, CR2 bias-reduced standard errors and per-coefficient Satterthwaite degrees of freedom, as in R's robumeta. Inference can be unreliable with few degrees of freedom; check the df column and how results change with the working correlation ρ.
+
+DATA
+Load example: robumeta corrdat (39 studies)
+Load small example (5 studies, low df)
+Studies: one row per effect size
+Columns: cluster, yi, vi, then any numeric predictors (the intercept is added automatically). cluster = study or other grouping of dependent effects; yi = effect size; vi = its sampling variance (vi = SE²). Comma, semicolon or tab separated (paste from Excel works). An optional header row is recognised (e.g. study, yi, vi or study, yi, se; an se column is squared to give vi). Quote labels that contain the separator, e.g. "Smith, 2010". Cluster labels are read as R's read.csv reads them: spaces around a label and letter case count, so A and A are different clusters (the page warns when labels differ only that way). Missing values are not allowed.
+Working model
+Correlated effects (CORR)
+Hierarchical effects (HIER)
+CORR: effects in a cluster share participants (several outcomes or time points from one sample), with working correlation ρ. HIER: a cluster holds independent samples (several studies from one lab or paper), with a between-cluster variance τ² and a within-cluster variance ω²; ρ is not used. Same as robumeta's modelweights.
+Working correlation ρ (0 to 1)
+Assumed correlation between effects in the same cluster; it affects the weights and τ². 0.8 is the robumeta default. CR2 standard errors protect against a wrong ρ only as the number of clusters grows; with few clusters, check that conclusions hold at other values (e.g. 0.2 and 0.5).
+Predictor names
+Comma-separated, one per predictor column after vi. Filled in automatically from a header row.
+
+You gave 3 predictor names for 0 predictor columns; the extra names were ignored.
+
+ Centre predictors at their means
+Subtracts each predictor's mean before fitting. Slopes, their SEs, df and τ² are unchanged; the intercept becomes the expected effect at the predictor means. Recommended when the condition number κ is large (e.g. an uncentred year).
+Fit RVE meta-regression
+When to use: when studies contribute more than one effect size (several outcomes, time points, sub-scales or comparisons) and the within-study covariances are unknown. RVE does not need the true covariance matrix. References: Hedges, Tipton & Johnson 2010 ↗
+(opens in new tab)
+; Tipton 2015 small-sample correction ↗
+(opens in new tab)
+; R package robumeta.
+RESULTS
+
+k = 100 effects, m = 17 clusters, p = 1 coefficients, τ²(CORR) = 0.0863, ρ = 0.80, condition number κ₂(XᵀWX) = 1.00.
+
+You gave 3 predictor names for 0 predictor columns; the extra names were ignored.
+
+COEFFICIENTS (CR2 CLUSTER-ROBUST SE, SATTERTHWAITE DF)
+Coefficient estimates with CR2 standard errors, Satterthwaite degrees of freedom, 95% confidence intervals and two-sided p-values.
+PREDICTOR	Β̂	SE (ROBUST)	T	DF	95% CI	P
+(intercept)	0.359	0.089	4.02	14.37	0.168, 0.549	0.001
+ρ sensitivity (ρ = 0 to 1)
+Refits at ρ = 0, 0.2, 0.4, 0.6, 0.8 and 1 (robumeta's sensitivity() grid) and adds df, confidence intervals and p-values, flagging any coefficient whose sign or 5% significance changes.
+
+No coefficient changes sign or 5% significance across ρ = 0 to 1.
+
+Coefficients refitted at each working correlation ρ (CR2 SE, Satterthwaite df).
+PREDICTOR	Ρ	Β̂	SE	DF	95% CI	P	Τ²
+(intercept)	0.0	0.3583	0.0890	14.36	0.168, 0.549	0.001	0.0855
+0.2	0.3583	0.0891	14.36	0.168, 0.549	0.001	0.0857
+0.4	0.3584	0.0891	14.36	0.168, 0.549	0.001	0.0859
+0.6	0.3585	0.0892	14.37	0.168, 0.549	0.001	0.0861
+0.8	0.3586	0.0892	14.37	0.168, 0.549	0.001	0.0863
+1.0	0.3587	0.0892	14.38	0.168, 0.550	0.001	0.0865
+
+Download ρ sensitivity (.csv)
+
+Report (.md)
+Coefficients (.csv)
+Input data (.csv)
+JSON
+R script (.R)
+Continue with →
+Forest plot
+Meta-regression
+Personalised TE
+Cross-design synthesis
+
+Engine: shared/rve.js: Hedges-Tipton-Johnson 2010 correlated-effects (CORR) working model; τ² from the CORR method-of-moments estimator; CR2 bias-reduced cluster-robust standard errors (Tipton 2015; Pustejovsky and Tipton 2018) and per-coefficient Satterthwaite degrees of freedom; Student-t confidence intervals and p-values. Reference implementation: robumeta::robu(modelweights = "CORR", small = TRUE), cross-checked with clubSandwich::coef_test(vcov = "CR2", test = "Satterthwaite"). Designs with no more clusters than coefficients, or with collinear predictors, are refused.
+
+Conditioning: each fit reports κ₂(XᵀWX), the condition number of the weighted cross-product matrix at the fitted weights. When κ exceeds 9.0×10⁶ (κ·u > 10⁻⁹, u = 2⁻⁵³), κ·u, a heuristic indicator of rounding error rather than a certified bound, exceeds 10⁻⁹, so agreement with R to the ninth significant digit may be lost, and the app offers to centre the predictors. robumeta itself gives no such warning. The hierarchical (HIER) working model (between-cluster τ² and within-cluster ω² by robumeta's method-of-moments estimators, weights 1/(v + τ² + ω²), CR2 and Satterthwaite df) reproduces robumeta::robu(modelweights = "HIER", small = TRUE) to 6×10⁻¹⁴ on 43 archived cases, including robumeta's own hierdat example (hub/shared/tests/unit/rve-hier-r-validation.R).
+
+HIER numerical limitation: inference is refused if any CR2 adjustment eigenvalue is below the absolute 10⁻¹⁰ cutoff, or if Satterthwaite degrees of freedom cannot be computed. Small sampling variances can trigger this cutoff because the adjustment matrix scales with squared variances. This conservative refusal also covers partially truncated adjustments and singular adjustment blocks; it does not imply that the statistical model is unidentifiable. No fallback degrees of freedom, confidence intervals or p-values are reported.

@@ -1,0 +1,353 @@
+Skip to main content
+← allmeta
+Multi-level (3-level) Meta-Analysis
+
+When each study contributes multiple effect sizes (e.g., several outcomes, sub-scales, or time points), ignoring that dependency underestimates SEs. The 3-level model adds a study-level random effect τ²_study on top of the effect-level τ²_within.
+
+INPUT
+Effect sizes — study, effect, SE, label(optional)
+ Run analysis
+Analysis updated
+Upload CSV: 
+or paste below:
+Parse pasted text
+Expected CSV format
+COLUMN	TYPE	REQUIRED	EXAMPLE
+study	string	yes	1
+effect	float	yes	0.35
+SE	float	yes	0.12
+label	string		outcome A
+
+Download sample CSV
+
+X axis
+min
+max
+ log
+Undo
+Clear all
+POOLED ESTIMATE
+
+Headline: REML (validated against metafor::rma.mv) — pooled estimate 0.427 [0.195, 0.659]. The forest-plot diamond and the exports use this fit.
+
+Method of moments (MoM) — for comparison only: not validated against R, and its SE treats effect sizes as independent
+Pooled estimate	0.552	SE = 0.060
+95% CI (z)	[0.435, 0.669]
+95% CI (HKSJ + t16)	[0.190, 0.914]
+95% prediction interval (t16, total τ²)	[-0.645, 1.750]
+τ²_study (between-study)	0.2439 — share 78.1%
+τ²_within (within-study)	0.0460 — share 14.7%
+σ²_typical (within-effect sampling)	share 7.2% — (study + within + sampling = 100.0%)
+REML (exact — matches metafor::rma.mv)
+Pooled estimate	0.427	SE = 0.118
+95% CI (z)	[0.195, 0.659]
+σ²_study (between)	0.1879
+σ²_within	0.1120
+REML log-likelihood	-73.633
+REML: prediction interval, heterogeneity test and I² by level
+95% prediction interval (z, as metafor predict)	[-0.671, 1.525]
+95% prediction interval (t16, clusters − 1)	[-0.761, 1.614]
+QE (residual heterogeneity)	809.46 on 99 df, p < 0.0001
+I² by level (REML)	between 58.3%, within 34.8%, total 93.1%
+EFFECT SIZES
+STUDY	LABEL	EFFECT	SE	WEIGHT
+1	e1	0.907	0.272	0.9%
+1	e2	0.429	0.199	1.1%
+1	e3	0.268	0.219	1.1%
+1	e4	0.208	0.155	1.2%
+1	e5	0.053	0.182	1.1%
+1	e6	-0.051	0.298	0.9%
+2	e1	0.512	0.107	1.2%
+2	e2	0.474	0.087	1.2%
+2	e3	0.354	0.081	1.2%
+3	e1	2.284	0.577	0.4%
+3	e2	2.177	0.554	0.4%
+3	e3	1.778	0.519	0.5%
+3	e4	1.548	0.673	0.3%
+3	e5	1.486	0.342	0.8%
+3	e6	1.484	0.413	0.6%
+3	e7	1.278	0.392	0.7%
+3	e8	1.031	0.560	0.4%
+3	e9	0.941	0.386	0.7%
+3	e10	0.626	0.462	0.6%
+4	e1	-0.045	0.182	0.6%
+5	e1	1.549	0.372	0.5%
+6	e1	0.752	0.218	1.0%
+6	e2	0.398	0.212	1.0%
+6	e3	0.206	0.594	0.4%
+6	e4	-0.293	0.275	0.9%
+6	e5	-0.507	0.177	1.1%
+7	e1	1.708	0.270	0.9%
+7	e2	0.800	0.285	0.9%
+7	e3	0.727	0.373	0.7%
+7	e4	0.657	0.307	0.8%
+7	e5	0.557	0.368	0.7%
+7	e6	0.350	0.276	0.9%
+8	e1	0.369	0.141	0.6%
+9	e1	0.105	0.182	0.9%
+9	e2	0.175	0.186	0.9%
+10	e1	0.455	0.167	1.2%
+10	e2	0.316	0.136	1.2%
+10	e3	0.083	0.181	1.1%
+10	e4	0.022	0.247	1.0%
+10	e5	-0.020	0.113	1.3%
+11	e1	2.358	0.350	0.8%
+11	e2	2.358	0.350	0.8%
+11	e3	2.316	0.492	0.5%
+11	e4	2.076	0.291	1.0%
+11	e5	2.003	0.279	1.0%
+11	e6	1.772	0.269	1.0%
+11	e7	1.492	0.265	1.0%
+11	e8	1.448	0.205	1.2%
+11	e9	1.290	0.257	1.1%
+11	e10	1.264	0.306	0.9%
+11	e11	1.242	0.198	1.2%
+11	e12	1.177	0.197	1.2%
+11	e13	1.076	0.198	1.2%
+11	e14	1.065	0.195	1.2%
+11	e15	1.038	0.406	0.7%
+11	e16	1.010	0.242	1.1%
+11	e17	1.009	0.196	1.2%
+11	e18	0.876	0.299	0.9%
+11	e19	0.862	0.399	0.7%
+11	e20	0.853	0.187	1.3%
+11	e21	0.700	0.188	1.3%
+11	e22	0.695	0.188	1.3%
+12	e1	0.299	0.064	1.4%
+12	e2	0.299	0.065	1.4%
+12	e3	0.299	0.064	1.4%
+12	e4	0.291	0.065	1.4%
+12	e5	0.217	0.064	1.4%
+13	e1	0.387	0.117	1.0%
+13	e2	0.218	0.117	1.0%
+14	e1	0.457	0.100	1.4%
+14	e2	0.195	0.077	1.4%
+14	e3	0.024	0.050	1.4%
+14	e4	-0.058	0.057	1.4%
+14	e5	-0.119	0.281	0.9%
+14	e6	-0.294	0.134	1.3%
+15	e1	0.713	0.392	0.6%
+15	e2	0.399	0.483	0.5%
+15	e3	-0.764	0.409	0.5%
+16	e1	0.716	0.302	0.9%
+16	e2	0.707	0.296	0.9%
+16	e3	0.647	0.182	1.3%
+16	e4	0.643	0.293	0.9%
+16	e5	0.627	0.200	1.2%
+16	e6	0.624	0.261	1.0%
+16	e7	0.603	0.359	0.8%
+16	e8	0.576	0.182	1.3%
+16	e9	0.517	0.227	1.1%
+16	e10	-0.380	0.197	1.2%
+16	e11	-0.423	0.258	1.0%
+16	e12	-0.424	0.284	1.0%
+16	e13	-0.467	0.258	1.0%
+16	e14	-0.523	0.314	0.9%
+16	e15	-0.568	0.184	1.3%
+16	e16	-0.759	0.209	1.2%
+17	e1	0.345	0.184	1.2%
+17	e2	0.122	0.126	1.3%
+17	e3	0.091	0.103	1.4%
+17	e4	0.004	0.144	1.3%
+17	e5	-0.021	0.111	1.3%
+17	e6	-0.066	0.100	1.4%
+Pooled (REML)	0.427 [0.195, 0.659]	100%
+FOREST (GROUPED BY STUDY)
+Study 1
+e1
+e2
+e3
+e4
+e5
+e6
+Study 2
+e1
+e2
+e3
+Study 3
+e1
+e2
+e3
+e4
+e5
+e6
+e7
+e8
+e9
+e10
+Study 4
+e1
+Study 5
+e1
+Study 6
+e1
+e2
+e3
+e4
+e5
+Study 7
+e1
+e2
+e3
+e4
+e5
+e6
+Study 8
+e1
+Study 9
+e1
+e2
+Study 10
+e1
+e2
+e3
+e4
+e5
+Study 11
+e1
+e2
+e3
+e4
+e5
+e6
+e7
+e8
+e9
+e10
+e11
+e12
+e13
+e14
+e15
+e16
+e17
+e18
+e19
+e20
+e21
+e22
+Study 12
+e1
+e2
+e3
+e4
+e5
+Study 13
+e1
+e2
+Study 14
+e1
+e2
+e3
+e4
+e5
+e6
+Study 15
+e1
+e2
+e3
+Study 16
+e1
+e2
+e3
+e4
+e5
+e6
+e7
+e8
+e9
+e10
+e11
+e12
+e13
+e14
+e15
+e16
+Study 17
+e1
+e2
+e3
+e4
+e5
+e6
+Pooled (REML)
+Download plots:
+Download plots
+
+Choose plots and a format. Each plot downloads as a separate file. Resolution applies to raster exports; width is the printed width.
+
+Forest plotSelect allSelect noneFormat
+PNG
+SVG
+TIFF
+PDF
+Resolution
+300 dpi
+600 dpi
+Physical width
+85 mm
+170 mm
+Download selectedDownload Forest plot
+
+Export results:
+Methods+Results (.md)
+.txt
+JSON
+CSV
+Data (.md)
+Outcome name (for GRADE)
+Effect scale (GRADE export)
+linear (MD / SMD / log)
+ratio — exponentiate (OR / RR / HR)
+→ GRADE
+Variance decomposition: var(θ_ij) = σ²_ij (within-effect sampling) + τ²_within (within-study heterogeneity across effect sizes) + τ²_study (between-study). Foundational 3-level MA: Konstantopoulos S. Res Synth Methods 2011;2:61–76. Two estimators are shown: an iterated method-of-moments per Cheung MWL. Psychol Methods 2014;19:211–229 (MoM), and an exact REML fit (shared/multilevel-reml.js) that matches metafor::rma.mv(yi, vi, random=~1|study/effect) to ~1e-7 on μ, SE, both variance components and the log-likelihood (verified — multilevel-reml-parity.spec.mjs). REML is the recommended result, and the forest-plot diamond, the pooled row and the exports use it. For robust inference with highly clustered data, RVE is the gold standard: Hedges LV, Tipton E, Johnson MC. Res Synth Methods 2010;1:39–65 — the REML CI uses the normal 0.975 quantile; the MoM block also shows a floored residual-scale t interval with cluster degrees of freedom, which is not cluster-robust inference, so small-cluster Type-I error is inflated; treat the report as descriptive when number-of-clusters < 10.
+Validation checks
+
+Current-analysis comparison runs reference software on your data. Corpus replay runs the shipped JavaScript on published benchmark inputs against stored reference values; it does not run R or Python or validate your current data.
+
+Validate this analysis in RReplay published corpus (stored references)
+
+Ready. Corpus replay uses stored references; no reference software is executed.
+
+Full R re-execution (one-command instructions) · Open Codespaces · Reproducible repository ·
+
+CLUSTER-ROBUST INFERENCE AND VARIANCE PROFILES
+
+Intercept-only three-level REML with diagonal sampling variances. CR2 uses study clusters and Satterthwaite degrees of freedom. Variance intervals are 95% profile-likelihood intervals. These extras fit the current input separately.
+
+Uses the rows in the Effect sizes box above (study, effect, SE, optional label). Each row is one effect; rows with the same study form one cluster. Needs at least two studies and at least one study with two or more effects.
+
+Load example and calculate
+Calculate extras
+Export extras (JSON)
+
+Ready.
+
+VALIDATE THE EXTRAS IN R
+
+Current-analysis comparison runs reference software on your data. Corpus replay runs the shipped JavaScript on published benchmark inputs against stored reference values; it does not run R or Python or validate your current data.
+
+Validate the current extras in R (live profiles)Replay the extras corpus (stored references)
+
+Ready. Corpus replay uses stored references; no reference software is executed.
+
+Extras R reproduction instructions · Reproducible repository ·
+
+LIKELIHOOD INFERENCE: ML OR REML, PROFILE CIS, LRTS, AIC/BIC
+
+Optional, and separate from the tables above, which are unchanged. Fits the three-level model to the rows in the Effect sizes box (read exactly as the main analysis reads them) by maximum likelihood or REML, as metafor::rma.mv(yi, vi, random = ~ 1 | study/es_id). Gives 95% profile-likelihood intervals for both variance components (confint), a likelihood-ratio test of each component against zero (anova against the model with that component fixed at 0), the multilevel I² split, and logLik, deviance, AIC, BIC and AICc. The REML fit equals the REML table above. Likelihood-ratio tests of a variance at its boundary are conservative with the χ²₁ reference that anova uses; the 50:50 mixture p-value is shown as well.
+
+Estimation
+REML (rma.mv default)
+Maximum likelihood (ML)
+Test for the pooled estimate
+z (test = "z", default)
+t, dfs = "residual" (k − 1)
+t, dfs = "contain" (studies − 1)
+Calculate likelihood inference
+Download likelihood CSV
+
+Not calculated.
+
+QUANTITY	VALUE
+Equivalent R code (metafor)

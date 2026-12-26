@@ -1,0 +1,3 @@
+Warning messages:
+1: package 'metafor' was built under R version 4.6.1 
+2: package 'robumeta' was built under R version 4.6.2 

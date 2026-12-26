@@ -1,0 +1,34 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+== more tau2 estimators (metafor, default control)
+HSk 0.24917 
+PMM 0.34339 
+DLIT 0.31807 
+SJIT 0.31807 
+GENQ Must specify the 'weights' argument when method='GENQ'. 
+GENQM Must specify the 'weights' argument when method='GENQM'. 
+PM 0.31807 
+== tau2 CI methods, REML tau (meta::metagen, sm RR via TE/seTE)
+QP 0.1196953 1.1114863
+BJ 0.1010501 1.6360734
+J 0.1220533 1.1399788
+PL-REML 0.1196953 1.1114863
+PL-ML tau2 0.280028171 0.1196953 1.1114863
+== I2 variants: PM model I2 and Q-based
+model-based I2 92.33033795 H2 13.03838414 Q-based 92.11734685 
+PM+knha CI -1.1091 -0.3208 ; modified HK (adhoc)? -1.1091 -0.3208
+PI t_{k-1} -2.0054 0.5755
+== forest page FE and RE(PM,HKSJ)
+FE -0.4303 [-0.5097 -0.3509]
+== influence fixed-effect radial: |std resid|>2 count
+ [1] -0.806 -2.630 -1.427 -7.461  0.956 -4.904 -2.530  9.179 -0.167 -3.522
+[11]  0.876  1.203  1.564
+n |z|>2: 6 
+There were 19 warnings (use warnings() to see them)
+== UM.FS predict PI t(k-1)
+PI manual t12: 0.1369 1.6462 ; z: 0.1551 1.4529
+UM.FS CI as printed (z): -1.0891 -0.4009
+== UM.RS tight control
+Warning message:
+Not possible to fit RE/ME model='UM.RS' with nAGQ > 1 with glmer(). nAGQ automatically set to 1. 
+beta -0.761584036 se 0.181464531 tau2 0.319835483 sigma2 1.861618083 QE.Wld 161.1955 QE.LRT 174.13168 logLik -126.2962883

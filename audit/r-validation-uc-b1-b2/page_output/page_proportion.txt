@@ -1,0 +1,194 @@
+Skip to main content
+← allmeta
+Proportion MA — single-arm pooling
+
+Pool proportions (or incidences / event rates) across single-arm studies with three transformations. Random-effects DL / PM / REML / ML across studies. Clopper-Pearson per-study CIs; back-transformed pooled CI.
+
+INPUT
+Studies — events, total, label (optional) 
+Run analysis
+Analysis updated
+Upload CSV: 
+or paste below:
+Parse pasted text
+Expected CSV format
+COLUMN	TYPE	REQUIRED	EXAMPLE
+events	int	yes	12
+total	int	yes	150
+label	string		Study A
+
+Download sample CSV
+
+Transformation 
+Freeman-Tukey double arcsine
+Logit
+Raw (no transform) — not recommended
+Freeman-Tukey was historically recommended for extreme event rates, but Schwarzer G, Chemaitelly H, Abu-Raddad LJ, Rücker G. Res Synth Methods 2019;10:476-483 showed the inverse (back-)transformation has no single well-defined value (it depends on the chosen study size, e.g. harmonic mean), so the pooled proportion and its back-transformed CI can be seriously misleading; for rare events prefer logit with a boundary-only continuity correction or a GLMM in metafor::rma.glmm.
+Random-effects τ² estimator 
+Paule-Mandel
+DerSimonian-Laird
+REML (metafor::rma default)
+Maximum likelihood
+Fixed-effect only
+Per advanced-stats.md, DL is biased low for k<10 — Paule-Mandel is the safer default. REML reproduces metafor::rma(method = "REML"), the default of rma and of meta::metaprop(method = "Inverse"). metaprop's own default for logit proportions is a binomial-normal GLMM, which is fitted separately below.
+X axis (proportion)
+min
+max
+Undo
+Clear all
+STUDIES & POOLED
+STUDY	EVENTS/N	P	95% CI	WEIGHT
+Aronson 1948	4/123	3.3%	0.9% – 8.1%	6.9%
+Ferguson & Simes 1949	6/306	2.0%	0.7% – 4.2%	7.3%
+Rosenthal et al 1960	3/231	1.3%	0.3% – 3.7%	6.6%
+Hart & Sutherland 1977	62/13598	0.5%	0.3% – 0.6%	8.1%
+Frimodt-Moller et al 1973	33/5069	0.7%	0.4% – 0.9%	8.0%
+Stein & Aronson 1953	180/1541	11.7%	10.1% – 13.4%	8.2%
+Vandiviere et al 1973	8/2545	0.3%	0.1% – 0.6%	7.5%
+TPT Madras 1980	505/88391	0.6%	0.5% – 0.6%	8.2%
+Coetzee & Berjak 1968	29/7499	0.4%	0.3% – 0.6%	8.0%
+Rosenthal et al 1961	17/1716	1.0%	0.6% – 1.6%	7.9%
+Comstock et al 1974	186/50634	0.4%	0.3% – 0.4%	8.2%
+Comstock & Webster 1969	5/2498	0.2%	0.1% – 0.5%	7.2%
+Comstock et al 1976	27/16913	0.2%	0.1% – 0.2%	8.0%
+Pooled	—	0.7%	0.4% – 1.4%	100%
+HETEROGENEITY
+τ² = 1.4247 · Q = 1552.67 (df=12) · I² = 99.2% · 95% prediction interval = 0.1% – 10.1%
+FOREST PLOT
+0%
+5%
+10%
+Proportion (squares: studies with 95% CI; diamond: pooled)
+Aronson 1948
+Ferguson & Simes 1949
+Rosenthal et al 1960
+Hart & Sutherland 1977
+Frimodt-Moller et al 1973
+Stein & Aronson 1953
+Vandiviere et al 1973
+TPT Madras 1980
+Coetzee & Berjak 1968
+Rosenthal et al 1961
+Comstock et al 1974
+Comstock & Webster 1969
+Comstock et al 1976
+Pooled
+Download plots:
+Download plots
+
+Choose plots and a format. Each plot downloads as a separate file. Resolution applies to raster exports; width is the printed width.
+
+Forest plot
+Select allSelect none
+Format
+PNG
+SVG
+TIFF
+PDF
+Resolution
+300 dpi
+600 dpi
+Physical width
+85 mm
+170 mm
+Download selectedDownload Forest plot
+
+Export results:
+Methods+Results (.md)
+.txt
+JSON
+CSV
+Data (.md)
+Cross-tool:
+Send to bus
+Verify in R
+TruthCert receipt
+🔑 Key
+Freeman-Tukey: FT = ½(arcsin√(x/(n+1)) + arcsin√((x+1)/(n+1))), variance 1/(4n+2) (Miller 1978). Caveat (Schwarzer G, Chemaitelly H, Abu-Raddad LJ, Rücker G. Res Synth Methods 2019;10:476-483): the Freeman-Tukey inverse (back-)transformation has no single well-defined value — it depends on the study size used (here the harmonic mean of n), so the pooled proportion and its back-transformed CI can be seriously misleading and may fall outside [0,1] or invert; prefer logit + boundary-only continuity correction or GLMM (metafor::rma.glmm) for rare-event proportions. Logit: ln(p/(1-p)), variance 1/x + 1/(n-x); the 0.5 continuity correction (giving 1/(x+0.5) + 1/(n-x+0.5), cn=n+1) is added only for boundary studies where events = 0 or events = n (Cochrane Handbook §10.4.4 / Sweeting 2004) — never unconditionally, which would bias every study toward 50%. Clopper-Pearson: qbeta(α/2, x, n-x+1). R-parity: logit+PM matches metafor::escalc(measure="PLO") + rma(method="PM") to tolerance 1e-6 (see tests/fixtures/prop-tiny.R).
+Validation checks
+
+Current-analysis comparison runs reference software on your data. Corpus replay runs the shipped JavaScript on published benchmark inputs against stored reference values; it does not run R or Python or validate your current data.
+
+Validate this analysis in RReplay published corpus (stored references)
+
+Ready. Corpus replay uses stored references; no reference software is executed.
+
+Full R re-execution (one-command instructions) · Open Codespaces · Reproducible repository ·
+
+Binomial-normal GLMM
+
+Fit the event counts directly with a random intercept on the logit scale. The existing result is shown alongside it. Variances and standard errors use each method's analysis scale and are not directly comparable across transformations.
+
+Maximum likelihood; seven adaptive quadrature points; bobyqa with maxfun 100000 and rhoend 1e-9. Normal Wald confidence limits; t-based prediction limits with k−1 degrees of freedom, available from three studies. Convergence warnings cause refusal.
+
+Fit GLMM in R Export GLMM JSON
+
+Run the GLMM for the current inputs.
+
+The offline validation tier checks archived native R fits and their presentation. It does not rerun the optimiser. Live fitting requires the bundled R packages.
+
+Validate the extras in R
+
+Current-analysis comparison runs reference software on your data. Corpus replay runs the shipped JavaScript on published benchmark inputs against stored reference values; it does not run R or Python or validate your current data.
+
+Validate current GLMM in RReplay GLMM corpus
+
+Ready. Corpus replay uses stored references; no reference software is executed.
+
+Reproducible repository ·
+
+Binomial-normal GLMM in the browser (no R)
+
+The random-intercept logistic model of meta::metaprop(method = "GLMM") (metafor::rma.glmm(measure = "PLO", method = "ML")), fitted here in JavaScript. Studies with 0 or all events are kept. Maximum likelihood to convergence; standard error, Wald and likelihood-ratio heterogeneity tests, I² and the prediction interval (t, k−1 df) as metaprop reports them.
+
+Quadrature
+7-point adaptive Gauss-Hermite (nAGQ = 7, R's default)
+Laplace approximation (nAGQ = 1)
+ Fit GLMM in the browser Download CSV
+
+Not fitted for the current input.
+
+QUANTITY	LOGIT SCALE	PROPORTION
+R code that reproduces this fit
+Single rates and single means (meta::metarate, meta::metamean)
+
+For one-group outcomes that are not proportions: incidence rates (events and person-time) or means (n, mean, SD). Inverse variance pooling as meta::metarate and meta::metamean (meta 8.3): common and random effects, Q, I², τ², prediction interval, back-transformed to the natural scale. Separate from the proportions analysis above, with its own data. Checked against R on 70 data sets (see README).
+
+Outcome
+Incidence rates (events, person-time)
+Means (n, mean, SD)
+
+Rates, one line per study: label, events, person-time
+
+
+
+Summary measure
+Log rate (IRLN, meta default)
+Raw rate (IR)
+Square-root rate (IRS)
+Freeman-Tukey double square root (IRFT)
+τ² estimator
+REML (meta default)
+DerSimonian-Laird
+Paule-Mandel
+Maximum likelihood
+Hedges
+Sidik-Jonkman
+Hunter-Schmidt
+Empirical Bayes
+Random-effects interval
+Classic (z)
+Hartung-Knapp (t, k−1 df)
+Study intervals
+Normal approximation (meta default)
+Exact Poisson
+Show rates per
+1 unit of person-time
+100
+1,000
+10,000
+100,000
+
+Pool Load example rates or means Download single-group results (CSV)
+
+Not calculated.

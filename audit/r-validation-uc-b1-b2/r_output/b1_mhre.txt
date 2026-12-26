@@ -1,0 +1,8 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+DL: RE OR 0.4735 [0.3246 0.6908] log -0.7475281 tau2 0.3682281 I2 92.680 Q 163.943 PI(meta, t k-2?) 0.1183 1.8958
+   PI by hand t12 sqrt(tau2+se^2): 0.1183 1.8958
+REML: RE OR 0.4746 [0.3296 0.6835] log -0.7451778 tau2 0.3377720 I2 92.645 Q 163.165 PI(meta, t k-2?) 0.1256 1.7939
+   PI by hand t12 sqrt(tau2+se^2): 0.1256 1.7939
+IV EE OR 0.6465 [0.5951 0.7024]
+rma REML OR 0.4746 tau2 0.3378

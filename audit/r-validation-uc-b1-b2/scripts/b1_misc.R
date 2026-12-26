@@ -1,0 +1,7 @@
+suppressMessages({library(metafor);library(metadat)}); options(digits=10)
+d<-dat.bcg; mh<-rma.mh(ai=tpos,bi=tneg,ci=cpos,di=cneg,data=d,measure="OR")
+tab<-array(c(d$tpos,d$tneg,d$cpos,d$cneg)[as.vector(t(cbind(1:13,14:26,27:39,40:52)))],dim=c(2,2,13))
+tab<-array(NA,dim=c(2,2,13)); for(i in 1:13) tab[,,i]<-matrix(c(d$tpos[i],d$tneg[i],d$cpos[i],d$cneg[i]),2)
+m<-mantelhaen.test(tab,correct=FALSE); cat(sprintf("CMH chi2 %.5f ; Tarone(from rma.mh) %.5f TAp %.3g ; QE %.5f\n",m$statistic,mh$TA,mh$TAp,mh$QE))
+dd<-escalc(measure="RR",ai=tpos,bi=tneg,ci=cpos,di=cneg,data=d); r<-rma(yi,vi,data=dd,method="REML"); tt<-qt(.975,12); s<-sqrt(r$tau2+r$se^2)
+cat(sprintf("influence PI by hand t12 %.4f %.4f\n",r$b-tt*s,r$b+tt*s))

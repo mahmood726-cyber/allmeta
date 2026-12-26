@@ -1,0 +1,16 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+tolPwrss 1e-11 
+beta -0.76164904401337 se 0.182141326792393 ci -1.1186394846228 -0.40465860340394 tau2 0.319859753027296 sigma2 1.86160057948299 QE.Wld 160.856330276267 QE.LRT 174.131580301978 logLik -126.29627728416 AIC 260.592554568319 I2 91.6657571084639 H2 11.9986903791291 
+Warning messages:
+1: Not possible to fit RE/ME model='UM.RS' with nAGQ > 1 with glmer(). nAGQ automatically set to 1. 
+2: Cannot fit saturated model (set 'verbose=TRUE' to obtain further details). 
+3: Not possible to fit RE/ME model='UM.RS' with nAGQ > 1 with glmer(). nAGQ automatically set to 1. 
+4: In checkConv(attr(opt, "derivs"), opt$par, ctrl = control$checkConv,  :
+  unable to evaluate scaled gradient
+5: In checkConv(attr(opt, "derivs"), opt$par, ctrl = control$checkConv,  :
+  Model failed to converge: degenerate  Hessian with 1 negative eigenvalues
+  See ?lme4::convergence and ?lme4::troubleshooting.
+6: In vcov.merMod(res.QE) :
+  variance-covariance matrix computed from finite-difference Hessian is
+not positive definite or contains NA values: falling back to var-cov estimated from RX

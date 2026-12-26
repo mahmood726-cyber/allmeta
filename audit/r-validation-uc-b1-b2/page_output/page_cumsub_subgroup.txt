@@ -1,0 +1,120 @@
+Skip to main content
+← allmeta
+Cumulative + Subgroup Meta-Analysis
+
+Two views on the same studies: cumulative pooled estimate as studies accrue (optionally by year), and subgroup pooled estimates with a between-subgroup Q test. Random-effects pooling via Paule-Mandel.
+
+STUDIES
+Load example
+Upload CSV: 
+or paste below:
+Parse pasted text
+Expected CSV format
+column	type	required	example
+label	string		Trial A
+estimate	float	yes	-0.30
+SE	float	yes	0.14
+year	int		2015
+group	string		Low-risk
+
+Download sample CSV
+
+Data
+CSV: label, estimate, SE, year, group
+Try with:
+— pick a dataset —
+BCG vaccine (Berkey 1995, log-RR)
+📑 Cite as
+Year and group are optional. If omitted, cumulative view uses the row order; subgroup view needs the group column.
+Display
+View
+Cumulative MA
+Subgroup analysis
+Plot title
+Effect axis
+min
+max
+ log
+Undo
+Clear all
+Download SVG
+Download PNG
+Download JSON
+Import JSON
+↓ Shared
+↑ Shared
+Verify in R
+TruthCert receipt
+🔑 Key
+Export R script
+Validate (R)
+Reset
+Outcome name (for GRADE)
+Effect scale (GRADE export)
+linear (MD / SMD / log)
+ratio — exponentiate (OR / RR / HR)
+→ GRADE
+SUBGROUP ANALYSIS
+K
+13
+GROUPS
+3
+OVERALL POOLED
+-0.715 [-1.070, -0.360]
+95% PREDICTION INTERVAL
+[-2.005, 0.575]
+Q_BW (DF=2)
+1.92, p=0.383
+I² DIFF
+0.0%
+Example cumulative + subgroup MA
+Subgroup (k)
+Pooled [95% CI]
+alternate (k=2)
+-0.541 [-1.093, 0.011]
+random (k=7)
+-0.958 [-1.458, -0.457]
+systematic (k=4)
+-0.423 [-1.138, 0.292]
+All (k=13)
+-0.715 [-1.070, -0.360]
+-1.50
+-1.00
+-0.50
+0.00
+Effect
+Between-subgroup Q = 1.92 (df=2), p = 0.383 | I² diff = 0.0%
+Download chart:
+PNG
+SVG
+PDF
+Export results:
+Methods+Results (.md)
+.txt
+JSON
+CSV
+Data (.md)
+Continue with →
+Forest plot
+Heterogeneity
+TSA
+Sequential MA (α-spending)
+Verify in R (WebR)
+Validation checks
+
+Current-analysis comparison runs reference software on your data. Corpus replay runs the shipped JavaScript on published benchmark inputs against stored reference values; it does not run R or Python or validate your current data.
+
+Validate this analysis in RReplay published corpus (stored references)
+
+Ready. Corpus replay uses stored references; no reference software is executed.
+
+Scope and R reproduction · Reproducible repository ·
+
+Replay scope: 609398 checks / 1816 configurations. All 1815 configurations with k <= 100 (including all 6 page-policy refusals and 22 of the 23 configurations holding the 34 residual-Q pools adjudicated under the conditional rule), plus the remaining such configuration (dat.mccurdy2020::001::subgroup::pairing, k = 1653), in corpus order. Includes exact parsed input rows and parser warnings; every cumulative step and subgroup pool: membership, k, PM tau2, mu, SE, CI, residual Q and prediction interval; between-subgroup Q, centre, df, p and I2 difference; every exported results field (exact field list); exact preview heading and summary-card labels/values; exact notes banner and axis error (refusal note exact in refused configurations); exact view options/selection and empty plot title; exact default effect-axis controls during replay; plotted marks, CI band/lines, diamond and axis geometry against the page plotting rule, and every SVG text in order; every other visible text node and aria-label/title of the page template outside the validation panel, exactly; draft banner absent or exact; CSV warnings equal to the importer records. Full archived comparison: 1,615,408 checks; this button replays the declared subset.
+
+Subgroup between-group Q compares random-effects pooled estimates across groups (each group pooled with Paule-Mandel τ², per Borenstein 2009 §19); Q_bw = Σ w_g (μ_g − M)², df = G − 1, where w_g = 1/SE(μ_g)² and the centre M = Σ w_g μ_g / Σ w_g is the inverse-variance-weighted mean of the subgroup estimates (matches meta::metagen Q.b.random). I² of differences = max(0, 100·(Q − df)/Q).
+
+Year-block conclusiveness (P14 rule)
+Cumulative meta-analysis: any tau squared estimator, Wald or Hartung-Knapp, prediction intervals
+Extended analysis: input formats, ordering, estimators, exclusion
+Tests of subgroup differences: any tau squared estimator, common or separate tau squared, Hartung-Knapp
