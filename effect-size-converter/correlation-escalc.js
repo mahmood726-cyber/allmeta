@@ -351,7 +351,7 @@
       } else if (source === "t") dd = v.ti * Math.sqrt(1 / g1 + 1 / g2);
       else dd = v.dsmd;
       var hi = mi / g1 + mi / g2;
-      yi = dd / Math.sqrt(dd * dd + hi);
+      yi = tToR(dd, hi);
       extra.di = dd;
       if (measure === "RPB" || measure === "ZPB") {
         if (vtype === "CS") vi = (1 - yi * yi) * (1 - yi * yi) * (nn * yi * yi / (4 * g1 * g2) + (2 - 3 * yi * yi) / (2 * nn));

@@ -50,3 +50,17 @@ test('ordinary inputs are bit-for-bit the plain formula', () => {
   const u = outcome('UCOR', { ti: 2.5, ni: 20 }, { source: 't' });
   assert.equal(u.extra.ri, 2.5 / Math.sqrt(2.5 * 2.5 + 18));
 });
+
+// Second check: the two-group measures use the same formula with d in place of t. RPB / ZPB with vtype CS and
+// RBIS / ZBIS still gave 0 [-0.29, 0.29] and 0 [-0.37, 0.37] for a t or d beyond 1.3e154.
+test('a huge t or d never gives a point-biserial or biserial correlation near 0', () => {
+  for (const x of [1e155, -1e155, 1e200, 1.7e308]) for (const source of ['t', 'd'])
+    for (const [m, vtype] of [['RPB', 'LS'], ['RPB', 'ST'], ['RPB', 'CS'], ['ZPB', 'CS'], ['RBIS', 'LS'], ['ZBIS', 'LS']]) {
+      const r = outcome(m, { ti: x, dsmd: x, n1i: 20, n2i: 25 }, { source, vtype });
+      assert.ok(r.refused || (Math.abs(r.yi) > 0.99 && Math.sign(r.yi) === Math.sign(x)), `${m} ${vtype} ${source}=${x}: gave yi=${r.yi}`);
+    }
+  // same answer on both sides of the overflow threshold (metafor escalc at t = 1e100: 1.2577690753, variance 0.0016720182)
+  const lo = outcome('RBIS', { ti: 1e100, n1i: 20, n2i: 25 }, { source: 't' }), hi = outcome('RBIS', { ti: 1e200, n1i: 20, n2i: 25 }, { source: 't' });
+  assert.ok(Math.abs(lo.yi - 1.2577690753) < 1e-10 && Math.abs(lo.vi - 0.0016720182) < 1e-10);
+  assert.ok(Math.abs(hi.yi - lo.yi) < 1e-14 && Math.abs(hi.vi - lo.vi) < 1e-15);
+});
