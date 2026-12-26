@@ -158,19 +158,19 @@ const FallbackExecutor = {
             }
 
             const mu = sumWY / sumW;
-            let score = -0.5 * sumW2 / sumW;
-            const fisher = 0.5 * (sumW3 / sumW - (sumW2 / sumW) ** 2);
+            let score = -0.5 * (sumW - sumW2 / sumW); // REML score: 0.5 * (sum w^2 r^2 - tr(P))
+            const fisher = 0.5 * (sumW2 - 2 * sumW3 / sumW + (sumW2 / sumW) ** 2); // 0.5 * tr(PP)
 
             for (let i = 0; i < n; i++) {
                 const w = 1 / (variances[i] + tau2);
                 score += 0.5 * w * w * (effects[i] - mu) ** 2;
             }
 
-            if (Math.abs(fisher) < 1e-15) break;
+            if (!(fisher > 0)) break;
             const delta = score / fisher;
             const tau2New = Math.max(0, tau2 + delta);
 
-            if (Math.abs(tau2New - tau2) < tol) break;
+            if (Math.abs(tau2New - tau2) <= 1e-12 * Math.max(tau2New, tau2)) break;
             tau2 = tau2New;
         }
 
@@ -813,8 +813,8 @@ class WorkerPoolManager {
                         const mu = sumWY / sumW;
 
                         // Score and Fisher info
-                        let score = -0.5 * sumW2 / sumW;
-                        let fisher = 0.5 * (sumW3 / sumW - (sumW2 / sumW) ** 2);
+                        let score = -0.5 * (sumW - sumW2 / sumW); // REML score: 0.5 * (sum w^2 r^2 - tr(P))
+                        let fisher = 0.5 * (sumW2 - 2 * sumW3 / sumW + (sumW2 / sumW) ** 2); // 0.5 * tr(PP)
 
                         for (let i = 0; i < n; i++) {
                             const w = 1 / (variances[i] + tau2);
@@ -825,7 +825,7 @@ class WorkerPoolManager {
                         const delta = score / fisher;
                         const tau2New = Math.max(0, tau2 + delta);
 
-                        if (Math.abs(tau2New - tau2) < tol) {
+                        if (Math.abs(tau2New - tau2) <= 1e-12 * Math.max(tau2New, tau2)) {
                             tau2 = tau2New;
                             break;
                         }
@@ -2509,8 +2509,8 @@ class PerformanceEngine {
             }
 
             const mu = sumWY / sumW;
-            let score = -0.5 * sumW2 / sumW;
-            const fisher = 0.5 * (sumW3 / sumW - (sumW2 / sumW) ** 2);
+            let score = -0.5 * (sumW - sumW2 / sumW); // REML score: 0.5 * (sum w^2 r^2 - tr(P))
+            const fisher = 0.5 * (sumW2 - 2 * sumW3 / sumW + (sumW2 / sumW) ** 2); // 0.5 * tr(PP)
 
             for (let i = 0; i < n; i++) {
                 const w = 1 / (variances[i] + tau2);
@@ -2520,7 +2520,7 @@ class PerformanceEngine {
             const delta = score / fisher;
             const tau2New = Math.max(0, tau2 + delta);
 
-            if (Math.abs(tau2New - tau2) < 1e-8) break;
+            if (Math.abs(tau2New - tau2) <= 1e-12 * Math.max(tau2New, tau2)) break;
             tau2 = tau2New;
         }
 
