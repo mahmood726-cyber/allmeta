@@ -577,7 +577,9 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         if (header) continue;
         if (parts.length < 3) { warnings.push("Line " + (i + 1) + ": need label, estimate, SE"); continue; }
         // Number, not parseFloat: '0.2junk', empty cells and arbitrary headers are not data.
-        const est = Number(estStr), se = Number(seStr), v = se * se;
+        // Decimal notation only: Number() also reads "0x10" (16), "0b11" (3) and "0o17" (15).
+        const decimal = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+        const est = decimal.test(estStr) ? Number(estStr) : NaN, se = decimal.test(seStr) ? Number(seStr) : NaN, v = se * se;
         if (!estStr || !seStr || !Number.isFinite(est) || !Number.isFinite(se)) {
           warnings.push("Line " + (i + 1) + ": estimate and SE must be complete finite numbers"); continue;
         }
