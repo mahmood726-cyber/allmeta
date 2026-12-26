@@ -82,4 +82,6 @@ test('a standardised mean difference is not exponentiated', () => {
   assert.match(t, /SMD = -0\.40 \(95% CI: -0\.60 to -0\.20/);
   assert.doesNotMatch(t, /relative reduction/);
   assert.doesNotMatch(methods({ measure: 'SMD', k: 4 }), /logarithm/);
+  assert.doesNotMatch(methods({ measure: 'SMD', k: 1, studies: [{ yi: -0.4, sei: 0.1, n_t: 50, n_c: 50 }] }), /number of events/);
+  assert.match(methods(run), /number of events/);
 });
