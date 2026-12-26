@@ -52,6 +52,8 @@
       '<div class="field"><label for="almst-rhow">Correlation between sampling errors within a study</label><input type="text" id="almst-rhow" data-alm-noautosave value="0" inputmode="decimal" autocomplete="off" aria-describedby="almst-rhow-help"></div>' +
       '<p class="hint" id="almst-rhow-help">0 treats the estimates of one study as measured on separate participants. For estimates from the same participants enter an assumed value such as 0.5.</p>' +
       '<div class="field check"><input type="checkbox" id="almst-profile" data-alm-noautosave checked><label for="almst-profile">Profile-likelihood intervals for variances and correlations</label></div>' +
+      '<div class="field check"><input type="checkbox" id="almst-restarts" data-alm-noautosave aria-describedby="almst-restarts-help"><label for="almst-restarts">Show the fit from the wider search when it finds a higher maximum</label></div>' +
+      '<p class="hint" id="almst-restarts-help">Off by default: the result is then the one from the standard starting values, and a warning appears when a wider search (CS, HCS, AR, HAR, CAR, the spatial structures, and UN with up to three levels) reaches a higher log-likelihood.</p>' +
       '<div class="field check"><input type="checkbox" id="almst-compare" data-alm-noautosave><label for="almst-compare">Also fit every other structure and compare (AIC, BIC)</label></div>' +
       '<div class="almst-row"><button type="button" id="almst-run" class="primary">Fit this structure</button> <button type="button" id="almst-csv" disabled>Download results (CSV)</button> <button type="button" id="almst-r" disabled>Download R script</button></div>' +
     "</div></div>" +
@@ -122,7 +124,7 @@
     }
     return { issues: issues, notes: t.notes.filter(function (n) { return !/is not used/.test(n); }),
       input: { yi: yi, vi: vi, inner: inner, outer: outer, coords: spatial ? coords : undefined, coordNames: spatial ? coordNames.map(function (c) { return find(c) || c; }) : undefined, distance: spatial ? $("almst-distance").value : undefined, innerName: spatial ? coordNames.map(function (c) { return find(c) || c; }).join(", ") : (find(innerName) || innerName), outerName: find(outerName) || outerName, struct: $("almst-struct").value, fixed: spatial ? "intercept" : $("almst-fixed").value,
-        method: $("almst-method").value, test: $("almst-test").value, level: +$("almst-level").value, rhoW: rw == null ? 0 : rw } };
+        method: $("almst-method").value, test: $("almst-test").value, level: +$("almst-level").value, rhoW: rw == null ? 0 : rw, restarts: !!($("almst-restarts") || {}).checked } };
   }
 
   function setStatus(cls, text) { var s = $("almst-status"); s.className = "msg" + (cls ? " " + cls : ""); s.textContent = text; }
@@ -150,6 +152,14 @@
     var pct = Math.round(f.level * 100) + "%", stat = f.test === "t" ? "t" : "z", h = "", v0 = function (v) { return v === 0 ? "0" : K.fmt(v, 4); };
     if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
     if (!f.converged) h += '<p class="msg err" id="almst-notconv">The optimiser did not bring the gradient below 1e-10 (it is ' + f.gradMax.toExponential(1) + "). Treat the numbers with caution, or choose a simpler structure.</p>";
+    var hm = f.higherMaximum, ll7 = function (v) { return K.fmt(v, 7); }, gapText = function (g) { return g >= 0.001 ? K.fmt(g, 4) : g.toExponential(2); };
+    var spatialHm = !!inp.input.coords || /^SP/.test(f.struct), unHm = f.struct === "UN", rhoWord = spatialHm ? "range" : "correlation";
+    var hmAt = function (t2, rho) { return "τ² " + t2.map(v0).join(", ") + (rho.length ? "; " + (spatialHm ? "range ρ " + K.fmt(rho[0], 4) : "ρ " + (unHm ? rho : rho.slice(0, 1)).map(function (r) { return K.fixed(r, 3); }).join(", ")) : ""); };
+    var hmHow = spatialHm ? "(the range held at each value of a grid, then released)" : unHm ? "(further starting values for the whole covariance matrix)" : "(the correlation held at each value of a grid, then released)";
+    var hmLimit = !hm || !hm.rangeLimit ? "" : hm.rangeLimit === "long" ? " That range is far beyond the largest distance in the data: the likelihood is at its long-range limit, so the range itself is not determined." : " That range is far below the smallest distance in the data: the locations behave as uncorrelated, and the range itself is not determined.";
+    if (hm && !f.restarted) h += '<div class="msg warn" id="almst-higher" role="alert"><p><strong>The result below is not the highest point of the likelihood.</strong> It is the fit from the page\'s standard starting values, shown unchanged: log-likelihood <span id="almst-higher-default">' + ll7(hm.defaultLogLik) + '</span>. A wider search ' + hmHow + ' reaches log-likelihood <span id="almst-higher-ll">' + ll7(hm.logLik) + '</span>, higher by <span id="almst-higher-gap">' + gapText(hm.gap) + "</span>, at " + hmAt(hm.tau2, hm.rho) + "." + hmLimit + " " + (hm.defaultTau2.every(function (t) { return t <= 0; }) ? "The optimiser stopped with a gradient of zero at a lower point (with every variance at 0 the " + rhoWord + " drops out of the likelihood, so the search cannot move along it)" : hm.defaultConverged ? "The optimiser stopped with a gradient of zero, but at a lower local maximum" : "The optimiser did not converge at that lower point (see the message above)") + "; the variances, " + rhoWord + ", standard errors, intervals, AIC and BIC below belong to that lower point and are not the " + (f.method === "REML" ? "restricted " : "") + "maximum-likelihood estimates of this structure.</p>" +
+      "<p>The default is kept so that the page gives what a single run from standard starting values gives. In the checks made for this page, R's metafor from its default starting values stopped at this same lower point on some data sets and reached the higher one on others, so compare the log-likelihood that R prints with the two values above." + (hm.indefiniteG ? " At the higher point the correlation is below −1/(levels − 1): that matrix is not a possible covariance matrix of true effects (metafor allows it, and so does this page)." : "") + '</p><p><button type="button" id="almst-higher-show">Show the fit from the wider search</button></p></div>';
+    if (f.restarted) h += '<div class="msg warn" id="almst-restarted" role="status"><p><strong>Shown: the fit from the wider search, not the default result.</strong> Log-likelihood <span id="almst-higher-ll">' + ll7(hm.logLik) + '</span>. The standard starting values stop at <span id="almst-higher-default">' + ll7(hm.defaultLogLik) + '</span>, lower by <span id="almst-higher-gap">' + gapText(hm.gap) + "</span> (" + hmAt(hm.defaultTau2, hm.defaultRho) + "). R's metafor may stop at that lower point from its default starting values; it reaches the fit shown here when started near it (the R code below lists them as a control argument to add). Untick “Show the fit from the wider search” to return to the default result.</p></div>";
     h += '<p id="almst-summary"><strong>' + f.k + " effect sizes</strong> in " + f.outerLevels + " levels of " + K.esc(inp.input.outerName) + ", " + (inp.input.coords ? f.m + " locations (" + K.esc(inp.input.innerName) + ", " + inp.input.distance + " distance)" : f.m + " levels of " + K.esc(inp.input.innerName) + " (" + K.esc(f.levels.join(", ")) + ")") + "; structure " + f.struct + ", " + f.method +
       (f.test === "t" ? ", t distribution with " + f.ddf + " df" : "") + (f.rhoW !== 0 ? ", sampling errors within a study correlated " + f.rhoW : "") + ".</p>";
     h += K.table(f.fixed === "levels" ? "Mean effect for every level, " + pct + " confidence intervals" : "Common mean effect, " + pct + " confidence interval", [f.fixed === "levels" ? "Level" : "Coefficient", "Estimate", "SE", stat, "p-value", pct + " CI"],
@@ -183,13 +193,24 @@
     h += '<p class="hint" id="almst-fit">Log-likelihood ' + K.fmt(f.logLik, 7) + " (" + f.method + "); " + f.parms + " parameters; AIC " + K.fmt(f.AIC, 6) + "; BIC " + K.fmt(f.BIC, 6) + "; AICc " + K.fmt(f.AICc, 6) + ".</p>";
     if (comp) {
       h += K.table("All structures on the same data (" + f.method + ")", ["Structure", "Parameters", "Log-likelihood", "AIC", "BIC", "AICc"], comp.map(function (c) {
-        return c.error ? [c.struct, "", "not fitted: " + c.error, "", "", ""] : [c.struct + (c.struct === f.struct ? " (shown above)" : "") + (c.indefiniteG ? " (invalid covariance: not positive semidefinite)" : ""), String(c.parms), K.fmt(c.logLik, 7) + (c.converged ? "" : " (not converged)"), K.fmt(c.AIC, 6), K.fmt(c.BIC, 6), K.fmt(c.AICc, 6)]; }), { id: "almst-compare-table" });
+        return c.error ? [c.struct, "", "not fitted: " + c.error, "", "", ""] : [c.struct + (c.struct === f.struct ? " (shown above)" : "") + (c.indefiniteG ? " (invalid covariance: not positive semidefinite)" : ""), String(c.parms), K.fmt(c.logLik, 7) + (c.converged ? "" : " (not converged)") + (c.higherMaximum ? (c.restarted ? " (wider search; the standard starting values stop at " + K.fmt(c.higherMaximum.defaultLogLik, 7) + ")" : " (not the maximum: a wider search reaches " + K.fmt(c.higherMaximum.logLik, 7) + ", higher by " + gapText(c.higherMaximum.gap) + ")") : ""), K.fmt(c.AIC, 6), K.fmt(c.BIC, 6), K.fmt(c.AICc, 6)]; }), { id: "almst-compare-table" });
+      if (comp.some(function (c) { return c.higherMaximum && !c.restarted; })) h += '<p class="msg warn" id="almst-compare-higher">A row marked “not the maximum” shows the fit from the standard starting values; its AIC and BIC are too high by twice the stated gap. Tick “Show the fit from the wider search” to compare the higher fits.</p>';
       h += '<p class="hint">Lower AIC or BIC is better only among valid covariance models. Invalid rows are shown for diagnostics and must not be used to select a random-effects model. ' + (f.method === "REML" ? "REML log-likelihoods can be compared between structures here because the mean model is the same in every row." : "") + "</p>";
     }
     h += '<details class="almst-rbox"><summary>R code for this fit</summary><pre id="almst-rcode">' + K.esc(rScript(inp.input, f)) + "</pre></details>";
     $("almst-out").innerHTML = h;
   }
 
+  // What the R script says when a wider search reaches a higher log-likelihood than the standard starting values.
+  function higherNote(L, f) {
+    var hm = f.higherMaximum;
+    if (!hm) return;
+    var spatial = /^SP/.test(f.struct), rhoInit = hm.rho.map(function (r) { return spatial ? r : Math.max(-0.999999, Math.min(0.999999, r)); });
+    var init = "control = list(tau2.init = " + K.rVec(hm.tau2.map(function (t) { return Math.max(t, 1e-8); })) + ", rho.init = " + (f.struct === "UN" && rhoInit.length > 1 ? K.rVec(rhoInit) : rhoInit[0]) + ")";
+    L.push("", f.restarted ? "# The page result above is the fit from the page's WIDER SEARCH (asked for). The standard starting values stop at" : "# NOT THE MAXIMUM: the page result above is the fit from the standard starting values (the page's default). A wider",
+      f.restarted ? "# log-likelihood " + hm.defaultLogLik + " (lower by " + hm.gap + "). metafor may stop there too from its default start." : "# search reaches log-likelihood " + hm.logLik + " (higher by " + hm.gap + "). metafor's default start may give either, or another value.",
+      "# To start metafor near the higher point, add this argument to rma.mv():", "#   " + init);
+  }
   function rName(s) { return /^[A-Za-z.][A-Za-z0-9._]*$/.test(s) ? s : "`" + String(s).replace(/`/g, "") + "`"; }
   function rScriptSpatial(inp, f) {
     // Headers may be R keywords or data.frame arguments. Use only internal names in code.
@@ -210,7 +231,11 @@
     return L.join("\n") + "\n";
   }
   function rScript(inp, f) {
-    if (inp.coords) return rScriptSpatial(inp, f);
+    if (inp.coords) {
+      var script = rScriptSpatial(inp, f), extra = [];
+      if (f.higherMaximum) higherNote(extra, f);
+      return extra.length ? script + extra.join("\n") + "\n" : script;
+    }
     var time = f.struct === "CAR", L = ["# Random effects with a covariance structure between levels, as run on the allmeta page", "# 'Crossed and multilevel random effects' (crossed-ma), panel 'Covariance structure between levels'.", "library(metafor)", "", "dat <- data.frame("];
     L.push("  yi = " + K.rVec(inp.yi) + ",", "  vi = " + K.rVec(inp.vi) + ",", "  inner = " + K.rStrVec(inp.inner) + ",", "  outer = " + K.rStrVec(inp.outer) + ",", "  stringsAsFactors = FALSE)");
     var numeric = f.levels.every(function (l) { return String(+l) === l; });
@@ -227,6 +252,7 @@
       "# The page iterates until the gradient of the log-likelihood vanishes; metafor's optimiser stops a little",
       "# earlier, so expect agreement to about four to six digits, and a log-likelihood that is never above the page's.",
       "# Where the page reports a correlation of exactly 1 or -1 (a boundary), metafor prints a value close to it.");
+    if (f.higherMaximum) higherNote(L, f);
     return L.join("\n") + "\n";
   }
   function csv() {
@@ -240,7 +266,9 @@
     if (f.equal) rows.push(["test", "all means equal (df " + f.equal.df + (f.equal.df2 ? ", " + f.equal.df2 : "") + ")", "", "", f.equal.statistic, f.equal.p, "", "", ""]);
     [["logLik", f.logLik], ["AIC", f.AIC], ["BIC", f.BIC], ["AICc", f.AICc], ["parameters", f.parms]].forEach(function (r) { rows.push(["fit", r[0], r[1], "", "", "", "", "", ""]); });
     rows.push(["fit", "structure", f.struct, "", "", "", "", "", ""], ["fit", "method", f.method, "", "", "", "", "", ""]);
-    if (last.comp) last.comp.forEach(function (c) { if (!c.error) rows.push(["structure comparison", c.struct, c.logLik, "", "", "", "", "", "AIC " + c.AIC + "; BIC " + c.BIC + "; parameters " + c.parms + (c.indefiniteG ? "; invalid covariance: not positive semidefinite; do not use for model selection" : "")]); });
+    if (f.higherMaximum) rows.push(["fit", "search", f.restarted ? "wider search (asked for)" : "standard starting values (default)", "", "", "", "", "", f.restarted ? "the standard starting values stop at a lower log-likelihood" : "NOT THE MAXIMUM: a wider search reaches a higher log-likelihood; the estimates in this file belong to the lower point"],
+      ["fit", "logLik, standard starting values", f.higherMaximum.defaultLogLik, "", "", "", "", "", ""], ["fit", "logLik, wider search", f.higherMaximum.logLik, "", "", "", "", "", "tau2 " + f.higherMaximum.tau2.join(", ") + "; rho " + f.higherMaximum.rho.join(", ") + (f.higherMaximum.indefiniteG ? "; not positive semidefinite" : "")], ["fit", "logLik gap", f.higherMaximum.gap, "", "", "", "", "", ""]);
+    if (last.comp) last.comp.forEach(function (c) { if (!c.error) rows.push(["structure comparison", c.struct, c.logLik, "", "", "", "", "", "AIC " + c.AIC + "; BIC " + c.BIC + "; parameters " + c.parms + (c.indefiniteG ? "; invalid covariance: not positive semidefinite; do not use for model selection" : "") + (c.higherMaximum ? (c.restarted ? "; wider search (standard starting values stop at " + c.higherMaximum.defaultLogLik + ")" : "; not the maximum: a wider search reaches " + c.higherMaximum.logLik) : "")]); });
     return K.toCSV(rows.map(function (r) { return r.map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }); }));
   }
 
@@ -256,8 +284,8 @@
       f = G.fit(inp.input);
       if ($("almst-profile").checked) cis = f.params.map(function (_, i) { return f.profileInterval(i); });
       if ($("almst-compare").checked) comp = (inp.input.coords ? ["ID"].concat(SPATIAL) : ORDER).map(function (s) {
-        if (s === f.struct) return { struct: s, parms: f.parms, logLik: f.logLik, AIC: f.AIC, BIC: f.BIC, AICc: f.AICc, converged: f.converged, indefiniteG: f.indefiniteG };
-        try { var o = Object.assign({}, inp.input, { struct: s }), g = G.fit(o); return { struct: s, parms: g.parms, logLik: g.logLik, AIC: g.AIC, BIC: g.BIC, AICc: g.AICc, converged: g.converged, indefiniteG: g.indefiniteG }; }
+        if (s === f.struct) return { struct: s, parms: f.parms, logLik: f.logLik, AIC: f.AIC, BIC: f.BIC, AICc: f.AICc, converged: f.converged, indefiniteG: f.indefiniteG, higherMaximum: f.higherMaximum, restarted: f.restarted };
+        try { var o = Object.assign({}, inp.input, { struct: s }), g = G.fit(o); return { struct: s, parms: g.parms, logLik: g.logLik, AIC: g.AIC, BIC: g.BIC, AICc: g.AICc, converged: g.converged, indefiniteG: g.indefiniteG, higherMaximum: g.higherMaximum, restarted: g.restarted }; }
         catch (e) { return { struct: s, error: /must hold numbers/.test(e.message) ? "the levels are not numbers" : /Too few rows/.test(e.message) ? "too few rows" : e.message }; }
       });
     } catch (e) { clearOut("No result: " + e.message, "err"); return false; }
@@ -266,7 +294,10 @@
     window.__almStruct = last;
     $("almst-csv").disabled = false; $("almst-r").disabled = false;
     var invalidComparison = comp && comp.some(function (c) { return c.indefiniteG; });
-    setStatus(f.indefiniteG || invalidComparison ? "warn" : "ok", f.indefiniteG ? "Fitted, but the random-effects covariance is invalid. See the warning below." : invalidComparison ? "Fitted, but a comparison model has an invalid random-effects covariance. See the flagged comparison rows below." : "Fitted for the current input.");
+    var lowerFit = f.higherMaximum && !f.restarted, lowerComparison = comp && comp.some(function (c) { return c.higherMaximum && !c.restarted; });
+    setStatus(f.indefiniteG || invalidComparison || f.higherMaximum || lowerComparison ? "warn" : "ok", lowerFit ? "Fitted from the standard starting values, but a wider search reaches a higher log-likelihood. See the warning below." + (f.indefiniteG ? " The random-effects covariance is also invalid." : "") : f.indefiniteG ? "Fitted, but the random-effects covariance is invalid. See the warning below." : f.restarted ? "Showing the fit from the wider search (asked for), not the default result." : invalidComparison ? "Fitted, but a comparison model has an invalid random-effects covariance. See the flagged comparison rows below." : lowerComparison ? "Fitted, but a comparison model is not at its maximum. See the flagged comparison rows below." : "Fitted for the current input.");
+    var showBtn = $("almst-higher-show");
+    if (showBtn && showBtn.addEventListener) showBtn.addEventListener("click", function () { $("almst-restarts").checked = true; $("almst-out").classList.remove("almst-stale"); run(); var note = $("almst-restarted"); if (note && note.scrollIntoView) note.scrollIntoView({ block: "nearest" }); });
     return true;
   }
 
