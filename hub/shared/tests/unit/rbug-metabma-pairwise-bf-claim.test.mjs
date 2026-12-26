@@ -77,6 +77,17 @@ test('bundle, dist and min: BF10 is the mean Bayes factor of the effect models o
     assert.equal(robma(y, V8, { priorH0: 0.2 }).bf10, r.bf10, 'a Bayes factor does not depend on the prior of H0');
   }
 });
+// R: metaBMA 0.6.9 inclusion(logml, include = effect models), logml = -BIC / 2 of the eight models of this page (webR, R 4.5.1).
+// Before the prior odds were counted the page gave 31.5083, 38.6816 and 3.44756.
+test('BF10 equals the inclusion Bayes factor of metaBMA on the demo data sets', () => {
+  const robma = served();
+  const sets = [
+    ['SGLT2_ACM', [-0.20223491722553177, -0.07413054815017084, -0.06739831125951579, -0.11114279788131043, -0.1304143234987949], [0.007629289769856017, 0.00901965105875003, 0.004676593694537318, 0.0053134145950846645, 0.04044311573512411], 10.5028],
+    ['BCG', [-0.9386941408703926, -1.6661907290265492, -1.3862943611198908, -1.4564435493129837, -0.21914108567543256, -0.6821480407370766], [0.3571249522536287, 0.208132393657186, 0.43341307814992025, 0.020314412973197363, 0.05195177731712027, 0.008360691438392735], 12.8939],
+    ['eight studies', [.3, .1, -.1, .2, .35, .05, -.05, .25], V8, 1.14919]
+  ];
+  for (const [name, y, v, want] of sets) assert.ok(Math.abs(robma(y, v).bf10 / want - 1) < 1e-5, `${name}: ${robma(y, v).bf10}, expected ${want}`);
+});
 // The pages' own copies run when expert_upgrade_additions.js does not load.
 const COPIES = ['app.js', 'app.min.js', ...['bundle', 'dist', 'min'].map((v) => `TruthCert-PairwisePro-v1.0-${v}.html`)];
 for (const p of COPIES) test(`${p}: the fallback model averaging divides by the prior odds as well`, () => {
