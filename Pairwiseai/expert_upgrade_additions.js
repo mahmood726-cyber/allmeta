@@ -1883,9 +1883,22 @@
     return payload;
   }
 
+  // The page also offers tau2 estimators that rma.uni() stops on ("Unknown 'method' specified"; GENQ and GENQM need
+  // weights). For those the script uses REML and says so, instead of an R error.
+  const TC_RMA_TAU2 = ['REML', 'DL', 'PM', 'PMM', 'ML', 'HS', 'HSk', 'SJ', 'HE', 'EB', 'FE', 'EE'];
+  function tcRmaTau2(method) {
+    const page = String(method || 'REML');
+    const ok = TC_RMA_TAU2.indexOf(page) !== -1;
+    return {
+      method: ok ? page : 'REML',
+      note: ok ? [] : ['cat("NOTE: the page used the tau2 estimator ' + tcEscapeRString(page) + ', which this script cannot request from rma.uni(). REML is used here, so results that depend on tau2 can differ from the page.\\n")']
+    };
+  }
+
   function tcBuildFrontierMethodsRScript(frontier) {
     const core = tcGetFrontierCoreData();
     if (!core.ok) return null;
+    const rma = tcRmaTau2(core.tau2Method);
     const binary = tcBuildBinary2x2Dataset();
     const stamp = tcNowIso();
     const alpha = frontier && frontier.anytime ? frontier.anytime.alpha : 0.05;
@@ -1907,7 +1920,8 @@
       'dat <- data.frame(study=study, yi=yi, vi=vi)',
       '',
       '# Base model',
-      'fit <- rma.uni(yi, vi, method="' + tcEscapeRString(core.tau2Method || 'REML') + '")',
+      ...rma.note,
+      'fit <- rma.uni(yi, vi, method="' + rma.method + '")',
       'theta <- as.numeric(fit$b[1])',
       'tau2 <- as.numeric(fit$tau2)',
       '',
@@ -1933,14 +1947,14 @@
       'trimmed_re <- function(yi, vi, trim_frac=0.15, max_iter=8) {',
       '  keep <- seq_along(yi)',
       '  min_keep <- max(3, ceiling(length(yi)*0.6))',
-      '  fit_full <- rma.uni(yi, vi, method="' + tcEscapeRString(core.tau2Method || 'REML') + '")',
+      '  fit_full <- rma.uni(yi, vi, method="' + rma.method + '")',
       '  fit <- fit_full',
       '  for (it in seq_len(max_iter)) {',
-      '    fit <- rma.uni(yi[keep], vi[keep], method="' + tcEscapeRString(core.tau2Method || 'REML') + '")',
+      '    fit <- rma.uni(yi[keep], vi[keep], method="' + rma.method + '")',
       '    resid_score <- abs((yi[keep] - as.numeric(fit$b[1])) / sqrt(vi[keep] + as.numeric(fit$tau2)))',
       '    ord <- order(resid_score, decreasing=TRUE)',
       '    n_trim <- min(floor(length(keep)*trim_frac), max(0, length(keep)-min_keep))',
-      '    keep_new <- sort(keep[ord][-(seq_len(n_trim))])',
+      '    keep_new <- if (n_trim > 0) sort(keep[ord][-seq_len(n_trim)]) else keep',
       '    if (identical(keep_new, keep)) break',
       '    keep <- keep_new',
       '  }',
@@ -1958,7 +1972,7 @@
            '    bi <- ' + tcRNumVector(binary.map((s) => s.b)) + '\n' +
            '    ci <- ' + tcRNumVector(binary.map((s) => s.c)) + '\n' +
            '    di <- ' + tcRNumVector(binary.map((s) => s.d)) + '\n' +
-           '    m <- meta::metabin(ai, ai+bi, ci, ci+di, sm="OR", method.tau="' + tcEscapeRString(core.tau2Method || 'REML') + '")\n' +
+           '    m <- meta::metabin(ai, ai+bi, ci, ci+di, sm="OR", method.tau="' + rma.method + '")\n' +
            '    copas_result <- metasens::copas(m)')
         : '    message("No binary 2x2 dataset available for copas() in this run.")',
       '  }, silent=TRUE)',
@@ -2581,7 +2595,8 @@
     if (!core.ok) return null;
     const binary = tcBuildBinary2x2Dataset();
     const stamp = tcNowIso();
-    const tauMethod = core.tau2Method || 'REML';
+    const rma = tcRmaTau2(core.tau2Method);
+    const tauMethod = rma.method;
     return [
       '# ============================================================================',
       '# TruthCert Pairwise Gap-Fill R Script',
@@ -2603,6 +2618,7 @@
       'sei <- sqrt(vi)',
       'dat <- data.frame(study = study, yi = yi, vi = vi, sei = sei)',
       '',
+      ...rma.note,
       'fit <- rma.uni(yi = yi, vi = vi, method = "' + tcEscapeRString(tauMethod) + '", slab = study)',
       'cat("\\n=== BASE MODEL (metafor::rma.uni) ===\\n")',
       'print(fit)',
@@ -2625,7 +2641,7 @@
       '    error = function(e) e',
       '  )',
       '} else {',
-      '  structure(list(message = "weightr not installed"), class = "error")',
+      '  simpleError("weightr not installed")',
       '}',
       'if (inherits(wf_fit, "error")) {',
       '  cat("weightfunct failed:", conditionMessage(wf_fit), "\\n")',
@@ -2643,7 +2659,7 @@
       '    )',
       '  )',
       '} else {',
-      '  structure(list(message = "RoBMA not installed"), class = "error")',
+      '  simpleError("RoBMA not installed")',
       '}',
       'if (inherits(robma_fit, "error")) {',
       '  cat("RoBMA failed:", conditionMessage(robma_fit), "\\n")',
