@@ -69339,14 +69339,18 @@ function runPowerSimulation() {
 
 
 
-        // Pool with inverse variance
-
-        const weights = ses.map(se => 1 / (se * se));
-
+        // Pool with a random-effects model (DerSimonian-Laird), the model the studies were drawn from.
+        // (Was the fixed-effect standard error sqrt(1 / sum w), which leaves tau2 out: with a true effect of 0
+        // about 40% of the simulated meta-analyses were called significant.)
+        const w0 = ses.map(se => 1 / (se * se));
+        const sumW0 = w0.reduce((a, b) => a + b, 0);
+        const fixedEst = effects.reduce((sum, e, j) => sum + e * w0[j], 0) / sumW0;
+        const Q = effects.reduce((sum, e, j) => sum + w0[j] * (e - fixedEst) * (e - fixedEst), 0);
+        const cDL = sumW0 - w0.reduce((a, b) => a + b * b, 0) / sumW0;
+        const tau2Hat = Math.max(0, (Q - (k - 1)) / cDL);
+        const weights = ses.map(se => 1 / (se * se + tau2Hat));
         const totalW = weights.reduce((a, b) => a + b, 0);
-
         const pooled = effects.reduce((sum, e, j) => sum + e * weights[j], 0) / totalW;
-
         const pooledSE = Math.sqrt(1 / totalW);
 
 
@@ -69406,6 +69410,9 @@ function runPowerSimulation() {
             Based on ${nSim} simulated meta-analyses with ${k} studies each.
 
             True effect: ${trueEffect}, Estimated power: ${(power*100).toFixed(1)}%
+            <br>Built in: between-study variance τ² = ${tau2}, within-study standard errors 0.8 to 1.2 times ${withinSE}. Each simulated meta-analysis is pooled with a
+            DerSimonian–Laird random-effects model and tested with the normal distribution. With few studies this test gives
+            too many false positives: set the true effect to 0 to see their share.
 
         </div>
 
