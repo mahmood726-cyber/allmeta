@@ -151,9 +151,9 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
     var SE_COL = /^(?:[a-z]\w*[\s_.-])?(?:se|sei|sete|stderr|std[\s_.-]?err(?:or)?|standard[\s_.-]?error)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
     // Glued and bracketed names: selogOR, selnRR, SE(logOR), SE (log OR).
     var SE_COL2 = /^(?:se|sei|std[\s_.-]?err(?:or)?|standard[\s_.-]?error)[\s_.-]?\(?(?:log|ln|te|yi|es|md|smd|rd|or|rr|hr|beta|b)[\s_.-]?(?:or|rr|hr|odds ratio|risk ratio|hazard ratio)?\)?$/i;
-    // A squared standard error is already a variance (se_squared, SE_sq, se2 beside an effect not numbered 2): never square it again.
+    // A squared standard error is already a variance (se_squared, SE_sq, se_squared_o1, SE_sq_logOR, se2 beside an effect not numbered 2): never square it again.
     function namesSe(col, effectCol) {
-      if (/sq(?:uared?)?\)?$/i.test(col) || (/^(?:se|sei|std[\s_.-]?err|stderr)[\s_.-]?2$/i.test(col) && !/2$/.test(effectCol))) return false;
+      if (/sq(?!rt)|\^\s*2|\u00b2/i.test(col) || (/^(?:se|sei|std[\s_.-]?err|stderr)[\s_.-]?2$/i.test(col) && !/2$/.test(effectCol))) return false;
       return SE_COL.test(col) || SE_COL2.test(col);
     }
     var VAR_COL = /^(?:[a-z]\w*[\s_.-])?(?:v|vi|var|variance)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
