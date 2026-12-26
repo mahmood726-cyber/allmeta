@@ -2433,7 +2433,8 @@ const inconsistencyShare=qTotal>0?qBetween/qTotal:0;
 // The level follows the test of the between-designs Q (netmeta decomp.design), not its share of Q: without any
 // inconsistency the expected share is df between / df total, often above one half.
 const pB=dd.pQbetween;
-const inconsistencyLevel=pB==null||pB>=0.1?'Low':pB>=0.05?'Moderate':'High';
+// Without df between designs (a star network) there is no test, so no 'Low' either.
+const inconsistencyLevel=pB==null?'Not testable':pB>=0.1?'Low':pB>=0.05?'Moderate':'High';
 const inconsistentDesigns=rows.filter(r=>r.inconsistent).length;
 return{applicable:true,nDesigns:rows.length,qWithin,qBetween,qTotal,dfWithin:dd.dfWithin,dfBetween:dd.dfBetween,dfTotal:dd.dfWithin+dd.dfBetween,pBetween:dd.pQbetween,qBetweenRandom:dd.QbetweenRandom,pBetweenRandom:dd.pQbetweenRandom,tauWithin:dd.tauWithin,inconsistencyShare,inconsistencyLevel,inconsistentDesigns,rows:rows.sort((a,b)=>b.qBetween-a.qBetween),citation:'Design decomposition of Q as netmeta decomp.design (Krahn, Binder & Koenig, BMC Med Res Methodol 2013; Higgins et al., Res Synth Methods 2012)'}
 }
@@ -10196,11 +10197,13 @@ if(AppState.multiverseResults&&String(AppState.multiverseResults.robustness||'')
 if(AppState.multiverseResults&&String(AppState.multiverseResults.robustness||'')==='Low')score-=8;
 score=Math.max(0,Math.min(100,score));
 const band=score>=70?'A':score>=45?'B':'C';
-const label=band==='A'?'Methods agree':band==='B'?'Methods partly agree':'Methods disagree';
+// a high score is possible with some methods naming another treatment
+const split=Number(conflict?.topDisagreementCount||0)>0;
+const label=band==='A'?(split?'Most methods agree':'Methods agree'):band==='B'?'Methods partly agree':'Methods disagree';
 const tone=band==='A'?'success':band==='B'?'warning':'danger';
 // All methods re-analyse the same trials, so they agree on the top treatment also when no treatment works.
 const top=consensus?.consensusTreatment,ref=AppState.results?.reference,cell=top&&ref&&top!==ref?TreatmentFocusLab.getPairCell(top,ref):null;
-const rationale=(band==='A'?`The methods name the same top treatment (${top}).`:band==='B'?'The methods agree only in part on the top treatment.':'The methods disagree or conflict with each other.')+(cell?(cell.significant?` ${top} differs from ${ref} (95% CI excludes no difference).`:` The 95% CI of ${top} against ${ref} includes no difference, so this is not evidence that it works better.`):'')+' They all use the same trials: agreement is not independent support, and the score is a rule of this page.';
+const rationale=(band==='A'?(split?`${Math.round(voteShare*100)}% of the methods name ${top} as the top treatment; the others name another one.`:`The methods name the same top treatment (${top}).`):band==='B'?'The methods agree only in part on the top treatment.':'The methods disagree or conflict with each other.')+(cell?(cell.significant?` ${top} differs from ${ref} (95% CI excludes no difference).`:` The 95% CI of ${top} against ${ref} includes no difference, so this is not evidence that it works better.`):'')+' They all use the same trials: agreement is not independent support, and the score is a rule of this page.';
 return{applicable:true,band,label,tone,score,rationale}
 }
 
@@ -12277,7 +12280,7 @@ case 'qdecomp':{
 result=QDecompositionNMA.analyze(AppState.studies,{reference:AppState.reference||AppState.results.reference,effectMeasure:AppState.effectMeasure||'OR',estimator:AppState.estimator||'REML',smallStudyCorrection:AppState.smallStudyCorrection||'hksj'});
 if(result.applicable===false){html=`<h4 class="font-semibold mb-2">Q Decomposition</h4><p class="text-secondary">${Security.escapeHtml(result.message||'Not estimable')}</p>`;break}
 AppState.qDecompResults=result;
-const qTone=result.inconsistencyLevel==='Low'?'success':result.inconsistencyLevel==='Moderate'?'warning':'danger';
+const qTone=result.inconsistencyLevel==='Not testable'?'info':result.inconsistencyLevel==='Low'?'success':result.inconsistencyLevel==='Moderate'?'warning':'danger';
 html=`<h4 class="font-semibold mb-2">Design-Level Q Decomposition</h4>
 <div class="alert alert--${qTone} mb-4"><span class="alert__icon"></span><div class="alert__text"><strong>Inconsistency share: ${(result.inconsistencyShare*100).toFixed(1)}%</strong><br>Q between designs=${result.qBetween.toFixed(3)} (df ${result.dfBetween}${result.pBetween==null?'':', p '+(result.pBetween<0.001?'< 0.001':'= '+result.pBetween.toFixed(3))}), Q within designs=${result.qWithin.toFixed(3)} (df ${result.dfWithin}), Q total=${result.qTotal.toFixed(3)} (df ${result.dfTotal}). Random-effects between designs (tau within ${Number.isFinite(result.tauWithin)?result.tauWithin.toFixed(4):'NA'}): ${Number.isFinite(result.qBetweenRandom)?result.qBetweenRandom.toFixed(3)+(result.pBetweenRandom==null?'':', p '+(result.pBetweenRandom<0.001?'< 0.001':'= '+result.pBetweenRandom.toFixed(3))):'NA'}. Level: ${Security.escapeHtml(result.inconsistencyLevel)}. Inconsistent designs: ${result.inconsistentDesigns}/${result.nDesigns}.</div></div>
 <table class="data-table"><thead><tr><th>Design</th><th>Studies</th><th>Direct</th><th>Network</th><th>Residual</th><th>Residual Z</th><th>Q Between (share)</th><th>Q Within</th><th>df Within</th><th>Status</th></tr></thead><tbody>

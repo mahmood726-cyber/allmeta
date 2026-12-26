@@ -32,3 +32,19 @@ test('no "clear lead", "high inconsistency" or "Deploy" without support in the d
   expect(n.band).not.toContain('Deploy');
   expect(n.band).toContain('not evidence that it works better');
 });
+
+test('a star network has no inconsistency level, and a split vote is not called "the same top treatment"', async ({ page }) => {
+  await page.goto('/nma-pro-v2/nma-pro-v8.0.html?empty=1');
+  await page.waitForFunction(() => typeof BenchmarkDatasets !== 'undefined' && typeof Plotly !== 'undefined');
+  const r = await page.evaluate(star => ({
+    q: QDecompositionNMA.analyze(star, { reference: 'P', effectMeasure: 'OR', estimator: 'REML', smallStudyCorrection: 'none' }),
+    split: computeDecisionBand({ voteShare: 0.9, weightShare: 0.9, consensusTreatment: 'P' }, { level: 'Low', topDisagreementCount: 1 }, { overall: 'Aligned' }),
+    same: computeDecisionBand({ voteShare: 1, weightShare: 1, consensusTreatment: 'P' }, { level: 'Low', topDisagreementCount: 0 }, { overall: 'Aligned' })
+  }), trials.filter(s => s.treatment1 === 'P').concat(mk([['s9', 'P', 19, 130, 'C', 15, 128]])));
+  expect(r.q.dfBetween).toBe(0);
+  expect(r.q.inconsistencyLevel).toBe('Not testable');
+  expect(r.split.band).toBe('A');
+  expect(r.split.rationale).not.toContain('name the same top treatment');
+  expect(r.split.rationale).toContain('90% of the methods name P');
+  expect(r.same.rationale).toContain('The methods name the same top treatment (P)');
+});
