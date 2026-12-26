@@ -192,7 +192,13 @@
 
     var state = load() || { studies: [] };
 
-    function load() { try { var p = JSON.parse(localStorage.getItem(KEY)); if (p && Array.isArray(p.studies)) return p; } catch (e) {} return null; }
+    function load() { try { var p = JSON.parse(localStorage.getItem(KEY)); if (p && Array.isArray(p.studies)) { p.studies.forEach(rename26); return p; } } catch (e) {} return null; }
+    // Work saved before the appropriate-analysis question had its RoB 2 number, 2.6, keeps its answer.
+    function rename26(st) {
+      [st && st.answers, st && st.suggestion && st.suggestion.answers].forEach(function (a) {
+        if (a && a.D2 && "2.5" in a.D2) { if (!("2.6" in a.D2)) a.D2["2.6"] = a.D2["2.5"]; delete a.D2["2.5"]; }
+      });
+    }
     // save(): storage can be denied or full; the work stays on the page, but the user must be told it
     // will not survive a reload (once per failure streak, not on every edit).
     var _saveWarned = false;
