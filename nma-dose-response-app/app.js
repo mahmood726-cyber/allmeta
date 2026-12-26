@@ -11029,6 +11029,25 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   }
 
 
+  /**
+   * Apply zoom/pan transformation to canvas context
+   * @param {CanvasRenderingContext2D} ctx - Canvas context
+   * @param {string} chartId - Chart identifier
+   * @param {number} width - Canvas width
+   * @param {number} height - Canvas height
+   */
+  function applyChartTransform(ctx, chartId, width, height) {
+    const chartState = state.charts[chartId];
+    if (!chartState) return;
+
+    const centerX = width / 2;
+    const centerY = height / 2;
+
+    ctx.translate(centerX, centerY);
+    ctx.scale(chartState.zoom, chartState.zoom);
+    ctx.translate(-centerX + chartState.panX, -centerY + chartState.panY);
+  }
+
   // Update diagnostics plot based on selection
   function updateDiagnosticsPlot(stats) {
     if (!dom.diagnosticsChart) return;
@@ -12082,14 +12101,18 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
   function handleTooltip(event) {
     const rect = dom.doseChart.getBoundingClientRect();
+    // hoverPoints are kept in unzoomed chart coordinates; map them the way applyChartTransform draws them.
+    const { zoom, panX, panY } = state.charts.doseChart;
+    const toScreenX = px => rect.width / 2 + zoom * (px - rect.width / 2 + panX);
+    const toScreenY = py => rect.height / 2 + zoom * (py - rect.height / 2 + panY);
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
     let nearest = null;
     let distance = 999;
 
     state.hoverPoints.forEach(point => {
-      const dx = point.x - x;
-      const dy = point.y - y;
+      const dx = toScreenX(point.x) - x;
+      const dy = toScreenY(point.y) - y;
       const dist = Math.sqrt(dx * dx + dy * dy);
       if (dist < distance) {
         distance = dist;
@@ -12099,7 +12122,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (nearest && distance < 12) {
       dom.doseTooltip.style.opacity = "1";
-      dom.doseTooltip.style.transform = `translate(${nearest.x + 12}px, ${nearest.y - 12}px)`;
+      dom.doseTooltip.style.transform = `translate(${toScreenX(nearest.x) + 12}px, ${toScreenY(nearest.y) - 12}px)`;
       const base = `${nearest.treatment} | dose ${formatNumber(nearest.dose)}`;
       if (state.relativeMode) {
         dom.doseTooltip.textContent = `${base} | rel ${formatNumber(nearest.value)} | abs ${formatNumber(nearest.effect)}`;
@@ -14407,25 +14430,6 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // =========================================================================
     // CHART ZOOM/PAN CONTROLS
     // =========================================================================
-
-    /**
-     * Apply zoom/pan transformation to canvas context
-     * @param {CanvasRenderingContext2D} ctx - Canvas context
-     * @param {string} chartId - Chart identifier
-     * @param {number} width - Canvas width
-     * @param {number} height - Canvas height
-     */
-    function applyChartTransform(ctx, chartId, width, height) {
-      const chartState = state.charts[chartId];
-      if (!chartState) return;
-
-      const centerX = width / 2;
-      const centerY = height / 2;
-
-      ctx.translate(centerX, centerY);
-      ctx.scale(chartState.zoom, chartState.zoom);
-      ctx.translate(-centerX + chartState.panX, -centerY + chartState.panY);
-    }
 
     /**
      * Reset chart zoom/pan to default
