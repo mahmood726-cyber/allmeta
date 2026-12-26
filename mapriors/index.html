@@ -312,9 +312,9 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
     <div class="example-dropdown">
       <button onclick="toggleExampleDropdown()" aria-haspopup="true" aria-expanded="false" id="exampleDropdownBtn" aria-label="Load example dataset">Load Example &#9662;</button>
       <div class="example-dropdown-content" id="exampleDropdown" role="menu" aria-labelledby="exampleDropdownBtn">
-        <button role="menuitem" onclick="loadExample('crohns');hideExampleDropdown()">Crohn's Disease Placebo Rates (Binary)</button>
-        <button role="menuitem" onclick="loadExample('uc');hideExampleDropdown()">Ulcerative Colitis CDAI Scores (Continuous)</button>
-        <button role="menuitem" onclick="loadExample('onco');hideExampleDropdown()">Oncology ORR Historical Controls (Binary)</button>
+        <button role="menuitem" onclick="loadExample('crohns');hideExampleDropdown()">Placebo Rates, made-up data (Binary)</button>
+        <button role="menuitem" onclick="loadExample('uc');hideExampleDropdown()">Symptom Scores, made-up data (Continuous)</button>
+        <button role="menuitem" onclick="loadExample('onco');hideExampleDropdown()">Control Response Rates, made-up data (Binary)</button>
       </div>
     </div>
     <button onclick="exportRCode()">Export R Code</button>
@@ -1165,6 +1165,8 @@ document.addEventListener('keydown', function(e) {
   }
 });
 
+// The examples are made-up counts and scores for trying the page. They carried the names of real trials
+// (KEYNOTE-024, RATIONALE-301, ACT-1 ...) whose published results are different.
 function loadExample(which) {
   const dataset = which ?? 'crohns';
   if (dataset === 'crohns') {
@@ -1187,12 +1189,12 @@ function loadExample(which) {
     renderHeader();
     clearAll();
     const data = [
-      { trial: 'ACT-1 (2005)', mean: 5.2, sd: 2.1, n: 121 },
-      { trial: 'ACT-2 (2005)', mean: 4.8, sd: 2.3, n: 123 },
-      { trial: 'GEMINI 1 (2013)', mean: 5.5, sd: 1.9, n: 149 },
-      { trial: 'OCTAVE 1 (2018)', mean: 5.1, sd: 2.0, n: 112 },
-      { trial: 'UNIFI (2019)', mean: 4.9, sd: 2.2, n: 189 },
-      { trial: 'ELEVATE (2022)', mean: 5.3, sd: 1.8, n: 158 },
+      { trial: 'Made-up trial 1', mean: 5.2, sd: 2.1, n: 121 },
+      { trial: 'Made-up trial 2', mean: 4.8, sd: 2.3, n: 123 },
+      { trial: 'Made-up trial 3', mean: 5.5, sd: 1.9, n: 149 },
+      { trial: 'Made-up trial 4', mean: 5.1, sd: 2.0, n: 112 },
+      { trial: 'Made-up trial 5', mean: 4.9, sd: 2.2, n: 189 },
+      { trial: 'Made-up trial 6', mean: 5.3, sd: 1.8, n: 158 },
     ];
     for (const d of data) addRow(d);
   } else if (dataset === 'onco') {
@@ -1200,11 +1202,11 @@ function loadExample(which) {
     renderHeader();
     clearAll();
     const data = [
-      { trial: 'Keynote-024 ctrl (2016)', events: 31, n: 154 },
-      { trial: 'Checkmate-078 ctrl (2018)', events: 18, n: 131 },
-      { trial: 'Impower-110 ctrl (2020)', events: 28, n: 163 },
-      { trial: 'Rationale-301 ctrl (2022)', events: 24, n: 152 },
-      { trial: 'JUPITER-02 ctrl (2021)', events: 21, n: 140 },
+      { trial: 'Made-up trial 1', events: 31, n: 154 },
+      { trial: 'Made-up trial 2', events: 18, n: 131 },
+      { trial: 'Made-up trial 3', events: 28, n: 163 },
+      { trial: 'Made-up trial 4', events: 24, n: 152 },
+      { trial: 'Made-up trial 5', events: 21, n: 140 },
     ];
     for (const d of data) addRow(d);
   }
@@ -3986,52 +3988,6 @@ renderResultsAll = function() {
   announce('MAP prior derivation complete. ' + mapResult.k + ' studies analyzed. ESS is ' + mapResult.ess_robust.toFixed(1) + ' patients.');
 };
 
-// ============================================================
-// FEATURE: Example Datasets — Auto-load on first visit
-// ============================================================
-const DEMO_DATASETS = {
-  crohns: {
-    label: "Crohn's Disease Placebo Rates (Binary)",
-    type: 'binary',
-    description: 'Historical placebo arm response rates from Crohn\'s disease clinical trials. Based on Neuenschwander et al. (2010).',
-    data: [
-      { trial: 'Study A (2002)', events: 15, n: 80 },
-      { trial: 'Study B (2004)', events: 22, n: 120 },
-      { trial: 'Study C (2005)', events: 18, n: 95 },
-      { trial: 'Study D (2007)', events: 25, n: 150 },
-      { trial: 'Study E (2008)', events: 12, n: 70 },
-      { trial: 'Study F (2010)', events: 30, n: 175 },
-      { trial: 'Study G (2011)', events: 20, n: 110 },
-      { trial: 'Study H (2013)', events: 28, n: 160 },
-    ]
-  },
-  uc: {
-    label: 'Ulcerative Colitis CDAI Scores (Continuous)',
-    type: 'continuous',
-    description: 'Historical control arm CDAI score improvements from UC clinical trials.',
-    data: [
-      { trial: 'ACT-1 (2005)', mean: 5.2, sd: 2.1, n: 121 },
-      { trial: 'ACT-2 (2005)', mean: 4.8, sd: 2.3, n: 123 },
-      { trial: 'GEMINI 1 (2013)', mean: 5.5, sd: 1.9, n: 149 },
-      { trial: 'OCTAVE 1 (2018)', mean: 5.1, sd: 2.0, n: 112 },
-      { trial: 'UNIFI (2019)', mean: 4.9, sd: 2.2, n: 189 },
-      { trial: 'ELEVATE (2022)', mean: 5.3, sd: 1.8, n: 158 },
-    ]
-  },
-  onco: {
-    label: 'Oncology ORR Historical Controls (Binary)',
-    type: 'binary',
-    description: 'Historical control arm objective response rates from lung cancer immunotherapy trials.',
-    data: [
-      { trial: 'Keynote-024 ctrl (2016)', events: 31, n: 154 },
-      { trial: 'Checkmate-078 ctrl (2018)', events: 18, n: 131 },
-      { trial: 'Impower-110 ctrl (2020)', events: 28, n: 163 },
-      { trial: 'Rationale-301 ctrl (2022)', events: 24, n: 152 },
-      { trial: 'JUPITER-02 ctrl (2021)', events: 21, n: 140 },
-    ]
-  }
-};
-
 // ---- Auto-load demo and auto-derive on first page load ----
 // ============================================================
 // NEW FEATURES: JSON Import, Drag-Drop, PNG Export, Tutorial,
@@ -4249,7 +4205,7 @@ function autoLoadDemo() {
   setTimeout(function() {
     if (studies.length >= 2) {
       runMAP();
-      announce("Demo data loaded: Crohn's disease placebo rates with 8 studies. MAP prior derived automatically.");
+      announce("Made-up demo data loaded: placebo rates of 8 studies. MAP prior derived automatically.");
     }
   }, 100);
 }
