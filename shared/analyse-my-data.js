@@ -58,7 +58,7 @@
     sd1: R("sd1|sd1i|sdt|" + T + "sd|sd" + T + "|sdtreatment|sdintervention"),
     m0: R("m0|m2|m2i|mean0|mean2|meanc|" + C + "mean|mean" + C + "|meancontrol"),
     sd0: R("sd0|sd2|sd2i|sdc|" + C + "sd|sd" + C + "|sdcontrol"),
-    est: R("yi|est|estimate|effect|effectsize|es|logor|logrr|loghr|lnor|lnrr|lnhr|smd|md|g|d|hedgesg|cohensd|logratio|lnratio|coef|beta|diff|meandifference|rd|or|rr|hr|oddsratio|riskratio|hazardratio|ratio"),
+    est: R("yi|est|estimate|effect|effectsize|logor|logrr|loghr|lnor|lnrr|lnhr|hedgesg|cohensd|oddsratio|riskratio|hazardratio|meandifference|logratio|lnratio|smd|md|es|coef|beta|diff|rd|or|rr|hr|ratio|g|d"),
     se: R("se|sei|sey|stderr|stderror|standarderror|selogor|selogrr|seloghr|sdlog"),
     vi: R("vi|var|variance|vari"),
     lo: R("lo|lci|lcl|lower|ll|cilo|cil|cilower|lowerci|lowerlimit|ci95lo|cilow|lb|lcl95|lower95"),
@@ -72,16 +72,56 @@
     events: R("events?|cases?|x|count|numevents|nevents|ev|positives?"), total: R("total|n|ntotal|size|sample|samplesize|denominator|npop|participants"),
     mean: R("mean|m|avg|average"), sd: R("sd|stdev|std|standarddeviation")
   };
+  // For the effect, standard error and variance roles the most specific name wins, not the leftmost column:
+  // "study, g, yi, sei" (g a subgroup code) used to pool g as the effect and ignore yi. The names of a role are
+  // tried in the order they are written in ROLE; other columns that match the same role are kept in
+  // map._also[role] so that detect() can say they were not used.
+  var RANKED = { est: 1, se: 1, vi: 1 };
+  function rankOf(role, name) { var list = ROLE[role].source.replace(/^\^\(|\)\$$/g, "").split("|"); var k = list.indexOf(name); return k < 0 ? list.length : k; }
   function mapColumns(headers) {
-    var map = {}, used = {};
+    var map = {}, used = {}, also = {};
     var order = ["label", "year", "tp", "fp", "fn", "tn", "dose", "treat", "ev1", "n1", "ev0", "n0", "m1", "sd1", "m0", "sd0", "est", "se", "vi", "lo", "hi", "r", "mean", "sd", "events", "total", "n"];
     order.forEach(function (role) {
+      var cands = [];
       for (var i = 0; i < headers.length; i++) {
         if (used[i]) continue;
-        if (ROLE[role].test(norm(headers[i]))) { map[role] = i; used[i] = true; return; }
+        if (ROLE[role].test(norm(headers[i]))) { if (!RANKED[role]) { map[role] = i; used[i] = true; return; } cands.push(i); }
       }
+      if (!cands.length) return;
+      var best = cands[0];
+      cands.forEach(function (i) { if (rankOf(role, norm(headers[i])) < rankOf(role, norm(headers[best]))) best = i; });
+      map[role] = best; used[best] = true;
+      if (cands.length > 1) also[role] = cands.filter(function (i) { return i !== best; });
     });
+    // a column that matched the standard-error or variance role but lost to a better name stays unused
+    // (it must not be picked up by a later role such as sd or n)
+    Object.keys(also).forEach(function (role) { also[role].forEach(function (i) { used[i] = true; }); });
+    Object.defineProperty(map, "_also", { value: also, enumerable: false });
     return map;
+  }
+  var RATIO_NAME = /^(or|rr|hr|oddsratio|riskratio|hazardratio|ratio|irr|rateratio)$/;
+  // Several columns can be the effect. The name decides first, but the cells must agree with it: a text column
+  // ("effect" = "death") cannot be the effect, and with confidence limits the effect is the column the limits belong to
+  // ("HR, lower, upper, logHR": the limits are for HR, although logHR is the more specific name). A column belongs to
+  // the limits when it lies near their middle, on the log scale for a ratio name.
+  function chooseEffect(m, table) {
+    var also = m._also && m._also.est; if (!also) return;
+    var limits = m.lo !== undefined && m.hi !== undefined && m.se === undefined;
+    function fit(i) { // median distance from the middle of the limits, in half-widths; 0 without limits; Infinity = unusable
+      var log = RATIO_NAME.test(norm(table.headers[i])), d = [], n = 0;
+      table.rows.forEach(function (r) {
+        var e = num(r[i]); if (isNaN(e)) return; n++;
+        if (!limits) return;
+        var l = num(r[m.lo]), h = num(r[m.hi]); if (isNaN(l) || isNaN(h) || !(h > l)) return;
+        if (log) { e = Math.log(e); l = Math.log(l); h = Math.log(h); }
+        var x = Math.abs(e - (l + h) / 2) / ((h - l) / 2); d.push(isFinite(x) ? x : Infinity);
+      });
+      return !n ? Infinity : d.length ? median(d) : 0;
+    }
+    var all = [m.est].concat(also).sort(function (a, b) { return rankOf("est", norm(table.headers[a])) - rankOf("est", norm(table.headers[b])); });
+    var fits = all.map(fit), best = 0;
+    if (!(fits[0] <= 0.25)) fits.forEach(function (x, j) { if (x < fits[best]) best = j; });
+    m.est = all[best]; m._also.est = all.filter(function (i) { return i !== m.est; });
   }
   function has(m) { for (var i = 1; i < arguments.length; i++) if (m[arguments[i]] === undefined) return false; return true; }
 
@@ -89,6 +129,7 @@
   function detect(table) {
     var m = mapColumns(table.headers), reasons = [], type = null, conf = "high";
     if (m.r !== undefined && m.n === undefined && m.total !== undefined) { m.n = m.total; delete m.total; }
+    chooseEffect(m, table);
     function fin(t, why, c) { return { type: t, mapping: m, confidence: c || conf, reasons: why, headers: table.headers }; }
     if (has(m, "tp", "fp", "fn", "tn")) return fin("dta", ["Columns TP, FP, FN, TN found: diagnostic accuracy 2x2 tables."]);
     var labelsRepeat = false;
@@ -101,8 +142,20 @@
     if (has(m, "m1", "sd1", "n1", "m0", "sd0", "n0")) return fin("continuous", ["Mean, SD and n for two arms: continuous outcome, two groups."]);
     if (has(m, "m1", "sd1", "m0", "sd0") && m.n !== undefined) { m.n1 = m.n; return fin("continuous", ["Mean and SD for two arms plus one n column; the n column is used for both arms - check this.", ], "medium"); }
     if (has(m, "r", "n") && !has(m, "est")) return fin("correlation", ["A correlation column (" + table.headers[m.r] + ") with sample sizes: correlation meta-analysis."]);
-    if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval."]);
-    if (has(m, "est", "se") || (has(m, "est", "vi"))) return fin("effect-se", ["An effect size with its standard error or variance: generic inverse-variance meta-analysis."]);
+    // Columns that also carry an effect / SE / variance name but were not chosen are named, never dropped silently.
+    function notUsed(roles, what) {
+      var out = [], also = m._also || {};
+      roles.forEach(function (role) { (also[role] || []).forEach(function (i) { out.push(table.headers[i]); }); });
+      return out.length ? ["Column" + (out.length > 1 ? "s " : " ") + out.join(", ") + (out.length > 1 ? " also look like " : " also looks like ") + what + " and " + (out.length > 1 ? "are" : "is") + " not used. Rename or remove " + (out.length > 1 ? "them" : "it") + " if that is wrong."] : [];
+    }
+    if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval."].concat(notUsed(["est"], "an effect size")));
+    if (has(m, "est", "se") || (has(m, "est", "vi"))) {
+      var why = ["An effect size with its standard error or variance: generic inverse-variance meta-analysis.",
+        "Effect column: " + table.headers[m.est] + "; " + (m.se !== undefined ? "standard error column: " + table.headers[m.se] : "variance column: " + table.headers[m.vi]) + "."];
+      why = why.concat(notUsed(["est"], "an effect size"), notUsed(m.se !== undefined ? ["se"] : ["vi"], m.se !== undefined ? "a standard error" : "a variance"));
+      if (m.se !== undefined && m.vi !== undefined) why.push("Column " + table.headers[m.vi] + " (a variance) is not used, because a standard error column is present.");
+      return fin("effect-se", why);
+    }
     if (has(m, "events", "total") && !has(m, "treat")) return fin("proportion", ["Events out of a total in one group: pooling proportions."], "medium");
     return { type: null, mapping: m, confidence: "none", reasons: ["Could not tell what kind of data this is. Expected columns such as events1, n1, events0, n0 (binary), mean/sd/n per arm (continuous), yi and sei (effect and standard error), r and n (correlations), or TP/FP/FN/TN (diagnostic accuracy). Found: " + table.headers.join(", ")], headers: table.headers };
   }
@@ -240,7 +293,7 @@
         if (!isFinite(x) || !isFinite(nt) || x < 0 || x > nt || nt <= 0) ok = false; else { var y0 = x, y1 = nt - x; if (y0 === 0 || y1 === 0) { y0 += .5; y1 += .5; } yi = Math.log(y0 / y1); vi = 1 / y0 + 1 / y1; }
       } else if (type === "effect-se" || type === "effect-ci") {
         var est = g(r, "est"), hdr = norm(table.headers[m.est]);
-        var ratio = /^(or|rr|hr|oddsratio|riskratio|hazardratio|ratio|irr|rateratio)$/.test(hdr);
+        var ratio = RATIO_NAME.test(hdr);
         var isLog = /^(log|ln)/.test(hdr);
         measure = opts.measure || (ratio ? (/^(or|oddsratio)$/.test(hdr) ? "OR" : /^(rr|riskratio)$/.test(hdr) ? "RR" : /^(hr|hazardratio)$/.test(hdr) ? "HR" : "ratio") : isLog ? "ratio" : "effect"); scale = (ratio || isLog) ? "log" : "identity";
         if (type === "effect-se") {
