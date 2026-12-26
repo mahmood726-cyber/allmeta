@@ -1,0 +1,110 @@
+{
+ "reg_case1": {
+  "ok": true,
+  "published": {
+   "mu": -10.368030816110483,
+   "se": 0.9596920062754045,
+   "ciLo": -12.248992586177712,
+   "ciHi": -8.487069046043255,
+   "tau2": 5.078938957399604,
+   "i2": 95.58957970190919,
+   "k": 6,
+   "piLo": -16.664617214945277,
+   "piHi": -4.07144441727569
+  },
+  "complete": {
+   "mu": -10.40964927895178,
+   "se": 0.81061273444968,
+   "ciLo": -11.998421045163566,
+   "ciHi": -8.820877512739996,
+   "tau2": 4.150424572994591,
+   "i2": 94.26561694576297,
+   "k": 7,
+   "piLo": -15.774760936183855,
+   "piHi": -5.044537621719707
+  },
+  "measuredShift": -0.04161846284129744,
+  "meaningfulShift": false,
+  "hasGhostData": true,
+  "egger": {
+   "intercept": 6.881057280401734,
+   "p": 0.016706470517480893,
+   "k": 6
+  },
+  "eggerAsymmetry": true,
+  "classification": "spurious-asymmetry",
+  "verdict": "Egger flags funnel asymmetry (p=0.017) on the published set \u2014 but the registry OBSERVES the ghost trial(s), whose pooled contribution is negligible (shift -0.04, within published precision). The asymmetry is small-study HETEROGENEITY, not suppression: a trim-and-fill correction here would be SPURIOUS. The registry prevents a wrong 'correction'."
+ },
+ "reg_case2": {
+  "ok": true,
+  "published": {
+   "mu": 0.2043903560909127,
+   "se": 0.047104473848998345,
+   "ciLo": 0.11206728376173541,
+   "ciHi": 0.29671342842008996,
+   "tau2": 0.015632783581471056,
+   "i2": 25.01806259592953,
+   "k": 32,
+   "piLo": -0.06810890525962857,
+   "piHi": 0.476889617441454
+  },
+  "complete": {
+   "mu": 0.2091708753457665,
+   "se": 0.04518173953110616,
+   "ciLo": 0.12061629303453529,
+   "ciHi": 0.2977254576569977,
+   "tau2": 0.012876716804548747,
+   "i2": 19.446027791868236,
+   "k": 37,
+   "piLo": -0.038539918132777046,
+   "piHi": 0.45688166882431
+  },
+  "measuredShift": 0.004780519254853816,
+  "meaningfulShift": false,
+  "hasGhostData": true,
+  "egger": {
+   "intercept": 0.955766176280458,
+   "p": 0.05157865449270603,
+   "k": 32
+  },
+  "eggerAsymmetry": true,
+  "classification": "spurious-asymmetry",
+  "verdict": "Egger flags funnel asymmetry (p=0.052) on the published set \u2014 but the registry OBSERVES the ghost trial(s), whose pooled contribution is negligible (shift +0.00, within published precision). The asymmetry is small-study HETEROGENEITY, not suppression: a trim-and-fill correction here would be SPURIOUS. The registry prevents a wrong 'correction'."
+ },
+ "reg_case3": {
+  "ok": true,
+  "published": {
+   "mu": -0.8872606937657691,
+   "se": 0.1931890667914984,
+   "ciLo": -1.2659043071892748,
+   "ciHi": -0.5086170803422634,
+   "tau2": 0.27415944598566666,
+   "i2": 91.23125968975418,
+   "k": 10,
+   "piLo": -2.1497824652921333,
+   "piHi": 0.37526107776059503
+  },
+  "complete": {
+   "mu": -0.714968153493444,
+   "se": 0.1808921915376234,
+   "ciLo": -1.0695103342775423,
+   "ciHi": -0.36042597270934584,
+   "tau2": 0.31806845220502356,
+   "i2": 92.33033795415324,
+   "k": 13,
+   "piLo": -2.0054259229280893,
+   "piHi": 0.5754896159412015
+  },
+  "measuredShift": 0.1722925402723251,
+  "meaningfulShift": false,
+  "hasGhostData": true,
+  "egger": {
+   "intercept": -3.142664196991465,
+   "p": 0.11954776588855553,
+   "k": 10
+  },
+  "eggerAsymmetry": false,
+  "classification": "no-bias",
+  "verdict": "No meaningful reporting bias: the observed ghost trial(s) barely move the pool (shift +0.17) and Egger shows no asymmetry (p=0.120)."
+ }
+}
