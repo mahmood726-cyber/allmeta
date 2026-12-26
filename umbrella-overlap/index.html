@@ -40,6 +40,8 @@
     .verdict{padding:.55rem .8rem;border-radius:6px;font-size:.85rem;margin-bottom:.5rem}
     table{border-collapse:collapse;font-size:.78rem;margin-top:.3rem} td,th{padding:.25rem .45rem;text-align:center;border:1px solid var(--border)}
     #matrix{overflow:auto;max-width:100%}
+    .scroll{overflow:auto;max-width:100%} .scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .layout>*{min-width:0} #pool-out table{min-width:34rem} #f-effects,#f-est{min-height:5rem}
     #matrix:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     th{color:var(--muted);font-size:.66rem}
     .assum{background:var(--warn-soft);border-left:3px solid var(--warn);padding:.6rem .8rem;border-radius:4px;font-size:.82rem}
@@ -56,6 +58,8 @@
   <script src="umbrella-r.js"></script>
   <script src="matrix-view.js"></script>
   <script src="results-export.js"></script>
+  <script src="../shared/overlap-pooling.js"></script>
+  <script src="pooling-view.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
@@ -80,6 +84,13 @@
         <label for="f-data" id="input-help" class="hint" style="display:block;margin:0 0 .3rem">One review per line: <code>Review label: studyId, studyId, …</code> (study ids: PMIDs, NCTs, DOIs or labels such as <code>Smith 2010</code>, shared across reviews; separate them with commas or semicolons; only if no line uses a comma or semicolon are ids split on spaces).</label>
         <textarea id="f-data" aria-describedby="input-help" aria-label="Reviews and their cited studies"></textarea>
       </section>
+      <section class="panel">
+        <h2>Effects for overlap-aware pooling (optional)</h2>
+        <label for="f-effects" id="effects-help" class="hint" style="display:block;margin:0 0 .3rem">Primary-study effects, one per line: <code>studyId, effect, SE</code> (same ids as above, every study needed). Each review is then pooled from its own studies.</label>
+        <textarea id="f-effects" aria-describedby="effects-help"></textarea>
+        <label for="f-est" id="est-help" class="hint" style="display:block;margin:.6rem 0 .3rem">Or only the reviews' own pooled results, one per review in the same order: <code>Review label: estimate, SE</code> (ignored when study effects are filled in).</label>
+        <textarea id="f-est" aria-describedby="est-help"></textarea>
+      </section>
     </aside>
 
     <section aria-label="Results">
@@ -91,6 +102,10 @@
         <h2>Pairwise shared studies</h2>
         <div id="matrix" tabindex="0" role="region" aria-label="Pairwise shared studies matrix"></div>
       </section>
+      <section class="panel">
+        <h2>Overlap-aware pooling</h2>
+        <div id="pool-out" role="status" aria-live="polite"></div>
+      </section>
       <section class="panel" id="r-panel" hidden>
         <h2>R check</h2>
         <p class="hint" id="r-status" role="status" aria-live="polite"></p>
@@ -98,7 +113,7 @@
       </section>
       <section class="panel">
         <h2>Caveats</h2>
-        <div class="assum"><strong>CCA needs the FULL list of primary studies each review cites</strong> (matched on a consistent id), not just counts — a missed match understates overlap. CCA is for the whole umbrella; per-outcome overlap can differ. High overlap doesn't invalidate the umbrella — it means any quantitative pool across the reviews must use a non-overlapping subset (or a citation-matrix correction), and the narrative should note the shared evidence base.</div>
+        <div class="assum"><strong>CCA needs the FULL list of primary studies each review cites</strong> (matched on a consistent id), not just counts — a missed match understates overlap. CCA is for the whole umbrella; per-outcome overlap can differ. Overlap-aware pooling is fixed-effect only, and its "equal-weight approximation" (used when only review-level estimates are available) can still be too narrow when many reviews overlap heavily; see validation/b9-overlap-pooling/RESULTS.md. High overlap doesn't invalidate the umbrella — it means any quantitative pool across the reviews must use a non-overlapping subset (or a citation-matrix correction), and the narrative should note the shared evidence base.</div>
       </section>
     </section>
   </main>
@@ -118,7 +133,21 @@
     function parse(text) { return window.AlmUmbrellaOverlap.parseReviews(text); }
     function grooveClass(g) { return "g-" + (g === "Very High" ? "Very" : g); }
 
-    function run() { compute(); syncR(); }
+    function run() { compute(); syncR(); pool(); }
+    // Naive vs overlap-adjusted pooling of the reviews' estimates (shared/overlap-pooling.js).
+    function pool() {
+      var host = $("pool-out"), r = window.__lastUmbrella;
+      window.__lastPooling = null;
+      if (!r || !r.ok) { host.innerHTML = window.AlmPoolingView.render(null); return; }
+      var OP = window.AlmOverlapPooling, notes = [], reviews = parse($("f-data").value), input = { reviews: reviews };
+      if ($("f-effects").value.trim()) {
+        var pe = OP.parseEffects($("f-effects").value); notes = pe.errors; input.effects = pe.effects;
+        if (!Object.keys(pe.effects).length) { host.innerHTML = window.AlmPoolingView.render({ ok: false, error: "No usable study effect lines." }, notes); return; }
+      } else if ($("f-est").value.trim()) input.estimates = OP.parseEstimates($("f-est").value);
+      else { host.innerHTML = window.AlmPoolingView.render(null); return; }
+      var a = OP.analyse(input); window.__lastPooling = a;
+      host.innerHTML = window.AlmPoolingView.render(a, notes);
+    }
     function compute() {
       window.__lastUmbrella = null;
       var revs = parse($("f-data").value);
@@ -142,6 +171,8 @@
         + "Review B (2021): 103, 104, 105, 106, 107\n"
         + "Review C (2022): 104, 105, 106, 108\n"
         + "Review D (2023): 105, 106, 107, 108, 109, 110";
+      $("f-effects").value = "# study id, effect (e.g. log odds ratio), SE\n101, -0.30, 0.20\n102, -0.10, 0.25\n103, -0.45, 0.15\n104, -0.25, 0.18\n105, -0.35, 0.12\n106, -0.20, 0.22\n107, -0.05, 0.30\n108, -0.40, 0.16\n109, -0.15, 0.28\n110, -0.30, 0.24";
+      $("f-est").value = "";
       run();
       toast("Example loaded — 4 overlapping reviews; CCA quantifies the double-counting.");
     }
@@ -187,6 +218,8 @@
     $("btn-run").addEventListener("click", run);
     $("btn-example").addEventListener("click", loadExample);
     $("f-data").addEventListener("input", run);
+    $("f-effects").addEventListener("input", pool);
+    $("f-est").addEventListener("input", pool);
 
     window.__almUmbrellaOverlap = { run: function () { run(); return window.__lastUmbrella || null; } };
   })();
