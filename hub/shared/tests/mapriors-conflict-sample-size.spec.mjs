@@ -44,3 +44,11 @@ test('continuous: predictive SD includes the new trial\'s sampling error', async
   // a very large new sample recovers the comparison with the MAP prior itself (0.027%)
   expect((await check(page, 6.5, 100000000)).tail).toBeCloseTo(0.03, 2);
 });
+test('a negative N is refused and does not leave the earlier verdict on screen', async ({ page }) => {
+  await page.goto('/mapriors/index.html');
+  await quick(page);
+  await check(page, 0.4, 50);
+  await page.fill('#pdcNewN', '-5');
+  await page.click('button[onclick="runPDC()"]');
+  await expect(page.locator('#pdcContent')).toHaveText('Not checked: the new trial needs at least 1 patient.');
+});

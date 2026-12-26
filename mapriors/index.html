@@ -3790,6 +3790,7 @@ function runPDC() {
   if (!isFinite(obsRaw)) return;
 
   const newN = parseInt(document.getElementById('pdcNewN').value) || 50;
+  if (newN < 1) { document.getElementById('pdcContent').textContent = 'Not checked: the new trial needs at least 1 patient.'; return; }
 
   let obs_logit, obs_display;
   if (isBin) {
