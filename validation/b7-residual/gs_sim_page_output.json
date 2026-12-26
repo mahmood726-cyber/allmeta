@@ -1,0 +1,2404 @@
+{
+ "A_obf4_inv": {
+  "inputs": {
+   "sd": "5",
+   "nmax": "60",
+   "alts": "0, 1, 2, 3, 4",
+   "comb": "inverseNormal",
+   "ssr": "0",
+   "cp": "0.8",
+   "smin": "20",
+   "smax": "80",
+   "th1": "",
+   "iter": "1000000",
+   "seed": "20261021"
+  },
+  "design": {
+   "kMax": 4,
+   "informationRates": [
+    0.25,
+    0.5,
+    0.75,
+    1
+   ],
+   "criticalValues": [
+    4.332633646051611,
+    2.9631308419797007,
+    2.359044391859282,
+    2.014090357289571
+   ],
+   "futilityBounds": [
+    "null",
+    "null",
+    "null"
+   ],
+   "method": "inverseNormal"
+  },
+  "settings": {
+   "alternative": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "stDev": 5,
+   "plannedSubjects": [
+    15,
+    30,
+    45,
+    60
+   ],
+   "conditionalPower": "null",
+   "minNumberOfSubjectsPerStage": [
+    "null",
+    20,
+    20,
+    20
+   ],
+   "maxNumberOfSubjectsPerStage": [
+    "null",
+    80,
+    80,
+    80
+   ],
+   "thetaH1": "null",
+   "maxNumberOfIterations": 1000000,
+   "seed": 20261021
+  },
+  "rows": [
+   {
+    "iterations": [
+     1000000,
+     999994,
+     998469,
+     990430
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     6e-06,
+     0.001525,
+     0.008039,
+     0.01544
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.030518435770118993,
+     0.03941277221365683,
+     0.04603537406946515
+    ],
+    "overallReject": 0.025009999999999998,
+    "futilityStop": 0,
+    "earlyStop": 0.009569999999999999,
+    "expectedNumberOfSubjects": 59.833395,
+    "sdNumberOfSubjects": 1.7792332448686528,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      6,
+      1525,
+      8039,
+      15440
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 25010,
+     "futilityStop": 0
+    },
+    "alternative": 0
+   },
+   {
+    "iterations": [
+     1000000,
+     999960,
+     991993,
+     952887
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     4e-05,
+     0.007967,
+     0.039106,
+     0.068753
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.06356212487041467,
+     0.09953980308295403,
+     0.12259649177631202
+    ],
+    "overallReject": 0.115866,
+    "futilityStop": 0,
+    "earlyStop": 0.047113,
+    "expectedNumberOfSubjects": 59.1726,
+    "sdNumberOfSubjects": 3.919894718684977,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      40,
+      7967,
+      39106,
+      68753
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 115866,
+     "futilityStop": 0
+    },
+    "alternative": 1
+   },
+   {
+    "iterations": [
+     1000000,
+     999779,
+     968872,
+     842368
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     0.000221,
+     0.030907,
+     0.126504,
+     0.176499
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.11872550206749605,
+     0.20149492319456935,
+     0.24014593625143948
+    ],
+    "overallReject": 0.33413099999999996,
+    "futilityStop": 0,
+    "earlyStop": 0.157632,
+    "expectedNumberOfSubjects": 57.165285,
+    "sdNumberOfSubjects": 6.97794128382003,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      221,
+      30907,
+      126504,
+      176499
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 334131,
+     "futilityStop": 0
+    },
+    "alternative": 2
+   },
+   {
+    "iterations": [
+     1000000,
+     999226,
+     906698,
+     632291
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     0.000774,
+     0.092528,
+     0.274407,
+     0.264863
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.2014455137440277,
+     0.33736345720137306,
+     0.37220557053967784
+    ],
+    "overallReject": 0.632572,
+    "futilityStop": 0,
+    "earlyStop": 0.367709,
+    "expectedNumberOfSubjects": 53.073225,
+    "sdNumberOfSubjects": 9.929955271973105,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      774,
+      92528,
+      274407,
+      264863
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 632572,
+     "futilityStop": 0
+    },
+    "alternative": 3
+   },
+   {
+    "iterations": [
+     1000000,
+     997259,
+     781054,
+     369654
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     0.002741,
+     0.216205,
+     0.4114,
+     0.236132
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.31043490561250686,
+     0.4809035288627073,
+     0.4920367167701506
+    ],
+    "overallReject": 0.866478,
+    "futilityStop": 0,
+    "earlyStop": 0.630346,
+    "expectedNumberOfSubjects": 47.219505,
+    "sdNumberOfSubjects": 11.373614285444928,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      2741,
+      216205,
+      411400,
+      236132
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 866478,
+     "futilityStop": 0
+    },
+    "alternative": 4
+   }
+  ],
+  "note": "Simulated 1000000 trials per mean difference (seed 20261021). Monte Carlo standard error of a probability p is about \u221a(p(1\u2212p)/1000000).",
+  "design_inputs": {
+   "alpha": "0.025",
+   "K": "4",
+   "timing": "",
+   "spend": "obf",
+   "param": "",
+   "sided": "1",
+   "fut": "none",
+   "power": "0.9"
+  },
+  "sim_inputs": {
+   "sd": "5",
+   "nmax": "60",
+   "alts": "0, 1, 2, 3, 4",
+   "comb": "inverseNormal",
+   "ssr": "0",
+   "seed": "20261021"
+  }
+ },
+ "B_obf4_inv_seed2": {
+  "inputs": {
+   "sd": "5",
+   "nmax": "60",
+   "alts": "0, 1, 2, 3, 4",
+   "comb": "inverseNormal",
+   "ssr": "0",
+   "cp": "0.8",
+   "smin": "20",
+   "smax": "80",
+   "th1": "",
+   "iter": "1000000",
+   "seed": "12345"
+  },
+  "design": {
+   "kMax": 4,
+   "informationRates": [
+    0.25,
+    0.5,
+    0.75,
+    1
+   ],
+   "criticalValues": [
+    4.332633646051611,
+    2.9631308419797007,
+    2.359044391859282,
+    2.014090357289571
+   ],
+   "futilityBounds": [
+    "null",
+    "null",
+    "null"
+   ],
+   "method": "inverseNormal"
+  },
+  "settings": {
+   "alternative": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "stDev": 5,
+   "plannedSubjects": [
+    15,
+    30,
+    45,
+    60
+   ],
+   "conditionalPower": "null",
+   "minNumberOfSubjectsPerStage": [
+    "null",
+    20,
+    20,
+    20
+   ],
+   "maxNumberOfSubjectsPerStage": [
+    "null",
+    80,
+    80,
+    80
+   ],
+   "thetaH1": "null",
+   "maxNumberOfIterations": 1000000,
+   "seed": 12345
+  },
+  "rows": [
+   {
+    "iterations": [
+     1000000,
+     999989,
+     998483,
+     990306
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     1.1e-05,
+     0.001506,
+     0.008177,
+     0.015586
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.030277350099301832,
+     0.03916803376172689,
+     0.045792713397883225
+    ],
+    "overallReject": 0.025279999999999997,
+    "futilityStop": 0,
+    "earlyStop": 0.009694,
+    "expectedNumberOfSubjects": 59.83167,
+    "sdNumberOfSubjects": 1.7858242355472769,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      11,
+      1506,
+      8177,
+      15586
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 25280,
+     "futilityStop": 0
+    },
+    "alternative": 0
+   },
+   {
+    "iterations": [
+     1000000,
+     999959,
+     992266,
+     952736
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     4.1e-05,
+     0.007693,
+     0.03953,
+     0.068327
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.06327981412774665,
+     0.09928484041589825,
+     0.12221574014749566
+    ],
+    "overallReject": 0.115591,
+    "futilityStop": 0,
+    "earlyStop": 0.047264,
+    "expectedNumberOfSubjects": 59.174415,
+    "sdNumberOfSubjects": 3.901204894282605,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      41,
+      7693,
+      39530,
+      68327
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 115591,
+     "futilityStop": 0
+    },
+    "alternative": 1
+   },
+   {
+    "iterations": [
+     1000000,
+     999828,
+     968976,
+     842633
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     0.000172,
+     0.030852,
+     0.126343,
+     0.176412
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.11855230050095064,
+     0.20142246570722308,
+     0.24010726950714836
+    ],
+    "overallReject": 0.33377900000000005,
+    "futilityStop": 0,
+    "earlyStop": 0.157367,
+    "expectedNumberOfSubjects": 57.171555,
+    "sdNumberOfSubjects": 6.967224872515426,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      172,
+      30852,
+      126343,
+      176412
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 333779,
+     "futilityStop": 0
+    },
+    "alternative": 2
+   },
+   {
+    "iterations": [
+     1000000,
+     999252,
+     906561,
+     632109
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     0.000748,
+     0.092691,
+     0.274452,
+     0.264408
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.20149150546917838,
+     0.33703688682291755,
+     0.37198812746476656
+    ],
+    "overallReject": 0.6322989999999999,
+    "futilityStop": 0,
+    "earlyStop": 0.36789099999999997,
+    "expectedNumberOfSubjects": 53.06883,
+    "sdNumberOfSubjects": 9.932133762610176,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      748,
+      92691,
+      274452,
+      264408
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 632299,
+     "futilityStop": 0
+    },
+    "alternative": 3
+   },
+   {
+    "iterations": [
+     1000000,
+     997341,
+     779517,
+     369288
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     0.002659,
+     0.217824,
+     0.410229,
+     0.235964
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.3111028511866833,
+     0.48122774146850694,
+     0.49234711287294963
+    ],
+    "overallReject": 0.866676,
+    "futilityStop": 0,
+    "earlyStop": 0.6307119999999999,
+    "expectedNumberOfSubjects": 47.19219,
+    "sdNumberOfSubjects": 11.38805219041574,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      2659,
+      217824,
+      410229,
+      235964
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 866676,
+     "futilityStop": 0
+    },
+    "alternative": 4
+   }
+  ],
+  "note": "Simulated 1000000 trials per mean difference (seed 12345). Monte Carlo standard error of a probability p is about \u221a(p(1\u2212p)/1000000).",
+  "design_inputs": {
+   "alpha": "0.025",
+   "K": "4",
+   "timing": "",
+   "spend": "obf",
+   "param": "",
+   "sided": "1",
+   "fut": "none",
+   "power": "0.9"
+  },
+  "sim_inputs": {
+   "sd": "5",
+   "nmax": "60",
+   "alts": "0, 1, 2, 3, 4",
+   "comb": "inverseNormal",
+   "ssr": "0",
+   "seed": "12345"
+  }
+ },
+ "C_obf4_gs": {
+  "inputs": {
+   "sd": "5",
+   "nmax": "60",
+   "alts": "0, 1, 2, 3, 4",
+   "comb": "groupSequential",
+   "ssr": "0",
+   "cp": "0.8",
+   "smin": "20",
+   "smax": "80",
+   "th1": "",
+   "iter": "1000000",
+   "seed": "777"
+  },
+  "design": {
+   "kMax": 4,
+   "informationRates": [
+    0.25,
+    0.5,
+    0.75,
+    1
+   ],
+   "criticalValues": [
+    4.332633646051611,
+    2.9631308419797007,
+    2.359044391859282,
+    2.014090357289571
+   ],
+   "futilityBounds": [
+    "null",
+    "null",
+    "null"
+   ],
+   "method": "groupSequential"
+  },
+  "settings": {
+   "alternative": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "stDev": 5,
+   "plannedSubjects": [
+    15,
+    30,
+    45,
+    60
+   ],
+   "conditionalPower": "null",
+   "minNumberOfSubjectsPerStage": [
+    "null",
+    20,
+    20,
+    20
+   ],
+   "maxNumberOfSubjectsPerStage": [
+    "null",
+    80,
+    80,
+    80
+   ],
+   "thetaH1": "null",
+   "maxNumberOfIterations": 1000000,
+   "seed": 777
+  },
+  "rows": [
+   {
+    "iterations": [
+     1000000,
+     999995,
+     998470,
+     990250
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     5e-06,
+     0.001525,
+     0.00822,
+     0.015288
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.030450918234730028,
+     0.03911973694264565,
+     0.045799424258915
+    ],
+    "overallReject": 0.025037999999999998,
+    "futilityStop": 0,
+    "earlyStop": 0.00975,
+    "expectedNumberOfSubjects": 59.830725,
+    "sdNumberOfSubjects": 1.78982518080648,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      5,
+      1525,
+      8220,
+      15288
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 25038,
+     "futilityStop": 0
+    },
+    "alternative": 0
+   },
+   {
+    "iterations": [
+     1000000,
+     999948,
+     992234,
+     952833
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     5.2e-05,
+     0.007714,
+     0.039401,
+     0.06876
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.06295117657791555,
+     0.09904272840157274,
+     0.12231971341820198
+    ],
+    "overallReject": 0.115927,
+    "futilityStop": 0,
+    "earlyStop": 0.047167,
+    "expectedNumberOfSubjects": 59.175225,
+    "sdNumberOfSubjects": 3.902933055057643,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      52,
+      7714,
+      39401,
+      68760
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 115927,
+     "futilityStop": 0
+    },
+    "alternative": 1
+   },
+   {
+    "iterations": [
+     1000000,
+     999810,
+     969160,
+     842972
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     0.00019,
+     0.03065,
+     0.126188,
+     0.176111
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.11828182529998582,
+     0.20166150881530862,
+     0.24007184514125543
+    ],
+    "overallReject": 0.33313899999999996,
+    "futilityStop": 0,
+    "earlyStop": 0.157028,
+    "expectedNumberOfSubjects": 57.17913,
+    "sdNumberOfSubjects": 6.95735516183347,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      190,
+      30650,
+      126188,
+      176111
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 333139,
+     "futilityStop": 0
+    },
+    "alternative": 2
+   },
+   {
+    "iterations": [
+     1000000,
+     999254,
+     906739,
+     631716
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     0.000746,
+     0.092515,
+     0.275023,
+     0.26447
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.20129694590876657,
+     0.3371479593931666,
+     0.3716341673383031
+    ],
+    "overallReject": 0.632754,
+    "futilityStop": 0,
+    "earlyStop": 0.368284,
+    "expectedNumberOfSubjects": 53.065635,
+    "sdNumberOfSubjects": 9.928192464682606,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      746,
+      92515,
+      275023,
+      264470
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 632754,
+     "futilityStop": 0
+    },
+    "alternative": 3
+   },
+   {
+    "iterations": [
+     1000000,
+     997387,
+     779253,
+     369065
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     0.002613,
+     0.218134,
+     0.410188,
+     0.235752
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.31082237513164823,
+     0.4811919668492882,
+     0.4920728329390643
+    ],
+    "overallReject": 0.866687,
+    "futilityStop": 0,
+    "earlyStop": 0.630935,
+    "expectedNumberOfSubjects": 47.185575,
+    "sdNumberOfSubjects": 11.388365405721823,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      2613,
+      218134,
+      410188,
+      235752
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 866687,
+     "futilityStop": 0
+    },
+    "alternative": 4
+   }
+  ],
+  "note": "Simulated 1000000 trials per mean difference (seed 777). Monte Carlo standard error of a probability p is about \u221a(p(1\u2212p)/1000000).",
+  "design_inputs": {
+   "alpha": "0.025",
+   "K": "4",
+   "timing": "",
+   "spend": "obf",
+   "param": "",
+   "sided": "1",
+   "fut": "none",
+   "power": "0.9"
+  },
+  "sim_inputs": {
+   "sd": "5",
+   "nmax": "60",
+   "alts": "0, 1, 2, 3, 4",
+   "comb": "groupSequential",
+   "ssr": "0",
+   "seed": "777"
+  }
+ },
+ "D_obf4_fut_inv": {
+  "inputs": {
+   "sd": "5",
+   "nmax": "60",
+   "alts": "0, 1, 2, 3, 4",
+   "comb": "inverseNormal",
+   "ssr": "0",
+   "cp": "0.8",
+   "smin": "20",
+   "smax": "80",
+   "th1": "",
+   "iter": "1000000",
+   "seed": "20261021"
+  },
+  "design": {
+   "kMax": 4,
+   "informationRates": [
+    0.25,
+    0.5,
+    0.75,
+    1
+   ],
+   "criticalValues": [
+    4.332633646051611,
+    2.9631308419797007,
+    2.359044391859282,
+    2.014090357289571
+   ],
+   "futilityBounds": [
+    -1.4026662590303272,
+    0.3248783890881464,
+    1.2911379513606325
+   ],
+   "method": "inverseNormal"
+  },
+  "settings": {
+   "alternative": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "stDev": 5,
+   "plannedSubjects": [
+    15,
+    30,
+    45,
+    60
+   ],
+   "conditionalPower": "null",
+   "minNumberOfSubjectsPerStage": [
+    "null",
+    20,
+    20,
+    20
+   ],
+   "maxNumberOfSubjectsPerStage": [
+    "null",
+    80,
+    80,
+    80
+   ],
+   "thetaH1": "null",
+   "maxNumberOfIterations": 1000000,
+   "seed": 20261021
+  },
+  "rows": [
+   {
+    "iterations": [
+     1000000,
+     920119,
+     370914,
+     84511
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     9e-06,
+     0.001467,
+     0.008132,
+     0.013286
+    ],
+    "futilityPerStage": [
+     0.079872,
+     0.547738,
+     0.278271
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.033073752673518315,
+     0.10565629058333081,
+     0.4399183269428388
+    ],
+    "overallReject": 0.022893999999999998,
+    "futilityStop": 0.9058809999999999,
+    "earlyStop": 0.9154889999999999,
+    "expectedNumberOfSubjects": 35.63316,
+    "sdNumberOfSubjects": 11.257949864688298,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      9,
+      1467,
+      8132,
+      13286
+     ],
+     "futility": [
+      79872,
+      547738,
+      278271
+     ],
+     "overallReject": 22894,
+     "futilityStop": 905881
+    },
+    "alternative": 0
+   },
+   {
+    "iterations": [
+     1000000,
+     962961,
+     578262,
+     210717
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     4.1e-05,
+     0.008043,
+     0.039099,
+     0.059408
+    ],
+    "futilityPerStage": [
+     0.036998,
+     0.376656,
+     0.328446
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.06581702469248008,
+     0.1703683217851853,
+     0.48233510002486046
+    ],
+    "overallReject": 0.106591,
+    "futilityStop": 0.7421,
+    "earlyStop": 0.789283,
+    "expectedNumberOfSubjects": 41.2791,
+    "sdNumberOfSubjects": 12.387847135348286,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      41,
+      8043,
+      39099,
+      59408
+     ],
+     "futility": [
+      36998,
+      376656,
+      328446
+     ],
+     "overallReject": 106591,
+     "futilityStop": 742100
+    },
+    "alternative": 1
+   },
+   {
+    "iterations": [
+     1000000,
+     985175,
+     747730,
+     349515
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     0.000187,
+     0.030834,
+     0.126395,
+     0.155463
+    ],
+    "futilityPerStage": [
+     0.014638,
+     0.206611,
+     0.27182
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.12055972433242056,
+     0.26121289883424603,
+     0.5300039054647252
+    ],
+    "overallReject": 0.312879,
+    "futilityStop": 0.493069,
+    "earlyStop": 0.650485,
+    "expectedNumberOfSubjects": 46.2363,
+    "sdNumberOfSubjects": 11.995007552736519,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      187,
+      30834,
+      126395,
+      155463
+     ],
+     "futility": [
+      14638,
+      206611,
+      271820
+     ],
+     "overallReject": 312879,
+     "futilityStop": 493069
+    },
+    "alternative": 2
+   },
+   {
+    "iterations": [
+     1000000,
+     994123,
+     811772,
+     384162
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     0.000754,
+     0.092431,
+     0.274608,
+     0.236626
+    ],
+    "futilityPerStage": [
+     0.005123,
+     0.08992,
+     0.153002
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.2021990729966892,
+     0.3767069411327124,
+     0.5771678648406229
+    ],
+    "overallReject": 0.604419,
+    "futilityStop": 0.24804500000000002,
+    "earlyStop": 0.6158380000000001,
+    "expectedNumberOfSubjects": 47.850855,
+    "sdNumberOfSubjects": 11.163667649856395,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      754,
+      92431,
+      274608,
+      236626
+     ],
+     "futility": [
+      5123,
+      89920,
+      153002
+     ],
+     "overallReject": 604419,
+     "futilityStop": 248045
+    },
+    "alternative": 3
+   },
+   {
+    "iterations": [
+     1000000,
+     995595,
+     749552,
+     279964
+    ],
+    "sampleSizes": [
+     15,
+     15,
+     15,
+     15
+    ],
+    "rejectPerStage": [
+     0.002774,
+     0.216184,
+     0.411332,
+     0.215037
+    ],
+    "futilityPerStage": [
+     0.001631,
+     0.029859,
+     0.058256
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.3107981150702385,
+     0.5013792658646496,
+     0.6244436687284594
+    ],
+    "overallReject": 0.845327,
+    "futilityStop": 0.08974599999999999,
+    "earlyStop": 0.720036,
+    "expectedNumberOfSubjects": 45.376665,
+    "sdNumberOfSubjects": 11.05324932551942,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      2774,
+      216184,
+      411332,
+      215037
+     ],
+     "futility": [
+      1631,
+      29859,
+      58256
+     ],
+     "overallReject": 845327,
+     "futilityStop": 89746
+    },
+    "alternative": 4
+   }
+  ],
+  "note": "Simulated 1000000 trials per mean difference (seed 20261021). Monte Carlo standard error of a probability p is about \u221a(p(1\u2212p)/1000000).",
+  "design_inputs": {
+   "alpha": "0.025",
+   "K": "4",
+   "timing": "",
+   "spend": "obf",
+   "param": "",
+   "sided": "1",
+   "fut": "obf",
+   "fparam": "",
+   "bind": "0",
+   "power": "0.9"
+  },
+  "sim_inputs": {
+   "sd": "5",
+   "nmax": "60",
+   "alts": "0, 1, 2, 3, 4",
+   "comb": "inverseNormal",
+   "ssr": "0",
+   "seed": "20261021"
+  }
+ },
+ "E_obf3_futHSD_inv": {
+  "inputs": {
+   "sd": "3",
+   "nmax": "120",
+   "alts": "0, 0.5, 1, 1.5",
+   "comb": "inverseNormal",
+   "ssr": "0",
+   "cp": "0.8",
+   "smin": "20",
+   "smax": "80",
+   "th1": "",
+   "iter": "1000000",
+   "seed": "4242"
+  },
+  "design": {
+   "kMax": 3,
+   "informationRates": [
+    0.3,
+    0.6,
+    1
+   ],
+   "criticalValues": [
+    3.9285725426260365,
+    2.6699713954250037,
+    1.9810245742271935
+   ],
+   "futilityBounds": [
+    -0.3709744419671994,
+    0.6835030630566065
+   ],
+   "method": "inverseNormal"
+  },
+  "settings": {
+   "alternative": [
+    0,
+    0.5,
+    1,
+    1.5
+   ],
+   "stDev": 3,
+   "plannedSubjects": [
+    36,
+    72,
+    120
+   ],
+   "conditionalPower": "null",
+   "minNumberOfSubjectsPerStage": [
+    "null",
+    20,
+    20
+   ],
+   "maxNumberOfSubjectsPerStage": [
+    "null",
+    80,
+    80
+   ],
+   "thetaH1": "null",
+   "maxNumberOfIterations": 1000000,
+   "seed": 4242
+  },
+  "rows": [
+   {
+    "iterations": [
+     1000000,
+     644901,
+     230620
+    ],
+    "sampleSizes": [
+     36,
+     36,
+     48
+    ],
+    "rejectPerStage": [
+     4.9e-05,
+     0.003862,
+     0.019548
+    ],
+    "futilityPerStage": [
+     0.35505,
+     0.410419
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.07054968314351126,
+     0.3261433760770522
+    ],
+    "overallReject": 0.023459,
+    "futilityStop": 0.765469,
+    "earlyStop": 0.76938,
+    "expectedNumberOfSubjects": 70.286196,
+    "sdNumberOfSubjects": 31.44233847013024,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      49,
+      3862,
+      19548
+     ],
+     "futility": [
+      355050,
+      410419
+     ],
+     "overallReject": 23459,
+     "futilityStop": 765469
+    },
+    "alternative": 0
+   },
+   {
+    "iterations": [
+     1000000,
+     808631,
+     466179
+    ],
+    "sampleSizes": [
+     36,
+     36,
+     48
+    ],
+    "rejectPerStage": [
+     0.000304,
+     0.024809,
+     0.114016
+    ],
+    "futilityPerStage": [
+     0.191065,
+     0.317643
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.13257530173098084,
+     0.42341283398310103
+    ],
+    "overallReject": 0.139129,
+    "futilityStop": 0.508708,
+    "earlyStop": 0.5338210000000001,
+    "expectedNumberOfSubjects": 87.487308,
+    "sdNumberOfSubjects": 32.89734051786177,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      304,
+      24809,
+      114016
+     ],
+     "futility": [
+      191065,
+      317643
+     ],
+     "overallReject": 139129,
+     "futilityStop": 508708
+    },
+    "alternative": 0.5
+   },
+   {
+    "iterations": [
+     1000000,
+     912817,
+     643434
+    ],
+    "sampleSizes": [
+     36,
+     36,
+     48
+    ],
+    "rejectPerStage": [
+     0.001687,
+     0.102917,
+     0.321022
+    ],
+    "futilityPerStage": [
+     0.085496,
+     0.166466
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.23171694375559437,
+     0.5377180923232862
+    ],
+    "overallReject": 0.42562599999999995,
+    "futilityStop": 0.251962,
+    "earlyStop": 0.356566,
+    "expectedNumberOfSubjects": 99.746244,
+    "sdNumberOfSubjects": 28.733393003617536,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      1687,
+      102917,
+      321022
+     ],
+     "futility": [
+      85496,
+      166466
+     ],
+     "overallReject": 425626,
+     "futilityStop": 251962
+    },
+    "alternative": 1
+   },
+   {
+    "iterations": [
+     1000000,
+     961927,
+     620467
+    ],
+    "sampleSizes": [
+     36,
+     36,
+     48
+    ],
+    "rejectPerStage": [
+     0.007364,
+     0.28433,
+     0.468021
+    ],
+    "futilityPerStage": [
+     0.030709,
+     0.05713
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.37115349841345424,
+     0.6532846035218186
+    ],
+    "overallReject": 0.759715,
+    "futilityStop": 0.087839,
+    "earlyStop": 0.379533,
+    "expectedNumberOfSubjects": 100.411788,
+    "sdNumberOfSubjects": 25.91658832316872,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      7364,
+      284330,
+      468021
+     ],
+     "futility": [
+      30709,
+      57130
+     ],
+     "overallReject": 759715,
+     "futilityStop": 87839
+    },
+    "alternative": 1.5
+   }
+  ],
+  "note": "Simulated 1000000 trials per mean difference (seed 4242). Monte Carlo standard error of a probability p is about \u221a(p(1\u2212p)/1000000).",
+  "design_inputs": {
+   "alpha": "0.025",
+   "K": "3",
+   "timing": "0.3, 0.6, 1",
+   "spend": "obf",
+   "param": "",
+   "sided": "1",
+   "fut": "hsd",
+   "fparam": "-2",
+   "bind": "0",
+   "power": "0.8"
+  },
+  "sim_inputs": {
+   "sd": "3",
+   "nmax": "120",
+   "alts": "0, 0.5, 1, 1.5",
+   "comb": "inverseNormal",
+   "ssr": "0",
+   "seed": "4242"
+  }
+ },
+ "F_obf4_ssr_inv": {
+  "inputs": {
+   "sd": "5",
+   "nmax": "60",
+   "alts": "0, 1, 2, 3, 4",
+   "comb": "inverseNormal",
+   "ssr": "1",
+   "cp": "0.8",
+   "smin": "20",
+   "smax": "80",
+   "th1": "",
+   "iter": "1000000",
+   "seed": "20261021"
+  },
+  "design": {
+   "kMax": 4,
+   "informationRates": [
+    0.25,
+    0.5,
+    0.75,
+    1
+   ],
+   "criticalValues": [
+    4.332633646051611,
+    2.9631308419797007,
+    2.359044391859282,
+    2.014090357289571
+   ],
+   "futilityBounds": [
+    "null",
+    "null",
+    "null"
+   ],
+   "method": "inverseNormal"
+  },
+  "settings": {
+   "alternative": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "stDev": 5,
+   "plannedSubjects": [
+    15,
+    30,
+    45,
+    60
+   ],
+   "conditionalPower": 0.8,
+   "minNumberOfSubjectsPerStage": [
+    "null",
+    20,
+    20,
+    20
+   ],
+   "maxNumberOfSubjectsPerStage": [
+    "null",
+    80,
+    80,
+    80
+   ],
+   "thetaH1": "null",
+   "maxNumberOfIterations": 1000000,
+   "seed": 20261021
+  },
+  "rows": [
+   {
+    "iterations": [
+     1000000,
+     999994,
+     998469,
+     990430
+    ],
+    "sampleSizes": [
+     15,
+     77.75890013740612,
+     79.17868249580027,
+     79.45656259329107
+    ],
+    "rejectPerStage": [
+     6e-06,
+     0.001525,
+     0.008039,
+     0.01544
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.1042550710707514,
+     0.05451541576851546,
+     0.05279534213381747
+    ],
+    "overallReject": 0.025009999999999998,
+    "futilityStop": 0,
+    "earlyStop": 0.009569999999999999,
+    "expectedNumberOfSubjects": 250.51205680617727,
+    "sdNumberOfSubjects": 20.37376868846694,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      6,
+      1525,
+      8039,
+      15440
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 25010,
+     "futilityStop": 0
+    },
+    "alternative": 0
+   },
+   {
+    "iterations": [
+     1000000,
+     999954,
+     986233,
+     884173
+    ],
+    "sampleSizes": [
+     15,
+     75.19582221897579,
+     75.57491452718902,
+     75.48377807056998
+    ],
+    "rejectPerStage": [
+     4.6e-05,
+     0.013721,
+     0.10206,
+     0.185816
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.1832684187824011,
+     0.20486695148168704,
+     0.2580627641758169
+    ],
+    "overallReject": 0.301643,
+    "futilityStop": 0,
+    "earlyStop": 0.115827,
+    "expectedNumberOfSubjects": 231.4675563980362,
+    "sdNumberOfSubjects": 46.31478395887666,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      46,
+      13721,
+      102060,
+      185816
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 301643,
+     "futilityStop": 0
+    },
+    "alternative": 1
+   },
+   {
+    "iterations": [
+     1000000,
+     999805,
+     917330,
+     511013
+    ],
+    "sampleSizes": [
+     15,
+     70.82626017738575,
+     65.18647939561548,
+     64.40856271998922
+    ],
+    "rejectPerStage": [
+     0.000195,
+     0.082475,
+     0.406317,
+     0.333654
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.2899755924605632,
+     0.4567234199259595,
+     0.536556548066646
+    ],
+    "overallReject": 0.822641,
+    "futilityStop": 0,
+    "earlyStop": 0.488987,
+    "expectedNumberOfSubjects": 178.52357506185783,
+    "sdNumberOfSubjects": 64.40148866069295,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      195,
+      82475,
+      406317,
+      333654
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 822641,
+     "futilityStop": 0
+    },
+    "alternative": 2
+   },
+   {
+    "iterations": [
+     1000000,
+     999192,
+     709646,
+     145500
+    ],
+    "sampleSizes": [
+     15,
+     64.50029116161613,
+     49.70017687135645,
+     48.318201131669774
+    ],
+    "rejectPerStage": [
+     0.000808,
+     0.289546,
+     0.564146,
+     0.131322
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.4158397829283151,
+     0.6797048342392414,
+     0.7223639872999503
+    ],
+    "overallReject": 0.985822,
+    "futilityStop": 0,
+    "earlyStop": 0.8545,
+    "expectedNumberOfSubjects": 121.74800490707148,
+    "sdNumberOfSubjects": 53.119023173592495,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      808,
+      289546,
+      564146,
+      131322
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 985822,
+     "futilityStop": 0
+    },
+    "alternative": 3
+   },
+   {
+    "iterations": [
+     1000000,
+     997320,
+     403293,
+     26488
+    ],
+    "sampleSizes": [
+     15,
+     56.4680004285326,
+     36.03511923879434,
+     34.57901191683818
+    ],
+    "rejectPerStage": [
+     0.00268,
+     0.594027,
+     0.376805,
+     0.025454
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.547056239778791,
+     0.8083569466228414,
+     0.8056777760945022
+    ],
+    "overallReject": 0.9989659999999999,
+    "futilityStop": 0,
+    "earlyStop": 0.9735119999999999,
+    "expectedNumberOfSubjects": 86.76530639821041,
+    "sdNumberOfSubjects": 38.1297373477936,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      2680,
+      594027,
+      376805,
+      25454
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 998966,
+     "futilityStop": 0
+    },
+    "alternative": 4
+   }
+  ],
+  "note": "Simulated 1000000 trials per mean difference (seed 20261021). Monte Carlo standard error of a probability p is about \u221a(p(1\u2212p)/1000000).",
+  "design_inputs": {
+   "alpha": "0.025",
+   "K": "4",
+   "timing": "",
+   "spend": "obf",
+   "param": "",
+   "sided": "1",
+   "fut": "none",
+   "power": "0.9"
+  },
+  "sim_inputs": {
+   "sd": "5",
+   "nmax": "60",
+   "alts": "0, 1, 2, 3, 4",
+   "comb": "inverseNormal",
+   "ssr": "1",
+   "cp": "0.8",
+   "smin": "20",
+   "smax": "80",
+   "th1": "",
+   "seed": "20261021"
+  }
+ },
+ "G_obf4_ssr_th1": {
+  "inputs": {
+   "sd": "5",
+   "nmax": "60",
+   "alts": "0, 1, 2, 3, 4",
+   "comb": "inverseNormal",
+   "ssr": "1",
+   "cp": "0.8",
+   "smin": "20",
+   "smax": "80",
+   "th1": "2",
+   "iter": "1000000",
+   "seed": "99"
+  },
+  "design": {
+   "kMax": 4,
+   "informationRates": [
+    0.25,
+    0.5,
+    0.75,
+    1
+   ],
+   "criticalValues": [
+    4.332633646051611,
+    2.9631308419797007,
+    2.359044391859282,
+    2.014090357289571
+   ],
+   "futilityBounds": [
+    "null",
+    "null",
+    "null"
+   ],
+   "method": "inverseNormal"
+  },
+  "settings": {
+   "alternative": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "stDev": 5,
+   "plannedSubjects": [
+    15,
+    30,
+    45,
+    60
+   ],
+   "conditionalPower": 0.8,
+   "minNumberOfSubjectsPerStage": [
+    "null",
+    20,
+    20,
+    20
+   ],
+   "maxNumberOfSubjectsPerStage": [
+    "null",
+    80,
+    80,
+    80
+   ],
+   "thetaH1": 2,
+   "maxNumberOfIterations": 1000000,
+   "seed": 99
+  },
+  "rows": [
+   {
+    "iterations": [
+     1000000,
+     999992,
+     998459,
+     990530
+    ],
+    "sampleSizes": [
+     15,
+     79.98866852579566,
+     79.67449076916355,
+     79.15418475434497
+    ],
+    "rejectPerStage": [
+     8e-06,
+     0.001533,
+     0.007929,
+     0.015125
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.044637053436350015,
+     0.09012952742774015,
+     0.12083517922834468
+    ],
+    "overallReject": 0.024595,
+    "futilityStop": 0,
+    "earlyStop": 0.009470000000000001,
+    "expectedNumberOfSubjects": 252.94433562005767,
+    "sdNumberOfSubjects": 12.756436977546723,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      8,
+      1533,
+      7929,
+      15125
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 24595,
+     "futilityStop": 0
+    },
+    "alternative": 0
+   },
+   {
+    "iterations": [
+     1000000,
+     999955,
+     980204,
+     869474
+    ],
+    "sampleSizes": [
+     15,
+     79.95457296403613,
+     77.65606280794563,
+     73.48545154966793
+    ],
+    "rejectPerStage": [
+     4.5e-05,
+     0.019751,
+     0.11073,
+     0.177247
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.07690909544176146,
+     0.25759727199247456,
+     0.39204623858165866
+    ],
+    "overallReject": 0.30777299999999996,
+    "futilityStop": 0,
+    "earlyStop": 0.130526,
+    "expectedNumberOfSubjects": 234.96344789754346,
+    "sdNumberOfSubjects": 38.05251264757104,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      45,
+      19751,
+      110730,
+      177247
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 307773,
+     "futilityStop": 0
+    },
+    "alternative": 1
+   },
+   {
+    "iterations": [
+     1000000,
+     999807,
+     875982,
+     459071
+    ],
+    "sampleSizes": [
+     15,
+     79.84870387099546,
+     71.50588926864567,
+     61.64037131240933
+    ],
+    "rejectPerStage": [
+     0.000193,
+     0.123825,
+     0.416911,
+     0.290421
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.12397530338497229,
+     0.47575455858956367,
+     0.6327643315781367
+    ],
+    "overallReject": 0.83135,
+    "futilityStop": 0,
+    "earlyStop": 0.540929,
+    "expectedNumberOfSubjects": 185.76847186323508,
+    "sdNumberOfSubjects": 53.77528228326064,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      193,
+      123825,
+      416911,
+      290421
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 831350,
+     "futilityStop": 0
+    },
+    "alternative": 2
+   },
+   {
+    "iterations": [
+     1000000,
+     999199,
+     596924,
+     94735
+    ],
+    "sampleSizes": [
+     15,
+     79.56664851092117,
+     61.687663376976865,
+     49.059988135239635
+    ],
+    "rejectPerStage": [
+     0.000801,
+     0.402275,
+     0.502189,
+     0.085398
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.18856932698473416,
+     0.6440703802447114,
+     0.745383005213554
+    ],
+    "overallReject": 0.990663,
+    "futilityStop": 0,
+    "earlyStop": 0.905265,
+    "expectedNumberOfSubjects": 135.97346037508933,
+    "sdNumberOfSubjects": 43.364795050318996,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      801,
+      402275,
+      502189,
+      85398
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 990663,
+     "futilityStop": 0
+    },
+    "alternative": 3
+   },
+   {
+    "iterations": [
+     1000000,
+     997349,
+     254128,
+     7455
+    ],
+    "sampleSizes": [
+     15,
+     78.89866275824417,
+     51.663065964866306,
+     38.852606062044046
+    ],
+    "rejectPerStage": [
+     0.002651,
+     0.743221,
+     0.246673,
+     0.007234
+    ],
+    "futilityPerStage": [
+     0,
+     0,
+     0
+    ],
+    "conditionalPowerAchieved": [
+     "null",
+     0.26807631602800036,
+     0.7335946063836475,
+     0.7889996572897704
+    ],
+    "overallReject": 0.999779,
+    "futilityStop": 0,
+    "earlyStop": 0.992545,
+    "expectedNumberOfSubjects": 107.10818020898563,
+    "sdNumberOfSubjects": 28.003406798866767,
+    "counts": {
+     "N": 1000000,
+     "reject": [
+      2651,
+      743221,
+      246673,
+      7234
+     ],
+     "futility": [
+      0,
+      0,
+      0
+     ],
+     "overallReject": 999779,
+     "futilityStop": 0
+    },
+    "alternative": 4
+   }
+  ],
+  "note": "Simulated 1000000 trials per mean difference (seed 99). Monte Carlo standard error of a probability p is about \u221a(p(1\u2212p)/1000000).",
+  "design_inputs": {
+   "alpha": "0.025",
+   "K": "4",
+   "timing": "",
+   "spend": "obf",
+   "param": "",
+   "sided": "1",
+   "fut": "none",
+   "power": "0.9"
+  },
+  "sim_inputs": {
+   "sd": "5",
+   "nmax": "60",
+   "alts": "0, 1, 2, 3, 4",
+   "comb": "inverseNormal",
+   "ssr": "1",
+   "cp": "0.8",
+   "smin": "20",
+   "smax": "80",
+   "th1": "2",
+   "seed": "99"
+  }
+ }
+}

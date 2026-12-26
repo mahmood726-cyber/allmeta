@@ -1,0 +1,427 @@
+{
+ "models": {
+  "dmhee": {
+   "trapezoidal": {
+    "strategies": {
+     "mono": {
+      "total_costs": 47127.91480824669,
+      "total_qalys": 8.475324867717031,
+      "life_years": 8.475324867717031,
+      "warnings": []
+     },
+     "comb": {
+      "total_costs": 53178.845936347745,
+      "total_qalys": 9.416785238416617,
+      "life_years": 9.416785238416617,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 6050.931128101052,
+     "inc_qalys": 0.9414603706995859,
+     "icer": 6427.1756054954185
+    }
+   },
+   "start": {
+    "strategies": {
+     "mono": {
+      "total_costs": 49592.3760527967,
+      "total_qalys": 8.95944308959318,
+      "life_years": 8.95944308959318,
+      "warnings": []
+     },
+     "comb": {
+      "total_costs": 55756.04054149176,
+      "total_qalys": 9.896181585189762,
+      "life_years": 9.896181585189762,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 6163.66448869506,
+     "inc_qalys": 0.9367384955965825,
+     "icer": 6579.920135309048
+    }
+   },
+   "end": {
+    "strategies": {
+     "mono": {
+      "total_costs": 44663.453563696676,
+      "total_qalys": 7.991206645840885,
+      "life_years": 7.991206645840885,
+      "warnings": []
+     },
+     "comb": {
+      "total_costs": 50601.651331203735,
+      "total_qalys": 8.937388891643472,
+      "life_years": 8.937388891643472,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 5938.197767507059,
+     "inc_qalys": 0.9461822458025875,
+     "icer": 6275.955603531808
+    }
+   }
+  },
+  "dmhee_unmapped": {
+   "trapezoidal": {
+    "strategies": {
+     "mono": {
+      "total_costs": 47127.91480824669,
+      "total_qalys": 8.475324867717031,
+      "life_years": 8.475324867717031,
+      "warnings": []
+     },
+     "comb": {
+      "total_costs": 54094.12520300286,
+      "total_qalys": 9.416785238416617,
+      "life_years": 9.416785238416617,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 6966.21039475617,
+     "inc_qalys": 0.9414603706995859,
+     "icer": 7399.366570872949
+    }
+   },
+   "start": {
+    "strategies": {
+     "mono": {
+      "total_costs": 49592.3760527967,
+      "total_qalys": 8.95944308959318,
+      "life_years": 8.95944308959318,
+      "warnings": []
+     },
+     "comb": {
+      "total_costs": 57586.599074802,
+      "total_qalys": 9.896181585189762,
+      "life_years": 9.896181585189762,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 7994.223022005295,
+     "inc_qalys": 0.9367384955965825,
+     "icer": 8534.103231141364
+    }
+   },
+   "end": {
+    "strategies": {
+     "mono": {
+      "total_costs": 44663.453563696676,
+      "total_qalys": 7.991206645840885,
+      "life_years": 7.991206645840885,
+      "warnings": []
+     },
+     "comb": {
+      "total_costs": 50601.651331203735,
+      "total_qalys": 8.937388891643472,
+      "life_years": 8.937388891643472,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 5938.197767507059,
+     "inc_qalys": 0.9461822458025875,
+     "icer": 6275.955603531808
+    }
+   }
+  },
+  "hip": {
+   "trapezoidal": {
+    "strategies": {
+     "standard": {
+      "total_costs": 315.4336624339954,
+      "total_qalys": 14.653009860651792,
+      "life_years": 17.801771070828618,
+      "warnings": []
+     },
+     "np1": {
+      "total_costs": 320.8115316359525,
+      "total_qalys": 14.697525458993631,
+      "life_years": 17.807887318682774,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 5.3778692019571395,
+     "inc_qalys": 0.044515598341838825,
+     "icer": 120.80864690754134
+    }
+   },
+   "start": {
+    "strategies": {
+     "standard": {
+      "total_costs": 512.4326665243476,
+      "total_qalys": 14.652830106478271,
+      "life_years": 18.301553781444383,
+      "warnings": []
+     },
+     "np1": {
+      "total_costs": 610.3112455143222,
+      "total_qalys": 14.697341060681117,
+      "life_years": 18.307668739951172,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 97.87857898997459,
+     "inc_qalys": 0.044510954202845454,
+     "icer": 2198.977324636134
+    }
+   },
+   "end": {
+    "strategies": {
+     "standard": {
+      "total_costs": 118.43465834364312,
+      "total_qalys": 14.653189614825315,
+      "life_years": 17.301988360212853,
+      "warnings": []
+     },
+     "np1": {
+      "total_costs": 31.311817757582908,
+      "total_qalys": 14.697709857306148,
+      "life_years": 17.30810589741437,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": -87.12284058606022,
+     "inc_qalys": 0.044520242480832195,
+     "icer": null
+    }
+   }
+  },
+  "wsd": {
+   "trapezoidal": {
+    "strategies": {
+     "standard": {
+      "total_costs": 15232.76397120296,
+      "total_qalys": 6.425116551551454,
+      "life_years": 8.822374750020483,
+      "warnings": []
+     },
+     "new": {
+      "total_costs": 20910.752342885025,
+      "total_qalys": 7.548122844894789,
+      "life_years": 9.706132021741068,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 5677.988371682066,
+     "inc_qalys": 1.1230062933433347,
+     "icer": 5056.061043770255
+    }
+   },
+   "start": {
+    "strategies": {
+     "standard": {
+      "total_costs": 15358.773494675808,
+      "total_qalys": 6.84749489116777,
+      "life_years": 9.276003278785963,
+      "warnings": []
+     },
+     "new": {
+      "total_costs": 21585.782876924754,
+      "total_qalys": 7.951670813050411,
+      "life_years": 10.137221565942887,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 6227.009382248945,
+     "inc_qalys": 1.104175921882641,
+     "icer": 5639.5083961184155
+    }
+   },
+   "end": {
+    "strategies": {
+     "standard": {
+      "total_costs": 15106.75444773011,
+      "total_qalys": 6.002738211935139,
+      "life_years": 8.368746221255005,
+      "warnings": []
+     },
+     "new": {
+      "total_costs": 20235.721808845294,
+      "total_qalys": 7.144574876739167,
+      "life_years": 9.275042477539246,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 5128.967361115183,
+     "inc_qalys": 1.1418366648040283,
+     "icer": 4491.857302546385
+    }
+   }
+  },
+  "markov_simple": {
+   "trapezoidal": {
+    "strategies": {
+     "only": {
+      "total_costs": 5395.176272793299,
+      "total_qalys": 4.31614101823464,
+      "life_years": 5.395176272793298
+     }
+    },
+    "incremental": null
+   },
+   "start": {
+    "strategies": {
+     "only": {
+      "total_costs": 5771.583919732366,
+      "total_qalys": 4.617267135785893,
+      "life_years": 5.7715839197323655
+     }
+    },
+    "incremental": null
+   },
+   "end": {
+    "strategies": {
+     "only": {
+      "total_costs": 5018.768625854232,
+      "total_qalys": 4.0150149006833855,
+      "life_years": 5.018768625854231
+     }
+    },
+    "incremental": null
+   }
+  },
+  "dmhee_nodisc": {
+   "trapezoidal": {
+    "strategies": {
+     "mono": {
+      "total_costs": 66093.71373109642,
+      "total_qalys": 8.475324867717031,
+      "life_years": 8.475324867717031,
+      "warnings": []
+     },
+     "comb": {
+      "total_costs": 74889.58493935331,
+      "total_qalys": 9.416785238416617,
+      "life_years": 9.416785238416617,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 8795.871208256896,
+     "inc_qalys": 0.9414603706995859,
+     "icer": 9342.7949619598
+    }
+   },
+   "start": {
+    "strategies": {
+     "mono": {
+      "total_costs": 68442.21482482685,
+      "total_qalys": 8.95944308959318,
+      "life_years": 8.95944308959318,
+      "warnings": []
+     },
+     "comb": {
+      "total_costs": 77204.05993041737,
+      "total_qalys": 9.896181585189762,
+      "life_years": 9.896181585189762,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 8761.845105590517,
+     "inc_qalys": 0.9367384955965825,
+     "icer": 9353.565746233524
+    }
+   },
+   "end": {
+    "strategies": {
+     "mono": {
+      "total_costs": 63745.212637365985,
+      "total_qalys": 7.991206645840885,
+      "life_years": 7.991206645840885,
+      "warnings": []
+     },
+     "comb": {
+      "total_costs": 72575.10994828925,
+      "total_qalys": 8.937388891643472,
+      "life_years": 8.937388891643472,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": 8829.897310923261,
+     "inc_qalys": 0.9461822458025875,
+     "icer": 9332.131679804887
+    }
+   }
+  },
+  "hip_nodisc": {
+   "trapezoidal": {
+    "strategies": {
+     "standard": {
+      "total_costs": 502.95479082313784,
+      "total_qalys": 17.70016715164086,
+      "life_years": 21.408610517639666,
+      "warnings": []
+     },
+     "np1": {
+      "total_costs": 370.93852532069803,
+      "total_qalys": 17.76051346955038,
+      "life_years": 21.417256788928054,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": -132.0162655024398,
+     "inc_qalys": 0.06034631790952005,
+     "icer": null
+    }
+   },
+   "start": {
+    "strategies": {
+     "standard": {
+      "total_costs": 699.9219380635602,
+      "total_qalys": 17.699727972689345,
+      "life_years": 21.90807963191906,
+      "warnings": []
+     },
+     "np1": {
+      "total_costs": 660.4290868288086,
+      "total_qalys": 17.760062943946632,
+      "life_years": 21.916722753048465,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": -39.49285123475158,
+     "inc_qalys": 0.06033497125728715,
+     "icer": null
+    }
+   },
+   "end": {
+    "strategies": {
+     "standard": {
+      "total_costs": 305.9876435827155,
+      "total_qalys": 17.70060633059237,
+      "life_years": 20.909141403360277,
+      "warnings": []
+     },
+     "np1": {
+      "total_costs": 81.44796381258735,
+      "total_qalys": 17.76096399515412,
+      "life_years": 20.917790824807643,
+      "warnings": []
+     }
+    },
+    "incremental": {
+     "inc_costs": -224.53967977012817,
+     "inc_qalys": 0.0603576645617494,
+     "icer": null
+    }
+   }
+  }
+ },
+ "hipLambda": 0.0004559775418462029
+}
