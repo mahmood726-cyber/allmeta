@@ -267,6 +267,13 @@
     return (c - 1) * integrate(function (u) { return 2 * Math.pow(u, 2 * c - 3) / (y + x * u * u); }, 0, 1);
   }
 
+  // t / sqrt(t^2 + df). For |t| beyond about 1e154 the square overflows to Infinity and the plain formula returns 0
+  // (no association) for the largest possible t; there the limit sign(t) * 1 is returned instead (then refused below:
+  // a correlation of exactly 1 has zero sampling variance). Ordinary inputs take the plain formula, unchanged.
+  function tToR(t, df) {
+    var q = t * t + df;
+    return Number.isFinite(q) ? t / Math.sqrt(q) : t / Math.hypot(t, Math.sqrt(df));
+  }
   function rtoz(r) { return Math.atanh(r > 1 ? 1 : r < -1 ? -1 : r); }
   function zvar(vi, yi) { var y2 = yi * yi > 1 ? 1 : yi * yi; return vi / ((1 - y2) * (1 - y2)); }
 
@@ -344,7 +351,7 @@
       } else if (source === "t") dd = v.ti * Math.sqrt(1 / g1 + 1 / g2);
       else dd = v.dsmd;
       var hi = mi / g1 + mi / g2;
-      yi = dd / Math.sqrt(dd * dd + hi);
+      yi = tToR(dd, hi);
       extra.di = dd;
       if (measure === "RPB" || measure === "ZPB") {
         if (vtype === "CS") vi = (1 - yi * yi) * (1 - yi * yi) * (nn * yi * yi / (4 * g1 * g2) + (2 - 3 * yi * yi) / (2 * nn));
@@ -365,7 +372,7 @@
       var n = v.ni, r;
       if (!Number.isSafeInteger(n) || n < 1) refuse("Sample size must be a whole number of at least 1.");
       if (n <= 4) refuse("The bias-corrected correlation needs ni > 4 (escalc warns and gives NA when ni <= 4).");
-      r = source === "t" ? v.ti / Math.sqrt(v.ti * v.ti + n - 2) : v.ri;
+      r = source === "t" ? tToR(v.ti, n - 2) : v.ri;
       if (Math.abs(r) > 1) refuse("Correlations must be between -1 and 1 (escalc stops).");
       var y = r * r;
       yi = r * hypHalf((n - 2) / 2, y);
@@ -379,7 +386,7 @@
       if (!Number.isSafeInteger(m) || m < 1) refuse("The number of predictors (mi) must be a whole number of at least 1 (escalc stops on mi <= 0).");
       if (N - m - 1 <= 0) refuse("Residual degrees of freedom ni - mi - 1 must be positive (escalc stops).");
       if (isS && (v.r2i < 0 || v.r2i > 1)) refuse("R² must be between 0 and 1 (escalc stops).");
-      if (source === "t") rr = isS ? v.ti * Math.sqrt(1 - v.r2i) / Math.sqrt(N - m - 1) : v.ti / Math.sqrt(v.ti * v.ti + N - m - 1);
+      if (source === "t") rr = isS ? v.ti * Math.sqrt(1 - v.r2i) / Math.sqrt(N - m - 1) : tToR(v.ti, N - m - 1);
       else rr = v.ri;
       if (Math.abs(rr) > 1) refuse("The " + (isS ? "semi-" : "") + "partial correlation is beyond ±1 (escalc stops)" + (isS && source === "t" ? ": the t statistic is too large for this R² and df." : "."));
       extra.ri = rr;
