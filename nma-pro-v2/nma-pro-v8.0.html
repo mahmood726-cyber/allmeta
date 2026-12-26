@@ -4594,11 +4594,13 @@ residSS+=d.weight*Math.pow(d.absEffect-pred,2);
 const dfResid=dataPoints.length-2;
 const slopeSE=dfResid>0?Math.sqrt(residSS/(dfResid*Sxx)):Infinity;
 const tStat=slopeSE>0?Math.abs(slope)/slopeSE:0;
-const pValue=dfResid>0?2*(Stats.pnormU(tStat)):1;
+const pValue=dfResid>0?2*Stats.ptU(tStat,dfResid):1;
+// Half-life: years after the first of these trials until the fitted line is at half of its value there.
+const firstYear=Math.min(...dataPoints.map(d=>d.year)),startEffect=intercept+slope*firstYear;
 let halfLife=null;
 let trend='Stable';
-if(slope<-1e-6&&intercept>0){
-halfLife=-(intercept*0.5)/slope;
+if(slope<-1e-6&&startEffect>0){
+halfLife=-(startEffect*0.5)/slope;
 trend='Declining';
 }else if(slope>1e-6){
 trend='Increasing';
@@ -4609,7 +4611,7 @@ data:dataPoints.map(d=>({year:d.year,absEffect:d.absEffect}))});
 const declining=decayResults.filter(d=>d.trend==='Declining');
 return{applicable:true,decayResults,declining,nTreatments:decayResults.length,
 interpretation:declining.length===0?'No treatments show declining effect magnitude over time. Effect sizes appear stable across publication years.':
-declining.length+' treatment(s) show declining effect magnitude over time. This may indicate temporal changes in study populations, improved standard care, or initial overestimation (winner\'s curse).',
+declining.length+' treatment(s) show declining effect magnitude over time ('+declining.filter(d=>d.pValue<0.05).length+' with p < 0.05). This may indicate temporal changes in study populations, improved standard care, or initial overestimation (winner\'s curse).',
 citation:'Ioannidis, Clin Trials 2008; Dechartres et al., JAMA 2013; Trikalinos & Ioannidis, J Clin Epi 2001'}
 }};
 
@@ -12681,7 +12683,7 @@ const hlTone=result.declining.length===0?'success':'warning';
 html=`<h4 class="font-semibold mb-2">Treatment Effect Half-Life</h4>
 <div class="alert alert--${hlTone} mb-4"><div class="alert__text">${Security.escapeHtml(result.interpretation)}</div></div>
 <div class="stat-grid mb-4"><div class="stat-card"><div class="stat-card__value">${result.nTreatments}</div><div class="stat-card__label">Treatments Analyzed</div></div><div class="stat-card"><div class="stat-card__value">${result.declining.length}</div><div class="stat-card__label">Declining Effects</div></div></div>
-<table class="data-table"><thead><tr><th>Treatment</th><th>N Studies</th><th>Slope</th><th>R²</th><th>p-value</th><th>Half-Life (years)</th><th>Trend</th></tr></thead><tbody>
+<table class="data-table"><thead><tr><th>Treatment</th><th>N Studies</th><th>Slope</th><th>R²</th><th>p-value</th><th title="Years after the first trial until the fitted line is at half of its value in that year">Half-Life (years)</th><th>Trend</th></tr></thead><tbody>
 ${result.decayResults.map(r=>`<tr><td>${Security.escapeHtml(r.treatment)}</td><td class="font-mono">${r.nStudies}</td><td class="font-mono">${r.slope!==null?r.slope.toFixed(5):'—'}</td><td class="font-mono">${r.r2!==null?r.r2.toFixed(3):'—'}</td><td class="font-mono">${r.pValue!==null?r.pValue.toFixed(4):'—'}</td><td class="font-mono">${r.halfLife!==null?r.halfLife.toFixed(1):'—'}</td><td>${r.trend==='Declining'?'<span class="badge badge--warning">Declining</span>':r.trend==='Increasing'?'<span class="badge badge--info">Increasing</span>':r.trend==='Stable'?'<span class="badge badge--success">Stable</span>':'<span class="badge">'+Security.escapeHtml(r.trend)+'</span>'}</td></tr>`).join('')}
 </tbody></table>
 <div id="halfLifePlot" style="width:100%;height:400px;margin-top:var(--space-4);"></div>
