@@ -34,7 +34,7 @@
   // mode "sep" reads "12/23" as the two numbers 12 and 23; mode "mixed" reads "1 1/2" and "1 ½" as 1.5.
   // Two databases write one number in different ways, so some rules have a second reading, named by a letter in alt:
   // "p" reads PubMed's "10(9)" and "10^9" as "109" (a superscript lost in Scopus);
-  // "t" keeps "2 100" as 2 and 100; "c" keeps "1,25" as 1 and 25; "s" reads "- 5" as minus 5; "h" reads the hyphen in "Omega-3" as a minus.
+  // "t" keeps "2 100" as 2 and 100; "c" keeps "1,25" as 1 and 25; "s" reads "- 5" as minus 5; "h" reads the hyphen in "Omega-3" as a minus; "r" reads "6 -12" as the range 6 to 12.
   // A dash written for a minus ("–20", "‐20") is that minus, and "+/-" is "±". can collects the letters that apply to this title.
   function titleNumbers(t, mode, alt, can) {
     var s = String(t || "");
@@ -44,6 +44,7 @@
       var ok = true, out = r.replace(/[ivx]+/gi, function (x) { var v = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"].indexOf(x.toLowerCase()) + 1; if (!v) ok = false; return String(v); });
       return ok ? w + out : m;
     });
+    s = s.replace(/(\d)\s*([\/⁄／])\s*(?=\d)/g, "$1$2");   // "1 / 2" is written "1/2" elsewhere
     if (mode === "mixed") s = s.replace(/(?<![\d.,\/])(\d{1,3})\s+(\d{1,3})[\/⁄](\d{1,3})(?![\d.,\/])/g, function (m, w, a, b) { return frac(a, b) ? String(Number(w) + Number(a) / Number(b)) : m; });
     s = s.replace(mode === "mixed" ? /(?:(\d)\s?)?([¼-¾⅐-⅞])/g : /(\d)?([¼-¾⅐-⅞])/g, function (m, d, f) { var p = f.normalize("NFKC").split("⁄"), v = Number(p[0]) / Number(p[1]); return String(d ? Number(d) + v : v); })
       .normalize("NFKC").replace(/[‐-―−]/g, "-").replace(/\+ ?\/ ?-/g, "±");
@@ -52,6 +53,7 @@
       .replace(/(?<![\d.,])0,(?=\d)/g, "0.").replace(/(\d),(?=\d{3}\b)/g, "$1");
     if (!use("t", /(?<![\p{L}\d.,])(?<![\p{L}\d]-)\d{1,3}[    ]\d{3}\b/u)) s = s.replace(/(?<![\p{L}\d.,])(?<![\p{L}\d]-)(\d{1,3})[    ](?=\d{3}\b)/gu, "$1");
     if (!use("c", /\d,\d{1,2}(?!\d)/)) s = s.replace(/(\d),(?=\d{1,2}(?!\d))/g, "$1.");
+    if (use("r", /\d\s+-[.·]?\d/)) s = s.replace(/(\d)\s+-(?=[.·]?\d)/g, "$1 ");
     if (use("h", /\p{L}-[.·]?\d/u)) s = s.replace(/(?<=\p{L})-(?=[.·]?\d)/gu, " ");
     s = use("s", /(?:^|[\s(\[\/:;=<>~≈≤≥])-[  ][.·]?\d/) ? s.replace(/(^|[\s(\[\/:;=<>~≈≤≥])-[  ]?(?=[.·]?\d)/g, "$1") : s.replace(/(^|[\s(\[\/:;=<>~≈≤≥])-(?=[.·]?\d)/g, "$1");
     return (s.match(/?\d*[.·]?\d+/g) || [])

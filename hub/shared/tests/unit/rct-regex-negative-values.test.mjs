@@ -50,3 +50,20 @@ test('a log ratio or an ARR with a negative limit is not reported as a ratio', (
   assert.deepEqual(got('log hazard ratio 0.1 (95% CI -0.05 to 0.3)'), []);
   assert.deepEqual(got('ARR 1.2 (95% CI, \u20130.4\u20132.8)'), [['RD', 1.2, -0.4, 2.8]]);
 });
+
+test('an unsure dash before the lower limit is settled by the middle of the interval or nothing is reported', () => {
+  assert.deepEqual(got('MD 1.4 (95% CI: - 0.4 to 2.8)'), []);          // neither -0.4 (middle 1.2) nor 0.4 (middle 1.6)
+  assert.deepEqual(got('MD 1.2 (95% CI: - 0.4 to 2.8)'), [['MD', 1.2, -0.4, 2.8]]);
+  assert.deepEqual(got('MD 1.0 (95% CI: - 0.01 to 2.0)'), []);         // both fit
+});
+
+test('several spaces after a minus keep the sign', () => {
+  assert.deepEqual(got('MD 1.2 (95% CI \u2212  0.4 to 2.8)'), [['MD', 1.2, -0.4, 2.8]]);
+  assert.deepEqual(got('MD \u2212  1.2 (95% CI \u2212  2.8 to  0.4)'), [['MD', -1.2, -2.8, 0.4]]);
+});
+
+test('a log ratio is not a ratio, also with the abbreviation and with positive limits', () => {
+  for (const t of ['log hazard ratio (HR) 0.1 (95% CI -0.05 to 0.3)', 'log odds ratio 0.2 (95% CI 0.1 to 0.3)', 'log-transformed odds ratio (OR) 0.2 (95% CI 0.1 to 0.3)'])
+    assert.deepEqual(got(t), [], t);
+  assert.deepEqual(got('log-rank P=0.02; hazard ratio (HR) 0.7 (95% CI 0.5 to 0.9)'), [['HR', 0.7, 0.5, 0.9]]);
+});

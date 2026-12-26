@@ -264,9 +264,13 @@ function ivFixed(rows, add) {
     L.push("dat <- data.frame(");
     L.push("  ai = c(" + g.map(function (r) { return r.e1; }).join(", ") + "), n1i = c(" + g.map(function (r) { return r.n1; }).join(", ") + "),");
     L.push("  ci = c(" + g.map(function (r) { return r.e2; }).join(", ") + "), n2i = c(" + g.map(function (r) { return r.n2; }).join(", ") + "))");
-    L.push("# Peto");
-    L.push("p <- rma.peto(ai = ai, n1i = n1i, ci = ci, n2i = n2i, data = dat, to = 'none', add = 0, drop00 = TRUE)");
-    L.push("round(exp(c(p$beta, p$ci.lb, p$ci.ub)), 2)");
+    if (peto(g)) {
+      L.push("# Peto");
+      L.push("p <- rma.peto(ai = ai, n1i = n1i, ci = ci, n2i = n2i, data = dat, to = 'none', add = 0, drop00 = TRUE)");
+      L.push("round(exp(c(p$beta, p$ci.lb, p$ci.ub)), 2)");
+    } else {
+      L.push("# Peto: no script, because no trial in use has a usable difference between the groups (rma.peto would stop here).");
+    }
     if (add > 0) {
       L.push("# Inverse variance, fixed effect, correction added to trials with a zero cell");
       L.push("d <- escalc(measure = 'OR', ai = ai, n1i = n1i, ci = ci, n2i = n2i, data = dat, add = " + add + ", to = 'only0')");

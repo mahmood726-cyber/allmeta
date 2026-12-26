@@ -39,6 +39,11 @@ test('reporting-bias page says why there is no test, not "enter 3 studies"', () 
   ctx.renderEgger();
   assert.doesNotMatch(el('egger-out').innerHTML, /p =/);
   assert.match(el('egger-out').innerHTML, /same SE/);
+  // SEs that differ, with every effect exactly 2 SE: no scatter, and the reason must not be "the same SE"
+  el('eff').value = '0.25, 0.125\n0.5, 0.25\n1, 0.5';
+  ctx.renderEgger();
+  assert.doesNotMatch(el('egger-out').innerHTML, /p =|same SE/);
+  assert.match(el('egger-out').innerHTML, /no scatter/);
 });
 
 test('workbench tile shows no Egger statistic for equal SEs', () => {
