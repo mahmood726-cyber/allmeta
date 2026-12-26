@@ -52,3 +52,9 @@ test('an OMR project keeps the Oman fallback, and a stated threshold is used', a
   expect(gbp.base).toMatch(/Intervention cost-effective at GBP 20,000\/QALY/);
   expect(gbp.prob).toMatch(/%$/);
 });
+
+test('a threshold stated as wtp_base is used by the base case as well as by the PSA', async ({ page }) => {
+  const r = await run(page, { currency: 'USD', wtp_base: 50000 });
+  expect(r.base).toMatch(/Intervention cost-effective at USD 50,000\/QALY/);
+  expect(r.psa).toMatch(/Intervention cost-effective at USD 50,000\/QALY/);
+});
