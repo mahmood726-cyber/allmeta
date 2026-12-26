@@ -374,7 +374,7 @@ A, B, -0.32, 0.08</textarea>
       // the comparison graph, else the design matrix is singular and NMA is undefined
       // (advanced-stats.md: disconnected networks cannot be pooled). Without this the
       // matrix inversion threw an uncaught exception, leaving the table un-rendered.
-      const adj = {};
+      const adj = Object.create(null);   // no inherited keys: a treatment named "constructor" or "__proto__" threw here, with no message
       rows.forEach(r => { (adj[r.A] = adj[r.A] || []).push(r.B); (adj[r.B] = adj[r.B] || []).push(r.A); });
       const allTrts = Object.keys(adj);
       const start = (refTrt in adj) ? refTrt : allTrts[0];
@@ -458,13 +458,14 @@ A, B, -0.32, 0.08</textarea>
       // Tally comparisons between pairs
       const tally = new Map();
       for (const r of rows) {
-        const [A, B] = [r.A, r.B].sort();
-        const key = A + "|" + B;
+        // Keyed by the JSON of the pair, never by "A|B": a name containing | split into the wrong pieces, the lookup
+        // below failed and the run stopped half-written (new ranking beside the previous effects table).
+        const key = JSON.stringify([r.A, r.B].sort());
         tally.set(key, (tally.get(key) || 0) + 1);
       }
       // Edges
       for (const [key, count] of tally) {
-        const [a, b] = key.split("|");
+        const [a, b] = JSON.parse(key);
         const na = nodes.find(n => n.t === a);
         const nb = nodes.find(n => n.t === b);
         const w = 1 + Math.log2(count + 1) * 1.2;
