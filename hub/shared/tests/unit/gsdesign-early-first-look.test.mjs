@@ -39,3 +39,13 @@ test('designs whose first look does spend are unchanged (gsDesign 4.0.0 values)'
 test('the root finder still refuses a bracket that does not hold the answer', () => {
   assert.throws(() => G.uniroot(x => x * x + 1, 0, 1, 1e-6), /not of opposite sign/);
 });
+
+// second check, 26 December 2026: with two early looks close together (8% and 8.1%) the grid error at r = 18 (3e-6 to
+// 5e-6 in power) is above the 1e-6 tolerance, and the root-finder message came back. The design now restarts on a finer grid.
+test('two early looks close together give the fixed design too', () => {
+  for (const twoSided of [false, true]) for (const beta of [0.1, 0.2]) for (const infoFracs of [[0.08, 0.081, 1], [0.05, 0.0505, 1], [0.05, 0.06, 1]]) {
+    const rows = G.boundaries({ alpha: twoSided ? 0.05 : 0.025, infoFracs, spend: 'obf', twoSided, futility: 'none', beta });
+    assert.ok(Math.abs(rows[2].z_eff - Z975) < 1e-6, String(rows[2].z_eff)); assert.ok(Math.abs(rows.design.inflation - 1) < 1e-6);
+    assert.ok(Math.abs(rows.design.upper.prob[1].reduce((x, y) => x + y, 0) - (1 - beta)) < 1e-5);
+  }
+});
