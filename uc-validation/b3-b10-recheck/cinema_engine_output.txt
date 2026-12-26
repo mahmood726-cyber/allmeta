@@ -1,0 +1,36 @@
+== loaded default rows (page as shipped) ==
+A vs B -> Moderate 
+A vs C -> Low 
+B vs C -> Very low 
+A vs D -> Not fully assessed Incoherence
+== B10 use-case rows ==
+row1 rosi vs plac (imprecision none, hetero some, incoherence some, other three unresolved) -> suggested: Not fully assessed | complete: false | unresolved: ["Within-study bias","Reporting bias","Indirectness"] | final: Not fully assessed incomplete
+row2 rosi vs plac (all six rated) -> suggested: Low | complete: true | unresolved: [] | final: Low suggested
+row3 sulf vs plac -> suggested: Very low | complete: true | unresolved: [] | final: Very low suggested
+
+row1 rosi vs plac (imprecision none, hetero some, incoherence some, other three unresolved)
+   Within-study bias  level=unclear levelsDropped=null rationale=""
+   Reporting bias     level=unclear levelsDropped=null rationale=""
+   Indirectness       level=unclear levelsDropped=null rationale=""
+   Imprecision        level=none levelsDropped=0 rationale=""
+   Heterogeneity      level=some levelsDropped=1 rationale=""
+   Incoherence        level=some levelsDropped=1 rationale=""
+   missing rationale: ["hetero","incoherence"]
+
+row2 rosi vs plac (all six rated)
+   Within-study bias  level=none levelsDropped=0 rationale=""
+   Reporting bias     level=undetected levelsDropped=0 rationale=""
+   Indirectness       level=none levelsDropped=0 rationale=""
+   Imprecision        level=none levelsDropped=0 rationale=""
+   Heterogeneity      level=some levelsDropped=1 rationale="tau-squared 0.1063, I-squared 80.4% (bayesian-nma page)"
+   Incoherence        level=some levelsDropped=1 rationale="global test dQ 22.45 on 6 df, p 0.001 (nma-global-inconsistency page)"
+   missing rationale: []
+
+row3 sulf vs plac
+   Within-study bias  level=none levelsDropped=0 rationale=""
+   Reporting bias     level=undetected levelsDropped=0 rationale=""
+   Indirectness       level=none levelsDropped=0 rationale=""
+   Imprecision        level=some levelsDropped=1 rationale="95% interval -0.887 to 0.040 includes zero"
+   Heterogeneity      level=some levelsDropped=1 rationale="tau-squared 0.1063"
+   Incoherence        level=some levelsDropped=1 rationale="global test p 0.001; rosi vs sulf departs by -0.440"
+   missing rationale: []
