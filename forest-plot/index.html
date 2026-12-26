@@ -1333,6 +1333,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
 
     const loaded = loadSaved();
     if (!loaded) loadExample();
+    else clearStaleTitle();  // work saved before this rule can hold the example's title over other rows
     attach();
     render();
   })();

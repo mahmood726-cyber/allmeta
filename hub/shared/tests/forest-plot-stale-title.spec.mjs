@@ -67,3 +67,15 @@ test('the example keeps its title when only a setting changes, and gets it back 
   await expect(title(page)).toHaveValue(EXAMPLE_TITLE);
   await expect(plot(page)).toContainText(EXAMPLE_TITLE);
 });
+
+test('work saved earlier with the example title over other studies loses it on opening; a typed title stays', async ({ page }) => {
+  for (const [saved, shown] of [[EXAMPLE_TITLE, ''], ['My review', 'My review']]) {
+    await page.goto('/hub/shared/tests/playwright.config.mjs');   // same origin, page closed: nothing rewrites the saved work
+    await page.evaluate(([data, t]) => localStorage.setItem('forest-plot-v1',
+      JSON.stringify({ data, scale: 'linear', nullVal: '0', title: t, effect: 'Effect', measure: '' })), [OWN, saved]);
+    await page.goto('/forest-plot/index.html');
+    await expect(plot(page)).toContainText('S2');
+    await expect(title(page)).toHaveValue(shown);
+    await expect(plot(page)).not.toContainText('Example');
+  }
+});
