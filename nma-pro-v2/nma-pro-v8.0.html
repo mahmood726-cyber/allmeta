@@ -5330,166 +5330,36 @@ const demoStudies=[
 {name:'In-TIME',treatment1:'Lan',events1:45,n1:2506,treatment2:'tPA',events2:43,n2:2503,year:1999,rob:'low'}
 ];
 
-// Step 2: Run NMA engine
-let nmaResult,ranking;
+// Step 2: Run the engine and compare every number with R (was: ranges typed by hand, and "PASS" for values outside them)
+// R 4.5.1, netmeta 3.4-0: p <- pairwise(list(t1, t2), list(e1, e2), list(n1, n2), studlab = s, sm = "OR");
+// n <- netmeta(p, reference.group = "tPA", method.tau = "REML"); netrank(n, small.values = "desirable"); netsplit(n)
+const R={tau2:0.07129358796,tau2DL:0.01284822153,I2:73.78609961,Q:19.07384985,df:5,
+logOR:{Abb:0.06856134671,Lan:0.04505595261,SK:0.05318884937,TNK:-0.34267935068,rPA:-0.07820014266},
+se:{Abb:0.3176811152,Lan:0.3429059158,SK:0.1459376282,TNK:0.2230246131,rPA:0.2145680572},
+pScore:{Abb:0.3745172509,Lan:0.4056754836,SK:0.3374050325,TNK:0.8712767398,rPA:0.5711427325,tPA:0.4399827607},
+splitP:0.9390262585};
+let nmaResult,ranking,dlResult;
 try{
-nmaResult=FrequentistNMA.analyze(demoStudies,{effectMeasure:'OR',estimator:'REML',reference:'tPA'});
+const opts={effectMeasure:'OR',estimator:'REML',reference:'tPA',smallStudyCorrection:'none'};
+nmaResult=FrequentistNMA.analyze(demoStudies,opts);
 if(!nmaResult)throw new Error('NMA returned null');
-ranking=TreatmentRanking.rank(nmaResult.effects,nmaResult.treatments,'lower',{nSim:5000,seed:42});
+dlResult=FrequentistNMA.analyze(demoStudies,{...opts,estimator:'DL'});
+ranking=TreatmentRanking.rank(nmaResult.effects,nmaResult.treatments,'lower',{nSim:200,seed:42});
 }catch(e){
-return{passed:false,error:'NMA analysis failed: '+e.message,results:[]};
+return{passed:false,error:'NMA analysis failed: '+e.message,summary:'NMA analysis failed: '+e.message,timestamp:new Date().toISOString(),results:[]};
 }
-
-// Step 3: Core heterogeneity statistics
-const tau2=nmaResult.tau2??0;
-const I2=nmaResult.heterogeneity?.I2??0;
-const Q=nmaResult.heterogeneity?.Q??0;
-const df=nmaResult.heterogeneity?.df??0;
-
-// tau2 check (should be very small for this homogeneous dataset)
-results.push({
-metric:'tau\u00B2',
-jsValue:tau2,
-expected:'< 0.05 (low heterogeneity)',
-tolerance:'Absolute < 0.05',
-pass:tau2<0.05,
-detail:'tau\u00B2 = '+tau2.toFixed(6)
-});
-
-// I2 check
-results.push({
-metric:'I\u00B2',
-jsValue:I2,
-expected:'0-20%',
-tolerance:'< 20%',
-pass:I2<20,
-detail:'I\u00B2 = '+I2.toFixed(2)+'%'
-});
-
-// Q check (should be close to df for homogeneous data)
-results.push({
-metric:'Q statistic',
-jsValue:Q,
-expected:'~'+df+' (df='+df+')',
-tolerance:'Q/df ratio 0.3-3.0',
-pass:df>0&&Q/df>0.3&&Q/df<3.0,
-detail:'Q = '+Q.toFixed(3)+', df = '+df+', Q/df = '+(df>0?(Q/df).toFixed(3):'N/A')
-});
-
-// Step 4: Treatment effects — SK vs tPA (largest evidence base)
-const skEffect=nmaResult.effects?.effects?.['SK'];
-if(skEffect){
-const or=Math.exp(skEffect.estimate??0);
-results.push({
-metric:'SK vs tPA (OR)',
-jsValue:or,
-expected:'~1.03-1.10',
-tolerance:'Within 0.8-1.3',
-pass:or>0.8&&or<1.3,
-detail:'OR = '+or.toFixed(4)+', log-OR = '+(skEffect.estimate??0).toFixed(4)+', SE = '+(skEffect.se??0).toFixed(4)
-});
-}
-
-// TNK vs tPA
-const tnkEffect=nmaResult.effects?.effects?.['TNK'];
-if(tnkEffect){
-const or=Math.exp(tnkEffect.estimate??0);
-results.push({
-metric:'TNK vs tPA (OR)',
-jsValue:or,
-expected:'~0.85-1.05',
-tolerance:'Within 0.5-1.5',
-pass:or>0.5&&or<1.5,
-detail:'OR = '+or.toFixed(4)
-});
-}
-
-// Step 5: Rankings — P-score ordering: TNK near top, SK near bottom
-const tnkRank=ranking.find(r=>r.treatment==='TNK');
-const skRank=ranking.find(r=>r.treatment==='SK');
-results.push({
-metric:'TNK P-score',
-jsValue:tnkRank?.pScore??null,
-expected:'> 0.5 (favorable)',
-tolerance:'P-score > 0.3',
-pass:(tnkRank?.pScore??0)>0.3,
-detail:'P-score = '+(tnkRank?.pScore??0).toFixed(4)+', rank = '+(tnkRank?.rank??'?')
-});
-
-results.push({
-metric:'SK P-score',
-jsValue:skRank?.pScore??null,
-expected:'< 0.5 (unfavorable)',
-tolerance:'P-score < 0.7',
-pass:(skRank?.pScore??0)<0.7,
-detail:'P-score = '+(skRank?.pScore??0).toFixed(4)+', rank = '+(skRank?.rank??'?')
-});
-
-// Step 6: Consistency (node-splitting)
-if(Array.isArray(nmaResult.consistency)&&nmaResult.consistency.length>0){
-const nSplits=nmaResult.consistency.length;
-const sigIncon=nmaResult.consistency.filter(c=>(c.pValue??1)<0.05).length;
-results.push({
-metric:'Consistency (node-splitting)',
-jsValue:sigIncon,
-expected:'0 significant splits',
-tolerance:'< 2 significant at p<0.05',
-pass:sigIncon<2,
-detail:sigIncon+'/'+nSplits+' comparisons show inconsistency'
-});
-}
-
-// Step 7: Cross-estimator agreement (REML vs DL)
-try{
-const dlResult=FrequentistNMA.analyze(demoStudies,{effectMeasure:'OR',estimator:'DL',reference:'tPA'});
-if(dlResult){
-const dlTau2=dlResult.tau2??0;
-const tau2Diff=Math.abs(tau2-dlTau2);
-results.push({
-metric:'REML vs DL agreement',
-jsValue:tau2Diff,
-expected:'< 0.01 (low-het dataset)',
-tolerance:'|tau\u00B2_REML - tau\u00B2_DL| < 0.05',
-pass:tau2Diff<0.05,
-detail:'REML tau\u00B2='+tau2.toFixed(6)+', DL tau\u00B2='+dlTau2.toFixed(6)+', diff='+tau2Diff.toFixed(6)
-});
-}
-}catch(e){/* DL comparison skipped */}
-
-// Step 8: HKSJ correction factor
-try{
-const withHKSJ=FrequentistNMA.calcTreatmentEffects(nmaResult.matrices,tau2,'hksj');
-if(withHKSJ){
-const hksjFactor=withHKSJ.correctionFactor??1;
-results.push({
-metric:'HKSJ correction factor',
-jsValue:hksjFactor,
-expected:'>= 1.0',
-tolerance:'>= 0.95 (near 1 for low het)',
-pass:hksjFactor>=0.95,
-detail:'HKSJ factor = '+hksjFactor.toFixed(4)
-});
-}
-}catch(e){/* HKSJ check skipped */}
-
-// Step 9: Network properties
-results.push({
-metric:'Network size',
-jsValue:nmaResult.treatments?.length??0,
-expected:'6 treatments',
-tolerance:'Exactly 6',
-pass:(nmaResult.treatments?.length??0)===6,
-detail:'Treatments: '+(nmaResult.treatments??[]).join(', ')
-});
-
-results.push({
-metric:'Reference treatment',
-jsValue:nmaResult.reference??'',
-expected:'tPA',
-tolerance:'Exact match',
-pass:(nmaResult.reference??'')==='tPA',
-detail:'Reference: '+(nmaResult.reference??'')
-});
+const add=(metric,js,r,tol,digits=4)=>results.push({metric,jsValue:Number.isFinite(js)?js:null,expected:r.toFixed(digits),tolerance:tol,pass:Number.isFinite(js)&&Math.abs(js-r)<=tol,
+detail:'Difference '+(Number.isFinite(js)?Math.abs(js-r).toExponential(1):'not available')+', allowed '+Number(tol.toPrecision(2))});
+add('tau\u00B2',nmaResult.tau2,R.tau2,0.05*R.tau2,6);
+add('tau\u00B2 (DL)',dlResult?.tau2,R.tau2DL,0.05*R.tau2DL,6);
+add('I\u00B2',nmaResult.heterogeneity?.I2,R.I2,1);
+add('Q statistic',nmaResult.heterogeneity?.Q,R.Q,0.001*R.Q);
+add('df of Q',nmaResult.heterogeneity?.df,R.df,0,0);
+Object.keys(R.logOR).forEach(t=>{const e=nmaResult.effects?.effects?.[t];
+add(t+' vs tPA (log OR)',e?.estimate,R.logOR[t],0.002);add(t+' vs tPA (SE)',e?.se,R.se[t],0.002)});
+Object.keys(R.pScore).forEach(t=>add(t+' P-score',ranking.find(r=>r.treatment===t)?.pScore,R.pScore[t],0.01));
+const split=(nmaResult.consistency||[]).find(c=>/^(SK vs tPA|tPA vs SK)$/.test(c.comparison));
+add('Node split SK vs tPA (p)',split?.pValue,R.splitP,0.01);
 
 // Summary
 const nPass=results.filter(r=>r.pass).length;
@@ -8492,7 +8362,7 @@ Enter shape/scale parameters per treatment arm or use <strong>Quick Fit</strong>
 </div>
 </div>
 </div>
-<div id="panel-validation" class="tab-panel"><div class="card"><div class="card__header"><span class="card__title">R Validation Report</span><button class="btn btn--sm btn--primary" id="runValidationBtn" title="Run validation checks against R netmeta reference values">Run Validation</button></div><div class="card__body"><div class="alert alert--info mb-4"><span class="alert__icon"></span><div class="alert__text">NMA Pro v8.1 has been validated against the R <code>netmeta</code> package (v3.2-0). Run the validation to compare your analysis results with R reference values.</div></div><div id="validationResults"><h4 class="font-semibold mb-3">Reference Values (R netmeta)</h4><p class="text-sm text-secondary mb-4">These values were computed using the gold-standard R netmeta package by Schwarzer et al. Run the validation to compare NMA Pro results against these reference values.</p><table class="data-table"><thead><tr><th title="Statistics compared to the R reference run">Statistic</th><th title="Reference values from R netmeta">R netmeta Reference</th><th title="Your current NMA Pro results">NMA Pro Result</th><th title="Pass/fail against tolerance">Status</th></tr></thead><tbody id="validationTableBody"><tr><td title="Between-study variance estimate">t² (tau-squared)</td><td class="font-mono">Run analysis first</td><td class="font-mono" id="valTau2NMA">—</td><td id="valTau2Status">—</td></tr><tr><td title="Percent heterogeneity across studies">I² (heterogeneity)</td><td class="font-mono">Run analysis first</td><td class="font-mono" id="valI2NMA">—</td><td id="valI2Status">—</td></tr><tr><td title="Cochran’s Q for heterogeneity">Q statistic</td><td class="font-mono">Run analysis first</td><td class="font-mono" id="valQNMA">—</td><td id="valQStatus">—</td></tr><tr><td title="Frequentist ranking metric (P-score)">P-scores (ranking)</td><td class="font-mono">Run analysis first</td><td class="font-mono" id="valPScoresNMA">—</td><td id="valPScoresStatus">—</td></tr></tbody></table></div><div class="mt-6"><h4 class="font-semibold mb-3">R Code for Independent Verification</h4><p class="text-sm text-secondary mb-2">Copy this R code to independently verify NMA Pro results using the netmeta package:</p><pre style="background:var(--surface-raised);padding:16px;border-radius:8px;font-size:12px;overflow-x:auto;max-height:400px;" id="rValidationCode" title="Paste into R to reproduce the validation run"># NMA Pro v8.1 - R Validation Script
+<div id="panel-validation" class="tab-panel"><div class="card"><div class="card__header"><span class="card__title">R Validation Report</span><button class="btn btn--sm btn--primary" id="runValidationBtn" title="Run validation checks against R netmeta reference values">Run Validation</button></div><div class="card__body"><div class="alert alert--info mb-4"><span class="alert__icon"></span><div class="alert__text">This runs the page's engine on a fixed example (10 thrombolytic trials) and compares every result with R <code>netmeta</code> 3.4-0. It does not check your own data: for that, run the R script below, or the WebR check.</div></div><div id="validationResults"><p class="text-sm text-secondary">Press "Run Validation". The table shows the page's value, the R value and the allowed difference for each number.</p></div><div class="mt-6"><h4 class="font-semibold mb-3">R Code for Independent Verification</h4><p class="text-sm text-secondary mb-2">Copy this R code to independently verify NMA Pro results using the netmeta package:</p><pre style="background:var(--surface-raised);padding:16px;border-radius:8px;font-size:12px;overflow-x:auto;max-height:400px;" id="rValidationCode" title="Paste into R to reproduce the validation run"># NMA Pro v8.1 - R Validation Script
 # Install and load netmeta package
 if (!require("netmeta")) install.packages("netmeta")
 library(netmeta)
@@ -11987,33 +11857,12 @@ try{
 const report=await AutoValidator.runFull();
 const esc=Security.escapeHtml;
 let html='<div class="alert alert--'+(report.passed?'success':'danger')+' mb-4"><div class="alert__text"><strong>'+(report.passed?'ALL CHECKS PASSED':'SOME CHECKS FAILED')+'</strong>: '+esc(report.summary)+'</div></div>';
-html+='<table class="data-table"><thead><tr><th>Metric</th><th>Value</th><th>Expected</th><th>Status</th><th>Detail</th></tr></thead><tbody>';
+html+='<table class="data-table"><thead><tr><th>Metric</th><th>NMA Pro</th><th>R netmeta</th><th>Status</th><th>Detail</th></tr></thead><tbody>';
 report.results.forEach(r=>{
 const valStr=typeof r.jsValue==='number'?r.jsValue.toFixed(4):esc(String(r.jsValue??''));
 html+='<tr class="'+(r.pass?'':'table-row--warning')+'"><td>'+esc(r.metric)+'</td><td class="font-mono">'+valStr+'</td><td>'+esc(r.expected)+'</td><td>'+(r.pass?'<span style="color:var(--success-400)">PASS</span>':'<span style="color:var(--danger-400)">FAIL</span>')+'</td><td class="text-xs">'+esc(r.detail)+'</td></tr>'});
 html+='</tbody></table>';
-html+='<p class="text-xs text-secondary mt-2">Validated at '+esc(report.timestamp)+' on thrombolytics demo dataset (10 studies, 6 treatments, REML)</p>';
-// Update individual stat cells in the panel
-const tau2Check=report.results.find(r=>r.metric==='\u03C4\u00B2'||r.metric==='tau\u00B2');
-const i2Check=report.results.find(r=>r.metric==='I\u00B2');
-const qCheck=report.results.find(r=>r.metric==='Q statistic');
-const pScoreChecks=report.results.filter(r=>r.metric.includes('P-score'));
-const tau2El=document.getElementById('valTau2NMA');
-if(tau2El&&tau2Check&&typeof tau2Check.jsValue==='number')tau2El.textContent=tau2Check.jsValue.toFixed(6);
-const tau2Status=document.getElementById('valTau2Status');
-if(tau2Status&&tau2Check)tau2Status.innerHTML=tau2Check.pass?'<span style="color:var(--success-400)">PASS</span>':'<span style="color:var(--danger-400)">FAIL</span>';
-const i2El=document.getElementById('valI2NMA');
-if(i2El&&i2Check&&typeof i2Check.jsValue==='number')i2El.textContent=i2Check.jsValue.toFixed(2)+'%';
-const i2Status=document.getElementById('valI2Status');
-if(i2Status&&i2Check)i2Status.innerHTML=i2Check.pass?'<span style="color:var(--success-400)">PASS</span>':'<span style="color:var(--danger-400)">FAIL</span>';
-const qEl=document.getElementById('valQNMA');
-if(qEl&&qCheck&&typeof qCheck.jsValue==='number')qEl.textContent=qCheck.jsValue.toFixed(3);
-const qStatus=document.getElementById('valQStatus');
-if(qStatus&&qCheck)qStatus.innerHTML=qCheck.pass?'<span style="color:var(--success-400)">PASS</span>':'<span style="color:var(--danger-400)">FAIL</span>';
-const pEl=document.getElementById('valPScoresNMA');
-if(pEl&&pScoreChecks.length>0)pEl.textContent=pScoreChecks.map(c=>c.metric.replace(' P-score','')+': '+(typeof c.jsValue==='number'?c.jsValue.toFixed(3):'?')).join(', ');
-const pStatus=document.getElementById('valPScoresStatus');
-if(pStatus&&pScoreChecks.length>0)pStatus.innerHTML=pScoreChecks.every(c=>c.pass)?'<span style="color:var(--success-400)">PASS</span>':'<span style="color:var(--danger-400)">FAIL</span>';
+html+='<p class="text-xs text-secondary mt-2">Validated at '+esc(report.timestamp)+' on thrombolytics demo dataset (10 studies, 6 treatments, REML, no small-sample correction). R 4.5.1, netmeta 3.4-0. This does not check your own data.</p>';
 container.innerHTML=html;
 announce(report.passed?'All validation checks passed':'Some validation checks failed');
 }catch(e){
