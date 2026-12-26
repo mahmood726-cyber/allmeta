@@ -130,6 +130,7 @@
       <label><span class="lbl">Input data (see hint)</span>
         <textarea id="data" aria-label="Input data (see hint)"></textarea>
         <span class="hint" id="data-hint">—</span>
+        <span class="hint" id="data-note" role="status" style="color:var(--warn)"></span>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%" disabled>Run in R</button>
       <div class="kbd-hint">Tip: edit the R code below to customise the call. <code>Ctrl+Enter</code> runs · <code>Esc</code> returns focus to the Run button.</div>
@@ -414,10 +415,15 @@ print(summary(res))`,
       },
     };
 
+    // A field is a number only if the whole field is one: "0.2x" and "12 mg" are not, and a count is
+    // a whole number. A line with a field that cannot be read is left out and named under the data box.
+    function num(t) { t = String(t || "").replace(/^\u2212/, "-"); return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN; }
+    function count(t) { return /^\d+(\.0*)?$/.test(t || "") ? Number(t) : NaN; }
+    function rest(p, i) { return p.slice(i).join(", ").replace(/[,\s]+$/, ""); }   // the last field, which may contain commas
     function parseTESE(text) {
       return text.trim().split(/\n/).map(l => {
         const p = l.split(/,/).map(s => s.trim());
-        const te = parseFloat(p[0]), se = parseFloat(p[1]);
+        const te = num(p[0]), se = num(p[1]);
         if (!Number.isFinite(te) || !Number.isFinite(se)) return null;
         return { te, se };
       }).filter(Boolean);
@@ -425,51 +431,68 @@ print(summary(res))`,
     function parseTESELabel(text) {
       return text.trim().split(/\n/).map((l, i) => {
         const p = l.split(/,/).map(s => s.trim());
-        const te = parseFloat(p[0]), se = parseFloat(p[1]);
+        const te = num(p[0]), se = num(p[1]);
         if (!Number.isFinite(te) || !Number.isFinite(se)) return null;
-        return { te, se, label: p[2] || `Study ${i + 1}` };
+        return { te, se, label: rest(p, 2) || `Study ${i + 1}` };
       }).filter(Boolean);
     }
     function parseTESEmodLabel(text) {
       return text.trim().split(/\n/).map((l, i) => {
         const p = l.split(/,/).map(s => s.trim());
-        const te = parseFloat(p[0]), se = parseFloat(p[1]), mod = parseFloat(p[2]);
+        const te = num(p[0]), se = num(p[1]), mod = num(p[2]);
         if (![te, se, mod].every(Number.isFinite)) return null;
-        return { te, se, mod, label: p[3] || `Study ${i + 1}` };
+        return { te, se, mod, label: rest(p, 3) || `Study ${i + 1}` };
       }).filter(Boolean);
     }
     function parse2x2(text) {
       return text.trim().split(/\n/).map((l, i) => {
         const p = l.split(/,/).map(s => s.trim());
-        const e1 = parseInt(p[0], 10), n1 = parseInt(p[1], 10), e2 = parseInt(p[2], 10), n2 = parseInt(p[3], 10);
+        const e1 = count(p[0]), n1 = count(p[1]), e2 = count(p[2]), n2 = count(p[3]);
         if ([e1, n1, e2, n2].some(v => !Number.isFinite(v))) return null;
-        return { e1, n1, e2, n2, label: p[4] || `Study ${i + 1}` };
+        return { e1, n1, e2, n2, label: rest(p, 4) || `Study ${i + 1}` };
       }).filter(Boolean);
     }
     function parseMulti(text) {
       return text.trim().split(/\n/).map((l, i) => {
         const p = l.split(/,/).map(s => s.trim());
-        const study = p[0], te = parseFloat(p[1]), se = parseFloat(p[2]);
+        const study = p[0], te = num(p[1]), se = num(p[2]);
         if (!study || !Number.isFinite(te) || !Number.isFinite(se)) return null;
-        return { study, te, se, label: p[3] || "" };
+        return { study, te, se, label: rest(p, 3) || "" };
       }).filter(Boolean);
     }
     function parseContrasts(text) {
       return text.trim().split(/\n/).map((l, i) => {
         const p = l.split(/,/).map(s => s.trim());
-        const te = parseFloat(p[2]), se = parseFloat(p[3]);
+        const te = num(p[2]), se = num(p[3]);
         if (!p[0] || !p[1] || !Number.isFinite(te) || !Number.isFinite(se)) return null;
-        return { A: p[0], B: p[1], te, se, study: p[4] || `S${i + 1}` };
+        return { A: p[0], B: p[1], te, se, study: rest(p, 4) || `S${i + 1}` };
       }).filter(Boolean);
     }
     function parseDTA(text) {
       return text.trim().split(/\n/).map((l, i) => {
         const p = l.split(/,/).map(s => s.trim());
-        const TP = +p[0], FP = +p[1], FN = +p[2], TN = +p[3];
+        const TP = num(p[0]), FP = num(p[1]), FN = num(p[2]), TN = num(p[3]);
         if ([TP, FP, FN, TN].some(v => !Number.isFinite(v))) return null;
         const tsens = TP / (TP + FN), tfpr = FP / (FP + TN);
-        return { TP, FP, FN, TN, tsens, tfpr, label: p[4] || `Study ${i + 1}` };
+        return { TP, FP, FN, TN, tsens, tfpr, label: rest(p, 4) || `Study ${i + 1}` };
       }).filter(Boolean);
+    }
+
+    // What the reader has to know about the lines: which were left out, and which look like decimal commas.
+    function describeLines(tpl, text) {
+      const out = [], commas = [];
+      text.split(/\n/).forEach((l, i) => {
+        if (!l.trim()) return;
+        const where = "line " + (i + 1) + " (" + l.trim().slice(0, 40) + ")";
+        if (!tpl.parse(l).length) out.push(where);
+        // "0,25, 0,08" splits into whole numbers and would be read as effect 0, SE 25. "0,0.1" is effect 0, SE 0.1.
+        else if (!/TP|events1/.test(tpl.hint) && /(^|[\s,;])[+-]?0,\d+(?![\d.]|[eE][+-]?\d)/.test(l)) commas.push(where);
+      });
+      const list = a => a.slice(0, 5).join("; ") + (a.length > 5 ? "; and " + (a.length - 5) + " more" : "");
+      return [
+        out.length ? "Not used, because a field is missing or is not a number: " + list(out) + "." : "",
+        commas.length ? "Looks like decimal commas, which are read as separate fields; use decimal points: " + list(commas) + "." : "",
+      ].filter(Boolean).join(" ");
     }
 
     // Build a WebR data frame from parsed JSON.
@@ -494,6 +517,13 @@ print(summary(res))`,
     }
     document.getElementById("tpl").addEventListener("change", updateTemplate);
     updateTemplate();
+    function noteLines() {
+      const tpl = TEMPLATES[document.getElementById("tpl").value];
+      document.getElementById("data-note").textContent = describeLines(tpl, document.getElementById("data").value);
+    }
+    document.getElementById("data").addEventListener("input", noteLines);
+    document.getElementById("tpl").addEventListener("change", noteLines);
+    noteLines();   // the box may already hold the user's own text (a kept draft, #1983)
 
     // Ctrl+Enter to run
     document.getElementById("r-code").addEventListener("keydown", e => {
@@ -629,6 +659,7 @@ print(summary(res))`,
       const key = document.getElementById("tpl").value;
       const tpl = TEMPLATES[key];
       const parsed = tpl.parse(document.getElementById("data").value);
+      noteLines();
       if (parsed.length === 0) { outEl.textContent = "No valid rows parsed from input."; return; }
       const dfCode = toRDataFrame(parsed);
       const userCode = document.getElementById("r-code").value;
