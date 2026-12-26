@@ -50,10 +50,12 @@ test.describe(`${APP} usability`, () => {
     expect(w.errors).toEqual([]);
   });
 
-  test('1b zero install: file:// with the network offline', async ({ page, context }) => {
+  test('1b zero install: file:// with the network offline', async ({ page, context, browserName }) => {
     const w = watch(page);
-    await context.setOffline(true);
+    // Playwright's WebKit cannot open a file:// page while offline (an internal error on any file): go offline after the load there.
+    if (browserName !== 'webkit') await context.setOffline(true);
     await page.goto(FILE_URL);
+    await context.setOffline(true);
     await coreVisible(page);
     await expect(page.locator('#funnel circle')).toHaveCount(DEFAULT_ROWS);
     await page.locator('#btn-run').click();
@@ -121,8 +123,11 @@ test.describe(`${APP} usability`, () => {
   });
 
   test('5b keyboard only: reach Run, run, reach CSV export, download; focus is visible', async ({ page }, info) => {
+    // Read the settled focus style: headless WebKit does not advance the focus ring's CSS transition.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(PAGE);
     await coreVisible(page);
+    await page.addStyleTag({ content: '*{transition:none !important}' });
     await page.evaluate(() => { document.getElementById('src').value = document.getElementById('src').value.replace('0.25, 0.08', '0.95, 0.08'); });
     let tabsToRun = 0;
     while (tabsToRun < 25 && !(await page.evaluate(() => document.activeElement && document.activeElement.id === 'btn-run'))) { await page.keyboard.press('Tab'); tabsToRun++; }
