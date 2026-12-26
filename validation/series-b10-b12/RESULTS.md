@@ -37,6 +37,7 @@ Each numeric entry is max `abs(page - reference) / D`; the final column specifie
 | nma-global-inconsistency | dQ | 9.19e-14 | R(1e-6) |
 | nma-global-inconsistency | p | 9.05e-14 | R(1e-300) |
 | nma-global-inconsistency | resid | 4.99e-4 | A (displayed to three decimals, s = 1 cases only) |
+| nma-global-inconsistency | residFull | 9.49e-16 | A / s (unrounded design residual, divided by the data scale) |
 | nma-global-inconsistency | netmeta | 5.68e-14 | Q/dQ: R(1e-6); p: R(1e-300); tau2: R(s squared * 1e-6) |
 | bayesian-nma | est | 7.80e-14 | R(s * 1e-2) |
 | bayesian-nma | se | 7.06e-15 | Reference SE |
