@@ -717,15 +717,10 @@ describe('RealWorldEvidenceFDA', () => {
         expect(result.regulatoryGrade).toBeDefined();
     });
 
-    test('designRWEStudy returns protocol elements', () => {
+    test('designRWEStudy refuses: it was a placeholder that returned fixed text and a readiness score of 0.85', () => {
         const rq = { type: 'effectiveness', endpoint: 'OS' };
         const data = { type: 'ehr', size: 50000 };
-        const result = rweFDA.designRWEStudy(rq, data);
-
-        expect(result.researchQuestion).toBe(rq);
-        expect(result.recommendedDesign).toBeDefined();
-        expect(result.protocol).toBeDefined();
-        expect(result.biasAssessment).toBeDefined();
+        expect(() => rweFDA.designRWEStudy(rq, data)).toThrow(/not implemented/);
     });
 });
 
@@ -1370,7 +1365,7 @@ describe('MissingDataMethods', () => {
         expect(mdm.methods).toContain('tipping-point');
     });
 
-    test('multipleImputationIPD returns pooled results with Rubin rules', () => {
+    test('multipleImputationIPD refuses (not implemented)', () => {
         const ipdData = Array.from({ length: 50 }, (_, i) => ({
             study: i < 25 ? 'S1' : 'S2',
             treatment: i % 2,
@@ -1379,15 +1374,11 @@ describe('MissingDataMethods', () => {
             // Some missing values
             biomarker: i % 7 === 0 ? null : (i % 5) * 0.3
         }));
-        const result = mdm.multipleImputationIPD(ipdData, {
+        // placeholder: it returned estimate 0.2, SE 0.05 for any data
+        expect(() => mdm.multipleImputationIPD(ipdData, {
             variables: ['age', 'biomarker'],
             m: 5
-        });
-
-        expect(result.method).toBe('multiple-imputation-ipd');
-        expect(result.nImputations).toBe(5);
-        expect(result.missingness).toBeDefined();
-        expect(result.pooledResults).toBeDefined();
+        })).toThrow(/not implemented/);
     });
 });
 
@@ -2144,13 +2135,11 @@ describe('AdaptiveTrialDesigns - unblinded SSR', () => {
     let atd;
     beforeEach(() => { atd = new AdaptiveTrialDesigns(); });
 
-    test('sampleSizeReestimation unblinded returns type I error impact', () => {
+    test('sampleSizeReestimation unblinded refuses (not implemented)', () => {
         const interimData = { n: 100, pooledVariance: 2.5, treatmentEffect: 0.3 };
         const original = { n: 200, expectedVariance: 2.0, alpha: 0.05, power: 0.8 };
-        const result = atd.sampleSizeReestimation(interimData, original, { blinded: false });
-
-        expect(result.method).toContain('Unblinded SSR');
-        expect(result.typeIErrorImpact).not.toBe('None');
+        // placeholder: conditional power 0.65 for any interim data; new N = min(450, maxN or 2n) for "promising-zone", else n
+        expect(() => atd.sampleSizeReestimation(interimData, original, { blinded: false })).toThrow(/not implemented/);
     });
 });
 
@@ -2401,7 +2390,7 @@ describe('MissingDataMethods - pattern mixture', () => {
     let mdm;
     beforeEach(() => { mdm = new MissingDataMethods(); });
 
-    test('patternMixtureModel returns pattern-specific results', () => {
+    test('patternMixtureModel refuses (not implemented)', () => {
         const data = Array.from({ length: 50 }, (_, i) => ({
             outcome: 5 + (i % 2) * 0.5,
             treatment: i % 2,
@@ -2409,9 +2398,8 @@ describe('MissingDataMethods - pattern mixture', () => {
             dropout: i > 30,
             pattern: i > 30 ? 1 : 0
         }));
-        const result = mdm.patternMixtureModel(data);
-
-        expect(result).toBeDefined();
+        // placeholder: it returned 0.18 (SE 0.06) for any data
+        expect(() => mdm.patternMixtureModel(data)).toThrow(/not implemented/);
     });
 });
 
