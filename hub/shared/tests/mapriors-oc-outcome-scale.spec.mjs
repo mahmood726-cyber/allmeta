@@ -44,3 +44,13 @@ test('UC example keeps its slider scale', async ({ page }) => {
   await expect(page.locator('#ocTrueCtrlVal')).toHaveText('5.2');
   await expect(page.locator('#ocTrueEffVal')).toHaveText('-0.50');
 });
+// The unit used to be a power of ten only: SD 6 kept the unit 1, so the effect slider ended at 0.33 SD and the power curve at 0.25 SD.
+for (const sd of [2.9, 6, 6.4, 30, 0.6]) {
+  test(`SD ${sd}: the effect slider and the power curve reach half an SD`, async ({ page }) => {
+    await derive(page, [['A', 21, sd, 80], ['B', 19, sd, 40], ['C', 22, sd, 150]]);
+    const end = await page.locator('#ocTrueEff').evaluate(e => { e.value = e.max; e.dispatchEvent(new Event('input')); return parseFloat(document.getElementById('ocTrueEffVal').textContent); });
+    expect(end / sd).toBeGreaterThanOrEqual(0.5);
+    expect(end / sd).toBeLessThan(2.1);
+    expect(await page.evaluate(() => 1.5 * ocScale()) / sd).toBeGreaterThan(0.45);
+  });
+}
