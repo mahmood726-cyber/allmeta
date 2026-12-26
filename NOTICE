@@ -48,7 +48,7 @@ webR's builds, which are GPL-3.
 Code ported from R packages
 ----------------------------------------------------------------------------
 
-The files below contain JavaScript (one is R) that was ported from the source
+The files below contain JavaScript, or R in test scripts, that was ported from the source
 code of the packages named, so the package's licence applies to that code and
 allmeta's MIT licence does not cover it. The package licences were read from
 each package's DESCRIPTION file on 26 December 2026. "Ported" means that the file
@@ -66,7 +66,6 @@ Authors of the packages:
   netmeta       Gerta Ruecker, Ulrike Krahn, Jochem Koenig, Orestis Efthimiou, Annabel Davies,
                 Theodoros Papakonstantinou, Guido Schwarzer and others
   dosresmeta    Alessio Crippa
-  mixmeta       Antonio Gasparrini, Francesco Sera
   mvmeta        Antonio Gasparrini
   robumeta      Zachary Fisher, Elizabeth Tipton, Hou Zhipeng
   EValue        Maya B. Mathur, Louisa H. Smith, Peng Ding, Tyler J. VanderWeele
@@ -75,6 +74,10 @@ Authors of the packages:
   IPDfromKM     Na Liu, J. Jack Lee, Yanhong Zhou
   estmeansd     Sean McGrath, XiaoFei Zhao, Russell Steele, Andrea Benedetti
   metamedian    Sean McGrath, XiaoFei Zhao, Stephan Katzenschlager, Omer Ozturk and others
+  cmprsk        Bob Gray
+  survival      Terry M Therneau, Thomas Lumley, Elizabeth Atkinson, Cynthia Crowson
+  RTSA          Anne Lyngholm Soerensen, Markus Harboe Olsen, Theis Lange, Christian Gluud
+  MendelianRandomization  Stephen Burgess, Olena Yavorska, James Staley, Fernando Hartwig and others
   Hmisc         Frank E Harrell Jr, Cole Beck, Charles Dupont
   puniform      Robbie C.M. van Aert
   RBesT         Novartis Pharma AG (copyright holder), Sebastian Weber and others
@@ -166,6 +169,44 @@ File:     hub/shared/tests/unit/hta-guyot-ipd-r-validation.R
 Ported:   preprocess() and getIPD() (test script, not part of a page)
 From:     IPDfromKM 0.1.10 (GPL-2 only)
 Licence:  GNU General Public License, version 2 (GPL-2.0-only)
+
+----------------------------------------------------------------------------
+File:     hub/shared/tests/unit/hta-competing-risks-r-validation.R
+Ported:   the Fortran routines cinc, crst, crstm, crrfsv and crrvv (test script, not part of a page)
+From:     cmprsk 2.2-12 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     hub/shared/tests/unit/hta-frontier-mr-r-validation.R
+Ported:   weighted.median() and weighted.median.boot.se() (test script, not part of a page)
+From:     MendelianRandomization 0.10.0 (GPL-2 | GPL-3)
+Licence:  GNU General Public License, version 3 (GPL-3.0-only)
+
+----------------------------------------------------------------------------
+File:     hub/shared/tests/unit/registry-survival-r-validation.R
+Ported:   the median rule minmin() of survmean() (test script, not part of a page)
+From:     survival 3.8-13 (LGPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+Note:     the LGPL allows its code to be passed on under the GPL (version 2, section 3).
+
+----------------------------------------------------------------------------
+File:     hub/shared/tests/unit/gsdesign-4.0.0-c-shim.R
+Ported:   the numerical kernel in C (test script, not part of a page)
+From:     gsDesign 4.0.0 (GPL (>= 3))
+Licence:  GNU General Public License, version 3 or any later version (GPL-3.0-or-later)
+
+----------------------------------------------------------------------------
+File:     hub/shared/tests/unit/rtsa-0.2.2-cpp-shim.R
+Ported:   src/first.cpp (test script, not part of a page)
+From:     RTSA 0.2.2 (GPL (>= 2))
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
+File:     median-to-mean/tests/fixtures/estmeansd-ref-functions.R
+Ported:   qe.mean.sd(), bc.mean.sd() and mln.mean.sd() (test script, not part of a page)
+From:     estmeansd 1.0.1 (GPL (>= 3))
+Licence:  GNU General Public License, version 3 or any later version (GPL-3.0-or-later)
+Note:     the Luo and Wan formulas are the published ones, which metaBLUE 1.0.0 (GPL-2) also uses.
 
 ----------------------------------------------------------------------------
 File:     HTA/src/engine/markov.js
@@ -372,14 +413,6 @@ From:     pimeta 1.1.4 (GPL-3)
 Licence:  GNU General Public License, version 3 (GPL-3.0-only)
 
 ----------------------------------------------------------------------------
-Open questions on the ported code
-----------------------------------------------------------------------------
-
-- shared/survival-reconstruction.js and shared/vendor/registry-ipd/engine.js say that one
-  step is a port of KM.reconstruct, the R code published with Guyot et al. (2012, BMC Med
-  Res Methodol 12:9). The terms of that supplementary code have not been checked.
-
-----------------------------------------------------------------------------
 Ported code under permissive licences
 ----------------------------------------------------------------------------
 
@@ -416,6 +449,12 @@ HTA/src/engine/guyotIPD.js (IPDfromKM) was a port of the package until 26
 December 2026. It was then written again from the equations of Guyot et al. 2012
 (BMC Medical Research Methodology 12:9), by an author who had read the port, and
 it keeps the package's rule for the last interval. It returns the same patients.
+guyotCore() in shared/survival-reconstruction.js and
+shared/vendor/registry-ipd/engine.js was described as a port of KM.reconstruct, the
+R code published with that paper. The paper is under CC BY 2.0
+(https://creativecommons.org/licenses/by/2.0/), but the code file states no terms,
+so the function was written again from the paper's equations on 26 December 2026, by
+an author who had read the earlier function.
 
 ----------------------------------------------------------------------------
 Third-party material (keeps its own licence; not covered by allmeta's MIT licence)
