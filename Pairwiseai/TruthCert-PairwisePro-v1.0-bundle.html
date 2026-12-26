@@ -6986,86 +6986,128 @@ function subgroupAnalysis(e, t, n, a = "REML") {
   }
 }
 
-function metaRegression(e, t, n, a = "Covariate", s = "REML") {
-  if (e.length < 5) return {
-    available: !1,
-    warning: "At least 5 studies required for meta-regression",
-    covariate: a
-  };
-  const i = n.map((e, t) => !isNaN(e) && isFinite(e) ? t : -1).filter(e => e >= 0);
-  if (i.length < 5) return {
-    available: !1,
-    warning: "Insufficient valid covariate values",
-    covariate: a
-  };
-  const r = i.map(t => e[t]),
-    o = i.map(e => t[e]),
-    l = i.map(e => n[e]),
-    d = r.length,
-    c = estimateTau2(r, o, s).tau2,
-    u = o.map(e => 1 / (e + c)),
-    p = sum(u),
-    m = sum(l.map((e, t) => u[t] * e)) / p,
-    h = sum(r.map((e, t) => u[t] * e)) / p,
-    v = sum(l.map((e, t) => u[t] * Math.pow(e - m, 2))),
-    g = sum(l.map((e, t) => u[t] * (e - m) * (r[t] - h))) / v,
-    f = h - g * m,
-    _ = l.map(e => f + g * e),
-    y = sum(r.map((e, t) => e - _[t]).map((e, t) => u[t] * e * e)),
-    b = d - 2,
-    x = AlmTail.pchisqUpper(y, b),
-    w = p - sum(u.map(e => e * e)) / p,
-    M = Math.max(0, (y - b) / w),
-    S = o.map(e => 1 / (e + M)),
-    E = (sum(S), sum(l.map((e, t) => S[t] * Math.pow(e - m, 2)))),
-    A = Math.sqrt(1 / E),
-    R = l.map(e => f + g * e),
-    I = sum(r.map((e, t) => S[t] * Math.pow(e - R[t], 2))),
-    T = Math.max(1, I / b),
-    C = A * Math.sqrt(T),
-    P = g / C,
-    k = 2 * AlmTail.ptUpper(Math.abs(P), b),
-    D = qt(.975, b),
-    $ = g - D * C,
-    N = g + D * C,
-    F = M > 0 ? (y - b) / y * 100 : 0,
-    L = estimateTau2(r, o, s).tau2,
-    O = L > 0 ? 100 * (1 - M / L) : 0,
-    B = Math.max(0, O),
-    H = O < 0;
-  return {
-    available: !0,
-    covariate: a,
-    k: d,
-    intercept: f,
-    slope: g,
-    se_slope: C,
-    t_statistic: P,
-    p_value: k,
-    ci_lower: $,
-    ci_upper: N,
-    tau2_residual: M,
-    Q_E: y,
-    df_E: b,
-    p_residual: x,
-    R2: B,
-    R2_truncated: H,
-    R2_note: H ? "R² was negative (covariate did not reduce heterogeneity), truncated to 0" : null,
-    I2_residual: Math.max(0, F),
-    interpretation: k < .05 ? `Significant association (p=${k.toFixed(4)}): ${g>0?"positive":"negative"} relationship` : "No significant association with covariate",
-    bubble_data: l.map((e, t) => ({
-      x: e,
-      y: r[t],
-      weight: S[t],
-      study: i[t]
-    })),
-    regression_line: {
-      x_min: Math.min(...l),
-      x_max: Math.max(...l),
-      y_min: f + g * Math.min(...l),
-      y_max: f + g * Math.max(...l)
-    }
-  }
+// Ported from Truthcert1 (24 Dec 2026): mixed-effects regression with its own REML residual tau2.
+function pwMixedReg(y,v,x){
+const k=y.length,
+xbar=sum(x)/k,
+xc=x.map(e=>e-xbar),
+fit=t=>{
+const w=v.map(e=>1/(e+t)),
+s0=sum(w),s1=sum(w.map((e,i)=>e*xc[i])),s2=sum(w.map((e,i)=>e*xc[i]*xc[i])),
+det=s0*s2-s1*s1,
+t0=sum(w.map((e,i)=>e*y[i])),t1=sum(w.map((e,i)=>e*xc[i]*y[i])),
+b0=(s2*t0-s1*t1)/det,b1=(s0*t1-s1*t0)/det,
+res=y.map((e,i)=>e-b0-b1*xc[i]),
+// tr(P) = sum w - tr((X'WX)^-1 X'W2X)
+q0=sum(w.map(e=>e*e)),q1=sum(w.map((e,i)=>e*e*xc[i])),q2=sum(w.map((e,i)=>e*e*xc[i]*xc[i])),
+trP=s0-(s2*q0-2*s1*q1+s0*q2)/det;
+return{w,det,s0,s1,s2,b0,b1,res,trP,score:sum(w.map((e,i)=>e*e*res[i]*res[i]))-trP,
+ll:-.5*(sum(v.map(e=>Math.log(e+t)))+Math.log(det)+sum(w.map((e,i)=>e*res[i]*res[i])))}
+};
+if(!(k>2)||!(fit(0).det>0))return{tau2:NaN,slope:NaN,intercept:NaN,se_knha:NaN,se_z:NaN,se_int_knha:NaN,QE:NaN,I2:NaN,xbar};
+let tau2=0,best=fit(0).ll;
+const vmax=Math.max(...v),grid=[0];
+for(let j=-80;j<=80;j++)grid.push(vmax*Math.pow(10,j/8));
+const gs=grid.map(e=>fit(e).score);
+for(let j=0;j+1<grid.length;j++){
+if(!(gs[j]>0&&gs[j+1]<=0))continue;
+let lo=grid[j],hi=grid[j+1];
+for(let i=0;i<300&&hi-lo>1e-15*hi;i++){
+const mid=(lo+hi)/2;
+fit(mid).score>0 ? lo=mid:hi=mid
+}
+const root=(lo+hi)/2,l=fit(root).ll;
+l>best&&(best=l,tau2=root)
+}
+const f=fit(tau2),
+f0=fit(0),
+vz=f.s0/f.det,
+vint=(f.s2+2*xbar*f.s1+xbar*xbar*f.s0)/f.det,
+s2w=sum(f.w.map((e,i)=>e*f.res[i]*f.res[i]))/(k-2),
+QE=sum(f0.w.map((e,i)=>e*f0.res[i]*f0.res[i])),
+// metafor I2 for a model with moderators: 100 tau2 / (tau2 + (k - p) / tr(P at tau2 = 0))
+vt=(k-2)/f0.trP;
+return{tau2,slope:f.b1,intercept:f.b0-f.b1*xbar,se_z:Math.sqrt(vz),se_knha:Math.sqrt(s2w*vz),se_int_knha:Math.sqrt(s2w*vint),QE,I2:100*tau2/(tau2+vt),xbar,s2w}
+}
+function metaRegression(e,t,n,a="Covariate",s="REML"){
+if(e.length<5)return{
+available:!1,
+warning:"At least 5 studies required for meta-regression",
+covariate:a
+};
+const i=n.map((e,t)=>!isNaN(e)&&isFinite(e)? t:-1).filter(e=>e>=0);
+if(i.length<5)return{
+available:!1,
+warning:"Insufficient valid covariate values",
+covariate:a
+};
+const r=i.map(t=>e[t]),
+o=i.map(e=>t[e]),
+l=i.map(e=>n[e]),
+d=r.length,
+// Mixed-effects meta-regression as metafor rma(yi, vi, mods = ~ x, method = "REML", test = "knha"):
+// the residual tau2 is the REML estimate OF THIS MODEL, the coefficients are weighted least squares with
+// weights 1 / (vi + tau2), the test is Knapp-Hartung (t, k - 2 df), Q_E uses the weights 1 / vi.
+// It used to take the weights from the tau2 of the model WITHOUT the covariate, a moment estimate for the
+// residual tau2, and Q_E with random-effects weights (so Q_E, its p, R2 and the residual I2 were wrong).
+pwFit=pwMixedReg(r,o,l),
+b=d-2,
+m=pwFit.xbar,
+g=pwFit.slope,
+f=pwFit.intercept,
+M=pwFit.tau2,
+S=o.map(e=>1/(e+M)),
+C=pwFit.se_knha,
+P=g/C,
+k=2*AlmTail.ptUpper(Math.abs(P),b),
+D=qt(.975,b),
+$=g-D*C,
+N=g+D*C,
+y=pwFit.QE,
+x=AlmTail.pchisqUpper(y,b),
+F=pwFit.I2,
+L=estimateTau2(r,o,"REML").tau2,
+O=L>0 ? 100*(1-M/L):0,
+B=Math.max(0,O),
+H=O<0;
+return{
+available:!0,
+covariate:a,
+k:d,
+intercept:f,
+slope:g,
+se_slope:C,
+t_statistic:P,
+p_value:k,
+ci_lower:$,
+ci_upper:N,
+se_intercept:pwFit.se_int_knha,
+se_slope_z:pwFit.se_z,
+p_value_z:2*AlmTail.pnormUpper(Math.abs(g/pwFit.se_z)),
+test:"Knapp-Hartung t test, k - 2 df (metafor test = \"knha\")",
+tau2_method:"REML",
+tau2_residual:M,
+Q_E:y,
+df_E:b,
+p_residual:x,
+R2:B,
+R2_truncated:H,
+R2_note:H ? "R² was negative(covariate did not reduce heterogeneity),truncated to 0":null,
+I2_residual:F,
+interpretation:k<.05 ? `Significant association(p=${k.toFixed(4)}):${g>0?"positive":"negative"}relationship`:"No significant association with covariate",
+bubble_data:l.map((e,t)=>({
+x:e,
+y:r[t],
+weight:S[t],
+study:i[t]
+})),
+regression_line:{
+x_min:Math.min(...l),
+x_max:Math.max(...l),
+y_min:f+g*Math.min(...l),
+y_max:f+g*Math.max(...l)
+}
+}
 }
 
 function calculateNNT(e, t, n = "OR") {
@@ -26741,6 +26783,27 @@ if (typeof originalApplyProjectStateTC === 'function') {
   };
 }
 // Fixed Meta-Regression that uses the selected covariate
+// Ported from Truthcert1 (24 Dec 2026): no invented year or sample size; DL residual tau2; R2 as the fall in tau2.
+function pairwiseStudyYears(studies) {
+  const ys = studies.map(s => {
+    // a year given as a number, or as text holding one ("" and " " are none; a boolean is not a year)
+    const y = "number" == typeof s.year ? s.year : "string" == typeof s.year ? s.year.trim() : "";
+    if ("" !== y && Number.isFinite(Number(y))) return Number(y);
+    const m = String(s.name || "").match(/(?<!\d)(19|20)\d{2}(?!\d)/g);
+    return m && 1 === m.length ? Number(m[0]) : NaN
+  });
+  return ys.length && ys.every(y => isFinite(y)) ? ys : null
+}
+function pairwiseMetaRegTau2(yi, vi, x) {
+  const w = vi.map(v => 1 / v),
+    S = f => w.reduce((a, wj, j) => a + f(wj, j), 0),
+    W = S(wj => wj), mx = S((wj, j) => wj * x[j]) / W, my = S((wj, j) => wj * yi[j]) / W,
+    xx = S((wj, j) => wj * (x[j] - mx) ** 2),
+    b = S((wj, j) => wj * (x[j] - mx) * (yi[j] - my)) / xx,
+    Q = S((wj, j) => wj * (yi[j] - my - b * (x[j] - mx)) ** 2),
+    tr = W - S(wj => wj * wj) / W - S((wj, j) => wj * wj * (x[j] - mx) ** 2) / xx;
+  return Math.max(0, (Q - (yi.length - 2)) / tr)
+}
 window.runMetaRegression = function() {
   const r = AppState.results;
   if (!r || !r.studies) {
@@ -26754,10 +26817,11 @@ window.runMetaRegression = function() {
   let covValues;
   let covName;
   if (covariate === 'year') {
-    covValues = studies.map((s, i) => s.year || (2000 + i));
+    covValues = pairwiseStudyYears(studies);
     covName = 'Year';
   } else if (covariate === 'n_total') {
-    covValues = studies.map(s => (s.n_t || 100) + (s.n_c || 100));
+    // a two-arm study's n_t + n_c; a single-group study (a proportion) has only n
+    covValues = studies.map(s => s.n_t > 0 && s.n_c > 0 ? s.n_t + s.n_c : s.n > 0 ? s.n : NaN);
     covName = 'Sample Size';
   } else if (covariate === 'sei') {
     covValues = studies.map(s => s.sei || Math.sqrt(s.vi));
@@ -26766,12 +26830,22 @@ window.runMetaRegression = function() {
     covValues = studies.map((s, i) => i + 1);
     covName = 'Index';
   }
+  const refuse = !covValues ? 'Not run: not every study has a year. Put the year in the study name, for example Smith 2001.'
+    : !covValues.every(v => isFinite(v)) ? 'Not run: not every study has this value.'
+    : covValues.length < 3 ? 'Not run: this needs at least 3 studies.'
+    : covValues.every(v => v === covValues[0]) ? 'Not run: every study has the same value.' : null;
+  if (refuse) {
+    const box = document.getElementById('metaregResults');
+    if (box) box.innerHTML = `<p class="text-secondary">${refuse}</p>`;
+    showToast(refuse, 'warning');
+    return;
+  }
   // Center the covariate
   const covMean = covValues.reduce((a, b) => a + b, 0) / covValues.length;
   const covCentered = covValues.map(v => v - covMean);
   try {
     // Simple weighted regression
-    const tau2 = r.heterogeneity?.tau2 || 0;
+    const tau2 = pairwiseMetaRegTau2(yi, vi, covCentered);
     const wi = vi.map(v => 1 / (v + tau2));
     const sumW = wi.reduce((a, b) => a + b, 0);
     // Weighted means
@@ -26795,10 +26869,8 @@ window.runMetaRegression = function() {
     const zIntercept = interceptSE > 0 ? intercept / interceptSE : 0;
     const pIntercept = 2 * AlmTail.pnormUpper(Math.abs(zIntercept));
     // R-squared
-    const yPred = covCentered.map(x => intercept + slope * x);
-    const ssRes = yi.reduce((a, y, i) => a + wi[i] * Math.pow(y - yPred[i], 2), 0);
-    const ssTot = yi.reduce((a, y, i) => a + wi[i] * Math.pow(y - yBar, 2), 0);
-    const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0;
+    const tau2All = estimateTau2_DL(yi, vi).tau2;
+    const r2 = tau2All > 0 ? Math.max(0, 1 - tau2 / tau2All) : 0;
     // Display results
     const container = document.getElementById('metaregResults');
     if (container) {
@@ -26816,7 +26888,7 @@ window.runMetaRegression = function() {
           </thead>
           <tbody>
             <tr style="border-bottom: 1px solid var(--border-subtle);">
-              <td style="padding: var(--space-1);">Intercept</td>
+              <td style="padding: var(--space-1);">Intercept (at the mean ${covName})</td>
               <td style="text-align: right; padding: var(--space-1);">${intercept.toFixed(4)}</td>
               <td style="text-align: right; padding: var(--space-1);">${interceptSE.toFixed(4)}</td>
               <td style="text-align: right; padding: var(--space-1);">${zIntercept.toFixed(2)}</td>
@@ -26833,6 +26905,7 @@ window.runMetaRegression = function() {
         </table>
         <div style="margin-top: var(--space-2); padding: var(--space-2); background: var(--surface-hover); border-radius: var(--radius-sm);">
           <p style="font-size: var(--text-sm);"><strong>R²:</strong> ${(r2 * 100).toFixed(1)}% of heterogeneity explained</p>
+          <p style="font-size: var(--text-xs); color: var(--text-secondary);">τ² by DerSimonian-Laird (method of moments), not the estimator chosen for the main analysis. Wald z tests.</p>
           <p style="font-size: var(--text-xs); color: var(--text-secondary); margin-top: var(--space-1);">
             ${pSlope < 0.05 ? `${covName} significantly moderates the effect (p < 0.05)` : `${covName} does not significantly moderate the effect`}
           </p>
