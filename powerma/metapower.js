@@ -178,6 +178,14 @@
     ['r', 'exact'].forEach(function (w) { var a = powerMain(o.k, s[w].es, s[w].v, o.i2, crit, two); out[w] = { effect: s[w].es, variance: s[w].v, ncp: a.ncp, fixed: a.fixed, random: a.random }; });
     if (o.esType === 'r' && s.r.es !== s.exact.es) out.notes.push('metapower rounds Fisher’s z to 2 decimals (' + s.r.es + ' for ' + s.exact.es.toPrecision(6) + ') before computing the power.');
     if (o.esType === 'or') out.notes.push('metapower rounds the odds ratio, its logarithm and the variance to 3 decimals.');
+    // Register row 119: metapower's one-sided test looks for an effect above 0 on the analysis scale. A table with an odds
+    // ratio below 1 then gets a power near 0. Kept as R returns it; the power in the direction of the effect is added.
+    if (!two && o.esType === 'or' && s.exact.es < 0) {
+      var opp = powerMain(o.k, -s.exact.es, s.exact.v, o.i2, crit, two);
+      out.direction = { effect: s.exact.es, fixed: opp.fixed, random: opp.random };
+      var orv = Math.exp(s.exact.es), orDigits = 3; while (orDigits < 15 && !(Number(orv.toPrecision(orDigits)) < 1)) orDigits++;   // never print an odds ratio below 1 as "1"
+      out.notes.push('One-sided test: metapower tests for an odds ratio above 1. In this table the odds ratio is ' + Number(orv.toPrecision(orDigits)) + ' (below 1), so the power shown is the chance of a significant result in the opposite direction: at most about the significance level, and nearer 0 the further the odds ratio is from 1. The table “Power by number of studies” uses the same direction, so its values fall as studies are added. The power of a one-sided test for an odds ratio below 1 is ' + (100 * opp.fixed).toFixed(1) + '% (common-effect) and ' + (100 * opp.random).toFixed(1) + '% (random-effects); swapping the two rows of the table (c d a b) gives these values.');
+    }
     out.curve = function (ks) { return ks.map(function (kk) { var a = powerMain(kk, s.exact.es, s.exact.v, o.i2, crit, two); return { k: kk, fixed: a.fixed, random: a.random }; }); };
     return out;
   }
