@@ -34,7 +34,6 @@ def resolve_app_html(default_name="TruthCert-PairwisePro-v1.0.html"):
     base = Path(__file__).resolve().parent
     candidates = [
         base / default_name,
-        base / "TruthCert-PairwisePro-v1.0-fast.html",
         base / "TruthCert-PairwisePro-v1.0-bundle.html",
     ]
     for candidate in candidates:

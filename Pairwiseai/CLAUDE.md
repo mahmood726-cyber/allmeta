@@ -11,7 +11,7 @@ This is the **TruthCert-PairwisePro v1.0** meta-analysis application - a single-
 | File | Purpose | Lines |
 |------|---------|-------|
 | `app.js` | Core JavaScript engine | 16,628 |
-| `TruthCert-PairwisePro-v1.0-fast.html` | Main HTML interface | ~2,000 |
+| `TruthCert-PairwisePro-v1.0-bundle.html` | Main HTML interface | ~27,000 |
 | `DEVELOPMENT_LOG.md` | Full development history | ~400 |
 
 ## Key Architecture Points

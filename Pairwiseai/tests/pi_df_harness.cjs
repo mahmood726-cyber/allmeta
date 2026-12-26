@@ -8,8 +8,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.resolve(__dirname, '..');
-const BUILDS = ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-bundle.html', 'TruthCert-PairwisePro-v1.0-dist.html',
-  'TruthCert-PairwisePro-v1.0-min.html', 'TruthCert-PairwisePro-v1.0-optimized.html', 'pairwise-pro-v2_2_evalue (5).html'];
+const BUILDS = ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-bundle.html', 'pairwise-pro-v2_2_evalue (5).html'];
 // R 4.3.3 / 4.6.0: qt(0.975, df)
 const R_QT = { 1: 12.7062047361746941, 2: 4.3026527297494619, 9: 2.2621571627982049, 12: 2.1788128296672284 };
 const GLOBALS = new Set(['Math', 'Number', 'isFinite', 'isNaN', 'Array', 'Object', 'Error', 'String', 'parseFloat',

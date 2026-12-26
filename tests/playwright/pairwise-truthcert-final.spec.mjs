@@ -9,9 +9,6 @@ import { test, expect } from '@playwright/test';
 const PAGES = [
   ['TruthCert Pairwise Pro', '/Truthcert1/TruthCert-PairwisePro-v1.0-production.html'],
   ['Pairwise AI bundle', '/Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html'],
-  ['Pairwise AI dist', '/Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html'],
-  ['Pairwise AI fast', '/Pairwiseai/TruthCert-PairwisePro-v1.0-fast.html'],
-  ['Pairwise AI min', '/Pairwiseai/TruthCert-PairwisePro-v1.0-min.html'],
 ];
 // The verdict's per-study rows must be the rows this result was computed from (events too, not
 // only yi): runTruthCertAnalysis reads AppState.studies, a cache of the table refreshed by a

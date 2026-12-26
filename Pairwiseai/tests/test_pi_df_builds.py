@@ -35,4 +35,4 @@ def test_no_interval_for_one_study(build):
 
 
 def test_all_live_builds_checked():
-    assert len(OUT) == 7
+    assert len(OUT) == 4

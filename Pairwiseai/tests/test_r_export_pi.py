@@ -12,8 +12,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILDS = ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-dist.html', 'TruthCert-PairwisePro-v1.0-min.html',
-          'TruthCert-PairwisePro-v1.0-optimized.html', 'pairwise-pro-v2_2_evalue (5).html']
+BUILDS = ['app.js', 'app.min.js', 'pairwise-pro-v2_2_evalue (5).html']
 RSCRIPT = os.environ.get('RSCRIPT') or shutil.which('Rscript')
 
 
@@ -39,7 +38,7 @@ PAGE_HALF = 4.302652729911275 * math.sqrt(0.04 / 3)
 
 
 @pytest.mark.skipif(not RSCRIPT, reason='Rscript not found')
-@pytest.mark.parametrize('build', ['app.js', 'TruthCert-PairwisePro-v1.0-optimized.html'])
+@pytest.mark.parametrize('build', ['app.js', 'pairwise-pro-v2_2_evalue (5).html'])
 @pytest.mark.parametrize('test', ['z', 'knha'])
 def test_export_matches_the_page_in_r(test, build, tmp_path):
     code = ('suppressPackageStartupMessages(library(metafor)); '

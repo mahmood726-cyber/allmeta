@@ -105,7 +105,7 @@ EXTENDED_VALIDATION_DATA.rob2         // For ROB 2.0 testing
 ```
 C:/Truthcert1/
 ├── app.js                              # Core engine (39,532 lines)
-├── TruthCert-PairwisePro-v1.0-fast.html  # Main interface
+├── TruthCert-PairwisePro-v1.0-bundle.html  # Main interface
 ├── CLAUDE.md                           # Instructions for Claude Code
 ├── DEVELOPMENT_LOG.md                  # Full history
 └── QUICK_REFERENCE.md                  # This file

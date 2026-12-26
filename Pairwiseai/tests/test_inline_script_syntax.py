@@ -13,8 +13,7 @@ import pytest
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 JS = ['app.js', 'app.min.js']
-HTML = ['TruthCert-PairwisePro-v1.0-bundle.html', 'TruthCert-PairwisePro-v1.0-dist.html',
-        'TruthCert-PairwisePro-v1.0-min.html', 'TruthCert-PairwisePro-v1.0-optimized.html',
+HTML = ['TruthCert-PairwisePro-v1.0-bundle.html',
         'pairwise-pro-v2_2_evalue (5).html']
 SCRIPT = re.compile(r'<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>', re.S | re.I)
 NON_JS = re.compile(r'type=["\'](application/(ld\+)?json|text/template|text/x-)', re.I)

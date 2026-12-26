@@ -95,8 +95,7 @@ for (const P of PAGES) {
   });
 }
 
-const PAIRWISE = ["TruthCert-PairwisePro-v1.0-dist.html", "TruthCert-PairwisePro-v1.0-min.html",
-  "TruthCert-PairwisePro-v1.0-optimized.html", "pairwise-pro-v2_2_evalue (5).html"];
+const PAIRWISE = ["TruthCert-PairwisePro-v1.0-bundle.html", "pairwise-pro-v2_2_evalue (5).html"];
 for (const f of PAIRWISE) {
   test(`Pairwiseai/${f}: predictionInterval_Standard defaults to t(k-1), none for k = 1, no page errors`, async ({ page }) => {
     const w = watch(page);

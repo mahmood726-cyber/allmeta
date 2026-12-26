@@ -13,7 +13,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_qt_builds import mismatches, run_harness  # noqa: E402
 
-FIXED = ['TruthCert-PairwisePro-v1.0-optimized.html', 'pairwise-pro-v2_2_evalue (5).html']
+FIXED = ['pairwise-pro-v2_2_evalue (5).html']
 
 
 @pytest.mark.parametrize('build', FIXED)

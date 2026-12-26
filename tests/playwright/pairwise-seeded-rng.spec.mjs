@@ -13,9 +13,6 @@ import { test, expect } from '@playwright/test';
 const PAGES = [
   ['TruthCert Pairwise Pro', '/Truthcert1/TruthCert-PairwisePro-v1.0-production.html', false],
   ['Pairwise AI bundle', '/Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html', true],
-  ['Pairwise AI dist', '/Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html', true],
-  ['Pairwise AI fast', '/Pairwiseai/TruthCert-PairwisePro-v1.0-fast.html', true],
-  ['Pairwise AI min', '/Pairwiseai/TruthCert-PairwisePro-v1.0-min.html', true],
 ];
 // Paths at which two JSON values differ (first 20). toEqual on a ~650 kB result with
 // thousands of differing MCMC draws makes the diff printer hang, so compare paths instead.

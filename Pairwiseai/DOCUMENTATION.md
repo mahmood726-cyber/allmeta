@@ -65,7 +65,7 @@ TruthCert-PairwisePro is a comprehensive, browser-based meta-analysis platform d
 
 ### 2.1 Opening the Application
 
-1. Open `TruthCert-PairwisePro-v1.0-fast.html` in a modern web browser
+1. Open `TruthCert-PairwisePro-v1.0-bundle.html` in a modern web browser
 2. Recommended browsers: Chrome, Firefox, Edge, Safari
 3. The application loads entirely client-side (no data sent to servers)
 

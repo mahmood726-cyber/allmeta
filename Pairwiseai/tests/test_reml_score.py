@@ -10,8 +10,8 @@ score (the sum(w^2)/sum(w) term was missing) and a step-size convergence test, s
 a stalled point with converged: true (dat.bangertdrowns2004: 0.047043 where REML is 0.049939).
 
 Reference values: tests/reml_metafor521.json (tests/reml_score_reference.R, R 4.6.0, metafor 5.2.1).
-Every engine copy that ships the function is checked: app.js (loaded by -fast.html), app.min.js, the bundle's
-inline engine (and its -dist / -min builds), and Truthcert1/app.min.js (loaded by Truthcert1/...-production.html).
+Every engine copy that ships the function is checked: app.js, app.min.js, the bundle's
+inline engine, and Truthcert1/app.min.js (loaded by Truthcert1/...-production.html).
 """
 import json
 import os
@@ -28,8 +28,6 @@ ENGINES = [
     ROOT / 'app.js',
     ROOT / 'app.min.js',
     ROOT / 'TruthCert-PairwisePro-v1.0-bundle.html',
-    ROOT / 'TruthCert-PairwisePro-v1.0-dist.html',
-    ROOT / 'TruthCert-PairwisePro-v1.0-min.html',
     REPO / 'Truthcert1' / 'app.min.js',
 ]
 TOL = 1e-6
@@ -161,10 +159,7 @@ def test_global_mode_cases(engine, tmp_path):
 # Every page that ships one of the engines must load shared/ma-core.js BEFORE the engine, or the global-mode
 # step silently cannot run (the engine then flags the result; see test_missing_core_is_flagged).
 PAGES = {
-    ROOT / 'TruthCert-PairwisePro-v1.0-fast.html': 'app.js',
     ROOT / 'TruthCert-PairwisePro-v1.0-bundle.html': None,
-    ROOT / 'TruthCert-PairwisePro-v1.0-dist.html': None,
-    ROOT / 'TruthCert-PairwisePro-v1.0-min.html': None,
     ROOT / 'test_advanced.html': 'app.min.js',
     REPO / 'Truthcert1' / 'TruthCert-PairwisePro-v1.0-production.html': 'app.min.js',
 }

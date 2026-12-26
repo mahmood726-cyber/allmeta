@@ -22,11 +22,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 FILES = [
     'Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html',  # live: hub -> Pairwiseai/main-screen.html -> bundle
-    'Pairwiseai/app.js',                                   # loaded by Pairwiseai/TruthCert-PairwisePro-v1.0-fast.html
+    'Pairwiseai/app.js',
     'Pairwiseai/app.min.js',
-    'Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html',
-    'Pairwiseai/TruthCert-PairwisePro-v1.0-min.html',
-    'Pairwiseai/TruthCert-PairwisePro-v1.0-optimized.html',
     'Pairwiseai/pairwise-pro-v2_2_evalue (5).html',
     'Truthcert1/app.min.js',
 ]
