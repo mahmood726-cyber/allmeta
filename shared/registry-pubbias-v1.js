@@ -44,6 +44,10 @@
 
     var eg = global.AlmEgger ? global.AlmEgger.eggerTest(published.map(function (r) { return { y: r.est, se: r.se }; })) : null;
     var eggerAsym = !!(eg && eg.p < 0.10);
+    // Egger has low power below 10 studies (advanced-stats.md; reporting-bias, funnel-plot and pubbias-tests warn too).
+    // Its p alone selects "spurious-asymmetry" / "no-bias" here, so the verdict has to carry that caution.
+    var EGGER_MIN_K = 10;
+    var eggerLowPower = !!(eg && eg.k < EGGER_MIN_K);
 
     var classification, verdict;
     if (!hasGhostData) {
@@ -62,12 +66,15 @@
       verdict = "No meaningful reporting bias: the observed ghost trial(s) barely move the pool (shift " + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(2) + ") and Egger shows no asymmetry (p=" + (eg ? eg.p.toFixed(3) : "n/a") + ").";
     }
 
+    if (eggerLowPower) verdict += " Caution: Egger's test has low power with fewer than " + EGGER_MIN_K + " published studies (k = " + eg.k + "); " +
+      (eggerAsym ? "this asymmetry flag is unreliable." : "a non-significant p does not rule out funnel asymmetry.");
+
     return {
       ok: true,
       published: summ(pub, published.length),
       complete: summ(complete, published.length + ghosts.length),
       measuredShift: measuredShift, meaningfulShift: meaningfulShift, hasGhostData: hasGhostData,
-      egger: eg ? { intercept: eg.intercept, p: eg.p, k: eg.k } : null, eggerAsymmetry: eggerAsym,
+      egger: eg ? { intercept: eg.intercept, p: eg.p, k: eg.k } : null, eggerAsymmetry: eggerAsym, eggerLowPower: eggerLowPower, eggerMinK: EGGER_MIN_K,
       classification: classification, verdict: verdict
     };
   }
