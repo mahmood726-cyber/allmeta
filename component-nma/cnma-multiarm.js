@@ -360,7 +360,7 @@
 
   function csv(res) {
     const f = (x) => (x === null || x === undefined || !Number.isFinite(x) ? 'NA' : String(x));
-    const q = (s) => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
+    const q = (s) => { s = String(s); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const lines = ['model,type,name,estimate,se,lower,upper,z,p'];
     for (const model of ['common', 'random']) for (const type of ['components', 'combinations']) {
       for (const r of res[model][type]) lines.push([model, type.slice(0, -1), q(r.name), f(r.est), f(r.se), f(r.lower), f(r.upper), f(r.z), f(r.p)].join(','));

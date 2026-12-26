@@ -668,8 +668,10 @@ class ExcelHandler {
 
     _escapeCSV(value, delimiter) {
         if (value === null || value === undefined) return '';
-        const str = String(value);
-        if (str.includes(delimiter) || str.includes('"') || str.includes('\n')) {
+        let str = String(value);
+        // Text a spreadsheet would run as a formula gets a leading apostrophe; numbers stay numbers.
+        if (typeof value === 'string' && (/^[=+@\t\r]/.test(str) || (str.charAt(0) === '-' && isNaN(Number(str))))) str = "'" + str;
+        if (str.includes(delimiter) || str.includes('"') || str.includes('\n') || str.includes('\r')) {
             return '"' + str.replace(/"/g, '""') + '"';
         }
         return str;
