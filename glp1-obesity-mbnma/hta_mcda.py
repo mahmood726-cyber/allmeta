@@ -91,6 +91,7 @@ print('     full EVPPI/EVSI via allmeta/HTA evppi.js, evsi.js).')
 
 json.dump({'weights': WEIGHTS, 'agents_full': full,
            'value_median': {a: round(float(np.median(V[a])), 3) for a in full},
+           'cv_input': {a: {'hr': surv[a]['pooled_hr'], 'is_mace': surv[a]['is_mace']} for a in full},
            'p_best': pbest, 'note': 'PoC network MCDA fusing transported efficacy + CV survival + safety; full CEA/EVPPI = allmeta/HTA engine'},
           open(f'{ROOT}/hta_mcda.json', 'w'), indent=1)
 print('\nwrote hta_mcda.json')

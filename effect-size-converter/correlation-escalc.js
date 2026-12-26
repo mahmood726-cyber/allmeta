@@ -58,6 +58,10 @@
     SPCOR:  { label: "Semi-partial correlation (regression t test, model R²)", kind: "spcor", vtypes: ["LS"] },
     ZSPCOR: { label: "Semi-partial correlation, r-to-z transformed", kind: "spcor", vtypes: ["LS"] }
   };
+  // Raw-scale measures bounded by -1 and 1, with the advice shown when a Wald limit leaves that range.
+  var ZADV = function (z) { return "Use " + z + " and back-transform its limits with tanh for an interval inside the range."; };
+  var RANGE_ALT = { PHI: ZADV("ZPHI"), RTET: ZADV("ZTET"), RPB: ZADV("ZPB"), PCOR: ZADV("ZPCOR"), SPCOR: ZADV("ZSPCOR"),
+    UCOR: "Use ZCOR (in \"From study data\") and back-transform its limits with tanh for an interval inside the range.", YUQ: "", YUY: "" };
   var SOURCES = { tab: ["table"], grp: ["means", "t", "d"], cor: ["r", "t"], pcor: ["t", "r"], spcor: ["t", "r"] };
   var SOURCE_LABELS = { table: "2x2 counts", means: "Means, SDs and group sizes", t: "t statistic", d: "Standardized mean difference d", r: "Correlation" };
 
@@ -267,6 +271,13 @@
     return (c - 1) * integrate(function (u) { return 2 * Math.pow(u, 2 * c - 3) / (y + x * u * u); }, 0, 1);
   }
 
+  // t / sqrt(t^2 + df). For |t| beyond about 1e154 the square overflows to Infinity and the plain formula returns 0
+  // (no association) for the largest possible t; there the limit sign(t) * 1 is returned instead (then refused below:
+  // a correlation of exactly 1 has zero sampling variance). Ordinary inputs take the plain formula, unchanged.
+  function tToR(t, df) {
+    var q = t * t + df;
+    return Number.isFinite(q) ? t / Math.sqrt(q) : t / Math.hypot(t, Math.sqrt(df));
+  }
   function rtoz(r) { return Math.atanh(r > 1 ? 1 : r < -1 ? -1 : r); }
   function zvar(vi, yi) { var y2 = yi * yi > 1 ? 1 : yi * yi; return vi / ((1 - y2) * (1 - y2)); }
 
@@ -344,7 +355,7 @@
       } else if (source === "t") dd = v.ti * Math.sqrt(1 / g1 + 1 / g2);
       else dd = v.dsmd;
       var hi = mi / g1 + mi / g2;
-      yi = dd / Math.sqrt(dd * dd + hi);
+      yi = tToR(dd, hi);
       extra.di = dd;
       if (measure === "RPB" || measure === "ZPB") {
         if (vtype === "CS") vi = (1 - yi * yi) * (1 - yi * yi) * (nn * yi * yi / (4 * g1 * g2) + (2 - 3 * yi * yi) / (2 * nn));
@@ -365,7 +376,7 @@
       var n = v.ni, r;
       if (!Number.isSafeInteger(n) || n < 1) refuse("Sample size must be a whole number of at least 1.");
       if (n <= 4) refuse("The bias-corrected correlation needs ni > 4 (escalc warns and gives NA when ni <= 4).");
-      r = source === "t" ? v.ti / Math.sqrt(v.ti * v.ti + n - 2) : v.ri;
+      r = source === "t" ? tToR(v.ti, n - 2) : v.ri;
       if (Math.abs(r) > 1) refuse("Correlations must be between -1 and 1 (escalc stops).");
       var y = r * r;
       yi = r * hypHalf((n - 2) / 2, y);
@@ -379,7 +390,7 @@
       if (!Number.isSafeInteger(m) || m < 1) refuse("The number of predictors (mi) must be a whole number of at least 1 (escalc stops on mi <= 0).");
       if (N - m - 1 <= 0) refuse("Residual degrees of freedom ni - mi - 1 must be positive (escalc stops).");
       if (isS && (v.r2i < 0 || v.r2i > 1)) refuse("R² must be between 0 and 1 (escalc stops).");
-      if (source === "t") rr = isS ? v.ti * Math.sqrt(1 - v.r2i) / Math.sqrt(N - m - 1) : v.ti / Math.sqrt(v.ti * v.ti + N - m - 1);
+      if (source === "t") rr = isS ? v.ti * Math.sqrt(1 - v.r2i) / Math.sqrt(N - m - 1) : tToR(v.ti, N - m - 1);
       else rr = v.ri;
       if (Math.abs(rr) > 1) refuse("The " + (isS ? "semi-" : "") + "partial correlation is beyond ±1 (escalc stops)" + (isS && source === "t" ? ": the t statistic is too large for this R² and df." : "."));
       extra.ri = rr;
@@ -389,14 +400,25 @@
         yi = rtoz(rr); vi = 1 / (N - m - 2);
       } else {
         var R2 = v.r2i; yi = rr;
+        // A predictor's squared semi-partial correlation is the R² it adds, so it cannot exceed the model R².
+        // escalc computes anyway; the numbers are kept and the inconsistency is said.
+        if (rr * rr > R2 * (1 + 1e-9) + 1e-12)
+          notes.push("Check the inputs: the squared semi-partial correlation (" + (rr * rr).toPrecision(4) + ") is larger than the model R² (" +
+            R2.toPrecision(4) + "), which is impossible for a predictor in that model. escalc still computes, so the numbers are shown.");
         vi = (R2 * R2 - 2 * R2 + (R2 - yi * yi) + 1 - (R2 - yi * yi) * (R2 - yi * yi)) / N;
         if (measure === "ZSPCOR") { vi = zvar(vi, yi); yi = rtoz(yi); }
       }
     }
     if (!Number.isFinite(yi) || !Number.isFinite(vi)) refuse("The estimate or its variance is not finite for these inputs (escalc gives NA/NaN/Inf).");
     if (!(vi > 0)) refuse("The sampling variance is zero or negative for these inputs, so no Wald interval exists.");
-    var sei = Math.sqrt(vi);
-    return { measure: measure, vtype: vtype, source: source, inputs: v, yi: yi, vi: vi, sei: sei, lb: yi - Z95 * sei, ub: yi + Z95 * sei,
+    var sei = Math.sqrt(vi), lb = yi - Z95 * sei, ub = yi + Z95 * sei;
+    // A Wald interval on the raw scale can run past the measure's limits of -1 and 1. The numbers are escalc's and are
+    // kept; the page says so and names the transformed measure whose back-transformed interval stays inside.
+    if (RANGE_ALT.hasOwnProperty(measure) && (lb < -1 || ub > 1))
+      notes.push("The Wald 95% " + (lb < -1 && ub > 1 ? "limits are below -1 and above 1" : ub > 1 ? "upper limit is above 1" : "lower limit is below -1") +
+        ", outside the possible range of this measure: the normal approximation is poor " +
+        (lb < -1 && ub > 1 ? "with so little data." : "this close to the boundary.") + (RANGE_ALT[measure] ? " " + RANGE_ALT[measure] : ""));
+    return { measure: measure, vtype: vtype, source: source, inputs: v, yi: yi, vi: vi, sei: sei, lb: lb, ub: ub,
       extra: extra, notes: notes };
   }
 

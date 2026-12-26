@@ -19,7 +19,7 @@
     cells.forEach(function (c, j) { var td = document.createElement(j === 0 && header ? "th" : "td"); if (j === 0 && header) td.setAttribute("scope", "row"); td.textContent = c; tr.appendChild(td); });
     body.appendChild(tr);
   }
-  function clear() { ["est-g-body", "est-mu-body", "est-blup-body", "est-res-body"].forEach(function (id) { el(id).innerHTML = ""; }); }
+  function clear() { ["est-g-body", "est-mu-body", "est-blup-body", "est-res-body"].forEach(function (id) { el(id).innerHTML = ""; }); var q = el("est-blup-se-ratio"); if (q) q.textContent = ""; }
   function note(m, e) { return window.AlmMvEstimators.describe(m, e); }
   function render() {
     var status = el("est-status"), fnote = el("est-floor-note"); clear(); state.result = null; fnote.textContent = ""; fnote.hidden = true;
@@ -45,7 +45,17 @@
     var sel = el("est-blup-method").value, e = r.estimators[sel], bb = el("est-blup-body");
     // Each column is formatted as one group, so a column keeps one notation.
     var col = function (get, d) { return L(parsed.rows.map(function (_, i) { return get(i); }), d); };
+    var ratioEl = el("est-blup-se-ratio");
     if (e && e.status === "ok") {
+      // mvmeta/mixmeta's BLUP standard errors relative to those shown, for these data (smallest and largest ratio).
+      var rr = []; e.blup.forEach(function (b) { [0, 1].forEach(function (j) { if (b.seR && b.se[j] > 0 && isFinite(b.seR[j] / b.se[j])) rr.push(b.seR[j] / b.se[j]); }); });
+      if (ratioEl && rr.length) {
+        var rmin = Math.min.apply(null, rr), rmax = Math.max.apply(null, rr), f2 = function (x) { return x.toFixed(2); };
+        // The R packages' value is usually the wider one, not always: count the values for which it is the narrower one.
+        var below = rr.filter(function (x) { return x < 0.995; }).length;
+        ratioEl.textContent = "For these data and this estimator, the mvmeta and mixmeta standard errors would be " + (f2(rmin) === f2(rmax) ? f2(rmax) : f2(rmin) + " to " + f2(rmax)) + " times those shown" +
+          (below ? " (below 1, that is narrower than shown, for " + below + " of the " + rr.length + " values)." : ".");
+      }
       var C = [0, 1].map(function (j) {
         var pi = L(e.blup.map(function (b) { return b.lo[j]; }).concat(e.blup.map(function (b) { return b.hi[j]; })), 4), k = e.blup.length;
         return { b: col(function (i) { return e.blup[i].blup[j]; }, 4), bs: col(function (i) { return e.blup[i].se[j]; }, 4), lo: pi.slice(0, k), hi: pi.slice(k),

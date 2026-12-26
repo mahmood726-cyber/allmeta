@@ -1,0 +1,5 @@
+library(RBesT)
+library(RBesT)
+b <- preddist(mixbeta(c(1,2,3)), n = 5)
+cb <- mixcombine(b, b)
+try(dmix(cb, 0:5))

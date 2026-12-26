@@ -33,6 +33,7 @@
       '<div><label for="fp-shift">Shift (blank: as dosresmeta)</label><input type="text" id="fp-shift" data-alm-noautosave autocomplete="off" inputmode="decimal"></div>' +
       '<div><label for="fp-scale">Scale (blank: as dosresmeta)</label><input type="text" id="fp-scale" data-alm-noautosave autocomplete="off" inputmode="decimal"></div>' +
     '</div>' +
+    '<p style="margin:.8rem 0 0"><label for="fp-polish" style="display:inline-flex;gap:.4rem;align-items:baseline"><input type="checkbox" id="fp-polish" data-alm-noautosave aria-describedby="fp-polish-help"> Polish every fit (multistart)</label> <span class="note" id="fp-polish-help">Off: quick fits from six starts, which can stop at a local maximum; the reported curve is then checked from up to eleven starts and you are told if a higher maximum exists. On: every curve is fitted from up to 29 starts (several times slower).</span></p>' +
     '<p style="margin:.8rem 0 0"><button type="button" id="fp-run" class="primary">Fit fractional polynomials</button></p>' +
     '<div id="fp-msg" role="status" aria-live="polite"></div>' +
     '<div id="fp-out" hidden>' +
@@ -40,17 +41,19 @@
       '<h3 style="font-size:.95rem;margin:1rem 0 .3rem">Chosen curve</h3>' +
       '<div class="scroll" tabindex="0" role="region" aria-label="Coefficients of the chosen curve"><table><thead><tr><th scope="col">Term</th><th scope="col" class="num">Estimate</th><th scope="col" class="num">SE</th><th scope="col" class="num">z</th><th scope="col" class="num">p</th><th scope="col" class="num">95% CI</th></tr></thead><tbody id="fp-coef"></tbody></table></div>' +
       '<p class="note" id="fp-fitnote"></p>' +
+      '<div id="fp-polnote" role="status" aria-live="polite"></div>' +
       '<div class="scroll" tabindex="0" role="region" aria-label="Predicted relative risks from the chosen curve"><table><thead><tr><th scope="col" class="num">Dose</th><th scope="col" class="num">RR</th><th scope="col" class="num">95% CI</th><th scope="col" class="num">log RR</th><th scope="col" class="num">SE</th></tr></thead><tbody id="fp-pred"></tbody></table></div>' +
       '<div id="fp-plot" style="max-width:640px;margin-top:.6rem"></div>' +
       '<h3 style="font-size:.95rem;margin:1rem 0 .3rem">Comparisons</h3>' +
       '<div class="scroll" tabindex="0" role="region" aria-label="Deviance comparisons"><table><thead><tr><th scope="col">Comparison</th><th scope="col" class="num">Deviance difference</th><th scope="col" class="num">df</th><th scope="col" class="num">p</th></tr></thead><tbody id="fp-tests"></tbody></table></div>' +
       '<p class="note" id="fp-testnote"></p>' +
       '<h3 style="font-size:.95rem;margin:1rem 0 .3rem">All curves, best first</h3>' +
+      '<p class="note" id="fp-ranknote"></p>' +
       '<div class="scroll" tabindex="0" role="region" aria-label="All fitted fractional polynomials, ranked" style="max-height:22rem;overflow-y:auto"><table><thead><tr><th scope="col" class="num">Rank</th><th scope="col">Powers</th><th scope="col" class="num">Deviance</th><th scope="col" class="num">AIC</th><th scope="col" class="num">AIC − best</th><th scope="col">Coefficients (SE)</th></tr></thead><tbody id="fp-rank-body"></tbody></table></div>' +
       '<p style="margin:.8rem 0 0;display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" id="fp-csv">Download CSV</button><button type="button" id="fp-rdl">Download R code</button><button type="button" id="fp-rshow" aria-expanded="false" aria-controls="fp-rcode">Show R code</button></p>' +
       '<pre id="fp-rcode" hidden tabindex="0" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.75rem;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;padding:.6rem;max-height:20rem;overflow:auto"></pre>' +
     '</div>' +
-    '<p class="note" style="max-width:90ch;margin-top:.8rem">Checked against R: <code>dosresmeta</code> 2.2.0 on 19 data sets and against the exact maximum of the log-likelihood (<code>validate/README-fracpol.md</code>). The curves are ranked by the one-stage likelihood of the log relative risks; restricted (REML) and two-stage likelihoods depend on the scale of the dose terms and cannot be compared between powers, so they are not used for ranking. AIC counts coefficients and variance parameters, not the powers that were searched. Royston &amp; Altman 1994, <em>Appl Stat</em> 43:429; Bagnardi et al. 2004, <em>Am J Epidemiol</em> 159:1077; Crippa &amp; Orsini 2016, <em>J Stat Softw</em> 72(c01).</p>';
+    '<p class="note" style="max-width:90ch;margin-top:.8rem">Checked against R: <code>dosresmeta</code> 2.2.0 on 19 data sets and against a six-start maximisation of the same log-likelihood written separately in R (<code>validate/README-fracpol.md</code>). Neither that reference nor the quick fit is guaranteed to be the highest maximum: on some data a higher one exists, which the multistart polish looks for (it is a wider search, not a proof). The curves are ranked by the one-stage likelihood of the log relative risks; restricted (REML) and two-stage likelihoods depend on the scale of the dose terms and cannot be compared between powers, so they are not used for ranking. AIC counts coefficients and variance parameters, not the powers that were searched. Royston &amp; Altman 1994, <em>Appl Stat</em> 43:429; Bagnardi et al. 2004, <em>Am J Epidemiol</em> 159:1077; Crippa &amp; Orsini 2016, <em>J Stat Softw</em> 72(c01).</p>';
   var main = document.getElementById("main") || document.querySelector("main");
   if (main && main.parentNode) main.parentNode.insertBefore(sec, main.nextSibling); else document.body.appendChild(sec);
 
@@ -84,8 +87,12 @@
     return p.join("");
   }
 
+  // showPolished: set only by the button in the "higher maximum" note; every other run shows the quick fit of the reported curve.
+  var showPolished = false;
+  function ll(x) { return fx(x, 4); }
+  function gapText(g) { return g >= 0.001 ? (g >= 100 ? g.toFixed(1) : String(+g.toPrecision(4))) : g.toExponential(1); }
   function run() {
-    last = null; $("fp-out").hidden = true; msg("");
+    last = null; $("fp-out").hidden = true; msg(""); $("fp-polnote").innerHTML = "";
     try {
       if (typeof window._almDoseResponseParse !== "function") throw new Error("The page's study reader is not available.");
       var studies = window._almDoseResponseParse($("f-data").value);
@@ -95,12 +102,32 @@
       if (scale !== null && !(scale > 0)) throw new Error("Scale: must be greater than 0.");
       var degree = $("fp-degree").value;
       if (degree !== "1" && powers.length < 1) throw new Error("Powers: enter at least one power.");
-      var s = FP.search(studies, { powers: powers, degree: degree, rank: $("fp-rank").value, covariance: cov, shift: shift, scale: scale });
+      var polAll = $("fp-polish").checked;
+      var s = FP.search(studies, { powers: powers, degree: degree, rank: $("fp-rank").value, covariance: cov, shift: shift, scale: scale, polish: polAll ? "multistart" : undefined });
       if (!s.ok) throw new Error(s.error);
       var choice = $("fp-choice").value, chosen = choice === "fp2" ? (s.bestFP2 || s.best) : choice === "fp1" ? (s.bestFP1 || s.best) : s.best;
       var method = $("fp-method").value;
-      var final = FP.fit(studies, chosen.powers, { shift: s.shift, scale: s.scale, covariance: cov, proc: "1stage", method: method });
-      if (!final.ok) throw new Error(final.error);
+      var fo = { shift: s.shift, scale: s.scale, covariance: cov, proc: "1stage", method: method };
+      var quick = FP.fit(studies, chosen.powers, Object.assign({ polish: polAll ? "multistart" : undefined }, fo));
+      if (!quick.ok) throw new Error(quick.error);
+      // Without the opt-in the reported curve (only) is checked for a higher maximum: the same fit from eleven
+      // starts, in the estimation chosen and, when that differs, in the ranking likelihood. A higher maximum replaces
+      // nothing: it is reported in a note, and the polished (multistart) fit of this curve is computed and shown only
+      // when the reader asks for it with the button in that note.
+      var check = null, rcheck = null, polished = null;
+      // one power: one variance, the check adds no start. The ranking check does not depend on the estimation chosen
+      // for the reported curve (a fixed-effect fit has no Psi), so it is gated on the ranking fit's Psi.
+      if (!polAll && chosen.powers.length > 1) {
+        if (quick.Psi) try { check = FP.checkFit(studies, quick, fo); } catch (e) { check = { ok: false, reason: e && e.message ? e.message : String(e) }; }
+        if (s.rank === "ml" && method !== "ml" && chosen.Psi) {
+          try { rcheck = FP.checkFit(studies, { ok: true, Psi: chosen.Psi, powers: chosen.powers, logLik: chosen.logLik }, Object.assign({}, fo, { method: "ml" })); } catch (e) { rcheck = null; }
+        } else if (s.rank === "ml" && method === "ml") rcheck = check;
+      }
+      var higher = !!(check && check.ok && check.higher), rhigher = !!(rcheck && rcheck.ok && rcheck.higher), final = quick;
+      if (higher && showPolished) {
+        polished = FP.fit(studies, chosen.powers, Object.assign({ polish: "multistart" }, fo));
+        final = polished.ok && polished.logLik >= check.fit.logLik - FP.GAP_TOL ? polished : check.fit;
+      }
       var xrefIn = oneNum($("f-xref").value, "Reference dose"), xref = xrefIn === null ? final.doseRange[0] : xrefIn;
       if (!(xref + s.shift > 0)) throw new Error("Reference dose: the reference dose plus the shift (" + sig(s.shift, 4) + ") must be greater than 0.");
       var pd = numList($("f-pdoses").value, "Doses to report");
@@ -114,6 +141,16 @@
       $("fp-coef").innerHTML = final.coef.map(function (b, i) { var se = Math.sqrt(final.vcov[i][i]), z = b / se, p = 2 * (1 - normCdf(Math.abs(z)));
         return "<tr><th scope='row'>" + esc(final.names[i]) + "</th><td class='num'>" + sig(b, 5) + "</td><td class='num'>" + sig(se, 4) + "</td><td class='num'>" + fx(z, 3) + "</td><td class='num'>" + pfmt(p) + "</td><td class='num'>" + sig(b - 1.959963984540054 * se, 4) + " to " + sig(b + 1.959963984540054 * se, 4) + "</td></tr>"; }).join("");
       var note = "Estimated by the one-stage approach, " + (method === "reml" ? "REML" : method === "ml" ? "maximum likelihood" : "fixed effect") + "; log-likelihood " + fx(final.logLik, 4) + ".";
+      if (final.Psi) note += final.polish === "multistart" ? " Polished fit (multistart, " + final.polishStarts + " starts): the highest maximum found from these starts." :
+        final.polish === "check" ? " Fit from " + final.polishStarts + " starts (the multistart polish did not go higher)." :
+        " Quick fit (six starts): a maximum of the log-likelihood, which can be a local one." + (check && check.ok && !check.higher ? " Checked from " + check.fit.polishStarts + " starts: no higher maximum found (this is a check, not a proof)." : check && !check.ok ? " The check for a higher maximum could not be completed (" + check.reason + ")." : "");
+      var pn = "", rk = rhigher ? " The ranking value of this curve is affected too: its maximum-likelihood log-likelihood is " + ll(chosen.logLik) + " in the table, and " + ll(rcheck.fit.logLik) + " was found (higher by " + esc(gapText(rcheck.gap)) + "), so its deviance in the table is too high by " + esc(gapText(2 * rcheck.gap)) + ". Tick “Polish every fit (multistart)” to redo the ranking." : "";
+      if (higher && !showPolished) pn = "<div class='msg warn' id='fp-polwarn'><strong>A higher maximum of the log-likelihood was found for this curve.</strong> The fit shown is the quick fit (six starts), log-likelihood " + ll(quick.logLik) + ". A check from " + check.fit.polishStarts + " starts reached " + ll(check.fit.logLik) + ", higher by " + esc(gapText(check.gap)) + ". The numbers shown have not been replaced." + rk + " <button type='button' id='fp-polshow'>Show the polished fit for this curve</button></div>";
+      else if (higher) pn = "<div class='msg warn' id='fp-polwarn'><strong>Showing the polished fit of this curve</strong> (" + (final.polish === "multistart" ? "multistart, " : "") + final.polishStarts + " starts): log-likelihood " + ll(final.logLik) + ", higher by " + esc(gapText(final.logLik - quick.logLik)) + " than the quick fit (" + ll(quick.logLik) + "). The coefficients, predictions and plot are those of the polished fit. The ranking below still uses quick fits." + rk + " <button type='button' id='fp-polhide'>Show the quick fit again</button></div>";
+      else if (rhigher) pn = "<div class='msg warn' id='fp-polwarn'><strong>A higher maximum was found for this curve in the ranking likelihood.</strong>" + rk + " The reported estimates (" + (method === "reml" ? "REML" : "fixed effect") + ") are not affected by this.</div>";
+      $("fp-polnote").innerHTML = pn;
+      $("fp-ranknote").textContent = s.rank === "fixed" ? "" : polAll ? "Ranking from polished fits (multistart): for each curve the highest maximum found from many starts." :
+        "Ranking from quick fits (six starts each). A quick fit can stop at a local maximum, which would make that curve's deviance and AIC too high; only the reported curve is checked for this. Tick “Polish every fit (multistart)” to search every curve more widely (several times slower).";
       if (final.Psi) note += " Between-study covariance Ψ: " + final.Psi.map(function (r) { return r.map(function (v) { return sig(v, 3); }).join(", "); }).join(" ; ") + ".";
       if (final.wald) note += " Wald test of all terms: χ² = " + fx(final.wald.chi2, 3) + " on " + final.wald.df + " df, p " + (final.wald.p < 0.0001 ? "< 0.0001" : "= " + final.wald.p.toFixed(4)) + ".";
       $("fp-fitnote").textContent = note;
@@ -135,7 +172,10 @@
       if (s.failed.length) warn.push(s.failed.length + " curve" + (s.failed.length > 1 ? "s" : "") + " could not be fitted and " + (s.failed.length > 1 ? "are" : "is") + " listed at the end of the table.");
       if (pd.some(function (d) { return d > final.doseRange[1] || d < final.doseRange[0]; })) warn.push("Some requested doses lie outside the observed range; fractional polynomials can behave wildly there.");
       msg(warn.join(" "), "warn");
-      last = { search: s, chosen: chosen, final: final, predictions: preds, xref: xref, code: code, csv: FP.csv(s, final, preds) };
+      last = { search: s, chosen: chosen, final: final, predictions: preds, xref: xref, code: code, csv: FP.csv(s, final, preds),
+        polish: { all: polAll, shown: final.Psi ? final.polish : null, quickLogLik: quick.Psi ? quick.logLik : null,
+          check: check && check.ok ? { logLik: check.fit.logLik, gap: check.gap, higher: check.higher, starts: check.fit.polishStarts } : check ? { error: check.reason } : null,
+          rankCheck: rcheck && rcheck.ok ? { logLik: rcheck.fit.logLik, gap: rcheck.gap, higher: rcheck.higher } : null } };
     } catch (e) { msg(e && e.message ? e.message : String(e), "err"); }
   }
   function normCdf(z) { // Abramowitz-Stegun 26.2.17 is too coarse for p-values; use erfc by continued series
@@ -148,13 +188,18 @@
     var a = document.createElement("a"), url = URL.createObjectURL(new Blob([text], { type: type }));
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
-  $("fp-run").addEventListener("click", run);
+  $("fp-run").addEventListener("click", function () { showPolished = false; run(); });
+  $("fp-polnote").addEventListener("click", function (ev) {
+    var id = ev.target && ev.target.id; if (id !== "fp-polshow" && id !== "fp-polhide") return;
+    showPolished = id === "fp-polshow"; run(); showPolished = false;
+    var b = $(id === "fp-polshow" ? "fp-polhide" : "fp-polshow"); if (b) b.focus();
+  });
   $("fp-csv").addEventListener("click", function () { if (last) download("fractional-polynomials.csv", last.csv, "text/csv"); });
   $("fp-rdl").addEventListener("click", function () { if (last) download("fractional-polynomials.R", last.code, "text/plain"); });
   $("fp-rshow").addEventListener("click", function () { var pre = $("fp-rcode"), show = pre.hidden; pre.hidden = !show; this.setAttribute("aria-expanded", String(show)); this.textContent = show ? "Hide R code" : "Show R code"; });
   // Results belong to the rows and settings they were computed from.
-  ["f-data", "f-cov", "f-xref", "f-pdoses", "fp-degree", "fp-rank", "fp-method", "fp-choice", "fp-powers", "fp-shift", "fp-scale"].forEach(function (id) {
+  ["f-data", "f-cov", "f-xref", "f-pdoses", "fp-degree", "fp-rank", "fp-method", "fp-choice", "fp-powers", "fp-shift", "fp-scale", "fp-polish"].forEach(function (id) {
     var el = $(id); if (!el) return;
-    el.addEventListener(el.tagName === "SELECT" ? "change" : "input", function () { if (last) { last = null; $("fp-out").hidden = true; msg("Settings or rows changed — press Fit fractional polynomials again.", "warn"); } });
+    el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" ? "change" : "input", function () { if (last) { last = null; $("fp-out").hidden = true; msg("Settings or rows changed — press Fit fractional polynomials again.", "warn"); } });
   });
 })();

@@ -79,10 +79,12 @@
   <script src="../shared/copas-core.js"></script>
   <script src="../shared/copas-input.js"></script>
   <script src="copas-advanced.js"></script>
+  <script src="copas-fit-notes.js"></script>
   <script src="copas-orbbound.js"></script>
   <script src="copas-worstcase.js"></script>
   <script src="copas-worstcase-ui.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
@@ -197,6 +199,8 @@
           </select></label>
         <label for="opt-rhobound"><span>Bound on the correlation (<code>rho.bound</code>; default 0.9999)</span>
           <input id="opt-rhobound" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0.9999"></label>
+        <label for="opt-tau0start" style="display:flex;gap:0.4rem;align-items:flex-start"><input id="opt-tau0start" type="checkbox" style="width:auto;margin-top:0.2rem">
+          <span>Also start the residual-selection-bias fit at &#964; = 0 and keep the better likelihood (off by default; not part of <code>metasens::copas()</code>, so the result can differ from R)</span></label>
         <button type="button" id="btn-rscript" style="width:100%" disabled title="Runs unmodified metasens::copas() with these inputs and settings; does not reproduce the displayed fit because it omits the second start">Download an R reference analysis</button>
         <div id="adv-msg" role="status" aria-live="polite" style="font-size:0.8rem;margin-top:0.4rem"></div>
       </details>
@@ -219,6 +223,7 @@
         <thead><tr><th>Pub. prob. (largest-SE study)</th><th>Implied N unpublished</th><th>Copas-adjusted pooled</th><th><span data-gloss="ci">CI</span></th><th title="Likelihood-ratio test of residual selection bias, 1 df">p (residual bias)</th></tr></thead>
         <tbody id="body"></tbody>
       </table>
+      <div id="fit-notes" class="note" role="note" style="display:none"></div>
       <h2 style="margin-top:0.5rem">Sensitivity curve</h2>
       <svg id="plot" viewBox="0 0 600 280" role="img" aria-label="Copas-adjusted pooled effect vs assumed publication probability of the largest-SE study"></svg>
 
@@ -365,8 +370,16 @@
       }).filter(Boolean);
     }
 
+    // Decimals for effects, standard errors and their limits: 3, more only when a standard error is below 0.005.
+    // Effects per small unit (0.0012, SE 0.0004) read "0.001, SE 0.000 [0.001, 0.002]" with three decimals.
+    var _effectDp = 3;
+    function effectDecimals(ses) {
+      if (!ses.some(function (s) { return s > 0 && s < 0.005; })) return 3;
+      var pooledSe = 1 / Math.sqrt(ses.reduce(function (a, s) { return a + 1 / (s * s); }, 0));
+      return pooledSe > 0 ? Math.min(15, Math.max(3, Math.ceil(-Math.log10(pooledSe)) + 1)) : 15;
+    }
     function fmt(x, d) {
-      d = d === undefined ? 3 : d;
+      d = d === undefined ? _effectDp : d;
       return Number.isFinite(x) ? x.toFixed(d) : '&#8212;';
     }
 
@@ -390,7 +403,9 @@
       var el = function (id) { return document.getElementById(id); };
       var ng = el('opt-ngrid'), tt = el('opt-tau'), sr = el('opt-signrsb'), lv = el('opt-level');
       var signrsb = sr ? parseFloat(sr.value) : 0.1;
+      var t0 = el('opt-tau0start');
       return {
+        tau0_start: !!(t0 && t0.checked),
         ngrid: ng ? parseInt(ng.value, 10) : 20,
         method_tau: tt ? tt.value : 'REML',
         sign_rsb: Number.isFinite(signrsb) && signrsb > 0 && signrsb < 1 ? signrsb : 0.1,
@@ -495,7 +510,8 @@
         TE_random: sv.TE_random, seTE_random: sv.seTE_random, tau: sv.tau,
         ngrid: o.ngrid, nlevels: pick('nlevels'), levels: pick('levels'), slope: pick('slope'),
         left: pick('left'), rho_bound: pick('rho_bound'), sign_rsb: o.sign_rsb,
-        level_ma: o.level_ma
+        level_ma: o.level_ma,
+        better_optimum_stage5_tau0: o.tau0_start === true
       });
       if (o.levels === undefined && o.nlevels === undefined && (adv.levels || adv.nlevels !== undefined)) {
         // metasens stops ("subscript out of bounds") when no level crosses the surface.
@@ -695,6 +711,8 @@
         }
         _rScriptSnap = null;
         rScriptButton();
+        var notesOff = document.getElementById('fit-notes');
+        if (notesOff) { notesOff.textContent = ''; notesOff.style.display = 'none'; }
         if (summaryEl) summaryEl.innerHTML = '<tr><td>No fit — ' + why + '.</td></tr>';
         if (bodyEl) bodyEl.innerHTML = '';
         _sensResults = [];
@@ -737,6 +755,10 @@
         ngrid: fit.ngrid, nlevels: fit.nlevels_arg,
         sign_rsb: fit.sign_rsb, level_ma: fit.level_ma,
         rho_bound: fit.rho_bound, left: fit.left,
+        tau0_start: fit.tau0_start ? { used: fit.tau0_start.used, differs: fit.tau0_start.differs,
+          n_points_better: fit.tau0_start.n_points_better, other_is: fit.tau0_start.other_is,
+          other_TE_adjust: fit.tau0_start.TE_adjust, other_seTE_adjust: fit.tau0_start.seTE_adjust,
+          other_pval_rsb_adj: fit.tau0_start.pval_rsb_adj } : null,
         te_random: fit.TE_random, se_random: fit.seTE_random, tau: fit.tau,
         gamma0_range: fit.gamma0_range, gamma1_range: fit.gamma1_range,
         slope: fit.slope,
@@ -749,6 +771,8 @@
         // try() would have swallowed (their points carry the previous fit).
         warning: fit.warning || null,
         optim_try_failures: fit.optim_try_failures,
+        // Additive: which point (1-based, in the order of orthogonal_line) each SE was computed at.
+        se_source: fit.seTE_source, adjust_se_carried_from: fit.adjust_se_carried_from,
         sensitivity_grid: v2Grid(fit.seTE, feSE, fit.level_ma),
         // The metasens orthogonal line: what the table and plot show, and the
         // row TE.adjust is taken from (selected).
@@ -773,6 +797,12 @@
       };
       rScriptButton();
 
+      // copas/copas-fit-notes.js: what the optimiser did at each point (no number changes). Optional.
+      var fitNotes = window.AlmCopasFitNotes ? window.AlmCopasFitNotes.notes(fit) : { adjust: null, table: null, marks: [] };
+      var escText = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+      var notesEl = document.getElementById('fit-notes');
+      if (notesEl) { notesEl.textContent = fitNotes.table || ''; notesEl.style.display = fitNotes.table ? 'block' : 'none'; }
+      _effectDp = effectDecimals(fit.seTE);
       if (summaryEl) {
         var sm = [''];
         var row = function (label, value) {
@@ -807,15 +837,54 @@
           row('p-value (adjusted effect)', fmtP(fit.pval_adjust));
           row('p-value, residual selection bias', fmtP(fit.pval_rsb_adj));
           row('Implied number of unpublished studies', fmtCount(fit.N_unpubl_adj));
+          if (fitNotes.adjust) row('Note: standard error', escText(fitNotes.adjust));
         } else {
           row('Copas-adjusted effect',
               'not reported — every point of the orthogonal line shows residual selection bias at p ≤ ' +
               fit.sign_rsb + ', which is metasens’s condition for withholding the adjusted estimate');
         }
+        if (fit.warning !== 'orthogonal-line.empty' && fit.single_start && fit.single_start.differs) {
+          var ss = fit.single_start;
+          row('Note: differs from metasens here',
+              'With one start, as metasens::copas() runs it, the residual-selection-bias fit stops short at ' +
+              fit.rsb_second_start_better + ' point(s) of the orthogonal line, and metasens would ' +
+              (Number.isFinite(ss.TE_adjust)
+                ? 'report an adjusted effect of ' + fmt(ss.TE_adjust) + ' (SE ' + fmt(ss.seTE_adjust) +
+                  '; p, residual selection bias ' + fmtP(ss.pval_rsb_adj) + ')'
+                : 'withhold the adjusted effect') +
+              (fit.tau0_start && fit.tau0_start.used && fit.tau0_start.n_points_better > 0
+                ? '. This page starts that fit again (a second start, and the start at τ = 0 that is switched on) and keeps the best likelihood, which gives the result above.'
+                : '. This page starts that fit a second time and keeps the better likelihood, which gives the result above.'));
+        }
+        // The tau = 0 start (opt-in, shared/copas-core.js): say when it changes the adjusted estimate, and when it is on.
+        var t0s = fit.tau0_start;
+        // The page's default is the value to compare with metasens only when the second start changes nothing (single_start above).
+        var ssel = fit.single_start && fit.single_start.available ? fit.single_start.sel_adj : undefined;
+        if (fit.warning !== 'orthogonal-line.empty' && t0s && t0s.differs) {
+          var defaultIsR = ssel !== undefined && ssel === (t0s.used ? t0s.sel_adj : fit.sel_adj);
+          var t0other = Number.isFinite(t0s.TE_adjust)
+            ? 'an adjusted effect of ' + fmt(t0s.TE_adjust) + ' (SE ' + fmt(t0s.seTE_adjust) +
+              '; p, residual selection bias ' + fmtP(t0s.pval_rsb_adj) + ')'
+            : 'no adjusted effect (every point shows residual selection bias)';
+          if (t0s.used)
+            row('Note: extra start at τ = 0 is on',
+                'The result above uses the better likelihood found from a start at τ = 0 at ' + t0s.n_points_better +
+                ' point(s) of the orthogonal line. With the setting off, the page gives ' +
+                t0other + (defaultIsR ? ', which is the value to compare with metasens::copas().' : '.'));
+          else
+            row('Note: a better fit exists',
+                'At ' + t0s.n_points_better + ' point(s) of the orthogonal line the residual-selection-bias fit has a higher ' +
+                'likelihood at τ = 0 than the fit used here. Using it would select a different point and give ' + t0other +
+                '. The result above is unchanged' + (defaultIsR ? ' and is the one to compare with metasens::copas(). ' : '. ') +
+                'To use the better fit, tick “Also start the residual-selection-bias fit at τ = 0” under the advanced settings.');
+        } else if (t0s && t0s.used) {
+          row('Note: extra start at τ = 0 is on',
+              'It changes no adjusted estimate on these data (better likelihood at ' + t0s.n_points_better + ' point(s)).');
+        }
         row('Selection model', 'ρ bound ' + fit.rho_bound + ', ' +
             (fit.left ? 'left (small studies over-reported)' : 'right') +
             ', grid ' + fit.ngrid + '×' + fit.ngrid +
-            ', orthogonal-line slope ' + fmt(fit.slope));
+            ', orthogonal-line slope ' + fmt(fit.slope, 3));
         var advSetRow = fit.advanced_settings || {}, advNotes = [];
         if (advSetRow.nlevels !== undefined) advNotes.push('nlevels ' + advSetRow.nlevels);
         if (advSetRow.levels !== undefined) advNotes.push(advSetRow.levels.length + ' contour level(s) given');
@@ -833,7 +902,7 @@
           '><td>' + r.publprob.toFixed(3) + (r.selected ? ' ◀' : '') +
           '</td><td>' + fmtCount(r.nUnpubl) +
           '</td><td>' + fmt(r.mean) +
-          '</td><td>[' + fmt(r.lo) + ', ' + fmt(r.hi) + ']' +
+          '</td><td>[' + fmt(r.lo) + ', ' + fmt(r.hi) + ']' + (fitNotes.marks[i] ? ' &#8224;' : '') +
           '</td><td>' + fmtP(r.pvalRsb) + '</td></tr>');
       }
       if (bodyEl) bodyEl.innerHTML = __bodyParts.join('');
@@ -856,7 +925,7 @@
       // URL state
       if (window.alm && window.alm.urlState && !window.alm.urlState.isSuspended()) {
         // Let urlState apply its encoded-size budget to the complete dataset.
-        var sharedData = window.alm.urlState.write({ src: document.getElementById('src').value });
+        var sharedData = window.alm.urlState.write(Object.assign({ src: document.getElementById('src').value }, linkOptions()));
         if (!sharedData) window.alm.urlState.write({});
         var shareNote = document.getElementById('share-data-note');
         if (sharedData) {
@@ -914,8 +983,11 @@
         if (_axisState.y[0] !== null) yMin0 = _axisState.y[0];
         if (_axisState.y[1] !== null) yMax0 = _axisState.y[1];
       }
-      var autoYMin = Math.min(0, Math.min.apply(null, los)) - 0.05;
-      var autoYMax = Math.max.apply(null, his) + 0.05;
+      // The margin was always 0.05: with effects near 0.001 the whole curve and its band were a flat line.
+      var bandLo = Math.min(0, Math.min.apply(null, los)), bandHi = Math.max.apply(null, his);
+      var yMargin = bandHi - bandLo > 0 && bandHi - bandLo < 0.1 ? 0.1 * (bandHi - bandLo) : 0.05;
+      var autoYMin = bandLo - yMargin;
+      var autoYMax = bandHi + yMargin;
       var yMin = yMin0 !== null ? yMin0 : autoYMin;
       var yMax = yMax0 !== null ? yMax0 : autoYMax;
       if (yMax <= yMin) yMax = yMin + 0.01;
@@ -927,6 +999,14 @@
 
       __svgParts.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="currentColor" opacity="0.5"/>');
       __svgParts.push('<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) + '" stroke="currentColor" opacity="0.5"/>');
+      // Effect axis: the plot had none, so no adjusted effect or limit could be read off it.
+      var rawStep = (yMax - yMin) / 5, mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      var yStep = [1, 2, 5, 10].filter(function (m) { return m * mag >= rawStep * (1 - 1e-9); })[0] * mag;
+      var yDp = Math.min(15, Math.max(0, Math.ceil(-Math.log10(yStep) - 1e-9)));
+      for (var yi = Math.ceil(yMin / yStep - 1e-9); yi * yStep <= yMax + yStep * 1e-9; yi++) {
+        __svgParts.push('<line x1="' + (padL - 4) + '" y1="' + Y(yi * yStep) + '" x2="' + padL + '" y2="' + Y(yi * yStep) + '" stroke="currentColor" opacity="0.5"/>' +
+          '<text class="copas-ytick" x="' + (padL - 7) + '" y="' + (Y(yi * yStep) + 3.5) + '" text-anchor="end" font-size="10" fill="currentColor" opacity="0.7">' + (yi === 0 ? '0' : (yi * yStep).toFixed(yDp)) + '</text>');
+      }
       // zero line
       if (yMin < 0 && yMax > 0) {
         __svgParts.push('<line x1="' + padL + '" y1="' + Y(0) + '" x2="' + (padL + plotW) + '" y2="' + Y(0) + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>');
@@ -957,7 +1037,7 @@
         __svgParts.push('<circle cx="' + X(gammas[si]) + '" cy="' + Y(means[si]) + '" r="7" fill="none" stroke="var(--warn)" stroke-width="2"/>');
       }
       __svgParts.push('<text x="' + (padL + plotW / 2) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.8">Publication probability of largest-SE study (→ stronger selection)</text>');
-      __svgParts.push('<text x="18" y="' + (padT + plotH / 2) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.8" transform="rotate(-90 18 ' + (padT + plotH / 2) + ')">Adjusted pooled effect</text>');
+      __svgParts.push('<text x="11" y="' + (padT + plotH / 2) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.8" transform="rotate(-90 11 ' + (padT + plotH / 2) + ')">Adjusted pooled effect</text>');
       svg.innerHTML = __svgParts.join('');
     }
 
@@ -1172,6 +1252,33 @@
       runDeferred();
     }
 
+    // Fit options carried by the share link. Only choices that differ from the page's defaults are written, so a link
+    // made with the defaults is unchanged; without them a link opened as another analysis (REML, 95%).
+    var LINK_OPTIONS = ['opt-tau', 'opt-ngrid', 'opt-signrsb', 'opt-level',
+      'opt-nlevels', 'opt-levels', 'opt-slope', 'opt-left', 'opt-rhobound'];
+    function defaultOf(el) {
+      if (el.tagName !== 'SELECT') return el.defaultValue;
+      for (var i = 0; i < el.options.length; i++) if (el.options[i].defaultSelected) return el.options[i].value;
+      return el.options.length ? el.options[0].value : '';
+    }
+    function linkOptions() {
+      var out = {};
+      LINK_OPTIONS.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.value !== defaultOf(el)) out[id] = el.value;
+      });
+      return Object.keys(out).length ? { opts: out } : {};
+    }
+    function applyLinkOptions(opts) {
+      if (!opts || typeof opts !== 'object') return;
+      LINK_OPTIONS.forEach(function (id) {
+        var el = document.getElementById(id), v = opts[id];
+        if (!el || typeof v !== 'string') return;
+        if (el.tagName === 'SELECT' && !Array.prototype.some.call(el.options, function (o) { return o.value === v; })) return;
+        el.value = v;
+      });
+    }
+
     // ---- CSV load: accept study,yi,sei or effect,SE columns ----
     // Uses the SAME whole-token rule as the textarea (num === CC.parseNumToken).
     // This path used bare parseFloat, so ".4oops" arrived as 0.4 and "30oops"
@@ -1250,7 +1357,7 @@
     // Debounced: each of these starts a multi-second synchronous fit, and
     // sign.rsb is a number input a user types into.
     ['opt-ngrid', 'opt-tau', 'opt-signrsb', 'opt-level',
-     'opt-nlevels', 'opt-levels', 'opt-slope', 'opt-left', 'opt-rhobound'].forEach(function (id) {
+     'opt-nlevels', 'opt-levels', 'opt-slope', 'opt-left', 'opt-rhobound', 'opt-tau0start'].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('change', runDebounced);
@@ -1298,7 +1405,7 @@
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'y', label: 'Y axis (adjusted pooled effect)', range: [null, null], log: false },
+        { key: 'y', label: 'Y axis (adjusted pooled effect)', range: [null, null], log: false, off: ['log'] },
       ],
       onChange: function (state) {
         // The y-axis range is a property of the PLOT, not of the fit: it
@@ -1326,6 +1433,7 @@
     var restored = window.alm.urlState.read();
     if (restored && Object.keys(restored).length > 0) {
       if (restored.src    !== undefined) document.getElementById('src').value     = restored.src;
+      applyLinkOptions(restored.opts);
     }
     // Initial fit is deferred too: at the default ngrid = 20 this is a
     // multi-second synchronous run, and deferring it lets the page paint its

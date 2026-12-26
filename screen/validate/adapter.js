@@ -100,7 +100,7 @@ async function run(files,onProgress){
   for(const id of ids){
    const records=await unpack(checked['../benchmark/data/corpora/'+id+'.csv.gz'],ref.datasets.find(d=>d.id===id)),values=[];
    for(const rngSeed of seeds){
-    const out=window.__almScreenpro.simulateActiveLearning({records,batch:1,rngSeed,buscar:true});
+    const out=window.__almScreenpro.simulateActiveLearning({records,batch:1,rngSeed,buscar:true,model:'nb'/* the published values are for the Naive Bayes ranker */});
     if(!out||!out.ok||!Number.isFinite(out.wss95))throw Error('Simulation refused: '+id+' seed '+rngSeed);
     values.push(out.wss95);
     runs.push({dataset:id,seed:rngSeed,wss95:out.wss95,screenedAt95:out.screenedAt95,N:out.N,recallAt10pct:out.recallAt10pct,recallAt20pct:out.recallAt20pct,recallAt50pct:out.recallAt50pct,buscarStopAt:out.buscarStopAt});

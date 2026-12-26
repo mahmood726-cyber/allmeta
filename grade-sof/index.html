@@ -282,12 +282,49 @@
       return { outcome:"", followup:"", assumed:"", corresponding:"", effectType:"RR", effect:"", ciLo:"", ciHi:"", participants:"", studies:"", certainty:"notassessed", comments:"",
         grade: { design:"rct", rob:0, inc:0, ind:0, imp:0, pub:0, large:0, dose:false, conf:false } };
     }
+    // A saved or imported file may hold null, a number or a string where an outcome
+    // belongs, or an outcome with no "grade" object. Keep only plain objects and fill
+    // the missing fields from an empty outcome, so every row has its inputs.
+    function cleanOutcomes(list) {
+      const out = [];
+      for (const o of list) {
+        if (!o || typeof o !== "object" || Array.isArray(o)) continue;
+        const e = emptyOutcome(), g = e.grade;
+        const r = Object.assign(e, o);
+        r.grade = Object.assign(g, (o.grade && typeof o.grade === "object") ? o.grade : {});
+        out.push(r);
+      }
+      return out.length ? out : [emptyOutcome()];
+    }
     // Absolute effects (Cochrane Handbook 15.4.4): corresponding risk from an assumed
     // control risk and a relative effect. RR: p*RR; OR: OR*p/(1-p+OR*p); HR: 1-(1-p)^HR;
     // RD (per 1,000 if |x|>1... RD is taken as a proportion difference). Returns null when
     // the inputs cannot give a risk.
+    // A comma between digits is a thousands separator ("1,000 per 10,000": one to three digits, then groups of exactly
+    // three) or a decimal comma ("4,5%", "1,5 per 1000", "0,045": 1-2 digits after it, or any number after a leading 0).
+    // Stripping every comma read "4,5%" as 45%, a ten-fold error in the SoF table. Any other shape ("1,234,5") cannot be
+    // told apart, so it gives null (no corresponding risk) rather than a guess.
+    // Someone who types a decimal comma groups thousands with a dot or a space: in "0,5 per 1.000" and "0,8 per 1 000" the
+    // denominator is 1,000, not 1. (A dot group before a decimal comma, "1.234,5", gives null like the other mixed shapes.)
+    function normaliseRiskCommas(text) {
+      let ambiguous = false;
+      const t = text.replace(/(per\s*)(\d{1,3}(?:[. \u00a0\u2009\u202f]\d{3})+)(?![\d.,])/i, function (all, per, n) { return per + n.replace(/\D/g, ""); });
+      const out = t.replace(/\d+(?:,\d+)+(?:\.\d+)?/g, function (g, at) {
+        if (t.charAt(at - 1) === ".") { ambiguous = true; return g; }
+        const dot = g.indexOf(".");
+        const parts = (dot < 0 ? g : g.slice(0, dot)).split(",");
+        const frac = dot < 0 ? "" : g.slice(dot);
+        if (/^[1-9]\d{0,2}$/.test(parts[0]) && parts.slice(1).every(function (p) { return /^\d{3}$/.test(p); })) return parts.join("") + frac;
+        if (parts.length === 2 && !frac && (/^0/.test(parts[0]) || parts[1].length <= 2)) return parts[0] + "." + parts[1];
+        ambiguous = true;
+        return g;
+      });
+      return ambiguous ? null : out;
+    }
     function parseAssumedRisk(text) {
-      const t = String(text == null ? "" : text).replace(/,/g, "");
+      const norm = normaliseRiskCommas(String(text == null ? "" : text));
+      if (norm == null) return null;
+      const t = norm.replace(/,/g, "");
       const m = t.match(/(\d+(?:\.\d+)?)/);
       if (!m) return null;
       const v = parseFloat(m[1]);
@@ -313,13 +350,27 @@
       const t = String(text == null ? "" : text).trim();
       return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
     }
+    // "5 per 100 000" (space, no-break or thin space as the thousands separator) is per 100,000, not per 100.
+    function joinSpacedThousands(text) {
+      return String(text == null ? "" : text).replace(/(\d)[ \u00a0\u2009\u202f](?=\d{3}(?!\d))/g, "$1")
+        .replace(/(per\s*)(\d{1,3}(?:\.\d{3})+)(?![\d.])/i, (all, per, n) => per + n.replace(/\./g, "")); // per 100.000
+    }
+    // Risks are given per 1,000. An assumed risk below 1 per 1,000 (8 per 10,000 x 0.8 is not "1 per 1,000"), or a
+    // corresponding risk that would round to "0 per 1,000", is given per the
+    // typed denominator when that is large enough ("5 per 100,000"), else per 10,000, 100,000 or 1,000,000.
+    function riskDenominator(typed, p, corr) {
+      const low = Math.min(p, corr > 0 ? corr : p), m = typed.replace(/,/g, "").match(/per\s*(\d+)/i);
+      const fits = (d) => low * d >= 1 - 1e-9;
+      if (p * 1000 >= 1 - 1e-9 && low * 1000 >= 0.5) return 1000;
+      return [m ? Number(m[1]) : 0, 10000, 100000, 1000000].find((d) => d > 1000 && fits(d)) || 1000000;
+    }
     // { text, why }: the corresponding risk, or the reason none is given (shown to the user).
     function correspondingRiskDetail(o) {
       const no = (why) => ({ text: null, why: why });
-      const type = o.effectType, per = (x) => Math.round(x * 1000).toLocaleString("en-US") + " per 1,000";
+      const type = o.effectType, per = (x, d) => Math.round(x * (d || 1000)).toLocaleString("en-US") + " per " + (d || 1000).toLocaleString("en-US");
       if (["RR", "OR", "HR", "RD"].indexOf(type) < 0) return no("Cannot compute: choose an effect type of RR, OR, HR or RD (a corresponding risk is not defined for " + (type || "an unspecified measure") + ").");
       if (/^\s*[-\u2212]/.test(String(o.assumed == null ? "" : o.assumed))) return no("Cannot compute: the assumed risk cannot be negative.");
-      const p = parseAssumedRisk(o.assumed);
+      const typed = joinSpacedThousands(o.assumed), p = parseAssumedRisk(typed);
       if (p == null) return no("Cannot compute: enter an assumed risk such as '72 per 1,000' or '7.2%' (above 0 and below 100%).");
       const fields = [["estimate", o.effect], ["lower confidence limit", o.ciLo], ["upper confidence limit", o.ciHi]];
       const vals = [];
@@ -330,16 +381,20 @@
         if (type !== "RD" && !(v > 0)) return no("Cannot compute: the " + f[0] + " of " + (type === "RR" ? "a risk ratio" : type === "OR" ? "an odds ratio" : "a hazard ratio") + " must be above 0 (found " + raw + ").");
         vals.push(v);
       }
+      // A confidence interval that does not contain its own estimate cannot be turned into a
+      // credible absolute interval (it would print "61 per 1,000 (76 to 86)").
+      const lim = Math.min(vals[1], vals[2]), up = Math.max(vals[1], vals[2]), tol = 1e-9 * Math.max(1, Math.abs(vals[0]));
+      if (vals[0] < lim - tol || vals[0] > up + tol) return no("Cannot compute: the estimate " + String(o.effect).trim() + " lies outside its confidence interval (" + String(o.ciLo).trim() + " to " + String(o.ciHi).trim() + "). Check that the estimate and both limits are for the same outcome and are in the right boxes.");
       const pts = vals.map((x) => absoluteEffect(type, x, p));
       for (let i = 0; i < 3; i++) {
         if (!isFinite(pts[i]) || pts[i] < 0 || pts[i] > 1) {
-          const what = type + " " + vals[i] + " (" + fields[i][0] + ") applied to an assumed risk of " + per(p) + " gives " + per(pts[i]);
+          const what = type + " " + vals[i] + " (" + fields[i][0] + ") applied to an assumed risk of " + per(p, riskDenominator(typed, p, p)) + " gives " + per(pts[i]);
           return no("Cannot compute: " + what + (pts[i] > 1 ? ", above 1,000 per 1,000. Check the effect and the assumed risk." : ", below 0." + (type === "RD" ? " A risk difference is entered as a proportion (-0.05 for 5 fewer per 100)." : " Check the effect and the assumed risk.")));
         }
       }
-      const r = (x) => Math.round(x * 1000);
+      const den = riskDenominator(typed, p, pts[0]), r = (x) => Math.round(x * den);
       const a = Math.min(pts[1], pts[2]), b = Math.max(pts[1], pts[2]);
-      return { text: r(pts[0]) + " per 1,000 (" + r(a) + " to " + r(b) + ")", why: null };
+      return { text: r(pts[0]) + " per " + den.toLocaleString("en-US") + " (" + r(a) + " to " + r(b) + ")", why: null };
     }
     function correspondingRisk(o) { return correspondingRiskDetail(o).text; }
     // GRADE 5-domain compute. Returns { level, label, rationale }.
@@ -870,7 +925,7 @@
         try {
           const p = JSON.parse(r.result);
           if (p && typeof p === "object" && Array.isArray(p.outcomes)) {
-            state = { outcomes: p.outcomes.length ? p.outcomes : [emptyOutcome()] };
+            state = { outcomes: cleanOutcomes(p.outcomes) };
             for (const k of Object.keys(HEADER_FIELDS)) state[k] = p[k] || "";
             render();
           }
@@ -1037,7 +1092,7 @@
 
     const saved = loadSaved();
     if (saved) {
-      state = { outcomes: saved.outcomes.length ? saved.outcomes : [emptyOutcome()] };
+      state = { outcomes: cleanOutcomes(saved.outcomes) };
       for (const k of Object.keys(HEADER_FIELDS)) state[k] = saved[k] || "";
     } else {
       state = JSON.parse(JSON.stringify(EXAMPLE_STATE));

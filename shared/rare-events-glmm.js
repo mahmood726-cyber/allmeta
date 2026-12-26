@@ -552,7 +552,24 @@
     return -2 * (lc + (y > 0 ? y * Math.log(y / n) : 0) + (n - y > 0 ? (n - y) * Math.log((n - y) / n) : 0));
   }
 
+  // CM.AL replaces the hypergeometric likelihood by a binomial with offset log(n1/n2). That is close only while events are
+  // rare; otherwise the estimate moves from the odds ratio towards the risk ratio (metafor gives the same number, no
+  // warning). Plain-text note for the pages, "" when none is needed. Studies the model does not use (no events, or only
+  // events, in both arms) are left out of the percentage.
+  function commonEventsNote(model, rows) {
+    if (model !== "CM.AL") return "";
+    var events = 0, n = 0;
+    rows.forEach(function (r) {
+      var e = r.events_T + r.events_C, t = r.n_T + r.n_C;
+      if (e > 0 && e < t) { events += e; n += t; }
+    });
+    if (!(events / n > 0.1)) return "";
+    return "Events are not rare here (" + (100 * events / n).toFixed(1) + "% of participants). CM.AL approximates the odds ratio only when events are rare; " +
+      "with common events its result is closer to a risk ratio, usually nearer to 1. Use UM.FS or CM.EL for these data.";
+  }
+
   var api = {
+    commonEventsNote: commonEventsNote,
     fitUMFS: function (rows) { return fitModel("UM.FS", rows); },
     fitUMRS: function (rows) { return fitModel("UM.RS", rows); },
     fitCMAL: function (rows) { return fitModel("CM.AL", rows); },

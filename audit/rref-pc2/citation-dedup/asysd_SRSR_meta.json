@@ -1,0 +1,10 @@
+{
+  "set": "SRSR",
+  "n": 53001,
+  "clusters": 36421,
+  "seconds": 240.2735,
+  "messages": ["formatting data...", "identifying potential duplicates...", "identified duplicates!", "53001 citations loaded...", "16580 duplicate citations removed...", "36421 unique citations remaining!"],
+  "ASySD": "0.4.7",
+  "sha": "7b240f14284e74d4d726e3a9a7e3c4e2bfd8a7f3",
+  "R": "R version 4.6.0 (2026-04-24 ucrt)"
+}

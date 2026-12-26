@@ -154,6 +154,15 @@ A_vs_C, -0.62, 0.014, obs</textarea>
       return { prior: any ? prior : null };
     }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
+    // Extra decimals for effects in small units (0 while the smallest SE is 0.01 or more), set by each run: with three
+    // decimals every effect, SE and limit of such data was shown as 0.000.
+    var MORE = 0;
+    function moreDigits(ses) {
+      var e = Math.floor(Math.log10(Math.min.apply(null, ses)));
+      return isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;
+    }
+    function fmtE(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d + MORE) : "—"; }
+    function fmtVar(x, d) { return MORE && x > 0 && x < 1e-3 ? x.toExponential(3) : fmt(x, d); }   // variances: squared units
     function run() {
       var rows = parse(document.getElementById("src").value);
       if (rows.bad.length || !rows.length) {
@@ -170,17 +179,20 @@ A_vs_C, -0.62, 0.014, obs</textarea>
         return;
       }
       var r = AlmCrossNetwork.fit(rows, bpr.prior ? { biasPrior: bpr.prior } : {});
+      MORE = moreDigits(rows.map(function (q) { return Math.sqrt(q.vi); }));
       var html = "";
       for (var c in r.contrasts) {
         var x = r.contrasts[c];
+        // An offset is an estimate only when both the RCTs and that stream have studies; a dash, not 0.000, otherwise.
+        var dObs = x.k_rct && x.k_obs ? fmtE(x.delta_obs, 3) : "—", dIpd = x.k_rct && x.k_ipd ? fmtE(x.delta_ipd, 3) : "—";
         html += "<tr><td>" + esc(c) + "</td>" +   // contrast names are pasted text
-          "<td>" + fmt(x.mu_anchor, 4) + " (SE " + fmt(x.se_anchor, 3) + ")</td>" +
+          "<td>" + fmtE(x.mu_anchor, 4) + " (SE " + fmtE(x.se_anchor, 3) + ")</td>" +
           // 95% prediction interval of the RCT anchor, t with k_rct - 1 df; none for fewer than 2 RCTs.
-          "<td>" + (x.pi_lo != null && isFinite(x.pi_lo) ? fmt(x.pi_lo, 3) + ", " + fmt(x.pi_hi, 3) : x.k_rct < 2 ? "<small>— (needs ≥ 2 RCTs)</small>" : "<small>— (not computed: shared/ma-core.js not loaded)</small>") + "</td>" +
-          "<td><strong>" + fmt(x.mu_synthesis, 4) + "</strong> (SE " + fmt(x.se_synthesis, 3) + ")</td>" +
-          "<td>" + fmt(x.ci_lo, 3) + ", " + fmt(x.ci_hi, 3) + "</td>" +
-          "<td>" + (x.bias_prior && x.bias_prior.obs ? fmt(x.bias_prior.obs.mean, 3) + " <small>(given, SD " + fmt(x.bias_prior.obs.sd, 3) + "; data " + fmt(x.delta_obs, 3) + ")</small>" : fmt(x.delta_obs, 3)) + (x.sigma2_obs > 0 ? " (σ²=" + fmt(x.sigma2_obs, 3) + ")" : "") + "</td>" +
-          "<td>" + (x.bias_prior && x.bias_prior.ipd ? fmt(x.bias_prior.ipd.mean, 3) + " <small>(given, SD " + fmt(x.bias_prior.ipd.sd, 3) + ")</small>" : fmt(x.delta_ipd, 3)) + "</td>" +
+          "<td>" + (x.pi_lo != null && isFinite(x.pi_lo) ? fmtE(x.pi_lo, 3) + ", " + fmtE(x.pi_hi, 3) : x.k_rct < 2 ? "<small>— (needs ≥ 2 RCTs)</small>" : "<small>— (not computed: shared/ma-core.js not loaded)</small>") + "</td>" +
+          "<td><strong>" + fmtE(x.mu_synthesis, 4) + "</strong> (SE " + fmtE(x.se_synthesis, 3) + ")</td>" +
+          "<td>" + fmtE(x.ci_lo, 3) + ", " + fmtE(x.ci_hi, 3) + "</td>" +
+          "<td>" + (x.bias_prior && x.bias_prior.obs ? fmtE(x.bias_prior.obs.mean, 3) + " <small>(given, SD " + fmtE(x.bias_prior.obs.sd, 3) + "; data " + dObs + ")</small>" : dObs) + (x.sigma2_obs > 0 ? " (σ²=" + fmtVar(x.sigma2_obs, 3) + ")" : "") + "</td>" +
+          "<td>" + (x.bias_prior && x.bias_prior.ipd ? fmtE(x.bias_prior.ipd.mean, 3) + " <small>(given, SD " + fmtE(x.bias_prior.ipd.sd, 3) + ")</small>" : dIpd) + "</td>" +
           "<td>" + x.k_rct + " / " + x.k_ipd + " / " + x.k_obs + "</td></tr>";
       }
       document.querySelector("#results tbody").innerHTML = html;

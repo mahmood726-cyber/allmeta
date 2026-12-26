@@ -51,7 +51,7 @@ const check = (name, ok, detail) => { if (ok) passed++; else failed++; console.l
 }
 { // 4b, found while adding finding 4's success-path tests: the page's jStat fallback had no normal.sample, so
   // Multiple Imputation MA with a missing estimate (and four other callers) threw "jStat.normal.sample is not a function"
-  const r = run(`(function () { var n = 20000, s = 0, s2 = 0, x; for (var i = 0; i < n; i++) { x = jStat.normal.sample(2, 3); s += x; s2 += x * x; } var m = s / n; return { m: m, sd: Math.sqrt(s2 / n - m * m), finite: Number.isFinite(m) }; })()`);
+  const r = run(`(function () { var seed = 1; Math.random = function () { seed = (seed * 48271) % 2147483647; return seed / 2147483647; }; var n = 20000, s = 0, s2 = 0, x; for (var i = 0; i < n; i++) { x = jStat.normal.sample(2, 3); s += x; s2 += x * x; } var m = s / n; return { m: m, sd: Math.sqrt(s2 / n - m * m), finite: Number.isFinite(m) }; })()`);
   // 3-sigma bounds: SE(mean) = 3 / sqrt(n) = 0.0212; SE(sd) ~ 3 / sqrt(2n) = 0.015
   check('4b jStat.normal.sample(2, 3): mean and SD within 3 SE of 2 and 3 (20000 draws)', r.finite && Math.abs(r.m - 2) < 3 * 0.0212 && Math.abs(r.sd - 3) < 3 * 0.015, JSON.stringify(r));
 }

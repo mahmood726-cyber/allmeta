@@ -1,8 +1,9 @@
 """CINeMA network-confidence layer (Nikolakopoulou/Salanti 2020) for the recommendation contrast.
 Six domains -- within-study bias, reporting bias, indirectness, imprecision, heterogeneity, incoherence --
 combined into confidence (High/Moderate/Low/Very low). Key network subtlety: tirzepatide-vs-semaglutide is
-an INDIRECT comparison (no head-to-head trial) anchored on placebo, so (a) transitivity must be checked
-(transitivity.csv effect-modifiers) and (b) incoherence is NOT assessable in a star network -> flagged.
+estimated INDIRECTLY (the fitted network holds only placebo-controlled trials), so (a) transitivity must be checked
+(transitivity.csv effect-modifiers) and (b) incoherence is NOT assessable inside a star network;
+a direct trial found in the extracted data (grade_inputs.json, direct_trials) is reported beside it.
 Integrates our registry-native wide-gap evidence into the data-driven domains. AACT-derived. Decision-support
 DRAFT; within-study bias = panel input. Aligns with allmeta/cinema's 6-domain scheme."""
 import io, sys, json
@@ -17,10 +18,10 @@ tr = pd.read_csv(f'{ROOT}/transitivity.csv')
 # --- contribution matrix (star network): tirz-vs-sema is INDIRECT via placebo ---
 # each anchored arm contributes; no closed loop -> diagonal direct contributions, indirect contrast = 50/50.
 print('=== network geometry ===')
-print('  Star (placebo-anchored): tirzepatide-vs-semaglutide has NO direct head-to-head trial.')
+print('  Star (placebo-anchored): the fitted network holds no tirzepatide-vs-semaglutide trial.')
 print('  Contribution to the tirz-vs-sema estimate: ~50% tirzepatide-vs-placebo trials, ~50% sema-vs-placebo.')
 print('  => the comparison is fully INDIRECT; transitivity is the load-bearing assumption; incoherence')
-print('     (direct-vs-indirect agreement) CANNOT be assessed (no direct evidence, no closed loop).\n')
+print('     (direct-vs-indirect agreement) CANNOT be assessed inside it (no closed loop).\n')
 
 # --- transitivity check: effect-modifier similarity between the tirz and sema node trials ---
 def node_summary(node):
@@ -49,6 +50,18 @@ partial = len(missing) > 0
 print(f'  transitivity: {"balanced on available modifiers" if transitivity_ok else "CONCERN: " + ", ".join(flags)}'
       + (f' -- but INCOMPLETE: {", ".join(missing)} missing for one node (AACT did not post them).' if partial else ''))
 
+# direct trial(s) in the extracted data, compared with the indirect estimate (Bucher z) only at the same doses
+direct = g.get('direct_trials', [])
+est = g['estimate_dose_mg']
+def _versus(x):
+    if (x['tirz_mg'], x['sema_mg']) != (est['tirzepatide'], est['semaglutide']):
+        return (f"at semaglutide {x['sema_mg']:g} mg; the indirect {g['estimate_pp']:.1f} is for semaglutide "
+                f"{est['semaglutide']:g} mg, so the two are not compared here")
+    return (f"vs indirect {g['estimate_pp']:.1f}: difference {x['diff_pp'] - g['estimate_pp']:.1f} pp, "
+            f"z={(x['diff_pp'] - g['estimate_pp']) / float(np.hypot(x['se'], g['se'])):.2f}")
+direct_txt = '; '.join(
+    f"{x['nct']} direct {x['diff_pp']:.1f} pp (95% CI {x['ci95'][0]:.1f} to {x['ci95'][1]:.1f}, n={x['n']}) {_versus(x)}" for x in direct)
+
 # --- the six CINeMA domains for tirzepatide vs semaglutide ---
 ci = g['ci95']; crosses = ci['lower'] < 0 < ci['upper']
 i2 = g.get('i2_sema_pct', 0) or 0
@@ -69,7 +82,8 @@ domains = {
         f'I^2 of contributing nodes ~{i2:.0f}% (high BUT largely EXPLAINED by follow-up 44-104 wk / population; '
         'CINeMA does not downgrade to major for explained heterogeneity).'),
     'Incoherence': ('Not assessable',
-        'Star network: no direct tirz-vs-sema evidence and no closed loop -> direct-vs-indirect agreement cannot be tested.'),
+        'Star network as fitted: no closed loop, so not tested or rated here.'
+        + (f' Direct evidence exists in the extracted data and is NOT used: {direct_txt}. Panel to judge.' if direct else '')),
 }
 print('\n=== CINeMA domains (tirzepatide vs semaglutide; DRAFT) ===')
 for d, (r, n) in domains.items():
@@ -92,18 +106,18 @@ conf = levels[min(down, 3)]
 print(f'\n  => CINeMA CONFIDENCE (tirz vs sema): {conf}  '
       f'(majors={majors}, some={somes} -> {down} levels down; within-study bias pending panel)')
 print('  Consistent with the GRADE certainty (Low): imprecision of the INDIRECT contrast is binding,')
-print('  and the network cannot self-check via incoherence -> a head-to-head trial is the key evidence gap.')
+print(f'  and the star network cannot self-check. Direct evidence left out: {direct_txt or "none found"}')
 
 print('\n=== honest scope ===')
 print('  - Star network -> CINeMA reduces to per-comparison confidence + transitivity; the full app')
-print('    (allmeta/cinema) contribution-weights within-study bias across a connected network. A real')
-print('    head-to-head (e.g. SURMOUNT-5 tirz vs sema) would supply the direct evidence + an incoherence check.')
+print('    (allmeta/cinema) contribution-weights within-study bias across a connected network. Adding')
+print('    the direct trial above to the network would supply the direct evidence + an incoherence check.')
 print('  - Combination scheme here is a faithful CINeMA-style mapping; the published app uses a specific table.')
 
 json.dump({'comparison': 'tirzepatide vs semaglutide-sc-weekly (indirect, star network)',
            'transitivity_ok': bool(transitivity_ok), 'transitivity_flags': flags,
            'domains': {d: {'rating': r, 'note': n} for d, (r, n) in domains.items()},
            'cinema_confidence': conf, 'majors': int(majors), 'some_concerns': int(somes),
-           'note': 'indirect comparison; incoherence not assessable (star); within-study bias = panel; consistent with GRADE Low; head-to-head trial is the key gap'},
+           'note': 'indirect comparison; incoherence not assessed (star network as fitted); within-study bias = panel; consistent with GRADE Low; direct trial evidence in the extracted data is not used'},
           open(f'{ROOT}/cinema_confidence.json', 'w'), indent=1)
 print('\nwrote cinema_confidence.json')

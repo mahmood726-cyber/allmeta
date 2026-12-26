@@ -341,7 +341,18 @@ C, D, -0.35, 0.14, CD</textarea>
       return y < s + 1 ? 1 - pchi(x, k) : _gammqCF(s, y);   // series branch: P is not near 1 there
     }
 
-    function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
+    // Extra decimals for effects in small units (0 while the smallest SE is 0.01 or more), set by each run: with three
+    // decimals every effect, SE and limit of such data was shown as 0.000.
+    let MORE = 0;
+    function moreDigits(ses) {
+      const e = Math.floor(Math.log10(Math.min.apply(null, ses)));
+      return isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;
+    }
+    // The default number of decimals is for effects; 4 is asked for τ² only, which is in squared units.
+    function fmt(x, d = 3 + MORE) {
+      if (!Number.isFinite(x)) return "—";
+      return MORE && d === 4 && x > 0 && x < 1e-3 ? x.toExponential(3) : x.toFixed(d);
+    }
 
     const i2Text = (m) => m.df > 0 ? m.I2.toFixed(1) + "%" : "not estimable";
 
@@ -357,6 +368,7 @@ C, D, -0.35, 0.14, CD</textarea>
       if (parsed.error) return refuse(parsed.error);
       const rows = parsed.rows;
       if (rows.length < 3) return refuse("Enter at least three contrasts.");
+      MORE = moreDigits(rows.map(r => r.se));
       const cons = fit(rows, null, false);
       const full = fit(rows, null, true);
       if (!cons || !full) {

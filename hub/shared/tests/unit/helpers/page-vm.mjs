@@ -38,14 +38,14 @@ function element(id) {
 // paths) and then every inline script for which `pick(src)` is true. `storage` seeds
 // localStorage before any script runs.
 // globals: extra context properties a page needs (e.g. { WebAssembly, atob } for rve-meta's eigen backend).
-export function loadPage(page, { shared = [], pick = () => true, storage = {}, globals = {} } = {}) {
+export function loadPage(page, { shared = [], pick = () => true, storage = {}, globals = {}, doc = null } = {}) {
   const els = new Map();
   const byId = id => { if (!els.has(id)) els.set(id, element(id)); return els.get(id); };
   const store = new Map(Object.entries(storage));
   const c = {
     console: { log() {}, warn() {}, error() {}, info() {}, debug() {} },
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
-    requestAnimationFrame: () => 0, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; },
+    requestAnimationFrame: () => 0, scrollTo() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; },
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     navigator: { userAgent: 'node' }, location: { href: 'http://localhost/', search: '', hash: '', pathname: '/' },
@@ -64,6 +64,7 @@ export function loadPage(page, { shared = [], pick = () => true, storage = {}, g
     body: element('body'), head: element('head'), documentElement: element('html'),
     readyState: 'complete', addEventListener() {}, removeEventListener() {},
   };
+  if (doc) Object.assign(c.document, doc);   // extra document methods a page needs (e.g. getElementsByName)
   Object.assign(c, globals);
   c.window = c; c.self = c; c.globalThis = c;
   c.alm = sink;

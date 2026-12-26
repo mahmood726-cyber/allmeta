@@ -23,8 +23,8 @@ const cases = [
   {app:'pet-peese', result:'#res-body tr', run:true, kind:'effect'},
   {app:'pubbias-tests', result:'#body tr', run:true, kind:'effect', deps:['parseLines'], se:'full'},
   {app:'rare-events-glmm', result:'#compare tbody tr', run:true, kind:'glmm'},
-  {app:'sequential-ma', result:'#plot-host circle', run:true, kind:'sequential'},
-  {app:'tsa', result:'#svg-host svg', kind:'effect'},
+  {app:'sequential-ma', result:'#plot-host circle', run:true, kind:'sequential', deps:['NUMBER_CELL', 'cell']},
+  {app:'tsa', result:'#svg-host svg', kind:'effect', deps:['NUMBER_CELL']},
 ];
 const writers = { forest:'toForestPlotText', bma:'toLabelEffectVarianceText', 'effect-se-label':'toEffectSeLabelText',
   'cross-design':'toCrossDesignText', 'meta-regression':'toMetaRegressionText', 'cross-network':'toCrossNetworkText', personalised:'toPersonalisedTeText',
