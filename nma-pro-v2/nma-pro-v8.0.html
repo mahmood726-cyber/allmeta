@@ -248,6 +248,7 @@ R netmeta (v3.2-0) Reference:
 <div class="loading-message" id="loadingMessage">Initializing...</div>
 </div>
 <input type="file" id="fileInput" style="display:none" accept=".json,.csv" aria-label="File Input">
+<script src="../shared/poth.js"></script>
 <script src="../shared/upper-tail.js"></script>
 <script>
 'use strict';
@@ -3450,13 +3451,16 @@ if(p>0) Hi-=p*Math.log2(p);
 totalEntropy+=Hi;
 }
 const Hobs=totalEntropy/T;
-const poth=1-Hobs/log2T;
+// POTH (Wigle et al. 2025) is the variance of the P-scores (SUCRAs) over its largest possible value, as in R package
+// poth (shared/poth.js). It is not 1 - entropy / max entropy, which was shown under this name.
+const poth=AlmPOTH.poth(ranking.map(r=>r.pScore))?.poth;
+if(!Number.isFinite(poth))return null;
 return{
-poth:Math.max(0,Math.min(1,poth)),
+poth,
 entropy:Hobs,
 maxEntropy:log2T,
 treatments:T,
-interpretation:poth>=0.8?'High precision':poth>=0.5?'Moderate precision':poth>=0.2?'Low precision':'Very low precision'
+interpretation:poth>=0.75?'The P-scores are well spread':poth>=0.5?'The P-scores are moderately spread; neighbouring treatments may be interchangeable':'The P-scores are close together, so the order says little'
 };
 }
 };
@@ -8668,18 +8672,18 @@ const out=document.getElementById('pothResults');
 if(!c||!out||!pothResult){if(c)c.style.display='none';return;}
 c.style.display='block';
 const pct=(pothResult.poth*100).toFixed(1);
-const color=pothResult.poth>=0.8?'var(--success-400)':pothResult.poth>=0.5?'var(--accent-400)':pothResult.poth>=0.2?'var(--warning-400)':'var(--danger-400)';
+const color=pothResult.poth>=0.75?'var(--success-400)':pothResult.poth>=0.5?'var(--accent-400)':'var(--warning-400)';
 out.innerHTML=
 '<div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">'+
 '<div class="stat-card"><div class="stat-card__value" style="color:'+color+'">'+pct+'%</div><div class="stat-card__label">POTH Score</div></div>'+
-'<div class="stat-card"><div class="stat-card__value">'+pothResult.entropy.toFixed(3)+'</div><div class="stat-card__label">Observed Entropy</div></div>'+
-'<div class="stat-card"><div class="stat-card__value">'+pothResult.maxEntropy.toFixed(3)+'</div><div class="stat-card__label">Max Entropy</div></div>'+
+'<div class="stat-card"><div class="stat-card__value">'+pothResult.entropy.toFixed(3)+'</div><div class="stat-card__label">Mean Rank Entropy (bits)</div></div>'+
+'<div class="stat-card"><div class="stat-card__value">'+pothResult.maxEntropy.toFixed(3)+'</div><div class="stat-card__label">Max Rank Entropy (bits)</div></div>'+
 '<div class="stat-card"><div class="stat-card__value">'+pothResult.treatments+'</div><div class="stat-card__label">Treatments</div></div>'+
 '</div>'+
 '<div class="alert alert--info" style="margin-top:var(--space-3);"><div class="alert__icon">i</div><div class="alert__text">'+
-'<strong>'+Security.escapeHtml(pothResult.interpretation)+'</strong> — POTH measures how precisely treatments can be ranked. '+
-'Values near 1 indicate clear ranking; near 0 indicates treatments are practically indistinguishable. '+
-'<em>Chiocchia et al. 2025, Statistics in Medicine.</em></div></div>';
+'<strong>'+Security.escapeHtml(pothResult.interpretation)+'.</strong> POTH is the spread of the P-scores as a share of the largest possible spread (1 = certain hierarchy, 0 = all alike). '+
+'It compares no effects: check the relative effects before calling a treatment better. '+
+'<em>Wigle et al. 2025, Statistics in Medicine 44:e70176.</em></div></div>';
 }
 
 function renderMIDRanking(result){
