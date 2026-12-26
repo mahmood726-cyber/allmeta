@@ -266,10 +266,13 @@
       var pct = Math.round(fit.level * 100) + "%", h = "", stat = fit.test === "t" ? "t" : "z";
       if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
       if (!fit.converged) h += '<p class="msg err">The optimiser did not reach a gradient below 1e-10. Treat the numbers with caution.</p>';
+      var un = fit.unidentified, dag = un ? " †" : "";
+      if (un) h += '<div class="msg err" id="unidentified" role="alert"><p><strong>Warning: ' + (un.terms.length === 1 ? "a variance is" : "variances are") + " not identified by these data.</strong> " + K.esc(un.message) + '</p><p>The numbers are shown because a single run gives them (R prints such a value too); every number that depends on the starting value is marked † below.</p></div>';
       h += "<p><strong>" + fit.k + " effect sizes</strong>, " + fit.terms.length + " variance component" + (fit.terms.length === 1 ? "" : "s") + ", " + fit.method + (fit.test === "t" ? ", t distribution with " + fit.ddf + " df" : "") + ".</p>";
       h += K.table(fit.p === 1 ? "Pooled effect, " + pct + " confidence interval" : "Model coefficients, " + pct + " confidence intervals", ["Coefficient", "Estimate", "SE", stat, "p-value", pct + " CI"],
         fit.beta.map(function (b, i) { return [fit.names[i] === "intercept" ? (fit.p === 1 ? "Pooled effect" : "Intercept") : fit.names[i], K.fmt(b, 4), K.fmt(fit.se[i], 4), K.fmt(fit.statistic[i], 4), K.fmtP(fit.pval[i]), K.fmt(fit.lower[i], 4) + " to " + K.fmt(fit.upper[i], 4)]; }), { id: "tbl-main" });
-      if (fit.prediction) h += '<p id="pred">' + pct + " prediction interval for the effect in a new setting (a new level of every grouping): " + K.fmt(fit.prediction.lower, 4) + " to " + K.fmt(fit.prediction.upper, 4) + ".</p>";
+      if (un && un.fixedAffected) h += '<p class="msg warn" id="coef-unidentified">† The standard errors, statistics, p-values and intervals in this table depend on the unidentified variance' + (un.terms.length === 1 ? "" : "s") + (un.absorbed.length === un.terms.length ? "" : ", and the estimates can too") + ": another starting value gives other values with the same log-likelihood.</p>";
+      if (fit.prediction) h += '<p id="pred">' + pct + " prediction interval for the effect in a new setting (a new level of every grouping): " + K.fmt(fit.prediction.lower, 4) + " to " + K.fmt(fit.prediction.upper, 4) + (un ? " † (uses the unidentified variances)" : "") + ".</p>";
       var tests = [["Residual heterogeneity (Q)", K.fmt(fit.QE.statistic, 5), String(fit.QE.df), K.fmtP(fit.QE.p)]];
       if (fit.QM) tests.push(["Moderators (" + (fit.test === "t" ? "F" : "Wald chi-square") + ")", K.fmt(fit.QM.statistic, 5), fit.test === "t" ? fit.QM.df + ", " + fit.QM.df2 : String(fit.QM.df), K.fmtP(fit.QM.p)]);
       h += K.table("Tests", ["Test", "Statistic", "df", "p-value"], tests, { id: "tbl-tests" });
@@ -280,15 +283,17 @@
       var head = ["Grouping", "Levels", "Variance σ²", "SD σ", "Share of variance"], hasCI = fit.terms[0].upper != null;
       if (hasCI) head.splice(3, 0, pct + " CI for σ² (profile)");
       var body = fit.terms.map(function (t) {
-        var r = [t.name + (t.knownCorrelation ? " (known correlations)" : ""), String(t.levels), v0(t.sigma2) + (t.onBoundary ? " (boundary)" : ""), v0(t.sigma), t.I2.toFixed(1) + "%"];
-        if (hasCI) r.splice(3, 0, v0(t.lower) + " to " + K.fmt(t.upper, 4));
+        var mark = t.unidentified ? " †" : "";
+        var r = [t.name + (t.knownCorrelation ? " (known correlations)" : "") + (t.unidentified ? " (not identified)" : ""), String(t.levels), v0(t.sigma2) + (t.onBoundary ? " (boundary)" : "") + mark, v0(t.sigma) + mark, t.I2.toFixed(1) + "%" + mark];
+        if (hasCI) r.splice(3, 0, t.unidentified ? "not estimable † (computed: " + v0(t.lower) + " to " + K.fmt(t.upper, 4) + ")" : v0(t.lower) + " to " + K.fmt(t.upper, 4));
         return r;
       });
-      var tot = ["All groupings together", "", "", "", fit.I2total.toFixed(1) + "%"]; if (hasCI) tot.splice(3, 0, "");
+      var tot = ["All groupings together", "", "", "", fit.I2total.toFixed(1) + "%" + dag]; if (hasCI) tot.splice(3, 0, "");
       body.push(tot);
       var c = K.table("Variance components", head, body, { id: "tbl-comp" });
       if (fit.terms.some(function (t) { return t.onBoundary; })) c += '<p class="hint">A variance on the boundary is estimated as exactly zero: the data show no variation between the levels of that grouping beyond what the other terms explain.</p>';
-      $("components").innerHTML = c; $("plot").innerHTML = sharePlot(fit);
+      if (un) c = '<p class="msg err" id="comp-unidentified">† Not identified: ' + (un.terms.length === 1 ? "the variance of " : "the variances of ") + K.esc(un.terms.map(function (nm) { return '"' + nm + '"'; }).join(un.terms.length === 2 ? " and " : ", ")) + (un.terms.length === 1 ? " is" : " are") + " where the search stopped and " + (un.terms.length === 1 ? "depends" : "depend") + " on its starting value. The values, the shares of variance and the total are kept so that nothing is hidden, but they are not estimates" + (hasCI ? "; the bracketed limits were computed by the usual profile method and are not a confidence interval" : "") + ".</p>" + c;
+      $("components").innerHTML = c; $("plot").innerHTML = (un ? '<p class="msg warn" id="plot-unidentified">The split of the variance in this plot is not identified by the data (see the warning above).</p>' : "") + sharePlot(fit);
 
       last = { input: inp.input, fit: fit };
       window.__almCrossedMa = last;
@@ -302,6 +307,7 @@
       if (f.prediction) rows.push(["prediction interval", "new setting", "", "", "", "", f.prediction.lower, f.prediction.upper, "", ""]);
       f.terms.forEach(function (t) { rows.push(["variance component", t.name, t.sigma2, "", "", "", t.lower == null ? "" : t.lower, t.upper == null ? "" : t.upper, t.levels, t.I2]); });
       rows.push(["variance component", "all groupings", f.terms.reduce(function (a, t) { return a + t.effectiveVariance; }, 0), "", "", "", "", "", "", f.I2total]);
+      if (f.unidentified) rows.push(["warning", "NOT IDENTIFIED: " + f.unidentified.terms.join("; ") + ". " + f.unidentified.message, "", "", "", "", "", "", "", ""]);
       rows.push(["test", "residual heterogeneity Q (df " + f.QE.df + ")", "", "", f.QE.statistic, f.QE.p, "", "", "", ""]);
       if (f.QM) rows.push(["test", "moderators (df " + f.QM.df + (f.QM.df2 ? ", " + f.QM.df2 : "") + ")", "", "", f.QM.statistic, f.QM.p, "", "", "", ""]);
       [["logLik", f.logLik], ["AIC", f.AIC], ["BIC", f.BIC], ["AICc", f.AICc], ["typical sampling variance", f.typicalVariance]].forEach(function (r) { rows.push(["fit", r[0], r[1], "", "", "", "", "", "", ""]); });
@@ -358,6 +364,8 @@
         "# Share of variance by grouping (multilevel I2):",
         "W <- diag(1 / dat$vi); X <- model.matrix(res)", "P <- W - W %*% X %*% solve(t(X) %*% W %*% X) %*% t(X) %*% W",
         "100 * effective_variance / (sum(effective_variance) + (res$k - res$p) / sum(diag(P)))");
+      if (f.unidentified) L.push("", "# WARNING: NOT IDENTIFIED (" + f.unidentified.terms.join("; ") + ").", "# " + f.unidentified.message,
+        "# Try other starting values to see it: add control = list(sigma2.init = c(...)) to rma.mv() and compare.");
       return L.join("\n") + "\n";
     }
 
