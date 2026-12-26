@@ -2987,6 +2987,14 @@ cat("This static copy does not compare anything with the page's results.
     if (t === -Infinity) return 1;
     var at = Math.abs(t);
     if (at === 0) return 0.5;
+    // Very large df: the incomplete-beta route below loses digits as df grows (rel 2e-8 at df = 1e9,
+    // 4e-5 at 1e12, 3e-2 at 1e15, and no correct digit at 1e18). There the normal form of R's pt.c,
+    // pnorm(t (1 - 1/(4 df)) / sqrt(1 + t^2 / (2 df))), is accurate to 4e-12 or better for |t| <= 10
+    // (checked against 80-digit references), so it takes over from df = 1e8.
+    if (df >= 1e8) {
+      var v4 = 1 / (4 * df), zN = at * (1 - v4) / Math.sqrt(1 + at * at * 2 * v4), hN = pnormUpper(zN);
+      return t > 0 ? hN : 1 - hN;
+    }
     // x = df / (df + t^2) = r^2 / (1 + r^2), y = 1 - x = 1 / (1 + r^2), r = sqrt(df) / |t|
     var r = Math.sqrt(df) / at, r2 = r * r;
     var x, y, lx, ly;
@@ -3012,6 +3020,16 @@ cat("This static copy does not compare anything with the page's results.
       return gammaPQ(df2 / 2, df2 / (2 * f))[0];   // pchisq(df2 / f, df2, lower.tail = TRUE)
     }
     if (df2 === Infinity) return pchisqUpper(f * df1, df1);
+    // Very large df2: the incomplete-beta route loses digits (rel 7e-7 at df2 = 1e10, 2e-5 at 1e12,
+    // 3e-2 at 1e15). F = (chi2_df1 / df1) / V with V = chi2_df2 / df2, E V = 1, var V = 2 / df2, so
+    // P(F > f) = E Q(x V) = Q(x) + x^2 Q''(x) / df2 + O(df2^-2), x = df1 f, Q the chi-square(df1) upper tail
+    // and Q''(x) = -g(x) ((df1/2 - 1) / x - 1/2), g its density.
+    if (df2 >= 1e10) {
+      var xq = f * df1, aq = df1 / 2;
+      var gq = Math.exp((aq - 1) * Math.log(xq) - xq / 2 - aq * Math.LN2 - lgamma(aq));
+      var pq = pchisqUpper(xq, df1) - (xq * xq * gq / df2) * ((aq - 1) / xq - 0.5);
+      return pq < 0 ? 0 : pq > 1 ? 1 : pq;
+    }
     // P(F > f) = I_x(df2/2, df1/2), x = df2 / (df2 + df1 f), y = df1 f / (df2 + df1 f)
     var u = df1 * f / df2;           // y / x
     var x, y, lx, ly;
