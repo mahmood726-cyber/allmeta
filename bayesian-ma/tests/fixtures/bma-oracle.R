@@ -1,3 +1,8 @@
+## Fixture directory = the directory of this script (works from any cwd and any checkout location).
+fixture_dir <- local({
+  a <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  if (length(a)) dirname(normalizePath(sub("^--file=", "", a[1]), winslash = "/")) else getwd()
+})
 ## bma-oracle.R — authoritative reference for bayesian-ma.
 ## Conjugate normal-normal: y_i ~ N(theta, v_i+tau2), theta ~ N(mu0, tau0^2).
 ## Posterior is closed-form (deterministic; no MCMC -> R-hat/ESS N/A).
@@ -43,7 +48,7 @@ oracle <- list(
   fixed0 = mk(0),
   pm     = mk(tau2_pm))
 writeLines(toJSON(oracle, auto_unbox = TRUE, digits = 14),
-  "C:/Projects/allmeta/bayesian-ma/tests/fixtures/bma-oracle.json")
+  file.path(fixture_dir, "bma-oracle.json"))
 cat("wrote bma-oracle.json; tau2_PM=", tau2_pm, "\n")
 cat("fixed0:", unlist(oracle$fixed0), "\n")
 cat("pm:    ", unlist(oracle$pm), "\n")
