@@ -72,7 +72,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Risk-of-Bias Traffic Light</h1>
-    <p>Paste study-by-domain ratings — <code>low</code>, <code>some</code>, <code>high</code>, <code>unclear</code>, or <code>na</code>. Renders the robvis-style traffic-light plot and the weighted summary bar. SVG / PNG export.</p>
+    <p>Paste study-by-domain ratings — <code>low</code>, <code>some</code>, <code>high</code>, <code>unclear</code>, or <code>na</code>. Renders the robvis-style traffic-light plot and the summary bar (each study counts once; the bars are not weighted). SVG / PNG export.</p>
   </header>
 
   <main class="layout">
@@ -157,7 +157,7 @@
       "low": "low", "l": "low", "+": "low",
       "some": "some", "some concerns": "some", "s": "some", "sc": "some", "?": "some", "moderate": "some",
       "high": "high", "h": "high", "-": "high", "serious": "high", "critical": "high",
-      "unclear": "unclear", "u": "unclear", "x": "unclear", "no info": "unclear",
+      "unclear": "unclear", "u": "unclear", "x": "unclear", "no info": "unclear", "no information": "unclear", "ni": "unclear",
       "na": "na", "n/a": "na"
     };
     const COLOURS = {
@@ -175,6 +175,13 @@
       "-": "read as High (on robvis plots \"-\" means Some concerns)",
       "?": "read as Some concerns (on robvis plots \"?\" means No information)",
       "x": "read as Unclear (on robvis plots \"x\" means High)"
+    };
+    // ROBINS-I labels have no level of their own on this three-level plot. They are folded into the nearest
+    // RoB 2 level; the fold is named in the parse notes so that Serious and Critical are not read as the same thing.
+    const FOLDED = {
+      "moderate": "\"Moderate\" (ROBINS-I) is drawn as Some concerns",
+      "serious": "\"Serious\" (ROBINS-I) is drawn as High",
+      "critical": "\"Critical\" (ROBINS-I) is drawn as High, the same as Serious; this plot has three levels"
     };
     const ORDER = ["low", "some", "high", "unclear", "na"];
 
@@ -211,7 +218,11 @@
         let bad = false;
         for (let j = 0; j < nDomains; j++) {
           const cell = parts[j + 1];
-          if (cell == null || cell === "") { ratings.push(null); continue; }
+          if (cell == null || cell === "") {
+            ratings.push(null);
+            if (cell === "") warnings.push("Line " + (i+1) + " col " + (j+2) + ": no rating; this study is left out of that domain's summary bar");
+            continue;
+          }
           const norm = normalizeRating(cell);
           if (norm == null) {
             warnings.push("Line " + (i+1) + " col " + (j+2) + ": unrecognized rating \"" + cell + "\"");
@@ -221,11 +232,14 @@
             ratings.push(norm);
             const clash = ROBVIS_CLASH[String(cell).trim().toLowerCase()];
             if (clash) warnings.push("Line " + (i+1) + " col " + (j+2) + ": \"" + String(cell).trim() + "\" " + clash);
+            const fold = FOLDED[String(cell).trim().toLowerCase()];
+            if (fold) warnings.push("Line " + (i+1) + " col " + (j+2) + ": " + fold);
           }
         }
         rows.push({ label: label, ratings: ratings, line: "Line " + (i+1) });
-        if (!bad && parts.length - 1 < nDomains) {
-          warnings.push("Line " + (i+1) + ": only " + (parts.length - 1) + " of " + nDomains + " domain ratings supplied");
+        const supplied = parts.slice(1, nDomains + 1).filter(c => c !== "").length;
+        if (!bad && supplied < nDomains) {
+          warnings.push("Line " + (i+1) + ": only " + supplied + " of " + nDomains + " domain ratings supplied");
         }
       }
       return { rows: rows, warnings: warnings };
@@ -354,7 +368,7 @@
 
       if (showBar) {
         cursorY += 20;
-        parts.push("<text x=\"20\" y=\"" + cursorY + "\" font-size=\"11\" font-weight=\"700\" letter-spacing=\"0.08em\" text-transform=\"uppercase\" fill=\"#2c5e8a\">WEIGHTED SUMMARY</text>");
+        parts.push("<text x=\"20\" y=\"" + cursorY + "\" font-size=\"11\" font-weight=\"700\" letter-spacing=\"0.08em\" text-transform=\"uppercase\" fill=\"#2c5e8a\">SUMMARY (SHARE OF STUDIES, UNWEIGHTED)</text>");
         const barTop = cursorY + 12;
 
         for (let j = 0; j < nCols; j++) {
@@ -406,7 +420,10 @@
       const domains = parseDomains(state.domains);
       const parsed = parseStudies(state.data, domains.length);
       const summary = summarise(parsed.rows, domains.length);
-      renderWarnings(parsed.warnings.concat(overallWarnings(parsed.rows, domains)));
+      // a summary bar is the share of the studies rated on that domain; say so when some studies are missing from it
+      const partial = [];
+      summary.forEach(function (s, j) { if (s.total < parsed.rows.length) partial.push(domains[j] + ": summary bar covers " + s.total + " of " + parsed.rows.length + " studies (the others have no usable rating)"); });
+      renderWarnings(parsed.warnings.concat(overallWarnings(parsed.rows, domains), partial));
       const svg = (domains.length && parsed.rows.length)
         ? buildSvg(state, parsed.rows, domains, summary)
         : "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Enter domains and at least one study row.</text></svg>";
