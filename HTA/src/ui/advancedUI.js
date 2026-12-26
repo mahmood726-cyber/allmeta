@@ -2308,6 +2308,7 @@ class AdvancedFeaturesUI {
                     if (cells.some(cell => cell.boundary)) notes.push('A cell that holds no study has an estimated relative publication probability of 0 (its lower limit) and no standard error.');
                     if (results.otherMaxima > 0) notes.push('The likelihood has more than one local maximum for these data; the highest one found from six starting points is shown. Treat the estimate with caution.');
                     if (results.unboundedDirection) notes.push('For these data the likelihood also keeps rising as the mean moves far away from every study (a cell holds no study, so selection cannot be told from a shifted, widely spread distribution of effects). The estimate shown is the maximum near the data; treat it with caution.');
+                    if (results.referenceIsLowestCell) notes.push('No study lies in the most significant positive cell, so the relative publication probabilities are given against the most significant negative cell (its value is 1).');
                     if (!results.converged) notes.push('The optimiser did not meet its convergence test; the estimate may be inaccurate.');
                     details = `
                         <p><strong>Adjusted mean effect:</strong> ${this.formatNum(results.adjustedEstimate, 4)} (robust SE ${this.formatNum(results.adjustedSE, 4)}; ${pct}% CI ${this.formatNum(results.adjustedCI[0], 4)} to ${this.formatNum(results.adjustedCI[1], 4)})</p>
