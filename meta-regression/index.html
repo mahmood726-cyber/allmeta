@@ -914,7 +914,19 @@
     function onImportJson(file) {
       const r = new FileReader();
       r.onload = function () {
-        try { const p = JSON.parse(r.result); if (p && typeof p === "object") { writeState(p); render(); } }
+        try {
+          const p = JSON.parse(r.result);
+          // Only this page's own inputs are taken (text/number values, boolean scale). null, objects, arrays or a file from
+          // another page used to blank the data, print "[object Object]" in it, or untick the location-scale box.
+          const ok = p && typeof p === "object" && !Array.isArray(p);
+          const known = ok ? Object.keys(fields).filter(function (k) { return typeof p[k] === "string" || typeof p[k] === "number"; }) : [];
+          const hasScale = ok && typeof p.scale === "boolean";
+          if (!known.length && !hasScale) { Toast.show("This JSON is not a meta-regression export (no data, title, label or scale setting found); nothing was changed.", "warn"); return; }
+          const clean = {}; known.forEach(function (k) { clean[k] = String(p[k]); });
+          // an export made before the location-scale box existed has no scale: it was the ordinary model (P08-R2)
+          clean.scale = hasScale ? p.scale : false;
+          writeState(clean); render();
+        }
         catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); }
       };
       r.readAsText(file);
