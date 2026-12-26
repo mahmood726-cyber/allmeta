@@ -63,6 +63,50 @@
     box.hidden = false;
   }
 
+  // ---- are the typed numbers in the paper? (shared/source-check.js) ----
+  var papers = Object.create(null); // text pasted from each paper, by study name; kept in this tab only, never saved or sent
+  var SRC_ROLES = { binary: ["ev1", "n1", "ev0", "n0"], continuous: ["m1", "sd1", "n1", "m0", "sd0", "n0"], correlation: ["r", "n"], proportion: ["events", "total"], "effect-se": ["est", "se", "vi"], "effect-ci": ["est", "lo", "hi"] };
+  function sourcePanel(table, det) {
+    var p = panel("Check your numbers against the papers"), C = window.AlmSourceCheck, m = det.mapping; p.id = "sc";
+    var d = el("details"); d.appendChild(el("summary", null, "Paste a paper's abstract, results or table and see which of your numbers are in it")); p.appendChild(d);
+    if (!C) { d.appendChild(msg("err", "The check did not load.")); return p; }
+    d.appendChild(el("p", "hint", "For each number you typed, this shows the sentence it is in, or says that it is not there and names a number one typing slip away. It reads numbers, not characters (0\u00b778, 12,345, \"twelve\"). The text stays in this tab. It cannot tell whether a sentence is about the right outcome or group: read the sentence."));
+    var names = Object.create(null), studies = table.rows.map(function (r, i) {
+      var s = m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1); names[s] = (names[s] || 0) + 1; if (names[s] > 1) s += " (row " + (i + 1) + ")";
+      var seen = {}; return { name: s, cells: SRC_ROLES[det.type].filter(function (k) { if (m[k] === undefined || r[m[k]] === undefined || seen[m[k]]) return false; seen[m[k]] = 1; return true; }).map(function (k) { return { role: k, column: table.headers[m[k]], typed: r[m[k]] }; }) };
+    });
+    var l1 = el("label", "hint", "Study"), sel = el("select"), l2 = el("label", "hint", "Text from its paper"), ta = el("textarea"), res = el("div"), tot = el("p", "hint");
+    l1.htmlFor = sel.id = "sc-study"; l2.htmlFor = ta.id = "sc-text"; ta.spellcheck = false; ta.style.minHeight = "7rem"; res.id = "sc-out"; res.setAttribute("role", "status"); tot.id = "sc-total";
+    function verdicts(s) { return papers[s.name] && papers[s.name].trim() ? C.check(s.cells, papers[s.name]) : null; }
+    function options() { var v = sel.value; sel.textContent = ""; studies.forEach(function (s) { var r = verdicts(s), bad = r && r.filter(function (x) { return !C.ok(x.verdict); }).length, o = el("option", null, s.name + (r ? (bad ? " \u2013 " + bad + " to look at" : " \u2013 all found") : "")); o.value = s.name; sel.appendChild(o); }); if (v) sel.value = v; }
+    function total() {
+      var done = 0, n = 0, bad = 0; studies.forEach(function (s) { var r = verdicts(s); if (r) { done++; n += r.length; bad += r.filter(function (x) { return !C.ok(x.verdict); }).length; } });
+      tot.textContent = done ? done + " of " + studies.length + " studies checked: " + (n - bad) + " of " + n + " numbers found where they belong" + (bad ? ", " + bad + " to look at." : ".") : ""; cp.hidden = !done;
+    }
+    function show() {
+      res.textContent = ""; var s = studies.filter(function (x) { return x.name === sel.value; })[0], r = s && verdicts(s); if (!r) return;
+      var wrap = el("div", "tablewrap"), t = el("table"), th = el("thead"), h = el("tr"), b = el("tbody"); wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", "Typed numbers and the sentences they are in");
+      ["Number", "Typed", "Verdict", "Sentence in the text"].forEach(function (x) { var c = el("th", null, x); c.scope = "col"; c.style.textAlign = "left"; h.appendChild(c); }); th.appendChild(h); t.appendChild(th);
+      r.forEach(function (x) {
+        var tr = el("tr"), v = (C.ok(x.verdict) ? "\u2713 " : "\u26a0 ") + C.TEXT[x.verdict] + (x.verdict === "near" ? ": " + x.other + " (" + x.slip + ")" : x.verdict === "percent" ? " (" + x.other + "%)" : x.verdict === "rounded" ? " (" + x.other + ")" : "");
+        [x.column, x.typed, v].forEach(function (y) { var c = el("td", null, y); c.style.textAlign = "left"; c.style.whiteSpace = "normal"; tr.appendChild(c); });
+        var q = el("td"), at = 0; q.style.textAlign = "left"; q.style.whiteSpace = "normal"; q.style.minWidth = "14rem";
+        x.marks.forEach(function (mk) { q.appendChild(document.createTextNode(x.sentence.slice(at, mk[0]))); q.appendChild(el("mark", null, x.sentence.slice(mk[0], mk[1]))); at = mk[1]; }); q.appendChild(document.createTextNode(x.sentence.slice(at)));
+        tr.appendChild(q); b.appendChild(tr);
+      });
+      t.appendChild(b); wrap.appendChild(t); res.appendChild(wrap);
+    }
+    var row = el("div", "row"), cp = el("button", null, "Copy the record for all studies"); cp.type = "button"; cp.id = "sc-copy";
+    cp.addEventListener("click", function () { var L = []; studies.forEach(function (s) { var r = verdicts(s); if (r) r.forEach(function (x) { L.push(s.name + " | " + x.column + " = " + x.typed + " | " + C.TEXT[x.verdict] + (x.other !== null ? " (" + x.other + ")" : "") + " | " + (x.sentence || "-")); }); }); copy(L.join("\n"), cp); });
+    options(); ta.value = papers[sel.value] || "";
+    sel.addEventListener("change", function () { ta.value = papers[sel.value] || ""; show(); });
+    var timer; ta.addEventListener("input", function () { papers[sel.value] = ta.value; clearTimeout(timer); timer = setTimeout(function () { options(); show(); total(); }, 150); });
+    [l1, sel, l2, ta, res, tot].forEach(function (x) { d.appendChild(x); }); row.appendChild(cp); d.appendChild(row); show(); total();
+    if (Object.keys(papers).some(function (k) { return papers[k] && papers[k].trim(); })) d.open = true;
+    return p;
+  }
+  $("clear").addEventListener("click", function () { papers = Object.create(null); });
+
   function run() {
     gen++; var out = $("out"); out.textContent = "";
     var text = $("data").value, table = A.parseTable(text);
@@ -82,6 +126,7 @@
     findings.forEach(function (f) { p2.appendChild(msg(f.severity === "error" ? "err" : f.severity === "warn" ? "warn" : "info", (f.severity === "error" ? "Problem: " : f.severity === "warn" ? "Check: " : "Note: ") + f.msg)); });
     out.appendChild(p2);
     if (!det.type) { state = null; return; }
+    if (SRC_ROLES[det.type]) out.appendChild(sourcePanel(table, det));
     var fx = null, an = null;
     if (["dta", "network", "dose-response"].indexOf(det.type) < 0) {
       fx = A.toEffects(table, det, { measure: measure });

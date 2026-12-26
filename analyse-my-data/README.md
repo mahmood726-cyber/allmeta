@@ -11,6 +11,9 @@ A front door for people who do not know which of the ~150 pages to open. Paste o
 
 Files: `index.html`, `page.js` (page), `examples.js` (examples; only the BCG set is real, the rest are artificial), `../shared/analyse-my-data.js` (engine).
 
+## Check your numbers against the papers
+Paste text from a study's paper and `shared/source-check.js` shows, for each number typed, the sentence it is in together with the numbers it belongs with, or says that it is not there and names a number one typing slip away. Numbers are read however they are printed (0·78, 12,345, "twelve", a true minus sign); percentages never pass for counts. The text stays in the tab: it is not stored, sent or put in the bundle. It cannot tell whether a sentence is about the right outcome or group. Benchmark: `benchmark/beyond-r/source-check/`.
+
 ## What was checked
 - Engine: `hub/shared/tests/unit/analyse-my-data.test.mjs` (17 tests): 9 data types detected, BCG trials reproduce the published metafor result (REML, RR: -0.7145, SE 0.1798, tau-squared 0.3132, I-squared 92.2), binary effects equal the fragility engine's escalc, the messy example is caught, routing rules, R script contents.
 - Browser: `hub/shared/tests/analyse-my-data.spec.mjs` (Chromium).
