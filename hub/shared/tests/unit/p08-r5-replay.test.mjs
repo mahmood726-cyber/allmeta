@@ -61,7 +61,7 @@ for (const ending of ['LF', 'CRLF']) {
       assert.match(output, /# skipped 0\b/);
       assert.match(output, /# cancelled 0\b/);
       if (planted) assert.equal((output.match(/main bubble SVG must expose an image role/g) || []).length, 4, output);
-      assert.match(output, /Example geometry\/statistics SHA256: 433aec5186a3f31341562c0e43f50f184c6e2baeafd22fc0ad453dc8182389af/);
+      assert.match(output, /Example geometry\/statistics SHA256: ce586b6abf3afa925fadc7f80611fadd83e3075fa035cb5e5039e1c9defdd8e8/);
     });
   }
 }

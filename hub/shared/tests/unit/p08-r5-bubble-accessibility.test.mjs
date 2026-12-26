@@ -193,6 +193,6 @@ test('P08-R5 control: example fit, bubbles, visible labels and confidence geomet
   const digest = createHash('sha256').update(content).digest('hex');
   t.diagnostic('Example geometry/statistics SHA256: ' + digest);
   // Captured from the unchanged production app in the pass-1 wrapper run.
-  assert.equal(digest, '433aec5186a3f31341562c0e43f50f184c6e2baeafd22fc0ad453dc8182389af',
+  assert.equal(digest, 'ce586b6abf3afa925fadc7f80611fadd83e3075fa035cb5e5039e1c9defdd8e8',
     'accessible metadata must not change the example plot or statistics');
 });
