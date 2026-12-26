@@ -52,15 +52,32 @@
   }
   function zeros(r, c) { var M = new Array(r); for (var i = 0; i < r; i++) M[i] = new Array(c).fill(0); return M; }
   // netmeta invmat(): pseudo-inverse of a Laplacian, solve(X - J/n) + J/n.
+  // The Laplacian carries the unit of the data (weights 1 / SE^2, or variances for a multi-arm study), while J/n does
+  // not: taken as it stands, X - J/n loses the weights (SEs above about 1e4: Senn2013 in units 1e5 times larger gave
+  // contributions wrong by 0.4) or loses J/n (SEs below about 1e-6) and is refused as singular beyond that. So the
+  // matrix is first divided by a power of two near its largest diagonal entry (exact in floating point) and the
+  // pseudo-inverse is multiplied back: pinv(L) = pinv(L / c) / c. The result no longer depends on the outcome unit.
   function laplacianPinv(L) {
-    var n = L.length, A = zeros(n, n), i, j;
-    for (i = 0; i < n; i++) for (j = 0; j < n; j++) A[i][j] = L[i][j] - 1 / n;
+    var n = L.length, A = zeros(n, n), i, j, m = 0;
+    for (i = 0; i < n; i++) if (Math.abs(L[i][i]) > m) m = Math.abs(L[i][i]);
+    if (!(m > 0) || !isFinite(m)) throw new RangeError("The network is disconnected or its weights are degenerate.");
+    var c = Math.pow(2, Math.round(Math.log(m) / Math.LN2));
+    for (i = 0; i < n; i++) for (j = 0; j < n; j++) A[i][j] = L[i][j] / c - 1 / n;
     var inv = engine()._invert(A);
     if (!inv) throw new RangeError("The network is disconnected or its weights are degenerate.");
-    for (i = 0; i < n; i++) for (j = 0; j < n; j++) inv[i][j] += 1 / n;
+    for (i = 0; i < n; i++) for (j = 0; j < n; j++) inv[i][j] = (inv[i][j] + 1 / n) / c;
     return inv;
   }
-  var pairLabel = function (trts, i, j, sep) { return trts[i] + (sep || ":") + trts[j]; };
+  /* Separator between treatment names in a comparison or design label. ":" unless a treatment name contains it:
+   * "X:Y" + "Z" and "X" + "Y:Z" would both read "X:Y:Z" and two different comparisons or designs would become one.
+   * Then the first of netmeta's alternatives (its sep.trts rule: "-", "_", "/", "+", ".", "|", "*") that is in no
+   * name is used, so a label always reads back as one list of treatments. If every one is used, the analysis is refused. */
+  var SEPS = [":", "-", "_", "/", "+", ".", "|", "*"];
+  function sepFor(trts) {
+    for (var s = 0; s < SEPS.length; s++) if (!trts.some(function (t) { return String(t).indexOf(SEPS[s]) >= 0; })) return SEPS[s];
+    throw new RangeError("Treatment names use every separator character (: - _ / + . | *), so comparison and design labels would be ambiguous. Rename a treatment so that at least one of these characters is free.");
+  }
+  var pairLabel = function (trts, i, j, sep) { return trts[i] + (sep || sepFor(trts)) + trts[j]; };
 
   // ---- data as netmeta holds it ----
   /* rows: [{study, t1, t2, est, se}] (est = t2 - t1). trts: sorted treatment names. tau2: 0 for the common effect model.
@@ -110,7 +127,11 @@
     var L = zeros(n, n);
     direct.forEach(function (d) { var w = W[d[0]][d[1]]; L[d[0]][d[0]] += w; L[d[1]][d[1]] += w; L[d[0]][d[1]] -= w; L[d[1]][d[0]] -= w; });
     var Lp = laplacianPinv(L);
-    for (i = 0; i < n; i++) for (j = 0; j < n; j++) if (Math.abs(Lp[i][j]) < 10 * EPS) Lp[i][j] = 0;
+    // rounding noise to exact zero, relative to the largest entry (an absolute 10 * EPS erased the whole matrix once
+    // the weights reached about 1e15, i.e. SEs of about 3e-8)
+    var lpMax = 0;
+    for (i = 0; i < n; i++) for (j = 0; j < n; j++) if (Math.abs(Lp[i][j]) > lpMax) lpMax = Math.abs(Lp[i][j]);
+    for (i = 0; i < n; i++) for (j = 0; j < n; j++) if (Math.abs(Lp[i][j]) < 10 * EPS * lpMax) Lp[i][j] = 0;
     var H = all.map(function (p) {
       return direct.map(function (d) { return (Lp[p[0]][d[0]] - Lp[p[0]][d[1]] - Lp[p[1]][d[0]] + Lp[p[1]][d[1]]) * W[d[0]][d[1]]; });
     });
@@ -237,6 +258,11 @@
   /* Exact rank probabilities of independent normal variables: P[i][r] = P(treatment i has rank r + 1), rank 1 the
    * smallest value. P(rank) = integral of the density of i times P(exactly r of the others lie below). */
   function exactRanks(theta, v) {
+    // Ranks do not depend on the outcome unit; the integration below has absolute step limits, so it is run on the
+    // values divided by the largest standard deviation (in units of 1e-12 every step was skipped and the mean ranks
+    // came out wrong by more than 1).
+    var unit = Math.sqrt(v.reduce(function (m, x) { return Math.max(m, x); }, 0));
+    if (unit > 0 && isFinite(unit)) { theta = theta.map(function (x) { return x / unit; }); v = v.map(function (x) { return x / unit / unit; }); }
     var n = theta.length, sd = v.map(Math.sqrt), out = zeros(n, n), K = [-9, -6, -3, -1, 0, 1, 3, 6, 9];
     // A treatment with variance 0 (the hub of a star network) sits at its mean: others are below it or not.
     var below = function (o, x) { return sd[o] > 0 ? pnormLower((x - theta[o]) / sd[o]) : x > theta[o] ? 1 : x < theta[o] ? 0 : 0.5; };
@@ -325,6 +351,7 @@
    *   mode "netmeta" (exact, independence model) or "mvn" (needs fit = AlmNmaMultiarm.fit(...) of the same model). */
   function rankogram(trts, TE, seTE, opts) {
     opts = opts || {};
+    if (opts.smallValues != null && opts.smallValues !== "desirable" && opts.smallValues !== "undesirable") throw new RangeError("Unknown smallValues " + JSON.stringify(opts.smallValues) + " (desirable or undesirable).");
     var n = trts.length, sign = opts.smallValues === "undesirable" ? -1 : 1, mode = opts.mode || "netmeta", P, note = null;
     if (mode === "netmeta") {
       var V = TE.map(function (_, i) { return TE.map(function (_2, j) { return seTE[i][j] * seTE[i][j]; }); });
@@ -416,7 +443,7 @@
       var exactCentre = !(tau2 > 0);
       tests = { egger: egger(y, se), begg: exactCentre ? begg(y, se, 0) : begg(y, se), thompson: thompson(y, se) };
     }
-    var comps = []; pts.forEach(function (p) { var c = p.treat1 + ":" + p.treat2; if (comps.indexOf(c) < 0) comps.push(c); p.comparison = c; });
+    var sep = sepFor(trts), comps = []; pts.forEach(function (p) { var c = p.treat1 + sep + p.treat2; if (comps.indexOf(c) < 0) comps.push(c); p.comparison = c; });
     return { order: order.slice(), points: pts, comparisons: comps, k: k, tests: tests, testsNote: why, belowKmin: k < 10,
       beggExactCentre: !!tests.begg && !(tau2 > 0) && y.some(function (v) { return v === 0; }) };
   }
@@ -467,7 +494,7 @@
   }
 
   var api = { prepare: prepare, hatMatrix: hatMatrix, contribution: contribution, shortestPathRow: shortestPathRow, randomWalkRow: randomWalkRow,
-    independentVariances: independentVariances, exactRanks: exactRanks, mvnRanks: mvnRanks, rankSummary: rankSummary, rankogram: rankogram,
+    sepFor: sepFor, independentVariances: independentVariances, exactRanks: exactRanks, mvnRanks: mvnRanks, rankSummary: rankSummary, rankogram: rankogram,
     funnel: funnel, egger: egger, begg: begg, thompson: thompson, forest: forest, analyse: analyse, _rng: rng, Z975: Z975 };
 
   // ---- drawings and exports ----

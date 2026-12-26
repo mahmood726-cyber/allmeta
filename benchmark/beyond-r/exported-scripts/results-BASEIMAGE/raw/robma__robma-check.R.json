@@ -1,0 +1,118 @@
+{
+ "app": "robma",
+ "file": "robma-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "7a5d11cae23dd57b4ef79773a35b6b497398da5a913d28a2c7df3c60389124e8",
+ "seconds": 0.5,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "log marginal lik. H0FE",
+   "page": -15.0107239795,
+   "r": -15.0107239795,
+   "diff": 1.78e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "log marginal lik. H1FE",
+   "page": -7.04208332699,
+   "r": -7.04208332699,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "log marginal lik. H0RE",
+   "page": -7.7806655074,
+   "r": -7.7806655074,
+   "diff": 8.88e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "log marginal lik. H1RE",
+   "page": -6.2436321666,
+   "r": -6.2436321666,
+   "diff": 1.78e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "posterior prob. H0FE",
+   "page": 0.0000935479326507,
+   "r": 0.0000935479326507,
+   "diff": 3.39e-19,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "posterior prob. H1FE",
+   "page": 0.270253208049,
+   "r": 0.270253208049,
+   "diff": 4.44e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "posterior prob. H0RE",
+   "page": 0.129124511814,
+   "r": 0.129124511814,
+   "diff": 9.16e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "posterior prob. H1RE",
+   "page": 0.600528732204,
+   "r": 0.600528732204,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "log BF10 (effect)",
+   "page": 1.90789022698,
+   "r": 1.90789022698,
+   "diff": 7.11e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "log BF (heterogeneity)",
+   "page": 0.99286399667,
+   "r": 0.99286399667,
+   "diff": 2.66e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "P(effect)",
+   "page": 0.870781940253,
+   "r": 0.870781940253,
+   "diff": 4.44e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "P(tau > 0)",
+   "page": 0.729653244019,
+   "r": 0.729653244019,
+   "diff": 8.88e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "model-averaged effect",
+   "page": 0.333641966828,
+   "r": 0.333641966828,
+   "diff": 1.33e-15,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "robma R check: 8 studies; models H0FE H1FE H0RE H1RE\r\nlog marginal lik. H0FE               R = -15.0107239795     page = -15.0107239795     |diff| = 1.78e-15  ok\r\nlog marginal lik. H1FE               R = -7.04208332699     page = -7.04208332699     |diff| = 0.00e+00  ok\r\nlog marginal lik. H0RE               R = -7.7806655074      page = -7.7806655074      |diff| = 8.88e-15  ok\r\nlog marginal lik. H1RE               R = -6.2436321666      page = -6.2436321666      |diff| = 1.78e-15  ok\r\nposterior prob. H0FE                 R = 9.35479326507e-05  page = 9.35479326507e-05  |diff| = 3.39e-19  ok\r\nposterior prob. H1FE                 R = 0.270253208049     page = 0.270253208049     |diff| = 4.44e-16  ok\r\nposterior prob. H0RE                 R = 0.129124511814     page = 0.129124511814     |diff| = 9.16e-16  ok\r\nposterior prob. H1RE                 R = 0.600528732204     page = 0.600528732204     |diff| = 0.00e+00  ok\r\nlog BF10 (effect)                    R = 1.90789022698      page = 1.90789022698      |diff| = 7.11e-15  ok\r\nlog BF (heterogeneity)               R = 0.99286399667      page = 0.99286399667      |diff| = 2.66e-15  ok\r\nP(effect)                            R = 0.870781940253     page = 0.870781940253     |diff| = 4.44e-16  ok\r\nP(tau > 0)                           R = 0.729653244019     page = 0.729653244019     |diff| = 8.88e-16  ok\r\nmodel-averaged effect                R = 0.333641966828     page = 0.333641966828     |diff| = 1.33e-15  ok\r\nBF10 = 6.74, BF(heterogeneity) = 2.70 (exp of the log BFs; numeric summary, not a rendered-string check)\r\nR: R version 4.6.0 (2026-04-24 ucrt) \r\nMATCH 13/13\r\n",
+ "stderr": ""
+}
