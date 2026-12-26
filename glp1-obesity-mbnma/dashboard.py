@@ -174,7 +174,9 @@ h3{{font-size:14px;margin:0 0 4px}} .banner{{background:#fff7e6;border:1px solid
 table{{border-collapse:collapse;width:100%;margin:10px 0;font-size:12.5px}} th,td{{border:1px solid #c4c4c4;padding:5px 8px;vertical-align:top}}
 th{{background:#f0f4f8}} .league td,.league th{{text-align:center}} .rec{{background:#eef7ee;border:1px solid #9c9;padding:10px 14px;border-radius:6px;font-weight:600}}
 .small{{font-size:11.5px;color:#555}} .cards{{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
-.card{{border:1px solid #d4dae2;border-radius:7px;padding:10px 13px;background:#fafbfc}} code{{background:#eef;padding:1px 4px;border-radius:3px}}</style></head>
+.card{{border:1px solid #d4dae2;border-radius:7px;padding:10px 13px;background:#fafbfc}} code{{background:#eef;padding:1px 4px;border-radius:3px}}
+@media (max-width:700px){{table{{display:block;overflow-x:auto}} div:has(> svg){{overflow-x:auto}}}}
+</style></head>
 <body>{''.join(S)}</body></html>"""
 open(os.path.join(ROOT, 'dashboard.html'), 'w', encoding='utf-8').write(page)
 present = sum(x is not None for x in [gr, cin, L, br, cn, su, pb, ts, mc, ev])
