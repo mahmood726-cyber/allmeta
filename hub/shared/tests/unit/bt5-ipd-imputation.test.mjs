@@ -58,3 +58,14 @@ test('the page does not claim to pool over imputed datasets', () => {
   const r = call(`BeyondR40.multipleImputationIPD(__d, ['age', 'sex'], 'study')`, data.map((r, i) => ({ ...r, sex: i % 9 === 0 ? '' : 'M' })));
   assert.deepEqual(r.missingValues.map(x => [x.variable, x.missing]), [['age', 48], ['sex', 27]]);
 });
+
+test('a trial that never recorded the covariate gets values like those of the other trials, not of their most extreme patients', () => {
+  // Trial means near 50, 60 and 70 in T0 to T2 (SD about 3.2 in a trial); T3 has no ages at all
+  const four = [...data, ...data.slice(0, 80).map(r => ({ ...r, patient_id: r.patient_id + 900, study: 'T3', age: null }))];
+  const runs = call('(APP.data = __d, MICEImputation.runMICE({ nImputations: 20, maxIterations: 5 }))', four).map(d => d.filter(r => r.study === 'T3').map(r => r.age));
+  for (const ages of runs) {
+    const m = mean(ages), sd = Math.sqrt(mean(ages.map(a => (a - m) ** 2)));
+    assert.ok(m > 47 && m < 73 && sd > 1.5, `mean ${m}, SD ${sd}`); // SD near 0 and ages at the ends of the range before
+    assert.ok(new Set(ages).size > 15, `only ${new Set(ages).size} different ages for 80 patients`);
+  }
+});

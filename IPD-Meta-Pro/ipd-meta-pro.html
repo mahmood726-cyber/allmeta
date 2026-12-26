@@ -29456,8 +29456,14 @@ const MICEImputation = {
         };
         const fixed = this.fixedColumns();
         const columns = [Array(n).fill(1)];
-        // Every trial has its own column; the small ridge below lets a trial with no observed value borrow from the others.
-        if (cfg.studyVar) columns.push(...dummies(data.map(row => row[cfg.studyVar]), 0));
+        // Every trial has its own column. A trial that never recorded this covariate takes the level of another trial, drawn anew
+        // for each dataset. (With a column of its own its level was unbounded: all its patients got the values of the few
+        // most extreme patients of the other trials.)
+        if (cfg.studyVar) {
+            const trial = data.map(row => String(row[cfg.studyVar])), recorded = [...new Set(obs.map(i => trial[i]))], from = new Map();
+            trial.forEach(t => { if (!recorded.includes(t) && !from.has(t)) from.set(t, recorded[Math.floor(Math.random() * recorded.length)]); });
+            columns.push(...dummies(trial.map(t => from.has(t) ? from.get(t) : t), 0));
+        }
         if (cfg.treatmentVar) columns.push(...dummies(data.map(row => row[cfg.treatmentVar]), 1));
         columns.push(...outcome);
         Object.keys(data[0]).forEach(name => {
