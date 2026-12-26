@@ -554,7 +554,7 @@
       return k < 10 ? ' — but only k = ' + k + ' studies: asymmetry tests are unreliable with fewer than 10 studies (Sterne 2011)' : '';
     }
 
-    // Strict line parser: every non-blank line must hold exactly `names.length` numbers, optionally preceded by a
+    // Strict line parser: every non-blank line must hold exactly `names.length` numbers, optionally preceded or followed by a
     // non-numeric label (fields separated by comma, semicolon or tab; whitespace only when none of those is present).
     // Any other line is reported with its line number and the analysis is refused: rows are never dropped silently.
     // (Previously every numeric token was kept, so "Aronson 1948, -0.889, 0.571" read te=1948, se=-0.889 and the
@@ -566,7 +566,12 @@
         var line = lines[i].trim();
         if (!line) continue;
         var fields = (/[,;\t]/.test(line) ? line.split(/\s*[,;\t]\s*/) : line.split(/\s+/)).map(function (f) { return f.trim(); });
-        if (fields.length === names.length + 1 && !num.test(fields[0])) fields = fields.slice(1);
+        // A label may lead ("Smith 2020, 0.25, 0.08") or trail ("0.25, 0.08, Smith 2020", the text the shared bus's
+        // "Load from bus" writes); with numbers at both ends the line stays refused rather than guessed.
+        if (fields.length === names.length + 1) {
+          if (!num.test(fields[0])) fields = fields.slice(1);
+          else if (!num.test(fields[fields.length - 1])) fields = fields.slice(0, -1);
+        }
         var msg = null;
         if (fields.length !== names.length) msg = 'expected ' + names.length + ' numbers (' + names.join(', ') + '), optionally after a label, but found ' + fields.length + ' fields';
         else {
@@ -1293,10 +1298,21 @@
       // pubbias supports binary/SE inputs; bus contract is logged effect + SE
       // only, so the bus button is meaningful in the "effect, SE" mode (the
       // default). For binary mode the user should compute logOR first.
-      MaStudies.attachButtons({
-        btnLoad: "#btn-bus-load", btnSave: "#btn-bus-save",
-        textarea: "#src", format: "est-se-label",
-        onAfterLoad: run,
+      MaStudies.attachButtons({ btnSave: "#btn-bus-save", textarea: "#src", format: "est-se-label" });
+      // "Load" writes the same "effect, SE, label" lines as the shared loader, with two differences this page's strict
+      // parser needs: effect + SE mode is selected (in 2x2 mode every line was refused), and a study name can
+      // neither be split ("Smith, 2010" is 4 fields) nor be taken for a number ("1").
+      document.getElementById("btn-bus-load").addEventListener("click", function () {
+        var studies = MaStudies.read();
+        if (!studies.length) { if (window.Toast) window.Toast.show("No shared studies yet.", "warn"); return; }
+        var src = document.getElementById("src");
+        src.value = MaStudies.textareaFromStudies(studies.map(function (s) {
+          var label = String(s.label == null ? "" : s.label).replace(/[,;\s]+/g, " ").trim();
+          return { est: s.est, se: s.se, label: label && !isFinite(Number(label)) ? label : ("Study " + label).trim() };
+        }), "est-se-label");
+        document.getElementById("format").value = "te-se";
+        src.dispatchEvent(new Event("input", { bubbles: true }));
+        run();
       });
     }
 
