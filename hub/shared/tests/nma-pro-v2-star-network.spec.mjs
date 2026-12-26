@@ -12,7 +12,12 @@ test('a star network is not reported as inconsistent, nor as consistent', async 
     await runAnalysis();
     document.getElementById('runRobustnessBtn').click();
     await new Promise(done => { const t = setInterval(() => { if (/Consistency \(Node/.test(document.getElementById('panel-results').innerText)) { clearInterval(t); done(); } }, 100); });
+    // the HTML report of the Export tab
+    let blob; const make = URL.createObjectURL; URL.createObjectURL = b => { blob = b; return make.call(URL, b); };
+    generateReport();
+    URL.createObjectURL = make;
     return {
+      report: blob ? await blob.text() : '',
       p: AppState.results.consistency.map(c => c.pValue),
       text: ManuscriptTextGenerator.generate(AppState.results, AppState.ranking, AppState.studies).fullText,
       check: [...document.querySelectorAll('#panel-results tr')].find(tr => tr.textContent.startsWith('Consistency (Node')).textContent,
@@ -24,4 +29,6 @@ test('a star network is not reported as inconsistent, nor as consistent', async 
   expect(r.text).not.toContain('potential inconsistency');
   expect(r.check).toContain('Not testable');
   expect(r.tab).toContain('cannot be tested');
+  expect(r.report).toContain('Consistency diagnostics indicate that inconsistency could not be tested');
+  expect(r.report).not.toContain('no statistically significant local inconsistency');
 });
