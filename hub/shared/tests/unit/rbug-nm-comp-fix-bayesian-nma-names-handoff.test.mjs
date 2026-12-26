@@ -46,6 +46,19 @@ test('a treatment name containing | is analysed and drawn like any other name', 
   assert.ok(h.el('fit-summary').innerHTML.includes('τ²'), 'heterogeneity line shown');
 });
 
+test('a treatment named like a built-in object key is analysed like any other name', () => {
+  const plain = load(); plain.run(THREE('Ax'), 'Ax');
+  const want = plain.c.__almLastBNMA().effects.map((e) => [e.estimate, e.se]);
+  for (const name of ['constructor', '__proto__', 'toString']) {
+    const h = load();
+    assert.doesNotThrow(() => h.run(THREE(name), name), name);
+    assert.deepEqual(h.c.__almLastBNMA().effects.map((e) => [e.estimate, e.se]), want, name);
+    assert.equal(h.c.__almLastBNMA().reference, name);
+  }
+  const d = load(); d.run('constructor, B, -0.3, 0.1\nC, D, -0.2, 0.1', 'B');
+  assert.match(d.el('eff-body').innerHTML, /disconnected/);
+});
+
 test('names that would collide when joined with | keep their own edges', () => {
   const h = load();
   h.run('A, B|C, -0.30, 0.10\nA|B, C, -0.20, 0.10\nA, C, -0.45, 0.12\nB|C, C, 0.1, 0.2\nA|B, A, 0.1, 0.2', 'A');

@@ -350,7 +350,7 @@ A, B, -0.32, 0.08</textarea>
       // the comparison graph, else the design matrix is singular and NMA is undefined
       // (advanced-stats.md: disconnected networks cannot be pooled). Without this the
       // matrix inversion threw an uncaught exception, leaving the table un-rendered.
-      const adj = {};
+      const adj = Object.create(null);   // no inherited keys: a treatment named "constructor" or "__proto__" threw here, with no message
       rows.forEach(r => { (adj[r.A] = adj[r.A] || []).push(r.B); (adj[r.B] = adj[r.B] || []).push(r.A); });
       const allTrts = Object.keys(adj);
       const start = (refTrt in adj) ? refTrt : allTrts[0];
