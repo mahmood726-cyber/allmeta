@@ -218,6 +218,17 @@
     return M.map(function (row, a) { return row.map(function (v, b) { return v * sc[a] * sc[b]; }); });
   }
 
+  // Pairs [a, b] (a < b) of outcomes that no study reports together.
+  function _unreportedPairs(studies, K) {
+    var out = [];
+    for (var a = 0; a < K; a++) for (var b = a + 1; b < K; b++) {
+      var both = false;
+      for (var i = 0; i < studies.length && !both; i++) both = isFinite(studies[i].y[a]) && isFinite(studies[i].y[b]);
+      if (!both) out.push([a, b]);
+    }
+    return out;
+  }
+
   function _replLogLik(studies, Sigma, mu) {
     // Returns -2 log L_R (lower is better).
     var K = mu.length;
@@ -421,7 +432,13 @@
     // rho_between is not identified when either between-study SD is 0 (Sigma_RE has no
     // off-diagonal to estimate; every rho gives the same likelihood). Report it as null,
     // by rule, rather than whichever grid/seed value happened to be visited first.
-    var rhoIdentified = bestU[0] > 0 && bestU[1] > 0;
+    // It is not identified either when no study reports both outcomes: Sigma_RE's off-diagonal then enters no
+    // V_i + Sigma_RE block, so -2logL_R is the same for every rho. The search above keeps whichever rho it tried
+    // first (0, from the seed), and that used to be shown as "rho_between 0.000" with a covariance of 0.0000.
+    var kBoth = rows.filter(function (r) { return _observedIndices(r.y).length === 2; }).length;
+    var rhoReason = !(bestU[0] > 0 && bestU[1] > 0) ? "a between-study SD is 0"
+      : kBoth === 0 ? "no study reports both outcomes" : null;
+    var rhoIdentified = rhoReason === null;
     if (!rhoIdentified) bestU = [bestU[0], bestU[1], 0];
     var bestParams = [bestU[0] * sc[0], bestU[1] * sc[1], bestU[2]];
     var fitStd = _muGivenSigma(rows, packSigma(bestU), K);
@@ -442,6 +459,8 @@
       tau: [bestParams[0], bestParams[1]],
       rho_between: rhoIdentified ? bestParams[2] : null,
       rho_between_identified: rhoIdentified,
+      rho_between_reason: rhoReason,
+      notIdentifiedPairs: kBoth === 0 ? [[0, 1]] : [],
       neg2LogLikR: bestNll,
       k_studies: rows.length,
       k_complete: rows.filter(function (r) { return _observedIndices(r.y).length === 2; }).length,
@@ -640,6 +659,10 @@
       ci_lo: muRes.mu.map(function (m, i) { return m - Z975 * Math.sqrt(muRes.cov[i][i]); }),
       ci_hi: muRes.mu.map(function (m, i) { return m + Z975 * Math.sqrt(muRes.cov[i][i]); }),
       Sigma_RE: unpacked.Sigma,
+      // Pairs of outcomes that no study reports together. Their between-study covariance enters no V_i + Sigma_RE
+      // block, so the data say nothing about it: the entry in Sigma_RE is only where the search stopped inside the
+      // positive semi-definite cone, not an estimate. The pooled effects and their SEs do not depend on it.
+      notIdentifiedPairs: _unreportedPairs(studies, K),
       taus: unpacked.taus,
       neg2LogLikR: fCur,
       k_studies: studies.length,

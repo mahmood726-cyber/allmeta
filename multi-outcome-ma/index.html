@@ -169,6 +169,13 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
       });
     }
 
+    // No study reports outcomes a and b together: their between-study covariance is in no study's likelihood
+    // term, so whatever number the search stopped at is not an estimate and is not shown.
+    function unreported(fit, a, b) {
+      return (fit.notIdentifiedPairs || []).some(function (p) { return (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a); });
+    }
+    var NOT_ID_CELL = '<td title="No study reports both outcomes, so the data say nothing about their between-study covariance. The pooled effects do not depend on it."><span style="font-size:0.8em">not identified</span></td>';
+
     function setSigmaHead(K) {
       var h = "<tr><th></th>";
       for (var k = 0; k < K; k++) h += "<th>Outcome " + (k + 1) + "</th>";
@@ -190,7 +197,7 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
       var t = "";
       for (var a = 0; a < K; a++) {
         t += "<tr><th>Outcome " + (a + 1) + "</th>";
-        for (var b = 0; b < K; b++) t += "<td>" + fmt(fit.Sigma_RE[a][b], 4) + "</td>";
+        for (var b = 0; b < K; b++) t += unreported(fit, a, b) ? NOT_ID_CELL : "<td>" + fmt(fit.Sigma_RE[a][b], 4) + "</td>";
         t += "</tr>";
       }
       document.querySelector("#sigma-table tbody").innerHTML = t;
@@ -281,6 +288,8 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
         [0, 1].every(function (k) { var m = medianSE(k); return isFinite(m) && biv.tau[k] >= 1e-3 * m; });
       sgrid += '<div class="card"><span class="k">ρ_between</span><span class="v">' +
         (rhoIdentified ? fmt(biv.rho_between, 3)
+          : biv.rho_between_reason === "no study reports both outcomes"
+            ? '<span style="font-size:0.8em" title="No study reports both outcomes, so the between-study correlation has no effect on the fit and cannot be estimated. Each outcome is pooled on its own.">not identified (no study reports both)</span>'
           : '<span style="font-size:0.8em" title="A between-study SD is 0, so the between-study correlation has no effect on the fit and cannot be estimated.">not identified (τ = 0)</span>') +
         '</span></div>';
       sgrid += '<div class="card"><span class="k">k (complete)</span><span class="v">' + biv.k_complete + ' / ' + biv.k_studies + '</span></div>';
@@ -289,8 +298,8 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
       // Σ_RE table
       var s11 = biv.Sigma_RE[0][0], s12 = biv.Sigma_RE[0][1], s22 = biv.Sigma_RE[1][1];
       document.querySelector("#sigma-table tbody").innerHTML =
-        '<tr><th>Outcome 1</th><td>' + fmt(s11, 4) + '</td><td>' + fmt(s12, 4) + '</td></tr>' +
-        '<tr><th>Outcome 2</th><td>' + fmt(s12, 4) + '</td><td>' + fmt(s22, 4) + '</td></tr>';
+        '<tr><th>Outcome 1</th><td>' + fmt(s11, 4) + '</td>' + (unreported(biv, 0, 1) ? NOT_ID_CELL : '<td>' + fmt(s12, 4) + '</td>') + '</tr>' +
+        '<tr><th>Outcome 2</th>' + (unreported(biv, 0, 1) ? NOT_ID_CELL : '<td>' + fmt(s12, 4) + '</td>') + '<td>' + fmt(s22, 4) + '</td></tr>';
 
       // Compare table
       var rowsHtml = "";
@@ -315,7 +324,7 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
 
       // The exported report carries what the page shows: no rho_between when it is not identified.
       var bivOut = rhoIdentified ? biv : Object.assign({}, biv,
-        { rho_between: null, rho_between_note: "not identified: a between-study SD is 0" });
+        { rho_between: null, rho_between_note: "not identified: " + (biv.rho_between_reason || "a between-study SD is 0") });
       window.__almLastMultiOutcome = function () { return { studies: studies, bivariate: bivOut, univariate: uni }; };
     }
 
