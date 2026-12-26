@@ -387,7 +387,7 @@
   //   V = diag(v) + tau2_o J, so the likelihood is a sum over blocks and the GLS beta is accumulated over blocks.
   //   Maximised by alternating (ECM): the GLS beta at the current variances, then for each outcome the tau2_o that
   //   maximises its part of the likelihood at that beta (root of the exact score, grid + bisection), until the
-  //   log-likelihood and the variances stop changing (1e-14). The independence across outcomes is the assumption
+  //   log-likelihood and the variances stop changing (1e-14); repeated from several starts, highest likelihood kept. The independence across outcomes is the assumption
   //   that is given up in exchange for separate variances: a study that is high on one outcome is not taken to be
   //   high on the others (the shared-effect model of fit() does take that).
   function fitOutcomeVar(rowsIn, opts) {
@@ -453,17 +453,32 @@
     var yLo = Infinity, yHi = -Infinity;
     rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });
     var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi; })));
-    var t = new Array(O).fill(0.05 * (yHi - yLo) * (yHi - yLo) + 1e-12), cur = prof(t);
-    if (!cur) return { ok: false, error: "The outcome and time effects cannot be separated (for example, an outcome reported in only one time period that has no other outcome). Merge time periods or drop the outcome." };
-    var iter = 0, conv = false;
-    for (iter = 0; iter < 20000; iter++) {
-      var st = blockStats(cur.beta), tn = t.map(function (_, o) { return bestTau(o, st, U); }), nxt = prof(tn);
-      if (!nxt) break;
-      var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300));
-      var dll = Math.abs(nxt.ll - cur.ll);
-      t = tn; var prevll = cur.ll; cur = nxt;
-      if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }
+    // The alternating search climbs to the nearest maximum, and with few studies or very unequal variances the
+    // likelihood can have more than one. So it is run from several starts (all variances moderate, all 0, one outcome
+    // 0 or one outcome large) and the highest likelihood is kept; on a tie the first start stands.
+    // metafor::rma.mv climbs from one start and can stop at the lower maximum on the same data.
+    var R2 = (yHi - yLo) * (yHi - yLo), mid0 = 0.05 * R2 + 1e-12;
+    var starts = [new Array(O).fill(mid0), new Array(O).fill(0), new Array(O).fill(3 * R2)];
+    if (O > 1) for (var so = 0; so < O; so++) [[0, mid0], [mid0, 0], [3 * R2, 0]].forEach(function (pair) {
+      starts.push(outcomes.map(function (_, q) { return q === so ? pair[0] : pair[1]; }));
+    });
+    function climb(t) {
+      var cur = prof(t), iter = 0, conv = false;
+      if (!cur) return null;
+      for (iter = 0; iter < 20000; iter++) {
+        var st = blockStats(cur.beta), tn = t.map(function (_, o) { return bestTau(o, st, U); }), nxt = prof(tn);
+        if (!nxt) break;
+        var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300));
+        var dll = Math.abs(nxt.ll - cur.ll);
+        t = tn; var prevll = cur.ll; cur = nxt;
+        if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }
+      }
+      return { t: t, cur: cur, iter: iter, conv: conv };
     }
+    var run = null;
+    starts.forEach(function (s0) { var c = climb(s0); if (c && (!run || c.cur.ll > run.cur.ll + 1e-9 * (1 + Math.abs(run.cur.ll)))) run = c; });
+    if (!run) return { ok: false, error: "The outcome and time effects cannot be separated (for example, an outcome reported in only one time period that has no other outcome). Merge time periods or drop the outcome." };
+    var t = run.t, cur = run.cur, iter = run.iter, conv = run.conv;
     var Z975 = 1.959963984540054, covB = cur.cov;
     function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }
     var mu = Object.create(null), gamma = Object.create(null), tauO = Object.create(null);
