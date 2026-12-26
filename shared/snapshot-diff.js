@@ -64,7 +64,8 @@
   function _diffStudies(aStudies, bStudies, path) {
     // Several rows can share a label (outcomes or arms of one study). One entry per label kept only the last of them
     // and hid every change in the others, so rows are grouped by label: equal rows are paired first, whatever
-    // their order, and the rest in the order given, named "Smith 2020 (row 2)".
+    // their order, then the rows with the fewest differences (so the deaths row is not compared with the stroke row),
+    // ties in the order given. A changed row is named "Smith 2020 (row 2)".
     function group(list) {
       var m = new Map();
       (list || []).forEach(function (s, i) {
@@ -85,14 +86,26 @@
         if (i >= 0) others.splice(i, 1);
         return i < 0;
       });
+      var pairs = [], partner = new Map(), taken = new Set();
       left.forEach(function (r) {
-        var o = others.shift();
+        others.forEach(function (o) {
+          var differ = _diffFields(r.study, o.study, '', false).changes.filter(function (c) { return c.kind !== 'timestamp'; });
+          pairs.push({ r: r, o: o, cost: differ.length });
+        });
+      });
+      pairs.sort(function (x, y) { return x.cost - y.cost || x.r.n - y.r.n || x.o.n - y.o.n; });
+      pairs.forEach(function (p) {
+        if (partner.has(p.r) || taken.has(p.o)) return;
+        partner.set(p.r, p.o); taken.add(p.o);
+      });
+      left.forEach(function (r) {
+        var o = partner.get(r);
         if (!o) { removed.push(r.study); return; }
         var key = several ? k + ' (row ' + r.n + ')' : k;
         var diff = _diffFields(r.study, o.study, path + '[' + key + ']', false);
         if (diff.changes.length > 0) changed.push({ key: key, before: r.study, after: o.study, changes: diff.changes });
       });
-      others.forEach(function (o) { added.push(o.study); });
+      others.forEach(function (o) { if (!taken.has(o)) added.push(o.study); });
     });
     bMap.forEach(function (rows, k) {
       if (!aMap.has(k)) rows.forEach(function (o) { added.push(o.study); });
