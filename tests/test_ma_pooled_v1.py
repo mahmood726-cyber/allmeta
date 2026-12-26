@@ -156,3 +156,37 @@ def test_from_est_se_linear_passthrough():
     assert math.isclose(out["pointEstimate"], -2.5, rel_tol=1e-12)
     assert math.isclose(out["ciLo"], -2.5 - 1.959963984540054 * 0.5, rel_tol=1e-12)
     assert math.isclose(out["ciHi"], -2.5 + 1.959963984540054 * 0.5, rel_tol=1e-12)
+
+
+# --- heterogeneity carried beside the pooled CI --------------------------------
+# Paper Studio used to re-estimate tau2/I2 with REML next to a CI the producer built from its own (PM) tau2, so the
+# write-up said tau2 0.147 / I2 45% under a CI that needed tau2 3.53 / I2 95%. The producer now sends what it displayed.
+
+def test_envelope_keeps_tau2_and_i2():
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        const env = M.buildEnvelope({{ pointEstimate: 0.46, ciLo: 0.05, ciHi: 3.88, scale: "ratio", measure: "OR", k: 6, tau2: 3.5337, i2: 95.1 }});
+        console.log(JSON.stringify({{ ok: M.validate(env).ok, r: env.results[0] }}));
+    """)
+    assert out["ok"] is True
+    assert out["r"]["tau2"] == 3.5337 and out["r"]["i2"] == 95.1
+
+
+def test_tau2_zero_and_i2_zero_are_kept():
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        const env = M.buildEnvelope({{ pointEstimate: -0.2, ciLo: -0.4, ciHi: 0.0, scale: "linear", k: 6, tau2: 0, i2: 0 }});
+        console.log(JSON.stringify(env.results[0]));
+    """)
+    assert out["tau2"] == 0 and out["i2"] == 0
+
+
+@pytest.mark.parametrize("bad", ["tau2: -1", "tau2: NaN", "i2: 101", "i2: -0.5", 'i2: "high"'])
+def test_rejects_bad_tau2_or_i2(bad):
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        const env = {{ _schema: "ma-pooled-v1", _savedAt: "x", results: [ {{ pointEstimate: 0.85, ciLo: 0.68, ciHi: 1.06, scale: "ratio", k: 4, {bad} }} ] }};
+        console.log(JSON.stringify(M.validate(env)));
+    """)
+    assert out["ok"] is False
+    assert any(("tau2" in e) or ("i2" in e) for e in out["errors"])

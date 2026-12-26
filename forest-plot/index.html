@@ -1241,6 +1241,9 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         k: pool.k || _lastStudies.length,
         model: _lastRE ? "random" : "fixed",
       };
+      // The heterogeneity shown beside this pooled row (PM tau2, tau2-based I2), so Paper Studio reports the same numbers
+      // instead of re-estimating them with REML next to a CI that was built from the PM tau2.
+      if (_lastRE && Number.isFinite(_lastRE.tau2) && Number.isFinite(_lastRE.I2)) { result.tau2 = _lastRE.tau2; result.i2 = _lastRE.I2; }
       if (measure) result.measure = measure;
       if (title) result.label = title;
       const n = MaPooled.add(result);

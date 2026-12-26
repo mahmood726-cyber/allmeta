@@ -39,6 +39,8 @@ producer push APPENDS (`add`); the consumer reads the whole queue at once. Cap: 
 | `measure` | string? | `OR`/`RR`/`HR`/`MD`/`SMD`/`RD` hint for the consumer's effect-type |
 | `k` | int ≥ 1 | number of studies pooled |
 | `nTotal` | int > 0? | total participants, if known |
+| `tau2` | number >= 0? | between-study variance the producer used for the pooled CI (analysis scale); consumers show it instead of re-estimating |
+| `i2` | number 0..100? | I-squared (percent) as the producer displayed it (tau-squared based); consumers show it instead of re-estimating |
 | `model` | `"random"` \| `"fixed"`? | |
 | `label` | string? | outcome name; drives replace-by-label + consumer merge |
 

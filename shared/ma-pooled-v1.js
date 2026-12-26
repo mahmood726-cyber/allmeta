@@ -27,6 +27,8 @@
  *       k:int>=1,                       // number of studies pooled
  *       nTotal?:int>0,                  // total participants, if known
  *       model?:"random"|"fixed",
+ *       tau2?:number>=0,                // between-study variance the pooling page used (analysis scale)
+ *       i2?:number 0..100,              // I-squared (percent) as the pooling page displayed it
  *       label?:string                   // outcome name, if known
  *   }, ... ] }
  */
@@ -69,6 +71,8 @@
     if (r.model != null && r.model !== "random" && r.model !== "fixed") {
       errs.push('result.model, if present, must be "random" or "fixed"');
     }
+    if (r.tau2 != null && !(isFiniteNumber(r.tau2) && r.tau2 >= 0)) errs.push("result.tau2, if present, must be a finite number >= 0");
+    if (r.i2 != null && !(isFiniteNumber(r.i2) && r.i2 >= 0 && r.i2 <= 100)) errs.push("result.i2, if present, must be a finite percentage in [0, 100]");
     if (r.label != null && typeof r.label !== "string") errs.push("result.label must be a string");
     return errs;
   }
@@ -105,6 +109,10 @@
     if (typeof r.measure === "string" && r.measure.length) out.measure = r.measure;
     if (isInt(r.nTotal) && r.nTotal > 0) out.nTotal = r.nTotal;
     if (r.model === "random" || r.model === "fixed") out.model = r.model;
+    // Heterogeneity the producer displayed beside the pooled CI: carried verbatim so a consumer (Paper Studio)
+    // never re-estimates it with a different tau2 method than the one that produced the CI.
+    if (isFiniteNumber(r.tau2) && r.tau2 >= 0) out.tau2 = r.tau2;
+    if (isFiniteNumber(r.i2) && r.i2 >= 0 && r.i2 <= 100) out.i2 = r.i2;
     if (typeof r.label === "string" && r.label.length) out.label = r.label;
     return out;
   }
