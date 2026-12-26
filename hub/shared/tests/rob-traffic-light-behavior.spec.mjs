@@ -77,4 +77,50 @@ test.describe('rob-traffic-light overall vs worst domain', () => {
     expect(data).not.toContain('Smith 2018, low, low, low, some, low, low'); // Overall Low beside a Some-concerns domain
     expect(await page.textContent('#warn-banner')).not.toMatch(/lower risk than the worst domain/);
   });
+  // Fault classes of robvis 0.3.1 (audit register rows R2-R4, 24 Dec 2026), tested on this page.
+  const notes = (page) => page.evaluate(() => document.getElementById('warn-banner').innerText);
+  const svgText = (page) => page.evaluate(() => Array.from(document.querySelectorAll('#svg-host svg text')).map(t => t.textContent).join(' | '));
+
+  test('summary bars are unweighted and say so (they were headed "WEIGHTED SUMMARY")', async ({ page }) => {
+    await page.goto(APP_URL);
+    await setInput(page, 'D1, Overall', 'A, low, low\nB, high, high');
+    await expect.poll(() => svgText(page)).toContain('SUMMARY (SHARE OF STUDIES, UNWEIGHTED)');
+    expect(await svgText(page)).not.toContain('WEIGHTED SUMMARY');
+    expect(await page.locator('body').innerText()).not.toMatch(/the weighted summary bar/i);
+  });
+
+  test('ROBINS-I labels folded into three levels are named; full labels are matched whole, not by first letter', async ({ page }) => {
+    await page.goto(APP_URL);
+    await setInput(page, 'D1, D2, D3, Overall', 'S1, Some concerns, No information, Moderate, Serious\nS2, Critical, Low, High, Unclear');
+    await expect.poll(() => notes(page)).toContain('"Serious" (ROBINS-I) is drawn as High');
+    const n = await notes(page);
+    expect(n).toContain('"Moderate" (ROBINS-I) is drawn as Some concerns');
+    expect(n).toContain('"Critical" (ROBINS-I) is drawn as High, the same as Serious');
+    expect(n).not.toContain('unrecognized');
+    // robvis reads "Some concerns" in ROBINS-I data as Serious (first letter s); here it is Some concerns ("-")
+    expect((await glyphs(page))[0]).toBe('\u2212');
+  });
+
+  test('a label outside the list is reported and left blank, never drawn as another level', async ({ page }) => {
+    await page.goto(APP_URL);
+    await setInput(page, 'D1, Overall', 'S1, Probably low, low\nS2, high, high');
+    await expect.poll(() => notes(page)).toContain('unrecognized rating "Probably low"');
+    expect(await notes(page)).toContain('D1: summary bar covers 1 of 2 studies');
+  });
+
+  test('a study with an empty cell is named and the bar says how many studies it covers', async ({ page }) => {
+    await page.goto(APP_URL);
+    await setInput(page, 'D1, D2, Overall', 'A, low, , low\nB, high, high, high\nC, low, low, low');
+    await expect.poll(() => notes(page)).toContain('Line 1 col 3: no rating');
+    expect(await notes(page)).toContain('D2: summary bar covers 2 of 3 studies');
+  });
+
+  test('two rows with the same study name stay two rows (robvis draws them on top of each other)', async ({ page }) => {
+    await page.goto(APP_URL);
+    await setInput(page, 'D1, Overall', 'Smith 2018, low, low\nSmith 2018, high, high\nJones 2019, some, some');
+    await expect.poll(async () => (await glyphs(page)).length).toBe(6);
+    expect(await glyphs(page)).toEqual(['+', '+', '\u00d7', '\u00d7', '\u2212', '\u2212']);
+    const labels = await page.evaluate(() => Array.from(document.querySelectorAll('#svg-host svg text')).filter(t => t.textContent === 'Smith 2018').length);
+    expect(labels).toBe(2);
+  });
 });

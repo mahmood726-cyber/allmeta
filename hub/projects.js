@@ -1456,8 +1456,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Evidence Synthesis",
-    summary: "Risk-of-bias traffic-light plot plus weighted summary bar, robvis-style palette. Accepts low / some / high / unclear / na ratings in several shorthand forms.",
-    note: "Matrix grid + weighted-summary view, SVG / PNG / JSON export, offline.",
+    summary: "Risk-of-bias traffic-light plot plus summary bar (share of studies, unweighted), robvis-style palette. Accepts low / some / high / unclear / na ratings in several shorthand forms.",
+    note: "Matrix grid + summary view (unweighted), SVG / PNG / JSON export, offline.",
     tags: ["risk-of-bias", "rob2", "robvis"]
   },
   {
