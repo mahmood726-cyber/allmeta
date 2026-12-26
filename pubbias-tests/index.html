@@ -138,6 +138,7 @@
         <tbody id="body"></tbody>
       </table>
       <p id="tf-pi" class="hint" aria-live="polite"></p>
+      <p id="reml-unit-note" class="hint" role="note" aria-live="polite" hidden></p>
       <h2 style="margin-top:0.5rem">Funnel + regression overlay</h2>
       <svg id="funnel" viewBox="0 0 600 300" role="img" aria-label="Funnel plot with regression lines"></svg>
 
@@ -878,7 +879,12 @@
 
     // Intercept-only port of metafor 5.2-1 rma.uni default Fisher scoring.
     // HE start; step halving at zero; threshold=1e-5, maxiter=100.
+    // The threshold is an absolute change in tau^2, as in metafor, so the result depends on the unit of the effects
+    // when tau^2 is near or below 1e-5; remlUnitCheck() refits on standardised effects and the page says so when the
+    // two disagree. REML_THR is changed only inside that check (and put back).
+    var REML_THR = 1e-5;
     function remlPool(rows) {
+      var thr = REML_THR;
       var y=rows.map(function(r){return r.te;}), v=rows.map(function(r){return r.se*r.se;});
       var n=y.length, mean=y.reduce(function(a,b){return a+b;},0)/n;
       if(n===1) return {est:y[0],se:Math.sqrt(v[0]),tau2:0};
@@ -893,14 +899,14 @@
         for(var i=0;i<n;i++){var w=1/(v[i]+tau),r=y[i]-mean-mu;q+=w*r*r;ypy+=w*w*r*r;}
         return {est:mu+mean,se:Math.sqrt(1/sw),tr:sw-sw2/sw,tr2:sw2-2*sw3/sw+sw2*sw2/(sw*sw),ypy:ypy,ll:-0.5*(sl+Math.log(sw)+q)};
       }
-      while(change>1e-5){
+      while(change>thr){
         var old=t,z=at(t),adj=(z.ypy-z.tr)/z.tr2;
         if(Number.isNaN(adj)) adj=0;
         while(t+adj<0) adj/=2;
         t+=adj;change=Math.abs(t-old);
         if(++iter>100) throw new Error('Fisher scoring algorithm did not converge.');
       }
-      if(t>1e-5 && at(0).ll-at(t).ll>Math.pow(Number.EPSILON,0.25)) t=0;
+      if(t>thr && at(0).ll-at(t).ll>Math.pow(Number.EPSILON,0.25)) t=0;
       var fit=at(t);return {est:fit.est,se:fit.se,tau2:t};
     }
 
@@ -950,6 +956,7 @@
     }
 
     function thompsonSharp(rows) {
+      var thr = REML_THR; // metafor's default 1e-5; see remlPool
       // Thompson & Sharp (1999) random-effects meta-regression test, as metafor::regtest(rma(yi, vi,
       // method="REML"), model="rma", predictor="sei"): REML meta-regression yi ~ sei, z test of the sei
       // coefficient. Port of metafor 5.2-1 rma.uni REML Fisher scoring (HE start on centred yi, threshold 1e-5,
@@ -977,8 +984,8 @@
         rss += e * e;
         trPV += v[i] * (1 - (ols.A[0] + 2 * ols.A[1] * s[i] + ols.A[2] * s[i] * s[i]));
       }
-      var tau2 = Math.max(0, (rss - trPV) / (k - 2)), change = 1e-5 + 1, iter = 0;
-      while (change > 1e-5) {
+      var tau2 = Math.max(0, (rss - trPV) / (k - 2)), change = thr + 1, iter = 0;
+      while (change > thr) {
         iter++;
         var old = tau2, w = v.map(function (vi) { return 1 / (vi + tau2); }), f = fit(w, yc);
         var M = [0, 0, 0], C = [0, 0, 0], sw = 0, sw2 = 0, ypy = 0;
@@ -1005,10 +1012,72 @@
         for (var i = 0; i < k; i++) { var e = yc[i] - f.b0 - f.b1 * s[i]; q += w[i] * e * e; sl += Math.log(v[i] + t); }
         return -0.5 * sl - 0.5 * Math.log(f.det) - 0.5 * q;
       }
-      if (reml(0) - reml(tau2) > Math.pow(Number.EPSILON, 0.25) && tau2 > 1e-5) tau2 = 0;
+      if (reml(0) - reml(tau2) > Math.pow(Number.EPSILON, 0.25) && tau2 > thr) tau2 = 0;
       var wf = v.map(function (vi) { return 1 / (vi + tau2); }), fin = fit(wf, y);
       var z = fin.b1 / Math.sqrt(fin.A[2]);
       return { statistic: z, p: pz(z), b0: fin.b1, limit: fin.b0, tau2: tau2, name: 'Thompson-Sharp', applicable: 'REML meta-regression on SE (z test)', k: k };
+    }
+
+    // Unit check for the two REML rows of the table (Thompson-Sharp, trim and fill). Both follow metafor's default
+    // Fisher scoring, which stops on an absolute change in tau^2 below 1e-5; for effects in small units the iteration
+    // ends early and z, p, the adjusted estimate and its SE change with the unit. The table keeps metafor's values.
+    // Here the same code is run on standardised effects (every effect and SE divided by the median SE, which makes
+    // the input the same whatever the unit) with a stop threshold of 1e-10, and the results are scaled back.
+    // flag is true when a row of the table differs from that refit by more than REML_UNIT_TOL.
+    var REML_UNIT_TOL = 5e-4;
+    // fns (tests only) replaces the two fitters, to exercise the fallback.
+    function remlUnitCheck(rows, tf, ts, fns) {
+      var fitTS = fns && fns.thompsonSharp || thompsonSharp, fitTF = fns && fns.trimFill || trimFill;
+      var ses = rows.map(function (r) { return r.se; }).sort(function (a, b) { return a - b; }), h = ses.length >> 1;
+      var scale = ses.length % 2 ? ses[h] : (ses[h - 1] + ses[h]) / 2;
+      if (!(scale > 0) || !isFinite(scale)) return null;
+      var std = rows.map(function (r) { return { te: r.te / scale, se: r.se / scale }; });
+      // threshold 1e-10 (strict: true); if that does not converge, the default threshold on the standardised effects
+      // (strict: false, and the note must not call it converged); null when neither works
+      function refit(fn) {
+        var keep = REML_THR;
+        try { REML_THR = 1e-10; return { fit: fn(std), strict: true }; }
+        catch (e) { REML_THR = keep; try { return { fit: fn(std), strict: false }; } catch (e2) { return null; } }
+        finally { REML_THR = keep; }
+      }
+      var out = { scale: scale, tolerance: REML_UNIT_TOL, thompson: null, trimfill: null, thompsonStrict: null, trimfillStrict: null, thompsonDiffers: false, trimfillDiffers: false, flag: false };
+      if (ts && !ts.refused && isFinite(ts.statistic)) {
+        var ra = refit(fitTS), a = ra && ra.fit;
+        if (a) {
+          out.thompsonStrict = ra.strict;
+          out.thompson = { statistic: a.statistic, p: a.p, tau2: a.tau2 * scale * scale };
+          out.thompsonDiffers = Math.abs(a.statistic - ts.statistic) > REML_UNIT_TOL * Math.max(1, Math.abs(a.statistic)) || Math.abs(a.p - ts.p) > REML_UNIT_TOL;
+        }
+      }
+      if (tf && isFinite(tf.est) && isFinite(tf.se)) {
+        var rb = refit(fitTF), b = rb && rb.fit;
+        if (b) {
+          out.trimfillStrict = rb.strict;
+          out.trimfill = { k0: b.k0, est: b.est * scale, se: b.se * scale, tau2: b.tau2 * scale * scale };
+          out.trimfillDiffers = b.k0 !== tf.k0 || Math.abs(out.trimfill.est - tf.est) > REML_UNIT_TOL * tf.se || Math.abs(out.trimfill.se - tf.se) > REML_UNIT_TOL * tf.se;
+        }
+      }
+      out.flag = out.thompsonDiffers || out.trimfillDiffers;
+      return out;
+    }
+    function sig(x, d) { return isFinite(x) ? String(Number(x.toPrecision(d))) : 'n/a'; }
+    // Plain-text sentence for the page; '' when the table and the standardised refit agree.
+    function remlUnitNote(chk, tf, ts) {
+      if (!chk || !chk.flag) return '';
+      var parts = [], allStrict = true;
+      function how(strict) { // each refit says how it stopped, once any of those shown fell back
+        if (!strict) allStrict = false;
+        return strict ? ' (fitted to convergence)' : ' (default stopping rule; a stricter one did not converge, so this may still stop early)';
+      }
+      var hTS = chk.thompsonDiffers ? how(chk.thompsonStrict) : '', hTF = chk.trimfillDiffers ? how(chk.trimfillStrict) : '';
+      if (chk.thompsonDiffers) parts.push('Thompson-Sharp z = ' + sig(chk.thompson.statistic, 4) + ', p = ' + sig(chk.thompson.p, 4)
+        + (allStrict ? '' : hTS) + ' (table: z = ' + sig(ts.statistic, 4) + ', p = ' + sig(ts.p, 4) + ')');
+      if (chk.trimfillDiffers) parts.push('trim and fill k0 = ' + chk.trimfill.k0 + ', adjusted estimate ' + sig(chk.trimfill.est, 5) + ', SE ' + sig(chk.trimfill.se, 5)
+        + (allStrict ? '' : hTF) + ' (table: k0 = ' + tf.k0 + ', estimate ' + sig(tf.est, 5) + ', SE ' + sig(tf.se, 5) + ')');
+      return 'Unit of the effects: the Thompson-Sharp and trim-and-fill rows estimate \u03C4\u00B2 by REML with metafor\u2019s default stopping rule '
+        + '(stop when \u03C4\u00B2 changes by less than 0.00001, an absolute number), so for effects in small units the search stops early and the '
+        + 'result depends on the unit. The table keeps the value that rule gives. ' + (allStrict ? 'Fitted to convergence' : 'Refitted') + ' on standardised effects (every effect and SE divided by the median SE, '
+        + sig(chk.scale, 4) + ', then scaled back), which does not depend on the unit: ' + parts.join('; ') + '.';
     }
 
     // ---- axis state ----
@@ -1022,6 +1091,8 @@
     function run() {
       _lastResults = null;
       document.getElementById('tf-pi').textContent = '';
+      var unitNote = document.getElementById('reml-unit-note');
+      if (unitNote) { unitNote.textContent = ''; unitNote.hidden = true; }
       try { runAnalysis(); }
       catch (error) {
         var body = document.getElementById('body'), tr = document.createElement('tr'), td = document.createElement('td');
@@ -1096,6 +1167,10 @@
       document.getElementById('tf-pi').textContent = tfPi.piLo != null
         ? 'Trim-and-fill adjusted 95% prediction interval: [' + fmt(tfPi.piLo, 3) + ', ' + fmt(tfPi.piHi, 3) + '] (t, ' + (tfPi.kFit - 1) + ' df; ' + tf.k0 + ' imputed studies included).'
         : '';
+      // Unit check of the two REML rows: a note only when the table and a converged, standardised refit disagree.
+      var unitChk = remlUnitCheck(rows, tf, thompson), unitText = remlUnitNote(unitChk, tf, thompson);
+      var unitEl = document.getElementById('reml-unit-note');
+      if (unitEl) { unitEl.textContent = unitText; unitEl.hidden = !unitText; }
 
       // Vevea-Hedges step-function selection model (publication-bias-adjusted mean).
       var sel = (window.AlmSelModel && rows.length >= 4)
@@ -1140,6 +1215,13 @@
         studies:    rows.map(function (r) { return { te: r.te, se: r.se }; }),
         // [B3/C1] true when k < 10: every verdict above carries the small-sample caution.
         small_k_caution: !!smallK(rows.length),
+      };
+      // Only present when the note is shown, so ordinary exports are unchanged.
+      if (unitChk && unitChk.flag) _lastResults.reml_unit_check = {
+        note: unitText, scale: unitChk.scale, tolerance: unitChk.tolerance,
+        thompson_z: unitChk.thompson ? unitChk.thompson.statistic : null, thompson_p: unitChk.thompson ? unitChk.thompson.p : null,
+        tf_k0: unitChk.trimfill ? unitChk.trimfill.k0 : null, tf_est: unitChk.trimfill ? unitChk.trimfill.est : null, tf_se: unitChk.trimfill ? unitChk.trimfill.se : null,
+        thompson_converged: unitChk.thompsonStrict, tf_converged: unitChk.trimfillStrict,
       };
 
       drawFunnel(rows);
@@ -1278,6 +1360,7 @@
       parseTESE: parseTESE, trimFill: trimFill, trimFillPi: trimFillPi, remlSlopeNeg: remlSlopeNeg, wls: wls,
       parseBinary: parseBinary, binaryStudySet: binaryStudySet, analysisSet: analysisSet, eggerGeneric: eggerGeneric, beggMazumdar: beggMazumdar,
       petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp, equalPrecision: equalPrecision,
+      remlUnitCheck: remlUnitCheck, remlUnitNote: remlUnitNote,
     };
 
     // ---- events ----
