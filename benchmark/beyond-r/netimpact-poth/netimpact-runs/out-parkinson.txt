@@ -1,0 +1,4 @@
+NET k=7 n=5 seratio=0.3821
+NETIMPACT_SECONDS 49.5
+RESULT parkinson common values=70 wrong1e-6=0 maxdiff=0
+RESULT parkinson random values=70 wrong1e-6=0 maxdiff=0

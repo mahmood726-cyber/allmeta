@@ -1,0 +1,4 @@
+NET k=3 n=4 seratio=0.4453
+NETIMPACT_SECONDS 17.2
+RESULT Woods2010 common values=18 wrong1e-6=0 maxdiff=0
+RESULT Woods2010 random values=18 wrong1e-6=0 maxdiff=0

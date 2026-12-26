@@ -539,6 +539,29 @@
       return window.AlmNmaMultiarm.analyse(rows, Object.assign({ randomCi: state.ci || "classic", smallValues: state.dir || "desirable", ref: state.ref || undefined }, tauOptions(state.tau)));
     }
 
+    // How certain is the ranking? POTH (Wigle et al. 2025) from the P-scores, leave-one-out residuals and cumulative POTH.
+    function pothHtml(a, model, smaller, mc, treatments) {
+      const PS = window.AlmPothSubsets, L = model === "re" ? a.random : a.common, names = a.treatments, n = names.length;
+      if (n < 2) return "";
+      const W = PS.pairProbs(L, smaller), sc = PS.scores(W), val = PS.poth(sc);
+      let simPoth = null;
+      if (mc && mc.sucra) simPoth = PS.poth(mc.sucra);
+      const f2 = (v) => v.toFixed(2), low = val < 0.5;
+      const h = ["<div id=\"poth-box\" style=\"margin-top:0.9rem;border-top:1px solid var(--border);padding-top:0.6rem\"><h3 style=\"font-size:0.95rem;margin:0 0 0.3rem\">How certain is this ranking? (POTH)</h3>"];
+      h.push("<p style=\"margin:0.2rem 0\"><strong id=\"poth-val\">POTH = " + f2(val) + "</strong> on a 0 to 1 scale (1: the data separate every treatment; 0: they separate none)" + (simPoth === null ? "" : "; from the simulated SUCRAs it is <span id=\"poth-sim\">" + f2(simPoth) + "</span>") + ".</p>");
+      h.push(low ? "<p id=\"poth-msg\" style=\"margin:0.2rem 0;padding:0.4rem 0.6rem;border-left:3px solid #b8860b;background:rgba(184,134,11,.08);font-size:0.85rem\">POTH is below 0.5: the estimates overlap too much to support an order. Do not describe any treatment as the best; use the estimates and their intervals.</p>"
+        : "<p id=\"poth-msg\" style=\"margin:0.2rem 0;font-size:0.85rem;color:var(--muted)\">POTH is 0.5 or above: the order is reasonably separated overall, but individual neighbours can still overlap. Read it with the league table.</p>");
+      const ord = sc.map((v, i) => i).sort((x, y) => sc[y] - sc[x]), p12 = L.pval[ord[0]][ord[1]];
+      h.push("<p id=\"poth-top\" style=\"margin:0.2rem 0;font-size:0.85rem\">Top-ranked " + escapeXml(names[ord[0]]) + " against second-ranked " + escapeXml(names[ord[1]]) + ": " + (p12 < 0.05 ? "the estimates differ at the 5% level" : "<strong>not distinguishable at the 5% level</strong>") + " (p = " + (p12 < 0.001 ? "<0.001" : p12.toFixed(3)) + "). A high POTH does not by itself make the first place secure.</p>");
+      if (n >= 3) {
+        const loo = PS.leaveOneOut(W), cum = PS.cumulative(W);
+        h.push("<table class=\"het\" id=\"poth-loo\"><thead><tr><th scope=\"col\">Treatment</th><th scope=\"col\">P-score</th><th scope=\"col\">POTH without it</th><th scope=\"col\">Effect on certainty</th></tr></thead><tbody>" +
+          sc.map((s, i) => ({ i, s })).sort((x, y) => y.s - x.s).map(o => "<tr><td>" + escapeXml(names[o.i]) + "</td><td>" + f2(o.s) + "</td><td>" + f2(loo[o.i].pothWithout) + "</td><td>" + (loo[o.i].residual >= 0 ? "+" : "") + loo[o.i].residual.toFixed(2) + (loo[o.i].residual > 0.005 ? " raises it" : loo[o.i].residual < -0.005 ? " lowers it" : "") + "</td></tr>").join("") + "</tbody></table>");
+        h.push("<p id=\"poth-cum\" style=\"margin:0.3rem 0;font-size:0.82rem\">POTH of the best k treatments: " + cum.map(c => "k = " + c.k + ": " + f2(c.cpoth)).join("; ") + ".</p>");
+      }
+      h.push("<p style=\"color:var(--muted);font-size:0.75rem;margin:0.3rem 0 0\">POTH = 12(n-1)/(n+1) x the mean squared distance of the P-scores from 0.5 (Wigle et al., Stat Med 2025). It describes how well the data separate the treatments, not how large the differences are. Subset values use P-scores recomputed among the listed treatments only; a negative effect means the treatment overlaps its neighbours.</p></div>");
+      return h.join("");
+    }
     // MC SUCRA: sample d from MVN(estimate, cov), rank each sample, aggregate
     function mcSucra(fit, treatments, nSamples, smallerIsBetter) {
       if (!nSamples) nSamples = 10000;
@@ -744,6 +767,7 @@
           sucraHost.innerHTML = "<div class=\"sucra-row\" style=\"font-size:0.72rem;color:var(--muted)\"><div>Treatment</div><div></div><div class=\"sucra-val\">P-score</div><div class=\"sucra-val\">P(best)</div></div>" +
             ranked.map(p => "<div class=\"sucra-row\"><div>" + escapeXml(p.t) + "</div><div class=\"sucra-bar\"><span style=\"width:" + (p.ps * 100).toFixed(1) + "%\"></span></div><div class=\"sucra-val\">" + (p.ps * 100).toFixed(1) + "%</div><div class=\"sucra-val\">" + (p.pb === null ? "--" : (p.pb * 100).toFixed(1) + "%") + "</div></div>").join("") +
             "<p style=\"color:var(--muted);font-size:0.75rem;margin-top:0.5rem\">P-score (netmeta <code>netrank</code>): the mean certainty that a treatment is better than each of the others, with " + (smaller ? "smaller" : "larger") + " estimates better. P(best): probability of ranking first in 10,000 draws from the estimates (fixed seed). Neither is an effect size — read them with the estimates and their intervals.</p>";
+          if (window.AlmPothSubsets) sucraHost.insertAdjacentHTML("beforeend", pothHtml(a, model, smaller, mc, treatments));
           // league table: row versus column
           const tbl = ["<table class=\"league\"><thead><tr><th></th>"];
           for (const t of treatments) tbl.push("<th>" + escapeXml(t) + "</th>");
@@ -1040,6 +1064,7 @@
 })();
 </script>
 <div id="alm-validate"></div>
+<script src="../shared/poth-subsets.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="../shared/webr-runner.js"></script>
 <script src="validate/adapter.js"></script>

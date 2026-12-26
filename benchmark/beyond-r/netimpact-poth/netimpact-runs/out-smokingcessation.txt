@@ -1,0 +1,4 @@
+NET k=24 n=4 seratio=0.0936
+NETIMPACT_SECONDS 183.1
+RESULT smokingcessation common values=144 wrong1e-6=144 maxdiff=0.8396
+RESULT smokingcessation random values=144 wrong1e-6=0 maxdiff=2.331e-15

@@ -1,0 +1,4 @@
+NET k=11 n=6 seratio=0.4166
+NETIMPACT_SECONDS 106.7
+RESULT Gurusamy2011 common values=165 wrong1e-6=0 maxdiff=0
+RESULT Gurusamy2011 random values=165 wrong1e-6=0 maxdiff=0
