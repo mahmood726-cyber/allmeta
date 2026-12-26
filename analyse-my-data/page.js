@@ -1,13 +1,14 @@
 (function () {
   "use strict";
-  var A = window.AlmAnalyse, EX = window.AlmAnalyseExamples, $ = function (id) { return document.getElementById(id); };
+  var A = window.AlmAnalyse, EX = window.AlmAnalyseExamples, V = window.AlmReviewUI, $ = function (id) { return document.getElementById(id); };
   var BUS_PAGES = { "forest-plot": 1, "funnel-plot": 1, "heterogeneity": 1, "influence": 1, "meta-regression": 1 };
+  var wanted, saved = null; // the effect measure and the plan kept with an outcome that was just opened
   var state = null, gen = 0, planning = false, shown = Object.create(null); // planning: show the plan and no estimate; shown: the data whose results have been on screen, under any effect measure
   var earlier = ""; // the earlier version pasted under "What changed?", kept while the current data are edited
 
   Object.keys(EX).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = EX[k].title; $("example").appendChild(o); });
   var none = document.createElement("option"); none.value = ""; none.textContent = "Choose an example..."; $("example").insertBefore(none, $("example").firstChild); $("example").value = "";
-  $("example").addEventListener("change", function () { if ($("example").value) { $("data").value = EX[$("example").value].text; run(); } });
+  $("example").addEventListener("change", function () { if ($("example").value) { $("data").value = EX[$("example").value].text; V.fresh(true); run(); } });
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function panel(title, step) { var p = el("div", "panel"), h = el("h2"); if (step) h.appendChild(el("span", "step", String(step))); h.appendChild(document.createTextNode(title)); p.appendChild(h); return p; }
@@ -170,6 +171,7 @@
   }
   $("clear").addEventListener("click", function () { papers = Object.create(null); });
 
+  function pairFx(table, det, measure) { return ["dta", "network", "dose-response"].indexOf(det.type) < 0 ? A.toEffects(table, det, { measure: measure }) : null; }
   function run() { planning = false; go(); }
   function plan() { planning = true; go(); }
   function go() {
@@ -177,7 +179,7 @@
     var text = $("data").value, table = A.parseTable(text);
     if (!table.rows.length) { var p0 = panel("Nothing to analyse"); p0.appendChild(msg("warn", (table.notes[0] || "No data.") + " Paste a header row and at least two data rows, or choose an example.")); out.appendChild(p0); return; }
     var det = A.detect(table);
-    setOptions(det, $("opts").hidden ? undefined : $("mbin").value);
+    setOptions(det, $("opts").hidden ? wanted : $("mbin").value); wanted = undefined;
     var measure = $("opts").hidden ? undefined : $("mbin").value;
     // 1 detection
     var p1 = panel("What this looks like", 1), label = { binary: "Binary outcome in two groups (events and totals)", continuous: "Continuous outcome in two groups (mean, SD, n)", "effect-se": "Effect sizes with standard errors", "effect-ci": "Effect sizes with confidence limits", correlation: "Correlations", dta: "Diagnostic test accuracy (2x2 tables)", network: "Network of treatments (one row per study arm)", "dose-response": "Dose-response", proportion: "Single-group proportions" }[det.type] || "Not recognised";
@@ -196,14 +198,16 @@
     if (planning && planned) {
       if (["dta", "network", "dose-response"].indexOf(det.type) < 0) addDataChecks(table, det, A.toEffects(table, det, { measure: measure }), findings, p2);
       state = { type: det.type };
-      var extra = el("div"); // checks that show estimates, so only once the plan has been run
-      var onRun = function (res) {
+      var foot = el("div"), extra = el("div"); // checks that show estimates, so only once the plan has been run
+      var onRun = function (res, plan, all) {
+        var o = V.keep({ text: text, table: table, det: det, fx: pairFx(table, det, res.measure || measure), design: plan.design, plan: window.AlmPlan.save(plan), out: res });
+        foot.textContent = ""; foot.appendChild(V.next(o)); foot.appendChild(V.pack(o, text, all));
         shown[text.trim()] = true; extra.textContent = ""; if (!SRC_ROLES[det.type]) return;
         extra.appendChild(el("p", "hint", "The next two checks use the standard analysis (" + res.name + ", random effects, REML, Hartung-Knapp interval), whatever was chosen in the plan."));
         extra.appendChild(checkFirstPanel(table, det, res.measure)); extra.appendChild(whatChangedPanel(text, res.measure));
       };
-      if (!window.AlmPlanUI.mount(out, { table: table, det: det, measure: measure, seen: !!shown[text.trim()], onRun: onRun })) { var pn = panel("Your analysis plan"); pn.appendChild(msg("warn", "No study in these rows can be used, so there is nothing to plan. See the checks above.")); out.appendChild(pn); }
-      out.appendChild(extra); return;
+      if (!window.AlmPlanUI.mount(out, { table: table, det: det, measure: measure, seen: !!shown[text.trim()], onRun: onRun, planText: saved })) { var pn = panel("Your analysis plan"); pn.appendChild(msg("warn", "No study in these rows can be used, so there is nothing to plan. See the checks above.")); out.appendChild(pn); }
+      out.appendChild(foot); out.appendChild(extra); saved = null; return;
     }
     var fx = null, an = null;
     if (["dta", "network", "dose-response"].indexOf(det.type) < 0) {
@@ -216,16 +220,18 @@
     var p3 = panel("Recommended analysis", 3);
     p3.appendChild(el("p", "big", rec.primary.label)); p3.appendChild(el("p", null, rec.primary.why));
     rec.cautions.forEach(function (c) { p3.appendChild(msg("warn", c)); });
+    var kept = V.keep({ text: text, table: table, det: det, fx: fx, design: window.AlmPlan.design(table, det, measure), result: an && an.shown });
     var links = el("div", "links"); links.appendChild(el("span", "hint", "Open in: "));
     [rec.primary].concat(rec.also).forEach(function (r, i) {
-      var a = el("a", i === 0 ? "btn primary" : "btn", r.label); a.href = "../" + r.page + "/" + (BUS_PAGES[r.page] && fx ? "?fromBus=1" : ""); a.title = r.why; a.target = "_blank"; a.rel = "noopener";
+      var a = el("a", i === 0 ? "btn primary" : "btn", r.label); var mine = kept && !BUS_PAGES[r.page] && window.AlmReview.fill(r.page, kept);
+      a.href = "../" + r.page + "/" + (BUS_PAGES[r.page] && fx ? "?fromBus=1" : mine ? "?review=" + encodeURIComponent(kept.id) : ""); a.title = r.why; a.target = "_blank"; a.rel = "noopener";
       a.addEventListener("click", function () { if (BUS_PAGES[r.page] && fx && ["correlation", "proportion"].indexOf(det.type) < 0 && window.MaStudies) window.MaStudies.write(A.busStudies(fx)); });
       links.appendChild(a);
     });
     p3.appendChild(links);
-    p3.appendChild(el("p", "hint", "Pages marked with your data (forest plot, heterogeneity, funnel, influence, meta-regression) open with your studies already loaded; the others open empty and need the data entered there."));
+    p3.appendChild(el("p", "hint", rec.primary.page === "nma" || rec.primary.page === "dose-response-ma" ? "These pages open with their own example; enter your data there." : "These pages open with your studies already loaded."));
     out.appendChild(p3);
-    if (!an) { state = { type: det.type }; return; }
+    if (!an) { out.appendChild(V.next(kept)); state = { type: det.type }; return; }
     shown[text.trim()] = true;
     state = { type: det.type, measure: fx.measure, table: table, det: det, fx: fx, an: an };
     // 4 results
@@ -257,7 +263,7 @@
     var bun = el("button", null, "Download reproducibility bundle (.zip)"); bun.id = "bundle-dl";
     [dl, cp, chk, bun].forEach(function (b) { b.type = "button"; row.appendChild(b); }); p7.appendChild(row);
     var st = el("div", "hint"); st.id = "rcheck-status"; st.setAttribute("role", "status"); var ro = el("pre"); ro.id = "rcheck-out"; ro.hidden = true; ro.tabIndex = 0; ro.setAttribute("aria-label", "R comparison output");
-    p7.appendChild(st); p7.appendChild(ro); out.appendChild(p7);
+    p7.appendChild(st); p7.appendChild(ro); out.appendChild(p7); out.appendChild(V.next(kept));
     if (window.AlmParityBadge) window.AlmParityBadge.attach();
     dl.addEventListener("click", function () { download(script, "analyse-my-data.R"); });
     bun.addEventListener("click", function () {
@@ -299,11 +305,12 @@
     r.readAsArrayBuffer(f);
   });
   $("mbin").addEventListener("change", go);
-  $("clear").addEventListener("click", function () { earlier = ""; $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Plan my analysis.")); $("out").appendChild(p); state = null; gen++; });
-  function readFile(f) { if (!f) return; if (f.size > 5e6) { $("out").textContent = ""; var pp = panel("File too large"); pp.appendChild(msg("err", "The file is larger than 5 MB; paste the study rows instead.")); $("out").appendChild(pp); return; } var r = new FileReader(); r.onload = function () { $("data").value = String(r.result); plan(); }; r.readAsText(f); }
+  $("clear").addEventListener("click", function () { V.fresh(false); earlier = ""; $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Plan my analysis.")); $("out").appendChild(p); state = null; gen++; });
+  function readFile(f) { if (!f) return; if (f.size > 5e6) { $("out").textContent = ""; var pp = panel("File too large"); pp.appendChild(msg("err", "The file is larger than 5 MB; paste the study rows instead.")); $("out").appendChild(pp); return; } var r = new FileReader(); r.onload = function () { $("data").value = String(r.result); V.fresh(false); plan(); }; r.readAsText(f); }
   $("file").addEventListener("change", function () { readFile($("file").files[0]); });
   var d = $("drop"); ["dragenter", "dragover"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.add("over"); }); });
   ["dragleave", "drop"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.remove("over"); }); });
   d.addEventListener("drop", function (e) { readFile(e.dataTransfer && e.dataTransfer.files[0]); });
   $("data").addEventListener("paste", function () { setTimeout(plan, 50); });
+  V.start(function (o) { $("data").value = o.text; $("example").value = ""; $("opts").hidden = true; wanted = o.measure; saved = o.plan; plan(); });
 })();

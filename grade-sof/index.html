@@ -922,6 +922,13 @@
       if (r.label) o.outcome = r.label;
       return o;
     }
+    // Opened from the reader's own review: the example outcomes and header must not stand beside their results.
+    function dropExample() {
+      state.outcomes = state.outcomes.filter(o => !EXAMPLE_STATE.outcomes.some(e => ["outcome", "effect", "ciLo", "ciHi", "certainty", "comments"].every(k => (o[k] || "") === (e[k] || ""))));
+      const h = readHeader();
+      for (const k of Object.keys(HEADER_FIELDS)) { if (h[k] === EXAMPLE_STATE[k]) h[k] = ""; state[k] = h[k]; }
+      writeHeader(state);
+    }
     function onLoadPooled() {
       if (!window.MaPooled) { if (window.Toast) Toast.show("Pooled-bus helper not loaded.", "warn"); return; }
       const list = MaPooled.read();
@@ -930,6 +937,7 @@
         return;
       }
       state.outcomes = readOutcomesFromForm();
+      if (/[?&]review=/.test(location.search)) dropExample();
       const incoming = list.map(outcomeFromPooled);
       // Drop a single pristine empty row so the first load fills cleanly.
       if (state.outcomes.length === 1 && !state.outcomes[0].outcome && !state.outcomes[0].effect) {
@@ -1080,5 +1088,6 @@
   </script>
   <script src="../shared/toast.js" defer></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
+<script src="../shared/review-path.js" data-page="grade-sof"></script>
 </body>
 </html>

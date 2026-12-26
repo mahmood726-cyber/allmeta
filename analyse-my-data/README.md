@@ -27,7 +27,7 @@ Paste text from a study's paper and `shared/source-check.js` shows, for each num
 - Real R: on the built-in examples the in-browser R check (WebR, metafor 4.8-0) returned MATCH 5/5 for binary (BCG), continuous, HR with CI, correlation and proportion. Tolerance 1e-5 (1e-3 for I-squared); R is run with `control = list(threshold = 1e-8)` because metafor's default REML stopping rule leaves differences of about 1e-6 on low-heterogeneity data.
 
 ## Limits (v1)
-- Diagnostic, network and dose-response data are recognised and checked only lightly, then routed by "Analyse"; "Plan my analysis" pools them here. The other pages do not yet receive the data automatically (only forest plot, heterogeneity, funnel, influence and meta-regression read the study bus).
+- Diagnostic, network and dose-response data are recognised and checked only lightly, then routed by "Analyse"; "Plan my analysis" pools them here. See "Your review" below for which other pages receive the data.
 - Column recognition is by header name; unusual names fall through to "not recognised" and the page says what it expected.
 - Only CSV/TSV/pasted text; no RevMan or Excel file import yet.
 - Interpretation text is rule-based wording, not a substitute for judgement; it never claims causation.
@@ -41,3 +41,14 @@ What a pass means: the files are unchanged since written and this code reproduce
 
 ## What changed since an earlier version?
 Paste the earlier version of the same table. `shared/what-changed.js` matches studies by name, lists what was added, removed or corrected (naming the cells), and shares the move in the pooled estimate, both confidence limits and tau-squared out between the changes so that the shares add up exactly. If the conclusion changed, it names the smallest set of changes that is enough on its own. Checked against metafor by brute force in `validation/what-changed/`. A renamed study counts as removed plus added.
+
+## Your review: one path, and every separate page
+
+- Each outcome you run is kept in this browser (`localStorage` key `alm-review-v1`): the pasted table, its name, the plan and the main result. Several outcomes make a review. Nothing is sent anywhere. Remove deletes an outcome.
+- After a run, "Go further on a separate page" lists the pages that suit the data. A link such as `../heterogeneity/?review=<id>` makes that page fill its own boxes and run its own calculation; a bar at the top says what was loaded and leads back. Opened by its plain address, a page is what it always was.
+- The pages keep their own engines and their own checks against R. Where a page uses another method or another estimator than the plan, its bar says so.
+- Pages about small-study effects are listed from 10 studies.
+- "Download everything (.zip)" holds the data, the plan (loadable again), all figures as SVG and PNG, methods and results in words, an HTML report and the R script, plus the R comparison if it was run.
+- Not yet connected: network and dose-response pages, risk of bias and certainty coming back into the report, search and screening.
+
+Code: `shared/review-path.js` (store, list of pages, filling a page), `shared/plan-package.js` (the zip), `analyse-my-data/review.js` (the panels). To connect another page, add one entry to `PAGES` and the script tag to that page.
