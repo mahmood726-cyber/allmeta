@@ -159,8 +159,8 @@ From:     nmathresh 0.1.6 (GPL-3)
 Licence:  GNU General Public License, version 3 (GPL-3.0-only)
 
 ----------------------------------------------------------------------------
-File:     HTA/src/engine/guyotIPD.js
-Ported:   preprocess() and getIPD()
+File:     hub/shared/tests/unit/hta-guyot-ipd-r-validation.R
+Ported:   preprocess() and getIPD() (test script, not part of a page)
 From:     IPDfromKM 0.1.10 (GPL-2 only)
 Licence:  GNU General Public License, version 2 (GPL-2.0-only)
 
@@ -374,8 +374,6 @@ Open questions on the ported code
 
 - shared/dose-response.js combines code from dosresmeta (GPL-2 only) and mixmeta
   (GPL-3 or later). Those two licences cannot both be met in one file.
-- HTA/index.html loads HTA/src/engine/guyotIPD.js (GPL-2.0-only) together with
-  nmaThreshold.js and markov.js (GPL-3.0-only).
 
 ----------------------------------------------------------------------------
 Ported code under permissive licences
@@ -410,6 +408,10 @@ nma/netmetabin-panel.js and nma/netposet-panel.js (netmeta),
 heterogeneity/tau2-more-panel.js and effect-size-converter/es-plus.js (metafor),
 dta-sroc/phm-panel.js (mada), proportion-ma/glmm-browser.js and
 rare-events-glmm/umrs.js (metafor, lme4).
+HTA/src/engine/guyotIPD.js (IPDfromKM) was a port of the package until 26
+December 2026. It was then written again from the equations of Guyot et al. 2012
+(BMC Medical Research Methodology 12:9), by an author who had read the port, and
+it keeps the package's rule for the last interval. It returns the same patients.
 
 ----------------------------------------------------------------------------
 Third-party material (keeps its own licence; not covered by allmeta's MIT licence)

@@ -8,6 +8,7 @@ file and CITATION.cff must point to the exception instead of saying "MIT" alone.
 A file whose own text says it is a port of an R package must carry such a header
 (test_files_that_say_they_port_an_r_package_declare_a_licence).
 """
+import posixpath
 import re
 import subprocess
 from pathlib import Path
@@ -40,16 +41,22 @@ def test_km_guyot_port_is_the_known_gpl_file():
     assert found.get("shared/km-guyot-v1.js") == "GPL-2.0-only"
 
 
-def test_rve_meta_loads_no_gpl3_code_next_to_the_gpl2_engine():
-    # shared/rve.js follows robumeta (GPL-2 only), so no other script of the page may be GPL-3.
-    # shared/rve-eigen.js embedded webR's GPL-3 LAPACK build until 26 December 2026.
+def test_no_page_combines_gpl2_only_with_gpl3():
+    # The two licences cannot both be met by one program, and a page with its scripts is one program.
     found = _non_mit_spdx_files()
-    assert found["shared/rve.js"] == "GPL-2.0-only"
-    assert found["shared/rve-eigen.js"] == "BSD-3-Clause"
-    page = (ROOT / "rve-meta" / "index.html").read_text(encoding="utf-8")
-    for src in re.findall(r'<script[^>]*\ssrc="([^"]+)"', page):
-        rel = (ROOT / "rve-meta" / src).resolve().relative_to(ROOT).as_posix()
-        assert not found.get(rel, "MIT").startswith("GPL-3"), rel
+    assert found["shared/rve.js"] == "GPL-2.0-only"  # rve-meta: its eigen kernel was webR's GPL-3 build
+    pages = subprocess.run(["git", "ls-files", "-z", "*.html"], cwd=ROOT, capture_output=True, text=True,
+                           check=True).stdout.split("\0")
+    for page in pages:
+        if not page or page.startswith(SKIP_DIRS):
+            continue
+        html = (ROOT / page).read_text(encoding="utf-8", errors="replace")
+        parts = [page] + [posixpath.normpath(posixpath.join(posixpath.dirname(page), src))
+                          for src in re.findall(r'<script[^>]*\ssrc="([^"?#]+)', html)]
+        used = {p: found[p] for p in parts if p in found}
+        gpl2 = [p for p, spdx in used.items() if spdx == "GPL-2.0-only"]
+        gpl3 = [p for p, spdx in used.items() if spdx.startswith("GPL-3")]
+        assert not (gpl2 and gpl3), f"{page} loads {gpl2} (GPL-2 only) with {gpl3} (GPL-3)"
 
 
 def test_readme_does_not_claim_every_other_file_is_mit():

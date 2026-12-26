@@ -1,7 +1,3 @@
-/* SPDX-License-Identifier: GPL-2.0-only
- * Ported in part or in full from: IPDfromKM 0.1.10 (GPL-2 only).
- * Not covered by allmeta's MIT licence. Details: NOTICE.
- */
 /**
  * Guyot IPD Reconstruction Engine
  *
@@ -18,7 +14,9 @@
  * - Guyot P, Ades AE, Ouwens MJNM, Welton NJ (2012)
  *   "Enhanced secondary analysis of survival data: reconstructing the data
  *   from published Kaplan-Meier survival curves."
- *   BMC Medical Research Methodology, 12:9.
+ *   BMC Medical Research Methodology, 12:9. https://doi.org/10.1186/1471-2288-12-9
+ *
+ * The reconstruction is written from the equations of that paper (numbers in the comments below).
  */
 
 'use strict';
@@ -98,9 +96,8 @@ class GuyotIPDEngine {
             km.unshift({ time: 0, survival: 1.0 });
         }
 
-        // Guyot et al. (2012), as implemented in IPDfromKM::getIPD. The result is deterministic: the seed is
-        // accepted for compatibility and no longer used.
-        const ipd = this._guyot(km, nRisk, totalN, arm);
+        // The result is deterministic: the seed is accepted for compatibility and not used.
+        const ipd = this._patients(this._solveSegments(this._readCurve(km), nRisk, totalN), arm);
 
         // Reconstruct KM from IPD for validation
         const reconstructedKM = this._kaplanMeierFromIPD(ipd);
@@ -123,122 +120,120 @@ class GuyotIPDEngine {
     }
 
     /**
-     * The Guyot et al. (2012) algorithm, following IPDfromKM 0.1.10 (preprocess without its outlier filter,
-     * then getIPD) line by line. Arrays are 1-based to mirror the R source.
-     *
-     * For each interval between two numbers-at-risk, the number censored is adjusted until the reconstructed
-     * number at risk at the start of the next interval equals the published one; events at each curve point
-     * are d = round(n * (1 - S / S_last)); censoring times are spread evenly over the interval.
-     * (What stood here took events = round(n_at_risk * (1 - S_end / S_start)) with the number at risk
-     * interpolated linearly, without the adjustment loop: it was not Guyot's algorithm.)
+     * Digitised curve -> points {t, s}. Survival never rises, and a vertical drop read more than once is
+     * kept as its top and its bottom. The curve starts at (0, 1), the paper's convention for the first point.
      */
-    _guyot(km, nRisk, totalN, arm) {
-        // R's round(): halves go to the even integer
-        const rnd = x => { const f = Math.floor(x), d = x - f; return d < 0.5 ? f : (d > 0.5 ? f + 1 : (f % 2 === 0 ? f : f + 1)); };
-        // --- preprocess
-        const pts = km.map(p => ({ t: p.time, s: p.survival })).sort((a, b) => a.t - b.t);
-        for (let i = 1; i < pts.length; i++) if (pts[i].s > pts[i - 1].s) pts[i].s = pts[i - 1].s;
-        const TT = [undefined], SS = [undefined];
-        for (let i = 0; i < pts.length;) {
-            let j = i, hi = -Infinity, lo = Infinity;
-            while (j < pts.length && pts[j].t === pts[i].t) { hi = Math.max(hi, pts[j].s); lo = Math.min(lo, pts[j].s); j++; }
-            for (const sv of (hi === lo ? [hi] : [hi, lo])) {
-                if (sv >= 0 && sv <= 1 && pts[i].t >= 0) { TT.push(pts[i].t); SS.push(sv); }
-            }
-            i = j;
+    _readCurve(km) {
+        const byTime = new Map();
+        let s = Infinity;
+        for (const p of km) {
+            s = Math.min(s, p.survival);
+            if (p.time < 0 || s < 0 || s > 1) continue;
+            const drop = byTime.get(p.time);
+            if (drop) drop.bottom = s; else byTime.set(p.time, { top: s, bottom: s });
         }
-        if (TT.length === 1 || TT[1] !== 0 || SS[1] !== 1) { TT.splice(1, 0, 0); SS.splice(1, 0, 1); }
-        const total = TT.length - 1;
-        let trisk = [0], nrisk = [totalN];
-        if (nRisk && nRisk.length > 0) {
-            const sorted = [...nRisk].sort((a, b) => a.time - b.time);
-            trisk = sorted.map(r => r.time); nrisk = sorted.map(r => r.nRisk);
-            if (trisk[0] > 0) { trisk.unshift(0); nrisk.unshift(totalN); }
-            let nint = nrisk.length;
-            while (nint > 1 && nrisk[nint - 1] === 0 && nrisk[nint - 2] === 0) nint--;
-            trisk = trisk.slice(0, nint); nrisk = nrisk.slice(0, nint);
+        const points = [];
+        for (const [t, { top, bottom }] of byTime) {
+            points.push({ t, s: top });
+            if (bottom < top) points.push({ t, s: bottom });
         }
-        const lower = [undefined], upper = [undefined], tRisk = [undefined], nR = [undefined];
-        let prevIv = -1;
-        for (let k = 1; k <= total; k++) {
-            let iv = 0;
-            for (let i = 1; i < trisk.length; i++) if (TT[k] >= trisk[i]) iv = i;
-            if (iv !== prevIv) { lower.push(k); upper.push(k); tRisk.push(trisk[iv]); nR.push(nrisk[iv]); prevIv = iv; }
-            else upper[upper.length - 1] = k;
+        if (!points.length || points[0].t !== 0 || points[0].s !== 1) points.unshift({ t: 0, s: 1 });
+        return points;
+    }
+
+    /** The curve cut at the times of the numbers at risk: [{start, atRisk, points}], empty parts left out. */
+    _segments(points, nRisk, totalN) {
+        const table = [...(nRisk || [])].sort((a, b) => a.time - b.time).map(r => ({ start: r.time, atRisk: r.nRisk, points: [] }));
+        if (!table.length || table[0].start > 0) table.unshift({ start: 0, atRisk: totalN, points: [] });
+        while (table.length > 1 && table[table.length - 1].atRisk === 0 && table[table.length - 2].atRisk === 0) table.pop();
+        for (const p of points) {
+            let k = table.length - 1;
+            while (k > 0 && p.t < table[k].start) k--;
+            table[k].points.push(p);
         }
-        const ninterval = lower.length - 1;
-        const endpts = Math.max(...tRisk.slice(1)) < Math.max(...trisk) ? Math.min(...nrisk) : null;
-        // --- getIPD
-        const ncensor = new Array(ninterval + 1).fill(0), lasti = new Array(ninterval + 1).fill(1);
-        const cen = new Array(total + 2).fill(0), nhat = new Array(total + 2).fill(nR[1] + 1);
-        const d = new Array(total + 2).fill(0), KMhat = new Array(total + 2).fill(1);
-        const estCen = (ncen, i) => {
-            const k = upper[i] - lower[i] + 1;
-            const out = new Array(k).fill(0);
-            if (ncen > 0) {
-                const count = Math.max(1, Math.floor(ncen));
-                const ct = [];
-                for (let j = 1; j <= count; j++) ct.push(TT[lower[i]] + j * (TT[upper[i]] - TT[lower[i]]) / (ncen + 1));
-                let m = 0;
-                for (let j = lower[i]; j <= upper[i]; j++) {
-                    out[m++] = ct.filter(c => TT[j] <= c && (j === total || c < TT[j + 1])).length;
+        // Patients known to be at risk after the last point of the curve cannot have been censored before it.
+        const beyond = table[table.length - 1].points.length ? 0 : Math.min(...table.map(r => r.atRisk));
+        return { segments: table.filter(r => r.points.length), beyond };
+    }
+
+    /** Steps 2 and 3: censoring times spread evenly (eq. 4, 5), then events and numbers at risk (eq. 6, 7). */
+    _walk(points, after, atRisk, fitted, censored, first) {
+        const from = points[0].t, width = points[points.length - 1].t - from;
+        const times = [];
+        if (censored > 0) for (let c = 1; c === 1 || c <= censored; c++) times.push(from + c * width / (censored + 1));
+        const rows = [];
+        let n = atRisk, used = 0;
+        points.forEach((p, i) => {
+            const until = i + 1 < points.length ? points[i + 1].t : after;
+            const before = used;
+            while (used < times.length && times[used] < until) used++;
+            let lost = used - before;
+            const events = first && i === 0 || fitted === 0 ? 0 : Math.max(0, this._roundHalfEven(n * (1 - p.s / fitted)));
+            if (events) fitted *= 1 - events / n;
+            const left = n - events - lost;
+            rows.push({ t: p.t, events, lost: left < 0 ? n - events : lost });
+            n = Math.max(0, left);
+        });
+        return { rows, left: n, fitted, censored: times.length };
+    }
+
+    /** Steps 1 to 6 for every segment; returns the points with their events and censored, and who is left. */
+    _solveSegments(points, nRisk, totalN) {
+        const { segments, beyond } = this._segments(points, nRisk, totalN);
+        const rows = [], censoredSoFar = [];
+        let n = segments[0].atRisk, fitted = 1, left = n;
+        segments.forEach((seg, i) => {
+            const next = segments[i + 1], walk = c => this._walk(seg.points, next ? next.points[0].t : Infinity, n, fitted, c, i === 0);
+            let result;
+            if (next) {
+                // Step 1 (eq. 3): censored = expected at risk without censoring - published at risk.
+                const s0 = seg.points[0].s;
+                let censored = this._roundHalfEven((s0 > 0 ? n * next.points[0].s / s0 : 0) - next.atRisk);
+                // Step 4 (eq. 8): correct the number censored until the published number at risk is met, or
+                // until no censoring, or no survivor beyond the published number, is left to correct with.
+                for (let round = 0; round < 10000; round++) {
+                    result = walk(censored);
+                    const excess = result.left - next.atRisk;
+                    censored = result.censored + excess;
+                    if (excess === 0 || (excess > 0 ? censored > n - next.atRisk : censored <= 0)) break;
                 }
-            }
-            return [out, out.reduce((a, b) => a + b, 0)];
-        };
-        const sweep = (i, las, lastInterval) => {
-            for (let k = lower[i]; k <= upper[i]; k++) {
-                if (k === 1) { d[k] = 0; KMhat[k] = 1; }
-                else {
-                    d[k] = KMhat[las] !== 0 ? rnd(nhat[k] * (1 - SS[k] / KMhat[las])) : 0;
-                    KMhat[k] = KMhat[las] * (1 - d[k] / nhat[k]);
+                censoredSoFar.push(censored);
+            } else {
+                // Step 6: the earlier censoring rate goes on, up to the number still at risk. The rate is the
+                // mean of the earlier segments per length of the last one, the choice of R IPDfromKM (the paper
+                // takes the total over all elapsed time). Without numbers at risk nobody is censored ("neither" case).
+                let censored = 0;
+                if (i > 0) {
+                    const mean = censoredSoFar.reduce((a, c) => a + c / i, 0);
+                    const end = seg.points[seg.points.length - 1].t;
+                    censored = Math.min(mean * (end - seg.start) / (seg.start - segments[i - 1].start), n - beyond);
                 }
-                nhat[k + 1] = nhat[k] - d[k] - cen[k];
-                if (nhat[k + 1] < 0) { nhat[k + 1] = 0; if (lastInterval) cen[k] = nhat[k] - d[k]; }
-                if (d[k] !== 0) las = k;
+                result = walk(censored);
             }
-            return las;
-        };
-        let las = 1;
-        for (let i = 1; i < ninterval; i++) {
-            ncensor[i] = rnd(nR[i] * SS[lower[i + 1]] / SS[lower[i]] - nR[i + 1]);
-            let guard = 0;
-            while (((nhat[lower[i + 1]] > nR[i + 1] && ncensor[i] < nR[i] - nR[i + 1] + 1) ||
-                    (nhat[lower[i + 1]] < nR[i + 1] && ncensor[i] > 0)) && guard++ < 10000) {
-                const ec = estCen(ncensor[i], i);
-                for (let k = lower[i]; k <= upper[i]; k++) cen[k] = ec[0][k - lower[i]];
-                ncensor[i] = ec[1];
-                nhat[lower[i]] = nR[i];
-                las = sweep(i, lasti[i], false);
-                ncensor[i] += nhat[lower[i + 1]] - nR[i + 1];
-            }
-            nR[i + 1] = nhat[lower[i + 1]];
-            lasti[i + 1] = las;
-        }
-        if (ninterval > 1) {
-            let meanC = 0;
-            for (let i = 1; i < ninterval; i++) meanC += ncensor[i] / (ninterval - 1);
-            ncensor[ninterval] = Math.min(
-                meanC * (TT[total] - tRisk[ninterval]) / (tRisk[ninterval] - tRisk[ninterval - 1]),
-                nR[ninterval] - (endpts === null ? 0 : endpts));
-        }
-        {
-            const ec = estCen(ncensor[ninterval], ninterval);
-            for (let k = lower[ninterval]; k <= upper[ninterval]; k++) cen[k] = ec[0][k - lower[ninterval]];
-            nhat[lower[ninterval]] = nR[ninterval];
-            sweep(ninterval, lasti[ninterval], true);
-        }
-        // --- one row per patient: events at the curve point, censored half-way to the next point
-        const ipd = [];
-        for (let i = 1; i <= total; i++) {
-            for (let e = 0; e < d[i]; e++) ipd.push({ id: 0, time: TT[i], event: 1, arm });
-            const tc = i < total ? (TT[i] + TT[i + 1]) / 2 : TT[i];
-            for (let c = 0; c < cen[i]; c++) ipd.push({ id: 0, time: tc, event: 0, arm });
-        }
-        for (let c = 0; c < nhat[total + 1]; c++) ipd.push({ id: 0, time: TT[total], event: 0, arm });
+            rows.push(...result.rows);
+            fitted = result.fitted;
+            n = left = result.left;
+        });
+        return { rows, left };
+    }
+
+    /** One record per patient: events at the curve point, censoring half-way to the next point, the rest at the end. */
+    _patients({ rows, left }, arm) {
+        const ipd = [], add = (count, time, event) => { for (let i = 0; i < count; i++) ipd.push({ id: 0, time, event, arm }); };
+        rows.forEach((r, i) => {
+            add(r.events, r.t, 1);
+            add(r.lost, i + 1 < rows.length ? (r.t + rows[i + 1].t) / 2 : r.t, 0);
+        });
+        add(left, rows[rows.length - 1].t, 0);
         ipd.sort((a, b) => a.time - b.time || b.event - a.event);
         ipd.forEach((p, i) => { p.id = i + 1; });
         return ipd;
+    }
+
+    /** Nearest integer, halves to the even one, as R's round(). */
+    _roundHalfEven(x) {
+        const r = Math.round(x);
+        return r - x === 0.5 && r % 2 !== 0 ? r - 1 : r;
     }
 
     // ─── KM from IPD ───────────────────────────────────────────────────

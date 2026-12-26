@@ -140,6 +140,5 @@ MIT, except the files listed in the repository's [`NOTICE`](../NOTICE). In this 
 ports of GPL-licensed R packages:
 
 - `src/engine/nmaThreshold.js`: GPL-3.0-only (nmathresh 0.1.6)
-- `src/engine/guyotIPD.js`: GPL-2.0-only (IPDfromKM 0.1.10)
 - `src/engine/markov.js`: GPL-3.0-only (dampack 1.0.x)
 - `src/engine/editorialRevisions.js`: GPL-2.0-or-later (metafor 4.8-0)
