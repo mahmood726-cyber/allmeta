@@ -174,7 +174,7 @@
 
   function csv() {
     if (!state || state.key !== inputKey()) return null;
-    const q = (v) => { let t = String(v); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, d = state.data, r = state.fit, t = state.two;
+    const q = (v) => { let t = String(v); if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === '-' && isNaN(Number(t)))) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, d = state.data, r = state.fit, t = state.two;
     const n = (x) => (x === undefined || x === null || Number.isNaN(x) ? '' : x === Infinity ? 'Inf' : x === -Infinity ? '-Inf' : String(x));
     const lines = ['method,quantity,estimate,se,lower,upper,statistic,p,note'];
     lines.push(['maximum likelihood (Wald)', 'effect', n(r.est), n(r.se), n(r.waldLower), n(r.waldUpper), n(r.zWald), n(r.pWald), q(r17(100 * r.level) + '% interval')].join(','));

@@ -548,7 +548,8 @@
   function csvCell(v) {
     if (v === null || v === undefined) return 'NA';
     if (typeof v === 'number') return Number.isFinite(v) ? String(v) : (Number.isNaN(v) ? 'NaN' : String(v));
-    const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    let s = String(v); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s;
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   function toCSV(res) {
     const r = res.fit, df = r.ddf === null ? 'NA' : r.ddf;

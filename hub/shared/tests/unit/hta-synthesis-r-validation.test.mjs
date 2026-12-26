@@ -127,7 +127,9 @@ test('influence diagnostics equal metafor influence(): Cook\'s distance, DFFITS,
 test('fixed-effect network meta-analysis equals netmeta: effects, SEs, Q, every pairwise contrast, P-scores', async () => {
   const T = tracker();
   for (const c of fx.network) {
-    const e = new NetworkMetaAnalysis({ method: 'frequentist', model: 'fixed', referenceArm: null });
+    // The reference the R fixture was fitted with is given by name. ("Auto" used to pick it by row position among
+    // equally connected treatments; it is now picked by label - hta-nma-auto-reference-row-order.test.mjs.)
+    const e = new NetworkMetaAnalysis({ method: 'frequentist', model: 'fixed', referenceArm: c.reference });
     e.setData(c.rows, c.type);
     const r = await e.run();
     assert.equal(r.reference, c.reference, `${c.id} reference`);

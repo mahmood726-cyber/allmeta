@@ -26,5 +26,7 @@ licensed under the GNU General Public License, version 2 (GPL-2.0-only), as a
 translation of the R package IPDfromKM. Its licence text is
 shared/LICENSE-GPL-2.0-km-guyot. Nor does it cover shared/rve-eigen.js, which
 embeds webR's BLAS/LAPACK binaries and is GPL-3.0 as webR distributes them
-(see shared/numerics/LICENSES-rve-eigen.md), or third-party material (bundled libraries, fonts, the R runtime in
+(see shared/numerics/LICENSES-rve-eigen.md), the other files that NOTICE lists as
+ported from GPL-licensed R packages (their first lines name the licence; texts in
+LICENSES/), or third-party material (bundled libraries, fonts, the R runtime in
 r-shiny/shinylive/ and benchmark datasets), which keeps its own licence. See NOTICE for details.

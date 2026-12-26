@@ -147,6 +147,46 @@ test('downloads: CSV, R script and JSON carry the numbers on screen', async ({ p
   expect(JSON.parse(json).result.estimate).toBe(f.estimate);
 });
 
+// A single rate has no null value: z = log(rate) / SE tests "rate = 1 per unit of person-time", which changes with the
+// unit the person-time was entered in (R package meta, register rows 17-18, reports such p-values for single-group
+// GLMMs when no null value was given). The table leaves the cell empty; the downloads must not carry the p-value either.
+test('single rates: no p-value against an unstated null in the table, the CSV or the JSON', async ({ page }) => {
+  await open(page);
+  const grab = async id => { const [d] = await Promise.all([page.waitForEvent('download'), page.locator(id).click()]); return [d.suggestedFilename(), readFileSync(await d.path(), 'utf8')]; };
+  const fitAs = async (text) => {
+    await page.locator('#f-kind').selectOption('single');
+    await page.locator('#f-data').fill(text);
+    await page.locator('#btn-run').click();
+    await expect(page.locator('#tbl-main')).toContainText('Rate per');
+    const csv = (await grab('#btn-csv'))[1].trim().split('\r\n'), json = JSON.parse((await grab('#btn-json'))[1]);
+    return { csv, json, main: await page.locator('#tbl-main tbody tr').nth(0).locator('td').allTextContents() };
+  };
+  const years = await fitAs('study,events,person_time\nS1,4,110\nS2,0,95\nS3,12,300\nS4,7,210\nS5,30,500');
+  const months = await fitAs('study,events,person_time\nS1,4,1320\nS2,0,1140\nS3,12,3600\nS4,7,2520\nS5,30,6000');   // the same follow-up in months
+  for (const r of [years, months]) {
+    expect(r.main[r.main.length - 1]).toBe('');                                           // table: empty p-value cell
+    for (const name of ['random effects', 'common effect']) {
+      const cells = r.csv.find(l => l.startsWith('pooled,' + name + ',')).split(',');
+      expect(Number.isFinite(Number(cells[2]))).toBe(true);
+      expect(cells[6]).toBe('');                                                          // CSV: no p-value
+    }
+    expect(r.json.result.p).toBeNull(); expect(r.json.result.statistic).toBeNull();
+    expect(r.json.result.common.p).toBeNull();
+    expect(r.json.note).toContain('no p-value');
+  }
+  // the pooled rate is the same once the unit is allowed for; only the unit-dependent test differed
+  const yr = Number(years.csv.find(l => l.startsWith('pooled,random effects,')).split(',')[2]), mo = Number(months.csv.find(l => l.startsWith('pooled,random effects,')).split(',')[2]);
+  expect(Math.abs(yr - (mo + Math.log(12)))).toBeLessThan(1e-6);
+  // rate ratios keep their p-value (null value: ratio 1)
+  await page.locator('#f-kind').selectOption('ratio');
+  await page.locator('#f-data').fill('study,events_1,time_1,events_2,time_2\nA,4,110,9,115\nB,12,300,15,290\nC,30,500,41,480');
+  await page.locator('#btn-run').click();
+  await expect(page.locator('#tbl-main')).toContainText('Incidence rate ratio');
+  const f = await state(page), cells = (await grab('#btn-csv'))[1].trim().split('\r\n').find(l => l.startsWith('pooled,random effects,')).split(',');
+  expect(Number(cells[6])).toBe(f.p);
+  expect(JSON.parse((await grab('#btn-json'))[1]).result.p).toBe(f.p);
+});
+
 test('every control has an accessible name and the plot has a text alternative', async ({ page }) => {
   await open(page);
   const unnamed = await page.evaluate(() => [...document.querySelectorAll('input, select, textarea, button')].filter(el => {

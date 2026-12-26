@@ -15,6 +15,8 @@ Reconstructs individual participant data from published Kaplan-Meier curves usin
   numbers, an at-risk count that is negative, not whole or rising, a cohort of 0, or a reported total of events outside
   0..cohort is refused with a message rather than reconstructed.
 
+- **How accurate it is** (simulation, `benchmark/beyond-r/km-reconstruction/`): the page shows the typical error of the hazard ratio, median and event count for your input regime. With only a starting N and a reported total, the optional *Match the reported total events* makes the event count equal the total (benchmark: error 30 -> 0.3 events); it differs from plain IPDfromKM and the R script then uses the matching `tot.events`.
+
 Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/km-reconstructor/

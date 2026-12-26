@@ -22,7 +22,8 @@ Here the between-agent shrinkage variances are ESTIMATED (NUTS clears the funnel
 
 tau = 2.70 pp (95% CrI 2.14, 3.52). **POTH = 0.850** — allmeta poth.js EXACT.
 
-**Three independent methods agree** (frequentist MC, emcee, NUTS): same top-4 ordering, POTH
+**Three independent methods agree on the top three drugs** (frequentist MC, emcee, NUTS; the order of the first two and the
+fourth place differ), POTH
 0.880 / 0.863 / 0.850. The NUTS fit is the certified primary Bayesian result.
 
 ---
@@ -53,7 +54,7 @@ between-study heterogeneity **tau = 2.97 pp** (95% CrI 2.33, 3.91).
 - **Partial pooling** gives single-trial agents honestly wide CrIs (mazdutide ±5 pp,
   retatrutide ±5 pp) — the frequentist point fit understates their uncertainty.
 - **tau** quantifies between-study heterogeneity (≈3 pp) explicitly.
-- **Independent-method agreement**: same top-4 ordering and POTH (0.863 vs frequentist 0.880)
+- **Independent-method agreement**: same top-3 drugs (not the same order) and similar POTH (0.863 vs frequentist 0.880)
   as the two-stage MC analysis — cross-method triangulation.
 
 ## Convergence — stated plainly (advanced-stats rule: Rhat<1.01)

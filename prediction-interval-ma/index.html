@@ -117,7 +117,7 @@
           <select id="f-sampling"><option value="table" selected>Table of 400 exact quantiles (pimeta default)</option><option value="exact">Exact inversion for every draw (slow)</option></select></div>
         <div class="field check"><input type="checkbox" id="f-also-boot" checked><label for="f-also-boot">Run the bootstrap whatever interval is shown</label></div>
         <div class="field check"><input type="checkbox" id="f-tight"><label for="f-tight">Iterate to convergence (not as pimeta)</label></div>
-        <p class="hint" id="tight-help" style="margin:.1rem 0 .5rem">pimeta stops its REML, ML and profile iterations when the change is below 1e-5 and finds the PL and BC limits to about 1e-4. Ticking this uses damped likelihood iterations from two starting values and tighter numerical tolerances. Results may differ substantially from pimeta; leave it off to reproduce pimeta.</p>
+        <p class="hint" id="tight-help" style="margin:.1rem 0 .5rem">pimeta stops its REML, ML and profile iterations when the change is below 1e-5 and finds the PL and BC limits to about 1e-4 (this page solves PL and BC to 1e-10 in unit-free coordinates, so they agree with pimeta to about 1e-4). Ticking this uses damped likelihood iterations from two starting values and tighter numerical tolerances. Results may differ substantially from pimeta; leave it off to reproduce pimeta.</p>
         <div class="field check"><input type="checkbox" id="f-exp"><label for="f-exp">Effects are on a log scale: show exp()</label></div>
       </div>
     </section>

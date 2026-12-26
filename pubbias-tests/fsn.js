@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* pubbias-tests fail-safe N: a port of metafor 4.8-0 fsn() for vectors of effects yi and sampling variances vi.
  *   type "Rosenthal" (pool "stouffer" or "fisher"), "Binomial", "Orwin", "Rosenberg" and "General" (exact = FALSE, test = "z").
  * Every branch follows metafor's code line by line (print(metafor::fsn), metafor:::.fsn.gen, .fsn.fisher, .fsn.scale,

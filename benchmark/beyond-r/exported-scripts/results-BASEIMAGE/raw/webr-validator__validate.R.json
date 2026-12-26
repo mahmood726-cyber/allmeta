@@ -1,0 +1,13 @@
+{
+ "app": "webr-validator",
+ "file": "validate.R",
+ "via": "download",
+ "button": "Export R script",
+ "sha256": "833dfef58262a8dd759a58158e20f640fa21f96a4a2dc7bcee3ae897747ee604",
+ "seconds": 1.6,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "estimate=-0.1996477247\r\nse=0.0427162937\r\nci.lb=-0.2833701219\r\nci.ub=-0.1159253275\r\ntau^2=0.0000000000\r\nI^2=0.0000000000\r\nQE=5.3804486226\r\npi.lb=-0.3006557087\r\npi.ub=-0.0986397407\r\nR: R version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 \r\n",
+ "stderr": "Loading required package: Matrix\r\nLoading required package: metadat\r\nLoading required package: numDeriv\r\n\r\nLoading the 'metafor' package (version 5.2-1). For an\r\nintroduction to the package please type: help(metafor)\r\n\r\nWarning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}

@@ -7826,7 +7826,8 @@ const BeyondR40 = {
 
         const reLL = this._logLikelihood(studies, reResult.estimate, reResult.tau2);
 
-        const nullLL = this._logLikelihood(studies, 0, 0);
+        const nullLL = this._logLikelihood(studies, 0, 0); // No effect with heterogeneity: mean 0, tau2 by maximum likelihood. H0_RE used the tau2 = 0 likelihood, so heterogeneous studies centred on zero could only be explained by an effect.
+        const nullRE = (() => { const self = this, g = (t) => self._logLikelihood(studies, 0, t); let hi = 0, lo = Infinity; studies.forEach((st) => { const v = st.vi ?? (st.se ?? st.sei) ** 2; hi = Math.max(hi, st.yi * st.yi, v); lo = Math.min(lo, v); }); let t = 0; if (hi > 0 && Number.isFinite(lo) && lo > 0) { const a0 = Math.log(lo * 1e-6), b0 = Math.log(4 * hi), n = 200; let bu = a0, bf = -Infinity; for (let j = 0; j <= n; j++) { const u = a0 + (b0 - a0) * j / n, q = g(Math.exp(u)); if (q > bf) { bf = q; bu = u; } } let a = bu - (b0 - a0) / n, b = bu + (b0 - a0) / n; for (let it = 0; it < 80; it++) { const c = a + (b - a) / 3, d = b - (b - a) / 3; if (g(Math.exp(c)) < g(Math.exp(d))) a = c; else b = d; } const tt = Math.exp((a + b) / 2); if (g(tt) > g(0)) t = tt; } return { tau2: t, ll: g(t) }; })();
 
 
 
@@ -7838,7 +7839,7 @@ const BeyondR40 = {
 
             H1_FE: { ll: feLL, params: 1, description: "Effect, Fixed Effect" },
 
-            H0_RE: { ll: nullLL, params: 1, description: "Null, Random Effects" },
+            H0_RE: { ll: nullRE.ll, tau2: nullRE.tau2, params: 1, description: "Null, Random Effects" },
 
             H1_RE: { ll: reLL, params: 2, description: "Effect, Random Effects" }
 
@@ -7890,11 +7891,47 @@ const BeyondR40 = {
 
         // Bayes Factors
 
-        const bf10_fe = Math.exp(-0.5 * (models.H1_FE.bic - models.H0_FE.bic));
+        // On the log scale first: exp() of a large difference is Infinity (or 0), which the result panel
 
-        const bf10_re = Math.exp(-0.5 * (models.H1_RE.bic - models.H0_RE.bic));
+        // (JSON) showed as null. Such a factor is given as a bound, and log10 of every factor is reported.
 
-        const bfRE_FE = Math.exp(-0.5 * (models.H1_RE.bic - models.H1_FE.bic));
+        const lnBF10_fe = -0.5 * (models.H1_FE.bic - models.H0_FE.bic);
+
+        const lnBF10_re = -0.5 * (models.H1_RE.bic - models.H0_RE.bic);
+
+        const lnBFRE_FE = -0.5 * (models.H1_RE.bic - models.H1_FE.bic);
+
+        const bf10_fe = Math.exp(lnBF10_fe);
+
+        const bf10_re = Math.exp(lnBF10_re);
+
+        const bfRE_FE = Math.exp(lnBFRE_FE);
+
+        const bfShown = function(ln) {
+
+            const v = Math.exp(ln);
+
+            if (v === Infinity) return '> ' + Number.MAX_VALUE;
+
+            if (v === 0) return '< ' + Number.MIN_VALUE;
+
+            return v;
+
+        };
+
+        // log10 P(no effect), summed on the log scale, so that a probability of an effect printed as 1 has a stated complement
+
+        const lnW = function(m) { return Math.log(usedPriors.modelPriors[m] ?? 0.25) - 0.5 * (models[m].bic - minBIC); };
+
+        const lnSum = function(keys) {
+
+            const ls = keys.map(lnW), mx = Math.max.apply(null, ls);
+
+            return mx === -Infinity ? -Infinity : mx + Math.log(ls.reduce(function(a, l) { return a + Math.exp(l - mx); }, 0));
+
+        };
+
+        const log10PNoEffect = (lnSum(['H0_FE', 'H0_RE']) - lnSum(Object.keys(models))) / Math.LN10;
 
 
 
@@ -7928,15 +7965,19 @@ const BeyondR40 = {
 
             posteriorProbEffect: pEffect,
 
+            log10PosteriorProbNoEffect: log10PNoEffect,
+
             posteriorProbHeterogeneity: pHeterogeneity,
 
             bayesFactors: {
 
-                bf10_fixedEffect: bf10_fe,
+                bf10_fixedEffect: bfShown(lnBF10_fe),
 
-                bf10_randomEffects: bf10_re,
+                bf10_randomEffects: bfShown(lnBF10_re),
 
-                bfRE_FE: bfRE_FE,
+                bfRE_FE: bfShown(lnBFRE_FE),
+
+                log10: { bf10_fixedEffect: lnBF10_fe / Math.LN10, bf10_randomEffects: lnBF10_re / Math.LN10, bfRE_FE: lnBFRE_FE / Math.LN10 },
 
                 interpretation: {
 
