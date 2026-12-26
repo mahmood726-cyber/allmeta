@@ -1,3 +1,9 @@
+## Directory of this script (Rscript --file=, or source()d); fixtures are read/written here, not at a fixed checkout path.
+.fixture_dir <- local({
+  a <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  f <- if (length(a)) sub("^--file=", "", a[1]) else tryCatch(sys.frame(1)$ofile, error = function(e) NULL)
+  if (is.null(f)) getwd() else dirname(normalizePath(f, winslash = "/"))
+})
 ## metareg-oracle.R — authoritative reference for gosh-metareg's wls().
 ## After the fix the app implements standard meta-regression DL: tau2 from
 ## the MODERATED residual Q with the trace denominator (Cochrane Handbook
@@ -27,7 +33,7 @@ oracle <- list(
                    c(0.08,0.09,0.10,0.08,0.11,0.09,0.10),
                    c(10,20,30,40,50,60,70)))
 writeLines(toJSON(oracle, auto_unbox = TRUE, digits = 12),
-  "C:/Projects/allmeta/gosh-metareg/tests/fixtures/metareg-oracle.json")
+  file.path(.fixture_dir, "metareg-oracle.json"))
 cat("wrote metareg-oracle.json\n")
 cat("lowResid:    tau2=", oracle$lowResid$tau2, " b1=", oracle$lowResid$b1,
     " se=", oracle$lowResid$se_b1, "\n")
