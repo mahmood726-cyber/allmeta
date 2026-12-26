@@ -5140,7 +5140,8 @@ const BeyondR40 = {
 
             const observed = testStudy.yi;
 
-            const predSE = Math.sqrt(trainResult.se * trainResult.se + trainResult.tau2);
+            // The left-out study's observed effect also carries its own sampling variance.
+            const predSE = Math.sqrt(trainResult.se * trainResult.se + trainResult.tau2 + Number(testStudy.vi));
 
 
 
