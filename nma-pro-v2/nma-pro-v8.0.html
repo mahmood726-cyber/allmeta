@@ -6606,7 +6606,7 @@ const networkMeans={age:mean('meanAge'),propMale:mean('propMale')};
 const targets=[{field:'meanAge',label:'mean age',value:targetPopulation.age},{field:'propMale',label:'share of men',value:targetPopulation.propMale}].filter(t=>Number.isFinite(t.value));
 const missing=targets.filter(t=>!studies.some(s=>Number.isFinite(s[t.field])));
 if(!targets.length||missing.length)return refuse(missing.length?'no study reports '+missing.map(t=>t.label).join(' or ')+'.':'enter a target mean age or share of men.');
-const rows=FrequentistNMA.calcEffects(studies,em).filter(s=>Number.isFinite(s.yi)&&s.vi>0&&targets.every(t=>Number.isFinite(s[t.field])));
+const rows=FrequentistNMA.calcEffects(studies,em,AppState.zeroCellCorrection||'haldane').filter(s=>Number.isFinite(s.yi)&&s.vi>0&&targets.every(t=>Number.isFinite(s[t.field])));
 const names=rows.map(s=>String(s.name??'').trim()).filter(Boolean);
 if(new Set(names).size<names.length)return refuse('studies with more than two arms are not supported here.');
 const active=treatments.filter(t=>t!==ref);
@@ -13042,7 +13042,7 @@ const ppMale=parseFloat(prompt('Target population proportion male (0-1):','0.5')
 if(!Number.isFinite(ppAge)&&!Number.isFinite(ppMale)){html='<h4 class="font-semibold mb-2">Population Prediction</h4><p class="text-secondary">No valid population characteristics entered.</p>';break}
 const targetPop={age:Number.isFinite(ppAge)?ppAge:undefined,propMale:Number.isFinite(ppMale)?ppMale:undefined};
 result=PopulationPredictor.predict(AppState.results,AppState.studies,targetPop);
-if(!result||!result.applicable){html='<h4 class="font-semibold mb-2">Population Prediction</h4><p class="text-secondary">'+(result?.message??'Run analysis first.')+'</p>';break}
+if(!result||!result.applicable){html='<h4 class="font-semibold mb-2">Population Prediction</h4><p class="text-secondary">'+Security.escapeHtml(result?.message??'Run analysis first.')+'</p>';break}
 const isRatioPP=['OR','RR','HR'].includes(AppState.effectMeasure??'OR');
 const emPPLabel=AppState.effectMeasure??'OR';
 html='<h4 class="font-semibold mb-2">Predicted Effects for Target Population</h4>';
