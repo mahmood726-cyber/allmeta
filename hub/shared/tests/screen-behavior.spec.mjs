@@ -56,29 +56,25 @@ test.describe('screen', () => {
     expect(c[0].abstract).toBe('Some, abstract');
   });
 
-  test('dedup: auto + manual-preserve', async ({ page }) => {
+  test('dedup: pairs are proposed, nothing is removed, confirmed removals are kept', async ({ page }) => {
     await page.goto(APP_URL);
     await page.waitForFunction(() => window.__almScreenpro, { timeout: 10_000 });
-    const dedup = (recs) => page.evaluate((r) => {
-      window.__almScreenpro.setState({ records: r });
-      return window.__almScreenpro.dedupCount();
-    }, recs => recs);
-
-    // DOI-exact + title-similarity dups
+    // Same DOI and identical title are proposed for review; no record is removed
     let c = await page.evaluate(() => {
       window.__almScreenpro.setState({ records: [
         { id: 'a', title: 'Dapagliflozin in heart failure trial', doi: '10.1/x' },
         { id: 'b', title: 'Totally different aspirin paper', doi: '10.1/x' },
         { id: 'c', title: 'Dapagliflozin in heart failure trial', doi: '' },
       ] });
-      return window.__almScreenpro.dedupCount();
+      return { removed: window.__almScreenpro.dedupCount(), pairs: window.__almScreenpro.suspectedPairs().map(p => p.firstId + p.secondId + ' ' + p.reason) };
     });
-    expect(c).toBe(2);
+    expect(c.removed).toBe(0);
+    expect(c.pairs.sort()).toEqual(['ab exact-doi', 'ac exact-title']);
 
     // regression: a manual duplicate survives an automatic re-dedup that finds none
     let m = await page.evaluate(() => {
       window.__almScreenpro.setState({ records: [
-        { id: '1', title: 'unique alpha', dupManual: true },
+        { id: '1', title: 'unique alpha', dup: true, dupManual: true },
         { id: '2', title: 'unique beta' },
       ] });
       return window.__almScreenpro.dedupCount();
