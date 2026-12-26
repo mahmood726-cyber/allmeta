@@ -61756,7 +61756,7 @@ const IPDPowerCalculator = {
 
         for (let numStudies = 2; numStudies <= Math.max(k * 2, 20); numStudies++) {
 
-            const sePooled = Math.sqrt(tau2 + withinStudyVar / numStudies);
+            const sePooled = Math.sqrt((tau2 + withinStudyVar) / numStudies);   // as achievedPower below (tau2 was not divided by k)
 
             const achievedPower = this.pnorm(Math.abs(effectSize) / sePooled - zAlpha);
 
@@ -69193,7 +69193,8 @@ function calculatePower() {
 
     const withinVar = 4 / n;  // Approximation for log HR
 
-    const totalVar = withinVar / k + tau2;
+    // variance of the random-effects pooled estimate of k equal studies: (within + tau2) / k (tau2 was not divided by k)
+    const totalVar = (withinVar + tau2) / k;
 
     const se = Math.sqrt(totalVar);
 
@@ -69269,19 +69270,25 @@ function calculateSampleSize() {
 
 
 
+    // refuse in words what has no answer: an effect of 0 can never be detected (k would be infinite), and blank or impossible inputs give NaN
+    const ssRefuse = (msg) => { document.getElementById('sampleSizeResult').innerHTML = '<div class="alert alert-warning">' + msg + '</div>'; };
+    if (effect === 0) return ssRefuse('Not possible with an effect of 0: when there is no effect to detect, no number of studies reaches the desired power. Enter the smallest effect that would matter.');
+    if (!Number.isFinite(effect)) return ssRefuse('Not computed: enter the expected effect as a number.');
+    if (!(power > 0 && power < 1)) return ssRefuse('Not computed: the desired power must be above 0 and below 1 (for example 0.8).');
+    if (!(Number.isFinite(withinVar) && withinVar > 0)) return ssRefuse('Not computed: the within-study variance must be a number above 0.');
+    if (!(Number.isFinite(tau2) && tau2 >= 0)) return ssRefuse('Not computed: τ² must be 0 or above.');
+
     const z_alpha = MathUtils.normQuantile(0.975);
 
     const z_beta = MathUtils.normQuantile(power);
 
 
 
-    // Solve for k: (z_alpha + z_beta)^2 * (withinVar/k + tau2) / effect^2 = 1
-
-    // k = withinVar / ((effect^2 / (z_alpha + z_beta)^2) - tau2)
-
+    // Solve for k: (z_alpha + z_beta)^2 * (withinVar + tau2) / (k * effect^2) = 1
     const requiredVar = (effect * effect) / ((z_alpha + z_beta) * (z_alpha + z_beta));
 
-    const k = Math.ceil(withinVar / Math.max(0.001, requiredVar - tau2));
+    // (within + tau2) / k = requiredVar (was within / max(0.001, requiredVar - tau2): tau2 not divided by k)
+    const k = Math.ceil((withinVar + tau2) / requiredVar);
 
 
 
