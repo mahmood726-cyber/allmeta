@@ -145,14 +145,20 @@
   // changes by less than 0.00001, an absolute number (metafor's default), so k0 can depend on the unit of the effects.
   // The table keeps what trimFill() gives. Here the same fits are repeated on standardised effects (every effect and
   // SE divided by the median SE of all studies; the same in every unit), and the omissions whose k0 differs are listed.
-  // Cost: k + 1 more trim-and-fill fits, no other test.
+  // Cost: k + 1 more trim-and-fill fits (one more for each k0 that differs), no other test.
   function unitCheck(rows, loo) {
     if (!loo || loo.status !== 'ok') return null;
     const E = engine(), ses = rows.map(r => r.se).sort((a, b) => a - b), s = ses[(ses.length - 1) >> 1];
     const std = rows.map(r => ({ te: r.te / s, se: r.se / s }));
     const k0 = set => { try { const t = E.trimFill(set); return Number.isInteger(t.k0) ? t.k0 : null; } catch (e) { return null; } };
     const shown = loo.values.rows.map(r => r.trimfill.status === 'ok' ? r.trimfill.values.k0 : null);
-    const standardised = loo.values.rows.map(r => r.omit === null ? k0(std) : k0(std.filter((_, j) => j !== r.omit - 1)));
+    const less = (set, r) => r.omit === null ? set : set.filter((_, j) => j !== r.omit - 1);
+    const standardised = loo.values.rows.map(r => k0(less(std, r)));
+    // Dividing by the median SE also rounds, and with studies tied in distance from the centre (effects typed to one
+    // decimal) that rounding alone can move k0. It is not the stop rule, so it is not reported as such: dividing by the
+    // nearest power of 2 is exact in floating point and moves only the stop rule. Same k0 there: not a unit effect.
+    const p2 = Math.pow(2, Math.round(Math.log2(s))), exact = rows.map(r => ({ te: r.te / p2, se: r.se / p2 }));
+    loo.values.rows.forEach((r, i) => { if (shown[i] !== null && standardised[i] !== null && shown[i] !== standardised[i] && k0(less(exact, r)) === shown[i]) standardised[i] = shown[i]; });
     const differs = [];
     loo.values.rows.forEach((r, i) => { if (shown[i] !== null && standardised[i] !== null && shown[i] !== standardised[i]) differs.push({ omit: r.omit, shown: shown[i], standardised: standardised[i] }); });
     const flag = k => k.map((v, i) => i > 0 && v !== null && k[0] !== null && v !== k[0] ? i : 0).filter(Boolean);
