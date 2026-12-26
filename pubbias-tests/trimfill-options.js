@@ -98,6 +98,9 @@
   // rma.uni's tau^2 for X (k x p). Returns { tau2, iter }.
   function tau2Of(y, v, X, method, threshold) {
     const k = y.length, p = X[0].length;
+    // Every design here has an intercept, so tau^2 does not depend on the origin. Taken about their mean, effects far from
+    // zero with small variances (1 +/- 1e-5) leave no rounding noise for the stopping rule below to stumble over.
+    const centre = sum(y) / k; y = y.map((yi) => yi - centre);
     if (method === 'FE') return { tau2: 0, iter: 0 };
     if (k === 1) return { tau2: 0, iter: 0 }; // rma.uni: method "k1"
     const wAt = (t) => v.map((vi) => 1 / (vi + t));
