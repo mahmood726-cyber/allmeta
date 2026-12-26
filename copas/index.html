@@ -405,13 +405,23 @@
     function readOpts() {
       var el = function (id) { return document.getElementById(id); };
       var ng = el('opt-ngrid'), tt = el('opt-tau'), sr = el('opt-signrsb'), lv = el('opt-level');
-      var signrsb = sr ? parseFloat(sr.value) : 0.1;
-      var t0 = el('opt-tau0start');
+      // sign.rsb: blank is the default 0.1; anything else must be a number strictly between 0 and 1
+      // (metasens stops on other values). It used to fall back to 0.1 in silence.
+      var srText = sr ? String(sr.value).trim() : '', signrsb = 0.1, signrsbError = null;
+      var srBad = !!(sr && sr.validity && sr.validity.badInput === true);   // a number field holding text reads as ''
+      if (srText !== '' || srBad) {
+        signrsb = num(srText);
+        if (srBad || !(Number.isFinite(signrsb) && signrsb > 0 && signrsb < 1)) {
+          signrsbError = 'Residual-bias level (sign.rsb): enter a number between 0 and 1, both excluded (for example 0.1). ' +
+            'No fit was made; the value is not replaced by a default';
+          signrsb = 0.1;
+        }
+      }
       return {
-        tau0_start: !!(t0 && t0.checked),
+        tau0_start: !!(el('opt-tau0start') && el('opt-tau0start').checked),
         ngrid: ng ? parseInt(ng.value, 10) : 20,
         method_tau: tt ? tt.value : 'REML',
-        sign_rsb: Number.isFinite(signrsb) && signrsb > 0 && signrsb < 1 ? signrsb : 0.1,
+        sign_rsb: signrsb, sign_rsb_error: signrsbError,
         level_ma: lv ? parseFloat(lv.value) : 0.95,
         adv: readAdvanced()
       };
@@ -516,6 +526,8 @@
       if (override) for (var key in override) if (override.hasOwnProperty(key)) o[key] = override[key];
       var te = rows.map(function (r) { return r.te; });
       var se = rows.map(function (r) { return r.se; });
+      if (o.sign_rsb_error && !(override && override.sign_rsb !== undefined))
+        return { refused: 'advanced-settings', k: te.length, message: o.sign_rsb_error };
       if (te.length < 3) return { refused: 'k<3', k: te.length };
       var sv = startValues(te, se, o.method_tau);
       // metafor stops with an error when Fisher scoring does not converge in
@@ -935,7 +947,7 @@
         row('Selection model', 'ρ bound ' + fit.rho_bound + ', ' +
             (fit.left ? 'left (small studies over-reported)' : 'right') +
             ', grid ' + fit.ngrid + '×' + fit.ngrid +
-            ', orthogonal-line slope ' + fmt(fit.slope, 3));
+            ', orthogonal-line slope ' + fmt(fit.slope, 3) + ', sign.rsb ' + fit.sign_rsb);
         var advSetRow = fit.advanced_settings || {}, advNotes = [];
         if (advSetRow.nlevels !== undefined) advNotes.push('nlevels ' + advSetRow.nlevels);
         if (advSetRow.levels !== undefined) advNotes.push(advSetRow.levels.length + ' contour level(s) given');
