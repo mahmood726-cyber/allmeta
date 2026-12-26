@@ -308,8 +308,16 @@
       return rows;
     }
 
+    // Decimals for effects, standard errors and their limits: 3, more only when a standard error is below 0.005.
+    // Effects per small unit (0.0012, SE 0.0004) read "0.001, SE 0.000 [0.001, 0.002]" with three decimals.
+    var _effectDp = 3;
+    function effectDecimals(ses) {
+      if (!ses.some(function (s) { return s > 0 && s < 0.005; })) return 3;
+      var pooledSe = 1 / Math.sqrt(ses.reduce(function (a, s) { return a + 1 / (s * s); }, 0));
+      return pooledSe > 0 ? Math.min(15, Math.max(3, Math.ceil(-Math.log10(pooledSe)) + 1)) : 15;
+    }
     function fmt(x, d) {
-      d = d === undefined ? 3 : d;
+      d = d === undefined ? _effectDp : d;
       return Number.isFinite(x) ? x.toFixed(d) : '—';
     }
 
@@ -527,6 +535,7 @@
       });
       document.getElementById('limit-diagnostics').textContent = diagnosticNotes.join(' ');
 
+      _effectDp = effectDecimals(rows.map(function (r) { return r.se; }));
       var body = document.getElementById('body');
       var __bodyParts = [''];
       __bodyParts.push('<tr><td><code>Fixed effect</code></td><td>' + fmt(fe.mean) + '</td><td>' + fmt(fe.seMean) + '</td><td>[' + fmt(fe.mean - Z975 * fe.seMean) + ', ' + fmt(fe.mean + Z975 * fe.seMean) + ']</td></tr>');

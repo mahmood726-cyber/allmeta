@@ -467,7 +467,15 @@
     function escapeXml(s) {
       return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
     }
-    function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
+    // Decimals for effects, standard errors and their limits: 3, more only when a standard error is below 0.005.
+    // Effects per small unit (0.0012, SE 0.0004) read "0.001, SE 0.000 [0.001, 0.002]" with three decimals.
+    var _effectDp = 3;
+    function effectDecimals(ses) {
+      if (!ses.some(function (s) { return s > 0 && s < 0.005; })) return 3;
+      var pooledSe = 1 / Math.sqrt(ses.reduce(function (a, s) { return a + 1 / (s * s); }, 0));
+      return pooledSe > 0 ? Math.min(15, Math.max(3, Math.ceil(-Math.log10(pooledSe)) + 1)) : 15;
+    }
+    function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?_effectDp:d); }
     // tau^2 is on the squared scale of the effects, so 4 decimals can print a non-zero value as "0.0000" (effects of
     // order 0.001 give tau^2 of order 1e-6). The 4-decimal number stays first; a value that would show fewer than two
     // significant digits is followed by its scientific form.
@@ -663,6 +671,7 @@
       const { tauEstimates, tau2, sum, qpci } = res;
       const piLo = res.pi.lo, piHi = res.pi.hi;
 
+      _effectDp = effectDecimals(studies.map(s => s.se));
       const parts = [];
       parts.push(statCard("k", String(k)));
       // a p-value is never 0: below 0.0005 it is shown as p<0.001
@@ -678,9 +687,9 @@
       parts.push(statCard("τ² (DL)", tauEstimates.dl == null ? "k<10 (skipped)" : fmtTau2(tauEstimates.dl)));
       // the tau^2 the pooled estimate and intervals below actually use, and its estimator (DL below k=10 falls back to PM)
       parts.push(statCard("τ² used", fmtTau2(tau2) + " (" + ({pm:"PM",reml:"REML",ml:"ML",eb:"EB",sj:"SJ",he:"HE",hs:"HS",dl:"DL"})[res.estimator] + ")"));
-      parts.push(statCard("RE pooled (z)", fmt(sum.mu, 3) + " [" + fmt(sum.ciLo, 3) + ", " + fmt(sum.ciHi, 3) + "]"));
-      parts.push(statCard("RE pooled (modified HK + t)", fmt(sum.mu, 3) + " [" + fmt(sum.ciLoHKSJ, 3) + ", " + fmt(sum.ciHiHKSJ, 3) + "]"));
-      parts.push(statCard("95% PI (model SE + t)", "[" + fmt(piLo, 3) + ", " + fmt(piHi, 3) + "]"));
+      parts.push(statCard("RE pooled (z)", fmt(sum.mu) + " [" + fmt(sum.ciLo) + ", " + fmt(sum.ciHi) + "]"));
+      parts.push(statCard("RE pooled (modified HK + t)", fmt(sum.mu) + " [" + fmt(sum.ciLoHKSJ) + ", " + fmt(sum.ciHiHKSJ) + "]"));
+      parts.push(statCard("95% PI (model SE + t)", "[" + fmt(piLo) + ", " + fmt(piHi) + "]"));
 
       statsWrap.innerHTML = "<div class=\"stats\">" + parts.join("") + "</div>";
 
@@ -688,7 +697,7 @@
       const rows = [];
       rows.push("<tr><th>Omitted</th><th>k</th><th>μ</th><th title=\"Normal (z) interval — the main panel's pooled CI uses HKSJ+t\">95% CI (z)</th><th title=\"Q-based I² of the remaining studies, as in the I² (Q-based) card\">I² (Q-based)</th><th>τ²</th></tr>");
       for (const r of res.loo) {
-        rows.push("<tr><td>" + escapeXml(r.label) + "</td><td>" + r.k + "</td><td>" + fmt(r.mu,3) + "</td><td>[" + fmt(r.ciLo,3) + ", " + fmt(r.ciHi,3) + "]</td><td>" + fmt(r.I2,1) + "%</td><td>" + fmtTau2(r.tau2) + "</td></tr>");
+        rows.push("<tr><td>" + escapeXml(r.label) + "</td><td>" + r.k + "</td><td>" + fmt(r.mu) + "</td><td>[" + fmt(r.ciLo) + ", " + fmt(r.ciHi) + "]</td><td>" + fmt(r.I2,1) + "%</td><td>" + fmtTau2(r.tau2) + "</td></tr>");
       }
       // DL is not offered below 10 studies, so with DL chosen and k = 10 every leave-one-out fit (9 studies) uses PM.
       const looSwitched = res.estimator === "dl" && res.loo.some(r => r.estimator !== "dl");

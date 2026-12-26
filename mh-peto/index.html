@@ -460,7 +460,10 @@ StudyE, 4, 600, 10, 600</textarea>
       for (var k = 300; k >= 1; k--) f = x + k / f;
       return phi / f;
     }
-    function fmt(x, d) { d = d === undefined ? 3 : d; return Number.isFinite(x) ? x.toFixed(d) : '—'; }
+    // Decimals for estimates and limits: 3, more for a pooled risk difference with a standard error below 0.002. With rare
+    // events it read "-0.000 [-0.001, -0.000]" beside p = 0.029.
+    var _effectDp = 3;
+    function fmt(x, d) { d = d === undefined ? _effectDp : d; return Number.isFinite(x) ? x.toFixed(d) : '—'; }
     // p for the heterogeneity/association tables only (the pooled-table p format is part of the archived display contract).
     function fmtP(p) { return (p === null || !Number.isFinite(p)) ? '—' : (p < 0.001 ? '&lt;0.001' : p.toFixed(3)); }
     function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -871,6 +874,7 @@ StudyE, 4, 600, 10, 600</textarea>
       var parts = [];
       var firstPooled = pooled.find(function (p) { return p.name.indexOf('MH ') === 0; }) || null;
       // Methods in a fixed order; an undefined estimate is a row with its reason, never left out silently.
+      _effectDp = measure === 'RD' && firstPooled && firstPooled.se > 0 && firstPooled.se < 0.002 ? Math.min(15, Math.ceil(-Math.log10(firstPooled.se)) + 1) : 3;
       (measure === 'OR' ? ['MH OR', 'Peto OR'] : ['MH ' + measure]).forEach(function (name) {
         var p = pooled.find(function (q) { return q.name === name; });
         if (!p) {

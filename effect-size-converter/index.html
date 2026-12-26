@@ -557,6 +557,8 @@
     function fmt(n, digits = 3) {
       if (!Number.isFinite(n)) return "—";
       if (Math.abs(n) >= 1000 || (Math.abs(n) < 1e-3 && n !== 0)) return n.toExponential(2);
+      // Below 0.01 three decimals leave one figure (-0.0012 read -0.001): keep three figures, as for smaller values above.
+      if (digits === 3 && n !== 0 && Math.abs(n) < 0.01) return n.toPrecision(3);
       return n.toFixed(digits);
     }
 
