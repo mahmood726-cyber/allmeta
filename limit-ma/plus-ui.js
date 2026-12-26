@@ -102,14 +102,24 @@ function clear(message='Run comparisons using the current input. Independent val
  for(const id of ['plus-body','plus-details','plus-forest','plus-funnel','plus-interpretation'])el(id).replaceChildren();
  el('plus-status').textContent=message;
 }
+// Results belong to the study text they were computed from. A rerun of the same text (an axis limit, the
+// leave-one-out button) keeps them; any other text clears them.
+let source=null;
+function sync(){if(state&&source!==el('src').value)clear();}
 function run(){
+ source=el('src').value;
  try {window.__almLimitValidationRun(el('src').value,false);const c=current(),limit=window._almLastLimit();
   render(AlmLimitPlus.compute(c,limit,+el('plus-alpha').value,el('limit-error').textContent||undefined,el('plus-direction').value||'greater'),c,limit);el('plus-status').textContent='Sensitivity calculations complete. Check the independent validation panel before interpreting results.';
  }catch(e){clear('Refused: '+e.message);}
 }
 root.querySelectorAll('input[type=checkbox]').forEach(n=>n.addEventListener('change',()=>draw()));
+el('src').addEventListener('input',sync);
+el('src').addEventListener('change',sync);
+// The counts and their scale feed the Peters row.
+el('plus-binary-counts').addEventListener('input',()=>{if(state)clear();});
+el('plus-binary-measure').addEventListener('change',()=>{if(state)clear();});
 el('plus-run').addEventListener('click',run);
 el('plus-alpha').addEventListener('change',()=>{if(state)run();});
 el('plus-direction').addEventListener('change',()=>{if(state)run();});
-window.AlmLimitPlusUI={render,run,clear,drawReference:(results,c,limit,lookup)=>draw({results,c,limit},lookup),snapshot:()=>state,restore:s=>{if(s)render(s.results,s.c,s.limit);else clear();}};
+window.AlmLimitPlusUI={render,run,clear,sync,drawReference:(results,c,limit,lookup)=>draw({results,c,limit},lookup),snapshot:()=>state,restore:s=>{if(s)render(s.results,s.c,s.limit);else clear();}};
 })();
