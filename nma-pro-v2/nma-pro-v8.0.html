@@ -6641,32 +6641,32 @@ treatments.forEach(t=>{
 const tStudies=processed.filter(s=>s.treatment1===t||s.treatment2===t);
 const withCov=tStudies.filter(s=>Number.isFinite(s[cov]));
 if(withCov.length<3)return;
+// Inverse-variance slope within comparators: each comparator has its own level, so a treatment tried against
+// placebo in old trials and against an active drug in new ones does not get a slope from the change of comparator.
 const x=withCov.map(s=>s[cov]);
 const y=withCov.map(s=>s.treatment1===t?s.yi:-s.yi);
-const w=withCov.map(s=>1/s.vi);
-const wSum=w.reduce((s,v)=>s+v,0);
-const xBar=x.reduce((s,v,i)=>s+w[i]*v,0)/wSum;
-const yBar=y.reduce((s,v,i)=>s+w[i]*v,0)/wSum;
+const other=withCov.map(s=>s.treatment1===t?s.treatment2:s.treatment1);
+const w=withCov.map(s=>1/(s.vi+(results.tau2??0)));
+const centred=v=>v.map((_v,i)=>{let sw=0,swv=0;other.forEach((o,j)=>{if(o===other[i]){sw+=w[j];swv+=w[j]*v[j]}});return v[i]-swv/sw});
+const cx=centred(x),cy=centred(y);
 let Sxy=0,Sxx=0,Syy=0;
-x.forEach((xi,i)=>{
-Sxy+=w[i]*(xi-xBar)*(y[i]-yBar);
-Sxx+=w[i]*(xi-xBar)**2;
-Syy+=w[i]*(y[i]-yBar)**2;
-});
-if(Sxx<1e-10)return;
-const slope=Sxy/Sxx;
-const R2=Syy>0?Math.pow(Sxy,2)/(Sxx*Syy):0;
-bubbles.push({covariate:cov,treatment:t,slope,R2,nStudies:withCov.length,
-direction:slope>0?'positive':'negative',significant:R2>0.3});
+cx.forEach((v,i)=>{Sxy+=w[i]*v*cy[i];Sxx+=w[i]*v*v;Syy+=w[i]*cy[i]**2});
+if(Sxx<1e-10||withCov.length-new Set(other).size<2)return;
+const slope=Sxy/Sxx,se=1/Math.sqrt(Sxx);
+const p=2*Stats.pnorm(-Math.abs(slope)/se);
+const R2=Syy>0?Sxy*Sxy/(Sxx*Syy):0;
+bubbles.push({covariate:cov,treatment:t,slope,se,p,R2,nStudies:withCov.length,
+direction:slope>0?'positive':'negative',significant:p<0.05});
 });
 });
+if(!bubbles.length)return{applicable:false,message:'No treatment has enough studies against the same comparator to estimate a slope'};
 return{
 applicable:true,
 bubbles,
 covariates:available,
 treatments,
 nSignificant:bubbles.filter(b=>b.significant).length,
-interpretation:`${bubbles.filter(b=>b.significant).length} covariate-treatment interactions with R2>30% detected.`
+interpretation:`${bubbles.filter(b=>b.significant).length} of ${bubbles.length} covariate slopes have p < 0.05 (not corrected for the number of slopes).`
 };
 }
 };
@@ -13056,12 +13056,12 @@ const covLabels={year:'Publication Year',meanAge:'Mean Age',propMale:'Proportion
 const mrTrace={type:'scatter',mode:'markers',x:result.bubbles.map(b=>Security.escapeHtml(covLabels[b.covariate]??b.covariate)),y:result.bubbles.map(b=>Security.escapeHtml(b.treatment)),marker:{size:result.bubbles.map(b=>Math.max(8,b.R2*80)),color:result.bubbles.map(b=>b.slope>0?'#10b981':'#ef4444'),opacity:0.75,line:{width:result.bubbles.map(b=>b.significant?2:0),color:'#f59e0b'}},text:result.bubbles.map(b=>'R2='+b.R2.toFixed(2)+', slope='+b.slope.toFixed(4)+', n='+b.nStudies),hovertemplate:'%{y} x %{x}<br>%{text}<extra></extra>'};
 const mrLayout={xaxis:{title:'Covariate',color:mrColors.text},yaxis:{title:'Treatment',automargin:true,color:mrColors.text},plot_bgcolor:mrColors.background,paper_bgcolor:mrColors.background,font:{color:mrColors.text},margin:{l:120,r:30,t:10,b:60},showlegend:false};
 html+='<div id="metaRegBubblePlotContainer" style="height:'+(Math.max(300,result.treatments.length*50+80))+'px;"></div>';
-html+='<div class="overflow-x-auto mt-3"><table class="data-table"><thead><tr><th>Covariate</th><th>Treatment</th><th>Slope</th><th>R2</th><th>n Studies</th><th>Direction</th><th>Noteworthy?</th></tr></thead><tbody>';
+html+='<div class="overflow-x-auto mt-3"><table class="data-table"><thead><tr><th>Covariate</th><th>Treatment</th><th>Slope</th><th>SE</th><th>p</th><th>R2</th><th>n Studies</th><th>Direction</th><th>p &lt; 0.05?</th></tr></thead><tbody>';
 result.bubbles.forEach(b=>{
-html+='<tr><td>'+Security.escapeHtml(covLabels[b.covariate]??b.covariate)+'</td><td>'+Security.escapeHtml(b.treatment)+'</td><td class="font-mono text-right">'+b.slope.toFixed(4)+'</td><td class="font-mono text-right">'+b.R2.toFixed(3)+'</td><td class="font-mono text-right">'+b.nStudies+'</td><td class="'+(b.direction==='positive'?'text-success':'text-danger')+'">'+Security.escapeHtml(b.direction)+'</td><td class="'+(b.significant?'text-warning font-semibold':'text-secondary')+'">'+(b.significant?'Yes':'No')+'</td></tr>';
+html+='<tr><td>'+Security.escapeHtml(covLabels[b.covariate]??b.covariate)+'</td><td>'+Security.escapeHtml(b.treatment)+'</td><td class="font-mono text-right">'+b.slope.toFixed(4)+'</td><td class="font-mono text-right">'+b.se.toFixed(4)+'</td><td class="font-mono text-right">'+(b.p<0.001?'&lt;0.001':b.p.toFixed(3))+'</td><td class="font-mono text-right">'+b.R2.toFixed(3)+'</td><td class="font-mono text-right">'+b.nStudies+'</td><td class="'+(b.direction==='positive'?'text-success':'text-danger')+'">'+Security.escapeHtml(b.direction)+'</td><td class="'+(b.significant?'text-warning font-semibold':'text-secondary')+'">'+(b.significant?'Yes':'No')+'</td></tr>';
 });
 html+='</tbody></table></div>';
-html+='<p class="text-xs text-secondary mt-2">Bubble size = R2 (larger = stronger association). Green = positive slope, red = negative. Gold border = R2 &gt; 0.3.</p>';
+html+='<p class="text-xs text-secondary mt-2">Bubble size = R2 (larger = stronger association). Green = positive slope, red = negative. Gold border = p &lt; 0.05. Slopes are within the same comparator.</p>';
 html+='<p class="text-xs text-secondary mt-1">Ref: Baker et al., Res Synth Methods 2009; Salanti et al., Stat Med 2011</p>';
 container.innerHTML=html;rendered=true;
 try{Plotly.newPlot('metaRegBubblePlotContainer',[mrTrace],mrLayout,{responsive:true})}catch(e){void 0}
