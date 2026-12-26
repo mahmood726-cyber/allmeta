@@ -16693,7 +16693,7 @@ function clubSandwichCR2(e, t, n, a) {
   const g = Math.sqrt(p * v * p),
     f = u.map((e, t) => e / Math.sqrt(1 - h[t])),
     _ = f.reduce((e, t) => e + t * t, 0),
-    y = _ * _ / f.reduce((e, t, n) => e + Math.pow(t, 4) / Math.pow(1 - h[n], 2), 0),
+    y = (function () { let s = 0; for (let j = 0; j < r; j++) for (let k = 0; k < r; k++) { const q = j === k ? h[j] * l * (1 - h[j]) : -h[j] * h[k] * l; s += q * q / ((1 - h[j]) * (1 - h[k])) } return l * l / s })(),
     b = a / g,
     x = 2 * AlmTail.ptUpper(Math.abs(b), y),
     w = qt(.975, y),
@@ -17522,10 +17522,7 @@ function runCR2Analysis() {
   const e = AppState.results;
   if (!e || !e.studies) return void showToast("Run analysis first", "error");
   const t = e.studies.map(e => e.yi),
-    n = e.studies.map(e => e.vi),
-    a = t.map((e, t) => t);
-  try {
-    const s = clubSandwichCR2(t, n, a, e.pooled.theta);
+    n = e.studies.map(function (t) { return t.vi + (e.tau2 > 0 ? e.tau2 : 0) }), a = t.map((e, t) => t); try { const s = clubSandwichCR2(t, n, a, e.pooled.theta);
     document.getElementById("cr2Results").innerHTML = `\n          <div class="stat-grid" style="grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">\n            <div class="stat-card">\n              <div class="stat-card__label">Model SE</div>\n              <div class="stat-card__value">${s.se_model.toFixed(4)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">CR2 Robust SE</div>\n              <div class="stat-card__value">${s.se_robust_CR2.toFixed(4)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">Satterthwaite df</div>\n              <div class="stat-card__value">${s.df.toFixed(1)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">p-value (CR2)</div>\n              <div class="stat-card__value">${s.pValue<.001?"<0.001":s.pValue.toFixed(4)}</div>\n            </div>\n          </div>\n          <p style="margin-top: var(--space-3);"><strong>95% CI (CR2):</strong> [${s.ci_lower.toFixed(4)}, ${s.ci_upper.toFixed(4)}]</p>\n          <p style="font-size: var(--text-xs); color: var(--text-secondary);">Method: ${s.method}</p>\n        `, showToast("CR2 analysis complete", "success")
   } catch (e) {
     showToast("CR2 failed: " + e.message, "error"), console.error(e)
