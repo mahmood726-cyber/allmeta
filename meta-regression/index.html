@@ -930,7 +930,7 @@
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
         const lines = studies.map(s => {
           const mod = s.moderator == null ? "" : s.moderator;
-          return [csvLabel(s.label), s.est, s.se, mod].join(", ");
+          return [csvLabel(MaStudies.lineLabel(s.label)), s.est, s.se, mod].join(", ");
         });
         document.getElementById("f-data").value = lines.join("\n");
         render();

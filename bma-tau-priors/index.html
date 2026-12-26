@@ -233,7 +233,7 @@ Trial 5, -0.38, 0.022</textarea>
       var studies = MaStudies.read();
       if (!studies.length) { alert("No shared studies on the bus."); return; }
       var lines = studies.map(function (s) {
-        return [s.label || "Study", s.est, s.se * s.se].join(", ");
+        return [MaStudies.lineLabel(s.label, true) || "Study", s.est, s.se * s.se].join(", ");
       });
       document.getElementById("src").value = lines.join("\n");
       run();

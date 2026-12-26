@@ -683,7 +683,7 @@
       try {
         const studies = (window.MaStudies && MaStudies.read()) || [];
         if (!studies.length) { Toast.show("No shared studies.", "warn"); return; }
-        const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
+        const lines = studies.map(s => [MaStudies.lineLabel(s.label), s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
         render();
       } catch(e) { Toast.show("Could not load: " + e.message, "warn"); }
@@ -843,7 +843,7 @@
         // Whether the app sent its model (a banner may then name the row R should equal).
         const sent = !!m && document.getElementById("f-method").value === m;
         if (t && ["z", "knha", "adhoc"].includes(t)) document.getElementById("f-test").value = t;
-        const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
+        const lines = studies.map(s => [MaStudies.lineLabel(s.label), s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
         render();
         showSourceBanner(params.get("from"), sent);
