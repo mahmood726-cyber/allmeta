@@ -298,6 +298,7 @@
     // the old text back.
     window.addEventListener("storage", function (e) {
       if (e.key !== LS_KEY || !e.newValue) return;
+      if (document.getElementById("save-note").textContent) return;   // this tab's text could not be saved: it is the only copy
       try { writeState(JSON.parse(e.newValue)); } catch (_) { return; }
       showPreview(readState());
     });

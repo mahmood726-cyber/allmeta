@@ -20,6 +20,17 @@ test('typing in a second tab does not wipe what the first tab saved', async ({ c
   expect([s.f1, s.f36]).toEqual(['Exercise for back pain', 'exercise; pain']);
 });
 
+test('text that could not be saved is not replaced by what another tab saves', async ({ context }) => {
+  const a = await context.newPage(), b = await context.newPage();
+  await a.goto(URL_); await b.goto(URL_);
+  await a.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+  await type(a, 'f1', 'Only copy');
+  await type(b, 'f36', 'pain');
+  await a.waitForTimeout(300);
+  expect(await a.evaluate(() => window.__almProspero().state.f1)).toBe('Only copy');
+  await expect(a.locator('#save-note')).toContainText('Not saved');
+});
+
 test('clearing the form in one tab clears it in the other', async ({ context }) => {
   const a = await context.newPage(), b = await context.newPage();
   await a.goto(URL_); await type(a, 'f1', 'Old');
