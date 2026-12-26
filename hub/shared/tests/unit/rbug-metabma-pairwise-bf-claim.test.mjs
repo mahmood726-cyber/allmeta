@@ -22,10 +22,16 @@ for (const p of WITH_BF) {
   });
 }
 for (const p of WITHOUT_BF) {
-  test(`${p}: does not claim a Bayes factor; its ModelAvg card shows none`, () => {
+  test(`${p}: does not claim a Bayes factor; its ModelAvg card shows none and invents no weights`, () => {
     const s = read(p);
     assert.ok(!/Bayes Factors use Savage-Dickey|validated against brms\/metaBMA|The one Bayes factor shown|The ModelAvg Bayes factor/.test(s));
     assert.match(s, /No Bayes factor is shown on this page/);
+    // The last definition is the one the button runs. In the fast build it averaged with the fixed weights 0.7 and 0.3.
+    const f = s.slice(s.lastIndexOf('function runSimplifiedMA()')).split('\n}')[0], el = { innerHTML: '' };
+    const studies = [0.3, 0.1, -0.1].map((yi) => ({ yi, vi: 0.04 }));
+    vm.runInNewContext(f + '\n}\nrunSimplifiedMA();', { document: { getElementById: () => el }, AppState: { results: { studies } }, showToast() {},
+      estimateTau2_DL: () => ({ tau2: 0 }), calculatePooledEstimate: () => ({ theta: 0.1, se: 0.1 }), pnorm: () => 0.2 });
+    assert.match(el.innerHTML, /Not available: the model weights here were fixed numbers/);
   });
 }
 test('Pairwise documentation: same statement', () => {
