@@ -466,6 +466,8 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     }
 
     function dedup(records, threshold, yearTol, requireAuthor, engine) {
+      // Jaccard lies in [0,1] (the field says min 0 max 1): a typed 1.5 must not silently disable title matching.
+      if (threshold > 1) threshold = 1;
       const n = records.length;
       const uf = new UF(n);
       const edges = [];   // candidate duplicate links, applied strongest-first below
