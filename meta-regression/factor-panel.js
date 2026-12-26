@@ -9,6 +9,12 @@
  *                                                rows of the model matrix are permuted (sign flips of yi in the
  *                                                intercept-only model); exact when the number of distinct
  *                                                permutations is at most iter (or on request), else random
+ *   rma(yi, vi, mods = ~ rcs(x, 4) + ...)        restricted cubic spline of a numeric moderator (rms::rcs, Harrell):
+ *                                                knots at Hmisc::rcspline.eval's default quantiles or as given;
+ *                                                test of the whole curve and of its non-linear part; the fitted
+ *                                                curve as differences from the median with confidence limits
+ *   vif(res), vif(res, btt = ...)                variance inflation factor of every coefficient and the generalised
+ *                                                factor of every moderator with several coefficients
  * The model itself is fitted by estimator-panel.js (AlmMetaRegEstimators.fit), which is checked against rma().
  * The page's own results and the estimator panel are untouched; this panel sits beside them.
  */
@@ -30,8 +36,89 @@
 
   function records(text) {
     const out = [];
-    String(text || '').split(/\r?\n/).forEach((raw, i) => { const t = raw.trim(); if (t && !t.startsWith('#')) out.push({ line: i + 1, cells: t.split(/\s*[,\t]\s*/) }); });
+    String(text || '').split(/\r?\n/).forEach((raw, i) => { const t = raw.trim(); if (t && !t.startsWith('#')) out.push({ line: i + 1, raw: t, cells: t.split(/\s*[,\t]\s*/) }); });
     return out;
+  }
+
+  // split a header line at commas and tabs that are not inside parentheses: rcs(dose, 4) is one name
+  function splitTop(t) {
+    const out = []; let depth = 0, cur = '';
+    for (const ch of t) {
+      if (ch === '(') depth++; else if (ch === ')') depth = Math.max(0, depth - 1);
+      if ((ch === ',' || ch === '\t') && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  }
+
+  // ---- restricted cubic splines (rms::rcs, Hmisc::rcspline.eval) ---------------------------------------------
+  const cmpNum = (a, b) => a - b;
+  // quantile(x, p), R's default type 7, on sorted x
+  function quantile7(sorted, pr) {
+    const n = sorted.length, index = (n - 1) * pr, lo = Math.floor(index), hi = Math.ceil(index), h = index - lo;
+    return h > 0 && sorted[hi] !== sorted[lo] ? (1 - h) * sorted[lo] + h * sorted[hi] : sorted[lo];
+  }
+  const seqLen = (from, to, n) => Array.from({ length: n }, (_, i) => (n === 1 ? from : from + i * ((to - from) / (n - 1))));
+  /**
+   * rcsKnots(x, nk): the knots Hmisc::rcspline.eval(x, nk = nk) chooses (fractied = 0.05): quantiles 0.05 to 0.95
+   * (0.1 to 0.9 for three knots, 0.025 to 0.975 for more than six), the outer two replaced by the 5th smallest and
+   * 5th largest value when there are fewer than 100 values, and its rules for heavily tied ends and for too few
+   * distinct values. Returns { knots, note } (note when the number of knots is not the number asked for).
+   */
+  function rcsKnots(x, nk) {
+    const n = x.length;
+    if (n < 6) fail('A spline needs at least 6 studies when the knots are not given (as in R).');
+    if (!(nk >= 3)) fail('A restricted cubic spline needs at least 3 knots.');
+    let xx = x.slice().sort(cmpNum);
+    const xu = Array.from(new Set(xx)), nxu = xu.length;
+    let knots, note = null;
+    if (nxu - 2 <= nk) {
+      knots = xu.slice(1, -1);
+      note = nk + ' knots were asked for but the moderator has ' + nxu + ' distinct values, so the ' + (nxu - 2) + ' interior values are the knots (as R does, with a warning)';
+    } else {
+      const outer = nk > 6 ? 0.025 : nk > 3 ? 0.05 : 0.1;
+      let nke = nk, first = [], last = [], overFirst = false, overLast = false;
+      const count = (v) => xx.filter((u) => u === v).length / n;
+      const interiorMax = Math.max.apply(null, xu.slice(1, -1).map(count));
+      if (interiorMax < 0.05) {
+        const fFirst = count(xu[0]), fLast = count(xu[nxu - 1]);     // table(xx) / n before either end is cut
+        if (fFirst >= 0.05) { first = [xu[1]]; xx = xx.filter((v) => v > first[0]); nke--; overFirst = true; }
+        if (fLast >= 0.05) { const below = xx.filter((v) => v < xx[xx.length - 1]); last = [below[below.length - 1]]; xx = xx.filter((v) => v < last[0]); nke--; overLast = true; }
+      }
+      const med = (a) => { const m = a.length; return m % 2 ? a[(m - 1) / 2] : (a[m / 2 - 1] + a[m / 2]) / 2; };
+      if (nke === 1) knots = [med(xx)];
+      else if (nxu <= nke) knots = xu.slice();
+      else {
+        const pr = nke === 2 ? seqLen(0.5, 1 - outer, nke) : seqLen(outer, 1 - outer, nke);
+        knots = pr.map((q) => quantile7(xx, q));
+        if (new Set(knots).size < Math.min(nke, 3)) {
+          knots = seqLen(outer, 1 - outer, 2 * nke).map((q) => quantile7(xx, q));
+          if (first.length && new Set(knots).size < 3) {
+            const mid = first.length && last.length ? (first[0] + last[0]) / 2 : med(xx);
+            knots = [first[0], mid, last.length ? last[0] : quantile7(xx, 1 - outer)].sort(cmpNum);
+          }
+          if (new Set(knots).size < 3) fail('The moderator has too many equal values for a spline: fewer than 3 distinct knots can be placed (R stops here too).');
+          note = 'the default rule could not place ' + nke + ' distinct knots; R\'s alternate rule was used';
+        }
+        if (xx.length < 100) {
+          if (!overFirst) knots[0] = xx[4];
+          if (!overLast) knots[nke - 1] = xx[xx.length - 5];
+        }
+      }
+      knots = first.concat(knots, last);
+    }
+    knots = Array.from(new Set(knots.filter((v) => v !== undefined && Number.isFinite(v)))).sort(cmpNum);
+    if (knots.length < 3) fail('Fewer than 3 distinct knots can be placed for this moderator, so no spline can be fitted (R stops here too).');
+    if (!note && knots.length !== nk) note = nk + ' knots were asked for; ' + knots.length + ' distinct knots could be placed';
+    return { knots, note };
+  }
+  /** rcsBasis(v, knots): the row [v, s1(v), ..., s_{nk-2}(v)] of rcspline.eval(x, knots, inclx = TRUE), norm = 2. */
+  function rcsBasis(v, knots) {
+    const nk = knots.length, k1 = knots[0], kn = knots[nk - 1], kn1 = knots[nk - 2], kd = Math.pow(kn - k1, 2 / 3);
+    const pp = (u) => { const z = Math.max(u / kd, 0); return z * z * z; };
+    const row = [v];
+    for (let j = 0; j < nk - 2; j++) row.push(pp(v - knots[j]) + ((kn1 - knots[j]) * pp(v - kn) - (kn - knots[j]) * pp(v - kn1)) / (kn - kn1));
+    return row;
   }
 
   /**
@@ -41,12 +128,31 @@
    * Header forms:  name            numeric or categorical, by content
    *                factor(name)    categorical even when the cells are numbers (1, 2, 3 as codes)
    *                name[ref=B]     categorical with B as the reference level (also factor(name)[ref=2])
-   * Returns [{ name, type: 'numeric' | 'factor', values (numbers) | codes (level index per study), levels }].
+   *                rcs(name, 4)    restricted cubic spline of a numeric column with 4 knots at R's default places;
+   *                                rcs(name, c(1, 5, 9)) with the knots given
+   * Returns [{ name, type: 'numeric' | 'factor' | 'rcs', values (numbers) | codes (level index per study), levels,
+   *            knots, knotNote }].
    */
   function parseColumns(text, k) {
     const recs = records(text);
     if (!recs.length) return [];
-    const heads = recs[0].cells.map((h) => {
+    const heads = splitTop(recs[0].raw).map((h) => {
+      const sp = h.match(/^rcs\(\s*([^(),\s]+)\s*(?:,\s*(.+?)\s*)?\)$/);
+      if (sp) {
+        const nm = sp[1];
+        if (!RNAME.test(nm) || RESERVED.includes(nm)) fail('Moderators, line ' + recs[0].line + ': "' + nm.slice(0, 30) + '" is not usable as a moderator name (letters, digits, . and _; not yi, vi, sei, x or an R keyword).');
+        if (sp[2] === undefined) fail('Moderators, line ' + recs[0].line + ': say how many knots the spline of ' + nm + ' should have, for example rcs(' + nm + ', 3), or give them: rcs(' + nm + ', c(1, 5, 9)).');
+        const given = sp[2].match(/^c\(([^()]*)\)$/);
+        if (given) {
+          const kn = given[1].split(',').map((c) => c.trim());
+          if (!kn.every(isNum)) fail('Moderators, line ' + recs[0].line + ': the knots of rcs(' + nm + ', c(...)) must be numbers.');
+          const ks = Array.from(new Set(kn.map(Number))).sort(cmpNum);
+          if (ks.length < 3) fail('Moderators, line ' + recs[0].line + ': a restricted cubic spline needs at least 3 different knots.');
+          return { name: nm, rcs: true, knots: ks };
+        }
+        if (!/^\d+$/.test(sp[2]) || Number(sp[2]) < 3 || Number(sp[2]) > 10) fail('Moderators, line ' + recs[0].line + ': the number of knots in rcs(' + nm + ', ...) must be a whole number from 3 to 10.');
+        return { name: nm, rcs: true, nk: Number(sp[2]) };
+      }
       const m = h.match(/^(?:(factor)\(([^()]*)\)|([^()[\]]*))(?:\[ref=([^\]]*)\])?$/);
       if (!m) fail('Moderators, line ' + recs[0].line + ': "' + h.slice(0, 40) + '" is not a column name. Use name, factor(name) or name[ref=level].');
       const name = m[1] ? m[2] : m[3];
@@ -61,6 +167,13 @@
       const cells = rows.map((r) => r.cells[j]);
       cells.forEach((c, i) => { if (MISSING.includes(c.toLowerCase())) fail('Moderators, line ' + rows[i].line + ', column ' + h.name + ': the value is missing ("' + c + '"). Every study needs a value; remove the study above or fill the value in.'); });
       const nNum = cells.filter(isNum).length;
+      if (h.rcs) {
+        if (nNum !== cells.length) { const i = cells.findIndex((c) => !isNum(c)); fail('Moderators, line ' + rows[i].line + ', column ' + h.name + ': "' + cells[i].slice(0, 20) + '" is not a number; a spline needs a numeric moderator.'); }
+        const values = cells.map(Number);
+        const K = h.knots ? { knots: h.knots, note: null } : rcsKnots(values, h.nk);
+        if (K.knots.length - 1 >= k - 1) fail('Moderators, column ' + h.name + ': a spline with ' + K.knots.length + ' knots has ' + (K.knots.length - 1) + ' coefficients, too many for ' + k + ' studies.');
+        return { name: h.name, type: 'rcs', values, knots: K.knots, knotNote: K.note, knotsGiven: !!h.knots };
+      }
       if (!h.forced && nNum === cells.length) return { name: h.name, type: 'numeric', values: cells.map(Number) };
       if (!h.forced && nNum > 0) {
         const i = cells.findIndex((c) => !isNum(c));
@@ -98,6 +211,11 @@
       if (c.type === 'numeric') {
         terms.push({ name: c.name, type: 'numeric', coef: [names.length + 1] });
         names.push(c.name); for (let i = 0; i < k; i++) mods[i].push(c.values[i]);
+      } else if (c.type === 'rcs') {
+        // coefficient names as rms: dose, dose', dose''
+        const coef = c.knots.slice(1).map((_, j) => { names.push(c.name + "'".repeat(j)); return names.length; });
+        for (let i = 0; i < k; i++) Array.prototype.push.apply(mods[i], rcsBasis(c.values[i], c.knots));
+        terms.push({ name: c.name, type: 'rcs', coef, knots: c.knots.slice(), values: c.values.slice(), knotNote: c.knotNote });
       } else {
         const coef = [];
         for (let l = 1; l < c.levels.length; l++) {
@@ -199,6 +317,67 @@
       out.push({ name: t.name, levels: t.levels, btt: t.coef.map((j) => j + 1), QM: wald.QM, QMdf: wald.QMdf, QMp: wald.QMp, pairs });
     }
     return out;
+  }
+
+  /**
+   * splineTests(r, terms): for every spline moderator the Wald test of all its coefficients (is there any
+   * association), of the non-linear ones (is a straight line enough), and the fitted curve as the difference from
+   * the moderator's median, which does not depend on the other moderators: at the smallest value, the knots and the
+   * largest value (points), and on an even grid of 41 values for the plot (curve). All by anova(res, X = ...).
+   */
+  function splineTests(r, terms) {
+    const p = r.beta.length, out = [];
+    for (const t of terms) {
+      if (t.type !== 'rcs') continue;
+      const unit = (j) => { const row = new Array(p).fill(0); row[j] = 1; return row; };
+      const all = hypotheses(r, t.coef.map(unit)), nl = hypotheses(r, t.coef.slice(1).map(unit));
+      const sorted = t.values.slice().sort(cmpNum), n = sorted.length, ref = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+      const b0 = rcsBasis(ref, t.knots);
+      const rowAt = (v) => { const row = new Array(p).fill(0), b = rcsBasis(v, t.knots); t.coef.forEach((j, q) => { row[j] = b[q] - b0[q]; }); return row; };
+      const at = Array.from(new Set([sorted[0]].concat(t.knots, [sorted[n - 1]]))).sort(cmpNum).filter((v) => v !== ref);
+      const grid = seqLen(sorted[0], sorted[n - 1], 41);
+      const pick = (vals) => { const rows = vals.map(rowAt), H = hypotheses(r, rows).rows; return vals.map((v, i) => ({ x: v, L: rows[i], estimate: H[i].estimate, se: H[i].se, ci_lb: H[i].ci_lb, ci_ub: H[i].ci_ub, p: H[i].p })); };
+      out.push({ name: t.name, knots: t.knots.slice(), knotNote: t.knotNote, reference: ref, btt: t.coef.map((j) => j + 1),
+        QM: all.QM, QMdf: all.QMdf, QMp: all.QMp, nonlinear: { QM: nl.QM, QMdf: nl.QMdf, QMp: nl.QMp, btt: t.coef.slice(1).map((j) => j + 1) },
+        points: pick(at), curve: pick(grid), range: [sorted[0], sorted[n - 1]] });
+    }
+    return out;
+  }
+
+  // determinant by elimination with partial pivoting; 1 for the empty matrix, as R
+  function det(A) {
+    const n = A.length, M = A.map((r) => r.slice()); let d = 1;
+    for (let c = 0; c < n; c++) {
+      let piv = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+      if (M[piv][c] === 0) return 0;
+      if (piv !== c) { [M[c], M[piv]] = [M[piv], M[c]]; d = -d; }
+      d *= M[c][c];
+      for (let r = c + 1; r < n; r++) { const f = M[r][c] / M[c][c]; if (f) for (let j = c; j < n; j++) M[r][j] -= f * M[c][j]; }
+    }
+    return d;
+  }
+  /**
+   * collinearity(r, terms): metafor's vif(res) and vif(res, btt = ...). From the correlation matrix R of the
+   * coefficient estimates without the intercept: VIF of a set S of coefficients = det(R[S,S]) det(R[-S,-S]) / det(R).
+   * For one coefficient this is the usual variance inflation factor; for the coefficients of one moderator the
+   * generalised factor (Fox and Monette 1992). SIF = VIF^(1/(2m)): by how much the confidence region is stretched
+   * per dimension. Returns null when the model has fewer than two moderator coefficients.
+   */
+  function collinearity(r, terms) {
+    const q = r.beta.length - 1;
+    if (q < 2) return null;
+    const sd = []; for (let j = 1; j <= q; j++) sd.push(Math.sqrt(r.vb[j][j]));
+    const Rm = sd.map((si, i) => sd.map((sj, j) => r.vb[i + 1][j + 1] / (si * sj))), dAll = det(Rm);
+    const sub = (idx) => idx.map((i) => idx.map((j) => Rm[i][j]));
+    const gv = (set) => { const rest = []; for (let i = 0; i < q; i++) if (!set.includes(i)) rest.push(i); return det(sub(set)) * det(sub(rest)) / dAll; };
+    const coef = []; for (let j = 0; j < q; j++) { const v = gv([j]); coef.push({ name: r.names[j + 1], vif: v, sif: Math.sqrt(v) }); }
+    const sets = (terms || []).filter((t) => t.coef.length > 1 && t.coef.length < q).map((t) => { const m = t.coef.length, v = gv(t.coef.map((j) => j - 1));
+      return { name: t.name, btt: t.coef.map((j) => j + 1), m, gvif: v, gsif: Math.pow(v, 1 / (2 * m)) }; });
+    // one line per moderator: its VIF (one coefficient) or generalised VIF (several)
+    const byTerm = (terms || []).map((t) => { const m = t.coef.length, set = sets.find((x) => x.name === t.name);
+      const v = m === 1 ? coef[t.coef[0] - 1].vif : set ? set.gvif : 1;
+      return { name: t.name, type: t.type, m, vif: v, sif: Math.pow(v, 1 / (2 * m)) }; });
+    return { coef, terms: sets, byTerm, max: byTerm.length ? Math.max.apply(null, byTerm.map((c) => c.sif)) : NaN };
   }
 
   /**
@@ -333,14 +512,26 @@
     const rhsTerms = [];
     if (input.x) { cols.push('  x = c(' + input.x.join(', ') + ')'); rhsTerms.push('x'); }
     for (const c of input.columns) {
-      if (c.type === 'numeric') cols.push('  ' + c.name + ' = c(' + c.values.join(', ') + ')');
+      if (c.type === 'numeric' || c.type === 'rcs') cols.push('  ' + c.name + ' = c(' + c.values.join(', ') + ')');
       else cols.push('  ' + c.name + ' = factor(c(' + c.codes.map((i) => rstr(c.levels[i])).join(', ') + '),\n    levels = c(' + c.levels.map(rstr).join(', ') + '))');
-      rhsTerms.push(c.name);
+      rhsTerms.push(c.type === 'rcs' ? 'rcs(' + c.name + ', c(' + c.knots.join(', ') + '))' : c.name);
     }
     // Pass columns as a list so names such as row.names cannot bind data.frame's formal arguments.
-    const lines = ['library(metafor)', 'dat <- data.frame(list(', cols.join(',\n'), '))',
+    const hasSpline = input.columns.some((c) => c.type === 'rcs');
+    const lines = ['library(metafor)'].concat(hasSpline ? ['library(rms)   # rcs(): restricted cubic spline; the knots are written out, so R uses the same ones'] : []).concat(['dat <- data.frame(list(', cols.join(',\n'), '))',
       'res <- rma(yi, sei = sei, ' + (rhsTerms.length ? 'mods = ~ ' + rhsTerms.join(' + ') + ', ' : '') + 'data = dat, method = "' + input.method + '", test = "' + input.test + '",',
-      '           control = list(' + input.control + '))', 'res'];
+      '           control = list(' + input.control + '))', 'res']);
+    const bttTxt = (coef) => (coef.length > 1 ? (coef[0] + 1) + ':' + (coef[coef.length - 1] + 1) : String(coef[0] + 1));
+    (input.terms || []).forEach((t) => {
+      if (t.type !== 'rcs') return;
+      lines.push('anova(res, btt = ' + bttTxt(t.coef) + ')   # any association with ' + t.name);
+      lines.push('anova(res, btt = ' + bttTxt(t.coef.slice(1)) + ')   # non-linear part of ' + t.name);
+    });
+    const nMod = (input.x ? 1 : 0) + (input.terms || []).reduce((s2, t) => s2 + t.coef.length, 0);
+    if (nMod >= 2) {
+      lines.push('vif(res)   # variance inflation factors');
+      (input.terms || []).forEach((t) => { if (t.coef.length > 1 && t.coef.length < nMod) lines.push('vif(res, btt = ' + bttTxt(t.coef) + ')   # generalised factor for ' + t.name); });
+    }
     (input.terms || []).forEach((t) => {
       if (t.type !== 'factor') return;
       lines.push('anova(res, btt = ' + (t.coef.length > 1 ? (t.coef[0] + 1) + ':' + (t.coef[t.coef.length - 1] + 1) : String(t.coef[0] + 1)) + ')   # all coefficients of ' + t.name);
@@ -357,7 +548,8 @@
   function csvCell(v) {
     if (v === null || v === undefined) return 'NA';
     if (typeof v === 'number') return Number.isFinite(v) ? String(v) : (Number.isNaN(v) ? 'NaN' : String(v));
-    const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    let s = String(v); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s;
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   function toCSV(res) {
     const r = res.fit, df = r.ddf === null ? 'NA' : r.ddf;
@@ -371,6 +563,16 @@
     for (const t of res.terms) {
       rows.push(['moderator_test', t.name, t.QM, '', t.QM, t.QMdf ? t.QMdf[0] : null, t.QMdf ? (t.QMdf[1] === null ? '' : t.QMdf[1]) : null, t.QMp, '', '', '']);
       for (const h of t.pairs) rows.push(['pairwise', t.name + ': ' + h.label.replace(' − ', ' - '), h.estimate, h.se, h.stat, df, '', h.p, h.ci_lb, h.ci_ub, '']);
+    }
+    for (const sp of (res.splines || [])) {
+      rows.push(['spline_test', sp.name + ' (all coefficients)', sp.QM, '', sp.QM, sp.QMdf[0], sp.QMdf[1] === null ? '' : sp.QMdf[1], sp.QMp, '', '', '']);
+      rows.push(['spline_test', sp.name + ' (non-linear)', sp.nonlinear.QM, '', sp.nonlinear.QM, sp.nonlinear.QMdf[0], sp.nonlinear.QMdf[1] === null ? '' : sp.nonlinear.QMdf[1], sp.nonlinear.QMp, '', '', '']);
+      rows.push(['spline_knots', sp.name + ': ' + sp.knots.join(' | '), '', '', '', '', '', '', '', '', '']);
+      for (const c of sp.curve) rows.push(['spline_curve', sp.name + ' = ' + c.x + ' vs ' + sp.reference, c.estimate, c.se, '', df, '', c.p, c.ci_lb, c.ci_ub, '']);
+    }
+    if (res.vif) {
+      for (const c of res.vif.coef) rows.push(['vif', c.name, c.vif, '', c.sif, 1, '', '', '', '', '']);
+      for (const t of res.vif.terms) rows.push(['gvif', t.name, t.gvif, '', t.gsif, t.m, '', '', '', '', '']);
     }
     if (res.means) for (const m of res.means) rows.push(['level_mean', m.level, m.estimate, m.se, '', df, '', '', m.ci_lb, m.ci_ub, '']);
     if (res.hyp) {
@@ -390,12 +592,13 @@
     const input = { yi: a.yi, vi: a.vi, mods, names, method: a.method, test: a.test, allowNull: true };
     const fit = E.fit(input);
     const H = parseHypotheses(a.hypText, fit.beta.length);
-    return { input, fit, terms: termTests(fit, terms), designTerms: terms, means: a.x ? null : levelMeans(fit, terms),
+    const allTerms = (a.x ? [{ name: 'x', type: 'numeric', coef: [1] }] : []).concat(terms);
+    return { input, fit, terms: termTests(fit, terms), splines: splineTests(fit, terms), vif: collinearity(fit, allTerms), designTerms: terms, means: a.x ? null : levelMeans(fit, terms),
       hyp: H.L.length ? hypotheses(fit, H.L, H.rhs) : null, L: H.L, rhs: H.rhs,
       perm: a.perm ? permutest(input, a.perm) : null };
   }
 
-  const api = { parseColumns, buildDesign, hypotheses, termTests, levelMeans, parseHypotheses, permutest, exactIterations, rScript, toCSV, analyse,
+  const api = { parseColumns, buildDesign, rcsKnots, rcsBasis, splineTests, collinearity, hypotheses, termTests, levelMeans, parseHypotheses, permutest, exactIterations, rScript, toCSV, analyse,
     EXACT_LIMIT, _nextPerm: nextPerm, _rowRank: rowRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AlmMetaRegFactors = api;
@@ -407,7 +610,7 @@
     if (!mount || mount.dataset.ready) return;
     mount.dataset.ready = '1';
     mount.innerHTML =
-      '<h2 id="mrfac-title">Categorical moderators, contrasts and permutation tests (metafor <code>rma</code>, <code>anova</code>, <code>permutest</code>)</h2>' +
+      '<h2 id="mrfac-title">Categorical moderators, splines, contrasts, collinearity and permutation tests (metafor <code>rma</code>, <code>anova</code>, <code>vif</code>, <code>permutest</code>)</h2>' +
       '<p>Refits the studies the page analysed with moderators that may be categories (for example <code>setting</code> with values <code>hospital</code>, <code>community</code>). ' +
       'Categories use treatment coding with explicit levels: numeric codes by value, text by lowercase then original UTF-16 character order (for example, A before a). The first level is the reference. ' +
       'R\'s default <code>factor()</code> order depends on its locale; the exported script supplies the displayed levels explicitly. The results above do not change.</p>' +
@@ -419,7 +622,7 @@
       '<label><input type="checkbox" id="mrfac-usex" checked> Keep the numeric moderator <code>x</code> from the data above in the model</label></div>' +
       '<label for="mrfac-cols">Moderator columns</label>' +
       '<p id="mrfac-cols-hint" class="mrfac-hint">Header line of names, then one line per study in the same order as the studies above, comma-separated. A column of words is categorical; a column of numbers is numeric. ' +
-      'Write <code>factor(grade)</code> to treat number codes as categories, and <code>group[ref=placebo]</code> to choose the reference level. Leave empty (and untick the box above) for the model without moderators.</p>' +
+      'Write <code>factor(grade)</code> to treat number codes as categories, <code>group[ref=placebo]</code> to choose the reference level, and <code>rcs(dose, 3)</code> for a smooth curve instead of a straight line (restricted cubic spline with 3 knots; <code>rcs(dose, c(1, 5, 9))</code> sets the knots). Leave empty (and untick the box above) for the model without moderators.</p>' +
       '<textarea id="mrfac-cols" spellcheck="false" rows="5" aria-describedby="mrfac-cols-hint"></textarea>' +
       '<label for="mrfac-hyp">Linear hypotheses (optional)</label>' +
       '<p id="mrfac-hyp-hint" class="mrfac-hint">One line per hypothesis: one number per coefficient in the order of the results table (intercept first), optionally <code>= value</code>. ' +
@@ -507,6 +710,25 @@
         h += '</tbody></table>';
         if (t.pairs.length > 1) h += '<p class="mrfac-hint">The ' + t.pairs.length + ' p-values are not adjusted for multiple comparisons.</p>';
       }
+      for (const sp of (res.splines || [])) {
+        const fx = (v) => String(Number(Number(v).toPrecision(6)));
+        h += '<table class="mrfac-spline" data-spline="' + esc(sp.name) + '"><caption>' + esc(sp.name) + ': restricted cubic spline, knots at ' + sp.knots.map(fx).join(', ') +
+          '. Any association (coefficients ' + sp.btt[0] + ':' + sp.btt[sp.btt.length - 1] + '): ' + qmTxt(sp.QM, sp.QMdf) + ', p = ' + fp(sp.QMp) +
+          '. Departure from a straight line (' + (sp.nonlinear.btt.length > 1 ? sp.nonlinear.btt[0] + ':' + sp.nonlinear.btt[sp.nonlinear.btt.length - 1] : sp.nonlinear.btt[0]) + '): ' + qmTxt(sp.nonlinear.QM, sp.nonlinear.QMdf) + ', p = ' + fp(sp.nonlinear.QMp) +
+          '. Fitted difference from ' + esc(sp.name) + ' = ' + fx(sp.reference) + ' (the median):</caption>' +
+          '<thead><tr><th scope="col">' + esc(sp.name) + '</th><th scope="col">Difference</th><th scope="col">SE</th><th scope="col">p</th><th scope="col">95% CI</th></tr></thead><tbody>';
+        for (const q of sp.points) h += '<tr><th scope="row">' + fx(q.x) + '</th><td>' + fmt(q.estimate) + '</td><td>' + fmt(q.se) + '</td><td>' + fp(q.p) + '</td><td>[' + fmt(q.ci_lb) + ', ' + fmt(q.ci_ub) + ']</td></tr>';
+        h += '</tbody></table>';
+        if (sp.knotNote) h += '<p class="mrfac-hint" data-knotnote="' + esc(sp.name) + '">Knots: ' + esc(sp.knotNote) + '.</p>';
+        h += splineSvg(sp, esc, fx);
+      }
+      if (res.vif && res.vif.byTerm.length > 1) {
+        h += '<table id="mrfac-vif"><caption>Collinearity between moderators (metafor <code>vif</code>)</caption><thead><tr><th scope="col">Moderator</th><th scope="col">Coefficients</th><th scope="col">Variance inflation factor</th><th scope="col">Interval widened by (factor)</th></tr></thead><tbody>';
+        for (const v of res.vif.byTerm) h += '<tr><th scope="row">' + esc(v.name) + '</th><td>' + v.m + '</td><td>' + fmt(v.vif, 3) + (v.m > 1 ? ' (generalised)' : '') + '</td><td>' + fmt(v.sif, 3) + '</td></tr>';
+        h += '</tbody></table><p class="mrfac-hint" id="mrfac-vif-note">1 means the moderator is unrelated to the others. The last column is how much wider its confidence interval is than it would be without the overlap (per coefficient, for a moderator with several). ' +
+          (res.vif.max > Math.sqrt(10) ? 'At least one moderator overlaps strongly with the others (inflation factor above 10 per coefficient): its coefficients cannot be separated well from theirs with these studies.' : 'No moderator has a factor above 10 per coefficient, a common warning level.') +
+          ' Coefficients within one spline or one categorical moderator are always related to each other, so the factor is given per moderator.</p>';
+      }
       if (res.means) {
         h += '<table id="mrfac-means"><caption>Estimated average effect in each level</caption><thead><tr><th scope="col">Level</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">95% CI</th><th scope="col">95% PI</th></tr></thead><tbody>';
         for (const m of res.means) h += '<tr><th scope="row">' + esc(m.level) + '</th><td>' + fmt(m.estimate) + '</td><td>' + fmt(m.se) + '</td><td>[' + fmt(m.ci_lb) + ', ' + fmt(m.ci_ub) + ']</td><td>[' + fmt(m.pi_lb) + ', ' + fmt(m.pi_ub) + ']</td></tr>';
@@ -522,6 +744,27 @@
       h += '<details><summary>R script</summary><pre id="mrfac-r">' + esc(rScript({ yi: res.input.yi, sei: res.sei, x: res.x, columns: res.columns, terms: res.designTerms, method: r.method, test: r.test,
         L: res.L, rhs: res.rhs, perm: pm ? { exact: pm.exact, iter: pm.requested } : null, control })) + '</pre></details>';
       $('mrfac-out').innerHTML = h;
+    }
+    // the fitted curve with its confidence band, as differences from the median; knots as ticks; text alternative in the table above
+    function splineSvg(sp, esc, fx) {
+      const W = 640, H = 300, L = 62, Rg = 14, T = 14, B = 44, xs = sp.curve.map((c) => c.x);
+      const lo = Math.min.apply(null, sp.curve.map((c) => c.ci_lb)), hi = Math.max.apply(null, sp.curve.map((c) => c.ci_ub));
+      if (!(hi > lo) || !sp.curve.every((c) => Number.isFinite(c.ci_lb) && Number.isFinite(c.ci_ub))) return '';
+      const pad = (hi - lo) * 0.06, y0 = lo - pad, y1 = hi + pad, x0 = xs[0], x1 = xs[xs.length - 1];
+      const X = (v) => L + (v - x0) / (x1 - x0) * (W - L - Rg), Y = (v) => T + (y1 - v) / (y1 - y0) * (H - T - B);
+      const f1 = (v) => v.toFixed(1);
+      const band = sp.curve.map((c, i) => (i ? 'L' : 'M') + f1(X(c.x)) + ' ' + f1(Y(c.ci_ub))).join(' ') + ' ' + sp.curve.slice().reverse().map((c) => 'L' + f1(X(c.x)) + ' ' + f1(Y(c.ci_lb))).join(' ') + ' Z';
+      const line = sp.curve.map((c, i) => (i ? 'L' : 'M') + f1(X(c.x)) + ' ' + f1(Y(c.estimate))).join(' ');
+      let g = '<svg class="mrfac-curve" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Fitted curve for ' + esc(sp.name) + ': difference from the median with 95% confidence band; the numbers are in the table above">' +
+        '<path d="' + band + '" fill="currentColor" fill-opacity="0.15" stroke="none"/>';
+      if (y0 < 0 && y1 > 0) g += '<line x1="' + L + '" x2="' + (W - Rg) + '" y1="' + f1(Y(0)) + '" y2="' + f1(Y(0)) + '" stroke="currentColor" stroke-opacity="0.5" stroke-dasharray="4 3"/>';
+      g += '<path d="' + line + '" fill="none" stroke="currentColor" stroke-width="2"/>' +
+        '<line x1="' + L + '" x2="' + (W - Rg) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="currentColor"/><line x1="' + L + '" x2="' + L + '" y1="' + T + '" y2="' + (H - B) + '" stroke="currentColor"/>';
+      for (const k of sp.knots) if (k >= x0 && k <= x1) g += '<line x1="' + f1(X(k)) + '" x2="' + f1(X(k)) + '" y1="' + (H - B) + '" y2="' + (H - B + 7) + '" stroke="currentColor"/><text x="' + f1(X(k)) + '" y="' + (H - B + 20) + '" text-anchor="middle" font-size="12" fill="currentColor">' + fx(k) + '</text>';
+      [x0, x1].forEach((v, i) => { if (!sp.knots.some((k) => Math.abs(X(k) - X(v)) < 34)) g += '<text x="' + f1(X(v)) + '" y="' + (H - B + 20) + '" text-anchor="' + (i ? 'end' : 'start') + '" font-size="12" fill="currentColor">' + fx(v) + '</text>'; });
+      [y0 + pad, (y0 + y1) / 2, y1 - pad].forEach((v) => { g += '<text x="' + (L - 6) + '" y="' + f1(Y(v) + 4) + '" text-anchor="end" font-size="12" fill="currentColor">' + Number(v.toPrecision(3)) + '</text>'; });
+      g += '<text x="' + ((L + W - Rg) / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" fill="currentColor">' + esc(sp.name) + ' (ticks: knots)</text></svg>';
+      return g;
     }
     $('mrfac-run').addEventListener('click', run);
     $('mrfac-csv').addEventListener('click', () => {

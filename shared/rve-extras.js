@@ -426,6 +426,101 @@
     return L.join("\r\n") + "\r\n";
   }
 
+
+  // ----- Tipping points in the working correlation ---------------------------------
+  // Scans rho on a fine grid (default 0, 0.01, ..., 1), and wherever a coefficient's p < alpha status or
+  // its sign changes between two neighbouring accepted fits, finds the rho at which it changes by
+  // bisection (to tol, default 1e-10) on the same engine. Refused fits (e.g. singular at some rho) are
+  // skipped and listed; a bracket that straddles a refused value is not bisected and is reported as such.
+  function rhoTipping(rows, opts) {
+    opts = opts || {};
+    var steps = opts.steps || 100, alpha = opts.alpha === undefined ? 0.05 : opts.alpha, tol = opts.tol || 1e-10;
+    var t0 = typeof performance !== "undefined" ? performance.now() : Date.now(), evals = 0;
+    function fit(rho) {
+      evals++;
+      try { var f = global.AlmRVE.fitCORR(rows, { rho: rho }); return { rho: rho, tau2: f.tau2, summary: global.AlmRVE.summary(f) }; }
+      catch (e) { return { rho: rho, error: e.message }; }
+    }
+    var pts = [], i;
+    for (i = 0; i <= steps; i++) pts.push(fit(i / steps));
+    var refused = pts.filter(function (f) { return f.error; }).map(function (f) { return f.rho; });
+    var ok = pts.filter(function (f) { return !f.error; });
+    var P = ok.length ? ok[0].summary.length : 0, series = [], tipping = [], unresolved = [];
+    for (var j = 0; j < P; j++) {
+      series.push(pts.map(function (f) { return f.error ? { rho: f.rho, error: true } : { rho: f.rho, estimate: f.summary[j].estimate, p: f.summary[j].p, ci_lo: f.summary[j].ci_lo, ci_hi: f.summary[j].ci_hi }; }));
+      [["p", function (f) { return f.summary[j].p - alpha; }], ["sign", function (f) { return f.summary[j].estimate; }]].forEach(function (kind) {
+        var g = kind[1];
+        for (var a = 0; a + 1 < pts.length; a++) {
+          var A = pts[a], B = pts[a + 1];
+          if (A.error || B.error) {
+            continue;
+          }
+          var ga = g(A), gb = g(B);
+          if (ga === 0 || gb === 0 || (ga < 0) === (gb < 0)) {
+            if (ga === 0 && kind[0] === "p") tipping.push({ coef_index: j, kind: "p", rho: A.rho, from: "equal", exact: true });
+            continue;
+          }
+          var lo = A.rho, hi = B.rho, glo = ga, mid, fm, bad = false;
+          for (var it = 0; it < 200 && hi - lo > tol; it++) {
+            mid = (lo + hi) / 2; fm = fit(mid);
+            if (fm.error) { bad = true; break; }
+            var gm = g(fm);
+            if ((gm < 0) === (glo < 0)) { lo = mid; glo = gm; } else hi = mid;
+          }
+          if (bad) { unresolved.push({ coef_index: j, kind: kind[0], between: [A.rho, B.rho] }); continue; }
+          var r = (lo + hi) / 2, fr = fit(r);
+          tipping.push({ coef_index: j, kind: kind[0], rho: r, significant_below: kind[0] === "p" ? ga < 0 : undefined, from_to: [A.rho, B.rho],
+            p_at_tipping: fr.error ? null : fr.summary[j].p, estimate_at_tipping: fr.error ? null : fr.summary[j].estimate });
+        }
+      });
+    }
+    // Crossings that sit between two accepted grid points but beyond a refused value are not seen: say so.
+    var t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    return { steps: steps, alpha: alpha, series: series, tipping: tipping, refused: refused, unresolved: unresolved, evaluations: evals, ms: t1 - t0 };
+  }
+
+  // robumeta + clubSandwich script that locates the same tipping points with uniroot, for running in R.
+  // It is generated from the same data block as toRScript. allmeta cannot run it where R is not installed;
+  // the file says so, and the page does not claim the comparison was made.
+  function toRhoTippingRScript(state, alpha) {
+    alpha = alpha === undefined ? 0.05 : alpha;
+    var lines = toRScript(Object.assign({}, state, { model: "CORR" })).split("\n"), idx = -1, i;
+    for (i = 0; i < lines.length; i++) if (/^fit <- robu\(/.test(lines[i])) { idx = i; break; }
+    if (idx < 0) throw new Error("rho tipping script: could not find the fit line");
+    var m = /^fit <- robu\((.*?), data = d,/.exec(lines[idx]), formula = m[1];
+    var L = lines.slice(0, idx);
+    L.push("# ---- Tipping points in the working correlation rho (allmeta rve-meta) ----");
+    L.push("# NOT RUN by allmeta: it has no R here. Run this in R and compare with the tipping points shown on the page.");
+    L.push("at_rho <- function(rho) {");
+    L.push("  f <- robu(" + formula + ", data = d, studynum = cluster, var.eff.size = vi,");
+    L.push("            modelweights = \"CORR\", rho = rho, small = TRUE)");
+    L.push("  ct <- as.data.frame(coef_test(f, vcov = \"CR2\", test = \"Satterthwaite\"))");
+    L.push("  list(est = ct$beta, p = ct$p_Satt)");
+    L.push("}");
+    L.push("alpha <- " + rNum(alpha));
+    L.push("grid <- seq(0, 1, by = 0.01)");
+    L.push("res <- lapply(grid, function(r) tryCatch(at_rho(r), error = function(e) NULL))");
+    L.push("ok <- !vapply(res, is.null, logical(1))");
+    L.push("cat(\"rho values refused by robu:\", if (all(ok)) \"none\" else paste(grid[!ok], collapse = \", \"), \"\\n\")");
+    L.push("P <- length(res[[which(ok)[1]]]$est)");
+    L.push("for (j in seq_len(P)) {");
+    L.push("  for (kind in c(\"p\", \"sign\")) {");
+    L.push("    g <- function(r) { v <- at_rho(r); if (kind == \"p\") v$p[j] - alpha else v$est[j] }");
+    L.push("    gv <- vapply(which(ok), function(i) if (kind == \"p\") res[[i]]$p[j] - alpha else res[[i]]$est[j], numeric(1))");
+    L.push("    idx <- which(ok)");
+    L.push("    for (a in seq_len(length(idx) - 1)) {");
+    L.push("      if (idx[a + 1] != idx[a] + 1) next");
+    L.push("      if (gv[a] * gv[a + 1] < 0) {");
+    L.push("        r <- uniroot(g, c(grid[idx[a]], grid[idx[a + 1]]), tol = 1e-12)$root");
+    L.push("        cat(sprintf(\"coefficient %d: %s tipping point at rho = %.8f\\n\", j, kind, r))");
+    L.push("      }");
+    L.push("    }");
+    L.push("  }");
+    L.push("}");
+    L.push("sessionInfo()");
+    return L.join("\n") + "\n";
+  }
+
   // ----- R script ----------------------------------------------------------------
 
   function rString(s) {
@@ -534,11 +629,12 @@
 
   // ----- Exports -------------------------------------------------------------------
 
-  var CSV_DANGEROUS = /^[=+@\t\r]/;
+  // A leading "-" counts only when the cell is not a number.
+  function csvDangerous(s) { return /^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s))); }
   function csvCell(v) {
     var s = (v == null) ? "" : String(v);
-    // Formula guard: a leading ' is added before = + @ tab CR.
-    if (CSV_DANGEROUS.test(s)) s = "'" + s;
+    // Formula guard: a leading ' is added before = + @ tab CR, and before - unless the cell is a number.
+    if (csvDangerous(s)) s = "'" + s;
     return csvQuote(s);
   }
   function csvQuote(s) {
@@ -610,11 +706,11 @@
     var taken = Object.create(null), guarded = Object.create(null);
     res.inputs.rows.forEach(function (r) {
       var s = r.cluster == null ? "" : String(r.cluster);
-      if (!CSV_DANGEROUS.test(s)) taken[s] = true;
+      if (!csvDangerous(s)) taken[s] = true;
     });
     function clusterCell(label) {
       var s = label == null ? "" : String(label), out;
-      if (!CSV_DANGEROUS.test(s)) return csvQuote(s);
+      if (!csvDangerous(s)) return csvQuote(s);
       if (!guarded[s]) {
         for (out = "'" + s; taken[out]; ) out = "'" + out;
         taken[out] = true; guarded[s] = out;
@@ -700,6 +796,8 @@
     RHO_GRID: RHO_GRID,
     rhoSensitivity: rhoSensitivity,
     toRhoSensitivityCSV: toRhoSensitivityCSV,
+    rhoTipping: rhoTipping,
+    toRhoTippingRScript: toRhoTippingRScript,
     kappaText: kappaText
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

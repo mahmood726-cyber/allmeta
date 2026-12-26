@@ -328,6 +328,7 @@
       return out;
     }
 
+    const rejectedText = {}; // field id -> imported text its number input could not hold
     function isWholeCount(raw) {
       return /^\d+$/.test(raw) && Number.isSafeInteger(Number(raw));
     }
@@ -335,14 +336,14 @@
     // A count field must hold a non-negative whole number (digits only) or be blank (= 0). parseInt used to
     // turn "-1000" into 0, "1000.7" into 1000 and "1e3" into 1 without a word. Such a field is now NAMED in the
     // consistency checks and blocks the diagram, the downloads and the autosave, the way an unreadable
-    // search-log line does. Text a number input cannot hold (an imported "abc") is kept in data-rejected.
+    // search-log line does. Text a number input cannot hold (an imported "abc") is kept in rejectedText.
     function countProblems() {
       const out = [];
       for (const id of Object.values(fields)) {
         const el = document.getElementById(id);
         if (!el || el.type !== "number") continue;
         let shown = null;
-        if (el.dataset.rejected !== undefined) shown = '"' + el.dataset.rejected + '"';
+        if (rejectedText[id] !== undefined) shown = '"' + rejectedText[id] + '"';
         else if (el.validity && el.validity.badInput) shown = "unreadable text";
         else {
           const raw = el.value.trim();
@@ -363,10 +364,10 @@
           const v = state[k];
           el.value = v;
           if (el.type === "number") {
-            delete el.dataset.rejected;
+            delete rejectedText[id];
             // A number input silently drops text it cannot hold; keep it so countProblems() can name it.
             if (el.value === "" && v !== null && v !== undefined && String(v).trim() !== "") {
-              el.dataset.rejected = typeof v === "object" ? JSON.stringify(v) : String(v);
+              rejectedText[id] = typeof v === "object" ? JSON.stringify(v) : String(v);
             }
           }
         }
@@ -413,6 +414,16 @@
       }
       if (s.studies && s.assessed && s.studies > s.assessed) {
         warnings.push("Studies included (" + s.studies + ") cannot exceed reports assessed for eligibility (" + s.assessed + ").");
+      }
+      // Impossible counts the reconciliation rungs above skip when a neighbouring stage is 0 or blank.
+      if (s.sought && !s.screened) {
+        warnings.push("Reports sought (" + s.sought + ") but no records screened.");
+      }
+      if (s.assessed && !s.sought) {
+        warnings.push("Reports assessed (" + s.assessed + ") but no reports sought.");
+      }
+      if ((s.studies || s.reports) && !s.assessed) {
+        warnings.push("Studies/reports included (" + (s.studies || s.reports) + ") but no reports assessed for eligibility.");
       }
       return warnings;
     }
@@ -711,7 +722,7 @@
         const el = document.getElementById(id);
         if (!el) continue;
         el.value = el.type === "number" ? "0" : "";
-        delete el.dataset.rejected;
+        delete rejectedText[id];
       }
       var sl = document.getElementById('f-search-log'); if (sl) sl.value = ''; searchLogWarnings = []; searchLogNotes = [];
       render();
@@ -750,6 +761,7 @@
       });
       const dbEl = document.getElementById("f-db");
       const regEl = document.getElementById("f-reg");
+      delete rejectedText["f-db"]; delete rejectedText["f-reg"]; // an imported "abc" is replaced here
       if (dbEl) dbEl.value = searchLogWarnings.length ? "" : String(dbSum);
       if (regEl) regEl.value = searchLogWarnings.length ? "" : String(regSum);
     }
@@ -757,7 +769,7 @@
     function attachInputs() {
       for (const id of Object.values(fields)) {
         const el = document.getElementById(id);
-        if (el) el.addEventListener("input", function () { delete el.dataset.rejected; render(); });
+        if (el) el.addEventListener("input", function () { delete rejectedText[id]; render(); });
       }
       // Search-log textarea: recompute Identification totals on every keystroke
       // then call render to redraw the diagram. Empty search log = manual mode.

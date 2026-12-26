@@ -151,3 +151,17 @@ test('prisma-flow: removed > identified and not retrieved > sought are flagged e
   expect(await banner(page)).toContain('Reports not retrieved (150) exceeds reports sought (100)');
   expect(errors).toEqual([]);
 });
+
+test('prisma-flow: an impossible stage is reported once, and a search log replaces an unreadable imported count', async ({ page }) => {
+  await open(page, []);
+  await fillAll(page, { db: 10, reg: 0, removed: 50, screened: 0, excludedScreen: 0, sought: 0, notRetrieved: 3, assessed: 0, excludedEligible: 0, studies: 0, reports: 0 });
+  const b = await banner(page);
+  expect(b.match(/exceeds records identified/g)).toHaveLength(1);
+  expect(b.match(/exceeds reports sought/g)).toHaveLength(1);
+  await page.locator('#file-import').setInputFiles({ name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ db: 'abc', reg: 0 })) });
+  await expect.poll(() => banner(page)).toContain('"abc"');
+  await page.fill('#f-search-log', 'MEDLINE, 120');
+  expect(await page.inputValue('#f-db')).toBe('120');
+  expect(await banner(page)).not.toContain('abc');
+  expect(await hasSvg(page)).toBe(true);
+});
