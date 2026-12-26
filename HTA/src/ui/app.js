@@ -34,7 +34,6 @@ class HTAApp {
         // Engine registration
         this.engines = {
             'markov_cohort': new MarkovEngine(),
-            'partitioned_survival': typeof PartitionedSurvivalEngine !== 'undefined' ? new PartitionedSurvivalEngine() : null,
             'microsimulation': typeof MicrosimulationEngine !== 'undefined' ? new MicrosimulationEngine() : null,
             'des': typeof DESEngine !== 'undefined' ? new DESEngine() : null
         };

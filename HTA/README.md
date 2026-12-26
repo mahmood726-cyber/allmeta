@@ -8,11 +8,11 @@
 
 **Core Economic Modeling**
 - Markov Cohort Simulation -- state-transition with Kahan summation, half-cycle correction
-- Decision Tree Analysis -- rollback with expression evaluation
-- Partitioned Survival Analysis -- area-under-curve for oncology
+- Decision Tree Analysis -- rollback with expression evaluation (engine code only; the app cannot run this model type)
+- Partitioned Survival Analysis -- area-under-curve for oncology (engine code only; the app cannot run this model type)
 - Discrete Event Simulation -- priority-queue event processing
 - Microsimulation -- individual patient-level stochastic modeling
-- Budget Impact Analysis -- ISPOR-compliant, undiscounted primary output
+- Budget Impact Analysis -- ISPOR-compliant, undiscounted primary output (engine code only; the app cannot run this model type)
 - Probabilistic BIA -- Monte Carlo parameter uncertainty
 
 **Meta-Analysis & Evidence Synthesis**
@@ -115,8 +115,8 @@ hta-artifact-standard/
 - `markov_simple/` -- 2-state disease progression (R-validated)
 - `markov_age_dependent/` -- age-dependent transitions
 - `psa_demo/` -- PSA with parameter distributions
-- `bia_basic/` -- 3-year budget impact (Type 2 Diabetes)
-- `partsa_imported/` -- Partitioned survival (NSCLC)
+- `bia_basic/` -- 3-year budget impact (Type 2 Diabetes); file example only, not runnable in the app
+- `partsa_imported/` -- Partitioned survival (NSCLC); file example only, not runnable in the app
 
 ## Quality Gates
 
