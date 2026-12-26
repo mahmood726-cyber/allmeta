@@ -122,3 +122,33 @@ test("two subgroup rows of one study that share a control arm are flagged by nam
   await expect(page.locator("#push-status")).toContainText("Saved");
   await expect(page.locator("#push-status")).not.toContainText("not independent");
 });
+
+test("text from the file cannot run as script in the not-pushed message", async ({ page }) => {
+  // EFFECT_MEASURE is upper-cased by the reader; numeric entities in an attribute survive that.
+  const js = [..."window.__x=1"].map((c) => `&amp;#${c.charCodeAt(0)};`).join("");
+  await load(page, Buffer.from(rm5(ipd.replace('EFFECT_MEASURE="HR"', `EFFECT_MEASURE="&lt;img src=x onerror=&quot;${js}&quot;&gt;"`))));
+  await page.selectOption("#outcome-pick", { index: 2 });
+  await page.click("#btn-push");
+  await expect(page.locator("#push-status")).toContainText("Not pushed");
+  await expect(page.locator("#push-status img")).toHaveCount(0);
+  expect(await page.evaluate(() => window.__x)).toBeUndefined();
+});
+
+test("a count that is not a plain number is reported as not read, not cut to its first digits", async ({ page }) => {
+  await load(page, Buffer.from(rm5().replace('TOTAL_1="2267"', 'TOTAL_1="2,267"').replace('EVENTS_1="246"', 'EVENTS_1="1,246"')));
+  await expect(page.locator("#status")).toContainText("1 data row was not read");
+  await expect(page.locator("#preview-host tbody tr")).toHaveCount(1);
+  await expect(page.locator("#preview-host")).not.toContainText("1/2");
+});
+
+test("a zipped ISO-8859-1 review keeps its accents", async ({ page }) => {
+  await page.goto("/revman-importer/index.html");
+  await page.waitForFunction(() => window.RevmanReader && window.JSZip);
+  const latin1 = Buffer.from(rm5("", "ISO-8859-1"), "latin1").toString("base64");
+  const title = await page.evaluate(async (b64) => {
+    const zip = new JSZip();
+    zip.file("review.rm5", b64, { base64: true });
+    return (await RevmanReader.parse(await zip.generateAsync({ type: "arraybuffer" }))).title;
+  }, latin1);
+  expect(title).toBe("Müller examples");
+});

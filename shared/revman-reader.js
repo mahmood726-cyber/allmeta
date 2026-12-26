@@ -82,7 +82,13 @@
   function _numAttr(el, name) {
     var v = _attr(el, name);
     if (v == null) return null;
-    var n = parseFloat(v);
+    // The whole text must be a number: parseFloat reads "1,200" as 1. Such a row counts as not read.
+    var n = v.trim() === "" ? NaN : Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+  // "1999a" is still 1999.
+  function _yearAttr(el, name) {
+    var n = parseFloat(_attr(el, name));
     return Number.isFinite(n) ? n : null;
   }
   // RevMan 5 writes NAME, GROUP_LABEL_1 and GROUP_LABEL_2 as child elements of a comparison or outcome
@@ -157,7 +163,7 @@
       out[id] = {
         id: id,
         name: _attr(s, "NAME") || id,
-        year: _numAttr(s, "YEAR") != null ? _numAttr(s, "YEAR") : _numAttr(s, "YEAR_OF_PUB"),
+        year: _yearAttr(s, "YEAR") != null ? _yearAttr(s, "YEAR") : _yearAttr(s, "YEAR_OF_PUB"),
       };
     }
     return out;
@@ -382,8 +388,8 @@
               var sb = /review|\.rm/i.test(b) ? 0 : 1;
               return sa - sb;
             });
-            zip.file(entries[0]).async("string").then(function (xmlStr) {
-              try { resolve(_parseXmlString(xmlStr)); }
+            zip.file(entries[0]).async("arraybuffer").then(function (xmlBuf) {
+              try { resolve(_parseXmlString(_decodeXml(xmlBuf))); }
               catch (e) { reject(e); }
             }, reject);
           }, function (zerr) { reject(new Error("Zip parse failed: " + (zerr.message || zerr))); });
