@@ -165,8 +165,21 @@
   function mean(a) { var s = 0; a.forEach(function (v) { s += v; }); return s / a.length; }
   function variance(a) { var m = mean(a), s = 0; a.forEach(function (v) { s += (v - m) * (v - m); }); return s / (a.length - 1); }
   function sum(a) { var s = 0; a.forEach(function (v) { s += v; }); return s; }
+  // The weights start from a beta distribution matched to the mean and variance of the control-arm proportions (R gmeta
+  // .Estimates). With equal proportions the variance is 0 and the start is infinite; with proportions more spread out than
+  // mu (1 - mu) it is negative. R's optim then stops with "function cannot be evaluated at initial parameters". Say why.
+  // Equality is decided on the counts (y_i m_1 = y_1 m_i), not on the computed variance: in floating point the mean of
+  // equal proportions can differ from them in the last bit (9/100 three times), which gives a variance near 1e-34 and a
+  // start near 1e30. The optimiser cannot move from there, so what came out was the start itself, and only when the
+  // proportion happened to lie on the integration grid; otherwise the optimiser message came back.
+  function startOK(y, m, mu, v2, b1, b2) {
+    if (y.every(function (v, i) { return v * m[0] === y[0] * m[i]; })) throw new Error("the same control-arm event proportion in every study (" + Number((y[0] / m[0]).toPrecision(4)) + "): the method's weights start from the variance of these proportions between studies, which is 0 here, so they cannot be worked out");
+    if (b1 > 0 && b2 > 0 && isFinite(b1) && isFinite(b2)) return;
+    throw new Error("the control-arm event proportions differ too much between studies (mean " + Number(mu.toPrecision(4)) + ", variance " + Number(v2.toPrecision(4)) + "): the method's weights start from a beta distribution with this mean and variance, and none exists");
+  }
   function estimates1arm(y, m) {
     var K = m.length, r = y.map(function (v, i) { return v / m[i]; }), mu = mean(r), v2 = variance(r), b1 = mu * (mu * (1 - mu) / v2 - 1), b2 = b1 * (1 - mu) / mu;
+    startOK(y, m, mu, v2, b1, b2);
     var res = nelderMead(function (p) { var a = Math.exp(p[0]), b = Math.exp(p[1]), ff = 0, i; for (i = 0; i < K; i++) ff += lbeta(y[i] + a, m[i] - y[i] + b) - lbeta(a, b); return -ff; }, [Math.log(b1), Math.log(b2)]);
     var a = Math.exp(res.par[0]), b = Math.exp(res.par[1]);
     return y.map(function (v, i) { return (v + a) / (m[i] + a + b); });
@@ -192,6 +205,7 @@
     if (sy === 0) { p1 = x.map(function () { return sx / sum(N); }); return { orHat: Infinity, ptHat: p1, pcHat: null, weight: M.map(function (m, i) { return Math.sqrt(m * p1[i] / (1 - p1[i])); }) }; }
     if (sx === 0) { p0 = estimates1arm(y, M); return { orHat: 0, ptHat: null, pcHat: p0, weight: N.map(function (n, i) { return Math.sqrt(n * p0[i] / (1 - p0[i])); }) }; }
     var r = y.map(function (v, i) { return v / M[i]; }), mu = mean(r), v2 = variance(r), b1 = mu * (mu * (1 - mu) / v2 - 1), b2 = b1 * (1 - mu) / mu, psi0 = conditionalMLE(x, y, N, M);
+    startOK(y, M, mu, v2, b1, b2);
     function lik(i, b1, b2, ps) { return function (q) { var q1 = ps * q / (1 - q + ps * q); return dbinom(x[i], N[i], q1) * dbinom(y[i], M[i], q) * dbeta(q, b1, b2); }; }
     var opt = nelderMead(function (p) { var a = Math.exp(p[0]), b = Math.exp(p[1]), ps = Math.exp(p[2]), ff = 0, i; for (i = 0; i < K; i++) ff += Math.log(integrate(lik(i, a, b, ps))); return -ff; }, [Math.log(b1), Math.log(b2), Math.log(psi0)]);
     var a = Math.exp(opt.par[0]), b = Math.exp(opt.par[1]); psi = Math.exp(opt.par[2]); p0 = [];
