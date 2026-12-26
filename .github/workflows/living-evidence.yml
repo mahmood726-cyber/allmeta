@@ -54,12 +54,16 @@ jobs:
           fi
 
       - name: Open issue if new signals
-        if: hashFiles('/tmp/watch-summary.md') != ''
+        # No hashFiles() condition: it only sees files inside the workspace, so for /tmp it was
+        # always empty and this step never ran.
         run: |
           # Only open an issue when the summary reports >0 new items.
           if grep -qE '^new\s*:\s*[1-9]' /tmp/watch-summary.md; then
             TITLE="Living-evidence: new ${TOPIC:-evidence} signal — $(date -u +%Y-%m-%d)"
             BODY=$(cat /tmp/watch-summary.md)
+            # The two labels do not exist in the repository; gh issue create fails on an unknown label.
+            gh label create living-evidence --force
+            gh label create auto --force
             gh issue create --title "$TITLE" --body "$BODY" \
               --label living-evidence,auto
           else

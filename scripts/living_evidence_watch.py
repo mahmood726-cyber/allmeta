@@ -27,8 +27,8 @@ Output to --out-summary:
     - DOI / Work-ID — title — URL
     ...
 
-If --out-summary path is empty (no new signals), an empty file is written
-so the workflow's hashFiles check still skips issue creation gracefully.
+A source that cannot be read keeps its earlier snapshot, is named in the summary
+("failed: ...") and makes the run exit 1, so a broken query is not a quiet "no news".
 """
 from __future__ import annotations
 
@@ -37,7 +37,6 @@ import io
 import json
 import os
 import sys
-import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -53,7 +52,7 @@ def _fetch_json(url: str, timeout: int = 30) -> dict:
         return json.loads(r.read().decode("utf-8"))
 
 
-def fetch_ctgov(term: str, conditions: list[str], min_year: int) -> list[dict]:
+def fetch_ctgov(term: str, conditions: list[str], min_year: int) -> list[dict] | None:
     """ClinicalTrials.gov API v2 — basic study list with the topic term."""
     params = {
         "query.term": term,
@@ -62,14 +61,19 @@ def fetch_ctgov(term: str, conditions: list[str], min_year: int) -> list[dict]:
     }
     if conditions:
         params["query.cond"] = " OR ".join(conditions)
-    url = "https://clinicaltrials.gov/api/v2/studies?" + urllib.parse.urlencode(params)
+    studies = []
     try:
-        data = _fetch_json(url)
-    except urllib.error.URLError as e:
+        for _ in range(50):  # every page, not only the first 100 trials
+            data = _fetch_json("https://clinicaltrials.gov/api/v2/studies?" + urllib.parse.urlencode(params))
+            studies += data.get("studies") or []
+            if not data.get("nextPageToken"):
+                break
+            params["pageToken"] = data["nextPageToken"]
+    except (OSError, ValueError) as e:
         print(f"WARN: CT.gov fetch failed: {e}", file=sys.stderr)
-        return []
+        return None
     out = []
-    for s in (data.get("studies") or []):
+    for s in studies:
         proto = s.get("protocolSection") or {}
         ident = proto.get("identificationModule") or {}
         status = proto.get("statusModule") or {}
@@ -93,22 +97,22 @@ def fetch_ctgov(term: str, conditions: list[str], min_year: int) -> list[dict]:
     return out
 
 
-def fetch_openalex(query: str, min_year: int) -> list[dict]:
+def fetch_openalex(query: str, min_year: int) -> list[dict] | None:
     """OpenAlex API — recent works matching the query."""
     params = {
         "search": query,
         "filter": f"from_publication_date:{min_year}-01-01",
         "per-page": 100,
-        "select": "id,doi,title,publication_year,publication_date,host_venue,open_access",
+        "select": "id,doi,title,publication_year,publication_date,primary_location,open_access",
         "sort": "publication_date:desc",
         "mailto": "allmeta-cron@example.invalid",
     }
     url = "https://api.openalex.org/works?" + urllib.parse.urlencode(params)
     try:
         data = _fetch_json(url, timeout=45)
-    except urllib.error.URLError as e:
+    except (OSError, ValueError) as e:
         print(f"WARN: OpenAlex fetch failed: {e}", file=sys.stderr)
-        return []
+        return None
     out = []
     for w in (data.get("results") or []):
         wid = w.get("id")
@@ -120,7 +124,7 @@ def fetch_openalex(query: str, min_year: int) -> list[dict]:
             "doi": doi,
             "title": (w.get("title") or "").strip(),
             "date": (w.get("publication_date") or "").strip(),
-            "venue": ((w.get("host_venue") or {}).get("display_name") or "").strip(),
+            "venue": (((w.get("primary_location") or {}).get("source") or {}).get("display_name") or "").strip(),
             "url": wid,
         })
     return out
@@ -132,7 +136,20 @@ def diff_lists(prev: list[dict], curr: list[dict], key: str = "id") -> list[dict
     return [item for item in curr if item.get(key) not in prev_ids]
 
 
-def write_summary(path: Path, new_trials: list[dict], new_pubs: list[dict], topic: str) -> None:
+def merge_source(prev: list[dict], curr: list[dict] | None) -> tuple[list[dict], list[dict]]:
+    """(new items, snapshot to keep) for one source.
+
+    A failed fetch (None) keeps the earlier snapshot. The first snapshot of a source is a
+    baseline, not news. Items that leave the result window stay known, so they are not
+    reported again when they come back."""
+    if curr is None:
+        return [], prev
+    ids = {item["id"] for item in curr}
+    return (diff_lists(prev, curr) if prev else []), curr + [p for p in prev if p.get("id") not in ids]
+
+
+def write_summary(path: Path, new_trials: list[dict], new_pubs: list[dict], topic: str,
+                  failed: list[str] | None = None) -> None:
     lines = [
         f"# Living-evidence watch — {topic}",
         f"",
@@ -143,6 +160,8 @@ def write_summary(path: Path, new_trials: list[dict], new_pubs: list[dict], topi
         f"new-pubs: {len(new_pubs)}",
         f"",
     ]
+    if failed:
+        lines[-1:] = [f"failed: {', '.join(failed)} could not be read; its new items are not known", ""]
     if new_trials:
         lines.append("## New trials")
         for t in new_trials[:50]:
@@ -191,27 +210,24 @@ def main() -> int:
 
     trials = fetch_ctgov(cfg["ctgov_terms"], cfg.get("ctgov_conditions", []), cfg.get("min_year", 2020))
     pubs = fetch_openalex(cfg["openalex_query"], cfg.get("min_year", 2020))
-    new_trials = diff_lists(prev.get("trials", []), trials)
-    new_pubs = diff_lists(prev.get("pubs", []), pubs)
+    failed = [name for name, got in (("ClinicalTrials.gov", trials), ("OpenAlex", pubs)) if got is None]
+    new_trials, keep_trials = merge_source(prev.get("trials", []), trials)
+    new_pubs, keep_pubs = merge_source(prev.get("pubs", []), pubs)
 
-    write_summary(Path(args.out_summary), new_trials, new_pubs, cfg.get("name", args.topic))
+    write_summary(Path(args.out_summary), new_trials, new_pubs, cfg.get("name", args.topic), failed)
 
-    if new_trials or new_pubs:
+    baseline = any(keep and not prev.get(k) for k, keep in (("trials", keep_trials), ("pubs", keep_pubs)))
+    if new_trials or new_pubs or baseline:
         state_path.write_text(json.dumps({
             "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "trials": trials, "pubs": pubs,
+            "trials": keep_trials, "pubs": keep_pubs,
         }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(f"Wrote {state_path} (new trials={len(new_trials)}, new pubs={len(new_pubs)})")
     else:
-        # First run with no diffs: still save initial state so subsequent runs have a baseline.
-        if not state_path.is_file():
-            state_path.write_text(json.dumps({
-                "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "trials": trials, "pubs": pubs,
-            }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-            print(f"Bootstrapped baseline at {state_path}")
-        else:
-            print("No new signals; state unchanged.")
+        print("No new signals; state unchanged.")
+    if failed:
+        print(f"ERROR: not read: {', '.join(failed)}", file=sys.stderr)
+        return 1
     return 0
 
 
