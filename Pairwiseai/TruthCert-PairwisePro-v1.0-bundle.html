@@ -13779,14 +13779,15 @@ function generateVerdictReportSection() {
   const e = AppState.verdict;
   if (!e) return "<p>No verdict available. Run analysis first.</p>";
   let t = "<h3>TruthCert Evidence Assessment</h3>";
-  if (t += "<p><strong>Overall Verdict:</strong> " + (e.verdict || "Not assessed") + "</p>", t += "<p><strong>HTA Tier:</strong> " + (e.tier || "N/A") + "</p>", e.severity && (t += "<p><strong>Severity Score:</strong> " + e.severity.total + "/13</p>", e.severity.triggers && e.severity.triggers.length > 0 && (t += "<p><strong>Active Triggers:</strong> " + e.severity.triggers.join(", ") + "</p>")), AppState.threatLedger && AppState.threatLedger.length > 0) {
-    const e = AppState.threatLedger.filter(e => "fail" === e.status),
-      n = AppState.threatLedger.filter(e => "pass" === e.status);
-    t += "<p><strong>Threat Assessment:</strong> " + n.length + " passed, " + e.length + " failed out of " + AppState.threatLedger.length + " checks.</p>", e.length > 0 && (t += "<ul>", e.forEach(e => {
-      t += "<li>" + e.label + ": " + (e.detail || "Failed") + "</li>"
+  if (t += "<p><strong>Overall Verdict:</strong> " + (e.verdict || "Not assessed") + "</p>", t += "<p><strong>HTA Tier:</strong> " + (e.tier || "N/A") + "</p>", e.severity && (t += "<p><strong>Severity Score:</strong> " + e.severity.total + "/13</p>", e.severity.triggers && e.severity.triggers.length > 0 && (t += "<p><strong>Active Triggers:</strong> " + e.severity.triggers.map(e => escapeHtml(e.trigger) + " (" + e.points + ")").join(", ") + "</p>")), AppState.threatLedger && AppState.threatLedger.length > 0) {
+    // a ledger row is {name, status: "green" | "amber" | "red" | "na", detail}
+    const n = e => AppState.threatLedger.filter(t => e === t.status),
+      e = [...n("red"), ...n("amber")];
+    t += "<p><strong>Threat Assessment:</strong> " + n("green").length + " passed, " + n("amber").length + " with a warning, " + n("red").length + " failed, " + n("na").length + " not assessed, out of " + AppState.threatLedger.length + " checks.</p>", e.length > 0 && (t += "<ul>", e.forEach(e => {
+      t += "<li>" + escapeHtml(e.name) + ("red" === e.status ? " (failed): " : " (warning): ") + escapeHtml(String(e.detail ?? "")) + "</li>"
     }), t += "</ul>")
   }
-  return AppState.grade && (t += "<h4>GRADE Certainty Assessment</h4>", t += "<p><strong>Overall Certainty:</strong> " + (AppState.grade.overall || "Not assessed") + "</p>", AppState.grade.domains && (t += "<ul>", Object.entries(AppState.grade.domains).forEach(([e, n]) => {
+  return AppState.grade && (t += "<h4>GRADE Certainty Assessment</h4>", t += "<p><strong>Overall Certainty:</strong> " + (AppState.grade.certainty || "Not assessed") + "</p>", AppState.grade.domains && (t += "<ul>", Object.entries(AppState.grade.domains).forEach(([e, n]) => {
     t += "<li><strong>" + e + ":</strong> " + (n.rating || "N/A") + (n.reason ? " - " + n.reason : "") + "</li>"
   }), t += "</ul>")), t
 }
