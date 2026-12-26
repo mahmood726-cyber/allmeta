@@ -15595,7 +15595,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
             document.getElementById("pcurveResult").textContent = result.error;
             showNotification(result.error, "warn");
           } else {
-            const hint = `P-curve: ${result.conclusion} (n=${result.nSignificant}/${result.nTotal} sig)`;
+            const show = t => Number.isFinite(t.p) ? (t.p < 0.0001 ? "<0.0001" : t.p.toFixed(4)) : "no p below .025";
+            const hint = `P-curve: ${result.conclusion} (n=${result.nSignificant}/${result.nTotal} sig; right skew p ${show(result.tests.rightSkew)}, half curve ${show(result.tests.rightSkewHalf)}; flatter than 33% power p ${show(result.tests.flatness33)})`;
             document.getElementById("pcurveResult").textContent = hint;
             showNotification("P-curve analysis complete", "success");
           }
@@ -17677,94 +17678,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       return pValues;
     }
 
-    // PP-values: probability of observing p-value at least as extreme given true effect = 0
-    computePPValues(pValues) {
-      // Under null (no effect), p-values are uniform
-      // PP-value = p / alpha (proportion of p < alpha that would be smaller)
-      return pValues.map(item => item.p / this.alpha);
+    // Stouffer's method on pp-values: Z = sum qnorm(pp)/sqrt(k); a small p means the pp-values are smaller than uniform
+    stouffer(ppValues) {
+      if (!ppValues.length) return { z: NaN, p: NaN };
+      const bound = pp => Math.min(Math.max(pp, 2.2e-16), 1 - 2.2e-16);
+      const z = ppValues.reduce((sum, pp) => sum + normalQuantile(bound(pp)), 0) / Math.sqrt(ppValues.length);
+      return { z, p: AlmTail.pnormUpper(-z) };
     }
 
-    // Stouffer's test for right-skew (evidential value)
-    stoufferRightSkew(ppValues) {
-      if (ppValues.length < 2) return { z: NaN, p: NaN, significant: false };
-
-      // Test if pp-values are smaller than expected under uniform
-      const zScores = ppValues.map(pp => this.normalQuantile(pp));
-      const combinedZ = zScores.reduce((a, b) => a + b, 0) / Math.sqrt(ppValues.length);
-
-      // One-tailed test for right-skew (smaller pp-values = more extreme p-values)
-      const pValue = StatUtils.normalCDF(combinedZ);
-
-      return {
-        z: combinedZ,
-        p: pValue,
-        significant: pValue < 0.05,
-        interpretation: pValue < 0.05 ? 'Right-skewed: evidential value present' : 'Not right-skewed'
-      };
-    }
-
-    // Stouffer's test for flatness (no evidential value / p-hacking)
-    stoufferFlat(ppValues) {
-      if (ppValues.length < 2) return { z: NaN, p: NaN, significant: false };
-
-      // Test against uniform distribution (33% power)
-      const expected = 0.5; // Uniform mean
-      const observed = ppValues.reduce((a, b) => a + b, 0) / ppValues.length;
-      const se = Math.sqrt(1/12 / ppValues.length); // SE of uniform mean
-
-      const z = (observed - expected) / se;
-      const pValue = 2 * AlmTail.pnormUpper(Math.abs(z));
-
-      return {
-        z,
-        p: pValue,
-        observedMean: observed,
-        significant: pValue > 0.05, // NOT significant = flat
-        interpretation: pValue > 0.05 ? 'Flat: no evidential value' : 'Not flat'
-      };
-    }
-
-    normalQuantile(p) {
-      if (p <= 0) return -8;
-      if (p >= 1) return 8;
-      const a = [0, -3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1];
-      const b = [0, -5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];
-      const q = p - 0.5;
-      if (Math.abs(q) <= 0.425) {
-        const r = 0.180625 - q * q;
-        return q * (((((a[5]*r + a[4])*r + a[3])*r + a[2])*r + a[1])*r + 1) / (((((b[5]*r + b[4])*r + b[3])*r + b[2])*r + b[1])*r + 1);
-      }
-      let r = q < 0 ? p : 1 - p;
-      r = Math.sqrt(-Math.log(r));
-      const c = [0, -7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838, -2.549732539343734, 4.374664141464968];
-      const d = [0, 7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996, 3.754408661907416];
-      const x = (((((c[5]*r + c[4])*r + c[3])*r + c[2])*r + c[1])*r + c[0]) / ((((d[4]*r + d[3])*r + d[2])*r + d[1])*r + 1);
-      return q < 0 ? -x : x;
-    }
-
-    // Binomial test for proportion below 0.025
-    binomialHalfTest(pValues) {
-      const below025 = pValues.filter(item => item.p < 0.025).length;
-      const total = pValues.length;
-      const expected = 0.5; // Under uniform, 50% should be below median
-
-      // Binomial test
-      const observed = below025 / total;
-      const se = Math.sqrt(expected * (1 - expected) / total);
-      const z = (observed - expected) / se;
-
-      return {
-        below025,
-        total,
-        proportion: observed,
-        z,
-        p: AlmTail.pnormUpper(z), // One-tailed
-        significant: observed > 0.5 && AlmTail.pnormUpper(z) < 0.05,
-        interpretation: observed > 0.5 ? 'More p-values in lower half: evidential value' : 'Not right-skewed'
-      };
-    }
-
-    // Full p-curve analysis
+    // Full p-curve analysis: Simonsohn, Nelson & Simmons (2014, 2015), p-curve app 4; same formulas as p-curve/index.html
     run() {
       const significant = this.getSignificantPs();
 
@@ -17776,51 +17698,44 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         };
       }
 
-      const ppValues = this.computePPValues(significant);
-      const rightSkew = this.stoufferRightSkew(ppValues);
-      const flatness = this.stoufferFlat(ppValues);
-      const binomial = this.binomialHalfTest(significant);
+      const half = significant.filter(item => item.p < 0.025);
+      const n = significant.length;
+      const zOf = item => Math.abs(item.effect / item.se);
 
-      // Overall interpretation
-      let conclusion;
-      if (rightSkew.significant && !flatness.significant) {
-        conclusion = 'EVIDENTIAL VALUE: P-curve is right-skewed';
-      } else if (flatness.significant && !rightSkew.significant) {
-        conclusion = 'NO EVIDENTIAL VALUE: P-curve is flat or left-skewed';
-      } else {
-        conclusion = 'INCONCLUSIVE: Neither clearly right-skewed nor flat';
-      }
+      // Right skew: under no effect a significant p is uniform on (0, .05), and on (0, .025) for the half curve
+      const ppValues = significant.map(item => item.p / 0.05);
+      const rightSkew = this.stouffer(ppValues);
+      const rightSkewHalf = this.stouffer(half.map(item => item.p / 0.025));
+
+      // 33% power: ncp with two-sided power 1/3 at .05; pp = P(a less extreme significant z | that ncp)
+      const power = (x, ncp) => AlmTail.pnormUpper(x - ncp) + AlmTail.pnormUpper(x + ncp);
+      const c05 = -normalQuantile(0.025), c025 = -normalQuantile(0.0125);
+      let lo = 0, hi = 5;
+      for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (power(c05, mid) < 1 / 3) lo = mid; else hi = mid; }
+      const ncp33 = (lo + hi) / 2;
+      const flatness = this.stouffer(significant.map(item => 1 - power(zOf(item), ncp33) / power(c05, ncp33)));
+      const flatnessHalf = this.stouffer(half.map(item => 1 - power(zOf(item), ncp33) / power(c025, ncp33)));
+
+      // Share of significant p-values below .025: exact binomial against 1/2 (upper tail) and against 33% power (lower tail)
+      const mass = q => { const d = [Math.pow(1 - q, n)]; for (let k = 1; k <= n; k++) d.push(d[k - 1] * (n - k + 1) / k * q / (1 - q)); return d; };
+      const sum = a => a.reduce((x, y) => x + y, 0);
+      const binomial = { below025: half.length, total: n, p: Math.min(1, sum(mass(0.5).slice(half.length))) };
+      const binomial33 = { p: Math.min(1, sum(mass(power(c025, ncp33) / power(c05, ncp33)).slice(0, half.length + 1))) };
+
+      // The app's rule: half curve p < .05, or half and full both p < .1; the same for flatter than 33% power
+      const evidential = rightSkewHalf.p < 0.05 || (rightSkewHalf.p < 0.1 && rightSkew.p < 0.1);
+      const inadequate = flatness.p < 0.05 || (flatnessHalf.p < 0.1 && binomial33.p < 0.1);
+      const conclusion = evidential ? 'EVIDENTIAL VALUE: P-curve is right-skewed'
+        : inadequate ? 'EVIDENTIAL VALUE INADEQUATE OR ABSENT: P-curve is flatter than 33% power would give'
+          : 'INCONCLUSIVE: neither right-skewed nor flatter than 33% power';
 
       return {
         nTotal: this.n,
-        nSignificant: significant.length,
-        pValues: significant.map(s => s.p),
+        nSignificant: n,
+        pValues: significant.map(item => item.p),
         ppValues,
-        tests: {
-          rightSkew,
-          flatness,
-          binomial
-        },
-        conclusion,
-        powerEstimate: this.estimatePower(ppValues)
-      };
-    }
-
-    // Estimate statistical power from p-curve
-    estimatePower(ppValues) {
-      if (ppValues.length < 3) return null;
-
-      // Simple power estimate based on mean pp-value
-      // Lower mean pp-value = higher power
-      const meanPP = ppValues.reduce((a, b) => a + b, 0) / ppValues.length;
-
-      // Approximate power (heuristic based on simulation studies)
-      const power = Math.max(0.05, Math.min(0.99, 1 - meanPP));
-
-      return {
-        estimated: power,
-        ci: [Math.max(0.05, power - 0.15), Math.min(0.99, power + 0.15)],
-        interpretation: power > 0.8 ? 'High power' : power > 0.5 ? 'Moderate power' : 'Low power'
+        tests: { rightSkew, rightSkewHalf, flatness33: flatness, flatness33Half: flatnessHalf, binomial, binomial33 },
+        conclusion
       };
     }
   }
