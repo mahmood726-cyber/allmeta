@@ -13736,8 +13736,8 @@ function pwMethodsExtra(e) {
 function generateMethodsSection(e, t) {
   var n = t && t.length || "standard",
     a = e.measure || "OR",
-    s = AppState.settings.tau2Method || "REML",
-    i = AppState.settings.hksj,
+    s = e.tau2Result && e.tau2Result.method || AppState.settings.tau2Method || "REML",
+    i = e.pooled ? !!e.hksj : AppState.settings.hksj,   // the interval this result has, not the box as it is now
     r = e.k || 0,
     o = {
       OR: "odds ratios",
