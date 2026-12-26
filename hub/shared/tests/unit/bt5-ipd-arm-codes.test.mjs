@@ -59,3 +59,22 @@ test('Random Forest Heterogeneity reads the arms as the main analysis does', () 
   assert.equal(refused.range, null);
   assert.match(refused.notes, /ambiguous/);
 });
+
+test('Beyond-R buttons that compare two arms refuse a third arm instead of joining it to the treatment', () => {
+  const data = codes => Array.from({ length: 180 }, (_, i) => ({ study: 'T' + (i % 3), arm: codes[Math.floor(i / 3) % codes.length], age: 50 + (i * 7) % 23, y: 10 + Math.sin(i) + codes.indexOf(codes[Math.floor(i / 3) % codes.length]) }));
+  const press = (codes, method) => {
+    const els = { beyondR40Results: { style: {} }, beyondR40Output: { innerHTML: '' } };
+    const get = p.document.getElementById;
+    p.document.getElementById = id => els[id] || get(id);
+    try {
+      call(`(() => { APP.data = __d; APP.results = null; APP.config = { ...APP.config, outcomeType: 'continuous', studyVar: 'study', treatmentVar: 'arm', eventVar: 'y', timeVar: '' }; return 1; })()`, data(codes));
+      p.run(`runBeyondR40('${method}')`);
+    } finally { p.document.getElementById = get; }
+    return els.beyondR40Output.innerHTML;
+  };
+  for (const method of ['centeredOneStageInteractionIPD', 'nonlinearSplineInteractionIPDMA']) {
+    assert.match(press([0, 1, 2], method), /exactly 2 treatment groups in `arm`, found 3/, method);
+    assert.match(press([1, 2], method), /ambiguous/, method);
+    for (const codes of [[0, 1], ['Control', 'Treatment']]) assert.doesNotMatch(press(codes, method), /ambiguous|exactly 2/, method);
+  }
+});
