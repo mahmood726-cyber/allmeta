@@ -9676,7 +9676,7 @@ const covIdx=CSV_COVARIATES.map(([k,h,num])=>[k,keyIdx(h.toLowerCase()),num]).fi
 const hasNamedSchema=idxStudy>=0&&idxT1>=0&&idxT2>=0&&((idxE1>=0&&idxN1>=0&&idxE2>=0&&idxN2>=0)||(idxYi>=0&&(idxSe>=0||idxVi>=0))||(idxM1>=0&&idxSD1>=0&&idxN1>=0&&idxM2>=0&&idxSD2>=0&&idxN2>=0));
 const startRow=hasNamedSchema?1:0;
 if(lines.length<=startRow)return{studies:[],errors:['No data rows found'],valid:false};
-const studies=[],errors=[],warnings=[],dropped=[];
+const studies=[],errors=[],warnings=[],dropped=[],badCovariates=[];
 for(let i=startRow;i<lines.length;i++){
 const rowNum=i+1;const line=lines[i];
 if(!line||line.trim()==='')continue;
@@ -9716,7 +9716,7 @@ const events2=(row.events2!==''&&row.events2!==null&&row.events2!==undefined&&n2
 const year=(row.year!==''&&row.year!==null&&row.year!==undefined)?Security.sanitizeInteger(row.year,null,1900,2100):null;
 const optNum=v=>isNum(v)?Number(String(v).trim()):'';
 const study={name:String(row.name||`Study ${studies.length+1}`).trim(),treatment1:t1,events1,n1,treatment2:t2,events2,n2,yi:hasDirectInput?yi:'',se:Number.isFinite(se)&&se>0?se:'',vi:Number.isFinite(vi)&&vi>0?vi:'',year,rob:String(row.rob||'').trim(),mean1:optNum(row.mean1),sd1:optNum(row.sd1),dose1:optNum(row.dose1),mean2:optNum(row.mean2),sd2:optNum(row.sd2),dose2:optNum(row.dose2)};
-if(hasNamedSchema)covIdx.forEach(([k,i,num])=>{const v=String(parts[i]??'').trim();if(num?isNum(v):v!=='')study[k]=num?Number(v):v});
+if(hasNamedSchema)covIdx.forEach(([k,i,num])=>{const v=String(parts[i]??'').trim();if(num?isNum(v):v!=='')study[k]=num?Number(v):v;else if(num&&v!==''&&!/^(na|n\/a|nan|null|none|\.|-)$/i.test(v))badCovariates.push(`row ${rowNum}: ${headerParts[i]} "${v}"`)});
 const check=Validation.isValidStudy(study);
 if(!check.valid){check.errors.forEach(msg=>errors.push(`Row ${rowNum}: ${msg}`));continue}
 if(events1===0||events2===0)warnings.push(`Row ${rowNum}: Zero events detected`);
@@ -9727,7 +9727,7 @@ if(errors.length>0)console.warn('CSV import errors:',errors);
 if(warnings.length>0)console.info('CSV import warnings:',warnings);
 const known=[idxStudy,idxT1,idxE1,idxN1,idxT2,idxE2,idxN2,idxM1,idxSD1,idxD1,idxM2,idxSD2,idxD2,idxYear,idxROB,idxYi,idxSe,idxVi,...covIdx.map(([,i])=>i)];
 const ignoredColumns=hasNamedSchema?headerParts.filter((h,i)=>h!==''&&!known.includes(i)):[];
-return{studies,errors,warnings,dropped,ignoredColumns,valid:errors.length===0}}
+return{studies,errors,warnings,dropped,ignoredColumns,badCovariates,valid:errors.length===0}}
 
 function importIPDCSV(text){
 const raw=String(text??'').replace(/\r\n?/g,'\n').trim();
@@ -14156,6 +14156,7 @@ Toast.show('CSV Import Errors:\\n'+result.errors.slice(0,5).join('\\n')+(result.
 }
 if(result.dropped&&result.dropped.length>0){Toast.show(`${result.dropped.length} row${result.dropped.length===1?'':'s'} not used (missing counts):\n`+result.dropped.slice(0,5).map(d=>d.message).join('\n')+(result.dropped.length>5?`\n...and ${result.dropped.length-5} more`:''), "warn")}
 if(result.ignoredColumns&&result.ignoredColumns.length>0)Toast.show('Columns not used: '+result.ignoredColumns.slice(0,10).join(', '), "warn");
+if(result.badCovariates&&result.badCovariates.length>0)Toast.show('Not a number, treated as missing: '+result.badCovariates.slice(0,5).join('; ')+(result.badCovariates.length>5?`; and ${result.badCovariates.length-5} more`:''), "warn");
 if(result.studies&&result.studies.length>0){
 AppState.studies=result.studies;
 renderStudyTable();

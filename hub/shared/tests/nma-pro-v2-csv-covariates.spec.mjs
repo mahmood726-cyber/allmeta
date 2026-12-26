@@ -24,3 +24,14 @@ test('mean age, % male, region and class survive import and export', async ({ pa
   });
   expect([again.meanAge, again.propMale, again.region, again.class2]).toEqual([51, 0.41, 'EU', 'kA']);
 });
+
+test('a covariate cell that is not a number is named, not dropped without a message', async ({ page }) => {
+  await page.goto('/nma-pro-v2/nma-pro-v8.0.html?empty=1');
+  await page.waitForFunction(() => typeof BenchmarkDatasets !== 'undefined' && typeof Plotly !== 'undefined');
+  const file = FILE.replace(',51,0.41,', ',51,41%,').replace(',52,0.42,', ',NA,0.42,');
+  await page.locator('#fileInput').setInputFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: Buffer.from(file) });
+  await page.waitForFunction(() => AppState.studies.length === 8);
+  await expect(page.locator('body')).toContainText('Not a number, treated as missing: row 3: PropMale "41%"');
+  expect(await page.evaluate(() => [AppState.studies[1].propMale ?? null, AppState.studies[2].meanAge ?? null])).toEqual([null, null]);
+  await expect(page.locator('body')).not.toContainText('MeanAge "NA"');
+});
