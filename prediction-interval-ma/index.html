@@ -274,6 +274,8 @@
           differ.map(function (m) { var t = c.conv[m], pi = m !== "PL" && m !== "BC"; return K.esc(NAMES[m]) + ": " + (pi ? "prediction " + interval(f, t.lpi, t.upi) + ", " : "") + "confidence " + interval(f, t.lci, t.uci) + " (τ² " + K.fmt(t.tau2h, 4) + ")"; }).join("; ") +
           '. Tick "Iterate to convergence" to use the converged values.</p>';
       }
+      var zw = K.zeroWidthMethods(c.res, ORDER);
+      if (zw.length) h += '<p class="msg warn" id="zero-width-note"><strong>Zero-width interval:</strong> ' + K.esc(zw.map(function (m) { return NAMES[m]; }).join(", ")) + " " + (zw.length > 1 ? "give" : "gives") + " an interval whose two limits are equal. The study estimates do not differ, so a variance (or a bootstrap draw) built from their spread is exactly 0. This is the formula's output, not a sign that the effect is known exactly; use a row with a positive width.</p>";
       if (o.tight) h += '<p class="hint" id="tight-note">"Iterate to convergence" is on: REML, ML and profile likelihood values use tighter numerical tolerances and may differ substantially from R pimeta, which stops at 1e-5.</p>';
       if (c.res.boot && c.res.boot.notes) { var nt = c.res.boot.notes; if (nt.identical) h += '<p class="msg warn">All estimates are identical: every τ² draw is 0 and the bootstrap intervals have zero width.</p>'; if (nt.nInf) h += '<p class="msg warn">' + nt.nInf + " draws of τ² were beyond the search limit and are treated as infinite. Interval endpoints may still be finite because they are percentiles of all draws.</p>"; if (nt.nNA) h += '<p class="msg warn">' + nt.nNA + " draws of τ² could not be generated and were left out.</p>"; }
       $("result").innerHTML = h;

@@ -180,7 +180,21 @@
     return h + "</tbody></table></div>";
   }
 
-  var api = { esc: esc, splitLine: splitLine, parseNumber: parseNumber, parseTable: parseTable, fmt: fmt, fixed: fixed, fmtP: fmtP,
+  // Methods whose confidence or prediction interval has zero width (both limits finite and equal, to rounding). That happens when
+  // every study estimate is identical: a variance estimate built from the spread of the estimates (Sidik-Jonkman) is
+  // then exactly 0. The interval is the formula's output, not evidence of a known effect, so the page names it.
+  function zeroWidthMethods(res, order) {
+    var out = [];
+    (order || Object.keys(res || {})).forEach(function (m) {
+      var r = res && res[m]; if (!r) return;
+      // identical estimates often leave a width of one rounding step (about 1e-16 of the limit), not exactly 0
+      var z = function (lo, hi) { return typeof lo === "number" && typeof hi === "number" && isFinite(lo) && isFinite(hi) && Math.abs(hi - lo) <= 1e-9 * Math.max(Math.abs(lo), Math.abs(hi)); };
+      if (z(r.lci, r.uci) || z(r.lpi, r.upi)) out.push(m);
+    });
+    return out;
+  }
+
+  var api = { zeroWidthMethods: zeroWidthMethods, esc: esc, splitLine: splitLine, parseNumber: parseNumber, parseTable: parseTable, fmt: fmt, fixed: fixed, fmtP: fmtP,
     toCSV: toCSV, numOut: numOut, download: download, rNum: rNum, rVec: rVec, rStr: rStr, rStrVec: rStrVec, table: table };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmPageKit = api;
