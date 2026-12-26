@@ -9,8 +9,8 @@ results change beside the text. The page also writes an R script for the current
 Starting numbers equal the paper: Peto 1.43 (1.03 to 1.98), inverse variance 1.26 (0.93 to 1.72), beta-binomial 1.33
 (0.78 to 2.26, Wald). The status line says so, and says when a setting has been changed.
 
-No new statistics: the code is copied from `mh-peto/index.html` (Peto, inverse variance; the only change is that the
-continuity correction is a parameter) and `shared/beta-binomial-ma.js` (unchanged). Both are MIT, copyright Mahmood Ahmad;
+No new statistics: the code is copied from `mh-peto/index.html` (Peto, inverse variance; the only changes are that the
+continuity correction is a parameter and the code is cut down to odds ratios; the formula is the same) and `shared/beta-binomial-ma.js` (unchanged). Both are MIT, copyright Mahmood Ahmad;
 the notice is in the file footer. No GPL component is included.
 
 Rebuild after changing `template.html` or the engine: `node paper-interactive/b1-rosiglitazone/build.mjs`.
