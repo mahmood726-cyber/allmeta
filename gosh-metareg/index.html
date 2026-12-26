@@ -242,6 +242,7 @@
         }
       }
       if (results.length === 0) {
+        clearSummary();
         msg.textContent = "No subsets meet the minimum size (min k > number of studies).";
         btn.disabled = false;
         return;

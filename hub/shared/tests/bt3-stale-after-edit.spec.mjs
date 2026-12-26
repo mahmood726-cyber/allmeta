@@ -30,6 +30,17 @@ for (const [name, label] of Object.entries(PAGES)) {
   });
 }
 
+test('gosh-metareg: a minimum size above the number of studies leaves no earlier result without the notice', async ({ page }) => {
+  await page.goto('/gosh-metareg/index.html');
+  await page.locator('#btn-run').click();
+  await expect(page.locator('#m-b')).toHaveText(/\d/);
+  await page.locator('#min-k').fill('500');
+  await page.locator('#btn-run').click();
+  await expect(page.locator('#m-n')).toContainText('No subsets meet the minimum size');
+  for (const id of ['#m-b', '#m-sd', '#m-sign']) await expect(page.locator(id)).toHaveText('—');
+  await expect(page.locator('#plot > *')).toHaveCount(0);
+});
+
 test('settings count as inputs too', async ({ page }) => {
   for (const [name, field, value] of [['bayesian-mcmc', '#iter', '4000'], ['living-rob-pool', '#f-delta', '0.3'], ['multi-outcome-nma', '#f-ref', 'B'], ['bayesian-nma', '#ref', 'B'], ['gosh-metareg', '#min-k', '5'], ['pet-peese', '#alpha', '0.05']]) {
     await page.goto(`/${name}/index.html`);
