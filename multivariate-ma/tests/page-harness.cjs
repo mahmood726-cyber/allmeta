@@ -21,7 +21,7 @@ function page() {
   const setTimeout=(fn)=>{ pending.set(++n,fn); return n; }, clearTimeout=id=>pending.delete(id);
   const window={matchMedia:()=>({matches:false})}, navigator={};
   const ctx=vm.createContext({window,document,navigator,console,setTimeout,clearTimeout,matchMedia:window.matchMedia,URL,Blob,performance:{now:()=>0}});
-  const allowed=/^(\.\.\/shared\/(multivariate-ma|stats-qt|build-info)\.js|plus\.js|plus-ui\.js|input\.js|page-tools\.js)$/;
+  const allowed=/^(\.\.\/shared\/(multivariate-ma|stats-qt|build-info)\.js|plus\.js|plus-ui\.js|input\.js|kept-fit\.js|page-tools\.js)$/;
   for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
     const src=m[1].match(/src="([^"]+)"/);
     if(src && !allowed.test(src[1])) continue;
