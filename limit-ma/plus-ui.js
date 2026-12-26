@@ -41,6 +41,7 @@ function limitRefitNote(results,c,limit){
 }
 function render(results,c,limit){
  state={results,c,limit};const body=el('plus-body');body.replaceChildren();directionWarning(results);unitNote(results,c);limitRefitNote(results,c,limit);
+ {const n=el('plus-trimfill-note'),t=results.trimfill?[results.trimfill.orderNote,results.trimfill.tiesNote].filter(Boolean).join(' '):'';if(n){n.hidden=!t;n.textContent=t?'Trim-and-fill. '+t:'';}}
  for(const key of methods){const r=results[key],row=document.createElement('tr');row.dataset.plusMethod=key;cell(row,label(key,results));
   if(r.status!=='ok'){const td=cell(row,'Refused: '+r.reason);td.colSpan=4;td.dataset.plusRefusal=key;}
   else {for(const q of ['mu','se','ciLo','ciHi'])number(cell(row,''),key+'.'+q,r.values[q]);}
@@ -120,7 +121,7 @@ function current(){
 function clear(message='Run comparisons using the current input. Independent validation is separate below.'){
  state=null;{const note=el('plus-limit-note');if(note){note.hidden=true;note.textContent='';}}const box=el('plus-direction-warning');if(box){box.hidden=true;box.textContent='';}const un=el('plus-unit-note');if(un){un.hidden=true;un.textContent='';}
  for(const id of ['plus-body','plus-details','plus-forest','plus-funnel','plus-interpretation'])el(id).replaceChildren();
- el('plus-status').textContent=message;
+ el('plus-status').textContent=message;{const n=el('plus-trimfill-note');if(n){n.hidden=true;n.textContent='';}}
 }
 function run(){
  try {window.__almLimitRun();const c=current(),limit=window._almLastLimit();
