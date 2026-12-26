@@ -10,12 +10,14 @@ IPDfromKM was run on pc2 on the first 100 replicates per scenario: see IPDFROMKM
   (n = 30 per arm) 0.032 (95th percentile 0.080), few events 0.021 (95th percentile 0.115, S3), start N plus reported total with plain IPDfromKM 0.028.
 - Survival curve: RMSE 0.004 to 0.016 in all but coarse reading (3-month points, 0.029). Largest single error (MaxAE) averages 0.02 to 0.08 and has
   a 95th percentile of 0.13 in the small trial and 0.14 in coarse reading.
-- Events: with an at-risk table plain IPDfromKM underestimates events by 3 to 12 (S1 -4.2, S7 coarse -11.5); with only the starting N and no total it is
+- Events, per arm: with an at-risk table plain IPDfromKM underestimates events by 3 to 12 at 200 per arm (S1 -4.2, S7 coarse -11.5) and by less than 1 in the
+  smaller or few-event scenarios (S2 -0.8, S3 -0.2, S10 0.0); with only the starting N and no total it is
   almost exact here (-0.1) because all censoring is administrative; giving it the true total with only the starting N makes it WORSE (-28 events,
   and log-HR error 0.028 against 0.006) — the page's "match reported total" option brings that back to -0.1 and 0.006.
-- Median: 0.5 to 1.4 months off where both reach 0.5; the median is reached by only one of truth and reconstruction in about 2 to 4 percent of arms.
+- Median: 0.5 to 1.4 months off where both reach 0.5; the median is reached by only one of truth and reconstruction in 0.2 to 3.7 percent of the arms where either does.
   Medians were not reached in S3 and S10 by design (few events).
-- Failures: 4 of 1,000 replicates in S10 (40 per arm, sparse table, few events) gave no usable reconstruction; none elsewhere.
+- Failures: every curve was reconstructed. In 4 of 1,000 S10 replicates (40 per arm, few events) one arm had no events in the simulated truth itself, so there
+  was no hazard ratio to compare; run.mjs counts these under `failures`, and their survival curves and events are still in the averages.
 - Nothing here is unfavourable enough to change a claim, but two limits are visible: small or coarsely read inputs, and few events.
 
 ## Limits
@@ -25,3 +27,8 @@ dropout only. Truth is the observed data of each simulated trial, not the popula
 ## IPDfromKM itself (added 26 Dec, pc2)
 Same numbers as the page on all 1,100 cases; same shortfall (-28 events) with the true total and only the starting N. See IPDFROMKM_COMPARISON.md.
 So these errors belong to the method, not the page.
+
+## Differences from the protocol text
+- Seeds: the protocol says 5000 + 7919 x scenario index + replicate. run.mjs seeds once per scenario (5000 + 7919 x index) and draws the replicates in sequence.
+- The case export named `export-cases.mjs` in the protocol is part of run.mjs.
+- The log-HR error as a percentage of the HR (exp(error) - 1) is not tabulated; at these sizes 100 x the log-HR error is within 0.1 percentage points of it for the means.
