@@ -3991,42 +3991,50 @@ class EditorialStandards {
      * Fail-Safe N Calculations
      */
     failSafeN(effects, variances, targetEffect = 0, alpha = 0.05) {
+        // As metafor::fsn(yi, vi, type = "Rosenthal" | "Orwin" | "Rosenberg").
         const k = effects.length;
         const weights = variances.map(v => 1 / v);
         const sumW = weights.reduce((a, b) => a + b, 0);
-        const mu = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
-        const se = Math.sqrt(1 / sumW);
-        const z = mu / se;
+        const sumWY = effects.reduce((sum, y, i) => sum + weights[i] * y, 0);
+        // whole number of studies: rounded up unless already whole (metafor's rule)
+        const up = (x) => (Number.isFinite(x) && Math.abs(x - Math.round(x)) < 1.4901161193847656e-8 ? Math.round(x) : Math.ceil(x));
 
-        // Rosenthal's fail-safe N
-        const zCrit = this._normalQuantile(0.975);
-        const rosenthal = Math.max(0,
-            Math.pow(effects.reduce((s, y) => s + y / Math.sqrt(variances[effects.indexOf(y)]), 0), 2) /
-            (zCrit ** 2) - k
-        );
-
-        // Orwin's fail-safe N
-        const meanEffect = effects.reduce((a, b) => a + b, 0) / k;
-        const orwin = k * (Math.abs(meanEffect) / Math.abs(targetEffect) - 1);
-
-        // Rosenberg's fail-safe N (weighted)
+        // Rosenthal (1979): Stouffer's sum of z, ONE-tailed critical value (1.645 at alpha = 0.05).
+        // Before: the two-tailed 1.96, and each study's variance was looked up by the value of its
+        // effect (indexOf), so studies with equal effects all used the first one's variance.
         const sumZ = effects.reduce((s, y, i) => s + y / Math.sqrt(variances[i]), 0);
-        const rosenberg = Math.max(0, (sumZ / zCrit) ** 2 - k);
+        const zOne = this._normalQuantile(1 - alpha);
+        const rosenthal = Math.max(0, (sumZ / zOne) ** 2 - k);
+
+        // Orwin (1983): unweighted average effect. No target (or 0, where the formula divides by 0):
+        // half the average effect, metafor's default.
+        const meanEffect = effects.reduce((a, b) => a + b, 0) / k;
+        const target = Number.isFinite(targetEffect) && targetEffect !== 0 ? targetEffect : meanEffect / 2;
+        const orwin = target === 0 || Math.sign(target) !== Math.sign(meanEffect)
+            ? 0 : Math.max(0, k * (meanEffect - target) / target);
+
+        // Rosenberg (2005): fixed-effect weighted, two-tailed, null studies of average weight.
+        // Before: the Rosenthal formula repeated under this name.
+        const zTwo = this._normalQuantile(1 - alpha / 2);
+        const rosenberg = Math.max(0, k * ((sumWY / zTwo) ** 2 - sumW) / sumW);
 
         return {
             rosenthal: {
-                N: Math.ceil(rosenthal),
+                N: up(rosenthal),
+                criticalZ: zOne,
+                tail: 'one-tailed',
                 interpretation: rosenthal > 5 * k + 10 ?
                     'Robust to publication bias' : 'Potentially vulnerable to publication bias',
                 reference: 'Rosenthal (1979)'
             },
             orwin: {
-                N: Math.ceil(Math.max(0, orwin)),
-                targetEffect: targetEffect,
+                N: up(orwin),
+                targetEffect: target,
+                average: 'unweighted',
                 reference: 'Orwin (1983)'
             },
             rosenberg: {
-                N: Math.ceil(rosenberg),
+                N: up(rosenberg),
                 reference: 'Rosenberg (2005)'
             }
         };
