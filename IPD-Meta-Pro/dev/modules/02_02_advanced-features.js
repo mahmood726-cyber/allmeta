@@ -5275,7 +5275,7 @@ function exportRoBAssessment() {
 
  studies.forEach(function(s, i) {
 
- var row = [s.study || 'Study ' + (i+1)];
+ var row = [escapeCSV(s.study || 'Study ' + (i+1))];
 
  rob.domains.forEach(function(d, j) {
 

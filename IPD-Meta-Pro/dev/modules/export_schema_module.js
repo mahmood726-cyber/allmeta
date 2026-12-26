@@ -1077,7 +1077,7 @@ function exportIPDData() {
 
     const NL = String.fromCharCode(10);
 
-    const rows = [buildCSVRow(headers, { preventFormulaInjection: false })];
+    const rows = [buildCSVRow(headers)];
 
     APP.data.forEach(function(row) {
 
