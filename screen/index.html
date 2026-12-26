@@ -491,8 +491,10 @@
       "Conference abstract", "Wrong language", "Full text unavailable"
     ];
 
+    // shared/toast.js defines window.Toast. This page called another name, which nothing defines, so its notices only
+    // reached the console.
     var toast = function (m) {
-      try { if (window.AlmToast && AlmToast.show) return AlmToast.show(m); } catch (e) {}
+      try { if (window.Toast && Toast.show) return Toast.show(m, "info", Math.min(9000, Math.max(3000, 60 * String(m).length))); } catch (e) {}
       try { console.log(m); } catch (e) {}
     };
 

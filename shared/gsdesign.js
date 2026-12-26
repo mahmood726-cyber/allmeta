@@ -238,7 +238,7 @@
   // gsDesign 3.11.0 uses +-20 (EXTREMEZ) for absent bounds and as the Newton clamp
   var GS_MAXITER = 20, GS_ZCLAMP = 20, EXTREMEZ = 20;
   // Grid refinement for near-coincident looks: r >= R_CLOSE_STEP / (SD of the move between two looks), capped.
-  var R_CLOSE_STEP = 1.5, R_CLOSE_MAX = 240;
+  var R_CLOSE_STEP = 1.5, R_CLOSE_MAX = 240, TINY_SPEND = 1e-9, BOUND_SETTLED = 3e-5, BOUND_SETTLED_TINY = 1e-3;
 
   // Lower and upper bounds under theta = 0 (gsbound.c).
   function gsBound(I, trueneg, falsepos, tol, r) {
@@ -420,6 +420,7 @@
   function gsI(I, theta, beta, trueneg, falsepos, tol, r) {
     var K = I.length, tx = I.map(function (v) { return v / I[K - 1]; });
     var x = gsBound(I, trueneg, falsepos, tol, r);
+    if (x.error) throw FINER;        // bounds not found on this grid: design() starts again on a finer one
     var alpha = sum(falsepos), I0 = Math.pow((qnormLower(alpha) + qnormLower(beta)) / theta, 2);
     var root = K === 1 ? I0 : sizeRoot(function (Im) { return gsbetadiff(Im, theta, beta, tx, x.a, x.b, r); }, I0, tol);
     return { I: scaleVec(tx, root), a: x.a, b: x.b, error: x.error };
@@ -465,8 +466,20 @@
       try { return designAt(Object.assign({}, opts, { r: r })); }
       catch (e) {
         if (e !== FINER) throw e;
-        if (r >= R_CLOSE_MAX) throw new Error("f() values at end points not of opposite sign");
+        if (r >= R_CLOSE_MAX) throw new Error("the boundaries of these looks could not be computed; merge or drop looks that are very early or very close together");
       }
+    }
+  }
+  // Smallest r, doubling from the given one, whose upper bounds differ from those at 2r by less than BOUND_SETTLED (by less than
+  // BOUND_SETTLED_TINY at a look that spends below TINY_SPEND: its Z of 7 or more rests on the far tail of the grid).
+  function settledGrid(timing, spend, tol, r) {
+    var a = timing.map(function () { return -EXTREMEZ; });
+    var at = function (q) { return gsBound1(0, timing, a, spend, tol, q); };
+    for (var x = at(r); ; ) {
+      var q = Math.min(2 * r, 2 * R_CLOSE_MAX), y = at(q);
+      if (!x.error && !y.error && x.b.every(function (b, i) { return Math.abs(b - y.b[i]) < (spend[i] < TINY_SPEND ? BOUND_SETTLED_TINY : BOUND_SETTLED); })) return r;
+      if (q > R_CLOSE_MAX) throw new Error("the boundary of these looks cannot be computed accurately (looks very close together, or so early that almost nothing is spent); merge or drop such looks");
+      r = q; x = y;
     }
   }
   function designAt(opts) {
@@ -494,11 +507,17 @@
         ") for an accurate boundary; merge them into one look");
     }
     if (rNeed > r) r = rNeed;
+    // A step fine enough for the move is not yet a boundary right to the 4 decimals shown: at looks 0.05, 0.0501, 1 the final Z
+    // was 1.9602 for 1.9600, and at 0.05, 0.0505, 0.051, 1 the interim one 9.927 for 9.924 (nearly nothing is spent there, so the
+    // sum runs over the far tail). For such designs the bounds are taken again on half the step until none moves.
+    var sfuSet = opts.sfu || { family: "HSD", param: -4 }, spendU = diffs(spendVector(sfuSet, alpha, timing));
+    var tiny = K > 2 && spendU.slice(0, K - 1).some(function (p) { return p > 0 && p < TINY_SPEND; });
+    if (r > 18 || tiny) r = settledGrid(timing, spendU, tol, r);
     var r0 = Math.max(18, r);          // where gsDesign hard-codes r = 18
     var delta;
     if (opts.delta > 0) { delta = opts.delta; nfix = Math.pow((qnormLower(alpha) + qnormLower(beta)) / delta, 2); }
     else delta = Math.abs(qnormLower(alpha) + qnormLower(beta)) / Math.sqrt(nfix);
-    var sfu = opts.sfu || { family: "HSD", param: -4 }, sfl = opts.sfl || { family: "HSD", param: -2 };
+    var sfu = sfuSet, sfl = opts.sfl || { family: "HSD", param: -2 };
     var uCum = spendVector(sfu, alpha, timing), falsepos = diffs(uCum), out;
 
     if (testType === 1) {
