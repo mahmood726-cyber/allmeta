@@ -138,6 +138,7 @@
         <tbody id="body"></tbody>
       </table>
       <p id="tf-pi" class="hint" aria-live="polite"></p>
+      <p id="sel-unit" class="hint" role="status" hidden style="color:var(--warn);font-weight:600"></p>
       <h2 style="margin-top:0.5rem">Funnel + regression overlay</h2>
       <svg id="funnel" viewBox="0 0 600 300" role="img" aria-label="Funnel plot with regression lines"></svg>
 
@@ -1022,6 +1023,7 @@
     function run() {
       _lastResults = null;
       document.getElementById('tf-pi').textContent = '';
+      var selUnitOld = document.getElementById('sel-unit'); if (selUnitOld) { selUnitOld.textContent = ''; selUnitOld.hidden = true; }
       try { runAnalysis(); }
       catch (error) {
         var body = document.getElementById('body'), tr = document.createElement('tr'), td = document.createElement('td');
@@ -1101,9 +1103,22 @@
       var sel = (window.AlmSelModel && rows.length >= 4)
         ? window.AlmSelModel.fit(rows.map(function (r) { return r.te; }), rows.map(function (r) { return r.se * r.se; }), { steps: [0.025], method: 'REML' } /* REML starting values only; selection fit and LRT use ML. */)
         : null;
+      // Unit check for the selection row. The search (shared/selmodel.js, Nelder-Mead) takes steps in the unit of the
+      // effects, so its result can depend on that unit. The row keeps what the search gives. The same studies are
+      // fitted again on standardised effects (every effect and SE divided by the median SE; the same in every unit),
+      // and when that fit differs a warning is shown on the row and under the table.
+      var selUnit = sel && isFinite(sel.mu) ? selUnitCheck(rows, sel) : null;
       if (sel && isFinite(sel.mu)) {
         var selCls = (sel.LRTp < 0.05) ? 'bad' : 'ok';
-        body.innerHTML += '<tr><td><code>Selection model (Vevea-Hedges, ML)</code><br><strong>experimental, not validated against metafor</strong></td><td>&#948;&#8322;=' + fmt(sel.delta[1], 3) + '</td><td>' + fmt(sel.LRTp, 3) + '</td><td>adjusted &#956;=' + fmt(sel.mu, 3) + ' (unadj ' + fmt(sel.unadjusted.mu, 3) + ')</td><td><span class="chip ' + selCls + '">' + (smallK(rows.length) ? (sel.LRTp < 0.05 ? 'LRT p &lt; 0.05' : 'LRT p &#8805; 0.05') + smallK(rows.length) : sel.LRTp < 0.05 ? 'evidence of selection' : 'no evidence') + '</span></td></tr>';
+        body.innerHTML += '<tr><td><code>Selection model (Vevea-Hedges, ML)</code><br><strong>experimental, not validated against metafor</strong>' + (selUnit && selUnit.differs ? '<br><strong class="sel-unit-flag">depends on the unit of the effects &#8212; see the note under the table</strong>' : '') + '</td><td>&#948;&#8322;=' + fmt(sel.delta[1], 3) + '</td><td>' + fmt(sel.LRTp, 3) + '</td><td>adjusted &#956;=' + fmt(sel.mu, 3) + ' (unadj ' + fmt(sel.unadjusted.mu, 3) + ')</td><td><span class="chip ' + selCls + '">' + (smallK(rows.length) ? (sel.LRTp < 0.05 ? 'LRT p &lt; 0.05' : 'LRT p &#8805; 0.05') + smallK(rows.length) : sel.LRTp < 0.05 ? 'evidence of selection' : 'no evidence') + '</span></td></tr>';
+      }
+
+      var selUnitEl = document.getElementById('sel-unit');
+      if (selUnit && selUnit.differs && selUnitEl) {
+        selUnitEl.textContent = 'Unit of the effects: the selection-model row depends on the unit the effects are entered in. Its search takes steps in the unit of the effects and can stop at a different point in another unit. The row keeps the value that search gives. The same studies fitted on standardised effects (every effect and SE divided by the median SE, '
+          + selUnit.medianSE.toPrecision(4) + ', then scaled back) give adjusted \u03bc=' + Number(selUnit.mu.toPrecision(4)) + ', \u03b4\u2082=' + fmt(selUnit.delta2, 3) + ', LRT p=' + fmt(selUnit.LRTp, 3)
+          + ' (likelihood-ratio statistic ' + selUnit.LRT.toFixed(4) + ' against ' + sel.LRT.toFixed(4) + ' in the row; the larger one is the better fit). Read the adjusted mean and the verdict with caution.';
+        selUnitEl.hidden = false;
       }
 
       // Store for export
@@ -1141,6 +1156,8 @@
         // [B3/C1] true when k < 10: every verdict above carries the small-sample caution.
         small_k_caution: !!smallK(rows.length),
       };
+      // Present only when the warning is shown, so ordinary exports are unchanged.
+      if (selUnit && selUnit.differs) _lastResults.sel_unit_check = selUnit;
 
       drawFunnel(rows);
 
@@ -1271,13 +1288,25 @@
       } catch (_) { return []; }
     };
 
+    // Selection row on standardised effects. Differs: likelihood-ratio statistic different by more than 0.001, or the
+    // adjusted mean different by more than 1% of the median SE. A refit that fails is reported as no difference.
+    var SEL_UNIT_TOL = { LRT: 1e-3, meanInMedianSE: 0.01 };
+    function selUnitCheck(rows, sel) {
+      var ses = rows.map(function (r) { return r.se; }).sort(function (a, b) { return a - b; }), s = ses[(ses.length - 1) >> 1], o;
+      try { o = window.AlmSelModel.fit(rows.map(function (r) { return r.te / s; }), rows.map(function (r) { return (r.se / s) * (r.se / s); }), { steps: [0.025], method: 'REML' }); }
+      catch (_) { return { differs: false, failed: true, medianSE: s }; }
+      if (!o || !isFinite(o.mu) || !isFinite(o.LRT)) return { differs: false, failed: true, medianSE: s };
+      return { medianSE: s, mu: o.mu * s, tau2: o.tau2 * s * s, delta2: o.delta[1], LRT: o.LRT, LRTp: o.LRTp, tol: SEL_UNIT_TOL,
+        differs: Math.abs(o.LRT - sel.LRT) > SEL_UNIT_TOL.LRT || Math.abs(o.mu * s - sel.mu) > SEL_UNIT_TOL.meanInMedianSE * s };
+    }
+
     // Expose for export
     window._almLastPubbias = function () { return _lastResults; };
     // Expose the test engine for R-parity tests (parseBinary + each test).
     window.__almPubBiasEngine = {
       parseTESE: parseTESE, trimFill: trimFill, trimFillPi: trimFillPi, remlSlopeNeg: remlSlopeNeg, wls: wls,
       parseBinary: parseBinary, binaryStudySet: binaryStudySet, analysisSet: analysisSet, eggerGeneric: eggerGeneric, beggMazumdar: beggMazumdar,
-      petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp, equalPrecision: equalPrecision,
+      petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp, equalPrecision: equalPrecision, selUnitCheck: selUnitCheck,
     };
 
     // ---- events ----
