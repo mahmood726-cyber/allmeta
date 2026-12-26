@@ -9906,11 +9906,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const candidates = {};
     treatments.forEach(treatment => {
       const points = groups.get(treatment);
-      if (!points || points.length < 2) return;
+      // One arm is enough for a reference (dose 0 only, e.g. Placebo in a single study): it has no dose parameter, and
+      // without it the study it belongs to would add nothing to the other treatments' curves.
+      if (!points || !points.length || (points.length < 2 && points[0].dose !== 0)) return;
       const modelList = modelChoice === "auto"
         ? ["emax", "hill", "log_linear", "rcs", "fp"]
         : [modelChoice];
-      let fitList = modelList
+      let fitList = (points.length < 2 ? [] : modelList)
         .map(model => fitModel(points, model))
         .filter(fit => fit && (modelChoice !== "auto" || Number.isFinite(fit.aicc)));
       // A reference arm (dose 0 only) has no curve to fit under any model, but its rows are the comparison every other
@@ -11577,7 +11579,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     }
     const noCurve = state.treatments.filter(t => !state.fits[t] && !notIdentified.includes(t));
     if (noCurve.length) {
-      state.validation.warnings.push(`No curve for ${noCurve.join(", ")}: too few different doses for this model.`);
+      const unusedRows = state.data.filter(row => noCurve.includes(row.treatment));
+      const unusedStudies = new Set(unusedRows.map(row => row.study)).size;
+      state.validation.warnings.push(`No curve for ${noCurve.join(", ")}: too few different doses for this model. Its ${unusedRows.length} arm${unusedRows.length === 1 ? "" : "s"} in ${unusedStudies} stud${unusedStudies === 1 ? "y" : "ies"} take no part in the fit, so those studies add nothing to the other treatments' curves through that comparison. A model that anchors every curve at dose 0 (dosresmeta, MBNMAdose) does use such arms and can give a different slope, even of opposite sign when few studies remain.`);
     }
     if (state.useCovariate) {
       const missingCov = state.rawData.filter(row => !Number.isFinite(row.covariate)).length;
