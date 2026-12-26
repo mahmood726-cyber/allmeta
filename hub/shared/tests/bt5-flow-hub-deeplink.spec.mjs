@@ -19,9 +19,14 @@ test('the page does not jump once the reader has scrolled', async ({ page }) => 
   const held = new Promise(r => { release = r; });
   await page.route('**/triage.json', async route => { await held; await route.continue(); });
   await page.goto(BASE + '/#card-gosh-plot');
-  await page.mouse.move(400, 400);
-  await page.mouse.wheel(0, -100000);
+  const card = page.locator('#card-gosh-plot');
+  await expect(card).toBeInViewport();          // the browser's own scroll to the link is done
   await page.waitForTimeout(500);
+  await page.mouse.move(400, 400);
+  await expect(async () => {
+    await page.mouse.wheel(0, -3000);
+    await expect(card).not.toBeInViewport({ timeout: 500 });
+  }).toPass();
   release();
   await page.waitForFunction(() => Number(document.getElementById('validated-count').textContent) > 0);
   await page.waitForTimeout(500);
