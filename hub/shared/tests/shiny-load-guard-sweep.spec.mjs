@@ -22,6 +22,9 @@ test('r-shiny load-failure message is removed when the app finishes loading afte
   await page.goto('/r-shiny/mean-single-group/?guardMs=3000', { waitUntil: 'domcontentloaded' });
   const msg = page.locator('#shiny-load-failed');
   await expect(msg).toBeVisible({ timeout: 15_000 });
+  // still loading: the message stays
+  await page.waitForTimeout(2_500);
+  await expect(msg).toBeVisible();
   // what shinylive does when the app renders: the loading wrapper leaves the page
   await page.evaluate(() => document.querySelectorAll('#root .loading-wrapper').forEach((e) => e.remove()));
   await expect(msg).toHaveCount(0, { timeout: 5_000 });
