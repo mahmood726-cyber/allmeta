@@ -1,0 +1,458 @@
+{
+ "id": "nma-global-inconsistency",
+ "file": "nma-global-inconsistency/index.html",
+ "candidateSites": 267,
+ "mutants": [
+  {
+   "line": 419,
+   "change": "const 20 -> 21",
+   "status": "survived",
+   "text": "const W = 600, H = 260, padL = 80, padR = 20, padT = 20, padB = 50;",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 296,
+   "change": "const 1259.1392167224028 -> 1385.05",
+   "status": "killed",
+   "text": "-1259.1392167224028, 771.32342877765313, -176.61502916214059,",
+   "reached": null
+  },
+  {
+   "line": 328,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "return Math.exp(-x + s * Math.log(x) - _lngamma(s)) * h;",
+   "reached": null
+  },
+  {
+   "line": 164,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!parts || parts.length < 4 || parts.length > 5 || !parts[0] || !parts[1] || parts[0] === parts[1] || !Number.isFinite(te) || !(se > 0)) ",
+   "reached": null,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 332,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (x === 0) return 0;",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 326,
+   "change": "const 15 -> 16",
+   "status": "survived",
+   "text": "if (Math.abs(del - 1) < 1e-15) break;",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 285,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let i = 0; i < cols; i++) for (let j = 0; j < cols; j++) trP -= inv[i][j] * XtW2X[j][i];",
+   "reached": null
+  },
+  {
+   "line": 300,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "z -= 1; let x = c[0];",
+   "reached": null
+  },
+  {
+   "line": 143,
+   "change": ">= -> >",
+   "status": "killed",
+   "text": "if (i >= line.length) return out;",
+   "reached": null
+  },
+  {
+   "line": 257,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (iB > 0) X[i][iB - 1] = -1;",
+   "reached": null
+  },
+  {
+   "line": 323,
+   "change": "const 300 -> 301",
+   "status": "survived",
+   "text": "b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 251,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const w = rows.map(r => 1 / (r.se * r.se));",
+   "reached": null
+  },
+  {
+   "line": 301,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);",
+   "reached": null
+  },
+  {
+   "line": 275,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const Q = y.reduce((s, yi, i) => s + w[i] * (yi - fit_[i]) ** 2, 0);",
+   "reached": null
+  },
+  {
+   "line": 301,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);",
+   "reached": null
+  },
+  {
+   "line": 308,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "let ap = s, sum = 1 / s, del = sum;",
+   "reached": null
+  },
+  {
+   "line": 311,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (Math.abs(del) < Math.abs(sum) * 1e-15) break;",
+   "reached": null,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 331,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (k <= 0 || x < 0) return NaN;",
+   "reached": null
+  },
+  {
+   "line": 338,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (x === 0) return 1;",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 263,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "const sign = r.A === a ? 1 : -1;",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 303,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);",
+   "reached": null
+  },
+  {
+   "line": 136,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (i < line.length && line[i] !== \",\") return null;",
+   "reached": null,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 340,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "return y < s + 1 ? 1 - pchi(x, k) : _gammqCF(s, y);   // series branch: P is not near 1 there",
+   "reached": null,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 419,
+   "change": "const 600 -> 601",
+   "status": "survived",
+   "text": "const W = 600, H = 260, padL = 80, padR = 20, padT = 20, padB = 50;",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 209,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (let p = 0; p < k; p++) C[i][j] += A[i][p] * B[p][j]; return C; }",
+   "reached": null
+  },
+  {
+   "line": 362,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "const dQ = Math.max(0, cons.Q - full.Q);",
+   "reached": null
+  },
+  {
+   "line": 227,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let k = 0; k < n; k++) if (k !== i) {",
+   "reached": null
+  },
+  {
+   "line": 427,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "const y = padT + 10 + i * ((plotH - 20) / Math.max(residuals.length - 1, 1));",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 256,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (iA > 0) X[i][iA - 1] = 1;",
+   "reached": null
+  },
+  {
+   "line": 424,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "const X = v => padL + (v + maxAbs) / (2 * maxAbs) * plotW;",
+   "reached": null,
+   "kind": "drawing position"
+  },
+  {
+   "line": 169,
+   "change": "const 4 -> 5",
+   "status": "survived",
+   "text": "if ((parts.length === 4 || parts.length === 5) && EFFECT_COL.test(parts[2]) && SE_COL.test(parts[3])) continue;  // header: t1, t2, te, se[,",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 322,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const an = -i * (i - s);",
+   "reached": null
+  },
+  {
+   "line": 333,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "return _gammp(k / 2, x / 2);  // CDF",
+   "reached": null
+  },
+  {
+   "line": 427,
+   "change": "const 20 -> 21",
+   "status": "survived",
+   "text": "const y = padT + 10 + i * ((plotH - 20) / Math.max(residuals.length - 1, 1));",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 219,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const tiny = 1e-12 * big;",
+   "reached": null
+  },
+  {
+   "line": 331,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (k <= 0 || x < 0) return NaN;",
+   "reached": null
+  },
+  {
+   "line": 424,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "const X = v => padL + (v + maxAbs) / (2 * maxAbs) * plotW;",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 276,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const df = Math.max(0, rows.length - cols);",
+   "reached": null
+  },
+  {
+   "line": 275,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const Q = y.reduce((s, yi, i) => s + w[i] * (yi - fit_[i]) ** 2, 0);",
+   "reached": null
+  },
+  {
+   "line": 299,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - _lngamma(1 - z);",
+   "reached": null,
+   "kind": "drawing position"
+  },
+  {
+   "line": 268,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const XtW = Xt.map(rx => rx.map((x, j) => x * w[j]));",
+   "reached": null
+  },
+  {
+   "line": 139,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "const j = line.indexOf(\",\", i), end = j < 0 ? line.length : j;",
+   "reached": null,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 315,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "return 1 - _gammqCF(s, x);",
+   "reached": null,
+   "kind": "line not run by the archived check (or coverage unavailable)"
+  },
+  {
+   "line": 278,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "const I2 = Q > df ? 100 * (Q - df) / Q : 0;",
+   "reached": null,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 309,
+   "change": "const 300 -> 301",
+   "status": "survived",
+   "text": "for (let n = 0; n < 300; n++) {",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 228,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "const f = A[k][i]; for (let j = 0; j < 2 * n; j++) A[k][j] -= f * A[i][j];",
+   "reached": null
+  },
+  {
+   "line": 340,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "return y < s + 1 ? 1 - pchi(x, k) : _gammqCF(s, y);   // series branch: P is not near 1 there",
+   "reached": null
+  },
+  {
+   "line": 299,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - _lngamma(1 - z);",
+   "reached": null,
+   "kind": "drawing position"
+  },
+  {
+   "line": 197,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "for (const [pair, label] of labels) pairsOfLabel.set(label, (pairsOfLabel.get(label) || 0) + 1);",
+   "reached": null,
+   "kind": "line not run by the archived check (or coverage unavailable)"
+  },
+  {
+   "line": 218,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) big = Math.max(big, Math.abs(M[i][j]));",
+   "reached": null
+  },
+  {
+   "line": 307,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "if (x < s + 1) {",
+   "reached": null
+  },
+  {
+   "line": 197,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "for (const [pair, label] of labels) pairsOfLabel.set(label, (pairsOfLabel.get(label) || 0) + 1);",
+   "reached": null
+  },
+  {
+   "line": 251,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "const w = rows.map(r => 1 / (r.se * r.se));",
+   "reached": null
+  },
+  {
+   "line": 320,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "let b = x + 1 - s, c = 1e300, d = 1 / b, h = d;",
+   "reached": null
+  },
+  {
+   "line": 390,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const res = meanObs - meanPred;",
+   "reached": null
+  },
+  {
+   "line": 286,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const tau2 = (df > 0 && trP > 0) ? Math.max(0, (Q - df) / trP) : 0;",
+   "reached": null
+  },
+  {
+   "line": 372,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "const flag = p < 0.05 ? \"incon\" : \"cons\";",
+   "reached": null,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 389,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;",
+   "reached": null
+  },
+  {
+   "line": 333,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "return _gammp(k / 2, x / 2);  // CDF",
+   "reached": null
+  },
+  {
+   "line": 427,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const y = padT + 10 + i * ((plotH - 20) / Math.max(residuals.length - 1, 1));",
+   "reached": null,
+   "kind": "drawing position"
+  }
+ ],
+ "killed": 35,
+ "survived": 25,
+ "syntax": 0,
+ "survivedReached": 0,
+ "survivedUnreached": 0,
+ "coverageKnown": false
+}
