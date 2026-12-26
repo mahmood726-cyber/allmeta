@@ -38,6 +38,8 @@ test('REML fits the same seven studies, and the six example studies are unchange
   expect(reml.last.k).toBe(7);
   const dl = await analyse(page, (ex) => ex, 'DL'), pm = await analyse(page, (ex) => ex, 'PM');
   // origin/main at 0426cb1
-  expect(dl.last.slope).toBe(MAIN_DL); expect(pm.last.slope).toBe(MAIN_PM);
+  // Relative 1e-12, not bit equality: Math.exp and Math.log differ in the last digit between machines and browsers (the CI machines gave ...2385 for ...238).
+  const rel = (x, ref) => Math.abs(x / ref - 1);
+  expect(rel(dl.last.slope, MAIN_DL)).toBeLessThan(1e-12); expect(rel(pm.last.slope, MAIN_PM)).toBeLessThan(1e-12);
 });
 const MAIN_DL = -0.004371862286860238, MAIN_PM = -0.0042818188124840485;
