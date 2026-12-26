@@ -12252,6 +12252,19 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     runKenwardRoger: "the Kenward-Roger correction starts from the same wrong Satterthwaite fit",
     runBootstrapI2: "the bootstrap interval for I² has not been checked against R; use Q-profile",
     runRobustBayesian: "the robust Bayesian meta-analysis fails (Cannot read properties of undefined)",
+    // These gave one answer whatever the data were, because they read values that no fit on this page provides.
+    runCINeMA: "the CINeMA report read a pooled effect, an I² and an inconsistency p-value that no fit on this page provides, so every treatment of every network was rated Low (imprecision: some concerns, heterogeneity: no concerns, incoherence: some concerns)",
+    calcSampleSize: "the sample size took 0.2 as the outcome's standard deviation and, for a fit without heterogeneity, 0.05 as tau², whatever the data (effect 0.3: 16 per arm; R power.t.test with SD 1: 176 per arm), and this data format carries no standard deviation",
+    runVIF: "a variance inflation factor needs two or more covariates and this data format carries one, so it reported no severe multicollinearity for every dataset",
+    // These did nothing at all when clicked.
+    featureImportance: "nothing is implemented behind this control",
+    runMultivariate: "nothing is implemented behind this control",
+    exportSensitivity: "nothing is implemented behind this control; Leave-one-out, Cumulative and Influence each download their own report",
+    runSelectionSensitivity: "nothing is implemented behind this control",
+    runLOOCV: "nothing is implemented behind this control",
+    computeRMSE: "nothing is implemented behind this control",
+    exportTransitivity: "nothing is implemented behind this control",
+    runMultivariateOutcomes: "nothing is implemented behind this control",
   };
 
   function unvalidatedMessage(id) {
@@ -12597,6 +12610,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // CINeMA certainty assessment
     if (dom.runCINeMA) {
       dom.runCINeMA.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.exportStatus, "runCINeMA")) return;
         if (!state.lastStats || state.lastStats.length === 0) {
           alert("Run analysis first to assess certainty of evidence.");
           return;
@@ -13837,6 +13851,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Power Analysis
     if (dom.calcSampleSize) {
       dom.calcSampleSize.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.powerResult, "calcSampleSize")) return;
         const power = parseFloat(dom.targetPower?.value) || 0.8;
         const effect = parseFloat(dom.expectedEffect?.value);
         if (!effect || isNaN(effect)) {
@@ -15950,6 +15965,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (document.getElementById("runVIF")) {
       document.getElementById("runVIF").addEventListener("click", () => {
         if (refuseArms("mrDiagResult")) return;
+        if (refuseUnvalidated(document.getElementById("mrDiagResult"), "runVIF")) return;
         try {
           if (!state.rawData || state.rawData.length < 5) {
             showNotification("Need at least 5 studies", "warn");
