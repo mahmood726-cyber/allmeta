@@ -51,6 +51,17 @@ test('scaleCaution: silent where the defaults suit the data, a caution where the
   assert.equal(B.scaleCaution([NaN, 1]), null);
 });
 
+test('scaleCaution does not state an effect the data contradict (tau far above the standard errors)', () => {
+  const yi = [0, 20, -20, 12, -9], vi = [1.5, 1.2, 1.8, 1.4, 1.6].map((x) => x * x);
+  const f = B.fit(yi, vi, B.defaultModels());
+  assert.ok(f.ci_hi - f.ci_lo > 30, 'the averaged interval is wide here: tau is not held below the standard errors');
+  const large = B.scaleCaution(vi), small = B.scaleCaution([0.012, 0.011, 0.013].map((x) => x * x));
+  assert.doesNotMatch(large, /they hold the heterogeneity|interval is narrow/);
+  assert.match(large, /can hold/);
+  assert.doesNotMatch(small, /priors are very wide|interval is wider/);
+  assert.match(small, /can be wider/);
+});
+
 test('the page shows the caution beside the result', () => {
   const html = fs.readFileSync(path.join(root, 'bma-tau-priors/index.html'), 'utf8');
   assert.match(html, /AlmBMA\.scaleCaution\(vi\)/);
