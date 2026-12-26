@@ -43,3 +43,19 @@ test('different decimal doses in the title are different trials', () => {
   // control: "5.0 mg" and "5 mg" are the same number, so the same trial still merges
   assert.equal(kept([rec('EuropePMC', 'Melatonin 5.0 mg for sleep disorders in children'), rec('CT.gov', 'Melatonin 5 mg for sleep disorders in children')]).length, 1);
 });
+
+test('two registrations (NCT ids) are two trials, even under one title', () => {
+  const t = 'Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction';
+  assert.equal(kept([rec('CT.gov', t, { nct: 'NCT00000001' }), rec('CT.gov', t, { nct: 'NCT00000002' })]).length, 2);
+  // the published record without an NCT id still merges with its registration
+  assert.equal(kept([rec('EuropePMC', t, { doi: '10.1/x' }), rec('CT.gov', t, { nct: 'NCT00000001' })]).length, 1);
+});
+
+test('Roman numerals after type / phase count as numbers', () => {
+  const ins = n => `Insulin glargine versus placebo in adults with type ${n} diabetes mellitus: a randomised trial`;
+  const ph = n => `Pembrolizumab in advanced gastric cancer: a phase ${n} randomised open label trial`;
+  assert.equal(kept([rec('EuropePMC', ins('I')), rec('CT.gov', ins('II'))]).length, 2);
+  assert.equal(kept([rec('EuropePMC', ph('II')), rec('CT.gov', ph('III'))]).length, 2);
+  assert.equal(kept([rec('EuropePMC', ph('III')), rec('CT.gov', ph('III'))]).length, 1);
+  assert.equal(kept([rec('EuropePMC', ins('II')), rec('CT.gov', ins('2'))]).length, 1);
+});

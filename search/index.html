@@ -226,7 +226,9 @@
       if (dup.source && surv.mergedSources.indexOf(dup.source) < 0) surv.mergedSources.push(dup.source);
     }
     // Decimals are whole numbers here ("0.5 mg" is not "5 mg"; "5.0" equals "5"; Lancet "0·5" too).
-    function titleNumbers(t) { return (String(t || "").match(/[0-9]+(?:[.\u00b7][0-9]+)?/g) || []).map(function (x) { return Number(x.replace("\u00b7", ".")); }).sort(function (a, b) { return a - b; }).join(","); }
+    // A Roman numeral after type, phase, stage, grade, class or part is a number too ("type I" is "type 1", not "type II").
+    var ROMAN = { i: 1, ii: 2, iii: 3, iv: 4 };
+    function titleNumbers(t) { t = String(t || "").replace(/\b(types?|phases?|stages?|grades?|class|parts?)([ -])(iii|ii|iv|i)(?![a-z0-9])/gi, function (m, w, sp, r) { return w + sp + ROMAN[r.toLowerCase()]; }); return (t.match(/[0-9]+(?:[.\u00b7][0-9]+)?/g) || []).map(function (x) { return Number(x.replace("\u00b7", ".")); }).sort(function (a, b) { return a - b; }).join(","); }
     function dedup(recs) {
       var i, j, k;
       for (i = 0; i < recs.length; i++) { recs[i].dup = false; }
@@ -253,6 +255,7 @@
           // Similar titles are not enough when the records name different trials: two different
           // DOIs, or different numbers in the title ("type 1" vs "type 2", "CRASH-2" vs "CRASH-3").
           if (live[i].r.doi && live[j].r.doi && live[i].r.doi !== live[j].r.doi) continue;
+          if (live[i].r.nct && live[j].r.nct && live[i].r.nct !== live[j].r.nct) continue; // two registrations are two trials
           if (live[i].n !== live[j].n) continue;
           if (live[i].t.size && live[j].t.size && jaccard(live[i].t, live[j].t) >= 0.85) {
             live[j].r.dup = true; mergeDupInto(live[i].r, live[j].r);
