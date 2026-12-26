@@ -81,7 +81,8 @@
     let lo = Math.round(theta / h), hi = lo, st = 1;
     const up = i => val(i + 1) > val(i);
     if (up(lo)) { hi = lo + 1; while (up(hi)) { lo = hi; hi += st; st *= 2; } } else { lo = hi - 1; while (!up(lo)) { hi = lo; lo -= st; st *= 2; } }
-    while (hi - lo > 1) { const c = (lo + hi) >> 1; if (up(c)) lo = c; else hi = c; }
+    while (hi - lo > 1) { const c = Math.floor((lo + hi) / 2);      // not >> 1: with tau near 0 the indices pass 2^31
+      if (up(c)) lo = c; else hi = c; }
     const top = val(hi); let s = 1;
     for (let i = hi + 1; ; i++) { const t = val(i) - top; if (t < -34) break; s += Math.exp(t); }
     for (let i = hi - 1; ; i--) { const t = val(i) - top; if (t < -34) break; s += Math.exp(t); }

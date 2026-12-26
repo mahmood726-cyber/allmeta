@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 const require = createRequire(import.meta.url), root = new URL('../../../../', import.meta.url);
 const C = require('../../../../rare-events-glmm/copas-heckman.js'), G = require('../../../../shared/rare-events-glmm.js');
 const DATA = require('../../../../validation/copas-heckman-rare/data.cjs');
@@ -81,6 +82,19 @@ test('the point where the conclusion changes is a change point', () => {
   assert.ok(r.tips.profile.at.pmin > 0.4 && r.tips.profile.at.pmin < 0.5);      // the paper: 19 unpublished studies (Wald, on its grid)
   assert.ok(r.tips.wald.at.pmin > 0.3 && r.tips.wald.at.pmin < 0.4 && r.tips.wald.at.M > 19);
   assert.equal(C.analyse(DATA.crbsi, { floor: 0.6 }).tips.profile.at, null);
+});
+test('trials with exactly the same odds (tau estimated near 0) finish: the mode search used to loop for ever', () => {
+  // in a child process, because an endless loop cannot be stopped from inside
+  const code = `const C = require('./rare-events-glmm/copas-heckman.js');
+    const rows = [1, 2, 3, 4, 5].map(i => ({ label: 'S' + i, events_T: i + 1, n_T: 50 * (i + 1), events_C: 2 * (i + 1), n_C: 50 * (i + 1) }));
+    const r = C.analyse(rows, { model: 'CBN', pmax: 0.99 });
+    console.log(JSON.stringify(r.rows.map(q => [q.ok, q.theta])));`;
+  const p = spawnSync(process.execPath, ['-e', code], { cwd: root, timeout: 60000, encoding: 'utf8' });
+  assert.equal(p.status, 0, 'did not finish: ' + (p.error || p.stderr));
+  for (const [ok, theta] of JSON.parse(p.stdout)) { assert.ok(ok); near(theta, Math.log(0.5), 1e-2, 'theta'); }
+  // the likelihood itself near tau = 0 is that of tau = 0
+  const T = C.study({ a: 6, b: 294, c: 12, d: 288, n1: 300, n2: 300 }, 'CBN');
+  near(C.studyNll(T, 2, -0.69, 2e-9, 0.99), C.studyNll(T, 2, -0.69, 0, 0.99), 1e-6, 'nll');
 });
 test('unusable input is refused with a reason', () => {
   const D = DATA.crbsi, bad = (rows, opt, re) => assert.throws(() => C.analyse(rows, opt), re);
