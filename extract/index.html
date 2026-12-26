@@ -365,10 +365,18 @@
 
     function preferredMeasure() { return $("f-measure").value; }
     function pickPrimary(ex) {
-      if (ex.manual && ex.manual.point != null && ex.manual.lo != null && ex.manual.hi != null) return ex.manual;
+      // An edit that is not yet (or not) three numbers is not sent: falling back to the automatic value would send a number the reviewer replaced.
+      if (ex.manual) return ex.manual.point != null && ex.manual.lo != null && ex.manual.hi != null ? ex.manual : null;
       var pref = preferredMeasure();
       if (pref !== "auto") { for (var i = 0; i < ex.effects.length; i++) if (ex.effects[i].measure === pref) return ex.effects[i]; }
       return ex.effects[0] || null;
+    }
+
+    // A typed effect or limit: a point is the decimal mark. A comma is refused, never read as a
+    // thousands separator ("0,74" was read as 74).
+    function typedNumber(s) {
+      var t = String(s).trim().replace(/^[\u2212\u2013]/, "-").replace(/\u00B7/g, ".");
+      return /^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/.test(t) && isFinite(Number(t)) ? Number(t) : null;
     }
 
     // ---- ma-studies-v1 bus feed ----
@@ -553,7 +561,13 @@
           if (!ex.demographics) ex.demographics = {};
           var f = inp.getAttribute("data-dm"), v = inp.value.trim();
           // age / %female are numeric; the rest free text. Empty → null.
-          if (f === "age" || f === "pctFemale") ex.demographics[f] = v === "" ? null : num(v);
+          if (f === "age" || f === "pctFemale") {
+            // As for effects: a comma is refused, not stripped ("66,3" was saved as 663).
+            var comma = v.indexOf(",") >= 0;
+            ex.demographics[f] = v === "" || comma ? null : num(v);
+            inp.title = comma ? "Not saved: use a point for decimals" : "";
+            inp.setAttribute("aria-invalid", comma ? "true" : "false");
+          }
           else ex.demographics[f] = v === "" ? null : v;
           save();
         });
@@ -563,12 +577,21 @@
           var ex = extractions[inp.getAttribute("data-id")]; if (!ex) return;
           var base = ex.manual || Object.assign({}, pickPrimary(ex) || { measure: "HR", point: null, lo: null, hi: null });
           var f = inp.getAttribute("data-m");
-          base[f] = f === "measure" ? inp.value : num(inp.value);
+          base[f] = f === "measure" ? inp.value : typedNumber(inp.value);
           ex.manual = base; renderStats(); save();
         });
       });
     }
+    // The effect cell of an edited row follows the edit, so the table shows what will be sent.
+    function markEdited() {
+      Array.prototype.forEach.call($("etable").querySelectorAll(".row-click"), function (tr) {
+        var ex = extractions[tr.getAttribute("data-id")]; if (!ex || !ex.manual) return;
+        var eff = pickPrimary(ex);
+        tr.cells[4].innerHTML = '<span class="badge ' + (eff ? "warn" : "err") + '">' + escapeHtml(eff ? effLabel(eff) : "edit incomplete: not sent (use a point for decimals)") + "</span>";
+      });
+    }
     function renderStats() {
+      markEdited();
       var withEff = 0, withN = 0, busable = 0, rct = 0;
       records.forEach(function (r) {
         var ex = extractions[r.id]; if (!ex) return;
@@ -778,7 +801,7 @@
         if (o.rob && typeof o.rob === "object") ex.rob = Object.assign(ex.rob, o.rob);
         var pe = o.primaryEffect;
         if (pe && ["HR", "RR", "OR", "MD", "SMD"].indexOf(pe.measure) >= 0 && pe.point != null && pe.lo != null && pe.hi != null) {
-          ex.manual = { measure: pe.measure, point: num(pe.point), lo: num(pe.lo), hi: num(pe.hi) };
+          ex.manual = { measure: pe.measure, point: typedNumber(pe.point), lo: typedNumber(pe.lo), hi: typedNumber(pe.hi) };
           // span-grounding: validate the model's supporting quote against the
           // record's source text; an unverifiable quote is flagged, not trusted.
           if (window.SrGrounding) {
