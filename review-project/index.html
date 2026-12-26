@@ -293,6 +293,7 @@
     </div>
   </div>
 
+  <p id="save-note" role="alert" style="margin:0;padding:0 1rem;color:var(--warn);font-weight:600"></p>
   <nav class="tabs" id="tabnav" role="tablist" aria-label="Review stages"></nav>
 
   <main>
@@ -374,9 +375,23 @@
     var gwamLambda = 0.64; // GWAM integrity ratio λ (published share of evidence); ~0.64 ≈ trial-to-publication linkage rate
 
     function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === "object") return s; } catch (e) {} return null; }
-    function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
-    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-    function lsGet(k) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+    function save() {
+      var note = "";
+      try { localStorage.setItem(KEY, JSON.stringify(state)); }
+      catch (e) { note = "Not saved: this browser's storage is full or blocked. What you captured is lost when this page closes. Sign and download the bundle first."; }
+      document.getElementById("save-note").textContent = note;
+    }
+    // Quotes too: esc() output is also placed inside title='...' and class='...'.
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+    function isObj(x) { return !!x && typeof x === "object"; }
+    function lsGet(k) {
+      try {
+        var r = localStorage.getItem(k), o = r ? JSON.parse(r) : null;
+        // One damaged (null) entry must not stop the whole page.
+        ["records", "studies", "outcomes"].forEach(function (list) { if (o && Array.isArray(o[list])) o[list] = o[list].filter(isObj); });
+        return o;
+      } catch (e) { return null; }
+    }
     function fnum(x, d) { return (typeof x === "number" && isFinite(x)) ? (Math.abs(x) >= 1000 ? x.toFixed(0) : x.toPrecision(d || 3)) : "—"; }
 
     // Consensus-included, non-duplicate records (matches the paper bridge's sr-records-v1 logic).
@@ -389,7 +404,20 @@
         return (d1 || d2) === "include";
       });
     }
-    function readStudies() { try { return (window.MaStudies && MaStudies.read && MaStudies.read()) || []; } catch (e) { return []; } }
+    // The records as screening left them. The Screen app keeps its decisions in its own project
+    // ("screen-v1") and never writes them back to the Search import ("sr-records-v1"), so a review that
+    // was screened in Screen read "no output yet" here. The Screen project is used when it holds any
+    // decision (same r1 / r2 / resolved / dup fields); otherwise the Search import, as before. So is a Search
+    // import saved after the Screen project: those decisions belong to an earlier set of records.
+    function screenEnv() {
+      var sc = lsGet("screen-v1");
+      var recs = sc && Array.isArray(sc.records) ? sc.records : null;
+      var imp = lsGet("sr-records-v1");
+      if (imp && Array.isArray(imp.records) && imp.records.length && sc && Date.parse(imp._savedAt) > Date.parse(sc._savedAt)) return imp;
+      if (recs && recs.some(function (r) { return r && ((r.r1 && r.r1.d) || (r.r2 && r.r2.d) || r.resolved); })) return { records: recs };
+      return imp;
+    }
+    function readStudies() { try { return ((window.MaStudies && MaStudies.read && MaStudies.read()) || []).filter(isObj); } catch (e) { return []; } }
     function readPooled() { try { return (window.MaPooled && MaPooled.read && MaPooled.read()) || []; } catch (e) { return []; } }
 
     // ---- RoB: read the RoB app's own state (key rob-assess-v1) and reproduce
@@ -434,7 +462,7 @@
         return { summary: recs.length + " records imported", value: e };
       },
       screening: function () {
-        var e = lsGet("sr-records-v1"); var recs = e && Array.isArray(e.records) ? e.records : null;
+        var e = screenEnv(); var recs = e && Array.isArray(e.records) ? e.records : null;
         if (!recs || !recs.length) return null;
         var decided = recs.filter(function (r) { return (r.r1 && r.r1.d) || (r.r2 && r.r2.d) || r.resolved; }).length;
         if (!decided) return null;
@@ -485,7 +513,7 @@
         return { summary: "GRADE summary-of-findings present", value: g };
       },
       report: function () {
-        var pl = readPooled(); var e = lsGet("sr-records-v1");
+        var pl = readPooled(); var e = screenEnv();
         var recs = e && Array.isArray(e.records) ? e.records : [];
         if (!pl.length && !recs.length) return null;
         var sum = (window.SrCollab && SrCollab.summarize) ? SrCollab.summarize(recs) : null;
@@ -542,7 +570,7 @@
         return wrapPrev("Imported records", "<div class='chips'><span class='chip'><b>" + recs.length + "</b> imported</span><span class='chip'><b>" + uniq + "</b> after dedup</span>" + (dup ? "<span class='chip'><b>" + dup + "</b> duplicates</span>" : "") + "</div>");
       }
       if (id === "screening") {
-        var e2 = lsGet("sr-records-v1"); var recs2 = e2 && Array.isArray(e2.records) ? e2.records : null; if (!recs2 || !recs2.length) return "";
+        var e2 = screenEnv(); var recs2 = e2 && Array.isArray(e2.records) ? e2.records : null; if (!recs2 || !recs2.length) return "";
         var sum = (window.SrCollab && SrCollab.summarize) ? SrCollab.summarize(recs2) : null;
         var inc = sum ? sum.consensusIncluded : includedRecords(recs2).length, conf = sum ? (sum.conflicts || 0) : 0;
         var decided = recs2.filter(function (r) { return (r.r1 && r.r1.d) || (r.r2 && r.r2.d) || r.resolved; }).length;
@@ -561,9 +589,9 @@
       if (id === "appraisal") {
         var a = robAssessments(); if (!a) return "";
         var rows2 = a.slice(0, 8).map(function (x) {
-          var cells = x.cells.map(function (c) { var v = c.verdict || "ni"; return "<span class='rl rl-" + v + "' title='" + esc(c.id + ": " + (ROB_LABEL[v] || v)) + "'>" + String(c.id || "").replace(/[^0-9]/g, "").slice(0, 2) + "</span>"; }).join("");
+          var cells = x.cells.map(function (c) { var v = c.verdict || "ni"; return "<span class='rl rl-" + esc(v) + "' title='" + esc(c.id + ": " + (ROB_LABEL[v] || v)) + "'>" + String(c.id || "").replace(/[^0-9]/g, "").slice(0, 2) + "</span>"; }).join("");
           var ov = x.overall || "ni";
-          return "<div class='rob-row'><span class='rl-label'>" + esc(x.label) + "</span>" + cells + "<span class='rl overall rl-" + ov + "' title='overall: " + esc(ROB_LABEL[ov] || ov) + "'>!</span></div>";
+          return "<div class='rob-row'><span class='rl-label'>" + esc(x.label) + "</span>" + cells + "<span class='rl overall rl-" + esc(ov) + "' title='overall: " + esc(ROB_LABEL[ov] || ov) + "'>!</span></div>";
         }).join("");
         var more2 = a.length > 8 ? "<div style='color:var(--faint);font-size:.72rem'>+" + (a.length - 8) + " more</div>" : "";
         return wrapPrev("Risk-of-bias traffic lights (as recorded in the RoB app)", "<div class='rob-grid'>" + rows2 + more2 + "</div>");
@@ -572,12 +600,20 @@
         var pl = readPooled(); var pooled = pl.length ? pl[pl.length - 1] : null;
         var studies2 = readStudies();
         if (!pooled && !studies2.length) return "";
-        // scale comes from the canonical pooled result if present, else linear.
-        var scale = pooled && pooled.scale ? pooled.scale : "linear";
+        // The studies' own measure tag decides the scale: the last pooled result can be from an earlier
+        // analysis. Untagged studies fall back to the pooled result, else linear.
+        var mc = MaStudies.measureConsistency(studies2);
+        if (mc.mixed) {
+          return wrapPrev("Pooled result — not shown", "<div class='dropped-warn'>&#9888; The studies carry different effect measures ("
+            + esc(mc.measures.join(", ")) + "). They cannot be pooled together. Leave out the studies on the other measures in Extract, send again, then refresh.</div>");
+        }
+        var tag = mc.measures[0] || "";
+        var scale = studyScale(mc, pooled);
+        var otherPool = pooled && tag && ((pooled.scale && pooled.scale !== scale) || (pooled.measure && String(pooled.measure).toUpperCase() !== tag.toUpperCase()));
         var live = livePool(studies2, scale);   // re-pool the bus live under synthOpts
         var liveBlock;
         if (live) {
-          var meas = (pooled && pooled.measure) ? pooled.measure : (live.ratio ? "ratio" : "effect");
+          var meas = tag ? tag : (pooled && pooled.measure) ? pooled.measure : (live.ratio ? "ratio" : "effect");
           liveBlock = "<div class='result-card'><span class='big'>" + fnum(live.pointEstimate)
               + "</span><span class='ci'>95% CI " + fnum(live.ciLo) + " to " + fnum(live.ciHi) + "</span>"
               + "<span class='meta'>" + esc(meas) + " · " + esc(methodLabel(live.method, live.knha)) + " · k=" + live.k + "</span></div>"
@@ -594,7 +630,8 @@
         }
         var xref = pooled
           ? "<div class='synth-xref'>Canonical bus (ma-pooled-v1): " + esc(pooled.measure || "effect") + " " + fnum(pooled.pointEstimate)
-              + " [" + fnum(pooled.ciLo) + ", " + fnum(pooled.ciHi) + "]" + (pooled.model ? " &middot; " + esc(pooled.model) : "") + " &middot; k=" + pooled.k + "</div>"
+              + " [" + fnum(pooled.ciLo) + ", " + fnum(pooled.ciHi) + "]" + (pooled.model ? " &middot; " + esc(pooled.model) : "") + " &middot; k=" + pooled.k
+              + (otherPool ? " &mdash; <b>not the same measure as these studies (" + esc(tag) + ")</b>; pool them again to replace it" : "") + "</div>"
           : "<div class='synth-xref'>No canonical pooled result on the bus yet &mdash; the live recompute above is exploratory.</div>";
         return wrapPrev("Pooled result — live recompute (JASP-style)", synthControls() + droppedWarn(studies2, live) + liveBlock + xref + experimentalCard(studies2, scale) + multiverseCard(studies2, scale) + benchmarkCard(studies2, scale) + hksjFloorCard(studies2, scale) + reproFloorCard(studies2, scale) + fragilityCard(studies2, scale) + biasCard(studies2));
       }
@@ -631,6 +668,12 @@
     // Re-pool the studies bus under synthOpts. Returns natural-scale point/CI/PI
     // (back-transformed when the canonical result is on a ratio scale) plus the
     // heterogeneity stats, or null when fewer than 2 poolable studies are present.
+    // Scale of the studies on the bus: their own measure tag, else that of the last pooled result, else linear.
+    function studyScale(mc, pooled) {
+      if (mc.mixed) return "linear";
+      if (mc.measures[0]) return /^(OR|RR|HR|IRR|ROM)$/i.test(mc.measures[0]) ? "ratio" : "linear";
+      return pooled && pooled.scale ? pooled.scale : "linear";
+    }
     function livePool(studies, scale) {
       if (!(window.AlmMaCore && AlmMaCore.pool)) return null;
       var yi = [], vi = [];
@@ -657,7 +700,7 @@
     function droppedWarn(studies, live) {
       var poolable = (studies || []).filter(function (s) { return isFinite(s.est) && isFinite(s.se) && s.se > 0; }).length;
       // How many records did screening consensus-INCLUDE? (the honest denominator)
-      var e = lsGet("sr-records-v1"); var recs = e && Array.isArray(e.records) ? e.records : [];
+      var e = screenEnv(); var recs = e && Array.isArray(e.records) ? e.records : [];
       if (!recs.length) return "";
       var sum = (window.SrCollab && SrCollab.summarize) ? SrCollab.summarize(recs) : null;
       var inc = sum ? sum.consensusIncluded : includedRecords(recs).length;
@@ -914,7 +957,7 @@
 
     // ---- Overview dashboard: live PRISMA funnel + headline cards ----
     function funnelData() {
-      var e = lsGet("sr-records-v1"); var recs = e && Array.isArray(e.records) ? e.records : [];
+      var e = screenEnv(); var recs = e && Array.isArray(e.records) ? e.records : [];
       var imported = recs.length, dup = recs.filter(function (r) { return r && r.dup; }).length, uniq = imported - dup;
       var decided = recs.filter(function (r) { return (r.r1 && r.r1.d) || (r.r2 && r.r2.d) || r.resolved; }).length;
       var sum = (window.SrCollab && SrCollab.summarize) ? SrCollab.summarize(recs) : null;
@@ -968,8 +1011,16 @@
       var measure = p.measure || "effect", ratio = p.scale === "ratio", nullv = ratio ? 1 : 0;
       var pt = p.pointEstimate, lo = p.ciLo, hi = p.ciHi, crosses = (lo < nullv && hi > nullv);
       var k = (p.k != null) ? p.k : d.studies;
-      var g = lsGet("grade-sof-v1"), cert = (g && Array.isArray(g.outcomes) && g.outcomes[0]) ? g.outcomes[0].certainty : null;
+      // Quote a GRADE rating only for the row that is this pooled result: the row with the
+      // same outcome label, or the only row when either side is unlabelled. Never another outcome's rating, never an unrated row.
       var CL = { high: "high", moderate: "moderate", low: "low", verylow: "very low" };
+      var g = lsGet("grade-sof-v1"), outs = (g && Array.isArray(g.outcomes)) ? g.outcomes.filter(Boolean) : [];
+      var key = function (x) { return String(x || "").trim().toLowerCase(); };
+      var same = p.label ? outs.filter(function (o) { return key(o.outcome) === key(p.label); }) : [];
+      var row = same.length === 1 ? same[0]
+        : (outs.length === 1 && !(p.label && key(outs[0].outcome)) ? outs[0] : null);
+      // Own keys only: a loaded project file can hold any text here, and it must never reach the HTML below.
+      var cert = row && Object.prototype.hasOwnProperty.call(CL, row.certainty) ? row.certainty : null;
       var confPart = cert ? ", at " + (CL[cert] || cert) + "-certainty evidence" : "";
       var incPart = d.included ? " (" + d.included + " included records)" : "";
       var stem = "Across " + k + " stud" + (k === 1 ? "y" : "ies") + incPart + ", the pooled " + esc(measure)
@@ -990,7 +1041,7 @@
       function add(label, status, detail) { checks.push({ label: label, status: status, detail: detail || "" }); }
       var pico = (function () { var p = lsGet("sr-project-v1"); return p && p.pico; })();
       add("Protocol (PICO) framed", pico ? "pass" : "warn", pico ? "" : "no PICO on the bus");
-      var e = lsGet("sr-records-v1"); var recs = e && Array.isArray(e.records) ? e.records : [];
+      var e = screenEnv(); var recs = e && Array.isArray(e.records) ? e.records : [];
       add("Records imported", recs.length ? "pass" : "warn", recs.length ? recs.length + " records" : "none");
       var sum = (window.SrCollab && SrCollab.summarize) ? SrCollab.summarize(recs) : null;
       var conflicts = sum ? (sum.conflicts || 0) : 0;
@@ -1047,7 +1098,7 @@
       if (!studies.length) { wrap.style.display = "none"; svg.innerHTML = ""; return; }
       wrap.style.display = "";
       var pl = readPooled(); var pooled = pl.length ? pl[pl.length - 1] : null;
-      var ratio = !!(pooled && pooled.scale === "ratio");
+      var ratio = studyScale(MaStudies.measureConsistency(studies), pooled) === "ratio";
       var W = 600, H = 320, L = 48, R = 16, T = 14, B = 40;
       var xs = studies.map(function (s) { return ratio ? Math.exp(s.est) : s.est; });
       var prec = studies.map(function (s) { return 1 / s.se; });
@@ -1298,7 +1349,10 @@
         var r = orFrom2x2(t);
         return { label: t.label + (t.year ? " " + t.year : ""), est: r.est, se: r.se, group: t.group || null, year: t.year || null };
       });
-      try { if (window.MaStudies && MaStudies.write) MaStudies.write(studies); } catch (e) {}
+      if (!MaStudies.write(studies)) {
+        Toast.show("Not loaded: this browser's storage is full or blocked.", "error");
+        return;
+      }
       // Pool (RE-DL) onto the canonical bus so the synthesis cross-reference + funnel populate too.
       try {
         if (window.AlmMaCore && AlmMaCore.pool && window.MaPooled && MaPooled.fromEstSE && studies.length >= 2) {
@@ -1419,7 +1473,7 @@
       // fall back to the first stage if the id is missing or points to no panel
       // (e.g. a stale activeTab persisted from an older build).
       if (!id || !document.querySelector(".stage-panel[data-tab='" + id + "']")) id = "protocol";
-      state.activeTab = id; save();
+      if (state.activeTab !== id) { state.activeTab = id; save(); }   // no save on a plain re-render: two open tabs would answer each other for ever
       document.querySelectorAll(".stage-panel").forEach(function (p) {
         p.classList.toggle("active", p.getAttribute("data-tab") === id);
       });
@@ -1433,11 +1487,13 @@
     }
 
     function captureLive(id) {
+      refreshLive();   // capture what the workspace holds now, not what it held when the page opened
       var live = liveCache[id];
       if (!live || live.readyOnly || live.value == null) return;
       state.outputs[id] = live.value; save(); renderStages(); renderNav(); switchTab(state.activeTab, true);
     }
     function captureAllLive() {
+      refreshLive();
       var n = 0;
       STAGES.forEach(function (st) {
         var live = liveCache[st.id];
@@ -1562,6 +1618,19 @@
       var ni = e.key === "ArrowRight" ? Math.min(order.length - 1, i + 1) : Math.max(0, i - 1);
       switchTab(order[ni]); var btn = document.getElementById("tab-btn-" + order[ni]); if (btn) btn.focus();
       e.preventDefault();
+    });
+
+    // The stage tools open in other tabs, and this page can be open twice: follow what they save, so a
+    // capture here is current and a save here does not wipe what the other tab captured.
+    var followTimer = null;
+    window.addEventListener("storage", function (e) {
+      if (e.key === KEY) {
+        var saved = normalizeState(load());
+        state.outputs = saved.outputs; state.title = saved.title;
+        document.getElementById("proj-title").value = state.title;
+      }
+      clearTimeout(followTimer);
+      followTimer = setTimeout(function () { refreshLive(); renderNav(); renderStages(); }, 100);
     });
 
     if (window.TruthCertUI) TruthCertUI.attachSettingsButton({ btn: "#btn-key" });

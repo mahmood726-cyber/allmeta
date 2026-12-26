@@ -2978,6 +2978,11 @@
     // the previous point's object. Reproduced, with the throw counted.
     var TEslope = [], seTEslope = [], rhoSlope = [], tauSlope = [], loglik1 = [];
     var seTEhessian = [], par1 = [], conv1 = [];
+    // Where each seTE.slope comes from (additive; no number depends on it): the point itself
+    // ("hessian"), the previous point of the line because this point's Hessian gave NaN or 0
+    // ("carried", with the index of the point the value was computed at), or metasens's last
+    // resort sqrt(1/H[1,1]) ("diagonal"). metasens does this silently.
+    var seKind = [], seFrom = [];
     var junk1 = null, junk2H = null;
     for (i = 0; i < ng; i++) {
       var g = [g0s[i], g1s[i]], f1 = null;
@@ -3003,8 +3008,10 @@
       }
       seTEhessian.push(se);
       // metasens's carry-forward chain (copas source lines 240-247).
-      if (i > 0 && (isNan(se) || se === 0)) se = seTEslope[i - 1];
-      if ((isNan(se) || se === 0) && junk2H) se = mSqrt(1 / junk2H[0][0]);
+      var kindI = "hessian", fromI = i;
+      if (i > 0 && (isNan(se) || se === 0)) { se = seTEslope[i - 1]; kindI = "carried"; fromI = seFrom[i - 1]; }
+      if ((isNan(se) || se === 0) && junk2H) { se = mSqrt(1 / junk2H[0][0]); kindI = "diagonal"; fromI = i; }
+      seKind.push(kindI); seFrom.push(fromI);
       seTEslope.push(se);
     }
 
@@ -3014,6 +3021,8 @@
     // with gr = null is that code.
     var rhoLim = left ? [0, rhoBound] : [-rhoBound, 0];
     var loglik2 = [], par2 = [], conv2 = [], junk3 = null, startsBetter = 0;
+    var loglik2First = [], junk3First = null;   // metasens's own single start, kept only to report its selection
+    var loglik2T = [], par2T = [], conv2T = [], tau0Better = 0;
     for (i = 0; i < ng; i++) {
       var gg = [g0s[i], g1s[i]], f3 = null;
       var fnb = (function (gq) {
@@ -3024,6 +3033,9 @@
                          [-Infinity, rhoLim[0], 0, -Infinity],
                          [Infinity, rhoLim[1], Infinity, Infinity]);
       } catch (e3) { tryFailures.rsb++; }
+      // metasens keeps the previous point's object when try() fails; same carry-forward here.
+      if (f3) junk3First = f3;
+      loglik2First.push(junk3First ? junk3First.value : NaN);
       // Second start: the stage-4 maximum with beta = 0 (the nested model). metasens makes a single
       // start from the random-effects estimate, and L-BFGS-B with numerical gradients can stop at a
       // local point there that depends on 1e-12 rounding of the input (it did on the 8-study HTA unit
@@ -3045,10 +3057,37 @@
       if (!junk3)
         return { refused: "optim-error", stage: "residual-selection-bias", k: k, dropped: dropped };
       loglik2.push(junk3.value); par2.push(junk3.par.slice()); conv2.push(junk3.convergence);
+      // Third start, on the boundary tau = 0. The four-parameter likelihood can have a second mode there that
+      // neither start above reaches (it does on R-validation case sim01, where metasens stops at the same
+      // local point). The fit is made with tau held at 0 from the stage-4 estimate, then released; it is kept
+      // only where its likelihood is better by more than 1e-8. It is ALWAYS computed, so that the caller can
+      // say when it would change the adjusted estimate, but it is USED only with
+      // opts.better_optimum_stage5_tau0 = true (default false: the numbers above stay as they were).
+      var f3c = null;
+      try {
+        var j1c = par1[i];
+        var f3c0 = optimLBFGSB(function (q) { return fnb([q[0], q[1], 0, q[2]]); }, null,
+                               [j1c[0], j1c[1], 0],
+                               [-Infinity, rhoLim[0], -Infinity], [Infinity, rhoLim[1], Infinity]);
+        f3c = optimLBFGSB(fnb, null, [f3c0.par[0], f3c0.par[1], 0, f3c0.par[2]],
+                          [-Infinity, rhoLim[0], 0, -Infinity],
+                          [Infinity, rhoLim[1], Infinity, Infinity]);
+        if (!isFin(f3c.value)) f3c = null;
+      } catch (e3c) { f3c = null; }
+      if (f3c && f3c.value < junk3.value - 1e-8) {
+        tau0Better++;
+        loglik2T.push(f3c.value); par2T.push(f3c.par.slice()); conv2T.push(f3c.convergence);
+      } else {
+        loglik2T.push(junk3.value); par2T.push(junk3.par.slice()); conv2T.push(junk3.convergence);
+      }
     }
-    var pvalRsb = loglik1.map(function (l1, ix) {
-      return pchisq1Upper(2 * (l1 - loglik2[ix]));
-    });
+    var pvalOf = function (ll2) {
+      return loglik1.map(function (l1, ix) { return pchisq1Upper(2 * (l1 - ll2[ix])); });
+    };
+    var pvalRsbDefault = pvalOf(loglik2), pvalRsbT = pvalOf(loglik2T);
+    var useTau0 = !!opts.better_optimum_stage5_tau0;
+    if (useTau0) { loglik2 = loglik2T; par2 = par2T; conv2 = conv2T; }
+    var pvalRsb = useTau0 ? pvalRsbT : pvalRsbDefault;
 
     var Nunpubl = [];
     for (i = 0; i < ng; i++) {
@@ -3067,6 +3106,11 @@
     var pvalRsbO = pick(pvalRsb, ord2), NunpublO = pick(Nunpubl, ord2);
     var ciSlope = TEslopeO.map(function (v, ix) { return ci(v, seTEslopeO[ix], levelMa); });
 
+    // The same in the order of the returned line (1-based `from`, as sel_adj is).
+    var posInOrder = []; for (i = 0; i < ord2.length; i++) posInOrder[ord2[i]] = i;
+    var seSourceO = ord2.map(function (u) {
+      return { kind: seKind[u], from: posInOrder[seFrom[u]] + 1 };
+    });
     var selAdj = adjustSelection(pvalRsbO, signRsb);
     var TEadj = NaN, seTEadj = NaN, pvalRsbAdj = NaN, NunpublAdj = NaN, tauAdj = NaN;
     if (selAdj !== null) {
@@ -3075,6 +3119,37 @@
       tauAdj = tauSlopeO[selAdj - 1];
     }
     var ciAdjust = ci(TEadj, seTEadj, levelMa);
+
+    // What metasens::copas() (one start for the four-parameter fit) selects on the same orthogonal line.
+    // Reported beside the displayed fit; it changes nothing above.
+    var pvalRsbFirstO = pick(loglik1.map(function (l1, ix) {
+      return pchisq1Upper(2 * (l1 - loglik2First[ix]));
+    }), ord2);
+    var selFirst = pvalRsbFirstO.some(function (v) { return isNan(v); }) ? undefined
+      : adjustSelection(pvalRsbFirstO, signRsb);
+    var singleStart = { available: selFirst !== undefined, sel_adj: selFirst === undefined ? null : selFirst,
+                        TE_adjust: NaN, seTE_adjust: NaN, pval_rsb_adj: NaN, N_unpubl_adj: NaN,
+                        pval_rsb: pvalRsbFirstO, differs: false };
+    if (selFirst !== undefined && selFirst !== null) {
+      singleStart.TE_adjust = TEslopeO[selFirst - 1]; singleStart.seTE_adjust = seTEslopeO[selFirst - 1];
+      singleStart.pval_rsb_adj = pvalRsbFirstO[selFirst - 1]; singleStart.N_unpubl_adj = NunpublO[selFirst - 1];
+    }
+    singleStart.differs = selFirst !== undefined && selFirst !== selAdj;
+
+    // What the other choice of opts.better_optimum_stage5_tau0 gives on the same orthogonal line.
+    var otherP = pick(useTau0 ? pvalRsbDefault : pvalRsbT, ord2);
+    var otherSel = adjustSelection(otherP, signRsb);
+    var sameNum = function (x, y) { return (isNan(x) && isNan(y)) || x === y; };
+    var otherTE = otherSel !== null ? TEslopeO[otherSel - 1] : NaN;
+    var otherSE = otherSel !== null ? seTEslopeO[otherSel - 1] : NaN;
+    var tau0Start = {
+      used: useTau0, n_points_better: tau0Better,
+      differs: tau0Better > 0 && !sameNum(otherTE, TEadj),
+      other_is: useTau0 ? "default" : "tau0-start",
+      sel_adj: otherSel, TE_adjust: otherTE, seTE_adjust: otherSE,
+      pval_rsb_adj: otherSel !== null ? otherP[otherSel - 1] : NaN,
+      pval_rsb: otherP
+    };
 
     return {
       _schema: "copas-core-v1",
@@ -3085,6 +3160,8 @@
       warning: collapsed ? "orthogonal-line.empty" : null,
       optim_try_failures: tryFailures,
       rsb_second_start_better: startsBetter,
+      single_start: singleStart,
+      tau0_start: tau0Start,
       convergence_slope: conv1, convergence_rsb: conv2,
       n_contour_lines: cl.length,
       k: k, dropped: dropped, TE: TE, seTE: seTE,
@@ -3113,6 +3190,9 @@
       TE_slope_unord: TEslope, seTE_slope_unord: seTEslope,
       rho_slope_unord: rhoSlope, tau_slope_unord: tauSlope,
       seTE_hessian: seTEhessian,
+      seTE_source: seSourceO,
+      adjust_se_carried_from: (selAdj !== null && seSourceO[selAdj - 1].kind === "carried")
+        ? seSourceO[selAdj - 1].from : null,
       loglik1: loglik1, loglik2: loglik2,
       par_without_beta: par1, par_with_beta: par2,
       pval_rsb: pvalRsbO, pval_rsb_unord: pvalRsb,

@@ -511,15 +511,22 @@
   var num = function (x) { var a = Math.abs(x); return a !== 0 && (a < 1e-3 || a >= 1e5) ? x.toExponential(1) : String(Number(x.toPrecision(3))); };
   var COLOURS = ["#1f4fbf", "#c62828", "#2e7d32", "#6a1b9a", "#ef6c00", "#00838f", "#5d4037", "#ad1457", "#455a64", "#9e9d24"];
 
-  /* Forest plot against the reference. opts: { exp, title } */
+  /* Extra decimals when the smallest standard error is below 0.01, as in the tables of the page (smallUnitDigits). */
+  function moreDigits(ses) {
+    var e = Math.floor(Math.log10(Math.min.apply(null, ses)));
+    return isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;
+  }
+  /* Forest plot against the reference. opts: { exp, title, moreDigits } */
   function forestSvg(fo, opts) {
     opts = opts || {};
-    var rows = fo.rows, rh = 24, W = 760, lw = 190, tw = 190, m = { t: 34, b: 44 }, pw = W - lw - tw - 20, H = m.t + rows.length * rh + m.b;
+    var wide = 20 * (opts.moreDigits || 0);   // room for the longer numbers
+    var rows = fo.rows, rh = 24, W = 760 + wide, lw = 190, tw = 190 + wide, m = { t: 34, b: 44 }, pw = W - lw - tw - 20, H = m.t + rows.length * rh + m.b;
     var lo = 0, hi = 0;
     rows.forEach(function (r) { [r.lo, r.hi, r.piLo, r.piHi].forEach(function (v) { if (finite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }); });
     var pad = (hi - lo || 1) * 0.04; lo -= pad; hi += pad;
     var X = function (v) { return lw + 10 + (v - lo) / (hi - lo) * pw; };
-    var show = function (v) { return opts.exp ? Math.exp(v).toFixed(2) : v.toFixed(3); };
+    var more = opts.moreDigits || 0;   // effects in small units: see moreDigits()
+    var show = function (v) { return opts.exp ? Math.exp(v).toFixed(2 + more) : v.toFixed(3 + more); };
     var o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-labelledby="ndForestTitle ndForestDesc" font-family="system-ui, sans-serif" font-size="12">'];
     o.push('<title id="ndForestTitle">' + esc(opts.title || "Forest plot against " + fo.ref) + "</title>");
     o.push('<desc id="ndForestDesc">' + esc("Each treatment against " + fo.ref + ", " + fo.model + " effects model, with 95% confidence intervals" + (rows.some(function (r) { return r.piLo !== null; }) ? " and prediction intervals" : "") + ". The table below gives the numbers.") + "</desc>");
@@ -609,9 +616,12 @@
         ",\n              reference.group = " + rStr(opts.ref) + ", small.values = " + rStr(opts.smallValues || "desirable") + (opts.randomCi === "t-dist" ? ', method.random.ci = "T"' : "") + ")"];
     if (random && opts.likelihood === "exact") L.push("# The page was set to the full multi-arm likelihood for tau^2; netmeta reproduces that only from pairwise() arm data.");
     L.push("forest(nm, reference.group = " + rStr(opts.ref) + (opts.forestSort === "effect" ? ", sortvar = TE" : opts.forestSort === "pscore" ? ", sortvar = -Pscore" : "") + ")");
-    L.push("set.seed(1)", "rk <- rankogram(nm, nsim = 100000)   # simulation; the page gives " + (opts.rankMode === "mvn" ? "draws from the multivariate normal distribution instead (see the note on the page)" : "the exact probabilities this converges to"),
+    var trts = {}; rows.forEach(function (r) { trts["$" + r.t1] = trts["$" + r.t2] = 1; });
+    if (Object.keys(trts).length === 2) L.push("print(netrank(nm))   # rankogram() stops when there are only two treatments; the P-score is then the probability of ranking first");
+    else L.push("set.seed(1)", "rk <- rankogram(nm, nsim = 100000)   # simulation; the page gives " + (opts.rankMode === "mvn" ? "draws from the multivariate normal distribution instead (see the note on the page)" : "the exact probabilities this converges to"),
       "print(rk); plot(rk)");
-    L.push("nc <- netcontrib(nm, method = " + rStr(opts.contribution || "shortestpath") + ")", "print(nc, digits = 4)");
+    if (rows.length === 1) L.push("# One study: its comparison takes 100% of its evidence from itself (netcontrib() stops in R with a single row).");
+    else L.push("nc <- netcontrib(nm, method = " + rStr(opts.contribution || "shortestpath") + ")", "print(nc, digits = 4)");
     L.push("ord <- " + vec(opts.order || [], rStr), "funnel(nm, order = ord, pooled = " + rStr(random ? "random" : "common") + ', method.bias = c("Egger", "Begg", "Thompson"))');
     return L.join("\n") + "\n";
   }
@@ -703,7 +713,7 @@
           order: typed.length ? typed : trts.slice() };
         if (opts.method !== "DL") opts.likelihood = /-exact$/.test(tauChoice) ? "exact" : "netmeta";
         var res = analyse(base.rows, opts), ex = val("f-scale") === "exp";
-        el("nd-forest").innerHTML = forestSvg(res.forest, { exp: ex });   // labels escaped in forestSvg
+        el("nd-forest").innerHTML = forestSvg(res.forest, { exp: ex, moreDigits: moreDigits(res.funnel.points.map(function (p) { return p.seTE; })) });   // labels escaped in forestSvg
         // rank probabilities
         var rt = el("nd-ranktable");
         if (res.rank) {

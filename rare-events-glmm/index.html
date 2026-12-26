@@ -196,6 +196,10 @@ Trial 8, 1, 210, 3, 215</textarea>
         '<div class="card" id="header-note" style="grid-column:1/-1">Line ' + header.line + ' (“' + esc(header.text) +
         '”) has no number in its count columns: it was read as a row of column names and is not a study.</div>');
     }
+    function commonEventsNote(model, rows) {
+      var note = AlmRareEventsGLMM.commonEventsNote(model, rows);
+      return note ? '<div class="card" id="cmal-note" role="note" style="grid-column:1/-1;color:var(--bad)">' + note + '</div>' : "";
+    }
     function runFit() {
       _rstate = null;
       window.__almLastRareEventsGLMM = null;
@@ -243,7 +247,8 @@ Trial 8, 1, 210, 3, 215</textarea>
         '<div class="card"><span class="k">0-event studies</span><span class="v">' + glmm.n_zero_cell_studies + '</span></div>' +
         '<div class="card"><span class="k">Removed (both arms 0 or all events)</span><span class="v">' + glmm.k_dropped00 + '</span></div>' +
         (glmm.k_dropped00 ? '<div class="card" id="drop00-note" style="grid-column:1/-1">Not used by the GLMM (no events, or only events, in both arms; metafor <code>drop00 = TRUE</code>): ' +
-          glmm.dropped00_labels.map(escH).join(", ") + '. The inverse-variance comparison below keeps them, with ½ added to each cell.</div>' : '');
+          glmm.dropped00_labels.map(escH).join(", ") + '. The inverse-variance comparison below keeps them, with ½ added to each cell.</div>' : '') +
+        commonEventsNote(model, rows);
 
       document.querySelector("#compare tbody").innerHTML =
         '<tr><td>GLMM ' + model + '</td><td>' + fmt(glmm.OR, 3) + '</td><td>' + fmt(glmm.OR_lo, 3) + ', ' + fmt(glmm.OR_hi, 3) + '</td><td>' + fmt(glmm.tau2, 4) + '</td></tr>' +
@@ -386,5 +391,7 @@ Trial 8, 1, 210, 3, 215</textarea>
 <!-- P30-PARITY-END -->
 <script src="umrs.js"></script>
 <script src="profile-bartlett.js"></script>
+<script src="copas-heckman.js"></script>
+<script src="copas-heckman-ui.js"></script>
 </body>
 </html>

@@ -54,6 +54,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
@@ -98,6 +99,7 @@
     <section class="panel">
       <h2>Posterior summary</h2>
       <div id="input-warn" role="alert" style="display:none;margin:0 0 0.75rem;padding:0.6rem 0.8rem;background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:4px;font-weight:600"></div>
+      <div id="prior-scale-note" class="hint" role="note" style="display:none;color:#b45309;font-weight:600"></div>
       <table>
         <thead><tr><th>Parameter</th><th>Mean</th><th>SD</th><th>95% CrI</th><th>R-hat</th><th>ESS</th></tr></thead>
         <tbody id="body"></tbody>
@@ -144,7 +146,7 @@
         else if (!(Number(parts[1]) > 0)) reason = "SE must be positive";
         if (reason) { errors.push({ line, reason }); return; }
         if (dc) notes.push({ line, reason: `"${dc[1]}" looks like decimal commas, use dots. It was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator` });
-        rows.push({ te: Number(parts[0]), se: Number(parts[1]), label: parts[2] || `Study ${i + 1}` });
+        rows.push({ te: Number(parts[0]), se: Number(parts[1]), label: parts.slice(2).filter(Boolean).join(", ") || `Study ${i + 1}` });
       });
       return { rows, errors, notes };
     }
@@ -338,6 +340,13 @@
       };
       // A warning belongs to the run that produced it: every refusal below, and any later settings check, leaves it cleared.
       showInputWarn([]);
+      // The τ prior is in the unit of the outcome and is not rescaled to the data. With a scale far below the spread of
+      // the studies it holds τ down: -2, -42, -22 mmHg gave [-26, -15], and [-49, 6] with scale 20. Cleared by every new run.
+      const showPriorScaleNote = (text) => {
+        const box = document.getElementById("prior-scale-note");
+        if (box) { box.textContent = text; box.style.display = text ? "block" : "none"; }
+      };
+      showPriorScaleNote("");
       const refuse = (msg) => {
         showInputWarn([]);
         status.textContent = msg;
@@ -433,12 +442,19 @@
           chains: chainsN, seed: base, page: { mu: sMu, tau: sTau, pred: sPred, rhatMu: rMu, rhatTau: rTau, essMu: essMu, essTau: essTau } };
         _lastMCMC = { _schema: "bayesian-mcmc-results-v1", k: rows.length, chains: chainsN,
           iter: iter, burn: burn,
+          // The prior and the seed belong to the result: the report's Methods text names the default prior "unless changed below".
+          tau_prior: ({ halfnormal: "half-normal(0, scale)", halfcauchy: "half-Cauchy(0, scale)", uniform: "uniform(0, scale)" })[priorType],
+          tau_prior_scale: tauPrior, seed: base,
           mu_mean: sMu.mean, mu_sd: sMu.sd, mu_cri_lo: sMu.lo, mu_cri_hi: sMu.hi,
           tau_mean: sTau.mean, tau_cri_lo: sTau.lo, tau_cri_hi: sTau.hi,
           pred_lo: sPred.lo, pred_hi: sPred.hi,
           rhat_mu: rMu, rhat_tau: rTau, ess_mu: Math.round(essMu), ess_tau: Math.round(essTau),
           converged: !(singleChain || rhatBad || essBad) };
 
+        const meanEst = rows.reduce((a, r) => a + r.te, 0) / rows.length;
+        const spread = Math.sqrt(rows.reduce((a, r) => a + (r.te - meanEst) ** 2, 0) / (rows.length - 1));
+        // Not for the half-Cauchy: its heavy tail lets τ follow the data (same three effects, scale 1: [-51, 7]).
+        if (priorType !== "halfcauchy" && spread > (priorType === "uniform" ? 1 : 3) * tauPrior) showPriorScaleNote(`⚠ The τ prior scale (${tauPrior}) is small against the spread of the study effects (SD ${Number(spread.toPrecision(3))}), so the prior holds τ down and the intervals can be far too narrow. The scale is in the unit of the outcome: 1 suits log ratios and standardised differences. Raise it to suit your unit.`);
         drawDensity("mu-density", muAll, "μ posterior");
         drawDensity("tau-density", tauAll, "τ posterior");
         drawTrace(chains.map(c => c.mu));
@@ -563,6 +579,7 @@
     // Auto-run for the plot to exist on first load (small sample)
     run();
   </script>
+<script src="../shared/stale-note.js" data-run="btn-run" data-inputs="src iter burn tau-prior tau-prior-type chains" data-results="body"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>

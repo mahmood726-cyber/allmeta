@@ -1,0 +1,6 @@
+library(RBesT)
+library(RBesT)
+pr <- mixnorm(c(1, 0, 2), sigma = 1)
+postmix(pr, numeric(0))
+postmix(pr, m = 0, n = 0)
+postmix(mixbeta(c(1,1,1)), numeric(0))

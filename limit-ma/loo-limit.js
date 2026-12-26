@@ -54,9 +54,23 @@
     el('loo-csv').disabled = true;
     if (!preserveDisabled) el('loo-run').disabled = false;
     el('loo-status').textContent = 'Not calculated for the current input.';
+    unitNote(null);
+  }
+  // Refusals that come from metasens's REML refit of the shrunken effects depend on the unit of the effects
+  // (rma.uni stops on an absolute change of 1e-5 in tau^2); the limit estimate itself does not use that refit.
+  function unitNote(result) {
+    const box = el('loo-unit-note');
+    if (!box) return;
+    const n = result ? result.rows.filter(r => r.status === 'refused' && g.AlmLimitRefitReason.test(r.reason)).length : 0;
+    box.hidden = !n;
+    box.textContent = n ? n + ' of ' + result.k + ' deletions are refused because a REML refit of the shrunken effects did not converge. ' +
+      'metasens::limitmeta makes that refit and stops there, and this table copies it. The limit estimate (beta0, DerSimonian–Laird tau²) does not use the refit. ' +
+      'The refit stops on an absolute change of 0.00001 in tau², so these refusals depend on the unit of the effects: ' +
+      'the same studies entered in a smaller unit (every effect and SE divided by 100 or 1000) are refused less often or not at all.' : '';
   }
   function render(result) {
     current = result;
+    unitNote(result);
     el('loo-body').innerHTML = result.rows.map(r => '<tr data-status="' + r.status + '"><th scope="row">' + esc(r.study) + '</th>' +
       ['limit_est','change','limit_se','re_est','tau2'].map(f => '<td>' + fmt(r[f]) + '</td>').join('') +
       '<td>' + (r.status === 'ok' ? 'ok' : 'refused: ' + esc(r.reason)) + '</td></tr>').join('');

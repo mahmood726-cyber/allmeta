@@ -1,0 +1,5 @@
+library(RBesT)
+library(RBesT)
+m <- mixbeta(c(1, 0.5, 4))
+mixmode(m)
+ess(m, 'morita')

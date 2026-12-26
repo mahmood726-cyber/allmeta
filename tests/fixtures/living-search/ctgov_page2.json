@@ -1,0 +1,250 @@
+{
+ "totalCount": null,
+ "studies": [
+  {
+   "protocolSection": {
+    "identificationModule": {
+     "nctId": "NCT03128528",
+     "orgStudyIdInfo": {
+      "id": "CRC2017ELSI"
+     },
+     "organization": {
+      "fullName": "University of Erlangen-N\u00fcrnberg Medical School",
+      "class": "OTHER"
+     },
+     "briefTitle": "Analysing the Effect of Empagliflozin on Reduction of Tissue Sodium Content in Patients With Chronic Heart Failure",
+     "officialTitle": "Randomized, Double-blind, Placebo Controlled, Parallel-group, Prospective Clinical Study to Analyse the Effect of Empagliflozin on Reduction of Tissue Sodium Content in Patients With Chronic Heart Failure",
+     "acronym": "ELSI"
+    },
+    "statusModule": {
+     "statusVerifiedDate": "2020-09",
+     "overallStatus": "COMPLETED",
+     "expandedAccessInfo": {
+      "hasExpandedAccess": false
+     },
+     "startDateStruct": {
+      "date": "2017-07-01",
+      "type": "ACTUAL"
+     },
+     "primaryCompletionDateStruct": {
+      "date": "2020-01-31",
+      "type": "ACTUAL"
+     },
+     "completionDateStruct": {
+      "date": "2020-04-30",
+      "type": "ACTUAL"
+     },
+     "studyFirstSubmitDate": "2017-04-03",
+     "studyFirstSubmitQcDate": "2017-04-20",
+     "studyFirstPostDateStruct": {
+      "date": "2017-04-25",
+      "type": "ACTUAL"
+     },
+     "lastUpdateSubmitDate": "2020-09-25",
+     "lastUpdatePostDateStruct": {
+      "date": "2020-09-28",
+      "type": "ACTUAL"
+     }
+    },
+    "conditionsModule": {
+     "conditions": [
+      "Chronic Heart Failure"
+     ],
+     "keywords": [
+      "SGLT-2 inhibitor, Chronic heart failure, tissue sodium,"
+     ]
+    },
+    "designModule": {
+     "studyType": "INTERVENTIONAL",
+     "phases": [
+      "PHASE2"
+     ],
+     "designInfo": {
+      "allocation": "RANDOMIZED",
+      "interventionModel": "PARALLEL",
+      "interventionModelDescription": "Phase II, randomized (2:1), prospective, double-blind, placebo controlled, parallel-group, single center study.",
+      "primaryPurpose": "TREATMENT",
+      "maskingInfo": {
+       "masking": "TRIPLE",
+       "whoMasked": [
+        "PARTICIPANT",
+        "CARE_PROVIDER",
+        "INVESTIGATOR"
+       ]
+      }
+     },
+     "enrollmentInfo": {
+      "count": 84,
+      "type": "ACTUAL"
+     }
+    },
+    "armsInterventionsModule": {
+     "armGroups": [
+      {
+       "label": "Placebo Oral Tablet",
+       "type": "PLACEBO_COMPARATOR",
+       "description": "Patients will be randomized to empagliflozin 10 mg orally once daily or one placebo tablet orally once daily.",
+       "interventionNames": [
+        "Drug: Placebo Oral Tablet"
+       ]
+      },
+      {
+       "label": "Empagliflozin",
+       "type": "ACTIVE_COMPARATOR",
+       "description": "Patients will be randomized to empagliflozin 10 mg orally once daily or one placebo tablet orally once daily.",
+       "interventionNames": [
+        "Drug: Empagliflozin 10mg"
+       ]
+      }
+     ],
+     "interventions": [
+      {
+       "type": "DRUG",
+       "name": "Empagliflozin 10mg",
+       "description": "Each patient, after the run-in/wash-out phase, will be randomly assigned in a doubleblind fashion to one of the two treatment sequences according to a randomisation list.\n\nand provided by the sponsor.",
+       "armGroupLabels": [
+        "Empagliflozin"
+       ],
+       "otherNames": [
+        "EMPA"
+       ]
+      },
+      {
+       "type": "DRUG",
+       "name": "Placebo Oral Tablet",
+       "description": "Each patient, after the run-in/wash-out phase, will be randomly assigned in a doubleblind fashion to one of the two treatment sequences according to a randomisation list.\n\nand provided by the sponsor.",
+       "armGroupLabels": [
+        "Placebo Oral Tablet"
+       ],
+       "otherNames": [
+        "PLACEBO"
+       ]
+      }
+     ]
+    }
+   },
+   "hasResults": false
+  },
+  {
+   "protocolSection": {
+    "identificationModule": {
+     "nctId": "NCT05042973",
+     "orgStudyIdInfo": {
+      "id": "S-20210028-2"
+     },
+     "organization": {
+      "fullName": "Odense University Hospital",
+      "class": "OTHER"
+     },
+     "briefTitle": "The Metabolic Effects of Empagliflozin in Patients With High Risk of Heart Failure",
+     "officialTitle": "Empagliflozin to Elderly and Obese Patients With Cardiovascular Disease (Empire Prevent: Metabolic): A Randomized Controlled Trial"
+    },
+    "statusModule": {
+     "statusVerifiedDate": "2025-01",
+     "overallStatus": "COMPLETED",
+     "expandedAccessInfo": {
+      "hasExpandedAccess": false
+     },
+     "startDateStruct": {
+      "date": "2021-09-02",
+      "type": "ACTUAL"
+     },
+     "primaryCompletionDateStruct": {
+      "date": "2025-01-16",
+      "type": "ACTUAL"
+     },
+     "completionDateStruct": {
+      "date": "2025-01-23",
+      "type": "ACTUAL"
+     },
+     "studyFirstSubmitDate": "2021-09-03",
+     "studyFirstSubmitQcDate": "2021-09-03",
+     "studyFirstPostDateStruct": {
+      "date": "2021-09-13",
+      "type": "ACTUAL"
+     },
+     "lastUpdateSubmitDate": "2025-01-26",
+     "lastUpdatePostDateStruct": {
+      "date": "2025-01-29",
+      "type": "ACTUAL"
+     }
+    },
+    "conditionsModule": {
+     "conditions": [
+      "Obesity",
+      "Heart Failure"
+     ],
+     "keywords": [
+      "Renal function",
+      "Glucose intolerance",
+      "Lipid metabolism"
+     ]
+    },
+    "designModule": {
+     "studyType": "INTERVENTIONAL",
+     "phases": [
+      "PHASE2"
+     ],
+     "designInfo": {
+      "allocation": "RANDOMIZED",
+      "interventionModel": "PARALLEL",
+      "interventionModelDescription": "Parallel Assignment",
+      "primaryPurpose": "PREVENTION",
+      "maskingInfo": {
+       "masking": "QUADRUPLE",
+       "whoMasked": [
+        "PARTICIPANT",
+        "CARE_PROVIDER",
+        "INVESTIGATOR",
+        "OUTCOMES_ASSESSOR"
+       ]
+      }
+     },
+     "enrollmentInfo": {
+      "count": 165,
+      "type": "ACTUAL"
+     }
+    },
+    "armsInterventionsModule": {
+     "armGroups": [
+      {
+       "label": "Active drug (Empagliflozin)",
+       "type": "ACTIVE_COMPARATOR",
+       "description": "Empagliflozin 10 mg, 1 capsule per day",
+       "interventionNames": [
+        "Drug: Empagliflozin 10 MG"
+       ]
+      },
+      {
+       "label": "Inactive drug (placebo)",
+       "type": "PLACEBO_COMPARATOR",
+       "description": "Placebo, 1 capsule per day",
+       "interventionNames": [
+        "Drug: Placebo"
+       ]
+      }
+     ],
+     "interventions": [
+      {
+       "type": "DRUG",
+       "name": "Empagliflozin 10 MG",
+       "description": "Patients are randomized 1:1 to receive either Empagliflozin or matching placebo for 180 days",
+       "armGroupLabels": [
+        "Active drug (Empagliflozin)"
+       ]
+      },
+      {
+       "type": "DRUG",
+       "name": "Placebo",
+       "description": "Placebo matches the active drug in appearance, odor and labelling.",
+       "armGroupLabels": [
+        "Inactive drug (placebo)"
+       ]
+      }
+     ]
+    }
+   },
+   "hasResults": false
+  }
+ ]
+}

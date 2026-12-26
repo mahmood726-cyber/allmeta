@@ -2231,6 +2231,7 @@ function runClinicalTranslation() {
     // The direction set on the page says whether fewer events ("lower", the default) or more events ("higher", e.g. response) is the
     // benefit. A change the other way is a number needed to harm (it was always shown as "NNT").
     const harm = resultHigherIsBetter() ? results.absoluteRiskReduction > 0 : results.absoluteRiskReduction < 0;
+    results.nntType = harm ? 'NNH' : 'NNT';  // clinicalTranslation() does not know the direction; the page's setting decides
     rows.push(`<div><strong>${harm ? 'NNH (harm)' : 'NNT'}:</strong> ${results.nnt === Infinity ? '∞' : results.nnt}</div>`);
   }
   document.getElementById('clinicalResults').innerHTML = `
@@ -2302,12 +2303,12 @@ function computeClinical() {
       // Zhang & Yu 1998: RR = OR / (1 - CER + CER * OR). Was additionally multiplied by (1 - CER).
       const rr = measure === 'OR' ? Math.exp(effect) / (1 - cer + cer * Math.exp(effect)) : Math.exp(effect);
       const arr = cer * (1 - rr);
-      if (Math.abs(arr) > 0.001) {
+      if (Math.abs(arr) > 1e-12) {  // was 0.001: a rare outcome (ARR under 0.1 points) got no NNT
         nnt = Math.abs(1 / arr);
         nntInterpret = (arr > 0) !== resultHigherIsBetter() ? 'NNT (benefit)' : 'NNH (harm)';
       }
     } else if (measure === 'RD') {
-      if (Math.abs(effect) > 0.001) {
+      if (Math.abs(effect) > 1e-12) {
         nnt = Math.abs(1 / effect);
         nntInterpret = (effect < 0) !== resultHigherIsBetter() ? 'NNT (benefit)' : 'NNH (harm)';
       }
@@ -2331,7 +2332,7 @@ function computeClinical() {
           </div>
           ` : ''}
         </div>
-        <p class="text-secondary text-sm" style="margin-top: var(--space-3);"><strong>Not computed:</strong> the probability that the effect exceeds a minimal clinically important difference needs an MCID on the scale of the ${measure} (this page has no MCID input).${nnt ? '' : ' An NNT needs a binary outcome (OR, RR or RD) and a control event rate.'}</p>
+        <p class="text-secondary text-sm" style="margin-top: var(--space-3);"><strong>Not computed:</strong> the probability that the effect exceeds a minimal clinically important difference needs an MCID on the scale of the ${measure} (this page has no MCID input).${nnt ? '' : (['OR', 'RR', 'RD'].includes(measure) ? ' No NNT: at this estimate the risk is the same in both groups.' : ' An NNT needs a binary outcome (OR, RR or RD) and a control event rate.')}</p>
       `;
     }
     showToast('Clinical translation complete', 'success');
@@ -3227,20 +3228,35 @@ function clinicalTranslation(effect, se, cer = 0.2, measure = 'OR') {
     out.notComputed.push('SMD, probability of superiority, U3 and overlap need a standardised mean difference (a continuous outcome analysed as SMD).');
   }
   let rr = null;
+  // A control event rate outside (0, 1) is not a risk: nothing is translated from it (1.5 used to turn OR 2
+  // into "RR 0.80, NNT 3"). A risk ratio that takes the treated risk above 100% gives no ARR or NNT either.
+  const cerOk = cer > 0 && cer < 1;
+  let refused = false;
   if (m === 'OR') {
     out.oddsRatio = Math.exp(effect);
-    rr = out.oddsRatio / (1 - cer + cer * out.oddsRatio);  // Zhang & Yu 1998, at the control event rate entered
+    if (cerOk) rr = out.oddsRatio / (1 - cer + cer * out.oddsRatio);  // Zhang & Yu 1998, at the control event rate entered
   } else if (m === 'RR') {
-    rr = Math.exp(effect);
+    if (cerOk) rr = Math.exp(effect);
   }
-  if (rr !== null) {
+  if ((m === 'OR' || m === 'RR') && !cerOk) {
+    refused = true;
+    out.notComputed.push('Risk ratio, absolute risk reduction and NNT: the control event rate must be above 0 and below 1.');
+  } else if (rr !== null && cer * rr > 1 + 1e-12) {
+    refused = true;
+    out.riskRatio = rr;
+    out.notComputed.push('Absolute risk reduction and NNT: control event rate x risk ratio is above 100%, so this control event rate is not compatible with the risk ratio.');
+  } else if (rr !== null) {
     out.riskRatio = rr;
     out.absoluteRiskReduction = cer * (1 - rr);
   } else if (m === 'RD') {
     out.absoluteRiskReduction = -effect;  // RD = treatment risk - control risk
   }
   if (out.absoluteRiskReduction !== undefined) {
-    out.nnt = Math.abs(out.absoluteRiskReduction) > 0.001 ? Math.round(Math.abs(1 / out.absoluteRiskReduction)) : Infinity;
+    out.nnt = Math.abs(out.absoluteRiskReduction) > 1e-12 ? Math.round(Math.abs(1 / out.absoluteRiskReduction)) : Infinity;  // only no change in risk has no NNT (was 0.001: a rare outcome with a real effect showed as infinity)
+    // For an unwanted event. ARR > 0: fewer events with treatment (number needed to treat); ARR < 0: more events (number needed to harm).
+    out.nntType = out.absoluteRiskReduction < 0 ? 'NNH' : 'NNT';
+  } else if (refused) {
+    // reason already given above
   } else {
     out.notComputed.push('Risk ratio, absolute risk reduction and NNT need a binary outcome analysed as OR, RR or RD (a hazard ratio needs event times as well).');
   }

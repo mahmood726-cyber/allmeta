@@ -12,9 +12,12 @@ A front door for people who do not know which of the ~150 pages to open. Paste o
 Files: `index.html`, `page.js` (page), `examples.js` (examples; only the BCG set is real, the rest are artificial), `../shared/analyse-my-data.js` (engine).
 
 ## What was checked
-- Engine: `hub/shared/tests/unit/analyse-my-data.test.mjs` (17 tests): 9 data types detected, BCG trials reproduce the published metafor result (REML, RR: -0.7145, SE 0.1798, tau-squared 0.3132, I-squared 92.2), binary effects equal the fragility engine's escalc, the messy example is caught, routing rules, R script contents.
+- Engine: `hub/shared/tests/unit/analyse-my-data.test.mjs` (21 tests): 9 data types detected, BCG trials reproduce the published metafor result (REML, RR: -0.7145, SE 0.1798, tau-squared 0.3132, I-squared 92.2), binary effects equal the fragility engine's escalc, the messy example is caught, routing rules, R script contents.
 - Browser: `hub/shared/tests/analyse-my-data.spec.mjs` (Chromium).
 - Real R: on the built-in examples the in-browser R check (WebR, metafor 4.8-0) returned MATCH 5/5 for binary (BCG), continuous, HR with CI, correlation and proportion. Tolerance 1e-5 (1e-3 for I-squared); R is run with `control = list(threshold = 1e-8)` because metafor's default REML stopping rule leaves differences of about 1e-6 on low-heterogeneity data.
+
+- R reference for every pairwise type: `hub/shared/tests/unit/analyse-my-data-r-validation.{R,json,test.mjs}`. 212 generated data sets (binary OR/RR/RD with zero cells, continuous SMD/MD, correlation, proportion with 0 and all events, effect + SE, effect + confidence limits), each fitted four ways (REML+HK, REML Wald, DL+HK, ML+HK) in metafor (escalc/rma/predict); the same rows are pasted into the page pipeline: 8,772 numbers compared, all within 1e-5 (effects within 1e-9). metafor's own REML did not converge on 2 of 848 fits. predict() uses a z quantile for the Wald fit; the page always uses t(k-1), so that interval is compared with R's tau2 and SE plugged into qt(k-1). The routed types (diagnostic, network, dose-response) are not pooled here and have no numbers to check.
+- Found by this check: Hedges' g used the approximation 1 - 3/(4m - 1); metafor uses the exact gamma-function form (difference 1e-4 at m = 18, 1% at m = 2). The page now uses the exact form.
 
 ## Limits (v1)
 - Diagnostic, network and dose-response data are recognised and checked only lightly, then routed; they are not pooled here, and the other pages do not yet receive the data automatically (only forest plot, heterogeneity, funnel, influence and meta-regression read the study bus).

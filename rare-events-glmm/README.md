@@ -143,3 +143,13 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 - Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
 
 <!-- ALM-AUTO-README-END -->
+
+## Publication bias sensitivity analysis (Copas-Heckman)
+
+`copas-heckman.js` (engine) and `copas-heckman-ui.js` (collapsed panel at the end of the page) show how the pooled odds ratio changes if
+small studies were less likely to be published than large ones: Zhou et al., Stat Med 2026, doi 10.1002/sim.70595. The model is the page's
+CM.EL (exact) or CM.AL (approximate) likelihood, given that each study was published; the chance of publication rises with the square root
+of study size and the user chooses it for the smallest and the largest study. No +0.5 is used. The first table row is the page's own fit.
+The profile-likelihood interval and the point where the conclusion changes are additions of this page, not part of the paper.
+Comparison with the paper's tables and with a separate R likelihood, simulation and limits: `validation/copas-heckman-rare/RESULTS.md`.
+Tests: `node --test hub/shared/tests/unit/copas-heckman-rare.test.mjs`, browser `hub/shared/tests/copas-heckman-rare.spec.mjs`.

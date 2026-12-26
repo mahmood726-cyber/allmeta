@@ -8,6 +8,8 @@
 // difference), and an outcome type it does not support is refused with a message instead of a number.
 // Reference: power_monitor_outcome_reference.R (R 4.6.0, metafor 5.2-1, survival 3.8-6): per-study estimates,
 // fixed-effect pool and SE, Q-based I2, DerSimonian-Laird tau2, and the page's power approximation in R.
+// 2026-12-24: the power formula was corrected (ncp = |est| / sqrt(se^2 + tau2/k); it multiplied the pooled z by
+// sqrt(k) again). The three reference powers were recomputed by formula, not by R: see power_note in the JSON.
 //   node dev/tests/power_monitor_outcome.test.cjs [path/to/ipd-meta-pro.html]
 const path = require('node:path');
 const { loadPage } = require('./p60_page_loader.cjs');
@@ -34,7 +36,8 @@ for (const type of Object.keys(cfgs)) {
   check(type + ': pooled SE = R (' + R.se.toFixed(6) + ')', near(s.pooledSE, R.se, c.tol), 'page ' + s.pooledSE);
   check(type + ': Q-based I2 = R (' + R.I2.toFixed(4) + ')', near(s.I2, R.I2, 1e-6), 'page ' + s.I2);
   check(type + ': DL tau2 = R (' + R.tau2.toFixed(6) + ')', near(s.tau2, R.tau2, 1e-6), 'page ' + s.tau2);
-  check(type + ': power approximation = R (' + R.power.toFixed(6) + ')', near(s.currentPower, R.power, 1e-6), 'page ' + s.currentPower);
+  // not an R result: the three pinned powers were recomputed by formula (see power_note in the reference JSON); the R re-run is still owed
+  check(type + ': power approximation = pinned value, recomputed by formula, not yet re-run in R (' + R.power.toFixed(6) + ')', near(s.currentPower, R.power, 1e-6), 'page ' + s.currentPower);
   check(type + ': the effect is labelled with its measure', c.measure.test(String(s.effectMeasure || '')), 'label ' + s.effectMeasure);
 }
 {

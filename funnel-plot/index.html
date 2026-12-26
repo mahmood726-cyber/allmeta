@@ -310,6 +310,12 @@
     function fmt(x, d) { if (!isFinite(x)) return "--"; return x.toFixed(d == null ? 3 : d); }
     // p-values: three decimals, and "<0.001" below that (a p is never "0.000").
     function fmtP(p) { if (!isFinite(p)) return "--"; return p < 0.001 ? "<0.001" : p.toFixed(3); }
+    // Tick text: two decimals, more when ticks are closer than 0.01 (they all read 0.00 for effects per small unit).
+    function tickText(t, ticks) {
+      const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
+      if (Math.abs(t) < step * 1e-6) t = 0;
+      return fmt(t, step < 0.01 ? Math.min(15, Math.ceil(-Math.log10(step) - 1e-9)) : 2);
+    }
     function niceTicks(lo, hi, n) {
       if (!(hi > lo)) return [lo];
       const range = hi - lo;
@@ -353,6 +359,8 @@
         if (s.est - Z975 * s.se < xLo) xLo = s.est - Z975 * s.se;
         if (s.est + Z975 * s.se > xHi) xHi = s.est + Z975 * s.se;
       }
+      // The studies imputed by trim-and-fill are plotted too; without this one could fall outside the drawing.
+      if (tf && tf.imputed) for (const im of tf.imputed) { if (im.yi < xLo) xLo = im.yi; if (im.yi > xHi) xHi = im.yi; }
       const funLo = centre - Z975 * maxSE, funHi = centre + Z975 * maxSE;
       if (funLo < xLo) xLo = funLo;
       if (funHi > xHi) xHi = funHi;
@@ -399,6 +407,8 @@
         p.push("</g>");
       }
 
+      // Lines stay inside the frame (the 99% funnel is wider than it; it used to run over the axis values).
+      p.push("<g clip-path=\"url(#funclip)\">");
       // Pseudo-CI funnel: lines from (centre, 0) to (centre ± Z975 *maxSE, maxSE)
       p.push("<line x1=\"" + x(centre) + "\" y1=\"" + y(0) + "\" x2=\"" + x(centre - Z975 * maxSE) + "\" y2=\"" + y(maxSE) + "\" stroke=\"#7a8294\" stroke-dasharray=\"4 3\" stroke-width=\"1\"/>");
       p.push("<line x1=\"" + x(centre) + "\" y1=\"" + y(0) + "\" x2=\"" + x(centre + Z975 * maxSE) + "\" y2=\"" + y(maxSE) + "\" stroke=\"#7a8294\" stroke-dasharray=\"4 3\" stroke-width=\"1\"/>");
@@ -415,6 +425,8 @@
         p.push("<line x1=\"" + x(nullV) + "\" y1=\"" + T + "\" x2=\"" + x(nullV) + "\" y2=\"" + (T + plotH) + "\" stroke=\"#b05a1c\" stroke-dasharray=\"5 3\" stroke-width=\"1\"/>");
       }
 
+      // With chosen limits, studies outside them are not drawn over the axes and texts.
+      if (_axX.concat(_axY).every(v => v == null)) p.push("</g><g>");
       // Points
       for (const s of studies) {
         p.push("<circle cx=\"" + x(s.est) + "\" cy=\"" + y(s.se) + "\" r=\"4\" fill=\"#2c5e8a\" stroke=\"#15181d\" stroke-width=\"0.8\"/>");
@@ -426,13 +438,14 @@
           p.push("<circle cx=\"" + x(im.yi) + "\" cy=\"" + y(se) + "\" r=\"4\" fill=\"none\" stroke=\"#b04444\" stroke-width=\"1.4\" stroke-dasharray=\"2,1.5\"/>");
         }
       }
+      p.push("</g>");
 
       // X-axis
       const axisY = T + plotH;
       const xTicks = niceTicks(xLo, xHi, 6);
       for (const t of xTicks) {
         p.push("<line x1=\"" + x(t) + "\" y1=\"" + axisY + "\" x2=\"" + x(t) + "\" y2=\"" + (axisY + 4) + "\" stroke=\"#15181d\"/>");
-        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + 16) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">" + fmt(t, 2) + "</text>");
+        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + 16) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">" + tickText(t, xTicks) + "</text>");
       }
       p.push("<text x=\"" + (L + plotW / 2) + "\" y=\"" + (axisY + 36) + "\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">" + escapeXml(state.effect || "Effect") + "</text>");
 
@@ -440,7 +453,7 @@
       const yTicks = niceTicks(0, maxSE, 5);
       for (const t of yTicks) {
         p.push("<line x1=\"" + L + "\" y1=\"" + y(t) + "\" x2=\"" + (L - 4) + "\" y2=\"" + y(t) + "\" stroke=\"#15181d\"/>");
-        p.push("<text x=\"" + (L - 8) + "\" y=\"" + (y(t) + 3) + "\" text-anchor=\"end\" font-size=\"10\" fill=\"#5c6470\">" + fmt(t, 2) + "</text>");
+        p.push("<text x=\"" + (L - 8) + "\" y=\"" + (y(t) + 3) + "\" text-anchor=\"end\" font-size=\"10\" fill=\"#5c6470\">" + tickText(t, yTicks) + "</text>");
       }
       p.push("<text transform=\"translate(" + (L - 46) + "," + (T + plotH / 2) + ") rotate(-90)\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">Standard error</text>");
 
@@ -475,7 +488,8 @@
         parts.push(statCard("Trim-and-fill k₀", tf.k0 + " imputed (" + tf.side + ")"));
         parts.push(statCard("Adjusted FE (filled)", fmt(tf.mu) + " [" + fmt(tf.ciLo) + ", " + fmt(tf.ciHi) + "]"));
       }
-      if (lfk) parts.push(statCard("LFK index", fmt(lfk.lfk, 2) + " (" + lfk.interpretation + ")"));
+      if (lfk) parts.push(statCard("LFK index", fmt(lfk.lfk, 2) + " (" + lfk.interpretation + ")"
+        + (lfk.tieRange ? " \u2014 note: some studies share an effect, and the index depends on the order of those rows (" + fmt(lfk.tieRange.min, 2) + " to " + fmt(lfk.tieRange.max, 2) + (lfk.tieRange.complete ? "" : " or wider: not every order was tried") + "), as in metasens" : "")));
       statsWrap.innerHTML = "<div class=\"stats\">" + parts.join("") + "</div>";
     }
     // Doi plot: |Z-score| (y, inverted so the apex is at top) vs effect size (x).
@@ -544,7 +558,7 @@
       // url-state write (after each render so the link is always shareable)
       try {
         if (window.alm && window.alm.urlState && window.__almSnapshot) {
-          window.alm.urlState.write(window.__almSnapshot());
+          window.alm.urlState.write(window.__almSnapshot(), { dropStaleOnOversize: true });
         }
       } catch (e) {}
     }
@@ -554,7 +568,20 @@
         const raw = localStorage.getItem(LS_KEY);
         if (!raw) return false;
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") { writeState(parsed); return true; }
+        // Restore only text/number values for this page's own inputs (a select only to one of its options).
+        // A saved empty object, empty array, null data or object-valued data used to blank the inputs ("[object Object]") instead of
+        // falling back to the example, and the next render re-saved the blank state.
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const clean = {};
+          Object.keys(fields).forEach(function (k) {
+            const v = Object.prototype.hasOwnProperty.call(parsed, k) ? parsed[k] : undefined;
+            if (typeof v !== "string" && typeof v !== "number") return;
+            const el = document.getElementById(fields[k]);
+            if (el && el.tagName === "SELECT" && !Array.from(el.options).some(function (o) { return o.value === String(v); })) return;
+            clean[k] = String(v);
+          });
+          if (Object.keys(clean).length) { writeState(clean); return true; }
+        }
       } catch (e) {}
       return false;
     }
@@ -662,7 +689,7 @@
       try {
         const studies = (window.MaStudies && MaStudies.read()) || [];
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
-        const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
+        const lines = studies.map(s => [MaStudies.lineLabel(s.label), s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
         render();
       } catch (e) { Toast.show("Could not load shared: " + e.message, "warn"); }
@@ -841,8 +868,8 @@
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'Effect axis', range: [null, null], log: false },
-        { key: 'y', label: 'Max SE (y-axis)', range: [null, null], log: false },
+        { key: 'x', label: 'Effect axis', range: [null, null], log: false, off: ['log'] },
+        { key: 'y', label: 'Max SE (y-axis)', range: [null, null], log: false, off: ['min', 'log'] },
       ],
       onChange: function (state) {
         window.__almAxis = state;

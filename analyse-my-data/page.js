@@ -11,7 +11,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function panel(title, step) { var p = el("div", "panel"), h = el("h2"); if (step) h.appendChild(el("span", "step", String(step))); h.appendChild(document.createTextNode(title)); p.appendChild(h); return p; }
   function msg(kind, text) { return el("div", "msg " + kind, text); }
-  function fmt(x) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); return x.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3); }
+  function fmt(x) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); if (a > 0 && a < 0.001) return x.toPrecision(2); return x.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3); }
   function download(text, name, type) { var u = URL.createObjectURL(new Blob([text], { type: type || "text/plain;charset=utf-8" })), a = el("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(u); }, 1500); }
     // ---- extra data checks (shared/data-checks.js): only findings the built-in checks do not already give ----
   var NEW_CODES = { ARMS_SWAPPED: 1, IDENTICAL_ARMS: 1, SD_TOO_SMALL: 1, CI_ASYMMETRIC: 1 };
@@ -106,15 +106,18 @@
     state = { type: det.type, measure: fx.measure, table: table, det: det, fx: fx, an: an };
     // 4 results
     var p4 = panel("Result", 4), S = an.shown;
-    p4.appendChild(el("p", "big", "Pooled " + A.shortName(fx) + ": " + fmt(S.est) + " (95% CI " + fmt(S.lo) + " to " + fmt(S.hi) + ")"));
-    p4.appendChild(el("p", "hint", an.k + " studies; random effects, " + an.method + (an.knha ? ", Hartung-Knapp interval" : "") + (S.pi ? "; 95% prediction interval " + fmt(S.pi.lo) + " to " + fmt(S.pi.hi) : "") + "; I-squared " + fmt(an.I2) + "%, tau-squared " + fmt(an.tau2)));
+    var fp = A.figures(S.lo, S.hi);
+    p4.appendChild(el("p", "big", "Pooled " + A.shortName(fx) + ": " + fp(S.est) + " (95% CI " + fp(S.lo) + " to " + fp(S.hi) + ")"));
+    p4.appendChild(el("p", "hint", an.k + " studies; random effects, " + an.method + (an.knha ? ", Hartung-Knapp interval" : "") + (S.pi ? "; 95% prediction interval " + fp(S.pi.lo) + " to " + fp(S.pi.hi) : "") + "; I-squared " + fmt(an.I2) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : fmt(an.tau2))));
     var tw = el("div", "tablewrap"), tb = el("table"), th = el("thead"), hr = el("tr");
     ["Study", "Effect", "95% CI", "Weight %"].forEach(function (h) { hr.appendChild(el("th", null, h)); }); th.appendChild(hr); tb.appendChild(th);
     var body = el("tbody"), wsum = 0, w = fx.studies.map(function (s) { var t = 1 / (s.vi + an.tau2); wsum += t; return t; });
     fx.studies.forEach(function (s, i) { var tr = el("tr"), z = 1.959964, sc = fx.scale; function bk(v) { return sc === "log" ? Math.exp(v) : sc === "fisher" ? Math.tanh(v) : sc === "logit" ? 1 / (1 + Math.exp(-v)) : v; }
-      [s.label, fmt(bk(s.yi)), fmt(bk(s.yi - z * Math.sqrt(s.vi))) + " to " + fmt(bk(s.yi + z * Math.sqrt(s.vi))), fmt(100 * w[i] / wsum)].forEach(function (c) { tr.appendChild(el("td", null, c)); }); body.appendChild(tr); });
-    var tp = el("tr", "pooled"); ["Pooled", fmt(S.est), fmt(S.lo) + " to " + fmt(S.hi), "100"].forEach(function (c) { tp.appendChild(el("td", null, c)); }); body.appendChild(tp);
+      var lo = bk(s.yi - z * Math.sqrt(s.vi)), hi = bk(s.yi + z * Math.sqrt(s.vi)), fs = A.figures(lo, hi);
+      [s.label, fs(bk(s.yi)), fs(lo) + " to " + fs(hi), fmt(100 * w[i] / wsum)].forEach(function (c) { tr.appendChild(el("td", null, c)); }); body.appendChild(tr); });
+    var tp = el("tr", "pooled"); ["Pooled", fp(S.est), fp(S.lo) + " to " + fp(S.hi), "100"].forEach(function (c) { tp.appendChild(el("td", null, c)); }); body.appendChild(tp);
     tb.appendChild(body); tw.appendChild(tb); p4.appendChild(tw);
+    var rn = A.rangeNote ? A.rangeNote(fx, an) : ""; if (rn) { var rne = msg("warn", rn); rne.id = "range-note"; p4.appendChild(rne); }
     if (fx.dropped.length) p4.appendChild(msg("warn", fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.map(function (d) { return d.label; }).join(", ") + "."));
     out.appendChild(p4);
     // 5 plain English

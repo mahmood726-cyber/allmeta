@@ -1,7 +1,7 @@
 /** rob-traffic-light: every rating stands under its own domain, and a rating that cannot be placed is named. */
 import { test, expect } from '@playwright/test';
 const APP = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '') + '/rob-traffic-light/';
-const COL = { '#14a550': 'low', '#f8c100': 'some', '#e03b3b': 'high', '#888888': 'unclear' };
+const COL = { '#02C100': 'low', '#E2DF07': 'some', '#BF0000': 'high', '#888888': 'unclear' }; // robvis colours (#1894)
 const draw = async (page, line) => {
   await page.goto(APP);
   await page.fill('#f-domains', 'D1, D2, D3, Overall');

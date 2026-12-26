@@ -1617,7 +1617,7 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
             document.getElementById('fabrication-data-input').value = '';
             await ui.runFabricationDetection();
             expect(mockApp.showToast).toHaveBeenCalledWith(
-                expect.stringContaining('Enter fabrication-test data'), 'warning'
+                expect.stringContaining('Enter study,n,mean,sd rows'), 'warning'
             );
         });
 
@@ -1766,15 +1766,9 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
     // ==================== Survival MA ====================
 
     describe('runSurvivalMA', () => {
-        test('shows error when no engine', async () => {
-            await ui.runSurvivalMA();
-            expect(mockApp.showToast).toHaveBeenCalledWith(
-                'Survival meta-analysis engine not available', 'error'
-            );
-        });
+        const placeholderEngine = () => ({ fractionalPolynomial: jest.fn(), roystonParmar: jest.fn() });
 
         test('shows warning for empty data', async () => {
-            ui.survivalMetaEngine = { fractionalPolynomial: jest.fn() };
             document.getElementById('survival-data-input').value = '';
             await ui.runSurvivalMA();
             expect(mockApp.showToast).toHaveBeenCalledWith(
@@ -1782,19 +1776,37 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
             );
         });
 
-        test('runs fractional polynomial with valid data', async () => {
-            const mockEngine = {
-                fractionalPolynomial: jest.fn().mockReturnValue({})
-            };
-            ui.survivalMetaEngine = mockEngine;
+        test('draws exp(-H) for the entered curves and claims no pooled model', async () => {
+            const engine = placeholderEngine();
+            ui.survivalMetaEngine = engine;
+            const draw = jest.spyOn(ui, 'renderSurvivalMetaChart').mockImplementation(() => {});
             document.getElementById('survival-data-input').value =
                 'study,treatment,time,cumHazard\n' +
                 'TrialA,Drug,0,0\nTrialA,Drug,1,0.1\nTrialA,Drug,2,0.25';
 
             await ui.runSurvivalMA();
-            expect(mockEngine.fractionalPolynomial).toHaveBeenCalled();
+            const [curves] = draw.mock.calls[0];
+            expect(curves).toHaveLength(1);
+            expect(curves[0].label).toBe('Drug (TrialA)');
+            expect(curves[0].points.map(p => p.time)).toEqual([0, 1, 2]);
+            [1, 0.9048374180, 0.7788007831].forEach((s, i) => {
+                expect(curves[0].points[i].survival).toBeCloseTo(s, 9);
+            });
+            // the engine's routines return placeholder coefficients, so the panel must not run them
+            expect(engine.fractionalPolynomial).not.toHaveBeenCalled();
+            expect(engine.roystonParmar).not.toHaveBeenCalled();
+            expect(mockApp.showToast).toHaveBeenCalledTimes(1);
+            expect(mockApp.showToast).toHaveBeenCalledWith('Curves drawn; no pooled estimate', 'info');
+        });
+
+        test('refuses a cumulative hazard that falls over time', async () => {
+            const draw = jest.spyOn(ui, 'renderSurvivalMetaChart').mockImplementation(() => {});
+            document.getElementById('survival-data-input').value =
+                'study,treatment,time,cumHazard\nTrialA,Drug,0,1\nTrialA,Drug,1,0.9';
+            await ui.runSurvivalMA();
+            expect(draw).not.toHaveBeenCalled();
             expect(mockApp.showToast).toHaveBeenCalledWith(
-                expect.stringContaining('Survival MA (fp) completed'), 'success'
+                expect.stringContaining('falls over time'), 'error'
             );
         });
     });

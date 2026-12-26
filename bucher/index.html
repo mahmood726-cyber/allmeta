@@ -456,7 +456,7 @@
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'X axis (effect size)', range: [null, null], log: false },
+        { key: 'x', label: 'X axis (effect size)', range: [null, null], log: false, off: ['log'] },
       ],
       onChange: function (state) {
         _axisState = state;

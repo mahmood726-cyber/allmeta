@@ -84,6 +84,6 @@ for (const p of ['rob2', 'robins-i', 'robins-e', 'quadas-2']) {
 for (const p of ['rob2', 'robins-i', 'robins-e']) {
   test(`${p}: the overall judgement states the unanswered-domain rule`, async ({ page }) => {
     await page.goto(url(p));
-    await expect(page.locator('#overall-note')).toContainText(/unanswered.*differs from the published guidance by design/i);
+    await expect(page.locator('#overall-note')).toContainText(/(Serious|High) domain sets the overall judgement even while other domains are unanswered/i);
   });
 }

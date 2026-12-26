@@ -14,8 +14,13 @@
  *          eigenvalues of G floored at sqrt(.Machine$double.eps) as mvmeta's set.negeigen
  *   VC     mvmeta.vc with vc.adj = TRUE, reltol = sqrt(eps), maxiter = 100, transcribed; as in mvmeta the
  *          means and their vcov come from the GLS of the last iteration (the G before the final update)
- *   BLUP   mvmeta::blup: mu + G(S_i+G)^-1 r_i, Var = vcov(mu) + G - G(S_i+G)^-1 G, PI = BLUP +- z SE
- *   deviation  mixmeta::blup(type="residual"): G(S_i+G)^-1 r_i, SE from diag(G - G(S_i+G)^-1 G)
+ *   BLUP   point value as mvmeta::blup: mu + A_i r_i, A_i = G(S_i+G)^-1. Its error variance is that of the linear
+ *          predictor of mu + u_i: (I - A_i) vcov(mu) (I - A_i)' + G - A_i G (univariate: lambda v + (1 - lambda)^2
+ *          Var(mu-hat), as metafor::blup). PI = BLUP +- z SE. mvmeta::blup and mixmeta::blup use
+ *          vcov(mu) + G - A_i G, which leaves out the shrinkage of the pooled mean's error and is too wide in most cases, too narrow in some
+ *          (mixmeta 1.2.2 fault register, row 5); the page does not follow them here.
+ *   deviation  A_i r_i (as mixmeta::blup(type="residual")), error variance G - A_i G + A_i vcov(mu) A_i'
+ *          (metafor::ranef on rma.mv). mixmeta's SE, from G - A_i G alone, omits the pooled mean's error.
  *   residuals (REML) metafor residuals.rma / rstandard.rma.mv: raw y - mu, Pearson e/sqrt(diag(S_i+G)),
  *          standardized e/sqrt(diag(S_i+G-C)), cluster X2_i = e_i'(S_i+G-C)^-1 e_i, C = vcov(mu)
  */
@@ -244,9 +249,16 @@
     rows.forEach(function (r) {
       var W = inv2(add(S_(r), G)); if (!W) { bad = true; return; }
       var e = [r.y[0] - mu[0], r.y[1] - mu[1]], GW = mul(G, W), dv = mv(GW, e);
-      var D = sub(G, mul(GW, G)), V = add(C, D), bs = [Math.sqrt(Math.max(0, V[0][0])), Math.sqrt(Math.max(0, V[1][1]))], b = [mu[0] + dv[0], mu[1] + dv[1]];
-      blup.push({ blup: b, se: bs, cov: V[0][1], lo: [b[0] - zc * bs[0], b[1] - zc * bs[1]], hi: [b[0] + zc * bs[0], b[1] + zc * bs[1]] });
-      ranef.push({ dev: dv, se: [Math.sqrt(Math.max(0, D[0][0])), Math.sqrt(Math.max(0, D[1][1]))] });
+      // Error variances of the linear predictors (not mvmeta's vcov(mu) + G - A G, which is too wide in most cases and too narrow in some):
+      //   BLUP of mu + u_i:  (I - A) C (I - A)' + G - A G        deviation u_i:  G - A G + A C A'      (A = G W)
+      var D = sub(G, mul(GW, G)), IA = sub(I2, GW), tp = function (M) { return [[M[0][0], M[1][0]], [M[0][1], M[1][1]]]; };
+      var V = add(mul(mul(IA, C), tp(IA)), D), U = add(D, mul(mul(GW, C), tp(GW)));
+      var bs = [Math.sqrt(Math.max(0, V[0][0])), Math.sqrt(Math.max(0, V[1][1]))], b = [mu[0] + dv[0], mu[1] + dv[1]];
+      // seR: what mvmeta::blup / mixmeta::blup print as the SE (vcov(mu) + G - A G). Not used for any interval; the page
+      // only uses it to tell the reader how the R packages' SEs compare with those shown for these data.
+      var VR = add(C, D), seR = [Math.sqrt(Math.max(0, VR[0][0])), Math.sqrt(Math.max(0, VR[1][1]))];
+      blup.push({ blup: b, se: bs, seR: seR, cov: 0.5 * (V[0][1] + V[1][0]), lo: [b[0] - zc * bs[0], b[1] - zc * bs[1]], hi: [b[0] + zc * bs[0], b[1] + zc * bs[1]] });
+      ranef.push({ dev: dv, se: [Math.sqrt(Math.max(0, U[0][0])), Math.sqrt(Math.max(0, U[1][1]))] });
     });
     if (bad) return { status: "refused", reason: "A study's total covariance S_i + G is not invertible." };
     var rho = G[0][0] > 0 && G[1][1] > 0 ? Math.max(-1, Math.min(1, G[0][1] / (Math.sqrt(G[0][0]) * Math.sqrt(G[1][1])))) : null; // split roots: G11*G22 over/underflows at extreme scales
@@ -384,15 +396,22 @@
       "  print(summary(if (is.null(f$means)) o else f$means, ci.level = level / 100)$coefficients)",
       "  if (m == \"ML\") print(c(ML.logLik = mlLogLik(G_ML)))",
       "  if (m %in% c(\"MM\", \"VC\")) print(c(negeigen = o$negeigen)); if (m == \"VC\") print(c(niter = o$niter, converged = o$converged))",
-      "  print(mvmeta::blup(o, se = TRUE, pi = TRUE, vcov = TRUE, pi.level = level / 100))",
-      "  mx <- mixmeta(Y, Svech, method = \"reml\"); mx$Psi <- o$Psi; mx$coefficients[] <- as.numeric(coef(o))",
-      "  print(mixmeta::blup(mx, type = \"residual\", se = TRUE))  # random-effect deviations",
+      "  print(mvmeta::blup(o))  # BLUP point values. The SEs of mvmeta::blup / mixmeta::blup are NOT the page's: they use",
+      "  # vcov(mu) + G - A G, which omits the shrinkage of the pooled mean's error (too wide in most cases, too narrow in some). The page's SEs are the",
+      "  # error variances of the linear predictors, by direct algebra (A = G (S_i + G)^-1, C = vcov of the pooled means):",
+      "  G <- o$Psi; C <- unname(vcov(o)); mu <- as.numeric(coef(o)); zc <- qnorm(1 - (1 - level / 100) / 2)",
+      "  print(t(sapply(seq_len(k), function(i) { A <- G %*% solve(S[[i]] + G); b <- mu + drop(A %*% (Y[i, ] - mu))",
+      "    Vb <- (diag(2) - A) %*% C %*% t(diag(2) - A) + G - A %*% G   # BLUP of mu + u_i",
+      "    Vd <- A %*% C %*% t(A) + G - A %*% G                          # deviation u_i",
+      "    c(blup = b, se = sqrt(diag(Vb)), pi.lb = b - zc * sqrt(diag(Vb)), pi.ub = b + zc * sqrt(diag(Vb)), cov = Vb[1, 2],",
+      "      dev = b - mu, dev.se = sqrt(diag(Vd))) })))",
       "}",
       "rho <- if (all(diag(G_REML) > 0)) max(-1, min(1, G_REML[1, 2] / (sqrt(G_REML[1, 1]) * sqrt(G_REML[2, 2])))) else 0",
       "long <- data.frame(study = rep(seq_len(k), each = 2), outcome = factor(rep(c(\"o1\", \"o2\"), k)), yi = as.vector(t(Y)))",
       "r1 <- rma.mv(yi, bldiag(S), mods = ~ outcome - 1, random = ~ outcome | study, struct = \"UN\", data = long, tau2 = diag(G_REML), rho = rho)",
       "print(cbind(raw = residuals(r1, type = \"response\"), pearson = residuals(r1, type = \"pearson\")))",
       "print(rstandard(r1)); print(rstandard(r1, cluster = study)$cluster)  # standardized residuals, per-study X2",
+      "print(ranef(r1)[[1]])  # cross-check: REML deviations and their SEs from metafor",
       ""
     ].filter(function (line) { return line !== null; }).join("\n");
   }
