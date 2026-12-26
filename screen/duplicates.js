@@ -10,6 +10,8 @@
   function doi(r) { return String(r.doi || '').trim().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i, '').toLowerCase(); }
   function pmid(r) { return String(r.pmid || '').trim(); }
 
+  function screened(r) { return [r, r.fullText || {}].some(function (s) { return !!((s.r1 && s.r1.d) || (s.r2 && s.r2.d)); }); }
+
   function unionFind() {
     var parent = new Map();
     function find(x) {
@@ -51,7 +53,8 @@
     });
     groups.forEach(function (g) {
       if (g.length < 2) return;
-      var keep = g.find(function (r) { return !dropped.has(r.id); }) || g[0];
+      // In a chain of copies more than one can be left over: keep the one that was already screened.
+      var left = g.filter(function (r) { return !dropped.has(r.id); }), keep = left.find(screened) || left[0] || g[0];
       g.forEach(function (r) { if (r !== keep) { r.dup = true; r.dupOf = keep.id; } });
     });
   }
@@ -119,6 +122,6 @@
     });
     return out;
   }
-  return { key: key, doi: doi, pmid: pmid, differences: differences, apply: apply, pending: pending, confirm: confirm,
+  return { key: key, doi: doi, pmid: pmid, screened: screened, differences: differences, apply: apply, pending: pending, confirm: confirm,
     reject: reject, validate: validate, notes: notes };
 });

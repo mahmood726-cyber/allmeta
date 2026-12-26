@@ -132,3 +132,51 @@ test('Nagtegaal et al.: 17 suspected, 14 without a warning set aside together, 3
   expect((await aside(page)).length).toBe(14);
   for (const t of ['Consensus (Part 1 of 4)', 'Consensus (Part 2 of 4)', 'Sixteenth Rheumatism', 'THIRTEENTH RHEUMATISM', 'Erratum to: Towards a common']) expect(kept).toContain(t);
 });
+
+test('marking the kept copy as a duplicate by hand brings its other copy back at once', async ({ page }) => {
+  await importRis(page);
+  await group(page, 'exact').getByRole('button', { name: /^Set aside this copy/ }).last().click();
+  expect((await state(page)).records.slice(0, 2).map((r) => r.dup)).toEqual([false, true]);
+  await page.locator('[data-dec="duplicate"]').click();                    // the first card is the kept copy
+  const now = (await state(page)).records.slice(0, 2).map((r) => r.dup);
+  await page.reload();
+  expect(now).toEqual([true, false]);                                      // not both, which would lose the paper
+  expect((await state(page)).records.slice(0, 2).map((r) => r.dup)).toEqual(now);
+});
+
+test('a chain of copies keeps the one that was already screened', async ({ page }) => {
+  await open(page);
+  const out = await page.evaluate(() => {
+    const A = window.__almScreenpro;
+    A.setState({ records: [{ id: 'a', title: 'Alpha drug for hypertension', doi: '10.1/a' }, { id: 'b', title: 'Alpha drug for hypertension trial results', doi: '10.1/a', pmid: '5' },
+      { id: 'c', title: 'Effects of the alpha medicine in people with raised blood pressure', pmid: '5', r1: { d: 'include' } }] });
+    A.confirmPairs(A.dupsToCheck());
+    return A.state().records.map((r) => [r.id, r.dup, r.dupOf]);
+  });
+  expect(out).toEqual([['a', true, 'c'], ['b', true, 'c'], ['c', false, null]]);
+});
+
+test('copies with different screening decisions carry a warning', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => window.__almScreenpro.setState({ records: [{ id: 'a', title: 'Aspirin after stroke', doi: '10.1/a', r1: { d: 'exclude' } },
+    { id: 'b', title: 'Aspirin after stroke', doi: '10.1/a', r1: { d: 'include' } }] }));
+  await page.locator('#dup-summary').click();
+  await expect(group(page, 'exact')).toContainText('the decisions so far differ (exclude, include)');
+  await expect(group(page, 'exact').getByRole('button', { name: 'Select the 0 without a warning' })).toBeVisible();
+});
+
+test("a colleague's file that also decides on a copy set aside here can still be merged", async ({ page }) => {
+  await open(page);
+  const merge = (order, second) => page.evaluate(([order, second]) => {
+    const A = window.__almScreenpro, recs = (slot, d) => order.map((id) => ({ id, title: id === 'c' ? 'Renal paper' : 'Aspirin after stroke', doi: id === 'c' ? '' : '10.1/a', [slot]: { d: id === 'b' ? d : 'include' } }));
+    A.setState({ records: recs('r2', second), mode: 'dual', active: 'r2' });
+    const file = A.reviewerExport();
+    A.setState({ records: recs('r1', 'include'), mode: 'dual', active: 'r1' });
+    A.confirmPairs(A.dupsToCheck(), 'b');
+    const res = A.mergeReviewer(file);
+    return { filled: res.filled, copies: res.copies, differ: res.copiesDiffer, r2: Object.fromEntries(A.state().records.map((r) => [r.id, r.r2.d])) };
+  }, [order, second]);
+  const r2 = { a: 'include', b: '', c: 'include' };
+  expect(await merge(['a', 'b', 'c'], 'include')).toEqual({ filled: 2, copies: 1, differ: 0, r2 });
+  expect(await merge(['b', 'a', 'c'], 'exclude')).toEqual({ filled: 2, copies: 1, differ: 1, r2 });
+});

@@ -1163,10 +1163,9 @@
     function recordMap() { return new Map(S.records.map(function (r) { return [r.id, r]; })); }
     // Keep the copy that somebody has already screened; otherwise the one imported first.
     function defaultSetAside(p, byId) {
-      function screened(r) { return !!(r.r1.d || r.r2.d || r.fullText.r1.d || r.fullText.r2.d); }
       var a = byId.get(p.a), b = byId.get(p.b);
       if (a.dup !== b.dup) return a.dup ? p.b : p.a;
-      return !screened(a) && screened(b) ? p.a : p.b;
+      return !D.screened(a) && D.screened(b) ? p.a : p.b;
     }
     function dupChange(fn) {
       return action(function () {
@@ -1239,7 +1238,8 @@
     }
     function dupMoreHtml(name, n) { return n > dupShown[name] ? '<button type="button" data-dup-more="' + name + '">Show more (' + dupShown[name] + " of " + n + " shown)</button>" : ""; }
     function dupAgainst(p, byId) {
-      var list = D.differences(byId.get(p.a), byId.get(p.b));
+      var a = byId.get(p.a), b = byId.get(p.b), list = D.differences(a, b), da = a.dup ? "" : visibleDecision(a), db = b.dup ? "" : visibleDecision(b);
+      if (da && db && da !== db) list.unshift("the decisions so far differ (" + da + ", " + db + ")");
       return p.exact && p.score === 0 ? ["the titles are not alike"].concat(list) : list;
     }
     function renderDuplicates() {
@@ -1297,7 +1297,8 @@
         withdrawDuplicates(S.dupDecisions.some(own) ? own : function(d){return d.verdict==="duplicate" && (d.a===r.id || d.b===r.id);}); return;
       }
       if(val === "duplicate") {
-        action(function(){
+        // dupChange, not action: other copies of this record may have to come back, or go.
+        dupChange(function(){
           var before={dup:r.dup,dupManual:r.dupManual,dupOf:r.dupOf};
           r.dup=!r.dup; r.dupManual=r.dup; r.dupOf=r.dup ? "(manual)" : null;
           W.audit(S,"duplicate",r,S.stage,before,{dup:r.dup,dupManual:r.dupManual,dupOf:r.dupOf});
@@ -1541,12 +1542,18 @@
       var who=into && into!=="auto" ? into : (payload.reviewer || (S.active==="r1" ? "r2":"r1"));
       if(who!=="r1" && who!=="r2")throw Error("Invalid reviewer slot.");
       var ix=buildMatchIndex(), seen=new Set(), plan=[];
-      var result={slot:who,incoming:payload.decisions.length,matched:0,unmatched:0,filled:0,conflicts:0,unchanged:0};
-      payload.decisions.forEach(function(d){
+      var result={slot:who,incoming:payload.decisions.length,matched:0,unmatched:0,filled:0,conflicts:0,unchanged:0,copies:0,copiesDiffer:0};
+      // A copy set aside here may have been screened by the other reviewer. The decision on the kept copy counts,
+      // so those rows are read last and are left out when the file also decides on the kept copy.
+      var aside=Object.create(null), taken=Object.create(null);S.records.forEach(function(r){if(r.dup)aside[r.id]=r.dupOf;});
+      function isCopy(d){return d && aside[d.id] ? 1 : 0;}
+      payload.decisions.slice().sort(function(a,b){return isCopy(a)-isCopy(b);}).forEach(function(d){
         if(!d || !dec(d.d))throw Error("Invalid decision in reviewer file.");
         if(d.at && !Number.isFinite(Date.parse(d.at)))throw Error("Invalid reviewer decision timestamp.");
         var r=matchIncoming(d,ix);
         if(!r){result.unmatched++;return;}
+        if(isCopy(d) && aside[d.id]===r.id && taken[r.id]){result.copies++;if(taken[r.id]!==d.d)result.copiesDiffer++;return;}
+        taken[r.id]=d.d;
         // Refuse ambiguous matches or same-id/different-bibliography collisions.
         var doi=function(v){return String(v||"").replace(/^https?:\/\/(dx\.)?doi\.org\//i,"").toLowerCase();};
         if((d.doi && r.doi && doi(d.doi)!==doi(r.doi)) || (d.pmid && r.pmid && String(d.pmid)!==String(r.pmid)) || (d.title && normTitle(d.title)!==normTitle(r.title) && !(d.doi && r.doi && doi(d.doi)===doi(r.doi)) && !(d.pmid && r.pmid && String(d.pmid)===String(r.pmid))))throw Error("Conflicting record identity: "+r.id);
@@ -1568,6 +1575,10 @@
       invalidateRanking(); return result;
     }
 
+    function copiesText(res) {
+      return res.copies ? ", " + res.copies + " left out because that copy is set aside here" + (res.copiesDiffer ? " (" + res.copiesDiffer + " of them differ from the decision on the kept copy)" : "") : "";
+    }
+
     function onMergeReviewerFile(file) {
       var rd = new FileReader();
       rd.onload = function () {
@@ -1580,7 +1591,7 @@
           runDedup(); rescoreAll();
           pushStateToSetup(); save(); render();
           var msg = "Merged into " + res.slot.toUpperCase() + ": " + res.filled + " decision(s) across " + res.matched + " matched record(s)" +
-            (res.unmatched ? ", " + res.unmatched + " unmatched" : "") + (res.conflicts ? " — " + res.conflicts + " conflict(s) to resolve." : ".");
+            (res.unmatched ? ", " + res.unmatched + " unmatched" : "") + copiesText(res) + (res.conflicts ? " — " + res.conflicts + " conflict(s) to resolve." : ".");
           if(S.blind)msg="Reviewer file merged. Team results remain hidden in blind mode.";
           $("merge-status").textContent = msg; toast(msg);
         } catch (e) { var em = "Merge failed: " + e.message; $("merge-status").textContent = em; toast(em); }
@@ -1630,13 +1641,13 @@
       if (!folderHandle) return;
       SrCollab.pullFolder(folderHandle).then(function (payloads) {
         if (!payloads.length) { folderStatus("No reviewer files in the folder yet — ask a collaborator to publish."); return; }
-        var totFilled = 0, slots = [];
+        var totFilled = 0, slots = [], copies = { copies: 0, copiesDiffer: 0 };
         var backup=JSON.stringify(S);
-        try { payloads.forEach(function(p){var res=mergeReviewerState(p,p.reviewer || "auto");totFilled+=res.filled;if(slots.indexOf(res.slot)<0)slots.push(res.slot);}); }
+        try { payloads.forEach(function(p){var res=mergeReviewerState(p,p.reviewer || "auto");totFilled+=res.filled;copies.copies+=res.copies;copies.copiesDiffer+=res.copiesDiffer;if(slots.indexOf(res.slot)<0)slots.push(res.slot);}); }
         catch(e){S=JSON.parse(backup);throw e;}
         runDedup(); rescoreAll(); pushStateToSetup(); save(); render();
         var sum = SrCollab.summarize(S.records);
-        var msg = "Merged " + payloads.length + " reviewer file(s) [" + slots.map(function (s) { return s.toUpperCase(); }).join(", ") + "]: " + totFilled + " decision(s) filled; " + sum.consensusIncluded + " consensus include(s)" + (sum.conflicts ? ", " + sum.conflicts + " conflict(s) to resolve." : ".");
+        var msg = "Merged " + payloads.length + " reviewer file(s) [" + slots.map(function (s) { return s.toUpperCase(); }).join(", ") + "]: " + totFilled + " decision(s) filled" + copiesText(copies) + "; " + sum.consensusIncluded + " consensus include(s)" + (sum.conflicts ? ", " + sum.conflicts + " conflict(s) to resolve." : ".");
         if(S.blind)msg="Reviewer files merged. Team results remain hidden in blind mode.";
         folderStatus(msg); toast(msg);
       }).catch(function (e) { folderStatus("Pull failed: " + e.message); });
