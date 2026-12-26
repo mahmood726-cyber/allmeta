@@ -187,7 +187,9 @@ test('P08-R5 control: example fit, bubbles, visible labels and confidence geomet
   assert.match(h.svg, /<text\b[^>]*>Baseline LVEF \(%\)<\/text>/);
   assert.match(h.svg, /<text\b[^>]*>Effect \(logOR\)<\/text>/);
   const visualSvg = h.svg.replace(/<title\b[^>]*>[\s\S]*?<\/title>/g, '')
-    .replace(/ (?:role|aria-label|aria-labelledby)="[^"]*"/g, '');
+    .replace(/ (?:role|aria-label|aria-labelledby)="[^"]*"/g, '')
+    // The marks are now clipped to the plot area; the wrapper is left out so the marks themselves must still match.
+    .replace(/<defs><clipPath id="metareg-plot-clip">[\s\S]*?<\/clipPath><\/defs><g clip-path="url\(#metareg-plot-clip\)">([\s\S]*?)<\/g>/, '$1');
   const content = JSON.stringify({ svg: visualSvg, stats: h.stats,
     fit: h.window._almLastFitted(), hk: h.window._almLastHK(), qe: h.window._almLastQE() });
   const digest = createHash('sha256').update(content).digest('hex');
