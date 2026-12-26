@@ -4921,7 +4921,7 @@ function metaRegression(e, t, n, a = "Covariate", s = "REML") {
     // Mixed-effects model: every number below belongs to the residual tau2 of THIS model. They used to come from the tau2 of
     // the model without the covariate, with Q_E weighted by it too, so the residual tau2 was often 0 and R2 100%.
     fit = residualTau2MetaReg(r, o, l, s);
-  if (!fit) return {
+  if (!fit || l.every(e => e === l[0])) return {
     available: !1,
     warning: "The covariate has the same value in every study",
     covariate: a
@@ -8624,7 +8624,7 @@ const DEMO_DATASETS = {
     name: "BCG Vaccine for TB Prevention",
     source: "Colditz et al. (1994), JAMA",
     category: "benchmark",
-    teaching_point: "Six of the 13 BCG trials; high heterogeneity (I² about 75%)",
+    teaching_point: "Six of the 13 BCG trials; high heterogeneity (I² about 85 to 90%)",
     studies: [{
       name: "Aronson 1948",
       events_t: 4,
