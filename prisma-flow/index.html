@@ -218,6 +218,19 @@
           <input type="number" id="f-removed" min="0" step="1" inputmode="numeric" value="0" aria-label="Records removed before screening (total n)">
           <span class="hint">Duplicates, automation flags, and other reasons combined.</span>
         </label>
+        <details id="d-split">
+          <summary>Split the removed records by reason (optional)</summary>
+          <label><span class="lbl">Duplicate records removed (n)</span>
+            <input type="number" id="f-removed-dup" min="0" step="1" inputmode="numeric" value="0" aria-label="Duplicate records removed (n)">
+          </label>
+          <label><span class="lbl">Records marked ineligible by automation tools (n)</span>
+            <input type="number" id="f-removed-auto" min="0" step="1" inputmode="numeric" value="0" aria-label="Records marked ineligible by automation tools (n)">
+          </label>
+          <label><span class="lbl">Records removed for other reasons (n)</span>
+            <input type="number" id="f-removed-other" min="0" step="1" inputmode="numeric" value="0" aria-label="Records removed for other reasons (n)">
+          </label>
+          <span class="hint">The three should add up to the total above.</span>
+        </details>
         <label><span class="lbl">Removal breakdown (optional)</span>
           <textarea id="f-removed-breakdown" rows="2" placeholder="e.g. duplicates n=X; automation n=Y; other n=Z" aria-label="Removal breakdown (optional)"></textarea>
         </label>
@@ -249,8 +262,40 @@
         </label>
       </fieldset>
 
+      <details id="d-other">
+        <summary>Studies found by other methods (optional second column)</summary>
+        <fieldset>
+          <legend>Other methods</legend>
+          <label><span class="lbl">Records from websites (n)</span>
+            <input type="number" id="f-websites" min="0" step="1" inputmode="numeric" value="0" aria-label="Records from websites (n)">
+          </label>
+          <label><span class="lbl">Records from organisations (n)</span>
+            <input type="number" id="f-organisations" min="0" step="1" inputmode="numeric" value="0" aria-label="Records from organisations (n)">
+          </label>
+          <label><span class="lbl">Records from citation searching (n)</span>
+            <input type="number" id="f-citations" min="0" step="1" inputmode="numeric" value="0" aria-label="Records from citation searching (n)">
+          </label>
+          <label><span class="lbl">Other methods: reports sought (n)</span>
+            <input type="number" id="f-other-sought" min="0" step="1" inputmode="numeric" value="0" aria-label="Other methods: reports sought (n)">
+          </label>
+          <label><span class="lbl">Other methods: reports not retrieved (n)</span>
+            <input type="number" id="f-other-not-retrieved" min="0" step="1" inputmode="numeric" value="0" aria-label="Other methods: reports not retrieved (n)">
+          </label>
+          <label><span class="lbl">Other methods: reports assessed (n)</span>
+            <input type="number" id="f-other-assessed" min="0" step="1" inputmode="numeric" value="0" aria-label="Other methods: reports assessed (n)">
+          </label>
+          <label><span class="lbl">Other methods: reports excluded (n)</span>
+            <input type="number" id="f-other-excluded" min="0" step="1" inputmode="numeric" value="0" aria-label="Other methods: reports excluded (n)">
+          </label>
+          <label><span class="lbl">Other methods: exclusion reasons (optional)</span>
+            <textarea id="f-other-excluded-breakdown" rows="2" aria-label="Other methods: exclusion reasons (optional)"></textarea>
+          </label>
+        </fieldset>
+      </details>
+
       <fieldset>
         <legend>Included</legend>
+        <label><input type="checkbox" id="f-updated"> This is an updated review (label the last box "New studies included in review")</label>
         <label><span class="lbl">Studies included in review (n)</span>
           <input type="number" id="f-studies" min="0" step="1" inputmode="numeric" value="0" aria-label="Studies included in review (n)">
         </label>
@@ -305,9 +350,32 @@
       excludedBreakdown: "f-excluded-breakdown",
       studies: "f-studies",
       reports: "f-reports",
-      title: "f-title"
+      title: "f-title",
+      removedDup: "f-removed-dup",
+      removedAuto: "f-removed-auto",
+      removedOther: "f-removed-other",
+      websites: "f-websites",
+      organisations: "f-organisations",
+      citations: "f-citations",
+      otherSought: "f-other-sought",
+      otherNotRetrieved: "f-other-not-retrieved",
+      otherAssessed: "f-other-assessed",
+      otherExcluded: "f-other-excluded",
+      otherExcludedBreakdown: "f-other-excluded-breakdown",
+      updated: "f-updated"
     };
 
+    const ADDED = ["removedDup", "removedAuto", "removedOther", "websites", "organisations", "citations", "otherSought",
+      "otherNotRetrieved", "otherAssessed", "otherExcluded", "otherExcludedBreakdown", "updated"];
+    function clearAdded() {
+      for (const k of ADDED) {
+        const el = document.getElementById(fields[k]);
+        if (el.type === "checkbox") el.checked = false;
+        else el.value = el.type === "number" ? "0" : "";
+      }
+    }
+    const usesOtherMethods = s => ["websites", "organisations", "citations", "otherSought", "otherNotRetrieved",
+      "otherAssessed", "otherExcluded"].some(k => s[k] > 0);
     const warnEl = document.getElementById("warn-banner");
     const svgHost = document.getElementById("svg-host");
 
@@ -324,6 +392,8 @@
           const raw = el.value;
           const parsed = parseInt(raw, 10);
           out[k] = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+        } else if (el.type === "checkbox") {
+          out[k] = el.checked;
         } else {
           out[k] = el.value || "";
         }
@@ -336,7 +406,8 @@
         const el = document.getElementById(id);
         if (!el) continue;
         if (k in state) {
-          el.value = state[k];
+          if (el.type === "checkbox") el.checked = state[k] === true;
+          else el.value = state[k];
         }
       }
     }
@@ -351,6 +422,17 @@
       if (s.excludedScreen > s.screened) {
         warnings.push("Records excluded at screening (" + s.excludedScreen + ") exceeds records screened (" + s.screened + ").");
       }
+      const split = (s.removedDup || 0) + (s.removedAuto || 0) + (s.removedOther || 0);
+      if (split && split !== s.removed) {
+        warnings.push("The split of removed records adds to " + split + " but the total removed before screening is " + s.removed + ".");
+      }
+      const otherFound = (s.websites || 0) + (s.organisations || 0) + (s.citations || 0);
+      const oSought = s.otherSought || 0, oNot = s.otherNotRetrieved || 0, oAssessed = s.otherAssessed || 0, oExcl = s.otherExcluded || 0;
+      if (oSought > otherFound) warnings.push("Other methods: reports sought (" + oSought + ") exceeds records identified (" + otherFound + ").");
+      if (oNot > oSought) warnings.push("Other methods: reports not retrieved (" + oNot + ") exceeds reports sought (" + oSought + ").");
+      else if (oSought && oAssessed && oAssessed !== oSought - oNot) warnings.push("Other methods: reports assessed (" + oAssessed + ") should equal sought (" + oSought + ") minus not retrieved (" + oNot + ") = " + (oSought - oNot) + ".");
+      if (oAssessed > oSought - oNot && !oSought) warnings.push("Other methods: reports assessed (" + oAssessed + ") but no reports sought.");
+      if (oExcl > oAssessed) warnings.push("Other methods: reports excluded (" + oExcl + ") exceeds reports assessed (" + oAssessed + ").");
       const expectedSought = Math.max(0, s.screened - s.excludedScreen);
       if (s.sought && s.screened && s.sought !== expectedSought) {
         warnings.push("Reports sought (" + s.sought + ") should equal screened (" + s.screened + ") minus excluded (" + s.excludedScreen + ") = " + expectedSought + ".");
@@ -364,15 +446,16 @@
       }
       // Final reconciliation rung: reports of included studies = assessed − excluded-with-reasons,
       // and studies ≤ reports. Catches numerically-impossible diagrams (e.g. included > assessed).
-      const expectedReports = Math.max(0, s.assessed - s.excludedEligible);
-      if (s.reports && s.assessed && s.reports !== expectedReports) {
-        warnings.push("Reports of included studies (" + s.reports + ") should equal assessed (" + s.assessed + ") minus excluded with reasons (" + s.excludedEligible + ") = " + expectedReports + ".");
+      const otherKept = Math.max(0, oAssessed - oExcl);
+      const expectedReports = Math.max(0, s.assessed - s.excludedEligible) + otherKept;
+      if (s.reports && (s.assessed || oAssessed) && s.reports !== expectedReports) {
+        warnings.push("Reports of included studies (" + s.reports + ") should equal assessed (" + s.assessed + ") minus excluded with reasons (" + s.excludedEligible + ")" + (oAssessed ? " plus " + otherKept + " from other methods" : "") + " = " + expectedReports + ".");
       }
       if (s.studies && s.reports && s.studies > s.reports) {
         warnings.push("Studies included (" + s.studies + ") cannot exceed reports of included studies (" + s.reports + ").");
       }
-      if (s.studies && s.assessed && s.studies > s.assessed) {
-        warnings.push("Studies included (" + s.studies + ") cannot exceed reports assessed for eligibility (" + s.assessed + ").");
+      if (s.studies && s.assessed && s.studies > s.assessed + oAssessed) {
+        warnings.push("Studies included (" + s.studies + ") cannot exceed reports assessed for eligibility (" + (s.assessed + oAssessed) + ").");
       }
       // Impossible counts the reconciliation rungs above skip when a neighbouring stage is 0 or blank.
       if (s.removed > idTotal && !(s.screened && idTotal)) {
@@ -387,7 +470,7 @@
       if (s.assessed && !s.sought) {
         warnings.push("Reports assessed (" + s.assessed + ") but no reports sought.");
       }
-      if ((s.studies || s.reports) && !s.assessed) {
+      if ((s.studies || s.reports) && !s.assessed && !oAssessed) {
         warnings.push("Studies/reports included (" + (s.studies || s.reports) + ") but no reports assessed for eligibility.");
       }
       return warnings;
@@ -420,6 +503,8 @@
       warnEl.classList.add("is-visible");
     }
 
+    // PRISMA2020 (R) prints counts with thousands separators ("n = 2,019"); do the same.
+    function fmtN(n) { return (typeof n === "number" && isFinite(n)) ? n.toLocaleString("en-US") : n; }
     function escapeXml(s) {
       return String(s)
         .replace(/&/g, "&amp;")
@@ -467,8 +552,9 @@
     }
 
     function buildSvg(s) {
-      // Canvas: 840 x 1060
-      const W = 840, H = 1060;
+      // Canvas: 840 x 1060, widened by a second column when studies were found by other methods
+      const other = usesOtherMethods(s);
+      const W = other ? 1400 : 840, H = 1060;
       const mainX = 200, mainW = 340;
       const sideX = 580, sideW = 220;
       const boxH = 56;
@@ -486,7 +572,10 @@
                        "not retrieved: " + (s.notRetrieved || 0) + ". " +
                        "Reports assessed for eligibility: " + (s.assessed || 0) + ", " +
                        "excluded with reasons: " + (s.excludedEligible || 0) + ". " +
-                       "Studies included in review: " + (s.studies || 0) + ".";
+                       (s.updated ? "New studies" : "Studies") + " included in review: " + (s.studies || 0) + "." +
+                       (other ? " Other methods: " + ((s.websites || 0) + (s.organisations || 0) + (s.citations || 0)) + " records identified, " +
+                         (s.otherSought || 0) + " reports sought, " + (s.otherNotRetrieved || 0) + " not retrieved, " +
+                         (s.otherAssessed || 0) + " assessed, " + (s.otherExcluded || 0) + " excluded." : "");
 
       const parts = [];
       parts.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
@@ -508,46 +597,46 @@
       // Row 1: two identification boxes
       const idRowY = 90;
       const idBoxW = 160;
-      parts.push(box(mainX, idRowY, idBoxW, boxH, ["Records identified from:", "Databases (n = " + s.db + ")"], {fill: "#f4f8fc"}));
-      parts.push(box(mainX + idBoxW + 20, idRowY, idBoxW, boxH, ["Records identified from:", "Registers (n = " + s.reg + ")"], {fill: "#f4f8fc"}));
+      parts.push(box(mainX, idRowY, idBoxW, boxH, ["Records identified from:", "Databases (n = " + fmtN(s.db) + ")"], {fill: "#f4f8fc"}));
+      parts.push(box(mainX + idBoxW + 20, idRowY, idBoxW, boxH, ["Records identified from:", "Registers (n = " + fmtN(s.reg) + ")"], {fill: "#f4f8fc"}));
 
       // Combined total line
-      parts.push("<text x=\"" + (mainX + mainW / 2) + "\" y=\"" + (idRowY + boxH + 18) + "\" text-anchor=\"middle\" font-size=\"11\" fill=\"#5c6470\">Total identified (n = " + idTotal + ")</text>");
+      parts.push("<text x=\"" + (mainX + mainW / 2) + "\" y=\"" + (idRowY + boxH + 18) + "\" text-anchor=\"middle\" font-size=\"11\" fill=\"#5c6470\">Total identified (n = " + fmtN(idTotal) + ")</text>");
 
-      // Arrow down to removed
-      const removedY = idRowY + boxH + 40;
-      parts.push(arrow(mainX + mainW / 2, idRowY + boxH + 22, mainX + mainW / 2, removedY - 2));
-
-      // Records removed box
-      const removedLines = ["Records removed before screening:", "Total (n = " + s.removed + ")"];
-      if (s.removedBreakdown && s.removedBreakdown.trim()) {
-        const extra = wrapText(s.removedBreakdown.trim(), 40);
-        for (const e of extra) removedLines.push(e);
+      // Records removed before screening sit beside identification, as in the PRISMA 2020 template.
+      const removedLines = ["Records removed before screening:", "Total (n = " + fmtN(s.removed) + ")"];
+      const addWrapped = text => { for (const e of wrapText(text, 32)) removedLines.push(e); };
+      if (s.removedDup || s.removedAuto || s.removedOther) {
+        addWrapped("Duplicate records (n = " + fmtN(s.removedDup) + ")");
+        addWrapped("Records marked as ineligible by automation tools (n = " + fmtN(s.removedAuto) + ")");
+        addWrapped("Records removed for other reasons (n = " + fmtN(s.removedOther) + ")");
       }
+      if (s.removedBreakdown && s.removedBreakdown.trim()) addWrapped(s.removedBreakdown.trim());
       const removedH = Math.max(boxH, 14 + removedLines.length * 15);
-      parts.push(box(mainX, removedY, mainW, removedH, removedLines, {fill: "#fbeedd"}));
+      parts.push(arrow(mainX + idBoxW * 2 + 20, idRowY + boxH / 2, sideX - 2, idRowY + boxH / 2));
+      parts.push(box(sideX, idRowY, sideW, removedH, removedLines, {fill: "#fbeedd"}));
 
       // Screening — records screened
-      const screenedY = removedY + removedH + 40;
-      parts.push(arrow(mainX + mainW / 2, removedY + removedH, mainX + mainW / 2, screenedY - 2));
-      parts.push(box(mainX, screenedY, mainW, boxH, ["Records screened", "(n = " + s.screened + ")"]));
+      const screenedY = idRowY + Math.max(boxH + 22, removedH) + 40;
+      parts.push(arrow(mainX + mainW / 2, idRowY + boxH + 22, mainX + mainW / 2, screenedY - 2));
+      parts.push(box(mainX, screenedY, mainW, boxH, ["Records screened", "(n = " + fmtN(s.screened) + ")"]));
       // Side: excluded
       parts.push(arrow(mainX + mainW, screenedY + boxH / 2, sideX - 2, screenedY + boxH / 2));
-      parts.push(box(sideX, screenedY, sideW, boxH, ["Records excluded", "(n = " + s.excludedScreen + ")"], {fill: "#fbeedd"}));
+      parts.push(box(sideX, screenedY, sideW, boxH, ["Records excluded", "(n = " + fmtN(s.excludedScreen) + ")"], {fill: "#fbeedd"}));
 
       // Reports sought
       const soughtY = screenedY + boxH + 40;
       parts.push(arrow(mainX + mainW / 2, screenedY + boxH, mainX + mainW / 2, soughtY - 2));
-      parts.push(box(mainX, soughtY, mainW, boxH, ["Reports sought for retrieval", "(n = " + s.sought + ")"]));
+      parts.push(box(mainX, soughtY, mainW, boxH, ["Reports sought for retrieval", "(n = " + fmtN(s.sought) + ")"]));
       parts.push(arrow(mainX + mainW, soughtY + boxH / 2, sideX - 2, soughtY + boxH / 2));
-      parts.push(box(sideX, soughtY, sideW, boxH, ["Reports not retrieved", "(n = " + s.notRetrieved + ")"], {fill: "#fbeedd"}));
+      parts.push(box(sideX, soughtY, sideW, boxH, ["Reports not retrieved", "(n = " + fmtN(s.notRetrieved) + ")"], {fill: "#fbeedd"}));
 
       // Reports assessed
       const assessedY = soughtY + boxH + 40;
       parts.push(arrow(mainX + mainW / 2, soughtY + boxH, mainX + mainW / 2, assessedY - 2));
-      parts.push(box(mainX, assessedY, mainW, boxH, ["Reports assessed for eligibility", "(n = " + s.assessed + ")"]));
+      parts.push(box(mainX, assessedY, mainW, boxH, ["Reports assessed for eligibility", "(n = " + fmtN(s.assessed) + ")"]));
       // Side: excluded with reasons
-      const excludedLines = ["Reports excluded:", "With reasons (n = " + s.excludedEligible + ")"];
+      const excludedLines = ["Reports excluded:", "With reasons (n = " + fmtN(s.excludedEligible) + ")"];
       if (s.excludedBreakdown && s.excludedBreakdown.trim()) {
         const extra = wrapText(s.excludedBreakdown.trim(), 30);
         for (const e of extra) excludedLines.push(e);
@@ -558,16 +647,42 @@
 
       // Included
       const includedY = Math.max(assessedY + boxH + 40, assessedY + excludedH + 20);
-      parts.push(arrow(mainX + mainW / 2, assessedY + boxH, mainX + mainW / 2, includedY - 2));
-      parts.push(box(mainX, includedY, mainW, boxH + 10, [
-        "Studies included in review (n = " + s.studies + ")",
-        "Reports of included studies (n = " + s.reports + ")"
+      // Second column: identification of studies via other methods.
+      let includedTop = includedY;
+      if (other) {
+        const oX = 860, oSideX = 1160, oW = 260, oSideW = 220;
+        const head = (x, t) => "<text x=\"" + x + "\" y=\"" + (idRowY - 12) + "\" font-size=\"12\" font-weight=\"700\" fill=\"#15181d\">" + escapeXml(t) + "</text>";
+        parts.push(head(mainX, "Identification of studies via databases and registers"));
+        parts.push(head(oX, "Identification of studies via other methods"));
+        const oExclLines = ["Reports excluded:", "With reasons (n = " + fmtN(s.otherExcluded) + ")"];
+        if (s.otherExcludedBreakdown && s.otherExcludedBreakdown.trim()) {
+          for (const e of wrapText(s.otherExcludedBreakdown.trim(), 30)) oExclLines.push(e);
+        }
+        const oExclH = Math.max(boxH, 14 + oExclLines.length * 15);
+        includedTop = Math.max(includedY, assessedY + oExclH + 20);
+        const cx = oX + oW / 2, mid = includedTop + (boxH + 10) / 2;
+        parts.push(box(oX, idRowY, oW, 70, ["Records identified from:", "Websites (n = " + fmtN(s.websites) + ")",
+          "Organisations (n = " + fmtN(s.organisations) + ")", "Citation searching (n = " + fmtN(s.citations) + ")"], {fill: "#f4f8fc"}));
+        parts.push(arrow(cx, idRowY + 70, cx, soughtY - 2));
+        parts.push(box(oX, soughtY, oW, boxH, ["Reports sought for retrieval", "(n = " + fmtN(s.otherSought) + ")"]));
+        parts.push(arrow(oX + oW, soughtY + boxH / 2, oSideX - 2, soughtY + boxH / 2));
+        parts.push(box(oSideX, soughtY, oSideW, boxH, ["Reports not retrieved", "(n = " + fmtN(s.otherNotRetrieved) + ")"], {fill: "#fbeedd"}));
+        parts.push(arrow(cx, soughtY + boxH, cx, assessedY - 2));
+        parts.push(box(oX, assessedY, oW, boxH, ["Reports assessed for eligibility", "(n = " + fmtN(s.otherAssessed) + ")"]));
+        parts.push(arrow(oX + oW, assessedY + boxH / 2, oSideX - 2, assessedY + boxH / 2));
+        parts.push(box(oSideX, assessedY, oSideW, oExclH, oExclLines, {fill: "#fbeedd"}));
+        parts.push("<polyline points=\"" + cx + "," + (assessedY + boxH) + " " + cx + "," + mid + " " + (mainX + mainW + 2) + "," + mid + "\" fill=\"none\" stroke=\"#222\" stroke-width=\"1.2\" marker-end=\"url(#arrowhead)\"/>");
+      }
+      parts.push(arrow(mainX + mainW / 2, assessedY + boxH, mainX + mainW / 2, includedTop - 2));
+      parts.push(box(mainX, includedTop, mainW, boxH + 10, [
+        (s.updated ? "New studies" : "Studies") + " included in review (n = " + fmtN(s.studies) + ")",
+        "Reports of " + (s.updated ? "new " : "") + "included studies (n = " + fmtN(s.reports) + ")"
       ], {fill: "#e8f0f7"}));
 
       // Section labels — derived from dynamic box positions so they track the boxes.
       parts.push(sectionLabel(40, idRowY - 12, "Identification"));
       parts.push(sectionLabel(40, screenedY - 12, "Screening"));
-      parts.push(sectionLabel(40, includedY - 12, "Included"));
+      parts.push(sectionLabel(40, includedTop - 12, "Included"));
 
       parts.push("</svg>");
       return parts.join("");
@@ -596,6 +711,12 @@
       } catch (e) {
         // ignore quota / private-mode errors
       }
+    }
+
+    function openUsed() {
+      const s = readState();
+      document.getElementById("d-other").open = usesOtherMethods(s);
+      document.getElementById("d-split").open = s.removedDup + s.removedAuto + s.removedOther > 0;
     }
 
     function loadSaved() {
@@ -641,7 +762,8 @@
       const state = readState();
       const svg = buildSvg(state);
       const scale = 2;
-      const W = 840, H = 1060;
+      const size = svg.match(/viewBox="0 0 (\d+) (\d+)"/);
+      const W = +size[1], H = +size[2];
       const img = new Image();
       const svgBlob = new Blob([svg], {type: "image/svg+xml;charset=utf-8"});
       const url = URL.createObjectURL(svgBlob);
@@ -679,7 +801,9 @@
         try {
           const parsed = JSON.parse(reader.result);
           if (parsed && typeof parsed === "object") {
+            clearAdded();
             writeState(parsed);
+            openUsed();
             render();
           }
         } catch (e) {
@@ -694,7 +818,8 @@
       for (const id of Object.values(fields)) {
         const el = document.getElementById(id);
         if (!el) continue;
-        el.value = el.type === "number" ? "0" : "";
+        if (el.type === "checkbox") el.checked = false;
+        else el.value = el.type === "number" ? "0" : "";
       }
       var sl = document.getElementById('f-search-log'); if (sl) sl.value = ''; searchLogWarnings = []; searchLogNotes = [];
       render();
@@ -771,6 +896,7 @@
     window.__almPrisma = function (s) { return validate(s || {}); };
 
     loadSaved();
+    openUsed();
     attachInputs();
     render();
   })();
