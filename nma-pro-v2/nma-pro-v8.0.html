@@ -6011,19 +6011,21 @@ const w=1/s.vi;
 wSum+=w;wEffSum+=w*eff;
 });
 if(wSum===0)return;
-const directEst=wEffSum/wSum;
-const directSE=Math.sqrt(1/wSum);
+let directEst=wEffSum/wSum;
+let directSE=Math.sqrt(1/wSum);
 const nw=networkPW.find(p=>(p.t1===comp.t1&&p.t2===comp.t2)||(p.t1===comp.t2&&p.t2===comp.t1));
 let networkEst=null,networkSE=null;
 if(nw){
 networkEst=nw.t1===comp.t1?nw.effect:-nw.effect;
 networkSE=nw.se;
 }
+// The network estimate contains the direct evidence, so the two are not independent and their variances must not be added. The
+// test of agreement is direct against indirect evidence (node-splitting, as netmeta::netsplit), already done with the same tau2.
 let diffP=null;
-if(networkEst!==null&&networkSE!==null){
-const diff=directEst-networkEst;
-const diffSE=Math.sqrt(directSE*directSE+networkSE*networkSE);
-if(diffSE>0)diffP=2*(Stats.pnormU(Math.abs(diff/diffSE)));
+const split=(Array.isArray(results.consistency)?results.consistency:[]).find(c=>(c.t1===comp.t1&&c.t2===comp.t2)||(c.t1===comp.t2&&c.t2===comp.t1));
+if(split&&Number.isFinite(split.directEstimate)&&Number.isFinite(split.directSE)){
+directEst=split.t1===comp.t1?split.directEstimate:-split.directEstimate;directSE=split.directSE;
+if(Number.isFinite(split.pValue))diffP=split.pValue;
 }
 rows.push({
 comparison:comp.t1+' vs '+comp.t2,
@@ -6035,8 +6037,8 @@ agreement:diffP,
 disagrees:diffP!==null&&diffP<0.05
 });
 });
-const nDisagree=rows.filter(r=>r.disagrees).length;
-return{rows,nComparisons:rows.length,nDisagree,isRatio,effectMeasure:em};
+const nDisagree=rows.filter(r=>r.disagrees).length,nTested=rows.filter(r=>r.agreement!==null).length;
+return{rows,nComparisons:rows.length,nTested,nDisagree,isRatio,effectMeasure:em};
 }
 };
 
@@ -12802,7 +12804,7 @@ if(!result||result.rows.length===0){html='<h4 class="font-semibold mb-2">Direct 
 const _dvnIsRatio=result.isRatio;
 const _dvnEsc=Security.escapeHtml;
 html='<h4 class="font-semibold mb-2">Direct vs Network Evidence Comparison</h4>';
-html+='<div class="alert alert--'+(result.nDisagree===0?'success':'warning')+' mb-3"><span class="alert__icon">'+(result.nDisagree===0?'OK':'!')+'</span><div class="alert__text">'+result.nComparisons+' direct comparisons assessed. '+(result.nDisagree===0?'No significant disagreements detected (good coherence).':result.nDisagree+' comparison(s) show significant direct-network disagreement (p<0.05).')+'</div></div>';
+html+='<div class="alert alert--'+(result.nTested===0?'info':result.nDisagree===0?'success':'warning')+' mb-3"><span class="alert__icon">'+(result.nTested===0?'i':result.nDisagree===0?'OK':'!')+'</span><div class="alert__text">'+result.nComparisons+' direct comparisons, '+result.nTested+' with indirect evidence to test against. '+(result.nTested===0?'Agreement cannot be tested: no comparison has indirect evidence.':result.nDisagree===0?'No significant disagreement detected (p<0.05); this does not prove agreement.':result.nDisagree+' comparison(s) show significant disagreement between direct and indirect evidence (p<0.05).')+'</div></div>';
 html+='<div class="overflow-x-auto"><table class="data-table" id="directVsNetTable"><thead><tr><th>Comparison</th><th>N Studies</th><th>Direct Estimate (CI)</th><th>Network Estimate (CI)</th><th>Agreement p</th><th>Flag</th></tr></thead><tbody>';
 result.rows.forEach(r=>{
 const fmtEst=(obj,ir)=>{if(!obj)return'N/A';const e=ir?Math.exp(obj.estimate):obj.estimate;const lo=ir?Math.exp(obj.ci_lower):obj.ci_lower;const hi=ir?Math.exp(obj.ci_upper):obj.ci_upper;return e.toFixed(3)+' ('+lo.toFixed(3)+', '+hi.toFixed(3)+')';};
@@ -12810,11 +12812,11 @@ html+='<tr'+(r.disagrees?' style="background:var(--danger-bg);"':'')+'><td>'+_dv
 html+='<td class="font-mono text-right">'+fmtEst(r.direct,_dvnIsRatio)+'</td>';
 html+='<td class="font-mono text-right">'+fmtEst(r.network,_dvnIsRatio)+'</td>';
 html+='<td class="font-mono text-right">'+(r.agreement!==null?r.agreement.toFixed(4):'N/A')+'</td>';
-html+='<td>'+(r.disagrees?'<span class="text-danger font-semibold">Disagree</span>':'<span class="text-success">OK</span>')+'</td></tr>';
+html+='<td>'+(r.disagrees?'<span class="text-danger font-semibold">Disagree</span>':r.agreement===null?'<span class="text-secondary">Not testable</span>':'<span class="text-success">OK</span>')+'</td></tr>';
 });
 html+='</tbody></table></div>';
 html+='<div id="directVsNetScatter" class="plot-container mt-4" style="height:400px;"></div>';
-html+='<p class="text-xs text-secondary mt-2">Direct = inverse-variance FE pairwise MA. Network = NMA estimate. Agreement test: Wald z-test of difference (Dias et al. 2010).</p>';
+html+='<p class="text-xs text-secondary mt-2">Direct = direct evidence of the comparison with the between-study variance of the network model. Network = NMA estimate. Agreement p = direct against indirect evidence (node-splitting, Dias et al. 2010).</p>';
 container.innerHTML=html;
 // Scatter plot
 try{
