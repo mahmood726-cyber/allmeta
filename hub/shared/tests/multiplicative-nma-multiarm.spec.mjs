@@ -48,6 +48,9 @@ test('no serious accessibility problem and no sideways scrolling at 390 px', asy
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, SENN);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  // Measure the settled page: hub/app-style.css fades main/.panel in, and axe run mid-fade blends the ancestor opacity into every colour.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished)));
   const a = await new AxeBuilder({ page }).include('main').analyze();
-  expect(a.violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => v.id)).toEqual([]);
+  const bad = a.violations.filter((v) => ['serious', 'critical'].includes(v.impact));
+  expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target} ${n.any.map((c) => c.message)}`).join(' | ')}`)).toEqual([]);
 });
