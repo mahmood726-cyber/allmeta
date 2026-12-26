@@ -125,7 +125,17 @@
   // eigTol "R" keeps the package's absolute cut-off of 1e-10 on the eigenvalues (see README: fault 4).
   function robu(yi, vi, cluster, weights, small, opts) {
     opts = opts || {};
-    var M = yi.length, i, j, a, b;
+    var i, j, a, b;
+    // robumeta accepts negative weights and counts clusters whose weights are all 0 (register rows 19, 20)
+    if (!Array.isArray(weights) || weights.length !== yi.length) fail("The weights must be a list as long as the effects.");
+    for (i = 0; i < weights.length; i++) if (!Number.isFinite(weights[i]) || weights[i] < 0) fail("Study " + (i + 1) + ": the weight must be a number, 0 or above.");
+    if (!(sum(weights) > 0)) fail("The weights must not all be 0.");
+    if (weights.some(function (w) { return w === 0; })) {      // rows with weight 0 take no part: drop them
+      var keep = []; weights.forEach(function (w, r) { if (w > 0) keep.push(r); });
+      var pick = function (x) { return keep.map(function (r) { return x[r]; }); };
+      yi = pick(yi); vi = pick(vi); cluster = pick(cluster); weights = pick(weights);
+    }
+    var M = yi.length;
     var ids = [], index = {}, members = [];
     for (i = 0; i < M; i++) {
       var key = typeof cluster[i] + ":" + String(cluster[i]);
@@ -133,6 +143,7 @@
       members[index[key]].push(i);
     }
     var N = ids.length, W = sum(weights), sy = 0;
+    if (N < 2) fail("At least 2 clusters are needed for the robust model: with one cluster the robust standard error is not estimable.", "one-cluster");
     for (i = 0; i < M; i++) sy += weights[i] * yi[i];
     var est = sy / W, e = yi.map(function (y) { return y - est; });
     if (!small) {
@@ -202,6 +213,7 @@
     var kA = affirm.filter(Boolean).length;
     var nClusters = {}; cluster.forEach(function (c) { nClusters[typeof c + ":" + c] = 1; });
     var warnings = [];
+    if (modelType === "robust" && Object.keys(nClusters).length < 2) fail("At least 2 clusters are needed for the robust model: with one cluster the robust standard error is not estimable.", "one-cluster");
     if (Object.keys(nClusters).length < k && modelType === "fixed") warnings.push("Clusters are ignored by the fixed-effects model; choose the robust model to allow for them.");
     if ((naive > 0) !== favorPositive) warnings.push("The favoured direction is opposite to the pooled estimate.");
     return { yi: yi, vi: vi, k: k, cluster: cluster, modelType: modelType, alphaSelect: alphaSelect, favorPositive: favorPositive, tails: tails,
@@ -235,6 +247,10 @@
     if (idx.length === 0) return null;
     if (idx.length === 1) return stats(d.yi[idx[0]], Math.sqrt(d.vi[idx[0]]), null, d.ciLevel);
     var y = idx.map(function (r) { return d.yi[r]; }), v = idx.map(function (r) { return d.vi[r]; });
+    if (d.modelType !== "fixed") {
+      var seen = {}, nc = 0; idx.forEach(function (r) { var key = typeof d.cluster[r] + ":" + d.cluster[r]; if (!seen[key]) { seen[key] = 1; nc++; } });
+      if (nc < 2) { d.warnings.push("The worst case is not reported: the nonaffirmative studies form a single cluster, so a robust standard error is not estimable."); return null; }
+    }
     if (d.modelType === "fixed") {
       var sw = 0, swy = 0; v.forEach(function (x, r) { sw += 1 / x; swy += y[r] / x; });
       return stats(swy / sw, Math.sqrt(1 / sw), null, d.ciLevel);
