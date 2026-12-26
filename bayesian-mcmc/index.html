@@ -442,6 +442,9 @@
           chains: chainsN, seed: base, page: { mu: sMu, tau: sTau, pred: sPred, rhatMu: rMu, rhatTau: rTau, essMu: essMu, essTau: essTau } };
         _lastMCMC = { _schema: "bayesian-mcmc-results-v1", k: rows.length, chains: chainsN,
           iter: iter, burn: burn,
+          // The prior and the seed belong to the result: the report's Methods text names the default prior "unless changed below".
+          tau_prior: ({ halfnormal: "half-normal(0, scale)", halfcauchy: "half-Cauchy(0, scale)", uniform: "uniform(0, scale)" })[priorType],
+          tau_prior_scale: tauPrior, seed: base,
           mu_mean: sMu.mean, mu_sd: sMu.sd, mu_cri_lo: sMu.lo, mu_cri_hi: sMu.hi,
           tau_mean: sTau.mean, tau_cri_lo: sTau.lo, tau_cri_hi: sTau.hi,
           pred_lo: sPred.lo, pred_hi: sPred.hi,
