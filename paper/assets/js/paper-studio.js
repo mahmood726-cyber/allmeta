@@ -74,6 +74,24 @@
     });
   }
 
+  // Working copy only: with several pooled outcomes waiting, say which one the paper's numbers are
+  // from and let the writer change it.
+  function resultSourceNote() {
+    var RM = window.RapidMeta, f = RM && RM.state && RM.state.results && RM.state.results.from;
+    if (!f || f.labels.length < 2 || !RM.chooseOutcome) return "";
+    return '<p class="section-help no-clean-pdf" id="resultSource"><label>' + f.labels.length +
+      ' results were sent to this paper. Its numbers are from <select id="resultSourcePick">' +
+      f.labels.map(function (l) { return '<option value="' + escAttr(l) + '"' + (l === f.label ? " selected" : "") + '>' + (esc(l) || "(no name)") + '</option>'; }).join("") +
+      '</select>, which should be your primary outcome.</label></p>';
+  }
+  document.addEventListener("change", function (ev) {
+    if (!ev.target || ev.target.id !== "resultSourcePick") return;
+    window.RapidMeta.chooseOutcome(ev.target.value);
+    PS.loadRapidMetaData();
+    PS.render();
+    PS.save();
+  });
+
   /* ---------------- autofill from RapidMeta ---------------- */
   PS.loadRapidMetaData = function () {
     try {
@@ -694,6 +712,7 @@
     html += helper("The “pooled estimate” (or “combined result”) is the single result you get after combining all the studies together. " + learnChip("pooling"));
     html += '<p><strong>Evidence base.</strong> ' + auto("analysis.kStudies") + ' studies · ' + auto("analysis.totalParticipants") + ' participants · ' + esc(a.model) + ' meta-analysis</p>';
     html += '<p><strong>Primary result.</strong> ' + esc(emEst) + ', ' + ciTxt + ' ' + learnChip("confidence_interval") + '</p>';
+    html += resultSourceNote();
     html += '<p><strong>Heterogeneity.</strong> I² = ' + auto("analysis.i2") + '%' + (a.tau2 ? ' · τ² = ' + esc(a.tau2) : '') + ' ' + learnChip("heterogeneity") + '</p>';
     html += '<p><strong>Certainty.</strong> ' + auto("analysis.certainty", "(complete from GRADE)") + ' ' + learnChip("grade") + '</p>';
     html += '</div>';
