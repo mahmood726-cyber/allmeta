@@ -187,3 +187,29 @@ test('default bias map shifts nothing (only a map given by the user shifts); row
   const base = [{ study: 'a', time: 't', outcome: 'o', yi: 0.1, vi: 0.1 }, { study: 'b', time: 't', outcome: 'o', yi: 0.3, vi: 0.2 }, { study: 'c', time: 't', outcome: 'o', yi: 0.2, vi: 0 }];
   for (const fn of ['fit', 'fitOutcomeVar']) { const g = E[fn](base.slice(0, 2).concat([{ ...base[2], vi: 0 }]).slice(0, 3).filter((_, i) => i !== 1)); assert.equal(g.ok, false); assert.match(g.error, /need ≥ 2 valid rows/, fn); }
 });
+
+// ---- added after an independent second check (26 Dec 2026): small, rounded data sets on which changes that no data set above noticed do alter a result ----
+const small = a => a.map(([s, o, t, yi, vi]) => ({ study: 's' + s, outcome: 'o' + o, time: 't' + t, yi, vi }));
+test('information matrix with an entry of exactly 1: the inverse still eliminates it (3 rows, 2 outcomes, 2 periods)', () => {
+  const rows = small([[0, 0, 0, -3, 1], [0, 0, 1, 0, 0.05], [0, 1, 1, 1, 0.25]]);
+  for (const [fn, kind] of [['fit', 'fit'], ['fitOutcomeVar', 'ov']]) { const f = E[fn](rows); assert.equal(f.ok, true, fn); scoreProperty(rows, f, kind, fn); }
+});
+
+test('identical effects: a result with variance 0, not a refusal', () => {
+  const f = E.fitOutcomeVar(small([[0, 0, 0, 0.9, 0.5], [1, 0, 0, 0.9, 0.1]]));
+  assert.equal(f.ok, true); assert.ok(near(f.mu.o0.estimate, 0.9, 1e-12) && near(f.mu.o0.se, Math.sqrt(1 / 12), 1e-12)); assert.equal(f.tau2_by_outcome.o0.tau2, 0);
+});
+
+test('two maxima in one outcome (variance 0 and a large variance): the higher one is found, between the right grid neighbours', () => {
+  const rows = small([[0, 0, 0, 5.6, 9.8], [1, 0, 0, -9.2, 6.8], [2, 0, 0, -1.4, 14.6], [3, 0, 0, -1.5, 0.33]]), D = design(rows), y = rows.map(r => r.yi), blocks = rows.map((_, i) => [i]);
+  const f = E.fitOutcomeVar(rows), t = f.tau2_by_outcome.o0.tau2, ll = x => profile(rows, D, y, blocks, () => x).ll;
+  assert.ok(ll(0) > ll(1e-3), 'variance 0 is a local maximum'); assert.ok(t > 1 && ll(t) > ll(0) + 0.5, `tau2 ${t}`);
+  for (let g = -60; g <= 30; g++) assert.ok(ll(10 ** (g / 10)) <= ll(t) + 1e-10, `tau2 ${10 ** (g / 10)} is better than ${t}`);
+  scoreProperty(rows, f, 'ov', 'two maxima');
+});
+
+test('few rows with very unequal variances: the first iteration does not end in "cannot be separated"', () => {
+  for (const [tag, d] of [['4 rows', [[0, 0, 0, 2, 0.05], [0, 1, 1, -1, 0.1], [1, 0, 0, 3, 1], [1, 0, 1, 1, 0.2]]], ['6 rows', [[0, 0, 0, -2, 0.2], [0, 0, 1, 0, 0.1], [0, 1, 0, 2, 0.05], [1, 0, 0, -3, 0.5], [1, 0, 1, -3, 0.5], [1, 1, 1, -3, 0.04]]]]) {
+    const rows = small(d), f = E.fit(rows); assert.equal(f.ok, true, tag); scoreProperty(rows, f, 'fit', tag);
+  }
+});

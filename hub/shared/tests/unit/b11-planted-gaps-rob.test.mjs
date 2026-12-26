@@ -256,3 +256,15 @@ test('default snapshot grid: one step is exactly intervalDays * 24 * 3600 * 1000
   assert.equal(g.length, 7305); g.forEach((d, i) => { if (i % 500 === 0 || i > 7300) assert.equal(d, new Date(t0 + i * 864e5).toISOString().slice(0, 10)); });
   assert.equal(M.defaultSnapshots(rows).length, Math.floor((Date.UTC(2019, 11, 31) - t0) / (90 * 864e5)) + 1 + (((Date.UTC(2019, 11, 31) - t0) % (90 * 864e5)) ? 1 : 0));
 });
+
+// ---- added after an independent second check (26 Dec 2026): ties that a user can reach by typing the value ----
+test('a null value equal to the upper limit does not count as excluded in the tipping search either', () => {
+  const rows = makeRows(21, 9, -0.3), hi = M.biasSensitivity(rows, LATE).table[2].ci_hi;
+  assert.equal(M.biasSensitivity(rows, LATE, { null: hi }).tipping.from, false);
+});
+
+test('a z exactly on the fixed-sample line or on the sequential boundary counts as reached', () => {
+  const at = z => M.sequentialOverlay([{ date: 'a', mu: z, se: 1 }], { requiredInfo: 2 }).looks[0];
+  assert.equal(at(SM._qnorm(0.975)).fixed_sample_significant, true);
+  assert.equal(at(at(1).boundary).crossed, true);
+});
