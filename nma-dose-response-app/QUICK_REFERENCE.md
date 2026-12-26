@@ -69,24 +69,24 @@ ses = [0.1, 0.15, 0.12, 0.11, 0.13]
 |----------|---------|
 | I-squared | `max(0, (Q - df) / Q) * 100` |
 | tau-squared (DL) | `max(0, (Q - (k-1)) / C)` |
-| Prediction PI | `effect +/- t(k-2) * sqrt(se^2 + tau2)` |
-| HKSJ CI | Uses t(k-1) instead of z |
 
 ---
 
-## Features (25 total)
+## Features
 
-**Meta-Analysis**: DL, REML, Fixed Effects, HKSJ, Prediction Intervals
+**Meta-Analysis**: DL, REML, Paule-Mandel, Sidik-Jonkman, Empirical Bayes, Fixed Effects
 
-**Publication Bias**: Egger, Begg, Peters, Trim-Fill, PET-PEESE, Selection Models, Contour Funnel
+**Publication Bias** (one effect per study): P-curve, Orwin fail-safe N
 
-**Sensitivity**: Leave-One-Out, Influence Diagnostics, Cumulative MA
+**Sensitivity** (one effect per study): Leave-One-Out, Influence Diagnostics, Cumulative MA
 
-**NMA**: Component NMA, Transitivity, SUCRA, P-score
+**NMA**: SUCRA, P(best), network graph
 
-**Dose-Response**: Linear, Emax, Quadratic, Gaussian Process
+**Dose-Response**: Emax, Hill, Log-linear, Restricted cubic spline, Fractional polynomial
 
 **Export**: CSV, PNG, JSON
+
+**Switched off on the page**: HKSJ, prediction intervals, Begg, Peters, trim-and-fill, PET-PEESE, selection models, contour funnel, z-curve, component NMA, transitivity, Gaussian process. The README has the full list.
 
 ---
 
