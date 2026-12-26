@@ -689,6 +689,11 @@ class HTAApp {
         }
 
 
+        if (!Object.keys(this.project.strategies || {}).length) {
+            this.showToast('The project has no strategies, so there is nothing to run. Add at least one under "strategies".', 'error');
+            return;
+        }
+
         this.showLoading('Running model...');
         this.log(`Starting deterministic simulation for ${modelType}...`);
 
@@ -756,29 +761,30 @@ class HTAApp {
         const r = this.results;
         if (!r) return;
 
-        // Get first non-comparator strategy and comparator
-        const strategies = this.project.strategies || {};
-        let intId = null, compId = null;
-
-        for (const [id, strat] of Object.entries(strategies)) {
-            if (strat.is_comparator) compId = id;
-            else if (!intId) intId = id;
-        }
-
-        if (!intId) intId = Object.keys(r.strategies)[0];
-        if (!compId) compId = Object.keys(r.strategies)[1] || intId;
+        // The cards show the comparison the engine made (the ICER below them): its first strategy against its
+        // comparator. Without a comparator, the first two strategies; with one strategy, no comparator figures.
+        const ids = Object.keys(r.strategies);
+        const compared = r.incremental?.comparisons?.[0];
+        const intId = compared?.strategy ?? ids[0];
+        const compId = (compared && r.incremental.comparator) ?? ids.find(id => id !== intId);
 
         const intResults = r.strategies[intId];
         const compResults = r.strategies[compId];
 
         // Display base case results
         document.getElementById('result-costs-int').textContent = `${this.currencyCode()} ${Math.round(intResults?.total_costs || 0).toLocaleString()}`;
-        document.getElementById('result-costs-comp').textContent = `${this.currencyCode()} ${Math.round(compResults?.total_costs || 0).toLocaleString()}`;
+        document.getElementById('result-costs-comp').textContent = compResults ? `${this.currencyCode()} ${Math.round(compResults.total_costs || 0).toLocaleString()}` : '-';
         document.getElementById('result-qalys-int').textContent = (intResults?.total_qalys || 0).toFixed(3);
-        document.getElementById('result-qalys-comp').textContent = (compResults?.total_qalys || 0).toFixed(3);
+        document.getElementById('result-qalys-comp').textContent = compResults ? (compResults.total_qalys || 0).toFixed(3) : '-';
 
         // ICER quadrant and decision (the ICER cell below stays a bare number for the R check)
         this.showIcerQuadrant('result-icer-quadrant', r.incremental?.comparisons?.[0], r.primary_wtp, 'result-icer-unit');
+        if (!compared) {
+            const note = document.getElementById('result-icer-quadrant');
+            if (note) note.textContent = compResults
+                ? 'No ICER: no strategy is marked as the comparator (is_comparator).'
+                : 'No ICER: the project has one strategy, so there is nothing to compare it with.';
+        }
 
         // ICER
         if (r.incremental && r.incremental.comparisons.length > 0) {
