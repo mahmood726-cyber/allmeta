@@ -1250,13 +1250,32 @@ class AdvancedPublicationBias {
         const averagedTau = modelResults.reduce((sum, r, i) =>
             sum + posteriorModelProbs[i] * (r.tau ?? 0), 0);
 
-        // Posterior probability of H1 (effect exists)
-        const probH1 = models.reduce((sum, m, i) =>
-            sum + (m.effectNull ? 0 : posteriorModelProbs[i]), 0);
-
-        // Posterior probability of publication bias
-        const probPB = models.reduce((sum, m, i) =>
-            sum + (m.selectionModel !== 'none' ? posteriorModelProbs[i] : 0), 0);
+        // Weights of the two sides of each question, each summed on the log scale. The ratio was
+        // probH1 / (1 - probH1): below a weight of about 1e-13 the subtraction has no digits left, so the ratio
+        // was wrong, then 2^53 - 1, then Infinity (shown as N/A, exported as null).
+        const logSum = (keep) => {
+            const ls = logMLs.filter((_, i) => keep(models[i]));
+            if (!ls.length) return -Infinity;
+            const m = Math.max(...ls);
+            return m + Math.log(ls.reduce((a, l) => a + Math.exp(l - m), 0));
+        };
+        const logAll = logSum(() => true);
+        const logH1 = logSum(m => !m.effectNull), logH0 = logSum(m => m.effectNull);
+        const logPB = logSum(m => m.selectionModel !== 'none'), logNoPB = logSum(m => m.selectionModel === 'none');
+        const probH1 = Math.exp(logH1 - logAll), probH0 = Math.exp(logH0 - logAll);
+        const probPB = Math.exp(logPB - logAll), probNoPB = Math.exp(logNoPB - logAll);
+        const logBF = { effect: logH1 - logH0, publicationBias: logPB - logNoPB };
+        // What the page prints. A weight that rounds to 1.000 or 0.000 is given as a bound; a ratio outside
+        // 1e-6..1e6 as a power of ten, from its logarithm (so it is right beyond the range of a double too).
+        const showWeight = (p) => (p > 0.9995 && p < 1) || p === 1 ? '> 0.999' : p < 0.0005 ? '< 0.001' : p.toFixed(3);
+        const showRatio = (lg) => {
+            if (!Number.isFinite(lg)) return lg > 0 ? '> 10^308' : '< 10^-308';
+            if (Math.abs(lg) < Math.log(1e6)) return Math.exp(lg).toFixed(3);
+            const l10 = lg / Math.LN10;
+            let exponent = Math.floor(l10), mantissa = Math.pow(10, l10 - exponent);
+            if (mantissa >= 9.995) { mantissa = 1; exponent += 1; }
+            return `${mantissa.toFixed(2)} × 10^${exponent}`;
+        };
 
         return {
             method: 'robma',
@@ -1266,17 +1285,24 @@ class AdvancedPublicationBias {
             },
             posteriorProbabilities: {
                 H1: probH1,           // Effect exists
-                H0: 1 - probH1,       // No effect
+                H0: probH0,           // No effect
                 publicationBias: probPB,
-                noPublicationBias: 1 - probPB
+                noPublicationBias: probNoPB
             },
             modelWeights: models.map((m, i) => ({
                 model: m.name,
                 weight: posteriorModelProbs[i]
             })),
             bayesFactor: {
-                effect: probH1 / (1 - probH1),
-                publicationBias: probPB / (1 - probPB)
+                effect: Math.exp(logBF.effect),
+                publicationBias: Math.exp(logBF.publicationBias)
+            },
+            // natural logarithms of the two ratios: finite when the ratio itself is past the range of a double
+            logBayesFactor: logBF,
+            display: {
+                weightEffect: showWeight(probH1),
+                weightPublicationBias: showWeight(probPB),
+                ratioEffect: showRatio(logBF.effect)
             },
             nStudies: n
         };
