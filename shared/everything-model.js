@@ -56,6 +56,10 @@
     return b * (isFinite(biasScale) ? biasScale : 1);
   }
 
+  // A study, time or outcome label is any value except null, undefined, NaN and "": the code 0 is a level
+  // (a truthiness test dropped period 0, and with it the reference period, without a word).
+  function _hasLabel(v) { return v !== null && v !== undefined && v !== "" && !(typeof v === "number" && isNaN(v)); }
+
   // ---- Marginal (ML) likelihood and GLS covariance ----------------------
   // Integrating delta_i out, study s has y_s ~ N(X_s beta, V_s), V_s = diag(v) + tau2 * J
   // (rows of one study share delta_i). V_s^-1 by Sherman-Morrison. Returns the ML
@@ -162,7 +166,7 @@
 
     var rows = rowsIn.filter(function (r) {
       return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0
-          && r.study && r.outcome && r.time;
+          && _hasLabel(r.study) && _hasLabel(r.outcome) && _hasLabel(r.time);
     });
     if (rows.length < 2) return { ok: false, error: "need ≥ 2 valid rows" };
 
@@ -395,7 +399,7 @@
     var biasMap = opts.biasMap || DEFAULT_BIAS_MAP;
     var biasScale = isFinite(opts.biasScale) ? opts.biasScale : 0;
     var rows = rowsIn.filter(function (r) {
-      return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0 && r.study && r.outcome && r.time;
+      return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0 && _hasLabel(r.study) && _hasLabel(r.outcome) && _hasLabel(r.time);
     });
     if (rows.length < 2) return { ok: false, error: "need ≥ 2 valid rows" };
     var studies = [], times = [], outcomes = [], sIdx = Object.create(null), tIdx = Object.create(null), oIdx = Object.create(null);
