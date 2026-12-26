@@ -150,21 +150,24 @@
       // Boolean skeleton: components joined with AND; within each, alternatives split on "or"/"and"/";" or "/"
       // Split on "or" / ";" / "/" / "," only OUTSIDE parentheses, so "aspirin (ASA, acetylsalicylic acid)"
       // stays one term and the generated query keeps balanced brackets.
-      const splitTerms = s => {
+      // A bracket that is never closed does not hold terms together (paren = false).
+      const splitTerms = (s, paren = true) => {
         const out = []; let depth = 0, cur = "";
         const sep = /^\s*(?:\bor\b|;|\/|,)\s*/i;
         for (let i = 0; i < s.length;) {
           const ch = s[i];
-          if (ch === "(") depth++;
+          if (ch === "(" && paren) depth++;
           else if (ch === ")" && depth > 0) depth--;
           if (depth === 0) {
             const m = sep.exec(s.slice(i));
-            if (m && m[0].trim()) {
+            // "or" must be a word of its own: not the end of "factor", "tumor" or "inhibitor".
+            if (m && m[0].trim() && !(/^or/i.test(m[0]) && /\w$/.test(s.slice(0, i)))) {
               out.push(cur); cur = ""; i += m[0].length; continue;
             }
           }
           cur += ch; i++;
         }
+        if (depth > 0) return splitTerms(s, false);
         out.push(cur);
         return out.map(t => t.trim()).filter(Boolean);
       };

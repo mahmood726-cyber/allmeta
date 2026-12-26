@@ -28,3 +28,14 @@ test('plain comma lists still split', async ({ page }) => {
   const bool = await page.locator('#bool').innerText();
   expect(bool).toContain('(asthma OR COPD)');
 });
+
+test('"or" inside a word does not split it, and an unclosed bracket does not stop splitting', async ({ page }) => {
+  await page.goto(ALM_BASE_URL + '/pico/');
+  await page.fill('#P', 'tumor size or doctor visits');
+  await page.fill('#I', 'factor VIII concentrate, SGLT2 inhibitor');
+  await page.fill('#C', 'aspirin (ASA or warfarin');
+  const bool = await page.locator('#bool').innerText();
+  expect(bool).toContain('("tumor size" OR "doctor visits")');
+  expect(bool).toContain('("factor VIII concentrate" OR "SGLT2 inhibitor")');
+  expect(bool).toContain('OR warfarin');
+});
