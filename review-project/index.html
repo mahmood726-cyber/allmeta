@@ -293,6 +293,7 @@
     </div>
   </div>
 
+  <p id="save-note" role="alert" style="margin:0;padding:0 1rem;color:var(--warn);font-weight:600"></p>
   <nav class="tabs" id="tabnav" role="tablist" aria-label="Review stages"></nav>
 
   <main>
@@ -374,10 +375,23 @@
     var gwamLambda = 0.64; // GWAM integrity ratio λ (published share of evidence); ~0.64 ≈ trial-to-publication linkage rate
 
     function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === "object") return s; } catch (e) {} return null; }
-    function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+    function save() {
+      var note = "";
+      try { localStorage.setItem(KEY, JSON.stringify(state)); }
+      catch (e) { note = "Not saved: this browser's storage is full or blocked. What you captured is lost when this page closes. Sign and download the bundle first."; }
+      document.getElementById("save-note").textContent = note;
+    }
     // Quotes too: esc() output is also placed inside title='...' and class='...'.
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
-    function lsGet(k) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+    function isObj(x) { return !!x && typeof x === "object"; }
+    function lsGet(k) {
+      try {
+        var r = localStorage.getItem(k), o = r ? JSON.parse(r) : null;
+        // One damaged (null) entry must not stop the whole page.
+        ["records", "studies", "outcomes"].forEach(function (list) { if (o && Array.isArray(o[list])) o[list] = o[list].filter(isObj); });
+        return o;
+      } catch (e) { return null; }
+    }
     function fnum(x, d) { return (typeof x === "number" && isFinite(x)) ? (Math.abs(x) >= 1000 ? x.toFixed(0) : x.toPrecision(d || 3)) : "—"; }
 
     // Consensus-included, non-duplicate records (matches the paper bridge's sr-records-v1 logic).
@@ -390,7 +404,7 @@
         return (d1 || d2) === "include";
       });
     }
-    function readStudies() { try { return (window.MaStudies && MaStudies.read && MaStudies.read()) || []; } catch (e) { return []; } }
+    function readStudies() { try { return ((window.MaStudies && MaStudies.read && MaStudies.read()) || []).filter(isObj); } catch (e) { return []; } }
     function readPooled() { try { return (window.MaPooled && MaPooled.read && MaPooled.read()) || []; } catch (e) { return []; } }
 
     // ---- RoB: read the RoB app's own state (key rob-assess-v1) and reproduce
@@ -1322,7 +1336,10 @@
         var r = orFrom2x2(t);
         return { label: t.label + (t.year ? " " + t.year : ""), est: r.est, se: r.se, group: t.group || null, year: t.year || null };
       });
-      try { if (window.MaStudies && MaStudies.write) MaStudies.write(studies); } catch (e) {}
+      if (!MaStudies.write(studies)) {
+        Toast.show("Not loaded: this browser's storage is full or blocked.", "error");
+        return;
+      }
       // Pool (RE-DL) onto the canonical bus so the synthesis cross-reference + funnel populate too.
       try {
         if (window.AlmMaCore && AlmMaCore.pool && window.MaPooled && MaPooled.fromEstSE && studies.length >= 2) {
@@ -1443,7 +1460,7 @@
       // fall back to the first stage if the id is missing or points to no panel
       // (e.g. a stale activeTab persisted from an older build).
       if (!id || !document.querySelector(".stage-panel[data-tab='" + id + "']")) id = "protocol";
-      state.activeTab = id; save();
+      if (state.activeTab !== id) { state.activeTab = id; save(); }   // no save on a plain re-render: two open tabs would answer each other for ever
       document.querySelectorAll(".stage-panel").forEach(function (p) {
         p.classList.toggle("active", p.getAttribute("data-tab") === id);
       });
@@ -1457,11 +1474,13 @@
     }
 
     function captureLive(id) {
+      refreshLive();   // capture what the workspace holds now, not what it held when the page opened
       var live = liveCache[id];
       if (!live || live.readyOnly || live.value == null) return;
       state.outputs[id] = live.value; save(); renderStages(); renderNav(); switchTab(state.activeTab, true);
     }
     function captureAllLive() {
+      refreshLive();
       var n = 0;
       STAGES.forEach(function (st) {
         var live = liveCache[st.id];
@@ -1586,6 +1605,19 @@
       var ni = e.key === "ArrowRight" ? Math.min(order.length - 1, i + 1) : Math.max(0, i - 1);
       switchTab(order[ni]); var btn = document.getElementById("tab-btn-" + order[ni]); if (btn) btn.focus();
       e.preventDefault();
+    });
+
+    // The stage tools open in other tabs, and this page can be open twice: follow what they save, so a
+    // capture here is current and a save here does not wipe what the other tab captured.
+    var followTimer = null;
+    window.addEventListener("storage", function (e) {
+      if (e.key === KEY) {
+        var saved = normalizeState(load());
+        state.outputs = saved.outputs; state.title = saved.title;
+        document.getElementById("proj-title").value = state.title;
+      }
+      clearTimeout(followTimer);
+      followTimer = setTimeout(function () { refreshLive(); renderNav(); renderStages(); }, 100);
     });
 
     if (window.TruthCertUI) TruthCertUI.attachSettingsButton({ btn: "#btn-key" });
