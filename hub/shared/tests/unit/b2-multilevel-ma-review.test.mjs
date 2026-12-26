@@ -238,10 +238,10 @@ test('Codex #763 r11: a tab inside a comma row\'s label keeps the comma reading;
   assert.deepEqual(fields(h, '1\t0,25\t0,10'), [['1', 0.25, 0.1, '']]);
   assert.deepEqual(plusRows('A, 0.2, 0.1, visit\t0.9\t0.05\nB, 0.3, 0.1\nB, 0.4, 0.1').rows.map(r => [r.cluster, r.y]), [['A', 0.2], ['B', 0.3], ['B', 0.4]]);
 });
-test('#763 r12: five whole numbers are read as main reads them, with a warning (a numeric label and a decimal comma look alike)', () => {
+test('#763 r12: five whole numbers are read, with a warning, unless they can only be decimal commas', () => {
   const h = harness(CASES.default_example);
   h.run('1, 0,35, 0,12\n' + CASES.default_example);
-  assert.match(h.els.get('parse-msg').textContent, /line 1: read as effect 0, SE 35, label "0, 12"; if a decimal comma was meant/);
+  assert.match(h.els.get('parse-msg').textContent, /line 1: 5 columns: numbers split at a decimal comma \(effect 0, SE 35, then "0, 12"\)/);
   for (const row of ['A, 1, 2, 2020, 3', 'Study A, 1, 2, 3, 4', 'Study A, 1, 2, -3, 4'])
     assert.deepEqual(fields(h, row).map(r => r.slice(1, 3)), [[1, 2]], row);
   assert.deepEqual(plusRows('A, 1, 2, 2020, 3\nB, 0.3, 0.1\nB, 0.4, 0.1').rows.map(r => [r.cluster, r.y]), [['A', 1], ['B', 0.3], ['B', 0.4]]);

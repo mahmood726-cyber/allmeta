@@ -152,10 +152,17 @@
     // decimal comma is allowed: "1; 0,25; 0,10"). A comma row that MAY hold a decimal comma (an integer
     // effect followed by a numeric fourth field, or an integer SE followed by a digits-only fourth field)
     // is read as main reads it, with a warning on the line: a numeric label ("A, 1, 0.1, 2020") is
-    // legitimate, and the two cannot be told apart (parser rule, Codex round 2 of #763). Every refused
+    // legitimate, and the two cannot be told apart (parser rule, Codex round 2 of #763). It is refused only when
+    // the row cannot be anything else, see decimalComma below. Every refused
     // line is reported by number, never dropped silently.
     var STRICT_NUM = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
     function strictNum(s) { return STRICT_NUM.test(s) ? Number(s) : NaN; }
+    // Certainly split at a decimal comma: the "SE" is 0 or starts with 0 ("0,05" gives SE "05"), or a second number "0,12"
+    // follows it ("1, 0,35, 0,12" gives effect 0, SE 35, then 0 and 12). A year or another numeric label does neither.
+    function decimalComma(p) {
+      var digits = function (x) { return /^\d+$/.test(x || ''); };
+      return digits(p[2]) && digits(p[3]) && (Number(p[2]) === 0 || (/^[-+]?\d+$/.test(p[1]) && (p[2][0] === '0' || (p[3] === '0' && digits(p[4])))));
+    }
     // Separator (Codex/agy rounds 11 and 12 of #763): tab, "," and ";" are all read, and ";" and tab fields may use
     // a decimal comma. A line reads under a separator when that gives a label, a numeric effect and a numeric SE.
     //  - One reading: that one, unless the other rows all use a separator under which this line has 3 or more
@@ -206,6 +213,8 @@
         if (parts.length < 3) why = 'needs at least 3 columns (study, effect, SE)';
         else if (!study) why = 'no study label';
         else if (!Number.isFinite(te)) why = 'effect is not a number';
+        else if (!semi && decimalComma(parts)) why = parts.length + ' columns: numbers split at a decimal comma (effect ' + parts[1] +
+          ', SE ' + parts[2] + ', then "' + parts.slice(3).join(', ') + '"); use "." for decimals or separate the fields with ";"';
         else if (!Number.isFinite(se) || se <= 0) why = 'SE is not a positive number';
         if (why) { refused.push({ line: i + 1, why: why }); return; }
         if (sp.other)
