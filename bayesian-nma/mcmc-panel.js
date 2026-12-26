@@ -88,14 +88,33 @@
     return { kind: kind, rows: rows, errors: errors, studies: order, treatments: trts };
   }
   function toData(parsed) { return parsed.kind === "contrast" ? { ab: [], re: parsed.rows } : { ab: parsed.rows, re: [] }; }
-  // the page's own contrast lines "A, B, effect, SE" (effect of A against B) as two-arm contrast studies
-  function fromPageContrasts(text) {
-    var out = [], n = 0;
-    String(text || "").split(/\r?\n/).forEach(function (l) {
-      var p = l.split(",").map(function (x) { return x.trim(); }), te = parseFloat(p[2]), se = parseFloat(p[3]);
-      if (!p[0] || !p[1] || !isFinite(te) || !(se > 0)) return;
-      n++; out.push("row" + n + ", " + p[1] + ", NA, NA", "row" + n + ", " + p[0] + ", " + te + ", " + se);
-    });
+  // the page's own contrast lines "A, B, effect, SE" (effect of A against B) as two-arm contrast studies.
+  // pageParse is the quick analysis's own parser (window.__almBNMAParse): the lines are read exactly as that analysis
+  // reads them, and if it refuses any line nothing is copied (the error names the line). Standing alone (no page),
+  // the same rule is applied here: four fields, two different names, two whole decimal numbers, SE above 0.
+  // It used to read each line with parseFloat and skip what it could not read, so "A, B, -0,32, 0,08" was copied as
+  // effect 0 with SE 32, "-0.32x" as -0.32, and unreadable lines vanished: the MCMC panel analysed other data than
+  // the box above shows.
+  function fromPageContrasts(text, pageParse) {
+    pageParse = pageParse || global.__almBNMAParse;
+    var rows = [], NUM = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+    if (typeof pageParse === "function") {
+      var parsed = pageParse(String(text == null ? "" : text));
+      if (parsed.errors && parsed.errors.length) throw new Error("line " + parsed.errors[0].line + ": " + parsed.errors[0].reason + (parsed.errors.length > 1 ? " (and " + (parsed.errors.length - 1) + " more)" : ""));
+      rows = parsed.rows;
+    } else {
+      var first = true;
+      String(text == null ? "" : text).split(/\r?\n/).forEach(function (l, i) {
+        var t = l.trim(); if (!t || t.charAt(0) === "#") return;
+        var p = t.split(",").map(function (x) { return x.trim(); }), header = first && p.length === 4 && !/\d/.test(p[2]) && !/\d/.test(p[3]) && /^[A-Za-z]/.test(p[2]) && /^[A-Za-z]/.test(p[3]) && !/^[+-]?inf/i.test(p[2]) && !/^(na|nan)$/i.test(p[2]);
+        first = false; if (header) return;
+        if (p.length !== 4 || !p[0] || !p[1] || p[0] === p[1] || !NUM.test(p[2]) || !NUM.test(p[3]) || !isFinite(Number(p[2])) || !(Number(p[3]) > 0) || !isFinite(Number(p[3])))
+          throw new Error("line " + (i + 1) + ": expected treatmentA, treatmentB, effect, SE with two different treatments, whole decimal numbers and an SE above 0");
+        rows.push({ A: p[0], B: p[1], te: Number(p[2]), se: Number(p[3]) });
+      });
+    }
+    var out = [];
+    rows.forEach(function (r, k) { out.push("row" + (k + 1) + ", " + r.B + ", NA, NA", "row" + (k + 1) + ", " + r.A + ", " + r.te + ", " + r.se); });
     return out.join("\n");
   }
 
@@ -294,7 +313,9 @@
     $("mc-stop").addEventListener("click", function () { clear("Stopped. Nothing is shown from an unfinished run."); });
     $("mc-load").addEventListener("click", function () { var ex = api.EXAMPLES[$("mc-example").value]; if (!ex) return; $("mc-kind").value = ex.kind; $("mc-data").value = ex.text; $("mc-direction").value = ex.direction; cols(); $("mc-ref").value = ""; refOptions(); clear("Example loaded: " + ex.label + ". Run the MCMC."); });
     $("mc-from-page").addEventListener("click", function () {
-      var src = doc.getElementById("src"), text = fromPageContrasts(src ? src.value : "");
+      var src = doc.getElementById("src"), text;
+      try { text = fromPageContrasts(src ? src.value : ""); }
+      catch (e) { clear("Not copied: the box above has a line that cannot be read exactly (" + e.message + "). Correct it there first; nothing was copied."); return; }
       if (!text) { clear("No contrasts found in the box above."); return; }
       $("mc-kind").value = "contrast"; $("mc-data").value = text; cols(); refOptions();
       var pref = doc.getElementById("ref"), pd = doc.getElementById("direction");

@@ -1,0 +1,13 @@
+{
+ "app": "median-to-mean",
+ "file": "median-to-mean-conv-fivenum-check.R",
+ "via": "download",
+ "button": "Download R check script (metafor)",
+ "sha256": "b9f12d5444682d7bb2ad555586e79fb48ffc0a6b8322adfcf5bdb3542b414fa4",
+ "seconds": 1.3,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "MATCH: 3 studies agree with metafor 5.2.1 conv.fivenum\r\n",
+ "stderr": "Warning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}

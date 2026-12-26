@@ -1,0 +1,102 @@
+{
+ "app": "rare-events-glmm",
+ "file": "rare-events-glmm-r-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "ccbfd0bbf80717e0419e058ab879807856fe389dfe27813ea83582fa3f4f1a21",
+ "seconds": 1.8,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "OR (GLMM)",
+   "page": 0.29053979,
+   "r": 0.29053979,
+   "diff": 8.73e-12,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "95% CI lower",
+   "page": 0.1380307,
+   "r": 0.1380307,
+   "diff": 8.78e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "95% CI upper",
+   "page": 0.61155503,
+   "r": 0.61155503,
+   "diff": 3.52e-10,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "log-OR",
+   "page": -1.2360148,
+   "r": -1.2360148,
+   "diff": 3e-11,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "tau^2",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "k studies (model)",
+   "page": 8,
+   "r": 8,
+   "diff": 0,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "label": "0-event studies",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "label": "IV OR",
+   "page": 0.33248366,
+   "r": 0.33248366,
+   "diff": 2.78e-16,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "IV 95% CI lower",
+   "page": 0.16450646,
+   "r": 0.16450646,
+   "diff": 2.22e-16,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "IV 95% CI upper",
+   "page": 0.67198201,
+   "r": 0.67198201,
+   "diff": 4.44e-16,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "IV tau^2",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": 0.00005,
+   "pass": true
+  }
+ ],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 \r\n\r\nRandom-Effects Model (k = 8; tau^2 estimator: ML)\r\nModel Type: Unconditional Model with Fixed Study Effects\r\n\r\ntau^2 (estimated amount of total heterogeneity): 0\r\ntau (square root of estimated tau^2 value):      0\r\nI^2 (total heterogeneity / total variability):   0.00%\r\nH^2 (total variability / sampling variability):  1.00\r\n\r\nTests for Heterogeneity:\r\nWld(df = 7) = 0.2036, p-val = 1.0000\r\nLRT(df = 7) = 3.5595, p-val = 0.8289\r\n\r\nModel Results:\r\n\r\nestimate      se     zval    pval    ci.lb    ci.ub     \r\n -1.2360  0.3797  -3.2550  0.0011  -1.9803  -0.4918  ** \r\n\r\n---\r\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\r\n\r\n\r\n---- R vs page: GLMM (UM.FS) ----\r\nOR (GLMM)                R = 0.29053979     page = 0.29053979     |diff| = 8.73e-12   tol = 5e-04    ok\r\n95% CI lower             R = 0.1380307      page = 0.1380307      |diff| = 8.78e-11   tol = 5e-04    ok\r\n95% CI upper             R = 0.61155503     page = 0.61155503     |diff| = 3.52e-10   tol = 5e-04    ok\r\nlog-OR                   R = -1.2360148     page = -1.2360148     |diff| = 3e-11      tol = 5e-05    ok\r\ntau^2                    R =         0      page =         0      |diff| =    0       tol = 5e-05    ok\r\nk studies (model)        R =         8      page =         8      |diff| =    0       tol = 0.5      ok\r\n0-event studies          R =         3      page =         3      |diff| =    0       tol = 0.5      ok\r\n---- R vs page: IV pool + 0.5 CC (DL) ----\r\nIV OR                    R = 0.33248366     page = 0.33248366     |diff| = 2.78e-16   tol = 5e-04    ok\r\nIV 95% CI lower          R = 0.16450646     page = 0.16450646     |diff| = 2.22e-16   tol = 5e-04    ok\r\nIV 95% CI upper          R = 0.67198201     page = 0.67198201     |diff| = 4.44e-16   tol = 5e-04    ok\r\nIV tau^2                 R =         0      page =         0      |diff| =    0       tol = 5e-05    ok\r\nMATCH 11/11\r\n",
+ "stderr": "Warning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\nWarning message:\r\nIn optwrap(optimizer, devfun, start, lower = lower, upper = upper,  :\r\n  convergence code 3 from bobyqa: bobyqa -- a trust region step failed to reduce q\r\n"
+}
