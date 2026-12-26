@@ -1596,11 +1596,16 @@ const BeyondR40 = {
 
 
 
+        const arms = typeof ipdResolveBinaryArmMapping === 'function' ? ipdResolveBinaryArmMapping(ipdData, treatmentVar) : { error: 'Need treatment coded 0/1 or Control/Treatment' };
         const cleaned = ipdData.map(function(r) {
 
             const y = toNum(r[outcomeVar]);
 
-            const t = asBin(r[treatmentVar]);
+            let t = asBin(r[treatmentVar]);
+            if (t === null && !arms.error) { // words that Run Analysis reads (usual care, sham, a drug name against placebo)
+                const token = ipdNormalizeArmToken(r[treatmentVar]);
+                t = token && token === arms.treatmentToken ? 1 : token && token === arms.controlToken ? 0 : null;
+            }
 
             const c = toNum(r[covariateVar]);
 
@@ -1626,7 +1631,7 @@ const BeyondR40 = {
 
         const studyIds = Object.keys(byStudy);
 
-        if (studyIds.length < 2) return { error: "Need at least 2 studies with complete data" };
+        if (studyIds.length < 2) return { error: arms.error || "Need at least 2 studies with complete data" };
 
 
 

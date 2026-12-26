@@ -45,7 +45,7 @@ test('the verdict rests on a test of the difference', () => {
 
 test('arms that cannot be read give a message, not "no ecological bias"', () => {
   const e = call(`BeyondR40.ecologicalBiasDecomp(__d, 'y', 'arm', 'age', 'study')`, rows.map(r => ({ ...r, arm: r.arm01 ? 'X' : 'Y' })));
-  assert.ok(e.error);
+  assert.match(e.error, /ambiguous/);
 });
 
 test('patients with a blank covariate, outcome or arm are left out, not read as 0', () => {
@@ -65,4 +65,11 @@ test('with few trials the test allows for the uncertain across-trial SE', () => 
   // R: confint(lm(difference ~ mean age, weights = n)); t with 1 degree of freedom
   near(e.acrossStudyEffect.ci.lower, -4.5237091, 'across lower');
   near(e.acrossStudyEffect.ci.upper, 4.6028881, 'across upper');
+});
+
+test('arm labels that Run Analysis reads are read here too', () => {
+  for (const [control, treated] of [['Usual care', 'Drug X'], ['Control', 'Intervention'], ['Placebo', 'Aspirin'], ['Sham', 'Device']]) {
+    const e = call(`BeyondR40.ecologicalBiasDecomp(__d, 'y', 'arm', 'age', 'study')`, rows.map(r => ({ ...r, arm: r.arm01 ? treated : control })));
+    near(e.withinStudyEffect?.estimate, R.within, `${control} / ${treated}`);
+  }
 });
