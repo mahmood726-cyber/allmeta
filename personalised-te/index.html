@@ -186,6 +186,10 @@ S2, biomarker+, -0.70, 0.028</textarea>
     }
     document.getElementById("btn-run").addEventListener("click", run);
     document.getElementById("f-predict").addEventListener("input", run);
+    // After an edit of the rows the shown and exported fit describes the earlier rows: withdraw it.
+    document.getElementById("src").addEventListener("input", function () {
+      if (window.__almLastPersonalised && window.__almLastPersonalised()) refuse("The rows were edited: press Fit + predict.");
+    });
     run();
   })();
   </script>
