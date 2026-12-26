@@ -39,6 +39,24 @@
     smooth: function (p) { return Math.exp(-4 * Math.pow(p, 1.5)); }
   };
 
+  /* The paper's w_B(beta), w_C(gamma) and w_D(beta, gamma) with any parameter values, given log p so that nothing
+   * underflows. Returned as 1 - w, the chance of not being reported. omega = w_D at p = alpha (0.5 in the paper). */
+  var LOG_ALPHA = Math.log(ALPHA);
+  function notReported(sel) {
+    var b = sel.beta, g = sel.gamma, om = sel.omega === undefined ? 0.5 : sel.omega;
+    need(sel.type === "B" || sel.type === "C" || sel.type === "D", "unknown reporting assumption");
+    if (sel.type !== "C") need(typeof b === "number" && b >= 0 && isFinite(b), "beta must be zero or more");
+    if (sel.type !== "B") need(typeof g === "number" && g >= 0 && isFinite(g), "gamma must be zero or more");
+    if (sel.type === "B") { need(b > 0, "beta must be above zero: at zero every result is reported and none could be missing"); om = 1; }
+    if (sel.type === "C") om = 0;
+    need(om >= 0 && om <= 1, "omega must be between 0 and 1");
+    return function (logp) {
+      var d = logp - LOG_ALPHA;
+      if (d <= 0) return om === 1 ? 0 : (1 - om) * (g === 0 ? 1 : Math.exp(g * d));
+      return om === 0 ? 1 : 1 - om * Math.exp(-b * d);
+    };
+  }
+
   function gauss(n) {
     var x = [], w = [], i, j, z, p0, p1, p2, d;
     for (i = 0; i < n; i++) {
@@ -53,16 +71,19 @@
    * constant to double precision and the remaining tail is a normal probability. */
   var TABLE = {};
   function table(sel) {
-    if (TABLE[sel]) return TABLE[sel];
-    var g = gauss(10), z = [], q = [], cuts = [-8, ZA, 8.5], a, b, m, i, j, h, u;
+    var custom = typeof sel === "object", key = custom ? [sel.type, sel.beta, sel.gamma, sel.omega].join() : sel;
+    if (TABLE[key]) return TABLE[key];
+    // With a small gamma 1 - w fades slowly for very significant results, so those tables reach further right.
+    var miss = custom ? notReported(sel) : function (logp) { return 1 - W[sel](Math.exp(logp)); };
+    var g = gauss(10), z = [], q = [], cuts = [-8, ZA, custom ? 30 : 8.5], a, b, m, i, j, h, u;
     for (i = 0; i < 2; i++) for (m = Math.ceil(cuts[i + 1] - cuts[i]), h = (cuts[i + 1] - cuts[i]) / m, j = 0; j < m; j++) {
       a = cuts[i] + j * h; b = a + h;
       for (u = 0; u < 10; u++) {
-        var x = (a + b) / 2 + h / 2 * g.x[u], v = 1 - W[sel](Math.exp(logPhi(-x)));
+        var x = (a + b) / 2 + h / 2 * g.x[u], v = miss(logPhi(-x));
         if (v > 0) { z.push(x); q.push(v * h / 2 * g.w[u]); }
       }
     }
-    return (TABLE[sel] = { z: z, q: q, left: 1 - W[sel](1) });
+    return (TABLE[key] = { z: z, q: q, left: miss(0), right: custom && sel.type !== "B" && sel.gamma === 0 ? miss(-1e9) : 0, end: cuts[2] });
   }
 
   function logUnreported(mu, tau2, su, sel) {
@@ -73,6 +94,7 @@
       sum = 0;
       for (j = 0; j < t.z.length; j++) { r = (su[i] * t.z[j] - mu) / sd; sum += t.q[j] * Math.exp(-0.5 * r * r); }
       sum = sum * su[i] / sd * Math.exp(-LOG_SQRT_2PI) + t.left * Math.exp(logPhi((-8 * su[i] - mu) / sd));
+      if (t.right) sum += t.right * Math.exp(logPhi((mu - t.end * su[i]) / sd));
       out += Math.log(sum);
     }
     return out;
@@ -94,7 +116,7 @@
 
   function fit(o) {
     var y = o.y, s = o.s, su = o.su, sel = o.selection, k = y.length;
-    need(W[sel], "unknown reporting assumption");
+    if (sel && typeof sel === "object") notReported(sel); else need(W[sel], "unknown reporting assumption");
     var ymin = Math.min.apply(null, y), ymax = Math.max.apply(null, y), smax = Math.max.apply(null, s);
     var top = 4 * (ymax - ymin + smax), root4 = Math.sqrt(top);
     function ll(mu, tau) {
@@ -167,6 +189,36 @@
       changes: rows.slice(1, 4).filter(function (r) { return r.excludesNull !== rows[0].excludesNull; }).length };
   }
 
+  /* Sensitivity analysis the paper recommends: beta and gamma over 0 to 3 (its sensitivity figure), plus the two w_D
+   * settings of its example. w_B has no beta = 0 row: it would mean that every result is reported. steps() returns
+   * one function per fit so that a page can spread the work. */
+  function steps(o) {
+    check(o);
+    var g = o.benefit === "positive" ? 1 : -1;
+    var y = o.reported.map(function (r) { return g * r.y; }), s = o.reported.map(function (r) { return r.se; });
+    var su = imputeSE(s, o.reported.map(function (r) { return r.n; }), o.unreported);
+    var out = { naive: null, B: [], C: [], D: [], paper: [] }, jobs = [], half = [0.5, 1, 1.5, 2, 2.5, 3];
+    function one(sel) {
+      var f = fit({ y: y, s: s, su: sel ? su : [], selection: sel || "strict" });
+      return { mu: g * f.mu, lo: g > 0 ? f.lo : -f.hi, hi: g > 0 ? f.hi : -f.lo, tau: f.tau, excludesNull: f.lo > 0 || f.hi < 0 };
+    }
+    function add(list, sel) {
+      jobs.push(function () { var r = one(sel); r.beta = sel.beta; r.gamma = sel.gamma; r.changed = r.excludesNull !== out.naive.excludesNull; out[list].push(r); });
+    }
+    jobs.push(function () { out.naive = one(null); });
+    half.forEach(function (b) { add("B", { type: "B", beta: b }); });
+    [0].concat(half).forEach(function (c) { add("C", { type: "C", gamma: c }); });
+    [0, 1, 2, 3].forEach(function (b) { [0, 1, 2, 3].forEach(function (c) { add("D", { type: "D", beta: b, gamma: c }); }); });
+    add("paper", { type: "D", beta: 1.5, gamma: 7 }); add("paper", { type: "D", beta: 7, gamma: 1.5 });
+    return { jobs: jobs, out: out };
+  }
+  /* Distinct adjustments only: gamma = 0 in w_C adjusts nothing, and w_D with beta = 0 has the same likelihood shape as w_C. */
+  function tally(a) {
+    var all = a.B.concat(a.C.filter(function (r) { return r.gamma > 0; }), a.D.filter(function (r) { return r.beta > 0; }), a.paper);
+    return { tried: all.length, changed: all.filter(function (r) { return r.changed; }).length };
+  }
+  function sensitivity(o) { var p = steps(o); p.jobs.forEach(function (j) { j(); }); return p.out; }
+
   function rScript(o) {
     check(o);
     var c = function (a) { return "c(" + a.join(", ") + ")"; }, g = o.benefit === "positive" ? "" : "-";
@@ -189,5 +241,5 @@
     ].join("\n") + "\n";
   }
 
-  return { LABEL: LABEL, W: W, logPhi: logPhi, imputeSE: imputeSE, fit: fit, bound: bound, analyse: analyse, rScript: rScript };
+  return { LABEL: LABEL, W: W, logPhi: logPhi, imputeSE: imputeSE, fit: fit, bound: bound, analyse: analyse, steps: steps, sensitivity: sensitivity, tally: tally, rScript: rScript };
 });
