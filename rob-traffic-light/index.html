@@ -72,12 +72,23 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Risk-of-Bias Traffic Light</h1>
-    <p>Paste study-by-domain ratings — <code>low</code>, <code>some</code>, <code>high</code>, <code>unclear</code>, or <code>na</code>. Renders the robvis-style traffic-light plot and the summary bar (each study counts once; the bars are not weighted). SVG / PNG export.</p>
+    <p>Paste study-by-domain ratings (RoB 2 or ROBINS-I). Renders a traffic-light plot with the robvis colours and symbols and a summary bar (each study counts once; the bars are not weighted). SVG / PNG export.</p>
   </header>
 
   <main class="layout">
     <section class="panel" aria-label="Input form">
       <h2>Ratings</h2>
+
+      <fieldset>
+        <legend>Tool</legend>
+        <label>
+          <span class="lbl">Assessment tool</span>
+          <select id="f-tool" aria-label="Assessment tool">
+            <option value="rob2">RoB 2 (Low / Some concerns / High)</option>
+            <option value="robins-i">ROBINS-I (Low / Moderate / Serious / Critical)</option>
+          </select>
+        </label>
+      </fieldset>
 
       <fieldset>
         <legend>Domains</legend>
@@ -93,7 +104,7 @@
         <label>
           <span class="lbl">One study per line: <code>label, rating1, rating2, …</code></span>
           <textarea id="f-data" spellcheck="false" aria-label="F data"></textarea>
-          <span class="hint">Ratings accepted (any case): <code>low</code>/<code>l</code>/<code>+</code>, <code>some</code>/<code>s</code>/<code>?</code>, <code>high</code>/<code>h</code>/<code>-</code>, <code>unclear</code>/<code>u</code>, <code>na</code>.</span>
+          <span class="hint" id="rating-hint"></span>
         </label>
       </fieldset>
 
@@ -111,15 +122,16 @@
             <option value="bar">Summary bar only</option>
           </select>
         </label>
+        <label>
+          <span class="lbl">Colours</span>
+          <select id="f-palette" aria-label="Colours">
+            <option value="cochrane">Cochrane (as robvis)</option>
+            <option value="colourblind">Colour-blind friendly (as robvis)</option>
+          </select>
+        </label>
       </fieldset>
 
-      <div class="legend-key" aria-label="Colour key">
-        <span><i style="background:#14a550"></i>Low</span>
-        <span><i style="background:#f8c100"></i>Some concerns</span>
-        <span><i style="background:#e03b3b"></i>High</span>
-        <span><i style="background:#888888"></i>Unclear</span>
-        <span><i style="background:#ffffff"></i>N/A</span>
-      </div>
+      <div class="legend-key" aria-label="Colour key"></div>
 
       <div id="warn-banner" class="warn-banner" role="status" aria-live="polite"></div>
 
@@ -140,7 +152,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Colour palette matches the robvis convention (Cochrane RoB 2). Generated client-side; no data leaves the browser.</p>
+  <p class="footer-note">Fill colours and symbols are those of robvis 0.3.1 (ROB2 and ROBINS-I); symbols are white on the dark fills so they stay readable. Generated client-side; no data leaves the browser.</p>
 
   <script>
   (function () {
@@ -148,43 +160,90 @@
     const LS_KEY = "rob-traffic-light-v1";
 
     const fields = {
-      domains: "f-domains", data: "f-data", title: "f-title", view: "f-view"
+      tool: "f-tool", domains: "f-domains", data: "f-data", title: "f-title", view: "f-view", palette: "f-palette"
     };
 
-    const EXAMPLE = "# Example RoB 2 ratings\nSmith 2018, low, low, low, some, low, some\nJones 2019, low, high, low, low, low, high\nLee 2020, some, some, low, low, low, some\nPatel 2021, low, low, high, low, some, high\nKhan 2022, low, low, low, low, low, low\nOkafor 2023, some, low, unclear, low, low, some\nTanaka 2024, high, high, low, low, low, high";
 
-    const RATING_MAP = {
-      "low": "low", "l": "low", "+": "low",
-      "some": "some", "some concerns": "some", "s": "some", "sc": "some", "?": "some", "moderate": "some",
-      "high": "high", "h": "high", "-": "high", "serious": "high", "critical": "high",
-      "unclear": "unclear", "u": "unclear", "x": "unclear", "no info": "unclear", "no information": "unclear", "ni": "unclear",
-      "na": "na", "n/a": "na"
+    // Per tool: accepted entries, judgement order (least to most severe), labels, robvis 0.3.1 colours
+    // (rob_traffic_light.R, "cochrane" and "colourblind") and symbols (+, -, x, !).
+    const DEFAULT_DOMAINS = {
+      "rob2": "D1: Randomization, D2: Deviations, D3: Missing data, D4: Outcome, D5: Selection, Overall",
+      "robins-i": "D1: Confounding, D2: Selection, D3: Classification, D4: Deviations, D5: Missing data, D6: Outcome, D7: Reported result, Overall"
     };
-    const COLOURS = {
-      "low": "#14a550", "some": "#f8c100", "high": "#e03b3b",
-      "unclear": "#888888", "na": "#ffffff"
+    const TOOLS = {
+      "rob2": {
+        name: "RoB 2",
+        order: ["low", "some", "high"],
+        labels: { low: "Low", some: "Some concerns", high: "High", unclear: "Unclear" },
+        map: {
+          "low": "low", "l": "low", "+": "low", "low risk": "low", "low risk of bias": "low",
+          "some": "some", "some concern": "some", "some concerns": "some", "s": "some", "sc": "some", "?": "some", "moderate": "some",
+          "high": "high", "h": "high", "-": "high", "high risk": "high", "high risk of bias": "high", "serious": "high", "critical": "high",
+          "unclear": "unclear", "u": "unclear", "x": "unclear", "no info": "unclear", "no information": "unclear", "ni": "unclear",
+          "na": "na", "n/a": "na"
+        },
+        // Shorthand whose documented reading here differs from what the symbol means on a
+        // robvis plot (robvis: "-" Some concerns, "x" High, "?" No information). The reading
+        // is kept; the cell is named in the parse notes.
+        notes: {
+          "-": "read as High (on robvis plots \"-\" means Some concerns)",
+          "?": "read as Some concerns (on robvis plots \"?\" means No information)",
+          "x": "read as Unclear (on robvis plots \"x\" means High)"
+        },
+        colours: {
+          cochrane: { low: "#02C100", some: "#E2DF07", high: "#BF0000" },
+          colourblind: { low: "#fee8c8", some: "#fdbb84", high: "#e34a33" }
+        },
+        symbols: { low: "+", some: "\u2212", high: "\u00d7" },
+        hint: "Ratings accepted (any case): <code>low</code>/<code>l</code>/<code>+</code>, <code>some concerns</code>/<code>some</code>/<code>s</code>/<code>?</code>, <code>high</code>/<code>h</code>/<code>-</code>, <code>unclear</code>/<code>u</code>, <code>na</code>.",
+        example: "# Example RoB 2 ratings\nSmith 2018, low, low, low, some, low, some\nJones 2019, low, high, low, low, low, high\nLee 2020, some, some, low, low, low, some\nPatel 2021, low, low, high, low, some, high\nKhan 2022, low, low, low, low, low, low\nOkafor 2023, some, low, unclear, low, low, some\nTanaka 2024, high, high, low, low, low, high",
+        title: "Example RoB 2 \u2014 mortality outcome"
+      },
+      "robins-i": {
+        name: "ROBINS-I",
+        order: ["low", "moderate", "serious", "critical"],
+        labels: { low: "Low", moderate: "Moderate", serious: "Serious", critical: "Critical", unclear: "No information" },
+        map: {
+          "low": "low", "l": "low", "+": "low", "low risk": "low", "low risk of bias": "low",
+          "moderate": "moderate", "m": "moderate", "-": "moderate", "moderate risk": "moderate", "moderate risk of bias": "moderate",
+          "serious": "serious", "s": "serious", "x": "serious", "serious risk": "serious", "serious risk of bias": "serious",
+          "critical": "critical", "c": "critical", "!": "critical", "critical risk": "critical", "critical risk of bias": "critical",
+          "unclear": "unclear", "u": "unclear", "?": "unclear", "n": "unclear", "ni": "unclear", "no info": "unclear", "no information": "unclear",
+          "na": "na", "n/a": "na"
+        },
+        notes: {},
+        colours: {
+          cochrane: { low: "#02C100", moderate: "#E2DF07", serious: "#BF0000", critical: "#820000" },
+          colourblind: { low: "#fef0d9", moderate: "#fdcc8a", serious: "#fc8d59", critical: "#d7301f" }
+        },
+        symbols: { low: "+", moderate: "\u2212", serious: "\u00d7", critical: "!" },
+        hint: "Ratings accepted (any case): <code>low</code>/<code>l</code>/<code>+</code>, <code>moderate</code>/<code>m</code>/<code>-</code>, <code>serious</code>/<code>s</code>/<code>x</code>, <code>critical</code>/<code>c</code>/<code>!</code>, <code>no information</code>/<code>n</code>/<code>?</code>, <code>na</code>.",
+        example: "# Example ROBINS-I ratings\nSmith 2018, low, moderate, low, low, low, moderate, low, moderate\nJones 2019, serious, low, low, low, moderate, low, low, serious\nLee 2020, critical, serious, low, low, low, low, low, critical\nPatel 2021, moderate, low, low, no information, low, low, low, moderate\nKhan 2022, low, low, low, low, low, low, low, low",
+        title: "Example ROBINS-I \u2014 mortality outcome"
+      }
     };
-    // Glyphs follow robvis (rob_traffic_light, RoB 2): Low "+", Some concerns "-", High "x".
-    const LETTERS = {
-      "low": "+", "some": "\u2212", "high": "\u00d7", "unclear": "", "na": ""
-    };
-    // Shorthand whose documented reading here differs from what the symbol means on a
-    // robvis plot (robvis: "-" Some concerns, "x" High, "?" No information). The reading
-    // is kept; the cell is named in the parse notes.
-    const ROBVIS_CLASH = {
-      "-": "read as High (on robvis plots \"-\" means Some concerns)",
-      "?": "read as Some concerns (on robvis plots \"?\" means No information)",
-      "x": "read as Unclear (on robvis plots \"x\" means High)"
-    };
-    // ROBINS-I labels have no level of their own on this three-level plot. They are folded into the nearest
-    // RoB 2 level; the fold is named in the parse notes so that Serious and Critical are not read as the same thing.
+    // ROBINS-I labels have no level of their own on the RoB 2 plot. They are folded into the nearest RoB 2 level;
+    // the fold is named in the parse notes so that Serious and Critical are not read as the same thing.
     const FOLDED = {
-      "moderate": "\"Moderate\" (ROBINS-I) is drawn as Some concerns",
-      "serious": "\"Serious\" (ROBINS-I) is drawn as High",
-      "critical": "\"Critical\" (ROBINS-I) is drawn as High, the same as Serious; this plot has three levels"
+      "moderate": "\"Moderate\" (ROBINS-I) is drawn as Some concerns; choose ROBINS-I under Tool to keep its four levels",
+      "serious": "\"Serious\" (ROBINS-I) is drawn as High; choose ROBINS-I under Tool to keep its four levels",
+      "critical": "\"Critical\" (ROBINS-I) is drawn as High, the same as Serious; choose ROBINS-I under Tool to keep its four levels"
     };
-    const ORDER = ["low", "some", "high", "unclear", "na"];
 
+    function toolOf(state) { return TOOLS[state.tool] || TOOLS["rob2"]; }
+    function coloursOf(state) {
+      const t = toolOf(state);
+      return Object.assign({ unclear: "#888888", na: "#ffffff" }, t.colours[state.palette] || t.colours.cochrane);
+    }
+    // Black or white, whichever has the higher WCAG contrast on the fill.
+    function inkOn(hex) {
+      const c = hex.slice(1).match(/../g).map(function (x) {
+        const v = parseInt(x, 16) / 255;
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+      return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? "#000000" : "#ffffff";
+    }
     const warnEl = document.getElementById("warn-banner");
     const svgHost = document.getElementById("svg-host");
 
@@ -197,16 +256,16 @@
       for (const [k, id] of Object.entries(fields)) { const el = document.getElementById(id); if (el && k in s) el.value = s[k]; }
     }
 
-    function normalizeRating(raw) {
+    function normalizeRating(raw, tool) {
       const key = String(raw || "").trim().toLowerCase();
-      return RATING_MAP[key] || null;
+      return Object.prototype.hasOwnProperty.call(tool.map, key) ? tool.map[key] : null;
     }
 
     function parseDomains(text) {
       return String(text || "").split(",").map(s => s.trim()).filter(Boolean);
     }
 
-    function parseStudies(text, nDomains) {
+    function parseStudies(text, nDomains, tool) {
       const rows = [], warnings = [];
       const lines = String(text || "").split(/\r?\n/);
       for (let i = 0; i < lines.length; i++) {
@@ -223,16 +282,16 @@
             if (cell === "") warnings.push("Line " + (i+1) + " col " + (j+2) + ": no rating; this study is left out of that domain's summary bar");
             continue;
           }
-          const norm = normalizeRating(cell);
+          const norm = normalizeRating(cell, tool);
           if (norm == null) {
             warnings.push("Line " + (i+1) + " col " + (j+2) + ": unrecognized rating \"" + cell + "\"");
             ratings.push(null);
             bad = true;
           } else {
             ratings.push(norm);
-            const clash = ROBVIS_CLASH[String(cell).trim().toLowerCase()];
+            const clash = tool.notes[String(cell).trim().toLowerCase()];
             if (clash) warnings.push("Line " + (i+1) + " col " + (j+2) + ": \"" + String(cell).trim() + "\" " + clash);
-            const fold = FOLDED[String(cell).trim().toLowerCase()];
+            const fold = tool === TOOLS["rob2"] && FOLDED[String(cell).trim().toLowerCase()];
             if (fold) warnings.push("Line " + (i+1) + " col " + (j+2) + ": " + fold);
           }
         }
@@ -245,22 +304,21 @@
       return { rows: rows, warnings: warnings };
     }
 
-    // RoB 2 / robvis: an overall judgement cannot be lower risk than the worst domain
+    // RoB 2 / ROBINS-I: an overall judgement cannot be lower risk than the worst domain
     // (Low overall needs every domain Low). A user-supplied Overall that is less severe is
     // flagged, never changed.
-    const SEVERITY = { low: 0, some: 1, high: 2 };
-    const SEVERITY_NAME = { low: "Low", some: "Some concerns", high: "High" };
-    function overallWarnings(rows, domains) {
+    function overallWarnings(rows, domains, tool) {
       const out = [];
       const oi = domains.findIndex(d => /^overall$/i.test(String(d).trim()));
       if (oi < 0) return out;
-      rows.forEach(function (r, i) {
+      const sev = v => tool.order.indexOf(v);
+      rows.forEach(function (r) {
         const ov = r.ratings[oi];
-        if (!(ov in SEVERITY)) return;
+        if (sev(ov) < 0) return;
         let worst = null;
-        r.ratings.forEach(function (v, j) { if (j !== oi && v in SEVERITY && (worst === null || SEVERITY[v] > SEVERITY[worst])) worst = v; });
-        if (worst !== null && SEVERITY[ov] < SEVERITY[worst]) {
-          out.push(r.line + ": Overall (" + SEVERITY_NAME[ov] + ") is lower risk than the worst domain (" + SEVERITY_NAME[worst] + "); under RoB 2 / robvis the overall judgement cannot be lower risk than the worst domain. Entered value kept.");
+        r.ratings.forEach(function (v, j) { if (j !== oi && sev(v) >= 0 && (worst === null || sev(v) > sev(worst))) worst = v; });
+        if (worst !== null && sev(ov) < sev(worst)) {
+          out.push(r.line + ": Overall (" + tool.labels[ov] + ") is lower risk than the worst domain (" + tool.labels[worst] + "); under " + tool.name + " / robvis the overall judgement cannot be lower risk than the worst domain. Entered value kept.");
         }
       });
       return out;
@@ -269,7 +327,7 @@
     function summarise(rows, nDomains) {
       const out = [];
       for (let j = 0; j < nDomains; j++) {
-        const counts = { low: 0, some: 0, high: 0, unclear: 0, na: 0 };
+        const counts = {};
         let total = 0;
         for (const r of rows) {
           const v = r.ratings[j];
@@ -288,6 +346,9 @@
     }
 
     function buildSvg(state, rows, domains, summary) {
+      const tool = toolOf(state);
+      const colours = coloursOf(state);
+      const keys = tool.order.concat(["unclear", "na"]);
       const view = state.view || "both";
       const showTL = view === "both" || view === "tl";
       const showBar = view === "both" || view === "bar";
@@ -355,11 +416,11 @@
               }
               continue;
             }
-            const colour = COLOURS[rating];
+            const colour = colours[rating];
             parts.push("<circle cx=\"" + cx + "\" cy=\"" + rowY + "\" r=\"12\" fill=\"" + colour + "\" stroke=\"#15181d\" stroke-width=\"0.8\"/>");
-            const glyph = LETTERS[rating];
+            const glyph = tool.symbols[rating];
             if (glyph) {
-              parts.push("<text x=\"" + cx + "\" y=\"" + (rowY + 4.5) + "\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#fff\">" + escapeXml(glyph) + "</text>");
+              parts.push("<text x=\"" + cx + "\" y=\"" + (rowY + 4.5) + "\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"" + inkOn(colour) + "\">" + escapeXml(glyph) + "</text>");
             }
           }
         }
@@ -380,18 +441,18 @@
           const barX0 = 20 + barLabelW + 8;
           let offset = 0;
           const total = s.total || 1;
-          for (const key of ORDER) {
+          for (const key of keys) {
             const n = s.counts[key] || 0;
             if (!n) continue;
             const w = barBodyW * (n / total);
-            const colour = COLOURS[key];
+            const colour = colours[key];
             const strokeW = (key === "na") ? 1 : 0;
             parts.push("<rect x=\"" + (barX0 + offset) + "\" y=\"" + (rowY + 4) + "\" width=\"" + w + "\" height=\"" + (barRowH - 10) + "\" fill=\"" + colour + "\" stroke=\"#15181d\" stroke-width=\"" + strokeW + "\"/>");
             // % label
             const pct = (n / total) * 100;
             if (pct >= 10) {
               const labelX = barX0 + offset + w / 2;
-              parts.push("<text x=\"" + labelX + "\" y=\"" + (rowY + barRowH / 2 + 3) + "\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" fill=\"" + (key === "some" ? "#15181d" : "#fff") + "\">" + Math.round(pct) + "%</text>");
+              parts.push("<text x=\"" + labelX + "\" y=\"" + (rowY + barRowH / 2 + 3) + "\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"600\" fill=\"" + inkOn(key === "na" ? "#ffffff" : colour) + "\">" + Math.round(pct) + "%</text>");
             }
             offset += w;
           }
@@ -418,17 +479,46 @@
     function render() {
       const state = readState();
       const domains = parseDomains(state.domains);
-      const parsed = parseStudies(state.data, domains.length);
+      const parsed = parseStudies(state.data, domains.length, toolOf(state));
       const summary = summarise(parsed.rows, domains.length);
       // a summary bar is the share of the studies rated on that domain; say so when some studies are missing from it
       const partial = [];
       summary.forEach(function (s, j) { if (s.total < parsed.rows.length) partial.push(domains[j] + ": summary bar covers " + s.total + " of " + parsed.rows.length + " studies (the others have no usable rating)"); });
-      renderWarnings(parsed.warnings.concat(overallWarnings(parsed.rows, domains), partial));
+      renderWarnings(parsed.warnings.concat(overallWarnings(parsed.rows, domains, toolOf(state)), partial));
+      renderKey(state);
       const svg = (domains.length && parsed.rows.length)
         ? buildSvg(state, parsed.rows, domains, summary)
         : "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Enter domains and at least one study row.</text></svg>";
       svgHost.innerHTML = svg;
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function renderKey(state) {
+      const tool = toolOf(state), colours = coloursOf(state);
+      const names = Object.assign({ na: "N/A" }, tool.labels);
+      document.querySelector(".legend-key").innerHTML = tool.order.concat(["unclear", "na"]).map(function (k) {
+        return "<span><i style=\"background:" + colours[k] + "\"></i>" + names[k] + "</span>";
+      }).join("");
+      document.getElementById("rating-hint").innerHTML = tool.hint;
+    }
+
+    // Changing tool swaps untouched defaults (domain headers, the example) so they stay readable.
+    function onToolChange() {
+      const state = readState(), next = toolOf(state);
+      const domEl = document.getElementById("f-domains"), dataEl = document.getElementById("f-data"), titleEl = document.getElementById("f-title");
+      for (const key of Object.keys(TOOLS)) {
+        if (TOOLS[key] === next) continue;
+        if (domEl.value === DEFAULT_DOMAINS[key]) domEl.value = DEFAULT_DOMAINS[state.tool];
+        if (dataEl.value.replace(/\r/g, "") === TOOLS[key].example) dataEl.value = next.example;
+        if (titleEl.value === TOOLS[key].title) titleEl.value = next.title;
+      }
+      render();
+    }
+
+    // Saved states and JSON files written before the tool and colour choices have neither key.
+    function resetChoices() {
+      document.getElementById("f-tool").value = "rob2";
+      document.getElementById("f-palette").value = "cochrane";
     }
 
     function loadSaved() {
@@ -454,7 +544,7 @@
     function currentSvg() {
       const state = readState();
       const domains = parseDomains(state.domains);
-      const parsed = parseStudies(state.data, domains.length);
+      const parsed = parseStudies(state.data, domains.length, toolOf(state));
       if (!(domains.length && parsed.rows.length)) return null;
       const summary = summarise(parsed.rows, domains.length);
       return { state: state, svg: buildSvg(state, parsed.rows, domains, summary) };
@@ -496,7 +586,7 @@
       reader.onload = function () {
         try {
           const parsed = JSON.parse(reader.result);
-          if (parsed && typeof parsed === "object") { writeState(parsed); render(); }
+          if (parsed && typeof parsed === "object") { resetChoices(); writeState(parsed); render(); }
         } catch (e) { Toast.show("Could not parse JSON: " + e.message, "warn"); }
       };
       reader.readAsText(file);
@@ -506,21 +596,24 @@
       for (const id of Object.values(fields)) {
         const el = document.getElementById(id);
         if (!el) continue;
-        if (id === "f-domains") el.value = "D1: Randomization, D2: Deviations, D3: Missing data, D4: Outcome, D5: Selection, Overall";
+        if (id === "f-domains") el.value = DEFAULT_DOMAINS["rob2"];
         else if (id === "f-view") el.value = "both";
+        else if (id === "f-tool") el.value = "rob2";
+        else if (id === "f-palette") el.value = "cochrane";
         else el.value = "";
       }
       render();
     }
     function onExample() {
-      document.getElementById("f-data").value = EXAMPLE;
-      document.getElementById("f-title").value = "Example RoB 2 — mortality outcome";
+      const tool = toolOf(readState());
+      document.getElementById("f-data").value = tool.example;
+      document.getElementById("f-title").value = tool.title;
       render();
     }
     function attach() {
       for (const id of Object.values(fields)) {
         const el = document.getElementById(id);
-        if (el) el.addEventListener("input", render);
+        if (el) el.addEventListener("input", id === "f-tool" ? onToolChange : render);
       }
       document.getElementById("btn-svg").addEventListener("click", onDownloadSvg);
       document.getElementById("btn-png").addEventListener("click", onDownloadPng);
@@ -538,7 +631,7 @@
     }
 
     const loaded = loadSaved();
-    if (!loaded) { document.getElementById("f-data").value = EXAMPLE; document.getElementById("f-title").value = "Example RoB 2 — mortality outcome"; }
+    if (!loaded) { document.getElementById("f-data").value = TOOLS["rob2"].example; document.getElementById("f-title").value = TOOLS["rob2"].title; }
     attach();
     render();
   })();

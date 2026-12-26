@@ -19,7 +19,7 @@ const REF = {
   prismaNmaItems: 32,
   robvis: { low: '+', some: '-', high: 'x' },
   // Frozen local palette contract: rob-traffic-light/tests/test_rob_traffic_light.py.
-  robvisColours: { low: '#14a550', some: '#f8c100', high: '#e03b3b' },
+  robvisColours: { low: '#02c100', some: '#e2df07', high: '#bf0000' },
   flowBoxes: ['Identification', 'Records removed before screening', 'Records screened', 'Records excluded', 'Reports sought for retrieval', 'Reports not retrieved', 'Reports assessed for eligibility', 'Reports excluded', 'Studies included in review', 'Reports of included studies'],
   thomasHarden: ['coding', 'descriptive themes', 'analytical themes'],
 };
