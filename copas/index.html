@@ -856,7 +856,7 @@
       // URL state
       if (window.alm && window.alm.urlState && !window.alm.urlState.isSuspended()) {
         // Let urlState apply its encoded-size budget to the complete dataset.
-        var sharedData = window.alm.urlState.write({ src: document.getElementById('src').value });
+        var sharedData = window.alm.urlState.write(Object.assign({ src: document.getElementById('src').value }, linkOptions()));
         if (!sharedData) window.alm.urlState.write({});
         var shareNote = document.getElementById('share-data-note');
         if (sharedData) {
@@ -1172,6 +1172,33 @@
       runDeferred();
     }
 
+    // Fit options carried by the share link. Only choices that differ from the page's defaults are written, so a link
+    // made with the defaults is unchanged; without them a link opened as another analysis (REML, 95%).
+    var LINK_OPTIONS = ['opt-tau', 'opt-ngrid', 'opt-signrsb', 'opt-level',
+      'opt-nlevels', 'opt-levels', 'opt-slope', 'opt-left', 'opt-rhobound'];
+    function defaultOf(el) {
+      if (el.tagName !== 'SELECT') return el.defaultValue;
+      for (var i = 0; i < el.options.length; i++) if (el.options[i].defaultSelected) return el.options[i].value;
+      return el.options.length ? el.options[0].value : '';
+    }
+    function linkOptions() {
+      var out = {};
+      LINK_OPTIONS.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.value !== defaultOf(el)) out[id] = el.value;
+      });
+      return Object.keys(out).length ? { opts: out } : {};
+    }
+    function applyLinkOptions(opts) {
+      if (!opts || typeof opts !== 'object') return;
+      LINK_OPTIONS.forEach(function (id) {
+        var el = document.getElementById(id), v = opts[id];
+        if (!el || typeof v !== 'string') return;
+        if (el.tagName === 'SELECT' && !Array.prototype.some.call(el.options, function (o) { return o.value === v; })) return;
+        el.value = v;
+      });
+    }
+
     // ---- CSV load: accept study,yi,sei or effect,SE columns ----
     // Uses the SAME whole-token rule as the textarea (num === CC.parseNumToken).
     // This path used bare parseFloat, so ".4oops" arrived as 0.4 and "30oops"
@@ -1326,6 +1353,7 @@
     var restored = window.alm.urlState.read();
     if (restored && Object.keys(restored).length > 0) {
       if (restored.src    !== undefined) document.getElementById('src').value     = restored.src;
+      applyLinkOptions(restored.opts);
     }
     // Initial fit is deferred too: at the default ngrid = 20 this is a
     // multi-second synchronous run, and deferring it lets the page paint its
