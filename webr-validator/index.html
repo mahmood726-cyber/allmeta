@@ -394,9 +394,10 @@
       const rows = [];
       let allMatch = true;
       // An absolute difference of 1e-4 is only small beside results of order 1. For effects of 0.00001 it ticked any
-      // R value at all, so below 1 it is taken in units of the standard error (tau^2: of its square).
+      // R value at all, and 1e-4 of the estimate itself passed 37.003 for 37.000 (SE 0.01), a third of an SE away. So it
+      // is taken in units of the standard error (tau^2: of its square, or tau^2 when larger), at every scale.
       const se = Math.abs(browser.se) || Math.abs(browser.estimate) || 1;
-      const unit = k => k === "I2" || k === "QE" ? 1 : Math.min(1, k === "tau2" ? Math.max(browser.tau2 || 0, se * se) : se);
+      const unit = k => k === "I2" ? 1 : k === "QE" ? Math.max(1, browser.QE || 0) : k === "tau2" ? Math.max(browser.tau2 || 0, se * se) : se;
       const missing = [];
       const CORE = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE"];
       for (const k of KEYS) {
@@ -415,8 +416,7 @@
 
         else {
           const diff = Math.abs(b - rv);
-          const rel = b !== 0 ? diff/Math.abs(b) : Infinity;
-          if (diff <= tol * unit(k) || rel < tol) { status = "✓"; cls = "match"; }
+          if (diff <= tol * unit(k)) { status = "✓"; cls = "match"; }
           else { status = "✗ Δ=" + diff.toExponential(2); cls = "mismatch"; allMatch = false; }
         }
         rows.push({ k, b, r: rv, status, cls });

@@ -42,3 +42,31 @@ test('shared live-R box: the same on a very small scale; ordinary data keep the 
   assert.equal(runner.concordance({ ...o, mu: o.mu + 1e-6 }, o).withinTol, true);
   assert.equal(runner.concordance({ ...o, mu: o.mu + 1e-3 }, o).withinTol, false);
 });
+
+// Made-up results (only the comparison is tested); "off" is moved by 0.3 SE, which is 8e-5 of the estimate itself.
+test('an estimate far from zero beside its SE: 0.3 SE off is a mismatch; large units still match', () => {
+  const far = { estimate: 37, se: 0.01, ci_lb: 36.9804, ci_ub: 37.0196, tau2: 0.0001, I2: 40, QE: 8, pi_lb: null, pi_ub: null };
+  const off = { ...far, estimate: 37.003, ci_lb: 36.9834, ci_ub: 37.0226 };
+  assert.equal(compare(far, parseROutput(text(far))).allMatch, true);
+  assert.equal(compare(far, parseROutput(text(off))).allMatch, false);
+  const box = o => ({ mu: o.estimate, se: o.se, ci_lb: o.ci_lb, ci_ub: o.ci_ub, tau2: o.tau2, I2: o.I2 });
+  assert.equal(runner.concordance(box(far), box(far)).withinTol, true);
+  assert.equal(runner.concordance(box(far), box(off)).withinTol, false);
+  // effects near 1e6: a tau2 of 1e10 agrees to 12 digits, which is still an absolute difference of 0.01
+  const big = { estimate: 2e5, se: 4e4, ci_lb: 121601.44, ci_ub: 278398.56, tau2: 1e10, I2: 80, QE: 25, pi_lb: null, pi_ub: null };
+  const rBig = { ...big, tau2: 1e10 + 0.01 };
+  assert.equal(compare(big, parseROutput(text(rBig))).allMatch, true);
+  assert.equal(runner.concordance(box(big), box(rBig)).withinTol, true);
+});
+
+// metafor's Paule-Mandel root has an absolute tolerance. At 1e-15, for the effects below, R gave tau2 = 1.915e-15 where
+// the root is 1.770e-15 (the page's value), and the box reported a divergence that was R's own rounding.
+test('shared live-R box: the script\'s tolerance for tau2 follows the size of the variances', () => {
+  const src = readFileSync(new URL('../../../../shared/webr-runner.js', import.meta.url), 'utf8');
+  const i = src.indexOf('  function buildMetaforScript('), j = src.indexOf('  async function runMetafor(', i);
+  assert.ok(i > 0 && j > i);
+  const c = vm.createContext({}); vm.runInContext(src.slice(i, j) + ';this.build = buildMetaforScript;', c);
+  const script = c.build([[-.22, .11], [-.81, .14], [.44, .19], [-.18, .09], [-.42, .17]].map(([e, s]) => ({ est: e * 1e-7, se: s * 1e-7 })), 'PM', 'adhoc');
+  assert.match(script, /tl <- min\(1e-15, 1e-12\*max\(vi\)\)/);
+  assert.match(script, /f <- rma\(yi, vi, method=m, test=test, control=list\(tol=tl,/);
+});
