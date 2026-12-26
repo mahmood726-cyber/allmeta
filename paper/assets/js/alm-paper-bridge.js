@@ -68,21 +68,6 @@
     return byLabel;
   }
 
-  // Optional heterogeneity fill from the per-study effects when the pooled
-  // record doesn't carry i2/tau2 (ma-pooled-v1 carries tau2 sometimes, i2 rarely).
-  function heterogeneity(studies) {
-    if (!global.AlmMaCore || !studies || studies.length < 2) return {};
-    try {
-      var yi = [], vi = [];
-      for (var i = 0; i < studies.length; i++) {
-        if (studies[i].est == null || !(studies[i].se > 0)) return {};
-        yi.push(studies[i].est); vi.push(studies[i].se * studies[i].se);
-      }
-      var p = global.AlmMaCore.pool(yi, vi, { method: "REML" });
-      return { i2: p.I2 != null ? p.I2 : (p.i2 != null ? p.i2 : null), tau2: p.tau2 != null ? p.tau2 : null };
-    } catch (e) { return {}; }
-  }
-
   // Several outcomes can be waiting on the pooled bus. The paper's result is the one named like the
   // primary outcome, or the one the writer chose on the page, else the last in the list; `from` says
   // which, so that the page can show it and offer the others.
@@ -100,6 +85,21 @@
       if (!seen[k]) { seen[k] = true; labels.push(p.label || ""); }
     });
     return { pooled: pooled, from: { label: pooled.label || "", labels: labels } };
+  }
+
+  // Optional heterogeneity fill from the per-study effects when the pooled
+  // record doesn't carry i2/tau2 (ma-pooled-v1 carries tau2 sometimes, i2 rarely).
+  function heterogeneity(studies) {
+    if (!global.AlmMaCore || !studies || studies.length < 2) return {};
+    try {
+      var yi = [], vi = [];
+      for (var i = 0; i < studies.length; i++) {
+        if (studies[i].est == null || !(studies[i].se > 0)) return {};
+        yi.push(studies[i].est); vi.push(studies[i].se * studies[i].se);
+      }
+      var p = global.AlmMaCore.pool(yi, vi, { method: "REML" });
+      return { i2: p.I2 != null ? p.I2 : (p.i2 != null ? p.i2 : null), tau2: p.tau2 != null ? p.tau2 : null };
+    } catch (e) { return {}; }
   }
 
   function buildState() {
