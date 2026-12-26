@@ -692,6 +692,8 @@
       '<button type="button" id="bf-run">Run full Bayesian fit</button><div id="bf-result" aria-live="polite"></div></details>';
     d.body.appendChild(s);
     const get = id => d.getElementById('bf-' + id), out = get('result');
+    // an R answer on the page was for the panel as it was: r-check.js clears it
+    const changed = () => { if (root.dispatchEvent && root.Event) root.dispatchEvent(new root.Event('bayesian-ma:analysis-change')); };
     get('run').addEventListener('click', () => {
       out.textContent = '';
       try {
@@ -699,16 +701,19 @@
         // no partial fit after a refused row, as on the rest of the page
         if (parsed.warnings.length) throw new Error('Not fitted. Correct or remove: ' + parsed.warnings.join('; '));
         if (!parsed.studies.length) throw new Error('No valid study rows.');
-        const r = fit(parsed.studies, readOptions(get));
+        const o = readOptions(get), n = x => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 'type' ? v : Number(v)]));
+        const r = fit(parsed.studies, o);
+        r.options = { tauPrior: n(o.tauPrior), muPrior: n(o.muPrior) };   // what the R script (r-check.js) repeats
         api.last = r;
         out.innerHTML = renderHTML(r, []);
       } catch (e) { api.last = null; out.textContent = e.message; }
+      changed();
     });
-    const invalidate = () => { if (out.innerHTML || out.textContent) { api.last = null; out.textContent = 'Inputs changed. Run full Bayesian fit again.'; } };
+    const invalidate = () => { if (out.innerHTML || out.textContent) { const had = api.last; api.last = null; out.textContent = 'Inputs changed. Run full Bayesian fit again.'; if (had) changed(); } };
     s.addEventListener('input', invalidate); s.addEventListener('change', invalidate);
     d.getElementById('f-data').addEventListener('input', invalidate);
     d.addEventListener('change', e => { if (e.target && e.target.id === 'file-import') invalidate(); });
-    d.addEventListener('click', e => { if (e.target && /^btn-/.test(e.target.id || '')) invalidate(); });
+    d.addEventListener('click', e => { if (e.target && /^btn-(?!r-)/.test(e.target.id || '')) invalidate(); });   // btn-r-*: the R check changes no input
   }
 
   const api = { fit, makePrior, PRIORS, renderHTML, mount, readOptions, pnorm, fmtBF, last: null };

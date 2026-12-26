@@ -1,7 +1,9 @@
 /* bayesian-ma/r-check.js -- "Download R script" + in-page "Verify in R (WebR)" for this page (lane pa8).
  * The script recomputes the numbers on screen: the Paule-Mandel plug-in tau^2 with metafor (the R
  * package the P47 pack validates this page against) and the conjugate normal posterior in closed form
- * (base R: posterior precision = 1/tau0^2 + sum 1/(v_i + tau^2)). */
+ * (base R: posterior precision = 1/tau0^2 + sum 1/(v_i + tau^2)). When the full Bayesian panel has been run on
+ * the same studies, the script repeats it too: in base R, and with bayesmeta where that package is installed
+ * (it is not in the R that runs in the browser). */
 (function () {
   "use strict";
   // ---- R check (app-local; lane pa8). A downloadable R script that recomputes every
@@ -95,11 +97,141 @@
     });
   }
 
+  // R code that repeats the full Bayesian panel; its inputs and the page's numbers are written above it.
+  var FULL_R = [
+    "",
+    "## ==== Full Bayesian panel (tau integrated out) ============================================",
+    "## Two independent repeats of the panel:",
+    "##  1. base R: the posterior of tau on a grid of log(tau) (Simpson's rule); mu, theta new and the study",
+    "##     effects are mixtures of normals over that grid. Always run and counted.",
+    "##  2. bayesmeta (Roever), the R package for this model: run and counted if it is installed.",
+    "cat(\"\\nFull Bayesian panel\\n\")",
+    "fscale <- function(o) if (is.finite(o$upper - o$lower) && o$upper > o$lower) (o$upper - o$lower) / 3.92 else 1",
+    "## tolerance: a share of the posterior's own spread, so it means the same in any unit of the outcome",
+    "chkf <- function(q, r, page, tol, scale) {",
+    "  r <- as.numeric(r); page <- as.numeric(page); d <- abs(r - page); ok <- is.finite(d) && d <= tol * scale",
+    "  cat(sprintf(\"%-36s R = %-18.12g page = %-18.12g |diff| = %-9s %s\\n\", q, r, page, if (is.na(d)) \"-\" else sprintf(\"%.2e\", d), if (ok) \"ok\" else \"DIFFERS\"))",
+    "  .res[nrow(.res) + 1, ] <<- list(q, ok); invisible(ok) }",
+    "say <- function(...) cat(\"  note:\", ..., \"\\n\")",
+    "flat <- is.na(mu_prior[1]); A0 <- if (flat) 0 else 1 / mu_prior[2]^2; m0 <- if (flat) 0 else mu_prior[1]",
+    "pl <- (1 - level) / 2; what_ci <- function(s) sprintf(\"%s%% CrI %s\", format(100 * level, digits = 8), s)",
+    "s2f <- sei^2; rms <- sqrt(mean(s2f)); kf <- length(yi)",
+    "ltau <- function(t) switch(tau_prior$type,",
+    "  halfnormal = log(2) + dnorm(t, 0, tau_prior$scale, log = TRUE),",
+    "  halfcauchy = log(2) + dcauchy(t, 0, tau_prior$scale, log = TRUE),",
+    "  halft = log(2) + dt(t / tau_prior$scale, tau_prior$df, log = TRUE) - log(tau_prior$scale),",
+    "  uniform = ifelse(t <= tau_prior$upper, -log(tau_prior$upper), -Inf),",
+    "  exponential = dexp(t, tau_prior$rate, log = TRUE),",
+    "  lognormal = dlnorm(t, tau_prior$meanlog, tau_prior$sdlog, log = TRUE),",
+    "  jeffreys = 0.5 * log(rowSums(outer(t, s2f, function(a, v) (a / (v + a^2))^2))),",
+    "  dumouchel = { s0 <- sqrt(kf / sum(1 / s2f)); log(s0) - 2 * log(s0 + t) },",
+    "  conventional = log(t) - 1.5 * rowMeans(outer(t, s2f, function(a, v) log(v + a^2))))   # not normalised, see below",
+    "lse <- function(l) { m <- max(l); if (is.finite(m)) m + log(sum(exp(l - m))) else m }",
+    "grid <- function(lo, hi, n) { u <- seq(lo, hi, length.out = 2 * n + 1); list(u = u, lw = log((hi - lo) / (6 * n) * c(1, rep(c(4, 2), n - 1), 4, 1))) }",
+    "moments <- function(t) { V <- outer(t^2, s2f, \"+\"); P <- A0 + rowSums(1 / V); m <- (A0 * m0 + rowSums(sweep(1 / V, 2, yi, \"*\"))) / P",
+    "  ll <- -0.5 * rowSums(log(2 * pi * V) + sweep(-sweep(matrix(m, length(t), kf), 2, yi), 1, 0)^2 / V) + 0.5 * log(2 * pi / P)",
+    "  if (!flat) ll <- ll + dnorm(m, m0, mu_prior[2], log = TRUE)",
+    "  list(m = m, s2 = 1 / P, ll = ll) }",
+    "ulo <- log(rms) - 40; uhi <- if (tau_prior$type == \"uniform\") log(tau_prior$upper) else log(rms) + 80",
+    "g <- grid(ulo, uhi, 8000); tg <- exp(g$u); M <- moments(tg); lp <- ltau(tg)",
+    "lnorm0 <- if (tau_prior$type == \"conventional\") lse(g$lw + g$u + lp) else 0",
+    "lpost <- g$lw + g$u + lp - lnorm0 + M$ll; lZ <- lse(lpost); w <- exp(lpost - lZ)",
+    "## tau: distribution function by the same rule up to t",
+    "Ftau <- function(t) { h <- grid(ulo, log(t), 2000); tt <- exp(h$u); exp(lse(h$lw + h$u + ltau(tt) - lnorm0 + moments(tt)$ll) - lZ) }",
+    "us <- g$u[w > 1e-14 * max(w)]",
+    "qtau <- function(p) exp(uniroot(function(u) Ftau(exp(u)) - p, c(max(ulo + 1e-6, min(us) - 1), min(uhi, max(us) + 1)), tol = 1e-12)$root)",
+    "use <- w > 1e-18 * max(w)",
+    "qmix <- function(p, m, s) { f <- function(x) sum(w[use] * pnorm((x - m[use]) / s[use])) - p",
+    "  a <- min(m[use] - 9 * s[use]); b <- max(m[use] + 9 * s[use]); c0 <- sum(w[use] * m[use]); st <- min(s[use])",
+    "  lo <- c0 - st; while (f(lo) > 0) lo <- max(a, c0 - (c0 - lo) * 2); hi <- c0 + st; while (f(hi) < 0) hi <- min(b, c0 + (hi - c0) * 2)",
+    "  uniroot(f, c(lo, hi), tol = 1e-13 * (hi - lo))$root }",
+    "base_check <- function(name, o, mean, sd, q) {",
+    "  s <- fscale(o)",
+    "  chkf(paste(name, \"median\"), q(0.5), o$median, 1e-5, s)",
+    "  chkf(paste(name, what_ci(\"lower\")), q(pl), o$lower, 1e-5, s); chkf(paste(name, what_ci(\"upper\")), q(1 - pl), o$upper, 1e-5, s)",
+    "  ## close to the point where a moment stops existing its integral converges too slowly to be a check",
+    "  if (is.na(o$mean)) say(name, \"mean: does not exist for this prior, as the page says\") else if (tail_b > 2.3) chkf(paste(name, \"mean\"), mean, o$mean, 1e-5, s) else say(name, \"mean: barely exists for this prior; not compared\")",
+    "  if (is.na(o$sd)) say(name, \"SD: does not exist for this prior, as the page says\") else if (tail_b > 3.3) chkf(paste(name, \"SD\"), sd, o$sd, 1e-5, s) else say(name, \"SD: barely exists for this prior; not compared\") }",
+    "wsd <- function(x, v = 0) { e <- sum(w * x); sqrt(sum(w * ((x - e)^2 + v))) }",
+    "cat(\"Base R\\n\")",
+    "base_check(\"tau\", full$tau, sum(w * tg), wsd(tg), qtau)",
+    "base_check(\"mu\", full$mu, sum(w * M$m), wsd(M$m, M$s2), function(p) qmix(p, M$m, sqrt(M$s2)))",
+    "base_check(\"theta new\", full$pred, sum(w * M$m), wsd(M$m, M$s2 + tg^2), function(p) qmix(p, M$m, sqrt(M$s2 + tg^2)))",
+    "keep_b <- tail_b; tail_b <- Inf   # the study effects always have a mean and an SD",
+    "for (i in seq_len(kf)) { B <- s2f[i] / (s2f[i] + tg^2); m <- B * M$m + (1 - B) * yi[i]; v <- (1 - B) * s2f[i] + B^2 * M$s2",
+    "  base_check(paste(\"study\", i), full$shrink[[i]], sum(w * m), wsd(m, v), function(p) qmix(p, m, sqrt(v))) }",
+    "tail_b <- keep_b",
+    "if (is.na(full$lbf_tau)) say(\"Bayes factors: the page gives none, because this tau prior is improper\") else {",
+    "  chkf(\"log BF for tau = 0\", moments(0)$ll - lZ, full$lbf_tau, 1e-6, max(1, abs(full$lbf_tau)))",
+    "  if (flat) say(\"BF for mu = 0 and marginal likelihood: need a proper effect prior; the page gives none\") else {",
+    "    l0 <- lse(g$lw + g$u + lp - lnorm0 - 0.5 * rowSums(log(2 * pi * outer(tg^2, s2f, \"+\")) + sweep(1 / outer(tg^2, s2f, \"+\"), 2, yi^2, \"*\")))",
+    "    chkf(\"log BF for mu = 0\", l0 - lZ, full$lbf_mu, 1e-6, max(1, abs(full$lbf_mu)))",
+    "    chkf(\"log marginal likelihood\", lZ, full$logml, 1e-6, max(1, abs(full$logml))) } }",
+    "",
+    "cat(\"bayesmeta\\n\")",
+    "if (!requireNamespace(\"bayesmeta\", quietly = TRUE)) {",
+    "  say(\"bayesmeta is not installed, so the panel was NOT repeated with it. The base R lines above are counted.\")",
+    "  say(\"The modes and the shortest intervals are checked only with bayesmeta: install.packages(\\\"bayesmeta\\\"), then run this script again.\")",
+    "} else {",
+    "  ## bayesmeta finds modes and shortest intervals with fixed absolute tolerances, so its answer depends on the",
+    "  ## unit of the outcome (it can stop at very small units). It is therefore run on the estimates divided by a",
+    "  ## power of 2 that brings the median standard error near 0.1, with the priors in the same unit; results are",
+    "  ## multiplied back. A power of 2 is exact, and the model is the same in any unit.",
+    "  u <- 2^round(log2(median(sei) / 0.1))",
+    "  prior <- switch(tau_prior$type, jeffreys = \"Jeffreys\", dumouchel = \"DuMouchel\", conventional = \"conventional\", function(t) u * exp(ltau(u * t)))",
+    "  args <- list(y = yi / u, sigma = sei / u, labels = label, tau.prior = prior, mu.prior = c(mean = mu_prior[1], sd = mu_prior[2]) / u, interval.type = \"central\")",
+    "  fitb <- function(extra) tryCatch(do.call(bayesmeta::bayesmeta, c(args, extra)), error = function(e) e)",
+    "  bm <- fitb(list(delta = 1e-4, epsilon = 1e-7)); if (inherits(bm, \"error\")) bm <- fitb(list())",
+    "  if (inherits(bm, \"error\")) { say(\"bayesmeta stopped with an error, so the panel was NOT repeated with it:\", conditionMessage(bm)); say(\"The base R lines above are counted.\") } else {",
+    "    get <- function(...) tryCatch(u * as.numeric(...), error = function(e) NA_real_)",
+    "    ## bayesmeta's own approximations: compared to 0.002 posterior SDs, its SDs to 1%, modes to 0.01 SDs",
+    "    bm_check <- function(name, o, col, q, int, show_mode = TRUE) {",
+    "      s <- fscale(o); one <- function(what, r, p, tol) if (is.na(r)) say(name, paste0(what, \": bayesmeta gives nothing here; not compared\")) else chkf(paste(name, what), r, p, tol, s)",
+    "      one(\"median\", q(0.5), o$median, 0.002); one(what_ci(\"lower\"), q(pl), o$lower, 0.002); one(what_ci(\"upper\"), q(1 - pl), o$upper, 0.002)",
+    "      if (is.na(o$mean)) say(name, \"mean: does not exist for this prior;\", \"bayesmeta prints\", format(u * col[[\"mean\"]], digits = 6), \"(not compared)\") else if (tail_b > 2.3) one(\"mean\", u * col[[\"mean\"]], o$mean, 0.002)",
+    "      if (is.na(o$sd)) say(name, \"SD: does not exist for this prior;\", \"bayesmeta prints\", format(u * col[[\"sd\"]], digits = 6), \"(not compared)\") else if (tail_b > 3.3) one(\"SD\", u * col[[\"sd\"]], o$sd, 0.01)",
+    "      if (o$multimodal) say(name, \"mode and shortest interval: more than one mode, where bayesmeta may report another one; not compared\") else {",
+    "        if (show_mode) one(\"mode\", u * col[[\"mode\"]], o$mode, 0.01)",
+    "        ci <- int(); one(\"shortest interval lower\", ci[1], o$slower, 0.002); one(\"shortest interval upper\", ci[2], o$supper, 0.002) } }",
+    "    S <- bm$summary",
+    "    bm_check(\"tau\", full$tau, S[, \"tau\"], function(p) get(bm$qposterior(tau.p = p)), function() get(bm$post.interval(tau.level = level, method = \"shortest\")))",
+    "    bm_check(\"mu\", full$mu, S[, \"mu\"], function(p) get(bm$qposterior(mu.p = p)), function() get(bm$post.interval(mu.level = level, method = \"shortest\")))",
+    "    bm_check(\"theta new\", full$pred, S[, \"theta\"], function(p) get(bm$qposterior(theta.p = p, predict = TRUE)), function() get(bm$post.interval(theta.level = level, method = \"shortest\", predict = TRUE)))",
+    "    tail_b <- Inf",
+    "    for (i in seq_len(kf)) bm_check(paste(\"study\", i), full$shrink[[i]], bm$theta[, i], function(p) get(bm$qposterior(theta.p = p, individual = i)), function() get(bm$post.interval(theta.level = level, method = \"shortest\", individual = i)), show_mode = FALSE)   # the page shows no mode for the study effects",
+    "    if (!is.na(full$lbf_tau)) { BF <- bm$bayesfactor[\"actual\", ]",
+    "      if (is.na(BF[[\"tau=0\"]])) say(\"BF for tau = 0: bayesmeta gives NA\", if (flat) \"with a flat effect prior, because it needs a proper one; the page shows it with a note\" else \"here\", \"(not compared)\")",
+    "      else chkf(\"log BF for tau = 0\", log(BF[[\"tau=0\"]]), full$lbf_tau, 1e-4, max(1, abs(full$lbf_tau)))",
+    "      if (!flat && !is.na(BF[[\"mu=0\"]])) chkf(\"log BF for mu = 0\", log(BF[[\"mu=0\"]]), full$lbf_mu, 1e-4, max(1, abs(full$lbf_mu)))",
+    "      if (!flat) chkf(\"log marginal likelihood\", log(bm$marginal.likelihood) - kf * log(u), full$logml, 1e-4, max(1, abs(full$logml))) }",
+    "    cat(\"bayesmeta\", as.character(packageVersion(\"bayesmeta\")), \"\\n\") } }"
+  ].join("\n");
+  // The panel's last fit, if it was made on the studies that the page now shows.
+  function fullFit(c) {
+    var r = window.BayesFull && window.BayesFull.last, s = c.studies;
+    return r && r.options && r.y.length === s.length && s.every(function (x, i) { return x.est === r.y[i] && x.se === r.se[i]; }) ? r : null;
+  }
+  function fullInputs(r) {
+    function q(o) {
+      return "list(" + ["mode", "median", "mean", "sd", "lower", "upper", "slower", "supper"].map(function (k) { return k + " = " + rNum(o[k]); }).join(", ") +
+        ", multimodal = " + (o.multimodal ? "TRUE" : "FALSE") + ")";
+    }
+    var t = r.options.tauPrior, m = r.options.muPrior;
+    return ["tau_prior <- list(type = " + rStr(t.type) + ["scale", "df", "upper", "rate", "meanlog", "sdlog"].filter(function (k) { return t[k] !== undefined; })
+        .map(function (k) { return ", " + k + " = " + rNum(t[k]); }).join("") + ")",
+      "mu_prior <- " + (r.flatMu ? "c(NA_real_, NA_real_)   # flat (improper) prior for the overall effect" : rVec([m.mean, m.sd]) + "   # normal prior for the overall effect: mean, SD"),
+      "level <- " + rNum(r.level) + "; tail_b <- " + rNum(r.tailExponent) + "   # the posterior of tau falls like tau^-tail_b",
+      "full <- list(tau = " + q(r.tau) + ",", "  mu = " + q(r.mu) + ",", "  pred = " + q(r.pred) + ",",
+      "  lbf_tau = " + rNum(r.log_bf_tau0) + ", lbf_mu = " + rNum(r.log_bf_mu0) + ", logml = " + rNum(r.logml) + ",",
+      "  shrink = list(", r.shrink.map(function (o) { return "    " + q(o); }).join(",\n") + "))"].join("\n");
+  }
+
   function buildScript(c) {
     var p = c.page, s = c.studies, L = [];
     L.push("## allmeta bayesian-ma -- R check of the numbers this page displayed");
     L.push("## Generated " + new Date().toISOString() + " from the inputs the page analysed (k = " + s.length + ").");
-    L.push("## Run: Rscript bayesian-ma-check.R   (needs metafor only for the Paule-Mandel tau^2)");
+    L.push("## Run: Rscript bayesian-ma-check.R   (needs metafor only for the Paule-Mandel tau^2;");
+    L.push("##      bayesmeta, if installed, also repeats the full Bayesian panel)");
     L.push("");
     L.push(R_HELPERS);
     L.push("label <- " + rStrVec(s.map(function (x) { return x.label; })));
@@ -143,6 +275,9 @@
     L.push("chk(\"95% CrI upper\", post_mu + z * post_sd, page$hi, scale = S)");
     L.push("if (is.finite(threshold)) chk(sprintf(\"P(theta < %g)\", threshold), pnorm((threshold - post_mu) / post_sd), page$pLess)");
     L.push("if (is.finite(rope) && rope >= 0) chk(sprintf(\"P(|theta| < %g)\", rope), if ((-rope - post_mu) > 0) pnorm((post_mu + rope) / post_sd) - pnorm((post_mu - rope) / post_sd) else pnorm((rope - post_mu) / post_sd) - pnorm((-rope - post_mu) / post_sd), page$pInside)");
+    var full = fullFit(c);
+    if (full) L.push("", "## the full Bayesian panel: its options and the values it displayed (full precision)", fullInputs(full), FULL_R, "");
+    else L.push("cat(\"The full Bayesian panel had not been run on these studies, so this script does not cover it.\\n\")");
     L.push("cat(\"R:\", R.version.string, if (tau_method == \"PM\" && k >= 2) paste(\"| metafor\", packageVersion(\"metafor\")) else \"\", \"\\n\")");
     L.push("finish()");
     return L.join("\n") + "\n";
@@ -155,6 +290,7 @@
       getInputs: function () { return window.__almRCheckInputs ? window.__almRCheckInputs() : null; },
       refuse: "Nothing to check: the page shows no posterior (enter studies and a prior SD > 0).",
       buildScript: buildScript,
+      webrNote: function (c) { return fullFit(c) ? "The full Bayesian panel is repeated here in base R. bayesmeta is not part of the R that runs in the browser: download the script and run it in R with bayesmeta installed to repeat the panel with that package too." : "The full Bayesian panel has not been run on these studies, so only the plug-in result is checked."; },
       packages: function (c) { return c.tauMethod === "PM" && c.studies.length >= 2 ? ["metafor"] : []; },
     });
   });
