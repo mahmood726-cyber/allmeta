@@ -249,11 +249,11 @@
       analysis_summary: analysisSummary,
       tau2_methods_available: TAU2_METHODS,
       glmm_parity: {
-        families_available: GLMM_MODEL_FAMILIES.map((f) => f.code),
+        families_available: [],
         external_metafor_crosscheck_export: true
       },
       unresolved_limitations: [
-        'GLMM family controls enabled (UM.FS, UM.RS, CM.EL, CM.AL) and one-click external R/metafor cross-check script export is available.',
+        'GLMM families (UM.FS, UM.RS, CM.EL, CM.AL) are not fitted in-app; an R script for metafor rma.glmm can be exported.',
         'Pairwise selection-model and RoBMA lanes are upgraded in-app with one-click external R gap-fill script export.'
       ]
     };
@@ -336,7 +336,7 @@
       method_citation_export: true,
       audit_bundle_export: true,
       extended_estimator_health_check: true,
-      glmm_model_family_parity: true,
+      glmm_model_family_parity: false,
       glmm_external_metafor_crosscheck_export: true,
       frontier_methods_pack: true,
       frontier_methods_r_export: true,
@@ -421,10 +421,9 @@
     return 'c(' + values.map((v) => '"' + tcEscapeRString(v) + '"').join(', ') + ')';
   }
 
-  function tcBuildGLMMMetaforCrosscheckRScript(dataset, opts, appSuite) {
+  function tcBuildGLMMMetaforCrosscheckRScript(dataset, opts) {
     const studies = dataset || [];
     const options = opts || {};
-    const suiteRows = appSuite && Array.isArray(appSuite.rows) ? appSuite.rows : [];
     const selectedMeasure = options.measure === 'RR' ? 'RR' : 'OR';
 
     const studyNames = studies.map((s) => s.study || ('Study ' + s.id));
@@ -432,10 +431,6 @@
     const bi = studies.map((s) => Number(s.b));
     const ci = studies.map((s) => Number(s.c));
     const di = studies.map((s) => Number(s.d));
-
-    const appRowsForMeasure = suiteRows
-      .filter((r) => r && !r.error && r.measure === selectedMeasure && r.estimate && Number.isFinite(r.estimate.exp))
-      .map((r) => ({ family: r.family, estimateExp: r.estimate.exp }));
 
     const families = GLMM_MODEL_FAMILIES.map((f) => f.code);
     const measures = [selectedMeasure];
@@ -466,6 +461,7 @@
       'method_um <- "' + tcEscapeRString(options.method || 'ML') + '"',
       'nAGQ_um <- ' + String(Math.max(7, Math.min(41, Math.round(tcToFiniteNumber(options.nQuad, 13))))) ,
       '',
+      '# The app does not fit these models, so there is no in-app estimate to compare with.',
       '# In-app selected controls for provenance',
       'truthcert_selected_family <- "' + tcEscapeRString(options.family || 'UM.RS') + '"',
       'truthcert_selected_measure <- "' + tcEscapeRString(selectedMeasure) + '"',
@@ -525,29 +521,12 @@
       'cat("\\n==================== METAFOR GLMM CROSS-CHECK ====================\\n")',
       'print(all_results)',
       '',
-      'truthcert_in_app <- data.frame(',
-      '  model = ' + tcRStrVector(appRowsForMeasure.map((r) => r.family)) + ',',
-      '  in_app_estimate_exp = ' + tcRNumVector(appRowsForMeasure.map((r) => Number(r.estimateExp))) + ',',
-      '  stringsAsFactors = FALSE',
-      ')',
-      '',
-      'comparison <- merge(all_results, truthcert_in_app, by = "model", all.x = TRUE, all.y = TRUE)',
-      'comparison$abs_diff <- abs(comparison$estimate_exp - comparison$in_app_estimate_exp)',
-      'comparison$rel_diff_pct <- ifelse(is.finite(comparison$in_app_estimate_exp) & comparison$in_app_estimate_exp != 0,',
-      '                                  100 * comparison$abs_diff / abs(comparison$in_app_estimate_exp), NA_real_)',
-      '',
-      'cat("\\n==================== APP vs METAFOR COMPARISON ===================\\n")',
-      'print(comparison)',
-      '',
       'timestamp <- format(Sys.time(), "%Y%m%d_%H%M%S")',
       'csv_file <- paste0("truthcert_glmm_metafor_crosscheck_", timestamp, ".csv")',
-      'cmp_file <- paste0("truthcert_glmm_metafor_comparison_", timestamp, ".csv")',
       'write.csv(all_results, csv_file, row.names = FALSE)',
-      'write.csv(comparison, cmp_file, row.names = FALSE)',
       '',
       'cat("\\nWrote:\\n")',
       'cat(" - ", csv_file, "\\n", sep = "")',
-      'cat(" - ", cmp_file, "\\n", sep = "")',
       '',
       'if (requireNamespace("jsonlite", quietly = TRUE)) {',
       '  json_file <- paste0("truthcert_glmm_metafor_crosscheck_", timestamp, ".json")',
@@ -575,8 +554,7 @@
       nQuad: 13,
       continuity: 0.5
     };
-    const suite = tcRunGLMMFamilySuite(dataset, opts);
-    const script = tcBuildGLMMMetaforCrosscheckRScript(dataset, opts, suite);
+    const script = tcBuildGLMMMetaforCrosscheckRScript(dataset, opts);
     const stamp = Date.now();
     tcDownloadText('truthcert_glmm_metafor_crosscheck_' + stamp + '.R', script, 'text/x-r-source');
     tcNotify('Metafor GLMM cross-check R script exported.', 'success');
@@ -727,202 +705,14 @@
     };
   }
 
-  function tcBuildFamilyResult(options) {
-    const transform = options.measure === 'RR' || options.measure === 'OR' ? Math.exp : (x) => x;
-    const theta = Number(options.theta);
-    const se = Number(options.se);
-    const tau2 = Math.max(0, tcToFiniteNumber(options.tau2, 0));
-    if (!Number.isFinite(theta) || !Number.isFinite(se) || se <= 0) {
-      return {
-        family: options.family,
-        measure: options.measure,
-        error: options.error || 'Model fit failed to return finite estimate.'
-      };
-    }
-    const ciLowerLog = theta - 1.96 * se;
-    const ciUpperLog = theta + 1.96 * se;
-    return {
-      family: options.family,
-      lane: options.lane,
-      method: options.method,
-      model: options.model,
-      measure: options.measure,
-      k: options.k,
-      estimate: {
-        log: theta,
-        exp: transform(theta),
-        se
-      },
-      tau2,
-      tau: Math.sqrt(tau2),
-      ci: {
-        lower: transform(ciLowerLog),
-        upper: transform(ciUpperLog)
-      },
-      interpretation: options.interpretation,
-      note: options.note || ''
-    };
-  }
+  // Switched off (2026-12). None of the four rows was the model it was named after: UM.FS was a fixed-effect inverse
+  // variance pool, CM.AL Mantel-Haenszel and CM.EL Peto (all with tau2 = 0), and UM.RS used 13 fixed Gauss-Hermite
+  // points, which miss the likelihood of large trials. dat.bcg, OR (SE of the log OR): UM.RS 0.438 (0.046) here,
+  // 0.467 (0.182) in metafor::rma.glmm. The checked fits are in ../rare-events-glmm/.
+  const TC_GLMM_OFF = 'Not available here: these GLMM fits did not match R (metafor rma.glmm).';
 
   function tcRunGLMMFamilyByModel(studies, family, options) {
-    const measure = options.measure === 'RR' ? 'RR' : 'OR';
-    const nQuad = Math.max(7, Math.min(41, Math.round(tcToFiniteNumber(options.nQuad, 13))));
-    const continuity = Math.max(0.01, tcToFiniteNumber(options.continuity, 0.5));
-    const tau2Method = options.method || 'ML';
-    const k = studies.length;
-    const ai = studies.map((s) => s.a);
-    const bi = studies.map((s) => s.b);
-    const ci = studies.map((s) => s.c);
-    const di = studies.map((s) => s.d);
-
-    if (family === 'UM.RS') {
-      const coreGlmm = typeof window.glmmMetaAnalysis === 'function' ? window.glmmMetaAnalysis : null;
-      if (coreGlmm) {
-        try {
-          const out = coreGlmm(ai, bi, ci, di, {
-            measure,
-            method: tau2Method,
-            nQuad,
-            continuity
-          });
-          if (out && !out.error && out.estimate && Number.isFinite(out.estimate.log) && Number.isFinite(out.estimate.se)) {
-            return {
-              family: 'UM.RS',
-              lane: 'Unconditional random-study-effects lane',
-              method: out.method || 'GLMM',
-              model: out.model || 'Binomial-Normal',
-              estimation: out.estimation || tau2Method,
-              measure: out.measure || measure,
-              k: out.k || k,
-              estimate: out.estimate,
-              tau2: Number.isFinite(out.tau2) ? out.tau2 : 0,
-              tau: Number.isFinite(out.tau) ? out.tau : Math.sqrt(Math.max(0, out.tau2 || 0)),
-              ci: out.ci,
-              interpretation: out.interpretation || 'UM.RS fit completed',
-              note: 'Core GLMM engine'
-            };
-          }
-        } catch (err) {
-          // Fallback below.
-        }
-      }
-
-      const sparse = tcComputeLogEffects2x2(studies, measure, continuity);
-      const re = tcRandomEffectPool(sparse.yi, sparse.vi, tau2Method);
-      return tcBuildFamilyResult({
-        family: 'UM.RS',
-        lane: 'Unconditional random-study-effects lane',
-        method: 'Random-effects IV fallback',
-        model: 'Approximate UM.RS fallback',
-        measure,
-        k: sparse.yi.length,
-        theta: re.theta,
-        se: re.se,
-        tau2: re.tau2,
-        interpretation: 'UM.RS fallback computed with random-effects inverse-variance.',
-        note: 'Fallback used because core GLMM fit was unavailable.'
-      });
-    }
-
-    if (family === 'UM.FS') {
-      const sparse = tcComputeLogEffects2x2(studies, measure, continuity);
-      const fe = tcFixedEffectPool(sparse.yi, sparse.vi);
-      return tcBuildFamilyResult({
-        family: 'UM.FS',
-        lane: 'Unconditional fixed-study-effects lane',
-        method: 'Fixed-effect IV',
-        model: 'Approximate UM.FS',
-        measure,
-        k: sparse.yi.length,
-        theta: fe.theta,
-        se: fe.se,
-        tau2: 0,
-        interpretation: 'UM.FS lane computed with fixed-effect aggregation over binomial log effects.',
-        note: 'Unconditional fixed-study-effects approximation.'
-      });
-    }
-
-    const mhInput = studies.map((s) => ({ a: s.a, b: s.b, c: s.c, d: s.d }));
-
-    if (family === 'CM.AL') {
-      if (typeof window.mantelHaenszel === 'function') {
-        try {
-          const mh = window.mantelHaenszel(mhInput, measure);
-          if (mh && !mh.error && Number.isFinite(mh.se) && Number.isFinite(mh.logEstimate)) {
-            return tcBuildFamilyResult({
-              family: 'CM.AL',
-              lane: 'Conditional approximate-likelihood lane',
-              method: mh.method || 'Mantel-Haenszel',
-              model: 'Conditional approximate',
-              measure,
-              k: mh.k || k,
-              theta: mh.logEstimate,
-              se: mh.se,
-              tau2: 0,
-              interpretation: 'CM.AL lane computed using Mantel-Haenszel conditional approximation.',
-              note: 'Conditional approximate likelihood lane.'
-            });
-          }
-        } catch (err) {
-          // Fallback below.
-        }
-      }
-      const sparse = tcComputeLogEffects2x2(studies, measure, continuity);
-      const fe = tcFixedEffectPool(sparse.yi, sparse.vi);
-      return tcBuildFamilyResult({
-        family: 'CM.AL',
-        lane: 'Conditional approximate-likelihood lane',
-        method: 'Fixed-effect IV fallback',
-        model: 'Conditional approximate fallback',
-        measure,
-        k: sparse.yi.length,
-        theta: fe.theta,
-        se: fe.se,
-        tau2: 0,
-        interpretation: 'CM.AL fallback computed with fixed-effect log-effect aggregation.',
-        note: 'Mantel-Haenszel unavailable; fallback used.'
-      });
-    }
-
-    if (family === 'CM.EL') {
-      if (measure === 'OR' && typeof window.petoMethod === 'function') {
-        try {
-          const peto = window.petoMethod(mhInput);
-          if (peto && !peto.error && Number.isFinite(peto.logEstimate) && Number.isFinite(peto.se)) {
-            return tcBuildFamilyResult({
-              family: 'CM.EL',
-              lane: 'Conditional exact-likelihood lane',
-              method: peto.method || 'Peto',
-              model: 'Conditional exact (OR lane)',
-              measure,
-              k: peto.kIncluded || peto.k || k,
-              theta: peto.logEstimate,
-              se: peto.se,
-              tau2: 0,
-              interpretation: 'CM.EL OR lane computed using exact-conditional Peto hypergeometric framework.',
-              note: 'Exact-conditional OR lane.'
-            });
-          }
-        } catch (err) {
-          // Fallback below.
-        }
-      }
-      const approx = tcRunGLMMFamilyByModel(studies, 'CM.AL', options);
-      if (approx && !approx.error) {
-        approx.family = 'CM.EL';
-        approx.lane = 'Conditional exact-likelihood lane';
-        approx.note = measure === 'OR'
-          ? 'Exact lane fallback to CM.AL approximation (OR).'
-          : 'RR does not have a native Peto exact lane; CM.AL approximation used.';
-      }
-      return approx;
-    }
-
-    return {
-      family,
-      measure,
-      error: 'Unknown GLMM family: ' + family
-    };
+    return { family, measure: options && options.measure === 'RR' ? 'RR' : 'OR', error: TC_GLMM_OFF };
   }
 
   function tcRunGLMMFamilySuite(studies, options) {
@@ -960,164 +750,15 @@
     };
   }
 
-  function tcFamilyTitle(code) {
-    const found = GLMM_MODEL_FAMILIES.find((f) => f.code === code);
-    return found ? found.title : code;
-  }
-
-  function tcRenderGlmmAdvancedResults(payload) {
-    const host = document.getElementById('glmmAdvancedResults');
-    if (!host) return;
-    const selected = payload.selected;
-    const suite = payload.suite;
-    const beta = payload.beta;
-    const agreement = suite && suite.agreement ? suite.agreement : null;
-
-    if (!selected || selected.error) {
-      host.innerHTML =
-        '<div class="alert alert--danger"><span class="alert__icon">⚠️</span><div class="alert__content"><div class="alert__text">' +
-        'GLMM family run failed: ' + tcSanitize(selected && selected.error ? selected.error : 'unknown error') +
-        '</div></div></div>';
-      return;
-    }
-
-    const selectedName = tcFamilyTitle(selected.family);
-    const selectedEstimate = Number.isFinite(selected.estimate.exp) ? selected.estimate.exp.toFixed(3) : 'N/A';
-    const selectedCiLow = selected.ci && Number.isFinite(selected.ci.lower) ? selected.ci.lower.toFixed(3) : 'N/A';
-    const selectedCiHigh = selected.ci && Number.isFinite(selected.ci.upper) ? selected.ci.upper.toFixed(3) : 'N/A';
-
-    const betaEstimate = beta && beta.estimate && Number.isFinite(beta.estimate.OR) ? beta.estimate.OR.toFixed(3) : 'N/A';
-    const betaCiLow = beta && beta.ci && Number.isFinite(beta.ci.lower) ? beta.ci.lower.toFixed(3) : 'N/A';
-    const betaCiHigh = beta && beta.ci && Number.isFinite(beta.ci.upper) ? beta.ci.upper.toFixed(3) : 'N/A';
-
-    const rowsHtml = (suite && Array.isArray(suite.rows) ? suite.rows : []).map((row) => {
-      if (row.error) {
-        return '<tr>' +
-          '<td style="padding:6px;border-bottom:1px solid var(--border-subtle);font-family:var(--font-mono);">' + tcSanitize(row.family) + '</td>' +
-          '<td style="padding:6px;border-bottom:1px solid var(--border-subtle);" colspan="4">' + tcSanitize(row.error) + '</td>' +
-          '</tr>';
-      }
-      const highlight = row.family === selected.family ? 'background:rgba(74,122,184,0.08);' : '';
-      return '<tr style="' + highlight + '">' +
-        '<td style="padding:6px;border-bottom:1px solid var(--border-subtle);font-family:var(--font-mono);">' + tcSanitize(row.family) + '</td>' +
-        '<td style="padding:6px;border-bottom:1px solid var(--border-subtle);">' + tcSanitize(tcFamilyTitle(row.family)) + '</td>' +
-        '<td style="padding:6px;border-bottom:1px solid var(--border-subtle);text-align:right;font-family:var(--font-mono);">' + (Number.isFinite(row.estimate.exp) ? row.estimate.exp.toFixed(3) : 'N/A') + '</td>' +
-        '<td style="padding:6px;border-bottom:1px solid var(--border-subtle);text-align:right;font-family:var(--font-mono);">[' + (row.ci && Number.isFinite(row.ci.lower) ? row.ci.lower.toFixed(3) : 'N/A') + ', ' + (row.ci && Number.isFinite(row.ci.upper) ? row.ci.upper.toFixed(3) : 'N/A') + ']</td>' +
-        '<td style="padding:6px;border-bottom:1px solid var(--border-subtle);text-align:right;font-family:var(--font-mono);">' + (Number.isFinite(row.tau2) ? row.tau2.toFixed(4) : '0.0000') + '</td>' +
-        '</tr>';
-    }).join('');
-
-    const agreementHtml = agreement
-      ? '<div class="alert alert--info" style="margin-top:var(--space-3);">' +
-        '<span class="alert__icon">📈</span>' +
-        '<div class="alert__content"><div class="alert__text">' +
-        '<strong>Family concordance:</strong> ' + agreement.nFinite + ' finite family fits; effect spread ratio max/min = ' +
-        (Number.isFinite(agreement.spreadRatio) ? agreement.spreadRatio.toFixed(3) : 'N/A') +
-        ' (' + (Number.isFinite(agreement.spreadPercent) ? agreement.spreadPercent.toFixed(1) : 'N/A') + '% spread).' +
-        '</div></div></div>'
-      : '<div class="alert alert--warning" style="margin-top:var(--space-3);"><span class="alert__icon">⚠️</span><div class="alert__content"><div class="alert__text">Not enough finite family fits to compute concordance.</div></div></div>';
-
-    host.innerHTML =
-      '<div class="stat-grid" style="grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">' +
-      '<div class="stat-card">' +
-      '<div class="stat-card__label">' + tcSanitize(selected.family) + ' (' + tcSanitize(payload.measure) + ')</div>' +
-      '<div class="stat-card__value">' + selectedEstimate + '</div>' +
-      '<div style="font-size:var(--text-xs);">95% CI: [' + selectedCiLow + ', ' + selectedCiHigh + ']</div>' +
-      '<div style="font-size:var(--text-xs);margin-top:4px;">' + tcSanitize(selectedName) + '</div>' +
-      '</div>' +
-      '<div class="stat-card">' +
-      '<div class="stat-card__label">Beta-Binomial OR</div>' +
-      '<div class="stat-card__value">' + betaEstimate + '</div>' +
-      '<div style="font-size:var(--text-xs);">95% CI: [' + betaCiLow + ', ' + betaCiHigh + ']</div>' +
-      '<div style="font-size:var(--text-xs);margin-top:4px;">Sensitivity lane</div>' +
-      '</div>' +
-      '</div>' +
-      '<p style="margin-top:var(--space-2);"><strong>Studies:</strong> ' + payload.k +
-      ', <strong>Zero-cell studies:</strong> ' + payload.zeroCells +
-      ', <strong>Selected tau2:</strong> ' + (Number.isFinite(selected.tau2) ? selected.tau2.toFixed(4) : 'N/A') + '</p>' +
-      '<p style="font-size: var(--text-xs); color: var(--text-secondary);">' + tcSanitize(selected.interpretation || '') + '</p>' +
-      agreementHtml +
-      '<div style="margin-top:var(--space-3);overflow-x:auto;">' +
-      '<table style="width:100%;border-collapse:collapse;font-size:var(--text-sm);">' +
-      '<thead><tr style="background:var(--surface-overlay);"><th style="padding:8px;text-align:left;">Family</th><th style="padding:8px;text-align:left;">Lane</th><th style="padding:8px;text-align:right;">Estimate</th><th style="padding:8px;text-align:right;">95% CI</th><th style="padding:8px;text-align:right;">tau2</th></tr></thead>' +
-      '<tbody>' + rowsHtml + '</tbody></table></div>';
-  }
-
-  function tcRenderGlmmAdvancedPlot(payload) {
-    const host = document.getElementById('glmmAdvancedPlot');
-    if (!host || typeof Plotly === 'undefined') return;
-    const suiteRows = payload.suite && Array.isArray(payload.suite.rows) ? payload.suite.rows : [];
-    const finiteRows = suiteRows.filter((r) => r && !r.error && r.estimate && Number.isFinite(r.estimate.exp) && r.ci && Number.isFinite(r.ci.lower) && Number.isFinite(r.ci.upper));
-
-    const labels = finiteRows.map((r) => r.family);
-    const y = finiteRows.map((r) => r.estimate.exp);
-    const errPlus = finiteRows.map((r) => Math.max(0, r.ci.upper - r.estimate.exp));
-    const errMinus = finiteRows.map((r) => Math.max(0, r.estimate.exp - r.ci.lower));
-    const colors = finiteRows.map((r) => r.family === payload.selected.family ? '#4a7ab8' : '#10b981');
-
-    if (payload.beta && payload.beta.estimate && Number.isFinite(payload.beta.estimate.OR) && payload.beta.ci && Number.isFinite(payload.beta.ci.lower) && Number.isFinite(payload.beta.ci.upper)) {
-      labels.push('Beta-Binomial');
-      y.push(payload.beta.estimate.OR);
-      errPlus.push(Math.max(0, payload.beta.ci.upper - payload.beta.estimate.OR));
-      errMinus.push(Math.max(0, payload.beta.estimate.OR - payload.beta.ci.lower));
-      colors.push('#f59e0b');
-    }
-
-    if (labels.length === 0) return;
-
-    Plotly.newPlot(host, [{
-      type: 'scatter',
-      mode: 'markers',
-      x: labels,
-      y: y,
-      marker: {
-        size: 11,
-        color: colors
-      },
-      error_y: {
-        type: 'data',
-        array: errPlus,
-        arrayminus: errMinus,
-        visible: true
-      },
-      hovertemplate: '%{x}<br>' + payload.measure + '=%{y:.3f}<extra></extra>'
-    }], {
-      title: 'GLMM family parity comparison',
-      yaxis: {
-        title: payload.measure + ' (log scale)',
-        type: 'log',
-        zeroline: false
-      },
-      paper_bgcolor: 'rgba(0,0,0,0)',
-      plot_bgcolor: 'rgba(0,0,0,0)',
-      font: {
-        color: getComputedStyle(document.documentElement).getPropertyValue('--text-primary')
-      },
-      margin: {
-        l: 70,
-        r: 20,
-        t: 40,
-        b: 55
-      }
-    }, {
-      responsive: true
-    });
-  }
-
   function tcGetGlmmControlOptions() {
     const family = (document.getElementById('tcGlmmFamilySelect') && document.getElementById('tcGlmmFamilySelect').value) || 'UM.RS';
     const measure = (document.getElementById('tcGlmmMeasureSelect') && document.getElementById('tcGlmmMeasureSelect').value) || 'OR';
-    const method = (document.getElementById('tcGlmmMethodSelect') && document.getElementById('tcGlmmMethodSelect').value) || 'ML';
     const nQuadRaw = tcToFiniteNumber(document.getElementById('tcGlmmNQuad') && document.getElementById('tcGlmmNQuad').value, 13);
-    const continuityRaw = tcToFiniteNumber(document.getElementById('tcGlmmContinuity') && document.getElementById('tcGlmmContinuity').value, 0.5);
-    const runAll = !(document.getElementById('tcGlmmAllFamilies') && document.getElementById('tcGlmmAllFamilies').checked === false);
     return {
       family,
       measure: measure === 'RR' ? 'RR' : 'OR',
-      method,
-      nQuad: Math.max(7, Math.min(41, Math.round(nQuadRaw))),
-      continuity: Math.max(0.01, continuityRaw),
-      runAll
+      method: 'ML',
+      nQuad: Math.max(7, Math.min(41, Math.round(nQuadRaw)))
     };
   }
 
@@ -1126,9 +767,7 @@
     if (!card) return false;
 
     const subtitle = card.querySelector('.card__subtitle');
-    if (subtitle && subtitle.textContent.indexOf('model-family parity') === -1) {
-      subtitle.textContent = subtitle.textContent + ' + model-family parity (UM.FS/UM.RS/CM.EL/CM.AL)';
-    }
+    if (subtitle) subtitle.textContent = 'Not fitted on this page. Export the R script, or use the Rare events GLMM page.';
 
     if (document.getElementById('tcGlmmFamilyControls')) return true;
 
@@ -1144,7 +783,7 @@
     controlWrap.style.borderRadius = 'var(--radius-md)';
     controlWrap.style.background = 'var(--surface)';
     controlWrap.innerHTML =
-      '<div style="font-size:var(--text-xs);font-weight:600;letter-spacing:0.03em;text-transform:uppercase;color:var(--text-secondary);margin-bottom:var(--space-2);">GLMM Model-Family Parity Controls</div>' +
+      '<div style="font-size:var(--text-xs);font-weight:600;letter-spacing:0.03em;text-transform:uppercase;color:var(--text-secondary);margin-bottom:var(--space-2);">Settings for the R script (metafor rma.glmm)</div>' +
       '<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);">' +
       '<label style="display:flex;flex-direction:column;gap:4px;font-size:var(--text-xs);">Family' +
       '<select id="tcGlmmFamilySelect" style="padding:6px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);">' +
@@ -1154,24 +793,13 @@
       '<select id="tcGlmmMeasureSelect" style="padding:6px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);">' +
       '<option value="OR" selected>Odds Ratio (OR)</option><option value="RR">Risk Ratio (RR)</option>' +
       '</select></label>' +
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:var(--text-xs);">Estimator' +
-      '<select id="tcGlmmMethodSelect" style="padding:6px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);">' +
-      '<option value="ML" selected>ML</option><option value="REML">REML</option><option value="PM">PM</option><option value="PMM">PMM</option><option value="DL">DL</option>' +
-      '</select></label>' +
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:var(--text-xs);">Quadrature points (UM.RS)' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:var(--text-xs);">Quadrature points' +
       '<input id="tcGlmmNQuad" type="number" min="7" max="41" step="2" value="13" style="padding:6px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);" />' +
-      '</label>' +
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:var(--text-xs);">Continuity correction' +
-      '<input id="tcGlmmContinuity" type="number" min="0.01" max="1" step="0.01" value="0.5" style="padding:6px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);" />' +
-      '</label>' +
-      '<label style="display:flex;align-items:center;gap:8px;font-size:var(--text-xs);padding-top:18px;">' +
-      '<input id="tcGlmmAllFamilies" type="checkbox" checked /> Run all families and render parity table' +
       '</label>' +
       '</div>' +
       '<div style="margin-top:var(--space-2);display:flex;gap:8px;flex-wrap:wrap;">' +
       '<button class="btn btn--ghost btn--sm" id="tcExportGlmmRBtn">Export Metafor GLMM Cross-check (R)</button>' +
-      '</div>' +
-      '<div style="margin-top:var(--space-2);font-size:var(--text-xs);color:var(--text-secondary);">Default remains UM.RS + OR + ML + 13-point quadrature (existing behavior).</div>';
+      '</div>';
 
     if (primaryBtn) {
       body.insertBefore(controlWrap, primaryBtn);
@@ -1189,46 +817,13 @@
   }
 
   function tcRunGLMMAdvancedEnhanced() {
-    const dataset = tcBuildBinary2x2Dataset();
-    if (dataset.length < 2) {
-      tcNotify('GLMM requires binary 2x2 study data', 'error');
-      return;
+    const host = document.getElementById('glmmAdvancedResults');
+    if (host) {
+      host.innerHTML = '<div class="alert alert--warning"><span class="alert__icon">⚠️</span><div class="alert__content"><div class="alert__text">' +
+        tcSanitize(TC_GLMM_OFF) + ' Use the <a href="../rare-events-glmm/">Rare events GLMM</a> page (odds ratio), or export the R script above and run it in R.' +
+        '</div></div></div>';
     }
-
-    tcEnsureGLMMFamilyControls();
-    const opts = tcGetGlmmControlOptions();
-    const selected = tcRunGLMMFamilyByModel(dataset, opts.family, opts);
-    const suite = opts.runAll
-      ? tcRunGLMMFamilySuite(dataset, opts)
-      : { rows: [selected], agreement: null };
-
-    const ai = dataset.map((s) => s.a);
-    const bi = dataset.map((s) => s.b);
-    const ci = dataset.map((s) => s.c);
-    const di = dataset.map((s) => s.d);
-
-    const beta = typeof window.betaBinomialMA === 'function'
-      ? window.betaBinomialMA(ai, bi, ci, di)
-      : null;
-
-    const payload = {
-      selected,
-      suite,
-      beta,
-      measure: opts.measure,
-      k: dataset.length,
-      zeroCells: dataset.filter((s) => s.a === 0 || s.b === 0 || s.c === 0 || s.d === 0).length
-    };
-
-    tcRenderGlmmAdvancedResults(payload);
-    tcRenderGlmmAdvancedPlot(payload);
-
-    if (selected && !selected.error) {
-      tcNotify('GLMM family analysis complete', 'success');
-    } else {
-      tcNotify('GLMM family analysis completed with warnings', 'warning');
-    }
-    return payload;
+    tcNotify('GLMM is not available on this page', 'warning');
   }
 
   function glmmMetaAnalysisFamily(ai, bi, ci, di, options) {
