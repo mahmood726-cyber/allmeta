@@ -152,6 +152,7 @@
       <button id="loo-run" type="button" aria-describedby="loo-note">Leave-one-out on the limit estimate</button>
       <button id="loo-csv" type="button" disabled>Download leave-one-out CSV</button>
       <p id="loo-status" role="status" aria-live="polite">Not calculated.</p>
+      <p id="loo-unit-note" class="hint" role="note" hidden></p>
       <div style="overflow-x:auto">
         <table aria-label="Leave-one-out limit estimates">
           <thead><tr><th scope="col">Study omitted</th><th scope="col">Limit without study</th><th scope="col">Change</th><th scope="col">SE</th><th scope="col">RE without study</th><th scope="col">Tau² (DL)</th><th scope="col">Status</th></tr></thead>
@@ -195,6 +196,7 @@
       </details>
       <button id="plus-run" type="button">Calculate sensitivity comparisons</button>
       <p id="plus-status" role="status" aria-live="polite">Run comparisons using the current input. Independent validation is separate below.</p>
+      <p id="plus-limit-note" class="hint" role="note" hidden></p>
       <table aria-label="Bias-adjusted comparison estimates"><thead><tr><th>Method</th><th>Estimate</th><th>SE</th><th>95% CI lower</th><th>95% CI upper</th></tr></thead><tbody id="plus-body"></tbody></table>
       <svg id="plus-forest" viewBox="0 0 700 280" role="img" aria-label="Comparison forest plot; numerical values in the preceding table"></svg>
       <h3>Combined funnel</h3>

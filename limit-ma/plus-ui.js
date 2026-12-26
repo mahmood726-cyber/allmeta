@@ -19,8 +19,23 @@ function directionWarning(results){
   ?'Direction check: the pooled random-effects estimate is negative, but 3PSM is modelling selection for significantly positive effects. If lower values are favourable (for example log RR or log OR below 0), choose "Negative effects favourable" for the 3PSM selection direction.'
   :'Direction check: the pooled random-effects estimate is positive, but 3PSM is modelling selection for significantly negative effects. If higher values are favourable, choose "Positive effects favourable" for the 3PSM selection direction.'):'';
 }
+// The Limit rows copy metasens::limitmeta's refusal when its REML refit of the shrunken effects does not converge.
+// That refusal depends on the unit of the effects, and the limit estimate does not use the refit: say so.
+function limitRefitNote(results,c,limit){
+ const box=el('plus-limit-note');if(!box)return;
+ const r=results.limit,show=!!(limit&&r&&r.status==='refused'&&window.AlmLimitRefitReason.test(r.reason));
+ let text='';
+ if(show){
+  const f=window.AlmLimitRefitUnit(limit.te_limit,c.se.map(s=>s*s));
+  text='Limit rows refused: metasens::limitmeta refits the shrunken effects by REML and stops when that refit does not converge, and this panel copies it. '+
+   'The limit estimate does not use that refit: the main table gives '+limit.limit_est.toPrecision(6)+' (SE '+limit.limit_se.toPrecision(6)+'). '+
+   'The refit stops on an absolute change of 0.00001 in tau², so the refusal depends on the unit of the effects: '+
+   (f?'with every effect and SE divided by '+f+' the same studies are not refused.':'these studies are still refused with every effect and SE divided by 1000.');
+ }
+ box.hidden=!show;box.textContent=text;
+}
 function render(results,c,limit){
- state={results,c,limit};const body=el('plus-body');body.replaceChildren();directionWarning(results);
+ state={results,c,limit};const body=el('plus-body');body.replaceChildren();directionWarning(results);limitRefitNote(results,c,limit);
  for(const key of methods){const r=results[key],row=document.createElement('tr');row.dataset.plusMethod=key;cell(row,label(key,results));
   if(r.status!=='ok'){const td=cell(row,'Refused: '+r.reason);td.colSpan=4;td.dataset.plusRefusal=key;}
   else {for(const q of ['mu','se','ciLo','ciHi'])number(cell(row,''),key+'.'+q,r.values[q]);}
@@ -98,7 +113,7 @@ function current(){
  return c;
 }
 function clear(message='Run comparisons using the current input. Independent validation is separate below.'){
- state=null;const box=el('plus-direction-warning');if(box){box.hidden=true;box.textContent='';}
+ state=null;{const note=el('plus-limit-note');if(note){note.hidden=true;note.textContent='';}}const box=el('plus-direction-warning');if(box){box.hidden=true;box.textContent='';}
  for(const id of ['plus-body','plus-details','plus-forest','plus-funnel','plus-interpretation'])el(id).replaceChildren();
  el('plus-status').textContent=message;
 }
