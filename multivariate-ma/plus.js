@@ -101,9 +101,18 @@
     if (parsed.mode === 'rhoW') return 'A common within-study correlation of \u03c1w = ' + parsed.rhoW + ' was assumed for every study (covariance \u03c1w\u00b7sqrt(v1_i\u00b7v2_i)).';
     return 'Within-study variances and covariances were supplied for each study.';
   }
+  // parsed.kept is set by the page (index.html, renderPartialSize) when the "study kept" fit could be computed
+  function keptSentence(parsed) {
+    var kf = parsed.kept, o = parsed.outcomes;
+    if (!kf || !o) return '';
+    var a = locs([kf.mu[0], kf.pageMu[0]], 4), b = locs([kf.mu[1], kf.pageMu[1]], 4);
+    return ' With ' + (kf.n === 1 ? 'that study' : 'those ' + kf.n + ' studies') + ' kept in the same model (as mvmeta and mixmeta do), the pooled estimates would be ' + a[0] + ' for ' + o[0] + ' and ' + b[0] + ' for ' + o[1] + ', against ' + a[1] + ' and ' + b[1] + ' here.';
+  }
   function omittedSentence(parsed) {
     if (!parsed.omitted.length) return '';
-    return ' ' + parsed.omitted.length + ' input row' + (parsed.omitted.length === 1 ? ' was' : 's were') + ' omitted (' + parsed.omitted.map(function (o) { return 'line ' + o.line + ': ' + o.reason; }).join('; ') + ').';
+    var part = parsed.omitted.filter(function (o) { return o.observed && o.observed.length === 1; }).length;
+    return ' ' + parsed.omitted.length + ' input row' + (parsed.omitted.length === 1 ? ' was' : 's were') + ' omitted (' + parsed.omitted.map(function (o) { return 'line ' + o.line + ': ' + o.reason; }).join('; ') + ').' +
+      (part ? ' ' + part + ' of the omitted rows reported one of the two outcomes; that outcome was not used (complete-case analysis).' + keptSentence(parsed) : '');
   }
   function sweepSummary(parsed, sw) {
     if (!sw || !sw.length) return null;

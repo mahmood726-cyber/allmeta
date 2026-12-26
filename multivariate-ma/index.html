@@ -49,6 +49,7 @@
   <script src="estimators.js"></script>
   <script src="plus.js"></script>
   <script src="input.js"></script>
+  <script src="kept-fit.js"></script>
   <script src="page-tools.js"></script>
   <script src="../shared/build-info.js"></script>
 </head>
@@ -86,6 +87,7 @@
       <label class="note">Outcome 2 name <input type="text" id="f-o2" value="Outcome 2"></label>
     </div>
     <p id="omitted" class="note" role="status" aria-live="polite"></p>
+    <p id="omitted-partial" class="note" role="status" aria-live="polite" hidden></p>
     <details id="derived-wrap"><summary>Derived within-study correlation per study</summary>
       <table aria-label="Derived within-study correlation per study"><thead><tr><th scope="col">Line</th><th scope="col">Study</th><th scope="col">r = cov / sqrt(var&#8321;&middot;var&#8322;)</th><th scope="col">Flag</th></tr></thead><tbody id="derived-body"></tbody></table>
     </details>
@@ -283,11 +285,37 @@ Trial 5, 1988</textarea>
       el("omitted").textContent = "k used = " + parsed.rows.length + "; " + n + " row" + (n === 1 ? "" : "s") + " omitted" + (n ? ": " + parsed.omitted.map(function (o) { return "line " + o.line + " (" + o.reason + ")"; }).join("; ") : "") + ".";
     }
 
+    // A study that reports one outcome is left out whole (complete rows only), so its observed outcome is lost.
+    // mvmeta and mixmeta keep such a study. Say so where the omitted rows are listed.
+    function renderPartial(parsed) {
+      var p = el("omitted-partial"), o = parsed.outcomes, part = parsed.omitted.filter(function (x) { return x.observed && x.observed.length === 1; });
+      if (!part.length) { p.textContent = ""; p.hidden = true; return; }
+      p.textContent = "Information not used: " + part.map(function (x) { return "line " + x.line + (x.label ? " (" + x.label + ")" : "") + " reports " + o[x.observed[0]] + " but not " + o[1 - x.observed[0]]; }).join("; ") +
+        ". This page fits only studies that report both outcomes, so the reported outcome of " + (part.length === 1 ? "this study" : "these studies") + " is left out as well (complete-case analysis). " +
+        "mvmeta and mixmeta keep such a study and use its reported outcome (enter NA for the missing one in R), so their pooled estimates can differ from those below.";
+      p.hidden = false;
+    }
+    // The size of it on the user's own data: fit the same model with those studies kept (kept-fit.js; for this note
+    // only, the results are not changed) and state both sets of pooled estimates and the difference.
+    function renderPartialSize(parsed, f) {
+      var p = el("omitted-partial"), part = parsed.omitted.filter(function (x) { return x.observed && x.observed.length === 1 && x.value; });
+      parsed.kept = null;
+      if (!part.length || !window.AlmMvKept) return;
+      var kf = window.AlmMvKept.fit(parsed.rows.map(function (r) { return { y: r.y, v: r.v, cov: r.cov }; }), part.map(function (x) { return x.value; }), { mu: f.mu, muSE: f.muSE });
+      if (kf.status !== "ok") { p.textContent += " How far they differ could not be computed reliably for these data (" + (kf.reason || kf.status) + ")."; return; }
+      var o = parsed.outcomes, n = part.length, locs = window.AlmMvPlus ? window.AlmMvPlus.fmt.locs : function (xs, d) { return xs.map(function (x) { return fmt(x, d); }); };
+      var a = locs([kf.mu[0], kf.muSE[0], f.mu[0], f.muSE[0]], 4), b = locs([kf.mu[1], kf.muSE[1], f.mu[1], f.muSE[1]], 4);
+      var d = [kf.mu[0] - f.mu[0], kf.mu[1] - f.mu[1]], dt = [locs([d[0], f.muSE[0]], 4)[0], locs([d[1], f.muSE[1]], 4)[0]], sg = function (x, t) { return (x > 0 ? "+" : "") + t; };
+      parsed.kept = { mu: kf.mu.slice(), muSE: kf.muSE.slice(), pageMu: f.mu.slice(), pageSE: f.muSE.slice(), n: n };
+      p.textContent += " On these data: with " + (n === 1 ? "that study" : "those " + n + " studies") + " kept, the same model gives pooled " + o[0] + " " + a[0] + " (SE " + a[1] + ") and " + o[1] + " " + b[0] + " (SE " + b[1] + "); this page gives " + a[2] + " (SE " + a[3] + ") and " + b[2] + " (SE " + b[3] + ") below. " +
+        "Keeping " + (n === 1 ? "it" : "them") + " would change " + o[0] + " by " + sg(d[0], dt[0]) + " (" + fmt(Math.abs(d[0]) / f.muSE[0], 2) + " of its standard error here) and " + o[1] + " by " + sg(d[1], dt[1]) + " (" + fmt(Math.abs(d[1]) / f.muSE[1], 2) + "). " +
+        "The “kept” values are computed by this page for this note only; the results below are not changed.";
+    }
     function clearOutputs() { el("stats").innerHTML = ""; el("plot-host").innerHTML = ""; el("likelihood-diagnostic").textContent = ""; el("likelihood-diagnostic").hidden = true; _last = null; _fit = null; }
     function run() {
       var parsed = currentParsed(), o1 = parsed.outcomes[0], o2 = parsed.outcomes[1];
       var head = el("headline"), stats = el("stats");
-      _parsed = parsed; clearOutputs(); renderDerived(parsed); renderOmitted(parsed);
+      _parsed = parsed; clearOutputs(); renderDerived(parsed); renderOmitted(parsed); renderPartial(parsed);
       // Each panel updates on its own: a failure in one (Codex #810: inference threw) left the next panel's previous
       // results on show.
       var done = function (res) {
@@ -332,6 +360,7 @@ Trial 5, 1988</textarea>
         muVcov: f.muVcov, z: tests.map(function (t) { return t ? t.z : null; }), p: tests.map(function (t) { return t ? t.p : null; }),
         outcomes: [o1, o2], mode: parsed.mode, rhoW: parsed.rhoW, labels: parsed.rows.map(function (r) { return r.label; }),
         omitted: parsed.omitted.slice(), optimizer: f.optimizer, diagnostic: f.diagnostic };
+      try { renderPartialSize(parsed, f); } catch (sizeError) { parsed.kept = null; if (window.console) console.error(sizeError); }
       done(res);
     }
     function ticks(lo, hi, n) {
