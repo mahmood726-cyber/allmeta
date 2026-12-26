@@ -1294,9 +1294,20 @@ assessInconsistency(results){if(results.heterogeneity.I2>75)return{concern:'Seri
 assessIndirectness(consistency,t,reference){const direct=consistency.find(c=>(c.t1===t&&c.t2===reference)||(c.t2===t&&c.t1===reference));if(!direct||direct.nStudies===0)return{concern:'Serious',downgrade:2,reason:'Only indirect'};if(direct.nStudies<3)return{concern:'Some',downgrade:1,reason:'Limited'};return{concern:'Low',downgrade:0,reason:'Adequate'}},
 assessImprecision(effect){const width=effect.ci_upper-effect.ci_lower;if(width>1.5)return{concern:'Serious',downgrade:2,reason:'Very wide'};if(width>0.8)return{concern:'Some',downgrade:1,reason:'Wide'};return{concern:'Low',downgrade:0,reason:'Precise'}}};
 
+// VanderWeele & Ding 2017 (R package EValue). The interval's E-value uses the confidence limit nearer to no effect,
+// and is 1 when the interval includes no effect. OR: read as a risk ratio when the outcome is rare (< 15%), else
+// RR = sqrt(OR) (evalues.OR); SMD: RR = exp(0.91 d), limits exp(0.91 d -/+ 1.78 se) (evalues.MD); HR: rare outcome.
+// 1.78 = 0.91 x 1.96: with a small-sample correction the page's interval is wider than 1.96 se, so its own limits are used.
+// "Includes no effect" is read from the page's interval, so that this table cannot contradict it.
+// A mean difference has no E-value without the outcome SD.
 const EValues={
-calculate(estimate,ci_lower,isRatio=true){let rr=isRatio?estimate:Math.exp(estimate),rr_lower=isRatio?ci_lower:Math.exp(ci_lower);const eValue=rr>=1?rr+Math.sqrt(rr*(rr-1)):1/rr+Math.sqrt((1/rr)*((1/rr)-1));const eValueCI=rr_lower>=1?rr_lower+Math.sqrt(rr_lower*(rr_lower-1)):1/rr_lower+Math.sqrt((1/rr_lower)*((1/rr_lower)-1));return{eValue:Math.max(1,eValue),eValueCI:Math.max(1,eValueCI),interpretation:eValue<1.5?'Weak':eValue<2?'Moderate':eValue<3?'Strong':'Very strong'}},
-analyzeAll(results,reference,effectMeasure){const isRatio=['OR','RR','HR'].includes(effectMeasure);const evalues=[];Object.entries(results.effects.effects).forEach(([t,e])=>{if(t===reference)return;const ev=this.calculate(isRatio?Math.exp(e.estimate):e.estimate,isRatio?Math.exp(e.ci_lower):e.ci_lower,isRatio);evalues.push({treatment:t,...ev})});return evalues}};
+eOf(rr){const r=rr>=1?rr:1/rr;return r+Math.sqrt(r*(r-1))},
+calculate(rr,lower,upper,includesNull=lower<=1&&upper>=1){const near=includesNull?1:(rr>1?lower:upper);return{eValue:this.eOf(rr),eValueCI:this.eOf(near),includesNull:near===1}},
+outcomeRisk(studies){let e=0,n=0;(studies||[]).forEach(s=>[[s.events1,s.n1],[s.events2,s.n2]].forEach(([a,b])=>{if(a!==null&&a!==''&&Number.isFinite(Number(a))&&Number(b)>0){e+=Number(a);n+=Number(b)}}));return n>0?e/n:null},
+analyzeAll(results,reference,effectMeasure,studies){const risk=this.outcomeRisk(studies),common=effectMeasure==='OR'&&risk!==null&&risk>=0.15;
+const note=effectMeasure==='OR'?(common?`The outcome is common (${(risk*100).toFixed(0)}%), so the risk ratio is taken as the square root of the OR.`:(risk===null?'The OR is read as a risk ratio, which needs a rare outcome (below 15%).':`The outcome is rare (${(risk*100).toFixed(0)}%), so the OR is read as a risk ratio.`)):effectMeasure==='HR'?'The HR is read as a risk ratio, which needs a rare outcome (below 15%).':effectMeasure==='SMD'?'The SMD is turned into a risk ratio with exp(0.91 x SMD).':'';
+if(!['OR','RR','HR','SMD'].includes(effectMeasure))return{rows:[],note:`This page calculates E-values for a risk ratio, odds ratio, hazard ratio or standardised mean difference, not for ${effectMeasure}.`};
+const rows=[];Object.entries(results.effects.effects).forEach(([t,e])=>{if(t===reference)return;const k=common?0.5:1;const ev=effectMeasure==='SMD'?this.calculate(Math.exp(0.91*e.estimate),Math.exp(0.91*e.estimate-1.78*(e.estimate-e.ci_lower)/getCritVal(0.95)),Math.exp(0.91*e.estimate+1.78*(e.ci_upper-e.estimate)/getCritVal(0.95)),e.ci_lower<=0&&e.ci_upper>=0):this.calculate(Math.exp(k*e.estimate),Math.exp(k*e.ci_lower),Math.exp(k*e.ci_upper));rows.push({treatment:t,...ev})});return{rows,note}}};
 
 const ThresholdAnalysis={
 description:'Quantifies robustness of treatment recommendations to potential bias',
@@ -9242,18 +9253,18 @@ container.innerHTML=html+'</tbody></table>'
 
 function renderEValues(results){
 const outerContainer=document.getElementById('evalueOuterContainer');
-const evalues=EValues.analyzeAll(results,AppState.reference,AppState.effectMeasure);
+const {rows:evalues,note}=EValues.analyzeAll(results,AppState.reference,AppState.effectMeasure,AppState.studies);
 if(outerContainer&&!outerContainer.querySelector('.download-dropdown')){
 const header=document.createElement('div');
 header.className='flex justify-between items-center mb-2';
 header.innerHTML=`<h4 style="font-size:14px;font-weight:600;color:var(--text-primary)">E-value Results</h4>${PlotDownloader.createTableDropdown('evalueContainer','NMA_EValues')}`;
 outerContainer.insertBefore(header,outerContainer.firstChild)
 }
-let html='<div id="evalueContainer"><table class="data-table"><thead><tr><th>Treatment</th><th title="Minimum confounder strength needed to explain away the effect">E-value</th><th title="E-value for the confidence interval bound - how robust is significance?">E-value (CI)</th><th title="Interpretation: how robust is this finding to unmeasured confounding?">Strength</th></tr></thead><tbody>';
+let html='<div id="evalueContainer"><table class="data-table"><thead><tr><th>Treatment</th><th title="Minimum confounder strength needed to explain away the effect">E-value</th><th title="E-value for the confidence limit nearer to no effect; 1 when the interval includes no effect">E-value (CI)</th><th title="Does the confidence interval include no effect? Then no confounding is needed to explain it">95% CI</th></tr></thead><tbody>';
 evalues.forEach(ev=>{
-html+=`<tr><td>${Security.escapeHtml(ev.treatment)}</td><td class="font-mono">${ev.eValue.toFixed(2)}</td><td class="font-mono">${ev.eValueCI.toFixed(2)}</td><td class="text-sm">${Security.escapeHtml(ev.interpretation)}</td></tr>`
+html+=`<tr><td>${Security.escapeHtml(ev.treatment)}</td><td class="font-mono">${ev.eValue.toFixed(2)}</td><td class="font-mono">${ev.eValueCI.toFixed(2)}</td><td class="text-sm">${ev.includesNull?'Includes no effect':'Excludes no effect'}</td></tr>`
 });
-html+='</tbody></table><p class="text-xs text-secondary mt-3">E-value: minimum confounder strength to explain away effect.</p></div>';
+html+=`</tbody></table><p class="text-xs text-secondary mt-3">E-value: the risk ratio that an unmeasured confounder would need with both treatment and outcome to explain away the effect. ${Security.escapeHtml(note)}</p></div>`;
 const existingTable=outerContainer.querySelector('#evalueContainer');
 if(existingTable)existingTable.outerHTML=html;else outerContainer.innerHTML+=html
 }
