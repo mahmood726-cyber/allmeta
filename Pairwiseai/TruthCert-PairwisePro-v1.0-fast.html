@@ -5281,9 +5281,11 @@ function runPowerAnalysis() {
   const zAlpha = 1.96;
   const power = 1 - pnorm(zAlpha - effect / se) + pnorm(-zAlpha - effect / se);
 
-  // Required sample size for 80% power
-  const zBeta = 0.84;
-  const requiredN = Math.ceil(Math.pow((zAlpha + zBeta) * se / effect, 2));
+  // Studies for 80% power, if every study carries the current average information (1/se^2 grows in
+  // proportion to k) and tau2 is ignored: k_req = k * ((z_alpha + z_beta) * se / |theta|)^2. Was the
+  // same expression without the factor k, i.e. the ratio k_req / k presented as a number of studies.
+  const zBeta = 0.8416212335729143;  // qnorm(0.8)
+  const requiredN = effect > 0 ? Math.ceil(k * Math.pow((zAlpha + zBeta) * se / effect, 2)) : Infinity;
 
   const container = document.getElementById('powerResults');
   if (container) {
@@ -5299,7 +5301,7 @@ function runPowerAnalysis() {
         <div class="stat-card">
           <div class="stat-card__label">Studies for 80% Power</div>
           <div class="stat-card__value">${requiredN}</div>
-          <div class="stat-card__change">currently have ${k}</div>
+          <div class="stat-card__change">currently have ${k}; assumes studies like the current ones, τ² ignored</div>
         </div>
       </div>
       <p style="margin-top: var(--space-2); font-size: var(--text-xs); color: var(--text-secondary);">
