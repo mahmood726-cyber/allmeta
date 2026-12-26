@@ -14109,52 +14109,33 @@ function renderPCurvePlot(e, t = "pCurvePlot") {
   })
 }
 
+// Describes the significant z-values only. It used to print the mean observed power as the "Expected Replication Rate" and
+// 1 minus it as the "Max False Discovery Rate". z-curve (Brunner & Schimmack 2020) fits a mixture to the significant z-values
+// to correct for selection; nothing is fitted here, so neither rate can be given. Same change as Truthcert1 (PR #1972).
 function zCurveAnalysis(e) {
-  const t = e.map(e => ({
-    z: Math.abs(e.yi / e.sei),
-    name: e.name
-  })).filter(e => e.z > 1.96);
-  if (t.length < 5) return {
+  const cut = qnorm(.975),
+    zAll = e.map(e => Math.abs(e.yi / e.sei)),
+    z = zAll.filter(e => e > cut);
+  if (z.length < 5) return {
     ok: !1,
     message: "Insufficient significant studies (need ≥ 5)",
-    n: t.length
+    n: z.length
   };
-  const n = t.map(e => e.z),
-    a = n.map(e => AlmTail.pnormUpper(1.96 - e) + pnorm(-1.96 - e)),
-    s = a.reduce((e, t) => e + t, 0) / a.length,
-    i = e.length,
-    r = t.length,
-    o = r / i,
-    l = s,
-    d = (1 - s) / (s + 1 - s),
-    c = .5,
-    u = [];
-  for (let e = 0; e <= 6; e += c) {
-    const t = n.filter(t => t >= e && t < e + c).length;
-    u.push({
-      z: e + .25,
-      count: t
-    })
-  }
-  const p = u.map(e => {
-    const t = dnorm(e.z - qnorm(.975));
-    return {
-      z: e.z,
-      density: t * r * c * 2
-    }
+  const power = z.map(e => AlmTail.pnormUpper(cut - e) + pnorm(-cut - e)),
+    bins = [];
+  // the last bar holds every z of 6 or more
+  for (let e = 0; e <= 6; e += .5) bins.push({
+    z: e + .25,
+    count: z.filter(t => t >= e && (6 === e || t < e + .5)).length
   });
   return {
     ok: !0,
-    nTotal: i,
-    nSignificant: r,
-    observedDiscoveryRate: o,
-    expectedReplicationRate: l,
-    meanObservedPower: s,
-    maxFDR: d,
-    zScores: n,
-    bins: u,
-    theoreticalCurve: p,
-    interpretation: l > .5 ? "Good replicability expected" : "Low replicability - possible publication bias"
+    nTotal: zAll.length,
+    nSignificant: z.length,
+    observedDiscoveryRate: z.length / zAll.length,
+    meanObservedPower: power.reduce((e, t) => e + t, 0) / power.length,
+    zScores: z,
+    bins
   }
 }
 
@@ -14183,10 +14164,10 @@ function renderZCurvePlot(e, t = "zCurvePlot") {
       }
     }],
     a = {
-      title: `Z-Curve Analysis<br><sub>ERR = ${(100*e.expectedReplicationRate).toFixed(0)}%, EDR = ${(100*e.observedDiscoveryRate).toFixed(0)}%</sub>`,
+      title: `Significant z-values<br><sub>${e.nSignificant} of ${e.nTotal} studies</sub>`,
       xaxis: {
-        title: "Z-score",
-        range: [0, 6]
+        title: "|z| (last bar: 6 or more)",
+        range: [0, 6.5]
       },
       yaxis: {
         title: "Frequency"
@@ -14196,18 +14177,7 @@ function renderZCurvePlot(e, t = "zCurvePlot") {
       font: {
         color: getComputedStyle(document.documentElement).getPropertyValue("--text-primary")
       },
-      showlegend: !0,
-      annotations: [{
-        x: 4,
-        y: .9 * Math.max(...e.bins.map(e => e.count)),
-        text: `ERR: ${(100*e.expectedReplicationRate).toFixed(0)}%<br>Max FDR: ${(100*e.maxFDR).toFixed(0)}%`,
-        showarrow: !1,
-        bgcolor: "rgba(0,0,0,0.5)",
-        font: {
-          color: "#fff",
-          size: 12
-        }
-      }]
+      showlegend: !0
     };
   Plotly.newPlot(t, n, a, {
     responsive: !0
@@ -15104,7 +15074,7 @@ function runZCurveAnalysis() {
   try {
     const e = zCurveAnalysis(t);
     if (!e.ok) return void(document.getElementById("zCurveResults").innerHTML = `<p class="text-warning">${e.message}</p>`);
-    renderZCurvePlot(e, "zCurvePlot"), document.getElementById("zCurveResults").innerHTML = `\n          <p><strong>Expected Replication Rate:</strong> ${(100*e.expectedReplicationRate).toFixed(0)}%</p>\n          <p><strong>Observed Discovery Rate:</strong> ${(100*e.observedDiscoveryRate).toFixed(0)}%</p>\n          <p><strong>Max False Discovery Rate:</strong> ${(100*e.maxFDR).toFixed(0)}%</p>\n          <p><em>${e.interpretation}</em></p>\n        `, showToast("Z-Curve complete", "success")
+    renderZCurvePlot(e, "zCurvePlot"), document.getElementById("zCurveResults").innerHTML = `\n          <p><strong>Observed discovery rate:</strong> ${(100*e.observedDiscoveryRate).toFixed(0)}% (${e.nSignificant} of ${e.nTotal} studies)</p>\n          <p><strong>Mean observed power of the significant studies:</strong> ${(100*e.meanObservedPower).toFixed(0)}%. This is not a replication rate: it is too high when only significant results are looked at.</p>\n          <p class="text-warning">Expected replication rate and false discovery rate: not available. They need the z-curve mixture model, which this page does not fit. Use the zcurve package in R.</p>\n        `, showToast("Z-Curve complete", "success")
   } catch (e) {
     showToast("Z-Curve failed: " + e.message, "error"), console.error(e)
   }
