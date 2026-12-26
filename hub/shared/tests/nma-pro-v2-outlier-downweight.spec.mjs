@@ -22,3 +22,20 @@ test('the only trial of a comparison can be an outlier', async ({ page }) => {
   expect(rows[0][0]).toBe('s5');
   await expect(box).toContainText('Outlier Flags: 2');
 });
+
+// D is joined to the network by one trial only: its residual is 0 by construction (metafor gives no rstandard), so 0% is not a finding.
+test('the only trial of a treatment is not testable, not 0%', async ({ page }) => {
+  await page.goto('/nma-pro-v2/nma-pro-v8.0.html?empty=1');
+  await page.waitForFunction(() => typeof BenchmarkDatasets !== 'undefined' && typeof Plotly !== 'undefined');
+  await page.evaluate(async () => {
+    const studies = [['s1', 'P', 12, 100, 'A', 8, 100], ['s2', 'P', 20, 150, 'A', 30, 148], ['s3', 'P', 15, 120, 'B', 9, 118], ['s5', 'A', 10, 90, 'B', 22, 95], ['s6', 'P', 60, 130, 'D', 5, 128]]
+      .map(([name, treatment1, events1, n1, treatment2, events2, n2]) => ({ name, treatment1, events1, n1, treatment2, events2, n2, year: 2000, rob: 'low' }));
+    BenchmarkDatasets.datasets.t = { name: 't', description: '', effectMeasure: 'OR', reference: 'P', direction: 'lower', studies };
+    BenchmarkDatasets.loadDataset('t');
+    await runAnalysis();
+    document.getElementById('runBayesOutlierBtn').click();
+  });
+  const cells = name => page.locator('#advancedResultsContainer table').first().locator('tbody tr', { hasText: name }).locator('td');
+  await expect(cells('s6')).toHaveText(['s6', 'D|P', 'N/A', 'Not testable', '1.000']);
+  await expect(cells('s5').nth(3)).toContainText('%');
+});
