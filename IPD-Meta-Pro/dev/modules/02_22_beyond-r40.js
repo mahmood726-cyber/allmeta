@@ -5114,10 +5114,8 @@ const BeyondR40 = {
 
 
 
+        const level = (APP.config && APP.config.confLevel > 0 && APP.config.confLevel < 1) ? APP.config.confLevel : 0.95;
         const cvResults = [];
-
-
-
         // Leave-one-study-out cross-validation
 
         for (let i = 0; i < k; i++) {
@@ -5140,15 +5138,10 @@ const BeyondR40 = {
 
             const observed = testStudy.yi;
 
-            const predSE = Math.sqrt(trainResult.se * trainResult.se + trainResult.tau2);
-
-
-
-            // Coverage check
-
-            const covered = observed >= predicted - getConfZ() *predSE &&
-
-                           observed <= predicted + getConfZ() *predSE;
+            // What the left-out trial will show also varies by its own sampling error
+            const predSE = Math.sqrt(trainResult.se * trainResult.se + trainResult.tau2 + testStudy.vi);
+            const crit = Stats.tQuantile(1 - (1 - level) / 2, k - 2); // k - 1 trials in the fit, as the prediction interval
+            const covered = Math.abs(observed - predicted) <= crit * predSE;
 
 
 
@@ -5161,9 +5154,8 @@ const BeyondR40 = {
                 predicted: predicted,
 
                 error: observed - predicted,
-
                 squaredError: Math.pow(observed - predicted, 2),
-
+                interval: { lower: predicted - crit * predSE, upper: predicted + crit * predSE },
                 covered: covered
 
             });
@@ -5178,7 +5170,15 @@ const BeyondR40 = {
 
         const rmse = Math.sqrt(mse);
 
-        const coverage = cvResults.filter(r => r.covered).length / k * 100;
+        const nCovered = cvResults.filter(r => r.covered).length;
+        const coverage = nCovered / k * 100;
+        // Chance of this few or fewer inside when every interval has its nominal coverage
+        let pCoverage = 0;
+        for (let i = 0, term = Math.pow(1 - level, k); i <= nCovered; i++) {
+            pCoverage += term;
+            term *= (k - i) / (i + 1) * level / (1 - level);
+        }
+        pCoverage = Math.min(1, pCoverage);
 
         const meanError = cvResults.reduce((s, r) => s + r.error, 0) / k;
 
@@ -5195,21 +5195,15 @@ const BeyondR40 = {
                 rmse: rmse,
 
                 coverage: coverage,
-
                 meanError: meanError,
-
-                expectedCoverage: 95
-
+                expectedCoverage: Number((level * 100).toFixed(1)),
+                coveragePValue: pCoverage
             },
-
             interpretation: {
-
-                calibration: Math.abs(meanError) < 0.1 ? "Good calibration" : "Potential calibration issues",
-
-                discrimination: rmse < 0.5 ? "Good predictive accuracy" : "Moderate/poor predictive accuracy",
-
-                coverage: coverage >= 90 ? "Adequate coverage" : "Undercoverage detected"
-
+                coverage: nCovered + " of " + k + " left-out trials lie inside the interval predicted from the others. " + (pCoverage < 0.05
+                    ? "That is fewer than expected by chance: the model understates how much trials differ."
+                    : "That is compatible with the expected coverage, but " + k + " trials can show only a large shortfall."),
+                errors: "The errors are in the units of the effect (log scale for ratios). Whether they are small enough is a clinical judgement."
             },
 
             reference: "Royston P, Parmar MKB, Sylvester R (2004). Construction and validation of a prognostic model across several studies, with an application in superficial bladder cancer. Statistics in Medicine, 23(6), 907-926."
