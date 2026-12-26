@@ -61,15 +61,15 @@
       var M = new Float64Array(p * p); for (var a = 0; a < p; a++) for (var b = 0; b < p; b++) M[a * p + b] = vb[a][b];
       var L = chol(M, p), cook = NaN; if (L) { var y = solveL(L, p, d), s = 0; for (var q = 0; q < p; q++) s += y[q] * y[q]; cook = s; }
       var fv = fixedVcov(input, f.sigma2), dfb = d.map(function (x, a2) { return fv ? x / Math.sqrt(fv[a2][a2]) : NaN; });
-      return { cluster: id, k: n - keep.length, beta: f.beta, delta: d, cook: cook, dfbetas: dfb, sigma2: f.sigma2 };
+      return { cluster: id, k: n - keep.length, beta: f.beta, delta: d, cook: cook, dfbetas: dfb, sigma2: f.sigma2, converged: f.converged };
     });
     return { full: full, names: full.names, rows: rows };
   }
   function csv(r) {
     var q = function (s) { var t = String(s); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, n = function (v) { return finite(v) ? String(v) : ""; };
-    var h = ["cluster", "effects", "cooks_distance"].concat(r.names.map(function (m) { return "dfbetas_" + m; }));
+    var h = ["cluster", "effects", "cooks_distance"].concat(r.names.map(function (m) { return "dfbetas_" + m; }), ["note"]);
     var L = [h.map(q).join(",")];
-    r.rows.forEach(function (x) { L.push([q(x.cluster), x.k, n(x.cook)].concat(r.names.map(function (m, a) { return x.dfbetas ? n(x.dfbetas[a]) : ""; })).join(",")); });
+    r.rows.forEach(function (x) { L.push([q(x.cluster), x.k, n(x.cook)].concat(r.names.map(function (m, a) { return x.dfbetas ? n(x.dfbetas[a]) : ""; }), [q(x.error || (x.converged === false ? "the optimiser did not converge" : ""))]).join(",")); });
     return L.join("\n");
   }
   var api = { influence: influence, csv: csv };

@@ -19,19 +19,25 @@
     var status = el("p", { id: "almci-status", role: "status", "aria-live": "polite" }, "Fit the model above first, then run.");
     var wrap = el("div", { style: "overflow-x:auto" }), t = el("table", { "aria-label": "Leave-one-cluster-out influence" }), th = el("thead"), tr = el("tr"), tb = el("tbody", { id: "almci-body" });
     t.append(el("caption", {}, "Leave-one-cluster-out influence"), th, tb); th.append(tr); wrap.append(t); host.append(status, wrap);
-    var last = null;
+    var last = null, usedFit = null, listed = null;
+    function clear(msg) { last = null; usedFit = null; tr.replaceChildren(); tb.replaceChildren(); dl.disabled = true; status.textContent = msg; }
     function fill() {
-      var cur = root.__almCrossedMa; sel.replaceChildren();
+      var cur = root.__almCrossedMa || null, was = sel.value;
+      if (cur === listed) return; // same fit: leave the list, and the column the user picked, alone
+      listed = cur; sel.replaceChildren();
       if (cur) Object.keys(cur.input.columns).forEach(function (c) { sel.append(el("option", { value: c }, c)); });
+      if (cur && cur.input.columns[was]) sel.value = was;
     }
-    sel.addEventListener("focus", fill); run.addEventListener("focus", fill); fill();
+    // The page makes a new fit (or drops it) without an event: a table from an earlier fit must not stay beside it.
+    function sync() { fill(); if (usedFit && usedFit !== root.__almCrossedMa) clear("Not calculated for the current fit. Run again."); }
+    sel.addEventListener("focus", sync); sync(); setInterval(sync, 200);
     run.addEventListener("click", function () {
-      var cur = root.__almCrossedMa; fill();
-      if (!cur) { status.textContent = "Fit the model above first."; return; }
+      var cur = root.__almCrossedMa; sync();
+      if (!cur) { clear("Fit the model above first."); return; }
       var col = sel.value || Object.keys(cur.input.columns)[0], r;
-      try { r = E.influence(cur.input, col); } catch (e) { if (!e.refusal) throw e; status.textContent = "Not calculated: " + e.message; tb.replaceChildren(); dl.disabled = true; last = null; return; }
-      last = r; tr.replaceChildren(); tb.replaceChildren();
-      ["Left out", "Effects", "Cook's distance"].concat(r.names.map(function (m) { return "DFBETAS " + m; })).forEach(function (h) { tr.append(el("th", { scope: "col" }, h)); });
+      try { r = E.influence(cur.input, col); } catch (e) { if (!e.refusal) throw e; clear("Not calculated: " + e.message); return; }
+      last = r; usedFit = cur; tr.replaceChildren(); tb.replaceChildren();
+      ["Left out (" + col + ")", "Effects", "Cook's distance"].concat(r.names.map(function (m) { return "DFBETAS " + m; })).forEach(function (h) { tr.append(el("th", { scope: "col" }, h)); });
       var max = Math.max.apply(null, r.rows.map(function (x) { return finite(x.cook) ? x.cook : -1; }));
       r.rows.forEach(function (x) {
         var row = el("tr"); if (x.cook === max) row.setAttribute("data-largest", "1");
@@ -41,11 +47,13 @@
         tb.append(row);
       });
       var ok = r.rows.filter(function (x) { return !x.error; }).length;
-      status.textContent = r.rows.length + " clusters left out one at a time; " + ok + " refitted." + (ok < r.rows.length ? " Some refits failed (listed), usually because a grouping is left with one level." : "");
+      var slow = r.rows.filter(function (x) { return x.converged === false; }).map(function (x) { return x.cluster; });
+      status.textContent = r.rows.length + ' levels of "' + col + '" left out one at a time; ' + ok + " refitted." + (ok < r.rows.length ? " Some refits failed (listed), usually because a grouping is left with one level." : "") +
+        (slow.length ? " The optimiser did not converge without: " + slow.join(", ") + ". Treat those rows with caution." : "");
       dl.disabled = false;
     });
     dl.addEventListener("click", function () {
-      if (!last) return;
+      sync(); if (!last) return;
       var a = el("a", { href: URL.createObjectURL(new Blob([E.csv(last)], { type: "text/csv" })), download: "crossed-influence.csv" });
       document.body.append(a); a.click(); a.remove();
     });

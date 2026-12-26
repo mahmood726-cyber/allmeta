@@ -37,3 +37,16 @@ test('refuses known matrices and fewer than 3 clusters; csv neutralises formulas
   const r = E.influence(input(c), 'study'); r.rows[0].cluster = '=x';
   assert.match(E.csv(r), /"'=x"/);
 });
+
+test('a refit that did not converge is flagged, and the CSV says why a row is empty', () => {
+  const c = ref.crossed, C = ctx.AlmCrossedMa, fit = C.fit; let n = 0;
+  try {
+    C.fit = x => { n++; if (n === 3) throw new Error('no fit, here'); const f = fit(x); if (n === 2) f.converged = false; return f; };
+    const r = E.influence(input(c), 'study'), lines = E.csv(r).split('\n');
+    assert.equal(r.rows[0].converged, false);
+    assert.equal(r.rows[2].converged, true);
+    assert.match(lines[1], /did not converge/);
+    assert.match(lines[2], /"no fit, here"$/);
+    assert.ok(!/converge/.test(lines[3]));
+  } finally { C.fit = fit; }
+});
