@@ -14,8 +14,9 @@
 // (b_trt at age 0 = -3.13336, interaction 0.059750.) The page's model has a random treatment effect, so it is compared
 // with a tolerance of 0.05 on the log OR scale; the fault is an error of 3.6.
 //
-// TEST-ONLY BRANCH (red): the fix needs a decision, see the lane report: with within-study centring there is one
-// centring value per trial, so "the effect at age 60" needs a stated reference (pooled mean, or a per-trial answer).
+// Decided 26 Dec 2026: the covariate value is on its own scale and is centred at the mean over all patients. When the study
+// means differ, the prediction is the patient-weighted average over the studies of the effect at that value.
+// Confirmed in R 4.5: glm(y ~ 0 + study + trt * age, binomial) gives -0.146, 0.452 and 1.049 at ages 50, 60 and 70.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -51,4 +52,35 @@ test('its standard error is smallest near the mean age, where the model is centr
   const se = out.at.map(a => a.se);
   assert.ok(se[1] < se[0] && se[1] < se[2], `SE at 50, 60, 70: ${se.join(', ')} (reference ${[50, 60, 70].map(a => REF[a][1]).join(', ')})`);
   assert.ok(Math.abs(se[1] - REF[60][1]) < 0.01, `SE at age 60: ${se[1]}, reference ${REF[60][1]}`);
+});
+
+test('every standard error matches the reference, not only the one near the mean', () => {
+  [50, 60, 70].forEach((age, i) => assert.ok(Math.abs(out.at[i].se - REF[age][1]) < 0.01, `SE at ${age}: ${out.at[i].se}, reference ${REF[age][1]}`));
+});
+
+test('with study means that differ, the prediction is centred at the mean over all patients', () => {
+  const shift = { T1: -10, T2: -10, T3: 0, T4: 0, T5: 0, T6: 0 };
+  p.sandbox.__e = rows.map((r) => ({ ...r, age: r.age + shift[r.study] }));
+  const e = JSON.parse(p.run(`(function () { var r = TreatmentInteraction.centeredGLMMInteraction(__e, 'y', 'trt', 'study', 'age', {});
+    return JSON.stringify({ r: r, at: TreatmentInteraction.predictTreatmentEffect(r, 60) }); })()`));
+  const mean = p.sandbox.__e.reduce((s, r) => s + r.age, 0) / rows.length;
+  assert.ok(Math.abs(e.at.covariateReference - mean) < 1e-9);
+  const b1 = e.r.treatmentEffect.logOR, b3 = e.r.withinTrialInteraction.estimate;
+  const bySt = {}; for (const r of p.sandbox.__e) (bySt[r.study] ||= []).push(r.age);
+  const avg = Object.values(bySt).reduce((s, a) => s + a.length * (b1 + b3 * (60 - a.reduce((x, y) => x + y, 0) / a.length)), 0) / rows.length;
+  assert.ok(Math.abs(e.at.predictedEffect - avg) < 1e-9, `${e.at.predictedEffect} vs ${avg}`);
+});
+
+test('the uncentred one-stage model gives the same answer from its own coefficients, covariance included', () => {
+  const g = JSON.parse(p.run(`(function () { var r = OneStageGLMM.fitBinary(__d, 'y', 'trt', 'study', ['age'], { interaction: true, maxIter: 100 });
+    return JSON.stringify([50, 60, 70].map(function (a) { return TreatmentInteraction.predictTreatmentEffect(r, a); })); })()`));
+  [50, 60, 70].forEach((age, i) => {
+    assert.ok(Math.abs(g[i].predictedEffect - REF[age][0]) < 0.05, `age ${age}: ${g[i].predictedEffect}, reference ${REF[age][0]}`);
+    assert.ok(Math.abs(g[i].se - REF[age][1]) < 0.01, `SE at ${age}: ${g[i].se}, reference ${REF[age][1]}`);
+  });
+});
+
+test('a result with an interaction but no treatment effect is refused, not predicted from an effect of 0', () => {
+  const r = JSON.parse(p.run(`JSON.stringify(TreatmentInteraction.predictTreatmentEffect({ withinTrialInteraction: { estimate: 0.1, se: 0.02 } }, 60))`));
+  assert.match(r.error, /interaction only/);
 });
