@@ -964,9 +964,32 @@ Replication 4, -0.05, 0.05, r</textarea>
     var _lastResults = null;
     window._almLastPcurve = function () { return _lastResults; };
 
+    // The inputs the shown analysis (or refusal) was made from. The common df only counts for the t family.
+    function inputKey() {
+      const t = document.getElementById("test").value;
+      return [document.getElementById("src").value, t, t === "t" ? document.getElementById("df").value : ""].join("\u0001");
+    }
+    var _shownKey = null;
+    // Results must not stay on screen beside inputs they were not computed from: when the p-value box, the test
+    // family or the common df (t family) no longer match the analysis shown, the tables, the plot, the count line,
+    // the export object and any R verdict are removed, as the other panels of this page do.
+    function markStale() {
+      if (_shownKey === null || inputKey() === _shownKey) return;
+      _shownKey = null;
+      if (window.PCurveRCheck && typeof window.PCurveRCheck.invalidate === "function") window.PCurveRCheck.invalidate();
+      const why = "Inputs changed: press Analyze.";
+      document.getElementById("tests-body").innerHTML = `<tr><td colspan="4">${why}</td></tr>`;
+      document.getElementById("pu-body").innerHTML = `<tr><td colspan="2">${why}</td></tr>`;
+      document.getElementById("plot").innerHTML = "";
+      const note = document.getElementById("input-note");
+      if (note) note.innerHTML = "";
+      _lastResults = null;
+    }
+
     function run() {
       // A completed R verdict describes the analysis it was run on: every new analysis removes it (rcheck.js).
       if (window.PCurveRCheck && typeof window.PCurveRCheck.invalidate === "function") window.PCurveRCheck.invalidate();
+      _shownKey = inputKey();
       const inp = readInput(document.getElementById("src").value);
       const raw = inp.used;
       const nSig = raw.length;
@@ -1100,6 +1123,7 @@ Replication 4, -0.05, 0.05, r</textarea>
     window.PCurveEngine = { readInput, analyze, puniformP, pnormR, qnormR, ptR, qtUpper, pntR, pchiUpper };
 
     document.getElementById("btn-run").addEventListener("click", run);
+    for (const id of ["src", "test", "df"]) for (const ev of ["input", "change"]) document.getElementById(id).addEventListener(ev, markStale);
     run();
   </script>
   <script>
