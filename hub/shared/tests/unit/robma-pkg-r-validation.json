@@ -1,0 +1,493 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "cases": [
+    {
+      "id": "heterogeneous",
+      "data": "heterogeneous",
+      "yi": [
+        -0.8,
+        0.9,
+        0.1,
+        1.6,
+        -0.3,
+        0.7,
+        1.1
+      ],
+      "sei": [
+        0.15,
+        0.2,
+        0.1,
+        0.25,
+        0.18,
+        0.12,
+        0.3
+      ],
+      "muSD": 1,
+      "tauSD": 1,
+      "package": "RoBMA 5.0.0",
+      "settings": "BMA(), chains 4, sample 5000, burnin 2000, adapt 500, seed 1",
+      "inclusion": [
+        {
+          "prior_prob": 0.5,
+          "post_prob": 0.44635,
+          "inclusion_BF": 0.806195249706493,
+          "BF_error_percent": 1.99019077270924,
+          "component": "1"
+        },
+        {
+          "prior_prob": 0.5,
+          "post_prob": 1,
+          "inclusion_BF": 19999,
+          "component": "2"
+        }
+      ],
+      "estimates": [
+        {
+          "Mean": 0.44635,
+          "MCMC_error": 0.00491819282296929,
+          "MCMC_SD_error": 0.00989325657585991,
+          "ESS": 10235.2001385052,
+          "R_hat": 1.00008962445964,
+          "row": "1"
+        },
+        {
+          "Mean": 0.17841404539559,
+          "SD": 0.303573734606173,
+          "X0.025": -0.149515868267755,
+          "X0.5": 0,
+          "X0.975": 0.927636964678039,
+          "MCMC_error": 0.0026907813641463,
+          "MCMC_SD_error": 0.00886368304437489,
+          "ESS": 12983.2462829571,
+          "R_hat": 1.00007073736002,
+          "row": "2"
+        },
+        {
+          "Mean": 1,
+          "MCMC_error": 0,
+          "ESS": 0,
+          "row": "3"
+        },
+        {
+          "Mean": 0.93159538063325,
+          "SD": 0.273556442476972,
+          "X0.025": 0.533725949791593,
+          "X0.5": 0.886433274072616,
+          "X0.975": 1.59982450083235,
+          "MCMC_error": 0.00314216167085399,
+          "MCMC_SD_error": 0.0114863376727766,
+          "ESS": 7818.50483110293,
+          "R_hat": 1.00021465169047,
+          "row": "4"
+        }
+      ],
+      "printed": [
+        "",
+        "Bayesian Model-Averaged Random-Effects Model (k = 7)",
+        "",
+        "Component Inclusion",
+        "              Prior prob. Post. prob. Inclusion BF error%(Inclusion BF)",
+        "Effect              0.500       0.446        0.806                1.990",
+        "Heterogeneity       0.500       1.000   >19999.000                   NA",
+        "",
+        "Estimates",
+        "     Mean    SD  0.025   0.5 0.975 error(MCMC) error(MCMC)/SD   ESS R-hat",
+        "mu  0.178 0.304 -0.150 0.000 0.928     0.00269          0.009 12983 1.000",
+        "tau 0.932 0.274  0.534 0.886 1.600     0.00314          0.011  7819 1.000",
+        ""
+      ]
+    },
+    {
+      "id": "null",
+      "data": "null",
+      "yi": [
+        0.05,
+        -0.08,
+        0.02,
+        0.11,
+        -0.04,
+        0.01
+      ],
+      "sei": [
+        0.1,
+        0.12,
+        0.09,
+        0.15,
+        0.11,
+        0.08
+      ],
+      "muSD": 1,
+      "tauSD": 1,
+      "package": "RoBMA 5.0.0",
+      "settings": "BMA(), chains 4, sample 5000, burnin 2000, adapt 500, seed 1",
+      "inclusion": [
+        {
+          "prior_prob": 0.5,
+          "post_prob": 0.04115,
+          "inclusion_BF": 0.0429159931167544,
+          "BF_error_percent": 5.46082393071828,
+          "component": "1"
+        },
+        {
+          "prior_prob": 0.5,
+          "post_prob": 0.0506,
+          "inclusion_BF": 0.0532968190436065,
+          "BF_error_percent": 4.79883379988763,
+          "component": "2"
+        }
+      ],
+      "estimates": [
+        {
+          "Mean": 0.04115,
+          "MCMC_error": 0.00215465968718634,
+          "MCMC_SD_error": 0.0108469483595535,
+          "ESS": 8559.41036073827,
+          "R_hat": 1.00549676484791,
+          "row": "1"
+        },
+        {
+          "Mean": 0.000346413425117136,
+          "SD": 0.00869070066358273,
+          "X0.025": 0,
+          "X0.5": 0,
+          "X0.975": 0,
+          "MCMC_error": 6.23721501303611e-05,
+          "MCMC_SD_error": 0.00717688395272013,
+          "ESS": 19657.6204287772,
+          "R_hat": 1.00330154159836,
+          "row": "2"
+        },
+        {
+          "Mean": 0.0506,
+          "MCMC_error": 0.00230534248166434,
+          "MCMC_SD_error": 0.0105177955264193,
+          "ESS": 9192.71925188634,
+          "R_hat": 1.00249513147141,
+          "row": "3"
+        },
+        {
+          "Mean": 0.00232066788499315,
+          "SD": 0.0139786733802265,
+          "X0.025": 0,
+          "X0.5": 0,
+          "X0.975": 0.0332298216783001,
+          "MCMC_error": 0.000113310532020686,
+          "MCMC_SD_error": 0.008105957478123,
+          "ESS": 15258.5402634279,
+          "R_hat": 1.0035707990279,
+          "row": "4"
+        }
+      ],
+      "printed": [
+        "",
+        "Bayesian Model-Averaged Random-Effects Model (k = 6)",
+        "",
+        "Component Inclusion",
+        "              Prior prob. Post. prob. Inclusion BF error%(Inclusion BF)",
+        "Effect              0.500       0.041        0.043                5.461",
+        "Heterogeneity       0.500       0.051        0.053                4.799",
+        "",
+        "Estimates",
+        "     Mean    SD 0.025   0.5 0.975 error(MCMC) error(MCMC)/SD   ESS R-hat",
+        "mu  0.000 0.009 0.000 0.000 0.000     0.00006          0.007 19658 1.003",
+        "tau 0.002 0.014 0.000 0.000 0.033     0.00011          0.008 15259 1.004",
+        ""
+      ]
+    },
+    {
+      "id": "page-example-narrow",
+      "data": "page-example",
+      "yi": [
+        0.42,
+        0.18,
+        0.55,
+        0.3,
+        0.12,
+        0.61,
+        0.25,
+        0.38
+      ],
+      "sei": [
+        0.1,
+        0.14,
+        0.2,
+        0.09,
+        0.07,
+        0.22,
+        0.11,
+        0.15
+      ],
+      "muSD": 0.5,
+      "tauSD": 0.5,
+      "package": "RoBMA 5.0.0",
+      "settings": "BMA(), chains 4, sample 5000, burnin 2000, adapt 500, seed 1",
+      "inclusion": [
+        {
+          "prior_prob": 0.5,
+          "post_prob": 0.9969,
+          "inclusion_BF": 321.58064516129,
+          "BF_error_percent": 25.0487733142429,
+          "component": "1"
+        },
+        {
+          "prior_prob": 0.5,
+          "post_prob": 0.39715,
+          "inclusion_BF": 0.658787426391308,
+          "BF_error_percent": 2.61070340660236,
+          "component": "2"
+        }
+      ],
+      "estimates": [
+        {
+          "Mean": 0.9969,
+          "MCMC_error": 0.00077410478562603,
+          "MCMC_SD_error": 0.0139245846537167,
+          "ESS": 7580.71273733605,
+          "R_hat": 1.04856559411777,
+          "row": "1"
+        },
+        {
+          "Mean": 0.279853703215459,
+          "SD": 0.0560610987864128,
+          "X0.025": 0.183260135203154,
+          "X0.5": 0.276958823076815,
+          "X0.975": 0.40381279248285,
+          "MCMC_error": 0.000470004779755362,
+          "MCMC_SD_error": 0.00838379535774056,
+          "ESS": 14518.4125386627,
+          "R_hat": 1.00127498112035,
+          "row": "2"
+        },
+        {
+          "Mean": 0.39715,
+          "MCMC_error": 0.00625059511204384,
+          "MCMC_SD_error": 0.0127740494870684,
+          "ESS": 6139.55753381593,
+          "R_hat": 1.00110529047256,
+          "row": "3"
+        },
+        {
+          "Mean": 0.0493299276835656,
+          "SD": 0.0789823786392321,
+          "X0.025": 0,
+          "X0.5": 0,
+          "X0.975": 0.256218865341427,
+          "MCMC_error": 0.000915355687427713,
+          "MCMC_SD_error": 0.0115893659218442,
+          "ESS": 7481.14703183152,
+          "R_hat": 1.001782672141,
+          "row": "4"
+        }
+      ],
+      "printed": [
+        "",
+        "Bayesian Model-Averaged Random-Effects Model (k = 8)",
+        "",
+        "Component Inclusion",
+        "              Prior prob. Post. prob. Inclusion BF error%(Inclusion BF)",
+        "Effect              0.500       0.997      321.581               25.049",
+        "Heterogeneity       0.500       0.397        0.659                2.611",
+        "\u001b[0;31mBayes factor MC error for mu is based on 62 posterior samples from the less frequent model.\u001b[0m",
+        "",
+        "Estimates",
+        "     Mean    SD 0.025   0.5 0.975 error(MCMC) error(MCMC)/SD   ESS R-hat",
+        "mu  0.280 0.056 0.183 0.277 0.404     0.00047          0.008 14518 1.001",
+        "tau 0.049 0.079 0.000 0.000 0.256     0.00092          0.012  7481 1.002",
+        ""
+      ]
+    },
+    {
+      "id": "page-example",
+      "data": "page-example",
+      "yi": [
+        0.42,
+        0.18,
+        0.55,
+        0.3,
+        0.12,
+        0.61,
+        0.25,
+        0.38
+      ],
+      "sei": [
+        0.1,
+        0.14,
+        0.2,
+        0.09,
+        0.07,
+        0.22,
+        0.11,
+        0.15
+      ],
+      "muSD": 1,
+      "tauSD": 1,
+      "package": "RoBMA 5.0.0",
+      "settings": "BMA(), chains 4, sample 5000, burnin 2000, adapt 500, seed 1",
+      "inclusion": [
+        {
+          "prior_prob": 0.5,
+          "post_prob": 0.99225,
+          "inclusion_BF": 128.032258064516,
+          "BF_error_percent": 21.5875501770715,
+          "component": "1"
+        },
+        {
+          "prior_prob": 0.5,
+          "post_prob": 0.26375,
+          "inclusion_BF": 0.358234295415959,
+          "BF_error_percent": 3.3070456814233,
+          "component": "2"
+        }
+      ],
+      "estimates": [
+        {
+          "Mean": 0.99225,
+          "MCMC_error": 0.00166006911639794,
+          "MCMC_SD_error": 0.0189301435563442,
+          "ESS": 3054.06120202964,
+          "R_hat": 1.00410012626378,
+          "row": "1"
+        },
+        {
+          "Mean": 0.277373527114179,
+          "SD": 0.0565008373161834,
+          "X0.025": 0.184855185962224,
+          "X0.5": 0.275753985070898,
+          "X0.975": 0.392802790869068,
+          "MCMC_error": 0.000620646597178498,
+          "MCMC_SD_error": 0.0109847327342303,
+          "ESS": 8668.74093343022,
+          "R_hat": 1.00005744447347,
+          "row": "2"
+        },
+        {
+          "Mean": 0.26375,
+          "MCMC_error": 0.0064218176600251,
+          "MCMC_SD_error": 0.0145726396020954,
+          "ESS": 4713.51475852937,
+          "R_hat": 1.00002615760194,
+          "row": "3"
+        },
+        {
+          "Mean": 0.0358640387400722,
+          "SD": 0.0778158463308252,
+          "X0.025": 0,
+          "X0.5": 0,
+          "X0.975": 0.255182324176958,
+          "MCMC_error": 0.00120896812488051,
+          "MCMC_SD_error": 0.0155362716192885,
+          "ESS": 4231.62475743591,
+          "R_hat": 1.00002853402936,
+          "row": "4"
+        }
+      ],
+      "printed": [
+        "",
+        "Bayesian Model-Averaged Random-Effects Model (k = 8)",
+        "",
+        "Component Inclusion",
+        "              Prior prob. Post. prob. Inclusion BF error%(Inclusion BF)",
+        "Effect              0.500       0.992      128.032               21.588",
+        "Heterogeneity       0.500       0.264        0.358                3.307",
+        "",
+        "Estimates",
+        "     Mean    SD 0.025   0.5 0.975 error(MCMC) error(MCMC)/SD  ESS R-hat",
+        "mu  0.277 0.057 0.185 0.276 0.393     0.00062          0.011 8669 1.000",
+        "tau 0.036 0.078 0.000 0.000 0.255     0.00121          0.016 4232 1.000",
+        ""
+      ]
+    },
+    {
+      "id": "strong",
+      "data": "strong",
+      "yi": [
+        0.8,
+        0.75,
+        0.9,
+        0.82,
+        0.78
+      ],
+      "sei": [
+        0.1,
+        0.12,
+        0.15,
+        0.09,
+        0.11
+      ],
+      "muSD": 1,
+      "tauSD": 1,
+      "package": "RoBMA 5.0.0",
+      "settings": "BMA(), chains 4, sample 5000, burnin 2000, adapt 500, seed 1",
+      "inclusion": [
+        {
+          "prior_prob": 0.5,
+          "post_prob": 1,
+          "inclusion_BF": 19999,
+          "component": "1"
+        },
+        {
+          "prior_prob": 0.5,
+          "post_prob": 0.0674,
+          "inclusion_BF": 0.072271070126528,
+          "BF_error_percent": 4.02376055849845,
+          "component": "2"
+        }
+      ],
+      "estimates": [
+        {
+          "Mean": 1,
+          "MCMC_error": 0,
+          "ESS": 0,
+          "row": "1"
+        },
+        {
+          "Mean": 0.80261253003402,
+          "SD": 0.0497168358097493,
+          "X0.025": 0.70435060592165,
+          "X0.5": 0.802565842822678,
+          "X0.975": 0.90000756052891,
+          "MCMC_error": 0.000351407726659175,
+          "MCMC_SD_error": 0.00706818366325448,
+          "ESS": 20044.4640641747,
+          "R_hat": 0.999944379143547,
+          "row": "2"
+        },
+        {
+          "Mean": 0.0674,
+          "MCMC_error": 0.00252922483128071,
+          "MCMC_SD_error": 0.0100878571906655,
+          "ESS": 10000.6109394262,
+          "R_hat": 1.00097112797058,
+          "row": "3"
+        },
+        {
+          "Mean": 0.00481256151359957,
+          "SD": 0.0266133614658451,
+          "X0.025": 0,
+          "X0.5": 0,
+          "X0.975": 0.06935168953249,
+          "MCMC_error": 0.000237757266311008,
+          "MCMC_SD_error": 0.00893375557297186,
+          "ESS": 13044.314457805,
+          "R_hat": 1.00083886411562,
+          "row": "4"
+        }
+      ],
+      "printed": [
+        "",
+        "Bayesian Model-Averaged Random-Effects Model (k = 5)",
+        "",
+        "Component Inclusion",
+        "              Prior prob. Post. prob. Inclusion BF error%(Inclusion BF)",
+        "Effect              0.500       1.000   >19999.000                   NA",
+        "Heterogeneity       0.500       0.067        0.072                4.024",
+        "",
+        "Estimates",
+        "     Mean    SD 0.025   0.5 0.975 error(MCMC) error(MCMC)/SD   ESS R-hat",
+        "mu  0.803 0.050 0.704 0.803 0.900     0.00035          0.007 20044 1.000",
+        "tau 0.005 0.027 0.000 0.000 0.069     0.00024          0.009 13044 1.001",
+        ""
+      ]
+    }
+  ]
+}
