@@ -1114,7 +1114,15 @@ function convertEffectSizes(effect, seEffect, fromType, toType, baseline) {
 
  result.converted = Math.log(OR);
 
- result.convertedSE = seEffect * Math.abs((1 - baseline) / Math.pow(1 - baseline * RR, 2));
+ // log scale in, log scale out: d log(OR) / d log(RR) = 1 / (1 - baseline * RR). (Was dOR/dRR, the natural-scale slope.)
+ result.convertedSE = seEffect / Math.abs(1 - baseline * RR);
+
+ // baseline * RR of 1 or more: the treated risk would be 100% or above, so there is no odds ratio (and no SE; it used to come back finite).
+ if (!(baseline * RR < 1)) {
+ result.converted = NaN;
+ result.convertedSE = NaN;
+ result.note = "Not computed: baseline risk " + baseline + " times RR " + RR.toFixed(3) + " gives a treated risk of 100% or more, so there is no odds ratio.";
+ }
 
  }
 
