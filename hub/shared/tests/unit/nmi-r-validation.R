@@ -67,6 +67,7 @@ nma_json <- function(TE, se, t1, t2, studlab, with_netmeta) {
 
 # ---------------------------------------------------------------- Part A
 src <- Sys.getenv("NMI_FUNCTIONS_R", "")
+if (!(nzchar(src) && file.exists(src)) && Sys.getenv("ALLOW_PARTIAL_REFERENCE") != "1") stop("NMI_FUNCTIONS_R not supplied: the reference section would be null and would silently replace the pinned JSON. Supply it, or set ALLOW_PARTIAL_REFERENCE=1 to emit the partial output on purpose.", call. = FALSE)
 partA <- "null"
 if (nzchar(src) && file.exists(src)) {
   suppressMessages(library(dplyr))
