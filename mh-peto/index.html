@@ -1031,7 +1031,7 @@ StudyE, 4, 600, 10, 600</textarea>
 
       // Persist URL state
       if (window.alm && window.alm.urlState) {
-        window.alm.urlState.write({ src: document.getElementById('src').value, measure: measure });
+        window.alm.urlState.write({ src: document.getElementById('src').value, measure: measure }, { dropStaleOnOversize: true });
       }
     }
 
@@ -1401,7 +1401,7 @@ StudyE, 4, 600, 10, 600</textarea>
       if (snap.measure !== undefined) document.getElementById('measure').value = snap.measure;
       // Clear all and Undo can both restore empty input, which run() cannot pool or persist.
       if (!document.getElementById('src').value.trim() && window.alm && window.alm.urlState) {
-        window.alm.urlState.write(snapshot());
+        window.alm.urlState.write(snapshot(), { dropStaleOnOversize: true });
       }
       run();
       if (typeof noteUserRun === 'function') noteUserRun();
