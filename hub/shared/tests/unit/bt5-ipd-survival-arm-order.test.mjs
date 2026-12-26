@@ -30,3 +30,8 @@ test('one recognisable arm is enough, in any row order', () => {
   assert.ok(want.every(x => x < 1), "hazard ratio below 1 in every trial");
   assert.deepEqual(ratios(rows('Placebo', 'Drug B')), want);
 });
+
+test('control labels that Run Analysis knows are accepted here too', () => {
+  const want = ratios(rows('Control', 'Treatment'));
+  for (const control of ['Usual care', 'Sham', 'SoC', 'Reference']) assert.deepEqual(ratios(rows(control, 'Drug X')), want, control);
+});

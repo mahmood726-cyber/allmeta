@@ -8713,6 +8713,7 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
  var studySummaries = [];
 
  var armError = null;
+ var mainArms = typeof ipdResolveBinaryArmMapping === 'function' ? ipdResolveBinaryArmMapping(ipdData, treatmentVar) : { error: true };
  studyIds.forEach(function(studyId) {
  if (armError) return;
  var rows = (byStudy[studyId] || []).map(function(row) { return Object.assign({}, row); });
@@ -8733,6 +8734,13 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
  if (orderedLevels.length !== 2) return;
  // Which arm is the control must not depend on which arm's patient is listed first in a trial.
  var known = orderedLevels.map(normalizeSurvivalBinaryTreatment);
+ if (known[0] === null && known[1] === null && !mainArms.error) {
+ // the words Run Analysis knows (usual care, sham, SoC, reference, ...)
+ known = orderedLevels.map(function(level) {
+ var token = ipdNormalizeArmToken(level);
+ return token === mainArms.controlToken ? 0 : token === mainArms.treatmentToken ? 1 : null;
+ });
+ }
  if (known[0] === null && known[1] !== null) known[0] = 1 - known[1];
  if (known[1] === null && known[0] !== null) known[1] = 1 - known[0];
  if (known[0] === null || known[0] === known[1]) {
