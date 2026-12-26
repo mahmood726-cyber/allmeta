@@ -292,7 +292,12 @@
       if (fmt === "est-se-label" || fmt === "est-se-label-mod") {
         est = parseFloat(parts[0]);
         se = parseFloat(parts[1]);
-        label = parts[2] ? parts[2] : "Study " + (rows.length + 1);
+        // The name is last, so a comma belongs to it ("Smith, 2010"). Not in "-mod", where a moderator follows.
+        label = fmt === "est-se-label" ? parts.slice(2).filter(Boolean).join(", ") : parts[2];
+        // A whole name in quotes (as influence writes it) is that name without the quotes.
+        var q = /^"((?:[^"]|"")*)"$/.exec(label || "");
+        if (q) label = q[1].replace(/""/g, '"');
+        if (!label) label = "Study " + (rows.length + 1);
         if (fmt === "est-se-label-mod" && parts.length > 3) {
           var m = parseFloat(parts[3]);
           if (isFiniteNumber(m)) mod = m;
@@ -316,6 +321,17 @@
       rows.push({ label: label, est: est, se: se, moderator: mod, group: group, year: year });
     }
     return rows;
+  }
+
+  /**
+   * A study name as it can stand first on a "label, est, se" line. Every page reads a line that starts with "#" as
+   * a comment, so "#4 Trial, -0.3, 0.1" was skipped and the study left out of the analysis: the "#" is dropped
+   * instead of the study. `noComma` is for pages whose reader has no way to keep a comma inside a name.
+   */
+  function lineLabel(label, noComma) {
+    var s = String(label == null ? "" : label).replace(/[\r\n]+/g, " ");
+    if (noComma) s = s.replace(/\s*,\s*/g, " ").trim();
+    return /^\s*#/.test(s) ? (s.replace(/^[\s#]+/, "") || "Study") : s;
   }
 
   /** Inverse of studiesFromTextarea: serialise studies → textarea text. */
@@ -550,6 +566,7 @@
    *     btnSave: "#btn-bus-save",
    *     textarea: "#f-data",            // CSS selector or HTMLElement
    *     format: "label-est-se",         // or "est-se-label" / "est-se-label-mod"
+   *     plainLabels: true,              // optional: the page's reader refuses a comma in a name
    *     onAfterLoad: function () {},    // optional callback after load
    *     toast: window.Toast,            // optional Toast object with .show
    *   });
@@ -570,7 +587,9 @@
       btnLoad.addEventListener("click", function () {
         var studies = read();
         if (!studies.length) { notify("No shared studies yet.", "warn"); return; }
-        ta.value = textareaFromStudies(studies, fmt);
+        ta.value = textareaFromStudies(opts.plainLabels
+          ? studies.map(function (s) { return Object.assign({}, s, { label: lineLabel(s.label, true) }); })
+          : studies, fmt);
         ta.dispatchEvent(new Event("input", { bubbles: true }));
         if (typeof opts.onAfterLoad === "function") opts.onAfterLoad(studies);
       });
@@ -719,6 +738,7 @@
     toCSV: toCSV,
     studiesFromTextarea: studiesFromTextarea,
     textareaFromStudies: textareaFromStudies,
+    lineLabel: lineLabel,
     attachButtons: attachButtons,
     toTruthCert: toTruthCert,
     verifyTruthCert: verifyTruthCert,

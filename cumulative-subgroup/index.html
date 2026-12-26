@@ -1127,7 +1127,7 @@
         const studies = (window.MaStudies && MaStudies.read()) || [];
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
         const lines = studies.map(s => {
-          const cols = [s.label, s.est, s.se];
+          const cols = [MaStudies.lineLabel(s.label), s.est, s.se];
           if (s.year != null) cols.push(s.year);
           if (s.group) { if (s.year == null) cols.push(""); cols.push(s.group); }
           return cols.map(value => /[",\t\r\n]|^\s|\s$/.test(String(value)) ? '"' + String(value).replace(/"/g, '""') + '"' : String(value)).join(", ");

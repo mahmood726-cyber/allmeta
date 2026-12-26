@@ -483,7 +483,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       if (!studies.length) { busNotify("No shared studies on the bus.", "error"); return; }
       var lines = studies.map(function (s) {
         var design = (typeof s.group === "string" && s.group.toLowerCase().indexOf("obs") === 0) ? "obs" : "rct";
-        return [String(s.label || "Study").replace(/\s*[,\r\n]\s*/g, " ").replace(/^#+\s*/, "") || "Study", s.est, s.se * s.se, design].join(", ");
+        return [MaStudies.lineLabel(s.label, true) || "Study", s.est, s.se * s.se, design].join(", ");
       });
       document.getElementById("src").value = lines.join("\n");
       run();
