@@ -229,6 +229,7 @@ class HTAApp {
                 discount_rate_qalys: 0.035,
                 half_cycle_correction: "trapezoidal",
                 currency: "GBP",
+                wtp_thresholds: [20000, 30000],
                 starting_age: 55
             },
             model: {
@@ -1006,7 +1007,9 @@ class HTAApp {
             HTAOutputFormat.hasSummaryValue(s.ci_lower_icer) ? `${this.currencyCode()} ${Math.round(s.ci_lower_icer).toLocaleString()}` : '-';
         document.getElementById('psa-ci-upper').textContent =
             HTAOutputFormat.hasSummaryValue(s.ci_upper_icer) ? `${this.currencyCode()} ${Math.round(s.ci_upper_icer).toLocaleString()}` : '-';
-        document.getElementById('psa-prob-ce-label').textContent = 'Probability CE at ' + r.primary_wtp + ' ' + this.currencyCode() + '/QALY';
+        document.getElementById('psa-prob-ce-label').textContent = Number.isFinite(r.primary_wtp)
+            ? 'Probability CE at ' + r.primary_wtp + ' ' + this.currencyCode() + '/QALY'
+            : 'Probability CE: no threshold set for this ' + this.currencyCode() + ' project, see the CEAC';
         document.getElementById('psa-prob-ce').textContent =
             HTAOutputFormat.hasSummaryValue(s.prob_ce?.[r.primary_wtp]) ? `${(s.prob_ce[r.primary_wtp] * 100).toFixed(1)}%` : '-';
 
@@ -1043,7 +1046,7 @@ class HTAApp {
 
         // WTP line at £30k
         const maxQ = Math.max(...r.scatter.incremental_qalys.map(Math.abs)) * 1.2;
-        const wtpLine = [
+        const wtpLine = !Number.isFinite(r.primary_wtp) ? [] : [
             { x: -maxQ, y: -maxQ * r.primary_wtp },
             { x: maxQ, y: maxQ * r.primary_wtp }
         ];
@@ -1059,7 +1062,7 @@ class HTAApp {
                         borderColor: '#2563eb',
                         pointRadius: 2
                     },
-                    {
+                    ...(wtpLine.length ? [{
                         label: 'WTP ' + this.currencyCode() + ' ' + r.primary_wtp,
                         data: wtpLine,
                         type: 'line',
@@ -1067,7 +1070,7 @@ class HTAApp {
                         borderDash: [5, 5],
                         pointRadius: 0,
                         fill: false
-                    }
+                    }] : [])
                 ]
             },
             options: {

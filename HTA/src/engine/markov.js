@@ -380,6 +380,7 @@ class MarkovEngine {
             currency: s.currency || guidanceDefaults.currency,
             starting_age: s.starting_age ?? 50,
             gdp_per_capita_omr: s.gdp_per_capita_omr,
+            wtp_base: s.wtp_base,
             wtp_thresholds: s.wtp_thresholds,
             wtp_multipliers: s.wtp_multipliers,
             // Background mortality settings
