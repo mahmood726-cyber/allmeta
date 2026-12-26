@@ -116,6 +116,25 @@
     <table><caption class="note">REML log-likelihood on metafor's scale; BIC and AICc use N &minus; p = 2k &minus; 2</caption><thead><tr><th scope="col">logLik</th><th scope="col">Deviance</th><th scope="col">AIC</th><th scope="col">BIC</th><th scope="col">AICc</th><th scope="col">Parameters</th><th scope="col">Residual df</th></tr></thead><tbody id="inf-fit-body"></tbody></table>
     <div class="toolbar"><button type="button" id="inf-dl-r">Download R script (this panel)</button><button type="button" id="inf-dl-json">Download these results (JSON)</button></div>
   </section>
+  <section id="alm-tr" class="panel" aria-labelledby="tr-title">
+    <h2 id="tr-title">If a treatment changes outcome 1 by x, what happens to outcome 2?</h2>
+    <p class="note" id="tr-note">Turns an effect on the first outcome into the expected effect on the second, using how the true effects vary together across the studies above (same bivariate REML fit). x is a true effect, in the units of outcome 1.</p>
+    <div class="modes">
+      <label for="tr-x">Change in outcome 1 (x)</label><input type="text" inputmode="decimal" id="tr-x" autocomplete="off" style="width:7rem" aria-describedby="tr-note">
+      <label for="tr-level">Level (%)</label><input type="number" id="tr-level" value="95" min="50" max="99.9" step="any">
+      <button type="button" id="tr-reset">Use the pooled mean</button>
+    </div>
+    <p id="tr-answer" role="status" aria-live="polite" style="overflow-wrap:anywhere"></p>
+    <p id="tr-warn" class="note" role="status" aria-live="polite" style="font-weight:600"></p>
+    <div style="overflow-x:auto"><table><caption class="note">Translation from outcome 1 to outcome 2</caption><thead><tr><th scope="col">Quantity</th><th scope="col">Estimate</th><th scope="col">Interval</th></tr></thead><tbody id="tr-body"></tbody></table></div>
+    <details id="tr-sens"><summary>Does the assumed within-study correlation matter?</summary>
+      <div style="overflow-x:auto"><table><caption class="note">Refit with one within-study correlation for every study</caption><thead><tr><th scope="col">Within-study correlation</th><th scope="col">Slope &eta;</th><th scope="col">Expected change in outcome 2</th><th scope="col">Confidence interval</th></tr></thead><tbody id="tr-sens-body"></tbody></table></div>
+    </details>
+    <details><summary>Method and limits</summary>
+      <p class="note">With between-study covariance G and means &mu;: &eta; = &tau;&#8321;&#8322;/&tau;&#8321;&#8321;, expected change = &mu;&#8322; + &eta;(x &minus; &mu;&#8321;). This is the standard conditional mean of a bivariate normal model; the name &ldquo;Expected Translational Association&rdquo; is from Rabbee 2026, BMC Med Res Methodol, <a href="https://doi.org/10.1186/s12874-026-02852-x">doi:10.1186/s12874-026-02852-x</a>. The intervals are not the paper's. The paper prints &plusmn;1.96 times the between-study spread around the line, which leaves out the uncertainty of the slope and means. Here that uncertainty is added (delta method, t with k &minus; 2 degrees of freedom, variance times (k &minus; 1)/(k &minus; 2)); with no sampling error this is exactly the ordinary regression interval.</p>
+      <p class="note">An association across studies, not proof that changing outcome 1 causes the change in outcome 2, and not a surrogate validation. The relation is assumed to be a straight line. If the relation bends, or the within-study correlations are wrong, the answer can be wrong however many studies there are; assuming a correlation of 0 is not a safe choice. In our simulations the confidence intervals held about 95% or more when the correlations were right, but the 95% prediction intervals held only about 87% when the two outcomes were very closely related, and the estimate had a larger average error than an ordinary meta-regression, which is biased but steadier, in almost every setting, much larger with few studies. For how good a surrogate is, and cut-offs, see the surrogate-validation page.</p>
+    </details>
+  </section>
   <section id="alm-plus" class="panel" aria-labelledby="plus-title">
     <h2 id="plus-title">Comparison, tests and within-study correlation sensitivity</h2>
     <h3>Univariate vs multivariate (same studies)</h3>
@@ -274,7 +293,8 @@ Trial 5, 1988</textarea>
       var done = function (res) {
         [function () { if (window.AlmMvPlusUI) window.AlmMvPlusUI.update(parsed, res); },
          function () { if (window.AlmMvInferenceUI) window.AlmMvInferenceUI.update(parsed, _fit); },
-         function () { if (window.AlmMvEstimatorsUI) window.AlmMvEstimatorsUI.update(parsed, _fit); }]
+         function () { if (window.AlmMvEstimatorsUI) window.AlmMvEstimatorsUI.update(parsed, _fit); },
+         function () { if (window.AlmMvTranslateUI) window.AlmMvTranslateUI.update(parsed, _fit); }]
           .forEach(function (u) { try { u(); } catch (e) { if (window.console) console.error(e); } });
       };
       if (parsed.invalid) { head.textContent = "Refused: " + parsed.invalid; done({ status: "refused", reason: parsed.invalid, k: parsed.rows.length }); return; }
@@ -386,6 +406,8 @@ Trial 5, 1988</textarea>
 <script src="plus-ui.js"></script>
 <script src="inference-ui.js"></script>
 <script src="estimators-ui.js"></script>
+<script src="translate.js"></script>
+<script src="translate-ui.js"></script>
 <script src="metareg.js"></script>
 <script src="metareg-ui.js"></script>
 <script src="../shared/alm-validate.js"></script>
