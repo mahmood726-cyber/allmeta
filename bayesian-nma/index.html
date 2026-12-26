@@ -94,6 +94,7 @@ A, B, -0.32, 0.08</textarea>
         </select>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Fit</div>
     </section>
     <section class="panel">
       <h2>Relative effects vs reference</h2>
@@ -329,6 +330,7 @@ A, B, -0.32, 0.08</textarea>
     }
 
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       clearOutputs();
       const parsed = parse(document.getElementById("src").value);
       const rows = parsed.rows;
@@ -498,6 +500,10 @@ A, B, -0.32, 0.08</textarea>
                tau2: fit.tau2, I2: fit.I2, sucra: sucraByTrt };
     };
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src", "ref", "direction"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     run();
   </script>

@@ -87,6 +87,7 @@
         <input id="min-k" type="number" step="1" min="3" value="4" aria-label="Min k">
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Compute</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Compute</div>
       <div style="display:flex;gap:0.4rem;margin-top:0.4rem">
         <button type="button" id="btn-bus-load" style="flex:1" title="Load studies from the shared ma-studies-v1 bus (moderator preserved if present)">Load from bus</button>
         <button type="button" id="btn-bus-save" style="flex:1" title="Save current studies (incl. moderator) to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
@@ -206,6 +207,7 @@
     };
 
     async function run() {
+      document.getElementById("analysis-stale").hidden = true;
       const rows = parse(document.getElementById("src").value);
       // Lane fix556: a refused or in-progress run has no analysed set to sign or send.
       _analysedRows = null;
@@ -307,6 +309,10 @@
 
     }
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src", "min-k"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     // What the TruthCert receipt signs and the bus "Save" stores (lane rcpt2): the studies this
     // page analyses, read by its own parse() ("effect, SE, moderator, label"). The shared
