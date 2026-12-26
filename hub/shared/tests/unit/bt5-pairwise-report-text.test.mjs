@@ -55,6 +55,17 @@ test('the Results give the interval the Methods name', () => {
   assert.match(results({ ...run, hksj: null }), /\(95% CI: 0\.23 to 0\.54; p=<0\.001\)/);
 });
 
+test('changing the Hartung-Knapp box after the run does not make the Methods name another interval than the Results', () => {
+  const s = g('AppState').settings;
+  s.hksj = false;
+  assert.match(methods(run), /Hartung-Knapp/);
+  s.hksj = true;
+  assert.doesNotMatch(methods({ ...run, hksj: null }), /Hartung-Knapp/);
+  s.tau2Method = 'PM';
+  assert.match(methods({ ...run, tau2Result: g('estimateTau2')(yi, vi, 'DL') }), /DerSimonian-Laird estimator/);
+  s.tau2Method = 'DL';
+});
+
 test('no sentence about something nobody looked at or that did not run', () => {
   const t = results(run), m = methods(run);
   assert.doesNotMatch(t, /Visual inspection|robust to the removal/);
