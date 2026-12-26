@@ -28,3 +28,35 @@ test('0 events typed as 0 is still a number, and a direct effect needs no counts
   assert.ok(Number.isFinite(F.calcEffects([countsRow('Z', 'A', 0, 50, 'B', 4, 50)], 'OR')[0].yi));
   assert.equal(F.calcEffects([{ name: 'D', treatment1: 'A', treatment2: 'B', events1: '', n1: '', events2: '', n2: '', yi: -0.2, se: 0.1 }], 'OR')[0].yi, -0.2);
 });
+
+// R: meta::pairwise and metafor::escalc(measure = "OR", ai = 20, n1i = 100, ci = 30, n2i = 110) give -0.4054651 (no 0.5 added).
+test('a blank count in one arm is not a zero cell: the complete rows of that trial get no 0.5', () => {
+  for (const blank of ['', null, undefined]) {
+    const rows = [countsRow('M', 'A', 20, 100, 'B', 30, 110), countsRow('M', 'A', 20, 100, 'C', blank, 90), countsRow('M', 'B', 30, 110, 'C', blank, 90)];
+    const e = F.calcEffects(rows, 'OR');
+    assert.ok(Math.abs(e[0].yi - Math.log((20 / 80) / (30 / 80))) < 1e-12, `${e[0].yi}`);
+    assert.ok(!Number.isFinite(e[1].yi) && !Number.isFinite(e[2].yi));
+  }
+  // a real 0 still corrects every row of the trial, as netmeta does
+  const z = F.calcEffects([countsRow('M', 'A', 20, 100, 'B', 30, 110), countsRow('M', 'A', 20, 100, 'C', 0, 90), countsRow('M', 'B', 30, 110, 'C', 0, 90)], 'OR');
+  assert.ok(Math.abs(z[0].yi - Math.log((20.5 / 80.5) / (30.5 / 80.5))) < 1e-12);
+});
+
+// R: metafor rma.mh(measure = "OR") on the three complete trials.
+test('the Mantel-Haenszel panel leaves out a trial with a cleared count', () => {
+  const MH = loadNmaPro()('MantelHaenszelNMA'), or = rows => MH.analyze(rows, { effectMeasure: 'OR', reference: 'B' });
+  const mh = r => r.mhResults[0];
+  const want = mh(or(FULL));
+  assert.ok(Math.abs(want.mhEstimate - 0.698865349887) < 1e-6, `${want.mhEstimate}`);
+  for (const k of ['events1', 'n1', 'events2', 'n2']) for (const blank of ['', ' ', null]) {
+    const got = mh(or([...FULL, { ...countsRow('S4', 'A', 40, 120, 'B', 20, 120), [k]: blank }]));
+    assert.deepEqual([got.mhEstimate, got.nStudies], [want.mhEstimate, 3], `${k} = ${JSON.stringify(blank)}`);
+  }
+});
+
+test('the feasibility check does not call a blank count, or data without counts, a zero-event study', () => {
+  const G = loadNmaPro()('NetworkGuardian');
+  assert.equal(G.checkRareEvents([...FULL, { ...countsRow('S4', 'A', 40, 120, 'B', 20, 120), events1: '' }]).zeroCount, 0);
+  assert.equal(G.checkRareEvents([{ name: 'D', treatment1: 'A', treatment2: 'B', yi: 0.2, se: 0.1 }]).hasRare, false);
+  assert.equal(G.checkRareEvents([countsRow('Z', 'A', 0, 50, 'B', 4, 50), countsRow('Y', 'A', '0', 50, 'B', 4, 50)]).zeroCount, 2);
+});
