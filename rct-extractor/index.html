@@ -642,6 +642,12 @@
     const RATIO_TYPES = new Set(["HR", "OR", "RR", "IRR"]);
     const LINEAR_TYPES = new Set(["MD", "SMD", "RD"]);
 
+    // Limits that are reversed, equal, or do not contain the estimate cannot give that estimate's SE: such a row
+    // gets no SE (NaN) and is not sent. Reversed limits used to give a negative SE, equal limits an SE of 0.
+    function ciHoldsEstimate(e) { return e.point_estimate >= e.ci.lower && e.point_estimate <= e.ci.upper; }
+    // A row can be pooled only with a finite estimate and a positive, finite SE (a reported SE of 0 or below is not one).
+    function busRowUsable(r) { return !!r && Number.isFinite(r.te) && Number.isFinite(r.se) && r.se > 0; }
+
     function toBusRow(e, i) {
       const type = (e.effect_type || "").toUpperCase();
       const isRatio = RATIO_TYPES.has(type);
@@ -653,7 +659,7 @@
         te = Math.log(e.point_estimate);
         if (e.standard_error != null && Number.isFinite(e.standard_error)) {
           se = e.standard_error;
-        } else if (e.ci && e.ci.lower > 0 && e.ci.upper > 0) {
+        } else if (e.ci && e.ci.lower > 0 && e.ci.upper > e.ci.lower && ciHoldsEstimate(e)) {
           se = (Math.log(e.ci.upper) - Math.log(e.ci.lower)) / (2 * Z975);
         } else {
           se = NaN;
@@ -662,7 +668,7 @@
         te = e.point_estimate;
         if (e.standard_error != null && Number.isFinite(e.standard_error)) {
           se = e.standard_error;
-        } else if (e.ci && Number.isFinite(e.ci.lower) && Number.isFinite(e.ci.upper)) {
+        } else if (e.ci && Number.isFinite(e.ci.lower) && Number.isFinite(e.ci.upper) && e.ci.upper > e.ci.lower && ciHoldsEstimate(e)) {
           se = (e.ci.upper - e.ci.lower) / (2 * Z975);
         } else {
           se = NaN;
@@ -728,7 +734,7 @@
     // no Toast). This is the contract feeding MA Workbench / Forest Plot.
     window.__almRctBus = function (extractions) {
       const all = (extractions || []).map(toBusRow);
-      const rows = all.filter(r => r && Number.isFinite(r.te) && Number.isFinite(r.se));
+      const rows = all.filter(busRowUsable);
       let mixedOk = true;
       if (rows.length) {
         const fam = new Set(rows.map(r => r.scale_family));
@@ -742,7 +748,7 @@
     };
 
     document.getElementById("btn-send-workbench").addEventListener("click", () => {
-      const rows = (window.LAST_EXTRACTIONS || []).map(toBusRow).filter(r => r && Number.isFinite(r.te) && Number.isFinite(r.se));
+      const rows = (window.LAST_EXTRACTIONS || []).map(toBusRow).filter(busRowUsable);
       if (!validatePushRows(rows, "pushing")) return;
       const newStudies = busPayloadFromRows(rows).studies;
       if (window.MaStudies) MaStudies.merge(newStudies);
@@ -753,7 +759,7 @@
       Toast.show(`Pushed ${rows.length} extraction${rows.length === 1 ? "" : "s"} to the MA Workbench bus.`);
     });
     document.getElementById("btn-send-forest").addEventListener("click", () => {
-      const rows = (window.LAST_EXTRACTIONS || []).map(toBusRow).filter(r => r && Number.isFinite(r.te) && Number.isFinite(r.se));
+      const rows = (window.LAST_EXTRACTIONS || []).map(toBusRow).filter(busRowUsable);
       if (!validatePushRows(rows, "sending to the forest plot")) return;
       // forest-plot/index.html reads the same ma-studies-v1 bus.
       const newStudies = busPayloadFromRows(rows).studies;
