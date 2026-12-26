@@ -18,16 +18,22 @@ RSCRIPT = os.environ.get('RSCRIPT') or shutil.which('Rscript')
 
 
 def snippet(build):
-    """The R lines from the fit's prediction to its first use, as the script has them."""
+    """The R lines of the script's section 2.2 (prediction interval), up to their first use."""
     s = (ROOT / build).read_text(encoding='utf-8').replace('\\n', '\n')
-    assert s.count('pred <- predict(res)\n') == 1, build
-    return re.search(r'pred <- predict\(res\)\n.*?(?=cat\()', s, re.S).group(0)
+    assert s.count('# --- 2.2 Prediction interval ---\n') == 1, build
+    return re.search(r'# --- 2\.2 Prediction interval ---\n(.*?)(?=cat\()', s, re.S).group(1)
 
 
+# Two forms give the page's interval: predict(res) with its limits reset to t_{k-1} (main), or the limits computed
+# from a test = "z" refit, which has the unadjusted SE (the form every build writes since #906 made all builds'
+# exports the bundle's; tests/test_bias_metafor.py). Either way the limits use qt(0.975, k - 1), never predict()'s own.
 @pytest.mark.parametrize('build', BUILDS)
 def test_export_sets_the_t_interval_before_using_it(build):
     s = snippet(build)
-    assert 'qt(0.975, res$k - 1) * sqrt(res$tau2 + 1 / sum(1 / (res$vi + res$tau2)))' in s and 'pred$pi.lb <-' in s and 'pred$pi.ub <-' in s
+    main_form = 'qt(0.975, res$k - 1) * sqrt(res$tau2 + 1 / sum(1 / (res$vi + res$tau2)))' in s and 'pred$pi.lb <-' in s and 'pred$pi.ub <-' in s
+    refit_form = ('res_z <- update(res, test = "z")' in s and 'pi_crit <- qt(0.975, df = res$k - 1)' in s
+                  and 'pi_crit * sqrt(res_z$tau2 + res_z$se^2)' in s and 'pred <- predict(res)' not in s)
+    assert main_form or refit_form, s
 
 
 # The page's PI is mu +/- t_{k-1} * sqrt(tau2 + SE^2) with the UNADJUSTED random-effects SE, also when
@@ -39,7 +45,7 @@ PAGE_HALF = 4.302652729911275 * math.sqrt(0.04 / 3)
 
 
 @pytest.mark.skipif(not RSCRIPT, reason='Rscript not found')
-@pytest.mark.parametrize('build', ['app.js', 'TruthCert-PairwisePro-v1.0-optimized.html'])
+@pytest.mark.parametrize('build', BUILDS)
 @pytest.mark.parametrize('test', ['z', 'knha'])
 def test_export_matches_the_page_in_r(test, build, tmp_path):
     code = ('suppressPackageStartupMessages(library(metafor)); '
