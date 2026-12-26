@@ -161,6 +161,9 @@ Trial 5, -0.38, 0.022</textarea>
     window.__almRCheckInputs = function () { return _rcheck; };
 
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
+    // A posterior model weight to 3 decimals. Every prior here is proper and every marginal likelihood positive, so no
+    // weight is exactly 0 or 1: one that rounds there (or underflowed) is written as a bound, not as 0.000 / 1.000.
+    function fmtWeight(w) { var s = fmt(w, 3); return s === "0.000" ? "&lt; 0.001" : s === "1.000" ? "&gt; 0.999" : s; }
 
     function run() {
       window.__almLastBMA = function () { return null; }; _rcheck = null;
@@ -204,7 +207,7 @@ Trial 5, -0.38, 0.022</textarea>
         var pm = result.perModel[i];
         var barW = Math.round(pm.weight * 100);
         html += "<tr><td><code>" + pm.name + "</code></td>" +
-          "<td>" + fmt(pm.weight, 3) + " <span class='bar' style='width:" + barW + "px'></span></td>" +
+          "<td>" + fmtWeight(pm.weight) + " <span class='bar' style='width:" + barW + "px'></span></td>" +
           "<td>" + fmt(pm.muHat, 4) + "</td>" +
           "<td>" + fmt(pm.sePost, 4) + "</td>" +
           "<td>" + fmt(pm.tau2_mode, 4) + "</td><td></td></tr>";
