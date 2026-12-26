@@ -68,6 +68,13 @@ export function DanielsHughesSurrogateEvaluation(studies, options = {}) {
     throw new Error('At least 3 studies with both endpoints required');
   }
 
+  // The calculation below is not a bivariate random-effects fit: fitBivariateModel() uses the average standard
+  // error where the spread of the effects belongs, R2 is built from the means, and tQuantile() is a chi-square
+  // quantile. On 15 trials with R2 = 0.32 (mvmeta in R) it gave R2 = 1, slope SE 0. No number is better than that.
+  throw new Error('Trial-level surrogacy is not estimated here: this function gave wrong R2, slopes and intervals. ' +
+    'Use the surrogate-validation page (bivariate random-effects model, checked against mvmeta).');
+
+  // eslint-disable-next-line no-unreachable
   const n = completeStudies.length;
 
   // Extract effects and variances
