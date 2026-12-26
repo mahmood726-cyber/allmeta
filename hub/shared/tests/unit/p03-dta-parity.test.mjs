@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { fixture, B, source, engine, fit, compare, jobs, regionErrors, zeroRegionErrors } from '../r/p03-dta-check.mjs';
 
 test('P03 provenance: fresh native R fixture matches its generator and records package versions', () => {
@@ -15,12 +16,22 @@ test('P03 provenance: fresh native R fixture matches its generator and records p
   assert.equal(fixture.provenance.serialization, 'base R; 17 significant digits');
 });
 
-// Confirmed by the pass-1 native R/Node replay; TODO still executes the unchanged assertion.
-const knownDiscrepancies = new Map([
-  ['fagan/1', 'P03-FAGAN-ENDPOINT: shared/dta-bivariate.js:442-443 returns NaN/NaN; R returns 1/1'],
-]);
-for (const job of jobs()) test(`P03 R parity: ${job.id}`,
-  { todo: knownDiscrepancies.get(job.id) || false }, job.run);
+for (const job of jobs()) test(`P03 R parity: ${job.id}`, job.run);
+
+test('P03 Fagan endpoints and refusals: defined endpoints are exact, infinite LR, bad input refused', () => {
+  // shared/dta-bivariate.js and the dta-sroc page's own copy (dta-sroc/plus-bivariate.js)
+  const plusCtx = vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../../../../dta-sroc/plus-bivariate.js', import.meta.url), 'utf8'), plusCtx);
+  for (const api of [B, plusCtx.AlmDTAPlusBivariate]) {
+    for (const ref of fixture.fagan) compare(api.fagan(ref.lrPos, ref.lrNeg, ref.pre), ref.values);
+    assert.deepEqual({ ...api.fagan(8, 0.2222222222222222, 1) }, { preProb: 1, postPos: 1, postNeg: 1 });
+    assert.deepEqual({ ...api.fagan(8, 0.2222222222222222, 0) }, { preProb: 0, postPos: 0, postNeg: 0 });
+    assert.equal(api.fagan(Infinity, 0, 0.2).postPos, 1);
+    assert.equal(api.fagan(Infinity, 0, 0.2).postNeg, 0);
+    for (const pre of [-0.1, 1.2, NaN, 20]) assert.throws(() => api.fagan(8, 0.2, pre), /pre-test probability/);
+    assert.throws(() => api.fagan(-1, 0.2, 0.2), /likelihood ratios/);
+  }
+});
 
 test('P03 small-k policy: all five methods refuse k=1, k=2 and k=3; k=4 fixed control fits', () => {
   // The engine explicitly requires k>=4; record R's answers without silently treating a refusal as numeric parity.
@@ -93,6 +104,6 @@ test('P03 planted defect: Spearman ties lose average ranks; native control agree
 test('P03 planted defect: Fagan reverses LR direction; native control agrees', () => {
   const r = fixture.fagan.find(f => f.pre === .2);
   compare(B.fagan(r.lrPos, r.lrNeg, r.pre), r.values);
-  const bad = planted('oPos = preOdds * lrPos', 'oPos = preOdds / lrPos');
+  const bad = planted('return preProb * lr / (preProb * lr + (1 - preProb));', 'return preProb / lr / (preProb / lr + (1 - preProb));');
   assert.throws(() => compare(bad.fagan(r.lrPos, r.lrNeg, r.pre), r.values), assert.AssertionError);
 });

@@ -51,3 +51,6 @@ Rhodes R exports use `rel.tol.integrate = 1e-5`; the 52 stored Rhodes comparison
 and do not validate the exported tolerance. The exported setting was separately
 executed on one five-study example, not validated across those 52 comparisons.
 See [validation details and limitations](validate/README-empirical-priors.md).
+
+## Live prior sensitivity
+A panel under the results (`prior-panel.js`, engine `shared/prior-sensitivity.js`) lets you change the tau prior (half-Cauchy, half-normal, uniform) and its scale, and the effect prior (flat or normal), and shows the posterior mean, SD and 95% CrI instantly (no MCMC; exact quadrature), a sensitivity curve, and the prior scales at which the CrI starts or stops excluding 0. Verified against independent base-R integration in real WebR to 6e-10 (`benchmark/beyond-r/prior-sensitivity/`). bayesmeta itself was not run (not in the WebR bundle).

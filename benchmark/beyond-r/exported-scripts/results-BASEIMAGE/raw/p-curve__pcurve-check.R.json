@@ -1,0 +1,150 @@
+{
+ "app": "p-curve",
+ "file": "pcurve-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "39d9a771a32d638fbcda360abe48e7ae733f7e536c436034a4831e46582d0479",
+ "seconds": 0.4,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "k",
+   "page": 12,
+   "r": 12,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "fisher_chisq",
+   "page": 60.1541831194,
+   "r": 60.1541831194,
+   "diff": 7.11e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "fisher_p",
+   "page": 0.0000607524840998,
+   "r": 0.0000607524840998,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "skew_full_z",
+   "page": -4.63434504042,
+   "r": -4.63434504042,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "skew_full_p",
+   "page": 0.00000179034667544,
+   "r": 0.00000179034667544,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "skew_half_z",
+   "page": -3.01304559483,
+   "r": -3.01304559483,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "skew_half_p",
+   "page": 0.00129320027742,
+   "r": 0.00129320027742,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "ncp33",
+   "page": 1.52856871271,
+   "r": 1.52856871271,
+   "diff": 6.66e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "flat_full_z",
+   "page": 1.97756918704,
+   "r": 1.97756918704,
+   "diff": 4.44e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "flat_full_p",
+   "page": 0.976011335898,
+   "r": 0.976011335898,
+   "diff": 1.11e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "flat_half_z",
+   "page": 0.768842163932,
+   "r": 0.768842163932,
+   "diff": 8.88e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "flat_half_p",
+   "page": 0.779006492504,
+   "r": 0.779006492504,
+   "diff": 3.33e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "pu_est",
+   "page": 2.4353463294,
+   "r": 2.43535934258,
+   "diff": 0.000013,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "pu_ci_lb",
+   "page": 1.72459952539,
+   "r": 1.72461074495,
+   "diff": 0.0000112,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "pu_ci_ub",
+   "page": 3.04568837888,
+   "r": 3.0456706472,
+   "diff": 0.0000177,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "pu_L0",
+   "page": -4.6,
+   "r": -4.6,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "pu_pval0",
+   "page": 0.0000021124547025,
+   "r": 0.0000021124547025,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "quantity                      page                    R     |diff|  \r\nk                               12                   12          0  ok\r\nfisher_chisq         60.1541831194        60.1541831194   7.11e-15  ok\r\nfisher_p         6.07524840998e-05    6.07524840998e-05          0  ok\r\nskew_full_z         -4.63434504042       -4.63434504042          0  ok\r\nskew_full_p      1.79034667544e-06    1.79034667544e-06          0  ok\r\nskew_half_z         -3.01304559483       -3.01304559483          0  ok\r\nskew_half_p       0.00129320027742     0.00129320027742          0  ok\r\nncp33                1.52856871271        1.52856871271   6.66e-16  ok\r\nflat_full_z          1.97756918704        1.97756918704   4.44e-16  ok\r\nflat_full_p         0.976011335898       0.976011335898   1.11e-16  ok\r\nflat_half_z         0.768842163932       0.768842163932   8.88e-16  ok\r\nflat_half_p         0.779006492504       0.779006492504   3.33e-16  ok\r\npu_est                2.4353463294        2.43535934258    1.3e-05  ok\r\npu_ci_lb             1.72459952539        1.72461074495   1.12e-05  ok\r\npu_ci_ub             3.04568837888         3.0456706472   1.77e-05  ok\r\npu_L0                         -4.6                 -4.6          0  ok\r\npu_pval0          2.1124547025e-06     2.1124547025e-06          0  ok\r\nR version 4.6.0 (2026-04-24 ucrt); puniform 0.2.8\r\nMATCH 17/17\r\n",
+ "stderr": ""
+}
