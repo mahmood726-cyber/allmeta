@@ -146,7 +146,7 @@
   }
 
   function render(result, binary, note) {
-    state = { result, binary };
+    state = { result, binary, key: el('format').value + '\n' + el('src').value };
     renderPP(result.full); renderLOO(result.loo, !!binary);
     el('plus-csv').disabled = result.loo.status !== 'ok';
     el('plus-k').textContent = 'k = ' + result.k + (binary ? ' (2x2 counts; Peters and Harbord included)' : ' (effect and SE)') + (note || '');
@@ -187,9 +187,23 @@
     a.href = url; a.download = 'pubbias-leave-one-out.csv'; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
+  // The studies changed (typed, loaded, format switched) or the main table was re-run: what is on screen belongs to the
+  // previous studies, so remove it and the CSV behind the download button, as every other panel of the page does.
+  // run() presses "Run analysis" itself before it computes, so its own result is drawn after this.
+  function clear() {
+    if (!state && el('plus-csv').disabled) return;
+    state = null;
+    for (const id of ['plus-pp-body', 'plus-loo-head', 'plus-loo-body', 'plus-loo-summary', 'plus-identity']) el(id).replaceChildren();
+    el('plus-k').textContent = '';
+    el('plus-csv').disabled = true; el('plus-status').textContent = 'Not calculated for the current input.';
+  }
+  for (const id of ['src', 'format']) if (el(id)) { el(id).addEventListener('input', clear); el(id).addEventListener('change', clear); }
+  // "Run analysis" with the same text and format leaves the panel alone; examples and loaders that set the text without an input event are caught here.
+  const inputKey = () => el('format').value + '\n' + el('src').value;
+  if (el('btn-run')) el('btn-run').addEventListener('click', () => { if (!state || state.key !== inputKey()) clear(); });
   el('plus-run').addEventListener('click', run);
   el('plus-example').addEventListener('click', example);
   el('plus-csv').addEventListener('click', download);
   el('plus-only-flagged').addEventListener('change', applyFilter);
-  window.AlmPubbiasPlusUI = { run, example, render, csv, identity, display, explain, snapshot: () => state, EXAMPLE };
+  window.AlmPubbiasPlusUI = { run, example, render, csv, identity, display, explain, clear, snapshot: () => state, EXAMPLE };
 })();
