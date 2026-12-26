@@ -1,0 +1,70 @@
+{
+ "app": "bayesian-ma",
+ "file": "bayesian-ma-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "44867e432dd19f7abde575acbd014b524c4b22d98e6fc6538b68b9d3c6b4cf80",
+ "seconds": 1.9,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "k",
+   "page": 6,
+   "r": 6,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "tau^2 (plug-in)",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "posterior mean",
+   "page": -0.230228820153,
+   "r": -0.230228820153,
+   "diff": 5.55e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "95% CrI lower",
+   "page": -0.377535294908,
+   "r": -0.377535294908,
+   "diff": 1.11e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "95% CrI upper",
+   "page": -0.0829223453989,
+   "r": -0.0829223453989,
+   "diff": 2.78e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "P(theta < 0)",
+   "page": 0.998905355012,
+   "r": 0.998905355012,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "P(|theta| < 0.1)",
+   "page": 0.0415653910521,
+   "r": 0.0415653910521,
+   "diff": 7.63e-17,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "bayesian-ma R check: 6 studies; tau^2 strategy PM \r\nk                                    R = 6                  page = 6                  |diff| = 0.00e+00  ok\r\ntau^2 (plug-in)                      R = 0                  page = 0                  |diff| = 0.00e+00  ok\r\nposterior mean                       R = -0.230228820153    page = -0.230228820153    |diff| = 5.55e-17  ok\r\n95% CrI lower                        R = -0.377535294908    page = -0.377535294908    |diff| = 1.11e-16  ok\r\n95% CrI upper                        R = -0.0829223453989   page = -0.0829223453989   |diff| = 2.78e-17  ok\r\nP(theta < 0)                         R = 0.998905355012     page = 0.998905355012     |diff| = 0.00e+00  ok\r\nP(|theta| < 0.1)                     R = 0.0415653910521    page = 0.0415653910521    |diff| = 7.63e-17  ok\r\nR: R version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 \r\nMATCH 7/7\r\n",
+ "stderr": "Warning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}

@@ -1,0 +1,86 @@
+{
+ "app": "powerma",
+ "file": "powerma-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "8a864731f9b173bdbc3b6061a4e7312df1d45e386c28331b4aacc7978c4e374a",
+ "seconds": 0.3,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "single study             N per arm",
+   "page": 2031,
+   "r": 2031,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "single study             total N",
+   "page": 4062,
+   "r": 4062,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "single study             event target",
+   "page": 548,
+   "r": 548,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "I2-adjusted (25%)        N per arm",
+   "page": 2708,
+   "r": 2708,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "I2-adjusted (25%)        total N",
+   "page": 5416,
+   "r": 5416,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "I2-adjusted (25%)        event target",
+   "page": 731,
+   "r": 731,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "D2-adjusted (25%)        N per arm",
+   "page": 2708,
+   "r": 2708,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "D2-adjusted (25%)        total N",
+   "page": 5416,
+   "r": 5416,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "D2-adjusted (25%)        event target",
+   "page": 731,
+   "r": 731,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "single study             N per arm     page 2031     R 2031     |diff| 0    ok\r\nsingle study             total N       page 4062     R 4062     |diff| 0    ok\r\nsingle study             event target  page 548      R 548      |diff| 0    ok\r\nI2-adjusted (25%)        N per arm     page 2708     R 2708     |diff| 0    ok\r\nI2-adjusted (25%)        total N       page 5416     R 5416     |diff| 0    ok\r\nI2-adjusted (25%)        event target  page 731      R 731      |diff| 0    ok\r\nD2-adjusted (25%)        N per arm     page 2708     R 2708     |diff| 0    ok\r\nD2-adjusted (25%)        total N       page 5416     R 5416     |diff| 0    ok\r\nD2-adjusted (25%)        event target  page 731      R 731      |diff| 0    ok\r\nunrounded n per arm 2030.979780 (z_a 1.9599639845, z_b 0.8416212336)\r\nR version 4.6.0 (2026-04-24 ucrt) | base R only\r\nMATCH 9/9\r\n",
+ "stderr": ""
+}

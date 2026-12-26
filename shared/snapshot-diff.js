@@ -197,10 +197,12 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
-  function _fmtNumber(x) {
+  function _fmtNumber(x, other) {
     if (!_isNumber(x)) return _esc(x);
-    if (Math.abs(x) >= 1000 || (Math.abs(x) < 0.001 && x !== 0)) return x.toExponential(3);
-    return Number(x.toFixed(6)).toString();
+    // Ten significant digits: 1.203e+4 hid the difference between 12034 and 12035 that the row is there to show.
+    // Values that differ only beyond that are printed in full.
+    var t = String(Number(x.toPrecision(10)));
+    return other !== undefined && t === _fmtNumber(other) ? String(x) : t;
   }
 
   function _fmtPct(p) {
@@ -216,9 +218,9 @@
       ? '<span class="d-pct ' + (Math.abs(c.relPct) > 5 ? 'd-big' : 'd-small') + '">' + _fmtPct(c.relPct) + '</span>'
       : '';
     var beforeHtml = c.before === undefined ? '<em class="d-empty">∅</em>'
-      : (_isNumber(c.before) ? _fmtNumber(c.before) : _esc(JSON.stringify(c.before)));
+      : (_isNumber(c.before) ? _fmtNumber(c.before, _isNumber(c.after) ? c.after : undefined) : _esc(JSON.stringify(c.before)));
     var afterHtml = c.after === undefined ? '<em class="d-empty">∅</em>'
-      : (_isNumber(c.after) ? _fmtNumber(c.after) : _esc(JSON.stringify(c.after)));
+      : (_isNumber(c.after) ? _fmtNumber(c.after, _isNumber(c.before) ? c.before : undefined) : _esc(JSON.stringify(c.after)));
     return '<tr class="d-row d-' + c.kind + '">' +
            '<td class="d-path">' + _esc(c.path) + '</td>' +
            '<td class="d-before">' + beforeHtml + '</td>' +
@@ -250,7 +252,7 @@
         if (s.studies.changed.length) {
           var rows = s.studies.changed.map(function (c) {
             return c.changes.map(function (cc) {
-              return _rowHtml({ path: c.key + '.' + cc.path.split('.').pop(),
+              return _rowHtml({ path: c.key + cc.path.slice((s.path + '[' + c.key + ']').length),
                                kind: cc.kind, before: cc.before, after: cc.after,
                                relPct: cc.relPct });
             }).join('');
