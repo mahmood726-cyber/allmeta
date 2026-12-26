@@ -83307,105 +83307,54 @@ function displayValidationResults(results) {
     // Reference: Rücker et al. (2011) Biostatistics
 
     limitMetaAnalysis: function(studies) {
-
+        // Ruecker 2011, as metasens::limitmeta(method.adjust = "beta0"): OLS of the standardised effects on the precision,
+        // both with SE sqrt(vi + tau2); the limit estimate is slope + tau * intercept. It used to be the PET intercept.
         const k = studies.length;
-
         if (k < 3) return { error: "Need at least 3 studies" };
-
-
-
-        // Standard RE estimate
-
-        const tau2 = this._estimateTau2REML(studies);
-
+        const tau2 = this._estimateTau2REML(studies), tau = Math.sqrt(tau2);
         const reResult = this._runRE(studies);
-
-
-
-        // Limit estimate using Copas-like approach
-
-        // Extrapolate to infinite precision (SE -> 0)
-
-        const ses = studies.map(s => Math.sqrt(s.vi));
-
-        const effects = studies.map(s => s.yi);
-
-
-
-        // Weighted regression of effect on SE
-
-        const wlsResult = this._runWLS(effects, ses, studies.map(s => 1 / s.vi));
-
-
-
-        // Limit estimate is intercept (effect when SE = 0)
-
-        const limitEst = wlsResult.intercept;
-
-        const limitSE = wlsResult.interceptSE;
-
-
-
-        // Bias at observed precision
-
-        const avgSE = ses.reduce((a, b) => a + b, 0) / k;
-
-        const observedBias = wlsResult.slope * avgSE;
-
-
-
-        return {
-
-            standardRE: {
-
-                estimate: reResult.estimate,
-
-                se: reResult.se,
-
-                tau2: tau2
-
-            },
-
-            limitEstimate: {
-
-                estimate: limitEst,
-
-                se: limitSE,
-
-                ci: {
-
-                    lower: limitEst - getConfZ() *limitSE,
-
-                    upper: limitEst + getConfZ() *limitSE
-
-                }
-
-            },
-
-            biasAssessment: {
-
-                slope: wlsResult.slope,
-
-                slopeSE: wlsResult.slopeSE,
-
-                slopeP: wlsResult.slopePValue,
-
-                estimatedBias: observedBias,
-
-                biasPercent: (observedBias / reResult.estimate * 100)
-
-            },
-
-            interpretation: Math.abs(wlsResult.slopePValue) < 0.10 ?
-
-                "Evidence of small-study effects; limit estimate may be more reliable" :
-
-                "No strong evidence of small-study effects",
-
-            reference: "Rücker G, Schwarzer G, Carpenter JR, Binder H, Schumacher M (2011). Treatment-effect estimates adjusted for small-study effects via a limit meta-analysis. Biostatistics, 12(1), 122-142."
-
+        const radial = t2 => {
+            const x = studies.map(s => 1 / Math.sqrt(s.vi + t2)), y = studies.map((s, i) => s.yi * x[i]);
+            const mx = x.reduce((a, b) => a + b, 0) / k, my = y.reduce((a, b) => a + b, 0) / k;
+            const sxx = x.reduce((s, v) => s + (v - mx) * (v - mx), 0);
+            const slope = x.reduce((s, v, i) => s + (v - mx) * (y[i] - my), 0) / sxx, intercept = my - slope * mx;
+            return { slope, intercept, mx, sxx, rss: y.reduce((s, v, i) => s + Math.pow(v - intercept - slope * x[i], 2), 0),
+                msq: x.reduce((s, v) => s + v * v, 0) / k };
         };
-
+        const r = radial(tau2), f = radial(0);
+        if (!(r.sxx > 1e-10 * r.msq) || !(f.sxx > 1e-10 * f.msq)) return { error: "Not computed: every study has the same standard error, so there is no trend with precision to extrapolate." };
+        const limitEst = r.slope + tau * r.intercept;
+        const limitSE = Math.sqrt((1 + tau2 * r.msq - 2 * tau * r.mx) / r.sxx);
+        const w = studies.map(s => 1 / s.vi), sw = w.reduce((a, b) => a + b, 0);
+        const fe = studies.reduce((s, x, i) => s + w[i] * x.yi, 0) / sw;
+        const Q = studies.reduce((s, x, i) => s + w[i] * Math.pow(x.yi - fe, 2), 0);
+        const Qsmall = Math.max(0, Q - f.rss), p = 2 * AlmTail.pnormUpper(Math.sqrt(Qsmall));
+        return {
+            standardRE: {
+                estimate: reResult.estimate,
+                se: reResult.se,
+                tau2: tau2
+            },
+            limitEstimate: {
+                estimate: limitEst,
+                se: limitSE,
+                ci: {
+                    lower: limitEst - getConfZ() * limitSE,
+                    upper: limitEst + getConfZ() * limitSE
+                }
+            },
+            biasAssessment: {
+                radialIntercept: r.intercept,
+                test: "Q - Q' (chi-square, 1 df)",
+                statistic: Qsmall,
+                pValue: p,
+                differenceFromStandardRE: reResult.estimate - limitEst
+            },
+            interpretation: p < 0.10 ?
+                "Evidence of small-study effects (p < 0.10)" :
+                "No strong evidence of small-study effects" + (k < 10 ? " (low power with fewer than 10 studies)" : ""),
+            reference: "Rücker G, Schwarzer G, Carpenter JR, Binder H, Schumacher M (2011). Treatment-effect estimates adjusted for small-study effects via a limit meta-analysis. Biostatistics, 12(1), 122-142."
+        };
     },
 
 
