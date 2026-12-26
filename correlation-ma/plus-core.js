@@ -196,7 +196,12 @@
     gignac: { name: "Gignac and Szodorai's benchmarks", cuts: [0.10, 0.20, 0.30], cite: "Gignac & Szodorai 2016", labels: ["very small", "small", "typical", "large"] },
   };
   function category(r, bench) {
-    var b = BENCHMARKS[bench || "cohen"], a = Math.abs(r);
+    // No label for a value that is not a correlation (non-finite or outside [-1, 1]); it used to fall through
+    // every comparison and be called "large".
+    if (!(typeof r === "number" && isFinite(r) && Math.abs(r) <= 1)) return null;
+    // Classify the value AS PRINTED (3 decimals, the same fmt() as the sentence and the table), so the label
+    // cannot contradict the number beside it: 0.2996 prints "0.300" and the cut-off printed next to it is 0.30.
+    var b = BENCHMARKS[bench || "cohen"], a = Math.abs(Number(fmt(r)));
     if (a < b.cuts[0]) return b.labels[0];
     if (a < b.cuts[1]) return b.labels[1];
     if (a < b.cuts[2]) return b.labels[2];
@@ -209,11 +214,12 @@
     var bench = BENCHMARKS[opts.benchmark || "cohen"];
     var dir = cell.r > 0 ? "positive" : (cell.r < 0 ? "negative" : "zero");
     var cLo = category(cell.r_lo, opts.benchmark), cHi = category(cell.r_hi, opts.benchmark);
+    var cR = category(cell.r, opts.benchmark), labelled = cR != null && cLo != null && cHi != null;
     var spans = cLo !== cHi || (cell.r_lo < 0) !== (cell.r_hi < 0);
     var p = [];
-    p.push("Across k = " + cell.k + " studies, the pooled correlation was r = " + fmt(cell.r) + " (95% CI " + fmt(cell.r_lo) + " to " + fmt(cell.r_hi) + "); the point estimate is a " +
-      category(cell.r, opts.benchmark) + " " + dir + " correlation by " + bench.name + " (" + bench.cite + "; |r| " + bench.cuts.map(function (c) { return c.toFixed(2); }).join(" / ") + ")" +
-      (spans ? ", but the confidence interval spans more than one benchmark category, so the magnitude is uncertain." : "."));
+    p.push("Across k = " + cell.k + " studies, the pooled correlation was r = " + fmt(cell.r) + " (95% CI " + fmt(cell.r_lo) + " to " + fmt(cell.r_hi) + ")" + (!labelled ? "; no benchmark label is given because an estimate or limit is not a valid correlation." : "; the point estimate is a " +
+      cR + " " + dir + " correlation by " + bench.name + " (" + bench.cite + "; |r| " + bench.cuts.map(function (c) { return c.toFixed(2); }).join(" / ") + ")" +
+      (spans ? ", but the confidence interval spans more than one benchmark category, so the magnitude is uncertain." : ".")));
     p.push("The confidence interval is compatible with population correlations from " + fmt(cell.r_lo) + " to " + fmt(cell.r_hi) +
       (cell.ci_excludes_0 ? "; it excludes zero." : "; it includes zero, so a zero correlation is not ruled out."));
     if (cell.r_pi_lo != null) {
