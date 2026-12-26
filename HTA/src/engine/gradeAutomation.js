@@ -757,14 +757,23 @@ class GRADEAutomationEngine {
 
         if (estimate === null || baselineRisk === null) return null;
 
-        // For RR/OR type: absolute difference per 1000
-        if (Math.abs(estimate) < 10) {
-            const riskDiff = (baselineRisk * estimate - baselineRisk) * 1000;
-            const verb = riskDiff < 0 ? 'fewer' : 'more';
-            return `${Math.abs(Math.round(riskDiff))} ${verb} per 1000`;
-        }
+        // Risk with the intervention from the baseline risk p, by measure (GRADE handbook; Cochrane Handbook ch. 14).
+        // Until 2026-12-26 every measure was treated as a risk ratio. Other measures (MD, SMD, log ratios) or an
+        // unnamed one have no absolute risk here.
+        const p = baselineRisk;
+        if (!(p >= 0 && p <= 1)) return null;
+        const measure = String(results.measure || results.effectMeasure || '').trim().toLowerCase();
+        let risk = null;
+        if (measure === 'rd' || measure === 'risk difference') risk = p + estimate;
+        else if (!(estimate >= 0)) return null;
+        else if (['rr', 'risk ratio', 'relative risk'].includes(measure)) risk = p * estimate;
+        else if (['or', 'odds ratio'].includes(measure)) risk = p * estimate / (1 - p + p * estimate);
+        else if (['hr', 'hazard ratio'].includes(measure)) risk = 1 - Math.pow(1 - p, estimate);
+        if (risk === null || !(risk >= 0 && risk <= 1)) return null;
 
-        return null;
+        const riskDiff = (risk - p) * 1000;
+        const verb = riskDiff < 0 ? 'fewer' : 'more';
+        return `${Math.abs(Math.round(riskDiff))} ${verb} per 1000`;
     }
 
     _inferNullLine(results) {
