@@ -21478,40 +21478,82 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
     /**
      * Optimal Information Size (OIS) calculation
      */
-    function calcOIS(studies, config) {
-      const totalN = studies.reduce((sum, s) => sum + (s.n_t || 0) + (s.n_c || 0), 0);
-      const yi = studies.map(s => s.yi);
-      const vi = studies.map(s => s.sei * s.sei);
-      const tau2 = estimateTau2_DL(yi, vi).tau2;
-      const pooled = calculatePooledEstimate(yi, vi, tau2);
-
-      // Calculate required sample size for 80% power, alpha=0.05
-      const delta = config.delta || TruthCertConfig.delta;
-      const alpha = 0.05, power = 0.80;
-      const z_alpha = qnorm(1 - alpha/2);
-      const z_beta = qnorm(power);
-
-      // Heterogeneity adjustment
-      const I2 = pooled.I2 || 0;
-      const adjustmentFactor = 1 / (1 - I2/100);
-
-      // OIS formula (simplified)
-      const effectSD = Math.sqrt(vi.reduce((a, b) => a + b, 0) / vi.length);
-      const oisRequired = Math.ceil(4 * (z_alpha + z_beta)**2 * effectSD**2 / (delta**2) * adjustmentFactor);
-
-      const percentOIS = ((totalN / oisRequired) * 100).toFixed(0);
-      const metOIS = totalN >= oisRequired;
-
-      logDecision(metOIS ? 'check' : 'trigger', `OIS: ${totalN} / ${oisRequired} = ${percentOIS}%`);
-
-      return {
-        ok: true,
-        totalN,
-        oisRequired,
-        percentOIS,
-        metOIS,
-        adjustmentFactor
+    // Optimal information size (OIS): the number of participants one two-arm trial with equal arms needs to detect the
+    // target difference delta with 80% power at two-sided 5%, inflated for heterogeneity:
+    //   OIS = 4 (z_0.975 + z_0.80)^2 * sigma2 / delta^2 * 1 / (1 - I2)
+    // (conventional sample-size formula; heterogeneity inflation 1/(1 - I2) as in Wetterslev, Thorlund, Brok, Gluud,
+    // J Clin Epidemiol 2008;61:64-75). sigma2 is the variance of the OUTCOME per participant on the scale of the
+    // analysis. A two-arm study has vi = sigma2 (1/n_t + 1/n_c), so sigma2_i = vi n_t n_c / (n_t + n_c); the studies
+    // are averaged weighted by their size: sigma2 = sum(vi n_t n_c) / sum(n_t + n_c). For a mean difference this is
+    // the outcome variance, for an SMD about 1, for a log odds ratio the average of 1/(p q) of the two arms, for a
+    // log risk ratio the average of (1 - p)/p, for a risk difference the average of p q.
+    // It used to put mean(vi), the variance of a study's ESTIMATE (about 4 sigma2 / n), in place of sigma2, so the
+    // size was about n/4 times too small and fell as the studies grew; and I2 was read from a field that
+    // calculatePooledEstimate does not return, so there was no inflation. I2 is now Higgins' I2 from Cochran's Q.
+    // The target is still the built-in default 0.1054 = -log(0.9) unless a delta is passed in; the result carries a
+    // note that names the target and the scale, which the page shows. Same formula as the bundle HTML's calcOIS.
+    function calcOIS(e, t) {
+      const r = t && t.delta > 0 ? t.delta : TruthCertConfig.delta,
+        M = "undefined" != typeof AppState && AppState && AppState.settings && AppState.settings.effectMeasure || "",
+        S = {
+          OR: "log odds ratio",
+          RR: "log risk ratio",
+          HR: "log hazard ratio",
+          RD: "risk difference",
+          MD: "mean difference (outcome units)",
+          SMD: "standardised mean difference",
+          PLO: "logit proportion",
+          PAS: "arcsine proportion",
+          PFT: "Freeman-Tukey proportion",
+          PR: "raw proportion",
+          GEN: "generic effect"
+        } [M] || "analysis",
+        D = Math.abs(r - .1054) < 1e-12,
+        isRatio = "OR" === M || "RR" === M || "HR" === M, N = "target difference " + r + " on the " + S + " scale" + (D ? " (built-in default: a ratio of 0.90)" : "") + ("OR" === M || "RR" === M ? "; for an odds or risk ratio the variance comes from the observed risks in both arms, not the control risk alone, so the size can exceed the usual two-proportion calculation" : ""); if (D && !isRatio) return { ok: !1, notComputed: !0, needsMCID: !0, metOIS: !1, reason: "OIS not computed: needs an MCID (a target difference) on the " + S + " scale", note: "this build has no MCID input, and its built-in default target (0.1054 = -log 0.9, a ratio of 0.90) is for ratio measures only; nothing is downgraded for it" }; if (!(r > 0)) return {
+        ok: !1,
+        notComputed: !0,
+        metOIS: !1,
+        reason: "OIS not computed: needs a target difference",
+        note: N
       };
+      if (!e.length || e.some(e => !(e.n_t > 0 && e.n_c > 0))) return {
+        ok: !1,
+        notComputed: !0,
+        metOIS: !1,
+        reason: "OIS not computed: needs both arm sizes of every study",
+        note: N
+      };
+      const n = e.reduce((e, t) => e + t.n_t + t.n_c, 0),
+        a = e.map(e => e.yi),
+        s = e.map(e => e.sei * e.sei),
+        o = qnorm(.975),
+        l = qnorm(.8),
+        w = s.map(e => 1 / e),
+        mu = w.reduce((e, t, n) => e + t * a[n], 0) / w.reduce((e, t) => e + t, 0),
+        Q = w.reduce((e, t, n) => e + t * (a[n] - mu) ** 2, 0),
+        I2 = Q > e.length - 1 ? (Q - (e.length - 1)) / Q : 0,
+        d = 1 / (1 - I2),
+        sig2 = e.reduce((e, t, n) => e + s[n] * t.n_t * t.n_c, 0) / n,
+        u = Math.ceil(4 * (o + l) ** 2 * sig2 / r ** 2 * d),
+        p = (n / u * 100).toFixed(0),
+        m = n >= u;
+      return logDecision(m ? "check" : "trigger", `OIS: ${n} / ${u} = ${p}%`), {
+        ok: !0,
+        totalN: n,
+        oisRequired: u,
+        percentOIS: p,
+        metOIS: m,
+        adjustmentFactor: d,
+        sigma2: sig2,
+        delta: r,
+        note: N
+      };
+    }
+    function oisDetailText(e) {
+      return e && e.notComputed ? e.reason + (e.note ? " (" + e.note + ")" : "") : e && e.percentOIS ? e.percentOIS + "% of required" + (e.note ? " (" + e.totalN + " of " + e.oisRequired + " participants; " + e.note + ")" : "") : "N/A";
+    }
+    function oisPanelHTML(e) {
+      return e && e.notComputed ? "<p><strong>Not computed</strong></p><p>" + e.reason + "</p><p>" + (e.note || "") + "</p>" : e && e.oisRequired ? "<p><strong>" + e.percentOIS + "%</strong> of required</p><p>" + Number(e.totalN).toLocaleString() + " / " + Number(e.oisRequired).toLocaleString() + " participants</p><p>" + (e.note || "") + "</p>" : "<p>N/A</p>";
     }
 
     /**
@@ -21676,9 +21718,9 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       const ois = results.ois || {};
       threats.push({
         name: 'OIS Status',
-        status: ois.metOIS ? 'green' : 'amber',
-        detail: ois.percentOIS ? `${ois.percentOIS}% of required` : 'N/A',
-        weight: !ois.metOIS ? 1 : 0
+        status: ois.notComputed ? 'na' : ois.metOIS ? 'green' : 'amber',
+        detail: oisDetailText(ois),
+        weight: ois.notComputed || ois.metOIS ? 0 : 1
       });
 
       return threats;
@@ -21736,7 +21778,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         results.permutationCI?.materiallyDifferent);
 
       addTrigger('OIS not met', S.oisNotMet || 1,
-        !results.ois?.metOIS);
+        !results.ois?.notComputed && !results.ois?.metOIS);
 
       addTrigger('RoB sensitivity', S.robSensitive || 1,
         results.robSensitivity?.triggered);
@@ -22067,7 +22109,10 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       const C = config || TruthCertConfig || {};
       const delta = C.delta || 0.1054;
 
-      if (!results.ois?.metOIS) {
+      const oisQ = results.ois || {};
+      if (oisQ.notComputed && oisQ.needsMCID) {
+        domains.imprecision = { rating: 'Not assessed', reason: 'Not assessed: needs an MCID on the scale of the measure (OIS and CI vs MCID); this build has no MCID input and its built-in default target is for ratio measures only.', downgrade: 0 };
+      } else if (!oisQ.metOIS && !oisQ.notComputed) {
         domains.imprecision = { rating: 'Serious', reason: 'OIS not met', downgrade: 1 };
       } else if (results.ci_upper !== undefined && results.ci_lower !== undefined) {
         const ciWidth = results.ci_upper - results.ci_lower;
@@ -22096,6 +22141,9 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
             downgrade: 1
           };
         }
+      }
+      if (oisQ.notComputed && !oisQ.needsMCID) {
+        domains.imprecision.reason = (domains.imprecision.reason ? domains.imprecision.reason + '; ' : '') + 'OIS not computed (needs both arm sizes of every study)';
       }
 
       // Publication Bias
@@ -23233,7 +23281,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       document.getElementById('threatLedgerContainer').style.display = 'block';
       document.getElementById('threatLedgerItems').innerHTML = tc.threatLedger.map(t =>
         `<div class="threat-item ${t.status}">
-          <div class="threat-status ${t.status}">${t.status === 'green' ? '✓' : t.status === 'amber' ? '!' : '✗'}</div>
+          <div class="threat-status ${t.status}">${t.status === 'green' ? '✓' : t.status === 'amber' ? '!' : 'na' === t.status ? '–' : '✗'}</div>
           <div><strong>${t.name}</strong><br><span style="font-size: var(--text-xs); color: var(--text-secondary)">${t.detail}</span></div>
         </div>`
       ).join('');
@@ -23245,13 +23293,13 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         { name: 'Significance', pass: tc.results.pValue < 0.05 },
         { name: 'Heterogeneity', pass: tc.results.I2 <= 75 },
         { name: 'Publication Bias', pass: !tc.results.publicationBias.detected },
-        { name: 'OIS Met', pass: tc.results.ois.metOIS },
+        { name: 'OIS Met', pass: tc.results.ois.notComputed ? null : tc.results.ois.metOIS },
         { name: 'Verdict Safe', pass: tc.verdict.verdict !== 'UNCERTAIN' }
       ];
       document.getElementById('gatesGrid').innerHTML = gates.map(g =>
         `<div class="gate-item">
-          <div class="gate-status ${g.pass ? 'pass' : 'fail'}">${g.pass ? '✓' : '✗'}</div>
-          <span>${g.name}</span>
+          <div class="gate-status ${null === g.pass ? 'na' : g.pass ? 'pass' : 'fail'}">${null === g.pass ? '–' : g.pass ? '✓' : '✗'}</div>
+          <span>${g.name}${null === g.pass ? ' (not assessed)' : ''}</span>
         </div>`
       ).join('');
 
@@ -23272,10 +23320,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
 
       // Sensitivity Summary
       document.getElementById('sensitivitySummaryContainer').style.display = 'block';
-      document.getElementById('oisResults').innerHTML = `
-        <p><strong>${tc.results.ois.percentOIS}%</strong> of required</p>
-        <p>${tc.results.ois.totalN.toLocaleString()} / ${tc.results.ois.oisRequired.toLocaleString()}</p>
-      `;
+      document.getElementById('oisResults').innerHTML = oisPanelHTML(tc.results.ois);
       document.getElementById('fragilityResults').innerHTML = tc.results.fragilityIndex.ok ?
         `<p><strong>FI = ${tc.results.fragilityIndex.fi}</strong></p>` :
         `<p>${tc.results.fragilityIndex.reason}</p>`;

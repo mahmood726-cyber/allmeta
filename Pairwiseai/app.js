@@ -12540,17 +12540,63 @@ function profileLikelihoodTau2CI(e, t = null, n = null, a = .05) {
   const s = "number" == typeof n && isFinite(n) ? n : estimateTau2_REML(e, t).tau2;
   return profileLikelihoodTau2CIDetailed(e, t, s, a)
 }
+// Optimal information size (OIS): the number of participants one two-arm trial with equal arms needs to detect the
+// target difference delta with 80% power at two-sided 5%, inflated for heterogeneity:
+//   OIS = 4 (z_0.975 + z_0.80)^2 * sigma2 / delta^2 * 1 / (1 - I2)
+// (conventional sample-size formula; heterogeneity inflation 1/(1 - I2) as in Wetterslev, Thorlund, Brok, Gluud,
+// J Clin Epidemiol 2008;61:64-75). sigma2 is the variance of the OUTCOME per participant on the scale of the
+// analysis. A two-arm study has vi = sigma2 (1/n_t + 1/n_c), so sigma2_i = vi n_t n_c / (n_t + n_c); the studies
+// are averaged weighted by their size: sigma2 = sum(vi n_t n_c) / sum(n_t + n_c). For a mean difference this is
+// the outcome variance, for an SMD about 1, for a log odds ratio the average of 1/(p q) of the two arms, for a
+// log risk ratio the average of (1 - p)/p, for a risk difference the average of p q.
+// It used to put mean(vi), the variance of a study's ESTIMATE (about 4 sigma2 / n), in place of sigma2, so the
+// size was about n/4 times too small and fell as the studies grew; and I2 was read from a field that
+// calculatePooledEstimate does not return, so there was no inflation. I2 is now Higgins' I2 from Cochran's Q.
+// The target is still the built-in default 0.1054 = -log(0.9) unless a delta is passed in; the result carries a
+// note that names the target and the scale, which the page shows. Same formula as the bundle HTML's calcOIS.
 function calcOIS(e, t) {
-  const n = e.reduce((e, t) => e + (t.n_t || 0) + (t.n_c || 0), 0),
+  const r = t && t.delta > 0 ? t.delta : TruthCertConfig.delta,
+    M = "undefined" != typeof AppState && AppState && AppState.settings && AppState.settings.effectMeasure || "",
+    S = {
+      OR: "log odds ratio",
+      RR: "log risk ratio",
+      HR: "log hazard ratio",
+      RD: "risk difference",
+      MD: "mean difference (outcome units)",
+      SMD: "standardised mean difference",
+      PLO: "logit proportion",
+      PAS: "arcsine proportion",
+      PFT: "Freeman-Tukey proportion",
+      PR: "raw proportion",
+      GEN: "generic effect"
+    } [M] || "analysis",
+    D = Math.abs(r - .1054) < 1e-12,
+    isRatio = "OR" === M || "RR" === M || "HR" === M, N = "target difference " + r + " on the " + S + " scale" + (D ? " (built-in default: a ratio of 0.90)" : "") + ("OR" === M || "RR" === M ? "; for an odds or risk ratio the variance comes from the observed risks in both arms, not the control risk alone, so the size can exceed the usual two-proportion calculation" : ""); if (D && !isRatio) return { ok: !1, notComputed: !0, needsMCID: !0, metOIS: !1, reason: "OIS not computed: needs an MCID (a target difference) on the " + S + " scale", note: "this build has no MCID input, and its built-in default target (0.1054 = -log 0.9, a ratio of 0.90) is for ratio measures only; nothing is downgraded for it" }; if (!(r > 0)) return {
+    ok: !1,
+    notComputed: !0,
+    metOIS: !1,
+    reason: "OIS not computed: needs a target difference",
+    note: N
+  };
+  if (!e.length || e.some(e => !(e.n_t > 0 && e.n_c > 0))) return {
+    ok: !1,
+    notComputed: !0,
+    metOIS: !1,
+    reason: "OIS not computed: needs both arm sizes of every study",
+    note: N
+  };
+  const n = e.reduce((e, t) => e + t.n_t + t.n_c, 0),
     a = e.map(e => e.yi),
     s = e.map(e => e.sei * e.sei),
-    i = calculatePooledEstimate(a, s, estimateTau2_DL(a, s).tau2),
-    r = t.delta || TruthCertConfig.delta,
     o = qnorm(.975),
     l = qnorm(.8),
-    d = 1 / (1 - (i.I2 || 0) / 100),
-    c = Math.sqrt(s.reduce((e, t) => e + t, 0) / s.length),
-    u = Math.ceil(4 * (o + l) ** 2 * c ** 2 / r ** 2 * d),
+    w = s.map(e => 1 / e),
+    mu = w.reduce((e, t, n) => e + t * a[n], 0) / w.reduce((e, t) => e + t, 0),
+    Q = w.reduce((e, t, n) => e + t * (a[n] - mu) ** 2, 0),
+    I2 = Q > e.length - 1 ? (Q - (e.length - 1)) / Q : 0,
+    d = 1 / (1 - I2),
+    sig2 = e.reduce((e, t, n) => e + s[n] * t.n_t * t.n_c, 0) / n,
+    u = Math.ceil(4 * (o + l) ** 2 * sig2 / r ** 2 * d),
     p = (n / u * 100).toFixed(0),
     m = n >= u;
   return logDecision(m ? "check" : "trigger", `OIS: ${n} / ${u} = ${p}%`), {
@@ -12559,8 +12605,17 @@ function calcOIS(e, t) {
     oisRequired: u,
     percentOIS: p,
     metOIS: m,
-    adjustmentFactor: d
-  }
+    adjustmentFactor: d,
+    sigma2: sig2,
+    delta: r,
+    note: N
+  };
+}
+function oisDetailText(e) {
+  return e && e.notComputed ? e.reason + (e.note ? " (" + e.note + ")" : "") : e && e.percentOIS ? e.percentOIS + "% of required" + (e.note ? " (" + e.totalN + " of " + e.oisRequired + " participants; " + e.note + ")" : "") : "N/A";
+}
+function oisPanelHTML(e) {
+  return e && e.notComputed ? "<p><strong>Not computed</strong></p><p>" + e.reason + "</p><p>" + (e.note || "") + "</p>" : e && e.oisRequired ? "<p><strong>" + e.percentOIS + "%</strong> of required</p><p>" + Number(e.totalN).toLocaleString() + " / " + Number(e.oisRequired).toLocaleString() + " participants</p><p>" + (e.note || "") + "</p>" : "<p>N/A</p>";
 }
 
 function robSensitivity(e) {
@@ -12695,9 +12750,9 @@ function buildThreatLedger(e, t) {
   const w = e.ois || {};
   return n.push({
     name: "OIS Status",
-    status: w.metOIS ? "green" : "amber",
-    detail: w.percentOIS ? `${w.percentOIS}% of required` : "N/A",
-    weight: w.metOIS ? 0 : 1
+    status: w.notComputed ? "na" : w.metOIS ? "green" : "amber",
+    detail: oisDetailText(w),
+    weight: w.notComputed || w.metOIS ? 0 : 1
   }), n
 }
 
@@ -12723,7 +12778,7 @@ function determineSeverity(e, t) {
   o("Low breakdown point", a.lowBreakdown || 1, (e.breakdownPoint?.fractionNull || 0) < d);
   const c = s.fragility?.good || 3,
     u = e.fragilityIndex?.fi;
-  o("Low fragility", a.lowFragility || 1, ">50" !== u && (u || 0) < c), o("PI crosses null", a.piCrossesNull || 1, e.predictionInterval?.crossesNull), o("Permutation conflict", a.permDifferent || 1, e.permutationCI?.materiallyDifferent), o("OIS not met", a.oisNotMet || 1, !e.ois?.metOIS), o("RoB sensitivity", a.robSensitive || 1, e.robSensitivity?.triggered);
+  o("Low fragility", a.lowFragility || 1, ">50" !== u && (u || 0) < c), o("PI crosses null", a.piCrossesNull || 1, e.predictionInterval?.crossesNull), o("Permutation conflict", a.permDifferent || 1, e.permutationCI?.materiallyDifferent), o("OIS not met", a.oisNotMet || 1, !e.ois?.notComputed && !e.ois?.metOIS), o("RoB sensitivity", a.robSensitive || 1, e.robSensitivity?.triggered);
   const p = s.influence?.maxFlagged || 2;
   return o("Multiple influential", a.highInfluence || 1, (e.influence?.nFlagged || 0) >= p), {
     total: r,
@@ -12886,7 +12941,7 @@ function assessGRADE(e, t, n = {}) {
     }
   }
   const c = (t || TruthCertConfig || {}).delta || .1054;
-  if (e.ois?.metOIS) {
+  const oisQ = e.ois || {}; if (oisQ.notComputed && oisQ.needsMCID) a.imprecision = { rating: "Not assessed", reason: "Not assessed: needs an MCID on the scale of the measure (OIS and CI vs MCID); this build has no MCID input and its built-in default target is for ratio measures only.", downgrade: 0 }; else if (oisQ.metOIS || oisQ.notComputed) {
     if (void 0 !== e.ci_upper && void 0 !== e.ci_lower) {
       const t = e.ci_upper - e.ci_lower,
         n = e.ci_lower > 0 || e.ci_upper < 0,
@@ -12902,11 +12957,7 @@ function assessGRADE(e, t, n = {}) {
         downgrade: 1
       })
     }
-  } else a.imprecision = {
-    rating: "Serious",
-    reason: "OIS not met",
-    downgrade: 1
-  };
+  oisQ.notComputed && (a.imprecision.reason = (a.imprecision.reason ? a.imprecision.reason + "; " : "") + "OIS not computed (needs both arm sizes of every study)") } else a.imprecision = { rating: "Serious", reason: "OIS not met", downgrade: 1 };
   e.publicationBias?.detected && (a.publicationBias = {
     rating: "Serious",
     reason: "Asymmetry detected",
@@ -16427,7 +16478,7 @@ function renderVerdictPanel() {
     n = e.verdict.verdict.toLowerCase().replace("-", "-");
   t.innerHTML = `\n        <div class="verdict-card ${n}">\n          <div class="verdict-label">TruthCert Evidence Verdict</div>\n          <div class="verdict-value">${e.verdict.verdict}</div>\n          <div style="font-size: var(--text-sm); color: var(--text-secondary);">\n            Tier ${e.verdict.tier} | Severity: ${e.verdict.severity.total}/13\n          </div>\n        </div>\n      `, document.getElementById("severityContainer").style.display = "block";
   const a = e.verdict.severity.total <= 2 ? "low" : e.verdict.severity.total <= 4 ? "med" : e.verdict.severity.total <= 6 ? "high" : "crit";
-  document.getElementById("severityScore").innerHTML = `\n        <div class="severity-score ${a}">${e.verdict.severity.total}</div>\n      `, document.getElementById("severityTriggers").innerHTML = e.verdict.severity.triggers.map(e => `<div class="threat-item amber"><span>${e.trigger}</span> <span style="margin-left:auto">+${e.points}</span></div>`).join(""), document.getElementById("threatLedgerContainer").style.display = "block", document.getElementById("threatLedgerItems").innerHTML = e.threatLedger.map(e => `<div class="threat-item ${e.status}">\n          <div class="threat-status ${e.status}">${"green"===e.status?"✓":"amber"===e.status?"!":"✗"}</div>\n          <div><strong>${e.name}</strong><br><span style="font-size: var(--text-xs); color: var(--text-secondary)">${e.detail}</span></div>\n        </div>`).join(""), document.getElementById("gatesContainer").style.display = "block";
+  document.getElementById("severityScore").innerHTML = `\n        <div class="severity-score ${a}">${e.verdict.severity.total}</div>\n      `, document.getElementById("severityTriggers").innerHTML = e.verdict.severity.triggers.map(e => `<div class="threat-item amber"><span>${e.trigger}</span> <span style="margin-left:auto">+${e.points}</span></div>`).join(""), document.getElementById("threatLedgerContainer").style.display = "block", document.getElementById("threatLedgerItems").innerHTML = e.threatLedger.map(e => `<div class="threat-item ${e.status}">\n          <div class="threat-status ${e.status}">${"green"===e.status?"✓":"amber"===e.status?"!":"na"===e.status?"–":"✗"}</div>\n          <div><strong>${e.name}</strong><br><span style="font-size: var(--text-xs); color: var(--text-secondary)">${e.detail}</span></div>\n        </div>`).join(""), document.getElementById("gatesContainer").style.display = "block";
   const s = [{
     name: "Evidence Base",
     pass: e.results.k >= TruthCertConfig.minK
@@ -16442,12 +16493,12 @@ function renderVerdictPanel() {
     pass: !e.results.publicationBias.detected
   }, {
     name: "OIS Met",
-    pass: e.results.ois.metOIS
+    pass: e.results.ois.notComputed ? null : e.results.ois.metOIS
   }, {
     name: "Verdict Safe",
     pass: "UNCERTAIN" !== e.verdict.verdict
   }];
-  document.getElementById("gatesGrid").innerHTML = s.map(e => `<div class="gate-item">\n          <div class="gate-status ${e.pass?"pass":"fail"}">${e.pass?"✓":"✗"}</div>\n          <span>${e.name}</span>\n        </div>`).join(""), document.getElementById("gradeContainer").style.display = "block", document.getElementById("gradeCertainty").innerHTML = `\n        <div style="font-size: var(--text-2xl); font-weight: 700; margin-bottom: var(--space-4);">\n          Certainty: <span style="color: var(--color-accent-400)">${e.grade.certainty}</span>\n        </div>\n      `, document.getElementById("gradeDomainsGrid").innerHTML = Object.entries(e.grade.domains).map(([e, t]) => `<div class="grade-domain">\n          <div class="grade-domain-title">${e.replace(/([A-Z])/g," $1").trim()}</div>\n          <div class="grade-domain-value ${t.rating.toLowerCase()}">${t.rating}</div>\n          <div style="font-size: var(--text-xs); color: var(--text-secondary)">${t.reason||"No concerns"}</div>\n        </div>`).join(""), document.getElementById("sensitivitySummaryContainer").style.display = "block", document.getElementById("oisResults").innerHTML = `\n        <p><strong>${e.results.ois.percentOIS}%</strong> of required</p>\n        <p>${e.results.ois.totalN.toLocaleString()} / ${e.results.ois.oisRequired.toLocaleString()}</p>\n      `, document.getElementById("fragilityResults").innerHTML = e.results.fragilityIndex.ok ? `<p><strong>FI = ${e.results.fragilityIndex.fi}</strong></p>` : `<p>${e.results.fragilityIndex.reason}</p>`, document.getElementById("breakdownResults").innerHTML = e.results.breakdownPoint.ok ? `<p><strong>${(100*e.results.breakdownPoint.fractionNull).toFixed(0)}%</strong> to flip</p>` : "<p>N/A</p>", document.getElementById("rhoSweepResults").innerHTML = e.results.rhoSweep.ok ? `<p>Spread: <strong>${e.results.rhoSweep.spread.toFixed(4)}</strong></p>\n         <p>${e.results.rhoSweep.robust?"Robust":"Sensitive"}</p>` : "<p>N/A</p>", document.getElementById("decisionLogContainer").style.display = "block", document.getElementById("decisionLogContent").innerHTML = decisionLog.slice(-50).map(e => `<div class="decision-log-item ${e.type}">[${e.type.toUpperCase()}] ${e.msg}</div>`).join(""), document.getElementById("verdictExportContainer").style.display = "block"
+  document.getElementById("gatesGrid").innerHTML = s.map(e => `<div class="gate-item">\n          <div class="gate-status ${null===e.pass?"na":e.pass?"pass":"fail"}">${null===e.pass?"–":e.pass?"✓":"✗"}</div>\n          <span>${e.name}${null===e.pass?" (not assessed)":""}</span>\n        </div>`).join(""), document.getElementById("gradeContainer").style.display = "block", document.getElementById("gradeCertainty").innerHTML = `\n        <div style="font-size: var(--text-2xl); font-weight: 700; margin-bottom: var(--space-4);">\n          Certainty: <span style="color: var(--color-accent-400)">${e.grade.certainty}</span>\n        </div>\n      `, document.getElementById("gradeDomainsGrid").innerHTML = Object.entries(e.grade.domains).map(([e, t]) => `<div class="grade-domain">\n          <div class="grade-domain-title">${e.replace(/([A-Z])/g," $1").trim()}</div>\n          <div class="grade-domain-value ${t.rating.toLowerCase()}">${t.rating}</div>\n          <div style="font-size: var(--text-xs); color: var(--text-secondary)">${t.reason||"No concerns"}</div>\n        </div>`).join(""), document.getElementById("sensitivitySummaryContainer").style.display = "block", document.getElementById("oisResults").innerHTML = oisPanelHTML(e.results.ois), document.getElementById("fragilityResults").innerHTML = e.results.fragilityIndex.ok ? `<p><strong>FI = ${e.results.fragilityIndex.fi}</strong></p>` : `<p>${e.results.fragilityIndex.reason}</p>`, document.getElementById("breakdownResults").innerHTML = e.results.breakdownPoint.ok ? `<p><strong>${(100*e.results.breakdownPoint.fractionNull).toFixed(0)}%</strong> to flip</p>` : "<p>N/A</p>", document.getElementById("rhoSweepResults").innerHTML = e.results.rhoSweep.ok ? `<p>Spread: <strong>${e.results.rhoSweep.spread.toFixed(4)}</strong></p>\n         <p>${e.results.rhoSweep.robust?"Robust":"Sensitive"}</p>` : "<p>N/A</p>", document.getElementById("decisionLogContainer").style.display = "block", document.getElementById("decisionLogContent").innerHTML = decisionLog.slice(-50).map(e => `<div class="decision-log-item ${e.type}">[${e.type.toUpperCase()}] ${e.msg}</div>`).join(""), document.getElementById("verdictExportContainer").style.display = "block"
 }
 
 function populateHTADropdowns() {
