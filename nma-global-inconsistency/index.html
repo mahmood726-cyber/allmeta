@@ -275,8 +275,8 @@ C, D, -0.35, 0.14, CD</textarea>
       const fit_ = y.map((yi, i) => X[i].reduce((s, x, j) => s + x * beta[j], 0));
       const Q = y.reduce((s, yi, i) => s + w[i] * (yi - fit_[i]) ** 2, 0);
       const df = Math.max(0, rows.length - cols);
-      // I² = (Q - df)/Q
-      const I2 = Q > df ? 100 * (Q - df) / Q : 0;
+      // I² = (Q - df)/Q; with df = 0 it does not exist, and Q is only rounding noise (it read as 100%)
+      const I2 = df > 0 && Q > df ? 100 * (Q - df) / Q : 0;
       // tau² via the generalised DerSimonian-Laird estimator for a weighted regression
       // (netmeta method.tau = "DL"; metafor rma(method = "DL", mods)):
       //   tau² = max(0, (Q - df) / tr(P)),  tr(P) = tr(W) - tr((X'WX)^-1 X'W²X).
@@ -343,6 +343,8 @@ C, D, -0.35, 0.14, CD</textarea>
 
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
 
+    const i2Text = (m) => m.df > 0 ? m.I2.toFixed(1) + "%" : "not estimable";
+
     let _lastNgi = null;
 
     function run() {
@@ -366,8 +368,8 @@ C, D, -0.35, 0.14, CD</textarea>
 
       const body = document.getElementById("cmp-body");
       const __bodyParts = [""];
-      __bodyParts.push(`<tr><td><code>Consistency</code></td><td>${fmt(cons.Q, 2)}</td><td>${cons.df}</td><td>${fmt(cons.tau2, 4)}</td><td>${cons.I2.toFixed(1)}%</td></tr>`);
-      __bodyParts.push(`<tr><td><code>Design (full)</code></td><td>${fmt(full.Q, 2)}</td><td>${full.df}</td><td>${fmt(full.tau2, 4)}</td><td>${full.I2.toFixed(1)}%</td></tr>`);
+      __bodyParts.push(`<tr><td><code>Consistency</code></td><td>${fmt(cons.Q, 2)}</td><td>${cons.df}</td><td>${fmt(cons.tau2, 4)}</td><td>${i2Text(cons)}</td></tr>`);
+      __bodyParts.push(`<tr><td><code>Design (full)</code></td><td>${fmt(full.Q, 2)}</td><td>${full.df}</td><td>${fmt(full.tau2, 4)}</td><td>${i2Text(full)}</td></tr>`);
 
       const lr = document.getElementById("lr-result");
       const flag = p < 0.05 ? "incon" : "cons";

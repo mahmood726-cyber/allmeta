@@ -65,6 +65,7 @@
         <h2>Transitivity — covariates by node</h2>
         <label class="hint" style="margin:0 0 .3rem">First non-# row is the header: <code>trial, node, &lt;modifier1&gt;, &lt;modifier2&gt;, …</code>; then one row per trial.</label>
         <textarea id="f-transit" aria-label="Transitivity covariates"></textarea>
+        <p class="hint" id="header-note" role="status" aria-live="polite" hidden style="color:var(--warn)"></p>
       </section>
       <section class="panel">
         <h2>Representativeness — vs target</h2>
@@ -124,6 +125,18 @@
         trials.push({ trial: c[0], node: c[1], mods: mods });
       });
       return { trials: trials, modifiers: modifiers };
+    }
+    // The first line is read as the header. When its modifier cells are all numbers it is a trial, and that trial would be
+    // left out of the screen with its values shown as column names.
+    function headerIsData(text) {
+      var first = String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== "#"; })[0];
+      var c = first ? first.split(",").map(function (s) { return s.trim(); }).slice(2) : [];
+      return c.length > 0 && c.every(function (x) { return x !== "" && isFinite(Number(x)); });
+    }
+    function renderHeaderNote(text) {
+      var el = $("header-note"), bad = headerIsData(text);
+      el.hidden = !bad;
+      el.textContent = bad ? "The first line looks like a trial, not a header, so that trial is left out of the screen. Add a header line first, for example: trial, node, mean age, BMI." : "";
     }
     function parseRep(text) {
       var modifiers = [], trial = {}, target = {};
@@ -208,6 +221,7 @@
     function run() {
       window.__lastTransit = null;
       var tin = parseTransit($("f-transit").value);
+      renderHeaderNote($("f-transit").value);
       var tHost = $("transit-out");
       if (tin.trials.length && tin.modifiers.length) {
         var tr = window.AlmTransitivity.assessTransitivity(tin);

@@ -101,7 +101,27 @@
     return out;
   }
 
-  var api = { overlap: overlap, classifyGroove: classifyGroove, parseReviews: parseReviews };
+  // Ids that differ only in case, in the way a DOI is written (doi:, https://doi.org/), in a PMID prefix or in the space
+  // inside an NCT/PMID label. overlap() compares ids exactly, so such a pair counts as two studies. Returns the groups as written.
+  function idKey(s) {
+    return String(s).toLowerCase().trim()
+      .replace(/^(?:https?:\/\/)?(?:dx\.|www\.)?doi\.org\//, "").replace(/^doi\s*:?\s*(?=10\.)/, "")
+      .replace(/^(?:https?:\/\/)?pubmed\.ncbi\.nlm\.nih\.gov\/(\d+)\/?$/, "$1").replace(/^pmid\s*:?\s*(?=\d+$)/, "")
+      .replace(/^nct\s+(?=\d+$)/, "nct");
+  }
+  function lookAlikes(reviews) {
+    var by = Object.create(null), order = [];
+    (reviews || []).forEach(function (r) {
+      (r.study_ids || []).forEach(function (id) {
+        var k = idKey(id);
+        if (!by[k]) { by[k] = []; order.push(k); }
+        if (by[k].indexOf(String(id)) < 0) by[k].push(String(id));
+      });
+    });
+    return order.filter(function (k) { return by[k].length > 1; }).map(function (k) { return by[k]; });
+  }
+
+  var api = { overlap: overlap, classifyGroove: classifyGroove, parseReviews: parseReviews, lookAlikes: lookAlikes };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmUmbrellaOverlap = api;
 })(typeof window !== "undefined" ? window : globalThis);
