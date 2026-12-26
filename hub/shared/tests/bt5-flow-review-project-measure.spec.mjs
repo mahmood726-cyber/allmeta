@@ -47,3 +47,11 @@ test('a matching pooled result gets no remark', async ({ page }) => {
   await expect(p.locator('.result-card')).toContainText('0.698');
   await expect(p.locator('.synth-xref')).not.toContainText('not the same');
 });
+
+test('the evidence map uses the scale of the studies too', async ({ page }) => {
+  await open(page, [['MD', MD]], POOLED_OR);
+  await expect(page.locator('#evmap')).toContainText('linear scale, null = 0');
+  await page.evaluate(() => { localStorage.clear(); });
+  await open(page, [['OR', OR]], POOLED_MD);
+  await expect(page.locator('#evmap')).toContainText('ratio scale, null = 1');
+});

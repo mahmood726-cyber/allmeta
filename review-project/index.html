@@ -580,7 +580,7 @@
             + esc(mc.measures.join(", ")) + "). They cannot be pooled together. Leave out the studies on the other measures in Extract, send again, then refresh.</div>");
         }
         var tag = mc.measures[0] || "";
-        var scale = tag ? (/^(OR|RR|HR|IRR|ROM)$/i.test(tag) ? "ratio" : "linear") : (pooled && pooled.scale ? pooled.scale : "linear");
+        var scale = studyScale(mc, pooled);
         var otherPool = pooled && tag && ((pooled.scale && pooled.scale !== scale) || (pooled.measure && String(pooled.measure).toUpperCase() !== tag.toUpperCase()));
         var live = livePool(studies2, scale);   // re-pool the bus live under synthOpts
         var liveBlock;
@@ -640,6 +640,12 @@
     // Re-pool the studies bus under synthOpts. Returns natural-scale point/CI/PI
     // (back-transformed when the canonical result is on a ratio scale) plus the
     // heterogeneity stats, or null when fewer than 2 poolable studies are present.
+    // Scale of the studies on the bus: their own measure tag, else that of the last pooled result, else linear.
+    function studyScale(mc, pooled) {
+      if (mc.mixed) return "linear";
+      if (mc.measures[0]) return /^(OR|RR|HR|IRR|ROM)$/i.test(mc.measures[0]) ? "ratio" : "linear";
+      return pooled && pooled.scale ? pooled.scale : "linear";
+    }
     function livePool(studies, scale) {
       if (!(window.AlmMaCore && AlmMaCore.pool)) return null;
       var yi = [], vi = [];
@@ -1056,7 +1062,7 @@
       if (!studies.length) { wrap.style.display = "none"; svg.innerHTML = ""; return; }
       wrap.style.display = "";
       var pl = readPooled(); var pooled = pl.length ? pl[pl.length - 1] : null;
-      var ratio = !!(pooled && pooled.scale === "ratio");
+      var ratio = studyScale(MaStudies.measureConsistency(studies), pooled) === "ratio";
       var W = 600, H = 320, L = 48, R = 16, T = 14, B = 40;
       var xs = studies.map(function (s) { return ratio ? Math.exp(s.est) : s.est; });
       var prec = studies.map(function (s) { return 1 / s.se; });
