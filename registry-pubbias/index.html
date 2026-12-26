@@ -149,14 +149,14 @@
     }
 
     function loadExample() {
-      // Semaglutide 2.4mg-style node: published trials vary by follow-up (small-study
+      // Made-up numbers, so no real trial names or registry ids. Published trials vary by follow-up (small-study
       // heterogeneity → Egger asymmetry), but the observed ghost barely moves the pool.
-      $("f-pub").value = "# label, weight-loss % (effect), SE\n"
-        + "STEP-1, -12.4, 0.3\nSTEP-3, -11.5, 0.35\nSTEP-4, -13.0, 0.4\n"
-        + "STEP-8, -9.0, 0.8\nSmall-A, -8.0, 0.9\nSmall-B, -7.5, 1.0";
-      $("f-ghost").value = "NCT06041217 (ghost), -10.5, 0.7";
+      $("f-pub").value = "# Made-up example. label, weight-loss % (effect), SE\n"
+        + "Large-A, -12.4, 0.3\nLarge-B, -11.5, 0.35\nLarge-C, -13.0, 0.4\n"
+        + "Small-A, -9.0, 0.8\nSmall-B, -8.0, 0.9\nSmall-C, -7.5, 1.0";
+      $("f-ghost").value = "Unpublished-A (ghost), -10.5, 0.7";
       run();
-      toast("Example loaded — Egger flags asymmetry, but the registry shows it's heterogeneity, not suppression.");
+      toast("Made-up example loaded — Egger flags asymmetry, but the registry shows it's heterogeneity, not suppression.");
     }
 
     $("btn-run").addEventListener("click", run);
