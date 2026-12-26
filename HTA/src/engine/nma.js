@@ -235,7 +235,12 @@ class NetworkMetaAnalysis {
                 } else if (outcomeType === 'hr') {
                     // Hazard ratio (log scale)
                     effect = Math.log(arm.hr);
-                    variance = arm.seLogHR ? arm.seLogHR ** 2 : (arm.variance || 0.1);
+                    variance = arm.seLogHR ? arm.seLogHR ** 2 : arm.variance;
+                    // A missing standard error used to be replaced by a variance of 0.1
+                    if (!Number.isFinite(effect)) throw new Error(`Study ${study}, ${arm.treatment}: the hazard ratio must be a positive number`);
+                    if (!(variance > 0 && Number.isFinite(variance)) || arm.seLogHR < 0) {
+                        throw new Error(`Study ${study}, ${arm.treatment}: a positive standard error of the log hazard ratio (or its variance) is needed`);
+                    }
                 }
 
                 const contrast = {
@@ -1532,7 +1537,9 @@ class NetworkMetaAnalysis {
             const S = list.map((c, a) => list.map((_, b) => (a === b ? c.variance + tau2
                 : (multi ? multi.covarianceMatrix[a][b] : 0) + tau2 / 2)));
             const design = [...new Set(list.flatMap(c => [c.treatment1, c.treatment2]))].sort();
-            return { list, S, W: this.invertMatrix(S), y: list.map(c => c.effect), design };
+            // 1/S for a two-arm study, as in the main fit: invertMatrix refuses a variance below 1e-10
+            const W = S.length === 1 ? [[1 / S[0][0]]] : this.invertMatrix(S);
+            return { list, S, W, y: list.map(c => c.effect), design };
         });
 
         // Generalised least squares of a set of blocks on basic parameters against treatments[0] of `trts`
@@ -1560,6 +1567,7 @@ class NetworkMetaAnalysis {
         // Direct evidence: every pair of arms of every study, oriented to the alphabetical order of the pair
         const direct = new Map();
         const addDirect = (t1, t2, effect, variance) => {
+            if (t1 === t2) return; // two arms of one study with the same treatment
             const swap = t1 > t2;
             const key = JSON.stringify(swap ? [t2, t1] : [t1, t2]);
             if (!direct.has(key)) direct.set(key, { w: 0, wy: 0 });
