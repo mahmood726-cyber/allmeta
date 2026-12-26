@@ -6,10 +6,11 @@
 //
 // Reference numbers for the built-in sample (4 studies, 13 rows; Placebo, DrugA, DrugB, DrugC) are R 4.5.1 values
 // (webR), pinned below with the call that made them:
-//   LOGLIN  lm.wfit(X, effect, 1 / se^2): X = study indicators + one column per drug, log(dose + shift), shift = half the
-//           drug's lowest positive dose (2.5, 5, 7.5). The model the page fits for "Log-linear", fixed effect.
-//   FP      the same with dose + shift per drug and an indicator for Placebo ("Fractional polynomial": FP(1) per drug,
-//           FP(-2) for Placebo, whose doses are all 0).
+//   LOGLIN  lm.wfit(X, effect, 1 / se^2): X = study indicators + one column per drug, log((dose + shift) / shift), shift = half
+//           the drug's lowest positive dose (2.5, 5, 7.5), so each curve is 0 at dose 0. The model the page fits for "Log-linear", fixed effect.
+//   FP      the same with (dose + shift)^p - shift^p per drug (p = 0: log((dose + shift) / shift)), p for each drug from
+//           -2, -1, -0.5, 0, 0.5, 1, 2, 3; Placebo is the reference with no column. Of all 512 combinations the lowest
+//           weighted residual sum of squares is 0.1552, at p = 0.5, 0.5, 0 ("Fractional polynomial").
 //   DL      metafor 4.8-0 rma(effect, sei = se, method = "DL") over all 13 rows and per treatment (the WebR card).
 //   BIAS    metafor 4.8-0 on the 13 rows: fsn(type = "Rosenthal") 656, fsn(type = "Rosenberg") 374,
 //           fsn(type = "Orwin", target = 0.1) 38, tes(): X^2 = 3.3684, p = 0.9668, confint(rma(method = "DL")):
@@ -33,15 +34,12 @@ S4,DrugA,20,0.82,0.16
 S4,DrugB,30,0.92,0.15
 S4,DrugC,35,1.02,0.16`;
 const DRUGS = ['DrugA', 'DrugB', 'DrugC'];
-// LOGLIN: coefficients, per-treatment weighted residual sum of squares, slope * log(10 + shift)
-const LOGLIN = { slope: { DrugA: 0.224959, DrugB: 0.219162, DrugC: 0.234546 }, q: { Placebo: 1.261113, DrugA: 0.296562, DrugB: 0.411719, DrugC: 0.314631 },
-  target10: { DrugA: 0.5682, DrugB: 0.5935, DrugC: 0.6713 } };
-// FP: coefficient * (10 + shift) / highest dose, per-treatment weighted residual sum of squares.
-// Recomputed with the joint least-squares design #918 fits (study indicators + one FP(1) term per drug, the Placebo
-// arms are the reference with no column, as in dosresmeta / MBNMAdose contrasts): global Q 0.40157, residual df 6.
-// The earlier values (0.4193 / 0.3663 / 0.3943, Q 0.1349 / 0.0883 / 0.0155 / 0.0176) came from a design with an extra
-// free Placebo level column; they are not what the page fits any more.
-const FP = { target10: { DrugA: 0.4879, DrugB: 0.4169, DrugC: 0.4421 }, q: { Placebo: 0.2261, DrugA: 0.0868, DrugB: 0.0307, DrugC: 0.0580 } };
+// LOGLIN: coefficients, per-treatment weighted residual sum of squares, slope * log((10 + shift) / shift)
+const LOGLIN = { slope: { DrugA: 0.346709, DrugB: 0.449961, DrugC: 0.571976 }, q: { Placebo: 0.230598, DrugA: 0.150536, DrugB: 0.042075, DrugC: 0.004496 },
+  target10: { DrugA: 0.5580, DrugB: 0.4943, DrugC: 0.4846 } };
+// FP: the chosen power, curve at dose 10, per-treatment weighted residual sum of squares (joint least squares, residual df 6).
+const FP = { power: { DrugA: 'FP(0.5)', DrugB: 'FP(0.5)', DrugC: 'FP(0)' }, target10: { DrugA: 0.520150, DrugB: 0.419355, DrugC: 0.489416 },
+  q: { Placebo: 0.022407, DrugA: 0.068253, DrugB: 0.025299, DrugC: 0.039258 } };
 // The page's number format (app.js formatNumber)
 const fmt = (v) => Math.abs(v) >= 1000 ? v.toFixed(1) : Math.abs(v) >= 10 ? v.toFixed(2) : v.toFixed(3);
 const COL = { treatment: 0, model: 1, detail: 2, n: 3, slope: 5, aic: 8, aicc: 9, bic: 10, q: 11, df: 12, qdf: 13, tau2: 14, rmse: 16, r2: 17, auc: 18, aucMa: 19, target: 20, targetMa: 21, targetCi: 23, sucra: 24, pbest: 25 };
@@ -109,7 +107,7 @@ test('Log-linear and Fractional polynomial (fixed effect): slopes, Q and target 
   await page.locator('#modelSelect').selectOption('fp');
   await tab(page, 'advanced');
   for (const t of DRUGS) {
-    await expect(cells(page, t).nth(COL.detail)).toHaveText('FP(1)');
+    await expect(cells(page, t).nth(COL.detail)).toHaveText(FP.power[t]);
     await expect(cells(page, t).nth(COL.target)).toHaveText(fmt(FP.target10[t]));
     expect(Math.abs(Number(await cells(page, t).nth(COL.q).textContent()) - FP.q[t]), `${t} Q`).toBeLessThan(0.00051);
   }
@@ -127,7 +125,7 @@ test('Auto (default) and random effects with tau² = 0 report the same least-squ
   await open(page);
   await tab(page, 'advanced');
   for (const t of DRUGS) {
-    await expect(cells(page, t).nth(COL.detail)).toHaveText('FP(1)');
+    await expect(cells(page, t).nth(COL.detail)).toHaveText(FP.power[t]);
     await expect(cells(page, t).nth(COL.target)).toHaveText(fmt(FP.target10[t]));
   }
   // Auto reports the same fit as the explicit model of the structure it selected
@@ -158,8 +156,8 @@ test('reference treatment and target dose: effects become relative to the refere
   await page.locator('#targetDoseNumber').press('Tab');
   await expect(page.locator('#targetDose')).toHaveValue('20');
   await tab(page, 'advanced');
-  await expect(cells(page, 'DrugA').nth(COL.target)).toHaveText(fmt(LOGLIN.slope.DrugA * Math.log(22.5)));
-  await expect(cells(page, 'DrugC').nth(COL.target)).toHaveText(fmt(LOGLIN.slope.DrugC * Math.log(27.5)));
+  await expect(cells(page, 'DrugA').nth(COL.target)).toHaveText(fmt(LOGLIN.slope.DrugA * Math.log(22.5 / 2.5)));
+  await expect(cells(page, 'DrugC').nth(COL.target)).toHaveText(fmt(LOGLIN.slope.DrugC * Math.log(27.5 / 7.5)));
 });
 
 test('every model, toggle, estimator and ranking option gives a summary and leaves no page error', async ({ page }) => {
@@ -249,7 +247,7 @@ test('file upload: a CSV with a covariate column is read, and the covariate togg
   await page.locator('#covariateToggle').check();
   await tab(page, 'advanced');
   await expect(page.locator('#diagCovMean')).toHaveText('59.47');     // precision-weighted mean of the covariate column
-  await expect(page.locator('#diagCovBeta')).toHaveText('-0.028');  // lm.wfit (numpy): study indicators + log(dose + 2.5) + centred covariate
+  await expect(page.locator('#diagCovBeta')).toHaveText('-0.018');  // R lm: study indicators + log((dose + 2.5) / 2.5) + centred covariate: -0.018185
 });
 
 test('treatments with too few doses for a curve are named, not silently left out of the summary', async ({ page }) => {
@@ -333,7 +331,7 @@ test('summary CSV, predictions CSV and session JSON carry the numbers, options a
   expect(Number(a[0][1])).toBe(0);
   expect(Number(a[a.length - 1][1])).toBe(35);                       // the largest dose in the data
   // relative to Placebo, the log-linear curve at the last grid dose
-  expect(Number(a[a.length - 1][2])).toBeCloseTo(LOGLIN.slope.DrugA * Math.log(37.5), 5);
+  expect(Number(a[a.length - 1][2])).toBeCloseTo(LOGLIN.slope.DrugA * Math.log(37.5 / 2.5), 5);
   const json = JSON.parse((await download(page, page.locator('#exportJson'))).buf.toString('utf8'));
   expect(json.settings).toMatchObject({ reference: 'Placebo', modelChoice: 'log_linear', randomEffects: false, targetDose: 10, higherIsBetter: true });
   expect(json.rawData).toHaveLength(13);
@@ -516,8 +514,8 @@ test('Results side panel: filled from the analysis on screen, with the current v
   await expect(page.locator('#resultI2')).toHaveText(await page.locator('#diagI2').textContent());
   await expect(page.locator('#resultTau2')).toHaveText(await page.locator('#diagTau2').textContent());
   await expect(page.locator('#resultTau2Method')).toContainText('fixed-effect');
-  await expect(page.locator('#resultBestTreatment')).toHaveText('DrugC');           // highest log-linear target effect at dose 10
-  await expect(page.locator('#resultSUCRA')).toContainText(`target effect ${fmt(LOGLIN.target10.DrugC)} at dose 10`);
+  await expect(page.locator('#resultBestTreatment')).toHaveText('DrugA');           // highest log-linear target effect at dose 10
+  await expect(page.locator('#resultSUCRA')).toContainText(`target effect ${fmt(LOGLIN.target10.DrugA)} at dose 10`);
   await expect(page.locator('#citationText')).toContainText('Version 2.0.1');
   await expect(page.locator('#citationText')).toContainText('github.com/mahmood726-cyber/allmeta');
   await page.locator('#resultsPanel .wizard-close').click();

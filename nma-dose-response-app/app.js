@@ -8208,16 +8208,11 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   // X = the model's design). Estimators as in metafor::rma(mods = X, intercept = FALSE): DL, REML, PM, SJ, EB.
   function linearDesign(fit, dose, freeBaseline) {
     if (!fit) return null;
-    if (fit.model === "log_linear") return freeBaseline ? [1, Math.log(dose + fit.shift)] : [Math.log(dose + fit.shift)];
+    if (fit.model === "log_linear") return freeBaseline ? [1, logDoseTerm(dose, fit.shift)] : [logDoseTerm(dose, fit.shift)];
     if (fit.model === "rcs") return buildRcsBasis(dose, fit.knots, fit.includeIntercept);
     if (fit.model === "fp") {
-      const x = (dose + fit.shift) / (fit.doseScale || 1);
-      const row = [];
-      if (fit.includeIntercept) row.push(1);
-      const t1 = buildFpTerm(x, fit.powers[0]);
-      row.push(t1);
-      if (fit.powers.length > 1) row.push(fit.powers[1] === fit.powers[0] ? t1 * Math.log(x) : buildFpTerm(x, fit.powers[1]));
-      return row;
+      const terms = fpDoseTerms(dose, fit.shift, fit.doseScale, fit.powers);
+      return fit.includeIntercept ? [1, ...terms] : terms;
     }
     return null;
   }
@@ -9194,6 +9189,23 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     return Math.pow(x, power);
   }
 
+  // Dose terms measured from dose 0: every curve is 0 there (or E0 with a free baseline), the value a placebo has.
+  // Without this the log-linear and fractional-polynomial curves had a value of their own at dose 0 (slope * log(shift)),
+  // so a drug differed from placebo at dose 0, and the log-linear slope changed with the dose unit (mg or g).
+  function logDoseTerm(dose, shift) {
+    return Math.log1p(dose / shift);
+  }
+
+  function fpDoseTerms(dose, shift, doseScale, powers) {
+    const at = d => {
+      const x = (d + shift) / (doseScale || 1);
+      const t1 = buildFpTerm(x, powers[0]);
+      return powers.length > 1 ? [t1, powers[1] === powers[0] ? t1 * Math.log(x) : buildFpTerm(x, powers[1])] : [t1];
+    };
+    const zero = at(0);
+    return at(dose).map((t, i) => t - zero[i]);
+  }
+
   function fitFracPoly(points, options) {
     const doses = points.map(p => p.dose);
     const values = points.map(p => p.value);
@@ -9201,9 +9213,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const minPosDose = Math.min(...doses.filter(d => d > 0));
     const maxDose = Math.max(...doses);
     const shift = Number.isFinite(minPosDose) ? minPosDose * 0.5 : Math.max(1, maxDose * 0.1);
-    // Work in units of the largest dose: a log term without an intercept depends on the dose unit (mg or mcg).
+    // Work in units of the largest dose, so that the powers are of numbers near 1.
     const doseScale = maxDose > 0 ? maxDose : 1;
-    const x = doses.map(d => (d + shift) / doseScale);
     const powers = [-2, -1, -0.5, 0, 0.5, 1, 2, 3];
     let best = null;
 
@@ -9219,18 +9230,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       // With no more doses than parameters every choice of powers passes through the points, so the curve between
       // the doses is arbitrary (and changed with the dose unit).
       if (levels <= (isDouble ? 2 : 1) + (includeIntercept ? 1 : 0)) return;
-      const design = [];
-      for (let i = 0; i < x.length; i += 1) {
-        const row = [];
-        if (includeIntercept) row.push(1);
-        const term1 = buildFpTerm(x[i], p1);
-        row.push(term1);
-        if (isDouble) {
-          const term2 = p1 === p2 ? term1 * Math.log(x[i]) : buildFpTerm(x[i], p2);
-          row.push(term2);
-        }
-        design.push(row);
-      }
+      const design = doses.map(d => {
+        const terms = fpDoseTerms(d, shift, doseScale, isDouble ? [p1, p2] : [p1]);
+        return includeIntercept ? [1, ...terms] : terms;
+      });
       const result = weightedLeastSquares(design, values, weights);
       if (!result) return;
       const fit = {
@@ -9265,16 +9268,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   }
 
   function predictFP(fit, dose) {
-    const x = (dose + fit.shift) / (fit.doseScale || 1);
-    const terms = [];
-    if (fit.includeIntercept) terms.push(1);
-    const term1 = buildFpTerm(x, fit.powers[0]);
-    terms.push(term1);
-    if (fit.powers.length > 1) {
-      const p2 = fit.powers[1];
-      const term2 = p2 === fit.powers[0] ? term1 * Math.log(x) : buildFpTerm(x, p2);
-      terms.push(term2);
-    }
+    const terms = fpDoseTerms(dose, fit.shift, fit.doseScale, fit.powers);
+    if (fit.includeIntercept) terms.unshift(1);
     let pred = 0;
     for (let i = 0; i < fit.betas.length; i += 1) {
       pred += fit.betas[i] * terms[i];
@@ -9592,7 +9587,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   }
 
   function predictLogLinear(fit, dose) {
-    return fit.e0 + fit.slope * Math.log(dose + fit.shift);
+    return fit.e0 + fit.slope * logDoseTerm(dose, fit.shift);
   }
 
   /**
@@ -9768,7 +9763,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const minPosDose = Math.min(...doses.filter(d => d > 0));
     const maxDose = Math.max(...doses);
     const shift = Number.isFinite(minPosDose) ? minPosDose * 0.5 : Math.max(1, maxDose * 0.1);
-    const x = doses.map(d => Math.log(d + shift));
+    const x = doses.map(d => logDoseTerm(d, shift));
 
     const weightSum = weights.reduce((sum, w) => sum + w, 0) || 1;
     const meanX = x.reduce((sum, v, idx) => sum + v * weights[idx], 0) / weightSum;

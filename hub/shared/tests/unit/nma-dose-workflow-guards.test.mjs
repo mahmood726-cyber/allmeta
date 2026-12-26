@@ -51,7 +51,7 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
       await expect(page.locator('#targetDose')).toHaveValue(String(accepted));
       assert.equal(await page.evaluate(() => window._nmaState.targetDose), accepted);
       await page.locator('#resultsToggle').click();
-      const best = await page.evaluate(() => window._nmaState.lastStats.reduce((a, b) => a.target > b.target ? a : b));
+      const best = await page.evaluate(() => window._nmaState.lastStats.reduce((a, b) => b.target > a.target ? b : a));
       const effect = await page.locator('#summaryBody tr').filter({
         has: page.locator('td:first-child', { hasText: new RegExp(`^${best.treatment}$`) })
       }).locator('td').nth(20).textContent();
