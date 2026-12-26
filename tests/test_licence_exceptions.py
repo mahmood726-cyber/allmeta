@@ -16,7 +16,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = ("node_modules/", "r-shiny/", "shared/vendor/")
 # A file that combines GPL-2-only with GPL-3 code: no single licence fits until one part is replaced.
-UNRESOLVED = "LicenseRef-allmeta-unresolved"
 
 
 def _non_mit_spdx_files():
@@ -122,7 +121,7 @@ def test_citation_cff_lists_both_licences():
     listed = re.findall(r"-\s+(\S+)", m.group(1))
     assert listed == ["MIT", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later",
                       "BSD-3-Clause"], listed
-    declared = set(_non_mit_spdx_files().values()) - {UNRESOLVED}
+    declared = set(_non_mit_spdx_files().values())
     assert declared <= set(listed), declared - set(listed)
 
 
@@ -158,8 +157,7 @@ def _notice_blocks():
 def test_notice_pairs_each_non_mit_file_with_its_own_licence():
     blocks = _notice_blocks()
     names = {"GPL-2.0-only": "version 2", "GPL-2.0-or-later": "version 2 or any later",
-             "GPL-3.0-only": "version 3", "GPL-3.0-or-later": "version 3 or any later",
-             UNRESOLVED: "no single licence"}
+             "GPL-3.0-only": "version 3", "GPL-3.0-or-later": "version 3 or any later"}
     for rel, spdx in _non_mit_spdx_files().items():
         assert rel in blocks, f"NOTICE has no File: block for {rel}"
         assert re.search(r"\(" + re.escape(spdx) + r"\)", blocks[rel]) and names.get(spdx, spdx) in blocks[rel], \

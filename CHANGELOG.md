@@ -19,6 +19,10 @@ the section is renamed to that version and dated, and a fresh
   fits R-referenced fixtures with multi-row clusters through the page.
 
 ### Changed
+- Dose-response: `shared/dose-response.js` no longer contains code from mixmeta
+  (GPL-3 or later), which could not be combined with dosresmeta (GPL-2 only).
+  The REML, ML and moment fits follow mvmeta 1.0.3 and the starting values are
+  written from Goldstein (1986, 1989). All 724 stored dosresmeta fits still agree.
 - RVE (rve-meta): `shared/rve-eigen.js` now contains LAPACK compiled from its
   BSD-licensed source instead of webR's GPL-3 build, which could not be combined
   with the GPL-2 code in `shared/rve.js`. Results agree with the earlier build to

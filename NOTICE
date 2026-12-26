@@ -105,10 +105,13 @@ Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or
 
 ----------------------------------------------------------------------------
 File:     shared/dose-response.js
-Ported:   dosresmeta estimation and count reconstruction; mixmeta REML and ML fits; R's optimisers
-From:     dosresmeta 2.2.0 (GPL-2 only); mixmeta 1.2.2 (GPL (>= 3)); R itself (GPL-2-or-later)
-Licence:  no single licence fits yet (LicenseRef-allmeta-unresolved): version 2 only
-          and version 3 sources are combined; see "Open questions" below
+Ported:   dosresmeta estimation and count reconstruction; mvmeta REML, ML and
+          moment fits; R's optimisers
+From:     dosresmeta 2.2.0 (GPL-2 only); mvmeta 1.0.3 (GPL (>= 2)); R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 (GPL-2.0-only)
+Note:     an earlier version ported the starting-value steps from mixmeta 1.2.2 (GPL (>= 3)).
+          They are now written from Goldstein (1986, Biometrika 73:43; 1989, 76:622).
+          The author of the new steps had read the mixmeta version.
 
 ----------------------------------------------------------------------------
 File:     shared/dta-bivariate.js
@@ -372,8 +375,9 @@ Licence:  GNU General Public License, version 3 (GPL-3.0-only)
 Open questions on the ported code
 ----------------------------------------------------------------------------
 
-- shared/dose-response.js combines code from dosresmeta (GPL-2 only) and mixmeta
-  (GPL-3 or later). Those two licences cannot both be met in one file.
+- shared/survival-reconstruction.js and shared/vendor/registry-ipd/engine.js say that one
+  step is a port of KM.reconstruct, the R code published with Guyot et al. (2012, BMC Med
+  Res Methodol 12:9). The terms of that supplementary code have not been checked.
 
 ----------------------------------------------------------------------------
 Ported code under permissive licences
