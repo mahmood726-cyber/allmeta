@@ -268,6 +268,9 @@
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
     function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
+    // Never print a posterior probability as 0.000 or 1.000. Under a normal posterior P < 1 always (a stored 1 is
+    // rounding); P = 0 is exact only for P(|theta| < 0).
+    function fmtProb(p) { var s = fmt(p, 3); return s === "0.000" && p > 0 ? "< 0.001" : s === "1.000" ? "> 0.999" : s; }
     function niceTicks(lo,hi,n) { return window.BayesPlot.niceTicks(lo,hi,n); }
     function buildSvg(state,studies,post,mu0,tau0) { return window.BayesPlot.buildSvg(state,studies,post,mu0,tau0); }
 
@@ -334,13 +337,13 @@
         if (isFinite(threshold)) {
           const pLess = normCDF((threshold - post.mu) / post.sd);
           _rcheck.page.pLess = pLess;
-          parts.push(statCard("P(θ < " + fmt(threshold, 2) + ")", fmt(pLess, 3)));
+          parts.push(statCard("P(θ < " + fmt(threshold, 2) + ")", fmtProb(pLess)));
         }
         const rope = parseFloat(state.rope);
         if (isFinite(rope) && rope >= 0) {
           const pInside = window.BayesInput.intervalMass((-rope - post.mu) / post.sd, (rope - post.mu) / post.sd, normCDF);
           _rcheck.page.pInside = pInside;
-          parts.push(statCard("P(|θ| < " + fmt(rope, 2) + ")", fmt(pInside, 3)));
+          parts.push(statCard("P(|θ| < " + fmt(rope, 2) + ")", fmtProb(pInside)));
         }
         svg = buildSvg(state, parsed.studies, post, mu0, tau0);
       } else {
