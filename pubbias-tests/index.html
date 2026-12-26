@@ -631,6 +631,17 @@
       return binaryStudySet(parseBinary(text));
     }
 
+    // Every SE equal: Egger's regression, the Begg rank test, Thompson-Sharp and the automatic trim-and-fill side
+    // all need SEs that differ. Decided here, on the SEs themselves, because 1/SE rounds: for some SEs (0.118) the
+    // regression looked non-singular and gave a t of rounding size, for others (0.2) it stopped as singular.
+    // meta::metabias() and meta::trimfill() stop on this input too; trimfill(left = ) runs, as the panel below does.
+    function equalPrecision(rows) {
+      if (rows.length < 2) return null;
+      var s0 = rows[0].se;
+      for (var i = 1; i < rows.length; i++) if (Math.abs(rows[i].se - s0) > 1e-12 * s0) return null;
+      return 'every study has the same standard error, so Egger\u2019s test, the Begg rank test, Thompson-Sharp and the automatic side for trim and fill are not defined (R\u2019s metabias() and trimfill() stop on this input too). Trim and fill still runs in the panel below if you choose the side.';
+    }
+
     function wls(xs, ys, ws) {
       var sw = 0, swx = 0, swy = 0, swxx = 0, swxy = 0;
       for (var i = 0; i < xs.length; i++) {
@@ -1046,6 +1057,8 @@
         return;
       }
 
+      var equal = equalPrecision(rows);
+      if (equal) throw new Error(equal);
       var egger = eggerGeneric(rows);
       var begg  = beggMazumdar(rows);
       var tf    = trimFill(rows);
@@ -1133,7 +1146,22 @@
 
       // URL state
       if (window.alm && window.alm.urlState) {
-        window.alm.urlState.write({ format: fmt_, src: text.substring(0, 600) });
+        // The whole data set or none: a link with the first 600 characters opened an analysis of fewer studies.
+        var sharedData = window.alm.urlState.write({ format: fmt_, src: text });
+        var shareNote = document.getElementById('share-data-note');
+        if (sharedData) {
+          if (shareNote) shareNote.remove();
+        } else if (!window.alm.urlState.isSuspended || !window.alm.urlState.isSuspended()) {
+          window.alm.urlState.write({ format: fmt_ });   // replaces the link of an earlier, shorter data set
+          if (!shareNote) {
+            shareNote = document.createElement('div');
+            shareNote.id = 'share-data-note';
+            shareNote.className = 'note';
+            shareNote.setAttribute('role', 'status');
+            shareNote.textContent = 'Data too long for a link — use Export/Download to share the data';
+            document.getElementById('analysis-status').before(shareNote);
+          }
+        }
       }
     }
 
@@ -1231,6 +1259,7 @@
         var binary = document.getElementById('format').value === 'binary';
         var rows = analysisSet(binary, document.getElementById('src').value).rows;
         if (rows.length < 5) return [];
+        if (equalPrecision(rows)) return [];
         eggerGeneric(rows); beggMazumdar(rows); trimFill(rows);
         if (binary) { petersTest(rows); harbordTest(rows); }
         // The selection model is fitted unguarded in runAnalysis(), so its errors refuse
@@ -1248,7 +1277,7 @@
     window.__almPubBiasEngine = {
       parseTESE: parseTESE, trimFill: trimFill, trimFillPi: trimFillPi, remlSlopeNeg: remlSlopeNeg, wls: wls,
       parseBinary: parseBinary, binaryStudySet: binaryStudySet, analysisSet: analysisSet, eggerGeneric: eggerGeneric, beggMazumdar: beggMazumdar,
-      petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp,
+      petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp, equalPrecision: equalPrecision,
     };
 
     // ---- events ----

@@ -307,17 +307,41 @@
       if (type === "RD") return p + est;
       return NaN;
     }
-    function correspondingRisk(o) {
+    // A typed estimate or limit is a number only if the whole field is one; parseFloat would read "1,5" as 1,
+    // "0,3" as 0 and "0.3x" as 0.3 and fill the table from those.
+    function strictNumber(text) {
+      const t = String(text == null ? "" : text).trim();
+      return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
+    }
+    // { text, why }: the corresponding risk, or the reason none is given (shown to the user).
+    function correspondingRiskDetail(o) {
+      const no = (why) => ({ text: null, why: why });
+      const type = o.effectType, per = (x) => Math.round(x * 1000).toLocaleString("en-US") + " per 1,000";
+      if (["RR", "OR", "HR", "RD"].indexOf(type) < 0) return no("Cannot compute: choose an effect type of RR, OR, HR or RD (a corresponding risk is not defined for " + (type || "an unspecified measure") + ").");
+      if (/^\s*[-\u2212]/.test(String(o.assumed == null ? "" : o.assumed))) return no("Cannot compute: the assumed risk cannot be negative.");
       const p = parseAssumedRisk(o.assumed);
-      const est = parseFloat(o.effect), lo = parseFloat(o.ciLo), hi = parseFloat(o.ciHi);
-      if (p == null || !(est > 0 || o.effectType === "RD")) return null;
-      const f = (x) => absoluteEffect(o.effectType, x, p);
-      const pts = [f(est), f(lo), f(hi)];
-      if (pts.some((x) => !isFinite(x) || x < 0 || x > 1)) return null;
+      if (p == null) return no("Cannot compute: enter an assumed risk such as '72 per 1,000' or '7.2%' (above 0 and below 100%).");
+      const fields = [["estimate", o.effect], ["lower confidence limit", o.ciLo], ["upper confidence limit", o.ciHi]];
+      const vals = [];
+      for (const f of fields) {
+        const raw = String(f[1] == null ? "" : f[1]).trim(), v = strictNumber(raw);
+        if (raw === "") return no("Cannot compute: enter the estimate and both confidence limits.");
+        if (!isFinite(v)) return no("Cannot compute: the " + f[0] + " '" + raw + "' is not a number. Use a decimal point and nothing else in the field (0.85, not 0,85).");
+        if (type !== "RD" && !(v > 0)) return no("Cannot compute: the " + f[0] + " of " + (type === "RR" ? "a risk ratio" : type === "OR" ? "an odds ratio" : "a hazard ratio") + " must be above 0 (found " + raw + ").");
+        vals.push(v);
+      }
+      const pts = vals.map((x) => absoluteEffect(type, x, p));
+      for (let i = 0; i < 3; i++) {
+        if (!isFinite(pts[i]) || pts[i] < 0 || pts[i] > 1) {
+          const what = type + " " + vals[i] + " (" + fields[i][0] + ") applied to an assumed risk of " + per(p) + " gives " + per(pts[i]);
+          return no("Cannot compute: " + what + (pts[i] > 1 ? ", above 1,000 per 1,000. Check the effect and the assumed risk." : ", below 0." + (type === "RD" ? " A risk difference is entered as a proportion (-0.05 for 5 fewer per 100)." : " Check the effect and the assumed risk.")));
+        }
+      }
       const r = (x) => Math.round(x * 1000);
       const a = Math.min(pts[1], pts[2]), b = Math.max(pts[1], pts[2]);
-      return r(pts[0]) + " per 1,000 (" + r(a) + " to " + r(b) + ")";
+      return { text: r(pts[0]) + " per 1,000 (" + r(a) + " to " + r(b) + ")", why: null };
     }
+    function correspondingRisk(o) { return correspondingRiskDetail(o).text; }
     // GRADE 5-domain compute. Returns { level, label, rationale }.
     function gradeCompute(g) {
       if (!g) return null;
@@ -604,8 +628,8 @@
         b.addEventListener("click", function () {
           const idx = parseInt(b.dataset.idx, 10);
           state.outcomes = readOutcomesFromForm();
-          const txt = correspondingRisk(state.outcomes[idx]);
-          if (txt == null) { const m = "Cannot compute: enter an assumed risk such as '72 per 1,000' or '7.2%', an effect type of RR, OR, HR or RD, and the estimate with its CI."; if (window.Toast) Toast.show(m, "error"); else alert(m); return; }
+          const det = correspondingRiskDetail(state.outcomes[idx]), txt = det.text;
+          if (txt == null) { const m = det.why; if (window.Toast) Toast.show(m, "error"); else alert(m); return; }
           state.outcomes[idx].corresponding = txt;
           renderForm(); renderPreview(); persist();
         });
@@ -1024,6 +1048,7 @@
     // upgrade only for observational with zero downgrades).
     window.__almGrade = function (g) { return gradeCompute(g); };
     window.__almSofAbs = function (o) { return correspondingRisk(o); };
+    window.__almSofAbsWhy = function (o) { return correspondingRiskDetail(o).why; };
     window.__almIntegrity = function () {
       return window.AlmIntegrityPanel
         ? AlmIntegrityPanel.assess({ studies: readStudiesForIntegrity().map(function (s) { return { est: s.est, se: s.se }; }), pooled: readLastPooled() })

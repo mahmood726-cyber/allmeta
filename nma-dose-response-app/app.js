@@ -11926,7 +11926,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
   function csvEscape(value) {
     if (value === null || value === undefined) return "";
-    const str = String(value);
+    let str = String(value);
+    // Text a spreadsheet would run as a formula gets a leading apostrophe; numbers stay numbers.
+    if (/^[=+@\t\r]/.test(str) || (str.charAt(0) === "-" && isNaN(Number(str)))) str = "'" + str;
     if (/[",\n\r]/.test(str)) {
       return `"${str.replace(/"/g, "\"\"")}"`;
     }
@@ -15511,7 +15513,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
           let csv = "study,effect,se,studentized,external,dffits,cooksD,hatValue,isOutlier,isInfluential\n";
 
           for (const d of state.outlierDiagnostics.diagnostics) {
-            csv += d.study + "," + d.effect + "," + d.se + "," +
+            csv += csvEscape(d.study) + "," + d.effect + "," + d.se + "," +
               d.studentized.toFixed(4) + "," + d.external.toFixed(4) + "," +
               d.dffits.toFixed(4) + "," + d.cooksD.toFixed(4) + "," +
               d.hatValue.toFixed(4) + "," + d.isOutlier + "," + d.isInfluential + "\n";
