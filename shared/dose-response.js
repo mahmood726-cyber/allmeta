@@ -483,6 +483,7 @@
     L.forEach(function (l, k) { tot += l.cases; if (l.v === 0) ref = k; });
     var Ax = L.map(function (l) { return l.cases; }), Axp = Ax.slice(), nr = [];
     for (i = 0; i < L.length; i++) if (i !== ref) nr.push(i);
+    var done = false, moving = 0;
     for (var it = 0; it < 1000; it++) {
       var A0 = tot; nr.forEach(function (k) { A0 -= Ax[k]; });
       var cx = L.map(function (l, k) { return ir ? 1 / Ax[k] : 1 / Ax[k] + 1 / (l.n - Ax[k]); });
@@ -490,11 +491,25 @@
         : l.y + Math.log(A0) + Math.log(l.n - Ax[k]) - Math.log(Ax[k]) - Math.log(L[ref].n - A0); });
       var H = nr.map(function (k, a) { return nr.map(function (k2, b) { return a === b ? cx[k] + cx[ref] : cx[ref]; }); });
       var dA = _solve(H, e); if (!dA) throw new DRError("Greenland–Longnecker reconstruction failed");
+      // dosresmeta takes the full Newton step whatever it does to the counts; a step that makes a count
+      // negative (or larger than its n) then ends in log(negative) and the study is refused although the
+      // equations have a solution. Halve such a step until every count stays inside its range. A step that
+      // already stays inside is taken whole, so every fit dosresmeta completes is unchanged.
+      var t = 1, inside = false; moving = 0;
+      for (var hv = 0; hv < 60 && !inside; hv++) {
+        var A0n = tot; inside = true;
+        nr.forEach(function (k, a) { var x = Ax[k] + t * dA[a]; A0n -= x; if (!(x > 0) || (!ir && !(x < L[k].n))) inside = false; });
+        if (!(A0n > 0) || (!ir && !(A0n < L[ref].n))) inside = false;
+        if (!inside) t /= 2;
+      }
+      if (!inside) t = 1; // no usable step: keep dosresmeta's, which the checks in covarLogRR then refuse
       Axp = Ax.slice(); Axp[ref] = A0; var delta = 0;
-      nr.forEach(function (k, a) { Axp[k] = Ax[k] + dA[a]; delta += dA[a] * dA[a]; });
-      if (delta < 1e-5) break;
+      nr.forEach(function (k, a) { Axp[k] = Ax[k] + t * dA[a]; delta += t * dA[a] * t * dA[a]; if (!(Math.abs(dA[a]) <= Math.abs(dA[moving]))) moving = a; });
+      if (delta < 1e-5 && t === 1) { done = true; break; } // a shortened step is never taken as convergence
       Ax = Axp;
     }
+    // dosresmeta's loop has no limit and never ends here; the 1000th iterate used to be returned as if it had converged.
+    if (!done && Axp.every(Number.isFinite)) throw new DRError("covariance reconstruction failed at row " + (nr[moving] + 1) + " (the Greenland–Longnecker steps did not converge in 1000 iterations; that row's cases were still changing)");
     return L.map(function (l, k) { return { A: Axp[k], N: l.n }; });
   }
   function hamlingCounts(L, type) { // dosresmeta::hamling, with an exact one-contrast IR solution
