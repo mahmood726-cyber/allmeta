@@ -204,9 +204,9 @@
     // esc: also escapes the apostrophe -- several attributes are single-quoted (title='...'), where
     // "O'Brien" used to end the attribute early.
     function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-    // csvCell: formula-leading cells (= + @ tab CR) get a ' prefix (a leading minus is left alone so
-    // negative numbers stay numbers); quote when the cell holds a quote, comma, LF or bare CR.
-    function csvCell(c) { var s = String(c == null ? "" : c); if (/^[=+@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+    // csvCell: formula-leading cells (= + @ tab CR) get a ' prefix (a leading minus only when
+    // the cell is not a number, so negative numbers stay numbers); quote when the cell holds a quote, comma, LF or bare CR.
+    function csvCell(c) { var s = String(c == null ? "" : c); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s)))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 
     var NAMES = { low: "Low", some: "Some concerns", high: "High", moderate: "Moderate", serious: "Serious", critical: "Critical", crit: "Critical", ni: "No info", unclear: "Unclear" };
     var ROB2_OPTS = [["low", "Low"], ["some", "Some concerns"], ["high", "High"]];
