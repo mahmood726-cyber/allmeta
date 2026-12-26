@@ -79,7 +79,7 @@
     'xviii eighteen eighteenth', 'xix nineteen nineteenth', 'xx twenty twentieth']
     .forEach(function (w, n) { w.split(' ').forEach(function (x) { WORDS[x] = String(n + 1); }); });
   function numberKeys(r) {
-    return titleNumberKeys(String(r.title || '').replace(/(?<![\p{L}\d])(?:[a-z]{2,}|(?<=\b(?:part|chapter|volume|paper|section|report)\s)[ivx])(?![\p{L}\d])/giu, function (w) { return WORDS[w.toLowerCase()] || w; }));
+    return titleNumberKeys(String(r.title || '').replace(/\b(?:[a-z]{2,}|(?<=\b(?:part|chapter|volume|paper|section|report)\s)[ivx])\b/gi, function (w) { return WORDS[w.toLowerCase()] || w; }));
   }
   var NOTICE = /\b(?:erratum|errata|corrigendum|correction|retraction|retracted|reply|response to|comment(?:ary)? on)\b/i;
   function differences(a, b) {

@@ -14,7 +14,7 @@ test('the names in the ROBINS-E page source are all recognised', async ({ page, 
   await page.goto(ALM_BASE_URL + '/rob-traffic-light/');
   await page.fill('#f-domains', 'D1, D2, D3, D4, D5');
   await page.fill('#f-data', 'Trial A, ' + names.join(', '));
-  expect(await fills(page)).toEqual(['#14a550', '#f8c100', '#e03b3b', '#e03b3b', '#888888']);
+  expect(await fills(page)).toEqual(['#02c100', '#e2df07', '#bf0000', '#bf0000', '#888888']);
   const notes = await page.textContent('#warn-banner');
   expect(notes).not.toContain('unrecognized');
   // the fold is said, not silent

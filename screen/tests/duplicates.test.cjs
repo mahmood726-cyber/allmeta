@@ -53,3 +53,13 @@ test('the export notes state decisions and open questions', () => {
   assert.equal(n.get('a').length, 2);
   assert.deepEqual(n.get('c'), ['not reviewed: possible copy of a (same title)']);
 });
+
+test('numbers in titles are read by value: words, Roman numerals and notation agree, different values do not', () => {
+  const warn = (a, b) => D.differences({ title: a }, { title: b }).filter((x) => /number/.test(x));
+  for (const [a, b] of [['Part Two of the review', 'Part 2 of the review'], ['Part II of the review', 'part 2 of the review'],
+    ['Vitamin D 1,000 IU', 'Vitamin D 1000 IU'], ['the "Sepsis Six" bundle', 'the \u00e2\u20ac\u0153Sepsis Six\u00e2\u20ac bundle'], ['Drug X in asthma', 'Drug X in asthma.']])
+    assert.deepEqual(warn(a, b), [], a);
+  for (const [a, b] of [['Part I of the review', 'Part II of the review'], ['Thirteenth review', 'Sixteenth review'], ['Haloperidol 0.5 mg', 'Haloperidol 5 mg']])
+    assert.deepEqual(warn(a, b), ['the numbers in the titles differ'], a);
+  assert.deepEqual(warn('A guideline (Part 2)', 'A guideline'), ['only one title has a number']);
+});
