@@ -29,7 +29,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 24rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -126,10 +126,12 @@
     </section>
     <section class="panel">
       <h2>Evidential value tests (p-curve)</h2>
+      <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Evidential value tests">
       <table>
         <thead><tr><th>Test</th><th>Statistic</th><th>p</th><th>Verdict</th></tr></thead>
         <tbody id="tests-body"></tbody>
       </table>
+      </div>
       <h2 style="margin-top:0.5rem">p-uniform effect size</h2>
       <table>
         <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
