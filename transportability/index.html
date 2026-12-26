@@ -75,6 +75,7 @@
         <h2>Trials (one per line)</h2>
         <label class="hint" style="margin:0 0 .3rem">CSV: <code>label, effect, SE, modifier</code> — lines starting with <code>#</code> are ignored.</label>
         <textarea id="f-data" aria-label="Trial data (label, effect, SE, modifier)"></textarea>
+        <p class="hint" id="example-note" hidden style="color:var(--warn)">Illustrative numbers for trying the page. The rows carry trial names but are not the published results of those trials. Do not cite them.</p>
         <label class="toggle" style="margin-top:.5rem"><input type="checkbox" id="f-log"> Effects are log-scale ratios (display back-transformed)</label>
       </section>
       <section class="panel">
@@ -254,6 +255,7 @@
       $("f-target").value = "31";
       $("f-log").checked = false;
       run();
+      $("example-note").hidden = false;
       toast("Example loaded — transporting GLP-1 weight loss to a lower-BMI (31) population.");
     }
 

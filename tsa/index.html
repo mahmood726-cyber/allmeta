@@ -248,8 +248,16 @@
     }
     // Lan-DeMets O'Brien-Fleming-type alpha-spending boundaries at the looks t (information fractions, ascending),
     // exact group-sequential solution from shared/sequential-ma.js. conv: "total" (Lan-DeMets 1983) or "per-side" (RTSA).
+    // The last solution is kept: one render asks for the same boundaries for the numbers and again for the plot, and with
+    // looks that are close in information each solution can take over a second.
+    let ldLast = { key: null, value: null };
     function ldBoundaries(tArr, alpha, conv) {
       if (!tArr.length) return [];
+      const key = JSON.stringify([tArr, alpha, conv || "total"]);
+      if (ldLast.key !== key) ldLast = { key: key, value: solveLdBoundaries(tArr, alpha, conv) };
+      return ldLast.value.slice();   // a copy: buildSvg fills gaps in its own array
+    }
+    function solveLdBoundaries(tArr, alpha, conv) {
       return window.AlmSequentialMA.computeBoundary(tArr.map(t => ({ t: t, z: 0 })),
         { alpha: alpha, family: "OBF", sided: 2, spendingConvention: conv || "total" }).looks.map(l => l.alpha_boundary);
     }
@@ -470,6 +478,8 @@
       const extras = [];
       const dError = model === "FE" ? readDiversity(state).error : null;
       if (dError) extras.push(dError);
+      else if (ris == null && state.risMode !== "manual" && parseFloat(state.delta) <= 0)
+        extras.push("Target effect δ must be above 0: it is the size of the effect, and the test is two-sided. For a benefit such as a log odds ratio of -0.29 enter 0.29.");
       else if (ris == null) extras.push("RIS cannot be computed — check target effect, α, and power values.");
       if (boundaryError) extras.push(boundaryError);
       if (parsed.studies.length && ris != null) {

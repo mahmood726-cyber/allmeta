@@ -213,9 +213,21 @@
       });
       return out;
     }
+    // Columns pasted as "survival, time". Read as typed, survival becomes the time axis and the result looks ordinary. The
+    // sign is certain enough to refuse only when every first value fits in 0..1, the second column runs past any
+    // proportion, the row with the smallest second value is the one with first value about 1 (the start of a curve), the first
+    // column falls as the second rises, and no row starts at time 0.
+    function columnsSwapped(raw) {
+      if (raw.length < 3 || raw.some(p => p.t < 0 || p.t > 1.02 || p.s < 0) || !raw.some(p => p.s > 1.5)) return false;
+      const by = raw.slice().sort((a, b) => a.s - b.s || b.t - a.t);
+      return by[0].s === 0 && by[0].t >= 0.98 && !raw.some(p => p.t === 0 && p.s > 0) &&
+        by.every((p, i) => i === 0 || p.t <= by[i - 1].t);
+    }
     // Raw (time, survival) pairs in input order; survival on the input scale.
     function parsePairsRaw(text) {
-      return parseNumLines(text, "Curve").map(v => ({ t: v[0], s: v[1] }));
+      const raw = parseNumLines(text, "Curve").map(v => ({ t: v[0], s: v[1] }));
+      if (columnsSwapped(raw)) throw new Error("the curve looks like \"survival, time\": the first column runs from 1 downwards while the second starts at 0 and rises. Write each line as \"time, survival\"");
+      return raw;
     }
     // One scale for the whole column (IPDfromKM maxy), unless set explicitly. Auto: percent if any value is above 1.5.
     // Not "above 1": a 0..1 curve digitised with overshoot (first point 1.002) was then divided by 100 and the page

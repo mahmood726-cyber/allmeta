@@ -182,6 +182,7 @@
         <button type="button" id="btn-import">Import JSON</button>
         <button type="button" id="btn-example">Load example</button>
         <button type="button" id="btn-reset">Reset</button>
+        <p class="hint" id="example-note" hidden style="color:var(--warn);flex-basis:100%;margin:.4rem 0 0">Illustrative numbers for trying the page. They are not taken from a published review. Do not cite them.</p>
         <input type="file" id="file-import" class="file-input-hidden" accept="application/json,.json" aria-label="File import">
       </div>
     </section>
@@ -968,10 +969,12 @@
       state = { outcomes: [emptyOutcome()] };
       for (const k of Object.keys(HEADER_FIELDS)) state[k] = "";
       render();
+      document.getElementById("example-note").hidden = true;
     }
     function onExample() {
       state = JSON.parse(JSON.stringify(EXAMPLE_STATE));
       render();
+      document.getElementById("example-note").hidden = false;
     }
 
     // ---- integrity-by-default panel ----

@@ -346,6 +346,8 @@
       delimiter: delimName,
       seColumn: colSE >= 0,
       roleNotes: roleNotes,
+      // Without a header nothing says whether column 3 holds variances or standard errors: say how it was read.
+      columnNote: header ? null : "No header row: column 3 was read as the sampling variance (SE squared). If it holds standard errors, add the header row cluster, yi, se.",
       nPredictors: predCols.length
     };
   }
