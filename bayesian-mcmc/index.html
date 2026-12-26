@@ -517,7 +517,7 @@
     }
 
     // Pure-compute hook for R-parity tests. Seeded -> reproducible;
-    // posterior summaries validated vs R bayesmeta (exact, deterministic)
+    // posterior summaries agree with R bayesmeta 3.5 within Monte Carlo error; the bayesmeta values were confirmed by independent quadrature
     var _lastMCMC = null;
     window.__almLastMCMC = function () { return _lastMCMC; };
     var _rcheck = null;
