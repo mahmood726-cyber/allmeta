@@ -44,8 +44,9 @@
       "<thead><tr><th scope='col'>Study</th><th scope='col'>Reported</th><th scope='col'>r</th><th scope='col'>n</th></tr></thead><tbody>" +
       res.map(function (x) {
         return x.error ? "<tr class='conv-bad'><th scope='row'>" + esc(x.label || x.text) + "</th><td colspan='3'>Not converted: " + esc(x.error) + ".</td></tr>"
-          : "<tr><th scope='row'>" + esc(x.label) + "</th><td>" + esc(x.from) + "</td><td>" + fmt(x.r) + "</td><td>" + x.n + "</td></tr>";
-      }).join("") + "</tbody></table>";
+          : "<tr><th scope='row'>" + esc(x.label) + "</th><td>" + esc(x.from) + (x.note ? "<br><small>" + esc(x.note) + "</small>" : "") + "</td><td>" + fmt(x.r) + "</td><td>" + x.n + "</td></tr>";
+      }).join("") + "</tbody></table>" +
+      (res.some(function (x) { return x.note; }) ? "<p class='note' id='alm-conv-dnote'>A study entered as d and the same study entered as its t statistic do not give the same r. From d the page uses r = d / √(d² + N²/(n1·n2)), as psychmeta does; from t it uses r = t / √(t² + df), which is the correlation of the outcome with group membership in the sample. The gap is largest in small studies and each row above shows both values. Enter t with its df when the paper reports it.</p>" : "");
     return res;
   }
 
