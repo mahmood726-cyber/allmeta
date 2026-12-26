@@ -212,6 +212,15 @@
   function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; }
 
   // ---------- effects ----------
+  // Hedges' small-sample correction, EXACT form J(m) = Gamma(m/2) / (sqrt(m/2) * Gamma((m-1)/2)), as metafor's
+  // escalc(measure="SMD") uses (cmicalc). The textbook 1 - 3/(4m-1) approximation is off by ~1e-3 at m = 4-6.
+  function lgammaL(x) { // Lanczos (g=7, n=9), |error| < 1e-14 for x > 0
+    var c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgammaL(1 - x);
+    x -= 1; var a = c[0], t = x + 7.5; for (var i = 1; i < 9; i++) a += c[i] / (x + i);
+    return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+  }
+  function hedgesJ(m) { return Math.exp(lgammaL(m / 2) - lgammaL((m - 1) / 2)) / Math.sqrt(m / 2); }
   // opts.measure: binary OR|RR|RD (default OR); continuous SMD|MD (default SMD)
   function toEffects(table, det, opts) {
     opts = opts || {}; var m = det.mapping, type = det.type, studies = [], dropped = [], measure, scale = "identity", wide = badWidth(table);
@@ -229,7 +238,7 @@
         var m1 = g(r, "m1"), s1 = g(r, "sd1"), N1 = g(r, "n1"), m0 = g(r, "m0"), s0 = g(r, "sd0"), N0 = g(r, "n0");
         if (![m1, s1, N1, m0, s0, N0].every(isFinite) || s1 <= 0 || s0 <= 0 || N1 < 2 || N0 < 2) ok = false;
         else if (measure === "MD") { yi = m1 - m0; vi = s1 * s1 / N1 + s0 * s0 / N0; }
-        else { var sp = Math.sqrt(((N1 - 1) * s1 * s1 + (N0 - 1) * s0 * s0) / (N1 + N0 - 2)), J = 1 - 3 / (4 * (N1 + N0 - 2) - 1), gg = J * (m1 - m0) / sp; yi = gg; vi = 1 / N1 + 1 / N0 + gg * gg / (2 * (N1 + N0)); }
+        else { var sp = Math.sqrt(((N1 - 1) * s1 * s1 + (N0 - 1) * s0 * s0) / (N1 + N0 - 2)), J = hedgesJ(N1 + N0 - 2), gg = J * (m1 - m0) / sp; yi = gg; vi = 1 / N1 + 1 / N0 + gg * gg / (2 * (N1 + N0)); }
       } else if (type === "correlation") {
         measure = "ZCOR"; scale = "fisher";
         var rr = g(r, "r"), nn = g(r, "n");
@@ -374,7 +383,7 @@
 
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
   var api = { shortName: shortName, parseTable: parseTable, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret,
-    methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
+    methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, _hedgesJ: hedgesJ, PAGES: PAGES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmAnalyse = api;
 })(typeof window !== "undefined" ? window : globalThis);

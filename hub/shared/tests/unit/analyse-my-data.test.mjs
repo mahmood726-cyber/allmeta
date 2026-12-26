@@ -29,9 +29,18 @@ test('binary effects equal the shared fragility engine escalc (same convention)'
 test('continuous SMD uses Hedges g with the metafor variance',()=>{
   const t=A.parseTable('study,m1,sd1,n1,m2,sd2,n2\nA,10,2,20,8,2,20\nB,9,3,30,8.5,3,30'), d=A.detect(t), fx=A.toEffects(t,d,{});
   assert.equal(d.type,'continuous');
-  const J=1-3/(4*38-1), g=J*(2/2); assert.ok(Math.abs(fx.studies[0].yi-g)<1e-12);
+  const J=A._hedgesJ(38), g=J*(2/2);  // exact J (metafor cmicalc), not the 1-3/(4m-1) approximation
+  assert.ok(Math.abs(fx.studies[0].yi-g)<1e-12);
   assert.ok(Math.abs(fx.studies[0].vi-(1/20+1/20+g*g/(2*40)))<1e-12);
 });
+test('continuous SMD matches metafor escalc("SMD") to 1e-9 for tiny arms (exact Hedges J, not the 1-3/(4m-1) approximation)',()=>{
+  // metafor 5.0.1: escalc("SMD", m1i=c(5.1,6,2.2,7.7), sd1i=c(1.2,2,.9,2.5), n1i=c(4,5,3,8), m2i=c(3.2,4.1,1,6), sd2i=c(1.1,1.9,1,2.4), n2i=c(4,6,3,9))
+  const t=A.parseTable('study,mean_treatment,sd_treatment,n_treatment,mean_control,sd_control,n_control\nA,5.1,1.2,4,3.2,1.1,4\nB,6.0,2.0,5,4.1,1.9,6\nC,2.2,0.9,3,1.0,1.0,3\nD,7.7,2.5,8,6.0,2.4,9'), d=A.detect(t), fx=A.toEffects(t,d,{measure:'SMD'});
+  const yi=[1.4337678256,0.8926948782,1.0064611556,0.6592551568], vi=[0.6284806361,0.4028895824,0.7510803381,0.2488939747];
+  fx.studies.forEach((s,i)=>{ assert.ok(Math.abs(s.yi-yi[i])<1e-9,'yi '+i+' '+s.yi); assert.ok(Math.abs(s.vi-vi[i])<1e-9,'vi '+i+' '+s.vi); });
+  assert.ok(Math.abs(A._hedgesJ(4)-0.7978845608)<1e-9);
+});
+
 test('confidence limits become standard errors on the log scale for ratios, linear otherwise',()=>{
   const t=A.parseTable('study,HR,lower,upper\nA,0.8,0.6,1.07\nB,0.9,0.7,1.16'), fx=A.toEffects(t,A.detect(t),{});
   assert.ok(Math.abs(fx.studies[0].yi-Math.log(0.8))<1e-12);
