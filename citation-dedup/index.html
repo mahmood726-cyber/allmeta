@@ -595,10 +595,35 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         // A copy with a valid DOI first (it is what keeps the cleaned record citable and matchable), then completeness,
         // then the content key (Codex re-review of #850).
         const hasDoi = i => (feats[i].dois.length ? 1 : 0);
-        const better = (i, b) => hasDoi(i) - hasDoi(b) || filled(i) - filled(b) || cmpStr(key(b), key(i));
+        // A correction or retraction notice is never kept in place of the paper it is about, whatever it holds.
+        const paper = i => (isNotice(records[i].title) ? 0 : 1);
+        const better = (i, b) => paper(i) - paper(b) || hasDoi(i) - hasDoi(b) || filled(i) - filled(b) || cmpStr(key(b), key(i));
         const best = g.reduce((b, i) => (better(i, b) > 0 ? i : b), g[0]);
         return [best, ...g.filter(i => i !== best)];
       });
+    }
+
+    // Titles of notices about another record: "Erratum: ...", "Correction to: ...", "Retraction of ...". The word has to be
+    // followed by punctuation or by to/for/of/in, so "Correction of hyponatraemia ..." type titles only count with "Correction to/:".
+    function isNotice(title) {
+      return /^\W*(?:(?:published |notice of )?(?:erratum|errata|corrigendum|corrigenda|retraction)(?:\s+(?:to|for|of|in|note|notice)\b|\s*[:.\]\-\u2013\u2014])|(?:publisher |author )?correction(?:\s+to\b|\s*[:\]])|expression of concern\b)/i
+        .test(String(title == null ? "" : title));
+    }
+
+    // --- reviewer decisions ---
+    // Both act on the clusters on screen, so the counts, the cleaned CSV and the groups JSON all follow. A new run starts again.
+    function splitOff(idx) {
+      const g = LAST_STATE.groups.find(x => x.includes(idx));
+      if (!g || g.length < 2) return;
+      g.splice(g.indexOf(idx), 1);
+      LAST_STATE.groups.push([idx]);
+      render();
+    }
+    function keepInstead(idx) {
+      const g = LAST_STATE.groups.find(x => x.includes(idx));
+      if (!g || g[0] === idx) return;
+      g.splice(g.indexOf(idx), 1); g.unshift(idx);
+      render();
     }
 
     // --- render ---
@@ -621,6 +646,12 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         const heading = document.createElement("h3");
         heading.textContent = `Cluster of ${g.length}`;
         div.appendChild(heading);
+        if (g.length > 1 && g.some(i => isNotice(records[i].title))) {
+          const note = document.createElement("p");
+          note.className = "hint notice-flag";
+          note.textContent = "This cluster holds a correction or retraction notice. A notice is a separate record from the paper: press Not a duplicate if you want to keep both.";
+          div.appendChild(note);
+        }
         g.forEach((idx, pos) => {
           const r = records[idx];
           const rec = document.createElement("div");
@@ -635,6 +666,20 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
           rec.appendChild(title);
           rec.appendChild(meta);
           div.appendChild(rec);
+          if (g.length > 1) {
+            const acts = document.createElement("div");
+            acts.style.cssText = "display:flex;gap:.4rem;margin:.1rem 0 .6rem";
+            const act = (label, fn) => {
+              const b = document.createElement("button");
+              b.type = "button"; b.className = "secondary"; b.textContent = label;
+              b.setAttribute("aria-label", label + ": " + (r.id ? r.id + " " : "") + (r.title || ""));
+              b.addEventListener("click", () => fn(idx));
+              acts.appendChild(b);
+            };
+            act("Not a duplicate", splitOff);
+            if (pos > 0) act("Keep this one", keepInstead);
+            div.appendChild(acts);   // outside .rec, whose dropped state strikes its text through
+          }
         });
         container.appendChild(div);
       }

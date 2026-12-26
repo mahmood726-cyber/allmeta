@@ -131,6 +131,9 @@
         + '<div class="hint">' + r.nReviews + " reviews · " + r.nUnique + " unique studies · " + r.nTotal + " citations · " + r.sharedCount + " studies cited by &gt;1 review</div></div>"
         + '<div class="verdict">' + esc(r.verdict) + "</div>"
         + (r.mostShared.length ? '<p class="hint">Most-shared studies: ' + r.mostShared.map(function (id) { return esc(id) + " (" + r.frequency[id] + ")"; }).join(", ") + "</p>" : "");
+      var alike = window.AlmUmbrellaOverlap.lookAlikes(revs);
+      if (alike.length) host.innerHTML += '<p class="hint" id="look-alikes" style="color:var(--warn)"><strong>Check these ids.</strong> They look like the same study written in different ways, but were counted as different studies, which makes the overlap too low: '
+        + alike.map(function (g) { return g.map(esc).join(" / "); }).join("; ") + ". Write each study the same way in every review.</p>";
       // pairwise matrix
       $("matrix").innerHTML = window.AlmUmbrellaMatrix.render(r);
     }

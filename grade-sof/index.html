@@ -182,6 +182,7 @@
         <button type="button" id="btn-import">Import JSON</button>
         <button type="button" id="btn-example">Load example</button>
         <button type="button" id="btn-reset">Reset</button>
+        <p class="hint" id="example-note" hidden style="color:var(--warn);flex-basis:100%;margin:.4rem 0 0">Illustrative numbers for trying the page. They are not taken from a published review. Do not cite them.</p>
         <input type="file" id="file-import" class="file-input-hidden" accept="application/json,.json" aria-label="File import">
       </div>
     </section>
@@ -798,7 +799,15 @@
       persist();
     }
 
+    // The label stays while any example outcome is on screen (also on the first visit and after a reload), and goes once
+    // the reader's own outcomes have replaced them.
+    function showExampleNote() {
+      const same = (o, e) => ["outcome", "effect", "ciLo", "ciHi"].every(k => o[k] === e[k]);
+      document.getElementById("example-note").hidden = !state.outcomes.some(o => EXAMPLE_STATE.outcomes.some(e => same(o, e)));
+    }
+
     function persist() {
+      showExampleNote();
       try {
         const snapshot = Object.assign({}, readHeader(), { outcomes: state.outcomes });
         localStorage.setItem(LS_KEY, JSON.stringify(snapshot));

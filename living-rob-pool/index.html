@@ -92,6 +92,7 @@
         <span>Bias sizes to compare (multipliers of the RoB map; 1 = the map as it stands)</span>
         <input id="f-scales" type="text" value="0, 0.5, 1, 1.5, 2" aria-label="Bias multipliers">
       </label>
+      <p id="rob-unrated" role="status" aria-live="polite" style="color:var(--warn);font-size:.85rem;margin:.4rem 0"></p>
       <p id="rob-issues" role="status" aria-live="polite" style="color:var(--warn);font-size:.85rem;margin:.4rem 0"></p>
       <button type="button" id="btn-run" class="primary" style="width:100%">Compute snapshot series</button>
       <div class="note">
@@ -364,6 +365,7 @@
       document.getElementById("seq-note").textContent = "";
       document.getElementById("seq-plot").innerHTML = "";
       document.getElementById("rob-issues").textContent = "";
+      document.getElementById("rob-unrated").textContent = "";
       window.__almLastSensitivity = function () { return null; };
       window.__almLastSequential = function () { return null; };
       ["fc-summary", "fc-trials", "fc-note", "fc-p-event"].forEach(function (i) { var e = document.getElementById(i); if (e) e.textContent = ""; });
@@ -382,6 +384,16 @@
         });
       });
       return unk.length ? "RoB rating" + (unk.length > 1 ? "s" : "") + " not in the bias map, counted as no bias: " + unk.join(", ") + ". Known ratings: " + Object.keys(map).join(", ") + "." : "";
+    }
+
+    // Studies pooled at a snapshot without any rating dated on or before it: the pool gives them full weight, which is
+    // the same as rating them low. Name them, and the snapshots, so the reader can add the rating or judge the result.
+    function unratedNote(series) {
+      var hit = series.filter(function (s) { return s.unrated && s.unrated.length && isFinite(s.mu); });
+      if (!hit.length) return "";
+      return "No RoB rating yet, so counted at full weight, as if rated low: " + hit.map(function (s) {
+        return s.date + " (study " + s.unrated.join(", ") + ")";
+      }).join("; ") + ". Studies are numbered in input order.";
     }
 
     function run() {
@@ -431,6 +443,7 @@
       }
       document.querySelector("#series tbody").innerHTML = html;
       document.getElementById("rob-issues").textContent = unknownRobNote(rows);
+      document.getElementById("rob-unrated").textContent = unratedNote(series);
       drawPlot(series);
       renderSensitivity(rows, series);
       renderSequential(series);
