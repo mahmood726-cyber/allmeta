@@ -211,7 +211,7 @@
         else if (!study) why = 'no study label';
         else if (!Number.isFinite(te)) why = 'effect is not a number';
         else if (!semi && commaDecimal(parts)) why = parts.length + ' columns with numbers that may be split at a decimal comma (effect ' + parts[1] +
-          ', SE ' + parts[2] + ', then "' + parts.slice(3).join(', ') + '"); use "." for decimals or separate the fields with ";"';
+          ', SE ' + parts[2] + ', then "' + parts.slice(3).join(', ') + '"); use "." for decimals or separate the fields with ";"' + (Number(parts[2]) > 0 ? '. If SE ' + parts[2] + ' was meant, write it as ' + parts[2] + '.0' : '');
         else if (!Number.isFinite(se) || se <= 0) why = 'SE is not a positive number';
         if (why) { refused.push({ line: i + 1, why: why }); return; }
         if (sp.other)
@@ -716,11 +716,11 @@
     window.__almLoad = function (rows) {
       var val = function (a, b) { var x = a != null && a !== '' ? a : b; return x == null ? '' : String(x).trim(); };
       var lines = [], bad = [];
-      var cells = rows.map(function (r) { return [val(r.study), val(r.effect, r.te), val(r.SE, r.se), val(r.label)]; });
+      var cells = rows.map(function (r) { var f = [val(r.study), val(r.effect, r.te), val(r.SE, r.se), val(r.label)]; if (commaDecimal(f)) f[2] += '.0'; return f; });
       // One separator for the whole file, so that a name such as "Smith, 1, 2, arm A" is read by the tabs the other
-      // rows use. A row with a whole-number SE and a numeric label also needs tabs: with commas it is refused as a
-      // possible decimal comma.
-      var tabs = cells.some(function (f) { return commaDecimal(f) || f.some(function (x) { return /[,;]/.test(x); }); });
+      // rows use. Above, a whole-number SE before a numeric label is written "2.0": with commas "2" is refused as a
+      // possible decimal comma, and tabs would stop the correlated effects panel, which reads comma rows only.
+      var tabs = cells.some(function (f) { return f.some(function (x) { return /[,;]/.test(x); }); });
       var sepFor = function (f) { return tabs && !f.some(function (x) { return /\t/.test(x); }) ? '\t' : ', '; };
       var written = cells.map(function (f) { return f.join(sepFor(f)); });
       var backs = splitRows(written);

@@ -57,7 +57,7 @@
     return lines.map((line,i)=>{
       const {sep,other}=split[i]; let a=split[i].parts;
       if(sep!==',')a=a.map((x,j)=>j===1||j===2?x.replace(',','.'):x);
-      if(sep===','&&a[0]&&DECIMAL.test(a[1])&&commaDecimal(a))throw Error(`Row ${i+1}: ${a.length} columns with numbers that may be split at a decimal comma (effect ${a[1]}, SE ${a[2]}, then "${a.slice(3).join(', ')}"); use "." for decimals or separate the fields with ";"`);
+      if(sep===','&&a[0]&&DECIMAL.test(a[1])&&commaDecimal(a))throw Error(`Row ${i+1}: ${a.length} columns with numbers that may be split at a decimal comma (effect ${a[1]}, SE ${a[2]}, then "${a.slice(3).join(', ')}"); use "." for decimals or separate the fields with ";"${Number(a[2])>0?`. If SE ${a[2]} was meant, write it as ${a[2]}.0`:''}`);
       if(a.length<3||!a[0]||!a[1]||!a[2]||!DECIMAL.test(a[1])||!DECIMAL.test(a[2])||!Number.isFinite(Number(a[1]))||!Number.isFinite(Number(a[2]))||Number(a[2])<=0)throw Error(`Row ${i+1}: need a study label, a finite effect and a positive standard error`);
       if(other)warnings.push(`row ${i+1} read as study "${a[0]}", effect ${a[1]}, SE ${a[2]}; it could also be study "${other[0]}", effect ${other[1]}, SE ${other[2]}; use one separator that is not in the labels`);
       else if(sep===','&&a.length>=4&&/^[-+]?\d+$/.test(a[1])&&DECIMAL.test(a[3]))warnings.push(`row ${i+1} read as effect ${a[1]}, SE ${a[2]}, label "${a.slice(3).join(', ')}"; if a decimal comma was meant, use "." or separate fields with ";"`);

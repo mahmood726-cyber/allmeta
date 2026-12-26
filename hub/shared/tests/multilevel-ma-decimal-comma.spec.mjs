@@ -35,3 +35,21 @@ test('one refused row among good rows is left out and named', async ({ page }) =
   await expect(page.locator('#parse-msg')).toContainText('1 line(s) not used — line 1:');
   expect((await page.evaluate(() => window._almLastMlma())).k).toBe(5);
 });
+
+test('a CSV with whole-number SEs and year labels loads, and the correlated effects panel still reads it', async ({ page }) => {
+  await page.evaluate(() => window.__almLoad([['A', 5, 2, 2020], ['A', 4, 1, 2021], ['B', 3, 2, 2019], ['B', 6, 1, 2022], ['C', 2, 1, 2018]]
+    .map(([study, effect, SE, label]) => ({ study, effect: String(effect), SE: String(SE), label: String(label) }))));
+  await page.locator('#btn-run').click();
+  expect((await page.evaluate(() => window._almLastMlma())).k).toBe(5);
+  await page.getByRole('button', { name: 'Fit correlated effects model' }).click();
+  await expect(page.locator('#alm-che [role=status]')).toContainText('k = 5 effect sizes in 3 studies');
+});
+
+test('the way out that the refusal names for a whole-number SE is read', async ({ page }) => {
+  const rows = se => `A, 5, ${se}, 2020\nA, 4.5, 1.5, a\nB, 3, 1.2, b\nC, 2, 1.1, c`;
+  await fit(page, rows('2'));
+  await expect(page.locator('#parse-msg')).toContainText('If SE 2 was meant, write it as 2.0');
+  expect((await page.evaluate(() => window._almLastMlma())).k).toBe(3);
+  await fit(page, rows('2.0'));
+  expect((await page.evaluate(() => window._almLastMlma())).k).toBe(4);
+});
