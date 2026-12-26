@@ -21,6 +21,8 @@ async function script(page) {
   return readFile(await (await d).path(), 'utf8');
 }
 async function verify(page) {
+  // an answer from an earlier press must not be read as this one's
+  await page.evaluate(() => { document.getElementById('r-check-status').textContent = ''; });
   await page.click('#btn-r-webr');
   await expect(page.locator('#r-check-status')).toContainText(/R says|did not run|printed no/, { timeout: 180_000 });
   return page.locator('#r-check-status').textContent();
@@ -55,4 +57,37 @@ test('R in the browser repeats the panel, says what it left out, and finds a cha
   // a new fit makes the earlier R answer out of date
   await run(page);
   await expect(page.locator('#r-check-status')).toHaveText('Analysis changed; verify again.');
+});
+
+test('a right panel gets MATCH: uniform bound that exp(log()) rounds up, and an SD of mu that exists; a missing mean is found', async ({ page }) => {
+  test.setTimeout(400_000);
+  await open(page);
+  // exp(log(0.05)) > 0.05 in floating point, and the posterior of tau has its mass at that bound
+  await page.selectOption('#bf-prior', 'uniform');
+  await page.fill('#bf-upper', '0.05');
+  await run(page, true);
+  expect(await verify(page)).toMatch(/R says: MATCH (\d+)\/\1$/);
+  // one study, half-Cauchy, normal effect prior: the SD of tau does not exist, the SD of mu does
+  await page.fill('#f-data', 'Only, 0.3, 0.2');
+  await page.selectOption('#bf-prior', 'halfcauchy');
+  await page.click('#bf-run');
+  expect(await verify(page)).toMatch(/R says: MATCH (\d+)\/\1$/);
+  const out = await page.locator('#r-check-out').textContent();
+  expect(out).toMatch(/tau SD does not exist for this prior, as the page says/);
+  expect(out).toMatch(/mu SD .* ok/);
+  // a page that leaves out a mean that exists is wrong
+  await page.evaluate(() => { window.BayesFull.last.mu.mean = null; });
+  expect(await verify(page)).toMatch(/R says: MISMATCH/);
+  expect(await page.locator('#r-check-out').textContent()).toMatch(/mu mean .* DIFFERS/);
+});
+
+test('the R buttons do not empty the optional comparisons panel either', async ({ page }) => {
+  await open(page);
+  await page.locator('#b2-panel summary').click();
+  await page.click('#b2-run');
+  const before = await page.locator('#b2-result').textContent();
+  expect(before.length).toBeGreaterThan(20);
+  expect(before).not.toContain('Inputs changed');
+  await script(page);
+  expect(await page.locator('#b2-result').textContent()).toBe(before);
 });

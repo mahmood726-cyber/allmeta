@@ -99,3 +99,4 @@ outcome. The script runs it on the estimates divided by a power of 2 that brings
 and multiplies the results back. It compares to 0.002 posterior SDs (SDs to 1%, modes to 0.01 SDs) and states what it
 cannot compare: the Bayes factor for tau = 0 with a flat effect prior (bayesmeta gives NA), moments that do not exist,
 modes of a posterior with several modes, and a fit that bayesmeta stops.
+R works out by itself which means and SDs exist, so one that is missing on the page is reported too.
