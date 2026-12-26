@@ -29,7 +29,7 @@ test('every answer combination of every domain: implemented algorithm equals the
 });
 test('overall: every combination of five domain verdicts (low/some/high/not judged = 1,024) follows the stated rule',()=>{
   const L=['low','some','high','ni']; let n=0;
-  for(let i=0;i<1024;i++){ const v=[0,1,2,3,4].map(k=>L[(i>>(2*k))&3]); const want=v.includes('ni')?'ni':v.every(x=>x==='low')?'low':v.includes('high')?'high':'some'; assert.equal(C.overall(v),want); n++; }
+  for(let i=0;i<1024;i++){ const v=[0,1,2,3,4].map(k=>L[(i>>(2*k))&3]); const want=v.includes('high')?'high':v.includes('ni')?'ni':v.includes('some')?'some':'low'; assert.equal(C.overall(v),want); n++; }
   assert.equal(n,1024);
 });
 test('path lists exactly the questions read, in order; unanswered and unreached questions are reported',()=>{
