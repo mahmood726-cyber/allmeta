@@ -183,8 +183,15 @@
       });
       return o;
     }
+    // Additive, not part of metasens's output: the same bound under the common-effect model itself (tau = 0).
+    // metasens shifts the common-effect estimate by the bound computed with the random-effects tau.
+    var i1 = new Array(k), i2 = new Array(k);
+    for (i = 0; i < k; i++) { i1[i] = 1 / p.seTE[i]; i2[i] = 1 / (p.seTE[i] * p.seTE[i]); }
+    var ratio0 = CC.rsum(i1) / CC.rsum(i2);
+    var maxbias0 = ks.map(function (m) { return dir * ((k + m) / k * CC.dnorm(CC.qnorm(k / (k + m))) * ratio0); });
     return { k: k, tau: tau, left: left, left_auto: leftAuto, egger: egger, k_suspect: ks, maxbias: maxbias,
              common: shifted(p.TE_common, p.seTE_common), random: shifted(p.TE_random, p.seTE_random),
+             common_tau0: { maxbias: maxbias0, TE: maxbias0.map(function (b) { return p.TE_common + b; }) },
              level_ma: p.level_ma };
   }
 
@@ -206,6 +213,16 @@
     r.method_tau = method; r.tau2_metagen = pl.tau2; r.settings = st;
     r.rcall = rCall(TE, seTE, method, level, st);
     return r;
+  }
+
+  // What the common-effect table needs said beside it; null when tau is 0 (both bounds are then the same).
+  function commonNote(r) {
+    if (!r || r.refused || !r.common_tau0 || !(r.tau > 0)) return null;
+    var from = r.k_suspect.length > 1 ? 1 : 0, f4 = function (x) { return x.toFixed(4); };
+    return 'As in metasens, the common-effect estimate above is shifted by the same bound as the random-effects one, ' +
+      'computed with tau = ' + f4(r.tau) + '. Under the common-effect model itself (tau = 0) the bound for k.suspect ' +
+      r.k_suspect.slice(from).join(', ') + ' is ' + r.common_tau0.maxbias.slice(from).map(f4).join(', ') +
+      ', giving estimates ' + r.common_tau0.TE.slice(from).map(f4).join(', ') + '.';
   }
 
   function rNum(x) { return String(x); }   // shortest round trip: R reads back the identical double
@@ -252,6 +269,7 @@
       ['orb-common', 'orb-random'].forEach(function (id) { $(id).textContent = ''; });
       $('orb-rcall').textContent = '';
       $('orb-meta').textContent = '';
+      if ($('orb-common-note')) { $('orb-common-note').textContent = ''; $('orb-common-note').hidden = true; }
       csv.disabled = true;
       status.textContent = msg || 'Not calculated for the current input.';
     }
@@ -279,6 +297,8 @@
       _last = r; _sig = signature();
       table('orb-common', r.common, r);
       table('orb-random', r.random, r);
+      var cn = commonNote(r), cnEl = $('orb-common-note');
+      if (cnEl) { cnEl.textContent = cn || ''; cnEl.hidden = !cn; }
       $('orb-meta').textContent = 'k = ' + r.k + '; tau = ' + fmt(r.tau) + (parsed.settings.tau !== undefined ? ' (entered)' :
         ' (metagen, ' + r.method_tau + ')') + '; left = ' + (r.left ? 'TRUE' : 'FALSE') +
         (r.left_auto ? ' (sign of Egger’s bias estimate, ' + fmt(r.egger) + ')' : ' (entered)') +
@@ -306,6 +326,6 @@
     clear();
   }
 
-  return { eggerTolerance: eggerTolerance, parseSettings: parseSettings, pools: pools, bound: bound, fit: fit, rCall: rCall, toCSV: toCSV,
+  return { eggerTolerance: eggerTolerance, parseSettings: parseSettings, pools: pools, bound: bound, fit: fit, rCall: rCall, toCSV: toCSV, commonNote: commonNote,
            CSV_HEAD: CSV_HEAD, mount: mount, invalidateIfChanged: function () { _check(); }, last: function () { return _last; }, NAMES: NAMES };
 });
