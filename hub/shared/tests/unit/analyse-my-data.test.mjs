@@ -29,7 +29,8 @@ test('binary effects equal the shared fragility engine escalc (same convention)'
 test('continuous SMD uses Hedges g with the metafor variance',()=>{
   const t=A.parseTable('study,m1,sd1,n1,m2,sd2,n2\nA,10,2,20,8,2,20\nB,9,3,30,8.5,3,30'), d=A.detect(t), fx=A.toEffects(t,d,{});
   assert.equal(d.type,'continuous');
-  const J=A._hedgesJ(38), g=J*(2/2);  // exact J (metafor cmicalc), not the 1-3/(4m-1) approximation assert.ok(Math.abs(fx.studies[0].yi-g)<1e-12);
+  const J=A._hedgesJ(38), g=J*(2/2);  // exact J (metafor cmicalc), not the 1-3/(4m-1) approximation
+  assert.ok(Math.abs(fx.studies[0].yi-g)<1e-12);
   assert.ok(Math.abs(fx.studies[0].vi-(1/20+1/20+g*g/(2*40)))<1e-12);
 });
 test('continuous SMD matches metafor escalc("SMD") to 1e-9 for tiny arms (exact Hedges J, not the 1-3/(4m-1) approximation)',()=>{
