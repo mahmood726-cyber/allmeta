@@ -151,7 +151,7 @@
     return { x, f: fx, ok, bound: free.includes(2) && Math.abs(x[2]) >= rmax - 1e-9 };
   }
   const bestOf = list => list.reduce((b, c) => !b || (c.ok && !b.ok) || (c.ok === b.ok && c.f < b.f - 1e-9) ? c : b, null);
-  C.maximise = (f, starts, rmax) => bestOf(starts.map(s => newton(f, s, [0, 1, 2], rmax)));
+  C.maximise = (f, starts, rmax, free) => bestOf(starts.map(s => newton(f, s, free || [0, 1, 2], rmax)));
   C.objective = function (D, a) { return x => C.nll(D, a, x[0], x[1], Math.tanh(x[2])); };
 
   // Fit at one selection setting. warm: earlier solution(s) used as extra starting values.
@@ -176,16 +176,16 @@
   C.waldSe = function (f, best) { const idx = best.bound ? [0, 1] : [0, 1, 2], sv = chol(derivs(f, best.x, idx).H); return sv ? Math.sqrt(sv(idx.map(i => i ? 0 : 1))[0]) : NaN; };
   // 95% profile-likelihood limits for theta: 2 [min_{tau, rho} nll(b, .) - min nll] = 3.84.
   // all: also try starts away from the last solution (slower)
-  C.constrained = function (f, b, from, best, all, rmax) {
+  C.constrained = function (f, b, from, best, all, rmax, free) {
     const st = from.concat(all ? [[b, best.x[1], 1.2], [b, best.x[1], -1.2]] : []);
-    return bestOf(st.map(s => newton(f, [b, Math.abs(s[1]) < 0.05 ? 0.3 : s[1], s[2]], [1, 2], rmax)));
+    return bestOf(st.map(s => newton(f, [b, Math.abs(s[1]) < 0.05 ? 0.3 : s[1], s[2]], free || [1, 2], rmax)));
   };
-  C.profile = function (D, f, best) {
+  C.profile = function (D, f, best, free) {
     let better = null;
     const side = dir => {
       let w = [best.x];
       const g = (b, all) => {
-        const m = C.constrained(f, b, w, best, all, D.rmax);
+        const m = C.constrained(f, b, w, best, all, D.rmax, free);
         w = [m.x]; if (m.f < best.f - 1e-6) better = m;
         return { v: 2 * (m.f - best.f) - CRIT, x: m.x };
       };
@@ -201,17 +201,39 @@
       return b1 - v1 * (b1 - b0) / (v1 - g0);
     };
     const lo = side(-1), hi = better ? NaN : side(1);
-    if (better) { const m = newton(f, better.x, [0, 1, 2], D.rmax); if (m.f < best.f - 1e-6) return { better: m }; }
+    if (better) { const m = newton(f, better.x, free ? [0].concat(free) : [0, 1, 2], D.rmax); if (m.f < best.f - 1e-6) return { better: m }; }
     return { lo, hi };
   };
 
   C.verdict = ci => !(ci.lo <= ci.hi) ? 'none' : ci.lo > 0 ? 'above' : ci.hi < 0 ? 'below' : 'includes';
   C.GRID = [0.99, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1];       // section 6 of the paper, with pmax = 0.999
-  // Where the profile interval first stops giving the answer of the row before it; pmin falls between two rows.
-  C.tipping = function (D, r0, r1, pmax) {
-    const v0 = C.verdict(r0.profile); let hi = r0.pmin, lo = r1.pmin, at = r1;
-    while (hi - lo > 0.004) { const m = (hi + lo) / 2, r = C.fit(D, m, pmax, [r0.x, r1.x]); if (r.ok && C.verdict(r.profile) === v0) hi = m; else { lo = m; at = r; } }
-    return at;
+  // Whole analysis as a generator: yields after every fit, so that a page can stay responsive. Returns { base, rows, tips }.
+  // tips[kind]: the first selection setting at which that interval no longer gives the no-selection answer (bisection on pmin).
+  C.steps = function* (rows, opt) {
+    const pmax = opt.pmax, floor = opt.floor;
+    if (!(pmax >= 0.5 && pmax < 1)) throw Error('The publication chance of the largest study must be from 0.5 to below 1, e.g. 0.999');
+    if (!(floor >= 0.01 && floor < pmax)) throw Error('The lowest publication chance of the smallest study must be at least 0.01 and below that of the largest study');
+    const D = C.setup(rows, opt.model), p = D.page, f0 = x => C.nll(D, D.n, x[0], x[1], 0), free = C.maximise(f0, [[p.theta, Math.max(Math.sqrt(p.tau2), 0.3), 0]], D.rmax, [0, 1]);
+    const base = { theta: p.theta, tau: Math.sqrt(p.tau2), wald: { lo: p.ci_lb, hi: p.ci_ub }, profile: C.profile(D, f0, free, [1]) };
+    const grid = C.GRID.filter(v => v < pmax && v > floor + 1e-9).concat(floor), out = [];
+    yield { done: 0, of: grid.length };
+    let warm = [];
+    for (const v of grid) { const r = C.fit(D, v, pmax, warm); if (r.ok) warm = [r.x]; out.push(r); yield { done: out.length, of: grid.length }; }
+    const tips = {};
+    for (const kind of ['profile', 'wald']) {
+      const v0 = C.verdict(base[kind]); let prev = null, tip = null;
+      for (const r of out) {
+        if (!r.ok || C.verdict(r[kind]) === 'none') { prev = null; continue; }
+        if (C.verdict(r[kind]) === v0) { prev = r; continue; }
+        let hi = prev ? prev.pmin : pmax, lo = r.pmin; tip = r;
+        while (hi - lo > 0.01) { const m = (hi + lo) / 2, q = C.fit(D, m, pmax, [r.x]); yield { done: out.length, of: grid.length };
+          if (q.ok && C.verdict(q[kind]) !== v0 && C.verdict(q[kind]) !== 'none') { lo = m; tip = q; } else hi = m; }
+        break;
+      }
+      tips[kind] = { from: v0, to: tip && C.verdict(tip[kind]), at: tip };
+    }
+    return { model: opt.model, pmax, floor, base, rows: out, tips, k: D.k, N: D.N, nmin: Math.min(...D.n), nmax: Math.max(...D.n), rhoMax: C.RHO_MAX[opt.model], dropped: p.dropped00_labels.slice() };
   };
+  C.analyse = function (rows, opt) { const g = C.steps(rows, Object.assign({ model: 'HN', pmax: 0.999, floor: 0.1 }, opt)); let s; do s = g.next(); while (!s.done); return s.value; };
   if (node) module.exports = C; else root.AlmRareCopasHeckman = C;
 })(typeof window !== 'undefined' ? window : globalThis);
