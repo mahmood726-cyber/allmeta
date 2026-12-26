@@ -406,9 +406,11 @@
       // tests
       var rows = [];
       if (r.qtest) {
-        rows.push(["Q test of heterogeneity (all coefficients)", "Q = " + fmt(r.qtest.Q[0], 3) + ", df = " + r.qtest.df[0] + ", " + ptxt(r.qtest.p[0])]);
-        rows.push(["I² (from Q)", fmt(r.I2, 1) + "%"]);
-        for (var j = 1; j < r.qtest.Q.length; j++) rows.push(["Q for " + esc(r.names[j - 1]) + " (dosresmeta df = studies − terms)", "Q = " + fmt(r.qtest.Q[j], 3) + ", df = " + r.qtest.df[j] + ", " + ptxt(r.qtest.p[j])]);
+        // A test on 0 degrees of freedom has no p-value (R prints 0 for pchisq(Q, 0, lower.tail = FALSE)).
+        var qp = function (i) { return r.qtest.df[i] < 1 ? "not testable (0 degrees of freedom)" : ptxt(r.qtest.p[i]); };
+        rows.push(["Q test of heterogeneity (all coefficients)", "Q = " + fmt(r.qtest.Q[0], 3) + ", df = " + r.qtest.df[0] + ", " + qp(0)]);
+        rows.push(["I² (from Q)", r.I2 == null ? "not defined (0 degrees of freedom)" : fmt(r.I2, 1) + "%"]);
+        for (var j = 1; j < r.qtest.Q.length; j++) rows.push(["Q for " + esc(r.names[j - 1]) + " (dosresmeta df = studies − terms)", "Q = " + fmt(r.qtest.Q[j], 3) + ", df = " + r.qtest.df[j] + ", " + qp(j)]);
       } else rows.push(["Q test of heterogeneity", "not defined for the one-stage approach (as in dosresmeta)"]);
       if (r.Psi) {
         if (r.Psi.length === 1) rows.push(["Between-study variance τ²", sig(r.Psi[0][0], 4) + " (τ = " + sig(Math.sqrt(r.Psi[0][0]), 4) + ")"]);

@@ -810,6 +810,15 @@
         }
       });
       if (useMod && S.some(function (s) { return !isFinite(s.mod); })) throw new DRError("every study needs a numeric covariate value for meta-regression");
+      if (useMod) {
+        // A covariate with one value in every study is the intercept again (R stops in chol() with "the leading minor of
+        // order 2 is not positive"; here the REML constant then failed with a TypeError).
+        if (S.every(function (s) { return s.mod === S[0].mod; })) throw new DRError("meta-regression needs a covariate that differs between studies; every study has the value " + S[0].mod + ". Untick meta-regression or give the covariate of each study.");
+        // Two studies and a covariate: the covariate reproduces both studies' coefficients exactly, so nothing is left to
+        // estimate the between-study variance from. mixmeta's REML then returns its starting value (0.001 on the diagonal,
+        // "converged") and the standard errors follow from that number; method of moments returns sqrt(machine epsilon).
+        if (method !== "fixed" && S.length < 3) throw new DRError("meta-regression with random effects needs at least 3 studies (" + S.length + " usable): with 2 studies the covariate fits the study coefficients exactly, so the between-study variance cannot be estimated (" + (method === "reml" ? "R dosresmeta prints its starting value 0.001 here" : method === "ml" ? "maximum likelihood gives 0 here whatever the data, which is the fixed-effect fit" : "R dosresmeta prints 1.5e-8 here, which is rounding error") + "). Use the fixed-effect method, or fit without the covariate.");
+      }
       out.k = S.length; out.nobs = S.reduce(function (a, s) { return a + s.nr.length; }, 0);
       out.studies = S.map(function (s) { return { id: s.id, type: s.type, refDose: s.refDose, nNonRef: s.nr.length, mod: s.mod }; });
       var res;
@@ -871,6 +880,9 @@
     } else {
       ctx.reml = method === "reml";
       var U0 = cholU(sumCross(ctx.X));
+      // A covariate that differs between studies only in its last digits (1e8 and 1e8 + 0.001) passes the "one value in
+      // every study" check but X'X is still singular in floating point; this was a TypeError in sumLogDiag(null).
+      if (!U0) throw new DRError("the meta-regression design is singular to rounding: the covariate barely differs between studies relative to its size. Subtract its mean from every value (centre it), or untick meta-regression.");
       ctx.const = ctx.reml ? -0.5 * (nall - ctx.X[0][0].length) * LOG2PI + sumLogDiag(U0) : -0.5 * nall * LOG2PI;
       Psi = mz(q, q); for (var i = 0; i < q; i++) Psi[i][i] = 0.001;
       for (var it = 0; it < 10; it++) {
@@ -894,7 +906,8 @@
       }
     }
     Q.p = Q.Q.map(function (v, i) { return pchisqUpper(v, Q.df[i]); });
-    var I2 = Qall > 0 ? Math.max(0, (Qall - dfAll) / Qall) * 100 : 0;
+    // No residual degrees of freedom (fixed-effect meta-regression of 2 studies): Q is 0 but for rounding and I² is not defined.
+    var I2 = dfAll < 1 ? null : (Qall > 0 ? Math.max(0, (Qall - dfAll) / Qall) * 100 : 0);
     var npar = q * pm + (Psi ? q * (q + 1) / 2 : 0);
     return { coef: coef, vcov: vcov, Psi: Psi, logLik: logLik, aic: logLik == null ? null : -2 * logLik + 2 * npar, converged: converged, niter: niter,
       qtest: Q, I2: I2, perStudy: per, grad: polGrad == null ? null : polGrad };
