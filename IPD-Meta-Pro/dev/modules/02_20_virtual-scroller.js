@@ -874,9 +874,10 @@ function runCureModel() {
 
             '<div class="card"><p><strong>Cure Fraction:</strong> ' + (result.cureFraction * 100).toFixed(1) + '%</p>' +
 
-            '<p><strong>95% CI:</strong> ' + (result.cureCI[0] * 100).toFixed(1) + '% to ' + (result.cureCI[1] * 100).toFixed(1) + '%</p>' +
-
-            '<p><strong>Model Converged:</strong> ' + (result.converged ? 'Yes' : 'No') + '</p>' +
+            '<p><strong>' + Number(((APP.config.confLevel || 0.95) * 100).toFixed(1)) + '% CI (likelihood ratio):</strong> ' + (result.cureCI[0] * 100).toFixed(1) + '% to ' + (result.cureCI[1] * 100).toFixed(1) + '%</p>' +
+            '<p><strong>P-value against no cure:</strong> ' + (result.cureP < 0.0001 ? '&lt;0.0001' : result.cureP.toFixed(4)) + '</p>' +
+            '<p>' + result.interpretation + '.</p>' +
+            '<p style="font-size:0.85rem">All patients of all trials and both arms are taken together, and survival in the uncured is taken as exponential. If the hazard falls over time for another reason, or differs between trials, this model reports it as cure.</p>' +
 
             '</div></div>';
 
