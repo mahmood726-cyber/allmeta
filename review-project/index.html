@@ -573,12 +573,20 @@
         var pl = readPooled(); var pooled = pl.length ? pl[pl.length - 1] : null;
         var studies2 = readStudies();
         if (!pooled && !studies2.length) return "";
-        // scale comes from the canonical pooled result if present, else linear.
-        var scale = pooled && pooled.scale ? pooled.scale : "linear";
+        // The studies' own measure tag decides the scale: the last pooled result can be from an earlier
+        // analysis. Untagged studies fall back to the pooled result, else linear.
+        var mc = MaStudies.measureConsistency(studies2);
+        if (mc.mixed) {
+          return wrapPrev("Pooled result — not shown", "<div class='dropped-warn'>&#9888; The studies carry different effect measures ("
+            + esc(mc.measures.join(", ")) + "). They cannot be pooled together. Leave out the studies on the other measures in Extract, send again, then refresh.</div>");
+        }
+        var tag = mc.measures[0] || "";
+        var scale = studyScale(mc, pooled);
+        var otherPool = pooled && tag && ((pooled.scale && pooled.scale !== scale) || (pooled.measure && String(pooled.measure).toUpperCase() !== tag.toUpperCase()));
         var live = livePool(studies2, scale);   // re-pool the bus live under synthOpts
         var liveBlock;
         if (live) {
-          var meas = (pooled && pooled.measure) ? pooled.measure : (live.ratio ? "ratio" : "effect");
+          var meas = tag ? tag : (pooled && pooled.measure) ? pooled.measure : (live.ratio ? "ratio" : "effect");
           liveBlock = "<div class='result-card'><span class='big'>" + fnum(live.pointEstimate)
               + "</span><span class='ci'>95% CI " + fnum(live.ciLo) + " to " + fnum(live.ciHi) + "</span>"
               + "<span class='meta'>" + esc(meas) + " · " + esc(methodLabel(live.method, live.knha)) + " · k=" + live.k + "</span></div>"
@@ -595,7 +603,8 @@
         }
         var xref = pooled
           ? "<div class='synth-xref'>Canonical bus (ma-pooled-v1): " + esc(pooled.measure || "effect") + " " + fnum(pooled.pointEstimate)
-              + " [" + fnum(pooled.ciLo) + ", " + fnum(pooled.ciHi) + "]" + (pooled.model ? " &middot; " + esc(pooled.model) : "") + " &middot; k=" + pooled.k + "</div>"
+              + " [" + fnum(pooled.ciLo) + ", " + fnum(pooled.ciHi) + "]" + (pooled.model ? " &middot; " + esc(pooled.model) : "") + " &middot; k=" + pooled.k
+              + (otherPool ? " &mdash; <b>not the same measure as these studies (" + esc(tag) + ")</b>; pool them again to replace it" : "") + "</div>"
           : "<div class='synth-xref'>No canonical pooled result on the bus yet &mdash; the live recompute above is exploratory.</div>";
         return wrapPrev("Pooled result — live recompute (JASP-style)", synthControls() + droppedWarn(studies2, live) + liveBlock + xref + experimentalCard(studies2, scale) + multiverseCard(studies2, scale) + benchmarkCard(studies2, scale) + hksjFloorCard(studies2, scale) + reproFloorCard(studies2, scale) + fragilityCard(studies2, scale) + biasCard(studies2));
       }
@@ -632,6 +641,12 @@
     // Re-pool the studies bus under synthOpts. Returns natural-scale point/CI/PI
     // (back-transformed when the canonical result is on a ratio scale) plus the
     // heterogeneity stats, or null when fewer than 2 poolable studies are present.
+    // Scale of the studies on the bus: their own measure tag, else that of the last pooled result, else linear.
+    function studyScale(mc, pooled) {
+      if (mc.mixed) return "linear";
+      if (mc.measures[0]) return /^(OR|RR|HR|IRR|ROM)$/i.test(mc.measures[0]) ? "ratio" : "linear";
+      return pooled && pooled.scale ? pooled.scale : "linear";
+    }
     function livePool(studies, scale) {
       if (!(window.AlmMaCore && AlmMaCore.pool)) return null;
       var yi = [], vi = [];
@@ -1056,7 +1071,7 @@
       if (!studies.length) { wrap.style.display = "none"; svg.innerHTML = ""; return; }
       wrap.style.display = "";
       var pl = readPooled(); var pooled = pl.length ? pl[pl.length - 1] : null;
-      var ratio = !!(pooled && pooled.scale === "ratio");
+      var ratio = studyScale(MaStudies.measureConsistency(studies), pooled) === "ratio";
       var W = 600, H = 320, L = 48, R = 16, T = 14, B = 40;
       var xs = studies.map(function (s) { return ratio ? Math.exp(s.est) : s.est; });
       var prec = studies.map(function (s) { return 1 / s.se; });
