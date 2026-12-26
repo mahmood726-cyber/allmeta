@@ -17,7 +17,7 @@
     search: { databases: "ClinicalTrials.gov, PubMed, and OpenAlex", searchDate: "" },
     analysis: {
       effectMeasure: "", effectScale: "", model: "Random-effects", kStudies: "", totalParticipants: "",
-      effectEstimate: "", ciLower: "", ciUpper: "", confLevel: "95", i2: "", tau2: "",
+      effectEstimate: "", ciLower: "", ciUpper: "", confLevel: "95", i2: "", tau2: "", tau2Method: "",
       predictionInterval: "", certainty: ""
     },
     figures: {
@@ -93,7 +93,8 @@
         // ourselves — otherwise a negative MD prints as an impossible "RR -2.40".
         var isCont = !!(r.isContinuous || r.continuous || r.measureType === "MD" || r.measureType === "SMD");
         var label = (RM.emLabel ? RM.emLabel("short") : "") || "";
-        if (isCont) label = (r.measureType === "SMD") ? "standardised mean difference" : "mean difference";
+        if (isCont) label = r.measureType === "SMD" ? "standardised mean difference" : r.measureType === "MD" || !r.scale ? "mean difference"
+          : r.effectMeasure || "effect"; // a linear scale can also be a risk difference, or have no name
         a.effectMeasure = label || a.effectMeasure || "effect";
 
         // The pooled-result bus names the scale ("ratio" => null value 1) even when producers send no measure.
@@ -113,6 +114,7 @@
 
         // τ²: render whenever finite, including a genuine 0 (homogeneity ≠ missing).
         if (typeof r.tau2 === "number" && isFinite(r.tau2)) a.tau2 = r.tau2.toFixed(3);
+        a.tau2Method = r.tau2Method || "";
 
         if (r.piLCI && r.piUCI && r.piLCI !== "--" && r.piUCI !== "--") a.predictionInterval = round2(r.piLCI) + " to " + round2(r.piUCI);
         else if (r.k != null && Number(r.k) < 3) a.predictionInterval = ""; // not estimable; render notes why
@@ -431,6 +433,11 @@
     };
   }
 
+  // Names the estimator only when it is known: the pooled result that the pages send does not say which one was used.
+  function tauMethod() {
+    return PS.state.analysis.tau2Method === "REML" ? "by restricted maximum likelihood (REML)" : "with [the estimator chosen on the analysis page]";
+  }
+
   // Returns an array of {label?, text} paragraphs for the Methods auto-prose.
   function methodsProse() {
     var c = ctx(), len = PS.state.style.methodsLength, j = PS.state.style.journal, W = we(j);
@@ -441,7 +448,7 @@
     if (len !== "concise") search += W ? " Two review authors independently screened records and extracted data, resolving disagreements by discussion." : " Records were screened against predefined eligibility criteria, with study selection and data extraction performed in duplicate.";
     if (len === "detailed") search += " Reporting followed the PRISMA 2020 guidance, and the review methods were specified before data collection.";
     var synth = "Treatment effects were summarized using the " + c.measure + ", and a " + c.model + " meta-analysis was performed; heterogeneity was quantified with I² and τ². Risk of bias was assessed using " + c.rob + ", and certainty of evidence using GRADE.";
-    if (len !== "concise") synth += " Between-study variance (τ²) was estimated using a random-effects (DerSimonian–Laird) model, and a prediction interval was calculated when at least three studies contributed.";
+    if (len !== "concise") synth += " Between-study variance (τ²) was estimated " + tauMethod() + ", and a prediction interval was calculated when at least three studies contributed.";
     if (len === "detailed") synth += " Prespecified sensitivity analyses (such as leave-one-out and fixed-effect re-analysis) and small-study-effect checks (a funnel plot, with Egger's test where at least 10 studies contributed) may be reported. Analyses were performed in the RapidMeta browser engine (validated against R's metafor). <em class=\"confirm-note no-clean-pdf\">(These statistical details follow common defaults — please confirm they match the settings you actually used, and delete any analysis you did not run.)</em>";
     if (j === "jama") { // structured subheadings
       paras.push({ label: "Data Sources", text: search });
@@ -600,7 +607,7 @@
       if (!getNested(PS.state, "studentText.methodsAutoPara2")) {
         var p2 = "Treatment effects were summarised using the " + measure +
                  ", and a " + model + " meta-analysis was performed. " +
-                 "Between-study variance (τ²) was estimated with the DerSimonian–Laird method. " +
+                 "Between-study variance (τ²) was estimated " + tauMethod() + ". " +
                  "Heterogeneity was quantified with I² (the proportion of total variation attributable to true between-study differences) and τ².";
         if (len !== "concise") {
           p2 += " A 95% prediction interval was reported when at least three studies contributed, reflecting the range within which the true effect would be expected in a future study." +
@@ -1143,6 +1150,8 @@
     if (reset) { var a = document.querySelector('.fig-x[data-figid="' + figId + '"][data-b="min"]'), b = document.querySelector('.fig-x[data-figid="' + figId + '"][data-b="max"]'); if (a) a.value = ""; if (b) b.value = ""; }
   };
 
+  // Drawn on a linear axis with the null line at 0. An added "SMD" was once saved as a ratio, so the name is read, not only the flag.
+  function isDifference(measure) { return /difference|^(MD|SMD|RD)$/i.test(String(measure || "").trim()); }
   /* ---------------- outcomes (write on more than the primary) ---------------- */
   // Build a results-like object for a stored outcome so the figure renderer + auto
   // sentence can treat primary and secondary outcomes uniformly.
@@ -1151,7 +1160,7 @@
       or: oc.est, lci: oc.lci, uci: oc.uci, i2: oc.i2, k: oc.k, n: oc.n,
       piLCI: (oc.piLo != null && oc.piLo !== "") ? oc.piLo : "--",
       piUCI: (oc.piHi != null && oc.piHi !== "") ? oc.piHi : "--",
-      confLevel: 95, isContinuous: !!oc.isContinuous, effectMeasure: oc.measure || "effect",
+      confLevel: 95, isContinuous: !!oc.isContinuous || isDifference(oc.measure), effectMeasure: oc.measure || "effect",
       plotData: oc.plotData || []
     };
   }
@@ -1191,7 +1200,7 @@
     var measure = val("ocf-measure") || "effect";
     var oc = {
       id: nextOcId(), label: label, measure: measure,
-      isContinuous: /mean difference/i.test(measure),
+      isContinuous: isDifference(measure),
       est: val("ocf-est"), lci: val("ocf-lci"), uci: val("ocf-uci"),
       i2: val("ocf-i2"), k: val("ocf-k"), n: "", piLo: val("ocf-pilo"), piHi: val("ocf-pihi"),
       plotData: []
