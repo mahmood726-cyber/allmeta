@@ -91,8 +91,8 @@ function finiteTree(value, path = 'result') {
 async function cleared(h) {
   assert.equal(h.result(), null, 'unsafe or stale fit must not be published');
   for (const id of ['comp-body', 'int-body', 'forest']) assert.equal(h.elements.get(id).innerHTML, '', id);
-  assert.deepEqual(JSON.parse(await h.export('json')), {});
-  assert.equal(await h.export('csv'), 'key,value');
+  assert.deepEqual(JSON.parse(await h.export('json')), null);
+  assert.equal(await h.export('csv'), 'key,value\r\nstatus,"No results yet — run the analysis first, then export."');
   assert.doesNotMatch(await h.export('md'), /components|combinations|tau2|NaN|Infinity/);
   for (const action of ['report-md', 'report-txt']) {
     const report = await h.export(action);

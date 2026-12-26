@@ -225,6 +225,8 @@
       }
       if (i2 < 0) return "I² must not be negative.";
       if (d2 < 0) return "D² must not be negative.";
+      if (i2 > 1) return "I² must be at most 100 (%).";
+      if (d2 > 1) return "D² must be at most 100 (%).";
       return "";
     }
     // No number, curve or export of an earlier analysis may stay beside inputs it was not computed from.

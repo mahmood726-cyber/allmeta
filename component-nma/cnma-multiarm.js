@@ -344,6 +344,8 @@
       I2: i2 ? i2.I2 : null, lower_I2: i2 ? i2.lower : null, upper_I2: i2 ? i2.upper : null,
       Q_standard: Qs, df_Q_standard: dfs, pval_Q_standard: dfs ? S.chisqUpper(Qs, dfs) : null,
       Q_diff: Qd, df_Q_diff: dfd, pval_Q_diff: dfd ? (Qd <= 0 ? 1 : S.chisqUpper(Qd, dfd)) : null,
+      // what the estimates were computed from; read by cnma-contributions.js
+      design: { X, rows: rows.map((r) => ({ study: r.st.id, te: r.te })), weights: { common: wC, random: wR }, cov: { common: common.cov, random: random.cov } },
       network: { k, m, n, d, c: p, s }, warnings, multiarm: sts.filter((st) => st.k > 2).map((st) => st.id),
     };
   }
@@ -358,7 +360,7 @@
 
   function csv(res) {
     const f = (x) => (x === null || x === undefined || !Number.isFinite(x) ? 'NA' : String(x));
-    const q = (s) => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
+    const q = (s) => { s = String(s); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const lines = ['model,type,name,estimate,se,lower,upper,z,p'];
     for (const model of ['common', 'random']) for (const type of ['components', 'combinations']) {
       for (const r of res[model][type]) lines.push([model, type.slice(0, -1), q(r.name), f(r.est), f(r.se), f(r.lower), f(r.upper), f(r.z), f(r.p)].join(','));
