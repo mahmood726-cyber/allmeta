@@ -83,6 +83,8 @@
   <script src="../shared/rve-eigen.js"></script>
   <script src="../shared/rve.js"></script>
   <script src="../shared/rve-extras.js"></script>
+<script src="cwb.js"></script>
+<script src="cwb-ui.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
@@ -346,12 +348,18 @@
       </div>
     </section>
 
+    <section class="panel" id="cwb-panel" data-alm-noautosave aria-labelledby="cwb-h">
+      <h2 id="cwb-h">Cluster wild bootstrap test</h2>
+      <p class="help">An alternative to the CR2 tests above for few clusters, most useful for testing several coefficients together, where the standard small-sample test (HTZ) can lack power. It flips the sign of each cluster's residuals under the null model and refits. With up to 14 clusters every sign pattern is used, so the p-value is exact for the procedure and needs no seed; R's <code>wildmeta</code> draws patterns at random. Testing one coefficient also gives a 95% interval. The results above do not change. Method: <a href="https://doi.org/10.1002/jrsm.1554">Joshi, Pustejovsky and Beretvas 2022</a>.</p>
+      <div id="cwb-body"></div>
+    </section>
+
     <div id="alm-flow-mount" aria-live="polite"></div>
   </main>
   <footer>
     <p>Engine: <code>shared/rve.js</code>: Hedges-Tipton-Johnson 2010 correlated-effects (CORR) working model; τ² from the CORR method-of-moments estimator; <strong>CR2 bias-reduced</strong> cluster-robust standard errors (Tipton 2015; Pustejovsky and Tipton 2018) and per-coefficient <strong>Satterthwaite degrees of freedom</strong>; Student-t confidence intervals and p-values. Reference implementation: <code>robumeta::robu(modelweights = "CORR", small = TRUE)</code>, cross-checked with <code>clubSandwich::coef_test(vcov = "CR2", test = "Satterthwaite")</code>. Designs with no more clusters than coefficients, or with collinear predictors, are refused.</p>
     <p>Conditioning: each fit reports κ₂(XᵀWX), the condition number of the weighted cross-product matrix at the fitted weights. When κ exceeds 9.0×10⁶ (κ·u &gt; 10⁻⁹, u = 2⁻⁵³), κ·u, a heuristic indicator of rounding error rather than a certified bound, exceeds 10⁻⁹, so agreement with R to the ninth significant digit may be lost, and the app offers to centre the predictors. robumeta itself gives no such warning. The hierarchical (HIER) working model (between-cluster τ² and within-cluster ω² by robumeta's method-of-moments estimators, weights 1/(v + τ² + ω²), CR2 and Satterthwaite df) reproduces <code>robumeta::robu(modelweights = "HIER", small = TRUE)</code> to 6×10⁻¹⁴ on 43 archived cases, including robumeta's own <code>hierdat</code> example (<code>hub/shared/tests/unit/rve-hier-r-validation.R</code>).</p>
-    <p>HIER numerical limitation: inference is refused if any CR2 adjustment eigenvalue is below the absolute 10⁻¹⁰ cutoff, or if Satterthwaite degrees of freedom cannot be computed. Small sampling variances can trigger this cutoff because the adjustment matrix scales with squared variances. This conservative refusal also covers partially truncated adjustments and singular adjustment blocks; it does not imply that the statistical model is unidentifiable. No fallback degrees of freedom, confidence intervals or p-values are reported.</p>
+    <p>HIER and units: the result does not depend on the unit of the effect size. The CR2 adjustment drops only eigenvalues below 10⁻¹² of the largest in each cluster's block. robumeta 2.1 uses a fixed 10⁻¹⁰ there, so for effects with total variances around 10⁻⁵ or less (standard errors near 0.003 or below) its HIER standard errors are too small, down to exactly 0, while this page returns the same answer as for the data in larger units; at ordinary scales the two agree. Inference is refused if a block has no positive direction or the Satterthwaite degrees of freedom cannot be computed; no fallback degrees of freedom, confidence intervals or p-values are reported.</p>
   </footer>
 
   <script>
@@ -396,6 +404,7 @@
       $("rho-sens").hidden = true; $("rho-sens").innerHTML = "";
       if (!keepTip) { $("rho-tip").hidden = true; $("rho-tip").innerHTML = ""; lastTip = null; }
       setExportsEnabled(false);
+      if (window.AlmRveCwbUI) AlmRveCwbUI.invalidate();
     }
 
     function showError(msg) {
@@ -507,6 +516,7 @@
       var frozen = lastResult;
       window.__almLastRVE = function () { return frozen; };
       setExportsEnabled(true);
+      if (window.AlmRveCwbUI) AlmRveCwbUI.invalidate();
       if (model === "CORR") { $("rho-slider").value = String(rho); $("rho-slider-out").textContent = rho.toFixed(2); }
     }
 
@@ -620,6 +630,7 @@
       $(id).addEventListener("input", function () { if (window.__almLastRVE) $("stale-note").hidden = false; });
       $(id).addEventListener("change", function () { if (window.__almLastRVE) $("stale-note").hidden = false; });
     });
+    if (window.AlmRveCwbUI) AlmRveCwbUI.mount(function () { return lastState; });
     window.__almRveRun = function () { whenEigenReady(run); };
     whenEigenReady(run);
   })();

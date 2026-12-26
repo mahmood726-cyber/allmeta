@@ -1,0 +1,182 @@
+{
+ "app": "multiplicative-nma",
+ "file": "multiplicative-nma-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "ac1c0dd3b7a85de32e3e9e5e9e64aca8816c86e0937310096955a0ca0a5978dd",
+ "seconds": 6,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "contrasts n",
+   "page": 5,
+   "r": 5,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  },
+  {
+   "label": "basic parameters p",
+   "page": 2,
+   "r": 2,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  },
+  {
+   "label": "Q",
+   "page": 0.57835183776,
+   "r": 0.57835183776,
+   "diff": 1.110223025e-16,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "df",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  },
+  {
+   "label": "phi = Q/df",
+   "page": 0.19278394592,
+   "r": 0.19278394592,
+   "diff": 2.775557562e-17,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "I^2 (fraction)",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "B vs A estimate",
+   "page": 0.51253263243,
+   "r": 0.51253263243,
+   "diff": 3.330669074e-16,
+   "tol": 5.125326324e-10,
+   "pass": true
+  },
+  {
+   "label": "B SE (fixed)",
+   "page": 0.14699218383,
+   "r": 0.14699218383,
+   "diff": 2.775557562e-17,
+   "tol": 2.5e-10,
+   "pass": true
+  },
+  {
+   "label": "B SE (mult.)",
+   "page": 0.06454010606,
+   "r": 0.06454010606,
+   "diff": 2.775557562e-17,
+   "tol": 2.5e-10,
+   "pass": true
+  },
+  {
+   "label": "B CI lower",
+   "page": 0.30713721035,
+   "r": 0.30713721035,
+   "diff": 3.663735981e-15,
+   "tol": 3.071372103e-10,
+   "pass": true
+  },
+  {
+   "label": "B CI upper",
+   "page": 0.71792805451,
+   "r": 0.71792805451,
+   "diff": 2.997602166e-15,
+   "tol": 7.179280545e-10,
+   "pass": true
+  },
+  {
+   "label": "C vs A estimate",
+   "page": 0.78292412833,
+   "r": 0.78292412833,
+   "diff": 3.330669074e-16,
+   "tol": 7.829241283e-10,
+   "pass": true
+  },
+  {
+   "label": "C SE (fixed)",
+   "page": 0.14866565686,
+   "r": 0.14866565686,
+   "diff": 2.775557562e-17,
+   "tol": 2.5e-10,
+   "pass": true
+  },
+  {
+   "label": "C SE (mult.)",
+   "page": 0.06527488069,
+   "r": 0.06527488069,
+   "diff": 1.387778781e-17,
+   "tol": 2.5e-10,
+   "pass": true
+  },
+  {
+   "label": "C CI lower",
+   "page": 0.57519032547,
+   "r": 0.57519032547,
+   "diff": 3.774758284e-15,
+   "tol": 5.751903255e-10,
+   "pass": true
+  },
+  {
+   "label": "C CI upper",
+   "page": 0.9906579312,
+   "r": 0.9906579312,
+   "diff": 3.108624469e-15,
+   "tol": 9.906579312e-10,
+   "pass": true
+  },
+  {
+   "label": "additive PM tau^2",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": 6.25e-8,
+   "pass": true
+  },
+  {
+   "label": "AIC additive",
+   "page": 1.79414019716,
+   "r": 1.79414019716,
+   "diff": 8.881784197e-16,
+   "tol": 0.000001,
+   "pass": true
+  },
+  {
+   "label": "AIC multiplicative",
+   "page": -4.56926560107,
+   "r": -4.56926560107,
+   "diff": 3.552713679e-15,
+   "tol": 0.000001,
+   "pass": true
+  },
+  {
+   "label": "Delta AIC (additive - multiplicative)",
+   "page": 6.36340579823,
+   "r": 6.36340579823,
+   "diff": 2.664535259e-15,
+   "tol": 0.000001,
+   "pass": true
+  },
+  {
+   "label": "verdict (1 mult, 0 comparable, -1 additive)",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  }
+ ],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt) \r\nnetmeta 3.7.0 (the pack validates against 3.7-0)\r\nnetmeta common effect: Q = 0.578352 on 3 df, phi = 0.192784\r\nPM tau^2 = 0.000000, AICadd = 1.7941, AICmult = -4.5693\r\n                                    quantity           page              R             tol        abs_diff   ok\r\n                                 contrasts n  5.00000000000  5.00000000000 0.000000000e+00 0.000000000e+00 TRUE\r\n                          basic parameters p  2.00000000000  2.00000000000 0.000000000e+00 0.000000000e+00 TRUE\r\n                                           Q  0.57835183776  0.57835183776 1.000000000e-09 1.110223025e-16 TRUE\r\n                                          df  3.00000000000  3.00000000000 0.000000000e+00 0.000000000e+00 TRUE\r\n                                  phi = Q/df  0.19278394592  0.19278394592 1.000000000e-09 2.775557562e-17 TRUE\r\n                              I^2 (fraction)  0.00000000000  0.00000000000 1.000000000e-09 0.000000000e+00 TRUE\r\n                             B vs A estimate  0.51253263243  0.51253263243 5.125326324e-10 3.330669074e-16 TRUE\r\n                                B SE (fixed)  0.14699218383  0.14699218383 2.500000000e-10 2.775557562e-17 TRUE\r\n                                B SE (mult.)  0.06454010606  0.06454010606 2.500000000e-10 2.775557562e-17 TRUE\r\n                                  B CI lower  0.30713721035  0.30713721035 3.071372103e-10 3.663735981e-15 TRUE\r\n                                  B CI upper  0.71792805451  0.71792805451 7.179280545e-10 2.997602166e-15 TRUE\r\n                             C vs A estimate  0.78292412833  0.78292412833 7.829241283e-10 3.330669074e-16 TRUE\r\n                                C SE (fixed)  0.14866565686  0.14866565686 2.500000000e-10 2.775557562e-17 TRUE\r\n                                C SE (mult.)  0.06527488069  0.06527488069 2.500000000e-10 1.387778781e-17 TRUE\r\n                                  C CI lower  0.57519032547  0.57519032547 5.751903255e-10 3.774758284e-15 TRUE\r\n                                  C CI upper  0.99065793120  0.99065793120 9.906579312e-10 3.108624469e-15 TRUE\r\n                           additive PM tau^2  0.00000000000  0.00000000000 6.250000000e-08 0.000000000e+00 TRUE\r\n                                AIC additive  1.79414019716  1.79414019716 1.000000000e-06 8.881784197e-16 TRUE\r\n                          AIC multiplicative -4.56926560107 -4.56926560107 1.000000000e-06 3.552713679e-15 TRUE\r\n       Delta AIC (additive - multiplicative)  6.36340579823  6.36340579823 1.000000000e-06 2.664535259e-15 TRUE\r\n verdict (1 mult, 0 comparable, -1 additive)  1.00000000000  1.00000000000 0.000000000e+00 0.000000000e+00 TRUE\r\nMATCH 21/21\r\n",
+ "stderr": "Warning: package 'netmeta' was built under R version 4.6.1\r\nWarning: package 'meta' was built under R version 4.6.1\r\nWarning: package 'metabook' was built under R version 4.6.1\r\n"
+}
