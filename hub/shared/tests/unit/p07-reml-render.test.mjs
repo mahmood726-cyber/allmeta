@@ -112,7 +112,8 @@ function renderedTable(values) {
   const summary = {innerHTML: ''};
   vm.runInNewContext(pageSource.slice(start, end), {
     document: {getElementById: () => summary}, reml: values,
-    fmt: (x, digits = 3) => Number.isFinite(x) ? x.toFixed(digits) : '—'
+    fmt: (x, digits = 3) => Number.isFinite(x) ? x.toFixed(digits) : '—',
+    fmtVar: x => x > 0 && x < 0.00005 ? x.toExponential(2) : x.toFixed(4)
   });
   const text = html => html.replace(/<[^>]*>/g, '').replace(/&sigma;/g, 'σ').replace(/&sup2;/g, '²');
   return table([...summary.innerHTML.matchAll(/<tr>(.*?)<\/tr>/g)].map(row =>
