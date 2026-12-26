@@ -79,7 +79,6 @@ window.NMAStudio          // Main namespace
 | Peters' Test | Weighted regression for binary outcomes |
 | Trim-and-Fill | Imputes missing studies |
 | PET-PEESE | Precision-effect test with standard error |
-| Z-Curve | Replicability and expected discovery rate |
 | Selection Models | Comparison of weight functions |
 | Contour Funnel Plot | Significance contours on funnel |
 
@@ -177,7 +176,6 @@ options.add_argument('--user-data-dir=C:/temp/edge_test_profile')
 | metafor | DL, REML, HKSJ, CI, PI, Egger, Begg, Trim-Fill, LOO, Influence |
 | netmeta | NMA, P-scores, SUCRA, Transitivity |
 | dosresmeta | Linear, Quadratic dose-response |
-| zcurve | Z-curve analysis |
 | weightr | Selection models |
 
 ---

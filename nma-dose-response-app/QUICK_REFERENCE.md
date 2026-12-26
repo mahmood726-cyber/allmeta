@@ -78,7 +78,7 @@ ses = [0.1, 0.15, 0.12, 0.11, 0.13]
 
 **Meta-Analysis**: DL, REML, Fixed Effects, HKSJ, Prediction Intervals
 
-**Publication Bias**: Egger, Begg, Peters, Trim-Fill, PET-PEESE, Z-curve, Selection Models, Contour Funnel
+**Publication Bias**: Egger, Begg, Peters, Trim-Fill, PET-PEESE, Selection Models, Contour Funnel
 
 **Sensitivity**: Leave-One-Out, Influence Diagnostics, Cumulative MA
 

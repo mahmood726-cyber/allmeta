@@ -38,7 +38,7 @@ NMA Dose-Response Studio is a comprehensive, browser-based statistical analysis 
 - Trim-and-fill (L0/R0/Q0 estimators)
 - PET-PEESE
 - Selection models (Vevea-Hedges, Copas, 3PSM)
-- P-curve, Z-curve
+- P-curve
 - Fail-safe N (Rosenthal, Orwin, Rosenberg)
 
 ### Diagnostic Accuracy Meta-Analysis
