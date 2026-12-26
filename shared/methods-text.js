@@ -88,9 +88,13 @@
     // results sentence
     var r = spec.result, results = null;
     if (r && has(r.estimate) && has(r.lo) && has(r.hi)) {
-      var f = function (x) { return num(logScale && r.onLogScale ? Math.exp(x) : x, 2); };
-      results = (k >= 1 ? 'Across ' + k + ' studies, the pooled ' : 'The pooled ') + (meas ? meas : 'effect') + ' was ' + f(r.estimate) + ' (95% CI ' + f(r.lo) + ' to ' + f(r.hi) + ')' +
-        (has(r.tau2) ? '; tau-squared ' + num(r.tau2, 3) : '') + (has(r.I2) ? ', I-squared ' + num(r.I2, 0) + '%' : '') +
+      // r.backTransform: 'fisher' (z -> r) or 'logit' (-> proportion). Without it the numbers are echoed on the analysis scale,
+      // so a reader comparing this sentence with a back-transformed result elsewhere on the page would see two different 'pooled' values.
+      var bt = r.backTransform === 'fisher' ? Math.tanh : r.backTransform === 'logit' ? function (x) { return 1 / (1 + Math.exp(-x)); } : null;
+      var f = function (x) { var v = bt ? bt(x) : (logScale && r.onLogScale ? Math.exp(x) : x); return bt && v !== 0 && Math.abs(v) < 0.001 && isFinite(v) ? v.toPrecision(2) : num(v, bt ? 3 : 2); };
+      var label = bt ? (r.backTransform === 'fisher' ? 'correlation' : 'proportion') : (meas ? meas : 'effect');
+      results = (k >= 1 ? 'Across ' + k + ' studies, the pooled ' : 'The pooled ') + label + ' was ' + f(r.estimate) + ' (95% CI ' + f(r.lo) + ' to ' + f(r.hi) + ')' +
+        (has(r.tau2) ? '; tau-squared ' + num(r.tau2, 3) + (bt ? ' (on the ' + (r.backTransform === 'fisher' ? "Fisher's z" : 'logit') + ' scale)' : '') : '') + (has(r.I2) ? ', I-squared ' + num(r.I2, 0) + '%' : '') +
         (r.piLo != null && r.piHi != null ? '; 95% prediction interval ' + f(r.piLo) + ' to ' + f(r.piHi) : '') + '.';
     }
     var refKeys = Object.keys(used).concat(guideline === 'MOOSE' ? ['moose'] : guideline === 'both' ? ['prisma', 'moose'] : ['prisma']);

@@ -235,6 +235,9 @@
       const W = 360, H = 260, T = 24, B = 24, L = 70, R = 70, ph = H - T - B;
       const dark = matchMedia('(prefers-color-scheme:dark)').matches, fg = dark ? "#e7e4dc" : "#15181d";
       const pre = 0.20, fp = window.AlmDTABivariate.fagan(b.lrPos, b.lrNeg, pre);
+      // Stabilize half-percent ties against floating-point noise in Bayes' formula.
+      // Apply the tolerance only to labels; retain full precision for probabilities and geometry.
+      const percent = probability => (probability * 100 + 100 * Number.EPSILON).toFixed(0);
       const yPre = T + ph * (1 - pre);                      // pre-test on a 0..1 linear axis
       const yPos = p => T + ph * (1 - p);
       const p = ["<svg xmlns='http://www.w3.org/2000/svg' role='img' aria-label='Fagan nomogram' viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "' font-family='system-ui,sans-serif'>"];
@@ -246,7 +249,7 @@
       p.push("<text x='" + (W - R) + "' y='" + (T - 8) + "' text-anchor='middle' font-size='9' fill='" + fg + "'>post-test %</text>");
       p.push("<line x1='" + L + "' y1='" + yPre + "' x2='" + (W - R) + "' y2='" + yPos(fp.postPos) + "' stroke='#2c5e8a' stroke-width='1.6'/>");
       p.push("<line x1='" + L + "' y1='" + yPre + "' x2='" + (W - R) + "' y2='" + yPos(fp.postNeg) + "' stroke='#b04444' stroke-width='1.6' stroke-dasharray='4,2'/>");
-      p.push("<text x='" + (W / 2) + "' y='" + (H - 6) + "' text-anchor='middle' font-size='10' fill='" + fg + "'>pre 20% → +test " + (fp.postPos * 100).toFixed(0) + "%, −test " + (fp.postNeg * 100).toFixed(0) + "%</text>");
+      p.push("<text x='" + (W / 2) + "' y='" + (H - 6) + "' text-anchor='middle' font-size='10' fill='" + fg + "'>pre 20% → +test " + percent(fp.postPos) + "%, −test " + percent(fp.postNeg) + "%</text>");
       p.push("</svg>"); return p.join("");
     }
 

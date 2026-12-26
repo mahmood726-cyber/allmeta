@@ -213,8 +213,13 @@
       _lastMetaregGosh = null;
       const minK = parseInt(document.getElementById("min-k").value, 10) || 4;
       const msg = document.getElementById("m-n");
-      if (rows.length < 3) { msg.textContent = "Need at least 3 studies."; return; }
-      if (rows.length > 18) { msg.textContent = `Cap: k ≤ 18 studies (your input has ${rows.length}).`; return; }
+      // A refused run shows no result: the previous summary and plot must not stay on screen.
+      const clearSummary = () => {
+        ["m-b", "m-sd", "m-sign"].forEach(i => { document.getElementById(i).textContent = "—"; });
+        document.getElementById("plot").innerHTML = "";
+      };
+      if (rows.length < 3) { clearSummary(); msg.textContent = "Need at least 3 studies."; return; }
+      if (rows.length > 18) { clearSummary(); msg.textContent = `Cap: k ≤ 18 studies (your input has ${rows.length}).`; return; }
       const k = rows.length;
       const total = 1 << k;
       const results = [];
