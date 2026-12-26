@@ -119,8 +119,13 @@ class HTAApp {
 
     clearAnalysisResults() {
         this.results = this.psaResults = this.dsaResults = this.evpiResults = null;
-        for (const chart of Object.values(this.charts || {})) chart?.destroy?.();
-        this.charts = {};
+        // Only what was computed from the model goes. Evidence-synthesis charts (a fitted Kaplan-Meier curve, a dose
+        // response...) belong to data typed or imported in their own panels, which stay on screen.
+        this.charts = this.charts || {};
+        for (const key of ['trace', 'cePlane', 'ceac', 'tornado', 'microsimState', 'microsimTrace', 'evppi']) {
+            this.charts[key]?.destroy?.();
+            delete this.charts[key];
+        }
         for (const id of ['result-icer', 'result-costs-int', 'result-costs-comp', 'result-qalys-int', 'result-qalys-comp',
             'psa-mean-icer', 'psa-ci-lower', 'psa-ci-upper', 'psa-prob-ce', 'evpi-per-patient', 'evpi-population-value', 'evpi-prob-wrong', 'evpi-optimal']) {
             const node = document.getElementById(id); if (node) node.textContent = '-';
@@ -130,7 +135,7 @@ class HTAApp {
             const node = document.getElementById(id); if (node) node.textContent = '';
         }
         const icerUnit = document.getElementById('result-icer-unit'); if (icerUnit) icerUnit.textContent = 'per QALY gained';
-        for (const id of ['evpi-results', 'convergence-panel']) {
+        for (const id of ['evpi-results', 'convergence-panel', 'evppi-results', 'microsim-results', 'des-results', 'calibration-results']) {
             const node = document.getElementById(id); if (node) node.style.display = 'none';
         }
         document.querySelectorAll('[data-hta-chart-table]').forEach(node => node.remove());
@@ -960,6 +965,8 @@ class HTAApp {
             this.psaResults = psaCandidate;
             this.evpiResults = null;
             document.getElementById('evpi-results').style.display = 'none';
+            const evppiPanel = document.getElementById('evppi-results');   // it belonged to the earlier PSA
+            if (evppiPanel) evppiPanel.style.display = 'none';
 
             this.displayPSAResults();
             this.hideLoading();
