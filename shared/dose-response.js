@@ -40,8 +40,10 @@
   }
 
   // GL Newton reconstruction of adjusted case counts. levels: {dose, cases, n, y, v, ref}.
-  function _grl(levels, type) {
-    var ir = (type === "ir");
+  // exact (opts.exactCovariance): cumulative-incidence data solve the risk-ratio equation, which has the
+  // same form as the rate-ratio one, instead of the odds-ratio equation dosresmeta 2.2.0 uses for them.
+  function _grl(levels, type, exact) {
+    var ir = (type === "ir") || (!!exact && type === "ci");
     var totCases = levels.reduce(function (a, l) { return a + l.cases; }, 0);
     var nonref = [], refL = null;
     levels.forEach(function (l) { if (l.ref) refL = l; else nonref.push(l); });
@@ -65,8 +67,8 @@
     return { Ax: Ax, A0: A0f, nonref: nonref, ref: refL };
   }
 
-  function _studySlope(levels, type) {
-    var g = _grl(levels, type), nonref = g.nonref, A0 = g.A0, N0 = g.ref.n, ir = (type === "ir"), ci = (type === "ci");
+  function _studySlope(levels, type, exact) {
+    var g = _grl(levels, type, exact), nonref = g.nonref, A0 = g.A0, N0 = g.ref.n, ir = (type === "ir"), ci = (type === "ci");
     // reference contribution s0 per design type
     var s0 = ir ? 1 / A0 : (ci ? 1 / A0 - 1 / N0 : 1 / A0 + 1 / (N0 - A0));
     var m = nonref.length;
@@ -102,7 +104,7 @@
         return { dose: +r.dose, cases: +r.cases, n: +r.n, y: +r.logrr || 0, v: v, ref: v === 0 };
       });
       if (!levels.some(function (l) { return l.ref; })) return;
-      var s = _studySlope(levels, type);
+      var s = _studySlope(levels, type, !!opts.exactCovariance);
       if (s && isFinite(s.beta) && s.varBeta > 0) per.push(s);
     });
     if (per.length < 2) return { slope: per.length ? per[0].beta : NaN, se: NaN, tau2: 0, perStudy: per, k: per.length };
@@ -478,8 +480,18 @@
 
   // ---- within-study covariance of the non-reference log relative risks ----
   // levels: [{dose, cases, n, y, v}] with exactly one v == 0 row (the reference)
-  function grlCounts(L, type) { // dosresmeta::grl (tol 1e-5), ported verbatim
-    var ir = type === "ir", tot = 0, ref = -1, i, j;
+  //
+  // exact = false (the default) is dosresmeta 2.2.0, ported verbatim. Two of its reconstructions do not
+  // return the entered counts when given crude data (audit register I001, I002):
+  //  - Greenland–Longnecker, "ci": it solves the odds-ratio equation log(A/(N-A)) - log(A0/(N0-A0)) = y.
+  //    The log risk ratio is log(A/N) - log(A0/N0): with N fixed that is the rate-ratio equation, whose
+  //    Newton step uses d/dA = 1/A.
+  //  - Hamling: the "ir" and "ci" equations are exchanged. Rates: v = 1/A + 1/A0. Risks:
+  //    v = 1/A - 1/N + 1/A0 - 1/N0. Both: exp(y) = (A/N)/(A0/N0).
+  // exact = true uses the equations of the design entered. Case-control data, and rate data under
+  // Greenland–Longnecker, are the same either way.
+  function grlCounts(L, type, exact) { // dosresmeta::grl (tol 1e-5), ported verbatim when !exact
+    var ir = type === "ir" || (!!exact && type === "ci"), tot = 0, ref = -1, i, j;
     L.forEach(function (l, k) { tot += l.cases; if (l.v === 0) ref = k; });
     var Ax = L.map(function (l) { return l.cases; }), Axp = Ax.slice(), nr = [];
     for (i = 0; i < L.length; i++) if (i !== ref) nr.push(i);
@@ -492,13 +504,16 @@
       var dA = _solve(H, e); if (!dA) throw new DRError("Greenland–Longnecker reconstruction failed");
       Axp = Ax.slice(); Axp[ref] = A0; var delta = 0;
       nr.forEach(function (k, a) { Axp[k] = Ax[k] + dA[a]; delta += dA[a] * dA[a]; });
-      if (delta < 1e-5) break;
+      // dosresmeta stops at 1e-5; the corrected equation is iterated to convergence (it has nothing to reproduce)
+      if (delta < (exact && type === "ci" ? 1e-24 * tot * tot : 1e-5)) break;
       Ax = Axp;
     }
     return L.map(function (l, k) { return { A: Axp[k], N: l.n }; });
   }
-  function hamlingCounts(L, type) { // dosresmeta::hamling, with an exact one-contrast IR solution
+  function hamlingCounts(L, type, exact) { // dosresmeta::hamling, with an exact one-contrast IR solution
     var cc = type === "cc", ref = -1, sNA = 0, sA = 0, sN = 0;
+    // which non-cc rows solve the risk (cumulative incidence) equations: dosresmeta 2.2.0 gives them to "ir"
+    var riskEq = exact ? type === "ci" : type === "ir";
     L.forEach(function (l, k) { if (l.v === 0) ref = k; sNA += l.n - l.cases; sA += l.cases; sN += l.n; });
     var p0 = cc ? (L[ref].n - L[ref].cases) / sNA : L[ref].n / sN, z0 = cc ? sNA / sA : sN / sA;
     if (type === "ir" && L.length === 2) {
@@ -516,7 +531,7 @@
         if (k === ref) return { A: A0, N: N0 };
         var ey = Math.exp(l.y), A, N;
         if (type === "cc") { var dd = l.v - 1 / A0 - 1 / (N0 - A0); A = (1 + ey * A0 / (N0 - A0)) / dd; N = A + (1 + (N0 - A0) / (A0 * ey)) / dd; }
-        else if (type === "ir") { var di = l.v - 1 / A0 + 1 / N0; A = (1 - ey * A0 / N0) / di; N = (N0 / (A0 * ey) - 1) / di; }
+        else if (riskEq) { var di = l.v - 1 / A0 + 1 / N0; A = (1 - ey * A0 / N0) / di; N = (N0 / (A0 * ey) - 1) / di; }
         else { var dc = l.v - 1 / A0; A = 1 / dc; N = (N0 / (A0 * ey)) / dc; }
         return { A: A, N: N };
       });
@@ -527,12 +542,15 @@
       if (cc) { p1 = (P[ref].N - P[ref].A) / sNA1; z1 = sNA1 / sA1; } else { p1 = P[ref].N / sN1; z1 = sN1 / sA1; }
       return Math.pow((p1 - p0) / p0, 2) + Math.pow((z1 - z0) / z0, 2);
     }
-    return ps(nmmin(fh, [L[ref].cases, L[ref].n], 500, SQRT_EPS).x);
+    var par = nmmin(fh, [L[ref].cases, L[ref].n], 500, SQRT_EPS).x;
+    // The corrected equations have nothing to reproduce, so the search is restarted until it stops moving.
+    if (exact && !cc) for (var rs = 0; rs < 6; rs++) { var nx = nmmin(fh, par, 500, 1e-15); par = nx.x; if (!(nx.f > 0)) break; }
+    return ps(par);
   }
-  function covarLogRR(L, type, covariance) {
+  function covarLogRR(L, type, covariance, exact) {
     var nr = L.filter(function (l) { return l.v !== 0; }), m = nr.length, S = mz(m, m), a, b;
     if (covariance === "indep") { nr.forEach(function (l, i) { S[i][i] = l.v; }); return S; }
-    var ps = covariance === "h" ? hamlingCounts(L, type) : grlCounts(L, type), ref = 0;
+    var ps = covariance === "h" ? hamlingCounts(L, type, exact) : grlCounts(L, type, exact), ref = 0;
     // Even a one-contrast matrix must have valid reconstructed counts: its
     // diagonal alone is copied from the supplied variance and cannot prove this.
     ps.forEach(function (p, k) {
@@ -766,12 +784,17 @@
 
   // studies: [{id, rows: [{dose, cases, n, logrr, se, type}], mod?: number}]; the reference
   // row of each study has se null/NaN/0. opts: {model, knots (count or array), covariance,
-  // proc, method, mod (bool), maxiter (one-stage; default 100 as in dosresmeta)}.
+  // proc, method, mod (bool), maxiter (one-stage; default 100 as in dosresmeta), exactCovariance (bool;
+  // default false = dosresmeta 2.2.0's reconstruction, see grlCounts)}.
   function fitDR(studies, opts) {
     opts = opts || {};
     var model = opts.model || "linear", covariance = opts.covariance || "gl", proc = opts.proc || "2stage", method = opts.method || "reml";
-    var useMod = !!opts.mod && proc === "2stage", maxiter = opts.maxiter || 100;
+    var useMod = !!opts.mod && proc === "2stage", maxiter = opts.maxiter || 100, exact = !!opts.exactCovariance;
     var out = { ok: false, model: model, covariance: covariance, proc: proc, method: method, mod: useMod, excluded: [], warnings: [] };
+    // Which reconstruction of the within-study covariance was asked for, and (set below) the studies for
+    // which the two reconstructions use different equations and have a covariance to reconstruct.
+    out.covarianceReconstruction = covariance === "indep" ? "none" : exact ? "corrected" : "dosresmeta-2.2.0";
+    out.covarianceAffected = [];
     try {
       if (["linear", "quadratic", "rcs", "fp"].indexOf(model) < 0) throw new DRError("unknown model " + model);
       if (["gl", "h", "indep"].indexOf(covariance) < 0) throw new DRError("unknown covariance " + covariance);
@@ -841,7 +864,8 @@
         s.nr = s.L.filter(function (l) { return l.v !== 0; });
         s.Xb = s.nr.map(function (l) { return bf(l.dose).map(function (v, j) { return v - b0[j]; }); });
         s.y = s.nr.map(function (l) { return l.y; });
-        try { s.S = covarLogRR(s.L, s.type, covariance); }
+        if (s.nr.length > 1 && ((s.type === "ci" && covariance !== "indep") || (s.type === "ir" && covariance === "h"))) out.covarianceAffected.push(s.id);
+        try { s.S = covarLogRR(s.L, s.type, covariance, exact); }
         catch (e) {
           if (!(e instanceof DRError)) throw e;
           throw new DRError("study " + s.id + ": " + e.message);
@@ -1001,7 +1025,7 @@
   }
 
   var api = { fit: fit, fitSpline: fitSpline, fitDR: fitDR, rcsBasis: rcsBasis, rcsKnots: rcsKnots, _grl: _grl, _studySlope: _studySlope, _quantile7: _quantile7, fpScaling: fpScaling,
-    _internal: { nmmin: nmmin, vmmin: vmmin, covarLogRR: covarLogRR, pchisqUpper: pchisqUpper, symEigen: symEigen, qrLS: qrLS, predictionResult: predictionResult } };
+    _internal: { nmmin: nmmin, vmmin: vmmin, covarLogRR: covarLogRR, grlCounts: grlCounts, hamlingCounts: hamlingCounts, pchisqUpper: pchisqUpper, symEigen: symEigen, qrLS: qrLS, predictionResult: predictionResult } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmDoseResponse = api;
 })(typeof window !== "undefined" ? window : globalThis);
