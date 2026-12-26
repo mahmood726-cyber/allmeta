@@ -42,4 +42,11 @@ test('the discount box is used once edited, every strategy is run, bad settings 
   await page.click('#btn-run-des');
   await expect(page.locator('.toast.error').last()).toContainText('maximum time above 0');
   expect(await card('cost')).toBe(before);
+
+  // a rate typed for one model is not carried into the next
+  await page.evaluate(() => { const next = app.createDemoProject(); next.settings.discount_rate_costs = 0.04; next.settings.discount_rate_qalys = 0.02; return app.loadProject(next); });
+  await expect(page.locator('#des-discount')).toHaveValue('0.04');
+  await page.fill('#des-max-time', '50');
+  await run();
+  await expect(page.locator('#des-strategies')).toContainText('Costs are discounted at 4% and QALYs at 2%');
 });
