@@ -2133,26 +2133,49 @@ class AdvancedFeaturesUI {
         }
 
         try {
+            ['dta-sensitivity', 'dta-specificity', 'dta-auc'].forEach(id => this.setText(id, '-'));
+            this.setText('dta-by-test', '');
+            this.destroyChart('dtaSROC');
             const rows = this.parseCSVTextArea('dta-data-input');
-            const data = rows.map((row, idx) => ({
+            const read = rows.map((row, idx) => ({
                 id: this.getRowValue(row, ['study', 'id'], `Study${idx + 1}`),
                 test: this.getRowValue(row, ['test', 'index_test', 'method'], 'IndexTest'),
                 tp: this.parseNumber(this.getRowValue(row, ['tp', 'true_positive'], ''), NaN),
                 fp: this.parseNumber(this.getRowValue(row, ['fp', 'false_positive'], ''), NaN),
                 fn: this.parseNumber(this.getRowValue(row, ['fn', 'false_negative'], ''), NaN),
                 tn: this.parseNumber(this.getRowValue(row, ['tn', 'true_negative'], ''), NaN)
-            })).filter(item =>
-                Number.isFinite(item.tp) && Number.isFinite(item.fp) &&
-                Number.isFinite(item.fn) && Number.isFinite(item.tn)
-            );
+            }));
+            // a 2x2 table holds counts: whole numbers of 0 or more, with at least one patient in each group
+            const usable = item => [item.tp, item.fp, item.fn, item.tn].every(v => Number.isInteger(v) && v >= 0) &&
+                item.tp + item.fn > 0 && item.fp + item.tn > 0;
+            const allTests = read.filter(usable);
+            const notes = [];
+            const leftOut = read.filter(item => !usable(item));
+            if (leftOut.length) {
+                notes.push(`Left out (TP, FP, FN and TN must be whole numbers of 0 or more, with diseased and non-diseased patients): ${leftOut.map(item => `${item.id}, ${item.test}`).join('; ')}.`);
+            }
+            this.setText('dta-by-test', notes.join(' '));
 
-            if (data.length < 2) {
+            if (allTests.length < 2) {
                 this.app.showToast('Enter at least two DTA studies with TP/FP/FN/TN', 'warning');
                 return;
             }
 
             const model = document.getElementById('dta-model')?.value || 'bivariate';
             const referenceTest = String(document.getElementById('dta-reference')?.value || '').trim();
+            const tests = [...new Set(allTests.map(item => item.test))];
+            const studiesOf = test => allTests.filter(item => item.test === test);
+            if (model === 'network-dta' && referenceTest && !tests.includes(referenceTest)) {
+                this.app.showToast(`Reference test "${referenceTest}" is not in the data (tests: ${tests.join(', ')})`, 'warning');
+                return;
+            }
+            // Bivariate and HSROC pool the studies of ONE test. Results of different tests are never pooled together.
+            const shownTest = tests.reduce((best, test) => studiesOf(test).length > studiesOf(best).length ? test : best, tests[0]);
+            const data = model === 'network-dta' ? allTests : studiesOf(shownTest);
+            if (data.length < 2) {
+                this.app.showToast('Enter at least two DTA studies of the same test with TP/FP/FN/TN', 'warning');
+                return;
+            }
             let results;
             if (model === 'hsroc') {
                 results = engine.hsroc(data);
@@ -2161,7 +2184,25 @@ class AdvancedFeaturesUI {
             } else {
                 results = engine.bivariate(data);
             }
-            this.showMethodNote('dta-method-note', model === 'bivariate' && data.length < 4 ? 'dta:bivariate-small' : null);
+            // every test in the table counts, not only the one on the cards
+            const smallTest = tests.some(test => studiesOf(test).length < 4);
+            this.showMethodNote('dta-method-note', model !== 'hsroc' && smallTest ? 'dta:bivariate-small' : null);
+            if (tests.length > 1 || model === 'network-dta') {
+                const reference = referenceTest || tests[0];
+                const summaries = tests.map(test => {
+                    const own = studiesOf(test);
+                    const fit = model === 'hsroc' ? engine.hsroc(own) : engine.bivariate(own);
+                    return {
+                        test,
+                        k: own.length,
+                        se: model === 'hsroc' ? fit.summaryPoint?.sensitivity : fit.pooledEstimates?.sensitivity?.estimate,
+                        sp: model === 'hsroc' ? fit.summaryPoint?.specificity : fit.pooledEstimates?.specificity?.estimate,
+                        auc: model === 'hsroc' ? fit.srocCurve?.auc : fit.sroc?.auc
+                    };
+                });
+                const cardTest = model === 'network-dta' ? results.rankings?.[0]?.test : shownTest;
+                this.renderDTAByTest(summaries, cardTest, model === 'network-dta' ? reference : null, notes);
+            }
 
             if (model === 'network-dta') {
                 const top = (results.rankings || [])[0];
@@ -2201,6 +2242,24 @@ class AdvancedFeaturesUI {
         } catch (e) {
             this.app.showToast(`DTA analysis failed: ${e.message}`, 'error');
         }
+    }
+
+    /** One line per index test; the cards above show one of them, named here. */
+    renderDTAByTest(summaries, cardTest, reference, notes) {
+        const box = document.getElementById('dta-by-test');
+        if (!box) return;
+        const ref = summaries.find(row => row.test === reference);
+        const cell = value => `<td style="padding: 4px 8px; text-align: right;">${value}</td>`;
+        const head = ['Studies', 'Sensitivity', 'Specificity', 'AUC', ...(ref ? ['Sensitivity minus reference', 'Specificity minus reference'] : [])];
+        box.innerHTML = `
+            <p>The figures above are for <strong>${this.escapeHTML(cardTest)}</strong>${ref ? ' (highest AUC)' : ''}. Each test is pooled on its own.</p>
+            <table style="border-collapse: collapse; margin: 8px 0;">
+                <caption style="text-align: left; font-weight: 600; padding-bottom: 4px;">Pooled accuracy by test${ref ? `, reference ${this.escapeHTML(reference)}` : ''}</caption>
+                <thead><tr><th scope="col" style="padding: 4px 8px; text-align: left;">Test</th>${head.map(h => `<th scope="col" style="padding: 4px 8px; text-align: right;">${h}</th>`).join('')}</tr></thead>
+                <tbody>${summaries.map(row => `<tr><td style="padding: 4px 8px;">${this.escapeHTML(row.test)}</td>${cell(row.k)}${cell(this.formatNum(row.se, 3))}${cell(this.formatNum(row.sp, 3))}${cell(this.formatNum(row.auc, 3))}${ref ? cell(this.formatNum(row.se - ref.se, 3)) + cell(this.formatNum(row.sp - ref.sp, 3)) : ''}</tr>`).join('')}</tbody>
+            </table>
+            ${ref ? '<p>No interval is given for the differences: tests compared within the same studies are correlated, and this model does not use that.</p>' : ''}
+            ${notes.map(note => `<p>${this.escapeHTML(note)}</p>`).join('')}`;
     }
 
     async runAdvancedPubBias() {
