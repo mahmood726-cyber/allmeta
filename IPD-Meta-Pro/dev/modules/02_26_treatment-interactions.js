@@ -321,6 +321,10 @@ var TreatmentInteraction = (function() {
                         se: se[1],
                         pValue: result.treatment.pValue
                     },
+                    // The covariate is centred at each study's own mean, so treatmentEffect is the effect at the study mean.
+                    // covariateReference = mean covariate over all patients: the value predictTreatmentEffect() centres at.
+                    covariateReference: cleaned.reduce(function(s, r) { return s + r.c; }, 0) / cleaned.length,
+                    effectInteractionCov: result.fixedEffects.vcov ? result.fixedEffects.vcov[1][3] : 0,
                     withinTrialInteraction: withinInt,
                     acrossTrialAssociation: betweenAssoc,
                     ecologicalBias: {
@@ -460,40 +464,49 @@ var TreatmentInteraction = (function() {
     }
 
     // ── 4. Predicted Treatment Effect at Covariate Values ───────
-    // Given a fitted interaction model, predict treatment effect at specific covariate value
+    // Given a fitted interaction model, predict the treatment effect at a covariate value on its own scale (age 60, not 60 - mean)
 
     function predictTreatmentEffect(interactionResult, covariateValue) {
         if (!interactionResult || interactionResult.error) return null;
 
-        var mainEffect, interactionCoef, mainSE, interactionSE;
+        var mainEffect, interactionCoef, mainSE, interactionSE, reference, cov;
+        var te = interactionResult.treatmentEffect, wi = interactionResult.withinTrialInteraction;
 
-        if (interactionResult.treatmentEffect) {
-            mainEffect = interactionResult.treatmentEffect.logOR || interactionResult.treatmentEffect.effect || 0;
-        } else {
-            mainEffect = interactionResult.pooled_effect || 0;
-        }
-
-        if (interactionResult.withinTrialInteraction) {
-            interactionCoef = interactionResult.withinTrialInteraction.estimate || 0;
-            interactionSE = interactionResult.withinTrialInteraction.se || 0;
+        if (wi) {
+            // Fitted with the covariate centred at each study's mean (centeredGLMMInteraction)
+            if (!te || typeof interactionResult.covariateReference !== 'number') {
+                return { error: 'This result holds the interaction only, not a treatment effect to start the prediction from.' };
+            }
+            mainEffect = te.logOR || te.effect || 0;
+            mainSE = te.se || 0;
+            interactionCoef = wi.estimate || 0;
+            interactionSE = wi.se || 0;
+            reference = interactionResult.covariateReference;
+            cov = interactionResult.effectInteractionCov || 0;
         } else if (interactionResult.interactions && interactionResult.interactions[0]) {
-            interactionCoef = interactionResult.interactions[0].beta || 0;
-            interactionSE = interactionResult.interactions[0].se || 0;
+            // OneStageGLMM with options.interaction: the covariate is not centred, so the main effect is the effect at 0
+            var fe = interactionResult.fixedEffects || {}, first = interactionResult.interactions[0];
+            var at = (fe.names || []).indexOf('treatment:' + first.covariate);
+            mainEffect = interactionResult.pooled_effect || 0;
+            mainSE = interactionResult.SE || 0;
+            interactionCoef = first.beta || 0;
+            interactionSE = first.se || 0;
+            reference = 0;
+            cov = fe.vcov && at > 0 ? fe.vcov[1][at] : 0;
         } else {
             return null;
         }
 
-        // Treatment effect at covariate value X: β₁ + β₃ * X
-        // (assuming X is centered at study mean, so X=0 is "average patient")
-        var predicted = mainEffect + interactionCoef * covariateValue;
-        // SE via delta method: sqrt(var(β₁) + X²*var(β₃) + 2*X*cov(β₁,β₃))
-        // Simplified (ignore covariance): sqrt(mainSE² + X²*intSE²)
-        mainSE = interactionResult.treatmentEffect ? (interactionResult.treatmentEffect.se || 0) : (interactionResult.SE || 0);
-        var predSE = Math.sqrt(mainSE * mainSE + covariateValue * covariateValue * interactionSE * interactionSE);
+        // Treatment effect at covariate value X: β₁ + β₃ (X - reference); delta-method SE with the covariance of β₁ and β₃.
+        // When study means differ, this is the patient-weighted average over the studies of the effect at X.
+        var dx = covariateValue - reference;
+        var predicted = mainEffect + interactionCoef * dx;
+        var predSE = Math.sqrt(Math.max(0, mainSE * mainSE + dx * dx * interactionSE * interactionSE + 2 * dx * cov));
         var zc = getZ();
 
         return {
             covariateValue: covariateValue,
+            covariateReference: reference,
             predictedEffect: predicted,
             se: predSE,
             ci_lower: predicted - zc * predSE,
