@@ -67060,19 +67060,20 @@ function ipdBuildPrismaFlowSummary(studies, data, config) {
 
     return {
 
-        identified: studyCount,
+        // The search and the data requests are not in the file. null = not known, never 0 or the number of studies.
+        identified: null,
 
-        duplicates: 0,
+        duplicates: null,
 
-        screened: studyCount,
+        screened: null,
 
-        excluded1: 0,
+        excluded1: null,
 
-        fullText: studyCount,
+        fullText: null,
 
-        excluded2: 0,
+        excluded2: null,
 
-        ipdRequested: studyCount,
+        ipdRequested: null,
 
         ipdObtained: studyCount,
 
@@ -67080,7 +67081,7 @@ function ipdBuildPrismaFlowSummary(studies, data, config) {
 
         totalParticipants: data.length,
 
-        note: 'Search-stage counts are not recoverable from the loaded IPD dataset; flow totals summarize included studies with available IPD.'
+        note: 'The loaded file does not say how many records were found, screened or excluded, or how many trials were asked for data. Fill in the boxes marked "not known" from your own records.'
 
     };
 
@@ -67136,7 +67137,7 @@ const PRISMAIPDGenerator = {
 
             flowDiagram: this.generateFlowDiagram(flowSummary),
 
-            checklist: this.generateChecklist()
+            checklist: this.generateChecklist(analysisResults)
 
         };
 
@@ -67202,7 +67203,7 @@ const PRISMAIPDGenerator = {
 
             ipdObtained: flowSummary.ipdObtained,
 
-            ipdUnavailable: Math.max(0, flowSummary.ipdRequested - flowSummary.ipdObtained),
+            ipdUnavailable: flowSummary.ipdRequested === null ? null : Math.max(0, flowSummary.ipdRequested - flowSummary.ipdObtained),
 
             note: flowSummary.note
 
@@ -67222,7 +67223,7 @@ const PRISMAIPDGenerator = {
 
             participantsAnalyzed: flowSummary.analyzed,
 
-            percentIPDObtained: (flowSummary.ipdRequested > 0 ? (flowSummary.ipdObtained / flowSummary.ipdRequested) * 100 : 0).toFixed(1)
+            percentIPDObtained: flowSummary.ipdRequested > 0 ? (flowSummary.ipdObtained / flowSummary.ipdRequested * 100).toFixed(1) + '%' : 'Not known'
 
         };
 
@@ -67236,17 +67237,15 @@ const PRISMAIPDGenerator = {
 
         const variables = Object.keys(data[0] || {});
 
-        const availability = variables.map(v => ({
+        const present = x => x !== null && x !== undefined && String(x).trim() !== '' && !Number.isNaN(x);
 
-            variable: v,
+        const availability = variables.map(v => {
 
-            available: data.filter(d => d[v] !== null && d[v] !== undefined).length,
+            const available = data.filter(d => present(d[v])).length;
 
-            missing: data.filter(d => d[v] === null || d[v] === undefined).length,
+            return { variable: v, available, missing: data.length - available, percentComplete: (available / data.length * 100).toFixed(1) };
 
-            percentComplete: (data.filter(d => d[v] !== null && d[v] !== undefined).length / data.length * 100).toFixed(1)
-
-        }));
+        });
 
 
 
@@ -67322,19 +67321,21 @@ const PRISMAIPDGenerator = {
 
         // Generate SVG flow diagram
 
-        const identified = flowSummary.identified;
+        const shown = x => x === null || x === undefined ? 'not known' : x;
 
-        const duplicates = flowSummary.duplicates;
+        const identified = shown(flowSummary.identified);
 
-        const screened = flowSummary.screened;
+        const duplicates = shown(flowSummary.duplicates);
 
-        const excluded1 = flowSummary.excluded1;
+        const screened = shown(flowSummary.screened);
 
-        const fullText = flowSummary.fullText;
+        const excluded1 = shown(flowSummary.excluded1);
 
-        const excluded2 = flowSummary.excluded2;
+        const fullText = shown(flowSummary.fullText);
 
-        const ipdRequested = flowSummary.ipdRequested;
+        const excluded2 = shown(flowSummary.excluded2);
+
+        const ipdRequested = shown(flowSummary.ipdRequested);
 
         const ipdObtained = flowSummary.ipdObtained;
 
@@ -67358,10 +67359,8 @@ const PRISMAIPDGenerator = {
 
         return `
 
-            <svg viewBox="0 0 600 500" style="width:100%;max-width:600px;">
-
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 500" style="width:100%;max-width:600px;">
                 <defs>
-
                     <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
 
                         <polygon points="0 0, 10 3.5, 0 7" fill="#666"/>
@@ -67476,45 +67475,33 @@ const PRISMAIPDGenerator = {
 
 
 
-    generateChecklist: function() {
+    // The page cannot see the manuscript, so it never marks an item as complete.
+    generateChecklist: function(analysisResults) {
+
+        const todo = 'Check by hand';
+
+        const here = 'Data in this report';
 
         return [
 
-            { item: 1, section: 'Title', description: 'Identify as IPD meta-analysis', status: 'Complete' },
-
-            { item: 2, section: 'Abstract', description: 'Structured summary with IPD-specific elements', status: 'Complete' },
-
-            { item: 3, section: 'Introduction', description: 'Rationale for IPD approach', status: 'Complete' },
-
-            { item: 4, section: 'Methods', description: 'Protocol registration', status: 'Complete' },
-
-            { item: 5, section: 'Methods', description: 'Eligibility criteria', status: 'Complete' },
-
-            { item: 6, section: 'Methods', description: 'Data sources and search strategy', status: 'Complete' },
-
-            { item: 7, section: 'Methods', description: 'IPD collection process', status: 'Complete' },
-
-            { item: 8, section: 'Methods', description: 'Data items requested', status: 'Complete' },
-
-            { item: 9, section: 'Methods', description: 'Risk of bias assessment', status: 'Complete' },
-
-            { item: 10, section: 'Methods', description: 'Statistical methods for IPD', status: 'Complete' },
-
-            { item: 11, section: 'Results', description: 'Study selection with flow diagram', status: 'Complete' },
-
-            { item: 12, section: 'Results', description: 'IPD availability', status: 'Complete' },
-
-            { item: 13, section: 'Results', description: 'Study and participant characteristics', status: 'Complete' },
-
-            { item: 14, section: 'Results', description: 'Risk of bias within studies', status: 'Complete' },
-
-            { item: 15, section: 'Results', description: 'Synthesis results', status: 'Complete' },
-
-            { item: 16, section: 'Discussion', description: 'Summary of evidence', status: 'Complete' },
-
-            { item: 17, section: 'Discussion', description: 'Limitations', status: 'Complete' },
-
-            { item: 18, section: 'Other', description: 'Funding and conflicts', status: 'Complete' }
+            { item: 1, section: 'Title', description: 'Identify as IPD meta-analysis', status: todo },
+            { item: 2, section: 'Abstract', description: 'Structured summary with IPD-specific elements', status: todo },
+            { item: 3, section: 'Introduction', description: 'Rationale for IPD approach', status: todo },
+            { item: 4, section: 'Methods', description: 'Protocol registration', status: todo },
+            { item: 5, section: 'Methods', description: 'Eligibility criteria', status: todo },
+            { item: 6, section: 'Methods', description: 'Data sources and search strategy', status: todo },
+            { item: 7, section: 'Methods', description: 'IPD collection process', status: todo },
+            { item: 8, section: 'Methods', description: 'Data items requested', status: todo },
+            { item: 9, section: 'Methods', description: 'Risk of bias assessment', status: todo },
+            { item: 10, section: 'Methods', description: 'Statistical methods for IPD', status: todo },
+            { item: 11, section: 'Results', description: 'Study selection with flow diagram', status: todo },
+            { item: 12, section: 'Results', description: 'IPD availability', status: here },
+            { item: 13, section: 'Results', description: 'Study and participant characteristics', status: todo },
+            { item: 14, section: 'Results', description: 'Risk of bias within studies', status: todo },
+            { item: 15, section: 'Results', description: 'Synthesis results', status: analysisResults && analysisResults.pooled ? 'Data in the Results tab' : todo },
+            { item: 16, section: 'Discussion', description: 'Summary of evidence', status: todo },
+            { item: 17, section: 'Discussion', description: 'Limitations', status: todo },
+            { item: 18, section: 'Other', description: 'Funding and conflicts', status: todo }
 
         ];
 
@@ -67630,7 +67617,7 @@ function showPRISMAIPDReport() {
 
                             <div class="stat-card">
 
-                                <div class="stat-value">${report.included.percentIPDObtained}%</div>
+                                <div class="stat-value">${report.included.percentIPDObtained}</div>
 
                                 <div class="stat-label">IPD Obtained</div>
 
@@ -67741,6 +67728,7 @@ function showPRISMAIPDReport() {
                     <div class="card" style="background:var(--bg-tertiary);">
 
                         <h4 style="color:var(--accent-primary);margin-bottom:1rem;">PRISMA-IPD Checklist</h4>
+                        <p style="font-size:0.85rem;color:var(--text-secondary);">A short working list, not the official 27-item form. The page cannot see your manuscript, so nothing is ticked for you.</p>
 
                         <table class="results-table" style="font-size:0.8rem;">
 
@@ -67756,7 +67744,7 @@ function showPRISMAIPDReport() {
 
                                     <td>${c.description}</td>
 
-                                    <td><span class="badge badge-success">${c.status}</span></td>
+                                    <td><span class="badge ${c.status === 'Check by hand' ? 'badge-warning' : 'badge-info'}">${c.status}</span></td>
 
                                 </tr>
 
