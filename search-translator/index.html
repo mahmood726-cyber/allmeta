@@ -240,7 +240,7 @@ AND
         }
         // Embase reserves the apostrophe, so 'Crohn's disease' ends the phrase early and the
         // query breaks or changes. Name each such term so it can be rewritten.
-        const apostrophes = Array.from(new Set(trimmed.match(/"[^"]*['\u2019][^"]*"/g) || []));
+        const apostrophes = Array.from(new Set((trimmed.match(/"[^"]*"|[^\s"()\[\]]+/g) || []).filter(t => /['\u2019]/.test(t))));
         if (apostrophes.length) warn(`Embase reserves the apostrophe: ${apostrophes.join(", ")} will break the Embase phrase. Rewrite without it (e.g. 'crohn disease') or use the Emtree term.`);
         const { embase, central } = translateLine(trimmed);
         embaseLines.push(embase);

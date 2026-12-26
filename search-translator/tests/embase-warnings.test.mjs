@@ -19,6 +19,13 @@ test('an apostrophe inside a phrase is flagged for Embase', () => {
   assert.ok(tr('"Alzheimer’s disease"[tiab]').warnings.some(w => /apostrophe/.test(w)));
 });
 
+test('an apostrophe in an unquoted word is flagged, and text between two phrases is not taken for a phrase', () => {
+  assert.ok(tr("Crohn's[tiab] AND adult[tiab]").warnings.some(w => /apostrophe: Crohn's will/.test(w)));
+  const w = tr('"heart failure"[tiab] AND Crohn\'s[tiab] OR "stroke"[tiab]').warnings.filter(x => /apostrophe/.test(x));
+  assert.equal(w.length, 1);
+  assert.match(w[0], /apostrophe: Crohn's will/);
+});
+
 test('an unmapped publication type is flagged, not silently made a text word', () => {
   const r = tr('"heart failure"[tiab] NOT ("Editorial"[pt] OR "Letter"[pt] OR "Comment"[pt])');
   for (const pt of ['Editorial', 'Letter', 'Comment'])
