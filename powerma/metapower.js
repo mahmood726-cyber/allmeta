@@ -72,6 +72,7 @@
   function pchisqNcUpper(x, df, ncp) {
     if (ncp === Infinity || ncp !== ncp) return NaN;   // R's pchisq gives NaN (with a warning) for an infinite noncentrality; summing from the mode would never end
     if (!(ncp > 0)) return pchisqUpper(x, df);
+    if (Math.sqrt(ncp) - Math.sqrt(x) > 40) return 1;   // P(X <= x) <= Phi(sqrt(x) - sqrt(ncp)) < 1e-300; for a huge finite ncp the sum below would not end either
     var h = ncp / 2, j0 = Math.floor(h), lw0 = -h + j0 * Math.log(h) - lgamma(j0 + 1), sum = 0, w, j, t;
     w = Math.exp(lw0);
     for (j = j0; j < j0 + 100000; j++) { t = w * pchisqUpper(x, df + 2 * j); sum += t; if (w < 1e-18 && j > j0 + 10) break; w *= h / (j + 1); }
@@ -224,7 +225,7 @@
       }
     }
     // Register row 116 again: with large studies every rounded variance is 0, the noncentrality is infinite (or 0 / 0) and R's pchisq gives NaN
-    if (S.r.v === 0) notes.push('metapower rounds each variance to 3 decimals (mean without rounding ' + S.exact.v.toPrecision(3) + '); here that rounds to 0, so the noncentrality is not finite and R returns no value (NaN). Use the column without rounding.');
+    if (S.r.v === 0) notes.push('metapower rounds ' + (o.esType === 'or' ? 'each variance to 3 decimals (mean without rounding ' : 'the variance to 5 decimals (without rounding ') + S.exact.v.toPrecision(3) + '); here that rounds to 0, so the noncentrality is not finite and R returns no value (NaN). Use the column without rounding.');
     var out = { call: which === 'subgroup' ? 'subgroup_power' : 'mod_power', esType: o.esType, k: o.k, studySize: o.studySize, nGroups: g, i2: o.i2, p: o.p, critical: crit, df: dfb, notes: notes };
     var lam = function (s, m) { var mu = mean(s.es), ss = s.es.reduce(function (a, x) { return a + (x - mu) * (x - mu); }, 0), tau2 = o.i2 * s.v / (1 - o.i2); return { fixed: m / s.v * ss, random: m / (s.v + tau2) * ss }; };
     ['r', 'exact'].forEach(function (w) { var l = lam(S[w], mult); out[w] = { effects: S[w].es, variance: S[w].v, lambdaFixed: l.fixed, lambdaRandom: l.random, fixed: pchisqNcUpper(crit, dfb, l.fixed), random: pchisqNcUpper(crit, dfb, l.random) }; });
