@@ -10554,6 +10554,8 @@ begg <- ranktest(res)
 print(begg)
 
 # --- 5.5 Trim and Fill ---
+# NOTE: trimfill() below is the standard Duval-Tweedie estimator (metafor). The app's own trim-and-fill card is a
+# heuristic, not that estimator, so this R result may differ from the card.
 cat("\\n--- Trim and Fill ---\\n")
 taf <- trimfill(res)
 print(taf)
@@ -16843,9 +16845,10 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         <!-- Trim and Fill -->
         <div class="card" style="margin-top: var(--space-6);">
           <div class="card__header">
-            <h2 class="card__title">✂️ Trim and Fill (Duval & Tweedie)</h2>
+            <h2 class="card__title">✂️ Trim and Fill (heuristic)</h2>
           </div>
           <div class="card__body">
+            <p class="text-secondary" id="trimfillHeuristicNote" role="note" style="margin-bottom: var(--space-4);">This card uses this app's own heuristic. It is not the Duval-Tweedie L0 or R0 estimator, and the number of imputed studies, the side and the adjusted effect may differ from metafor and meta. For the standard method use the allmeta pubbias-tests or funnel-plot page.</p>
             <div class="stat-grid" style="grid-template-columns: repeat(5, 1fr);">
               <div class="stat-card">
                 <div class="stat-card__value">${r.trimfill.k0_imputed !== undefined ? r.trimfill.k0_imputed : 'N/A'}</div>
@@ -19141,7 +19144,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         
         // Trim and fill
         if (r.trimfill) {
-          text += '<p>Trim-and-fill analysis imputed ' + (r.trimfill.k0_imputed || 0) + ' potentially missing studies';
+          text += '<p>Trim-and-fill (this app\'s heuristic, not the Duval-Tweedie L0 or R0 estimator) imputed ' + (r.trimfill.k0_imputed || 0) + ' potentially missing studies';
           if (r.trimfill.k0_imputed > 0 && r.trimfill.adjusted) {
             var adjEffect = isRatio ? Math.exp(r.trimfill.adjusted.theta) : r.trimfill.adjusted.theta;
             var adjLower = isRatio ? Math.exp(r.trimfill.adjusted.ci_lower) : r.trimfill.adjusted.ci_lower;
