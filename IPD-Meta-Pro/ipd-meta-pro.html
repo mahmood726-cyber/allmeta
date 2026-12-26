@@ -62480,7 +62480,7 @@ const MetaAnalyticSEM = {
 
         return {
 
-            method: 'Two-Stage Structural Equation Modeling (TSSEM)',
+            method: 'Two-stage pooled-correlation mediation (simplified TSSEM: each correlation pooled separately, Fisher z, DerSimonian-Laird)',
 
             nStudies: k,
 
@@ -62589,6 +62589,7 @@ const MetaAnalyticSEM = {
         const pooledMatrix = Array(nVars).fill(null).map(() => Array(nVars).fill(0));
 
         const variances = Array(nVars).fill(null).map(() => Array(nVars).fill(0));
+        const tau2s = Array(nVars).fill(null).map(() => Array(nVars).fill(0));
 
 
 
@@ -62649,6 +62650,8 @@ const MetaAnalyticSEM = {
                 variances[i][j] = 1 / sumREW;
 
                 variances[j][i] = 1 / sumREW;
+                tau2s[i][j] = tau2;
+                tau2s[j][i] = tau2;
 
             }
 
@@ -62656,11 +62659,44 @@ const MetaAnalyticSEM = {
 
 
 
-        return { matrix: pooledMatrix, vars, variances };
+        return { matrix: pooledMatrix, vars, variances, tau2: tau2s, acov: this.pooledCovariance(pooledMatrix, tau2s, sampleSizes) };
 
     },
 
 
+
+    // Covariance matrix of the pooled correlations (stage 1), for delta-method standard errors in stage 2.
+    // Each pooled correlation is tanh of a random-effects mean of Fisher z with weights w_i = 1/(1/(n_i - 3) + tau2),
+    // so for two cells s and t
+    //   Cov(zbar_s, zbar_t) = sum_i w_si w_ti Cov(z_si, z_ti) / (W_s W_t),
+    //   Cov(z_si, z_ti)     = rho_st / (n_i - 3)  for s != t,   1/(n_i - 3) + tau2_s  for s = t,
+    // where rho_st is the large-sample correlation between two sample correlations of one study (Olkin & Siotani
+    // 1976; Steiger 1980), evaluated at the pooled matrix; it is the same on the z scale. The between-study deviations
+    // of different correlations are taken as uncorrelated (as the default RE.type = "Diag" of metaSEM), so tau2 enters
+    // the variances only. Back on the r scale: Cov(r_s, r_t) = (1 - r_s^2)(1 - r_t^2) Cov(zbar_s, zbar_t).
+    // Returns { pairs: [[i, j], ...], cov: matrix in that order }.
+    pooledCovariance: function(R, tau2s, sampleSizes) {
+        const nVars = R.length, pairs = [];
+        for (let i = 0; i < nVars; i++) for (let j = i + 1; j < nVars; j++) pairs.push([i, j]);
+        const olkin = (i, j, k, l) => 0.5 * R[i][j] * R[k][l] * (R[i][k] * R[i][k] + R[i][l] * R[i][l] + R[j][k] * R[j][k] + R[j][l] * R[j][l])
+            + R[i][k] * R[j][l] + R[i][l] * R[j][k]
+            - (R[i][j] * R[i][k] * R[i][l] + R[j][i] * R[j][k] * R[j][l] + R[k][i] * R[k][j] * R[k][l] + R[l][i] * R[l][j] * R[l][k]);
+        const cov = pairs.map(() => pairs.map(() => 0));
+        for (let s = 0; s < pairs.length; s++) for (let t = s; t < pairs.length; t++) {
+            const [i, j] = pairs[s], [k, l] = pairs[t];
+            const ts = tau2s[i][j], tt = tau2s[k][l];
+            const rho = s === t ? 1 : olkin(i, j, k, l) / ((1 - R[i][j] * R[i][j]) * (1 - R[k][l] * R[k][l]));
+            let num = 0, Ws = 0, Wt = 0;
+            for (const n of sampleSizes) {
+                const v = 1 / (n - 3), ws = 1 / (v + ts), wt = 1 / (v + tt);
+                Ws += ws; Wt += wt;
+                num += ws * wt * (s === t ? v + ts : rho * v);
+            }
+            const c = (1 - R[i][j] * R[i][j]) * (1 - R[k][l] * R[k][l]) * num / (Ws * Wt);
+            cov[s][t] = c; cov[t][s] = c;
+        }
+        return { pairs, cov };
+    },
 
     fitMediationModel: function(pooledCorr, totalN, X, M, Y) {
 
@@ -62726,17 +62762,31 @@ const MetaAnalyticSEM = {
 
 
 
-        // Standard errors using Sobel's formula
+        // Standard errors by the delta method from the covariance matrix of the pooled correlations (pooledCovariance):
+        // a, b, c' and a*b are functions of (r_XM, r_XY, r_MY), so Var(f) = g' V g with g the gradient of f.
+        // (Before: sqrt((1 - a^2)/(N - 2)), sqrt((1 - b^2)/(N - 3)), sqrt((1 - c'^2)/(N - 3)) on the total N: b and c'
+        // are not correlations, and the between-study variance estimated in stage 1 never reached any SE.)
+        // Without a covariance matrix (a direct call with a bare matrix) the total N stands in for one sample.
+        let acov = pooledCorr.acov;
+        if (!acov) acov = this.pooledCovariance(R, R.map(row => row.map(() => 0)), [totalN]);
+        const cell = (i, j) => acov.pairs.findIndex(p => (p[0] === i && p[1] === j) || (p[0] === j && p[1] === i));
+        const idx = [cell(xIdx, mIdx), cell(xIdx, yIdx), cell(mIdx, yIdx)];       // order: r_XM, r_XY, r_MY
+        const D = 1 - r_XM * r_XM;
+        const grad_a = [1, 0, 0];
+        const grad_b = [(2 * r_XM * b - r_XY) / D, -r_XM / D, 1 / D];
+        const grad_c = [(2 * r_XM * cPrime - r_MY) / D, 1 / D, -r_XM / D];
+        const grad_ab = grad_b.map((g, q) => a * g + b * grad_a[q]);
+        const deltaSE = (g) => {
+            let v = 0;
+            for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) v += g[p] * acov.cov[idx[p]][idx[q]] * g[q];
+            return Math.sqrt(Math.max(0, v));
+        };
+        const se_a = deltaSE(grad_a);
+        const se_b = deltaSE(grad_b);
+        const se_cPrime = deltaSE(grad_c);
+        const se_indirect = deltaSE(grad_ab);
 
-        const se_a = Math.sqrt((1 - a * a) / (totalN - 2));
-
-        const se_b = Math.sqrt((1 - b * b) / (totalN - 3));
-
-        const se_indirect = Math.sqrt(a * a * se_b * se_b + b * b * se_a * se_a);
-
-
-
-        // Sobel test for indirect effect
+        // Wald z test for the indirect effect (delta-method SE)
 
         const z_indirect = indirect / se_indirect;
 
@@ -62766,7 +62816,7 @@ const MetaAnalyticSEM = {
 
                 b: { estimate: b, se: se_b, z: b / se_b, p: 2 * AlmTail.pnormUpper(Math.abs(b / se_b)), label: `${M} → ${Y}` },
 
-                cPrime: { estimate: cPrime, se: Math.sqrt((1 - cPrime * cPrime) / (totalN - 3)), label: `${X} → ${Y} (direct)` },
+                cPrime: { estimate: cPrime, se: se_cPrime, label: `${X} → ${Y} (direct)` },
 
                 c: { estimate: c, label: `${X} → ${Y} (total)` }
 
@@ -62978,11 +63028,13 @@ function showMediationAnalysis() {
 
             <div class="alert alert-info">
 
-                <strong>Two-Stage Structural Equation Modeling (TSSEM)</strong><br>
+                <strong>Two-stage pooled-correlation mediation (a simplified TSSEM)</strong><br>
 
                 Tests whether the effect of treatment (X) on outcome (Y) is mediated through an intermediate variable (M).
 
-                Uses the pooled correlation matrix approach (Cheung, 2015).
+                Uses the pooled correlation matrix approach (Cheung, 2015) in a simplified form: in stage 1 each correlation is pooled separately
+                (Fisher z, DerSimonian&ndash;Laird random effects); in stage 2 the paths of the saturated X &rarr; M &rarr; Y model are computed from the pooled matrix.
+                This is not the multivariate TSSEM fitted by the R package metaSEM: the correlations are not pooled jointly.
 
             </div>
 
@@ -63040,6 +63092,13 @@ function showMediationAnalysis() {
 
 
 
+            <p id="masemSeNote" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted);">
+                <strong>Standard errors:</strong> delta method from the covariance matrix of the pooled correlations. Each pooled correlation is a
+                random-effects mean of Fisher z (DerSimonian&ndash;Laird), so its variance includes the between-study variance &tau;&sup2;. The covariance between
+                two pooled correlations uses the large-sample correlation between sample correlations (Olkin &amp; Siotani 1976), evaluated at the pooled
+                values; between-study deviations of different correlations are taken as uncorrelated. With few studies &tau;&sup2; is itself uncertain and
+                the intervals can be too narrow.
+            </p>
             <div class="alert alert-info" style="margin-top:1rem;">
 
                 <strong>References:</strong><br>
@@ -63102,7 +63161,7 @@ function runMASEMAnalysis() {
 
             <div class="card" style="background:var(--bg-tertiary);">
 
-                <h4 style="margin-bottom:1rem;color:var(--accent-primary);">Mediation Analysis Results (TSSEM)</h4>
+                <h4 style="margin-bottom:1rem;color:var(--accent-primary);">Mediation Analysis Results (two-stage, simplified)</h4>
 
 
 
@@ -63132,6 +63191,7 @@ function runMASEMAnalysis() {
 
 
 
+                <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem;">Standard errors, the interval and the p-values are approximate: delta method, with the between-study variance of each correlation (see I&sup2; below) estimated by DerSimonian&ndash;Laird and treated as known, so intervals can be too narrow with few studies.</p>
                 <h5>Path Coefficients</h5>
 
                 <table class="results-table" style="margin-bottom:1rem;">
@@ -63246,6 +63306,7 @@ function runMASEMAnalysis() {
 
 
 
+                <p style="font-size:0.85rem;color:var(--text-muted);">SEs, the interval and p-values: delta method from the covariance matrix of the pooled correlations, including their between-study variance (&tau;&sup2;).</p>
                 <h5 style="margin-top:1rem;">Heterogeneity in Correlations</h5>
 
                 <table class="results-table" style="font-size:0.85rem;">
