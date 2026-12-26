@@ -52,7 +52,7 @@
     MD:    { fam: "means", label: "Mean difference (unequal variances, vtype LS)", scale: "MD" },
     ROM:   { fam: "means", label: "Log ratio of means (bias-corrected, Lajeunesse 2015)", scale: "ln(ROM)", bt: "exp",  btScale: "ROM" },
     SMDH:  { fam: "means", label: "SMD, heteroscedastic (Bonett 2008; Hedges' J exact)", scale: "SMDH" },
-    SMD1:  { fam: "means", label: "SMD standardised by the group 2 SD (Glass; Hedges' J exact)", scale: "SMD1",
+    SMD1:  { fam: "means", label: "SMD standardised by the group 2 SD (Glass; Hedges' J exact; variance assumes equal SDs)", scale: "SMD1",
              use: ["m1i", "n1i", "m2i", "sd2i", "n2i"] },
     SMD1H: { fam: "means", label: "SMD standardised by the group 2 SD, heteroscedastic variance", scale: "SMD1H" },
     VR:    { fam: "means", label: "Log variability ratio (bias-corrected)", scale: "ln(VR)", bt: "exp", btScale: "VR",
@@ -279,6 +279,8 @@
         yi = J1 * (m1 - m2) / s2;
         vi = measure === "SMD1" ? 1 / g1 + 1 / g2 + yi * yi / (2 * g2)
           : (s1 * s1 / (s2 * s2)) / (g1 - 1) + 1 / (g2 - 1) + yi * yi / (2 * (g2 - 1));
+        // escalc's SMD1 variance holds when both groups have the same SD; the panel does not ask for SD 1, so say it.
+        if (measure === "SMD1") note = "This variance (escalc SMD1) assumes that both groups have the same SD. If the SDs differ, which is the usual reason for standardising by the SD of group 2 alone, it can be far too small (or, if group 1 varies less than group 2, too large): SMD1H uses both SDs.";
       } else if (measure === "VR") {
         yi = Math.log(s1 / s2) + 1 / (2 * (g1 - 1)) - 1 / (2 * (g2 - 1));
         vi = 1 / (2 * (g1 - 1)) + 1 / (2 * (g2 - 1));
