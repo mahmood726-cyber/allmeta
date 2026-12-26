@@ -36,7 +36,13 @@
     if (ciOk) {
       var ml = num(aux.mcidLo), mh = num(aux.mcidHi), mOk = isFinite(ml) && isFinite(mh), lv = 0, w = [];
       var crosses = lo < nv && hi > nv;
-      if (mOk && isFinite(est) && est !== nv) {
+      if (mOk && lo >= ml && hi <= mh) {
+        w.push("the interval " + lo + " to " + hi + " lies between the thresholds " + ml + " and " + mh + ", so it excludes both appreciable benefit and appreciable harm");
+      } else if (mOk && (!isFinite(est) || est === nv) && lo < ml && hi > mh) {
+        lv = 2; w.push("the interval " + lo + " to " + hi + " reaches appreciable benefit (" + ml + ") as well as appreciable harm (" + mh + ")");
+      } else if (mOk && (!isFinite(est) || est === nv) && crosses) {
+        lv = 1; w.push("the interval " + lo + " to " + hi + " includes no effect (" + nv + ") and reaches appreciable " + (lo < ml ? "benefit (" + ml : "harm (" + mh) + ")");
+      } else if (mOk && isFinite(est) && est !== nv) {
         // judge the side the point estimate is on: for a benefit, does the interval still reach past the threshold of appreciable benefit
         // (or on to appreciable harm); for a harm, the mirror image.
         if (est < nv) {
