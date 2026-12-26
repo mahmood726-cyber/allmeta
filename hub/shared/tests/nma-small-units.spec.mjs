@@ -35,6 +35,11 @@ test('small units: estimates, limits and τ² show their digits, as netmeta', as
 test('the displays panel forest uses the same digits', async ({ page }) => {
   await run(page, 1, 'fe'); await page.click('#nd-run');
   await expect(page.locator('#nd-forest svg')).toContainText('-0.000502 (-0.000668 to -0.000336)');
+  // The longer numbers do not run into the plot.
+  const gap = await page.evaluate(() => { const s = document.querySelector('#nd-forest svg');
+    const left = Math.min(...[...s.querySelectorAll('text[text-anchor="end"]')].slice(1).map((t) => t.getBBox().x));
+    return left - Math.max(...[...s.querySelectorAll('line')].map((l) => Number(l.getAttribute('x2')))); });
+  expect(gap).toBeGreaterThan(0);
 });
 
 test('ordinary units keep their three decimals (four in the CSV)', async ({ page }) => {

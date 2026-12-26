@@ -519,7 +519,8 @@
   /* Forest plot against the reference. opts: { exp, title, moreDigits } */
   function forestSvg(fo, opts) {
     opts = opts || {};
-    var rows = fo.rows, rh = 24, W = 760, lw = 190, tw = 190, m = { t: 34, b: 44 }, pw = W - lw - tw - 20, H = m.t + rows.length * rh + m.b;
+    var wide = 20 * (opts.moreDigits || 0);   // room for the longer numbers
+    var rows = fo.rows, rh = 24, W = 760 + wide, lw = 190, tw = 190 + wide, m = { t: 34, b: 44 }, pw = W - lw - tw - 20, H = m.t + rows.length * rh + m.b;
     var lo = 0, hi = 0;
     rows.forEach(function (r) { [r.lo, r.hi, r.piLo, r.piHi].forEach(function (v) { if (finite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }); });
     var pad = (hi - lo || 1) * 0.04; lo -= pad; hi += pad;
