@@ -1616,6 +1616,8 @@
         if (!confirm("Clear the whole project (records and decisions)?")) return;
         unreadableSavedData=null;$("btn-recover").hidden=true;
         S = blankState(); pushStateToSetup(); save(); render();
+        // A line like "Import failed: ..." or "Saved decision ..." described the project that was just cleared.
+        workflowMessage(""); $("merge-status").textContent = "";
       });
       ["f-title", "f-inc", "f-exc", "f-reasons", "f-labels"].forEach(function (id) { $(id).addEventListener("input", onSetupChange); });
       ["f-dual", "f-active", "f-blind", "f-filter", "f-sort", "f-stage", "f-auto-rank"].forEach(function (id) { $(id).addEventListener("change", onSetupChange); });
