@@ -2289,12 +2289,12 @@ function computeClinical() {
       // Zhang & Yu 1998: RR = OR / (1 - CER + CER * OR). Was additionally multiplied by (1 - CER).
       const rr = measure === 'OR' ? Math.exp(effect) / (1 - cer + cer * Math.exp(effect)) : Math.exp(effect);
       const arr = cer * (1 - rr);
-      if (Math.abs(arr) > 0.001) {
+      if (Math.abs(arr) > 1e-12) {  // was 0.001: a rare outcome (ARR under 0.1 points) got no NNT
         nnt = Math.abs(1 / arr);
         nntInterpret = arr > 0 ? 'NNT (benefit)' : 'NNH (harm)';
       }
     } else if (measure === 'RD') {
-      if (Math.abs(effect) > 0.001) {
+      if (Math.abs(effect) > 1e-12) {
         nnt = Math.abs(1 / effect);
         nntInterpret = effect < 0 ? 'NNT (benefit)' : 'NNH (harm)';
       }
@@ -2318,7 +2318,7 @@ function computeClinical() {
           </div>
           ` : ''}
         </div>
-        <p class="text-secondary text-sm" style="margin-top: var(--space-3);"><strong>Not computed:</strong> the probability that the effect exceeds a minimal clinically important difference needs an MCID on the scale of the ${measure} (this page has no MCID input).${nnt ? '' : ' An NNT needs a binary outcome (OR, RR or RD) and a control event rate.'}</p>
+        <p class="text-secondary text-sm" style="margin-top: var(--space-3);"><strong>Not computed:</strong> the probability that the effect exceeds a minimal clinically important difference needs an MCID on the scale of the ${measure} (this page has no MCID input).${nnt ? '' : (['OR', 'RR', 'RD'].includes(measure) ? ' No NNT: at this estimate the risk is the same in both groups.' : ' An NNT needs a binary outcome (OR, RR or RD) and a control event rate.')}</p>
       `;
     }
     showToast('Clinical translation complete', 'success');
@@ -3227,7 +3227,7 @@ function clinicalTranslation(effect, se, cer = 0.2, measure = 'OR') {
     out.absoluteRiskReduction = -effect;  // RD = treatment risk - control risk
   }
   if (out.absoluteRiskReduction !== undefined) {
-    out.nnt = Math.abs(out.absoluteRiskReduction) > 0.001 ? Math.round(Math.abs(1 / out.absoluteRiskReduction)) : Infinity;
+    out.nnt = Math.abs(out.absoluteRiskReduction) > 1e-12 ? Math.round(Math.abs(1 / out.absoluteRiskReduction)) : Infinity;  // only no change in risk has no NNT (was 0.001: a rare outcome with a real effect showed as infinity)
   } else {
     out.notComputed.push('Risk ratio, absolute risk reduction and NNT need a binary outcome analysed as OR, RR or RD (a hazard ratio needs event times as well).');
   }
