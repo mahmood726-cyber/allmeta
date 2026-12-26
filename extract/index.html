@@ -728,17 +728,26 @@
     }
 
     // CSV/RIS/JSON parse (compact; reuses Screen's field conventions)
-    function splitCSVLine(line) { var out = [], cur = "", q = false, i, ch; for (i = 0; i < line.length; i++) { ch = line[i]; if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else { if (ch === ",") { out.push(cur); cur = ""; } else if (ch === '"') q = true; else cur += ch; } } out.push(cur); return out; }
+    function splitCSVLine(line) { var out = [], cur = "", q = false, i, ch; for (i = 0; i < line.length; i++) { ch = line[i]; if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else { if (ch === ",") { out.push(cur); cur = ""; } else if (ch === '"' && !cur.trim()) { q = true; cur = ""; } else cur += ch; } } out.push(cur); return out; }
     // Split into records on line breaks OUTSIDE double quotes: exports quote abstracts that
     // contain line breaks, and a plain line split cut those records into bogus extra rows.
+    // A quote opens a cell only at the cell's start: an inch mark (12" screen) is text, and must not
+    // swallow the records after it. A quoted cell that never closes falls back to one record per line.
     function splitCSVRecords(text) {
-      var out = [], cur = "", q = false, i, ch, t = String(text);
+      var out = [], cur = "", q = false, start = true, i, ch, t = String(text);
       for (i = 0; i < t.length; i++) {
         ch = t[i];
-        if (ch === '"') q = !q;
-        if (!q && (ch === "\n" || ch === "\r")) { out.push(cur); cur = ""; if (ch === "\r" && t[i + 1] === "\n") i++; continue; }
+        if (q) {
+          cur += ch;
+          if (ch === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+          continue;
+        }
+        if (ch === "\n" || ch === "\r") { out.push(cur); cur = ""; start = true; if (ch === "\r" && t[i + 1] === "\n") i++; continue; }
+        if (ch === '"' && start) q = true;
+        if (ch === ",") start = true; else if (ch.trim()) start = false;
         cur += ch;
       }
+      if (q) return t.split(/\r\n?|\n/);
       out.push(cur);
       return out;
     }

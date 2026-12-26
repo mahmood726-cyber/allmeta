@@ -39,3 +39,19 @@ test('control: simple one-line rows are unchanged', () => {
   const r = plain(ctx.parseCSV('title,abstract,year\nA,abs a,2001\n\nB,abs b,2002\n'));
   assert.deepEqual(r.map(x => [x.title, x.abstract, x.year]), [['A', 'abs a', '2001'], ['B', 'abs b', '2002']]);
 });
+
+test('an inch mark in an unquoted cell does not swallow the records after it', () => {
+  const r = plain(ctx.parseCSV('title,abstract,year\n5" stent trial,abs a,2001\nB,uses a 12" screen,2002\nC,abs c,2003\n'));
+  assert.deepEqual(r.map(x => [x.title, x.abstract, x.year]),
+    [['5" stent trial', 'abs a', '2001'], ['B', 'uses a 12" screen', '2002'], ['C', 'abs c', '2003']]);
+});
+
+test('a quoted cell that never closes costs its own line, not every record after it', () => {
+  const r = plain(ctx.parseCSV('title,abstract\nA,"abs a\nB,abs b\nC,abs c\n'));
+  assert.deepEqual(r.map(x => x.title), ['A', 'B', 'C']);
+});
+
+test('escaped quotes beside line breaks and CR-only line ends stay in their record', () => {
+  const r = plain(ctx.parseCSV('title,abstract\r"A ""x""","""l1""\rl2, n=30"\rB,b'));
+  assert.deepEqual(r.map(x => [x.title, x.abstract]), [['A "x"', '"l1"\rl2, n=30'], ['B', 'b']]);
+});
