@@ -8,7 +8,7 @@
   const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, INPUTS = ['hmp-data', 'hmp-alpha'];
   let state = null;
   const sig = (v) => (v !== 0 && Math.abs(v) < 1e-4 ? v.toExponential(3) : String(Number(v.toPrecision(4))));
-  const fmtP = (v) => (!Number.isFinite(v) ? 'no answer' : v > 0.9999 && v < 1 ? '> 0.9999' : sig(v));
+  const fmtP = (v) => (!Number.isFinite(v) ? 'no answer' : v < 1e-300 ? '< 1e-300' : v > 0.9999 && v < 1 ? '> 0.9999' : sig(v));
   const inputKey = () => INPUTS.map((id) => el(id).value).join('\u0001');
 
   /* One p-value per line, then optionally its weight. */

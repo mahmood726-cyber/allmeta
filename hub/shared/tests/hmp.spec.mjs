@@ -50,6 +50,7 @@ test('refusals and warnings', async ({ page }) => {
   await run(page, '1e-200\n1'); await expect(page.locator('#hmp-body tr[data-row="cauchy"]')).toContainText('no answer');
   await expect(page.locator('#hmp-body tr[data-row="exact"] td[data-key="p"]')).toHaveText('2.000e-200');
   await expect(page.locator('#alm-hmp')).not.toContainText('NaN');
+  await run(page, '1e-200\n1e-200'); await expect(page.locator('#hmp-body tr[data-row="fisher"] td[data-key="p"]')).toHaveText('< 1e-300');   // true value about 9e-398, below the smallest number a browser holds
 });
 test('no sideways overflow at 390 px; 1000 weighted p-values finish without freezing', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
