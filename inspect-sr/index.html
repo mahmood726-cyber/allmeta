@@ -104,8 +104,8 @@
       <fieldset>
         <legend>Effect size (optional — for the robustness re-pool)</legend>
         <div class="eff">
-          <label>Effect (analysis scale, e.g. logOR)<input id="eff-est" type="number" step="any" placeholder="e.g. -0.35"></label>
-          <label>Standard error<input id="eff-se" type="number" step="any" placeholder="e.g. 0.12"></label>
+          <label>Effect (analysis scale, e.g. logOR)<input id="eff-est" type="text" inputmode="decimal" placeholder="e.g. -0.35"></label>
+          <label>Standard error<input id="eff-se" type="text" inputmode="decimal" placeholder="e.g. 0.12"></label>
         </div>
       </fieldset>
     </section>
@@ -357,6 +357,8 @@
     // Why a trial cannot enter a pooled set ("" = it can).
     function unusable(t) {
       var e = numOf(t.est), s = numOf(t.se);
+      // A comma is never guessed at (0,35 or 1,000?): say what to type instead.
+      if ((e === null && /,/.test(t.est)) || (s === null && /,/.test(t.se))) return "comma in the effect or SE: type a decimal point, no thousands separators";
       if (e === null && s === null) return "no effect or SE";
       if (e === null) return "no usable effect";
       if (s === null) return "no usable SE";
