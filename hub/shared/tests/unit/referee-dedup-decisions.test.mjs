@@ -43,3 +43,10 @@ test('a paper about corrections is not taken for a notice; the clusters themselv
   assert.deepEqual(h.ids(), ['A']);
   assert.ok(!h.made.some(e => /notice-flag/.test(e.className)));
 });
+test('the usual forms of a notice title are recognised, whichever publisher wrote it', () => {
+  for (const pre of ['Retraction Note: ', 'Retraction Note to: ', 'Published Erratum: ', 'Notice of Retraction: ', 'Author Correction: ']) {
+    const h = harness(); h.p.el('input').value = DUP.replace('Erratum: ', pre);
+    h.p.el('format').value = 'csv'; h.p.el('threshold').value = '0.7'; h.p.el('year-tol').value = '1'; h.p.el('req-author').value = 'yes'; h.p.el('engine').value = 'rules'; h.p.fire('btn-run');
+    assert.deepEqual(h.ids(), ['P1', 'X1'], pre);
+  }
+});

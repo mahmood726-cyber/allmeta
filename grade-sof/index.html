@@ -799,7 +799,15 @@
       persist();
     }
 
+    // The label stays while any example outcome is on screen (also on the first visit and after a reload), and goes once
+    // the reader's own outcomes have replaced them.
+    function showExampleNote() {
+      const same = (o, e) => ["outcome", "effect", "ciLo", "ciHi"].every(k => o[k] === e[k]);
+      document.getElementById("example-note").hidden = !state.outcomes.some(o => EXAMPLE_STATE.outcomes.some(e => same(o, e)));
+    }
+
     function persist() {
+      showExampleNote();
       try {
         const snapshot = Object.assign({}, readHeader(), { outcomes: state.outcomes });
         localStorage.setItem(LS_KEY, JSON.stringify(snapshot));
@@ -969,12 +977,10 @@
       state = { outcomes: [emptyOutcome()] };
       for (const k of Object.keys(HEADER_FIELDS)) state[k] = "";
       render();
-      document.getElementById("example-note").hidden = true;
     }
     function onExample() {
       state = JSON.parse(JSON.stringify(EXAMPLE_STATE));
       render();
-      document.getElementById("example-note").hidden = false;
     }
 
     // ---- integrity-by-default panel ----

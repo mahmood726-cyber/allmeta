@@ -216,11 +216,12 @@
     // Columns pasted as "survival, time". Read as typed, survival becomes the time axis and the result looks ordinary. The
     // sign is certain enough to refuse only when every first value fits in 0..1, the second column runs past any
     // proportion, the row with the smallest second value is the one with first value about 1 (the start of a curve), the first
-    // column falls as the second rises, and no row starts at time 0.
+    // column falls as the second rises, no row starts at time 0, and that start row is written first. Without the last condition
+    // a valid curve in years and percent that ends at 0 and omits time 0 ("0.1,90 / 0.5,40 / 1,0") was refused.
     function columnsSwapped(raw) {
       if (raw.length < 3 || raw.some(p => p.t < 0 || p.t > 1.02 || p.s < 0) || !raw.some(p => p.s > 1.5)) return false;
       const by = raw.slice().sort((a, b) => a.s - b.s || b.t - a.t);
-      return by[0].s === 0 && by[0].t >= 0.98 && !raw.some(p => p.t === 0 && p.s > 0) &&
+      return raw[0] === by[0] && by[0].s === 0 && by[0].t >= 0.98 && !raw.some(p => p.t === 0 && p.s > 0) &&
         by.every((p, i) => i === 0 || p.t <= by[i - 1].t);
     }
     // Raw (time, survival) pairs in input order; survival on the input scale.

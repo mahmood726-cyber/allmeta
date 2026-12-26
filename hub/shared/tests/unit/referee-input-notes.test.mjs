@@ -51,6 +51,7 @@ test('km-reconstructor: "survival, time" columns are refused, a normal curve is 
   assert.throws(() => run('1,0\n0.9,3\n0.7,6\n0.5,12'), /survival, time/);
   assert.doesNotThrow(() => run('0,1\n3,0.9\n6,0.7\n12,0.5'));
   assert.doesNotThrow(() => p.ctx.__almKM('0,100\n0.25,80\n0.5,40\n1,0', '0,100\n0.5,40', undefined, 'heuristic'), 'time in years, survival in percent, down to 0');
+  assert.doesNotThrow(() => p.ctx.__almKM('0.1,90\n0.25,80\n0.5,40\n1,0', '0,100\n0.5,40', undefined, 'heuristic'), 'the same without a row at time 0');
 });
 
 test('tsa: one render solves the boundaries once, not once for the numbers and again for the plot', () => {
@@ -68,6 +69,18 @@ test('examples that carry real trial or drug names say that the numbers are illu
   assert.equal(p.el('example-note').hidden, false);
   assert.match(p.html, /id="example-note"[^>]*>Illustrative numbers.*not the published results of those trials/);
   assert.match(loadPage('grade-sof/index.html').html, /id="example-note"[^>]*>Illustrative numbers.*not taken from a published review/);
+});
+
+test('the example label follows the data on screen, not the last button pressed', () => {
+  const t = loadPage('transportability/index.html', { shared: ['shared/ma-core.js', 'shared/transportability-v1.js', 'transportability/page-plot.js', 'transportability/page-export.js'] });
+  t.fire('btn-example'); assert.equal(t.el('example-note').hidden, false);
+  t.el('f-data').value = 'A, -1, 0.5, 30\nB, -2, 0.5, 33\nC, -3, 0.4, 37'; t.fire('f-data', 'input');
+  assert.equal(t.el('example-note').hidden, true, 'own rows are not called illustrative');
+  // grade-sof opens with the example on the first visit; a saved table of one's own is not the example.
+  const g = storage => { const p = loadPage('grade-sof/index.html', { storage }); return p.el('example-note').hidden; };
+  assert.equal(g({}), false, 'first visit');
+  const key = /LS_KEY\s*=\s*["']([^"']+)/.exec(loadPage('grade-sof/index.html').html)[1];
+  assert.equal(g({ [key]: JSON.stringify({ title: 'Mine', outcomes: [{ outcome: 'Death', effect: '0.9', ciLo: '0.7', ciHi: '1.2' }] }) }), true, 'own table');
 });
 
 test('cross-design: the page advises choosing the method before seeing the results', () => {

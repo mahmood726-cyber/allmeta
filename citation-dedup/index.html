@@ -606,7 +606,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     // Titles of notices about another record: "Erratum: ...", "Correction to: ...", "Retraction of ...". The word has to be
     // followed by punctuation or by to/for/of/in, so "Correction of hyponatraemia ..." type titles only count with "Correction to/:".
     function isNotice(title) {
-      return /^\W*(?:(?:erratum|errata|corrigendum|corrigenda|retraction)(?:\s+(?:to|for|of|in|notice)\b|\s*[:.\]\-\u2013\u2014])|(?:publisher |author )?correction(?:\s+to\b|\s*[:\]])|expression of concern\b)/i
+      return /^\W*(?:(?:published |notice of )?(?:erratum|errata|corrigendum|corrigenda|retraction)(?:\s+(?:to|for|of|in|note|notice)\b|\s*[:.\]\-\u2013\u2014])|(?:publisher |author )?correction(?:\s+to\b|\s*[:\]])|expression of concern\b)/i
         .test(String(title == null ? "" : title));
     }
 
