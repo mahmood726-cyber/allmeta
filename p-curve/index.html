@@ -216,6 +216,58 @@ Study 20 0.4031 0.01573</textarea>
         <pre id="pst-rcall" tabindex="0" aria-label="R code for p-uniform star"></pre>
       </div>
     </section>
+    <section id="alm-hmp" class="panel" aria-labelledby="hmp-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-hmp .hmp-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
+        #alm-hmp button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-hmp button.primary { background:var(--accent); color:#fff; }
+        #alm-hmp button:focus-visible, #alm-hmp input:focus-visible, #alm-hmp textarea:focus-visible, #alm-hmp [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-hmp [hidden] { display:none !important; }
+        #alm-hmp table { font-size:0.85rem; margin-bottom:0.8rem; }
+        #alm-hmp caption { text-align:left; font-weight:600; padding:0.3rem 0; }
+        #alm-hmp tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; text-align:left; }
+        #alm-hmp pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; white-space:pre-wrap; word-break:break-all; max-height:16rem; }
+        #alm-hmp .hmp-refused, #alm-hmp .hmp-warn { background:var(--warn-soft); border-left:4px solid var(--warn); padding:0.4rem 0.6rem; border-radius:4px; }
+        #alm-hmp .hmp-scroll { overflow-x:auto; }
+      </style>
+      <h2 id="hmp-title">Harmonic mean p-value (<code>harmonicmeanp</code>)</h2>
+      <p class="hint">Asks whether at least one of several studies has an effect, from their p-values alone. Separate from the p-curve above, with its own data.</p>
+      <p class="hmp-warn">A small combined p-value says only that at least one study has an effect. It does not say which one, how large the effect is, or that the studies agree. Two-sided p-values ignore direction: two studies with opposite effects can combine to a small p. If you have effects and standard errors, use a meta-analysis instead.</p>
+      <label for="hmp-data"><span>p-values, one per line, with an optional weight after each</span>
+        <textarea id="hmp-data" spellcheck="false" aria-describedby="hmp-data-hint">0.016
+0.067
+0.25
+0.405
+0.871
+0.004
+0.03
+0.11</textarea>
+        <span class="hint" id="hmp-data-hint">Enter every study, significant or not (made-up example shown). Weights are any positive numbers fixed before seeing the p-values; leave them out for equal weights.</span></label>
+      <div class="hmp-controls">
+        <label for="hmp-alpha"><span>Significance level</span>
+          <input id="hmp-alpha" type="text" value="0.05" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="hmp-run">Combine</button>
+        <button type="button" id="hmp-copy">Copy the p-values from the p-curve box</button>
+      </div>
+      <p id="hmp-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="hmp-out" hidden>
+        <p id="hmp-summary"></p>
+        <div class="hmp-scroll" tabindex="0" role="region" aria-label="Combined p-values, harmonic mean and comparisons">
+          <table id="hmp-table">
+            <caption>Combined p-value under each rule</caption>
+            <thead><tr><th scope="col">Rule</th><th scope="col">Combined p</th><th scope="col" id="hmp-limit-head">Harmonic mean must be at most</th><th scope="col">When it is valid</th></tr></thead>
+            <tbody id="hmp-body"></tbody>
+          </table>
+        </div>
+        <ul id="hmp-notes" class="hint"></ul>
+        <p class="hint">Choose the rule before looking at the results. In our simulations of correlated studies, the harmonic mean rules for independent data stayed close to their level but not always at it (up to 5.8% at a 5% level), while Fisher reached about 25%. When many independent studies share a modest effect, Fisher finds it more often than the harmonic mean. When a single study carries the effect, Bonferroni does as well. The any-dependence row found effects less often than Bonferroni, which is also valid under any dependence, in every setting we simulated.</p>
+        <p class="hint" style="margin-bottom:0.2rem">R code for the harmonic mean and the Landau row:</p>
+        <pre id="hmp-rcall" tabindex="0" aria-label="R code for the harmonic mean p-value"></pre>
+        <p class="hint">Wilson 2019, <a href="https://doi.org/10.1073/pnas.1814092116">doi:10.1073/pnas.1814092116</a>, with its correction <a href="https://doi.org/10.1073/pnas.1914128116">doi:10.1073/pnas.1914128116</a>; bound under any dependence: Vovk &amp; Wang, <a href="https://arxiv.org/abs/1212.4966">arXiv:1212.4966</a>; Cauchy combination: Liu &amp; Xie, <a href="https://arxiv.org/abs/1808.09011">arXiv:1808.09011</a>. The exact row is our own calculation.</p>
+      </div>
+    </section>
     <section id="alm-hybrid" class="panel" aria-labelledby="hyb-title" style="grid-column:1/-1;min-width:0">
       <style>
         #alm-hybrid .hyb-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
@@ -1146,6 +1198,8 @@ Replication 4, -0.05, 0.05, r</textarea>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="puni-star.js"></script>
 <script src="puni-star-ui.js"></script>
+<script src="hmp.js"></script>
+<script src="hmp-ui.js"></script>
 <script src="hybrid-ui.js"></script>
 <script src="snapshot.js"></script>
 <script src="snapshot-ui.js"></script>
