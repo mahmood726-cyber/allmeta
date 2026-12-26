@@ -880,11 +880,20 @@
       var U0 = cholU(sumCross(ctx.X));
       ctx.const = ctx.reml ? -0.5 * (nall - ctx.X[0][0].length) * LOG2PI + sumLogDiag(U0) : -0.5 * nall * LOG2PI;
       Psi = mz(q, q); for (var i = 0; i < q; i++) Psi[i][i] = 0.001;
-      for (var it = 0; it < 10; it++) Psi = rescaledStep(ctx, Psi);
-      var opt = vmmin(function (p) { return -loglik(ctx, parToPsi(p, q)); }, function (p) { return llGrad(ctx, p).map(function (v) { return -v; }); },
-        psiToPar(Psi), 100, SQRT_EPS);
-      Psi = parToPsi(opt.x, q); logLik = -opt.f; converged = opt.fail === 0; niter = opt.iter;
-      if (polish) { var pol = polishPsi(ctx, Psi, colScale(S, q)); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad; }
+      var rescue = false;
+      try {
+        for (var it = 0; it < 10; it++) Psi = rescaledStep(ctx, Psi);
+        var opt = vmmin(function (p) { return -loglik(ctx, parToPsi(p, q)); }, function (p) { return llGrad(ctx, p).map(function (v) { return -v; }); },
+          psiToPar(Psi), 100, SQRT_EPS);
+        Psi = parToPsi(opt.x, q); logLik = -opt.f; converged = opt.fail === 0; niter = opt.iter;
+      } catch (e) {
+        // On very small or very large doses the search in the doses' own units can fail on rounding alone (a
+        // Cholesky error at a nearly singular Psi). The likelihood is still well defined, so the search is then
+        // made on rescaled dose terms (polishPsi), which does not depend on the unit of the dose.
+        if (!(e instanceof DRError)) throw e;
+        rescue = true; Psi = mz(q, q); for (var i0 = 0; i0 < q; i0++) Psi[i0][i0] = 0.001;
+      }
+      if (polish || rescue) { var pol = polishPsi(ctx, Psi, colScale(S, q)); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad; }
     }
     g = glsfit(ctx.X, ctx.y, Psi ? sigmas(ctx, Psi) : ctx.S);
     var vcov = vcovFromR(g.R), coef = g.coef;
