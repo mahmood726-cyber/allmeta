@@ -45,7 +45,8 @@ export async function runDialog(page, text, sel = { X: 'X', M: 'M', Y: 'Y', stud
   await page.selectOption('#semExposure', sel.X); await page.selectOption('#semMediator', sel.M);
   await page.selectOption('#semOutcome', sel.Y); await page.selectOption('#semStudy', sel.study);
   await page.click('button[onclick="runMASEMAnalysis()"]');
-  await page.waitForTimeout(250);
+  // Up to 10 s for the results on a slow machine; a refused run leaves the panel empty and is returned as it is.
+  await page.waitForFunction(() => document.getElementById('masemResults').innerText.trim() !== '', null, { timeout: 10_000 }).catch(() => {});
   return page.evaluate(() => {
     const host = document.getElementById('masemResults'), cells = {};
     host.querySelectorAll('tr').forEach((tr) => { const td = [...tr.querySelectorAll('td')].map((c) => c.innerText.trim()); if (td.length) cells[td[0]] = td.slice(1); });
