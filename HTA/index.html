@@ -388,6 +388,12 @@
             background: var(--bg);
         }
 
+        .nav-item--unavailable, .nav-item--unavailable:hover {
+            opacity: 0.55;
+            cursor: not-allowed;
+            background: none;
+        }
+
         .nav-item.active {
             background: #eff6ff;
             color: var(--primary);
@@ -1476,35 +1482,35 @@
 
                 <div class="nav-section">
                     <h3>🌍 World Class Features (v1.0)</h3>
-                    <a href="#" class="nav-item" data-section="ai-interpretation">
+                    <p style="margin: 0 12px 6px; font-size: 12px; color: var(--text-muted);">Not available in this build: these sections have no page yet.</p>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">🧠</span>
                         AI Interpretation
-                    </a>
-                    <a href="#" class="nav-item" data-section="model-library">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">📚</span>
                         Model Library
-                        <span class="nav-badge">30+</span>
-                    </a>
-                    <a href="#" class="nav-item" data-section="data-sources">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">🌐</span>
                         Real-World Data
-                    </a>
-                    <a href="#" class="nav-item" data-section="network-viz">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">🔗</span>
                         Interactive Network
-                    </a>
-                    <a href="#" class="nav-item" data-section="report-gen">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">📄</span>
                         Generate Report
-                    </a>
-                    <a href="#" class="nav-item" data-section="collaboration">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">👥</span>
                         Collaboration
-                    </a>
-                    <a href="#" class="nav-item" data-section="pwa-install">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">📱</span>
                         Install App
-                    </a>
+                    </span>
                 </div>
             </aside>
 
@@ -2242,7 +2248,7 @@
                                 </div>
                                 <div class="info-item">
                                     <label>Tolerance</label>
-                                    <input type="number" id="calibration-tolerance" value="0.0001" step="0.0001" min="0.00001" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Tolerance">
+                                    <input type="number" id="calibration-tolerance" value="0.00000001" step="any" min="0" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Tolerance">
                                 </div>
                             </div>
                         </div>
@@ -2267,7 +2273,7 @@
                                     <select class="calib-target-type" style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Calibration Targets">
                                         <option value="state_proportion">State Proportion</option>
                                         <option value="survival">Survival</option>
-                                        <option value="incidence">Incidence</option>
+                                        <option value="incidence" disabled>Incidence — unavailable</option>
                                     </select>
                                     <input type="number" class="calib-target-time" placeholder="Time" style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Calibration Targets">
                                     <input type="number" class="calib-target-observed" placeholder="Observed value" step="0.001" style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Calibration Targets">
@@ -2288,6 +2294,7 @@
                         </div>
 
                         <div id="calibration-results" style="display: none;">
+                            <p id="calib-note" style="margin: 0 0 16px; font-size: 13px; color: var(--text-muted);"></p>
                             <div class="summary-grid">
                                 <div class="summary-card">
                                     <div class="summary-card-label">Converged</div>
@@ -2972,9 +2979,9 @@
                     <div class="content-header">
                         <h2>Reporting Standards Assessment</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-assess-cheers">Assess CHEERS 2022</button>
-                            <button class="btn btn-secondary" id="btn-assess-grade" style="margin-left: 8px;">Assess GRADE/CINeMA</button>
-                            <button class="btn btn-primary" id="btn-generate-report" style="margin-left: 8px;">Generate Report</button>
+                            <button class="btn btn-secondary" id="btn-assess-cheers" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Assess CHEERS 2022</button>
+                            <button class="btn btn-secondary" id="btn-assess-grade" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Assess GRADE/CINeMA</button>
+                            <button class="btn btn-primary" id="btn-generate-report" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Generate Report</button>
                         </div>
                     </div>
                     <div class="content-body">
@@ -3196,7 +3203,7 @@
                     <div class="content-header">
                         <h2>Three-Level Meta-Analysis</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-import-3level-data">Import Data</button>
+                            <button class="btn btn-secondary" id="btn-import-3level-data" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Import Data</button>
                             <button class="btn btn-primary" id="btn-run-3level" style="margin-left: 8px;">Run Analysis</button>
                         </div>
                     </div>
@@ -3273,7 +3280,7 @@
                     <div class="content-header">
                         <h2>Multivariate Meta-Analysis</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-import-mv-data">Import Data</button>
+                            <button class="btn btn-secondary" id="btn-import-mv-data" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Import Data</button>
                             <button class="btn btn-primary" id="btn-run-mv" style="margin-left: 8px;">Run Analysis</button>
                         </div>
                     </div>
@@ -3325,7 +3332,7 @@
                     <div class="content-header">
                         <h2>Dose-Response Meta-Analysis</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-import-dr-data">Import Data</button>
+                            <button class="btn btn-secondary" id="btn-import-dr-data" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Import Data</button>
                             <button class="btn btn-primary" id="btn-run-dr" style="margin-left: 8px;">Run Analysis</button>
                         </div>
                     </div>
@@ -3396,7 +3403,7 @@
                     <div class="content-header">
                         <h2>Component Network Meta-Analysis</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-import-cnma-data">Import Data</button>
+                            <button class="btn btn-secondary" id="btn-import-cnma-data" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Import Data</button>
                             <button class="btn btn-primary" id="btn-run-cnma" style="margin-left: 8px;">Run Analysis</button>
                         </div>
                     </div>
@@ -3464,8 +3471,8 @@
                     <div class="content-header">
                         <h2>Living Systematic Review</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-add-new-studies">Add New Studies</button>
-                            <button class="btn btn-primary" id="btn-update-living" style="margin-left: 8px;">Update Analysis</button>
+                            <button class="btn btn-secondary" id="btn-add-new-studies" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Add New Studies</button>
+                            <button class="btn btn-primary" id="btn-update-living" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Update Analysis</button>
                         </div>
                     </div>
                     <div class="content-body">
@@ -3559,9 +3566,9 @@
                     <div class="content-header">
                         <h2>Risk of Bias Assessment</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-assess-rob2">Assess ROB-2</button>
-                            <button class="btn btn-secondary" id="btn-assess-robins" style="margin-left: 8px;">Assess ROBINS-I</button>
-                            <button class="btn btn-primary" id="btn-generate-rob-summary" style="margin-left: 8px;">Generate Summary</button>
+                            <button class="btn btn-secondary" id="btn-assess-rob2" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Assess ROB-2</button>
+                            <button class="btn btn-secondary" id="btn-assess-robins" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Assess ROBINS-I</button>
+                            <button class="btn btn-primary" id="btn-generate-rob-summary" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Generate Summary</button>
                         </div>
                     </div>
                     <div class="content-body">
@@ -3805,8 +3812,8 @@
                     <div class="content-header">
                         <h2>PRISMA 2020 Flow Diagram</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-export-prisma-svg">Export SVG</button>
-                            <button class="btn btn-primary" id="btn-generate-prisma" style="margin-left: 8px;">Generate Diagram</button>
+                            <button class="btn btn-secondary" id="btn-export-prisma-svg" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Export SVG</button>
+                            <button class="btn btn-primary" id="btn-generate-prisma" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Generate Diagram</button>
                         </div>
                     </div>
                     <div class="content-body">
@@ -4168,8 +4175,8 @@
                     <div class="content-header">
                         <h2>ML-Assisted Screening & Extraction</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-train-model">Train Model</button>
-                            <button class="btn btn-primary" id="btn-screen-abstracts" style="margin-left: 8px;">Screen Abstracts</button>
+                            <button class="btn btn-secondary" id="btn-train-model" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Train Model</button>
+                            <button class="btn btn-primary" id="btn-screen-abstracts" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Screen Abstracts</button>
                         </div>
                     </div>
                     <div class="content-body">
@@ -4209,7 +4216,7 @@
                             <h4>PICO Extraction</h4>
                             <div style="margin-top: 12px;">
                                 <textarea id="pico-text-input" placeholder="Paste abstract text here for automatic PICO extraction..." style="width: 100%; height: 100px; padding: 12px; border: 1px solid var(--border); border-radius: 4px;" aria-label="PICO Extraction"></textarea>
-                                <button class="btn btn-secondary" id="btn-extract-pico" style="margin-top: 8px;">Extract PICO</button>
+                                <button class="btn btn-secondary" id="btn-extract-pico" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-top: 8px;">Extract PICO</button>
                             </div>
                             <div id="pico-results" style="margin-top: 16px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;"></div>
                         </div>
@@ -4700,7 +4707,7 @@
                 <select class="calib-target-type" style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Calib target type">
                     <option value="state_proportion">State Proportion</option>
                     <option value="survival">Survival</option>
-                    <option value="incidence">Incidence</option>
+                    <option value="incidence" disabled>Incidence — unavailable</option>
                 </select>
                 <input type="number" class="calib-target-time" placeholder="Time" style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Time">
                 <input type="number" class="calib-target-observed" placeholder="Observed value" step="0.001" style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Observed value">

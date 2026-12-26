@@ -222,6 +222,8 @@
     const split = (s) => s.split(sep).map((t) => t.trim().replace(/^"(.*)"$/, '$1'));
     const head = split(lines[0].s), low = head.map((h) => h.toLowerCase());
     const iy = low.indexOf('yi'), iv = low.indexOf('vi'), ise = low.findIndex((h) => h === 'sei' || h === 'se'), il = low.findIndex((h) => h === 'study' || h === 'label' || h === 'author');
+    { const seen = {}; head.forEach((h, j) => { const key = low[j]; if (!key) return; if (seen[key] !== undefined) refuse('Column name "' + h + '" appears more than once in the header line (columns ' + (seen[key] + 1) + ' and ' + (j + 1) + '). Rename or remove one.'); seen[key] = j; }); }
+    if (low.includes('se') && low.includes('sei')) refuse('Give either se or sei, not both.');
     if (iy < 0) refuse('The header line needs a column named yi (the effect of each study).');
     if (iv < 0 && ise < 0) refuse('The header line needs a column named vi (sampling variance) or sei (standard error).');
     if (iv >= 0 && ise >= 0) refuse('Give either vi or sei, not both.');
@@ -254,14 +256,19 @@
       'sw(res)                            # sum of weights of each moderator',
       'avg <- model.avg(res' + (o.variance === 'buckland' ? ', revised.var = FALSE' : '') + ')',
       'summary(avg)                       # full and conditional averages',
-      'confint(avg, full = TRUE' + (o.level !== 0.95 ? ', level = ' + r17(o.level) : '') + ')');
+      ...(o.variance === 'buckland' ? [
+        '# MuMIn\'s confint() always uses the revised standard errors (par.avg default), so with Buckland errors the interval is built here:',
+        'cm <- summary(avg)$coefmat.full   # full average, Buckland standard errors',
+        'zc <- qnorm(1 - (1 - ' + r17(o.level) + ') / 2)',
+        'cbind(lower = cm[, 1] - zc * cm[, 2], upper = cm[, 1] + zc * cm[, 2])']
+        : ['confint(avg, full = TRUE' + (o.level !== 0.95 ? ', level = ' + r17(o.level) : '') + ')']));
     if (o.method === 'REML') L.push('# REML: restricted likelihoods of models with different moderators are not comparable. MuMIn also uses the',
       '# number of studies in AICc where metafor (and the page) use studies minus coefficients, so AICc rankings differ.');
     L.push('# With metafor\'s default control the weights can differ from the page in the 5th or 6th decimal place.');
     return L.join('\n');
   }
   function toCSV(res) {
-    const q = (s) => '"' + String(s).replace(/"/g, '""') + '"', n = (x) => (x === null || x === undefined ? '' : Number.isFinite(x) ? String(x) : 'NA'), L = [];
+    const q = (s) => { s = String(s); return '"' + (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s))) ? "'" : '') + s.replace(/"/g, '""') + '"'; }, n = (x) => (x === null || x === undefined ? '' : Number.isFinite(x) ? String(x) : 'NA'), L = [];
     L.push('# multimodel inference; estimator ' + res.options.method + '; criterion ' + res.options.crit + '; variance ' + res.options.variance + '; level ' + res.options.level + '; studies ' + res.k);
     L.push(['rank', 'moderators', 'df', 'logLik', 'tau2', 'AICc', 'AIC', 'BIC', 'delta', 'weight', 'cumulative_weight', 'b_intrcpt', 'se_intrcpt']
       .concat(res.names.map((s) => 'b_' + s), res.names.map((s) => 'se_' + s)).join(','));

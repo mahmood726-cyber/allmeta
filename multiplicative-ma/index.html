@@ -25,7 +25,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 80ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 24rem) 1fr; align-items: start; }
-    @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) { main { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.7rem; font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
     label .lbl { display: block; font-size: 0.85rem; margin-bottom: 0.15rem; font-weight: 500; }
@@ -46,6 +46,8 @@
     #interp { font-size: 0.9rem; margin: 0.5rem 0 0; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css"><link rel="stylesheet" href="buttons.css">
   <script src="../shared/build-info.js"></script>
@@ -235,7 +237,7 @@
       liveTimer = setTimeout(function () {
         liveTimer = null;
         var el = document.getElementById("re-detail-live");
-        if (el && livePending && el.textContent !== livePending) el.textContent = livePending;
+        if (el && el.textContent !== livePending) el.textContent = livePending;
       }, 700);
     }
     document.getElementById("btn-run").addEventListener("click", run);
@@ -247,5 +249,8 @@
     run();
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="user-weights.js"></script>
+<script src="user-weights-ui.js"></script>
 </body>
 </html>
