@@ -27,13 +27,15 @@ for (const [text, used, named] of [
   ['p < .001\np = .02\np = .03\np = .04', [0.001, 0.02, 0.03, 0.04], ['&lt; .001']],
   ['0.01\n0.02\n< 0.001\n<= 0.004\n0.03', [0.01, 0.02, 0.001, 0.004, 0.03], ['&lt; 0.001', '&lt;= 0.004']],
   ['0.01 0.02 \u2264 .005 0.03', [0.01, 0.02, 0.005, 0.03], ['\u2264 .005']],
+  // a lower bound is no more exact than an upper one: "p > .01" was used as .01 with nothing said
+  ['0.02 0.03 p > .01 p >= .004', [0.02, 0.03, 0.01, 0.004], ['&gt; .01', '&gt;= .004']],
 ]) test(`a bound is used as before and named: ${JSON.stringify(text)}`, () => {
   const { r, note } = run(text);
   assert.ok(r, note);
   assert.deepStrictEqual(Array.from(r.p_values_used || ["(missing)"]), used);
   assert.match(note, /not (an )?exact p-values?/);
   for (const n of named) assert.ok(note.includes('<code>' + n + '</code>'), note);
-  assert.deepStrictEqual(Array.from(r.p_bounds || ["(missing)"]), named.map(n => n.replace('&lt;', '<')));
+  assert.deepStrictEqual(Array.from(r.p_bounds || ["(missing)"]), named.map(n => n.replace('&lt;', '<').replace('&gt;', '>')));
 });
 
 test('exact p-values, and "p = .02", get no such warning', () => {

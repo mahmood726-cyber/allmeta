@@ -593,8 +593,8 @@
         const x = Number(t);
         if (x > 0 && x < 0.05) {
           used.push(x);
-          // "p < .001" is a bound, not an exact p-value: the number is still used, as before, but it is named.
-          const sign = i > 0 ? tokens[i - 1].match(/(<=?|=<|\u2264)$/) : null;
+          // "p < .001" (or "p > .01") is a bound, not an exact p-value: the number is still used, as before, but it is named.
+          const sign = i > 0 ? tokens[i - 1].match(/(<=|=<|<|>=|=>|>|[\u2264-\u2267])$/) : null;
           if (sign) bounds.push(sign[1] + " " + t);
         } else excluded++;
       }
