@@ -42,7 +42,8 @@
 
   if(x.unidirBiasDirection!=null&&!['positive','negative','unknown'].includes(x.unidirBiasDirection)) fail('unidirBiasDirection',x.unidirBiasDirection,'expected positive, negative or unknown');
   const observed=(x.p1_1-x.p1_0)-(x.p0_1-x.p0_0);
-  if(observed<0) fail('interaction contrast',observed,'recode strata so that stratum 1 minus stratum 0 is nonnegative');
+  // Equal risk differences can subtract to about -3e-17 in floating point: that is a contrast of zero, not a negative one.
+  if(observed< -1e-12) fail('interaction contrast',observed,'recode strata so that stratum 1 minus stratum 0 is nonnegative');
 
 
   if(x.unidirBias && x.unidirBiasDirection==='unknown') {
