@@ -79,6 +79,7 @@
   <script src="../shared/location-scale.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/rate-glmm.js"></script>
+  <script src="../shared/r2-interval.js"></script>
   <script src="../shared/metareg-prediction.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
@@ -162,6 +163,7 @@
         <button type="button" id="btn-bus-load" title="Load studies from the shared MA bus">↓ Shared</button>
         <button type="button" id="btn-bus-save" title="Push current studies to the shared MA bus">↑ Shared</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
         <button type="button" id="btn-rscript">Export R script</button>
+        <button type="button" id="btn-r2-script" disabled>R script: R² interval</button>
         <button type="button" id="btn-validate-webr" title="Save to bus and open the WebR validator">Validate (R)</button>
         <button type="button" id="btn-reset" style="display:none">Reset</button>
         <input type="file" id="file-import" class="file-input-hidden" accept="application/json,.json" aria-label="File import">
@@ -640,7 +642,7 @@
 
     // Last-computed result cache — populated by render(), read by __almResults().
     // Exposed on window so the alm-init IIFE (separate script block) can access them.
-    let _lastFitted = null, _lastStudies = [], _lastHK = null, _lastSlopeTest = null, _lastR2 = 0, _lastQE = null, _lastPI = null, _lastPerm = null, _lastLocScale = null;
+    let _lastFitted = null, _lastStudies = [], _lastHK = null, _lastSlopeTest = null, _lastR2 = 0, _lastR2CI = null, _lastQE = null, _lastPI = null, _lastPerm = null, _lastLocScale = null;
     function _pnorm(x){ var t=1/(1+0.2316419*Math.abs(x)); var d=0.3989422804014327*Math.exp(-x*x/2); var p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429)))); return x>=0?1-p:p; }
     window.__almLocScale = function(){ return _lastLocScale; };
     window._almLastPerm = function () { return _lastPerm; };
@@ -649,6 +651,7 @@
     window._almLastHK      = function () { return _lastHK; };
     window._almLastSlopeTest = function () { return _lastSlopeTest; };
     window._almLastR2      = function () { return _lastR2; };
+    window._almLastR2CI    = function () { return _lastR2CI; };
     window._almLastQE      = function () { return _lastQE; };
     window._almLastPI      = function () { return _lastPI; };
 
@@ -678,6 +681,7 @@
       // Populate last-computed cache for __almResults() (read by alm-init IIFE).
       _lastStudies = parsed.studies;
       _lastFitted  = fitted;
+      _lastR2CI = null;
 
       const extras = [];
       const parts = [];
@@ -722,6 +726,11 @@
         const r2 = tau2Null === null ? null : (tau2Null > 0 ? Math.max(0, 1 - fitted.tau2 / tau2Null) : 0);
         _lastR2 = r2;
         parts.push(statCard("R² (τ² explained)", r2 === null ? "--" : fmt(100 * r2, 1) + "%"));
+        // 95% interval for R², from the distribution of Q_E and of the slope (shared/r2-interval.js).
+        if (window.AlmR2Interval && k >= 4) {
+          try { _lastR2CI = window.AlmR2Interval.interval(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), parsed.studies.map(s => s.x)); } catch (e) { _lastR2CI = null; }
+        }
+        parts.push(statCard("95% interval for R²", _lastR2CI ? fmt(100 * _lastR2CI.lo, 1) + "% to " + fmt(100 * _lastR2CI.hi, 1) + "%" : "needs 4 studies"));
         if (tau2Null === null) extras.push("Paule-Mandel null-model fit failed; R² is unavailable because no finite estimate could be obtained.");
         // Residual heterogeneity test: Q_E = sum w_i * r_i² with w from null
         // model (Cochrane Handbook §10.11.4 follow-up). df = k-2.
@@ -738,6 +747,7 @@
       } else {
         _lastHK = null; _lastSlopeTest = null; _lastR2 = 0; _lastQE = null; _lastPI = null; _lastPerm = null;
       }
+      const r2Btn = document.getElementById("btn-r2-script"); if (r2Btn) r2Btn.disabled = !_lastR2CI;
       // Location-scale model (ML): log τ² = α₀ + α₁·x — heterogeneity varies with the moderator.
       _lastLocScale = null;
       var scaleOn = document.getElementById("f-scale") && document.getElementById("f-scale").checked;
@@ -759,7 +769,10 @@
         var tmin = Math.min.apply(null, ls.tau2), tmax = Math.max.apply(null, ls.tau2);
         parts.push(statCard("τ² range over x", fmt(tmin, 4) + " – " + fmt(tmax, 4)));
       }
-      statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>";
+      // A wide interval is an ordinary result, not a warning about the input: said under the cards, outside #warn-banner.
+      const r2Wide = _lastR2CI && _lastR2CI.hi - _lastR2CI.lo > 0.5;
+      statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>"
+        + (r2Wide ? "<p id=\"r2-wide-note\" role=\"note\">The interval for R² is wide: these studies say little about how much of the heterogeneity the moderator explains.</p>" : "");
       renderNewStudy(parsed.studies, state.newx);
 
       if (!fitted && parsed.studies.length >= 3) {
@@ -983,6 +996,12 @@
       });
       document.getElementById("btn-json").addEventListener("click", onDownloadJson);
       document.getElementById("btn-rscript").addEventListener("click", onExportR);
+      document.getElementById("btn-r2-script").addEventListener("click", function () {
+        if (!_lastR2CI) return;
+        const st = _lastStudies, text = window.AlmR2Interval.rScript(st.map(s => s.est), st.map(s => s.v), st.map(s => s.x), _lastR2CI);
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" })); a.download = "r2-interval.R";
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
       document.getElementById("btn-reset").addEventListener("click", onReset);
       document.getElementById("btn-example").addEventListener("click", onExample);
       document.getElementById("btn-bus-load").addEventListener("click", onBusLoad);
@@ -1107,6 +1126,9 @@
         out.hksj_q       = hk.q;
         out.hksj_q_df    = df;
         out.R2_tau2      = r2;
+        var r2ci = window._almLastR2CI ? window._almLastR2CI() : null;
+        out.R2_lb = r2ci ? r2ci.lo : null;
+        out.R2_ub = r2ci ? r2ci.hi : null;
         if (qeObj) {
           out.QE    = qeObj.qE;
           out.QE_df = qeObj.dfE;
