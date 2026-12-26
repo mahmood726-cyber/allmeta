@@ -178,14 +178,18 @@
         map: {
           "low": "low", "l": "low", "+": "low", "low risk": "low", "low risk of bias": "low",
           "some": "some", "some concern": "some", "some concerns": "some", "s": "some", "sc": "some", "?": "some", "moderate": "some",
-          "high": "high", "h": "high", "-": "high", "high risk": "high", "high risk of bias": "high", "serious": "high", "critical": "high",
+          "high": "high", "h": "high", "-": "high", "high risk": "high", "high risk of bias": "high", "very high": "high", "very high risk": "high", "very high risk of bias": "high", "serious": "high", "critical": "high",
           "unclear": "unclear", "u": "unclear", "x": "unclear", "no info": "unclear", "no information": "unclear", "ni": "unclear",
           "na": "na", "n/a": "na"
         },
         // Shorthand whose documented reading here differs from what the symbol means on a
         // robvis plot (robvis: "-" Some concerns, "x" High, "?" No information). The reading
         // is kept; the cell is named in the parse notes.
+        // "Very high" (ROBINS-E) has no level of its own on this plot, so it is named too.
         notes: {
+          "very high": "drawn as High (this plot has no separate Very high level)",
+          "very high risk": "drawn as High (this plot has no separate Very high level)",
+          "very high risk of bias": "drawn as High (this plot has no separate Very high level)",
           "-": "read as High (on robvis plots \"-\" means Some concerns)",
           "?": "read as Some concerns (on robvis plots \"?\" means No information)",
           "x": "read as Unclear (on robvis plots \"x\" means High)"
@@ -195,7 +199,7 @@
           colourblind: { low: "#fee8c8", some: "#fdbb84", high: "#e34a33" }
         },
         symbols: { low: "+", some: "\u2212", high: "\u00d7" },
-        hint: "Ratings accepted (any case): <code>low</code>/<code>l</code>/<code>+</code>, <code>some concerns</code>/<code>some</code>/<code>s</code>/<code>?</code>, <code>high</code>/<code>h</code>/<code>-</code>, <code>unclear</code>/<code>u</code>, <code>na</code>.",
+        hint: "Ratings accepted (any case): <code>low</code>/<code>l</code>/<code>+</code>, <code>some concerns</code>/<code>some</code>/<code>s</code>/<code>?</code>, <code>high</code>/<code>h</code>/<code>-</code>, <code>unclear</code>/<code>u</code>/<code>no information</code>, <code>na</code>. <code>very high</code> (ROBINS-E) is drawn as High.",
         example: "# Example RoB 2 ratings\nSmith 2018, low, low, low, some, low, some\nJones 2019, low, high, low, low, low, high\nLee 2020, some, some, low, low, low, some\nPatel 2021, low, low, high, low, some, high\nKhan 2022, low, low, low, low, low, low\nOkafor 2023, some, low, unclear, low, low, some\nTanaka 2024, high, high, low, low, low, high",
         title: "Example RoB 2 \u2014 mortality outcome"
       },
