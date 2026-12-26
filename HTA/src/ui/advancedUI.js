@@ -2887,9 +2887,13 @@ class AdvancedFeaturesUI {
         }
 
         try {
+            const emptyBody = document.getElementById('fabrication-table-body');
+            if (emptyBody) emptyBody.innerHTML = '<tr><td colspan="6" style="padding: 24px; text-align: center; color: var(--text-muted);">No results</td></tr>';
+            this.setText('fabrication-note', '');
             const rows = this.parseCSVTextArea('fabrication-data-input');
             const data = rows.map((row, idx) => ({
                 id: this.getRowValue(row, ['study', 'id'], `Study${idx + 1}`),
+                row: idx + 1,
                 n: this.parseNumber(this.getRowValue(row, ['n', 'sample_size'], ''), NaN),
                 mean: this.parseNumber(this.getRowValue(row, ['mean'], ''), NaN),
                 sd: this.parseNumber(this.getRowValue(row, ['sd', 'std_dev', 'standard_deviation'], ''), NaN),
@@ -2910,6 +2914,20 @@ class AdvancedFeaturesUI {
             if (data.length === 0) {
                 this.app.showToast('Enter study,n,mean,sd rows, or study,t,df,p (or F,df1,df2,p) rows for StatCheck', 'warning');
                 return;
+            }
+
+            // One result per row: two rows can carry the same study name (two outcomes of one trial).
+            const names = data.map(study => study.id);
+            data.forEach((study, idx) => {
+                if (data.filter(other => other.id === study.id).length > 1) names[idx] = `${study.id} (row ${study.row})`;
+            });
+            data.forEach((study, idx) => { study.id = names[idx]; });
+            const notTested = rows.map((row, idx) => ({ row, idx })).filter(({ row }) =>
+                ![['n', 'sample_size'], ['mean'], ['sd', 'std_dev', 'standard_deviation']].every(keys =>
+                    Number.isFinite(this.parseNumber(this.getRowValue(row, keys, ''), NaN))))
+                .map(({ row, idx }) => this.getRowValue(row, ['study', 'id'], `row ${idx + 1}`));
+            if (notTested.length) {
+                this.setText('fabrication-note', `n, mean or SD missing or not a number, so GRIM, GRIMMER and SPRITE were not run for: ${notTested.join(', ')}.`);
             }
 
             const decimals = parseInt(document.getElementById('fab-decimals')?.value || '2', 10);
@@ -2938,7 +2956,7 @@ class AdvancedFeaturesUI {
             if (grim) grim.results.forEach(result => { byStudy[result.study].grim = result.flag; });
             if (grimmer) grimmer.results.forEach(result => { byStudy[result.study].grimmer = result.flag; });
             if (sprite) sprite.results.forEach(result => { byStudy[result.study].sprite = result.flag; });
-            if (statcheck) statcheck.results.forEach(result => { byStudy[result.study].statcheck = result.flag; });
+            if (statcheck) statcheck.results.forEach(result => { byStudy[result.study].statcheck = result.checks?.length ? result.flag : '-'; }); // no t, F or d to check: not "OK"
 
             const tableBody = document.getElementById('fabrication-table-body');
             if (tableBody) {
@@ -2952,6 +2970,8 @@ class AdvancedFeaturesUI {
                             <td style="padding: 12px;">${this.escapeHTML(row.study)}</td>
                             <td style="padding: 12px; text-align: center;">${this.escapeHTML(row.grim)}</td>
                             <td style="padding: 12px; text-align: center;">${this.escapeHTML(row.grimmer)}</td>
+                            <td style="padding: 12px; text-align: center;">${this.escapeHTML(row.sprite)}</td>
+                            <td style="padding: 12px; text-align: center;">${this.escapeHTML(row.statcheck)}</td>
                             <td style="padding: 12px; text-align: center; font-weight: 600; color: ${failed ? '#dc2626' : tested ? '#16a34a' : '#6b7280'};">
                                 ${failed ? 'FLAG' : tested ? 'OK' : 'Not checked'}
                             </td>

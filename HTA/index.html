@@ -4150,13 +4150,16 @@
                                             <th style="padding: 12px; text-align: left; border-bottom: 2px solid var(--border);">Study</th>
                                             <th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">GRIM</th>
                                             <th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">GRIMMER</th>
+                                            <th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">SPRITE</th>
+                                            <th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">StatCheck</th>
                                             <th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">Status</th>
                                         </tr>
                                     </thead>
                                     <tbody id="fabrication-table-body">
-                                        <tr><td colspan="4" style="padding: 24px; text-align: center; color: var(--text-muted);">Run tests to see results...</td></tr>
+                                        <tr><td colspan="6" style="padding: 24px; text-align: center; color: var(--text-muted);">Run tests to see results...</td></tr>
                                     </tbody>
                                 </table>
+                                <p id="fabrication-note" role="status" style="margin-top: 12px;"></p>
                             </div>
                         </div>
 
@@ -4165,10 +4168,10 @@
                             <ul style="margin-top: 8px; margin-left: 20px; color: #78350f;">
                                 <li><strong>GRIM:</strong> Tests if reported means are mathematically possible given sample size</li>
                                 <li><strong>GRIMMER:</strong> Extends GRIM to standard deviations</li>
-                                <li><strong>SPRITE:</strong> Attempts to reconstruct raw data from summary statistics</li>
+                                <li><strong>SPRITE:</strong> Looks for a set of whole-number answers from 1 to 7 with the reported mean and SD (the 1 to 7 scale is fixed here)</li>
                                 <li><strong>StatCheck:</strong> Verifies consistency of reported statistics (t, F, p)</li>
                             </ul>
-                            <p style="margin-top: 8px; color: #78350f;"><strong>Note:</strong> Failures may indicate errors, not necessarily fraud. Always investigate in context.</p>
+                            <p style="margin-top: 8px; color: #78350f;"><strong>Note:</strong> GRIM, GRIMMER and SPRITE only apply to whole-number data such as questionnaire items or counts; for a continuous measure (blood pressure, weight) a failure means nothing. Failures may indicate errors, not necessarily fraud. Always investigate in context.</p>
                         </div>
                     </div>
                 </section>
