@@ -84,3 +84,28 @@ test("every number has an R expression, and the scripts load the packages they n
 test("the wording keeps to what was found", () => {
   for (const k of CASES) { const x = runCase(k), t = JSON.stringify(x.plan.items) + JSON.stringify(x.out.results.map((r) => [r.say, r.warn, r.head, r.rows])) + words(x); assert.doesNotMatch(t, /\u2014|\bproves?\b|\bproven\b|undefined|NaN|Infinity/, k.id); }
 });
+
+test("using a saved plan cannot make the record say less than what happened", () => {
+  const saved = read(text("bcg")); P.setOption(saved.plan, "main", "estimator", "DL"); const file = P.save(saved.plan), plain = P.save(read(text("bcg")).plan);
+  const loadAfter = (f) => { const x = read(text("bcg")); P.markSeen(x.plan, "run"); P.setOption(x.plan, "main", "ci", "wald"); const y = read(text("bcg")); y.plan.seen = x.plan.seen; y.plan.log = x.plan.log; P.load(f, y.plan); return P.changesText(y.plan); };
+  let w = loadAfter(file); assert.match(w, /^Nothing in the proposal was changed before/); assert.match(w, /exploratory\): .*DerSimonian-Laird/); assert.match(w, /exploratory\): .*interval: Wald/);
+  w = loadAfter(plain); assert.match(w, /exploratory\): .*interval: Wald.*a saved plan was applied/);
+  const f = JSON.parse(file); f.log = []; const z = read(text("bcg")); P.load(JSON.stringify(f), z.plan); assert.match(P.changesText(z.plan), /Changed before the page showed results: .*DerSimonian-Laird \(instead of REML\) \(from the saved plan\)/);
+});
+test("an analysis ticked by making it the main one is still on record when the main one is changed back", () => {
+  const x = read(text("bcg")); assert.equal(P.item(x.plan, "bayes").on, false); P.setPrimary(x.plan, "bayes"); P.setPrimary(x.plan, "main");
+  assert.equal(P.item(x.plan, "bayes").on, true); assert.match(P.changesText(x.plan), /added: Bayesian/);
+});
+test("repeats of the pooled effect say so when another analysis is the main one", () => {
+  // Mantel-Haenszel 8.42 (1.02 to 69.4) includes no effect without study a, although the pooled effect never excludes it
+  const x = read("study,events1,n1,events0,n0\na,5,200,0,190\nb,0,150,0,160\nc,3,90,1,95\n"); assert.equal(x.plan.primary, "rare"); P.setOn(x.plan, "cumulative", true);
+  const by = (o, id) => o.results.find((r) => r.id === id); let o = run(x); ["loo", "models", "measures", "cumulative"].forEach((id) => assert.match(by(o, id).warn.join(" "), /not the main analysis/, id));
+  P.setPrimary(x.plan, "main"); o = run(x); ["loo", "models", "measures"].forEach((id) => assert.deepEqual(by(o, id).warn, [], id));
+});
+test("a prior that does not fit the units of a mean difference is flagged", () => {
+  const x = read("study,m1,sd1,n1,m0,sd0,n0\na,141,15,20,150,14,22\nb,128,18,35,146,17,31\nc,139,12,12,141,16,14\n"), w = () => run(x).results.find((r) => r.id === "bayes").warn.join(" ");
+  assert.equal(P.item(x.plan, "bayes").on, true); assert.equal(w(), ""); P.setOption(x.plan, "main", "measure", "MD"); assert.match(w(), /above 1\.12\. Without a prior it is estimated at 6\.31\./); // metafor: tau2 39.8659
+});
+test("Egger's test is not suggested for proportions", () => {
+  const x = read("study,events,total\n" + Array.from({ length: 12 }, (_, i) => `P${i},${3 + i},${60 + 9 * i}`).join("\n") + "\n"), a = P.item(x.plan, "asym"); assert.equal(a.state, "caution"); assert.equal(a.on, false);
+});

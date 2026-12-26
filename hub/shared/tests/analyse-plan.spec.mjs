@@ -37,7 +37,7 @@ test("ticking, options and the main analysis change what is run, and the plan re
 
 test("a quick result seen first is written into the plan", async ({ page }) => {
   await load(page, "binary-bcg"); await page.locator("#go").click(); await expect(page.locator("#out")).toContainText("Pooled OR");
-  await page.locator("#go-plan").click(); await expect(page.locator("#plan")).toContainText("already seen the quick result");
+  await page.locator("#go-plan").click(); await expect(page.locator("#plan")).toContainText("already seen a result");
   await page.locator("#plan-run").click(); await expect(page.locator("#plan-words")).toContainText("already been shown on the page when the plan was made");
 });
 
@@ -74,4 +74,18 @@ test("data that cannot be planned gives a message, not an empty panel", async ({
   const bad = watch(page); await page.goto(URL_); await page.locator("#data").fill("name,colour\na,red\nb,blue\n"); await page.locator("#go-plan").click();
   await expect(page.locator("#plan")).toHaveCount(0); expect((await page.locator("#out").innerText()).length).toBeGreaterThan(40);
   await page.locator("#data").fill("study,effect,se\nS1,0.2,0.1\n"); await page.locator("#go-plan").click(); expect((await page.locator("#out").innerText()).length).toBeGreaterThan(40); expect(bad).toEqual([]);
+});
+
+test("after a plan has been run, a new plan for the same data says that results were seen", async ({ page }) => {
+  await planFor(page, "binary-bcg"); await expect(page.locator("#plan")).toContainText("Nothing has been calculated"); await page.locator("#plan-run").click(); await expect(page.locator("#plan-status")).toContainText("Done");
+  await page.locator("#mbin").selectOption("RR"); await expect(page.locator("#plan-results")).toBeEmpty(); await expect(page.locator("#plan")).toContainText("already seen a result"); // another measure is still the same data
+  await page.locator("#go-plan").click(); await expect(page.locator("#plan")).toContainText("already seen a result"); await page.locator("#plan-run").click(); await expect(page.locator("#plan-words")).toContainText("already been shown");
+  await planFor(page, "continuous"); await expect(page.locator("#plan")).toContainText("Nothing has been calculated");
+});
+test("a saved plan used after results were seen is recorded as a later change", async ({ page }) => {
+  await planFor(page, "binary-bcg"); await item(page, "main").getByLabel("Between-study variance").selectOption("DL");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("#plan-save").click()]), file = await dl.path();
+  await page.locator("#plan-reset").click(); await page.locator("#plan-run").click(); await expect(page.locator("#plan-words")).toContainText("Nothing in the proposal was changed before");
+  await page.locator("#plan-file").setInputFiles(file); await expect(page.locator("#plan-status")).toContainText("Saved plan applied"); await page.locator("#plan-run").click();
+  await expect(page.locator("#plan-words")).toContainText(/exploratory\): .*DerSimonian-Laird/); await expect(page.locator("#plan-words")).not.toContainText("Changed before the page showed results");
 });

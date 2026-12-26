@@ -12,14 +12,14 @@
   function save(text, name, type) { var u = URL.createObjectURL(new Blob([text], { type: type || "text/plain;charset=utf-8" })), a = el("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(u); }, 1500); }
   function copy(text, b) { if (!navigator.clipboard || !navigator.clipboard.writeText) return; navigator.clipboard.writeText(text).then(function () { var t = b.textContent; b.textContent = "Copied"; setTimeout(function () { b.textContent = t; }, 1200); }, function () {}); }
 
-  // host: where to draw. o: { table, det, measure, seen: the quick result of these data was already on screen, onRun }
+  // host: where to draw. o: { table, det, measure, seen: a result of these data was already on screen, onRun }
   function mount(host, o) {
     var d = P.design(o.table, o.det, o.measure); if (!d) return null;
     var plan = P.propose(d), box = panel("Your analysis plan"), list = el("div"), after = el("div"), n = 0, ran = false, stale = null;
     if (o.seen) P.markSeen(plan, "quick");
     box.setAttribute("aria-live", "off"); after.setAttribute("aria-live", "off"); box.id = "plan"; list.id = "plan-list"; after.id = "plan-results"; host.appendChild(box); host.appendChild(after);
     var intro = el("p", "big"), status = el("div", "hint"); intro.id = "plan-count"; status.id = "plan-status"; status.setAttribute("role", "status");
-    box.appendChild(intro); box.appendChild(el("p", "hint", o.seen ? "You have already seen the quick result for these data; the plan will say so." : "Nothing has been calculated for you to see yet. The suggestions come from the kind of data, the number of studies and your columns, not from the results, so the plan cannot lean towards a wanted answer."));
+    box.appendChild(intro); box.appendChild(el("p", "hint", o.seen ? "You have already seen a result for these data; the plan will say so." : "Nothing has been calculated for you to see yet. The suggestions come from the kind of data, the number of studies and your columns, not from the results, so the plan cannot lean towards a wanted answer."));
     if (plan.primaryWhy) box.appendChild(msg("info", plan.primaryWhy));
     function bar(second) {
       var r = el("div", "row"), run = btn("Run the plan", second ? null : "plan-run", "primary"); run.addEventListener("click", go); r.appendChild(run); if (second) return r;
@@ -28,7 +28,7 @@
       back.addEventListener("click", function () { P.setPrimary(plan, plan.advisedPrimary); plan.items.forEach(function (i) { P.setOn(plan, i.id, i.advised); i.options.forEach(function (x) { P.setOption(plan, i.id, x.id, x.advised); }); }); changed(); draw(); });
       sv.addEventListener("click", function () { save(P.save(plan), "analysis-plan.json", "application/json"); });
       ld.addEventListener("click", function () { f.click(); });
-      f.addEventListener("change", function () { var q = f.files[0]; if (!q) return; var rd = new FileReader(); rd.onload = function () { f.value = ""; try { var fresh = P.propose(d); if (plan.seen) fresh.seen = plan.seen; var r = P.load(String(rd.result), fresh); plan = fresh; changed(); draw(); status.textContent = "Saved plan applied (made for " + r.studiesThen + " studies; these data have " + d.k + ")." + (r.missing.length ? " Could not be applied: " + r.missing.join("; ") + "." : ""); } catch (e) { status.textContent = e.message; } }; rd.readAsText(q); });
+      f.addEventListener("change", function () { var q = f.files[0]; if (!q) return; var rd = new FileReader(); rd.onload = function () { f.value = ""; try { var fresh = P.propose(d); if (plan.seen) { fresh.seen = plan.seen; fresh.log = plan.log; } var r = P.load(String(rd.result), fresh); plan = fresh; changed(); draw(); status.textContent = "Saved plan applied (made for " + r.studiesThen + " studies; these data have " + d.k + ")." + (r.missing.length ? " Could not be applied: " + r.missing.join("; ") + "." : ""); } catch (e) { status.textContent = e.message; } }; rd.readAsText(q); });
       [all, back, sv, ld, f].forEach(function (b) { r.appendChild(b); }); return r;
     }
     function count() { var on = plan.items.filter(function (i) { return i.on; }).length; intro.textContent = on + (on === 1 ? " analysis" : " analyses") + " ticked, for " + d.k + (d.k === 1 ? " study" : " studies") + ". Change anything, then run."; }
