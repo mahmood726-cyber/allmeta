@@ -2248,7 +2248,7 @@
                                 </div>
                                 <div class="info-item">
                                     <label>Tolerance</label>
-                                    <input type="number" id="calibration-tolerance" value="0.0001" step="0.0001" min="0.00001" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Tolerance">
+                                    <input type="number" id="calibration-tolerance" value="0.00000001" step="any" min="0" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Tolerance">
                                 </div>
                             </div>
                         </div>
@@ -2273,7 +2273,7 @@
                                     <select class="calib-target-type" style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Calibration Targets">
                                         <option value="state_proportion">State Proportion</option>
                                         <option value="survival">Survival</option>
-                                        <option value="incidence">Incidence</option>
+                                        <option value="incidence" disabled>Incidence — unavailable</option>
                                     </select>
                                     <input type="number" class="calib-target-time" placeholder="Time" style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Calibration Targets">
                                     <input type="number" class="calib-target-observed" placeholder="Observed value" step="0.001" style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Calibration Targets">
@@ -2294,6 +2294,7 @@
                         </div>
 
                         <div id="calibration-results" style="display: none;">
+                            <p id="calib-note" style="margin: 0 0 16px; font-size: 13px; color: var(--text-muted);"></p>
                             <div class="summary-grid">
                                 <div class="summary-card">
                                     <div class="summary-card-label">Converged</div>
@@ -4706,7 +4707,7 @@
                 <select class="calib-target-type" style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Calib target type">
                     <option value="state_proportion">State Proportion</option>
                     <option value="survival">Survival</option>
-                    <option value="incidence">Incidence</option>
+                    <option value="incidence" disabled>Incidence — unavailable</option>
                 </select>
                 <input type="number" class="calib-target-time" placeholder="Time" style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Time">
                 <input type="number" class="calib-target-observed" placeholder="Observed value" step="0.001" style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Observed value">
