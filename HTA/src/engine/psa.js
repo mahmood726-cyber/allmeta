@@ -1263,7 +1263,7 @@ class DSAEngine {
 
             // Determine range based on distribution or percentage
             if (param.distribution) {
-                const range = this.getDistributionRange(param.distribution, baseValue);
+                const range = this.getDistributionRange(param.distribution, baseValue, percentageRange);
                 lowValue = range.low;
                 highValue = range.high;
             } else {
@@ -1291,7 +1291,12 @@ class DSAEngine {
             // Restore original value
             project.parameters[paramId].value = originalValue;
 
-            const swing = Math.abs(highOutcome - lowOutcome);
+            // An ICER of a less costly, less effective strategy is money saved per QALY lost: high is good, so it
+            // cannot be subtracted from an ICER of a more costly, more effective one.
+            const lowSavings = outcomeMetric === 'icer' && this.isSavingsIcer(lowRun);
+            const highSavings = outcomeMetric === 'icer' && this.isSavingsIcer(highRun);
+            const swing = lowSavings === highSavings
+                ? Math.abs(highOutcome - lowOutcome) : NaN;   // NaN also when either end has no ICER
             results.push({
                 parameter: paramId,
                 label: param.label || paramId,
@@ -1302,6 +1307,11 @@ class DSAEngine {
                 // Property names expected by app.js displayDSAResults
                 lowResult: lowOutcome,
                 highResult: highOutcome,
+                // set only where the ICER does not exist at that end ('dominant', 'dominated', ...)
+                lowNoIcer: outcomeMetric === 'icer' ? this.noIcerReason(lowRun) : null,
+                highNoIcer: outcomeMetric === 'icer' ? this.noIcerReason(highRun) : null,
+                lowSavings: lowSavings,
+                highSavings: highSavings,
                 swing: swing,
                 // Legacy property names for backward compatibility
                 lowOutcome: lowOutcome,
@@ -1316,11 +1326,19 @@ class DSAEngine {
             this.reportProgress(processed, totalParams);
         }
 
-        // Sort by impact (swing)
-        results.sort((a, b) => b.swing - a.swing);
+        // Sort by impact (swing). A parameter that removes the ICER at one end (the strategy becomes dominant or
+        // dominated) has no numeric swing and comes first: it changes the conclusion, not only its size.
+        // One that leaves the strategy dominant (or dominated) at both ends, as in the base case, comes last.
+        const base = outcomeMetric === 'icer' ? this.noIcerReason(baseline) : null;
+        const rank = r => Number.isFinite(r.swing) ? r.swing
+            : (base && r.lowNoIcer === base && r.highNoIcer === base) ? -1 : Infinity;
+        results.sort((a, b) => rank(a) === rank(b) ? 0 : rank(b) - rank(a));
 
         return {
             baseline: baselineIcer,
+            baselineNoIcer: base,
+            baselineSavings: outcomeMetric === 'icer' && this.isSavingsIcer(baseline),
+            percentageRange: percentageRange,
             metric: outcomeMetric,
             wtp: resolvedWtp,
             parameters: results,
@@ -1328,8 +1346,22 @@ class DSAEngine {
         };
     }
 
+    /** True when the ICER is a saving per QALY lost (less costly and less effective, the south-west quadrant). */
+    isSavingsIcer(results) {
+        const comp = results?.incremental?.comparisons?.[0];
+        return typeof comp?.icer === 'number' && comp.incremental_qalys < 0;
+    }
+
+    /** Why the first comparison has no ICER ('dominant', 'dominated', ...), or null when it has one. */
+    noIcerReason(results) {
+        const comp = results?.incremental?.comparisons?.[0];
+        if (!comp || typeof comp.icer === 'number') return null;
+        return comp.dominance && comp.dominance !== 'none' ? comp.dominance : 'no ICER';
+    }
+
     /**
-     * Get outcome value from results
+     * Get outcome value from results. NaN when the metric is the ICER and there is none: a dominated or
+     * dominant strategy has no ICER, and 0 would read as "free" (see noIcerReason for the reason).
      */
     getOutcome(results, metric, wtp) {
         if (!results.incremental || !results.incremental.comparisons ||
@@ -1340,7 +1372,7 @@ class DSAEngine {
         const comp = results.incremental.comparisons[0];
         switch (metric) {
             case 'icer':
-                return typeof comp.icer === 'number' ? comp.icer : 0;
+                return typeof comp.icer === 'number' ? comp.icer : NaN;
             case 'costs':
                 return comp.incremental_costs;
             case 'qalys':
@@ -1353,63 +1385,49 @@ class DSAEngine {
     }
 
     /**
-     * Get parameter range from distribution (2.5th to 97.5th percentile)
+     * Get parameter range from distribution (2.5th to 97.5th percentile). The percentiles come from the PSA
+     * engine's quantile functions, so every parameterisation the PSA samples (beta alpha/beta or mean/se, gamma
+     * shape/scale, shape/rate or mean/se, lognormal meanlog/sdlog or mean/sd, ...) has the same spread here.
      */
-    getDistributionRange(dist, baseValue) {
-        switch (dist.type?.toLowerCase()) {
-            case 'beta': {
-                const alpha = dist.alpha || 10;
-                const beta = dist.beta || 10;
-                // Approximate percentiles
-                const mean = alpha / (alpha + beta);
-                const variance = (alpha * beta) / ((alpha + beta) ** 2 * (alpha + beta + 1));
-                const sd = Math.sqrt(variance);
-                const z = this.normalInverseCDF(0.975);
-                return {
-                    low: Math.max(0, mean - z * sd),
-                    high: Math.min(1, mean + z * sd)
-                };
-            }
-            case 'gamma': {
-                const mean = dist.mean || baseValue;
-                const se = dist.se || dist.sd || mean * 0.1;
-                const z = this.normalInverseCDF(0.975);
-                return {
-                    low: Math.max(0, mean - z * se),
-                    high: mean + z * se
-                };
-            }
+    getDistributionRange(dist, baseValue, percentageRange = 0.2) {
+        const z = 1.959963984540054;   // qnorm(0.975)
+        let low, high;
+        const type = dist.type?.toLowerCase();
+        // A beta that cannot exist (se too large for the mean, or a shape of 0 or less) has no percentiles. The PSA
+        // refuses it; its quantile function would return 0 at both ends here.
+        const mean = dist.mean ?? baseValue, se = dist.se ?? dist.sd ?? mean * 0.1;
+        const noBeta = type === 'beta' && !(dist.alpha !== undefined && dist.beta !== undefined
+            ? dist.alpha > 0 && dist.beta > 0 : se > 0 && se * se < mean * (1 - mean));
+        switch (noBeta ? 'none' : type) {
+            case 'beta':
+            case 'gamma':
             case 'normal':
-            case 'gaussian': {
-                const mean = dist.mean || baseValue;
-                const sd = dist.sd || dist.se || mean * 0.1;
-                const z = this.normalInverseCDF(0.975);
-                return {
-                    low: mean - z * sd,
-                    high: mean + z * sd
-                };
-            }
+            case 'gaussian':
             case 'lognormal': {
-                const mean = dist.mean || baseValue;
-                const sd = dist.sd || dist.se || mean * 0.3;
-                const z = this.normalInverseCDF(0.975);
-                return {
-                    low: Math.max(0, mean - z * sd),
-                    high: mean + z * sd
-                };
+                const psa = this.psaEngine || (this.psaEngine = new PSAEngine());
+                low = psa.transformFromNormal(-z, dist, baseValue);
+                high = psa.transformFromNormal(z, dist, baseValue);
+                break;
             }
-            case 'uniform': {
-                return {
-                    low: dist.min ?? baseValue * 0.8,
-                    high: dist.max ?? baseValue * 1.2
-                };
+            case 'uniform':
+                low = dist.min ?? baseValue * 0.8;
+                high = dist.max ?? baseValue * 1.2;
+                break;
+            case 'triangular': {
+                const min = dist.min ?? baseValue * 0.8, mode = dist.mode ?? baseValue, max = dist.max ?? baseValue * 1.2;
+                const q = u => u < (mode - min) / (max - min)
+                    ? min + Math.sqrt(u * (max - min) * (mode - min))
+                    : max - Math.sqrt((1 - u) * (max - min) * (max - mode));
+                low = q(0.025);
+                high = q(0.975);
+                break;
             }
-            default:
-                return {
-                    low: baseValue * 0.8,
-                    high: baseValue * 1.2
-                };
         }
+        if (Number.isFinite(low) && Number.isFinite(high)) return { low, high };
+        return {
+            low: baseValue * (1 - percentageRange),
+            high: baseValue * (1 + percentageRange)
+        };
     }
 
     /**
@@ -1435,20 +1453,20 @@ class DSAEngine {
         const baselineIcer = this.getOutcome(baselineRun, 'icer', wtp);
         if (!Number.isFinite(baselineIcer)) return null;
 
-        const baselineCE = baselineIcer <= wtp;
+        // Cost-effective = net benefit at the threshold is not negative. (ICER <= wtp has no meaning for a
+        // dominated or dominant strategy, and reads the wrong way round for a less costly, less effective one.)
+        const isCE = run => this.getOutcome(run, 'nmb', wtp) >= 0;
 
         // Check if threshold crossing exists in range
         const originalValue = project.parameters[paramId].value;
 
         project.parameters[paramId].value = range.low;
         const lowRun = this.markovEngine.runAllStrategies(project);
-        const lowIcer = this.getOutcome(lowRun, 'icer', wtp);
-        const lowCE = Number.isFinite(lowIcer) && lowIcer <= wtp;
+        const lowCE = isCE(lowRun);
 
         project.parameters[paramId].value = range.high;
         const highRun = this.markovEngine.runAllStrategies(project);
-        const highIcer = this.getOutcome(highRun, 'icer', wtp);
-        const highCE = Number.isFinite(highIcer) && highIcer <= wtp;
+        const highCE = isCE(highRun);
 
         project.parameters[paramId].value = originalValue;
 
@@ -1464,7 +1482,7 @@ class DSAEngine {
             project.parameters[paramId].value = mid;
             const midRun = this.markovEngine.runAllStrategies(project);
             const midIcer = this.getOutcome(midRun, 'icer', wtp);
-            const midCE = Number.isFinite(midIcer) && midIcer <= wtp;
+            const midCE = isCE(midRun);
 
             if (Math.abs(hi - lo) / Math.abs(baseValue) < tolerance) {
                 project.parameters[paramId].value = originalValue;

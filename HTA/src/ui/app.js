@@ -125,7 +125,7 @@ class HTAApp {
             'psa-mean-icer', 'psa-ci-lower', 'psa-ci-upper', 'psa-prob-ce', 'evpi-per-patient', 'evpi-population-value', 'evpi-prob-wrong', 'evpi-optimal']) {
             const node = document.getElementById(id); if (node) node.textContent = '-';
         }
-        for (const id of ['r-check-output', 'r-check-status', 'model-runtime-warnings', 'dsa-results-body', 'result-frontier',
+        for (const id of ['r-check-output', 'r-check-status', 'model-runtime-warnings', 'dsa-results-body', 'dsa-note', 'result-frontier',
             'result-icer-quadrant', 'psa-icer-quadrant']) {
             const node = document.getElementById(id); if (node) node.textContent = '';
         }
@@ -1208,28 +1208,40 @@ class HTAApp {
         document.getElementById('tornado-container').style.display = 'block';
         document.getElementById('dsa-placeholder').style.display = 'none';
 
-        // Sort by swing and limit
-        let params = [...r.parameters].sort((a, b) => Math.abs(b.swing) - Math.abs(a.swing));
+        // Already sorted by swing, with the parameters that remove the ICER first (DSAEngine.run)
+        let params = [...r.parameters];
         if (maxParams !== 'all') {
             params = params.slice(0, parseInt(maxParams));
         }
 
         // Populate table
         const tbody = document.getElementById('dsa-results-body');
+        const cell = (value, noIcer, savings) => Number.isFinite(value) ? value.toFixed(2) + (savings ? ' saved per QALY lost' : '') : this.escapeHTML(String(noIcer || '-').replace(/_/g, ' '));
         let html = '';
         params.forEach((p, i) => {
             html += `
                 <tr>
                     <td>${i + 1}</td>
-                    <td class="mono">${p.parameter}</td>
+                    <td class="mono">${this.escapeHTML(p.parameter)}</td>
                     <td class="mono">${p.baseValue.toFixed(4)}</td>
-                    <td class="mono">${p.lowResult?.toFixed(2) || '-'}</td>
-                    <td class="mono">${p.highResult?.toFixed(2) || '-'}</td>
-                    <td class="mono" style="font-weight: 600;">${Math.abs(p.swing).toFixed(2)}</td>
+                    <td class="mono">${cell(p.lowResult, p.lowNoIcer, p.lowSavings)}</td>
+                    <td class="mono">${cell(p.highResult, p.highNoIcer, p.highSavings)}</td>
+                    <td class="mono" style="font-weight: 600;">${cell(p.swing)}</td>
                 </tr>
             `;
         });
         tbody.innerHTML = html;
+
+        const note = document.getElementById('dsa-note');
+        if (note) {
+            const pct = Math.round((r.percentageRange ?? 0.2) * 1000) / 10;
+            const none = r.baselineNoIcer || r.parameters.some(p => p.lowNoIcer || p.highNoIcer);
+            note.textContent = `Low and high are the 2.5th and 97.5th percentiles of the parameter's distribution (its limits if uniform), or the base value ` +
+                `±${pct}% where it has none or not a valid one.` + (none ? ' Where the strategy is dominant or dominated there is no ICER: the reason is shown ' +
+                'instead, there is no bar, and Net Monetary Benefit is the better metric for this model.' : '') +
+                (r.baselineSavings || r.parameters.some(p => p.lowSavings || p.highSavings) ? ' "Saved per QALY lost": the strategy is less costly ' +
+                'and less effective, so it is cost-effective when the figure is above the threshold, not below it.' : '');
+        }
 
         // Render tornado chart
         this.renderTornadoChart(params, r.baseline);
@@ -1246,8 +1258,10 @@ class HTAApp {
         // Prepare data - params should be in reverse order for tornado (most influential at top)
         const reversed = [...params].reverse();
         const labels = reversed.map(p => p.parameter);
-        const lowDeltas = reversed.map(p => (p.lowResult || baseline) - baseline);
-        const highDeltas = reversed.map(p => (p.highResult || baseline) - baseline);
+        // No bar where there is no ICER, or where it means the opposite of the base case's (saved per QALY lost)
+        const delta = (value, savings) => Number.isFinite(value - baseline) && !!savings === !!this.dsaResults?.baselineSavings ? value - baseline : null;
+        const lowDeltas = reversed.map(p => delta(p.lowResult, p.lowSavings));
+        const highDeltas = reversed.map(p => delta(p.highResult, p.highSavings));
 
         this.charts.tornado = new Chart(ctx, {
             type: 'bar',
@@ -1281,7 +1295,7 @@ class HTAApp {
                     legend: { position: 'bottom' },
                     title: {
                         display: true,
-                        text: `Baseline ${this.dsaResults.metric.toUpperCase()}: ${baseline?.toFixed(2) || '-'}`
+                        text: `Baseline ${this.dsaResults.metric.toUpperCase()}: ${Number.isFinite(baseline) ? baseline.toFixed(2) : this.dsaResults.baselineNoIcer || '-'}`
                     }
                 }
             }
