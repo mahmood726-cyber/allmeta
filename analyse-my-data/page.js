@@ -36,6 +36,41 @@
     });
     var ok = host.querySelector(".msg.ok"); if (ok && findings.length) ok.remove();
   }
+  // ---- which typed numbers to double-check first (shared/entry-slips.js) ----
+  function checkFirstPanel(table, det, measure) {
+    var p = panel("Which numbers to double-check first"), E = window.AlmEntrySlips, SHOW = 10;
+    p.id = "cf"; p.appendChild(el("p", "hint", "Nobody re-checks every number twice. This tries single typing slips in every number you entered (a wrong digit, two digits exchanged, one left out or typed twice, a decimal point one place out in a number typed with one, a lost minus sign, a standard error typed as an SD) and lists the numbers where a slip would change your conclusion."));
+    if (!E) { p.appendChild(msg("err", "The check did not load.")); return p; }
+    var row = el("div", "row"), go = el("button", null, "Find them"), st = el("span", "hint"), res = el("div");
+    go.type = "button"; go.id = "cf-go"; st.id = "cf-status"; st.setAttribute("role", "status"); res.id = "cf-out";
+    go.addEventListener("click", function () {
+      go.disabled = true; res.textContent = ""; st.textContent = "Working...";
+      E.runAsync(table, det, { measure: measure, cancelled: function () { return !p.isConnected; }, progress: function (i, n) { st.textContent = i < n ? "Tried " + i + " of " + n + " numbers..." : ""; } }).then(function (r) {
+        go.disabled = false; if (r) show(r);
+      }, function (e) { go.disabled = false; st.textContent = ""; res.appendChild(msg("err", "Could not run the check: " + e.message)); });
+    });
+    function show(r) {
+      E.summary(r).forEach(function (s) { res.appendChild(el("p", null, s)); });
+      var list = r.decisive ? r.cells.filter(function (c) { return c.flips; }) : r.cells.slice(0, SHOW);
+      function table1(cs, from) {
+        var wrap = el("div", "tablewrap"), t = el("table"), th = el("thead"), h = el("tr"), b = el("tbody");
+        wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", "Numbers to double-check, in order");
+        ["Study", "Number", "Typed", r.decisive ? "Slips that change the conclusion" : "Largest move (standard errors)"].concat(r.decisive ? ["For example, if it should be"] : []).forEach(function (x) { var c = el("th", null, x); c.scope = "col"; c.style.whiteSpace = "normal"; h.appendChild(c); }); th.appendChild(h); t.appendChild(th);
+        cs.forEach(function (c, i) {
+          var tr = el("tr"), S = c.example && c.example.shown, a = [(from + i + 1) + ". " + c.study, c.column, c.typed, r.decisive ? c.flips + " of " + c.tried : fmt(c.maxShift)];
+          if (r.decisive) a.push(c.example.text + " (" + E.KIND_TEXT[c.example.kind] + "): " + fmt(S.est) + " (" + fmt(S.lo) + " to " + fmt(S.hi) + ")");
+          a.forEach(function (x, j) { var d = el("td", null, x); if (j === 0 || j === 4) d.style.whiteSpace = "normal"; tr.appendChild(d); }); b.appendChild(tr);
+        });
+        t.appendChild(b); wrap.appendChild(t); return wrap;
+      }
+      res.appendChild(table1(list.slice(0, SHOW), 0));
+      if (list.length > SHOW) { var d = el("details"); d.appendChild(el("summary", null, "Show the other " + (list.length - SHOW))); d.appendChild(table1(list.slice(SHOW), SHOW)); res.appendChild(d); }
+      var cp = el("button", null, "Copy as a checklist"); cp.type = "button"; cp.id = "cf-copy";
+      cp.addEventListener("click", function () { copy(list.map(function (c, i) { return "[ ] " + (i + 1) + ". " + c.study + ": " + c.column + " = " + c.typed; }).join("\n"), cp); }); res.appendChild(cp);
+    }
+    row.appendChild(go); row.appendChild(st); p.appendChild(row); p.appendChild(res); return p;
+  }
+
   // ---- methods paragraph (shared/methods-text.js) ----
   function renderMethods(fx, an, verified, mt, notes) {
     if (!window.AlmMethodsText) { mt.textContent = A.methodsText(fx, an, { verified: !!verified }); return; }
@@ -117,6 +152,7 @@
     tb.appendChild(body); tw.appendChild(tb); p4.appendChild(tw);
     if (fx.dropped.length) p4.appendChild(msg("warn", fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.map(function (d) { return d.label; }).join(", ") + "."));
     out.appendChild(p4);
+    out.appendChild(checkFirstPanel(table, det, measure));
     // 5 plain English
     var p5 = panel("What this means", 5); A.interpret(fx, an).forEach(function (s) { p5.appendChild(el("p", null, s)); }); out.appendChild(p5);
     // 6 methods
