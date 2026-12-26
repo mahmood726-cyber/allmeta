@@ -5475,10 +5475,11 @@ const BeyondR40 = {
             trendTest = {
 
                 slope: trendRegression.slope,
+                // The landmark sets are nested, so the pooled values are not independent: a line through three of them has no valid p-value.
 
-                pValue: trendRegression.slopePValue,
+                pValue: null,
 
-                interpretation: trendRegression.slopePValue < 0.05 ? "Evidence of time-varying treatment effect" : "No evidence of time-varying effect"
+                interpretation: "Not tested. The slope only describes the pooled log hazard ratios above: each landmark reuses the patients of the later ones, so a regression p-value would be wrong. Use a proportional-hazards test to judge whether the effect changes over time."
 
             };
 
