@@ -285,7 +285,7 @@ C, D, -0.35, 0.14, CD</textarea>
       let trP = w.reduce((a, b) => a + b, 0);
       for (let i = 0; i < cols; i++) for (let j = 0; j < cols; j++) trP -= inv[i][j] * XtW2X[j][i];
       const tau2 = (df > 0 && trP > 0) ? Math.max(0, (Q - df) / trP) : 0;
-      return { beta, fit: fit_, Q, df, I2, tau2, trts, designs, nBasic };
+      return { beta, fit: fit_, Q, df, I2, tau2, trts, designs, nBasic, X, inv };
     }
 
     // Accurate chi-square CDF = regularised lower incomplete gamma
@@ -403,7 +403,23 @@ C, D, -0.35, 0.14, CD</textarea>
         const predArr = dRows.map((r, i) => cons.fit[rows.indexOf(r)]);
         const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;
         const res = meanObs - meanPred;
-        residuals.push({ design: d, obs: meanObs, pred: meanPred, res });
+        // Standard error of this residual under the consistency model (common-effect weights, as the fit):
+        // res = c'y - m'X b, c = within-design inverse-variance weights, m = 1/n on the design's rows, so
+        // Var(res) = sum(c_i^2 se_i^2) - 2 (X'c)' V (X'm) + (X'm)' V (X'm), V = (X'WX)^-1.
+        // A design with no indirect evidence has Var(res) = 0 (its residual is 0 by construction): no z.
+        const nB = cons.inv.length, xc = new Array(nB).fill(0), xm = new Array(nB).fill(0);
+        let vObs = 0;
+        dRows.forEach((r) => {
+          const i = rows.indexOf(r), ci = (1 / (r.se * r.se)) / wTot, mi = 1 / dRows.length;
+          vObs += ci * ci * r.se * r.se;
+          for (let j = 0; j < nB; j++) { xc[j] += ci * cons.X[i][j]; xm[j] += mi * cons.X[i][j]; }
+        });
+        let cross = 0, vPred = 0;
+        for (let j = 0; j < nB; j++) for (let k = 0; k < nB; k++) { cross += xc[j] * cons.inv[j][k] * xm[k]; vPred += xm[j] * cons.inv[j][k] * xm[k]; }
+        const vRes = vObs - 2 * cross + vPred;
+        const seRes = vRes > 1e-9 * vObs ? Math.sqrt(vRes) : NaN;
+        const z = Number.isFinite(seRes) ? res / seRes : NaN;
+        residuals.push({ design: d, obs: meanObs, pred: meanPred, res, seRes, z });
         __perBodyParts.push(`<tr><td><code>${escHtml(d)}</code></td><td>${fmt(meanObs)}</td><td>${fmt(meanPred)}</td><td>${fmt(res)}</td></tr>`);
       }
       drawResiduals(residuals);
@@ -432,21 +448,26 @@ C, D, -0.35, 0.14, CD</textarea>
 
     function drawResiduals(residuals) {
       const svg = document.getElementById("plot");
-      const W = 600, H = 260, padL = 80, padR = 20, padT = 20, padB = 50;
+      const W = 600, H = 260, padL = 80, padR = 70, padT = 20, padB = 50;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const __svgParts = [""];
       const res = residuals.map(r => r.res);
-      const maxAbs = Math.max(0.1, ...res.map(Math.abs));
+      // Axis half-width: the largest residual or 1.96 standard errors, whichever is larger, so residuals
+      // inside their own noise look small. No floor in outcome units (the plot must not depend on the unit).
+      const maxAbs = Math.max(0, ...res.map(Math.abs), ...residuals.map(r => (Number.isFinite(r.seRes) ? 1.96 * r.seRes : 0))) || 1;
       const X = v => padL + (v + maxAbs) / (2 * maxAbs) * plotW;
       __svgParts.push(`<line x1="${X(0)}" y1="${padT}" x2="${X(0)}" y2="${padT + plotH}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>`);
       residuals.forEach((r, i) => {
         const y = padT + 10 + i * ((plotH - 20) / Math.max(residuals.length - 1, 1));
         __svgParts.push(`<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor">${escHtml(r.design)}</text>`);
-        const col = Math.abs(r.res) > 0.3 ? "var(--incon)" : "var(--cons)";
+        // Coloured when the standardised residual exceeds 1.96 in absolute value (unit-free). The old rule,
+        // |residual| > 0.3 in outcome units, changed with the unit the outcome was written in.
+        const col = Number.isFinite(r.z) && Math.abs(r.z) > 1.96 ? "var(--incon)" : "var(--cons)";
         __svgParts.push(`<line x1="${X(0)}" y1="${y}" x2="${X(r.res)}" y2="${y}" stroke="${col}" stroke-width="3"/>`);
         __svgParts.push(`<circle cx="${X(r.res)}" cy="${y}" r="4" fill="${col}"/>`);
+        __svgParts.push(`<text x="${W - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.8">z = ${Number.isFinite(r.z) ? r.z.toFixed(2) : "n/a"}</text>`);
       });
-      __svgParts.push(`<text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">Residual (observed − consistency prediction)</text>`);
+      __svgParts.push(`<text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">Residual (observed − consistency prediction). Red: |standardised residual z| &gt; 1.96</text>`);
       svg.innerHTML = __svgParts.join("");
 
     }
