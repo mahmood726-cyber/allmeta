@@ -64,3 +64,12 @@ test('SPCOR: squared semi-partial above the model R2 is flagged, consistent inpu
   const edge = CE.compute('SPCOR', { ri: Math.sqrt(0.25), mi: 1, ni: 50, r2i: 0.25 }, { source: 'r' });   // one predictor: sr2 = R2
   assert.ok(!said(edge, /Check the inputs/));
 });
+
+// Second check: with both limits outside, the note named only the upper one and blamed a boundary that r = 0 is not near.
+test('both limits outside [-1, 1]: the note names both', () => {
+  for (const r of [CE.compute('RPB', { ti: 0, n1i: 1, n2i: 2 }, { source: 't' }), CE.compute('YUQ', { ai: 1, bi: 1, ci: 1, di: 1 })]) {
+    assert.ok(r.lb < -1 && r.ub > 1);
+    assert.ok(said(r, /limits are below -1 and above 1/), JSON.stringify(r.notes));
+    assert.ok(!said(r, /close to the boundary/));
+  }
+});

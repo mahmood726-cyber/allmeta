@@ -408,8 +408,9 @@
     // A Wald interval on the raw scale can run past the measure's limits of -1 and 1. The numbers are escalc's and are
     // kept; the page says so and names the transformed measure whose back-transformed interval stays inside.
     if (RANGE_ALT.hasOwnProperty(measure) && (lb < -1 || ub > 1))
-      notes.push("The Wald 95% " + (ub > 1 ? "upper limit is above 1" : "lower limit is below -1") + ", outside the possible range of this measure: " +
-        "the normal approximation is poor this close to the boundary." + (RANGE_ALT[measure] ? " " + RANGE_ALT[measure] : ""));
+      notes.push("The Wald 95% " + (lb < -1 && ub > 1 ? "limits are below -1 and above 1" : ub > 1 ? "upper limit is above 1" : "lower limit is below -1") +
+        ", outside the possible range of this measure: the normal approximation is poor " +
+        (lb < -1 && ub > 1 ? "with so little data." : "this close to the boundary.") + (RANGE_ALT[measure] ? " " + RANGE_ALT[measure] : ""));
     return { measure: measure, vtype: vtype, source: source, inputs: v, yi: yi, vi: vi, sei: sei, lb: lb, ub: ub,
       extra: extra, notes: notes };
   }
