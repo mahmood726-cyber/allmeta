@@ -66051,9 +66051,9 @@ const LivingReviewMonitor = {
 
             tau2: results.pooled.tau2,
 
-            pValue: 2 * AlmTail.pnormUpper(Math.abs(results.pooled.pooled / results.pooled.se)),
-
-            significant: Math.abs(results.pooled.pooled / results.pooled.se) > getConfZ()
+            // the p value of the main result (t test when HKSJ is on), not a fresh z test
+            pValue: this.resultP(results),
+            significant: this.resultP(results) < 1 - ipdResultLevel()
 
         };
 
@@ -66165,48 +66165,29 @@ const LivingReviewMonitor = {
 
 
 
-    calculateOIS: function(results, config, alpha = 0.05, beta = 0.20) {
+    resultP: function(results) {
+        const view = typeof getIPDFittedDisplay === 'function' ? getIPDFittedDisplay(results) : null;
+        if (view && Number.isFinite(view.p)) return view.p;
+        return 2 * AlmTail.pnormUpper(Math.abs(results.pooled.pooled / results.pooled.se));
+    },
 
-        // Optimal Information Size
-
-        const effect = results.pooled.pooled;
-
-        const tau2 = results.pooled.tau2;
-
-        const avgN = APP.data.length / results.studies.length;
-
-
-
-        const zAlpha = this.qnorm(1 - alpha / 2);
-
-        const zBeta = this.qnorm(1 - beta);
-
-
-
-        const D = 1 + tau2 / (4 / avgN); // Design effect
-
-        const OIS = Math.ceil(4 * Math.pow(zAlpha + zBeta, 2) * D / (effect * effect));
-
-
-
-        const currentInfo = APP.data.length;
-
-        const percentComplete = Math.min(100, (currentInfo / OIS) * 100);
-
-
-
+    // Information size for a target effect chosen by the user, on the model scale (log HR, log OR, or the
+    // outcome's unit). Information = sum of 1/variance, so event counts, spread and units are all accounted for.
+    // The required size is multiplied by the ratio of random- to fixed-effect variance (1 / (1 - D2), Wetterslev 2009).
+    calculateOIS: function(results, target, alpha = 0.05, beta = 0.20) {
+        const v = results.studies.map(s => Number(s.variance)).filter(x => Number.isFinite(x) && x > 0);
+        if (!Number.isFinite(target) || target === 0 || v.length === 0) return null;
+        const tau2 = Math.max(0, Number(results.pooled.tau2) || 0);
+        const currentInfo = v.reduce((s, x) => s + 1 / x, 0);
+        const infoRE = v.reduce((s, x) => s + 1 / (x + tau2), 0);
+        const requiredInfo = Math.pow((this.qnorm(1 - alpha / 2) + this.qnorm(1 - beta)) / target, 2) * currentInfo / infoRE;
+        const n = results.studies.reduce((s, x) => s + (Number(x.n) || 0), 0);
         return {
-
-            ois: OIS,
-
-            current: currentInfo,
-
-            percentComplete: percentComplete,
-
-            reachedOIS: currentInfo >= OIS
-
+            ois: Math.ceil(n * requiredInfo / currentInfo),
+            current: n,
+            percentComplete: 100 * currentInfo / requiredInfo,
+            reachedOIS: currentInfo >= requiredInfo
         };
-
     },
 
 
@@ -66283,6 +66264,26 @@ const LivingReviewMonitor = {
 
 
 
+function ipdResultLevel() {
+    const c = Number(ipdSettingsOfShownResults().confLevel);
+    return c > 0 && c < 1 ? c : 0.95;
+}
+
+function updateLivingOIS() {
+    const out = document.getElementById('livingOISResult');
+    const raw = Number(document.getElementById('livingOISTarget').value);
+    const cfg = ipdSettingsOfShownResults();
+    const ratio = cfg.outcomeType === 'survival' || (cfg.outcomeType === 'binary' && cfg.effectMeasure !== 'RD');
+    const ois = LivingReviewMonitor.calculateOIS(APP.results, ratio ? (raw > 0 ? Math.log(raw) : NaN) : raw);
+    if (!ois) {
+        out.textContent = ratio ? 'Enter a ratio above 0 other than 1, for example 0.80.' : 'Enter a difference other than 0.';
+        return;
+    }
+    out.innerHTML = `<div>${ois.percentComplete.toFixed(1)}% of the information needed (80% power, two-sided 5%)</div>
+        <div>Current: ${ois.current.toLocaleString()} patients / about ${ois.ois.toLocaleString()} needed at the same event rate and precision</div>
+        <div class="badge ${ois.reachedOIS ? 'badge-success' : 'badge-warning'}" style="margin-top:0.5rem;">${ois.reachedOIS ? 'Information size reached for this effect' : 'More data needed for this effect'}</div>`;
+}
+
 function showLivingReviewDashboard() {
 
     if (!APP.results) {
@@ -66297,7 +66298,7 @@ function showLivingReviewDashboard() {
 
     const snapshot = LivingReviewMonitor.snapshot(APP.results);
 
-    const ois = LivingReviewMonitor.calculateOIS(APP.results, APP.config);
+
 
     const previous = LivingReviewMonitor.state.history.length > 0 ?
 
@@ -66424,35 +66425,12 @@ function showLivingReviewDashboard() {
 
                     <h5 style="color:var(--accent-warning);margin-bottom:0.5rem;">Information Size</h5>
 
-                    <div style="margin-bottom:0.5rem;">
-
-                        <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:0.25rem;">
-
-                            <span>Progress to OIS</span>
-
-                            <span>${ois.percentComplete.toFixed(1)}%</span>
-
-                        </div>
-
-                        <div style="background:var(--bg-secondary);border-radius:4px;height:20px;overflow:hidden;">
-
-                            <div style="width:${Math.min(100, ois.percentComplete)}%;height:100%;background:${ois.reachedOIS ? 'var(--accent-success)' : 'var(--gradient-1)'};transition:width 0.5s;"></div>
-
-                        </div>
-
+                    <label for="livingOISTarget" style="font-size:0.85rem;">Smallest effect worth finding (${isLogScale ? 'as a ratio, for example 0.80' : 'in the unit of the outcome'})</label>
+                    <div style="display:flex;gap:0.5rem;margin:0.35rem 0;">
+                        <input id="livingOISTarget" class="form-input" type="number" step="any" style="max-width:8rem;">
+                        <button class="btn btn-secondary" onclick="updateLivingOIS()">Calculate</button>
                     </div>
-
-                    <div style="font-size:0.85rem;color:var(--text-secondary);">
-
-                        Current: ${ois.current.toLocaleString()} / Required: ${ois.ois.toLocaleString()} patients
-
-                    </div>
-
-                    <div class="badge ${ois.reachedOIS ? 'badge-success' : 'badge-warning'}" style="margin-top:0.5rem;">
-
-                        ${ois.reachedOIS ? 'OIS Reached - Sufficient Evidence' : 'More Data Needed'}
-
-                    </div>
+                    <div id="livingOISResult" role="status" style="font-size:0.85rem;color:var(--text-secondary);">Not computed yet: it needs an effect chosen in advance, not the one seen in these studies.</div>
 
                 </div>
 
