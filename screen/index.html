@@ -581,7 +581,7 @@
       var live = recs.map(function (r, oi) {
         var nt = normTitle(r.title);
         return { r: r, oi: oi, nt: nt, t: trigrams(nt), toks: nt ? nt.split(" ") : [] };
-      });
+      }).filter(function (x) { return !x.r.dupManual; });   // marked by hand: settled, and must not use up another record's five pairs
       // Exact: the same DOI or the same PubMed ID.
       [["DOI", D.doi], ["PubMed ID", D.pmid]].forEach(function (id) {
         var seen = Object.create(null);
@@ -664,6 +664,16 @@
       var info = dedupCore(S.records, { decisions: S.dupDecisions });
       S.dupPairs = info.pairs; D.apply(S.records, S.dupDecisions);
       return info;
+    }
+    // A record marked by hand leaves the list with its pairs. Records that were linked only through it are compared again,
+    // and an unmarked record comes back with its own pairs.
+    function relinkAfterMark(r) {
+      if (!r.dup) { runDedup(); return; }
+      var near = new Set(), have = new Set(S.dupPairs.map(function (p) { return D.key(p.a, p.b); }));
+      S.dupPairs.forEach(function (p) { if (p.a === r.id) near.add(p.b); else if (p.b === r.id) near.add(p.a); });
+      dedupCore(S.records.filter(function (x) { return near.has(x.id); }), { decisions: S.dupDecisions }).pairs.forEach(function (p) {
+        if (!have.has(D.key(p.a, p.b))) S.dupPairs.push(p);
+      });
     }
     function dupsToCheck() { return D.pending(S.records, S.dupPairs, S.dupDecisions); }
     function dupCountText(pairs) {
@@ -1274,9 +1284,11 @@
     var DUP_STEP = 25, dupTicked = new Set(), dupShown = { exact: DUP_STEP, similar: DUP_STEP, done: DUP_STEP }, dupSetDiff = null;   // dupSetDiff: set by renderDuplicates for the rows on show
     function recordMap() { return new Map(S.records.map(function (r) { return [r.id, r]; })); }
     // Keep the copy that somebody has already screened; otherwise the one imported first.
+    // A copy already set aside stands for the copy kept in its place: if only the other record here is screened, that one stays.
+    function keptFor(r, byId) { return r.dup && byId.get(r.dupOf) || r; }
     function defaultSetAside(p, byId) {
       var a = byId.get(p.a), b = byId.get(p.b);
-      if (a.dup !== b.dup) return a.dup ? p.b : p.a;
+      if (a.dup !== b.dup) return D.screened(keptFor(a.dup ? a : b, byId)) || !D.screened(a.dup ? b : a) ? (a.dup ? p.b : p.a) : (a.dup ? p.a : p.b);
       return !D.screened(a) && D.screened(b) ? p.a : p.b;
     }
     function dupChange(fn) {
@@ -1329,7 +1341,7 @@
       return "<div><strong>" + escapeHtml(r.title || "(no title)") + "</strong>" + escapeHtml(facts.join(" · ")) +
         (r.abstract ? "<details><summary>Abstract</summary>" + escapeHtml(r.abstract) + "</details>" : "") +
         (d ? "<br>Decision so far: " + escapeHtml(d === "duplicate" ? "set aside as a copy of " + r.dupOf : d) : "") +
-        (r.dup ? "" : '<br><button type="button" data-dup-aside="' + side + '" aria-label="' + escapeHtml("Set aside this copy: " + r.title + " [" + r.id + "]") + '">Set aside this copy</button>') + "</div>";
+        (r.dup ? '<br><button type="button" data-dup-aside="' + side + '" aria-label="' + escapeHtml("Same paper, leave this copy set aside: " + r.title + " [" + r.id + "]") + '">Same paper, leave this copy set aside</button>' : '<br><button type="button" data-dup-aside="' + side + '" aria-label="' + escapeHtml("Set aside this copy: " + r.title + " [" + r.id + "]") + '">Set aside this copy</button>') + "</div>";
     }
     function dupGroupHtml(name, title, pairs, byId) {
       if (!pairs.length) return "";
@@ -1350,7 +1362,7 @@
     }
     function dupMoreHtml(name, n) { return n > dupShown[name] ? '<button type="button" data-dup-more="' + name + '">Show more (' + dupShown[name] + " of " + n + " shown)</button>" : ""; }
     function dupAgainst(p, byId) {
-      var a = byId.get(p.a), b = byId.get(p.b), list = D.differences(a, b), da = a.dup ? "" : visibleDecision(a), db = b.dup ? "" : visibleDecision(b);
+      var a = byId.get(p.a), b = byId.get(p.b), list = D.differences(a, b), da = visibleDecision(keptFor(a, byId)), db = visibleDecision(keptFor(b, byId));
       if (da && db && da !== db) list.unshift("the decisions so far differ (" + da + ", " + db + ")");
       if (p.exact && p.score === 0) list.unshift("the titles are not alike");
       // Named only when the pair itself does not already show the difference.
@@ -1415,6 +1427,7 @@
         dupChange(function(){
           var before={dup:r.dup,dupManual:r.dupManual,dupOf:r.dupOf};
           r.dup=!r.dup; r.dupManual=r.dup; r.dupOf=r.dup ? "(manual)" : null;
+          relinkAfterMark(r);
           W.audit(S,"duplicate",r,S.stage,before,{dup:r.dup,dupManual:r.dupManual,dupOf:r.dupOf});
         }); return;
       }
