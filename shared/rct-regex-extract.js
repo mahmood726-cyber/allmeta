@@ -49,7 +49,7 @@
     { type: "MD",  ratio: false, name: "mean\\s+difference|weighted\\s+mean\\s+difference", abbr: "MD|WMD" },
     { type: "IRR", ratio: true,  name: "incidence\\s+rate\\s+ratio", abbr: "IRR|aIRR" },
     { type: "HR",  ratio: true,  name: "hazards?\\s+ratio", abbr: "HR|aHR" },
-    { type: "OR",  ratio: true,  name: "odds\\s+ratio", abbr: "OR(?!\\s+(?!FOR|OF|WAS|IS|IN|WITH|AND|TO)[A-Z]{2,})|aOR" },
+    { type: "OR",  ratio: true,  name: "odds\\s+ratio", abbr: "OR(?!\\s+(?!(?:FOR|OF|WAS|IS|IN|WITH|AND|TO)\\b)[A-Z]{2,})|aOR" },
     { type: "RR",  ratio: true,  name: "risk\\s+ratio|relative\\s+risk|rate\\s+ratio", abbr: "RR|aRR" },
     { type: "RD",  ratio: false, name: "risk\\s+difference|absolute\\s+risk\\s+(?:reduction|difference)", abbr: "ARR|RD" }
   ];
@@ -62,10 +62,15 @@
   // names another measure.
   // A "relative risk reduction of 15%", also "relative risk (RR) reduction" or "RR reduction", is not a relative risk
   // of 15; "the relative risk increased to 1.5" is one.
-  var NOT_CHANGE = "(?!\\)?\\s*(?:\\([A-Za-z]{2,4}\\)\\s*)?(?:reductions?|increases?)\\b)";
+  // The abbreviations are matched without the i flag, so the word is spelled for either case ("RR REDUCTION 15%").
+  function anyCase(word) { return word.replace(/[a-z]/g, function (c) { return "[" + c.toUpperCase() + c + "]"; }); }
+  var NOT_CHANGE = "(?!\\)?\\s*(?:\\([A-Za-z]{2,4}\\)\\s*)?(?:" + anyCase("reduction") + "[Ss]?|" + anyCase("increase") + "[Ss]?)\\b)";
   // A connector over 40 characters that turns to another quantity ("..., whereas the average change was 3.1") is not
-  // followed by this measure's number.
-  var TURNS = /\b(?:whereas|while|but|although|however|mean|median|average|proportion|percentage|difference|change)\b/i;
+  // followed by this measure's number, and neither is one that says the measure is missing or starts a second clause
+  // ("could not be estimated, and the survival time was 15 months").
+  var TURNS = /\b(?:whereas|while|but|although|however|mean|median|average|proportion|percentage|difference|change|not|cannot|could|unable|unavailable)\b|[,;]\s*and\s+(?:the|an?|its|their)\b/i;
+  // A number followed by a unit is not a ratio ("15 months (95% CI 3 to 26)", "15% (95% CI ...)").
+  var UNIT = /^\s*(?:%|per\s?cent\b|(?:hours?|days?|weeks?|months?|years?|minutes?|points?|kg|g|mg|cm|mm|mmHg|mmol|ml)\b)/i;
   function buildRe(kw, flags) {
     return new RegExp(
       "(?:" + kw + ")" +                    // measure keyword (grouped so alternation binds)
@@ -75,7 +80,7 @@
       "(9[05]|99)\\s*%?\\s*(?:[Cc][Ii]|[Cc]onfidence\\s+[Ii]nterval|CONFIDENCE\\s+INTERVAL)" + // (3) CI level
       "[^\\d\\n]{0,12}?" +                   // "[CI]," / ", " / " " etc.
       N +                                    // (4) lower
-      "\\s*(?:to|[-\\u2013\\u2014]|,)\\s*" +
+      "\\s*(?:[Tt][Oo]|[-\\u2013\\u2014]|,)\\s*" +
       N,                                     // (5) upper
       flags
     );
@@ -128,6 +133,7 @@
         if (c.m.otherName.test(m[1]) || c.m.otherAbbr.test(m[1]) || (c.m.ratio && m[1].length > 40 && TURNS.test(m[1]))) { re.lastIndex = m.index + 1; continue; } // the nearer measure owns the number
         var est = num(m[2]), level = parseInt(m[3], 10) / 100, lo = num(m[4]), hi = num(m[5]);
         if (est == null || lo == null || hi == null) continue;
+        if (c.m.ratio && UNIT.test(m[0].slice(m[0].indexOf(m[2], m[0].indexOf(m[1]) + m[1].length) + m[2].length))) continue;
         var sEst = m[m.length - 4], sLo = m[m.length - 2], sHi = m[m.length - 1]; // as written, counted from the end
         if (c.m.ratio && (est < 0 || lo < 0 || hi < 0)) {
           // A ratio is never negative: a hyphen or en dash there is punctuation ("95% CI–0.62–0.91"). A true minus,
@@ -152,7 +158,7 @@
         var key = c.m.type + "|" + est + "|" + lo + "|" + hi;
         if (seen[key]) continue; seen[key] = 1;
         // confidence: a fully-spelled measure name + a well-formed CI scores higher
-        out.push({
+        out.push({ family: MEASURES.indexOf(c.m), at: start, row: {
           effect_type: c.m.type,
           point_estimate: est,
           ci: { lower: lo, upper: hi },
@@ -163,19 +169,21 @@
           confidence: c.named ? 0.9 : 0.75,
           automation_tier: "browser-regex",
           source_text: snippet
-        });
+        } });
       }
     });
     // If the same span produced several measures (e.g. both "RR" and a stray "OR"
     // abbreviation), prefer the highest-confidence per (estimate, lo, hi) triple.
-    return dedupeByValue(out);
+    // By measure family and, within one, in the order of the text: the first is offered for the meta-analysis, and a
+    // primary result written "HR 0.74" must not come after a secondary "hazard ratio 0.82".
+    return dedupeByValue(out).sort(function (a, b) { return a.family - b.family || a.at - b.at; }).map(function (r) { return r.row; });
   }
 
   function dedupeByValue(rows) {
     var best = {};
     rows.forEach(function (r) {
-      var k = r.point_estimate + "|" + r.ci.lower + "|" + r.ci.upper;
-      if (!best[k] || r.confidence > best[k].confidence) best[k] = r;
+      var k = r.row.point_estimate + "|" + r.row.ci.lower + "|" + r.row.ci.upper;
+      if (!best[k] || r.row.confidence > best[k].row.confidence) best[k] = r;
     });
     return Object.keys(best).map(function (k) { return best[k]; });
   }
