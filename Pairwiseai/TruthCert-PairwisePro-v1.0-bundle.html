@@ -6023,9 +6023,9 @@ function covariateAdjustedAnalysis(e, t, n = {}) {
     let e, i, r;
     if (n.outcomes && n.outcomes[a]) {
       const t = n.outcomes[a];
-      t.hr && (e = Math.log(t.hr), i = t.ci ? Math.pow((Math.log(t.ci[1]) - Math.log(t.ci[0])) / 3.92, 2) : .04)
+      t.hr && (e = Math.log(t.hr), i = t.ci ? Math.pow((Math.log(t.ci[1]) - Math.log(t.ci[0])) / 3.92, 2) : t.se > 0 ? t.se * t.se : void 0)
     }
-    n.baseline && void 0 !== n.baseline[t] && (r = n.baseline[t]), void 0 !== e && void 0 !== r && s.push({
+    n.baseline && void 0 !== n.baseline[t] && (r = n.baseline[t]), void 0 !== e && i > 0 && void 0 !== r && s.push({
       trial: n.trial || n.name,
       yi: e,
       vi: i,
@@ -6042,7 +6042,7 @@ function covariateAdjustedAnalysis(e, t, n = {}) {
     covariate: t,
     outcome: a,
     regression: i,
-    interpretation: !1 === i.available ? s.length < 5 ? `Meta-regression not run (k<5): only ${s.length} trials have both ${a} and ${t}` : `Meta-regression not run: ${i.warning}` : isFinite(i.slope) ? i.slope < 0 ? `Effect increases (more benefit) with higher ${t}` : `Effect decreases (less benefit) with higher ${t}` : `Meta-regression slope not estimable for ${t}`,
+    interpretation: !1 === i.available ? s.length < 5 ? `Meta-regression not run (k<5): only ${s.length} trials have both ${a} and ${t}` : `Meta-regression not run: ${i.warning}` : !isFinite(i.slope) ? `Meta-regression slope not estimable for ${t}` : !(i.p_value < .05) ? `No evidence that the effect changes with ${t} (p = ${Number(i.p_value).toFixed(3)}; the slope is not statistically significant)` : i.slope < 0 ? `Effect increases (more benefit) with higher ${t}` : `Effect decreases (less benefit) with higher ${t}`,
     data: s
   }
 }
@@ -6055,13 +6055,13 @@ function trajectoryAnalysis(e, t, n = {}) {
         for (let e = 0; e < n.follow_up_months.length; e++) {
           const s = n.follow_up_months[e],
             i = t + "_" + s + "mo";
-          if (n.outcomes[i] || n.outcomes[t]) {
-            const e = n.outcomes[i] || n.outcomes[t];
+          if (n.outcomes[i]) {
+            const e = n.outcomes[i];
             e.hr && a.push({
               trial: n.trial || n.name,
               months: s,
               yi: Math.log(e.hr),
-              vi: e.ci ? Math.pow((Math.log(e.ci[1]) - Math.log(e.ci[0])) / 3.92, 2) : .04
+              vi: e.ci ? Math.pow((Math.log(e.ci[1]) - Math.log(e.ci[0])) / 3.92, 2) : e.se > 0 ? e.se * e.se : void 0
             })
           }
         } else if (n.follow_up_months) {
@@ -6072,12 +6072,13 @@ function trajectoryAnalysis(e, t, n = {}) {
               trial: n.trial || n.name,
               months: e.months,
               yi: Math.log(s.hr),
-              vi: s.ci ? Math.pow((Math.log(s.ci[1]) - Math.log(s.ci[0])) / 3.92, 2) : .04
+              vi: s.ci ? Math.pow((Math.log(s.ci[1]) - Math.log(s.ci[0])) / 3.92, 2) : s.se > 0 ? s.se * s.se : void 0
             })
           }
-        } if (a.length < 3) return {
+        } a.splice(0, a.length, ...a.filter(e => e.vi > 0));
+  if (a.length < 3) return {
     available: !1,
-    warning: "Insufficient time points for trajectory analysis"
+    warning: "Insufficient time points for trajectory analysis (each needs an HR with its confidence interval or SE, at a stated time)"
   };
   a.sort((e, t) => e.months - t.months);
   const s = getOutcomeMetadata(t),
@@ -6140,10 +6141,16 @@ function trajectoryAnalysis(e, t, n = {}) {
   };
   let l;
   l = "lower" === s.direction ? o.reduce((e, t) => t.effect_raw < e.effect_raw ? t : e, o[0]) : o.reduce((e, t) => t.effect_raw > e.effect_raw ? t : e, o[0]);
-  const d = o[0].effect_raw,
-    c = o[o.length - 1].effect_raw;
-  let u;
-  u = "lower" === s.direction ? c > d ? "attenuating" : "sustained" : c < d ? "attenuating" : "sustained";
+  // A trend is claimed only from a test: meta-regression of the effect on follow-up (metafor rma(yi, vi, mods = ~ months, test = "knha")).
+  // It used to compare the first with the last window, so any difference, however small, was "attenuating" or "sustained".
+  const repeated = new Set(a.map(e => e.trial)).size < a.length,
+    reg = repeated ? null : metaRegression(a.map(e => e.yi), a.map(e => e.vi), a.map(e => e.months), "follow-up (months)"),
+    trendP = reg && reg.available && isFinite(reg.p_value) ? reg.p_value : null,
+    away = "lower" === s.direction ? 1 : -1,
+    u = null === trendP ? "not_tested" : trendP >= .05 ? "no_evidence" : reg.slope * away > 0 ? "attenuating" : "increasing",
+    trendText = repeated ? "Not tested: some trials give more than one time point, and these are not independent." :
+      null === trendP ? `Not tested: ${a.length < 5 ? `only ${a.length} trials (at least 5 needed)` : "the slope on follow-up cannot be estimated"}.` :
+      ("no_evidence" === u ? "No evidence that the effect changes with length of follow-up" : "attenuating" === u ? "⚠️ Smaller benefit in trials with longer follow-up" : "Larger benefit in trials with longer follow-up") + ` (meta-regression p = ${trendP.toFixed(3)}).`;
   const p = i ? "HR" : "MD";
   return {
     available: !0,
@@ -6155,9 +6162,11 @@ function trajectoryAnalysis(e, t, n = {}) {
     peak: {
       window: l.window,
       effect: l.effect_exp,
-      interpretation: `Peak benefit at ${l.window} (${p} ${l.effect_exp.toFixed(2)})`
+      interpretation: `Most favourable estimate at ${l.window} (${p} ${l.effect_exp.toFixed(2)})`
     },
-    trend: u
+    trend: u,
+    trendP,
+    trendText
   }
 }
 
@@ -6254,7 +6263,7 @@ function runTrajectoryUI() {
   if (!n.available) return void(a.innerHTML = `<div class="card"><div class="card__body text-warning">${n.warning}</div></div>`);
   const s = "ratio" === n.outcomeType ? "HR/OR" : "Mean Diff";
   let i = n.trajectory.map(e => `\n        <tr>\n          <td>${e.window||"N/A"}</td>\n          <td class="font-mono">${void 0!==e.effect_exp?e.effect_exp.toFixed(3):"N/A"}</td>\n          <td class="font-mono">${void 0!==e.ci_lower&&void 0!==e.ci_upper?`${e.ci_lower.toFixed(2)} – ${e.ci_upper.toFixed(2)}`:"N/A"}</td>\n          <td>${e.k||"N/A"}</td>\n        </tr>\n      `).join("");
-  a.innerHTML = `\n        <div class="card">\n          <div class="card__header">\n            <h3 class="card__title">📈 Trajectory: ${t}</h3>\n          </div>\n          <div class="card__body" style="padding: 0;">\n            <table class="data-table">\n              <thead>\n                <tr><th>Time Window</th><th>Effect (${s})</th><th>95% CI</th><th>k</th></tr>\n              </thead>\n              <tbody>${i}</tbody>\n            </table>\n          </div>\n          <div class="card__body" style="border-top: 1px solid var(--border-light);">\n            <p class="text-sm"><strong>Peak:</strong> ${n.peak.interpretation}</p>\n            <p class="text-sm"><strong>Trend:</strong> ${"attenuating"===n.trend?"⚠️ Effect attenuating over time":"✓ Effect sustained"}</p>\n          </div>\n        </div>\n      `
+  a.innerHTML = `\n        <div class="card">\n          <div class="card__header">\n            <h3 class="card__title">📈 Trajectory: ${t}</h3>\n          </div>\n          <div class="card__body" style="padding: 0;">\n            <table class="data-table">\n              <thead>\n                <tr><th>Time Window</th><th>Effect (${s})</th><th>95% CI</th><th>k</th></tr>\n              </thead>\n              <tbody>${i}</tbody>\n            </table>\n          </div>\n          <div class="card__body" style="border-top: 1px solid var(--border-light);">\n            <p class="text-sm"><strong>Peak:</strong> ${n.peak.interpretation}</p>\n            <p class="text-sm"><strong>Trend:</strong> ${n.trendText} The windows can hold different trials, so differences between them are not a change over time within patients.</p>\n          </div>\n        </div>\n      `
 }
 
 function populateOutcomeDictionary() {
