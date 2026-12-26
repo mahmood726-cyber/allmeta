@@ -177,8 +177,10 @@
       'yi <- c(' + studies.map(function (s) { return s.est; }).join(',') + ')',
       'vi <- c(' + studies.map(function (s) { return s.se; }).join(',') + ')^2',
       'fit <- function(m, test="z") {',
-      ' f <- rma(yi, vi, method=m, test=test, control=list(tol=1e-15, threshold=1e-12, maxiter=10000))',
-      ' if (m %in% c("REML","ML","EB") && f$tau2 < 1e-3) f <- rma(yi, vi, method=m, test=test, control=list(tol=1e-15, threshold=max(1e-24,1e-12*f$tau2),maxiter=100000))',
+      // PM's root is found to an absolute tol: 1e-15 is 8% of tau^2 for effects near 1e-7, so tol follows the variances.
+      ' tl <- min(1e-15, 1e-12*max(vi))',
+      ' f <- rma(yi, vi, method=m, test=test, control=list(tol=tl, threshold=1e-12, maxiter=10000))',
+      ' if (m %in% c("REML","ML","EB") && f$tau2 < 1e-3) f <- rma(yi, vi, method=m, test=test, control=list(tol=tl, threshold=max(1e-24,1e-12*f$tau2),maxiter=100000))',
       ' f',
       '}',
       'f <- fit("' + method + '", "' + test + '")',
@@ -241,11 +243,16 @@
     opts = opts || {};
     var tol = (typeof opts.tol === "number") ? opts.tol : 1e-4;
     var keys = opts.keys || ["mu", "se", "ci_lb", "ci_ub", "tau2", "I2"];
-    var fields = {}, maxAbs = 0, n = 0;
+    var fields = {}, maxAbs = 0, n = 0, within = true;
+    // An absolute tolerance is only small beside results of order 1, and one relative to the estimate passes 37.003
+    // for 37.000 (SE 0.01). It is taken in units of R's standard error (tau2: of its square, or tau2 when larger).
+    var se = Math.abs(rRes && rRes.se) || Math.abs(rRes && rRes.mu) || 1;
+    function unit(k) { return k === "I2" || k === "k" ? 1 : k === "QE" ? Math.max(1, rRes.QE || 0) : k === "tau2" ? Math.max(rRes.tau2 || 0, se * se) : se; }
     keys.forEach(function (k) {
       var r = rRes ? rRes[k] : undefined, j = jsRes ? jsRes[k] : undefined;
       if (typeof r === "number" && typeof j === "number" && isFinite(r) && isFinite(j)) {
         var d = Math.abs(r - j); if (d > maxAbs) maxAbs = d;
+        if (d > tol * unit(k)) within = false;
         fields[k] = { r: r, js: j, absDelta: d };
         n++;
       }
@@ -256,7 +263,7 @@
       fields: fields,
       maxAbsDelta: maxAbs,
       tol: tol,
-      withinTol: n > 0 && maxAbs <= tol,
+      withinTol: n > 0 && within,
     };
   }
 
