@@ -422,6 +422,8 @@
 
                     </div>
 
+                    <p id="exampleDataNote" style="margin:0 0 0.75rem;font-size:0.85rem;color:var(--text-secondary);">The examples are simulated patients for trying the page. The trial names are real, but the patients, sample sizes and results are not those of the trials.</p>
+
 
 
                     <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
@@ -37254,6 +37256,13 @@ function updateOutcomeVars() {
 
 
 
+ // A fixed seed: the same example gives the same patients, and so the same result, every time it is loaded.
+ const random = Math.random;
+
+ Math.random = createSeededRNG(7);
+
+ try {
+
  dataset.studies.forEach((study, studyIdx) => {
 
 
@@ -37273,6 +37282,8 @@ function updateOutcomeVars() {
  }
 
  });
+
+ } finally { Math.random = random; }
 
 
 
@@ -37353,9 +37364,9 @@ function updateOutcomeVars() {
 
  const notifMsg = isNetwork
 
- ? `Loaded ${dataset.name}: ${data.length} patients, ${dataset.studies.length} trials, ${treatments} treatments`
+ ? `Loaded ${dataset.name} (simulated): ${data.length} patients, ${dataset.studies.length} trials, ${treatments} treatments`
 
- : `Loaded ${dataset.name}: ${data.length} patients from ${dataset.studies.length} trials`;
+ : `Loaded ${dataset.name} (simulated): ${data.length} patients from ${dataset.studies.length} trials`;
 
  showNotification(notifMsg, 'success');
 
