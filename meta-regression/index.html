@@ -705,7 +705,7 @@
           ? window.AlmPermTest.permTestSlope(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), parsed.studies.map(s => s.x), { exactMax: 7, nperm: 2000 })
           : null;
         _lastPerm = perm;
-        if (perm && isFinite(perm.p)) parts.push(statCard("β₁ permutation p" + (perm.exact ? " (exact)" : " (MC " + perm.nperm + ")"), fmt(perm.p, 3)));
+        if (perm && isFinite(perm.p)) parts.push(statCard("β₁ permutation p" + (perm.exact ? " (exact)" : " (MC " + perm.nperm + ")"), perm.p < 0.001 ? "< 0.001" : fmt(perm.p, 3)));
         parts.push(statCard("τ² (PM)", fmt(fitted.tau2, 4)));
         parts.push(statCard("HKSJ q", fmt(hk.q, 3) + (hk.q === 1 ? " (floored)" : "")));
         // 95% prediction interval for a new study at the mean covariate x̄ (t_{k-2},

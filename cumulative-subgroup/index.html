@@ -788,7 +788,7 @@
       p.push("<text x=\""+(L+plotW/2)+"\" y=\""+(axisY+36)+"\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">Effect</text>");
 
       // Between-group stat
-      p.push("<text x=\""+(W/2)+"\" y=\""+(H-18)+"\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">Between-subgroup Q = "+fmt(data.Q_bw,2)+" (df="+data.df_bw+"), p = "+fmt(data.pQ,3)+"   |   I² diff = "+fmt(data.I2_bw,1)+"%</text>");
+      p.push("<text x=\""+(W/2)+"\" y=\""+(H-18)+"\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">Between-subgroup Q = "+fmt(data.Q_bw,2)+" (df="+data.df_bw+"), p "+(data.pQ<0.001 ? "&lt; 0.001" : "= "+fmt(data.pQ,3))+"   |   I² diff = "+fmt(data.I2_bw,1)+"%</text>");
 
       p.push("</svg>");
       return p.join("");
@@ -829,7 +829,7 @@
           parts.push(statCard("Groups", String(sub.groups.length)));
           parts.push(statCard("Overall pooled", fmt(sub.overall.mu)+" ["+fmt(sub.overall.lo)+", "+fmt(sub.overall.hi)+"]"));
           if (sub.overall.piLo != null) parts.push(statCard("95% prediction interval", "["+fmt(sub.overall.piLo)+", "+fmt(sub.overall.piHi)+"]"));
-          parts.push(statCard("Q_bw (df="+sub.df_bw+")", fmt(sub.Q_bw,2)+", p="+fmt(sub.pQ,3)));
+          parts.push(statCard("Q_bw (df="+sub.df_bw+")", fmt(sub.Q_bw,2)+", p"+(sub.pQ<0.001 ? "<0.001" : "="+fmt(sub.pQ,3))));
           parts.push(statCard("I² diff", fmt(sub.I2_bw,1)+"%"));
           svg = buildSubgroupSvg(state, sub);
           _lastResults = {

@@ -137,7 +137,7 @@ function subgroupPlot(sub, title, user, check) {
   diaExp.forEach((e, j) => { check('plot_diamond_x', dia[j] ? dia[j][0] : NaN, e[0], 'abs'); check('plot_diamond_y', dia[j] ? dia[j][1] : NaN, e[1], 'abs'); });
   const ticks = niceTicks(xLo, xHi, 6);
   const texts = (title ? [title] : []).concat(['Subgroup (k)', 'Pooled [95% CI]'], ...groups.map(g => [g.name + ' (k=' + g.k + ')', pooledText(g)]),
-    ['All (k=' + o.k + ')', pooledText(o)], ticks.map(tickLabel), ['Effect', 'Between-subgroup Q = ' + fmt(sub.Q_bw, 2) + ' (df=' + sub.df_bw + '), p = ' + fmt(sub.pQ, 3) + '   |   I² diff = ' + fmt(sub.I2_bw, 1) + '%']);
+    ['All (k=' + o.k + ')', pooledText(o)], ticks.map(tickLabel), ['Effect', 'Between-subgroup Q = ' + fmt(sub.Q_bw, 2) + ' (df=' + sub.df_bw + '), p ' + (sub.pQ < 0.001 ? '< 0.001' : '= ' + fmt(sub.pQ, 3)) + '   |   I² diff = ' + fmt(sub.I2_bw, 1) + '%']);
   check('plot_text', JSON.stringify(svgTexts(svg)), JSON.stringify(texts), 'exact');
   let ok = !!svg && svg.getAttribute('viewBox') === '0 0 900 ' + H && !svg.hasAttribute('data-axis-refusal');
   if (ok) {
@@ -159,7 +159,7 @@ function cardsExpected(view, a) {
   if (view === 'cumulative') { const f = a.cum.series[a.cum.series.length - 1]; return [['k', k], ['Final pooled', pooledText(f)], ['Final τ²', fmt(f.tau2, 4)]]; }
   const s = a.sub, o = s.overall, out = [['k', k], ['Groups', String(s.groups.length)], ['Overall pooled', pooledText(o)]];
   if (o.piLo != null) out.push(['95% prediction interval', '[' + fmt(o.piLo) + ', ' + fmt(o.piHi) + ']']);
-  out.push(['Q_bw (df=' + s.df_bw + ')', fmt(s.Q_bw, 2) + ', p=' + fmt(s.pQ, 3)], ['I² diff', fmt(s.I2_bw, 1) + '%']);
+  out.push(['Q_bw (df=' + s.df_bw + ')', fmt(s.Q_bw, 2) + ', p' + (s.pQ < 0.001 ? '<0.001' : '=' + fmt(s.pQ, 3))], ['I² diff', fmt(s.I2_bw, 1) + '%']);
   return out;
 }
 function cardsOk(expected) {

@@ -543,6 +543,8 @@
       var x = df / (df + t * t);
       return betaInc(df / 2, 0.5, x);
     }
+    // Shown p-values: 0.0002 is '< 0.001', never '0.000'.
+    function fmtP(p) { return p < 0.001 ? '&lt; 0.001' : fmt(p, 3); }
     function fmt(x, d) {
       d = d === undefined ? 3 : d;
       return Number.isFinite(x) ? x.toFixed(d) : '&#8212;';
@@ -1082,7 +1084,7 @@
         var verdict = t.refused ? 'refused: ' + t.refused.replace(/</g, '&lt;')
           : smallK(rows.length) ? (t.p < 0.05 ? 'p &lt; 0.05' : 'p &#8805; 0.05') + smallK(rows.length)
           : t.p < 0.05 ? 'evidence of bias' : 'no evidence';
-        body.innerHTML += '<tr><td><code>' + t.name + '</code></td><td>' + fmt(t.statistic, 3) + '</td><td>' + fmt(t.p, 3) + '</td><td>' + t.applicable + '</td><td><span class="chip ' + cls + '">' + verdict + '</span></td></tr>';
+        body.innerHTML += '<tr><td><code>' + t.name + '</code></td><td>' + fmt(t.statistic, 3) + '</td><td>' + fmtP(t.p) + '</td><td>' + t.applicable + '</td><td><span class="chip ' + cls + '">' + verdict + '</span></td></tr>';
       }
       // Egger-on-binary caveat: for binary (log-OR) outcomes the standardised
       // effect te/se and its precision 1/se are mathematically correlated, so the
@@ -1111,13 +1113,13 @@
       var selUnit = sel && isFinite(sel.mu) ? selUnitCheck(rows, sel) : null;
       if (sel && isFinite(sel.mu)) {
         var selCls = (sel.LRTp < 0.05) ? 'bad' : 'ok';
-        body.innerHTML += '<tr><td><code>Selection model (Vevea-Hedges, ML)</code><br><strong>experimental, not validated against metafor</strong>' + (selUnit && selUnit.differs ? '<br><strong class="sel-unit-flag">depends on the unit of the effects &#8212; see the note under the table</strong>' : '') + '</td><td>&#948;&#8322;=' + fmt(sel.delta[1], 3) + '</td><td>' + fmt(sel.LRTp, 3) + '</td><td>adjusted &#956;=' + fmt(sel.mu, 3) + ' (unadj ' + fmt(sel.unadjusted.mu, 3) + ')</td><td><span class="chip ' + selCls + '">' + (smallK(rows.length) ? (sel.LRTp < 0.05 ? 'LRT p &lt; 0.05' : 'LRT p &#8805; 0.05') + smallK(rows.length) : sel.LRTp < 0.05 ? 'evidence of selection' : 'no evidence') + '</span></td></tr>';
+        body.innerHTML += '<tr><td><code>Selection model (Vevea-Hedges, ML)</code><br><strong>experimental, not validated against metafor</strong>' + (selUnit && selUnit.differs ? '<br><strong class="sel-unit-flag">depends on the unit of the effects &#8212; see the note under the table</strong>' : '') + '</td><td>&#948;&#8322;=' + fmt(sel.delta[1], 3) + '</td><td>' + fmtP(sel.LRTp) + '</td><td>adjusted &#956;=' + fmt(sel.mu, 3) + ' (unadj ' + fmt(sel.unadjusted.mu, 3) + ')</td><td><span class="chip ' + selCls + '">' + (smallK(rows.length) ? (sel.LRTp < 0.05 ? 'LRT p &lt; 0.05' : 'LRT p &#8805; 0.05') + smallK(rows.length) : sel.LRTp < 0.05 ? 'evidence of selection' : 'no evidence') + '</span></td></tr>';
       }
 
       var selUnitEl = document.getElementById('sel-unit');
       if (selUnit && selUnit.differs && selUnitEl) {
         selUnitEl.textContent = 'Unit of the effects: the selection-model row depends on the unit the effects are entered in. Its search takes steps in the unit of the effects and can stop at a different point in another unit. The row keeps the value that search gives. The same studies fitted on standardised effects (every effect and SE divided by the median SE, '
-          + selUnit.medianSE.toPrecision(4) + ', then scaled back) give adjusted \u03bc=' + Number(selUnit.mu.toPrecision(4)) + ', \u03b4\u2082=' + fmt(selUnit.delta2, 3) + ', LRT p=' + fmt(selUnit.LRTp, 3)
+          + selUnit.medianSE.toPrecision(4) + ', then scaled back) give adjusted \u03bc=' + Number(selUnit.mu.toPrecision(4)) + ', \u03b4\u2082=' + fmt(selUnit.delta2, 3) + ', LRT p' + (selUnit.LRTp < 0.001 ? ' ' : '=') + fmtP(selUnit.LRTp)
           + ' (likelihood-ratio statistic ' + selUnit.LRT.toFixed(4) + ' against ' + sel.LRT.toFixed(4) + ' in the row; the larger one is the better fit). Read the adjusted mean and the verdict with caution.';
         selUnitEl.hidden = false;
       }
