@@ -1028,76 +1028,49 @@ function runLandmark() {
 
 
 function runPHAssumptionTest() {
-
     if (!APP.data || APP.data.length === 0) {
-
         showNotification('Please load data first', 'warning');
-
         return;
-
     }
-
-    
-
     try {
-
-        const timeVar = APP.config.timeVar || 'time';
-
-        const eventVar = APP.config.eventVar || 'event';
-
-        // Use first available numeric covariate for test if none selected
-
-        const firstRow = APP.data[0] || {};
-
-        const covariate = APP.config.covariates && APP.config.covariates.length > 0 ?
-
-                         APP.config.covariates[0] :
-
-                         Object.keys(firstRow).find(k => typeof firstRow[k] === 'number' && k !== timeVar && k !== eventVar);
-
-
-
-        if (!covariate) {
-
-            showNotification('No numeric covariate found to test PH assumption against', 'warning');
-
+        // The mapping the analysis uses; the selectors when nothing has been run yet
+        const pick = (cfg, id, fallback) => APP.config[cfg] || (document.getElementById(id) || {}).value || fallback;
+        const timeVar = pick('timeVar', 'varTime', 'time'), eventVar = pick('eventVar', 'varEvent', 'event');
+        const treatmentVar = pick('treatmentVar', 'varTreatment', 'treatment'), studyVar = pick('studyVar', 'varStudy', 'study');
+        const num = v => (v === '' || v === null || v === undefined ? NaN : Number(v));
+        const data = APP.data.filter(d => Number.isFinite(num(d[timeVar])) && Number.isFinite(num(d[eventVar])));
+        if (data.length < 10 || !data.some(d => Number(d[eventVar]) === 1)) {
+            showNotification('The proportional hazards test needs a time-to-event outcome: no usable time variable ("' + timeVar + '") with events in the data.', 'warning');
             return;
-
         }
-
-
-
-        const times = APP.data.map(d => Number(d[timeVar]));
-
-        const events = APP.data.map(d => Number(d[eventVar]));
-
-        const covars = APP.data.map(d => Number(d[covariate]));
-
-
-
-        const result = AdvancedSurvival.testPHAssumption(times, events, covars);
-
-
-
-        const html = '<div class="modal"><div class="modal-header"><h3>PH Assumption Test (Schoenfeld)</h3>' +
-
+        const run = (rows, x) => AdvancedSurvival.testPHAssumption(rows.map(d => num(d[timeVar])), rows.map(d => num(d[eventVar])), x, rows.map(d => d[studyVar]));
+        const tests = [];
+        const arms = ipdResolveBinaryArmMapping(data, treatmentVar);
+        if (arms.error) tests.push({ name: 'Treatment', error: arms.error });
+        else {
+            const rows = data.filter(d => ipdNormalizeArmToken(d[treatmentVar]));
+            tests.push({ name: 'Treatment (' + arms.treatmentLabel + ' vs ' + arms.controlLabel + ')', ...run(rows, rows.map(d => ipdNormalizeArmToken(d[treatmentVar]) === arms.treatmentToken ? 1 : 0)) });
+        }
+        const covariate = APP.config.covariates && APP.config.covariates.length > 0 ? APP.config.covariates[0] :
+            Object.keys(data[0]).find(k => typeof data[0][k] === 'number' && ![timeVar, eventVar, treatmentVar, studyVar].includes(k));
+        if (covariate) {
+            const rows = data.filter(d => Number.isFinite(num(d[covariate])));
+            if (rows.length >= 10) tests.push({ name: String(covariate), ...run(rows, rows.map(d => num(d[covariate]))) });
+        }
+        const main = tests[0], done = tests.find(t => !t.error) || {};
+        const html = '<div class="modal"><div class="modal-header"><h3>Proportional Hazards Test</h3>' +
             '<button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">&times;</button></div>' +
-
             '<div class="card">' +
-
-            '<p><strong>Covariate Tested:</strong> ' + covariate + '</p>' +
-
-            '<p><strong>Correlation with Time:</strong> ' + result.correlation.toFixed(3) + '</p>' +
-
-            '<p><strong>P-value:</strong> ' + result.pValue.toFixed(4) + '</p>' +
-
-            '<div class="alert ' + (result.phHolds ? 'alert-success' : 'alert-warning') + '">' +
-
-            '<strong>Conclusion:</strong> ' + result.interpretation +
-
+            '<table class="results-table"><thead><tr><th>Effect tested</th><th>Events</th><th>Chi-square (1 df)</th><th>P-value</th></tr></thead><tbody>' +
+            tests.map(t => '<tr><td>' + escapeHTML(t.name) + '</td>' + (t.error ? '<td colspan="3">' + escapeHTML(t.error) + '</td>' :
+                '<td>' + t.nEvents + '</td><td>' + t.chiSquare.toFixed(2) + '</td><td>' + (t.pValue < 0.0001 ? '&lt;0.0001' : t.pValue.toFixed(4)) + '</td>') + '</tr>').join('') +
+            '</tbody></table>' +
+            '<div class="alert ' + (!main.error && !main.phHolds ? 'alert-warning' : 'alert-info') + '" style="margin-top:.6rem">' +
+            '<strong>Treatment effect:</strong> ' + escapeHTML(main.error || main.interpretation) + '.' +
             '</div>' +
+            (main.error || main.phHolds ? '' : '<p style="margin-top:.6rem">A single hazard ratio can mislead when PH is violated (crossing/converging risks). Prefer a <button style="padding:4px 10px;border:1px solid #2a6cae;background:#2a6cae;color:#fff;border-radius:6px;cursor:pointer;font:inherit" onclick="this.closest(\'.modal-overlay\').remove(); runRMSTAnalysis();">Run RMST instead</button> (difference in restricted mean survival) or a time-varying HR.</p>') +
 
-            '<p style="font-size:0.8rem; color:#666">Reference: ' + result.reference + '</p>' +
+            (done.method ? '<p style="font-size:0.8rem; color:#666">' + done.method + '. Stratified by trial. ' + done.reference + '</p>' : '') +
 
             '</div></div>';
 

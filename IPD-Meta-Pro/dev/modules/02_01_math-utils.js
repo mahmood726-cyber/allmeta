@@ -8832,18 +8832,13 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  if (summary.nEvents >= 5 && typeof SurvivalAnalysis === 'object' && SurvivalAnalysis) {
 
- if (typeof SurvivalAnalysis.testPHAssumption === 'function') {
-
- var ph = SurvivalAnalysis.testPHAssumption(times, events, treatment);
-
- if (ph && Number.isFinite(ph.pValue)) {
-
- summary.schoenfeld_p = ipdClampProbability(ph.pValue, 1e-6, 0.999999);
-
- if (Number.isFinite(ph.correlation)) summary.scaled_schoenfeld_slope = ph.correlation;
-
+ if (typeof AdvancedSurvival === 'object' && AdvancedSurvival.testPHAssumption) {
+ var ph = AdvancedSurvival.testPHAssumption(times, events, treatment);
+ if (Number.isFinite(ph.pValue)) {
+ summary.ph_chisq = ph.chiSquare;
+ summary.ph_p = ph.pValue;
+ summary.ph_slope = ph.slope; // change in the log hazard ratio over the survival curve
  }
-
  }
 
  if (typeof SurvivalAnalysis.logRankTest === 'function') {

@@ -12187,18 +12187,13 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  if (summary.nEvents >= 5 && typeof SurvivalAnalysis === 'object' && SurvivalAnalysis) {
 
- if (typeof SurvivalAnalysis.testPHAssumption === 'function') {
-
- var ph = SurvivalAnalysis.testPHAssumption(times, events, treatment);
-
- if (ph && Number.isFinite(ph.pValue)) {
-
- summary.schoenfeld_p = ipdClampProbability(ph.pValue, 1e-6, 0.999999);
-
- if (Number.isFinite(ph.correlation)) summary.scaled_schoenfeld_slope = ph.correlation;
-
+ if (typeof AdvancedSurvival === 'object' && AdvancedSurvival.testPHAssumption) {
+ var ph = AdvancedSurvival.testPHAssumption(times, events, treatment);
+ if (Number.isFinite(ph.pValue)) {
+ summary.ph_chisq = ph.chiSquare;
+ summary.ph_p = ph.pValue;
+ summary.ph_slope = ph.slope; // change in the log hazard ratio over the survival curve
  }
-
  }
 
  if (typeof SurvivalAnalysis.logRankTest === 'function') {
@@ -51870,87 +51865,85 @@ const AdvancedSurvival = {
 
 
 
-    // Proportional Hazards Assumption Test (Schoenfeld residuals)
-
-    testPHAssumption: function(times, events, covariates) {
-
-        const n = times.length;
-
-        // Simplified Schoenfeld test using correlation with time
-
-        const eventTimes = [];
-
-        const covarAtEvent = [];
-
-
-
-        for (let i = 0; i < n; i++) {
-
-            if (events[i] === 1) {
-
-                eventTimes.push(times[i]);
-
-                covarAtEvent.push(covariates[i]);
-
-            }
-
+    // Proportional hazards: score test of Grambsch and Therneau for one covariate (R: survival::cox.zph, transform = "km").
+    // The Cox model is fitted first (Efron ties, stratified when `strata` is given), so the changing mix of patients at
+    // risk is allowed for. Time enters as 1 - KM(t-), as in R.
+    testPHAssumption: function(times, events, covariate, strata) {
+        const rows = times.map((t, i) => ({ t: +t, e: +events[i] === 1 ? 1 : 0, x: +covariate[i], s: strata ? String(strata[i]) : '' }))
+            .filter(r => [r.t, r.x].every(Number.isFinite));
+        const nEvents = rows.reduce((a, r) => a + r.e, 0);
+        if (nEvents < 5) return { error: 'Fewer than 5 events: not tested' };
+        const xm = rows.reduce((a, r) => a + r.x, 0) / rows.length;
+        const xs = Math.sqrt(rows.reduce((a, r) => a + (r.x - xm) ** 2, 0) / rows.length);
+        if (!(xs > 0)) return { error: 'The covariate does not vary: not tested' };
+        rows.forEach(r => { r.z = (r.x - xm) / xs; });
+        // 1 - KM(t-) at each event time, over all patients
+        const g = new Map();
+        const byTime = rows.slice().sort((a, b) => a.t - b.t);
+        for (let i = 0, S = 1; i < byTime.length;) {
+            let j = i, d = 0;
+            while (j < byTime.length && byTime[j].t === byTime[i].t) d += byTime[j++].e;
+            if (d) { g.set(byTime[i].t, 1 - S); S *= 1 - d / (byTime.length - i); }
+            i = j;
         }
-
-
-
-        // Correlation between residuals and time (simplified)
-
-        const meanT = eventTimes.reduce((a,b) => a+b, 0) / eventTimes.length;
-
-        const meanC = covarAtEvent.reduce((a,b) => a+b, 0) / covarAtEvent.length;
-
-
-
-        let num = 0, denT = 0, denC = 0;
-
-        for (let i = 0; i < eventTimes.length; i++) {
-
-            num += (eventTimes[i] - meanT) * (covarAtEvent[i] - meanC);
-
-            denT += Math.pow(eventTimes[i] - meanT, 2);
-
-            denC += Math.pow(covarAtEvent[i] - meanC, 2);
-
-        }
-
-
-
-        const correlation = num / Math.sqrt(denT * denC);
-
-        const tStat = correlation * Math.sqrt((eventTimes.length - 2) / (1 - correlation*correlation));
-
-        const pValue = 2 * AlmTail.pnormUpper(Math.abs(tStat));
-
-
-
-        return {
-
-            correlation: correlation,
-
-            chiSquare: tStat * tStat,
-
-            df: 1,
-
-            pValue: pValue,
-
-            phHolds: pValue > 0.05,
-
-            interpretation: pValue > 0.05 ? "PH assumption appears valid" : "PH assumption may be violated",
-
-            method: "Simplified PH screen (covariate-vs-event-time correlation; NOT model-based scaled Schoenfeld residuals)",
-
-            reference: "Screening approximation of the Grambsch-Therneau test (Biometrika 1994;81:515-526) — uses raw covariate-vs-event-time correlation, not scaled residuals from a fitted Cox model; confirm a flagged violation with a full Schoenfeld analysis."
-
+        const groups = new Map();
+        rows.forEach(r => { if (!groups.has(r.s)) groups.set(r.s, []); groups.get(r.s).push(r); });
+        groups.forEach(a => a.sort((p, q) => q.t - p.t));
+        // One entry per distinct event time and stratum: Schoenfeld residual and information
+        const scan = beta => {
+            const out = [];
+            groups.forEach(a => {
+                let s0 = 0, s1 = 0, s2 = 0;
+                for (let i = 0; i < a.length;) {
+                    let j = i, d = 0, sx = 0, d0 = 0, d1 = 0, d2 = 0;
+                    for (; j < a.length && a[j].t === a[i].t; j++) {
+                        const z = a[j].z, w = Math.exp(beta * z);
+                        s0 += w; s1 += w * z; s2 += w * z * z;
+                        if (a[j].e) { d++; sx += z; d0 += w; d1 += w * z; d2 += w * z * z; }
+                    }
+                    if (d) {
+                        let r = sx, v = 0;
+                        for (let k = 0; k < d; k++) {
+                            const f = k / d, n0 = s0 - f * d0, m = (s1 - f * d1) / n0;
+                            r -= m; v += (s2 - f * d2) / n0 - m * m;
+                        }
+                        out.push({ g: g.get(a[i].t), r, v });
+                    }
+                    i = j;
+                }
+            });
+            return out;
         };
-
+        let beta = 0, res = scan(0), ok = false;
+        for (let it = 0; it < 50; it++) {
+            const V = res.reduce((a, q) => a + q.v, 0);
+            if (!(V > 1e-10)) break;
+            const step = res.reduce((a, q) => a + q.r, 0) / V;
+            beta += Math.max(-1, Math.min(1, step));
+            res = scan(beta);
+            if (Math.abs(step) < 1e-10) { ok = true; break; }
+            if (Math.abs(beta) > 20) break;
+        }
+        if (!ok) return { error: 'The Cox model did not converge (for example no events in one arm): not tested' };
+        const V = res.reduce((a, q) => a + q.v, 0), gv = res.reduce((a, q) => a + q.g * q.v, 0) / V;
+        const U = res.reduce((a, q) => a + (q.g - gv) * q.r, 0);
+        const I = res.reduce((a, q) => a + (q.g - gv) ** 2 * q.v, 0);
+        if (!(I > 1e-10)) return { error: 'Too few distinct event times: not tested' };
+        const chiSquare = U * U / I, pValue = AlmTail.pchisqUpper(chiSquare, 1);
+        return {
+            chiSquare: chiSquare,
+            df: 1,
+            pValue: pValue,
+            nEvents: nEvents,
+            slope: U / I / xs, // change in the log hazard ratio from the start to the end of the survival curve (one step)
+            phHolds: pValue >= 0.05,
+            interpretation: pValue < 0.05
+                ? "The effect changes over time (evidence against proportional hazards)"
+                : "No clear evidence against proportional hazards. This does not show that they hold: the test has little power with few events",
+            method: "Score test on scaled Schoenfeld residuals (Grambsch-Therneau), Cox model with Efron ties, time as 1 - Kaplan-Meier",
+            reference: "Grambsch PM, Therneau TM (1994). Proportional hazards tests and diagnostics based on weighted residuals. Biometrika, 81(3), 515-526."
+        };
     },
-
-
 
     // Net Survival (Pohar-Perme estimator)
 
@@ -59418,88 +59411,49 @@ function runLandmark() {
 
 
 function runPHAssumptionTest() {
-
     if (!APP.data || APP.data.length === 0) {
-
         showNotification('Please load data first', 'warning');
-
         return;
-
     }
-
-    
-
     try {
-
-        const timeVar = APP.config.timeVar || 'time';
-
-        const eventVar = APP.config.eventVar || 'event';
-
-        // Use first available numeric covariate for test if none selected
-
-        const firstRow = APP.data[0] || {};
-
-        const covariate = APP.config.covariates && APP.config.covariates.length > 0 ?
-
-                         APP.config.covariates[0] :
-
-                         Object.keys(firstRow).find(k => typeof firstRow[k] === 'number' && k !== timeVar && k !== eventVar);
-
-
-
-        if (!covariate) {
-
-            showNotification('No numeric covariate found to test PH assumption against', 'warning');
-
+        // The mapping the analysis uses; the selectors when nothing has been run yet
+        const pick = (cfg, id, fallback) => APP.config[cfg] || (document.getElementById(id) || {}).value || fallback;
+        const timeVar = pick('timeVar', 'varTime', 'time'), eventVar = pick('eventVar', 'varEvent', 'event');
+        const treatmentVar = pick('treatmentVar', 'varTreatment', 'treatment'), studyVar = pick('studyVar', 'varStudy', 'study');
+        const num = v => (v === '' || v === null || v === undefined ? NaN : Number(v));
+        const data = APP.data.filter(d => Number.isFinite(num(d[timeVar])) && Number.isFinite(num(d[eventVar])));
+        if (data.length < 10 || !data.some(d => Number(d[eventVar]) === 1)) {
+            showNotification('The proportional hazards test needs a time-to-event outcome: no usable time variable ("' + timeVar + '") with events in the data.', 'warning');
             return;
-
         }
-
-
-
-        const times = APP.data.map(d => Number(d[timeVar]));
-
-        const events = APP.data.map(d => Number(d[eventVar]));
-
-        const covars = APP.data.map(d => Number(d[covariate]));
-
-
-
-        const phOk = times.map((t, i) => Number.isFinite(t) && Number.isFinite(events[i]) && Number.isFinite(covars[i]));
-
-        if (phOk.filter(Boolean).length < 10 || !events.some((e, i) => phOk[i] && e === 1)) {
-
-            showNotification('PH assumption screen needs a time-to-event outcome: no usable time variable ("' + timeVar + '") with events in the data.', 'warning');
-
-            return;
-
+        const run = (rows, x) => AdvancedSurvival.testPHAssumption(rows.map(d => num(d[timeVar])), rows.map(d => num(d[eventVar])), x, rows.map(d => d[studyVar]));
+        const tests = [];
+        const arms = ipdResolveBinaryArmMapping(data, treatmentVar);
+        if (arms.error) tests.push({ name: 'Treatment', error: arms.error });
+        else {
+            const rows = data.filter(d => ipdNormalizeArmToken(d[treatmentVar]));
+            tests.push({ name: 'Treatment (' + arms.treatmentLabel + ' vs ' + arms.controlLabel + ')', ...run(rows, rows.map(d => ipdNormalizeArmToken(d[treatmentVar]) === arms.treatmentToken ? 1 : 0)) });
         }
-
-        const result = AdvancedSurvival.testPHAssumption(times.filter((t, i) => phOk[i]), events.filter((e, i) => phOk[i]), covars.filter((c, i) => phOk[i]));
-
-
-
-        const html = '<div class="modal"><div class="modal-header"><h3>PH Assumption Screen (covariate–time correlation)</h3>' +
-
+        const covariate = APP.config.covariates && APP.config.covariates.length > 0 ? APP.config.covariates[0] :
+            Object.keys(data[0]).find(k => typeof data[0][k] === 'number' && ![timeVar, eventVar, treatmentVar, studyVar].includes(k));
+        if (covariate) {
+            const rows = data.filter(d => Number.isFinite(num(d[covariate])));
+            if (rows.length >= 10) tests.push({ name: String(covariate), ...run(rows, rows.map(d => num(d[covariate]))) });
+        }
+        const main = tests[0], done = tests.find(t => !t.error) || {};
+        const html = '<div class="modal"><div class="modal-header"><h3>Proportional Hazards Test</h3>' +
             '<button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">&times;</button></div>' +
-
             '<div class="card">' +
-
-            '<p><strong>Covariate Tested:</strong> ' + covariate + '</p>' +
-
-            '<p><strong>Correlation with Time:</strong> ' + result.correlation.toFixed(3) + '</p>' +
-
-            '<p><strong>P-value:</strong> ' + result.pValue.toFixed(4) + '</p>' +
-
-            '<div class="alert ' + (result.phHolds ? 'alert-success' : 'alert-warning') + '">' +
-
-            '<strong>Conclusion:</strong> ' + result.interpretation +
-
+            '<table class="results-table"><thead><tr><th>Effect tested</th><th>Events</th><th>Chi-square (1 df)</th><th>P-value</th></tr></thead><tbody>' +
+            tests.map(t => '<tr><td>' + escapeHTML(t.name) + '</td>' + (t.error ? '<td colspan="3">' + escapeHTML(t.error) + '</td>' :
+                '<td>' + t.nEvents + '</td><td>' + t.chiSquare.toFixed(2) + '</td><td>' + (t.pValue < 0.0001 ? '&lt;0.0001' : t.pValue.toFixed(4)) + '</td>') + '</tr>').join('') +
+            '</tbody></table>' +
+            '<div class="alert ' + (!main.error && !main.phHolds ? 'alert-warning' : 'alert-info') + '" style="margin-top:.6rem">' +
+            '<strong>Treatment effect:</strong> ' + escapeHTML(main.error || main.interpretation) + '.' +
             '</div>' +
+            (main.error || main.phHolds ? '' : '<p style="margin-top:.6rem">A single hazard ratio can mislead when PH is violated (crossing/converging risks). Prefer a <button style="padding:4px 10px;border:1px solid #2a6cae;background:#2a6cae;color:#fff;border-radius:6px;cursor:pointer;font:inherit" onclick="this.closest(\'.modal-overlay\').remove(); runRMSTAnalysis();">Run RMST instead</button> (difference in restricted mean survival) or a time-varying HR.</p>') +
 
-            (result.phHolds ? '' : '<p style="margin-top:.6rem">A single hazard ratio can mislead when PH is violated (crossing/converging risks). Prefer a <button style="padding:4px 10px;border:1px solid #2a6cae;background:#2a6cae;color:#fff;border-radius:6px;cursor:pointer;font:inherit" onclick="this.closest(\'.modal-overlay\').remove(); runRMSTAnalysis();">Run RMST instead</button> (difference in restricted mean survival) or a time-varying HR.</p>') +
-
-            '<p style="font-size:0.8rem; color:#666">Reference: ' + result.reference + '</p>' +
+            (done.method ? '<p style="font-size:0.8rem; color:#666">' + done.method + '. Stratified by trial. ' + done.reference + '</p>' : '') +
 
             '</div></div>';
 
@@ -85501,148 +85455,51 @@ function displayValidationResults(results) {
 
 
     // Feature 25: Non-Proportional Hazards Detection Suite
-
-    // Reference: Royston & Parmar (2011) BMC Medical Research Methodology
-
+    // Per trial: Grambsch-Therneau test for the treatment effect.
     nonPHDetection: function(studies) {
-
-        // studies: [{study, schoenfeld_p, scaled_schoenfeld_slope, grambsch_therneau_p, logrank_p, wilcoxon_p}]
-
         if (!studies || studies.length < 2) return { error: "Need at least 2 studies" };
-
-
-
-        const tests = {
-
-            schoenfeld: [],
-
-            grambschTherneau: [],
-
-            logRankVsWilcoxon: []
-
-        };
-
-
-
-        studies.forEach(s => {
-
-            if (s.schoenfeld_p !== undefined) {
-
-                tests.schoenfeld.push({
-
-                    study: s.study,
-
-                    pValue: s.schoenfeld_p,
-
-                    violated: s.schoenfeld_p < 0.05
-
-                });
-
-            }
-
-            if (s.grambsch_therneau_p !== undefined) {
-
-                tests.grambschTherneau.push({
-
-                    study: s.study,
-
-                    pValue: s.grambsch_therneau_p,
-
-                    violated: s.grambsch_therneau_p < 0.05
-
-                });
-
-            }
-
-            if (s.logrank_p !== undefined && s.wilcoxon_p !== undefined) {
-
-                tests.logRankVsWilcoxon.push({
-
-                    study: s.study,
-
-                    logRankP: s.logrank_p,
-
-                    wilcoxonP: s.wilcoxon_p,
-
-                    divergent: Math.abs(s.logrank_p - s.wilcoxon_p) > 0.1
-
-                });
-
-            }
-
-        });
-
-
-
-        // Summary
-
-        const schoenfeldViolations = tests.schoenfeld.filter(t => t.violated).length;
-
-        const gtViolations = tests.grambschTherneau.filter(t => t.violated).length;
-
-        const divergentTests = tests.logRankVsWilcoxon.filter(t => t.divergent).length;
-
-
-
-        const availableTests = tests.schoenfeld.length + tests.grambschTherneau.length + tests.logRankVsWilcoxon.length;
-
-        if (!availableTests) {
-
-            return { error: "Need at least 2 studies with analyzable proportional-hazards diagnostics" };
-
+        const tested = studies.filter(s => Number.isFinite(s.ph_chisq));
+        if (tested.length < 2) {
+            return { error: "The proportional hazards test needs at least 2 trials with 5 or more events and events in both arms" };
         }
-
-        const overallAssessment = (schoenfeldViolations + gtViolations + divergentTests) > availableTests * 0.3 ?
-
-            "Evidence of non-proportional hazards across studies" :
-
-            "No strong evidence against proportional hazards";
-
-
-
+        const chisq = tested.reduce((a, s) => a + s.ph_chisq, 0);
+        const info = tested.reduce((a, s) => a + s.ph_chisq / (s.ph_slope * s.ph_slope || Infinity), 0); // information about each slope
+        const score = tested.reduce((a, s) => a + (s.ph_slope ? s.ph_chisq / s.ph_slope : 0), 0);
+        const trendChisq = info > 0 ? score * score / info : 0;
+        const anyP = AlmTail.pchisqUpper(chisq, tested.length), trendP = AlmTail.pchisqUpper(trendChisq, 1);
+        const evidence = anyP < 0.05 || trendP < 0.05;
+        const overallAssessment = evidence ?
+            "Evidence of non-proportional hazards" :
+            "No clear evidence against proportional hazards. This does not show that they hold: the tests have little power with few events or few trials.";
         return {
-
-            tests: tests,
-
-            summary: {
-
-                schoenfeldViolations: `${schoenfeldViolations}/${tests.schoenfeld.length}`,
-
-                grambschTherneauViolations: `${gtViolations}/${tests.grambschTherneau.length}`,
-
-                divergentLogRankWilcoxon: `${divergentTests}/${tests.logRankVsWilcoxon.length}`,
-
-                testsAvailable: availableTests
-
+            perTrial: tested.map(s => ({
+                study: s.study,
+                nEvents: s.nEvents,
+                chiSquare: s.ph_chisq,
+                pValue: s.ph_p,
+                direction: s.ph_slope > 0 ? "hazard ratio rises over time" : "hazard ratio falls over time",
+                logRankP: s.logrank_p,
+                wilcoxonP: s.wilcoxon_p
+            })),
+            notTested: studies.filter(s => !Number.isFinite(s.ph_chisq)).map(s => s.study),
+            overall: {
+                anyTrial: { chiSquare: chisq, df: tested.length, pValue: anyP, question: "Do hazards depart from proportionality in any trial?" },
+                commonTrend: { chiSquare: trendChisq, df: 1, pValue: trendP, question: "Does the hazard ratio drift in the same direction across trials?" }
             },
-
             overallAssessment: overallAssessment,
-
-            recommendations: overallAssessment.includes("non-proportional") ? [
-
+            recommendations: evidence ? [
                 "Consider RMST meta-analysis instead of HR",
-
                 "Use landmark analysis at multiple timepoints",
-
                 "Consider flexible parametric models",
-
                 "Report time-varying effects if present"
-
             ] : [
-
-                "Standard HR meta-analysis appropriate",
-
-                "Consider sensitivity analyses"
-
+                "Look at the survival curves of each trial before relying on a single hazard ratio",
+                "Consider RMST as a sensitivity analysis"
             ],
-
-            reference: "Royston P, Parmar MKB (2011). The use of restricted mean survival time to estimate the treatment effect in randomized clinical trials when the proportional hazards assumption is in doubt. BMC Medical Research Methodology, 11, 137."
-
+            method: "Score test on scaled Schoenfeld residuals per trial (as R survival::cox.zph, transform = km); chi-squares are summed across trials.",
+            reference: "Grambsch PM, Therneau TM (1994). Proportional hazards tests and diagnostics based on weighted residuals. Biometrika, 81(3), 515-526."
         };
-
     },
-
-
 
     // Feature 26: Flexible Parametric Survival MA
 

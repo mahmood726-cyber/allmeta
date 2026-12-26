@@ -5685,148 +5685,51 @@ const BeyondR40 = {
 
 
     // Feature 25: Non-Proportional Hazards Detection Suite
-
-    // Reference: Royston & Parmar (2011) BMC Medical Research Methodology
-
+    // Per trial: Grambsch-Therneau test for the treatment effect.
     nonPHDetection: function(studies) {
-
-        // studies: [{study, schoenfeld_p, scaled_schoenfeld_slope, grambsch_therneau_p, logrank_p, wilcoxon_p}]
-
         if (!studies || studies.length < 2) return { error: "Need at least 2 studies" };
-
-
-
-        const tests = {
-
-            schoenfeld: [],
-
-            grambschTherneau: [],
-
-            logRankVsWilcoxon: []
-
-        };
-
-
-
-        studies.forEach(s => {
-
-            if (s.schoenfeld_p !== undefined) {
-
-                tests.schoenfeld.push({
-
-                    study: s.study,
-
-                    pValue: s.schoenfeld_p,
-
-                    violated: s.schoenfeld_p < 0.05
-
-                });
-
-            }
-
-            if (s.grambsch_therneau_p !== undefined) {
-
-                tests.grambschTherneau.push({
-
-                    study: s.study,
-
-                    pValue: s.grambsch_therneau_p,
-
-                    violated: s.grambsch_therneau_p < 0.05
-
-                });
-
-            }
-
-            if (s.logrank_p !== undefined && s.wilcoxon_p !== undefined) {
-
-                tests.logRankVsWilcoxon.push({
-
-                    study: s.study,
-
-                    logRankP: s.logrank_p,
-
-                    wilcoxonP: s.wilcoxon_p,
-
-                    divergent: Math.abs(s.logrank_p - s.wilcoxon_p) > 0.1
-
-                });
-
-            }
-
-        });
-
-
-
-        // Summary
-
-        const schoenfeldViolations = tests.schoenfeld.filter(t => t.violated).length;
-
-        const gtViolations = tests.grambschTherneau.filter(t => t.violated).length;
-
-        const divergentTests = tests.logRankVsWilcoxon.filter(t => t.divergent).length;
-
-
-
-        const availableTests = tests.schoenfeld.length + tests.grambschTherneau.length + tests.logRankVsWilcoxon.length;
-
-        if (!availableTests) {
-
-            return { error: "Need at least 2 studies with analyzable proportional-hazards diagnostics" };
-
+        const tested = studies.filter(s => Number.isFinite(s.ph_chisq));
+        if (tested.length < 2) {
+            return { error: "The proportional hazards test needs at least 2 trials with 5 or more events and events in both arms" };
         }
-
-        const overallAssessment = (schoenfeldViolations + gtViolations + divergentTests) > availableTests * 0.3 ?
-
-            "Evidence of non-proportional hazards across studies" :
-
-            "No strong evidence against proportional hazards";
-
-
-
+        const chisq = tested.reduce((a, s) => a + s.ph_chisq, 0);
+        const info = tested.reduce((a, s) => a + s.ph_chisq / (s.ph_slope * s.ph_slope || Infinity), 0); // information about each slope
+        const score = tested.reduce((a, s) => a + (s.ph_slope ? s.ph_chisq / s.ph_slope : 0), 0);
+        const trendChisq = info > 0 ? score * score / info : 0;
+        const anyP = AlmTail.pchisqUpper(chisq, tested.length), trendP = AlmTail.pchisqUpper(trendChisq, 1);
+        const evidence = anyP < 0.05 || trendP < 0.05;
+        const overallAssessment = evidence ?
+            "Evidence of non-proportional hazards" :
+            "No clear evidence against proportional hazards. This does not show that they hold: the tests have little power with few events or few trials.";
         return {
-
-            tests: tests,
-
-            summary: {
-
-                schoenfeldViolations: `${schoenfeldViolations}/${tests.schoenfeld.length}`,
-
-                grambschTherneauViolations: `${gtViolations}/${tests.grambschTherneau.length}`,
-
-                divergentLogRankWilcoxon: `${divergentTests}/${tests.logRankVsWilcoxon.length}`,
-
-                testsAvailable: availableTests
-
+            perTrial: tested.map(s => ({
+                study: s.study,
+                nEvents: s.nEvents,
+                chiSquare: s.ph_chisq,
+                pValue: s.ph_p,
+                direction: s.ph_slope > 0 ? "hazard ratio rises over time" : "hazard ratio falls over time",
+                logRankP: s.logrank_p,
+                wilcoxonP: s.wilcoxon_p
+            })),
+            notTested: studies.filter(s => !Number.isFinite(s.ph_chisq)).map(s => s.study),
+            overall: {
+                anyTrial: { chiSquare: chisq, df: tested.length, pValue: anyP, question: "Do hazards depart from proportionality in any trial?" },
+                commonTrend: { chiSquare: trendChisq, df: 1, pValue: trendP, question: "Does the hazard ratio drift in the same direction across trials?" }
             },
-
             overallAssessment: overallAssessment,
-
-            recommendations: overallAssessment.includes("non-proportional") ? [
-
+            recommendations: evidence ? [
                 "Consider RMST meta-analysis instead of HR",
-
                 "Use landmark analysis at multiple timepoints",
-
                 "Consider flexible parametric models",
-
                 "Report time-varying effects if present"
-
             ] : [
-
-                "Standard HR meta-analysis appropriate",
-
-                "Consider sensitivity analyses"
-
+                "Look at the survival curves of each trial before relying on a single hazard ratio",
+                "Consider RMST as a sensitivity analysis"
             ],
-
-            reference: "Royston P, Parmar MKB (2011). The use of restricted mean survival time to estimate the treatment effect in randomized clinical trials when the proportional hazards assumption is in doubt. BMC Medical Research Methodology, 11, 137."
-
+            method: "Score test on scaled Schoenfeld residuals per trial (as R survival::cox.zph, transform = km); chi-squares are summed across trials.",
+            reference: "Grambsch PM, Therneau TM (1994). Proportional hazards tests and diagnostics based on weighted residuals. Biometrika, 81(3), 515-526."
         };
-
     },
-
-
 
     // Feature 26: Flexible Parametric Survival MA
 
