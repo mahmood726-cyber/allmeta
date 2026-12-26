@@ -2542,7 +2542,7 @@ class AdvancedFeaturesUI {
             if (tableBody) {
                 tableBody.innerHTML = Object.values(byStudy).map(row => {
                     const failed = [row.grim, row.grimmer, row.sprite, row.statcheck].some(flag =>
-                        flag && flag !== '-' && flag !== 'OK' && flag !== 'POSSIBLE'
+                        flag && flag !== '-' && flag !== 'OK' && flag !== 'POSSIBLE' && flag !== 'NOT_CHECKED'
                     );
                     return `
                         <tr>
@@ -2559,7 +2559,7 @@ class AdvancedFeaturesUI {
 
             const flagged = Object.values(byStudy).filter(row =>
                 [row.grim, row.grimmer, row.sprite, row.statcheck].some(flag =>
-                    flag && flag !== '-' && flag !== 'OK' && flag !== 'POSSIBLE'
+                    flag && flag !== '-' && flag !== 'OK' && flag !== 'POSSIBLE' && flag !== 'NOT_CHECKED'
                 )
             ).length;
             this.app.showToast(`Fabrication screening completed (${flagged} flagged studies)`, flagged > 0 ? 'warning' : 'success');

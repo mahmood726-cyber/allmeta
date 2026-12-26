@@ -1707,6 +1707,11 @@ class DataFabricationDetection {
             // Brown & Heathers (2017): the mean is possible when some integer
             // total divided by n*items rounds to the reported mean
             // (same rule as rsprite2::GRIM_test).
+            // A sample size that is not a whole number of at least 1, or a mean that is
+            // not a number, is an input problem. It is not evidence against the study.
+            if (!this._grimInputOk(mean, n, items)) {
+                return { study: id, mean, n, granularity, isPossible: null, flag: 'NOT_CHECKED' };
+            }
             const isPossible = this._grimCheck(mean, n, decimals, items);
 
             return {
@@ -1719,14 +1724,16 @@ class DataFabricationDetection {
             };
         });
 
-        const inconsistentCount = results.filter(r => !r.isPossible).length;
+        const inconsistentCount = results.filter(r => r.isPossible === false).length;
+        const notCheckedCount = results.filter(r => r.isPossible === null).length;
 
         return {
             method: 'grim',
             results,
             summary: {
                 total: data.length,
-                consistent: data.length - inconsistentCount,
+                notChecked: notCheckedCount,
+                consistent: data.length - inconsistentCount - notCheckedCount,
                 inconsistent: inconsistentCount,
                 inconsistentRate: inconsistentCount / data.length
             },
@@ -1793,6 +1800,10 @@ class DataFabricationDetection {
         const results = data.map(study => {
             const { mean, sd, n, id } = study;
 
+            if (!this._grimInputOk(mean, n, 1) || !(typeof sd === 'number' && Number.isFinite(sd) && sd >= 0)) {
+                return { study: id, mean, sd, n, grimPossible: null, grimmerPossible: null, flag: 'NOT_CHECKED' };
+            }
+
             // GRIM check on mean
             const grimResult = this._grimCheck(mean, n, decimals);
 
@@ -1810,8 +1821,8 @@ class DataFabricationDetection {
             };
         });
 
-        const grimFails = results.filter(r => !r.grimPossible).length;
-        const grimmerFails = results.filter(r => r.grimPossible && !r.grimmerPossible).length;
+        const grimFails = results.filter(r => r.grimPossible === false).length;
+        const grimmerFails = results.filter(r => r.grimPossible && r.grimmerPossible === false).length;
 
         return {
             method: 'grimmer',
@@ -1912,6 +1923,12 @@ class DataFabricationDetection {
             if (Math.abs(s / N - mean) <= half) sums.push(s);
         }
         return sums;
+    }
+
+    _grimInputOk(mean, n, items = 1) {
+        return typeof mean === 'number' && Number.isFinite(mean) &&
+            typeof n === 'number' && Number.isInteger(n) && n >= 1 &&
+            Number.isInteger(items) && items >= 1;
     }
 
     _grimCheck(mean, n, decimals, items = 1) {
