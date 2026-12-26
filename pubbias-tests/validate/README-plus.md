@@ -40,8 +40,8 @@ exclusion; the extras use their own nodes and their own validation mount.
 
 Refusals are explicit: fewer than 3 studies (PET-PEESE), fewer than 4 or more than 100 studies (leave-one-out;
 100 is the validated range), equal standard errors (singular regression), REML or trim-and-fill non-convergence,
-fewer than 3 informative 2x2 rows, and the alpha tie. The selection model on the page remains experimental, does not
-reproduce metafor, and is not part of the extras or their checks.
+fewer than 3 informative 2x2 rows, and the alpha tie. The selection-model row on the page is not part of
+the extras or their checks; its agreement with metafor `selmodel` is checked separately (see `README.md`).
 
 **Thompson-Sharp (page table).** The test in the main results table is now checked by this panel against
 `regtest(rma(yi, vi, method="REML"), model="rma", predictor="sei")` (metafor 5.2-1) on all 152 configurations:

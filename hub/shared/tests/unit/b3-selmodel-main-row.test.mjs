@@ -62,3 +62,8 @@ test('page label no longer says "not validated against metafor" for the selectio
   // the SE differences are in the one-sided sets, where tau2 is not near 0
   assert.doesNotMatch(read('pubbias-tests/index.html'), /can differ when &#964;&#178; is at 0/);
 });
+
+test('the at-a-glance panel and its R check say the same about the selection model as the results row', () => {
+  for (const f of ['pubbias-tests/bias-dashboard.js', 'pubbias-tests/dashboard-rcheck.js'])
+    assert.doesNotMatch(read(f), /not validated against metafor|model experimental|"experimental"|experimental on the page/, f);
+});
