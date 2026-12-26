@@ -19,3 +19,16 @@ for (const p of ['forest-plot']) {
     expect(await over()).toBeLessThanOrEqual(1);
   });
 }
+
+// A wider font moved the axis row of the shared axis control past 390 px by 2 px in CI (Chromium and Firefox).
+test('forest-plot has no sideways scroll at 390px with a wide font', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(url('forest-plot'));
+  await page.addStyleTag({ content: '*{font-family:"DejaVu Sans",Verdana,sans-serif !important}' });
+  await page.waitForTimeout(300);
+  const over = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(await over()).toBeLessThanOrEqual(1);
+  await page.click('#btn-example');
+  await page.waitForTimeout(400);
+  expect(await over()).toBeLessThanOrEqual(1);
+});
