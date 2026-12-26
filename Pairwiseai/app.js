@@ -18024,21 +18024,26 @@ function runMetaRegression() {
     n = e.studies.map(e => e.vi),
     a = e.studies.map(e => e.year || null);
   if (a.every(e => null === e)) return void showToast("No covariate data available. Add year or other moderators.", "warning");
-  const s = a.filter(e => null !== e),
+  // Complete cases only: a study without a year takes no part in the regression on year. (It used to be given
+  // the centred value 0, i.e. regressed as if published in the mean year, with nothing on screen saying so.)
+  const keep = a.map((e, t) => null !== e ? t : -1).filter(e => e >= 0),
+    s = keep.map(e => a[e]),
+    nMissing = a.length - keep.length,
     i = s.reduce((e, t) => e + t, 0) / s.length,
     r = [{
       name: "Year (centered)",
-      values: a.map(e => null !== e ? e - i : 0)
+      values: s.map(e => e - i)
     }];
+  if (keep.length < 3) return void showToast("Meta-regression on year needs at least 3 studies with a year (" + keep.length + " of " + a.length + " have one).", "warning");
   try {
-    const a = multipleMetaRegression(t, n, r, e.tau2);
+    const a = multipleMetaRegression(keep.map(e => t[e]), keep.map(e => n[e]), r, e.tau2);
     if (!a.success) return void showToast(a.message, "error");
     let s = '<h4 style="margin-bottom: var(--space-3);">Meta-Regression Results</h4>';
     s += '<table style="width: 100%; border-collapse: collapse; font-size: var(--text-sm);">', s += '<thead><tr style="border-bottom: 2px solid var(--border-color);">', s += '<th style="text-align: left; padding: 8px;">Term</th>', s += "<th>Estimate</th><th>SE</th><th>z</th><th>p</th><th>95% CI</th>", s += "</tr></thead><tbody>";
     for (const e of a.coefficients) {
       s += '<tr style="border-bottom: 1px solid var(--border-color); ' + (e.p < .05 ? "font-weight: 600;" : "") + '">', s += '<td style="padding: 8px;">' + e.name + "</td>", s += '<td style="text-align: right;">' + e.estimate.toFixed(4) + "</td>", s += '<td style="text-align: right;">' + e.se.toFixed(4) + "</td>", s += '<td style="text-align: right;">' + e.z.toFixed(2) + "</td>", s += '<td style="text-align: right;">' + (e.p < .001 ? "<0.001" : e.p.toFixed(3)) + "</td>", s += '<td style="text-align: right;">[' + e.ci_lower.toFixed(3) + ", " + e.ci_upper.toFixed(3) + "]</td>", s += "</tr>"
     }
-    s += "</tbody></table>", s += '<div style="margin-top: var(--space-3);">', s += "<p><strong>R²:</strong> " + (100 * a.R2).toFixed(1) + "% of heterogeneity explained</p>", s += "<p><strong>Residual I²:</strong> " + a.I2_residual.toFixed(1) + "%</p>", s += "<p><strong>Test of moderators:</strong> Q=" + a.Q_model.toFixed(2) + ", df=" + a.df_model + ", p=" + (a.p_model < .001 ? "<0.001" : a.p_model.toFixed(3)) + "</p>", s += "</div>", document.getElementById("metaregResults").innerHTML = s, showToast("Meta-regression complete", "success")
+    s += "</tbody></table>", s += '<div style="margin-top: var(--space-3);">', nMissing > 0 && (s += "<p><strong>Studies used:</strong> " + keep.length + " of " + (keep.length + nMissing) + "; " + nMissing + (1 === nMissing ? " study" : " studies") + " without a year " + (1 === nMissing ? "was" : "were") + " left out of this regression.</p>"), s += "<p><strong>R²:</strong> " + (100 * a.R2).toFixed(1) + "% of heterogeneity explained</p>", s += "<p><strong>Residual I²:</strong> " + a.I2_residual.toFixed(1) + "%</p>", s += "<p><strong>Test of moderators:</strong> Q=" + a.Q_model.toFixed(2) + ", df=" + a.df_model + ", p=" + (a.p_model < .001 ? "<0.001" : a.p_model.toFixed(3)) + "</p>", s += "</div>", document.getElementById("metaregResults").innerHTML = s, showToast("Meta-regression complete", "success")
   } catch (e) {
     showToast("Meta-regression failed: " + e.message, "error"), console.error(e)
   }
