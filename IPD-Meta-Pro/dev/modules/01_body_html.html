@@ -669,98 +669,15 @@
                     <div class="card-header">
 
                         <div class="card-title">
-
                             <div class="card-title-icon">C</div>
-
-                            Covariate Selection & Adjustment
-
+                            Covariates in the Data
                         </div>
-
                     </div>
-
-
-
                     <div class="alert alert-info">
-
-                        <strong>IPD Advantage:</strong> Individual patient data allows adjustment for patient-level covariates, enabling treatment-covariate interaction analyses and reducing ecological bias.
-
+                        <div><strong>The main result is not adjusted for covariates.</strong> Each trial gives an unadjusted effect, and these are pooled. To test whether the treatment effect depends on a covariate within trials, use &quot;Centered 1-Stage Interactions&quot; in &quot;40+ Advanced Features&quot; (Data tab). To relate trial averages to the trial effects, use the Meta-Regression tab.</div>
                     </div>
-
-
-
-                    <div class="grid grid-2">
-
-                        <div>
-
-                            <h4 style="margin-bottom: 0.75rem; color: var(--text-secondary);">Available Covariates</h4>
-
-                            <div class="var-selector" id="availableCovariates">
-
-                                <span class="var-chip" data-var="age">age <span class="type">num</span></span>
-
-                                <span class="var-chip" data-var="sex">sex <span class="type">cat</span></span>
-
-                                <span class="var-chip" data-var="stage">stage <span class="type">cat</span></span>
-
-                                <span class="var-chip" data-var="biomarker">biomarker <span class="type">num</span></span>
-
-                            </div>
-
-                        </div>
-
-                        <div>
-
-                            <h4 style="margin-bottom: 0.75rem; color: var(--text-secondary);">Selected for Adjustment</h4>
-
-                            <div class="var-selector" id="selectedCovariates" style="min-height: 80px; border: 2px dashed var(--border-color);">
-
-                                <span style="color: var(--text-muted); font-size: 0.8rem;">Drag covariates here</span>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-
-                    <div style="margin-top: 1rem;">
-
-                        <h4 style="margin-bottom: 0.75rem; color: var(--text-secondary);">Interaction Terms</h4>
-
-                        <div class="checkbox-group" id="interactionTerms">
-
-                            <label class="checkbox-item">
-
-                                <input type="checkbox" name="interaction" value="treatment*age" aria-label="Interaction Terms">
-
-                                Treatment x Age
-
-                            </label>
-
-                            <label class="checkbox-item">
-
-                                <input type="checkbox" name="interaction" value="treatment*sex" aria-label="Interaction">
-
-                                Treatment x Sex
-
-                            </label>
-
-                            <label class="checkbox-item">
-
-                                <input type="checkbox" name="interaction" value="treatment*stage" aria-label="Interaction">
-
-                                Treatment x Stage
-
-                            </label>
-
-                        </div>
-
-                    </div>
-
+                    <div class="var-selector" id="availableCovariates"><span style="color: var(--text-muted); font-size: 0.8rem;">Load data to see its columns</span></div>
                 </div>
-
-
 
                 <div class="card">
 
@@ -1596,9 +1513,9 @@
 
 
 
-                    <div class="alert alert-success">
+                    <div class="alert alert-info">
 
-                        No significant inconsistency detected between direct and indirect evidence.
+                        <div>Consistency is not assessed on this tab, and with two treatments there is no indirect evidence to assess. For network data use &quot;Node-Splitting&quot; in &quot;40+ Advanced Features&quot; (Data tab).</div>
 
                     </div>
 
@@ -1638,7 +1555,7 @@
 
                             </thead>
 
-                            <tbody id="nodeSplitTableBody"></tbody>
+                            <tbody id="nodeSplitTableBody"><tr><td colspan="6">Not computed</td></tr></tbody>
 
                         </table>
 
@@ -2154,7 +2071,7 @@
 
                     <div class="alert alert-info">
 
-                        <strong>IPD Meta-Regression:</strong> With individual patient data, you can investigate patient-level moderators and treatment-covariate interactions.
+                        <div><strong>Across trials:</strong> this regresses the trial effects on the trial average of the chosen column. It shows whether trials with, say, older patients had other effects, not whether older patients within a trial did (ecological bias).</div>
 
                     </div>
 
@@ -2164,21 +2081,9 @@
 
                         <div class="form-group">
 
-                            <label class="form-label">Moderator Variables</label>
+                            <label class="form-label">Moderator (trial average of a numeric column)</label>
 
-                            <div class="var-selector" id="moderatorVars">
-
-                                <span class="var-chip selected" data-var="age">age</span>
-
-                                <span class="var-chip" data-var="sex">sex</span>
-
-                                <span class="var-chip" data-var="stage">stage</span>
-
-                                <span class="var-chip" data-var="year">publication year</span>
-
-                                <span class="var-chip" data-var="quality">study quality</span>
-
-                            </div>
+                            <div class="var-selector" id="moderatorVars"><span style="color: var(--text-muted); font-size: 0.8rem;">Load data to see its numeric columns</span></div>
 
                         </div>
 
