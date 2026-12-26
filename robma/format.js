@@ -15,6 +15,14 @@
       if (typeof logBf === "number" && isFinite(logBf) && !(typeof bf === "number" && isFinite(bf) && bf < 1e5 && fmt(bf, 2) !== "0.00")) return fmtExpLog(logBf);
       return fmt(bf, 2);
     }
-g.RobmaFormat={fmt:fmt,fmtExpLog:fmtExpLog,fmtBF:fmtBF};
+    // a posterior probability to 3 decimals. With four models of positive prior weight none is exactly 0 or 1, so a
+    // value that rounds there is written as a bound ("> 0.999", "< 0.001"), never as "1.000" or "0.000".
+    // rel: the relation and the value, for "P(effect) = 0.871" / "P(effect) > 0.999".
+    function fmtProb(p, rel) {
+      var s = fmt(p, 3), op = "=";
+      if (s === "1.000") { s = "0.999"; op = ">"; } else if (s === "0.000") { s = "0.001"; op = "<"; }
+      return rel ? op + " " + s : (op === "=" ? s : op + " " + s);
+    }
+g.RobmaFormat={fmt:fmt,fmtExpLog:fmtExpLog,fmtBF:fmtBF,fmtProb:fmtProb};
 if(typeof module!=="undefined") module.exports=g.RobmaFormat;
 })(typeof window!=="undefined"?window:globalThis);
