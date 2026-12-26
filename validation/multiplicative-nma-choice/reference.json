@@ -1,0 +1,76 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "metafor": "5.2.1",
+  "netmeta": "3.6.1",
+  "rows": [
+    {
+      "trtA": "A",
+      "trtB": "C",
+      "yi": -0.18,
+      "sei": 0.44
+    },
+    {
+      "trtA": "B",
+      "trtB": "D",
+      "yi": -0.79,
+      "sei": 0.33
+    },
+    {
+      "trtA": "B",
+      "trtB": "C",
+      "yi": -0.1,
+      "sei": 0.4
+    },
+    {
+      "trtA": "B",
+      "trtB": "C",
+      "yi": -0.43,
+      "sei": 0.44
+    },
+    {
+      "trtA": "C",
+      "trtB": "D",
+      "yi": 0.25,
+      "sei": 0.1
+    },
+    {
+      "trtA": "B",
+      "trtB": "D",
+      "yi": 0.7,
+      "sei": 0.44
+    },
+    {
+      "trtA": "B",
+      "trtB": "C",
+      "yi": -0.43,
+      "sei": 0.1
+    },
+    {
+      "trtA": "A",
+      "trtB": "D",
+      "yi": -0.5,
+      "sei": 0.13
+    },
+    {
+      "trtA": "A",
+      "trtB": "B",
+      "yi": 0,
+      "sei": 0.44
+    },
+    {
+      "trtA": "B",
+      "trtB": "D",
+      "yi": 0.19,
+      "sei": 0.24
+    }
+  ],
+  "tau2ML": 8.9387304904374e-14,
+  "aicAdditive": 11.7401734878839,
+  "aicMultiplicative": 11.5421625955618,
+  "aicDiff": 0.198010892322102,
+  "netmetaCheck": {
+    "networks": 8,
+    "intervals": 192,
+    "maxAbsDifference": 6.7294027195075e-07
+  }
+}
