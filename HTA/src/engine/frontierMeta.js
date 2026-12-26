@@ -1085,11 +1085,14 @@ class DTAMetaAnalysis {
         if (!Number.isFinite(lambda) || !Number.isFinite(theta) || Math.abs(theta) >= 1) return NaN;
         const a = lambda / (1 - theta), b = (1 + theta) / (1 - theta);
         const expit = x => 1 / (1 + Math.exp(-x));
-        const g = t => { const e = expit(t); return expit(a + b * t) * e * (1 - e); };
+        // A steep line (b > 1) is integrated the other way, over Se: area = 1 - integral of FPR over Se, with
+        // logit FPR = (logit Se - a) / b. Otherwise the step of the grid can be wider than the rise of the curve.
+        const steep = b > 1, a1 = steep ? -a / b : a, b1 = steep ? 1 / b : b;
+        const g = t => { const e = expit(t); return expit(a1 + b1 * t) * e * (1 - e); };
         const n = 8000, lo = -40, h = 80 / n;
         let sum = g(lo) + g(-lo);
         for (let i = 1; i < n; i++) sum += g(lo + i * h) * (i % 2 ? 4 : 2);
-        return sum * h / 3;
+        return steep ? 1 - sum * h / 3 : sum * h / 3;
     }
 
     _normalCDF(x) {
@@ -4013,7 +4016,7 @@ class EditorialStandards {
     /**
      * Fail-Safe N Calculations
      */
-    failSafeN(effects, variances, targetEffect = 0, alpha = 0.05) {
+    failSafeN(effects, variances, targetEffect = null, alpha = 0.05) {
         // As metafor::fsn(yi, vi, type = "Rosenthal" | "Orwin" | "Rosenberg").
         const k = effects.length;
         const weights = variances.map(v => 1 / v);
@@ -4026,20 +4029,27 @@ class EditorialStandards {
         // Before: the two-tailed 1.96, and each study's variance was looked up by the value of its
         // effect (indexOf), so studies with equal effects all used the first one's variance.
         const sumZ = effects.reduce((s, y, i) => s + y / Math.sqrt(variances[i]), 0);
-        const zOne = this._normalQuantile(1 - alpha);
+        // N is rounded up to a whole number, so the 1e-9 error of _normalQuantile could move it by one study:
+        // two Newton steps give the critical value to machine precision.
+        const critical = (tail) => {
+            let z = this._normalQuantile(1 - tail);
+            for (let i = 0; i < 2; i++) z += (AlmTail.pnormUpper(z) - tail) * Math.sqrt(2 * Math.PI) * Math.exp(z * z / 2);
+            return z;
+        };
+        const zOne = critical(alpha);
         const rosenthal = Math.max(0, (sumZ / zOne) ** 2 - k);
 
-        // Orwin (1983): unweighted average effect. No target (or 0, where the formula divides by 0):
-        // half the average effect, metafor's default.
+        // Orwin (1983): unweighted average effect. No target: half the average effect, metafor's default.
+        // A target of 0 is never reached by adding null studies: infinitely many (as metafor).
         const meanEffect = effects.reduce((a, b) => a + b, 0) / k;
-        const target = Number.isFinite(targetEffect) && targetEffect !== 0 ? targetEffect : meanEffect / 2;
+        const target = Number.isFinite(targetEffect) ? targetEffect : meanEffect / 2;
         // A target is a size: it takes the sign of the average effect (metafor's rule), so 0.1 means -0.1 for negative effects.
         const signedTarget = Math.sign(target) !== Math.sign(meanEffect) ? -target : target;
-        const orwin = target === 0 ? 0 : Math.max(0, k * (meanEffect - signedTarget) / signedTarget);
+        const orwin = meanEffect === 0 ? 0 : target === 0 ? Infinity : Math.max(0, k * (meanEffect - signedTarget) / signedTarget);
 
         // Rosenberg (2005): fixed-effect weighted, two-tailed, null studies of average weight.
         // Before: the Rosenthal formula repeated under this name.
-        const zTwo = this._normalQuantile(1 - alpha / 2);
+        const zTwo = critical(alpha / 2);
         const rosenberg = Math.max(0, k * ((sumWY / zTwo) ** 2 - sumW) / sumW);
 
         return {
@@ -4053,7 +4063,7 @@ class EditorialStandards {
             },
             orwin: {
                 N: up(orwin),
-                targetEffect: signedTarget,
+                targetEffect: signedTarget + 0,   // no -0
                 average: 'unweighted',
                 reference: 'Orwin (1983)'
             },
@@ -4354,6 +4364,10 @@ class EditorialStandards {
     _eggersTest(effects, ses) {
         // Egger's regression
         const k = effects.length;
+        const refused = (error) => ({ intercept: NaN, se: NaN, t: NaN, pValue: NaN, significant: false, error, reference: 'Egger et al (1997)' });
+        if (k < 3) return refused('Egger\'s test needs at least three studies.');
+        // With one common SE the regression on 1/SE has no slope; rounding alone would decide the answer.
+        if (Math.max(...ses) - Math.min(...ses) <= 1e-8 * Math.max(...ses)) return refused('All studies have the same standard error, so Egger\'s test cannot be done.');
         const precisions = ses.map(se => 1 / se);
         const standardized = effects.map((y, i) => y / ses[i]);
 

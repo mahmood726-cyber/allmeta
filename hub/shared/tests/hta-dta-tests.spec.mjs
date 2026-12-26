@@ -62,3 +62,14 @@ test('a test with fewer than four studies in the table brings the "simplified" n
   await page.evaluate(() => window.app.navigateToSection('dta-meta'));
   await expect(page.locator('#dta-method-note')).toContainText('fewer than 4 studies');
 });
+
+test('bivariate: the 95% intervals are shown under the two estimates; other models and empty runs show none', async ({ page }) => {
+  const ci = () => page.locator('#dta-sensitivity-ci, #dta-specificity-ci').allTextContents();
+  // three studies of 80/20/20/80: expit(ln(80.5/20.5) -+ 1.96 sqrt((1/80.5 + 1/20.5) / 3))
+  await run(page, 'study,tp,fp,fn,tn\nS1,80,20,20,80\nS2,80,20,20,80\nS3,80,20,20,80', 'bivariate');
+  expect(await ci()).toEqual(['95% CI 0.748 to 0.839', '95% CI 0.748 to 0.839']);
+  await run(page, csv, 'network-dta', 'TestB'); expect(await ci()).toEqual(['', '']);
+  await run(page, csv, 'bivariate');
+  for (const t of await ci()) expect(t).toMatch(/^95% CI 0\.\d{3} to 0\.\d{3}$/);
+  await run(page, csv, 'hsroc'); expect(await ci()).toEqual(['', '']);
+});
