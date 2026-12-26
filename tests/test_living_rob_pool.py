@@ -109,8 +109,8 @@ def test_poolOverTime_emits_drift_series():
     # μ should monotonically decrease as more (lower) studies enter.
     mus = [s["mu"] for s in out]
     assert mus[0] != mus[-1]
-    # Drifts after the first snapshot should be non-zero.
-    drifts = [s["drift"] for s in out[1:]]
+    # Drifts after the first snapshot should be non-zero (None next to the k=1 snapshot: no change defined).
+    drifts = [s["drift"] for s in out[1:] if s["drift"] is not None]
     assert any(abs(d) > 0.01 for d in drifts)
 
 
