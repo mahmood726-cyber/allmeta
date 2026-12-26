@@ -1019,6 +1019,7 @@ function parseCSV(text) {
     return count === 0 ? normalized : `${normalized}__${count + 1}`;
   });
   const parsedRows = [];
+  let impossibleCountRows = 0;
   const stringFields = new Set(['author', 'type', 'id']);
 
   for (let i = 1; i < lines.length; i++) {
@@ -1042,6 +1043,11 @@ function parseCSV(text) {
     });
 
     if (!Number.isFinite(row.dose)) continue;
+    // Counts no study can report. With person-time (type "ir") cases may exceed the denominator.
+    if ((Number.isFinite(row.cases) && row.cases < 0) || (Number.isFinite(row.n) && row.n <= 0) ||
+        (Number.isFinite(row.cases) && Number.isFinite(row.n) && row.cases > row.n && String(row.type || '').toLowerCase() !== 'ir')) {
+      impossibleCountRows++;
+    }
     applyContinuityCorrection(row);
     parsedRows.push(row);
   }
@@ -1108,7 +1114,8 @@ function parseCSV(text) {
     doseMin,
     doseMax,
     commentRowsSkipped,
-    derivedRowsFromCounts
+    derivedRowsFromCounts,
+    impossibleCountRows
   };
 
   return data;
@@ -5422,6 +5429,9 @@ function updateDataInputSummary() {
   let notes = [];
   if (d.droppedRows > 0) {
     notes.push(`${d.droppedRows} row(s) were dropped during parsing (missing dose/effect data and no valid count-based fallback).`);
+  }
+  if (d.impossibleCountRows > 0) {
+    notes.push(`${d.impossibleCountRows} row(s) have impossible counts (cases below 0, more cases than n, or n of 0 or less). Check them against the source.`);
   }
   if (d.duplicateDosePairs > 0) {
     notes.push(`${d.duplicateDosePairs} duplicate study-dose pair(s) detected.`);
