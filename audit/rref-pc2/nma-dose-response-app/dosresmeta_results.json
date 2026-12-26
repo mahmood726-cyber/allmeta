@@ -1,0 +1,477 @@
+{
+  "versions": {
+    "R": "R version 4.6.0 (2026-04-24 ucrt)",
+    "dosresmeta": "2.2.0",
+    "jsonlite": "2.0.0"
+  },
+  "results": [
+    {
+      "dataset": "alog_pcfb",
+      "agent": "alogliptin",
+      "lambda": -0.218523997222842,
+      "se": 0.00698750917745278,
+      "shift": 3.125,
+      "nStudies": 14,
+      "nArms": 46
+    },
+    {
+      "dataset": "gout",
+      "agent": "RDEA",
+      "lambda": -1.07642675074534,
+      "se": 0.320058306820033,
+      "shift": 50,
+      "nStudies": 1,
+      "nArms": 3
+    },
+    {
+      "dataset": "gout",
+      "agent": "Febu",
+      "lambda": -1.29393494321756,
+      "se": 0.0135013028617765,
+      "shift": 20,
+      "nStudies": 4,
+      "nArms": 8
+    },
+    {
+      "dataset": "gout",
+      "agent": "Allo",
+      "lambda": -0.059273664613314,
+      "se": 0.0729133932903104,
+      "shift": 50,
+      "nStudies": 2,
+      "nArms": 4
+    },
+    {
+      "dataset": "gout",
+      "agent": "Benz",
+      "lambda": 26.5748252974544,
+      "se": 9.89205285676024,
+      "shift": 69.5,
+      "nStudies": 1,
+      "nArms": 2
+    },
+    {
+      "dataset": "gout",
+      "agent": "Arha",
+      "lambda": -0.298536185280112,
+      "se": 0.0282594834523516,
+      "shift": 200,
+      "nStudies": 1,
+      "nArms": 3
+    },
+    {
+      "dataset": "osteopain",
+      "agent": "Etoricoxib",
+      "lambda": -0.43968687765313,
+      "se": 0.0286086655214474,
+      "shift": 2.5,
+      "nStudies": 4,
+      "nArms": 12
+    },
+    {
+      "dataset": "osteopain",
+      "agent": "Naproxcinod",
+      "lambda": -0.138740012372396,
+      "se": 0.0119496354162927,
+      "shift": 125,
+      "nStudies": 3,
+      "nArms": 9
+    },
+    {
+      "dataset": "osteopain",
+      "agent": "Naproxen",
+      "lambda": -0.156065750164682,
+      "se": 0.00933843772621008,
+      "shift": 500,
+      "nStudies": 7,
+      "nArms": 14
+    },
+    {
+      "dataset": "osteopain",
+      "agent": "Rofecoxib",
+      "lambda": -0.367639677310597,
+      "se": 0.0358323750851022,
+      "shift": 6.25,
+      "nStudies": 4,
+      "nArms": 9
+    },
+    {
+      "dataset": "osteopain",
+      "agent": "Celebrex",
+      "lambda": -0.136747883634504,
+      "se": 0.0092412262007109,
+      "shift": 50,
+      "nStudies": 10,
+      "nArms": 24
+    },
+    {
+      "dataset": "osteopain",
+      "agent": "Tramadol",
+      "lambda": -0.0832847663045214,
+      "se": 0.0199888195115133,
+      "shift": 50,
+      "nStudies": 2,
+      "nArms": 9
+    },
+    {
+      "dataset": "osteopain",
+      "agent": "Valdecoxib",
+      "lambda": -0.182647200517774,
+      "se": 0.0533563616549198,
+      "shift": 2.5,
+      "nStudies": 1,
+      "nArms": 4
+    },
+    {
+      "dataset": "osteopain",
+      "agent": "Lumiracoxib",
+      "lambda": -0.110754529894936,
+      "se": 0.0118479718929997,
+      "shift": 50,
+      "nStudies": 3,
+      "nArms": 9
+    },
+    {
+      "dataset": "psoriasis100",
+      "agent": "Ixekizumab",
+      "lambda": 0.831307654915566,
+      "se": 0.107142453366929,
+      "shift": 10,
+      "nStudies": 4,
+      "nArms": 11
+    },
+    {
+      "dataset": "psoriasis100",
+      "agent": "Etanercept",
+      "lambda": 0.509825628642948,
+      "se": 0.118651968498668,
+      "shift": 50,
+      "nStudies": 4,
+      "nArms": 8
+    },
+    {
+      "dataset": "psoriasis100",
+      "agent": "Ustekinumab",
+      "lambda": 1.71739764005484,
+      "se": 0.240230817380492,
+      "shift": 2.81,
+      "nStudies": 2,
+      "nArms": 4
+    },
+    {
+      "dataset": "psoriasis100",
+      "agent": "Secukinumab",
+      "lambda": 0.969344294351838,
+      "se": 0.107416773861736,
+      "shift": 18.75,
+      "nStudies": 4,
+      "nArms": 12
+    },
+    {
+      "dataset": "psoriasis100",
+      "agent": "Brodalumab",
+      "lambda": 1.03619435784766,
+      "se": 0.0850320881029242,
+      "shift": 35,
+      "nStudies": 3,
+      "nArms": 9
+    },
+    {
+      "dataset": "psoriasis100",
+      "agent": "Guselkumab",
+      "lambda": 1.55292632077364,
+      "se": 0.485328619965124,
+      "shift": 6.25,
+      "nStudies": 1,
+      "nArms": 2
+    },
+    {
+      "dataset": "psoriasis100",
+      "agent": "Adalimumab",
+      "lambda": 0.529530170945706,
+      "se": 0.145859338472445,
+      "shift": 10,
+      "nStudies": 3,
+      "nArms": 6
+    },
+    {
+      "dataset": "psoriasis100",
+      "agent": "Tildrakizumab",
+      "lambda": 0.632873091601643,
+      "se": 0.177839576636265,
+      "shift": 4.15,
+      "nStudies": 2,
+      "nArms": 6
+    },
+    {
+      "dataset": "psoriasis75",
+      "agent": "Ixekizumab",
+      "lambda": 1.29107815146755,
+      "se": 0.0485274117843876,
+      "shift": 10,
+      "nStudies": 4,
+      "nArms": 11
+    },
+    {
+      "dataset": "psoriasis75",
+      "agent": "Etanercept",
+      "lambda": 0.583130807386184,
+      "se": 0.0317221716447914,
+      "shift": 25,
+      "nStudies": 5,
+      "nArms": 11
+    },
+    {
+      "dataset": "psoriasis75",
+      "agent": "Ustekinumab",
+      "lambda": 1.69503311014928,
+      "se": 0.0627586134731306,
+      "shift": 1.875,
+      "nStudies": 7,
+      "nArms": 17
+    },
+    {
+      "dataset": "psoriasis75",
+      "agent": "Secukinumab",
+      "lambda": 0.958866422677101,
+      "se": 0.0450403169591452,
+      "shift": 18.75,
+      "nStudies": 4,
+      "nArms": 12
+    },
+    {
+      "dataset": "psoriasis75",
+      "agent": "Brodalumab",
+      "lambda": 0.817878491281381,
+      "se": 0.0316163988029001,
+      "shift": 35,
+      "nStudies": 3,
+      "nArms": 9
+    },
+    {
+      "dataset": "psoriasis75",
+      "agent": "Guselkumab",
+      "lambda": 1.49153401351971,
+      "se": 0.123859140738952,
+      "shift": 6.25,
+      "nStudies": 1,
+      "nArms": 2
+    },
+    {
+      "dataset": "psoriasis75",
+      "agent": "Adalimumab",
+      "lambda": 1.02799050134621,
+      "se": 0.0472666223349656,
+      "shift": 10,
+      "nStudies": 4,
+      "nArms": 8
+    },
+    {
+      "dataset": "psoriasis75",
+      "agent": "Tildrakizumab",
+      "lambda": 1.04419180400075,
+      "se": 0.0819421733527032,
+      "shift": 4.15,
+      "nStudies": 2,
+      "nArms": 6
+    },
+    {
+      "dataset": "psoriasis75",
+      "agent": "Infliximab",
+      "lambda": 1.10030073328872,
+      "se": 0.0862426387296266,
+      "shift": 17.25,
+      "nStudies": 2,
+      "nArms": 5
+    },
+    {
+      "dataset": "psoriasis90",
+      "agent": "Ixekizumab",
+      "lambda": 1.1293285534403,
+      "se": 0.0739263255411679,
+      "shift": 10,
+      "nStudies": 4,
+      "nArms": 11
+    },
+    {
+      "dataset": "psoriasis90",
+      "agent": "Etanercept",
+      "lambda": 0.523734966826633,
+      "se": 0.0524190458177202,
+      "shift": 50,
+      "nStudies": 4,
+      "nArms": 8
+    },
+    {
+      "dataset": "psoriasis90",
+      "agent": "Ustekinumab",
+      "lambda": 1.45631429477351,
+      "se": 0.0885781074678861,
+      "shift": 1.875,
+      "nStudies": 6,
+      "nArms": 15
+    },
+    {
+      "dataset": "psoriasis90",
+      "agent": "Secukinumab",
+      "lambda": 0.996917565841635,
+      "se": 0.0711049469844501,
+      "shift": 18.75,
+      "nStudies": 4,
+      "nArms": 12
+    },
+    {
+      "dataset": "psoriasis90",
+      "agent": "Brodalumab",
+      "lambda": 0.927377867010735,
+      "se": 0.0490251748254456,
+      "shift": 35,
+      "nStudies": 3,
+      "nArms": 9
+    },
+    {
+      "dataset": "psoriasis90",
+      "agent": "Guselkumab",
+      "lambda": 1.44251553867639,
+      "se": 0.188105438737702,
+      "shift": 6.25,
+      "nStudies": 1,
+      "nArms": 2
+    },
+    {
+      "dataset": "psoriasis90",
+      "agent": "Adalimumab",
+      "lambda": 0.752570377443475,
+      "se": 0.0754070168608088,
+      "shift": 10,
+      "nStudies": 3,
+      "nArms": 6
+    },
+    {
+      "dataset": "psoriasis90",
+      "agent": "Tildrakizumab",
+      "lambda": 0.814095098353675,
+      "se": 0.11905486951068,
+      "shift": 4.15,
+      "nStudies": 2,
+      "nArms": 6
+    },
+    {
+      "dataset": "psoriasis90",
+      "agent": "Infliximab",
+      "lambda": 0.958178945061638,
+      "se": 0.186729612309221,
+      "shift": 28.81,
+      "nStudies": 1,
+      "nArms": 2
+    },
+    {
+      "dataset": "ssri",
+      "agent": "fluoxetine",
+      "lambda": 0.0479996562655792,
+      "se": 0.023537362864855,
+      "shift": 2.5,
+      "nStudies": 18,
+      "nArms": 43
+    },
+    {
+      "dataset": "ssri",
+      "agent": "paroxetine",
+      "lambda": 0.146419224780852,
+      "se": 0.0201928105954159,
+      "shift": 5,
+      "nStudies": 19,
+      "nArms": 44
+    },
+    {
+      "dataset": "ssri",
+      "agent": "citalopram",
+      "lambda": 0.141121699433753,
+      "se": 0.0239229809592911,
+      "shift": 5,
+      "nStudies": 9,
+      "nArms": 24
+    },
+    {
+      "dataset": "ssri",
+      "agent": "escitalopram",
+      "lambda": 0.145448775738352,
+      "se": 0.0273280668100234,
+      "shift": 2,
+      "nStudies": 11,
+      "nArms": 26
+    },
+    {
+      "dataset": "ssri",
+      "agent": "sertraline",
+      "lambda": 0.110344846397607,
+      "se": 0.0449188424230214,
+      "shift": 25,
+      "nStudies": 3,
+      "nArms": 8
+    },
+    {
+      "dataset": "triptans",
+      "agent": "sumatriptan",
+      "lambda": 0.631665429015141,
+      "se": 0.0273340354483433,
+      "shift": 1,
+      "nStudies": 25,
+      "nArms": 61
+    },
+    {
+      "dataset": "triptans",
+      "agent": "almotriptan",
+      "lambda": 0.631812533931578,
+      "se": 0.0636466847887434,
+      "shift": 1,
+      "nStudies": 6,
+      "nArms": 15
+    },
+    {
+      "dataset": "triptans",
+      "agent": "zolmitriptan",
+      "lambda": 0.708330803221173,
+      "se": 0.0491576742055273,
+      "shift": 0.8,
+      "nStudies": 11,
+      "nArms": 27
+    },
+    {
+      "dataset": "triptans",
+      "agent": "rizatriptan",
+      "lambda": 1.00825587397344,
+      "se": 0.058412087995285,
+      "shift": 0.5,
+      "nStudies": 13,
+      "nArms": 30
+    },
+    {
+      "dataset": "triptans",
+      "agent": "naratriptan",
+      "lambda": 0.29456860519423,
+      "se": 0.0897069752708698,
+      "shift": 2,
+      "nStudies": 4,
+      "nArms": 8
+    },
+    {
+      "dataset": "triptans",
+      "agent": "eletriptan",
+      "lambda": 0.907200075472135,
+      "se": 0.0520457411886024,
+      "shift": 1,
+      "nStudies": 11,
+      "nArms": 31
+    },
+    {
+      "dataset": "triptans",
+      "agent": "frovatriptan",
+      "lambda": 0.610720182467344,
+      "se": 0.090190953236017,
+      "shift": 2,
+      "nStudies": 5,
+      "nArms": 11
+    }
+  ]
+}

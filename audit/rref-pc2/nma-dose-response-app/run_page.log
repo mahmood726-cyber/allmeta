@@ -1,0 +1,17 @@
+alog_pcfb log_linear network
+alog_pcfb emax network
+gout log_linear network
+gout emax network
+osteopain log_linear network
+osteopain emax network
+psoriasis100 log_linear network
+psoriasis100 emax network
+psoriasis75 log_linear network
+psoriasis75 emax network
+psoriasis90 log_linear network
+psoriasis90 emax network
+ssri log_linear network
+ssri emax network
+triptans log_linear network
+triptans emax network
+runs 68 errors 0
