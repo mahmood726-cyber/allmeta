@@ -4374,19 +4374,19 @@ class EditorialStandards {
         // Weighted regression of standardized effect on precision
         const sumP = precisions.reduce((a, b) => a + b, 0);
         const sumZ = standardized.reduce((a, b) => a + b, 0);
-        const sumPZ = precisions.reduce((s, p, i) => s + p * standardized[i], 0);
         const sumP2 = precisions.reduce((s, p) => s + p * p, 0);
 
-        const slope = (k * sumPZ - sumP * sumZ) / (k * sumP2 - sumP * sumP);
-        const intercept = (sumZ - slope * sumP) / k;
+        // Sums about the means, as shared/egger.js: k * sum(p^2) - sum(p)^2 loses standard errors that differ by a millionth.
+        const meanP = sumP / k, meanZ = sumZ / k;
+        const spread = precisions.reduce((s, p) => s + (p - meanP) ** 2, 0);
+        const slope = precisions.reduce((s, p, i) => s + (p - meanP) * (standardized[i] - meanZ), 0) / spread;
+        const intercept = meanZ - slope * meanP;
 
         // Standard error of intercept
-        const fitted = precisions.map(p => intercept + slope * p);
-        const residuals = standardized.map((z, i) => z - fitted[i]);
-        const mse = residuals.reduce((s, r) => s + r * r, 0) / (k - 2);
+        const mse = precisions.reduce((s, p, i) => s + ((standardized[i] - meanZ) - slope * (p - meanP)) ** 2, 0) / (k - 2);
         // SE of a regression intercept: sqrt(MSE (1/k + xbar^2 / Sxx)) = sqrt(MSE sum(x^2) / (k Sxx)), x = 1/SE.
         // (sqrt(MSE / k) is the SE of a mean and is always smaller.)
-        const seIntercept = Math.sqrt(mse * sumP2 / (k * sumP2 - sumP * sumP));
+        const seIntercept = Math.sqrt(mse * sumP2 / (k * spread));
 
         const tStat = intercept / seIntercept;
         const pValue = 2 * AlmTail.ptUpper(Math.abs(tStat), k - 2);
