@@ -247,7 +247,8 @@
       } else h += '<p class="hint">One study: no between-study variance and no heterogeneity test.</p>';
       $("result").innerHTML = h;
 
-      var z = fit.common.upper === fit.common.lower ? 1.96 : (fit.common.upper - fit.common.lower) / (2 * fit.common.se);
+      // One study's own interval is always normal (metafor escalc / forest): t with k - 1 df is for the pooled estimate only.
+      var z = G._dist.qnorm(1 - (1 - fit.level) / 2);
       var rows = kept.map(function (s, i) { return { label: s.label, y: fit.yi[i], lower: fit.yi[i] - z * Math.sqrt(fit.vi[i]), upper: fit.yi[i] + z * Math.sqrt(fit.vi[i]), s: s }; });
       $("plot").innerHTML = forest(rows, fit, isRatio, inp.unit, fit.level);
       var head = isRatio ? ["Study", "Events 1", "Time 1", "Events 2", "Time 2", "Observed rate ratio (" + pct + " CI)"] : ["Study", "Events", "Person-time", "Observed rate " + unitText(inp.unit) + " (" + pct + " CI)"];
