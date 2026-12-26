@@ -49,3 +49,38 @@ test('gosh-metareg: shared studies without a moderator are reported, not dropped
   await press(page, 'Load from bus');
   await expect(toast(page)).toContainText('nothing was loaded');
 });
+
+// pubbias-tests used the shared button helper, whose "effect, SE, label" lines the page refuses, and which
+// saved 2x2 counts as they stand: 12 events of 150 went to the bus as effect 12 with SE 150.
+test('pubbias-tests: studies loaded from the bus are analysed, with their names', async ({ page }) => {
+  await page.goto('/pubbias-tests/index.html');
+  await page.waitForTimeout(300);
+  await page.locator('#format').selectOption('binary');
+  const labels = ['Aronson 1948', 'Smith, 2010', '2015', '<img src=x>', 'E; F', 'G'];
+  await page.evaluate(ls => MaStudies.write(ls.map((label, i) => ({ label, est: 0.1 * i - 0.2, se: 0.1 + 0.02 * i }))), labels);
+  await press(page, 'Load from bus');
+  await expect(page.locator('#format')).toHaveValue('te-se');
+  await expect(page.locator('body')).not.toContainText('could not be read');
+  const seen = await page.evaluate(() => window.__almValidatorStudies().map(s => [s.est, s.se]));
+  expect(seen).toEqual(labels.map((_, i) => [0.1 * i - 0.2, 0.1 + 0.02 * i]));
+  await press(page, 'Save to bus');
+  expect(await page.evaluate(() => MaStudies.read().map(s => s.label))).toEqual(['Aronson 1948', 'Smith 2010', 'Study 2015', '<img src=x>', 'E F', 'G']);
+});
+
+test('pubbias-tests: 2x2 counts are saved as log odds ratios, not as effect and SE', async ({ page }) => {
+  await page.goto('/pubbias-tests/index.html');
+  await page.waitForTimeout(300);
+  await page.locator('#format').selectOption('binary');
+  await page.locator('#src').fill('7, 90, 15, 88\n0, 40, 3, 41\n9, 60, 4, 62\n11, 120, 20, 118\n6, 75, 9, 70');
+  await press(page, 'Save to bus');
+  await expect(toast(page)).toContainText('Saved 5 studies to shared bus as log odds ratios.');
+  const rows = await page.evaluate(() => MaStudies.read());
+  const e = Math.log((7 / 83) / (15 / 73)), v = 1 / 7 + 1 / 83 + 1 / 15 + 1 / 73;   // R: escalc(measure = "OR")
+  expect(rows[0].est).toBeCloseTo(e, 12);
+  expect(rows[0].se).toBeCloseTo(Math.sqrt(v), 12);
+  expect(rows[0].measure).toBe('OR');
+  await page.locator('#src').fill('7, 90, 15');
+  await press(page, 'Save to bus');
+  await expect(toast(page)).toContainText('Not saved.');
+  expect(await page.evaluate(() => MaStudies.read().length)).toBe(5);
+});
