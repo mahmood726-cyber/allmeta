@@ -229,7 +229,7 @@
         var m1 = g(r, "m1"), s1 = g(r, "sd1"), N1 = g(r, "n1"), m0 = g(r, "m0"), s0 = g(r, "sd0"), N0 = g(r, "n0");
         if (![m1, s1, N1, m0, s0, N0].every(isFinite) || s1 <= 0 || s0 <= 0 || N1 < 2 || N0 < 2) ok = false;
         else if (measure === "MD") { yi = m1 - m0; vi = s1 * s1 / N1 + s0 * s0 / N0; }
-        else { var sp = Math.sqrt(((N1 - 1) * s1 * s1 + (N0 - 1) * s0 * s0) / (N1 + N0 - 2)), J = 1 - 3 / (4 * (N1 + N0 - 2) - 1), gg = J * (m1 - m0) / sp; yi = gg; vi = 1 / N1 + 1 / N0 + gg * gg / (2 * (N1 + N0)); }
+        else { var sp = Math.sqrt(((N1 - 1) * s1 * s1 + (N0 - 1) * s0 * s0) / (N1 + N0 - 2)), J = hedgesJ(N1 + N0 - 2), gg = J * (m1 - m0) / sp; yi = gg; vi = 1 / N1 + 1 / N0 + gg * gg / (2 * (N1 + N0)); }
       } else if (type === "correlation") {
         measure = "ZCOR"; scale = "fisher";
         var rr = g(r, "r"), nn = g(r, "n");
@@ -259,6 +259,10 @@
     });
     return { type: type, measure: measure, scale: scale, studies: studies, dropped: dropped };
   }
+  // metafor's small-sample correction: exact gamma-function form, J = Gamma(m/2) / (sqrt(m/2) * Gamma((m-1)/2)), m = n1 + n2 - 2
+  // (the common 1 - 3/(4m - 1) differs from it by about 1e-4 at m = 18 and 1% at m = 2)
+  function lgamma(x) { var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5], y = x, t = x + 5.5, s = 1.000000000190015, j; t -= (x + 0.5) * Math.log(t); for (j = 0; j < 6; j++) s += c[j] / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
+  function hedgesJ(m) { return Math.exp(lgamma(m / 2) - Math.log(Math.sqrt(m / 2)) - lgamma((m - 1) / 2)); }
   function escalcBinary(a, b, c, d, measure) { // same convention as metafor add=1/2, to="only0", drop00=FALSE
     var aa = a, bb = b, cc = c, dd = d;
     if (a === 0 || b === 0 || c === 0 || d === 0) { aa += .5; bb += .5; cc += .5; dd += .5; }

@@ -1,0 +1,91 @@
+{
+ "abstractsUsed": 330,
+ "dev": {
+  "ratio": {
+   "abstracts": 115,
+   "numbers": 345,
+   "rightOk": 345,
+   "rightThere": 345,
+   "rightCtrlF": 339,
+   "wrong": 345,
+   "wrongFlagged": 333,
+   "wrongNotOk": 344,
+   "wrongCtrlFMissing": 268,
+   "wrongNamed": 289,
+   "wrongNamedElse": 14,
+   "pct": {
+    "rightOk": 100,
+    "rightCtrlF": 98.3,
+    "wrongCaught": 99.7,
+    "wrongCaughtCtrlF": 77.7,
+    "wrongNamed": 83.8,
+    "wrongNamedElse": 4.1
+   }
+  },
+  "count": {
+   "abstracts": 57,
+   "numbers": 114,
+   "rightOk": 112,
+   "rightThere": 112,
+   "rightCtrlF": 114,
+   "wrong": 114,
+   "wrongFlagged": 98,
+   "wrongNotOk": 109,
+   "wrongCtrlFMissing": 62,
+   "wrongNamed": 87,
+   "wrongNamedElse": 9,
+   "pct": {
+    "rightOk": 98.2,
+    "rightCtrlF": 100,
+    "wrongCaught": 95.6,
+    "wrongCaughtCtrlF": 54.4,
+    "wrongNamed": 76.3,
+    "wrongNamedElse": 7.9
+   }
+  }
+ },
+ "test": {
+  "ratio": {
+   "abstracts": 119,
+   "numbers": 357,
+   "rightOk": 357,
+   "rightThere": 357,
+   "rightCtrlF": 346,
+   "wrong": 357,
+   "wrongFlagged": 351,
+   "wrongNotOk": 355,
+   "wrongCtrlFMissing": 299,
+   "wrongNamed": 302,
+   "wrongNamedElse": 16,
+   "pct": {
+    "rightOk": 100,
+    "rightCtrlF": 96.9,
+    "wrongCaught": 99.4,
+    "wrongCaughtCtrlF": 83.8,
+    "wrongNamed": 84.6,
+    "wrongNamedElse": 4.5
+   }
+  },
+  "count": {
+   "abstracts": 64,
+   "numbers": 128,
+   "rightOk": 126,
+   "rightThere": 128,
+   "rightCtrlF": 127,
+   "wrong": 128,
+   "wrongFlagged": 113,
+   "wrongNotOk": 124,
+   "wrongCtrlFMissing": 83,
+   "wrongNamed": 97,
+   "wrongNamedElse": 16,
+   "pct": {
+    "rightOk": 98.4,
+    "rightCtrlF": 99.2,
+    "wrongCaught": 96.9,
+    "wrongCaughtCtrlF": 64.8,
+    "wrongNamed": 75.8,
+    "wrongNamedElse": 12.5
+   }
+  }
+ }
+}

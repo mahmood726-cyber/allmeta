@@ -11,17 +11,33 @@ A front door for people who do not know which of the ~150 pages to open. Paste o
 
 Files: `index.html`, `page.js` (page), `examples.js` (examples; only the BCG set is real, the rest are artificial), `../shared/analyse-my-data.js` (engine).
 
+## Plan my analysis
+Pasting data, dropping a file or pressing "Plan my analysis" shows a proposed plan and no result. Every analysis that fits the data is listed with a reason, ticked if suggested, marked "Not advised" if the data are thin, and listed separately if impossible. The reader ticks, changes options, chooses the main analysis and presses "Run the plan". Then come the main result, how many alternatives agree with it, one panel per analysis with its figure, the plan in words (with what was changed before and after results were seen), one R script, and a check of every number in R in the browser. Plans can be saved and used on updated data. It covers all nine recognised kinds of data, diagnostic, network and dose-response included.
+
+Files: `plan.js` (panel), `../shared/analysis-plan.js` (the plan), `../shared/analysis-plan-{pairwise,dta,network,dose}.js` (the analyses), `../shared/plan-figures.js` (figures). Comparison with R and limits: `../benchmark/beyond-r/analysis-plan/`. Tests: `hub/shared/tests/unit/analysis-plan-*.test.mjs`, `hub/shared/tests/analyse-plan.spec.mjs`.
+
+"Analyse" still gives the standard pooled result at once. The two can differ in the interval: the plan uses the Wald interval with two studies or when tau-squared is 0 (Cochrane's rule), the quick result always uses Hartung-Knapp.
+
+## Check your numbers against the papers
+Paste text from a study's paper and `shared/source-check.js` shows, for each number typed, the sentence it is in together with the numbers it belongs with, or says that it is not there and names a number one typing slip away. Numbers are read however they are printed (0·78, 12,345, "twelve", a true minus sign); percentages never pass for counts. The text stays in the tab: it is not stored, sent or put in the bundle. It cannot tell whether a sentence is about the right outcome or group. Benchmark: `benchmark/beyond-r/source-check/`.
+
 ## What was checked
 - Engine: `hub/shared/tests/unit/analyse-my-data.test.mjs` (17 tests): 9 data types detected, BCG trials reproduce the published metafor result (REML, RR: -0.7145, SE 0.1798, tau-squared 0.3132, I-squared 92.2), binary effects equal the fragility engine's escalc, the messy example is caught, routing rules, R script contents.
 - Browser: `hub/shared/tests/analyse-my-data.spec.mjs` (Chromium).
 - Real R: on the built-in examples the in-browser R check (WebR, metafor 4.8-0) returned MATCH 5/5 for binary (BCG), continuous, HR with CI, correlation and proportion. Tolerance 1e-5 (1e-3 for I-squared); R is run with `control = list(threshold = 1e-8)` because metafor's default REML stopping rule leaves differences of about 1e-6 on low-heterogeneity data.
 
 ## Limits (v1)
-- Diagnostic, network and dose-response data are recognised and checked only lightly, then routed; they are not pooled here, and the other pages do not yet receive the data automatically (only forest plot, heterogeneity, funnel, influence and meta-regression read the study bus).
+- Diagnostic, network and dose-response data are recognised and checked only lightly, then routed by "Analyse"; "Plan my analysis" pools them here. The other pages do not yet receive the data automatically (only forest plot, heterogeneity, funnel, influence and meta-regression read the study bus).
 - Column recognition is by header name; unusual names fall through to "not recognised" and the page says what it expected.
 - Only CSV/TSV/pasted text; no RevMan or Excel file import yet.
 - Interpretation text is rule-based wording, not a substitute for judgement; it never claims causation.
 
+## Which numbers to double-check first
+`shared/entry-slips.js` replaces every number used by each value it could have been after one typing slip (wrong digit, two digits exchanged, a digit left out or typed twice, decimal point one place out, lost minus sign, a standard error typed as an SD), re-runs the analysis each time, and lists the numbers where a slip changes the side of no effect on which the interval lies. It also names the studies where swapping the two arms would. It says which mistakes would matter, not how likely any number is to be wrong. Benchmark and metafor check: `benchmark/beyond-r/check-first/`.
+
 ## Reproducibility bundle
 "Download reproducibility bundle (.zip)" writes one store-only zip (`shared/repro-bundle.js`): `data.txt` (as pasted), `settings.json`, a timestamped `log.txt`, `results.json`, `analysis.R`, `methods.txt`, `report.html` (`shared/analysis-report.js`, an identical copy of the file in PR #1240), `README.txt` and `MANIFEST.json` (SHA-256 of every other file, tool version and build). "Check a reproducibility bundle" on the same page recomputes every hash and re-runs the analysis from `data.txt`, comparing k, pooled estimate, SE, tau-squared, I-squared and Q to 1e-9. Equal inputs give byte-identical zips; Python's `zipfile` reads them and its SHA-256 equals the manifest (unit test).
 What a pass means: the files are unchanged since written and this code reproduces the stored numbers from the stored data. Hashes are not signatures: it does not show who wrote the bundle, and a forger who also edits the manifest is still caught only if the numbers no longer reproduce. It says nothing about whether the data are right. The build stamp in a locally served copy is the all-zero placeholder; a deployed copy carries the real commit.
+
+## What changed since an earlier version?
+Paste the earlier version of the same table. `shared/what-changed.js` matches studies by name, lists what was added, removed or corrected (naming the cells), and shares the move in the pooled estimate, both confidence limits and tau-squared out between the changes so that the shares add up exactly. If the conclusion changed, it names the smallest set of changes that is enough on its own. Checked against metafor by brute force in `validation/what-changed/`. A renamed study counts as removed plus added.
