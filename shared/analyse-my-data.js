@@ -275,7 +275,9 @@
     if (k < 2) throw new RangeError("Need at least 2 usable studies; got " + k + ".");
     var yi = fx.studies.map(function (s) { return s.yi; }), vi = fx.studies.map(function (s) { return s.vi; });
     var knha = k >= 2 && opts.knha !== false, method = opts.method || "REML";
-    var fit = C.pool(yi, vi, { method: method, knha: knha });
+    // Variance scale floored at 1 (house rule max(1, Q/(k-1)); metafor test = "adhoc"): plain HKSJ can be NARROWER than the
+    // classic interval when Q < k-1, and at k = 2 gave 0.35 to 1.04 where forest-plot (floored) gives 0.016 to 22 for the same data.
+    var fit = C.pool(yi, vi, { method: method, knha: knha, knhaFloor: knha });
     var pi = k >= 3 ? C.predictionInterval({ mu: fit.mu, se: fit.se, tau2: fit.tau2, k: k }) : null;
     var sc = fx.scale;
     return { k: k, method: method, knha: knha, mu: fit.mu, se: fit.se, lo: fit.ciLo, hi: fit.ciHi, tau2: fit.tau2, I2: fit.I2, Q: fit.Q,
@@ -337,7 +339,7 @@
   function methodsText(fx, an, ctx) {
     ctx = ctx || {}; var meas = { OR: "odds ratios", RR: "risk ratios", RD: "risk differences", SMD: "standardised mean differences (Hedges' g)", MD: "mean differences", ZCOR: "Fisher's z-transformed correlations", PLO: "logit-transformed proportions" }[fx.measure] || "the supplied effect sizes and standard errors";
     var t = "We pooled " + an.k + " studies using a random-effects model (" + an.method + " estimator for the between-study variance) on " + (fx.scale === "log" ? "the log scale, " : "") + meas + ". " +
-      (an.knha ? "Confidence intervals use the Hartung-Knapp adjustment with a t distribution on k-1 degrees of freedom. " : "") +
+      (an.knha ? "Confidence intervals use the Hartung-Knapp adjustment, with its variance scale not allowed below 1, and a t distribution on k-1 degrees of freedom. " : "") +
       (an.pi ? "The 95% prediction interval uses t(k-1) with the variance tau-squared plus the squared standard error of the pooled effect (Cochrane Handbook v6.5). " : "") +
       "Heterogeneity is reported as tau-squared and I-squared. ";
     if (fx.type === "binary" && fx.studies.some(function (s) { return s.zero; })) t += "Studies with a zero cell received a continuity correction of 0.5 in all cells (metafor default, add = 1/2, only for those studies). ";
@@ -350,14 +352,14 @@
   function rScript(table, det, fx, an) {
     var m = det.mapping, rows = table.rows, L = [], col = function (role) { return rv(rows.map(function (r) { return num(r[m[role]]); })); };
     var use = fx.studies.map(function (s) { return s.row - 1; }), sub = function (role) { return rv(use.map(function (i) { return num(rows[i][m[role]]); })); };
-    L.push("# Analyse my data: R script for the analysis shown on the page", "# R reference: metafor::rma (REML, Hartung-Knapp) . Run with Rscript --vanilla <this file>", "suppressPackageStartupMessages(library(metafor))");
+    L.push("# Analyse my data: R script for the analysis shown on the page", "# R reference: metafor::rma (REML, Hartung-Knapp with the variance scale floored at 1, as metafor test = adhoc) . Run with Rscript --vanilla <this file>", "suppressPackageStartupMessages(library(metafor))");
     L.push("lab <- c(" + fx.studies.map(function (s) { return rq(s.label); }).join(", ") + ")");
     var call;
-    if (det.type === "binary") { L.push("ai <- " + sub("ev1") + "; n1i <- " + sub("n1") + "; ci <- " + sub("ev0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", ai = ai, n1i = n1i, ci = ci, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha", add = 1/2, to = "only0", drop00 = FALSE)'; }
-    else if (det.type === "continuous") { L.push("m1i <- " + sub("m1") + "; sd1i <- " + sub("sd1") + "; n1i <- " + sub("n1") + "; m2i <- " + sub("m0") + "; sd2i <- " + sub("sd0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", m1i = m1i, sd1i = sd1i, n1i = n1i, m2i = m2i, sd2i = sd2i, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha")'; }
-    else if (det.type === "correlation") { L.push("ri <- " + sub("r") + "; ni <- " + sub("n")); call = 'rma(measure = "ZCOR", ri = ri, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha")'; }
-    else if (det.type === "proportion") { L.push("xi <- " + sub("events") + "; ni <- " + sub("total")); call = 'rma(measure = "PLO", xi = xi, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha", add = 1/2, to = "only0")'; }
-    else { L.push("yi <- " + rv(fx.studies.map(function (s) { return s.yi; })) + "   # analysis scale" + (fx.scale === "log" ? " (log)" : ""), "vi <- " + rv(fx.studies.map(function (s) { return s.vi; }))); call = 'rma(yi = yi, vi = vi, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha")'; }
+    if (det.type === "binary") { L.push("ai <- " + sub("ev1") + "; n1i <- " + sub("n1") + "; ci <- " + sub("ev0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", ai = ai, n1i = n1i, ci = ci, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "adhoc", add = 1/2, to = "only0", drop00 = FALSE)'; }
+    else if (det.type === "continuous") { L.push("m1i <- " + sub("m1") + "; sd1i <- " + sub("sd1") + "; n1i <- " + sub("n1") + "; m2i <- " + sub("m0") + "; sd2i <- " + sub("sd0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", m1i = m1i, sd1i = sd1i, n1i = n1i, m2i = m2i, sd2i = sd2i, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "adhoc")'; }
+    else if (det.type === "correlation") { L.push("ri <- " + sub("r") + "; ni <- " + sub("n")); call = 'rma(measure = "ZCOR", ri = ri, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "adhoc")'; }
+    else if (det.type === "proportion") { L.push("xi <- " + sub("events") + "; ni <- " + sub("total")); call = 'rma(measure = "PLO", xi = xi, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "adhoc", add = 1/2, to = "only0")'; }
+    else { L.push("yi <- " + rv(fx.studies.map(function (s) { return s.yi; })) + "   # analysis scale" + (fx.scale === "log" ? " (log)" : ""), "vi <- " + rv(fx.studies.map(function (s) { return s.vi; }))); call = 'rma(yi = yi, vi = vi, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "adhoc")'; }
     L.push("res <- " + call, "print(res)", "predict(res" + (fx.scale === "log" ? ", transf = exp" : fx.scale === "fisher" ? ", transf = transf.ztor" : fx.scale === "logit" ? ", transf = transf.ilogit" : "") + ")", "forest(res" + (fx.scale === "log" ? ", atransf = exp" : "") + ")");
     return L.join("\n") + "\n";
   }

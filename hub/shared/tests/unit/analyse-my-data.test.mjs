@@ -78,9 +78,20 @@ test('few studies: caution given, funnel page not suggested below 10 studies',()
 });
 test('analysis equals ma-core REML + Hartung-Knapp, with t(k-1) prediction interval, and needs 2 studies',()=>{
   const {fx}=run('effect-se'), an=A.analyse(fx,{});
-  const f=core.pool(fx.studies.map(s=>s.yi),fx.studies.map(s=>s.vi),{method:'REML',knha:true}), pi=core.predictionInterval({mu:f.mu,se:f.se,tau2:f.tau2,k:6});
+  const f=core.pool(fx.studies.map(s=>s.yi),fx.studies.map(s=>s.vi),{method:'REML',knha:true,knhaFloor:true}), pi=core.predictionInterval({mu:f.mu,se:f.se,tau2:f.tau2,k:6});
   assert.equal(an.lo,f.ciLo); assert.equal(an.hi,f.ciHi); assert.equal(an.pi.lo,pi.lo);
   assert.throws(()=>A.analyse({studies:[fx.studies[0]],scale:'identity'},{}),RangeError);
+});
+test('Hartung-Knapp is floored at 1: with Q < k-1 the interval is the classic-SE t interval, as metafor test="adhoc" (R 4.6.0, metafor 5.2.1)',()=>{
+  // yi -0.30 -0.31 -0.29 -0.33, sei 0.1 each: Q = 0.0200 < k-1 = 3, tau2 = 0. R: rma(yi, sei, method="REML", test="adhoc") gives
+  // b -0.3075, CI [-0.4666223153, -0.1483776847] and predict() the same PI; test="knha" (no floor) gives the NARROWER [-0.3346753088, -0.2803246912].
+  const t=A.parseTable('study,yi,sei\nA,-0.30,0.1\nB,-0.31,0.1\nC,-0.29,0.1\nD,-0.33,0.1'), d=A.detect(t), fx=A.toEffects(t,d,{}), an=A.analyse(fx,{});
+  assert.ok(Math.abs(an.mu+0.3075)<1e-12);
+  assert.ok(Math.abs(an.lo+0.4666223153)<1e-9,'lo '+an.lo); assert.ok(Math.abs(an.hi+0.1483776847)<1e-9,'hi '+an.hi);
+  assert.ok(Math.abs(an.pi.lo+0.4666223153)<1e-9&&Math.abs(an.pi.hi+0.1483776847)<1e-9);
+  // never narrower than the classic-SE t interval (k = 2 as well: classic SE 0.2845, t(1) = 12.706)
+  const t2=A.parseTable('study,yi,sei\nA,-0.33,0.31\nB,-0.70,0.49'), a2=A.analyse(A.toEffects(t2,A.detect(t2),{}),{});
+  assert.ok(a2.hi-a2.lo>=2*12.706204736*Math.sqrt(1/(1/0.31**2+1/0.49**2))-1e-9,'k=2 interval is the t(1) interval, '+(a2.hi-a2.lo));
 });
 test('plain-language text states the interval, the null, heterogeneity and a no-causation caveat; methods text names settings and is honest about R',()=>{
   const {fx}=run('binary-bcg',{measure:'OR'}), an=A.analyse(fx,{}), txt=A.interpret(fx,an).join(' ');
@@ -92,7 +103,7 @@ test('plain-language text states the interval, the null, heterogeneity and a no-
 test('R script is runnable-looking metafor code for each pairwise type and the check script ends in a MATCH/MISMATCH verdict',()=>{
   for(const [k,fn] of [['binary-bcg','measure = "OR"'],['continuous','measure = "SMD"'],['correlation','ZCOR'],['proportion','PLO'],['effect-se','yi = yi']]){
     const r=run(k), an=A.analyse(r.fx,{}), s=A.rScript(r.t,r.d,r.fx,an), c=A.rCheckScript(r.t,r.d,r.fx,an);
-    assert.ok(s.includes('library(metafor)')&&s.includes(fn)&&s.includes('test = "knha"'),k); assert.ok(/MATCH %d\/%d/.test(c)&&/MISMATCH/.test(c),k);
+    assert.ok(s.includes('library(metafor)')&&s.includes(fn)&&s.includes('test = "adhoc"'),k); assert.ok(/MATCH %d\/%d/.test(c)&&/MISMATCH/.test(c),k);
     assert.ok(!/NaN|undefined/.test(s+c),k+' has NaN/undefined');
   }
 });

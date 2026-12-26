@@ -55,7 +55,7 @@
         (spec.estimator ? ', estimating the between-study variance (tau-squared) by ' + (e ? e[0] : spec.estimator) : '') + '.', e && e[1] ? [e[1]] : [], 'PRISMA 13d');
     }
     // CI method
-    if (spec.ci === 'hksj') say('ci', 'Confidence intervals for the pooled effect use the Hartung-Knapp-Sidik-Jonkman adjustment with a t distribution on k-1 degrees of freedom.', ['hksj', 'intHout'], 'PRISMA 13d');
+    if (spec.ci === 'hksj') say('ci', 'Confidence intervals for the pooled effect use the Hartung-Knapp-Sidik-Jonkman adjustment' + (spec.ciFloor ? ', with its variance scale not allowed below 1,' : '') + ' with a t distribution on k-1 degrees of freedom.', ['hksj', 'intHout'], 'PRISMA 13d');
     else if (spec.ci === 'wald') say('ci', 'Confidence intervals for the pooled effect are Wald-type (normal approximation).', [], 'PRISMA 13d');
     else if (spec.ci === 'cd-edgington') say('ci', 'Because of the small number of studies, the pooled effect and its interval come from the confidence-distribution Edgington method, which carries the uncertainty in tau-squared into the interval (Monte Carlo, seed ' + (has(spec.seed) ? spec.seed : 'not recorded') + ').', ['cd'], 'PRISMA 13d');
     else if (model && model !== 'fixed' && model !== 'common') missing.push('confidence interval method');
