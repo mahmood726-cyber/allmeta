@@ -30,7 +30,7 @@ test('trailing empty fields and the five-field normal layout are still read', ()
 test('a first line with decimal commas is a refused data line, not a header', () => {
   const p = P.parse('s1; A; 1,5; 0,3\ns1; B; 2.5; 0.3\ns1; C; 2; 0.3', 'normal');
   assert.equal(p.errors.length, 1);
-  assert.match(p.errors[0], /^Line 1: the mean must be a number/);
+  assert.match(p.errors[0], /^Line 1: .1,5. is not a plain decimal number .*point for decimals/);   // names the field since the input guards
   const t = P.parse('s1\tA\t1,5\t0,3\ns1\tB\t2.5\t0.3', 'normal');
   assert.match(t.errors[0], /^Line 1: /);
 });
