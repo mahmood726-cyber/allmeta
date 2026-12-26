@@ -1119,7 +1119,7 @@
       var selUnitEl = document.getElementById('sel-unit');
       if (selUnit && selUnit.differs && selUnitEl) {
         selUnitEl.textContent = 'Unit of the effects: the selection-model row depends on the unit the effects are entered in. Its search takes steps in the unit of the effects and can stop at a different point in another unit. The row keeps the value that search gives. The same studies fitted on standardised effects (every effect and SE divided by the median SE, '
-          + selUnit.medianSE.toPrecision(4) + ', then scaled back) give adjusted \u03bc=' + Number(selUnit.mu.toPrecision(4)) + ', \u03b4\u2082=' + fmt(selUnit.delta2, 3) + ', LRT p' + (selUnit.LRTp < 0.001 ? ' ' : '=') + fmtP(selUnit.LRTp)
+          + selUnit.medianSE.toPrecision(4) + ', then scaled back) give adjusted \u03bc=' + Number(selUnit.mu.toPrecision(4)) + ', \u03b4\u2082=' + fmt(selUnit.delta2, 3) + ', LRT p' + (selUnit.LRTp < 0.001 ? ' < 0.001' : '=' + fmt(selUnit.LRTp, 3))
           + ' (likelihood-ratio statistic ' + selUnit.LRT.toFixed(4) + ' against ' + sel.LRT.toFixed(4) + ' in the row; the larger one is the better fit). Read the adjusted mean and the verdict with caution.';
         selUnitEl.hidden = false;
       }

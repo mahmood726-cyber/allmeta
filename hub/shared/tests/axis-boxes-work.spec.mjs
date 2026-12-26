@@ -17,7 +17,9 @@ for (const [app, plot] of Object.entries(PAGES)) {
       if (await box.isDisabled()) { expect(await box.getAttribute('title')).toBeTruthy(); continue; }
       const edge = await box.getAttribute('data-edge'), name = `${await box.getAttribute('data-axis')} ${edge}`, before = await picture();
       const change = async v => { if (edge === 'log') await box.click(); else { await box.fill(v); await box.press('Tab'); } };
-      await change(edge === 'min' ? '-3.7' : '97');
+      // pet-peese's y axis is the standard error, which starts at 0: a negative minimum is read as 0 there (#2098).
+      const low = app === 'pet-peese' && name.startsWith('y') ? '0.05' : '-3.7';
+      await change(edge === 'min' ? low : '97');
       await page.waitForTimeout(400);
       if (await picture() === before) dead.push(name);
       await change('');
