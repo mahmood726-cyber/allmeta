@@ -618,7 +618,7 @@
       var svg = document.getElementById('forest');
       var n = rows.length + studies.length + 2;
       var rowH = 22;
-      var H = Math.max(300, 40 + n * rowH + 30);
+      var H = Math.max(300, 40 + n * rowH + 30) + 20;   // 20: the axis title
       var W = 600;
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
       var svgParts = [''];
@@ -658,10 +658,18 @@
       var hiP = xMax !== null ? hi : hi + pad;
       var X = function (v) { return padL + ((xLog ? Math.log(v) : v) - loP) / (hiP - loP) * plotW; };
 
-      if (!xLog) svgParts.push('<line x1="' + X(0) + '" y1="15" x2="' + X(0) + '" y2="' + (H - 25) + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>');
+      if (!xLog && loP <= 0 && hiP >= 0) svgParts.push('<line x1="' + X(0) + '" y1="15" x2="' + X(0) + '" y2="' + (H - 45) + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>');
 
       // V11-E03 — escape user-controlled study/label in SVG text nodes.
       var escSvg = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); };
+      // Long outcome labels ran off the left edge: shorten them and keep the full text as a tooltip.
+      var rowName = function (label) {
+        var c = Array.from(String(label || ''));
+        return c.length > 28 ? '<title>' + escSvg(label) + '</title>' + escSvg(c.slice(0, 27).join('')) + '…' : escSvg(label || '');
+      };
+      // With chosen axis limits, intervals outside them ran over the labels: keep the marks inside the plot.
+      var clip = xMin !== null || xMax !== null ? ' clip-path="url(#mlma-forest-plot)"' : '';
+      if (clip) svgParts.push('<clipPath id="mlma-forest-plot"><polyline points="' + [padL + ',0', (padL + plotW) + ',0', (padL + plotW) + ',' + H, padL + ',' + H].join(' ') + '"/></clipPath>');
       var y = 30;
       for (var si = 0; si < studies.length; si++) {
         var s = studies[si];
@@ -670,10 +678,10 @@
         var grp = rows.filter(function (r) { return r.study === s; });
         for (var gi = 0; gi < grp.length; gi++) {
           var r = grp[gi];
-          svgParts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="currentColor">' + escSvg(r.label || '') + '</text>');
+          svgParts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="currentColor">' + rowName(r.label) + '</text>');
           var l = r.te - Z975 * r.se, h = r.te + Z975 * r.se;
-          svgParts.push('<line x1="' + X(l) + '" y1="' + y + '" x2="' + X(h) + '" y2="' + y + '" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>');
-          svgParts.push('<rect x="' + (X(r.te) - 3.5) + '" y="' + (y - 3.5) + '" width="7" height="7" fill="var(--accent)"/>');
+          svgParts.push('<line x1="' + X(l) + '" y1="' + y + '" x2="' + X(h) + '" y2="' + y + '" stroke="currentColor" stroke-width="1.2" opacity="0.55"' + clip + '/>');
+          svgParts.push('<rect x="' + (X(r.te) - 3.5) + '" y="' + (y - 3.5) + '" width="7" height="7" fill="var(--accent)"' + clip + '/>');
           y += rowH;
         }
       }
@@ -681,8 +689,36 @@
       y += 6;
       var px = X(reml.mu), pl = X(reml.ciLo), ph = X(reml.ciHi);
       svgParts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="12" fill="currentColor" font-weight="700">Pooled (REML)</text>');
-      svgParts.push('<polygon points="' + pl + ',' + y + ' ' + px + ',' + (y - 8) + ' ' + ph + ',' + y + ' ' + px + ',' + (y + 8) + '" fill="var(--warn)" opacity="0.9"/>');
+      svgParts.push('<polygon points="' + pl + ',' + y + ' ' + px + ',' + (y - 8) + ' ' + ph + ',' + y + ' ' + px + ',' + (y + 8) + '" fill="var(--warn)" opacity="0.9"' + clip + '/>');
+      // Effect axis: without it no value could be read off the plot, and nothing showed that a log axis was in use.
+      var axY = H - 45, ticks = forestTicks(loP, hiP, xLog);
+      svgParts.push('<line class="forest-axis" x1="' + padL + '" y1="' + axY + '" x2="' + (padL + plotW) + '" y2="' + axY + '" stroke="currentColor" opacity="0.6"/>');
+      ticks.forEach(function (t) {
+        svgParts.push('<line x1="' + X(t.v) + '" y1="' + axY + '" x2="' + X(t.v) + '" y2="' + (axY + 4) + '" stroke="currentColor" opacity="0.6"/>' +
+          '<text class="forest-tick" x="' + X(t.v) + '" y="' + (axY + 17) + '" text-anchor="middle" font-size="11" fill="currentColor">' + t.text + '</text>');
+      });
+      svgParts.push('<text x="' + (padL + plotW / 2) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="11" fill="currentColor">Effect with 95% CI' +
+        (xLog ? ' (log axis)' : X(0) >= padL && X(0) <= padL + plotW ? '; dashed line: 0' : '') + '</text>');
       svg.innerHTML = svgParts.join('');
+    }
+
+    // Tick values and texts on [lo, hi] (logs of the values when isLog). Log axis: 1, 2, 5 x 10^n, or evenly spaced
+    // round values when the range holds fewer than three of those.
+    function forestTicks(lo, hi, isLog) {
+      var out = [], a = isLog ? Math.exp(lo) : lo, b = isLog ? Math.exp(hi) : hi;
+      if (isLog) {
+        for (var e = Math.floor(Math.log10(a)); e <= Math.ceil(Math.log10(b)); e++) [1, 2, 5].forEach(function (m) {
+          var v = Number(m + 'e' + e);
+          if (v >= a * (1 - 1e-9) && v <= b * (1 + 1e-9)) out.push({ v: v, text: String(v) });
+        });
+        if (out.length > 8) out = out.filter(function (t) { return /^1(e|$)/.test(t.v.toExponential().replace(/e.*/, '')); });
+        if (out.length >= 3) return out;
+        out = [];
+      }
+      var raw = (b - a) / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].filter(function (m) { return m * mag >= raw * (1 - 1e-9); })[0] * mag;
+      var dp = Math.min(15, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)));
+      for (var i = Math.ceil(a / step - 1e-9); i * step <= b + step * 1e-9; i++) out.push({ v: i * step, text: i === 0 ? '0' : (i * step).toFixed(dp) });
+      return out;
     }
 
     document.getElementById('btn-run').addEventListener('click', function () {
