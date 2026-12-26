@@ -152,8 +152,9 @@
   }
   function run() {
     try {
-      // Refresh the main table first so the identity check compares like with like.
-      el('btn-run').click();
+      // Refresh the main table first so the identity check compares like with like. Not when it is already up to date:
+      // pressing Run analysis empties the other panels, whose results still belong to these studies.
+      if (!(window._almPubbiasMainIsCurrent && window._almPubbiasMainIsCurrent())) el('btn-run').click();
       const cur = currentRows();
       if (!cur.rows.length) throw Error('No valid studies in the input.');
       const t0 = performance.now(), result = P.compute(cur.rows, cur.binary);
