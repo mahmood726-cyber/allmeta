@@ -90,6 +90,7 @@
         <label><span>Chains</span><input id="chains" type="number" step="1" min="1" max="4" value="2" aria-label="Chains"></label>
       </div>
       <button type="button" id="btn-run" class="primary" style="width:100%">Run MCMC</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Run MCMC</div>
       <div style="display:flex;gap:0.4rem;margin-top:0.4rem">
         <button type="button" id="btn-bus-load" style="flex:1" title="Load studies from the shared ma-studies-v1 bus">Load from bus</button>
         <button type="button" id="btn-bus-save" style="flex:1" title="Save current studies to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-verify-in-r" title="Open the WebR Validator on the analysed studies: it re-fits a FREQUENTIST metafor pool, which is not this page&#39;s Bayesian model, so it does not check the posterior. To check the posterior in R use &quot;Verify this analysis in R (WebR)&quot;." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R (frequentist pool)</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
@@ -320,6 +321,7 @@
     function settingsError() { return readSettings().error; }
 
     async function run() {
+      document.getElementById("analysis-stale").hidden = true;
       const parsed = parse(document.getElementById("src").value);
       const rows = parsed.rows;
       const settings = readSettings();
@@ -567,6 +569,10 @@
 
     document.getElementById("tau-prior-type").addEventListener("change", function () {
       document.getElementById("tau-prior-hint").textContent = ({ halfnormal: "Half-normal SD.", halfcauchy: "Half-Cauchy scale.", uniform: "Upper bound of the uniform prior." })[this.value] || "";
+    });
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src", "iter", "burn", "tau-prior", "tau-prior-type", "chains"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
     });
     document.getElementById("btn-run").addEventListener("click", run);
     if (window.MaStudies && MaStudies.attachButtons) {
