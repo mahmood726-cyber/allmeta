@@ -51,7 +51,7 @@ function reconstruct(pts, ipd, sc, mode) {
     return res.ipd && res.ipd.length ? res.ipd : null;
   } catch (e) { return null; }
 }
-const stats = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); const q = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))]; return { n: a.length, mean: a.reduce((x, y) => x + y, 0) / a.length, p95: q(0.95) }; };
+const stats = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); const q = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))]; return { n: a.length, mean: a.reduce((x, y) => x + y, 0) / a.length, p95: q(0.95), max: s[s.length - 1] }; };
 const results = [], cases = {};
 SC.forEach((sc, k) => {
   const modes = sc.tot ? ['plain', 'cal'] : ['plain']; cases[sc.id] = [];
@@ -85,6 +85,7 @@ SC.forEach((sc, k) => {
 fs.writeFileSync(new URL('results.json', import.meta.url), JSON.stringify({ reps: REPS, results }, null, 1));
 fs.writeFileSync(new URL('cases.json', import.meta.url), JSON.stringify({ T, grid, step: GRIDSTEP, cases }));
 const f = (x, d = 3) => x == null ? '—' : x.toFixed(d);
-let md = `# B5 known-answer check: results (${REPS} replicates per scenario)\n\nProtocol: PROTOCOL.md, fixed before this run. Truth = the simulated patients. Errors are reconstruction minus truth.\n\n| scenario | method | failures | survival RMSE | MAE | MaxAE mean (95th) | log HR bias | log HR mean abs (95th) | median abs err, mo (mismatch) | events signed / abs |\n|---|---|---|---|---|---|---|---|---|---|\n`;
-for (const x of results) md += `| ${x.scenario} | ${x.method} | ${x.failures} | ${f(x.survRMSE?.mean)} | ${f(x.survMAE?.mean)} | ${f(x.survMaxAE?.mean)} (${f(x.survMaxAE?.p95)}) | ${f(x.logHRerr?.mean)} | ${f(x.logHRabs?.mean)} (${f(x.logHRabs?.p95)}) | ${f(x.medianAbs?.mean, 2)} (${x.medianMismatch}/${x.medianBoth + x.medianMismatch}) | ${f(x.eventsSigned?.mean, 1)} / ${f(x.eventsAbs?.mean, 1)} |\n`;
+let md = `# B5 known-answer check: results (${REPS} replicates per scenario)\n\nProtocol: PROTOCOL.md, fixed before this run. Truth = the simulated patients. Errors are reconstruction minus truth.\n\n| scenario | method | failures | survival RMSE | MAE | MaxAE mean (95th; largest) | log HR bias | log HR mean abs (95th) | median abs err, mo (mismatch) | events signed / abs |\n|---|---|---|---|---|---|---|---|---|---|\n`;
+for (const x of results) md += `| ${x.scenario} | ${x.method} | ${x.failures} | ${f(x.survRMSE?.mean)} | ${f(x.survMAE?.mean)} | ${f(x.survMaxAE?.mean)} (${f(x.survMaxAE?.p95)}; ${f(x.survMaxAE?.max)}) | ${f(x.logHRerr?.mean)} | ${f(x.logHRabs?.mean)} (${f(x.logHRabs?.p95)}) | ${f(x.medianAbs?.mean, 2)} (${x.medianMismatch}/${x.medianBoth + x.medianMismatch}) | ${f(x.eventsSigned?.mean, 1)} / ${f(x.eventsAbs?.mean, 1)} |\n`;
+md += `\nLargest single curve error over all scenarios and replicates: ${f(Math.max(...results.map(x => x.survMaxAE.max)))}.\n`;
 fs.writeFileSync(new URL('SUMMARY.md', import.meta.url), md); console.log(md);

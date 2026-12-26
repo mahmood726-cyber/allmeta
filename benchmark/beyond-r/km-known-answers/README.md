@@ -9,7 +9,7 @@ IPDfromKM was run on pc2 on the first 100 replicates per scenario: see IPDFROMKM
 - Hazard ratio: mean absolute log-HR error 0.6 to 3.2 percent in every scenario row; bias at most 0.012 (crossing hazards). Worst: small trial
   (n = 30 per arm) 0.032 (95th percentile 0.080), few events 0.021 (95th percentile 0.115, S3), start N plus reported total with plain IPDfromKM 0.028.
 - Survival curve: RMSE 0.004 to 0.016 in all but coarse reading (3-month points, 0.029). Largest single error (MaxAE) averages 0.02 to 0.08 and has
-  a 95th percentile of 0.13 in the small trial and 0.14 in coarse reading.
+  a 95th percentile of 0.13 in the small trial and 0.14 in coarse reading; the largest single error over all replicates is 0.215 (S7, coarse reading).
 - Events: with an at-risk table plain IPDfromKM underestimates events by 3 to 12 (S1 -4.2, S7 coarse -11.5); with only the starting N and no total it is
   almost exact here (-0.1) because all censoring is administrative; giving it the true total with only the starting N makes it WORSE (-28 events,
   and log-HR error 0.028 against 0.006) — the page's "match reported total" option brings that back to -0.1 and 0.006.
