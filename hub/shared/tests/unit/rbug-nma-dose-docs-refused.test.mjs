@@ -35,3 +35,11 @@ for (const [name, id] of Object.entries(REFUSED)) test(`${name}: refused by the 
   assert.ok(off.toLowerCase().includes(name.toLowerCase()), 'missing from "Switched off"');
   assert.ok(!features.toLowerCase().includes(name.toLowerCase()), 'listed as a running feature');
 });
+
+test('the start-up guide and example cards do not advertise refused methods', () => {
+  const guide = app.slice(app.indexOf('NMA Dose-Response Studio - Quick Start Guide'), app.indexOf('id="quickstart-dismiss"'));
+  assert.ok(guide.length > 500);
+  for (const claim of ['PET-PEESE', 'trim-fill', 'z-curve', 'ARFIS', 'Use HKSJ', 'All methods validated']) assert.ok(!guide.includes(claim), claim);
+  const page = read('index.html');
+  for (const claim of ['Comprehensive bias assessment', "Includes Harbord's test", 'Demonstrates SROC curves', 'Shows additive effects']) assert.ok(!page.includes(claim), claim);
+});

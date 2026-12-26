@@ -3828,15 +3828,15 @@
       </div>
       <div class="example-card" onclick="loadExample('diabetes')">
         <h4>🩺 Diabetes Treatment NMA <span class="example-tag">NMA</span></h4>
-        <p>Network meta-analysis comparing oral antidiabetics. Shows network graphs, inconsistency testing, and GRADE assessment.</p>
+        <p>Network meta-analysis comparing oral antidiabetics. Shows network graphs and loop inconsistency.</p>
       </div>
       <div class="example-card" onclick="loadExample('vaccine')">
         <h4>💉 Vaccine Efficacy <span class="example-tag">Binary</span></h4>
-        <p>Meta-analysis of vaccine trial data with risk ratios. Includes Harbord's test and contour-enhanced funnel plots.</p>
+        <p>Vaccine trial data, one vaccine against placebo in each study. Harbord's test and the contour-enhanced funnel plot are not available.</p>
       </div>
       <div class="example-card" onclick="loadExample('diagnostic')">
         <h4>🔬 Diagnostic Test Accuracy <span class="example-tag">DTA</span></h4>
-        <p>Bivariate meta-analysis of COVID-19 rapid tests. Demonstrates SROC curves and sensitivity/specificity pooling.</p>
+        <p>COVID-19 rapid test data. Data only: the bivariate, SROC and other diagnostic-accuracy tools are switched off.</p>
       </div>
       <div class="example-card" aria-disabled="true">
         <h4>📈 Oncology Survival <span class="example-tag">TTE</span></h4>
@@ -3844,15 +3844,15 @@
       </div>
       <div class="example-card" onclick="loadExample('ipd')">
         <h4>👤 IPD Dose-Finding <span class="example-tag">IPD</span></h4>
-        <p>Individual patient data analysis with treatment-covariate interactions. Demonstrates personalized dosing.</p>
+        <p>Dose data with patient columns. Data only: the patient-level tools are switched off, and the patient columns are not used.</p>
       </div>
       <div class="example-card" onclick="loadExample('pubBias')">
         <h4>📊 Publication Bias Deep-Dive <span class="example-tag">Bias</span></h4>
-        <p>Comprehensive bias assessment: Egger, Begg, trim-fill, PET-PEESE, Copas model, and selection model comparison.</p>
+        <p>One effect per study. Try P-curve and Orwin's fail-safe N. Begg, trim-and-fill, PET-PEESE, Copas and the selection models are switched off.</p>
       </div>
       <div class="example-card" onclick="loadExample('component')">
         <h4>🧩 Component NMA <span class="example-tag">Advanced</span></h4>
-        <p>Decomposing multi-component interventions. Shows additive effects estimation and component rankings.</p>
+        <p>Data on multi-component interventions. Data only: the component tools are switched off.</p>
       </div>
       <p class="hint" id="examplesNote" style="margin: 12px 4px 0;">These examples are illustrative. The study labels name well-known trials and reviews, but the numbers were typed in to show the workflow and were not extracted from the named publications: do not cite or reuse them as results. With the default Auto model four of the seven examples fit no curve at all and the other three fit one treatment each; the Data Quality box names the treatments that were not fitted.</p>
     </div>
