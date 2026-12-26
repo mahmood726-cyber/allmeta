@@ -4398,7 +4398,7 @@ const pVal=df>0?Stats.pchisqU(chi2,df):1;
 covariateTests.push({covariate:cov,testName:'Chi-squared',statistic:chi2,df,pValue:pVal,balanced:pVal>0.1,message:pVal>0.1?'Balanced':'Imbalanced'});
 }else{
 const allVals=[];
-groups.forEach((g,gi)=>g.forEach(v=>{if(typeof v==='number'&&isFinite(v))allVals.push({value:v,group:gi})}));
+groups.forEach((g,gi)=>g.forEach(v=>{const x=typeof v==='string'?Number(v.trim()||NaN):v;if(typeof x==='number'&&isFinite(x))allVals.push({value:x,group:gi})}));
 if(allVals.length<4){covariateTests.push({covariate:cov,testName:'Kruskal-Wallis',statistic:null,pValue:null,balanced:null,message:'Too few numeric values'});return}
 allVals.sort((a,b)=>a.value-b.value);
 allVals.forEach((item,i)=>item.rank=i+1);
@@ -4436,7 +4436,8 @@ else if(transitivityScore>=0.5)overallAssessment='Moderate';
 else overallAssessment='Concerning';
 }
 return{applicable:true,covariateTests,transitivityScore,overallAssessment,nComparisons:compKeys.length,
-interpretation:overallAssessment==='Good'?'Covariates are well-balanced across comparisons, supporting the transitivity assumption.':
+interpretation:overallAssessment==='Cannot assess'?'No covariate has enough data to test. Nothing can be said about transitivity from these data.':
+overallAssessment==='Good'?`${nBalanced} of ${testedCovs.length} tested covariates showed no significant difference between comparisons (${covariates.length-testedCovs.length} of ${covariates.length} could not be tested). With few studies per comparison these tests rarely find a difference, so this does not show that the transitivity assumption holds.`:
 overallAssessment==='Moderate'?'Some covariate imbalance detected. Transitivity assumption may hold but warrants caution.':
 'Substantial covariate imbalance across comparisons. The transitivity assumption may be violated — interpret NMA results with caution.',
 citation:'Salanti, Cipriani & Higgins, Epidemiol Rev 2008; Cipriani et al., BMJ 2013'}
@@ -12630,9 +12631,9 @@ break}
 case 'transitivitydash':{
 result=TransitivityDashboard.analyze(AppState.studies);
 if(result.applicable===false){html=`<h4 class="font-semibold mb-2">Transitivity Dashboard</h4><p class="text-secondary">${Security.escapeHtml(result.message||'Not estimable')}</p>`;break}
-const tdTone=result.overallAssessment==='Good'?'success':result.overallAssessment==='Moderate'?'warning':'danger';
+const tdTone=result.overallAssessment==='Good'||result.overallAssessment==='Cannot assess'?'info':result.overallAssessment==='Moderate'?'warning':'danger';
 html=`<h4 class="font-semibold mb-2">Automated Transitivity Dashboard</h4>
-<div class="alert alert--${tdTone} mb-4"><div class="alert__text"><strong>Transitivity: ${Security.escapeHtml(result.overallAssessment)}</strong> (score: ${result.transitivityScore!==null?(result.transitivityScore*100).toFixed(0)+'%':'N/A'}) — ${Security.escapeHtml(result.interpretation)}</div></div>
+<div class="alert alert--${tdTone} mb-4"><div class="alert__text"><strong>Transitivity: ${Security.escapeHtml(result.overallAssessment==='Good'?'No imbalance detected':result.overallAssessment)}</strong> (score: ${result.transitivityScore!==null?(result.transitivityScore*100).toFixed(0)+'%':'N/A'}) — ${Security.escapeHtml(result.interpretation)}</div></div>
 <div class="stat-grid mb-4"><div class="stat-card"><div class="stat-card__value">${result.nComparisons}</div><div class="stat-card__label">Comparisons</div></div><div class="stat-card"><div class="stat-card__value">${result.transitivityScore!==null?(result.transitivityScore*100).toFixed(0)+'%':'N/A'}</div><div class="stat-card__label">Balance Score</div></div></div>
 <table class="data-table"><thead><tr><th>Covariate</th><th>Test</th><th>Statistic</th><th>df</th><th>p-value</th><th>Balance</th></tr></thead><tbody>
 ${result.covariateTests.map(c=>`<tr><td>${Security.escapeHtml(c.covariate)}</td><td>${Security.escapeHtml(c.testName)}</td><td class="font-mono">${c.statistic!==null?c.statistic.toFixed(3):'—'}</td><td class="font-mono">${c.df!==undefined&&c.df!==null?c.df:'—'}</td><td class="font-mono">${c.pValue!==null?c.pValue.toFixed(4):'—'}</td><td>${c.balanced===true?'<span class="badge badge--success">Balanced</span>':c.balanced===false?'<span class="badge badge--danger">Imbalanced</span>':'<span class="badge">N/A</span>'}</td></tr>`).join('')}
