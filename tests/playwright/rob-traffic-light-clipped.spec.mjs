@@ -51,3 +51,15 @@ test("the built-in example is unclipped and its geometry is unchanged (700 x 722
   expect(r.clipped).toEqual([]);
   expect(r.vb).toEqual([700, 722]);
 });
+
+test("labels wider than the average character (capitals, Chinese) are not clipped either", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await page.goto("/rob-traffic-light/index.html");
+  await setInputs(page, "D1: RANDOMISATION PROCESS AND ALLOCATION, D2: DEVIATIONS FROM INTENDED INTERVENTION, Overall",
+    "WOMEN WITH MWM HAMMOND-WILLIAMSON COMMUNITY 2019, low, some, high\nLee, low, low, low");
+  expect((await clipped(page)).clipped).toEqual([]);
+  await setInputs(page, "D1: 随机化过程中产生的偏倚风险评估结果说明, Overall",
+    "中国临床试验协作组多中心随机对照研究第三期结果二零一九年报告, low, high",
+    "关于干预措施与常规护理比较的随机试验中偏倚风险的总体评估图表说明文字以及补充材料内容与各研究中心结果的完整汇总报告");
+  expect((await clipped(page)).clipped).toEqual([]);
+});
