@@ -6475,110 +6475,14 @@ const BeyondR40 = {
 
     // Reference: Xing et al. (2020) BMC Medical Research Methodology
 
+    // An event-count fragility index of a network meta-analysis changes one patient's outcome at a time in the arm-level
+    // data and refits the whole network after every change (Xing, Chu & Lin 2020; R fragility::frag.nma). This function
+    // had only an estimate and its standard error. It counted shifts of 0.02 in the estimate, or ceil(10 * (1.96 - |z|) * SE),
+    // and reported them as "event changes needed". Neither number depends on the events, so none is reported.
     nmaFragilityIndex: function(network, comparison) {
-
-        // Simplified: Calculate how many event status changes needed to reverse conclusion
-
         if (!network || !comparison) return { error: "Need network and comparison" };
-
-
-
-        const effect = network.effects[comparison];
-
-        if (!effect) return { error: `Comparison ${comparison} not found` };
-
-
-
-        // Check if significant
-
-        const z = effect.estimate / effect.se;
-
-        const pValue = 2 * (1 - jStat.normal.cdf(Math.abs(z), 0, 1));
-
-        const isSignificant = pValue < 0.05;
-
-
-
-        if (!isSignificant) {
-
-            // Calculate reverse fragility (events to make significant)
-
-            const targetZ = getConfZ();
-
-            const currentZ = Math.abs(z);
-
-            const zDiff = targetZ - currentZ;
-
-            const eventChanges = Math.ceil(zDiff * effect.se * 10); // Approximation
-
-
-
-            return {
-
-                comparison: comparison,
-
-                currentPValue: pValue,
-
-                isSignificant: false,
-
-                reverseFragilityIndex: eventChanges,
-
-                interpretation: `${eventChanges} event changes needed to achieve significance`,
-
-                reference: "Xing A, Chu H, Lin L (2020). Fragility index of network meta-analysis with application to smoking cessation data. Statistics in Medicine, 39(9), 1304-1320."
-
-            };
-
-        }
-
-
-
-        // Calculate fragility index (events to reverse significance)
-
-        let fi = 0;
-
-        let testP = pValue;
-
-        let testEffect = effect.estimate;
-
-
-
-        while (testP < 0.05 && fi < 100) {
-
-            fi++;
-
-            // Approximate effect change from one event switch
-
-            const effectChange = 0.02 * Math.sign(testEffect);
-
-            testEffect -= effectChange;
-
-            const testZ = testEffect / effect.se;
-
-            testP = 2 * (1 - jStat.normal.cdf(Math.abs(testZ), 0, 1));
-
-        }
-
-
-
-        return {
-
-            comparison: comparison,
-
-            currentPValue: pValue,
-
-            currentEffect: effect.estimate,
-
-            isSignificant: true,
-
-            fragilityIndex: fi,
-
-            interpretation: fi < 5 ? "Very fragile result" : fi < 10 ? "Moderately fragile" : "Robust result",
-
-            reference: "Xing A, Chu H, Lin L (2020). Fragility index of network meta-analysis with application to smoking cessation data. Statistics in Medicine, 39(9), 1304-1320."
-
-        };
-
+        if (!network.effects || !network.effects[comparison]) return { error: `Comparison ${comparison} not found` };
+        return { error: "Not available: a network fragility index needs the event counts of every arm and a refit of the network after each changed event. In R: fragility::frag.nma." };
     },
 
 
@@ -7348,234 +7252,60 @@ const BeyondR40 = {
 
 
 
-    // Feature 37: Fragility Index for Meta-Analysis
-
-    // Reference: Atal et al. (2019) Journal of Clinical Epidemiology
-
+    // Feature 37: Effect-shift sensitivity (shown before as Fragility Index)
+    // Number of 0.1-unit shifts of single study estimates that changes the verdict of the random-effects test, each step
+    // taking the shift that moves the p-value most (a greedy count, not proven to be the smallest). No patient's event is changed, so this is not the fragility index of Atal et al. (2019)
+    // (R fragility::frag.ma), under whose name it was reported. The count depends on the unit of the effect. When the
+    // search stops without a change of verdict the count is null (the steps taken so far were reported as the index).
     fragilityIndex: function(studies, threshold = 0.05) {
-
         if (!studies || studies.length < 2) return { error: "Need at least 2 studies" };
-
-
-
         const pooled = this._runRE(studies);
+        const pValue = 2 * (1 - jStat.normal.cdf(Math.abs(pooled.estimate / pooled.se), 0, 1));
+        return this._effectShiftSearch(studies, threshold, pooled, pValue);
+    },
 
-        const z = pooled.estimate / pooled.se;
-
-        const pValue = 2 * (1 - jStat.normal.cdf(Math.abs(z), 0, 1));
-
-        const isSignificant = pValue < threshold;
-
-
-
-        if (!isSignificant) {
-
-            // Calculate reverse fragility index
-
-            return this._reverseFragilityIndex(studies, threshold);
-
-        }
-
-
-
-        // Iteratively modify studies to find fragility index
-
-        let fi = 0;
-
-        let modifiedStudies = JSON.parse(JSON.stringify(studies));
-
-        let currentP = pValue;
-
-
-
-        while (currentP < threshold && fi < 100) {
-
-            // Find study that most changes the result toward null
-
-            let bestChange = null;
-
-            let bestNewP = currentP;
-
-
-
-            modifiedStudies.forEach((s, i) => {
-
-                // Try modifying this study
-
-                const testStudies = JSON.parse(JSON.stringify(modifiedStudies));
-
-                // Shift effect toward null
-
-                const shift = pooled.estimate > 0 ? -0.1 : 0.1;
-
-                testStudies[i].yi += shift;
-
-
-
-                const testResult = this._runRE(testStudies);
-
-                const testZ = testResult.estimate / testResult.se;
-
-                const testP = 2 * (1 - jStat.normal.cdf(Math.abs(testZ), 0, 1));
-
-
-
-                if (testP > bestNewP) {
-
-                    bestNewP = testP;
-
-                    bestChange = { index: i, shift: shift };
-
-                }
-
+    _effectShiftSearch: function(studies, threshold, pooled, pValue) {
+        const STEP = 0.1, MAX = 100, significant = pValue < threshold;
+        // towards zero to lose significance, away from zero to gain it
+        const shift = STEP * (pooled.estimate >= 0 ? 1 : -1) * (significant ? -1 : 1);
+        const modified = JSON.parse(JSON.stringify(studies));
+        let p = pValue, steps = 0;
+        while ((p < threshold) === significant && steps < MAX) {
+            let best = -1, bestP = p;
+            modified.forEach((s, i) => {
+                const test = JSON.parse(JSON.stringify(modified));
+                test[i].yi += shift;
+                const r = this._runRE(test);
+                const testP = 2 * (1 - jStat.normal.cdf(Math.abs(r.estimate / r.se), 0, 1));
+                if (significant ? testP > bestP : testP < bestP) { bestP = testP; best = i; }
             });
-
-
-
-            if (bestChange && bestNewP > currentP) {
-
-                modifiedStudies[bestChange.index].yi += bestChange.shift;
-
-                currentP = bestNewP;
-
-                fi++;
-
-            } else {
-
-                break;
-
-            }
-
+            if (best < 0) break;
+            modified[best].yi += shift;
+            p = bestP;
+            steps++;
         }
-
-
-
+        const reached = (p < threshold) !== significant;
+        const goal = significant ? "non-significant" : "significant";
         return {
-
-            fragilityIndex: fi,
-
+            effectShiftsToChangeVerdict: reached ? steps : null,
+            stepSize: STEP,
             originalPValue: pValue,
-
-            finalPValue: currentP,
-
-            isSignificant: isSignificant,
-
-            interpretation: fi <= 3 ? "Very fragile" : fi <= 8 ? "Moderately fragile" : "Robust",
-
-            recommendation: fi <= 3 ?
-
-                "Result is fragile. Small changes could reverse the conclusion." :
-
-                "Result appears reasonably robust to small perturbations.",
-
-            reference: "Atal I, Porcher R, Boutron I, Ravaud P (2019). The statistical significance of meta-analyses is frequently fragile: definition of a fragility index for meta-analyses. Journal of Clinical Epidemiology, 111, 32-40."
-
+            finalPValue: p,
+            isSignificant: significant,
+            verdictChanged: reached,
+            interpretation: reached
+                ? `${steps} shift(s) of ${STEP} in single study estimates (analysis scale) make the pooled result ${goal}.`
+                : `The search stopped after ${steps} shift(s) of ${STEP} without making the pooled result ${goal}.`,
+            note: "Counts shifts of study estimates, not changed patient events: this is not a fragility index, and it depends on the unit of the effect. For event counts use the Fragility page (R fragility::frag.ma)."
         };
-
     },
 
 
 
-    // Feature 38: Reverse Fragility Index
-
-    // Reference: Khan et al. (2020) JAMA Network Open
-
+    // Feature 38: Effect-shift sensitivity for a non-significant result (shown before as Reverse Fragility Index)
     _reverseFragilityIndex: function(studies, threshold = 0.05) {
-
-        const pooled = this._runRE(studies);
-
-        const z = pooled.estimate / pooled.se;
-
-        const pValue = 2 * (1 - jStat.normal.cdf(Math.abs(z), 0, 1));
-
-
-
-        // For non-significant results, how many changes to become significant?
-
-        let rfi = 0;
-
-        let modifiedStudies = JSON.parse(JSON.stringify(studies));
-
-        let currentP = pValue;
-
-
-
-        while (currentP >= threshold && rfi < 100) {
-
-            let bestChange = null;
-
-            let bestNewP = currentP;
-
-
-
-            modifiedStudies.forEach((s, i) => {
-
-                const testStudies = JSON.parse(JSON.stringify(modifiedStudies));
-
-                // Shift effect away from null
-
-                const shift = pooled.estimate >= 0 ? 0.1 : -0.1;
-
-                testStudies[i].yi += shift;
-
-
-
-                const testResult = this._runRE(testStudies);
-
-                const testZ = testResult.estimate / testResult.se;
-
-                const testP = 2 * (1 - jStat.normal.cdf(Math.abs(testZ), 0, 1));
-
-
-
-                if (testP < bestNewP) {
-
-                    bestNewP = testP;
-
-                    bestChange = { index: i, shift: shift };
-
-                }
-
-            });
-
-
-
-            if (bestChange && bestNewP < currentP) {
-
-                modifiedStudies[bestChange.index].yi += bestChange.shift;
-
-                currentP = bestNewP;
-
-                rfi++;
-
-            } else {
-
-                break;
-
-            }
-
-        }
-
-
-
-        return {
-
-            reverseFragilityIndex: rfi,
-
-            originalPValue: pValue,
-
-            finalPValue: currentP,
-
-            isSignificant: false,
-
-            achievedSignificance: currentP < threshold,
-
-            interpretation: rfi <= 3 ? "Close to significance" : "Robust non-significance",
-
-            reference: "Khan MS, Fonarow GC, Friede T, et al. (2020). Application of the reverse fragility index to statistically nonsignificant randomized clinical trial results. JAMA Network Open, 3(8), e2012469."
-
-        };
-
+        // The same search: it runs away from zero when the pooled result is not significant.
+        return this.fragilityIndex(studies, threshold);
     },
 
 
@@ -8911,7 +8641,11 @@ function getBeyondR40MethodAvailability() {
             set(method, hasData && hasCompetingRisks, 'Need survival IPD with at least 2 non-censor event types.');
             return;
         }
-        if (['componentNMAInteractions', 'predictivePScores', 'nmaFragilityIndex', 'nodeSplittingComprehensive', 'rankProbabilityData', 'nmaMDD'].includes(method)) {
+        if (method === 'nmaFragilityIndex') {
+            set(method, false, 'Not available: needs arm-level event counts and a refit of the network after each changed event (R fragility::frag.nma).');
+            return;
+        }
+        if (['componentNMAInteractions', 'predictivePScores', 'nodeSplittingComprehensive', 'rankProbabilityData', 'nmaMDD'].includes(method)) {
             set(method, hasNMA, 'Need >=3 treatments in loaded data for network methods.');
             return;
         }
@@ -9181,7 +8915,7 @@ function showBeyondR40Panel() {
 
                         <button class="btn btn-secondary" onclick="runBeyondR40('predictivePScores')">30. Predictive P-Scores</button>
 
-                        <button class="btn btn-secondary" onclick="runBeyondR40('nmaFragilityIndex')">31. NMA Fragility Index</button>
+                        <button class="btn btn-secondary" onclick="runBeyondR40('nmaFragilityIndex')">31. NMA Fragility Index (not available)</button>
 
                         <button class="btn btn-secondary" onclick="runBeyondR40('nodeSplittingComprehensive')">32. Node-Splitting</button>
 
@@ -9207,9 +8941,9 @@ function showBeyondR40Panel() {
 
                         <button class="btn btn-secondary" onclick="runBeyondR40('influenceDiagnostics')">36. Influence Diagnostics</button>
 
-                        <button class="btn btn-secondary" onclick="runBeyondR40('fragilityIndex')">37. Fragility Index</button>
+                        <button class="btn btn-secondary" onclick="runBeyondR40('fragilityIndex')">37. Effect-shift sensitivity</button>
 
-                        <button class="btn btn-secondary" onclick="runBeyondR40('reverseFragilityIndex')">38. Reverse Fragility</button>
+                        <button class="btn btn-secondary" onclick="runBeyondR40('reverseFragilityIndex')">38. Effect-shift sensitivity (not significant)</button>
 
                         <button class="btn btn-secondary" onclick="runBeyondR40('trialSequentialAnalysis')">39. Trial Sequential</button>
 
