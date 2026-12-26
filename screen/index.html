@@ -564,15 +564,67 @@
         else seenDoi[d] = recs[i].id;
       }
       // live entries keep their ORIGINAL record index (oi) for survivor choice
+      // The numbers in a title, read whole and in order: "0.5" and ".5" are not "5", "2.0" is "2", "1,000" and "1 000" are "1000" ("D3 800" stays 3 and 800).
+      // A slash divides only a small proper fraction in lowest terms ("1/2", "3/16"): "5/160 mg" and "10/320 mg" keep both numbers, as do "100/25", "4/5 mg" against "8/10 mg"
+      // (4/5 is the only fraction that reads 0.8) and "3/6-month" against "6/12-month".
+      // Fractions read as their value ("½" and "1/2" are 0.5, "1½" is 1.5); "0,125" is a decimal (thousands never start with 0);
+      // a hyphen after a letter or digit ("D-3 800") starts neither a sign nor a thousands group; a minus after "≤", "≥" or "≈" is a sign.
+      // "~20" is about 20, not minus 20 (the sign marker is a private-use character that titles do not contain).
+      // A Roman numeral after "phase", "stage", "type", "grade" or "class" is always read as its number, so "phase III" is "phase 3" and
+      // "type I" is not "type II"; "type-II" and the one-character "Ⅱ" are "type II".
+      // mode "sep" reads "12/23" as the two numbers 12 and 23; mode "mixed" reads "1 1/2" and "1 ½" as 1.5.
+      // Two databases write one number in different ways, so some rules have a second reading, named by a letter in alt:
+      // "p" reads PubMed's "10(9)" and "10^9" as "109" (a superscript lost in Scopus);
+      // "t" keeps "2 100" as 2 and 100; "c" keeps "1,25" as 1 and 25; "s" reads "- 5" as minus 5; "h" reads the hyphen in "Omega-3" as a minus.
+      // A dash written for a minus ("–20", "‐20") is that minus, and "+/-" is "±". can collects the letters that apply to this title.
+      function titleNumbers(t, mode, alt, can) {
+        var s = String(t || "");
+        function frac(a, b) { var x = Number(a), y = Number(b), r; if (!(x < y && y <= 16)) return false; while (y) { r = x % y; x = y; y = r; } return x === 1; }
+        function use(flag, re) { var hit = re.test(s); if (hit && can && can.indexOf(flag) < 0) can.push(flag); return hit && String(alt || "").indexOf(flag) >= 0; }
+        s = s.replace(/[\u2160-\u217f]/g, function (x) { return x.normalize("NFKC"); }).replace(/\b((?:phase|stage|type|grade|class)(?:\s+|\s?-\s?))([ivx]+[ab]?(?:\s?[\/-]\s?[ivx]+[ab]?)*)(?![\p{L}\d])/giu, function (m, w, r) {
+          var ok = true, out = r.replace(/[ivx]+/gi, function (x) { var v = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"].indexOf(x.toLowerCase()) + 1; if (!v) ok = false; return String(v); });
+          return ok ? w + out : m;
+        });
+        if (mode === "mixed") s = s.replace(/(?<![\d.,\/])(\d{1,3})\s+(\d{1,3})[\/⁄](\d{1,3})(?![\d.,\/])/g, function (m, w, a, b) { return frac(a, b) ? String(Number(w) + Number(a) / Number(b)) : m; });
+        s = s.replace(mode === "mixed" ? /(?:(\d)\s?)?([¼-¾⅐-⅞])/g : /(\d)?([¼-¾⅐-⅞])/g, function (m, d, f) { var p = f.normalize("NFKC").split("⁄"), v = Number(p[0]) / Number(p[1]); return String(d ? Number(d) + v : v); })
+          .normalize("NFKC").replace(/[‐-―−]/g, "-").replace(/\+ ?\/ ?-/g, "±");
+        if (use("p", /(?<![\d.,])10(?:\^\(?|\(\^?)-?\d{1,2}/)) s = s.replace(/(?<![\d.,])10(?:\^\(?|\(\^?)(-?\d{1,2})\)?/g, "10$1");
+        s = s.replace(/(?<![\d.,\/])(\d{1,3})[\/⁄](\d{1,3})(?![\d.,\/])/g, function (m, a, b) { return mode !== "sep" && frac(a, b) ? String(Number(a) / Number(b)) : m; })
+          .replace(/(?<![\d.,])0,(?=\d)/g, "0.").replace(/(\d),(?=\d{3}\b)/g, "$1");
+        if (!use("t", /(?<![\p{L}\d.,])(?<![\p{L}\d]-)\d{1,3}[    ]\d{3}\b/u)) s = s.replace(/(?<![\p{L}\d.,])(?<![\p{L}\d]-)(\d{1,3})[    ](?=\d{3}\b)/gu, "$1");
+        if (!use("c", /\d,\d{1,2}(?!\d)/)) s = s.replace(/(\d),(?=\d{1,2}(?!\d))/g, "$1.");
+        if (use("h", /\p{L}-[.·]?\d/u)) s = s.replace(/(?<=\p{L})-(?=[.·]?\d)/gu, " ");
+        s = use("s", /(?:^|[\s(\[\/:;=<>~≈≤≥])-[  ][.·]?\d/) ? s.replace(/(^|[\s(\[\/:;=<>~≈≤≥])-[  ]?(?=[.·]?\d)/g, "$1") : s.replace(/(^|[\s(\[\/:;=<>~≈≤≥])-(?=[.·]?\d)/g, "$1");
+        return (s.match(/?\d*[.·]?\d+/g) || [])
+          .map(function (x) { return (x[0] === "" ? -1 : 1) * Number(x.replace("", "").replace("·", ".")); }).join(",");
+      }
+      // Every reading of a title's numbers. Two titles count as having different numbers only when
+      // no reading agrees, so an ambiguous slash, spacing, dash or notation keeps main's merge.
+      function titleNumberKeys(t) {
+        var can = [], keys = [titleNumbers(t, "", "", can)], m;
+        if (!keys[0]) return [];
+        if (/[\/⁄／¼-¾⅐-⅞]/.test(t)) keys.push(titleNumbers(t, "sep"), titleNumbers(t, "mixed"));
+        for (m = 1; m < (1 << can.length); m++) keys.push(titleNumbers(t, "", can.filter(function (f, n) { return m >> n & 1; }).join("")));
+        return keys.filter(function (k, n) { return keys.indexOf(k) === n; });
+      }
+      function numbersDiffer(a, b) {
+        return a.length > 0 && b.length > 0 && !a.some(function (k) { return b.indexOf(k) >= 0; });
+      }
       var live = [];
       for (i = 0; i < recs.length; i++) if (!recs[i].dup) {
         var nt = normTitle(recs[i].title);
-        live.push({ r: recs[i], oi: i, nt: nt, t: trigrams(nt), toks: nt ? nt.split(" ") : [] });
+        live.push({ r: recs[i], oi: i, nt: nt, t: trigrams(nt), toks: nt ? nt.split(" ") : [],
+          nums: titleNumberKeys(recs[i].title) });
       }
       function tryMerge(a, b) {
         info.comparisons++;
         if (a.r.dup || b.r.dup) return;
         if (!a.t.size || !b.t.size) return;
+        // Titles that differ in their numbers name different papers or trials ("CRASH-2" vs
+        // "CRASH-3", "type 1" vs "type 2", "12-month" vs "24-month"); a duplicate flag would
+        // drop one from screening, and the same author and year is common for such reports.
+        // A title that lost its numbers (truncated) can still match on the other fields.
+        if (numbersDiffer(a.nums, b.nums)) return;
         var jac = jaccard(a.t, b.t), merge = false;
         if (jac >= DEDUP_T_STRICT) merge = true;
         else if (!bruteOnly && jac >= DEDUP_T_ASSIST) {
@@ -721,16 +773,79 @@
       }
       out.push(cur); return out;
     }
+    // Tab-delimited exports (Web of Science savedrecs.txt, Excel "Text (Tab delimited)"): cells split
+    // on tabs. A cell that starts with a quote is a quoted cell (Excel): it may hold tabs, line breaks
+    // and doubled quotes. If a quote is never closed, fall back to one record per line.
+    function tsvRows(text) {
+      var t = String(text).replace(/^\uFEFF/, ""), rows = [], row = [], cur = "", inQ = false, cellStart = true, i, ch, line = 1, qLine = 0, qAt = 0, nx, nl;
+      for (i = 0; i < t.length; i++) {
+        ch = t.charAt(i);
+        if (ch === "\n" || (ch === "\r" && t.charAt(i + 1) !== "\n")) line++;
+        if (inQ) {
+          if (ch === '"') {
+            if (t.charAt(i + 1) === '"') { cur += '"'; i++; }
+            else {
+              inQ = false;
+              nx = t.charAt(i + 1);
+              // A quoted cell ends at a tab, a line end or the file end. Text after the closing quote
+              // means it was not a quoted cell. On one line (a title that starts with a quoted word)
+              // the cell is read as written. Across lines it is a lost closing quote: the lines after
+              // it cannot be told apart from records, so the import is refused (nothing is added).
+              if (nx !== "" && nx !== "\t" && nx !== "\n" && nx !== "\r") {
+                nl = t.slice(qAt, i).search(/[\r\n]/);
+                if (nl >= 0) throw new Error("tab-delimited file: the quote opened on line " + qLine + " does not close its cell; fix the file and import it again.");
+                cur = t.slice(qAt, i + 1);
+              }
+            }
+          }
+          else cur += ch;
+        } else if (ch === '"' && cellStart) { inQ = true; cellStart = false; qLine = line; qAt = i; }
+        else if (ch === "\t") { row.push(cur); cur = ""; cellStart = true; }
+        else if (ch === "\n" || ch === "\r") {
+          if (ch === "\r" && t.charAt(i + 1) === "\n") { i++; line++; }
+          row.push(cur); rows.push(row); row = []; cur = ""; cellStart = true;
+        } else { cur += ch; cellStart = false; }
+      }
+      // An unclosed quote leaves the rest of the file unreadable: refuse the import (nothing is added)
+      // rather than split it into lines and invent records.
+      if (inQ) throw new Error("tab-delimited file: the quote opened on line " + qLine + " is never closed; fix the file and import it again.");
+      if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+      return rows.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
+    }
+    function isTabDelimited(text) {
+      var first = String(text).replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0];
+      return first.split("\t").length > 1 && first.split("\t").length > first.split(",").length;
+    }
+    // PubMed's CSV writes authors as "McMurray JJV, Solomon SD, Langkilde AM; DAPA-HF Trial Committees and
+    // Investigators.": commas between authors, each a surname followed by initials, any group author after a
+    // semicolon (kept whole), and a full stop that ends the cell. Other files keep "Surname, Given" inside one author.
+    function splitAuthorCell(s) {
+      var person = /^\S.*\s\p{Lu}{1,4}(?: (?:Jr|Sr|2nd|3rd|4th|II|III|IV))?$/u;
+      function people(list) { return list.length > 0 && list.every(function (p) { return person.test(p); }); }
+      var segs = String(s || "").trim().replace(/\.$/, "").split(/\s*;\s*/).filter(Boolean);
+      var first = segs.length ? segs[0].split(/\s*,\s*/) : [];
+      if (!people(first) || (first.length < 2 && !/\.\s*$/.test(s))) return splitAuthors(s);
+      return segs.slice(1).reduce(function (out, seg) {
+        var more = seg.split(/ and |&/).map(function (p) { return p.trim(); });
+        return out.concat(people(more) ? more : [seg]);
+      }, first);
+    }
     function parseCSVRecords(text) {
       var CI = window.AlmCitationImport, N = CI.CSV_NAMES;
       // Excel in many countries saves "CSV" with semicolons, and some tools with tabs.
-      var lines = W.csvRows(text, CI.csvDelimiter(text));
+      var delim = CI.csvDelimiter(text);
+      var lines = delim === "\t" || (delim === "," && isTabDelimited(text)) ? tsvRows(text) : W.csvRows(text, delim);
       if (!lines.length) return [];
       var header = lines[0].map(function (h) { return h.trim().toLowerCase(); });
       function idx(names) { for (var n = 0; n < names.length; n++) { var i = header.indexOf(names[n]); if (i >= 0) return i; } return -1; }
+      // CSV_NAMES covers generic files plus Scopus, PubMed, Covidence and Zotero; added here are the Web of
+      // Science field codes (SO, DI, PM, UT, DE) and Scopus' "PubMed ID" and "Author Keywords".
+      // Scopus also has a "Source" column that always reads "Scopus", and in Web of Science "ID" is
+      // Keywords Plus, so "source title" and "ut" are tried before "source" and "id".
       var iT = idx(N.title), iA = idx(N.abstract), iAu = idx(N.authors),
-        iY = idx(N.year), iJ = idx(N.journal),
-        iD = idx(["doi"]), iId = idx(["id", "record id", "key", "refid"]), iP = idx(["pmid"]), iK = idx(["keywords", "kw"]);
+        iY = idx(N.year), iJ = idx(N.journal.concat("so")),
+        iD = idx(["doi", "di"]), iId = idx(["ut", "ut (unique wos id)", "id", "record id", "key", "refid"]), iP = idx(["pmid", "pubmed id", "pm"]),
+        iK = idx(["keywords", "kw", "author keywords", "de"]);
       var recs = [], start = iT >= 0 ? 1 : 0, r, c;
       for (r = start; r < lines.length; r++) {
         c = lines[r]; if (!c.length) continue;
@@ -738,7 +853,7 @@
         var rec;
         if (iT >= 0) {
           rec = {
-            id: get(iId), title: get(iT), abstract: get(iA), authors: splitAuthors(get(iAu)),
+            id: get(iId), title: get(iT), abstract: get(iA), authors: splitAuthorCell(get(iAu)),
             year: get(iY), journal: get(iJ), doi: get(iD), pmid: get(iP),
             keywords: get(iK) ? get(iK).split(/[;|]/).map(function (s) { return s.trim(); }).filter(Boolean) : []
           };
@@ -752,6 +867,15 @@
 
     function parseRIS(text) {
       var recs = [], cur = null, last = null;
+      // Some exporters write the title under both T1 and TI, or the abstract under both AB and
+      // N2. Keep the first tag's text; only a repeat of that same tag continues the field.
+      function put(field, tag, val) {
+        var k = "_" + field;
+        if (!cur[field]) { cur[field] = val; cur[k] = tag; }
+        else if (cur[k] === tag) cur[field] += " " + val;
+        else return;
+        last = field;
+      }
       function flush() { if (cur && (cur.title || cur.abstract)) recs.push(cur); cur = null; last = null; }
       var lines = String(text).split(/\r?\n/), i, m, tag, val;
       for (i = 0; i < lines.length; i++) {
@@ -762,8 +886,8 @@
         if (!cur) cur = { authors: [], keywords: [] };
         last = null;
         switch (tag) {
-          case "TI": case "T1": cur.title = (cur.title ? cur.title + " " : "") + val; last = "title"; break;
-          case "AB": case "N2": cur.abstract = (cur.abstract ? cur.abstract + " " : "") + val; last = "abstract"; break;
+          case "TI": case "T1": put("title", tag, val); break;
+          case "AB": case "N2": put("abstract", tag, val); break;
           case "AU": case "A1": case "A2": if (val) cur.authors.push(val); break;
           case "PY": case "Y1": cur.year = (val.match(/\d{4}/) || [""])[0]; break;
           case "JO": case "JF": case "JA": case "T2": if (!cur.journal) cur.journal = val; break;
@@ -802,6 +926,39 @@
       return recs.map(normalizeImported);
     }
 
+    // Web of Science plain-text export: "TI title", continuation lines indented by three
+    // spaces; under AU each continuation line is another author.
+    function parseWoS(text) {
+      var recs = [], cur = null, tag = null, lines = String(text).split(/\r?\n/), i, m, val, curLine = 0;
+      var LIST = { AU: 1, DE: 1, ID: 1 };
+      function add(tg, v) {
+        if (!cur || !v) return;
+        if (LIST[tg]) { (cur[tg] = cur[tg] || []).push(v); if (tg !== "AU") cur[tg] = cur[tg].join("; ").split(/;\s*/); }
+        else cur[tg] = cur[tg] ? cur[tg] + " " + v : v;
+      }
+      function finish() {
+        if (cur && (cur.TI || cur.AB)) recs.push({
+          id: cur.UT || "", title: cur.TI || "", abstract: cur.AB || "", authors: cur.AU || [],
+          year: cur.PY || "", journal: cur.SO || "", doi: cur.DI || "", pmid: cur.PM || "",
+          keywords: (cur.DE || []).filter(Boolean)
+        });
+      }
+      for (i = 0; i < lines.length; i++) {
+        if (/^ {3}\S/.test(lines[i])) { add(tag, lines[i].trim()); continue; }
+        m = lines[i].match(/^([A-Z][A-Z0-9])(?: (.*))?$/);
+        if (!m) continue;
+        tag = m[1]; val = (m[2] || "").trim();
+        // A "PT" line while a record is still open (its ER was lost in editing or combining files)
+        // starts a new record; the open one is kept, not overwritten.
+        if (tag === "PT") { finish(); cur = {}; curLine = i + 1; continue; }
+        if (tag === "ER") { finish(); cur = null; tag = null; continue; }
+        add(tag, val);
+      }
+      // A file that stops inside a record (no ER) was cut off: refuse it rather than import it short.
+      if (cur) throw new Error("Web of Science file ends inside the record that starts on line " + curLine + " (no ER line): the export may be cut off; export it again.");
+      return recs.map(normalizeImported);
+    }
+
     function detectAndParse(text, name) {
       var t = text.replace(/^﻿/, ""), trimmed = t.replace(/^\s+/, "");
       // JSON
@@ -820,6 +977,9 @@
       }
       // RIS: starts with "TY  -"
       if (/^\s*TY\s\s?-\s/m.test(t)) return parseRIS(t);
+      // Web of Science plain text: two-letter field codes, records end with "ER"
+      // (a file that starts with the "FN" header is Web of Science even if cut off before its first ER)
+      if ((/^(FN |PT [A-Z]\s*$)/m.test(t) && /^ER\s*$/m.test(t)) || (/^FN \S/.test(trimmed) && /^PT [A-Z]\s*$/m.test(t))) return parseWoS(t);
       // nbib / MEDLINE: has "PMID-" lines
       if (/^PMID\s*-\s/m.test(t)) return parseNbib(t);
       // by extension
