@@ -240,7 +240,8 @@
   // message (12 lines gave k = 11), and "0,123 0,456" was read as effect 0, SE 123 with no message.
   function scanLines(text) {
     var out = { unread: [], decimalComma: [], used: 0 };
-    var dec = /(^|[\s;])[+-]?\d+,\d+(?=$|[\s;])/;
+    // The second form is a zero-led decimal comma followed by a comma separator ("0,123, 0,456, Smith").
+    var dec = /(^|[\s;])[+-]?(\d+,\d+(?=$|[\s;])|0,\d+(?=,))/;
     String(text == null ? '' : text).split(/\r?\n/).forEach(function (l, i) {
       if (/^\s*$/.test(l) || /^\s*#/.test(l)) return;
       var toks = l.trim().split(/[\s,]+/).filter(function (t) { return t.length > 0; });
