@@ -28,7 +28,7 @@ The lists below give what the page runs. Methods that the page shows but refuses
   and screening figures labelled Egger, Begg and Trim-fill. These three are computed from one treatment's curve residuals.
   They are not the standard tests, and "Trim-fill missing" is only the difference between the numbers of points above
   and below the curve, not the Duval-Tweedie method.
-  Do not use the panel's "Design Q" and "Design p": they stayed at 0 and 1 on a test network built to be strongly inconsistent.
+  "Design Q" and "Design p" are not available: the study offsets cancel that statistic.
 
 ### Pairwise tools (one effect per study)
 These need one row per study. On data with several arms or doses per study, such as the built-in sample, they answer
