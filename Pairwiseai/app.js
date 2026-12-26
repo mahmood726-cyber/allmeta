@@ -4882,11 +4882,26 @@ function metaRegression(e, t, n, a = "Covariate", s = "REML") {
       const f = fit(c), sq = sum(f.res.map((q, j) => f.w[j] * f.w[j] * q * q));
       return "REML" === m ? sq - (f.sw - f.trace) : "ML" === m ? sq - f.sw : sum(f.res.map((q, j) => f.w[j] * q * q)) - b;
     };
-    if (g(0) <= 0) return 0;
-    let lo = 0, hi = 1;
-    for (let q = 0; g(hi) > 0 && q < 200; q++) hi *= 2;
-    for (let q = 0; q < 200; q++) { const mid = (lo + hi) / 2; g(mid) > 0 ? lo = mid : hi = mid; }
-    return (lo + hi) / 2;
+    const bisect = (lo, hi) => { for (let q = 0; q < 200; q++) { const mid = (lo + hi) / 2; g(mid) > 0 ? lo = mid : hi = mid; } return (lo + hi) / 2; };
+    if ("PM" === m) {
+      if (g(0) <= 0) return 0;
+      let hi = 1;
+      for (let q = 0; g(hi) > 0 && q < 200; q++) hi *= 2;
+      return bisect(0, hi);
+    }
+    // REML, ML: the likelihood can have a second, higher maximum when the standard errors differ widely, also when it falls at 0.
+    // Every maximum lies below the residual sum of squares of the unweighted fit; take the highest one.
+    const ll = c => { const f = fit(c); return -.5 * (sum(o.map(v => Math.log(v + c))) + sum(f.res.map((q, j) => f.w[j] * q * q)) + ("REML" === m ? Math.log(f.sw) + Math.log(f.sxx) : 0)); },
+      xm = sum(l) / d, ym = sum(r) / d, bu = sum(l.map((x, j) => (x - xm) * (r[j] - ym))) / sum(l.map(x => (x - xm) ** 2)), up = sum(r.map((y, j) => (y - ym - bu * (l[j] - xm)) ** 2));
+    if (!(up > 0)) return 0;
+    const low = Math.min(up, ...o) * 1e-4, g0 = g(0);
+    let best = 0, bl = ll(0), a0 = 0, ga = g0;
+    for (let q = 0; q <= 160; q++) {
+      const c = low * Math.pow(up * 1.0001 / low, q / 160), gc = g(c);
+      if (ga > 0 && !(gc > 0)) { const t = bisect(a0, c), lt = ll(t); (lt > bl || 0 === best && g0 > 0) && (best = t, bl = lt); }
+      a0 = c, ga = gc;
+    }
+    return best;
   };
   const f0 = fit(0), QE = sum(f0.res.map((q, j) => f0.w[j] * q * q));
   const L = estimateTau2(r, o, s).tau2;
@@ -13155,6 +13170,9 @@ function profileLikelihoodTau2CI(e, t = null, n = null, a = .05) {
 // It used to put mean(vi), the variance of a study's ESTIMATE (about 4 sigma2 / n), in place of sigma2, so the
 // size was about n/4 times too small and fell as the studies grew; and I2 was read from a field that
 // calculatePooledEstimate does not return, so there was no inflation. I2 is now Higgins' I2 from Cochran's Q.
+// The size is for equal arms, so the participants that count towards it are those of an equal-arm trial with the same
+// information: 4 n_t n_c / (n_t + n_c) per study (its n_t + n_c when the arms are equal). With 675 against 75 a study
+// of 750 counts as 270; comparing the plain total said "met" at about a third of the information.
 // The target is still the built-in default 0.1054 = -log(0.9) unless a delta is passed in; the result carries a
 // note that names the target and the scale, which the page shows. Same formula as the bundle HTML's calcOIS.
 function calcOIS(e, t) {
@@ -13200,11 +13218,13 @@ function calcOIS(e, t) {
     d = 1 / (1 - I2),
     sig2 = e.reduce((e, t, n) => e + s[n] * t.n_t * t.n_c, 0) / n,
     u = Math.ceil(4 * (o + l) ** 2 * sig2 / r ** 2 * d),
-    p = (n / u * 100).toFixed(0),
-    m = n >= u;
-  return logDecision(m ? "check" : "trigger", `OIS: ${n} / ${u} = ${p}%`), {
+    nEff = e.reduce((e, t) => e + 4 * t.n_t * t.n_c / (t.n_t + t.n_c), 0),
+    p = (nEff / u * 100).toFixed(0),
+    m = nEff >= u;
+  return logDecision(m ? "check" : "trigger", `OIS: ${Math.round(nEff)} / ${u} = ${p}%`), {
     ok: !0,
     totalN: n,
+    effectiveN: nEff,
     oisRequired: u,
     percentOIS: p,
     metOIS: m,
@@ -13214,11 +13234,14 @@ function calcOIS(e, t) {
     note: N
   };
 }
+function oisArmsText(e) {
+  return Math.round(e.effectiveN) === e.totalN ? "" : ", counted as in equal arms: the " + Number(e.totalN).toLocaleString() + " in these unequal arms give the information of " + Math.round(e.effectiveN).toLocaleString() + " in equal ones";
+}
 function oisDetailText(e) {
-  return e && e.notComputed ? e.reason + (e.note ? " (" + e.note + ")" : "") : e && e.percentOIS ? e.percentOIS + "% of required" + (e.note ? " (" + e.totalN + " of " + e.oisRequired + " participants; " + e.note + ")" : "") : "N/A";
+  return e && e.notComputed ? e.reason + (e.note ? " (" + e.note + ")" : "") : e && e.percentOIS ? e.percentOIS + "% of required" + (e.note ? " (" + Math.round(e.effectiveN) + " of " + e.oisRequired + " participants" + oisArmsText(e) + "; " + e.note + ")" : "") : "N/A";
 }
 function oisPanelHTML(e) {
-  return e && e.notComputed ? "<p><strong>Not computed</strong></p><p>" + e.reason + "</p><p>" + (e.note || "") + "</p>" : e && e.oisRequired ? "<p><strong>" + e.percentOIS + "%</strong> of required</p><p>" + Number(e.totalN).toLocaleString() + " / " + Number(e.oisRequired).toLocaleString() + " participants</p><p>" + (e.note || "") + "</p>" : "<p>N/A</p>";
+  return e && e.notComputed ? "<p><strong>Not computed</strong></p><p>" + e.reason + "</p><p>" + (e.note || "") + "</p>" : e && e.oisRequired ? "<p><strong>" + e.percentOIS + "%</strong> of required</p><p>" + Math.round(e.effectiveN).toLocaleString() + " / " + Number(e.oisRequired).toLocaleString() + " participants" + oisArmsText(e) + "</p><p>" + (e.note || "") + "</p>" : "<p>N/A</p>";
 }
 
 function robSensitivity(e) {
@@ -15767,11 +15790,20 @@ function runZCurveAnalysis() {
   }
 }
 
+// Power card: metaAnalysisPower takes the variance of the pooled effect as (4 / avgN + tau2) / k. That is the variance of
+// the inverse-variance pooled effect, 1 / sum(1 / (vi + tau2)), only when 4 / avgN = k / sum(1 / (vi + tau2)) - tau2.
+// The plain harmonic mean of vi (tau2 added afterwards) is the same for equal studies or tau2 = 0, but with one very
+// precise study and heterogeneity it is far too small, so the power came out too high.
+function powerAvgN(e) {
+  const t = Math.max(0, e.tau2 || 0);
+  return 4 / (e.studies.length / e.studies.reduce((e, n) => e + 1 / (n.vi + t), 0) - t);
+}
+
 function runPowerAnalysis() {
   const e = AppState.results;
   if (!e || !e.studies || !e.pooled) return void showToast("Run analysis first", "error");
   try {
-    const t = e.studies.reduce((e, t) => e + 4 / t.vi, 0) / Math.max(1, e.studies.length);
+    const t = powerAvgN(e);
     const n = document.getElementById("powerResults") ? "powerResults" : "powerAnalysisResults",
       a = getElementByIds(["powerPlot", "powerCurvePlot"]);
     renderPowerAnalysis({
@@ -16044,7 +16076,7 @@ function runProfileLikelihoodAdvanced() {
 function autoRenderPowerAnalysis() {
   const e = AppState.results;
   if (!e || !e.studies) return;
-  const t = e.studies.reduce((e, t) => e + 4 / t.vi, 0) / e.studies.length,
+  const t = powerAvgN(e),
     n = document.getElementById("powerAnalysisResults") ? "powerAnalysisResults" : "powerResults",
     a = getElementByIds(["powerCurvePlot", "powerPlot"]);
   renderPowerAnalysis({

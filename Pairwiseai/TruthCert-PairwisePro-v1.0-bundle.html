@@ -18143,11 +18143,20 @@ function runZCurveAnalysis() {
   }
 }
 
+// Power card: metaAnalysisPower takes the variance of the pooled effect as (4 / avgN + tau2) / k. That is the variance of
+// the inverse-variance pooled effect, 1 / sum(1 / (vi + tau2)), only when 4 / avgN = k / sum(1 / (vi + tau2)) - tau2.
+// The plain harmonic mean of vi (tau2 added afterwards) is the same for equal studies or tau2 = 0, but with one very
+// precise study and heterogeneity it is far too small, so the power came out too high.
+function powerAvgN(e) {
+  const t = Math.max(0, e.tau2 || 0);
+  return 4 / (e.studies.length / e.studies.reduce((e, n) => e + 1 / (n.vi + t), 0) - t);
+}
+
 function runPowerAnalysis() {
   const e = AppState.results;
   if (!e || !e.studies || !e.pooled) return void showToast("Run analysis first", "error");
   try {
-    const t = e.studies.reduce((e, t) => e + 4 / t.vi, 0) / Math.max(1, e.studies.length);
+    const t = powerAvgN(e);
     const n = document.getElementById("powerResults") ? "powerResults" : "powerAnalysisResults",
       a = getElementByIds(["powerPlot", "powerCurvePlot"]);
     renderPowerAnalysis({
@@ -18420,7 +18429,7 @@ function runProfileLikelihoodAdvanced() {
 function autoRenderPowerAnalysis() {
   const e = AppState.results;
   if (!e || !e.studies) return;
-  const t = e.studies.reduce((e, t) => e + 4 / t.vi, 0) / e.studies.length,
+  const t = powerAvgN(e),
     n = document.getElementById("powerAnalysisResults") ? "powerAnalysisResults" : "powerResults",
     a = getElementByIds(["powerCurvePlot", "powerPlot"]);
   renderPowerAnalysis({
