@@ -132,7 +132,7 @@
       </label>
       <div style="display:flex;gap:0.4rem;margin-top:0.4rem">
         <button type="button" id="btn-bus-load" style="flex:1" title="Load studies from the shared ma-studies-v1 bus">Load from bus</button>
-        <button type="button" id="btn-bus-save" style="flex:1" title="Save current studies to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
+        <button type="button" id="btn-bus-save" style="flex:1" title="Save current studies to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-rscript" title="Download an R script that reproduces this analysis with metafor::gosh() (same studies and pooling model) and checks the subset summary shown here" style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">R script (.R)</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
       </div>
 
       <!-- axis-controls mount -->
@@ -700,6 +700,25 @@
 
     // Expose last results for export
     window._almLastGosh = function () { return _lastResults; };
+    // R script that reproduces the analysis on screen with metafor::gosh() and checks the subset summary against R
+    // (gosh/r-script.js). Built from the last run, never from edits made since.
+    window.__almGoshRScript = function () {
+      if (!_lastResults || !window.AlmGoshR) throw new Error('Run the analysis first (3 to 100 valid studies).');
+      return window.AlmGoshR.build({ results: _lastResults, version: (window.AlmBuildInfo && window.AlmBuildInfo.version) || '' });
+    };
+    (function () {
+      var btn = null;
+      try { btn = document.getElementById('btn-rscript'); } catch (e) {} // no such node in DOM-less test harnesses
+      if (!btn || typeof btn.addEventListener !== 'function') return;
+      btn.addEventListener('click', function () {
+        try {
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([window.__almGoshRScript()], { type: 'text/plain' }));
+          a.download = 'gosh-analysis.R'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        } catch (e) { document.getElementById('plot-error').textContent = 'R script not created: ' + e.message; }
+      });
+    })();
     // The controller loads after this inline script; rerun restored/default inputs once it is ready.
     window.__almGoshExactReady = function () { run(); };
     // What the WebR validator re-fits (lane rc5, RC5): the studies on screen, never the
@@ -952,7 +971,7 @@
 <section id="alm-parity-p34" aria-label="Optional GOSH axis labels"></section><script src="parity-p34.js"></script>
 <!-- P34 optional workspace end -->
 <!-- B1 estimators optional workspace begin -->
-<section id="alm-gosh-est" data-alm-noautosave aria-labelledby="gest-title"></section><script src="../shared/ma-core.js"></script><script src="estimators.js"></script><script src="estimators-ui.js"></script>
+<section id="alm-gosh-est" data-alm-noautosave aria-labelledby="gest-title"></section><script src="../shared/ma-core.js"></script><script src="estimators.js"></script><script src="estimators-ui.js"></script><script src="r-script.js"></script>
 <!-- B1 estimators optional workspace end -->
 <div id="alm-parity-p30" role="region" aria-label="Optional metafor-distribution sampling"></div><script src="parity-p30.js"></script>
 </body>

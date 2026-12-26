@@ -153,6 +153,7 @@
       <div class="actions">
         <span style="font-size:0.8rem;color:var(--muted)">Cross-tool:</span>
         <button type="button" id="btn-bus-save" title="Send per-study logit proportions + SE (metafor PLO scale) to the shared ma-studies-v1 bus so forest-plot, funnel-plot, influence and other tools can pool them without re-typing." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">Send to bus</button>
+        <button type="button" id="btn-rscript" title="Download an R script that reproduces this analysis with metafor (same studies, transformation and tau&sup2; estimator) and checks every value shown here" style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">Download R script (.R)</button>
         <button type="button" id="btn-verify-in-r" title="Push the per-study logit proportions to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer">Verify in R</button>
         <button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current per-study logit proportions — re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer">TruthCert receipt</button>
         <button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">&#128273; Key</button>
@@ -814,6 +815,15 @@
     };
     window._almLastPropMA = function () { return _lastResults; };
 
+    // R script that reproduces the analysis on screen with metafor and checks every value shown against R
+    // (proportion-ma/r-script.js). Built from the last run, never from edits made since.
+    window.__almPropRScript = function () {
+      if (!_lastResults || !_validationDetails || !window.AlmPropMaR) throw new Error('Run the analysis first (at least 2 valid studies).');
+      return window.AlmPropMaR.build({ transform: _lastResults.transform, tauEstimator: _lastResults.tauEstimator,
+        studies: _validationDetails.studies, values: _validationDetails.values,
+        version: (window.AlmBuildInfo && window.AlmBuildInfo.version) || '' });
+    };
+
     // Cross-tool bus producer (ma-studies-v1): per-study {label, est, se} on the
     // LOGIT scale — ln(p/(1-p)) with the Cochrane §10.4.4 / Sweeting continuity
     // correction at extremes, i.e. metafor::escalc(measure="PLO"). This is the
@@ -894,6 +904,23 @@
     }
 
     // ---- module init ----
+
+    (function () {
+      var btn = null;
+      try { btn = document.getElementById('btn-rscript'); } catch (e) {} // no such node in DOM-less test harnesses
+      if (!btn || typeof btn.addEventListener !== 'function') return;
+      btn.addEventListener('click', function () {
+        var kw = document.getElementById('k-warn');
+        try {
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([window.__almPropRScript()], { type: 'text/plain' }));
+          a.download = 'proportion-ma-analysis.R'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        } catch (e) {
+          if (kw) { kw.textContent = 'R script not created: ' + e.message; kw.style.display = 'block'; }
+        }
+      });
+    })();
 
     window.alm.csvUpload({
       target: '#alm-csv-mount',
@@ -1131,6 +1158,7 @@
 <script src="plus-ui.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-adapter.js"></script>
+<script src="r-script.js"></script>
 <script src="../shared/upper-tail.js"></script>
 <script src="glmm-browser.js"></script>
 <script src="glmm-browser-ui.js"></script>
