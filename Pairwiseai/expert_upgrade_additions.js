@@ -2418,10 +2418,10 @@
     const se = Math.sqrt(varWithin + varBetween);
     const pEffect = valid.filter((m) => m.hasEffect).reduce((acc, m) => acc + m.weight, 0);
     const pBias = valid.filter((m) => m.hasBias).reduce((acc, m) => acc + m.weight, 0);
-    const priorH0 = tcClamp(tcToFiniteNumber(opts.priorH0, 0.5), 0.01, 0.99);
     const nullWeight = tcClamp((valid.find((m) => !m.hasEffect) || {}).weight || 0.001, 1e-6, 1 - 1e-6);
     const effectWeight = 1 - nullWeight;
-    const priorOdds = (1 - priorH0) / priorH0;
+    // Every model has the same prior weight, so the prior odds of an effect are the number of effect models to one.
+    const priorOdds = valid.filter((m) => m.hasEffect).length;
     const bf10 = (effectWeight / nullWeight) / priorOdds;
     let interpretation = 'Inconclusive evidence for a non-zero effect after model averaging.';
     if (pEffect > 0.95) interpretation = 'Strong evidence for a non-zero effect after model averaging.';
