@@ -568,7 +568,20 @@
         const raw = localStorage.getItem(LS_KEY);
         if (!raw) return false;
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") { writeState(parsed); return true; }
+        // Restore only text/number values for this page's own inputs (a select only to one of its options).
+        // A saved empty object, empty array, null data or object-valued data used to blank the inputs ("[object Object]") instead of
+        // falling back to the example, and the next render re-saved the blank state.
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const clean = {};
+          Object.keys(fields).forEach(function (k) {
+            const v = Object.prototype.hasOwnProperty.call(parsed, k) ? parsed[k] : undefined;
+            if (typeof v !== "string" && typeof v !== "number") return;
+            const el = document.getElementById(fields[k]);
+            if (el && el.tagName === "SELECT" && !Array.from(el.options).some(function (o) { return o.value === String(v); })) return;
+            clean[k] = String(v);
+          });
+          if (Object.keys(clean).length) { writeState(clean); return true; }
+        }
       } catch (e) {}
       return false;
     }
