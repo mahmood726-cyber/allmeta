@@ -5,7 +5,7 @@
  * Why this is more than a generic deep-diff:
  *   1. Numerical fields report ABSOLUTE and RELATIVE deltas, not just
  *      "value changed". Reviewers care whether the pooled effect moved
- *      from -0.34 to -0.33 (1% drift) or to -0.05 (85% drift).
+ *      from -0.34 to -0.33 (3% drift) or to -0.05 (85% drift).
  *   2. Study-level changes are detected by stable label, not by array
  *      index — so re-ordering the input list doesn't appear as a diff.
  *   3. Provenance fields (sha, version, seed) are surfaced at the top
@@ -49,9 +49,11 @@
   function _relDelta(a, b) {
     if (!_isNumber(a) || !_isNumber(b)) return null;
     var absD = b - a;
-    var denom = Math.max(Math.abs(a), Math.abs(b), 1e-12);
-    var rel = absD / denom;
-    return { abs: absD, rel: rel, relPct: rel * 100 };
+    // Percent of the baseline A: 0.1 -> 0.2 is +100%. A change from 0 has no percentage; rel is then
+    // only the direction (+1 / -1) and fromZero says so.
+    var fromZero = a === 0;
+    var rel = fromZero ? Math.sign(absD) : absD / Math.abs(a);
+    return { abs: absD, rel: rel, relPct: rel * 100, fromZero: fromZero };
   }
 
   function _isStudyArray(arr) {
@@ -136,7 +138,7 @@
         if (aVal !== bVal) {
           var d = _relDelta(aVal, bVal);
           var entry = { path: keyPath, kind: 'numeric', before: aVal, after: bVal,
-                        abs: d.abs, rel: d.rel, relPct: d.relPct };
+                        abs: d.abs, rel: d.rel, relPct: d.relPct, fromZero: d.fromZero };
           changes.push(entry);
           if (provenance && PROV_KEYS.indexOf(k) !== -1) provenance.push(entry);
         }
@@ -182,8 +184,12 @@
       summary.studiesRemoved += s.studies.removed.length;
       summary.studiesChanged += s.studies.changed.length;
     });
-    fields.concat(provenance).forEach(function (c) {
-      if (c.kind === 'numeric' && Math.abs(c.relPct) > summary.maxRelPct) {
+    var measured = fields.concat(provenance);
+    studiesEntries.forEach(function (s) {
+      s.studies.changed.forEach(function (c) { measured = measured.concat(c.changes); });
+    });
+    measured.forEach(function (c) {
+      if (c.kind === 'numeric' && !c.fromZero && Math.abs(c.relPct) > summary.maxRelPct) {
         summary.maxRelPct = Math.abs(c.relPct);
       }
     });
@@ -215,7 +221,7 @@
 
   function _rowHtml(c) {
     var pct = (c.kind === 'numeric')
-      ? '<span class="d-pct ' + (Math.abs(c.relPct) > 5 ? 'd-big' : 'd-small') + '">' + _fmtPct(c.relPct) + '</span>'
+      ? '<span class="d-pct ' + (c.fromZero || Math.abs(c.relPct) > 5 ? 'd-big' : 'd-small') + '">' + (c.fromZero ? 'from 0' : _fmtPct(c.relPct)) + '</span>'
       : '';
     var beforeHtml = c.before === undefined ? '<em class="d-empty">∅</em>'
       : (_isNumber(c.before) ? _fmtNumber(c.before, _isNumber(c.after) ? c.after : undefined) : _esc(JSON.stringify(c.before)));
@@ -254,7 +260,7 @@
             return c.changes.map(function (cc) {
               return _rowHtml({ path: c.key + cc.path.slice((s.path + '[' + c.key + ']').length),
                                kind: cc.kind, before: cc.before, after: cc.after,
-                               relPct: cc.relPct });
+                               relPct: cc.relPct, fromZero: cc.fromZero });
             }).join('');
           }).join('');
           sections.push('<table class="d-table">' +
