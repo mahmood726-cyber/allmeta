@@ -7210,161 +7210,87 @@ function normalizeAdvancedSurvivalData(survivalData, options) {
 
 
 
+// Mixture cure model with exponential survival in the uncured, by maximum likelihood.
+// The likelihood is maximised over the hazard for each cure fraction (profile likelihood), which finds the maximum when it
+// lies at a cure fraction of 0. The EM steps used before were stopped after 100 and reported how far they had got.
 function fitMixtureCureModel(survivalData, covariates) {
-
  var normalized = normalizeAdvancedSurvivalData(survivalData, covariates);
-
  var n = normalized.length;
-
- if (n < 10) {
-
- return {
-
- method: "Mixture Cure Model (EM Algorithm)",
-
- error: "Mixture cure model requires at least 10 analyzable survival observations"
-
- };
-
- }
-
+ var fail = function(message) { return { method: "Mixture Cure Model (maximum likelihood)", error: message }; };
+ if (n < 10) return fail("Mixture cure model requires at least 10 analyzable survival observations");
  var times = normalized.map(function(d) { return d.time; });
-
  var events = normalized.map(function(d) { return d.event; });
-
-
-
- var maxIter = 100;
-
- var tol = 1e-6;
-
-
-
- var pi = 0.8;
-
- var lambda = 1 / Math.max(jStat.mean(times), 1e-6);
-
-
-
- var converged = false;
-
- for (var iter = 0; iter < maxIter; iter++) {
-
-
-
- var w = [];
-
- for (var i = 0; i < n; i++) {
-
- if (events[i] === 1) {
-
- w[i] = 1;
-
- } else {
-
- var survUncured = Math.exp(-lambda * times[i]);
-
- var num = (1 - pi) * survUncured;
-
- var denom = pi + (1 - pi) * survUncured;
-
- w[i] = denom > 0 ? num / denom : 0.5;
-
- }
-
- }
-
-
-
- var piNew = 1 - jStat.mean(w);
-
- var sumW = w.reduce(function(a, b) { return a + b; }, 0);
-
- var sumWT = w.reduce(function(s, wi, i) { return s + wi * times[i]; }, 0);
-
- var sumWE = w.reduce(function(s, wi, i) { return s + wi * events[i]; }, 0);
-
- var lambdaNew = sumWT > 0 ? (sumWE / sumWT) : lambda;
-
-
-
- if (Math.abs(piNew - pi) < tol && Math.abs(lambdaNew - lambda) < tol) {
-
- converged = true;
-
- break;
-
- }
-
- pi = piNew;
-
- lambda = lambdaNew;
-
- }
-
-
-
- var sePi = Math.sqrt(pi * (1 - pi) / n);
-
- var nEvents = events.filter(function(e) { return e === 1; }).length;
-
- var seLambda = nEvents > 0 ? (lambda / Math.sqrt(nEvents)) : NaN;
-
- var posteriorUncuredWeights = [];
-
- for (var wi = 0; wi < n; wi++) {
-
- if (events[wi] === 1) {
-
- posteriorUncuredWeights[wi] = 1;
-
- } else {
-
- var survUncuredFinal = Math.exp(-lambda * times[wi]);
-
- var numFinal = (1 - pi) * survUncuredFinal;
-
- var denomFinal = pi + (1 - pi) * survUncuredFinal;
-
- posteriorUncuredWeights[wi] = denomFinal > 0 ? numFinal / denomFinal : 0.5;
-
- }
-
- }
-
-
-
- return {
-
- method: "Mixture Cure Model (EM Algorithm)",
-
- cureFraction: pi,
-
- cureFractionSE: sePi,
-
- cureFractionCI: [Math.max(0, pi - getConfZ() *sePi), Math.min(1, pi + getConfZ() *sePi)],
-
- cureCI: [Math.max(0, pi - getConfZ() *sePi), Math.min(1, pi + getConfZ() *sePi)],
-
- hazardRate: lambda,
-
- hazardRateSE: seLambda,
-
- posteriorUncuredWeights: posteriorUncuredWeights,
-
- normalizedData: normalized.slice(),
-
- medianUncured: Math.log(2) / lambda,
-
- converged: converged,
-
- interpretation: (pi * 100).toFixed(1) + "% of patients estimated to be cured (never experience event)",
-
- reference: "Othus M, et al. Stat Med 2012;31:3104-3117"
-
+ var nEvents = events.reduce(function(a, e) { return a + e; }, 0);
+ if (nEvents < 2) return fail("Mixture cure model requires at least 2 events");
+ var total = times.reduce(function(a, b) { return a + b; }, 0), sumEventTime = 0, censored = [];
+ for (var i = 0; i < n; i++) { if (events[i] === 1) sumEventTime += times[i]; else censored.push(times[i]); }
+ var lambda0 = nEvents / total; // hazard when nobody is cured
+ var logLik = function(pi, lambda) {
+ var ll = nEvents * (Math.log(1 - pi) + Math.log(lambda)) - lambda * sumEventTime;
+ for (var c = 0; c < censored.length; c++) ll += Math.log(pi + (1 - pi) * Math.exp(-lambda * censored[c]));
+ return ll;
  };
-
+ var golden = function(f, a, b, steps) {
+ var r = (Math.sqrt(5) - 1) / 2, x1 = b - r * (b - a), x2 = a + r * (b - a), f1 = f(x1), f2 = f(x2);
+ for (var s = 0; s < steps; s++) {
+ if (f1 < f2) { a = x1; x1 = x2; f1 = f2; x2 = a + r * (b - a); f2 = f(x2); }
+ else { b = x2; x2 = x1; f2 = f1; x1 = b - r * (b - a); f1 = f(x1); }
  }
+ return f1 > f2 ? { x: x1, f: f1 } : { x: x2, f: f2 };
+ };
+ // Hazard of the uncured, given the cure fraction: between lambda0 and nEvents / sum of the event times
+ var top = Math.log(nEvents / Math.max(sumEventTime, 1e-12));
+ var profile = function(pi) {
+ if (pi <= 0) return { lambda: lambda0, ll: logLik(0, lambda0) };
+ var g = golden(function(v) { return logLik(pi, Math.exp(v)); }, Math.log(lambda0), top, 45);
+ return { lambda: Math.exp(g.x), ll: g.f };
+ };
+ var at = function(pi) { return profile(pi).ll; };
+ var maxPi = censored.length / n; // the cure fraction cannot exceed the share without an event
+ var pi = 0, ll0 = at(0), best = ll0;
+ var grid = 24;
+ for (var k = 1; k < grid; k++) { var v = at(maxPi * k / grid); if (v > best) { best = v; pi = maxPi * k / grid; } }
+ var g = golden(at, Math.max(0, pi - maxPi / grid), Math.min(maxPi * (1 - 1e-9), pi + maxPi / grid), 45);
+ if (g.f > best) { best = g.f; pi = g.x; }
+ if (best - ll0 < 1e-6) { pi = 0; best = ll0; }
+ var lambda = profile(pi).lambda;
+ // Likelihood-ratio interval at the chosen level; test of "nobody is cured" (0 is the edge, so half the chi-square p)
+ var drop = getConfZ() * getConfZ() / 2;
+ var edge = function(inside, outside) {
+ if (best - at(outside) <= drop) return outside;
+ for (var s = 0; s < 40; s++) { var mid = (inside + outside) / 2; if (best - at(mid) <= drop) inside = mid; else outside = mid; }
+ return inside;
+ };
+ var ci = [pi > 0 ? edge(pi, 0) : 0, edge(pi, 1 - 1e-9)];
+ var h = Math.min(pi, maxPi - pi) / 20;
+ var curvature = pi > 0 ? (2 * best - at(pi - h) - at(pi + h)) / (h * h) : NaN;
+ var sePi = curvature > 0 ? 1 / Math.sqrt(curvature) : null;
+ var lr = 2 * (best - ll0);
+ var posteriorUncuredWeights = times.map(function(t, j) {
+ if (events[j] === 1) return 1;
+ var u = (1 - pi) * Math.exp(-lambda * t);
+ return u / (pi + u);
+ });
+ return {
+ method: "Mixture Cure Model (maximum likelihood, exponential survival in the uncured)",
+ cureFraction: pi,
+ cureFractionSE: sePi,
+ cureFractionCI: ci,
+ cureCI: ci,
+ cureP: pi > 0 ? 0.5 * AlmTail.pchisqUpper(lr, 1) : 1,
+ hazardRate: lambda,
+ hazardRateSE: lambda / Math.sqrt(nEvents),
+ posteriorUncuredWeights: posteriorUncuredWeights,
+ normalizedData: normalized.slice(),
+ medianUncured: Math.log(2) / lambda,
+ converged: true,
+ interpretation: pi > 0
+ ? (pi * 100).toFixed(1) + "% of patients estimated to be cured, if survival in the others is exponential"
+ : "No sign of a cured group: the best fit is a cure fraction of 0",
+ reference: "Othus M, et al. Stat Med 2012;31:3104-3117"
+ };
+ }
+
 
 
 
@@ -8866,11 +8792,11 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  var cureFit = fitMixtureCureModel(landmarkInput, { timeVar: 'time', eventVar: 'event', treatmentVar: 'treatment' });
 
- if (cureFit && !cureFit.error && Number.isFinite(cureFit.cureFraction) && Number.isFinite(cureFit.cureFractionSE)) {
-
- summary.cure_fraction = ipdClampProbability(cureFit.cureFraction, 0.01, 0.99);
-
- summary.cure_se = Math.max(Number(cureFit.cureFractionSE), 1e-6);
+ if (cureFit && !cureFit.error && Number.isFinite(cureFit.cureFraction)) {
+ summary.cure_fraction = cureFit.cureFraction;
+ summary.cure_se = cureFit.cureFractionSE; // null when the estimate is 0
+ summary.cure_ci = cureFit.cureFractionCI;
+ summary.cure_p = cureFit.cureP;
 
  var uncuredEffect = deriveUncuredTreatmentEffect(cureFit);
 
