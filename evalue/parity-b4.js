@@ -25,6 +25,8 @@
     n=groups.length*(su?1:2);d=su?0:groups.length;
     parameters=groups.flatMap(g=>su?['RRSUsA'+g]:['RRUsYA'+g,'RRSUsA'+g]);
     if(!options.includes('general')) note='General-population selection is assumed.';
+    // selection("S = U") names the RR_SU arguments that multi_bound() expects, while svalues.RR() and the 2019 paper use RR_UY.
+    if(su) note+=(note?' ':'')+'EValue names these arguments '+parameters.join(' and ')+', but with S = U they stand for the outcome associations '+groups.map(g=>'RR_UY|A='+g).join(' and ')+' (Smith and VanderWeele 2019; EValue svalues.RR), as in the selection-bias panel. Judge them as associations of U with the outcome.';
    }
   } else if(spec.kind==='misclassification'&&spec.type==='outcome') {
    n=1;d=0;parameters=['RRAYy'];
