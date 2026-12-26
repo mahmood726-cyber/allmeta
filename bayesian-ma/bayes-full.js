@@ -431,13 +431,23 @@
     if (!(uHi > uLo)) throw new Error('Tau prior upper bound is too small relative to the standard errors.');
     const nodes = [];
     let C = -Infinity;
+    let priorMass = 0;
     const geom = eachNode(uLo, uHi, (u, w, p) => {
       const t = Math.exp(u), lp = logpost(t);
+      if (prior.proper) { const ld = prior.logd(t); if (Number.isFinite(ld)) priorMass += w * Math.exp(u + ld); }
       if (!Number.isFinite(lp)) return;
       const l = Math.log(w) + u + lp;
       nodes.push({ t, l, p, c: cond(t) });
       if (lp > C) C = lp;
     });
+    // A proper prior must integrate to 1 on the grid that integrates the posterior. If it does not, the prior is
+    // too narrow for the panels (a log-normal with sdlog near 0.001) or lies below or above the grid (a scale of
+    // 1e-20 standard errors), and the posterior, the marginal likelihood and the Bayes factors would be wrong
+    // with no sign of it. (The conventional prior is normalised on this grid, so it is not checked.)
+    if (prior.proper && prior.type !== 'conventional' && !(Math.abs(priorMass - 1) <= 1e-6))
+      throw new Error('The tau prior (' + prior.describe + ') cannot be integrated accurately by this panel: its grid, which runs from ' +
+        Math.exp(uLo).toPrecision(3) + ' to ' + Math.exp(uHi).toPrecision(3) + ' (set from the standard errors), holds ' + Number(priorMass.toPrecision(6)) +
+        ' of the prior mass instead of 1. The prior is too narrow, or lies almost entirely below or above that range. Not fitted. Use a wider prior; for a known tau use the fixed-tau tools above.');
     if (!nodes.length || !Number.isFinite(C)) throw new Error('Posterior of tau could not be evaluated (degenerate integrand).');
     let Z = 0;
     for (const n of nodes) { n.e = Math.exp(n.l - C); Z += n.e; }
