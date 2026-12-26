@@ -1,6 +1,6 @@
 # Known-truth benchmark: allmeta and R scored against the true answer
 
-Protocol written 26 Dec 2026, 23:20 UTC, and committed before any result of this benchmark was produced.
+Protocol written 26 Dec 2026 (committed 23:04 UTC, commit 62b51fe) and committed before any result of this benchmark was produced.
 allmeta commit benchmarked first: `262ccdc` (main, 26 Dec 2026). The run is repeated on main after the open merge sets land;
 both commits are reported.
 
