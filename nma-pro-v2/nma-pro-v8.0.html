@@ -6577,6 +6577,10 @@ interpretation:influential.length===0
 }
 };
 
+// Network meta-regression on study-level age and share of men: the slopes come from the entered studies, one common slope
+// per covariate for every treatment against the reference (NICE TSD 3), covariates centred at the target, so each
+// treatment coefficient is the effect in the target population. (Until this version the page added 0.01 per year and
+// 0.05 times the share of men to every effect, whatever the data said.)
 const PopulationPredictor={
 predict(results,studies,targetPopulation){
 if(!results)return{applicable:false,message:'Run analysis first'};
@@ -6584,45 +6588,61 @@ const em=AppState.effectMeasure??'OR';
 const isRatio=['OR','RR','HR'].includes(em);
 const ref=results.reference;
 const treatments=results.treatments;
-const z=getCritVal(AppState.confLevel??0.95);
-const studyAges=studies.filter(s=>Number.isFinite(s.meanAge)).map(s=>s.meanAge);
-const studyMales=studies.filter(s=>Number.isFinite(s.propMale)).map(s=>s.propMale);
-const networkMeanAge=studyAges.length>0?studyAges.reduce((s,v)=>s+v,0)/studyAges.length:null;
-const networkMeanMale=studyMales.length>0?studyMales.reduce((s,v)=>s+v,0)/studyMales.length:null;
-const ageDiff=targetPopulation.age&&networkMeanAge?(targetPopulation.age-networkMeanAge):0;
-const maleDiff=targetPopulation.propMale!==undefined&&networkMeanMale!==null?(targetPopulation.propMale-networkMeanMale):0;
-const ageAdjFactor=ageDiff*0.01;
-const maleAdjFactor=maleDiff*0.05;
-const totalAdj=ageAdjFactor+maleAdjFactor;
-const predictions=treatments.map(t=>{
-if(t===ref)return{treatment:t,original:0,predicted:0,adjustment:0,ci_lower:0,ci_upper:0};
-const e=results.effects.effects[t];
-if(!e)return null;
-const adjusted=e.estimate+totalAdj;
+const refuse=message=>({applicable:false,message:'Not calculated: '+message});
+const mean=field=>{const v=studies.map(s=>s[field]).filter(Number.isFinite);return v.length?Stats.mean(v):null};
+const networkMeans={age:mean('meanAge'),propMale:mean('propMale')};
+const targets=[{field:'meanAge',label:'mean age',value:targetPopulation.age},{field:'propMale',label:'share of men',value:targetPopulation.propMale}].filter(t=>Number.isFinite(t.value));
+const missing=targets.filter(t=>!studies.some(s=>Number.isFinite(s[t.field])));
+if(!targets.length||missing.length)return refuse(missing.length?'no study reports '+missing.map(t=>t.label).join(' or ')+'.':'enter a target mean age or share of men.');
+const rows=FrequentistNMA.calcEffects(studies,em).filter(s=>Number.isFinite(s.yi)&&s.vi>0&&targets.every(t=>Number.isFinite(s[t.field])));
+const names=rows.map(s=>String(s.name??'').trim()).filter(Boolean);
+if(new Set(names).size<names.length)return refuse('studies with more than two arms are not supported here.');
+const active=treatments.filter(t=>t!==ref);
+const X=rows.map(s=>{
+const side=t=>(s.treatment1===t?1:0)-(s.treatment2===t?1:0);
+return[...active.map(side),...targets.map(t=>-side(ref)*(s[t.field]-t.value))];
+});
+const p=active.length+targets.length;
+if(rows.length<=p||this.rank(X)<p)return refuse('the studies do not vary enough in '+targets.map(t=>t.label).join(' and ')+', in comparisons with '+ref+', to estimate how it changes the effects.');
 const tau2=results.tau2??0;
-const predSE=Math.sqrt(e.se*e.se+tau2+(totalAdj*totalAdj*0.5));
-return{
-treatment:t,
-original:isRatio?Math.exp(e.estimate):e.estimate,
-predicted:isRatio?Math.exp(adjusted):adjusted,
-adjustment:totalAdj,
-ci_lower:isRatio?Math.exp(adjusted-z*predSE):adjusted-z*predSE,
-ci_upper:isRatio?Math.exp(adjusted+z*predSE):adjusted+z*predSE,
-predSE
-};
-}).filter(Boolean);
+const w=rows.map(s=>1/(s.vi+tau2));
+const XtWX=Array.from({length:p},(_,a)=>Array.from({length:p},(_,b)=>X.reduce((sum,x,i)=>sum+w[i]*x[a]*x[b],0)));
+const V=Matrix.inverse(XtWX);
+const XtWy=Array.from({length:p},(_,a)=>X.reduce((sum,x,i)=>sum+w[i]*x[a]*rows[i].yi,0));
+const beta=V.map(row=>row.reduce((sum,v,j)=>sum+v*XtWy[j],0));
+const z=getCritVal(AppState.confLevel??0.95);
+const show=v=>isRatio?Math.exp(v):v;
+const slopes=targets.map((t,i)=>({label:t.label,slope:beta[active.length+i],se:Math.sqrt(V[active.length+i][active.length+i])}));
+const predictions=treatments.map(t=>{
+const e=results.effects.effects[t],i=active.indexOf(t);
+if(i<0)return{treatment:t,original:show(0),predicted:show(0),adjustment:0,ci_lower:show(0),ci_upper:show(0)};
+const se=Math.sqrt(V[i][i]);
+return{treatment:t,original:show(e.estimate),predicted:show(beta[i]),adjustment:beta[i]-e.estimate,ci_lower:show(beta[i]-z*se),ci_upper:show(beta[i]+z*se),predSE:se};
+});
 return{
 applicable:true,
 predictions,
 targetPopulation,
-networkMeans:{age:networkMeanAge,propMale:networkMeanMale},
-adjustments:{ageDiff,maleDiff,totalAdj},
-interpretation:`Predictions adjusted for ${ageDiff!==0?('age ('+ageDiff.toFixed(1)+' years from network mean)'):''}`+
-`${ageDiff!==0&&maleDiff!==0?' and ':''}`+
-`${maleDiff!==0?('sex (%male diff='+maleDiff.toFixed(2)+')'):''}. Prediction intervals are wider than CIs to account for transportability uncertainty.`,
-caveat:'These are approximate predictions using linear extrapolation. Interpret with caution for populations far from the network mean.',
-citation:'Phillippo et al., J R Stat Soc A 2020; Debray et al., Stat Med 2015'
+networkMeans,
+slopes,
+nStudies:rows.length,
+interpretation:`Network meta-regression of ${rows.length} studies, tau² fixed at ${tau2.toFixed(4)}. Change in effect against ${ref} per unit${isRatio?' (log scale)':''}: `+slopes.map(b=>`${b.label} ${b.slope.toFixed(4)} (SE ${b.se.toFixed(4)})`).join('; ')+'.',
+caveat:'Study averages, not patients, are compared, so the slopes may be confounded. Interpret with caution, above all for a target outside the range of the studies.',
+citation:'Dias et al., NICE DSU TSD 3; Cooper et al., Stat Med 2009'
 };
+},
+rank(rows){
+// columns scaled to a largest value of 1, so years and shares are judged alike
+const top=rows[0].map((_v,j)=>Math.max(...rows.map(x=>Math.abs(x[j])))||1);
+const M=rows.map(x=>x.map((v,j)=>v/top[j]));let rank=0;
+for(let j=0;j<top.length;j++){
+let pivot=-1;for(let i=rank;i<M.length;i++)if(Math.abs(M[i][j])>1e-9&&(pivot<0||Math.abs(M[i][j])>Math.abs(M[pivot][j])))pivot=i;
+if(pivot<0)continue;
+[M[rank],M[pivot]]=[M[pivot],M[rank]];
+for(let i=rank+1;i<M.length;i++){const factor=M[i][j]/M[rank][j];for(let k=j;k<top.length;k++)M[i][k]-=factor*M[rank][k]}
+rank++;
+}
+return rank;
 }
 };
 
@@ -13037,7 +13057,7 @@ html='<h4 class="font-semibold mb-2">Predicted Effects for Target Population</h4
 html+='<div class="alert alert--warning mb-3"><span class="alert__icon">!</span><div class="alert__text">'+Security.escapeHtml(result.caveat)+'</div></div>';
 html+='<div class="stat-grid mb-3"><div class="stat-card"><div class="stat-card__value">'+(result.networkMeans.age!==null?result.networkMeans.age.toFixed(1):'N/A')+'</div><div class="stat-card__label">Network Mean Age</div></div><div class="stat-card"><div class="stat-card__value">'+(result.networkMeans.propMale!==null?(result.networkMeans.propMale*100).toFixed(0)+'%':'N/A')+'</div><div class="stat-card__label">Network % Male</div></div><div class="stat-card"><div class="stat-card__value">'+(Number.isFinite(ppAge)?ppAge.toFixed(0):'—')+'</div><div class="stat-card__label">Target Age</div></div><div class="stat-card"><div class="stat-card__value">'+(Number.isFinite(ppMale)?(ppMale*100).toFixed(0)+'%':'—')+'</div><div class="stat-card__label">Target % Male</div></div></div>';
 html+='<p class="text-secondary text-sm mb-3">'+Security.escapeHtml(result.interpretation)+'</p>';
-html+='<div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Treatment</th><th>Original '+Security.escapeHtml(emPPLabel)+'</th><th>Predicted '+Security.escapeHtml(emPPLabel)+'</th><th>Prediction CI</th><th>Adjustment</th></tr></thead><tbody>';
+html+='<div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Treatment</th><th>Original '+Security.escapeHtml(emPPLabel)+'</th><th>Predicted '+Security.escapeHtml(emPPLabel)+'</th><th>CI</th><th>Adjustment</th></tr></thead><tbody>';
 result.predictions.forEach(p=>{
 const ref=p.treatment===AppState.results.reference;
 html+='<tr'+(ref?' style="opacity:0.5"':'')+'><td>'+Security.escapeHtml(p.treatment)+(ref?' (ref)':'')+'</td><td class="font-mono text-right">'+p.original.toFixed(3)+'</td><td class="font-mono text-right">'+p.predicted.toFixed(3)+'</td><td class="font-mono text-right">'+(ref?'—':(p.ci_lower.toFixed(3)+', '+p.ci_upper.toFixed(3)))+'</td><td class="font-mono text-right">'+(ref?'—':p.adjustment.toFixed(4))+'</td></tr>';
