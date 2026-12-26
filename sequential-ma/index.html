@@ -97,6 +97,7 @@
         <select id="f-futility"><option value="0">No</option><option value="1">Yes (β=0.20)</option></select>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Compute boundaries</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Compute boundaries</div>
       <div style="display:flex;gap:0.5rem;margin-top:0.6rem">
         <button type="button" id="btn-verify-in-r" title="Run an independent R check of every number in the table in your browser (WebR)" style="flex:1;background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.6rem;font-weight:600;cursor:pointer;">Verify in R</button>
         <button type="button" id="btn-r-script" title="Download an R script that recomputes every number in the table from these inputs" style="flex:1;border:1px solid var(--border);background:var(--input-bg);color:var(--ink);border-radius:6px;padding:0.45rem 0.6rem;cursor:pointer;">Download R script</button>
@@ -187,6 +188,7 @@
         '<rect x="' + (W - 200) + '" y="36" width="12" height="2" fill="#2c5e8a"/><text x="' + (W - 180) + '" y="40" font-size="11" fill="currentColor">Cumulative Z</text>');
     }
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       var rowsParsed = parse(document.getElementById("src").value);
       // Every run starts from an empty display: an input that gives no result must not leave the previous table,
       // plot or exported result on screen (LIM-P46 F11).
@@ -250,6 +252,10 @@
       // Re-render from the current input first, so R checks exactly the table on screen.
       getState: function () { run(); return lastState; },
       current: function () { return lastState; } });
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src", "f-ris", "f-family", "f-alpha", "f-futility"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     document.getElementById("f-family").addEventListener("change", run);
     document.getElementById("f-alpha").addEventListener("input", run);
