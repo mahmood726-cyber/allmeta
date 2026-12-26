@@ -112,7 +112,8 @@ CARRIED = """
   global.MaStudies = {{ read: function () {{ return [
     {{ label: "A", est: -0.4, se: 0.2 }}, {{ label: "B", est: -0.1, se: 0.2 }}, {{ label: "C", est: -0.3, se: 0.2 }}
   ]; }} }};
-  global.AlmMaCore = {{ pool: function () {{ return {{ tau2: 0.147, I2: 44.8 }}; }} }};   // the REML re-pool
+  // the REML re-pool; mu is the pooled 0.8 below, so these ARE the studies behind that result
+  global.AlmMaCore = {{ pool: function () {{ return {{ mu: Math.log(0.8), tau2: 0.147, I2: 44.8 }}; }} }};
   global.MaPooled = {{ read: function () {{ return [ {pooled} ]; }} }};
   var B = require({bridge});
   console.log(JSON.stringify(B.buildState().results));
