@@ -272,6 +272,15 @@
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
         const parts = raw.split(/\s*,\s*/);
+        while (parts.length - 1 > nDomains && parts[parts.length - 1] === "") parts.pop();
+        const extra = parts.length - 1 - nDomains;
+        // A comma inside the label ("Smith, 2018, low, ...") moved every rating one domain to the right. Fields after
+        // the label that are no rating belong to it when the line has exactly that many fields too many.
+        if (extra > 0 && parts.slice(1, 1 + extra).every(c => c !== "" && normalizeRating(c) == null)) {
+          parts.splice(0, 1 + extra, parts.slice(0, 1 + extra).join(", "));
+        } else if (extra > 0) {
+          warnings.push("Line " + (i+1) + ": " + (nDomains + extra) + " ratings for " + nDomains + " domains; not shown: " + parts.slice(1 + nDomains).join(", "));
+        }
         const label = parts[0] || ("Study " + (rows.length + 1));
         const ratings = [];
         let bad = false;
