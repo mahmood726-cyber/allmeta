@@ -88,6 +88,9 @@
 
       var r = RM && RM.state && RM.state.results;
       if (r) {
+        // These describe ONE analysis. What the current result does not give is unknown, not the
+        // value of the result shown before it (its measure, I², tau², participants).
+        a.effectMeasure = ""; a.effectScale = ""; a.i2 = ""; a.tau2 = ""; a.totalParticipants = ""; a.predictionInterval = "";
         // Effect-measure label. resolveEffectMeasure only knows ratio measures
         // (OR/RR/HR), so for continuous/mean-difference results we must label it
         // ourselves — otherwise a negative MD prints as an impossible "RR -2.40".
