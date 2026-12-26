@@ -34,3 +34,16 @@ test('ordinary forms are unchanged', () => {
   assert.deepEqual(got('The odds ratio was 1.34 [95% CI, 1.10 to 1.63]. The relative risk was 0.88 (95% CI 0.79\u20130.98).').sort(), [['OR', 1.34, 1.1, 1.63], ['RR', 0.88, 0.79, 0.98]]);
   assert.deepEqual(got('aHR 0.70 (95% CI, 0.60-0.82); IRR 0.80 (95% CI 0.66 to 0.96)').sort(), [['HR', 0.7, 0.6, 0.82], ['IRR', 0.8, 0.66, 0.96]]);
 });
+
+test('capitals: OR between two words is the conjunction', () => {
+  assert.deepEqual(got('HAZARD RATIO FOR DEATH OR STROKE 0.80 (95% CI 0.70 TO 0.92)'.replace(' TO ', ' to ')), [['HR', 0.8, 0.7, 0.92]]);
+  assert.deepEqual(got('OR FOR DEATH 0.80 (95% CI 0.70 to 0.92)'), [['OR', 0.8, 0.7, 0.92]]);
+});
+test('a risk that increased to a value is a relative risk; every wording of a reduction in per cent is not', () => {
+  assert.deepEqual(got('the relative risk increased to 1.50 (95% CI 1.20 to 1.88)'), [['RR', 1.5, 1.2, 1.88]]);
+  assert.deepEqual(got('relative risk (RR) reduction 25% (95% CI 10 to 38)'), []);
+  assert.deepEqual(got('RR reduction 25% (95% CI 10 to 38)'), []);
+});
+test('a long connector that turns to another quantity gives no estimate', () => {
+  assert.deepEqual(got('The hazard ratio in the treated group could not be estimated, whereas the average change in score was 3.1 (95% CI 1.2 to 5.0)'), []);
+});

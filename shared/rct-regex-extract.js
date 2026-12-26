@@ -34,14 +34,14 @@
   // `name` is the spelled-out name (any case). `abbr` is matched in capitals only: in lower
   // case "or" is the conjunction and "hr" is hours, and a primary outcome such as "hazard ratio
   // for death or hospitalization ... 0.74" used to come out as an ODDS ratio.
-  // A "relative risk reduction of 15%" is not a relative risk of 15.
+  // In a sentence set in capitals "DEATH OR STROKE" is the conjunction too, so OR before another capital word is not read.
   var MEASURES = [
     { type: "SMD", ratio: false, name: "standardi[sz]ed\\s+mean\\s+difference", abbr: "SMD" },
     { type: "MD",  ratio: false, name: "mean\\s+difference|weighted\\s+mean\\s+difference", abbr: "MD|WMD" },
     { type: "IRR", ratio: true,  name: "incidence\\s+rate\\s+ratio", abbr: "IRR|aIRR" },
     { type: "HR",  ratio: true,  name: "hazards?\\s+ratio", abbr: "HR|aHR" },
-    { type: "OR",  ratio: true,  name: "odds\\s+ratio", abbr: "OR|aOR" },
-    { type: "RR",  ratio: true,  name: "(?:risk\\s+ratio|relative\\s+risk|rate\\s+ratio)(?!\\s+(?:reduction|increase))", abbr: "RR|aRR" },
+    { type: "OR",  ratio: true,  name: "odds\\s+ratio", abbr: "OR(?!\\s+(?!FOR|OF|WAS|IS|IN|WITH|AND|TO)[A-Z]{2,})|aOR" },
+    { type: "RR",  ratio: true,  name: "risk\\s+ratio|relative\\s+risk|rate\\s+ratio", abbr: "RR|aRR" },
     { type: "RD",  ratio: false, name: "risk\\s+difference|absolute\\s+risk\\s+(?:reduction|difference)", abbr: "ARR|RD" }
   ];
 
@@ -51,6 +51,12 @@
   // The connector is long enough for a composite outcome ("for cardiovascular death or
   // hospitalization for heart failure was"); extract() drops a match whose connector
   // names another measure.
+  // A "relative risk reduction of 15%", also "relative risk (RR) reduction" or "RR reduction", is not a relative risk
+  // of 15; "the relative risk increased to 1.5" is one.
+  var NOT_CHANGE = "(?!\\)?\\s*(?:\\([A-Za-z]{2,4}\\)\\s*)?(?:reductions?|increases?)\\b)";
+  // A connector over 40 characters that turns to another quantity ("..., whereas the average change was 3.1") is not
+  // followed by this measure's number.
+  var TURNS = /\b(?:whereas|while|but|although|however|mean|median|average|proportion|percentage|difference|change)\b/i;
   function buildRe(kw, flags) {
     return new RegExp(
       "(?:" + kw + ")" +                    // measure keyword (grouped so alternation binds)
@@ -67,8 +73,9 @@
   }
   var COMPILED = [];
   MEASURES.forEach(function (m) {
-    COMPILED.push({ m: m, named: true, re: buildRe(m.name, "gi") });
-    COMPILED.push({ m: m, named: false, re: buildRe("\\b(?:" + m.abbr + ")\\b", "g") });
+    var tail = m.ratio ? NOT_CHANGE : "";
+    COMPILED.push({ m: m, named: true, re: buildRe("(?:" + m.name + ")" + tail, "gi") });
+    COMPILED.push({ m: m, named: false, re: buildRe("\\b(?:" + m.abbr + ")\\b" + tail, "g") });
   });
   // Does the connector name a DIFFERENT measure ("the hazard ratio was similar and the odds ratio was 0.80")?
   MEASURES.forEach(function (m) {
@@ -97,7 +104,7 @@
       var re = c.re, m;
       re.lastIndex = 0;
       while ((m = re.exec(text)) !== null) {
-        if (c.m.otherName.test(m[1]) || c.m.otherAbbr.test(m[1])) { re.lastIndex = m.index + 1; continue; } // the nearer measure owns the number
+        if (c.m.otherName.test(m[1]) || c.m.otherAbbr.test(m[1]) || (c.m.ratio && m[1].length > 40 && TURNS.test(m[1]))) { re.lastIndex = m.index + 1; continue; } // the nearer measure owns the number
         var est = num(m[2]), level = parseInt(m[3], 10) / 100, lo = num(m[4]), hi = num(m[5]);
         if (est == null || lo == null || hi == null) continue;
         // ---- anti-fabrication guards ----
