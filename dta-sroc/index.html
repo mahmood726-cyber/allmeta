@@ -277,7 +277,7 @@
       d.x.forEach((xi, i) => p.push("<circle cx='" + x(d.y[i]) + "' cy='" + y(xi) + "' r='3' fill='#2c5e8a'/>") );
       p.push("<text x='" + (L + pw / 2) + "' y='" + (H - 8) + "' text-anchor='middle' font-size='10' fill='" + fg + "'>ln(DOR)</text>");
       p.push("<text x='12' y='" + (T + ph / 2) + "' transform='rotate(-90 12 " + (T + ph / 2) + ")' text-anchor='middle' font-size='10' fill='" + fg + "'>1/√ESS (larger studies at the top)</text>");
-      p.push("<text x='" + (W - R) + "' y='14' text-anchor='end' font-size='10' fill='" + fg + "'>Deeks p = " + d.p.toFixed(3) + "</text>");
+      p.push("<text x='" + (W - R) + "' y='14' text-anchor='end' font-size='10' fill='" + fg + "'>Deeks p " + (d.p < 0.001 ? "&lt; 0.001" : "= " + d.p.toFixed(3)) + "</text>");
       p.push("</svg>"); return p.join("");
     }
     const statsWrap = document.getElementById("stats-wrap");
@@ -642,7 +642,7 @@
         parts.push(statCard("Moses β (slope)", fmt(a.moses.B1, 3)));
       }
       if (a.rho != null) parts.push(statCard("Spearman ρ (threshold)", fmt(a.rho, 3) + (Math.abs(a.rho) > 0.6 ? " ⚠" : "")));
-      if (a.deeks) parts.push(statCard("Deeks' test p", fmt(a.deeks.p, 3) + (a.deeks.p < 0.10 ? " ⚠" : "")));
+      if (a.deeks) parts.push(statCard("Deeks' test p", (a.deeks.p < 0.001 ? "< 0.001" : fmt(a.deeks.p, 3)) + (a.deeks.p < 0.10 ? " ⚠" : "")));
       _lastBivar = b; _lastDeeks = a.deeks; _lastMetareg = a.metareg;
       let tables = "";
       if (b && b.hsroc) tables += hsrocHtml(b);
