@@ -191,7 +191,7 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
           : '<div class="card"><span class="k">Fit</span><span class="v">profile maximum likelihood over τ² (EM start)</span></div>') +
         '<div class="card"><span class="k">log-lik (ML)</span><span class="v">' + fmt(r.log_likelihood, 2) + '</span></div>';
 
-      if (sep && r.warning) document.getElementById("meta").innerHTML += '<div class="card" style="color:var(--warn);grid-column:1/-1">' + esc(r.warning) + '</div>';
+      if (r.warning) document.getElementById("meta").innerHTML += '<div class="card" style="color:var(--warn);grid-column:1/-1">' + esc(r.warning) + '</div>';
       var muHtml = "";
       for (var o in r.mu) {
         var m = r.mu[o];
