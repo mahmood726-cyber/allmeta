@@ -170,6 +170,9 @@
     }
     if (method === 'ML' || method === 'REML' || method === 'EB') {
       let t2 = Math.max(0, he()), conv = false;
+      // convergence is judged relative to tau^2, or to the typical sampling variance while tau^2 is smaller (capped
+      // at 1, so ordinary data stop as before): an absolute 1e-12 is too loose for effects in very small units
+      const unit = Math.min(1, sum(v) / k);
       for (let iter = 1; iter <= MAXITER; iter++) {
         const old = t2, w = v.map((vi) => 1 / (vi + t2)), s = pstats(yc, x, w, method === 'REML');
         let adj = method === 'ML' ? (s.yPPy - s.f.sw) / sum(w.map((q) => q * q))
@@ -180,11 +183,11 @@
         if (!Number.isFinite(adj)) throw Error('Fisher scoring algorithm did not converge (the tau^2 step is not finite: the weights are too extreme for double precision).');
         for (let h = 0; t2 + adj < 0; h++) { if (h > 2200) throw Error('Fisher scoring algorithm did not converge (step halving did not end).'); adj /= 2; }
         t2 += adj;
-        if (Math.abs(old - t2) <= THRESHOLD * Math.max(1, t2)) { conv = true; break; }
+        if (Math.abs(old - t2) <= THRESHOLD * Math.max(unit, t2)) { conv = true; break; }
       }
       if (!conv) throw Error('Fisher scoring algorithm did not converge.');
       let ll0reset = false;
-      if (method !== 'EB' && t2 > THRESHOLD) {
+      if (method !== 'EB' && t2 > THRESHOLD * unit) {
         const reml = method === 'REML';
         if (loglik(yc, x, v, 0, reml) - loglik(yc, x, v, t2, reml) > LL0TOL) { t2 = 0; ll0reset = true; }
       }
