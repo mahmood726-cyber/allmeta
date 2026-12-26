@@ -22,13 +22,13 @@ const id = process.argv[2]; const [file, N0] = T[id];
 // 26 Dec 2026: N=all mutates every candidate site; PAGE_TESTS=1 runs every unit test of the page (see PAGE_TESTS below).
 const N = process.env.N === 'all' ? Infinity : Number(process.env.N || N0);
 const PAGE_TESTS = {
-  'living-rob-pool': ['living-rob-pool-r-validation', 'b11-planted-gaps-rob', 'living-rob-pool-sensitivity', 'living-rob-pool-dates', 'living-rob-pool-labels-dates', 'living-rob-pool-parser'],
+  'living-rob-pool': ['living-rob-pool-r-validation', 'b11-planted-gaps-rob', 'living-rob-pool-sensitivity', 'living-rob-pool-dates', 'living-rob-pool-labels-dates', 'living-rob-pool-parser', 'b11-planted-gaps-new-features'],
   'cross-design': ['cross-design-r-validation', 'b11-planted-gaps-cross-design', 'cross-design-prior', 'pi-audit-round2'],
-  'everything-model': ['everything-model-r-validation', 'b11-planted-gaps-everything-model', 'everything-model-input-reading', 'everything-model-outcomevar', 'everything-model-precise-studies', 'everything-model-r-audit7', 'everything-model-tau2-scale'],
+  'everything-model': ['everything-model-r-validation', 'b11-planted-gaps-everything-model', 'everything-model-input-reading', 'everything-model-outcomevar', 'everything-model-precise-studies', 'everything-model-r-audit7', 'everything-model-tau2-scale', 'b11-planted-gaps-new-features'],
 };
 // Sample canonical lines on every platform; retain the original bytes for restoration.
 const src = readFileSync(file, 'utf8'); const lines = src.replace(/\r\n?/g, '\n').split('\n');
-const tests = [...(process.env.PAGE_TESTS ? PAGE_TESTS[id] : [`${id}-r-validation`]).map(t => `hub/shared/tests/unit/${t}.test.mjs`), ...(process.env.SUPP ? ['hub/shared/tests/unit/ci-limits-b10-b11.test.mjs'] : [])];
+const tests = [...(process.env.PAGE_TESTS ? PAGE_TESTS[id].filter(t => !(process.env.NO_NEW && t.startsWith('b11-planted'))) : [`${id}-r-validation`]).map(t => `hub/shared/tests/unit/${t}.test.mjs`), ...(process.env.SUPP ? ['hub/shared/tests/unit/ci-limits-b10-b11.test.mjs'] : [])];
 // Node may ignore a missing test path when another path exists. Check every
 // selected file, then require the exact test command to pass before any mutation.
 try { for (const test of tests) accessSync(test); }
