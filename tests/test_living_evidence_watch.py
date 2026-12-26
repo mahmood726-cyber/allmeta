@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -130,3 +131,38 @@ def test_openalex_query_asks_for_existing_fields(monkeypatch):
 def test_the_issue_step_is_not_behind_hashfiles_outside_the_workspace():
     text = (ROOT / ".github" / "workflows" / "living-evidence.yml").read_text(encoding="utf-8")
     assert "if: hashFiles('/tmp" not in text
+
+
+# One dead source must not silence the other: the script exits 1, and GitHub skips every later step after a
+# failure unless the step has its own condition, so the new trials were neither shown, committed nor reported.
+def _steps():
+    yaml = pytest.importorskip("yaml")
+    text = (ROOT / ".github" / "workflows" / "living-evidence.yml").read_text(encoding="utf-8")
+    return {s.get("name"): s for s in yaml.safe_load(text)["jobs"]["watch"]["steps"]}
+
+
+def test_after_a_failed_source_the_other_source_is_still_committed_and_reported():
+    steps = _steps()
+    assert "!cancelled()" in steps["Commit updated state if changed"].get("if", "")
+    cond = steps["Open issue if new signals"].get("if", "")
+    # not when the commit failed: the same items would be new again, and get an issue again, every day
+    assert "!cancelled()" in cond and "steps.commit.outcome == 'success'" in cond
+    assert steps["Commit updated state if changed"].get("id") == "commit"
+
+
+def test_the_summary_is_printed_and_the_step_still_fails_when_a_source_failed(tmp_path):
+    out = tmp_path / "watch-summary.md"
+    fake = tmp_path / "python"
+    fake.write_text(f"#!/bin/sh\necho 'failed: OpenAlex' > '{out}'\nexit 1\n", encoding="utf-8")
+    fake.chmod(0o755)
+    run = _steps()["Run living-evidence watch"]["run"].replace("/tmp/watch-summary.md", str(out))
+    r = subprocess.run(["bash", "-e", "-c", run], capture_output=True, text=True,
+                       env={"PATH": f"{tmp_path}:/usr/bin:/bin", "TOPIC": "t"})
+    assert r.returncode == 1 and "failed: OpenAlex" in r.stdout
+
+
+def test_titles_from_the_two_services_cannot_mention_people_or_add_lines(tmp_path):
+    item = {"id": "W1", "url": "https://openalex.org/W1", "title": "A trial\n\n# Heading @octocat"}
+    lew.write_summary(tmp_path / "o.md", [dict(item)], [dict(item)], "T")
+    text = (tmp_path / "o.md").read_text(encoding="utf-8")
+    assert "@octocat" not in text and "\n# Heading" not in text and text.count("A trial # Heading") == 2

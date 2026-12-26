@@ -148,6 +148,11 @@ def merge_source(prev: list[dict], curr: list[dict] | None) -> tuple[list[dict],
     return (diff_lists(prev, curr) if prev else []), curr + [p for p in prev if p.get("id") not in ids]
 
 
+def _plain(text: str, limit: int) -> str:
+    """A title from outside, for the issue text: one line, and no @name that would notify a person."""
+    return " ".join(str(text or "").split())[:limit].replace("@", "@\u200b")
+
+
 def write_summary(path: Path, new_trials: list[dict], new_pubs: list[dict], topic: str,
                   failed: list[str] | None = None) -> None:
     lines = [
@@ -165,13 +170,13 @@ def write_summary(path: Path, new_trials: list[dict], new_pubs: list[dict], topi
     if new_trials:
         lines.append("## New trials")
         for t in new_trials[:50]:
-            lines.append(f"- [{t['id']}]({t['url']}) — {t.get('status', '?')} — {t['title'][:120]}")
+            lines.append(f"- [{t['id']}]({t['url']}) — {t.get('status', '?')} — {_plain(t['title'], 120)}")
         lines.append("")
     if new_pubs:
         lines.append("## New publications")
         for p in new_pubs[:50]:
             doi = p.get("doi") or ""
-            lines.append(f"- {p.get('date', '')} — [{doi or p['id']}]({p['url']}) — {p['title'][:160]}")
+            lines.append(f"- {p.get('date', '')} — [{doi or p['id']}]({p['url']}) — {_plain(p['title'], 160)}")
         lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
 

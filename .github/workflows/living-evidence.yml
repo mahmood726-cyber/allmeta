@@ -35,13 +35,20 @@ jobs:
         id: watch
         env:
           TOPIC: ${{ github.event.inputs.topic || 'finerenone-cardiorenal' }}
+        # The script exits 1 when a source could not be read. Print the summary first (it names the
+        # source), then fail, so the run is red.
         run: |
+          code=0
           python scripts/living_evidence_watch.py --topic "$TOPIC" \
             --state-dir evidenceos/state \
-            --out-summary /tmp/watch-summary.md
-          cat /tmp/watch-summary.md
+            --out-summary /tmp/watch-summary.md || code=$?
+          if [ -f /tmp/watch-summary.md ]; then cat /tmp/watch-summary.md; fi
+          exit "$code"
 
+      # The next two steps also run when one source failed: news from the other one is still kept and reported.
       - name: Commit updated state if changed
+        id: commit
+        if: ${{ !cancelled() }}
         run: |
           if [[ -n "$(git status --porcelain evidenceos/state)" ]]; then
             git config user.name "github-actions[bot]"
@@ -56,9 +63,11 @@ jobs:
       - name: Open issue if new signals
         # No hashFiles() condition: it only sees files inside the workspace, so for /tmp it was
         # always empty and this step never ran.
+        # Not when the commit failed: the same items would be new again, with another issue, every day.
+        if: ${{ !cancelled() && steps.commit.outcome == 'success' }}
         run: |
           # Only open an issue when the summary reports >0 new items.
-          if grep -qE '^new\s*:\s*[1-9]' /tmp/watch-summary.md; then
+          if grep -sqE '^new\s*:\s*[1-9]' /tmp/watch-summary.md; then
             TITLE="Living-evidence: new ${TOPIC:-evidence} signal — $(date -u +%Y-%m-%d)"
             BODY=$(cat /tmp/watch-summary.md)
             # The two labels do not exist in the repository; gh issue create fails on an unknown label.
