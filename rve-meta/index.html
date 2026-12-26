@@ -489,7 +489,14 @@
       }
       var kappa = E.kappaXtWX(fitRows, fit.weights);
       var coefNames = E.coefficientNames(names, fit.p, centred);
-      var lowDf = summary.map(function (s, j) { return s.df < 4 ? coefNames[j] + " (df " + fmt(s.df, 2) + ")" : null; }).filter(Boolean);
+      // A Satterthwaite df of exactly 4 can come out as 3.9999999999999987 (it depends on the order of the cluster labels):
+      // that is not below 4. A df just below 4 keeps enough decimals not to be shown as "4.00".
+      var lowDf = summary.map(function (s, j) {
+        if (!(s.df < 4 - 1e-8)) return null;
+        var shown = fmt(s.df, 2);
+        for (var d = 3; d <= 8 && Number(shown) === 4; d++) shown = s.df.toFixed(d);
+        return coefNames[j] + " (df " + shown + ")";
+      }).filter(Boolean);
       if (lowDf.length) warnings.push("df < 4 for " + lowDf.join(", ") + ": inference may be unreliable (Tipton 2015).");
       // A coefficient that one cluster alone determines (e.g. a predictor that is non-zero in one study only).
       var levOne = (fit.leverage_one || []).map(function (l) {
