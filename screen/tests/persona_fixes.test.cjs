@@ -104,6 +104,17 @@ test('S05 Unicode whole words drive both score and highlighting',()=>{
   assert.match(a.ui.highlight('rat < кот'),/<mark class="hl-exc">rat<\/mark> &lt; <mark/);
 });
 
+test('S05 terms in scripts written without spaces still score and highlight',()=>{
+  const a=app(), title={'糖尿病':'二甲双胍治疗2型糖尿病的随机对照试验','ワクチン':'新型コロナワクチン接種の効果','เบาหวาน':'ผู้ป่วยเบาหวานชนิดที่2','metformin':'使用metformin治疗的患者'};
+  for(const [term,text] of Object.entries(title)){
+    set(a,[],{incTerms:[term]});
+    assert.equal(a.api.score(record('nospace',{title:text})),3,term);
+    assert.ok(a.ui.highlight(text).includes('<mark class="hl-inc">'+term+'</mark>'),term);
+  }
+  set(a,[],{excTerms:['rat']});
+  assert.doesNotMatch(a.ui.highlight('hazard ratio'),/<mark/);
+});
+
 test('S07 project and bundle counts and agreement match the displayed stage',async()=>{
   const a=app(),r=(id,ta,ft,retrieval='retrieved')=>record(id,{
     r1:{d:ta},r2:{d:ta},fullText:{r1:{d:ft},r2:{d:ft},retrieval}});

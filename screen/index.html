@@ -507,12 +507,19 @@
       if (!s) return [];
       return String(s).split(/;| and |&/).map(function (a) { return a.trim(); }).filter(Boolean);
     }
-    function termRegex(pattern) {
-      return new RegExp("(?<![\\p{L}\\p{N}\\p{M}_])(?:" + pattern + ")(?![\\p{L}\\p{N}\\p{M}_])", "giu");
+    // Whole-word match. Chinese, Japanese, Thai, Lao, Khmer and Burmese are written without spaces between words,
+    // so there is no word boundary to check beside a letter of those scripts, whether it is in the term or next to it.
+    var NO_SPACE_SCRIPT = "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u30fc\\p{Script=Thai}\\p{Script=Lao}\\p{Script=Khmer}\\p{Script=Myanmar}]";
+    var NO_SPACE_START = new RegExp("^" + NO_SPACE_SCRIPT, "u"), NO_SPACE_END = new RegExp(NO_SPACE_SCRIPT + "$", "u");
+    function termRegex(terms) {
+      return new RegExp(terms.map(function (t) {
+        return (NO_SPACE_START.test(t) ? "" : "(?<!(?!" + NO_SPACE_SCRIPT + ")[\\p{L}\\p{N}\\p{M}_])") + "(?:" + escapeRe(t) + ")" +
+          (NO_SPACE_END.test(t) ? "" : "(?!(?!" + NO_SPACE_SCRIPT + ")[\\p{L}\\p{N}\\p{M}_])");
+      }).join("|"), "giu");
     }
     function countOcc(hay, needle) {
       if (!needle) return 0;
-      return (hay.match(termRegex(escapeRe(needle))) || []).length;
+      return (hay.match(termRegex([needle])) || []).length;
     }
 
     // ---- dedup math (from citation-dedup) ----
@@ -825,9 +832,8 @@
       S.excTerms.forEach(function (t) { if (t.length > 1) terms.push({ t: t, c: "exc" }); });
       if (!terms.length) return esc;
       terms.sort(function (a, b) { return b.t.length - a.t.length; });
-      var pat = terms.map(function (o) { return escapeRe(o.t); }).join("|");
       var re;
-      try { re = termRegex(pat); } catch (e) { return esc; }
+      try { re = termRegex(terms.map(function (o) { return o.t; })); } catch (e) { return esc; }
       var raw=String(text || ""), out="", last=0;
       raw.replace(re, function(m,offset){
         var hit=terms.find(function(o){return o.t.toLowerCase()===m.toLowerCase();});

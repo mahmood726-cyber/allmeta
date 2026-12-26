@@ -49,8 +49,8 @@ def test_s09_title_normalisation_preserves_unicode():
 def test_s05_score_and_highlight_share_unicode_boundaries():
     assert "function termRegex" in HTML
     assert r"\p{L}" in section("function termRegex", "// ---- dedup")
-    assert "termRegex(escapeRe(needle))" in HTML
-    assert "re = termRegex(pat)" in HTML
+    assert "termRegex([needle])" in HTML
+    assert "re = termRegex(terms.map(" in HTML
 
 
 def test_s07_exports_use_the_progress_population_and_label_stage():
