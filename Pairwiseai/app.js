@@ -20327,20 +20327,30 @@ function metaRegressionR2(yi, vi, moderator) {
   const c0 = sumW0 - w0.reduce((a, b) => a + b * b, 0) / sumW0;
   const tau2_0 = Math.max(0, (Q0 - (k - 1)) / c0);
 
-  // Meta-regression with moderator
+  // Meta-regression with moderator (DerSimonian-Laird, as metafor rma(yi, vi, mods = ~ x, method = "DL")).
+  // The moderator is centred at its inverse-variance WEIGHTED mean, and y at its weighted mean: only then is
+  // sum w xc (y - ybar) / sum w xc^2 the least-squares slope of the model WITH an intercept. (Centring at the
+  // unweighted mean with y uncentred fitted y = b (x - mean(x)) through the origin.)
   const x = moderator;
-  const xMean = x.reduce((a, b) => a + b, 0) / k;
+  const xMean = x.reduce((s, xx, i) => s + w0[i] * xx, 0) / sumW0;
   const xCentered = x.map(xx => xx - xMean);
 
-  // Weighted least squares
+  // Fixed-effect weighted least squares: residual Q and the DL trace tr(P)
   const sumWX2 = xCentered.reduce((s, xx, i) => s + w0[i] * xx * xx, 0);
-  const sumWXY = xCentered.reduce((s, xx, i) => s + w0[i] * xx * yi[i], 0);
-  const beta1 = sumWXY / sumWX2;
-  const beta0 = theta0 - beta1 * xMean;
+  const sumWXY = xCentered.reduce((s, xx, i) => s + w0[i] * xx * (yi[i] - theta0), 0);
+  const slopeFE = sumWXY / sumWX2;
+  const Q1 = yi.reduce((s, y, i) => s + w0[i] * Math.pow((y - theta0) - slopeFE * xCentered[i], 2), 0);
+  const c1 = c0 - xCentered.reduce((s, xx, i) => s + w0[i] * w0[i] * xx * xx, 0) / sumWX2;
+  const tau2_1 = Math.max(0, (Q1 - (k - 2)) / c1);
 
-  const predicted = x.map(xx => beta0 + beta1 * xx);
-  const Q1 = yi.reduce((s, y, i) => s + w0[i] * Math.pow(y - predicted[i], 2), 0);
-  const tau2_1 = Math.max(0, (Q1 - (k - 2)) / c0);
+  // Mixed-effects coefficients at the residual tau2, on the user's scale of x (intercept = effect at x = 0)
+  const w1 = vi.map(v => 1 / (v + tau2_1));
+  const sumW1 = w1.reduce((a, b) => a + b, 0);
+  const xBar1 = x.reduce((s, xx, i) => s + w1[i] * xx, 0) / sumW1;
+  const yBar1 = yi.reduce((s, y, i) => s + w1[i] * y, 0) / sumW1;
+  const beta1 = x.reduce((s, xx, i) => s + w1[i] * (xx - xBar1) * (yi[i] - yBar1), 0) /
+    x.reduce((s, xx, i) => s + w1[i] * (xx - xBar1) * (xx - xBar1), 0);
+  const beta0 = yBar1 - beta1 * xBar1;
 
   // R-squared (proportion of between-study variance explained)
   const R2 = tau2_0 > 0 ? Math.max(0, 1 - tau2_1 / tau2_0) : 0;
