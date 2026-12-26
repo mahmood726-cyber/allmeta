@@ -36,3 +36,15 @@ test('proportion-ma GLMM panel says the pooled proportion is a median when studi
   await expect(note).toContainText('median');
   await expect(note).toContainText('as R');
 });
+
+test('dta-glmm: with no spread in specificity only the sensitivity is called a median', async ({ page }) => {
+  await page.goto('/dta-glmm/index.html');
+  await expect(page.locator('#tbl-main')).toBeVisible();
+  await page.locator('#f-data').fill(['s1,45,5,10,90', 's2,30,20,10,90', 's3,48,2,10,90', 's4,20,30,10,90', 's5,40,10,10,90', 's6,49,1,10,90'].join('\n'));
+  await page.locator('#btn-run').click();
+  await expect.poll(() => page.evaluate(() => window.__almDtaGlmm.fit.k)).toBe(6);
+  const b = await page.evaluate(() => window.__almDtaGlmm.fit.between);
+  expect(b.varSens).toBeGreaterThan(0.1); expect(b.varSpec).toBeLessThan(1e-10);
+  await expect(page.locator('#median-note')).toContainText('the summary sensitivity is the median across studies, not the mean');
+  await expect(page.locator('#median-note')).not.toContainText('median sensitivity and specificity');
+});
