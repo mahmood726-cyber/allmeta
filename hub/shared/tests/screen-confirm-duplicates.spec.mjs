@@ -180,3 +180,15 @@ test("a colleague's file that also decides on a copy set aside here can still be
   expect(await merge(['a', 'b', 'c'], 'include')).toEqual({ filled: 2, copies: 1, differ: 0, r2 });
   expect(await merge(['b', 'a', 'c'], 'exclude')).toEqual({ filled: 2, copies: 1, differ: 1, r2 });
 });
+
+test('two copies with different DOIs, each paired with a third that has none, carry a warning', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => window.__almScreenpro.setState({ records: [{ id: 'a', title: 'Aspirin after stroke' },
+    { id: 'b', title: 'Aspirin after stroke', doi: '10.1/journal' }, { id: 'c', title: 'Aspirin after stroke', doi: '10.1/conference' },
+    { id: 'x', title: 'Renal denervation outcomes', doi: '10.1/x' }, { id: 'y', title: 'Renal denervation outcomes' }] }));
+  await page.locator('#dup-summary').click();
+  await expect(group(page, 'similar').locator('.dup-pair', { hasText: 'Aspirin' }).filter({ hasText: 'other possible copies of this paper have different DOIs' })).toHaveCount(2);
+  await group(page, 'similar').getByRole('button', { name: 'Select the 1 without a warning' }).click();
+  await group(page, 'similar').locator('[data-dup-bulk="confirm"]').click();
+  expect((await state(page)).records.filter((r) => r.dup).map((r) => r.id)).toEqual(['y']);
+});

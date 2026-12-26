@@ -1159,7 +1159,7 @@
     }
 
     // ---- duplicate review: the page lists pairs, the reviewer decides ----
-    var DUP_STEP = 25, dupTicked = new Set(), dupShown = { exact: DUP_STEP, similar: DUP_STEP, done: DUP_STEP };
+    var DUP_STEP = 25, dupTicked = new Set(), dupShown = { exact: DUP_STEP, similar: DUP_STEP, done: DUP_STEP }, dupSetDiff = null;   // dupSetDiff: set by renderDuplicates for the rows on show
     function recordMap() { return new Map(S.records.map(function (r) { return [r.id, r]; })); }
     // Keep the copy that somebody has already screened; otherwise the one imported first.
     function defaultSetAside(p, byId) {
@@ -1240,14 +1240,16 @@
     function dupAgainst(p, byId) {
       var a = byId.get(p.a), b = byId.get(p.b), list = D.differences(a, b), da = a.dup ? "" : visibleDecision(a), db = b.dup ? "" : visibleDecision(b);
       if (da && db && da !== db) list.unshift("the decisions so far differ (" + da + ", " + db + ")");
-      return p.exact && p.score === 0 ? ["the titles are not alike"].concat(list) : list;
+      if (p.exact && p.score === 0) list.unshift("the titles are not alike");
+      // Named only when the pair itself does not already show the difference.
+      return list.concat(dupSetDiff(p.a).filter(function (t) { return list.indexOf("the " + t.split("different ")[1] + " differ") < 0; }));
     }
     function renderDuplicates() {
       var panel = $("dup-panel"), pairs = dupsToCheck(), done = S.dupDecisions;
       panel.hidden = !pairs.length && !done.length;
       $("dup-summary").textContent = pairs.length ? "Possible duplicates to check: " + dupCountText(pairs) : "Possible duplicates: all checked";
       if (panel.hidden || !panel.open) return;   // closed: no rows are built, so screening stays fast
-      var byId = recordMap();
+      var byId = recordMap(); dupSetDiff = D.setDifferences(S.records, pairs, S.dupDecisions);
       $("dup-groups").innerHTML = dupGroupHtml("exact", "Same DOI or PubMed ID", pairs.filter(function (p) { return p.exact; }), byId) +
         dupGroupHtml("similar", "Similar titles", pairs.filter(function (p) { return !p.exact; }), byId);
       $("dup-done").hidden = !done.length;

@@ -36,6 +36,23 @@
     return out;
   }
 
+  // The same facts across a whole set of linked copies: a pair with nothing against it can still join two
+  // records with different DOIs through a third that has none. Returns a function from record ID to warnings.
+  function setDifferences(records, pairs, decisions) {
+    var uf = confirmedGroups(decisions), sets = new Map();
+    pairs.forEach(function (p) { uf.join(p.a, p.b); });
+    records.forEach(function (r) {
+      if (r.dupManual) return;
+      var g = uf.find(r.id), s = sets.get(g);
+      if (!s) sets.set(g, s = { DOIs: new Set(), 'PubMed IDs': new Set(), years: new Set() });
+      if (doi(r)) s.DOIs.add(doi(r)); if (pmid(r)) s['PubMed IDs'].add(pmid(r)); if (r.year) s.years.add(String(r.year));
+    });
+    return function (id) {
+      var s = sets.get(uf.find(id)) || {};
+      return Object.keys(s).filter(function (k) { return s[k].size > 1; }).map(function (k) { return 'other possible copies of this paper have different ' + k; });
+    };
+  }
+
   function confirmedGroups(decisions) {
     var uf = unionFind();
     (decisions || []).forEach(function (d) { if (d.verdict === 'duplicate') uf.join(d.a, d.b); });
@@ -122,6 +139,6 @@
     });
     return out;
   }
-  return { key: key, doi: doi, pmid: pmid, screened: screened, differences: differences, apply: apply, pending: pending, confirm: confirm,
+  return { key: key, doi: doi, pmid: pmid, screened: screened, differences: differences, setDifferences: setDifferences, apply: apply, pending: pending, confirm: confirm,
     reject: reject, validate: validate, notes: notes };
 });
