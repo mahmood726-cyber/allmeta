@@ -1,3 +1,4 @@
 # Independent PNG/TIFF decoding and PDF image/placement inspection for export tests.
 Pillow==12.2.0
 PyMuPDF==1.27.2.3
+pandas==2.3.3
