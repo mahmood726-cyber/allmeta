@@ -408,9 +408,13 @@
   // Information for the stated power, searched from the fixed-design value upward (as gsDesign does). When the
   // interim looks spend next to nothing the answer IS the fixed-design value, the search starts on its own answer and
   // rounding decides the sign there: a start already within tol of the target power is the answer, not an error.
+  // No sequential design has more power than the fixed design at the same information, so a larger excess at the start is
+  // grid error (3e-6 for looks at 8% and 8.1% at r = 18): design() then starts again on a finer grid.
+  var FINER = { finerGrid: true };
   function sizeRoot(f, lower, tol) {
     var f0 = f(lower);
     if (f0 >= 0 && f0 < tol) return lower;
+    if (f0 >= tol) throw FINER;
     return uniroot(f, lower, 10 * lower, tol);
   }
   function gsI(I, theta, beta, trueneg, falsepos, tol, r) {
@@ -457,6 +461,15 @@
    */
   function design(opts) {
     opts = opts || {};
+    for (var r = opts.r || 18; ; r = Math.min(2 * r, R_CLOSE_MAX)) {
+      try { return designAt(Object.assign({}, opts, { r: r })); }
+      catch (e) {
+        if (e !== FINER) throw e;
+        if (r >= R_CLOSE_MAX) throw new Error("f() values at end points not of opposite sign");
+      }
+    }
+  }
+  function designAt(opts) {
     var testType = opts.testType || 1, alpha = opts.alpha != null ? opts.alpha : 0.025;
     var beta = opts.beta != null ? opts.beta : 0.1, tol = opts.tol != null ? opts.tol : 1e-6, r = opts.r || 18;
     var nfix = opts.nFix || 1, timing = opts.timing;
