@@ -145,6 +145,10 @@
   }
 
   function fail(msg) { var e = new Error(msg); e.userMessage = msg; throw e; }
+  // The key of one level of a term. A term on one column is keyed by the label itself (a known matrix is matched
+  // on it). A combination of columns is keyed by the JSON text of its labels, which no choice of labels can make
+  // equal for two different combinations (pasting them with a separator can: "a" + "b|x" and "a|b" + "x").
+  function levelKey(vals) { return vals.length === 1 ? vals[0] : JSON.stringify(vals); }
   function pfUpper(f, d1, d2) { return f <= 0 ? 1 : betai(d2 / 2, d1 / 2, d2 / (d2 + d1 * f)); }
 
   /* "a/b" -> terms a and a/b (columns a, and a with b); "a:b" -> one term on both columns. */
@@ -443,13 +447,14 @@
     validateKnownNames(input.R, terms);
     var groups = terms.map(function (t) {
       t.cols.forEach(function (c) { if (!input.columns || !input.columns[c]) fail('Random-effects term "' + t.name + '": there is no column "' + c + '".'); if (input.columns[c].length !== n) fail('Column "' + c + '" has ' + input.columns[c].length + " values for " + n + " rows."); });
-      var map = Object.create(null), index = new Int32Array(n), labels = [];
+      var map = Object.create(null), index = new Int32Array(n), labels = [], shown = [];
       for (var r = 0; r < n; r++) {
-        var key = t.cols.map(function (c) { var val = input.columns[c][r]; if (val == null || String(val) === "") fail('Row ' + (r + 1) + ': column "' + c + '" is empty.'); return String(val); }).join("\u0000");
-        if (map[key] == null) { map[key] = labels.length; labels.push(key); }
+        var vals = t.cols.map(function (c) { var val = input.columns[c][r]; if (val == null || String(val) === "") fail('Row ' + (r + 1) + ': column "' + c + '" is empty.'); return String(val); });
+        var key = levelKey(vals);
+        if (map[key] == null) { map[key] = labels.length; labels.push(key); shown.push(vals.join(" : ")); }
         index[r] = map[key];
       }
-      var grp = { name: t.name, cols: t.cols, index: index, levels: labels.length, labels: labels.map(function (k) { return k.split("\u0000").join(" : "); }) };
+      var grp = { name: t.name, cols: t.cols, index: index, levels: labels.length, labels: shown };
       if (input.R && input.R[t.name] != null) grp.K = knownMatrix(t.name, input.R[t.name], labels, t.cols.length);
       return grp;
     });
@@ -600,7 +605,7 @@
     var groups = terms.map(function (t) {
       var map = Object.create(null), index = new Int32Array(n), labels = [];
       for (var r = 0; r < n; r++) {
-        var key = t.cols.map(function (cl) { return String(input.columns[cl][r]); }).join("\u0000");
+        var key = levelKey(t.cols.map(function (cl) { return String(input.columns[cl][r]); }));
         if (map[key] == null) { map[key] = labels.length; labels.push(key); }
         index[r] = map[key];
       }
