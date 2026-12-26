@@ -19,6 +19,8 @@ pytest tests/ -q
 
 R-parity test (`tests/test_against_metafor.py`) validates slope and τ² against metafor `rma(mods=~x)`.
 
+**Interval for R².** The share of heterogeneity explained by the moderator is shown with a 95% interval (`shared/r2-interval.js`), computed without resampling. It needs 4 studies. Comparison with the bootstrap recommended for metafor: `validation/metareg-r2-interval/RESULTS.md`.
+
 ## Multimodel inference
 
 A **Multimodel inference** panel (`multimodel.js`, `multimodel-panel.js`) fits a meta-regression for every subset of up to 10 numeric moderators (ML, or REML with a warning), ranks the models by AICc, AIC or BIC and reports Akaike weights, the sum of weights of each moderator, and model-averaged coefficients (full and conditional average, revised or Buckland standard error) with R code and a CSV of all models. It reproduces `MuMIn::dredge()`, `sw()` and `model.avg()` on a metafor `rma()` fit and glmulti's `coef()`. The R check is described in `validate/README-multimodel.md`; `hub/shared/tests/unit/metareg-multimodel-r.test.mjs` and `hub/shared/tests/meta-regression-multimodel.spec.mjs` run it.
