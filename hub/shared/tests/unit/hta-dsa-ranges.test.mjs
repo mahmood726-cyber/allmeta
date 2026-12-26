@@ -68,6 +68,15 @@ test('ranges follow every parameterisation the PSA samples', () => {
   near(g.low, 90); near(g.high, 110);
 });
 
+test('a beta that cannot exist falls back to the typed range (it gave 0 at both ends)', () => {
+  const { DSAEngine } = load();
+  const d = new DSAEngine();
+  for (const dist of [{ type: 'beta', mean: 0.5, se: 0.6 }, { type: 'beta', alpha: 0, beta: 3 }]) {
+    const g = d.getDistributionRange(dist, 0.5, 0.1);
+    near(g.low, 0.45); near(g.high, 0.55);
+  }
+});
+
 test('a dominant or dominated end is not reported as an ICER of 0', () => {
   const { DSAEngine } = load();
   const project = demo();

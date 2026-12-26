@@ -18,4 +18,8 @@ test('HTA: Run DSA fills the tornado table, and names dominance instead of an IC
   await expect(rows.first()).toContainText('dominant');
   await expect(page.locator('#dsa-results-body')).not.toContainText(/\b0\.00\b/);
   await expect(page.locator('#dsa-note')).toContainText('no ICER');
+  await expect(page.locator('#dsa-note')).toContainText('its limits if uniform');
+  await page.evaluate(() => window.app.loadDemoModel());   // the note goes with the table it describes
+  await expect(rows).toHaveCount(0);
+  await expect(page.locator('#dsa-note')).toHaveText('');
 });

@@ -1378,7 +1378,13 @@ class DSAEngine {
     getDistributionRange(dist, baseValue, percentageRange = 0.2) {
         const z = 1.959963984540054;   // qnorm(0.975)
         let low, high;
-        switch (dist.type?.toLowerCase()) {
+        const type = dist.type?.toLowerCase();
+        // A beta that cannot exist (se too large for the mean, or a shape of 0 or less) has no percentiles. The PSA
+        // refuses it; its quantile function would return 0 at both ends here.
+        const mean = dist.mean ?? baseValue, se = dist.se ?? dist.sd ?? mean * 0.1;
+        const noBeta = type === 'beta' && !(dist.alpha !== undefined && dist.beta !== undefined
+            ? dist.alpha > 0 && dist.beta > 0 : se > 0 && se * se < mean * (1 - mean));
+        switch (noBeta ? 'none' : type) {
             case 'beta':
             case 'gamma':
             case 'normal':

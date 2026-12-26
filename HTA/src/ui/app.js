@@ -125,7 +125,7 @@ class HTAApp {
             'psa-mean-icer', 'psa-ci-lower', 'psa-ci-upper', 'psa-prob-ce', 'evpi-per-patient', 'evpi-population-value', 'evpi-prob-wrong', 'evpi-optimal']) {
             const node = document.getElementById(id); if (node) node.textContent = '-';
         }
-        for (const id of ['r-check-output', 'r-check-status', 'model-runtime-warnings', 'dsa-results-body', 'result-frontier',
+        for (const id of ['r-check-output', 'r-check-status', 'model-runtime-warnings', 'dsa-results-body', 'dsa-note', 'result-frontier',
             'result-icer-quadrant', 'psa-icer-quadrant']) {
             const node = document.getElementById(id); if (node) node.textContent = '';
         }
@@ -1236,8 +1236,8 @@ class HTAApp {
         if (note) {
             const pct = Math.round((r.percentageRange ?? 0.2) * 1000) / 10;
             const none = r.baselineNoIcer || r.parameters.some(p => p.lowNoIcer || p.highNoIcer);
-            note.textContent = `Low and high are the 2.5th and 97.5th percentiles of the parameter's distribution, or the base value ` +
-                `±${pct}% where it has none.` + (none ? ' Where the strategy is dominant or dominated there is no ICER: the reason is shown ' +
+            note.textContent = `Low and high are the 2.5th and 97.5th percentiles of the parameter's distribution (its limits if uniform), or the base value ` +
+                `±${pct}% where it has none or not a valid one.` + (none ? ' Where the strategy is dominant or dominated there is no ICER: the reason is shown ' +
                 'instead, there is no bar, and Net Monetary Benefit is the better metric for this model.' : '');
         }
 
