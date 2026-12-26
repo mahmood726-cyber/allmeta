@@ -244,7 +244,9 @@
       const f = this.pdf(x);
       let nx = x - F / f;
       if (!(nx > lo && nx < hi)) nx = 0.5 * (lo + hi);
-      if (Math.abs(nx - x) <= 1e-14 * Math.max(1, Math.abs(x)) || hi - lo <= 1e-15 * Math.max(1, Math.abs(x))) { x = nx; break; }
+      // stopping rule relative to the mixture's own scale (sc), never to 1: an absolute floor made quantiles
+      // wrong for outcomes measured in very small units
+      if (Math.abs(nx - x) <= 1e-14 * Math.max(sc, Math.abs(x)) || hi - lo <= 1e-15 * Math.max(sc, Math.abs(x))) { x = nx; break; }
       x = nx;
     }
     return x;
@@ -254,7 +256,10 @@
   function goldenMax(f, a, b) {
     const gr = (Math.sqrt(5) - 1) / 2;
     let c = b - gr * (b - a), d = a + gr * (b - a), fc = f(c), fd = f(d);
-    for (let it = 0; it < 300 && (b - a) > 1e-14 * Math.max(1, Math.abs(a) + Math.abs(b)); it++) {
+    // stop relative to the starting bracket (and to rounding), never to an absolute width: the result must not
+    // depend on the unit of x
+    const w0 = b - a;
+    for (let it = 0; it < 300 && (b - a) > Math.max(1e-12 * w0, 2.3e-16 * (Math.abs(a) + Math.abs(b))); it++) {
       if (fc > fd) { b = d; d = c; fd = fc; c = b - gr * (b - a); fc = f(c); }
       else { a = c; c = d; fc = fd; d = a + gr * (b - a); fd = f(d); }
     }
@@ -304,7 +309,7 @@
     const cross = (i, c) => {             // pdf - c changes sign between xs[i] and xs[i+1]
       let a = xs[i], b = xs[i + 1];
       const up = pd[i] < c;
-      for (let it = 0; it < 80 && b - a > 1e-15 * Math.max(1, Math.abs(a)); it++) {
+      for (let it = 0; it < 80 && b - a > 2.3e-16 * (Math.abs(a) + Math.abs(b)); it++) {
         const m = 0.5 * (a + b);
         if ((pdf(m) < c) === up) a = m; else b = m;
       }
@@ -399,6 +404,8 @@
       se.push(num(s.se, lab + ' SE', true));
     });
     const k = y.length, v = se.map(s => s * s);
+    // the tau grid runs from e^-40 to e^80 times the RMS standard error and tau is squared
+    v.forEach((x, i) => { if (!(x > 0) || !Number.isFinite(x * Math.exp(2 * U_HI))) throw new Error('Study ' + (i + 1) + ' SE = ' + se[i] + ': outside the supported numerical range (about 1e-160 to 1e+100). Rescale the outcome (for example to other units) and run again.'); });
     const level = opts.level == null ? 0.95 : num(opts.level, 'Credible level', true);
     if (!(level > 0 && level < 1)) throw new Error('Credible level = ' + level + ': must be between 0 and 1.');
     const mp = opts.muPrior || { type: 'flat' };
@@ -572,9 +579,12 @@
     if (pred.mean === null) pred.notes.mean = why('The mean of the posterior predictive distribution', 2) + ' Use the median.';
     if (pred.sd === null) pred.notes.sd = why('The SD of the posterior predictive distribution', 3);
     for (const o of [tau, mu, pred]) for (const key of ['mean', 'sd']) if (o.notes[key]) warnings.push(o.notes[key]);
+    // f = v / (v + tau^2) written as 1 / (1 + tau^2 / v): tau^2 times y or v overflowed for outcomes of order
+    // 1e76 and above (the tau grid runs to e^80 standard errors) and the fit stopped with a TypeError
+    const shrinkF = (n, i) => 1 / (1 + n.t * n.t / v[i]);
     const shrink = y.map((yi, i) => summarise(
-      n => (yi * n.t * n.t + n.c.m * v[i]) / (v[i] + n.t * n.t),
-      n => { const f = v[i] / (v[i] + n.t * n.t); return v[i] * n.t * n.t / (v[i] + n.t * n.t) + f * f * n.c.s2; },
+      n => { const f = shrinkF(n, i); return yi + (n.c.m - yi) * f; },
+      n => { const r = n.t * n.t / v[i], f = shrinkF(n, i); return v[i] * (Number.isFinite(r) ? r / (1 + r) : 1) + f * f * n.c.s2; },
       true, true, opts.shrinkFull !== false, 'the effect of study ' + (i + 1)));
 
     // ---- Bayes factors H0:H1 and marginal likelihood (need proper priors)
