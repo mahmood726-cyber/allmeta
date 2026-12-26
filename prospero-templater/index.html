@@ -241,13 +241,15 @@
     }
 
     function copyToClipboard(text) {
-      if (navigator.clipboard) navigator.clipboard.writeText(text);
-      else {
-        var ta = document.createElement("textarea");
+      function byHand() {
+        var ta = document.createElement("textarea"), ok = false;
         ta.value = text; document.body.appendChild(ta); ta.select();
-        try { document.execCommand("copy"); } catch (_) {}
+        try { ok = document.execCommand("copy"); } catch (_) {}
         document.body.removeChild(ta);
+        return ok;
       }
+      if (!navigator.clipboard) return Promise.resolve(byHand());
+      return navigator.clipboard.writeText(text).then(function () { return true; }, byHand);
     }
 
     function downloadFile(text, filename) {
@@ -261,9 +263,11 @@
 
     document.getElementById("btn-update").addEventListener("click", buildPreview);
     document.getElementById("btn-md").addEventListener("click", function () {
-      copyToClipboard(buildMarkdown());
-      var btn = document.getElementById("btn-md"); var orig = btn.textContent;
-      btn.textContent = "Copied!"; setTimeout(function () { btn.textContent = orig; }, 1500);
+      var btn = document.getElementById("btn-md");
+      copyToClipboard(buildMarkdown()).then(function (ok) {
+        btn.textContent = ok ? "Copied!" : "Copy failed: use Download .md";
+        setTimeout(function () { btn.textContent = "Copy as Markdown"; }, ok ? 1500 : 4000);
+      });
     });
     document.getElementById("btn-download-md").addEventListener("click", function () {
       var title = (document.getElementById("f1").value || "prospero-draft")
