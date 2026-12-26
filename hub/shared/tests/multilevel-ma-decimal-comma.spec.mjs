@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => { await page.goto('/multilevel-ma/index.html
 for (const sep of [', ', ','])
   test(`decimal commas with "${sep}" between fields are refused by line, and no result is left on screen`, async ({ page }) => {
     await fit(page, text(sep));
-    await expect(page.locator('#parse-msg')).toContainText('line 1: 5 columns with numbers that may be split at a decimal comma');
+    await expect(page.locator('#parse-msg')).toContainText('line 1: 5 columns: numbers split at a decimal comma');
     await expect(page.locator('#parse-msg')).toContainText('use "." for decimals or separate the fields with ";"');
     await expect(page.locator('#summary')).toContainText('no result is shown');
     await expect(page.locator('#summary')).not.toContainText('pooled estimate');
@@ -45,11 +45,20 @@ test('a CSV with whole-number SEs and year labels loads, and the correlated effe
   await expect(page.locator('#alm-che [role=status]')).toContainText('k = 5 effect sizes in 3 studies');
 });
 
-test('the way out that the refusal names for a whole-number SE is read', async ({ page }) => {
-  const rows = se => `A, 5, ${se}, 2020\nA, 4.5, 1.5, a\nB, 3, 1.2, b\nC, 2, 1.1, c`;
-  await fit(page, rows('2'));
-  await expect(page.locator('#parse-msg')).toContainText('If SE 2 was meant, write it as 2.0');
-  expect((await page.evaluate(() => window._almLastMlma())).k).toBe(3);
-  await fit(page, rows('2.0'));
-  expect((await page.evaluate(() => window._almLastMlma())).k).toBe(4);
+test('a row that ends in a year, or could be read either way, is read with a warning on its line', async ({ page }) => {
+  const good = '\nB, 3, 1.2, b\nC, 2, 1.1, c\nC, 2.5, 1.3, d';
+  for (const [row, effect, se, label] of [['A, 5, 2, 2020', 5, 2, '2020'], ['A, 0.5, 1, 25', 0.5, 1, '25'], ['A, 1, 35, 1, 12', 1, 35, '1, 12'], ['A, 5, 0.2, 0.1', 5, 0.2, '0.1']]) {
+    await fit(page, row + good);
+    await expect(page.locator('#parse-msg')).toContainText(`line 1: read as effect ${effect}, SE ${se}, label "${label}"; if a decimal comma was meant`);
+    expect((await page.evaluate(() => window._almLastMlma())).k).toBe(4);
+  }
+});
+
+test('a row whose SE starts with 0, or is 0, can only be a decimal comma and is refused', async ({ page }) => {
+  for (const row of ['A, 0,18, 0.09', 'A, 0,05, 1,20', 'A, 0.5, 0,25']) {
+    const refused = row !== 'A, 0,18, 0.09';   // SE 18, label "0.09": unlikely, but not certain
+    await fit(page, row + '\nB, 3, 1.2, b\nC, 2, 1.1, c\nC, 2.5, 1.3, d');
+    await expect(page.locator('#parse-msg')).toContainText(refused ? 'numbers split at a decimal comma' : 'if a decimal comma was meant');
+    expect((await page.evaluate(() => window._almLastMlma())).k).toBe(refused ? 3 : 4);
+  }
 });
