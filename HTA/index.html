@@ -1462,7 +1462,7 @@
                     </a>
                     <a href="#" class="nav-item" data-section="survival-ma">
                         <span class="nav-icon">📈</span>
-                        Survival MA
+                        Survival Curves
                     </a>
                     <a href="#" class="nav-item" data-section="threshold">
                         <span class="nav-icon">🎚️</span>
@@ -4373,27 +4373,16 @@
                 <!-- Survival MA Section -->
                 <section id="section-survival-ma" class="content-section" style="display:none;">
                     <div class="content-header">
-                        <h2>Flexible Parametric Survival Meta-Analysis</h2>
+                        <h2>Study Survival Curves</h2>
                         <div>
-                            <button class="btn btn-primary" id="btn-run-survival-ma">Run Analysis</button>
+                            <button class="btn btn-primary" id="btn-run-survival-ma">Draw Curves</button>
                         </div>
                     </div>
                     <div class="content-body">
                         <div class="card" style="margin-bottom: 24px;">
-                            <h4>Model Type</h4>
-                            <div class="info-grid" style="margin-top: 12px;">
-                                <div class="info-item">
-                                    <label>Approach</label>
-                                    <select id="survival-approach" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Approach">
-                                        <option value="fp">Fractional Polynomials</option>
-                                        <option value="royston-parmar">Royston-Parmar (Splines)</option>
-                                    </select>
-                                </div>
-                                <div class="info-item">
-                                    <label>Max Degree / Knots</label>
-                                    <input type="number" id="survival-complexity" value="2" min="1" max="5" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Max Degree / Knots">
-                                </div>
-                            </div>
+                            <p><strong>This panel compares curves; it does not pool them.</strong> Fractional polynomial and Royston-Parmar
+                                meta-analysis are not implemented here. To pool hazard ratios use the pairwise or network meta-analysis panel;
+                                for hazards that are not proportional use <a href="../nma-survival-nph/">Non-PH Survival NMA</a>.</p>
                         </div>
 
                         <div class="card" style="margin-bottom: 24px;">
@@ -4403,7 +4392,8 @@
                         </div>
 
                         <div class="card">
-                            <h4>Pooled Survival Curves</h4>
+                            <h4>Survival Curves as Entered</h4>
+                            <p id="survival-ma-note" role="status" style="margin: 8px 0;"></p>
                             <div id="survival-curves-container" style="height: 400px;">
                                 <canvas id="survival-curves-chart"></canvas>
                             </div>
@@ -5298,8 +5288,6 @@
                 'current-sd': 'Current study standard deviation',
 
                 // Survival inputs
-                'survival-approach': 'Survival analysis approach',
-                'survival-complexity': 'Model complexity level',
 
                 // Federated inputs
                 'federated-method': 'Federated analysis method',
