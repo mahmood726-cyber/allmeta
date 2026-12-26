@@ -56,7 +56,11 @@ test('thresholds, new choices and the recommended treatment agree with nma_thres
       assert.deepEqual([t.study, t.treatment, t.baseline], [c.study[i], c.k[i], c.b[i]], id + ' data point ' + i);
       assert.ok(Math.abs(t.estimate - c.y[i]) <= 1e-12 * Math.max(1, Math.abs(c.y[i])), id + ' estimate');
       assert.ok(Math.abs(t.se - c.sd[i]) <= 1e-12 * c.sd[i], id + ' se');
-      for (const [side, rv0, js, nmR, nmJs] of [['lower', c.lo[i], t.thresholdLower, c.loNew[i], t.newBestLower], ['upper', c.hi[i], t.thresholdUpper, c.hiNew[i], t.newBestUpper]]) {
+      // with a smallest difference that matters the page's own thresholds are the exact ones (see
+      // hta-nma-threshold-mcid-exact.test.mjs); the port of nma_thresh is kept beside them and is what is compared here
+      const p = c.mcid > 0 ? t.nmathresh : t;
+      assert.equal(t.nmathresh !== null, c.mcid > 0, id + ': nmathresh values kept only for the smallest-difference rule');
+      for (const [side, rv0, js, nmR, nmJs] of [['lower', c.lo[i], p.thresholdLower, c.loNew[i], p.newBestLower], ['upper', c.hi[i], p.thresholdUpper, c.hiNew[i], p.newBestUpper]]) {
         const rv = val(rv0);
         if (typeof rv === 'number' && Math.abs(rv) > ARTEFACT) {
           // R fault: a "threshold" of about 1e15 with a named new treatment, where the study cannot move the contrast at all

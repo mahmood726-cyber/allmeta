@@ -3475,8 +3475,12 @@ class ThresholdAnalysis {
                 newBestUpper: p.hiNewKstar,
                 // smaller of the two thresholds in standard errors: below 1.96 the 95% interval reaches past it
                 robustnessRatio: Math.min(Math.abs(p.lo), Math.abs(p.hi)) / p.se,
-                sensitive: p.sensitive
+                sensitive: p.sensitive,
+                // smallest-difference rule only: what nmathresh::nma_thresh reports for this row, and whether it differs
+                nmathresh: p.nmathresh ? { thresholdLower: p.nmathresh.lo, thresholdUpper: p.nmathresh.hi, newBestLower: p.nmathresh.loNewKstar, newBestUpper: p.nmathresh.hiNewKstar } : null,
+                differsFromNmathresh: !!p.differsFromNmathresh
             })),
+            nDiffersFromNmathresh: res.points.filter(p => p.differsFromNmathresh).length,
             nSensitive: res.points.filter(p => p.sensitive).length,
             zCrit,
             rCode: core.rCode(res),
