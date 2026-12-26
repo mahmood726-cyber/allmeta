@@ -2680,11 +2680,13 @@ function renderCommensuratePrior() {
   html += '<p style="font-size:0.82rem;color:var(--text-muted);margin-top:8px">';
   html += 'At &tau;<sub>comm</sub>=' + comm.tauComm.toFixed(2) + ', the commensurate prior contributes ';
   html += (isFinite(comm.ess) ? comm.ess.toFixed(1) : '>10000') + ' effective patients. ';
-  if (comm.tauComm < 0.2) {
+  // Judged by the ESS shown beside it, not by tau itself: tau is in outcome units, so tau = 2 is loose for a score with
+  // SD 2 and extremely tight for one with SD 88. 100 / 16 / 4 patients are tau = SD/10, SD/4 and SD/2.
+  if (comm.ess > 100) {
     html += 'Very tight borrowing -- new trial estimate heavily influenced by historical data.';
-  } else if (comm.tauComm < 0.5) {
+  } else if (comm.ess > 16) {
     html += 'Moderate borrowing -- reasonable balance between historical and new data.';
-  } else if (comm.tauComm < 1.0) {
+  } else if (comm.ess > 4) {
     html += 'Loose borrowing -- historical data provides modest influence.';
   } else {
     html += 'Very loose borrowing -- prior is nearly vague.';
@@ -3482,12 +3484,12 @@ function renderESSDetail() {
 
   // Regulatory interpretation
   html += '<div style="margin-top:14px;padding:12px 16px;border-radius:var(--radius);background:var(--accent-light);border:1px solid var(--border)">';
-  html += '<p style="font-size:0.88rem;font-weight:700;color:var(--text-heading);margin-bottom:6px">Regulatory Interpretation</p>';
+  html += '<p style="font-size:0.88rem;font-weight:700;color:var(--text-heading);margin-bottom:6px">Interpretation</p>';
   html += '<p style="font-size:0.85rem;color:var(--text)">';
   if (r.ess_robust >= 30) {
-    html += 'The robust MAP prior contributes a substantial ESS of ' + r.ess_robust.toFixed(1) + ' patients. This is equivalent to enrolling ' + r.ess_robust.toFixed(0) + ' patients in the control arm, enabling significant sample size reduction. FDA typically accepts ESS values of this magnitude for well-justified historical borrowing.';
+    html += 'The robust MAP prior contributes a substantial ESS of ' + r.ess_robust.toFixed(1) + ' patients. This is equivalent to enrolling ' + r.ess_robust.toFixed(0) + ' patients in the control arm, if the historical controls are exchangeable with the new ones. How much borrowing is acceptable is to be agreed with the regulator for each trial.';
   } else if (r.ess_robust >= 10) {
-    html += 'The robust MAP prior contributes a moderate ESS of ' + r.ess_robust.toFixed(1) + ' patients. This provides meaningful but conservative borrowing. Regulatory agencies generally view this favorably as it demonstrates appropriate skepticism.';
+    html += 'The robust MAP prior contributes a moderate ESS of ' + r.ess_robust.toFixed(1) + ' patients. How much borrowing is acceptable is to be agreed with the regulator for each trial.';
   } else {
     html += 'The robust MAP prior contributes a modest ESS of ' + r.ess_robust.toFixed(1) + ' patients. Limited borrowing suggests either high heterogeneity in historical data or a low informative weight. Consider reviewing the data consistency or adjusting the robustification weight.';
   }
