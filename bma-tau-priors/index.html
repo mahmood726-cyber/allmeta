@@ -26,7 +26,8 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 24rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
+    main > .panel { min-width: 0; overflow-x: auto; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -45,6 +46,8 @@
     .bar { display:inline-block; height:0.6rem; background:var(--accent); border-radius:3px; vertical-align:middle; }
     .note { background:var(--warn-soft); border-left:3px solid var(--warn); padding:0.55rem 0.8rem; border-radius:4px; font-size:0.82rem; margin-top:0.75rem; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/stats-qt.js"></script>
@@ -96,7 +99,9 @@ Trial 5, -0.38, 0.022</textarea>
         <tbody id="per-model"></tbody>
       </table>
     </section>
-  
+
+    <section class="panel" id="psens-mount" aria-label="Live prior sensitivity" style="grid-column:1/-1;max-width:100%;overflow-x:clip"></section>
+
       <div id="alm-flow-mount" aria-live="polite"></div>
 </main>
 
@@ -264,6 +269,8 @@ Trial 5, -0.38, 0.022</textarea>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../shared/webr-runner.js"></script>
 <script src="r-check.js"></script>
+<script src="../shared/prior-sensitivity.js"></script>
+<script src="prior-panel.js"></script>
 <script src="../shared/parity-badge.js"></script>
 
 <script>
