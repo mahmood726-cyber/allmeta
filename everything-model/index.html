@@ -126,6 +126,9 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
         var yi = num(parts[3]), vi = num(parts[4]);
         if (yi == null || vi == null) { var badF = yi == null ? parts[3] : parts[4]; issues.push("line " + (i + 1) + ": " + (badF === "" ? "missing value" : '"' + badF + '" is not a number')); continue; }
         if (!(vi > 0)) { issues.push("line " + (i + 1) + ": variance not > 0"); continue; }
+        // A row without a study, time or outcome label has no level to belong to: name it (the engine used to drop it without a word).
+        var noLab = parts[0] === "" ? "study" : parts[1] === "" ? "time" : parts[2] === "" ? "outcome" : null;
+        if (noLab) { issues.push("line " + (i + 1) + ": no " + noLab + " label"); continue; }
         if (parts.length === 6 && num(parts[5]) != null) { issues.push("line " + (i + 1) + ': the RoB label "' + parts[5] + '" is a number' + DOT); continue; }
         rows.push({
           study: parts[0], time: parts[1], outcome: parts[2],
