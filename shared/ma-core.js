@@ -618,8 +618,13 @@
   // exact t-CDF by bisection (matches R qt to ~1e-10).
   function _qt(p, df) {
     if (global.AlmStats && typeof global.AlmStats.qt === "function") return global.AlmStats.qt(p, df);
+    if (!(p >= 0 && p <= 1) || !(df > 0)) return NaN;
     if (p <= 0) return -Infinity; if (p >= 1) return Infinity;
     if (Math.abs(p - 0.5) < 1e-15) return 0;
+    // Infinite df is the normal quantile; above 4e5 df the beta-function t-CDF below loses digits
+    // (it returned about 1e-60 for infinite df), so use the Cornish-Fisher expansion about the normal quantile.
+    if (df === Infinity) return _qnorm(p);
+    if (df > 4e5) { var zq = _qnorm(p), z2 = zq * zq; return zq + zq * (z2 + 1) / (4 * df) + zq * ((5 * z2 + 16) * z2 + 3) / (96 * df * df); }
     // t is symmetric about 0: mirror the lower tail so the bracket expands
     // correctly (the old fixed [-4,0] bracket clamped any quantile below -4).
     if (p < 0.5) return -_qt(1 - p, df);
