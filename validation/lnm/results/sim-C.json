@@ -1,0 +1,220 @@
+{
+ "seed": 3003,
+ "metaAnalyses": 1000,
+ "studies": 40,
+ "nPerArm": [
+  5,
+  8,
+  10,
+  15,
+  20,
+  30,
+  50,
+  100
+ ],
+ "settings": [
+  {
+   "theta": "0",
+   "tests": {
+    "lnM SAFE paper rule": {
+     "rejects": 0.936,
+     "positive": 0.936,
+     "meanSlope": 3.2028,
+     "mcse": 0.0077398
+    },
+    "lnM SAFE mean of draws": {
+     "rejects": 1,
+     "positive": 1,
+     "meanSlope": 3.3153,
+     "mcse": 0
+    },
+    "|g|": {
+     "rejects": 0.547,
+     "positive": 0.547,
+     "meanSlope": 0.76368,
+     "mcse": 0.015741
+    },
+    "signed g": {
+     "rejects": 0.041,
+     "positive": 0.021,
+     "meanSlope": 0.027139,
+     "mcse": 0.0062705
+    }
+   }
+  },
+  {
+   "theta": "0.2",
+   "tests": {
+    "lnM SAFE paper rule": {
+     "rejects": 0.848,
+     "positive": 0.848,
+     "meanSlope": 2.6219,
+     "mcse": 0.011353
+    },
+    "lnM SAFE mean of draws": {
+     "rejects": 0.999,
+     "positive": 0.999,
+     "meanSlope": 2.7524,
+     "mcse": 0.0009995
+    },
+    "|g|": {
+     "rejects": 0.243,
+     "positive": 0.243,
+     "meanSlope": 0.5558,
+     "mcse": 0.013563
+    },
+    "signed g": {
+     "rejects": 0.043,
+     "positive": 0.017,
+     "meanSlope": -0.018164,
+     "mcse": 0.0064149
+    }
+   }
+  },
+  {
+   "theta": "0.5",
+   "tests": {
+    "lnM SAFE paper rule": {
+     "rejects": 0.067,
+     "positive": 0.064,
+     "meanSlope": 0.42359,
+     "mcse": 0.0079064
+    },
+    "lnM SAFE mean of draws": {
+     "rejects": 0.56,
+     "positive": 0.56,
+     "meanSlope": 1.2198,
+     "mcse": 0.015697
+    },
+    "|g|": {
+     "rejects": 0.028,
+     "positive": 0.028,
+     "meanSlope": 0.16729,
+     "mcse": 0.0052169
+    },
+    "signed g": {
+     "rejects": 0.051,
+     "positive": 0.026,
+     "meanSlope": 0.017787,
+     "mcse": 0.0069569
+    }
+   }
+  },
+  {
+   "theta": "0.8",
+   "tests": {
+    "lnM SAFE paper rule": {
+     "rejects": 0.106,
+     "positive": 0.022,
+     "meanSlope": -0.32227,
+     "mcse": 0.0097347
+    },
+    "lnM SAFE mean of draws": {
+     "rejects": 0.208,
+     "positive": 0.208,
+     "meanSlope": 0.56079,
+     "mcse": 0.012835
+    },
+    "|g|": {
+     "rejects": 0.019,
+     "positive": 0.006,
+     "meanSlope": -0.052245,
+     "mcse": 0.0043173
+    },
+    "signed g": {
+     "rejects": 0.055,
+     "positive": 0.032,
+     "meanSlope": 0.0035177,
+     "mcse": 0.0072094
+    }
+   }
+  },
+  {
+   "theta": "1.4",
+   "tests": {
+    "lnM SAFE paper rule": {
+     "rejects": 0.144,
+     "positive": 0.128,
+     "meanSlope": 0.17409,
+     "mcse": 0.011102
+    },
+    "lnM SAFE mean of draws": {
+     "rejects": 0.236,
+     "positive": 0.233,
+     "meanSlope": 0.38474,
+     "mcse": 0.013428
+    },
+    "|g|": {
+     "rejects": 0.055,
+     "positive": 0.003,
+     "meanSlope": -0.21741,
+     "mcse": 0.0072094
+    },
+    "signed g": {
+     "rejects": 0.057,
+     "positive": 0.027,
+     "meanSlope": 0.0017889,
+     "mcse": 0.0073315
+    }
+   }
+  },
+  {
+   "theta": "2",
+   "tests": {
+    "lnM SAFE paper rule": {
+     "rejects": 0.153,
+     "positive": 0.152,
+     "meanSlope": 0.25192,
+     "mcse": 0.011384
+    },
+    "lnM SAFE mean of draws": {
+     "rejects": 0.246,
+     "positive": 0.246,
+     "meanSlope": 0.33438,
+     "mcse": 0.013619
+    },
+    "|g|": {
+     "rejects": 0.088,
+     "positive": 0.003,
+     "meanSlope": -0.30769,
+     "mcse": 0.0089586
+    },
+    "signed g": {
+     "rejects": 0.064,
+     "positive": 0.04,
+     "meanSlope": 0.015802,
+     "mcse": 0.0077398
+    }
+   }
+  },
+  {
+   "theta": "N(0,0.5^2)",
+   "tests": {
+    "lnM SAFE paper rule": {
+     "rejects": 0.237,
+     "positive": 0.237,
+     "meanSlope": 1.2666,
+     "mcse": 0.013447
+    },
+    "lnM SAFE mean of draws": {
+     "rejects": 0.535,
+     "positive": 0.534,
+     "meanSlope": 1.4662,
+     "mcse": 0.015773
+    },
+    "|g|": {
+     "rejects": 0.126,
+     "positive": 0.123,
+     "meanSlope": 0.36947,
+     "mcse": 0.010494
+    },
+    "signed g": {
+     "rejects": 0.069,
+     "positive": 0.032,
+     "meanSlope": 0.023425,
+     "mcse": 0.0080149
+    }
+   }
+  }
+ ]
+}
