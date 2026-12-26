@@ -27,8 +27,17 @@ test('three treatments: the R code still uses rankogram()', () => {
   assert.doesNotMatch(r, /netrank/);
 });
 
+test('one study: no netcontrib() (it stops in R with "incorrect number of dimensions"), the funnel stays', () => {
+  const r = D.rScript(TWO.slice(0, 1), OPTS);
+  assert.doesNotMatch(r, /^nc <- netcontrib/m);
+  assert.match(r, /print\(netrank\(nm\)\)[\s\S]*funnel\(nm/);
+});
+
 test('native R: the two-treatment script runs to its end', { skip: process.env.RSCRIPT ? false : 'set RSCRIPT to run' }, () => {
   const f = join(mkdtempSync(join(tmpdir(), 'nd-')), 'nd.R'); writeFileSync(f, D.rScript(TWO, OPTS) + 'cat("END\\n")\n');
   const r = spawnSync(process.env.RSCRIPT, [f], { encoding: 'utf8' });
   assert.match(r.stdout, /P +0\.7956[\s\S]*Contribution matrix[\s\S]*END/, r.stdout + r.stderr);
+  writeFileSync(f, D.rScript(TWO.slice(0, 1), OPTS) + 'cat("END\\n")\n');
+  const one = spawnSync(process.env.RSCRIPT, [f], { encoding: 'utf8' });
+  assert.match(one.stdout, /END/, one.stdout + one.stderr);
 });
