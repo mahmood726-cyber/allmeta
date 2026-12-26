@@ -115,14 +115,14 @@
   <footer>
     Cochrane RevMan format reference: <code>https://documentation.cochrane.org/revman-kb/revman-data-formats</code>.
     Parsing supports the documented <code>DICH_OUTCOME</code> (binary 2&times;2),
-    <code>CONTINUOUS_OUTCOME</code> (mean &plusmn; SD), and <code>O_E_AND_VARIANCE</code> (logHR / logOR) schemas.
+    <code>CONT_OUTCOME</code> / <code>CONTINUOUS_OUTCOME</code> (mean &plusmn; SD), and <code>O_E_AND_VARIANCE</code> (logHR / logOR) schemas.
     Outcomes with non-standard subgroup structures may need manual review.
   </footer>
 
   <script>
   (function () {
     "use strict";
-    var STATE = { parsed: null, selectedComparisonIdx: null };
+    var STATE = { parsed: null, selectedComparisonIdx: null, selectedOutcomeIdx: null };
 
     var dropEl = document.getElementById("drop");
     var pickEl = document.getElementById("picker");
@@ -155,15 +155,16 @@
         '<div><strong>Total study rows:</strong> ' + totalStudies + '</div>';
     }
 
-    function renderPreview(comparison) {
+    function renderPreview(comparison, outcomeIdx) {
       if (!comparison) { previewEl.innerHTML = ""; return; }
       var rows = [];
       for (var i = 0; i < comparison.outcomes.length; i++) {
+        if (outcomeIdx != null && i !== outcomeIdx) continue;   // the preview shows what Push will send
         var o = comparison.outcomes[i];
         for (var j = 0; j < o.studies.length; j++) {
           var s = o.studies[j];
           rows.push(
-            "<tr><td>" + escapeHtml(s.id || "") + "</td>" +
+            "<tr><td>" + escapeHtml(s.name || s.id || "") + "</td>" +
             "<td>" + escapeHtml(o.name || "") + "</td>" +
             "<td>" + escapeHtml(s.scale || o.type) + "</td>" +
             "<td>" + (s.arms || []).map(function (a) {
@@ -180,25 +181,39 @@
     }
 
     function populateComparisons(parsed) {
+      // One entry per outcome: Push sends exactly one outcome, so each outcome of a comparison can be chosen.
+      var TYPE = { binary: "binary", continuous: "continuous", o_e_var: "O\u2013E and variance" };
       comparisonSel.innerHTML = parsed.comparisons.length
         ? parsed.comparisons.map(function (c, i) {
-            return '<option value="' + i + '">' + escapeHtml(c.name || ("Comparison " + (i + 1))) + '</option>';
+            var cname = escapeHtml(c.name || ("Comparison " + (i + 1)));
+            if (!c.outcomes.length) return '<option value="' + i + ':">' + cname + ' (no outcome read)</option>';
+            return c.outcomes.map(function (o, j) {
+              return '<option value="' + i + ':' + j + '">' + cname + ' \u2014 ' + escapeHtml(o.name || ("Outcome " + (j + 1))) +
+                ' (' + (TYPE[o.type] || o.type) + ', ' + escapeHtml(o.effectMeasure || "") + ', ' + o.studies.length +
+                (o.studies.length === 1 ? ' study row' : ' study rows') + ')</option>';
+            }).join("");
           }).join("")
         : '<option value="">(no comparisons found)</option>';
       comparisonSel.disabled = !parsed.comparisons.length;
       pushBtn.disabled = !parsed.comparisons.length;
       if (parsed.comparisons.length) {
-        STATE.selectedComparisonIdx = 0;
-        comparisonSel.value = "0";
-        renderPreview(parsed.comparisons[0]);
+        comparisonSel.selectedIndex = 0;
+        readSelection();
+        renderPreview(parsed.comparisons[STATE.selectedComparisonIdx], STATE.selectedOutcomeIdx);
       }
     }
 
+    function readSelection() {
+      var parts = String(comparisonSel.value).split(":");
+      var ci = parseInt(parts[0], 10), oi = parseInt(parts[1], 10);
+      STATE.selectedComparisonIdx = isNaN(ci) ? null : ci;
+      STATE.selectedOutcomeIdx = isNaN(oi) ? null : oi;
+    }
     comparisonSel.addEventListener("change", function () {
-      var idx = parseInt(comparisonSel.value, 10);
-      STATE.selectedComparisonIdx = isNaN(idx) ? null : idx;
+      readSelection();
+      pushStatus.style.display = "none"; pushStatus.innerHTML = "";
       if (STATE.parsed && STATE.selectedComparisonIdx != null) {
-        renderPreview(STATE.parsed.comparisons[STATE.selectedComparisonIdx]);
+        renderPreview(STATE.parsed.comparisons[STATE.selectedComparisonIdx], STATE.selectedOutcomeIdx);
       }
     });
 
@@ -210,7 +225,8 @@
         return;
       }
       var comparison = STATE.parsed.comparisons[STATE.selectedComparisonIdx];
-      var env = window.RevmanReader.comparisonToBus(comparison);
+      var env = window.RevmanReader.comparisonToBus(comparison, STATE.selectedOutcomeIdx);
+      var outcome = STATE.selectedOutcomeIdx == null ? null : comparison.outcomes[STATE.selectedOutcomeIdx];
       if (env && env._unsupported === "o_e_var") {
         pushStatus.style.display = "block";
         pushStatus.innerHTML = '<strong class="err">Not pushed.</strong> This comparison only has an O&#8211;E &amp; Variance outcome (' + env.effectMeasure + ', e.g. Peto / log&#8209;hazard&#8209;ratio) &#8212; a summary effect, not 2&#215;2 counts, so it cannot go on the counts&#8209;based bus without corrupting the result. Pool it in a dedicated time&#8209;to&#8209;event / HR tool.';
@@ -229,8 +245,19 @@
         var note = skipped > 0
           ? ' <span class="err">' + skipped + ' row' + (skipped === 1 ? '' : 's') + ' skipped (incomplete or impossible counts).</span>'
           : '';
+        // A study entered in two subgroups of one outcome is two rows with one label: say so, the apps that
+        // read the bus treat rows with the same label as one study.
+        var count = {}, repeated = [];
+        env.studies.forEach(function (st) { count[st.id] = (count[st.id] || 0) + 1; });
+        Object.keys(count).forEach(function (k) { if (count[k] > 1) repeated.push(k); });
+        if (repeated.length) {
+          note += ' <span class="err">' + repeated.length + (repeated.length === 1 ? ' study is' : ' studies are') +
+            ' in this outcome more than once (' + escapeHtml(repeated.slice(0, 5).join(", ")) + (repeated.length > 5 ? ', \u2026' : '') +
+            '), probably in several subgroups. Check the rows before you analyse them: the same participants may be counted twice.</span>';
+        }
         pushStatus.innerHTML = '<strong style="color:var(--ok)">✓ Saved.</strong> ' +
-          env.studies.length + ' studies pushed to <code>ma-comparisons-v1</code>.' + note + ' ' +
+          env.studies.length + ' studies' + (outcome ? ' of outcome \u201c' + escapeHtml(outcome.name) + '\u201d (' + escapeHtml(env.effectMeasure || '') + ')' : '') +
+          ' pushed to <code>ma-comparisons-v1</code>.' + note + ' ' +
           'Open <a href="../nma-pro-v2/">NMA Pro</a> and click <strong>Load from bus</strong>.';
       } else {
         pushStatus.innerHTML = '<strong class="err">Could not save to bus.</strong> The comparison may have unsupported outcome types.';
@@ -247,8 +274,18 @@
         STATE.parsed = parsed;
         renderMeta(parsed);
         populateComparisons(parsed);
+        var extra = "";
+        if (parsed.notReadRows) {
+          extra += " " + parsed.notReadRows + (parsed.notReadRows === 1 ? " row was" : " rows were") +
+            " not read because a count, mean, SD or group size is missing or not usable.";
+        }
+        var unreadTags = Object.keys(parsed.unreadOutcomes || {});
+        if (unreadTags.length) {
+          extra += " Not read: " + unreadTags.map(function (t) { return parsed.unreadOutcomes[t] + " \u00d7 " + t; }).join(", ") +
+            " (this importer reads binary, continuous and O\u2013E/variance outcomes only).";
+        }
         setStatus("Parsed: " + parsed.comparisons.length + " comparisons, " +
-                  parsed.studyCount + " study rows.");
+                  parsed.studyCount + " study rows." + extra, extra ? "err" : "");
       }).catch(function (err) {
         STATE.parsed = null;
         comparisonSel.disabled = true;
