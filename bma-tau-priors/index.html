@@ -99,6 +99,7 @@ Trial 5, -0.38, 0.022</textarea>
         <thead><tr><th>Prior</th><th>Weight</th><th>μ̂</th><th>SE</th><th>τ² (post mode)</th><th></th></tr></thead>
         <tbody id="per-model"></tbody>
       </table>
+      <p id="tau2-mode-note" style="font-size:.85rem;color:var(--muted);margin:.4rem 0 0">A τ² mode of 0.0000 is not evidence of no heterogeneity. The half-normal, half-Cauchy and uniform priors allow τ = 0, and for them the density of τ² always peaks at 0, whatever the studies show. Only the inverse-gamma row changes with the data.</p>
     </section>
 
     <section class="panel" id="psens-mount" aria-label="Live prior sensitivity" style="grid-column:1/-1;max-width:100%;overflow-x:clip"></section>
