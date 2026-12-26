@@ -19689,27 +19689,13 @@ function metaAnalyticZCurve(yi, vi) {
   const nSig = pvals.filter(p => p < 0.05).length;
   const observedDiscoveryRate = nSig / k;
 
-  // Expected discovery rate under various power scenarios
+  // Mean observed power of the significant results. It is not a z-curve estimate: nothing is fitted here, so there is
+  // no expected discovery rate, replication rate or file drawer ratio.
   const zCritical = 1.96;
   const significantZ = z.filter((zz, i) => pvals[i] < 0.05).map(Math.abs);
-
-  // Estimate mean power from significant z-values
-  let expectedDiscoveryRate = 0;
-  if (significantZ.length > 0) {
-    const meanSigZ = significantZ.reduce((a, b) => a + b, 0) / significantZ.length;
-    const estimatedNCP = meanSigZ; // Non-centrality parameter
-    expectedDiscoveryRate = AlmTail.pnormUpper(zCritical - estimatedNCP);
-  }
-
-  // Expected replicability
-  const expectedReplicability = significantZ.length > 0
+  const meanObservedPower = significantZ.length > 0
     ? significantZ.reduce((s, zz) => s + AlmTail.pnormUpper(zCritical - zz), 0) / significantZ.length
-    : 0;
-
-  // File drawer ratio
-  const fileDrawerRatio = expectedDiscoveryRate > 0
-    ? (observedDiscoveryRate - expectedDiscoveryRate) / expectedDiscoveryRate
-    : 0;
+    : null;
 
   // Z-curve density estimation (simplified)
   const zBins = [];
@@ -19719,20 +19705,16 @@ function metaAnalyticZCurve(yi, vi) {
   }
 
   return {
-    method: 'Meta-analytic Z-curve',
+    method: 'Summary of the z-values (no z-curve fitted)',
     k,
     nSignificant: nSig,
     observedDiscoveryRate,
-    expectedDiscoveryRate,
-    expectedReplicability,
-    fileDrawerRatio,
+    meanObservedPower,
+    expectedDiscoveryRate: null,
+    expectedReplicability: null,
+    fileDrawerRatio: null,
     zDistribution: zBins,
-    interpretation: fileDrawerRatio > 0.5
-      ? 'Substantial evidence of publication bias'
-      : fileDrawerRatio > 0.2
-        ? 'Moderate evidence of publication bias'
-        : 'Little evidence of publication bias',
-    reference: 'Bartoš & Schimmack (2025)'
+    interpretation: 'Not available: no z-curve is fitted here. Shown are the observed discovery rate and the mean observed power of the significant results, which is not a replication rate.'
   };
 }
 
