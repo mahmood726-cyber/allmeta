@@ -1,8 +1,12 @@
 /* Fractional polynomial dose-response meta-analysis (Royston and Altman 1994; dosresmeta::fracpol, fpgrid).
  *
  * AlmFracPol.grid(powers, degree)      power sets: degree 1 (one power), 2 (pairs p1 <= p2) or "both"
- * AlmFracPol.search(studies, opts)     fits every power set by the one-stage approach and ranks them
- * AlmFracPol.fit(studies, powers, opts) one fit, carried to the exact optimum of the log-likelihood
+ * AlmFracPol.search(studies, opts)     fits every power set by the one-stage approach and ranks them (quick fits;
+ *                                        opts.polish = "multistart" polishes every one)
+ * AlmFracPol.fit(studies, powers, opts) one fit, carried to a maximum of the log-likelihood. Default: the quick fit
+ *                                        (six starts; the maximum it reports can be a local one). opts.polish =
+ *                                        "multistart": many more starts, several times slower (the polished fit).
+ * AlmFracPol.checkFit(studies, quick, opts) the polished fit of one quick fit and the log-likelihood gap between them
  * AlmFracPol.rCode(...), AlmFracPol.csv(...)
  *
  * The estimation is shared/dose-response.js (fitDR with model "fp"): dose terms are
@@ -39,17 +43,32 @@
   function fit(studies, powers, opts) {
     opts = opts || {};
     return DR.fitDR(studies, { model: "fp", powers: powers, shift: opts.shift, scale: opts.scale, covariance: opts.covariance || "gl",
-      proc: opts.proc || "1stage", method: opts.method || "reml", polish: opts.polish !== false });
+      proc: opts.proc || "1stage", method: opts.method || "reml", polish: opts.polish === "multistart" || opts.polish === "check" ? opts.polish : opts.polish !== false });
   }
 
-  // opts: {powers, degree ("1" | "2" | "both"), rank ("ml" | "fixed"), covariance, shift, scale}
+  // A higher maximum counts as found when the polished log-likelihood exceeds the quick one by more than this.
+  var GAP_TOL = 1e-4;
+  // The cheap check of the panel, for ONE quick fit (the reported curve): the same fit from eleven starts
+  // (polish: "check", about the cost of three quick fits). Returns {ok, fit, gap (check minus quick log-likelihood),
+  // higher (gap > GAP_TOL)}. Nothing is replaced here; "no higher maximum found" is not a proof that there is none.
+  function checkFit(studies, quick, opts) {
+    opts = opts || {};
+    if (!quick || !quick.ok || !quick.Psi) return { ok: false, reason: "no random-effects fit to check" };
+    var p = fit(studies, quick.powers, { shift: opts.shift, scale: opts.scale, covariance: opts.covariance, proc: opts.proc || "1stage", method: opts.method || "reml", polish: "check" });
+    if (!p.ok) return { ok: false, reason: p.error };
+    var gap = p.logLik - quick.logLik;
+    return { ok: true, fit: p, gap: gap, higher: gap > GAP_TOL, tol: GAP_TOL };
+  }
+  function fitLabel(f) { return !f || !f.Psi ? "" : f.polish === "multistart" ? "polished fit (multistart, " + f.polishStarts + " starts)" : f.polish === "check" ? "fit from " + f.polishStarts + " starts (the check for a higher maximum)" : "quick fit (six starts, can be a local maximum)"; }
+
+  // opts: {powers, degree ("1" | "2" | "both"), rank ("ml" | "fixed"), covariance, shift, scale, polish ("multistart" | omitted)}
   function search(studies, opts) {
     opts = opts || {};
     var rank = opts.rank || "ml", degree = opts.degree || "both";
     if (rank !== "ml" && rank !== "fixed") throw new Error("Ranking: use maximum likelihood or fixed effect.");
     var sets = grid(opts.powers, degree), models = [], shift = null, scale = null, firstError = null, excluded = [];
     sets.forEach(function (pw) {
-      var r = fit(studies, pw, { shift: opts.shift, scale: opts.scale, covariance: opts.covariance, proc: "1stage", method: rank });
+      var r = fit(studies, pw, { shift: opts.shift, scale: opts.scale, covariance: opts.covariance, proc: "1stage", method: rank, polish: opts.polish === "multistart" ? "multistart" : undefined });
       if (!r.ok) { if (!firstError) firstError = r.error; models.push({ powers: pw, label: label(pw), ok: false, error: r.error }); return; }
       shift = r.shift; scale = r.scale; excluded = r.excluded;
       var npar = pw.length + (rank === "ml" ? pw.length * (pw.length + 1) / 2 : 0);
@@ -76,7 +95,7 @@
     addTest("Best FP2 against a straight line", linear, best2, 3);
     addTest("Best FP2 against the best FP1", best1, best2, 2);
     addTest("Best FP1 against a straight line", linear, best1, 1);
-    return { ok: true, rank: rank, degree: degree, covariance: opts.covariance || "gl", shift: shift, scale: scale, models: models, ranked: ranked,
+    return { ok: true, rank: rank, degree: degree, polish: rank === "fixed" ? null : (opts.polish === "multistart" ? "multistart" : "quick"), covariance: opts.covariance || "gl", shift: shift, scale: scale, models: models, ranked: ranked,
       best: best, bestFP1: best1, bestFP2: best2, linear: linear, tests: tests, excluded: excluded, failed: models.filter(function (m) { return !m.ok; }) };
   }
 
@@ -101,7 +120,7 @@
     L.push("# rank by the one-stage " + (s.rank === "ml" ? "maximum likelihood" : "fixed-effect") + " deviance (not REML: restricted likelihoods of different dose terms are not comparable)");
     L.push("fits <- lapply(sets, fitfp, method = \"" + s.rank + "\")");
     L.push("tab <- data.frame(powers = sapply(sets, paste, collapse = \", \"), deviance = -2 * sapply(fits, function(f) as.numeric(logLik(f))), AIC = sapply(fits, AIC))");
-    L.push("tab[order(tab$AIC), ]   # dosresmeta stops its one-stage search after 100 evaluations, often before the maximum (e.g. milk_mort powers -0.5, 3, ML: logLik -27.01 against 21.85 at the maximum; its log-likelihood is lower by 48.863560 and its deviance is higher by 97.727120); the page continues to the maximum, so the deviances and the AIC ranking can differ from this table, and the page value is the better one");
+    L.push("tab[order(tab$AIC), ]   # dosresmeta stops its one-stage search after 100 evaluations, often before the maximum (e.g. milk_mort powers -0.5, 3, ML: logLik -27.01 against 21.85 at the maximum; its log-likelihood is lower by 48.863560 and its deviance is higher by 97.727120); the page continues to a maximum (its quick fit from six starts can end at a local one; its multistart polish searches further), so the deviances and the AIC ranking can differ from this table, and the page value is the better one");
     L.push("best <- fitfp(c(" + chosen.join(", ") + "), \"" + method + "\")");
     L.push("summary(best)");
     var dd = [xref].concat(doses.filter(function (v) { return v !== xref; }));
@@ -118,6 +137,8 @@
     out.push("shift," + csvCell(s.shift)); out.push("scale," + csvCell(s.scale)); out.push("covariance," + csvCell(s.covariance));
     if (final && final.ok) {
       out.push("selected model," + csvCell(label(final.powers))); out.push("estimation," + csvCell("one-stage " + final.method));
+      if (fitLabel(final)) out.push("fit," + csvCell(fitLabel(final)));
+      if (s.polish) out.push("fits used for ranking," + csvCell(s.polish === "multistart" ? "polished (multistart)" : "quick (six starts each, can be local maxima)"));
       out.push(""); out.push("term,estimate,se");
       final.coef.forEach(function (b, i) { out.push([final.names[i], b, Math.sqrt(final.vcov[i][i])].map(csvCell).join(",")); });
     }
@@ -125,7 +146,7 @@
     return out.join("\n") + "\n";
   }
 
-  var api = { POWERS: POWERS, grid: grid, label: label, fit: fit, search: search, rCode: rCode, csv: csv };
+  var api = { POWERS: POWERS, GAP_TOL: GAP_TOL, grid: grid, label: label, fit: fit, checkFit: checkFit, fitLabel: fitLabel, search: search, rCode: rCode, csv: csv };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmFracPol = api;
 })(typeof window !== "undefined" ? window : globalThis);
