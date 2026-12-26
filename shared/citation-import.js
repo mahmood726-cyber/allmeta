@@ -57,6 +57,16 @@
       .replace(/[{}]/g, "").replace(/---?/g, "\u2013").replace(/([^\\])~/g, "$1 ")
       .replace(/\s+/g, " ").trim().normalize("NFC");
   }
+  // " and " separates authors only outside braces: {Research and Development Group} is one author.
+  function splitAnd(s) {
+    var out = [], depth = 0, cur = "";
+    s.split(/(\s+and\s+|[{}])/i).forEach(function (t) {
+      if (t === "{") depth++; else if (t === "}") depth--;
+      if (!depth && /^\s+and\s+$/i.test(t)) { out.push(cur); cur = ""; } else cur += t;
+    });
+    out.push(cur);
+    return out;
+  }
   function isBibtex(text) { return /^\s*@[A-Za-z]+\s*[{(]\s*[^\s,{}()]*\s*,/m.test(String(text)); }
   function parseBibtex(text) {
     var s = String(text).replace(/^\uFEFF/, ""), recs = [], re = /@([A-Za-z]+)\s*[{(]/g, m, macro = {};
@@ -65,7 +75,8 @@
       if (/^(comment|string|preamble)$/i.test(m[1])) continue;
       var i = s.indexOf(",", re.lastIndex), f = {};
       if (i < 0) break;
-      i++;
+      // an entry without a citation key starts with its first field; skipping to the comma lost that field
+      if (s.slice(re.lastIndex, i).indexOf("=") >= 0) i = re.lastIndex; else i++;
       for (;;) {
         var h = /^[\s,]*([A-Za-z][\w:.+\/-]*)\s*=\s*/.exec(s.slice(i, i + 400));
         if (!h) break;
@@ -92,7 +103,7 @@
       if (!f.title && !f.abstract) continue;
       recs.push({
         title: unlatex(f.title || ""), abstract: unlatex(f.abstract || ""),
-        authors: (f.author || "").split(/\s+and\s+/).map(unlatex).filter(Boolean),
+        authors: splitAnd(f.author || "").map(unlatex).filter(function (a) { return a && a !== "others"; }),
         year: ((f.year || f.date || "").match(/\d{4}/) || [""])[0],
         journal: unlatex(f.journal || f.journaltitle || f.booktitle || ""),
         doi: (f.doi || "").replace(/\\_/g, "_").replace(/[{}]/g, "").trim(), pmid: (f.pmid || "").replace(/\D/g, ""),

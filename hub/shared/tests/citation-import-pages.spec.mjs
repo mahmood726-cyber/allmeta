@@ -31,3 +31,10 @@ test('Screen keeps the abstract of a Zotero CSV and the journal of a Scopus CSV'
   const s = await page.evaluate(() => window.__almScreenpro.parse('"Authors","Title","Year","Source title","Abstract"\n"Smith J.","T","2020","BMJ","x"\n', 's.csv'));
   expect(s[0].journal).toBe('BMJ');
 });
+
+test('Extract: a line break inside a quoted abstract does not start a new record', async ({ page }) => {
+  await page.goto(BASE + '/extract/');
+  await page.setInputFiles('#file-import', file('r.csv', '\uFEFFId;Title;Abstract;Year\r\n1;"A; ""quoted"" title";"BACKGROUND: x\r\n\r\nRESULTS: hazard ratio 0.74; 95% CI, 0.65 to 0.85";2020\r\n2;Second 5" probe;y;2021\r\n'));
+  await expect.poll(() => page.evaluate(() => window.__almExtract.envelope().records.map((r) => [r.id, r.title, r.year]))).toEqual([['1', 'A; "quoted" title', '2020'], ['2', 'Second 5" probe', '2021']]);
+  await expect(page.locator('#etable tbody')).toContainText('HR 0.74 (0.65\u20130.85)');
+});

@@ -33,3 +33,11 @@ test('5,000 BibTeX records are all read', () => {
   let s = ''; for (let i = 0; i < 5000; i++) s += `@article{k${i},\n title={Trial ${i} of {Drug}, a study},\n author={A, B and C, D},\n year={2020}\n}\n`;
   const r = A.parseBibtex(s); assert.equal(r.length, 5000); assert.equal(r[4999].title, 'Trial 4999 of Drug, a study');
 });
+
+test('BibTeX: "and" inside braces does not split an author, "others" is no author, an entry without a key is kept', () => {
+  const r = A.parseBibtex('@article{a, title={T}, author={Smith, J and {Research and Development Group} and others}}\n@article{title={No key}, year={2011}}');
+  assert.deepEqual(r[0].authors, ['Smith, J', 'Research and Development Group']);
+  assert.equal(r.length, 2);
+  assert.equal(r[1].title, 'No key');
+  assert.equal(r[1].year, '2011');
+});
