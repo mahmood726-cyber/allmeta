@@ -16,9 +16,6 @@ import { test, expect } from '@playwright/test';
 const PAGES = [
   ['TruthCert Pairwise Pro', '/Truthcert1/TruthCert-PairwisePro-v1.0-production.html', false],
   ['Pairwise AI bundle', '/Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html', true],
-  ['Pairwise AI dist', '/Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html', true],
-  ['Pairwise AI fast', '/Pairwiseai/TruthCert-PairwisePro-v1.0-fast.html', true],
-  ['Pairwise AI min', '/Pairwiseai/TruthCert-PairwisePro-v1.0-min.html', true],
 ];
 for (const [name, path, engineRendersPanels] of PAGES) {
   test(`${name}: cross-disciplinary and code panels are not rewritten after Run`, async ({ page }) => {

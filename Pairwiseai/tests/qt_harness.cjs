@@ -9,8 +9,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.resolve(__dirname, '..');
-const BUILDS = ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-bundle.html', 'TruthCert-PairwisePro-v1.0-dist.html',
-  'TruthCert-PairwisePro-v1.0-min.html', 'TruthCert-PairwisePro-v1.0-optimized.html', 'pairwise-pro-v2_2_evalue (5).html'];
+const BUILDS = ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-bundle.html', 'pairwise-pro-v2_2_evalue (5).html'];
 const R = JSON.parse(fs.readFileSync(path.join(__dirname, 'qt_r460.json'), 'utf8'));
 const GLOBALS = new Set(['Math', 'Number', 'isFinite', 'isNaN', 'Array', 'Object', 'Error', 'String', 'parseFloat',
   'parseInt', 'if', 'for', 'while', 'return', 'function', 'switch', 'catch']);

@@ -90,20 +90,14 @@ function Replace-InlineScript {
 }
 
 $appJsPath = Join-Path $WorkDir "app.js"
-$appMinPath = Join-Path $WorkDir "app.min.js"
 $mainPath = Join-Path $WorkDir "TruthCert-PairwisePro-v1.0.html"
 $bundlePath = Join-Path $WorkDir "TruthCert-PairwisePro-v1.0-bundle.html"
-$distPath = Join-Path $WorkDir "TruthCert-PairwisePro-v1.0-dist.html"
-$minPath = Join-Path $WorkDir "TruthCert-PairwisePro-v1.0-min.html"
 
 $appJs = (Read-TextWithDetectedEncoding -Path $appJsPath).Text
-$appMin = (Read-TextWithDetectedEncoding -Path $appMinPath).Text
 
 $quickNavAnchor = '<div class="quick-nav" id="quickNav">'
 
 Replace-InlineScript -HtmlPath $mainPath -SearchAfterMarker $quickNavAnchor -StartMarker '"use strict";' -NewScriptContent $appJs -Indent "  "
 Replace-InlineScript -HtmlPath $bundlePath -SearchAfterMarker $quickNavAnchor -StartMarker '"use strict";' -NewScriptContent $appJs -Indent "  "
-Replace-InlineScript -HtmlPath $distPath -SearchAfterMarker $quickNavAnchor -StartMarker '"use strict";' -NewScriptContent $appMin -Indent "  "
-Replace-InlineScript -HtmlPath $minPath -SearchAfterMarker $quickNavAnchor -StartMarker "" -NewScriptContent $appMin -Indent ""
 
 Write-Output "Inline build sync complete."

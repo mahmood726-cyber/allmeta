@@ -33,7 +33,7 @@ TruthCert-PairwisePro is a single-page web application (SPA) built entirely in v
 ### 1.2 File Structure
 
 ```
-TruthCert-PairwisePro-v1.0-fast.html  (Main application, ~200KB)
+TruthCert-PairwisePro-v1.0-bundle.html  (Main application, ~1.3MB)
 ├── <head>
 │   ├── CSS (embedded, ~15KB)
 │   └── External CDN links

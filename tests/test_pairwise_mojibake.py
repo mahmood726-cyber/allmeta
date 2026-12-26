@@ -59,8 +59,7 @@ def test_restored_text_present(rel):
 # Every repaired sequence was checked against the clean archive copies (same text with 12 ASCII characters of
 # context either side); the handful not present there were decided from the code around them.
 # ---------------------------------------------------------------------------------------------------------------
-ALL_FILES = FILES + ['Pairwiseai/app.min.js', 'Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html',
-                     'Pairwiseai/TruthCert-PairwisePro-v1.0-min.html']
+ALL_FILES = FILES + ['Pairwiseai/app.min.js']
 _CP1252_CONT = ('\u0080-¿ŒœŠšŸŽžƒˆ˜–—'
                 '‘-„†-•…‰‹›€™')
 # a UTF-8 lead byte (C2-F4) shown as its cp1252 character, followed by a continuation byte shown the same way:
@@ -84,12 +83,6 @@ RESTORED_2 = {
         '"🔬 Run Full Analysis"', '<span class="btn-spinner">⟳</span> Computing...',
         '💊 Number Needed to Treat (NNT)', '🔄 Leave-One-Out Summary', 'replace(/[‐‑‒–—―]/g,"-")', 'Bartoš et al.',
         'σ̃² = 4/ñ'],
-    'Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html': [
-        '"🔬 Run Full Analysis"', '<span class="btn-spinner">⟳</span> Computing...',
-        '💊 Number Needed to Treat (NNT)', '🔄 Leave-One-Out Summary', 'Bartoš et al.', 'σ̃² = 4/ñ'],
-    'Pairwiseai/TruthCert-PairwisePro-v1.0-min.html': [
-        '"🔬 Run Full Analysis"', '<span class="btn-spinner">⟳</span> Computing...',
-        '💊 Number Needed to Treat (NNT)', '🔄 Leave-One-Out Summary', 'Bartoš et al.', 'σ̃² = 4/ñ'],
 }
 
 

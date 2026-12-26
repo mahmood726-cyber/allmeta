@@ -15,8 +15,7 @@ import pytest
 HERE = Path(__file__).resolve().parent
 TOL = 1e-6
 R = json.loads((HERE / 'qt_r460.json').read_text(encoding='utf-8'))
-BUILDS = ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-bundle.html', 'TruthCert-PairwisePro-v1.0-dist.html',
-          'TruthCert-PairwisePro-v1.0-min.html', 'TruthCert-PairwisePro-v1.0-optimized.html',
+BUILDS = ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-bundle.html',
           'pairwise-pro-v2_2_evalue (5).html']
 
 

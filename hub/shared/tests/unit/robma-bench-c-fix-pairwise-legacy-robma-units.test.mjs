@@ -62,7 +62,7 @@ function fns(file) {
   const s = fs.readFileSync(path.join(ROOT, file), 'utf8'), get = (name) => { const i = s.indexOf('function ' + name + '('); let d = 0, j = s.indexOf('{', i); for (let p = j; ; p++) { if (s[p] === '{') d++; else if (s[p] === '}' && --d === 0) return s.slice(i, p + 1); } };
   const sb = { Math }; vm.createContext(sb); vm.runInContext(['fitFEModel', 'fitPETModel', 'fitPEESEModel'].map(get).join('\n') + ';this.F={fe:fitFEModel,pet:fitPETModel,peese:fitPEESEModel}', sb); return sb.F;
 }
-for (const file of ['Pairwiseai/app.js', 'Pairwiseai/app.min.js', 'Truthcert1/app.min.js', 'Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html', 'Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html', 'Pairwiseai/TruthCert-PairwisePro-v1.0-min.html'])
+for (const file of ['Pairwiseai/app.js', 'Pairwiseai/app.min.js', 'Truthcert1/app.min.js', 'Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html'])
   test(`${file}: PET and PEESE BIC differences from the fixed-effect model are unit-free`, () => {
     const F = fns(file), d = (y, se) => { const v = se.map((s) => s * s), fe = F.fe(y, v).bic; return [F.pet(y, v, se).bic - fe, F.peese(y, v, se).bic - fe]; };
     for (let s = 1001; s <= 1008; s++) { const a = sim(s, 30, 0.3, 0.1, 1), b = sim(s, 30, 0.3, 0.1, 100), da = d(a.y, a.se), db = d(b.y, b.se);

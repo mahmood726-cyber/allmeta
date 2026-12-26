@@ -23,7 +23,6 @@ def resolve_app_html(default_name="TruthCert-PairwisePro-v1.0-bundle.html"):
     candidates = [
         base / default_name,
         base / "TruthCert-PairwisePro-v1.0.html",
-        base / "TruthCert-PairwisePro-v1.0-fast.html",
     ]
     for candidate in candidates:
         if candidate.is_file():

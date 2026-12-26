@@ -1,5 +1,5 @@
 // Browser smoke for the Student-t quantile fix (Pairwiseai/QT_FIX_PROTOCOL.md, branch fix/pairwise-pro-qt).
-// For TruthCert-PairwisePro-v1.0-optimized.html and pairwise-pro-v2_2_evalue (5).html: load the first built-in demo,
+// For pairwise-pro-v2_2_evalue (5).html: load the first built-in demo,
 // run the analysis, and check that the displayed standard 95% prediction interval equals
 // mu +/- qt(.975, k-1) * sqrt(tau2 + se^2), with qt taken from R 4.6.0 (Pairwiseai/tests/qt_r460.json), not from the page.
 // Also checks the page's own qt(.975, 9) and qt(.975, 1). Fails on any uncaught page error.
@@ -13,7 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const R = JSON.parse(fs.readFileSync(path.join(ROOT, "Pairwiseai", "tests", "qt_r460.json"), "utf8"));
 const rQt975 = (df) => { const i = R.df.indexOf(df); return i < 0 ? null : R.qt[i][R.p.indexOf(0.975)]; };
 
-const BUILDS = ["TruthCert-PairwisePro-v1.0-optimized.html", "pairwise-pro-v2_2_evalue (5).html"];
+const BUILDS = ["pairwise-pro-v2_2_evalue (5).html"];
 
 for (const f of BUILDS) {
   test(`Pairwiseai/${f}: demo prediction interval uses R's qt(.975, k-1); page qt correct; no page errors`, async ({ page }) => {
