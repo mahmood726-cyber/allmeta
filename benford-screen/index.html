@@ -129,12 +129,13 @@
       } else {
         s = s.replace(/,/g, " ");
       }
-      // Digits inside a name (S12, NCT01234567, COVID-19) and strings such as 10-20, 2020-01-15 or
-      // 12.5.3 are not numbers: they are left out and named, never counted by their first digit.
+      // Digits inside a name (S12, NCT01234567, COVID-19) and strings such as 10-20, 2020-01-15,
+      // 15/01/2020 or 12.5.3 are not numbers: they are left out and named, never counted by their first digit.
       var skipped = [];
       function skip(m) { skipped.push(m); return " "; }
       s = s.replace(/(?<![\p{L}\d_])[\p{L}_][\p{L}_\-]*\d[\p{L}\d_.\-]*/gu, skip)
-        .replace(/\d[\d.]*(?:[eE][+\-]?\d+)?-\d[\d.\-]*/g, skip)
+        .replace(/\d[\d.]*(?:[eE][+\-]?\d+)?[\-\u2010-\u2015]\d[\d.\-\u2010-\u2015]*/g, skip)   // also with an en dash, as in PDFs
+        .replace(/\d+\/\d+\/\d+/g, skip)
         .replace(/\d+\.\d+\.[\d.]+/g, skip);
       var out = [];
       (s.match(/-?\d[\d.eE+\-]*/g) || []).forEach(function (m) { var x = parseFloat(m); if (isFinite(x)) out.push(x); });

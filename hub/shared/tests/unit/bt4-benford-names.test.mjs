@@ -31,3 +31,9 @@ test('plain numbers read as before, without a note', () => {
   assert.deepEqual(counts('n=12, -35 4e5 2.5e-3 6E+2 12/340'), [2, 1, 2, 1, 0, 1, 0, 0, 0]);
   assert.doesNotMatch(screen('120 340 0.5').out, /Not counted/);
 });
+
+test('a range with an en dash and a date with slashes are left out too', () => {
+  const { r, out } = screen('10\u201320 15/01/2020 700 12/340');
+  assert.deepEqual(Array.from(r.counts), [1, 0, 1, 0, 0, 0, 1, 0, 0]);
+  for (const t of ['10\u201320', '15/01/2020']) assert.ok(out.includes(t), t);
+});
