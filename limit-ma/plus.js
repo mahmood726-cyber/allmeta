@@ -88,14 +88,24 @@ function compute(c,limit,alpha=.1,limitReason='limit-fit-unavailable',alternativ
  if(limit){try{g.AlmLimitPlusMLStart(limit.te_limit,v,'REML');}catch(e){limitReason=e.message;limit=null;}}
  if(limit){
   r.limit=ok({mu:limit.limit_est,se:limit.limit_se,ciLo:limit.limit_ci_lo,ciHi:limit.limit_ci_hi});
-  r.Qsmall=Number.isFinite(limit.Q_small)?ok({statistic:limit.Q_small,df:1,p:chisqSF(limit.Q_small,1)}):refusal('undefined-Qsmall');
-  r.Qresid=Number.isFinite(limit.Q_resid)?ok({statistic:limit.Q_resid,df:k-2,p:chisqSF(limit.Q_resid,k-2)}):refusal('undefined-Qresid');
+  // Q.small = Q - Q.resid is never negative in exact arithmetic; the subtraction can leave a rounding-size
+  // negative (every effect equal: -3e-31). That is Q.small = 0, p = 1 (as R's pchisq). Anything further below 0 is refused.
+  const qs=limit.Q_small<0&&limit.Q_small>=-1e-9*Math.max(1,Math.abs(limit.Q)||0)?0:limit.Q_small;
+  r.Qsmall=Number.isFinite(qs)&&qs>=0?ok({statistic:qs,df:1,p:chisqSF(qs,1)}):refusal('undefined-Qsmall');
+  r.Qresid=Number.isFinite(limit.Q_resid)&&limit.Q_resid>=0?ok({statistic:limit.Q_resid,df:k-2,p:chisqSF(limit.Q_resid,k-2)}):refusal('undefined-Qresid');
   r.shift=ok({value:limit.limit_est-pool.mu});
   r.G2=Number.isFinite(limit.G_squared)?ok({value:limit.G_squared}):refusal('undefined-G2');
  }else for(const key of ['limit','Qsmall','Qresid','shift','G2'])r[key]=refusal(limitReason);
  const f=g.AlmTrimFill.trimAndFill(y,v,{method:'DL',maCommon:true});
  // Every SE equal: no side can be chosen (meta::trimfill stops too), so nothing is imputed and the row is refused.
  r.trimfill=f.sideUndetermined?refusal('equal-standard-errors-no-side'):ok({mu:f.mu,se:f.se,ciLo:f.mu-Z*f.se,ciHi:f.mu+Z*f.se,tau2:f.tau2,k0:f.k0,side:f.side,imputed:f.imputed.map(x=>x.yi),imputedSE:f.imputed.map(x=>Math.sqrt(x.vi))});
+ // Tied effects with different SEs: the result can depend on the order of those rows (as in meta). Numbers are kept;
+ // the note sits beside the result, outside values, so the result contract is unchanged.
+ if(g.AlmTrimFillNotes&&!f.sideUndetermined){const oc=g.AlmTrimFillNotes.orderCheck(y,v,(yy,vv)=>{const q=g.AlmTrimFill.trimAndFill(yy,vv,{method:'DL',maCommon:true});return{k0:q.k0,est:q.mu};});
+  if(oc)Object.defineProperty(r.trimfill,'orderNote',{value:g.AlmTrimFillNotes.orderText(oc),enumerable:false});
+  // Distances from the trimmed mean equal within rounding: k0 can turn on the last bit. Numbers kept.
+  const tc=g.AlmTrimFillNotes.tieCheck?g.AlmTrimFillNotes.tieCheck({k0:f.k0,est:f.mu},()=>{const q=g.AlmTrimFill.trimAndFill(y,v,{method:'DL',maCommon:true,tieTol:g.AlmTrimFillNotes.TIE_TOL});return{k0:q.k0,est:q.mu};}):null;
+  if(tc)Object.defineProperty(r.trimfill,'tiesNote',{value:g.AlmTrimFillNotes.tieText(tc),enumerable:false});}
  r.PET=reg(y,s,1);r.PEESE=reg(y,s,2);r.conditional=conditional(r.PET,r.PEESE,alpha);
  if(k<10)r.Egger=refusal('k-below-10');
  else {

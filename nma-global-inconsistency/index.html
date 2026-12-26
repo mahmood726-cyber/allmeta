@@ -84,6 +84,7 @@ A, D, -0.48, 0.14, AD
 B, D, -0.25, 0.18, BD
 C, D, -0.35, 0.14, CD</textarea>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit &amp; test</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Fit &amp; test</div>
     </section>
     <section class="panel">
       <h2>Model comparison</h2>
@@ -171,6 +172,11 @@ C, D, -0.35, 0.14, CD</textarea>
           if (wordsHeader([parts[2] || "", parts[3] || ""])) { warns.push(headerWarning(n + 1, line)); continue; }
         }
         if (parts.length < 4 || parts.length > 5) return bad('expected treatment 1, treatment 2, effect, SE and an optional design. Use a point for decimals, and put a name that holds a comma in double quotes ("Drug, low").');
+        // A decimal comma in the effect leaves five cells: "A, B, -0,30, 0.10" is -0 | 30 | 0.10, read as effect -0,
+        // SE 30 and design "0.10", with every cell valid. An integer effect, an all-digit SE and a number where a
+        // design label would be is the shape a decimal comma leaves behind, so it is refused rather than guessed.
+        if (parts.length === 5 && /^[+-]?\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]) && strictNum(parts[4]) > 0)
+          return bad(`"${parts[2]}, ${parts[3]}, ${parts[4]}" may be a number written with a decimal comma. Use a decimal point (-0.30, 0.10); if the effect and SE really are whole numbers, write them as 2.0 and 3.0.`);
         if (!parts[0] || !parts[1]) return bad("a treatment name is missing.");
         if (parts[0] === parts[1]) return bad("the two treatments are the same.");
         if (!Number.isFinite(te)) return bad("the effect is not a number.");
@@ -199,6 +205,8 @@ C, D, -0.35, 0.14, CD</textarea>
       for (const r of rows) {
         const label = labels.get(r.pair);
         r.label = pairsOfLabel.get(label) > 1 ? `${label} (${r.A} vs ${r.B})` : label;
+        // What the tables and the plot print: a generated name ("metfplac") reads as one word, so show the pair.
+        r.shown = r.typed ? r.label : `${r.A} vs ${r.B}`;
         r.design = r.pair;
       }
       return { rows, warns };
@@ -359,6 +367,7 @@ C, D, -0.35, 0.14, CD</textarea>
     let _lastNgi = null;
 
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       const refuse = (msg) => {
         _lastNgi = null;
         for (const id of ["cmp-body", "per-body", "plot"]) document.getElementById(id).innerHTML = "";
@@ -397,7 +406,7 @@ C, D, -0.35, 0.14, CD</textarea>
       const designs = [...new Set(rows.map(r => r.design))];
       const residuals = [];
       for (const key of designs) {
-        const dRows = rows.filter(r => r.design === key), d = dRows[0].label;
+        const dRows = rows.filter(r => r.design === key), d = dRows[0].label, shown = dRows[0].shown;
         const wTot = dRows.reduce((a, r) => a + 1 / (r.se * r.se), 0);
         const meanObs = dRows.reduce((a, r) => a + (1 / (r.se * r.se)) * r.te, 0) / wTot;
         const predArr = dRows.map((r, i) => cons.fit[rows.indexOf(r)]);
@@ -419,8 +428,8 @@ C, D, -0.35, 0.14, CD</textarea>
         const vRes = vObs - 2 * cross + vPred;
         const seRes = vRes > 1e-9 * vObs ? Math.sqrt(vRes) : NaN;
         const z = Number.isFinite(seRes) ? res / seRes : NaN;
-        residuals.push({ design: d, obs: meanObs, pred: meanPred, res, seRes, z });
-        __perBodyParts.push(`<tr><td><code>${escHtml(d)}</code></td><td>${fmt(meanObs)}</td><td>${fmt(meanPred)}</td><td>${fmt(res)}</td></tr>`);
+        residuals.push({ design: d, shown, obs: meanObs, pred: meanPred, res, seRes, z });
+        __perBodyParts.push(`<tr><td><code>${escHtml(shown)}</code></td><td>${fmt(meanObs)}</td><td>${fmt(meanPred)}</td><td>${fmt(res)}</td></tr>`);
       }
       drawResiduals(residuals);
       body.innerHTML = __bodyParts.join("");
@@ -459,7 +468,7 @@ C, D, -0.35, 0.14, CD</textarea>
       __svgParts.push(`<line x1="${X(0)}" y1="${padT}" x2="${X(0)}" y2="${padT + plotH}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>`);
       residuals.forEach((r, i) => {
         const y = padT + 10 + i * ((plotH - 20) / Math.max(residuals.length - 1, 1));
-        __svgParts.push(`<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor">${escHtml(r.design)}</text>`);
+        __svgParts.push(`<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor">${escHtml(r.shown || r.design)}</text>`);
         // Coloured when the standardised residual exceeds 1.96 in absolute value (unit-free). The old rule,
         // |residual| > 0.3 in outcome units, changed with the unit the outcome was written in.
         const col = Number.isFinite(r.z) && Math.abs(r.z) > 1.96 ? "var(--incon)" : "var(--cons)";
@@ -472,6 +481,10 @@ C, D, -0.35, 0.14, CD</textarea>
 
     }
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     run();
   </script>

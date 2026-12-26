@@ -224,6 +224,14 @@
     for (i = 0; i < n; i++) for (a = 0; a < p; a++) for (b = 0; b < p; b++) XtX[a * p + b] += X[i][a] * X[i][b];
     var xx = symInverse(XtX, p);
     if (!xx) fail("The fixed effects cannot be separated (a level without data, or two columns that carry the same information).");
+    // y'Py is unchanged by y -> y - X b0 and the coefficients move by b0 (see shared/crossed-ma.js): without
+    // this, rss = y'Wy - b'X'Wy loses every digit when the outcomes are far from zero.
+    var b0 = new Float64Array(p), Xty = new Float64Array(p);
+    var sdv = Math.sqrt(typical(blocks.reduce(function (all, bl) { return all.concat(bl.rows.map(function (_, r) { return bl.V[r * bl.rows.length + r]; })); }, [])));
+    var far = y.some(function (yi) { return Math.abs(yi) > 1e3 * sdv; });     // otherwise y is used as it is
+    if (far) for (i = 0; i < n; i++) for (a = 0; a < p; a++) Xty[a] += X[i][a] * y[i];
+    for (a = 0; a < p; a++) for (b = 0; b < p; b++) b0[a] += xx.inv[a * p + b] * Xty[b];
+    if (far) y = y.map(function (yi, r) { var f = 0; for (var k = 0; k < p; k++) f += X[r][k] * b0[k]; return yi - f; });
     var constant = reml ? -0.5 * (n - p) * Math.log(2 * Math.PI) + 0.5 * xx.logdet : -0.5 * n * Math.log(2 * Math.PI);
 
     function evaluate(th, wantGrad, rangeRight) {
@@ -263,7 +271,8 @@
       for (a = 0; a < p; a++) { for (b = 0; b < p; b++) beta[a] += vb[a * p + b] * XtWy[b]; }
       for (a = 0; a < p; a++) rss -= beta[a] * XtWy[a];
       var ll = constant - 0.5 * logdet - 0.5 * rss - (reml ? 0.5 * xi.logdet : 0);
-      var out = { ll: ll, beta: beta, vb: vb, rss: rss, logdet: logdet, reliable: reliable };
+      var betaY = beta.map(function (bc, k) { return b0[k] + bc; });
+      var out = { ll: ll, beta: betaY, vb: vb, rss: rss, logdet: logdet, reliable: reliable };
       if (!wantGrad) return out;
       var grad = new Float64Array(q);
       for (bi = 0; bi < blocks.length; bi++) {
@@ -529,6 +538,101 @@
     return best;
   }
 
+  // The same kind of check for the structures without one shared correlation: UN (two or three levels; with more
+  // levels the search costs tens of seconds, so none is made) and the spatial structures.
+  // Spatial: the range held on a grid from far below the smallest to far above the largest within-study distance,
+  // the variance maximised, and the best points released. UN: deterministic starts with strong correlations of every
+  // sign pattern, unequal variances, and variances near 0 (the Cholesky form has stationary points on the boundary).
+  function widerSearchOther(P, model, from) {
+    var S = P.S, fixed = from.fixed, scale = from.scale, best = from, m = P.m, i, j;
+    var better = function (r) { return !!r && r.converged && r.fit.reliable !== false && r.fit.ll > best.fit.ll + 1e-11 * (1 + Math.abs(best.fit.ll)); };
+    var base = starts(P, typical(P.v)), t2 = S.chol ? 0 : S.spatial ? base[0][0] : 0;
+    if (S.spatial) {
+      var ds = [], seen = Object.create(null);
+      for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) { var d = S.D[i * m + j]; if (P.pairs[i][j] > 0 && d > 0 && !seen[d]) { seen[d] = true; ds.push(d); } }
+      ds.sort(function (a, b) { return a - b; });
+      var from0 = ds[0] / 30, to = ds[ds.length - 1] * 1000, grid = [], held = [];
+      for (i = 0; i <= 24; i++) grid.push(from0 * Math.pow(to / from0, i / 24));
+      grid.forEach(function (range) {
+        var fx = fixed.slice(); fx[1] = range;
+        [t2, t2 / 20].forEach(function (v0) { var r = maximise(model, S, [v0, range], fx, scale); if (r) held.push(r); });
+      });
+      held.sort(function (a, b) { return b.fit.ll - a.fit.ll; });
+      held.slice(0, 4).forEach(function (h) {
+        var r = null; try { r = optimise(P, model, null, [h.theta]); } catch (ignore) { r = null; }
+        if (better(r)) best = r;
+      });
+    } else {
+      var v = base[0], sd = [], list = [];
+      if (S.chol) { var G0 = S.G(v); for (i = 0; i < m; i++) sd.push(Math.sqrt(G0[i * m + i]) || Math.sqrt(typical(P.v))); }
+      else for (i = 0; i < m; i++) sd.push(v[i] || Math.sqrt(typical(P.v)));
+      var fromSd = function (s, sign, r) {
+        if (S.chol) { var Gm = []; for (var a = 0; a < m; a++) { Gm.push([]); for (var b = 0; b < m; b++) Gm[a].push(a === b ? s[a] * s[a] : s[a] * s[b] * r * sign[a] * sign[b]); } return S.fromG(Gm); }
+        return s.concat([r * sign[0] * sign[1]]);
+      };
+      var patterns = [];
+      for (var bits = 0; bits < Math.pow(2, Math.min(m - 1, 4)); bits++) { var sg = [1]; for (i = 1; i < m; i++) sg.push((bits >> ((i - 1) % 4)) & 1 ? -1 : 1); patterns.push(sg); }
+      patterns.forEach(function (sg) { (m === 2 ? [0.5, 0.95] : [0.95]).forEach(function (r) { (m === 2 ? [0.3, 1, 3] : [0.3, 2]).forEach(function (mult) { list.push(fromSd(sd.map(function (x) { return x * mult; }), sg, r)); }); }); });
+      var flat = sd.map(function () { return 1; });
+      for (var one = 0; one < m; one++) [[1, 0.05], [0.05, 1], [3, 0.3]].forEach(function (mm) {
+        var s1 = sd.map(function (x, a) { return x * (a === one ? mm[0] : mm[1]); });
+        (m === 2 ? [0, 0.6, -0.6] : [0.6]).forEach(function (r) { list.push(fromSd(s1, flat, r)); });
+      });
+      list.forEach(function (st) {
+        var r = maximise(model, S, st, fixed, scale);
+        if (better(r)) best = r;
+      });
+    }
+    if (best === from) return null;
+    best.fixed = fixed; best.scale = scale;
+    return best;
+  }
+
+  // A wider search for the main fit, run as a CHECK after optimise(): it never changes what optimise() returns.
+  // Returns a converged fit with a higher likelihood than `from`, or null. A run that slides towards a singular
+  // marginal covariance (where the likelihood has no maximum) is not taken.
+  function widerSearch(P, model, from) {
+    var S = P.S, fixed = from.fixed, scale = from.scale, best = from, list = starts(P, typical(P.v));
+    var better = function (r) { return !!r && r.converged && r.fit.ll > best.fit.ll + 1e-11 * (1 + Math.abs(best.fit.ll)); };
+    // HCS contains CS, and HAR contains AR (equal variances): the larger model's maximum cannot be below the
+    // smaller model's. Start once from the smaller model's maximum so that the search does not end below it.
+    if ((S.struct === "HCS" || S.struct === "HAR")) {
+      try {
+        var Sn = makeStruct(S.struct === "HCS" ? "CS" : "AR", P.m, P.levels.map(Number)), Pn = Object.assign({}, P, { S: Sn });
+        var mn = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, Sn, P.method), rn = optimise(Pn, mn, null, null);
+        rn = widerSearch(Pn, mn, rn) || rn;
+        if (rn && rn.converged) {
+          var sn = []; for (var in0 = 0; in0 < S.nt; in0++) sn.push(Math.sqrt(rn.theta[0])); sn.push(rn.theta[1]);
+          var rh = maximise(model, S, sn, fixed, scale);
+          if (better(rh)) best = rh;
+        }
+      } catch (ignore) { /* the smaller model could not be fitted: keep the result of the standard starts */ }
+    }
+    // One shared correlation (CS, HCS, AR, HAR, CAR): the likelihood can have several local maxima in it, and
+    // with every variance at 0 the correlation is not in the likelihood at all, so the search stops at whatever
+    // correlation it holds although the likelihood may rise along another one. Hold the correlation at each
+    // value of a grid, maximise over the variances, and search freely again from the two best grid points.
+    if (S.nr === 1 && !S.chol && !S.spatial && fixed[S.nt] == null) {
+      var rhoAt = S.nt, seeds = [best.theta, list[0]], prof = [];
+      (S.struct === "CAR" ? [0, 0.1, 0.3, 0.5, 0.7, 0.9, 0.97, 1] : [-1, -0.97, -0.9, -0.7, -0.5, -0.3, -0.1, 0, 0.1, 0.3, 0.5, 0.7, 0.9, 0.97, 1]).forEach(function (rr) {
+        var fxr = fixed.slice(), top = null; fxr[rhoAt] = rr;
+        seeds.forEach(function (seed) {
+          var t = seed.slice(), i1;
+          for (i1 = 0; i1 < S.nt; i1++) if (fixed[i1] == null) t[i1] = Math.max(t[i1], S.kind[i1] === "tau" ? 0.03 * scale[i1] : 1e-3 * scale[i1]);
+          t[rhoAt] = rr;
+          var rc = maximise(model, S, t, fxr, scale);
+          if (rc && rc.converged && (!top || rc.fit.ll > top.fit.ll)) top = rc;
+        });
+        if (top) prof.push(top);
+      });
+      prof.sort(function (x, y) { return y.fit.ll - x.fit.ll; });
+      prof.slice(0, 2).forEach(function (pt) { var r3 = maximise(model, S, pt.theta, fixed, scale); if (better(r3)) best = r3; });
+    }
+    if (best === from) return null;
+    best.fixed = fixed; best.scale = scale;
+    return best;
+  }
+
   function describe(P, th) {              // tau2 per level (or one), rho list, G and its correlations
     var S = P.S, m = P.m, G = S.G(th), tau2 = [], rho = [], i, j;
     if (S.chol) {
@@ -549,6 +653,13 @@
     return { tau2: tau2, rho: rho, G: Gm, R: R };
   }
 
+  // CS and HCS with a correlation below -1/(m-1): G is not a covariance matrix (metafor allows it)
+  function csIndefinite(S, d, m) {
+    if (S.chol || !(S.struct === "CS" || S.struct === "HCS") || !d.rho.length) return false;
+    var pos = d.tau2.filter(function (t) { return t > 0; }).length, mEff = S.struct === "CS" ? (d.tau2[0] > 0 ? m : 0) : pos;
+    return mEff >= 2 && d.rho[0] < -1 / (mEff - 1) - 1e-12;
+  }
+
   function fit(input) {
     var P = prepare(input), S = P.S, n = P.n, p = P.p, m = P.m, i, j, a, b;
     // For one study with a single positive distance d, G = tau2*((1-f)*A + f*11'),
@@ -558,7 +669,26 @@
     if (S.spatial && P.method === "REML" && P.blocks.length === 1 && S.onePositiveDistance)
       fail("The spatial variance and range are not identifiable under REML: one study has only one distinct positive distance. Their likelihood ridge leaves the mean's standard error undetermined. Use a simpler covariance model or additional independent studies.");
     var model = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, S, P.method);
-    var opt = optimise(P, model, null, input.start ? [input.start] : null), th = opt.theta, e = opt.fit;
+    var opt = optimise(P, model, null, input.start ? [input.start] : null);
+    // Check for a higher maximum (CS, HCS, AR, HAR, CAR and other one-correlation structures). The fit from the
+    // standard starting values stays the reported result unless the caller asks for the wider search
+    // (input.restarts === true); input.check === false skips the check.
+    var optDefault = opt, wider = null, widerInfo = null;
+    var oneRho = !S.chol && !S.spatial && (S.nr === 1 || S.struct === "HCS" || S.struct === "HAR") && S.struct !== "UN";
+    if (!input.start && (input.check !== false || input.restarts === true) && (oneRho || S.spatial || (S.struct === "UN" && P.m <= 3))) {
+      try { wider = (oneRho ? widerSearch : widerSearchOther)(P, model, opt); } catch (ignoreWider) { wider = null; }
+      // tolerance of the report: a gap that could not be seen in the printed log-likelihood is not reported
+      if (wider && !(wider.fit.ll - opt.fit.ll > 1e-6 * (1 + Math.abs(opt.fit.ll)))) wider = null;
+      if (wider) {
+        var dw = describe(P, wider.theta), dd0 = describe(P, opt.theta);
+        widerInfo = { logLik: wider.fit.ll, defaultLogLik: opt.fit.ll, gap: wider.fit.ll - opt.fit.ll, tau2: dw.tau2, rho: dw.rho, indefiniteG: csIndefinite(S, dw, P.m),
+          defaultTau2: dd0.tau2, defaultRho: dd0.rho, defaultConverged: opt.converged };
+        // a spatial range far outside the distances in the data: the likelihood is at a limit, not at a determined range
+        if (S.spatial) widerInfo.rangeLimit = dw.rho[0] > 100 * S.maxDistance ? "long" : dw.rho[0] < S.rangeScale * 1e-3 ? "zero" : null;
+        if (input.restarts === true) opt = wider;
+      }
+    }
+    var th = opt.theta, e = opt.fit;
     // With one study and rho >= max(d), SPLIN gives G = tau2*11' - (tau2/rho)*D.
     // REML removes 11', so increasing tau2 and rho together preserves the likelihood
     // while changing the mean's variance. This includes the largest-distance cutoff.
@@ -581,10 +711,15 @@
     if (S.struct === "SPEXP" && P.method === "REML" && P.blocks.length === 1 && th[0] > 0 &&
         th[1] > S.maxDistance && (S.maxDistance / th[1] / 2 <= 1e-8 || e.reliable === false))
       fail("The single-study SPEXP REML fit cannot reliably distinguish a finite optimum from an unbounded variance/range ridge; the mean's standard error is undetermined. Use a simpler covariance model or additional independent studies.");
+    // The search did not converge and stopped where V + ZGZ' is singular to machine precision (CS and HCS allow a G
+    // that is not a covariance matrix, and there the likelihood can grow without limit): the printed numbers can then be
+    // rounding noise. Seen on random data: the log-likelihood was off by whole units and the SE was near 1e-9. Other
+    // flagged fits still reproduce, but they are not maxima either.
+    var numericallySingular = !opt.converged && e.reliable === false;
     var level = input.level == null ? 0.95 : +input.level, test = input.test === "t" ? "t" : "z", ddf = Math.max(1, n - p);
     var crit = test === "t" ? D.qt(1 - (1 - level) / 2, ddf) : D.qnorm(1 - (1 - level) / 2);
     var out = { k: n, p: p, m: m, struct: P.struct, method: P.method, fixed: P.fixed, rhoW: P.rhoW, test: test, level: level, ddf: ddf, names: P.names, levels: P.levels,
-      outerLevels: P.blocks.length, kLevel: P.kLevel, outerPerLevel: P.sLevel, outerPerPair: P.pairs, converged: opt.converged, atKink: !!opt.atKink, gradMax: opt.gradMax, iterations: opt.iterations, theta: th.slice() };
+      outerLevels: P.blocks.length, kLevel: P.kLevel, outerPerLevel: P.sLevel, outerPerPair: P.pairs, numericallySingular: numericallySingular, converged: opt.converged, atKink: !!opt.atKink, gradMax: opt.gradMax, iterations: opt.iterations, theta: th.slice() };
     out.beta = Array.from(e.beta); out.vb = []; for (a = 0; a < p; a++) { out.vb.push([]); for (b = 0; b < p; b++) out.vb[a].push(e.vb[a * p + b]); }
     out.se = out.beta.map(function (_, k) { return Math.sqrt(e.vb[k * p + k]); });
     out.statistic = out.beta.map(function (bv, k) { return bv / out.se[k]; });
@@ -607,6 +742,9 @@
     out.QE = { statistic: e0.rss, df: n - p, p: n - p > 0 ? C._dist.pchisqUpper(e0.rss, n - p) : NaN };
     var d = describe(P, th);
     out.tau2 = d.tau2; out.rho = d.rho; out.G = d.G; out.R = d.R;
+    // higherMaximum: the wider search found a converged fit with a higher log-likelihood than the standard starts.
+    // restarted: the numbers in this object are that higher fit (asked for with input.restarts), not the default.
+    out.higherMaximum = widerInfo; out.restarted = !!widerInfo && opt !== optDefault;
     // which parameters sit on a bound, and which the data cannot inform
     out.params = []; out.chol = !!S.chol;
     var outerName = input.outerName || "outer level", once = "held at 0: this level occurs in one " + outerName + " only (as in metafor)";
@@ -632,11 +770,7 @@
       out.singularG = S.act.some(function (lv, r) { return d.tau2[lv] > 0 && piv[r] < 1e-6; });
     }
     // CS and HCS with a correlation below -1/(m-1): the estimated G is not a covariance matrix (metafor allows it)
-    out.indefiniteG = false;
-    if (!S.chol && (S.struct === "CS" || S.struct === "HCS") && d.rho.length) {
-      var pos = d.tau2.filter(function (t) { return t > 0; }).length, mEff = S.struct === "CS" ? (d.tau2[0] > 0 ? m : 0) : pos;
-      out.indefiniteG = mEff >= 2 && d.rho[0] < -1 / (mEff - 1) - 1e-12;
-    }
+    out.indefiniteG = csIndefinite(S, d, m);
     if (S.struct === "UN" || S.spatial) {
       // On positive-variance levels G and R have the same definiteness. Check R so the
       // diagnostic is independent of effect units. Treat numerical zero-variance boundaries

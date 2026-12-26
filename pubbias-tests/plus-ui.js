@@ -109,6 +109,20 @@
     if (flagged) p.append(Object.entries(counts).map(([f, n]) => FLAG_TEXT[f] + ' (' + n + ')').join('; ') + '.');
     applyFilter();
   }
+  // Note under the leave-one-out table when a trim-and-fill k0 differs on standardised effects (numbers in the table kept).
+  function unitNote(u) {
+    if (!u || !u.differs.length) return '';
+    const who = d => (d.omit === null ? 'all studies' : 'without study ' + d.omit) + ': ' + d.standardised + ' (table ' + d.shown + ')';
+    const list = a => a.length ? a.join(', ') : 'none';
+    return 'Unit of the effects: the trim-and-fill k0 in this table depends on the unit the effects are entered in. Trim-and-fill estimates \u03c4\u00b2 by REML and stops when \u03c4\u00b2 changes by less than 0.00001, an absolute number (metafor\u2019s default), so for effects in small units the search stops early. The table keeps the values that rule gives. On standardised effects (every effect and SE divided by the median SE, ' +
+      Number(u.medianSE.toPrecision(4)) + '), which do not depend on the unit, k0 is different in ' + u.differs.length + ' of ' + u.shown.length + ' rows \u2014 ' + u.differs.map(who).join('; ') +
+      '. Studies flagged \u201ck0 changes\u201d: ' + list(u.flaggedShown) + ' in the table, ' + list(u.flaggedStandardised) + ' on standardised effects.';
+  }
+  function renderUnit(u) {
+    const sum = el('plus-loo-summary'), text = unitNote(u);
+    if (!text) return;
+    const p = node('p', sum, text); p.dataset.plusUnit = 'trimfill'; p.setAttribute('role', 'status'); p.style.color = 'var(--warn)'; p.style.fontWeight = '600';
+  }
   function applyFilter() {
     const only = el('plus-only-flagged').checked;
     for (const tr of el('plus-loo-body').querySelectorAll('tr')) tr.hidden = only && tr.dataset.plusRow !== 'none' && tr.dataset.flagged !== 'true';
@@ -146,8 +160,8 @@
   }
 
   function render(result, binary, note) {
-    state = { result, binary };
-    renderPP(result.full); renderLOO(result.loo, !!binary);
+    state = { result, binary, key: el('format').value + '\n' + el('src').value };
+    renderPP(result.full); renderLOO(result.loo, !!binary); renderUnit(result.trimfillUnit);
     el('plus-csv').disabled = result.loo.status !== 'ok';
     el('plus-k').textContent = 'k = ' + result.k + (binary ? ' (2x2 counts; Peters and Harbord included)' : ' (effect and SE)') + (note || '');
   }
@@ -187,9 +201,23 @@
     a.href = url; a.download = 'pubbias-leave-one-out.csv'; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
+  // The studies changed (typed, loaded, format switched) or the main table was re-run: what is on screen belongs to the
+  // previous studies, so remove it and the CSV behind the download button, as every other panel of the page does.
+  // run() presses "Run analysis" itself before it computes, so its own result is drawn after this.
+  function clear() {
+    if (!state && el('plus-csv').disabled) return;
+    state = null;
+    for (const id of ['plus-pp-body', 'plus-loo-head', 'plus-loo-body', 'plus-loo-summary', 'plus-identity']) el(id).replaceChildren();
+    el('plus-k').textContent = '';
+    el('plus-csv').disabled = true; el('plus-status').textContent = 'Not calculated for the current input.';
+  }
+  for (const id of ['src', 'format']) if (el(id)) { el(id).addEventListener('input', clear); el(id).addEventListener('change', clear); }
+  // "Run analysis" with the same text and format leaves the panel alone; examples and loaders that set the text without an input event are caught here.
+  const inputKey = () => el('format').value + '\n' + el('src').value;
+  if (el('btn-run')) el('btn-run').addEventListener('click', () => { if (!state || state.key !== inputKey()) clear(); });
   el('plus-run').addEventListener('click', run);
   el('plus-example').addEventListener('click', example);
   el('plus-csv').addEventListener('click', download);
   el('plus-only-flagged').addEventListener('change', applyFilter);
-  window.AlmPubbiasPlusUI = { run, example, render, csv, identity, display, explain, snapshot: () => state, EXAMPLE };
+  window.AlmPubbiasPlusUI = { run, example, render, unitNote, csv, identity, display, explain, clear, snapshot: () => state, EXAMPLE };
 })();

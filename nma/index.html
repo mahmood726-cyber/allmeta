@@ -683,6 +683,10 @@
 
     function renderResults() {
       const state = readState();
+      // Save what is typed before any early return: a row with a warning, or an empty box, used to skip the
+      // save, so a reload brought back an older version of the data. A reference still waiting for its network
+      // (_pendingRef: the dropdown is filled only by a clean analysis) is saved as chosen, not as empty.
+      try { localStorage.setItem(LS_KEY, JSON.stringify(Object.assign({}, state, { ref: _pendingRef || state.ref }))); } catch(e) {}
       const parsed = parseContrasts(state.data);
       const rows = parsed.rows;
       if (parsed.warnings.length || !rows.length) {
@@ -725,6 +729,7 @@
           }
           if (model === "re" && a.likelihood === "netmeta" && a.multiArmStudies && a.multiArmStudies.length) extras.push("This " + a.method + " τ² treats each multi-arm study's contrasts as independent, as netmeta does when it has estimates and SEs alone. netmeta run on pairwise() arm data uses their covariance and gives another τ²: choose \"" + a.method + ", full multi-arm covariance\" for that.");
           (a.varianceDisclosures || []).forEach(function (d) { extras.push(d.message); });
+          (a.toleranceNotes || []).forEach(function (d) { extras.push(d.message); });
           if (a.df === 0) extras.push("No degrees of freedom for heterogeneity (every comparison has a single study and the network has no loops): τ², I² and prediction intervals cannot be estimated.");
           else if (model === "re" && !a.predict) extras.push("Prediction intervals need at least 2 degrees of freedom for heterogeneity.");
           // heterogeneity and inconsistency
@@ -791,7 +796,11 @@
 
     function loadSaved() {
       try { const raw = localStorage.getItem(LS_KEY); if (!raw) return false;
-        const p = JSON.parse(raw); if (p && typeof p === "object") { writeState(p); return true; }
+        const p = JSON.parse(raw); if (p && typeof p === "object") {
+          writeState(p);
+          // Data with a warning (or none) cannot confirm the saved reference: hold it until they can (populateRef checks it).
+          if (_pendingRef === null && typeof p.ref === "string" && p.ref) _pendingRef = p.ref;
+          return true; }
       } catch(e) {}
       return false;
     }
@@ -837,6 +846,7 @@
         lines.push(cells.map(csvCell).join(","));
       }
       (a.varianceDisclosures || []).forEach(function (d) { lines.push(csvCell("Note: " + d.message)); });
+      (a.toleranceNotes || []).forEach(function (d) { lines.push(csvCell("Note: " + d.message)); });
       downloadBlob(new Blob([lines.join("\n")], {type:"text/csv;charset=utf-8"}), "nma-league.csv");
     }
     function onDownloadJson() {

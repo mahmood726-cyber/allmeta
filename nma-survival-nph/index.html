@@ -150,7 +150,16 @@
         return rows;
       }
 
+      // The tables belong to the inputs of the last Fit. After an edit they used to stay, unmarked, beside the new inputs.
+      var INPUTS = ["data", "model", "tau-method", "cc", "cc-to", "reference"], fittedOn = null;
+      function inputsNow() { return JSON.stringify(INPUTS.map(function (id) { return $(id) ? $(id).value : null; })); }
+      function onEdit() {
+        if (fittedOn === null || inputsNow() === fittedOn) return;
+        fittedOn = null; window.__almNphLast = null;
+        $("out").textContent = ""; $("note").hidden = false; $("note").textContent = "Inputs changed. Press Fit for results of the current inputs.";
+      }
       function run() {
+        fittedOn = inputsNow();
         window.__almNphLast = null;   // a failed fit must not leave the previous analysis for r-verify.js
         var rows = parse($("data").value);
         var note = $("note"); note.hidden = true; note.textContent = "";
@@ -200,6 +209,7 @@
 
       $("data").value = EXAMPLE;
       $("run").addEventListener("click", run);
+      INPUTS.forEach(function (id) { if ($(id)) ["input", "change"].forEach(function (ev) { $(id).addEventListener(ev, onEdit); }); });
       $("export-json").addEventListener("click", function () {
         run();
         try {

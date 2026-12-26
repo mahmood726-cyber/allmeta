@@ -245,7 +245,7 @@
     function fit(rows) {
       var studies = [];
       rows.forEach(function (r) { if (studies.indexOf(r.study) === -1) studies.push(r.study); });
-      var byStudy = {};
+      var byStudy = Object.create(null);
       studies.forEach(function (s) { byStudy[s] = rows.filter(function (r) { return r.study === s; }); });
 
       // Initial estimate: pool each study with FE first, then DL across studies.
@@ -321,7 +321,11 @@
         }
         var new_tau2_within = dfw > 0 ? Math.max(0, (Qw - dfw) / (sumWw - sumW2w / sumWw)) : 0;
 
-        if (Math.abs(new_tau2_study - tau2_study) < 1e-6 && Math.abs(new_tau2_within - tau2_within) < 1e-6) {
+        // Relative stopping rule: an absolute one (change < 1e-6) stopped after the first pass
+        // whenever the outcome is in small units, leaving tau2_study computed from the
+        // starting tau2_within, so the table depended on the unit of the outcome.
+        var tolMom = 1e-10 * Math.max(new_tau2_study, tau2_study, new_tau2_within, tau2_within);
+        if (Math.abs(new_tau2_study - tau2_study) <= tolMom && Math.abs(new_tau2_within - tau2_within) <= tolMom) {
           tau2_study = new_tau2_study; tau2_within = new_tau2_within; break;
         }
         tau2_study = new_tau2_study; tau2_within = new_tau2_within;
@@ -407,7 +411,7 @@
 
     function remlWeights(rows, reml) {
       var oneStudy = rows.every(function (r) { return r.study === rows[0].study; });
-      var b = oneStudy ? 0 : reml.sigma2Between, wv = reml.sigma2Within, sumInv = {};
+      var b = oneStudy ? 0 : reml.sigma2Between, wv = reml.sigma2Within, sumInv = Object.create(null);
       rows.forEach(function (r) { var d = r.se * r.se + wv; sumInv[r.study] = (sumInv[r.study] || 0) + 1 / d; });
       return rows.map(function (r) { var d = r.se * r.se + wv; return 1 / d - (b / (d * d)) / (1 + b * sumInv[r.study]); });
     }
@@ -578,6 +582,7 @@
       // The variance shares (tau2_*, I2_*) are the MoM decomposition, as shares_estimator says.
       _lastResults = {
         _schema: 'mlma-results-v2',
+        producedBy: window.AlmBuildInfo || null,
         estimator: 'REML',
         k: rows.length,
         J: f.J,

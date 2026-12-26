@@ -79,6 +79,7 @@
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/trimfill.js"></script>
+  <script src="../shared/trimfill-notes.js"></script>
   <script src="../shared/doi-lfk.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
@@ -491,6 +492,27 @@
       if (lfk) parts.push(statCard("LFK index", fmt(lfk.lfk, 2) + " (" + lfk.interpretation + ")"
         + (lfk.tieRange ? " \u2014 note: some studies share an effect, and the index depends on the order of those rows (" + fmt(lfk.tieRange.min, 2) + " to " + fmt(lfk.tieRange.max, 2) + (lfk.tieRange.complete ? "" : " or wider: not every order was tried") + "), as in metasens" : "")));
       statsWrap.innerHTML = "<div class=\"stats\">" + parts.join("") + "</div>";
+      // Tied effects with different SEs: the trim-and-fill result can depend on the order of those rows (as in
+      // metafor and meta). The numbers are kept; a note gives the range found.
+      const N = window.AlmTrimFillNotes;
+      const oc = tf && N ? N.orderCheck(studies.map(s => s.est), studies.map(s => s.v), (y, v) => {
+        const r = window.AlmTrimFill.trimAndFill(y, v, { method: "FE" }); return { k0: r.k0, est: r.mu }; }) : null;
+      if (oc) {
+        const note = document.createElement("p");
+        note.id = "tf-order-note"; note.className = "hint"; note.setAttribute("role", "note");
+        note.textContent = "Trim-and-fill. " + N.orderText(oc);
+        statsWrap.appendChild(note);
+      }
+      // Distances from the trimmed mean equal within rounding: k0 can turn on the last bit. Numbers kept; a note
+      // gives the k0 that ranking them as equal would give.
+      const tc = tf && N && N.tieCheck ? N.tieCheck({ k0: tf.k0, est: tf.mu }, () => {
+        const r = window.AlmTrimFill.trimAndFill(studies.map(s => s.est), studies.map(s => s.v), { method: "FE", tieTol: N.TIE_TOL }); return { k0: r.k0, est: r.mu }; }) : null;
+      if (tc) {
+        const note = document.createElement("p");
+        note.id = "tf-ties-note"; note.className = "hint"; note.setAttribute("role", "note");
+        note.textContent = "Trim-and-fill. " + N.tieText(tc);
+        statsWrap.appendChild(note);
+      }
     }
     // Doi plot: |Z-score| (y, inverted so the apex is at top) vs effect size (x).
     function buildDoiSvg(lfk) {

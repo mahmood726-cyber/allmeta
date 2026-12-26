@@ -547,6 +547,7 @@
       multiArmStudies: multiArmStudies,
       warnings: built.errors,
       varianceDisclosures: audit.disclosures,
+      toleranceNotes: audit.toleranceNotes,
     };
     if (opts.method != null && (model === "re" || model === "random")) result.method = method;  // only when requested
     if (opts.likelihood != null && method !== "DL" && (model === "re" || model === "random")) result.likelihood = String(opts.likelihood).toLowerCase();
@@ -585,9 +586,12 @@
   // data that rounding could explain; a study it accepts is fitted exactly as netmeta would.
   // Precision: row.seDecimals, else opts.seDecimals, else the maximum decimal places among the
   // study's SEs (one table, one reporting precision; trailing zeros are lost in parsing).
+  // Share of a multi-arm study's smallest SE above which a disagreement between its contrasts is material
+  // whatever the unit (used only for notes; the accept/refuse rule is netmeta's absolute 0.001).
+  var UNIT_FREE_SHARE = 0.05;
   function auditStudies(rows, opts) {
     opts = opts || {};
-    var byStudy = Object.create(null), order = [], problems = [], disclosures = [], varianceAudit = Object.create(null);
+    var byStudy = Object.create(null), order = [], problems = [], disclosures = [], varianceAudit = Object.create(null), toleranceNotes = [];
     rows.forEach(function (r) { var id = String(r.study); if (!byStudy[id]) { byStudy[id] = []; order.push(id); } byStudy[id].push(r); });
     order.forEach(function (id) {
       var rs = byStudy[id], armSet = Object.create(null);
@@ -603,7 +607,21 @@
       rs.forEach(function (r) { var i = ix[r.t2], j = ix[r.t1]; d[i][j] = r.est; d[j][i] = -r.est; s2[i][j] = s2[j][i] = r.se * r.se; rowOf[i][j] = rowOf[j][i] = r; });
       var mu = arms.map(function (_, i) { var s = 0; for (var j = 0; j < m; j++) s += d[i][j]; return s / m; }), worst = 0;
       for (var i = 0; i < m; i++) for (var j = i + 1; j < m; j++) worst = Math.max(worst, Math.abs(d[i][j] - (mu[i] - mu[j])));
-      if (worst > 0.001) { problems.push("study '" + id + "' has inconsistent treatment effects (A-C differs from (A-B) + (B-C) by " + worst.toPrecision(3) + ")"); return; }
+      // The rule is netmeta's tol.multiarm: 0.001 in OUTCOME UNITS, so the verdict depends on the unit the
+      // outcome is written in. The rule is kept (it is what netmeta does); when the verdict would differ under
+      // a tolerance relative to the study's own standard errors (UNIT_FREE_SHARE of its smallest SE), say so:
+      // in the refusal when the study is refused, as a toleranceNote when it is fitted.
+      var minSe = Infinity; rs.forEach(function (r) { minSe = Math.min(minSe, Math.abs(r.se)); });
+      var share = minSe > 0 && isFinite(minSe) ? worst / minSe : NaN, pct = (100 * share).toPrecision(3);
+      if (worst > 0.001) {
+        problems.push("study '" + id + "' has inconsistent treatment effects (A-C differs from (A-B) + (B-C) by " + worst.toPrecision(3) + ")" +
+          (share <= UNIT_FREE_SHARE ? ". That is " + pct + "% of the study's smallest standard error (" + minSe.toPrecision(3) + "): the study is refused because the tolerance is 0.001 in outcome units (netmeta's tol.multiarm), and it would pass if the outcome were written in a unit with smaller numbers. Check the effects, or supply them to more decimal places" : ""));
+        return;
+      }
+      if (share > UNIT_FREE_SHARE) toleranceNotes.push({
+        study: id, verdict: "accepted", deviation: worst, smallestSe: minSe, percentOfSmallestSe: 100 * share,
+        message: "Multi-arm study '" + id + "': its contrasts disagree (A-C differs from (A-B) + (B-C) by " + worst.toPrecision(3) + ", " + pct + "% of its smallest standard error, " + minSe.toPrecision(3) + "). It is accepted only because the consistency tolerance is 0.001 in outcome units (netmeta's tol.multiarm); the same study written in a unit with larger numbers would be refused. Check its effects.",
+      });
       var T = 0; for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) T += s2[i][j];
       var armV = new Array(m), varianceScale = 0;
       for (i = 0; i < m; i++) {
@@ -673,7 +691,7 @@
           Math.abs(big.sePercentChange).toPrecision(2) + "% (" + big.t1 + " / " + big.t2 + ": SE " + big.se + " to " + big.seIndependentArm.toPrecision(6) + ").",
       });
     });
-    return { problems: problems, disclosures: disclosures, varianceAudit: varianceAudit };
+    return { problems: problems, disclosures: disclosures, varianceAudit: varianceAudit, toleranceNotes: toleranceNotes };
   }
   function checkStudies(rows, opts) { return auditStudies(rows, opts).problems; }
 
@@ -855,6 +873,7 @@
       common: common, random: random, predict: predict, decomp: decompDesign(built, designQ, df, n),
       pscore: { common: pscores(common), random: pscores(random) }, multiArmStudies: fe.multiArmStudies,
       varianceDisclosures: fe.varianceDisclosures,
+      toleranceNotes: fe.toleranceNotes || [],
     };
   }
 

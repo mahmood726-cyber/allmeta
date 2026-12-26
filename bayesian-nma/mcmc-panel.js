@@ -28,14 +28,16 @@
 
   // ---- input ----
   function isNA(x) { return x === "" || /^(na|nan|null|\.)$/i.test(x); }
+  var PLAIN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/, INF = /^[+-]?inf(?:inity)?$/i;
   function parse(text, kind) {
     if (!KINDS[kind]) throw new Error("unknown kind of data: " + kind);
-    var rows = [], errors = [], seen = {}, badStudy = {}, lines = String(text == null ? "" : text).split(/\r?\n/), first = true;
+    var rows = [], errors = [], seen = Object.create(null), badStudy = Object.create(null), lines = String(text == null ? "" : text).split(/\r?\n/), first = true;
     lines.forEach(function (raw, idx) {
       var line = raw.trim(); if (!line || line.charAt(0) === "#") return;
       var parts = (line.indexOf("\t") >= 0 ? line.split("\t") : line.indexOf(";") >= 0 ? line.split(";") : line.split(",")).map(function (x) { return x.trim(); });
       var at = "Line " + (idx + 1) + ": ";
-      if (first) { first = false; if (parts.length >= 4 && !isNA(parts[2]) && !isFinite(Number(parts[2])) && !isFinite(Number(parts[3])) && !/\d/.test(parts[2]) && !/\d/.test(parts[3])) return; } // header: words, no digits (a number with a decimal comma is a data line and is refused below)
+      // "Infinity" and "-Inf" are words without digits too, but they are values to refuse, not column names
+      if (first) { first = false; if (parts.length >= 4 && !isNA(parts[2]) && !isFinite(Number(parts[2])) && !isFinite(Number(parts[3])) && !/\d/.test(parts[2]) && !/\d/.test(parts[3]) && !INF.test(parts[2]) && !INF.test(parts[3])) return; } // header: words, no digits (a number with a decimal comma is a data line and is refused below)
       if (parts.length < 4) { errors.push(at + "needs " + KINDS[kind].cols + "."); return; }
       // more fields than the layout has: most often a decimal comma between comma-separated fields, which would shift every number
       var used = parts.length; while (used > 0 && parts[used - 1] === "") used--;
@@ -44,7 +46,12 @@
       if (!parts[0] || !parts[1]) { errors.push(at + "study and treatment must not be empty."); return; }
       var key = parts[0] + "\u0000" + parts[1];
       if (seen[key]) { errors.push(at + "study " + parts[0] + " already has an arm of " + parts[1] + " (line " + seen[key] + ")."); return; }
+      // A number is a plain decimal (12, -0.5, .5, 1e-3). Number() alone also reads "0x10" as 16, "0b11" as 3 and
+      // "Infinity", which then ran: an infinite count or sample size never came back from the sampler.
+      var odd = [parts[2], parts[3], parts.length > 4 ? parts[4] : ""].filter(function (x) { return !isNA(x) && !PLAIN.test(x); });
+      if (odd.length) { errors.push(at + "\u201c" + odd[0] + "\u201d is not a plain decimal number (write 12, -0.5 or 1e-3, with a point for decimals; NA for a missing value)."); return; }
       var a = isNA(parts[2]) ? NaN : Number(parts[2]), b = isNA(parts[3]) ? NaN : Number(parts[3]), c = parts.length > 4 && !isNA(parts[4]) ? Number(parts[4]) : NaN;
+      if ([a, b, c].some(function (v) { return v === Infinity || v === -Infinity; })) { errors.push(at + "a value is too large to be read as a number."); return; }
       var row = { study: parts[0], treatment: parts[1], line: idx + 1 };
       if (kind === "binom") {
         if (!(a >= 0) || !(b > 0) || a > b || Math.floor(a) !== a || Math.floor(b) !== b) { errors.push(at + "responders and sample size must be whole numbers with 0 <= responders <= sample size."); return; }
@@ -72,7 +79,7 @@
     // a study with a refused line is not also reported as having too few arms
     errors.forEach(function (e) { var m = /^Line (\d+): /.exec(e); if (m) { var st = (lines[+m[1] - 1].trim().split(/[\t;,]/)[0] || "").trim(); if (st) badStudy[st] = true; } });
     // per study
-    var by = {}, order = [];
+    var by = Object.create(null), order = [];
     rows.forEach(function (r) { if (!by[r.study]) { by[r.study] = []; order.push(r.study); } by[r.study].push(r); });
     order.forEach(function (s) {
       var arms = by[s];
@@ -82,6 +89,13 @@
         var base = arms.filter(function (r) { return r.diff === null; });
         if (base.length !== 1) { errors.push("Study " + s + ": exactly one arm, the baseline, must have NA as its difference (found " + base.length + ")."); return; }
         if (arms.length > 2 && !(base[0].stdErr > 0)) errors.push("Study " + s + " has " + arms.length + " arms, so the standard error of its baseline arm is needed (it gives the correlation between the differences).");
+        // Var(difference) = Var(baseline arm) + Var(other arm), so the baseline SE is below the SE of every difference.
+        // One that is not (variances typed as SEs, or the SE of another arm) gives a covariance matrix that is not
+        // positive definite; it was accepted and the run returned effects of order 1e50.
+        else if (arms.length > 2) {
+          var least = Math.min.apply(null, arms.filter(function (r) { return r.diff !== null; }).map(function (r) { return r.stdErr; }));
+          if (!(base[0].stdErr < least)) errors.push("Study " + s + ": the standard error of the baseline arm (" + base[0].stdErr + ") must be smaller than the standard error of every difference (smallest: " + least + "), because the variance of a difference is the variance of the baseline arm plus that of the other arm. Check that these are standard errors, not variances, and that the baseline value is the standard error of the baseline arm's own mean.");
+        }
       }
     });
     var trts = []; rows.forEach(function (r) { if (trts.indexOf(r.treatment) < 0) trts.push(r.treatment); }); trts.sort(function (x, y) { return x < y ? -1 : x > y ? 1 : 0; });
@@ -136,21 +150,47 @@
   // everything the panel shows, from the engine's summary
   function report(parsed, res, direction) {
     var mdl = res.model, ref = mdl.reference, E = engine();
+    direction = E.direction(direction);   // refuses a direction it does not recognise (it used to mean "high")
     var vsRef = res.relative.filter(function (c) { return c.t1 === ref; });
-    var rank = E.ranking(res, direction === "low" ? "low" : "high").map(function (r) { var mr = 0; r.probs.forEach(function (p, k) { mr += (k + 1) * p; }); r.meanRank = mr; return r; });
+    var rank = E.ranking(res, direction).map(function (r) { var mr = 0; r.probs.forEach(function (p, k) { mr += (k + 1) * p; }); r.meanRank = mr; return r; });
     var cols = vsRef.concat(res.sd ? [res.sd] : []), maxRhat = 0, minEss = Infinity;
     cols.forEach(function (c) { if (c.rhat > maxRhat) maxRhat = c.rhat; if (c.ess < minEss) minEss = c.ess; });
     var warnings = [];
+    // Random effects with as many study contrasts as basic parameters (a tree of single studies, or one study): no
+    // comparison is informed twice, so the data cannot tell heterogeneity from sampling error. The heterogeneity SD
+    // then comes back as its prior, Uniform(0, om.scale), and widens every interval accordingly. Said in words: the
+    // numbers look like any other result (R-hat 1.00).
+    if (mdl.linearModel === "random" && mdl.M <= mdl.nb) warnings.push("The data hold no information on heterogeneity: every comparison rests on one study and no loop is closed (" + mdl.M + " study contrast" + (mdl.M === 1 ? "" : "s") + " for " + mdl.nb + " effect" + (mdl.nb === 1 ? "" : "s") + "). The heterogeneity SD shown is its prior, uniform from 0 to " + mdl.hyUpper.toPrecision(3) + ", and the credible intervals are as wide as that prior makes them. The fixed effect model does not depend on it.");
     if (res.run.nChain < 2) warnings.push("One chain only: R-hat then compares the two halves of that chain and is a weak check. Use at least two chains.");
     if (maxRhat > 1.05) warnings.push("R-hat is " + maxRhat.toFixed(3) + " for at least one quantity (above 1.05): the chains have not settled on the same distribution. Run more iterations before using these numbers.");
     if (minEss < 400) warnings.push("The smallest effective sample size is " + Math.round(minEss) + " (below 400): the ends of the 95% intervals are still noisy. Run more iterations.");
-    return { kind: parsed.kind, reference: ref, direction: direction === "low" ? "low" : "high", linearModel: mdl.linearModel, treatments: mdl.trts.slice(), nStudies: mdl.studies.length,
+    return { kind: parsed.kind, reference: ref, direction: direction, linearModel: mdl.linearModel, treatments: mdl.trts.slice(), nStudies: mdl.studies.length,
       omScale: mdl.omScale, priorSd: mdl.rePriorSd, baselinePriorSd: mdl.muPriorSd, sdUpper: mdl.hyUpper, run: res.run, vsRef: vsRef, relative: res.relative, sd: res.sd, ranking: rank, dic: res.dic, maxRhat: maxRhat, minEss: minEss, warnings: warnings };
   }
   function analyse(text, kind, opts) {
     opts = opts || {};
     var parsed = parse(text, kind), mdl = buildModel(parsed, opts), s = settings(opts);
     return report(parsed, engine().run(mdl, s), opts.direction);
+  }
+
+  // ---- ranking table ----
+  // P(best) and P(rank k) are counts of kept draws over the number kept (N), so they resolve nothing below 1/N: a value
+  // that would print as 0.000 or 1.000 is written as a bound, "< 0.001" / "> 0.999" (with fewer than 1000 draws the
+  // bound is 1/N rounded outward to 3 decimals, e.g. "< 0.003" for 400 draws). The CSV keeps the raw proportions and
+  // the number of draws kept.
+  function probText(p, kept) {
+    if (!(typeof p === "number" && isFinite(p))) return "NA";
+    var s = p.toFixed(3);
+    if (s !== "0.000" && s !== "1.000") return s;
+    var res = kept > 0 ? Math.max(0.001, Math.ceil(1000 / kept) / 1000) : 0.001;
+    return s === "0.000" ? "< " + res.toFixed(3) : "> " + (1 - res).toFixed(3);
+  }
+  function rankCells(rep) {
+    function f(x, d) { return typeof x === "number" && isFinite(x) ? x.toFixed(d === undefined ? 3 : d) : "NA"; }
+    var kept = rep.run.kept;
+    return rep.ranking.slice().sort(function (a, b) { return b.sucra - a.sucra; }).map(function (r) {
+      return [r.treatment, f(r.sucra), probText(r.pBest, kept), f(r.meanRank, 2)].concat(r.probs.map(function (p) { return probText(p, kept); }));
+    });
   }
 
   // ---- export ----
@@ -191,11 +231,11 @@
       "result <- mtc.run(model, n.adapt = " + s.nAdapt + ", n.iter = " + s.nIter + ", thin = " + s.thin + ")",
       "summary(result)                                   # basic parameters, sd.d, DIC",
       "summary(relative.effect(result, t1 = " + rStr(ref) + "))   # every treatment against the reference",
-      "rank.probability(result, preferredDirection = " + (opts.direction === "low" ? "-1" : "1") + ")",
+      "rank.probability(result, preferredDirection = " + (engine().direction(opts.direction) === "low" ? "-1" : "1") + ")",
       "gelman.diag(result)"].filter(function (x) { return x !== null; }).join("\n") + "\n";
   }
 
-  api.parse = parse; api.toData = toData; api.fromPageContrasts = fromPageContrasts; api.settings = settings; api.buildModel = buildModel; api.report = report; api.analyse = analyse; api.toCSV = toCSV; api.rScript = rScript;
+  api.parse = parse; api.toData = toData; api.fromPageContrasts = fromPageContrasts; api.settings = settings; api.buildModel = buildModel; api.report = report; api.analyse = analyse; api.toCSV = toCSV; api.rScript = rScript; api.probText = probText; api.rankCells = rankCells;
   api.EXAMPLES = /*EXAMPLES-BEGIN*/{
     smoking: {"label":"Smoking cessation, 24 studies, 4 treatments (Hasselblad 1998)","kind":"binom","direction":"high","text":"01, A, 9, 140\n01, C, 23, 140\n01, D, 10, 138\n02, B, 11, 78\n02, C, 12, 85\n02, D, 29, 170\n03, A, 79, 702\n03, B, 77, 694\n04, A, 18, 671\n04, B, 21, 535\n05, A, 8, 116\n05, B, 19, 146\n06, A, 75, 731\n06, C, 363, 714\n07, A, 2, 106\n07, C, 9, 205\n08, A, 58, 549\n08, C, 237, 1561\n09, A, 0, 33\n09, C, 9, 48\n10, A, 3, 100\n10, C, 31, 98\n11, A, 1, 31\n11, C, 26, 95\n12, A, 6, 39\n12, C, 17, 77\n13, A, 95, 1107\n13, C, 134, 1031\n14, A, 15, 187\n14, C, 35, 504\n15, A, 78, 584\n15, C, 73, 675\n16, A, 69, 1177\n16, C, 54, 888\n17, A, 64, 642\n17, C, 107, 761\n18, A, 5, 62\n18, C, 8, 90\n19, A, 20, 234\n19, C, 34, 237\n20, A, 0, 20\n20, D, 9, 20\n21, B, 20, 49\n21, C, 16, 43\n22, B, 7, 66\n22, D, 32, 127\n23, C, 12, 76\n23, D, 20, 74\n24, C, 9, 55\n24, D, 3, 26"},
     thrombolytic: {"label":"Thrombolytics after heart attack, 28 studies, 8 treatments (Boland 2003; deaths)","kind":"binom","direction":"low","text":"01, AtPA, 652, 10344\n01, SK, 1472, 20163\n01, SKtPA, 723, 10328\n02, ASPAC, 1448, 13773\n02, SK, 1455, 13780\n02, tPA, 1418, 13746\n03, SK, 9, 130\n03, tPA, 6, 123\n04, SK, 5, 63\n04, tPA, 2, 59\n05, SK, 3, 65\n05, tPA, 3, 64\n06, SK, 887, 10396\n06, tPA, 929, 10372\n07, SK, 7, 85\n07, tPA, 4, 86\n08, SK, 12, 147\n08, tPA, 7, 143\n09, SK, 10, 135\n09, tPA, 5, 135\n10, SK, 4, 107\n10, SKtPA, 6, 109\n11, Ret, 270, 2994\n11, SK, 285, 2992\n12, SK, 10, 203\n12, UK, 7, 198\n13, ASPAC, 2, 52\n13, SK, 3, 58\n14, ASPAC, 6, 89\n14, SK, 3, 86\n15, ASPAC, 2, 58\n15, SK, 3, 58\n16, ASPAC, 11, 188\n16, SK, 13, 182\n17, AtPA, 522, 8488\n17, Ten, 523, 8461\n18, AtPA, 356, 4921\n18, Ret, 757, 10138\n19, AtPA, 13, 155\n19, Ret, 7, 169\n20, AtPA, 2, 26\n20, UK, 7, 54\n21, AtPA, 12, 268\n21, UK, 16, 350\n22, ASPAC, 17, 211\n22, AtPA, 5, 210\n23, ASPAC, 13, 147\n23, AtPA, 3, 138\n24, tPA, 8, 132\n24, UK, 4, 66\n25, tPA, 10, 164\n25, UK, 6, 166\n26, tPA, 6, 124\n26, UK, 5, 121\n27, ASPAC, 10, 161\n27, tPA, 13, 164\n28, ASPAC, 5, 90\n28, tPA, 7, 93"},
@@ -272,7 +312,7 @@
       if (rep.sd) { var s = rep.sd, cs = ["Heterogeneity SD (sd.d)", fmt(s.mean), fmt(s.sd), fmt(s.median), fmt(s.q025) + " to " + fmt(s.q975)]; if (ratio) cs.push(""); tr("mc-eff-body", cs.concat([fmt(s.mcse, 4), String(Math.round(s.ess)), fmt(s.rhat)])); }
       $("mc-rank-cap").textContent = "Ranking (" + (rep.direction === "low" ? "lower" : "higher") + " values are better): SUCRA and the probability of each rank";
       var hr = doc.createElement("tr"); ["Treatment", "SUCRA", "P(best)", "Mean rank"].concat(rep.treatments.map(function (_, k) { return "Rank " + (k + 1); })).forEach(function (t) { var th = doc.createElement("th"); th.scope = "col"; th.textContent = t; hr.appendChild(th); }); $("mc-rank-head").appendChild(hr);
-      rep.ranking.slice().sort(function (a, b) { return b.sucra - a.sucra; }).forEach(function (r) { tr("mc-rank-body", [r.treatment, fmt(r.sucra), fmt(r.pBest), fmt(r.meanRank, 2)].concat(r.probs.map(function (p) { return fmt(p); }))); });
+      rankCells(rep).forEach(function (cells) { tr("mc-rank-body", cells); });
       $("mc-fit").textContent = "Model fit: mean residual deviance " + fmt(rep.dic.Dbar, 2) + " on " + rep.dic.dataPoints + " data points, effective number of parameters pD " + fmt(rep.dic.pD, 2) + ", DIC " + fmt(rep.dic.DIC, 2) + ". " +
         "Convergence: largest R-hat " + fmt(rep.maxRhat) + ", smallest effective sample size " + Math.round(rep.minEss) + " of " + rep.run.kept + " draws kept.";
       var wider = (rep.kind === "binom" || rep.kind === "normal") && rep.baselinePriorSd > rep.priorSd;
@@ -292,6 +332,7 @@
         parsed = parse($("mc-data").value, kind());
         if (parsed.errors.length) { list("mc-errors", parsed.errors); $("mc-status").textContent = "Not run: " + parsed.errors.length + " problem" + (parsed.errors.length > 1 ? "s" : "") + " in the data."; return; }
         opts = { linearModel: $("mc-linear").value, reference: $("mc-ref").value || undefined, direction: $("mc-direction").value, nChain: $("mc-chains").value, nAdapt: $("mc-adapt").value, nIter: $("mc-iter").value, thin: $("mc-thin").value, seed: $("mc-seed").value };
+        opts.direction = E.direction(opts.direction);   // refused before the chains run, not after
         s = settings(opts); mdl = buildModel(parsed, opts);
       } catch (e) { list("mc-errors", [e.message.charAt(0).toUpperCase() + e.message.slice(1)]); $("mc-status").textContent = "Not run."; return; }
       var r = E.start(mdl, s), me = { cancelled: false }, t0 = Date.now(), budget = 200; job = me;

@@ -359,6 +359,7 @@
   <footer>
     <p>Engine: <code>shared/rve.js</code>: Hedges-Tipton-Johnson 2010 correlated-effects (CORR) working model; τ² from the CORR method-of-moments estimator; <strong>CR2 bias-reduced</strong> cluster-robust standard errors (Tipton 2015; Pustejovsky and Tipton 2018) and per-coefficient <strong>Satterthwaite degrees of freedom</strong>; Student-t confidence intervals and p-values. Reference implementation: <code>robumeta::robu(modelweights = "CORR", small = TRUE)</code>, cross-checked with <code>clubSandwich::coef_test(vcov = "CR2", test = "Satterthwaite")</code>. Designs with no more clusters than coefficients, or with collinear predictors, are refused.</p>
     <p>Conditioning: each fit reports κ₂(XᵀWX), the condition number of the weighted cross-product matrix at the fitted weights. When κ exceeds 9.0×10⁶ (κ·u &gt; 10⁻⁹, u = 2⁻⁵³), κ·u, a heuristic indicator of rounding error rather than a certified bound, exceeds 10⁻⁹, so agreement with R to the ninth significant digit may be lost, and the app offers to centre the predictors. robumeta itself gives no such warning. The hierarchical (HIER) working model (between-cluster τ² and within-cluster ω² by robumeta's method-of-moments estimators, weights 1/(v + τ² + ω²), CR2 and Satterthwaite df) reproduces <code>robumeta::robu(modelweights = "HIER", small = TRUE)</code> to 6×10⁻¹⁴ on 43 archived cases, including robumeta's own <code>hierdat</code> example (<code>hub/shared/tests/unit/rve-hier-r-validation.R</code>).</p>
+    <p>Coefficients that rest on one cluster (CORR and HIER): when one cluster alone determines a coefficient, for example a predictor that is non-zero in a single study or a category that holds a single study, that cluster's residuals are zero in that direction and the CR2 standard error, its degrees of freedom and the p-value reflect the other clusters only. For CORR the page prints the same numbers as <code>robumeta</code> and <code>clubSandwich</code>; for both models it adds a warning that names the cluster and the coefficients.</p>
     <p>HIER and units: the result does not depend on the unit of the effect size. The CR2 adjustment drops only eigenvalues below 10⁻¹² of the largest in each cluster's block. robumeta 2.1 uses a fixed 10⁻¹⁰ there, so for effects with total variances around 10⁻⁵ or less (standard errors near 0.003 or below) its HIER standard errors are too small, down to exactly 0, while this page returns the same answer as for the data in larger units; at ordinary scales the two agree. Inference is refused if a block has no positive direction or the Satterthwaite degrees of freedom cannot be computed; no fallback degrees of freedom, confidence intervals or p-values are reported.</p>
   </footer>
 
@@ -372,6 +373,16 @@
 
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
+    // A slope whose standard error is below 0.001 would print as 0.0000 at fixed decimals
+    // (a moderator in large units, such as a sample size or a cost). Such an estimate, its
+    // SE and its interval are printed with 4 significant digits; everything else is unchanged.
+    function fmtEst(x, d, se) {
+      var a = Math.abs(se);
+      if (!(typeof x === "number" && isFinite(x)) || !(a > 0 && a < 1e-3)) return fmt(x, d);
+      if (x === 0) return "0";
+      var m = Math.abs(x);
+      return (m >= 1e-3 && m < 1e5) ? String(+x.toPrecision(4)) : x.toExponential(3);
+    }
     function kappaHtml(k) {
       if (!isFinite(k)) return "∞";
       if (k < 1e4) return k.toFixed(k < 10 ? 2 : 0);
@@ -406,7 +417,7 @@
       var s = String(e && e.message || e);
       if (/m<=p/.test(s)) return m + " cluster" + (m === 1 ? "" : "s") + " cannot support " + p + " coefficient" + (p === 1 ? "" : "s") + " (intercept + " + (p - 1) + " predictor" + (p === 2 ? "" : "s") + "): robust variance estimation needs more clusters than coefficients. " + (p === 1 ? "Add independent clusters." : "Add clusters or remove predictors.");
       if (/(non-finite|non-positive) weights/i.test(s)) return "The fit cannot be computed because its weights are non-finite or non-positive. Check the sampling variances and the scale of the effect sizes.";
-      if (/singular/i.test(s)) return "The coefficients cannot be estimated because the predictors are collinear (for example a constant column, or one predictor equal to a combination of others). Remove or recode a predictor.";
+      if (/singular/i.test(s)) return "The coefficients cannot be estimated because the predictors are collinear (for example a constant column, or one predictor equal to a combination of others). Remove or recode a predictor. A predictor in very large units can cause the same failure: rescale it (for example per thousand).";
       if (/rho/.test(s)) return "ρ must be a number between 0 and 1.";
       if (/invalid comparison with complex values/.test(s)) return "A CR2 adjustment matrix has complex eigenvalues, so robumeta refuses this design (R reports 'invalid comparison with complex values'). The same data fail in R. Check for duplicated or near-collinear rows within a cluster, or remove a predictor.";
       return s;
@@ -462,13 +473,37 @@
         fit = model === "HIER" ? AlmRVE.fitHIER(fitRows) : AlmRVE.fitCORR(fitRows, { rho: rho });
         summary = AlmRVE.summary(fit);
       } catch (e) {
-        showError(friendlyEngineError(e, e && e.m_clusters, nPred + 1));
+        // "Singular to machine precision" is not always collinearity: a predictor far from zero (a calendar
+        // year entered as 100,000 + ...) or in very large units stops robumeta and this engine the same way,
+        // and centring removes it. Say so when the centred design can be fitted.
+        var unitsHint = "";
+        if (/computationally singular/.test(String(e && e.message)) && nPred > 0 && !centred) {
+          try {
+            var c2 = E.centreRows(parsed.rows);
+            if (model === "HIER") AlmRVE.fitHIER(c2.rows); else AlmRVE.fitCORR(c2.rows, { rho: rho });
+            unitsHint = "The fit fails with the predictors as entered, but not because they are collinear: a predictor is far from zero or in very large units, so the weighted cross-product matrix is singular to machine precision (robumeta stops with 'computationally singular' on the same data). The same model can be fitted after centring: tick \"Centre predictors\" and fit again. The slopes, their standard errors, degrees of freedom and p-values are those of the uncentred model; the intercept becomes the expected effect at the predictor means.";
+          } catch (e2) { unitsHint = ""; }
+        }
+        showError(unitsHint || friendlyEngineError(e, e && e.m_clusters, nPred + 1));
         return;
       }
       var kappa = E.kappaXtWX(fitRows, fit.weights);
       var coefNames = E.coefficientNames(names, fit.p, centred);
-      var lowDf = summary.map(function (s, j) { return s.df < 4 ? coefNames[j] + " (df " + fmt(s.df, 2) + ")" : null; }).filter(Boolean);
+      // A Satterthwaite df of exactly 4 can come out as 3.9999999999999987 (it depends on the order of the cluster labels):
+      // that is not below 4. A df just below 4 keeps enough decimals not to be shown as "4.00".
+      var lowDf = summary.map(function (s, j) {
+        if (!(s.df < 4 - 1e-8)) return null;
+        var shown = fmt(s.df, 2);
+        for (var d = 3; d <= 8 && Number(shown) === 4; d++) shown = s.df.toFixed(d);
+        return coefNames[j] + " (df " + shown + ")";
+      }).filter(Boolean);
       if (lowDf.length) warnings.push("df < 4 for " + lowDf.join(", ") + ": inference may be unreliable (Tipton 2015).");
+      // A coefficient that one cluster alone determines (e.g. a predictor that is non-zero in one study only).
+      var levOne = (fit.leverage_one || []).map(function (l) {
+        return "Cluster " + JSON.stringify(String(l.cluster)) + " (" + l.k + " effect" + (l.k === 1 ? "" : "s") + ") alone determines " + l.coefficients.map(function (j) { return coefNames[j]; }).join(", ");
+      });
+      var levText = "The robust standard error cannot see that cluster's own variation, so the SE, df, interval and p-value shown for the named coefficient" + (levOne.length === 1 && fit.leverage_one[0].coefficients.length === 1 ? "" : "s") + " rest on the other clusters only and can be far too optimistic. " + (model === "HIER" ? "robumeta gives no warning either." : "robumeta and clubSandwich return the same numbers without a warning.") + " Do not use them for inference; more than one cluster is needed to estimate such a coefficient.";
+      if (levOne.length) warnings.push(levOne.join("; ") + ". " + levText);
       var ill = kappa > E.KAPPA_THRESHOLD;
       if (ill) warnings.push("Ill-conditioned design: κ₂(XᵀWX) = " + E.kappaText(kappa) + " exceeds 9.0×10⁶, so results may be accurate to fewer than 9 significant digits." + (centred ? "" : " Centring the predictors usually fixes this."));
 
@@ -478,6 +513,7 @@
         ", condition number κ₂(XᵀWX) = <span id=\"kappa-value\" data-kappa=\"" + kappa + "\">" + kappaHtml(kappa) + "</span>" + (centred ? " (predictors centred)" : "") + ".</p>";
       if (centred) html += '<p class="note info" id="centre-note">Predictors centred at their means (' + names.map(function (n, i) { return esc(n) + " = " + fmt(means[i], 4); }).join(", ") + "). The intercept is the expected effect at these means.</p>";
       if (lowDf.length) html += '<p class="note" id="lowdf-warning"><strong>Warning: df &lt; 4</strong> for ' + esc(lowDf.join(", ")) + "; inference may be unreliable. Treat these confidence intervals and p-values with caution.</p>";
+      if (levOne.length) html += '<p class="note" id="leverage-warning"><strong>Warning: a coefficient rests on one cluster.</strong> ' + esc(levOne.join("; ")) + ". " + esc(levText) + "</p>";
       if (ill) html += '<div class="note" id="kappa-warning"><strong>Ill-conditioned design.</strong> κ₂(XᵀWX) = ' + kappaHtml(kappa) + " is above 9.0×10⁶, so rounding error may reach the ninth significant digit of the results (in R as well as here)." +
         (centred ? " The design is still ill-conditioned after centring; consider rescaling predictors (e.g. sample size in thousands)." : ' <button type="button" class="secondary" id="btn-centre">Centre predictors and refit</button>') + "</div>";
       if ($("names-warning").hidden === false) html += '<p class="note" id="names-note">' + esc($("names-warning").textContent) + "</p>";
@@ -491,11 +527,11 @@
       for (var j = 0; j < summary.length; j++) {
         var s = summary[j];
         rowsHtml += '<tr><th scope="row">' + esc(coefNames[j]) + "</th>" +
-          "<td>" + fmt(s.estimate, 3) + "</td>" +
-          "<td>" + fmt(s.se, 3) + "</td>" +
+          "<td>" + fmtEst(s.estimate, 3, s.se) + "</td>" +
+          "<td>" + fmtEst(s.se, 3, s.se) + "</td>" +
           "<td>" + fmt(s.t, 2) + "</td>" +
           "<td>" + fmt(s.df, 2) + "</td>" +
-          "<td>" + fmt(s.ci_lo, 3) + ", " + fmt(s.ci_hi, 3) + "</td>" +
+          "<td>" + fmtEst(s.ci_lo, 3, s.se) + ", " + fmtEst(s.ci_hi, 3, s.se) + "</td>" +
           "<td>" + (s.p < 0.001 ? "&lt;0.001" : fmt(s.p, 3)) + "</td></tr>";
       }
       $("coef-body").innerHTML = rowsHtml;
@@ -519,7 +555,7 @@
           var lab = i === 0 ? '<th scope="row" rowspan="' + sens.fits.length + '">' + esc(cn[j]) + "</th>" : "";
           if (f.error) { h += "<tr>" + lab + "<td>" + fmt(f.rho, 1) + '</td><td colspan="6">refused: ' + esc(friendlyEngineError({ message: f.error }, 0, 0)) + "</td></tr>"; return; }
           var s = f.summary[j];
-          h += "<tr" + (f.rho === lastState.rho ? ' class="current"' : "") + ">" + lab + "<td>" + fmt(f.rho, 1) + "</td><td>" + fmt(s.estimate, 4) + "</td><td>" + fmt(s.se, 4) + "</td><td>" + fmt(s.df, 2) + "</td><td>" + fmt(s.ci_lo, 3) + ", " + fmt(s.ci_hi, 3) + "</td><td>" + (s.p < 0.001 ? "&lt;0.001" : fmt(s.p, 3)) + "</td><td>" + fmt(f.tau2, 4) + "</td></tr>";
+          h += "<tr" + (f.rho === lastState.rho ? ' class="current"' : "") + ">" + lab + "<td>" + fmt(f.rho, 1) + "</td><td>" + fmtEst(s.estimate, 4, s.se) + "</td><td>" + fmtEst(s.se, 4, s.se) + "</td><td>" + fmt(s.df, 2) + "</td><td>" + fmtEst(s.ci_lo, 3, s.se) + ", " + fmtEst(s.ci_hi, 3, s.se) + "</td><td>" + (s.p < 0.001 ? "&lt;0.001" : fmt(s.p, 3)) + "</td><td>" + fmt(f.tau2, 4) + "</td></tr>";
         });
       }
       h += "</tbody></table>";

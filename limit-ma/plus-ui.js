@@ -19,6 +19,11 @@ function directionWarning(results){
   ?'Direction check: the pooled random-effects estimate is negative, but 3PSM is modelling selection for significantly positive effects. If lower values are favourable (for example log RR or log OR below 0), choose "Negative effects favourable" for the 3PSM selection direction.'
   :'Direction check: the pooled random-effects estimate is positive, but 3PSM is modelling selection for significantly negative effects. If higher values are favourable, choose "Positive effects favourable" for the 3PSM selection direction.'):'';
 }
+function unitNote(results,c){
+ const box=el('plus-unit-note');if(!box)return;let text='';
+ try{if(typeof AlmLimitPlusUnitNote!=='undefined'&&c&&results&&results.selection)text=AlmLimitPlusUnitNote.message(AlmLimitPlusUnitNote.check(AlmLimitPlus,c,direction(results),results.selection));}catch(e){text='';}
+ box.textContent=text;box.hidden=!text;
+}
 // The Limit rows copy metasens::limitmeta's refusal when its REML refit of the shrunken effects does not converge.
 // That refusal depends on the unit of the effects, and the limit estimate does not use the refit: say so.
 function limitRefitNote(results,c,limit){
@@ -35,7 +40,8 @@ function limitRefitNote(results,c,limit){
  box.hidden=!show;box.textContent=text;
 }
 function render(results,c,limit){
- state={results,c,limit};const body=el('plus-body');body.replaceChildren();directionWarning(results);limitRefitNote(results,c,limit);
+ state={results,c,limit};const body=el('plus-body');body.replaceChildren();directionWarning(results);unitNote(results,c);limitRefitNote(results,c,limit);
+ {const n=el('plus-trimfill-note'),t=results.trimfill?[results.trimfill.orderNote,results.trimfill.tiesNote].filter(Boolean).join(' '):'';if(n){n.hidden=!t;n.textContent=t?'Trim-and-fill. '+t:'';}}
  for(const key of methods){const r=results[key],row=document.createElement('tr');row.dataset.plusMethod=key;cell(row,label(key,results));
   if(r.status!=='ok'){const td=cell(row,'Refused: '+r.reason);td.colSpan=4;td.dataset.plusRefusal=key;}
   else {for(const q of ['mu','se','ciLo','ciHi'])number(cell(row,''),key+'.'+q,r.values[q]);}
@@ -113,18 +119,28 @@ function current(){
  return c;
 }
 function clear(message='Run comparisons using the current input. Independent validation is separate below.'){
- state=null;{const note=el('plus-limit-note');if(note){note.hidden=true;note.textContent='';}}const box=el('plus-direction-warning');if(box){box.hidden=true;box.textContent='';}
+ state=null;{const note=el('plus-limit-note');if(note){note.hidden=true;note.textContent='';}}const box=el('plus-direction-warning');if(box){box.hidden=true;box.textContent='';}const un=el('plus-unit-note');if(un){un.hidden=true;un.textContent='';}
  for(const id of ['plus-body','plus-details','plus-forest','plus-funnel','plus-interpretation'])el(id).replaceChildren();
- el('plus-status').textContent=message;
+ el('plus-status').textContent=message;{const n=el('plus-trimfill-note');if(n){n.hidden=true;n.textContent='';}}
 }
+// Results belong to the study text they were computed from. A rerun of the same text (an axis limit, the
+// leave-one-out button) keeps them; any other text clears them.
+let source=null;
+function sync(){if(state&&source!==el('src').value)clear();}
 function run(){
- try {window.__almLimitValidationRun(el('src').value,false);const c=current(),limit=window._almLastLimit();
+ source=el('src').value;
+ try {window.__almLimitRun();const c=current(),limit=window._almLastLimit();
   render(AlmLimitPlus.compute(c,limit,+el('plus-alpha').value,el('limit-error').textContent||undefined,el('plus-direction').value||'greater'),c,limit);el('plus-status').textContent='Sensitivity calculations complete. Check the independent validation panel before interpreting results.';
  }catch(e){clear('Refused: '+e.message);}
 }
 root.querySelectorAll('input[type=checkbox]').forEach(n=>n.addEventListener('change',()=>draw()));
+el('src').addEventListener('input',sync);
+el('src').addEventListener('change',sync);
+// The counts and their scale feed the Peters row.
+el('plus-binary-counts').addEventListener('input',()=>{if(state)clear();});
+el('plus-binary-measure').addEventListener('change',()=>{if(state)clear();});
 el('plus-run').addEventListener('click',run);
 el('plus-alpha').addEventListener('change',()=>{if(state)run();});
 el('plus-direction').addEventListener('change',()=>{if(state)run();});
-window.AlmLimitPlusUI={render,run,clear,drawReference:(results,c,limit,lookup)=>draw({results,c,limit},lookup),snapshot:()=>state,restore:s=>{if(s)render(s.results,s.c,s.limit);else clear();}};
+window.AlmLimitPlusUI={render,run,clear,sync,drawReference:(results,c,limit,lookup)=>draw({results,c,limit},lookup),snapshot:()=>state,restore:s=>{if(s)render(s.results,s.c,s.limit);else clear();}};
 })();

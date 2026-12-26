@@ -906,14 +906,20 @@ Replication 4, -0.05, 0.05, r</textarea>
     const NUM_RE = /^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$/;
     function readInput(text) {
       const tokens = String(text).split(/[ \t\r\n]+/).filter(t => t.length > 0);
-      const invalid = [], used = [];
+      const invalid = [], used = [], bounds = [];
       let excluded = 0;
-      for (const t of tokens) {
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
         if (!NUM_RE.test(t)) { invalid.push(t); continue; }
         const x = Number(t);
-        if (x > 0 && x < 0.05) used.push(x); else excluded++;
+        if (x > 0 && x < 0.05) {
+          used.push(x);
+          // "p < .001" (or "p > .01") is a bound, not an exact p-value: the number is still used, as before, but it is named.
+          const sign = i > 0 ? tokens[i - 1].match(/(<=|=<|<|>=|=>|>|[\u2264-\u2267])$/) : null;
+          if (sign) bounds.push(sign[1] + " " + t);
+        } else excluded++;
       }
-      return { n_tokens: tokens.length, invalid, n_numeric_excluded: excluded, used };
+      return { n_tokens: tokens.length, invalid, n_numeric_excluded: excluded, used, bounds };
     }
 
     function analyze(raw, testType, dfVal) {
@@ -958,9 +964,32 @@ Replication 4, -0.05, 0.05, r</textarea>
     var _lastResults = null;
     window._almLastPcurve = function () { return _lastResults; };
 
+    // The inputs the shown analysis (or refusal) was made from. The common df only counts for the t family.
+    function inputKey() {
+      const t = document.getElementById("test").value;
+      return [document.getElementById("src").value, t, t === "t" ? document.getElementById("df").value : ""].join("\u0001");
+    }
+    var _shownKey = null;
+    // Results must not stay on screen beside inputs they were not computed from: when the p-value box, the test
+    // family or the common df (t family) no longer match the analysis shown, the tables, the plot, the count line,
+    // the export object and any R verdict are removed, as the other panels of this page do.
+    function markStale() {
+      if (_shownKey === null || inputKey() === _shownKey) return;
+      _shownKey = null;
+      if (window.PCurveRCheck && typeof window.PCurveRCheck.invalidate === "function") window.PCurveRCheck.invalidate();
+      const why = "Inputs changed: press Analyze.";
+      document.getElementById("tests-body").innerHTML = `<tr><td colspan="4">${why}</td></tr>`;
+      document.getElementById("pu-body").innerHTML = `<tr><td colspan="2">${why}</td></tr>`;
+      document.getElementById("plot").innerHTML = "";
+      const note = document.getElementById("input-note");
+      if (note) note.innerHTML = "";
+      _lastResults = null;
+    }
+
     function run() {
       // A completed R verdict describes the analysis it was run on: every new analysis removes it (rcheck.js).
       if (window.PCurveRCheck && typeof window.PCurveRCheck.invalidate === "function") window.PCurveRCheck.invalidate();
+      _shownKey = inputKey();
       const inp = readInput(document.getElementById("src").value);
       const raw = inp.used;
       const nSig = raw.length;
@@ -970,6 +999,9 @@ Replication 4, -0.05, 0.05, r</textarea>
       if (inp.invalid.length) parts.push(`${inp.invalid.length} not read as numbers: ` +
         inp.invalid.slice(0, 5).map(t => `<code>${t.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch])}</code>`).join(", ") +
         (inp.invalid.length > 5 ? `, … (first 5 shown)` : ""));
+      const escT = (t) => t.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+      if (inp.bounds.length) parts.unshift(`<strong style="color:var(--warn)">Check: ${inp.bounds.length === 1 ? "this is a bound, not an exact p-value" : "these are bounds, not exact p-values"}: ` +
+        inp.bounds.map(t => `<code>${escT(t)}</code>`).join(", ") + `. Each was used as if the p-value equalled the bound; p-curve needs exact p-values (recompute them from the test statistics)</strong>`);
       if (note) note.innerHTML = parts.join("; ") + ".";
       const refuse = (why) => {
         document.getElementById("tests-body").innerHTML = `<tr><td colspan="4">${why}</td></tr>`;
@@ -997,6 +1029,7 @@ Replication 4, -0.05, 0.05, r</textarea>
         n_tokens: inp.n_tokens,
         n_invalid: inp.invalid.length,
         n_numeric_excluded: inp.n_numeric_excluded,
+        p_bounds: inp.bounds,
       }, A, {
         // back-compatible names (schema v1)
         flat_ncp33: A.ncp33,
@@ -1090,6 +1123,7 @@ Replication 4, -0.05, 0.05, r</textarea>
     window.PCurveEngine = { readInput, analyze, puniformP, pnormR, qnormR, ptR, qtUpper, pntR, pchiUpper };
 
     document.getElementById("btn-run").addEventListener("click", run);
+    for (const id of ["src", "test", "df"]) for (const ev of ["input", "change"]) document.getElementById(id).addEventListener(ev, markStale);
     run();
   </script>
   <script>
