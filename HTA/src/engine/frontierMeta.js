@@ -4335,7 +4335,9 @@ class EditorialStandards {
         const fitted = precisions.map(p => intercept + slope * p);
         const residuals = standardized.map((z, i) => z - fitted[i]);
         const mse = residuals.reduce((s, r) => s + r * r, 0) / (k - 2);
-        const seIntercept = Math.sqrt(mse / k);
+        // SE of a regression intercept: sqrt(MSE (1/k + xbar^2 / Sxx)) = sqrt(MSE sum(x^2) / (k Sxx)), x = 1/SE.
+        // (sqrt(MSE / k) is the SE of a mean and is always smaller.)
+        const seIntercept = Math.sqrt(mse * sumP2 / (k * sumP2 - sumP * sumP));
 
         const tStat = intercept / seIntercept;
         const pValue = 2 * AlmTail.ptUpper(Math.abs(tStat), k - 2);
