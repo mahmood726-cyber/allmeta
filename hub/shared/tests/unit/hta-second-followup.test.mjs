@@ -50,3 +50,11 @@ test('survival fits: a distribution without a finite AIC is not ranked and is na
   for (let i = 1; i < r.ranked.length; i++) assert.ok(r.ranked[i].aic >= r.ranked[i - 1].aic);
   assert.ok(r.recommendation.includes(`Not ranked, because the fit gave no usable AIC: ${bad[0]}.`)); assert.doesNotMatch(r.recommendation, /NaN/);
 });
+test('Egger: standard errors that differ by a millionth or less give the result of the shared page function (p was 0.652 for 0.610, or NaN)', () => {
+  const E = require('../../../../shared/egger.js'), y = [0.1, 0.5, -0.2, 0.3, 0.4];
+  for (const d of [1e-2, 1e-4, 1e-6, 1e-7, 3e-8]) {
+    const v = [0, 0.25, 0.35, 0.75, 0.7].map((q) => (0.15 * (1 + d * q)) ** 2), a = es.smallStudyTests(y, v).egger;
+    const b = E.eggerTest(y.map((x, i) => ({ y: x, se: Math.sqrt(v[i]) })));
+    assert.ok(Math.abs(a.pValue - b.p) < 1e-9 && Math.abs(a.intercept / b.intercept - 1) < 1e-9 && Math.abs(a.se / b.se - 1) < 1e-9, `${d}: ${a.pValue}, ${b.p}`);
+  }
+});
