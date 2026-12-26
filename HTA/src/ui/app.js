@@ -170,6 +170,7 @@ class HTAApp {
         if (this.validationResults.project) {
             this.clearAnalysisResults();
             this.project = this.validationResults.project;
+            this.auditModelLoaded(this.project);
             this.hideLoading();
             this.showMainContent();
             this.populateUI();
@@ -193,6 +194,7 @@ class HTAApp {
         this.clearAnalysisResults();
         this.project = project;
         this.validationResults = this.validator._validateProjectObject(project);
+        this.auditModelLoaded(project);
 
         this.hideLoading();
         this.showMainContent();
@@ -727,6 +729,7 @@ class HTAApp {
             const warnings = Object.values(candidate.strategies || {}).flatMap(r => r.warnings || []);
             const notice = document.getElementById('model-runtime-warnings');
             if (notice) notice.textContent = warnings.map(w => w.message).join('\n');
+            this.auditBaseCase(candidate);
 
             const firstStrategyResult = this.results.strategies[Object.keys(this.results.strategies)[0]];
             this.log(`Simulation complete in ${firstStrategyResult?.computation_time_ms || 0}ms`);
@@ -987,6 +990,7 @@ class HTAApp {
             document.getElementById('evpi-results').style.display = 'none';
             const evppiPanel = document.getElementById('evppi-results');   // it belonged to the earlier PSA
             if (evppiPanel) evppiPanel.style.display = 'none';
+            if (this.auditLogger) this.auditLogger.logPSAEnd(psaCandidate);
 
             this.displayPSAResults();
             this.hideLoading();
@@ -1659,6 +1663,39 @@ Parameter Overrides: ${summary.parameterChanges}
 `;
 
         return report;
+    }
+
+    /**
+     * The audit trail was never written for loading, the base case or the PSA: the log, the Export tab and the NICE report always
+     * said 0 entries, 0 warnings and 0 clamping events, also when the engine had changed a probability.
+     */
+    auditModelLoaded(project) {
+        const log = this.auditLogger, v = this.validationResults;
+        if (!log) return;
+        log.clear();
+        log.modelId = project?.metadata?.id || 'unknown';
+        log.logModelInit(project || {});
+        const level = (list, severity) => (list || []).map(i => ({ ...i, severity }));
+        log.logValidation({
+            valid: v.valid, errors: v.errors?.length || 0, warnings: v.warnings?.length || 0, infos: v.infos?.length || 0,
+            issues: [...level(v.errors, 'ERROR'), ...level(v.warnings, 'WARNING')]
+        });
+        this.updateAuditSummary();
+    }
+
+    auditBaseCase(results) {
+        const log = this.auditLogger;
+        if (!log) return;
+        log.clampingEvents = []; // events of the current base case, not of every earlier run
+        for (const [id, result] of Object.entries(results.strategies || {})) {
+            for (const w of result.warnings || []) {
+                const clamp = /^Transition (.+) probability clamped from (\S+) to (\S+)\.$/.exec(w.message || '');
+                if (clamp) log.logProbabilityClamping(`${id}: ${clamp[1]}`, Number(clamp[2]), Number(clamp[3]));
+                else log.warn('simulation', `${id}: ${w.message}`, w);
+            }
+            log.logSimulationEnd(id, result);
+        }
+        this.updateAuditSummary();
     }
 
     updateAuditSummary() {
