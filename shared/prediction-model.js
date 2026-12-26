@@ -135,6 +135,10 @@
       var sel = Math.max(firstOk(ests), firstOk(ses));
       var out = { theta: ests[sel], se: ses[sel], source: OE_ROUTES[sel], cilb: NaN, ciub: NaN };
       if (lv === level) { out.cilb = na(lb) ? NaN : g(lb); out.ciub = na(ub) ? NaN : g(ub); }
+      // "OE and CI(OE)" on the log scale: the SE above is metamisc's (ratio-scale width / (2 z), then / OE). A reported
+      // O:E interval is as a rule symmetric on the log scale, where its own SE is (log ub - log lb) / (2 z). The package
+      // value stays the default; this one is carried beside it so valmeta() can say when the two differ.
+      if (lg && sel === 1 && lb > 0 && ub > lb) out.seFromLimits = (Math.log(ub) - Math.log(lb)) / (2 * qnorm(0.5 + lv / 2));
       ciFill(out, out.theta, out.se, level);
       out.OE = res[sel][0];
       if (na(O)) O = Po * N;
@@ -194,8 +198,25 @@
     if (!used.length) { var e = new Error("No study has both an estimate and a standard error."); e.userMessage = e.message; throw e; }
     var fit = pool(used.map(function (i) { return study[i].theta; }), used.map(function (i) { return study[i].se; }), opts);
     var back = scale === "logit" ? expit : scale === "log" ? Math.exp : function (x) { return x; };
-    return { measure: measure, scale: scale, study: study, used: used, fit: fit,
+    var res = { measure: measure, scale: scale, study: study, used: used, fit: fit,
       est: back(fit.b), ciLb: back(fit.ciLb), ciUb: back(fit.ciUb), piLb: back(fit.piLb), piUb: back(fit.piUb), back: back };
+    if (!isC) res.oeIntervalNote = oeIntervalNote(study, used, opts, back);
+    return res;
+  }
+
+  /* O:E entered with an interval and no SE, log scale: rows (indices into the study list) whose default SE (as
+   * metamisc) differs from the SE their shown interval implies by more than OE_NOTE_REL, the largest difference in
+   * percent, and the pooled result when every interval-only row uses its interval-implied SE. null when no row qualifies. */
+  var OE_NOTE_REL = 0.01;
+  function oeIntervalNote(study, used, opts, back) {
+    var rows = used.filter(function (i) { var s = study[i]; return s.seFromLimits > 0 && Math.abs(s.se - s.seFromLimits) > OE_NOTE_REL * s.seFromLimits; });
+    if (!rows.length) return null;
+    var maxPct = 0;
+    rows.forEach(function (i) { maxPct = Math.max(maxPct, 100 * Math.abs(study[i].se - study[i].seFromLimits) / study[i].seFromLimits); });
+    // the alternative pool uses the interval-implied SE for every study that has one (also those within the threshold)
+    var f = pool(used.map(function (i) { return study[i].theta; }), used.map(function (i) { return study[i].seFromLimits > 0 ? study[i].seFromLimits : study[i].se; }), opts);
+    return { rows: rows, maxPercent: maxPct, threshold: OE_NOTE_REL, fit: f,
+      est: back(f.b), ciLb: back(f.ciLb), ciUb: back(f.ciUb), piLb: back(f.piLb), piUb: back(f.piUb) };
   }
 
   var api = { cstat: cstat, oe: oe, pool: pool, valmeta: valmeta, cFromSdLP: cFromSdLP, hanleyVar: hanleyVar, OE_ROUTES: OE_ROUTES,
