@@ -5613,6 +5613,8 @@ components:{density:(density*100).toFixed(1)+'%',evenness:(evenness*100).toFixed
 }
 };
 
+// The text was put inside the button's onclick="..." in double quotes, which ended the attribute: Copy did nothing and code was shown.
+function copyPlainSummary(){const r=PlainLanguageSummary.generate(AppState.ranking,AppState.results);if(!r)return;navigator.clipboard.writeText(r.text).then(()=>announce('Summary copied')).catch(()=>Toast.show('Could not copy the text. Select it and copy it by hand.','warn'))}
 // === PlainLanguageSummary: Clinician/patient-friendly text ===
 const PlainLanguageSummary={
 generate(ranking,results){
@@ -5620,7 +5622,7 @@ if(!ranking||!results||!results.effects)return null;
 const em=AppState.effectMeasure||'OR';
 const isRatio=['OR','RR','HR'].includes(em);
 const ref=results.reference;
-const esc=Security.escapeHtml;
+const esc=x=>String(x??'');// plain text: escaped once, where it is shown
 const confPct=Math.round((AppState.confLevel??0.95)*100);
 const categories={better:[],similar:[],worse:[]};
 ranking.forEach(r=>{
@@ -5641,10 +5643,10 @@ let text='';
 if(categories.better.length>0)
 text+='Treatments that performed BETTER than '+esc(ref)+': '+categories.better.map(r=>esc(r.treatment)).join(', ')+'. ';
 if(categories.similar.length>0)
-text+='Treatments with NO significant difference from '+esc(ref)+': '+categories.similar.map(r=>esc(r.treatment)).join(', ')+'. ';
+text+='Treatments with no clear difference from '+esc(ref)+' (this does not mean that they work equally well): '+categories.similar.map(r=>esc(r.treatment)).join(', ')+'. ';
 if(categories.worse.length>0)
 text+='Treatments that performed WORSE than '+esc(ref)+': '+categories.worse.map(r=>esc(r.treatment)).join(', ')+'. ';
-if(ranking[0])text+='\n\nBest treatment overall: '+esc(ranking[0].treatment)+' (P-score '+(ranking[0].pScore*100).toFixed(0)+'%).';
+if(ranking[0])text+='\n\nRanked first: '+esc(ranking[0].treatment)+' (P-score '+(ranking[0].pScore*100).toFixed(0)+'%).'+(ranking[0].treatment!==ref&&!categories.better.includes(ranking[0])?' It was not clearly better than '+esc(ref)+'.':'');
 const nci=NetworkComplexityIndex.compute(AppState.studies,results);
 if(nci.applicable){
 text+='\n\nNetwork quality: '+esc(nci.interpretation)+' (complexity index '+nci.index.toFixed(0)+'/100).';
@@ -12780,11 +12782,11 @@ html=`<h4 class="font-semibold mb-2">Plain Language Summary</h4>
 <div class="alert alert--info mb-3"><div class="alert__text">For clinicians and patients. Reference treatment: <strong>${Security.escapeHtml(result.reference)}</strong></div></div>
 <div class="stat-grid mb-4">
 <div class="stat-card stat-card--success"><div class="stat-card__value">${result.categories.better.length}</div><div class="stat-card__label">Better</div></div>
-<div class="stat-card"><div class="stat-card__value">${result.categories.similar.length}</div><div class="stat-card__label">Similar</div></div>
+<div class="stat-card"><div class="stat-card__value">${result.categories.similar.length}</div><div class="stat-card__label">No clear difference</div></div>
 <div class="stat-card stat-card--danger"><div class="stat-card__value">${result.categories.worse.length}</div><div class="stat-card__label">Worse</div></div>
 </div>
 <div style="background:var(--surface-raised);padding:16px;border-radius:8px;font-size:14px;line-height:1.8;white-space:pre-wrap;">${Security.escapeHtml(result.text)}</div>
-<div class="flex gap-2 mt-3"><button class="btn btn--ghost btn--sm" onclick="navigator.clipboard.writeText(${JSON.stringify(result.text).replace(/</g,'\\u003c')}).then(()=>announce('Summary copied'))">Copy Text</button></div>
+<div class="flex gap-2 mt-3"><button class="btn btn--ghost btn--sm" onclick="copyPlainSummary()">Copy Text</button></div>
 <p class="text-xs text-secondary mt-2">Auto-generated. All comparisons are vs ${Security.escapeHtml(result.reference)} at the ${result.confPct}% confidence level. Review before sharing with patients.</p>`;
 recordAudit('plain_language_summary',{nBetter:result.categories.better.length,nSimilar:result.categories.similar.length,nWorse:result.categories.worse.length});
 break}
