@@ -142,6 +142,7 @@
         if (s.fields) pill(s.fields + ' field change' + (s.fields > 1 ? 's' : ''), 'changed');
         if (s.studiesAdded) pill('+' + s.studiesAdded + (s.studiesAdded === 1 ? ' study' : ' studies'), 'added');
         if (s.studiesRemoved) pill('−' + s.studiesRemoved + (s.studiesRemoved === 1 ? ' study' : ' studies'), 'removed');
+        if (s.duplicateLabels && s.duplicateLabels.length) pill("duplicate study label" + (s.duplicateLabels.length > 1 ? "s" : "") + ": " + s.duplicateLabels.join(", ") + " (paired by order)", "removed");
         if (s.studiesChanged) pill(s.studiesChanged + ' study mutated', 'changed');
         if (s.maxRelPct > 0) pill('max Δ ' + (s.maxRelPct >= 1 ? s.maxRelPct.toFixed(1) : s.maxRelPct.toFixed(3)) + '%',
                                   s.maxRelPct > 5 ? 'removed' : 'changed');
