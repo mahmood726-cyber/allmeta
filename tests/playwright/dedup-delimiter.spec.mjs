@@ -17,6 +17,13 @@ const CASES = {
   semicolon_csv: 'id;title;authors;year;journal;doi\nR1;Alpha study of drugs;Smith J;2020;BMJ;10.1/a\nR2;Alpha study of drugs;Smith J;2020;BMJ;10.1/a\nR3;Beta other work;Doe A;2019;BMJ;\n',
   tab_tsv: 'id\ttitle\tauthors\tyear\nR1\tAlpha study of drugs\tSmith J\t2020\nR2\tAlpha study of drugs\tSmith J\t2020\nR3\tBeta other work\tDoe A\t2019\n',
   ris: 'TY  - JOUR\nTI  - Alpha study of drugs\nAU  - Smith, J\nPY  - 2020\nER  - \n\nTY  - JOUR\nTI  - Alpha study of drugs\nAU  - Smith, J\nPY  - 2020\nER  - \n',
+  // each has commas, so the CSV reader found "titles" in it and reported a clean run
+  medline: 'PMID- 123\nTI  - Alpha study, of drugs\nAU  - Smith J\n\nPMID- 124\nTI  - Alpha study, of drugs\nAU  - Smith J\n',
+  ris_after_provider: 'Provider: Ovid, Embase\nTY  - JOUR\nTI  - Alpha, a study of drugs\nER  - \nTY  - JOUR\nTI  - Alpha, a study of drugs\nER  - \n',
+  bibtex: '@article{a, title={Alpha study of drugs}, year={2020}}\n@article{b, title={Alpha study of drugs}, year={2020}}\n',
+  endnote: '%0 Journal Article\n%T Alpha, a study of drugs\n%A Smith, J\n',
+  excel_sep: 'sep=;\nid;title;authors\nR1;Alpha, a study;Smith J\nR2;Alpha, a study;Smith J\n',
+  pipe: 'id|title|authors\nR1|Alpha study of drugs|Smith, J\nR2|Alpha study of drugs|Smith, J\n',
 };
 const COMMA = 'id,title,authors,year,journal,doi\nR1,Alpha study of drugs,Smith J,2020,BMJ,10.1/a\nR2,Alpha study of drugs,Smith J,2020,BMJ,10.1/a\nR3,Beta other work,Doe A,2019,BMJ,\n';
 
@@ -50,7 +57,8 @@ async function run(page, text, format = 'csv') {
   });
 }
 
-const SAYS = { semicolon_csv: /semicolon-delimited/i, tab_tsv: /tab-delimited/i, ris: /\bRIS\b/ };
+const SAYS = { semicolon_csv: /semicolon-delimited/i, tab_tsv: /tab-delimited/i, ris: /\bRIS\b/,
+  medline: /PubMed/, ris_after_provider: /\bRIS\b/, bibtex: /BibTeX/, endnote: /EndNote/, excel_sep: /semicolon-delimited/, pipe: /pipe-delimited/ };
 for (const [name, text] of Object.entries(CASES)) {
   test('citation-dedup: ' + name + ' is refused, not reported as "no duplicates"', async ({ page }) => {
     const errors = await open(page);

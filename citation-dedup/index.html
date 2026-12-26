@@ -346,13 +346,17 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
 
     // A semicolon- or tab-delimited export, or pasted RIS, is not comma-separated text: the CSV reader would take each LINE
     // for one cell (or split RIS "AU  - Smith, J" at its comma) and the run would report "no duplicates" for a file in
-    // which nothing was compared. Refused like an unclosed quote. RIS is recognised by its first tag line ("TY  - JOUR"),
-    // the other delimiters by a first line that has a title column once split at ';' or a tab but not at ','.
+    // which nothing was compared. Refused like an unclosed quote. RIS and PubMed (MEDLINE) text are recognised by a record's
+    // tag line ("TY  - JOUR", "PMID- 123") anywhere, since some exports start with a few provider lines; BibTeX and EndNote
+    // tagged text by the first line; the other delimiters by a first line that has a title column once split at ';' or a tab but not at ','.
     function refuseOtherDelimiter(text, rows) {
-      const first = text.replace(/^\uFEFF/, "").split(/\r?\n|\r/).find(l => l.trim()) || "";
-      let what = /^[A-Z][A-Z0-9] {2}-( |$)/.test(first) ? "RIS" : "";
+      const lines = text.replace(/^\uFEFF/, "").split(/\r?\n|\r/).filter(l => l.trim());
+      const first = lines.find(l => !/^"?sep=.?"?\s*$/i.test(l)) || "";   // Excel may write "sep=;" first
+      let what = /^[A-Z][A-Z0-9] {2}-( |$)/.test(first) || lines.some(l => /^TY {2}- \w+\s*$/.test(l)) ? "RIS"
+        : lines.some(l => /^PMID- *\d+\s*$/.test(l)) ? "PubMed (MEDLINE)"
+        : /^\s*@\w+\s*\{/.test(first) ? "BibTeX" : /^%0 /.test(first) ? "EndNote tagged" : "";
       if (!what && rows.length && !csvHeaderMap(rows[0]) ) {
-        for (const [sep, name] of [[";", "semicolon-delimited"], ["\t", "tab-delimited"]]) {
+        for (const [sep, name] of [[";", "semicolon-delimited"], ["\t", "tab-delimited"], ["|", "pipe-delimited"]]) {
           const names = first.split(sep).map(c => c.toLowerCase().replace(/\s+/g, " ").trim().replace(/^"|"$/g, ""));
           if (names.length > 1 && CSV_HEADER_ALIASES.title.some(a => names.includes(a))) { what = name; break; }
         }
