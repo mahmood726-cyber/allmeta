@@ -451,10 +451,14 @@
         !pr.sumWinv.every(function (row) { return row.every(Number.isFinite); }) || !Number.isFinite(logLik)) {
       throw new Error("REML fit did not produce finite results; check input scale.");
     }
-    var rho = (m === 2 && G[0][0] > 0 && G[1][1] > 0) ? Math.max(-1, Math.min(1, G[0][1] / Math.sqrt(G[0][0] * G[1][1]))) : null;
+    var diagnostic = _diagnostic(studies, G, opt.f, diagnosticCandidates, defaultF, startsRun);
+    // A correlation beside a between-study variance that is zero to rounding (the diagnostic's own zero-variance rule)
+    // is not an estimate: the likelihood is flat in it, and its value changes with the row order. It is reported as
+    // undefined (null), exactly as when the variance is exactly 0.
+    var rho = (m === 2 && G[0][0] > 0 && G[1][1] > 0 && !diagnostic.boundary.zeroVariances.length) ? Math.max(-1, Math.min(1, G[0][1] / Math.sqrt(G[0][0] * G[1][1]))) : null;
     if (boundary === "two-study-exact" && G.every(function (row) { return row.every(function (v) { return v === 0; }); })) boundary = "two-study-exact-zero";
     return { mu: pr.mu, muSE: muSE, muVcov: pr.sumWinv, G: G, rho: rho, logLik: logLik, m: m, k: k, optimizer: { boundary: boundary, polish: polish },
-      diagnostic: _diagnostic(studies, G, opt.f, diagnosticCandidates, defaultF, startsRun) };
+      diagnostic: diagnostic };
   }
 
   // ---- normal-theory z test (two-sided) via the regularized upper incomplete gamma ----

@@ -51,7 +51,9 @@
         t.status === 'ok' && rel(tests[j].z, t.z) <= tol && abs(tests[j].p, t.p) <= tol;
       if (app.muVcov) for (var l = 0; l < 2; l++) valid = valid && rel(app.muVcov[j][l], V[j][l]) <= tol;
     }
-    var rho = a > 0 && c > 0 ? b / Math.sqrt(a * c) : null;
+    // undefined also when the fit's own diagnostic calls a between-study variance zero to rounding
+    var zv = app.diagnostic && app.diagnostic.boundary && app.diagnostic.boundary.zeroVariances;
+    var rho = a > 0 && c > 0 && !(zv && zv.length) ? b / Math.sqrt(a * c) : null;
     valid = valid && (rho === null ? app.rho === null : rel(app.rho, rho) <= tol);
     return { ok: valid, logLik: ll };
   }
