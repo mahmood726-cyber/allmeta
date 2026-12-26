@@ -378,10 +378,26 @@
       const s = M.sd[i];
       return M.trunc[i] ? Math.exp(logUpper((y - d) / s) - logUpper((M.ycv[i] - d) / s)) : pnorm((y - d) / s, false);
     });
-    const total = (d) => qAt(d).reduce((a, b) => a + b, 0);
-    // total(d) rises from 0 to k: one root for every target strictly between
+    // sum of q_i minus the target, without cancellation. With one study far above the others its q is about 1e-16
+    // where the q of another is 1 - 1e-16, and added as doubles the sum is flat over a whole stretch of effects (an
+    // original at z = 17.5 with a replication near 0: exactly 1 from 1.27 to 1.86, where the root is 1.508). So a q
+    // above 1/2 enters as its complement, which is known to full relative accuracy, and the whole numbers are added
+    // apart. Complements: P(Y <= y) for a replication; 1 - exp(log Q(u) - log Q(u_cv)) for a conventional study, with
+    // log Q far to the left taken as log1p(-Phi), so that it keeps the small Phi it is made of.
+    const logQa = (x) => (x > -1 ? logUpper(x) : Math.log1p(-pnorm(x, true)));
+    const excess = (d, target) => {
+      let small = 0, big = 0, nBig = 0;
+      for (let i = 0; i < k; i++) {
+        const s = M.sd[i], u = (M.yi[i] - d) / s;
+        if (!M.trunc[i]) { const q = pnorm(u, false); if (q <= 0.5) small += q; else { big += pnorm(u, true); nBig++; } continue; }
+        const l = logQa(u) - logQa((M.ycv[i] - d) / s), q = Math.exp(l);
+        if (q <= 0.5) small += q; else { big += -Math.expm1(l); nBig++; }
+      }
+      return (nBig - target) + small - big;
+    };
+    // the sum rises from 0 to k: one root for every target strictly between
     const solve = (target) => {
-      const fn = (d) => total(d) - target, w = Math.max(...M.sd);
+      const fn = (d) => excess(d, target), w = Math.max(...M.sd);
       let lo = Math.min(...M.yi) - w, hi = Math.max(...M.yi) + w, flo = fn(lo), fhi = fn(hi), step = w;
       for (let it = 0; flo > 0 && it < 200; it++, step *= 2) { lo -= step; flo = fn(lo); }
       step = w; for (let it = 0; fhi < 0 && it < 200; it++, step *= 2) { hi += step; fhi = fn(hi); }

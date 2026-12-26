@@ -7,7 +7,7 @@ const out = { provenance: { script: 'p-curve/validate/hybrid-reference.R', versi
   note: 'Every data set is analysed with side right as given and with side left after mirroring (yi -> -yi). '
     + 'ml, profile, two: puniform::hybrid() as shipped (default; control type = "profile"; control implementation = "two"); an R error is {error}. '
     + 'exact: independent maximisation of the log-likelihood in R with standard errors from the observed information and 95% profile limits. '
-    + 'q: the hybrid estimating equations solved by uniroot at 1e-13, the exact Irwin-Hall p-value, fixed-effect results; only where every conventional study is significant.' },
+    + 'q: the hybrid estimating equations solved by uniroot at 1e-13 (the sum of q formed without cancellation: a q above 1/2 enters as its complement), the exact Irwin-Hall p-value, fixed-effect results; only where every conventional study is significant.' },
   sets: [], ml: [], profile: [], two: [], exact: [], q: [] };
 const where = { ALMHYML: 'ml', ALMHYPROF: 'profile', ALMHYTWO: 'two', ALMHYX: 'exact', ALMHYQ: 'q' };
 for (const file of files) {
