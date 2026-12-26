@@ -6,7 +6,7 @@ IPDfromKM itself was NOT run here (no R in the cloud). `cases.json` (first 100 r
 `compare-js-first100.mjs` gives the JS numbers on the same 100 replicates (js-first100-summary.json) to set beside `ipdfromkm-summary.csv`.
 
 ## What came out (as it came out)
-- Hazard ratio: mean absolute log-HR error 0.6 to 3.2 percent in 10 of 11 scenario rows; bias at most 0.012 (crossing hazards). Worst: small trial
+- Hazard ratio: mean absolute log-HR error 0.6 to 3.2 percent in every scenario row; bias at most 0.012 (crossing hazards). Worst: small trial
   (n = 30 per arm) 0.032 (95th percentile 0.080), few events 0.021 (95th percentile 0.115, S3), start N plus reported total with plain IPDfromKM 0.028.
 - Survival curve: RMSE 0.004 to 0.016 in all but coarse reading (3-month points, 0.029). Largest single error (MaxAE) averages 0.02 to 0.08 and has
   a 95th percentile of 0.13 in the small trial and 0.14 in coarse reading.
