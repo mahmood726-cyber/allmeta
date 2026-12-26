@@ -77,6 +77,8 @@
  root.EValueInteraction=api;
  if(typeof document!=='undefined') {
   const get=k=>document.getElementById('ic-b5-'+k);
+  // A result must not stay on screen beside inputs it was not calculated from.
+  get('panel').addEventListener('input',()=>{const out=get('output');if(out.textContent) out.textContent='Inputs changed since the last result. Press the button above to calculate again.';});
   get('run').addEventListener('click',()=>{
    try {
     const direction=get('direction').value;
@@ -91,6 +93,7 @@
     get('output').textContent=JSON.stringify(interaction(input),(k,v)=>typeof v==='number'&&!Number.isFinite(v)?String(v):v,2);
    } catch(e) {get('output').textContent=e.message;}
   });
+  get('prop-panel').addEventListener('input',()=>{const out=get('prop-output');if(out.textContent) out.textContent='Inputs changed since the last result. Press the button above to calculate again.';});
   get('prop-run').addEventListener('click',()=>{
    try {
     const input={};
