@@ -2,7 +2,7 @@
 
 Protocol (fixed before running): PROTOCOL.md. Code: run.mjs (1,000 replicates x 11 scenarios, 16 s), results in SUMMARY.md / results.json.
 Engine: shared/km-guyot-v1.js (= IPDfromKM 0.1.10 row for row on the repository's fixtures). Truth: the simulated patients.
-IPDfromKM itself was NOT run here (no R in the cloud). `cases.json` (first 100 replicates per scenario) and `run-ipdfromkm.R` are for pc2;
+IPDfromKM was run on pc2 on the first 100 replicates per scenario: see IPDFROMKM_COMPARISON.md (identical to the page to the printed digits; no failures).
 `compare-js-first100.mjs` gives the JS numbers on the same 100 replicates (js-first100-summary.json) to set beside `ipdfromkm-summary.csv`.
 
 ## What came out (as it came out)
@@ -20,4 +20,8 @@ IPDfromKM itself was NOT run here (no R in the cloud). `cases.json` (first 100 r
 
 ## Limits
 Simulation, not real digitised curves: reading noise is independent normal, no marker or axis errors, no censor ticks, Weibull and exponential
-dropout only. Truth is the observed data of each simulated trial, not the population value. IPDfromKM not yet run (see above).
+dropout only. Truth is the observed data of each simulated trial, not the population value. IPDfromKM run only on 100 replicates per scenario.
+
+## IPDfromKM itself (added 26 Dec, pc2)
+Same numbers as the page on all 1,100 cases; same shortfall (-28 events) with the true total and only the starting N. See IPDFROMKM_COMPARISON.md.
+So these errors belong to the method, not the page.
