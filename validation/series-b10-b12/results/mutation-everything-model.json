@@ -1,0 +1,470 @@
+{
+ "id": "everything-model",
+ "file": "shared/everything-model.js",
+ "candidateSites": 338,
+ "mutants": [
+  {
+   "line": 293,
+   "change": "const 5 -> 6",
+   "status": "survived",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 193,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 219,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (iter = 0; iter < maxIter; iter++) {",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 335,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var sb = 0; sb < studies.length; sb++) {",
+   "reached": true
+  },
+  {
+   "line": 183,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(tq === refIdx0 ? -1 : nPar++);",
+   "reached": true
+  },
+  {
+   "line": 183,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(tq === refIdx0 ? -1 : nPar++);",
+   "reached": true
+  },
+  {
+   "line": 248,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var w3 = 1 / r3.vi;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 92,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (a = 0; a < ci.length; a++) xbar[ci[a]] += wi;",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 228,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "denom += 1 / r2.vi;",
+   "reached": true
+  },
+  {
+   "line": 237,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "tau2 = Math.max(1e-8, sumD2 / studies.length);",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 321,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;",
+   "reached": true
+  },
+  {
+   "line": 205,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var k = 0; k < outcomes.length; k++) {",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 56,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "return b * (isFinite(biasScale) ? biasScale : 1);",
+   "reached": true
+  },
+  {
+   "line": 310,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 303,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 321,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 249,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "var resid3 = r3.yi - mu[oIdx[r3.outcome]] - delta[sIdx[r3.study]] - rowBias[i3];",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 146,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 261,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "var w4 = 1 / r4.vi;",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 293,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 155,
+   "change": "const 200 -> 201",
+   "status": "survived",
+   "text": "var maxIter = opts.maxIter || 200;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 294,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var grid = [0], gBest = 0, gLL = -Infinity;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 97,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) xc[a] = -xbar[a];",
+   "reached": true
+  },
+  {
+   "line": 315,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(bm > bLo && bm < bHi)) break;",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 257,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var swO = 0, swyO = 0;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 72,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (wantCov) { A = []; B = new Array(nPar).fill(0); for (a = 0; a < nPar; a++) { A.push(new Array(nPar).fill(0)); } }",
+   "reached": true
+  },
+  {
+   "line": 295,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 55,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (!isFinite(b)) b = 0;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 257,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var swO = 0, swyO = 0;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 101,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) { B[a] += g * xbar[a] * yBar; for (b = 0; b < nPar; b++) A[a][b] += g * xbar[a] * xbar[b]; }",
+   "reached": true
+  },
+  {
+   "line": 256,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var o = 0; o < outcomes.length; o++) {",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 210,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "swM += w; swyM += w * (rows[i].yi - rowBias[i]);",
+   "reached": true
+  },
+  {
+   "line": 132,
+   "change": "const 0.5 -> 0.55",
+   "status": "survived",
+   "text": "return -0.5 * sc;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 127,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "S += 1 / rows[idx[i]].vi; r += e / rows[idx[i]].vi;",
+   "reached": true
+  },
+  {
+   "line": 354,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "ci_lo: mu[oo] - Z975 * se, ci_hi: mu[oo] + Z975 * se,",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 354,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "ci_lo: mu[oo] - Z975 * se, ci_hi: mu[oo] + Z975 * se,",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 83,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) { var de = eArr[i] - eBar; q += de * de / rows[idx[i]].vi; }",
+   "reached": true
+  },
+  {
+   "line": 71,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var ll = 0, A = null, B = null, i, a, b;",
+   "reached": true
+  },
+  {
+   "line": 145,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 359,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "gammaSummary[times[tt]] = { estimate: gamma[tt], se: gCol[tt] >= 0 ? seOf(gCol[tt]) : 0, is_reference: (tt === tIdx[refTime]) };",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 209,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "var w = 1 / rows[i].vi;",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 293,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 303,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 248,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "var w3 = 1 / r3.vi;",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 258,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i4 = 0; i4 < rows.length; i4++) {",
+   "reached": true
+  },
+  {
+   "line": 323,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 129,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "var d = 1 + tau2 * S;",
+   "reached": true
+  },
+  {
+   "line": 321,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 88,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) xbar[a] = 0;",
+   "reached": true
+  },
+  {
+   "line": 293,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
+   "reached": true
+  },
+  {
+   "line": 207,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var i = 0; i < rows.length; i++) {",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 130,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "sc += S / d - (r / d) * (r / d);",
+   "reached": true
+  },
+  {
+   "line": 162,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 126,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var b = 0; b < col[idx[i]].length; b++) e -= beta[col[idx[i]][b]];",
+   "reached": true
+  },
+  {
+   "line": 99,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPar; b++) A[a][b] += wj * xc[a] * xc[b]; }",
+   "reached": true
+  },
+  {
+   "line": 293,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
+   "reached": true
+  },
+  {
+   "line": 336,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sInvB = 0, seB = 0;",
+   "reached": true
+  },
+  {
+   "line": 333,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 146,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 310,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];",
+   "reached": true
+  }
+ ],
+ "killed": 23,
+ "survived": 37,
+ "syntax": 0,
+ "survivedReached": 37,
+ "survivedUnreached": 0,
+ "coverageKnown": true
+}
