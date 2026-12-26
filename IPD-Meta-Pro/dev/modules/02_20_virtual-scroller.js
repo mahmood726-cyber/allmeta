@@ -11536,9 +11536,9 @@ const MATHEMATICAL_FORMULAE = {
 
         title: "Prediction Interval",
 
-        formula: "\\hat{\\theta} \\pm t_{k-2, 1-\\alpha/2} \\sqrt{\\hat{\\tau}^2 + SE(\\hat{\\theta})^2}",
+        formula: "\\hat{\\theta} \\pm t_{k-1, 1-\\alpha/2} \\sqrt{\\hat{\\tau}^2 + SE(\\hat{\\theta})^2}",
 
-        where: "t = critical value from t-distribution with k-2 df",
+        where: "t = critical value from t-distribution with k-1 df (main analysis; the Enhanced and HKSJ prediction-interval panels use k-2, Riley et al. 2011)",
 
         citation: "Riley RD, Higgins JPT, Deeks JJ. Interpretation of random effects meta-analyses. BMJ. 2011;342:d549."
 

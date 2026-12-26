@@ -2555,7 +2555,7 @@ cat("This static copy does not compare anything with the page's results.
 
                             <li><strong>HKSJ:</strong> t-distribution with k-1 df (Hartung & Knapp 2001); the adjusted SE is never smaller than the unadjusted one (scale factor max(1, q)), which is metafor <code>test = "adhoc"</code>, not <code>test = "knha"</code></li>
 
-                            <li><strong>Prediction intervals:</strong> k-2 df per Riley et al. (2011)</li>
+                            <li><strong>Prediction intervals:</strong> the main analysis uses t with k − 1 df (as metafor <code>predict()</code> with <code>test = "t"</code>). The Enhanced prediction-interval panel and the HKSJ prediction interval in the advanced-methods module use t with k − 2 df (Riley et al. 2011), so they can be slightly wider.</li>
 
                             <li><strong>Numerical precision:</strong> Current precision claims require fresh benchmark artifacts.</li>
 
@@ -70454,9 +70454,9 @@ const MATHEMATICAL_FORMULAE = {
 
         title: "Prediction Interval",
 
-        formula: "\\hat{\\theta} \\pm t_{k-2, 1-\\alpha/2} \\sqrt{\\hat{\\tau}^2 + SE(\\hat{\\theta})^2}",
+        formula: "\\hat{\\theta} \\pm t_{k-1, 1-\\alpha/2} \\sqrt{\\hat{\\tau}^2 + SE(\\hat{\\theta})^2}",
 
-        where: "t = critical value from t-distribution with k-2 df",
+        where: "t = critical value from t-distribution with k-1 df (main analysis; the Enhanced and HKSJ prediction-interval panels use k-2, Riley et al. 2011)",
 
         citation: "Riley RD, Higgins JPT, Deeks JJ. Interpretation of random effects meta-analyses. BMJ. 2011;342:d549."
 

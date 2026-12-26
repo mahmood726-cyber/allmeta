@@ -46,6 +46,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/vendor/registry-ipd/engine.js"></script>
   <script src="../shared/vendor/registry-ipd/examples.js"></script>
+  <script src="input-checks.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
@@ -144,6 +145,8 @@
       if (!trial || !trial.arms) { vb.innerHTML = '<p class="badge none">Invalid trial JSON — load an example to see the shape.</p>'; $("km").innerHTML = ""; return; }
       if (!window.RIPD) { vb.innerHTML = '<p class="badge none">Engine not loaded.</p>'; return; }
       // competing-risks mode is auto-detected from a per-arm `competing_events` count
+      var refusalMsgs = window.RegistryInputChecks ? RegistryInputChecks.refusals(trial) : [];
+      if (refusalMsgs.length) { vb.innerHTML = '<div class="verdict bad"><strong>Refused: inconsistent input.</strong> ' + refusalMsgs.map(esc).join(" ") + "</div>"; $("km").innerHTML = ""; $("surv-summary").innerHTML = ""; $("cif").innerHTML = ""; $("cif-panel").style.display = "none"; return; }
       var hasCR = (trial.arms || []).some(function (a) { return a && a.competing_events > 0; });
       var r;
       try { r = (hasCR && RIPD.reconstructCompetingRisks) ? RIPD.reconstructCompetingRisks(trial, { bootstrap: 200 }) : RIPD.reconstruct(trial, { bootstrap: 200 }); }
@@ -156,6 +159,8 @@
       var verdict = refused
         ? '<div class="verdict bad"><strong>Refused / not exportable.</strong> ' + esc(r.verdict || "insufficient registry data") + ' — only ' + ((r.available || []).join(", ") || "summary") + " available; the engine fails closed rather than fabricate IPD.</div>"
         : '<div class="verdict ok"><strong>Pseudo-IPD reconstructed</strong> for ' + (r.arms ? r.arms.length : 0) + " arm(s)" + (r.envelope ? " (with bootstrap envelope)" : "") + ". Verify total events / median / HR against the registry record before use.</div>";
+      var warnMsgs = window.RegistryInputChecks ? RegistryInputChecks.warnings(trial, r) : [];
+      verdict += warnMsgs.map(function (w) { return '<div class="verdict bad"><strong>Check:</strong> ' + esc(w) + "</div>"; }).join("");
       vb.innerHTML = head + verdict + (r.flags && r.flags.length ? '<p class="hint">flags: ' + esc(r.flags.join(", ")) + "</p>" : "");
 
       var kmHost = $("km");
