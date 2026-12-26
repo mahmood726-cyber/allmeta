@@ -329,13 +329,15 @@
   }
   function dcLinks(t) {
     var out = [];
-    var ct = t.ctgovUrl || (t.nct ? "https://clinicaltrials.gov/study/" + t.nct : "");
+    // Records come from imported files, so an address may be anything: escape quotes, and link only to web pages.
+    function web(u) { return /^https?:\/\//i.test(u) ? u : ""; }
+    var ct = web(t.ctgovUrl) || (t.nct ? "https://clinicaltrials.gov/study/" + t.nct : "");
     var pm = t.pmid ? "https://pubmed.ncbi.nlm.nih.gov/" + String(t.pmid).replace(/\D/g, "") + "/" : "";
     var doiUrl = t.doi ? "https://doi.org/" + String(t.doi).replace(/^doi:/i, "") : "";
-    if (ct) out.push('<a class="dc-link ct" target="_blank" rel="noopener noreferrer" href="' + esc(ct) + '">CT.gov</a>');
-    if (pm) out.push('<a class="dc-link" target="_blank" rel="noopener noreferrer" href="' + esc(pm) + '">PubMed</a>');
-    if (doiUrl) out.push('<a class="dc-link" target="_blank" rel="noopener noreferrer" href="' + esc(doiUrl) + '">DOI</a>');
-    else if (!ct && !pm && t.sourceUrl) out.push('<a class="dc-link" target="_blank" rel="noopener noreferrer" href="' + esc(t.sourceUrl) + '">Source</a>');
+    if (ct) out.push('<a class="dc-link ct" target="_blank" rel="noopener noreferrer" href="' + escAttr(ct) + '">CT.gov</a>');
+    if (pm) out.push('<a class="dc-link" target="_blank" rel="noopener noreferrer" href="' + escAttr(pm) + '">PubMed</a>');
+    if (doiUrl) out.push('<a class="dc-link" target="_blank" rel="noopener noreferrer" href="' + escAttr(doiUrl) + '">DOI</a>');
+    else if (!ct && !pm && web(t.sourceUrl)) out.push('<a class="dc-link" target="_blank" rel="noopener noreferrer" href="' + escAttr(t.sourceUrl) + '">Source</a>');
     return out.length ? '<span class="dc-links">' + out.join("") + "</span>" : "";
   }
   PS.renderDataCheck = function () {
