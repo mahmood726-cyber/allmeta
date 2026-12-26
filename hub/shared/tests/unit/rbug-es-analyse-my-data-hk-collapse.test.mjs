@@ -67,3 +67,12 @@ test('the caution no longer promises that Hartung-Knapp is wider', () => {
   const fx = fxOf(REF.identical2), rec = A.recommend({ type: 'effect-se' }, fx, A.analyse(fx), []);
   assert.doesNotMatch(JSON.stringify(rec), /which is wider and safer here/);
 });
+
+test('identical proportions: the collapsed interval is explained although there is no null value', () => {
+  // logit(0.1) = -2.1972, vi = 1/10 + 1/90 = 1/9 each; unadjusted: -2.1972 +- 1.96 * sqrt(1/27) -> 0.0708 to 0.1394
+  const t = A.parseTable('study,events,total\nA,10,100\nB,10,100\nC,10,100'), d = A.detect(t), fx = A.toEffects(t, d, {}), an = A.analyse(fx);
+  const text = A.interpret(fx, an).join(' ');
+  assert.equal(d.type, 'proportion'); assert.equal(an.hkCollapsed, true);
+  assert.match(text, /interval has (almost )?no width because the study estimates are/);
+  assert.match(text, /Without the adjustment the 95% CI is 0\.071 to 0\.139\./);
+});

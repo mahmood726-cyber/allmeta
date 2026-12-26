@@ -325,6 +325,8 @@
       if (P0 && !an.hkCollapsed && excl && exclPlain) out.push("The Hartung-Knapp interval is narrower here than the unadjusted interval (" + f(P0.lo) + " to " + f(P0.hi) + "), because the studies agree more closely than chance predicts; the wider one is the cautious choice.");
       if (ratio && (fx.measure === "OR" || fx.measure === "RR" || /HR|hr|ratio/.test(fx.measure))) { var pc = Math.abs(1 - S.est) * 100; out.push("A point estimate of " + f(S.est) + " corresponds to about " + f(pc, pc >= 10 ? 0 : 1) + "% " + (S.est < 1 ? "lower" : "higher") + " " + (fx.measure === "OR" ? "odds" : fx.measure === "RR" ? "risk" : "hazard") + " in the first group than in the second, on average."); }
     }
+    // No null value (proportions): nothing to exclude, but a collapsed interval still has to be explained.
+    else if (an.hkCollapsed && S.plain) out.push("The Hartung-Knapp interval has " + (S.lo === S.hi ? "no width" : "almost no width") + " because the study estimates are " + (an.Q === 0 ? "identical" : "almost identical") + ". That is a property of the adjustment, not evidence of a precisely known value. Without the adjustment the 95% CI is " + f(S.plain.lo) + " to " + f(S.plain.hi) + ".");
     var i2 = an.I2, band = i2 < 30 ? "low" : i2 < 60 ? "moderate" : i2 < 75 ? "substantial" : "considerable";
     out.push("Between-study heterogeneity is " + band + " (I-squared " + f(i2, 0) + "%, tau-squared " + f(an.tau2, 3) + (an.k < 5 ? "; with so few studies these are very uncertain" : "") + ").");
     if (an.shown.pi && an.hkCollapsed) out.push("The 95% prediction interval (" + f(S.pi.lo) + " to " + f(S.pi.hi) + ") has collapsed for the same reason and is not interpreted.");
