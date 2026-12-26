@@ -1742,7 +1742,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Productivity",
-    summary: "Save your whole allmeta review — every app's data and settings, plus the shared ma-studies-v1 bus — as one offline JSON file, and restore it later or on another machine. A single-file, fully-offline alternative to RevMan project files. Round-trip verified.",
+    summary: "Save your whole allmeta review — the data and settings of every app except Living Meta, plus the shared ma-studies-v1 bus — as one offline JSON file, and restore it later or on another machine. A single-file, fully-offline alternative to RevMan project files. Round-trip verified.",
     tags: ["project", "save", "workspace", "portability", "offline"]
   },
   {
