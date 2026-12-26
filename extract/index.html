@@ -229,7 +229,7 @@
       "(hazard ratio|relative risk|risk ratio|rate ratio|incidence rate ratio|odds ratio|standardi[sz]ed mean difference|mean difference|\\bHR\\b|\\bRR\\b|\\bOR\\b|\\bIRR\\b|\\bMD\\b|\\bSMD\\b)" +
       "[\\s,:=]*(?:of\\s+|was\\s+|=\\s*|,\\s*)?" +
       "(-?\\d+(?:\\.\\d+)?)" +                                  // point estimate
-      "\\s*[;,(\\[]?\\s*(?:\\d+(?:\\.\\d+)?%\\s*)?(?:CI|confidence interval)s?[\\s:,=]*\\(?\\s*" +
+      "\\s*[;,(\\[]?\\s*(?:(\\d+(?:\\.\\d+)?)%\\s*)?(?:CI|confidence interval)s?[\\s:,=]*\\(?\\s*" +
       "(-?\\d+(?:\\.\\d+)?)\\s*(?:to|[-–—]|,)\\s*(-?\\d+(?:\\.\\d+)?)",
       "gi");
     function extractEffects(text) {
@@ -238,12 +238,15 @@
       while ((m = EFFECT_RE.exec(text)) !== null) {
         var key = m[1].toLowerCase().replace(/\s+/g, " ");
         var measure = MEASURE_CANON[key]; if (!measure) continue;
-        var point = num(m[2]), lo = num(m[3]), hi = num(m[4]);
+        var point = num(m[2]), lo = num(m[4]), hi = num(m[5]), level = m[3] ? num(m[3]) : 95;
         if (point == null || lo == null || hi == null) continue;
         if (hi < lo) { var t = lo; lo = hi; hi = t; }
         // sanity: point should sit within (or very near) its CI
         if (point < lo - Math.abs(lo) * 0.5 - 0.01 || point > hi + Math.abs(hi) * 0.5 + 0.01) continue;
-        out.push({ measure: measure, point: point, lo: lo, hi: hi, text: m[0].trim() });
+        // The printed level decides the SE: a 90% interval (usual in non-inferiority trials) read as a 95% one
+        // makes the SE 16% too small.
+        if (!(level >= 50 && level < 100)) continue;
+        out.push({ measure: measure, point: point, lo: lo, hi: hi, level: level, text: m[0].trim() });
       }
       return out;
     }
@@ -371,11 +374,14 @@
       return ex.effects[0] || null;
     }
 
+    // Confidence level of an effect in per cent; effects saved before levels were kept, and typed ones, are 95.
+    function effLevel(eff) { return eff && eff.level > 0 ? eff.level : 95; }
+
     // ---- ma-studies-v1 bus feed ----
     function toMaStudy(ex) {
       var eff = pickPrimary(ex); if (!eff) return null;
       var ratio = eff.measure === "HR" || eff.measure === "RR" || eff.measure === "OR";
-      var built = MaStudies.fromCI(eff.point, eff.lo, eff.hi, ratio ? "ratio" : "linear");
+      var built = MaStudies.fromCI(eff.point, eff.lo, eff.hi, ratio ? "ratio" : "linear", effLevel(eff));
       if (!built) return null;
       // Tag the analysis scale so the §10.4 mixed-measure guard
       // (MaStudies.measureConsistency) can flag silent OR-with-RR pooling.
@@ -436,7 +442,7 @@
     }
 
     // ===================== UI =====================
-    function effLabel(eff) { return eff ? (eff.measure + " " + eff.point + " (" + eff.lo + "–" + eff.hi + ")") : "—"; }
+    function effLabel(eff) { return eff ? (eff.measure + " " + eff.point + " (" + (effLevel(eff) !== 95 ? effLevel(eff) + "% CI " : "") + eff.lo + "–" + eff.hi + ")") : "—"; }
     function robBadges(rob) {
       var b = [];
       if (rob.randomized) b.push('<span class="badge ok">randomized</span>');
@@ -530,8 +536,9 @@
         '<div class="field-grid">' +
         '<label><span class="lbl">Measure</span><select data-m="measure" data-id="' + escapeHtml(r.id) + '">' + ["HR", "RR", "OR", "MD", "SMD"].map(function (mz) { return '<option value="' + mz + '"' + (man.measure === mz ? " selected" : "") + ">" + mz + "</option>"; }).join("") + "</select></label>" +
         '<label><span class="lbl">Point</span><input type="text" data-m="point" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.point == null ? "" : man.point) + '"></label>' +
-        '<label><span class="lbl">95% CI low</span><input type="text" data-m="lo" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.lo == null ? "" : man.lo) + '"></label>' +
-        '<label><span class="lbl">95% CI high</span><input type="text" data-m="hi" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.hi == null ? "" : man.hi) + '"></label>' +
+        '<label><span class="lbl">' + effLevel(man) + '% CI low</span><input type="text" data-m="lo" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.lo == null ? "" : man.lo) + '"></label>' +
+        '<label><span class="lbl">' + effLevel(man) + '% CI high</span><input type="text" data-m="hi" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.hi == null ? "" : man.hi) + '"></label>' +
+        '<label><span class="lbl">CI level (%)</span><input type="text" inputmode="decimal" data-m="level" data-id="' + escapeHtml(r.id) + '" value="' + effLevel(man) + '"></label>' +
         "</div></td></tr>";
     }
     function wireRows() {
@@ -564,6 +571,7 @@
           var base = ex.manual || Object.assign({}, pickPrimary(ex) || { measure: "HR", point: null, lo: null, hi: null });
           var f = inp.getAttribute("data-m");
           base[f] = f === "measure" ? inp.value : num(inp.value);
+          if (f === "level" && base.level > 0 && base.level < 1) base.level = +(100 * base.level).toFixed(6); // 0.9 typed for 90%
           ex.manual = base; renderStats(); save();
         });
       });
@@ -719,10 +727,10 @@
     }
     function exportJSON() { downloadBlob(new Blob([JSON.stringify(envelope(), null, 2)], { type: "application/json" }), "extraction.json"); }
     function exportCSV() {
-      var header = ["id", "title", "year", "first_author", "country", "centre", "mean_age", "pct_female", "design", "n_total", "measure", "effect", "ci_low", "ci_high", "population", "intervention", "comparator", "outcome", "randomized", "blinding", "itt", "use_in_ma"];
+      var header = ["id", "title", "year", "first_author", "country", "centre", "mean_age", "pct_female", "design", "n_total", "measure", "effect", "ci_low", "ci_high", "population", "intervention", "comparator", "outcome", "randomized", "blinding", "itt", "use_in_ma", "ci_level"];
       var rows = records.map(function (r) {
         var ex = extractions[r.id] || {}; var eff = pickPrimary(ex) || {}; var p = ex.pico || {}; var rob = ex.rob || {}; var dm = ex.demographics || {};
-        return [r.id, r.title, r.year, dm.firstAuthor, dm.country, dm.centre, dm.age, dm.pctFemale, ex.design, (ex.sampleSizes || {}).total, eff.measure, eff.point, eff.lo, eff.hi, p.population, p.intervention, p.comparator, p.outcome, rob.randomized ? "1" : "", rob.blinding || "", rob.intentionToTreat ? "1" : "", ex.useInMa !== false ? "1" : "0"].map(csvCell).join(",");
+        return [r.id, r.title, r.year, dm.firstAuthor, dm.country, dm.centre, dm.age, dm.pctFemale, ex.design, (ex.sampleSizes || {}).total, eff.measure, eff.point, eff.lo, eff.hi, p.population, p.intervention, p.comparator, p.outcome, rob.randomized ? "1" : "", rob.blinding || "", rob.intentionToTreat ? "1" : "", ex.useInMa !== false ? "1" : "0", eff.point == null ? "" : effLevel(eff)].map(csvCell).join(",");
       });
       downloadBlob(new Blob([[header.map(csvCell).join(",")].concat(rows).join("\n")], { type: "text/csv;charset=utf-8" }), "extraction.csv");
     }
@@ -748,12 +756,12 @@
     function aiPrompt(batch) {
       return [
         "# Structured data extraction for a systematic review", "",
-        "For EACH record below, extract from the title + abstract (and full text if you have it): study design; PICO (population, intervention, comparator, outcome); total and per-arm sample sizes; the primary effect size with its measure (HR/RR/OR/MD/SMD), point estimate and 95% CI; event counts (n/N per arm) where reported; and risk-of-bias cues (randomisation, blinding, allocation concealment, intention-to-treat).",
+        "For EACH record below, extract from the title + abstract (and full text if you have it): study design; PICO (population, intervention, comparator, outcome); total and per-arm sample sizes; the primary effect size with its measure (HR/RR/OR/MD/SMD), point estimate, confidence limits and the confidence level in per cent as printed (`level`, usually 95); event counts (n/N per arm) where reported; and risk-of-bias cues (randomisation, blinding, allocation concealment, intention-to-treat).",
         "Leave a field null rather than guessing. This can also be produced by the installable rct-extractor engine (17 specialties).", "",
         "For `primaryEffect`, include a `quote`: the VERBATIM sentence from the source `text` below that reports that effect (copied exactly, so it can be verified). Do not paraphrase the quote.", "",
         "## Output (STRICT) — write `extract-ai-results.json`, a JSON array, one object per record with the same `id`:", "",
         '```json',
-        '[{"id":"<id>","design":"RCT","pico":{"population":"","intervention":"","comparator":"","outcome":""},"sampleSizes":{"total":0,"perArm":[]},"primaryEffect":{"measure":"HR","point":0.0,"lo":0.0,"hi":0.0,"quote":"<verbatim supporting sentence>"},"events":[{"events":0,"total":0}],"rob":{"randomized":true,"blinding":"double","allocationConcealment":true,"intentionToTreat":true}}]',
+        '[{"id":"<id>","design":"RCT","pico":{"population":"","intervention":"","comparator":"","outcome":""},"sampleSizes":{"total":0,"perArm":[]},"primaryEffect":{"measure":"HR","point":0.0,"lo":0.0,"hi":0.0,"level":95,"quote":"<verbatim supporting sentence>"},"events":[{"events":0,"total":0}],"rob":{"randomized":true,"blinding":"double","allocationConcealment":true,"intentionToTreat":true}}]',
         '```', "",
         "## Records (" + batch.length + ")", '```json',
         JSON.stringify(batch.map(function (r) { return { id: r.id, title: r.title, text: clean(recordText(r), 12000), year: r.year }; }), null, 2),
@@ -779,6 +787,11 @@
         var pe = o.primaryEffect;
         if (pe && ["HR", "RR", "OR", "MD", "SMD"].indexOf(pe.measure) >= 0 && pe.point != null && pe.lo != null && pe.hi != null) {
           ex.manual = { measure: pe.measure, point: num(pe.point), lo: num(pe.lo), hi: num(pe.hi) };
+          // the level the model reports, else the one printed with the same interval in the text
+          var lv = pe.level == null ? null : num(pe.level);
+          if (lv > 0 && lv < 1) lv = +(100 * lv).toFixed(6);
+          if (!(lv > 0)) (ex.effects || []).forEach(function (f) { if (f.lo === ex.manual.lo && f.hi === ex.manual.hi && f.point === ex.manual.point) lv = f.level; });
+          if (lv > 0) ex.manual.level = lv;
           // span-grounding: validate the model's supporting quote against the
           // record's source text; an unverifiable quote is flagged, not trusted.
           if (window.SrGrounding) {
@@ -799,7 +812,7 @@
       var prov = $("ai-provider").value, model = $("ai-model").value.trim();
       var batch = (aiUndecided().length ? aiUndecided() : records).slice(0, 25);
       if (!batch.length) { toast("Nothing to extract."); return; }
-      var sys = "You extract structured systematic-review data from the provided source text. Return ONLY a JSON array, one object per record with the same id and the schema {id,design,pico:{population,intervention,comparator,outcome},sampleSizes:{total},primaryEffect:{measure,point,lo,hi,quote},rob:{randomized,blinding,allocationConcealment,intentionToTreat}}. Use null for unknown fields; measure is HR/RR/OR/MD/SMD. `quote` MUST be the verbatim sentence from the source text that reports primaryEffect (copied exactly, not paraphrased) so it can be verified; if you cannot find such a sentence, set primaryEffect to null.";
+      var sys = "You extract structured systematic-review data from the provided source text. Return ONLY a JSON array, one object per record with the same id and the schema {id,design,pico:{population,intervention,comparator,outcome},sampleSizes:{total},primaryEffect:{measure,point,lo,hi,level,quote},rob:{randomized,blinding,allocationConcealment,intentionToTreat}}. Use null for unknown fields; measure is HR/RR/OR/MD/SMD; level is the printed confidence level in per cent (usually 95). `quote` MUST be the verbatim sentence from the source text that reports primaryEffect (copied exactly, not paraphrased) so it can be verified; if you cannot find such a sentence, set primaryEffect to null.";
       var user = JSON.stringify(batch.map(function (r) { return { id: r.id, title: r.title, text: clean(recordText(r), 12000) }; }));
       var req;
       if (prov === "openai") req = fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key }, body: JSON.stringify({ model: model || "gpt-4o-mini", temperature: 0, messages: [{ role: "system", content: sys }, { role: "user", content: user }] }) }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (j) { return j.choices[0].message.content; });
