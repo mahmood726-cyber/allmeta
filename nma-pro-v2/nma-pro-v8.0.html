@@ -4265,8 +4265,8 @@ const mhResults=[];
 for(const key of Object.keys(compMap)){
 const comp=compMap[key];
 const ss=comp.studies;
-const hasZero=ss.some(s=>s.events1===0||s.events2===0||(s.n1-s.events1)===0||(s.n2-s.events2)===0);
-if(hasZero){zeroCellStudies.push(...ss.map(s=>({study:s.study||s.name||key,comparison:key})));}
+const zeros=ss.filter(s=>s.events1===0||s.events2===0||(s.n1-s.events1)===0||(s.n2-s.events2)===0);const hasZero=zeros.length>0;
+if(hasZero){zeroCellStudies.push(...zeros.map(s=>({study:s.study||s.name||key,comparison:key})));}
 if(effectMeasure==='OR'){
 // MH-OR: sum(a*d/N) / sum(b*c/N)
 let numSum=0,denSum=0,sumPR=0,sumPS_QR=0,sumQS=0;
@@ -4336,22 +4336,19 @@ nStudies:ss.length,hasZeroCells:hasZero,scale:'RD'});
 }
 }
 }
-// Compare with standard NMA estimates
-const pairwise=buildPairwiseFromResults(AppState.results);
+// Compare with inverse-variance pooling of the SAME studies: only then does a difference come from the method (zero cells, rare
+// events). Against the network estimate the difference was indirect evidence, reported as a rare-event problem without any zero cell.
 const isRatio=['OR','RR','HR'].includes(effectMeasure);
+const usable=FrequentistNMA.usableEffects(binStudies,effectMeasure);
 mhResults.forEach(mh=>{
-const nmaMatch=pairwise.find(pw=>{
-return(pw.t1===mh.t1&&pw.t2===mh.t2)||(pw.t1===mh.t2&&pw.t2===mh.t1);
-});
-if(nmaMatch){
-const nmaEst=isRatio?Math.exp(nmaMatch.effect):nmaMatch.effect;
-const flip=(nmaMatch.t1===mh.t2&&nmaMatch.t2===mh.t1);
-const adjNmaEst=flip?(isRatio?1/nmaEst:-nmaEst):nmaEst;
-mh.nmaEstimate=adjNmaEst;
-mh.difference=Math.abs(mh.mhEstimate-adjNmaEst);
-mh.divergent=isRatio?Math.abs(Math.log(mh.mhEstimate)-Math.log(Math.max(1e-10,adjNmaEst)))>0.5:Math.abs(mh.mhEstimate-adjNmaEst)>0.2;
-} else {
-mh.nmaEstimate=null;
+let w=0,wy=0;
+usable.forEach(s=>{const same=s.treatment1===mh.t1&&s.treatment2===mh.t2,rev=s.treatment1===mh.t2&&s.treatment2===mh.t1;if(same||rev){w+=1/s.vi;wy+=(same?s.yi:-s.yi)/s.vi}});
+if(w>0){
+mh.ivEstimate=isRatio?Math.exp(wy/w):wy/w;
+mh.difference=Math.abs(mh.mhEstimate-mh.ivEstimate);
+mh.divergent=isRatio?Math.abs(mh.logEstimate-wy/w)>0.5:mh.difference>0.2;
+}else{
+mh.ivEstimate=null;
 mh.difference=null;
 mh.divergent=false;
 }
@@ -4359,7 +4356,7 @@ mh.divergent=false;
 const nDivergent=mhResults.filter(m=>m.divergent).length;
 return{applicable:true,mhResults:mhResults,zeroCellStudies:zeroCellStudies,
 effectMeasure:effectMeasure,nComparisons:mhResults.length,
-interpretation:nDivergent===0?'MH and standard NMA estimates agree well. No evidence of rare-event distortion.':`${nDivergent} comparison(s) show divergence between MH and standard NMA. This may indicate sensitivity to rare events or zero-cell corrections.`,
+interpretation:nDivergent===0?'Mantel-Haenszel and inverse-variance pooling of the same direct studies agree. This panel pools direct evidence only; it is not a network estimate.':`${nDivergent} comparison(s) differ between Mantel-Haenszel and inverse-variance pooling of the same direct studies. This may indicate sensitivity to rare events or zero-cell corrections. This panel pools direct evidence only; it is not a network estimate.`,
 citation:'Mantel & Haenszel, J Natl Cancer Inst 1959; Robins et al., Biometrics 1986; Stijnen et al., Stat Med 2010'};
 }};
 
@@ -12596,14 +12593,14 @@ if(result.applicable===false){html=`<h4 class="font-semibold mb-2">MH-NMA Rare E
 const isRatioMH=['OR','RR'].includes(result.effectMeasure);
 const nDivMH=result.mhResults.filter(m=>m.divergent).length;
 const mhTone=nDivMH===0?'success':nDivMH<=2?'warning':'danger';
-html=`<h4 class="font-semibold mb-2">Mantel-Haenszel NMA (Rare Events)</h4>
+html=`<h4 class="font-semibold mb-2">Mantel-Haenszel Pooling of Direct Evidence (Rare Events)</h4>
 <div class="alert alert--${mhTone} mb-4"><span class="alert__icon"></span><div class="alert__text">${Security.escapeHtml(result.interpretation)}</div></div>
 <div class="stat-grid mb-4"><div class="stat-card"><div class="stat-card__value">${result.nComparisons}</div><div class="stat-card__label">MH Comparisons</div></div><div class="stat-card"><div class="stat-card__value">${result.zeroCellStudies.length}</div><div class="stat-card__label">Zero-Cell Studies</div></div><div class="stat-card"><div class="stat-card__value">${nDivMH}</div><div class="stat-card__label">Divergent</div></div></div>
-<table class="data-table"><thead><tr><th>Comparison</th><th>MH ${Security.escapeHtml(result.effectMeasure)}</th><th>95% CI</th><th>Standard NMA</th><th>Difference</th><th>Zero Cells</th><th>Divergent</th></tr></thead><tbody>
+<table class="data-table"><thead><tr><th>Comparison</th><th>MH ${Security.escapeHtml(result.effectMeasure)}</th><th>95% CI</th><th>Inverse variance (same studies)</th><th>Difference</th><th>Zero Cells</th><th>Divergent</th></tr></thead><tbody>
 ${result.mhResults.map(m=>{
 const mhDisp=isRatioMH?m.mhEstimate.toFixed(3):m.mhEstimate.toFixed(4);
 const ciDisp=isRatioMH?`${m.ci_lower.toFixed(3)} to ${m.ci_upper.toFixed(3)}`:`${m.ci_lower.toFixed(4)} to ${m.ci_upper.toFixed(4)}`;
-const nmaDisp=m.nmaEstimate!=null?(isRatioMH?m.nmaEstimate.toFixed(3):m.nmaEstimate.toFixed(4)):'—';
+const nmaDisp=m.ivEstimate!=null?(isRatioMH?m.ivEstimate.toFixed(3):m.ivEstimate.toFixed(4)):'—';
 const diffDisp=m.difference!=null?m.difference.toFixed(4):'—';
 return`<tr class="${m.divergent?'table-row--warning':''}"><td>${Security.escapeHtml(m.comparison)}</td><td class="font-mono">${mhDisp}</td><td class="font-mono">${ciDisp}</td><td class="font-mono">${nmaDisp}</td><td class="font-mono">${diffDisp}</td><td>${m.hasZeroCells?'<span class="badge badge--warning">Yes</span>':'No'}</td><td>${m.divergent?'<span class="badge badge--danger">Yes</span>':''}</td></tr>`}).join('')}
 </tbody></table>
