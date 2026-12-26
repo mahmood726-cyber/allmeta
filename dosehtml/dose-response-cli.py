@@ -88,8 +88,10 @@ def invert_matrix(V: np.ndarray) -> np.ndarray:
     n = V.shape[0]
     eye = np.eye(n)
 
-    ridge = RIDGE_PENALTY
-    for _ in range(8):
+    # The ridge is relative to the matrix: a fixed 1e-10 is larger than the variance of a slope per mg.
+    scale = float(np.mean(np.abs(np.diag(V)))) or 1.0
+    ridge = 0.0
+    for _ in range(9):
         V_reg = V + ridge * eye
 
         try:
@@ -100,7 +102,7 @@ def invert_matrix(V: np.ndarray) -> np.ndarray:
             try:
                 return np.linalg.inv(V_reg)
             except np.linalg.LinAlgError:
-                ridge *= 10.0
+                ridge = ridge * 10.0 if ridge > 0 else RIDGE_PENALTY * scale
 
     # Last resort for near-singular systems.
     V_pinv = np.linalg.pinv(V + ridge * eye, rcond=1e-12)
@@ -471,9 +473,13 @@ def solve_gls(
     eligible_studies: List[Tuple[str, pd.DataFrame]] = []
     relative_inputs_by_study: Dict[str, Tuple[np.ndarray, np.ndarray, np.ndarray, int, float]] = {}
 
+    excluded: List[Dict] = []
     for study_id in studies:
         study_points = points[points['study_id'] == study_id].copy().sort_values('dose')
-        if len(study_points) < output_p:
+        if study_points['dose'].nunique() < output_p:
+            excluded.append({'study_id': str(study_id), 'reason':
+                             f"the {model_key} model needs at least {output_p} different doses, this study has "
+                             f"{study_points['dose'].nunique()}"})
             continue
         eligible_studies.append((study_id, study_points))
         relative_inputs = build_relative_gls_inputs(study_points, model_key)
@@ -483,13 +489,11 @@ def solve_gls(
     use_relative_mode = False
     reference_dose = 0.0
     if len(eligible_studies) > 0 and len(relative_inputs_by_study) == len(eligible_studies):
-        reference_doses = [float(relative_inputs_by_study[study_id][4]) for study_id, _ in eligible_studies]
-        if reference_doses:
-            first_reference = reference_doses[0]
-            shared_reference = all(abs(ref - first_reference) <= 1e-12 for ref in reference_doses)
-            if shared_reference:
-                use_relative_mode = True
-                reference_dose = first_reference
+        # Each study is a contrast with its own reference dose, f(dose) - f(reference), so the references need
+        # not be equal. One study that started at another dose used to switch the whole analysis to pooling
+        # absolute log rates, with the intercept as a random effect and shared-reference covariances.
+        use_relative_mode = True
+        reference_dose = min(float(relative_inputs_by_study[study_id][4]) for study_id, _ in eligible_studies)
     p = relative_p if use_relative_mode else output_p
 
     study_betas: List[np.ndarray] = []
@@ -516,11 +520,11 @@ def solve_gls(
         try:
             V_inv = invert_matrix(V)
             XtV_invX = X.T @ V_inv @ X
-            XtV_invX = XtV_invX + RIDGE_PENALTY * np.eye(p)
             XtV_invy = X.T @ V_inv @ y
             beta_study = np.linalg.solve(XtV_invX, XtV_invy)
             var_study = invert_matrix(XtV_invX)
-        except (np.linalg.LinAlgError, ValueError):
+        except (np.linalg.LinAlgError, ValueError) as err:
+            excluded.append({'study_id': str(study_id), 'reason': f"its curve could not be fitted ({err})"})
             continue
 
         study_betas.append(np.asarray(beta_study, dtype=float))
@@ -530,7 +534,7 @@ def solve_gls(
     if len(study_betas) == 0:
         raise ValueError(
             f"No eligible studies for {model_key} model. "
-            f"Each study needs at least {p} dose rows."
+            f"Each study needs at least {output_p} different doses."
         )
 
     study_betas = np.array(study_betas, dtype=float)
@@ -544,7 +548,10 @@ def solve_gls(
 
     # Stage 2: multivariate random-effects pooling with full covariance matrices.
     beta_reduced, var_reduced = _pool_multivariate(study_betas, study_variances, tau2)
-    Q = compute_Q_statistic(study_betas, beta_reduced, study_variances, tau2)
+    # Cochran's Q uses the fixed-effect weights (tau2 = 0). At the estimated tau2 it equals df by construction,
+    # so I2 was 0% and p about 0.45 however different the studies were.
+    beta_fixed, _ = _pool_multivariate(study_betas, study_variances, 0.0)
+    Q = compute_Q_statistic(study_betas, beta_fixed, study_variances, 0.0)
     Qp = float(1.0 - chi2_cdf_wilson_hilferty(Q, df)) if df > 0 else None
     I2 = max(0.0, 100.0 * (Q - df) / max(Q, NUMERICAL_TOLERANCE)) if df > 0 else 0.0
 
@@ -557,7 +564,7 @@ def solve_gls(
         beta_pooled = beta_reduced
         var_pooled = var_reduced
 
-    se = np.sqrt(np.maximum(np.diag(var_pooled), NUMERICAL_TOLERANCE))
+    se = np.sqrt(np.maximum(np.diag(var_pooled), 0.0))
 
     predictions = generate_predictions(
         beta_pooled,
@@ -579,6 +586,7 @@ def solve_gls(
         'Qp': Qp,
         'n_points': int(n_points_used),
         'n_studies': n_studies,
+        'excluded_studies': excluded,
         'n_relative_mode_studies': int(relative_mode_studies),
         'estimation_mode': 'relative_no_intercept' if use_relative_mode else 'absolute_intercept',
         'reference_dose': float(reference_dose),
@@ -641,7 +649,7 @@ def generate_predictions(
         x = _predictor_row(float(dose), model_key) - reference_row
         log_rr = float(x @ beta_vec)
         pred_var = float(x @ var_mat @ x)
-        pred_se = np.sqrt(max(pred_var, NUMERICAL_TOLERANCE))
+        pred_se = np.sqrt(max(pred_var, 0.0))
 
         predictions.append({
             'dose': float(dose),
@@ -687,9 +695,17 @@ def load_csv(filepath: str) -> pd.DataFrame:
     cleaned['n'] = pd.to_numeric(cleaned['n'], errors='coerce')
 
     cleaned = cleaned.replace([np.inf, -np.inf], np.nan)
-    cleaned = cleaned.dropna(subset=['study_id', 'dose', 'cases', 'n'])
-    cleaned = cleaned[cleaned['n'] > 0]
-    cleaned = cleaned[cleaned['cases'] >= 0]
+    usable = cleaned.notna().all(axis=1) & (cleaned['n'] > 0) & (cleaned['cases'] >= 0)
+    if not usable.all():
+        left_out = ', '.join(str(v) for v in cleaned.loc[~usable, 'study_id'].tolist()[:20])
+        print(f"Warning: {int((~usable).sum())} of {len(cleaned)} rows left out (missing or non-numeric value, "
+              f"n not above 0, or negative cases); study: {left_out}", file=sys.stderr)
+    cleaned = cleaned[usable]
+    too_many = cleaned[cleaned['cases'] > cleaned['n']]
+    if not too_many.empty:
+        raise ValueError(f"cases is larger than n in {len(too_many)} rows (study: "
+                         f"{', '.join(str(v) for v in too_many['study_id'].tolist()[:20])}). "
+                         "Give person-time in the same unit as the cases (person-years, not thousands).")
 
     if cleaned.empty:
         raise ValueError("No valid rows after numeric cleaning. Check study_id/dose/cases/n columns.")
@@ -941,6 +957,9 @@ Examples:
             model=args.model,
             ci_level=args.ci_level
         )
+
+        for item in results['excluded_studies']:
+            print(f"Warning: study {item['study_id']} left out: {item['reason']}", file=sys.stderr)
 
         # Add metadata
         results['metadata'] = {
