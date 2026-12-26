@@ -435,46 +435,141 @@ class AdvancedFeaturesUI {
         const file = e.target.files[0];
         if (!file) return;
 
+        // A new file replaces the old curve and its fits, also when it cannot be read
+        this.clearKMData();
+
         try {
-            const text = await file.text();
+            const text = (await file.text()).replace(/^\uFEFF/, '');
+            const name = file.name.toLowerCase();
             let data;
 
-            if (file.name.endsWith('.json')) {
+            if (name.endsWith('.json')) {
                 data = JSON.parse(text);
-            } else if (file.name.endsWith('.csv')) {
+                if (!Array.isArray(data)) data = data?.points;
+                if (!Array.isArray(data)) throw new Error('JSON must be a list of {time, survival} points');
+            } else if (name.endsWith('.csv')) {
                 data = this.parseCSV(text);
             } else {
                 throw new Error('Unsupported file format. Use .json or .csv');
             }
 
-            this.kmData = this.survivalEngine.importKaplanMeier(data);
+            const { points, totalPatients, notes } = this.normaliseKMPoints(data);
+            const kmData = this.survivalEngine.importKaplanMeier(points, totalPatients ? { totalPatients } : {});
+            if (kmData.raw.fromRiskTable) {
+                notes.push('The numbers at risk were read as a published risk table at set times: the events and censorings between two rows are estimated, not exact. They are placed at the later row, so with rows far apart the fitted rates come out too low and the Weibull shape too high.');
+            }
+            this.kmData = { ...kmData, notes };
             this.displayKMData();
-            this.app.showToast('Kaplan-Meier data imported', 'success');
+            this.app.showToast('Kaplan-Meier data imported', notes.length ? 'warning' : 'success');
 
         } catch (error) {
             this.app.showToast(`Error: ${error.message}`, 'error');
+        } finally {
+            e.target.value = '';   // so that the same file, corrected, can be chosen again
         }
     }
 
+    clearKMData() {
+        this.kmData = null;
+        this.survivalFitResults = null;
+        for (const id of ['km-data-summary', 'survival-fit-results']) {
+            const node = document.getElementById(id);
+            if (node) node.style.display = 'none';
+        }
+        for (const key of ['km', 'survivalComparison']) {
+            this.app.charts?.[key]?.destroy?.();
+            if (this.app.charts) delete this.app.charts[key];
+        }
+    }
+
+    /**
+     * Check the points of an imported curve and bring survival to a proportion. Whatever is changed or left out
+     * is said in `notes`; what cannot be a survival curve is refused.
+     */
+    normaliseKMPoints(rows) {
+        const notes = [];
+        const number = value => (typeof value === 'number' ? value
+            : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN);
+        const read = rows.map(row => ({
+            time: number(row?.time), survival: number(row?.survival), atRisk: number(row?.atRisk)
+        }));
+        let points = read.filter(p => Number.isFinite(p.time) && Number.isFinite(p.survival));
+        const unread = read.length - points.length + (rows.unreadRows || 0);
+        if (unread) notes.push(`${unread} row${unread === 1 ? '' : 's'} without a readable time and survival left out.`);
+        if (points.length < 2) throw new Error('At least two points with a time and a survival are needed');
+        if (points.some(p => p.time < 0)) throw new Error('Times must be 0 or more');
+
+        const highest = Math.max(...points.map(p => p.survival));
+        const lowest = Math.min(...points.map(p => p.survival));
+        if (highest > 1.05) {
+            if (highest > 105) throw new Error(`Survival must be a proportion (0 to 1) or a percentage (0 to 100); the file has ${highest}`);
+            points = points.map(p => ({ ...p, survival: p.survival / 100 }));
+            notes.push('Survival was read as a percentage (values above 1) and divided by 100.');
+        }
+        if (lowest < (highest > 1.05 ? -5 : -0.05)) throw new Error(`Survival cannot be negative; the file has ${lowest}`);
+        const outside = points.filter(p => p.survival > 1 || p.survival < 0).length;
+        if (outside) {
+            points = points.map(p => ({ ...p, survival: Math.min(1, Math.max(0, p.survival)) }));
+            notes.push(`${outside} point${outside === 1 ? '' : 's'} just outside 0 to 1 moved to the limit.`);
+        }
+
+        points.sort((a, b) => a.time - b.time);
+        let level = 1, rises = 0;
+        for (const p of points) {
+            if (p.survival > level) rises++;
+            level = Math.min(level, p.survival);
+        }
+        if (rises) notes.push(`Survival rises at ${rises} point${rises === 1 ? '' : 's'}; ${rises === 1 ? 'it was' : 'they were'} held at the earlier level.`);
+
+        const given = points.filter(p => Number.isFinite(p.atRisk));
+        const falling = given.every((p, i) => p.atRisk >= 0 && (i === 0 || p.atRisk <= given[i - 1].atRisk));
+        let totalPatients = null;
+        if (given.length && !falling) {
+            notes.push('The numbers at risk rise over time and were not used.');
+        } else if (given.length && given.length < points.length) {
+            totalPatients = given[0] === points[0] && points[0].atRisk > 0 ? points[0].atRisk : null;
+            notes.push(`Numbers at risk were given for ${given.length} of ${points.length} points; ${totalPatients
+                ? 'only the first was used, and no censoring before the last point is assumed.' : 'they were not used.'}`);
+        }
+        if (!(given.length === points.length && falling)) {
+            if (!totalPatients) notes.push('No starting number of patients: 100 are assumed, so AIC, BIC and the event count depend on that.');
+            points = points.map(({ time, survival }) => ({ time, survival }));
+        } else if (!(points[0].atRisk > 0)) {
+            throw new Error('The first number at risk must be more than 0');
+        }
+        return { points, totalPatients, notes };
+    }
+
     parseCSV(text) {
-        const lines = text.trim().split('\n');
-        const header = lines[0].split(',').map(h => h.trim().toLowerCase());
+        const lines = text.replace(/^\uFEFF/, '').trim().split(/\r\n|\n|\r/);
+        const delimiter = ['\t', ';', ','].find(d => lines[0].includes(d)) || ',';
+        const split = line => line.split(delimiter).map(cell => cell.trim().replace(/^"(.*)"$/, '$1').trim());
+        const header = split(lines[0]).map(h => h.toLowerCase().replace(/[^a-z]/g, ''));
         const timeIdx = header.findIndex(h => h === 'time' || h === 't');
         const survIdx = header.findIndex(h => h === 'survival' || h === 's' || h === 'surv');
-        const riskIdx = header.findIndex(h => h === 'atrisk' || h === 'n' || h === 'at_risk');
+        const riskIdx = header.findIndex(h => h === 'atrisk' || h === 'n' || h === 'nrisk' || h === 'numberatrisk');
 
         if (timeIdx === -1 || survIdx === -1) {
             throw new Error('CSV must have time and survival columns');
         }
 
-        return lines.slice(1).map(line => {
-            const parts = line.split(',').map(p => parseFloat(p.trim()));
+        // The whole cell must be a number ("12abc" is not 12); a decimal comma is read where commas do not separate cells
+        const number = cell => {
+            if (cell === undefined || cell === '') return NaN;
+            return Number(delimiter !== ',' && /^-?\d+,\d+$/.test(cell) ? cell.replace(',', '.') : cell);
+        };
+        const rows = lines.slice(1).filter(line => line.trim() !== '').map(line => {
+            const parts = split(line);
+            if (parts.length > header.length) return { time: NaN, survival: NaN };   // e.g. 0,95 in a comma-separated file
             return {
-                time: parts[timeIdx],
-                survival: parts[survIdx],
-                atRisk: riskIdx >= 0 ? parts[riskIdx] : undefined
+                time: number(parts[timeIdx]),
+                survival: number(parts[survIdx]),
+                atRisk: riskIdx >= 0 ? number(parts[riskIdx]) : undefined
             };
-        }).filter(p => !isNaN(p.time) && !isNaN(p.survival));
+        });
+        const kept = rows.filter(p => !isNaN(p.time) && !isNaN(p.survival));
+        kept.unreadRows = rows.length - kept.length;
+        return kept;
     }
 
     displayKMData() {
@@ -487,7 +582,9 @@ class AdvancedFeaturesUI {
             <p><strong>Total Events:</strong> ${this.kmData.raw.totalEvents}</p>
             <p><strong>Median Survival:</strong> ${this.kmData.medianSurvival?.toFixed(2) || 'Not reached'}</p>
             <p><strong>RMST:</strong> ${this.kmData.meanSurvival?.toFixed(2)}</p>
+            ${(this.kmData.notes || []).map(note => `<p role="alert">${this.escapeHTML(note)}</p>`).join('')}
         `;
+        container.style.display = 'block';
 
         this.renderKMChart();
     }
