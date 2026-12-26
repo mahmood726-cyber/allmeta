@@ -1376,7 +1376,8 @@ class AdvancedPublicationBias {
             small = true,
             q = 0,                     // value the S-value shifts the estimate to
             selectionRatioMax = 200,
-            clusters = null
+            clusters = null,
+            satterthwaite = 'robumeta' // robust small-sample df: 'robumeta' (as PublicationBias reports) or 'working' (as clubSandwich)
         } = options;
 
         const effects = data.map(d => d.effect);
@@ -1391,7 +1392,7 @@ class AdvancedPublicationBias {
 
         // Correction for publication bias
         const publicationBias = this._mathurVanderWeelePublicationBias(effects, ses, {
-            selectionRatio, modelType, favorPositive, alphaSelect, ciLevel, small, q, selectionRatioMax, clusters
+            selectionRatio, modelType, favorPositive, alphaSelect, ciLevel, small, q, selectionRatioMax, clusters, satterthwaite
         });
         const corrected = publicationBias.corrected;
         const adjustedForSelection = corrected ? corrected.estimate : NaN;
@@ -1439,7 +1440,7 @@ class AdvancedPublicationBias {
         const base = {
             yi: effects, vi: ses.map(s => s * s), cluster: opts.clusters || undefined,
             modelType: opts.modelType, favorPositive: opts.favorPositive, alphaSelect: opts.alphaSelect,
-            ciLevel: opts.ciLevel, small: opts.small
+            ciLevel: opts.ciLevel, small: opts.small, satterthwaite: opts.satterthwaite
         };
         const out = {
             selectionRatio: opts.selectionRatio, modelType: opts.modelType, alphaSelect: opts.alphaSelect,
