@@ -447,7 +447,8 @@
 
         const meanEst = rows.reduce((a, r) => a + r.te, 0) / rows.length;
         const spread = Math.sqrt(rows.reduce((a, r) => a + (r.te - meanEst) ** 2, 0) / (rows.length - 1));
-        if (spread > (priorType === "uniform" ? 1 : 3) * tauPrior) showPriorScaleNote(`⚠ The τ prior scale (${tauPrior}) is small against the spread of the study effects (SD ${Number(spread.toPrecision(3))}), so the prior holds τ down and the intervals can be far too narrow. The scale is in the unit of the outcome: 1 suits log ratios and standardised differences. Raise it to suit your unit.`);
+        // Not for the half-Cauchy: its heavy tail lets τ follow the data (same three effects, scale 1: [-51, 7]).
+        if (priorType !== "halfcauchy" && spread > (priorType === "uniform" ? 1 : 3) * tauPrior) showPriorScaleNote(`⚠ The τ prior scale (${tauPrior}) is small against the spread of the study effects (SD ${Number(spread.toPrecision(3))}), so the prior holds τ down and the intervals can be far too narrow. The scale is in the unit of the outcome: 1 suits log ratios and standardised differences. Raise it to suit your unit.`);
         drawDensity("mu-density", muAll, "μ posterior");
         drawDensity("tau-density", tauAll, "τ posterior");
         drawTrace(chains.map(c => c.mu));

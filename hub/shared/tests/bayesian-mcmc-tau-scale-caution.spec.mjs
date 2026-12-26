@@ -9,6 +9,17 @@ const run = async (page, data, scale) => {
   await expect(page.locator('#status')).toContainText('Done.', { timeout: 60_000 });
 };
 
+// R grid, same data, half-Cauchy(0, 1): tau 21.3, mu -21.8 [-50.9, 7.1]. Its heavy tail does not hold tau down.
+test('no caution for a half-Cauchy prior, which does not hold tau down', async ({ page }) => {
+  await page.goto('/bayesian-mcmc/index.html');
+  await page.selectOption('#tau-prior-type', 'halfcauchy');
+  await run(page, '-2, 3\n-42, 4\n-22, 3', '1');
+  await expect(page.locator('#prior-scale-note')).toBeHidden();
+  await page.selectOption('#tau-prior-type', 'uniform');
+  await run(page, '-2, 3\n-42, 4\n-22, 3', '1');
+  await expect(page.locator('#prior-scale-note')).toBeVisible();
+});
+
 test('says when the tau prior scale is small against the spread of the studies', async ({ page }) => {
   await page.goto('/bayesian-mcmc/index.html');
   const note = page.locator('#prior-scale-note');
