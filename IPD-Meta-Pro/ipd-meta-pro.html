@@ -81629,6 +81629,7 @@ function displayValidationResults(results) {
 
 
         const toNum = function(v) {
+            if (v === null || v === undefined || String(v).trim() === '') return null; // Number('') is 0: a blank age is not age 0
 
             const n = Number(v);
 
@@ -81637,6 +81638,7 @@ function displayValidationResults(results) {
         };
 
         const asBin = function(v) {
+            if (v === null || v === undefined || String(v).trim() === '') return null; // a blank arm is not the control arm
 
             const n = Number(v);
 
@@ -81720,11 +81722,16 @@ function displayValidationResults(results) {
 
 
 
+        const arms = typeof ipdResolveBinaryArmMapping === 'function' ? ipdResolveBinaryArmMapping(ipdData, treatmentVar) : { error: 'Need treatment coded 0/1 or Control/Treatment' };
         const cleaned = ipdData.map(function(r) {
 
             const y = toNum(r[outcomeVar]);
 
-            const t = asBin(r[treatmentVar]);
+            let t = asBin(r[treatmentVar]);
+            if (t === null && !arms.error) { // words that Run Analysis reads (usual care, sham, a drug name against placebo)
+                const token = ipdNormalizeArmToken(r[treatmentVar]);
+                t = token && token === arms.treatmentToken ? 1 : token && token === arms.controlToken ? 0 : null;
+            }
 
             const c = toNum(r[covariateVar]);
 
@@ -81750,7 +81757,7 @@ function displayValidationResults(results) {
 
         const studyIds = Object.keys(byStudy);
 
-        if (studyIds.length < 2) return { error: "Need at least 2 studies with complete data" };
+        if (studyIds.length < 2) return { error: arms.error || "Need at least 2 studies with complete data" };
 
 
 
@@ -81839,12 +81846,17 @@ function displayValidationResults(results) {
         );
 
         const ecoBias = eco.slope - pooledWithin.estimate;
-
-
-
+        const ecoTest = this._ecologicalBiasTest(ecoBias, pooledWithin.se, eco.slopeSE, ecologicalRows.length);
+        const binaryOutcome = cleaned.every(r => r.y === 0 || r.y === 1);
+        const settings = typeof ipdSettingsOfShownResults === 'function' ? ipdSettingsOfShownResults() : (APP.config || {});
+        const survivalOutcome = binaryOutcome && settings.outcomeType === 'survival';
         return {
-
             method: "Centered One-Stage Interaction IPD-MA",
+            scale: survivalOutcome
+                ? "Difference in the proportion with an event, per unit of the covariate. FOLLOW-UP TIME IS IGNORED: this is not a hazard ratio interaction."
+                : binaryOutcome
+                    ? "Difference in the proportion with an event, per unit of the covariate (not an odds ratio interaction)."
+                    : "Difference in means, per unit of the covariate.",
 
             nStudies: interactionStudies.length,
 
@@ -81890,17 +81902,7 @@ function displayValidationResults(results) {
 
             },
 
-            ecologicalBias: {
-
-                estimate: ecoBias,
-
-                interpretation: Math.abs(ecoBias) > Math.abs(pooledWithin.estimate) * 0.25 ?
-
-                    "Meaningful ecological bias detected; prefer centered within-trial interaction estimate." :
-
-                    "Limited ecological bias detected."
-
-            },
+            ecologicalBias: ecoTest,
 
             studyLevel: interactionStudies.map(s => ({ study: s.study, interaction: s.yi, se: s.se, n: s.n })),
 
@@ -84581,219 +84583,66 @@ function displayValidationResults(results) {
 
 
 
+    // Across-trial minus within-trial slope, with its own test. A difference is not evidence of bias unless it is
+    // larger than chance allows, and no difference is not evidence that there is none.
+    _ecologicalBiasTest: function(difference, seWithin, seAcross, nTrials) {
+        const se = Math.sqrt(seWithin * seWithin + seAcross * seAcross);
+        const testable = nTrials >= 3 && [difference, se].every(Number.isFinite) && seAcross > 0;
+        // The across-trial SE has only k - 2 degrees of freedom, so the reference is t (Satterthwaite), not the normal
+        // curve: with 3 trials and no bias the normal curve said "differs" about one time in five.
+        const df = testable ? (nTrials - 2) * Math.pow(se / seAcross, 4) : null;
+        const p = testable ? 2 * AlmTail.ptUpper(Math.abs(difference) / se, df) : null;
+        const crit = testable ? Stats.tQuantile(1 - (1 - ((APP.config || {}).confLevel || 0.95)) / 2, df) : null;
+        return {
+            estimate: difference,
+            se: testable ? se : null,
+            df: df,
+            ci: testable ? { lower: difference - crit * se, upper: difference + crit * se } : null,
+            pValue: p,
+            interpretation: p === null
+                ? "Not tested: the across-trial slope needs at least 3 trials with different covariate means."
+                : p < 0.05
+                    ? "The across-trial slope differs from the within-trial interaction. Use the within-trial estimate."
+                    : "No clear difference between the across-trial slope and the within-trial interaction. With " + nTrials + " trials this does not rule out ecological bias; the within-trial estimate remains the one to use."
+        };
+    },
+
     // Feature 15: Ecological Bias Decomposition
 
     // Reference: Hua et al. (2017) Statistics in Medicine
+    // Within-trial part: per trial, outcome ~ treatment + centred covariate + their product, then pooled (REML).
 
     ecologicalBiasDecomp: function(ipdData, outcome, treatment, covariate, studyVar) {
-
         if (!ipdData || !outcome || !treatment || !covariate || !studyVar) {
-
             return { error: "IPD data with outcome, treatment, covariate, and study variables required" };
-
         }
-
-
-
-        // Group by study
-
-        const studies = {};
-
-        ipdData.forEach(row => {
-
-            const sid = row[studyVar];
-
-            if (!studies[sid]) studies[sid] = [];
-
-            studies[sid].push(row);
-
-        });
-
-
-
-        const studyNames = Object.keys(studies);
-
-        const k = studyNames.length;
-
-        if (k < 2) return { error: "Need at least 2 studies" };
-
-
-
-        // Calculate within-study and across-study effects
-
-        let withinEffects = [];
-
-        let studyMeans = [];
-
-
-
-        studyNames.forEach(sid => {
-
-            const sData = studies[sid];
-
-            const n = sData.length;
-
-
-
-            // Study mean of covariate
-
-            const covMean = sData.reduce((s, r) => s + (parseFloat(r[covariate]) || 0), 0) / n;
-
-
-
-            // Within-study regression (centered covariate)
-
-            const centeredData = sData.map(r => ({
-
-                y: parseFloat(r[outcome]) || 0,
-
-                trt: parseFloat(r[treatment]) || 0,
-
-                cov: (parseFloat(r[covariate]) || 0) - covMean,
-
-                covCentered: (parseFloat(r[covariate]) || 0) - covMean
-
-            }));
-
-
-
-            // Simple within-study interaction effect
-
-            const trtEffect = this._simpleRegression(
-
-                centeredData.map(d => d.trt * d.cov),
-
-                centeredData.map(d => d.y)
-
-            );
-
-
-
-            withinEffects.push({
-
-                study: sid,
-
-                effect: trtEffect.slope,
-
-                se: trtEffect.slopeSE,
-
-                n: n
-
-            });
-
-
-
-            // Study-level mean outcome by treatment
-
-            const trt1 = sData.filter(r => parseFloat(r[treatment]) === 1);
-
-            const trt0 = sData.filter(r => parseFloat(r[treatment]) === 0);
-
-            const meanY1 = trt1.length > 0 ? trt1.reduce((s, r) => s + parseFloat(r[outcome]) || 0, 0) / trt1.length : 0;
-
-            const meanY0 = trt0.length > 0 ? trt0.reduce((s, r) => s + parseFloat(r[outcome]) || 0, 0) / trt0.length : 0;
-
-
-
-            studyMeans.push({
-
-                study: sid,
-
-                covMean: covMean,
-
-                trtEffect: meanY1 - meanY0,
-
-                n: n
-
-            });
-
-        });
-
-
-
-        // Pool within-study effects
-
-        const withinWeights = withinEffects.map(e => 1 / (e.se * e.se));
-
-        const sumWithinW = withinWeights.reduce((a, b) => a + b, 0);
-
-        const pooledWithin = withinEffects.reduce((s, e, i) => s + withinWeights[i] * e.effect, 0) / sumWithinW;
-
-        const withinSE = Math.sqrt(1 / sumWithinW);
-
-
-
-        // Across-study (ecological) regression
-
-        const acrossResult = this._weightedRegression(
-
-            studyMeans.map(s => s.covMean),
-
-            studyMeans.map(s => s.trtEffect),
-
-            studyMeans.map(s => s.n)
-
-        );
-
-
-
-        // Ecological bias
-
-        const ecoBias = acrossResult.slope - pooledWithin;
-
-
-
+        const fit = this.centeredOneStageInteractionIPD(ipdData, outcome, treatment, covariate, studyVar);
+        if (fit.error) return { error: fit.error };
+        const within = fit.withinTrialInteraction, across = fit.acrossTrialAssociation;
+        const acrossSE = fit.nStudies >= 3 && across.se > 0 ? across.se : null;
+        // as confint(lm()) in R: t with k - 2 degrees of freedom
+        const acrossCrit = acrossSE === null ? null : Stats.tQuantile(1 - (1 - ((APP.config || {}).confLevel || 0.95)) / 2, fit.nStudies - 2);
         return {
-
+            nStudies: fit.nStudies,
+            nPatients: fit.nPatients,
+            variables: fit.variables,
+            scale: fit.scale,
             withinStudyEffect: {
-
-                estimate: pooledWithin,
-
-                se: withinSE,
-
-                ci: { lower: pooledWithin - getConfZ() *withinSE, upper: pooledWithin + getConfZ() *withinSE },
-
-                interpretation: "Effect of covariate on treatment-outcome relationship within studies"
-
+                estimate: within.estimate,
+                se: within.se,
+                ci: within.ci,
+                interpretation: "Treatment-covariate interaction within trials: change in the treatment effect per unit of the covariate"
             },
-
             acrossStudyEffect: {
-
-                estimate: acrossResult.slope,
-
-                se: acrossResult.slopeSE,
-
-                ci: { lower: acrossResult.slope - getConfZ() *acrossResult.slopeSE, upper: acrossResult.slope + getConfZ() *acrossResult.slopeSE },
-
-                interpretation: "Ecological association between study-level covariate and treatment effect"
-
+                estimate: across.estimate,
+                se: acrossSE,
+                ci: acrossSE === null ? null : { lower: across.estimate - acrossCrit * acrossSE, upper: across.estimate + acrossCrit * acrossSE },
+                interpretation: "Ecological association between the trial mean of the covariate and the treatment effect"
             },
-
-            ecologicalBias: {
-
-                estimate: ecoBias,
-
-                interpretation: ecoBias > 0 ? "Across-study association overestimates within-study effect" :
-
-                               ecoBias < 0 ? "Across-study association underestimates within-study effect" :
-
-                               "No ecological bias detected"
-
-            },
-
-            recommendation: Math.abs(ecoBias) > Math.abs(pooledWithin) * 0.5 ?
-
-                "Substantial ecological bias present. Use within-study effect for causal inference." :
-
-                "Ecological bias appears modest.",
-
-            reference: "Hua H, Burke DL, Crowther MJ, et al. (2017). One-stage individual participant data meta-analysis models: estimation of treatment-covariate interactions must avoid ecological bias by separating out within-trial and across-trial information. Statistics in Medicine, 36(5), 772-789."
-
+            ecologicalBias: fit.ecologicalBias,
+            reference: fit.reference
         };
-
     },
-
-
 
     // Feature 16: DEFT Approach
 
@@ -84809,52 +84658,23 @@ function displayValidationResults(results) {
 
 
 
-        // The DEFT estimate uses only within-study variation
-
-        // This is the debiased effect
-
-        const deftEstimate = ecoDecomp.withinStudyEffect.estimate;
-
-        const deftSE = ecoDecomp.withinStudyEffect.se;
-
-
-
-        // Naive estimate (ignoring ecological bias)
-
-        const naiveEstimate = ecoDecomp.acrossStudyEffect.estimate;
-
-
-
-        // Bias correction factor
-
-        const biasCorrection = ecoDecomp.ecologicalBias.estimate;
-
-
-
+        // DEFT uses the within-trial interaction only.
         return {
-
+            nStudies: ecoDecomp.nStudies,
+            nPatients: ecoDecomp.nPatients,
+            variables: ecoDecomp.variables,
+            scale: ecoDecomp.scale,
             deftEstimate: {
-
-                estimate: deftEstimate,
-
-                se: deftSE,
-
-                ci: { lower: deftEstimate - getConfZ() *deftSE, upper: deftEstimate + getConfZ() *deftSE }
-
+                estimate: ecoDecomp.withinStudyEffect.estimate,
+                se: ecoDecomp.withinStudyEffect.se,
+                ci: ecoDecomp.withinStudyEffect.ci
             },
-
-            naiveEstimate: {
-
-                estimate: naiveEstimate,
-
-                biased: Math.abs(biasCorrection) > 0.1 * Math.abs(naiveEstimate)
-
+            acrossTrialEstimate: {
+                estimate: ecoDecomp.acrossStudyEffect.estimate,
+                se: ecoDecomp.acrossStudyEffect.se,
+                difference: ecoDecomp.ecologicalBias
             },
-
-            biasCorrection: biasCorrection,
-
-            interpretation: "DEFT estimate removes ecological bias by centering covariates within each study",
-
+            interpretation: "The DEFT estimate uses only differences between patients of the same trial, so it is free of ecological bias.",
             reference: "Fisher DJ, Carpenter JR, Morris TP, et al. (2017). Meta-analytical methods to identify who benefits most from treatments: daft, deluded, or DEFT? BMJ, 356, j573."
 
         };
