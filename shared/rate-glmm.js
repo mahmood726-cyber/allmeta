@@ -402,7 +402,7 @@
   /* One group per study. x: events, t: person-time. opts: { nAGQ: 7, level: 0.95, test: "z"|"t" }.
    * Returns the log rate (estimate, se, lower, upper), tau2, logLik, heterogeneity tests, the
    * common-effect (tau = 0) fit, and per-study observed log rates. */
-  function single(x, t, opts) {
+  function singleFit(x, t, opts) {
     opts = opts || {};
     var k = x.length, nq = opts.nAGQ || 7, i;
     if (!k) fail("No studies.");
@@ -435,7 +435,7 @@
    * opts: { model: "UM.FS"|"UM.RS"|"CM.EL", nAGQ, level, test, drop00: true }.
    * Studies with no event in either group carry no information on the ratio and are left out
    * (drop00, as metafor); they are listed in result.dropped. */
-  function ratio(x1, t1, x2, t2, opts) {
+  function ratioFit(x1, t1, x2, t2, opts) {
     opts = opts || {};
     var model = opts.model || "UM.FS", K = x1.length, i;
     if (["UM.FS", "UM.RS", "CM.EL"].indexOf(model) < 0) fail("Unknown model: " + model);
@@ -525,6 +525,28 @@
     if (model === "UM.RS") { out.QE.Wald = out.rsWald; out.QE.pWald = out.rsWald == null ? null : pchisqUpper(out.rsWald, k - 1); delete out.rsWald; }
     return out;
   }
+
+  /* Quadrature check. The default number of points is metafor's (7; 1 for UM.RS) and is kept for every
+   * reported number. With very large heterogeneity that rule is not converged. Unless opts.quadratureCheck
+   * is false, the same model is fitted once more with 31 points and the result is attached as
+   * out.quadratureCheck; it is flagged when the estimate moves by more than 1% of its standard error, the
+   * standard error by more than 1%, or the log-likelihood by more than 0.05. */
+  var QUAD_CHECK_NODES = 31, QUAD_CHECK_EST = 0.01, QUAD_CHECK_SE = 0.01, QUAD_CHECK_LL = 0.05;
+  function withQuadratureCheck(out, opts, refit) {
+    if ((opts && opts.quadratureCheck === false) || !(out.k >= 2) || out.nAGQ >= QUAD_CHECK_NODES) return out;
+    var o = {}, key; for (key in (opts || {})) o[key] = opts[key];
+    o.nAGQ = QUAD_CHECK_NODES; o.quadratureCheck = false;
+    var r;
+    try { r = refit(o); } catch (e) { out.quadratureCheck = { nodes: QUAD_CHECK_NODES, available: false, flagged: false }; return out; }
+    var dEst = Math.abs(out.estimate - r.estimate) / r.se, dSe = Math.abs(out.se - r.se) / r.se, dLL = Math.abs(out.logLik - r.logLik);
+    out.quadratureCheck = { nodes: QUAD_CHECK_NODES, available: true, estimate: r.estimate, se: r.se, lower: r.lower, upper: r.upper, tau2: r.tau2, logLik: r.logLik,
+      estimateDifferenceInSE: dEst, seRelativeDifference: dSe, logLikDifference: dLL,
+      thresholds: { estimateInSE: QUAD_CHECK_EST, seRelative: QUAD_CHECK_SE, logLik: QUAD_CHECK_LL },
+      flagged: r.converged !== false && !(dEst <= QUAD_CHECK_EST && dSe <= QUAD_CHECK_SE && dLL <= QUAD_CHECK_LL) };
+    return out;
+  }
+  function single(x, t, opts) { return withQuadratureCheck(singleFit(x, t, opts), opts, function (o) { return singleFit(x, t, o); }); }
+  function ratio(x1, t1, x2, t2, opts) { return withQuadratureCheck(ratioFit(x1, t1, x2, t2, opts), opts, function (o) { return ratioFit(x1, t1, x2, t2, o); }); }
 
   // Marginal log-likelihood of the single-rate model at given parameters (used by the tests).
   function logLikSingle(x, t, mu, tau2, nAGQ) {
