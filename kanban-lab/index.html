@@ -594,13 +594,16 @@
       searchInput.addEventListener("input", render);
 
       document.getElementById("seedBoard").addEventListener("click", function () {
+        const before = state.cards;
         state.cards = freshSeed();
         persistAndRender();
+        AlmUndo.offer("Board reset to the seed cards.", () => JSON.stringify(state.cards.map(c => ({ ...c, id: 0 }))), () => { state.cards = before; persistAndRender(); });
       });
 
       render();
     })();
   </script>
+<script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>
