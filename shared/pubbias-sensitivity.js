@@ -307,7 +307,16 @@
       var r = searchS(stat, qf, max);
       // already on the far side of q at a selection ratio of 1: selection in this direction cannot be what moves it there
       if (r.status === "at-1") return { value: null, status: "not-possible" };
-      if (r.status === "above-max" && w[param] > qf) return { value: null, status: "not-possible" };
+      if (r.status === "above-max") {
+        // Not reached up to the largest ratio: "above the maximum" if a larger ratio does it, "not possible" if none does.
+        // The estimate tends to the worst-case estimate. The interval limit does not tend to the worst-case limit
+        // (t with k - 1 df against z in the fixed model; with one nonaffirmative study the robust interval shrinks
+        // onto the estimate), so it is followed at much larger ratios.
+        if (param === "estimate") { if (w.estimate > qf) return { value: null, status: "not-possible" }; return r; }
+        var reached = false, far = [10, 1e3, 1e5, 1e7];
+        for (var i = 0; i < far.length && !reached; i++) reached = stat(max * far[i]) <= qf;
+        if (!reached) return { value: null, status: "not-possible" };
+      }
       return r;
     }
     res.estimate = one("estimate");
