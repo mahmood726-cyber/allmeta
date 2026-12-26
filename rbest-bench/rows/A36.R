@@ -1,0 +1,5 @@
+library(RBesT)
+library(RBesT)
+m1 <- mixnorm(c(1,0.2,0.05)); m2 <- mixnorm(c(1,0.1,0.05))
+d <- decision2S(0.9, 0, lower.tail = FALSE, link = 'logit')
+d(m1, m2, dist = TRUE)
