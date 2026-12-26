@@ -484,19 +484,25 @@ class ExponentialDistribution {
         this.nParams = 1;
     }
 
+    // Before time 0 nothing has happened: S = 1, hazard, cumulative hazard and density 0 (as the Weibull below).
+    // Without the guards S(-5) was exp(5 * lambda) > 1 and the cumulative hazard negative.
     survival(t) {
+        if (t <= 0) return 1;
         return Math.exp(-this.lambda * t);
     }
 
     hazard(t) {
+        if (t < 0) return 0;
         return this.lambda;
     }
 
     cumHazard(t) {
+        if (t <= 0) return 0;
         return this.lambda * t;
     }
 
     density(t) {
+        if (t < 0) return 0;
         return this.lambda * Math.exp(-this.lambda * t);
     }
 
@@ -566,6 +572,7 @@ class WeibullDistribution {
     }
 
     cumHazard(t) {
+        if (t <= 0) return 0; // (negative)^gamma is NaN
         return Math.pow(this.lambda * t, this.gamma);
     }
 
@@ -699,13 +706,18 @@ class LogNormalDistribution {
         if (t <= 0) return 0;
         const z = (Math.log(t) - this.mu) / this.sigma;
         const s = this.survival(t);
-        if (s < 1e-10) return 0;
+        // Far tail: the upper-tail routine keeps S to full relative precision, so the ratio is still right at 1e-300.
+        // (It used to return 0 once S < 1e-10, although the log-normal hazard there is about z / (sigma t) > 0.)
+        // Where S underflows to 0, use that limit of the Mills ratio.
+        if (s <= 0) return z / (this.sigma * t);
         return this.normPDF(z) / (this.sigma * t * s);
     }
 
     cumHazard(t) {
+        if (t <= 0) return 0;
+        // -log S on the full-precision tail (it used to stop at -log(1e-10) = 23.03 however long the time)
         const s = this.survival(t);
-        return -Math.log(Math.max(s, 1e-10));
+        return s > 0 ? -Math.log(s) : Infinity;
     }
 
     density(t) {
@@ -867,6 +879,7 @@ class LogLogisticDistribution {
     }
 
     cumHazard(t) {
+        if (t <= 0) return 0; // (negative)^gamma is NaN
         return Math.log(1 + Math.pow(this.lambda * t, this.gamma));
     }
 
@@ -940,15 +953,20 @@ class GompertzDistribution {
     }
 
     hazard(t) {
+        if (t < 0) return 0;
         return this.b * Math.exp(this.a * t);
     }
 
     cumHazard(t) {
+        if (t <= 0) return 0;
         return (this.b / this.a) * (Math.exp(this.a * t) - 1);
     }
 
     density(t) {
-        return this.hazard(t) * this.survival(t);
+        if (t < 0) return 0;
+        const s = this.survival(t);
+        if (s === 0) return 0; // hazard overflows to Infinity far out; Infinity * 0 was NaN
+        return this.hazard(t) * s;
     }
 
     fit(events, options = {}) {
@@ -1116,6 +1134,7 @@ class GeneralizedGammaDistribution {
     }
 
     cumHazard(t) {
+        if (t <= 0) return 0;
         return -Math.log(Math.max(this.survival(t), 1e-10));
     }
 
