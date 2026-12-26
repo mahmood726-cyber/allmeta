@@ -137,7 +137,7 @@
   function fixed(x, d) { return x == null || x !== x ? "not available" : x.toFixed(d == null ? 3 : d); }
   function fmtP(p) { if (p == null || p !== p) return "not available"; return p < 0.0001 ? "< 0.0001" : p.toFixed(4); }
 
-  function csvCell(v) { var s = v == null ? "" : String(v); if (typeof v === "string" && (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s))))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function csvCell(v) { var s = v == null ? "" : String(v); if (typeof v === "string" && (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && s !== "-Inf" && isNaN(Number(s))))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   function toCSV(rows) { return rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n") + "\r\n"; }
   function numOut(x) { return x == null || x !== x ? "" : (x === Infinity ? "Inf" : x === -Infinity ? "-Inf" : String(x)); }
 
