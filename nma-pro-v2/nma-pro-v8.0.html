@@ -6252,7 +6252,10 @@ const SampleSizeConclusive={
       const like=pair.length?pair:allStudies;
       const studyVar=like.reduce((a,s)=>a+s.vi,0)/like.length+tau2;
       const delta=est>0?est:0.1;
-      const additional=Math.ceil(Math.max(0,((zAlpha+zBeta)/delta)**2-1/(se*se))*studyVar);
+      let additional=Math.ceil(Math.max(0,((zAlpha+zBeta)/delta)**2-1/(se*se))*studyVar);
+      // With HKSJ and the other t-based corrections the page's test uses t with df.Q, not z. With few df a z rule needs too few studies,
+      // or none ("Sufficient evidence" for a non-significant result). Each additional study adds one df.
+      if(e.df>0){const power=m=>1-Stats.pnormU(delta*Math.sqrt(1/(se*se)+m/studyVar)-Stats.qt(1-alpha/2,e.df+m));while(additional<1e4&&power(additional)<0.8)additional++}
       const currentStudies=pair.length;
       const ris=currentStudies+additional;
       analyses.push({

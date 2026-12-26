@@ -21,3 +21,27 @@ test('additional studies give 80% power, and the estimate keeps its direction', 
   expect(r.A.estimate).toBeCloseTo(0.6304, 3);
   expect(r.B.status).toBe('Already significant');
 });
+
+// HKSJ is the page's default and tests with t on df.Q. R, power of the t test at the page's estimate and SE (df.Q = 2 + extra studies):
+// A vs P (p = 0.10, df 2): 0 more 0.37, 1 more 0.63, 2 more 0.82; B vs P: 5 more 0.77, 6 more 0.84. With z the panel said 0 more and
+// "Sufficient evidence" for A. Weaker A: 2 more 0.77, 3 more 0.88.
+test('HKSJ with few degrees of freedom: a non-significant result is never sufficient evidence', async ({ page }) => {
+  await page.goto('/nma-pro-v2/nma-pro-v8.0.html?empty=1');
+  await page.waitForFunction(() => typeof BenchmarkDatasets !== 'undefined' && typeof Plotly !== 'undefined');
+  const run = a => page.evaluate(async a => {
+    const studies = [['u1', 'P', 30, 100, 'A', a, 100], ['u2', 'P', 32, 100, 'A', a + 1, 100], ['u3', 'P', 25, 100, 'B', 22, 100], ['u4', 'A', 20, 100, 'B', 19, 100]]
+      .map(([name, treatment1, events1, n1, treatment2, events2, n2]) => ({ name, treatment1, events1, n1, treatment2, events2, n2, year: 2000, rob: 'low' }));
+    BenchmarkDatasets.datasets.t = { name: 't', description: '', effectMeasure: 'OR', reference: 'P', direction: 'lower', studies };
+    BenchmarkDatasets.loadDataset('t');
+    document.getElementById('smallStudyCorrectionSelect').value = 'hksj';
+    await runAnalysis();
+    const r = SampleSizeConclusive.analyze(AppState.results, AppState.ranking);
+    return Object.fromEntries(r.analyses.map(x => [x.treatment, { n: x.additionalNeeded, status: x.status, p: AppState.results.effects.effects[x.treatment].pValue }]));
+  }, a);
+  const r = await run(17);
+  expect(r.A.p).toBeGreaterThan(0.05);
+  expect(r.A.status).toBe('Needs more studies');
+  expect(r.A.n).toBe(2);
+  expect(r.B.n).toBe(6);
+  expect((await run(18)).A.n).toBe(3);
+});
