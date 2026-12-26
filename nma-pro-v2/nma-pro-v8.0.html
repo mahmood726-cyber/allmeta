@@ -5499,75 +5499,51 @@ recordAudit('full_report_downloaded',{nStudies:AppState.studies.length});
 
 // === SmartPasteImport: Paste tab-separated data from Excel/Sheets ===
 const SmartPasteImport={
+// Whole-header names, spaces and punctuation removed. Loose patterns read "Treatment 1" and "events1" as unknown, "Dose 1" as a
+// standard error and "Drug ID" as the study name, and the counts of every row were then lost without a message.
+fields:{
+name:/^(study|studyid|studyname|studlab|studylab|studylabel|trial|trialid|trialname|name|id|author|authoryear)$/,
+treatment1:/^((treatment|treat|trt|arm|drug|t)(name)?1|intervention)$/,
+treatment2:/^((treatment|treat|trt|arm|drug|t)(name)?2|comparator|control)$/,
+events1:/^(events?|e|r|cases|deaths?|responders)1$/,n1:/^(n|total|sample|samplesize|size|participants|patients)1$/,
+events2:/^(events?|e|r|cases|deaths?|responders)2$/,n2:/^(n|total|sample|samplesize|size|participants|patients)2$/,
+mean1:/^(mean|m)1$/,sd1:/^sd1$/,dose1:/^dose1$/,mean2:/^(mean|m)2$/,sd2:/^sd2$/,dose2:/^dose2$/,
+year:/^(year|publicationyear|pubyear)$/,rob:/^(rob|riskofbias|bias|quality)$/,
+yi:/^(yi|te|effect|effectsize|estimate|theta|logeffect|logor|logrr|loghr|logirr)$/,
+se:/^(se|sete|seyi|stderr|standarderror)$/,vi:/^(vi|var|variance)$/
+},
 parse(text){
 if(!text||!text.trim())return null;
-const lines=text.trim().split('\n').map(l=>l.split('\t').map(c=>c.trim()));
-if(lines.length<2)return null;
-const header=lines[0].map(h=>h.toLowerCase());
-const colMap={};
-const patterns={
-name:/study|name|trial|id/i,
-treatment1:/arm\s*1|treat\s*1|intervention|t1|drug\s*1/i,
-treatment2:/arm\s*2|treat\s*2|compar|control|t2|drug\s*2/i,
-events1:/event\s*1|e1|r1|cases\s*1|death\s*1/i,
-n1:/n1|total\s*1|sample\s*1|size\s*1/i,
-events2:/event\s*2|e2|r2|cases\s*2|death\s*2/i,
-n2:/n2|total\s*2|sample\s*2|size\s*2/i,
-year:/year|date|pub/i,
-rob:/rob|risk|bias|quality/i,
-yi:/yi|effect|logOR|logRR|log.?HR|estimate|theta/i,
-se:/se|stderr|standard.?error/i,
-vi:/vi|var|variance/i
-};
-header.forEach((h,i)=>{
-for(const[field,pat]of Object.entries(patterns)){
-if(pat.test(h)&&!colMap[field])colMap[field]=i;
+const lines=text.replace(/\r\n?/g,'\n').replace(/^\n+|\s+$/g,'').split('\n').map(l=>l.split('\t').map(c=>c.trim()));
+const header=lines[0],colMap={},ignored=[];
+header.forEach((h,i)=>{const key=h.toLowerCase().replace(/[^a-z0-9]/g,'');const f=Object.keys(this.fields).find(k=>this.fields[k].test(key)&&colMap[k]===undefined);if(f)colMap[f]=i;else if(h)ignored.push(h)});
+const has=(...k)=>k.every(x=>colMap[x]!==undefined);
+let start=1;
+if(!Object.keys(colMap).length&&(header.length===5||header.length>=7)){
+// no known header: fixed column order. A first row that holds numbers is data, not a header.
+const order=header.length>=7?['name','treatment1','events1','n1','treatment2','events2','n2','year']:['name','treatment1','treatment2','yi','se'];
+order.forEach((k,i)=>{if(i<header.length)colMap[k]=i});ignored.length=0;
+if([header.length>=7?colMap.n1:colMap.yi].every(c=>header[c]!==''&&Number.isFinite(Number(header[c]))))start=0;
 }
-});
-if(!colMap.treatment1&&!colMap.treatment2){
-if(header.length>=7){
-colMap.name=0;colMap.treatment1=1;colMap.events1=2;colMap.n1=3;
-colMap.treatment2=4;colMap.events2=5;colMap.n2=6;
-if(header.length>=8)colMap.year=7;
-}else if(header.length>=3){
-colMap.name=0;colMap.treatment1=1;colMap.treatment2=2;
-if(header.length>=5){colMap.yi=3;colMap.se=4;}
-}
-}
-const studies=[];
-for(let i=1;i<lines.length;i++){
-const row=lines[i];
-if(row.length<3||row.every(c=>!c))continue;
-const s={};
-if(colMap.name!==undefined)s.name=row[colMap.name]||'Study '+i;
-else s.name='Study '+i;
-if(colMap.treatment1!==undefined)s.treatment1=row[colMap.treatment1]||'';
-if(colMap.treatment2!==undefined)s.treatment2=row[colMap.treatment2]||'';
-if(colMap.events1!==undefined){const v=parseFloat(row[colMap.events1]);if(isFinite(v))s.events1=v;}
-if(colMap.n1!==undefined){const v=parseFloat(row[colMap.n1]);if(isFinite(v))s.n1=v;}
-if(colMap.events2!==undefined){const v=parseFloat(row[colMap.events2]);if(isFinite(v))s.events2=v;}
-if(colMap.n2!==undefined){const v=parseFloat(row[colMap.n2]);if(isFinite(v))s.n2=v;}
-if(colMap.year!==undefined){const v=parseInt(row[colMap.year]);if(isFinite(v)&&v>1900)s.year=v;}
-if(colMap.rob!==undefined)s.rob=row[colMap.rob]||'';
-if(colMap.yi!==undefined){const v=parseFloat(row[colMap.yi]);if(isFinite(v))s.yi=v;}
-if(colMap.se!==undefined){const v=parseFloat(row[colMap.se]);if(isFinite(v)&&v>0){s.se=v;s.vi=v*v;}}
-if(colMap.vi!==undefined){const v=parseFloat(row[colMap.vi]);if(isFinite(v)&&v>0){s.vi=v;s.se=Math.sqrt(v);}}
-if(s.treatment1&&s.treatment2)studies.push(s);
-}
-return{
-studies,
-detectedColumns:colMap,
-nRows:studies.length,
-nCols:header.length,
-headerLabels:header
-};
+const missing=['treatment1','treatment2'].filter(k=>!has(k));
+if(!(has('events1','n1','events2','n2')||(has('yi')&&(has('se')||has('vi')))||has('mean1','sd1','n1','mean2','sd2','n2')))missing.push('events1, n1, events2, n2 (or yi and se, or mean, sd and n for each arm)');
+if(missing.length)return{studies:[],errors:['columns not found: '+missing.join(', ')],dropped:[],detectedColumns:colMap,ignored,nRows:0,nCols:header.length,headerLabels:header};
+// same checks and messages as a CSV file: a row with a missing count is left out and named
+const cols=Object.keys(colMap);const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+const rows=lines.slice(start).filter(r=>r.some(c=>c)).map((r,i)=>cols.map(k=>q(k==='name'?(r[colMap.name]||'Study '+(i+1)):r[colMap[k]])).concat(has('name')?[]:[q('Study '+(i+1))]).join(','));
+const res=importCSV([cols.concat(has('name')?[]:['name']).join(',')].concat(rows).join('\n'));
+return{studies:res.studies,errors:res.errors||[],dropped:res.dropped||[],detectedColumns:colMap,ignored,nRows:res.studies.length,nCols:header.length,headerLabels:header};
 },
 import(text){
 const parsed=this.parse(text);
-if(!parsed||parsed.nRows===0)return{success:false,message:'Could not parse pasted data. Ensure tab-separated format with headers.'};
+const notes=parsed?[...parsed.errors,...parsed.dropped.map(d=>d.message)]:[];
+const more=notes.length?' Not imported: '+notes.slice(0,5).join('; ')+(notes.length>5?`; and ${notes.length-5} more`:'')+'.':'';
+if(!parsed||parsed.nRows===0){const message='Could not parse pasted data. Ensure tab-separated format with headers.'+more;Toast.show(message,'warn');return{success:false,message}}
 AppState.studies.push(...parsed.studies);
 renderStudyTable();
-return{success:true,message:'Imported '+parsed.nRows+' studies (detected: '+Object.keys(parsed.detectedColumns).join(', ')+')'};
+const message='Imported '+parsed.nRows+' rows (detected: '+Object.keys(parsed.detectedColumns).join(', ')+')'+(parsed.ignored.length?'. Columns not used: '+parsed.ignored.join(', '):'')+'.'+more;
+if(more||parsed.ignored.length)Toast.show(message,'warn');
+return{success:true,message};
 }
 };
 
