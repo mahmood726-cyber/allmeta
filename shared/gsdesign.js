@@ -405,11 +405,23 @@
   function gsbetadiff(Imax, theta, beta, time, a, b, r) {
     return beta - 1 + sum(gsprob(theta, scaleVec(time, Imax), a, b, r).probhi[0]);
   }
+  // Information for the stated power, searched from the fixed-design value upward (as gsDesign does). When the
+  // interim looks spend next to nothing the answer IS the fixed-design value, the search starts on its own answer and
+  // rounding decides the sign there: a start already within tol of the target power is the answer, not an error.
+  // No sequential design has more power than the fixed design at the same information, so a larger excess at the start is
+  // grid error (3e-6 for looks at 8% and 8.1% at r = 18): design() then starts again on a finer grid.
+  var FINER = { finerGrid: true };
+  function sizeRoot(f, lower, tol) {
+    var f0 = f(lower);
+    if (f0 >= 0 && f0 < tol) return lower;
+    if (f0 >= tol) throw FINER;
+    return uniroot(f, lower, 10 * lower, tol);
+  }
   function gsI(I, theta, beta, trueneg, falsepos, tol, r) {
     var K = I.length, tx = I.map(function (v) { return v / I[K - 1]; });
     var x = gsBound(I, trueneg, falsepos, tol, r);
     var alpha = sum(falsepos), I0 = Math.pow((qnormLower(alpha) + qnormLower(beta)) / theta, 2);
-    var root = K === 1 ? I0 : uniroot(function (Im) { return gsbetadiff(Im, theta, beta, tx, x.a, x.b, r); }, I0, 10 * I0, tol);
+    var root = K === 1 ? I0 : sizeRoot(function (Im) { return gsbetadiff(Im, theta, beta, tx, x.a, x.b, r); }, I0, tol);
     return { I: scaleVec(tx, root), a: x.a, b: x.b, error: x.error };
   }
   function gsbetadiff1(Imax, theta, tx, problo, b, tol, r) {
@@ -449,6 +461,15 @@
    */
   function design(opts) {
     opts = opts || {};
+    for (var r = opts.r || 18; ; r = Math.min(2 * r, R_CLOSE_MAX)) {
+      try { return designAt(Object.assign({}, opts, { r: r })); }
+      catch (e) {
+        if (e !== FINER) throw e;
+        if (r >= R_CLOSE_MAX) throw new Error("f() values at end points not of opposite sign");
+      }
+    }
+  }
+  function designAt(opts) {
     var testType = opts.testType || 1, alpha = opts.alpha != null ? opts.alpha : 0.025;
     var beta = opts.beta != null ? opts.beta : 0.1, tol = opts.tol != null ? opts.tol : 1e-6, r = opts.r || 18;
     var nfix = opts.nFix || 1, timing = opts.timing;
@@ -484,7 +505,7 @@
       var a1 = timing.map(function () { return -EXTREMEZ; });
       var b1 = gsBound1(0, timing, a1, falsepos, tol, r).b;
       // One look is the fixed design (the root sits on the bracket's end, where rounding decides its sign).
-      var Im = K === 1 ? nfix : uniroot(function (x) { return gsbetadiff(x, delta, beta, timing, a1, b1, r); }, nfix, 10 * nfix, tol);
+      var Im = K === 1 ? nfix : sizeRoot(function (x) { return gsbetadiff(x, delta, beta, timing, a1, b1, r); }, nfix, tol);
       var nI1 = scaleVec(timing, Im), y1 = gsprob([0, delta], nI1, a1, b1, r);
       if (maxAbsDiff(falsepos, y1.probhi[0]) > tol) throw new Error("False positive rates not achieved");
       out = { nI: nI1, upper: { bound: b1, spend: falsepos, prob: y1.probhi }, lower: null, en: y1.en };
