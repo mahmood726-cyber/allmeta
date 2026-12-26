@@ -154,17 +154,18 @@
         const additive = M.fit(text, Object.assign({}, o, { stats: g }));
         const res = M.fit(text, Object.assign({}, o, { stats: g, interactions: ia }));
         const cmp = compare(additive, res, g);
+        const more = M.moreDigits(M.parse(text, [])), fmtVar = (x) => M.fmtVariance(x, more, fmt);
         const lv = String(Number((100 * res.level).toPrecision(12))) + '%';
         const isIa = (n) => res.interactions.includes(n);
-        const row = (r) => `<tr><td><code>${esc(r.name)}</code>${isIa(r.name) ? ' (interaction)' : ''}</td><td>${fmt(r.est, 3)}</td><td>${fmt(r.se, 3)}</td><td>[${fmt(r.lower, 3)}, ${fmt(r.upper, 3)}]</td><td>${fmtP(r.p)}</td></tr>`;
+        const row = (r) => `<tr><td><code>${esc(r.name)}</code>${isIa(r.name) ? ' (interaction)' : ''}</td><td>${fmt(r.est, 3 + more)}</td><td>${fmt(r.se, 3 + more)}</td><td>[${fmt(r.lower, 3 + more)}, ${fmt(r.upper, 3 + more)}]</td><td>${fmtP(r.p)}</td></tr>`;
         $('cia-comp-body').innerHTML = res[o.model].components.map(row).join('');
         const add = new Map(additive[o.model].combinations.map((r) => [r.name, r]));
-        $('cia-comb-body').innerHTML = res[o.model].combinations.map((r) => `<tr><td><code>${esc(r.name)}</code></td><td>${fmt(r.est, 3)}</td><td>${fmt(r.se, 3)}</td><td>[${fmt(r.lower, 3)}, ${fmt(r.upper, 3)}]</td><td>${fmtP(r.p)}</td><td>${add.has(r.name) ? fmt(add.get(r.name).est, 3) : '—'}</td></tr>`).join('');
+        $('cia-comb-body').innerHTML = res[o.model].combinations.map((r) => `<tr><td><code>${esc(r.name)}</code></td><td>${fmt(r.est, 3 + more)}</td><td>${fmt(r.se, 3 + more)}</td><td>[${fmt(r.lower, 3 + more)}, ${fmt(r.upper, 3 + more)}]</td><td>${fmtP(r.p)}</td><td>${add.has(r.name) ? fmt(add.get(r.name).est, 3 + more) : '—'}</td></tr>`).join('');
         for (const id of ['cia-comp-ci', 'cia-comb-ci']) $(id).textContent = lv + ' CI';
         $('cia-test').textContent = `Test of the interaction${cmp.df > 1 ? 's' : ''} (common-effect weights): Q of the additive model ${fmt(cmp.Q_additive, 3)} (df ${cmp.df_additive}) minus Q with interaction${cmp.df > 1 ? 's' : ''} ${fmt(cmp.Q_interaction, 3)} (df ${cmp.df_interaction}) = ${fmt(cmp.Q, 3)}, df = ${cmp.df}, p = ${fmtP(cmp.p)}. A small p-value means the combination does not behave as the sum of its components.`;
         const het = res.df_Q_additive > 0
-          ? `Q = ${fmt(res.Q_additive, 3)}, df = ${res.df_Q_additive}, p = ${fmtP(res.pval_Q_additive)}; τ² = ${fmt(res.tau2, 4)}${res.tauPreset !== null ? ' (preset)' : ''}; I² = ${fmt(100 * res.I2, 1)}%.`
-          : `Q = ${fmt(res.Q_additive, 3)}, df = 0: heterogeneity is not estimable${res.tauPreset !== null ? `; τ = ${fmt(res.tau, 4)} (preset)` : ''}.`;
+          ? `Q = ${fmt(res.Q_additive, 3)}, df = ${res.df_Q_additive}, p = ${fmtP(res.pval_Q_additive)}; τ² = ${fmtVar(res.tau2)}${res.tauPreset !== null ? ' (preset)' : ''}; I² = ${fmt(100 * res.I2, 1)}%.`
+          : `Q = ${fmt(res.Q_additive, 3)}, df = 0: heterogeneity is not estimable${res.tauPreset !== null ? `; τ = ${fmt(res.tau, 4 + more)} (preset)` : ''}.`;
         $('cia-summary').textContent = `${o.model === 'common' ? 'Common-effect' : 'Random-effects'} model with ${res.interactions.length} interaction term${res.interactions.length > 1 ? 's' : ''}. ${het} Each interaction is estimated only from the treatments that contain its components together; with few such studies its interval is wide.`;
         $('cia-out').hidden = false; $('cia-csv').disabled = false; $('cia-r').disabled = false;
         $('cia-status').textContent = `Fitted ${res.network.k} studies with ${res.interactions.map((x) => x).join(', ')}.` + res.warnings.map((w) => ' Warning: ' + w).join('');

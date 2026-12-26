@@ -378,7 +378,14 @@
     return lines.join('\n') + '\n';
   }
 
-  const api = { parse, fit, rCall, csv };
+  // Extra decimals for effects in small units, from the smallest SE entered (0 while it is 0.01 or more).
+  function moreDigits(rows) {
+    const e = Math.floor(Math.log10(Math.min(...rows.map((r) => r.se))));
+    return Number.isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;
+  }
+  const fmtVariance = (x, more, fmt) => (more && x > 0 && x < 1e-3 ? x.toExponential(3) : fmt(x, 4));   // τ²: squared units
+
+  const api = { parse, fit, rCall, csv, moreDigits, fmtVariance };
 
   // ---- panel (browser only) ----
   function mountPanel(doc) {
@@ -416,14 +423,15 @@
         const o = options();
         const res = fit($('cma-src').value, Object.assign({}, o, { stats: g }));
         res.model = o.model;
+        const more = moreDigits(parse($('cma-src').value, [])), fmtVar = (x) => fmtVariance(x, more, fmt);
         const lv = String(Number((100 * res.level).toPrecision(12))) + '%';
-        const row = (r) => `<tr><td><code>${esc(r.name)}</code></td><td>${fmt(r.est, 3)}</td><td>${fmt(r.se, 3)}</td><td>[${fmt(r.lower, 3)}, ${fmt(r.upper, 3)}]</td><td>${fmtP(r.p)}</td></tr>`;
+        const row = (r) => `<tr><td><code>${esc(r.name)}</code></td><td>${fmt(r.est, 3 + more)}</td><td>${fmt(r.se, 3 + more)}</td><td>[${fmt(r.lower, 3 + more)}, ${fmt(r.upper, 3 + more)}]</td><td>${fmtP(r.p)}</td></tr>`;
         $('cma-comp-body').innerHTML = res[o.model].components.map(row).join('');
         $('cma-comb-body').innerHTML = res[o.model].combinations.map(row).join('');
         for (const id of ['cma-comp-ci', 'cma-comb-ci']) $(id).textContent = lv + ' CI';
         const het = res.df_Q_additive > 0
-          ? `Additive Q = ${fmt(res.Q_additive, 3)}, df = ${res.df_Q_additive}, p = ${fmtP(res.pval_Q_additive)}; τ² = ${fmt(res.tau2, 4)}${res.tauPreset !== null ? ' (preset)' : ''}; I² = ${fmt(100 * res.I2, 1)}%.`
-          : `Additive Q = ${fmt(res.Q_additive, 3)}, df = 0: heterogeneity is not estimable${res.tauPreset !== null ? `; τ = ${fmt(res.tau, 4)} (preset)` : ''}.`;
+          ? `Additive Q = ${fmt(res.Q_additive, 3)}, df = ${res.df_Q_additive}, p = ${fmtP(res.pval_Q_additive)}; τ² = ${fmtVar(res.tau2)}${res.tauPreset !== null ? ' (preset)' : ''}; I² = ${fmt(100 * res.I2, 1)}%.`
+          : `Additive Q = ${fmt(res.Q_additive, 3)}, df = 0: heterogeneity is not estimable${res.tauPreset !== null ? `; τ = ${fmt(res.tau, 4 + more)} (preset)` : ''}.`;
         const std = res.network.s === 1
           ? ` Standard NMA Q = ${fmt(res.Q_standard, 3)}, df = ${res.df_Q_standard}; additivity test Q diff = ${fmt(res.Q_diff, 3)}, df = ${res.df_Q_diff}, p = ${fmtP(res.pval_Q_diff)}.`
           : ` Standard NMA Q and the additivity test are not available: ${res.network.s} subnetworks (netmeta reports NA).`;
