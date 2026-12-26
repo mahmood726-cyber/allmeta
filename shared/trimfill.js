@@ -27,7 +27,9 @@
       var r = global.AlmMaCore.pool(yi, vi, { method: method });
       return { mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2 };
     }
-    // Minimal FE fallback (ma-core should be present).
+    // Without ma-core only the fixed-effect pool exists here; any other method would silently return the
+    // fixed-effect number, so refuse it.
+    if (method !== "FE") throw new Error("shared/trimfill.js: method " + method + " needs shared/ma-core.js (AlmMaCore) loaded first");
     var sw = 0, swy = 0;
     for (var i = 0; i < yi.length; i++) { var w = 1 / vi[i]; sw += w; swy += w * yi[i]; }
     var mu = swy / sw, se = Math.sqrt(1 / sw);
