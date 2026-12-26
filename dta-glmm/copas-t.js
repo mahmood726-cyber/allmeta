@@ -21,7 +21,7 @@
  *
  * (14) is summed over the tables, not replaced by the paper's normal approximation of t. Numerics, all
  * checked against the plain double sum in validation/dta-copas-t:
- *  - random effects: trapezoidal rules with 21 to 81 points a side, more for larger studies;
+ *  - random effects: trapezoidal rules with 43 to 163 points a side, more for larger studies;
  *  - a margin above FULL people: every count near 0 and near n, and between them a trapezoidal sum on the
  *    arcsine scale with a step of 0.9 binomial SD, joined by a smooth weight;
  *  - given the model parameters, the distribution of t is stored on a fine grid (cubic weights), so that
@@ -385,8 +385,9 @@
     ps.forEach(function (p) { if (!(typeof p === "number" && p >= 0.05 && p <= 1)) fail("Each marginal selection probability must be between 0.05 and 1."); });
     ps = ps.filter(function (p, i) { return ps.indexOf(p) === i; }).sort(function (a, b) { return b - a; });
     var nq = opts.nAGQ || 1, base = opts.base || G.fit(studies, { nAGQ: nq, level: level }), pr = base.par, th0 = [pr.muA, pr.muB, pr.l11, pr.l21, pr.l22];
-    // more quadrature points when the studies vary a lot, fixed for the whole analysis
-    var dens = opts.density || Math.min(2, Math.max(1, Math.max(base.between.sdSens, base.between.sdSpec) / 1.5));
+    // twice the points of rule(): the between-study spread can grow threefold from p = 1 to a low p, and the plain rule is
+    // then too coarse for selection on one measure (sensitivity off by up to 0.01 in the AUDIT-C example at p = 0.2)
+    var dens = opts.density || 2;
     var pb = problem(studies, opts, { full: opts.full, density: dens, nAGQ: nq }), rows = [], prev = null;
     var bs = summary(th0), full = base.covariance && base.covarianceUsable && !base.between.onBoundary && posDef(base.covariance) ? intervals(th0, base.covariance, z) : null;
     var baseRow = { p: 1, th: th0, g0: null, g1: null, value: base.logLik, converged: base.converged, onBoundary: base.between.onBoundary, summary: bs, ci: full || (base.covarianceUsable ? { sens: base.logitSens && { lower: base.sens.lower, upper: base.sens.upper }, spec: { lower: base.spec.lower, upper: base.spec.upper }, sauc: null } : null), unpublished: 0 };

@@ -41,7 +41,9 @@ model by the rule set beforehand. It is a what-if tool, not a better estimator.
 
 **A numerical trap.** With 15-point Gauss-Hermite quadrature for the random effects (a common choice), P(select) is wrong by enough
 to change results when selection depends on one measure and studies are large: at p = 0.2, selection on sensitivity, the log-likelihood was off by
-0.2, and with 9 points selection on specificity gave a false peak with SAUC 0.80. The page uses 21 to 81 points a side.
+0.2, and with 9 points selection on specificity gave a false peak with SAUC 0.80. The page uses 43 to 163 points a side.
+(21 to 81 at first. That was too coarse where the between-study SD grows at low p: with selection on sensitivity at p = 0.2 in the AUDIT-C
+example sensitivity came out as 0.233 instead of 0.223. The CD64 numbers above are the same with both; the simulation in section 3 was run with the first setting.)
 
 ## 3. Simulation (`sim.js`, `results.json`; 150 meta-analyses per scenario, 25 studies before selection)
 

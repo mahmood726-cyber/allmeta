@@ -50,6 +50,13 @@ test('maximum of the exact likelihood equals optim in R (12 smallest CD64 studie
   }
 });
 
+test('selection on sensitivity with a wide spread at low p: equals a brute-force sum and optim in R', () => {
+  // the between-study SD of logit sensitivity rises from 0.74 at p = 1 to 2.1 at p = 0.3, so the quadrature must stay fine enough there
+  const d = [[18, 2, 3, 27], [11, 4, 0, 22], [25, 0, 5, 31], [9, 6, 4, 19], [14, 3, 6, 35], [22, 8, 2, 18], [7, 1, 1, 24], [30, 5, 9, 28], [12, 9, 3, 40], [16, 1, 0, 15]].map(([tp, fn, fp, tn]) => ({ tp, fn, fp, tn }));
+  const r = C.fit(d, { ...SENS, ps: [0.3], nAGQ: 15, se: false }).rows[0];
+  near(r.value, -43.02509, 2e-3, 'maximum'); near(r.summary.sens, 0.2946, 1e-3, 'sensitivity'); near(r.summary.spec, 0.9140, 1e-3, 'specificity'); near(r.summary.sauc, 0.8936, 1e-3, 'SAUC');
+});
+
 test('p = 1 is exactly the fit of the page', () => {
   for (const nAGQ of [1, 5]) {
     const f = G.fit(ref.cd64, { nAGQ, level: 0.9 }), r = C.fit(ref.cd64, { ...SPEC, ps: [1], nAGQ, level: 0.9 }).rows[0];
