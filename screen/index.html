@@ -912,17 +912,17 @@
     // spaces; under AU each continuation line is another author.
     function parseWoS(text) {
       var recs = [], cur = null, tag = null, lines = String(text).split(/\r?\n/), i, m, val, curLine = 0;
-      var LIST = { AU: 1, DE: 1, ID: 1 };
+      var LIST = { AU: 1 };   // keywords wrap like any text and are separated by ";" only
       function add(tg, v) {
         if (!cur || !v) return;
-        if (LIST[tg]) { (cur[tg] = cur[tg] || []).push(v); if (tg !== "AU") cur[tg] = cur[tg].join("; ").split(/;\s*/); }
+        if (LIST[tg]) (cur[tg] = cur[tg] || []).push(v);
         else cur[tg] = cur[tg] ? cur[tg] + " " + v : v;
       }
       function finish() {
         if (cur && (cur.TI || cur.AB)) recs.push({
           id: cur.UT || "", title: cur.TI || "", abstract: cur.AB || "", authors: cur.AU || [],
           year: cur.PY || "", journal: cur.SO || "", doi: cur.DI || "", pmid: cur.PM || "",
-          keywords: (cur.DE || []).filter(Boolean)
+          keywords: (cur.DE || "").split(/;\s*/).filter(Boolean)
         });
       }
       for (i = 0; i < lines.length; i++) {

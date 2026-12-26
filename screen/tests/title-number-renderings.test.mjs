@@ -83,4 +83,12 @@ for (const filler of [false, true]) {
     assert.equal(dups(sub(p, '2 100'), sub(p, '2, 200'), filler), '- -');
     assert.equal(dups(sub(p, '2 100'), sub(p, '3, 100'), filler), '- -');
   });
+  test('a fraction written with spaces around its slash is that fraction' + path, () => {
+    const t = 'Weekly dulaglutide %s mg and glycaemic control in adults with type 2 diabetes: a randomised trial';
+    assert.equal(dups(sub(t, '1 / 2'), sub(t, '0.5'), filler), '- a');
+    assert.equal(dups(sub(t, '1 / 2'), sub(t, '1/2'), filler), '- a');
+    assert.equal(dups(sub(t, '5 / 160'), sub(t, '5/160'), filler), '- a');
+    assert.equal(dups(sub(t, '1 / 4'), sub(t, '0.5'), filler), '- -');
+    assert.equal(dups(sub(t, '5 / 160'), sub(t, '10 / 320'), filler), '- -');
+  });
 }
