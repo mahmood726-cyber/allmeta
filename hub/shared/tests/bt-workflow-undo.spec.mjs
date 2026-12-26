@@ -17,6 +17,22 @@ test('kanban-lab: Reset Seed Data', async ({ page }) => {
   await expect(page.getByText('My own card')).toBeVisible();
 });
 
+test('Reset pressed twice: Undo still brings back the user\'s own work', async ({ page }) => {
+  await page.goto(BASE + '/kanban-lab/');
+  await page.fill('#titleInput', 'My own card');
+  await page.click('#cardForm button[type="submit"]');
+  await page.dblclick('#seedBoard');
+  await undo(page).click();
+  await expect(page.getByText('My own card')).toBeVisible();
+  await page.goto(BASE + '/evidence-board/');
+  await page.fill('#titleInput', 'My note');
+  await page.fill('#findingInput', 'finding');
+  await page.click('#noteForm button[type="submit"]');
+  await page.dblclick('#resetSeed');
+  await undo(page).click();
+  await expect(page.locator('#totalNotes')).toHaveText('3');
+});
+
 test('kanban-lab: Undo goes once a newer card exists', async ({ page }) => {
   await page.goto(BASE + '/kanban-lab/');
   await page.click('#seedBoard');

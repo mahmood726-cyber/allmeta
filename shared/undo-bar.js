@@ -10,13 +10,14 @@
  */
 (function (global) {
   "use strict";
-  var bar = null, stillValid = null;
+  var bar = null, stillValid = null, last = null;   // last: { after, restore } of the bar on screen
   var EVENTS = ["click", "input", "change", "submit", "drop"];
 
   function dismiss() {
     if (bar) bar.remove();
     bar = null;
     stillValid = null;
+    last = null;
     EVENTS.forEach(function (e) { document.removeEventListener(e, later, true); });
   }
   function check() { if (stillValid && !stillValid()) dismiss(); }
@@ -33,8 +34,12 @@
   }
 
   function offer(message, current, restore) {
-    dismiss();
     var after = current();
+    // The same button pressed twice (a double-click on Reset) leaves the same data: keep the way back to the user's own
+    // work, not to the result of the first press.
+    if (last && last.after === after) restore = last.restore;
+    dismiss();
+    last = { after: after, restore: restore };
     stillValid = function () { return current() === after; };
     bar = document.createElement("div");
     bar.id = "alm-undo-bar";
