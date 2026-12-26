@@ -58,9 +58,8 @@ function pageOutputs(c) {
   assert.ok(script, 'page controller exists');
   const element = () => ({ value: '', checked: false, hidden: true, innerHTML: '', textContent: '',
     handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn; } });
-  const ids = ['src', 'f-rho', 'f-names', 'f-centre', 'stale-note', 'names-warning',
-    'coef-body', 'rho-sens', 'btn-rho-sens', 'meta-row', 'btn-centre', 'fit-form',
-    'btn-example', 'btn-example-small'];
+  // Every element of the page, so a control added to the page later does not break this harness.
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]).concat('btn-centre');
   const elements = Object.fromEntries(ids.map(id => [id, element()]));
   elements.src.value = 'cluster,yi,vi,year\n' + rowsFor(c)
     .map(r => [r.cluster, r.yi, r.vi, r.X[1]].join(',')).join('\n');
