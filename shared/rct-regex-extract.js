@@ -28,10 +28,10 @@
 
   // A number: integer or decimal, accepting the Lancet middle dot (·) as a decimal point.
   // Optional sign: hyphen-minus, U+2010/U+2011 hyphens, U+2212 minus, or U+2013 en dash (used for minus
-  // by several journals), with at most one space before the digit ("− 0.4", as many PDFs give it).
+  // by several journals), with up to three spaces before the digit ("− 0.4", as many PDFs give it).
   // A dash between two numbers is consumed as the range separator first, so "0.62-0.91" stays a range.
-  var N = "((?:[-\\u2010\\u2011\\u2212\\u2013]\\s?)?\\d+(?:[.\\u00B7]\\d+)?)";
-  function num(s) { return s == null ? null : parseFloat(String(s).replace(/·/g, ".").replace(/^[-\u2010\u2011\u2212\u2013]\s?/, "-")); }
+  var N = "((?:[-\\u2010\\u2011\\u2212\\u2013]\\s{0,3})?\\d+(?:[.\\u00B7]\\d+)?)";
+  function num(s) { return s == null ? null : parseFloat(String(s).replace(/·/g, ".").replace(/^[-\u2010\u2011\u2212\u2013]\s*/, "-")); }
   // The dash may be punctuation rather than a sign ("95% CI – 0.4 to 2.8", "MD-2.3"): it stands apart from
   // the number or is glued to a word. U+2212 is always a minus.
   function unsure(whole, s) {
@@ -95,6 +95,7 @@
   MEASURES.forEach(function (m) {
     var others = MEASURES.filter(function (x) { return x !== m; });
     m.otherName = new RegExp(others.map(function (x) { return x.name; }).join("|"), "i");
+    m.logBefore = new RegExp("\\b(?:log|ln)(?:[\\s-]*transformed)?[\\s(-]*(?:(?:adjusted\\s+)?(?:" + m.name + ")[\\s(\\[,]*)?$", "i");
     m.otherAbbr = new RegExp("\\b(?:" + others.map(function (x) { return x.abbr; }).join("|") + ")\\b");
   });
 
@@ -135,15 +136,21 @@
         if (est == null || lo == null || hi == null) continue;
         if (c.m.ratio && UNIT.test(m[0].slice(m[0].indexOf(m[2], m[0].indexOf(m[1]) + m[1].length) + m[2].length))) continue;
         var sEst = m[m.length - 4], sLo = m[m.length - 2], sHi = m[m.length - 1]; // as written, counted from the end
+        // A logarithm of a ratio is not a ratio, whatever its sign: "log hazard ratio (HR) 0.1 (95% CI -0.05 to 0.3)".
+        if (c.m.ratio && c.m.logBefore.test(text.slice(Math.max(0, m.index - 60), m.index))) continue;
         if (c.m.ratio && (est < 0 || lo < 0 || hi < 0)) {
           // A ratio is never negative: a hyphen or en dash there is punctuation ("95% CI–0.62–0.91"). A true minus,
-          // a log ratio, or an absolute risk reduction (ARR) read as "aRR" is not a ratio at all: drop it.
-          if (/\u2212/.test(sEst + sLo + sHi) || /^ARR\b/.test(m[0]) ||
-              /\b(?:log|ln)[\s(-]*$/i.test(text.slice(Math.max(0, m.index - 12), m.index))) continue;
+          // or an absolute risk reduction (ARR) read as "aRR" is not a ratio at all: drop it.
+          if (/\u2212/.test(sEst + sLo + sHi) || /^ARR\b/.test(m[0])) continue;
           est = Math.abs(est); lo = Math.abs(lo); hi = Math.abs(hi);
         } else if (!c.m.ratio) {
-          // A difference sits near the middle of its interval: that settles an unsure dash.
-          if (lo < 0 && unsure(m[0].slice(m[0].indexOf(sEst) + sEst.length), sLo) && Math.abs((hi - lo) / 2 - est) < Math.abs((hi + lo) / 2 - est)) lo = -lo;
+          // A difference sits in the middle of its interval: that settles an unsure dash before the lower limit. When
+          // neither reading, or both, put the estimate in the middle, the sign cannot be told and nothing is reported.
+          if (lo < 0 && unsure(m[0].slice(m[0].indexOf(sEst) + sEst.length), sLo)) {
+            var near = (hi - lo) / 20, plus = Math.abs((hi - lo) / 2 - est) <= near, minus = Math.abs((hi + lo) / 2 - est) <= near;
+            if (plus === minus) continue;
+            if (plus) lo = -lo;
+          }
           if (est < 0 && unsure(m[0], sEst) && (est < lo || est > hi) && -est >= lo && -est <= hi) est = -est;
         }
         // ---- anti-fabrication guards ----
