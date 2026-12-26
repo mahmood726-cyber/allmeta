@@ -61,3 +61,17 @@ test('copas: the link carries the fit options, so it opens with the same numbers
   await expect(other.locator('main')).toContainText('90% CI');
   await other.context().close();
 });
+
+test('hsroc: studies too many for a link are kept on reload, not replaced by the earlier linked studies', async ({ page }) => {
+  await page.goto('/hsroc/');
+  await fill(page, '#f-data', 'S1, 80, 10, 20, 90\nS2, 70, 12, 25, 110\nS3, 60, 9, 11, 85');
+  await page.locator('#btn-run').click();
+  await expect.poll(async () => (await hashState(page)).data).toContain('S3');
+  const big = Array.from({ length: 120 }, (_, i) => `Study with a long label ${i}, ${40 + i % 30}, ${5 + i % 7}, ${8 + i % 9}, ${70 + i % 40}`).join('\n');
+  await fill(page, '#f-data', big);
+  await page.locator('#btn-run').click();
+  await expect(page.locator('.stat .v').first()).toHaveText('120');
+  await page.reload();
+  await expect(page.locator('.stat .v').first()).toHaveText('120');
+  await expect(page.locator('#f-data')).toHaveValue(big);
+});

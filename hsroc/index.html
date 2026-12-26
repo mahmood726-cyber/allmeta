@@ -641,7 +641,9 @@
       // Push url-state if available
       try {
         if (window.alm && window.alm.urlState && window.alm.urlState.write) {
-          window.alm.urlState.write(state);
+          // A state too long for a link is not written. The address must then not keep an EARLIER analysis: a reload
+          // put it back over the studies entered since (same rule as cumulative-subgroup).
+          if (!window.alm.urlState.write(state) && !window.alm.urlState.isSuspended() && window.location.hash.length > 1) window.alm.urlState.clear();
         }
       } catch(e) {}
     }
