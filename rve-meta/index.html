@@ -437,6 +437,7 @@
 
       var nPred = parsed.nPredictors, names, warnings = [];
       (parsed.roleNotes || []).forEach(function (n) { warnings.push(n); });
+      if (parsed.columnNote) warnings.push(parsed.columnNote);
       (parsed.clusterLabelNotes || []).forEach(function (n) { warnings.push(n); });
       if (parsed.predictorNames) {
         names = parsed.predictorNames.slice();
@@ -481,6 +482,7 @@
       if (ill) html += '<div class="note" id="kappa-warning"><strong>Ill-conditioned design.</strong> κ₂(XᵀWX) = ' + kappaHtml(kappa) + " is above 9.0×10⁶, so rounding error may reach the ninth significant digit of the results (in R as well as here)." +
         (centred ? " The design is still ill-conditioned after centring; consider rescaling predictors (e.g. sample size in thousands)." : ' <button type="button" class="secondary" id="btn-centre">Centre predictors and refit</button>') + "</div>";
       if ($("names-warning").hidden === false) html += '<p class="note" id="names-note">' + esc($("names-warning").textContent) + "</p>";
+      if (parsed.columnNote) html += '<p class="note" id="column-note">' + esc(parsed.columnNote) + "</p>";
       if (parsed.roleNotes && parsed.roleNotes.length) html += '<p class="note" id="role-note">' + parsed.roleNotes.map(esc).join("<br>") + "</p>";
       if (parsed.clusterLabelNotes && parsed.clusterLabelNotes.length) html += '<p class="note" id="cluster-label-note"><strong>Similar cluster labels.</strong> ' + parsed.clusterLabelNotes.map(esc).join("<br>") + "</p>";
       $("meta-row").innerHTML = html;
