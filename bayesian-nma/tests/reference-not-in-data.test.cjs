@@ -39,3 +39,11 @@ test('a reference that is in the table is used; a blank box means the first by n
   h.run(DATA,'  Drug Y  '); assert.equal(h.c.__almLastBNMA().reference,'Drug Y');   // the box is trimmed, as before
   h.run(DATA,''); assert.equal(h.c.__almLastBNMA().reference,'Drug X');
 });
+test('the refusal names the treatment that an empty box really gives', () => {
+  for (const [data, want] of [[DATA,'Drug X'],['A, 5-ASA, 0.30, 0.10\nA, B, -0.20, 0.12','A']]) {   // "5-ASA" sorts before "A"
+    const h=load();
+    h.run(data,'Pbo');
+    assert.match(h.el('eff-body').innerHTML, new RegExp('leave the reference box empty to use '+want+'[.,]'));
+    h.run(data,''); assert.equal(h.c.__almLastBNMA().reference, want);
+  }
+});

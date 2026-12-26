@@ -348,13 +348,13 @@ A, B, -0.32, 0.08</textarea>
       if (rows.length < 2) { document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Need at least 2 contrasts.</td></tr>`; return; }
       // A reference that is typed but is not a treatment of the table used to be replaced by the first treatment by
       // name without a word, and every effect was then reported against a comparator the user had not chosen. As the
-      // other network pages do (nmi): refuse, name the treatments, and calculate nothing. A blank box means "auto".
+      // other network pages do (nmi): refuse, name the treatments, and calculate nothing. A blank box means "A", or the first by name without an A.
       const typedRef = document.getElementById("ref").value.trim();
       if (typedRef) {
         const names = [...new Set(rows.flatMap(r => [r.A, r.B]))].sort();
         if (!names.includes(typedRef)) {
           if (kw) kw.style.display = "none";
-          document.getElementById("eff-body").innerHTML = `<tr><td colspan="5" role="alert">Refused, nothing analysed: the reference \u201c${escapeHtml(typedRef)}\u201d is not one of the treatments in the table (${names.map(escapeHtml).join(", ")}). Names must match exactly, capitals included; leave the reference box empty to use the first treatment by name.</td></tr>`;
+          document.getElementById("eff-body").innerHTML = `<tr><td colspan="5" role="alert">Refused, nothing analysed: the reference \u201c${escapeHtml(typedRef)}\u201d is not one of the treatments in the table (${names.map(escapeHtml).join(", ")}). Names must match exactly, capitals included; leave the reference box empty to use ${names.includes("A") ? "A" : escapeHtml(names[0]) + ", the first treatment by name"}.</td></tr>`;
           return;
         }
       }
