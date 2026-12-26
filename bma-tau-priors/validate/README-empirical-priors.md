@@ -133,7 +133,9 @@ and exercises the reference interval routine; the JavaScript test checks probabi
 ## The cell printed as −3.85
 
 Rhodes Table 3 prints t(−3.85, 1.93², 5) for a mental health outcome with a non-pharmacological intervention, and
-bayesmeta returns it. Three things in the sources say the location was meant to be −2.85:
+bayesmeta returns it. The paper's own worked example (section 3.4 and Table 4, exercise for depression in chronic
+kidney disease) uses the same t(−3.85, 1.93², 5), so the value appears twice in the paper. Three things point to −2.85
+instead; the paper does not settle which was intended, and this page does not call the cell a misprint:
 
 - the median of τ² printed in the same cell is 0.058 = exp(−2.85); exp(−3.85) is 0.021. In the other 23 cells the printed
   median is within 8% of exp(location);
@@ -141,7 +143,10 @@ bayesmeta returns it. Three things in the sources say the location was meant to 
 - bayesmeta's respiratory and cancer tables are a constant shift of Table 3 (−1.90 or −1.91, and +2.55 or +2.56) in
   every cell but this one (−0.91 and +3.56).
 
-The page keeps the printed value by default, as R, says so beside the prior, and offers −2.85 on request (the R code then
+Table 3 also prints a negative scale in another cell (t(−2.83, −2.70², 5), resource use, pharmacological against
+pharmacological), so the table has at least one typographical slip.
+
+The page keeps the printed value by default, as R and as the paper's worked example, says so beside the prior, and offers −2.85 on request (the R code then
 defines the density by hand). With −3.85 the prior median of τ is 0.146 instead of 0.240.
 
 Two more cells break the same patterns and are used as bayesmeta has them, with a note, because the appendix tables are

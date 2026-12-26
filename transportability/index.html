@@ -160,6 +160,9 @@
       var modname = ($("f-modname").value || "modifier").trim();
       var host = $("result");
       if (rows.bad.length) { host.innerHTML = '<p class="badge flag">Invalid row on line ' + rows.bad.join(", ") + ' (use exactly label, effect, SE, modifier; numbers must be finite and SE positive).</p>'; $("plot").innerHTML = ""; return; }
+      var seenRow = {}, dupRows = [];
+      rows.forEach(function (r0, i0) { var key = JSON.stringify([r0.label, r0.est, r0.se, r0.x]); if (key in seenRow) dupRows.push("trial " + (i0 + 1) + " (same as trial " + seenRow[key] + ")"); else seenRow[key] = i0 + 1; });
+      if (dupRows.length) { host.innerHTML = '<p class="badge flag">Duplicate trial: ' + dupRows.join(", ") + ': a trial with the same label, effect, SE and modifier would be counted twice. Remove it and run again.</p>'; $("plot").innerHTML = ""; return; }
       if (rows.length < 3) { host.innerHTML = '<p class="badge flag">Need ≥3 trials with a modifier value.</p>'; $("plot").innerHTML = ""; return; }
       if (!isFinite(target)) { host.innerHTML = '<p class="badge flag">Enter the target modifier value (x*).</p>'; return; }
       var r = window.AlmTransport.transport({ studies: rows, target: target });

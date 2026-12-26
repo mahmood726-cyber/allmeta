@@ -422,8 +422,19 @@
 
   // Fagan nomogram: post-test probabilities from a pre-test probability + LR± (exact Bayes).
   function fagan(lrPos, lrNeg, preProb) {
-    var preOdds = preProb / (1 - preProb), oPos = preOdds * lrPos, oNeg = preOdds * lrNeg;
-    return { preProb: preProb, postPos: oPos / (1 + oPos), postNeg: oNeg / (1 + oNeg) };
+    // Normalize accepted numeric strings before validation and strict boundary checks.
+    lrPos = Number(lrPos); lrNeg = Number(lrNeg); preProb = Number(preProb);
+    // Probability form, post = pre*LR / (pre*LR + 1 - pre): exact at pre-test 0 and 1
+    // when defined. LR Infinity at pre 0 and LR 0 at pre 1 are undefined (NaN).
+    if (!(preProb >= 0 && preProb <= 1)) throw new DTAError("pre-test probability must be between 0 and 1");
+    if (!(lrPos >= 0) || !(lrNeg >= 0)) throw new DTAError("likelihood ratios must be non-negative");
+    function post(lr) {
+      if (preProb === 0 && lr === Infinity) return NaN;
+      if (preProb === 0) return 0;
+      if (lr === Infinity) return 1;
+      return preProb * lr / (preProb * lr + (1 - preProb)); // 0/0 = NaN only for LR 0 at pre 1 (undefined)
+    }
+    return { preProb: preProb, postPos: post(lrPos), postNeg: post(lrNeg) };
   }
 
   // Deeks' funnel-plot asymmetry test for DTA (Deeks et al. 2005): regress lnDOR on 1/√ESS

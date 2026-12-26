@@ -73,7 +73,7 @@ test('Rhodes Table 3, mental health with a non-pharmacological intervention: pri
   shift('cancer').forEach((row, i) => row.forEach((d, j) => { if (i === 5 && j === 2) assert.equal(d, 3.56); else if (i === 2 && j === 0) assert.equal(d, 2.3); else assert.ok(d === 2.55 || d === 2.56, `${i},${j}: ${d}`); }));
   const o = { outcome: 'mental health outcome', comparator1: 'non-pharmacological', comparator2: 'placebo / control' };
   const printed = E.rhodes(o), implied = E.rhodes(Object.assign({ implied: true }, o));
-  assert.equal(printed.tau2[0], -3.85); assert.match(printed.notes.join(' '), /printed as t\(-3\.85, 1\.93\^2, 5\)/); assert.equal(printed.implied, false);
+  assert.equal(printed.tau2[0], -3.85); assert.match(printed.notes.join(' '), /printed as t\(-3\.85, 1\.93\^2, 5\)/); assert.match(printed.notes.join(' '), /worked example in the same paper .* uses -3\.85 too/); assert.doesNotMatch(printed.notes.join(' '), /misprint/i); assert.equal(printed.implied, false);
   assert.equal(implied.tau2[0], -2.85); assert.equal(implied.tau2[1], 1.93); assert.equal(implied.implied, true); assert.match(implied.notes.join(' '), /in place of the printed -3\.85/);
   assert.ok(Math.abs(E.priorSummary(implied).tau2.median - 0.058) < 0.0005); assert.ok(Math.abs(E.priorSummary(printed).tau2.median - 0.0213) < 0.0001);
   // the option exists only for that cell
