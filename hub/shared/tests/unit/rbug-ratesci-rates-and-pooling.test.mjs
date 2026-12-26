@@ -120,3 +120,25 @@ test('zero and full cells: exchanging the arms only changes the sign (log OR, lo
   const [rd] = RE.studyEffects([{ e1: 0, n1: 11, e2: 7, n2: 7 }], 'RD');
   assert.equal(rd.te, -1);
 });
+
+// Reference: the conditional likelihood written out in R (dbinom, integrate, optim), not metafor or the page.
+test('equal event counts in both arms keep the between-study variance in rate-glmm (CM.EL)', () => {
+  const G = require('../../../../shared/rate-glmm.js');
+  const r = G.ratio(X, N1, X, N2, { model: 'CM.EL', nAGQ: 31 });
+  near(r.estimate, -0.04373341561, 'log rate ratio', 1e-6);
+  near(r.tau2, 0.9434845783, 'tau2', 1e-6);
+  near(r.logLik, -14.2142625, 'log-likelihood', 1e-6);
+  assert.ok(r.lower < -1 && r.upper > 0.9, 'interval is not the common-effect one');
+});
+
+// Reference: closed form (exp and sqrt of the 2x2 counts) and metafor 4.8-0 rma(method = "DL").
+test('equal event counts and two studies in the HTA pooling engine', () => {
+  const { MetaAnalysisMethods } = require('../../../../HTA/src/engine/metaMethods.js');
+  const st = X.map((x, i) => ({ study: 'S' + i, effect: Math.log(N2[i] / N1[i]), se: Math.sqrt(2 / x) }));
+  const r = new MetaAnalysisMethods().calculatePooledEffect(st, { method: 'DL' });
+  near(r.heterogeneity.tauSquared, 1.48372375929967, 'tau2');
+  near(r.random.ci_lower, -1.29391278184943, 'lower');
+  near(r.random.ci_upper, 1.19712251591566, 'upper');
+  const two = new MetaAnalysisMethods().calculatePooledEffect(st.slice(0, 2), { method: 'DL' });
+  assert.equal(two.heterogeneity.predictionInterval, null, 'no prediction interval, rather than a point at the boundary');
+});
