@@ -99,6 +99,30 @@
     Object.defineProperty(map, "_also", { value: also, enumerable: false });
     return map;
   }
+  var RATIO_NAME = /^(or|rr|hr|oddsratio|riskratio|hazardratio|ratio|irr|rateratio)$/;
+  // Several columns can be the effect. The name decides first, but the cells must agree with it: a text column
+  // ("effect" = "death") cannot be the effect, and with confidence limits the effect is the column the limits belong to
+  // ("HR, lower, upper, logHR": the limits are for HR, although logHR is the more specific name). A column belongs to
+  // the limits when it lies near their middle, on the log scale for a ratio name.
+  function chooseEffect(m, table) {
+    var also = m._also && m._also.est; if (!also) return;
+    var limits = m.lo !== undefined && m.hi !== undefined && m.se === undefined;
+    function fit(i) { // median distance from the middle of the limits, in half-widths; 0 without limits; Infinity = unusable
+      var log = RATIO_NAME.test(norm(table.headers[i])), d = [], n = 0;
+      table.rows.forEach(function (r) {
+        var e = num(r[i]); if (isNaN(e)) return; n++;
+        if (!limits) return;
+        var l = num(r[m.lo]), h = num(r[m.hi]); if (isNaN(l) || isNaN(h) || !(h > l)) return;
+        if (log) { e = Math.log(e); l = Math.log(l); h = Math.log(h); }
+        var x = Math.abs(e - (l + h) / 2) / ((h - l) / 2); d.push(isFinite(x) ? x : Infinity);
+      });
+      return !n ? Infinity : d.length ? median(d) : 0;
+    }
+    var all = [m.est].concat(also).sort(function (a, b) { return rankOf("est", norm(table.headers[a])) - rankOf("est", norm(table.headers[b])); });
+    var fits = all.map(fit), best = 0;
+    if (!(fits[0] <= 0.25)) fits.forEach(function (x, j) { if (x < fits[best]) best = j; });
+    m.est = all[best]; m._also.est = all.filter(function (i) { return i !== m.est; });
+  }
   function has(m) { for (var i = 1; i < arguments.length; i++) if (m[arguments[i]] === undefined) return false; return true; }
 
   // ---------- detection ----------
@@ -108,6 +132,7 @@
     if (m.n1 !== undefined && m.n === undefined && m.n0 === undefined && norm(table.headers[m.n1]) === "ni") { m.n = m.n1; delete m.n1; }
     if (m.r !== undefined && m.n === undefined && m.total !== undefined) { m.n = m.total; delete m.total; }
     if (m.r === undefined && m.events !== undefined && m.total === undefined && m.n !== undefined) { m.total = m.n; delete m.n; }
+    chooseEffect(m, table);
     function fin(t, why, c) { return { type: t, mapping: m, confidence: c || conf, reasons: why, headers: table.headers }; }
     if (has(m, "tp", "fp", "fn", "tn")) return fin("dta", ["Columns TP, FP, FN, TN found: diagnostic accuracy 2x2 tables."]);
     var labelsRepeat = false;
@@ -271,7 +296,7 @@
         if (!isFinite(x) || !isFinite(nt) || x < 0 || x > nt || nt <= 0) ok = false; else { var y0 = x, y1 = nt - x; if (y0 === 0 || y1 === 0) { y0 += .5; y1 += .5; } yi = Math.log(y0 / y1); vi = 1 / y0 + 1 / y1; }
       } else if (type === "effect-se" || type === "effect-ci") {
         var est = g(r, "est"), hdr = norm(table.headers[m.est]);
-        var ratio = /^(or|rr|hr|oddsratio|riskratio|hazardratio|ratio|irr|rateratio)$/.test(hdr);
+        var ratio = RATIO_NAME.test(hdr);
         var isLog = /^(log|ln)/.test(hdr);
         measure = opts.measure || (ratio ? (/^(or|oddsratio)$/.test(hdr) ? "OR" : /^(rr|riskratio)$/.test(hdr) ? "RR" : /^(hr|hazardratio)$/.test(hdr) ? "HR" : "ratio") : isLog ? "ratio" : "effect"); scale = (ratio || isLog) ? "log" : "identity";
         if (type === "effect-se") {

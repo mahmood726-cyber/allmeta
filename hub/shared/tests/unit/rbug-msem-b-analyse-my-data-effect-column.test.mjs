@@ -66,3 +66,19 @@ for (const name of ['hedgesg', 'oddsratio', 'cohensd']) {
     assert.equal(d.headers[d.mapping.est], name);
   });
 }
+
+// The more specific name must not win against the cells: the limits below belong to HR / OR, not to the log column.
+for (const [what, text, want] of [
+  ['HR, lower, upper, logHR', 'study,HR,lower,upper,logHR\nA,0.80,0.60,1.07,-0.223\nB,0.70,0.50,0.98,-0.357\nC,0.90,0.70,1.16,-0.105', 'HR'],
+  ['large OR: log(OR) also lies inside the OR limits', 'study,OR,lower,upper,logOR\nA,4,1.2,13.3,1.386\nB,5,1.3,19.2,1.609\nC,6,1.5,24,1.792', 'OR'],
+  ['logOR first', 'study,logOR,OR,lower,upper\nA,1.386,4,1.2,13.3\nB,1.609,5,1.3,19.2\nC,1.792,6,1.5,24', 'OR'],
+  ['limits on the log scale', 'study,OR,logOR,lower,upper\nA,4,1.386,0.182,2.588\nB,5,1.609,0.262,2.955\nC,6,1.792,0.405,3.178', 'logOR'],
+  ['a text column called effect', 'study,HR,lower,upper,effect\nA,0.80,0.60,1.07,death\nB,0.70,0.50,0.98,death\nC,0.90,0.70,1.16,death', 'HR'],
+  ['a text column called estimate, with se', 'study,HR,se,estimate\nA,0.80,0.1,adjusted\nB,0.70,0.12,adjusted\nC,0.90,0.2,crude', 'HR'],
+  ['a subgroup code g next to yi with limits', 'study,g,yi,lower,upper\nA,1,0.5,0.1,0.9\nB,2,0.3,-0.1,0.7\nC,1,0.8,0.2,1.4', 'yi'],
+]) test('the effect is the column the cells agree with: ' + what, () => {
+  const r = pooled(text);
+  assert.equal(r.d.headers[r.d.mapping.est], want);
+  assert.equal(r.fx.studies.length, 3);
+  assert.match(r.d.reasons.join(' '), /not used/);
+});
