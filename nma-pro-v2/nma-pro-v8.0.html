@@ -4682,7 +4682,7 @@ const isRatio=['OR','RR','HR'].includes(em);
 const emLabel={OR:'odds ratio',RR:'risk ratio',HR:'hazard ratio',RD:'risk difference',SMD:'standardized mean difference'}[em]||em;
 const ref=results.reference||results.treatments[0];
 const T=results.treatments.length;
-const k=studies.length;
+const k=new Set(studies.map((s,i)=>s.name?String(s.name):'row '+i)).size;// a 3-arm study has 3 rows
 const estimator=AppState.estimator||'REML';
 const confPct=Math.round((AppState.confLevel??0.95)*100);
 const comparisons=new Set();
@@ -4710,9 +4710,15 @@ return emLabel+' '+est.toFixed(2)+' ('+confPct+'% CI: '+lo.toFixed(2)+' to '+hi.
 };
 if(sorted.length>0){
 const best=sorted[0];
+if(best.treatment===ref){
+// the reference has no effect against itself ("P showed ... odds ratio 1.00 (1.00 to 1.00; p = 1.000)")
+effectsText+='The reference '+ref+' ranked first: no treatment had a better point estimate';
+if(sorted.length>1)effectsText+='. Compared with '+ref+', the next treatment was '+sorted[1].treatment+' ('+formatEff(sorted[1].treatment)+')';
+}else{
 effectsText+='Compared with '+ref+', '+best.treatment+' showed the most favorable effect ('+formatEff(best.treatment)+')';
-if(sorted.length>1){
+if(sorted.length>1&&sorted[1].treatment!==ref){
 effectsText+=', followed by '+sorted[1].treatment+' ('+formatEff(sorted[1].treatment)+')';
+}else if(sorted.length>1)effectsText+='; '+ref+' itself ranked second';
 }
 effectsText+='.';
 }
@@ -4741,7 +4747,7 @@ const PRISMAFlowDiagram={
 generate(studies,results,options={}){
 if(!studies||studies.length===0)return null;
 const T=results?.treatments?.length||new Set(studies.flatMap(s=>[s.treatment1,s.treatment2])).size;
-const k=studies.length;
+const k=new Set(studies.map((s,i)=>s.name?String(s.name):'row '+i)).size;
 const comparisons=new Set();
 studies.forEach(s=>{comparisons.add([s.treatment1,s.treatment2].sort().join(' vs '));});
 const C=comparisons.size;
@@ -4765,7 +4771,7 @@ let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" vi
 +'<defs><marker id="prisma-arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="'+accent+'"/></marker></defs>'
 +'<rect width="'+w+'" height="'+h+'" fill="'+bg+'" rx="12"/>'
 +'<text x="'+(w/2)+'" y="30" text-anchor="middle" fill="'+fg+'" font-size="16" font-weight="700">PRISMA-NMA Flow Diagram</text>';
-svg+=box(cx,50,k+' Studies Identified',T+' treatments, '+C+' comparisons');
+svg+=box(cx,50,'Records Identified: n = ?','add your search and screening numbers');// the page does not know them; it repeated the included studies
 svg+=arrow(cx+boxW/2,50+boxH,cx+boxW/2,160);
 svg+=box(cx,160,k+' Studies Included',(AppState.estimator||'REML')+' network meta-analysis');
 svg+=arrow(cx+boxW/2,160+boxH,cx+boxW/2,270);
@@ -6691,17 +6697,20 @@ if(correction&&correction!=='none'){
 const corrLabel=CORRECTION_LONG[correction]??correction;
 text+=` The ${corrLabel} correction was applied to account for uncertainty in the heterogeneity estimate.`;
 }
-text+=` Treatment rankings were derived from P-scores (frequentist analog of SUCRA) based on ${AppState.rankingSimulations??2000} Monte Carlo simulations.`;
+text+=` Treatments were ranked by P-scores (frequentist analog of SUCRA), calculated from the network estimates and their covariance. Rank probabilities were based on ${AppState.rankingSimulations??2000} Monte Carlo simulations.`;
+if(studies.some(s=>[[s.events1,s.n1],[s.events2,s.n2]].some(([e,n])=>e!==''&&e!=null&&(Number(e)===0||Number(e)===Number(n)))))text+=` Studies with a zero cell were handled with the following zero-cell setting: ${AppState.zeroCellCorrection??'haldane'}.`;
 text+=` Between-study heterogeneity was quantified using the I-squared statistic and Cochran's Q test.`;
 text+=` Consistency between direct and indirect evidence was assessed using the node-splitting approach.`;
-text+=`\n\nThe evidence network comprised ${studies.length} studies evaluating ${T.size} treatments across ${comparisons.size} direct comparisons`;
+const byStudy=new Map();studies.forEach((s,i)=>{const id=s.name?String(s.name):'row '+i;if(!byStudy.get(id)?.rob)byStudy.set(id,s)});const unique=[...byStudy.values()];
+text+=`\n\nThe evidence network comprised ${unique.length} studies evaluating ${T.size} treatments across ${comparisons.size} direct comparisons`;
 if(hasYear&&yearRange.length>0)text+=` published between ${Math.min(...yearRange)} and ${Math.max(...yearRange)}`;
 text+='.';
 if(hasRoB){
-const robCounts={low:studies.filter(s=>s.rob==='low').length,some:studies.filter(s=>s.rob==='some').length,high:studies.filter(s=>s.rob==='high').length};
-text+=` Risk of bias was assessed for all studies: ${robCounts.low} at low risk, ${robCounts.some} at some concerns, and ${robCounts.high} at high risk.`;
+const robCounts={low:unique.filter(s=>s.rob==='low').length,some:unique.filter(s=>s.rob==='some').length,high:unique.filter(s=>s.rob==='high').length};
+const rated=robCounts.low+robCounts.some+robCounts.high;
+text+=` Risk of bias was rated for ${rated} of ${unique.length} studies: ${robCounts.low} at low risk, ${robCounts.some} at some concerns, and ${robCounts.high} at high risk.`;
 }
-text+=`\n\nAll analyses were performed using NMA Pro (browser-based network meta-analysis application). Results were validated against the R netmeta package (Rucker et al.).`;
+text+=`\n\nAll analyses were performed using NMA Pro (browser-based network meta-analysis application). [If you ran the exported R script, state here that the results were checked with the R netmeta package, and its version.]`;
 return{text,sections:{statistical:text}};
 }
 };
