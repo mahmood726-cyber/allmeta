@@ -76,10 +76,16 @@
     addTest("Best FP2 against a straight line", linear, best2, 3);
     addTest("Best FP2 against the best FP1", best1, best2, 2);
     addTest("Best FP1 against a straight line", linear, best1, 1);
-    return { ok: true, rank: rank, degree: degree, covariance: opts.covariance || "gl", shift: shift, scale: scale, models: models, ranked: ranked,
+    return { ok: true, rank: rank, degree: degree, covariance: opts.covariance || "gl", shift: shift, scale: scale, shiftDerived: opts.shift == null || opts.shift === "", models: models, ranked: ranked,
       best: best, bestFP1: best1, bestFP2: best2, linear: linear, tests: tests, excluded: excluded, failed: models.filter(function (m) { return !m.ok; }) };
   }
 
+  // dosresmeta's default shift (used when the lowest dose is 0 or less) is rounded up to a multiple of 0.1 in the unit
+  // entered, so the same data in another dose unit get another curve family. Text for the panel; "" when it does not apply.
+  function shiftNote(s) {
+    if (!s || !s.shiftDerived || !(s.shift !== 0)) return "";
+    return "The shift " + s.shift + " was derived from the doses as dosresmeta derives it (the smallest gap between doses minus the lowest dose, rounded up to a multiple of 0.1 in the unit entered). Because of that rounding, the same data entered in another dose unit get a different curve and different results, also with fixed effect. To make the result independent of the unit, type a shift (and convert it with the doses if you change the unit).";
+  }
   function rNum(x) { return String(+x); }
   function rCode(studies, s, chosen, method, doses, xref) {
     var L = [], rows = [];
@@ -125,7 +131,7 @@
     return out.join("\n") + "\n";
   }
 
-  var api = { POWERS: POWERS, grid: grid, label: label, fit: fit, search: search, rCode: rCode, csv: csv };
+  var api = { POWERS: POWERS, grid: grid, label: label, fit: fit, search: search, rCode: rCode, csv: csv, shiftNote: shiftNote };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmFracPol = api;
 })(typeof window !== "undefined" ? window : globalThis);

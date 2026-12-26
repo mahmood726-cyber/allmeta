@@ -129,6 +129,7 @@
       $("fp-rcode").textContent = code;
       $("fp-out").hidden = false;
       var warn = [];
+      var sn = FP.shiftNote(s); if (sn) warn.push(sn);
       if (s.excluded && s.excluded.length) warn.push("Excluded " + s.excluded.length + " stud" + (s.excluded.length > 1 ? "ies" : "y") + ": " + s.excluded.map(function (e) { return e.id + " (" + e.reason + ")"; }).join("; ") + ".");
       var unst = s.ranked.filter(function (m) { return m.unstable; });
       if (unst.length) warn.push("† " + unst.length + " curve" + (unst.length > 1 ? "s have" : " has") + " a likelihood that is numerically unstable at these powers (the slope at the reported maximum is not zero): " + (unst.length > 1 ? "their deviances are" : "its deviance is") + " approximate" + (unst.indexOf(chosen) >= 0 ? ", and the curve shown is one of them" : "") + ". Changing the scale usually helps.");
