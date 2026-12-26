@@ -13,7 +13,7 @@ test('the panels run for one comparison only, and do not depend on the arm order
   await page.waitForFunction(() => typeof BenchmarkDatasets !== 'undefined' && typeof Plotly !== 'undefined');
   const run = (rows, extra = {}) => page.evaluate(async ([rows, extra]) => {
     const studies = rows.map(([name, treatment1, events1, n1, treatment2, events2, n2]) => ({ name, treatment1, events1, n1, treatment2, events2, n2, year: 2000, rob: 'low', ...extra }));
-    BenchmarkDatasets.datasets.t = { name: 't', description: '', effectMeasure: 'OR', reference: 'P', studies };
+    BenchmarkDatasets.datasets.t = { name: 't', description: '', effectMeasure: 'OR', reference: 'P', direction: 'lower', studies };
     BenchmarkDatasets.loadDataset('t');
     await runAnalysis();
     await runCSTREAM();
@@ -40,4 +40,26 @@ test('the panels run for one comparison only, and do not depend on the arm order
   const bare = await run(pair);
   expect(bare.cstream).toContain('No study has a mean age');
   expect((await run(pair, { meanAge: 50 })).cstream).toContain('No study has a proportion male, so it is not used');
+});
+
+test('C-STREAM: a proportion male of 0 is all women, not a missing value', async ({ page }) => {
+  await page.goto('/nma-pro-v2/nma-pro-v8.0.html?empty=1');
+  await page.waitForFunction(() => typeof BenchmarkDatasets !== 'undefined' && typeof Plotly !== 'undefined');
+  const run = (propMale, target) => page.evaluate(async ([rows, propMale, target]) => {
+    const studies = rows.map(([name, treatment1, events1, n1, treatment2, events2, n2]) => ({ name, treatment1, events1, n1, treatment2, events2, n2, year: 2000, rob: 'low', meanAge: 65, propMale }));
+    BenchmarkDatasets.datasets.t = { name: 't', description: '', effectMeasure: 'OR', reference: 'P', direction: 'lower', studies };
+    BenchmarkDatasets.loadDataset('t');
+    await runAnalysis();
+    document.getElementById('targetMale').value = target;
+    await runCSTREAM();
+    return { w: AppState.cstreamResults.transportWeights[0], g: AppState.cstreamResults.generalizabilityIndex };
+  }, [pair, propMale, target]);
+  // the page's own weight exp(-2 |difference|), age equal: women only against a target of half men exp(-1) = 0.368 (was 1, a perfect match)
+  const women = await run(0, '0.5');
+  expect(women.w).toBeCloseTo(Math.exp(-1), 10);
+  expect(women.g).toBeCloseTo(1 - Math.sqrt(0.25 * 100 / 2) / 50, 10);
+  expect(women.g).toBeCloseTo((await run(1, '0.5')).g, 10);
+  // a target of 0% men is used as typed (was replaced by 50%)
+  expect((await run(0, '0')).w).toBeCloseTo(1, 10);
+  expect((await run(0.5, '0')).w).toBeCloseTo(Math.exp(-1), 10);
 });
