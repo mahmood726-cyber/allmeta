@@ -9906,11 +9906,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const candidates = {};
     treatments.forEach(treatment => {
       const points = groups.get(treatment);
-      if (!points || points.length < 2) return;
+      // One arm is enough for a reference (dose 0 only, e.g. Placebo in a single study): it has no dose parameter, and
+      // without it the study it belongs to would add nothing to the other treatments' curves.
+      if (!points || !points.length || (points.length < 2 && points[0].dose !== 0)) return;
       const modelList = modelChoice === "auto"
         ? ["emax", "hill", "log_linear", "rcs", "fp"]
         : [modelChoice];
-      let fitList = modelList
+      let fitList = (points.length < 2 ? [] : modelList)
         .map(model => fitModel(points, model))
         .filter(fit => fit && (modelChoice !== "auto" || Number.isFinite(fit.aicc)));
       // A reference arm (dose 0 only) has no curve to fit under any model, but its rows are the comparison every other
