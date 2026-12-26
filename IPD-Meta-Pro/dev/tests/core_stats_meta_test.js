@@ -259,7 +259,7 @@ function run() {
   );
   const prismaSection = virtualScrollerSource.slice(
     virtualScrollerSource.indexOf('const PRISMAIPDGenerator = {'),
-    virtualScrollerSource.indexOf('generateChecklist: function()'),
+    virtualScrollerSource.indexOf('generateChecklist: function('),
   );
   assertTrue(
     'PRISMAIPDGenerator avoids Math.random placeholders',
