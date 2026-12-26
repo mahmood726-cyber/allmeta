@@ -3310,7 +3310,6 @@ const MetaAnalyticSEM = {
 
         const studies = [...new Set(data.map(d => d[studyVar]))];
 
-        const k = studies.length;
 
 
 
@@ -3319,6 +3318,7 @@ const MetaAnalyticSEM = {
         const correlations = [];
 
         const sampleSizes = [];
+        const leftOut = [];
 
 
 
@@ -3328,21 +3328,27 @@ const MetaAnalyticSEM = {
 
             const n = studyData.length;
 
-            sampleSizes.push(n);
-
-
-
             // Calculate correlations
 
             const vars = [exposure, mediator, outcome, ...covariates];
 
             const corMatrix = this.calculateCorrelationMatrix(studyData, vars);
 
+            // Fisher's z has variance 1/(n - 3): a study of 3 patients or fewer, or one with a constant or perfectly
+            // correlated variable, has no usable one (it made every SE, p-value and interval NaN). It is left out by name.
+            if (n <= 3) { leftOut.push(`${study} (n = ${n}; at least 4 needed)`); continue; }
+            if (!corMatrix.matrix.every((row, i) => row.every((r, j) => i === j || Math.abs(r) < 1 - 1e-12))) {
+                leftOut.push(`${study} (a variable is constant, or two are perfectly correlated)`); continue;
+            }
+            sampleSizes.push(n);
             correlations.push(corMatrix);
 
         }
 
 
+
+        const k = correlations.length;
+        if (k === 0) throw new Error('no study can be used. Left out: ' + leftOut.join('; ') + '.');
 
         // Pool correlation matrices using random-effects
 
@@ -3369,6 +3375,8 @@ const MetaAnalyticSEM = {
             method: 'Two-Stage Structural Equation Modeling (TSSEM)',
 
             nStudies: k,
+
+            leftOut: leftOut,
 
             totalN: totalN,
 
@@ -3508,7 +3516,7 @@ const MetaAnalyticSEM = {
 
                 const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
 
-                const tau2 = Math.max(0, (Q - df) / C);
+                const tau2 = df > 0 ? Math.max(0, (Q - df) / C) : 0;   // one study: 0/0
 
 
 
@@ -3714,7 +3722,7 @@ const MetaAnalyticSEM = {
 
                 const df = k - 1;
 
-                const I2 = Math.max(0, (Q - df) / Q) * 100;
+                const I2 = Q > 0 ? Math.max(0, (Q - df) / Q) * 100 : 0;
 
 
 
@@ -3751,6 +3759,7 @@ const MetaAnalyticSEM = {
         const direct = results.effects.direct;
 
         const prop = results.effects.proportionMediated;
+        if (!Number.isFinite(indirect.p)) return 'Not judged: the test of the indirect effect could not be computed.';
 
 
 
@@ -4161,6 +4170,7 @@ function runMASEMAnalysis() {
                 <div style="margin-top:1rem;padding:0.75rem;background:var(--bg-secondary);border-radius:6px;font-size:0.85rem;">
 
                     <strong>Study Information:</strong> ${result.nStudies} studies, N = ${result.totalN.toLocaleString()} patients
+                    ${result.leftOut.length ? `<br><strong>Left out:</strong> ${escapeHTML(result.leftOut.join('; '))}.` : ''}
 
                 </div>
 
@@ -4172,7 +4182,9 @@ function runMASEMAnalysis() {
 
         document.getElementById('masemResults').innerHTML = html;
 
-        showNotification('Mediation analysis completed successfully', 'success');
+        if (!Number.isFinite(effects.indirect.p)) showNotification('Mediation analysis: the test of the indirect effect could not be computed', 'warning');
+        else if (result.leftOut.length) showNotification('Mediation analysis completed without ' + result.leftOut.join('; '), 'warning');
+        else showNotification('Mediation analysis completed successfully', 'success');
 
 
 
@@ -8882,7 +8894,13 @@ const PowerMonitor = {
         // The noncentrality of the pooled test is |pooled| / SE(pooled), SE(pooled)^2 = (vbar + tau2) / k with vbar = k * pooledSE^2
         // the typical within-study variance. (It used to divide by sqrt(pooledSE^2 + tau2) and then multiply by sqrt(k): pooledSE
         // already shrinks with sqrt(k), so the studies were counted twice: 98.9% shown where the z test has 35%.)
-        const effectSize = Math.abs(pooledEffect) / Math.sqrt(k * pooledSE * pooledSE + tau2);
+        // With inverse-variance weights a_i the variance of the pooled effect is sum(a_i^2 (v_i + tau2)) = pooledSE^2 +
+        // tau2 sum(a_i^2). sum(a_i^2) is 1/k only for equal weights: one precise study among small ones carries most of the
+        // weight, and its own tau2 is then not averaged away (tau2 / k showed 88% power where the test has about 17%).
+        // unitVariance is k times that variance; more studies like these divide it by their number.
+        const sumSqWeights = weights.reduce((a, w) => a + w * w, 0) / (totalWeight * totalWeight);
+        const unitVariance = k * (pooledSE * pooledSE + (Number.isFinite(tau2) ? tau2 : 0) * sumSqWeights);
+        const effectSize = Math.abs(pooledEffect) / Math.sqrt(unitVariance);
 
         const df = k - 1;
 
@@ -8914,6 +8932,8 @@ const PowerMonitor = {
 
             tau2: tau2,
 
+            unitVariance: unitVariance,
+
             effectSize: effectSize
 
         };
@@ -8921,6 +8941,11 @@ const PowerMonitor = {
     },
 
 
+
+    // k times the variance of the pooled effect (see calculateCurrentPower); without it, the equal-weight value
+    unitVariance: function(s) {
+        return Number.isFinite(s.unitVariance) ? s.unitVariance : s.currentStudies * s.pooledSE * s.pooledSE + (Number.isFinite(s.tau2) ? s.tau2 : 0);
+    },
 
     projectFuturePower: function(currentStats, addedStudies, avgParticipants) {
 
@@ -8938,9 +8963,8 @@ const PowerMonitor = {
 
             // Assume heterogeneity and effect size remain similar
 
-            const newSE = currentStats.pooledSE * Math.sqrt(currentStats.currentStudies / newK);
 
-            const effectSize = Math.abs(currentStats.pooledEffect) / Math.sqrt(newK * newSE * newSE + currentStats.tau2);
+            const effectSize = Math.abs(currentStats.pooledEffect) / Math.sqrt(this.unitVariance(currentStats));
 
             const df = newK - 1;
 
@@ -9004,9 +9028,8 @@ const PowerMonitor = {
 
             k++;
 
-            const newSE = currentStats.pooledSE * Math.sqrt(currentStats.currentStudies / k);
 
-            const effectSize = Math.abs(currentStats.pooledEffect) / Math.sqrt(k * newSE * newSE + currentStats.tau2);
+            const effectSize = Math.abs(currentStats.pooledEffect) / Math.sqrt(this.unitVariance(currentStats));
 
             const df = k - 1;
 

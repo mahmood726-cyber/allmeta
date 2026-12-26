@@ -61,3 +61,14 @@ test('a minus after "≈" is a sign', () => {
   assert.equal(clusters(sub(t, '≈−20'), sub(t, '≈ −20')), ONE);
   assert.equal(clusters(sub(t, '≈−20'), sub(t, '≈20')), TWO);
 });
+test('a fraction with spaces around its slash is that fraction, and "6 -12" is a range', () => {
+  const t = 'Once-weekly dulaglutide %s mg in adults with type 2 diabetes: a randomized controlled trial';
+  assert.equal(clusters(sub(t, '1 / 2'), sub(t, '0.5')), ONE);
+  assert.equal(clusters(sub(t, '1 / 4'), sub(t, '0.5')), TWO);
+  const f = 'Weight regain at %s months after stopping semaglutide in adults with obesity: a cohort study';
+  for (const w of ['6 -12', '6 \u221212', '6 - 12', '6 \u201312']) assert.equal(clusters(sub(f, w), sub(f, '6-12')), ONE, w);
+  assert.equal(clusters(sub(f, '6 -12'), sub(f, '6-24')), TWO);
+  assert.equal(clusters(sub(f, 'minus 6 -12'), sub(f, 'minus 6 to 12')), ONE);
+  const c = 'Storage of human serum samples at %s degrees C for clinical biomarker analysis';
+  assert.equal(clusters(sub(c, '-20'), sub(c, '20')), TWO);   // no number before the minus: still a sign
+});

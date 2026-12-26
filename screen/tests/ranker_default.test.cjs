@@ -36,10 +36,10 @@ const VARS = ["_autoId", "ML_STOP", "ML_TF", "ML_MODEL_MODE", "ML_SVM_MAX_RECORD
 let code = "'use strict';\n";
 for (const v of VARS) code += stmt(v) + "\n";
 for (const f of FUNCS) code += fn(f) + "\n";
-code += "\nmodule.exports = { sim: simulateActiveLearning, mode: function () { return ML_MODEL_MODE; }, vocab: mlBuildVocab, modeFor: mlModeFor, cap: function () { return ML_SVM_MAX_RECORDS; }, setCap: function (n) { ML_SVM_MAX_RECORDS = n; }, cached: function () { return ML_SVM_LAST !== null; } };\n";
+code += "\nmodule.exports = { sim: simulateActiveLearning, mode: function () { return ML_MODEL_MODE; }, vocab: mlBuildVocab, modeFor: mlModeFor, cap: function () { return ML_SVM_MAX_RECORDS; }, setCap: function (n) { ML_SVM_MAX_RECORDS = n; }, cached: function () { return ML_SVM_LAST !== null; }, fit: mlFit, scoreAll: mlScoreAll, vector: mlSvmVector, weights: mlSampleWeights, cfg: ML_SVM };\n";
 const sb = { W: { normalize: (r) => r }, module: { exports: {} }, performance: { now: () => 0 }, Math, Object, Array, String, Number, JSON, Float64Array, Int32Array, Map, Set, isFinite, parseInt, parseFloat, RegExp, Error };
 vm.createContext(sb); vm.runInContext(code, sb);
-const { sim, mode, vocab, modeFor, cap, setCap, cached } = sb.module.exports;
+const { sim, mode, vocab, modeFor, cap, setCap, cached, fit, scoreAll, vector, weights, cfg } = sb.module.exports;
 
 // Synthetic corpus (not research data): relevant records share a topic vocabulary, the rest a different one.
 function corpus(n, rel) {
@@ -87,4 +87,34 @@ test("one record above the cap the features, fit and ranking are the naive Bayes
     assert.deepEqual(run(), nb);
     assert.deepEqual(run("svm"), svm, "a mode asked for by name is not capped");
   } finally { setCap(20000); }
+});
+
+// Third review, 26 Dec 2026 (#1850): two faults of the scores shown on the page.
+const logit = (p) => Math.log(p / (1 - p));
+test("the margin of a labelled record includes the words that occur in no other record (dual optimality of the squared-hinge SVM)", () => {
+  const lsa = cfg.lsa; cfg.lsa = 0;                       // the linear SVM alone: the score is sigmoid(margin)
+  try {
+    const recs = corpus(40, 10).map((r, i) => ({ ...r, abstract: r.abstract + " uniqueword" + i + "a uniqueword" + i + "b" }));
+    const lab = [0, 1, 2, 3, 10, 11, 12, 13, 14, 15].map((i) => [recs[i], recs[i].gold]), V = vocab(recs), m = fit(lab, V);
+    const sw = weights(lab.map((p) => p[1]), cfg.ratio), f = scoreAll(lab.map((p) => p[0]), m, V).map(logit);
+    let seen = 0;
+    lab.forEach(([r, g], i) => {
+      const a = m.svm.alpha.get(r) || 0, y = g ? 1 : -1; assert.ok(vector(r, V).self > 0);
+      if (a) { seen++; assert.ok(Math.abs(y * f[i] - (1 - Math.abs(a) * 0.5 / (cfg.C * sw[i]))) < 1e-2, r.id + ": margin " + f[i]); }  // y f = 1 - alpha / (2 C weight)
+      else assert.ok(y * f[i] >= 1 - 1e-2);
+    });
+    assert.ok(seen >= 5);
+  } finally { cfg.lsa = lsa; }
+});
+test("the unread records get the same scores and order whether or not the labelled ones are scored with them (page = benchmark)", () => {
+  const recs = corpus(160, 16), V = vocab(recs);
+  for (const nLab of [6, 40, 90]) {
+    const pick = [0, 1, 2, 3, 4].concat(Array.from({ length: nLab }, (_, i) => 20 + i)), lab = pick.map((i) => [recs[i], recs[i].gold]);
+    const m = fit(lab, V), done = new Set(pick), rest = recs.filter((_, i) => !done.has(i));
+    const page = scoreAll(recs, m, V), bench = scoreAll(rest, m, V);          // mlTrain scores the whole stage, the simulation the unread rest
+    assert.deepEqual(recs.map((r, i) => [r, page[i]]).filter(([r]) => rest.includes(r)).map((p) => p[1]), bench);
+  }
+  // everything labelled: still finite scores, relevant above irrelevant
+  const all = scoreAll(recs, fit(recs.map((r) => [r, r.gold]), V), V);
+  assert.ok(all.every(Number.isFinite)); assert.ok(Math.min(...all.slice(0, 16)) > Math.max(...all.slice(16)));
 });

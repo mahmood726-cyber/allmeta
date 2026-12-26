@@ -271,6 +271,24 @@
       return DOMAINS.filter(d => domainSource(row, d) === "reviewer" && !rationaleOf(row, d));
     }
 
+    // Write what the network showed for comparison c (of assess() result res) into its row.
+    function fillFromData(row, c, res) {
+      row.auto = Object.fromEntries(DOMAINS.map(d => [d, c.domains[d]]));
+      row.estimate = { est: c.est, lower: c.lower, upper: c.upper, piLower: c.piLower, piUpper: c.piUpper, kDirect: c.kDirect };
+      row.read = { c, res };
+    }
+    // The estimate belongs to the pair and the direction it was read for. After the label is edited: the same two names the other
+    // way round turn the numbers round with them; any other text no longer says what was read, so what was read is cleared.
+    // Returns "" (nothing to do), "reversed" or "cleared".
+    function followLabel(row) {
+      if (!row.read) return "";
+      const c = row.read.c, t = String(row.comparison).trim();
+      if (t === c.t1 + " vs " + c.t2) return "";
+      if (t === c.t2 + " vs " + c.t1) { fillFromData(row, AlmCinemaData.reversed(c, row.read.res), row.read.res); return "reversed"; }
+      for (const d of DOMAINS) if (domainSource(row, d) === "data") row[d] = "unclear";
+      delete row.auto; delete row.estimate; delete row.read;
+      return "cleared";
+    }
     // Read the network, work out what the data show, and replace the table by one row per comparison.
     // opts: { model, delta, robRule, indirectRule }. Returns { ok, errors } and leaves the table alone on failure.
     function assessFromData(text, opts) {
@@ -283,13 +301,24 @@
       // The reviewer's own work survives a second run: a comparison is matched under either order of its two names.
       const isDemo = r => DOMAINS.some(d => rationaleOf(r, d) === DEMO_WHY);
       const own = ROWS.filter(r => !isDemo(r)), taken = new Set();
-      const find = (rows, c) => rows.find(r => [c.t1 + " vs " + c.t2, c.t2 + " vs " + c.t1].includes(String(r.comparison).trim()));
+      // A row read from data knows its two treatments. A row known only by its text is matched when that text can mean one pair:
+      // with treatments "A", "B vs C", "A vs B" and "C", the text "A vs B vs C" is two comparisons.
+      const both = c => [c.t1 + " vs " + c.t2, c.t2 + " vs " + c.t1];
+      const meanings = text => res.comparisons.filter(c => both(c).includes(text)).length;
+      const same = (r, c) => {
+        if (r.read) return (r.read.c.t1 === c.t1 && r.read.c.t2 === c.t2) || (r.read.c.t1 === c.t2 && r.read.c.t2 === c.t1);
+        const text = String(r.comparison).trim();
+        return both(c).includes(text) && meanings(text) === 1;
+      };
+      const find = (rows, c) => rows.find(r => same(r, c));
       const ownReason = (r, d) => { const t = rationaleOf(r, d); return t === DEMO_WHY ? "" : t; };
       const previous = ROWS;
-      ROWS = res.comparisons.map(c => {
-        const row = newRow(c.label), prev = find(own, c) || find(ROWS, c);
-        row.auto = Object.fromEntries(DOMAINS.map(d => [d, c.domains[d]]));
-        row.estimate = { est: c.est, lower: c.lower, upper: c.upper, piLower: c.piLower, piUpper: c.piUpper, kDirect: c.kDirect };
+      ROWS = res.comparisons.map(c0 => {
+        const prev = find(own, c0) || find(ROWS, c0);
+        // a comparison the reviewer turned round stays turned round
+        const c = prev && prev.read && prev.read.c.t1 === c0.t2 ? AlmCinemaData.reversed(c0, res) : c0;
+        const row = newRow(c.label);
+        fillFromData(row, c, res);
         for (const d of DOMAINS) { const v = autoValue(row, d); if (v !== null) row[d] = v; }
         // a judgement the reviewer had already made by hand, with its reason, is kept (never a demo one: the demo's treatments are
         // also called A to D, and its invented judgements must not rate a real network)
@@ -306,7 +335,7 @@
       const kept = previous.filter(r => !taken.has(r) && (DOMAINS.some(d => ownReason(r, d)) || (r.override && String(r.overrideReason || "").trim())));
       for (const r of kept) {
         for (const d of DOMAINS) if (domainSource(r, d) === "data") r[d] = "unclear";
-        delete r.auto; delete r.estimate;
+        delete r.auto; delete r.estimate; delete r.read;
         ROWS.push(r);
       }
       NETWORK = { model: res.model, tau2: res.tau2, clinicallyImportantDifference: res.delta, withinStudyBiasRule: res.robRule, indirectnessRule: res.indirectRule,
@@ -412,6 +441,11 @@
       const key = e.target.dataset.key;
       if (idx === undefined || !key) return;
       ROWS[idx][key] = e.target.value;
+      if (key === "comparison") {
+        const did = followLabel(ROWS[idx]);
+        if (did === "reversed") netStatus(`"${ROWS[idx].comparison}" is the same comparison the other way round: its estimate and intervals changed sign with it.`, false);
+        if (did === "cleared") netStatus(`"${ROWS[idx].comparison}" is not the comparison that was read from the network, so its estimate and the judgements read from the data were cleared. Press Assess from data to read the network again.`, true);
+      }
       renderTable();
     });
     document.getElementById("body").addEventListener("input", e => {

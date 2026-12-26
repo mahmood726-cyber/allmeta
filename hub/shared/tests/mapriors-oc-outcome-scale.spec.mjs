@@ -54,3 +54,16 @@ for (const sd of [2.9, 6, 6.4, 30, 0.6]) {
     expect(await page.evaluate(() => 1.5 * ocScale()) / sd).toBeGreaterThan(0.45);
   });
 }
+
+test('editing the study table while a simulation runs cancels it; the run never mixes two settings', async ({ page }) => {
+  test.setTimeout(120_000);
+  await derive(page, SETS[0].rows);
+  // the SD of a run is that of the table it started with
+  const fixed = await page.evaluate(() => { const r = { ...mapResult, patientSD: ocPatientSD() }, one = () => runSingleSim(xoshiro128ss(1), false, 50, 50, -44, 0, r, 0.975, true).map.ciWidth;
+    const a = one(), old = studies.map((s) => s.sd); studies.forEach((s) => { s.sd = 5; }); const b = one(); studies.forEach((s, i) => { s.sd = old[i]; }); return [a, b]; });
+  expect(fixed[1]).toBe(fixed[0]);
+  await page.fill('#ocNSim', '5000');
+  await page.evaluate(() => { runOCSimulation(); const sd = [...document.querySelectorAll('#dataBody input')].find((i) => i.value === '88'); sd.value = '20'; sd.dispatchEvent(new Event('input', { bubbles: true })); sd.dispatchEvent(new Event('change', { bubbles: true })); });
+  await expect(page.locator('#ocStatus')).toHaveText(/^Simulation cancelled: the data or the settings changed/);
+  expect(await page.locator('#ocMetricsTable table').count()).toBe(0);
+});

@@ -510,12 +510,16 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     // a hyphen after a letter or digit ("D-3 800") starts neither a sign nor a thousands group; a minus after "≤", "≥" or "≈" is a sign;
     // "~20" is about 20, not minus 20 (the sign marker is a private-use character that titles do not contain).
     // mode "sep" reads "12/23" as the two numbers 12 and 23; mode "mixed" reads "1 1/2" and "1 ½" as 1.5.
+    const BEFORE_RANGE = /(\d)\s+[-\u2212](?=[.\u00b7]?\d)/g;
     const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
-    function titleNumbers(t, mode) {
+    // range: "6 -12 months" is the range 6 to 12 written with a stray space, not 6 and minus 12.
+    function titleNumbers(t, mode, range) {
       var s = plainText(t);   // "&#39;" is an apostrophe, not the number 39; "CO<sub>2</sub>" is CO2
       // Roman numerals after "type", "phase", "stage", "grade", "class" or "part" are numbers too: "phase II" is not "phase III".
       s = s.replace(/\b(types?|phases?|stages?|grades?|class(?:es)?|parts?)[\s\u2010\u2011-]+((?:viii|vii|vi|iv|ix|iii|ii|i|v|x)[a-c]?(?:(?:\s*[\/,&+\u2013-]\s*|\s+(?:and|or|to)\s+)(?:viii|vii|vi|iv|ix|iii|ii|i|v|x)[a-c]?)*)(?![\p{L}\p{N}])/giu,
         function (m, k, r) { return k + " " + r.replace(/viii|vii|vi|iv|ix|iii|ii|i|v|x/gi, function (x) { return ROMAN[x.toLowerCase()]; }); });
+      s = s.replace(/(\d)\s*([\/\u2044\uff0f])\s*(?=\d)/g, "$1$2");   // "1 / 2" is written "1/2" elsewhere
+      if (range) s = s.replace(BEFORE_RANGE, "$1 ");
       if (mode === "mixed") s = s.replace(/(?<![\d.,\/])(\d{1,3})\s+(\d{1,3})[\/\u2044](\d{1,3})(?![\d.,\/])/g, function (m, w, a, b) { return Number(b) && Number(a) < Number(b) ? String(Number(w) + Number(a) / Number(b)) : m; });
       return (s.replace(mode === "mixed" ? /(?:(\d)\s?)?([\u00bc-\u00be\u2150-\u215e])/g : /(\d)?([\u00bc-\u00be\u2150-\u215e])/g, function (m, d, f) { var p = f.normalize("NFKC").split("\u2044"), v = Number(p[0]) / Number(p[1]); return String(d ? Number(d) + v : v); })
         .normalize("NFKC").replace(/(?<![\d.,\/])(\d{1,3})[\/\u2044](\d{1,3})(?![\d.,\/])/g, function (m, a, b) { return mode !== "sep" && Number(b) ? String(Number(a) / Number(b)) : m; })
@@ -527,6 +531,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     function titleNumberKeys(t) {
       var keys = [titleNumbers(t), titleNumbers(t, "sep"), titleNumbers(t, "mixed")];
       if (!keys[0]) return [];
+      if (plainText(t).search(BEFORE_RANGE) >= 0) keys.push(titleNumbers(t, "", true), titleNumbers(t, "sep", true), titleNumbers(t, "mixed", true));
       return keys.filter(function (k, n) { return keys.indexOf(k) === n; });
     }
     function numbersDiffer(a, b) {
@@ -671,10 +676,35 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         // A copy with a valid DOI first (it is what keeps the cleaned record citable and matchable), then completeness,
         // then the content key (Codex re-review of #850).
         const hasDoi = i => (feats[i].dois.length ? 1 : 0);
-        const better = (i, b) => hasDoi(i) - hasDoi(b) || filled(i) - filled(b) || cmpStr(key(b), key(i));
+        // A correction or retraction notice is never kept in place of the paper it is about, whatever it holds.
+        const paper = i => (isNotice(records[i].title) ? 0 : 1);
+        const better = (i, b) => paper(i) - paper(b) || hasDoi(i) - hasDoi(b) || filled(i) - filled(b) || cmpStr(key(b), key(i));
         const best = g.reduce((b, i) => (better(i, b) > 0 ? i : b), g[0]);
         return [best, ...g.filter(i => i !== best)];
       });
+    }
+
+    // Titles of notices about another record: "Erratum: ...", "Correction to: ...", "Retraction of ...". The word has to be
+    // followed by punctuation or by to/for/of/in, so "Correction of hyponatraemia ..." type titles only count with "Correction to/:".
+    function isNotice(title) {
+      return /^\W*(?:(?:published |notice of )?(?:erratum|errata|corrigendum|corrigenda|retraction)(?:\s+(?:to|for|of|in|note|notice)\b|\s*[:.\]\-\u2013\u2014])|(?:publisher |author )?correction(?:\s+to\b|\s*[:\]])|expression of concern\b)/i
+        .test(String(title == null ? "" : title));
+    }
+
+    // --- reviewer decisions ---
+    // Both act on the clusters on screen, so the counts, the cleaned CSV and the groups JSON all follow. A new run starts again.
+    function splitOff(idx) {
+      const g = LAST_STATE.groups.find(x => x.includes(idx));
+      if (!g || g.length < 2) return;
+      g.splice(g.indexOf(idx), 1);
+      LAST_STATE.groups.push([idx]);
+      render();
+    }
+    function keepInstead(idx) {
+      const g = LAST_STATE.groups.find(x => x.includes(idx));
+      if (!g || g[0] === idx) return;
+      g.splice(g.indexOf(idx), 1); g.unshift(idx);
+      render();
     }
 
     // --- render ---
@@ -697,6 +727,12 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         const heading = document.createElement("h3");
         heading.textContent = `Cluster of ${g.length}`;
         div.appendChild(heading);
+        if (g.length > 1 && g.some(i => isNotice(records[i].title))) {
+          const note = document.createElement("p");
+          note.className = "hint notice-flag";
+          note.textContent = "This cluster holds a correction or retraction notice. A notice is a separate record from the paper: press Not a duplicate if you want to keep both.";
+          div.appendChild(note);
+        }
         g.forEach((idx, pos) => {
           const r = records[idx];
           const rec = document.createElement("div");
@@ -711,6 +747,20 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
           rec.appendChild(title);
           rec.appendChild(meta);
           div.appendChild(rec);
+          if (g.length > 1) {
+            const acts = document.createElement("div");
+            acts.style.cssText = "display:flex;gap:.4rem;margin:.1rem 0 .6rem";
+            const act = (label, fn) => {
+              const b = document.createElement("button");
+              b.type = "button"; b.className = "secondary"; b.textContent = label;
+              b.setAttribute("aria-label", label + ": " + (r.id ? r.id + " " : "") + (r.title || ""));
+              b.addEventListener("click", () => fn(idx));
+              acts.appendChild(b);
+            };
+            act("Not a duplicate", splitOff);
+            if (pos > 0) act("Keep this one", keepInstead);
+            div.appendChild(acts);   // outside .rec, whose dropped state strikes its text through
+          }
         });
         container.appendChild(div);
       }

@@ -46,3 +46,29 @@ test('extract: 0.9 typed as the level is 90%, and AI results keep the printed le
   await ai(95);
   expect(await se()).toBeCloseTo(0.0465114558819, 10);
 });
+
+test('extract: a level that is not one is not sent as 95%; the labels follow the level', async ({ page }) => {
+  await page.goto(BASE + '/extract/');
+  await page.evaluate((r) => window.__almExtract.setRecords(r), REC);
+  await page.locator('tr.row-click').first().click();
+  const level = page.locator('[data-m="level"]'), bus = () => page.evaluate(() => window.__almExtract.busStudies().map((s) => s.label));
+  const labels = () => page.locator('.lbl[data-side]').allTextContents();
+  for (const bad of ['', 'abc', '0', '-90', '0,9', '90,5', '100', '9']) {
+    await level.fill(bad);
+    expect(await bus(), bad).toEqual(['Usual trial']); expect(await labels(), bad).toEqual(['CI low', 'CI high']);
+    await expect(page.locator('tr.row-click').first()).toContainText('not sent');
+  }
+  await level.fill('99'); expect(await labels()).toEqual(['99% CI low', '99% CI high']); expect((await bus()).length).toBe(2);
+  await level.fill('90 %'); expect((await page.evaluate(() => window.__almExtract.busStudies()))[0].se).toBeCloseTo(0.0554218180288, 10);
+});
+test('extract: an AI result takes the level printed with the same measure only; a bad reported level is not sent', async ({ page }) => {
+  await page.goto(BASE + '/extract/');
+  await page.evaluate(() => window.__almExtract.setRecords([{ id: 'a', title: 'T', abstract: 'The odds ratio was 0.93 (90% CI, 0.85 to 1.02). The risk ratio was 0.93 (99% CI, 0.85 to 1.02).' }]));
+  const se = (measure, extra = {}) => page.evaluate(([m, x]) => { window.__almExtract.applyAiResults([{ id: 'a', primaryEffect: { measure: m, point: 0.93, lo: 0.85, hi: 1.02, quote: '', ...x } }]); const s = window.__almExtract.busStudies(); return s.length ? s[0].se : null; }, [measure, extra]);
+  const w = Math.log(1.02 / 0.85) / 2;                               // qnorm(.95), qnorm(.995), qnorm(.975)
+  expect(await se('OR')).toBeCloseTo(w / 1.6448536269514722, 10);
+  expect(await se('RR')).toBeCloseTo(w / 2.5758293035489004, 10);
+  expect(await se('HR')).toBeCloseTo(w / 1.959963984540054, 10);     // not printed for this measure: 95%
+  expect(await se('RR', { level: 0.9 })).toBeCloseTo(w / 1.6448536269514722, 10);
+  expect(await se('RR', { level: 'abc' })).toBe(null);
+});

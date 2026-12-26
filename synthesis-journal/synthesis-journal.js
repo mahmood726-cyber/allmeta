@@ -11,6 +11,8 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   var RATIO_MEASURES = { OR: 1, RR: 1, HR: 1, IRR: 1, ROM: 1, PETO_OR: 1 };
+  // Measures whose no-effect value is 0 and which are never back-transformed with exp().
+  var DIFFERENCE_MEASURES = { MD: 1, SMD: 1, RD: 1, IRD: 1 };
   function fnum(x, d) { d = d == null ? 2 : d; return (typeof x === "number" && isFinite(x)) ? x.toFixed(d) : "—"; }
 
   // ---- A clearly-labelled DEMO synthesis (only used when no bus data is present) ----
@@ -46,7 +48,22 @@
     var studyMeasure = tagList.length === 1 ? tagList[0] : null;
     var notes = [];
     if (tagList.length > 1) {
-      notes.push("The studies carry different effect measures (" + tagList.join(", ") + "); pooling different measures is not valid (Cochrane Handbook 10.2). The numbers below are shown as read; check the extraction.");
+      notes.push("The studies carry different effect measures (" + tagList.join(", ") + "); pooling different measures is not valid (Cochrane Handbook 10.2). Do not use a summary across them, including any computed below; check the extraction.");
+    }
+    // The pooled result and the study list are separate stores. A ratio cannot summarise mean or risk differences, nor a
+    // difference summarise ratios: exponentiating the studies, or testing the pooled value against the other null, would
+    // print numbers that belong to neither analysis. Leave such a pooled result out and say so.
+    if (pl && tagList.length) {
+      var plRatio = pl.scale === "ratio" || !!RATIO_MEASURES[pl.measure];
+      var plDiff = !plRatio && !!DIFFERENCE_MEASURES[pl.measure];
+      var allDiff = tagList.every(function (t) { return DIFFERENCE_MEASURES[t]; });
+      var allRatio = tagList.every(function (t) { return RATIO_MEASURES[t]; });
+      if ((plRatio && allDiff) || (plDiff && allRatio)) {
+        notes.push("The saved pooled result (" + (pl.measure || "ratio scale, measure not named") + " " + fnum(pl.pointEstimate) + ", 95% CI " + fnum(pl.ciLo) + " to " + fnum(pl.ciHi) +
+          ") is " + (plRatio ? "a ratio" : "a difference") + ", but the studies are tagged " + tagList.join(", ") +
+          ". It cannot come from these studies, so it is left out; the summary below is computed here from the studies. Send the matching pooled result from the review.");
+        pl = null;
+      }
     }
     var untagged = studies.filter(function (s) { return !(typeof s.measure === "string" && s.measure); }).length;
     if (studyMeasure && untagged) {

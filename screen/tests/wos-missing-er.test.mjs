@@ -22,3 +22,11 @@ test('control: a well-formed file reads the same, and a file cut off inside its 
   assert.deepEqual([...ok.map(r => r.title + ' ' + r.year)], ['A trial 2020', 'B trial 2021']);
   assert.throws(() => ctx.detectAndParse('FN Clarivate Analytics Web of Science\nVR 1.0\nPT J\nTI A trial\nPY 2020\nER\nPT J\nTI B trial\nPY 2021\n', 'savedrecs.txt'), /line 7/);
 });
+
+test('author keywords that wrap onto a second line stay whole; only ";" separates them', () => {
+  const one = de => [...ctx.detectAndParse('FN Clarivate Analytics Web of Science\nVR 1.0\nPT J\nAU Smith, J\n   Doe, A\nTI A trial\n' + de + '\nPY 2020\nER\nEF\n', 'savedrecs.txt')][0];
+  assert.deepEqual([...one('DE SGLT2; heart\n   failure').keywords], ['SGLT2', 'heart failure']);
+  assert.deepEqual([...one('DE SGLT2; heart failure;\n   cohort').keywords], ['SGLT2', 'heart failure', 'cohort']);
+  assert.deepEqual([...one('DE SGLT2').authors], ['Smith, J', 'Doe, A']);   // authors: one per line, as before
+  assert.deepEqual([...one('SO Lancet').keywords], []);
+});
