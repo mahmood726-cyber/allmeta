@@ -908,7 +908,10 @@
       // Another tab saved: take its version, so the next save here does not undo its work.
       window.addEventListener("storage", function (event) {
         if (event.key !== STORAGE_KEY) return;
-        const saved = loadState();   // tasks and log only: each tab runs its own clock
+        const saved = loadState();   // tasks, log and block lengths: each tab runs its own clock
+        const untouched = !state.running && state.remaining === state.durations[state.mode] * 60;
+        state.durations = saved.durations;
+        if (untouched) state.remaining = state.durations[state.mode] * 60;
         state.tasks = saved.tasks;
         state.log = saved.log;
         state.sessionsCompleted = saved.sessionsCompleted;

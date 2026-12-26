@@ -62,3 +62,14 @@ test('evidence-board: an edit saved after another tab added a note keeps both', 
   const got = await a.locator('#notes h3').allTextContents();
   expect(got.slice(0, 2)).toEqual(['Second', 'First, edited']);
 });
+
+test('focus-studio: a block length set in one tab is not undone by a task added in another', async ({ context }) => {
+  const a = await context.newPage(), b = await context.newPage();
+  await a.goto(`${BASE}/focus-studio/`); await b.goto(`${BASE}/focus-studio/`);
+  await a.fill('#focusDuration', '40');
+  await a.locator('#focusDuration').blur();
+  await expect(b.locator('#focusDuration')).toHaveValue('40');
+  await PAGES[2].add(b, 'From tab B');
+  await a.reload();
+  await expect(a.locator('#focusDuration')).toHaveValue('40');
+});
