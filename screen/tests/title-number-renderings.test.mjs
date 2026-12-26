@@ -91,4 +91,9 @@ for (const filler of [false, true]) {
     assert.equal(dups(sub(t, '1 / 4'), sub(t, '0.5'), filler), '- -');
     assert.equal(dups(sub(t, '5 / 160'), sub(t, '10 / 320'), filler), '- -');
   });
+  test('"6 -12 months" may be the range 6 to 12' + path, () => {
+    const t = 'Weight regain at %s months after stopping semaglutide in adults with obesity: a cohort study';
+    assert.equal(dups(sub(t, '6 -12'), sub(t, '6-12'), filler), '- a');
+    assert.equal(dups(sub(t, '6 -12'), sub(t, '6-24'), filler), '- -');
+  });
 }
