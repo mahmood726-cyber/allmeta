@@ -1617,7 +1617,7 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
             document.getElementById('fabrication-data-input').value = '';
             await ui.runFabricationDetection();
             expect(mockApp.showToast).toHaveBeenCalledWith(
-                expect.stringContaining('Enter fabrication-test data'), 'warning'
+                expect.stringContaining('Enter study,n,mean,sd rows'), 'warning'
             );
         });
 
