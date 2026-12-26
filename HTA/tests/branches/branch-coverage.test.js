@@ -2173,7 +2173,8 @@ describe('frontierMeta.js branches', () => {
         const data = [];
         for (let s = 0; s < 3; s++) {
             for (let i = 0; i < 10; i++) {
-                data.push({ study: `S${s}`, treatment: i < 5 ? 1 : 0, outcome: Math.random() > 0.5 ? 1 : 0 });
+                // Fixed outcomes, both values in both arms: random ones sometimes gave an arm without events and no estimate.
+                data.push({ study: `S${s}`, treatment: i < 5 ? 1 : 0, outcome: (i + s) % 3 === 0 ? 1 : 0 });
             }
         }
         const result = ipd.oneStage(data, { outcome: 'binary' });
