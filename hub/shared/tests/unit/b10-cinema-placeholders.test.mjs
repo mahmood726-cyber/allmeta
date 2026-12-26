@@ -209,3 +209,38 @@ test('the demo rows never feed a real network, even when its treatments are call
   for (const r of rows) assert.ok(!Object.values(r.rationale || {}).includes('Demo reason (invented)'), r.comparison);
   assert.deepEqual(J(p, 'ROWS.map(r => finalRating(r).label)'), ['Not fully assessed', 'Not fully assessed', 'Not fully assessed']);
 });
+
+test('a typing error in the first row is reported, not taken for a header and dropped', () => {
+  const c = C(page());
+  const r = c.parseRows('S1, a, b, -0.5O, 0.1\nS2, a, b, -0.3, 0.1\nS3, b, c, 0.2, 0.1');
+  assert.match(r.errors[0] || '', /Row 1: the estimate is not a number/);
+  assert.match(c.parseRows('S1, a, b, -0.5, 0.1x\nS2, a, b, -0.3, 0.1').errors[0] || '', /Row 1: the standard error/);
+  assert.equal(c.parseRows('study,A,B,est,se\nS1, a, b, 0.1, 0.2').errors.length, 0);
+});
+
+test('two treatments only: assessed, with no design-by-treatment test, instead of a script error', () => {
+  const p = page();
+  const res = J(p, 'assessFromData("S1,a,b,-0.5,0.1\\nS2,a,b,-0.4,0.1\\nS3,a,b,-0.6,0.12\\nS4,a,b,-0.5,0.2", { model: "random", delta: 0.2 })');
+  assert.equal(res.ok, true, String(res.errors));
+  assert.equal(res.network.designByTreatment.df, 0);
+  assert.deepEqual(J(p, 'ROWS.map(r => r.comparison)'), ['a vs b']);
+});
+
+test('assessing again keeps the final rating, the comments and the comparisons the reviewer entered', () => {
+  const p = page();
+  const T = '"S1,a,b,0.1,0.2\\nS2,b,c,0.3,0.2\\nS3,a,c,0.5,0.2\\nS4,a,b,0.2,0.2"';
+  run(p, `ROWS = [newRow("c vs a"), newRow("x vs y"), newRow("empty")]; ROWS[0].within = "some"; ROWS[0].rationale = { within: "open label" }; ROWS[1].reporting = "suspected"; ROWS[1].rationale = { reporting: "two registered trials unpublished" }`);
+  const a = J(p, `assessFromData(${T}, { model: "random", delta: 0.3 })`);
+  assert.equal(a.ok, true); assert.deepEqual(a.kept, ['x vs y']);
+  assert.deepEqual(J(p, 'ROWS.map(r => r.comparison)'), ['a vs b', 'a vs c', 'b vs c', 'x vs y']);
+  assert.equal(run(p, 'ROWS[1].within'), 'some'); assert.equal(run(p, 'ROWS[1].rationale.within'), 'open label');
+  run(p, 'ROWS[0].override = "low"; ROWS[0].overrideReason = "related concerns"; ROWS[0].rationale = { imprecision: "a comment" }');
+  assert.equal(J(p, `assessFromData(${T}, { model: "random", delta: 0.4 })`).ok, true);
+  const r = J(p, 'ROWS[0]');
+  assert.equal(r.override, 'low'); assert.equal(r.overrideReason, 'related concerns'); assert.equal(r.rationale.imprecision, 'a comment');
+  assert.equal(run(p, 'domainSource(ROWS[0], "imprecision")'), 'data');
+  // another network: the reviewed comparison stays, but nothing read from the earlier network does
+  assert.deepEqual(J(p, 'assessFromData("S1,p,q,0.1,0.2\\nS2,q,r,0.3,0.2\\nS3,p,r,0.5,0.2", { model: "random", delta: 0.3 })').kept, ['a vs b', 'a vs c', 'x vs y']);
+  const k = J(p, 'ROWS.find(r => r.comparison === "a vs b")');
+  assert.equal(k.auto, undefined); assert.equal(k.estimate, undefined); assert.equal(k.imprecision, 'unclear');
+});
