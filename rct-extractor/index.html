@@ -157,8 +157,8 @@
         <thead><tr><th>Source</th><th>Type</th><th>Estimate</th><th>95% CI</th><th>p</th><th>Conf</th><th></th></tr></thead>
         <tbody id="res-body"><tr><td colspan="7" style="color:var(--muted)">No extractions yet.</td></tr></tbody>
       </table></div>
-      <div id="send-actions" style="display:none; gap:0.5rem; margin-bottom:0.8rem">
-        <input id="study-label" type="text" placeholder="Study label, e.g. DAPA-HF 2019" aria-label="Study label for the estimate sent to the meta-analysis" style="min-width:14rem">
+      <div id="send-actions" style="display:none; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.8rem">
+        <input id="study-label" type="text" placeholder="Study label, e.g. DAPA-HF 2019" aria-label="Study label for the estimate sent to the meta-analysis" style="flex:1 1 14rem; min-width:0">
         <button type="button" id="btn-send-workbench" class="secondary">Send to MA Workbench bus</button>
         <button type="button" id="btn-send-forest" class="secondary">Send to Forest Plot</button>
         <button type="button" id="btn-export-csv" class="secondary">Export CSV</button>
@@ -656,6 +656,12 @@
       const z = window.MaStudies ? MaStudies.zForLevel(100 * lv) : null;
       return z == null ? NaN : z; // no SE rather than a wrong one
     }
+    // Limits that are reversed, equal, or do not contain the estimate cannot give that estimate's SE: such a row
+    // gets no SE (NaN) and is not sent. Reversed limits used to give a negative SE, equal limits an SE of 0.
+    function ciHoldsEstimate(e) { return e.point_estimate >= e.ci.lower && e.point_estimate <= e.ci.upper; }
+    // A row can be pooled only with a finite estimate and a positive, finite SE (a reported SE of 0 or below is not one).
+    function busRowUsable(r) { return !!r && Number.isFinite(r.te) && Number.isFinite(r.se) && r.se > 0; }
+
     function toBusRow(e, i) {
       const type = (e.effect_type || "").toUpperCase();
       const isRatio = RATIO_TYPES.has(type);
@@ -667,7 +673,7 @@
         te = Math.log(e.point_estimate);
         if (e.standard_error != null && Number.isFinite(e.standard_error)) {
           se = e.standard_error;
-        } else if (e.ci && e.ci.lower > 0 && e.ci.upper > 0) {
+        } else if (e.ci && e.ci.lower > 0 && e.ci.upper > e.ci.lower && ciHoldsEstimate(e)) {
           se = (Math.log(e.ci.upper) - Math.log(e.ci.lower)) / (2 * ciZ(e));
         } else {
           se = NaN;
@@ -676,7 +682,7 @@
         te = e.point_estimate;
         if (e.standard_error != null && Number.isFinite(e.standard_error)) {
           se = e.standard_error;
-        } else if (e.ci && Number.isFinite(e.ci.lower) && Number.isFinite(e.ci.upper)) {
+        } else if (e.ci && Number.isFinite(e.ci.lower) && Number.isFinite(e.ci.upper) && e.ci.upper > e.ci.lower && ciHoldsEstimate(e)) {
           se = (e.ci.upper - e.ci.lower) / (2 * ciZ(e));
         } else {
           se = NaN;
@@ -742,7 +748,7 @@
     // no Toast). This is the contract feeding MA Workbench / Forest Plot.
     window.__almRctBus = function (extractions) {
       const all = (extractions || []).map(toBusRow);
-      const rows = all.filter(r => r && Number.isFinite(r.te) && Number.isFinite(r.se));
+      const rows = all.filter(busRowUsable);
       let mixedOk = true;
       if (rows.length) {
         const fam = new Set(rows.map(r => r.scale_family));
@@ -760,7 +766,7 @@
     // estimate picked in the table is sent, under one study label. Sending again (or with the
     // other button) replaces that study on the bus instead of adding a copy.
     // A zero or negative SE cannot be weighted (the bus drops it), so such a row is not offered.
-    function sendable(r) { return !!(r && Number.isFinite(r.te) && Number.isFinite(r.se) && r.se > 0); }
+    function sendable(r) { return busRowUsable(r); }
     function firstPoolable(ext) {
       for (let i = 0; i < (ext || []).length; i++) {
         if (sendable(toBusRow(ext[i], i))) return i;
