@@ -4124,8 +4124,10 @@ citation:'Dias et al., Stat Med 2013; Lu & Ades, Stat Med 2004'};
 // ── Feature 5: Evidence Flow Visualization ──
 const EvidenceFlow={
 analyze(contributionMatrix,results){
-if(!contributionMatrix||!contributionMatrix.applicable||!contributionMatrix.matrix)return{applicable:false,message:'Contribution matrix not available. Run main analysis first.'};
-const{matrix,rowLabels,colLabels}=contributionMatrix;
+if(!contributionMatrix?.applicable||!Array.isArray(contributionMatrix.contributions))return{applicable:false,message:'Contribution matrix not available. Run main analysis first.'};
+// ContributionMatrix.calculate gives one row per direct comparison, in per cent of each network estimate
+const rowLabels=contributionMatrix.contributions.map(c=>c.edge),colLabels=contributionMatrix.contrastLabels;
+const matrix=contributionMatrix.contributions.map(c=>c.values.map(v=>v/100));
 if(!matrix||!rowLabels||!colLabels||matrix.length===0)return{applicable:false,message:'Empty contribution matrix'};
 const nRows=rowLabels.length;
 const nCols=colLabels.length;
@@ -4149,36 +4151,24 @@ flows.push({source:rowLabels[r],target:colLabels[c],contribution:val});
 }
 }
 }
-// Find least-supported estimates (those with <50% total direct evidence)
+// Least-supported estimates: less than half of the contributions come from trials of that very comparison
 const leastSupported=[];
 for(let c=0;c<nCols;c++){
-let totalDirect=0;
+const own=colLabels[c].split(' vs ').sort().join(' vs ');
+let ownContrib=0,maxContrib=0,maxSource='';
 for(let r=0;r<nRows;r++){
-if(rowLabels[r]===colLabels[c]){
-totalDirect+=matrix[r][c]||0;
+const val=matrix[r][c]||0;
+if(rowLabels[r].split(' vs ').sort().join(' vs ')===own)ownContrib+=val;
+if(val>maxContrib){maxContrib=val;maxSource=rowLabels[r];}
 }
-}
-// Actually sum all contributions for this estimate
-let totalContrib=0;
-for(let r=0;r<nRows;r++){
-totalContrib+=matrix[r][c]||0;
-}
-// Check if any single direct comparison dominates
-let maxContrib=0;
-let maxSource='';
-for(let r=0;r<nRows;r++){
-if((matrix[r][c]||0)>maxContrib){maxContrib=matrix[r][c]||0;maxSource=rowLabels[r];}
-}
-if(maxContrib<0.5){
-leastSupported.push({estimate:colLabels[c],topSource:maxSource,topContribution:maxContrib,totalContrib:totalContrib});
-}
+if(ownContrib<0.5)leastSupported.push({estimate:colLabels[c],topSource:maxSource,topContribution:maxContrib,directContribution:ownContrib});
 }
 // Sort info fraction descending
 const sortedFraction=Object.entries(infoFraction).sort((a,b)=>b[1]-a[1]);
 const mostInfluential=sortedFraction.length>0?{comparison:sortedFraction[0][0],fraction:sortedFraction[0][1]}:null;
 return{applicable:true,flows:flows,infoFraction:infoFraction,sortedFraction:sortedFraction,
 mostInfluential:mostInfluential,leastSupported:leastSupported,
-interpretation:leastSupported.length===0?'All network estimates are well-supported by direct evidence.':`${leastSupported.length} estimate(s) rely heavily on indirect evidence. Consider collecting direct evidence for these comparisons.`,
+interpretation:leastSupported.length===0?'For every estimate against the reference, at least half of the contributions come from trials of that comparison.':`${leastSupported.length} estimate(s) get less than half of their contributions from trials of that comparison.`,
 citation:'Papakonstantinou et al., Research Synthesis Methods 2018; Krahn et al., BMC Med Res Methodol 2013'};
 }};
 
@@ -6503,11 +6493,18 @@ const CompletePipeline={
 };
 
 const IndirectProportionPlot={
-analyze(results,contributionMatrix){
+// Share of the network estimate that is direct: variance of the network estimate over the variance of the pooled
+// direct trials at the same tau2 (netmeta's prop.direct; exact for two-arm trials).
+directShare(results,t,ref,vcov){
+const k=results.matrices.treatments.indexOf(t)-1;
+const w=results.processed.filter(p=>(p.treatment1===t&&p.treatment2===ref)||(p.treatment2===t&&p.treatment1===ref)).reduce((sum,p)=>sum+1/(p.vi+(results.tau2||0)),0);
+return Math.min(1,vcov[k][k]*w);
+},
+analyze(results){
 if(!results)return{applicable:false,message:'Run analysis first'};
 const treatments=results.treatments;
 const ref=results.reference;
-const pairwise=typeof buildPairwiseFromResults==='function'?buildPairwiseFromResults(results):[];
+const vcov=FrequentistNMA.fitGLS(results.matrices,results.tau2).vcov;
 const comparisons=[];
 treatments.forEach(t=>{
 if(t===ref)return;
@@ -6515,21 +6512,11 @@ const directStudies=AppState.studies.filter(s=>
 (s.treatment1===t&&s.treatment2===ref)||(s.treatment2===t&&s.treatment1===ref)
 );
 const nDirect=directStudies.length;
-const nTotal=AppState.studies.length;
-let directPct=null;
-if(contributionMatrix?.applicable&&contributionMatrix.matrix){
-const colIdx=contributionMatrix.colLabels?.findIndex(c=>c.includes(t)&&c.includes(ref));
-if(colIdx>=0){
-const rowIdx=contributionMatrix.rowLabels?.findIndex(r=>r.includes(t)&&r.includes(ref));
-directPct=rowIdx>=0?(contributionMatrix.matrix[rowIdx]?.[colIdx]??0):0;
-}
-}
-if(directPct===null)directPct=nDirect>0?Math.min(100,nDirect/Math.max(1,nTotal)*100*treatments.length):0;
-const indirectPct=100-directPct;
+const directPct=100*this.directShare(results,t,ref,vcov);
 comparisons.push({
 treatment:t,
 directPct:Math.round(directPct),
-indirectPct:Math.round(indirectPct),
+indirectPct:100-Math.round(directPct),
 nDirectStudies:nDirect,
 category:directPct>=80?'Mostly direct':directPct>=40?'Mixed':'Mostly indirect'
 });
@@ -12561,10 +12548,10 @@ html=`<h4 class="font-semibold mb-2">Evidence Flow Visualization</h4>
 <div class="grid grid-cols-2" style="gap:var(--space-4);">
 <div><h5 class="font-semibold mb-2">Information Fraction by Comparison</h5>
 <div id="evidenceFlowPlot" style="height:350px;"></div></div>
-<div><h5 class="font-semibold mb-2">Least-Supported Estimates</h5>
+<div><h5 class="font-semibold mb-2">Estimates With Under Half Direct Contribution</h5>
 ${result.leastSupported.length>0?`<table class="data-table"><thead><tr><th>Network Estimate</th><th>Top Source</th><th>Top Contribution</th></tr></thead><tbody>
 ${result.leastSupported.map(ls=>`<tr><td>${Security.escapeHtml(ls.estimate)}</td><td>${Security.escapeHtml(ls.topSource)}</td><td class="font-mono">${(ls.topContribution*100).toFixed(1)}%</td></tr>`).join('')}
-</tbody></table>`:'<p class="text-secondary">All estimates well-supported by direct evidence.</p>'}
+</tbody></table>`:'<p class="text-secondary">None.</p>'}
 ${result.mostInfluential?`<div class="alert alert--info mt-4"><div class="alert__text">Most influential comparison: <strong>${Security.escapeHtml(result.mostInfluential.comparison)}</strong> (avg contribution: ${(result.mostInfluential.fraction*100).toFixed(1)}%)</div></div>`:''}
 </div></div>
 <p class="text-xs text-secondary mt-2">Ref: ${Security.escapeHtml(result.citation)}</p>`;
@@ -12975,7 +12962,7 @@ html+='<p class="text-xs text-secondary mt-2">Ref: '+Security.escapeHtml(result.
 recordAudit('sub_network',{nComponents:result.nComponents});
 break}
 case 'indirectprop':{
-result=IndirectProportionPlot.analyze(AppState.results,AppState.contributionMatrix);
+result=IndirectProportionPlot.analyze(AppState.results);
 if(!result||!result.applicable){html='<h4 class="font-semibold mb-2">Direct/Indirect Evidence Split</h4><p class="text-secondary">'+(result?.message??'Run analysis first.')+'</p>';break}
 html='<h4 class="font-semibold mb-2">Direct vs Indirect Evidence Proportion (PRISMA-NMA)</h4>';
 html+='<div class="alert alert--info mb-3"><span class="alert__icon">i</span><div class="alert__text">'+Security.escapeHtml(result.interpretation)+'</div></div>';
