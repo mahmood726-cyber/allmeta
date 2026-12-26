@@ -63,11 +63,12 @@ const FUNCS = [
   "dec",
   "clean", "splitAuthors", "freshId", "normalizeImported",
   "mlUnigrams", "mlTokenize", "mlText", "mlBuildVocab", "mlVector",
+  "mlSvmCounts", "mlSvmVocab", "mlSvmVocabBuild", "mlSvmVector", "mlLsaBasis", "mlLsaVector", "mlSvmSolve", "mlSvmFit", "mlScoreAll",
   "sigmoid", "mlSampleWeights", "mlFit", "mlPredict",
   "_lgamma", "_logChoose", "_phyper", "mlBuscarP",
   "mulberry32", "simulateActiveLearning",
 ];
-const VARS = ["_autoId", "ML_STOP", "ML_TF", "ML_MODEL_MODE", "ML_NB_ALPHA", "ML_BALANCE_RATIO", "ML_NGRAM_MAX", "ML_DF_MAX_FRAC"];
+const VARS = ["_autoId", "ML_STOP", "ML_TF", "ML_MODEL_MODE", "ML_NB_ALPHA", "ML_BALANCE_RATIO", "ML_NGRAM_MAX", "ML_DF_MAX_FRAC", "ML_SVM", "ML_SVM_LAST"];
 
 let assembled = "'use strict';\n";
 for (const v of VARS) assembled += extractVarStmt(SRC, v) + "\n";
