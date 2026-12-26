@@ -5,8 +5,11 @@
       if (!studies.length) return {width:0,height:0,markup:""};
       var maxDoms = 0; studies.forEach(function (s) { maxDoms = Math.max(maxDoms, s.domains.length); });
       var nCols = maxDoms + 1;
-      var padL = 150, padT = 34, cellW = 44, cellH = 30, r = 11;
-      var W = Math.max(690, padL + nCols * cellW + 20);
+      var name = function (st, i) { return (st.label || "Study " + (i + 1)) + " (" + st.framework + ")"; };
+      // The whole label is drawn (a cut one made two trials of one programme look the same) and the margin fits the longest.
+      var longest = Math.max.apply(null, studies.map(function (st, i) { return name(st, i).length; }));
+      var padL = Math.max(150, Math.ceil(longest * 6.4) + 14), padT = 34, cellW = 44, cellH = 30, r = 11;
+      var W = Math.max(540 + padL, padL + nCols * cellW + 20);
       var H = padT + studies.length * cellH + 60;
       var description = studies.map(function (st) {
         return st.label + " (" + st.framework + "): " + st.domains.map(function (d) {
@@ -23,7 +26,7 @@
       // rows
       studies.forEach(function (st, ri) {
         var y = padT + ri * cellH + cellH / 2;
-        parts.push("<text x='" + (padL - 10) + "' y='" + (y + 4) + "' text-anchor='end' font-size='11' fill='currentColor'>" + esc((st.label || "Study " + (ri + 1)).slice(0, 22)) + " (" + esc(st.framework) + ")" + "</text>");
+        parts.push("<text x='" + (padL - 10) + "' y='" + (y + 4) + "' text-anchor='end' font-size='11' fill='currentColor'>" + esc(name(st, ri)) + "</text>");
         st.domains.forEach(function (d, ci) {
           var v = domVerdict(st, d.id);
           var marker = st.confirmed && st.confirmed[d.id] ? "" : "?";
