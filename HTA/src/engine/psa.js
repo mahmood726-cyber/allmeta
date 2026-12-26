@@ -167,10 +167,17 @@ class PSAEngine {
         // Cache project parameters for the loop
         const projectParams = project.parameters || {};
 
+        // The draws of every varied parameter, which the EVPPI regression needs
+        const parameterSamples = {};
+        for (const [paramId, param] of Object.entries(projectParams)) {
+            if (param.distribution) parameterSamples[paramId] = new Array(iterations);
+        }
+
         // Run iterations
         for (let i = 0; i < iterations; i++) {
             // Sample parameters
             const sampledParams = this.sampleParameters(projectParams);
+            for (const paramId of Object.keys(parameterSamples)) parameterSamples[paramId][i] = sampledParams[paramId];
 
             // Merge with overrides (reuse objects to reduce allocation)
             const intOverrides = Object.assign({}, sampledParams, interventionOverrides);
@@ -269,6 +276,8 @@ class PSAEngine {
             convergence: convergence,
             computation_time_ms: computationTime
         };
+        // Not enumerable: the exported psa.json keeps its size and shape
+        Object.defineProperty(results, 'parameterSamples', { value: parameterSamples, enumerable: false });
 
         if (this.progressCallback) {
             try {
