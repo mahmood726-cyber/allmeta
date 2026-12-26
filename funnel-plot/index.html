@@ -77,6 +77,7 @@
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/trimfill.js"></script>
+  <script src="../shared/trimfill-notes.js"></script>
   <script src="../shared/doi-lfk.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
@@ -475,6 +476,17 @@
       }
       if (lfk) parts.push(statCard("LFK index", fmt(lfk.lfk, 2) + " (" + lfk.interpretation + ")"));
       statsWrap.innerHTML = "<div class=\"stats\">" + parts.join("") + "</div>";
+      // Tied effects with different SEs: the trim-and-fill result can depend on the order of those rows (as in
+      // metafor and meta). The numbers are kept; a note gives the range found.
+      const N = window.AlmTrimFillNotes;
+      const oc = tf && N ? N.orderCheck(studies.map(s => s.est), studies.map(s => s.v), (y, v) => {
+        const r = window.AlmTrimFill.trimAndFill(y, v, { method: "FE" }); return { k0: r.k0, est: r.mu }; }) : null;
+      if (oc) {
+        const note = document.createElement("p");
+        note.id = "tf-order-note"; note.className = "hint"; note.setAttribute("role", "note");
+        note.textContent = "Trim-and-fill. " + N.orderText(oc);
+        statsWrap.appendChild(note);
+      }
     }
     // Doi plot: |Z-score| (y, inverted so the apex is at top) vs effect size (x).
     function buildDoiSvg(lfk) {

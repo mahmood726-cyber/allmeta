@@ -68,6 +68,7 @@
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/selmodel.js"></script>
+  <script src="../shared/trimfill-notes.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
@@ -138,6 +139,7 @@
         <tbody id="body"></tbody>
       </table>
       <p id="tf-pi" class="hint" aria-live="polite"></p>
+      <p id="tf-order-note" class="hint" role="note" hidden></p>
       <h2 style="margin-top:0.5rem">Funnel + regression overlay</h2>
       <svg id="funnel" viewBox="0 0 600 300" role="img" aria-label="Funnel plot with regression lines"></svg>
 
@@ -856,6 +858,16 @@
         return { te: t, se: Math.sqrt(augV[i]) }; }));
       return { k0: k0, est: fin.est, se: fin.se, tau2: fin.tau2, k: k };
     }
+    // Tied effects with different SEs: the trim-and-fill row can depend on the order of those rows (as in metafor).
+    // trimFill() and its return object are untouched; this only reruns it on the same rows in other orders.
+    function tfOrderNote(rows) {
+      var box = document.getElementById('tf-order-note'), N = window.AlmTrimFillNotes, c = null;
+      if (!box) return;
+      // The SEs are passed as entered (the check only compares them), so each rerun sees the same numbers as the row.
+      if (rows && N) c = N.orderCheck(rows.map(function (r) { return r.te; }), rows.map(function (r) { return r.se; }), function (y, se) {
+        var t = trimFill(y.map(function (te, i) { return { te: te, se: se[i] }; })); return { k0: t.k0, est: t.est }; });
+      box.hidden = !c; box.textContent = c ? 'Trim-and-fill row. ' + N.orderText(c) : '';
+    }
     // 95% prediction interval of the (augmented) REML trim-and-fill fit: est +/- t_{n-1} sqrt(tau2 + SE^2),
     // n = k + k0 studies in that fit (observed + imputed, as predict() on metafor's trimfill object counts them);
     // Cochrane Handbook v6.5. Kept separate from trimFill(), whose return object is the frozen paper contract
@@ -1022,6 +1034,7 @@
     function run() {
       _lastResults = null;
       document.getElementById('tf-pi').textContent = '';
+      tfOrderNote(null);
       try { runAnalysis(); }
       catch (error) {
         var body = document.getElementById('body'), tr = document.createElement('tr'), td = document.createElement('td');
@@ -1092,6 +1105,7 @@
       // Trim-and-fill summary row
       body.innerHTML += '<tr><td><code>Trim-and-fill</code></td><td>k0=' + tf.k0 + '</td><td>&#8212;</td><td>adjusted est=' + fmt(tf.est, 3) + '</td><td><span class="chip ' + (tf.k0 > 0 ? 'bad' : 'ok') + '">' + (tf.k0 > 0 ? 'imputed ' + tf.k0 + ' studies' : 'symmetric') + smallK(rows.length) + '</span></td></tr>';
       // Trim-and-fill 95% prediction interval, beside the table (metafor's trimfill print and meta's trimfill give no PI).
+      tfOrderNote(rows);
       var tfPi = trimFillPi(tf, rows.length);
       document.getElementById('tf-pi').textContent = tfPi.piLo != null
         ? 'Trim-and-fill adjusted 95% prediction interval: [' + fmt(tfPi.piLo, 3) + ', ' + fmt(tfPi.piHi, 3) + '] (t, ' + (tfPi.kFit - 1) + ' df; ' + tf.k0 + ' imputed studies included).'

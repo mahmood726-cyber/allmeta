@@ -194,6 +194,7 @@
       <button id="plus-run" type="button">Calculate sensitivity comparisons</button>
       <p id="plus-status" role="status" aria-live="polite">Run comparisons using the current input. Independent validation is separate below.</p>
       <table aria-label="Bias-adjusted comparison estimates"><thead><tr><th>Method</th><th>Estimate</th><th>SE</th><th>95% CI lower</th><th>95% CI upper</th></tr></thead><tbody id="plus-body"></tbody></table>
+      <p id="plus-trimfill-note" class="hint" role="note" hidden></p>
       <svg id="plus-forest" viewBox="0 0 700 280" role="img" aria-label="Comparison forest plot; numerical values in the preceding table"></svg>
       <h3>Combined funnel</h3>
       <fieldset><legend>Visible layers</legend>
@@ -1056,6 +1057,7 @@
 <script src="../shared/ma-core.js"></script>
 <script src="limit-adjust.js"></script>
 <script src="../shared/trimfill.js"></script>
+<script src="../shared/trimfill-notes.js"></script>
 <script src="../shared/selmodel.js"></script>
 <script src="plus-opt.js"></script>
 <script src="loo-limit.js"></script>
