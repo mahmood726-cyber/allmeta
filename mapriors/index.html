@@ -29,7 +29,7 @@ body.dark {
 *,*::before,*::after { box-sizing: border-box; margin:0; padding:0; }
 body { font-family: var(--font); background: var(--bg); color: var(--text); line-height:1.6; }
 .container { max-width:1200px; margin:0 auto; padding:20px; }
-header {
+header { flex-wrap:wrap; gap:8px;
   background: var(--bg-card); border-bottom:1px solid var(--border);
   padding:14px 24px; display:flex; align-items:center; justify-content:space-between;
   box-shadow: var(--shadow); position:sticky; top:0; z-index:100;
@@ -37,7 +37,8 @@ header {
 header h1 { font-size:1.3rem; color: var(--text-heading); }
 header h1 .brand { color: var(--accent); font-weight:800; }
 header h1 .sub { font-weight:400; font-size:0.82rem; color: var(--text-muted); margin-left:8px; }
-.hdr-btns { display:flex; gap:10px; }
+.hdr-btns { display:flex; gap:10px; flex-wrap:wrap; min-width:0; max-width:100%; }
+@media(max-width:700px) { header, #mainContent { overflow-x:clip; max-width:100vw; } }
 button {
   font-family: var(--font); font-size:0.82rem; padding:7px 14px;
   border:1px solid var(--border); border-radius: var(--radius);
@@ -169,6 +170,7 @@ table.dt input[aria-invalid="true"] { outline: 2px solid var(--danger); outline-
 }
 .example-dropdown-content button:last-child { border-bottom:none; }
 .example-dropdown-content button:hover { background: var(--accent-light); color: var(--accent); }
+@media(max-width:700px) { .example-dropdown { position:static; } .example-dropdown-content { left:8px; right:8px; min-width:0; max-width:calc(100vw - 16px); } }
 /* Phase 3: Commensurate prior indicator */
 .comm-formula {
   font-family: var(--mono); font-size:0.88rem; background: var(--bg-input);
