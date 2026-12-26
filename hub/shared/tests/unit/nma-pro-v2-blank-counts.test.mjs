@@ -60,3 +60,11 @@ test('the feasibility check does not call a blank count, or data without counts,
   assert.equal(G.checkRareEvents([{ name: 'D', treatment1: 'A', treatment2: 'B', yi: 0.2, se: 0.1 }]).hasRare, false);
   assert.equal(G.checkRareEvents([countsRow('Z', 'A', 0, 50, 'B', 4, 50), countsRow('Y', 'A', '0', 50, 'B', 4, 50)]).zeroCount, 2);
 });
+
+test('the zero-cell options do not refuse a multi-arm trial for a blank count, in either arm of a row', () => {
+  const rows = c => [countsRow('M', 'A', 20, 100, 'B', 30, 110), countsRow('M', 'A', 20, 100, 'C', c, 90), countsRow('M', 'C', c, 90, 'B', 30, 110)];
+  for (const option of ['tacc', 'reciprocal', 'sweeting']) {
+    for (const blank of ['', ' ', null, undefined]) assert.deepEqual([...F.zeroCellOptionProblems(rows(blank), 'OR', option)], [], `${option}, ${JSON.stringify(blank)}`);
+    assert.deepEqual([...F.zeroCellOptionProblems(rows(0), 'OR', option)], ['M']);
+  }
+});
