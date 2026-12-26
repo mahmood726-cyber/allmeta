@@ -87,7 +87,8 @@
             <th>Coherence</th>
             <th>Adequacy</th>
             <th>Relevance</th>
-            <th>Confidence</th>
+            <th>Confidence (derived)</th>
+            <th>Reviewer override (reason required)</th>
             <th></th>
           </tr>
         </thead>
@@ -99,13 +100,25 @@
         <button type="button" id="btn-demo" class="secondary">Load demo</button>
       </div>
     </section>
+    <section class="panel" id="save-panel">
+      <h2>Save, export and restore</h2>
+      <p style="margin:0 0 0.6rem;font-size:0.85rem;color:var(--muted)">Assessments stay on this device: "Save in browser" uses this browser's local storage and the JSON file is written to your downloads. Nothing is uploaded.</p>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center">
+        <button type="button" id="btn-save" class="secondary">Save in browser</button>
+        <button type="button" id="btn-load" class="secondary">Restore from browser</button>
+        <button type="button" id="btn-export" class="primary">Export JSON</button>
+        <label class="secondary" style="cursor:pointer;padding:0.35rem 0.85rem;border:1px solid var(--accent);border-radius:6px;color:var(--accent);font-weight:600;font-size:0.82rem">Import JSON
+          <input type="file" id="file-import" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0" aria-label="Import a CERQual assessment JSON file"></label>
+      </div>
+      <div id="io-status" role="status" aria-live="polite" style="margin-top:0.6rem;font-size:0.85rem"></div>
+    </section>
     <section class="panel">
       <h2>Summary heatmap</h2>
       <svg id="heat" viewBox="0 0 600 300" role="img" aria-label="Heatmap of CERQual concern ratings"></svg>
     </section>
   </main>
   <footer>
-    Default rating uses <strong>worst-component anchoring</strong> — no numeric thresholds. Component levels are those of Lewin 2018: No or very minor / Minor / Moderate / Serious concerns. All "No or very minor" or "Minor" → High; Moderate in any component → Moderate; Serious in any → Low (or Very low if serious in ≥2 components). This is a starting point, not the CERQual judgement: Lewin 2018 rates overall confidence by judgement, and minor concerns in several components can lower it (paper 2, Table 4, example B1: minor concerns in all four components &rarr; Moderate, where this default gives High). The page has no override; record the final judgement and its reasons in the review. <strong>Behaviourally verified:</strong> the worst-component anchoring (incl. the ≥2-serious → Very low rule and missing-component defaults) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/cerqual-behavior.spec.mjs</code>).
+    Default rating uses <strong>worst-component anchoring</strong> — no numeric thresholds. Component levels are those of Lewin 2018: No or very minor / Minor / Moderate / Serious concerns. All "No or very minor" or "Minor" → High; Moderate in any component → Moderate; Serious in any → Low (or Very low if serious in ≥2 components). This is a starting point, not the CERQual judgement: Lewin 2018 rates overall confidence by judgement, and minor concerns in several components can lower it (paper 2, Table 4, example B1: minor concerns in all four components &rarr; Moderate, where this default gives High). The page shows this derived value and also lets the reviewer record an override (a level plus a required reason) beside it; the derived value is never replaced, and the override and its reason are written to the JSON export. <strong>Behaviourally verified:</strong> the worst-component anchoring (incl. the ≥2-serious → Very low rule and missing-component defaults) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/cerqual-behavior.spec.mjs</code>).
   </footer>
   <script>
     const LEVELS = [
@@ -155,6 +168,18 @@
       return ["modc", "Moderate"];
     }
 
+    const OV_LEVELS = [["", "No override (use derived)"], ["high", "High"], ["modc", "Moderate"], ["low", "Low"], ["vlow", "Very low"]];
+    const COMP_LEVELS = ["none", "minor", "mod", "ser"];
+    function ovCell(r, i) {
+      const o = r.override || { level: "", reason: "" };
+      const missing = o.level && !String(o.reason || "").trim();
+      return `<select data-i="${i}" data-ov="level" aria-label="Reviewer override of overall confidence for finding ${i + 1}">
+          ${OV_LEVELS.map(l => `<option value="${l[0]}"${o.level === l[0] ? " selected" : ""}>${l[1]}</option>`).join("")}
+        </select>
+        <input type="text" data-i="${i}" data-ov="reason" value="${esc(o.reason || "")}" placeholder="Reason (required)" aria-label="Reason for override of finding ${i + 1}"${missing ? ' aria-invalid="true"' : ""}>
+        ${o.level ? `<div data-ov-note="${i}" style="font-size:0.78rem;margin-top:0.2rem">${missing ? '<strong style="color:var(--ser)">Reason required: the override is not valid until you give one.</strong>' : 'Reviewer judgement: <span class="chip ' + o.level + '">' + esc(OV_LEVELS.find(l => l[0] === o.level)[1]) + '</span>'}</div>` : ""}`;
+    }
+
     function render() {
       const tb = document.getElementById("body");
       tb.innerHTML = "";
@@ -166,7 +191,8 @@
           ${COMPONENTS.map(c => `<td><select data-i="${i}" data-k="${c}" aria-label="${c} concern for finding ${i + 1}">
             ${LEVELS.map(l => `<option value="${l[0]}"${r[c] === l[0] ? " selected" : ""}>${l[1]}</option>`).join("")}
           </select></td>`).join("")}
-          <td><span class="chip ${cls}">${label}</span></td>
+          <td><span class="chip ${cls}" data-derived="${i}">${label}</span></td>
+          <td>${ovCell(r, i)}</td>
           <td><button class="secondary" data-del="${i}" aria-label="Remove finding ${i + 1}">×</button></td>`;
         tb.appendChild(tr);
       });
@@ -175,12 +201,27 @@
 
     document.getElementById("body").addEventListener("change", e => {
       const i = e.target.dataset.i, k = e.target.dataset.k;
+      if (e.target.dataset.ov === "level" && i !== undefined) {
+        ROWS[i].override = ROWS[i].override || { level: "", reason: "" };
+        ROWS[i].override.level = e.target.value;
+        render(); return;
+      }
       if (i === undefined || !k) return;
       ROWS[i][k] = e.target.value;
       render();
     });
     document.getElementById("body").addEventListener("input", e => {
       const i = e.target.dataset.i, k = e.target.dataset.k;
+      if (e.target.dataset.ov === "reason" && i !== undefined) {
+        ROWS[i].override = ROWS[i].override || { level: "", reason: "" };
+        ROWS[i].override.reason = e.target.value;
+        const note = document.querySelector(`[data-ov-note="${i}"]`);
+        if (note && ROWS[i].override.level) {
+          const has = ROWS[i].override.reason.trim();
+          note.innerHTML = has ? 'Reviewer judgement: <span class="chip ' + ROWS[i].override.level + '">' + esc(OV_LEVELS.find(l => l[0] === ROWS[i].override.level)[1]) + '</span>' : '<strong style="color:var(--ser)">Reason required: the override is not valid until you give one.</strong>';
+        }
+        return;
+      }
       if (i === undefined || k !== "finding") return;
       ROWS[i][k] = e.target.value;
       drawHeat();  // the heat-map row label follows the edit
@@ -231,6 +272,98 @@
       svg.innerHTML = __svgParts.join("");
 
     }
+
+    // ---- Save / export / restore (local only; nothing is sent anywhere) ----
+    const FORMAT = "allmeta-cerqual-v1", LS_KEY = "allmeta-cerqual-v1";
+    function ioStatus(msg, bad) {
+      const el = document.getElementById("io-status");
+      el.textContent = msg;
+      el.setAttribute("role", bad ? "alert" : "status");
+      el.style.color = bad ? "var(--ser)" : "var(--none)";
+    }
+    function buildExport() {
+      return {
+        format: FORMAT,
+        exported: new Date().toISOString(),
+        note: "Derived confidence is worst-component anchoring (a starting point). override, when present, is the reviewer's own judgement with the reason recorded.",
+        findings: ROWS.map(r => {
+          const f = { finding: String(r.finding || ""), method: r.method, coherence: r.coherence, adequacy: r.adequacy, relevance: r.relevance, derived_confidence: conf(r)[1] };
+          if (r.override && r.override.level) f.override = { level: r.override.level, level_label: OV_LEVELS.find(l => l[0] === r.override.level)[1], reason: String(r.override.reason || "").trim() };
+          return f;
+        }),
+      };
+    }
+    function overridesMissingReason() {
+      return ROWS.map((r, i) => (r.override && r.override.level && !String(r.override.reason || "").trim()) ? i + 1 : 0).filter(Boolean);
+    }
+    // Returns {ok, error?, restored?, overrides?}; never changes ROWS unless the whole file is valid.
+    function parseImport(text) {
+      let d;
+      try { d = JSON.parse(text); } catch (e) { return { ok: false, error: "Not valid JSON: " + e.message }; }
+      if (!d || typeof d !== "object" || Array.isArray(d)) return { ok: false, error: "Not a CERQual assessment file (expected a JSON object)." };
+      if (d.format !== FORMAT) return { ok: false, error: "Not a CERQual assessment file (format must be \"" + FORMAT + "\")." };
+      if (!Array.isArray(d.findings) || d.findings.length === 0) return { ok: false, error: "File has no findings array." };
+      const rows = [];
+      for (let i = 0; i < d.findings.length; i++) {
+        const f = d.findings[i], n = i + 1;
+        if (!f || typeof f !== "object" || typeof f.finding !== "string") return { ok: false, error: "Finding " + n + ": missing finding text." };
+        const row = { finding: f.finding };
+        for (const c of COMPONENTS) {
+          if (!COMP_LEVELS.includes(f[c])) return { ok: false, error: "Finding " + n + ": " + c + " must be one of " + COMP_LEVELS.join(", ") + "." };
+          row[c] = f[c];
+        }
+        if (f.override !== undefined && f.override !== null) {
+          const o = f.override;
+          if (typeof o !== "object" || !OV_LEVELS.some(l => l[0] && l[0] === o.level)) return { ok: false, error: "Finding " + n + ": override level must be high, modc, low or vlow." };
+          if (typeof o.reason !== "string" || !o.reason.trim()) return { ok: false, error: "Finding " + n + ": override has no reason (a reason is required)." };
+          row.override = { level: o.level, reason: o.reason };
+        }
+        rows.push(row);
+      }
+      return { ok: true, rows };
+    }
+    function applyImport(text, source) {
+      const r = parseImport(text);
+      if (!r.ok) { ioStatus("Refused: " + r.error + " Nothing was changed.", true); return r; }
+      ROWS = r.rows; render();
+      const nOv = ROWS.filter(x => x.override).length;
+      const msg = "Restored " + ROWS.length + " finding" + (ROWS.length === 1 ? "" : "s") + " with " + nOv + " reviewer override" + (nOv === 1 ? "" : "s") + " from " + source + ".";
+      ioStatus(msg, false);
+      return { ok: true, restored: ROWS.length, overrides: nOv, message: msg };
+    }
+    function doExport() {
+      const bad = overridesMissingReason();
+      if (bad.length) { ioStatus("Export refused: finding " + bad.join(", ") + " has an override but no reason. Give a reason or set the override back to none.", true); return null; }
+      const json = JSON.stringify(buildExport(), null, 2);
+      const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = "cerqual-assessment.json";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      ioStatus("Exported " + ROWS.length + " finding" + (ROWS.length === 1 ? "" : "s") + " to cerqual-assessment.json.", false);
+      return json;
+    }
+    document.getElementById("btn-export").addEventListener("click", doExport);
+    document.getElementById("file-import").addEventListener("change", e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => applyImport(String(rd.result), "file " + f.name);
+      rd.onerror = () => ioStatus("Refused: the file could not be read. Nothing was changed.", true);
+      rd.readAsText(f); e.target.value = "";
+    });
+    document.getElementById("btn-save").addEventListener("click", () => {
+      const bad = overridesMissingReason();
+      if (bad.length) { ioStatus("Save refused: finding " + bad.join(", ") + " has an override but no reason.", true); return; }
+      try { localStorage.setItem(LS_KEY, JSON.stringify(buildExport())); ioStatus("Saved " + ROWS.length + " finding(s) in this browser only.", false); }
+      catch (e) { ioStatus("Could not save in this browser (storage unavailable or full): " + e.message, true); }
+    });
+    document.getElementById("btn-load").addEventListener("click", () => {
+      let raw = null;
+      try { raw = localStorage.getItem(LS_KEY); } catch (e) { ioStatus("Could not read browser storage: " + e.message, true); return; }
+      if (!raw) { ioStatus("Nothing saved in this browser yet.", true); return; }
+      applyImport(raw, "this browser");
+    });
+    window.__almCerqualExport = buildExport;
+    window.__almCerqualImport = text => applyImport(text, "pasted text");
 
     // Pure-compute hook for behavioural tests (deterministic CERQual
     // worst-component anchoring). r = {method,coherence,adequacy,
