@@ -28,7 +28,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 24rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -53,6 +53,8 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../hub/shared/csv-upload.js"></script>
@@ -327,7 +329,11 @@
           bad.push("\"" + fs[0].trim() + "," + fs[1].trim() + "\" may be a decimal comma; use points (0.20), separate with semicolons (0,20;0,10), or a comma and a space (0, 20)");
         }
         if (bad.length) errors.push("Line " + ln + ": " + bad.join("; "));
-        else rows.push({ te, se });
+        else {
+          // The study name: everything after the effect and SE ("Smith, 2001" stays whole).
+          const label = fs.length < 3 ? "" : (s.quoted[2] ? fs[2] : line.slice(s.starts[2])).trim();
+          rows.push({ te, se, label });
+        }
       });
       if (errors.length) csvRefuse(errors);
       return rows;
@@ -575,7 +581,7 @@
       }
       const fe = fePool(rows);
       _lastFE = fe;
-      _validatorStudies = rows.map((r, i) => ({ label: "Study " + (i + 1), est: r.te, se: r.se }));
+      _validatorStudies = rows.map((r, i) => ({ label: r.label || ("Study " + (i + 1)), est: r.te, se: r.se }));
       const { pet, peese } = petPeese(rows);
       _lastPET = pet;
       _lastPEESE = peese;
@@ -729,7 +735,10 @@
       var lines = rows.filter(function (r) {
         return isFinite(r.yi) && isFinite(r.sei) && r.sei > 0;
       }).map(function (r) {
-        return r.yi + ', ' + r.sei;
+        // Keep the study name; quoted when a comma or quote inside it would be read as a separator.
+        var name = String(r.study == null ? '' : r.study).replace(/[\r\n]+/g, ' ').trim();
+        if (/[",;]/.test(name)) name = '"' + name.replace(/"/g, '""') + '"';
+        return r.yi + ', ' + r.sei + (name ? ', ' + name : '');
       });
       var ta = document.getElementById('src');
       if (!ta) return;

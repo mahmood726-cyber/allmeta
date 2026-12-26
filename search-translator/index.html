@@ -205,6 +205,15 @@ AND
     // A PubMed tagged term: "quoted phrase", (grouped terms) or an unquoted run of words, then [tag].
     const TAGGED = /(?<![^\s(])("[^"]+"|\((?:[^()]|\([^()]*\))*\)|(?:(?!(?:AND|OR|NOT)\b)[^\s()"\[\]]+\s+)*(?!(?:AND|OR|NOT)\b)[^\s()"\[\]]+)\s*\[([^\]]+)\]/g;
 
+    // Cochrane Library: "Phrase searching cannot be used in conjunction with wildcard operators. Use proximity
+    // operator NEXT instead." So "cardiac fail*" becomes (cardiac NEXT fail*) and "random*" becomes (random*).
+    function centralWildcards(s) {
+      return s.replace(/<<NOT TRANSLATED:.*?>>|\[mh [^\]]*\]|\("([^"]*\*[^"]*)"\)|"([^"]*\*[^"]*)"/g, (all, a, b) => {
+        const t = a != null ? a : b;
+        return t == null ? all : `(${t.trim().split(/\s+/).join(" NEXT ")})`;
+      });
+    }
+
     function translateLine(line) {
       const s = line.replace(/\s+/g, " ").trim();
       if (!s) return { embase: "", central: "" };
@@ -217,7 +226,7 @@ AND
         warn(`No ${target === "embase" ? "Embase" : "CENTRAL"} equivalent for [${tag}] on ${term.trim()} — marked <<NOT TRANSLATED>>; replace it by hand.`);
         return `<<NOT TRANSLATED: ${term.trim()} (PubMed tag: ${tag})>>`;
       });
-      const embase = conv("embase"), central = conv("central");
+      const embase = conv("embase"), central = centralWildcards(conv("central"));
       return { embase, central };
     }
 

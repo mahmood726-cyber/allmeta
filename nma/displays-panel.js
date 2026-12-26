@@ -616,7 +616,7 @@
     return L.join("\n") + "\n";
   }
   function toCSV(res) {
-    var cell = function (x) { var t = x == null ? "" : String(x); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    var cell = function (x) { var t = x == null ? "" : String(x); if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     var Hd = ["section", "row", "column", "value", "lower", "upper", "extra"], rows = [Hd], add = function (a) { rows.push(a); };
     add(["settings", "model", "", res.model]); add(["settings", "reference", "", res.ref]); add(["settings", "tau2", "", res.tau2]);
     add(["settings", "contribution method", "", res.contribution.method]);
