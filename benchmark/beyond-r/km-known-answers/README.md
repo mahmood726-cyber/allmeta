@@ -1,0 +1,23 @@
+# B5: does the reconstruction recover patients with a known answer?
+
+Protocol (fixed before running): PROTOCOL.md. Code: run.mjs (1,000 replicates x 11 scenarios, 16 s), results in SUMMARY.md / results.json.
+Engine: shared/km-guyot-v1.js (= IPDfromKM 0.1.10 row for row on the repository's fixtures). Truth: the simulated patients.
+IPDfromKM itself was NOT run here (no R in the cloud). `cases.json` (first 100 replicates per scenario) and `run-ipdfromkm.R` are for pc2;
+`compare-js-first100.mjs` gives the JS numbers on the same 100 replicates (js-first100-summary.json) to set beside `ipdfromkm-summary.csv`.
+
+## What came out (as it came out)
+- Hazard ratio: mean absolute log-HR error 0.6 to 3.2 percent in 10 of 11 scenario rows; bias at most 0.012 (crossing hazards). Worst: small trial
+  (n = 30 per arm) 0.032 (95th percentile 0.080), few events 0.021 (95th percentile 0.115, S3), start N plus reported total with plain IPDfromKM 0.028.
+- Survival curve: RMSE 0.004 to 0.016 in all but coarse reading (3-month points, 0.029). Largest single error (MaxAE) averages 0.02 to 0.08 and has
+  a 95th percentile of 0.13 in the small trial and 0.14 in coarse reading.
+- Events: with an at-risk table plain IPDfromKM underestimates events by 3 to 12 (S1 -4.2, S7 coarse -11.5); with only the starting N and no total it is
+  almost exact here (-0.1) because all censoring is administrative; giving it the true total with only the starting N makes it WORSE (-28 events,
+  and log-HR error 0.028 against 0.006) — the page's "match reported total" option brings that back to -0.1 and 0.006.
+- Median: 0.5 to 1.4 months off where both reach 0.5; the median is reached by only one of truth and reconstruction in about 2 to 4 percent of arms.
+  Medians were not reached in S3 and S10 by design (few events).
+- Failures: 4 of 1,000 replicates in S10 (40 per arm, sparse table, few events) gave no usable reconstruction; none elsewhere.
+- Nothing here is unfavourable enough to change a claim, but two limits are visible: small or coarsely read inputs, and few events.
+
+## Limits
+Simulation, not real digitised curves: reading noise is independent normal, no marker or axis errors, no censor ticks, Weibull and exponential
+dropout only. Truth is the observed data of each simulated trial, not the population value. IPDfromKM not yet run (see above).
