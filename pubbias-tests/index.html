@@ -1254,10 +1254,21 @@
       // pubbias supports binary/SE inputs; bus contract is logged effect + SE
       // only, so the bus button is meaningful in the "effect, SE" mode (the
       // default). For binary mode the user should compute logOR first.
-      MaStudies.attachButtons({
-        btnLoad: "#btn-bus-load", btnSave: "#btn-bus-save",
-        textarea: "#src", format: "est-se-label",
-        onAfterLoad: run,
+      MaStudies.attachButtons({ btnSave: "#btn-bus-save", textarea: "#src", format: "est-se-label" });
+      // "Load" writes the same "effect, SE, label" lines as the shared loader, with two differences this page's strict
+      // parser needs: effect + SE mode is selected (in 2x2 mode every line was refused), and a study name can
+      // neither be split ("Smith, 2010" is 4 fields) nor be taken for a number ("1").
+      document.getElementById("btn-bus-load").addEventListener("click", function () {
+        var studies = MaStudies.read();
+        if (!studies.length) { if (window.Toast) window.Toast.show("No shared studies yet.", "warn"); return; }
+        var src = document.getElementById("src");
+        src.value = MaStudies.textareaFromStudies(studies.map(function (s) {
+          var label = String(s.label == null ? "" : s.label).replace(/[,;\s]+/g, " ").trim();
+          return { est: s.est, se: s.se, label: label && !isFinite(Number(label)) ? label : ("Study " + label).trim() };
+        }), "est-se-label");
+        document.getElementById("format").value = "te-se";
+        src.dispatchEvent(new Event("input", { bubbles: true }));
+        run();
       });
     }
 
