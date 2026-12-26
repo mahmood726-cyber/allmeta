@@ -86,6 +86,10 @@
     for(const k of ['p1_1','p1_0','n1_1','n1_0','f1','p0_1','p0_0','n0_1','n0_0','f0','true','alpha']) {
      const raw=get(k).value.trim();if(!raw||get(k).validity.badInput) fail(k,raw,'expected a number');input[k]=Number(raw);
     }
+    // EValue's IC.evalue accepts impossible values (percentages, no participants) and returns an E-value for them.
+    for(const k of ['p1_1','p1_0','f1','p0_1','p0_0','f0']) if(input[k]<0||input[k]>1) fail(k,input[k],'must be a proportion between 0 and 1'+(input[k]>1&&input[k]<=100?' ('+input[k]+'% is '+Number((input[k]/100).toPrecision(12))+')':''));
+    for(const k of ['n1_1','n1_0','n0_1','n0_0']) if(!(input[k]>0)) fail(k,input[k],'must be above 0');
+    if(!(input.alpha>0&&input.alpha<1)) fail('alpha',input.alpha,'must be between 0 and 1');
     get('output').textContent=JSON.stringify(interaction(input),(k,v)=>typeof v==='number'&&!Number.isFinite(v)?String(v):v,2);
    } catch(e) {get('output').textContent=e.message;}
   });
