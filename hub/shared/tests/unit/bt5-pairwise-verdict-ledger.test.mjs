@@ -35,6 +35,7 @@ const PAGES = {
   'Pairwise Pro': () => engine([...read('Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html').matchAll(/<script>([\s\S]*?)<\/script>/g)]
     .map(m => m[1]).find(s => s.includes('function selectSmallStudyTest('))),
 };
+PAGES.Truthcert1 = () => engine(read('Truthcert1/app.min.js'));
 const g = PAGES['Pairwise Pro']();
 const studies = rows => rows.map(([a, n1, c, n2], i) => {
   const b = n1 - a, d = n2 - c;
@@ -71,4 +72,15 @@ test('GRADE domains nobody judged are "Not assessed", and the certainty is an up
   const r = g('assessGRADE')({ k: 13, I2: 0, studies: BCG, theta: -0.7, ci_lower: -0.8, ci_upper: -0.6, ois: { metOIS: true } }, cfg);
   assert.deepEqual([r.domains.riskOfBias.rating, r.domains.indirectness.rating], ['Not assessed', 'Not assessed']);
   assert.equal(r.certainty, 'At most High');
+});
+
+test('a permutation interval that needs more studies is not assessed, not passed (both pages)', () => {
+  for (const load of Object.values(PAGES)) {
+    const p = load(), permutationCI = p('permutationCI')(BCG.slice(0, 5), cfg);
+    assert.equal(permutationCI.ok, false);
+    const row = p('buildThreatLedger')({ k: 5, I2: 0, breakdownPoint: { fractionNull: 0.5 }, fragilityIndex: {}, ois: { metOIS: true }, permutationCI }, cfg)
+      .find(x => x.name === 'Permutation CI');
+    assert.equal(row.status, 'na');
+    assert.match(row.detail, /at least 6 studies/);
+  }
 });
