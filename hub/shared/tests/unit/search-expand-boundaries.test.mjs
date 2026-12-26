@@ -26,3 +26,7 @@ test('separate keywords are expanded as before', () => {
   assert.equal(run('(stroke, tumour)').query, '((stroke OR "cerebrovascular accident" OR CVA), (tumour OR tumor))');
   assert.equal(run('glp-1 AND edema').query, '(glp-1 OR GLP1 OR "glucagon-like peptide 1" OR incretin) AND (edema OR oedema)');
 });
+test('a phrase in curly quotation marks (pasted from Word) and a word joined by an en dash are left alone', () => {
+  same('\u201Cacute stroke unit\u201D');
+  same('stroke\u2013free survival');
+});
