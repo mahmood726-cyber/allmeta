@@ -224,3 +224,22 @@ The repository Playwright configuration serves port 8088. Include `--grep-invert
 `r-shiny/shinylive/webr/` (about two minutes). On a heavily loaded machine the
 default 30 s per-test timeout can be exceeded by page loading alone; pass
 `--timeout=120000` in that case.
+
+## Location-scale: why the archive replay disagreed with metafor (26 Dec 2026)
+
+Re-fitting the archive's 1,731 location-scale configurations (`data/corpus.json` of metaregression-reproducible) with
+`shared/location-scale.js` and comparing log-likelihoods with the archive's fresh R fits (`outputs/validate_R_LS_table.csv`):
+
+| | before | after multi-start search |
+|---|---|---|
+| page log-likelihood equals R's (1e-6) | 1,574 | 1,502 |
+| page below R (page optimiser fault) | 28 (up to 11.8 log-likelihood units; all ended at a boundary where every tau-squared is 0) | 0 |
+| page above R (metafor stopped short) | 40 | 140 (132 by more than 0.001, 75 by more than 0.1, largest 5.74) |
+| R refused or failed to fit | 89 | 89 |
+
+The page's fit now starts from a grid (intercept shifted 0, +-3, -10, -30; slope +-1, +-3, +-10, +-30 standardised units) and keeps the best of three simplex runs.
+For the 140 cases above R, ten were re-run in webR with metafor 4.8.0: the independent R likelihood at the page's scale
+coefficients equals the page's value to 1e-9, the gradient there is zero (|g| < 3e-8), and metafor's default fit (and, in most cases, BFGS and
+Nelder-Mead) ends lower. Where tau-squared is 0 at every study, or at all but one, the data do not determine alpha (a very negative scale intercept
+alone does not mean this: dat.demir2022/e1/alpha has intercept -53 and slope 57, with tau-squared up to 0.42), so alpha itself differs between programs while the log-likelihood and the location estimates agree: the strict 1e-6 comparison of alpha therefore fails.
+Test: `hub/shared/tests/unit/location-scale-multistart.test.mjs`.

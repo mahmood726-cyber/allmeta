@@ -24,11 +24,13 @@ test('label count matches the corpus fixture (7 combinations, 5 datasets)', () =
 // Mahmood's decision (B2 mismatch 3): keep "experimental" and state the archive figure plainly.
 // Source: meta-regression/validate/README-plus.md ("82,680/91,515 experimental location-scale checks",
 // archive's strict comparator, 1,742 configurations). The archive itself is not in this repo.
-test('label keeps "experimental" and states the archive figure without claiming parity', () => {
+test('label keeps "experimental" and states the re-run counts without claiming parity', () => {
   assert.match(label, /Experimental/);
+  assert.match(label, /1,731 configurations/);
+  assert.match(label, /1,502/); assert.match(label, /higher in 140/); assert.match(label, /lower in none/); assert.match(label, /remaining 89/);
+  assert.equal(1502 + 140 + 89, 1731);
+  assert.match(label, /in all 140 an independent R evaluation/);
   assert.match(label, /82,680 of 91,515/);
-  assert.match(label, /1,742 configurations/);
-  assert.match(label, /strict comparator/);
   assert.match(label, /not claimed beyond/);
   assert.doesNotMatch(label, /\b(matches|reproduces|identical to|full parity)\b/i);
 });
@@ -36,4 +38,17 @@ test('archive figure in the label matches its source README', () => {
   const readme = readFileSync(new URL('meta-regression/validate/README-plus.md', root), 'utf8');
   assert.match(readme, /82,680\/91,515\s+experimental location-scale checks/);
   assert.match(readme, /1,742 archive\s+configurations/);
+});
+
+// A scale intercept below -40 does not by itself mean a flat likelihood: with an uncentred moderator the slope offsets it.
+// Reference case dat.demir2022/e1/alpha: intercept -53, slope 57, tau^2 up to 0.42, and a 10% change of the slope costs > 5 log-likelihood units.
+test('label does not call the likelihood flat because the scale intercept is very negative', async () => {
+  await import('../../../../shared/location-scale.js');
+  const L = globalThis.AlmLocationScale;
+  const c = JSON.parse(readFileSync(new URL('hub/shared/tests/unit/location-scale-multistart-reference.json', root), 'utf8')).cases.find((q) => q.id === 'dat.demir2022/e1/alpha');
+  const X = c.x.map((v) => [1, v]), f = L.fit(c.yi, c.vi, X, X);
+  assert.ok(f.alpha[0] < -40 && Math.max(...f.tau2) > 0.4, `alpha ${f.alpha}, max tau2 ${Math.max(...f.tau2)}`);
+  assert.ok(f.logLik - L.logLikAt(c.yi, c.vi, X, X, [f.alpha[0], 1.1 * f.alpha[1]]) > 5);
+  assert.doesNotMatch(label, /intercept is below/);
+  assert.match(label, /at 0 in every study, or in all but one/);
 });

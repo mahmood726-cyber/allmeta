@@ -176,9 +176,31 @@
     var t0 = Math.max(1e-3, (Q - (k - 1)) / sw);
     var a0 = new Array(q).fill(0); for (j = 0; j < q; j++) if (isIntercept[j]) a0[j] = Math.log(t0);
     var obj = function (al) { return _negLL(yi, X, Zs, al); };
-    var opt = _nelderMead(obj, a0, 0.4, 1500);
-    opt = _nelderMead(obj, opt.x, 0.05, 1000);
-    opt = _nelderMead(obj, opt.x, 0.005, 600);
+    // The profile likelihood in alpha can have several maxima, one of them a boundary where every tau^2 is
+    // driven to 0 (intercept far below -100). A single start from the constant-tau^2 point can run into that
+    // boundary and stop at a log-likelihood up to 12 below another maximum (28 of 1,731 corpus fits, 2026-12).
+    // So: score a grid of starting points (intercept shifted by 0, +-3, -10, -30; each slope axis at 0, +-1, +-3, +-10, +-30
+    // in standardised units), run the staged simplex search from the three best, keep the highest log-likelihood.
+    var starts = [a0], sl = [];
+    for (j = 0; j < q; j++) if (!isIntercept[j]) sl.push(j);
+    var ic = isIntercept.indexOf(true);
+    [0, -3, 3, -10, -30].forEach(function (sh) {
+      var base = a0.slice(); if (ic >= 0) base[ic] += sh;
+      if (sh !== 0) starts.push(base);
+      sl.forEach(function (j) { [-30, -10, -3, -1, 1, 3, 10, 30].forEach(function (v) { var b = base.slice(); b[j] = v; starts.push(b); }); });
+    });
+    var scored = starts.map(function (st) { return { x: st, f: obj(st) }; }).filter(function (r) { return Number.isFinite(r.f); })
+      .sort(function (a, b) { return a.f - b.f; });
+    var pick = [], first = starts[0];
+    scored.forEach(function (r) { if (pick.length < 3 && !pick.some(function (o) { return o.x.every(function (v, jj) { return v === r.x[jj]; }); })) pick.push(r); });
+    if (!pick.some(function (o) { return o.x === first; })) pick.push({ x: first, f: obj(first) });
+    var opt = null;
+    pick.forEach(function (st) {
+      var o = _nelderMead(obj, st.x, 0.4, 1500);
+      o = _nelderMead(obj, o.x, 0.05, 1000);
+      o = _nelderMead(obj, o.x, 0.005, 600);
+      if (!opt || o.f < opt.f) opt = o;
+    });
     var derivs = function (al) { return _profileDerivs(yi, X, Zs, al); };
     opt = _newton(obj, derivs, opt.x);
     var as = opt.x; // α in standardised space
@@ -218,7 +240,9 @@
     return { LRT: d >= -1e-7 ? Math.max(0, d) : null, df: f.q - 1, logLik0: r.logLik };
   }
 
-  var api = { fit: fit, scaleTest: scaleTest };
+  // Profile ML log-likelihood at given scale coefficients (beta profiled out by GLS); used to compare fits.
+  function logLikAt(yi, vi, X, Z, alpha) { _viShared = vi; return -_negLL(yi, X, Z, alpha); }
+  var api = { fit: fit, scaleTest: scaleTest, logLikAt: logLikAt };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmLocationScale = api;
 })(typeof window !== "undefined" ? window : globalThis);
