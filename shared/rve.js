@@ -20,7 +20,7 @@
  * because the CORR weights are constant within a cluster, W_j = w_j·I, so the
  * within-cluster annihilator block ImHii_j = I − w_j·X_j Q X_jᵀ is SYMMETRIC
  * and A_j = ImHii_j^(−1/2) is a true symmetric inverse-square-root (eigenvalues
- * < 1e-10 zeroed, exactly as robumeta). Degrees of freedom are per-coefficient
+ * < 1e-10 zeroed, exactly as robumeta, for CORR; relative to the largest for HIER). Degrees of freedom are per-coefficient
  * Satterthwaite. CR1 (a single scalar correction, anticonservative at small m)
  * remains available via opts.method = "CR1".
  *
@@ -165,20 +165,30 @@
     return { values: vals, vectors: V };
   }
 
-  // Symmetric inverse square root: V diag(λ^{-1/2}) Vᵀ, with λ < 1e-10 → 0
-  // (matches robumeta's eigenval thresholding for rank-deficient leverage blocks).
+  // Symmetric inverse square root: V diag(λ^{-1/2}) Vᵀ, small λ → 0 (generalised inverse for
+  // rank-deficient leverage blocks).
+  //  - CORR: the matrix I − H_jj is dimensionless, so robumeta's absolute cut-off (λ < 1e-10) is kept;
+  //    it does not depend on the unit of the effect size.
+  //  - HIER (requireHierAdjustment): the matrix has variance-squared units. robumeta 2.1 applies the
+  //    same absolute 1e-10 there, which drops real directions when variances are around 1e-5 or less
+  //    (standard errors shrink, to exactly 0 in smaller units). Here the cut-off is relative to the
+  //    largest eigenvalue of the block (λ < 1e-12·max|λ|), so the result is unit-free; it equals
+  //    robumeta wherever robumeta's own cut-off drops nothing or only a null direction.
   function invSqrtSym(A, requireHierAdjustment) {
     var rEigen = global.AlmRVEEigen;
     if (!rEigen && typeof require === "function") rEigen = require("./rve-eigen.js");
     if (!rEigen) throw new Error("RVE: LAPACK eigen dependency unavailable");
     var n = A.length, eig = rEigen(A), V = eig.vectors;
-    // HIER's matrix has variance-squared units. The absolute robumeta cutoff
-    // can discard genuine positive directions at small scales; even partial
-    // truncation can erase residual information. Refuse that inference.
-    if (requireHierAdjustment && eig.values.some(function (l) { return !Number.isFinite(l) || l < 1e-10; })) {
-      throw new Error("RVE: HIER CR2 adjustment is not estimable at the absolute eigenvalue cutoff (1e-10); inference is unavailable");
+    var cut = 1e-10;
+    if (requireHierAdjustment) {
+      var big = 0;
+      eig.values.forEach(function (l) { if (Math.abs(l) > big) big = Math.abs(l); });
+      if (!eig.values.every(Number.isFinite) || !(big > 0) || !eig.values.some(function (l) { return l >= 1e-12 * big; })) {
+        throw new Error("RVE: HIER CR2 adjustment is not estimable (no positive direction in a cluster's adjustment matrix); inference is unavailable");
+      }
+      cut = 1e-12 * big;
     }
-    var d = eig.values.map(function (l) { return l < 1e-10 ? 0 : 1 / Math.sqrt(l); });
+    var d = eig.values.map(function (l) { return l < cut ? 0 : 1 / Math.sqrt(l); });
     var out = zeros(n, n);
     for (var i = 0; i < n; i++)
       for (var j = 0; j < n; j++) {
@@ -616,8 +626,9 @@
   // robumeta's two moment equations (A1, B1, C1, A2, B2, C2 below), each truncated at 0.
   // Final weights 1/(v + tau2 + omega2) (not constant within a cluster). CR2 adjustment
   // A_j = E_j^(1/2) [E_j^(1/2) (I - X_j Q X_j' W_j) E_j^(3/2)]^(-1/2) E_j^(1/2), E_j = W_j^-1,
-  // Uses robumeta's absolute 1e-10 eigenvalue cutoff, but refuses HIER inference
-  // if any adjustment direction would be discarded or Satterthwaite df is undefined.
+  // The eigenvalue cut-off is relative to each block's largest eigenvalue (robumeta's is the
+  // absolute 1e-10, which depends on the unit of the effect size); HIER inference is refused
+  // if a block has no positive direction or the Satterthwaite df is undefined.
   // Input rows and return shape as fitCORR; opts.method "CR2" (default) | "CR1".
   // Returns also tau2, omega2 (rho is null).
   function fitHIER(rows, opts) {

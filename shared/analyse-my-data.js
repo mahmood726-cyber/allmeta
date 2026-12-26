@@ -29,8 +29,18 @@
     var rows = lines.slice(1).map(function (l) { return splitLine(l, best).map(function (c) { return c.trim(); }); });
     var decComma = best === ";" || best === "\t" ? rows.some(function (r) { return r.some(function (c) { return /^-?\d+,\d+$/.test(c); }); }) : false;
     if (decComma) { notes.push("Decimal commas found (e.g. 0,25); they were read as decimal points."); rows = rows.map(function (r) { return r.map(function (c) { return /^-?\d+,\d+$/.test(c) ? c.replace(",", ".") : c; }); }); }
-    return { headers: headers, rows: rows, delimiter: best === "\t" ? "tab" : best, notes: notes };
+    // A row with a different number of fields than the header cannot be assigned to the columns (an unquoted
+    // delimiter in a label, a decimal comma in a comma-separated table, a missing cell): it is never read with its
+    // numbers shifted. Empty cells after the last column (a trailing delimiter) are not fields.
+    var widthErrors = [];
+    rows = rows.map(function (r, i) {
+      var n = r.length; while (n > headers.length && r[n - 1] === "") n--;
+      if (n !== headers.length) widthErrors.push({ row: i + 1, found: n, expected: headers.length });
+      return n < r.length && n >= headers.length ? r.slice(0, n) : r;
+    });
+    return { headers: headers, rows: rows, delimiter: best === "\t" ? "tab" : best, notes: notes, widthErrors: widthErrors };
   }
+  function badWidth(table) { var o = {}; (table.widthErrors || []).forEach(function (w) { o[w.row] = w; }); return o; }
   function norm(h) { return String(h).toLowerCase().replace(/[^a-z0-9]/g, ""); }
   function num(x) { if (x === undefined || x === null) return NaN; var s = String(x).trim().replace(/%$/, ""); if (s === "" || /^(na|n\/a|nan|\.|-)$/i.test(s)) return NaN; return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN; }
 
@@ -103,6 +113,20 @@
     function add(sev, code, msg, rowIdx) { f.push({ severity: sev, code: code, msg: msg, rows: rowIdx || [] }); }
     if (!type) { add("error", "UNDETECTED", det.reasons[0]); return f; }
     var lab = function (r, i) { return m.label !== undefined && r[m.label] ? r[m.label] : "row " + (i + 1); };
+    var wide = badWidth(table), we = table.widthErrors || [];
+    if (we.length) {
+      var more = we.filter(function (w) { return w.found > w.expected; }).length;
+      add("error", "ROW_WIDTH", "Row" + (we.length > 1 ? "s " : " ") + we.map(function (w) { return w.row + " (" + w.found + " fields)"; }).join(", ") +
+        (we.length > 1 ? " do" : " does") + " not have the " + we[0].expected + " fields of the header, so the numbers cannot be assigned to the columns. " +
+        (we.length > 1 ? "Those rows are" : "That row is") + " left out." +
+        (more && table.delimiter === "," ? " A study name containing a comma must be in double quotes (\"Smith, 2020\"); decimal commas cannot be read in a comma-separated table: use decimal points, or semicolons between the columns." : more ? " A cell containing the column separator must be in double quotes." : " Is a cell missing?"),
+        we.map(function (w) { return w.row; }));
+    }
+    table.headers.forEach(function (h, j) {
+      var used = false; Object.keys(m).forEach(function (role) { if (m[role] === j) used = true; });
+      if (!used && /^(exclude[ds]?|include[ds]?|subset|omit|omitted|drop|dropped|keep|use|selected?)$/.test(norm(h)))
+        add("warn", "SELECTION_COLUMN_NOT_USED", "Column '" + h + "' is not used to select studies here: every row is analysed. Delete the rows you want to leave out.");
+    });
     // labels
     if (m.label !== undefined && type !== "network" && type !== "dose-response") {
       var seen = {}, dups = [];
@@ -122,14 +146,14 @@
     cols.forEach(function (role) {
       rows.forEach(function (r, i) {
         var raw = r[m[role]], v = num(raw);
-        if (isNaN(v)) { (bad[role] = bad[role] || []).push(i + 1); }
+        if (isNaN(v) && !wide[i + 1]) { (bad[role] = bad[role] || []).push(i + 1); }
       });
     });
     Object.keys(bad).forEach(function (role) { add("error", "NON_NUMERIC", "Column '" + table.headers[m[role]] + "' has missing or non-numeric values in row" + (bad[role].length > 1 ? "s " : " ") + bad[role].join(", ") + ". Those studies cannot be used.", bad[role]); });
     var pct = [];
     rows.forEach(function (r, i) { cols.forEach(function (role) { if (/%\s*$/.test(String(r[m[role]] || ""))) pct.push(i + 1); }); });
     if (pct.length) add("warn", "PERCENT", "Some values end in '%'. Counts must be numbers of people, not percentages; check rows " + Array.from(new Set(pct)).join(", ") + ".", pct);
-    function each(fn) { rows.forEach(function (r, i) { fn(r, i); }); }
+    function each(fn) { rows.forEach(function (r, i) { if (!wide[i + 1]) fn(r, i); }); }
     function g(r, role) { return num(r[m[role]]); }
     if (type === "binary" || type === "proportion" || type === "dta") {
       var evTot = type === "binary" ? [["ev1", "n1"], ["ev0", "n0"]] : type === "proportion" ? [["events", "total"]] : [];
@@ -190,9 +214,10 @@
   // ---------- effects ----------
   // opts.measure: binary OR|RR|RD (default OR); continuous SMD|MD (default SMD)
   function toEffects(table, det, opts) {
-    opts = opts || {}; var m = det.mapping, type = det.type, studies = [], dropped = [], measure, scale = "identity";
+    opts = opts || {}; var m = det.mapping, type = det.type, studies = [], dropped = [], measure, scale = "identity", wide = badWidth(table);
     function g(r, role) { return num(r[m[role]]); }
     table.rows.forEach(function (r, i) {
+      if (wide[i + 1]) { dropped.push({ label: m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1), row: i + 1 }); return; }
       var label = m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1), yi, vi, ok = true, extra = {};
       if (type === "binary") {
         measure = opts.measure || "OR"; scale = measure === "RD" ? "identity" : "log";

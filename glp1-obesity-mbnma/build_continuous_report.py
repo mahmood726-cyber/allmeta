@@ -65,22 +65,24 @@ forest.append('</svg>')
 # ---------- dose-response curves SVG ----------
 CW, CH, cpadL, cpadB, cpadT = 820, 420, 60, 50, 30
 alld = cdf['dose_wk']; ally = cdf['loss']
-dmax = float(np.percentile(alld, 98)) * 1.05; ymax = float(ally.max()) * 1.12
+dmax = float(alld.max()) * 1.05; ymax = float(ally.max()) * 1.12; ymin = min(0.0, float(ally.min()) * 1.3)
 palette = ['#1d4ed8', '#dc2626', '#059669', '#d97706', '#7c3aed', '#0891b2', '#be185d', '#4d7c0f', '#b91c1c']
 
 
 def cx(d): return cpadL + d / dmax * (CW - cpadL - 30)
-def cy(v): return CH - cpadB - max(0, v) / ymax * (CH - cpadB - cpadT)
+def cy(v): return CH - cpadB - (v - ymin) / (ymax - ymin) * (CH - cpadB - cpadT)
 
 
 dr = [f'<svg width="{CW}" height="{CH}" viewBox="0 0 {CW} {CH}" font-family="system-ui,Segoe UI,Arial">']
-dr.append(f'<line x1="{cpadL}" y1="{CH-cpadB}" x2="{CW-30}" y2="{CH-cpadB}" stroke="#333"/>')
+dr.append(f'<line x1="{cpadL}" y1="{cy(0)}" x2="{CW-30}" y2="{cy(0)}" stroke="#333"/>')
+for gx in range(0, int(dmax) + 1, 10):
+    dr.append(f'<text x="{cx(gx)}" y="{CH-cpadB+16}" font-size="11" fill="#666" text-anchor="middle">{gx}</text>')
 dr.append(f'<line x1="{cpadL}" y1="{cpadT}" x2="{cpadL}" y2="{CH-cpadB}" stroke="#333"/>')
 for gy in range(0, int(ymax) + 1, 5):
     dr.append(f'<line x1="{cpadL}" y1="{cy(gy)}" x2="{CW-30}" y2="{cy(gy)}" stroke="#f0f0f0"/>')
     dr.append(f'<text x="{cpadL-8}" y="{cy(gy)+4}" font-size="11" fill="#666" text-anchor="end">{gy}</text>')
 dr.append(f'<text x="18" y="{CH/2}" font-size="12" fill="#444" transform="rotate(-90 18 {CH/2})" text-anchor="middle">weight loss vs placebo (pp)</text>')
-dr.append(f'<text x="{(cpadL+CW-30)/2}" y="{CH-12}" font-size="12" fill="#444" text-anchor="middle">weekly-equivalent dose (mg)</text>')
+dr.append(f'<text x="{(cpadL+CW-30)/2}" y="{CH-12}" font-size="12" fill="#444" text-anchor="middle">dose as given (mg; per week or per day, see note)</text>')
 leg = []
 ci = 0
 for a in order:
@@ -105,6 +107,18 @@ rows = ''.join(
     f'<tr><td>{i+1}</td><td>{html.escape(a)}</td><td>{ntr[a]}</td>'
     f'<td>{pred[a]:.1f} ({crilo[a]:.1f}, {crihi[a]:.1f})</td><td>{sucra[a]:.3f}</td></tr>'
     for i, a in enumerate(order))
+
+# how far the three rankings agree is read from their files, not asserted
+others = {'frequentist MC': json.load(open(f'{ROOT}/ranking.json'))['order'],
+          'emcee': json.load(open(f'{ROOT}/bayes_ranking.json'))['order'], 'NUTS': order}
+o = list(others.values())
+if all(x[:4] == o[0][:4] for x in o):
+    agree = 'The frequentist MC, emcee and NUTS rankings give the same top four in the same order.'
+else:
+    n_same = max([m for m in range(1, len(order)) if all(set(x[:m]) == set(o[0][:m]) for x in o)] or [0])
+    agree = (f'The three rankings hold the same top {n_same} drugs but not in the same order. ' if n_same else
+             'The three rankings differ in order. ')
+    agree += 'Top four: ' + '; '.join(f'{m}: {", ".join(x[:4])}' for m, x in others.items()) + '.'
 
 conv = 'NUTS-certified (Rhat={:.3f}, ESS={:.0f})'.format(B.get('rhat_max', float('nan')), B.get('ess_min', float('nan')))
 HTML = f"""<!doctype html><html lang=en><meta charset=utf-8>
@@ -136,12 +150,14 @@ from the NUTS-certified hierarchical Emax MBNMA. Ranked by SUCRA. POTH = {B['pot
 <h2>Dose-response surfaces (per agent)</h2>
 <div class=card>{''.join(dr)}</div>
 <div class=note>Points = observed within-trial contrasts vs placebo; curves = fitted Emax
-(loss = Emax·dose/(ED50+dose)), same model form as allmeta's R-validated engine. Oral and
+(loss = Emax·dose/(ED50+dose)), same model form as allmeta's R-validated engine. Doses are the mg of one
+administration: per day for semaglutide-oral, semaglutide-sc-daily and orforglipron, per week for the others, so
+positions along the axis are not comparable between daily and weekly drugs. Oral and
 subcutaneous semaglutide are separate nodes (different bioavailability).</div>
 
 <h2>Summary of findings</h2>
 <table><tr><th>Rank</th><th>Node</th><th>Trials (k)</th><th>Weight loss pp (95% CrI)</th><th>SUCRA</th></tr>{rows}</table>
-<div class=note>Three independent methods agree on the top-4 ordering (frequentist MC, emcee, NUTS).
+<div class=note>{agree}
 Extraction externally validated against the published <i>NEJM</i> primaries (SURMOUNT-1, orforglipron,
 retatrutide) — exact once the estimand is pinned. Top-2 nodes rest on single phase-2 trials
 (low evidence, wide CrIs). τ (between-study) ≈ {B.get('tau_median',0):.1f} pp.

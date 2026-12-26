@@ -306,9 +306,24 @@
       var r = DR.fitDR(studies, { model: model, knots: knots, covariance: cov, proc: proc, method: method, mod: useMod });
       // A single study is fitted as one-stage fixed effect, as in dosresmeta; label it so.
       if (r.ok && r.k === 1) M = "FE";
+      // REML and ML stop where R dosresmeta / mixmeta stop, and that point can depend on the unit of the dose. Fit
+      // again carried to the optimum (unit-free) so the page can say when the two differ. The default stays the result.
+      var conv = null;
+      if ((M === "REML" || M === "ML") && !(r.excluded && r.excluded.length)) {
+        try { conv = DR.fitDR(studies, { model: model, knots: knots, covariance: cov, proc: proc, method: method, mod: useMod, polish: true }); }
+        catch (e) { conv = null; }
+        if (conv && (!conv.ok || (conv.excluded && conv.excluded.length))) conv = null;
+      }
       if (!r.ok || r.excluded.length) {
         var extra = r.excluded && r.excluded.length ? " Excluded: " + r.excluded.map(function (e) { return e.id + " (" + e.reason + ")"; }).join("; ") + "." : "";
-        clearOut((r.error || "All studies must be usable; analysis refused.") + extra); return;
+        clearOut((r.error || "All studies must be usable; analysis refused.") + extra);
+        if (!r.ok && conv) {
+          var cn = termNames(conv);
+          $("msgs").innerHTML += "<div class='msg warn' role='status' id='converge-fail-note'><strong>This refusal depends on the unit of the dose.</strong> The default fit stops where R dosresmeta stops, and with the dose in this unit that iteration failed. "
+            + "The same model carried to the optimum does fit: " + conv.coef.map(function (b, i) { return esc(cn[i]) + " " + sig(b, 4) + " (SE " + sig(Math.sqrt(conv.vcov[i][i]), 3) + ")"; }).join("; ")
+            + ". To get the default result, enter the dose in a larger or smaller unit (for example divide every dose by 100); the converged values do not change with the unit.</div>";
+        }
+        return;
       }
       // Paule–Mandel / DerSimonian–Laird (linear, two-stage, GL): pool the per-study slopes on ma-core.
       if (M === "PM" || M === "DL") {
@@ -317,7 +332,7 @@
         r.wald = { chi2: Math.pow(lf.slope / lf.se, 2), df: 1, p: DR._internal.pchisqUpper(Math.pow(lf.slope / lf.se, 2), 1) };
         r.predict = function (doses, xref) { xref = +xref || 0; return doses.map(function (d) { var x = +d - xref, lp = x * lf.slope, se = Math.abs(x) * lf.se; return DR._internal.predictionResult(+d, lp, se); }); };
       }
-      render(r, { shape: shape, M: M, studies: studies, xref: xref, modv: modv, pd: pd });
+      render(r, { shape: shape, M: M, studies: studies, xref: xref, modv: modv, pd: pd, conv: (M === "REML" || M === "ML") ? conv : null });
     }
 
     function methodLabel(r, M) {
@@ -333,6 +348,20 @@
     function covariateNote(modValue, isDefault) {
       if (modValue === null) return "";
       return "Predictions and curve are at covariate = " + sig(modValue, 6) + (isDefault ? " (the mean of the studies; type a covariate value to change it)." : ".");
+    }
+
+    function termNames(r) { return r.mod ? r.names.concat(r.names.map(function (n) { return n + " × covariate"; })) : r.names.slice(); }
+    // Largest change of a reported prediction (log RR or its SE) between the default fit and the fit carried to the
+    // optimum, as a fraction of the converged SE. Above CONV_GAP the page shows the converged values in a note.
+    var CONV_GAP = 1e-3;
+    function convergenceCheck(conv, preds, pd, xref, modValue) {
+      if (!conv) return null;
+      var cp; try { cp = conv.predict(pd, xref, modValue); } catch (e) { return null; }
+      var gap = 0;
+      cp.forEach(function (c, i) { var d = preds[i]; if (!(c.se > 0) || !isFinite(c.se)) return;
+        gap = Math.max(gap, Math.abs(d.logRR - c.logRR) / c.se, Math.abs(d.se - c.se) / c.se); });
+      return { gap: gap, differs: gap > CONV_GAP, threshold: CONV_GAP, beta: conv.coef, cov: conv.vcov, Psi: conv.Psi, logLik: conv.logLik,
+        predictions: cp.map(function (c) { return { dose: c.dose, rr: c.rr, lo: c.rrLo, hi: c.rrHi, logRR: c.logRR, se: c.se }; }) };
     }
 
     function render(r, ui) {
@@ -356,6 +385,14 @@
       var hi = r.doseRange[1], lo = r.doseRange[0];
       if (pd.some(function (d) { return d > hi || d < lo; })) warnings.push("Some requested doses lie outside the observed range (" + sig(lo, 4) + " to " + sig(hi, 4) + "); those predictions are extrapolations.");
       var msgs = warnings.map(function (w) { return "<div class='msg warn' role='status'>" + esc(w) + "</div>"; });
+      var cc = convergenceCheck(ui.conv, preds, pd, xref, modValue);
+      if (cc && cc.differs) {
+        var ctext = "The default stopping point matters for these data. The results shown stop where R dosresmeta stops (so they equal the R package), and that point depends on the unit of the dose. "
+          + "The same model carried to the optimum, which does not depend on the unit, gives: "
+          + cc.predictions.map(function (c) { return "dose " + sig(c.dose, 4) + ": RR " + fmt(c.rr, 3) + " (" + fmt(c.lo, 3) + " to " + fmt(c.hi, 3) + "), log RR " + sig(c.logRR, 4) + ", SE " + sig(c.se, 3); }).join("; ") + ".";
+        msgs.push("<div class='msg warn' role='status' id='converge-note'>" + esc(ctext) + "</div>");
+        warnings.push(ctext);
+      }
       if (r.excluded.length) msgs.push("<div class='msg warn' role='status'>Excluded " + r.excluded.length + " stud" + (r.excluded.length > 1 ? "ies" : "y") + ": " + esc(r.excluded.map(function (e) { return e.id + " (" + e.reason + ")"; }).join("; ")) + ".</div>");
       $("msgs").innerHTML = msgs.join("");
 
@@ -406,7 +443,7 @@
         qtest: r.qtest, I2: r.I2, wald: r.wald, waldNonlinearity: r.waldNonlin || null,
         gof: { deviance: r.gof.D, df: r.gof.df, p: r.gof.p, R2: r.gof.R2, R2adj: r.gof.R2adj }, referenceDose: xref, covariateValue: modValue,
         predictions: preds.map(function (p) { return { dose: p.dose, rr: p.rr, lo: p.rrLo, hi: p.rrHi, logRR: p.logRR, se: p.se }; }),
-        perStudy: (r.perStudy || []).map(function (p) { return { id: p.id, beta: p.beta, cov: p.cov }; }), excluded: r.excluded, warnings: warnings };
+        perStudy: (r.perStudy || []).map(function (p) { return { id: p.id, beta: p.beta, cov: p.cov }; }), excluded: r.excluded, warnings: warnings , convergence: cc };
       if (r.model === "linear" && !r.mod) { _last.slope = r.coef[0]; _last.se = Math.sqrt(r.vcov[0][0]); _last.tau2 = r.Psi ? r.Psi[0][0] : 0; }
       // Keep the successful fit's parsed input and result together; readers get independent copies.
       _lastValidation = JSON.stringify({ result: _last, studies: ui.studies });

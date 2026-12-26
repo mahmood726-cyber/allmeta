@@ -16,7 +16,7 @@
     pico: { population: "", intervention: "", comparator: "", primaryOutcome: "" },
     search: { databases: "ClinicalTrials.gov, PubMed, and OpenAlex", searchDate: "" },
     analysis: {
-      effectMeasure: "", model: "Random-effects", kStudies: "", totalParticipants: "",
+      effectMeasure: "", effectScale: "", model: "Random-effects", kStudies: "", totalParticipants: "",
       effectEstimate: "", ciLower: "", ciUpper: "", confLevel: "95", i2: "", tau2: "",
       predictionInterval: "", certainty: ""
     },
@@ -96,6 +96,8 @@
         if (isCont) label = (r.measureType === "SMD") ? "standardised mean difference" : "mean difference";
         a.effectMeasure = label || a.effectMeasure || "effect";
 
+        // The pooled-result bus names the scale ("ratio" => null value 1) even when producers send no measure.
+        a.effectScale = r.scale === "ratio" || r.scale === "linear" ? r.scale : a.effectScale;
         a.kStudies = (r.k != null ? r.k : a.kStudies);
         a.totalParticipants = r.n != null ? r.n : a.totalParticipants;
         a.effectEstimate = round2(r.or != null ? r.or : a.effectEstimate);

@@ -1,0 +1,13 @@
+{
+ "app": "cumulative-subgroup",
+ "file": "cumsub-validate.R",
+ "via": "download",
+ "button": "Export R script",
+ "sha256": "f3886d4c59dfb086d4f440cb3a32b59061a18b3aaf2431f73c1fca05e5940e18",
+ "seconds": 1.6,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "\r\n        k estimate     se    zval   pval   ci.lb   ci.ub       Q     Qp   tau2 \r\nTrial A 1  -0.2200 0.1400 -1.5714 0.1161 -0.4944  0.0544  0.0000 1.0000 0.0000 \r\nTrial B 2  -0.2661 0.0911 -2.9208 0.0035 -0.4447 -0.0875  0.1882 0.6644 0.0000 \r\nTrial C 3  -0.2271 0.0673 -3.3713 0.0007 -0.3591 -0.0951  0.5935 0.7432 0.0000 \r\nTrial D 4  -0.2594 0.0614 -4.2224 0.0000 -0.3798 -0.1390  1.9704 0.5786 0.0000 \r\nTrial E 5  -0.2881 0.0536 -5.3709 0.0000 -0.3932 -0.1830  2.8862 0.5770 0.0000 \r\nTrial F 6  -0.2393 0.0514 -4.6595 0.0000 -0.3399 -0.1386  6.6999 0.2439 0.0034 \r\nTrial G 7  -0.2734 0.0538 -5.0822 0.0000 -0.3789 -0.1680 10.0158 0.1240 0.0070 \r\nTrial H 8  -0.2661 0.0457 -5.8171 0.0000 -0.3558 -0.1764 10.0195 0.1875 0.0045 \r\nTrial I 9  -0.2901 0.0484 -5.9955 0.0000 -0.3849 -0.1953 13.2365 0.1040 0.0077 \r\n             I2     H2 \r\nTrial A  0.0000 1.0000 \r\nTrial B  0.0000 1.0000 \r\nTrial C  0.0000 1.0000 \r\nTrial D  0.0000 1.0000 \r\nTrial E  0.0000 1.0000 \r\nTrial F 21.5698 1.2750 \r\nTrial G 35.3233 1.5462 \r\nTrial H 27.4253 1.3779 \r\nTrial I 37.6281 1.6033 \r\n\r\n",
+ "stderr": "Loading required package: Matrix\r\nLoading required package: metadat\r\nLoading required package: numDeriv\r\n\r\nLoading the 'metafor' package (version 5.2-1). For an\r\nintroduction to the package please type: help(metafor)\r\n\r\nWarning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}

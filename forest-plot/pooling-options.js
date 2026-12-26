@@ -244,7 +244,7 @@
   }
 
   function csv(res) {
-    var cell = function (x) { var t = x == null ? "" : String(x); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    var cell = function (x) { var t = x == null ? "" : String(x); if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     var H = ["section", "name", "value", "lower", "upper", "se", "statistic", "dist", "df", "p", "w_common_pct", "w_random_pct"];
     var rows = [H];
     var row = function (o) { rows.push(H.map(function (c) { return o[c]; })); };

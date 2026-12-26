@@ -2126,6 +2126,12 @@ function runIPDSimulation() {
   `;
   showToast(`Simulated ${ipd.length} patients`, 'success');
 }
+function csvTextCell(v) {
+  // Quote text for CSV; a name a spreadsheet would run as a formula gets a leading apostrophe.
+  let s = String(v == null ? '' : v);
+  if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s;
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
 function downloadIPD() {
   if (!AppState.simulatedIPD) {
     showToast('Run IPD simulation first', 'warning');
@@ -2133,7 +2139,7 @@ function downloadIPD() {
   }
   const csv = 'patientId,studyId,studyName,treatment,outcome\n' +
     AppState.simulatedIPD.map(p =>
-      `${p.patientId},${p.studyId},${p.studyName},${p.treatment},${p.outcome.toFixed(4)}`
+      `${p.patientId},${p.studyId},${csvTextCell(p.studyName)},${p.treatment},${p.outcome.toFixed(4)}`
     ).join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
@@ -2198,6 +2204,10 @@ function runFragilityAnalysis() {
     if (el) el.innerHTML = '<p class="text-secondary">Not available: the method used here for the fragility count has not been checked.</p>';
   });
 }
+// true when the page's direction setting for the analysed result is "higher is better"
+function resultHigherIsBetter() {
+  return ((AppState.results && AppState.results.direction) || (AppState.settings && AppState.settings.direction)) === 'higher';
+}
 function runClinicalTranslation() {
   if (!AppState.results) {
     showToast('Run analysis first', 'warning');
@@ -2218,7 +2228,10 @@ function runClinicalTranslation() {
   if (results.riskRatio !== undefined) rows.push(`<div><strong>Risk Ratio:</strong> ${results.riskRatio.toFixed(2)} (control event rate ${cer})</div>`);
   if (results.absoluteRiskReduction !== undefined) {
     rows.push(`<div><strong>ARR:</strong> ${(results.absoluteRiskReduction * 100).toFixed(1)}%</div>`);
-    rows.push(`<div><strong>NNT:</strong> ${results.nnt === Infinity ? '∞' : results.nnt}</div>`);
+    // The direction set on the page says whether fewer events ("lower", the default) or more events ("higher", e.g. response) is the
+    // benefit. A change the other way is a number needed to harm (it was always shown as "NNT").
+    const harm = resultHigherIsBetter() ? results.absoluteRiskReduction > 0 : results.absoluteRiskReduction < 0;
+    rows.push(`<div><strong>${harm ? 'NNH (harm)' : 'NNT'}:</strong> ${results.nnt === Infinity ? '∞' : results.nnt}</div>`);
   }
   document.getElementById('clinicalResults').innerHTML = `
     <div style="background: var(--bg-secondary); padding: var(--space-3); border-radius: var(--radius-md);">
@@ -2291,12 +2304,12 @@ function computeClinical() {
       const arr = cer * (1 - rr);
       if (Math.abs(arr) > 0.001) {
         nnt = Math.abs(1 / arr);
-        nntInterpret = arr > 0 ? 'NNT (benefit)' : 'NNH (harm)';
+        nntInterpret = (arr > 0) !== resultHigherIsBetter() ? 'NNT (benefit)' : 'NNH (harm)';
       }
     } else if (measure === 'RD') {
       if (Math.abs(effect) > 0.001) {
         nnt = Math.abs(1 / effect);
-        nntInterpret = effect < 0 ? 'NNT (benefit)' : 'NNH (harm)';
+        nntInterpret = (effect < 0) !== resultHigherIsBetter() ? 'NNT (benefit)' : 'NNH (harm)';
       }
     }
     // P(effect beyond an MCID) is not shown: the MCID was fixed at 0.15 on whatever scale the

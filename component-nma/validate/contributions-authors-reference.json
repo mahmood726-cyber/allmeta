@@ -1,0 +1,289 @@
+{
+ "source": "Numbers returned by cnma_contrib() of https://github.com/Qinbo-Y/Contrib_for_CNMA (Yang et al. 2026); none of its code is stored here",
+ "network": "hypothetical (worked example) and Baker2009 (as in contributions-reference.json)",
+ "model": "additive, common effect, inactive = placebo",
+ "rounding": "4 decimals, as returned for paths",
+ "versions": {
+  "hypothetical": {
+   "R": "4.6.0",
+   "netmeta": "3.9.0",
+   "meta": "9.0.0",
+   "lpSolve": "5.6.23",
+   "MASS": "7.3.65"
+  },
+  "Baker2009": {
+   "R": "4.6.0",
+   "netmeta": "3.6.1"
+  }
+ },
+ "paths": {
+  "a": {
+   "a:placebo": 0.1846,
+   "placebo:b & a+b:placebo": 0.0577,
+   "a:b & a+b:placebo": 0.3581,
+   "a:c & c:placebo": 0.0127,
+   "a:c & a+c:placebo": 0.3869
+  },
+  "b": {
+   "b:placebo": 0.2212,
+   "placebo:a & a+b:placebo": 0.0804,
+   "b:a & a+b:placebo": 0.5246,
+   "a+b:placebo & c:a & placebo:c": 0.0055,
+   "a+b:placebo & c:a & placebo:a+c": 0.1684
+  },
+  "c": {
+   "c:placebo": 0.1356,
+   "a:placebo & c:a": 0.0364,
+   "c:a & a+c:placebo": 0.7459,
+   "placebo:b & a+b:placebo & c:a": 0.0114,
+   "a:b & a+b:placebo & c:a": 0.0707
+  }
+ },
+ "edges": {
+  "a": {
+   "a:placebo": 0.1846,
+   "b:placebo": 0.0289,
+   "a:b": 0.1791,
+   "a+b:placebo": 0.2079,
+   "a:c": 0.1998,
+   "c:placebo": 0.0063,
+   "a+c:placebo": 0.1934
+  }
+ },
+ "baker2009": {
+  "budesonide": {
+   "paths": [
+    [
+     "placebo:budesonide",
+     0.4985
+    ],
+    [
+     "formoterol:placebo + placebo:budesonide+formoterol",
+     0.0387
+    ],
+    [
+     "placebo:formoterol + placebo:budesonide+formoterol",
+     0.0117
+    ],
+    [
+     "budesonide:formoterol + placebo:budesonide+formoterol",
+     0.4495
+    ],
+    [
+     "placebo:tiotropium + placebo:budesonide+formoterol + formoterol:tiotropium",
+     0.0012
+    ],
+    [
+     "placebo:fluticasone+salmeterol + placebo:budesonide+formoterol + formoterol:tiotropium + fluticasone+salmeterol:tiotropium",
+     0.0001
+    ],
+    [
+     "placebo:salmeterol + salmeterol:tiotropium + placebo:budesonide+formoterol + formoterol:tiotropium",
+     0.0002
+    ]
+   ],
+   "edges": {
+    "placebo:tiotropium": 0.0004,
+    "formoterol:placebo": 0.0194,
+    "placebo:formoterol": 0.0058,
+    "budesonide:formoterol": 0.2248,
+    "budesonide:placebo": 0.4985,
+    "budesonide+formoterol:placebo": 0.2504,
+    "formoterol:tiotropium": 0.0005
+   }
+  },
+  "fluticasone": {
+   "paths": [
+    [
+     "placebo:fluticasone",
+     0.5296
+    ],
+    [
+     "fluticasone+salmeterol:placebo + placebo:salmeterol",
+     0.0477
+    ],
+    [
+     "fluticasone+salmeterol:placebo + salmeterol:fluticasone",
+     0.2674
+    ],
+    [
+     "salmeterol:tiotropium + tiotropium:fluticasone+salmeterol",
+     0.0182
+    ],
+    [
+     "tiotropium:placebo + salmeterol:fluticasone + tiotropium:fluticasone+salmeterol",
+     0.1361
+    ],
+    [
+     "formoterol:placebo + salmeterol:fluticasone + tiotropium:formoterol + tiotropium:fluticasone+salmeterol",
+     0.0006
+    ],
+    [
+     "formoterol:placebo + salmeterol:fluticasone + tiotropium:formoterol + tiotropium:fluticasone+salmeterol",
+     0.0002
+    ]
+   ],
+   "edges": {
+    "fluticasone+salmeterol:placebo": 0.1575,
+    "placebo:salmeterol": 0.0238,
+    "placebo:tiotropium": 0.0454,
+    "salmeterol:tiotropium": 0.0091,
+    "fluticasone:placebo": 0.5296,
+    "fluticasone:salmeterol": 0.1792,
+    "formoterol:tiotropium": 0.0002,
+    "fluticasone+salmeterol:tiotropium": 0.0546
+   }
+  },
+  "formoterol": {
+   "paths": [
+    [
+     "placebo:formoterol",
+     0.5059
+    ],
+    [
+     "formoterol:placebo",
+     0.1526
+    ],
+    [
+     "tiotropium:placebo + tiotropium:formoterol",
+     0.0154
+    ],
+    [
+     "formoterol:budesonide + budesonide+formoterol:placebo",
+     0.2966
+    ],
+    [
+     "budesonide:placebo + budesonide+formoterol:placebo",
+     0.0245
+    ],
+    [
+     "fluticasone+salmeterol:placebo + tiotropium:formoterol + tiotropium:fluticasone+salmeterol",
+     0.0015
+    ],
+    [
+     "salmeterol:placebo + tiotropium:salmeterol + tiotropium:formoterol",
+     0.0023
+    ],
+    [
+     "salmeterol:placebo + placebo:fluticasone + tiotropium:formoterol + tiotropium:fluticasone+salmeterol",
+     0.0008
+    ],
+    [
+     "placebo:fluticasone + salmeterol:fluticasone + tiotropium:formoterol + tiotropium:fluticasone+salmeterol",
+     0.0004
+    ]
+   ],
+   "edges": {
+    "fluticasone+salmeterol:placebo": 0.0005,
+    "placebo:salmeterol": 0.001,
+    "placebo:tiotropium": 0.0077,
+    "salmeterol:tiotropium": 0.0008,
+    "fluticasone:placebo": 0.0003,
+    "formoterol:placebo": 0.5059,
+    "placebo:formoterol": 0.1526,
+    "budesonide:formoterol": 0.1483,
+    "budesonide:placebo": 0.0123,
+    "budesonide+formoterol:placebo": 0.1606,
+    "formoterol:tiotropium": 0.0092,
+    "fluticasone+salmeterol:tiotropium": 0.0008
+   }
+  },
+  "salmeterol": {
+   "paths": [
+    [
+     "salmeterol:placebo",
+     0.559
+    ],
+    [
+     "fluticasone+salmeterol:placebo + fluticasone:placebo",
+     0.0386
+    ],
+    [
+     "fluticasone+salmeterol:placebo + salmeterol:fluticasone",
+     0.2287
+    ],
+    [
+     "tiotropium:placebo + tiotropium:salmeterol",
+     0.0526
+    ],
+    [
+     "tiotropium:placebo + salmeterol:fluticasone + tiotropium:fluticasone+salmeterol",
+     0.1193
+    ],
+    [
+     "placebo:formoterol + salmeterol:fluticasone + tiotropium:formoterol + tiotropium:fluticasone+salmeterol",
+     0.0009
+    ],
+    [
+     "formoterol:placebo + salmeterol:fluticasone + tiotropium:formoterol + tiotropium:fluticasone+salmeterol",
+     0.0003
+    ]
+   ],
+   "edges": {
+    "fluticasone+salmeterol:placebo": 0.1336,
+    "placebo:salmeterol": 0.559,
+    "placebo:tiotropium": 0.0661,
+    "salmeterol:tiotropium": 0.0263,
+    "fluticasone:placebo": 0.0193,
+    "formoterol:placebo": 0.0002,
+    "fluticasone:salmeterol": 0.1544,
+    "formoterol:tiotropium": 0.0003,
+    "fluticasone+salmeterol:tiotropium": 0.0401
+   }
+  },
+  "tiotropium": {
+   "paths": [
+    [
+     "tiotropium:placebo",
+     0.7504
+    ],
+    [
+     "fluticasone+salmeterol:placebo + tiotropium:fluticasone+salmeterol",
+     0.0734
+    ],
+    [
+     "salmeterol:placebo + tiotropium:salmeterol",
+     0.1125
+    ],
+    [
+     "placebo:formoterol + tiotropium:formoterol",
+     0.0031
+    ],
+    [
+     "formoterol:placebo + tiotropium:formoterol",
+     0.0009
+    ],
+    [
+     "salmeterol:placebo + placebo:fluticasone + tiotropium:fluticasone+salmeterol",
+     0.0403
+    ],
+    [
+     "placebo:fluticasone + salmeterol:fluticasone + tiotropium:fluticasone+salmeterol",
+     0.0174
+    ],
+    [
+     "formoterol:budesonide + budesonide+formoterol:placebo + tiotropium:formoterol",
+     0.0018
+    ],
+    [
+     "budesonide:placebo + budesonide+formoterol:placebo + tiotropium:formoterol",
+     0.0002
+    ]
+   ],
+   "edges": {
+    "fluticasone+salmeterol:placebo": 0.0367,
+    "placebo:salmeterol": 0.0697,
+    "placebo:tiotropium": 0.7504,
+    "salmeterol:tiotropium": 0.0563,
+    "fluticasone:placebo": 0.0221,
+    "formoterol:placebo": 0.0016,
+    "placebo:formoterol": 0.0005,
+    "budesonide:formoterol": 0.0005,
+    "budesonide+formoterol:placebo": 0.0005,
+    "fluticasone:salmeterol": 0.0043,
+    "formoterol:tiotropium": 0.003,
+    "fluticasone+salmeterol:tiotropium": 0.0545
+   }
+  }
+ }
+}

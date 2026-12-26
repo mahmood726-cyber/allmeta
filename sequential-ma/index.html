@@ -113,6 +113,7 @@
   </main>
   <footer>
     Engine: <code>shared/sequential-ma.js</code>. Spending functions per Lan & DeMets 1983 (Biometrika 70:659-663); O'Brien-Fleming 1979 (Biometrics 35:549-556); Wetterslev et al. 2008 (Clin Epidemiol 1:215-242) on TSA.
+    <strong>Spending convention:</strong> the Lan-DeMets total-α convention, α spent over both sides of the two-sided test (a(t) = 2 − 2Φ(z<sub>α/2</sub>/√t) for O'Brien-Fleming). The engine also offers the per-side convention used by RTSA, ldbounds and gsDesign (<code>spendingConvention: "per-side"</code>), but this page does not expose it, so its boundaries differ from those packages unless that convention is selected there.
   </footer>
   <script>
   (function () {

@@ -1,0 +1,134 @@
+{
+ "app": "median-to-mean",
+ "file": "median-to-mean-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "f1ba20e025d6dbdd00b76fec7444b39139d76337599c069764d7720ff738c2fc",
+ "seconds": 2.8,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "refuses the input (1 = yes)",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "number of rows shown",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Wan 2014 mean",
+   "page": 5.1,
+   "r": 5.1,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Wan 2014 SD",
+   "page": 1.861539925,
+   "r": 1.861539925,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Luo 2018 mean + Wan SD mean",
+   "page": 4.925696237,
+   "r": 4.925696237,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Luo 2018 mean + Wan SD SD",
+   "page": 1.861539925,
+   "r": 1.861539925,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Luo 2018 mean + Shi 2020 SD mean",
+   "page": 4.925696237,
+   "r": 4.925696237,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Luo 2018 mean + Shi 2020 SD SD",
+   "page": 1.842495257,
+   "r": 1.842495257,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "metaBLUE::Luo.mean",
+   "page": 4.925696237,
+   "r": 4.925696237,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "metaBLUE::Wan.std",
+   "page": 1.861539925,
+   "r": 1.861539925,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "conv.fivenum skewness T",
+   "page": 0.3922015872,
+   "r": 0.3922015872,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "conv.fivenum skewness critical value",
+   "page": 0.4239440687,
+   "r": 0.4239440687,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "conv.fivenum log-normal mean",
+   "page": 4.997494436,
+   "r": 4.997494436,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "conv.fivenum log-normal SD",
+   "page": 1.930701097,
+   "r": 1.930701097,
+   "diff": 2e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "conv.fivenum log-scale skewness T",
+   "page": 0.1371315172,
+   "r": 0.1371315172,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "R 4.6.0; scenario C1, n = 50\r\nrefuses the input (1 = yes)                    R 0                page 0                |diff| 0.0e+00  ok\r\nnumber of rows shown                           R 3                page 3                |diff| 0.0e+00  ok\r\nWan 2014 mean                                  R 5.1              page 5.1              |diff| 0.0e+00  ok\r\nWan 2014 SD                                    R 1.861539925      page 1.861539925      |diff| 0.0e+00  ok\r\nLuo 2018 mean + Wan SD mean                    R 4.925696237      page 4.925696237      |diff| 0.0e+00  ok\r\nLuo 2018 mean + Wan SD SD                      R 1.861539925      page 1.861539925      |diff| 0.0e+00  ok\r\nLuo 2018 mean + Shi 2020 SD mean               R 4.925696237      page 4.925696237      |diff| 0.0e+00  ok\r\nLuo 2018 mean + Shi 2020 SD SD                 R 1.842495257      page 1.842495257      |diff| 0.0e+00  ok\r\nmetaBLUE version 1.0.0\r\nmetaBLUE::Luo.mean                             R 4.925696237      page 4.925696237      |diff| 0.0e+00  ok\r\nmetaBLUE::Wan.std                              R 1.861539925      page 1.861539925      |diff| 0.0e+00  ok\r\ninfo (not counted): meta 8.5.0 metamean Luo/Wan mean 4.925696237 sd 1.857151033\r\nconv.fivenum skewness T                        R 0.3922015872     page 0.3922015872     |diff| 0.0e+00  ok\r\nconv.fivenum skewness critical value           R 0.4239440687     page 0.4239440687     |diff| 0.0e+00  ok\r\nconv.fivenum log-normal mean                   R 4.997494436      page 4.997494436      |diff| 0.0e+00  ok\r\nconv.fivenum log-normal SD                     R 1.930701097      page 1.930701097      |diff| 2.0e-15  ok\r\nconv.fivenum log-scale skewness T              R 0.1371315172     page 0.1371315172     |diff| 0.0e+00  ok\r\nMATCH 15/15\r\n",
+ "stderr": ""
+}

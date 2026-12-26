@@ -1,0 +1,77 @@
+part           claim                                                      page                R    |diff| agree
+IPD-Meta-Pro   radiation RMST arm1 (compareRMST)                   15.82667739      15.82667739  4.09e-14 yes
+IPD-Meta-Pro   radiation RMST arm0                                 14.06367889      14.06367889  1.78e-14 yes
+IPD-Meta-Pro   radiation RMST difference                           1.762998503      1.762998503  1.29e-14 yes
+IPD-Meta-Pro   radiation RMST difference SE                       0.7684176212     0.7684176212  1.11e-16 yes
+IPD-Meta-Pro   radiation Cox log HR (coxPH)                      -0.3327637939    -0.3327637939  1.39e-15 yes
+IPD-Meta-Pro   radiation Cox SE                                   0.1287393099     0.1287393099  3.05e-16 yes
+IPD-Meta-Pro   radiation Cox Wald p                              0.00974389541    0.00974389541  4.25e-16 yes
+IPD-Meta-Pro   radiation log-rank chi-square                       6.748328025      6.748328025  3.64e-14 yes
+IPD-Meta-Pro   radiation log-rank p                             0.009383557726   0.009383557726  2.01e-16 yes
+IPD-Meta-Pro   radiation Gehan-Wilcoxon p                       0.008092311515   0.008092311515  1.73e-18 yes
+IPD-Meta-Pro   sim3 RMST arm1 (compareRMST)                        12.74459748      12.74459748  2.13e-14 yes
+IPD-Meta-Pro   sim3 RMST arm0                                      12.05361192      12.05361192  4.26e-14 yes
+IPD-Meta-Pro   sim3 RMST difference                               0.6909855513     0.6909855513  4.00e-15 yes
+IPD-Meta-Pro   sim3 RMST difference SE                            0.6754333011     0.6754333011  2.22e-16 yes
+IPD-Meta-Pro   sim3 Cox log HR (coxPH)                           -0.1359448605    -0.1359448605  5.93e-11 yes
+IPD-Meta-Pro   sim3 Cox SE                                        0.1065500526     0.1065500526  1.58e-13 yes
+IPD-Meta-Pro   sim3 Cox Wald p                                     0.201998674     0.2019986742  1.96e-10 yes
+IPD-Meta-Pro   sim3 log-rank chi-square                            1.355901569      1.355901569  4.88e-15 yes
+IPD-Meta-Pro   sim3 log-rank p                                    0.2442490403     0.2442490403  7.22e-16 yes
+IPD-Meta-Pro   sim3 Gehan-Wilcoxon p                              0.4482641846     0.4482641846  2.78e-16 yes
+IPD-Meta-Pro   stratified RMST: tau                                      22.41            22.41  0.00e+00 yes
+IPD-Meta-Pro   stratified RMST: pooled difference (REML)           1.164373615      1.164373615  7.77e-15 yes
+IPD-Meta-Pro   stratified RMST: SE                                0.5323362439     0.5323362439  7.77e-15 yes
+IPD-Meta-Pro   stratified RMST: CI lower                          0.1210137498     0.1210137498  1.10e-14 yes
+IPD-Meta-Pro   stratified RMST: CI upper                           2.207733481      2.207733481  2.35e-14 yes
+IPD-Meta-Pro   stratified RMST: p                                0.02872137775    0.02872137775  1.53e-15 yes
+rmst-ma        REML pooled RMST difference                         1.164373615      1.164373615  2.66e-15 yes
+rmst-ma        REML SE                                            0.5323362439     0.5323362439  8.88e-16 yes
+rmst-ma        REML CI lower                                      0.1210137498     0.1210137498  1.83e-15 yes
+rmst-ma        REML CI upper                                       2.207733481      2.207733481  4.44e-16 yes
+rmst-ma        REML tau2                                         0.05126799165    0.05126799165  2.78e-15 yes
+rmst-ma        REML I2 (%)                                         8.922287968      8.922287968  4.32e-13 yes
+rmst-ma        REML 95% PI lower (t_{k-1})                        -6.186029846     -6.186029846  6.95e-13 yes
+rmst-ma        REML 95% PI upper (t_{k-1})                         8.514777077      8.514777077  6.91e-13 yes
+rmst-ma        DL pooled RMST difference                           1.164373615      1.164373615  2.66e-15 yes
+rmst-ma        DL SE                                              0.5323362439     0.5323362439  8.88e-16 yes
+rmst-ma        DL CI lower                                        0.1210137498     0.1210137498  1.83e-15 yes
+rmst-ma        DL CI upper                                         2.207733481      2.207733481  4.44e-16 yes
+rmst-ma        DL tau2                                           0.05126799165    0.05126799165  2.78e-15 yes
+rmst-ma        DL I2 (%)                                           8.922287968      8.922287968  4.46e-13 yes
+rmst-ma        DL 95% PI lower (t_{k-1})                          -6.186029846     -6.186029846  6.95e-13 yes
+rmst-ma        DL 95% PI upper (t_{k-1})                           8.514777077      8.514777077  6.89e-13 yes
+rmst-ma        PM pooled RMST difference                           1.164373615      1.164373555  6.06e-08 yes
+rmst-ma        PM SE                                              0.5323362439     0.5323359793  2.65e-07 yes
+rmst-ma        PM CI lower                                        0.1210137498     0.1210142078  4.58e-07 yes
+rmst-ma        PM CI upper                                         2.207733481      2.207732902  5.79e-07 yes
+rmst-ma        PM tau2                                           0.05126799165    0.05126743582  5.56e-07 yes
+rmst-ma        PM I2 (%)                                           8.922287968      8.922199865  8.81e-05 yes
+rmst-ma        PM 95% PI lower (t_{k-1})                          -6.186029846     -6.186020708  9.14e-06 NO
+rmst-ma        PM 95% PI upper (t_{k-1})                           8.514777077      8.514767818  9.26e-06 NO
+rmst-ma        FE pooled RMST difference                           1.158239299      1.158239299  1.78e-15 yes
+rmst-ma        FE SE                                              0.5073103188     0.5073103188  3.33e-16 yes
+rmst-ma        FE CI lower                                        0.1639293452     0.1639293452  1.94e-16 yes
+rmst-ma        FE CI upper                                         2.152549253      2.152549253  8.88e-16 yes
+rmst-ma        FE tau2                                                       0                0  0.00e+00 yes
+rmst-ma        FE I2 (%)                                           8.922287968      8.922287968  4.46e-13 yes
+IPD-Meta-Pro   radiation landmark 5.17 log HR                    0.08937755369    0.08937755369  4.88e-15 yes
+IPD-Meta-Pro   radiation landmark 5.17 SE                         0.2197863191     0.2197863191  7.49e-16 yes
+IPD-Meta-Pro   radiation landmark 10.3 log HR                    -0.1536443349    -0.1536443349  3.61e-16 yes
+IPD-Meta-Pro   radiation landmark 10.3 SE                         0.2949020649     0.2949020649  6.11e-16 yes
+IPD-Meta-Pro   radiation landmark 15.5 log HR                    -0.2059146832    -0.2059146832  1.75e-15 yes
+IPD-Meta-Pro   radiation landmark 15.5 SE                         0.4264327334     0.4264327334  1.11e-16 yes
+IPD-Meta-Pro   sim3 landmark 5.17 log HR                          -0.385209959     -0.385209959  1.39e-13 yes
+IPD-Meta-Pro   sim3 landmark 5.17 SE                              0.1825365604     0.1825365604  2.83e-15 yes
+IPD-Meta-Pro   sim3 landmark 10.3 log HR                         -0.3007367807    -0.3007367807  1.11e-16 yes
+IPD-Meta-Pro   sim3 landmark 10.3 SE                              0.2711018707     0.2711018707  1.11e-16 yes
+IPD-Meta-Pro   sim3 landmark 15.5 log HR                       -0.006545944322  -0.006545944322  2.64e-16 yes
+IPD-Meta-Pro   sim3 landmark 15.5 SE                              0.3786775834     0.3786775834  2.22e-16 yes
+rmst-ma        PM tau2 vs closed form for k = 2                  0.05126799165    0.05126799165  0.00e+00 yes
+chain          IPD-Meta-Pro rows -> rmst-ma, REML pooled           1.164373615      1.164373615  7.77e-15 yes
+chain          IPD-Meta-Pro rows -> rmst-ma, DL pooled             1.164373615      1.164373615  7.77e-15 yes
+
+71 claims, 69 agree, 2 disagree
+
+IPD-Meta-Pro buildValidatedSurvivalFeatureBundle study fields:  study, n, nEvents, landmark_5.17, landmark_10.3, landmark_15.5, logrank_p, wilcoxon_p, cure_fraction, cure_se, hr_uncured, hr_se 
+rmst_diff present in bundle:  FALSE 
