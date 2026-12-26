@@ -250,6 +250,14 @@
     var out = { call: which === 'subgroup' ? 'subgroup_power' : 'mod_power', esType: o.esType, k: o.k, studySize: o.studySize, nGroups: g, i2: o.i2, p: o.p, critical: crit, df: dfb, notes: notes };
     var lam = function (s, m) { var mu = mean(s.es), ss = s.es.reduce(function (a, x) { return a + (x - mu) * (x - mu); }, 0), tau2 = o.i2 * s.v / (1 - o.i2); return { fixed: m / s.v * ss, random: m / (s.v + tau2) * ss }; };
     ['r', 'exact'].forEach(function (w) { var l = lam(S[w], mult); out[w] = { effects: S[w].es, variance: S[w].v, lambdaFixed: l.fixed, lambdaRandom: l.random, fixed: pchisqNcUpper(crit, dfb, l.fixed), random: pchisqNcUpper(crit, dfb, l.random) }; });
+    // Register row 121: for a moderator between studies metapower takes d and r from whole studies but asks for 2x2 tables of
+    // study size / groups. Kept as R returns it; the power with whole studies (same proportions, g times the counts, so the
+    // variance of a log odds ratio is divided by g) is added.
+    if (which === 'mod' && o.esType === 'or') {
+      var lw = lam({ es: S.exact.es, v: S.exact.v / g }, mult);
+      out.wholeStudy = { variance: S.exact.v / g, fixed: pchisqNcUpper(crit, dfb, lw.fixed), random: pchisqNcUpper(crit, dfb, lw.random) };
+      notes.push('Odds ratios: metapower asks for a table of ' + (o.studySize / g) + ' participants (participants per study ÷ groups) for each level, as if every study were split between the levels; for d and r it counts each study whole. The values shown follow metapower. If each study of ' + o.studySize + ' participants belongs to one level, with the same proportions in its table, the power is ' + (100 * out.wholeStudy.fixed).toFixed(1) + '% (common-effect) and ' + (100 * out.wholeStudy.random).toFixed(1) + '% (random-effects, at the same I², so τ² is smaller in proportion). The table “Power by number of studies” also follows metapower (studies split between the levels).');
+    }
     out.curve = function (ks) { return ks.map(function (kk) { var l = lam(S.exact, which === 'subgroup' ? kk : kk / g); return { k: kk, fixed: pchisqNcUpper(crit, dfb, l.fixed), random: pchisqNcUpper(crit, dfb, l.random) }; }); };
     return out;
   }
