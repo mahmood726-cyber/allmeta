@@ -11,6 +11,8 @@ const start = html.indexOf('    function splitCSVLine(');
 const end = html.indexOf('    function parseRIS(');
 assert.ok(start > 0 && end > start, 'CSV parser markers');
 const ctx = vm.createContext({});
+// The page's CSV reader uses the shared citation module, loaded before it.
+vm.runInContext(readFileSync(new URL('../../shared/citation-import.js', import.meta.url), 'utf8'), ctx);
 vm.runInContext(html.slice(start, end) + '\nthis.parseCSV = parseCSV;', ctx);
 const plain = x => JSON.parse(JSON.stringify(x));
 
@@ -52,6 +54,7 @@ test('a quoted cell that never closes costs its own line, not every record after
 });
 
 test('escaped quotes beside line breaks and CR-only line ends stay in their record', () => {
+  // The reader turns every line end into \n, so the break inside the cell is kept as \n.
   const r = plain(ctx.parseCSV('title,abstract\r"A ""x""","""l1""\rl2, n=30"\rB,b'));
-  assert.deepEqual(r.map(x => [x.title, x.abstract]), [['A "x"', '"l1"\rl2, n=30'], ['B', 'b']]);
+  assert.deepEqual(r.map(x => [x.title, x.abstract]), [['A "x"', '"l1"\nl2, n=30'], ['B', 'b']]);
 });

@@ -1,7 +1,7 @@
 /**
  * Review pipeline hand-off (SENTENCES item 4): Extract's "Load example" replaced the records the user had
  * imported from Screen, with no warning, and wrote the example over the saved project.
- * Also: the evidence label sent to the meta-analysis bus was cut at 80 characters.
+ * Also: the evidence label sent to the meta-analysis bus was cut mid-word at 80 characters.
  */
 import { test, expect } from '@playwright/test';
 const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
@@ -40,7 +40,7 @@ test('Load example still works when accepted, and with no records it needs no pr
   expect(await page.evaluate(() => window.__almExtract.envelope().records.length)).toBe(3);
 });
 
-test('the study label sent to the bus is not cut at 80 characters', async ({ page }) => {
+test('a long study label sent to the bus is shortened at a word and keeps the trial acronym (#1926)', async ({ page }) => {
   await page.goto(URL_);
   await page.waitForFunction(() => window.__almExtract);
   const title = 'Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction: a long registered title of a real trial (DAPA-HF)';
@@ -49,5 +49,6 @@ test('the study label sent to the bus is not cut at 80 characters', async ({ pag
     window.__almExtract.setRecords([{ id: 'x1', title: t, year: '2019', abstract: 'Randomized trial of 4744 patients with heart failure. Hazard ratio 0.74; 95% CI 0.65 to 0.85.' }]);
     const s = window.__almExtract.busStudies(); return s.length ? s[0].label : null;
   }, title);
-  expect(label).toBe(title);
+  expect(label.length).toBeLessThanOrEqual(80);
+  expect(label).toMatch(/^Dapagliflozin in Patients with Heart Failure .*\u2026 \(DAPA-HF\)$/);
 });
