@@ -675,6 +675,9 @@
 
     function renderResults() {
       const state = readState();
+      // Save what is typed before any early return: a row with a warning, or an empty box, used to skip the
+      // save, so a reload brought back an older version of the data.
+      try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
       const parsed = parseContrasts(state.data);
       const rows = parsed.rows;
       if (parsed.warnings.length || !rows.length) {
