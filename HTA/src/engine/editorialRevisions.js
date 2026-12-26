@@ -1339,6 +1339,18 @@ class PublicationBiasTests {
 
         let trimSide = side;
         if (side !== 'left' && side !== 'right') {
+            // Every SE equal (exactly or up to rounding): the side regression has no slope, and the sign of what
+            // rounding leaves used to pick the side. metafor::trimfill() and meta::trimfill() stop here. Nothing is
+            // imputed and the side is reported as undetermined; a given side still runs. Same rule as shared/trimfill.js.
+            let mse = 0, sxxU = 0, sx2 = 0;
+            for (let i = 0; i < k; i++) mse += Math.sqrt(variances[i]);
+            mse /= k;
+            for (let i = 0; i < k; i++) { const d = Math.sqrt(variances[i]) - mse; sxxU += d * d; sx2 += variances[i]; }
+            if (!(Math.sqrt(sxxU) > 1e-7 * Math.sqrt(sx2))) {
+                return { originalEstimate: original, adjustedEstimate: original, nMissing: 0, seMissing: null,
+                         side: null, sideUndetermined: true, filledStudies: [],
+                         interpretation: 'Trim-and-fill not run: every study has the same standard error, so the side cannot be chosen from the data (R stops here too). This page has no side control.' };
+            }
             trimSide = this._dlRegressionSlope(effects, variances) < 0 ? 'right' : 'left';
         }
 

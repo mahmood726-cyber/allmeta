@@ -338,7 +338,7 @@ class HTAAdvancedSynthesis {
             this.text('begg-tau', fit.begg ? this.fmt(fit.begg.tau) : 'Not requested'); this.text('begg-pvalue', fit.begg ? this.fmt(fit.begg.pValue) : 'Not requested');
             this.text('begg-conclusion', fit.begg?.error || (fit.begg ? 'Interpret as an asymmetry test' : 'Not requested'));
             const tf = fit.trimFill;
-            this.text('tf-imputed', tf?.nMissing ?? 'Not requested'); this.text('tf-original', tf?.original ? this.fmt(tf.original.effect) : 'Not requested');
+            this.text('tf-imputed', tf?.error ? 'Not run' : (tf?.nMissing ?? 'Not requested')); this.text('tf-original', tf?.original ? this.fmt(tf.original.effect) : (tf?.error ? 'Not run' : 'Not requested'));
             this.text('tf-adjusted', tf?.adjusted ? this.fmt(tf.adjusted.effect) : 'Unavailable'); this.text('tf-change', tf?.adjusted ? this.fmt(tf.adjusted.effect - tf.original.effect) : '—');
             const observed = data.map(d => ({ name: d.study, effect: d.effect, se: d.se }));
             this.plot('pb', 'pub-bias-funnel-chart', host => HTASynthesisPlots.funnel(host, 'hta-advanced-pb-funnel', 'Observed-study funnel', observed, fit.results.random.effect));
