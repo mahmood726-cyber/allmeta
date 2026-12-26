@@ -38634,7 +38634,7 @@ function qProfilePanelValues(effects, variances, tau2Point, alpha) {
  const r = I2ConfidenceIntervals.qProfile(NaN, effects.length - 1, tau2Point, variances, alpha, effects);
  if (!r || r.method !== 'Q-profile (Viechtbauer 2007)' || !Number.isFinite(r.vt)) return null;
  const vt = r.vt;
- return { tau2Lower: r.tau2_lower, tau2Upper: r.tau2_upper, typicalVar: vt,
+ return { tau2Lower: r.tau2_lower, tau2Upper: r.tau2_upper, tau2LowerAtLimit: !!r.tau2_lower_at_limit, tau2UpperAtLimit: !!r.tau2_upper_at_limit, typicalVar: vt,
    i2Point: 100 * tau2Point / (tau2Point + vt), i2Lower: r.lower, i2Upper: r.upper };
 }
 
@@ -38699,6 +38699,12 @@ function computeQProfile() {
  return;
  }
  const { tau2Lower, tau2Upper, typicalVar, i2Point, i2Lower, i2Upper } = qp;
+ // ">" marks a limit that is the end of the search range, not a root (as metafor prints it)
+ const gtLo = qp.tau2LowerAtLimit ? '&gt;' : '';
+ const gtUp = qp.tau2UpperAtLimit ? '&gt;' : '';
+ const limitNote = (qp.tau2LowerAtLimit || qp.tau2UpperAtLimit)
+   ? '<p style="margin-top:0.5rem;color:var(--text-secondary);font-size:0.85rem;">&gt; marks a limit that is the end of the search range for τ² (the larger of 100 and 10 times the estimate), not a solution: the true limit is larger. This happens with very few studies or with outcomes measured in large numbers.</p>'
+   : '';
 
 
 
@@ -38748,7 +38754,7 @@ function computeQProfile() {
 
      <td>${tau2Point.toFixed(4)}</td>
 
-     <td>[${tau2Lower.toFixed(4)}, ${tau2Upper.toFixed(4)}]</td>
+     <td>[${gtLo}${tau2Lower.toFixed(4)}, ${gtUp}${tau2Upper.toFixed(4)}]</td>
 
    </tr>
 
@@ -38758,7 +38764,7 @@ function computeQProfile() {
 
      <td>${Math.sqrt(tau2Point).toFixed(4)}</td>
 
-     <td>[${Math.sqrt(tau2Lower).toFixed(4)}, ${Math.sqrt(tau2Upper).toFixed(4)}]</td>
+     <td>[${gtLo}${Math.sqrt(tau2Lower).toFixed(4)}, ${gtUp}${Math.sqrt(tau2Upper).toFixed(4)}]</td>
 
    </tr>
 
@@ -38768,11 +38774,12 @@ function computeQProfile() {
 
      <td>${Math.max(0, i2Point).toFixed(1)}%</td>
 
-     <td>[${Math.max(0, i2Lower).toFixed(1)}%, ${Math.min(100, i2Upper).toFixed(1)}%]</td>
+     <td>[${gtLo}${Math.max(0, i2Lower).toFixed(1)}%, ${gtUp}${Math.min(100, i2Upper).toFixed(1)}%]</td>
 
    </tr>
 
  </table>
+ ${limitNote}
 
  </div>
 
@@ -51011,6 +51018,10 @@ function runPatientClustering() {
  };
  const bound = crit => !(Number.isFinite(crit) && Number.isFinite(q0) && Number.isFinite(qMax)) ? NaN :
  q0 < crit ? 0 : (qMax > crit ? t2max : root(crit));
+ // A limit that is the end of the search range is not a root: flag it (metafor prints such a limit with ">")
+ const atLimit = crit => Number.isFinite(crit) && Number.isFinite(q0) && Number.isFinite(qMax) && !(q0 < crit) && qMax > crit;
+ const tau2_lower_at_limit = atLimit(critU);
+ const tau2_upper_at_limit = atLimit(critL);
  const tau2_lower = bound(critU);
  const tau2_upper = bound(critL);
 
@@ -51032,6 +51043,8 @@ function runPatientClustering() {
  tau2_lower: tau2_lower,
 
  tau2_upper: tau2_upper,
+ tau2_lower_at_limit: tau2_lower_at_limit,
+ tau2_upper_at_limit: tau2_upper_at_limit,
 
  vt: vt,
 
@@ -51173,7 +51186,7 @@ function runPatientClustering() {
 
  html += '<tr><td>Q-profile</td>';
 
- html += '<td>' + I2.toFixed(1) + '% (' + (qCI.method.indexOf('Q-profile') !== 0 ? 'not available: needs study effects' : qCI.lower.toFixed(1) + '–' + qCI.upper.toFixed(1) + '%') + ')</td>';
+ html += '<td>' + I2.toFixed(1) + '% (' + (qCI.method.indexOf('Q-profile') !== 0 ? 'not available: needs study effects' : (qCI.tau2_lower_at_limit ? '&gt;' : '') + qCI.lower.toFixed(1) + '–' + (qCI.tau2_upper_at_limit ? '&gt;' : '') + qCI.upper.toFixed(1) + '%') + ')</td>';
 
  html += '<td>Viechtbauer 2007</td></tr>';
 
@@ -88190,7 +88203,7 @@ function displayValidationResults(results) {
         const yi = studies.map(s => Number(s.yi)), vi = studies.map(s => Number(s.vi));
         const r = I2ConfidenceIntervals.qProfile(NaN, studies.length - 1, tau2, vi, alpha, yi);
         if (!r || r.method !== 'Q-profile (Viechtbauer 2007)') return { lower: NaN, upper: NaN };
-        return { lower: r.tau2_lower, upper: r.tau2_upper };
+        return { lower: r.tau2_lower, upper: r.tau2_upper, lowerAtLimit: !!r.tau2_lower_at_limit, upperAtLimit: !!r.tau2_upper_at_limit };
     },
 
 
