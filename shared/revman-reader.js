@@ -81,6 +81,25 @@
     var n = parseFloat(v);
     return Number.isFinite(n) ? n : null;
   }
+  // RevMan 5 writes NAME and GROUP_LABEL_n as child elements (<NAME>Falls</NAME>), not as attributes.
+  // Read the attribute first (the layout this reader was written for), then a DIRECT child element, so that
+  // an outcome never takes the name of a subgroup nested inside it.
+  function _label(el, name) {
+    var a = _attr(el, name);
+    if (a != null) return a;
+    var kids = (el && el.childNodes) || [];
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i].nodeType === 1 && kids[i].nodeName === name) {
+        var t = (kids[i].textContent || "").trim();
+        return t === "" ? null : t;
+      }
+    }
+    return null;
+  }
+  function _firstNum(el, names) {
+    for (var i = 0; i < names.length; i++) { var v = _numAttr(el, names[i]); if (v != null) return v; }
+    return null;
+  }
   function _textOf(parent, tag) {
     if (!parent) return null;
     var el = parent.getElementsByTagName(tag)[0];
@@ -99,7 +118,7 @@
       out[id] = {
         id: id,
         name: _attr(s, "NAME") || id,
-        year: _numAttr(s, "YEAR_OF_PUB"),
+        year: _firstNum(s, ["YEAR_OF_PUB", "YEAR"]),   // RevMan 5 writes YEAR
       };
     }
     return out;
@@ -109,17 +128,17 @@
     var effect = _attr(node, "EFFECT_MEASURE") || "OR";
     // PETO_OR collapses to OR for downstream purposes.
     var em = effect === "PETO_OR" ? "OR" : effect.toUpperCase();
-    var t1 = _attr(node, "GROUP_LABEL_1") || group1 || "Group 1";
-    var t2 = _attr(node, "GROUP_LABEL_2") || group2 || "Group 2";
+    var t1 = _label(node, "GROUP_LABEL_1") || group1 || "Group 1";
+    var t2 = _label(node, "GROUP_LABEL_2") || group2 || "Group 2";
 
-    var studies = [];
+    var studies = [], notRead = [];
     var dataNodes = node.getElementsByTagName("DICH_DATA");
     for (var i = 0; i < dataNodes.length; i++) {
       var d = dataNodes[i];
       var sid = _attr(d, "STUDY_ID");
       var e1 = _numAttr(d, "EVENTS_1"), n1 = _numAttr(d, "TOTAL_1");
       var e2 = _numAttr(d, "EVENTS_2"), n2 = _numAttr(d, "TOTAL_2");
-      if (e1 == null || n1 == null || e2 == null || n2 == null) continue;
+      if (e1 == null || n1 == null || e2 == null || n2 == null) { notRead.push(sid); continue; }
       var meta = studyIndex[sid] || { id: sid, name: sid, year: null };
       studies.push({
         id: meta.id, name: meta.name, year: meta.year,
@@ -131,28 +150,29 @@
       });
     }
     return {
-      name: _attr(node, "NAME") || "Outcome",
+      name: _label(node, "NAME") || "Outcome",
       type: "binary",
       effectMeasure: em,
       arm1Name: t1, arm2Name: t2,
-      studies: studies,
+      studies: studies, notRead: notRead,
     };
   }
 
   function _readContinuousOutcome(node, studyIndex, group1, group2) {
     var em = (_attr(node, "EFFECT_MEASURE") || "MD").toUpperCase();
-    var t1 = _attr(node, "GROUP_LABEL_1") || group1 || "Group 1";
-    var t2 = _attr(node, "GROUP_LABEL_2") || group2 || "Group 2";
+    var t1 = _label(node, "GROUP_LABEL_1") || group1 || "Group 1";
+    var t2 = _label(node, "GROUP_LABEL_2") || group2 || "Group 2";
 
-    var studies = [];
-    var dataNodes = node.getElementsByTagName("CONTINUOUS_DATA");
+    var studies = [], notRead = [];
+    // RevMan 5 files name these CONT_OUTCOME / CONT_DATA and give the group sizes as TOTAL_1 / TOTAL_2.
+    var dataNodes = node.getElementsByTagName(node.nodeName === "CONT_OUTCOME" ? "CONT_DATA" : "CONTINUOUS_DATA");
     for (var i = 0; i < dataNodes.length; i++) {
       var d = dataNodes[i];
       var sid = _attr(d, "STUDY_ID");
-      var n1 = _numAttr(d, "N_1"),  m1 = _numAttr(d, "MEAN_1"), sd1 = _numAttr(d, "SD_1");
-      var n2 = _numAttr(d, "N_2"),  m2 = _numAttr(d, "MEAN_2"), sd2 = _numAttr(d, "SD_2");
-      if (m1 == null || sd1 == null || n1 == null || m2 == null || sd2 == null || n2 == null) continue;
-      if (sd1 <= 0 || sd2 <= 0 || n1 <= 0 || n2 <= 0) continue;
+      var n1 = _firstNum(d, ["N_1", "TOTAL_1"]),  m1 = _numAttr(d, "MEAN_1"), sd1 = _numAttr(d, "SD_1");
+      var n2 = _firstNum(d, ["N_2", "TOTAL_2"]),  m2 = _numAttr(d, "MEAN_2"), sd2 = _numAttr(d, "SD_2");
+      if (m1 == null || sd1 == null || n1 == null || m2 == null || sd2 == null || n2 == null) { notRead.push(sid); continue; }
+      if (sd1 <= 0 || sd2 <= 0 || n1 <= 0 || n2 <= 0) { notRead.push(sid); continue; }
       var meta = studyIndex[sid] || { id: sid, name: sid, year: null };
       studies.push({
         id: meta.id, name: meta.name, year: meta.year,
@@ -164,11 +184,11 @@
       });
     }
     return {
-      name: _attr(node, "NAME") || "Outcome",
+      name: _label(node, "NAME") || "Outcome",
       type: "continuous",
       effectMeasure: em,
       arm1Name: t1, arm2Name: t2,
-      studies: studies,
+      studies: studies, notRead: notRead,
     };
   }
 
@@ -179,8 +199,8 @@
     // outcome whose arms carry a synthetic effect column. NMA consumers that
     // can ingest yi/vi (forest-plot path) will pick it up via the bus reader.
     var em = (_attr(node, "EFFECT_MEASURE") || "HR").toUpperCase();
-    var t1 = _attr(node, "GROUP_LABEL_1") || group1 || "Experimental";
-    var t2 = _attr(node, "GROUP_LABEL_2") || group2 || "Control";
+    var t1 = _label(node, "GROUP_LABEL_1") || group1 || "Experimental";
+    var t2 = _label(node, "GROUP_LABEL_2") || group2 || "Control";
 
     var studies = [];
     var dataNodes = node.getElementsByTagName("O_E_AND_VARIANCE_DATA");
@@ -203,7 +223,7 @@
       });
     }
     return {
-      name: _attr(node, "NAME") || "Outcome",
+      name: _label(node, "NAME") || "Outcome",
       type: "o_e_var",
       effectMeasure: em,
       arm1Name: t1, arm2Name: t2,
@@ -212,20 +232,31 @@
   }
 
   function _readComparison(node, studyIndex) {
-    var name = _attr(node, "NAME") || "Comparison";
-    var g1 = _attr(node, "GROUP_LABEL_1"), g2 = _attr(node, "GROUP_LABEL_2");
+    var name = _label(node, "NAME") || "Comparison";
+    var g1 = _label(node, "GROUP_LABEL_1"), g2 = _label(node, "GROUP_LABEL_2");
     var outcomes = [];
 
     var dichNodes = node.getElementsByTagName("DICH_OUTCOME");
     for (var i = 0; i < dichNodes.length; i++) outcomes.push(_readDichOutcome(dichNodes[i], studyIndex, g1, g2));
     var contNodes = node.getElementsByTagName("CONTINUOUS_OUTCOME");
     for (var j = 0; j < contNodes.length; j++) outcomes.push(_readContinuousOutcome(contNodes[j], studyIndex, g1, g2));
+    var cont5Nodes = node.getElementsByTagName("CONT_OUTCOME");
+    for (var j5 = 0; j5 < cont5Nodes.length; j5++) outcomes.push(_readContinuousOutcome(cont5Nodes[j5], studyIndex, g1, g2));
     var oeNodes = node.getElementsByTagName("O_E_AND_VARIANCE_OUTCOME");
     for (var k = 0; k < oeNodes.length; k++) outcomes.push(_readOEVarianceOutcome(oeNodes[k], studyIndex, g1, g2));
 
+    // Outcome types this reader has no code for (in RevMan 5: IV_OUTCOME, IPD_OUTCOME, OTHER_OUTCOME). They are
+    // named, with their number, so that the page can say what it left out.
+    var READ = { DICH_OUTCOME: 1, CONTINUOUS_OUTCOME: 1, CONT_OUTCOME: 1, O_E_AND_VARIANCE_OUTCOME: 1 };
+    var unread = {}, all = node.getElementsByTagName("*");
+    for (var u = 0; u < all.length; u++) {
+      var tag = all[u].nodeName;
+      if (/_OUTCOME$/.test(tag) && !READ[tag]) unread[tag] = (unread[tag] || 0) + 1;
+    }
+
     return {
       id: _attr(node, "ID") || ("comp_" + Math.random().toString(36).slice(2, 8)),
-      name: name, outcomes: outcomes,
+      name: name, outcomes: outcomes, unreadOutcomes: unread,
     };
   }
 
@@ -238,7 +269,8 @@
     if (!root) throw new Error("Not a RevMan file (no <COCHRANE_REVIEW> root)");
 
     var title = _textOf(doc, "TITLE");
-    var version = _attr(root, "VERSION") || _textOf(doc, "VERSION") || _textOf(doc, "REVMAN_VERSION");
+    var version = _attr(root, "VERSION") || _attr(root, "REVMAN_SUB_VERSION") || _attr(root, "REVMAN_VERSION") ||
+      _textOf(doc, "VERSION") || _textOf(doc, "REVMAN_VERSION");
 
     var studyIndex = _collectStudies(doc);
     var compNodes = doc.getElementsByTagName("COMPARISON");
@@ -249,7 +281,14 @@
       return n + c.outcomes.reduce(function (m, o) { return m + o.studies.length; }, 0);
     }, 0);
 
-    return { title: title, version: version, studies: studyIndex, comparisons: comparisons, studyCount: studyCount };
+    var notReadRows = 0, unreadOutcomes = {};
+    comparisons.forEach(function (c) {
+      c.outcomes.forEach(function (o) { notReadRows += (o.notRead || []).length; });
+      Object.keys(c.unreadOutcomes || {}).forEach(function (t) { unreadOutcomes[t] = (unreadOutcomes[t] || 0) + c.unreadOutcomes[t]; });
+    });
+
+    return { title: title, version: version, studies: studyIndex, comparisons: comparisons, studyCount: studyCount,
+             notReadRows: notReadRows, unreadOutcomes: unreadOutcomes };
   }
 
   // ----- Public entry point ----------------------------------------------
@@ -304,7 +343,7 @@
    *
    * Returns a fully-validated envelope ready for MaComparisons.write().
    */
-  function comparisonToBus(comparison) {
+  function comparisonToBus(comparison, outcomeIndex) {
     if (!comparison || !Array.isArray(comparison.outcomes)) return null;
     // Prefer a non-empty outcome the bus can represent as arm-level counts
     // (DICH / CONTINUOUS). O-E/Variance outcomes are summary log-HR / Peto effects,
@@ -314,8 +353,10 @@
     // O-E outcomes here and, if that's all the comparison has, signal "unsupported"
     // so the caller can refuse the push with a clear message instead of corrupting.
     var firstOutcome = null, oeOnly = null;
-    for (var i = 0; i < comparison.outcomes.length; i++) {
-      var o = comparison.outcomes[i];
+    // With outcomeIndex, exactly that outcome is sent (the importer lists every outcome of a comparison).
+    var candidates = outcomeIndex == null ? comparison.outcomes : [comparison.outcomes[outcomeIndex]].filter(Boolean);
+    for (var i = 0; i < candidates.length; i++) {
+      var o = candidates[i];
       if (!o.studies || o.studies.length === 0) continue;
       if (o.type === "o_e_var") { if (!oeOnly) oeOnly = o; continue; }
       firstOutcome = o; break;
@@ -326,9 +367,14 @@
     }
 
     // Binary or continuous: arm rows carry events/n or mean/sd directly.
+    // The study label is the NAME given in the review ("Berg-2"), as RevMan and meta::read.rm5 show it. The internal
+    // ID ("STD-Berg_x002d_2") is kept only when two rows of the outcome would otherwise get the same label.
+    var seen = {};
+    firstOutcome.studies.forEach(function (s) { var k = s.name || s.id; seen[k] = (seen[k] || 0) + 1; });
     var studies = firstOutcome.studies.map(function (s) {
+      var label = s.name || s.id;
       return {
-        id: s.id, year: s.year, arms: s.arms,
+        id: seen[label] === 1 ? label : s.id, year: s.year, arms: s.arms,
       };
     });
     if (!global.MaComparisons) {
