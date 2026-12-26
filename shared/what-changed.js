@@ -26,12 +26,28 @@
     if (!t.rows.length) throw new RangeError("The " + name + " data are empty or have no header row.");
     var d = A.detect(t); if (!d.type) throw new RangeError("The " + name + " data were not recognised. " + d.reasons[0]);
     if (["dta", "network", "dose-response"].indexOf(d.type) >= 0) throw new RangeError("The " + name + " data are not a kind this page pools.");
-    var fx = A.toEffects(t, d, { measure: measure }), seen = {}, by = {}, order = [];
-    fx.studies.forEach(function (s) {
-      var k = key(s.label); seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) k += "\u0000" + seen[k];
-      by[k] = { s: s, row: t.rows[s.row - 1] }; order.push(k);
+    var fx = A.toEffects(t, d, { measure: measure }), m = d.mapping, seen = Object.create(null);
+    var list = fx.studies.map(function (s) {
+      var row = t.rows[s.row - 1], nm = m.label === undefined ? "" : key(row[m.label]); seen[nm] = (seen[nm] || 0) + 1;
+      return { s: s, row: row, name: nm, year: m.year === undefined ? "" : key(row[m.year]) };
     });
-    return { table: t, det: d, fx: fx, by: by, order: order, repeats: Object.keys(seen).filter(function (k) { return seen[k] > 1; }), named: d.mapping.label !== undefined };
+    return { table: t, det: d, fx: fx, list: list, by: Object.create(null), order: [], repeats: Object.keys(seen).filter(function (k) { return seen[k] > 1; }), named: m.label !== undefined };
+  }
+  // Give the entries of one study the same key in both versions. A name used once in each version is the match. Rows
+  // sharing a name (or without one) are paired by equal numbers, then by year, and only without years by their order:
+  // two "Smith" rows told apart by a year column are two studies, not one corrected.
+  function match(o, n) {
+    var names = Object.create(null), id = 0;
+    [["o", o], ["n", n]].forEach(function (v) { v[1].list.forEach(function (e) { (names[e.name] = names[e.name] || { o: [], n: [] })[v[0]].push(e); }); });
+    Object.keys(names).forEach(function (nm) {
+      var g = names[nm], single = nm !== "" && g.o.length <= 1 && g.n.length <= 1;
+      function pair(test) { g.o.forEach(function (a) { if (a.key) return; var b = g.n.filter(function (x) { return !x.key && test(a, x); })[0]; if (b) a.key = b.key = "k" + (++id); }); }
+      var same = function (a, b) { return a.s.yi === b.s.yi && a.s.vi === b.s.vi; };
+      if (!single) { pair(function (a, b) { return same(a, b) && a.year === b.year; }); pair(same); pair(function (a, b) { return a.year && a.year === b.year; }); }
+      pair(function (a, b) { return single || !a.year || !b.year; });
+      g.o.concat(g.n).forEach(function (e) { if (!e.key) e.key = "k" + (++id); });
+    });
+    [o, n].forEach(function (v) { v.list.forEach(function (e) { v.by[e.key] = e; v.order.push(e.key); }); });
   }
   // the numbers of one study that differ, as typed: "events1 4 -> 14"
   function cellChanges(o, n, ro, rn) {
@@ -48,6 +64,7 @@
     if (o.det.type !== n.det.type && !(/^effect/.test(o.det.type) && /^effect/.test(n.det.type))) throw new RangeError("The two versions hold different kinds of data (" + o.det.type + " and " + n.det.type + "), so they cannot be compared.");
     if (o.fx.scale !== n.fx.scale || o.fx.measure !== n.fx.measure) throw new RangeError("The two versions use different effect measures (" + o.fx.measure + " and " + n.fx.measure + "), so they cannot be compared.");
     if (!o.named || !n.named) throw new RangeError("Both versions need a column of study names, so the studies can be matched.");
+    match(o, n);
     var changes = [], same = 0;
     o.order.forEach(function (k) {
       var a = o.by[k], b = n.by[k];
@@ -130,7 +147,7 @@
       }
     }
     if (!r.exact) S.push("With " + c.length + " changes the shares are averaged over a random sample of orders (fixed seed); the largest simulation error is " + r.mcse.toPrecision(2) + " on the analysis scale.");
-    if (r.repeats.length) S.push("A study name appears more than once (" + r.repeats.join(", ") + "); repeats were matched in the order they appear.");
+    if (r.repeats.length) S.push("A study name appears more than once (" + r.repeats.filter(function (x, i, all) { return all.indexOf(x) === i; }).map(function (x) { return x || "no name"; }).join(", ") + "); those rows were matched by equal numbers, then by year, then in the order they appear.");
     if (r.droppedBefore.length || r.droppedNow.length) S.push("Rows that could not be used were left out: " + (r.droppedBefore.length ? "earlier version " + r.droppedBefore.join(", ") : "") + (r.droppedBefore.length && r.droppedNow.length ? "; " : "") + (r.droppedNow.length ? "current version " + r.droppedNow.join(", ") : "") + ".");
     S.push("A renamed study counts as one removed and one added. The shares describe how the arithmetic moved, not which version is right.");
     return S;

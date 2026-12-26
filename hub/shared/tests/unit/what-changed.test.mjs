@@ -59,3 +59,16 @@ test('a study that became unusable is reported as removed and as left out',()=>{
   const r=W.compare(bcg,bcg.replace('Rosenthal 1960,3,231','Rosenthal 1960,x,231'),{});
   assert.equal(r.changes[0].kind,'removed'); assert.match(W.summary(r).join(' '),/could not be used were left out: current version Rosenthal 1960/);
 });
+test('rows sharing a name are matched by their numbers and year, not by their position',()=>{
+  const H='study,year,yi,sei\n', kinds=r=>r.changes.map(c=>c.study+' '+c.kind).sort();
+  // Smith 2001 was taken out; it was reported as "Smith corrected (yi 0.1 -> 0.5)"
+  const r=W.compare(H+'Smith,2001,0.1,0.1\nSmith,2005,0.5,0.1\nJones,2000,0.2,0.1',H+'Smith,2005,0.5,0.1\nJones,2000,0.2,0.1\nKhan,2010,0.2,0.1',{});
+  assert.deepEqual(kinds(r),['Khan added','Smith removed']); assert.equal(r.changes.find(c=>c.kind==='removed').from.yi,0.1);
+  const c=W.compare(H+'Smith,2001,0.1,0.1\nSmith,2005,0.5,0.1\nJones,2000,0.2,0.1',H+'Smith,2005,0.6,0.1\nSmith,2001,0.1,0.1\nJones,2000,0.2,0.1',{});
+  assert.deepEqual(kinds(c),['Smith corrected']); assert.deepEqual(c.changes[0].cells,[{column:'yi',from:'0.5',to:'0.6'}]);
+  assert.deepEqual(kinds(W.compare(H+'Smith,2001,0.1,0.1\nSmith,2005,0.5,0.1\nJones,2000,0.2,0.1',H+'Smith,2001,0.1,0.1\nSmith,2009,0.7,0.1\nJones,2000,0.2,0.1',{})),['Smith added','Smith removed']);
+  // the same rows in another order, two of them alike in name or without one
+  const h='study,yi,sei\n', L=['A,-0.5,0.1','B,-0.4,0.1','A,0.1,0.1',',0.2,0.1',',0.3,0.1'];
+  assert.equal(W.compare(h+L.join('\n'),h+L.slice().reverse().join('\n'),{}).changes.length,0);
+  assert.deepEqual(kinds(W.compare(h+L.slice(0,2).join('\n'),h+L.slice(0,2).join('\n')+'\nconstructor,0.9,0.1',{})),['constructor added']);
+});
