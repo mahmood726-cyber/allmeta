@@ -253,7 +253,7 @@
     }
 
     function parseStudies(text) {
-      var studies = [], warnings = [];
+      var studies = [], warnings = [], emptyGroup = [];
       var lines = String(text || "").split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var raw = lines[i].trim();
@@ -270,6 +270,13 @@
           warnings.push("Line " + (i+1) + ": non-numeric or negative cell"); continue;
         }
         var label = parts.slice(0, parts.length - 4).join(", ") || ("Study " + (studies.length + 1));
+        // A study without diseased (or without non-diseased) participants has no observed sensitivity (or
+        // specificity). The row is kept, as mada::reitsma keeps it: with the 0.5 correction the missing rate
+        // enters the model as 50%. The numbers therefore stay mada's; render() names these rows in the banner.
+        if (tp + fn === 0 || fp + tn === 0) {
+          emptyGroup.push({ line: i + 1, label: label, noDiseased: tp + fn === 0, noNonDiseased: fp + tn === 0,
+            zeroCells: [tp, fp, fn, tn].filter(function (v) { return v === 0; }).length });
+        }
         // Continuity correction: +0.5 only if ANY cell is zero (advanced-stats.md)
         var zero = tp === 0 || fp === 0 || fn === 0 || tn === 0;
         var cc = zero ? 0.5 : 0;
@@ -292,7 +299,26 @@
           vSe: vSe, vFPR: vFPR,
         });
       }
-      return { studies: studies, warnings: warnings };
+      return { studies: studies, warnings: warnings, emptyGroup: emptyGroup };
+    }
+
+    // Banner text for rows with an empty diseased or non-diseased group (kept in the model, as in mada).
+    function emptyGroupNote(rows) {
+      if (!rows || !rows.length) return "";
+      var named = rows.map(function (r) {
+        var what = r.noDiseased && r.noNonDiseased ? "no participants at all, so sensitivity and specificity both enter as 50%"
+          : r.noDiseased ? "no diseased participants (TP + FN = 0), so sensitivity enters as 50%"
+          : "no non-diseased participants (FP + TN = 0), so specificity enters as 50%";
+        return "line " + r.line + " (" + r.label + "): " + what;
+      }).join("; ");
+      var one = rows.length === 1;
+      var msg = (one ? "A row with an empty group is used in the model: " : "Rows with an empty group are used in the model: ") + named + ". " +
+        "As in the R package mada, 0.5 is added to every cell (continuity correction) and the missing rate is then treated as an observed 50%. " +
+        "This carries no information about that rate, but it does change the pooled results. You may remove " + (one ? "this row" : "these rows") + ".";
+      var three = rows.filter(function (r) { return r.zeroCells >= 3; });
+      if (three.length) msg += " mada::reitsma itself stops with an error when a row has three or more zero cells (" +
+        three.map(function (r) { return "line " + r.line; }).join(", ") + "), so with " + (three.length === 1 ? "that row" : "those rows") + " the results below cannot be checked against mada.";
+      return msg;
     }
 
     // The logits the fitted model used. The bivariate fit adds 0.5 to every cell of every study
@@ -538,6 +564,8 @@
       // Warnings banner
       var msgs = [];
       if (warnings.length > 0) msgs.push(warnings.join("; "));
+      var egNote = emptyGroupNote(parsed.emptyGroup);
+      if (egNote) msgs.push(egNote);
       if (studies.length === 3) msgs.push("k=3 — the shared bivariate engine fits only k≥4, so the estimates below are a univariate DerSimonian-Laird fit per margin, not the bivariate model (mada::reitsma does fit k=3 and gives different values).");
       else if (studies.length === 4) msgs.push("k=4 — bivariate convergence may fail (advanced-stats.md recommends k≥5).");
       if (msgs.length > 0) {
