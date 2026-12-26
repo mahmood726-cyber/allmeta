@@ -200,7 +200,7 @@ test('optional batch retraining records its exact label set and configuration',a
   for(let i=0;i<10;i++)await page.locator('[data-dec="'+(i<5?'include':'exclude')+'"]').click();
   await expect(page.locator('#ml-status')).toContainText('Trained on 5 includes / 5 excludes');
   const run=await page.evaluate(()=>window.__almScreenpro.state().modelRun);
-  expect(run.labels).toHaveLength(10);expect(run.config).toMatchObject({mode:'nb',alpha:2,balance:2,maxDf:0.4});expect(run.stale).toBe(false);
+  expect(run.labels).toHaveLength(10);expect(run.config).toMatchObject({mode:'svm',ngram:2,tf:'sublinear',C:0.024,ratio:9.242,maxDf:1});expect(run.stale).toBe(false);
 });
 
 test('complete two-stage PRISMA and final RIS include only eligible reports',async({page})=>{
