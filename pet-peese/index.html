@@ -736,16 +736,14 @@
     // ---- adapter shims --------------------------------------------------
 
     // Load rows from csv-upload (format: [{study, yi, sei}, ...]) into the
-    // textarea using the app's native "effect, SE" line format, then
-    // trigger run() to re-render.
+    // textarea using the app's native "effect, SE, label" line format, then
+    // trigger run() to re-render. Every row is written, also one with a missing value or an SE of 0:
+    // run() then refuses it by line, as for typed input. Filtering here analysed the other studies without a word.
     window.__almLoad = function (rows) {
-      var lines = rows.filter(function (r) {
-        return isFinite(r.yi) && isFinite(r.sei) && r.sei > 0;
-      }).map(function (r) {
-        // Keep the study name; quoted when a comma or quote inside it would be read as a separator.
-        var name = String(r.study == null ? '' : r.study).replace(/[\r\n]+/g, ' ').trim();
-        if (/[",;]/.test(name)) name = '"' + name.replace(/"/g, '""') + '"';
-        return r.yi + ', ' + r.sei + (name ? ', ' + name : '');
+      var cell = function (v) { return typeof v === 'number' && isFinite(v) ? String(v) : 'NA'; };
+      var lines = rows.map(function (r) {
+        var name = r.study == null ? '' : String(r.study).replace(/\s+/g, ' ').trim();
+        return cell(r.yi) + ', ' + cell(r.sei) + (name ? ', "' + name.replace(/"/g, '""') + '"' : '');
       });
       var ta = document.getElementById('src');
       if (!ta) return;
