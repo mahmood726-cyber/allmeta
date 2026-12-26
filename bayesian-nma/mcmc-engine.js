@@ -429,14 +429,25 @@
     return { model: mdl, run: { nChain: m, nAdapt: run.nAdapt, nIter: run.nIter, thin: run.thin, seed: run.seed, kept: N }, basic: basic, sd: sdCol, relative: rel, ranksHigh: ranksHigh, cov: cov,
       dic: { Dbar: Dbar, pD: Dbar - fitDev, DIC: 2 * Dbar - fitDev, dataPoints: mdl.nPoints }, samples: { d: dch, sd: run.sd, beta: run.beta } };
   }
+  // The preferred direction as "high" (larger is better) or "low". Not given (undefined, null): "high", gemtc's default.
+  // Read as given by either panel of the page or by gemtc: low / lower / negative / -1, high / higher / positive / 1.
+  // Anything else is refused: it used to be read as "high", which returned the mirror-image ranking without a word.
+  function direction(d) {
+    if (d === undefined || d === null) return "high";
+    var t = typeof d === "number" || typeof d === "string" ? String(d).trim().toLowerCase() : null;
+    if (t === "low" || t === "lower" || t === "negative" || t === "-1") return "low";
+    if (t === "high" || t === "higher" || t === "positive" || t === "1" || t === "+1") return "high";
+    throw new Error('Ranking direction not recognised: use "low" (lower values are better) or "high" (higher values are better).');
+  }
   // rank probabilities and SUCRA for a preferred direction: "high" (larger is better) or "low"
-  function ranking(res, direction) {
-    var T = res.model.trts.length, probs = res.ranksHigh.map(function (r) { return direction === "low" ? r.slice().reverse() : r.slice(); });
+  function ranking(res, dir) {
+    dir = direction(dir);
+    var T = res.model.trts.length, probs = res.ranksHigh.map(function (r) { return dir === "low" ? r.slice().reverse() : r.slice(); });
     return res.model.trts.map(function (t, i) { var cum = 0, s = 0; for (var k = 0; k < T - 1; k++) { cum += probs[i][k]; s += cum; } return { treatment: t, probs: probs[i], sucra: T > 1 ? s / (T - 1) : NaN, pBest: probs[i][0] }; });
   }
 
   api.makeRng = makeRng; api.model = model; api.logPosterior = logPosterior; api.makeChain = makeChain; api.start = start; api.advance = advance; api.summarise = summarise; api.run = runSync;
-  api.ranking = ranking; api.diagnostics = diagnostics; api._chol = chol; api._quantile = quantile;
+  api.ranking = ranking; api.direction = direction; api.diagnostics = diagnostics; api._chol = chol; api._quantile = quantile;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmBnmaMcmc = api;
 })(typeof window !== "undefined" ? window : globalThis);

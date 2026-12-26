@@ -136,15 +136,16 @@
   // everything the panel shows, from the engine's summary
   function report(parsed, res, direction) {
     var mdl = res.model, ref = mdl.reference, E = engine();
+    direction = E.direction(direction);   // refuses a direction it does not recognise (it used to mean "high")
     var vsRef = res.relative.filter(function (c) { return c.t1 === ref; });
-    var rank = E.ranking(res, direction === "low" ? "low" : "high").map(function (r) { var mr = 0; r.probs.forEach(function (p, k) { mr += (k + 1) * p; }); r.meanRank = mr; return r; });
+    var rank = E.ranking(res, direction).map(function (r) { var mr = 0; r.probs.forEach(function (p, k) { mr += (k + 1) * p; }); r.meanRank = mr; return r; });
     var cols = vsRef.concat(res.sd ? [res.sd] : []), maxRhat = 0, minEss = Infinity;
     cols.forEach(function (c) { if (c.rhat > maxRhat) maxRhat = c.rhat; if (c.ess < minEss) minEss = c.ess; });
     var warnings = [];
     if (res.run.nChain < 2) warnings.push("One chain only: R-hat then compares the two halves of that chain and is a weak check. Use at least two chains.");
     if (maxRhat > 1.05) warnings.push("R-hat is " + maxRhat.toFixed(3) + " for at least one quantity (above 1.05): the chains have not settled on the same distribution. Run more iterations before using these numbers.");
     if (minEss < 400) warnings.push("The smallest effective sample size is " + Math.round(minEss) + " (below 400): the ends of the 95% intervals are still noisy. Run more iterations.");
-    return { kind: parsed.kind, reference: ref, direction: direction === "low" ? "low" : "high", linearModel: mdl.linearModel, treatments: mdl.trts.slice(), nStudies: mdl.studies.length,
+    return { kind: parsed.kind, reference: ref, direction: direction, linearModel: mdl.linearModel, treatments: mdl.trts.slice(), nStudies: mdl.studies.length,
       omScale: mdl.omScale, priorSd: mdl.rePriorSd, baselinePriorSd: mdl.muPriorSd, sdUpper: mdl.hyUpper, run: res.run, vsRef: vsRef, relative: res.relative, sd: res.sd, ranking: rank, dic: res.dic, maxRhat: maxRhat, minEss: minEss, warnings: warnings };
   }
   function analyse(text, kind, opts) {
@@ -191,7 +192,7 @@
       "result <- mtc.run(model, n.adapt = " + s.nAdapt + ", n.iter = " + s.nIter + ", thin = " + s.thin + ")",
       "summary(result)                                   # basic parameters, sd.d, DIC",
       "summary(relative.effect(result, t1 = " + rStr(ref) + "))   # every treatment against the reference",
-      "rank.probability(result, preferredDirection = " + (opts.direction === "low" ? "-1" : "1") + ")",
+      "rank.probability(result, preferredDirection = " + (engine().direction(opts.direction) === "low" ? "-1" : "1") + ")",
       "gelman.diag(result)"].filter(function (x) { return x !== null; }).join("\n") + "\n";
   }
 
@@ -292,6 +293,7 @@
         parsed = parse($("mc-data").value, kind());
         if (parsed.errors.length) { list("mc-errors", parsed.errors); $("mc-status").textContent = "Not run: " + parsed.errors.length + " problem" + (parsed.errors.length > 1 ? "s" : "") + " in the data."; return; }
         opts = { linearModel: $("mc-linear").value, reference: $("mc-ref").value || undefined, direction: $("mc-direction").value, nChain: $("mc-chains").value, nAdapt: $("mc-adapt").value, nIter: $("mc-iter").value, thin: $("mc-thin").value, seed: $("mc-seed").value };
+        opts.direction = E.direction(opts.direction);   // refused before the chains run, not after
         s = settings(opts); mdl = buildModel(parsed, opts);
       } catch (e) { list("mc-errors", [e.message.charAt(0).toUpperCase() + e.message.slice(1)]); $("mc-status").textContent = "Not run."; return; }
       var r = E.start(mdl, s), me = { cancelled: false }, t0 = Date.now(), budget = 200; job = me;
