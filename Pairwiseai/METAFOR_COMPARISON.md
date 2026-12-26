@@ -69,7 +69,8 @@
 | `ranktest()` | `beggTest()` | ✅ Match | Begg's rank test |
 | `trimfill()` | `trimAndFill()` | ✅ Match | Trim and fill |
 | `fsn()` | `failsafeN()` | ✅ Match | Fail-safe N |
-| `selmodel()` | `copasSelectionModel()` | ✅ Match | Selection models |
+| `selmodel(type = "stepfun")` with fixed weights (two-sided p cut at .05 and .10; weights 1 / 0.75 / 0.6 or 1 / 0.5 / 0.2) | `veveaHedgesSelection()` | ✅ Tested against the hub engine | Same estimates as `pubbias-tests/fixed-weights.js`, which is checked against metafor and weightr (test: `hub/shared/tests/unit/relpkg-sel-pairwiseai-selection-direction.test.mjs`, four data sets). Not run against R directly. |
+| `selmodel()`, other types or estimated weights | — | Not tested | `copasSelectionModel()` is a Copas-type sensitivity analysis, not `selmodel()`; no comparison with metafor has been run for it |
 | — | `petPeese()` | ✅ Extra | PET-PEESE |
 | — | `petersTest()` | ✅ Extra | Peters test |
 | — | `harbordTest()` | ✅ Extra | Harbord test |
