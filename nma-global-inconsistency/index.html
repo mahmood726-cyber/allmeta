@@ -171,6 +171,11 @@ C, D, -0.35, 0.14, CD</textarea>
           if (wordsHeader([parts[2] || "", parts[3] || ""])) { warns.push(headerWarning(n + 1, line)); continue; }
         }
         if (parts.length < 4 || parts.length > 5) return bad('expected treatment 1, treatment 2, effect, SE and an optional design. Use a point for decimals, and put a name that holds a comma in double quotes ("Drug, low").');
+        // A decimal comma in the effect leaves five cells: "A, B, -0,30, 0.10" is -0 | 30 | 0.10, read as effect -0,
+        // SE 30 and design "0.10", with every cell valid. An integer effect, an all-digit SE and a number where a
+        // design label would be is the shape a decimal comma leaves behind, so it is refused rather than guessed.
+        if (parts.length === 5 && /^[+-]?\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]) && strictNum(parts[4]) > 0)
+          return bad(`"${parts[2]}, ${parts[3]}, ${parts[4]}" may be a number written with a decimal comma. Use a decimal point (-0.30, 0.10); if the effect and SE really are whole numbers, write them as 2.0 and 3.0.`);
         if (!parts[0] || !parts[1]) return bad("a treatment name is missing.");
         if (parts[0] === parts[1]) return bad("the two treatments are the same.");
         if (!Number.isFinite(te)) return bad("the effect is not a number.");
