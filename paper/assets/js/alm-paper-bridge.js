@@ -83,6 +83,22 @@
     } catch (e) { return {}; }
   }
 
+  // The study bus holds whatever was shared last, which need not be the studies behind the pooled
+  // result. Its heterogeneity is used only when the number of studies agrees and the studies pool to
+  // (about) the pooled result: inside that result's own 95% CI.
+  function sameAnalysis(pooled, studies) {
+    if (!global.AlmMaCore || !studies || studies.length < 2) return false;
+    if (pooled.k != null && Number(pooled.k) !== studies.length) return false;
+    var lo = pooled.ciLo != null ? pooled.ciLo : pooled.ciLow, hi = pooled.ciHi != null ? pooled.ciHi : pooled.ciHigh;
+    if (lo == null || hi == null) return true;
+    try {
+      var mu = global.AlmMaCore.pool(studies.map(function (s) { return s.est; }), studies.map(function (s) { return s.se * s.se; }), { method: "REML" }).mu;
+      if (mu == null || !isFinite(mu)) return true;
+      var m = pooled.scale === "ratio" && lo > 0 ? Math.exp(mu) : mu;
+      return m >= lo && m <= hi;
+    } catch (e) { return false; }
+  }
+
   function buildState() {
     var proj = lsGet("sr-project-v1") || {};
     var pico = proj.pico || proj.protocol || {};
@@ -154,7 +170,7 @@
       });
     }
 
-    var het = heterogeneity(studies);
+    var het = pooled && sameAnalysis(pooled, studies) ? heterogeneity(studies) : {};
     var results = pooled ? {
       estimate: pooled.pointEstimate != null ? pooled.pointEstimate : (pooled.estimate != null ? pooled.estimate : null),
       ciLow: pooled.ciLo != null ? pooled.ciLo : (pooled.ciLow != null ? pooled.ciLow : null),
