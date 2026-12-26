@@ -558,7 +558,7 @@
       // url-state write (after each render so the link is always shareable)
       try {
         if (window.alm && window.alm.urlState && window.__almSnapshot) {
-          window.alm.urlState.write(window.__almSnapshot());
+          window.alm.urlState.write(window.__almSnapshot(), { dropStaleOnOversize: true });
         }
       } catch (e) {}
     }
