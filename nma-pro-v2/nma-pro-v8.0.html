@@ -6642,7 +6642,11 @@ const MetaRegBubbleMatrix={
 analyze(studies,results){
 if(!results||!studies||studies.length<5)return{applicable:false,message:'Need at least 5 studies with covariate data'};
 const em=AppState.effectMeasure??'OR';
-const processed=FrequentistNMA.calcEffects(studies,em).filter(s=>Number.isFinite(s.yi)&&Number.isFinite(s.vi)&&s.vi>0);
+const zeroCellCorrection=AppState.zeroCellCorrection||'haldane';
+const processed=FrequentistNMA.calcEffects(studies,em,zeroCellCorrection).filter(s=>Number.isFinite(s.yi)&&Number.isFinite(s.vi)&&s.vi>0);
+processed.forEach((s,i)=>{s._row=i});
+// Rows of one multi-arm study share an arm: their covariance (within and between studies) is that of the main model.
+const{V,Rre}=FrequentistNMA.buildMatrices(processed,results.reference,{effectMeasure:em,zeroCellCorrection});
 const treatments=results.treatments.filter(t=>t!==results.reference);
 const covariates=['year','meanAge','propMale'];
 const available=covariates.filter(c=>processed.filter(s=>Number.isFinite(s[c])).length>=4);
@@ -6658,16 +6662,23 @@ if(withCov.length<3)return;
 const x=withCov.map(s=>s[cov]);
 const y=withCov.map(s=>s.treatment1===t?s.yi:-s.yi);
 const other=withCov.map(s=>s.treatment1===t?s.treatment2:s.treatment1);
-const w=withCov.map(s=>1/(s.vi+(results.tau2??0)));
-const centred=v=>v.map((_v,i)=>{let sw=0,swv=0;other.forEach((o,j)=>{if(o===other[i]){sw+=w[j];swv+=w[j]*v[j]}});return v[i]-swv/sw});
-const cx=centred(x),cy=centred(y);
-let Sxy=0,Sxx=0,Syy=0;
-cx.forEach((v,i)=>{Sxy+=w[i]*v*cy[i];Sxx+=w[i]*v*v;Syy+=w[i]*cy[i]**2});
-if(Sxx<1e-10||withCov.length-new Set(other).size<2)return;
+const levels=[...new Set(other)];
+if(withCov.length-levels.length<2)return;
+// Generalised least squares: W = inverse covariance of the rows, comparator levels projected out of x and y.
+const sign=withCov.map(s=>s.treatment1===t?1:-1),tau2=results.tau2??0;
+const W=Matrix.inverse(withCov.map((a,i)=>withCov.map((b,j)=>sign[i]*sign[j]*(V[a._row][b._row]+tau2*Rre[a._row][b._row]))));
+const dot=(a,b)=>a.reduce((sum,ai,i)=>sum+ai*W[i].reduce((q,wij,j)=>q+wij*b[j],0),0);
+const Z=levels.map(o=>other.map(v=>v===o?1:0));
+const G=Matrix.inverse(Z.map(a=>Z.map(b=>dot(a,b))));
+const centred=v=>{const c=Z.map(a=>dot(a,v)),b=G.map(row=>row.reduce((q,g,j)=>q+g*c[j],0));return v.map((vi,i)=>vi-b.reduce((q,bk,k)=>q+bk*Z[k][i],0))};
+// x is centred first, so that a year near 2000 loses no digits
+const x0=Stats.mean(x),cx=centred(x.map(v=>v-x0)),cy=centred(y);
+const Sxy=dot(cx,cy),Sxx=dot(cx,cx),Syy=dot(cy,cy);
+if(Sxx<1e-10)return;
 const slope=Sxy/Sxx,se=1/Math.sqrt(Sxx);
 const p=2*Stats.pnorm(-Math.abs(slope)/se);
 const R2=Syy>0?Sxy*Sxy/(Sxx*Syy):0;
-bubbles.push({covariate:cov,treatment:t,slope,se,p,R2,nStudies:withCov.length,
+bubbles.push({covariate:cov,treatment:t,slope,se,p,R2,nStudies:new Set(withCov.map(s=>String(s.name??'').trim()||'__row_'+s._row)).size,
 direction:slope>0?'positive':'negative',significant:p<0.05});
 });
 });
