@@ -9816,7 +9816,11 @@ function initTooltips() {
 
     document.querySelectorAll('.card-title').forEach(title => {
 
-        if (!title.querySelector('.help-btn')) {
+        // the title's text also holds its icon ("1", "H"), so the lookup is by the title's own text
+
+        const section = Object.keys(CONTEXTUAL_HELP).find(name => title.textContent.includes(name));
+
+        if (section && !title.querySelector('.help-btn')) {
 
             const helpBtn = document.createElement('button');
 
@@ -9826,7 +9830,7 @@ function initTooltips() {
 
             helpBtn.style.cssText = 'margin-left:auto;width:24px;height:24px;border-radius:50%;border:1px solid var(--border-color);background:var(--bg-tertiary);color:var(--text-secondary);cursor:pointer;font-size:0.8rem;';
 
-            helpBtn.onclick = () => showContextualHelp(title.textContent.trim());
+            helpBtn.onclick = () => showContextualHelp(section);
 
             title.style.display = 'flex';
 
@@ -9842,9 +9846,9 @@ function initTooltips() {
 
 
 
-function showContextualHelp(section) {
+// Help texts by card title. A card without one gets no "?" button.
 
-    const helpContent = {
+const CONTEXTUAL_HELP = {
 
         'Import Individual Patient Data': `
 
@@ -9962,7 +9966,9 @@ function showContextualHelp(section) {
 
 
 
-    const content = helpContent[section] || `<p>Help content for "${section}" section.</p>`;
+function showContextualHelp(section) {
+
+    const content = CONTEXTUAL_HELP[section];
 
 
 
