@@ -204,18 +204,29 @@
 
     function parseStudies(text) {
       const studies = [], warnings = [];
+      const NUM_CELL = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+      let sawRecord = false;
       const lines = String(text || "").split(/\r?\n/);
       for (let i = 0; i < lines.length; i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
         const parts = raw.split(/\s*[,\t]\s*/);
         if (parts.length < 3) { warnings.push("Line " + (i+1) + ": fewer than 3 columns"); continue; }
-        const est = parseFloat(parts[parts.length - 2]);
-        const se = parseFloat(parts[parts.length - 1]);
+        // A cell must be a complete number. parseFloat read "0.5abc" as 0.5, "1e" as 1 and the
+        // semicolon/decimal-comma cell "50; 0" as 50 with no message.
+        const estStr = parts[parts.length - 2], seStr = parts[parts.length - 1];
+        const est = NUM_CELL.test(estStr) ? Number(estStr) : NaN;
+        const se = NUM_CELL.test(seStr) ? Number(seStr) : NaN;
         if (!isFinite(est) || !isFinite(se)) {
-          if (studies.length === 0 && i < 3) continue;
+          // A heading line: the first record, with no digit in its estimate and SE cells. Any other
+          // unreadable row is reported (before: every unreadable row in the first three lines was
+          // dropped as if it were a heading, so a typo in a study row lowered K without a note).
+          const heading = !sawRecord && !/\d/.test(estStr + seStr);
+          sawRecord = true;
+          if (heading) continue;
           warnings.push("Line " + (i+1) + ": non-numeric est or SE"); continue;
         }
+        sawRecord = true;
         if (se <= 0) { warnings.push("Line " + (i+1) + ": SE must be > 0"); continue; }
         const label = parts.slice(0, parts.length - 2).join(", ") || ("Study " + (studies.length + 1));
         studies.push({ label: label, est: est, se: se, v: se * se });
