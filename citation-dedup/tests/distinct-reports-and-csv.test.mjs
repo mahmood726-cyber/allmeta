@@ -115,6 +115,9 @@ test('spaces before quoted fields and combined DOI wrappers', () => {
   const t = 'Effects of melatonin on sleep quality in adults with insomnia';
   const D = (da, db) => plain(ctx.dedup([R('1', t, 'Smith J', '2020', da), R('2', t, 'Smith J', '2020', db)], 0.85, 1, 'yes')).length;
   assert.equal(D('10.1000/a', 'doi: https://doi.org/10.1000/a'), 1);
+  assert.equal(D('10.1000/a', '10.1000/a [doi].'), 1);
+  assert.equal(D('10.1000/a', 'https://doi.org/10.1000/a [doi]'), 1);
+  assert.equal(D('10.1000/a', '10.1000/b [doi]'), 2);
 });
 
 // Sixth round. (a) Excel and many tools write a byte-order mark first; main's trim() removed it, and the

@@ -256,7 +256,8 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
              .replace(/^doi\s+(?=10\.)/, "");
       } while (d !== prev);
       for (;;) {
-        const t = d.replace(/[\s.,;:]+$/, "");
+        // PubMed marks the identifier type after the DOI: "10.1000/a [doi]".
+        const t = d.replace(/[\s.,;:]+$/, "").replace(/\s+\[doi\]$/, "");
         const close = t.slice(-1), open = close === ")" ? "(" : close === "]" ? "[" : "";
         const unbalanced = open && t.split(open).length - 1 < t.split(close).length - 1;
         const next = unbalanced ? t.slice(0, -1) : t;

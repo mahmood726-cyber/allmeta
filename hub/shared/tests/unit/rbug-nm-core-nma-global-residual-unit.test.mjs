@@ -52,6 +52,9 @@ test('a design with no indirect evidence has no standardised residual and is not
   const svg = draw(tree, 1);
   assert.doesNotMatch(colours(svg), /incon/);
   assert.equal(zs(svg).length, 2); assert.ok(zs(svg).every(v => v === 'n/a'), JSON.stringify(zs(svg)));
+  // The residuals are 0 up to rounding; the axis must not stretch that rounding over its whole width.
+  const mid = +svg.match(/<line x1="([\d.]+)"/)[1];
+  for (const s of [1, ...SCALES]) assert.deepEqual(xs(draw(tree, s)), [mid, mid], `unit x${s}`);
 });
 
 test('the plot says which rule it uses', () => {
