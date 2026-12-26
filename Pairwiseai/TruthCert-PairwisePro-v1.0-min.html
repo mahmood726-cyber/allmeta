@@ -2696,14 +2696,14 @@ function computeClinical() {
     // Calculate NNT/NNH
     let nnt = null, nntInterpret = '';
     if (measure === 'OR' || measure === 'RR') {
-      const rr = measure === 'OR' ? Math.exp(effect) / (1 - cer + cer * Math.exp(effect)) / (1 / (1 - cer)) : Math.exp(effect);
+      const rr = measure === 'OR' ? Math.exp(effect) / (1 - cer + cer * Math.exp(effect)) : Math.exp(effect);
       const arr = cer * (1 - rr);
-      if (Math.abs(arr) > 0.001) {
+      if (Math.abs(arr) > 1e-12) {  // was 0.001: a rare outcome (ARR under 0.1 points) got no NNT
         nnt = Math.abs(1 / arr);
         nntInterpret = arr > 0 ? 'NNT (benefit)' : 'NNH (harm)';
       }
     } else if (measure === 'RD') {
-      if (Math.abs(effect) > 0.001) {
+      if (Math.abs(effect) > 1e-12) {
         nnt = Math.abs(1 / effect);
         nntInterpret = effect < 0 ? 'NNT (benefit)' : 'NNH (harm)';
       }
@@ -3348,9 +3348,9 @@ window.runLeaveOneOutCorrected = function() {
 function clinicalTranslation(effect, se, cer = 0.2) {
   const smd = effect;  // Assuming effect is already SMD-like
   const oddsRatio = Math.exp(effect);
-  const riskRatio = cer > 0 ? oddsRatio / (1 - cer + cer * oddsRatio) / (1 / (1 - cer)) : 1;
+  const riskRatio = cer > 0 ? oddsRatio / (1 - cer + cer * oddsRatio) : 1;
   const absoluteRiskReduction = cer * (1 - riskRatio);
-  const nnt = Math.abs(absoluteRiskReduction) > 0.001 ? Math.round(Math.abs(1 / absoluteRiskReduction)) : Infinity;
+  const nnt = Math.abs(absoluteRiskReduction) > 1e-12 ? Math.round(Math.abs(1 / absoluteRiskReduction)) : Infinity;
   // Probability of superiority (Common Language Effect Size)
   const probSuperiority = pnorm(effect / Math.sqrt(2));
   // U3 - percent of control group below treatment mean
