@@ -58,14 +58,17 @@
     if (Object.prototype.hasOwnProperty.call(RATING, t)) return { value: RATING[t] };
     return { error: true };
   }
-  /* text -> { rows, errors, hasRob, hasIndirect }. A first line whose estimate AND standard error are both not numbers is taken
-   * as a header; with only one of them unreadable it is a study with a typing error, and is reported, not skipped. */
+  /* A field that was meant as a number or as a missing value ("0;5", "O.5"-style slips that keep a digit, "NA", "-"), so its line
+   * is a study and not a header. */
+  function meantAsValue(t) { return /^[^A-Za-z]*\d/.test(t) || /^[-+]?[O.]+\d/i.test(t) || /^(na|n\/a|nan|nr|inf|-inf|[-?.*]*)$/i.test(t); }
+  /* text -> { rows, errors, hasRob, hasIndirect }. A first line whose estimate AND standard error are both words is taken as a
+   * header; otherwise it is a study with a typing error, and is reported, not skipped. */
   function parseRows(text) {
     var lines = String(text == null ? "" : text).split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== "#"; });
     var rows = [], errors = [], byStudy = Object.create(null);
     lines.forEach(function (line, k) {
       var f = splitLine(line), where = "Row " + (k + 1) + ": ";
-      if (k === 0 && f.length >= 5 && !isFinite(Number(f[3])) && !isFinite(Number(f[4]))) return;                      // header
+      if (k === 0 && f.length >= 5 && !isFinite(Number(f[3])) && !isFinite(Number(f[4])) && !meantAsValue(f[3]) && !meantAsValue(f[4])) return;  // header
       if (f.length < 5) { errors.push(where + "needs study, treatment A, treatment B, estimate, standard error."); return; }
       if (f.length > 7) { errors.push(where + "has " + f.length + " fields; at most 7 are read (quote nothing, use no commas in names)."); return; }
       var est = f[3] === "" ? NaN : Number(f[3]), se = f[4] === "" ? NaN : Number(f[4]);
@@ -220,7 +223,17 @@
       unratedRob: studies.filter(function (id) { return ratingOf[id].rob === null; }), unratedIndirect: studies.filter(function (id) { return ratingOf[id].indirect === null; }) };
   }
 
-  var api = { parseRows: parseRows, assess: assess, imprecision: imprecision, heterogeneity: heterogeneity, incoherence: incoherence, contributionLevel: contributionLevel, crossings: crossings, RULES: RULES };
+  /* The same comparison read the other way round ("B vs A" for "A vs B"): every effect changes sign and every interval is mirrored.
+   * The levels do not depend on the direction; the texts that quote the numbers are written again. res: what assess() returned. */
+  function reversed(c, res) {
+    var neg = function (x) { return x === null || x === undefined ? x : x === 0 ? 0 : -x; }, d = res.delta === null ? NaN : res.delta, s = c.side;
+    var out = Object.assign({}, c, { label: c.t2 + " vs " + c.t1, t1: c.t2, t2: c.t1, est: neg(c.est), lower: neg(c.upper), upper: neg(c.lower), piLower: neg(c.piUpper), piUpper: neg(c.piLower),
+      side: s && Object.assign({}, s, { direct: neg(s.direct), directLower: neg(s.directUpper), directUpper: neg(s.directLower), indirect: neg(s.indirect), indirectLower: neg(s.indirectUpper), indirectUpper: neg(s.indirectLower), diff: neg(s.diff), z: neg(s.z) }) });
+    out.domains = Object.assign({}, c.domains, { imprecision: imprecision(out.est, out.lower, out.upper, d), hetero: heterogeneity(out.est, out.lower, out.upper, out.piLower, out.piUpper, d), incoherence: incoherence(out, res.global, d) });
+    return out;
+  }
+
+  var api = { reversed: reversed, parseRows: parseRows, assess: assess, imprecision: imprecision, heterogeneity: heterogeneity, incoherence: incoherence, contributionLevel: contributionLevel, crossings: crossings, RULES: RULES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmCinemaData = api;
 })(typeof window !== "undefined" ? window : globalThis);
