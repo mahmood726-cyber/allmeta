@@ -58,7 +58,7 @@
     sd1: R("sd1|sd1i|sdt|" + T + "sd|sd" + T + "|sdtreatment|sdintervention"),
     m0: R("m0|m2|m2i|mean0|mean2|meanc|" + C + "mean|mean" + C + "|meancontrol"),
     sd0: R("sd0|sd2|sd2i|sdc|" + C + "sd|sd" + C + "|sdcontrol"),
-    est: R("yi|est|estimate|effect|effectsize|es|logor|logrr|loghr|lnor|lnrr|lnhr|smd|md|g|d|hedgesg|cohensd|logratio|lnratio|coef|beta|diff|meandifference|rd|or|rr|hr|oddsratio|riskratio|hazardratio|ratio"),
+    est: R("yi|est|estimate|effect|effectsize|logor|logrr|loghr|lnor|lnrr|lnhr|hedgesg|cohensd|oddsratio|riskratio|hazardratio|meandifference|logratio|lnratio|smd|md|es|coef|beta|diff|rd|or|rr|hr|ratio|g|d"),
     se: R("se|sei|sey|stderr|stderror|standarderror|selogor|selogrr|seloghr|sdlog"),
     vi: R("vi|var|variance|vari"),
     lo: R("lo|lci|lcl|lower|ll|cilo|cil|cilower|lowerci|lowerlimit|ci95lo|cilow|lb|lcl95|lower95"),
@@ -72,15 +72,31 @@
     events: R("events?|cases?|x|count|numevents|nevents|ev|positives?"), total: R("total|n|ntotal|size|sample|samplesize|denominator|npop|participants"),
     mean: R("mean|m|avg|average"), sd: R("sd|stdev|std|standarddeviation")
   };
+  // For the effect, standard error and variance roles the most specific name wins, not the leftmost column:
+  // "study, g, yi, sei" (g a subgroup code) used to pool g as the effect and ignore yi. The names of a role are
+  // tried in the order they are written in ROLE; other columns that match the same role are kept in
+  // map._also[role] so that detect() can say they were not used.
+  var RANKED = { est: 1, se: 1, vi: 1 };
+  function rankOf(role, name) { var list = ROLE[role].source.replace(/^\^\(|\)\$$/g, "").split("|"); var k = list.indexOf(name); return k < 0 ? list.length : k; }
   function mapColumns(headers) {
-    var map = {}, used = {};
+    var map = {}, used = {}, also = {};
     var order = ["label", "year", "tp", "fp", "fn", "tn", "dose", "treat", "ev1", "n1", "ev0", "n0", "m1", "sd1", "m0", "sd0", "est", "se", "vi", "lo", "hi", "r", "mean", "sd", "events", "total", "n"];
     order.forEach(function (role) {
+      var cands = [];
       for (var i = 0; i < headers.length; i++) {
         if (used[i]) continue;
-        if (ROLE[role].test(norm(headers[i]))) { map[role] = i; used[i] = true; return; }
+        if (ROLE[role].test(norm(headers[i]))) { if (!RANKED[role]) { map[role] = i; used[i] = true; return; } cands.push(i); }
       }
+      if (!cands.length) return;
+      var best = cands[0];
+      cands.forEach(function (i) { if (rankOf(role, norm(headers[i])) < rankOf(role, norm(headers[best]))) best = i; });
+      map[role] = best; used[best] = true;
+      if (cands.length > 1) also[role] = cands.filter(function (i) { return i !== best; });
     });
+    // a column that matched the standard-error or variance role but lost to a better name stays unused
+    // (it must not be picked up by a later role such as sd or n)
+    Object.keys(also).forEach(function (role) { also[role].forEach(function (i) { used[i] = true; }); });
+    Object.defineProperty(map, "_also", { value: also, enumerable: false });
     return map;
   }
   function has(m) { for (var i = 1; i < arguments.length; i++) if (m[arguments[i]] === undefined) return false; return true; }
@@ -101,8 +117,20 @@
     if (has(m, "m1", "sd1", "n1", "m0", "sd0", "n0")) return fin("continuous", ["Mean, SD and n for two arms: continuous outcome, two groups."]);
     if (has(m, "m1", "sd1", "m0", "sd0") && m.n !== undefined) { m.n1 = m.n; return fin("continuous", ["Mean and SD for two arms plus one n column; the n column is used for both arms - check this.", ], "medium"); }
     if (has(m, "r", "n") && !has(m, "est")) return fin("correlation", ["A correlation column (" + table.headers[m.r] + ") with sample sizes: correlation meta-analysis."]);
-    if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval."]);
-    if (has(m, "est", "se") || (has(m, "est", "vi"))) return fin("effect-se", ["An effect size with its standard error or variance: generic inverse-variance meta-analysis."]);
+    // Columns that also carry an effect / SE / variance name but were not chosen are named, never dropped silently.
+    function notUsed(roles, what) {
+      var out = [], also = m._also || {};
+      roles.forEach(function (role) { (also[role] || []).forEach(function (i) { out.push(table.headers[i]); }); });
+      return out.length ? ["Column" + (out.length > 1 ? "s " : " ") + out.join(", ") + (out.length > 1 ? " also look like " : " also looks like ") + what + " and " + (out.length > 1 ? "are" : "is") + " not used. Rename or remove " + (out.length > 1 ? "them" : "it") + " if that is wrong."] : [];
+    }
+    if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval."].concat(notUsed(["est"], "an effect size")));
+    if (has(m, "est", "se") || (has(m, "est", "vi"))) {
+      var why = ["An effect size with its standard error or variance: generic inverse-variance meta-analysis.",
+        "Effect column: " + table.headers[m.est] + "; " + (m.se !== undefined ? "standard error column: " + table.headers[m.se] : "variance column: " + table.headers[m.vi]) + "."];
+      why = why.concat(notUsed(["est"], "an effect size"), notUsed(m.se !== undefined ? ["se"] : ["vi"], m.se !== undefined ? "a standard error" : "a variance"));
+      if (m.se !== undefined && m.vi !== undefined) why.push("Column " + table.headers[m.vi] + " (a variance) is not used, because a standard error column is present.");
+      return fin("effect-se", why);
+    }
     if (has(m, "events", "total") && !has(m, "treat")) return fin("proportion", ["Events out of a total in one group: pooling proportions."], "medium");
     return { type: null, mapping: m, confidence: "none", reasons: ["Could not tell what kind of data this is. Expected columns such as events1, n1, events0, n0 (binary), mean/sd/n per arm (continuous), yi and sei (effect and standard error), r and n (correlations), or TP/FP/FN/TN (diagnostic accuracy). Found: " + table.headers.join(", ")], headers: table.headers };
   }
