@@ -12328,10 +12328,28 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     }
   }
 
+  // Results of the buttons that read the loaded rows (P-curve, fail-safe N, Galbraith, meta-regression residuals,
+  // leave-one-out, cumulative, influence). New data removes them from the page and from the exports.
+  const PANEL_RESULT_LINES = ["sensitivityResult", "pcurveResult", "failsafeResult", "excessSigResult", "radialResult", "harbordResult", "mrDiagResult"];
+  const panelHints = {};
+  let panelData;
+  function forgetPanelResults() {
+    if (state.rawData === panelData) return;
+    panelData = state.rawData;
+    for (const id of PANEL_RESULT_LINES) {
+      const line = document.getElementById(id);
+      if (!line) continue;
+      if (panelHints[id] === undefined) panelHints[id] = line.textContent; // first load: the line still holds its hint
+      line.textContent = panelHints[id];
+    }
+    state.pcurveResult = state.failsafeResult = state.excessSigResult = state.radialResult = state.harbordResult = state.mrDiagResult = null;
+  }
+
   // The "Tau-squared Estimation" panel: the estimator chosen in #tau2Estimator applied to the loaded
   // data, = metafor::rma(yi, vi, method = <estimator>) tau² and I² (EB equals PM without moderators).
   // Refreshed on every data load and on every change of the estimator or the CI box.
   function refreshTau2Panel() {
+    forgetPanelResults();
     if (!dom.tau2Estimator || !dom.tau2Result) return;
     state.remlResult = null;
     state.sjResult = null;
