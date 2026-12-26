@@ -4658,8 +4658,10 @@ if(sorted.length>1)rankText+=' and '+sorted[sorted.length-1].treatment+' ranked 
 rankText+='.';
 let consistText='';
 if(results.consistency){
-const incon=results.consistency.filter(c=>c.pValue<0.05);
-if(incon.length===0)consistText='Node-splitting analysis found no significant inconsistency between direct and indirect evidence for any comparison.';
+// a comparison without indirect evidence has pValue null, and null < 0.05 is true in JavaScript
+const tested=results.consistency.filter(c=>Number.isFinite(c.pValue)),incon=tested.filter(c=>c.pValue<0.05);
+if(tested.length===0)consistText='Inconsistency could not be tested, because no comparison had both direct and indirect evidence.';
+else if(incon.length===0)consistText='Node-splitting analysis found no significant inconsistency between direct and indirect evidence for any comparison.';
 else consistText='Node-splitting identified potential inconsistency in '+incon.length+' comparison(s): '+incon.map(c=>c.comparison).join(', ')+' (p < 0.05).';
 }
 const fullText=[networkText,hetText,effectsText,rankText,consistText].filter(Boolean).join(' ');
@@ -5754,9 +5756,11 @@ checks.push({name:'Estimator Agreement',pass:allAgree,score:allAgree?1:0.5,detai
 // 3. Consistency check
 try{
 if(results.consistency){
-const nIncon=results.consistency.filter(c=>c.pValue<0.05).length;
-const nTotal=results.consistency.length;
-checks.push({name:'Consistency (Node-Splitting)',pass:nIncon===0,score:1-nIncon/Math.max(1,nTotal),detail:nIncon===0?'No significant inconsistency detected':nIncon+'/'+nTotal+' comparisons show inconsistency',severity:nIncon===0?'pass':nIncon<=1?'warning':'fail'});
+const tested=results.consistency.filter(c=>Number.isFinite(c.pValue));
+const nIncon=tested.filter(c=>c.pValue<0.05).length;
+const nTotal=tested.length;
+if(nTotal===0)checks.push({name:'Consistency (Node-Splitting)',pass:null,score:null,detail:'Not testable: no comparison has both direct and indirect evidence',severity:'skip'});
+else checks.push({name:'Consistency (Node-Splitting)',pass:nIncon===0,score:1-nIncon/Math.max(1,nTotal),detail:nIncon===0?'No significant inconsistency detected':nIncon+'/'+nTotal+' comparisons show inconsistency',severity:nIncon===0?'pass':nIncon<=1?'warning':'fail'});
 }
 }catch(e){}
 // 4. Publication bias
@@ -5896,7 +5900,7 @@ return text;
 },
 consistency(consistency){
 if(!consistency||consistency.length===0)return'';
-const sig=consistency.filter(c=>c.pValue<0.05);
+const sig=consistency.filter(c=>Number.isFinite(c.pValue)&&c.pValue<0.05);
 if(sig.length===0)return'No significant inconsistency between direct and indirect evidence. The transitivity assumption appears reasonable.';
 return sig.length+' comparison(s) show potential inconsistency (p < 0.05): '+sig.map(c=>c.comparison).join(', ')+'. This may indicate violations of the transitivity assumption for these comparisons. Investigate potential effect modifiers.';
 },
@@ -8650,7 +8654,7 @@ const alertClass=(summary.fisherP<0.05||summary.bonferroniSignificant>0)?'warnin
 const icon=alertClass==='success'?'?':'?';
 html=`<div class="alert alert--${alertClass} mb-4"><span class="alert__icon">${icon}</span><div class="alert__text"><strong>${Security.escapeHtml(summary.overall)}</strong><br>Local significant tests: ${summary.significantLocal}/${summary.nTests}; Bonferroni-significant: ${summary.bonferroniSignificant}; Fisher combined p=${fisherPText}; Bonferroni a=${alphaText}<br>${Security.escapeHtml(summary.interpretation||'')}</div></div>`;
 }else{
-html=hasInconsistency?'<div class="alert alert--warning mb-4"><span class="alert__icon"></span><div class="alert__text"><strong>Inconsistency detected!</strong> Some direct and indirect estimates differ significantly (p&lt;0.05).</div></div>':'<div class="alert alert--success mb-4"><span class="alert__icon"></span><div class="alert__text">No significant inconsistency detected between direct and indirect evidence.</div></div>';
+html=hasInconsistency?'<div class="alert alert--warning mb-4"><span class="alert__icon"></span><div class="alert__text"><strong>Inconsistency detected!</strong> Some direct and indirect estimates differ significantly (p&lt;0.05).</div></div>':'<div class="alert alert--info mb-4"><span class="alert__icon"></span><div class="alert__text">Inconsistency cannot be tested here: no comparison has both direct and indirect evidence.</div></div>';
 }
 html+='<div id="nodeSplitContainer"><table class="data-table"><thead><tr><th>Comparison</th><th title="Number of direct studies">N</th><th title="Effect from direct evidence only">Direct</th><th title="Effect from indirect pathways through the network">Indirect</th><th title="Combined network estimate">Network</th><th title="Difference between direct and indirect (inconsistency)">Diff</th><th title="P-value for inconsistency test">p</th></tr></thead><tbody>';
 consistency.forEach(row=>{const dirEst=isRatio?Math.exp(row.directEstimate):row.directEstimate;const dirL=isRatio?Math.exp(row.directCI[0]):row.directCI[0];const dirH=isRatio?Math.exp(row.directCI[1]):row.directCI[1];
