@@ -1,0 +1,11 @@
+study,TP,FP,TN,FN
+skin_tests 1,8,3,184,1
+skin_tests 2,4,4,559,7
+skin_tests 3,2,3,122,3
+skin_tests 4,7,60,90,4
+skin_tests 5,1,1,28,5
+skin_tests 6,7,7,75,7
+skin_tests 7,2,1,312,23
+skin_tests 8,1,2,210,12
+skin_tests 9,2,28,350,40
+skin_tests 10,3,12,681,30
