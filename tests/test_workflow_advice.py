@@ -51,3 +51,10 @@ def test_prognostic_page_starting_level_and_filters():
     assert "phase-1/2 prognostic studies" not in t
     assert "Wong 2003 for prognostic factors" not in t
     assert "../../prediction-model-ma/index.html" in hrefs("prognostic-review")
+
+
+def test_systematic_review_page_does_not_allow_unchecked_single_screening():
+    # Garritty 2021, 3.3.4: single-reviewer screening is not recommended for rapid reviews.
+    t = text("systematic-review")
+    assert "one is acceptable" not in t
+    assert "a second reviewer checking every exclusion" in t
