@@ -87325,147 +87325,57 @@ function displayValidationResults(results) {
     // Reference: Viechtbauer & Cheung (2010) Research Synthesis Methods
 
     influenceDiagnostics: function(studies) {
-
+        // as metafor::influence.rma.uni: tau2 is estimated again without each study. (Cook's distance was the least-squares
+        // formula with tau2 held fixed, which understates it, and the summary read a field that does not exist.)
         if (!studies || studies.length < 3) return { error: "Need at least 3 studies" };
-
-
-
         const k = studies.length;
-
-        const fullResult = this._runRE(studies);
-
-        const tau2 = fullResult.tau2;
-
-
-
+        const full = this._runRE(studies);
+        const varAt = t2 => 1 / studies.reduce((sum, st) => sum + 1 / (st.vi + t2), 0);
+        const vFull = varAt(full.tau2);
         const diagnostics = studies.map((s, i) => {
-
-            // Leave-one-out analysis
-
-            const looStudies = studies.filter((_, j) => j !== i);
-
-            const looResult = this._runRE(looStudies);
-
-
-
-            // DFBETAS (standardized difference in beta)
-
-            const dfbetas = (fullResult.estimate - looResult.estimate) / looResult.se;
-
-
-
-            // Cook's distance approximation
-
-            const wi = 1 / (s.vi + tau2);
-
-            const sumW = studies.reduce((sum, st) => sum + 1 / (st.vi + tau2), 0);
-
-            const leverage = wi / sumW;
-
-            const resid = s.yi - fullResult.estimate;
-
-            const stdResid = resid / Math.sqrt(s.vi + tau2);
-
-            const cooksD = stdResid * stdResid * leverage / (1 - leverage);
-
-
-
-            // Covariance ratio
-
-            const covRatio = (looResult.se / fullResult.se) ** 2;
-
-
-
-            // Tau2 change
-
-            const tau2Change = (fullResult.tau2 - looResult.tau2) / fullResult.tau2;
-
-
-
+            const loo = this._runRE(studies.filter((_, j) => j !== i));
+            const change = full.estimate - loo.estimate;
+            const leverage = vFull / (s.vi + full.tau2);
+            const cooksD = change * change / vFull;
+            const dfbetas = change / Math.sqrt(varAt(loo.tau2));
+            const dffits = change / Math.sqrt(leverage * (s.vi + loo.tau2));
             return {
-
                 study: s.study,
-
                 effect: s.yi,
-
                 se: Math.sqrt(s.vi),
-
-                weight: wi / sumW * 100,
-
+                weight: leverage * 100,
                 leverage: leverage,
-
-                standardizedResidual: stdResid,
-
+                studentizedDeletedResidual: (s.yi - loo.estimate) / Math.sqrt(s.vi + loo.tau2 + loo.se * loo.se),
                 cooksDistance: cooksD,
-
                 dfbetas: dfbetas,
-
-                covarianceRatio: covRatio,
-
-                tau2Change: tau2Change * 100,
-
-                looEstimate: looResult.estimate,
-
-                influential: Math.abs(dfbetas) > 2 / Math.sqrt(k) || cooksD > 4 / k
-
+                dffits: dffits,
+                covarianceRatio: Math.pow(loo.se / full.se, 2),
+                tau2Without: loo.tau2,
+                looEstimate: loo.estimate,
+                influential: Math.abs(dffits) > 3 * Math.sqrt(1 / (k - 1)) || cooksD > 0.454936423 || leverage > 3 / k || Math.abs(dfbetas) > 1
             };
-
         });
-
-
-
-        // Identify influential studies
-
         const influential = diagnostics.filter(d => d.influential);
-
-
-
-        // Thresholds
-
-        const thresholds = {
-
-            cooksD: 4 / k,
-
-            leverage: 2 / k,
-
-            dfbetas: 2 / Math.sqrt(k),
-
-            stdResidual: 2
-
-        };
-
-
-
         return {
-
             studyDiagnostics: diagnostics,
-
             influentialStudies: influential.map(d => d.study),
-
-            thresholds: thresholds,
-
-            summary: {
-
-                nInfluential: influential.length,
-
-                maxCooksD: Math.max(...diagnostics.map(d => d.cooksD)),
-
-                maxDFBETAS: Math.max(...diagnostics.map(d => Math.abs(d.dfbetas))),
-
-                maxLeverage: Math.max(...diagnostics.map(d => d.leverage))
-
+            thresholds: { // the rules of metafor; 0.4549 is the median of chi-square with 1 df
+                cooksD: 0.454936423,
+                leverage: 3 / k,
+                dfbetas: 1,
+                dffits: 3 * Math.sqrt(1 / (k - 1))
             },
-
+            summary: {
+                nInfluential: influential.length,
+                maxCooksD: Math.max(...diagnostics.map(d => d.cooksDistance)),
+                maxDFBETAS: Math.max(...diagnostics.map(d => Math.abs(d.dfbetas))),
+                maxLeverage: Math.max(...diagnostics.map(d => d.leverage))
+            },
             recommendation: influential.length > 0 ?
-
-                `${influential.length} influential studies detected. Consider sensitivity analysis excluding these studies.` :
-
-                "No highly influential studies detected.",
-
+                `${influential.length} influential ${influential.length === 1 ? "study" : "studies"} by these rules. Report the result with and without ${influential.length === 1 ? "it" : "them"}.` :
+                "No study is influential by these rules.",
             reference: "Viechtbauer W, Cheung MWL (2010). Outlier and influence diagnostics for meta-analysis. Research Synthesis Methods, 1(2), 112-125."
-
         };
-
     },
 
 
