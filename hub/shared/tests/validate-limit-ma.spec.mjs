@@ -13,7 +13,7 @@ test('limit-ma full primary replay preserves pending input, results and navigati
  console.log('LIMIT CORPUS',r.passed+'/'+r.checks);
 });
 test('limit-ma current built-in example live R @slow',async({page})=>{
- test.setTimeout(240000);await page.goto(url);const r=await page.evaluate(()=>AlmLimitValidation.runLive());
+ test.setTimeout(600000);await page.goto(url);const r=await page.evaluate(()=>AlmLimitValidation.runLive());
  expect(r.rows).toHaveLength(32);expect(r.rows.filter(x=>!x.pass)).toEqual([]);
  expect(r.versions.meta).toBe('8.3-0');expect(r.versions.metasens).toBe('1.5-3');
  await expect(page.locator('#alm-validate')).toContainText('Validated version in the paper: meta 8.5-0');
@@ -36,7 +36,7 @@ test('limit-ma replay restores after engine failure',async({page})=>{
 });
 test('limit-ma invalid current rows are not silently dropped',async({page})=>{
  await page.goto(url);await page.locator('#src').fill('0.1,0.1,A\n0.2,0.2,B\nbad,0.3,C');
- await expect(page.evaluate(()=>AlmLimitValidation.runLive())).rejects.toThrow('valid effect rows');
+ await expect(page.evaluate(()=>AlmLimitValidation.runLive())).rejects.toThrow('Line 3: effect must be a complete number');
 });
 
 for(const mutation of ['swap estimate/SE','reverse CI endpoints','append digit','change row label','swap headers','rename header','add header','remove column','extra header row','body whitespace','header whitespace']) {

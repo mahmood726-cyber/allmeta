@@ -603,8 +603,19 @@ print(summary(res))`,
       if (missing.length === 0) return;
       statusEl.textContent = "installing " + missing.join(", ");
       statusEl.className = "status-badge loading";
-      await webR.installPackages(missing, { quiet: true });
-      missing.forEach(p => loadedPkgs.add(p));
+      try { await webR.installPackages(missing, { quiet: true }); } catch (_) { /* verified below */ }
+      // installPackages() resolves even when the repo is unreachable, so confirm each package is
+      // really loadable; otherwise the run died with a bare "there is no package called" and the
+      // package was wrongly remembered as installed, so a retry never tried again.
+      const absent = [];
+      for (const p of missing) {
+        let ok = false;
+        try { ok = await webR.evalRBoolean("requireNamespace(" + JSON.stringify(p) + ", quietly = TRUE)"); } catch (_) {}
+        if (ok) loadedPkgs.add(p); else absent.push(p);
+      }
+      if (absent.length) {
+        throw new Error("Could not install R package(s) " + absent.join(", ") + ". The WebR package repository (repo.r-wasm.org) was unreachable or does not carry them. Check your network connection and click Run in R to retry.");
+      }
       statusEl.textContent = "ready";
       statusEl.className = "status-badge ready";
     }
@@ -631,9 +642,12 @@ print(summary(res))`,
         // captureR owns its graphics device. Display every returned page,
         // including boxplot/barplot/ggplot and plots invoked through functions.
         // A command-name regexp or a second SVG device loses real R output.
+        // Plot capture draws on an OffscreenCanvas; a browser without one (older Safari, some
+        // embedded WebKit builds) would otherwise fail the whole run with an R error.
+        const canCapturePlots = typeof OffscreenCanvas !== "undefined";
         capture = await shelter.captureR(userCode, {
           withAutoprint: true,
-          captureGraphics: { width: 800, height: 600 }
+          captureGraphics: canCapturePlots ? { width: 800, height: 600 } : false
         });
         for (const [index, image] of (capture.images || []).entries()) {
           const figure = document.createElement("figure");
@@ -656,7 +670,7 @@ print(summary(res))`,
         const kept = capture.output.filter(x => ["stdout", "stderr", "message", "warning", "error"].includes(x.type));
         const output = (await Promise.all(kept.map(captureItemText))).join("\n");
         const hasError = capture.output.some(x => x.type === "error");
-        outEl.textContent = (output || "(no textual output)") + (count ? "\n" + count + " plot page(s) displayed." : "\nThis run produced no plots.");
+        outEl.textContent = (output || "(no textual output)") + (count ? "\n" + count + " plot page(s) displayed." : (canCapturePlots ? "\nThis run produced no plots." : "\nThis browser cannot capture R plots (no OffscreenCanvas); text output only."));
         statusEl.textContent = hasError ? "R error" : "ready";
         statusEl.className = "status-badge " + (hasError ? "error" : "ready");
       } catch (err) {

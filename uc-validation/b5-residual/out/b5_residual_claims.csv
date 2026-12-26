@@ -1,0 +1,302 @@
+part,claim,R_source,page,R,absdiff,tol,agree,note,source_file
+IPD-Meta-Pro,radiation RMST arm1 (compareRMST),survRM2 rmst2,15.8266773942944,15.8266773942944,4.08562073062058e-14,1e-09,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation RMST arm0,survRM2 rmst2,14.0636788916038,14.0636788916038,1.77635683940025e-14,1e-09,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation RMST difference,survRM2 rmst2,1.76299850269062,1.76299850269061,1.28785870856518e-14,1e-09,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation RMST difference SE,survRM2 rmst2,0.768417621150289,0.768417621150289,1.11022302462516e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation Cox log HR (coxPH),"survival coxph, Efron",-0.33276379386732,-0.332763793867319,1.38777878078145e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation Cox SE,"survival coxph, Efron",0.12873930990875,0.12873930990875,3.05311331771918e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation Cox Wald p,"survival coxph, Efron",0.00974389541044167,0.00974389541044209,4.25007251614318e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation log-rank chi-square,survival survdiff,6.74832802452133,6.74832802452129,3.64153152077051e-14,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation log-rank p,survival survdiff,0.00938355772631544,0.00938355772631564,2.0122792321331e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation Gehan-Wilcoxon p,"independent R implementation, not a package",0.00809231151454757,0.00809231151454757,1.73472347597681e-18,1e-06,True,weight = number at risk,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 RMST arm1 (compareRMST),survRM2 rmst2,12.744597476132,12.744597476132,2.1316282072803e-14,1e-09,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 RMST arm0,survRM2 rmst2,12.0536119248751,12.0536119248751,4.2632564145606e-14,1e-09,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 RMST difference,survRM2 rmst2,0.690985551256837,0.690985551256841,3.99680288865056e-15,1e-09,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 RMST difference SE,survRM2 rmst2,0.675433301107087,0.675433301107087,2.22044604925031e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 Cox log HR (coxPH),"survival coxph, Efron",-0.135944860524519,-0.135944860465231,5.92883797612132e-11,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 Cox SE,"survival coxph, Efron",0.106550052601101,0.106550052600943,1.5830392552374e-13,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 Cox Wald p,"survival coxph, Efron",0.201998673972636,0.201998674168694,1.96057947654538e-10,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 log-rank chi-square,survival survdiff,1.35590156865402,1.35590156865402,4.88498130835069e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 log-rank p,survival survdiff,0.244249040334865,0.244249040334866,7.21644966006352e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 Gehan-Wilcoxon p,"independent R implementation, not a package",0.448264184563475,0.448264184563475,2.77555756156289e-16,1e-06,True,weight = number at risk,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,stratified RMST: tau,min of arm-wise last times (own R),22.41,22.41,0.0,1e-12,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,stratified RMST: pooled difference (REML),metafor rma REML,1.16437361547493,1.16437361547492,7.7715611723761e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,stratified RMST: SE,metafor rma REML,0.532336243883329,0.532336243883321,7.7715611723761e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,stratified RMST: CI lower,"metafor rma REML, z-interval",0.121013749798272,0.121013749798283,1.10467190950203e-14,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,stratified RMST: CI upper,"metafor rma REML, z-interval",2.20773348115158,2.20773348115156,2.35367281220533e-14,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,stratified RMST: p,metafor rma REML,0.028721377746291,0.0287213777462895,1.5334955527635e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,REML pooled RMST difference,metafor rma,1.16437361547492,1.16437361547492,2.66453525910038e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,REML SE,metafor rma,0.53233624388332,0.532336243883321,8.88178419700125e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,REML CI lower,metafor rma,0.121013749798285,0.121013749798283,1.83186799063151e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,REML CI upper,metafor rma,2.20773348115156,2.20773348115156,4.44089209850063e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,REML tau2,metafor rma,0.0512679916515272,0.05126799165153,2.77555756156289e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,REML I2 (%),metafor rma,8.92228796767162,8.92228796767205,4.31654711974261e-13,0.0001,True,,claims_ipdmeta_rmst.csv
+rmst-ma,REML 95% PI lower (t_{k-1}),"metafor mu,tau2,se + qt(.975,k-1)",-6.18602984592378,-6.18602984592447,6.95443702625198e-13,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,REML 95% PI upper (t_{k-1}),"metafor mu,tau2,se + qt(.975,k-1)",8.51477707687362,8.51477707687431,6.91002810526697e-13,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,DL pooled RMST difference,metafor rma,1.16437361547492,1.16437361547492,2.66453525910038e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,DL SE,metafor rma,0.53233624388332,0.532336243883321,8.88178419700125e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,DL CI lower,metafor rma,0.121013749798285,0.121013749798283,1.83186799063151e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,DL CI upper,metafor rma,2.20773348115156,2.20773348115156,4.44089209850063e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,DL tau2,metafor rma,0.0512679916515273,0.0512679916515301,2.77555756156289e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,DL I2 (%),metafor rma,8.92228796767163,8.92228796767208,4.45865566689463e-13,0.0001,True,,claims_ipdmeta_rmst.csv
+rmst-ma,DL 95% PI lower (t_{k-1}),"metafor mu,tau2,se + qt(.975,k-1)",-6.18602984592378,-6.18602984592447,6.94555524205498e-13,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,DL 95% PI upper (t_{k-1}),"metafor mu,tau2,se + qt(.975,k-1)",8.51477707687362,8.51477707687431,6.89226453687297e-13,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,PM pooled RMST difference,"metafor rma, default PM convergence threshold 1e-5",1.16437361547492,1.1643735549019,6.05730225977652e-08,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,PM SE,"metafor rma, default PM convergence threshold 1e-5",0.53233624388332,0.532335979284408,2.64598912114167e-07,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,PM CI lower,"metafor rma, default PM convergence threshold 1e-5",0.121013749798285,0.121014207829597,4.58031312169926e-07,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,PM CI upper,"metafor rma, default PM convergence threshold 1e-5",2.20773348115156,2.2077329019742,5.79177360737759e-07,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,PM tau2,"metafor rma, default PM convergence threshold 1e-5",0.0512679916515272,0.0512674358152772,5.55836250033803e-07,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,PM I2 (%),"metafor rma, default PM convergence threshold 1e-5",8.92228796767162,8.92219986494888,8.81027227404019e-05,0.0001,True,,claims_ipdmeta_rmst.csv
+rmst-ma,PM 95% PI lower (t_{k-1}),"metafor mu,tau2,se + qt(.975,k-1)",-6.18602984592378,-6.18602070835416,9.1375696174012e-06,1e-06,False,,claims_ipdmeta_rmst.csv
+rmst-ma,PM 95% PI upper (t_{k-1}),"metafor mu,tau2,se + qt(.975,k-1)",8.51477707687362,8.51476781815796,9.25871566259673e-06,1e-06,False,,claims_ipdmeta_rmst.csv
+rmst-ma,FE pooled RMST difference,metafor rma,1.15823929910922,1.15823929910922,1.77635683940025e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,FE SE,metafor rma,0.507310318818361,0.507310318818361,3.33066907387547e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,FE CI lower,metafor rma,0.163929345239703,0.163929345239703,1.94289029309402e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,FE CI upper,metafor rma,2.15254925297874,2.15254925297874,8.88178419700125e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,FE tau2,metafor rma,0.0,0.0,0.0,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,FE I2 (%),metafor rma,8.92228796767163,8.92228796767208,4.45865566689463e-13,0.0001,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation landmark 5.17 log HR,"survival coxph, Efron",0.0893775536893805,0.0893775536893756,4.88498130835069e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation landmark 5.17 SE,"survival coxph, Efron",0.219786319089308,0.219786319089307,7.49400541621981e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation landmark 10.3 log HR,"survival coxph, Efron",-0.153644334947897,-0.153644334947897,3.60822483003176e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation landmark 10.3 SE,"survival coxph, Efron",0.294902064853136,0.294902064853137,6.10622663543836e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation landmark 15.5 log HR,"survival coxph, Efron",-0.205914683244827,-0.205914683244825,1.74860126378462e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,radiation landmark 15.5 SE,"survival coxph, Efron",0.426432733393554,0.426432733393554,1.11022302462516e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 landmark 5.17 log HR,"survival coxph, Efron",-0.385209959013071,-0.385209959012932,1.39499523044151e-13,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 landmark 5.17 SE,"survival coxph, Efron",0.182536560372595,0.182536560372592,2.83106871279415e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 landmark 10.3 log HR,"survival coxph, Efron",-0.300736780737245,-0.300736780737245,1.11022302462516e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 landmark 10.3 SE,"survival coxph, Efron",0.271101870730976,0.271101870730976,1.11022302462516e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 landmark 15.5 log HR,"survival coxph, Efron",-0.00654594432155058,-0.00654594432155032,2.63677968348475e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+IPD-Meta-Pro,sim3 landmark 15.5 SE,"survival coxph, Efron",0.378677583377819,0.378677583377819,2.22044604925031e-16,1e-06,True,,claims_ipdmeta_rmst.csv
+rmst-ma,PM tau2 vs closed form for k = 2,"independent R implementation, not a package",0.0512679916515272,0.0512679916515272,0.0,1e-12,True,metafor PM stops at its root-finding tolerance (tau2 5.6e-7 low),claims_ipdmeta_rmst.csv
+chain,"IPD-Meta-Pro rows -> rmst-ma, REML pooled",metafor rma on survRM2 rows,1.16437361547493,1.16437361547492,7.7715611723761e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+chain,"IPD-Meta-Pro rows -> rmst-ma, DL pooled",metafor rma on survRM2 rows,1.16437361547493,1.16437361547492,7.7715611723761e-15,1e-06,True,,claims_ipdmeta_rmst.csv
+registry:page_example_tierA,OG000 N reconstructed,survival,200.0,200.0,0.0,0.0,True,,claims_registry_survival.csv
+registry:page_example_tierA,OG000 events,survival,115.0,115.0,0.0,0.0,True,,claims_registry_survival.csv
+registry:page_example_tierA,OG000 RMST at tau 24,survival survfit rmean=tau,16.85,16.85,3.5527136788005e-15,1e-09,True,,claims_registry_survival.csv
+registry:page_example_tierA,"OG000 median (step, as survfit)",survival survfit median,20.25,20.25,0.0,1e-09,True,,claims_registry_survival.csv
+registry:page_example_tierA,OG000 median shown by page vs survfit median,survival survfit median,20.125,20.25,0.125000000000018,1e-09,False,"DEFINITION DIFFERS: page interpolates inside the step, survfit reports the first time S<=0.5",claims_registry_survival.csv
+registry:page_example_tierA,OG000 median shown by page (interpolated),"independent R implementation, not a package",20.125,20.125,0.0,1e-09,True,linear interpolation inside the KM step,claims_registry_survival.csv
+registry:page_example_tierA,OG001 N reconstructed,survival,200.0,200.0,0.0,0.0,True,,claims_registry_survival.csv
+registry:page_example_tierA,OG001 events,survival,156.0,156.0,0.0,0.0,True,,claims_registry_survival.csv
+registry:page_example_tierA,OG001 RMST at tau 24,survival survfit rmean=tau,12.34,12.34,1.77635683940025e-15,1e-09,True,,claims_registry_survival.csv
+registry:page_example_tierA,"OG001 median (step, as survfit)",survival survfit median,10.8235294117647,10.8235294117647,0.0,1e-09,True,,claims_registry_survival.csv
+registry:page_example_tierA,OG001 median shown by page vs survfit median,survival survfit median,10.7647058823529,10.8235294117647,0.0588235294117716,1e-09,False,"DEFINITION DIFFERS: page interpolates inside the step, survfit reports the first time S<=0.5",claims_registry_survival.csv
+registry:page_example_tierA,OG001 median shown by page (interpolated),"independent R implementation, not a package",10.7647058823529,10.7647058823529,0.0,1e-09,True,linear interpolation inside the KM step,claims_registry_survival.csv
+registry:page_example_tierA,RMST difference exp - comp,survival survfit rmean=tau,4.50999999999999,4.51,5.32907051820075e-15,1e-09,True,,claims_registry_survival.csv
+registry:page_example_tierA,RMST difference vs survRM2 rmst2,survRM2 rmst2,4.50999999999999,4.51,5.32907051820075e-15,1e-09,True,,claims_registry_survival.csv
+registry:engine_test_tierA,e N reconstructed,survival,200.0,200.0,0.0,0.0,True,,claims_registry_survival.csv
+registry:engine_test_tierA,e events,survival,99.0,99.0,0.0,0.0,True,,claims_registry_survival.csv
+registry:engine_test_tierA,e RMST at tau 20,survival survfit rmean=tau,14.99,14.99,1.77635683940025e-15,1e-09,True,,claims_registry_survival.csv
+registry:engine_test_tierA,c N reconstructed,survival,200.0,200.0,0.0,0.0,True,,claims_registry_survival.csv
+registry:engine_test_tierA,c events,survival,134.0,134.0,0.0,0.0,True,,claims_registry_survival.csv
+registry:engine_test_tierA,c RMST at tau 20,survival survfit rmean=tau,12.86,12.86,1.77635683940025e-15,1e-09,True,,claims_registry_survival.csv
+registry:engine_test_tierA,"c median (step, as survfit)",survival survfit median,13.6666666666667,13.6666666666667,0.0,1e-09,True,,claims_registry_survival.csv
+registry:engine_test_tierA,c median shown by page vs survfit median,survival survfit median,13.5833333333333,13.6666666666667,0.0833333333333446,1e-09,False,"DEFINITION DIFFERS: page interpolates inside the step, survfit reports the first time S<=0.5",claims_registry_survival.csv
+registry:engine_test_tierA,c median shown by page (interpolated),"independent R implementation, not a package",13.5833333333333,13.5833333333333,0.0,1e-09,True,linear interpolation inside the KM step,claims_registry_survival.csv
+registry:engine_test_tierA,RMST difference exp - comp,survival survfit rmean=tau,2.13,2.13,0.0,1e-09,True,,claims_registry_survival.csv
+registry:engine_test_tierA,RMST difference vs survRM2 rmst2,survRM2 rmst2,2.13,2.13,0.0,1e-09,True,,claims_registry_survival.csv
+registry:radiation_curve_as_anchors,rt N reconstructed,survival,213.0,213.0,0.0,0.0,True,,claims_registry_survival.csv
+registry:radiation_curve_as_anchors,rt events,survival,134.0,134.0,0.0,0.0,True,,claims_registry_survival.csv
+registry:radiation_curve_as_anchors,rt RMST at tau 50,survival survfit rmean=tau,23.6621829305918,23.6621829305918,0.0,1e-09,True,,claims_registry_survival.csv
+registry:radiation_curve_as_anchors,"rt median (step, as survfit)",survival survfit median,14.6428571428571,14.6428571428571,0.0,1e-09,True,,claims_registry_survival.csv
+registry:radiation_curve_as_anchors,rt median shown by page vs survfit median,survival survfit median,14.5230789896005,14.6428571428571,0.119778153256657,1e-09,False,"DEFINITION DIFFERS: page interpolates inside the step, survfit reports the first time S<=0.5",claims_registry_survival.csv
+registry:radiation_curve_as_anchors,rt median shown by page (interpolated),"independent R implementation, not a package",14.5230789896005,14.5230789896005,5.32907051820075e-15,1e-09,True,linear interpolation inside the KM step,claims_registry_survival.csv
+registry:radiation_curve_as_anchors,rtc N reconstructed,survival,211.0,211.0,0.0,0.0,True,,claims_registry_survival.csv
+registry:radiation_curve_as_anchors,rtc events,survival,110.0,110.0,0.0,0.0,True,,claims_registry_survival.csv
+registry:radiation_curve_as_anchors,rtc RMST at tau 50,survival survfit rmean=tau,28.7454379751048,28.7454379751048,7.105427357601e-15,1e-09,True,,claims_registry_survival.csv
+registry:radiation_curve_as_anchors,"rtc median (step, as survfit)",survival survfit median,23.75,23.75,0.0,1e-09,True,,claims_registry_survival.csv
+registry:radiation_curve_as_anchors,rtc median shown by page vs survfit median,survival survfit median,22.9465914728705,23.75,0.80340852712947,1e-09,False,"DEFINITION DIFFERS: page interpolates inside the step, survfit reports the first time S<=0.5",claims_registry_survival.csv
+registry:radiation_curve_as_anchors,rtc median shown by page (interpolated),"independent R implementation, not a package",22.9465914728705,22.9465914728705,4.2632564145606e-14,1e-09,True,linear interpolation inside the KM step,claims_registry_survival.csv
+registry:radiation_curve_as_anchors,RMST difference exp - comp,survival survfit rmean=tau,5.08325504451302,5.08325504451301,7.105427357601e-15,1e-09,True,,claims_registry_survival.csv
+registry:radiation_curve_as_anchors,RMST difference vs survRM2 rmst2,survRM2 rmst2,5.08325504451302,5.08325504451301,7.105427357601e-15,1e-09,True,,claims_registry_survival.csv
+nma:example,[example fe/DL int 1] B vs A log HR,netmeta 3.6.1,-0.377066931394043,-0.377066931394043,2.77555756156289e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example fe/DL int 1] B vs A SE,netmeta 3.6.1,0.203904809995919,0.203904809995919,2.77555756156289e-17,1e-06,True,,claims_nma_survival.csv
+nma:example,[example fe/DL int 1] C vs A log HR,netmeta 3.6.1,-0.682194688008369,-0.682194688008368,6.66133814775094e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example fe/DL int 1] C vs A SE,netmeta 3.6.1,0.216010981060017,0.216010981060017,1.11022302462516e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example fe/DL int 2] B vs A log HR,netmeta 3.6.1,0.501025584105989,0.501025584105989,2.22044604925031e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example fe/DL int 2] B vs A SE,netmeta 3.6.1,0.223580331782417,0.223580331782417,8.32667268468867e-17,1e-06,True,,claims_nma_survival.csv
+nma:example,[example fe/DL int 2] C vs A log HR,netmeta 3.6.1,0.224039347025486,0.224039347025486,6.38378239159465e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example fe/DL int 2] C vs A SE,netmeta 3.6.1,0.219991786248528,0.219991786248528,1.11022302462516e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example fe/DL] pooled B vs A log HR,inverse-variance average of netmeta interval estimates (independent R),0.0216494892511287,0.0216494892511286,1.21430643318376e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example fe/DL] pooled B vs A SE,inverse-variance average of netmeta interval estimates (independent R),0.150659152312902,0.150659152312902,1.11022302462516e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example fe/DL] pooled C vs A log HR,inverse-variance average of netmeta interval estimates (independent R),-0.23735110523925,-0.237351105239249,1.11022302462516e-15,1e-06,True,,claims_nma_survival.csv
+nma:example,[example fe/DL] pooled C vs A SE,inverse-variance average of netmeta interval estimates (independent R),0.154130982428279,0.154130982428279,1.38777878078145e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL int 1] B vs A log HR,netmeta 3.6.1,-0.377066931394043,-0.377066931394043,2.77555756156289e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL int 1] B vs A SE,netmeta 3.6.1,0.203904809995919,0.203904809995919,2.77555756156289e-17,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL int 1] C vs A log HR,netmeta 3.6.1,-0.682194688008369,-0.682194688008368,6.66133814775094e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL int 1] C vs A SE,netmeta 3.6.1,0.216010981060017,0.216010981060017,1.11022302462516e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL int 1] tau2,netmeta 3.6.1,0.0,0.0,0.0,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL int 2] B vs A log HR,netmeta 3.6.1,0.501025584105989,0.501025584105989,2.22044604925031e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL int 2] B vs A SE,netmeta 3.6.1,0.223580331782417,0.223580331782417,8.32667268468867e-17,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL int 2] C vs A log HR,netmeta 3.6.1,0.224039347025486,0.224039347025486,6.38378239159465e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL int 2] C vs A SE,netmeta 3.6.1,0.219991786248528,0.219991786248528,1.11022302462516e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL int 2] tau2,netmeta 3.6.1,0.0,0.0,0.0,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL] pooled B vs A log HR,inverse-variance average of netmeta interval estimates (independent R),0.0216494892511287,0.0216494892511286,1.21430643318376e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL] pooled B vs A SE,inverse-variance average of netmeta interval estimates (independent R),0.150659152312902,0.150659152312902,1.11022302462516e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL] pooled C vs A log HR,inverse-variance average of netmeta interval estimates (independent R),-0.23735110523925,-0.237351105239249,1.11022302462516e-15,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/DL] pooled C vs A SE,inverse-variance average of netmeta interval estimates (independent R),0.154130982428279,0.154130982428279,1.38777878078145e-16,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML int 1] B vs A log HR,netmeta 3.6.1,-0.377066931394043,-0.377066931395687,1.64357416565508e-12,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML int 1] B vs A SE,netmeta 3.6.1,0.203904809995919,0.203904810005769,9.85064807501601e-12,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML int 1] C vs A log HR,netmeta 3.6.1,-0.682194688008369,-0.682194688008579,2.1005419625908e-13,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML int 1] C vs A SE,netmeta 3.6.1,0.216010981060017,0.216010981069185,9.16816622620331e-12,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML int 1] tau2,netmeta 3.6.1,0.0,5.939821493945e-12,5.939821493945e-12,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML int 2] B vs A log HR,netmeta 3.6.1,0.501025584105989,0.50102558410617,1.81077375316363e-13,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML int 2] B vs A SE,netmeta 3.6.1,0.223580331782417,0.223580331790896,8.47868997233547e-12,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML int 2] C vs A log HR,netmeta 3.6.1,0.224039347025486,0.224039347025545,5.80369086122801e-14,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML int 2] C vs A SE,netmeta 3.6.1,0.219991786248528,0.219991786257135,8.60683746495283e-12,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML int 2] tau2,netmeta 3.6.1,0.0,5.67955668364623e-12,5.67955668364623e-12,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML] pooled B vs A log HR,inverse-variance average of netmeta interval estimates (independent R),0.0216494892511287,0.0216494892548334,3.70476219146987e-12,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML] pooled B vs A SE,inverse-variance average of netmeta interval estimates (independent R),0.150659152312902,0.15065915231947,6.56769083562381e-12,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML] pooled C vs A log HR,inverse-variance average of netmeta interval estimates (independent R),-0.23735110523925,-0.237351105237825,1.42563738592116e-12,1e-06,True,,claims_nma_survival.csv
+nma:example,[example re/REML] pooled C vs A SE,inverse-variance average of netmeta interval estimates (independent R),0.154130982428279,0.154130982434569,6.29049590195052e-12,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 1] B vs A log HR,netmeta 3.6.1,-0.213642480956906,-0.213642480956907,9.71445146547012e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 1] B vs A SE,netmeta 3.6.1,0.118802464497901,0.118802464497901,2.63677968348475e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 1] C vs A log HR,netmeta 3.6.1,0.0453526699497103,0.0453526699497102,8.32667268468867e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 1] C vs A SE,netmeta 3.6.1,0.119930880036717,0.119930880036717,1.52655665885959e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 1] D vs A log HR,netmeta 3.6.1,-0.185224283450856,-0.185224283450856,5.55111512312578e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 1] D vs A SE,netmeta 3.6.1,0.140396378362309,0.14039637836231,2.4980018054066e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 2] B vs A log HR,netmeta 3.6.1,-0.165638679392188,-0.165638679392188,2.77555756156289e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 2] B vs A SE,netmeta 3.6.1,0.13373294652653,0.13373294652653,5.55111512312578e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 2] C vs A log HR,netmeta 3.6.1,0.254487323298678,0.254487323298677,4.44089209850063e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 2] C vs A SE,netmeta 3.6.1,0.116270597309339,0.116270597309339,9.71445146547012e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 2] D vs A log HR,netmeta 3.6.1,0.484831984729856,0.484831984729855,6.66133814775094e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 2] D vs A SE,netmeta 3.6.1,0.14120951853022,0.14120951853022,1.66533453693773e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 3] B vs A log HR,netmeta 3.6.1,-0.0433012412363205,-0.0433012412363197,7.21644966006352e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 3] B vs A SE,netmeta 3.6.1,0.129700635056623,0.129700635056623,2.4980018054066e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 3] C vs A log HR,netmeta 3.6.1,-0.29010004193018,-0.290100041930179,4.44089209850063e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 3] C vs A SE,netmeta 3.6.1,0.122193618411894,0.122193618411894,1.38777878078145e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 3] D vs A log HR,netmeta 3.6.1,-0.35221781676528,-0.352217816765279,1.0547118733939e-15,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL int 3] D vs A SE,netmeta 3.6.1,0.130037509704886,0.130037509704886,1.38777878078145e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL] pooled B vs A log HR,inverse-variance average of netmeta interval estimates (independent R),-0.144849268764503,-0.144849268764504,4.71844785465692e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL] pooled B vs A SE,inverse-variance average of netmeta interval estimates (independent R),0.0732820215464787,0.0732820215464788,1.11022302462516e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL] pooled C vs A log HR,inverse-variance average of netmeta interval estimates (independent R),0.0121097995474783,0.012109799547479,6.36643515683488e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL] pooled C vs A SE,inverse-variance average of netmeta interval estimates (independent R),0.0689296625644977,0.0689296625644976,2.77555756156289e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL] pooled D vs A log HR,inverse-variance average of netmeta interval estimates (independent R),-0.0369441530589348,-0.0369441530589348,2.77555756156289e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm fe/DL] pooled D vs A SE,inverse-variance average of netmeta interval estimates (independent R),0.0790519218122113,0.0790519218122113,6.93889390390723e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 1] B vs A log HR,netmeta 3.6.1,-0.257436749794294,-0.257436749794294,1.11022302462516e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 1] B vs A SE,netmeta 3.6.1,0.289325904939038,0.289325904939038,5.55111512312578e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 1] C vs A log HR,netmeta 3.6.1,0.0298509863094599,0.0298509863094595,3.46944695195361e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 1] C vs A SE,netmeta 3.6.1,0.290186718996231,0.290186718996231,1.66533453693773e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 1] D vs A log HR,netmeta 3.6.1,-0.290065054057912,-0.290065054057913,2.77555756156289e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 1] D vs A SE,netmeta 3.6.1,0.33652961703487,0.33652961703487,1.66533453693773e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 1] tau2,netmeta 3.6.1,0.208028603680602,0.208028603680602,2.4980018054066e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 2] B vs A log HR,netmeta 3.6.1,-0.165638679392188,-0.165638679392188,2.77555756156289e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 2] B vs A SE,netmeta 3.6.1,0.13373294652653,0.13373294652653,5.55111512312578e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 2] C vs A log HR,netmeta 3.6.1,0.254487323298678,0.254487323298677,4.44089209850063e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 2] C vs A SE,netmeta 3.6.1,0.116270597309339,0.116270597309339,9.71445146547012e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 2] D vs A log HR,netmeta 3.6.1,0.484831984729856,0.484831984729855,6.66133814775094e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 2] D vs A SE,netmeta 3.6.1,0.14120951853022,0.14120951853022,1.66533453693773e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 2] tau2,netmeta 3.6.1,0.0,0.0,0.0,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 3] B vs A log HR,netmeta 3.6.1,-0.108399920438619,-0.108399920438619,2.77555756156289e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 3] B vs A SE,netmeta 3.6.1,0.391871716540934,0.391871716540934,0.0,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 3] C vs A log HR,netmeta 3.6.1,-0.187419916462853,-0.187419916462853,2.77555756156289e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 3] C vs A SE,netmeta 3.6.1,0.390519339492073,0.390519339492073,0.0,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 3] D vs A log HR,netmeta 3.6.1,-0.462834386206498,-0.462834386206497,2.22044604925031e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 3] D vs A SE,netmeta 3.6.1,0.447176414741499,0.447176414741499,5.55111512312578e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL int 3] tau2,netmeta 3.6.1,0.409796546666973,0.409796546666973,1.11022302462516e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL] pooled B vs A log HR,inverse-variance average of netmeta interval estimates (independent R),-0.175371997716936,-0.175371997716936,5.55111512312578e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL] pooled B vs A SE,inverse-variance average of netmeta interval estimates (independent R),0.115956248697393,0.115956248697393,0.0,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL] pooled C vs A log HR,inverse-variance average of netmeta interval estimates (independent R),0.19425916520749,0.19425916520749,4.16333634234434e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL] pooled C vs A SE,inverse-variance average of netmeta interval estimates (independent R),0.104029476051753,0.104029476051753,1.66533453693773e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL] pooled D vs A log HR,inverse-variance average of netmeta interval estimates (independent R),0.303819186622401,0.3038191866224,8.32667268468867e-16,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[synthetic_4trt_3arm re/DL] pooled D vs A SE,inverse-variance average of netmeta interval estimates (independent R),0.125018742038726,0.125018742038726,5.55111512312578e-17,1e-06,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 1] B vs A log HR,"metafor rma.mv (CS, rho 0.5, REML)",-0.257760513421207,-0.257760508018829,5.40237821144984e-09,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 1] B vs A SE,"metafor rma.mv (CS, rho 0.5, REML)",0.294324876407174,0.29432479086274,8.55444343139666e-08,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 1] C vs A log HR,"metafor rma.mv (CS, rho 0.5, REML)",0.0297917843911314,0.0297917853707399,9.79608418688604e-10,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 1] C vs A SE,"metafor rma.mv (CS, rho 0.5, REML)",0.295174634325493,0.29517454896845,8.53570428227535e-08,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 1] D vs A log HR,"metafor rma.mv (CS, rho 0.5, REML)",-0.290908535584227,-0.290908521499065,1.40851616481363e-08,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 1] D vs A SE,"metafor rma.mv (CS, rho 0.5, REML)",0.342271209894743,0.342271111637537,9.82572064267551e-08,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 1] tau2,"metafor rma.mv (CS, rho 0.5, REML)",0.216776444927687,0.21677629394595,1.50981737084832e-07,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 2] B vs A log HR,"metafor rma.mv (CS, rho 0.5, REML)",-0.165638679392188,-0.16563867939331,1.12207465541303e-12,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 2] B vs A SE,"metafor rma.mv (CS, rho 0.5, REML)",0.13373294652653,0.13373294653623,9.70049041093546e-12,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 2] C vs A log HR,"metafor rma.mv (CS, rho 0.5, REML)",0.254487323298678,0.254487323295242,3.43547412740008e-12,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 2] C vs A SE,"metafor rma.mv (CS, rho 0.5, REML)",0.116270597309339,0.116270597320394,1.10551567900075e-11,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 2] D vs A log HR,"metafor rma.mv (CS, rho 0.5, REML)",0.484831984729856,0.48483198473535,5.49460477117236e-12,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 2] D vs A SE,"metafor rma.mv (CS, rho 0.5, REML)",0.14120951853022,0.141209518542714,1.2493839296468e-11,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 2] tau2,"metafor rma.mv (CS, rho 0.5, REML)",0.0,7.41781059320366e-12,7.41781059320366e-12,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 3] B vs A log HR,"metafor rma.mv (CS, rho 0.5, REML)",-0.11084799644314,-0.110847996291053,1.52086773730353e-10,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 3] B vs A SE,"metafor rma.mv (CS, rho 0.5, REML)",0.444151572165199,0.444151568279063,3.88613591306708e-09,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 3] C vs A log HR,"metafor rma.mv (CS, rho 0.5, REML)",-0.18386483395487,-0.183864834175061,2.2019064349621e-10,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 3] C vs A SE,"metafor rma.mv (CS, rho 0.5, REML)",0.442983366354174,0.442983362456284,3.897890288318e-09,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 3] D vs A log HR,"metafor rma.mv (CS, rho 0.5, REML)",-0.466214126888667,-0.466214126680088,2.08578487814748e-10,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 3] D vs A SE,"metafor rma.mv (CS, rho 0.5, REML)",0.508193052588248,0.508193048058663,4.52958504038037e-09,1e-05,True,,claims_nma_survival.csv
+nma:synthetic_4trt_3arm,[REML multi-arm int 3] tau2,"metafor rma.mv (CS, rho 0.5, REML)",0.540901815289904,0.540901804934715,1.03551892616238e-08,1e-05,True,,claims_nma_survival.csv
+surrogate:page_example_4col,slope,"metafor rma FE, mods = ~ s",0.0125710580456831,0.012571058045683,8.32667268468867e-17,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_4col,intercept,"metafor rma FE, mods = ~ s",-0.117806522453426,-0.117806522453426,1.52655665885959e-16,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_4col,naive R2 (weighted),"stats lm, weights 1/SE^2",0.443725100082098,0.443725100082098,3.33066907387547e-16,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_4col,Pearson r,stats cor,0.697603463308602,0.697603463308602,0.0,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_4col,Q of final effects,metafor rma FE,2.68141854554115,2.68141854554115,0.0,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_4col,I2 of final effects (fraction),metafor rma FE,0.0,0.0,0.0,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_4col,leave-one-out R2 min,"stats lm, weights 1/SE^2",0.022233430845589,0.0222334308455892,1.76941794549634e-16,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_4col,leave-one-out R2 max,"stats lm, weights 1/SE^2",0.695884863641372,0.695884863641372,0.0,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_4col,fitted null crossing (-a/b),metafor rma FE coefficients,9.37124958180276,9.37124958180283,7.46069872548105e-14,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_4col,moment-corrected R2 withheld (1 = withheld),page's printed formula re-coded in R (no package oracle exists),1.0,1.0,0.0,0.0,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,slope,"metafor rma FE, mods = ~ s",0.0199912961508849,0.0199912961508848,2.08166817117217e-17,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,intercept,"metafor rma FE, mods = ~ s",-0.0922752365436366,-0.0922752365436367,1.66533453693773e-16,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,naive R2 (weighted),"stats lm, weights 1/SE^2",0.508022814235528,0.508022814235528,1.11022302462516e-16,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,Pearson r,stats cor,0.670296042398222,0.670296042398222,0.0,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,Q of final effects,metafor rma FE,20.3662468862371,20.3662468862371,0.0,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,I2 of final effects (fraction),metafor rma FE,0.558092364770363,0.558092364770363,0.0,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,leave-one-out R2 min,"stats lm, weights 1/SE^2",0.378983047115775,0.378983047115775,5.55111512312578e-17,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,leave-one-out R2 max,"stats lm, weights 1/SE^2",0.644431129465477,0.644431129465477,0.0,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,fitted null crossing (-a/b),metafor rma FE coefficients,4.61577057571388,4.6157705757139,1.33226762955019e-14,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,moment-corrected R2,page's printed formula re-coded in R (no package oracle exists),1.0,1.0,0.0,1e-09,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,bivariate REML mean surrogate,mvmeta,-6.80420671949322,-6.80420667524744,4.42457759319836e-08,0.0005,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,bivariate REML mean final,mvmeta,-0.225506183111235,-0.225506234574924,5.14636884774156e-08,0.0005,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,bivariate REML between var surrogate,mvmeta,12.5342683035806,12.5343167310088,4.84274282772645e-05,0.0005,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,bivariate REML between var final,mvmeta,0.0058340416264213,0.00583411450125074,7.28748294391915e-08,0.0005,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,bivariate REML between cov,mvmeta,0.248152841087672,0.248155014981502,2.17389382961564e-06,0.0005,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,bivariate REML logLik,mvmeta,-15.9651796701388,-15.9651796702713,1.32496680294025e-10,0.001,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,bivariate REML conditional slope psi_sf/psi_ss,mvmeta Psi,0.0197979519089107,0.0197980488531606,9.69442499020035e-08,0.005,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,bivariate ML mean surrogate,mvmeta,-6.79980616003153,-6.79980616024584,2.14306794532604e-10,0.0005,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,bivariate ML mean final,mvmeta,-0.227051215160432,-0.227051215120351,4.00810495904125e-11,0.0005,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,bivariate ML between var surrogate,mvmeta,11.2141507759753,11.2141507732709,2.70449085348901e-09,0.0005,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,bivariate ML between var final,mvmeta,0.00484183540761018,0.00484183532999527,7.76149101586188e-11,0.0005,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,bivariate ML between cov,mvmeta,0.224542884445773,0.224542882937026,1.50874621129837e-09,0.0005,True,,claims_surrogate.csv
+surrogate:page_example_bivariate_6col,bivariate ML logLik,mvmeta,-14.1184930939575,-14.1184930939575,1.77635683940025e-15,0.001,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,slope,"metafor rma FE, mods = ~ s",1.7368201593855,1.7368201593855,3.10862446895044e-15,1e-09,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,intercept,"metafor rma FE, mods = ~ s",-0.882789514831432,-0.882789514831432,5.55111512312578e-16,1e-09,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,naive R2 (weighted),"stats lm, weights 1/SE^2",0.694531775430472,0.694531775430472,0.0,1e-09,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,Pearson r,stats cor,0.393933256212216,0.393933256212216,5.55111512312578e-17,1e-09,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,Q of final effects,metafor rma FE,112.08080688006,112.08080688006,1.4210854715202e-14,1e-09,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,I2 of final effects (fraction),metafor rma FE,0.964311463208143,0.964311463208143,0.0,1e-09,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,leave-one-out R2 min,"stats lm, weights 1/SE^2",0.25037528012206,0.250375280122061,4.44089209850063e-16,1e-09,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,leave-one-out R2 max,"stats lm, weights 1/SE^2",0.800660725948679,0.800660725948679,2.22044604925031e-16,1e-09,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,fitted null crossing (-a/b),metafor rma FE coefficients,0.50827917332775,0.50827917332775,5.55111512312578e-16,1e-09,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,moment-corrected R2,page's printed formula re-coded in R (no package oracle exists),0.2154964419876,0.2154964419876,2.77555756156289e-17,1e-09,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,bivariate REML mean surrogate,mvmeta,0.353428169636974,0.353428169452913,1.84060655605833e-10,0.0005,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,bivariate REML mean final,mvmeta,-0.339215178459221,-0.339215178970524,5.11303832606558e-10,0.0005,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,bivariate REML between var surrogate,mvmeta,0.0117330253110331,0.0117330250082617,3.02771380883415e-10,0.0005,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,bivariate REML between var final,mvmeta,0.0326513323116766,0.0326513336287332,1.31705663736215e-09,0.0005,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,bivariate REML between cov,mvmeta,0.0119159634119127,0.0119159634401839,2.827122563831e-11,0.0005,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,bivariate REML logLik,mvmeta,2.08232978193622,2.08232978193622,0.0,0.001,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,bivariate REML conditional slope psi_sf/psi_ss,mvmeta Psi,1.01559172472828,1.01559175334523,2.86169452579088e-08,0.005,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,bivariate ML mean surrogate,mvmeta,0.344839168022618,0.344842573681705,3.40565908701906e-06,0.0005,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,bivariate ML mean final,mvmeta,-0.337938115107481,-0.337936699171926,1.41593555519348e-06,0.0005,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,bivariate ML between var surrogate,mvmeta,0.00700199850109246,0.0070044090908297,2.41058973724211e-06,0.0005,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,bivariate ML between var final,mvmeta,0.0261445173080872,0.0261487656581588,4.2483500715812e-06,0.0005,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,bivariate ML between cov,mvmeta,0.00946066480784861,0.00946309342167046,2.42861382184802e-06,0.0005,True,,claims_surrogate.csv
+surrogate:real_berkey98_6col,bivariate ML logLik,mvmeta,5.84065688477507,5.84065683417738,5.0597689593701e-08,0.001,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,slope,"metafor rma FE, mods = ~ s",0.0248255126204059,0.0248255126204091,3.1641356201817e-15,1e-09,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,intercept,"metafor rma FE, mods = ~ s",-3.70973723908705,-3.70973723908711,6.21724893790088e-14,1e-09,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,naive R2 (weighted),"stats lm, weights 1/SE^2",0.001182925995585,0.00118292599558493,7.82793968534534e-17,1e-09,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,Pearson r,stats cor,0.795416161787051,0.79541616178705,1.11022302462516e-16,1e-09,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,Q of final effects,metafor rma FE,851.516665785498,851.516665785498,1.13686837721616e-13,1e-09,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,I2 of final effects (fraction),metafor rma FE,0.989430623777988,0.989430623777988,1.11022302462516e-16,1e-09,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,leave-one-out R2 min,"stats lm, weights 1/SE^2",1.5746461153987e-05,1.57464611538818e-05,1.05194715785406e-16,1e-09,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,leave-one-out R2 max,"stats lm, weights 1/SE^2",0.659377789724743,0.659377789724743,0.0,1e-09,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,fitted null crossing (-a/b),metafor rma FE coefficients,149.43245264703,149.432452647013,1.65414348884951e-11,1e-09,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,moment-corrected R2,page's printed formula re-coded in R (no package oracle exists),0.823597356895865,0.823597356895864,5.55111512312578e-16,1e-09,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,bivariate REML mean surrogate,mvmeta,-9.50863607745882,-9.50863444321471,1.63424411425694e-06,0.0005,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,bivariate REML mean final,mvmeta,-4.43243882950652,-4.43243787420204,9.55304481742303e-07,0.0005,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,bivariate REML between var surrogate,mvmeta,3.91989945438564,3.91988892203338,1.05323522663348e-05,0.0005,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,bivariate REML between var final,mvmeta,1.83090101764372,1.8308920482774,8.96936631700207e-06,0.0005,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,bivariate REML between cov,mvmeta,1.80821612764139,1.80820386535357,1.22622878253598e-05,0.0005,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,bivariate REML logLik,mvmeta,-38.9958215260239,-38.9958215260732,4.92690332976053e-11,0.001,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,bivariate REML conditional slope psi_sf/psi_ss,mvmeta Psi,0.461291456243433,0.461289567464476,1.88877895723749e-06,0.005,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,bivariate ML mean surrogate,mvmeta,-9.46575445742741,-9.46575276783719,1.68959021529247e-06,0.0005,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,bivariate ML mean final,mvmeta,-4.40528615956604,-4.40528509115231,1.0684137281558e-06,0.0005,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,bivariate ML between var surrogate,mvmeta,3.28537370874206,3.28535627557889,1.7433163169045e-05,0.0005,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,bivariate ML between var final,mvmeta,1.57204113659751,1.57203205706912,9.07952838780091e-06,0.0005,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,bivariate ML between cov,mvmeta,1.51211705725653,1.51210600885962,1.10483969146813e-05,0.0005,True,,claims_surrogate.csv
+surrogate:real_hyp_6col,bivariate ML logLik,mvmeta,-39.4213758500334,-39.4213758500969,6.35154151495954e-11,0.001,True,,claims_surrogate.csv
