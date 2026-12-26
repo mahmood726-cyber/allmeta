@@ -282,6 +282,127 @@
     return { mu: matVec(inverse(XtSiX), XtSiy), cov: inverse(XtSiX) };
   }
 
+  // ---- Exact-gradient polish of a REML solution -------------------------
+  //
+  // -2logL_R (as _replLogLik, mu profiled out) together with its exact derivative G with respect to
+  // Sigma_RE (dF = sum_ab G_ab dSigma_ab):
+  //   G = sum_i A_i' ( W_i - W_i A_i C A_i' W_i - u_i u_i' ) A_i,   W_i = (V_i + Sigma)^-1, u_i = W_i r_i,
+  //   C = (sum_i A_i' W_i A_i)^-1, A_i = the rows of I_K for the outcomes study i reports.
+  function _replValueGrad(studies, Sigma, K) {
+    var per = [], XtSiX = zeros(K, K), XtSiy = new Array(K).fill(0), F = 0, a, b, c, d;
+    for (var i = 0; i < studies.length; i++) {
+      var s = studies[i], idx = _observedIndices(s.y);
+      if (!idx.length) continue;
+      var Sig = idx.map(function (p) { return idx.map(function (q) { return s.V[p][q] + Sigma[p][q]; }); });
+      var inv = inverseAndDet(Sig);
+      if (!inv.inv || !(inv.det > 0) || !isFinite(inv.det)) return null;
+      F += Math.log(inv.det);
+      for (a = 0; a < idx.length; a++) for (b = 0; b < idx.length; b++) {
+        XtSiX[idx[a]][idx[b]] += inv.inv[a][b];
+        XtSiy[idx[a]] += inv.inv[a][b] * s.y[idx[b]];
+      }
+      per.push({ idx: idx, W: inv.inv, y: s.y });
+    }
+    var cv = inverseAndDet(XtSiX);
+    if (!cv.inv || !(cv.det > 0) || !isFinite(cv.det)) return null;
+    var mu = matVec(cv.inv, XtSiy), G = zeros(K, K);
+    F += Math.log(cv.det);
+    for (var j = 0; j < per.length; j++) {
+      var o = per[j].idx, W = per[j].W, m = o.length;
+      var r = o.map(function (p) { return per[j].y[p] - mu[p]; }), u = matVec(W, r);
+      for (a = 0; a < m; a++) F += r[a] * u[a];
+      for (a = 0; a < m; a++) for (b = 0; b < m; b++) {
+        var wcw = 0;
+        for (c = 0; c < m; c++) for (d = 0; d < m; d++) wcw += W[a][c] * cv.inv[o[c]][o[d]] * W[d][b];
+        G[o[a]][o[b]] += W[a][b] - wcw - u[a] * u[b];
+      }
+    }
+    return isFinite(F) ? { f: F, G: G } : null;
+  }
+  // BFGS on the lower-triangular factor L (Sigma_RE = L L', positive semi-definite for every L) with the exact
+  // gradient 2 G L, started from a solution Sigma0 (and from Sigma0 with any zero pivot lifted a little, so a start
+  // on the boundary can move off it). Returns the Sigma with the lowest -2logL_R found, or null.
+  //
+  // Why: the coordinate search (K = 2) and the finite-difference Newton search (K >= 3) both stop short of the REML
+  // optimum on a long narrow ridge, which is what the likelihood becomes when the between-study SDs are hundreds of
+  // times the within-study SEs and the between-study correlation is at or near +/-1. Found 2026-12-24 against an
+  // independent multistart optimum: K = 2, tau about 200 x SE, rho = +/-1: every one of 24 simulated sets stopped
+  // short, -2logL_R up to 5.5 too high, tau up to 13% too small; K = 3, tau about 1000 x SE: -2logL_R up to 93 too
+  // high, tau 135 where the optimum is 227. Nothing on the page said so.
+  function _polishSigma(studies, K, Sigma0) {
+    var n = K * (K + 1) / 2, best = null;
+    function toSigma(th) {
+      var L = zeros(K, K), c = 0, S = zeros(K, K), a, b, t;
+      for (a = 0; a < K; a++) for (b = 0; b <= a; b++) L[a][b] = th[c++];
+      for (a = 0; a < K; a++) for (b = 0; b < K; b++) { var v = 0; for (t = 0; t < K; t++) v += L[a][t] * L[b][t]; S[a][b] = v; }
+      return { L: L, S: S };
+    }
+    function fg(th) {
+      var u = toSigma(th), e = _replValueGrad(studies, u.S, K);
+      if (!e) return null;
+      var g = [], a, b, t;
+      for (a = 0; a < K; a++) for (b = 0; b <= a; b++) { var v = 0; for (t = 0; t < K; t++) v += e.G[a][t] * u.L[t][b]; g.push(2 * v); }
+      return { f: e.f, g: g };
+    }
+    function factor(S, lift) {      // lower factor of a PSD matrix; a zero pivot becomes `lift`
+      var L = zeros(K, K), a, b, t, v;
+      for (b = 0; b < K; b++) {
+        v = S[b][b]; for (t = 0; t < b; t++) v -= L[b][t] * L[b][t];
+        L[b][b] = v > 1e-14 * Math.max(1, Math.abs(S[b][b])) ? Math.sqrt(v) : lift;
+        for (a = b + 1; a < K; a++) {
+          if (!(L[b][b] > 0)) { L[a][b] = 0; continue; }
+          v = S[a][b]; for (t = 0; t < b; t++) v -= L[a][t] * L[b][t];
+          L[a][b] = v / L[b][b];
+        }
+      }
+      var th = []; for (a = 0; a < K; a++) for (b = 0; b <= a; b++) th.push(L[a][b]);
+      return th;
+    }
+    function norm(g) { var s = 0; for (var i = 0; i < g.length; i++) s += g[i] * g[i]; return Math.sqrt(s); }
+    function bfgs(x) {
+      var cur = fg(x), i, j;
+      if (!cur) return null;
+      var H = identity(n), g0 = Math.max(norm(cur.g), 1e-8);
+      for (i = 0; i < n; i++) H[i][i] = 1 / g0;
+      for (var it = 0; it < 2000; it++) {
+        var gn = norm(cur.g);
+        if (gn < 1e-10) break;
+        var dir = matVec(H, cur.g).map(function (v) { return -v; }), slope = 0;
+        for (i = 0; i < n; i++) slope += dir[i] * cur.g[i];
+        if (!(slope < 0)) { H = identity(n); for (i = 0; i < n; i++) H[i][i] = 1 / gn; dir = cur.g.map(function (v) { return -v / gn; }); slope = -gn; }
+        var step = 1, nx = null, nxt = null;
+        for (var ls = 0; ls < 60; ls++, step *= 0.5) {
+          nx = x.map(function (v, q) { return v + step * dir[q]; });
+          nxt = fg(nx);
+          if (nxt && nxt.f <= cur.f + 1e-4 * step * slope) break;
+          nxt = null;
+        }
+        if (!nxt) break;
+        var sv = nx.map(function (v, q) { return v - x[q]; }), yv = nxt.g.map(function (v, q) { return v - cur.g[q]; }), sy = 0, smax = 0;
+        for (i = 0; i < n; i++) { sy += sv[i] * yv[i]; smax = Math.max(smax, Math.abs(sv[i])); }
+        if (sy > 1e-14) {
+          var Hy = matVec(H, yv), yHy = 0;
+          for (i = 0; i < n; i++) yHy += yv[i] * Hy[i];
+          for (i = 0; i < n; i++) for (j = 0; j < n; j++)
+            H[i][j] += (1 + yHy / sy) * sv[i] * sv[j] / sy - (Hy[i] * sv[j] + sv[i] * Hy[j]) / sy;
+        }
+        x = nx; cur = nxt;
+        if (smax < 1e-14) break;
+      }
+      return { x: x, f: cur.f };
+    }
+    var top = 0; for (var q = 0; q < K; q++) top = Math.max(top, Sigma0[q][q]);
+    [0, 1e-3 * Math.sqrt(Math.max(top, 1))].forEach(function (lift) {
+      var r = bfgs(factor(Sigma0, lift));
+      if (r) { var r2 = bfgs(r.x); if (r2 && r2.f < r.f) r = r2; }
+      if (r && isFinite(r.f) && (!best || r.f < best.f)) best = r;
+    });
+    return best ? { Sigma: toSigma(best.x).S, f: best.f } : null;
+  }
+  // Use the polished solution only when it is clearly better (more than 1e-9 on -2logL_R), so a fit that was already
+  // at its optimum keeps exactly the numbers it had.
+  var POLISH_GAIN = 1e-9;
+
   // ---- Public: bivariate REML (K=2, fast Riley iteration) --------------
 
   function fitBivariate(studies, opts) {
@@ -405,6 +526,14 @@
       // first step on the scale of the probe, so the search does not jump straight back to 0
       var ps2 = patternSearch(probeBest, probeF, probeStep);
       if (ps2.f < bestNll - 1e-12) { bestU = ps2.u; bestNll = ps2.f; } else break;
+    }
+    // Exact-gradient polish (see _polishSigma): the coordinate search above stops short on a narrow ridge.
+    var pol = _polishSigma(rows, K, packSigma(bestU));
+    if (pol && pol.f < bestNll - POLISH_GAIN) {
+      var pt = [Math.sqrt(Math.max(pol.Sigma[0][0], 0)), Math.sqrt(Math.max(pol.Sigma[1][1], 0))];
+      var pu = [pt[0], pt[1], pt[0] > 0 && pt[1] > 0 ? Math.max(-1, Math.min(1, pol.Sigma[0][1] / (pt[0] * pt[1]))) : 0];
+      var pf = objective(pu);
+      if (pf < bestNll - POLISH_GAIN) { bestU = pu; bestNll = pf; }
     }
     // Back to the caller's units.
     // Snap a between-study SD that the step-limited search left within 1e-6 SE of the
@@ -627,6 +756,11 @@
     var theta = best.theta, fCur = best.f;
 
     var unpackedStd = _unpackParams(K, theta, directCholesky);
+    // Exact-gradient polish (see _polishSigma): the finite-difference Newton search stops short on a narrow ridge.
+    var polK = _polishSigma(studies, K, unpackedStd.Sigma);
+    if (polK && polK.f < fCur - POLISH_GAIN) {
+      unpackedStd = { Sigma: polK.Sigma, taus: polK.Sigma.map(function (row, k) { return Math.sqrt(Math.max(row[k], 0)); }) };
+    }
     var muStd = _muGivenSigma(studies, unpackedStd.Sigma, K);
     studies = studiesOrig;
     var unpacked = { Sigma: _scaleCov(unpackedStd.Sigma, sc), taus: unpackedStd.taus.map(function (t, k) { return t * sc[k]; }) };
