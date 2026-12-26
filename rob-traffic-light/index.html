@@ -151,7 +151,7 @@
       domains: "f-domains", data: "f-data", title: "f-title", view: "f-view"
     };
 
-    const EXAMPLE = "# Example RoB 2 ratings\nSmith 2018, low, low, low, some, low, low\nJones 2019, low, high, low, low, low, high\nLee 2020, some, some, low, low, low, some\nPatel 2021, low, low, high, low, some, high\nKhan 2022, low, low, low, low, low, low\nOkafor 2023, some, low, unclear, low, low, some\nTanaka 2024, high, high, low, low, low, high";
+    const EXAMPLE = "# Example RoB 2 ratings\nSmith 2018, low, low, low, some, low, some\nJones 2019, low, high, low, low, low, high\nLee 2020, some, some, low, low, low, some\nPatel 2021, low, low, high, low, some, high\nKhan 2022, low, low, low, low, low, low\nOkafor 2023, some, low, unclear, low, low, some\nTanaka 2024, high, high, low, low, low, high";
 
     const RATING_MAP = {
       "low": "low", "l": "low", "+": "low",
@@ -223,12 +223,33 @@
             if (clash) warnings.push("Line " + (i+1) + " col " + (j+2) + ": \"" + String(cell).trim() + "\" " + clash);
           }
         }
-        rows.push({ label: label, ratings: ratings });
+        rows.push({ label: label, ratings: ratings, line: "Line " + (i+1) });
         if (!bad && parts.length - 1 < nDomains) {
           warnings.push("Line " + (i+1) + ": only " + (parts.length - 1) + " of " + nDomains + " domain ratings supplied");
         }
       }
       return { rows: rows, warnings: warnings };
+    }
+
+    // RoB 2 / robvis: an overall judgement cannot be lower risk than the worst domain
+    // (Low overall needs every domain Low). A user-supplied Overall that is less severe is
+    // flagged, never changed.
+    const SEVERITY = { low: 0, some: 1, high: 2 };
+    const SEVERITY_NAME = { low: "Low", some: "Some concerns", high: "High" };
+    function overallWarnings(rows, domains) {
+      const out = [];
+      const oi = domains.findIndex(d => /^overall$/i.test(String(d).trim()));
+      if (oi < 0) return out;
+      rows.forEach(function (r, i) {
+        const ov = r.ratings[oi];
+        if (!(ov in SEVERITY)) return;
+        let worst = null;
+        r.ratings.forEach(function (v, j) { if (j !== oi && v in SEVERITY && (worst === null || SEVERITY[v] > SEVERITY[worst])) worst = v; });
+        if (worst !== null && SEVERITY[ov] < SEVERITY[worst]) {
+          out.push(r.line + ": Overall (" + SEVERITY_NAME[ov] + ") is lower risk than the worst domain (" + SEVERITY_NAME[worst] + "); under RoB 2 / robvis the overall judgement cannot be lower risk than the worst domain. Entered value kept.");
+        }
+      });
+      return out;
     }
 
     function summarise(rows, nDomains) {
@@ -385,7 +406,7 @@
       const domains = parseDomains(state.domains);
       const parsed = parseStudies(state.data, domains.length);
       const summary = summarise(parsed.rows, domains.length);
-      renderWarnings(parsed.warnings);
+      renderWarnings(parsed.warnings.concat(overallWarnings(parsed.rows, domains)));
       const svg = (domains.length && parsed.rows.length)
         ? buildSvg(state, parsed.rows, domains, summary)
         : "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Enter domains and at least one study row.</text></svg>";

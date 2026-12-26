@@ -625,7 +625,7 @@
       var knhaOff = synthOpts.method === "FE";
       return "<div class='synth-opts'>"
         + "<label>Model <select data-synth='method' aria-label='Pooling model'>" + opts + "</select></label>"
-        + "<label><input type='checkbox' data-synth='knha'" + (synthOpts.knha ? " checked" : "") + (knhaOff ? " disabled" : "") + "> Knapp–Hartung</label>"
+        + "<label><input type='checkbox' data-synth='knha'" + (synthOpts.knha && !knhaOff ? " checked" : "") + (knhaOff ? " disabled" : "") + "> Knapp–Hartung</label>"
         + "</div>";
     }
     // Re-pool the studies bus under synthOpts. Returns natural-scale point/CI/PI

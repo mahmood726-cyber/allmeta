@@ -333,8 +333,8 @@
       const esc = s => {
         if (s == null) return "";
         let str = String(s);
-        if (/^[=+@\t\r]/.test(str)) str = "'" + str;
-        return /[,"\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+        if (/^[=+@\t\r]/.test(str) || (str.charAt(0) === "-" && isNaN(Number(str)))) str = "'" + str;
+        return /[,"\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
       };
       const csv = [header.join(","), ...works.map(w => header.map(k => esc(w[k])).join(","))].join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });

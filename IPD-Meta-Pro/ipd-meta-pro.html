@@ -22,6 +22,7 @@
 /* Dropdown Menu Styles */
 
 .dropdown{position:relative;display:inline-block}.dropdown-toggle{display:inline-flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;background:var(--bg-tertiary);border:1px solid var(--border-color);border-radius:8px;color:var(--text-primary);cursor:pointer;font-size:0.85rem;transition:all 0.2s}.dropdown-toggle:hover{background:var(--accent-primary);color:white;border-color:var(--accent-primary)}.dropdown-toggle::after{content:'▼';font-size:0.6rem;margin-left:0.25rem;transition:transform 0.2s}.dropdown.open .dropdown-toggle::after{transform:rotate(180deg)}.dropdown-menu{position:absolute;top:100%;left:0;min-width:200px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;box-shadow:var(--shadow-lg);z-index:1000;opacity:0;visibility:hidden;transform:translateY(-10px);transition:all 0.2s}.dropdown.open .dropdown-menu{opacity:1;visibility:visible;transform:translateY(4px)}.dropdown-item{display:block;width:100%;padding:0.6rem 1rem;text-align:left;background:none;border:none;color:var(--text-primary);cursor:pointer;font-size:0.85rem;transition:background 0.15s}.dropdown-item:hover{background:var(--bg-tertiary)}.dropdown-item:first-child{border-radius:8px 8px 0 0}.dropdown-item:last-child{border-radius:0 0 8px 8px}.dropdown-divider{height:1px;background:var(--border-color);margin:0.25rem 0}
+@media (min-width:1025px){.dropdown:not(.open) .dropdown-menu{display:none}}
 
 
 
@@ -21660,7 +21661,7 @@ function exportRoBAssessment() {
 
  studies.forEach(function(s, i) {
 
- var row = [s.study || 'Study ' + (i+1)];
+ var row = [escapeCSV(s.study || 'Study ' + (i+1))];
 
  rob.domains.forEach(function(d, j) {
 
@@ -88019,11 +88020,47 @@ function displayValidationResults(results) {
 
         // Bayes Factors
 
-        const bf10_fe = Math.exp(-0.5 * (models.H1_FE.bic - models.H0_FE.bic));
+        // On the log scale first: exp() of a large difference is Infinity (or 0), which the result panel
 
-        const bf10_re = Math.exp(-0.5 * (models.H1_RE.bic - models.H0_RE.bic));
+        // (JSON) showed as null. Such a factor is given as a bound, and log10 of every factor is reported.
 
-        const bfRE_FE = Math.exp(-0.5 * (models.H1_RE.bic - models.H1_FE.bic));
+        const lnBF10_fe = -0.5 * (models.H1_FE.bic - models.H0_FE.bic);
+
+        const lnBF10_re = -0.5 * (models.H1_RE.bic - models.H0_RE.bic);
+
+        const lnBFRE_FE = -0.5 * (models.H1_RE.bic - models.H1_FE.bic);
+
+        const bf10_fe = Math.exp(lnBF10_fe);
+
+        const bf10_re = Math.exp(lnBF10_re);
+
+        const bfRE_FE = Math.exp(lnBFRE_FE);
+
+        const bfShown = function(ln) {
+
+            const v = Math.exp(ln);
+
+            if (v === Infinity) return '> ' + Number.MAX_VALUE;
+
+            if (v === 0) return '< ' + Number.MIN_VALUE;
+
+            return v;
+
+        };
+
+        // log10 P(no effect), summed on the log scale, so that a probability of an effect printed as 1 has a stated complement
+
+        const lnW = function(m) { return Math.log(usedPriors.modelPriors[m] ?? 0.25) - 0.5 * (models[m].bic - minBIC); };
+
+        const lnSum = function(keys) {
+
+            const ls = keys.map(lnW), mx = Math.max.apply(null, ls);
+
+            return mx === -Infinity ? -Infinity : mx + Math.log(ls.reduce(function(a, l) { return a + Math.exp(l - mx); }, 0));
+
+        };
+
+        const log10PNoEffect = (lnSum(['H0_FE', 'H0_RE']) - lnSum(Object.keys(models))) / Math.LN10;
 
 
 
@@ -88057,15 +88094,19 @@ function displayValidationResults(results) {
 
             posteriorProbEffect: pEffect,
 
+            log10PosteriorProbNoEffect: log10PNoEffect,
+
             posteriorProbHeterogeneity: pHeterogeneity,
 
             bayesFactors: {
 
-                bf10_fixedEffect: bf10_fe,
+                bf10_fixedEffect: bfShown(lnBF10_fe),
 
-                bf10_randomEffects: bf10_re,
+                bf10_randomEffects: bfShown(lnBF10_re),
 
-                bfRE_FE: bfRE_FE,
+                bfRE_FE: bfShown(lnBFRE_FE),
+
+                log10: { bf10_fixedEffect: lnBF10_fe / Math.LN10, bf10_randomEffects: lnBF10_re / Math.LN10, bfRE_FE: lnBFRE_FE / Math.LN10 },
 
                 interpretation: {
 
@@ -96281,8 +96322,9 @@ function exposeGlobalHandler(name, fn) {
  };
  const escCsv = function(v) {
   let s = String(v === null || v === undefined ? '' : v);
-  if (/^[=+\-@]/.test(s)) s = "'" + s;
-  if (/[",\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+  // Text a spreadsheet would run as a formula gets a leading apostrophe; a negative estimate stays a number.
+  if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)) && !/^-[\d\s.,;()\[\]%-]*$/.test(s))) s = "'" + s;
+  if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
   return s;
  };
  const saveText = function(text, filename, mime) {
@@ -101430,7 +101472,7 @@ function exportIPDData() {
 
     const NL = String.fromCharCode(10);
 
-    const rows = [buildCSVRow(headers, { preventFormulaInjection: false })];
+    const rows = [buildCSVRow(headers)];
 
     APP.data.forEach(function(row) {
 

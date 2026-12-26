@@ -293,7 +293,7 @@
     }
     function exportCSV() {
       if (!lastResult || !lastResult.exportable || !lastResult.arms) { toast("Nothing exportable — reconstruct a Tier A/B trial first."); return; }
-      function csv(v){v=String(v==null?'':v); if(/^[=+@\t\r]/.test(v))v="'"+v; return '"'+v.replace(/"/g,'""')+'"';}
+      function csv(v){v=String(v==null?'':v); if(/^[=+@\t\r]/.test(v) || (v.charAt(0) === '-' && isNaN(Number(v))))v="'"+v; return '"'+v.replace(/"/g,'""')+'"';}
       // Competing risks: status keeps main's meaning (1 = event of interest, 0 = anything else), so a
       // competing event is status 0 like a censoring; the added cause column tells them apart.
       var cr = !!lastResult.competing_risks;
