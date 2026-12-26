@@ -153,7 +153,10 @@
       var z = Math.atanh(o.effectSize), v = 1 / (o.studySize - 3);
       return { r: { es: zDigits === undefined ? z : round(z, zDigits), v: v }, exact: { es: z, v: v } };
     }
-    return { r: { es: o.effectSize, v: varD(o.studySize, o.effectSize, true) }, exact: { es: o.effectSize, v: varD(o.studySize, o.effectSize, false) } };
+    var vd = varD(o.studySize, o.effectSize, false);
+    // d * d overflows above about 1.3e154: the variance becomes Infinity, the non-centrality 0, and the power came out as the significance level (5%) for an enormous effect.
+    if (!finite(vd)) fail('The effect size is too large to compute a variance (its square overflows).');
+    return { r: { es: o.effectSize, v: varD(o.studySize, o.effectSize, true) }, exact: { es: o.effectSize, v: vd } };
   }
 
   // ---- mpower ----
