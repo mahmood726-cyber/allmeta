@@ -84106,6 +84106,8 @@ function displayValidationResults(results) {
         const k = studies.length;
 
         if (k < 5) return { error: "Need at least 5 studies" };
+        const ses = studies.map(s => Math.sqrt(s.vi)), seMax = Math.max(...ses);
+        if (!(seMax - Math.min(...ses) > 1e-5 * seMax)) return { error: "Not computed: every study has the same standard error, so the effect cannot be regressed on it." };
 
 
 

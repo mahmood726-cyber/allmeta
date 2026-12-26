@@ -29,3 +29,8 @@ test('the heterogeneity-corrected PET and PEESE equal the weighted regressions i
   // the interval agrees with p = 0.083: estimate + qt(.975, 6) * SE = 0.0155
   near(cases[0][0].conditional.ci.upper, -0.085929526 + 2.4469118 * 0.041442145, 'upper limit');
 });
+
+test('equal standard errors are refused: nothing can be regressed on them', () => {
+  // it gave an empty result, or by rounding an intercept with a standard error of 8e14
+  for (const s of [0.2, 0.17]) assert.match(String(run([0.1, 0.3, -0.2, 0.5, 0.25, 0.4], Array(6).fill(s)).error), /same standard error/);
+});
