@@ -56,6 +56,13 @@
     return "Nonconformity";
   }
 
+  // Expected MAD of n genuine Benford digits: mean over the digits of E|p_obs - p| = sqrt(2 p (1 - p) / (pi n)).
+  function madExpected(n) {
+    var m = 0;
+    for (var i = 0; i < 9; i++) m += Math.sqrt(2 * E1[i] * (1 - E1[i]) / (Math.PI * n));
+    return m / 9;
+  }
+
   function analyze(values, opts) {
     opts = opts || {};
     var counts = [0, 0, 0, 0, 0, 0, 0, 0, 0], n = 0, i;
@@ -77,21 +84,26 @@
     var maxDev = 0, maxDigit = 1;
     for (i = 0; i < 9; i++) { if (Math.abs(obs[i] - E1[i]) > maxDev) { maxDev = Math.abs(obs[i] - E1[i]); maxDigit = i + 1; } }
 
-    var anomalous = mad >= 0.015 || chi2p < 0.05;
+    // A flag needs evidence beyond chance. Nigrini's MAD limits take no account of n and were set for large files: the MAD
+    // of genuine Benford digits is about 0.235 / sqrt(n), i.e. above 0.015 on average for every n below about 245. "MAD >= 0.015"
+    // alone flagged 91% of genuine Benford samples at n = 100 and 61% at n = 200; the chi-square test flags 5%.
+    var madChance = madExpected(n), anomalous = chi2p < 0.05, madOnly = !anomalous && mad >= 0.015;
     var verdict = (n < 30)
       ? "Only " + n + " values — too few for a reliable Benford screen (≥100 recommended; ≥30 minimum). Treat the result as indicative only."
+      : madOnly
+        ? "First-digit MAD " + mad.toFixed(4) + " (" + cls + "), χ²(8)=" + chi2.toFixed(1) + ", p=" + chi2p.toFixed(4) + " — no evidence against Benford. The MAD is above Nigrini's 0.015 limit, but that limit is meant for large files: with " + n + " values, genuine Benford numbers give a MAD of about " + madChance.toFixed(4) + " by chance. This is a screen, not a clean bill of health."
       : anomalous
         ? "First-digit MAD " + mad.toFixed(4) + " (" + cls + "), χ²(8)=" + chi2.toFixed(1) + ", p=" + (chi2p < 1e-4 ? chi2p.toExponential(1) : chi2p.toFixed(4)) + " — the leading-digit distribution DEVIATES from Benford (largest at digit " + maxDigit + "). Investigate: is this a fabrication signal, or simply a quantity that shouldn't follow Benford (bounded/narrow-range)?"
         : "First-digit MAD " + mad.toFixed(4) + " (" + cls + "), χ²(8)=" + chi2.toFixed(1) + ", p=" + (chi2p < 1e-4 ? chi2p.toExponential(1) : chi2p.toFixed(4)) + " — the leading digits are consistent with Benford. No digit anomaly (this is a screen, not a clean bill of health).";
 
     return {
       ok: true, n: n, counts: counts, observed: obs, expected: E1.slice(),
-      mad: mad, madClass: cls, chi2: chi2, df: df, chi2p: chi2p,
+      mad: mad, madClass: cls, madExpected: madChance, chi2: chi2, df: df, chi2p: chi2p,
       maxDigit: maxDigit, anomalous: anomalous, verdict: verdict
     };
   }
 
-  var api = { analyze: analyze, firstDigit: firstDigit, madClass: madClass, expectedFirstDigit: E1.slice(), _chi2sf: chi2sf };
+  var api = { analyze: analyze, firstDigit: firstDigit, madClass: madClass, madExpected: madExpected, expectedFirstDigit: E1.slice(), _chi2sf: chi2sf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmBenford = api;
 })(typeof window !== "undefined" ? window : globalThis);
