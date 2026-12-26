@@ -658,6 +658,9 @@
     }
 
     function init() {
+      // Read the share link BEFORE the first render: render() writes its own state into the address, so a link read
+      // after it held the example (or the visitor's own earlier studies) and the shared analysis never appeared.
+      var linked = window.alm && window.alm.urlState ? window.alm.urlState.read() : null;
       loadState();
       render();
 
@@ -719,9 +722,8 @@
 
       // url-state init + restore
       window.alm.urlState({ version: 1 });
-      var restored = window.alm.urlState.read();
-      if (restored && Object.keys(restored).length > 0) {
-        window.__almRestore(restored);
+      if (linked && Object.keys(linked).length > 0) {
+        window.__almRestore(linked);
       }
 
       // tooltips
