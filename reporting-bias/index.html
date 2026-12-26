@@ -122,7 +122,9 @@
         </select>
         <span id="overall-sug" class="hint"></span>
       </div>
-      <div style="margin-top:0.6rem"><button type="button" id="btn-json" class="primary">Download JSON</button></div>
+      <div style="margin-top:0.6rem"><button type="button" id="btn-json" class="primary">Download JSON</button>
+        <button type="button" id="btn-example">Clear saved entries and show the example</button></div>
+      <p class="hint" id="save-status" role="status" style="margin:0.4rem 0 0">Your entries are kept in this browser, on this device only.</p>
       <div class="note"><strong>Judgement, not a score.</strong> Low = result unlikely to be biased by missing evidence; High = likely biased; Some concerns = uncertainty precludes either. The suggestion here is a non-binding cue from the data panels and your responses; the reviewer decides per the ROB-ME guidance.</div>
     </section>
   </main>
@@ -288,19 +290,57 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     });
 
+    // Entries are kept in this browser, so a reload or a closed tab does not lose them. Nothing is stored until
+    // something is changed, so an untouched page always shows the current example.
+    var KEY = "reporting-bias-v1";
+    var FIELDS = ["n-ident", "n-incl", "n-miss", "o-proto", "o-pub", "eff", "overall"];
+    var SAVED = "Your entries are kept in this browser, on this device only.";
+    function save() {
+      var rec = { fields: {}, resp: resp }, msg = SAVED;
+      FIELDS.forEach(function (id) { rec.fields[id] = document.getElementById(id).value; });
+      try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {
+        msg = "Not saved: browser storage is unavailable or full. Use Download JSON to keep this work.";
+      }
+      document.getElementById("save-status").textContent = msg;
+    }
+    // Only known fields and answers are taken from the stored record.
+    function restore() {
+      var rec; try { rec = JSON.parse(localStorage.getItem(KEY)); } catch (e) { return; }
+      if (!rec || typeof rec !== "object") return;
+      var f = rec.fields || {}, a = rec.resp || {}, allowed = RESP.map(function (r) { return r[0]; });
+      FIELDS.forEach(function (id) { if (typeof f[id] === "string") document.getElementById(id).value = f[id]; });
+      ["w", "a"].forEach(function (p) { for (var i = 1; i <= 4; i++) if (allowed.indexOf(a[p + i]) >= 0) resp[p + i] = a[p + i]; });
+    }
+    document.querySelector("main").addEventListener("input", save);
+    document.querySelector("main").addEventListener("change", save);
+    document.getElementById("btn-example").addEventListener("click", function () {
+      try { localStorage.removeItem(KEY); } catch (e) { /* no storage: nothing was kept */ }
+      resp = {};
+      showExample(); renderAll();
+      document.getElementById("save-status").textContent = SAVED;
+    });
+
     ["n-ident", "n-incl", "n-miss"].forEach(function (id) { document.getElementById(id).addEventListener("input", renderDenom); });
     document.getElementById("o-proto").addEventListener("input", renderOutcomes);
     document.getElementById("o-pub").addEventListener("input", renderOutcomes);
     document.getElementById("eff").addEventListener("input", renderEgger);
 
     // example data
-    document.getElementById("o-proto").value = "Mortality at 12 months\nMajor bleeding\nQuality of life (EQ-5D)\nHospitalisation";
-    document.getElementById("o-pub").value = "Mortality at 12 months\nMajor bleeding\nComposite cardiovascular endpoint";
-    document.getElementById("eff").value = "-0.42, 0.18\n-0.31, 0.20\n-0.55, 0.25\n-0.18, 0.15\n-0.62, 0.30\n-0.27, 0.17\n-0.10, 0.12";
+    function showExample() {
+      document.getElementById("n-ident").value = "22"; document.getElementById("n-incl").value = "14"; document.getElementById("n-miss").value = "5";
+      document.getElementById("overall").value = "";
+      document.getElementById("o-proto").value = "Mortality at 12 months\nMajor bleeding\nQuality of life (EQ-5D)\nHospitalisation";
+      document.getElementById("o-pub").value = "Mortality at 12 months\nMajor bleeding\nComposite cardiovascular endpoint";
+      document.getElementById("eff").value = "-0.42, 0.18\n-0.31, 0.20\n-0.55, 0.25\n-0.18, 0.15\n-0.62, 0.30\n-0.27, 0.17\n-0.10, 0.12";
+    }
 
-    renderSQ("sq-within", "w", SQ_WITHIN, "Non-reporting bias WITHIN studies (§13.3.3)");
-    renderSQ("sq-across", "a", SQ_ACROSS, "Non-reporting bias ACROSS studies / publication bias (§13.3.4)");
-    renderDenom(); renderOutcomes(); renderEgger();
+    function renderAll() {
+      renderSQ("sq-within", "w", SQ_WITHIN, "Non-reporting bias WITHIN studies (§13.3.3)");
+      renderSQ("sq-across", "a", SQ_ACROSS, "Non-reporting bias ACROSS studies / publication bias (§13.3.4)");
+      renderDenom(); renderOutcomes(); renderEgger();
+    }
+
+    showExample(); restore(); renderAll();
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
