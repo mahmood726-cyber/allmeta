@@ -209,7 +209,8 @@
       var b = fit.between, v0 = function (v) { return v < 1e-10 ? "0" : f4(v); };
       h += K.table("Between-study variation (logit scale)", ["Quantity", "Value"], [
         ["Variance of logit sensitivity", v0(b.varSens) + " (SD " + v0(b.sdSens) + ")"], ["Variance of logit specificity", v0(b.varSpec) + " (SD " + v0(b.sdSpec) + ")"],
-        ["Correlation of logit sensitivity and logit specificity", b.corr == null ? "not defined (a variance is 0)" : b.corr.toFixed(4)]], { id: "tbl-between" });
+        ["Correlation of logit sensitivity and logit specificity", b.corr == null ? (b.corrUndefined === "no study with both groups" ? "not estimable (no study reports both groups)" : "not defined (a variance is 0)") : b.corr.toFixed(4)]], { id: "tbl-between" });
+      if (b.corrUndefined === "no study with both groups") h += '<p class="msg warn" id="corr-unpaired">No study reports both diseased and non-diseased participants, so these data say nothing about the correlation between sensitivity and specificity. The regions and the summary ROC curve are drawn with a correlation of 0, which is an assumption, not an estimate.</p>';
       if (b.onBoundary) h += '<p class="msg warn" id="boundary">The between-study covariance matrix is on the boundary (a variance of 0 or a correlation of ±1). This is common with few studies. The summary point is still the maximum-likelihood estimate, but the regions and the correlation should be read with caution.</p>';
       h += '<p class="hint" id="fitstats">Log-likelihood ' + K.fmt(fit.logLik, 7) + "; AIC " + K.fmt(fit.AIC, 6) + "; BIC " + K.fmt(fit.BIC, 6) + " (5 parameters).</p>";
       $("result").innerHTML = h;
