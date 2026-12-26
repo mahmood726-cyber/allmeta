@@ -912,8 +912,11 @@
         if (_axisState.y[0] !== null) yMin0 = _axisState.y[0];
         if (_axisState.y[1] !== null) yMax0 = _axisState.y[1];
       }
-      var autoYMin = Math.min(0, Math.min.apply(null, los)) - 0.05;
-      var autoYMax = Math.max.apply(null, his) + 0.05;
+      // The margin was always 0.05: with effects near 0.001 the whole curve and its band were a flat line.
+      var bandLo = Math.min(0, Math.min.apply(null, los)), bandHi = Math.max.apply(null, his);
+      var yMargin = bandHi - bandLo > 0 && bandHi - bandLo < 0.1 ? 0.1 * (bandHi - bandLo) : 0.05;
+      var autoYMin = bandLo - yMargin;
+      var autoYMax = bandHi + yMargin;
       var yMin = yMin0 !== null ? yMin0 : autoYMin;
       var yMax = yMax0 !== null ? yMax0 : autoYMax;
       if (yMax <= yMin) yMax = yMin + 0.01;
@@ -925,6 +928,14 @@
 
       __svgParts.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="currentColor" opacity="0.5"/>');
       __svgParts.push('<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) + '" stroke="currentColor" opacity="0.5"/>');
+      // Effect axis: the plot had none, so no adjusted effect or limit could be read off it.
+      var rawStep = (yMax - yMin) / 5, mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      var yStep = [1, 2, 5, 10].filter(function (m) { return m * mag >= rawStep * (1 - 1e-9); })[0] * mag;
+      var yDp = Math.min(15, Math.max(0, Math.ceil(-Math.log10(yStep) - 1e-9)));
+      for (var yi = Math.ceil(yMin / yStep - 1e-9); yi * yStep <= yMax + yStep * 1e-9; yi++) {
+        __svgParts.push('<line x1="' + (padL - 4) + '" y1="' + Y(yi * yStep) + '" x2="' + padL + '" y2="' + Y(yi * yStep) + '" stroke="currentColor" opacity="0.5"/>' +
+          '<text class="copas-ytick" x="' + (padL - 7) + '" y="' + (Y(yi * yStep) + 3.5) + '" text-anchor="end" font-size="10" fill="currentColor" opacity="0.7">' + (yi === 0 ? '0' : (yi * yStep).toFixed(yDp)) + '</text>');
+      }
       // zero line
       if (yMin < 0 && yMax > 0) {
         __svgParts.push('<line x1="' + padL + '" y1="' + Y(0) + '" x2="' + (padL + plotW) + '" y2="' + Y(0) + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>');
@@ -955,7 +966,7 @@
         __svgParts.push('<circle cx="' + X(gammas[si]) + '" cy="' + Y(means[si]) + '" r="7" fill="none" stroke="var(--warn)" stroke-width="2"/>');
       }
       __svgParts.push('<text x="' + (padL + plotW / 2) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.8">Publication probability of largest-SE study (→ stronger selection)</text>');
-      __svgParts.push('<text x="18" y="' + (padT + plotH / 2) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.8" transform="rotate(-90 18 ' + (padT + plotH / 2) + ')">Adjusted pooled effect</text>');
+      __svgParts.push('<text x="11" y="' + (padT + plotH / 2) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.8" transform="rotate(-90 11 ' + (padT + plotH / 2) + ')">Adjusted pooled effect</text>');
       svg.innerHTML = __svgParts.join('');
     }
 
