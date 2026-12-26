@@ -49,3 +49,8 @@ test('no sideways overflow at 390 px, and 60 studies in reasonable time', async 
   await page.click('#lnm-compute'); await expect(page.locator('#lnm-out tbody tr')).toHaveCount(60, { timeout: 15000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
+test('advice on pooling the signed SMD says how to get its size when effects vary', async ({ page }) => {
+  // N(0, 0.5^2): the mean size is 0.40; |pooled signed g| averages about 0.1, the folded-normal mean about 0.39.
+  await page.goto('/effect-size-converter/index.html');
+  await expect(page.locator('#lnm-panel .note').last()).toContainText('the absolute value of the pooled mean alone is too small');
+});
