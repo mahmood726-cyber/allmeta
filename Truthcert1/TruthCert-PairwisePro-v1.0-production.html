@@ -2126,6 +2126,12 @@ function runIPDSimulation() {
   `;
   showToast(`Simulated ${ipd.length} patients`, 'success');
 }
+function csvTextCell(v) {
+  // Quote text for CSV; a name a spreadsheet would run as a formula gets a leading apostrophe.
+  let s = String(v == null ? '' : v);
+  if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s;
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
 function downloadIPD() {
   if (!AppState.simulatedIPD) {
     showToast('Run IPD simulation first', 'warning');
@@ -2133,7 +2139,7 @@ function downloadIPD() {
   }
   const csv = 'patientId,studyId,studyName,treatment,outcome\n' +
     AppState.simulatedIPD.map(p =>
-      `${p.patientId},${p.studyId},${p.studyName},${p.treatment},${p.outcome.toFixed(4)}`
+      `${p.patientId},${p.studyId},${csvTextCell(p.studyName)},${p.treatment},${p.outcome.toFixed(4)}`
     ).join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);

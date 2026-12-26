@@ -2587,7 +2587,9 @@ function exportReport() {
   csv += '# Historical studies\ntrial,yi,vi\n';
   for (let i=0; i<studies.length; i++) {
     // [B6] RFC 4180: quote the name and double embedded quotes (commas and newlines are then safe inside the quotes).
-    csv += `"${String(studies[i].trial).replace(/"/g, '""')}",${r.yi[i].toFixed(6)},${r.vi[i].toFixed(6)}\n`;
+    // A name a spreadsheet would run as a formula gets a leading apostrophe.
+    const trial = String(studies[i].trial), guard = /^[=+@\t\r]/.test(trial) || (trial.charAt(0) === '-' && isNaN(Number(trial))) ? "'" : '';
+    csv += `"${guard}${trial.replace(/"/g, '""')}",${r.yi[i].toFixed(6)},${r.vi[i].toFixed(6)}\n`;
   }
   const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);

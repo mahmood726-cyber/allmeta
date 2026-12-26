@@ -702,7 +702,7 @@
 
     // ===================== exports / bus =====================
     function downloadBlob(blob, fn) { var u = URL.createObjectURL(blob); var a = document.createElement("a"); a.href = u; a.download = fn; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(u); }, 1000); }
-    function csvCell(v) { v = String(v == null ? "" : v); if (/^[=+@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }
+    function csvCell(v) { v = String(v == null ? "" : v); if (/^[=+@\t\r]/.test(v) || (v.charAt(0) === "-" && isNaN(Number(v)))) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }
     function envelope() {
       return {
         _schema: EXTRACT_KEY, _savedAt: new Date().toISOString(),

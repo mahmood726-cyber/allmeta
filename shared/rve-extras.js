@@ -629,11 +629,12 @@
 
   // ----- Exports -------------------------------------------------------------------
 
-  var CSV_DANGEROUS = /^[=+@\t\r]/;
+  // A leading "-" counts only when the cell is not a number.
+  function csvDangerous(s) { return /^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s))); }
   function csvCell(v) {
     var s = (v == null) ? "" : String(v);
-    // Formula guard: a leading ' is added before = + @ tab CR.
-    if (CSV_DANGEROUS.test(s)) s = "'" + s;
+    // Formula guard: a leading ' is added before = + @ tab CR, and before - unless the cell is a number.
+    if (csvDangerous(s)) s = "'" + s;
     return csvQuote(s);
   }
   function csvQuote(s) {
@@ -705,11 +706,11 @@
     var taken = Object.create(null), guarded = Object.create(null);
     res.inputs.rows.forEach(function (r) {
       var s = r.cluster == null ? "" : String(r.cluster);
-      if (!CSV_DANGEROUS.test(s)) taken[s] = true;
+      if (!csvDangerous(s)) taken[s] = true;
     });
     function clusterCell(label) {
       var s = label == null ? "" : String(label), out;
-      if (!CSV_DANGEROUS.test(s)) return csvQuote(s);
+      if (!csvDangerous(s)) return csvQuote(s);
       if (!guarded[s]) {
         for (out = "'" + s; taken[out]; ) out = "'" + out;
         taken[out] = true; guarded[s] = out;
