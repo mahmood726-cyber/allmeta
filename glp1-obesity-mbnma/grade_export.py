@@ -24,7 +24,11 @@ def _direct_text():
                     f"{x['timepoint']}, n={x['n']}): {x['diff_pp']:.1f} pp more loss with tirzepatide "
                     f"(95% CI {x['ci95'][0]:.1f} to {x['ci95'][1]:.1f})." for x in gi['direct_trials'])
 direct = _direct_text()
-DIRECT_NOTE = (direct + ' It is in the extracted data but NOT in this estimate, the certainty rating or the '
+DOSE = gi['estimate_dose_mg']
+SAME_DOSE = any(x['sema_mg'] == DOSE['semaglutide'] and x['tirz_mg'] == DOSE['tirzepatide'] for x in gi['direct_trials'])
+DOSE_NOTE = '' if SAME_DOSE else (f" The estimate in this row is for a different semaglutide dose, {DOSE['semaglutide']:g} mg "
+                                  f"(tirzepatide {DOSE['tirzepatide']:g} mg), so the two figures are not in conflict.")
+DIRECT_NOTE = (direct + DOSE_NOTE + ' It is in the extracted data but NOT in this estimate, the certainty rating or the '
                'recommendation; the panel should weigh it.') if direct else 'No head-to-head trial in the extracted data.'
 sema_cv, tirz_cv = surv['semaglutide'], surv['tirzepatide']
 def _cv(name, r):
@@ -36,7 +40,7 @@ def _cv(name, r):
 SOF = [
     {'outcome': 'Body-weight % change (>=36 wk) - CRITICAL', 'np': f"{gi['n_participants']:,} ({gi['k_studies']} RCTs, indirect)",
      'cert': cert, 'rel': 'MD (continuous)',
-     'comp': f"Mean -{gi['sema']['eff_target']:.1f} pp with semaglutide",
+     'comp': f"Mean -{gi['sema']['eff_target']:.1f} pp with semaglutide {DOSE['semaglutide']:g} mg",
      'inter': f"MD {gi['estimate_pp']:.1f} pp greater loss (95% CrI {gi['ci95']['lower']:.1f} to {gi['ci95']['upper']:.1f})",
      'comments': 'Indirect estimate (each drug vs placebo); imprecision binding. ' + DIRECT_NOTE},
     {'outcome': 'Major adverse CV events (MACE) - CRITICAL', 'np': 'no head-to-head',
@@ -53,7 +57,9 @@ SOF = [
 # --- Evidence-to-Decision rows ---
 ETD = [(e['criterion'], e['judgement'], e['source']) for e in gr['etd']]
 
-GAP = ('the estimate above is indirect and has not been checked against, or combined with, the direct evidence. ' + direct
+GAP = ((f"the estimate above is indirect and is for semaglutide {DOSE['semaglutide']:g} mg, a dose no trial has compared with tirzepatide "
+        'directly. At 2.4 mg there is direct evidence, which is not used here. ' if not SAME_DOSE else
+        'the estimate above is indirect and has not been checked against, or combined with, the direct evidence. ') + direct
        if direct else 'the comparison is indirect with no incoherence check; a head-to-head trial is the highest-value study.')
 # ---------- Markdown ----------
 md = [f"# Summary of Findings - {gr['comparison']}", '',

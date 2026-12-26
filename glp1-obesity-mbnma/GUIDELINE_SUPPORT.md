@@ -64,7 +64,7 @@ the head-to-head trial NCT05822830 is not in the fitted network. Consequences CI
 | Indirectness | Some | population transported (POTH 0.898), but transitivity **incomplete** (baseline weight + HbA1c not posted for one node) |
 | Imprecision | **Major** | indirect contrast CrI [−0.14, 5.98] crosses null |
 | Heterogeneity | Some | I²≈94% but largely *explained* by follow-up (not downgraded to major) |
-| Incoherence | **Not assessable** | star network as fitted; the direct trial NCT05822830 is left out (direct 6.5 vs indirect 2.9 pp, z=2.02) |
+| Incoherence | **Not assessable** | star network as fitted; the direct trial NCT05822830 is left out (6.5 pp at semaglutide 2.4 mg; the indirect 2.9 pp is for semaglutide 7.2 mg, so the two are not in conflict) |
 
 **CINeMA confidence: Low — consistent with the GRADE Low.** Two independent frameworks agree, and CINeMA
 adds the decisive network message: **the evidence cannot self-check (no incoherence test) and rests on an

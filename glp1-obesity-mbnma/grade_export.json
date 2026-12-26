@@ -9,9 +9,9 @@
    "np": "10,703 (19 RCTs, indirect)",
    "cert": "Low",
    "rel": "MD (continuous)",
-   "comp": "Mean -14.6 pp with semaglutide",
+   "comp": "Mean -14.6 pp with semaglutide 7.2 mg",
    "inter": "MD 2.9 pp greater loss (95% CrI -0.1 to 6.0)",
-   "comments": "Indirect estimate (each drug vs placebo); imprecision binding. NCT05822830 compares them directly (tirzepatide 15 mg vs semaglutide 2.4 mg, Baseline, Week 72, n=636): 6.5 pp more loss with tirzepatide (95% CI 4.9 to 8.1). It is in the extracted data but NOT in this estimate, the certainty rating or the recommendation; the panel should weigh it."
+   "comments": "Indirect estimate (each drug vs placebo); imprecision binding. NCT05822830 compares them directly (tirzepatide 15 mg vs semaglutide 2.4 mg, Baseline, Week 72, n=636): 6.5 pp more loss with tirzepatide (95% CI 4.9 to 8.1). The estimate in this row is for a different semaglutide dose, 7.2 mg (tirzepatide 15 mg), so the two figures are not in conflict. It is in the extracted data but NOT in this estimate, the certainty rating or the recommendation; the panel should weigh it."
   },
   {
    "outcome": "Major adverse CV events (MACE) - CRITICAL",
@@ -76,6 +76,6 @@
   "k=1 apex agents INSUFFICIENT",
   "every rating traceable + re-runnable from cited data"
  ],
- "key_evidence_gap": "the estimate above is indirect and has not been checked against, or combined with, the direct evidence. NCT05822830 compares them directly (tirzepatide 15 mg vs semaglutide 2.4 mg, Baseline, Week 72, n=636): 6.5 pp more loss with tirzepatide (95% CI 4.9 to 8.1).",
+ "key_evidence_gap": "the estimate above is indirect and is for semaglutide 7.2 mg, a dose no trial has compared with tirzepatide directly. At 2.4 mg there is direct evidence, which is not used here. NCT05822830 compares them directly (tirzepatide 15 mg vs semaglutide 2.4 mg, Baseline, Week 72, n=636): 6.5 pp more loss with tirzepatide (95% CI 4.9 to 8.1).",
  "export_note": "GRADEpro/iEtD-style; DRAFT decision-support; panel confirms; every cell traceable"
 }

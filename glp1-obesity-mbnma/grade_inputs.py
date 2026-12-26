@@ -2,7 +2,7 @@
 obesity': the contrast estimate + (conservative) CrI, per-node heterogeneity, k, N. Feeds grade_recommendation.js.
 Conservative contrast SE from independent marginals (ignores NMA posterior correlation -> over-wide; flagged).
 AACT-derived."""
-import io, sys, json
+import io, re, sys, json
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 import numpy as np, pandas as pd
 
@@ -58,6 +58,13 @@ for nct, g in arms.groupby('nct'):
                        'n': int(t.n + s.n), 'diff_pp': round(dd, 2), 'se': round(sd, 3),
                        'ci95': [round(dd - 1.96 * sd, 2), round(dd + 1.96 * sd, 2)]})
 
+# the estimate is each drug's effect at its highest dose in the placebo-controlled trials (nma_contrast.py, maxd)
+wk = arms['timepoint'].map(lambda t: max([int(x) for x in re.findall(r'week\s*(\d+)', str(t).lower())] or [-1]))
+pc = arms[((wk >= 36) | (wk < 0)) & arms.var_of_mean.notna()]      # the arms nma_contrast.py fits
+pc = pc[pc.nct.isin(pc[pc.agent == 'placebo'].nct)]
+est_dose = {'tirzepatide': float(pc[pc.agent == 'tirzepatide'].dose_wk.max()),
+            'semaglutide': float(pc[(pc.agent == 'semaglutide') & (pc.schedule == 'weekly')].dose_wk.max())}
+
 out = {
     'comparison': 'tirzepatide vs subcutaneous semaglutide (weight loss, obesity)',
     'estimate_pp': round(diff, 2), 'ci95': {'lower': ci[0], 'upper': ci[1]}, 'se': round(se_diff, 3),
@@ -67,7 +74,7 @@ out = {
     'sema': {'eff_target': S['eff_target'], 'cri': S['target_cri'], 'k': int(S['k'])},
     'i2_sema_pct': round(i2_sema, 1) if i2_sema is not None else None,
     'i2_tirz_pct': round(i2_tirz, 1) if i2_tirz is not None else None,
-    'k_studies': int(T['k'] + S['k']), 'n_participants': n_part, 'direct_trials': direct,
+    'k_studies': int(T['k'] + S['k']), 'n_participants': n_part, 'direct_trials': direct, 'estimate_dose_mg': est_dose,
     'network': 'star (placebo-anchored) as fitted; direct_trials are not in it',
 }
 json.dump(out, open(f'{ROOT}/grade_inputs.json', 'w'), indent=1)

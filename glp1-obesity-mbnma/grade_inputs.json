@@ -46,5 +46,9 @@
    ]
   }
  ],
+ "estimate_dose_mg": {
+  "tirzepatide": 15.0,
+  "semaglutide": 7.2
+ },
  "network": "star (placebo-anchored) as fitted; direct_trials are not in it"
 }

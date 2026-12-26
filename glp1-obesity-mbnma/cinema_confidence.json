@@ -25,7 +25,7 @@
   },
   "Incoherence": {
    "rating": "Not assessable",
-   "note": "Star network as fitted: no closed loop, so not tested or rated here. Direct evidence exists in the extracted data and is NOT used: NCT05822830 direct 6.5 pp (95% CI 4.9 to 8.1, n=636) vs indirect 2.9: difference 3.6 pp, z=2.02. Panel to judge."
+   "note": "Star network as fitted: no closed loop, so not tested or rated here. Direct evidence exists in the extracted data and is NOT used: NCT05822830 direct 6.5 pp (95% CI 4.9 to 8.1, n=636) at semaglutide 2.4 mg; the indirect 2.9 is for semaglutide 7.2 mg, so the two are not compared here. Panel to judge."
   }
  },
  "cinema_confidence": "Low",

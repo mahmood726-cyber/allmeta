@@ -82,6 +82,22 @@ def test_direct_trial_in_the_data_is_reported():
         assert 'no head-to-head); imprecision' not in page(f), f
 
 
+def test_the_estimate_names_its_semaglutide_dose_and_is_not_set_against_another_dose():
+    # the arms nma_contrast.py fits: week 36 or later (or no week given), with a variance, in a trial with a placebo arm
+    arms = rows('arms_full.csv')
+    weeks = {id(r): max([int(x) for x in re.findall(r'week\s*(\d+)', r['timepoint'].lower())] or [-1])
+             for r in arms}
+    fit = [r for r in arms if (weeks[id(r)] >= 36 or weeks[id(r)] < 0) and r['var_of_mean'] not in ('', 'nan')]
+    placebo = {r['nct'] for r in fit if r['agent'] == 'placebo'}
+    top = max(float(r['dose_wk']) for r in fit
+              if r['agent'] == 'semaglutide' and r['schedule'] == 'weekly' and r['nct'] in placebo)
+    assert top == 7.2 and load('grade_inputs.json')['estimate_dose_mg']['semaglutide'] == top
+    for f in ('dashboard.html', 'grade_export.html'):
+        assert 'with semaglutide 7.2 mg' in page(f), f
+    note = load('cinema_confidence.json')['domains']['Incoherence']['note']
+    assert 'z=' not in note and 'semaglutide 7.2 mg' in note
+
+
 def test_participants_and_interval_match_the_estimate():
     two = {r['nct'] for r in rows('contrasts_full.csv') if r['agent'] in ('tirzepatide', 'semaglutide-sc-weekly')}
     n = sum(float(r['n']) for r in rows('arms_full.csv') if r['nct'] in two)

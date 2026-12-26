@@ -50,12 +50,17 @@ partial = len(missing) > 0
 print(f'  transitivity: {"balanced on available modifiers" if transitivity_ok else "CONCERN: " + ", ".join(flags)}'
       + (f' -- but INCOMPLETE: {", ".join(missing)} missing for one node (AACT did not post them).' if partial else ''))
 
-# direct trial(s) in the extracted data, compared with the indirect estimate (Bucher z)
+# direct trial(s) in the extracted data, compared with the indirect estimate (Bucher z) only at the same doses
 direct = g.get('direct_trials', [])
+est = g['estimate_dose_mg']
+def _versus(x):
+    if (x['tirz_mg'], x['sema_mg']) != (est['tirzepatide'], est['semaglutide']):
+        return (f"at semaglutide {x['sema_mg']:g} mg; the indirect {g['estimate_pp']:.1f} is for semaglutide "
+                f"{est['semaglutide']:g} mg, so the two are not compared here")
+    return (f"vs indirect {g['estimate_pp']:.1f}: difference {x['diff_pp'] - g['estimate_pp']:.1f} pp, "
+            f"z={(x['diff_pp'] - g['estimate_pp']) / float(np.hypot(x['se'], g['se'])):.2f}")
 direct_txt = '; '.join(
-    f"{x['nct']} direct {x['diff_pp']:.1f} pp (95% CI {x['ci95'][0]:.1f} to {x['ci95'][1]:.1f}, n={x['n']}) vs indirect "
-    f"{g['estimate_pp']:.1f}: difference {x['diff_pp'] - g['estimate_pp']:.1f} pp, "
-    f"z={(x['diff_pp'] - g['estimate_pp']) / float(np.hypot(x['se'], g['se'])):.2f}" for x in direct)
+    f"{x['nct']} direct {x['diff_pp']:.1f} pp (95% CI {x['ci95'][0]:.1f} to {x['ci95'][1]:.1f}, n={x['n']}) {_versus(x)}" for x in direct)
 
 # --- the six CINeMA domains for tirzepatide vs semaglutide ---
 ci = g['ci95']; crosses = ci['lower'] < 0 < ci['upper']
