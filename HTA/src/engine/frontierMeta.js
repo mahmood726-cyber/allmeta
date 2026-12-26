@@ -682,6 +682,10 @@ class DTAMetaAnalysis {
             correlationStructure = 'unstructured'
         } = options;
 
+        // No covariate model is fitted here. Before, a non-empty list was accepted, never used, and
+        // moved the call from the REML fit to the unweighted fallback without saying so.
+        this._refuseCovariates(covariates, 'bivariate');
+
         // Reitsma bivariate model by REML (shared/dta-bivariate.js, as mada::reitsma).
         // The unweighted moment calculation below is only the fallback for fewer
         // than four studies or a fit that does not converge.
@@ -803,6 +807,8 @@ class DTAMetaAnalysis {
             scaleParameter = true
         } = options;
 
+        this._refuseCovariates(covariates, 'HSROC');
+
         // Without covariates the HSROC model is the bivariate model in another
         // parameterisation (Harbord et al. 2007), so the same REML fit is used and
         // converted (Rutter-Gatsonis parameters as mada reports them).
@@ -886,6 +892,12 @@ class DTAMetaAnalysis {
         };
     }
 
+    _refuseCovariates(covariates, model) {
+        if (Array.isArray(covariates) ? covariates.length > 0 : covariates != null && covariates !== false) {
+            throw new Error(`The ${model} model here does not adjust for covariates, so none can be given. For one study-level covariate use the bivariate meta-regression on the dta-sroc page.`);
+        }
+    }
+
     _reitsmaFit(data) {
         const core = typeof globalThis !== 'undefined' ? globalThis.AlmDTABivariate : null;
         if (!core || !Array.isArray(data) || data.length < 4) return null;
@@ -914,6 +926,9 @@ class DTAMetaAnalysis {
         // Group by test
         const tests = [...new Set(data.map(d => d.test))];
         const reference = referenceTest || tests[0];
+        if (!tests.includes(reference)) {
+            throw new Error(`Reference test "${reference}" is not one of the tests in the data (${tests.join(', ')}). Names must match exactly, including capitals.`);
+        }
 
         // Fit separate bivariate models per test
         const testResults = {};
