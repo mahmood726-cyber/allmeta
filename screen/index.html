@@ -172,6 +172,18 @@
     #save-status { font-size:.8rem; margin-left:auto; }
     .full-text-evidence { padding:1rem; margin:1rem 0; border:1px solid var(--border-strong); border-radius:.6rem; }
     .full-text-evidence input,.full-text-evidence textarea { width:100%; }
+    #dup-panel { margin:0 0 1rem; } #dup-panel summary { cursor:pointer; font-weight:600; }
+    #dup-panel h3 { font-size:0.95rem; margin:1rem 0 0.3rem; }
+    .dup-bulk { display:flex; flex-wrap:wrap; gap:0.4rem; margin:0.4rem 0 0.6rem; }
+    .dup-pair { border-top:1px solid var(--border); padding:0.7rem 0; }
+    .dup-why { display:block; font-size:0.85rem; margin-bottom:0.4rem; }
+    .dup-warn { color:var(--maybe); font-weight:600; }
+    .dup-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0.8rem; }
+    .dup-two > div { min-width:0; overflow-wrap:anywhere; font-size:0.85rem; }
+    .dup-two strong { display:block; font-size:0.92rem; } .dup-two button, [data-dup-reject] { margin-top:0.35rem; }
+    #dup-panel .dup-two summary { font-weight:400; color:var(--muted); }
+    @media (max-width:650px) { .dup-two { grid-template-columns:minmax(0,1fr); } }
+    body.focus-mode #dup-panel { display:none; }
     #history-panel { margin-top:1rem; } #audit-list { max-height:18rem; overflow:auto; padding-left:1.5rem; font-size:.85rem; }
     :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
     .conflict-row { flex-wrap:wrap; }
@@ -202,7 +214,7 @@
           <li>When done, send the included records on to <a href="../extract/">Extraction</a>.</li>
         </ol>
         <div class="alm-task-grid">
-          <div class="alm-card alm-tool"><h4>The tool does</h4>Flags likely duplicates, an offline RCT-likelihood score and your search-term matches — these are <em>hints</em>.</div>
+          <div class="alm-card alm-tool"><h4>The tool does</h4>Lists possible duplicates for you to confirm or reject, an offline RCT-likelihood score and your search-term matches — these are <em>hints</em>.</div>
           <div class="alm-card alm-you"><h4>You must check</h4>Every <strong>include / exclude</strong> decision, and that the final included set is correct, before moving on.</div>
         </div>
       </div>
@@ -214,7 +226,7 @@
     <button type="button" id="btn-from-search">Import from Search</button>
     <button type="button" id="btn-example">Load example</button>
     <span style="flex:1"></span>
-    <button type="button" id="btn-dedup">Re-run dedup</button>
+    <button type="button" id="btn-dedup">Look for duplicates again</button>
     <button type="button" id="btn-export-json">Export JSON</button>
     <button type="button" id="btn-export-csv">Export CSV</button>
     <button type="button" id="btn-export-ris">Export includes (RIS)</button>
@@ -409,6 +421,13 @@
         <span><kbd>1</kbd>–<kbd>9</kbd> reason</span><span><kbd>n</kbd> next undecided</span><span><kbd>j</kbd>/<kbd>k</kbd> move</span>
         <span><kbd>u</kbd> undo</span><span><kbd>f</kbd> exit</span>
       </div>
+      <details class="panel" id="dup-panel" hidden>
+        <summary id="dup-summary">Possible duplicates</summary>
+        <p class="hint">Nothing on this list has been set aside. For each pair, choose which copy to set aside, or say that they are different papers. You can go on screening in the meantime.</p>
+        <p id="dup-status" role="status" aria-live="polite"></p>
+        <div id="dup-groups"></div>
+        <details id="dup-done"><summary id="dup-done-summary">Decisions made</summary><div id="dup-done-list"></div></details>
+      </details>
       <div id="card-host" aria-live="polite"></div>
       <details class="panel" id="history-panel"><summary>Decision history</summary><p class="hint">Dated local history; editable backup files are not signed or authenticated. Older imported decisions have no reconstructed history.</p><ol id="audit-list"></ol></details>
 
@@ -421,7 +440,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Local by default — with AI assist off, records never leave your device. The optional <em>bring-your-own-key</em> path is the only exception: it sends the title and abstract of each screened record to the AI provider you choose (which is why <code>connect-src</code> allowlists those three hosts), and your key is stored only in this browser. Dedup: DOI exact + trigram-Jaccard title similarity (≥0.85), with a multi-field assist (relaxed title threshold when first-author surname AND year both match) that catches reformatted titles and same-work/different-DOI duplicates. Candidate pairs come from blocking + a sorted-neighbourhood window, to reduce pair comparisons; this upgrade does not claim measured 100k-record throughput; earliest-imported record wins. Agreement: Cohen's &kappa; over records both reviewers decided. Effective decision in dual mode: adjudication, agreement, conflict, or pending until both reviewers decide. PRISMA push writes the <code>prisma-flow-v1</code> key. Relevance is a transparent term-frequency score over your own include/exclude terms — no cloud model, no black box.</p>
+  <p class="footer-note">Local by default — with AI assist off, records never leave your device. The optional <em>bring-your-own-key</em> path is the only exception: it sends the title and abstract of each screened record to the AI provider you choose (which is why <code>connect-src</code> allowlists those three hosts), and your key is stored only in this browser. Duplicates: the page only suggests pairs, and a record is set aside only when you confirm it. It suggests pairs with the same DOI or PubMed ID, and apart from those, pairs with similar titles (trigram Jaccard ≥0.85, or ≥0.72 when first-author surname AND year both match). Candidate pairs come from blocking + a sorted-neighbourhood window, to reduce pair comparisons; this upgrade does not claim measured 100k-record throughput. By default the earliest-imported copy is kept, or the one already screened. Agreement: Cohen's &kappa; over records both reviewers decided. Effective decision in dual mode: adjudication, agreement, conflict, or pending until both reviewers decide. PRISMA push writes the <code>prisma-flow-v1</code> key. Relevance is a transparent term-frequency score over your own include/exclude terms — no cloud model, no black box.</p>
 
   <!-- Help modal -->
   <div class="modal-bg" id="help-modal" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
@@ -431,7 +450,7 @@
         <tr><td><kbd>i</kbd></td><td>Include</td></tr>
         <tr><td><kbd>e</kbd> / <kbd>x</kbd></td><td>Exclude</td></tr>
         <tr><td><kbd>m</kbd></td><td>Maybe</td></tr>
-        <tr><td><kbd>d</kbd></td><td>Toggle duplicate</td></tr>
+        <tr><td><kbd>d</kbd></td><td>Mark this record as a duplicate by hand, or take that back</td></tr>
         <tr><td><kbd>1</kbd>–<kbd>9</kbd></td><td>Exclude with reason #n</td></tr>
         <tr><td><kbd>u</kbd> / <kbd>Backspace</kbd></td><td>Clear decision (undo)</td></tr>
         <tr><td><kbd>→</kbd> / <kbd>j</kbd></td><td>Next record</td></tr>
@@ -450,6 +469,7 @@
   <script src="../shared/alm-auth.js" defer></script>
   <script src="../shared/sr-collab-v1.js"></script>
   <script src="workflow.js"></script>
+  <script src="duplicates.js"></script>
   <script src="../shared/stop-screening.js"></script>
   <script src="../shared/rct-classifier-v1.js"></script>
   <script src="assets/rct-classifier-weights-v1.js"></script>
@@ -459,6 +479,7 @@
     "use strict";
     var LS_KEY = "screen-v1";
     var W = window.ScreenWorkflow;
+    var D = window.ScreenDuplicates;
     var PRISMA_FLOW_KEY = "prisma-flow-v1";
     var SR_RECORDS_KEY = "sr-records-v1";
     var SR_PROJECT_KEY = "sr-project-v1"; // Design protocol envelope (read for screening terms)
@@ -482,7 +503,7 @@
         reasons: DEFAULT_REASONS.slice(), labels: [],
         mode: "single", active: "r1", blind: false,
         filter: "all", sort: "order", kw: "",
-        cursor: 0, records: [], stage: "ta", workflowVersion: 2, audit: [], autoRank: false, modelRun: null
+        cursor: 0, records: [], stage: "ta", workflowVersion: 2, audit: [], dupPairs: [], dupDecisions: [], autoRank: false, modelRun: null
       };
     }
 
@@ -544,49 +565,53 @@
     // Multi-field assist (M-4): a slightly relaxed title threshold is accepted
     // when first-author surname AND year both match, catching reformatted titles
     // and same-work-different-DOI duplicates that the title-only 0.85 rule misses.
-    var DEDUP_T_STRICT = 0.85, DEDUP_T_ASSIST = 0.72, SN_WINDOW = 8;
+    // This only SUGGESTS pairs. Setting a record aside is the reviewer's decision (duplicates.js).
+    var DEDUP_T_STRICT = 0.85, DEDUP_T_ASSIST = 0.72, SN_WINDOW = 8, MAX_PAIRS_PER_RECORD = 5;
     function dedupCore(recs, opts) {
       opts = opts || {};
       var bruteOnly = !!opts.brute;       // reference O(n^2), strict-threshold only
-      var i, j, info = { comparisons: 0, merges: 0 };
-      for (i = 0; i < recs.length; i++) {
-        if (recs[i].dupManual) { recs[i].dup = true; if (!recs[i].dupOf) recs[i].dupOf = "(manual)"; }
-        else { recs[i].dup = false; recs[i].dupOf = null; }
+      var i, j, info = { comparisons: 0, pairs: [] };
+      var decided = new Set((opts.decisions || []).map(function (d) { return D.key(d.a, d.b); })), exactPair = {}, perRecord = {};
+      function suggest(first, second, exact, reason, score) {
+        // A title shared by hundreds of records must not fill the browser's storage with pairs.
+        if (!decided.has(D.key(first.id, second.id)) && (perRecord[second.id] = (perRecord[second.id] || 0) + 1) > MAX_PAIRS_PER_RECORD) return;
+        info.pairs.push({ a: first.id, b: second.id, exact: exact, reason: reason, score: score });
       }
-      // DOI exact
-      var seenDoi = {};
-      for (i = 0; i < recs.length; i++) {
-        if (recs[i].dup) continue;
-        var d = (recs[i].doi || "").toLowerCase();
-        if (!d) continue;
-        if (seenDoi[d]) { recs[i].dup = true; recs[i].dupOf = seenDoi[d]; }
-        else seenDoi[d] = recs[i].id;
-      }
-      // live entries keep their ORIGINAL record index (oi) for survivor choice
-      var live = [];
-      for (i = 0; i < recs.length; i++) if (!recs[i].dup) {
-        var nt = normTitle(recs[i].title);
-        live.push({ r: recs[i], oi: i, nt: nt, t: trigrams(nt), toks: nt ? nt.split(" ") : [] });
-      }
+      var live = recs.map(function (r, oi) {
+        var nt = normTitle(r.title);
+        return { r: r, oi: oi, nt: nt, t: trigrams(nt), toks: nt ? nt.split(" ") : [] };
+      });
+      // Exact: the same DOI or the same PubMed ID.
+      [["DOI", D.doi], ["PubMed ID", D.pmid]].forEach(function (id) {
+        var seen = Object.create(null);
+        live.forEach(function (x) {
+          var v = id[1](x.r); if (!v) return;
+          (seen[v] || (seen[v] = [])).slice(0, MAX_PAIRS_PER_RECORD).forEach(function (y) {
+            var pk = y.oi + "|" + x.oi; if (exactPair[pk]) return; exactPair[pk] = 1;
+            var alike = y.nt === x.nt || jaccard(y.t, x.t) >= 0.5;
+            suggest(y.r, x.r, true, "same " + id[0] + " " + v + (alike ? "" : ", but the titles are not alike"), alike ? 1 : 0);
+          });
+          seen[v].push(x);
+        });
+      });
+      // Suspected: similar titles.
       function tryMerge(a, b) {
         info.comparisons++;
-        if (a.r.dup || b.r.dup) return;
-        if (!a.t.size || !b.t.size) return;
-        var jac = jaccard(a.t, b.t), merge = false;
-        if (jac >= DEDUP_T_STRICT) merge = true;
+        if (!a.nt || !b.nt) return;
+        var keep = a.oi <= b.oi ? a : b, drop = keep === a ? b : a;
+        if (exactPair[keep.oi + "|" + drop.oi]) return;
+        var jac = jaccard(a.t, b.t), why = "";
+        if (jac >= DEDUP_T_STRICT) why = jac === 1 && a.nt === b.nt ? "same title" : "titles " + Math.floor(jac * 100) + "% alike";
         else if (!bruteOnly && jac >= DEDUP_T_ASSIST) {
           var ka = firstAuthorKey(a.r), kb = firstAuthorKey(b.r);
-          if (ka && ka === kb && a.r.year && a.r.year === b.r.year) merge = true;
+          if (ka && ka === kb && a.r.year && a.r.year === b.r.year) why = "titles " + Math.floor(jac * 100) + "% alike, same first author and year";
         }
-        if (!merge) return;
-        var keep = a.oi <= b.oi ? a : b, drop = a.oi <= b.oi ? b : a;
-        drop.r.dup = true; drop.r.dupOf = keep.r.id; info.merges++;
+        if (why) suggest(keep.r, drop.r, false, why, jac);
       }
       if (bruteOnly || live.length <= 60) {
         // Exact pass for small sets (keeps unit-test parity) or when explicitly
         // requested as the reference.
         for (i = 0; i < live.length; i++) {
-          if (live[i].r.dup) continue;
           for (j = i + 1; j < live.length; j++) tryMerge(live[i], live[j]);
         }
         return info;
@@ -634,7 +659,16 @@
       for (i = 0; i < pairs.length; i++) tryMerge(live[pairs[i][0]], live[pairs[i][1]]);
       return info;
     }
-    function runDedup() { return dedupCore(S.records, {}); }
+    function runDedup() {
+      var info = dedupCore(S.records, { decisions: S.dupDecisions });
+      S.dupPairs = info.pairs; D.apply(S.records, S.dupDecisions);
+      return info;
+    }
+    function dupsToCheck() { return D.pending(S.records, S.dupPairs, S.dupDecisions); }
+    function dupCountText(pairs) {
+      var exact = pairs.filter(function (p) { return p.exact; }).length, other = pairs.length - exact;
+      return [exact ? exact + " with the same DOI or PubMed ID" : "", other ? other + " with similar titles" : ""].filter(Boolean).join(", ");
+    }
 
     // ---- relevance score (transparent TF over user terms) ----
     function scoreRecord(r) {
@@ -835,9 +869,10 @@
       W.audit(S,"import",null,S.stage,null,{ids:newRecs.map(function(r){return r.id;})});
       invalidateRanking();
       runDedup(); rescoreAll();
-      var dups = S.records.filter(function (r) { return r.dup; }).length;
-      toast("Imported " + newRecs.length + " record(s). " + (dups ? dups + " duplicate(s) flagged." : "No duplicates."));
+      var dups = dupsToCheck();
       S.cursor = 0; save(); render();
+      var msg = "Imported " + newRecs.length + " record(s). " + (dups.length ? "Possible duplicates to check: " + dupCountText(dups) + ". Nothing has been set aside." : "No possible duplicates found.");
+      toast(msg); workflowMessage(msg);
     }
 
     // ---- effective decision / counts / kappa ----
@@ -972,6 +1007,7 @@
       if (rct != null) badges += '<span class="badge b-rct" title="Cold-start RCT likelihood from the offline classifier — a study-design signal before any screening decisions">RCT ' + Math.round(rct * 100) + "%</span>";
       if (r.score != null) badges += '<span class="badge b-score">term ' + r.score + "</span>";
       if (r.dup) badges += '<span class="badge b-dup">duplicate of ' + escapeHtml(r.dupOf || "?") + "</span>";
+      if (dupsToCheck().some(function (p) { return p.a === r.id || p.b === r.id; })) badges += '<span class="badge b-dup">possible duplicate, not checked yet</span>';
       if (r.score != null && r.score < 0 && !t && !r.dup) badges += '<span class="badge b-sugg">auto-exclude suggested</span>';
       if (S.stage !== "ft" && r.aiSuggestion) badges += '<span class="badge b-ai-' + r.aiSuggestion + '">AI: ' + r.aiSuggestion +
         (r.aiConfidence != null ? " " + Math.round(r.aiConfidence * 100) + "%" : "") + "</span>";
@@ -1076,6 +1112,7 @@
       ];
       if (S.mode === "dual" && !S.blind) cells.push(["Conflicts", c.conflict]);
       cells.push(["Undecided", c.undecided]);
+      cells.push(["Possible duplicate pairs to check", dupsToCheck().length]);
       statsEl.innerHTML = cells.map(function (kv) {
         return '<div class="stat"><span class="k">' + kv[0] + '</span><span class="v">' + kv[1] + "</span></div>";
       }).join("");
@@ -1118,11 +1155,147 @@
       renderCard();
       renderStatsAndConflicts();
       renderWorkflow();
+      renderDuplicates();
+    }
+
+    // ---- duplicate review: the page lists pairs, the reviewer decides ----
+    var DUP_STEP = 25, dupTicked = new Set(), dupShown = { exact: DUP_STEP, similar: DUP_STEP, done: DUP_STEP };
+    function recordMap() { return new Map(S.records.map(function (r) { return [r.id, r]; })); }
+    // Keep the copy that somebody has already screened; otherwise the one imported first.
+    function defaultSetAside(p, byId) {
+      function screened(r) { return !!(r.r1.d || r.r2.d || r.fullText.r1.d || r.fullText.r2.d); }
+      var a = byId.get(p.a), b = byId.get(p.b);
+      if (a.dup !== b.dup) return a.dup ? p.b : p.a;
+      return !screened(a) && screened(b) ? p.a : p.b;
+    }
+    function dupChange(fn) {
+      return action(function () {
+        fn(); D.apply(S.records, S.dupDecisions); dupTicked.clear();
+        // A decided pair is kept once, in the decision; browser storage is small.
+        var decided = new Set(S.dupDecisions.map(function (d) { return D.key(d.a, d.b); }));
+        S.dupPairs = S.dupPairs.filter(function (p) { return !decided.has(D.key(p.a, p.b)); });
+        if (S.stage === "ft" && W.flow(S).pendingScreen) { S.stage = "ta"; pushStateToSetup(); }
+      });
+    }
+    // One history entry for each click: the pairs themselves, with who and when, are in dupDecisions.
+    function dupAudit(name, list, before, byId) {
+      var one = list.length === 1 ? list[0] : null, value = one || { decisions: list.length, at: list[0].at };
+      W.audit(S, name, one && one.setAside ? byId.get(one.setAside) : null, S.stage, before ? value : null, before ? null : value, reviewerSlotName());
+    }
+    function dupNote(text) { $("dup-status").textContent = text; }
+    function recordTitle(byId, id) { var r = byId.get(id); return (r && r.title || "(no title)") + " [" + id + "]"; }
+    function confirmPairs(pairs, setAside) {
+      var byId = recordMap(), at = new Date().toISOString(), who = reviewerSlotName();
+      var res = D.confirm(S.dupDecisions, pairs.map(function (p) { return { pair: p, setAside: setAside || defaultSetAside(p, byId) }; }), who, at);
+      if (res.added.length) dupChange(function () {
+        S.dupDecisions = S.dupDecisions.concat(res.added);
+        dupAudit("duplicate-confirmed", res.added, false, byId);
+      });
+      dupNote((res.added.length ? res.added.length + " set aside as duplicate" + (res.added.length > 1 ? "s" : "") + "." : "") +
+        (res.refused.length ? " " + res.refused.length + " not set aside, because you said earlier that " + recordTitle(byId, res.refused[0].clash.a) + " and " +
+          recordTitle(byId, res.refused[0].clash.b) + " are different papers. Take that decision back first if it was wrong." : ""));
+      return res;
+    }
+    function rejectPairs(pairs) {
+      var at = new Date().toISOString(), who = reviewerSlotName(), added = D.reject(pairs, who, at);
+      dupChange(function () {
+        S.dupDecisions = S.dupDecisions.concat(added);
+        dupAudit("duplicate-rejected", added, false, recordMap());
+      });
+      dupNote(added.length + " pair" + (added.length > 1 ? "s" : "") + " kept as different papers.");
+    }
+    function withdrawDuplicates(test) {
+      var gone = S.dupDecisions.filter(test), byId = recordMap(); if (!gone.length) return;
+      dupChange(function () {
+        S.dupDecisions = S.dupDecisions.filter(function (d) { return !test(d); });
+        gone.forEach(function (d) { S.dupPairs.push({ a: d.a, b: d.b, exact: d.exact, reason: d.reason, score: d.score }); });
+        dupAudit("duplicate-withdrawn", gone, true, byId);
+      });
+      dupNote(gone.length + " decision" + (gone.length > 1 ? "s" : "") + " taken back.");
+    }
+    function dupRecordHtml(r, p, side) {
+      var d = visibleDecision(r), facts = [r.authors[0], r.year, r.journal, r.doi && "DOI " + r.doi, r.pmid && "PubMed " + r.pmid, r.source, "ID " + r.id].filter(Boolean);
+      return "<div><strong>" + escapeHtml(r.title || "(no title)") + "</strong>" + escapeHtml(facts.join(" · ")) +
+        (r.abstract ? "<details><summary>Abstract</summary>" + escapeHtml(r.abstract) + "</details>" : "") +
+        (d ? "<br>Decision so far: " + escapeHtml(d === "duplicate" ? "set aside as a copy of " + r.dupOf : d) : "") +
+        (r.dup ? "" : '<br><button type="button" data-dup-aside="' + side + '" aria-label="' + escapeHtml("Set aside this copy: " + r.title + " [" + r.id + "]") + '">Set aside this copy</button>') + "</div>";
+    }
+    function dupGroupHtml(name, title, pairs, byId) {
+      if (!pairs.length) return "";
+      var plain = pairs.filter(function (p) { return !dupAgainst(p, byId).length; }).length, ticked = pairs.filter(function (p) { return dupTicked.has(D.key(p.a, p.b)); }).length;
+      return '<section data-dup-group="' + name + '" aria-label="' + title + '"><h3>' + title + " (" + pairs.length + ")</h3>" +
+        '<div class="dup-bulk"><button type="button" data-dup-bulk="all">Select all ' + pairs.length + "</button>" +
+        '<button type="button" data-dup-bulk="plain">Select the ' + plain + " without a warning</button>" +
+        '<button type="button" data-dup-bulk="none">Clear selection</button>' +
+        '<button type="button" class="primary" data-dup-bulk="confirm"' + (ticked ? "" : " disabled") + ">Set aside the second copy in " + ticked + " selected</button>" +
+        '<button type="button" data-dup-bulk="reject"' + (ticked ? "" : " disabled") + ">Keep " + ticked + " selected as different papers</button></div>" +
+        pairs.slice(0, dupShown[name]).map(function (p) {
+          var k = D.key(p.a, p.b), aside = defaultSetAside(p, byId), keep = aside === p.a ? p.b : p.a, against = dupAgainst(p, byId);
+          return '<div class="dup-pair" data-dup-key="' + escapeHtml(k) + '"><label class="dup-why"><input type="checkbox"' + (dupTicked.has(k) ? " checked" : "") + "> " +
+            escapeHtml(p.reason) + (against.length ? '. <span class="dup-warn">Check: ' + escapeHtml(against.join("; ")) + ".</span>" : "") + "</label>" +
+            '<div class="dup-two">' + dupRecordHtml(byId.get(keep), p, keep === p.a ? "a" : "b") + dupRecordHtml(byId.get(aside), p, aside === p.a ? "a" : "b") + "</div>" +
+            '<button type="button" data-dup-reject aria-label="' + escapeHtml("Different papers: " + byId.get(keep).title + " and " + byId.get(aside).title) + '">Different papers</button></div>';
+        }).join("") + dupMoreHtml(name, pairs.length) + "</section>";
+    }
+    function dupMoreHtml(name, n) { return n > dupShown[name] ? '<button type="button" data-dup-more="' + name + '">Show more (' + dupShown[name] + " of " + n + " shown)</button>" : ""; }
+    function dupAgainst(p, byId) {
+      var list = D.differences(byId.get(p.a), byId.get(p.b));
+      return p.exact && p.score === 0 ? ["the titles are not alike"].concat(list) : list;
+    }
+    function renderDuplicates() {
+      var panel = $("dup-panel"), pairs = dupsToCheck(), done = S.dupDecisions;
+      panel.hidden = !pairs.length && !done.length;
+      $("dup-summary").textContent = pairs.length ? "Possible duplicates to check: " + dupCountText(pairs) : "Possible duplicates: all checked";
+      if (panel.hidden || !panel.open) return;   // closed: no rows are built, so screening stays fast
+      var byId = recordMap();
+      $("dup-groups").innerHTML = dupGroupHtml("exact", "Same DOI or PubMed ID", pairs.filter(function (p) { return p.exact; }), byId) +
+        dupGroupHtml("similar", "Similar titles", pairs.filter(function (p) { return !p.exact; }), byId);
+      $("dup-done").hidden = !done.length;
+      $("dup-done-summary").textContent = "Decisions made (" + done.length + ")";
+      var last = done.length ? done[done.length - 1].at : "", lastN = done.filter(function (d) { return d.at === last; }).length;
+      $("dup-done-list").innerHTML = (lastN > 1 ? '<button type="button" data-dup-undo-last>Take back the last ' + lastN + " together</button>" : "") +
+        done.slice().reverse().slice(0, dupShown.done).map(function (d) {
+          var text = d.verdict === "different" ? "Different papers: " + recordTitle(byId, d.a) + " and " + recordTitle(byId, d.b) :
+            "Set aside: " + recordTitle(byId, d.setAside) + ", copy of " + recordTitle(byId, d.setAside === d.a ? d.b : d.a);
+          return '<p class="dup-pair" data-dup-key="' + escapeHtml(D.key(d.a, d.b)) + '">' + escapeHtml(text + " (" + d.reason + "; " + d.by + ", " + d.at + ")") +
+            ' <button type="button" data-dup-undo aria-label="' + escapeHtml("Take back: " + text) + '">Take back</button></p>';
+        }).join("") + dupMoreHtml("done", done.length);
+    }
+    function onDuplicateClick(e) {
+      var b = e.target.closest("button, input[type=checkbox]"), panel = $("dup-panel"); if (!b) return;
+      var row = b.closest("[data-dup-key]"), k = row && row.getAttribute("data-dup-key"), pairs = dupsToCheck();
+      var pair = pairs.find(function (p) { return D.key(p.a, p.b) === k; }), more = b.getAttribute("data-dup-more"), bulk = b.getAttribute("data-dup-bulk");
+      var group = b.closest("[data-dup-group]"), refocus = null;
+      if (b.type === "checkbox") { if (b.checked) dupTicked.add(k); else dupTicked.delete(k); refocus = '[data-dup-key="' + CSS.escape(k) + '"] input'; renderDuplicates(); }
+      else if (more) { dupShown[more] += 100; refocus = '[data-dup-more="' + more + '"]'; renderDuplicates(); }
+      else if (b.hasAttribute("data-dup-undo-last")) { var last = S.dupDecisions[S.dupDecisions.length - 1].at; withdrawDuplicates(function (d) { return d.at === last; }); }
+      else if (b.hasAttribute("data-dup-undo")) withdrawDuplicates(function (d) { return D.key(d.a, d.b) === k; });
+      else if (bulk) {
+        var byId = recordMap(), exact = group.getAttribute("data-dup-group") === "exact", mine = pairs.filter(function (p) { return p.exact === exact; });
+        var chosen = mine.filter(function (p) { return dupTicked.has(D.key(p.a, p.b)); });
+        if (bulk === "confirm") confirmPairs(chosen);
+        else if (bulk === "reject") rejectPairs(chosen);
+        else {
+          mine.forEach(function (p) { dupTicked.delete(D.key(p.a, p.b)); if (bulk === "all" || (bulk === "plain" && !dupAgainst(p, byId).length)) dupTicked.add(D.key(p.a, p.b)); });
+          refocus = '[data-dup-group="' + group.getAttribute("data-dup-group") + '"] [data-dup-bulk="' + bulk + '"]'; renderDuplicates();
+        }
+      }
+      else if (pair && b.hasAttribute("data-dup-aside")) confirmPairs([pair], pair[b.getAttribute("data-dup-aside")]);
+      else if (pair && b.hasAttribute("data-dup-reject")) rejectPairs([pair]);
+      else return;
+      // The rows were rebuilt: put the keyboard back where the reviewer was, or on the next pair.
+      var next = (refocus && panel.querySelector(refocus)) || panel.querySelector("#dup-groups .dup-pair input");
+      (next || $("dup-summary")).focus();
     }
 
     // ---- actions ----
     function decide(val) {
       var r = currentRecord(); if (!r) return;
+      if(val === "duplicate" && r.dup && !r.dupManual) {
+        // Set aside through the duplicate list: take that decision back, so the pair is listed again.
+        var own=function(d){return d.setAside===r.id;};
+        withdrawDuplicates(S.dupDecisions.some(own) ? own : function(d){return d.verdict==="duplicate" && (d.a===r.id || d.b===r.id);}); return;
+      }
       if(val === "duplicate") {
         action(function(){
           var before={dup:r.dup,dupManual:r.dupManual,dupOf:r.dupOf};
@@ -1193,6 +1366,7 @@
         var raw = localStorage.getItem(LS_KEY);
         if (!raw) return false;
         S = validatedProject(JSON.parse(raw));
+        var note=releasedText(); if(note)workflowMessage(note.trim());
         return true;
       } catch (e) {
         unreadableSavedData=raw || "";
@@ -1272,7 +1446,8 @@
     }
     function exportCSV() {
       if (S.mode === "dual" && S.blind) { workflowMessage("Turn off blind mode before exporting combined decisions, or export your own reviewer file."); return; }
-      var header = ["id", "title", "abstract", "authors", "year", "journal", "doi", "pmid", "decision", "r1", "r2", "resolved", "reason", "labels", "term_score", "ml_score", "rct_score", "ai_suggestion", "ai_confidence", "ai_rationale", "duplicate", "ta_decision", "ft_decision", "ft_r1", "ft_r2", "ft_reason_r1", "ft_reason_r2", "ft_resolution", "ft_retrieval", "ft_url", "ft_note"];
+      var header = ["id", "title", "abstract", "authors", "year", "journal", "doi", "pmid", "decision", "r1", "r2", "resolved", "reason", "labels", "term_score", "ml_score", "rct_score", "ai_suggestion", "ai_confidence", "ai_rationale", "duplicate", "ta_decision", "ft_decision", "ft_r1", "ft_r2", "ft_reason_r1", "ft_reason_r2", "ft_resolution", "ft_retrieval", "ft_url", "ft_note", "duplicate_of", "duplicate_review"];
+      var dupNotes = D.notes(S.records, S.dupPairs, S.dupDecisions);
       var rows = S.records.map(function (r) {
         var rct = rctScore(r);
         return [r.id, r.title, r.abstract, (r.authors || []).join("; "), r.year, r.journal, r.doi, r.pmid,
@@ -1280,7 +1455,7 @@
           (r.labels || []).join("; "), (r.score == null ? "" : r.score),
           (r.mlScore == null ? "" : r.mlScore.toFixed(4)), (rct == null ? "" : rct.toFixed(4)), r.aiSuggestion || "",
           (r.aiConfidence == null ? "" : r.aiConfidence), r.aiRationale || "",
-          r.dup ? "1" : "", W.effective(r,S,"ta"), W.effective(r,S,"ft"), r.fullText.r1.d, r.fullText.r2.d, r.fullText.r1.reason, r.fullText.r2.reason, r.fullText.resolution ? r.fullText.resolution.reason : "", r.fullText.retrieval, r.fullText.url, r.fullText.note].map(csvCell).join(",");
+          r.dup ? "1" : "", W.effective(r,S,"ta"), W.effective(r,S,"ft"), r.fullText.r1.d, r.fullText.r2.d, r.fullText.r1.reason, r.fullText.r2.reason, r.fullText.resolution ? r.fullText.resolution.reason : "", r.fullText.retrieval, r.fullText.url, r.fullText.note, r.dup ? r.dupOf : "", (dupNotes.get(r.id) || []).join(" | ")].map(csvCell).join(",");
       });
       downloadBlob(new Blob([[header.map(csvCell).join(",")].concat(rows).join("\n")], { type: "text/csv;charset=utf-8" }), "screen-decisions.csv");
     }
@@ -1305,16 +1480,18 @@
       var c=W.flow(S);
       if(S.mode==="dual" && S.blind){workflowMessage("Turn off blind mode before exporting team counts.");return;}
       if(!c.identified || c.pendingScreen || c.pendingFull){workflowMessage("Finish title/abstract and full-text screening before publishing PRISMA counts. Pending work is never counted as excluded.");return;}
-      var payload={db:c.identified,reg:0,removed:c.duplicates,removedBreakdown:"Duplicates flagged in Screen",
+      var payload={db:c.identified,reg:0,removed:c.duplicates,removedBreakdown:"Duplicates confirmed by the reviewer in Screen",
         screened:c.screened,excludedScreen:c.excludedScreen,sought:c.sought,notRetrieved:c.notRetrieved,assessed:c.assessed,
         excludedEligible:c.excludedFull,excludedBreakdown:Object.keys(c.reasons).map(function(k){return k+" (n="+c.reasons[k]+")";}).join("; "),
         studies:c.included,reports:c.included,title:S.title || "Screen"};
-      try{localStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage("PRISMA counts saved. Counts are reports; reconcile multiple reports of the same study in PRISMA Flow before publication.");}
+      var open=dupsToCheck().length;
+      var openText=open ? open+" possible duplicate pair(s) have not been checked, so both records of each are counted as screened. ":"";
+      try{localStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage(openText+"PRISMA counts saved. Counts are reports; reconcile multiple reports of the same study in PRISMA Flow before publication.");}
       catch(e){
         // The saved Screen project can fill the localStorage quota (a 2,000-record import uses ~90% of it),
         // so the small counts-only write fails. sessionStorage has its own quota and PRISMA Flow reads it
         // when opened in this tab; say so plainly instead of showing the raw DOMException text.
-        try{sessionStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage("Browser storage is full (the saved Screen records use most of it), so the PRISMA counts were passed for this tab only. Open PRISMA Flow in this tab now, then export a JSON backup of this Screen project and free browser storage.");}
+        try{sessionStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage(openText+"Browser storage is full (the saved Screen records use most of it), so the PRISMA counts were passed for this tab only. Open PRISMA Flow in this tab now, then export a JSON backup of this Screen project and free browser storage.");}
         catch(e2){workflowMessage("Browser storage is full, so the PRISMA counts could not be passed. Export a JSON backup of this Screen project, free browser storage, and push again. ("+e.name+")");}
       }
     }
@@ -1490,6 +1667,7 @@
     // ---- keyboard ----
     function onKey(e) {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.target && e.target.closest && e.target.closest("#dup-panel")) return;   // Enter there presses the button
       if ($("help-modal").classList.contains("on")) { if (e.key === "Escape") closeHelp(); return; }
       var k = e.key;
       if (k >= "1" && k <= "9") { applyReason(parseInt(k, 10) - 1); e.preventDefault(); return; }
@@ -1556,11 +1734,30 @@
       if(p.stage && !['ta','ft'].includes(p.stage))throw Error("Invalid screening stage.");
       var next=Object.assign(blankState(),p);next.records=p.records.map(normalizeImported);
       next.stage=next.stage==="ft" ? "ft":"ta";next.mode=next.mode==="dual" ? "dual":"single";next.active=next.active==="r2" ? "r2":"r1";
+      next._released=0;
+      if(p.dupDecisions===undefined){
+        // Saved before the reviewer decided on duplicates: records that the page had set aside by itself go back on the list.
+        next.dupDecisions=[];next._released=next.records.filter(function(r){return r.dup && !r.dupManual;}).length;
+        next.dupPairs=next._released ? dedupCore(next.records).pairs : [];
+      }else{
+        next.dupDecisions=D.validate(p.dupDecisions,next.records);
+        next.dupPairs=(Array.isArray(p.dupPairs) ? p.dupPairs : []).filter(function(q){return q && typeof q.a==="string" && typeof q.b==="string" && q.a!==q.b;})
+          .map(function(q){return {a:q.a,b:q.b,exact:!!q.exact,reason:String(q.reason || ""),score:Number(q.score) || 0};});
+      }
+      D.apply(next.records,next.dupDecisions);
+      if(next._released){
+        W.audit(next,"duplicates-released",null,next.stage,null,{records:next._released});
+        if(next.stage==="ft" && W.flow(next).pendingScreen)next.stage="ta";
+      }
       return next;
+    }
+    function releasedText() {
+      var n=S._released || 0;delete S._released;
+      return n ? " "+n+" record(s) that an earlier version had set aside as duplicates by itself are back in the list: check them under Possible duplicates." : "";
     }
     function restoreProject(p) {
       var next=validatedProject(p);
-      S=next; unreadableSavedData=null;$("btn-recover").hidden=true;invalidateRanking();rescoreAll();pushStateToSetup();save();render();
+      S=next; unreadableSavedData=null;$("btn-recover").hidden=true;invalidateRanking();rescoreAll();var note=releasedText();pushStateToSetup();save();render();return note;
     }
     function onFile(file) {
       var rd=new FileReader();rd.onload=function(){try{
@@ -1569,7 +1766,7 @@
         var project=p && p._schema==="sr-bundle-v1" ? p.screen:p;
         if(project && project._schema===LS_KEY){
           if(S.records.length && !confirm("Replace this browser's project with the backup? Export the current project first if you need to keep it."))return;
-          restoreProject(project);workflowMessage("Project restored in memory, including stage decisions and history. Check the save status; retrain ranking when needed.");
+          var note=restoreProject(project);workflowMessage("Project restored in memory, including stage decisions and history. Check the save status; retrain ranking when needed."+note);
         }else addRecords(detectAndParse(text,file.name));
       }catch(e){workflowMessage("Import failed: "+e.message);}};rd.readAsText(file);
     }
@@ -1583,7 +1780,10 @@
       });
       $("btn-from-search").addEventListener("click", importFromSearch);
       $("btn-example").addEventListener("click", loadExample);
-      $("btn-dedup").addEventListener("click", function () { runDedup(); rescoreAll(); save(); render(); toast("Dedup re-run."); });
+      $("btn-dedup").addEventListener("click", function () { runDedup(); rescoreAll(); save(); render();
+        var again = dupsToCheck(); workflowMessage(again.length ? "Possible duplicates to check: " + dupCountText(again) + ". Your earlier decisions are kept." : "No possible duplicates left to check."); });
+      $("dup-panel").addEventListener("click", onDuplicateClick);
+      $("dup-panel").addEventListener("toggle", renderDuplicates);
       $("btn-export-json").addEventListener("click", exportJSON);
       $("btn-export-csv").addEventListener("click", exportCSV);
       $("btn-export-ris").addEventListener("click", exportRIS);
@@ -2290,6 +2490,9 @@
       // dedup measurement: blocked vs brute, and candidate-comparison counts.
       dedupBlocked: function () { return dedupCore(S.records, {}); },
       dedupBrute: function () { return dedupCore(S.records, { brute: true }); },
+      dupsToCheck: dupsToCheck,
+      confirmPairs: function (pairs, setAside) { return confirmPairs(pairs, setAside); },
+      rejectPairs: rejectPairs,
       dupIds: function () { return S.records.filter(function (r) { return r.dup; }).map(function (r) { return r.id; }); },
       // collaboration: merge an incoming reviewer payload; export current reviewer.
       mergeReviewer: function (payload, into) { var res = mergeReviewerState(payload, into); runDedup(); return res; },

@@ -25,11 +25,9 @@ test.describe("Screen · blocked dedup", () => {
         recs.push({ id: "b" + i, title: t.toUpperCase() + "." });   // reformatted duplicate
       }
       window.__almScreenpro.setState({ records: recs });
-      window.__almScreenpro.dedupBlocked();
-      const blocked = new Set(window.__almScreenpro.dupIds());
-      window.__almScreenpro.setState({ records: recs });
-      window.__almScreenpro.dedupBrute();
-      const brute = new Set(window.__almScreenpro.dupIds());
+      const pairs = (info) => new Set(info.pairs.map((p) => p.a + "|" + p.b));
+      const blocked = pairs(window.__almScreenpro.dedupBlocked());
+      const brute = pairs(window.__almScreenpro.dedupBrute());
       let missedByBlocking = 0; brute.forEach((id) => { if (!blocked.has(id)) missedByBlocking++; });
       return { blocked: blocked.size, brute: brute.size, missedByBlocking };
     });
@@ -38,7 +36,7 @@ test.describe("Screen · blocked dedup", () => {
     expect(out.missedByBlocking).toBe(0);
   });
 
-  test("multi-field assist: reformatted title + same author/year, different DOI -> merged", async ({ page }) => {
+  test("multi-field assist: reformatted title + same author/year, different DOI -> listed", async ({ page }) => {
     await hook(page);
     const out = await page.evaluate(() => {
       window.__almScreenpro.setState({ records: [
@@ -48,11 +46,11 @@ test.describe("Screen · blocked dedup", () => {
         // same title family but different year -> must NOT merge via assist
         { id: "c", title: "Dapagliflozin in patients with heart failure and reduced ejection", authors: ["McMurray J"], year: "2021", doi: "10.3/z" },
       ]});
-      window.__almScreenpro.dedupBlocked();
-      return { b: window.__almScreenpro.recordById("b").dup, c: window.__almScreenpro.recordById("c").dup };
+      return window.__almScreenpro.dedupBlocked().pairs.map((p) => p.a + p.b);
     });
-    expect(out.b).toBe(true);   // recovered by author+year assist despite different DOI
-    expect(out.c).toBe(false);  // different year -> not merged on the relaxed threshold
+    // ab: recovered by the author+year assist despite the different DOI. a and c differ in year, so the relaxed
+    // threshold does not apply; b and c have the same title and are listed for the reviewer.
+    expect(out).toEqual(["ab", "bc"]);
   });
 
   test("multi-field assist does not false-merge distinct same-author/year papers", async ({ page }) => {
@@ -62,7 +60,7 @@ test.describe("Screen · blocked dedup", () => {
         { id: "a", title: "Effects of statins on cardiovascular mortality in older adults", authors: ["Smith J"], year: "2020", doi: "" },
         { id: "b", title: "Aspirin for primary prevention of stroke in women", authors: ["Smith J"], year: "2020", doi: "" },
       ]});
-      return window.__almScreenpro.dedupBlocked().merges;
+      return window.__almScreenpro.dedupBlocked().pairs.length;
     });
     expect(c).toBe(0);
   });
