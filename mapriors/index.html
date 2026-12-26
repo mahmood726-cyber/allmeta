@@ -677,6 +677,21 @@ function normalCDF(x) {
   const p = d * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
   return s < 0 ? p : 1 - p;
 }
+// Two-sided normal tail 2 * P(Z > |z|), computed directly: 2 * (1 - normalCDF(z)) cancels to exactly 0 from z = 8.3.
+// Series below z = 2.5, continued fraction above. |z| > 38 underflows to 0, as in R.
+function normalTail2(z) {
+  z = Math.abs(z);
+  if (!(z < Infinity)) return z === Infinity ? 0 : NaN;
+  const pdf = Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
+  if (z < 2.5) { let t = z, s = z; for (let n = 1; n < 100 && t > 1e-17 * s; n++) { t *= z * z / (2 * n + 1); s += t; } return 1 - 2 * pdf * s; }
+  let f = z; for (let n = 200; n > 0; n--) f = z + n / f;
+  return 2 * pdf / f;
+}
+// A tail probability is never printed as 0: "< 0.01%", "< 0.0001".
+function fmtTail(p, digits, percent) {
+  const v = percent ? 100 * p : p, least = Math.pow(10, -digits);
+  return (v < least / 2 ? '&lt; ' + least.toFixed(digits) : v.toFixed(digits)) + (percent ? '%' : '');
+}
 function normalQuantile(p) {
   if (p <= 0) return -Infinity; if (p >= 1) return Infinity; if (p === 0.5) return 0;
   const a=[-3.969683028665376e1,2.209460984245205e2,-2.759285104469687e2,1.383577518672690e2,-3.066479806614716e1,2.506628277459239e0];
@@ -1980,7 +1995,7 @@ function runPDC() {
 
   // Tail probability: P(|theta - map_mu| > |obs - map_mu|)
   const dev = Math.abs(obs_logit - r.map_mu);
-  const tailProb = 2 * (1 - normalCDF(dev / r.map_se));
+  const tailProb = normalTail2(dev / r.map_se);
 
   // Traffic light
   let lightClass, lightLabel, lightDesc;
@@ -2000,7 +2015,7 @@ function runPDC() {
 
   let html = '<div style="margin-top:12px">';
   html += `<p style="font-size:0.95rem"><span class="traffic-light ${lightClass}"></span><strong>${lightLabel}</strong></p>`;
-  html += `<p style="font-size:0.88rem;margin:6px 0">Tail probability: <strong>${(tailProb * 100).toFixed(2)}%</strong></p>`;
+  html += `<p style="font-size:0.88rem;margin:6px 0">Tail probability: <strong>${fmtTail(tailProb, 2, true)}</strong></p>`;
   html += `<p style="font-size:0.85rem;color:var(--text-muted)">${lightDesc}</p>`;
 
   // Overlay plot: MAP prior density with observed value marked
@@ -3671,7 +3686,7 @@ function runAutoConflictDetection() {
     const studySE = Math.sqrt(r.vi[i]);
     // Standardized deviation (z-score relative to MAP)
     const zScore = dev / Math.max(0.001, r.map_se);
-    const tailP = 2 * (1 - normalCDF(zScore));
+    const tailP = normalTail2(zScore);
     if (tailP < 0.05) {
       conflictingStudies.push({ study: studies[i].trial, z: zScore, tailP: tailP });
     }
@@ -3782,7 +3797,7 @@ function runPDC() {
 
   // ---- Diagnostic 1: Tail probability ----
   const dev = Math.abs(obs_logit - r.map_mu);
-  const tailProb = 2 * (1 - normalCDF(dev / r.map_se));
+  const tailProb = normalTail2(dev / r.map_se);
 
   // ---- Diagnostic 2: Box's conflict measure ----
   // Box (1980): -2 * [log p(y_new | MAP) - log p(y_new | vague)]
@@ -3796,7 +3811,7 @@ function runPDC() {
   // ---- Diagnostic 3: Bayesian p-value (calibrated) ----
   // P(|T(y_rep)| >= |T(y_obs)|) where T = standardized residual
   const standardizedResid = (obs_logit - r.map_mu) / r.map_se;
-  const bayesPval = 2 * (1 - normalCDF(Math.abs(standardizedResid)));
+  const bayesPval = normalTail2(standardizedResid);
 
   // ---- Diagnostic 4: Posterior borrowing weight ----
   // Under a mixture model: what posterior weight would the MAP component get?
@@ -3837,9 +3852,9 @@ function runPDC() {
   html += '<table class="oc-table" style="margin:12px 0">';
   html += '<thead><tr><th style="text-align:left">Diagnostic Measure</th><th>Value</th><th>Interpretation</th></tr></thead>';
   html += '<tbody>';
-  html += '<tr><td style="text-align:left">Tail Probability</td><td>' + (tailProb * 100).toFixed(2) + '%</td><td style="text-align:left">' + (tailProb >= 0.20 ? 'Consistent' : tailProb >= 0.05 ? 'Borderline' : '<strong>Conflict</strong>') + '</td></tr>';
+  html += '<tr><td style="text-align:left">Tail Probability</td><td>' + fmtTail(tailProb, 2, true) + '</td><td style="text-align:left">' + (tailProb >= 0.20 ? 'Consistent' : tailProb >= 0.05 ? 'Borderline' : '<strong>Conflict</strong>') + '</td></tr>';
   html += '<tr><td style="text-align:left">Box Conflict Measure</td><td>' + boxMeasure.toFixed(3) + '</td><td style="text-align:left">' + (boxMeasure < 3 ? 'Consistent (< 3)' : boxMeasure < 6 ? 'Borderline (3-6)' : '<strong>Conflict (&gt; 6)</strong>') + '</td></tr>';
-  html += '<tr><td style="text-align:left">Bayesian p-value</td><td>' + bayesPval.toFixed(4) + '</td><td style="text-align:left">' + (bayesPval >= 0.10 ? 'Consistent' : bayesPval >= 0.025 ? 'Borderline' : '<strong>Conflict</strong>') + '</td></tr>';
+  html += '<tr><td style="text-align:left">Bayesian p-value</td><td>' + fmtTail(bayesPval, 4, false) + '</td><td style="text-align:left">' + (bayesPval >= 0.10 ? 'Consistent' : bayesPval >= 0.025 ? 'Borderline' : '<strong>Conflict</strong>') + '</td></tr>';
   html += '<tr><td style="text-align:left">Standardized Residual</td><td>' + standardizedResid.toFixed(3) + '</td><td style="text-align:left">' + (Math.abs(standardizedResid) < 2 ? 'Within 2 SD' : Math.abs(standardizedResid) < 3 ? 'Marginal (2-3 SD)' : '<strong>Extreme (&gt;3 SD)</strong>') + '</td></tr>';
   html += '<tr><td style="text-align:left">Posterior MAP Weight</td><td>' + (postW_map * 100).toFixed(1) + '%</td><td style="text-align:left">' + (postW_map > 0.5 ? 'MAP dominates: data consistent' : '<strong>Vague dominates: data conflicts</strong>') + '</td></tr>';
   html += '</tbody></table>';
