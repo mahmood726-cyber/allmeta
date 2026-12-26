@@ -61,7 +61,8 @@ test.describe(`${APP} usability`, () => {
     await page.locator('#btn-run').click();
     await coreVisible(page);
     expect(w.external).toEqual([]);
-    expect(w.errors).toEqual([]);
+    // WebKit reports a file:// fetch of the optional glossary as a page error; the page handles it (same filter as the proportion-ma spec).
+    expect(w.errors.filter((e) => !/glossary\.json due to access control/.test(e))).toEqual([]);
   });
 
   test('2 example dataset: one action on the benchmark selector loads and analyses BCG (k = 13)', async ({ page }) => {
