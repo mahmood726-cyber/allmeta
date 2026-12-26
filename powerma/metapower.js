@@ -13,6 +13,8 @@
  *          distribution: with equal within-study variance v, Q = (1 + tau2 / v) * chi-square(k - 1), so the power is
  *          P(chi-square(k - 1) > c (1 - I2)). metapower's formula uses a gamma approximation whose scale and shape are
  *          interchanged (and a weight rounded to 2 decimals, which is infinite for variances below 0.005).
+ *          The common-effect lines of the homogeneity test are metapower's in both members (noncentrality SD^2 whatever
+ *          k); the calibrated values, noncentrality (k - 1) SD^2, are in the member "calibrated" and in a note.
  * No dependencies. Exports AlmMetaPower (browser) and module.exports (node). */
 (function (root) {
   'use strict';
@@ -185,6 +187,17 @@
     var randomR = finite(w) ? pchisqUpper(crit / rR, sR) : NaN;
     out.r = { effect: s.r.es, variance: s.r.v, fixed: fixed, random: randomR };
     out.exact = { effect: s.exact.es, variance: s.exact.v, fixed: fixed, random: pchisqUpper(crit * (1 - o.i2), df) };
+    // Register row 113: metapower's noncentrality for the common-effect lines is SD^2 whatever k (kept above, as R).
+    // Calibrated: true effects fixed with variance SD^2 v between them (divisor k - 1): Q ~ chi-square(df, df SD^2),
+    // Hedges and Pigott (2001); true effects drawn from a normal distribution: Q ~ (1 + SD^2) chi-square(df).
+    out.calibrated = { fixedEffects: sds.map(function (sd) { return pchisqNcUpper(crit, df, df * sd * sd); }), randomDraws: sds.map(function (sd) { return pchisqUpper(crit / (1 + sd * sd), df); }) };
+    var pc = function (x) { return (100 * x).toFixed(1) + '%'; };
+    if (df === 1) out.notes.push('Common-effect lines with two studies: these are right when the two true effects are fixed (noncentrality SD²). If the true effects are drawn from a normal distribution the power is lower: ' +
+      sds.map(function (sd, i) { return 'SD = ' + sd + ': ' + pc(out.calibrated.randomDraws[i]); }).join(', ') + '.');
+    if (df > 1) {
+      out.notes.push('Common-effect lines: metapower uses a noncentrality of SD² (1, 4, 9, 16, 25) whatever the number of studies, so these lines fall as studies are added; they are shown as R returns them, in both columns, and are not calibrated. When the true effects differ with a variance of SD² sampling variances, the noncentrality is (k − 1) × SD² (Hedges and Pigott 2001). With k = ' + o.k + ' the power is then (in brackets: if the true effects are drawn from a normal distribution) ' +
+        sds.map(function (sd, i) { return 'SD = ' + sd + ': ' + pc(out.calibrated.fixedEffects[i]) + ' (' + pc(out.calibrated.randomDraws[i]) + ')'; }).join(', ') + '.');
+    }
     if (!finite(w)) out.notes.push('metapower rounds the variance (' + s.r.v.toPrecision(4) + ') to 2 decimals before taking its reciprocal; that is 0 here, so R returns NaN for the random-effects power.');
     out.notes.push('Random-effects power of the homogeneity test: with equal within-study variances Q is (1 + τ²/v) times a chi-square with k − 1 degrees of freedom, so the exact power is P(chi-square > c (1 − I²)). metapower uses a gamma approximation with scale and shape interchanged; its value is shown beside the exact one.');
     return out;
