@@ -226,6 +226,12 @@
       // common horizon tau = smallest last registry-anchor time across arms (no extrapolation)
       var taus = trial.arms.map(function (a) { var pts = (a.km_points || []).map(function (p) { return p.t; }); return pts.length ? Math.max.apply(null, pts) : (a.follow_up_max || 0); }).filter(function (x) { return x > 0; });
       var tau = taus.length ? Math.min.apply(null, taus) : 0;
+      // ... and no later than the end of either arm's pseudo-IPD (a Tier B arm stops when its posted event count is
+      // reached, often well before follow_up_max), unless that arm's curve is already at 0. survRM2 has the same limit.
+      r.arms.forEach(function (arm) {
+        var km = E.kmFromIPD(arm.ipd), end = km.length ? km[km.length - 1] : null;
+        if (end && end.S > 1e-12 && end.t < tau) tau = Math.floor(end.t * 100) / 100 || end.t;
+      });
       if (!(tau > 0)) { host.innerHTML = '<p class="hint">No survival summary (no horizon).</p>'; return; }
       var rows = r.arms.map(function (arm) {
         var km = E.kmFromIPD(arm.ipd);
