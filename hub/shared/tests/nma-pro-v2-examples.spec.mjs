@@ -41,3 +41,41 @@ test('examples set the outcome direction, can be undone and are labelled illustr
   expect(names.after).toEqual(['My trial']);
   expect(names.list.every(n => n.includes('illustrative'))).toBe(true);
 });
+
+test('undoing an example gives back the measure, direction and reference of the own trials', async ({ page }) => {
+  await page.goto('/nma-pro-v2/nma-pro-v8.0.html?empty=1');
+  await page.waitForFunction(() => typeof BenchmarkDatasets !== 'undefined' && typeof Plotly !== 'undefined' && document.getElementById('studyTableBody'));
+  const r = await page.evaluate(() => {
+    const state = () => [AppState.studies.length, document.getElementById('effectMeasureSelect').value, document.querySelector('input[name="direction"]:checked').value, document.getElementById('referenceSelect').value, document.getElementById('exampleDataNote').hidden];
+    const out = {};
+    for (const [key, direction] of [['smoking', 'lower'], ['thrombolytics', 'higher']]) {
+      AppState.studies = [1, 2, 3].map(i => ({ name: 'Own ' + i, treatment1: 'X', treatment2: 'Y', yi: -0.2 * i, vi: 0.05 }));
+      document.getElementById('effectMeasureSelect').value = 'HR';
+      document.querySelector(`input[name="direction"][value="${direction}"]`).checked = true;
+      AppState.reference = 'Y'; renderStudyTable();
+      const own = state();
+      BenchmarkDatasets.loadDataset(key); const example = state();
+      UndoRedo.undo(); const undone = state();
+      UndoRedo.redo(); const redone = state();
+      out[key] = { own, example, undone, redone };
+    }
+    // an ordinary step still leaves the settings alone
+    document.querySelector('input[name="direction"][value="higher"]').checked = true;
+    addStudy(); UndoRedo.undo();
+    out.plain = state();
+    const cell = document.querySelector('#studyTableBody input[data-field="events1"]');
+    cell.value = 999; cell.dispatchEvent(new Event('change', { bubbles: true }));
+    out.edited = state();
+    return out;
+  });
+  expect(r.smoking.own).toEqual([3, 'HR', 'lower', 'Y', true]);
+  expect(r.smoking.example).toEqual([24, 'OR', 'higher', 'No contact', false]);
+  expect(r.thrombolytics.example.slice(0, 3)).toEqual([10, 'OR', 'lower']);
+  for (const key of ['smoking', 'thrombolytics']) {
+    expect(r[key].undone).toEqual(r[key].own);
+    expect(r[key].redone).toEqual(r[key].example);
+  }
+  expect(r.plain).toEqual([10, 'OR', 'higher', '', false]);
+  // an edited cell: no longer the unchanged example
+  expect(r.edited[4]).toBe(true);
+});

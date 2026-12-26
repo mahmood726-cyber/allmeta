@@ -6810,6 +6810,7 @@ studies:[
 loadDataset(key){
 const ds=this.datasets[key];
 if(!ds)return false;
+const before=UndoRedo.entryWithSettings();
 // The outcome decides which direction is better: with "Lower better" left on, abstinence ranked "No contact" first.
 AppState.effectMeasure=ds.effectMeasure;
 AppState.direction=ds.direction;
@@ -6822,6 +6823,8 @@ AppState.reference=ds.reference;
 AppState.studies=ds.studies.map(s=>({...s}));
 renderStudyTable();
 }
+// Undo gives back the user's measure, direction and reference too: with "Higher better" left on, their own trials ranked backwards.
+UndoRedo.history[UndoRedo.history.length-1]=before;
 this.loaded={description:ds.description,data:JSON.stringify(AppState.studies)};
 this.showNote();
 announce('Loaded '+ds.name+': '+AppState.studies.length+' studies, '+ds.direction+' is better');
@@ -6847,17 +6850,26 @@ this.history.push(JSON.stringify(AppState.studies));
 if(this.history.length>this.maxSteps)this.history.shift();
 this.future=[];
 },
+// An entry is the studies as JSON, or, where a step also changed the settings, {studies, settings}
+entryWithSettings(){return{studies:JSON.stringify(AppState.studies),settings:{effectMeasure:document.getElementById('effectMeasureSelect').value,direction:document.querySelector('input[name="direction"]:checked').value,reference:AppState.reference}}},
+step(from,to){
+const entry=from.pop();
+if(typeof entry==='string'){to.push(JSON.stringify(AppState.studies));AppState.studies=JSON.parse(entry);return}
+to.push(this.entryWithSettings());
+AppState.studies=JSON.parse(entry.studies);
+Object.assign(AppState,entry.settings);
+document.getElementById('effectMeasureSelect').value=entry.settings.effectMeasure;
+document.querySelector(`input[name="direction"][value="${entry.settings.direction}"]`).checked=true;
+},
 undo(){
 if(this.history.length===0)return;
-this.future.push(JSON.stringify(AppState.studies));
-AppState.studies=JSON.parse(this.history.pop());
+this.step(this.history,this.future);
 renderStudyTable();
 announce('Undo: '+AppState.studies.length+' studies');
 },
 redo(){
 if(this.future.length===0)return;
-this.history.push(JSON.stringify(AppState.studies));
-AppState.studies=JSON.parse(this.future.pop());
+this.step(this.future,this.history);
 renderStudyTable();
 announce('Redo: '+AppState.studies.length+' studies');
 }
@@ -8442,7 +8454,7 @@ updateReferenceSelect()
 });
 updateReferenceSelect()
 }
-function updateReferenceSelect(){const sel=document.getElementById('referenceSelect');if(!sel)return;const treatments=new Set();AppState.studies.forEach(s=>{if(s.treatment1)treatments.add(s.treatment1);if(s.treatment2)treatments.add(s.treatment2)});const desired=AppState.reference||sel.value||'';sel.innerHTML='<option value="">Auto-select</option>'+Array.from(treatments).sort().map(t=>`<option value="${Security.escapeHtml(t)}">${Security.escapeHtml(t)}</option>`).join('');const nextValue=desired&&treatments.has(desired)?desired:'';sel.value=nextValue;AppState.reference=nextValue||null}
+function updateReferenceSelect(){BenchmarkDatasets.showNote();const sel=document.getElementById('referenceSelect');if(!sel)return;const treatments=new Set();AppState.studies.forEach(s=>{if(s.treatment1)treatments.add(s.treatment1);if(s.treatment2)treatments.add(s.treatment2)});const desired=AppState.reference||sel.value||'';sel.innerHTML='<option value="">Auto-select</option>'+Array.from(treatments).sort().map(t=>`<option value="${Security.escapeHtml(t)}">${Security.escapeHtml(t)}</option>`).join('');const nextValue=desired&&treatments.has(desired)?desired:'';sel.value=nextValue;AppState.reference=nextValue||null}
 function addStudy(){UndoRedo.snapshot();const n=AppState.studies.length+1;AppState.studies.push({name:`Study ${n}`,treatment1:'A',events1:10,n1:100,treatment2:'B',events2:15,n2:100,year:2024,rob:'',meanAge:60,propMale:0.5,mean1:50,sd1:10,mean2:52,sd2:10,dose1:'',dose2:''});renderStudyTable()}
 function removeStudy(idx){UndoRedo.snapshot();AppState.studies.splice(idx,1);renderStudyTable()}
 function clearAll(){if(confirm('Clear all studies?')){UndoRedo.snapshot();AppState.studies=[];renderStudyTable()}}
