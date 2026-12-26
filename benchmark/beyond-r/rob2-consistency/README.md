@@ -3,7 +3,7 @@
 `shared/rob2-check.js` derives each RoB 2 domain judgement (effect of assignment) from the signalling answers, reports the questions the algorithm read (the path), and flags a reviewer's own judgement that contradicts it, or an overall judgement the domains cannot support.
 
 ## Exhaustive check (`hub/shared/tests/unit/rob2-check.test.mjs`)
-All 82,125 combinations of answers (Y, PY, PN, N, NI) over the questions of D1 (125), D2 (78,125), D3 (625), D4 (3,125), D5 (125): the implemented algorithm equals an independently written set of first-match decision tables. The overall rule is checked over all 1,024 combinations of five verdicts (low, some, high, not judged). `hub/shared/tests/rob2-consistency.spec.mjs` checks that the page's own algorithm equals the module on the same 82,125 combinations (so the two copies cannot drift).
+All 82,125 combinations of answers (Y, PY, PN, N, NI) over the questions of D1 (125), D2 (78,125), D3 (625), D4 (3,125), D5 (125): the implemented algorithm equals an independently written set of first-match decision tables. The overall rule is checked over all 1,024 combinations of five verdicts (low, some, high, not judged): High if any domain is High, even when another is not judged; otherwise not judged until every domain has a judgement. `hub/shared/tests/rob2-consistency.spec.mjs` checks that the page's own algorithm equals the module on the same 82,125 combinations (so the two copies cannot drift).
 
 ## Planted inconsistencies (`simulate.cjs`, seed 20261223, 20,000 random complete assessments per scenario)
 | | uniform answers | no-NI answers |
