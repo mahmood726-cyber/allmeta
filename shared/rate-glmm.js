@@ -362,6 +362,22 @@
     return { shared: s, alpha: al, logLik: A.F, cov: cov, covNuisance: covA, gradient: A.gs, gradNuisanceMax: A.gaMax, iterations: it, converged: converged };
   }
 
+  /* The likelihood of a model with one between-study SD can have more than one stationary point in
+   * that SD: sigma = 0 is always one (the likelihood is even in sigma), and it is a saddle when the
+   * studies disagree more than chance allows; an interior stationary point can also sit below the
+   * sigma = 0 value. A single Newton run reports whichever it reaches as converged. So the fit is
+   * repeated from sigma = 0 and from larger values and the highest log-likelihood is kept. The first
+   * run is kept unless another is higher by more than 1e-8, so a fit that was already at the maximum
+   * returns exactly what it did before. */
+  function bestOverSigma(run, sig0) {
+    var best = run(sig0), starts = [0, 0.5, 1.5, 3], i, f;
+    for (i = 0; i < starts.length; i++) {
+      try { f = run(starts[i]); } catch (e) { continue; }
+      if (f && f.cov && isFinite(f.logLik) && isFinite(f.cov[0][0]) && f.cov[0][0] > 0 && f.logLik > best.logLik + 1e-8) best = f;
+    }
+    return best;
+  }
+
   function isCount(v) { return typeof v === "number" && isFinite(v) && v >= 0 && Math.floor(v) === v; }
   function fail(msg) { var e = new Error(msg); e.userMessage = msg; throw e; }
   function dpoisLog(x, mu) { return mu > 0 ? x * Math.log(mu) - mu - lgamma(x + 1) : (x === 0 ? 0 : -Infinity); }
@@ -422,7 +438,7 @@
     if (k === 1) { finish(out, muFE, Math.sqrt(1 / sx), 0, opts, k); out.logLik = llFE; heterogeneity(out, llFE, llSat, y, v, anyZero, 0, k); out.converged = true; out.note = "One study: no between-study variance."; return out; }
     var m0 = 0, s0 = 0; y.forEach(function (q) { m0 += q / k; }); y.forEach(function (q) { s0 += (q - m0) * (q - m0) / (k - 1); });
     var Z1 = [[0]];
-    var fit = maximise(k, function (c, par) { Z1[0][0] = par[1]; return clusterLogLik("poisson", [x[c]], null, [lt[c] + par[0]], Z1, 1, nq); }, [muFE, Math.max(0.1, Math.sqrt(Math.max(s0 - 1 / (sx / k), 0.01)))], null);
+    var fit = bestOverSigma(function (sg) { return maximise(k, function (c, par) { Z1[0][0] = par[1]; return clusterLogLik("poisson", [x[c]], null, [lt[c] + par[0]], Z1, 1, nq); }, [muFE, sg], null); }, Math.max(0.1, Math.sqrt(Math.max(s0 - 1 / (sx / k), 0.01))));
     var tau2 = fit.shared[1] * fit.shared[1];
     finish(out, fit.shared[0], Math.sqrt(fit.cov[0][0]), tau2, opts, k);
     out.logLik = fit.logLik; out.converged = fit.converged; out.iterations = fit.iterations; out.gradient = fit.gradient;
@@ -478,13 +494,13 @@
     var sig0 = Math.max(0.1, Math.sqrt(Math.max(sv, 0.01))), fit, tau2, la = ta.map(Math.log), lb = tb.map(Math.log);
     if (cond) {
       var Zc = [[0]];
-      fit = maximise(k, function (c, par) { Zc[0][0] = par[1]; return clusterLogLik("binomial", [a[c]], [a[c] + b[c]], [la[c] - lb[c] + par[0]], Zc, 1, nq); }, [th, sig0], null);
+      fit = bestOverSigma(function (sg) { return maximise(k, function (c, par) { Zc[0][0] = par[1]; return clusterLogLik("binomial", [a[c]], [a[c] + b[c]], [la[c] - lb[c] + par[0]], Zc, 1, nq); }, [th, sg], null); }, sig0);
       tau2 = fit.shared[1] * fit.shared[1];
     } else if (model === "UM.FS") {
       // eta1 = log t1 + alpha_i + theta + sigma * b / 2 ; eta2 = log t2 + alpha_i - sigma * b / 2
       var Zf = [[0], [0]];
       var al0 = []; for (i = 0; i < k; i++) al0.push(Math.log((b[i] + 0.5) / tb[i]));
-      fit = maximise(k, function (c, par) { Zf[0][0] = par[1] / 2; Zf[1][0] = -par[1] / 2; return clusterLogLik("poisson", [a[c], b[c]], null, [la[c] + par[2] + par[0], lb[c] + par[2]], Zf, 1, nq); }, [th, sig0], al0);
+      fit = bestOverSigma(function (sg) { return maximise(k, function (c, par) { Zf[0][0] = par[1] / 2; Zf[1][0] = -par[1] / 2; return clusterLogLik("poisson", [a[c], b[c]], null, [la[c] + par[2] + par[0], lb[c] + par[2]], Zf, 1, nq); }, [th, sg], al0); }, sig0);
       tau2 = fit.shared[1] * fit.shared[1];
     } else {
       // UM.RS: eta1 = log t1 + a0 + theta + s_int * b1 + s_slope * b2 / 2 ; eta2 = log t2 + a0 + s_int * b1 - s_slope * b2 / 2
