@@ -2,39 +2,39 @@
  "class": "PCSK9 inhibitors",
  "ldl_nma": {
   "alirocumab": {
-   "ldl": -58.782608695652165,
-   "se": 3.5287282426997124,
-   "k": 23
+   "ldl": -57.19935002618745,
+   "se": 3.3449964287661955,
+   "k": 21
   },
   "bococizumab": {
-   "ldl": -76.57499999999999,
-   "se": 4.731873307686925,
+   "ldl": -57.60769958040986,
+   "se": 2.6243712825433514,
    "k": 4
   },
   "evolocumab": {
-   "ldl": -61.339999999999996,
-   "se": 5.731085136525652,
-   "k": 20
+   "ldl": -59.50122128605933,
+   "se": 6.054755943641569,
+   "k": 18
   },
   "inclisiran": {
-   "ldl": -58.400000000000006,
-   "se": 6.321448748958918,
-   "k": 8
+   "ldl": -48.17847033039362,
+   "se": 5.151653847114688,
+   "k": 9
   }
  },
  "ranking": [
-  "bococizumab",
   "evolocumab",
+  "bococizumab",
   "alirocumab",
   "inclisiran"
  ],
  "lead_contrast": {
   "a": "evolocumab",
   "b": "alirocumab",
-  "diff_pct": -2.6,
+  "diff_pct": -2.3,
   "ci": [
-   -15.7,
-   10.6
+   -15.9,
+   11.3
   ],
   "certainty": "Low"
  },
@@ -44,7 +44,7 @@
    "agent": "alirocumab",
    "hr": 0.87,
    "se_logHR": 0.038,
-   "ldl_pct": -67.6,
+   "ldl_pct": -74.7,
    "title": "Time to First Occurrence of Any Cardiovascular"
   },
   {
@@ -52,10 +52,18 @@
    "agent": "bococizumab",
    "hr": 0.82,
    "se_logHR": 0.0958,
-   "ldl_pct": -75.0,
+   "ldl_pct": -57.67,
    "title": "Event Rate Per 100 Participant-years for First"
+  },
+  {
+   "nct": "NCT01975376",
+   "agent": "bococizumab",
+   "hr": 0.99,
+   "se_logHR": 0.1003,
+   "ldl_pct": -62.22,
+   "title": "Event Rate Per 100 Participant-Years For First"
   }
  ],
- "surrogate_note": "PCSK9 LDL->MACE registry-natively thin (k=2; FOURIER/SPIRE-1 LDL% not posted); both pairs consistent with the established validated LDL surrogate; contrast = incretin weight->CV had k=6 and FAILED -> method discriminates",
+ "surrogate_note": "PCSK9 LDL->MACE is too thin to test here (k=3; FOURIER LDL% not posted): every trial lowers LDL with HR<1, but the trials with more lowering do not have the lower HR (corr -0.05). This neither supports nor contradicts the established LDL surrogate, and does not show that the method discriminates between classes",
  "generality": "pipeline repointed by changing drug list + outcome term only; LDL NMA + GRADE produced coherently"
 }

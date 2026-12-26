@@ -35,18 +35,18 @@ footer{color:var(--mut);font-size:12px;margin-top:34px;border-top:1px solid var(
 
 <div class="card">
 <h2 style="margin-top:0">LDL-C league table &amp; per-comparison certainty</h2>
-<p class="sub">Lower triangle = % LDL-C difference (row &minus; column). Upper triangle = computable GRADE/CINeMA certainty (indirect-star baseline + imprecision when the contrast CI crosses the null + k=1 INSUFFICIENT) &mdash; the <b>identical domains</b> as <code>nma_league.py</code>. Diagonal = pooled % LDL-C reduction (k trials).</p>
+<p class="sub">Lower triangle = % LDL-C difference (row &minus; column). Upper triangle = computable GRADE/CINeMA certainty (indirect-star baseline + imprecision when the contrast CI crosses the null + k=1 INSUFFICIENT) &mdash; the <b>identical domains</b> as <code>nma_league.py</code>. Diagonal = pooled % LDL-C difference vs control (k trials; random effects, per trial the most-lowering arm minus control).</p>
 <table>
-<thead><tr><th></th><th class="colh">bococizumab</th><th class="colh">evolocumab</th><th class="colh">alirocumab</th><th class="colh">inclisiran</th></tr></thead>
+<thead><tr><th></th><th class="colh">evolocumab</th><th class="colh">bococizumab</th><th class="colh">alirocumab</th><th class="colh">inclisiran</th></tr></thead>
 <tbody>
-<tr><th class="rowh">bococizumab</th><td class="diag">-76.6%<br><span class="k">k=4</span></td><td class="cert mod">Moderate</td><td class="cert mod">Moderate</td><td class="cert mod">Moderate</td></tr>
-<tr><th class="rowh">evolocumab</th><td class="eff">+15.2</td><td class="diag">-61.3%<br><span class="k">k=20</span></td><td class="cert low">Low</td><td class="cert low">Low</td></tr>
-<tr><th class="rowh">alirocumab</th><td class="eff">+17.8</td><td class="eff">+2.6</td><td class="diag">-58.8%<br><span class="k">k=23</span></td><td class="cert low">Low</td></tr>
-<tr><th class="rowh">inclisiran</th><td class="eff">+18.2</td><td class="eff">+2.9</td><td class="eff">+0.4</td><td class="diag">-58.4%<br><span class="k">k=8</span></td></tr>
+<tr><th class="rowh">evolocumab</th><td class="diag">-59.5%<br><span class="k">k=18</span></td><td class="cert low">Low</td><td class="cert low">Low</td><td class="cert low">Low</td></tr>
+<tr><th class="rowh">bococizumab</th><td class="eff">+1.9</td><td class="diag">-57.6%<br><span class="k">k=4</span></td><td class="cert low">Low</td><td class="cert low">Low</td></tr>
+<tr><th class="rowh">alirocumab</th><td class="eff">+2.3</td><td class="eff">+0.4</td><td class="diag">-57.2%<br><span class="k">k=21</span></td><td class="cert low">Low</td></tr>
+<tr><th class="rowh">inclisiran</th><td class="eff">+11.3</td><td class="eff">+9.4</td><td class="eff">+9.0</td><td class="diag">-48.2%<br><span class="k">k=9</span></td></tr>
 </tbody>
 </table>
 <p class="legend"><span><i class="sw" style="background:#3a360e"></i>Moderate</span><span><i class="sw" style="background:#3a1f0e"></i>Low</span><span><i class="sw" style="background:#3a0e12"></i>Very low</span></p>
-<p class="note">Across 6 ordered comparisons: <b>Moderate: 3, Low: 3</b>. No INSUFFICIENT node (every agent k&ge;4). <b>bococizumab</b> leads and its contrasts clear the null (Moderate); the evolocumab/alirocumab/inclisiran cluster is mutually indistinguishable (CIs cross null &rarr; Low).</p>
+<p class="note">Across 6 ordered comparisons: <b>Low: 6</b>. No INSUFFICIENT node (every agent k&ge;4). <b>No agent can be told apart from another:</b> every CI crosses zero, including the largest gap (evolocumab vs inclisiran).</p>
 </div>
 
 <div class="card">
@@ -55,10 +55,10 @@ footer{color:var(--mut);font-size:12px;margin-top:34px;border-top:1px solid var(
 <table>
 <thead><tr><th class="colh">Agent</th><th class="colh">% LDL-C reduction</th><th class="colh">Absolute (mg/dL, 95% CI)</th><th class="colh">Absolute (mmol/L)</th></tr></thead>
 <tbody>
-<tr><td class="ag">bococizumab</td><td>-76.6%</td><td><b>&minus;101.1</b> (89, 113)</td><td><b>&minus;2.61</b></td></tr>
-<tr><td class="ag">evolocumab</td><td>-61.3%</td><td><b>&minus;80.9</b> (66, 96)</td><td><b>&minus;2.09</b></td></tr>
-<tr><td class="ag">alirocumab</td><td>-58.8%</td><td><b>&minus;77.6</b> (68, 87)</td><td><b>&minus;2.01</b></td></tr>
-<tr><td class="ag">inclisiran</td><td>-58.4%</td><td><b>&minus;77.1</b> (61, 93)</td><td><b>&minus;1.99</b></td></tr>
+<tr><td class="ag">evolocumab</td><td>-59.5%</td><td><b>&minus;78.5</b> (63, 94)</td><td><b>&minus;2.03</b></td></tr>
+<tr><td class="ag">bococizumab</td><td>-57.6%</td><td><b>&minus;76.0</b> (69, 83)</td><td><b>&minus;1.97</b></td></tr>
+<tr><td class="ag">alirocumab</td><td>-57.2%</td><td><b>&minus;75.5</b> (67, 84)</td><td><b>&minus;1.95</b></td></tr>
+<tr><td class="ag">inclisiran</td><td>-48.2%</td><td><b>&minus;63.6</b> (50, 77)</td><td><b>&minus;1.64</b></td></tr>
 </tbody>
 </table>
 <p class="note flag">Transporting the LDL-C surrogate is <b>NOT</b> a cardiovascular-outcome claim. CTT context (illustrative only): ~22% relative risk reduction in major vascular events per 1 mmol/L absolute LDL lowering (CTT, Lancet 2010). The CV benefit must come from each agent's own CVOT and is downgraded for indirectness exactly as the league/GRADE layer does.</p>
@@ -66,7 +66,7 @@ footer{color:var(--mut);font-size:12px;margin-top:34px;border-top:1px solid var(
 
 <div class="card">
 <h2 style="margin-top:0">Honest scope</h2>
-<p class="sub">PCSK9 is the <b>depth-promoted</b> generality class: it carries league + GRADE + transport (3 of the 4 named depth stages; this dashboard is the 4th). The PCSK9 league uses the frequentist normal contrast (no Bayesian draw matrix for this class, unlike the incretin flagship). Transport assumes the % reduction is approximately population-transportable (the carried modifier is the target baseline LDL, not the percentage). Registry-native (AACT) + NHANES authoritative reference distribution; no IPD, no full text.</p>
+<p class="sub">PCSK9 is the <b>depth-promoted</b> generality class: it carries league + GRADE + transport (3 of the 4 named depth stages; this dashboard is the 4th). The PCSK9 league uses the frequentist normal contrast (the Bayesian draw matrix in <code>pcsk9_league_bayes.json</code> was fitted to superseded inputs and is not shown). Transport assumes the % reduction is approximately population-transportable (the carried modifier is the target baseline LDL, not the percentage). Registry-native (AACT) + NHANES authoritative reference distribution; no IPD, no full text.</p>
 </div>
 
 <footer>Generated by <code>class2_pcsk9/pcsk9_dashboard.py</code> from <code>pcsk9_results.json</code> + <code>pcsk9_league.json</code> + <code>pcsk9_transport.json</code>. Fully offline &middot; no external assets. Decision-support DRAFT, not a guideline.</footer>

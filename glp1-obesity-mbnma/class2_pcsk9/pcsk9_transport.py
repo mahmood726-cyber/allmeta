@@ -25,22 +25,33 @@ def xpt(name):
     return pd.read_sas(io.BytesIO(raw), format='xport')
 
 
-print('downloading NHANES 2017-2020 LDL-C + demo microdata...', flush=True)
-tri = xpt('P_TRIGLY.xpt')[['SEQN', 'WTSAFPRP', 'LBDLDL']]   # Friedewald LDL-C (mg/dL), fasting subsample weight
-demo = xpt('P_DEMO.xpt')[['SEQN', 'RIDAGEYR']]
-df = tri.merge(demo, on='SEQN', how='left')
-adult = df[(df.RIDAGEYR >= 18) & df.LBDLDL.notna() & df.WTSAFPRP.notna() & (df.WTSAFPRP > 0)].copy()
-tgt = adult[adult.LBDLDL >= LDL_THRESHOLD].copy()
-if len(tgt) < 200:
-    raise RuntimeError(f'target subset too small ({len(tgt)}) -- refusing to transport')
+# --cached-target: re-run on new LDL estimates with the NHANES target already stored in pcsk9_transport.json (offline)
+CACHED = '--cached-target' in sys.argv
+if CACHED:
+    TARGET = json.load(open(f'{HERE}/pcsk9_transport.json'))['target']
+    Lbar, se_L = TARGET['baseline_ldl_mg_dl'], TARGET['baseline_ldl_se']
+else:
+    print('downloading NHANES 2017-2020 LDL-C + demo microdata...', flush=True)
+    tri = xpt('P_TRIGLY.xpt')[['SEQN', 'WTSAFPRP', 'LBDLDL']]   # Friedewald LDL-C (mg/dL), fasting subsample weight
+    demo = xpt('P_DEMO.xpt')[['SEQN', 'RIDAGEYR']]
+    df = tri.merge(demo, on='SEQN', how='left')
+    adult = df[(df.RIDAGEYR >= 18) & df.LBDLDL.notna() & df.WTSAFPRP.notna() & (df.WTSAFPRP > 0)].copy()
+    tgt = adult[adult.LBDLDL >= LDL_THRESHOLD].copy()
+    if len(tgt) < 200:
+        raise RuntimeError(f'target subset too small ({len(tgt)}) -- refusing to transport')
 
-w = tgt.WTSAFPRP.values.astype(float); ldl = tgt.LBDLDL.values.astype(float)
-Lbar = float(np.sum(w * ldl) / np.sum(w))                          # survey-weighted mean baseline LDL
-neff = float(np.sum(w) ** 2 / np.sum(w ** 2))                      # Kish effective n
-var_w = float(np.sum(w * (ldl - Lbar) ** 2) / np.sum(w))          # weighted variance
-se_L = float(np.sqrt(var_w / neff))                                # SE of the weighted mean
-print(f'target = US adults with LDL-C >= {LDL_THRESHOLD:.0f} mg/dL: n={len(tgt)} (Kish n_eff={neff:.0f}), '
-      f'survey-weighted baseline LDL-C = {Lbar:.1f} mg/dL (SE {se_L:.2f}) = {Lbar*MMOL:.2f} mmol/L\n')
+    w = tgt.WTSAFPRP.values.astype(float); ldl = tgt.LBDLDL.values.astype(float)
+    Lbar = float(np.sum(w * ldl) / np.sum(w))                          # survey-weighted mean baseline LDL
+    neff = float(np.sum(w) ** 2 / np.sum(w ** 2))                      # Kish effective n
+    var_w = float(np.sum(w * (ldl - Lbar) ** 2) / np.sum(w))          # weighted variance
+    se_L = float(np.sqrt(var_w / neff))                                # SE of the weighted mean
+    print(f'target = US adults with LDL-C >= {LDL_THRESHOLD:.0f} mg/dL: n={len(tgt)} (Kish n_eff={neff:.0f}), '
+          f'survey-weighted baseline LDL-C = {Lbar:.1f} mg/dL (SE {se_L:.2f}) = {Lbar*MMOL:.2f} mmol/L\n')
+    TARGET = {'definition': f'US adults with LDL-C >= {LDL_THRESHOLD:.0f} mg/dL',
+              'source': 'NHANES 2017-March 2020 prepandemic fasting microdata (CDC/NCHS), survey-weighted WTSAFPRP',
+              'n': int(len(tgt)), 'kish_neff': round(neff, 0),
+              'baseline_ldl_mg_dl': round(Lbar, 1), 'baseline_ldl_se': round(se_L, 2),
+              'baseline_ldl_mmol_l': round(Lbar * MMOL, 2)}
 
 res = json.load(open(f'{HERE}/pcsk9_results.json'))
 nma = res['ldl_nma']
@@ -78,11 +89,7 @@ print('  GRADE (pcsk9_league) + this transport, PCSK9 now spans 3 of the 4 named
 print('  dashboard (pcsk9_dashboard.html) renders them. Registry-native + NHANES; no IPD.')
 
 json.dump({'class': 'PCSK9 inhibitors', 'stage': 'transport (% LDL -> absolute LDL lowering in a target)',
-           'target': {'definition': f'US adults with LDL-C >= {LDL_THRESHOLD:.0f} mg/dL',
-                      'source': 'NHANES 2017-March 2020 prepandemic fasting microdata (CDC/NCHS), survey-weighted WTSAFPRP',
-                      'n': int(len(tgt)), 'kish_neff': round(neff, 0),
-                      'baseline_ldl_mg_dl': round(Lbar, 1), 'baseline_ldl_se': round(se_L, 2),
-                      'baseline_ldl_mmol_l': round(Lbar * MMOL, 2)},
+           'target': TARGET,
            'transported': rows,
            'ctt_context': 'illustrative only: ~22% RR in major vascular events per 1 mmol/L absolute LDL lowering (CTT Lancet 2010 376:1670); transporting the surrogate is NOT a CV-outcome claim',
            'depth_note': 'transport stage repointed with the SAME authoritative NHANES reference source as the incretin transport; maps registry % LDL reduction to decision-relevant ABSOLUTE (mmol/L) lowering in a real elevated-LDL US target. Assumes % reduction is approximately population-transportable (modifier carried = target baseline LDL, not the percentage). PCSK9 now spans 3 of 4 named depth stages (league + GRADE + transport); dashboard renders them. No IPD, no full text.'},

@@ -144,7 +144,7 @@ def _classfile(rel):
 
 def test_generality_class2_pcsk9():
     d = _classfile('class2_pcsk9/pcsk9_results.json')
-    assert d['ranking'][0] == 'bococizumab' and 'evolocumab' in d['ranking']
+    assert sorted(d['ranking']) == ['alirocumab', 'bococizumab', 'evolocumab', 'inclisiran']
     assert 'discriminat' in d['surrogate_note'].lower() or 'consistent' in d['surrogate_note'].lower()
 
 def test_generality_class3_sglt2_flags_heterogeneity():
@@ -156,10 +156,9 @@ def test_pcsk9_league_bayesian_parity():
     # PCSK9 Bayesian draw-matrix league (parity with SGLT2/flagship), alongside the frequentist one
     d = _classfile('class2_pcsk9/pcsk9_league_bayes.json')
     assert 'bayesian' in d['inference'].lower() and 'draw' in d['inference'].lower()
-    assert d['rhat'] <= 1.01 and d['lead'] == 'bococizumab'
-    # same ranking as the frequentist league (the parity claim)
-    fz = _classfile('class2_pcsk9/pcsk9_league.json')
-    assert d['ranking'] == fz['ranking']
+    assert d['rhat'] <= 1.01
+    # fitted to pcsk9_ldl.csv (see test_pcsk9_league_inputs.py); must say so until it is refitted
+    assert 'superseded' in d
     c0 = d['comparisons'][0]
     assert 'cri' in c0 and 0.0 <= c0['p_superiority'] <= 1.0
 
@@ -202,10 +201,10 @@ def test_sglt2_dashboard_offline():
 def test_pcsk9_league_depth():
     # frontier 2: PCSK9 promoted beyond a core repoint -> full league + per-pair GRADE certainty
     d = _classfile('class2_pcsk9/pcsk9_league.json')
-    assert d['lead'] == 'bococizumab' and d['ranking'][0] == 'bococizumab'
+    assert d['lead'] == d['ranking'][0]
     assert sum(d['certainty_counts'].values()) == 6, 'all unique pairwise comparisons graded (6 for 4 agents)'
-    # same GRADE domains as the incretin flagship: bococizumab clearly best -> its contrasts clear the null (Moderate)
-    assert d['lead_vs_second']['certainty'] == 'Moderate'
+    # same GRADE domains as the incretin flagship: a CI that crosses the null is Low
+    assert all((c['certainty'] == 'Low') == (c['ci'][0] < 0 < c['ci'][1]) for c in d['comparisons'])
     assert d['k1_insufficient'] == [], 'every PCSK9 agent has k>=4; no INSUFFICIENT node'
     # honest depth boundary recorded (not the full 40-stage run)
     assert 'transport' in d['depth_note'].lower()
@@ -217,7 +216,8 @@ def test_pcsk9_transport_depth():
     assert 120 <= tg['baseline_ldl_mg_dl'] <= 150, 'NHANES elevated-LDL baseline should be ~130 mg/dL'
     assert tg['n'] >= 200 and 'NHANES' in tg['source']
     rows = {r['agent']: r for r in d['transported']}
-    assert rows['bococizumab']['abs_mmol_l'] == max(r['abs_mmol_l'] for r in d['transported'])
+    lead = _classfile('class2_pcsk9/pcsk9_league.json')['lead']
+    assert rows[lead]['abs_mmol_l'] == max(r['abs_mmol_l'] for r in d['transported'])
     assert all(r['abs_mmol_l'] > 1.5 for r in d['transported']), 'PCSK9i absolute lowering should exceed ~1.5 mmol/L here'
     # surrogate transport must NOT be sold as a CV claim
     assert 'not a cv' in d['ctt_context'].lower() or 'not a cardiovascular' in (d['ctt_context'] + d['depth_note']).lower()
