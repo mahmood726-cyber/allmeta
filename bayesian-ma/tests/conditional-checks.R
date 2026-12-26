@@ -1,7 +1,8 @@
 # Generated case: default
 ## allmeta bayesian-ma -- R check of the numbers this page displayed
-## Generated 2026-11-29T14:22:47.251Z from the inputs the page analysed (k = 6).
-## Run: Rscript bayesian-ma-check.R   (needs metafor only for the Paule-Mandel tau^2)
+## Generated 2026-12-26T22:03:03.759Z from the inputs the page analysed (k = 6).
+## Run: Rscript bayesian-ma-check.R   (needs metafor only for the Paule-Mandel tau^2;
+##      bayesmeta, if installed, also repeats the full Bayesian panel)
 
 ## ---- comparison helpers -------------------------------------------------
 ## chk(): |R - page| <= min(tol * max(min(1, scale), |page|), 5e-4) with tol = 1e-6, so never looser than the
@@ -63,6 +64,7 @@ chk("95% CrI lower", post_mu - z * post_sd, page$lo, scale = S)
 chk("95% CrI upper", post_mu + z * post_sd, page$hi, scale = S)
 if (is.finite(threshold)) chk(sprintf("P(theta < %g)", threshold), pnorm((threshold - post_mu) / post_sd), page$pLess)
 if (is.finite(rope) && rope >= 0) chk(sprintf("P(|theta| < %g)", rope), if ((-rope - post_mu) > 0) pnorm((post_mu + rope) / post_sd) - pnorm((post_mu - rope) / post_sd) else pnorm((rope - post_mu) / post_sd) - pnorm((-rope - post_mu) / post_sd), page$pInside)
+cat("The full Bayesian panel had not been run on these studies, so this script does not cover it.\n")
 cat("R:", R.version.string, if (tau_method == "PM" && k >= 2) paste("| metafor", packageVersion("metafor")) else "", "\n")
 finish()
 
@@ -70,8 +72,9 @@ stopifnot(nrow(.res)>0, all(.res$ok))
 
 # Generated case: BCG
 ## allmeta bayesian-ma -- R check of the numbers this page displayed
-## Generated 2026-11-29T14:22:47.261Z from the inputs the page analysed (k = 13).
-## Run: Rscript bayesian-ma-check.R   (needs metafor only for the Paule-Mandel tau^2)
+## Generated 2026-12-26T22:03:03.765Z from the inputs the page analysed (k = 13).
+## Run: Rscript bayesian-ma-check.R   (needs metafor only for the Paule-Mandel tau^2;
+##      bayesmeta, if installed, also repeats the full Bayesian panel)
 
 ## ---- comparison helpers -------------------------------------------------
 ## chk(): |R - page| <= min(tol * max(min(1, scale), |page|), 5e-4) with tol = 1e-6, so never looser than the
@@ -133,6 +136,7 @@ chk("95% CrI lower", post_mu - z * post_sd, page$lo, scale = S)
 chk("95% CrI upper", post_mu + z * post_sd, page$hi, scale = S)
 if (is.finite(threshold)) chk(sprintf("P(theta < %g)", threshold), pnorm((threshold - post_mu) / post_sd), page$pLess)
 if (is.finite(rope) && rope >= 0) chk(sprintf("P(|theta| < %g)", rope), if ((-rope - post_mu) > 0) pnorm((post_mu + rope) / post_sd) - pnorm((post_mu - rope) / post_sd) else pnorm((rope - post_mu) / post_sd) - pnorm((-rope - post_mu) / post_sd), page$pInside)
+cat("The full Bayesian panel had not been run on these studies, so this script does not cover it.\n")
 cat("R:", R.version.string, if (tau_method == "PM" && k >= 2) paste("| metafor", packageVersion("metafor")) else "", "\n")
 finish()
 
@@ -140,8 +144,9 @@ stopifnot(nrow(.res)>0, all(.res$ok))
 
 # Generated case: tail
 ## allmeta bayesian-ma -- R check of the numbers this page displayed
-## Generated 2026-11-29T14:22:47.269Z from the inputs the page analysed (k = 1).
-## Run: Rscript bayesian-ma-check.R   (needs metafor only for the Paule-Mandel tau^2)
+## Generated 2026-12-26T22:03:03.769Z from the inputs the page analysed (k = 1).
+## Run: Rscript bayesian-ma-check.R   (needs metafor only for the Paule-Mandel tau^2;
+##      bayesmeta, if installed, also repeats the full Bayesian panel)
 
 ## ---- comparison helpers -------------------------------------------------
 ## chk(): |R - page| <= min(tol * max(min(1, scale), |page|), 5e-4) with tol = 1e-6, so never looser than the
@@ -203,6 +208,7 @@ chk("95% CrI lower", post_mu - z * post_sd, page$lo, scale = S)
 chk("95% CrI upper", post_mu + z * post_sd, page$hi, scale = S)
 if (is.finite(threshold)) chk(sprintf("P(theta < %g)", threshold), pnorm((threshold - post_mu) / post_sd), page$pLess)
 if (is.finite(rope) && rope >= 0) chk(sprintf("P(|theta| < %g)", rope), if ((-rope - post_mu) > 0) pnorm((post_mu + rope) / post_sd) - pnorm((post_mu - rope) / post_sd) else pnorm((rope - post_mu) / post_sd) - pnorm((-rope - post_mu) / post_sd), page$pInside)
+cat("The full Bayesian panel had not been run on these studies, so this script does not cover it.\n")
 cat("R:", R.version.string, if (tau_method == "PM" && k >= 2) paste("| metafor", packageVersion("metafor")) else "", "\n")
 finish()
 
@@ -212,8 +218,9 @@ stopifnot(page$pInside > 0, abs(page$pInside / (pnorm((post_mu+rope)/post_sd)-pn
 
 # Generated case: zero
 ## allmeta bayesian-ma -- R check of the numbers this page displayed
-## Generated 2026-11-29T14:22:47.277Z from the inputs the page analysed (k = 1).
-## Run: Rscript bayesian-ma-check.R   (needs metafor only for the Paule-Mandel tau^2)
+## Generated 2026-12-26T22:03:03.773Z from the inputs the page analysed (k = 1).
+## Run: Rscript bayesian-ma-check.R   (needs metafor only for the Paule-Mandel tau^2;
+##      bayesmeta, if installed, also repeats the full Bayesian panel)
 
 ## ---- comparison helpers -------------------------------------------------
 ## chk(): |R - page| <= min(tol * max(min(1, scale), |page|), 5e-4) with tol = 1e-6, so never looser than the
@@ -275,6 +282,7 @@ chk("95% CrI lower", post_mu - z * post_sd, page$lo, scale = S)
 chk("95% CrI upper", post_mu + z * post_sd, page$hi, scale = S)
 if (is.finite(threshold)) chk(sprintf("P(theta < %g)", threshold), pnorm((threshold - post_mu) / post_sd), page$pLess)
 if (is.finite(rope) && rope >= 0) chk(sprintf("P(|theta| < %g)", rope), if ((-rope - post_mu) > 0) pnorm((post_mu + rope) / post_sd) - pnorm((post_mu - rope) / post_sd) else pnorm((rope - post_mu) / post_sd) - pnorm((-rope - post_mu) / post_sd), page$pInside)
+cat("The full Bayesian panel had not been run on these studies, so this script does not cover it.\n")
 cat("R:", R.version.string, if (tau_method == "PM" && k >= 2) paste("| metafor", packageVersion("metafor")) else "", "\n")
 finish()
 
