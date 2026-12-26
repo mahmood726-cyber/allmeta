@@ -1209,6 +1209,13 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         if (!studies.length) { Toast.show("No shared studies yet. Paste or save from another tool first.", "warn"); return; }
         const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
+        // The loaded rows replace the example: take the effect measure they were saved with (when
+        // they all name one), otherwise clear the example's "OR", and drop the example's title.
+        const tags = Array.from(new Set(studies.map(s => String(s.measure || "").toUpperCase()).filter(Boolean)));
+        const known = tags.length === 1 && KNOWN_MEASURES[tags[0]] ? tags[0] : "";
+        setAutoMeasure(known);
+        const ti = document.getElementById("f-title");
+        if ((ti.value || "").trim() === EXAMPLE_TITLE) ti.value = "Studies from the shared bus" + (known ? " (" + (RATIO_MEASURES[known] ? "log " : "") + known + ")" : "");
         render();
       } catch (e) { Toast.show("Could not load shared studies: " + e.message, "warn"); }
     }
@@ -1568,6 +1575,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       AlmWebR.attachLiveButton({
         btn: "#btn-verify-live",
         method: "PM", test: "adhoc",
+        // The studies on screen, as for "Verify in R": never the saved shared bus.
+        getStudies: function () { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; },
         getJsResult: function () {
           var s = (typeof window._almForestState === "function") ? window._almForestState() : null;
           return s && s.pool ? {

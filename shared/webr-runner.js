@@ -312,6 +312,7 @@
    *   AlmWebR.attachLiveButton({
    *     btn: "#btn-verify-live",
    *     getJsResult: () => ({ mu, se, ci_lb, ci_ub, tau2, I2, k }),
+   *     getStudies: () => [{ label, est, se }],   // optional: the studies on screen (else the shared bus)
    *     method: "PM", test: "knha",
    *   });
    */
@@ -322,8 +323,15 @@
     el.addEventListener("click", function () {
       showModal();
       var status = function (s) { _setStatus(s); };
-      runMetaforFromBus({ method: opts.method || "REML", test: opts.test || "z", onStatus: status })
-        .then(function (res) {
+      // The studies the page analysed, when it names them (opts.getStudies); only an app that does not
+      // falls back to the shared bus, which can be empty or hold an earlier session's studies.
+      var onScreen = null;
+      try { onScreen = typeof opts.getStudies === "function" ? opts.getStudies() : null; } catch (_) { onScreen = null; }
+      var run = onScreen
+        ? (onScreen.length ? runMetafor({ method: opts.method || "REML", test: opts.test || "z", onStatus: status, studies: onScreen })
+                           : Promise.resolve({ ok: false, error: "No studies on this page to verify: add at least two studies first." }))
+        : runMetaforFromBus({ method: opts.method || "REML", test: opts.test || "z", onStatus: status });
+      run.then(function (res) {
           var jsRes = typeof opts.getJsResult === "function" ? opts.getJsResult() : null;
           if (!res.ok) {
             _setStatus("Error.");
@@ -361,7 +369,7 @@
           rows += "</table>";
           // Offer the clean reproducible script as a downloadable .R artifact.
           try {
-            var st = (global.MaStudies && global.MaStudies.read) ? global.MaStudies.read() : [];
+            var st = onScreen || ((global.MaStudies && global.MaStudies.read) ? global.MaStudies.read() : []);
             if (st.length) {
               var repro = buildReproScript(st, opts.method || "REML", opts.test || "z");
               rows += "<p style=\"margin-top:0.7rem\"><a download=\"meta-analysis.R\" href=\"data:text/x-r;charset=utf-8," +
