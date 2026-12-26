@@ -154,14 +154,32 @@
 
   // ----- Scale helpers ----------------------------------------------------
 
+  /** Two-sided normal quantile of a confidence level in per cent (90 -> 1.6449); null outside (0, 99.9999]. */
+  function zForLevel(level) {
+    if (level === 95) return Z975;
+    if (!isFiniteNumber(level) || !(level > 0 && level <= 99.9999)) return null;
+    // Newton steps on Phi(z) - 1/2 = phi(z) (z + z^3/3 + z^5/15 + ...) = level/200.
+    var z = 1.5, i, j;
+    for (i = 0; i < 60; i++) {
+      var phi = Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI), term = z, sum = z;
+      for (j = 3; term > 1e-17 * sum; j += 2) { term *= z * z / j; sum += term; }
+      var step = (phi * sum - level / 200) / phi;
+      z -= Math.max(-0.5, Math.min(0.5, step));
+      if (Math.abs(step) < 1e-14) break;
+    }
+    return z;
+  }
+
   /**
-   * Build {est, se} from a point estimate + 95 % CI.
+   * Build {est, se} from a point estimate + CI (95 % unless `level`, in per cent, says otherwise).
    *   scale = "ratio"  → est = ln(point), se = (ln(hi) - ln(lo)) / (2 * Z975)
    *   scale = "linear" → est = point,     se = (hi - lo) / (2 * Z975)
    * Returns null if any input is non-finite, if hi ≤ lo, if the point lies outside [lo, hi] (limits that cannot
    * belong to that estimate), or for "ratio" if point ≤ 0.
    */
-  function fromCI(point, lo, hi, scale) {
+  function fromCI(point, lo, hi, scale, level) {
+    var z = zForLevel(level == null ? 95 : level);
+    if (z === null) return null;
     if (!isFiniteNumber(point) || !isFiniteNumber(lo) || !isFiniteNumber(hi)) return null;
     if (hi <= lo) return null;
     if (point < lo || point > hi) return null;
@@ -169,12 +187,12 @@
       if (point <= 0 || lo <= 0 || hi <= 0) return null;
       return {
         est: Math.log(point),
-        se: (Math.log(hi) - Math.log(lo)) / (2 * Z975),
+        se: (Math.log(hi) - Math.log(lo)) / (2 * z),
       };
     }
     return {
       est: point,
-      se: (hi - lo) / (2 * Z975),
+      se: (hi - lo) / (2 * z),
     };
   }
 
@@ -713,6 +731,7 @@
     buildEnvelope: buildEnvelope,
     dropPoisoned: dropPoisoned,
     fromCI: fromCI,
+    zForLevel: zForLevel,
     toRatio: toRatio,
     measureConsistency: measureConsistency,
     parseCSV: parseCSV,

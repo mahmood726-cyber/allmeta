@@ -423,7 +423,8 @@
         return;
       }
       const rows = ext.map((e, i) => {
-        const ci = e.ci ? `[${e.ci.lower ?? "?"}, ${e.ci.upper ?? "?"}]` : "—";
+        const lv = Number(e.ci_level) > 0 && Math.abs(e.ci_level - 0.95) > 1e-9 ? ` (${+(100 * e.ci_level).toFixed(3)}% CI)` : "";
+        const ci = e.ci ? `[${e.ci.lower ?? "?"}, ${e.ci.upper ?? "?"}]${lv}` : "—";
         // Slice first, then escape — slicing an escape-encoded string can truncate mid-entity
         // (`&amp;` -> `&am`) which renders as literal text. Raw text has no such hazard.
         const src = e.source_text ? `<div class="src-text">${esc(String(e.source_text).slice(0, 240))}</div>` : "";
@@ -642,6 +643,13 @@
     const RATIO_TYPES = new Set(["HR", "OR", "RR", "IRR"]);
     const LINEAR_TYPES = new Set(["MD", "SMD", "RD"]);
 
+    // Two-sided normal quantile for the level the interval was reported at (ci_level 0.90 -> 1.6449); 95% when absent.
+    function ciZ(e) {
+      const lv = Number(e.ci_level);
+      if (!(lv > 0) || Math.abs(lv - 0.95) < 1e-9) return Z975;
+      const z = window.MaStudies ? MaStudies.zForLevel(100 * lv) : null;
+      return z == null ? NaN : z; // no SE rather than a wrong one
+    }
     function toBusRow(e, i) {
       const type = (e.effect_type || "").toUpperCase();
       const isRatio = RATIO_TYPES.has(type);
@@ -654,7 +662,7 @@
         if (e.standard_error != null && Number.isFinite(e.standard_error)) {
           se = e.standard_error;
         } else if (e.ci && e.ci.lower > 0 && e.ci.upper > 0) {
-          se = (Math.log(e.ci.upper) - Math.log(e.ci.lower)) / (2 * Z975);
+          se = (Math.log(e.ci.upper) - Math.log(e.ci.lower)) / (2 * ciZ(e));
         } else {
           se = NaN;
         }
@@ -663,7 +671,7 @@
         if (e.standard_error != null && Number.isFinite(e.standard_error)) {
           se = e.standard_error;
         } else if (e.ci && Number.isFinite(e.ci.lower) && Number.isFinite(e.ci.upper)) {
-          se = (e.ci.upper - e.ci.lower) / (2 * Z975);
+          se = (e.ci.upper - e.ci.lower) / (2 * ciZ(e));
         } else {
           se = NaN;
         }
@@ -766,13 +774,13 @@
       navigator.clipboard.writeText(lines).then(() => Toast.show(`${rows.length} rows pushed to ma-studies-v1 bus and copied to clipboard.`));
     });
     document.getElementById("btn-export-csv").addEventListener("click", () => {
-      const head = "type,estimate,ci_lower,ci_upper,p_value,standard_error,confidence,source_text\n";
+      const head = "type,estimate,ci_lower,ci_upper,p_value,standard_error,confidence,source_text,ci_level\n";
       const q = s => { if (s == null) return ""; let x = String(s); if (/^[=+@\t\r]/.test(x)) x = "'" + x; return /[,"\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
       const body = (window.LAST_EXTRACTIONS || []).map(e => [
         e.effect_type, e.point_estimate,
         e.ci?.lower, e.ci?.upper,
         e.p_value, e.standard_error, e.confidence,
-        e.source_text
+        e.source_text, e.ci_level
       ].map(q).join(",")).join("\n");
       const blob = new Blob([head + body], { type: "text/csv;charset=utf-8" });
       const url = URL.createObjectURL(blob);
