@@ -93,7 +93,8 @@ if cn:
     c = cn['components']
     cards.append(('Component NMA (receptor decomposition)',
         f"GLP-1 {c['GLP1']['est_pp']:+.1f}, GIP {c['GIP']['est_pp']:+.1f}, glucagon {c['GCG']['est_pp']:+.1f} pp; "
-        f"triple agonism sub-additive (pred {cn['triple_additive_pred_pp']} vs obs {cn['triple_observed_pp']}). "
+        f"triple agonism: additive prediction {cn['triple_additive_pred_pp']} vs observed {cn['triple_observed_pp']}, a gap within "
+        f"the uncertainty; the additive model fits poorly (Q {cn['Q']}, df {cn['df']}). "
         f"Validated vs netmeta::discomb."))
 if su:
     cards.append(('Surrogate validation (weight &rarr; CV)',
@@ -105,22 +106,26 @@ if br:
         f"~{br['tradeoff_nausea_per_pp_weight']} pp nausea per extra pp weight loss."))
 if pb:
     cards.append(('Registry-aware publication bias',
-        f"Egger flags asymmetry but the OBSERVED ghost is {pb['measured_reporting_bias_shift_pp']} pp from the mean "
-        f"&rarr; asymmetry is heterogeneity, not suppression; a trim-and-fill correction would be SPURIOUS."))
+        f"Egger {'flags' if pb['egger_detects_asymmetry'] else 'finds no'} funnel asymmetry in the published trials "
+        f"(p = {pb['egger_p']:.2f}, k={pb['k_published']}, low power). Adding the OBSERVED unpublished trial moves the "
+        f"pooled mean by {pb['measured_reporting_bias_shift_pp']} pp."))
 if ts:
     cards.append(('Trial Sequential Analysis + live pipeline',
-        f"Semaglutide MACE conclusive (cum HR {ts['cumulative_HR']}, z {ts['cumulative_z']}, crosses OBF) yet "
+        f"Semaglutide MACE conclusive (k={ts['k']}, cum HR {ts['cumulative_HR']}, z {ts['cumulative_z']}, crosses OBF) yet "
         f"{ts['ongoing_trials']} trials still enrolling ~{ts['ongoing_enrollment']:,} patients &rarr; research-prioritisation signal."))
+# the CV input of an agent with no MACE HR is another outcome: say so wherever it is used
+cv_warn = ''.join(f" Caution: the CV input for {esc(a)} is a heart-failure composite HR ({v['hr']}), not MACE, so CV is "
+                  f"not compared like with like." for a, v in (mc or {}).get('cv_input', {}).items() if not v['is_mace'])
 if mc:
     best = max(mc['p_best'], key=mc['p_best'].get)
     cards.append(('HTA network MCDA',
-        f"Fusing transported efficacy + CV + safety: {esc(best)} value {mc['value_median'][best]} P(best) {mc['p_best'][best]}."))
+        f"Fusing transported efficacy + CV + safety: {esc(best)} value {mc['value_median'][best]}, P(best) {mc['p_best'][best]:.2f}.{cv_warn}"))
 if ev:
     w = ev.get('wtp', {}).get('30000', {})
     topp = w['parameters'][0] if w.get('parameters') else None
     cards.append(('HTA value of information (EVPPI)',
         f"At £30k/QALY, EVPPI highest for <b>{esc(topp['parameter']) if topp else '?'}</b> "
-        f"({topp['percentOfEVPI'] if topp else '?'}% of EVPI) &rarr; CV evidence is the decision driver (validated engine)."))
+        f"({topp['percentOfEVPI'] if topp else '?'}% of EVPI) with placeholder costs.{cv_warn}"))
 if cards:
     cc = ''.join(f"<div class='card'><h3>{t}</h3><p>{b}</p></div>" for t, b in cards)
     S.append(f"""<h2>5. Wide-gap methods (things ordinary MA cannot do)</h2><div class="cards">{cc}</div>""")
@@ -151,7 +156,7 @@ if conc:
 <td>Conditional (weak), favour tirzepatide</td><td><b>{'MATCH' if rec['concordant'] else 'MISMATCH'}</b></td></tr>
 <tr><td>Ranking (Shi 2024 Lancet / Xie 2024)</td><td>GLP-1 top; tirzepatide &gt; semaglutide</td>
 <td>tirzepatide &gt; semaglutide</td><td><b>{'MATCH' if rk['concordant'] else 'MISMATCH'}</b></td></tr>
-<tr><td>Certainty</td><td>moderate-high (vs placebo)</td><td>Low (head-to-head difference)</td>
+<tr><td>Certainty</td><td>moderate-high (vs placebo)</td><td>Low (indirect difference)</td>
 <td>concordant in logic (different estimand)</td></tr></tbody></table>
 <p class="small">DOIs: 10.1136/bmj-2024-082071, 10.1016/S0140-6736(24)00351-9, 10.1111/dom.15138 (PubMed).
 The automated pipeline reproduces the human guideline conclusion on the decision that matters.</p>""")

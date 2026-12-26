@@ -18,16 +18,32 @@ nz = {n['node']: n for n in br['agents']}
 naus_t = next(a['nausea'] for a in br['agents'] if a['node'] == 'tirzepatide')
 naus_s = next(a['nausea'] for a in br['agents'] if a['node'] == 'semaglutide-sc-weekly')
 
+def _direct_text():
+    """One sentence per trial that compares the two drugs directly; empty if the extracted data hold none."""
+    return ' '.join(f"{x['nct']} compares them directly (tirzepatide {x['tirz_mg']:g} mg vs semaglutide {x['sema_mg']:g} mg, "
+                    f"{x['timepoint']}, n={x['n']}): {x['diff_pp']:.1f} pp more loss with tirzepatide "
+                    f"(95% CI {x['ci95'][0]:.1f} to {x['ci95'][1]:.1f})." for x in gi['direct_trials'])
+direct = _direct_text()
+DIRECT_NOTE = (direct + ' It is in the extracted data but NOT in this estimate, the certainty rating or the '
+               'recommendation; the panel should weigh it.') if direct else 'No head-to-head trial in the extracted data.'
+sema_cv, tirz_cv = surv['semaglutide'], surv['tirzepatide']
+def _cv(name, r):
+    if r['is_mace']:
+        return f"{name} HR {r['pooled_hr']:.2f} ({r['ci'][0]:.2f} to {r['ci'][1]:.2f}), k={r['k']}"
+    return f"{name}: no MACE HR posted"
+
 # --- Summary of Findings rows (GRADEpro standard) ---
 SOF = [
-    {'outcome': 'Body-weight % change (>=36 wk) - CRITICAL', 'np': '~17,401 (19 RCTs, indirect)',
+    {'outcome': 'Body-weight % change (>=36 wk) - CRITICAL', 'np': f"{gi['n_participants']:,} ({gi['k_studies']} RCTs, indirect)",
      'cert': cert, 'rel': 'MD (continuous)',
-     'comp': 'Mean -14.6 pp with semaglutide', 'inter': 'MD 2.9 pp greater loss (95% CrI -0.2 to 6.0)',
-     'comments': 'Indirect (no head-to-head); imprecision binding; CrI conservative.'},
+     'comp': f"Mean -{gi['sema']['eff_target']:.1f} pp with semaglutide",
+     'inter': f"MD {gi['estimate_pp']:.1f} pp greater loss (95% CrI {gi['ci95']['lower']:.1f} to {gi['ci95']['upper']:.1f})",
+     'comments': 'Indirect estimate (each drug vs placebo); imprecision binding. ' + DIRECT_NOTE},
     {'outcome': 'Major adverse CV events (MACE) - CRITICAL', 'np': 'no head-to-head',
-     'cert': 'Not estimable (contrast)', 'rel': 'vs placebo: sema HR 0.81, tirz 0.62',
-     'comp': 'Both reduce MACE vs placebo', 'inter': 'Between-drug difference NOT estimable',
-     'comments': 'No head-to-head CV trial; weight loss is NOT a validated CV surrogate -> no inference permitted.'},
+     'cert': 'Not estimable (contrast)', 'rel': 'vs placebo: ' + '; '.join([_cv('sema', sema_cv), _cv('tirz', tirz_cv)]),
+     'comp': 'Semaglutide reduces MACE vs placebo', 'inter': 'Between-drug difference NOT estimable',
+     'comments': ('' if tirz_cv['is_mace'] else f"The only tirzepatide composite HR in the data, {tirz_cv['pooled_hr']:.2f}, is a heart-failure outcome ({tirz_cv['trials'][0]}), not MACE. ")
+     + 'No head-to-head CV trial; weight loss is NOT a validated CV surrogate -> no inference permitted.'},
     {'outcome': 'Nausea - IMPORTANT (harm)', 'np': 'registry AE tables',
      'cert': cert, 'rel': 'RD',
      'comp': f'{naus_s:.0f}% with semaglutide', 'inter': f'{naus_t:.0f}% with tirzepatide (+{naus_t-naus_s:.0f} pp)',
@@ -37,6 +53,8 @@ SOF = [
 # --- Evidence-to-Decision rows ---
 ETD = [(e['criterion'], e['judgement'], e['source']) for e in gr['etd']]
 
+GAP = ('the estimate above is indirect and has not been checked against, or combined with, the direct evidence. ' + direct
+       if direct else 'the comparison is indirect with no incoherence check; a head-to-head trial is the highest-value study.')
 # ---------- Markdown ----------
 md = [f"# Summary of Findings - {gr['comparison']}", '',
       '**DRAFT decision-support — a guideline panel confirms all ratings; every cell re-runs from a cited data file.**', '',
@@ -53,8 +71,7 @@ for k, v, s in ETD:
     md.append(f"| {k} | {v} | {s} |")
 md += ['', f"### Draft recommendation (panel decides)", '', f"> {gr['draft_recommendation']}.", '',
        '**Guardrails:** ' + '; '.join(gr['guardrails']) + '.', '',
-       '**Key evidence gap (CINeMA):** the comparison is indirect with no incoherence check -> a head-to-head '
-       'trial (e.g. SURMOUNT-5) is the single highest-value study.']
+       '**Key evidence gap (CINeMA):** ' + GAP]
 open(f'{ROOT}/grade_sof.md', 'w', encoding='utf-8').write('\n'.join(md))
 
 # ---------- self-contained HTML ----------
@@ -79,7 +96,7 @@ th{{background:#f0f4f8}} .rec{{background:#eef7ee;border:1px solid #9c9;padding:
 <h2>Evidence-to-Decision framework (DRAFT)</h2>
 <table><thead><tr><th>Criterion</th><th>Judgement</th><th>Source</th></tr></thead><tbody>{rows_etd}</tbody></table>
 <p class="rec"><b>Draft recommendation (panel decides):</b> {html.escape(gr['draft_recommendation'])}.<br>
-<b>Key evidence gap (CINeMA):</b> indirect comparison, no incoherence check &rarr; a head-to-head trial (e.g. SURMOUNT-5) is the highest-value study.</p>
+<b>Key evidence gap (CINeMA):</b> {html.escape(GAP)}</p>
 <p style="font-size:12px;color:#666"><b>Guardrails:</b> {html.escape('; '.join(gr['guardrails']))}.</p>
 </body></html>"""
 open(f'{ROOT}/grade_export.html', 'w', encoding='utf-8').write(htmlpage)
@@ -89,7 +106,7 @@ json.dump({'comparison': gr['comparison'], 'grade_certainty': cert, 'cinema_conf
            'strength': gr['strength'], 'summary_of_findings': SOF,
            'evidence_to_decision': [{'criterion': k, 'judgement': v, 'source': s} for k, v, s in ETD],
            'draft_recommendation': gr['draft_recommendation'], 'guardrails': gr['guardrails'],
-           'key_evidence_gap': 'indirect comparison; no incoherence check; head-to-head trial (SURMOUNT-5) is highest-value',
+           'key_evidence_gap': GAP,
            'export_note': 'GRADEpro/iEtD-style; DRAFT decision-support; panel confirms; every cell traceable'},
           open(f'{ROOT}/grade_export.json', 'w'), indent=1)
 

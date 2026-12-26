@@ -30,7 +30,7 @@
   "Publication / reporting bias": {
    "rating": "Not serious (directly measured)",
    "source": "registry_pubbias.json / GHOST_TRIALS.md",
-   "note": "MEASURED not inferred: 6 posted-but-unpublished ghosts identified (AACTxPubMed); the observed pull is negligible (-0.12 pp) and Egger asymmetry was shown to be heterogeneity, not suppression."
+   "note": "MEASURED not inferred: 6 posted-but-unpublished ghosts identified (AACTxPubMed); the observed pull is negligible (-0.12 pp); Egger finds no funnel asymmetry (p=0.768, low power)."
   }
  },
  "certainty": "Low",

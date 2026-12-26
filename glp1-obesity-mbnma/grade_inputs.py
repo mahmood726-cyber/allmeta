@@ -43,6 +43,21 @@ def i2(agent, dose=None):
 i2_sema, k_sema = i2('semaglutide-sc-weekly', 2.4)
 i2_tirz, k_tirz = i2('tirzepatide')
 
+# trials and participants behind the indirect estimate: every arm of the placebo-controlled trials of the two nodes
+arms = pd.read_csv(f'{ROOT}/arms_full.csv')
+two = set(d[d.agent.isin(['tirzepatide', 'semaglutide-sc-weekly'])].nct)
+n_part = int(arms[arms.nct.isin(two)].n.sum())
+# trials in the extracted data that hold BOTH drugs: direct evidence, which the placebo-anchored network leaves out
+direct = []
+for nct, g in arms.groupby('nct'):
+    t, s = g[g.agent == 'tirzepatide'], g[(g.agent == 'semaglutide') & (g.schedule == 'weekly')]
+    if len(t) == 1 and len(s) == 1:
+        t, s = t.iloc[0], s.iloc[0]
+        dd = float(s.mean_pct - t.mean_pct); sd = float(np.sqrt(s.var_of_mean + t.var_of_mean))
+        direct.append({'nct': nct, 'tirz_mg': float(t.dose_mg), 'sema_mg': float(s.dose_mg), 'timepoint': t.timepoint,
+                       'n': int(t.n + s.n), 'diff_pp': round(dd, 2), 'se': round(sd, 3),
+                       'ci95': [round(dd - 1.96 * sd, 2), round(dd + 1.96 * sd, 2)]})
+
 out = {
     'comparison': 'tirzepatide vs subcutaneous semaglutide (weight loss, obesity)',
     'estimate_pp': round(diff, 2), 'ci95': {'lower': ci[0], 'upper': ci[1]}, 'se': round(se_diff, 3),
@@ -52,7 +67,8 @@ out = {
     'sema': {'eff_target': S['eff_target'], 'cri': S['target_cri'], 'k': int(S['k'])},
     'i2_sema_pct': round(i2_sema, 1) if i2_sema is not None else None,
     'i2_tirz_pct': round(i2_tirz, 1) if i2_tirz is not None else None,
-    'k_studies': int(T['k'] + S['k']), 'network': 'star (placebo-anchored) -> incoherence NOT assessable',
+    'k_studies': int(T['k'] + S['k']), 'n_participants': n_part, 'direct_trials': direct,
+    'network': 'star (placebo-anchored) as fitted; direct_trials are not in it',
 }
 json.dump(out, open(f'{ROOT}/grade_inputs.json', 'w'), indent=1)
 print(json.dumps(out, indent=1))

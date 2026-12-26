@@ -30,5 +30,21 @@
  "i2_sema_pct": 93.9,
  "i2_tirz_pct": 93.9,
  "k_studies": 19,
- "network": "star (placebo-anchored) -> incoherence NOT assessable"
+ "n_participants": 10703,
+ "direct_trials": [
+  {
+   "nct": "NCT05822830",
+   "tirz_mg": 15.0,
+   "sema_mg": 2.4,
+   "timepoint": "Baseline, Week 72",
+   "n": 636,
+   "diff_pp": 6.5,
+   "se": 0.834,
+   "ci95": [
+    4.86,
+    8.14
+   ]
+  }
+ ],
+ "network": "star (placebo-anchored) as fitted; direct_trials are not in it"
 }

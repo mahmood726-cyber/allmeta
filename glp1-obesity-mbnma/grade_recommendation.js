@@ -21,7 +21,7 @@ const sur = JSON.parse(fs.readFileSync(ROOT + '/extend_surrogate.json'));
 const MID = 2.0; // panel-configurable minimal important DIFFERENCE (pp) for an incremental weight-loss contrast
 const results = {
   estimate: g.estimate_pp, ci95: g.ci95, se: g.se, I2: g.i2_sema_pct,
-  nStudies: g.k_studies, k: g.k_studies, nParticipants: 17401,
+  nStudies: g.k_studies, k: g.k_studies, nParticipants: g.n_participants,
   predictionInterval: null,
 };
 const engine = new GRADEAutomationEngine({ clinicalThreshold: MID, i2Cutoff: 50, robCutoff: 0.5 });
@@ -55,7 +55,7 @@ const domains = {
   'Publication / reporting bias': {
     rating: 'Not serious (directly measured)', source: 'registry_pubbias.json / GHOST_TRIALS.md',
     note: `MEASURED not inferred: 6 posted-but-unpublished ghosts identified (AACTxPubMed); the observed pull is `
-        + `negligible (${pb.measured_reporting_bias_shift_pp} pp) and Egger asymmetry was shown to be heterogeneity, not suppression.` },
+        + `negligible (${pb.measured_reporting_bias_shift_pp} pp); Egger ${pb.egger_detects_asymmetry ? 'flags' : 'finds no'} funnel asymmetry (p=${pb.egger_p}, low power).` },
 };
 
 // ---- recompute certainty from our augmented ratings (High minus serious downgrades; RoB pending) ----
@@ -68,7 +68,7 @@ const certainty = levels[certaintyIdx];
 console.log('=== GRADE evidence profile (DRAFT — panel to confirm) ===');
 console.log('Recommendation question: ' + g.comparison);
 console.log(`Effect: tirzepatide ${g.tirz.eff_target} vs semaglutide ${g.sema.eff_target} pp; difference `
-  + `${g.estimate_pp} pp (95% CrI ${g.ci95.lower} to ${g.ci95.upper}); k=${g.k_studies} trials, N~17,401.\n`);
+  + `${g.estimate_pp} pp (95% CrI ${g.ci95.lower} to ${g.ci95.upper}); k=${g.k_studies} trials, N=${g.n_participants}.\n`);
 for (const [d, v] of Object.entries(domains)) {
   console.log(`  ${d.padEnd(28)} ${String(v.rating).padEnd(26)} [src: ${v.source}]`);
   console.log(`      ${v.note}`);

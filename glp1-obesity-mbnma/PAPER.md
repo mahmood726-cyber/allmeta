@@ -133,8 +133,8 @@ is their integration and the framework, not a new estimator.
   as strong+imbalanced as diabetes; the top ranks (gaps 2.7-4.3 pp) are robust, the smallest gap (0.5 pp,
   orforglipron vs oral-sema) is not. Diabetes + BMI (the measured modifiers) cover the material axes.
 - **Time-to-event arm (registry-ipd).** registry-ipd's `harvest_trial()` pulled the incretin CVOT HRs from
-  AACT; pooled survival NMA: semaglutide HR 0.81 (k=5), tirzepatide 0.62 — the top weight-loss agents also
-  carry CV benefit (joint view). registry-ipd's pseudo-IPD *reconstruction* requires posted KM curves, which
+  AACT; pooled survival NMA: semaglutide MACE HR 0.82 (k=4). Tirzepatide posts no MACE HR in this set:
+  its 0.62 (NCT04847557) is a heart-failure composite and is not pooled or compared with MACE. registry-ipd's pseudo-IPD *reconstruction* requires posted KM curves, which
   these trials don't post in AACT (km_points=[0,0]) — wired and waiting, blocked by the registry posting gap.
 
 ## 4c. HTA decision layer — the integrator (network MCDA + value of information)
@@ -142,7 +142,8 @@ The five analyses (efficacy MBNMA, survival HR, benefit–risk, transportability
 to one coverage decision; HTA is where they unify. Reusing the portfolio's validated 41-engine `allmeta/HTA`
 platform (benchmarked vs TreeAge) and the `hta-transportability` engine, we drive our **transported**
 posteriors into a **Network MCDA** (`hta_mcda.py`, ISPOR good-practice): fusing transported weight loss + CV
-HR + nausea, tirzepatide leads (value 0.764, P(best) 0.92) over semaglutide (0.582); agents without a posted
+HR + nausea, tirzepatide leads (value 0.764, P(best) 0.93) over semaglutide (0.573) — with a heart-failure HR standing in for
+tirzepatide's missing MACE HR, so CV is not compared like with like; agents without a posted
 CV outcome (retatrutide/mazdutide) score lower on a reduced criterion set — an honest registry data gap, not
 a clinical verdict. A **value-of-information** proxy (EVPPI direction) shows the decision hinges on the
 **cardiovascular** evidence (resolving CV uncertainty moves P(best) 0.92→1.00; efficacy/safety Δ=0), i.e.
@@ -157,12 +158,12 @@ the decision driver. A *reportable* ICER/CEAC still needs real drug price + heal
 ## 4d. From synthesis to a transparent guideline scaffold (wide-gap methods, certainty, validation)
 Five capabilities that the registry's structured fields enable but published effect sizes cannot support
 were added and each honestly bounded: **component NMA** (validated to 1e-9 vs `netmeta::discomb`; receptor
-decomposition GLP-1 +13.1 / GIP +4.8 / glucagon +5.6 pp, triple agonism sub-additive); **trial-level
+decomposition GLP-1 +13.1 / GIP +4.8 / glucagon +5.6 pp; triple agonism 21.4 observed vs 23.5 additive, within the uncertainty); **trial-level
 surrogacy** (weight loss is *not* a validated CV surrogate — I²_HR=0% across the class — while the same
 method returns the expected validated direction for LDL→MACE on a PCSK9-inhibitor repoint, i.e. it
 discriminates); **joint benefit–risk** (weight–nausea frontier, orforglipron dominated); **registry-aware
-publication bias** (the 6 observed ghosts show an Egger asymmetry that is heterogeneity, not suppression —
-a trim-and-fill "correction" would be spurious); and **trial-sequential analysis** (semaglutide MACE crosses
+publication bias** (for semaglutide 2.4 mg the one observed ghost trial moves the pooled mean by −0.12 pp and
+Egger's test finds no funnel asymmetry, p=0.77, k=13); and **trial-sequential analysis** (semaglutide MACE crosses
 the O'Brien–Fleming boundary while 386 trials still enrol ~172k patients). These feed a transparent
 **GRADE + CINeMA** scaffold: the tirzepatide-vs-semaglutide contrast — verified against the exact
 joint-posterior (+2.9 pp, 95% CrI −0.14 to 5.98; posterior correlation +0.08, so the conservative CrI was
