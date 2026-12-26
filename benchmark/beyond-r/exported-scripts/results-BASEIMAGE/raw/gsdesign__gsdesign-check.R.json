@@ -1,0 +1,206 @@
+{
+ "app": "gsdesign",
+ "file": "gsdesign-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "70eeb814e6dbecd3d310af9b4e68864dd4c26fa057313b98b48275f74035fbd8",
+ "seconds": 1.5,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "inflation",
+   "page": 1.01827958452,
+   "r": 1.01827958452,
+   "diff": 2.22e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "en_H0_pct",
+   "page": 101.543298024,
+   "r": 101.543298024,
+   "diff": 2.84e-14,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "en_H1_pct",
+   "page": 77.7298280014,
+   "r": 77.7298280014,
+   "diff": 6.68e-13,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "power",
+   "page": 0.899999958726,
+   "r": 0.899999958726,
+   "diff": 2.22e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "info_frac_1",
+   "page": 0.25,
+   "r": 0.25,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "z_eff_1",
+   "page": 4.33263364605,
+   "r": 4.33263364605,
+   "diff": 2.05e-12,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "nominal_p_1",
+   "page": 0.00000736680843587,
+   "r": 0.00000736680843594,
+   "diff": 6.85e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "cum_alpha_1",
+   "page": 0.00000736680843587,
+   "r": 0.00000736680843594,
+   "diff": 6.85e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "p_eff_H1_1",
+   "page": 0.00349700258603,
+   "r": 0.00349700258605,
+   "diff": 2.15e-14,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "info_frac_2",
+   "page": 0.5,
+   "r": 0.5,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "z_eff_2",
+   "page": 2.96313084198,
+   "r": 2.96313084198,
+   "diff": 1.2e-14,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "nominal_p_2",
+   "page": 0.00152263546846,
+   "r": 0.00152263546846,
+   "diff": 5.88e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "cum_alpha_2",
+   "page": 0.00152532275799,
+   "r": 0.00152532275799,
+   "diff": 8.91e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "p_eff_H1_2",
+   "page": 0.254367340761,
+   "r": 0.254367340761,
+   "diff": 1.7e-14,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "info_frac_3",
+   "page": 0.75,
+   "r": 0.75,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "z_eff_3",
+   "page": 2.35904439186,
+   "r": 2.35904439186,
+   "diff": 1.33e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "nominal_p_3",
+   "page": 0.0091610319301,
+   "r": 0.0091610319301,
+   "diff": 3.12e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "cum_alpha_3",
+   "page": 0.00964932495351,
+   "r": 0.00964932495351,
+   "diff": 8.15e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "p_eff_H1_3",
+   "page": 0.427395683356,
+   "r": 0.427395683356,
+   "diff": 4.05e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "info_frac_4",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "z_eff_4",
+   "page": 2.01409035729,
+   "r": 2.01409035729,
+   "diff": 1.78e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "nominal_p_4",
+   "page": 0.0220000238666,
+   "r": 0.0220000238666,
+   "diff": 9.02e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "cum_alpha_4",
+   "page": 0.025,
+   "r": 0.025,
+   "diff": 1.32e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "p_eff_H1_4",
+   "page": 0.214739932024,
+   "r": 0.214739932024,
+   "diff": 1.39e-16,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt); gsDesign 4.0.0\r\nquantity                       page                    R     |diff|  \r\ninflation             1.01827958452        1.01827958452   2.22e-16  ok\r\nen_H0_pct             101.543298024        101.543298024   2.84e-14  ok\r\nen_H1_pct             77.7298280014        77.7298280014   6.68e-13  ok\r\npower                0.899999958726       0.899999958726   2.22e-16  ok\r\ninfo_frac_1                    0.25                 0.25          0  ok\r\nz_eff_1               4.33263364605        4.33263364605   2.05e-12  ok\r\nnominal_p_1       7.36680843587e-06    7.36680843594e-06   6.85e-17  ok\r\ncum_alpha_1       7.36680843587e-06    7.36680843594e-06   6.85e-17  ok\r\np_eff_H1_1         0.00349700258603     0.00349700258605   2.15e-14  ok\r\ninfo_frac_2                     0.5                  0.5          0  ok\r\nz_eff_2               2.96313084198        2.96313084198    1.2e-14  ok\r\nnominal_p_2        0.00152263546846     0.00152263546846   5.88e-17  ok\r\ncum_alpha_2        0.00152532275799     0.00152532275799   8.91e-17  ok\r\np_eff_H1_2           0.254367340761       0.254367340761    1.7e-14  ok\r\ninfo_frac_3                    0.75                 0.75          0  ok\r\nz_eff_3               2.35904439186        2.35904439186   1.33e-15  ok\r\nnominal_p_3         0.0091610319301      0.0091610319301   3.12e-17  ok\r\ncum_alpha_3        0.00964932495351     0.00964932495351   8.15e-17  ok\r\np_eff_H1_3           0.427395683356       0.427395683356   4.05e-15  ok\r\ninfo_frac_4                       1                    1          0  ok\r\nz_eff_4               2.01409035729        2.01409035729   1.78e-15  ok\r\nnominal_p_4         0.0220000238666      0.0220000238666   9.02e-17  ok\r\ncum_alpha_4                   0.025                0.025   1.32e-16  ok\r\np_eff_H1_4           0.214739932024       0.214739932024   1.39e-16  ok\r\nMATCH 24/24\r\n",
+ "stderr": ""
+}
