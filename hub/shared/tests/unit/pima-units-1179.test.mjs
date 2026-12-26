@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const require = createRequire(import.meta.url);
 const P = require('../../../../shared/pima.js');
+const S = require('../../../../shared/proportion-beyond.js');
 // Synthetic eight-study example from the robust meta-analysis page.
 const y = [.10, .30, .50, -.20, .45, 1.90, .25, .35];
 const se = [.20, .15, .25, .30, .20, .20, .18, .22];
@@ -46,10 +47,10 @@ test('default small-scale PL limits stay distinct in the page and CSV export', (
   const scale = .0001;
   for (const [id, value] of Object.entries({
     'f-data': ['study,y,se', ...y.map((v, i) => `Synthetic ${i + 1},${v * scale},${se[i] * scale}`)].join('\n'),
-    'f-method': 'PL', 'f-level': '0.95', 'f-B': '25000', 'f-seed': '3141592', 'f-sampling': 'table'
+    'f-method': 'PL', 'f-level': '0.95', 'f-B': '25000', 'f-seed': '3141592', 'f-sampling': 'table', 'f-tail': 'above'
   })) el(id).value = value;
   const context = vm.createContext({ document: { getElementById: el, addEventListener() {} }, setTimeout: fn => fn(), console });
-  context.window = context; context.alm = { analysisLifecycle: fn => fn }; context.AlmPima = P;
+  context.window = context; context.alm = { analysisLifecycle: fn => fn }; context.AlmPima = P; context.AlmProportionBeyond = S;
   const url = new URL('../../../../prediction-interval-ma/index.html', import.meta.url);
   vm.runInContext(readFileSync(new URL('page-kit.js', url), 'utf8'), context);
   for (const match of readFileSync(url, 'utf8').matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {

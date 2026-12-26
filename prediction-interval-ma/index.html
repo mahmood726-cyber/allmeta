@@ -71,6 +71,7 @@
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/rate-glmm.js"></script>
   <script src="../shared/pima.js"></script>
+  <script src="../shared/proportion-beyond.js"></script>
   <script src="page-kit.js"></script>
 </head>
 <body>
@@ -119,6 +120,10 @@
         <div class="field check"><input type="checkbox" id="f-tight"><label for="f-tight">Iterate to convergence (not as pimeta)</label></div>
         <p class="hint" id="tight-help" style="margin:.1rem 0 .5rem">pimeta stops its REML, ML and profile iterations when the change is below 1e-5 and finds the PL and BC limits to about 1e-4 (this page solves PL and BC to 1e-10 in unit-free coordinates, so they agree with pimeta to about 1e-4). Ticking this uses damped likelihood iterations from two starting values and tighter numerical tolerances. Results may differ substantially from pimeta; leave it off to reproduce pimeta.</p>
         <div class="field check"><input type="checkbox" id="f-exp"><label for="f-exp">Effects are on a log scale: show exp()</label></div>
+        <div class="field"><label for="f-cut">Threshold for the share of true effects</label><input type="text" id="f-cut" value="" inputmode="text" aria-describedby="cut-help"></div>
+        <div class="field"><label for="f-tail">Count true effects</label>
+          <select id="f-tail"><option value="above" selected>above the threshold</option><option value="below">below the threshold</option></select></div>
+        <p class="hint" id="cut-help" style="margin:.1rem 0 .5rem">For example the smallest effect that matters to patients. Give it on the scale shown (a ratio such as 0.8 when exp() is ticked). Empty means no effect.</p>
       </div>
     </section>
 
@@ -128,6 +133,11 @@
         <p id="analysis-status" class="msg ok" role="status" hidden>Results are up to date with the inputs.</p>
         <p id="analysis-stale" class="msg warn" role="status" hidden>The inputs changed after these results were made. Press <strong>Run analysis</strong>.</p>
         <div id="result" aria-live="polite"><p class="hint">Enter studies and press <strong>Run analysis</strong>, or choose an example.</p></div>
+      </div>
+      <div class="panel">
+        <h2>Share of true effects beyond a threshold</h2>
+        <div id="share"><p class="hint">Shown after the analysis runs.</p></div>
+        <button type="button" id="btn-share-r" disabled>Download R script (share)</button>
       </div>
       <div class="panel">
         <h2>Forest plot</h2>
@@ -146,7 +156,7 @@
   <script>
   (function () {
     "use strict";
-    var K = window.AlmPageKit, P = window.AlmPima;
+    var K = window.AlmPageKit, P = window.AlmPima, S = window.AlmProportionBeyond;
     var $ = function (id) { return document.getElementById(id); };
     var EXAMPLES = {
       "log-odds-12": "study,y,se\nTrial 1,-0.8832,0.1998\nTrial 2,-0.1067,0.1358\nTrial 3,-0.144,0.3208\nTrial 4,-0.2144,0.1068\nTrial 5,-0.9827,0.2783\nTrial 6,-0.9254,0.2153\nTrial 7,-0.59,0.1015\nTrial 8,-0.5215,0.2678\nTrial 9,-0.2684,0.0939\nTrial 10,-0.3659,0.2404\nTrial 11,-0.2086,0.1058\nTrial 12,-0.5264,0.1136",
@@ -178,7 +188,10 @@
       var B = +$("f-B").value.replace(/\s|,/g, ""), seed = $("f-seed").value.trim() === "" ? null : +$("f-seed").value;
       if (!(Number.isInteger(B) && B >= 2 && B <= 1000000)) issues.push("Bootstrap samples: enter a whole number between 2 and 1,000,000.");
       if (seed != null && !(Number.isInteger(seed) && Math.abs(seed) <= 2147483647)) issues.push("Random seed: enter a whole number (as R's set.seed) or leave it empty.");
-      return { studies: studies, issues: issues, notes: notes,
+      var raw = $("f-cut").value.trim(), isExp = $("f-exp").checked, cut = raw === "" ? (isExp ? 1 : 0) : K.parseNumber(raw, true);
+      if (cut == null) issues.push("Threshold: enter a number, or leave it empty for no effect.");
+      else if (isExp && !(cut > 0)) issues.push("Threshold: enter a ratio above 0 (effects are shown as exp).");
+      return { studies: studies, issues: issues, notes: notes, cut: { shown: cut, c: isExp ? Math.log(cut) : cut, tail: $("f-tail").value },
         opts: { method: $("f-method").value, alpha: Math.round((1 - +$("f-level").value) * 1e6) / 1e6, level: +$("f-level").value, B: B, seed: seed, sampling: $("f-sampling").value, tight: $("f-tight").checked, exp: $("f-exp").checked, alsoBoot: $("f-also-boot").checked } };
     }
     function disp(o) { return o.exp ? Math.exp : function (x) { return x; }; }
@@ -229,17 +242,26 @@
       return s + "</svg>";
     }
 
+    function sharePanel(r, cut, o) {
+      var pc = function (x) { return (100 * x).toFixed(1) + "%"; }, none = cut.c === 0, level = Math.round(o.level * 100) + "%";
+      return '<p class="msg ok" id="share-main">Estimated share of true effects ' + r.tail + " " + K.esc(String(cut.shown)) + (none ? " (no effect)" : "") + ": <strong>" + pc(r.est) + "</strong> (" + level + " interval " + pc(r.lo) + " to " + pc(r.hi) + ").</p>" +
+        (r.hi - r.lo > 0.5 ? '<p class="msg warn" id="share-wide">The interval is wide: these studies say little about how common such effects are.</p>' : "") +
+        '<p class="msg warn" id="share-normal">This interval assumes that true effects follow a normal distribution. In simulations with skewed or grouped effects it missed the true share much more often than 5% of the time, and more so with more studies. If the forest plot shows clusters or a long tail, use MetaUtility in the R script instead.</p>' +
+        '<p class="hint">Of all settings like those studied, this is the share in which the true effect lies ' + r.tail + " the threshold. The interval carries the uncertainty in both the average effect and τ². " +
+        "The data give a probability of " + pc(r.pTau0) + " to τ² = 0, where the share is either 0% or 100%. The R function meta::cidprop gives a share without an interval; MetaUtility::prop_stronger gives a bootstrap interval, which the R script also runs.</p>";
+    }
+
     function runOnce() {
       var inp = readInputs();
       $("input-issues").innerHTML = "";
       if (inp.issues.length) {
         $("input-issues").innerHTML = '<div class="msg err"><strong>Not analysed.</strong> Nothing is left out silently, so fix these first:<ul>' + inp.issues.slice(0, 12).map(function (m) { return "<li>" + K.esc(m) + "</li>"; }).join("") + (inp.issues.length > 12 ? "<li>… and " + (inp.issues.length - 12) + " more</li>" : "") + "</ul></div>";
         $("result").innerHTML = '<p class="msg err">No result: the input has problems (listed under the data box).</p>';
-        ["plot", "studies"].forEach(function (id) { $(id).innerHTML = '<p class="hint">No result.</p>'; });
-        ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; });
+        ["plot", "share", "studies"].forEach(function (id) { $(id).innerHTML = '<p class="hint">No result.</p>'; });
+        ["btn-csv", "btn-r", "btn-json", "btn-share-r"].forEach(function (id) { $(id).disabled = true; });
         last = null; window.__almPima = null; return false;
       }
-      if (inp.studies.length < 2) { $("result").innerHTML = '<p class="msg err">No result: at least 2 studies are needed (3 for the prediction intervals other than the bootstrap).</p>'; ["plot", "studies"].forEach(function (id) { $(id).innerHTML = '<p class="hint">No result.</p>'; }); ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); last = null; window.__almPima = null; return false; }
+      if (inp.studies.length < 2) { $("result").innerHTML = '<p class="msg err">No result: at least 2 studies are needed (3 for the prediction intervals other than the bootstrap).</p>'; ["plot", "share", "studies"].forEach(function (id) { $(id).innerHTML = '<p class="hint">No result.</p>'; }); ["btn-csv", "btn-r", "btn-json", "btn-share-r"].forEach(function (id) { $(id).disabled = true; }); last = null; window.__almPima = null; return false; }
       var o = inp.opts, c = compute(inp), f = disp(o), pct = Math.round(o.level * 100) + "%", h = "", k = inp.studies.length;
       if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
       h += "<p>" + k + " stud" + (k === 1 ? "y" : "ies") + ", " + pct + " intervals" + (o.exp ? ", shown as exp(effect)" : "") + ". Heterogeneity: DerSimonian-Laird τ² = " + K.fmt(P.tau2DL(c.y, c.se).tau2h, 4) + ", Q = " + K.fmt(P.tau2DL(c.y, c.se).Q, 4) + " on " + (k - 1) + " df.</p>";
@@ -257,12 +279,14 @@
       if (c.res.boot && c.res.boot.notes) { var nt = c.res.boot.notes; if (nt.identical) h += '<p class="msg warn">All estimates are identical: every τ² draw is 0 and the bootstrap intervals have zero width.</p>'; if (nt.nInf) h += '<p class="msg warn">' + nt.nInf + " draws of τ² were beyond the search limit and are treated as infinite. Interval endpoints may still be finite because they are percentiles of all draws.</p>"; if (nt.nNA) h += '<p class="msg warn">' + nt.nNA + " draws of τ² could not be generated and were left out.</p>"; }
       $("result").innerHTML = h;
       $("plot").innerHTML = forest(c, o, inp.studies);
+      var share = S.analyse(c.y, c.se, { c: inp.cut.c, level: o.level, tail: inp.cut.tail });
+      $("share").innerHTML = sharePanel(share, inp.cut, o);
       var w = c.se.map(function (s) { return 1 / (s * s); }), sw = w.reduce(function (a, b) { return a + b; }, 0), z = 1.959963984540054;
       $("studies").innerHTML = K.table("Studies as entered (fixed-effect weights)", ["Study", "Effect", "Standard error", "95% interval", "Weight"],
         inp.studies.map(function (s, i) { return [s.label, K.fmt(f(s.y), 4), K.fmt(s.se, 4), interval(f, s.y - z * s.se, s.y + z * s.se), (100 * w[i] / sw).toFixed(1) + "%"]; }), { id: "tbl-studies" });
-      last = { studies: inp.studies, opts: o, results: c.res, errors: c.errs };
+      last = { studies: inp.studies, opts: o, results: c.res, errors: c.errs, share: share };
       window.__almPima = last;
-      ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
+      ["btn-csv", "btn-r", "btn-json", "btn-share-r"].forEach(function (id) { $(id).disabled = false; });
       return true;
     }
 
@@ -285,15 +309,16 @@
       return lines.join("\n") + "\n";
     }
 
-    var run = window.alm.analysisLifecycle(runOnce, function (ok) { return ok === true; }, "#f-data, #f-method, #f-level, #f-B, #f-seed, #f-sampling, #f-also-boot, #f-tight, #f-exp");
+    var run = window.alm.analysisLifecycle(runOnce, function (ok) { return ok === true; }, "#f-data, #f-method, #f-level, #f-B, #f-seed, #f-sampling, #f-also-boot, #f-tight, #f-exp, #f-cut, #f-tail");
     // The bootstrap blocks the page for a few seconds: paint the notice first.
     function schedule() { $("busy").hidden = false; setTimeout(function () { try { run(); } finally { $("busy").hidden = true; } }, 30); }
     $("btn-run").addEventListener("click", schedule);
     $("f-example").addEventListener("change", function () { var v = this.value; if (!v) return; $("f-data").value = EXAMPLES[v]; this.value = ""; schedule(); });
     $("btn-csv").addEventListener("click", function () { if (last) K.download("prediction-intervals.csv", csv(), "text/csv;charset=utf-8"); });
     $("btn-r").addEventListener("click", function () { if (last) K.download("prediction-intervals-pimeta.R", rScript(), "text/plain;charset=utf-8"); });
-    $("btn-json").addEventListener("click", function () { if (last) K.download("prediction-intervals.json", JSON.stringify({ page: "prediction-interval-ma", options: last.opts, studies: last.studies, results: last.results }, function (k, v) { return k === "rnd" ? undefined : v === Infinity ? "Inf" : v === -Infinity ? "-Inf" : (typeof v === "number" && v !== v ? "NaN" : v); }, 2), "application/json"); });
-    function staleDownloads(e) { if (e.target.closest("[aria-label=Inputs]") && last) { ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); } }
+    $("btn-share-r").addEventListener("click", function () { if (last) K.download("share-beyond-threshold.R", S.rScript(last.studies.map(function (s) { return s.y; }), last.studies.map(function (s) { return s.se; }), last.share), "text/plain;charset=utf-8"); });
+    $("btn-json").addEventListener("click", function () { if (last) K.download("prediction-intervals.json", JSON.stringify({ page: "prediction-interval-ma", options: last.opts, studies: last.studies, share: last.share, results: last.results }, function (k, v) { return k === "rnd" ? undefined : v === Infinity ? "Inf" : v === -Infinity ? "-Inf" : (typeof v === "number" && v !== v ? "NaN" : v); }, 2), "application/json"); });
+    function staleDownloads(e) { if (e.target.closest("[aria-label=Inputs]") && last) { ["btn-csv", "btn-r", "btn-json", "btn-share-r"].forEach(function (id) { $(id).disabled = true; }); } }
     document.addEventListener("input", staleDownloads, true);
     document.addEventListener("change", staleDownloads, true);
     window.__almPimaExports = { csv: csv, rScript: rScript };
