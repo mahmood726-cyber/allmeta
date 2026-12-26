@@ -62,6 +62,8 @@
   function loadToBus(config) {
     var mapped = toStudies(config);
     if (!global.MaStudies) throw new Error("MaStudies bus not loaded");
+    // Nothing usable in the file: leave the shared studies as they are (writing [] erased the current review).
+    if (!mapped.studies.length) return mapped;
     global.MaStudies.write(mapped.studies.map(function (s) { return { label: s.label, est: s.est, se: s.se }; }));
     if (global.MaPooled && mapped.studies.length) {
       try { global.MaPooled.clear(); } catch (_) {}
