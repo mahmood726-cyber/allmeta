@@ -37,3 +37,11 @@ test('fewer reports than studies still warns, more reports than studies does not
   await page.fill('#f-reports', '100');
   expect(await banner(page)).toBe('');
 });
+
+test('100 reports with 0 studies is warned about; a blank studies field is not', async ({ page }) => {
+  await page.fill('#f-reports', '100');
+  await page.fill('#f-studies', '0');
+  expect(await banner(page)).toContain('Reports of included studies (100) but studies included is 0; every report belongs to a study.');
+  await page.fill('#f-studies', '');
+  expect(await banner(page)).toBe('');
+});
