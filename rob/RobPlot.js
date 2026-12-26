@@ -7,8 +7,10 @@
       var nCols = maxDoms + 1;
       var name = function (st, i) { return (st.label || "Study " + (i + 1)) + " (" + st.framework + ")"; };
       // The whole label is drawn (a cut one made two trials of one programme look the same) and the margin fits the longest.
-      var longest = Math.max.apply(null, studies.map(function (st, i) { return name(st, i).length; }));
-      var padL = Math.max(150, Math.ceil(longest * 6.4) + 14), padT = 34, cellW = 44, cellH = 30, r = 11;
+      // Capitals and wide scripts (Chinese, Japanese, Korean) take more room than small letters.
+      var width = function (t) { return Array.from(t).reduce(function (w, c) { return w + (c >= "\u1100" ? 13 : /[MWmw@%]/.test(c) ? 10 : /[A-Z]|[^ -~]/.test(c) ? 7.6 : 5.8); }, 0); };
+      var longest = Math.max.apply(null, studies.map(function (st, i) { return width(name(st, i)); }));
+      var padL = longest <= 141 ? 150 : Math.ceil(longest) + 14, padT = 34, cellW = 44, cellH = 30, r = 11;
       var W = Math.max(540 + padL, padL + nCols * cellW + 20);
       var H = padT + studies.length * cellH + 60;
       var description = studies.map(function (st) {

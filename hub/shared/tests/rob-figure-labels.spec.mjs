@@ -19,3 +19,9 @@ test('a figure with short labels keeps its size', async ({ page }) => {
   await add(page, 'Smith 2019');
   expect(await page.getAttribute('#traffic', 'viewBox')).toBe('0 0 690 124');
 });
+test('labels in capitals or Chinese are inside the figure too', async ({ page }) => {
+  await page.goto(APP);
+  for (const l of ['RECOVERY COLLABORATIVE GROUP 2021', '\u7814\u7a76'.repeat(12), 'WWMMWWMMWWMMWWMMWWMM']) await add(page, l);
+  const out = await page.evaluate(() => [...document.querySelectorAll('#traffic text')].filter((t) => t.getBBox().x < 0).map((t) => t.textContent));
+  expect(out).toEqual([]);
+});
