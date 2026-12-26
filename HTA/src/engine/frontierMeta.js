@@ -1836,11 +1836,14 @@ class DataFabricationDetection {
      * Checks consistency of reported statistics
      */
     statcheck(data, options = {}) {
+        // A value is usable when it is a finite number. t = 0 and p = 0 are numbers, not
+        // missing values, so they are tested (they used to be skipped as "falsy").
+        const num = v => typeof v === 'number' && Number.isFinite(v);
         const results = data.map(study => {
             const checks = [];
 
             // Check t-statistic consistency
-            if (study.t && study.df && study.p) {
+            if (num(study.t) && num(study.df) && study.df > 0 && num(study.p)) {
                 const expectedP = this._tToP(study.t, study.df);
                 const pConsistent = Math.abs(expectedP - study.p) < 0.01;
                 checks.push({
@@ -1852,7 +1855,7 @@ class DataFabricationDetection {
             }
 
             // Check F-statistic consistency
-            if (study.F && study.df1 && study.df2 && study.p) {
+            if (num(study.F) && study.F >= 0 && num(study.df1) && study.df1 > 0 && num(study.df2) && study.df2 > 0 && num(study.p)) {
                 const expectedP = this._fToP(study.F, study.df1, study.df2);
                 const pConsistent = Math.abs(expectedP - study.p) < 0.01;
                 checks.push({
@@ -1864,7 +1867,7 @@ class DataFabricationDetection {
             }
 
             // Check effect size consistency
-            if (study.d && study.n1 && study.n2 && study.t) {
+            if (num(study.d) && num(study.n1) && study.n1 > 0 && num(study.n2) && study.n2 > 0 && num(study.t) && study.t !== 0) {
                 const expectedT = study.d * Math.sqrt(study.n1 * study.n2 / (study.n1 + study.n2));
                 const tConsistent = Math.abs(expectedT - study.t) / Math.abs(study.t) < 0.1;
                 checks.push({
@@ -1875,26 +1878,33 @@ class DataFabricationDetection {
                 });
             }
 
-            const allConsistent = checks.every(c => c.consistent);
+            // A study with no usable statistic has not been checked. It must not be
+            // reported as consistent ("OK").
+            const checked = checks.length > 0;
+            const allConsistent = checked ? checks.every(c => c.consistent) : null;
 
             return {
                 study: study.id,
                 checks,
+                checked,
                 allConsistent,
-                flag: allConsistent ? 'OK' : 'INCONSISTENT'
+                flag: !checked ? 'NOT_CHECKED' : (allConsistent ? 'OK' : 'INCONSISTENT')
             };
         });
 
-        const inconsistentCount = results.filter(r => !r.allConsistent).length;
+        const checkedCount = results.filter(r => r.checked).length;
+        const inconsistentCount = results.filter(r => r.checked && !r.allConsistent).length;
 
         return {
             method: 'statcheck',
             results,
             summary: {
                 total: data.length,
-                consistent: data.length - inconsistentCount,
+                checked: checkedCount,
+                notChecked: data.length - checkedCount,
+                consistent: checkedCount - inconsistentCount,
                 inconsistent: inconsistentCount,
-                inconsistentRate: inconsistentCount / data.length
+                inconsistentRate: checkedCount > 0 ? inconsistentCount / checkedCount : null
             }
         };
     }
