@@ -16039,14 +16039,22 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
           const effects = state.rawData.map(d => d.effect);
           const ses = state.rawData.map(d => d.se);
-          const covariates = [state.rawData.map(d => d.x1 || d.covariate || d.dose || 1)];
+          // the covariate column when every study has a value (0 is a value), otherwise the dose
+          const byCovariate = state.rawData.every(d => Number.isFinite(d.covariate));
+          const covariates = [state.rawData.map(d => byCovariate ? d.covariate : d.dose)];
+          const name = byCovariate ? "covariate" : "dose";
 
           const diag = new MetaRegressionDiagnostics(effects, ses, covariates);
           const result = diag.run();
+          if (!result.studentizedResiduals) {
+            state.mrDiagResult = null;
+            showRefusal(document.getElementById("mrDiagResult"), `Not run: the ${name} has the same value in every study, so there is no regression line to take residuals from.`);
+            return;
+          }
           state.mrDiagResult = result;
 
           document.getElementById("mrDiagResult").textContent =
-            `${result.outliers.count} residual outliers detected`;
+            `${result.outliers.count} residual outliers detected (regression on ${name})`;
           showNotification(result.outliers.interpretation, result.outliers.count > 0 ? "warn" : "success");
         } catch (e) {
           showNotification("Residual analysis failed: " + e.message, "error");
