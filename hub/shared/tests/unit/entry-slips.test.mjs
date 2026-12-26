@@ -59,3 +59,11 @@ test('the page version (in slices) gives the same answer and stops when cancelle
   const a=await S.runAsync(t,d,{progress:i=>{last=i;}}), b=S.run(t,d,{}); assert.equal(JSON.stringify(a),JSON.stringify(b)); assert.equal(last,b.total);
   assert.equal(await S.runAsync(t,d,{cancelled:()=>true}),null);
 });
+test('a decimal point left out altogether is not tried, and the summary says so',()=>{
+  // S1's SD of 19 is not listed, yet 1.9 would change the conclusion
+  const T='study,mean1,sd1,n1,mean0,sd0,n0\nS0,-8,9,32,0,19,72\nS1,-3,19,31,-2,18,64\nS2,-10,17,40,0,16,45\nS3,-10,14,72,-1,17,39', {t,d,r}=load(T,'MD');
+  assert.equal(r.cells.find(c=>c.study==='S1'&&c.column==='sd1').flips,0);
+  t.rows[1][2]='1.9'; const an=A.analyse(A.toEffects(t,d,{measure:'MD'}),{}); assert.ok(r.base.hi<0&&an.hi>0);
+  assert.match(S.summary(r).join(' '),/decimal point left out altogether \(15 for 1\.5\) was not tried: 14 of the measured values/);
+  assert.doesNotMatch(S.summary(load('binary-bcg','OR').r).join(' '),/left out altogether/);
+});

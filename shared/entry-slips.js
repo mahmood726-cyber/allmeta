@@ -160,6 +160,8 @@
     else S.push("As typed, the confidence interval " + where[r.side] + ", and no single slip in any of the " + r.total + " numbers changes that. The list below is in order of how far a slip could move the pooled result.");
     if (r.arms.length) S.push("Entering the two arms the wrong way round would also change it in: " + r.arms.map(function (a) { return a.study; }).join(", ") + ".");
     if (r.skipped.length) S.push(r.skipped.length + " number(s) are written in a form this check does not read (for example with an exponent or a % sign) and were not tried.");
+    var noPoint = r.cells.filter(function (c) { return /^(m|sd)[10]$|^(est|se|vi|lo|hi|r)$/.test(c.role) && !/\./.test(c.typed) && Number(c.typed) !== 0; }).length;
+    if (noPoint) S.push("A decimal point left out altogether (15 for 1.5) was not tried: " + noPoint + " of the measured values are typed without one.");
     S.push("This says which mistakes would matter, not how likely any number is to be wrong. It covers one slip at a time, not a wrong table, a wrong outcome or two errors together.");
     return S;
   }

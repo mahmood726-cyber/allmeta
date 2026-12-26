@@ -39,7 +39,7 @@
   // ---- which typed numbers to double-check first (shared/entry-slips.js) ----
   function checkFirstPanel(table, det, measure) {
     var p = panel("Which numbers to double-check first"), E = window.AlmEntrySlips, SHOW = 10;
-    p.id = "cf"; p.appendChild(el("p", "hint", "Nobody re-checks every number twice. This tries every single typing slip in every number you entered (a wrong digit, two digits exchanged, one left out or typed twice, a misplaced decimal point, a lost minus sign, a standard error typed as an SD) and lists the numbers where a slip would change your conclusion."));
+    p.id = "cf"; p.appendChild(el("p", "hint", "Nobody re-checks every number twice. This tries single typing slips in every number you entered (a wrong digit, two digits exchanged, one left out or typed twice, a decimal point one place out in a number typed with one, a lost minus sign, a standard error typed as an SD) and lists the numbers where a slip would change your conclusion."));
     if (!E) { p.appendChild(msg("err", "The check did not load.")); return p; }
     var row = el("div", "row"), go = el("button", null, "Find them"), st = el("span", "hint"), res = el("div");
     go.type = "button"; go.id = "cf-go"; st.id = "cf-status"; st.setAttribute("role", "status"); res.id = "cf-out";
