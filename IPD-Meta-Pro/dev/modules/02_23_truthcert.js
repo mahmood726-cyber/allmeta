@@ -715,8 +715,9 @@ function exposeGlobalHandler(name, fn) {
  };
  const escCsv = function(v) {
   let s = String(v === null || v === undefined ? '' : v);
-  if (/^[=+\-@]/.test(s)) s = "'" + s;
-  if (/[",\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+  // Text a spreadsheet would run as a formula gets a leading apostrophe; a negative estimate stays a number.
+  if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)) && !/^-[\d\s.,;()\[\]%-]*$/.test(s))) s = "'" + s;
+  if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
   return s;
  };
  const saveText = function(text, filename, mime) {

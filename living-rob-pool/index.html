@@ -370,6 +370,7 @@
       document.querySelector("#fc-contour tbody").innerHTML = "";
       document.getElementById("fc-plot").innerHTML = "";
       window.__almLastForecast = function () { return null; };
+      window.__almLastLivingRoB = null;   // else a forecast option redraws the forecast of the earlier data
     }
 
     // RoB ratings the bias map does not know count as no bias; say which, never leave it silent.
