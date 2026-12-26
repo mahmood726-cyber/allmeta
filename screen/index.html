@@ -2166,19 +2166,27 @@
       var ys = y01.map(function (v) { return v === 1 ? 1 : -1; }), X = recs.map(function (r) { return mlSvmVector(r, V); });
       var warm = prev && prev.V === V ? prev : null;
       var s = mlSvmSolve(recs, X, ys, mlSampleWeights(y01, ML_SVM.ratio), ML_SVM.C, V.terms.length, warm && warm.svm.alpha);
-      var model = { w: s.w, b: s.b, V: V, svm: s };
+      var model = { w: s.w, b: s.b, V: V, svm: s, trainedOn: new Set(recs) };
       if (V.basis) model.lsa = mlSvmSolve(recs, recs.map(function (r) { return mlLsaVector(r, V); }), ys, mlSampleWeights(y01, ML_SVM.lsaRatio), ML_SVM.lsaC, V.basis.k, warm && warm.lsa && warm.lsa.alpha);
       return model;
     }
     // Scores a set of records together: each component is z-scored over that set and added with its weight, then mapped back
     // to SVM-margin units and passed through a sigmoid. Only the order is meaningful; 0.5 is about the SVM boundary.
+    // Mean and SD come from the records that are not in the training set, whatever else is scored with them: the relative
+    // weight of the two components, and so the reading order, is then the one of simulateActiveLearning and of the benchmark
+    // (validation/screen), which score only the unread records.
     function mlScoreAll(recs, model, V) {
       if (!V || V.mode !== "svm") return recs.map(function (r) { return mlPredict(r, model, V); });
       var n = recs.length;
       if (!n) return [];
       function dot(x, w) { var f = 0, k; for (k = 0; k < x.ind.length; k++) f += w[x.ind[k]] * x.val[k]; return f; }
-      function stats(v) { var m = 0, q = 0, i; for (i = 0; i < n; i++) m += v[i]; m /= n; for (i = 0; i < n; i++) q += (v[i] - m) * (v[i] - m); return { m: m, sd: Math.sqrt(q / n) || 1 }; }
-      var a = recs.map(function (r) { return model.b + dot(mlSvmVector(r, V), model.w); });
+      var unread = [], i;
+      for (i = 0; i < n; i++) if (!model.trainedOn || !model.trainedOn.has(recs[i])) unread.push(i);
+      if (unread.length < 2) unread = recs.map(function (_, j) { return j; });
+      function stats(v) { var m = 0, q = 0, c = unread.length, j; for (j = 0; j < c; j++) m += v[unread[j]]; m /= c; for (j = 0; j < c; j++) q += (v[unread[j]] - m) * (v[unread[j]] - m); return { m: m, sd: Math.sqrt(q / c) || 1 }; }
+      // A training record's words that occur in no other record are kept out of the vocabulary (x.self is their squared
+      // length); its own dual weight is the only one on them, and belongs to its margin.
+      var a = recs.map(function (r) { var x = mlSvmVector(r, V); return model.b + dot(x, model.w) + (model.svm && model.svm.alpha.get(r) || 0) * x.self; });
       if (n === 1 || !model.lsa) return a.map(sigmoid);
       var l = recs.map(function (r) { return model.lsa.b + dot(mlLsaVector(r, V), model.lsa.w); }), sa = stats(a), sl = stats(l);
       return a.map(function (u, i) { return sigmoid(sa.m + sa.sd * ((u - sa.m) / sa.sd + ML_SVM.lsa * (l[i] - sl.m) / sl.sd) / (1 + ML_SVM.lsa)); });

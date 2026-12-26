@@ -4033,8 +4033,9 @@ class EditorialStandards {
         // half the average effect, metafor's default.
         const meanEffect = effects.reduce((a, b) => a + b, 0) / k;
         const target = Number.isFinite(targetEffect) && targetEffect !== 0 ? targetEffect : meanEffect / 2;
-        const orwin = target === 0 || Math.sign(target) !== Math.sign(meanEffect)
-            ? 0 : Math.max(0, k * (meanEffect - target) / target);
+        // A target is a size: it takes the sign of the average effect (metafor's rule), so 0.1 means -0.1 for negative effects.
+        const signedTarget = Math.sign(target) !== Math.sign(meanEffect) ? -target : target;
+        const orwin = target === 0 ? 0 : Math.max(0, k * (meanEffect - signedTarget) / signedTarget);
 
         // Rosenberg (2005): fixed-effect weighted, two-tailed, null studies of average weight.
         // Before: the Rosenthal formula repeated under this name.
@@ -4052,7 +4053,7 @@ class EditorialStandards {
             },
             orwin: {
                 N: up(orwin),
-                targetEffect: target,
+                targetEffect: signedTarget,
                 average: 'unweighted',
                 reference: 'Orwin (1983)'
             },

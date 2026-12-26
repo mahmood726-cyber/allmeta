@@ -49,3 +49,11 @@ test('not significant to begin with: every number is 0, none is negative or NaN'
   assert.equal(r.rosenthal.N, 0); assert.equal(r.rosenberg.N, 0);
   assert.ok(Number.isFinite(r.orwin.N) && r.orwin.N >= 0);
 });
+
+test('Orwin: with negative effects a positive target is taken in their direction, as metafor does (18, not 0)', () => {
+  const neg = y.map((e) => -e), r = es.failSafeN(neg, v, 0.1);
+  assert.equal(r.orwin.N, 18); assert.equal(r.orwin.targetEffect, -0.1);                 // 5 (0.46 - 0.1) / 0.1
+  assert.equal(r.orwin.N, es.failSafeN(y, v, 0.1).orwin.N); assert.equal(es.failSafeN(neg, v, -0.1).orwin.N, 18);
+  assert.equal(es.failSafeN(y, v, -0.1).orwin.N, 18);
+  assert.equal(r.orwin.N, FSN.fsn(neg, v, { type: 'Orwin', weighted: false, target: 0.1 }).fsnum);
+});
