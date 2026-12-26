@@ -2392,11 +2392,19 @@
 
     // ---- "When can I stop screening?" (shared/stop-screening.js; advisory, never auto-applied) ----
     function stopSequence() {
-      var who = reviewerSlotName(), last = {}, order = [];
+      var who = reviewerSlotName(), last = {}, order = [], live = {};
+      // Only records still in this stage and not duplicates count: N below is that same set, and the audit log can hold
+      // decisions on records that were since removed or flagged duplicate (which would make "screened" exceed N).
+      stageRecords().forEach(function (r) { if (!r.dup) live[r.id] = true; });
       (S.audit || []).forEach(function (e) {
         if (e.action !== "decision" || e.stage !== S.stage || e.actor !== who || !e.recordId) return;
         var d = e.after && e.after[who] && e.after[who].d;
-        if (d !== "include" && d !== "exclude") { if (last[e.recordId] != null && d === "") delete last[e.recordId]; return; }
+        if (!live[e.recordId]) return;
+        if (d !== "include" && d !== "exclude") {
+          // a cleared decision also leaves the order, or deciding the record again would count it twice
+          if (last[e.recordId] != null && d === "") { delete last[e.recordId]; order.splice(order.indexOf(e.recordId), 1); }
+          return;
+        }
         if (last[e.recordId] == null) order.push(e.recordId);
         last[e.recordId] = d === "include" ? 1 : 0;
       });
