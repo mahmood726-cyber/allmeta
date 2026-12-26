@@ -71,7 +71,7 @@ class AdvancedMetaAnalysis {
 
         if (k < 2) throw new Error('Three-level meta-analysis needs at least two studies.');
 
-        const { tau2Between, tau2Within } = this.fitThreeLevel(studies, n > k, opts);
+        const { tau2Between, tau2Within, tau2BetweenCI, tau2WithinCI } = this.fitThreeLevel(studies, n > k, opts);
 
         // GLS estimate: effects in the same study share the between-study variance
         const weights = this.calculateThreeLevelWeights(data, studies, tau2Between, tau2Within, opts);
@@ -89,10 +89,6 @@ class AdvancedMetaAnalysis {
         const I2Level2 = tau2Within / (totalVar + typicalV) * 100;
         const I2Level3 = tau2Between / (totalVar + typicalV) * 100;
         const I2Total = I2Level2 + I2Level3;
-
-        // Profile likelihood CIs for variance components
-        const tau2BetweenCI = this.profileLikelihoodCI(data, studies, 'between', tau2Between, tau2Within, opts);
-        const tau2WithinCI = this.profileLikelihoodCI(data, studies, 'within', tau2Between, tau2Within, opts);
 
         // Test for heterogeneity at each level
         const QWithin = this.calculateQWithin(data, studies, mu, opts);
@@ -171,7 +167,42 @@ class AdvancedMetaAnalysis {
         const between = tw => minimise(tb => deviance(tb, tw));
         const tauW = identified ? minimise(tw => deviance(between(tw), tw)) : 0;
         const tauB = between(tauW);
-        return { tau2Between: tauB * tauB, tau2Within: tauW * tauW };
+
+        // Profile-likelihood limits (R metafor confint() on the rma.mv fit): every value of one
+        // variance component at which the deviance, minimised again over the other component,
+        // is within the chi-square(1) cut-off of its minimum. Searched on the SD scale inside
+        // the data-based range, so the limits scale with the square of the unit of the outcome.
+        // A lower limit of 0 means 0 is not excluded; an upper limit of Infinity means no value
+        // up to (64 x the search range) squared is excluded.
+        const zc = this.normalQuantile(1 - (opts.alpha ?? this.options.alpha) / 2);
+        const cut = zc * zc;
+        const dMin = deviance(tauB, tauW);
+        const limits = (profile, hat) => {
+            const g = x => profile(x) - dMin - cut;
+            let lower = 0;
+            if (hat > 0 && g(0) > 0) {
+                let lo = 0, hi = hat;
+                for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (g(mid) > 0) lo = mid; else hi = mid; }
+                lower = (lo + hi) / 2;
+            }
+            let lo = hat, hi = Math.max(2 * hat, top / 64);
+            while (g(hi) <= 0 && hi < 64 * top) { lo = hi; hi *= 2; }
+            let upper = Infinity;
+            if (g(hi) > 0) {
+                for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (g(mid) > 0) hi = mid; else lo = mid; }
+                upper = (lo + hi) / 2;
+            }
+            return [lower * lower, upper * upper];
+        };
+        const profileBetween = tb => deviance(tb, identified ? minimise(tw => deviance(tb, tw)) : 0);
+        const profileWithin = tw => deviance(between(tw), tw);
+        return {
+            tau2Between: tauB * tauB,
+            tau2Within: tauW * tauW,
+            tau2BetweenCI: top > 0 ? limits(profileBetween, tauB) : [0, 0],
+            // One effect per study: the within-study component is not identified, so it has no interval.
+            tau2WithinCI: identified ? (top > 0 ? limits(profileWithin, tauW) : [0, 0]) : null
+        };
     }
 
     /** Row sums of the inverse covariance matrix; they add up to 1 / Var(mu). */
@@ -1531,21 +1562,6 @@ class AdvancedMetaAnalysis {
     }
 
     // Additional helper methods for advanced models
-    profileLikelihoodCI(data, studies, type, tau2Between, tau2Within, opts) {
-        const estimate = Math.max(0, type === 'between' ? tau2Between : tau2Within);
-        const n = type === 'between'
-            ? Math.max(2, Object.keys(studies || {}).length)
-            : Math.max(2, data?.length || 0);
-
-        // Lightweight Wald-style CI on variance scale.
-        // This is conservative and avoids the prior placeholder interval.
-        const z = this.normalQuantile(0.975);
-        const se = Math.sqrt(Math.max(estimate, 1e-12) * (2 / Math.max(1, n - 1)));
-        const lower = Math.max(0, estimate - z * se);
-        const upper = estimate + z * se;
-        return [lower, upper];
-    }
-
     calculateQWithin(data, studies, mu, opts) {
         let Q = 0;
         let df = 0;
