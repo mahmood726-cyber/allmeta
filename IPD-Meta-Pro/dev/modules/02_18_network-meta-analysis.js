@@ -31602,87 +31602,85 @@ const AdvancedSurvival = {
 
 
 
-    // Proportional Hazards Assumption Test (Schoenfeld residuals)
-
-    testPHAssumption: function(times, events, covariates) {
-
-        const n = times.length;
-
-        // Simplified Schoenfeld test using correlation with time
-
-        const eventTimes = [];
-
-        const covarAtEvent = [];
-
-
-
-        for (let i = 0; i < n; i++) {
-
-            if (events[i] === 1) {
-
-                eventTimes.push(times[i]);
-
-                covarAtEvent.push(covariates[i]);
-
-            }
-
+    // Proportional hazards: score test of Grambsch and Therneau for one covariate (R: survival::cox.zph, transform = "km").
+    // The Cox model is fitted first (Efron ties, stratified when `strata` is given), so the changing mix of patients at
+    // risk is allowed for. Time enters as 1 - KM(t-), as in R.
+    testPHAssumption: function(times, events, covariate, strata) {
+        const rows = times.map((t, i) => ({ t: +t, e: +events[i] === 1 ? 1 : 0, x: +covariate[i], s: strata ? String(strata[i]) : '' }))
+            .filter(r => [r.t, r.x].every(Number.isFinite));
+        const nEvents = rows.reduce((a, r) => a + r.e, 0);
+        if (nEvents < 5) return { error: 'Fewer than 5 events: not tested' };
+        const xm = rows.reduce((a, r) => a + r.x, 0) / rows.length;
+        const xs = Math.sqrt(rows.reduce((a, r) => a + (r.x - xm) ** 2, 0) / rows.length);
+        if (!(xs > 0)) return { error: 'The covariate does not vary: not tested' };
+        rows.forEach(r => { r.z = (r.x - xm) / xs; });
+        // 1 - KM(t-) at each event time, over all patients
+        const g = new Map();
+        const byTime = rows.slice().sort((a, b) => a.t - b.t);
+        for (let i = 0, S = 1; i < byTime.length;) {
+            let j = i, d = 0;
+            while (j < byTime.length && byTime[j].t === byTime[i].t) d += byTime[j++].e;
+            if (d) { g.set(byTime[i].t, 1 - S); S *= 1 - d / (byTime.length - i); }
+            i = j;
         }
-
-
-
-        // Correlation between residuals and time (simplified)
-
-        const meanT = eventTimes.reduce((a,b) => a+b, 0) / eventTimes.length;
-
-        const meanC = covarAtEvent.reduce((a,b) => a+b, 0) / covarAtEvent.length;
-
-
-
-        let num = 0, denT = 0, denC = 0;
-
-        for (let i = 0; i < eventTimes.length; i++) {
-
-            num += (eventTimes[i] - meanT) * (covarAtEvent[i] - meanC);
-
-            denT += Math.pow(eventTimes[i] - meanT, 2);
-
-            denC += Math.pow(covarAtEvent[i] - meanC, 2);
-
-        }
-
-
-
-        const correlation = num / Math.sqrt(denT * denC);
-
-        const tStat = correlation * Math.sqrt((eventTimes.length - 2) / (1 - correlation*correlation));
-
-        const pValue = 2 * (1 - Stats.normalCDF(Math.abs(tStat)));
-
-
-
-        return {
-
-            correlation: correlation,
-
-            chiSquare: tStat * tStat,
-
-            df: 1,
-
-            pValue: pValue,
-
-            phHolds: pValue > 0.05,
-
-            interpretation: pValue > 0.05 ? "PH assumption appears valid" : "PH assumption may be violated",
-
-            method: "Schoenfeld Residuals Test",
-
-            reference: "Grambsch PM, Therneau TM. Biometrika 1994;81:515-526"
-
+        const groups = new Map();
+        rows.forEach(r => { if (!groups.has(r.s)) groups.set(r.s, []); groups.get(r.s).push(r); });
+        groups.forEach(a => a.sort((p, q) => q.t - p.t));
+        // One entry per distinct event time and stratum: Schoenfeld residual and information
+        const scan = beta => {
+            const out = [];
+            groups.forEach(a => {
+                let s0 = 0, s1 = 0, s2 = 0;
+                for (let i = 0; i < a.length;) {
+                    let j = i, d = 0, sx = 0, d0 = 0, d1 = 0, d2 = 0;
+                    for (; j < a.length && a[j].t === a[i].t; j++) {
+                        const z = a[j].z, w = Math.exp(beta * z);
+                        s0 += w; s1 += w * z; s2 += w * z * z;
+                        if (a[j].e) { d++; sx += z; d0 += w; d1 += w * z; d2 += w * z * z; }
+                    }
+                    if (d) {
+                        let r = sx, v = 0;
+                        for (let k = 0; k < d; k++) {
+                            const f = k / d, n0 = s0 - f * d0, m = (s1 - f * d1) / n0;
+                            r -= m; v += (s2 - f * d2) / n0 - m * m;
+                        }
+                        out.push({ g: g.get(a[i].t), r, v });
+                    }
+                    i = j;
+                }
+            });
+            return out;
         };
-
+        let beta = 0, res = scan(0), ok = false;
+        for (let it = 0; it < 50; it++) {
+            const V = res.reduce((a, q) => a + q.v, 0);
+            if (!(V > 1e-10)) break;
+            const step = res.reduce((a, q) => a + q.r, 0) / V;
+            beta += Math.max(-1, Math.min(1, step));
+            res = scan(beta);
+            if (Math.abs(step) < 1e-10) { ok = true; break; }
+            if (Math.abs(beta) > 20) break;
+        }
+        if (!ok) return { error: 'The Cox model did not converge (for example no events in one arm): not tested' };
+        const V = res.reduce((a, q) => a + q.v, 0), gv = res.reduce((a, q) => a + q.g * q.v, 0) / V;
+        const U = res.reduce((a, q) => a + (q.g - gv) * q.r, 0);
+        const I = res.reduce((a, q) => a + (q.g - gv) ** 2 * q.v, 0);
+        if (!(I > 1e-10)) return { error: 'Too few distinct event times: not tested' };
+        const chiSquare = U * U / I, pValue = AlmTail.pchisqUpper(chiSquare, 1);
+        return {
+            chiSquare: chiSquare,
+            df: 1,
+            pValue: pValue,
+            nEvents: nEvents,
+            slope: U / I / xs, // change in the log hazard ratio from the start to the end of the survival curve (one step)
+            phHolds: pValue >= 0.05,
+            interpretation: pValue < 0.05
+                ? "The effect changes over time (evidence against proportional hazards)"
+                : "No clear evidence against proportional hazards. This does not show that they hold: the test has little power with few events",
+            method: "Score test on scaled Schoenfeld residuals (Grambsch-Therneau), Cox model with Efron ties, time as 1 - Kaplan-Meier",
+            reference: "Grambsch PM, Therneau TM (1994). Proportional hazards tests and diagnostics based on weighted residuals. Biometrika, 81(3), 515-526."
+        };
     },
-
-
 
     // Net Survival (Pohar-Perme estimator)
 
