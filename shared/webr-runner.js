@@ -20,7 +20,7 @@
  * the first run, subsequent fits cost ~150 ms.
  *
  * Uses the same self-hosted r-shiny/shinylive/webr/ bundle that
- * webr-studio uses, so it works offline once the SW has cached it.
+ * webr-studio uses, so the files are kept once the SW has cached them.
  */
 (function (global) {
   "use strict";
@@ -33,6 +33,21 @@
   function _resolveBaseUrl() {
     if (!_scriptURL) return [];
     return [new URL('../r-shiny/shinylive/webr/', _scriptURL).href];
+  }
+  // Keep a copy of R in this browser also when the page was opened directly, not through the hub. The hub registers the
+  // same worker (sw.js at the site root, one level above shared/). It must control the page before R is fetched. Where
+  // service workers are missing or refused, R simply loads without being kept.
+  async function _keepCopy() {
+    try {
+      var sw = global.navigator && global.navigator.serviceWorker;
+      if (!sw || !_scriptURL || sw.controller) return;
+      await sw.register(new URL('../sw.js', _scriptURL).href);
+      if (sw.controller) return;
+      await new Promise(function (done) {
+        sw.addEventListener('controllerchange', done, { once: true });
+        setTimeout(done, 3000);
+      });
+    } catch (e) { /* R still loads */ }
   }
   async function _get(url) {
     if (new URL(url).origin !== location.origin) throw new Error('Off-origin R resource refused');
@@ -58,6 +73,7 @@
   async function _ensurePackages(packages, onStatus) {
     var base = _resolveBaseUrl()[0];
     if (!base) throw new Error('Local webR bundle unavailable');
+    await _keepCopy();
     if (!_manifest) _manifest = await (await _get(base + 'repo/manifest.json')).json();
     var records = new Map(_manifest.packages.map(function (p) { return [p.package, p]; }));
     var required = new Map();
