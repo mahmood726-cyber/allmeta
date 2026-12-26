@@ -28,6 +28,7 @@
 
   // ---- input ----
   function isNA(x) { return x === "" || /^(na|nan|null|\.)$/i.test(x); }
+  var PLAIN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/, INF = /^[+-]?inf(?:inity)?$/i;
   function parse(text, kind) {
     if (!KINDS[kind]) throw new Error("unknown kind of data: " + kind);
     var rows = [], errors = [], seen = {}, badStudy = {}, lines = String(text == null ? "" : text).split(/\r?\n/), first = true;
@@ -35,7 +36,8 @@
       var line = raw.trim(); if (!line || line.charAt(0) === "#") return;
       var parts = (line.indexOf("\t") >= 0 ? line.split("\t") : line.indexOf(";") >= 0 ? line.split(";") : line.split(",")).map(function (x) { return x.trim(); });
       var at = "Line " + (idx + 1) + ": ";
-      if (first) { first = false; if (parts.length >= 4 && !isNA(parts[2]) && !isFinite(Number(parts[2])) && !isFinite(Number(parts[3])) && !/\d/.test(parts[2]) && !/\d/.test(parts[3])) return; } // header: words, no digits (a number with a decimal comma is a data line and is refused below)
+      // "Infinity" and "-Inf" are words without digits too, but they are values to refuse, not column names
+      if (first) { first = false; if (parts.length >= 4 && !isNA(parts[2]) && !isFinite(Number(parts[2])) && !isFinite(Number(parts[3])) && !/\d/.test(parts[2]) && !/\d/.test(parts[3]) && !INF.test(parts[2]) && !INF.test(parts[3])) return; } // header: words, no digits (a number with a decimal comma is a data line and is refused below)
       if (parts.length < 4) { errors.push(at + "needs " + KINDS[kind].cols + "."); return; }
       // more fields than the layout has: most often a decimal comma between comma-separated fields, which would shift every number
       var used = parts.length; while (used > 0 && parts[used - 1] === "") used--;
@@ -44,7 +46,12 @@
       if (!parts[0] || !parts[1]) { errors.push(at + "study and treatment must not be empty."); return; }
       var key = parts[0] + "\u0000" + parts[1];
       if (seen[key]) { errors.push(at + "study " + parts[0] + " already has an arm of " + parts[1] + " (line " + seen[key] + ")."); return; }
+      // A number is a plain decimal (12, -0.5, .5, 1e-3). Number() alone also reads "0x10" as 16, "0b11" as 3 and
+      // "Infinity", which then ran: an infinite count or sample size never came back from the sampler.
+      var odd = [parts[2], parts[3], parts.length > 4 ? parts[4] : ""].filter(function (x) { return !isNA(x) && !PLAIN.test(x); });
+      if (odd.length) { errors.push(at + "\u201c" + odd[0] + "\u201d is not a plain decimal number (write 12, -0.5 or 1e-3, with a point for decimals; NA for a missing value)."); return; }
       var a = isNA(parts[2]) ? NaN : Number(parts[2]), b = isNA(parts[3]) ? NaN : Number(parts[3]), c = parts.length > 4 && !isNA(parts[4]) ? Number(parts[4]) : NaN;
+      if ([a, b, c].some(function (v) { return v === Infinity || v === -Infinity; })) { errors.push(at + "a value is too large to be read as a number."); return; }
       var row = { study: parts[0], treatment: parts[1], line: idx + 1 };
       if (kind === "binom") {
         if (!(a >= 0) || !(b > 0) || a > b || Math.floor(a) !== a || Math.floor(b) !== b) { errors.push(at + "responders and sample size must be whole numbers with 0 <= responders <= sample size."); return; }
@@ -82,6 +89,13 @@
         var base = arms.filter(function (r) { return r.diff === null; });
         if (base.length !== 1) { errors.push("Study " + s + ": exactly one arm, the baseline, must have NA as its difference (found " + base.length + ")."); return; }
         if (arms.length > 2 && !(base[0].stdErr > 0)) errors.push("Study " + s + " has " + arms.length + " arms, so the standard error of its baseline arm is needed (it gives the correlation between the differences).");
+        // Var(difference) = Var(baseline arm) + Var(other arm), so the baseline SE is below the SE of every difference.
+        // One that is not (variances typed as SEs, or the SE of another arm) gives a covariance matrix that is not
+        // positive definite; it was accepted and the run returned effects of order 1e50.
+        else if (arms.length > 2) {
+          var least = Math.min.apply(null, arms.filter(function (r) { return r.diff !== null; }).map(function (r) { return r.stdErr; }));
+          if (!(base[0].stdErr < least)) errors.push("Study " + s + ": the standard error of the baseline arm (" + base[0].stdErr + ") must be smaller than the standard error of every difference (smallest: " + least + "), because the variance of a difference is the variance of the baseline arm plus that of the other arm. Check that these are standard errors, not variances, and that the baseline value is the standard error of the baseline arm's own mean.");
+        }
       }
     });
     var trts = []; rows.forEach(function (r) { if (trts.indexOf(r.treatment) < 0) trts.push(r.treatment); }); trts.sort(function (x, y) { return x < y ? -1 : x > y ? 1 : 0; });

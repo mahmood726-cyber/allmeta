@@ -98,9 +98,9 @@
     function study(id, type) { var key = type + "\u0000" + id; if (!byId[key]) { byId[key] = { id: String(id), type: type, arms: [] }; studies.push(byId[key]); } return byId[key]; }
     ab.forEach(function (r) {
       var a = { t: trts.indexOf(String(r.treatment)) };
-      if (lik === "binom") { a.r = +r.responders; a.n = +r.sampleSize; if (!(a.n > 0) || !(a.r >= 0) || a.r > a.n) throw new Error("study " + r.study + ": responders must lie between 0 and the sample size."); }
-      else if (lik === "poisson") { a.r = +r.responders; a.E = +r.exposure; if (!(a.E > 0) || !(a.r >= 0)) throw new Error("study " + r.study + ": events must be 0 or more and exposure above 0."); }
-      else { a.m = +r.mean; a.e = +r.stdErr; if (!isFinite(a.m) || !(a.e > 0)) throw new Error("study " + r.study + ": a mean and a standard error above 0 are needed."); }
+      if (lik === "binom") { a.r = +r.responders; a.n = +r.sampleSize; if (!(a.n > 0) || !(a.r >= 0) || a.r > a.n || !isFinite(a.n)) throw new Error("study " + r.study + ": responders must lie between 0 and the sample size."); }
+      else if (lik === "poisson") { a.r = +r.responders; a.E = +r.exposure; if (!(a.E > 0) || !(a.r >= 0) || !isFinite(a.E) || !isFinite(a.r)) throw new Error("study " + r.study + ": events must be 0 or more and exposure above 0."); }
+      else { a.m = +r.mean; a.e = +r.stdErr; if (!isFinite(a.m) || !(a.e > 0) || !isFinite(a.e)) throw new Error("study " + r.study + ": a mean and a standard error above 0 are needed."); }
       study(r.study, "ab").arms.push(a);
     });
     re.forEach(function (r) {
@@ -115,9 +115,12 @@
         var base = s.arms.filter(function (a) { return a.base; });
         if (base.length !== 1) throw new Error("study " + s.id + ": exactly one arm (the baseline) must have no difference.");
         s.arms.sort(function (x, y) { return (y.base ? 1 : 0) - (x.base ? 1 : 0); });
-        s.arms.slice(1).forEach(function (a) { if (!(a.e > 0)) throw new Error("study " + s.id + ": every difference needs a standard error above 0."); });
+        s.arms.slice(1).forEach(function (a) { if (!(a.e > 0) || !isFinite(a.e)) throw new Error("study " + s.id + ": every difference needs a standard error above 0."); });
         var K1 = s.arms.length - 1, e1 = s.arms[0].e, S = [], i, j;
         if (K1 > 1 && !(e1 > 0)) throw new Error("study " + s.id + ": a multi-arm study needs the standard error of its baseline arm.");
+        // Var(difference) = Var(baseline) + Var(arm): a baseline SE that is not below every difference's SE makes S
+        // not positive definite (it still inverts, and the sampler then ran off to 1e50)
+        if (K1 > 1) s.arms.slice(1).forEach(function (a) { if (!(e1 < a.e)) throw new Error("study " + s.id + ": the standard error of the baseline arm (" + e1 + ") must be smaller than the standard error of every difference (" + a.e + " for " + trts[a.t] + ")."); });
         for (i = 0; i < K1; i++) { S.push([]); for (j = 0; j < K1; j++) S[i].push(i === j ? s.arms[i + 1].e * s.arms[i + 1].e : (e1 > 0 ? e1 * e1 : 0)); }
         s.Omega = invSym(S); if (!s.Omega) throw new Error("study " + s.id + ": the covariance matrix of its differences cannot be inverted.");
         s.m = s.arms.slice(1).map(function (a) { return a.diff; });
