@@ -28,7 +28,7 @@
   // Says, beside the result, where the continuity correction went and how far the other choice would move the pooled
   // log-HRs. Display only: the numbers shown come from fit() unchanged. `engine` is AlmNmaSurvivalNPH.
   function correctionSummary(rows, opts, engine) {
-    var cc = opts.cc == null ? 0.5 : opts.cc, mode = opts.ccTo === "only0" ? "only0" : "all";
+    var cc = opts.cc == null ? 0.5 : opts.cc, mode = opts.ccTo === "all" ? "all" : "only0";
     var groups = {}, total = 0, zero = 0;
     rows.forEach(function (r) { var k = JSON.stringify([r.study, r.interval]); (groups[k] = groups[k] || []).push(r); });
     Object.keys(groups).forEach(function (k) {

@@ -31,10 +31,14 @@ def note(pg):
     return pg.text_content("#cc-note")
 
 
-def test_default_note_names_every_arm_and_the_difference(page):
+def test_default_is_r_rule_and_note_names_the_difference(page):
     t = note(page)
-    assert "added to every arm of all 6 study-intervals" in t and "no arm had a zero count" in t
-    assert "by up to" in t and not page.is_hidden("#cc-note")
+    assert "no arm had a zero count, so nothing was added" in t and "by up to" in t
+    assert page.input_value("#cc-to") == "only0" and not page.is_hidden("#cc-note")
+    page.select_option("#cc-to", "all")
+    page.click("#run")
+    assert "added to every arm of all 6 study-intervals" in note(page)
+    page.select_option("#cc-to", "only0")
 
 
 def test_only0_with_a_zero_count_and_edit_clears_note(page):

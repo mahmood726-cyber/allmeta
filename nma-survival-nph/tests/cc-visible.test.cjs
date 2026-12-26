@@ -34,9 +34,15 @@ test('the stated difference is that of the model, tau2 estimator and reference o
   const want=Math.max(...[0,1].map(i=>Math.abs(R[m][0][i]-R[m][1][i])));
   assert.ok(Math.abs(P.correctionSummary(z,{cc:0.5,ccTo,model:'re',method:m},S).maxDiff-want)<3e-6,m+' '+ccTo);
  }
- const o={cc:0.5,model:'fe',ref:'B'},a=S.fit(z,o),b=S.fit(z,{...o,ccTo:'only0'});
+ const o={cc:0.5,model:'fe',ref:'B'},a=S.fit(z,o),b=S.fit(z,{...o,ccTo:'all'});
  assert.equal(P.correctionSummary(z,o,S).maxDiff,Math.max(...['A','C'].map(t=>Math.abs(a.pooled[t].logHR-b.pooled[t].logHR))));
 });
 test('nothing pooled: no statement about how far a pooled log-HR would move',()=>{
  assert.doesNotMatch(P.correctionSummary([r('s1','A','1',5,10),r('s2','B','1',3,10)],{cc:0.5},S).text,/would move/);
+});
+test('default is R\'s rule: no ccTo means only where a zero count; "all" is the option',()=>{
+ const rr=[r('s1','A','1',40,1000),r('s1','B','1',30,1000)];
+ const d=S.fit(rr,{cc:0.5}),o=S.fit(rr,{cc:0.5,ccTo:'only0'}),a=S.fit(rr,{cc:0.5,ccTo:'all'});
+ assert.deepEqual(d.pooled,o.pooled);assert.notDeepEqual(d.pooled,a.pooled);
+ assert.match(P.correctionSummary(rr,{cc:0.5},S).text,/no arm had a zero count, so nothing was added/);
 });
