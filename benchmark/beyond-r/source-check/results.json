@@ -11,36 +11,36 @@
    "wrongFlagged": 333,
    "wrongNotOk": 344,
    "wrongCtrlFMissing": 268,
-   "wrongNamed": 286,
-   "wrongNamedElse": 15,
+   "wrongNamed": 289,
+   "wrongNamedElse": 14,
    "pct": {
     "rightOk": 100,
     "rightCtrlF": 98.3,
     "wrongCaught": 99.7,
     "wrongCaughtCtrlF": 77.7,
-    "wrongNamed": 82.9,
-    "wrongNamedElse": 4.3
+    "wrongNamed": 83.8,
+    "wrongNamedElse": 4.1
    }
   },
   "count": {
    "abstracts": 57,
    "numbers": 114,
    "rightOk": 112,
-   "rightThere": 114,
+   "rightThere": 112,
    "rightCtrlF": 114,
    "wrong": 114,
-   "wrongFlagged": 96,
-   "wrongNotOk": 108,
+   "wrongFlagged": 98,
+   "wrongNotOk": 109,
    "wrongCtrlFMissing": 62,
-   "wrongNamed": 79,
-   "wrongNamedElse": 16,
+   "wrongNamed": 87,
+   "wrongNamedElse": 9,
    "pct": {
     "rightOk": 98.2,
     "rightCtrlF": 100,
-    "wrongCaught": 94.7,
+    "wrongCaught": 95.6,
     "wrongCaughtCtrlF": 54.4,
-    "wrongNamed": 69.3,
-    "wrongNamedElse": 14
+    "wrongNamed": 76.3,
+    "wrongNamedElse": 7.9
    }
   }
  },
@@ -52,17 +52,17 @@
    "rightThere": 357,
    "rightCtrlF": 346,
    "wrong": 357,
-   "wrongFlagged": 350,
+   "wrongFlagged": 351,
    "wrongNotOk": 355,
    "wrongCtrlFMissing": 299,
-   "wrongNamed": 300,
+   "wrongNamed": 302,
    "wrongNamedElse": 16,
    "pct": {
     "rightOk": 100,
     "rightCtrlF": 96.9,
     "wrongCaught": 99.4,
     "wrongCaughtCtrlF": 83.8,
-    "wrongNamed": 84,
+    "wrongNamed": 84.6,
     "wrongNamedElse": 4.5
    }
   },
@@ -73,18 +73,18 @@
    "rightThere": 128,
    "rightCtrlF": 127,
    "wrong": 128,
-   "wrongFlagged": 109,
-   "wrongNotOk": 123,
+   "wrongFlagged": 113,
+   "wrongNotOk": 124,
    "wrongCtrlFMissing": 83,
-   "wrongNamed": 90,
-   "wrongNamedElse": 19,
+   "wrongNamed": 97,
+   "wrongNamedElse": 16,
    "pct": {
     "rightOk": 98.4,
     "rightCtrlF": 99.2,
-    "wrongCaught": 96.1,
+    "wrongCaught": 96.9,
     "wrongCaughtCtrlF": 64.8,
-    "wrongNamed": 70.3,
-    "wrongNamedElse": 14.8
+    "wrongNamed": 75.8,
+    "wrongNamedElse": 12.5
    }
   }
  }

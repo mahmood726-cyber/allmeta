@@ -12,7 +12,9 @@
  *   absent    not there in any of these forms
  * Read as numbers, not as characters: 0·78, .78, 12,345, 12 345, "twelve", a true minus sign. "12 150" may be one number
  * or two cells of a table row, so it is read both ways. A number followed by %
- * never matches a count, and the 95 of "95% CI" never matches anything.
+ * never matches a count, nor does one with a unit of time or dose or inside a name (12 weeks, 5 mg, COVID-19); the 95
+ * of "95% CI" and P values never match anything. 3×10⁵ and 1.5e-3 are one number. Any dash in use as a minus is one.
+ * 0,78 is a decimal comma; other single commas are too (12,5) when the text has no decimal points.
  *
  * It compares numbers with the text given. It cannot tell whether that sentence is about the right outcome or arm.
  * No DOM, no network, no language model.
@@ -27,8 +29,14 @@
   var WORDS = {}; ONES.forEach(function (w, i) { WORDS[w] = i; }); TENS.forEach(function (w, i) { WORDS[w] = 20 + 10 * i; for (var j = 1; j < 10; j++) { WORDS[w + "-" + ONES[j]] = WORDS[w + " " + ONES[j]] = 20 + 10 * i + j; } }); WORDS.none = 0; WORDS.no = 0;
   var WORD_RE = "(?:" + TENS.join("|") + ")(?:[- ](?:" + ONES.slice(1, 10).join("|") + "))?|" + ONES.slice().sort(function (a, b) { return b.length - a.length; }).join("|") + "|none|no(?= (?:events?|deaths?|cases?|patients?|participants?))";
   var MINUS = "\u2212", MID = "\u00b7\u2219\u22c5\u2027\u30fb", TOKEN;
+  var SUP = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079", DASH = /[-\u2010-\u2015\u2212\ufe63\uff0d]/;
+  var PCT = "(?:%|\uff05|\ufe6a|per ?cent|pct\\b)", PCT_AT = new RegExp("^\\s?" + PCT, "i"), CI_AT = new RegExp("^\\s?" + PCT + "\\s*[-\\u2010-\\u2015]?\\s*(?:CI|IC|CrI|CL|confidence|credible|prediction)", "i");
+  // the 12 of "12-15%", "12 to 15%", "12 v 15%"
+  var PCT_LATER = new RegExp("^\\s?(?:[-\\u2010-\\u2015]|to|or|and|vs?\\.?|versus)\\s?\\d+(?:[." + MID + ",]\\d+)?\\s?" + PCT, "i");
+  var UNIT = /^(?:st|nd|rd|th)\b|^[-\u2010-\u2015\s]?(?:[mk\u00b5\u03bc]?g|mcg|m?l|mmol|mm ?hg|[cmk]?m|h|hrs?|hours?|days?|weeks?|wks?|months?|years?|yrs?|minutes?|mins?|seconds?)(?![A-Za-z])/i;
+  var EXPO = new RegExp("^(?:\\s?[\u00d7x*]\\s?10(?:\\^\\s?([-\u2212]?\\d+)|([-\u2010-\u2015\u2212]\\d+)(?![\\d.])|(\u207b?[" + SUP + "]+))|e([-+\u2212]?\\d+)(?![\\w.]))", "i");
   // digits with thousands separators, or plain digits; then a decimal part with any of the points in use
-  TOKEN = new RegExp("\\b(" + WORD_RE + ")\\b|(\\d{1,3}(?:[,\u2009\u202f\u00a0' ]\\d{3})+(?!\\d)|\\d+)?(?:([." + MID + "])(\\d+))?", "gi");
+  TOKEN = new RegExp("\\b(" + WORD_RE + ")\\b|(\\d{1,3}(?:[,\u2009\u202f\u00a0'\u2019 ]\\d{3})+(?!\\d)|\\d+)?(?:([." + MID + "])(\\d+))?", "gi");
 
   function sentences(text) {
     var out = [], re = /(?:[.?!]["')\]]*\s+(?=[A-Z(\[])|\n+)/g, at = 0, m;
@@ -37,28 +45,47 @@
   }
   // numbers of a text: { v, dec, pct, neg, from, to, s (sentence index) }
   function tokens(text) {
-    var out = [], sen = sentences(text), si = 0, m; TOKEN.lastIndex = 0;
+    var out = [], sen = sentences(text), si = 0, m, points = new RegExp("\\d[." + MID + "]\\d").test(text), zeros = /(^|[^\d.,])0,\d/.test(text), comma = /(\d+),(\d+)(?![\d,]|\.\d)/y; TOKEN.lastIndex = 0;
     while ((m = TOKEN.exec(text))) {
       if (!m[0]) { TOKEN.lastIndex++; continue; }
+      // a decimal comma, not a thousands separator or a list
+      comma.lastIndex = m.index; var cm = !m[1] && !/[\d.,]/.test(text[m.index - 1] || " ") && comma.exec(text);
+      if (cm && (cm[1] === "0" || (zeros && !points) || (cm[2].length !== 3 && !points))) { m = [cm[0], undefined, cm[1], ",", cm[2]]; m.index = comma.lastIndex - cm[0].length; TOKEN.lastIndex = comma.lastIndex; }
       var from = m.index, to = from + m[0].length, before = text[from - 1] || " ", after = text.slice(to, to + 14), v, dec = 0;
       if (m[1]) v = WORDS[m[1].toLowerCase()];
       else {
         if (/[A-Za-z_]/.test(before) && !/(^|[^A-Za-z])[nN]$/.test(text.slice(0, from))) continue;          // T4, HbA1c, IL6
         dec = m[4] ? m[4].length : 0; v = Number((m[2] || "0").replace(/\D/g, "") + (m[4] ? "." + m[4] : ""));
       }
+      if (/\bhundred(?: and)? $/i.test(text.slice(Math.max(0, from - 13), from)) || /^[- ](?:hundred|thousand|million|billion)/i.test(after)) continue;
+      if (new RegExp("^\u207b?[" + SUP + "]").test(after) || (/^10$/.test(m[0]) && /^\^/.test(after))) { TOKEN.lastIndex = to + /^\^?\s?\S*/.exec(text.slice(to))[0].length; continue; } // 5\u00b2 is not 5
+      var ex = m[1] ? null : EXPO.exec(text.slice(to, to + 14));
+      if (ex) {
+        var pw = (ex[1] || ex[2] || ex[4] || ex[3].replace("\u207b", "-").replace(new RegExp("[" + SUP + "]", "g"), function (c) { return SUP.indexOf(c); })).replace(/^[\u2010-\u2015\u2212]/, "-");
+        v = Number(String(v) + "e" + Number(pw)); dec = 0; to += ex[0].length; TOKEN.lastIndex = to; after = text.slice(to, to + 14);
+      }
+      if (v <= 1 && dec && /\bp(?:[- ]?values?)?\s?(?:of\s|[<=>\u2264\u2265]\s?)$/i.test(text.slice(Math.max(0, from - 12), from))) continue; // a P value
+      if (/^(?:90|95|99)$/.test(m[0]) && /\b(?:CI|IC|CrI)[ :,]?$/i.test(text.slice(Math.max(0, from - 5), from))) continue;
       while (si < sen.length - 1 && from >= sen[si][1]) si++;
-      var pct = /^\s?(?:%|per ?cent|percent)/i.test(after);
-      if (pct && /^\s?(?:%|per ?cent|percent)\s*[-\u2010-\u2015]?\s*(?:CI|CrI|CL|confidence|credible|prediction)/i.test(text.slice(to, to + 30))) continue; // the 95 of 95% CI
+      var pct = PCT_AT.test(after) || PCT_LATER.test(text.slice(to, to + 24));
+      if (pct && CI_AT.test(text.slice(to, to + 30))) continue; // the 95 of 95% CI
       // a minus, not the dash of a range (0.60-1.01) or a hyphen in a word
-      var b2 = text[from - 2], neg = before === MINUS || before === "-" || before === "\u2013" ? !b2 || /[\s(\[,;:=<>]/.test(b2) && !/\d\s$/.test(text.slice(Math.max(0, from - 3), from - 1)) : false;
-      out.push({ v: v, dec: dec, pct: pct, neg: neg, from: neg ? from - 1 : from, to: to, s: si });
+      var gap = / /.test(before) && DASH.test(text[from - 2] || "") ? 1 : 0, sign = text[from - 1 - gap] || " ", pre = text.slice(Math.max(0, from - 9), from - 1 - gap), neg = false;
+      if (DASH.test(sign)) {
+        if (gap) neg = /(?:^|[(\[,;:=<>]|\bto|\band)\s?$/i.test(pre) || (sign === MINUS && !/\d\)?\s?$/.test(pre));     // "(- 0.80 to - 0.04)"
+        else neg = !/\d\)?$/.test(pre) && !/\d\s$/.test(pre) && (sign === MINUS || !/[A-Za-z]$/.test(pre) || dec > 0);   // "MD-0.42", not "IL-6"
+      }
+      var name = !neg && !gap && DASH.test(sign) && /[A-Za-z]$/.test(pre);
+      var unit = name || UNIT.test(after);
+      out.push({ v: v, dec: dec, pct: pct, unit: unit, r2: /\br\s?[2\u00b2]\s?[=:]\s?$/i.test(text.slice(Math.max(0, from - 7), from)), neg: neg, from: neg ? from - 1 - gap : from, to: to, s: si });
       // "12 150" with an ordinary space: a thousands separator, or two cells of a table copied as one line
-      if (m[2] && m[2].indexOf(" ") > 0) {
-        var parts = m[0].split(" "), pos = from;
+      // (followed by a word it is prose: "12 345 patients")
+      if (m[2] && m[2].indexOf(" ") > 0 && !/^\s*(?!(?:vs?|versus|and)\b)[a-z]/i.test(after)) {
+        var row = out.length, parts = m[0].split(" "), pos = from;
         parts.forEach(function (q, i) {
           var last = i === parts.length - 1, point = last && m[4] ? q.length - m[4].length - 1 : q.length;
           out.push({ v: Number(q.slice(0, point).replace(/\D/g, "") + (point < q.length ? "." + m[4] : "")), dec: last ? dec : 0, pct: last && pct, neg: neg && i === 0,
-            from: neg && i === 0 ? pos - 1 : pos, to: pos + q.length, s: si });
+            from: neg && i === 0 ? pos - 1 - gap : pos, to: pos + q.length, s: si, row: row });
           pos += q.length + 1;
         });
       }
@@ -90,12 +117,15 @@
     text = String(text || ""); var T = tokens(text), toks = T.list;
     cells = cells.map(function (c) { var s = String(c.typed).trim(); return { role: c.role, column: c.column, typed: c.typed, v: s === "" ? NaN : Number(s), dec: decimals(s) }; });
     var byRole = {}; cells.forEach(function (c) { byRole[c.role] = c; });
-    function usable(c, t) { return !(t.pct && COUNT[c.role]); }
+    function usable(c, t) { return !((t.pct || t.unit) && COUNT[c.role]) && !(t.r2 && c.role === "r"); }
+    // One cell of "12 150" counts only if the others are typed numbers too, or one slip from it: else it is 12150.
+    toks = toks.filter(function (t) { return t.row === undefined || toks.every(function (u) { return u.row !== t.row || u === t || cells.some(function (c) { return Math.abs(c.v) === u.v || slip(c.v, u.v); }); }); });
     function exact(c, t) { return usable(c, t) && Math.abs(Math.abs(c.v) - t.v) <= 1e-9 * Math.max(1, t.v); }
     function hits(c, f) { return toks.filter(function (t) { return f(c, t); }); }
     function rounded(c, t) { return usable(c, t) && t.dec > 0 && t.dec < c.dec && Math.abs(round(Math.abs(c.v), t.dec) - t.v) < 1e-9; }
     cells.forEach(function (c) {
       c.h = isFinite(c.v) ? hits(c, exact) : [];
+      if (SIGNED[c.role] && c.v) { var right = c.h.filter(function (t) { return t.neg === c.v < 0; }); if (right.length) c.h = right; }
     });
     function partners(c) { var best = []; GROUPS.forEach(function (g) { if (g.indexOf(c.role) < 0) return; var have = g.filter(function (r) { return r !== c.role && byRole[r]; }); if (g.every(function (r) { return byRole[r]; }) && have.length > best.length) best = have; }); return best; }
     // the hit whose sentence holds most partners; each number of the text can stand for one typed number only
