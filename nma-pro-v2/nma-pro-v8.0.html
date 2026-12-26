@@ -4973,19 +4973,23 @@ else row.push(p[c]??0);
 return row;
 });
 const targetVec=covNames.map(c=>targets[c]);
-const alpha=new Array(covNames.length).fill(0);
-for(let iter=0;iter<100;iter++){
-const expAx=X.map(xi=>{let s=0;xi.forEach((x,j)=>s+=alpha[j]*x);return Math.exp(Math.min(20,s));});
-const sumW=expAx.reduce((s,w)=>s+w,0);
-const grad=covNames.map((_c,j)=>{
-const sumWx=expAx.reduce((s,w,i)=>s+w*X[i][j],0);
-return sumWx-targetVec[j]*sumW;
-});
-if(Math.max(...grad.map(Math.abs))<1e-6)break;
-const lr=0.01/N;
-grad.forEach((g,j)=>{alpha[j]-=lr*g;});
+// Weights exp(a'(x - target)); a minimises their sum (Signorovitch 2010), a convex problem solved by Newton steps
+// with halving on covariates scaled to unit SD. (Fixed gradient steps on the raw values overflowed: every result was NaN.)
+const q=covNames.length,scale=covNames.map((_c,j)=>Stats.sd(X.map(xi=>xi[j]))||1);
+const Z=X.map(xi=>xi.map((x,j)=>(x-targetVec[j])/scale[j]));
+const weigh=a=>Z.map(z=>Math.exp(z.reduce((sum,x,j)=>sum+a[j]*x,0)));
+let alpha=Array(q).fill(0),weights=weigh(alpha),total=N,converged=false;
+for(let iter=0;iter<100&&!converged;iter++){
+const grad=covNames.map((_c,j)=>weights.reduce((sum,w,i)=>sum+w*Z[i][j],0));
+if(Math.max(...grad.map(Math.abs))<1e-9*total){converged=true;break}
+const hess=covNames.map((_c,j)=>covNames.map((_d,k)=>weights.reduce((sum,w,i)=>sum+w*Z[i][j]*Z[i][k],0)));
+let step;try{step=Matrix.solve(hess,grad)}catch(e){break}
+let factor=1,next,nextTotal;
+do{next=alpha.map((v,j)=>v-factor*step[j]);const w=weigh(next);nextTotal=w.reduce((sum,v)=>sum+v,0);if(nextTotal<=total){alpha=next;weights=w;break}factor/=2}while(factor>1e-10);
+if(factor<=1e-10){converged=Math.max(...grad.map(Math.abs))<1e-6*total;break}
+total=nextTotal;
 }
-const weights=X.map(xi=>{let s=0;xi.forEach((x,j)=>s+=alpha[j]*x);return Math.exp(Math.min(20,s));});
+if(!converged)return{applicable:false,message:'The patients cannot be weighted to the aggregate means of '+covNames.join(' and ')+': the target lies outside the range of the individual data.'};
 const sumW=weights.reduce((s,w)=>s+w,0);
 const normWeights=weights.map(w=>w/sumW*N);
 const ESS=Math.pow(normWeights.reduce((s,w)=>s+w,0),2)/normWeights.reduce((s,w)=>s+w*w,0);
@@ -4993,17 +4997,19 @@ const indexed=patients.map((p,i)=>({...p,_origIdx:i}));
 const trtPatients=indexed.filter(p=>p.arm===ipdStudy.treatment||p.treatment===ipdStudy.treatment);
 const ctrlPatients=indexed.filter(p=>p.arm===ipdStudy.comparator||p.treatment===ipdStudy.comparator);
 const em=options.effectMeasure??'OR';
-const wMeanTrt=trtPatients.reduce((s,p)=>s+(normWeights[p._origIdx]??1)*(p.outcome??0),0)/trtPatients.reduce((s,p)=>s+(normWeights[p._origIdx]??1),0);
-const wMeanCtrl=ctrlPatients.reduce((s,p)=>s+(normWeights[p._origIdx]??1)*(p.outcome??0),0)/ctrlPatients.reduce((s,p)=>s+(normWeights[p._origIdx]??1),0);
+if(!trtPatients.length||!ctrlPatients.length)return{applicable:false,message:'Need patients in both arms'};
+// Weighted mean of an arm and its robust (sandwich) variance: sum w^2 (y - m)^2 / (sum w)^2
+const armStats=arm=>{const w=arm.map(p=>normWeights[p._origIdx]),y=arm.map(p=>p.outcome??0),sw=Stats.sum(w),m=Stats.sum(w.map((v,i)=>v*y[i]))/sw;return{m,v:Stats.sum(w.map((v,i)=>(v*(y[i]-m))**2))/(sw*sw)}};
+const A1=armStats(trtPatients),A2=armStats(ctrlPatients);
 let adjEffect,adjSE;
 if(em==='OR'||em==='RR'){
-const p1=Math.max(0.001,Math.min(0.999,wMeanTrt));
-const p2=Math.max(0.001,Math.min(0.999,wMeanCtrl));
-adjEffect=em==='OR'?Math.log((p1/(1-p1))/(p2/(1-p2))):Math.log(p1/p2);
-adjSE=Math.sqrt(1/(ESS*p1*(1-p1))+1/(ESS*p2*(1-p2)));
+if([A1.m,A2.m].some(m=>m<=0||m>=1))return{applicable:false,message:'An arm has no events or only events: the ratio cannot be estimated'};
+const link=em==='OR'?m=>Math.log(m/(1-m)):Math.log,slope=em==='OR'?m=>1/(m*(1-m)):m=>1/m;
+adjEffect=link(A1.m)-link(A2.m);
+adjSE=Math.sqrt(A1.v*slope(A1.m)**2+A2.v*slope(A2.m)**2);
 }else{
-adjEffect=wMeanTrt-wMeanCtrl;
-adjSE=Math.sqrt(normWeights.reduce((s,w)=>s+w*w,0)/(sumW*sumW));
+adjEffect=A1.m-A2.m;
+adjSE=Math.sqrt(A1.v+A2.v);
 }
 const z=getCritVal(AppState.confLevel??0.95);
 return{
