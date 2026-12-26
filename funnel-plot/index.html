@@ -839,8 +839,8 @@
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'Effect axis', range: [null, null], log: false },
-        { key: 'y', label: 'Max SE (y-axis)', range: [null, null], log: false },
+        { key: 'x', label: 'Effect axis', range: [null, null], log: false, off: ['log'] },
+        { key: 'y', label: 'Max SE (y-axis)', range: [null, null], log: false, off: ['min', 'log'] },
       ],
       onChange: function (state) {
         window.__almAxis = state;

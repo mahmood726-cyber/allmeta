@@ -1296,7 +1296,7 @@
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'y', label: 'Y axis (adjusted pooled effect)', range: [null, null], log: false },
+        { key: 'y', label: 'Y axis (adjusted pooled effect)', range: [null, null], log: false, off: ['log'] },
       ],
       onChange: function (state) {
         // The y-axis range is a property of the PLOT, not of the fit: it
