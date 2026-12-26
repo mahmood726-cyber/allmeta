@@ -104,6 +104,7 @@
         t.rows.forEach(function (r) {
           var v = r.values.vi != null ? r.values.vi : (r.values.sei != null ? r.values.sei * r.values.sei : null);
           if (v == null) issues.push("line " + r.line + ": no sampling variance");
+          else if (r.values.vi == null && !(r.values.sei > 0)) issues.push("line " + r.line + ": the standard error must be greater than 0");
           else if (!(v > 0)) issues.push("line " + r.line + ": the sampling variance must be greater than 0");
           yi.push(r.values.yi); vi.push(v);
           var a = ri ? String(r.extra[ri] == null ? "" : r.extra[ri]).trim() : "x", b = ro ? String(r.extra[ro] == null ? "" : r.extra[ro]).trim() : "x";
