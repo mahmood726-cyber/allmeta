@@ -1,0 +1,439 @@
+{
+ "note": "ILLUSTRATIVE rows written for this test. They are NOT real GRADE assessments from any review. 'expect' is hand-coded from the stated rules (50/80% high-RoB share, I-squared 75/90, CI against null or appreciable-effect thresholds, OIS, Egger p<0.10 with k>=10, 2-fold/5-fold for observational) before running the code.",
+ "rows": [
+  {
+   "id": "r1",
+   "o": {
+    "effectType": "RR",
+    "effect": "0.85",
+    "ciLo": "0.68",
+    "ciHi": "1.06",
+    "participants": "12,400",
+    "certainty": "moderate",
+    "grade": {
+     "design": "rct",
+     "rob": 0,
+     "inc": 0,
+     "ind": 0,
+     "imp": 1,
+     "pub": 0,
+     "large": 0,
+     "dose": false,
+     "conf": false,
+     "aux": {
+      "i2": "20",
+      "nHigh": "0",
+      "nTotal": "4"
+     }
+    }
+   },
+   "expect": {
+    "imp": 1,
+    "inc": 0,
+    "rob": 0
+   },
+   "expectFlags": []
+  },
+  {
+   "id": "r2",
+   "o": {
+    "effectType": "RR",
+    "effect": "0.85",
+    "ciLo": "0.68",
+    "ciHi": "1.06",
+    "participants": "12,400",
+    "certainty": "high",
+    "grade": {
+     "design": "rct",
+     "rob": 0,
+     "inc": 0,
+     "ind": 0,
+     "imp": 0,
+     "pub": 0,
+     "large": 0,
+     "dose": false,
+     "conf": false,
+     "aux": {}
+    }
+   },
+   "expect": {
+    "imp": 1
+   },
+   "expectFlags": [
+    "imp"
+   ]
+  },
+  {
+   "id": "r3",
+   "o": {
+    "effectType": "RR",
+    "effect": "0.71",
+    "ciLo": "0.60",
+    "ciHi": "0.84",
+    "participants": "12,400",
+    "certainty": "high",
+    "grade": {
+     "design": "rct",
+     "rob": 0,
+     "inc": 0,
+     "ind": 0,
+     "imp": 0,
+     "pub": 0,
+     "large": 0,
+     "dose": false,
+     "conf": false,
+     "aux": {
+      "i2": "30",
+      "nHigh": "1",
+      "nTotal": "4",
+      "mcidLo": "0.75",
+      "mcidHi": "1.25"
+     }
+    }
+   },
+   "expect": {
+    "imp": 1,
+    "inc": 0,
+    "rob": 0
+   },
+   "expectFlags": [
+    "imp"
+   ]
+  },
+  {
+   "id": "r4",
+   "o": {
+    "effectType": "RR",
+    "effect": "0.66",
+    "ciLo": "0.60",
+    "ciHi": "0.72",
+    "participants": "9,000",
+    "certainty": "high",
+    "grade": {
+     "design": "rct",
+     "rob": 0,
+     "inc": 0,
+     "ind": 0,
+     "imp": 0,
+     "pub": 0,
+     "large": 0,
+     "dose": false,
+     "conf": false,
+     "aux": {
+      "i2": "10",
+      "mcidLo": "0.75",
+      "mcidHi": "1.25",
+      "ois": "4000"
+     }
+    }
+   },
+   "expect": {
+    "imp": 0,
+    "inc": 0
+   },
+   "expectFlags": []
+  },
+  {
+   "id": "r5",
+   "o": {
+    "effectType": "OR",
+    "effect": "0.60",
+    "ciLo": "0.40",
+    "ciHi": "0.90",
+    "participants": "600",
+    "certainty": "moderate",
+    "grade": {
+     "design": "rct",
+     "rob": 0,
+     "inc": 1,
+     "ind": 0,
+     "imp": 0,
+     "pub": 0,
+     "large": 0,
+     "dose": false,
+     "conf": false,
+     "aux": {
+      "i2": "82",
+      "ois": "900"
+     }
+    }
+   },
+   "expect": {
+    "inc": 1,
+    "imp": 1
+   },
+   "expectFlags": [
+    "imp"
+   ]
+  },
+  {
+   "id": "r6",
+   "o": {
+    "effectType": "HR",
+    "effect": "0.80",
+    "ciLo": "0.70",
+    "ciHi": "0.92",
+    "participants": "3000",
+    "certainty": "moderate",
+    "grade": {
+     "design": "rct",
+     "rob": 1,
+     "inc": 0,
+     "ind": 0,
+     "imp": 0,
+     "pub": 0,
+     "large": 0,
+     "dose": false,
+     "conf": false,
+     "aux": {
+      "nHigh": "4",
+      "nTotal": "5"
+     }
+    }
+   },
+   "expect": {
+    "rob": 2
+   },
+   "expectFlags": [
+    "rob"
+   ]
+  },
+  {
+   "id": "r7",
+   "o": {
+    "effectType": "HR",
+    "effect": "0.80",
+    "ciLo": "0.70",
+    "ciHi": "0.92",
+    "participants": "3000",
+    "certainty": "high",
+    "grade": {
+     "design": "rct",
+     "rob": 0,
+     "inc": 0,
+     "ind": 0,
+     "imp": 0,
+     "pub": 0,
+     "large": 0,
+     "dose": false,
+     "conf": false,
+     "aux": {
+      "nHigh": "3",
+      "nTotal": "6"
+     }
+    }
+   },
+   "expect": {
+    "rob": 1
+   },
+   "expectFlags": [
+    "rob"
+   ]
+  },
+  {
+   "id": "r8",
+   "o": {
+    "effectType": "RR",
+    "effect": "0.90",
+    "ciLo": "0.80",
+    "ciHi": "1.01",
+    "participants": "5000",
+    "certainty": "high",
+    "grade": {
+     "design": "rct",
+     "rob": 0,
+     "inc": 0,
+     "ind": 0,
+     "imp": 0,
+     "pub": 0,
+     "large": 0,
+     "dose": false,
+     "conf": false,
+     "aux": {
+      "i2": "92",
+      "piLo": "0.4",
+      "piHi": "1.6"
+     }
+    }
+   },
+   "expect": {
+    "inc": 2,
+    "imp": 1
+   },
+   "expectFlags": [
+    "inc",
+    "imp"
+   ]
+  },
+  {
+   "id": "r9",
+   "o": {
+    "effectType": "RR",
+    "effect": "0.90",
+    "ciLo": "0.82",
+    "ciHi": "0.98",
+    "participants": "5000",
+    "certainty": "moderate",
+    "grade": {
+     "design": "rct",
+     "rob": 0,
+     "inc": 0,
+     "ind": 0,
+     "imp": 0,
+     "pub": 1,
+     "large": 0,
+     "dose": false,
+     "conf": false,
+     "aux": {
+      "k": "14",
+      "eggerP": "0.03"
+     }
+    }
+   },
+   "expect": {
+    "pub": 1
+   },
+   "expectFlags": []
+  },
+  {
+   "id": "r10",
+   "o": {
+    "effectType": "RR",
+    "effect": "0.90",
+    "ciLo": "0.82",
+    "ciHi": "0.98",
+    "participants": "5000",
+    "certainty": "high",
+    "grade": {
+     "design": "rct",
+     "rob": 0,
+     "inc": 0,
+     "ind": 0,
+     "imp": 0,
+     "pub": 0,
+     "large": 0,
+     "dose": false,
+     "conf": false,
+     "aux": {
+      "k": "6",
+      "eggerP": "0.01"
+     }
+    }
+   },
+   "expect": {
+    "pub": 0
+   },
+   "expectFlags": []
+  },
+  {
+   "id": "r11",
+   "o": {
+    "effectType": "RR",
+    "effect": "3.1",
+    "ciLo": "2.2",
+    "ciHi": "4.4",
+    "participants": "2000",
+    "certainty": "low",
+    "grade": {
+     "design": "obs",
+     "rob": 0,
+     "inc": 0,
+     "ind": 0,
+     "imp": 0,
+     "pub": 0,
+     "large": 0,
+     "dose": false,
+     "conf": false,
+     "aux": {}
+    }
+   },
+   "expect": {
+    "large": 1
+   },
+   "expectFlags": []
+  },
+  {
+   "id": "r12",
+   "o": {
+    "effectType": "RR",
+    "effect": "6.0",
+    "ciLo": "3.5",
+    "ciHi": "10.3",
+    "participants": "2000",
+    "certainty": "high",
+    "grade": {
+     "design": "obs",
+     "rob": 0,
+     "inc": 0,
+     "ind": 0,
+     "imp": 0,
+     "pub": 0,
+     "large": 2,
+     "dose": false,
+     "conf": false,
+     "aux": {}
+    }
+   },
+   "expect": {
+    "large": 2
+   },
+   "expectFlags": []
+  },
+  {
+   "id": "r13",
+   "o": {
+    "effectType": "RR",
+    "effect": "1.5",
+    "ciLo": "1.1",
+    "ciHi": "2.0",
+    "participants": "2000",
+    "certainty": "high",
+    "grade": {
+     "design": "obs",
+     "rob": 0,
+     "inc": 0,
+     "ind": 0,
+     "imp": 0,
+     "pub": 0,
+     "large": 2,
+     "dose": false,
+     "conf": false,
+     "aux": {}
+    }
+   },
+   "expect": {
+    "large": 0
+   },
+   "expectFlags": [
+    "large"
+   ]
+  },
+  {
+   "id": "r14",
+   "o": {
+    "effectType": "RR",
+    "effect": "0.9",
+    "ciLo": "0.8",
+    "ciHi": "1.0",
+    "participants": "2000",
+    "certainty": "high",
+    "grade": {
+     "design": "rct",
+     "rob": 1,
+     "inc": 0,
+     "ind": 0,
+     "imp": 0,
+     "pub": 0,
+     "large": 0,
+     "dose": false,
+     "conf": false,
+     "aux": {}
+    }
+   },
+   "expect": {},
+   "expectFlags": [
+    "certainty"
+   ]
+  }
+ ]
+}
