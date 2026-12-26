@@ -204,6 +204,8 @@ C, D, -0.35, 0.14, CD</textarea>
       for (const r of rows) {
         const label = labels.get(r.pair);
         r.label = pairsOfLabel.get(label) > 1 ? `${label} (${r.A} vs ${r.B})` : label;
+        // What the tables and the plot print: a generated name ("metfplac") reads as one word, so show the pair.
+        r.shown = r.typed ? r.label : `${r.A} vs ${r.B}`;
         r.design = r.pair;
       }
       return { rows, warns };
@@ -402,14 +404,14 @@ C, D, -0.35, 0.14, CD</textarea>
       const designs = [...new Set(rows.map(r => r.design))];
       const residuals = [];
       for (const key of designs) {
-        const dRows = rows.filter(r => r.design === key), d = dRows[0].label;
+        const dRows = rows.filter(r => r.design === key), d = dRows[0].label, shown = dRows[0].shown;
         const wTot = dRows.reduce((a, r) => a + 1 / (r.se * r.se), 0);
         const meanObs = dRows.reduce((a, r) => a + (1 / (r.se * r.se)) * r.te, 0) / wTot;
         const predArr = dRows.map((r, i) => cons.fit[rows.indexOf(r)]);
         const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;
         const res = meanObs - meanPred;
-        residuals.push({ design: d, obs: meanObs, pred: meanPred, res });
-        __perBodyParts.push(`<tr><td><code>${escHtml(d)}</code></td><td>${fmt(meanObs)}</td><td>${fmt(meanPred)}</td><td>${fmt(res)}</td></tr>`);
+        residuals.push({ design: d, shown, obs: meanObs, pred: meanPred, res });
+        __perBodyParts.push(`<tr><td><code>${escHtml(shown)}</code></td><td>${fmt(meanObs)}</td><td>${fmt(meanPred)}</td><td>${fmt(res)}</td></tr>`);
       }
       drawResiduals(residuals);
       body.innerHTML = __bodyParts.join("");
@@ -446,7 +448,7 @@ C, D, -0.35, 0.14, CD</textarea>
       __svgParts.push(`<line x1="${X(0)}" y1="${padT}" x2="${X(0)}" y2="${padT + plotH}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>`);
       residuals.forEach((r, i) => {
         const y = padT + 10 + i * ((plotH - 20) / Math.max(residuals.length - 1, 1));
-        __svgParts.push(`<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor">${escHtml(r.design)}</text>`);
+        __svgParts.push(`<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor">${escHtml(r.shown || r.design)}</text>`);
         const col = Math.abs(r.res) > 0.3 ? "var(--incon)" : "var(--cons)";
         __svgParts.push(`<line x1="${X(0)}" y1="${y}" x2="${X(r.res)}" y2="${y}" stroke="${col}" stroke-width="3"/>`);
         __svgParts.push(`<circle cx="${X(r.res)}" cy="${y}" r="4" fill="${col}"/>`);
