@@ -153,6 +153,26 @@
     return report(parsed, engine().run(mdl, s), opts.direction);
   }
 
+  // ---- ranking table ----
+  // P(best) and P(rank k) are counts of kept draws over the number kept (N), so they resolve nothing below 1/N: a value
+  // that would print as 0.000 or 1.000 is written as a bound, "< 0.001" / "> 0.999" (with fewer than 1000 draws the
+  // bound is 1/N rounded outward to 3 decimals, e.g. "< 0.003" for 400 draws). The CSV keeps the raw proportions and
+  // the number of draws kept.
+  function probText(p, kept) {
+    if (!(typeof p === "number" && isFinite(p))) return "NA";
+    var s = p.toFixed(3);
+    if (s !== "0.000" && s !== "1.000") return s;
+    var res = kept > 0 ? Math.max(0.001, Math.ceil(1000 / kept) / 1000) : 0.001;
+    return s === "0.000" ? "< " + res.toFixed(3) : "> " + (1 - res).toFixed(3);
+  }
+  function rankCells(rep) {
+    function f(x, d) { return typeof x === "number" && isFinite(x) ? x.toFixed(d === undefined ? 3 : d) : "NA"; }
+    var kept = rep.run.kept;
+    return rep.ranking.slice().sort(function (a, b) { return b.sucra - a.sucra; }).map(function (r) {
+      return [r.treatment, f(r.sucra), probText(r.pBest, kept), f(r.meanRank, 2)].concat(r.probs.map(function (p) { return probText(p, kept); }));
+    });
+  }
+
   // ---- export ----
   function q(v) { v = String(v); if (/^[=+@\t\r]/.test(v) || (v.charAt(0) === "-" && isNaN(Number(v)))) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function num(x) { return typeof x === "number" && isFinite(x) ? String(x) : "NA"; }
@@ -195,7 +215,7 @@
       "gelman.diag(result)"].filter(function (x) { return x !== null; }).join("\n") + "\n";
   }
 
-  api.parse = parse; api.toData = toData; api.fromPageContrasts = fromPageContrasts; api.settings = settings; api.buildModel = buildModel; api.report = report; api.analyse = analyse; api.toCSV = toCSV; api.rScript = rScript;
+  api.parse = parse; api.toData = toData; api.fromPageContrasts = fromPageContrasts; api.settings = settings; api.buildModel = buildModel; api.report = report; api.analyse = analyse; api.toCSV = toCSV; api.rScript = rScript; api.probText = probText; api.rankCells = rankCells;
   api.EXAMPLES = /*EXAMPLES-BEGIN*/{
     smoking: {"label":"Smoking cessation, 24 studies, 4 treatments (Hasselblad 1998)","kind":"binom","direction":"high","text":"01, A, 9, 140\n01, C, 23, 140\n01, D, 10, 138\n02, B, 11, 78\n02, C, 12, 85\n02, D, 29, 170\n03, A, 79, 702\n03, B, 77, 694\n04, A, 18, 671\n04, B, 21, 535\n05, A, 8, 116\n05, B, 19, 146\n06, A, 75, 731\n06, C, 363, 714\n07, A, 2, 106\n07, C, 9, 205\n08, A, 58, 549\n08, C, 237, 1561\n09, A, 0, 33\n09, C, 9, 48\n10, A, 3, 100\n10, C, 31, 98\n11, A, 1, 31\n11, C, 26, 95\n12, A, 6, 39\n12, C, 17, 77\n13, A, 95, 1107\n13, C, 134, 1031\n14, A, 15, 187\n14, C, 35, 504\n15, A, 78, 584\n15, C, 73, 675\n16, A, 69, 1177\n16, C, 54, 888\n17, A, 64, 642\n17, C, 107, 761\n18, A, 5, 62\n18, C, 8, 90\n19, A, 20, 234\n19, C, 34, 237\n20, A, 0, 20\n20, D, 9, 20\n21, B, 20, 49\n21, C, 16, 43\n22, B, 7, 66\n22, D, 32, 127\n23, C, 12, 76\n23, D, 20, 74\n24, C, 9, 55\n24, D, 3, 26"},
     thrombolytic: {"label":"Thrombolytics after heart attack, 28 studies, 8 treatments (Boland 2003; deaths)","kind":"binom","direction":"low","text":"01, AtPA, 652, 10344\n01, SK, 1472, 20163\n01, SKtPA, 723, 10328\n02, ASPAC, 1448, 13773\n02, SK, 1455, 13780\n02, tPA, 1418, 13746\n03, SK, 9, 130\n03, tPA, 6, 123\n04, SK, 5, 63\n04, tPA, 2, 59\n05, SK, 3, 65\n05, tPA, 3, 64\n06, SK, 887, 10396\n06, tPA, 929, 10372\n07, SK, 7, 85\n07, tPA, 4, 86\n08, SK, 12, 147\n08, tPA, 7, 143\n09, SK, 10, 135\n09, tPA, 5, 135\n10, SK, 4, 107\n10, SKtPA, 6, 109\n11, Ret, 270, 2994\n11, SK, 285, 2992\n12, SK, 10, 203\n12, UK, 7, 198\n13, ASPAC, 2, 52\n13, SK, 3, 58\n14, ASPAC, 6, 89\n14, SK, 3, 86\n15, ASPAC, 2, 58\n15, SK, 3, 58\n16, ASPAC, 11, 188\n16, SK, 13, 182\n17, AtPA, 522, 8488\n17, Ten, 523, 8461\n18, AtPA, 356, 4921\n18, Ret, 757, 10138\n19, AtPA, 13, 155\n19, Ret, 7, 169\n20, AtPA, 2, 26\n20, UK, 7, 54\n21, AtPA, 12, 268\n21, UK, 16, 350\n22, ASPAC, 17, 211\n22, AtPA, 5, 210\n23, ASPAC, 13, 147\n23, AtPA, 3, 138\n24, tPA, 8, 132\n24, UK, 4, 66\n25, tPA, 10, 164\n25, UK, 6, 166\n26, tPA, 6, 124\n26, UK, 5, 121\n27, ASPAC, 10, 161\n27, tPA, 13, 164\n28, ASPAC, 5, 90\n28, tPA, 7, 93"},
@@ -272,7 +292,7 @@
       if (rep.sd) { var s = rep.sd, cs = ["Heterogeneity SD (sd.d)", fmt(s.mean), fmt(s.sd), fmt(s.median), fmt(s.q025) + " to " + fmt(s.q975)]; if (ratio) cs.push(""); tr("mc-eff-body", cs.concat([fmt(s.mcse, 4), String(Math.round(s.ess)), fmt(s.rhat)])); }
       $("mc-rank-cap").textContent = "Ranking (" + (rep.direction === "low" ? "lower" : "higher") + " values are better): SUCRA and the probability of each rank";
       var hr = doc.createElement("tr"); ["Treatment", "SUCRA", "P(best)", "Mean rank"].concat(rep.treatments.map(function (_, k) { return "Rank " + (k + 1); })).forEach(function (t) { var th = doc.createElement("th"); th.scope = "col"; th.textContent = t; hr.appendChild(th); }); $("mc-rank-head").appendChild(hr);
-      rep.ranking.slice().sort(function (a, b) { return b.sucra - a.sucra; }).forEach(function (r) { tr("mc-rank-body", [r.treatment, fmt(r.sucra), fmt(r.pBest), fmt(r.meanRank, 2)].concat(r.probs.map(function (p) { return fmt(p); }))); });
+      rankCells(rep).forEach(function (cells) { tr("mc-rank-body", cells); });
       $("mc-fit").textContent = "Model fit: mean residual deviance " + fmt(rep.dic.Dbar, 2) + " on " + rep.dic.dataPoints + " data points, effective number of parameters pD " + fmt(rep.dic.pD, 2) + ", DIC " + fmt(rep.dic.DIC, 2) + ". " +
         "Convergence: largest R-hat " + fmt(rep.maxRhat) + ", smallest effective sample size " + Math.round(rep.minEss) + " of " + rep.run.kept + " draws kept.";
       var wider = (rep.kind === "binom" || rep.kind === "normal") && rep.baselinePriorSd > rep.priorSd;
