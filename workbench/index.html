@@ -515,6 +515,7 @@
         document.getElementById("tile-tsa-stat").textContent = tsaText(parsed.studies);
       } else {
         for (const el of [fTile, funTile, hetTile, tsaTile]) el.innerHTML = "";
+        for (const id of ["forest", "funnel", "het", "tsa"]) document.getElementById("tile-" + id + "-stat").textContent = "";
       }
 
       if (parsed.warnings.length) {

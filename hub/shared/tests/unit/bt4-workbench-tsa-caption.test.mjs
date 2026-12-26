@@ -23,3 +23,15 @@ test('the tile gives the final Z and says that no required information size is s
   assert.ok(Math.abs(+z[1] - R_Z) <= 0.005 + 1e-9, `${z[1]} vs R ${R_Z}`);
   assert.match(cap, /No required information size is set here/);
 });
+
+test('with no studies left the captions go with the plots', () => {
+  const p = loadPage('workbench/index.html', {
+    shared: ['shared/ma-core.js', 'shared/heterogeneity-ci.js'],
+    pick: s => s.includes('"workbench-v1"'),
+    storage: { 'workbench-v1': JSON.stringify({ data: 'A, 0.31, 0.15\nB, -0.12, 0.2\nC, 0.44, 0.31\nD, 0.05, 0.09\nE, 0.27, 0.18', title: 't' }) },
+  });
+  assert.match(p.el('tile-tsa-stat').textContent, /final Z 1\.95 /);   // metafor rma(method = "FE")$zval = 1.95146
+  p.el('f-data').value = '';
+  p.fire('f-data', 'input');
+  for (const id of ['forest', 'funnel', 'het', 'tsa']) assert.equal(p.el(`tile-${id}-stat`).textContent, '', id);
+});
