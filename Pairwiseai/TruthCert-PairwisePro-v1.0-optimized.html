@@ -21850,11 +21850,13 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         d = 1 / (1 - I2),
         sig2 = e.reduce((e, t, n) => e + s[n] * t.n_t * t.n_c, 0) / n,
         u = Math.ceil(4 * (o + l) ** 2 * sig2 / r ** 2 * d),
-        p = (n / u * 100).toFixed(0),
-        m = n >= u;
-      return logDecision(m ? "check" : "trigger", `OIS: ${n} / ${u} = ${p}%`), {
+        nEff = e.reduce((e, t) => e + 4 * t.n_t * t.n_c / (t.n_t + t.n_c), 0),
+        p = (nEff / u * 100).toFixed(0),
+        m = nEff >= u;
+      return logDecision(m ? "check" : "trigger", `OIS: ${Math.round(nEff)} / ${u} = ${p}%`), {
         ok: !0,
         totalN: n,
+        effectiveN: nEff,
         oisRequired: u,
         percentOIS: p,
         metOIS: m,
@@ -21864,11 +21866,14 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         note: N
       };
     }
+    function oisArmsText(e) {
+      return Math.round(e.effectiveN) === e.totalN ? "" : ", counted as in equal arms: the " + Number(e.totalN).toLocaleString() + " in these unequal arms give the information of " + Math.round(e.effectiveN).toLocaleString() + " in equal ones";
+    }
     function oisDetailText(e) {
-      return e && e.notComputed ? e.reason + (e.note ? " (" + e.note + ")" : "") : e && e.percentOIS ? e.percentOIS + "% of required" + (e.note ? " (" + e.totalN + " of " + e.oisRequired + " participants; " + e.note + ")" : "") : "N/A";
+      return e && e.notComputed ? e.reason + (e.note ? " (" + e.note + ")" : "") : e && e.percentOIS ? e.percentOIS + "% of required" + (e.note ? " (" + Math.round(e.effectiveN) + " of " + e.oisRequired + " participants" + oisArmsText(e) + "; " + e.note + ")" : "") : "N/A";
     }
     function oisPanelHTML(e) {
-      return e && e.notComputed ? "<p><strong>Not computed</strong></p><p>" + e.reason + "</p><p>" + (e.note || "") + "</p>" : e && e.oisRequired ? "<p><strong>" + e.percentOIS + "%</strong> of required</p><p>" + Number(e.totalN).toLocaleString() + " / " + Number(e.oisRequired).toLocaleString() + " participants</p><p>" + (e.note || "") + "</p>" : "<p>N/A</p>";
+      return e && e.notComputed ? "<p><strong>Not computed</strong></p><p>" + e.reason + "</p><p>" + (e.note || "") + "</p>" : e && e.oisRequired ? "<p><strong>" + e.percentOIS + "%</strong> of required</p><p>" + Math.round(e.effectiveN).toLocaleString() + " / " + Number(e.oisRequired).toLocaleString() + " participants" + oisArmsText(e) + "</p><p>" + (e.note || "") + "</p>" : "<p>N/A</p>";
     }
 
     /**
