@@ -565,7 +565,12 @@
           // switch the model to fixed effect and say nothing.
           const clean = {};
           if (p && typeof p === "object" && !Array.isArray(p)) Object.keys(fields).forEach(function (k) {
-            if (Object.prototype.hasOwnProperty.call(p, k) && (typeof p[k] === "string" || typeof p[k] === "number")) clean[k] = p[k];
+            if (Object.prototype.hasOwnProperty.call(p, k) && (typeof p[k] === "string" || typeof p[k] === "number")) {
+              // a list setting the page does not offer (model "xyz") would leave the list blank and be analysed as fixed effect
+              const el = document.getElementById(fields[k]);
+              if (el && el.options && !Array.from(el.options).some(function (o) { return o.value === String(p[k]); })) return;
+              clean[k] = p[k];
+            }
           });
           if (!Object.keys(clean).length) { Toast.show("This file is not a saved TSA state (tsa-state.json): no study data or settings found. Nothing was changed.", "warn"); return; }
           // "No model means fixed effect" is for old saved analyses, which always carry their study data.
