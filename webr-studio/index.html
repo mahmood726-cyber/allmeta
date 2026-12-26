@@ -133,6 +133,8 @@
         <span class="hint" id="data-note" role="status" style="color:var(--warn)"></span>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%" disabled>Run in R</button>
+      <button type="button" id="btn-example" style="width:100%;margin-top:0.4rem">Restore the example data and code</button>
+      <div class="kbd-hint">Your data and code are kept in this browser, separately for each analysis. <span id="draft-note" role="status" style="color:var(--warn)"></span></div>
       <div class="kbd-hint">Tip: edit the R code below to customise the call. <code>Ctrl+Enter</code> runs · <code>Esc</code> returns focus to the Run button.</div>
       <h2 style="margin-top:1rem">R code</h2>
       <textarea id="r-code" style="min-height:12rem" spellcheck="false" aria-label="R code editor"></textarea>
@@ -508,14 +510,50 @@ print(summary(res))`,
     }
 
     // UI glue
+    // What the user typed is kept per template, in this browser: choosing another template, or
+    // reloading the page, used to replace the pasted data and edited code with the example.
+    const DRAFT_KEY = "webr-studio-drafts-v1";
+    let drafts = {};
+    const isObj = x => x !== null && typeof x === "object" && !Array.isArray(x);
+    function storedDrafts() { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY)); return isObj(d) ? d : {}; } catch (_) { return {}; } }
+    drafts = storedDrafts();
+    // Write only this analysis's draft: another tab may have saved others since this page read them.
+    function saveDrafts(key) {
+      const all = storedDrafts();
+      if (key) { if (drafts[key]) all[key] = drafts[key]; else delete all[key]; }
+      all.last = drafts.last;
+      let ok = true;
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(all)); } catch (_) { ok = false; }
+      document.getElementById("draft-note").textContent = ok ? "" : "Your latest changes could not be stored (the browser's storage is full or blocked) and will be lost when this page is closed or reloaded.";
+    }
     function updateTemplate() {
       const key = document.getElementById("tpl").value;
-      const tpl = TEMPLATES[key];
-      document.getElementById("data").value = tpl.data;
+      const tpl = TEMPLATES[key], draft = isObj(drafts[key]) ? drafts[key] : {};
+      document.getElementById("data").value = typeof draft.data === "string" ? draft.data : tpl.data;
       document.getElementById("data-hint").textContent = tpl.hint;
-      document.getElementById("r-code").value = tpl.code();
+      document.getElementById("r-code").value = typeof draft.code === "string" ? draft.code : tpl.code();
+      drafts.last = key;
     }
-    document.getElementById("tpl").addEventListener("change", updateTemplate);
+    function keepDraft(field, id) {
+      const key = document.getElementById("tpl").value;
+      const draft = Object.assign({}, isObj(drafts[key]) ? drafts[key] : {}, { [field]: document.getElementById(id).value });
+      // Back to the example: keep no copy, or a later correction of the example would never be seen.
+      if (draft[field] === (field === "code" ? TEMPLATES[key].code() : TEMPLATES[key].data)) delete draft[field];
+      if (Object.keys(draft).length) drafts[key] = draft; else delete drafts[key];
+      drafts.last = key;
+      saveDrafts(key);
+    }
+    if (drafts.last && Object.prototype.hasOwnProperty.call(TEMPLATES, drafts.last) && drafts[drafts.last]) document.getElementById("tpl").value = drafts.last;
+    document.getElementById("data").addEventListener("input", () => keepDraft("data", "data"));
+    document.getElementById("r-code").addEventListener("input", () => keepDraft("code", "r-code"));
+    document.getElementById("btn-example").addEventListener("click", () => {
+      const key = document.getElementById("tpl").value;
+      if (drafts[key] && !confirm("Replace your data and R code for this analysis with the example? This cannot be undone.")) return;
+      delete drafts[key];
+      saveDrafts(key);
+      document.getElementById("tpl").dispatchEvent(new Event("change"));
+    });
+    document.getElementById("tpl").addEventListener("change", () => { updateTemplate(); saveDrafts(); });
     updateTemplate();
     function noteLines() {
       const tpl = TEMPLATES[document.getElementById("tpl").value];
