@@ -51,3 +51,15 @@ test('treatment written in words works in both buttons', () => {
   near(cart(data, survival, ['sex']).subgroups[0].effect, -0.32168219, 'all');
   assert.match(String(p.run('String(runMLSubgroupDetection)')), /showMLSubgroupDiscovery\(\)/);
 });
+
+test('a cut that leaves too few patients does not hide a real subgroup, and the cut is shown as it is', () => {
+  // The effect differs with a biomarker on a small scale. 36 patients also carry a flag with a still larger effect: too few for a subgroup (50).
+  const data = rows.map((r, i) => {
+    const small = Number((r.biomarker / 100).toFixed(5)), rare = i % 15 === 0 ? 'yes' : 'no';
+    return { ...r, small, rare, outcome: r.outcome + (r.treatment === 1 ? (r.biomarker > 0.6 ? 6 : 0) + (rare === 'yes' ? 14 : 0) : 0) };
+  });
+  const r = cart(data, continuous, ['small', 'rare']);
+  assert.equal(r.tree.type, 'split');
+  assert.equal(r.tree.covariate, 'small');
+  assert.ok(r.subgroups[0].description.includes(`small ≤ ${r.tree.splitPoint}`), r.subgroups[0].description);
+});

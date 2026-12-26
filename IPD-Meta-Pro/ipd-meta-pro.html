@@ -64288,7 +64288,7 @@ const MLSubgroupDiscovery = {
 
                 for (const splitPoint of cuts) {
 
-                    const gain = this.calculateGain(data, covariate, splitPoint, treatment, outcome, config);
+                    const gain = this.calculateGain(data, covariate, splitPoint, treatment, outcome, config, false, minNodeSize);
 
                     if (gain > 0) nTried++;
 
@@ -64310,7 +64310,7 @@ const MLSubgroupDiscovery = {
 
                 if (categories.length === 2) {
 
-                    const gain = this.calculateGain(data, covariate, categories[0], treatment, outcome, config, true);
+                    const gain = this.calculateGain(data, covariate, categories[0], treatment, outcome, config, true, minNodeSize);
 
                     if (gain > 0) nTried++;
 
@@ -64448,7 +64448,7 @@ const MLSubgroupDiscovery = {
 
 
 
-    calculateGain: function(data, covariate, splitPoint, treatment, outcome, config, isCategorical = false) {
+    calculateGain: function(data, covariate, splitPoint, treatment, outcome, config, isCategorical = false, minNodeSize = 30) {
 
         let leftData, rightData;
 
@@ -64470,7 +64470,8 @@ const MLSubgroupDiscovery = {
 
 
 
-        if (leftData.length < 30 || rightData.length < 30) return 0;
+        // A cut that leaves too few patients on one side can never be used, so it must not hide one that can.
+        if (leftData.length < minNodeSize || rightData.length < minNodeSize) return 0;
 
 
 
@@ -64532,9 +64533,9 @@ const MLSubgroupDiscovery = {
 
         if (node.isNumeric) {
 
-            leftPath.push(`${node.covariate} ≤ ${node.splitPoint.toFixed(1)}`);
+            leftPath.push(`${node.covariate} ≤ ${Number(node.splitPoint.toPrecision(6))}`);
 
-            rightPath.push(`${node.covariate} > ${node.splitPoint.toFixed(1)}`);
+            rightPath.push(`${node.covariate} > ${Number(node.splitPoint.toPrecision(6))}`);
 
         } else {
 
