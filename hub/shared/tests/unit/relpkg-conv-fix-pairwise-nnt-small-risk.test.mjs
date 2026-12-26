@@ -66,7 +66,9 @@ function runComputeClinical(file, theta, se, measure, cer) {
     showToast: (m, k) => toasts.push(k + ': ' + m),
     pnorm: () => 0.5,
   });
-  vm.runInContext(fnSrc(read(file), 'computeClinical') + '\ncomputeClinical();', c);
+  // the bundle and Truthcert1 take the direction of benefit from the page (default: fewer events are better); the older builds do not
+  const src = read(file), dir = /function\s+resultHigherIsBetter\s*\(/.test(src) ? fnSrc(src, 'resultHigherIsBetter') + '\n' : '';
+  vm.runInContext(dir + fnSrc(src, 'computeClinical') + '\ncomputeClinical();', c);
   assert.deepEqual(toasts, ['success: Clinical translation complete']);
   const m = /stat-card__label">(NN[TH] \((?:benefit|harm)\))<\/div>\s*<div class="stat-card__value">([^<]+)</.exec(box.innerHTML);
   return { label: m ? m[1] : null, nnt: m ? m[2] : null, html: box.innerHTML };
