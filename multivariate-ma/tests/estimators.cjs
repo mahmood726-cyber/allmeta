@@ -105,7 +105,7 @@ test('advantage: the panel states the actual eigenvalue floor and VC iterations/
   near(r.estimators.VC.G[0][0], Math.sqrt(2.220446049250313e-16), 1e-12, 'VC floor is sqrt(eps), not 0');
   assert.equal(est.describe('MM', r.estimators.MM), 'eigenvalues raised to sqrt(eps): ' + r.estimators.MM.floored + ' (negative: 1)'); assert.ok(r.estimators.MM.floored >= 1);
   assert.equal(est.describe('VC', r.estimators.VC), 'eigenvalues raised to sqrt(eps): 2 (negative: 2); iterations 2, converged');
-  assert.equal(est.describe('VC', Object.assign({}, r.estimators.VC, { converged: false, niter: 100 })), 'eigenvalues raised to sqrt(eps): 2 (negative: 2); iterations 100, NOT converged (maximum 100 reached)');
+  assert.equal(est.describe('VC', Object.assign({}, r.estimators.VC, { converged: false, niter: 100 })), 'eigenvalues raised to sqrt(eps): 2 (negative: 2); iterations 100, NOT converged (maximum 100 reached); as in mvmeta and mixmeta, the mean and its SE belong to the previous iteration, not to the covariance shown');
   assert.match(est.describe('ML', r.estimators.ML), /^logLik -?\d+\.\d{4}$/);
 });
 test('advantage: ML reaches the maximum where default mvmeta(method="ml") stops short while reporting converged (fibrinogen b4+b5)', () => {
