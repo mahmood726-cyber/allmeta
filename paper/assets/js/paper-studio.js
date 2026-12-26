@@ -487,7 +487,8 @@
     else if (est) sentences.push("The pooled " + measure + " was " + est + ".");
     if (i2 != null && i2 !== "") {
       var i2n = Number(i2);
-      var level = i2n < 25 ? "low" : i2n < 75 ? "moderate" : "high";
+      // Same bands and words as analyse-my-data (shared/analyse-my-data.js interpret): one I² must not read "moderate" here and "substantial" there.
+      var level = i2n < 30 ? "low" : i2n < 60 ? "moderate" : i2n < 75 ? "substantial" : "considerable";
       var het = "Statistical heterogeneity was " + level + " (I² = " + i2 + "%)";
       if (tau2 != null && tau2 !== "") het += ", τ² = " + tau2;
       sentences.push(het + ".");
