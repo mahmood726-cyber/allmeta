@@ -158,7 +158,7 @@
   function full(x) { return (typeof x === "number" && x === x) ? String(x) : "NA"; }
 
   function toCSV(result) {
-    var q = function (x) { return '"' + String(x).replace(/"/g, '""') + '"'; };
+    var q = function (x) { var s = String(x); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s)))) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     var head = ["study", "n", "min", "q1", "median", "q3", "max", "case", "dist", "mean", "sd", "skew_T", "skew_crit", "skew_sig",
       "mean_method", "sd_method", "test", "transf", "notes"];
     var lines = [head.join(",")];
