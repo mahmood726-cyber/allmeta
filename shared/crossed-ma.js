@@ -200,6 +200,7 @@
   /* The model object: precomputed data and the likelihood with its derivatives. */
   function makeModel(y, v, X, groups, method) {
     var n = y.length, p = X[0].length, q = groups.length, i, j, a, b;
+    var unit = 0; for (i = 0; i < n; i++) unit += v[i] / n;      // mean sampling variance: floors below are relative to it, so results do not depend on the unit of the outcome
     var XtX = new Float64Array(p * p);
     for (i = 0; i < n; i++) for (a = 0; a < p; a++) for (b = 0; b < p; b++) XtX[a * p + b] += X[i][a] * X[i][b];
     var cx = cholInverse(XtX, p);
@@ -346,7 +347,7 @@
       if (!cur) fail("The marginal covariance matrix is not positive definite at the start values.");
       for (it = 0; it < 500; it++) {
         var free = []; for (j = 0; j < q; j++) if (fixed[j] == null && !(s[j] <= 0 && cur.grad[j] <= 0)) free.push(j);
-        var gmax = 0; free.forEach(function (k) { gmax = Math.max(gmax, Math.abs(cur.grad[k]) * Math.max(s[k], 1e-8)); });
+        var gmax = 0; free.forEach(function (k) { gmax = Math.max(gmax, Math.abs(cur.grad[k]) * Math.max(s[k], 1e-8 * unit)); });
         if (!free.length || gmax < 1e-11) { converged = true; break; }
         var gfree = free.map(function (k) { return cur.grad[k]; });
         var sub = function (mat) { return free.map(function (k) { return free.map(function (l) { return mat[k][l]; }); }); };
@@ -481,7 +482,7 @@
     // start: the total excess variance of a weighted fixed-effects fit, shared between the terms
     var W = 0, Wy = 0; for (i = 0; i < n; i++) { W += 1 / v[i]; Wy += y[i] / v[i]; }
     var mu0 = Wy / W, tot = 0, vbar = 0; for (i = 0; i < n; i++) { tot += (y[i] - mu0) * (y[i] - mu0) / (n - 1); vbar += v[i] / n; }
-    var s0 = Math.max(tot - vbar, 0.1 * tot, 1e-6) / q, start = new Array(q).fill(s0);
+    var s0 = Math.max(tot - vbar, 0.1 * tot, 1e-6 * vbar) / q, start = new Array(q).fill(s0);
     var hasKnown = groups.some(function (g) { return !!g.K; });
     var scales = groups.map(function (g) {
       var diagonal = 1;
@@ -562,16 +563,16 @@
       out.terms.forEach(function (t, idx) {
         function interval(quick) {
           var warm = s.slice();
-          var drop = function (val) { var fx = []; fx[idx] = val; var st = warm.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = maximise(st, fx, quick); if (quick) warm = r.sigma2.slice(); return llmax - r.fit.ll - cut; };
+          var drop = function (val) { var fx = []; fx[idx] = val; var st = warm.map(function (x) { return Math.max(x, 1e-8 * typ); }); st[idx] = val; var r = maximise(st, fx, quick); if (quick) warm = r.sigma2.slice(); return llmax - r.fit.ll - cut; };
           var lo, hi, f0 = s[idx] > 0 ? drop(0) : -cut;
           if (s[idx] <= 0 || f0 < 0) lo = 0; else lo = root(drop, 0, s[idx], f0, -cut);
-          var up = Math.max(s[idx] * 2, typ * 0.5 * scales[idx] / s0, 1e-4 * scales[idx] / s0), fu = drop(up), tries = 0;
+          var up = Math.max(s[idx] * 2, typ * 0.5 * scales[idx] / s0), fu = drop(up), tries = 0;
           while (fu < 0 && tries < 60) { up *= 2; fu = drop(up); tries++; }
           hi = fu < 0 ? Infinity : root(drop, Math.max(s[idx], 0), up, -cut, fu);
           return { lo: lo, hi: hi };
         }
         function holdsUp(iv) {
-          var chk = function (val) { var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = maximise(st, fx); return r.converged ? llmax - r.fit.ll - cut : NaN; };
+          var chk = function (val) { var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8 * typ); }); st[idx] = val; var r = maximise(st, fx); return r.converged ? llmax - r.fit.ll - cut : NaN; };
           var tol = 1e-7 * Math.max(1, cut);
           if (!isFinite(iv.lo) || isNaN(iv.hi)) return false;
           var lowerDrop = chk(iv.lo), upperDrop = isFinite(iv.hi) ? chk(iv.hi) : 0;
@@ -587,7 +588,7 @@
     }
     // 2 * (maximum log-likelihood - profile log-likelihood with component idx held at val); for checks
     Object.defineProperty(out, "profileDeviance", { enumerable: false, value: function (idx, val) {
-      var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val;
+      var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8 * typ); }); st[idx] = val;
       return 2 * (cur.ll - maximise(st, fx).fit.ll);
     } });
     return out;
