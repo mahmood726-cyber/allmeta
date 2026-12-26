@@ -4402,10 +4402,15 @@ groups.forEach((g,gi)=>g.forEach(v=>{if(typeof v==='number'&&isFinite(v))allVals
 if(allVals.length<4){covariateTests.push({covariate:cov,testName:'Kruskal-Wallis',statistic:null,pValue:null,balanced:null,message:'Too few numeric values'});return}
 allVals.sort((a,b)=>a.value-b.value);
 allVals.forEach((item,i)=>item.rank=i+1);
+// Tied values share their mean rank, and H is then divided by 1 - sum(t^3 - t)/(N^3 - N) over the tie groups of
+// size t (Kruskal & Wallis 1952; R kruskal.test). Without the division H is too small whenever values repeat
+// (publication years nearly always do), so an imbalanced covariate could be labelled "Balanced".
+let tieSum=0;
 for(let i=0;i<allVals.length;){
 let j=i;while(j<allVals.length&&allVals[j].value===allVals[i].value)j++;
 const avgRank=(i+1+j)/2;
 for(let k=i;k<j;k++)allVals[k].rank=avgRank;
+const tSize=j-i;tieSum+=tSize*tSize*tSize-tSize;
 i=j;
 }
 const Ntot=allVals.length;
@@ -4421,6 +4426,9 @@ const Ri=groupRanks.reduce((s,v)=>s+v.rank,0);
 H+=Ri*Ri/ni;
 });
 H=(12/(Ntot*(Ntot+1)))*H-3*(Ntot+1);
+const tieCorrection=1-tieSum/(Ntot*Ntot*Ntot-Ntot);
+if(!(tieCorrection>0)){covariateTests.push({covariate:cov,testName:'Kruskal-Wallis',statistic:null,pValue:null,balanced:null,message:'All values are equal: nothing to test'});return}
+H=H/tieCorrection;
 const dfKW=k-1;
 const pVal=dfKW>0?Stats.pchisqU(Math.max(0,H),dfKW):1;
 covariateTests.push({covariate:cov,testName:'Kruskal-Wallis',statistic:H,df:dfKW,pValue:pVal,balanced:pVal>0.1,message:pVal>0.1?'Balanced':'Imbalanced'});
