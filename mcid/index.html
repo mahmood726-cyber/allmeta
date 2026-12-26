@@ -153,6 +153,19 @@
       for (const r of rows) {
         __tbodyParts.push(`<tr><td><code>${r.m}</code></td><td>${r.v.toFixed(2)}</td><td>${r.rat}</td></tr>`);
       }
+      // Entries that are possible but read differently from what the row label says. The values are unchanged
+      // (a negative effect is accepted on purpose); the reader is told how to read them.
+      const notes = [];
+      if (Number.isFinite(somewhat) && Number.isFinite(none)) {
+        if (somewhat - none < 0) notes.push(`The anchor difference is negative (${(somewhat - none).toFixed(2)}): either lower scores mean improvement on this scale, or the two anchor fields are swapped. As a threshold, use its size, ${Math.abs(somewhat - none).toFixed(2)}; the distribution-based rows above are sizes without a sign.`);
+        else if (somewhat - none === 0) notes.push("The two anchor groups have the same mean change, so the anchor gives no threshold (0.00 is not a minimal important difference).");
+      }
+      if (Number.isFinite(sd) && Number.isFinite(sem) && sem > sd) notes.push(`The SEM (${sem}) is larger than the baseline SD (${sd}). SEM = SD × √(1 − reliability) cannot exceed the SD, so check that this is the standard error of measurement and on the same scale as the SD.`);
+      if (Number.isFinite(hist) && Number.isFinite(frac)) {
+        if (hist < 0) notes.push(`The historical effect is negative, so the non-inferiority margin (${((1 - frac) * hist).toFixed(2)}) has the same sign: it is the largest loss allowed in that direction.`);
+        notes.push("The non-inferiority margin treats the historical effect as a difference. For a ratio measure (odds, risk or hazard ratio) enter its logarithm and exponentiate the margin; a ratio typed as it stands gives a wrong margin.");
+      }
+      if (notes.length) __tbodyParts.push(`<tr id="mcid-notes"><td colspan="3" role="note">${notes.map(n => "Note: " + n).join("<br>")}</td></tr>`);
       drawScale(rows);
       tbody.innerHTML = __tbodyParts.join("");
       _lastMcid = { _schema: "mcid-results-v1", n_thresholds: rows.length,
