@@ -79,6 +79,7 @@
   <script src="../shared/copas-core.js"></script>
   <script src="../shared/copas-input.js"></script>
   <script src="copas-advanced.js"></script>
+  <script src="copas-unit-note.js"></script>
   <script src="copas-orbbound.js"></script>
   <script src="copas-worstcase.js"></script>
   <script src="copas-worstcase-ui.js"></script>
@@ -209,6 +210,7 @@
     </section>
     <section class="panel">
       <div id="k-warn" class="note" style="display:none;background:var(--warn-soft,#fbeedd);border-left:3px solid var(--warn,#b05a1c);color:var(--warn,#b05a1c)" role="status" aria-live="polite"></div>
+      <div id="unit-note" class="note" style="display:none;background:var(--warn-soft,#fbeedd);border-left:3px solid var(--warn,#b05a1c);color:var(--warn,#b05a1c)" role="status" aria-live="polite"></div>
       <div id="fit-status" style="display:none;font-size:0.8rem;color:var(--muted);margin-bottom:0.5rem" role="status" aria-live="polite"></div>
       <h2>Adjusted estimate</h2>
       <table>
@@ -472,6 +474,21 @@
 
     // The full fit on the currently loaded data. Also the validation hook: any
     // option may be overridden so a run can reproduce metasens's configuration.
+    // The arguments of the last CC.copas() call, for the unit note (copas-unit-note.js).
+    var _lastEngineArgs = null;
+    // Refits the displayed data divided by the median SE and says so when the headline results differ.
+    // Changes no displayed number (decision of 24 Dec 2026: keep the metasens values, add a visible note).
+    function renderUnitNote(fit) {
+      var el = document.getElementById('unit-note');
+      if (!el) return null;
+      var res = (fit && !fit.refused && window.AlmCopasUnitNote && _lastEngineArgs)
+        ? window.AlmCopasUnitNote.check(CC, _lastEngineArgs, fit) : null;
+      var text = res ? window.AlmCopasUnitNote.message(res) : '';
+      el.textContent = text;
+      el.style.display = text ? 'block' : 'none';
+      window.__almCopasUnitCheck = res;
+      return res;
+    }
     function fitCopas(override) {
       var rows = parse(document.getElementById('src').value);
       var o = readOpts();
@@ -490,13 +507,15 @@
       if (o.adv && o.adv.error) return { refused: 'advanced-settings', k: te.length, message: o.adv.error.message };
       var adv = ADV && o.adv ? ADV.engineArgs(o.adv.settings) : {};
       var pick = function (key) { return o[key] !== undefined ? o[key] : adv[key]; };
-      var fit = CC.copas({
+      var engineArgs = {
         TE: te, seTE: se,
         TE_random: sv.TE_random, seTE_random: sv.seTE_random, tau: sv.tau,
         ngrid: o.ngrid, nlevels: pick('nlevels'), levels: pick('levels'), slope: pick('slope'),
         left: pick('left'), rho_bound: pick('rho_bound'), sign_rsb: o.sign_rsb,
         level_ma: o.level_ma
-      });
+      };
+      var fit = CC.copas(engineArgs);
+      _lastEngineArgs = engineArgs;
       if (o.levels === undefined && o.nlevels === undefined && (adv.levels || adv.nlevels !== undefined)) {
         // metasens stops ("subscript out of bounds") when no level crosses the surface.
         var noLine = ADV.noContourReason(fit, { levels: adv.levels, nlevels: adv.nlevels });
@@ -648,6 +667,7 @@
       // fitCopas() reads the same input and options synchronously; recorded for the validator.
       var tauUsed = readOpts().method_tau === 'DL' ? 'DL' : 'REML';
       var fit = fitCopas();
+      renderUnitNote(fit);
       // copas() returns a TRUTHY {refused: ...} object, never null, so both
       // halves of this test are load-bearing.
       if (!fit || fit.refused) {
