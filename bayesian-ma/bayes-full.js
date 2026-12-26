@@ -618,6 +618,10 @@
   // ---------- optional panel ----------
   const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = x => x == null ? 'n/a' : Number.isFinite(x) ? Number(x.toPrecision(6)).toString() : 'n/a';
+  // a log Bayes factor / log marginal likelihood: 6 significant digits, and never fewer than 4 decimals, so that the
+  // log printed beside a Bayes factor reproduces that factor's 4 digits (6 significant digits of -997168.7383 is
+  // -997169, whose exponential differs from the printed BF in the first digit)
+  const fmtLog = x => x == null ? 'n/a' : !Number.isFinite(x) ? 'n/a' : Math.abs(x) < 100 ? Number(x.toPrecision(6)).toString() : Number(x.toFixed(4)).toString();
   // a Bayes factor from its natural log: plain for 1e-4..1e4, else scientific
   // notation built from the log, so values beyond double range still print
   function fmtBF(lb) {
@@ -663,10 +667,10 @@
     const tauNote = r.bf_tau0_note ? ' (flat effect prior: see note below)' : '';
     h += table('Bayes factors (H0 : H1) and marginal likelihood', ['Quantity', 'Value'], [
       ['BF for tau = 0' + bfNote + tauNote, fmtBF(r.log_bf_tau0)],
-      ['log BF for tau = 0' + bfNote + tauNote, fmt(r.log_bf_tau0)],
+      ['log BF for tau = 0' + bfNote + tauNote, fmtLog(r.log_bf_tau0)],
       ['BF for mu = 0' + muNote, fmtBF(r.log_bf_mu0)],
-      ['log BF for mu = 0' + muNote, fmt(r.log_bf_mu0)],
-      ['log marginal likelihood' + muNote, fmt(r.logml)]]);
+      ['log BF for mu = 0' + muNote, fmtLog(r.log_bf_mu0)],
+      ['log marginal likelihood' + muNote, fmtLog(r.logml)]]);
     if (r.bf_tau0_note) h += '<p class="bf-flat-note" role="note">' + escape(r.bf_tau0_note) + '</p>';
     return h;
   }
