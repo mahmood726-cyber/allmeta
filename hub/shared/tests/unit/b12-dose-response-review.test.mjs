@@ -104,17 +104,19 @@ function fit(csv, model, { random = false, target = 10, unit = 1 } = {}) {
   return out;
 }
 
-// R: x <- ifelse(drug, log(dose + 2.5), 0); m <- lm(effect ~ 0 + factor(study) + x, weights = 1/se^2)
-//    effect at dose 10 = coef(m)["x"] * log(12.5) = 0.938; deviance 9.65 on 15 df
-test('log-linear: the default (auto) and random effects with tau2 = 0 give the joint fit, not a half-finished one', () => {
+// R (metafor 4.8-0): x <- log((dose + 2.5) / 2.5), which is 0 at dose 0 as for placebo; rma(effect, se^2, mods = study
+//    dummies + x, method = "FE" / "REML"): effect at dose 10 0.851167927706125 (both), Q 19.2558984166668 on 15 df, REML
+//    tau2 0.00283726561111111. Of the eight FP1 powers -0.5 has the lowest Q (9.25366520988945; effect at 10 0.960976870004678)
+//    and AICc (-26.30 against -16.30 for log-linear), so auto picks it.
+test('log-linear: the default (auto) and random effects give the joint fit, not a half-finished one', () => {
   const ref = fit(DRH, 'log_linear');
-  near(ref.DrugA.target, 0.93756, 5e-5);
+  near(ref.DrugA.target, 0.851167927706125, 1e-9);
   const random = fit(DRH, 'log_linear', { random: true });
-  assert.equal(Math.max(...Object.values(api.state.tau2ByTreatment)), 0);
-  near(random.DrugA.target, ref.DrugA.target, 1e-8, 'random effects');
+  near(Math.max(...Object.values(api.state.tau2ByTreatment)), 0.00283726561111111, 1e-9, 'REML tau2');
+  near(random.DrugA.target, 0.851167927706125, 1e-8, 'random effects');
   const auto = fit(DRH, 'auto');
-  assert.equal(auto.DrugA.model, 'log_linear');
-  near(auto.DrugA.target, ref.DrugA.target, 1e-8, 'auto');
+  assert.equal(auto.DrugA.model, 'fp');
+  near(auto.DrugA.target, 0.960976870004678, 1e-8, 'auto');
 });
 
 // R: f <- function(p) deviance(lm(effect ~ 0 + factor(study) + I(drug * dose/(exp(p) + dose)), weights = 1/se^2)); optimize over p
@@ -141,22 +143,22 @@ test('Hill: the joint fit matches R where the doses identify the curve, and says
   assert.match(two.warnings, /No curve for DrugA/);
 });
 
-// R: x <- ifelse(drug, sqrt((dose + 2.5) / 20), 0); lm() as above: 0.869795658, deviance 10.31931222
+// R: h <- function(d) ((d + 2.5) / 20)^-0.5; x <- ifelse(drug, h(dose) - h(0), 0); as above: 0.960976870004678
 test('fractional polynomial: the same answer whether doses are in mg or mcg', () => {
   const mg = fit(DRH, 'fp');
-  near(mg.DrugA.target, 0.869795658, 1e-6);
+  near(mg.DrugA.target, 0.960976870004678, 1e-8);
   near(fit(DRH, 'fp', { unit: 1000 }).DrugA.target, mg.DrugA.target, 1e-9);
   for (const model of ['emax', 'hill', 'fp']) {
     near(fit(D3, model, { unit: 1000 }).DrugA.target, fit(D3, model).DrugA.target, 1e-5, model);
   }
 });
 
-// R: lm(effect ~ 0 + factor(study) + x) on 24 rows has 24 - 8 - 1 = 15 residual df; pchisq(9.65, 15, lower = FALSE) = 0.84
+// R: lm(effect ~ 0 + factor(study) + x) on 24 rows has 24 - 8 - 1 = 15 residual df; pchisq(19.2558984, 15, lower = FALSE) = 0.2023711597
 test('diagnostics: the study offsets are taken off the degrees of freedom', () => {
   fit(DRH, 'log_linear');
   const h = b12.diagnosticsHeterogeneity(api.state.lastStats);
   assert.equal(h.df, 15);
-  near(h.Qp, 0.84, 0.01);
+  near(h.Qp, 0.2023711597, 1e-6);
   fit(D3, 'emax');
   assert.equal(b12.diagnosticsHeterogeneity(api.state.lastStats).df, 20); // 36 rows - 12 studies - 2 x (Emax, ED50)
 });
@@ -233,12 +235,12 @@ test('one shared guard stops every-row handlers on dose arms', () => {
   assert.equal(ran, 1);
 });
 
-test('the page says that log-linear depends on the dose unit, which is so only with the free baseline off', () => {
+test('log-linear gives the same effect in every dose unit, and the page no longer says otherwise', () => {
   const target = (unit, free) => { el('baselineToggle').checked = free; const t = fit(DRH, 'log_linear', { unit }).DrugA.target; el('baselineToggle').checked = false; return t; };
-  assert.ok(Math.abs(target(1, false) - target(1000, false)) > 0.02);
+  near(target(1, false), target(1000, false), 1e-9);
   near(target(1, true), target(1000, true), 1e-9);
   const html = readFileSync(file('index.html'), 'utf8');
-  assert.match(html, /id="modelSelect">[\s\S]{0,700}With Free baseline off, the log-linear result changes with the dose unit/);
+  assert.doesNotMatch(html, /result changes with the dose unit/);
 });
 
 // R: for (p in log(c(.806, 5, 10, 50))) deviance(lm(effect ~ 0 + factor(study) + I(drug * dose/(exp(p) + dose)), weights = 1/se^2))
@@ -292,7 +294,7 @@ test('Emax: curves that share studies are searched until the joint fit has conve
 // D3 with covariate sin(2i) (row i = 1..36) added to the effect. R (metafor 5.2-1, S/ci3/aicc.R):
 // rma(effect, se^2, mods = study dummies + curve columns + cov, method = "FE") at the best ED50s, AICc as fitstats() with the
 // searched ED50s counted in p: Emax deviance 18.1602014323, AICc 0.6445290851; log-linear (shift = half the lowest dose of
-// each drug) deviance 31.8782600109, AICc 0.3625876638. Auto must compare the candidates with the covariate the user asked
+// each drug, log((dose + shift) / shift)) deviance 25.3078533379, AICc -6.2078190093. Auto must compare the candidates with the covariate the user asked
 // for, on the likelihood with the given sampling variances (no residual scale), as R does.
 test('Auto chooses the model with the covariate in the fit and in the parameter count', () => {
   assert.ok(b12.jointAICc, 'jointAICc');
@@ -310,7 +312,7 @@ test('Auto chooses the model with the covariate in the fit and in the parameter 
     const emax = score('emax');
     near(emax.joint.rss, 18.1602014323, 1e-6, 'Emax + covariate Q');
     near(emax.aicc, 0.6445290851, 1e-5, 'Emax + covariate AICc');
-    near(score('log_linear').aicc, 0.3625876638, 1e-6, 'log-linear + covariate AICc');
+    near(score('log_linear').aicc, -6.2078190093, 1e-6, 'log-linear + covariate AICc');
     const picked = b12.jointAICc(data, api.state.fits, false, options).aicc;
     for (const model of ['log_linear', 'emax', 'hill', 'rcs', 'fp']) {
       const other = score(model).aicc;
@@ -322,17 +324,18 @@ test('Auto chooses the model with the covariate in the fit and in the parameter 
 });
 
 // Codex review round 2: 8 studies, SE 10; placebo 0.1i, A at 5: 0.1i + 1 + 0.01 sin(i), A at 20: 0.1i + 1.6 + 0.01 cos(i).
-// R (metafor FE, fitstats AICc, S/ci3/aicc.R): log-linear AICc 185.4903488053 (Q 7.18906456912e-05, p 9);
-// Emax at its best ED50 5.00770892: AICc 191.5562159170 (Q 4.93640821584e-06, p 10). Q falls by 7e-5 for one more
-// parameter, so log-linear wins; a score with n log(Q / n) (an estimated residual scale) picks Emax.
+// R (metafor FE, fitstats AICc): log-linear AICc 185.492410243439 (Q 0.0021333287581, p 9); FP1(-0.5) 185.490293319856;
+// Emax at its best ED50 5.00770892: AICc 191.5562159170 (Q 4.93640821584e-06, p 10). Q falls by 2e-3 for one more
+// parameter, so a one-parameter curve wins; a score with n log(Q / n) (an estimated residual scale) picks Emax.
 const K8 = 'study,treatment,dose,effect,se\n' + Array.from({ length: 8 }, (_, i) =>
   [`K${i},Placebo,0,${0.1 * i},10`, `K${i},A,5,${0.1 * i + 1 + 0.01 * Math.sin(i)},10`, `K${i},A,20,${0.1 * i + 1.6 + 0.01 * Math.cos(i)},10`].join('\n')).join('\n');
 test('Auto scores with the likelihood of the given sampling variances, as metafor FE', () => {
   fit(K8, 'auto');
-  assert.equal(api.state.fits.A.model, 'log_linear');
+  assert.equal(api.state.fits.A.model, 'fp');
+  assert.deepEqual([...api.state.fits.A.powers], [-0.5]);
   const data = api.state.rawData;
   const score = model => b12.jointAICc(data, b12.fitNetwork(data, model, {}, 3).fits, false, {});
-  near(score('log_linear').aicc, 185.4903488053, 1e-6, 'log-linear AICc');
+  near(score('log_linear').aicc, 185.492410243439, 1e-6, 'log-linear AICc');
   const emax = score('emax');
   near(emax.aicc, 191.556215917, 1e-5, 'Emax AICc');
   near(emax.joint.fits.A.ed50, 5.00770892, 1e-3, 'Emax ED50');
@@ -425,7 +428,7 @@ function jacobian(f, d, fb) {
     const h = f.model === 'hill' ? f.hill : 1; const g = logistic(d, f.ed50, h); const s = g * (1 - g);
     return [g, -f.emax * h * s].concat(f.model === 'hill' ? [d > 0 ? f.emax * h * s * Math.log(d / f.ed50) : 0] : []);
   }
-  if (f.model === 'log_linear') return [Math.log(d + f.shift)];
+  if (f.model === 'log_linear') return [Math.log1p(d / f.shift)];
   return b12.curveJacobian(f, d, fb); // spline / FP: their dose columns (the design is the definition of the model)
 }
 function independent(rows, blocks, test) { // weighted, within-study centred Gram-Schmidt; true if every column of test adds rank
@@ -517,11 +520,11 @@ test('random effects: tau2 is the joint estimate of the whole-network model (met
   }
 });
 
-// R (re.R), D3, log-linear (shift = half the drug's lowest dose); fixed baseline: REML 0.007228786979, DL 0.006716518878,
-// PM 0.006319566513, SJ 0.019727987387, QE 31.9885802947 on 22 df; free baseline: REML / DL / PM 0, SJ 0.010196530498,
+// R (re.R), D3, log-linear (log((dose + shift) / shift), shift = half the drug's lowest dose); fixed baseline:
+// REML 0.00306846563, DL 0.00254147346, PM 0.00243237723, SJ 0.0163089962, QE 25.7690052108 on 22 df; free baseline: REML / DL / PM 0, SJ 0.010196530498,
 // QE 14.6306609540 on 20 df.
 test('random effects: tau2 and Q match metafor on a network with heterogeneity, for every estimator', () => {
-  const ref = { false: { reml: 0.007228786979, dl: 0.006716518878, pm: 0.006319566513, sj: 0.019727987387, Q: 31.9885802947, df: 22 },
+  const ref = { false: { reml: 0.00306846563062, dl: 0.00254147346261, pm: 0.00243237723011, sj: 0.0163089962415, Q: 25.7690052108, df: 22 },
     true: { reml: 0, dl: 0, pm: 0, sj: 0.010196530498, Q: 14.630660954, df: 20 } };
   for (const fb of [false, true]) {
     for (const method of ['reml', 'dl', 'pm', 'sj']) {
@@ -534,12 +537,12 @@ test('random effects: tau2 and Q match metafor on a network with heterogeneity, 
   }
 });
 
-// Property: tau2 does not depend on the order of the studies or (for models that do not) on the dose unit, and Q / df / p /
+// Property: tau2 does not depend on the order of the studies or on the dose unit, and Q / df / p /
 // I2 are the fixed-effect values whatever the random-effects setting.
 test('property: tau2 is invariant to study order and dose unit; Q is the fixed-effect Q under every setting', () => {
   const R = rng(4918);
   for (let trial = 0; trial < 12; trial += 1) {
-    const model = ['log_linear', 'emax', 'fp'][trial % 3]; const fb = model === 'log_linear';
+    const model = ['log_linear', 'emax', 'fp'][trial % 3]; const fb = model === 'log_linear' && trial % 2 === 0;
     const method = ['reml', 'dl', 'pm', 'sj'][trial % 4];
     const rows = []; const nStudies = 5 + Math.floor(R() * 4);
     for (let s = 0; s < nStudies; s += 1) {
@@ -563,12 +566,12 @@ test('property: tau2 is invariant to study order and dose unit; Q is the fixed-e
   }
 });
 
-// The page's own example (SAMPLE_CSV in app.js), log-linear. R (re.R): fixed baseline REML / DL / PM 0, SJ 0.005754333921,
-// QE 2.2840242111 on 6 df; free baseline REML / DL / PM 0, SJ 0.000167241945, QE 0.0347085498 on 3 df.
+// The page's own example (SAMPLE_CSV in app.js), log-linear. R (re.R): fixed baseline REML / DL / PM 0, SJ 0.00109984527,
+// QE 0.427705267051 on 6 df; free baseline REML / DL / PM 0, SJ 0.000167241945, QE 0.0347085498 on 3 df.
 // rma.mv(..., random = ~ 1 | arm, method = "REML") gives the same 0 (sigma2 5e-12).
 test('random effects: the default example matches metafor', () => {
   const sample = readFileSync(file('app.js'), 'utf8').replace(/\r\n/g, '\n').match(/const SAMPLE_CSV = `([^`]+)`/)[1].trim();
-  const ref = { false: { reml: 0, dl: 0, pm: 0, sj: 0.005754333921, Q: 2.2840242111, df: 6 }, true: { reml: 0, dl: 0, pm: 0, sj: 0.000167241945, Q: 0.0347085498, df: 3 } };
+  const ref = { false: { reml: 0, dl: 0, pm: 0, sj: 0.00109984526792, Q: 0.427705267051, df: 6 }, true: { reml: 0, dl: 0, pm: 0, sj: 0.000167241945, Q: 0.0347085498, df: 3 } };
   for (const fb of [false, true]) {
     for (const method of ['reml', 'dl', 'pm', 'sj']) {
       const r = het(sample, 'log_linear', { random: true, method, fb });

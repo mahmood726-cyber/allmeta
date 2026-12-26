@@ -1,10 +1,10 @@
 'use strict';
 // A reference with one arm in the data (typically Placebo in a single study, dose 0) used to get no curve because it had fewer
 // than two rows, so that arm took no part in the fit and the Placebo-controlled study added nothing. On gout/Allo (MBNMAdose
-// data) the page slope was the one of the single study without Placebo (45.9); with the arm kept it is -0.059.
+// data) the page slope was the one of the single study without Placebo (45.9); with the arm kept it is -0.131.
 // Reference values: R 4.5, metafor 4.8-0, rma(effect, se^2, mods = ~ 0 + study + z, method = "FE" / "REML") with
-// z = log(dose + shift) for the drug (shift = half its smallest dose) and 0 for Placebo; dosresmeta 2.2.0 gives the same
-// fixed-effect slopes (pc2 run 24 Dec 2026, audit/rref-pc2/nma-dose-response-app).
+// z = log((dose + shift) / shift), shift = half the smallest dose of the drug; dosresmeta(y ~ log(dose + shift)) gives the same
+// fixed-effect slopes to 1e-12, with doses in mg and in g.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -20,9 +20,9 @@ function subset(drug) {
   const sub = ROWS.filter(r => studies.has(r[0]) && (r[1] === drug || r[1] === 'Placebo'));
   return sub.filter(r => sub.filter(x => x[0] === r[0]).length >= 2);
 }
-async function run(rows, model, randomEffects) {
+async function run(rows, model, randomEffects, unit = 1) {
   const p = await loadPage(PAGE), d = p.document;
-  d.getElementById('csvInput').value = [HEAD, ...rows.map(r => r.join(','))].join('\n');
+  d.getElementById('csvInput').value = [HEAD, ...rows.map(r => r.map((x, i) => (i === 2 ? Number(x) / unit : x)).join(','))].join('\n');
   d.getElementById('modelSelect').value = model;
   d.getElementById('baselineToggle').checked = false;
   d.getElementById('randomEffectsToggle').checked = !!randomEffects;
@@ -33,7 +33,7 @@ async function run(rows, model, randomEffects) {
 }
 const close = (a, b, tol, what) => assert.ok(Math.abs(a / b - 1) < tol, `${what}: page ${a}, R ${b}`);
 
-const R = { Allo: [-0.0592736646133148, -0.0653184161205], Febu: [-1.29393494321756, -1.27305907696], Arha: [-0.298536185280112, null] };
+const R = { Allo: [-0.130684700123001, -0.256499144144573], Febu: [-2.64512720219843, -2.67281438645961], Arha: [-1.57450656588014, -1.57392844093657] };
 for (const [drug, [fixed, reml]] of Object.entries(R)) {
   test(`${drug}: the only Placebo arm takes part in the log-linear fit (metafor, dosresmeta)`, async () => {
     const rows = subset(drug);
@@ -42,9 +42,29 @@ for (const [drug, [fixed, reml]] of Object.entries(R)) {
     close(s.fits[drug].slope, fixed, 1e-9, 'fixed-effect slope');
     assert.equal(s.fits.Placebo.slope, 0);
     assert.ok(!s.validation.warnings.some(w => /No curve for/.test(w)), s.validation.warnings.join('\n'));
-    if (reml !== null) close((await run(rows, 'log_linear', true)).fits[drug].slope, reml, 1e-8, 'random-effects (REML) slope');
+    close((await run(rows, 'log_linear', true)).fits[drug].slope, reml, 1e-8, 'random-effects (REML) slope');
   });
 }
+
+test('the slope against placebo is the same with doses in mg and in g, and every curve is 0 at dose 0', async () => {
+  const net = ROWS.filter(r => ROWS.filter(x => x[0] === r[0]).length >= 2);
+  for (const model of ['log_linear', 'fp', 'emax', 'rcs', 'auto']) {
+    const p = await loadPage(PAGE);
+    const at = async unit => {
+      const s = await run(net, model, false, unit);
+      const out = {};
+      for (const [t, f] of Object.entries(s.fits)) {
+        assert.ok(Math.abs(p.ctx.__p61.predictModel(f, 0)) < 1e-12, `${model} ${t}: ${p.ctx.__p61.predictModel(f, 0)} at dose 0`);
+        out[t] = p.ctx.__p61.predictModel(f, 200 / unit);
+      }
+      return out;
+    };
+    const mg = await at(1), g = await at(1000);
+    assert.deepEqual(Object.keys(mg), Object.keys(g), model);
+    // Emax is found by a search, the others are solved directly
+    for (const t of Object.keys(mg)) assert.ok(Math.abs(mg[t] - g[t]) < (model === 'emax' ? 1e-5 : 1e-8) * Math.max(1, Math.abs(mg[t])), `${model} ${t}: ${mg[t]} in mg, ${g[t]} in g`);
+  }
+});
 
 test('the same holds for an Emax curve, with ED50 at the search limit the page reports', async () => {
   const s = await run(subset('Allo'), 'emax', false);

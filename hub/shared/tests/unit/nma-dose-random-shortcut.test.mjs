@@ -55,7 +55,7 @@ S3,B,30,0.901,0.142`;
 
 for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.html']) {
   for (const check of ['weights', 'joint coefficients']) {
-    test(`${entry}: joint DL heterogeneity (zero here) keeps ${check} consistent`, async t => {
+    test(`${entry}: joint DL heterogeneity keeps ${check} consistent`, async t => {
       const page = await open(t, entry);
       await page.locator('.main-nav-tab[data-main-tab="model"]').click();
       await page.locator('#modelSelect').selectOption('log_linear');
@@ -72,10 +72,10 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
         tau: window._nmaState.tau2ByTreatment, stats: window._nmaState.lastStats
       }));
       // #918's joint model: ONE tau2 for every arm, estimated with the study offsets and both curves profiled out. On this
-      // fixture the joint fixed-effect Q is 5.4438 on 6 residual df, so the DL estimate is 0 (numpy, joint design: study
-      // indicators + log(dose + 2.5) per drug; the REML root is 0 too). The per-treatment DL value 0.00106 that this test
+      // fixture the joint fixed-effect Q is 7.17555643 on 6 residual df and the DL estimate 0.00528213638981875 (metafor
+      // 4.8-0, joint design: study indicators + log((dose + 2.5) / 2.5) per drug). The per-treatment DL value 0.00106 that this test
       // used to require treated the study offsets as known, and is not what R's rma on the joint design gives.
-      for (const t of ['Placebo', 'A', 'B']) near(s.tau[t], 0, `joint DL tau2 of ${t}`);
+      for (const t of ['Placebo', 'A', 'B']) near(s.tau[t], 0.00528213638981875, `joint DL tau2 of ${t}`);
       if (check === 'weights') {
         for (const r of s.data) {
           near(r.weight, 1 / (1 / r.baseWeight + s.tau[r.treatment]), `${r.study}/${r.treatment} weight`);
@@ -84,7 +84,7 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
       } else {
         // Independent WLS normal equations: both study offsets and curve slopes must
         // be stationary at the reported random-effects weights (not just a curve refit).
-        const residual = r => r.effect - r.studyOffset - s.fits[r.treatment].slope * Math.log(r.dose + s.fits[r.treatment].shift);
+        const residual = r => r.effect - r.studyOffset - s.fits[r.treatment].slope * Math.log1p(r.dose / s.fits[r.treatment].shift);
         const w = r => 1 / (1 / r.baseWeight + s.tau[r.treatment]);
         for (const study of new Set(s.data.map(r => r.study))) {
           near(s.data.filter(r => r.study === study).reduce((v, r) => v + w(r) * residual(r), 0), 0, `${study} offset score`);
@@ -92,13 +92,13 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
         for (const treatment of ['A', 'B']) {
           const rows = s.data.filter(r => r.treatment === treatment);
           const fit = s.fits[treatment];
-          near(rows.reduce((v, r) => v + w(r) * Math.log(r.dose + fit.shift) * residual(r), 0), 0, `${treatment} slope score`);
+          near(rows.reduce((v, r) => v + w(r) * Math.log1p(r.dose / fit.shift) * residual(r), 0), 0, `${treatment} slope score`);
           near(fit.sse, rows.reduce((v, r) => v + w(r) * residual(r) ** 2, 0), `${treatment} weighted SSE`);
         }
-        // Independent lm.wfit (numpy, same normal equations) on study indicators and treatment log-dose columns, weights 1 / se^2.
-        near(s.stats.find(r => r.treatment === 'A').target, 0.8386505420793631, 'R weighted target');
+        // metafor rma(method = "DL") on study indicators and treatment log-dose columns, weights 1 / (se^2 + tau2).
+        near(s.stats.find(r => r.treatment === 'A').target, 0.760689476944425, 'R weighted target');
         const row = page.locator('#summaryBody tr').filter({ has: page.locator('td:first-child', { hasText: /^A$/ }) });
-        assert.ok((await row.innerText()).includes('0.839'), 'display must round the corrected target to 0.839');
+        assert.ok((await row.innerText()).includes('0.761'), 'display must round the corrected target to 0.761');
       }
     });
   }
