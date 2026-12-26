@@ -111,6 +111,13 @@ S10, A, B, -0.32, 0.10, 70</textarea>
           <option value="common">Common (one shared slope)</option>
         </select>
       </label>
+      <label for="f-macov">
+        <span>Multi-arm studies entered as contrast rows</span>
+        <select id="f-macov">
+          <option value="none" selected>As netmetareg (retained contrasts treated as independent)</option>
+          <option value="derived">Derive their covariance from the study's contrast SEs</option>
+        </select>
+      </label>
       <label>
         <span>Reference treatment</span>
         <input id="f-ref" type="text" value="A" aria-label="Reference treatment">
@@ -147,7 +154,7 @@ S10, A, B, -0.32, 0.10, 70</textarea>
   <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 </main>
   <footer>
-    Engine: <code>shared/nma-meta-regression.js</code>. REML (default), ML, or FE as in <code>netmeta::netmetareg(consistency=TRUE, assumption="independent")</code>. Random effects have rho = 0.5 within multi-arm studies. A multi-arm study must supply all m(m−1)/2 pairwise contrasts, as netmeta requires (a study given only its baseline contrasts is refused with "wrong number of comparisons"); the fit then uses only the contrasts against the study baseline, as netmetareg, oriented relative to that baseline. Within-study sampling covariance is not modelled for contrast-level input; arm-level input (events/n with OR, RR, RD; mean/sd/n with MD, SMD) is converted as <code>meta::pairwise()</code> defaults do and adds netmetareg's covariance between contrasts sharing a study's baseline arm. Slopes may be common (<code>assumption = "common"</code>), and the UMIE model (<code>consistency = FALSE</code>, default treatment-order directions, comparisons with fewer than 2 contrasts get no slope) is available. Single numeric study-level covariate per fit. A row <code>trtA, trtB, yi</code> means yi is the effect of trtB relative to trtA: in netmeta use <code>treat1 = trtB, treat2 = trtA, TE = yi</code>. Coefficients at covariate 0 and slopes then agree with netmetareg's within the tolerances of the paper-28 validation archive (netmeta 3.7-0, on its corpus); the beta table here is at the mean covariate xbar of retained rows. The Check in R panel below reruns netmetareg on the inputs of the last fit.
+    Engine: <code>shared/nma-meta-regression.js</code>. REML (default), ML, or FE as in <code>netmeta::netmetareg(consistency=TRUE, assumption="independent")</code>. Random effects have rho = 0.5 within multi-arm studies. A multi-arm study must supply all m(m−1)/2 pairwise contrasts, as netmeta requires (a study given only its baseline contrasts is refused with "wrong number of comparisons"); the fit then uses only the contrasts against the study baseline, as netmetareg, oriented relative to that baseline. Within-study sampling covariance is not modelled for contrast-level input by default, as in netmetareg, so a fit that includes a multi-arm study entered as contrast rows depends on the reference treatment (the page says so when it applies); the option "Derive their covariance from the study's contrast SEs" uses cov = (v<sub>bi</sub> + v<sub>bj</sub> − v<sub>ij</sub>)/2 for two retained contrasts and removes that dependence, at the price of differing from netmetareg; arm-level input (events/n with OR, RR, RD; mean/sd/n with MD, SMD) is converted as <code>meta::pairwise()</code> defaults do and adds netmetareg's covariance between contrasts sharing a study's baseline arm. Slopes may be common (<code>assumption = "common"</code>), and the UMIE model (<code>consistency = FALSE</code>, default treatment-order directions, comparisons with fewer than 2 contrasts get no slope) is available. Single numeric study-level covariate per fit. A row <code>trtA, trtB, yi</code> means yi is the effect of trtB relative to trtA: in netmeta use <code>treat1 = trtB, treat2 = trtA, TE = yi</code>. Coefficients at covariate 0 and slopes then agree with netmetareg's within the tolerances of the paper-28 validation archive (netmeta 3.7-0, on its corpus); the beta table here is at the mean covariate xbar of retained rows. The Check in R panel below reruns netmetareg on the inputs of the last fit.
   </footer>
   <script>
   (function () {
@@ -380,6 +387,7 @@ S10, A, B, -0.32, 0.10, 70</textarea>
         // Options are passed only when not the defaults, so the default fit object is exactly as before.
         if (model !== "consistency") fopts.model = model;
         if (assumption !== "independent") fopts.assumption = assumption;
+        if (document.getElementById("f-macov").value === "derived") fopts.multiArmCovariance = "derived";
         fit = AlmNmaMetaReg.fit(rows, treatments, fopts);
         if (conv) fit.input = { type: input, sm: sm, arms: arms.length, studiesExcluded: conv.excluded };
       } catch (e) { showFail(e.message); return; }
@@ -416,6 +424,16 @@ S10, A, B, -0.32, 0.10, 70</textarea>
         (conv ? '<div class="card"><span class="k">Arm input</span><span class="v">' + esc(sm) + ', ' + arms.length + ' arms</span></div>' +
           '<div class="card"><span class="k">Studies not estimable (excluded)</span><span class="v">' + conv.excluded.length + '</span></div>' : '') +
         (umie && fit.noSlope.length ? '<div class="card" style="grid-column:1/-1">' + esc("No slope (fewer than 2 contrasts, as netmetareg max.ia = FALSE): " + fit.noSlope.join("; ")) + '</div>' : '');
+      // A multi-arm study typed as contrast rows carries no arm variances. netmetareg (and the default here) then
+      // treats its retained contrasts as independent, and which contrasts are retained depends on the reference:
+      // the same data give other estimates and SEs with another reference. Say so, and say what removes it.
+      if (fit.multiArmContrast) {
+        var mac = fit.multiArmContrast, macWho = "Multi-arm stud" + (mac.studies.length > 1 ? "ies " : "y ") + mac.studies.slice(0, 5).join(", ") +
+          (mac.studies.length > 5 ? ", ..." : "") + (mac.studies.length > 1 ? " are" : " is") + " entered as contrast rows. ";
+        document.getElementById("summary").innerHTML += '<div class="card" id="multiarm-note" style="grid-column:1/-1">' + esc(macWho + (mac.covariance === "derived"
+          ? "The covariance of its retained contrasts is derived from the study's own contrast SEs, so the fit does not depend on the reference treatment. netmetareg does not do this: these numbers differ from netmetareg's, and the Check in R panel is not offered for this fit."
+          : "As in netmetareg, the retained contrasts are treated as independent (no within-study covariance), so the estimates and standard errors change with the reference treatment. Enter the study's arms (events/n or mean/sd/n) instead, or choose \"Derive their covariance from the study's contrast SEs\".")) + '</div>';
+      }
       // Predictions beyond the covariate values of the analysed rows are extrapolations: say so.
       var xLo = fit.covariateObserved.min, xHi = fit.covariateObserved.max;
       var outside = fit.predictions.filter(function (q) { return q.x < xLo || q.x > xHi; }).map(function (q) { return q.x; });
@@ -472,7 +490,8 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       var rstate = { rows: rows.slice(), treatments: treatments.slice(), method: fit.method, page: fit };
       if (fit.model) { rstate.model = fit.model; rstate.assumption = fit.assumption; }
       if (conv) { rstate.arms = arms.slice(); rstate.input = input; rstate.sm = sm; }
-      if (window.AlmRCheck) window.AlmRCheck.set(rstate);
+      // The R panel reruns netmetareg, which has no derived covariance: not offered for such a fit.
+      if (window.AlmRCheck) window.AlmRCheck.set(fit.multiArmContrast && fit.multiArmContrast.covariance === "derived" ? null : rstate);
     }
 
     document.getElementById("btn-run").addEventListener("click", run);
@@ -490,7 +509,7 @@ S10, A, B, -0.32, 0.10, 70</textarea>
     document.getElementById("f-input").addEventListener("change", function () {
       document.getElementById("src-format").innerHTML = FORMATS[this.value];
     });
-    ["src", "f-ref", "f-method", "f-predict", "f-input", "f-sm", "f-model", "f-assumption"].forEach(function (id) {
+    ["src", "f-ref", "f-method", "f-predict", "f-input", "f-sm", "f-model", "f-assumption", "f-macov"].forEach(function (id) {
       var e = document.getElementById(id);
       e.addEventListener("input", inputsEdited); e.addEventListener("change", inputsEdited);
     });
