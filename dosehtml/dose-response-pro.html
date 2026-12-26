@@ -435,7 +435,10 @@ tbody tr:hover { background: var(--bg-primary); }
 .impact-badge.low { background: rgba(16, 185, 129, 0.2); color: var(--success); }
 
 @media (max-width: 1200px) {
-  .grid, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .grid, .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr); }
+  .header { flex-wrap: wrap; }
+  .header > * { min-width: 0; max-width: 100%; }
+  .analysis-status { white-space: normal; }
   .stats-grid { grid-template-columns: repeat(3, 1fr); }
 }
 

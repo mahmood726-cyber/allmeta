@@ -14,7 +14,7 @@ import { fileURLToPath } from 'url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REF = JSON.parse(fs.readFileSync(path.join(process.env.REPO_ROOT || path.join(HERE, '..', '..'), 'Truthcert1', 'tests', 'i2ci_r460.json'), 'utf8'));
 // lane pwrest4 (review rrevpw2): the Pairwise AI bundle reports the same CI (it had the Higgins-Thompson interval
-// beside its tau2-based I2: BCG demo 6 trials RR, R [50.3, 97.3]).
+// beside its tau2-based I2: BCG demo 6 trials RR, see fits.BCG_DEMO).
 const PAGES = { 'TruthCert Pairwise Pro': '/Truthcert1/TruthCert-PairwisePro-v1.0-production.html',
   'Pairwise AI bundle': '/Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html' };
 
@@ -61,7 +61,7 @@ for (const [NAME, PATH] of Object.entries(PAGES)) {
     await page.evaluate(() => { window.__prev = AppState.results; runAnalysis(); });
     await page.waitForFunction(() => AppState.results && AppState.results.pooled && AppState.results !== window.__prev, null, { timeout: 30000 });
     const g = await page.evaluate(() => ({ ci: AppState.results.het.I2_ci, txt: document.getElementById('panel-analysis').innerText }));
-    const r = REF.fits.BCG.REML.I2_ci;
+    const r = REF.fits.BCG_DEMO.REML.I2_ci;
     expect(Math.abs(g.ci.lower - r[0])).toBeLessThan(1e-6);
     expect(Math.abs(g.ci.upper - r[1])).toBeLessThan(1e-6);
     expect(g.txt).toContain(`${r[0].toFixed(1)}% – ${r[1].toFixed(1)}%`);
