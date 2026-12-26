@@ -19,7 +19,7 @@ def _body():
 
 def test_bus_load_clears_the_examples_auto_measure():
     body = _body()
-    assert "_measureFor !== null" in body and 'getElementById("f-measure").value = ""' in body, body
+    assert 'setAutoMeasure(tags.size === 1 ? Array.from(tags)[0] : "")' in body, body
 
 
 def test_bus_load_adopts_a_uniform_named_measure():

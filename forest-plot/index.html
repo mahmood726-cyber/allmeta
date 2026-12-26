@@ -1202,8 +1202,9 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         // clears them through the input listener; assigning .value does not). Left alone, a generic or SMD set loaded
         // from the bus was sent to GRADE / Paper Studio as the example's "OR" and exponentiated.
         const tags = new Set(studies.map(s => KNOWN_MEASURES[s.measure] ? s.measure : ""));
-        if (tags.size === 1 && !tags.has("")) setAutoMeasure(Array.from(tags)[0]);
-        else if (_measureFor !== null) { document.getElementById("f-measure").value = ""; _measureFor = null; }
+        // One named measure is adopted; otherwise none is claimed. Whatever was selected described the replaced rows, and
+        // after a reload the example's "OR" cannot be told from a measure the user picked.
+        setAutoMeasure(tags.size === 1 ? Array.from(tags)[0] : "");
         const ti = document.getElementById("f-title");
         if ((ti.value || "").trim() === EXAMPLE_TITLE || (_heroTitle !== null && ti.value === _heroTitle)) { ti.value = ""; _heroTitle = null; }
         render();
