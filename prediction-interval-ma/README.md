@@ -58,6 +58,8 @@ compare with `validate/pimeta-reference.json`. Scaled differences abs(page - R)/
 Parallel threads, user-supplied tau^2 draws (`rnd`), pimeta's effect-size converters (see the effect size converter
 page) and its ggplot forest plot.
 
+**Share of true effects beyond a threshold.** Enter a threshold to get the share of true effects above or below it, with an interval (`shared/proportion-beyond.js`). It assumes normal true effects and is unreliable when they are skewed or grouped; the page warns about this. Comparison with MetaUtility: `validation/proportion-interval/RESULTS.md`.
+
 <!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
 
 ## When to use
