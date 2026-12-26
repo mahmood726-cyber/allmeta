@@ -175,8 +175,16 @@
 
   // Indices sorted by value, ties kept in input order (R's sort(index.return = TRUE) and order() are stable).
   const orderOf = (a) => a.map((_, i) => i).sort((i, j) => (a[i] - a[j]) || (i - j));
-  function ranksFirst(a) { // rank(a, ties.method = "first")
-    const r = new Array(a.length); orderOf(a).forEach((i, pos) => { r[i] = pos + 1; }); return r;
+  // tol (optional, default off): values within tol of the first of a run are ranked as equal, in input order. Used
+  // only for the "tied distances" note; the result shown never uses it.
+  function ranksFirst(a, tol) { // rank(a, ties.method = "first")
+    const r = new Array(a.length);
+    if (tol > 0) {
+      const o = orderOf(a), b = a.slice();
+      for (let s = 0; s < o.length;) { let e = s; while (e + 1 < o.length && a[o[e + 1]] - a[o[s]] <= tol) { e++; b[o[e]] = a[o[s]]; } s = e + 1; }
+      orderOf(b).forEach((i, pos) => { r[i] = pos + 1; }); return r;
+    }
+    orderOf(a).forEach((i, pos) => { r[i] = pos + 1; }); return r;
   }
   function ranksAverage(a, tol) { // rank(a), ties averaged; values within tol of the first of a run count as tied
     const o = orderOf(a), r = new Array(a.length), t = tol > 0 ? tol : 0;
@@ -211,7 +219,8 @@
       const yt = y.slice(0, k - k0), vt = v.slice(0, k - k0), Xt = design(yt.length), t2 = tau2Of(yt, vt, Xt, o.method).tau2;
       beta = wfit(yt, Xt, vt.map((x) => 1 / (x + t2))).beta[0];
       yc = y.map((x) => x - beta);
-      const r = ranksFirst(yc.map(Math.abs)), rs = yc.map((c, i) => Math.sign(c) * r[i]);
+      const tolAbs = o.tieTol > 0 ? o.tieTol * Math.max(Math.abs(beta), Math.abs(y[0]), Math.abs(y[k - 1])) : 0;
+      const r = ranksFirst(yc.map(Math.abs), tolAbs), rs = yc.map((c, i) => (Math.abs(c) <= tolAbs ? 0 : Math.sign(c)) * r[i]);
       let k0r;
       if (o.estimator === 'R0') {
         const neg = rs.filter((x) => x < 0);
