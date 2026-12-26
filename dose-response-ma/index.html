@@ -247,6 +247,7 @@
           study.references++;
           if (study.references > 1) inputError(where + ", SE", "each study must have exactly one reference row (SE blank or 0).");
         }
+        if (study.rows.some(function (r) { return r.dose === dose; })) inputError(where + ", dose", "this study already has a row at dose " + dose + "; give each dose level once per study.");
         study.rows.push({ dose: dose, cases: cases, n: n, logrr: logrr, se: se, type: type });
         if (!isFinite(study.mod) && isFinite(cov)) study.mod = cov;
       });
@@ -313,6 +314,12 @@
       // Paule–Mandel / DerSimonian–Laird (linear, two-stage, GL): pool the per-study slopes on ma-core.
       if (M === "PM" || M === "DL") {
         var lf = DR.fit(studies.map(function (s) { return s.rows; }), { method: M });
+        // The linear-trend path reconstructs the counts with its own Newton loop. A study it cannot
+        // reconstruct used to be left out of the pooled slope while the page still reported every study.
+        if (lf.dropped && lf.dropped.length) {
+          clearOut((M === "PM" ? "Paule–Mandel" : "DerSimonian–Laird") + ": the covariance of study " + lf.dropped.map(function (i) { return studies[i].id; }).join(", ") +
+            " could not be reconstructed by the linear-trend routine, so its slope would be missing from the pooled estimate. Nothing was pooled. Choose REML, ML, method of moments or fixed effect, which fit this data, or check that study's counts."); return;
+        }
         r.coef = [lf.slope]; r.vcov = [[lf.se * lf.se]]; r.Psi = [[lf.tau2]]; r.logLik = null; r.aic = null;
         r.wald = { chi2: Math.pow(lf.slope / lf.se, 2), df: 1, p: DR._internal.pchisqUpper(Math.pow(lf.slope / lf.se, 2), 1) };
         r.predict = function (doses, xref) { xref = +xref || 0; return doses.map(function (d) { var x = +d - xref, lp = x * lf.slope, se = Math.abs(x) * lf.se; return DR._internal.predictionResult(+d, lp, se); }); };
@@ -381,7 +388,13 @@
       if (r.waldNonlin) rows.push(["Wald test for non-linearity (terms after the first = 0)", "χ² = " + fmt(r.waldNonlin.chi2, 3) + ", df = " + r.waldNonlin.df + ", " + ptxt(r.waldNonlin.p)]);
       rows.push(["Goodness of fit: deviance (fixed-effect fit to all points)", "D = " + fmt(r.gof.D, 3) + ", df = " + r.gof.df + ", " + ptxt(r.gof.p)]);
       rows.push(["Coefficient of determination R² (adjusted)", fmt(r.gof.R2, 4) + " (" + fmt(r.gof.R2adj, 4) + ")"]);
-      if (r.logLik != null) rows.push(["Log-likelihood" + (r.method === "reml" ? " (restricted)" : "") + " · AIC", fmt(r.logLik, 4) + " · " + fmt(r.aic, 3)]);
+      // Which likelihood this is decides whether its AIC can compare curves (numbers as dosresmeta; only the wording is added).
+      var aicComparable = r.logLik == null ? null : (r.proc === "1stage" && r.method !== "reml");
+      if (r.logLik != null) rows.push(["Log-likelihood of the " + (r.proc === "2stage" ? "study coefficients" : "log relative risks") + (r.method === "reml" ? " (restricted)" : "") + " · AIC",
+        fmt(r.logLik, 4) + " · " + fmt(r.aic, 3) + "<br><span class='note'>" + (aicComparable
+          ? "It can be compared between curves fitted to the same rows."
+          : (r.proc === "2stage" ? "It changes with the unit of the dose and with the curve (each curve has its own study coefficients)" : "A restricted likelihood changes with the unit of the dose and with the curve")
+            + ", so this AIC cannot be used to compare curves; for that use the one-stage approach with ML or fixed effect.") + "</span>"]);
       $("tests-body").innerHTML = rows.map(function (x) { return "<tr><th scope='row'>" + x[0] + "</th><td>" + x[1] + "</td></tr>"; }).join("");
 
       // predictions
@@ -402,7 +415,7 @@
 
       _last = { _schema: "dose-response-results-v3", engine: "fitDR (dosresmeta 2.2.0 port)", k: r.k, nobs: r.nobs,
         shape: r.model === "rcs" ? r.knots.length + "-knot-rcs" : r.model, model: r.model, knots: r.knots, covariance: r.covariance, approach: r.proc, method: ui.M,
-        metaRegression: r.mod, terms: names, beta: r.coef, cov: r.vcov, Psi: r.Psi, logLik: r.logLik, aic: r.aic, converged: r.converged,
+        metaRegression: r.mod, terms: names, beta: r.coef, cov: r.vcov, Psi: r.Psi, logLik: r.logLik, aic: r.aic, aicComparableBetweenCurves: aicComparable, converged: r.converged,
         qtest: r.qtest, I2: r.I2, wald: r.wald, waldNonlinearity: r.waldNonlin || null,
         gof: { deviance: r.gof.D, df: r.gof.df, p: r.gof.p, R2: r.gof.R2, R2adj: r.gof.R2adj }, referenceDose: xref, covariateValue: modValue,
         predictions: preds.map(function (p) { return { dose: p.dose, rr: p.rr, lo: p.rrLo, hi: p.rrHi, logRR: p.logRR, se: p.se }; }),

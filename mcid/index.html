@@ -204,6 +204,15 @@
     };
 
     document.getElementById("btn-run").addEventListener("click", run);
+    // The table, plot and export are computed on "Estimate": after an edit they describe the earlier inputs.
+    ["d-sd", "d-sem", "a-somewhat", "a-none", "ni-hist", "ni-frac"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () {
+        if (!_lastMcid) return;
+        _lastMcid = null;
+        document.getElementById("tbody").innerHTML = '<tr><td colspan="3" role="status">Inputs changed: press Estimate.</td></tr>';
+        document.getElementById("plot").innerHTML = "";
+      });
+    });
     run();
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>

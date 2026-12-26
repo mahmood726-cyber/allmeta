@@ -282,6 +282,20 @@
       return { outcome:"", followup:"", assumed:"", corresponding:"", effectType:"RR", effect:"", ciLo:"", ciHi:"", participants:"", studies:"", certainty:"notassessed", comments:"",
         grade: { design:"rct", rob:0, inc:0, ind:0, imp:0, pub:0, large:0, dose:false, conf:false } };
     }
+    // A saved or imported file may hold null, a number or a string where an outcome
+    // belongs, or an outcome with no "grade" object. Keep only plain objects and fill
+    // the missing fields from an empty outcome, so every row has its inputs.
+    function cleanOutcomes(list) {
+      const out = [];
+      for (const o of list) {
+        if (!o || typeof o !== "object" || Array.isArray(o)) continue;
+        const e = emptyOutcome(), g = e.grade;
+        const r = Object.assign(e, o);
+        r.grade = Object.assign(g, (o.grade && typeof o.grade === "object") ? o.grade : {});
+        out.push(r);
+      }
+      return out.length ? out : [emptyOutcome()];
+    }
     // Absolute effects (Cochrane Handbook 15.4.4): corresponding risk from an assumed
     // control risk and a relative effect. RR: p*RR; OR: OR*p/(1-p+OR*p); HR: 1-(1-p)^HR;
     // RD (per 1,000 if |x|>1... RD is taken as a proportion difference). Returns null when
@@ -330,6 +344,10 @@
         if (type !== "RD" && !(v > 0)) return no("Cannot compute: the " + f[0] + " of " + (type === "RR" ? "a risk ratio" : type === "OR" ? "an odds ratio" : "a hazard ratio") + " must be above 0 (found " + raw + ").");
         vals.push(v);
       }
+      // A confidence interval that does not contain its own estimate cannot be turned into a
+      // credible absolute interval (it would print "61 per 1,000 (76 to 86)").
+      const lim = Math.min(vals[1], vals[2]), up = Math.max(vals[1], vals[2]), tol = 1e-9 * Math.max(1, Math.abs(vals[0]));
+      if (vals[0] < lim - tol || vals[0] > up + tol) return no("Cannot compute: the estimate " + String(o.effect).trim() + " lies outside its confidence interval (" + String(o.ciLo).trim() + " to " + String(o.ciHi).trim() + "). Check that the estimate and both limits are for the same outcome and are in the right boxes.");
       const pts = vals.map((x) => absoluteEffect(type, x, p));
       for (let i = 0; i < 3; i++) {
         if (!isFinite(pts[i]) || pts[i] < 0 || pts[i] > 1) {
@@ -870,7 +888,7 @@
         try {
           const p = JSON.parse(r.result);
           if (p && typeof p === "object" && Array.isArray(p.outcomes)) {
-            state = { outcomes: p.outcomes.length ? p.outcomes : [emptyOutcome()] };
+            state = { outcomes: cleanOutcomes(p.outcomes) };
             for (const k of Object.keys(HEADER_FIELDS)) state[k] = p[k] || "";
             render();
           }
@@ -1037,7 +1055,7 @@
 
     const saved = loadSaved();
     if (saved) {
-      state = { outcomes: saved.outcomes.length ? saved.outcomes : [emptyOutcome()] };
+      state = { outcomes: cleanOutcomes(saved.outcomes) };
       for (const k of Object.keys(HEADER_FIELDS)) state[k] = saved[k] || "";
     } else {
       state = JSON.parse(JSON.stringify(EXAMPLE_STATE));

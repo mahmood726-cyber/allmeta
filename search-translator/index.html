@@ -74,6 +74,7 @@ AND
         <button type="button" id="btn-run" class="primary">Translate</button>
         <button type="button" id="btn-clear" class="secondary">Clear</button>
       </div>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Translate</div>
       <div class="note"><strong>Caveats:</strong>
         <ul>
           <li>MeSH → Emtree mapping uses a small built-in dictionary. Unmapped MeSH are emitted as free-text with a warning comment.</li>
@@ -137,6 +138,9 @@ AND
       const noExp = /:noexp$/.test(tag);
       const t = tag.replace(/:noexp$/, "");
       const q = (x) => `"${x}"`;
+      // "Heart Failure/drug therapy"[Mesh] is a heading with a subheading; neither target writes it this way,
+      // so it must not be passed through as one heading or one phrase.
+      if (/^(mesh terms|mesh|mh|mesh major topic|majr)$/.test(t) && term.includes("/")) return null;
       if (/^(mesh terms|mesh|mh)$/.test(t) || t === "mesh major topic" || t === "majr") {
         const major = t === "mesh major topic" || t === "majr";
         const key = term.toLowerCase();
@@ -205,8 +209,13 @@ AND
     // A PubMed tagged term: "quoted phrase", (grouped terms) or an unquoted run of words, then [tag].
     const TAGGED = /(?<![^\s(])("[^"]+"|\((?:[^()]|\([^()]*\))*\)|(?:(?!(?:AND|OR|NOT)\b)[^\s()"\[\]]+\s+)*(?!(?:AND|OR|NOT)\b)[^\s()"\[\]]+)\s*\[([^\]]+)\]/g;
 
+    // PubMed's own range form, "2010"[dp] : "2020"[dp], is one range, not two dates around a colon.
+    const DATE_RANGE = /("?)([\d\/]+)\1\s*\[(?:dp|pdat|date - publication)\]\s*:\s*("?)([\d\/]+)\3\s*\[(?:dp|pdat|date - publication)\]/gi;
+
     function translateLine(line) {
-      const s = line.replace(/\s+/g, " ").trim();
+      // Curly double quotes (pasted from a word processor) are the phrase quotes.
+      const s = line.replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"').replace(/\s+/g, " ").trim()
+        .replace(DATE_RANGE, "$2:$4[dp]");
       if (!s) return { embase: "", central: "" };
       const conv = (target) => s.replace(TAGGED, (all, term, tag) => {
         if (!/^["(]/.test(term) && /\s/.test(term.trim()))
@@ -218,6 +227,9 @@ AND
         return `<<NOT TRANSLATED: ${term.trim()} (PubMed tag: ${tag})>>`;
       });
       const embase = conv("embase"), central = conv("central");
+      // A tag the pattern above could not read (for example on three nested brackets) is still PubMed syntax.
+      const left = s.replace(TAGGED, "").match(/\[[^\]]*\]/g);
+      if (left) warn(`Left as written, not translated: ${left.join(", ")}. Replace it by hand in Embase and CENTRAL.`);
       return { embase, central };
     }
 
@@ -272,6 +284,7 @@ AND
     }
 
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       const src = document.getElementById("src").value;
       const { embase, central } = translate(src);
       document.getElementById("out-embase").textContent = embase;
@@ -289,12 +302,17 @@ AND
       return { embase: r.embase, central: r.central, warnings: warnings.slice() };
     };
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     document.getElementById("btn-clear").addEventListener("click", () => {
       document.getElementById("src").value = "";
       document.getElementById("out-embase").textContent = "";
       document.getElementById("out-central").textContent = "";
       document.getElementById("out-warn").textContent = "";
+      document.getElementById("analysis-stale").hidden = true;
       drawBars([0, 0, 0], ["PubMed", "Embase", "CENTRAL"]);
     });
     run();

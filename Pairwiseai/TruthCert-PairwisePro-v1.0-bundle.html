@@ -3411,14 +3411,21 @@ function calculateLogRR(e, t, n, a, s = {
   }
 }
 
-function calculateRD(e, t, n, a) {
-  const s = e + t,
-    i = n + a,
-    r = e / s,
-    o = n / i;
+function calculateRD(e, t, n, a, s = {
+  cc_t: .5,
+  cc_c: .5
+}) {
+  // metafor escalc(measure = "RD") default: add = 1/2, to = "only0": a study with a zero cell gets 0.5 added to all four cells
+  const i = "number" == typeof s ? s : s.cc_t || .5,
+    o = "number" == typeof s ? s : s.cc_c || .5;
+  0 !== e && 0 !== t && 0 !== n && 0 !== a || (e += i, t += i, n += o, a += o);
+  const r = e + t,
+    l = n + a,
+    d = e / r,
+    c = n / l;
   return {
-    yi: r - o,
-    vi: r * (1 - r) / s + o * (1 - o) / i
+    yi: d - c,
+    vi: d * (1 - d) / r + c * (1 - c) / l
   }
 }
 
@@ -7001,37 +7008,53 @@ function metaRegression(e, t, n, a = "Covariate", s = "REML") {
     o = i.map(e => t[e]),
     l = i.map(e => n[e]),
     d = r.length,
-    c = estimateTau2(r, o, s).tau2,
-    u = o.map(e => 1 / (e + c)),
-    p = sum(u),
-    m = sum(l.map((e, t) => u[t] * e)) / p,
-    h = sum(r.map((e, t) => u[t] * e)) / p,
-    v = sum(l.map((e, t) => u[t] * Math.pow(e - m, 2))),
-    g = sum(l.map((e, t) => u[t] * (e - m) * (r[t] - h))) / v,
-    f = h - g * m,
-    _ = l.map(e => f + g * e),
-    y = sum(r.map((e, t) => e - _[t]).map((e, t) => u[t] * e * e)),
-    b = d - 2,
-    x = AlmTail.pchisqUpper(y, b),
-    w = p - sum(u.map(e => e * e)) / p,
-    M = Math.max(0, (y - b) / w),
-    S = o.map(e => 1 / (e + M)),
-    E = (sum(S), sum(l.map((e, t) => S[t] * Math.pow(e - m, 2)))),
-    A = Math.sqrt(1 / E),
-    R = l.map(e => f + g * e),
-    I = sum(r.map((e, t) => S[t] * Math.pow(e - R[t], 2))),
+    b = d - 2;
+  // weighted least squares at a given tau2 (intercept + one moderator), and the pieces the tau2 estimators need
+  const fit = c => {
+    const w = o.map(v => 1 / (v + c)), sw = sum(w), mx = sum(l.map((x, j) => w[j] * x)) / sw, my = sum(r.map((y, j) => w[j] * y)) / sw,
+      sxx = sum(l.map((x, j) => w[j] * Math.pow(x - mx, 2))), b1 = sum(l.map((x, j) => w[j] * (x - mx) * (r[j] - my))) / sxx, b0 = my - b1 * mx,
+      res = r.map((y, j) => y - b0 - b1 * l[j]);
+    // tr[(X'WX)^-1 X'W^2 X] for X = [1, x]
+    const swx = sum(l.map((x, j) => w[j] * x)), swxx = sum(l.map((x, j) => w[j] * x * x)), det = sw * swxx - swx * swx,
+      w2 = sum(w.map(q => q * q)), w2x = sum(l.map((x, j) => w[j] * w[j] * x)), w2xx = sum(l.map((x, j) => w[j] * w[j] * x * x)),
+      trace = (swxx * w2 - swx * w2x - swx * w2x + sw * w2xx) / det;
+    return { w, sw, b0, b1, res, sxx, trace, sw2: w2 };
+  };
+  // tau2 of the residual (moderator) model, as rma(yi, vi, mods, method): DL, REML, ML and PM; other estimators keep tau2 of the model without the moderator
+  const resTau2 = (m, f0) => {
+    if ("DL" === m) return Math.max(0, (sum(f0.res.map((q, j) => f0.w[j] * q * q)) - b) / (f0.sw - f0.trace));
+    if (!["REML", "ML", "PM"].includes(m)) return null;
+    const g = c => {
+      const f = fit(c), sq = sum(f.res.map((q, j) => f.w[j] * f.w[j] * q * q));
+      return "REML" === m ? sq - (f.sw - f.trace) : "ML" === m ? sq - f.sw : sum(f.res.map((q, j) => f.w[j] * q * q)) - b;
+    };
+    if (g(0) <= 0) return 0;
+    let lo = 0, hi = 1;
+    for (let q = 0; g(hi) > 0 && q < 200; q++) hi *= 2;
+    for (let q = 0; q < 200; q++) { const mid = (lo + hi) / 2; g(mid) > 0 ? lo = mid : hi = mid; }
+    return (lo + hi) / 2;
+  };
+  const f0 = fit(0), QE = sum(f0.res.map((q, j) => f0.w[j] * q * q));
+  const L = estimateTau2(r, o, s).tau2;
+  let M = resTau2(s, f0), tauNote = null;
+  if (null === M) { M = L; tauNote = "tau2 of the model without the moderator (estimator " + s + " has no moderator version here)"; }
+  const F0 = fit(M), g = F0.b1, f = F0.b0, S = F0.w,
+    R = l.map(x => f + g * x),
+    I = sum(r.map((y, j) => S[j] * Math.pow(y - R[j], 2))),
+    x = AlmTail.pchisqUpper(QE, b),
     T = Math.max(1, I / b),
+    A = Math.sqrt(1 / F0.sxx),
     C = A * Math.sqrt(T),
     P = g / C,
     k = 2 * AlmTail.ptUpper(Math.abs(P), b),
     D = qt(.975, b),
     $ = g - D * C,
     N = g + D * C,
-    F = M > 0 ? (y - b) / y * 100 : 0,
-    L = estimateTau2(r, o, s).tau2,
+    Fh = QE > 0 ? (QE - b) / QE * 100 : 0,
     O = L > 0 ? 100 * (1 - M / L) : 0,
     B = Math.max(0, O),
-    H = O < 0;
+    H = O < 0,
+    u = S;
   return {
     available: !0,
     covariate: a,
@@ -7044,18 +7067,19 @@ function metaRegression(e, t, n, a = "Covariate", s = "REML") {
     ci_lower: $,
     ci_upper: N,
     tau2_residual: M,
-    Q_E: y,
+    tau2_note: tauNote,
+    Q_E: QE,
     df_E: b,
     p_residual: x,
     R2: B,
     R2_truncated: H,
     R2_note: H ? "R² was negative (covariate did not reduce heterogeneity), truncated to 0" : null,
-    I2_residual: Math.max(0, F),
+    I2_residual: Math.max(0, Fh),
     interpretation: k < .05 ? `Significant association (p=${k.toFixed(4)}): ${g>0?"positive":"negative"} relationship` : "No significant association with covariate",
     bubble_data: l.map((e, t) => ({
       x: e,
       y: r[t],
-      weight: S[t],
+      weight: u[t],
       study: i[t]
     })),
     regression_line: {
@@ -7068,11 +7092,22 @@ function metaRegression(e, t, n, a = "Covariate", s = "REML") {
 }
 
 function calculateNNT(e, t, n = "OR") {
-  let a;
-  if ("OR" === n) a = e / (1 - t + t * e);
-  else a = e;
-  const s = t * a,
-    i = t - s;
+  // No NNT where the inputs describe no possible risk (it used to print e.g. "Treatment Risk 125.00%").
+  const bad = why => ({
+    NNT: NaN,
+    NNT_exact: NaN,
+    type: "Not estimable",
+    baseline_risk: t,
+    not_estimable: why
+  });
+  if (!(t > 0 && t < 1)) return bad("the baseline risk must lie above 0% and below 100%");
+  if (!(e > 0) || !isFinite(e)) return bad("a ratio must be a number above 0");
+  let a, s;
+  if ("OR" === n) a = e / (1 - t + t * e), s = t * a;
+  else if ("HR" === n) s = 1 - Math.pow(1 - t, e), a = s / t; // proportional hazards (Altman & Andersen 1999), as the R export does
+  else a = e, s = t * a;
+  if (s > 1 + 1e-12) return bad("baseline risk x risk ratio is above 100%: this baseline risk is not compatible with the risk ratio");
+  const i = t - s;
   if (Math.abs(i) < 1e-10) return {
     NNT: 1 / 0,
     type: "None",
@@ -7088,7 +7123,7 @@ function calculateNNT(e, t, n = "OR") {
     RR: a,
     ARR: i,
     ARR_pct: 100 * i,
-    NNT: Math.ceil(r),
+    NNT: Math.ceil((1 - 16 * Number.EPSILON) * r),   // rounded up; only rounding error is forgiven (1 / (0.2 - 0.16) is 25.00000000000001, not 26)
     NNT_exact: r,
     type: o
   }
@@ -7098,15 +7133,29 @@ function calculateNNT_withCI(e, t, n, a = "OR") {
   const s = calculateNNT(e, n, a),
     i = calculateNNT(t.lower, n, a),
     r = calculateNNT(t.upper, n, a);
+  if (s.not_estimable) return {
+    ...s,
+    ci_lower: null,
+    ci_upper: null,
+    ci_note: "Not estimable: " + s.not_estimable,
+    ci_interpretation: "Not estimable: " + s.not_estimable
+  };
+  if (i.not_estimable || r.not_estimable) return {
+    ...s,
+    ci_lower: null,
+    ci_upper: null,
+    ci_note: "No interval: a confidence limit gives no possible risk at this baseline risk (" + (i.not_estimable || r.not_estimable) + ")",
+    ci_interpretation: `${s.type}: ${s.NNT} (no interval: a confidence limit gives no possible risk at this baseline risk)`
+  };
   if (t.lower < 1 && t.upper > 1) return {
     ...s,
     ci_lower: null,
     ci_upper: null,
     ci_note: "CI crosses null (effect = 1); NNT undefined at boundary",
-    ci_interpretation: "NNT range: " + Math.ceil(i.NNT_exact) + " (NNT) to ∞ to " + Math.ceil(r.NNT_exact) + " (NNH)"
+    ci_interpretation: "NNT range: " + Math.ceil((1 - 16 * Number.EPSILON) * i.NNT_exact) + " (NNT) to ∞ to " + Math.ceil((1 - 16 * Number.EPSILON) * r.NNT_exact) + " (NNH)"
   };
   let o, l;
-  return s.type, o = Math.ceil(Math.min(i.NNT_exact, r.NNT_exact)), l = Math.ceil(Math.max(i.NNT_exact, r.NNT_exact)), {
+  return s.type, o = Math.ceil((1 - 16 * Number.EPSILON) * Math.min(i.NNT_exact, r.NNT_exact)), l = Math.ceil((1 - 16 * Number.EPSILON) * Math.max(i.NNT_exact, r.NNT_exact)), {
     ...s,
     ci_lower: o,
     ci_upper: l,
@@ -10323,6 +10372,7 @@ function petoMethod(studies) {
   let sumV = 0;    // Sum of variances
 
   const studyResults = [];
+  const exact = [];  // unrounded O - E and V for the heterogeneity test (studyDetails holds display strings)
 
   for (let i = 0; i < k; i++) {
     const s = studies[i];
@@ -10352,6 +10402,7 @@ function petoMethod(studies) {
       sumO_E += (O - E);
       sumV += V;
       studyResults.push({ study: i + 1, O, E: E.toFixed(2), V: V.toFixed(4), O_E: (O - E).toFixed(3), excluded: false });
+      exact.push({ oe: O - E, v: V });
     }
   }
 
@@ -10365,13 +10416,7 @@ function petoMethod(studies) {
 
   // Heterogeneity test
   let Q = 0;
-  for (const sr of studyResults) {
-    if (!sr.excluded && parseFloat(sr.V) > 0) {
-      const oe = parseFloat(sr.O_E);
-      const v = parseFloat(sr.V);
-      Q += (oe - logOR * v) * (oe - logOR * v) / v;
-    }
-  }
+  for (const x of exact) Q += (x.oe - logOR * x.v) * (x.oe - logOR * x.v) / x.v;
   const df = studyResults.filter(s => !s.excluded).length - 1;
   const pQ = df > 0 ? AlmTail.pchisqUpper(Q, df) : 1;
   const I2 = df > 0 ? Math.max(0, (Q - df) / Q * 100) : 0;
@@ -10408,62 +10453,36 @@ function petoMethod(studies) {
  * @reference Cook RD. Technometrics 1977;19:15-18
  * @reference Viechtbauer W, Cheung MW. Res Synth Methods 2010;1:112-125
  */
-function cookDistance(yi, vi, tau2 = null) {
+function cookDistance(yi, vi, tau2 = null, method = "REML") {
+  // Influence diagnostics as metafor::influence(rma(yi, vi, method = method)): every leave-one-out fit re-estimates tau2
+  // (Viechtbauer & Cheung 2010). method = "fixed" keeps tau2 at the full-model value in every deletion (the earlier behaviour).
   const k = yi.length;
-
-  // Estimate tau2 if not provided (DerSimonian-Laird)
-  if (tau2 === null) {
-    const w = vi.map(v => 1 / v);
-    const sumW = w.reduce((a, b) => a + b, 0);
-    const sumW2 = w.reduce((a, b) => a + b * b, 0);
-    const theta_fe = yi.reduce((s, y, i) => s + w[i] * y, 0) / sumW;
-    let Q = 0;
-    for (let i = 0; i < k; i++) {
-      Q += w[i] * (yi[i] - theta_fe) ** 2;
-    }
-    tau2 = Math.max(0, (Q - (k - 1)) / (sumW - sumW2 / sumW));
-  }
-
-  // Calculate full model estimate
+  const fixed = "fixed" === method;
+  const est = (y, v) => {
+    const r = estimateTau2(y, v, method), x = r && "object" == typeof r ? r.tau2 : r;
+    return Number.isFinite(x) ? Math.max(0, x) : 0;
+  };
+  if (tau2 === null) tau2 = fixed ? estimateTau2(yi, vi, "DL").tau2 : est(yi, vi);
   const wFull = vi.map(v => 1 / (v + tau2));
   const sumWFull = wFull.reduce((a, b) => a + b, 0);
   const thetaFull = yi.reduce((s, y, i) => s + wFull[i] * y, 0) / sumWFull;
   const varThetaFull = 1 / sumWFull;
-
   const results = [];
-  let maxCook = 0;
-  let maxCookIdx = -1;
-
+  let maxCook = 0, maxCookIdx = -1;
   for (let i = 0; i < k; i++) {
-    // Leave-one-out estimate
-    let sumW_loo = 0, sumWY_loo = 0;
-    for (let j = 0; j < k; j++) {
-      if (j !== i) {
-        sumW_loo += wFull[j];
-        sumWY_loo += wFull[j] * yi[j];
-      }
-    }
-    const theta_loo = sumWY_loo / sumW_loo;
-
-    // Cook's distance
+    const y = yi.filter((_, j) => j !== i), v = vi.filter((_, j) => j !== i);
+    const tDel = fixed ? tau2 : est(y, v);
+    const wDel = v.map(q => 1 / (q + tDel)), sDel = wDel.reduce((a, b) => a + b, 0);
+    const theta_loo = y.reduce((s, q, j) => s + wDel[j] * q, 0) / sDel;
+    const vbDel = 1 / sDel;                                   // variance of the deleted-model estimate
     const diff = thetaFull - theta_loo;
     const cookD = (diff * diff) / varThetaFull;
-
-    // Standardized residual
-    const r = (yi[i] - thetaFull) / Math.sqrt(vi[i] + tau2);
-
-    // Leverage (hat value)
     const h = wFull[i] / sumWFull;
-
-    // DFBETAS (standardized difference in coefficient)
-    const dfbetas = diff / Math.sqrt(varThetaFull);
-
-    // DFFITS
-    const dffits = r * Math.sqrt(h / (1 - h));
-
-    // Covariance ratio
-    const covRatio = (1 - h) * (k - 1) / (k - 2);
-
+    const r = (yi[i] - theta_loo) / Math.sqrt(vi[i] + tDel + vbDel);               // studentised deleted residual
+    const wAll = vi.map(q => 1 / (q + tDel)), vbPlug = 1 / wAll.reduce((a, b) => a + b, 0);   // full data, tau2 of the deletion plugged in
+    const dfbetas = diff / Math.sqrt(vbPlug);
+    const dffits = diff / Math.sqrt(h * (tDel + vi[i]));
+    const covRatio = vbDel / varThetaFull;
     results.push({
       study: i + 1,
       cookD: parseFloat(cookD.toFixed(4)),
@@ -10473,21 +10492,16 @@ function cookDistance(yi, vi, tau2 = null) {
       residual: parseFloat(r.toFixed(4)),
       covRatio: parseFloat(covRatio.toFixed(4)),
       theta_loo: parseFloat(theta_loo.toFixed(4)),
-      influential: cookD > 4 / k  // Common threshold
+      tau2_loo: parseFloat(tDel.toFixed(4)),
+      influential: cookD > 4 / k
     });
-
-    if (cookD > maxCook) {
-      maxCook = cookD;
-      maxCookIdx = i;
-    }
+    if (cookD > maxCook) { maxCook = cookD; maxCookIdx = i; }
   }
-
-  // Threshold for influential studies (4/k is common)
   const threshold = 4 / k;
   const influentialStudies = results.filter(r => r.influential);
-
   return {
     method: "Cook's Distance",
+    tau2_reestimated: !fixed,
     results: results,
     threshold: parseFloat(threshold.toFixed(4)),
     maxCookD: parseFloat(maxCook.toFixed(4)),
@@ -11946,14 +11960,25 @@ function computeNntRangeFromPooled(e, t, n = "lower") {
         lower: Math.exp(e.ci_lower),
         upper: Math.exp(e.ci_upper)
       } : null,
-      s = "OR" === a ? "OR" : "RR";
+      s = "OR" === a ? "OR" : "HR" === a ? "HR" : "RR";
     return calculateNNT_range(t, s, n)
   }
   if ("RD" === a) {
     const t = [.01, .05, .1, .2, .3, .5];
     return t.map(t => {
       const a = "lower" === n ? -e.theta : e.theta,
-        s = Math.max(0, Math.min(1, t - a)),
+        raw = t - a;
+      // A risk difference that takes the treated risk below 0% or above 100% at this baseline risk gives no NNT
+      // there (the treated risk used to be cut to the boundary, so the ARR shown was not the pooled one).
+      if (!(raw >= -1e-12 && raw <= 1 + 1e-12)) return {
+        baseline_risk: t,
+        baseline_risk_pct: (100 * t).toFixed(0),
+        NNT: NaN,
+        NNT_exact: NaN,
+        type: "Not estimable",
+        not_estimable: "baseline risk and pooled risk difference give a treated risk outside 0% to 100%"
+      };
+      const s = Math.max(0, Math.min(1, raw)),
         i = t - s,
         r = Math.abs(i) > 1e-10 ? Math.ceil(1 / Math.abs(i)) : 1 / 0;
       return {
@@ -13578,7 +13603,7 @@ function renderClinicalPanel(e) {
     const t = document.getElementById("panel-clinical");
     if (!t) return void log.error("Clinical panel not found!");
     if (!e.nnt_range || !Array.isArray(e.nnt_range)) return log.error("NNT range data missing"), void(t.innerHTML = '<div class="card"><div class="card__body"><p class="text-danger">Error: NNT data not available</p></div></div>');
-    t.innerHTML = `\n          <div class="card">\n            <div class="card__header">\n              <h2 class="card__title">💊 Number Needed to Treat (NNT)</h2>\n            </div>\n            <div class="card__body">\n              <p class="text-sm text-secondary" style="margin-bottom: var(--space-4);">\n                NNT varies by baseline risk. Higher-risk patients benefit more in absolute terms.\n              </p>\n              \n              <table class="data-table data-table--mono">\n                <thead>\n                  <tr>\n                    <th>Baseline Risk</th>\n                    <th>Treatment Risk</th>\n                    <th>ARR</th>\n                    <th>NNT/NNH</th>\n                    <th>Type</th>\n                  </tr>\n                </thead>\n                <tbody>\n                  ${e.nnt_range.map(e=>`\n                    <tr>\n                      <td>${e.baseline_risk_pct||"N/A"}%</td>\n                      <td>${void 0!==e.treatment_risk?(100*e.treatment_risk).toFixed(2):"N/A"}%</td>\n                      <td>${void 0!==e.ARR_pct?e.ARR_pct.toFixed(2):"N/A"}%</td>\n                      <td class="${"NNT"===e.type?"text-success":"text-danger"}">${e.NNT===1/0?"∞":e.NNT||"N/A"}</td>\n                      <td>${e.type||"N/A"}</td>\n                    </tr>\n                  `).join("")}\n                </tbody>\n              </table>\n            </div>\n          </div>\n          \n          <div class="card" style="margin-top: var(--space-6);">\n            <div class="card__header">\n              <h2 class="card__title">📊 Effect Size Summary</h2>\n            </div>\n            <div class="card__body">\n              <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n                <div class="stat-card">\n                  <div class="stat-card__value">${e.measure}</div>\n                  <div class="stat-card__label">Measure</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value stat-card__value--accent">${formatEffect(e.pooled.theta,e.measure)}</div>\n                  <div class="stat-card__label">Point Estimate</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pooled.ci_lower,e.measure)} – ${formatEffect(e.pooled.ci_upper,e.measure)}</div>\n                  <div class="stat-card__label">95% CI</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pi.standard.lower,e.measure)} – ${formatEffect(e.pi.standard.upper,e.measure)}</div>\n                  <div class="stat-card__label">95% PI</div>\n                </div>\n              </div>\n            </div>\n          </div>\n        `
+    t.innerHTML = `\n          <div class="card">\n            <div class="card__header">\n              <h2 class="card__title">💊 Number Needed to Treat (NNT)</h2>\n            </div>\n            <div class="card__body">\n              <p class="text-sm text-secondary" style="margin-bottom: var(--space-4);">\n                NNT varies by baseline risk. Higher-risk patients benefit more in absolute terms.\n              </p>\n              \n              <table class="data-table data-table--mono">\n                <thead>\n                  <tr>\n                    <th>Baseline Risk</th>\n                    <th>Treatment Risk</th>\n                    <th>ARR</th>\n                    <th>NNT/NNH</th>\n                    <th>Type</th>\n                  </tr>\n                </thead>\n                <tbody>\n                  ${e.nnt_range.map(e=>`\n                    <tr>\n                      <td>${e.baseline_risk_pct||"N/A"}%</td>\n                      <td>${void 0!==e.treatment_risk?(100*e.treatment_risk).toFixed(2):"N/A"}%</td>\n                      <td>${void 0!==e.ARR_pct?e.ARR_pct.toFixed(2):"N/A"}%</td>\n                      <td class="${"NNT"===e.type?"text-success":"text-danger"}">${e.NNT===1/0?"∞":e.NNT||"N/A"}</td>\n                      <td>${e.type||"N/A"}</td>\n                    </tr>\n                  `).join("")}\n                </tbody>\n              </table>\n              ${e.nnt_range.some(e=>e.not_estimable)?'<p class="text-sm text-secondary" style="margin-top: var(--space-3);">No NNT is shown where the pooled effect gives no possible treated risk at that baseline risk: '+[...new Set(e.nnt_range.filter(e=>e.not_estimable).map(e=>e.not_estimable))].join("; ")+".</p>":""}${"HR"===String(e.measure||"").toUpperCase()?'<p class="text-sm text-secondary" style="margin-top: var(--space-3);">Hazard ratio: baseline risk is the control-group risk at one time point; treated risk = 1 - (1 - baseline risk)^HR (proportional hazards; Altman &amp; Andersen 1999).</p>':""}\n            </div>\n          </div>\n          \n          <div class="card" style="margin-top: var(--space-6);">\n            <div class="card__header">\n              <h2 class="card__title">📊 Effect Size Summary</h2>\n            </div>\n            <div class="card__body">\n              <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n                <div class="stat-card">\n                  <div class="stat-card__value">${e.measure}</div>\n                  <div class="stat-card__label">Measure</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value stat-card__value--accent">${formatEffect(e.pooled.theta,e.measure)}</div>\n                  <div class="stat-card__label">Point Estimate</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pooled.ci_lower,e.measure)} – ${formatEffect(e.pooled.ci_upper,e.measure)}</div>\n                  <div class="stat-card__label">95% CI</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pi.standard.lower,e.measure)} – ${formatEffect(e.pi.standard.upper,e.measure)}</div>\n                  <div class="stat-card__label">95% PI</div>\n                </div>\n              </div>\n            </div>\n          </div>\n        `
   } catch (e) {
     log.error("renderClinicalPanel failed:", e);
     const t = document.getElementById("panel-clinical");
@@ -21374,45 +21399,56 @@ if (typeof eggersTest === 'function' && typeof eggerTest === 'undefined') {
 // Begg's rank correlation test (alias to existing if available)
 if (typeof beggTest === 'undefined') {
   function beggTest(yi, sei) {
-    // Begg and Mazumdar rank correlation test
-    // Reference: Begg CB, Mazumdar M. Operating characteristics of a rank correlation
-    //            test for publication bias. Biometrics. 1994;50(4):1088-1101.
+    // Begg and Mazumdar (1994) rank correlation as metafor::ranktest(): Kendall's tau-b between the standardised effects
+    // t*_i = (y_i - FE mean) / sqrt(v_i - 1/sum(1/v)) and the variances; the p value is the exact Kendall distribution when there
+    // are no ties (R's cor.test default for k < 50, and ranktest requests it for any k) and the tie-corrected normal approximation otherwise.
     try {
       const n = yi.length;
       if (n < 3) return { tau: NaN, p: NaN, note: 'Requires at least 3 studies' };
-
-      // Standardize effect sizes
-      const zi = yi.map((y, i) => y / sei[i]);
-
-      // Calculate ranks
-      const rankY = getRanks(yi);
-      const rankV = getRanks(sei.map(s => s * s));  // Rank variances
-
-      // Kendall's tau
-      let concordant = 0, discordant = 0;
+      const v = sei.map(s => s * s), sw = v.reduce((a, b) => a + 1 / b, 0), vStar = 1 / sw;
+      const theta = yi.reduce((a, y, i) => a + y / v[i], 0) / sw;
+      const pairs = [];
       for (let i = 0; i < n; i++) {
-        for (let j = i + 1; j < n; j++) {
-          const diffY = rankY[i] - rankY[j];
-          const diffV = rankV[i] - rankV[j];
-          if (diffY * diffV > 0) concordant++;
-          else if (diffY * diffV < 0) discordant++;
-        }
+        const d = v[i] - vStar;
+        if (d > 0) pairs.push({ x: (yi[i] - theta) / Math.sqrt(d), y: v[i] });
       }
-
-      const tau = (concordant - discordant) / (n * (n - 1) / 2);
-
-      // Approximate p-value using normal approximation
-      const se_tau = Math.sqrt(2 * (2 * n + 5) / (9 * n * (n - 1)));
-      const z = tau / se_tau;
-      const p = 2 * AlmTail.pnormUpper(Math.abs(z));
-
+      const m = pairs.length;
+      if (m < 2) return { tau: NaN, p: NaN, note: 'Too few studies with a defined standardised effect' };
+      let conc = 0, disc = 0, tx = 0, ty = 0;
+      for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) {
+        const dx = pairs[i].x - pairs[j].x, dy = pairs[i].y - pairs[j].y;
+        if (dx === 0 && dy === 0) { tx++; ty++; }
+        else if (dx === 0) tx++;
+        else if (dy === 0) ty++;
+        else if (dx * dy > 0) conc++;
+        else disc++;
+      }
+      const n0 = m * (m - 1) / 2, tau = (conc - disc) / Math.sqrt((n0 - tx) * (n0 - ty));
+      const tie = vals => { const c = {}; vals.forEach(q => { c[q] = (c[q] || 0) + 1; }); let t1 = 0, t2 = 0, t3 = 0; Object.keys(c).forEach(k => { const g = c[k]; t1 += g * (g - 1) * (2 * g + 5); t2 += g * (g - 1); t3 += g * (g - 1) * (g - 2); }); return { t1, t2, t3 }; };
+      const a = tie(pairs.map(q => q.x)), b = tie(pairs.map(q => q.y));
+      const varS = (m * (m - 1) * (2 * m + 5) - a.t1 - b.t1) / 18 + (a.t2 * b.t2) / (2 * m * (m - 1)) + (m > 2 ? (a.t3 * b.t3) / (9 * m * (m - 1) * (m - 2)) : 0);
+      const z = varS > 0 ? (conc - disc) / Math.sqrt(varS) : 0;
+      let p = 2 * AlmTail.pnormUpper(Math.abs(z)), exact = false;
+      if (tx === 0 && ty === 0) {
+        let dist = [1];
+        for (let q = 2; q <= m; q++) {
+          const next = Array(dist.length + q - 1).fill(0);
+          let roll = 0;
+          for (let i = 0; i < next.length; i++) { if (i < dist.length) roll += dist[i]; if (i >= q) roll -= dist[i - q]; next[i] = Math.max(0, roll / q); }
+          dist = next;
+        }
+        let tail = 0;
+        for (let i = 0; i <= Math.min(conc, disc); i++) tail += dist[i];
+        p = Math.min(1, 2 * tail); exact = true;
+      }
       return {
         tau: tau,
         z: z,
         p: p,
         n: n,
+        exact: exact,
         interpretation: p < 0.05 ? 'Significant asymmetry detected (p < 0.05)' : 'No significant asymmetry',
-        method: 'Begg-Mazumdar rank correlation'
+        method: 'Begg-Mazumdar rank correlation (metafor ranktest)'
       };
     } catch (e) {
       return { tau: NaN, p: NaN, error: e.message };
@@ -21435,37 +21471,30 @@ if (typeof beggTest === 'undefined') {
 // Rosenthal's failsafe N
 if (typeof failsafeN === 'undefined') {
   function failsafeN(yi, vi, alpha = 0.05) {
-    // Rosenthal's failsafe N (file drawer analysis)
-    // Reference: Rosenthal R. The file drawer problem and tolerance for null results.
-    //            Psychol Bull. 1979;86(3):638-641.
+    // As metafor::fsn(): Rosenthal (Stouffer pooling, one-sided test at alpha, so 1.645 at alpha = 0.05) and Orwin
+    // (inverse-variance weighted mean, target = half of it). Rosenthal R. Psychol Bull 1979;86:638-641; Orwin RG. J Educ Stat 1983;8:157-159.
     try {
       const n = yi.length;
-      const sei = vi.map(v => Math.sqrt(v));
-      const zi = yi.map((y, i) => y / sei[i]);
+      const rnd = x => Number.isFinite(x) && Math.abs(x - Math.round(x)) >= Math.sqrt(2.220446049250313e-16) ? Math.ceil(x) : Math.round(x);
+      const zi = yi.map((y, i) => y / Math.sqrt(vi[i]));
       const sumZ = zi.reduce((a, b) => a + b, 0);
       const meanZ = sumZ / n;
-
-      // Critical z for alpha
-      const zCrit = qnorm(1 - alpha / 2);
-
-      // Rosenthal's formula: N_fs = (sum(z)/z_crit)^2 - k
-      const fsn = Math.max(0, Math.pow(sumZ / zCrit, 2) - n);
-
-      // Orwin's failsafe N (how many null studies to reduce effect to trivial)
-      const pooledZ = sumZ / Math.sqrt(n);
-      const trivialZ = 0.1;  // Z corresponding to trivial effect
-      const orwinN = n * (Math.abs(meanZ) - trivialZ) / trivialZ;
-
+      const z = Math.abs(sumZ / Math.sqrt(n)), q = qnorm(1 - alpha);
+      const fsn = Math.max(0, n * (z / q) * (z / q) - n);
+      const w = vi.map(v => 1 / v), est = yi.reduce((a, y, i) => a + y * w[i], 0) / w.reduce((a, b) => a + b, 0);
+      const target = est / 2;
+      const orwinN = target === 0 ? Infinity : n * (est - target) / target;
       return {
-        rosenthal: Math.round(fsn),
-        orwin: Math.max(0, Math.round(orwinN)),
+        rosenthal: rnd(fsn),
+        orwin: Number.isFinite(orwinN) ? Math.max(0, rnd(orwinN)) : orwinN,
+        orwin_target: target,
         sumZ: sumZ,
         meanZ: meanZ,
         k: n,
         interpretation: fsn > 5 * n + 10 ?
-          'Robust: Would need ' + Math.round(fsn) + ' null studies to nullify' :
-          'Potentially fragile: Only ' + Math.round(fsn) + ' null studies needed',
-        method: 'Rosenthal failsafe N'
+          'Robust: Would need ' + rnd(fsn) + ' null studies to nullify' :
+          'Potentially fragile: Only ' + rnd(fsn) + ' null studies needed',
+        method: 'Rosenthal fail-safe N (metafor fsn, one-sided alpha) and Orwin'
       };
     } catch (e) {
       return { rosenthal: NaN, orwin: NaN, error: e.message };
@@ -26118,7 +26147,7 @@ function runClinicalTranslation() {
   if (results.riskRatio !== undefined) rows.push(`<div><strong>Risk Ratio:</strong> ${results.riskRatio.toFixed(2)} (control event rate ${cer})</div>`);
   if (results.absoluteRiskReduction !== undefined) {
     rows.push(`<div><strong>ARR:</strong> ${(results.absoluteRiskReduction * 100).toFixed(1)}%</div>`);
-    rows.push(`<div><strong>NNT:</strong> ${results.nnt === Infinity ? '∞' : results.nnt}</div>`);
+    rows.push(`<div><strong>${results.nntType || 'NNT'}:</strong> ${results.nnt === Infinity ? '∞' : results.nnt}${results.nntType === 'NNH' ? ' (more events with treatment)' : ''}</div>`);
   }
   document.getElementById('clinicalResults').innerHTML = `
     <div style="background: var(--bg-secondary); padding: var(--space-3); border-radius: var(--radius-md);">
@@ -26938,13 +26967,24 @@ function clinicalTranslation(effect, se, cer = 0.2, measure = 'OR') {
     out.notComputed.push('SMD, probability of superiority, U3 and overlap need a standardised mean difference (a continuous outcome analysed as SMD).');
   }
   let rr = null;
+  // A control event rate outside (0, 1) is not a risk: nothing is translated from it (1.5 used to turn OR 2
+  // into "RR 0.80, NNT 3"). A risk ratio that takes the treated risk above 100% gives no ARR or NNT either.
+  const cerOk = cer > 0 && cer < 1;
+  let refused = false;
   if (m === 'OR') {
     out.oddsRatio = Math.exp(effect);
-    rr = out.oddsRatio / (1 - cer + cer * out.oddsRatio);  // Zhang & Yu 1998, at the control event rate entered
+    if (cerOk) rr = out.oddsRatio / (1 - cer + cer * out.oddsRatio);  // Zhang & Yu 1998, at the control event rate entered
   } else if (m === 'RR') {
-    rr = Math.exp(effect);
+    if (cerOk) rr = Math.exp(effect);
   }
-  if (rr !== null) {
+  if ((m === 'OR' || m === 'RR') && !cerOk) {
+    refused = true;
+    out.notComputed.push('Risk ratio, absolute risk reduction and NNT: the control event rate must be above 0 and below 1.');
+  } else if (rr !== null && cer * rr > 1 + 1e-12) {
+    refused = true;
+    out.riskRatio = rr;
+    out.notComputed.push('Absolute risk reduction and NNT: control event rate x risk ratio is above 100%, so this control event rate is not compatible with the risk ratio.');
+  } else if (rr !== null) {
     out.riskRatio = rr;
     out.absoluteRiskReduction = cer * (1 - rr);
   } else if (m === 'RD') {
@@ -26952,6 +26992,10 @@ function clinicalTranslation(effect, se, cer = 0.2, measure = 'OR') {
   }
   if (out.absoluteRiskReduction !== undefined) {
     out.nnt = Math.abs(out.absoluteRiskReduction) > 0.001 ? Math.round(Math.abs(1 / out.absoluteRiskReduction)) : Infinity;
+    // ARR > 0: fewer events with treatment (number needed to treat); ARR < 0: more events (number needed to harm).
+    out.nntType = out.absoluteRiskReduction < 0 ? 'NNH' : 'NNT';
+  } else if (refused) {
+    // reason already given above
   } else {
     out.notComputed.push('Risk ratio, absolute risk reduction and NNT need a binary outcome analysed as OR, RR or RD (a hazard ratio needs event times as well).');
   }
@@ -27408,5 +27452,6 @@ document.getElementById('quickStartModal').addEventListener('click', function(e)
 });
 </script>
 <script src="expert_upgrade_additions.js"></script>
+<script src="../shared/pairwise-stale-results.js"></script>
 </body>
 </html>

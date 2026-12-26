@@ -397,6 +397,15 @@
       return p.join("");
     }
 
+    // The tile has no required information size: its boundary treats what has been collected as the
+    // full amount, so the last boundary value is the conventional 1.96 whatever the data.
+    function tsaText(studies) {
+      let sw=0, swy=0;
+      for (const s of studies) { sw += 1/s.v; swy += s.est/s.v; }
+      return "Cumulative info " + fmt(sw, 1) + ", final Z " + fmt(swy/Math.sqrt(sw), 2) +
+        " (fixed effect, rows in the order given). No required information size is set here: the boundary treats the information collected so far as the full amount, so it always ends at ±1.96 and cannot show whether enough has been collected. Use the TSA page for that.";
+    }
+
     function miniTSA(studies) {
       if (!studies.length) return "";
       const W=400, H=260, L=40, R=20, T=20, B=40;
@@ -503,7 +512,7 @@
         document.getElementById("tile-forest-stat").textContent = pool ? ("Pooled " + fmt(pool.mu) + " [" + fmt(pool.lo) + ", " + fmt(pool.hi) + "]") : "";
         document.getElementById("tile-funnel-stat").textContent = egg ? ("Egger t(" + egg.df + ") = " + fmt(egg.tAlpha, 2) + ", intercept " + fmt(egg.alpha, 2)) : "Egger needs k≥3";
         document.getElementById("tile-het-stat").textContent = pool ? ("Q=" + fmt(pool.Q, 2) + ", I²=" + fmt(pool.I2tau, 1) + "%, τ²=" + fmt(pool.tau2, 4)) : "";
-        document.getElementById("tile-tsa-stat").textContent = parsed.studies.length ? ("Cumulative info " + fmt(parsed.studies.reduce((a,s) => a + 1/s.v, 0), 1) + ", final Z shown") : "";
+        document.getElementById("tile-tsa-stat").textContent = tsaText(parsed.studies);
       } else {
         for (const el of [fTile, funTile, hetTile, tsaTile]) el.innerHTML = "";
       }
@@ -558,8 +567,7 @@
         const studies = (window.MaStudies && MaStudies.read()) || [];
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
         const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
-        document.getElementById("f-data").value = lines.join("\n");
-        render();
+        withUndo("Rows replaced by the shared studies.", () => { document.getElementById("f-data").value = lines.join("\n"); });
       } catch(e) { Toast.show("Could not load shared: " + e.message, "warn"); }
     }
 
@@ -611,9 +619,9 @@
 
         "<h2>Forest plot</h2>", miniForest(parsed.studies, pool),
         "<h2>Funnel plot</h2>", miniFunnel(parsed.studies, pool),
-        "<h2>Trial sequential view</h2>", miniTSA(parsed.studies),
+        "<h2>Trial sequential view</h2>", miniTSA(parsed.studies), "<p>" + escapeXml(tsaText(parsed.studies)) + "</p>",
 
-        "<p class=\"footer\">Methods: random-effects pooling uses Paule-Mandel τ² and z-based CIs. Egger: unweighted OLS of est/SE on 1/SE. TSA: O'Brien-Fleming spending with information fraction = cumulative 1/SE² ÷ current total. See app methods footnotes for full references.</p>",
+        "<p class=\"footer\">Methods: random-effects pooling uses Paule-Mandel τ² and z-based CIs. Egger: unweighted OLS of est/SE on 1/SE. Trial sequential view: O'Brien-Fleming-type boundary 1.96/√t with t = cumulative 1/SE² ÷ current total (no required information size). See app methods footnotes for full references.</p>",
         "</body></html>"
       ].join("");
 
@@ -640,10 +648,20 @@
       document.getElementById("f-null").value = "0";
       render();
     }
-    function onExample() {
-      document.getElementById("f-data").value = EXAMPLE;
-      document.getElementById("f-title").value = "Example meta-analysis";
+    // Load example and Load from bus replace the pasted rows, which may be saved nowhere else: keep a way back.
+    function withUndo(message, replace) {
+      const before = readState();
+      replace();
       render();
+      if (before.data.trim() && before.data !== readState().data) {
+        AlmUndo.offer(message, () => JSON.stringify(readState()), () => { writeState(before); render(); });
+      }
+    }
+    function onExample() {
+      withUndo("Rows replaced by the example.", () => {
+        document.getElementById("f-data").value = EXAMPLE;
+        document.getElementById("f-title").value = "Example meta-analysis";
+      });
     }
 
     function attach() {
@@ -685,6 +703,7 @@
   })();
   </script>
   <script src="../shared/toast.js" defer></script>
+<script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 
 <script>

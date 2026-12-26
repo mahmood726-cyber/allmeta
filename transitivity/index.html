@@ -38,7 +38,7 @@
     .badge{display:inline-block;padding:.05rem .45rem;border-radius:10px;font-size:.7rem;font-weight:600}
     .badge.ok{background:var(--ok-soft);color:var(--ok)} .badge.flag{background:var(--err-soft);color:var(--err)} .badge.na{background:var(--accent-soft);color:var(--muted)}
     .verdict{padding:.55rem .8rem;border-radius:6px;font-size:.85rem;margin-bottom:.5rem}
-    .verdict.ok{background:var(--ok-soft)} .verdict.flag{background:var(--err-soft)}
+    .verdict.ok{background:var(--ok-soft)} .verdict.flag{background:var(--err-soft)} .verdict.warn{background:var(--warn-soft)}
     .assum{background:var(--warn-soft);border-left:3px solid var(--warn);padding:.6rem .8rem;border-radius:4px;font-size:.82rem}
     .assum strong{color:var(--warn)}
     .footer-note{margin:0;color:var(--muted);font-size:.76rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:92ch}
@@ -149,8 +149,8 @@
     function judgeRows() {
       var rows = [];
       var t = window.__lastTransit, r = window.__lastRep;
-      if (t) t.modifiers.forEach(function (m) { rows.push({ kind: "transitivity", name: m.name, status: m.status, metric: m.status === "na" ? null : { cv: m.cv, range: m.range, nodeMeans: m.nodeMeans } }); });
-      if (r) r.modifiers.forEach(function (m) { rows.push({ kind: "representativeness", name: m.name, status: m.status, metric: m.status === "na" ? null : { diff: m.diff, stdDiff: m.stdDiff, relDiff: m.relDiff, direction: m.direction } }); });
+      if (t) t.modifiers.forEach(function (m) { rows.push({ kind: "transitivity", name: m.name, status: m.status, metric: m.status === "na" && m.range == null ? null : { cv: m.cv, range: m.range, nodeMeans: m.nodeMeans } }); });
+      if (r) r.modifiers.forEach(function (m) { rows.push({ kind: "representativeness", name: m.name, status: m.status, metric: m.status === "na" && m.diff == null ? null : { diff: m.diff, stdDiff: m.stdDiff, relDiff: m.relDiff, direction: m.direction } }); });
       return rows.map(function (x) {
         var j = judgeOf(x.kind, x.name), why = String(j.rationale || "").trim();
         x.judgement = j.judgement; x.rationale = why;
@@ -214,10 +214,10 @@
         var nodes = tr.nodes;
         var rows = tr.modifiers.map(function (m) {
           var cells = nodes.map(function (n) { return "<td>" + (m.nodeMeans && m.nodeMeans[n] != null ? m.nodeMeans[n].toFixed(2) : "—") + "</td>"; }).join("");
-          var metric = m.status === "na" ? "—" : ("CV " + (m.cv != null ? m.cv.toFixed(3) : "—") + " · range " + (m.range != null ? m.range.toFixed(2) : "—"));
+          var metric = m.status === "na" ? (m.range != null ? "range " + m.range.toFixed(2) + " · no CV (a node mean is not above 0): judge from the range" : "—") : ("CV " + (m.cv != null ? m.cv.toFixed(3) : "—") + " · range " + (m.range != null ? m.range.toFixed(2) : "—"));
           return "<tr><td>" + esc(m.name) + "</td>" + cells + "<td>" + metric + '</td><td><span class="badge ' + sev(m.status) + '">' + m.status + "</span></td></tr>";
         }).join("");
-        tHost.innerHTML = '<div class="verdict ' + (tr.flags ? "flag" : "ok") + '">' + esc(tr.verdict) + "</div>"
+        tHost.innerHTML = '<div class="verdict ' + (tr.flags ? "flag" : tr.notScreened || !tr.assessed ? "warn" : "ok") + '">' + esc(tr.verdict) + "</div>"
           + "<table><tr><th>Modifier</th>" + nodes.map(function (n) { return "<th>" + esc(n) + "</th>"; }).join("") + "<th>spread</th><th></th></tr>" + rows + "</table>";
         window.__lastTransit = tr;
       } else { tHost.innerHTML = '<p class="hint">Provide a header row + ≥2 trials.</p>'; }
@@ -227,11 +227,11 @@
       if (rin.modifiers.length) {
         var rep = window.AlmTransitivity.assessRepresentativeness(rin);
         var rrows = rep.modifiers.map(function (m) {
-          if (m.status === "na") return "<tr><td>" + esc(m.name) + '</td><td colspan="4"><span class="badge na">missing</span></td></tr>';
-          var std = m.stdDiff != null ? m.stdDiff.toFixed(2) : (m.relDiff != null ? (m.relDiff * 100).toFixed(0) + "%" : "—");
+          if (m.status === "na" && m.diff == null) return "<tr><td>" + esc(m.name) + '</td><td colspan="4"><span class="badge na">missing</span></td></tr>';
+          var std = m.stdDiff != null ? m.stdDiff.toFixed(2) : (m.relDiff != null ? (m.relDiff * 100).toFixed(0) + "%" : m.status === "na" ? "no scale: add the target SD" : "—");
           return "<tr><td>" + esc(m.name) + "</td><td>" + m.trialMean + "</td><td>" + m.targetMean + "</td><td>" + (m.diff > 0 ? "+" : "") + m.diff.toFixed(2) + " (" + m.direction + ", " + std + ')</td><td><span class="badge ' + sev(m.status) + '">' + m.status + "</span></td></tr>";
         }).join("");
-        rHost.innerHTML = '<div class="verdict ' + (rep.flags ? "flag" : "ok") + '">' + esc(rep.verdict) + "</div>"
+        rHost.innerHTML = '<div class="verdict ' + (rep.flags ? "flag" : rep.notScaled || !rep.assessed ? "warn" : "ok") + '">' + esc(rep.verdict) + "</div>"
           + "<table><tr><th>Modifier</th><th>Trial</th><th>Target</th><th>Δ (dir, std)</th><th></th></tr>" + rrows + "</table>";
         window.__lastRep = rep;
       } else { rHost.innerHTML = '<p class="hint">Add modifier rows to map representativeness.</p>'; window.__lastRep = null; }

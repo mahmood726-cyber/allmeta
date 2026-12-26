@@ -119,8 +119,13 @@ class HTAApp {
 
     clearAnalysisResults() {
         this.results = this.psaResults = this.dsaResults = this.evpiResults = null;
-        for (const chart of Object.values(this.charts || {})) chart?.destroy?.();
-        this.charts = {};
+        // Only what was computed from the model goes. Evidence-synthesis charts (a fitted Kaplan-Meier curve, a dose
+        // response...) belong to data typed or imported in their own panels, which stay on screen.
+        this.charts = this.charts || {};
+        for (const key of ['trace', 'cePlane', 'ceac', 'tornado', 'microsimState', 'microsimTrace', 'evppi']) {
+            this.charts[key]?.destroy?.();
+            delete this.charts[key];
+        }
         for (const id of ['result-icer', 'result-costs-int', 'result-costs-comp', 'result-qalys-int', 'result-qalys-comp',
             'psa-mean-icer', 'psa-ci-lower', 'psa-ci-upper', 'psa-prob-ce', 'evpi-per-patient', 'evpi-population-value', 'evpi-prob-wrong', 'evpi-optimal']) {
             const node = document.getElementById(id); if (node) node.textContent = '-';
@@ -130,7 +135,7 @@ class HTAApp {
             const node = document.getElementById(id); if (node) node.textContent = '';
         }
         const icerUnit = document.getElementById('result-icer-unit'); if (icerUnit) icerUnit.textContent = 'per QALY gained';
-        for (const id of ['evpi-results', 'convergence-panel']) {
+        for (const id of ['evpi-results', 'convergence-panel', 'evppi-results', 'microsim-results', 'des-results', 'calibration-results']) {
             const node = document.getElementById(id); if (node) node.style.display = 'none';
         }
         document.querySelectorAll('[data-hta-chart-table]').forEach(node => node.remove());
@@ -687,6 +692,12 @@ class HTAApp {
             this.showToast(`Unsupported model type: ${modelType}`, 'error');
             return;
         }
+        if (typeof engine.runAllStrategies !== 'function') {
+            this.showToast(modelType === 'microsimulation'
+                ? 'This is a microsimulation model: run it from the Microsimulation section.'
+                : `Base-case runs are available for Markov cohort models; this project's type is ${modelType}.`, 'error');
+            return;
+        }
 
 
         this.showLoading('Running model...');
@@ -960,6 +971,8 @@ class HTAApp {
             this.psaResults = psaCandidate;
             this.evpiResults = null;
             document.getElementById('evpi-results').style.display = 'none';
+            const evppiPanel = document.getElementById('evppi-results');   // it belonged to the earlier PSA
+            if (evppiPanel) evppiPanel.style.display = 'none';
 
             this.displayPSAResults();
             this.hideLoading();
@@ -1208,28 +1221,38 @@ class HTAApp {
         document.getElementById('tornado-container').style.display = 'block';
         document.getElementById('dsa-placeholder').style.display = 'none';
 
-        // Sort by swing and limit
-        let params = [...r.parameters].sort((a, b) => Math.abs(b.swing) - Math.abs(a.swing));
+        // Already sorted by swing, with the parameters that remove the ICER first (DSAEngine.run)
+        let params = [...r.parameters];
         if (maxParams !== 'all') {
             params = params.slice(0, parseInt(maxParams));
         }
 
         // Populate table
         const tbody = document.getElementById('dsa-results-body');
+        const cell = (value, noIcer) => Number.isFinite(value) ? value.toFixed(2) : this.escapeHTML(String(noIcer || '-').replace(/_/g, ' '));
         let html = '';
         params.forEach((p, i) => {
             html += `
                 <tr>
                     <td>${i + 1}</td>
-                    <td class="mono">${p.parameter}</td>
+                    <td class="mono">${this.escapeHTML(p.parameter)}</td>
                     <td class="mono">${p.baseValue.toFixed(4)}</td>
-                    <td class="mono">${p.lowResult?.toFixed(2) || '-'}</td>
-                    <td class="mono">${p.highResult?.toFixed(2) || '-'}</td>
-                    <td class="mono" style="font-weight: 600;">${Math.abs(p.swing).toFixed(2)}</td>
+                    <td class="mono">${cell(p.lowResult, p.lowNoIcer)}</td>
+                    <td class="mono">${cell(p.highResult, p.highNoIcer)}</td>
+                    <td class="mono" style="font-weight: 600;">${cell(p.swing)}</td>
                 </tr>
             `;
         });
         tbody.innerHTML = html;
+
+        const note = document.getElementById('dsa-note');
+        if (note) {
+            const pct = Math.round((r.percentageRange ?? 0.2) * 1000) / 10;
+            const none = r.baselineNoIcer || r.parameters.some(p => p.lowNoIcer || p.highNoIcer);
+            note.textContent = `Low and high are the 2.5th and 97.5th percentiles of the parameter's distribution, or the base value ` +
+                `±${pct}% where it has none.` + (none ? ' Where the strategy is dominant or dominated there is no ICER: the reason is shown ' +
+                'instead, there is no bar, and Net Monetary Benefit is the better metric for this model.' : '');
+        }
 
         // Render tornado chart
         this.renderTornadoChart(params, r.baseline);
@@ -1246,8 +1269,8 @@ class HTAApp {
         // Prepare data - params should be in reverse order for tornado (most influential at top)
         const reversed = [...params].reverse();
         const labels = reversed.map(p => p.parameter);
-        const lowDeltas = reversed.map(p => (p.lowResult || baseline) - baseline);
-        const highDeltas = reversed.map(p => (p.highResult || baseline) - baseline);
+        const lowDeltas = reversed.map(p => Number.isFinite(p.lowResult - baseline) ? p.lowResult - baseline : null);
+        const highDeltas = reversed.map(p => Number.isFinite(p.highResult - baseline) ? p.highResult - baseline : null);
 
         this.charts.tornado = new Chart(ctx, {
             type: 'bar',
@@ -1281,7 +1304,7 @@ class HTAApp {
                     legend: { position: 'bottom' },
                     title: {
                         display: true,
-                        text: `Baseline ${this.dsaResults.metric.toUpperCase()}: ${baseline?.toFixed(2) || '-'}`
+                        text: `Baseline ${this.dsaResults.metric.toUpperCase()}: ${Number.isFinite(baseline) ? baseline.toFixed(2) : this.dsaResults.baselineNoIcer || '-'}`
                     }
                 }
             }
@@ -1528,7 +1551,7 @@ ${r.frontier.map(f => `  ${f.label || f.strategy}: Costs ${this.currencyCode()} 
             report += `
 PSA Configuration:
   Iterations: ${psa.iterations || '-'}
-  Random Seed: ${psa.seed || '-'}
+  Random Seed: ${psa.seed ?? '-'}
   Convergence Status: ${psa.convergence?.converged ? 'Converged' : 'Not Converged'}
 
 PSA Results:
@@ -1541,7 +1564,7 @@ Per-draw ICER percentiles:
   Per-draw ICER 97.5th percentile (not a CI of the ICER): ${this.currencyCode()} ${s.ci_upper_icer?.toFixed(2) || '-'}
 
 Cost-Effectiveness Probabilities:
-  P(CE) at ${this.currencyCode()} 20,000/QALY: ${s.prob_ce_20k ? (s.prob_ce_20k * 100).toFixed(1) + '%' : '-'}
+  P(CE) at ${this.currencyCode()} 20,000/QALY: ${HTAOutputFormat.hasSummaryValue(s.prob_ce_20k) ? (s.prob_ce_20k * 100).toFixed(1) + '%' : '-'}
   P(CE) at ${this.currencyCode()} 30,000/QALY: ${HTAOutputFormat.hasSummaryValue(s.prob_ce_30k) ? (s.prob_ce_30k * 100).toFixed(1) + '%' : '-'}
 `;
             report += `  Quadrant (mean increments): ${this.psaQuadrantText(s, psa.primary_wtp).replace(' quadrant (mean increments):', ' quadrant:') || '-'}
@@ -1571,7 +1594,7 @@ EVPI Analysis:
   Population Size: ${evpi.population?.toLocaleString() || '-'}
   Time Horizon: ${evpi.timeHorizon ?? '-'} years
   Population EVPI: ${this.currencyCode()} ${evpi.populationEVPI?.toLocaleString() || '-'}
-  Probability of Wrong Decision: ${evpi.probWrongDecision ? (evpi.probWrongDecision * 100).toFixed(1) + '%' : '-'}
+  Probability of Wrong Decision: ${HTAOutputFormat.hasSummaryValue(evpi.probWrongDecision) ? (evpi.probWrongDecision * 100).toFixed(1) + '%' : '-'}
   Optimal Strategy (current info): ${HTAOutputFormat.evpiDecision(evpi)}
 `;
         } else {

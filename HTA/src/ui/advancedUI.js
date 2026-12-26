@@ -9,6 +9,40 @@
  * - Discrete Event Simulation (DES)
  */
 
+/** Replace expression-valued parameters ("c_drug * 2") by their numbers, in whatever order they depend on each other */
+function resolveDesParameters(evaluate, params) {
+    let pending = Object.keys(params).filter(id => typeof params[id] === 'string');
+    while (pending.length) {
+        const known = Object.fromEntries(Object.entries(params).filter(([, value]) => typeof value === 'number'));
+        const left = [];
+        let failure = null;
+        for (const id of pending) {
+            try {
+                params[id] = evaluateDesExpression(evaluate, params[id], known, `Parameter ${id}`);
+            } catch (error) {
+                failure = failure || error;
+                left.push(id);
+            }
+        }
+        if (left.length === pending.length) throw failure;
+        pending = left;
+    }
+}
+
+function evaluateDesExpression(evaluate, expr, params, where) {
+    let value;
+    try {
+        value = evaluate(expr, params);
+    } catch (error) {
+        const timed = typeof expr === 'string' && /\b(cycle|time|age)\b/.test(expr);
+        throw new Error(timed
+            ? `${where}: "${expr}" changes over time, which this simulation (constant rates) cannot represent; use the cohort model or the microsimulation`
+            : `${where}: "${expr}" could not be read (${error.message})`);
+    }
+    if (!Number.isFinite(value)) throw new Error(`${where}: "${expr}" is not a number`);
+    return value;
+}
+
 class AdvancedFeaturesUI {
     constructor(app) {
         this.app = app;
@@ -100,6 +134,8 @@ class AdvancedFeaturesUI {
         if (desBtn) {
             desBtn.addEventListener('click', () => this.runDES());
         }
+        const desDiscount = document.getElementById('des-discount');
+        if (desDiscount) desDiscount.addEventListener('input', () => { desDiscount.dataset.edited = 'true'; });
 
         // Calibration
         const calibrationBtn = document.getElementById('btn-run-calibration');
@@ -266,9 +302,20 @@ class AdvancedFeaturesUI {
             return;
         }
 
-        const numPatients = parseInt(document.getElementById('microsim-patients')?.value || '10000');
-        const recordHistory = document.getElementById('microsim-record-history')?.checked || false;
-        const seed = parseInt(document.getElementById('microsim-seed')?.value || '12345');
+        const patientsText = document.getElementById('microsim-patients')?.value ?? '10000';
+        const seedText = document.getElementById('microsim-seed')?.value ?? '12345';
+        const numPatients = patientsText.trim() === '' ? NaN : Number(patientsText);
+        const seed = seedText.trim() === '' ? NaN : Number(seedText);
+        const historyBox = document.getElementById('microsim-record-history');
+        const recordHistory = historyBox?.type === 'checkbox' ? historyBox.checked : historyBox?.value === 'true';
+        if (!Number.isInteger(numPatients) || numPatients < 2 || numPatients > 1000000) {
+            this.app.showToast('Number of patients must be a whole number from 2 to 1,000,000', 'error');
+            return;
+        }
+        if (!Number.isSafeInteger(seed) || seed < 0) {
+            this.app.showToast('The random seed must be a whole number, 0 or more', 'error');
+            return;
+        }
 
         this.app.showLoading('Running microsimulation...');
         const progressBar = document.getElementById('microsim-progress-bar');
@@ -277,32 +324,45 @@ class AdvancedFeaturesUI {
 
         try {
             this.microsimEngine.options = {
+                ...this.microsimEngine.options,
                 patients: numPatients,
                 seed: seed,
-                recordHistory: recordHistory
+                recordHistory: recordHistory,
+                recordSummary: true,
+                progressInterval: Math.max(1, Math.min(1000, Math.floor(numPatients / 20)))
             };
 
-            this.microsimEngine.onProgress = (current, total) => {
-                const pct = Math.round((current / total) * 100);
-                if (progressBar) progressBar.style.width = `${pct}%`;
-                if (progressText) progressText.textContent = `${pct}%`;
-            };
+            // One arm per strategy, comparator last; a model without strategies is run once as it stands
+            const strategies = Object.entries(this.app.project.strategies || {})
+                .map(([id, strat]) => ({
+                    id,
+                    label: strat.label || id,
+                    isComparator: !!strat.is_comparator,
+                    overrides: strat.parameter_overrides || {}
+                }))
+                .sort((a, b) => Number(a.isComparator) - Number(b.isComparator));
+            if (!strategies.length) strategies.push({ id: 'base', label: 'Base case', isComparator: false, overrides: {} });
 
-            // Get strategy overrides
-            const strategies = this.app.project.strategies || {};
-            let intOverrides = {}, compOverrides = {};
-
-            for (const [id, strat] of Object.entries(strategies)) {
-                if (strat.is_comparator) {
-                    compOverrides = strat.parameter_overrides || {};
-                } else {
-                    intOverrides = strat.parameter_overrides || {};
-                }
+            const arms = [];
+            for (const strategy of strategies) {
+                this.microsimEngine.onProgress = (current, total) => {
+                    const pct = Math.round(((arms.length + current / total) / strategies.length) * 100);
+                    if (progressBar) progressBar.style.width = `${pct}%`;
+                    if (progressText) progressText.textContent = `${pct}%`;
+                };
+                arms.push({ ...strategy, results: await this.microsimEngine.run(this.app.project, strategy.overrides) });
             }
 
-            const results = await this.microsimEngine.run(this.app.project, intOverrides, compOverrides);
-
-            this.displayMicrosimResults(results);
+            const shown = arms[0];
+            const comparator = arms.find(arm => arm.isComparator && arm !== shown);
+            this.displayMicrosimResults({
+                ...shown.results,
+                arms,
+                ...(shown.results.stateOccupancy && comparator?.results.stateOccupancy ? {
+                    intervention: { label: shown.label, trace: shown.results.stateOccupancy },
+                    comparator: { label: comparator.label, trace: comparator.results.stateOccupancy }
+                } : {})
+            });
             this.app.hideLoading();
             document.getElementById('microsim-progress').style.display = 'none';
             this.app.showToast(`Microsimulation complete (${numPatients} patients)`, 'success');
@@ -321,19 +381,18 @@ class AdvancedFeaturesUI {
         container.style.display = 'block';
 
         // Summary statistics
-        const s = results.summary;
-        document.getElementById('microsim-mean-cost').textContent = `£${s.meanCost.toFixed(2)}`;
+        const s = this.microsimSummary(results.summary);
+        const money = value => this.formatMicrosimMoney(value);
+        document.getElementById('microsim-mean-cost').textContent = money(s.meanCost);
         document.getElementById('microsim-mean-qaly').textContent = s.meanQALY.toFixed(4);
         document.getElementById('microsim-mean-ly').textContent = s.meanLY.toFixed(2);
 
-        if (s.costCI) {
-            document.getElementById('microsim-cost-ci').textContent =
-                `[£${s.costCI[0].toFixed(0)} - £${s.costCI[1].toFixed(0)}]`;
-        }
-        if (s.qalyCI) {
-            document.getElementById('microsim-qaly-ci').textContent =
-                `[${s.qalyCI[0].toFixed(4)} - ${s.qalyCI[1].toFixed(4)}]`;
-        }
+        const costCI = document.getElementById('microsim-cost-ci');
+        if (costCI) costCI.textContent = s.costCI ? `[${money(s.costCI[0])} to ${money(s.costCI[1])}]` : '-';
+        const qalyCI = document.getElementById('microsim-qaly-ci');
+        if (qalyCI) qalyCI.textContent = s.qalyCI ? `[${s.qalyCI[0].toFixed(4)} to ${s.qalyCI[1].toFixed(4)}]` : '-';
+
+        this.renderMicrosimArms(results.arms || []);
 
         // State time distribution
         if (results.stateTimeDistribution) {
@@ -346,6 +405,71 @@ class AdvancedFeaturesUI {
         }
     }
 
+    /** The engine names its summary fields mean_costs, ci_costs_lower...; the cards use one short shape */
+    microsimSummary(summary) {
+        const pair = (low, high) => (Number.isFinite(low) && Number.isFinite(high) ? [low, high] : null);
+        return {
+            meanCost: summary.meanCost ?? summary.mean_costs,
+            meanQALY: summary.meanQALY ?? summary.mean_qalys,
+            meanLY: summary.meanLY ?? summary.mean_lys,
+            costCI: summary.costCI ?? pair(summary.ci_costs_lower, summary.ci_costs_upper),
+            qalyCI: summary.qalyCI ?? pair(summary.ci_qalys_lower, summary.ci_qalys_upper)
+        };
+    }
+
+    formatMicrosimMoney(value) {
+        const currency = typeof this.app.currencyCode === 'function' ? this.app.currencyCode() : '£';
+        const number = value.toFixed(2);
+        return `${currency} ${number}`;
+    }
+
+    /** One row per strategy, incremental results against the comparator, and (on request) the first patient paths */
+    renderMicrosimArms(arms) {
+        const target = document.getElementById('microsim-arms');
+        if (!target) return;
+        if (!arms.length) {
+            target.innerHTML = '';
+            return;
+        }
+        const esc = value => this.escapeHTML(value);
+        const money = value => this.formatMicrosimMoney(value);
+        const comparator = arms.length > 1 ? arms.find(arm => arm.isComparator) : null;
+        const ref = comparator && this.microsimSummary(comparator.results.summary);
+        const rows = arms.map(arm => {
+            const s = this.microsimSummary(arm.results.summary);
+            const incremental = ref && arm !== comparator
+                ? [money(s.meanCost - ref.meanCost), (s.meanQALY - ref.meanQALY).toFixed(4)]
+                : ['-', '-'];
+            const cells = [
+                money(s.meanCost), s.costCI ? `${money(s.costCI[0])} to ${money(s.costCI[1])}` : '-',
+                s.meanQALY.toFixed(4), s.qalyCI ? `${s.qalyCI[0].toFixed(4)} to ${s.qalyCI[1].toFixed(4)}` : '-',
+                s.meanLY.toFixed(2), ...incremental
+            ];
+            return `<tr><td style="padding: 8px;">${esc(arm.label)}${arm === comparator ? ' (comparator)' : ''}</td>${
+                cells.map(cell => `<td style="padding: 8px; text-align: right;">${esc(cell)}</td>`).join('')}</tr>`;
+        }).join('');
+        const heads = ['Strategy', 'Mean cost', '95% CI', 'Mean QALYs', '95% CI', 'Life years', 'Incremental cost', 'Incremental QALYs'];
+        const stateLabel = id => this.app.project?.states?.[id]?.label || id;
+        const paths = (arms[0].results.patients || []).filter(p => p.history).slice(0, 10).map(patient => {
+            const stays = [];
+            for (const step of patient.history) {
+                if (stays.at(-1)?.state !== step.state) stays.push({ state: step.state, from: step.cycle });
+            }
+            if (stays.at(-1)?.state !== patient.finalState) stays.push({ state: patient.finalState, from: patient.history.length });
+            return `<li>${stays.map(stay => `${esc(stateLabel(stay.state))} from cycle ${stay.from}`).join(', ')}</li>`;
+        });
+        const warnings = [...new Set(arms.flatMap(arm => arm.results.warnings || []))];
+        target.innerHTML = `
+            <p style="margin: 16px 0 8px;">The cards above and the state chart show <strong>${esc(arms[0].label)}</strong>${
+                comparator ? `; the trace chart compares it with ${esc(comparator.label)} (dashed)` : ''}. The intervals reflect the number of simulated patients only, not parameter uncertainty.</p>
+            ${warnings.map(warning => `<p role="alert">${esc(warning)}</p>`).join('')}
+            <div style="overflow-x: auto;"><table class="data-table" style="width: 100%;">
+                <thead><tr>${heads.map((head, i) => `<th style="padding: 8px; text-align: ${i ? 'right' : 'left'};">${head}</th>`).join('')}</tr></thead>
+                <tbody>${rows}</tbody>
+            </table></div>
+            ${paths.length ? `<details id="microsim-paths" style="margin-top: 12px;"><summary>First ${paths.length} patient histories (${esc(arms[0].label)})</summary><ol>${paths.join('')}</ol></details>` : ''}`;
+    }
+
     renderStateTimeChart(distribution) {
         const ctx = document.getElementById('microsim-state-chart');
         if (!ctx) return;
@@ -354,7 +478,7 @@ class AdvancedFeaturesUI {
             this.app.charts.microsimState.destroy();
         }
 
-        const labels = Object.keys(distribution);
+        const labels = Object.keys(distribution).map(id => this.app.project?.states?.[id]?.label || id);
         const data = Object.values(distribution).map(d => d.mean);
 
         this.app.charts.microsimState = new Chart(ctx, {
@@ -394,15 +518,16 @@ class AdvancedFeaturesUI {
         const stateNames = Object.keys(intTrace);
         stateNames.forEach((state, i) => {
             const color = colors[i % colors.length];
+            const stateLabel = this.app.project?.states?.[state]?.label || state;
             datasets.push({
-                label: `Int: ${state}`,
+                label: `${results.intervention.label || 'Int'}: ${stateLabel}`,
                 data: intTrace[state].map((v, j) => ({ x: j, y: v })),
                 borderColor: color,
                 fill: false,
                 tension: 0.1
             });
             datasets.push({
-                label: `Comp: ${state}`,
+                label: `${results.comparator.label || 'Comp'}: ${stateLabel}`,
                 data: compTrace[state].map((v, j) => ({ x: j, y: v })),
                 borderColor: color,
                 borderDash: [5, 5],
@@ -435,46 +560,141 @@ class AdvancedFeaturesUI {
         const file = e.target.files[0];
         if (!file) return;
 
+        // A new file replaces the old curve and its fits, also when it cannot be read
+        this.clearKMData();
+
         try {
-            const text = await file.text();
+            const text = (await file.text()).replace(/^\uFEFF/, '');
+            const name = file.name.toLowerCase();
             let data;
 
-            if (file.name.endsWith('.json')) {
+            if (name.endsWith('.json')) {
                 data = JSON.parse(text);
-            } else if (file.name.endsWith('.csv')) {
+                if (!Array.isArray(data)) data = data?.points;
+                if (!Array.isArray(data)) throw new Error('JSON must be a list of {time, survival} points');
+            } else if (name.endsWith('.csv')) {
                 data = this.parseCSV(text);
             } else {
                 throw new Error('Unsupported file format. Use .json or .csv');
             }
 
-            this.kmData = this.survivalEngine.importKaplanMeier(data);
+            const { points, totalPatients, notes } = this.normaliseKMPoints(data);
+            const kmData = this.survivalEngine.importKaplanMeier(points, totalPatients ? { totalPatients } : {});
+            if (kmData.raw.fromRiskTable) {
+                notes.push('The numbers at risk already fall between time 0 and the next row, so they were read as a published risk table at set times: the events and censorings between two rows are estimated, not exact.');
+            }
+            this.kmData = { ...kmData, notes };
             this.displayKMData();
-            this.app.showToast('Kaplan-Meier data imported', 'success');
+            this.app.showToast('Kaplan-Meier data imported', notes.length ? 'warning' : 'success');
 
         } catch (error) {
             this.app.showToast(`Error: ${error.message}`, 'error');
+        } finally {
+            e.target.value = '';   // so that the same file, corrected, can be chosen again
         }
     }
 
+    clearKMData() {
+        this.kmData = null;
+        this.survivalFitResults = null;
+        for (const id of ['km-data-summary', 'survival-fit-results']) {
+            const node = document.getElementById(id);
+            if (node) node.style.display = 'none';
+        }
+        for (const key of ['km', 'survivalComparison']) {
+            this.app.charts?.[key]?.destroy?.();
+            if (this.app.charts) delete this.app.charts[key];
+        }
+    }
+
+    /**
+     * Check the points of an imported curve and bring survival to a proportion. Whatever is changed or left out
+     * is said in `notes`; what cannot be a survival curve is refused.
+     */
+    normaliseKMPoints(rows) {
+        const notes = [];
+        const number = value => (typeof value === 'number' ? value
+            : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN);
+        const read = rows.map(row => ({
+            time: number(row?.time), survival: number(row?.survival), atRisk: number(row?.atRisk)
+        }));
+        let points = read.filter(p => Number.isFinite(p.time) && Number.isFinite(p.survival));
+        const unread = read.length - points.length + (rows.unreadRows || 0);
+        if (unread) notes.push(`${unread} row${unread === 1 ? '' : 's'} without a readable time and survival left out.`);
+        if (points.length < 2) throw new Error('At least two points with a time and a survival are needed');
+        if (points.some(p => p.time < 0)) throw new Error('Times must be 0 or more');
+
+        const highest = Math.max(...points.map(p => p.survival));
+        const lowest = Math.min(...points.map(p => p.survival));
+        if (highest > 1.05) {
+            if (highest > 105) throw new Error(`Survival must be a proportion (0 to 1) or a percentage (0 to 100); the file has ${highest}`);
+            points = points.map(p => ({ ...p, survival: p.survival / 100 }));
+            notes.push('Survival was read as a percentage (values above 1) and divided by 100.');
+        }
+        if (lowest < (highest > 1.05 ? -5 : -0.05)) throw new Error(`Survival cannot be negative; the file has ${lowest}`);
+        const outside = points.filter(p => p.survival > 1 || p.survival < 0).length;
+        if (outside) {
+            points = points.map(p => ({ ...p, survival: Math.min(1, Math.max(0, p.survival)) }));
+            notes.push(`${outside} point${outside === 1 ? '' : 's'} just outside 0 to 1 moved to the limit.`);
+        }
+
+        points.sort((a, b) => a.time - b.time);
+        let level = 1, rises = 0;
+        for (const p of points) {
+            if (p.survival > level) rises++;
+            level = Math.min(level, p.survival);
+        }
+        if (rises) notes.push(`Survival rises at ${rises} point${rises === 1 ? '' : 's'}; ${rises === 1 ? 'it was' : 'they were'} held at the earlier level.`);
+
+        const given = points.filter(p => Number.isFinite(p.atRisk));
+        const falling = given.every((p, i) => p.atRisk >= 0 && (i === 0 || p.atRisk <= given[i - 1].atRisk));
+        let totalPatients = null;
+        if (given.length && !falling) {
+            notes.push('The numbers at risk rise over time and were not used.');
+        } else if (given.length && given.length < points.length) {
+            totalPatients = given[0] === points[0] && points[0].atRisk > 0 ? points[0].atRisk : null;
+            notes.push(`Numbers at risk were given for ${given.length} of ${points.length} points; ${totalPatients
+                ? 'only the first was used, and no censoring before the last point is assumed.' : 'they were not used.'}`);
+        }
+        if (!(given.length === points.length && falling)) {
+            if (!totalPatients) notes.push('No starting number of patients: 100 are assumed, so AIC, BIC and the event count depend on that.');
+            points = points.map(({ time, survival }) => ({ time, survival }));
+        } else if (!(points[0].atRisk > 0)) {
+            throw new Error('The first number at risk must be more than 0');
+        }
+        return { points, totalPatients, notes };
+    }
+
     parseCSV(text) {
-        const lines = text.trim().split('\n');
-        const header = lines[0].split(',').map(h => h.trim().toLowerCase());
+        const lines = text.replace(/^\uFEFF/, '').trim().split(/\r\n|\n|\r/);
+        const delimiter = ['\t', ';', ','].find(d => lines[0].includes(d)) || ',';
+        const split = line => line.split(delimiter).map(cell => cell.trim().replace(/^"(.*)"$/, '$1').trim());
+        const header = split(lines[0]).map(h => h.toLowerCase().replace(/[^a-z]/g, ''));
         const timeIdx = header.findIndex(h => h === 'time' || h === 't');
         const survIdx = header.findIndex(h => h === 'survival' || h === 's' || h === 'surv');
-        const riskIdx = header.findIndex(h => h === 'atrisk' || h === 'n' || h === 'at_risk');
+        const riskIdx = header.findIndex(h => h === 'atrisk' || h === 'n' || h === 'nrisk' || h === 'numberatrisk');
 
         if (timeIdx === -1 || survIdx === -1) {
             throw new Error('CSV must have time and survival columns');
         }
 
-        return lines.slice(1).map(line => {
-            const parts = line.split(',').map(p => parseFloat(p.trim()));
+        // The whole cell must be a number ("12abc" is not 12); a decimal comma is read where commas do not separate cells
+        const number = cell => {
+            if (cell === undefined || cell === '') return NaN;
+            return Number(delimiter !== ',' && /^-?\d+,\d+$/.test(cell) ? cell.replace(',', '.') : cell);
+        };
+        const rows = lines.slice(1).filter(line => line.trim() !== '').map(line => {
+            const parts = split(line);
+            if (parts.length > header.length) return { time: NaN, survival: NaN };   // e.g. 0,95 in a comma-separated file
             return {
-                time: parts[timeIdx],
-                survival: parts[survIdx],
-                atRisk: riskIdx >= 0 ? parts[riskIdx] : undefined
+                time: number(parts[timeIdx]),
+                survival: number(parts[survIdx]),
+                atRisk: riskIdx >= 0 ? number(parts[riskIdx]) : undefined
             };
-        }).filter(p => !isNaN(p.time) && !isNaN(p.survival));
+        });
+        const kept = rows.filter(p => !isNaN(p.time) && !isNaN(p.survival));
+        kept.unreadRows = rows.length - kept.length;
+        return kept;
     }
 
     displayKMData() {
@@ -487,7 +707,9 @@ class AdvancedFeaturesUI {
             <p><strong>Total Events:</strong> ${this.kmData.raw.totalEvents}</p>
             <p><strong>Median Survival:</strong> ${this.kmData.medianSurvival?.toFixed(2) || 'Not reached'}</p>
             <p><strong>RMST:</strong> ${this.kmData.meanSurvival?.toFixed(2)}</p>
+            ${(this.kmData.notes || []).map(note => `<p role="alert">${this.escapeHTML(note)}</p>`).join('')}
         `;
+        container.style.display = 'block';
 
         this.renderKMChart();
     }
@@ -669,9 +891,34 @@ class AdvancedFeaturesUI {
             return;
         }
 
-        const numPatients = parseInt(document.getElementById('des-patients')?.value || '1000');
-        const maxTime = parseInt(document.getElementById('des-max-time')?.value || '50');
-        const seed = parseInt(document.getElementById('des-seed')?.value || '12345');
+        const read = (id, fallback) => {
+            const text = document.getElementById(id)?.value ?? fallback;
+            return text.trim() === '' ? NaN : Number(text);
+        };
+        const numPatients = read('des-patients', '1000');
+        const maxTime = read('des-max-time', '50');
+        const seed = read('des-seed', '12345');
+        if (!Number.isInteger(numPatients) || numPatients < 1 || numPatients > 100000 ||
+            !(maxTime > 0) || !Number.isFinite(maxTime) || !Number.isSafeInteger(seed) || seed < 0) {
+            this.app.showToast('Enter a whole number of patients (up to 100,000), a maximum time above 0 and a whole-number seed', 'error');
+            return;
+        }
+
+        // The rates are the project's until the user edits the box, which then sets both. The box shows the rate in use.
+        const settings = this.app.project.settings || {};
+        const discountBox = document.getElementById('des-discount');
+        // an entered rate of 0 is kept (it used to be replaced by 3.5%); QALYs use their own rate
+        let discountRate = settings.discount_rate_costs ?? 0.035;
+        let discountRateQalys = settings.discount_rate_qalys ?? settings.discount_rate_costs ?? 0.035;
+        if (discountBox?.dataset.edited === 'true') {
+            discountRate = discountRateQalys = read('des-discount', '');
+            if (!(discountRate >= 0 && discountRate < 1)) {
+                this.app.showToast('The discount rate must be a proportion, for example 0.035', 'error');
+                return;
+            }
+        } else if (discountBox) {
+            discountBox.value = String(discountRate);
+        }
 
         this.app.showLoading('Running DES...');
         const progressBar = document.getElementById('des-progress-bar');
@@ -688,17 +935,35 @@ class AdvancedFeaturesUI {
 
             // Convert Markov model to DES model
             const desModel = this.convertToDesModel(this.app.project);
+            const strategies = Object.entries(this.app.project.strategies || {});
+            const runs = strategies.length + 1;
+            let done = 0;
+            const simulate = async (model) => {
+                const outcome = await this.desEngine.run(model, null, {
+                    discountRate,
+                    discountRateQalys,
+                    onProgress: (progress) => {
+                        const pct = Math.round((done * 100 + progress.percent) / runs);
+                        if (progressBar) progressBar.style.width = `${pct}%`;
+                        if (progressText) progressText.textContent = `${pct}%`;
+                    }
+                });
+                done++;
+                return outcome;
+            };
 
-            const results = await this.desEngine.run(desModel, null, {
-                // an entered rate of 0 is kept (it used to be replaced by 3.5%); QALYs use their own rate
-                discountRate: this.app.project.settings?.discount_rate_costs ?? 0.035,
-                discountRateQalys: this.app.project.settings?.discount_rate_qalys ?? this.app.project.settings?.discount_rate_costs ?? 0.035,
-                onProgress: (progress) => {
-                    const pct = Math.round(progress.percent);
-                    if (progressBar) progressBar.style.width = `${pct}%`;
-                    if (progressText) progressText.textContent = `${pct}%`;
-                }
-            });
+            const results = await simulate(desModel);
+            // Every strategy from the same seed; the cards keep the parameter values as entered
+            results.strategies = [];
+            for (const [id, strategy] of strategies) {
+                const model = this.convertToDesModel(this.app.project, strategy.parameter_overrides || {});
+                results.strategies.push({
+                    label: strategy.label || id,
+                    isComparator: !!strategy.is_comparator,
+                    summary: (await simulate(model)).summary
+                });
+            }
+            results.discount = { costs: discountRate, qalys: discountRateQalys };
 
             this.displayDESResults(results);
             this.app.hideLoading();
@@ -713,7 +978,7 @@ class AdvancedFeaturesUI {
         }
     }
 
-    convertToDesModel(project) {
+    convertToDesModel(project, overrides = {}) {
         // Convert Markov cohort to DES model structure
         const states = {};
         const events = {};
@@ -724,6 +989,14 @@ class AdvancedFeaturesUI {
         for (const [id, param] of Object.entries(project.parameters || {})) {
             params[id] = typeof param === 'object' ? param.value : param;
         }
+        const evaluate = (expr, values) => this.evaluateExpression(expr, values);
+        resolveDesParameters(evaluate, params);
+        // Strategy overrides are read in the context of the base values, as in the cohort model
+        const changed = {};
+        for (const [id, value] of Object.entries(overrides)) {
+            changed[id] = evaluateDesExpression(evaluate, value, params, `Override ${id}`);
+        }
+        Object.assign(params, changed);
 
         // Convert states
         for (const [id, state] of Object.entries(project.states || {})) {
@@ -737,19 +1010,23 @@ class AdvancedFeaturesUI {
                 costValue = params[costExpr];
             } else if (typeof costExpr === 'string' && costExpr.trim() !== '') {
                 // an expression (for example "c_drug + c_admin") is evaluated, not read as 0
-                const evaluated = this.evaluateExpression(costExpr, params);
+                const evaluated = evaluateDesExpression(evaluate, costExpr, params, `State ${id}`);
                 if (!Number.isFinite(evaluated)) throw new Error(`State ${id}: "${costExpr}" is not a number`);
                 costValue = evaluated;
             }
 
-            let utilValue = 0;
+            const label = String(state.label || id).toLowerCase();
+            const absorbing = state.type === 'absorbing';
+            const dead = absorbing && (label.includes('dead') || label.includes('death'));
+            // A state without a utility counts 1, as in the cohort model (0 for the dead)
+            let utilValue = dead ? 0 : 1;
             if (typeof utilExpr === 'number') {
                 utilValue = utilExpr;
             } else if (typeof utilExpr === 'string' && params[utilExpr] !== undefined) {
                 utilValue = params[utilExpr];
             } else if (typeof utilExpr === 'string' && utilExpr.trim() !== '') {
                 // an expression (for example "c_drug + c_admin") is evaluated, not read as 0
-                const evaluated = this.evaluateExpression(utilExpr, params);
+                const evaluated = evaluateDesExpression(evaluate, utilExpr, params, `State ${id}`);
                 if (!Number.isFinite(evaluated)) throw new Error(`State ${id}: "${utilExpr}" is not a number`);
                 utilValue = evaluated;
             }
@@ -757,7 +1034,10 @@ class AdvancedFeaturesUI {
             states[id] = {
                 costPerTime: costValue,
                 utilityPerTime: utilValue,
-                terminal: state.type === 'absorbing',
+                // An absorbing state with a payoff (for example "Cured") goes on counting to the end of follow-up
+                terminal: absorbing && !costValue && !utilValue,
+                absorbing,
+                lifeYearWeight: absorbing && (dead || utilValue <= 0) ? 0 : 1,
                 scheduledEvents: []
             };
         }
@@ -781,7 +1061,7 @@ class AdvancedFeaturesUI {
                 entry.complement = true;
             } else {
                 // A probability that cannot be evaluated stops the run (it used to be replaced by 0.1).
-                entry.prob = this.evaluateExpression(trans.probability, params);
+                entry.prob = evaluateDesExpression(evaluate, trans.probability, params, `Transition ${id}`);
                 if (!Number.isFinite(entry.prob) || entry.prob < 0 || entry.prob > 1) {
                     throw new Error(`Transition ${id}: probability ${entry.prob} is not between 0 and 1`);
                 }
@@ -789,7 +1069,7 @@ class AdvancedFeaturesUI {
             (exitsByState[trans.from] || (exitsByState[trans.from] = [])).push(entry);
         }
         for (const [from, list] of Object.entries(exitsByState)) {
-            if (states[from].terminal) continue;
+            if (states[from].absorbing) continue;
             const explicit = list.filter(e => !e.complement).reduce((sum, e) => sum + e.prob, 0);
             if (explicit > 1 + 1e-9) {
                 throw new Error(`State ${from}: transition probabilities sum to ${explicit}, above 1`);
@@ -815,16 +1095,15 @@ class AdvancedFeaturesUI {
         }
 
         // Determine initial state
-        let initialState = 'stable';
+        const initialDistribution = {};
         for (const [id, state] of Object.entries(project.states || {})) {
-            if (state.initial_probability > 0) {
-                initialState = id;
-                break;
-            }
+            if (state.initial_probability > 0) initialDistribution[id] = state.initial_probability;
         }
+        const initialState = Object.keys(initialDistribution)[0] || Object.keys(states)[0] || 'stable';
 
         return {
             initialState,
+            initialDistribution,
             states,
             events,
             transitions
@@ -861,9 +1140,30 @@ class AdvancedFeaturesUI {
         container.style.display = 'block';
 
         const s = results.summary;
-        document.getElementById('des-mean-cost').textContent = `£${s.meanDiscountedCost?.toFixed(2) || s.meanCost?.toFixed(2)}`;
-        document.getElementById('des-mean-qaly').textContent = (s.meanDiscountedQALY || s.meanQALY)?.toFixed(4);
+        const currency = typeof this.app.currencyCode === 'function' ? this.app.currencyCode() : '£';
+        const money = value => `${currency} ${value.toFixed(2)}`;
+        document.getElementById('des-mean-cost').textContent = money(s.meanDiscountedCost ?? s.meanCost);
+        document.getElementById('des-mean-qaly').textContent = (s.meanDiscountedQALY ?? s.meanQALY)?.toFixed(4);
         document.getElementById('des-mean-ly').textContent = s.meanLY?.toFixed(2);
+
+        const strategyBox = document.getElementById('des-strategies');
+        if (strategyBox) {
+            const rows = results.strategies || [];
+            const comparators = rows.filter(row => row.isComparator);
+            const ref = rows.length > 1 && comparators.length === 1 ? comparators[0].summary : null;
+            const rate = value => `${+(value * 100).toFixed(3)}%`;
+            strategyBox.innerHTML = `
+                <p style="margin: 16px 0 8px;">The cards and the state and event tables use the parameter values as entered, before any strategy override.${results.discount
+                    ? ` Costs are discounted at ${rate(results.discount.costs)} and QALYs at ${rate(results.discount.qalys)} a year.` : ''}</p>
+                ${rows.length ? `<div style="overflow-x: auto;"><table class="data-table" style="width: 100%;">
+                    <thead><tr><th>Strategy</th><th>Mean cost</th><th>Mean QALYs</th><th>Life years (undiscounted)</th><th>Incremental cost</th><th>Incremental QALYs</th></tr></thead>
+                    <tbody>${rows.map(row => {
+                        const cells = [money(row.summary.meanDiscountedCost), row.summary.meanDiscountedQALY.toFixed(4), row.summary.meanLY.toFixed(2),
+                            ...(ref && row.summary !== ref ? [money(row.summary.meanDiscountedCost - ref.meanDiscountedCost),
+                                (row.summary.meanDiscountedQALY - ref.meanDiscountedQALY).toFixed(4)] : ['-', '-'])];
+                        return `<tr><td>${this.escapeHTML(row.label)}${row.isComparator ? ' (comparator)' : ''}</td>${cells.map(cell => `<td>${this.escapeHTML(cell)}</td>`).join('')}</tr>`;
+                    }).join('')}</tbody></table></div>` : ''}`;
+        }
 
         // State statistics
         const stateBody = document.getElementById('des-state-stats-body');
@@ -871,7 +1171,7 @@ class AdvancedFeaturesUI {
         for (const [name, stats] of Object.entries(results.stateStatistics || {})) {
             stateHtml += `
                 <tr>
-                    <td>${name}</td>
+                    <td>${this.escapeHTML(name)}</td>
                     <td>${stats.entries}</td>
                     <td>${stats.meanTime?.toFixed(2) || '-'}</td>
                     <td>${stats.totalTime?.toFixed(2) || '-'}</td>
@@ -886,7 +1186,7 @@ class AdvancedFeaturesUI {
         for (const [name, stats] of Object.entries(results.eventStatistics || {})) {
             eventHtml += `
                 <tr>
-                    <td>${name}</td>
+                    <td>${this.escapeHTML(name)}</td>
                     <td>${stats.count}</td>
                     <td>${stats.meanTime?.toFixed(2) || '-'}</td>
                 </tr>
@@ -1096,13 +1396,26 @@ class AdvancedFeaturesUI {
             return;
         }
 
-        const wtp = parseFloat(document.getElementById('evppi-wtp')?.value || '30000');
+        const read = (id, fallback) => {
+            const text = document.getElementById(id)?.value ?? fallback;
+            return text.trim() === '' ? NaN : Number(text);
+        };
+        const wtp = read('evppi-wtp', '30000');
+        const population = read('evppi-population', '50000');
+        const years = read('evppi-years', '10');
+        if (!(wtp >= 0) || !(population >= 0) || !(years > 0) || ![wtp, population, years].every(Number.isFinite)) {
+            this.app.showToast('Enter a WTP threshold, an annual population and a time horizon for EVPPI', 'error');
+            return;
+        }
 
         this.app.showLoading('Calculating EVPPI...');
 
         try {
             // Get parameter samples from PSA
             const parameterSamples = this.app.psaResults.parameterSamples || {};
+            if (!Object.keys(parameterSamples).length) {
+                throw new Error('The PSA varied no parameter (none has a distribution), so there is no EVPPI to calculate.');
+            }
 
             // Calculate EVPPI for all parameters
             const results = this.evppiCalculator.calculateAll(
@@ -1111,7 +1424,7 @@ class AdvancedFeaturesUI {
                 parameterSamples
             );
 
-            this.displayEVPPIResults(results);
+            this.displayEVPPIResults({ ...results, population, years });
             this.app.hideLoading();
             this.app.showToast('EVPPI calculated', 'success');
 
@@ -1127,21 +1440,31 @@ class AdvancedFeaturesUI {
 
         container.style.display = 'block';
 
+        const currency = this.evppiCurrency();
+        const evpi = results.totalEVPI ?? results.evpi;
+
         // Total EVPI
         document.getElementById('evppi-total-evpi').textContent =
-            `£${results.evpi?.toFixed(2) || '-'}`;
+            Number.isFinite(evpi) ? `${currency} ${evpi.toFixed(2)}` : '-';
+        const head = document.getElementById('evppi-value-head');
+        if (head) head.textContent = `EVPPI (${currency}/patient)`;
+        const populationHead = document.getElementById('evppi-population-head');
+        if (populationHead) populationHead.textContent = `Population EVPPI (${currency} million)`;
 
         // EVPPI table
         const tbody = document.getElementById('evppi-results-body');
+        const hasPopulation = Number.isFinite(results.population) && Number.isFinite(results.years);
         let html = '';
 
-        for (const param of results.parameters || []) {
-            const pctOfEvpi = ((param.evppi / results.evpi) * 100).toFixed(1);
+        for (const [index, param] of (results.parameters || []).entries()) {
+            const pctOfEvpi = evpi > 0 ? ((param.evppi / evpi) * 100).toFixed(1) : '0.0';
+            const label = this.app.project?.parameters?.[param.parameter]?.label;
             html += `
                 <tr>
-                    <td>${param.rank}</td>
-                    <td>${param.parameter}</td>
-                    <td>£${param.evppi.toFixed(2)}</td>
+                    <td>${param.rank ?? index + 1}</td>
+                    <td>${this.escapeHTML(param.parameter)}${label && label !== param.parameter ? ` (${this.escapeHTML(label)})` : ''}</td>
+                    <td>${param.evppi.toFixed(2)}${Number.isFinite(param.se) ? ` (SE ${param.se.toFixed(2)})` : ''}</td>
+                    <td>${hasPopulation ? (param.evppi * results.population * results.years / 1e6).toFixed(2) : '-'}</td>
                     <td>${pctOfEvpi}%</td>
                     <td>${this.getResearchPriority(pctOfEvpi)}</td>
                 </tr>
@@ -1151,6 +1474,10 @@ class AdvancedFeaturesUI {
 
         // Render EVPPI chart
         this.renderEVPPIChart(results);
+    }
+
+    evppiCurrency() {
+        return typeof this.app.currencyCode === 'function' ? this.app.currencyCode() : '£';
     }
 
     getResearchPriority(pctOfEvpi) {
@@ -1177,7 +1504,7 @@ class AdvancedFeaturesUI {
             data: {
                 labels: labels,
                 datasets: [{
-                    label: 'EVPPI (£)',
+                    label: `EVPPI (${this.evppiCurrency()})`,
                     data: data,
                     backgroundColor: '#2563eb'
                 }]
@@ -1187,7 +1514,7 @@ class AdvancedFeaturesUI {
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {
-                    x: { title: { display: true, text: 'EVPPI (£ per patient)' } }
+                    x: { title: { display: true, text: `EVPPI (${this.evppiCurrency()} per patient)` } }
                 },
                 plugins: {
                     legend: { display: false },
@@ -2238,9 +2565,9 @@ class AdvancedFeaturesUI {
                 chartValues = (results.modelWeights || []).map(weight => weight.weight);
                 chartLabel = 'Posterior Model Weight';
                 details = `
-                    <p><strong>Model weight for an effect (approximate):</strong> ${this.formatNum(results.posteriorProbabilities?.H1, 3)}</p>
-                    <p><strong>Model weight for publication bias (approximate):</strong> ${this.formatNum(results.posteriorProbabilities?.publicationBias, 3)}</p>
-                    <p><strong>Weight ratio, effect vs none:</strong> ${this.formatNum(results.bayesFactor?.effect, 3)}</p>
+                    <p><strong>Model weight for an effect (approximate):</strong> ${results.display.weightEffect}</p>
+                    <p><strong>Model weight for publication bias (approximate):</strong> ${results.display.weightPublicationBias}</p>
+                    <p><strong>Weight ratio, effect vs none:</strong> ${results.display.ratioEffect}</p>
                 `;
             } else if (method === 'andrews-kasy') {
                 // every token must be a number: a mistyped cutoff is refused, not dropped
@@ -2693,60 +3020,57 @@ class AdvancedFeaturesUI {
         }
     }
 
+    /**
+     * Draws the survival curves entered, S(t) = exp(-H(t)). Nothing is pooled: the fractional polynomial and
+     * Royston-Parmar routines behind this panel return placeholder coefficients (an intercept and zeros), so
+     * running them and reporting "completed" above the input curves claimed an analysis that had not been done.
+     */
     async runSurvivalMA() {
-        const engine = this.survivalMetaEngine || (typeof SurvivalMetaAnalysis !== 'undefined' ? new SurvivalMetaAnalysis() : null);
-        if (!engine) {
-            this.app.showToast('Survival meta-analysis engine not available', 'error');
-            return;
-        }
-
+        const note = document.getElementById('survival-ma-note');
+        const say = (text) => { if (note) note.textContent = text; };
+        this.destroyChart('survivalMA');
+        say('');
         try {
             const rows = this.parseCSVTextArea('survival-data-input');
-            const grouped = {};
+            const grouped = new Map();
+            let unread = 0;
             rows.forEach((row, idx) => {
                 const study = this.getRowValue(row, ['study', 'trial', 'id'], `Study${idx + 1}`);
                 const treatment = this.getRowValue(row, ['treatment', 'arm'], 'Treatment');
                 const time = this.parseNumber(this.getRowValue(row, ['time', 't'], ''), NaN);
                 const cumHazard = this.parseNumber(this.getRowValue(row, ['cumhazard', 'cum_hazard', 'h'], ''), NaN);
-                if (!Number.isFinite(time) || !Number.isFinite(cumHazard) || time < 0) return;
-                const key = `${study}__${treatment}`;
-                if (!grouped[key]) grouped[key] = { id: study, treatment, rows: [] };
-                grouped[key].rows.push({ time, cumHazard });
+                if (!Number.isFinite(time) || !Number.isFinite(cumHazard) || time < 0 || cumHazard < 0) {
+                    unread++;
+                    return;
+                }
+                const key = JSON.stringify([study, treatment]);
+                if (!grouped.has(key)) grouped.set(key, { study, treatment, rows: [] });
+                grouped.get(key).rows.push({ time, cumHazard });
             });
 
-            const data = Object.values(grouped).map(group => {
-                group.rows.sort((a, b) => a.time - b.time);
-                const times = group.rows.map(row => row.time);
-                const cumHazard = group.rows.map(row => row.cumHazard);
-                const events = cumHazard.map((hazard, idx) => (idx === 0 ? 0 : (hazard > cumHazard[idx - 1] ? 1 : 0)));
-                return { id: group.id, treatment: group.treatment, times, cumHazard, events };
-            }).filter(entry => entry.times.length >= 2);
-
-            if (data.length === 0) {
+            const groups = [...grouped.values()].filter(group => group.rows.length >= 2);
+            if (groups.length === 0) {
                 this.app.showToast('Provide survival data with columns: study,treatment,time,cumHazard', 'warning');
                 return;
             }
-
-            const approach = document.getElementById('survival-approach')?.value || 'fp';
-            const complexity = parseInt(document.getElementById('survival-complexity')?.value || '2', 10);
-            if (approach === 'royston-parmar') {
-                this.survivalMaResults = engine.roystonParmar(data, { nKnots: Math.max(1, complexity) });
-            } else {
-                this.survivalMaResults = engine.fractionalPolynomial(data, { maxDegree: Math.max(1, complexity) });
+            for (const group of groups) {
+                group.rows.sort((a, b) => a.time - b.time);
+                if (group.rows.some((row, i) => i > 0 && row.cumHazard < group.rows[i - 1].cumHazard)) {
+                    throw new Error(`the cumulative hazard of ${group.treatment} (${group.study}) falls over time; enter cumulative hazards, not survival`);
+                }
             }
 
-            const curves = data.map(entry => ({
-                label: `${entry.treatment} (${entry.id})`,
-                points: entry.times.map((time, idx) => ({
-                    time,
-                    survival: Math.exp(-Math.max(0, entry.cumHazard[idx]))
-                }))
-            }));
-            this.renderSurvivalMetaChart(curves);
-
-            this.app.showToast(`Survival MA (${approach}) completed`, 'success');
+            this.renderSurvivalMetaChart(groups.map(group => ({
+                label: `${group.treatment} (${group.study})`,
+                points: group.rows.map(row => ({ time: row.time, survival: Math.exp(-row.cumHazard) }))
+            })));
+            const single = grouped.size - groups.length;
+            say([`${groups.length} entered curve${groups.length === 1 ? '' : 's'} drawn. No pooled curve is estimated.`,
+                unread ? `${unread} row${unread === 1 ? '' : 's'} without a readable time and cumulative hazard (both 0 or more) left out.` : '',
+                single ? `${single} arm${single === 1 ? '' : 's'} with a single point left out.` : ''].filter(Boolean).join(' '));
+            this.app.showToast('Curves drawn; no pooled estimate', unread || single ? 'warning' : 'info');
         } catch (e) {
-            this.app.showToast(`Survival MA failed: ${e.message}`, 'error');
+            this.app.showToast(`Survival curves: ${e.message}`, 'error');
         }
     }
 
@@ -2763,21 +3087,27 @@ class AdvancedFeaturesUI {
             const tbody = document.getElementById('threshold-results-table');
             if (!tbody) return;
 
+            const heads = ['Treatment', 'Current Effect', 'Threshold', 'Robustness Ratio'];
+            // a refused run leaves nothing of an earlier analysis on the page
+            const refuse = message => {
+                tbody.innerHTML = '';
+                this.setThresholdHead(heads);
+                this.showMethodNote('threshold-method-note', null);
+                this.app.showToast(message, 'warning');
+            };
             if (context === 'cea') {
-                const strategies = {};
-                rows.forEach((row, idx) => {
-                    const name = this.getRowValue(row, ['strategy', 'treatment', 'name'], `Strategy${idx + 1}`);
-                    const costs = this.parseNumber(this.getRowValue(row, ['cost', 'costs'], ''), NaN);
-                    const qalys = this.parseNumber(this.getRowValue(row, ['qaly', 'qalys', 'effect'], ''), NaN);
-                    if (Number.isFinite(costs) && Number.isFinite(qalys)) {
-                        strategies[name] = { costs, qalys };
-                    }
-                });
-
-                if (Object.keys(strategies).length < 2) {
-                    this.app.showToast('For CEA threshold analysis, provide at least two rows with treatment,cost,qaly', 'warning');
+                const read = this.readThresholdRows(rows, ['strategy', 'treatment', 'name'], 'Strategy',
+                    { costs: ['cost', 'costs'], qalys: ['qaly', 'qalys', 'effect'] });
+                const strategies = read.items;
+                if (read.repeated.length) {
+                    refuse(`Entered more than once: ${read.repeated.join(', ')}. Keep one row for each treatment.`);
                     return;
                 }
+                if (Object.keys(strategies).length < 2) {
+                    refuse('For CEA threshold analysis, provide at least two rows with treatment,cost,qaly');
+                    return;
+                }
+                this.showMethodNote('threshold-method-note', null);
 
                 this.setThresholdHead(['Treatment', 'Current Effect', 'Threshold', 'Robustness Ratio']);
                 const result = engine.voiThreshold({ strategies }, { willingnessToPay: 30000 });
@@ -2789,21 +3119,24 @@ class AdvancedFeaturesUI {
                         <td style="padding: 12px; text-align: center;">-</td>
                     </tr>
                 `).join('');
+                const beyond = (engine.voiThreshold({ strategies }, { willingnessToPay: 30000, maxWTP: Number.MAX_VALUE }).thresholdWTP || [])
+                    .filter(point => point.wtp > 100000);
+                this.showThresholdNotes([
+                    read.omittedText,
+                    beyond.length ? `Not in the table, because it is above 100,000 per QALY: ${beyond.map(p => `switch to ${p.best} at ${this.formatNum(p.wtp, 0)}`).join(', ')}.` : ''
+                ]);
                 this.app.showToast('CEA threshold analysis completed', 'success');
             } else if (context === 'nma-distance') {
                 this.setThresholdHead(['Treatment', 'Current Effect', 'Threshold', 'Robustness Ratio']);
-                const effects = {};
-                rows.forEach((row, idx) => {
-                    const name = this.getRowValue(row, ['treatment', 'name', 'strategy'], `Treatment${idx + 1}`);
-                    const estimate = this.parseNumber(this.getRowValue(row, ['effect', 'estimate'], ''), NaN);
-                    const se = this.parseNumber(this.getRowValue(row, ['se', 'std_error'], ''), NaN);
-                    if (Number.isFinite(estimate) && Number.isFinite(se) && se > 0) {
-                        effects[name] = { estimate, se };
-                    }
-                });
-
+                const read = this.readThresholdRows(rows, ['treatment', 'name', 'strategy'], 'Treatment',
+                    { estimate: ['effect', 'estimate'], se: ['se', 'std_error'] }, item => item.se > 0);
+                const effects = read.items;
+                if (read.repeated.length) {
+                    refuse(`Entered more than once: ${read.repeated.join(', ')}. Keep one row for each treatment.`);
+                    return;
+                }
                 if (Object.keys(effects).length < 2) {
-                    this.app.showToast('Provide at least two treatment rows with treatment,effect,se', 'warning');
+                    refuse('Provide at least two treatment rows with treatment,effect,se');
                     return;
                 }
 
@@ -2821,6 +3154,7 @@ class AdvancedFeaturesUI {
                     `;
                 }).join('');
                 this.showMethodNote('threshold-method-note', 'threshold:nma-distance');
+                this.showThresholdNotes([read.omittedText]);
                 this.app.showToast('NMA ranking distance analysis (simplified) completed', 'success');
             } else {
                 this.runPhillippoThreshold(engine, tbody);
@@ -2828,6 +3162,30 @@ class AdvancedFeaturesUI {
         } catch (e) {
             this.app.showToast(`Threshold analysis failed: ${e.message}`, 'error');
         }
+    }
+
+    /** Treatment-level rows of the threshold panel, with the names of the rows that cannot be used and of repeats. */
+    readThresholdRows(rows, nameKeys, prefix, fields, valid = () => true) {
+        const items = {}, omitted = [], repeated = new Set();
+        rows.forEach((row, idx) => {
+            const name = String(this.getRowValue(row, nameKeys, `${prefix}${idx + 1}`));
+            const item = {};
+            for (const [key, columns] of Object.entries(fields)) {
+                item[key] = this.parseNumber(this.getRowValue(row, columns, ''), NaN);
+            }
+            if (!Object.values(item).every(Number.isFinite) || !valid(item)) omitted.push(name);
+            else if (Object.prototype.hasOwnProperty.call(items, name)) repeated.add(name);
+            else items[name] = item;
+        });
+        const omittedText = omitted.length ? `Left out, because a number is missing or not usable: ${omitted.join(', ')}.` : '';
+        return { items, repeated: [...repeated], omittedText };
+    }
+
+    showThresholdNotes(notes) {
+        const summary = document.getElementById('threshold-summary');
+        if (!summary) return;
+        summary.textContent = notes.filter(Boolean).join(' ');
+        summary.hidden = !summary.textContent;
     }
 
     /** Column headings of the threshold results table (it serves three analyses). */
@@ -2970,32 +3328,50 @@ class AdvancedFeaturesUI {
 
         try {
             const rows = this.parseCSVTextArea('federated-data-input');
-            const siteSummaries = rows.map((row, idx) => ({
+            const read = rows.map((row, idx) => ({
                 siteId: this.getRowValue(row, ['site', 'siteid', 'hospital', 'center'], `Site${idx + 1}`),
                 n: this.parseNumber(this.getRowValue(row, ['n', 'sample_size'], ''), NaN),
                 mean: this.parseNumber(this.getRowValue(row, ['mean', 'effect'], ''), NaN),
                 variance: this.parseNumber(this.getRowValue(row, ['variance', 'var'], ''), NaN)
-            })).filter(item =>
-                Number.isFinite(item.n) &&
-                Number.isFinite(item.mean) &&
-                Number.isFinite(item.variance) &&
-                item.n > 0 &&
-                item.variance > 0
-            );
+            }));
+            const usable = item => Number.isFinite(item.n) && Number.isFinite(item.mean) &&
+                Number.isFinite(item.variance) && item.n > 0 && item.variance > 0;
+            const siteSummaries = read.filter(usable);
+            const omitted = read.filter(item => !usable(item)).map(item => item.siteId);
+            const repeated = [...new Set(siteSummaries.map(s => s.siteId).filter((id, i, all) => all.indexOf(id) !== i))];
+            const notes = [];
+            if (omitted.length) notes.push(`Left out, because n, mean or variance is missing or not positive: ${omitted.join(', ')}.`);
+            if (repeated.length) notes.push(`Entered more than once, each row counted as its own site: ${repeated.join(', ')}.`);
+            const showNotes = () => this.setText('fed-notes', notes.join(' '));
+            const clear = () => {
+                for (const id of ['fed-estimate', 'fed-privacy', 'fed-privacy-desc']) this.setText(id, '-');
+                this.setText('fed-ci', '95% CI: -');
+                this.destroyChart('federatedWeights');
+                showNotes();
+            };
 
             if (siteSummaries.length < 2) {
+                clear();
                 this.app.showToast('Provide at least two site summaries with site,n,mean,variance', 'warning');
                 return;
             }
 
             const method = document.getElementById('federated-method')?.value || 'distributed';
-            const epsilon = this.parseNumber(document.getElementById('federated-epsilon')?.value, 1.0);
             let result;
             if (method === 'differential-privacy') {
-                result = engine.differentiallyPrivateMA(siteSummaries, { epsilon: Math.max(0.1, epsilon) });
+                const epsilon = this.parseNumber(document.getElementById('federated-epsilon')?.value, NaN);
+                const sensitivity = this.parseNumber(document.getElementById('federated-sensitivity')?.value ?? '1', NaN);
+                if (!(epsilon > 0) || !(sensitivity > 0)) {
+                    clear();
+                    this.app.showToast('Epsilon and the largest change one person can make must be numbers above 0', 'error');
+                    return;
+                }
+                result = engine.differentiallyPrivateMA(siteSummaries, { epsilon, sensitivity });
+                notes.push(`Laplace noise with scale ${this.formatNum(sensitivity / epsilon)} was added to each site mean. The guarantee holds only if one person can change a site mean by at most ${sensitivity}, and covers the means, not n or the variances, which are used as entered. Every run draws new noise, and each result you release uses up privacy again.`);
             } else {
                 result = engine.distributedMA(siteSummaries);
             }
+            showNotes();
 
             this.setText('fed-estimate', this.formatNum(result.pooledEstimate?.effect));
             this.setText('fed-ci', `95% CI: ${this.formatNum(result.pooledEstimate?.ci95?.[0])} to ${this.formatNum(result.pooledEstimate?.ci95?.[1])}`);

@@ -52,6 +52,7 @@
   <script src="../shared/bma-tau.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/canonical-datasets.js"></script>
   <script src="../shared/hero-examples.js"></script>
@@ -83,6 +84,7 @@ Trial 5, -0.38, 0.022</textarea>
         <button type="button" id="btn-bus-load" style="flex:1;background:transparent;color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:0.5rem 0.85rem;font-weight:600;cursor:pointer">Load from bus</button>
         <button type="button" id="btn-bus-save" style="flex:1;background:transparent;color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:0.5rem 0.85rem;font-weight:600;cursor:pointer">Save to bus</button>
       </div>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Run BMA</div>
       <div class="note">
         <strong>When to use:</strong> k &lt; 15, sparse outcomes, or when reviewers disagree on which τ² prior is "right". The averaged posterior automatically downweights priors that fit the data poorly (low marginal likelihood). Reference: Friede, Röver, Wandel &amp; Neuenschwander 2017, <em>Biom J</em>.
       </div>
@@ -161,6 +163,7 @@ Trial 5, -0.38, 0.022</textarea>
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
 
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       window.__almLastBMA = function () { return null; }; _rcheck = null;
       var parsed = parse(document.getElementById("src").value);
       if (parsed.errors.length) {
@@ -214,6 +217,10 @@ Trial 5, -0.38, 0.022</textarea>
       _rcheck = { rows: rows.map(function (r) { return { label: r.label, yi: r.yi, vi: r.vi }; }), page: result };
     }
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
 
     // What Continue-with hands the next app (incl. the WebR validator): the studies on

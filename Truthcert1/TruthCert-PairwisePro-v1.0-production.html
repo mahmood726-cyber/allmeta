@@ -1095,7 +1095,7 @@ Hospital B,38,480</pre>
                 <div class="card" style="background: var(--surface-overlay);">
                   <div class="card__header" style="padding: var(--space-3);">
                     <h3 class="card__title" style="font-size: var(--text-base);">📊 Z-Curve</h3>
-                    <p class="card__subtitle">Expected replication rate (Brunner & Schimmack 2020)</p>
+                    <p class="card__subtitle">Discovery rate and observed power of the significant studies (not the z-curve model)</p>
                   </div>
                   <div class="card__body" style="padding: var(--space-3);">
                     <button class="btn btn--primary btn--sm" onclick="runZCurveAnalysis()">Run Z-Curve</button>
@@ -2218,7 +2218,7 @@ function runClinicalTranslation() {
   if (results.riskRatio !== undefined) rows.push(`<div><strong>Risk Ratio:</strong> ${results.riskRatio.toFixed(2)} (control event rate ${cer})</div>`);
   if (results.absoluteRiskReduction !== undefined) {
     rows.push(`<div><strong>ARR:</strong> ${(results.absoluteRiskReduction * 100).toFixed(1)}%</div>`);
-    rows.push(`<div><strong>NNT:</strong> ${results.nnt === Infinity ? '∞' : results.nnt}</div>`);
+    rows.push(`<div><strong>${results.nntType || 'NNT'}:</strong> ${results.nnt === Infinity ? '∞' : results.nnt}${results.nntType === 'NNH' ? ' (more events with treatment)' : ''}</div>`);
   }
   document.getElementById('clinicalResults').innerHTML = `
     <div style="background: var(--bg-secondary); padding: var(--space-3); border-radius: var(--radius-md);">
@@ -3214,13 +3214,24 @@ function clinicalTranslation(effect, se, cer = 0.2, measure = 'OR') {
     out.notComputed.push('SMD, probability of superiority, U3 and overlap need a standardised mean difference (a continuous outcome analysed as SMD).');
   }
   let rr = null;
+  // A control event rate outside (0, 1) is not a risk: nothing is translated from it (1.5 used to turn OR 2
+  // into "RR 0.80, NNT 3"). A risk ratio that takes the treated risk above 100% gives no ARR or NNT either.
+  const cerOk = cer > 0 && cer < 1;
+  let refused = false;
   if (m === 'OR') {
     out.oddsRatio = Math.exp(effect);
-    rr = out.oddsRatio / (1 - cer + cer * out.oddsRatio);  // Zhang & Yu 1998, at the control event rate entered
+    if (cerOk) rr = out.oddsRatio / (1 - cer + cer * out.oddsRatio);  // Zhang & Yu 1998, at the control event rate entered
   } else if (m === 'RR') {
-    rr = Math.exp(effect);
+    if (cerOk) rr = Math.exp(effect);
   }
-  if (rr !== null) {
+  if ((m === 'OR' || m === 'RR') && !cerOk) {
+    refused = true;
+    out.notComputed.push('Risk ratio, absolute risk reduction and NNT: the control event rate must be above 0 and below 1.');
+  } else if (rr !== null && cer * rr > 1 + 1e-12) {
+    refused = true;
+    out.riskRatio = rr;
+    out.notComputed.push('Absolute risk reduction and NNT: control event rate x risk ratio is above 100%, so this control event rate is not compatible with the risk ratio.');
+  } else if (rr !== null) {
     out.riskRatio = rr;
     out.absoluteRiskReduction = cer * (1 - rr);
   } else if (m === 'RD') {
@@ -3228,6 +3239,10 @@ function clinicalTranslation(effect, se, cer = 0.2, measure = 'OR') {
   }
   if (out.absoluteRiskReduction !== undefined) {
     out.nnt = Math.abs(out.absoluteRiskReduction) > 0.001 ? Math.round(Math.abs(1 / out.absoluteRiskReduction)) : Infinity;
+    // ARR > 0: fewer events with treatment (number needed to treat); ARR < 0: more events (number needed to harm).
+    out.nntType = out.absoluteRiskReduction < 0 ? 'NNH' : 'NNT';
+  } else if (refused) {
+    // reason already given above
   } else {
     out.notComputed.push('Risk ratio, absolute risk reduction and NNT need a binary outcome analysed as OR, RR or RD (a hazard ratio needs event times as well).');
   }
@@ -3645,5 +3660,6 @@ document.getElementById('quickStartModal').addEventListener('click', function(e)
 });
 </script>
 <script src="../shared/toast.js" defer></script>
+<script src="../shared/pairwise-stale-results.js"></script>
 </body>
 </html>

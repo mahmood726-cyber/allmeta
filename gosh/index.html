@@ -65,6 +65,7 @@
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
@@ -760,7 +761,8 @@
       document.getElementById('btn-bus-save').addEventListener('click', function () {
         var rows = window.__almValidatorStudies();
         if (!rows.length) { document.getElementById('input-error').textContent = 'Run valid current inputs before saving to the bus.'; return; }
-        if (!MaStudies.write(rows)) document.getElementById('input-error').textContent = 'Could not save to bus.';
+        if (!MaStudies.write(rows)) { document.getElementById('input-error').textContent = 'Could not save to bus.'; return; }
+        if (window.Toast) Toast.show('Saved ' + rows.length + ' studies to shared bus.', 'warn');
       });
     }
 

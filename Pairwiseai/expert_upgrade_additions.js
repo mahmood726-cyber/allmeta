@@ -2419,10 +2419,20 @@
     const pEffect = valid.filter((m) => m.hasEffect).reduce((acc, m) => acc + m.weight, 0);
     const pBias = valid.filter((m) => m.hasBias).reduce((acc, m) => acc + m.weight, 0);
     const priorH0 = tcClamp(tcToFiniteNumber(opts.priorH0, 0.5), 0.01, 0.99);
-    const nullWeight = tcClamp((valid.find((m) => !m.hasEffect) || {}).weight || 0.001, 1e-6, 1 - 1e-6);
-    const effectWeight = 1 - nullWeight;
     const priorOdds = (1 - priorH0) / priorH0;
-    const bf10 = (effectWeight / nullWeight) / priorOdds;
+    // BF10 = (summed weight of the effect models / weight of the null model) / prior odds, formed on the log scale from
+    // the BICs. The null weight used to be clamped to [1e-6, 1 - 1e-6], which returned and exported every factor above
+    // 999999 as exactly 999999 (and every one below 1e-6 as 1e-6). bf10 may now be Infinity or 0 when the factor is
+    // outside the double range; log10Bf10 is always its log10.
+    const nullModel = valid.find((m) => !m.hasEffect);
+    const effLog = valid.filter((m) => m.hasEffect).map((m) => -0.5 * (m.bic - minBic));
+    const effMax = effLog.length ? Math.max(...effLog) : -Infinity;
+    const logEff = effLog.length ? effMax + Math.log(effLog.reduce((acc, x) => acc + Math.exp(x - effMax), 0)) : -Infinity;
+    const logBf10 = nullModel ? logEff - (-0.5 * (nullModel.bic - minBic)) - Math.log(priorOdds) : Infinity;
+    const bf10 = Math.exp(logBf10);
+    const log10Bf10 = logBf10 / Math.LN10;
+    // exported form: the number when it is representable, otherwise a bound as text (never a made-up finite number)
+    const bf10Export = Number.isFinite(bf10) && bf10 > 0 ? bf10 : (logBf10 > 0 ? '> 1.797e+308' : '< 4.9e-324');
     let interpretation = 'Inconclusive evidence for a non-zero effect after model averaging.';
     if (pEffect > 0.95) interpretation = 'Strong evidence for a non-zero effect after model averaging.';
     else if (pEffect > 0.75) interpretation = 'Moderate evidence for a non-zero effect after model averaging.';
@@ -2438,7 +2448,8 @@
         se,
         pEffect,
         pBias,
-        bf10,
+        bf10: bf10Export,
+        log10_bf10: log10Bf10,
         method: 'RoBMA-style model averaging (pairwise enhanced bias lanes)'
       }
     };
@@ -2452,6 +2463,7 @@
       pEffect,
       pBias,
       bf10,
+      log10Bf10,
       models: valid.sort((a, b) => b.weight - a.weight),
       interpretation,
       method: 'RoBMA-style model averaging (pairwise enhanced bias lanes)'

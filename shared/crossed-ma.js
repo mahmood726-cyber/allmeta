@@ -200,6 +200,7 @@
   /* The model object: precomputed data and the likelihood with its derivatives. */
   function makeModel(y, v, X, groups, method) {
     var n = y.length, p = X[0].length, q = groups.length, i, j, a, b;
+    var unit = 0; for (i = 0; i < n; i++) unit += v[i] / n;      // mean sampling variance: floors below are relative to it, so results do not depend on the unit of the outcome
     var XtX = new Float64Array(p * p);
     for (i = 0; i < n; i++) for (a = 0; a < p; a++) for (b = 0; b < p; b++) XtX[a * p + b] += X[i][a] * X[i][b];
     var cx = cholInverse(XtX, p);
@@ -215,7 +216,7 @@
       if (!hasK) return;
       // ML identifies the D_j themselves; REML only sees their residual contrasts
       // H D_j H, H = I - X (X'X)^-1 X'. A nonidentity K need not distinguish terms.
-      var basis = [], tol = 1e-10;
+      var vecs = [], tol = 1e-10, B = reml ? basis() : null;   // the same orthonormal basis of X as checkTerms
       function norm(d) { var ss = 0; for (var k = 0; k < d.length; k++) ss += d[k] * d[k]; return Math.sqrt(ss); }
       function reject() {
         fail('The variance components are not identifiable under ' + method +
@@ -223,7 +224,7 @@
           ': their covariance matrices are linearly dependent. Drop a redundant random-effects term or use a distinguishable known matrix.');
       }
       for (var term = 0; term < q; term++) {
-        var d = Dmat(term), scale = 0, k, r, c, a, b, pass;
+        var d = Dmat(term), scale = 0, k, r, c, a, pass;
         for (k = 0; k < d.length; k++) scale = Math.max(scale, Math.abs(d[k]));
         for (k = 0; k < d.length; k++) d[k] /= scale;
         var originalNorm = norm(d);
@@ -231,12 +232,11 @@
         if (reml) for (pass = 0; pass < 2; pass++) {
           var projected = new Float64Array(n * n);
           for (r = 0; r < n; r++) {
-            var dx = new Float64Array(p), coef = new Float64Array(p);
-            for (c = 0; c < n; c++) for (a = 0; a < p; a++) dx[a] += d[r * n + c] * X[c][a];
-            for (a = 0; a < p; a++) for (b = 0; b < p; b++) coef[a] += cx.inv[a * p + b] * dx[b];
+            var coef = new Float64Array(p);
+            for (c = 0; c < n; c++) for (a = 0; a < p; a++) coef[a] += d[r * n + c] * B[a][c];
             for (c = 0; c < n; c++) {
               var value = d[r * n + c];
-              for (a = 0; a < p; a++) value -= coef[a] * X[c][a];
+              for (a = 0; a < p; a++) value -= coef[a] * B[a][c];
               projected[c * n + r] = value;
             }
           }
@@ -247,15 +247,97 @@
         for (k = 0; k < d.length; k++) d[k] /= length;
         // Reorthogonalized Gram-Schmidt on normalized covariance vectors keeps
         // this rank check invariant to the units of each supplied matrix.
-        for (pass = 0; pass < 2; pass++) basis.forEach(function (v0) {
+        for (pass = 0; pass < 2; pass++) vecs.forEach(function (v0) {
           var dot = 0; for (k = 0; k < d.length; k++) dot += d[k] * v0[k];
           for (k = 0; k < d.length; k++) d[k] -= dot * v0[k];
         });
         length = norm(d);
         if (!(length > tol)) reject();
         for (k = 0; k < d.length; k++) d[k] /= length;
-        basis.push(d);
+        vecs.push(d);
       }
+    }
+    /* Terms without a known matrix: D_j = Z_j Z_j'. REML sees them only through H D_j H (H removes the fixed
+     * effects); ML through D_j. The Gram matrix of those matrices, tr(H D_j H D_l) = ||Z_j' H Z_l||^2, is built
+     * from the level-by-level tables, never an n x n matrix. A zero diagonal entry is a variance that the
+     * fixed effects absorb completely; a singular Gram matrix means the variances cannot be told apart. In
+     * both cases the likelihood is flat in some direction and an optimiser returns a starting-value artefact.
+     * Returns null when every variance is identified, otherwise { terms, absorbed, fixedAffected, contrasts }. */
+    function basis() {                          // orthonormal columns spanning the model matrix
+      var cols = [], c, r;
+      for (c = 0; c < p; c++) cols.push(X.map(function (x) { return x[c]; }));
+      var isConst = cols.map(function (v) { return v[0] !== 0 && v.every(function (x) { return x === v[0]; }); });
+      if (isConst.indexOf(true) >= 0) cols = cols.map(function (v, k) {
+        if (isConst[k]) return v;
+        var m = v.reduce(function (s, x) { return s + x; }, 0) / v.length;
+        return v.map(function (x) { return x - m; });
+      });
+      var Qc = [];
+      cols.forEach(function (v) {
+        var w = v.slice(), pass, k, d;
+        for (pass = 0; pass < 2; pass++) for (k = 0; k < Qc.length; k++) { d = 0; for (r = 0; r < n; r++) d += Qc[k][r] * w[r]; for (r = 0; r < n; r++) w[r] -= d * Qc[k][r]; }
+        d = 0; for (r = 0; r < n; r++) d += w[r] * w[r]; d = Math.sqrt(d);
+        Qc.push(w.map(function (x) { return d > 0 ? x / d : 0; }));   // full rank was checked above
+      });
+      return Qc;
+    }
+    function checkTerms() {
+      if (hasK) return null;
+      var ZX = [], gram = [], raw = [], rawGram = [], l, t;
+      // REML projects the moderators out. Only their column space matters, so work from an orthonormal basis of it
+      // (centred first when there is an intercept): with uncentred polynomial moderators the normal equations
+      // left cancellation noise that hid an unidentified term.
+      var B = reml ? basis() : null;
+      for (j = 0; j < q; j++) {
+        var zx = new Float64Array(groups[j].levels * p), g0 = groups[j].index;
+        for (i = 0; i < n; i++) for (a = 0; a < p; a++) zx[g0[i] * p + a] += B ? B[a][i] : X[i][a];
+        ZX.push(zx); gram.push(new Array(q).fill(0)); rawGram.push(new Array(q).fill(0));
+      }
+      for (j = 0; j < q; j++) for (l = j; l < q; l++) {
+        var rj = groups[j].levels, rl = groups[l].levels, C = new Float64Array(rj * rl), gj = groups[j].index, gl = groups[l].index, ss = 0, s0 = 0, k;
+        for (i = 0; i < n; i++) C[gj[i] * rl + gl[i]] += 1;
+        for (k = 0; k < rj * rl; k++) s0 += C[k] * C[k];
+        if (reml) {
+          for (i = 0; i < rj; i++) for (k = 0; k < rl; k++) { t = 0; for (a = 0; a < p; a++) t += ZX[j][i * p + a] * ZX[l][k * p + a]; C[i * rl + k] -= t; }
+        }
+        for (k = 0; k < rj * rl; k++) ss += C[k] * C[k];
+        gram[j][l] = gram[l][j] = ss; rawGram[j][l] = rawGram[l][j] = s0; if (j === l) raw.push(s0);
+      }
+      /* Decision (24 Dec 2026, second): do not refuse. Report what cannot be identified; fit() fits as before
+       * and attaches the report, and the page shows it as a warning.
+       * Null pivots of the Gram matrix scaled to a unit diagonal (Cholesky in a given order, skipping null pivots):
+       * the pivot of the LAST term in the order is the part of H D_j H outside the span of all the others. */
+      var absorbed = [], live = [];
+      for (j = 0; j < q; j++) { if (gram[j][j] > 1e-20 * raw[j]) live.push(j); else absorbed.push(j); }
+      function nullPivots(gm, order) {            // returns the positions in `order` whose pivot vanishes
+        var Lc = [], nul = [], kept = [];
+        order.forEach(function (jj) {
+          var row = [], t2 = 1, c;
+          for (c = 0; c < kept.length; c++) {
+            var e0 = gm[jj][kept[c]] / Math.sqrt(gm[jj][jj] * gm[kept[c]][kept[c]]);
+            for (var k2 = 0; k2 < c; k2++) e0 -= row[k2] * Lc[c][k2];
+            row.push(e0 / Lc[c][c]); t2 -= row[c] * row[c];
+          }
+          if (!(t2 > 1e-10)) { nul.push(jj); return; }
+          row.push(Math.sqrt(t2)); Lc.push(row); kept.push(jj);
+        });
+        return nul;
+      }
+      var deficient = nullPivots(gram, live).length;
+      if (!absorbed.length && !deficient) return null;
+      // which variances are not identified: the terms that lie in the span of the others
+      var unid = absorbed.slice();
+      live.forEach(function (jj) { var order = live.filter(function (x) { return x !== jj; }); order.push(jj); if (nullPivots(gram, order).indexOf(jj) >= 0) unid.push(jj); });
+      unid.sort(function (x, y2) { return x - y2; });
+      // Under REML the flat direction can still change V (by a matrix that H removes). Then the standard errors of
+      // the coefficients, and sometimes the coefficients, change along it. It leaves V unchanged only when the
+      // unprojected matrices D_j are dependent in the same number of directions.
+      var fixedAffected = false;
+      if (reml) {
+        var rawLive = []; for (j = 0; j < q; j++) rawLive.push(j);
+        fixedAffected = absorbed.length > 0 || nullPivots(rawGram, rawLive).length < deficient;
+      }
+      return { terms: unid, absorbed: absorbed, fixedAffected: fixedAffected, contrasts: n - p };
     }
     function evaluate(s, wantDeriv) {
       var M = new Float64Array(n * n), r, c;
@@ -346,7 +428,7 @@
       if (!cur) fail("The marginal covariance matrix is not positive definite at the start values.");
       for (it = 0; it < 500; it++) {
         var free = []; for (j = 0; j < q; j++) if (fixed[j] == null && !(s[j] <= 0 && cur.grad[j] <= 0)) free.push(j);
-        var gmax = 0; free.forEach(function (k) { gmax = Math.max(gmax, Math.abs(cur.grad[k]) * Math.max(s[k], 1e-8)); });
+        var gmax = 0; free.forEach(function (k) { gmax = Math.max(gmax, Math.abs(cur.grad[k]) * Math.max(s[k], 1e-8 * unit)); });
         if (!free.length || gmax < 1e-11) { converged = true; break; }
         var gfree = free.map(function (k) { return cur.grad[k]; });
         var sub = function (mat) { return free.map(function (k) { return free.map(function (l) { return mat[k][l]; }); }); };
@@ -369,7 +451,7 @@
       }
       return { sigma2: s, fit: cur, iterations: it, converged: converged };
     }
-    return { evaluate: evaluate, maximise: maximise, checkIdentifiable: checkIdentifiable, n: n, p: p, q: q };
+    return { evaluate: evaluate, maximise: maximise, checkIdentifiable: checkIdentifiable, checkTerms: checkTerms, n: n, p: p, q: q };
   }
 
   /* Root of f on [a, b] where f(a) and f(b) have opposite signs (bisection with secant steps). */
@@ -428,7 +510,39 @@
 
   /* fit({ yi, vi, columns: { name: [labels] }, terms: ["a/b", "c"], mods: { name: [numbers] },
    *       method: "REML"|"ML", test: "z"|"t", level: 0.95, profile: true }) */
+  /* Text of the warning for variance components that the data do not identify (see checkTerms). */
+  function describeUnidentified(rep, groups, method, n, p) {
+    var q = function (j) { return '"' + groups[j].name + '"'; }, list = function (idx) { var a = idx.map(q); return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; };
+    var shared = rep.terms.filter(function (j) { return rep.absorbed.indexOf(j) < 0; }), parts = [];
+    if (rep.absorbed.length) parts.push("The variance of " + list(rep.absorbed) + " cannot be estimated under REML: the fixed effects (the intercept and the moderators) already account for every difference between its levels, so the restricted likelihood does not depend on it.");
+    if (shared.length) parts.push("The variances of " + list(shared) + " cannot be told apart from these data under " + method +
+      (method === "REML" ? ": " + n + " rows leave " + (n - p) + " independent contrast" + (n - p === 1 ? "" : "s") + " after the " + p + " fixed effect" + (p === 1 ? "" : "s") + ", which do not distinguish these random-effects terms." : ": the terms group the rows in ways that are linear combinations of each other."));
+    parts.push("The likelihood is the same along a whole line of values, so the " + (shared.length ? "split" : "value") + " shown is not an estimate: it is where the search stopped, and it depends on the starting value. R's metafor returns a different " + (shared.length ? "split" : "value") + " from each starting value, with the same log-likelihood" + (rep.absorbed.length && !shared.length ? " (it returns the starting value itself)" : "") + ".");
+    parts.push(shared.length ? "Only the log-likelihood and the combination of these variances that the data determine are fixed; no standard error or interval can be given for the separate variances." : "No standard error or interval can be given for it.");
+    parts.push(rep.fixedAffected ? (shared.length ? "The standard errors, intervals and p-values of the coefficients also change with it, and the coefficients themselves can, so read those with the same caution." : "The coefficients do not change with it, but their standard errors, intervals and p-values do, so those are not determined either.") + " Use fewer random-effects terms or fewer moderators for a model that the data identify."
+      : "The coefficients and their standard errors do not depend on the split. Use fewer random-effects terms for a model that the data identify.");
+    return { terms: rep.terms.map(function (j) { return groups[j].name; }), absorbed: rep.absorbed.map(function (j) { return groups[j].name; }), indices: rep.terms.slice(), fixedAffected: rep.fixedAffected, method: method, message: parts.join(" ") };
+  }
+
+  /* fit(): the fit is the one the engine always made. When the data do not identify some variance components the
+   * result carries `unidentified` (names and a message) and the terms are marked; nothing is refused that was
+   * fitted before. Where the fit itself fails on such data, the error says that the terms are not identified. */
   function fit(input) {
+    var box = { unidentified: null }, out;
+    try { out = fitCore(input, box); }
+    catch (e) {
+      if (!box.unidentified || !e || typeof e.message !== "string") throw e;
+      // nothing is shown, so the message must not speak of a "value shown"
+      var why = box.unidentified.message.replace(/so the (split|value) shown is not an estimate: it is where the search stopped, and it depends/, "so a $1 from one search is not an estimate: it depends");
+      fail(why + " On these data the fit itself also failed (" + (e.userMessage || "internal error: " + e.message) + ").");
+    }
+    if (box.unidentified) {
+      out.unidentified = box.unidentified;
+      box.unidentified.indices.forEach(function (j) { out.terms[j].unidentified = true; });
+    }
+    return out;
+  }
+  function fitCore(input, box) {
     var y = input.yi, v = input.vi, n = y ? y.length : 0, i, j;
     var method = input.method || "REML", test = input.test || "z", level = input.level == null ? 0.95 : input.level;
     if (method !== "REML" && method !== "ML") fail("Unknown method: " + method);
@@ -477,11 +591,13 @@
     if (n <= p) fail("Too few rows (" + n + ") for " + p + " coefficient" + (p === 1 ? "" : "s") + ".");
     var model = makeModel(y, v, X, groups, method);
     model.checkIdentifiable();
+    var notIdentified = model.checkTerms();
+    if (notIdentified) box.unidentified = describeUnidentified(notIdentified, groups, method, n, p);
 
     // start: the total excess variance of a weighted fixed-effects fit, shared between the terms
     var W = 0, Wy = 0; for (i = 0; i < n; i++) { W += 1 / v[i]; Wy += y[i] / v[i]; }
     var mu0 = Wy / W, tot = 0, vbar = 0; for (i = 0; i < n; i++) { tot += (y[i] - mu0) * (y[i] - mu0) / (n - 1); vbar += v[i] / n; }
-    var s0 = Math.max(tot - vbar, 0.1 * tot, 1e-6) / q, start = new Array(q).fill(s0);
+    var s0 = Math.max(tot - vbar, 0.1 * tot, 1e-6 * vbar) / q, start = new Array(q).fill(s0);
     var hasKnown = groups.some(function (g) { return !!g.K; });
     var scales = groups.map(function (g) {
       var diagonal = 1;
@@ -562,16 +678,16 @@
       out.terms.forEach(function (t, idx) {
         function interval(quick) {
           var warm = s.slice();
-          var drop = function (val) { var fx = []; fx[idx] = val; var st = warm.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = maximise(st, fx, quick); if (quick) warm = r.sigma2.slice(); return llmax - r.fit.ll - cut; };
+          var drop = function (val) { var fx = []; fx[idx] = val; var st = warm.map(function (x) { return Math.max(x, 1e-8 * typ); }); st[idx] = val; var r = maximise(st, fx, quick); if (quick) warm = r.sigma2.slice(); return llmax - r.fit.ll - cut; };
           var lo, hi, f0 = s[idx] > 0 ? drop(0) : -cut;
           if (s[idx] <= 0 || f0 < 0) lo = 0; else lo = root(drop, 0, s[idx], f0, -cut);
-          var up = Math.max(s[idx] * 2, typ * 0.5 * scales[idx] / s0, 1e-4 * scales[idx] / s0), fu = drop(up), tries = 0;
+          var up = Math.max(s[idx] * 2, typ * 0.5 * scales[idx] / s0), fu = drop(up), tries = 0;
           while (fu < 0 && tries < 60) { up *= 2; fu = drop(up); tries++; }
           hi = fu < 0 ? Infinity : root(drop, Math.max(s[idx], 0), up, -cut, fu);
           return { lo: lo, hi: hi };
         }
         function holdsUp(iv) {
-          var chk = function (val) { var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = maximise(st, fx); return r.converged ? llmax - r.fit.ll - cut : NaN; };
+          var chk = function (val) { var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8 * typ); }); st[idx] = val; var r = maximise(st, fx); return r.converged ? llmax - r.fit.ll - cut : NaN; };
           var tol = 1e-7 * Math.max(1, cut);
           if (!isFinite(iv.lo) || isNaN(iv.hi)) return false;
           var lowerDrop = chk(iv.lo), upperDrop = isFinite(iv.hi) ? chk(iv.hi) : 0;
@@ -587,7 +703,7 @@
     }
     // 2 * (maximum log-likelihood - profile log-likelihood with component idx held at val); for checks
     Object.defineProperty(out, "profileDeviance", { enumerable: false, value: function (idx, val) {
-      var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val;
+      var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8 * typ); }); st[idx] = val;
       return 2 * (cur.ll - maximise(st, fx).fit.ll);
     } });
     return out;

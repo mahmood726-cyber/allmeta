@@ -85,9 +85,17 @@ The reproducible oracle is `tests/parity-b4-oracle.R`, with committed fixtures i
 inputs are software fixtures, not research findings. Tests use
 `abs(app-R)/max(1,abs(R)) <= 1e-6` for rank tests and `<= 1e-4` for the diagnostic
 reference fit. This adds no claim of general numerical solver parity.
-Leave-one-out and cumulative GLMM sensitivity are not offered: the existing
-engine does not cover R's accepted fractional-count and one-study inputs.
+Cumulative GLMM sensitivity is not offered: the existing engine does not cover
+R's accepted fractional-count and one-study inputs. Leave-one-out is in its own
+panel for whole counts and at least 3 studies (next section).
 UM.RS is not part of this batch. Default results and earlier plots are unchanged.
+
+## Leave-one-out
+
+`leave-one-out.js` adds a collapsed panel that refits UM.FS, CM.AL or CM.EL without each study and shows the odds ratio, interval, tau²,
+change in log odds ratio, DFBETAS and Cook's distance, and names the studies whose removal changes whether the interval excludes 1.
+metafor 5.2.1 has no `leave1out()` or `influence()` method for `rma.glmm`; the refits were checked against a loop over `rma.glmm` in R
+(`validation/glmm-leave-one-out/RESULTS.md`). The panel offers an R script with that loop. Default results are unchanged.
 
 ## UM.RS in the browser
 

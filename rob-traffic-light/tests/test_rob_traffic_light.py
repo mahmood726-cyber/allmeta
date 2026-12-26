@@ -69,9 +69,13 @@ def test_localstorage_key_unique():
     assert '"rob-traffic-light-v1"' in text
 
 
-def test_rating_palette_matches_robvis():
-    """Colours must match the Cochrane RoB 2 / robvis convention."""
+def test_rating_palette_is_own_and_not_claimed_to_be_robvis():
+    """robvis 0.3.1 'cochrane' colours are #02C100 / #E2DF07 / #BF0000. The page uses its own
+    darker palette, so the page must not say its colours match robvis."""
     text = INDEX.read_text(encoding="utf-8")
+    assert "Colour palette matches the robvis" not in text
+    assert "colours are this page" in text
+    assert "#02C100" in text  # the robvis colour is named in the footer note
     # Low: green-ish, Some: amber, High: red, Unclear: gray
     assert "#14a550" in text  # low
     assert "#f8c100" in text  # some

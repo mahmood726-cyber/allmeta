@@ -1250,13 +1250,32 @@ class AdvancedPublicationBias {
         const averagedTau = modelResults.reduce((sum, r, i) =>
             sum + posteriorModelProbs[i] * (r.tau ?? 0), 0);
 
-        // Posterior probability of H1 (effect exists)
-        const probH1 = models.reduce((sum, m, i) =>
-            sum + (m.effectNull ? 0 : posteriorModelProbs[i]), 0);
-
-        // Posterior probability of publication bias
-        const probPB = models.reduce((sum, m, i) =>
-            sum + (m.selectionModel !== 'none' ? posteriorModelProbs[i] : 0), 0);
+        // Weights of the two sides of each question, each summed on the log scale. The ratio was
+        // probH1 / (1 - probH1): below a weight of about 1e-13 the subtraction has no digits left, so the ratio
+        // was wrong, then 2^53 - 1, then Infinity (shown as N/A, exported as null).
+        const logSum = (keep) => {
+            const ls = logMLs.filter((_, i) => keep(models[i]));
+            if (!ls.length) return -Infinity;
+            const m = Math.max(...ls);
+            return m + Math.log(ls.reduce((a, l) => a + Math.exp(l - m), 0));
+        };
+        const logAll = logSum(() => true);
+        const logH1 = logSum(m => !m.effectNull), logH0 = logSum(m => m.effectNull);
+        const logPB = logSum(m => m.selectionModel !== 'none'), logNoPB = logSum(m => m.selectionModel === 'none');
+        const probH1 = Math.exp(logH1 - logAll), probH0 = Math.exp(logH0 - logAll);
+        const probPB = Math.exp(logPB - logAll), probNoPB = Math.exp(logNoPB - logAll);
+        const logBF = { effect: logH1 - logH0, publicationBias: logPB - logNoPB };
+        // What the page prints. A weight that rounds to 1.000 or 0.000 is given as a bound; a ratio outside
+        // 1e-6..1e6 as a power of ten, from its logarithm (so it is right beyond the range of a double too).
+        const showWeight = (p) => (p > 0.9995 && p < 1) || p === 1 ? '> 0.999' : p < 0.0005 ? '< 0.001' : p.toFixed(3);
+        const showRatio = (lg) => {
+            if (!Number.isFinite(lg)) return lg > 0 ? '> 10^308' : '< 10^-308';
+            if (Math.abs(lg) < Math.log(1e6)) return Math.exp(lg).toFixed(3);
+            const l10 = lg / Math.LN10;
+            let exponent = Math.floor(l10), mantissa = Math.pow(10, l10 - exponent);
+            if (mantissa >= 9.995) { mantissa = 1; exponent += 1; }
+            return `${mantissa.toFixed(2)} × 10^${exponent}`;
+        };
 
         return {
             method: 'robma',
@@ -1266,17 +1285,24 @@ class AdvancedPublicationBias {
             },
             posteriorProbabilities: {
                 H1: probH1,           // Effect exists
-                H0: 1 - probH1,       // No effect
+                H0: probH0,           // No effect
                 publicationBias: probPB,
-                noPublicationBias: 1 - probPB
+                noPublicationBias: probNoPB
             },
             modelWeights: models.map((m, i) => ({
                 model: m.name,
                 weight: posteriorModelProbs[i]
             })),
             bayesFactor: {
-                effect: probH1 / (1 - probH1),
-                publicationBias: probPB / (1 - probPB)
+                effect: Math.exp(logBF.effect),
+                publicationBias: Math.exp(logBF.publicationBias)
+            },
+            // natural logarithms of the two ratios: finite when the ratio itself is past the range of a double
+            logBayesFactor: logBF,
+            display: {
+                weightEffect: showWeight(probH1),
+                weightPublicationBias: showWeight(probPB),
+                ratioEffect: showRatio(logBF.effect)
             },
             nStudies: n
         };
@@ -3626,6 +3652,7 @@ class FederatedMetaAnalysis {
         return {
             method: 'differentially-private-ma',
             epsilon,
+            sensitivity,
             pooledEstimate: {
                 effect: mu,
                 se: adjustedSE,
@@ -3642,9 +3669,20 @@ class FederatedMetaAnalysis {
         return this._rngState / 0x7fffffff || 1e-10;
     }
 
+    /**
+     * The noise must be unpredictable: it used to come from a generator started at 12345 on every page load, so
+     * anyone with the page could subtract it. Set `_rngState` only to reproduce a run in a test.
+     */
+    _noiseUniform() {
+        if (this._rngState) return this._seededRandom();
+        const source = typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function' ? crypto : null;
+        if (!source) return Math.random() || 1e-16;
+        const bits = source.getRandomValues(new Uint32Array(2));
+        return ((bits[0] >>> 5) * 67108864 + (bits[1] >>> 6) + 0.5) / 9007199254740992;
+    }
+
     _laplaceSample(scale) {
-        if (!this._rngState) this._rngState = 12345;
-        const u = this._seededRandom() - 0.5;
+        const u = this._noiseUniform() - 0.5;
         return -scale * Math.sign(u) * Math.log(1 - 2 * Math.abs(u));
     }
 
@@ -4305,7 +4343,9 @@ class EditorialStandards {
         const fitted = precisions.map(p => intercept + slope * p);
         const residuals = standardized.map((z, i) => z - fitted[i]);
         const mse = residuals.reduce((s, r) => s + r * r, 0) / (k - 2);
-        const seIntercept = Math.sqrt(mse / k);
+        // SE of a regression intercept: sqrt(MSE (1/k + xbar^2 / Sxx)) = sqrt(MSE sum(x^2) / (k Sxx)), x = 1/SE.
+        // (sqrt(MSE / k) is the SE of a mean and is always smaller.)
+        const seIntercept = Math.sqrt(mse * sumP2 / (k * sumP2 - sumP * sumP));
 
         const tStat = intercept / seIntercept;
         const pValue = 2 * AlmTail.ptUpper(Math.abs(tStat), k - 2);

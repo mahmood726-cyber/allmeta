@@ -34,7 +34,11 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 66ch; }
     .layout { display: grid; grid-template-columns: minmax(320px, 26rem) 1fr;
               gap: 1.5rem; padding: 1.5rem clamp(1rem, 3vw, 3rem); align-items: start; }
-    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+    .layout > * { min-width: 0; }
+    /* the shared axis row: 6rem inputs in 1fr columns kept a minimum width wider than 390 px with wider fonts */
+    .alm-axis .alm-axis-row { grid-template-columns: auto auto minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+    .alm-axis input[type=number] { width: 100%; min-width: 0; box-sizing: border-box; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.9rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -55,7 +59,7 @@
     .loo-table tr.dropped td { opacity: 0.5; text-decoration: line-through; }
     .loo-table .tog { display: inline-block; width: 1.1rem; }
     .loo-table tr.dropped .tog { text-decoration: none; }
-    fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem 1rem; margin: 0 0 1rem; }
+    fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem 1rem; margin: 0 0 1rem; min-width: 0; }
     legend { padding: 0 0.5rem; font-size: 0.85rem; font-weight: 600; color: var(--accent); }
     label { display: block; margin-bottom: 0.5rem; font-size: 0.88rem; }
     label span.lbl { display: block; margin-bottom: 0.15rem; }
@@ -993,7 +997,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       // url-state write (after each render so the link is always shareable)
       try {
         if (window.alm && window.alm.urlState && window.__almSnapshot) {
-          window.alm.urlState.write(window.__almSnapshot());
+          window.alm.urlState.write(window.__almSnapshot(), { dropStaleOnOversize: true });
         }
       } catch (e) {}
     }
@@ -1059,7 +1063,20 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const raw = localStorage.getItem(LS_KEY);
         if (!raw) return false;
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") { writeState(parsed); return true; }
+        // Restore only text/number values for this page's own inputs (a select only to one of its options).
+        // A saved empty object, empty array, null data or object-valued data used to blank the inputs ("[object Object]") instead of
+        // falling back to the example, and the next render re-saved the blank state.
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const clean = {};
+          Object.keys(fields).forEach(function (k) {
+            const v = Object.prototype.hasOwnProperty.call(parsed, k) ? parsed[k] : undefined;
+            if (typeof v !== "string" && typeof v !== "number") return;
+            const el = document.getElementById(fields[k]);
+            if (el && el.tagName === "SELECT" && !Array.from(el.options).some(function (o) { return o.value === String(v); })) return;
+            clean[k] = String(v);
+          });
+          if (Object.keys(clean).length) { writeState(clean); return true; }
+        }
       } catch (e) {}
       return false;
     }
@@ -1166,7 +1183,18 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       reader.onload = function () {
         try {
           const parsed = JSON.parse(reader.result);
-          if (parsed && typeof parsed === "object") { writeState(parsed); render(); }
+          // Only text/number values for this page's own inputs are taken; a select keeps its value unless the
+          // file names one of its options. Anything else (null, objects, a file from another page) used to
+          // blank or overwrite the inputs ("data":null cleared the data, {"a":1} became "[object Object]").
+          const known = Object.keys(fields).filter(function (k) {
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
+            if (typeof parsed[k] !== "string" && typeof parsed[k] !== "number") return false;
+            const el = document.getElementById(fields[k]);
+            return !(el && el.tagName === "SELECT" && !Array.from(el.options).some(function (o) { return o.value === String(parsed[k]); }));
+          });
+          if (!known.length) { Toast.show("This JSON is not a forest-plot export (no data, scale, null value, title or effect text found); nothing was changed.", "warn"); return; }
+          const clean = {}; known.forEach(function (k) { clean[k] = String(parsed[k]); });
+          writeState(clean); render();
         } catch (e) { Toast.show("Could not parse JSON: " + e.message, "warn"); }
       };
       reader.readAsText(file);
@@ -1198,6 +1226,13 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         if (!studies.length) { Toast.show("No shared studies yet. Paste or save from another tool first.", "warn"); return; }
         const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
+        // The loaded rows replace the example: take the effect measure they were saved with (when
+        // they all name one), otherwise clear the example's "OR", and drop the example's title.
+        const tags = Array.from(new Set(studies.map(s => String(s.measure || "").toUpperCase()).filter(Boolean)));
+        const known = tags.length === 1 && KNOWN_MEASURES[tags[0]] ? tags[0] : "";
+        setAutoMeasure(known);
+        const ti = document.getElementById("f-title");
+        if ((ti.value || "").trim() === EXAMPLE_TITLE) ti.value = "Studies from the shared bus" + (known ? " (" + (RATIO_MEASURES[known] ? "log " : "") + known + ")" : "");
         render();
       } catch (e) { Toast.show("Could not load shared studies: " + e.message, "warn"); }
     }
@@ -1557,6 +1592,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       AlmWebR.attachLiveButton({
         btn: "#btn-verify-live",
         method: "PM", test: "adhoc",
+        // The studies on screen, as for "Verify in R": never the saved shared bus.
+        getStudies: function () { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; },
         getJsResult: function () {
           var s = (typeof window._almForestState === "function") ? window._almForestState() : null;
           return s && s.pool ? {

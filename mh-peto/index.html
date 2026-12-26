@@ -92,6 +92,7 @@
   <script src="../shared/diagnostic-plots.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/ma-comparisons-v1.js"></script>
@@ -1031,7 +1032,7 @@ StudyE, 4, 600, 10, 600</textarea>
 
       // Persist URL state
       if (window.alm && window.alm.urlState) {
-        window.alm.urlState.write({ src: document.getElementById('src').value, measure: measure });
+        window.alm.urlState.write({ src: document.getElementById('src').value, measure: measure }, { dropStaleOnOversize: true });
       }
     }
 
@@ -1272,7 +1273,7 @@ StudyE, 4, 600, 10, 600</textarea>
       var lines = [['omitted', 'label'].concat([].concat.apply([], ms.map(function (m) { return q.map(function (k) { return m + '_' + k; }); }))).concat(['flags']).join(',')];
       [{ omit: 'none', label: '', full: true }].concat(_lastLoo.rows).forEach(function (r) {
         var src = r.full ? _lastLoo.full : r;
-        lines.push([r.omit, '"' + String(r.label).replace(/"/g, '""') + '"'].concat([].concat.apply([], ms.map(function (m) { return q.map(function (k) { return cell(src[m][k]); }); })))
+        lines.push([r.omit, '"' + (function (s) { return /^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s))) ? "'" + s : s; })(String(r.label)).replace(/"/g, '""') + '"'].concat([].concat.apply([], ms.map(function (m) { return q.map(function (k) { return cell(src[m][k]); }); })))
           .concat(['"' + (r.full ? '' : looFlags(r.flags).join('; ')) + '"']).join(','));
       });
       return lines.join('\n') + '\n';
@@ -1401,7 +1402,7 @@ StudyE, 4, 600, 10, 600</textarea>
       if (snap.measure !== undefined) document.getElementById('measure').value = snap.measure;
       // Clear all and Undo can both restore empty input, which run() cannot pool or persist.
       if (!document.getElementById('src').value.trim() && window.alm && window.alm.urlState) {
-        window.alm.urlState.write(snapshot());
+        window.alm.urlState.write(snapshot(), { dropStaleOnOversize: true });
       }
       run();
       if (typeof noteUserRun === 'function') noteUserRun();

@@ -48,3 +48,15 @@ test('L19: download serializes current results and is disabled after edits or in
  el('btn-example').events.click();assert.equal(el('btn-export').disabled,false);
  el('measure').events.change();assert.equal(el('btn-export').disabled,true);
 });
+test('bt2: a thousands separator ("1,000") is refused, not read as a smaller count plus a label',()=>{
+ const {ctx,el}=page();
+ for(const text of ['1, 1,000, 2, 1,000, A\n5,90,14,95,B','1, 1,005, 7, 1,005\n5,90,14,95']) {
+  el('data').value=text;ctx.run();
+  assert.equal(ctx._rstate,null,'analysed: '+el('tbody').innerHTML);
+  assert.match(el('tbody').innerHTML,/Not computed: correct line 1/);
+ }
+ el('data').value='0, 100, 5, 100\n05, 90, 14, 95';ctx.run();
+ assert.match(el('tbody').innerHTML,/correct line 2/);
+ el('data').value='0, 100, 5, 100\n1, 90, 14, 95';ctx.run();
+ assert.ok(ctx._rstate,'plain zero counts still analysed');
+});

@@ -149,7 +149,7 @@
   function fixed(x, d) { return x == null || x !== x ? "not available" : x.toFixed(d == null ? 3 : d); }
   function fmtP(p) { if (p == null || p !== p) return "not available"; return p < 0.0001 ? "< 0.0001" : p.toFixed(4); }
 
-  function csvCell(v) { var s = v == null ? "" : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function csvCell(v) { var s = v == null ? "" : String(v); if (typeof v === "string" && (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s))))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   function toCSV(rows) { return rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n") + "\r\n"; }
   function numOut(x) { return x == null || x !== x ? "" : (x === Infinity ? "Inf" : x === -Infinity ? "-Inf" : String(x)); }
 
@@ -180,7 +180,23 @@
     return h + "</tbody></table></div>";
   }
 
-  var api = { esc: esc, splitLine: splitLine, parseNumber: parseNumber, parseTable: parseTable, fmt: fmt, fixed: fixed, fmtP: fmtP,
+  // Sets of 2x2 studies (x of n treated, y of m control) that say nothing about an odds ratio: no event in any arm
+  // of any study, or an event in every participant, or each study one or the other (a study with a zero column total
+  // carries nothing whatever the other studies hold). Returns the reason, or "" when there is something to estimate.
+  function noInformation(studies) {
+    var ev = 0, non = 0, informative = 0;
+    (studies || []).forEach(function (s) {
+      var e = s.x + s.y, f = (s.n - s.x) + (s.m - s.y);
+      ev += e; non += f; if (e > 0 && f > 0) informative += 1;
+    });
+    if (!studies || !studies.length) return "";
+    if (ev === 0) return "no study has an event in either arm, so the data carry no information on the odds ratio";
+    if (non === 0) return "every participant in every study had the event, so the data carry no information on the odds ratio";
+    if (informative === 0) return "every study has either no event or an event in every participant, so the data carry no information on the odds ratio";
+    return "";
+  }
+
+  var api = { noInformation: noInformation, esc: esc, splitLine: splitLine, parseNumber: parseNumber, parseTable: parseTable, fmt: fmt, fixed: fixed, fmtP: fmtP,
     toCSV: toCSV, numOut: numOut, download: download, rNum: rNum, rVec: rVec, rStr: rStr, rStrVec: rStrVec, table: table };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmPageKit = api;

@@ -150,6 +150,38 @@
     return x < 0 ? erfc / 2 : 1 - erfc / 2;
   }
 
+  // What each variance type is, for the vtype menu (the value sent to escalc is the code alone).
+  var VTYPE_TEXT = { LS: "LS: large-sample (escalc default)", LS2: "LS2: large-sample, alternative form",
+    UB: "UB: unbiased estimate of the variance", H0: "H0: variance if the true change is zero (for a test, not for an interval)" };
+  // Plain-language cautions for results whose 95% limits are easy to misread. They change no number.
+  // Coverage figures are from simulations of bivariate-normal pre/post scores (4,000 samples a scenario; see
+  // hub/shared/tests/unit/rbug-es-paired-coverage-reference.json and rbug-es-paired-prepost.test.mjs, pins PR 1619).
+  function cautionsFor(measure, vtype, v, lb, ub) {
+    var out = [];
+    if (vtype === "H0")
+      out.push("vtype H0 is the sampling variance if the true change were zero. It does not grow with the size of the change, so the limits " +
+        "shown are a 95% confidence interval only when the true change is zero (in simulations they covered a true standardised change of 1.5 " +
+        "about 63 to 68% of the time). For an interval use LS or UB.");
+    if (measure === "SMCR" && vtype !== "H0")
+      out.push("This variance assumes the same SD at both time points. If the time-2 SD differs clearly from the time-1 SD, the interval is too " +
+        "narrow (about 77 to 85% coverage in simulations with a time-2 SD twice the time-1 SD); SMCRH allows unequal SDs.");
+    if (measure === "SMCRP") {
+      var ratio = v.sd1i > 0 && v.sd2i > 0 ? Math.max(v.sd1i / v.sd2i, v.sd2i / v.sd1i) : Infinity;
+      if (ratio >= 1.5)
+        out.push("The two SDs differ by a factor of " + (Number.isFinite(ratio) ? ratio.toPrecision(3) : "more than 1.5") + ". This variance assumes equal SDs, " +
+          "and the interval is then too narrow (about 87 to 92% coverage in simulations at a factor of 1.5 to 2); SMCRPH allows unequal SDs.");
+    }
+    if (measure === "CLESCN" || measure === "AUCCN") {
+      out.push("What this estimates: the probability that a time-1 score is higher than a time-2 score when the two scores are drawn " +
+        "independently from the two time points (normal model). The pre-post correlation enters the variance only. It is not the probability " +
+        "that a person's own change is positive.");
+      if (lb < 0 || ub > 1)
+        out.push("The Wald 95% " + (ub > 1 ? "upper limit is above 1" : "lower limit is below 0") + ", outside the possible range of a probability: " +
+          "the normal approximation is poor this close to the boundary.");
+    }
+    return out;
+  }
+
   function compute(measure, values, opts) {
     var M = MEASURES[measure];
     if (!M) refuse("Unknown measure.");
@@ -237,6 +269,7 @@
     var sei = Math.sqrt(vi), lb = yi - Z95 * sei, ub = yi + Z95 * sei;
     var res = { measure: measure, vtype: vtype, correct: !!(M.correct && correct), inputs: v, yi: yi, vi: vi, sei: sei, lb: lb, ub: ub };
     if (CHANGED_IN_5[measure]) res.note = v5note(measure);
+    res.cautions = cautionsFor(measure, vtype, v, lb, ub);
     if (M.bt) res.bt = { scale: M.bt === "ROMC" ? "ratio of means" : M.bt, yi: Math.exp(yi), lb: Math.exp(lb), ub: Math.exp(ub) };
     return res;
   }
@@ -269,7 +302,7 @@
   }
 
   var api = { compute: compute, rScript: rScript, MEASURES: MEASURES, fieldsOf: fieldsOf, result: null,
-    METAFOR_VERSION: METAFOR_VERSION, CHANGED_IN_5: CHANGED_IN_5,
+    METAFOR_VERSION: METAFOR_VERSION, CHANGED_IN_5: CHANGED_IN_5, VTYPE_TEXT: VTYPE_TEXT,
     _cmi: cmi, _hyp2f1Half: hyp2f1Half, _gammaRatioHalf: gammaRatioHalf };
 
   function init() {
@@ -302,7 +335,7 @@
         label.appendChild(span); label.appendChild(input); el("pp-inputs").appendChild(label);
       });
       var vt = el("pp-vtype"); vt.textContent = "";
-      M.vtypes.forEach(function (t) { var o = document.createElement("option"); o.value = t; o.textContent = t; vt.appendChild(o); });
+      M.vtypes.forEach(function (t) { var o = document.createElement("option"); o.value = t; o.textContent = VTYPE_TEXT[t] || t; vt.appendChild(o); });
       vt.disabled = M.vtypes.length < 2;
       el("pp-correct").disabled = !M.correct;
     }
@@ -327,6 +360,11 @@
         t.appendChild(body); el("pp-output").appendChild(t);
         el("pp-message").textContent = 'metafor::escalc("' + r.measure + '", vtype = "' + r.vtype + '", correct = ' + (r.correct ? "TRUE" : "FALSE") +
           ") (metafor " + METAFOR_VERSION + " formulas). " + (r.note ? r.note + " " : "") + "Included in Download R script / Verify in R above.";
+        if (r.cautions.length) {
+          var cz = document.createElement("ul"); cz.id = "pp-cautions"; cz.className = "note";
+          r.cautions.forEach(function (c) { var li = document.createElement("li"); li.textContent = c; cz.appendChild(li); });
+          el("pp-output").appendChild(cz);
+        }
       } catch (e) {
         if (!(e instanceof RangeError)) throw e;
         clear("Refused: " + e.message); el("pp-message").className = "note err";

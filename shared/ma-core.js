@@ -498,10 +498,32 @@
   // method ∈ {DL, PM, REML, ML, HE, HS, SJ, EB, FE}; all validated vs
   //   metafor::rma to ≤1e-7 (EB ≡ PM, per metafor). FE forces τ²=0.
   // Returns { k, tau2, mu, se, ciLo, ciHi, Q, I2, method, knha }.
+  // The confidence level as a fraction: 0.95 when none is given, otherwise a number strictly between
+  // 0 and 1. It used to be read as `level || 0.95`: 0 and NaN silently became 95%, 95 (a percentage)
+  // gave NaN limits and -0.5 gave limits in reversed order (lower above upper), all without a message.
+  function _level(level) {
+    if (level === undefined || level === null) return 0.95;
+    if (!(typeof level === "number" && level > 0 && level < 1)) {
+      var levelError = new RangeError("The confidence level must be a number above 0 and below 1 (0.95 for 95%)");
+      levelError.code = "ERR_MA_LEVEL";
+      throw levelError;
+    }
+    return level;
+  }
+
   function pool(yi, vi, opts) {
     opts = opts || {};
     var method = opts.method || "PM";
-    var k = yi.length, df = k - 1, level = opts.level || 0.95, alpha = 1 - level;
+    var k = yi.length, df = k - 1, level = _level(opts.level), alpha = 1 - level;
+    // A negative sampling variance is impossible; it used to be pooled as a negative weight
+    // (yi = 0.3, 0.5, 0.1 with vi = 0.04, -0.04, 0.02 gave mu = 0, Q = -3.5 and a confidence interval).
+    for (var nv = 0; nv < k; nv++) {
+      if (vi[nv] < 0) {
+        var negError = new RangeError("Sampling variances must not be negative (study " + (nv + 1) + ")");
+        negError.code = "ERR_MA_NEGATIVE_VARIANCE";
+        throw negError;
+      }
+    }
     // Q and I2 use fixed-effect weights even for a random-effects fit or a
     // tau2 override. Check their squared reductions before any estimator runs.
     var sw0 = 0, sw0sq = 0;
@@ -557,7 +579,7 @@
     // df defaults to k-1 (simple pool); pass fit.df = k-p for meta-regression residual df.
     var df = (typeof fit.df === "number") ? fit.df : (fit.k - 1);
     if (!(df >= 1)) return null;
-    var alpha = 1 - (level || 0.95);
+    var alpha = 1 - _level(level);
     var sePred = Math.sqrt((fit.tau2 || 0) + fit.se * fit.se);
     var t = _qt(1 - alpha / 2, df);
     return { lo: fit.mu - t * sePred, hi: fit.mu + t * sePred, t: t, sePred: sePred };
@@ -618,8 +640,13 @@
   // exact t-CDF by bisection (matches R qt to ~1e-10).
   function _qt(p, df) {
     if (global.AlmStats && typeof global.AlmStats.qt === "function") return global.AlmStats.qt(p, df);
+    if (!(p >= 0 && p <= 1) || !(df > 0)) return NaN;
     if (p <= 0) return -Infinity; if (p >= 1) return Infinity;
     if (Math.abs(p - 0.5) < 1e-15) return 0;
+    // Infinite df is the normal quantile; above 4e5 df the beta-function t-CDF below loses digits
+    // (it returned about 1e-60 for infinite df), so use the Cornish-Fisher expansion about the normal quantile.
+    if (df === Infinity) return _qnorm(p);
+    if (df > 4e5) { var zq = _qnorm(p), z2 = zq * zq; return zq + zq * (z2 + 1) / (4 * df) + zq * ((5 * z2 + 16) * z2 + 3) / (96 * df * df); }
     // t is symmetric about 0: mirror the lower tail so the bracket expands
     // correctly (the old fixed [-4,0] bracket clamped any quantile below -4).
     if (p < 0.5) return -_qt(1 - p, df);

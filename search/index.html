@@ -185,6 +185,7 @@
     var $ = function (id) { return document.getElementById(id); };
     var records = [];
     var controller = null;
+    var searchedQuery = "";   // the query that produced the records now listed
 
     // ---- helpers ----
     function clean(s, cap) { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); cap = cap || 6000; return s.length > cap ? s.slice(0, cap) : s; }
@@ -194,7 +195,9 @@
     function normDoi(d) { return clean(d, 200).toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//i, ""); }
 
     var STOP = new Set("a an the of and or to in for on with without via using study trial randomized randomised controlled".split(" "));
-    function normTitle(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(function (w) { return w && !STOP.has(w); }).join(" ").trim(); }
+    // Letters and digits of every script are kept: with a-z only, two unrelated Japanese or Russian titles that share
+    // "COVID-19" both became "covid 19" and one record was dropped. Accents on Latin letters are folded (é = e).
+    function normTitle(t) { return String(t || "").replace(/[\u2122\u2120\u00ae\u00a9]/g, " ").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]+/gu, " ").split(/\s+/).filter(function (w) { return w && !STOP.has(w); }).join(" ").trim(); }
     function trigrams(s) { var g = new Set(); s = " " + s + " "; for (var i = 0; i < s.length - 2; i++) g.add(s.slice(i, i + 3)); return g; }
     function jaccard(a, b) { if (!a.size || !b.size) return 0; var inter = 0; a.forEach(function (x) { if (b.has(x)) inter++; }); return inter / (a.size + b.size - inter); }
 
@@ -469,22 +472,25 @@
       if (!chosen.length) { toast("Select at least one source."); return; }
       $("btn-search").disabled = true; $("btn-cancel").disabled = false;
       $("msg").textContent = "Searching " + chosen.length + " source(s)…";
-      records = []; renderResults();
+      records = []; renderResults(); searchedQuery = q();
       controller = new AbortController();
-      var signal = controller.signal;
+      var signal = controller.signal, mine = controller; // Clear drops it: a late answer is then ignored
       chosen.forEach(function (s) { setStatus(s.id, "run", "…"); setCount(s.id, null); });
 
       Promise.all(chosen.map(function (s) {
         return s.fetch(signal).then(function (recs) {
+          if (controller !== mine) return 0;
           setStatus(s.id, "ok", "✓"); setCount(s.id, recs.length);
           records = records.concat(recs); mergeAndRender();
           return recs.length;
         }).catch(function (e) {
+          if (controller !== mine) return 0;
           if (e.name === "AbortError") { setStatus(s.id, "", "cancelled"); return 0; }
           setStatus(s.id, "err", "error"); setCount(s.id, 0);
           toast(s.id + " failed: " + e.message); return 0;
         });
       })).then(function () {
+        if (controller !== mine) return;
         $("btn-search").disabled = false; $("btn-cancel").disabled = true; controller = null;
         var uniq = records.filter(function (r) { return !r.dup; }).length;
         $("msg").innerHTML = "<strong>" + records.length + "</strong> records fetched · <strong>" + uniq + "</strong> unique after dedup. Review, then <strong>Send to Screen</strong>.";
@@ -545,7 +551,7 @@
 
     function srEnvelope() {
       return {
-        _schema: SR_RECORDS_KEY, _savedAt: new Date().toISOString(), query: q(),
+        _schema: SR_RECORDS_KEY, _savedAt: new Date().toISOString(), query: searchedQuery || q(),
         records: uniqueRecords().map(function (r) {
           return { id: r.id, title: r.title, abstract: r.abstract, abstractSource: r.abstractSource || "",
             authors: r.authors, journal: r.journal, year: r.year, doi: r.doi, pmid: r.pmid, source: r.source,
@@ -621,7 +627,7 @@
       var btn = $("btn-snowball"); btn.disabled = true;
       var before = records.length;
       toast("Snowballing " + ids.length + " seed(s): references + citing papers from OpenAlex…");
-      controller = new AbortController(); var signal = controller.signal;
+      controller = new AbortController(); var signal = controller.signal, mine = controller;
       function getJSON(url) { return fetch(url, { signal: signal }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
       getJSON(oaIdsUrl(ids, ids.length) + "&select=id,referenced_works").then(function (j) {
         var refSet = {};
@@ -633,13 +639,14 @@
         ids.slice(0, 6).forEach(function (id) { jobs.push(getJSON(oaCitingUrl(id, 50)).then(function (j2) { return (j2.results || []).map(mapOpenAlex); }).catch(function () { return []; })); });
         return Promise.all(jobs);
       }).then(function (arrs) {
+        if (controller !== mine) { btn.disabled = false; return; }
         var add = []; arrs.forEach(function (a) { add = add.concat(a); });
         records = records.concat(add); mergeAndRender();
         btn.disabled = false; controller = null;
         var uniq = records.filter(function (r) { return !r.dup; }).length;
         $("msg").innerHTML = "Snowball added <strong>" + (records.length - before) + "</strong> records · <strong>" + uniq + "</strong> unique after dedup.";
         toast("Snowball complete: +" + (records.length - before) + " records, " + uniq + " unique.");
-      }).catch(function (e) { btn.disabled = false; controller = null; toast("Snowball error: " + e.message); });
+      }).catch(function (e) { btn.disabled = false; if (controller !== mine) return; controller = null; toast("Snowball error: " + e.message); });
     }
 
     // ---- optional AI query expansion ----
@@ -677,7 +684,7 @@
       $("btn-ris").addEventListener("click", exportRIS);
       $("btn-csv").addEventListener("click", exportCSV);
       $("btn-json").addEventListener("click", exportJSON);
-      $("btn-clear").addEventListener("click", function () { records = []; renderResults(); renderStats(); $("msg").textContent = "Cleared."; SOURCES.forEach(function (s) { setStatus(s.id, "", ""); setCount(s.id, null); }); });
+      $("btn-clear").addEventListener("click", function () { if (controller) { cancelSearch(); controller = null; } searchedQuery = ""; records = []; renderResults(); renderStats(); $("msg").textContent = "Cleared."; SOURCES.forEach(function (s) { setStatus(s.id, "", ""); setCount(s.id, null); }); });
       $("btn-load-design").addEventListener("click", loadFromDesign);
       $("btn-expand").addEventListener("click", doExpand);
       $("btn-snowball").addEventListener("click", doSnowball);

@@ -22,7 +22,7 @@
 - IPD Meta-Analysis -- one-stage and two-stage
 - DTA Meta-Analysis -- bivariate GLMM, HSROC
 - Publication Bias -- Egger, Begg, Copas, PET-PEESE, trim-and-fill, RoBMA
-- Mendelian Randomization -- IVW, MR-Egger, weighted median, MR-PRESSO
+- Mendelian Randomization -- IVW, MR-Egger, weighted median, and a simplified outlier-removed IVW (MR-PRESSO-style, not MR-PRESSO)
 
 **Survival & Clinical Modeling**
 - Competing Risks -- CIF, Aalen-Johansen, Fine-Gray, Gray's test

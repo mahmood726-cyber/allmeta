@@ -1,0 +1,16 @@
+li2007 UM.FS (default = rma.glmm as in r-fits.csv; tight = same call, bobyqa with rhoend 1e-10)
+without  0  default -0.579942 (0.146520) tau2 0.174480 logLik -88.9588922 | tight -0.579766 (0.146501) tau2 0.174409 logLik -88.9610268
+without  4  default -0.590647 (0.148610) tau2 0.179739 logLik -86.7806735 | tight -0.588160 (0.148398) tau2 0.178958 logLik -86.8063170
+without 21  default -0.622206 (0.164641) tau2 0.211138 logLik -81.7321592 | tight -0.621075 (0.164544) tau2 0.210751 logLik -81.7419254
+hine1989 CM.EL (base R integration)
+without 0  theta 0.578374 se 0.279842 tau2 0.00e+00
+without 1  theta 0.565456 se 0.287307 tau2 0.00e+00
+without 2  theta 0.673849 se 0.304861 tau2 0.00e+00
+without 3  theta 0.605840 se 0.309316 tau2 0.00e+00
+without 4  theta 0.646524 se 0.316791 tau2 0.00e+00
+without 5  theta 0.525517 se 0.305743 tau2 0.00e+00
+without 6  theta 0.443837 se 0.319910 tau2 0.00e+00
+li2007 UM.FS, the same 7-point adaptive likelihood written out in base R (study effects maximised out), per answer
+without  0  at the rma.glmm answer -102.73486494 | own maximum -102.73486437 at -0.579767 tau2 0.174409
+without  4  at the rma.glmm answer -100.64982972 | own maximum -100.64972060 at -0.588160 tau2 0.178959
+without 21  at the rma.glmm answer -94.94161861 | own maximum -94.94159881 at -0.621074 tau2 0.210752
