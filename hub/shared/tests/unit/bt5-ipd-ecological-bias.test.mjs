@@ -55,3 +55,14 @@ test('patients with a blank covariate, outcome or arm are left out, not read as 
   assert.ok(Number.isFinite(run(kept).withinStudyEffect.estimate));
   for (const blank of ['', ' ', null]) assert.deepEqual(run(holes(blank)), run(kept));
 });
+
+test('with few trials the test allows for the uncertain across-trial SE', () => {
+  const d = rows.filter(r => r.study < 'T3').map(r => ({ ...r, y: Number((r.y + (r.study === 'T1' && r.arm01 ? 1.5 : 0)).toFixed(4)) }));
+  const e = call(`BeyondR40.ecologicalBiasDecomp(__d, 'y', 'arm', 'age', 'study')`, d);
+  // R: Satterthwaite df = (k - 2) * (se / se_across)^4; 2 * pt(-|difference / se|, df). The normal curve gives p 0.9082.
+  near(e.ecologicalBias.df, 1.1808492, 'df');
+  near(e.ecologicalBias.pValue, 0.9246520, 'p');
+  // R: confint(lm(difference ~ mean age, weights = n)); t with 1 degree of freedom
+  near(e.acrossStudyEffect.ci.lower, -4.5237091, 'across lower');
+  near(e.acrossStudyEffect.ci.upper, 4.6028881, 'across upper');
+});

@@ -84583,11 +84583,16 @@ function displayValidationResults(results) {
     _ecologicalBiasTest: function(difference, seWithin, seAcross, nTrials) {
         const se = Math.sqrt(seWithin * seWithin + seAcross * seAcross);
         const testable = nTrials >= 3 && [difference, se].every(Number.isFinite) && seAcross > 0;
-        const p = testable ? 2 * AlmTail.pnormUpper(Math.abs(difference) / se) : null;
+        // The across-trial SE has only k - 2 degrees of freedom, so the reference is t (Satterthwaite), not the normal
+        // curve: with 3 trials and no bias the normal curve said "differs" about one time in five.
+        const df = testable ? (nTrials - 2) * Math.pow(se / seAcross, 4) : null;
+        const p = testable ? 2 * AlmTail.ptUpper(Math.abs(difference) / se, df) : null;
+        const crit = testable ? Stats.tQuantile(1 - (1 - ((APP.config || {}).confLevel || 0.95)) / 2, df) : null;
         return {
             estimate: difference,
             se: testable ? se : null,
-            ci: testable ? { lower: difference - getConfZ() * se, upper: difference + getConfZ() * se } : null,
+            df: df,
+            ci: testable ? { lower: difference - crit * se, upper: difference + crit * se } : null,
             pValue: p,
             interpretation: p === null
                 ? "Not tested: the across-trial slope needs at least 3 trials with different covariate means."
@@ -84610,6 +84615,8 @@ function displayValidationResults(results) {
         if (fit.error) return { error: fit.error };
         const within = fit.withinTrialInteraction, across = fit.acrossTrialAssociation;
         const acrossSE = fit.nStudies >= 3 && across.se > 0 ? across.se : null;
+        // as confint(lm()) in R: t with k - 2 degrees of freedom
+        const acrossCrit = acrossSE === null ? null : Stats.tQuantile(1 - (1 - ((APP.config || {}).confLevel || 0.95)) / 2, fit.nStudies - 2);
         return {
             nStudies: fit.nStudies,
             nPatients: fit.nPatients,
@@ -84624,7 +84631,7 @@ function displayValidationResults(results) {
             acrossStudyEffect: {
                 estimate: across.estimate,
                 se: acrossSE,
-                ci: acrossSE === null ? null : { lower: across.estimate - getConfZ() * acrossSE, upper: across.estimate + getConfZ() * acrossSE },
+                ci: acrossSE === null ? null : { lower: across.estimate - acrossCrit * acrossSE, upper: across.estimate + acrossCrit * acrossSE },
                 interpretation: "Ecological association between the trial mean of the covariate and the treatment effect"
             },
             ecologicalBias: fit.ecologicalBias,
