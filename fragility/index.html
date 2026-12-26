@@ -211,6 +211,7 @@
         + "<tr><th>95% prediction interval (t, k−1 df)</th><td>" + (r.pooled && r.pooled.piLo != null && isFinite(r.pooled.piLo)
             ? "<code>" + fmt(tx(r.pooled.piLo)) + "</code>–<code>" + fmt(tx(r.pooled.piHi)) + "</code>"
             : "— (needs at least 2 studies with an estimable effect)") + "</td></tr>"
+        + (FragilityPagePolicy.rdRangeNote(measure, r.pooled) ? "<tr id='rd-range-note'><th>Note</th><td>" + esc(FragilityPagePolicy.rdRangeNote(measure, r.pooled)) + "</td></tr>" : "")
         + "<tr><th>Fragility index</th>" + fiCell + "</tr>"
         + "<tr><th>Fragility quotient (FI ÷ N)</th><td>" + (Number.isFinite(r.FQ) ? fmt(r.FQ, 5) : "n/a") + "</td></tr>"
         + "<tr><th>Direction</th><td>" + r.dir + (r.toward ? " (pooled effect moved " + r.toward + ")" : "") + "</td></tr>"
