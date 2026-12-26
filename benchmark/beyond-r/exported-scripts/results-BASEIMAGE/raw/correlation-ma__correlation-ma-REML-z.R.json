@@ -1,0 +1,13 @@
+{
+ "app": "correlation-ma",
+ "file": "correlation-ma-REML-z.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "7899b4a599ed7f9398050b62005a5df2515701f6e1327c7dba56de476160346e",
+ "seconds": 2,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "\r\nRandom-Effects Model (k = 8; tau^2 estimator: REML)\r\n\r\ntau^2 (estimated amount of total heterogeneity): 0.0055 (SE = 0.0134)\r\ntau (square root of estimated tau^2 value):      0.0739\r\nI^2 (total heterogeneity / total variability):   21.23%\r\nH^2 (total variability / sampling variability):  1.27\r\n\r\nTest for Heterogeneity:\r\nQ(df = 7) = 9.2047, p-val = 0.2383\r\n\r\nModel Results:\r\n\r\nestimate      se    zval    pval   ci.lb   ci.ub      \r\n  0.3943  0.0570  6.9224  <.0001  0.2827  0.5060  *** \r\n\r\n---\r\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\r\n\r\n      r    r_lo    r_hi r_pi_lo r_pi_hi  tau2_z      I2       Q \r\n 0.3751  0.2754  0.4668  0.1720  0.5475  0.0055 21.2324  9.2047 \r\nALMJSON:{\"k\":8,\"mu_z\":0.3943116139577823,\"se_z\":0.056961729935995929,\"tau2_z\":0.0054547346224356995,\"I2\":21.23244886249277,\"Q\":9.2047498470726428,\"ciLo\":0.28266867478613322,\"ciHi\":0.50595455312943138,\"piLo\":0.17376209084838712,\"piHi\":0.61486113706717749}\r\n",
+ "stderr": "Warning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}
