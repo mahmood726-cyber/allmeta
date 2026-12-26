@@ -1,0 +1,166 @@
+{
+ "app": "surrogate-validation",
+ "file": "surrogate-validation-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "78fb113fb7a08708e8a28783d302eab1c4a86d36f1bbf7391e117748b098edd2",
+ "seconds": 1.3,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "trials analysed (k)",
+   "page": 6,
+   "r": 6,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "slope",
+   "page": 0.012571058,
+   "r": 0.012571058,
+   "diff": 8.33e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "intercept",
+   "page": -0.1178065225,
+   "r": -0.1178065225,
+   "diff": 1.53e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Q (final effects)",
+   "page": 2.6814185455,
+   "r": 2.6814185455,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "df",
+   "page": 5,
+   "r": 5,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "I2 (final)",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "naive R2",
+   "page": 0.4437251001,
+   "r": 0.4437251001,
+   "diff": 3.33e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Pearson r",
+   "page": 0.6976034633,
+   "r": 0.6976034633,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "adjusted R2 refused (1=yes)",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "adjusted R2",
+   "page": null,
+   "r": null,
+   "diff": null,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "STE",
+   "page": 9.3712495818,
+   "r": 9.3712495818,
+   "diff": 7.46e-14,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "LOO R2 without Trial A",
+   "page": 0.6320933205,
+   "r": 0.6320933205,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "LOO R2 without Trial B",
+   "page": 0.6958848636,
+   "r": 0.6958848636,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "LOO R2 without Trial C",
+   "page": 0.4438610635,
+   "r": 0.4438610635,
+   "diff": 3.33e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "LOO R2 without Trial D",
+   "page": 0.4667082512,
+   "r": 0.4667082512,
+   "diff": 1.67e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "LOO R2 without Trial E",
+   "page": 0.3599665916,
+   "r": 0.3599665916,
+   "diff": 3.89e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "LOO R2 without Trial F",
+   "page": 0.0222334308,
+   "r": 0.0222334308,
+   "diff": 1.77e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "LOO R2 min",
+   "page": 0.0222334308,
+   "r": 0.0222334308,
+   "diff": 1.77e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "LOO R2 max",
+   "page": 0.6958848636,
+   "r": 0.6958848636,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "trials analysed (k)            page=   6.0000000000  R=   6.0000000000  |diff|= 0.00e+00  ok\r\nslope                          page=   0.0125710580  R=   0.0125710580  |diff|= 8.33e-17  ok\r\nintercept                      page=  -0.1178065225  R=  -0.1178065225  |diff|= 1.53e-16  ok\r\nQ (final effects)              page=   2.6814185455  R=   2.6814185455  |diff|= 0.00e+00  ok\r\ndf                             page=   5.0000000000  R=   5.0000000000  |diff|= 0.00e+00  ok\r\nI2 (final)                     page=   0.0000000000  R=   0.0000000000  |diff|= 0.00e+00  ok\r\nnaive R2                       page=   0.4437251001  R=   0.4437251001  |diff|= 3.33e-16  ok\r\nPearson r                      page=   0.6976034633  R=   0.6976034633  |diff|= 0.00e+00  ok\r\nadjusted R2 refused (1=yes)    page=   1.0000000000  R=   1.0000000000  |diff|= 0.00e+00  ok\r\nadjusted R2                    page=             NA  R=             NA  |diff|=       NA  ok\r\nSTE                            page=   9.3712495818  R=   9.3712495818  |diff|= 7.46e-14  ok\r\nLOO R2 without Trial A         page=   0.6320933205  R=   0.6320933205  |diff|= 0.00e+00  ok\r\nLOO R2 without Trial B         page=   0.6958848636  R=   0.6958848636  |diff|= 0.00e+00  ok\r\nLOO R2 without Trial C         page=   0.4438610635  R=   0.4438610635  |diff|= 3.33e-16  ok\r\nLOO R2 without Trial D         page=   0.4667082512  R=   0.4667082512  |diff|= 1.67e-16  ok\r\nLOO R2 without Trial E         page=   0.3599665916  R=   0.3599665916  |diff|= 3.89e-16  ok\r\nLOO R2 without Trial F         page=   0.0222334308  R=   0.0222334308  |diff|= 1.77e-16  ok\r\nLOO R2 min                     page=   0.0222334308  R=   0.0222334308  |diff|= 1.77e-16  ok\r\nLOO R2 max                     page=   0.6958848636  R=   0.6958848636  |diff|= 0.00e+00  ok\r\nR version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 \r\nMATCH 19/19\r\n",
+ "stderr": "Warning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}
