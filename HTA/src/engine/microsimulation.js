@@ -693,6 +693,46 @@ betaInverseCDF(p, alpha, beta) {
         return Math.abs(ratio - whole) < 1e-9 * Math.max(1, whole) ? whole : Math.ceil(ratio);
     }
 
+    /** Restart the random stream from options.seed */
+    reseed() {
+        if (typeof PCG32 !== 'undefined') this.rng = new PCG32(this.options.seed);
+        this._rngState = this.options.seed;
+    }
+
+    /** Patients in each state at t = 0..N */
+    startOccupancy(project) {
+        const settings = project.settings || {};
+        const points = this.getCycleCount(settings) + 1;
+        const counts = {};
+        for (const stateId of Object.keys(project.states || {})) counts[stateId] = new Array(points).fill(0);
+        return counts;
+    }
+
+    countOccupancy(counts, patient) {
+        const points = Object.values(counts)[0]?.length || 0;
+        const path = patient.history;
+        for (let t = 0; t < points; t++) {
+            const state = t < path.length ? path[t].state : patient.currentState;
+            if (counts[state]) counts[state][t]++;
+        }
+    }
+
+    /** Turn the counts into the trace (proportions) and the mean undiscounted years spent in each state */
+    finishOccupancy(results, counts, project, numPatients) {
+        const settings = project.settings || {};
+        const method = settings.half_cycle_correction || 'trapezoidal';
+        results.stateTimeDistribution = {};
+        for (const [stateId, perPoint] of Object.entries(counts)) {
+            const trace = perPoint.map(count => count / numPatients);
+            const last = trace.length - 1;
+            const cycles = trace.reduce((sum, share, t) => {
+                return sum + share * this.withinCycleWeight(method, t, last);
+            }, 0);
+            results.stateOccupancy[stateId] = trace;
+            results.stateTimeDistribution[stateId] = { mean: cycles * (settings.cycle_length || 1) };
+        }
+    }
+
     /**
      * Run full microsimulation
      * Supports two call signatures:
@@ -702,6 +742,13 @@ betaInverseCDF(p, alpha, beta) {
     async run(project, arg2 = {}, arg3 = null) {
         const startTime = performance.now();
         const numPatients = this.options.patients;
+        // The seed in force now starts the stream: the same seed gives the same run (and two strategies share
+        // their random numbers). Inside a PSA the stream runs on from one iteration to the next.
+        if (!this._insidePsa) this.reseed();
+        // Every patient's path is needed for the state occupancy; it is kept in the results only on request
+        const keepHistory = this.options.recordHistory;
+        const occupancyCounts = this.startOccupancy(project);
+        this.options.recordHistory = true;
 
         // Detect call signature and build combined parameter overrides
         let parameterOverrides = {};
@@ -752,6 +799,7 @@ betaInverseCDF(p, alpha, beta) {
 
         for (let i = 0; i < numPatients; i++) {
             const patient = this.simulatePatient(i, project, parameterValues);
+            this.countOccupancy(occupancyCounts, patient);
 
             // Store summary (not full patient data to save memory)
             if (this.options.recordSummary) {
@@ -761,7 +809,8 @@ betaInverseCDF(p, alpha, beta) {
                     totalTime: patient.totalTime,
                     costs: patient.cumulativeCosts,
                     qalys: patient.cumulativeQALYs,
-                    lys: patient.cumulativeLYs
+                    lys: patient.cumulativeLYs,
+                    ...(keepHistory ? { history: patient.history } : {})
                 });
             }
 
@@ -785,6 +834,9 @@ betaInverseCDF(p, alpha, beta) {
                 await new Promise(resolve => setTimeout(resolve, 0));
             }
         }
+
+        this.options.recordHistory = keepHistory;
+        this.finishOccupancy(results, occupancyCounts, project, numPatients);
 
         // Calculate summary statistics
         results.summary.mean_costs = totalCosts / numPatients;
@@ -843,6 +895,16 @@ betaInverseCDF(p, alpha, beta) {
      * Run microsimulation with PSA (outer loop PSA, inner loop patients)
      */
     async runWithPSA(project, intOverrides = {}, compOverrides = {}, psaOptions = {}) {
+        this.reseed();
+        this._insidePsa = true;
+        try {
+            return await this._runWithPSA(project, intOverrides, compOverrides, psaOptions);
+        } finally {
+            this._insidePsa = false;
+        }
+    }
+
+    async _runWithPSA(project, intOverrides, compOverrides, psaOptions) {
         const iterations = psaOptions.iterations || 1000;
         const patientsPerIteration = psaOptions.patientsPerIteration || 1000;
         const settings = project.settings || {};

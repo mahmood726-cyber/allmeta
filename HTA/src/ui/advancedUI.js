@@ -266,9 +266,20 @@ class AdvancedFeaturesUI {
             return;
         }
 
-        const numPatients = parseInt(document.getElementById('microsim-patients')?.value || '10000');
-        const recordHistory = document.getElementById('microsim-record-history')?.checked || false;
-        const seed = parseInt(document.getElementById('microsim-seed')?.value || '12345');
+        const patientsText = document.getElementById('microsim-patients')?.value ?? '10000';
+        const seedText = document.getElementById('microsim-seed')?.value ?? '12345';
+        const numPatients = patientsText.trim() === '' ? NaN : Number(patientsText);
+        const seed = seedText.trim() === '' ? NaN : Number(seedText);
+        const historyBox = document.getElementById('microsim-record-history');
+        const recordHistory = historyBox?.type === 'checkbox' ? historyBox.checked : historyBox?.value === 'true';
+        if (!Number.isInteger(numPatients) || numPatients < 2 || numPatients > 1000000) {
+            this.app.showToast('Number of patients must be a whole number from 2 to 1,000,000', 'error');
+            return;
+        }
+        if (!Number.isSafeInteger(seed) || seed < 0) {
+            this.app.showToast('The random seed must be a whole number, 0 or more', 'error');
+            return;
+        }
 
         this.app.showLoading('Running microsimulation...');
         const progressBar = document.getElementById('microsim-progress-bar');
@@ -277,32 +288,45 @@ class AdvancedFeaturesUI {
 
         try {
             this.microsimEngine.options = {
+                ...this.microsimEngine.options,
                 patients: numPatients,
                 seed: seed,
-                recordHistory: recordHistory
+                recordHistory: recordHistory,
+                recordSummary: true,
+                progressInterval: Math.max(1, Math.min(1000, Math.floor(numPatients / 20)))
             };
 
-            this.microsimEngine.onProgress = (current, total) => {
-                const pct = Math.round((current / total) * 100);
-                if (progressBar) progressBar.style.width = `${pct}%`;
-                if (progressText) progressText.textContent = `${pct}%`;
-            };
+            // One arm per strategy, comparator last; a model without strategies is run once as it stands
+            const strategies = Object.entries(this.app.project.strategies || {})
+                .map(([id, strat]) => ({
+                    id,
+                    label: strat.label || id,
+                    isComparator: !!strat.is_comparator,
+                    overrides: strat.parameter_overrides || {}
+                }))
+                .sort((a, b) => Number(a.isComparator) - Number(b.isComparator));
+            if (!strategies.length) strategies.push({ id: 'base', label: 'Base case', isComparator: false, overrides: {} });
 
-            // Get strategy overrides
-            const strategies = this.app.project.strategies || {};
-            let intOverrides = {}, compOverrides = {};
-
-            for (const [id, strat] of Object.entries(strategies)) {
-                if (strat.is_comparator) {
-                    compOverrides = strat.parameter_overrides || {};
-                } else {
-                    intOverrides = strat.parameter_overrides || {};
-                }
+            const arms = [];
+            for (const strategy of strategies) {
+                this.microsimEngine.onProgress = (current, total) => {
+                    const pct = Math.round(((arms.length + current / total) / strategies.length) * 100);
+                    if (progressBar) progressBar.style.width = `${pct}%`;
+                    if (progressText) progressText.textContent = `${pct}%`;
+                };
+                arms.push({ ...strategy, results: await this.microsimEngine.run(this.app.project, strategy.overrides) });
             }
 
-            const results = await this.microsimEngine.run(this.app.project, intOverrides, compOverrides);
-
-            this.displayMicrosimResults(results);
+            const shown = arms[0];
+            const comparator = arms.find(arm => arm.isComparator && arm !== shown);
+            this.displayMicrosimResults({
+                ...shown.results,
+                arms,
+                ...(shown.results.stateOccupancy && comparator?.results.stateOccupancy ? {
+                    intervention: { label: shown.label, trace: shown.results.stateOccupancy },
+                    comparator: { label: comparator.label, trace: comparator.results.stateOccupancy }
+                } : {})
+            });
             this.app.hideLoading();
             document.getElementById('microsim-progress').style.display = 'none';
             this.app.showToast(`Microsimulation complete (${numPatients} patients)`, 'success');
@@ -321,19 +345,18 @@ class AdvancedFeaturesUI {
         container.style.display = 'block';
 
         // Summary statistics
-        const s = results.summary;
-        document.getElementById('microsim-mean-cost').textContent = `£${s.meanCost.toFixed(2)}`;
+        const s = this.microsimSummary(results.summary);
+        const money = value => this.formatMicrosimMoney(value);
+        document.getElementById('microsim-mean-cost').textContent = money(s.meanCost);
         document.getElementById('microsim-mean-qaly').textContent = s.meanQALY.toFixed(4);
         document.getElementById('microsim-mean-ly').textContent = s.meanLY.toFixed(2);
 
-        if (s.costCI) {
-            document.getElementById('microsim-cost-ci').textContent =
-                `[£${s.costCI[0].toFixed(0)} - £${s.costCI[1].toFixed(0)}]`;
-        }
-        if (s.qalyCI) {
-            document.getElementById('microsim-qaly-ci').textContent =
-                `[${s.qalyCI[0].toFixed(4)} - ${s.qalyCI[1].toFixed(4)}]`;
-        }
+        const costCI = document.getElementById('microsim-cost-ci');
+        if (costCI) costCI.textContent = s.costCI ? `[${money(s.costCI[0])} to ${money(s.costCI[1])}]` : '-';
+        const qalyCI = document.getElementById('microsim-qaly-ci');
+        if (qalyCI) qalyCI.textContent = s.qalyCI ? `[${s.qalyCI[0].toFixed(4)} to ${s.qalyCI[1].toFixed(4)}]` : '-';
+
+        this.renderMicrosimArms(results.arms || []);
 
         // State time distribution
         if (results.stateTimeDistribution) {
@@ -346,6 +369,71 @@ class AdvancedFeaturesUI {
         }
     }
 
+    /** The engine names its summary fields mean_costs, ci_costs_lower...; the cards use one short shape */
+    microsimSummary(summary) {
+        const pair = (low, high) => (Number.isFinite(low) && Number.isFinite(high) ? [low, high] : null);
+        return {
+            meanCost: summary.meanCost ?? summary.mean_costs,
+            meanQALY: summary.meanQALY ?? summary.mean_qalys,
+            meanLY: summary.meanLY ?? summary.mean_lys,
+            costCI: summary.costCI ?? pair(summary.ci_costs_lower, summary.ci_costs_upper),
+            qalyCI: summary.qalyCI ?? pair(summary.ci_qalys_lower, summary.ci_qalys_upper)
+        };
+    }
+
+    formatMicrosimMoney(value) {
+        const currency = typeof this.app.currencyCode === 'function' ? this.app.currencyCode() : '£';
+        const number = value.toFixed(2);
+        return `${currency} ${number}`;
+    }
+
+    /** One row per strategy, incremental results against the comparator, and (on request) the first patient paths */
+    renderMicrosimArms(arms) {
+        const target = document.getElementById('microsim-arms');
+        if (!target) return;
+        if (!arms.length) {
+            target.innerHTML = '';
+            return;
+        }
+        const esc = value => this.escapeHTML(value);
+        const money = value => this.formatMicrosimMoney(value);
+        const comparator = arms.length > 1 ? arms.find(arm => arm.isComparator) : null;
+        const ref = comparator && this.microsimSummary(comparator.results.summary);
+        const rows = arms.map(arm => {
+            const s = this.microsimSummary(arm.results.summary);
+            const incremental = ref && arm !== comparator
+                ? [money(s.meanCost - ref.meanCost), (s.meanQALY - ref.meanQALY).toFixed(4)]
+                : ['-', '-'];
+            const cells = [
+                money(s.meanCost), s.costCI ? `${money(s.costCI[0])} to ${money(s.costCI[1])}` : '-',
+                s.meanQALY.toFixed(4), s.qalyCI ? `${s.qalyCI[0].toFixed(4)} to ${s.qalyCI[1].toFixed(4)}` : '-',
+                s.meanLY.toFixed(2), ...incremental
+            ];
+            return `<tr><td style="padding: 8px;">${esc(arm.label)}${arm === comparator ? ' (comparator)' : ''}</td>${
+                cells.map(cell => `<td style="padding: 8px; text-align: right;">${esc(cell)}</td>`).join('')}</tr>`;
+        }).join('');
+        const heads = ['Strategy', 'Mean cost', '95% CI', 'Mean QALYs', '95% CI', 'Life years', 'Incremental cost', 'Incremental QALYs'];
+        const stateLabel = id => this.app.project?.states?.[id]?.label || id;
+        const paths = (arms[0].results.patients || []).filter(p => p.history).slice(0, 10).map(patient => {
+            const stays = [];
+            for (const step of patient.history) {
+                if (stays.at(-1)?.state !== step.state) stays.push({ state: step.state, from: step.cycle });
+            }
+            if (stays.at(-1)?.state !== patient.finalState) stays.push({ state: patient.finalState, from: patient.history.length });
+            return `<li>${stays.map(stay => `${esc(stateLabel(stay.state))} from cycle ${stay.from}`).join(', ')}</li>`;
+        });
+        const warnings = [...new Set(arms.flatMap(arm => arm.results.warnings || []))];
+        target.innerHTML = `
+            <p style="margin: 16px 0 8px;">The cards above and the state chart show <strong>${esc(arms[0].label)}</strong>${
+                comparator ? `; the trace chart compares it with ${esc(comparator.label)} (dashed)` : ''}. The intervals reflect the number of simulated patients only, not parameter uncertainty.</p>
+            ${warnings.map(warning => `<p role="alert">${esc(warning)}</p>`).join('')}
+            <div style="overflow-x: auto;"><table class="data-table" style="width: 100%;">
+                <thead><tr>${heads.map((head, i) => `<th style="padding: 8px; text-align: ${i ? 'right' : 'left'};">${head}</th>`).join('')}</tr></thead>
+                <tbody>${rows}</tbody>
+            </table></div>
+            ${paths.length ? `<details id="microsim-paths" style="margin-top: 12px;"><summary>First ${paths.length} patient histories (${esc(arms[0].label)})</summary><ol>${paths.join('')}</ol></details>` : ''}`;
+    }
+
     renderStateTimeChart(distribution) {
         const ctx = document.getElementById('microsim-state-chart');
         if (!ctx) return;
@@ -354,7 +442,7 @@ class AdvancedFeaturesUI {
             this.app.charts.microsimState.destroy();
         }
 
-        const labels = Object.keys(distribution);
+        const labels = Object.keys(distribution).map(id => this.app.project?.states?.[id]?.label || id);
         const data = Object.values(distribution).map(d => d.mean);
 
         this.app.charts.microsimState = new Chart(ctx, {
@@ -394,15 +482,16 @@ class AdvancedFeaturesUI {
         const stateNames = Object.keys(intTrace);
         stateNames.forEach((state, i) => {
             const color = colors[i % colors.length];
+            const stateLabel = this.app.project?.states?.[state]?.label || state;
             datasets.push({
-                label: `Int: ${state}`,
+                label: `${results.intervention.label || 'Int'}: ${stateLabel}`,
                 data: intTrace[state].map((v, j) => ({ x: j, y: v })),
                 borderColor: color,
                 fill: false,
                 tension: 0.1
             });
             datasets.push({
-                label: `Comp: ${state}`,
+                label: `${results.comparator.label || 'Comp'}: ${stateLabel}`,
                 data: compTrace[state].map((v, j) => ({ x: j, y: v })),
                 borderColor: color,
                 borderDash: [5, 5],
