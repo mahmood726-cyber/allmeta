@@ -52,7 +52,7 @@
   function scriptPairwise(studies, method, test) {
     const yi = studies.map(s => s.est).join(", ");
     const sei = studies.map(s => s.se).join(", ");
-    const labs = studies.map(s => '"' + String(s.label).replace(/"/g, '\\"') + '"').join(", ");
+    const labs = studies.map(s => JSON.stringify(String(s.label))).join(", ");
     return [
       "library(metafor)",
       "yi  <- c(" + yi + ")",
