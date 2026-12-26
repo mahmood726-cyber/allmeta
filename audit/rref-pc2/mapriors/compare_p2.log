@@ -1,0 +1,222 @@
+[31] bin_k3_p0.5_s1.5 ... 24.7s
+[32] bin_k5_p0.05_s0 ... 5.9s
+[33] bin_k5_p0.05_s0.3 ... 12.6s
+[34] bin_k5_p0.05_s1.5 ... 42.3s
+[35] bin_k5_p0.2_s0 ... 13.4s
+[36] bin_k5_p0.2_s0.3 ... 24.3s
+[37] bin_k5_p0.2_s1.5 ... 22.7s
+[38] bin_k5_p0.5_s0 ... 11.2s
+[39] bin_k5_p0.5_s0.3 ... 16.2s
+[40] bin_k5_p0.5_s1.5 ... 23.6s
+[41] bin_k10_p0.05_s0 ... 15.2s
+[42] bin_k10_p0.05_s0.3 ... 35.2s
+[43] bin_k10_p0.05_s1.5 ... 81.6s
+[44] bin_k10_p0.2_s0 ... 21.1s
+[45] bin_k10_p0.2_s0.3 ... 39.1s
+[46] bin_k10_p0.2_s1.5 ... 41.0s
+[47] bin_k10_p0.5_s0 ... 13.6s
+[48] bin_k10_p0.5_s0.3 ... 28.0s
+[49] bin_k10_p0.5_s1.5 ... 35.9s
+[50] cont_k1_m0_s0 ... 0.1s
+[51] cont_k1_m0_s0.2 ... 0.1s
+[52] cont_k1_m0_s1 ... 0.1s
+[53] cont_k1_m5_s0 ... 0.1s
+[54] cont_k1_m5_s0.2 ... 0.0s
+[55] cont_k1_m5_s1 ... 0.0s
+[56] cont_k2_m0_s0 ... 0.1s
+[57] cont_k2_m0_s0.2 ... 0.1s
+[58] cont_k2_m0_s1 ... 0.1s
+[59] cont_k2_m5_s0 ... 0.1s
+[60] cont_k2_m5_s0.2 ... 0.1s
+{
+ "configurations": 30,
+ "compared": 30,
+ "notCompared": [],
+ "oracleFlagged": [],
+ "B1": {
+  "n": 270,
+  "ok": 270,
+  "maxAbsZ": 2.7657731857105055
+ },
+ "A2": {
+  "n": 930,
+  "ok": 759,
+  "maxAbsZ": 0
+ },
+ "byCheck": {
+  "B1 predictive.mean": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 0.00293169572915596
+  },
+  "B1 predictive.sd": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 0.0095540331165338
+  },
+  "B1 predictive.q2_5": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 0.013706160547931834
+  },
+  "B1 predictive.q50": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 0.003417590041308697
+  },
+  "B1 predictive.q97_5": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 0.016277432233707693
+  },
+  "B1 tau.mean": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 0.0024401701287345267
+  },
+  "B1 tau.median": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 0.0021665338426504754
+  },
+  "B1 beta.mean": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 0.00312059766132445
+  },
+  "B1 beta.sd": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 0.005608053142170388
+  },
+  "A2 map.summary.mean": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 1.244763256445824e-15
+  },
+  "A2 map.summary.sd": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 2.4591439995447217e-14
+  },
+  "A2 map.quantile.q2_5": {
+   "n": 30,
+   "ok": 2,
+   "maxRel": 0.000028986471597372207
+  },
+  "A2 map.quantile.q50": {
+   "n": 30,
+   "ok": 6,
+   "maxRel": 0.00002884644747127435
+  },
+  "A2 map.quantile.q97_5": {
+   "n": 30,
+   "ok": 5,
+   "maxRel": 0.000030165032911644296
+  },
+  "A2 map.ess.moment": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 6.479585069563316e-13
+  },
+  "A2 map.ess.morita": {
+   "n": 30,
+   "ok": 29,
+   "maxRel": 0.0002679464131891317
+  },
+  "A2 map.ess.elir": {
+   "n": 30,
+   "ok": 20,
+   "maxRel": 0.13258941619505618
+  },
+  "A2 robust.w#": {
+   "n": 130,
+   "ok": 130,
+   "maxRel": 3.941291737419306e-15
+  },
+  "A2 robust.p1_#": {
+   "n": 130,
+   "ok": 130,
+   "maxRel": 0
+  },
+  "A2 robust.p2_#": {
+   "n": 130,
+   "ok": 130,
+   "maxRel": 0
+  },
+  "A2 robust.summary.mean": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 1.2212453270876722e-15
+  },
+  "A2 robust.summary.sd": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 9.658940314238862e-15
+  },
+  "A2 robust.quantile.q2_5": {
+   "n": 30,
+   "ok": 4,
+   "maxRel": 0.00002675791058317535
+  },
+  "A2 robust.quantile.q50": {
+   "n": 30,
+   "ok": 5,
+   "maxRel": 0.000026943592387029813
+  },
+  "A2 robust.quantile.q97_5": {
+   "n": 30,
+   "ok": 7,
+   "maxRel": 0.000026898834941335714
+  },
+  "A2 robust.ess.moment": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 2.771344376548522e-14
+  },
+  "A2 robust.ess.morita": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 0.00001098386578038126
+  },
+  "A2 robust.ess.elir": {
+   "n": 30,
+   "ok": 21,
+   "maxRel": 0.10656136692523797
+  },
+  "A2 postmix.mean": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 1.0241807402167069e-14
+  },
+  "A2 postmix.sd": {
+   "n": 30,
+   "ok": 30,
+   "maxRel": 3.1030733538273125e-14
+  }
+ },
+ "failingChecks": 171
+}
+
+worst B1 (|z|):
+  cont_k1_m5_s0 predictive.q2_5: page 3.41046 R 3.37806 z=2.77 
+  bin_k5_p0.5_s1.5 tau.mean: page 1.38584 R 1.38247 z=2.56 
+  bin_k10_p0.05_s0 predictive.q97_5: page 0.0775121 R 0.0769173 z=2.49 
+  cont_k1_m0_s0.2 predictive.sd: page 0.718900 R 0.728454 z=-2.32 
+  bin_k5_p0.2_s0 tau.mean: page 0.147931 R 0.146796 z=2.12 
+  cont_k1_m0_s0.2 predictive.q97_5: page 1.55549 R 1.58123 z=-2.06 
+  cont_k1_m5_s0 beta.sd: page 0.517580 R 0.523188 z=-2.00 
+  bin_k10_p0.5_s0.3 beta.mean: page 7.94197e-17 R -0.000722536 z=1.88 
+  cont_k1_m0_s0.2 predictive.q50: page 1.16906e-16 R -0.00341759 z=1.87 
+  bin_k10_p0.05_s0 tau.median: page 0.112258 R 0.113127 z=-1.75 
+worst A2 (relative):
+  bin_k5_p0.2_s1.5 map.ess.elir: page 3.969758877939008 R 4.57656264755895 rel 1.33e-1 tol 0.000001
+  bin_k3_p0.5_s1.5 map.ess.elir: page 2.476639532732624 R 2.80679105015001 rel 1.18e-1 tol 0.000001
+  bin_k5_p0.05_s1.5 map.ess.elir: page 11.875681507649416 R 13.3511944136303 rel 1.11e-1 tol 0.000001
+  bin_k5_p0.2_s1.5 robust.ess.elir: page 2.8217142435914244 R 3.15826307385043 rel 1.07e-1 tol 0.000001
+  bin_k5_p0.05_s1.5 robust.ess.elir: page 8.571804183394697 R 9.46131706961496 rel 9.40e-2 tol 0.000001
+  bin_k10_p0.05_s1.5 map.ess.elir: page 13.403723670549113 R 14.5364781883003 rel 7.79e-2 tol 0.000001
+  bin_k10_p0.5_s1.5 map.ess.elir: page 2.521099620788011 R 2.65146745392806 rel 4.92e-2 tol 0.000001
+  bin_k3_p0.5_s1.5 robust.ess.elir: page 1.8360230848233414 R 1.92567559554557 rel 4.66e-2 tol 0.000001
+  bin_k10_p0.05_s1.5 robust.ess.elir: page 9.72650574167851 R 10.0628615466593 rel 3.34e-2 tol 0.000001
+  bin_k5_p0.5_s1.5 robust.ess.elir: page 1.8226268501743286 R 1.86585929577253 rel 2.32e-2 tol 0.000001

@@ -1,0 +1,176 @@
+{
+ "A_dosresmeta_vs_page_agent_restricted_loglinear": {
+  "rows": 52,
+  "compared": 48,
+  "match": 44,
+  "mismatch": 4,
+  "mismatchWithPageWarning": 4,
+  "noCurveOrError": 4,
+  "maxRelDiffOfMatches": 5.748549105346519e-14
+ },
+ "B_mbnma_vs_page_network_loglinear_same_curve": {
+  "rows": 51,
+  "within": 51,
+  "maxAbsDiff": 0.004123732779437006,
+  "maxAbsZ": 2.3535767934807756,
+  "maxAbsInSd": 0.04507313273281714,
+  "byDataset": {
+   "alog_pcfb": {
+    "n": 1,
+    "within": 1,
+    "maxAbs": 0.0002941445245766561
+   },
+   "gout": {
+    "n": 5,
+    "within": 5,
+    "maxAbs": 0.004123732779437006
+   },
+   "osteopain": {
+    "n": 8,
+    "within": 8,
+    "maxAbs": 0.0006570116905626477
+   },
+   "psoriasis100": {
+    "n": 8,
+    "within": 8,
+    "maxAbs": 0.0021479428177786364
+   },
+   "psoriasis75": {
+    "n": 9,
+    "within": 9,
+    "maxAbs": 0.0021843275338204737
+   },
+   "psoriasis90": {
+    "n": 8,
+    "within": 8,
+    "maxAbs": 0.0013670001754675365
+   },
+   "ssri": {
+    "n": 5,
+    "within": 5,
+    "maxAbs": 0.0004517710641807754
+   },
+   "triptans": {
+    "n": 7,
+    "within": 7,
+    "maxAbs": 0.0027473408208432137
+   }
+  }
+ },
+ "C_emax_page_vs_mbnma_effect_at_observed_doses": {
+  "all": {
+   "points": 127,
+   "medianAbsInSd": 0.37853593366390736,
+   "p90AbsInSd": 1.6479195884282056,
+   "maxAbsInSd": 3.7370068608419764,
+   "within1Sd": 97
+  },
+  "mbnmaConverged": {
+   "points": 26,
+   "medianAbsInSd": 0.37845274153469577,
+   "p90AbsInSd": 1.3672498413194232,
+   "maxAbsInSd": 3.7370068608419764,
+   "within1Sd": 22
+  },
+  "mbnmaNotConverged": {
+   "points": 101,
+   "medianAbsInSd": 0.40363114188876514,
+   "p90AbsInSd": 1.6479195884282056,
+   "maxAbsInSd": 3.342909404463467,
+   "within1Sd": 75
+  },
+  "byDataset": {
+   "alog_pcfb": {
+    "points": 5,
+    "maxAbsInSd": 0.1109950069554888,
+    "mbnmaMaxRhat": 1.00095396554804,
+    "mbnmaMinNeff": 3000
+   },
+   "gout": {
+    "points": 18,
+    "maxAbsInSd": 3.342909404463467,
+    "mbnmaMaxRhat": 1.08884200705611,
+    "mbnmaMinNeff": 47
+   },
+   "osteopain": {
+    "points": 25,
+    "maxAbsInSd": 3.305148619411305,
+    "mbnmaMaxRhat": 1.01302103903002,
+    "mbnmaMinNeff": 320
+   },
+   "psoriasis100": {
+    "points": 13,
+    "maxAbsInSd": 1.7139972708397437,
+    "mbnmaMaxRhat": 1.22754278322836,
+    "mbnmaMinNeff": 20
+   },
+   "psoriasis75": {
+    "points": 18,
+    "maxAbsInSd": 0.5973053711652221,
+    "mbnmaMaxRhat": 3.19183090485793,
+    "mbnmaMinNeff": 4
+   },
+   "psoriasis90": {
+    "points": 16,
+    "maxAbsInSd": 1.6479195884282056,
+    "mbnmaMaxRhat": 1.27504599131673,
+    "mbnmaMinNeff": 11
+   },
+   "ssri": {
+    "points": 21,
+    "maxAbsInSd": 3.7370068608419764,
+    "mbnmaMaxRhat": 1.0033500812907,
+    "mbnmaMinNeff": 700
+   },
+   "triptans": {
+    "points": 22,
+    "maxAbsInSd": 1.450958492507251,
+    "mbnmaMaxRhat": 2.68403565343202,
+    "mbnmaMinNeff": 4
+   }
+  }
+ },
+ "D_native_dloglin_vs_page_loglinear_different_curve": {
+  "all": {
+   "points": 137,
+   "medianAbsInSd": 0.31827721248242236,
+   "p90AbsInSd": 3.253073654618618,
+   "maxAbsInSd": 9.269177522802334,
+   "within1Sd": 85
+  },
+  "mbnmaConverged": {
+   "points": 137,
+   "medianAbsInSd": 0.31827721248242236,
+   "p90AbsInSd": 3.253073654618618,
+   "maxAbsInSd": 9.269177522802334,
+   "within1Sd": 85
+  }
+ },
+ "mbnmaSettings": {
+  "versions": {
+   "R": "R version 4.6.0 (2026-04-24 ucrt)",
+   "MBNMAdose": "0.5.1",
+   "rjags": "5.6",
+   "JAGS": "5.0.3"
+  }
+ },
+ "dosresmetaVersions": {
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "dosresmeta": "2.2.0",
+  "jsonlite": "2.0.0"
+ }
+}
+
+A mismatches:
+  gout/Febu: page -2.2732183226132725 dosresmeta -1.29393494321756 -> MISMATCH, page warned: No curve for Placebo: too few different doses for this model. | Reference Placebo not fitted; showing absolute effects.
+  gout/Allo: page 45.916735335722166 dosresmeta -0.059273664613314 -> MISMATCH, page warned: No curve for Placebo: too few different doses for this model. | Reference Placebo not fitted; showing absolute effects.
+  gout/Arha: page -2.3324359223408564 dosresmeta -0.298536185280112 -> MISMATCH, page warned: No curve for Placebo: too few different doses for this model. | Reference Placebo not fitted; showing absolute effects.
+  osteopain/Valdecoxib: page -0.17973215185023336 dosresmeta -0.182647200517774 -> MISMATCH, page warned: No curve for Placebo: too few different doses for this model. | Reference Placebo not fitted; showing absolute effects.
+
+A no curve / error:
+  psoriasis100/Guselkumab: page returned no curve
+  psoriasis75/Guselkumab: page returned no curve
+  psoriasis90/Guselkumab: page returned no curve
+  psoriasis90/Infliximab: page returned no curve
+
+B outside 4 MCSE:

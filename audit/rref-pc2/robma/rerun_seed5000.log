@@ -1,0 +1,6 @@
+Warning message:
+package 'RoBMA' was built under R version 4.6.2 
+[1/3] val24_bcg-logrr_mu2_tau0.3 ... 51s
+[2/3] val29_imprecise_mu0.5_tau0.5 ... 35s
+[3/3] val38_k20_mu0.5_tau0.5 ... 41s
+done
