@@ -328,7 +328,7 @@ test('multiplicative-nma B01/names: order, direction, labels, reference and unit
   const refB = fit(M, ['B', 'A', 'C', 'D']);
   near(refB.effects.A.estimate, -base.effects.B.estimate, 1e-10, 'reference B: A is minus B'); near(refB.effects.C.estimate, base.effects.C.estimate - base.effects.B.estimate, 1e-10, 'reference B: C');
   // the page names each line it cannot read
-  const p = loadPage('multiplicative-nma/index.html', { shared: ['shared/ma-core.js', 'shared/multiplicative-nma.js'], pick: s => s.includes('function syncReferenceOptions') });
+  const p = loadPage('multiplicative-nma/index.html', { shared: ['shared/ma-core.js', 'shared/multiplicative-nma.js', 'multiplicative-nma/multiarm.js'], pick: s => s.includes('function syncReferenceOptions') });
   p.el('data').value = M.map(r => r.join(', ')).join('\n') + '\nA, D, oops, 0.2\nA, D, 0.1, 0\nA, D, Infinity, 0.2';
   p.fire('btn-run');
   assert.match(p.el('leftout').textContent, /Left out .*line 8, line 9, line 10; 7 rows fitted/);
