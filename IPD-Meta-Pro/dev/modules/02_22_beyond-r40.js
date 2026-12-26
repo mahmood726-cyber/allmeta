@@ -5842,109 +5842,56 @@ const BeyondR40 = {
     // Reference: Diao et al. (2019) Statistics in Medicine
 
     cureFractionMA: function(studies) {
-
-        // studies: [{study, cure_fraction, cure_se, hr_uncured, hr_se}]
-
+        // studies: [{study, cure_fraction, cure_se (null when the estimate is 0), hr_uncured, hr_se}]
         if (!studies || studies.length < 2) return { error: "Need at least 2 studies" };
-
-
-
-        // Pool cure fractions
-
-        const cfStudies = studies.filter(s => s.cure_fraction !== undefined && s.cure_se !== undefined);
-
+        const cfStudies = studies.filter(s => Number.isFinite(s.cure_fraction));
         if (cfStudies.length < 2) return { error: "Need at least 2 studies with analyzable cure-fraction estimates" };
-
-
-
-        // Transform to logit scale for pooling
-
-        const logitCF = cfStudies.map(s => {
-
-            const p = Math.min(0.99, Math.max(0.01, s.cure_fraction));
-
-            const logit = Math.log(p / (1 - p));
-
-            const se = s.cure_se / (p * (1 - p)); // Delta method
-
-            return { yi: logit, vi: se * se, study: s.study };
-
-        });
-
-
-
-        const pooledLogit = this._runRE(logitCF);
-
-        const pooledCF = 1 / (1 + Math.exp(-pooledLogit.estimate));
-
-
+        const usable = s => s.cure_fraction > 0 && s.cure_fraction < 1 && Number.isFinite(s.cure_se) && s.cure_se > 0;
+        const atZero = cfStudies.filter(s => !usable(s));
+        const pct = x => (x * 100).toFixed(1) + "%";
+        // Logit scale. A trial whose estimate is 0 has no finite logit, and leaving it out would bias the result upwards.
+        const pooledLogit = atZero.length ? null : this._runRE(cfStudies.map(s => {
+            const p = s.cure_fraction, se = s.cure_se / (p * (1 - p)); // Delta method
+            return { yi: Math.log(p / (1 - p)), vi: se * se, study: s.study };
+        }));
+        const expit = x => 1 / (1 + Math.exp(-x));
+        const pooledCF = pooledLogit ? expit(pooledLogit.estimate) : null;
 
         // Pool HR among uncured
-
-        const hrStudies = studies.filter(s => s.hr_uncured !== undefined && s.hr_se !== undefined)
-
+        const hrStudies = studies.filter(s => Number.isFinite(s.hr_uncured) && Number.isFinite(s.hr_se))
             .map(s => ({ yi: Math.log(s.hr_uncured), vi: s.hr_se * s.hr_se, study: s.study }));
-
-
-
         const pooledHR = hrStudies.length >= 2 ? this._runRE(hrStudies) : null;
-
-
-
         return {
-
-            cureFraction: {
-
+            model: "Exponential survival in the uncured, the same cure fraction in both arms. If the hazard falls over time for another reason, this model reports it as cure.",
+            perTrial: cfStudies.map(s => ({ study: s.study, cureFraction: s.cure_fraction, ci: s.cure_ci || null, pValueNoCure: s.cure_p === undefined ? null : s.cure_p })),
+            cureFraction: pooledLogit ? {
                 pooled: pooledCF,
-
                 logitEstimate: pooledLogit.estimate,
-
                 se: pooledLogit.se,
-
                 ci: {
-
-                    lower: 1 / (1 + Math.exp(-(pooledLogit.estimate - getConfZ() *pooledLogit.se))),
-
-                    upper: 1 / (1 + Math.exp(-(pooledLogit.estimate + getConfZ() *pooledLogit.se)))
-
+                    lower: expit(pooledLogit.estimate - getConfZ() * pooledLogit.se),
+                    upper: expit(pooledLogit.estimate + getConfZ() * pooledLogit.se)
                 },
-
                 tau2: pooledLogit.tau2,
-
                 I2: pooledLogit.I2,
-
                 nStudies: cfStudies.length
-
-            },
-
-            hrUncured: pooledHR ? {
-
-                pooled: Math.exp(pooledHR.estimate),
-
-                logHR: pooledHR.estimate,
-
-                se: pooledHR.se,
-
-                ci: {
-
-                    lower: Math.exp(pooledHR.estimate - getConfZ() *pooledHR.se),
-
-                    upper: Math.exp(pooledHR.estimate + getConfZ() *pooledHR.se)
-
-                }
-
             } : null,
-
-            interpretation: `Estimated ${(pooledCF * 100).toFixed(1)}% of patients are cured (long-term survivors)`,
-
+            hrUncured: pooledHR ? {
+                pooled: Math.exp(pooledHR.estimate),
+                logHR: pooledHR.estimate,
+                se: pooledHR.se,
+                ci: {
+                    lower: Math.exp(pooledHR.estimate - getConfZ() * pooledHR.se),
+                    upper: Math.exp(pooledHR.estimate + getConfZ() * pooledHR.se)
+                }
+            } : null,
+            interpretation: pooledLogit
+                ? "Estimated " + pct(pooledCF) + " of patients are cured (long-term survivors), under the model above"
+                : "Not pooled: in " + atZero.length + " of " + cfStudies.length + " trials the best estimate of the cure fraction is 0, so there is no sign of a cured group there.",
             analyzableStudies: {
-
                 cureFraction: cfStudies.length,
-
                 hrUncured: hrStudies.length
-
             },
-
             reference: "Diao G, Zeng D, Ke C (2019). Meta-analysis of cure rate survival data. Statistics in Medicine, 38(26), 5215-5234."
 
         };
@@ -9468,11 +9415,6 @@ function runBeyondR40(method) {
                     const survivalBundle = buildSurvivalFeatureBundle();
                     if (!survivalBundle || survivalBundle.error) {
                         result = { error: (survivalBundle && survivalBundle.error) || 'Need survival IPD for cure-fraction meta-analysis.' };
-                        return;
-                    }
-                    const cureStudies = survivalBundle.studies.filter((s) => Number.isFinite(Number(s.cure_fraction)) && Number.isFinite(Number(s.cure_se)) && Number(s.cure_se) > 0);
-                    if (cureStudies.length < 2) {
-                        result = { error: 'Need at least 2 studies with analyzable cure-fraction estimates.' };
                         return;
                     }
                     result = BeyondR40.cureFractionMA(survivalBundle.studies);
