@@ -1,0 +1,694 @@
+[
+ {
+  "instrument": "RoB 2",
+  "check": "signalling questions (published: 22)",
+  "expected": 22,
+  "found": 22,
+  "pass": true
+ },
+ {
+  "instrument": "RoB 2",
+  "check": "question ids equal the published ids",
+  "expected": "1.1 1.2 1.3 2.1 2.2 2.3 2.4 2.5 2.6 2.7 3.1 3.2 3.3 3.4 4.1 4.2 4.3 4.4 4.5 5.1 5.2 5.3",
+  "found": "1.1 1.2 1.3 2.1 2.2 2.3 2.4 2.5 2.6 2.7 3.1 3.2 3.3 3.4 4.1 4.2 4.3 4.4 4.5 5.1 5.2 5.3",
+  "pass": true
+ },
+ {
+  "instrument": "RoB 2",
+  "check": "response options Y PY PN N NI",
+  "expected": "each question: Y PY PN N NI",
+  "found": [
+   {
+    "id": "1.1",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "1.2",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "1.3",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.1",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.2",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.3",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.4",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.5",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.6",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.7",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "3.1",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "3.2",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "3.3",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "3.4",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "4.1",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "4.2",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "4.3",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "4.4",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "4.5",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "5.1",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "5.2",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "5.3",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   }
+  ],
+  "pass": true
+ },
+ {
+  "instrument": "RoB 2",
+  "check": "rule: D1 best (random, concealed, no baseline problem) -> Low",
+  "expected": "low",
+  "found": "low",
+  "pass": true
+ },
+ {
+  "instrument": "RoB 2",
+  "check": "rule: D1 worst (concealment No, baseline imbalance Yes) -> High",
+  "expected": "high",
+  "found": "high",
+  "pass": true
+ },
+ {
+  "instrument": "RoB 2",
+  "check": "rule: D2 best (blinded, no deviations, appropriate analysis) -> Low",
+  "expected": "low",
+  "found": "low",
+  "pass": true
+ },
+ {
+  "instrument": "RoB 2",
+  "check": "rule: D3 best (data for all participants) -> Low",
+  "expected": "low",
+  "found": "low",
+  "pass": true
+ },
+ {
+  "instrument": "RoB 2",
+  "check": "rule: D4 best (appropriate method, no difference between groups, assessors blind) -> Low",
+  "expected": "low",
+  "found": "low",
+  "pass": true
+ },
+ {
+  "instrument": "RoB 2",
+  "check": "rule: D4 inappropriate measurement method (4.1 Yes) -> High",
+  "expected": "high",
+  "found": "high",
+  "pass": true
+ },
+ {
+  "instrument": "RoB 2",
+  "check": "rule: D5 best (pre-specified, no selection) -> Low",
+  "expected": "low",
+  "found": "low",
+  "pass": true
+ },
+ {
+  "instrument": "RoB 2",
+  "check": "rule: D5 selected from multiple outcome measurements (5.2 Yes) -> High",
+  "expected": "high",
+  "found": "high",
+  "pass": true
+ },
+ {
+  "instrument": "RoB 2",
+  "check": "rule: every domain Low -> overall Low",
+  "expected": "low",
+  "found": "low",
+  "pass": true
+ },
+ {
+  "instrument": "RoB 2",
+  "check": "rule: one domain High -> overall High",
+  "expected": "high",
+  "found": "high",
+  "pass": true
+ },
+ {
+  "instrument": "QUADAS-2",
+  "check": "signalling questions (published: 11)",
+  "expected": 11,
+  "found": 11,
+  "pass": true
+ },
+ {
+  "instrument": "QUADAS-2",
+  "check": "question ids equal the published ids",
+  "expected": "1.1 1.2 1.3 2.1 2.2 3.1 3.2 4.1 4.2 4.3 4.4",
+  "found": "1.1 1.2 1.3 2.1 2.2 3.1 3.2 4.1 4.2 4.3 4.4",
+  "pass": true
+ },
+ {
+  "instrument": "QUADAS-2",
+  "check": "rule: all signalling questions Yes -> Low in every domain",
+  "expected": "low x4",
+  "found": "D1: low D2: low D3: low D4: low",
+  "pass": true
+ },
+ {
+  "instrument": "QUADAS-2",
+  "check": "rule: a No answer in D1 suggests High (guidance: risk of bias can be judged high)",
+  "expected": "high",
+  "found": "high",
+  "pass": true
+ },
+ {
+  "instrument": "QUADAS-2",
+  "check": "rule: a No answer in D2 suggests High (guidance: risk of bias can be judged high)",
+  "expected": "high",
+  "found": "high",
+  "pass": true
+ },
+ {
+  "instrument": "QUADAS-2",
+  "check": "rule: a No answer in D3 suggests High (guidance: risk of bias can be judged high)",
+  "expected": "high",
+  "found": "high",
+  "pass": true
+ },
+ {
+  "instrument": "QUADAS-2",
+  "check": "rule: a No answer in D4 suggests High (guidance: risk of bias can be judged high)",
+  "expected": "high",
+  "found": "high",
+  "pass": true
+ },
+ {
+  "instrument": "QUADAS-2",
+  "check": "applicability concerns offered for domains 1-3",
+  "expected": "D1 D2 D3: usable Low / High / Unclear selectors",
+  "found": [
+   {
+    "domain": "D1",
+    "usable": true,
+    "options": [
+     "low",
+     "high",
+     "unclear"
+    ]
+   },
+   {
+    "domain": "D2",
+    "usable": true,
+    "options": [
+     "low",
+     "high",
+     "unclear"
+    ]
+   },
+   {
+    "domain": "D3",
+    "usable": true,
+    "options": [
+     "low",
+     "high",
+     "unclear"
+    ]
+   }
+  ],
+  "pass": true
+ },
+ {
+  "instrument": "ROBINS-I",
+  "check": "seven domains",
+  "expected": 7,
+  "found": 7,
+  "pass": true
+ },
+ {
+  "instrument": "ROBINS-I",
+  "check": "domain names match the published domains",
+  "expected": "confound | selection | classification | deviation | missing | measurement | report",
+  "found": "confounding | selection of participants | classification of interventions | deviations from intended interventions | missing data | measurement of outcomes | selection of reported result",
+  "pass": true
+ },
+ {
+  "instrument": "ROBINS-I",
+  "check": "judgement names Low / Moderate / Serious / Critical",
+  "expected": "Low / Moderate / Serious / Critical",
+  "found": {
+   "legend": [
+    "Low",
+    "Moderate",
+    "Serious",
+    "Critical",
+    "No information"
+   ],
+   "probes": [
+    {
+     "answer": "Y",
+     "judgments": [
+      "Critical",
+      "Critical",
+      "Serious",
+      "Moderate",
+      "Moderate",
+      "Critical",
+      "Critical",
+      "Critical"
+     ]
+    },
+    {
+     "answer": "N",
+     "judgments": [
+      "Low",
+      "Moderate",
+      "Serious",
+      "Low",
+      "Serious",
+      "Moderate",
+      "Low",
+      "Serious"
+     ]
+    }
+   ]
+  },
+  "pass": true
+ },
+ {
+  "instrument": "ROBINS-I",
+  "check": "states that its rule is a simplification (the published tool has no algorithm in this form)",
+  "expected": "stated",
+  "found": "stated",
+  "pass": true
+ },
+ {
+  "instrument": "ROBINS-E",
+  "check": "seven domains",
+  "expected": 7,
+  "found": 7,
+  "pass": true
+ },
+ {
+  "instrument": "ROBINS-E",
+  "check": "domain names match the published domains",
+  "expected": "confound | exposure | selection | post-exposure | missing | outcome | report",
+  "found": "confounding | measurement of the exposure | selection into the study | post-exposure interventions | missing data | measurement of the outcome | selection of the reported result",
+  "pass": true
+ },
+ {
+  "instrument": "ROBINS-E",
+  "check": "judgement names Low / Some concerns / High / Very high",
+  "expected": "Low / Some concerns / High / Very high",
+  "found": {
+   "legend": [
+    "Low",
+    "Some concerns",
+    "High",
+    "Very high",
+    "No information"
+   ],
+   "probes": [
+    {
+     "answer": "Y",
+     "judgments": [
+      "High",
+      "High",
+      "Low",
+      "Some concerns",
+      "Some concerns",
+      "High",
+      "High",
+      "High"
+     ]
+    },
+    {
+     "answer": "N",
+     "judgments": [
+      "High",
+      "High",
+      "High",
+      "Low",
+      "Some concerns",
+      "High",
+      "Some concerns",
+      "High"
+     ]
+    }
+   ]
+  },
+  "pass": true
+ },
+ {
+  "instrument": "ROBINS-E",
+  "check": "states that its rule is a simplification (the published tool has no algorithm in this form)",
+  "expected": "stated",
+  "found": "stated",
+  "pass": true
+ },
+ {
+  "instrument": "GRADE-CERQual",
+  "check": "four components named",
+  "expected": 4,
+  "found": 4,
+  "pass": true
+ },
+ {
+  "instrument": "GRADE-CERQual",
+  "check": "component concern levels: no or very minor / minor / moderate / serious",
+  "expected": "No or very minor concerns | Minor concerns | Moderate concerns | Serious concerns",
+  "found": "No or very minor concerns | Minor concerns | Moderate concerns | Serious concerns",
+  "pass": true
+ },
+ {
+  "instrument": "GRADE-CERQual",
+  "check": "overall confidence levels High / Moderate / Low / Very low",
+  "expected": 4,
+  "found": 4,
+  "pass": true
+ },
+ {
+  "instrument": "GRADE-CERQual",
+  "check": "cites the 2018 papers",
+  "expected": "yes",
+  "found": "yes",
+  "pass": true
+ },
+ {
+  "instrument": "PRISMA 2020 checklist",
+  "check": "items 1-27 present (published: 27 items, 42 with sub-items)",
+  "expected": "1 2 3 4 5 6 7 8 9 10a 10b 11 12 13a 13b 13c 13d 13e 13f 14 15 16a 16b 17 18 19 20a 20b 20c 20d 21 22 23a 23b 23c 23d 24a 24b 24c 25 26 27",
+  "found": "1 2 3 4 5 6 7 8 9 10a 10b 11 12 13a 13b 13c 13d 13e 13f 14 15 16a 16b 17 18 19 20a 20b 20c 20d 21 22 23a 23b 23c 23d 24a 24b 24c 25 26 27",
+  "pass": true
+ },
+ {
+  "instrument": "PRISMA-NMA checklist",
+  "check": "item count (published: 32 = items 1-27 + S1-S5)",
+  "expected": 32,
+  "found": 32,
+  "pass": true
+ },
+ {
+  "instrument": "PRISMA-NMA checklist",
+  "check": "items S1-S5 present",
+  "expected": 5,
+  "found": 5,
+  "pass": true
+ },
+ {
+  "instrument": "Traffic light (robvis)",
+  "check": "symbol for low (robvis: +)",
+  "expected": "+",
+  "found": "+",
+  "pass": true
+ },
+ {
+  "instrument": "Traffic light (robvis)",
+  "check": "symbol for some (robvis: -)",
+  "expected": "-",
+  "found": "−",
+  "pass": true
+ },
+ {
+  "instrument": "Traffic light (robvis)",
+  "check": "symbol for high (robvis: x)",
+  "expected": "x",
+  "found": "×",
+  "pass": true
+ },
+ {
+  "instrument": "Traffic light (robvis)",
+  "check": "colours green / yellow / red",
+  "expected": "rgb(20, 165, 80) / rgb(248, 193, 0) / rgb(224, 59, 59)",
+  "found": "rgb(20, 165, 80) / rgb(248, 193, 0) / rgb(224, 59, 59)",
+  "pass": true
+ },
+ {
+  "instrument": "PRISMA flow (PRISMA2020)",
+  "check": "visible SVG label \"Identification\"",
+  "expected": "present",
+  "found": "present",
+  "pass": true
+ },
+ {
+  "instrument": "PRISMA flow (PRISMA2020)",
+  "check": "visible SVG label \"Records removed before screening\"",
+  "expected": "present",
+  "found": "present",
+  "pass": true
+ },
+ {
+  "instrument": "PRISMA flow (PRISMA2020)",
+  "check": "visible SVG label \"Records screened\"",
+  "expected": "present",
+  "found": "present",
+  "pass": true
+ },
+ {
+  "instrument": "PRISMA flow (PRISMA2020)",
+  "check": "visible SVG label \"Records excluded\"",
+  "expected": "present",
+  "found": "present",
+  "pass": true
+ },
+ {
+  "instrument": "PRISMA flow (PRISMA2020)",
+  "check": "visible SVG label \"Reports sought for retrieval\"",
+  "expected": "present",
+  "found": "present",
+  "pass": true
+ },
+ {
+  "instrument": "PRISMA flow (PRISMA2020)",
+  "check": "visible SVG label \"Reports not retrieved\"",
+  "expected": "present",
+  "found": "present",
+  "pass": true
+ },
+ {
+  "instrument": "PRISMA flow (PRISMA2020)",
+  "check": "visible SVG label \"Reports assessed for eligibility\"",
+  "expected": "present",
+  "found": "present",
+  "pass": true
+ },
+ {
+  "instrument": "PRISMA flow (PRISMA2020)",
+  "check": "visible SVG label \"Reports excluded\"",
+  "expected": "present",
+  "found": "present",
+  "pass": true
+ },
+ {
+  "instrument": "PRISMA flow (PRISMA2020)",
+  "check": "visible SVG label \"Studies included in review\"",
+  "expected": "present",
+  "found": "present",
+  "pass": true
+ },
+ {
+  "instrument": "PRISMA flow (PRISMA2020)",
+  "check": "visible SVG label \"Reports of included studies\"",
+  "expected": "present",
+  "found": "present",
+  "pass": true
+ },
+ {
+  "instrument": "Thematic synthesis (Thomas & Harden 2008)",
+  "check": "stage \"coding\" named",
+  "expected": "present",
+  "found": "present",
+  "pass": true
+ },
+ {
+  "instrument": "Thematic synthesis (Thomas & Harden 2008)",
+  "check": "stage \"descriptive themes\" named",
+  "expected": "present",
+  "found": "present",
+  "pass": true
+ },
+ {
+  "instrument": "Thematic synthesis (Thomas & Harden 2008)",
+  "check": "stage \"analytical themes\" named",
+  "expected": "present",
+  "found": "present",
+  "pass": true
+ }
+]

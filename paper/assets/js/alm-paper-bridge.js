@@ -161,6 +161,12 @@
       ciHigh: pooled.ciHi != null ? pooled.ciHi : (pooled.ciHigh != null ? pooled.ciHigh : null),
       tau2: pooled.tau2 != null ? pooled.tau2 : (het.tau2 != null ? het.tau2 : null),
       i2: pooled.i2 != null ? pooled.i2 : (het.i2 != null ? het.i2 : null),
+      // paper-studio.js reads or / lci / uci / n / measureType; keep estimate/ciLow/ciHigh for other consumers.
+      or: pooled.pointEstimate != null ? pooled.pointEstimate : (pooled.estimate != null ? pooled.estimate : null),
+      lci: pooled.ciLo != null ? pooled.ciLo : (pooled.ciLow != null ? pooled.ciLow : null),
+      uci: pooled.ciHi != null ? pooled.ciHi : (pooled.ciHigh != null ? pooled.ciHigh : null),
+      n: pooled.nTotal != null ? pooled.nTotal : null,
+      measureType: pooled.measure || "",
       measure: pooled.measure || "", scale: pooled.scale || "",
       k: pooled.k != null ? pooled.k : (included.length || studies.length)
     } : null;
@@ -189,6 +195,10 @@
 
   var RM = global.RapidMeta || {};
   if (!RM.state) RM.state = buildState();
+  if (!RM.emLabel) RM.emLabel = function () {
+    var r = RM.state && RM.state.results, m = r && r.measure;
+    return (m && m !== "MD" && m !== "SMD") ? m : "";
+  };
   if (!RM.switchTab) RM.switchTab = function () {};
   if (RM.__paperStudioHooked === undefined) RM.__paperStudioHooked = false;
   RM.rebuildStateFromBuses = function () { RM.state = buildState(); return RM.state; };

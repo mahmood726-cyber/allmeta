@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com http://127.0.0.1:11434 http://localhost:11434; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="Automated Risk of Bias (RoB 2 + ROBINS-I): keyword-cued per-domain suggestions with the supporting sentence, reviewer confirm/override, traffic-light figure. Free, in-browser, benchmarked vs RobotReviewer.">
+  <meta name="description" content="Automated Risk of Bias (RoB 2 + ROBINS-I): per-domain suggestions with the supporting sentence, for human review and confirm/override, traffic-light figure. Free, in-browser, benchmarked vs RobotReviewer.">
   <meta name="color-scheme" content="light dark">
   <meta property="og:title" content="allmeta — Automated Risk of Bias (RoB)">
-  <meta property="og:description" content="Free in-browser RoB 2 / ROBINS-I auto-suggestions with supporting sentences. Benchmarked on RoBBR: 62.6 vs RobotReviewer 56.7 Macro-F1 (n=99); each lies inside the other’s 95% interval, so no superiority is claimed.">
+  <meta property="og:description" content="Free in-browser RoB 2 / ROBINS-I auto-suggestions with supporting sentences. Decision support that needs human review. On 1,045 held-out RoBBR records: Macro-F1 56.9 vs RobotReviewer 55.4 (not separated).">
   <title>RoB — Automated Risk of Bias</title>
   <style>
     :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470;
@@ -40,7 +40,8 @@
                     background:var(--low-soft); color:var(--low); font-weight:600; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.25rem;
            grid-template-columns: minmax(340px, 0.9fr) minmax(420px, 1.3fr); align-items: start; }
-    @media (max-width: 1080px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1080px) { main { grid-template-columns: minmax(0, 1fr); } }
+    .panel { min-width: 0; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.6rem; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     label.field { display:block; font-size:0.85rem; margin:0.5rem 0 0.2rem; color:var(--muted); }
@@ -106,7 +107,7 @@
   <header>
     <h1>Risk of Bias &mdash; automated suggestions</h1>
     <p>Paste each study's abstract / methods (or pull from <strong>Extract</strong>). The free in-browser engine reads Cochrane signalling-question cues and <strong>suggests</strong> a per-domain judgment with the <strong>sentence it keyed on</strong> &mdash; for <strong>RoB&nbsp;2</strong> (randomized trials) and <strong>ROBINS-I</strong> (non-randomized). Every suggestion is <em>yours to confirm or override</em>; nothing is finalised automatically.</p>
-    <span class="bench" id="bench-badge">RoB&nbsp;1 phrase benchmark: 62.6 vs RobotReviewer 56.7 Macro-F1 (RoBBR, measured; no superiority claimed) &mdash; see footer</span>
+    <span class="bench" id="bench-badge">Decision support only: a person must review every rating. RoB&nbsp;1 benchmark, 1,045 held-out records: Macro-F1 56.9 vs RobotReviewer 55.4 on the same records, no superiority claimed &mdash; see footer</span>
   </header>
   <main id="main">
     <section class="panel" id="intake">
@@ -164,8 +165,8 @@
     </section>
   </main>
   <footer>
-    <p><strong>How it works.</strong> A transparent phrase model scores each domain from Cochrane-Handbook signalling cues (e.g. <em>"computer-generated"</em> &rarr; low sequence-generation risk; <em>"date of birth"</em> &rarr; high; <em>"opaque sealed envelopes"</em> &rarr; low allocation-concealment risk). It returns a suggested low / some-concerns / high judgment with the sentence it matched. <strong>It never finalises a judgment</strong> &mdash; you confirm or override every domain, exactly as in the Screen app. RoB 2 verdicts come from simplified rules over the signalling answers, after the structure of Sterne&nbsp;2019 (<em>BMJ</em> 366:l4898) but not the full published algorithm (for example, domain 3 cannot return high, and domain 4 cannot return high from the automatic answers); ROBINS-I uses a simplified Sterne&nbsp;2016 domain scaffold. The benchmark below scored RoB&nbsp;1 phrase predictions, not these RoB&nbsp;2 / ROBINS-I assessments.</p>
-    <p id="bench-footer"><strong>Honest benchmark.</strong> Engine measured against the <a href="https://aclanthology.org/2025.emnlp-main.160/">RoBBR</a> gold corpus (Cochrane review authors' judgments, CC-BY-NC). On the RoBBR RobotReviewer subset (n=99, binary low vs high/unclear, Macro-F1): <strong>allmeta 62.6</strong> vs <strong>RobotReviewer 56.7</strong> (allmeta 95% CI 51.0 to 71.7; RobotReviewer 48.3 to 65.1): each average lies inside the other&rsquo;s interval, so under the pre-registered comparison rule no superiority is claimed; higher on 3 of 4 domains, lower on allocation concealment (60 vs 75); still below frontier LLMs (GPT-4o 65.6, Claude Sonnet-3.5 67.5). Reproduce: <code>node benchmark/run_rob_benchmark.mjs</code>. All numbers [m] = measured.</p>
+    <p><strong>How it works.</strong> <strong>These ratings are decision support and need human review.</strong> On held-out records the engine agrees with the published low / not-low rating about 6 times in 10 (Cohen&rsquo;s kappa 0.20), so read the report before you confirm. A transparent phrase model scores each domain from Cochrane-Handbook signalling cues (e.g. <em>"computer-generated"</em> &rarr; low sequence-generation risk; <em>"date of birth"</em> &rarr; high; <em>"opaque sealed envelopes"</em> &rarr; low allocation-concealment risk). It returns a suggested low / some-concerns / high judgment with the sentence it matched. <strong>It never finalises a judgment</strong> &mdash; you confirm or override every domain, exactly as in the Screen app. RoB 2 verdicts come from simplified rules over the signalling answers, after the structure of Sterne&nbsp;2019 (<em>BMJ</em> 366:l4898) but not the full published algorithm (for example, domain 3 cannot return high, and domain 4 cannot return high from the automatic answers); ROBINS-I uses a simplified Sterne&nbsp;2016 domain scaffold. The benchmark below scored RoB&nbsp;1 phrase predictions, not these RoB&nbsp;2 / ROBINS-I assessments.</p>
+    <p id="bench-footer"><strong>Benchmark.</strong> Both tools were run on the same 1,045 held-out RoBBR records (240 papers, six RoB&nbsp;1 domains, low vs high/unclear): mean Macro-F1 <strong>56.9</strong> (95% CI 52.8 to 60.6) here and <strong>55.4</strong> (51.1 to 59.0) for RobotReviewer&rsquo;s released model; difference 1.5 (&minus;2.1 to 5.2), so the two are not separated. RobotReviewer scored higher on sequence generation, allocation concealment and incomplete outcome data. On 187 papers rated with RoB&nbsp;2, this page&rsquo;s low / some / high suggestion matched the assessors&rsquo; rating 45% of the time (kappa 0.09); RobotReviewer was closer on the randomization and missing-data domains. <a href="https://aclanthology.org/2025.emnlp-main.160/">RoBBR</a> holds systematic-review authors' published judgments (CC-BY-NC). An earlier, smaller comparison used its RobotReviewer subset (n=99, binary low vs high/unclear, Macro-F1; attrition not included): <strong>allmeta 62.6</strong> vs <strong>RobotReviewer 56.7</strong> as published; 64.0 when we ran it ourselves (allmeta 95% CI 51.0 to 71.7; RobotReviewer 48.3 to 65.1): each average lies inside the other&rsquo;s interval, so under the pre-registered comparison rule no superiority is claimed; higher on 3 of 4 domains, lower on allocation concealment (60 vs 75); still below frontier LLMs (GPT-4o 65.6, Claude Sonnet-3.5 67.5). Reproduce: <code>node benchmark/run_rob_benchmark.mjs</code>; full protocol and per-domain tables: <code>validation/rob/RESULTS.md</code>. All numbers [m] = measured.</p>
   </footer>
 
   <script src="../shared/rob-core.js"></script>
