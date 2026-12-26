@@ -1,0 +1,39 @@
+script	exit	seconds	numbers	differ>1e-9	maxAbs	maxRel	shapeMismatch
+rve-hier	0	25	(not JSON)				
+pet-peese	0	205	(not JSON)				
+transportability	0	68	12576	0	2.6645352591003757e-15	0	0
+bayesian-mcmc	124	2249	524	0	0	0	0
+sequential-ma	0	127	2062	0	2.255140518769849e-16	0	3
+registry-pubbias	0	39	1337	0	0	0	0
+quantile-ma	0	42	3045	0	0	0	0
+benford-screen	0	15	12690	0	0	0	0
+bayesian-nma	0	289	4912	450	1734300000	1.9281971554246662	32
+cross-network	0	77	6984	0	1.3877787807814457e-17	0	0
+cross-network-bias-prior	0	41	2125	0	0	0	0
+living-rob-pool	0	62	1124	0	0	0	0
+living-rob-pool-sens	0	478	655	0	0	0	0
+everything-model	0	381	21480	0	0.0003692861064337194	7.386181124118743e-10	0
+everything-model-ov	0	312	7552	44	0.31000000000000005	0.911764705882353	0
+cross-design	0	243	16314	0	9.313225746154785e-10	1.0755736458265665e-15	0
+cross-design-prior	0	352	10757	0	0	0	0
+living-meta	0	425	35308	0	2.842170943040401e-14	0	0
+living-meta-real	0	186	10700	238	248	0.6499794207329896	0
+truthcert1	0	673	34043	0	9.947598300641403e-13	0	0
+truthcert1-panels	1	12	(not JSON)				
+truthcert1-bootstrap	0	79	179	0	2.7755575615628914e-17	0	0
+vibration	0	303	30190	0	1.7763568394002505e-15	0	0
+surrogate-dh	0	308	916	0	3.8474560479071626e-15	0	0
+bma-tau	0	126	770	0	0	0	0
+surrogate-bivariate	0	161	698	0	6.38378239159465e-16	0	0
+meta-regression	1	26	(not JSON)				
+quantile-pool-medians	1	15	(not JSON)				
+seqma-oracle	0	47	(not JSON)				
+mcmc-oracle	1	108	(not JSON)				
+mcmc-oracle-priors	0	34	(not JSON)				
+evidenceos	0	14	1952	0	0	0	0
+km-guyot-random	1	49	(not JSON)				
+mcmc-oracle	1	95	(not JSON)				
+mcmc-oracle-priors	0	15	(not JSON)				
+km-guyot-random	1	13	(not JSON)				
+gosh-metareg	0	2736	9068	0	0	0	0
+fragility	0	1347	2322	1900	217	2	1464

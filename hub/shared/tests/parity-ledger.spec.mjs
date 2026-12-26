@@ -58,6 +58,18 @@ test('committed ledger is in sync with the spec files', async () => {
   }
 });
 
+test('unit R-validation suites are read by the ledger, and no page with one is listed as uncovered', async () => {
+  const ledgerSrc = readFileSync(join(repoRoot, 'parity', 'parity-ledger.js'), 'utf8');
+  const json = JSON.parse(ledgerSrc.replace(/^[\s\S]*?window\.ALM_PARITY_LEDGER\s*=\s*/, '').replace(/;\s*$/, ''));
+  const unitDir = join(testsDir, 'unit');
+  const liveStems = new Set(readdirSync(unitDir).filter(f => /-r-validation\.test\.mjs$/.test(f)).map(f => f.replace(/-r-validation\.test\.mjs$/, '')));
+  expect(json.unitRows.map(r => r.stem).sort(), 'unitRows drift — re-run scripts/build-parity-ledger.mjs').toEqual([...liveStems].sort());
+  for (const r of json.unitRows) expect(existsSync(join(testsDir, r.spec)), `${r.spec} missing`).toBe(true);
+  expect(json.unitCount).toBe(json.unitRows.filter(r => r.covered).length);
+  const coveredStems = new Set(json.unitRows.filter(r => r.covered).map(r => r.stem));
+  for (const u of json.uncovered) expect(coveredStems.has(u.app), `${u.app} has a unit R-validation suite but is listed as uncovered`).toBe(false);
+});
+
 test('parity dashboard renders headline cards + one row per parity test', async ({ page }) => {
   const errs = [];
   page.on('console', m => { if (m.type() === 'error' && !BENIGN.test(m.text())) errs.push(m.text()); });

@@ -10,26 +10,6 @@ window.ALM_PARITY_LEDGER = {
   "stataCount": 42,
   "uncovered": [
     {
-      "app": "everything-model",
-      "reason": "Joint outcome x time x RoB mixed model fitted by ML (EM + profile-likelihood polish); unit-tested against metafor::rma.mv(method=\"ML\") (lane audit7) but not yet through this ledger."
-    },
-    {
-      "app": "cross-network",
-      "reason": "Unified NMA + IPD + observational bias-adjustment model — bespoke; no packaged R oracle."
-    },
-    {
-      "app": "cross-design",
-      "reason": "RCT + observational power-prior / Welton design-bias synthesis — closed-form, no packaged R oracle (formula-checked only)."
-    },
-    {
-      "app": "sequential-ma",
-      "reason": "Adaptive alpha-spending sequential MA — boundaries verified analytically; the tsa app IS R-parity tested for the shared TSA core."
-    },
-    {
-      "app": "bma-tau-priors",
-      "reason": "Bayesian model-averaging over tau-squared priors (Laplace + Simpson) — core Bayes factors checked vs R integrate(); the full BMA has no packaged oracle."
-    },
-    {
       "app": "nma-dose-response-app",
       "reason": "40+ research-grade dose-response NMA methods — no established R oracle for the novel estimators."
     }
@@ -50,6 +30,1037 @@ window.ALM_PARITY_LEDGER = {
     {
       "test": "tests/test_truthcert_export.py",
       "verifies": "TruthCert export receipts: sign/verify/tamper + stamp idempotency"
+    }
+  ],
+  "unitCount": 91,
+  "unitRows": [
+    {
+      "stem": "andrews-kasy",
+      "spec": "unit/andrews-kasy-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::selmodel"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 13
+    },
+    {
+      "stem": "bayesian-ma",
+      "spec": "unit/bayesian-ma-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "bayesian-mcmc",
+      "spec": "unit/bayesian-mcmc-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "bayesian-nma",
+      "spec": "unit/bayesian-nma-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "netmeta"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 7
+    },
+    {
+      "stem": "benefit-risk-smaa",
+      "spec": "unit/benefit-risk-smaa-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "benford-screen",
+      "spec": "unit/benford-screen-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "beta-binomial-ma",
+      "spec": "unit/beta-binomial-ma-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "bma-tau-priors",
+      "spec": "unit/bma-tau-priors-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "R (base stats)"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "bucher",
+      "spec": "unit/bucher-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::rma"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "cross-design",
+      "spec": "unit/cross-design-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "cross-network",
+      "spec": "unit/cross-network-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "effect-size-converter",
+      "spec": "unit/effect-size-converter-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 2
+    },
+    {
+      "stem": "everything-model",
+      "spec": "unit/everything-model-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "fragility",
+      "spec": "unit/fragility-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::rma.uni",
+        "fragility::frag"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "gosh-metareg",
+      "spec": "unit/gosh-metareg-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::rma"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "grade-sof",
+      "spec": "unit/grade-sof-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::regtest",
+        "EValue"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "gsdesign",
+      "spec": "unit/gsdesign-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 8
+    },
+    {
+      "stem": "hta-advancedmeta",
+      "spec": "unit/hta-advancedmeta-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 7
+    },
+    {
+      "stem": "hta-advstats",
+      "spec": "unit/hta-advstats-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 6
+    },
+    {
+      "stem": "hta-calibration",
+      "spec": "unit/hta-calibration-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 7
+    },
+    {
+      "stem": "hta-competing-risks",
+      "spec": "unit/hta-competing-risks-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 6
+    },
+    {
+      "stem": "hta-copas",
+      "spec": "unit/hta-copas-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metasens::copas"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 7
+    },
+    {
+      "stem": "hta-cox",
+      "spec": "unit/hta-cox-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "hta-cure-models",
+      "spec": "unit/hta-cure-models-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "hta-decision",
+      "spec": "unit/hta-decision-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "hta-des",
+      "spec": "unit/hta-des-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 6
+    },
+    {
+      "stem": "hta-editorial",
+      "spec": "unit/hta-editorial-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 12
+    },
+    {
+      "stem": "hta-enhancements",
+      "spec": "unit/hta-enhancements-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 8
+    },
+    {
+      "stem": "hta-evppi",
+      "spec": "unit/hta-evppi-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "hta-evsi",
+      "spec": "unit/hta-evsi-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "closed-form (R-evaluated)"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "hta-expectedloss",
+      "spec": "unit/hta-expectedloss-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 2
+    },
+    {
+      "stem": "hta-frontier-b",
+      "spec": "unit/hta-frontier-b-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 6
+    },
+    {
+      "stem": "hta-frontier-dta",
+      "spec": "unit/hta-frontier-dta-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "mada::reitsma"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "hta-frontier-editorial",
+      "spec": "unit/hta-frontier-editorial-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 2
+    },
+    {
+      "stem": "hta-frontier-fabrication",
+      "spec": "unit/hta-frontier-fabrication-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 6
+    },
+    {
+      "stem": "hta-frontier-federated",
+      "spec": "unit/hta-frontier-federated-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 2
+    },
+    {
+      "stem": "hta-frontier-historical",
+      "spec": "unit/hta-frontier-historical-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 2
+    },
+    {
+      "stem": "hta-frontier-ipd",
+      "spec": "unit/hta-frontier-ipd-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 2
+    },
+    {
+      "stem": "hta-frontier-mr",
+      "spec": "unit/hta-frontier-mr-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "hta-frontier-partsurv",
+      "spec": "unit/hta-frontier-partsurv-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "hta-frontier-popadj",
+      "spec": "unit/hta-frontier-popadj-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 2
+    },
+    {
+      "stem": "hta-frontier-pubbias",
+      "spec": "unit/hta-frontier-pubbias-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::selmodel",
+        "metasens::copas",
+        "RoBMA"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 2
+    },
+    {
+      "stem": "hta-frontier-threshold",
+      "spec": "unit/hta-frontier-threshold-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 2
+    },
+    {
+      "stem": "hta-guyot-ipd",
+      "spec": "unit/hta-guyot-ipd-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "R (formula-checked)"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "hta-markov",
+      "spec": "unit/hta-markov-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "hta-mcda",
+      "spec": "unit/hta-mcda-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "hta-modelaveraging",
+      "spec": "unit/hta-modelaveraging-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 6
+    },
+    {
+      "stem": "hta-multistate",
+      "spec": "unit/hta-multistate-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 6
+    },
+    {
+      "stem": "hta-nmr",
+      "spec": "unit/hta-nmr-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "hta-partsa",
+      "spec": "unit/hta-partsa-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 6
+    },
+    {
+      "stem": "hta-pbia",
+      "spec": "unit/hta-pbia-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "hta-psa",
+      "spec": "unit/hta-psa-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "hta-sampling",
+      "spec": "unit/hta-sampling-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": false,
+      "hasStoredROutput": false,
+      "covered": false,
+      "tests": 5
+    },
+    {
+      "stem": "hta-semi-markov",
+      "spec": "unit/hta-semi-markov-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "hta-survival",
+      "spec": "unit/hta-survival-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 6
+    },
+    {
+      "stem": "hta-synthesis",
+      "spec": "unit/hta-synthesis-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "netmeta"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 10
+    },
+    {
+      "stem": "hta-threshold",
+      "spec": "unit/hta-threshold-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "closed-form (R-evaluated)"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "hta-unloaded-engines",
+      "spec": "unit/hta-unloaded-engines-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 8
+    },
+    {
+      "stem": "inspect-sr",
+      "spec": "unit/inspect-sr-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 2
+    },
+    {
+      "stem": "living-meta",
+      "spec": "unit/living-meta-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 12
+    },
+    {
+      "stem": "living-rob-pool",
+      "spec": "unit/living-rob-pool-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::rma"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 6
+    },
+    {
+      "stem": "mapriors",
+      "spec": "unit/mapriors-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "mcid",
+      "spec": "unit/mcid-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "multi-outcome-ma-kvariate",
+      "spec": "unit/multi-outcome-ma-kvariate-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::rma.mv"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "multi-outcome-nma",
+      "spec": "unit/multi-outcome-nma-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::rma.mv"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "multivariate-outcomes",
+      "spec": "unit/multivariate-outcomes-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "multivariate-outcomes-profile",
+      "spec": "unit/multivariate-outcomes-profile-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 2
+    },
+    {
+      "stem": "multivariate-outcomes-riley",
+      "spec": "unit/multivariate-outcomes-riley-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 1
+    },
+    {
+      "stem": "nma-global-inconsistency",
+      "spec": "unit/nma-global-inconsistency-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "netmeta"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "nmi",
+      "spec": "unit/nmi-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::rma"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 7
+    },
+    {
+      "stem": "pet-peese",
+      "spec": "unit/pet-peese-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::trimfill"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "powerma",
+      "spec": "unit/powerma-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 7
+    },
+    {
+      "stem": "quantile-ma",
+      "spec": "unit/quantile-ma-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::rma"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "rare-events-glmm",
+      "spec": "unit/rare-events-glmm-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 11
+    },
+    {
+      "stem": "real-networks",
+      "spec": "unit/real-networks-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::rma",
+        "meta::pairwise"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 6
+    },
+    {
+      "stem": "registry-pubbias",
+      "spec": "unit/registry-pubbias-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::rma"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 7
+    },
+    {
+      "stem": "registry-survival",
+      "spec": "unit/registry-survival-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "registry-survival-tierb-rp",
+      "spec": "unit/registry-survival-tierb-rp-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 6
+    },
+    {
+      "stem": "rmst-ma",
+      "spec": "unit/rmst-ma-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "robma",
+      "spec": "unit/robma-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "RoBMA",
+        "R integrate()"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "rve-hier",
+      "spec": "unit/rve-hier-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "robumeta",
+        "meta::robu"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 6
+    },
+    {
+      "stem": "screening-kappa",
+      "spec": "unit/screening-kappa-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "sequential-ma",
+      "spec": "unit/sequential-ma-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "surrogate-validation-dh",
+      "spec": "unit/surrogate-validation-dh-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 15
+    },
+    {
+      "stem": "transitivity",
+      "spec": "unit/transitivity-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "transportability",
+      "spec": "unit/transportability-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::rma"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "transported-nma",
+      "spec": "unit/transported-nma-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "meta::netmeta",
+        "netmeta::netmeta"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "truthcert1",
+      "spec": "unit/truthcert1-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 3
+    },
+    {
+      "stem": "truthcert1-panels",
+      "spec": "unit/truthcert1-panels-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "EValue",
+        "meta::nnt"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 7
+    },
+    {
+      "stem": "tsa",
+      "spec": "unit/tsa-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 5
+    },
+    {
+      "stem": "umbrella-overlap",
+      "spec": "unit/umbrella-overlap-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 4
+    },
+    {
+      "stem": "vibration-of-effects",
+      "spec": "unit/vibration-of-effects-r-validation.test.mjs",
+      "kind": "unit",
+      "oracles": [
+        "metafor::escalc",
+        "metafor::rma"
+      ],
+      "hasRScript": true,
+      "hasStoredROutput": true,
+      "covered": true,
+      "tests": 1
     }
   ],
   "rows": [
