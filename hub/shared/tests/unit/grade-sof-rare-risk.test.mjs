@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../../../../grade-sof/index.html', import.meta.url), 'utf8');
-const src = html.slice(html.indexOf('function normaliseRiskCommas'), html.indexOf('// GRADE 5-domain compute.'));
+const src = html.slice(html.search(/function (normaliseRiskCommas|parseAssumedRisk)/), html.indexOf('// GRADE 5-domain compute.'));
 const detail = new Function(src + '; return correspondingRiskDetail;')();
 const rr = (assumed, x = {}) => detail({ assumed, effectType: 'RR', effect: '0.8', ciLo: '0.6', ciHi: '1.2', ...x });
 
