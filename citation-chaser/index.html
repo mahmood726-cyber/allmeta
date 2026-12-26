@@ -283,10 +283,11 @@
         if (refMissing) notes.push(`${refMissing} listed reference(s) could not be retrieved`);
         if (refFailed) notes.push(`reference list(s) could not be fetched for ${refFailed} seed(s)`);
         if (citeFailed) notes.push(`cited-by list(s) could not be fetched for ${citeFailed} seed(s)`);
-        if (citeNotFetched) notes.push(`${citeNotFetched} citing work(s) not fetched (cap of ${Math.min(200, maxCites)} per seed)`);
+        if (citeNotFetched) notes.push(`${citeNotFetched} citing work(s) not fetched (at most ${Math.min(200, maxCites)} per seed are fetched)`);
         status((ABORT.signal.aborted
           ? `Cancelled. ${DEDUP.size} unique works collected so far.`
-          : `Done. ${DEDUP.size} unique works, ${refCount} refs, ${citeCount} cited-by. Retrieved ${RETRIEVED.replace("T", " ").replace("Z", " UTC")} from live OpenAlex: counts change as OpenAlex updates, so a re-run may differ. Record this date when reporting the search.`, "active");
+          : `Done. ${DEDUP.size} unique works, ${refCount} refs, ${citeCount} cited-by. Retrieved ${RETRIEVED.replace("T", " ").replace("Z", " UTC")} from live OpenAlex: counts change as OpenAlex updates, so a re-run may differ. Record this date when reporting the search.`) +
+          (notes.length ? " Incomplete: " + notes.join("; ") + "." : ""), notes.length ? "error" : "active");
       } catch (err) {
         status(`Unexpected error: ${err.message}`, "error");
       } finally {

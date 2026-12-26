@@ -1287,6 +1287,10 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const one = mc && mc.measures.length === 1 && studies.every(s => s.measure) && KNOWN_MEASURES[mc.measures[0]] ? mc.measures[0] : "";
         setAutoMeasure(one);
         if (mc && mc.mixed) Toast.show("The shared studies use different measures (" + mc.measures.join(", ") + "); the measure is left unspecified. Do not pool them together.", "warn");
+        // The loaded rows replace the example, so its title goes too.
+        const ti = document.getElementById("f-title");
+        const cur = (ti.value || "").trim();
+        if (cur === EXAMPLE_TITLE || (_heroTitle !== null && cur === _heroTitle)) ti.value = "Studies from the shared bus" + (one ? " (" + (RATIO_MEASURES[one] ? "log " : "") + one + ")" : "");
         render();
       } catch (e) { Toast.show("Could not load shared studies: " + e.message, "warn"); }
     }

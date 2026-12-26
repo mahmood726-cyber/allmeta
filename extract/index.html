@@ -702,7 +702,7 @@
           var ex = extractions[inp.getAttribute("data-id")]; if (!ex) return;
           var base = ex.manual || Object.assign({}, pickPrimary(ex) || { measure: "HR", point: null, lo: null, hi: null });
           var f = inp.getAttribute("data-m");
-          base[f] = f === "measure" ? inp.value : typedNumber(inp.value);
+          base[f] = f === "measure" ? inp.value : f === "level" ? num(inp.value) : typedNumber(inp.value); // "90,5" as the level is 905: not a level, so not sent
           if (f === "level" && base.level > 0 && base.level < 1) base.level = +(100 * base.level).toFixed(6); // 0.9 typed for 90%
           ex.manual = base; renderStats(); save();
         });
@@ -810,8 +810,9 @@
       var CI = AlmCitationImport, NM = CI.CSV_NAMES, delim = CI.csvDelimiter(text), lines;
       // A quoted abstract can hold line breaks; read line by line, each of its lines became a record of its own.
       // Quotes that never close (a stray one) fall back to line by line.
-      lines = quotedRows(String(text), delim);
-      if (!lines) { lines = String(text).split(/\r?\n/).filter(function (l) { return l.trim() !== ""; }).map(function (l) { return splitCSVLine(l, delim); }); }
+      text = String(text).replace(/\r\n?/g, "\n");
+      lines = quotedRows(text, delim);
+      if (!lines) { lines = text.split("\n").filter(function (l) { return l.trim() !== ""; }).map(function (l) { return splitCSVLine(l, delim); }); }
       if (!lines.length) return [];
       var H = lines[0].map(function (h) { return h.trim().toLowerCase(); });
       function ix(names) { for (var i = 0; i < names.length; i++) { var j = H.indexOf(names[i]); if (j >= 0) return j; } return -1; }
@@ -978,7 +979,7 @@
         if (pe && ["HR", "RR", "OR", "MD", "SMD"].indexOf(pe.measure) >= 0 && pe.point != null && pe.lo != null && pe.hi != null) {
           ex.manual = { measure: pe.measure, point: typedNumber(pe.point), lo: typedNumber(pe.lo), hi: typedNumber(pe.hi) };
           // the level the model reports, else the one printed with the same interval in the text
-          var lv = pe.level == null ? null : typedNumber(pe.level);
+          var lv = pe.level == null ? null : num(pe.level);
           if (lv > 0 && lv < 1) lv = +(100 * lv).toFixed(6);
           if (!(lv > 0)) (ex.effects || []).forEach(function (f) { if (f.lo === ex.manual.lo && f.hi === ex.manual.hi && f.point === ex.manual.point) lv = f.level; });
           if (lv > 0) ex.manual.level = lv;
@@ -1040,6 +1041,11 @@
           records = p.records.map(normRec);
           p.records.forEach(function (pr, i) {
             var r = records[i]; var ex = { id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid, design: pr.design || "", pico: pr.pico || { population: "", intervention: "", comparator: "", outcome: "" }, sampleSizes: pr.sampleSizes || { total: null, perArm: [] }, events: pr.events || [], effects: pr.effects || [], followup: pr.followup || null, rob: pr.rob || {}, demographics: pr.demographics || {}, manual: (pr.primaryEffect && pr.primaryEffect.measure) ? null : null, useInMa: pr.useInMa !== false };
+            // Event-count warnings stay while the suspect pairs do (Codex r8). A save made before they were
+            // stored has no source text to re-read, so each kept pair that looks like a month/year is named again.
+            ex.eventWarnings = Array.isArray(pr.eventWarnings) ? pr.eventWarnings.map(String) : ex.events.filter(function (e) {
+              return e && e.events >= 1 && e.events <= 12 && e.total >= 1900 && e.total <= 2100;
+            }).map(function (e) { return e.events + "/" + e.total + " looks like a date; remove it if it is not an event count (check the arms in the NMA app)."; });
             extractions[r.id] = ex;
             restoreEdits(ex, pr);
           });
