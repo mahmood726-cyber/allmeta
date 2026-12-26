@@ -39,3 +39,11 @@ test('without an ID column nothing is claimed, and blank IDs are not duplicates'
   assert.equal(gate(rows.map(({ patient_id, ...r }) => r)).shown, 'No ID column');
   assert.equal(gate(rows.map((r, i) => i < 10 ? { ...r, patient_id: '' } : r)).shown, '0');
 });
+
+test('a yes/no column called "case" is not a patient ID', () => {
+  const r = gate(rows.map(x => ({ case: x.event, ...x })));
+  assert.equal(r.shown, '0'); // patient_id is found behind it
+  assert.doesNotMatch(r.warnings, /duplicate/i);
+  assert.equal(gate(rows.map(({ patient_id, ...x }) => ({ ...x, case: x.event }))).shown, 'No ID column');
+  assert.equal(gate(rows.map(({ patient_id, ...x }) => ({ ...x, case_no: patient_id }))).shown, '0');
+});

@@ -95380,8 +95380,10 @@ if (typeof window !== 'undefined') {
         var patientIdVar = (vars.patientIdVar || (APP.config && APP.config.patientIdVar) || '');
         var idMapped = !!patientIdVar;
         if (!patientIdVar) {
+            // "case" and "pt" alone are not IDs: they are usually a yes/no outcome and a laboratory value
+            var mapped = [vars.studyVar, vars.treatmentVar, vars.eventVar, vars.timeVar];
             patientIdVar = Object.keys(data[0] || {}).find(function (name) {
-                return name !== vars.studyVar && /^(((patient|subject|participant|person|case|record|pt|usubj|subj)[ _.-]?(id|no|nr|num|number)?)|id|pid)$/i.test(name.trim());
+                return mapped.indexOf(name) < 0 && /^((patient|subject|participant|person|record|usubj|subj)[ _.-]?(id|no|nr|num|number)?|(case|pt)[ _.-]?(id|no|nr|num|number)|id|pid)$/i.test(name.trim());
             }) || '';
         }
         var hasPatientId = !!patientIdVar;
