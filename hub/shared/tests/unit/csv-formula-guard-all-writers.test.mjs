@@ -221,6 +221,7 @@ const NO_FREE_TEXT = {
   'meta-regression/multimodel-panel.js': 'saves the text built by multimodel.js',
   'mh-peto/random-effects.js': 'numbers and fixed method names',
   'multilevel-ma/che-panel.js': 'numbers and fixed notes',
+  'multilevel-ma/influence-panel.js': 'saves the text built by influence-engine.js, which carries the guard',
   'multilevel-ma/likelihood-panel.js': 'fixed row names and numbers',
   'multiplicative-ma/user-weights-ui.js': 'saves the text built by user-weights.js',
   'p-curve/snapshot-ui.js': 'numbers and fixed hypothesis names',
