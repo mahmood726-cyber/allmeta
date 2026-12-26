@@ -26,6 +26,13 @@ test('shared egger: unchanged where R fits it (R: lm(I(y/s) ~ I(1/s)), intercept
   assert.ok(Math.abs(r.intercept + 3.1758) < 1e-4 && Math.abs(r.p - 0.0013) < 1e-4);
 });
 
+// R 4.5.1, metafor 4.8-0 regtest(yi, sei = .15 * (1 + 1e-7 * (0:6)), model = "lm"): t -34.0364239486, p 4.11695384458e-07
+test('shared egger: SEs that differ by one part in ten million are fitted, as regtest does', () => {
+  const noise = [.1, .3, -.2, .4, .05, .25, 0];
+  const r = E.eggerTest(noise.map((v, i) => ({ y: v - 10 * (i + 1) / 7, se: .15 * (1 + 1e-7 * i) })));
+  assert.ok(Math.abs(r.t + 34.0364239486) < 1e-6 && Math.abs(r.p / 4.11695384458e-07 - 1) < 1e-6, `t ${r?.t}, p ${r?.p}`);
+});
+
 test('reporting-bias page says why there is no test, not "enter 3 studies"', () => {
   const els = {};
   const mk = () => ({ value: '', innerHTML: '', textContent: '', addEventListener() {} });

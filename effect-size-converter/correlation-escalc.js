@@ -426,11 +426,19 @@
   var RARG = { dsmd: "di" };
   // R code that re-runs escalc on these inputs.
   function rCall(res) {
-    var M = MEASURES[res.measure];
-    var args = fieldsOf(res.measure, res.source).map(function (k) { return (RARG[k] || k) + " = " + rnum(res.inputs[k]); });
+    var M = MEASURES[res.measure], note = "";
+    var args = fieldsOf(res.measure, res.source).map(function (k) {
+      var x = res.inputs[k];
+      // escalc squares t and d: beyond about 1e154 that overflows and R returns 0. 1e150 gives the page's result.
+      if ((k === "ti" || k === "dsmd") && Number.isFinite(x) && Math.abs(x) > 1e150) {
+        note = "# " + (RARG[k] || k) + " = " + rnum(x) + " overflows in R, which then returns 0; 1e150 has the same result\n";
+        x = x < 0 ? -1e150 : 1e150;
+      }
+      return (RARG[k] || k) + " = " + rnum(x);
+    });
     if (M.kind === "tab") args.push("add = " + rnum(res.extra.add), 'to = "' + res.extra.to + '"');
     if (M.vtypes.length > 1) args.push('vtype = "' + res.vtype + '"');
-    return 'metafor::escalc(measure = "' + res.measure + '", ' + args.join(", ") + ")";
+    return note + 'metafor::escalc(measure = "' + res.measure + '", ' + args.join(", ") + ")";
   }
 
   var api = { compute: compute, rCall: rCall, MEASURES: MEASURES, SOURCES: SOURCES, fieldsOf: fieldsOf, result: null,
