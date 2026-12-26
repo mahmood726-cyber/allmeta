@@ -163,7 +163,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Deep links open dedicated apps with the same shared data. Close, rename, or remove the shared bus entry via browser storage tools. <strong>R-parity:</strong> the headline pooled estimate uses the canonical Paule-Mandel random-effects model (τ² = root of Q(τ²)=k−1) and matches an independent R reference to 1e-6 on τ², estimate, SE, CI, Cochran Q and I² (<code>hub/shared/tests/workbench-parity.spec.mjs</code>).</p>
+  <p class="footer-note">Deep links open dedicated apps with the same shared data. Close, rename, or remove the shared bus entry via browser storage tools. <strong>R-parity:</strong> the headline pooled estimate uses the canonical Paule-Mandel random-effects model (τ² = root of Q(τ²)=k−1) and matches an independent R reference to 1e-6 on τ², estimate, SE, CI, Cochran Q and the Q-based I² (Q−df)/Q (<code>hub/shared/tests/workbench-parity.spec.mjs</code>). The I² <em>displayed</em> is the τ²-based form τ²/(τ²+s²) of <code>metafor::rma</code>, because its 95% CI is the Q-profile CI (<code>confint</code>) of that same quantity; the Q-based value is in the I² tooltip.</p>
 
   <script>
     // Cycle 7.1: exact qnorm(0.975) for 95% CIs (was 1.96; ~1.3e-5 drift vs metafor).
@@ -182,21 +182,45 @@
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value||""; } return o; }
     function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
 
+    // One study per line: label, effect, SE (comma or tab between the fields; a label may contain commas).
+    // A field is a number only if the whole field is one (R's as.numeric would agree): "0.2x", "0x10", "0,5" and
+    // "Infinity" are not. A line that cannot be read is named in the Notes and left out; nothing is read from the
+    // leading digits of a field and no line is dropped without a note. Before the first study, up to three lines
+    // whose last two fields do not look like numbers at all are headings (a title, a header row) and stay silent.
+    const NUM_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
     function parseStudies(text) {
       const studies=[], warnings=[];
       const lines = String(text||"").split(/\r?\n/);
+      const numLike = t => /^[+\-\u2212.]?\d/.test(t);
+      const show = t => "'" + (t.length > 24 ? t.slice(0, 24) + "..." : t) + "'";
+      let headings = 0;
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
-        const parts = raw.split(/\s*[,\t]\s*/);
-        if (parts.length < 3) { warnings.push("Line "+(i+1)+": <3 columns"); continue; }
-        const est = parseFloat(parts[parts.length-2]);
-        const se = parseFloat(parts[parts.length-1]);
-        if (!isFinite(est) || !isFinite(se)) {
-          if (studies.length === 0 && i < 3) continue;
-          warnings.push("Line "+(i+1)+": non-numeric"); continue;
+        let parts = raw.indexOf("\t") >= 0 ? raw.split(/\s*\t\s*/) : null;
+        if (!parts || parts.length < 3) parts = raw.split(/\s*[,\t]\s*/);
+        while (parts.length > 3 && parts[parts.length-1] === "") parts.pop();      // a trailing delimiter is not a field
+        const decComma = /(^|[;\t ])[+-]?\d+,\d+(?=$|[;\t ])/.test(raw) && (raw.indexOf(";") >= 0 || raw.indexOf("\t") >= 0);
+        if (parts.length < 3) {
+          if (!studies.length && headings < 3 && !parts.some(numLike) && !decComma) { headings++; continue; }
+          warnings.push("Line "+(i+1)+": <3 columns" + (decComma || raw.indexOf(";") >= 0 ? " (semicolons and decimal commas are not read: put a comma or a tab between label, effect and SE, and use decimal points)" : ""));
+          continue;
         }
+        const tEst = parts[parts.length-2], tSe = parts[parts.length-1];
+        if (!NUM_RE.test(tEst) || !NUM_RE.test(tSe) || !isFinite(Number(tEst)) || !isFinite(Number(tSe))) {
+          if (!studies.length && headings < 3 && !numLike(tEst) && !numLike(tSe) && !decComma &&
+              !/^[+-]?(inf(inity)?|nan|na)$/i.test(tEst) && !/^[+-]?(inf(inity)?|nan|na)$/i.test(tSe)) { headings++; continue; }
+          const badTok = !NUM_RE.test(tEst) || !isFinite(Number(tEst)) ? tEst : tSe;
+          warnings.push("Line "+(i+1)+": non-numeric (" + show(badTok) + " is not a number; line not used)" +
+            (decComma || raw.indexOf(";") >= 0 ? ". Semicolons and decimal commas are not read: put a comma or a tab between label, effect and SE, and use decimal points" : ""));
+          continue;
+        }
+        const est = Number(tEst), se = Number(tSe);
         if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
+        // Four or more trailing whole-number fields ("A,0,3,0,2") are read as before (label "A, 0, 3", effect 0,
+        // SE 2), but decimal commas in a comma-separated line look exactly like this: say so.
+        if (parts.length >= 5 && parts.slice(-4).every(t => /^[+-]?\d+$/.test(t)))
+          warnings.push("Line "+(i+1)+": read as effect "+tEst+", SE "+tSe+" (label "+show(parts.slice(0, parts.length-2).join(", "))+"). If these are decimal commas (0,3 for 0.3), use decimal points");
         const label = parts.slice(0, parts.length-2).join(", ") || ("Study "+(studies.length+1));
         studies.push({ label, est, se, v: se*se });
       }
@@ -237,14 +261,24 @@
         tau2 = tau2_PM(studies); const s = wsum(studies, tau2);
         mu = s.mu; se = Math.sqrt(1 / s.sw); Q0 = wsum(studies, 0).Q;
       }
-      // workbench reports the Q-based I² (Higgins-Thompson original) — its oracle's
-      // convention; ma-core's pool().I2 is the τ²-based form (metafor's rma).
+      // Two I² forms. I2 = Q-based (Q-df)/Q (Higgins-Thompson 2002), kept on the hook because
+      // the workbench parity oracle pins it. I2tau = τ²-based 100·τ²/(τ²+s²), s² the typical
+      // within-study variance (metafor rma's I², Higgins-Thompson 2002 eq. 9). The page DISPLAYS
+      // I2tau, because its 95% CI below is the Q-profile CI of exactly that quantity
+      // (metafor confint) — showing the Q-based point inside that bracket mixed two definitions.
       const I2 = df > 0 ? Math.max(0, 100 * (Q0 - df) / Q0) : 0;
+      let I2tau = 0;
+      if (df > 0) {
+        let sw = 0, sw2 = 0;
+        for (const s of studies) { const w = 1 / s.v; sw += w; sw2 += w * w; }
+        const s2 = df * sw / (sw * sw - sw2);
+        I2tau = (tau2 + s2) > 0 ? 100 * tau2 / (tau2 + s2) : 0;
+      }
       // Q-profile (Viechtbauer 2007) 95% CI for I²/τ² via the shared module.
       const ci = (window.AlmHetCI && df > 0) ? window.AlmHetCI.qProfileCI(studies) : null;
       // 95% prediction interval (t_{k-1}, Cochrane v6.5) via the shared core.
       const pi = (window.AlmMaCore && k >= 2) ? window.AlmMaCore.predictionInterval({ mu, se, tau2, k }) : null;
-      return { mu, se, lo: mu-Z975 *se, hi: mu+Z975 *se, tau2, Q: Q0, I2, k,
+      return { mu, se, lo: mu-Z975 *se, hi: mu+Z975 *se, tau2, Q: Q0, I2, I2tau, k,
                I2Lo: ci ? ci.I2Lo : null, I2Hi: ci ? ci.I2Hi : null,
                tau2Lo: ci ? ci.tau2Lo : null, tau2Hi: ci ? ci.tau2Hi : null,
                piLo: pi ? pi.lo : null, piHi: pi ? pi.hi : null };
@@ -422,7 +456,7 @@
       p.push("<rect x=\"0\" y=\"0\" width=\""+W+"\" height=\""+H+"\" fill=\"#fff\"/>");
       const lines = [
         { k: "Q (df=" + (pool.k-1) + ")", v: fmt(pool.Q, 2) },
-        { k: "I²" + (pool.I2Lo!=null ? " [95% CI]" : ""), v: fmt(pool.I2, 1) + "%" + (pool.I2Lo!=null ? "  [" + fmt(pool.I2Lo,1) + ", " + fmt(pool.I2Hi,1) + "]" : "") },
+        { k: "I² (τ²-based)" + (pool.I2Lo!=null ? " [95% CI]" : ""), v: fmt(pool.I2tau, 1) + "%" + (pool.I2Lo!=null ? "  [" + fmt(pool.I2Lo,1) + ", " + fmt(pool.I2Hi,1) + "]" : "") },
         { k: "τ² (PM)" + (pool.tau2Lo!=null ? " [95% CI]" : ""), v: fmt(pool.tau2, 4) + (pool.tau2Lo!=null ? "  [" + fmt(pool.tau2Lo,4) + ", " + fmt(pool.tau2Hi,4) + "]" : "") },
         { k: "95% PI (t, k=" + pool.k + ")", v: piText(pool) }
       ];
@@ -448,7 +482,7 @@
           "<div class=\"headline-stats\">",
           "  <div class=\"stat\"><span class=\"k\">k</span><span class=\"v\">"+pool.k+"</span></div>",
           "  <div class=\"stat\"><span class=\"k\">Pooled (RE, PM)</span><span class=\"v\">"+fmt(pool.mu)+" ["+fmt(pool.lo)+", "+fmt(pool.hi)+"]</span></div>",
-          "  <div class=\"stat\"><span class=\"k\">I²</span><span class=\"v\">"+fmt(pool.I2, 1)+"%"+(pool.I2Lo!=null?" <span style=\"font-weight:400;font-size:0.85em\">["+fmt(pool.I2Lo,1)+", "+fmt(pool.I2Hi,1)+"]</span>":"")+"</span></div>",
+          "  <div class=\"stat\" title=\"τ²-based I² = τ²/(τ²+s²) (metafor rma), the quantity its Q-profile 95% CI is for. Q-based (Q−df)/Q = "+fmt(pool.I2, 1)+"%.\"><span class=\"k\">I²</span><span class=\"v\">"+fmt(pool.I2tau, 1)+"%"+(pool.I2Lo!=null?" <span style=\"font-weight:400;font-size:0.85em\">["+fmt(pool.I2Lo,1)+", "+fmt(pool.I2Hi,1)+"]</span>":"")+"</span></div>",
           "  <div class=\"stat\"><span class=\"k\">τ²</span><span class=\"v\">"+fmt(pool.tau2, 4)+(pool.tau2Lo!=null?" <span style=\"font-weight:400;font-size:0.85em\">["+fmt(pool.tau2Lo,4)+", "+fmt(pool.tau2Hi,4)+"]</span>":"")+"</span></div>",
           "</div>"
         ].join("");
@@ -468,7 +502,7 @@
         tsaTile.innerHTML = miniTSA(parsed.studies);
         document.getElementById("tile-forest-stat").textContent = pool ? ("Pooled " + fmt(pool.mu) + " [" + fmt(pool.lo) + ", " + fmt(pool.hi) + "]") : "";
         document.getElementById("tile-funnel-stat").textContent = egg ? ("Egger t(" + egg.df + ") = " + fmt(egg.tAlpha, 2) + ", intercept " + fmt(egg.alpha, 2)) : "Egger needs k≥3";
-        document.getElementById("tile-het-stat").textContent = pool ? ("Q=" + fmt(pool.Q, 2) + ", I²=" + fmt(pool.I2, 1) + "%, τ²=" + fmt(pool.tau2, 4)) : "";
+        document.getElementById("tile-het-stat").textContent = pool ? ("Q=" + fmt(pool.Q, 2) + ", I²=" + fmt(pool.I2tau, 1) + "%, τ²=" + fmt(pool.tau2, 4)) : "";
         document.getElementById("tile-tsa-stat").textContent = parsed.studies.length ? ("Cumulative info " + fmt(parsed.studies.reduce((a,s) => a + 1/s.v, 0), 1) + ", final Z shown") : "";
       } else {
         for (const el of [fTile, funTile, hetTile, tsaTile]) el.innerHTML = "";
@@ -564,7 +598,7 @@
           "<div class=\"stats\">",
           "<div class=\"stat\"><span class=\"k\">k</span><span class=\"v\">" + pool.k + "</span></div>",
           "<div class=\"stat\"><span class=\"k\">Pooled (RE, PM)</span><span class=\"v\">" + fmt(pool.mu) + " [" + fmt(pool.lo) + ", " + fmt(pool.hi) + "]</span></div>",
-          "<div class=\"stat\"><span class=\"k\">I²</span><span class=\"v\">" + fmt(pool.I2, 1) + "%</span></div>",
+          "<div class=\"stat\"><span class=\"k\">I² (τ²-based)</span><span class=\"v\">" + fmt(pool.I2tau, 1) + "%" + (pool.I2Lo!=null ? " [" + fmt(pool.I2Lo,1) + ", " + fmt(pool.I2Hi,1) + "]" : "") + "</span></div>",
           "<div class=\"stat\"><span class=\"k\">τ² (PM)</span><span class=\"v\">" + fmt(pool.tau2, 4) + "</span></div>",
           egg ? "<div class=\"stat\"><span class=\"k\">Egger intercept</span><span class=\"v\">" + fmt(egg.alpha, 3) + " (t(" + egg.df + ") = " + fmt(egg.tAlpha, 2) + ")</span></div>" : "",
           "</div>"
@@ -638,6 +672,7 @@
     // Pure-compute hook for R-parity tests (canonical Paule-Mandel
     // random-effects pool: tau2 = root of Q(tau2)=k-1, then IV pool).
     // studies: [{est, se}].
+    window.__almWorkbenchParse = parseStudies;   // the page's own line parser, for tests
     window.__almWorkbench = function (studies) {
       const st = (studies || []).map(s => ({ est: +s.est, v: +s.se * +s.se }));
       return poolAll(st);

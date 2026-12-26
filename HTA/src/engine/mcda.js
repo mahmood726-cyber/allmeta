@@ -74,6 +74,13 @@ class MCDAEngine {
             }
 
             // Check weights sum to ~1
+            for (const c of criteria) {
+                const wv = weights[c.name];
+                if (typeof wv !== 'number' || !isFinite(wv)) {
+                    throw new Error(`Weight for criterion "${c.name}" is not a finite number: ${wv}`);
+                }
+                if (wv < 0) throw new Error(`Weight for criterion "${c.name}" is negative (${wv})`);
+            }
             const sum = Object.values(weights).reduce((a, b) => a + b, 0);
             if (Math.abs(sum - 1.0) > 0.01) {
                 throw new Error(`Weights must sum to 1 (got ${sum.toFixed(4)})`);
@@ -82,6 +89,25 @@ class MCDAEngine {
     }
 
     // ─── Partial Value Functions ─────────────────────────────────
+
+    /**
+     * Every alternative needs a finite number on every criterion. (Without this check a missing value
+     * became NaN in rankAcceptability, detectDominance and weightSensitivity, and the alternative was
+     * ranked first in every draw.)
+     */
+    _validateValues(alternatives, criteria) {
+        for (const alt of alternatives) {
+            for (const c of criteria) {
+                const raw = alt.values ? alt.values[c.name] : undefined;
+                if (raw === undefined || raw === null) {
+                    throw new Error(`Alternative "${alt.name}" missing value for criterion "${c.name}"`);
+                }
+                if (typeof raw !== 'number' || !isFinite(raw)) {
+                    throw new Error(`Alternative "${alt.name}" has non-finite value for criterion "${c.name}": ${raw}`);
+                }
+            }
+        }
+    }
 
     /**
      * Map a raw value to [0, 1] using a partial value function.
@@ -225,6 +251,7 @@ class MCDAEngine {
         }
 
         this._validateInputs(alternatives, criteria, null);
+        this._validateValues(alternatives, criteria);
 
         const rng = new PCG32Ref(this.seed);
         const nAlts = alternatives.length;
@@ -239,6 +266,7 @@ class MCDAEngine {
             return obj;
         });
         const rank1Counts = new Array(nAlts).fill(0);
+        let validSims = 0;   // draws whose weights did not all come out as 0
 
         // Pre-normalize alternative values
         const normalizedAlts = alternatives.map(alt => {
@@ -290,22 +318,33 @@ class MCDAEngine {
                 return a.idx - b.idx;
             });
 
-            // Record ranks
-            for (let r = 0; r < nAlts; r++) {
-                const altIdx = scores[r].idx;
-                rankCounts[altIdx][r]++;
-                if (r === 0) {
-                    rank1Counts[altIdx]++;
-                    for (const c of criteria) {
-                        centralWeightAccum[altIdx][c.name] += w[c.name];
+            // Record ranks. Alternatives with equal scores (partial values are clamped to the scale, so
+            // exact ties do happen) share their ranks equally: the first listed used to take the best one.
+            validSims++;
+            for (let r = 0; r < nAlts; ) {
+                let end = r + 1;
+                while (end < nAlts && Math.abs(scores[end].score - scores[r].score) <= 1e-12) end++;
+                const share = 1 / (end - r);
+                for (let m = r; m < end; m++) {
+                    const altIdx = scores[m].idx;
+                    for (let q = r; q < end; q++) rankCounts[altIdx][q] += share;
+                    if (r === 0) {
+                        rank1Counts[altIdx] += share;
+                        for (const c of criteria) {
+                            centralWeightAccum[altIdx][c.name] += share * w[c.name];
+                        }
                     }
                 }
+                r = end;
             }
+        }
+        if (validSims === 0) {
+            throw new Error('No usable weight draw: every sampled set of weights summed to 0');
         }
 
         // Compute probabilities and central weights
         const results = alternatives.map((alt, idx) => {
-            const rankProb = rankCounts[idx].map(count => count / nSim);
+            const rankProb = rankCounts[idx].map(count => count / validSims);
             const centralWeight = {};
             for (const c of criteria) {
                 centralWeight[c.name] = rank1Counts[idx] > 0
@@ -329,6 +368,7 @@ class MCDAEngine {
      */
     detectDominance(alternatives, criteria) {
         this._validateInputs(alternatives, criteria, null);
+        this._validateValues(alternatives, criteria);
 
         // Pre-normalize
         const normalizedAlts = alternatives.map(alt => {
@@ -387,6 +427,7 @@ class MCDAEngine {
      */
     weightSensitivity(alternatives, criteria, weights, targetCriterion, steps = 20) {
         this._validateInputs(alternatives, criteria, weights);
+        this._validateValues(alternatives, criteria);
 
         if (!(targetCriterion in weights)) {
             throw new Error(`Target criterion "${targetCriterion}" not found in weights`);

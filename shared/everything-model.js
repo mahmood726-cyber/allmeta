@@ -56,6 +56,100 @@
     return b * (isFinite(biasScale) ? biasScale : 1);
   }
 
+  // ---- Marginal (ML) likelihood and GLS covariance ----------------------
+  // Integrating delta_i out, study s has y_s ~ N(X_s beta, V_s), V_s = diag(v) + tau2 * J
+  // (rows of one study share delta_i). V_s^-1 by Sherman-Morrison. Returns the ML
+  // log-likelihood (= metafor::rma.mv(method = "ML") logLik at the same parameters) and,
+  // when wanted, (X' V^-1 X)^-1 for beta = (mu_1..mu_O, gamma_t for t != ref).
+  function _marginal(rows, rowBias, bySt, col, nPar, beta, tau2, wantCov) {
+    // Written about each study's precision-weighted means (x-bar, y-bar, e-bar), with
+    //   tau2 / (1 + tau2 S) = 1/S - 1 / (S (1 + tau2 S)),   S = sum 1/v:
+    //   e' V^-1 e = sum w (e - e-bar)^2 + S e-bar^2 / (1 + tau2 S)
+    //   X' V^-1 X = sum w (x - x-bar)(x - x-bar)' + S x-bar x-bar' / (1 + tau2 S)
+    // The textbook Sherman-Morrison form X'D^-1 X - c u u' subtracts two nearly equal numbers when
+    // tau2 S is large (very precise studies): at tau2 S = 1e9 it cost 4 digits of tau2 and of the SEs.
+    var ll = 0, A = null, B = null, i, a, b;
+    if (wantCov) { A = []; B = new Array(nPar).fill(0); for (a = 0; a < nPar; a++) { A.push(new Array(nPar).fill(0)); } }
+    var xbar = wantCov ? new Array(nPar) : null, xc = wantCov ? new Array(nPar) : null;
+    var tauIn = tau2;   // a number (one variance for every group) or an array (one variance per group)
+    for (var s = 0; s < bySt.length; s++) {
+      var tau2 = Array.isArray(tauIn) ? tauIn[s] : tauIn;
+      var idx = bySt[s], sInv = 0, logDet = 0, se = 0, n = idx.length, eArr = new Array(n);
+      for (i = 0; i < n; i++) {
+        var r = rows[idx[i]], e = r.yi - rowBias[idx[i]];
+        for (b = 0; b < col[idx[i]].length; b++) e -= beta[col[idx[i]][b]];
+        eArr[i] = e; sInv += 1 / r.vi; logDet += Math.log(r.vi); se += e / r.vi;
+      }
+      var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;
+      logDet += Math.log1p(tau2 * sInv);
+      for (i = 0; i < n; i++) { var de = eArr[i] - eBar; q += de * de / rows[idx[i]].vi; }
+      q += sInv * eBar * eBar / d;
+      ll += -0.5 * (n * Math.log(2 * Math.PI) + logDet + q);
+      if (wantCov) {
+        var yBar = 0, g = sInv / d;
+        for (a = 0; a < nPar; a++) xbar[a] = 0;
+        for (i = 0; i < n; i++) {
+          var ci = col[idx[i]], wi = 1 / rows[idx[i]].vi;
+          yBar += wi * (rows[idx[i]].yi - rowBias[idx[i]]);
+          for (a = 0; a < ci.length; a++) xbar[ci[a]] += wi;
+        }
+        yBar /= sInv; for (a = 0; a < nPar; a++) xbar[a] /= sInv;
+        for (i = 0; i < n; i++) {
+          var cj = col[idx[i]], wj = 1 / rows[idx[i]].vi, yc = rows[idx[i]].yi - rowBias[idx[i]] - yBar;
+          for (a = 0; a < nPar; a++) xc[a] = -xbar[a];
+          for (a = 0; a < cj.length; a++) xc[cj[a]] += 1;
+          for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPar; b++) A[a][b] += wj * xc[a] * xc[b]; }
+        }
+        for (a = 0; a < nPar; a++) { B[a] += g * xbar[a] * yBar; for (b = 0; b < nPar; b++) A[a][b] += g * xbar[a] * xbar[b]; }
+      }
+    }
+    var cov = wantCov ? _inv(A) : null, gls = null;
+    if (cov) { gls = cov.map(function (r) { var t = 0; for (var q2 = 0; q2 < nPar; q2++) t += r[q2] * B[q2]; return t; }); }
+    return { ll: ll, cov: cov, gls: gls };
+  }
+
+  // Profile ML: at fixed tau2 the ML beta is the GLS estimate; returns { ll, beta, cov }.
+  function _profile(rows, rowBias, bySt, col, nPar, tau2) {
+    var m = _marginal(rows, rowBias, bySt, col, nPar, new Array(nPar).fill(0), tau2, true);
+    if (!m.gls) return null;
+    return { ll: _marginal(rows, rowBias, bySt, col, nPar, m.gls, tau2, false).ll, beta: m.gls, cov: m.cov, tau2: tau2 };
+  }
+
+  // Exact profile score d logLik / d tau2 at the GLS beta of that tau2:
+  //   -1/2 sum_s [ S_s / (1 + tau2 S_s) - (r_s / (1 + tau2 S_s))^2 ],  S_s = sum 1/v, r_s = sum e/v.
+  // Its root is the ML tau2; a golden-section search on the log-likelihood alone cannot place the
+  // optimum better than about sqrt(machine epsilon) (1e-7 relative), the score root can.
+  function _score(rows, rowBias, bySt, col, beta, tau2) {
+    var sc = 0;
+    for (var s = 0; s < bySt.length; s++) {
+      var idx = bySt[s], S = 0, r = 0;
+      for (var i = 0; i < idx.length; i++) {
+        var e = rows[idx[i]].yi - rowBias[idx[i]];
+        for (var b = 0; b < col[idx[i]].length; b++) e -= beta[col[idx[i]][b]];
+        S += 1 / rows[idx[i]].vi; r += e / rows[idx[i]].vi;
+      }
+      var d = 1 + tau2 * S;
+      sc += S / d - (r / d) * (r / d);
+    }
+    return -0.5 * sc;
+  }
+
+  // Gauss-Jordan inverse with partial pivoting; null if singular (a pivot below 1e-12 of the
+  // largest diagonal entry: rounding leaves an exactly collinear design slightly above 0).
+  function _inv(M) {
+    var n = M.length, tiny = 1e-12 * Math.max.apply(null, M.map(function (r, i) { return Math.abs(r[i]); })), A = M.map(function (r, i) { var e = new Array(n).fill(0); e[i] = 1; return r.slice().concat(e); });
+    for (var c = 0; c < n; c++) {
+      var piv = c;
+      for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+      if (!(Math.abs(A[piv][c]) > tiny)) return null;
+      var t = A[c]; A[c] = A[piv]; A[piv] = t;
+      var d = A[c][c];
+      for (var k = 0; k < 2 * n; k++) A[c][k] /= d;
+      for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }
+    }
+    return A.map(function (r) { return r.slice(n); });
+  }
+
   // ---- The variational EM loop ------------------------------------------
 
   function fit(rowsIn, opts) {
@@ -84,6 +178,23 @@
 
     // Pre-compute the RoB bias shift per row.
     var rowBias = rows.map(function (r) { return _biasShift(r.rob, biasMap, biasScale); });
+
+    // Design for the marginal likelihood / GLS covariance: columns 0..O-1 = mu_o,
+    // then one column per non-reference time.
+    var refIdx0 = tIdx[refTime], gCol = [], nPar = outcomes.length;
+    for (var tq = 0; tq < times.length; tq++) gCol.push(tq === refIdx0 ? -1 : nPar++);
+    var col = rows.map(function (r) {
+      var c = [oIdx[r.outcome]], g = gCol[tIdx[r.time]];
+      if (g >= 0) c.push(g);
+      return c;
+    });
+    var bySt = studies.map(function () { return []; });
+    rows.forEach(function (r, i) { bySt[sIdx[r.study]].push(i); });
+    function betaVec() {
+      var bv = mu.slice();
+      for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];
+      return bv;
+    }
 
     // Initial estimates: τ²_δ small, γ_t = 0, μ_o = naive per-outcome mean.
     var tau2 = 0.05;
@@ -156,17 +267,9 @@
         mu[o] = swO > 0 ? swyO / swO : 0;
       }
 
-      // Compute log-likelihood for convergence check.
-      var ll = 0;
-      for (var i5 = 0; i5 < rows.length; i5++) {
-        var r5 = rows[i5];
-        var fit_ = mu[oIdx[r5.outcome]] + gamma[tIdx[r5.time]] + delta[sIdx[r5.study]] + rowBias[i5];
-        ll += -0.5 * Math.log(2 * Math.PI * r5.vi) - 0.5 * (r5.yi - fit_) * (r5.yi - fit_) / r5.vi;
-      }
-      // Plus τ² prior contribution (zero-mean normal on δ).
-      for (var s3 = 0; s3 < studies.length; s3++) {
-        ll += -0.5 * Math.log(2 * Math.PI * tau2) - 0.5 * delta[s3] * delta[s3] / tau2;
-      }
+      // Convergence on the marginal (ML) log-likelihood. (The joint density of y and the
+      // delta posterior means used before diverges as tau2 -> 0 and never settled.)
+      var ll = _marginal(rows, rowBias, bySt, col, nPar, betaVec(), tau2, false).ll;
       if (iter > 0 && Math.abs(ll - prevLL) < tol) {
         converged = true;
         prevLL = ll;
@@ -176,17 +279,78 @@
       prevLL = ll;
     }
 
-    // Posterior SE for μ_o: sqrt(1 / Σ_{i in o} 1/(v_i + τ²)) — the random-effects
-    // inverse-variance precision sum (weights w_i = 1/(v_i+τ²)). NB: the inner
-    // term is 1/(v_i+τ²), NOT (1/v_i + 1/τ²); do not "simplify" it.
+    // SEs from the GLS covariance (X' V^-1 X)^-1 at the ML tau2 - equal to
+    // metafor::rma.mv(method = "ML") SEs. (The former sqrt(1 / sum 1/(v+tau2)) per outcome
+    // ignored gamma_t estimation and the delta_i shared by a study's outcomes.)
+    // The EM moves tau2 very slowly when the ML optimum is near 0, and also when the sampling
+    // variances are large (it starts at 0.05: effects in metres stayed near there). So maximise the
+    // profile ML log-likelihood over tau2 itself: scan [0, U] on a log grid, then golden-section
+    // between the neighbours of the best grid point. U = the squared range of the effects (plus the
+    // EM value) exceeds any plausible optimum, and grid and bound scale with the units of the effects.
     var Z975 = 1.959963984540054;
+    var best = _profile(rows, rowBias, bySt, col, nPar, tau2);
+    if (!best) return { ok: false, error: "The outcome and time effects cannot be separated (for example, an outcome reported in only one time period that has no other outcome). Merge time periods or drop the outcome." };
+    var yLo = Infinity, yHi = -Infinity;
+    rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });
+    var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;
+    var grid = [0], gBest = 0, gLL = -Infinity;
+    for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));
+    for (var gg = 0; gg < grid.length; gg++) {
+      var fg = _profile(rows, rowBias, bySt, col, nPar, grid[gg]);
+      if (fg && fg.ll > gLL) { gLL = fg.ll; gBest = gg; }
+    }
+    var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];
+    var x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);
+    var f1 = _profile(rows, rowBias, bySt, col, nPar, x1), f2 = _profile(rows, rowBias, bySt, col, nPar, x2);
+    for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {
+      if (f1.ll >= f2.ll) { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = _profile(rows, rowBias, bySt, col, nPar, x1); }
+      else { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = _profile(rows, rowBias, bySt, col, nPar, x2); }
+    }
+    [f1, f2, _profile(rows, rowBias, bySt, col, nPar, 0)].forEach(function (f) { if (f && (!best || f.ll > best.ll)) best = f; });
+    // Polish: root of the exact score between the grid neighbours of the best grid point (bisection to
+    // adjacent doubles). Kept only if it does not lower the log-likelihood.
+    var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];
+    var pLo = _profile(rows, rowBias, bySt, col, nPar, bLo), pHi = _profile(rows, rowBias, bySt, col, nPar, bHi);
+    if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt, col, pHi.beta, bHi) < 0) {
+      for (var bi = 0; bi < 200; bi++) {
+        var bm = bLo + (bHi - bLo) / 2;
+        if (!(bm > bLo && bm < bHi)) break;
+        var pm = _profile(rows, rowBias, bySt, col, nPar, bm);
+        if (!pm) break;
+        if (_score(rows, rowBias, bySt, col, pm.beta, bm) > 0) bLo = bm; else bHi = bm;
+      }
+      var pRoot = _profile(rows, rowBias, bySt, col, nPar, bLo);
+      if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;
+    } else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0) <= 0
+               && pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {
+      // Boundary: the score at tau2 = 0 is not positive and nothing beats tau2 = 0, so the optimum is 0 itself.
+      // (The golden section stopped at a positive number of rounding size, such as 6e-54, with the same log-likelihood.)
+      best = pLo;
+    }
+    var polished = false;
+    if (best) {
+      polished = true;
+      tau2 = best.tau2;
+      for (var ob = 0; ob < outcomes.length; ob++) mu[ob] = best.beta[ob];
+      for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;
+      // delta_i = BLUP at the final parameters
+      for (var sb = 0; sb < studies.length; sb++) {
+        var sInvB = 0, seB = 0;
+        bySt[sb].forEach(function (ri) {
+          var rr0 = rows[ri];
+          sInvB += 1 / rr0.vi;
+          seB += (rr0.yi - rowBias[ri] - mu[oIdx[rr0.outcome]] - gamma[tIdx[rr0.time]]) / rr0.vi;
+        });
+        delta[sb] = tau2 * seB / (1 + tau2 * sInvB);
+      }
+    }
+    var fin = best || _marginal(rows, rowBias, bySt, col, nPar, betaVec(), tau2, true);
+    prevLL = fin.ll;
+    var covB = fin.cov;
+    function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }
     var muSummary = Object.create(null);
     for (var oo = 0; oo < outcomes.length; oo++) {
-      var sumW = 0;
-      for (var i6 = 0; i6 < rows.length; i6++) {
-        if (oIdx[rows[i6].outcome] === oo) sumW += 1 / (rows[i6].vi + tau2);
-      }
-      var se = sumW > 0 ? Math.sqrt(1 / sumW) : NaN;
+      var se = seOf(oo);
       muSummary[outcomes[oo]] = {
         estimate: mu[oo], se: se,
         ci_lo: mu[oo] - Z975 * se, ci_hi: mu[oo] + Z975 * se,
@@ -194,7 +358,7 @@
     }
     var gammaSummary = Object.create(null);
     for (var tt = 0; tt < times.length; tt++) {
-      gammaSummary[times[tt]] = { estimate: gamma[tt], is_reference: (tt === tIdx[refTime]) };
+      gammaSummary[times[tt]] = { estimate: gamma[tt], se: gCol[tt] >= 0 ? seOf(gCol[tt]) : 0, is_reference: (tt === tIdx[refTime]) };
     }
     var deltaSummary = Object.create(null);
     for (var ss = 0; ss < studies.length; ss++) {
@@ -204,7 +368,7 @@
     return {
       ok: true,
       mu: muSummary, gamma: gammaSummary, delta: deltaSummary,
-      tau2_delta: tau2, n_iter: iter, converged: converged,
+      tau2_delta: tau2, n_iter: iter, converged: converged, polished: polished,
       log_likelihood: prevLL,
       studies: studies, times: times, outcomes: outcomes,
       ref_time: refTime,
@@ -212,8 +376,114 @@
     };
   }
 
+
+  // ---- Outcome-specific between-study variances ---------------------------
+  //
+  // fit() assumes one between-study variance for every outcome. fitOutcomeVar() gives each outcome o its own tau2_o:
+  //   delta_{i,o} ~ N(0, tau2_o), independent across outcomes within a study, shared by the study's rows of that
+  //   outcome (its time periods); everything else as in fit(). This is
+  //   metafor::rma.mv(yi, vi, mods = X, intercept = FALSE, random = ~ outcome | study, struct = "DIAG", method = "ML")
+  //   (the study's rows of one outcome share one effect). Integrating the effects out, each (study, outcome) block has
+  //   V = diag(v) + tau2_o J, so the likelihood is a sum over blocks and the GLS beta is accumulated over blocks.
+  //   Maximised by alternating (ECM): the GLS beta at the current variances, then for each outcome the tau2_o that
+  //   maximises its part of the likelihood at that beta (root of the exact score, grid + bisection), until the
+  //   log-likelihood and the variances stop changing (1e-14). The independence across outcomes is the assumption
+  //   that is given up in exchange for separate variances: a study that is high on one outcome is not taken to be
+  //   high on the others (the shared-effect model of fit() does take that).
+  function fitOutcomeVar(rowsIn, opts) {
+    opts = opts || {};
+    var biasMap = opts.biasMap || DEFAULT_BIAS_MAP;
+    var biasScale = isFinite(opts.biasScale) ? opts.biasScale : 0;
+    var rows = rowsIn.filter(function (r) {
+      return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0 && r.study && r.outcome && r.time;
+    });
+    if (rows.length < 2) return { ok: false, error: "need ≥ 2 valid rows" };
+    var studies = [], times = [], outcomes = [], sIdx = Object.create(null), tIdx = Object.create(null), oIdx = Object.create(null);
+    rows.forEach(function (r) {
+      if (sIdx[r.study] == null) { sIdx[r.study] = studies.length; studies.push(r.study); }
+      if (tIdx[r.time] == null) { tIdx[r.time] = times.length; times.push(r.time); }
+      if (oIdx[r.outcome] == null) { oIdx[r.outcome] = outcomes.length; outcomes.push(r.outcome); }
+    });
+    var refTime = opts.refTime != null ? opts.refTime : times[0];
+    var rowBias = rows.map(function (r) { return _biasShift(r.rob, biasMap, biasScale); });
+    var nPar = outcomes.length, gCol = [];
+    for (var tq = 0; tq < times.length; tq++) gCol.push(times[tq] === refTime ? -1 : nPar++);
+    var col = rows.map(function (r) { var c = [oIdx[r.outcome]], g = gCol[tIdx[r.time]]; if (g >= 0) c.push(g); return c; });
+    // blocks = (study, outcome)
+    var blkOf = Object.create(null), blocks = [], blockOutcome = [];
+    rows.forEach(function (r, i) {
+      var key = sIdx[r.study] + "|" + oIdx[r.outcome];
+      if (blkOf[key] == null) { blkOf[key] = blocks.length; blocks.push([]); blockOutcome.push(oIdx[r.outcome]); }
+      blocks[blkOf[key]].push(i);
+    });
+    var O = outcomes.length;
+    function tauVec(t) { return blockOutcome.map(function (o) { return t[o]; }); }
+    function prof(t) {
+      var tv = tauVec(t), m = _marginal(rows, rowBias, blocks, col, nPar, new Array(nPar).fill(0), tv, true);
+      if (!m.gls) return null;
+      return { ll: _marginal(rows, rowBias, blocks, col, nPar, m.gls, tv, false).ll, beta: m.gls, cov: m.cov, tau2: t.slice() };
+    }
+    // per-block S = sum 1/v and r = sum e/v at beta, for the one-dimensional score of outcome o
+    function blockStats(beta) {
+      return blocks.map(function (idx) {
+        var S = 0, r = 0;
+        idx.forEach(function (ri) {
+          var e = rows[ri].yi - rowBias[ri]; for (var b = 0; b < col[ri].length; b++) e -= beta[col[ri][b]];
+          S += 1 / rows[ri].vi; r += e / rows[ri].vi;
+        });
+        return { S: S, r: r };
+      });
+    }
+    function bestTau(o, st, U) {
+      var mine = []; for (var b = 0; b < blocks.length; b++) if (blockOutcome[b] === o) mine.push(st[b]);
+      if (!mine.length) return 0;
+      function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }
+      function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }
+      var grid = [0], gi, bestI = 0, bestL = ll(0);
+      for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));
+      for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi; } }
+      var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];
+      if (bestI === 0 && !(sc(0) > 0)) return 0;
+      if (sc(lo) > 0 && sc(hi) < 0) {
+        for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mid; }
+        return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];
+      }
+      return grid[bestI];
+    }
+    var yLo = Infinity, yHi = -Infinity;
+    rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });
+    var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi; })));
+    var t = new Array(O).fill(0.05 * (yHi - yLo) * (yHi - yLo) + 1e-12), cur = prof(t);
+    if (!cur) return { ok: false, error: "The outcome and time effects cannot be separated (for example, an outcome reported in only one time period that has no other outcome). Merge time periods or drop the outcome." };
+    var iter = 0, conv = false;
+    for (iter = 0; iter < 20000; iter++) {
+      var st = blockStats(cur.beta), tn = t.map(function (_, o) { return bestTau(o, st, U); }), nxt = prof(tn);
+      if (!nxt) break;
+      var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300));
+      var dll = Math.abs(nxt.ll - cur.ll);
+      t = tn; var prevll = cur.ll; cur = nxt;
+      if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }
+    }
+    var Z975 = 1.959963984540054, covB = cur.cov;
+    function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }
+    var mu = Object.create(null), gamma = Object.create(null), tauO = Object.create(null);
+    outcomes.forEach(function (name, o) {
+      var se = seOf(o); mu[name] = { estimate: cur.beta[o], se: se, ci_lo: cur.beta[o] - Z975 * se, ci_hi: cur.beta[o] + Z975 * se };
+      tauO[name] = { tau2: t[o], n_studies: blocks.filter(function (_, b) { return blockOutcome[b] === o; }).length };
+    });
+    times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0, se: gCol[ti] >= 0 ? seOf(gCol[ti]) : 0, is_reference: name === refTime }; });
+    var weak = outcomes.filter(function (name) { return tauO[name].n_studies < 5; });
+    return {
+      ok: true, mu: mu, gamma: gamma, tau2_by_outcome: tauO, log_likelihood: cur.ll, n_iter: iter, converged: conv,
+      studies: studies, times: times, outcomes: outcomes, ref_time: refTime, bias_scale: biasScale,
+      n_params: O + (nPar - O) + O,
+      warning: weak.length ? "Outcome-specific variances rest on few studies for: " + weak.join(", ") + " (fewer than 5 each); a variance near 0 there is weak evidence of homogeneity." : null,
+    };
+  }
+
   var api = {
     fit: fit,
+    fitOutcomeVar: fitOutcomeVar,
     DEFAULT_BIAS_MAP: DEFAULT_BIAS_MAP,
     _biasShift: _biasShift,
   };

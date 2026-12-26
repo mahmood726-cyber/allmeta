@@ -133,20 +133,14 @@ async function runCorpus(files, onProgress) {
 }
 function currentState() {
   const read = id => document.getElementById(id).value;
-  const state = {note:'Browser netmeta 3.4-0; validated version in the paper: netmeta 3.7-0. Differences beyond 1e-6 are FAIL, including version differences.', text:read('f-data'), ref:read('f-ref'), model:read('f-model'), ci:read('f-ci'), dir:read('f-dir'), scale:read('f-scale')};
+  const state = {note:'Browser netmeta 3.4-0; validated version in the paper: netmeta 3.7-0. Differences beyond 1e-6 are FAIL, including version differences.', text:read('f-data'), ref:read('f-ref'), model:read('f-model'), tau:(document.getElementById('f-tau')||{value:'DL'}).value, ci:read('f-ci'), dir:read('f-dir'), scale:read('f-scale')};
+  if (state.ci === 't-dist' && state.model === 're') state.note += ' A netmeta without method.random.ci (3.4-0 has none) gives normal intervals only: for this check the t intervals, their p-values and the P-scores are then computed in R from netmeta\'s estimates, standard errors and degrees of freedom of Q.';
   // Reuse the page's parser and the exact engine used to render its results.
-  state.result = window.__almNmaCompute(state.text, state.ref, {randomCi:state.ci});
+  state.result = window.__almNmaCompute(state.text, state.ref, {randomCi:state.ci, tau:state.tau || 'DL'});
   if (state.result.error) throw new Error(state.result.error);
-  state.rows = [];
-  for (const [i, line] of state.text.split(/\r?\n/).entries()) {
-    if (!line.trim() || line.trim().startsWith('#')) continue;
-    const p = line.trim().split(/\s*[,\t]\s*/);
-    if (p.length < 5) throw new Error(`Line ${i+1}: need five columns`);
-    const est = Number(p[3]), se = Number(p[4]);
-    if ((!Number.isFinite(est) || !Number.isFinite(se)) && state.rows.length === 0 && i < 3 && /estimate|effect|^TE$/i.test(p[3])) continue;
-    if (!Number.isFinite(est) || !Number.isFinite(se) || se <= 0 || p[1] === p[2]) throw new Error(`Line ${i+1}: invalid contrast; validation refused`);
-    state.rows.push({study:p[0], t1:p[1], t2:p[2], est, se});
-  }
+  // The page's own parsed contrasts (in its direction; netmeta pairwise() input already reversed). Re-parsing the text
+  // here missed that reversal and quoted fields, so R was sent different data from what the page analysed.
+  state.rows = state.result.rows.map(r => ({study:r.study, t1:r.t1, t2:r.t2, est:r.est, se:r.se}));
   return state;
 }
 function quantities(state) {
@@ -168,12 +162,47 @@ function buildScript(state) {
   const qs = quantities(state);
   const vector = (key, numeric=false) => 'c('+state.rows.map(r=>numeric?r[key].toPrecision(17):JSON.stringify(r[key])).join(',')+')';
   const assignments = qs.map(q=>`${JSON.stringify(q.key)} = ${q.exp?'exp(':''}${q.rank?'rank':'fit'}$${q.r}${q.exp?')':''}`).join(',\n');
+  const tau = state.tau || 'DL', method = tau.replace(/-exact$/, ''), exact = /-exact$/.test(tau);
+  const ref = JSON.stringify(state.result.ref);
+  const call = (extra) => `netmeta(TE, seTE, treat1, treat2, studlab, data=p, sm="MD", common=TRUE, random=TRUE, ${extra}, prediction=TRUE, method.random.ci=${JSON.stringify(state.ci)}, reference.group=${ref})`;
+  // REML/ML: netmeta's own tau2 step (netmeta 3.x source) is reproduced by handtau(); exact=TRUE uses each
+  // multi-arm study's full sampling covariance. netmeta(tau.preset) then gives the league table.
+  const handtau = method === 'DL' ? '' : `suppressPackageStartupMessages(library(metafor))
+handtau <- function(p, ref, method, exact) {
+  d <- p[order(p$studlab, p$treat1, p$treat2), ]; keep <- logical(0); wo <- logical(0)
+  for (s in unique(d$studlab)) { di <- d[d$studlab == s, ]; tr <- unique(sort(c(di$treat1, di$treat2))); r <- if (ref %in% tr) ref else rev(tr)[1]
+    keep <- c(keep, !(di$treat1 != r & di$treat2 != r)); wo <- c(wo, di$treat1 == r) }
+  full <- d; d <- d[keep, ]; wo <- wo[keep]; d$TE[wo] <- -d$TE[wo]; t2 <- d$treat2; d$treat2[wo] <- d$treat1[wo]; d$treat1[wo] <- t2[wo]
+  V <- diag(d$seTE^2, nrow(d))
+  if (exact) for (ix in split(seq_len(nrow(d)), d$studlab)) for (i in ix) for (j in ix) if (i != j) {
+    a <- d$treat1[i]; b <- d$treat1[j]; s <- d$studlab[i]
+    vab <- full$seTE[full$studlab == s & ((full$treat1 == a & full$treat2 == b) | (full$treat1 == b & full$treat2 == a))]^2
+    V[i, j] <- (d$seTE[i]^2 + d$seTE[j]^2 - vab) / 2 }
+  X <- contrmat(d[, c("treat1", "treat2")], grp1 = "treat1", grp2 = "treat2", append = FALSE); X <- X[, -ncol(X), drop = FALSE]
+  dd <- data.frame(TE = d$TE, cmp = paste(d$treat1, d$treat2), studlab = d$studlab)
+  rma.mv(TE, V, mods = X, intercept = FALSE, random = ~ factor(cmp) | studlab, rho = 0.5, method = method, data = dd)$tau2
+}
+`;
+  const fitLine = method === 'DL' ? `fit <- ${call('method.tau="DL"')}`
+    : exact ? `fit <- ${call(`tau.preset=sqrt(handtau(p, ${ref}, "${method}", TRUE))`)}`
+    : `fit <- try(${call(`method.tau="${method}"`)}, silent=TRUE)
+if (inherits(fit, "try-error")) fit <- ${call(`tau.preset=sqrt(handtau(p, ${ref}, "${method}", FALSE))`)}  # netmeta stopped (e.g. a per-comparison REML fit); its own tau2 step by hand`;
+  // netmeta 3.4-0 (the browser build) has no method.random.ci: it swallows the argument and returns normal intervals,
+  // so every t-based number of the page was reported as FAIL. Where the argument is missing, the t intervals and
+  // p-values are computed here from netmeta's own TE, seTE and df.Q; netrank() then ranks on those p-values.
+  const tFallback = state.ci !== 't-dist' ? '' : `if (!("method.random.ci" %in% names(formals(netmeta))) && isTRUE(fit$df.Q > 0)) {
+  # this netmeta has no t-distribution option: t intervals and p-values from its TE, seTE and df.Q
+  q <- qt(0.975, fit$df.Q)
+  fit$lower.random <- fit$TE.random - q * fit$seTE.random; fit$upper.random <- fit$TE.random + q * fit$seTE.random
+  fit$pval.random <- 2 * pt(-abs(fit$TE.random / fit$seTE.random), fit$df.Q)
+}
+`;
   return `suppressPackageStartupMessages(library(netmeta))
 # Browser netmeta 3.4-0; validated version in the paper: netmeta 3.7-0.
 # App t2 - t1 corresponds to netmeta treat1 - treat2: swap treatment columns.
 p <- data.frame(TE=${vector('est',true)}, seTE=${vector('se',true)}, treat1=${vector('t2')}, treat2=${vector('t1')}, studlab=${vector('study')})
-fit <- netmeta(TE, seTE, treat1, treat2, studlab, data=p, sm="MD", common=TRUE, random=TRUE, method.tau="DL", prediction=TRUE, method.random.ci=${JSON.stringify(state.ci)}, reference.group=${JSON.stringify(state.result.ref)})
-# Inputs are already on the analysis scale; MD prevents implicit exponentiation.
+${handtau}${fitLine}
+${tFallback}# Inputs are already on the analysis scale; MD prevents implicit exponentiation.
 rank <- netrank(fit, small.values=${JSON.stringify(state.dir)})
 values <- list(${assignments})
 num <- function(x) { if (length(x)!=1L || !is.finite(x)) stop("Non-finite R comparison quantity"); sprintf("%.17g", x) }

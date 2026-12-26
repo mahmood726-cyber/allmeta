@@ -1,0 +1,7 @@
+{
+  "version": "4.1.4",
+  "class": ["evalue", "matrix"],
+  "attributes": ["dim", "dimnames", "class"],
+  "has_input_record": false,
+  "has_assumption_record": false
+}

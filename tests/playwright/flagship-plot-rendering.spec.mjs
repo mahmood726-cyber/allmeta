@@ -137,24 +137,45 @@ for (const width of [1280, 390]) {
       await canvasHasInk(page, 'diagnosticsChart');
     });
 
-    test('Dose Response Pro: live, main and bias plots survive saved-session reload', async ({ page }) => {
+    // Dose Response Pro no longer fits curves: its model ignored each study's reference
+    // dose, so its relative risks could be wrong even in direction. Requirement now: it
+    // refuses clearly, points to Dose-Response MA, and draws no plot at all.
+    test('Dose Response Pro: refuses to fit, points to Dose-Response MA, draws no plot', async ({ page }) => {
       await page.goto('/dosehtml/dose-response-pro.html', { waitUntil: 'load' });
-      await page.evaluate(() => { loadSampleData(); runAnalysis(); saveAnalysis(); });
-      await page.reload({ waitUntil: 'load' });
-      await page.evaluate(() => loadAnalysis());
-      for (const [tab, id] of [['realtime','livePlotCanvas'],['plots','mainPlot'],['bias','biasFunnelCanvas']]) {
-        await page.locator('.tab[data-tab="' + tab + '"]').click();
-        await canvasHasInk(page, id);
-      }
+      const notice = page.locator('#fit-notice');
+      await expect(notice).toBeVisible();
+      await expect(notice).toContainText('This page does not fit curves');
+      const link = notice.locator('a[href="../dose-response-ma/"]');
+      await expect(link).toBeVisible();
+      expect((await page.request.get(new URL('../dose-response-ma/', page.url()).href)).status()).toBe(200);
+      // The data can still be loaded and checked, but no control fits a curve.
+      await page.getByRole('button', { name: 'Load Sample' }).click();
+      expect(await page.locator('[onclick*="runAnalysis"], [onclick*="loadAnalysis"]').count()).toBe(0);
+      // Calling the old entry point directly still refuses and keeps no result.
+      await page.evaluate(() => runAnalysis());
+      await expect(page.locator('#analysisStatusBadge')).toContainText(/does not fit curves/i);
+      expect(await page.evaluate(() => analysisResults)).toBeNull();
+      expect(await page.locator('#livePlotCanvas, #mainPlot, #biasFunnelCanvas').count()).toBe(0);
+      const visiblePlots = await page.locator('canvas, .js-plotly-plot, svg.main-svg')
+        .evaluateAll(els => els.filter(el => el.getClientRects().length > 0).length);
+      expect(visiblePlots).toBe(0);
     });
 
     test('IPD Meta-Pro: computed trim-and-fill result has a populated plot', async ({ page }) => {
       test.setTimeout(65000);
       await page.goto('/IPD-Meta-Pro/ipd-meta-pro.html', { waitUntil: 'load' });
-      await page.evaluate(() => loadExampleData('survival'));
+      // loadExampleData draws patients with unseeded Math.random; some draws (3 of 200 seeds)
+      // leave ARCTIC with a non-estimable effect and a null pooled estimate (lane ci515), and
+      // this test then still passed on that invalid analysis. It is about plotting a VALID
+      // analysis, so draw a fixed dataset with the page's own SeededRNG (seed 7, as in
+      // remaining-plots.spec.mjs) and assert that precondition by name.
+      await page.evaluate(() => SeededRNG.withDeterminism(7, () => loadExampleData('survival')));
       await page.waitForTimeout(500);
       await page.evaluate(() => runAnalysis());
       await page.waitForFunction(() => !!APP.results?.pooled);
+      expect(await page.evaluate(() => Number.isFinite(APP.results.pooled.pooled) && APP.results.studies.every(s =>
+        Number.isFinite(s.effect) && Number.isFinite(s.variance) && s.variance > 0)),
+        'precondition: the seeded example gives every study an estimable effect').toBe(true);
       const before = await page.evaluate(() => JSON.stringify(APP.results));
       await page.locator('.nav-tab[data-panel="pubbias"]').click();
       await canvasHasInk(page, 'funnelPlot');

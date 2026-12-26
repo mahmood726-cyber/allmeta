@@ -13,14 +13,23 @@
  *     → θ=-0.95937220  se=0.23453577  τ²≈1.3e-5 (boundary)
  *
  * The engine conditions on each study's event margin (no nuisance baseline) and
- * integrates the random effect by ADAPTIVE Gauss-Hermite, reproducing metafor to
- * ~1e-7 on θ/τ² and ~1e-3 on SE. It is also more robust than metafor's CM.EL
- * optimiser, which fails to converge on the very sparse built-in example — so the
- * app keeps UM.FS as the default and offers CM.EL as the verified exact option.
+ * integrates the random effect by adaptive Gauss-Hermite (128 nodes), reproducing
+ * metafor's objective to ~1e-15 and θ/τ² to ~1e-7. The SE agrees to ~1e-3 only:
+ * metafor's numerical Hessian (numDeriv, r = 16) is affected by quadrature noise;
+ * against the Hessian of the precise objective the SE agrees to ~1e-8 (paper-30
+ * validation archive, PREREG amendment A4). For DS_C (τ² < 1e-4) metafor and the
+ * app report the fixed-effect conditional estimate. metafor's CM.EL optimiser fails
+ * on the sparse built-in example, where the app returns the fixed-effect fit.
  */
 import { test, expect } from '@playwright/test';
-const URL = 'http://localhost:8088/rare-events-glmm/index.html';
-const BENIGN = /frame-ancestors' is ignored when delivered via a <meta>|ERR_CONNECTION_REFUSED/;
+// Relative to the running config's use.baseURL, so the page is always the one that config's webServer serves
+// (an absolute URL here would bypass baseURL and could test an unrelated server on another port).
+const URL = '/rare-events-glmm/index.html';
+// The page's meta CSP carries frame-ancestors, which every engine ignores in a meta element and reports as a console
+// error in its own words. Chromium: "...'frame-ancestors' is ignored when delivered via a <meta> element."
+// WebKit: "...'frame-ancestors' is ignored when delivered via an HTML meta element." Only that warning is filtered
+// (plus ERR_CONNECTION_REFUSED, as before).
+const BENIGN = /frame-ancestors'? is ignored when delivered via (a <meta>|an HTML meta)|ERR_CONNECTION_REFUSED/;
 
 function rowsOf(d) { return d.ai.map((a, i) => ({ events_T: a, n_T: d.n1i[i], events_C: d.ci[i], n_C: d.n2i[i] })); }
 const DS_B = { ai: [3,8,1,12,0,5,2,9], n1i: [120,200,90,300,60,150,110,250], ci: [7,5,4,6,3,11,1,4], n2i: [118,205,92,295,62,148,108,255] };

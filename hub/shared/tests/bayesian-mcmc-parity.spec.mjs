@@ -16,8 +16,9 @@
  */
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
 
-const APP_URL = 'http://localhost:8088/bayesian-mcmc/';
+const APP_URL = ALM_BASE_URL + '/bayesian-mcmc/';
 const O = JSON.parse(readFileSync(
   new URL('../../../bayesian-mcmc/tests/fixtures/mcmc-oracle.json', import.meta.url), 'utf-8'));
 const OPTS = { iter: 15000, burn: 3000, tauPrior: O.tauPrior, seed: 12345, chains: 2 };
@@ -74,5 +75,24 @@ test.describe('bayesian-mcmc', () => {
       expect(r1.essTau, `ESS tau=${r1.essTau}`).toBeGreaterThan(300);
       expect(r1.acceptance, `acceptance=${r1.acceptance}`).toBeGreaterThan(0.10);
       expect(r1.acceptance).toBeLessThan(0.60);
+    });
+
+  test('half-Cauchy and uniform tau priors match the exact posterior (R quadrature)',
+    async ({ page }) => {
+      test.setTimeout(120_000);
+      const P = JSON.parse(readFileSync(
+        new URL('../../../bayesian-mcmc/tests/fixtures/mcmc-oracle-priors.json', import.meta.url), 'utf-8'));
+      await page.goto(APP_URL);
+      await page.waitForFunction(() => typeof window.__almMCMC === 'function', { timeout: 15_000 });
+      for (const type of ['halfnormal', 'halfcauchy', 'uniform']) {
+        const o = { iter: 40000, burn: 3000, tauPrior: P[type].scale, priorType: type, seed: 777, chains: 2 };
+        const r = await page.evaluate(([s, oo]) => window.__almMCMC(s, oo), [O.studies, o]);
+        const near = (g, e, tol, n) => expect(Math.abs(g - e), `${type} ${n}: js=${g} R=${e}`).toBeLessThan(tol);
+        near(r.mu.mean, P[type].mu.mean, 0.006, 'mu mean');
+        near(r.mu.sd, P[type].mu.sd, 0.006, 'mu sd');
+        near(r.tau.mean, P[type].tau.mean, 0.003, 'tau mean');
+        near(r.tau.sd, P[type].tau.sd, 0.004, 'tau sd');
+        expect(r.rhatTau).toBeLessThan(1.05);
+      }
     });
 });

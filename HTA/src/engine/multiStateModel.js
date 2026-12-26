@@ -395,31 +395,29 @@ class MultiStateModelEngine {
      */
     steadyState(P) {
         const n = P.length;
-        let pi = new Float64Array(n);
-        for (let i = 0; i < n; i++) pi[i] = 1.0 / n;
-
-        const maxIter = 10000;
-        for (let iter = 0; iter < maxIter; iter++) {
-            const piNew = new Float64Array(n);
-            for (let j = 0; j < n; j++) {
-                let s = 0;
-                for (let i = 0; i < n; i++) {
-                    s += pi[i] * P[i][j];
-                }
-                piNew[j] = s;
-            }
-
-            // Check convergence
+        // Limit of (uniform start) x P^m as m grows, by repeated squaring of P: P^(2^k).
+        // (A power iteration capped at 10,000 steps stood here; for slow chains it stopped early, e.g. leaving
+        // 0.09% of the cohort outside the absorbing state, or the stationary distribution 5e-8 off.)
+        let M = matCopy(P);
+        for (let k = 0; k < 200; k++) {
+            const M2 = matMul(M, M);
             let maxDiff = 0;
+            for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) maxDiff = Math.max(maxDiff, Math.abs(M2[i][j] - M[i][j]));
+            // keep each row a probability vector so rounding cannot build up over the squarings
             for (let i = 0; i < n; i++) {
-                const diff = Math.abs(piNew[i] - pi[i]);
-                if (diff > maxDiff) maxDiff = diff;
+                let rs = 0;
+                for (let j = 0; j < n; j++) rs += M2[i][j];
+                if (rs > 0) for (let j = 0; j < n; j++) M2[i][j] /= rs;
             }
-
-            pi = piNew;
-            if (maxDiff < this.tolerance) break;
+            M = M2;
+            if (maxDiff < 1e-15) break;
         }
-
+        const pi = new Float64Array(n);
+        for (let j = 0; j < n; j++) {
+            let sum = 0;
+            for (let i = 0; i < n; i++) sum += M[i][j] / n;
+            pi[j] = sum;
+        }
         return Array.from(pi);
     }
 

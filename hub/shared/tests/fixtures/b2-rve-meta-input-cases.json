@@ -1,0 +1,21 @@
+{
+  "_note": "B21 (rve-meta) parser/export cases. Synthetic inputs, not research data. Each text is read by R 4.6.0 read.csv (hub/shared/tests/r/b2-rve-meta-input.R) with the stated sep/header; the page parser must give the same rows, and its input-CSV export must re-import to the same rows.",
+  "cases": [
+    { "id": "hash_header_comma", "sep": ",", "header": true,
+      "text": "cluster,yi,vi,dose\n#A,0.2,0.04,1\nB,0.1,0.04,2\n#A,0.3,0.05,3\n#,0.5,0.06,4\nC,0.4,0.04,5\nD,0.25,0.05,6" },
+    { "id": "hash_headerless_semicolon", "sep": ";", "header": false,
+      "text": "#A;0.2;0.04\nB;0.1;0.04\nC;0.4;0.05\n#D;0.3;0.06" },
+    { "id": "hash_header_tab", "sep": "\t", "header": true,
+      "text": "cluster\tyi\tvi\n#1a\t0.2\t0.04\nB\t0.1\t0.04\nC\t0.4\t0.05\n# note\t0.3\t0.06" },
+    { "id": "quoted_tab_headerless_comma", "sep": ",", "header": false,
+      "text": "\"Study\tA\",0.2,0.04,1\nStudy B,-0.1,0.09,2\nStudy C,0.3,0.05,3" },
+    { "id": "quoted_tab_headerless_semicolon", "sep": ";", "header": false,
+      "text": "\"Study\tA\";0.2;0.04;1\nStudy B;-0.1;0.09;2\nStudy C;0.3;0.05;3" },
+    { "id": "boundary_whitespace_header", "sep": ",", "header": true,
+      "text": "cluster,yi,vi\n\" A\",0.4,0.04\nA,0.6,0.04\n\"A \",0.2,0.04\n\" A \",0.3,0.04\n\" A\",0.5,0.04\nB,0.1,0.04" },
+    { "id": "unicode_boundary_whitespace", "sep": ",", "header": true,
+      "text": "cluster,yi,vi\n\" A\",0.4,0.04\n\"A \",0.6,0.04\n\" A\",0.2,0.04\n\"A \",0.3,0.04\n\"A\t\",0.5,0.04\nA,0.1,0.04" },
+    { "id": "comma_semicolon_quote_labels", "sep": ",", "header": true,
+      "text": "cluster,yi,vi\n\"A,B\",0.4,0.04\n\"A\"\"B\",0.6,0.04\n\"A;B\",0.2,0.04\nC,0.3,0.04" }
+  ]
+}

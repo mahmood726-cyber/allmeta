@@ -14,7 +14,7 @@
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
     * { box-sizing: border-box; } html,body { margin:0; padding:0; }
     body { font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; line-height:1.5; }
-    header { padding:2rem clamp(1rem,3vw,3rem) 1rem; border-bottom:1px solid var(--border); background:var(--panel); }
+    header { padding:3rem clamp(1rem,3vw,3rem) 1rem; border-bottom:1px solid var(--border); background:var(--panel); }
     header h1 { margin:0 0 .25rem; font-size:1.6rem; } header p { margin:0; color:var(--muted); font-size:.95rem; max-width:80ch; }
     main { padding:1.5rem clamp(1rem,3vw,3rem); display:grid; gap:1.5rem; grid-template-columns:minmax(300px,26rem) 1fr; align-items:start; }
     @media (max-width:1000px) { main { grid-template-columns:1fr; } }
@@ -24,6 +24,11 @@
     label { display:block; font-size:.85rem; margin-top:.6rem; }
     button { padding:.45rem .85rem; border:1px solid var(--border); border-radius:6px; font:inherit; font-size:.85rem; cursor:pointer; }
     button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+    /* The page's buttons take the browser's default colours, which WebKit renders with too little contrast in dark mode,
+       and white on the lighter dark-mode accent is 2.6:1. The fractional polynomial panel states its own; the rest of the page is unchanged. */
+    #alm-fracpol button { background:var(--panel); color:var(--ink); border-color:var(--border); }
+    #alm-fracpol button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+    @media (prefers-color-scheme:dark) { #alm-fracpol button.primary { color:#0d1520; } }
     button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     select, input[type=text] { background:var(--input-bg); color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:.35rem .5rem; margin-top:.25rem; font:inherit; font-size:.85rem; }
     input[type=text] { width:100%; } select { max-width:100%; }
@@ -56,11 +61,12 @@
 <main id="main">
   <section class="panel" aria-labelledby="h-input">
     <h2 id="h-input">Studies</h2>
-    <label for="f-data">One row per dose level: <code>study, dose, cases, n, logRR, SE, type[, covariate]</code>. Each study's reference level has blank SE (its logRR is 0). <code>type</code> is <code>cc</code> (case-control), <code>ir</code> (incidence rate; <code>n</code> = person-time) or <code>ci</code> (cumulative incidence). The optional covariate is a study-level number for meta-regression.</label>
-    <textarea id="f-data" spellcheck="false"></textarea>
+    <label for="f-data">One row per dose level: <code>study, dose, cases, n, logRR, SE, type[, covariate]</code>, separated by commas, by tabs (rows pasted from a spreadsheet) or by semicolons (decimal commas allowed).</label>
+    <textarea id="f-data" spellcheck="false" aria-describedby="data-note"></textarea>
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
       <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
+      <p class="note" id="data-note">Each study's reference level has blank SE (its logRR is 0). With independent covariance, cases and n may be left blank. A single study is fitted on its own (one-stage fixed effect, as in dosresmeta). <code>type</code> is <code>cc</code> (case-control), <code>ir</code> (incidence rate; <code>n</code> = person-time) or <code>ci</code> (cumulative incidence). The optional covariate is a study-level number for meta-regression.</p>
 
     <h2>Model</h2>
     <label for="f-shape">Curve</label>
@@ -95,7 +101,7 @@
     <h2>Predictions</h2>
     <div class="row2">
       <div><label for="f-xref">Reference dose</label><input type="text" id="f-xref" autocomplete="off" placeholder="default: lowest dose"></div>
-      <div><label for="f-modval">Covariate value</label><input type="text" id="f-modval" autocomplete="off" placeholder="meta-regression only"></div>
+      <div><label for="f-modval">Covariate value</label><input type="text" id="f-modval" autocomplete="off" placeholder="default: mean of the studies"></div>
     </div>
     <label for="f-pdoses">Doses to report (comma-separated)</label>
     <input type="text" id="f-pdoses" autocomplete="off" placeholder="default: 10th–90th percentiles of the doses">
@@ -114,6 +120,7 @@
     <div class="scroll"><table><thead><tr><th scope="col">Statistic</th><th scope="col">Value</th></tr></thead><tbody id="tests-body"></tbody></table></div>
 
     <h2>Predicted relative risks</h2>
+    <p id="pred-cov" class="note"></p>
     <div class="scroll"><table><thead><tr><th scope="col" class="num">Dose</th><th scope="col" class="num">RR</th><th scope="col" class="num">95% CI</th><th scope="col" class="num">log RR</th><th scope="col" class="num">SE</th></tr></thead><tbody id="pred-body"></tbody></table></div>
 
     <h2>Plots</h2>
@@ -169,15 +176,16 @@
       if (single && values.length !== 1) inputError(field, "enter one number.");
       return values;
     }
-    function csvRow(line, row) {
+    function csvRow(line, row, sep) {
       var cells = [], cell = "", quoted = false, closed = false;
+      sep = sep || ",";
       for (var i = 0; i < line.length; i++) {
         var c = line.charAt(i);
         if (quoted) {
           if (c === '"' && line.charAt(i + 1) === '"') { cell += '"'; i++; }
           else if (c === '"') { quoted = false; closed = true; }
           else cell += c;
-        } else if (c === ',') { cells.push(cell.trim()); cell = ""; closed = false; }
+        } else if (c === sep) { cells.push(cell.trim()); cell = ""; closed = false; }
         else if (c === '"' && !cell.trim() && !closed) { cell = ""; quoted = true; }
         else if (c === '"' || (closed && c.trim())) inputError("Row " + row + ", CSV field " + (cells.length + 1), "check the quotation marks.");
         else cell += c;
@@ -186,19 +194,40 @@
       cells.push(cell.trim());
       return cells;
     }
-    var _last = null;
+    var _last = null, _lastValidation = null;
     window._almLastDoseResponse = function () { return _last; };
+    window._almLastDoseResponseValidation = function () { return _lastValidation === null ? null : JSON.parse(_lastValidation); };
+
+    // Rows pasted from a spreadsheet arrive tab-separated; European CSV uses semicolons with
+    // decimal commas. Either is used only when every data row has at least the five separators
+    // of study, dose, cases, n, logRR, SE (type and covariate are optional).
+    function delimiter(lines) {
+      var data = lines.filter(function (line) { var t = line.trim(); return t && t.charAt(0) !== "#"; });
+      // Separators inside double-quoted labels do not count ("A;b;c;d;e;f",0,10,... is a comma row; Codex #764).
+      var fields = function (line, sep) {
+        var n = 1, q = false;
+        for (var i = 0; i < line.length; i++) { var ch = line.charAt(i); if (ch === '"') q = !q; else if (!q && ch === sep) n++; }
+        return n;
+      };
+      var every = function (sep) { return data.length > 0 && data.every(function (line) { return fields(line, sep) >= 6; }); };
+      return every("\t") ? "\t" : every(";") ? ";" : ",";
+    }
+    function decimalComma(cell) { return /^[+-]?(\d+,\d*|,\d+)([eE][+-]?\d+)?$/.test(cell) ? cell.replace(",", ".") : cell; }
 
     function parse(text, useMod) {
-      var byStudy = Object.create(null), order = [];
-      String(text || "").split(/\r?\n/).forEach(function (line, index) {
-        var t = line.trim(); if (!t || t.charAt(0) === "#") return;
-        var row = index + 1, p = csvRow(t, row);
+      var byStudy = Object.create(null), order = [], lines = String(text || "").split(/\r?\n/), sep = delimiter(lines);
+      var indep = $("f-cov").value === "indep";
+      lines.forEach(function (line, index) {
+        var t = sep === "\t" ? line.replace(/^[ \r]+|[ \r]+$/g, "") : line.trim(); if (!t.trim() || t.trim().charAt(0) === "#") return;
+        var row = index + 1, p = csvRow(t, row, sep);
+        if (sep === ";") p = p.map(function (cell, j) { return j === 0 ? cell : decimalComma(cell); });
         if (/^study,dose,cases,n,logrr,se(?:,type(?:,covariate)?)?$/.test(p.join(",").toLowerCase())) return;
         var id = p[0], where = "Row " + row + (id ? " (study " + id + ")" : "");
         if (!id) inputError(where + ", study", "a study label is required.");
         if (p.length > 8) inputError(where + ", columns", "expected study, dose, cases, n, logRR, SE, type and an optional covariate.");
-        var dose = number(p[1], where + ", dose"), cases = number(p[2], where + ", cases"), n = number(p[3], where + ", n"),
+        // dosresmeta needs case and total counts only to reconstruct GL or Hamling covariance.
+        var count = function (cell, field) { return indep && (cell == null || cell === "") ? NaN : number(cell, where + ", " + field); };
+        var dose = number(p[1], where + ", dose"), cases = count(p[2], "cases"), n = count(p[3], "n"),
             logrr = number(p[4], where + ", logRR"), type = (p[6] || "cc").toLowerCase(), cov = p[7] ? number(p[7], where + ", covariate") : NaN;
         if (p[5] == null) inputError(where + ", SE", "include the SE cell (blank only for the reference row).");
         var se = p[5] === "" ? null : number(p[5], where + ", SE");
@@ -206,8 +235,9 @@
         if ((se === null || se === 0) && logrr !== 0) inputError(where + ", SE", "a positive SE is required for a non-reference dose; a reference row has logRR 0.");
         if (["cc", "ir", "ci"].indexOf(type) < 0) inputError(where + ", type", "use cc, ir or ci.");
         if ($("f-cov").value !== "indep") {
-          if (!(cases > 0)) inputError(where + ", cases", "must be greater than 0 for covariance reconstruction.");
+          if (cases < 0) inputError(where + ", cases", "must be non-negative for covariance reconstruction.");
           if (!(n > 0)) inputError(where + ", n", "must be greater than 0 for covariance reconstruction.");
+          if ((type === "cc" || type === "ci") && cases > n) inputError(where + ", cases", "must not exceed n for " + type + " covariance reconstruction.");
         }
         if (!byStudy[id]) { byStudy[id] = { id: id, rows: [], mod: cov, firstRow: row, references: 0 }; order.push(id); }
         var study = byStudy[id];
@@ -229,6 +259,8 @@
       });
     }
 
+    // Used by the fractional polynomial panel (fracpol-panel.js) so that it reads the rows exactly as this page does.
+    window._almDoseResponseParse = function (text) { return parse(text, false); };
     function syncControls() {
       var shape = $("f-shape").value, proc = $("f-proc").value, cov = $("f-cov").value, mod = $("f-mod").checked;
       var custom = shape === "splinec"; $("f-knots").hidden = !custom; $("l-knots").hidden = !custom;
@@ -241,9 +273,9 @@
     }
 
     function clearOut(msg, kind) {
-      $("headline").textContent = ""; ["coef-body", "tests-body", "pred-body", "res-body", "curve-host", "resid-host"].forEach(function (id) { $(id).innerHTML = ""; });
+      $("headline").textContent = ""; ["coef-body", "tests-body", "pred-cov", "pred-body", "res-body", "curve-host", "resid-host"].forEach(function (id) { $(id).innerHTML = ""; });
       $("msgs").innerHTML = msg ? "<div class='msg " + (kind || "err") + "' role='status'>" + esc(msg) + "</div>" : "";
-      _last = null;
+      _last = null; _lastValidation = null;
     }
 
     run = window.alm.analysisLifecycle(run, function (result) { return !!_last; }, "[id^=\"f-\"]");
@@ -255,10 +287,10 @@
 
     function analyse() {
       syncControls();
-      _last = null;
+      _last = null; _lastValidation = null;
       var shape = $("f-shape").value, proc = $("f-proc").value, cov = $("f-cov").value, M = $("f-method").value, useMod = $("f-mod").checked;
       var studies = parse($("f-data").value, useMod);
-      if (studies.length < 2) { clearOut("Enter at least 2 studies.", "warn"); return; }
+      if (studies.length < 1) { clearOut("Enter at least one study.", "warn"); return; }
       var xref = nums($("f-xref").value, "Reference dose", true), modv = useMod ? nums($("f-modval").value, "Covariate value", true) : [],
           pd = nums($("f-pdoses").value, "Doses to report");
       var model = shape === "linear" ? "linear" : shape === "quadratic" ? "quadratic" : "rcs", knots;
@@ -272,18 +304,35 @@
       }
       var method = { REML: "reml", ML: "ml", MM: "mm", FE: "fixed", PM: "fixed", DL: "fixed" }[M];
       var r = DR.fitDR(studies, { model: model, knots: knots, covariance: cov, proc: proc, method: method, mod: useMod });
+      // A single study is fitted as one-stage fixed effect, as in dosresmeta; label it so.
+      if (r.ok && r.k === 1) M = "FE";
+      // REML and ML stop where R dosresmeta / mixmeta stop, and that point can depend on the unit of the dose. Fit
+      // again carried to the optimum (unit-free) so the page can say when the two differ. The default stays the result.
+      var conv = null;
+      if ((M === "REML" || M === "ML") && !(r.excluded && r.excluded.length)) {
+        try { conv = DR.fitDR(studies, { model: model, knots: knots, covariance: cov, proc: proc, method: method, mod: useMod, polish: true }); }
+        catch (e) { conv = null; }
+        if (conv && (!conv.ok || (conv.excluded && conv.excluded.length))) conv = null;
+      }
       if (!r.ok || r.excluded.length) {
         var extra = r.excluded && r.excluded.length ? " Excluded: " + r.excluded.map(function (e) { return e.id + " (" + e.reason + ")"; }).join("; ") + "." : "";
-        clearOut((r.error || "All studies must be usable; analysis refused.") + extra); return;
+        clearOut((r.error || "All studies must be usable; analysis refused.") + extra);
+        if (!r.ok && conv) {
+          var cn = termNames(conv);
+          $("msgs").innerHTML += "<div class='msg warn' role='status' id='converge-fail-note'><strong>This refusal depends on the unit of the dose.</strong> The default fit stops where R dosresmeta stops, and with the dose in this unit that iteration failed. "
+            + "The same model carried to the optimum does fit: " + conv.coef.map(function (b, i) { return esc(cn[i]) + " " + sig(b, 4) + " (SE " + sig(Math.sqrt(conv.vcov[i][i]), 3) + ")"; }).join("; ")
+            + ". To get the default result, enter the dose in a larger or smaller unit (for example divide every dose by 100); the converged values do not change with the unit.</div>";
+        }
+        return;
       }
       // Paule–Mandel / DerSimonian–Laird (linear, two-stage, GL): pool the per-study slopes on ma-core.
       if (M === "PM" || M === "DL") {
         var lf = DR.fit(studies.map(function (s) { return s.rows; }), { method: M });
         r.coef = [lf.slope]; r.vcov = [[lf.se * lf.se]]; r.Psi = [[lf.tau2]]; r.logLik = null; r.aic = null;
         r.wald = { chi2: Math.pow(lf.slope / lf.se, 2), df: 1, p: DR._internal.pchisqUpper(Math.pow(lf.slope / lf.se, 2), 1) };
-        r.predict = function (doses, xref) { xref = +xref || 0; return doses.map(function (d) { var x = +d - xref, lp = x * lf.slope, se = Math.abs(x) * lf.se; return { dose: +d, logRR: lp, se: se, ciLo: lp - 1.959963984540054 * se, ciHi: lp + 1.959963984540054 * se, rr: Math.exp(lp), rrLo: Math.exp(lp - 1.959963984540054 * se), rrHi: Math.exp(lp + 1.959963984540054 * se) }; }); };
+        r.predict = function (doses, xref) { xref = +xref || 0; return doses.map(function (d) { var x = +d - xref, lp = x * lf.slope, se = Math.abs(x) * lf.se; return DR._internal.predictionResult(+d, lp, se); }); };
       }
-      render(r, { shape: shape, M: M, studies: studies, xref: xref, modv: modv, pd: pd });
+      render(r, { shape: shape, M: M, studies: studies, xref: xref, modv: modv, pd: pd, conv: (M === "REML" || M === "ML") ? conv : null });
     }
 
     function methodLabel(r, M) {
@@ -291,27 +340,60 @@
         + ", " + ({ gl: "Greenland–Longnecker", h: "Hamling", indep: "independent" }[r.covariance]) + " covariance";
     }
 
+    // Blank "Covariate value": predict at the mean covariate of the studies, not at covariate 0.
+    function meanCovariate(studies) {
+      return studies.reduce(function (sum, s) { return sum + s.mod; }, 0) / studies.length;
+    }
+
+    function covariateNote(modValue, isDefault) {
+      if (modValue === null) return "";
+      return "Predictions and curve are at covariate = " + sig(modValue, 6) + (isDefault ? " (the mean of the studies; type a covariate value to change it)." : ".");
+    }
+
+    function termNames(r) { return r.mod ? r.names.concat(r.names.map(function (n) { return n + " × covariate"; })) : r.names.slice(); }
+    // Largest change of a reported prediction (log RR or its SE) between the default fit and the fit carried to the
+    // optimum, as a fraction of the converged SE. Above CONV_GAP the page shows the converged values in a note.
+    var CONV_GAP = 1e-3;
+    function convergenceCheck(conv, preds, pd, xref, modValue) {
+      if (!conv) return null;
+      var cp; try { cp = conv.predict(pd, xref, modValue); } catch (e) { return null; }
+      var gap = 0;
+      cp.forEach(function (c, i) { var d = preds[i]; if (!(c.se > 0) || !isFinite(c.se)) return;
+        gap = Math.max(gap, Math.abs(d.logRR - c.logRR) / c.se, Math.abs(d.se - c.se) / c.se); });
+      return { gap: gap, differs: gap > CONV_GAP, threshold: CONV_GAP, beta: conv.coef, cov: conv.vcov, Psi: conv.Psi, logLik: conv.logLik,
+        predictions: cp.map(function (c) { return { dose: c.dose, rr: c.rr, lo: c.rrLo, hi: c.rrHi, logRR: c.logRR, se: c.se }; }) };
+    }
+
     function render(r, ui) {
       var xrefIn = ui.xref, xref = xrefIn.length ? xrefIn[0] : r.doseRange[0];
-      var modv = ui.modv, modValue = r.mod ? (modv.length ? modv[0] : 0) : null;
-      var nonref = []; ui.studies.forEach(function (s) { s.rows.forEach(function (row) { if (row.se != null && isFinite(row.se)) nonref.push(row.dose); }); });
+      var modv = ui.modv, modValue = r.mod ? (modv.length ? modv[0] : meanCovariate(ui.studies)) : null;
+      var nonref = []; ui.studies.forEach(function (s) { s.rows.forEach(function (row) { if (row.se > 0 && isFinite(row.se)) nonref.push(row.dose); }); });
       nonref.sort(function (a, b) { return a - b; });
       var pd = ui.pd;
       if (!pd.length) pd = [0.1, 0.25, 0.5, 0.75, 0.9].map(function (p) { return +DR._quantile7(nonref, p).toPrecision(3); }).filter(function (d, i, a) { return a.indexOf(d) === i; });
       var preds = r.predict(pd, xref, modValue);
       var shapeTxt = r.model === "linear" ? "linear trend" : r.model === "quadratic" ? "quadratic curve" : r.knots.length + "-knot restricted cubic spline (knots at " + r.knots.map(function (k) { return sig(k, 4); }).join(", ") + ")";
-      var head = "k = " + r.k + " studies, " + r.nobs + " non-reference doses · " + shapeTxt + " · " + methodLabel(r, ui.M) + (r.mod ? " · meta-regression on the covariate" : "");
+      var head = "k = " + r.k + (r.k === 1 ? " study, " : " studies, ") + r.nobs + " non-reference doses · " + shapeTxt + " · " + methodLabel(r, ui.M) + (r.mod ? " · meta-regression on the covariate" : "");
       if (r.model === "linear" && !r.mod) {
         var b = r.coef[0], se = Math.sqrt(r.vcov[0][0]);
-        head += "<br>Pooled slope <strong>" + sig(b, 4) + "</strong> log RR per unit of dose (SE " + sig(se, 3) + "); RR per unit = <strong>" + fmt(Math.exp(b), 4) + "</strong> [" + fmt(Math.exp(b - 1.959963984540054 * se), 4) + ", " + fmt(Math.exp(b + 1.959963984540054 * se), 4) + "].";
+        head += "<br>" + (r.k === 1 ? "Slope" : "Pooled slope") + " <strong>" + sig(b, 4) + "</strong> log RR per unit of dose (SE " + sig(se, 3) + "); RR per unit = <strong>" + fmt(Math.exp(b), 4) + "</strong> [" + fmt(Math.exp(b - 1.959963984540054 * se), 4) + ", " + fmt(Math.exp(b + 1.959963984540054 * se), 4) + "].";
       } else if (r.waldNonlin) {
         head += "<br>Test for non-linearity: χ² = " + fmt(r.waldNonlin.chi2, 2) + " on " + r.waldNonlin.df + " df, " + ptxt(r.waldNonlin.p) + ".";
       }
       $("headline").innerHTML = head;
-      var msgs = (r.warnings || []).map(function (w) { return "<div class='msg warn' role='status'>" + esc(w) + "</div>"; });
-      if (r.excluded.length) msgs.push("<div class='msg warn' role='status'>Excluded " + r.excluded.length + " stud" + (r.excluded.length > 1 ? "ies" : "y") + ": " + esc(r.excluded.map(function (e) { return e.id + " (" + e.reason + ")"; }).join("; ")) + ".</div>");
+      var warnings = (r.warnings || []).slice();
       var hi = r.doseRange[1], lo = r.doseRange[0];
-      if (pd.some(function (d) { return d > hi || d < lo; })) msgs.push("<div class='msg warn' role='status'>Some requested doses lie outside the observed range (" + sig(lo, 4) + " to " + sig(hi, 4) + "); those predictions are extrapolations.</div>");
+      if (pd.some(function (d) { return d > hi || d < lo; })) warnings.push("Some requested doses lie outside the observed range (" + sig(lo, 4) + " to " + sig(hi, 4) + "); those predictions are extrapolations.");
+      var msgs = warnings.map(function (w) { return "<div class='msg warn' role='status'>" + esc(w) + "</div>"; });
+      var cc = convergenceCheck(ui.conv, preds, pd, xref, modValue);
+      if (cc && cc.differs) {
+        var ctext = "The default stopping point matters for these data. The results shown stop where R dosresmeta stops (so they equal the R package), and that point depends on the unit of the dose. "
+          + "The same model carried to the optimum, which does not depend on the unit, gives: "
+          + cc.predictions.map(function (c) { return "dose " + sig(c.dose, 4) + ": RR " + fmt(c.rr, 3) + " (" + fmt(c.lo, 3) + " to " + fmt(c.hi, 3) + "), log RR " + sig(c.logRR, 4) + ", SE " + sig(c.se, 3); }).join("; ") + ".";
+        msgs.push("<div class='msg warn' role='status' id='converge-note'>" + esc(ctext) + "</div>");
+        warnings.push(ctext);
+      }
+      if (r.excluded.length) msgs.push("<div class='msg warn' role='status'>Excluded " + r.excluded.length + " stud" + (r.excluded.length > 1 ? "ies" : "y") + ": " + esc(r.excluded.map(function (e) { return e.id + " (" + e.reason + ")"; }).join("; ")) + ".</div>");
       $("msgs").innerHTML = msgs.join("");
 
       // coefficients
@@ -340,12 +422,13 @@
       $("tests-body").innerHTML = rows.map(function (x) { return "<tr><th scope='row'>" + x[0] + "</th><td>" + x[1] + "</td></tr>"; }).join("");
 
       // predictions
+      $("pred-cov").textContent = covariateNote(modValue, !modv.length);
       $("pred-body").innerHTML = "<tr><td class='num'>" + sig(xref, 4) + " (reference)</td><td class='num'>1</td><td class='num'>—</td><td class='num'>0</td><td class='num'>—</td></tr>" + preds.map(function (p) {
         return "<tr><td class='num'>" + sig(p.dose, 4) + "</td><td class='num'>" + fmt(p.rr, 3) + "</td><td class='num'>" + fmt(p.rrLo, 3) + " to " + fmt(p.rrHi, 3) + "</td><td class='num'>" + sig(p.logRR, 4) + "</td><td class='num'>" + sig(p.se, 3) + "</td></tr>";
       }).join("");
 
       // studies
-      var per = {}; (r.perStudy || []).forEach(function (p) { per[p.id] = p; });
+      var per = Object.create(null); (r.perStudy || []).forEach(function (p) { per[p.id] = p; });
       $("res-body").innerHTML = r.studies.map(function (s) {
         var p = per[s.id], c = p ? p.beta.map(function (b, i) { return sig(b, 4) + " (" + sig(Math.sqrt(p.cov[i][i]), 3) + ")"; }).join("; ") : "— (one-stage)";
         return "<tr><td>" + esc(s.id) + "</td><td>" + esc(s.type) + "</td><td class='num'>" + sig(s.refDose, 4) + "</td><td class='num'>" + s.nNonRef + "</td><td>" + c + "</td></tr>";
@@ -360,8 +443,10 @@
         qtest: r.qtest, I2: r.I2, wald: r.wald, waldNonlinearity: r.waldNonlin || null,
         gof: { deviance: r.gof.D, df: r.gof.df, p: r.gof.p, R2: r.gof.R2, R2adj: r.gof.R2adj }, referenceDose: xref, covariateValue: modValue,
         predictions: preds.map(function (p) { return { dose: p.dose, rr: p.rr, lo: p.rrLo, hi: p.rrHi, logRR: p.logRR, se: p.se }; }),
-        perStudy: (r.perStudy || []).map(function (p) { return { id: p.id, beta: p.beta, cov: p.cov }; }), excluded: r.excluded, warnings: r.warnings };
+        perStudy: (r.perStudy || []).map(function (p) { return { id: p.id, beta: p.beta, cov: p.cov }; }), excluded: r.excluded, warnings: warnings , convergence: cc };
       if (r.model === "linear" && !r.mod) { _last.slope = r.coef[0]; _last.se = Math.sqrt(r.vcov[0][0]); _last.tau2 = r.Psi ? r.Psi[0][0] : 0; }
+      // Keep the successful fit's parsed input and result together; readers get independent copies.
+      _lastValidation = JSON.stringify({ result: _last, studies: ui.studies });
     }
 
     function dark() { return window.matchMedia && matchMedia("(prefers-color-scheme:dark)").matches; }
@@ -449,5 +534,7 @@
 <script src="../shared/alm-validate.js"></script>
 <script src="../shared/webr-runner.js"></script>
 <script src="validate/adapter.js"></script>
+<script src="fracpol.js"></script>
+<script src="fracpol-panel.js"></script>
 </body>
 </html>

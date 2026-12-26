@@ -480,7 +480,7 @@ const htmlAssets = assets.filter(a => /\.html$/i.test(a) && a !== "index.html");
 if(htmlAssets.length > 0){
   document.getElementById("app-section").style.display = "";
   const btn = document.getElementById("app-btn");
-  btn.href = "assets/" + htmlAssets[0];
+  btn.href = "../ipd-meta-pro.html"; // the maintained app, not the old copy in assets/
   btn.rel = "noopener noreferrer";
   btn.textContent = "Open Interactive App \u2192 " + htmlAssets[0].replace(/[-_]/g," ").replace(/\.html$/,"");
 }

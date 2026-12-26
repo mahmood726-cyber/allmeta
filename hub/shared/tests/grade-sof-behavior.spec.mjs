@@ -9,8 +9,9 @@
  * table.
  */
 import { test, expect } from '@playwright/test';
+const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
 
-const APP_URL = 'http://localhost:8088/grade-sof/';
+const APP_URL = ALM_BASE_URL + '/grade-sof/';
 const G = (o) => ({ design: 'rct', rob: 0, inc: 0, ind: 0, imp: 0, pub: 0,
   large: 0, dose: false, conf: false, ...o });
 
@@ -71,5 +72,18 @@ test.describe('grade-sof', () => {
         (g) => window.__almGrade(g), G({ design: 'rct', imp: 1 }));
       expect(r.level).toBe('moderate');
       expect(r.rationale.toLowerCase()).toContain('imprecision');
+    });
+
+  test('absolute effects: corresponding risk from assumed risk and relative effect (Handbook 15.4.4)',
+    async ({ page }) => {
+      await page.goto(APP_URL);
+      await page.waitForFunction(() => typeof window.__almSofAbs === 'function', { timeout: 10_000 });
+      const f = (o) => page.evaluate((x) => window.__almSofAbs(x), o);
+      // hand-computed: p*RR; OR*p/(1-p+OR*p); 1-(1-p)^HR
+      expect(await f({ assumed: '72 per 1,000', effectType: 'RR', effect: '0.85', ciLo: '0.68', ciHi: '1.06' })).toBe('61 per 1,000 (49 to 76)');
+      expect(await f({ assumed: '20%', effectType: 'OR', effect: '0.8', ciLo: '0.6', ciHi: '1.1' })).toBe('167 per 1,000 (130 to 216)');
+      expect(await f({ assumed: '0.3', effectType: 'HR', effect: '0.7', ciLo: '0.5', ciHi: '0.9' })).toBe('221 per 1,000 (163 to 275)');
+      expect(await f({ assumed: 'high', effectType: 'RR', effect: '0.85', ciLo: '0.68', ciHi: '1.06' })).toBe(null);
+      expect(await f({ assumed: '72 per 1,000', effectType: 'MD', effect: '0.85', ciLo: '0.68', ciHi: '1.06' })).toBe(null);
     });
 });

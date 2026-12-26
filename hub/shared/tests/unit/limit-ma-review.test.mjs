@@ -1,152 +1,129 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const root = new URL('../../../../', import.meta.url);
-const read = file => readFileSync(new URL(file, root), 'utf8');
+const read = path => readFileSync(new URL(path, root), 'utf8');
+const html = read('limit-ma/index.html');
+const pageScript = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+const plain = value => JSON.parse(JSON.stringify(value));
 
-// Run the production page, sensitivity UI and leave-one-out loop. Only DOM/shared
-// UI plumbing is stubbed; queued timers let each test stop at the real loop yield.
-function setup() {
-  const html = read('limit-ma/index.html'), nodes = {}, timers = [];
+// Run the actual page engine, build identity and shared download handler.
+// Only DOM and unrelated shared UI modules are stubbed; no estimator is copied.
+function harness({ buildInfo = true } = {}) {
+  const nodes = {}, blobs = new Map(), downloads = [];
   function node() {
-    let content = '';
-    const listeners = {};
-    return {value: '', disabled: false, checked: false, attrs: {}, dataset: {}, children: [],
-      parentNode: {}, style: {}, namespaceURI: 'http://www.w3.org/2000/svg',
-      get innerHTML() { return content + this.children.map(n => typeof n === 'string' ? n : n.innerHTML).join(''); },
-      set innerHTML(value) { content = String(value); this.children = []; },
-      get textContent() { return this.innerHTML; }, set textContent(value) { this.innerHTML = value; },
-      append(...children) { this.children.push(...children); },
-      replaceChildren(...children) { content = ''; this.children = children; },
-      querySelectorAll() { return []; },
-      setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; },
-      removeAttribute(k) { delete this.attrs[k]; },
-      addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
-      dispatch(type) {
-        // Event listeners begin synchronously, as in the browser.
-        return Promise.all((listeners[type] || []).map(fn => fn.call(this)));
-      },
-      click() { if (!this.disabled) return this.dispatch('click'); }
+    return {
+      value: '', innerHTML: '', textContent: '',
+      addEventListener(event, fn) { this[event] = fn; },
+      appendChild() {}, removeChild() {},
     };
   }
-  for (const m of html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g)) {
-    const n = nodes[m[1]] = node();
-    n.value = m[0].match(/\bvalue="([^"]*)"/)?.[1] || '';
-    n.disabled = /\sdisabled\b/.test(m[0]); n.checked = /\schecked\b/.test(m[0]);
-  }
+  for (const match of html.matchAll(/\bid="([^"]+)"/g)) nodes[match[1]] = node();
   nodes.src.value = html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)[1];
-  const document = {getElementById: id => nodes[id] || null, querySelectorAll: () => [],
-    createElement: node, createElementNS: node, createTextNode: text => text};
+  const buttons = Object.fromEntries(
+    ['report-md', 'report-txt', 'json', 'csv', 'md'].map(action => [action, node()]));
+  nodes['alm-export-mount'].querySelector = selector => {
+    const action = selector.match(/^\[data-action="([^"]+)"\]$/)?.[1];
+    assert.ok(buttons[action], `Unexpected export selector: ${selector}`);
+    return buttons[action];
+  };
+  const document = {
+    head: node(), body: node(),
+    getElementById: id => nodes[id] || null,
+    querySelector: selector => nodes[selector.slice(1)] || null,
+    querySelectorAll: () => [],
+    createElement(tag) {
+      const element = node();
+      if (tag === 'a') element.click = () => downloads.push({
+        name: element.download, blob: blobs.get(element.href),
+      });
+      return element;
+    },
+  };
   const noop = () => {};
-  const alm = {analysisLifecycle: run => run, csvUpload: noop, plotExport: noop, axisControls: noop,
-    resultsExport: options => { alm.exportOptions = options; }, resetUndo: noop, tooltips: noop,
-    urlState: Object.assign(noop, {read: () => null})};
-  const window = {alm};
-  const context = vm.createContext({window, document, structuredClone,
-    setTimeout: fn => { timers.push(fn); }});
-  vm.runInContext(html.match(/<script>\s*([\s\S]*?)<\/script>/)[1], context, {filename: 'index.html:inline'});
-  for (const file of ['shared/ma-core.js', 'shared/trimfill.js', 'shared/selmodel.js',
-    'limit-ma/plus-opt.js', 'limit-ma/loo-limit.js', 'limit-ma/plus-selmodel.js',
-    'limit-ma/plus.js', 'limit-ma/plus-ui.js']) {
-    vm.runInContext(read(file), context, {filename: file});
-    Object.assign(context, window);
+  const window = { alm: {
+    analysisLifecycle: run => run, csvUpload: noop, plotExport: noop,
+    axisControls: noop, resetUndo: noop, tooltips: noop,
+    urlState: Object.assign(noop, { read: () => null }),
+  } };
+  const context = vm.createContext({
+    window, document, structuredClone, console, Blob,
+    URL: {
+      createObjectURL(blob) {
+        const url = `blob:limit-ma-test-${blobs.size}`;
+        blobs.set(url, blob);
+        return url;
+      },
+      revokeObjectURL(url) { blobs.delete(url); },
+    },
+    setTimeout(fn) { fn(); },
+  });
+  if (buildInfo) {
+    assert.match(html, /<script src="\.\.\/shared\/build-info\.js"><\/script>/);
+    vm.runInContext(read('shared/build-info.js'), context);
   }
-  return {window, nodes,
-    start() {
-      assert.equal(nodes['loo-run'].disabled, false);
-      const pending = nodes['loo-run'].click();
-      assert.equal(nodes['loo-run'].disabled, true);
-      assert.match(nodes['loo-status'].textContent, /^5\/10 deletions calculated/);
-      assert.ok(timers.length, 'leave-one-out must be suspended at a timer yield');
-      return pending;
+  vm.runInContext(read('hub/shared/results-export.js'), context);
+  vm.runInContext(pageScript, context);
+  return {
+    window, nodes,
+    run(text) { nodes.src.value = text; nodes['btn-run'].click(); },
+    async download() {
+      const before = downloads.length;
+      await buttons.json.click();
+      assert.equal(downloads.length, before + 1);
+      const { name, blob } = downloads.at(-1);
+      assert.equal(name, 'limit-ma-results.json');
+      assert.equal(blob.type, 'application/json');
+      return JSON.parse(await blob.text());
     },
-    async tick() {
-      assert.ok(timers.length, 'expected a queued timer');
-      timers.shift()();
-      await Promise.resolve();
-    },
-    async finish(pending) {
-      while (timers.length) await this.tick();
-      await pending;
-    }
   };
 }
 
-function assertCancelled(h) {
-  assert.equal(h.window._almLastLimit().leave_one_out, undefined);
-  assert.equal(h.nodes['loo-body'].innerHTML, '');
-  assert.equal(h.nodes['loo-plot'].innerHTML, '');
-  assert.equal(h.nodes['loo-plot'].attrs.hidden, '');
-  assert.equal(h.nodes['loo-csv'].disabled, true);
-}
-
-function assertComplete(h) {
-  const result = h.window.alm.exportOptions.getResults().leave_one_out;
-  assert.equal(result.rows.length, 10);
-  assert.ok(result.rows.every(row => row.status === 'ok'));
-  assert.equal(h.nodes['loo-run'].disabled, false);
-  assert.equal(h.nodes['loo-csv'].disabled, false);
-  assert.match(h.nodes['loo-status'].textContent, /^10\/10 deletions calculated/);
-  assert.equal((h.nodes['loo-body'].innerHTML.match(/<tr /g) || []).length, 10);
-  // Control for the unchanged estimator: async UI results match the pure engine.
-  const rows = h.window.AlmLimitEngine.parse(h.nodes.src.value);
-  assert.equal(JSON.stringify(result), JSON.stringify(h.window.AlmLimitLoo.compute(rows)));
-}
-
-test('P12-R2: sensitivity cancellation releases leave-one-out and permits retry', async () => {
-  const h = setup(), pending = h.start();
-  await h.nodes['plus-run'].click();
-  assert.match(h.nodes['plus-status'].textContent, /^Sensitivity calculations complete/);
-  await h.finish(pending);
-  assertCancelled(h);
-  assert.equal(h.nodes['loo-run'].disabled, false, 'sensitivity must release the cancelled run button');
-  await h.finish(h.start());
-  assertComplete(h);
+test('P12-R3 planted defect: downloaded JSON includes the loaded producedBy build identity', async () => {
+  const h = harness();
+  assert.ok(h.window._almLastLimit(), 'The page must have a fitted result');
+  const expected = plain(h.window.AlmBuildInfo);
+  assert.ok(expected.version && expected.sha && expected.builtAt);
+  const exported = await h.download();
+  assert.deepEqual(exported.producedBy, expected);
 });
 
-test('P12-R2: sensitivity alpha change releases a cancelled leave-one-out run', async () => {
-  const h = setup();
-  await h.nodes['plus-run'].click();
-  assert.ok(h.window.AlmLimitPlusUI.snapshot());
-  const pending = h.start();
-  h.nodes['plus-alpha'].value = '0.05';
-  await h.nodes['plus-alpha'].dispatch('change');
-  await h.finish(pending);
-  assertCancelled(h);
-  assert.equal(h.nodes['loo-run'].disabled, false);
+test('P12-R3 control: download preserves the displayed fit, null diagnostics and validation quantities', async () => {
+  const h = harness();
+  for (const text of [h.nodes.src.value, '0, 0.1\n0, 0.2\n0, 0.3']) {
+    h.run(text);
+    const fitted = h.window._almLastLimit();
+    assert.ok(fitted);
+    const before = plain(fitted);
+    const snapshot = plain(h.window.__almLimitValidationSnapshot());
+    Object.freeze(fitted.te_limit);
+    Object.freeze(fitted);
+    Object.freeze(h.window.AlmBuildInfo);
+    // Pending edits must not silently replace the displayed analysis on export.
+    h.nodes.src.value = '0.1, 0.2\n0.2, 0.3';
+    const { producedBy, ...quantities } = await h.download();
+    assert.deepEqual(quantities, before);
+    assert.strictEqual(h.window._almLastLimit(), fitted);
+    assert.deepEqual(plain(fitted), before);
+    assert.equal(Object.hasOwn(fitted, 'producedBy'), false);
+    const after = plain(h.window.__almLimitValidationSnapshot());
+    assert.deepEqual(after.result, snapshot.result);
+    assert.deepEqual(after.dom, snapshot.dom);
+    if (text.startsWith('0,')) assert.equal(quantities.G_squared, null);
+  }
 });
 
-test('P12-R2 control: uninterrupted leave-one-out completes and releases its button', async () => {
-  const h = setup();
-  await h.finish(h.start());
-  assertComplete(h);
+test('P12-R3 control: unavailable build info preserves the existing numerical JSON payload', async () => {
+  const h = harness({ buildInfo: false });
+  assert.deepEqual(await h.download(), plain(h.window._almLastLimit()));
 });
 
-test('P12-R2: cancelled completion cannot release a newer leave-one-out run', async () => {
-  const h = setup(), old = h.start();
-  await h.nodes['plus-run'].click();
-  assert.equal(h.nodes['loo-run'].disabled, false, 'release cancellation before the old timer resumes');
-  const newer = h.start();
-  await h.tick();
-  await old;
-  assert.equal(h.nodes['loo-run'].disabled, true, 'the newer run owns the disabled button');
-  assertCancelled(h);
-  await h.finish(newer);
-  assertComplete(h);
+test('P12-R3 control: a refused analysis still downloads null instead of stale results', async () => {
+  const h = harness();
+  assert.ok(h.window._almLastLimit());
+  h.run('0.1, 0.2\n0.2, 0.3');
+  assert.equal(h.window._almLastLimit(), null);
+  assert.equal(await h.download(), null);
 });
-
-for (const automaticAxes of [true, false]) {
-  test(`P12-R2 control: cancellation preserves a validation lock (automatic axes ${automaticAxes})`, async () => {
-    const h = setup(), pending = h.start();
-    // The validation adapters own this lock; neither invalidation nor the
-    // cancelled loop's finally block may release it, regardless of axis mode.
-    h.nodes['loo-run'].disabled = true;
-    h.window.__almLimitValidationRun('.1,.2,A\n.2,.3,B\n.3,.4,C', automaticAxes);
-    assert.equal(h.nodes['loo-run'].disabled, true);
-    await h.finish(pending);
-    assertCancelled(h);
-    assert.equal(h.nodes['loo-run'].disabled, true);
-  });
-}

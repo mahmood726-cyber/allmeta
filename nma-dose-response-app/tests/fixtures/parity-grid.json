@@ -1,0 +1,252 @@
+[
+  {
+    "style": {
+      "nodeColor": "#abcdef",
+      "edgeColor": "#123456",
+      "nodeSize": 0
+    },
+    "nodes": [
+      {
+        "trts": "A",
+        "cex": 0,
+        "col": "#abcdef",
+        "_row": "A"
+      },
+      {
+        "trts": "B",
+        "cex": 0,
+        "col": "#abcdef",
+        "_row": "B"
+      },
+      {
+        "trts": "C",
+        "cex": 0,
+        "col": "#abcdef",
+        "_row": "C"
+      }
+    ],
+    "edges": [
+      {
+        "treat1": "A",
+        "treat2": "B",
+        "n.stud": 2,
+        "col": "#123456",
+        "_row": "A:B"
+      },
+      {
+        "treat1": "A",
+        "treat2": "C",
+        "n.stud": 1,
+        "col": "#123456",
+        "_row": "A:C"
+      },
+      {
+        "treat1": "B",
+        "treat2": "C",
+        "n.stud": 1,
+        "col": "#123456",
+        "_row": "B:C"
+      }
+    ]
+  },
+  {
+    "style": {
+      "nodeColor": "#abcdef",
+      "edgeColor": "#123456",
+      "nodeSize": 0.5
+    },
+    "nodes": [
+      {
+        "trts": "A",
+        "cex": 0.5,
+        "col": "#abcdef",
+        "_row": "A"
+      },
+      {
+        "trts": "B",
+        "cex": 0.5,
+        "col": "#abcdef",
+        "_row": "B"
+      },
+      {
+        "trts": "C",
+        "cex": 0.5,
+        "col": "#abcdef",
+        "_row": "C"
+      }
+    ],
+    "edges": [
+      {
+        "treat1": "A",
+        "treat2": "B",
+        "n.stud": 2,
+        "col": "#123456",
+        "_row": "A:B"
+      },
+      {
+        "treat1": "A",
+        "treat2": "C",
+        "n.stud": 1,
+        "col": "#123456",
+        "_row": "A:C"
+      },
+      {
+        "treat1": "B",
+        "treat2": "C",
+        "n.stud": 1,
+        "col": "#123456",
+        "_row": "B:C"
+      }
+    ]
+  },
+  {
+    "style": {
+      "nodeColor": "#abcdef",
+      "edgeColor": "#123456",
+      "nodeSize": 1
+    },
+    "nodes": [
+      {
+        "trts": "A",
+        "cex": 1,
+        "col": "#abcdef",
+        "_row": "A"
+      },
+      {
+        "trts": "B",
+        "cex": 1,
+        "col": "#abcdef",
+        "_row": "B"
+      },
+      {
+        "trts": "C",
+        "cex": 1,
+        "col": "#abcdef",
+        "_row": "C"
+      }
+    ],
+    "edges": [
+      {
+        "treat1": "A",
+        "treat2": "B",
+        "n.stud": 2,
+        "col": "#123456",
+        "_row": "A:B"
+      },
+      {
+        "treat1": "A",
+        "treat2": "C",
+        "n.stud": 1,
+        "col": "#123456",
+        "_row": "A:C"
+      },
+      {
+        "treat1": "B",
+        "treat2": "C",
+        "n.stud": 1,
+        "col": "#123456",
+        "_row": "B:C"
+      }
+    ]
+  },
+  {
+    "style": {
+      "nodeColor": "#abcdef",
+      "edgeColor": "#123456",
+      "nodeSize": 2
+    },
+    "nodes": [
+      {
+        "trts": "A",
+        "cex": 2,
+        "col": "#abcdef",
+        "_row": "A"
+      },
+      {
+        "trts": "B",
+        "cex": 2,
+        "col": "#abcdef",
+        "_row": "B"
+      },
+      {
+        "trts": "C",
+        "cex": 2,
+        "col": "#abcdef",
+        "_row": "C"
+      }
+    ],
+    "edges": [
+      {
+        "treat1": "A",
+        "treat2": "B",
+        "n.stud": 2,
+        "col": "#123456",
+        "_row": "A:B"
+      },
+      {
+        "treat1": "A",
+        "treat2": "C",
+        "n.stud": 1,
+        "col": "#123456",
+        "_row": "A:C"
+      },
+      {
+        "treat1": "B",
+        "treat2": "C",
+        "n.stud": 1,
+        "col": "#123456",
+        "_row": "B:C"
+      }
+    ]
+  },
+  {
+    "style": {
+      "nodeColor": "#abcdef",
+      "edgeColor": "#123456",
+      "nodeSize": 4
+    },
+    "nodes": [
+      {
+        "trts": "A",
+        "cex": 4,
+        "col": "#abcdef",
+        "_row": "A"
+      },
+      {
+        "trts": "B",
+        "cex": 4,
+        "col": "#abcdef",
+        "_row": "B"
+      },
+      {
+        "trts": "C",
+        "cex": 4,
+        "col": "#abcdef",
+        "_row": "C"
+      }
+    ],
+    "edges": [
+      {
+        "treat1": "A",
+        "treat2": "B",
+        "n.stud": 2,
+        "col": "#123456",
+        "_row": "A:B"
+      },
+      {
+        "treat1": "A",
+        "treat2": "C",
+        "n.stud": 1,
+        "col": "#123456",
+        "_row": "A:C"
+      },
+      {
+        "treat1": "B",
+        "treat2": "C",
+        "n.stud": 1,
+        "col": "#123456",
+        "_row": "B:C"
+      }
+    ]
+  }
+]

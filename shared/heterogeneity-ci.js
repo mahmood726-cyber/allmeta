@@ -29,19 +29,26 @@
   }
   function _lowerIncGamma(a, x) {
     if (x <= 0) return 0;
+    // Near the mean, the series needs O(sqrt(a)) terms. Never use an
+    // unconverged partial sum as a CDF (and hence as a quantile target).
+    var maxIter = 100000;
     if (x < a + 1) {
       var sum = 1 / a, term = sum;
-      for (var n = 1; n < 300; n++) { term *= x / (a + n); sum += term; if (Math.abs(term) < Math.abs(sum) * 1e-14) break; }
-      return sum * Math.exp(-x + a * Math.log(x) - _lnGamma(a));
+      for (var n = 1; n <= maxIter; n++) {
+        term *= x / (a + n); sum += term;
+        if (Math.abs(term) < Math.abs(sum) * 1e-14) return sum * Math.exp(-x + a * Math.log(x) - _lnGamma(a));
+      }
+      throw new RangeError("Incomplete gamma series did not converge");
     }
     var b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
-    for (var i = 1; i < 300; i++) {
+    for (var i = 1; i <= maxIter; i++) {
       var an = -i * (i - a);
       b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
       c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300;
-      d = 1 / d; var del = d * c; h *= del; if (Math.abs(del - 1) < 1e-14) break;
+      d = 1 / d; var del = d * c; h *= del;
+      if (Math.abs(del - 1) < 1e-14) return 1 - Math.exp(-x + a * Math.log(x) - _lnGamma(a)) * h;
     }
-    return 1 - Math.exp(-x + a * Math.log(x) - _lnGamma(a)) * h;
+    throw new RangeError("Incomplete gamma continued fraction did not converge");
   }
   function chiSqCDF(x, df) { return x <= 0 ? 0 : _lowerIncGamma(df / 2, x / 2); }
   function chiSqQuantile(p, df) {
@@ -77,7 +84,9 @@
     function solve(target) {
       if (Q0 <= target) return 0;
       var lo = 0, hi = 1, guard = 0;
-      while (_genQ(studies, hi) > target && guard++ < 200) { hi *= 2; if (hi > 1e9) break; }
+      while (_genQ(studies, hi) > target && guard++ < 200) hi *= 2;
+      // A search endpoint is a confidence bound only after the target is bracketed.
+      if (!(_genQ(studies, hi) <= target)) throw new RangeError("Q-profile search could not bracket the confidence bound");
       for (var i = 0; i < 200; i++) { var m = (lo + hi) / 2; if (_genQ(studies, m) > target) lo = m; else hi = m; }
       return (lo + hi) / 2;
     }

@@ -740,7 +740,7 @@ class ReportingStandards {
      */
     describeAnalyticalApproach(settings, results) {
         let content = `Costs and health outcomes were discounted at ` +
-                     `${((settings.discount_rate_costs || 0.035) * 100).toFixed(1)}% per annum. `;
+                     `${((settings.discount_rate_costs ?? 0.035) * 100).toFixed(1)}% per annum. `;
 
         if (results.psa) {
             content += `Probabilistic sensitivity analysis was conducted using ` +

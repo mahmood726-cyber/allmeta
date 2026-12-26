@@ -20,7 +20,24 @@ and 55,525-check contract are unchanged.
   reproduces the ML parent's Fisher-scoring stopping rule and BFGS start,
   includes the fixed first selection weight in optimizer dimensionality, and
   removes near-boundary tau-squared from the uncertainty Hessian as R does.
+  The SE comes from the exact (analytic) Hessian, inverted only when it is
+  positive definite (metafor: `chol2inv(chol(H))`; otherwise no SE and the fit is
+  refused as `selection-fit-undefined`). metafor differentiates numerically
+  (numDeriv, d = 0.1, r = 6); `validate/3psm-hessian-exact.R` differentiates
+  symbolically with `deriv3` and shows the page within 1e-10 of the exact SE and
+  metafor within 9.4e-7 (dat.spooner2002).
   Empty p-value intervals refuse the fit before optimization.
+  The page's "3PSM selection direction" control chooses `alternative`:
+  "greater" (default; selection for significantly positive effects, the call
+  above and every pinned result here) or "less" (selection for significantly
+  negative effects, e.g. benefit as log RR < 0). "less" on y is fitted as
+  "greater" on -y with mu negated. A pooled RE estimate on the other side of
+  zero from the chosen direction raises a visible warning. The "less" oracle is
+  `validate/b3-3psm-direction.R` -> `tests/fixtures/3psm-direction-less.json`
+  (metafor 5.2-1 plus weightr 2.0.2 on mirrored effects), replayed by
+  `hub/shared/tests/unit/limit-ma-3psm-direction.test.mjs`
+  (`B3_3PSM_FULL=1` for all 249 cases) and
+  `hub/shared/tests/limit-ma-3psm-direction.spec.mjs`.
 - Egger: `meta::metabias(m, method.bias="Egger", k.min=10)`.
 - Peters: `meta::metabias(metabin(...), method.bias="Peters", k.min=10)`.
   Two existing configurations have verified binary counts: `dat.bcg::001`

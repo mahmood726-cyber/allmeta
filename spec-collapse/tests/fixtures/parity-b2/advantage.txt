@@ -1,0 +1,1 @@
+metafor and meta fitted objects retain stale intervals when source level changes; callers must refit.

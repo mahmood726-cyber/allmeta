@@ -5,7 +5,7 @@
 ## Dataset
 
 **RoBBR — Risk of Bias Benchmark** (Measuring Risk of Bias in Biomedical Reports).
-- Paper: Lou, Tao, et al. *Measuring Risk of Bias in Biomedical Reports: The RoBBR Benchmark.* EMNLP 2025 (main). arXiv:2411.18831. <https://aclanthology.org/2025.emnlp-main.160/>
+- Paper: Wang J, Cao W, Bao L, Zheng Y, Pasternak G, Wang K, Wang X, Paturi R, Bergen L. *Measuring Risk of Bias in Biomedical Reports: The RoBBR Benchmark.* EMNLP 2025 (main). arXiv:2411.18831. <https://aclanthology.org/2025.emnlp-main.160/>
 - Data: <https://huggingface.co/datasets/RoBBR-Benchmark/RoBBR> · Code: <https://github.com/RoBBR-Benchmark/RoBBR>
 - **License: CC-BY-NC 4.0** (dataset). Redistributed here for non-commercial research reproducibility, with attribution, per that licence. allmeta is a free/non-commercial open research toolkit.
 
@@ -32,7 +32,10 @@ node benchmark/fetch_rob_corpus.mjs        # downloads train + full test (+ RR s
 The 3.7 MB RobotReviewer subset is committed gzipped (~1.1 MB) so the headline
 head-to-head reproduces from a fresh clone without network.
 
-## RobotReviewer published baseline (the bar to beat)
+## RobotReviewer published baseline
+
+Since 23 Dec 2026 RobotReviewer's released model has also been run on these records: 64.0 average here, against the
+published 56.7 below (allmeta 62.6). See `validation/rob/RESULTS.md`.
 
 RoBBR paper, **Table 8** — Main Task on the RobotReviewer subset. Binary judgment
 (`low` vs `high`/`unclear`, per RobotReviewer's specification), metric **Macro-F1**,

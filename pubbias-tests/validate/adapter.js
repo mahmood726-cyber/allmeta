@@ -28,7 +28,7 @@
   }
   function state() {
     const E=window.__almPubBiasEngine, binary=document.getElementById('format').value==='binary';
-    const rows=(binary?E.parseBinary:E.parseTESE)(document.getElementById('src').value);
+    const rows=E.analysisSet(binary,document.getElementById('src').value).rows; // [B17] the page's study set
     if(rows.length<5 || rows.some(r=>!Number.isFinite(r.te)||!Number.isFinite(r.se)||r.se<=0)) throw new Error('Need at least five finite studies with positive standard errors.');
     return {rows,binary,note};
   }
@@ -137,7 +137,9 @@
     const unexpected=failed.filter(f=>!f.knownException).length;
     for(const f of failed){
       f.label+=(f.knownException?' [documented]':' [UNEXPECTED]');
-      if(f.quantity==='refusal'){f.app=JSON.stringify(f.app);f.ref=JSON.stringify(f.ref);}
+      // [B3] The per-test study count k (added for the one-study-set check) is bookkeeping, not a
+      // validated quantity: it is left out so the frozen replay contract stays byte-identical.
+      if(f.quantity==='refusal'){const a=(f.app&&typeof f.app==='object'&&'k' in f.app)?Object.fromEntries(Object.entries(f.app).filter(([key])=>key!=='k')):f.app;f.app=JSON.stringify(a);f.ref=JSON.stringify(f.ref);}
     }
     return {checks,passed,failed,maxima,refusals,unexpected,coverage:true,summaryLines:['Unexpected failures: '+unexpected,corpus.length+' configurations; five validated methods. Below k=5 configurations are engine checks, not successful page analyses.',note,'Paper reference: metafor 5.2-1; meta 8.5-0. Six published exceptions remain FAIL; no exception is converted to PASS.']};
   }

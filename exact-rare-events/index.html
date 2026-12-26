@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Exact meta-analysis of 2x2 tables with rare events, including zero cells and no continuity correction: study-level Fisher exact confidence distributions combined into a common odds ratio, as method exact1 of R gmeta. Checked against R. Runs in the browser.">
+  <meta name="color-scheme" content="light dark">
+  <title>Exact meta-analysis of rare events (gmeta exact1)</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#4f5763; --accent:#2c5e8a; --accent-soft:#e8f0f7;
+      --warn:#8a4513; --warn-soft:#fbeedd; --border:#d9d5cc; --border-strong:#7a8294; --input-bg:#fbfaf6;
+      --ok:#0b6b22; --ok-soft:#dff3e0; --err:#912121; --err-soft:#fbd2d2; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#a6adba;
+      --accent:#7db4de; --accent-soft:#223044; --warn:#e8b07c; --warn-soft:#3a2d1c; --border:#2f343a; --border-strong:#5a6474;
+      --input-bg:#23272c; --ok:#6fd18c; --ok-soft:#1e3a27; --err:#f29090; --err-soft:#3a1e1e; } }
+    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+    *{box-sizing:border-box} html,body{margin:0;padding:0}
+    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5}
+    header{padding:1.5rem clamp(1rem,3vw,3rem) .75rem;border-bottom:1px solid var(--border);background:var(--panel)}
+    header h1{margin:0 0 .2rem;font-size:1.4rem;letter-spacing:-.01em}
+    header p{margin:0;color:var(--muted);font-size:.9rem;max-width:88ch}
+    .toolbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding:.6rem clamp(1rem,3vw,3rem);background:var(--panel);border-bottom:1px solid var(--border)}
+    .layout{display:grid;grid-template-columns:minmax(0,27rem) minmax(0,1fr);gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
+    .layout>*{min-width:0}
+    @media (max-width:1000px){.layout{grid-template-columns:1fr}}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
+    .panel h2{margin:0 0 .6rem;font-size:.82rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+    .panel h3{margin:.9rem 0 .4rem;font-size:.9rem}
+    .hint{color:var(--muted);font-size:.8rem}
+    textarea{width:100%;padding:.4rem .55rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;resize:vertical;min-height:11rem;white-space:pre;overflow:auto}
+    select,input[type=text]{font:inherit;font-size:.86rem;padding:.3rem .45rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);max-width:100%}
+    /* WebKit: a select that is narrower than its longest option keeps that option's width as overflow, which
+       widens its row and, on a phone, the page (CI measured a row 396 px wide in a 318 px box). The select and its
+       row clip sideways; the 3 px inline padding keeps the focus outline inside the clip. */
+    select{min-width:0;overflow:hidden;text-overflow:ellipsis}
+    .field select{width:100%}
+    .field{overflow-x:clip;padding-inline:3px;margin-inline:-3px}
+    .toolbar select{width:100%;flex:0 1 24rem}
+    textarea:focus,select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px}
+    .field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.2rem .6rem;align-items:center;margin:.35rem 0;font-size:.86rem}
+    .field.check{grid-template-columns:auto 1fr;justify-content:start}
+    .tablewrap{contain:inline-size}
+    #tbl-methods{font-size:.8rem}
+    #tbl-methods td{white-space:normal;min-width:5.5rem}
+    tr.sel th,tr.sel td{background:var(--accent-soft)}
+    button{font:inherit;font-size:.86rem;padding:.42rem .8rem;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel);color:var(--ink);cursor:pointer}
+    button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+    @media (prefers-color-scheme:dark){button.primary{color:#0d1520}}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    button:focus-visible,a:focus-visible,.tablewrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .tablewrap{overflow-x:auto;margin:.3rem 0 .8rem}
+    table{border-collapse:collapse;font-size:.84rem;width:100%}
+    caption{text-align:left;font-weight:600;padding:.2rem 0 .35rem}
+    th,td{padding:.28rem .55rem;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    th[scope=row],thead th:first-child,td.l{text-align:left}
+    thead th{border-bottom:2px solid var(--border-strong);font-weight:600}
+    .msg{padding:.55rem .8rem;border-radius:6px;font-size:.86rem;margin:.4rem 0}
+    .msg.err{background:var(--err-soft);border-left:3px solid var(--err)}
+    .msg.warn{background:var(--warn-soft);border-left:3px solid var(--warn)}
+    .msg.ok{background:var(--ok-soft);border-left:3px solid var(--ok)}
+    .msg ul{margin:.2rem 0 0;padding-left:1.2rem}
+    svg{max-width:100%;height:auto}
+    svg text{fill:var(--ink);font-family:system-ui,sans-serif}
+    .footer-note{margin:0;color:var(--muted);font-size:.8rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:100ch}
+    code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+    [hidden]{display:none!important}
+  </style>
+  <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/ma-core.js"></script>
+  <script src="../shared/rate-glmm.js"></script>
+  <script src="../shared/pima.js"></script>
+  <script src="../shared/gmeta-exact.js"></script>
+  <script src="page-kit.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+
+  <header>
+    <h1>Exact meta-analysis of rare events <span style="font-size:.8rem;color:var(--muted);font-weight:400">· 2x2 tables, as R gmeta "exact1"</span></h1>
+    <p>When events are rare, large-sample methods fail and studies with no events in either arm need continuity corrections that change the answer. This page needs neither. Each study gives an exact confidence distribution for its odds ratio (the mid-p value of Fisher's noncentral hypergeometric distribution); the studies are combined on the normal-quantile scale with weights from an empirical-Bayes fit, and the combined distribution gives the common odds ratio, its interval and the p-value for no effect (Liu, Liu and Xie 2014). The mixed-beta "adjusted" version reduces the error in the coverage of the interval. The numbers are those of the R package gmeta.</p>
+  </header>
+
+  <div class="toolbar">
+    <button type="button" id="btn-run" class="primary">Run analysis</button>
+    <label for="f-example" class="hint">Example</label>
+    <select id="f-example">
+      <option value="">Choose an example…</option>
+      <option value="rosi8">8 trials, mostly 0 or 1 events</option>
+      <option value="zeros">5 trials with studies without events</option>
+      <option value="balanced10">10 equal-size trials</option>
+    </select>
+    <button type="button" id="btn-csv" disabled>Download results (CSV)</button>
+    <button type="button" id="btn-r" disabled>Download R script</button>
+    <button type="button" id="btn-json" disabled>Download JSON</button>
+  </div>
+  <p id="busy" class="msg warn" role="status" hidden style="margin:.4rem clamp(1rem,3vw,3rem)">Running…</p>
+
+  <main class="layout">
+    <section aria-label="Inputs">
+      <div class="panel">
+        <h2>Studies</h2>
+        <label for="f-data" id="input-format" class="hint" style="display:block;margin:0 0 .3rem">One study per line with a header row: <code>study</code>, <code>x</code> (events, treatment), <code>n</code> (treatment arm size), <code>y</code> (events, control) and <code>m</code> (control arm size). Whole numbers; columns separated by commas, semicolons or tabs. At least 2 studies.</label>
+        <textarea id="f-data" aria-describedby="input-format" spellcheck="false"></textarea>
+        <div id="input-issues" role="alert"></div>
+      </div>
+      <div class="panel">
+        <h2>Options</h2>
+        <div class="field"><label for="f-level">Confidence level</label>
+          <select id="f-level"><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></div>
+        <div class="field check"><input type="checkbox" id="f-exp" checked><label for="f-exp">Show odds ratios (untick for log odds ratios)</label></div>
+      </div>
+    </section>
+
+    <section aria-label="Results">
+      <div class="panel">
+        <h2>Combined odds ratio</h2>
+        <p id="analysis-status" class="msg ok" role="status" hidden>Results are up to date with the inputs.</p>
+        <p id="analysis-stale" class="msg warn" role="status" hidden>The inputs changed after these results were made. Press <strong>Run analysis</strong>.</p>
+        <div id="result" aria-live="polite"><p class="hint">Enter studies and press <strong>Run analysis</strong>, or choose an example.</p></div>
+      </div>
+      <div class="panel">
+        <h2>Studies</h2>
+        <div id="studies"><p class="hint">Shown after the analysis runs.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <p class="footer-note"><strong>Method.</strong> Study i has x<sub>i</sub> events of n<sub>i</sub> (treatment) and y<sub>i</sub> of m<sub>i</sub> (control). Given the total events t<sub>i</sub> = x<sub>i</sub> + y<sub>i</sub>, x<sub>i</sub> follows Fisher's noncentral hypergeometric distribution with odds ratio ψ. The study's confidence distribution is H<sub>i</sub>(ψ) = 1 − P(X ≤ x<sub>i</sub>) + P(X = x<sub>i</sub>)/2. The combined distribution is Φ(Σ w<sub>i</sub> Φ<sup>−1</sup>(H<sub>i</sub>(ψ)) / √Σ w<sub>i</sub>²); its median is the estimate, its 2.5% and 97.5% points the interval, and 2 min(H(1), 1 − H(1)) the p-value for ψ = 1. The weights w<sub>i</sub> = 1/√(1/(n<sub>i</sub> p<sub>1i</sub>(1 − p<sub>1i</sub>)) + 1/(m<sub>i</sub> p<sub>0i</sub>(1 − p<sub>0i</sub>))) come from an empirical-Bayes fit with a beta distribution for the control rates (Efron 1996). Quantiles are found as R does, by uniroot with tolerance 0.001 on the odds-ratio scale, so interval limits are exact only to that tolerance. The adjusted version has no value when one arm has no events at all. R stops with an error for one study; so does this page. Agreement with R: see the README.</p>
+
+  <script src="../hub/shared/analysis-lifecycle.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var K = window.AlmPageKit, G = window.AlmGmetaExact;
+    var $ = function (id) { return document.getElementById(id); };
+    var EXAMPLES = {
+      rosi8: "study,x,n,y,m\nT1,1,100,0,100\nT2,2,150,1,150\nT3,0,80,1,80\nT4,1,120,0,120\nT5,3,200,1,200\nT6,0,60,1,60\nT7,2,170,1,170\nT8,1,90,0,90",
+      zeros: "study,x,n,y,m\nA,0,50,1,50\nB,0,60,0,60\nC,1,70,0,70\nD,0,40,2,40\nE,2,90,1,90",
+      balanced10: "study,x,n,y,m\nS1,2,120,4,120\nS2,3,120,6,120\nS3,1,120,3,120\nS4,4,120,7,120\nS5,2,120,5,120\nS6,1,120,2,120\nS7,3,120,6,120\nS8,2,120,4,120\nS9,5,120,9,120\nS10,1,120,3,120"
+    };
+    var SPEC = { headerRequired: true, columns: [
+      { key: "study", names: ["label", "author", "studlab", "name", "trial"], type: "label" },
+      { key: "x", names: ["events1", "eventt", "eventsT", "treatmentevents", "a"], type: "number", required: true },
+      { key: "n", names: ["n1", "nt", "treatmentn", "ntreat"], type: "number", required: true },
+      { key: "y", names: ["events2", "eventc", "eventsC", "controlevents", "c"], type: "number", required: true },
+      { key: "m", names: ["n2", "nc", "controln", "ncontrol"], type: "number", required: true }
+    ] };
+    var last = null;
+    function readInputs() {
+      var t = K.parseTable($("f-data").value, SPEC), issues = t.issues.slice(), studies = [], seen = Object.create(null);
+      t.rows.forEach(function (r) {
+        var v = r.values, label = v.study === "" || v.study == null ? "line " + r.line : v.study, ok = true;
+        if (seen[label]) issues.push("line " + r.line + ': the label "' + label + '" is used twice (line ' + seen[label] + ")"); else seen[label] = r.line;
+        ["x", "n", "y", "m"].forEach(function (k) { if (!(v[k] >= 0) || v[k] !== Math.floor(v[k])) { issues.push("line " + r.line + " (" + label + "): " + k + " must be a whole number, 0 or more (found " + v[k] + ")"); ok = false; } });
+        if (ok && (v.n < 1 || v.m < 1)) { issues.push("line " + r.line + " (" + label + "): each arm needs at least 1 participant"); ok = false; }
+        if (ok && (v.x > v.n || v.y > v.m)) { issues.push("line " + r.line + " (" + label + "): events cannot exceed the arm size"); ok = false; }
+        if (ok) studies.push({ label: label, x: v.x, n: v.n, y: v.y, m: v.m, line: r.line });
+      });
+      return { studies: studies, issues: issues, notes: t.notes, opts: { level: +$("f-level").value, exp: $("f-exp").checked } };
+    }
+    function f(o) { return o.exp ? Math.exp : function (x) { return x; }; }
+    function iv(fn, lo, hi) { return lo !== lo || hi !== hi ? "not available" : K.fmt(fn(lo), 4) + " to " + K.fmt(fn(hi), 4); }
+    function runOnce() {
+      var inp = readInputs(); $("input-issues").innerHTML = "";
+      function none(msg) { $("result").innerHTML = '<p class="msg err">' + K.esc(msg) + "</p>"; $("studies").innerHTML = '<p class="hint">No result.</p>'; ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); last = null; window.__almExact = null; return false; }
+      if (inp.issues.length) {
+        $("input-issues").innerHTML = '<div class="msg err"><strong>Not analysed.</strong> Nothing is left out silently, so fix these first:<ul>' + inp.issues.slice(0, 12).map(function (m) { return "<li>" + K.esc(m) + "</li>"; }).join("") + "</ul></div>";
+        return none("No result: the input has problems (listed under the data box).");
+      }
+      if (inp.studies.length < 2) return none("No result: at least 2 studies are needed (R gmeta stops with one study).");
+      var S = inp.studies, o = inp.opts, g;
+      try { g = G.exact1(S.map(function (s) { return s.x; }), S.map(function (s) { return s.n; }), S.map(function (s) { return s.y; }), S.map(function (s) { return s.m; }), { level: o.level }); }
+      catch (e) { return none("No result: " + e.message + " (R gmeta fails in the same way)."); }
+      var fn = f(o), pct = Math.round(o.level * 100) + "%", h = "", zeroAll = S.filter(function (s) { return s.x + s.y === 0; }).length;
+      if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
+      h += "<p>" + S.length + " studies, " + pct + " intervals" + (o.exp ? ", odds ratios" : ", log odds ratios") + ". No continuity correction is used" + (zeroAll ? "; " + zeroAll + " stud" + (zeroAll === 1 ? "y has" : "ies have") + " no events in either arm and enter through the weights only" : "") + ".</p>";
+      var body = [["Exact (exact1)", K.fmt(fn(g.mean), 4), iv(fn, g.ci[0], g.ci[1]), K.fmtP(g.pvalue)]];
+      body.push(["Adjusted (mixed beta)", g.adjustedAvailable ? K.fmt(fn(g.meanAdj), 4) : "not available", g.adjustedAvailable ? iv(fn, g.ciAdj[0], g.ciAdj[1]) : "not available", g.adjustedAvailable ? K.fmtP(g.pvalueAdj) : "not available"]);
+      h += K.table("Common " + (o.exp ? "odds ratio" : "log odds ratio") + " (treatment versus control)", ["Version", "Median of the confidence distribution", pct + " interval", "p-value (odds ratio 1)"], body, { id: "tbl-combined" });
+      if (!g.adjustedAvailable) h += '<p class="msg warn" id="adj-note">The adjusted version is not available because one arm has no events in any study (the conditional estimate of the odds ratio is ' + (g.orHat === 0 ? "0" : g.orHat === Infinity ? "infinite" : "undefined") + "), as in R.</p>";
+      h += "<p class=\"hint\">Empirical-Bayes estimate of the common odds ratio (the weights' fit): " + K.fmt(g.orHat, 4) + ".</p>";
+      $("result").innerHTML = h;
+      $("studies").innerHTML = K.table("Studies: exact interval of each study and weight in the combination", ["Study", "Events (treatment)", "Events (control)", "Median odds ratio", pct + " interval", "Weight"],
+        S.map(function (s, i) { return [s.label, s.x + " / " + s.n, s.y + " / " + s.m, K.fmt(fn(g.indiv[i].median), 4), iv(fn, g.indiv[i].ci[0], g.indiv[i].ci[1]), K.fmt(g.weight[i], 4)]; }), { id: "tbl-studies" });
+      last = { studies: S, opts: o, result: g }; window.__almExact = last;
+      ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
+      return true;
+    }
+    function csv() {
+      var n = K.numOut, g = last.result, fn = f(last.opts), rows = [["version", "median", "ci_lower", "ci_upper", "p_value", "scale", "level"]];
+      rows.push(["exact1", n(fn(g.mean)), n(fn(g.ci[0])), n(fn(g.ci[1])), n(g.pvalue), last.opts.exp ? "odds ratio" : "log odds ratio", last.opts.level]);
+      rows.push(["adjusted", n(fn(g.meanAdj)), n(fn(g.ciAdj[0])), n(fn(g.ciAdj[1])), n(g.pvalueAdj), last.opts.exp ? "odds ratio" : "log odds ratio", last.opts.level]);
+      var s = K.toCSV(rows) + "\r\n" + K.toCSV([["study", "x", "n", "y", "m", "median_or", "ci_lower_or", "ci_upper_or", "weight"]].concat(last.studies.map(function (t, i) { return [t.label, t.x, t.n, t.y, t.m, n(Math.exp(g.indiv[i].median)), n(Math.exp(g.indiv[i].ci[0])), n(Math.exp(g.indiv[i].ci[1])), n(g.weight[i])]; })));
+      return s;
+    }
+    function rScript() {
+      var S = last.studies, o = last.opts, g = last.result, c = function (k) { return K.rVec(S.map(function (s) { return s[k]; })); };
+      return ["# gmeta exact method for rare events on the studies entered on the allmeta page 'Exact meta-analysis of rare events'.", "# Needs the R package gmeta (2.3-1 or later).", "library(gmeta)", "",
+        "x <- " + c("x") + "   # events, treatment", "n <- " + c("n") + "   # treatment arm size", "y <- " + c("y") + "   # events, control", "m <- " + c("m") + "   # control arm size", "",
+        "fit <- gmeta(cbind(x, n, y, m), gmi.type = \"2x2\", method = \"exact1\", gmo.xgrid = seq(-4, 4, by = 0.05), ci.level = " + o.level + ")",
+        "# log odds ratio: median of the confidence distribution, interval and p-value", "fit$combined.mean; fit$combined.ci; fit$pvalue",
+        "# adjusted version", "fit$combined.mean.adjusted; fit$combined.ci.adjusted; fit$pvalue.adj", "",
+        "# Page results (log odds ratio): median " + g.mean + ", interval " + g.ci[0] + " to " + g.ci[1] + ", p " + g.pvalue, "# Adjusted: median " + g.meanAdj + ", interval " + g.ciAdj[0] + " to " + g.ciAdj[1] + ", p " + g.pvalueAdj,
+        "# R's uniroot finds every limit to a tolerance of 0.001 on the odds-ratio scale; the page does the same.", ""].join("\n");
+    }
+    var run = window.alm.analysisLifecycle(runOnce, function (ok) { return ok === true; }, "#f-data, #f-level, #f-exp");
+    function schedule() { $("busy").hidden = false; setTimeout(function () { try { run(); } finally { $("busy").hidden = true; } }, 30); }
+    $("btn-run").addEventListener("click", schedule);
+    $("f-example").addEventListener("change", function () { var v = this.value; if (!v) return; $("f-data").value = EXAMPLES[v]; this.value = ""; schedule(); });
+    $("btn-csv").addEventListener("click", function () { if (last) K.download("exact-rare-events.csv", csv(), "text/csv;charset=utf-8"); });
+    $("btn-r").addEventListener("click", function () { if (last) K.download("exact-rare-events-gmeta.R", rScript(), "text/plain;charset=utf-8"); });
+    $("btn-json").addEventListener("click", function () { if (last) K.download("exact-rare-events.json", JSON.stringify({ page: "exact-rare-events", options: last.opts, studies: last.studies, result: last.result }, function (k, v) { return v === Infinity ? "Inf" : v === -Infinity ? "-Inf" : v; }, 2), "application/json"); });
+    function staleDownloads(e) { if (e.target.closest("[aria-label=Inputs]") && last) { ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); } }
+    document.addEventListener("input", staleDownloads, true);
+    document.addEventListener("change", staleDownloads, true);
+    window.__almExactExports = { csv: csv, rScript: rScript, readInputs: readInputs };
+    if (!$("f-data").value.trim()) { $("f-data").value = EXAMPLES.rosi8; schedule(); }
+  })();
+  </script>
+<script src="../shared/exact-optimal.js"></script>
+<script src="optimal-panel.js"></script>
+<script src="../hub/shared/a11y-landmarks.js"></script>
+</body>
+</html>

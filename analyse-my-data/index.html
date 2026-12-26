@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob:">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Paste or drop a spreadsheet of study results: the page works out what kind of data it is, checks it, picks the analysis, runs it, explains the result in plain English, writes the methods paragraph and the R script, and can check the numbers against R in your browser.">
+  <meta name="color-scheme" content="light dark">
+  <title>Analyse my data</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#4f5763; --accent:#2c5e8a; --accent-soft:#e8f0f7;
+      --warn:#8a4513; --warn-soft:#fbeedd; --border:#d9d5cc; --border-strong:#7a8294; --input-bg:#fbfaf6;
+      --ok:#0b6b22; --ok-soft:#dff3e0; --err:#912121; --err-soft:#fbd2d2; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#a6adba;
+      --accent:#7db4de; --accent-soft:#223044; --warn:#e8b07c; --warn-soft:#3a2d1c; --border:#2f343a; --border-strong:#5a6474;
+      --input-bg:#23272c; --ok:#6fd18c; --ok-soft:#1e3a27; --err:#f29090; --err-soft:#3a1e1e; } }
+    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+    *{box-sizing:border-box} html,body{margin:0;padding:0}
+    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5}
+    header{padding:1.5rem clamp(1rem,3vw,3rem) .75rem;border-bottom:1px solid var(--border);background:var(--panel)}
+    header h1{margin:0 0 .2rem;font-size:1.5rem}
+    header p{margin:0;color:var(--muted);font-size:.92rem;max-width:80ch}
+    .layout{display:grid;grid-template-columns:minmax(0,26rem) minmax(0,1fr);gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
+    .layout>*{min-width:0;max-width:100%}
+    #out{min-width:0;max-width:100%}
+    @media (max-width:1000px){.layout{grid-template-columns:1fr}}
+    .panel{min-width:0;max-width:100%;overflow-x:clip;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
+    .panel h2{margin:0 0 .6rem;font-size:.82rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+    .hint{color:var(--muted);font-size:.82rem}
+    textarea{width:100%;min-height:11rem;padding:.4rem .55rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;resize:vertical}
+    select{font:inherit;font-size:.86rem;padding:.3rem .45rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;width:100%}
+    textarea:focus,select:focus,input:focus,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    button,.btn{font:inherit;font-size:.86rem;padding:.42rem .8rem;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+    button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+    @media (prefers-color-scheme:dark){button.primary{color:#0d1520}}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.5rem 0}
+    .drop{border:2px dashed var(--border-strong);border-radius:8px;padding:.7rem;text-align:center;color:var(--muted);font-size:.86rem;margin-bottom:.5rem}
+    .drop.over{border-color:var(--accent);background:var(--accent-soft)}
+    .msg{padding:.5rem .8rem;border-radius:6px;font-size:.86rem;margin:.35rem 0;overflow-wrap:anywhere}
+    .msg.err{background:var(--err-soft);border-left:3px solid var(--err)}
+    .msg.warn{background:var(--warn-soft);border-left:3px solid var(--warn)}
+    .msg.info{background:var(--accent-soft);border-left:3px solid var(--accent)}
+    .msg.ok{background:var(--ok-soft);border-left:3px solid var(--ok)}
+    .tablewrap{display:block;max-width:100%;overflow-x:auto;margin:.3rem 0 .8rem}
+    table{border-collapse:collapse;font-size:.84rem;width:100%}
+    th,td{padding:.28rem .55rem;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    th:first-child,td:first-child{text-align:left}
+    thead th{border-bottom:2px solid var(--border-strong)}
+    tr.pooled td{font-weight:600;border-top:2px solid var(--border-strong)}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;padding:.5rem .7rem;max-height:20rem;overflow:auto;margin:.3rem 0}
+    .big{font-size:1.15rem;font-weight:600}
+    svg{max-width:100%;height:auto} svg text{fill:var(--ink);font-family:system-ui,sans-serif}
+    .links a{margin:.15rem .3rem .15rem 0}
+    [hidden]{display:none!important}
+    .step{display:inline-block;background:var(--accent);color:#fff;border-radius:50%;width:1.4rem;height:1.4rem;text-align:center;font-size:.8rem;line-height:1.4rem;margin-right:.4rem}
+    @media (prefers-color-scheme:dark){.step{color:#0d1520}}
+  </style>
+  <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/ma-core.js"></script>
+  <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/analyse-my-data.js"></script>
+  <script src="../shared/data-checks.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/build-info.js"></script>
+  <script src="../shared/analysis-report.js"></script>
+  <script src="../shared/repro-bundle.js"></script>
+  <script src="examples.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Analyse my data</h1>
+    <p>Paste or drop a spreadsheet of study results. The page works out what kind of data it is, checks it for mistakes, picks the analysis and says why, runs it, explains the result in plain English, and writes the methods paragraph and the R script. Your data stays in your browser.</p>
+  </header>
+  <main class="layout">
+    <section aria-labelledby="in-h">
+      <div class="panel">
+        <h2 id="in-h"><span class="step">1</span>Your data</h2>
+        <div class="drop" id="drop">Drop a CSV or tab-separated file here, or <label for="file" style="text-decoration:underline;cursor:pointer">choose a file</label><input type="file" id="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden></div>
+        <label for="data" class="hint">Or paste it, with a header row (from Excel, copy and paste works):</label>
+        <textarea id="data" spellcheck="false" aria-describedby="data-hint spec"></textarea>
+        <p class="hint" id="data-hint">One row per study (or per study arm for a network). Recognised: events and totals for two arms, mean/SD/n for two arms, effect and standard error, effect with confidence limits (OR, RR, HR), correlations with n, diagnostic accuracy TP/FP/FN/TN, single proportions, study arms with a treatment column, dose with effect.</p>
+        <div class="row"><label for="example" class="hint" style="flex:0 0 100%">Or try an example:</label><select id="example" aria-label="Example data"></select></div>
+        <div class="row" id="opts" hidden>
+          <label class="hint" for="mbin" id="lbin">Effect measure</label><select id="mbin" style="max-width:12rem"></select>
+        </div>
+        <div class="row"><button type="button" class="primary" id="go">Analyse</button><button type="button" id="clear">Clear</button></div>
+        <p class="hint"><label for="bundle-file">Check a reproducibility bundle (.zip from this page):</label> <input type="file" id="bundle-file" accept=".zip,application/zip"></p>
+        <p class="hint" id="spec">Nothing is uploaded: the analysis runs in this page. Checking against R downloads R into your browser the first time (a few minutes).</p>
+      </div>
+    </section>
+    <section aria-labelledby="out-h" aria-live="polite">
+      <h2 id="out-h" class="hint" style="margin:0 0 .5rem">Results</h2>
+      <div id="out"><div class="panel"><p class="hint">Paste data or pick an example, then press Analyse.</p></div></div>
+    </section>
+  </main>
+  <script src="../shared/webr-runner.js"></script>
+  <script src="../shared/parity-badge.js"></script>
+  <script src="page.js"></script>
+</body>
+</html>

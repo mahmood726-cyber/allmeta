@@ -1,3 +1,9 @@
+// Upper-tail probabilities (shared/upper-tail.js): index.html loads it before the engines;
+// under Node (tests, CLI) it is required here. Never compute an upper tail as 1 - CDF.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
+    globalThis.AlmTail = require('../../../shared/upper-tail.js');
+}
+
 /**
  * Cure Models Engine for Oncology HTA
  *
@@ -104,7 +110,7 @@ function weibullHazard(t, shape, scale) {
 function lognormalSurvival(t, mu, sigma) {
     if (t <= 0) return 1;
     const z = (Math.log(t) - mu) / sigma;
-    return 1 - normalCDF(z);
+    return AlmTail.pnormUpper(z);
 }
 
 /**
@@ -198,7 +204,7 @@ function _gammaCDF(a, x) {
  */
 function gammaSurvival(t, shape, scale) {
     if (t <= 0) return 1;
-    return 1 - _gammaCDF(shape, t / scale);
+    return AlmTail.pgammaUpper(t / scale, shape);
 }
 
 /**
@@ -308,7 +314,7 @@ class CureModelEngine {
 
         const {
             distribution = 'weibull',
-            maxIter = 100,
+            maxIter = 3000,
             tol = 1e-6
         } = options;
 
@@ -334,94 +340,15 @@ class CureModelEngine {
             };
         }
 
-        // Initialize cure fraction
-        let pi = Math.max(0.01, Math.min(0.99, 1 - nEvents / n));
-
-        // Initialize distribution parameters
-        let params = [...dist.initParams];
-
-        // Estimate initial parameters from observed event times
-        const eventTimes = data.filter(d => d.event === 1).map(d => d.time).filter(t => t > 0);
-        if (eventTimes.length >= 2) {
-            const meanT = eventTimes.reduce((a, b) => a + b, 0) / eventTimes.length;
-            const varT = eventTimes.reduce((a, b) => a + (b - meanT) ** 2, 0) / (eventTimes.length - 1);
-            const sdT = Math.sqrt(Math.max(varT, 0.01));
-
-            if (distribution === 'weibull') {
-                params = [1.0, Math.max(0.1, meanT)];
-            } else if (distribution === 'lognormal') {
-                params = [Math.log(Math.max(0.1, meanT)), Math.max(0.1, sdT / meanT)];
-            } else if (distribution === 'loglogistic') {
-                params = [Math.max(0.1, meanT), 2.0];
-            } else if (distribution === 'gamma') {
-                // Method of moments: shape = (mean/sd)^2, scale = sd^2/mean
-                const shapeInit = Math.max(0.1, (meanT / sdT) * (meanT / sdT));
-                const scaleInit = Math.max(0.1, (sdT * sdT) / meanT);
-                params = [shapeInit, scaleInit];
-            }
-        }
-
-        let converged = false;
-        let iterations = 0;
-        let prevLogLik = -Infinity;
-
-        for (let iter = 0; iter < maxIter; iter++) {
-            iterations++;
-
-            // ── E-step: compute posterior probability of being cured ──
-            const w = new Array(n); // w[i] = P(uncured | data_i)
-            for (let i = 0; i < n; i++) {
-                const d = data[i];
-                const t = d.time;
-
-                if (d.event === 1) {
-                    // Observed event → definitely uncured
-                    w[i] = 1;
-                } else {
-                    // Censored: posterior P(uncured) using Bayes
-                    const Su = dist.survival(t, params);
-                    const numerator = (1 - pi) * Su;
-                    const denominator = pi + numerator;
-                    w[i] = denominator > 0 ? numerator / denominator : 0;
-                }
-            }
-
-            // ── M-step: update pi and distribution parameters ──
-
-            // Update cure fraction
-            const sumW = w.reduce((a, b) => a + b, 0);
-            pi = Math.max(0.001, Math.min(0.999, 1 - sumW / n));
-
-            // Update distribution parameters using weighted MLE
-            params = this._fitDistribution(data, w, distribution, params);
-
-            // ── Compute log-likelihood ──
-            let logLik = 0;
-            for (let i = 0; i < n; i++) {
-                const d = data[i];
-                const t = d.time;
-
-                if (d.event === 1) {
-                    // f(t) = (1 - pi) * f_u(t)
-                    const fu = dist.pdf(t, params);
-                    const lik = (1 - pi) * fu;
-                    logLik += Math.log(Math.max(lik, 1e-300));
-                } else {
-                    // S(t) = pi + (1 - pi) * S_u(t)
-                    const Su = dist.survival(t, params);
-                    const lik = pi + (1 - pi) * Su;
-                    logLik += Math.log(Math.max(lik, 1e-300));
-                }
-            }
-
-            // Check convergence
-            if (Math.abs(logLik - prevLogLik) < tol) {
-                converged = true;
-                prevLogLik = logLik;
-                break;
-            }
-            prevLogLik = logLik;
-        }
+        // Maximum likelihood on an unconstrained scale (logit of the cure fraction; log of positive parameters),
+        // from several starts. (The EM loop that stood here stopped on a log-likelihood change of 1e-6 after
+        // short gradient-ascent M-steps, short of the maximum: parameters were up to 1.5% off.)
+        const fitted = this._maximise(data, distribution, true, maxIter);
+        const pi = fitted.cure;
+        const params = fitted.params;
+        const prevLogLik = fitted.logLik;
+        const converged = fitted.converged;
+        const iterations = fitted.iterations;
 
         const nParams = dist.nParams + 1; // distribution params + pi
         const aic = -2 * prevLogLik + 2 * nParams;
@@ -454,7 +381,7 @@ class CureModelEngine {
 
         const {
             distribution = 'weibull',
-            maxIter = 100,
+            maxIter = 3000,
             tol = 1e-6
         } = options;
 
@@ -466,96 +393,22 @@ class CureModelEngine {
         const n = data.length;
         const nEvents = data.filter(d => d.event === 1).length;
 
-        // Initialize theta from crude cure estimate
-        const crudeCure = Math.max(0.01, 1 - nEvents / n);
-        let theta = -Math.log(Math.max(crudeCure, 0.01));
-        theta = Math.max(0.01, theta);
-
-        // Initialize distribution parameters
-        let params = [...dist.initParams];
-        const eventTimes = data.filter(d => d.event === 1).map(d => d.time).filter(t => t > 0);
-        if (eventTimes.length >= 2) {
-            const meanT = eventTimes.reduce((a, b) => a + b, 0) / eventTimes.length;
-            if (distribution === 'weibull') {
-                params = [1.0, Math.max(0.1, meanT)];
-            } else if (distribution === 'lognormal') {
-                const sdT = Math.sqrt(eventTimes.reduce((a, b) => a + (b - meanT) ** 2, 0) / (eventTimes.length - 1));
-                params = [Math.log(Math.max(0.1, meanT)), Math.max(0.1, sdT / meanT)];
-            } else if (distribution === 'loglogistic') {
-                params = [Math.max(0.1, meanT), 2.0];
-            } else if (distribution === 'gamma') {
-                const sdT = Math.sqrt(eventTimes.reduce((a, b) => a + (b - meanT) ** 2, 0) / (eventTimes.length - 1));
-                const shapeInit = Math.max(0.1, (meanT / sdT) * (meanT / sdT));
-                const scaleInit = Math.max(0.1, (sdT * sdT) / meanT);
-                params = [shapeInit, scaleInit];
-            }
+        if (nEvents === 0) {
+            // nobody had the event: the likelihood is maximised with everyone cured
+            return {
+                theta: 0, cureFraction: 1.0, baselineParams: this._makeParamObj(dist, dist.initParams),
+                distribution, logLik: 0, aic: 0, bic: 0, convergence: true, iterations: 0
+            };
         }
-
-        let converged = false;
-        let iterations = 0;
-        let prevLogLik = -Infinity;
-
-        for (let iter = 0; iter < maxIter; iter++) {
-            iterations++;
-
-            // Log-likelihood for non-mixture:
-            // For event: log(theta * f(t) * exp(-theta * F(t)))
-            // For censored: log(exp(-theta * F(t))) = -theta * F(t)
-            let logLik = 0;
-            let gradTheta = 0;
-            let gradParams = new Array(dist.nParams).fill(0);
-
-            for (let i = 0; i < n; i++) {
-                const d = data[i];
-                const t = d.time;
-                const Ft = dist.cdf(t, params);
-                const St = Math.exp(-theta * Ft);
-
-                if (d.event === 1) {
-                    const ft = dist.pdf(t, params);
-                    const lik = theta * ft * St;
-                    logLik += Math.log(Math.max(lik, 1e-300));
-                    // Gradient w.r.t. theta
-                    gradTheta += 1 / theta - Ft;
-                } else {
-                    logLik += -theta * Ft;
-                    gradTheta += -Ft;
-                }
-            }
-
-            // Update theta via gradient step
-            const stepSize = 0.1;
-            let newTheta = theta + stepSize * gradTheta;
-            newTheta = Math.max(0.01, Math.min(50, newTheta));
-
-            // Update distribution parameters using profile likelihood
-            params = this._fitDistributionNonMixture(data, theta, distribution, params);
-
-            theta = newTheta;
-
-            // Recompute log-likelihood
-            logLik = 0;
-            for (let i = 0; i < n; i++) {
-                const d = data[i];
-                const t = d.time;
-                const Ft = dist.cdf(t, params);
-                const St = Math.exp(-theta * Ft);
-
-                if (d.event === 1) {
-                    const ft = dist.pdf(t, params);
-                    logLik += Math.log(Math.max(theta * ft * St, 1e-300));
-                } else {
-                    logLik += -theta * Ft;
-                }
-            }
-
-            if (Math.abs(logLik - prevLogLik) < tol) {
-                converged = true;
-                prevLogLik = logLik;
-                break;
-            }
-            prevLogLik = logLik;
-        }
+        // Maximum likelihood on an unconstrained scale (log theta; log of positive parameters), from several
+        // starts. (The loop that stood here moved theta by a fixed 0.1 x gradient step and could leave the
+        // log-likelihood thousands of units below its maximum.)
+        const fitted = this._maximise(data, distribution, false, maxIter);
+        const theta = fitted.theta;
+        const params = fitted.params;
+        const prevLogLik = fitted.logLik;
+        const converged = fitted.converged;
+        const iterations = fitted.iterations;
 
         const nParamsTotal = dist.nParams + 1; // baseline params + theta
         const aic = -2 * prevLogLik + 2 * nParamsTotal;
@@ -730,6 +583,146 @@ class CureModelEngine {
         });
 
         return results;
+    }
+
+    /**
+     * Full-likelihood maximiser shared by mixtureCure and nonMixtureCure.
+     * Nelder-Mead from several starts, the best one refined, then Newton steps on central-difference derivatives.
+     * maxIter caps the simplex iterations of each run; a fit that hits the cap is reported as not converged.
+     * u = [logit(pi) or log(theta), g(p1), g(p2)], g = log for positive parameters, identity for log-normal mu.
+     */
+    _maximise(data, distribution, mixture, maxIter = 3000) {
+        const dist = DISTRIBUTIONS[distribution];
+        const idMu = distribution === 'lognormal';
+        const toP = u => [idMu ? u[1] : Math.exp(u[1]), Math.exp(u[2])];
+        const n = data.length;
+        const ll = u => {
+            const p = toP(u);
+            if (!(p[0] > 0 || idMu) || !(p[1] > 0) || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return -1e15;
+            let s = 0;
+            if (mixture) {
+                const pi = 1 / (1 + Math.exp(-u[0]));
+                for (let i = 0; i < n; i++) {
+                    const d = data[i];
+                    s += d.event === 1
+                        ? Math.log(Math.max((1 - pi) * dist.pdf(d.time, p), 1e-300))
+                        : Math.log(Math.max(pi + (1 - pi) * dist.survival(d.time, p), 1e-300));
+                }
+            } else {
+                const th = Math.exp(u[0]);
+                for (let i = 0; i < n; i++) {
+                    const d = data[i];
+                    const F = 1 - dist.survival(d.time, p);
+                    s += d.event === 1 ? Math.log(Math.max(th * dist.pdf(d.time, p), 1e-300)) - th * F : -th * F;
+                }
+            }
+            return Number.isFinite(s) ? s : -1e15;
+        };
+        const nelderMead = (x0, tight) => {
+            const k = x0.length;
+            let sim = [x0.slice()];
+            for (let j = 0; j < k; j++) { const v = x0.slice(); v[j] += 0.3; sim.push(v); }
+            let f = sim.map(ll), it = 0;
+            for (; it < maxIter; it++) {
+                const ord = sim.map((_, i) => i).sort((a, b) => f[b] - f[a]);
+                sim = ord.map(i => sim[i]); f = ord.map(i => f[i]);
+                let size = 0;
+                for (let i = 1; i <= k; i++) for (let j = 0; j < k; j++) size = Math.max(size, Math.abs(sim[i][j] - sim[0][j]));
+                if (tight ? (f[0] - f[k] < 1e-13 * (Math.abs(f[0]) + 1) && size < 1e-7) : (f[0] - f[k] < 1e-7 && size < 1e-3)) break;
+                const c = new Array(k).fill(0);
+                for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) c[j] += sim[i][j] / k;
+                const along = t => c.map((v, j) => v + t * (sim[k][j] - v));
+                const xr = along(-1), fr = ll(xr);
+                if (fr > f[0]) {
+                    const xe = along(-2), fe = ll(xe);
+                    if (fe > fr) { sim[k] = xe; f[k] = fe; } else { sim[k] = xr; f[k] = fr; }
+                } else if (fr > f[k - 1]) {
+                    sim[k] = xr; f[k] = fr;
+                } else {
+                    const xc = fr > f[k] ? along(-0.5) : along(0.5), fc = ll(xc);
+                    if (fc > Math.max(fr, f[k])) { sim[k] = xc; f[k] = fc; } else {
+                        for (let i = 1; i <= k; i++) { sim[i] = sim[i].map((v, j) => sim[0][j] + 0.5 * (v - sim[0][j])); f[i] = ll(sim[i]); }
+                    }
+                }
+            }
+            const best = f.indexOf(Math.max(...f));
+            return { x: sim[best], f: f[best], it, capped: it >= maxIter };
+        };
+        // starting values from the observed event times
+        const te = data.filter(d => d.event === 1 && d.time > 0).map(d => d.time).sort((a, b) => a - b);
+        const mean = te.length ? te.reduce((a, b) => a + b, 0) / te.length : 1;
+        const med = te.length ? te[Math.floor(te.length / 2)] : 1;
+        const lg = te.map(Math.log);
+        const mlg = lg.length ? lg.reduce((a, b) => a + b, 0) / lg.length : 0;
+        const sdl = lg.length > 1 ? Math.sqrt(lg.reduce((a, b) => a + (b - mlg) ** 2, 0) / (lg.length - 1)) || 1 : 1;
+        const sd = te.length > 1 ? Math.sqrt(te.reduce((a, b) => a + (b - mean) ** 2, 0) / (te.length - 1)) || mean : mean;
+        const L = Math.log;
+        const shapeStarts = {
+            weibull: [[0, L(mean)], [0.5, L(med)], [-0.3, L(2 * mean)]],
+            lognormal: [[mlg, L(sdl)], [mlg + 0.5, 0], [mlg - 0.3, -0.5]],
+            loglogistic: [[L(med), L(2)], [L(mean), 0], [L(2 * med), L(3)]],
+            gamma: [[L((mean / sd) ** 2), L(sd * sd / mean)], [0, L(mean)], [L(2), L(mean / 2)]]
+        }[distribution];
+        const nEv = data.filter(d => d.event === 1).length;
+        const crude = Math.min(0.95, Math.max(0.05, 1 - nEv / n));
+        let best = null, iterations = 0;
+        for (const sp of shapeStarts) {
+            for (const c0 of [crude, crude / 3, 0.02]) {
+                const u0 = [mixture ? L(c0 / (1 - c0)) : L(-L(c0)), sp[0], sp[1]];
+                if (!u0.every(Number.isFinite)) continue;
+                const r = nelderMead(u0, false); iterations = Math.max(iterations, r.it);
+                if (!best || r.f > best.f) best = r;
+            }
+        }
+        // the best start is refined to full precision: two more simplex runs, then Newton
+        for (let k = 0; k < 2; k++) {
+            const r = nelderMead(best.x, true); iterations = Math.max(iterations, r.it);
+            best = r;
+        }
+        // Newton polish
+        let u = best.x.slice(), fu = best.f, gmax = Infinity;
+        const grad = x => x.map((v, j) => { const h = 1e-5 * (1 + Math.abs(v)); const a = x.slice(), b = x.slice(); a[j] += h; b[j] -= h; return (ll(a) - ll(b)) / (2 * h); });
+        for (let k = 0; k < 10 && !best.capped; k++) {
+            const g = grad(u);
+            gmax = Math.max(...g.map(Math.abs));
+            const m = u.length, Hm = [];
+            const hh = u.map(v => 1e-4 * (1 + Math.abs(v)));
+            for (let i = 0; i < m; i++) {
+                Hm.push(new Array(m).fill(0));
+                for (let j = 0; j <= i; j++) {
+                    const e = (si, sj) => { const x = u.slice(); x[i] += si * hh[i]; x[j] += sj * hh[j]; return ll(x); };
+                    Hm[i][j] = i === j ? (e(1, 0) - 2 * fu + e(-1, 0)) / (hh[i] * hh[i]) : (e(1, 1) - e(1, -1) - e(-1, 1) + e(-1, -1)) / (4 * hh[i] * hh[j]);
+                }
+            }
+            for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) Hm[i][j] = Hm[j][i];
+            // solve Hm * step = g
+            const A = Hm.map((row, i) => [...row, g[i]]);
+            let ok = true;
+            for (let c = 0; c < m && ok; c++) {
+                let pv = c;
+                for (let r = c + 1; r < m; r++) if (Math.abs(A[r][c]) > Math.abs(A[pv][c])) pv = r;
+                if (!(Math.abs(A[pv][c]) > 1e-12)) { ok = false; break; }
+                [A[c], A[pv]] = [A[pv], A[c]];
+                for (let r = 0; r < m; r++) { if (r === c) continue; const q = A[r][c] / A[c][c]; for (let j = c; j <= m; j++) A[r][j] -= q * A[c][j]; }
+            }
+            if (!ok) break;
+            const step = A.map((row, i) => row[m] / row[i]);
+            if (!step.every(Number.isFinite) || Math.max(...step.map(Math.abs)) > 1) break;
+            const un = u.map((v, i) => v - step[i]);
+            const fn = ll(un);
+            if (!(fn >= fu - 1e-9)) break;
+            u = un; fu = fn;
+            if (Math.max(...step.map(Math.abs)) < 1e-10) { gmax = Math.max(...grad(u).map(Math.abs)); break; }
+        }
+        const head = mixture ? 1 / (1 + Math.exp(-u[0])) : Math.exp(u[0]);
+        return {
+            cure: mixture ? head : Math.exp(-head),
+            theta: mixture ? null : head,
+            params: toP(u),
+            logLik: fu,
+            converged: !best.capped && gmax < 1e-3,
+            iterations
+        };
     }
 
     // ─── Internal helpers ────────────────────────────────────────────────────

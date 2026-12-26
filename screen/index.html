@@ -178,6 +178,7 @@
     .screen-navigation { display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem clamp(1rem,3vw,3rem); }
     .screen-navigation #hub-back { position:static; }
     body #alm-auth { position:static;transform:none;z-index:auto; }
+    .stop-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:0.4rem 0.6rem; margin-bottom:0.5rem; } .stop-grid input,.stop-grid select { width:100%; max-width:100%; box-sizing:border-box; min-height:36px; } #stop-result { overflow-wrap:anywhere; }
     @media(max-width:1000px){.layout>.cardwrap{grid-row:1;}.layout>aside{grid-row:2;}input[type="url"]{font-size:16px;}}
     @media(max-width:640px){.workflow-strip>* { max-width:100%; } #save-status{margin-left:0;} .toolbar{position:static;} }
   </style>
@@ -376,6 +377,19 @@
         </div>
       </section>
 
+      <section class="panel" id="stop-panel" aria-labelledby="stop-h">
+        <h2 id="stop-h">When can I stop screening?</h2>
+        <p class="hint" style="margin-top:0">Needs records screened in ranked order (sort by ML rank). Tests whether recall is still below your target, using the relevant yield in your last batch (hypergeometric quantile rule, after Callaghan &amp; Müller-Hansen 2020). Confidence is 1 − p, not a probability that recall is met. Advisory only.</p>
+        <div class="stop-grid">
+          <label for="stop-target"><span class="lbl">Target recall</span><select id="stop-target"><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></label>
+          <label for="stop-conf"><span class="lbl">Confidence</span><select id="stop-conf"><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></label>
+          <label for="stop-window"><span class="lbl">Last-batch size</span><input type="number" id="stop-window" min="1" max="5000" step="1" value="50" inputmode="numeric"></label>
+          <label for="stop-m"><span class="lbl">Heuristic: m in a row</span><input type="number" id="stop-m" min="1" max="5000" step="1" value="50" inputmode="numeric"></label>
+        </div>
+        <button type="button" id="btn-stop-check">Check stopping point</button>
+        <div id="stop-result" role="status" aria-live="polite" style="margin-top:0.5rem;font-size:0.82rem"></div>
+      </section>
+
       <section class="panel">
         <h2>Progress</h2>
         <div id="stats" class="stats"></div>
@@ -436,6 +450,7 @@
   <script src="../shared/alm-auth.js" defer></script>
   <script src="../shared/sr-collab-v1.js"></script>
   <script src="workflow.js"></script>
+  <script src="../shared/stop-screening.js"></script>
   <script src="../shared/rct-classifier-v1.js"></script>
   <script src="assets/rct-classifier-weights-v1.js"></script>
   <script src="../hub/shared/analysis-lifecycle.js"></script>
@@ -1295,7 +1310,13 @@
         excludedEligible:c.excludedFull,excludedBreakdown:Object.keys(c.reasons).map(function(k){return k+" (n="+c.reasons[k]+")";}).join("; "),
         studies:c.included,reports:c.included,title:S.title || "Screen"};
       try{localStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage("PRISMA counts saved. Counts are reports; reconcile multiple reports of the same study in PRISMA Flow before publication.");}
-      catch(e){workflowMessage("Could not save PRISMA counts: "+e.message);}
+      catch(e){
+        // The saved Screen project can fill the localStorage quota (a 2,000-record import uses ~90% of it),
+        // so the small counts-only write fails. sessionStorage has its own quota and PRISMA Flow reads it
+        // when opened in this tab; say so plainly instead of showing the raw DOMException text.
+        try{sessionStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage("Browser storage is full (the saved Screen records use most of it), so the PRISMA counts were passed for this tab only. Open PRISMA Flow in this tab now, then export a JSON backup of this Screen project and free browser storage.");}
+        catch(e2){workflowMessage("Browser storage is full, so the PRISMA counts could not be passed. Export a JSON backup of this Screen project, free browser storage, and push again. ("+e.name+")");}
+      }
     }
 
     // ================= collaboration (serverless reviewer exchange) =================
@@ -2209,6 +2230,40 @@
       var conflictOption=$("f-filter").querySelector('option[value="conflict"]');if(conflictOption)conflictOption.disabled=blind;
     }
 
+
+    // ---- "When can I stop screening?" (shared/stop-screening.js; advisory, never auto-applied) ----
+    function stopSequence() {
+      var who = reviewerSlotName(), last = {}, order = [];
+      (S.audit || []).forEach(function (e) {
+        if (e.action !== "decision" || e.stage !== S.stage || e.actor !== who || !e.recordId) return;
+        var d = e.after && e.after[who] && e.after[who].d;
+        if (d !== "include" && d !== "exclude") { if (last[e.recordId] != null && d === "") delete last[e.recordId]; return; }
+        if (last[e.recordId] == null) order.push(e.recordId);
+        last[e.recordId] = d === "include" ? 1 : 0;
+      });
+      return order.filter(function (id) { return last[id] != null; }).map(function (id) { return last[id]; });
+    }
+    function stopCheck() {
+      var AS = window.AlmStopScreening, out = $("stop-result"), labels = stopSequence();
+      var N = stageRecords().filter(function (r) { return !r.dup; }).length;
+      var window_ = parseInt($("stop-window").value, 10), m = parseInt($("stop-m").value, 10);
+      var res = { labels: labels.length, N: N };
+      if (!AS || !(window_ >= 1) || !(m >= 1)) { out.textContent = "Enter a whole-number batch size and run length of at least 1."; return res; }
+      if (labels.length < 1) { out.textContent = "Screen some records first (include/exclude decisions in this stage)."; return res; }
+      var t = AS.stopTest({ labels: labels, N: N, target: parseFloat($("stop-target").value), confidence: parseFloat($("stop-conf").value), window: window_ });
+      var h = AS.consecutiveIrrelevant(labels, m);
+      var msg;
+      if (t.r < 1) msg = "No relevant record found yet: the rule cannot say anything.";
+      else if (t.n >= t.N) msg = "All " + t.N + " records screened.";
+      else if (t.stop) msg = "Rule: stopping is supported. Confidence that recall ≥ " + Math.round(t.target * 100) + "% is " + (100 * t.confidence).toFixed(1) + "% (p = " + t.p.toPrecision(2) + "). Screened " + t.n + " of " + t.N + "; " + t.saved + " records could be skipped. " + t.r + " relevant found.";
+      else msg = "Rule: keep screening. Confidence that recall ≥ " + Math.round(t.target * 100) + "% is only " + (100 * t.confidence).toFixed(1) + "% (needs " + Math.round(100 * t.conf) + "%). Last " + t.window + " screened contained " + t.rWindow + " relevant; " + t.r + " found so far, " + t.n + " of " + t.N + " screened.";
+      msg += " Heuristic (" + m + " irrelevant in a row): current run " + h.run + (h.stop ? ", would stop. This heuristic carries no recall guarantee." : ", would continue. This heuristic carries no recall guarantee.");
+      if (S.sort !== "ml") msg += " Warning: the list is not sorted by ML rank, so the rule's assumption may not hold.";
+      out.textContent = msg;
+      res.test = t; res.heuristic = h; return res;
+    }
+    $("btn-stop-check").addEventListener("click", stopCheck);
+
     // ---- test hook (deterministic, for behavioural specs) ----
     window.__almScreenpro = {
       blankState: blankState,
@@ -2229,6 +2284,7 @@
       mlTopTerms: function () { return { pos: ML.topPos, neg: ML.topNeg }; },
       mlCrossVal: function () { return mlCrossVal(S.records, mlLabelDefault, 5); },
       mlStopping: function () { return mlStopping(); },
+      stopCheck: function () { return stopCheck(); },
       simulateActiveLearning: function (opts) { return simulateActiveLearning(opts); },
       mlBuscarP: function (seq, N, target) { return mlBuscarP(seq, N, target); },
       // dedup measurement: blocked vs brute, and candidate-comparison counts.

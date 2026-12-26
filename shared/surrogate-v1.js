@@ -22,17 +22,23 @@
   function mean(a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; }
   function varS(a) { var m = mean(a), n = a.length; return a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (n - 1); }
   function cov(a, b) { var ma = mean(a), mb = mean(b), n = a.length, s = 0; for (var i = 0; i < n; i++) s += (a[i] - ma) * (b[i] - mb); return s / (n - 1); }
-  function _pearson(s, f) { var vs = varS(s), vf = varS(f); return (vs > 0 && vf > 0) ? cov(s, f) / Math.sqrt(vs * vf) : null; }
+  // Exact test for a constant vector. Variances, determinants and total sums of squares computed from a constant
+  // vector are rounding residue (e.g. 1e-33), not zero, so testing them against 0 does not detect degeneracy.
+  function allEqual(a) { for (var i = 1; i < a.length; i++) if (a[i] !== a[0]) return false; return true; }
+  function _pearson(s, f) { if (allEqual(s) || allEqual(f)) return null; var vs = varS(s), vf = varS(f); return (vs > 0 && vf > 0) ? cov(s, f) / Math.sqrt(vs * vf) : null; }
 
   // weighted OLS of f ~ 1 + s  (weights w); returns {a,b,cov,sigma2,wrss}
   function _wls(s, f, w) {
-    var n = s.length, s00 = 0, s01 = 0, s11 = 0, t0 = 0, t1 = 0, i;
-    for (i = 0; i < n; i++) { s00 += w[i]; s01 += w[i] * s[i]; s11 += w[i] * s[i] * s[i]; t0 += w[i] * f[i]; t1 += w[i] * s[i] * f[i]; }
-    var det = s00 * s11 - s01 * s01;
-    if (!(Math.abs(det) > 0)) return null;
-    var inv = [[s11 / det, -s01 / det], [-s01 / det, s00 / det]];
-    var a = inv[0][0] * t0 + inv[0][1] * t1, b = inv[1][0] * t0 + inv[1][1] * t1;
-    var wrss = 0; for (i = 0; i < n; i++) { var e = f[i] - (a + b * s[i]); wrss += w[i] * e * e; }
+    if (allEqual(s)) return null;   // regression on a constant surrogate is undefined
+    var n = s.length, s00 = 0, sbar = 0, fbar = 0, i;
+    for (i = 0; i < n; i++) { s00 += w[i]; sbar += w[i] * s[i]; fbar += w[i] * f[i]; }
+    sbar /= s00; fbar /= s00;
+    var ss = 0, sf = 0;
+    for (i = 0; i < n; i++) { var ds = s[i] - sbar; ss += w[i] * ds * ds; sf += w[i] * ds * (f[i] - fbar); }
+    if (!(ss > 0)) return null;
+    var b = sf / ss, a = fbar - b * sbar;
+    var inv = [[1 / s00 + sbar * sbar / ss, -sbar / ss], [-sbar / ss, 1 / ss]];
+    var wrss = 0; for (i = 0; i < n; i++) { var e = (f[i] - fbar) - b * (s[i] - sbar); wrss += w[i] * e * e; }
     var sigma2 = n > 2 ? wrss / (n - 2) : 0;
     return { a: a, b: b, cov: inv, sigma2: sigma2, wrss: wrss };
   }
@@ -42,12 +48,19 @@
     var sw = w.reduce(function (x, y) { return x + y; }, 0), fbar = 0, i;
     for (i = 0; i < f.length; i++) fbar += w[i] * f[i]; fbar /= sw;
     var tot = 0; for (i = 0; i < f.length; i++) tot += w[i] * (f[i] - fbar) * (f[i] - fbar);
-    return { r2: tot > 0 ? 1 - fit.wrss / tot : null, fit: fit, fbar: fbar };
+    return { r2: (tot > 0 && !allEqual(f)) ? 1 - fit.wrss / tot : null, fit: fit, fbar: fbar };
   }
 
   function analyze(input) {
     input = input || {};
-    var pairs = (input.pairs || []).filter(function (p) { return p && isFinite(p.s) && isFinite(p.f) && isFinite(p.seF) && p.seF > 0; });
+    var pairs = input.pairs || [];
+    if (!Array.isArray(pairs)) return { ok: false, error: "pairs must be an array" };
+    for (var row = 0; row < pairs.length; row++) {
+      var p = pairs[row], invalid = ["s", "f", "seF"].filter(function (key) {
+        return !p || typeof p[key] !== "number" || !Number.isFinite(p[key]) || (key === "seF" && p[key] <= 0);
+      });
+      if (invalid.length) return { ok: false, error: "Invalid row " + (row + 1) + " (" + (p && p.label || "unlabelled") + "): " + invalid.join(", ") + " must be finite numbers; seF must be positive. No rows analysed." };
+    }
     var k = pairs.length;
     if (k < 3) return { ok: false, error: "trial-level surrogacy needs ≥3 trials with (surrogate, final, SE)" };
     var s = pairs.map(function (p) { return p.s; });
@@ -67,10 +80,14 @@
     // estimation-error-adjusted trial-level R² (strip within-trial variance)
     var varFobs = varS(f), withinF = mean(seF.map(function (e) { return e * e; }));
     var varFadj = varFobs - withinF;
-    var degenerate = (Q <= dfQ) || (varFadj <= 0.25 * varFobs) || (varS(s) <= 0);
+    var degenerate = (Q <= dfQ) || (varFadj <= 0.25 * varFobs) || allEqual(s) || (varS(s) <= 0);
     var r2adj = null, adjReason = null;
     if (degenerate) {
-      adjReason = "after removing within-trial sampling variance, the between-trial variance of the TRUE final effect is ~0 — too little signal (or k too small) to estimate a stable adjusted R²; it would explode/clip at 1.0 and is not interpretable.";
+      var reasons = [];
+      if (Q <= dfQ) reasons.push("Q does not exceed its degrees of freedom");
+      if (varFadj <= 0.25 * varFobs) reasons.push("adjusted final variance is no more than a quarter of observed variance");
+      if (allEqual(s) || varS(s) <= 0) reasons.push("surrogate effects are constant or have no positive variance");
+      adjReason = "Moment-corrected R² withheld: " + reasons.join("; ") + ". These are estimation guards, not proof that true final-effect variance is zero.";
     } else {
       var covSF = cov(s, f);
       r2adj = Math.min(covSF * covSF / (varS(s) * varFadj), 1.0);
@@ -89,11 +106,10 @@
     var looMin = looVals.length ? Math.min.apply(null, looVals) : null;
     var looMax = looVals.length ? Math.max.apply(null, looVals) : null;
 
-    var strong = r2adj != null && r2adj >= 0.7;
     var verdict;
-    if (degenerate) verdict = "Surrogacy is UNDETERMINED — the final-outcome effects barely vary across trials (I² " + (i2 * 100).toFixed(0) + "%), so a trial-level R² cannot be estimated. A naive R² of " + (nv.r2 != null ? nv.r2.toFixed(2) : "—") + " here is an artefact, not evidence of surrogacy.";
-    else if (strong) verdict = "Adjusted trial-level R² = " + r2adj.toFixed(2) + " — reasonable trial-level surrogacy, but validate the slope is consistent (leave-one-out) and beware small k.";
-    else verdict = "Adjusted trial-level R² = " + r2adj.toFixed(2) + " — weak/uncertain surrogacy; the surrogate does not reliably predict the final-outcome effect.";
+    if (degenerate) verdict = "Surrogacy is UNDETERMINED — the moment-corrected R² is withheld by its estimation guard (I² " + (i2 * 100).toFixed(0) + "%). Naive R² = " + (nv.r2 != null ? nv.r2.toFixed(2) : "—") + "; association alone does not validate a surrogate.";
+    else verdict = "Adjusted trial-level R² = " + r2adj.toFixed(2) + " — descriptive association, not a clinical validation rule.";
+    verdict += " Signed association: signed slope = " + (nv.fit ? nv.fit.b.toFixed(3) : "undefined") + "; Pearson r = " + (pearson != null ? pearson.toFixed(2) : "undefined") + ". Squaring covariance hides direction; leave-one-out R² does not test slope stability.";
 
     return {
       ok: true, k: k,

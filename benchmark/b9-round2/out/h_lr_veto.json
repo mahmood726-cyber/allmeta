@@ -1,0 +1,1 @@
+{"model":"lr","train":"Diabetes+NeuroImaging+Cardiac","test":"SRSR","n":53001,"cand":27227,"candRecall":0.9998,"tau":0.5,"fj":52,"ms":231,"P":0.9977,"R":0.9898,"F1":0.9937}

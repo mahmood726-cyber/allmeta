@@ -2825,58 +2825,58 @@
     }
     
     /**
-     * Regularized incomplete beta function
-     * Used for t and F distributions
+     * Regularized incomplete beta function I_x(a, b), R pbeta(x, a, b).
+     * Same implementation as app.js regularizedBeta (verified against R in tests/test_qt_builds.py).
+     * The previous betainc here started Lentz's continued fraction at f = c = 1 (as if b0 = 1) instead of
+     * f = c = tiny (b0 = 0), so it returned I_x(a,b) + x^a (1-x)^b / (a B(a,b)): pt(2, 10) = 0.9511 (R 0.9633),
+     * qt(0.975, 9) = 2.4906 (R 2.2622). See QT_FIX_PROTOCOL.md.
+     * @param {number} x - Value (0 <= x <= 1)
      * @param {number} a - Shape parameter a
      * @param {number} b - Shape parameter b
-     * @param {number} x - Value (0 ≤ x ≤ 1)
      * @returns {number} I_x(a, b)
      */
-    function betainc(a, b, x) {
-      if (x === 0) return 0;
-      if (x === 1) return 1;
-      
-      // Use symmetry for numerical stability
-      if (x > (a + 1) / (a + b + 2)) {
-        return 1 - betainc(b, a, 1 - x);
-      }
-      
-      // Lentz's continued fraction algorithm
+    function regularizedBeta(x, a, b) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+
       const lbeta = lgamma(a) + lgamma(b) - lgamma(a + b);
-      const front = Math.exp(Math.log(x) * a + Math.log(1 - x) * b - lbeta) / a;
-      
-      const eps = 1e-14;
-      const maxIter = 200;
-      
-      let f = 1, c = 1, d = 0;
-      
-      for (let m = 0; m <= maxIter; m++) {
-        const m2 = 2 * m;
-        
-        // Even step
-        let num = m === 0 ? 1 : (m * (b - m) * x) / ((a + m2 - 1) * (a + m2));
-        d = 1 + num * d;
-        if (Math.abs(d) < 1e-30) d = 1e-30;
-        d = 1 / d;
-        c = 1 + num / c;
-        if (Math.abs(c) < 1e-30) c = 1e-30;
-        f *= d * c;
-        
-        // Odd step
-        num = -((a + m) * (a + b + m) * x) / ((a + m2) * (a + m2 + 1));
-        d = 1 + num * d;
-        if (Math.abs(d) < 1e-30) d = 1e-30;
-        d = 1 / d;
-        c = 1 + num / c;
-        if (Math.abs(c) < 1e-30) c = 1e-30;
-        
-        const delta = d * c;
-        f *= delta;
-        
-        if (Math.abs(delta - 1) < eps) break;
+      const front = Math.exp(a * Math.log(x) + b * Math.log(1 - x) - lbeta);
+
+      // Use symmetry relation for better convergence
+      if (x > (a + 1) / (a + b + 2)) {
+        return 1 - regularizedBeta(1 - x, b, a);
       }
-      
-      return front * f;
+
+      // Continued fraction (modified Lentz): b0 = 0, so f and c start at a tiny value, not 1
+      let f = 1e-30;
+      let c = f;
+      let d = 0;
+
+      for (let m = 0; m <= 200; m++) {
+        let am;
+        if (m === 0) {
+          am = 1;
+        } else if (m % 2 === 0) {
+          const m2 = m / 2;
+          am = m2 * (b - m2) * x / ((a + m - 1) * (a + m));
+        } else {
+          const m2 = (m - 1) / 2;
+          am = -((a + m2) * (a + b + m2) * x) / ((a + m - 1) * (a + m));
+        }
+
+        d = 1 + am * d;
+        if (Math.abs(d) < 1e-30) d = 1e-30;
+        d = 1 / d;
+
+        c = 1 + am / c;
+        if (Math.abs(c) < 1e-30) c = 1e-30;
+
+        f = f * d * c;
+
+        if (Math.abs(d * c - 1) < 1e-10) break;
+      }
+
+      return front * f / a;
     }
     
     /**
@@ -2942,12 +2942,19 @@
      * @returns {number} P(T ≤ t)
      */
     function pt(t, df) {
+      // Student's t CDF via the regularized incomplete beta (same as app.js pt)
       if (df <= 0) return NaN;
-      
+      if (!isFinite(df)) return pnorm(t);
+      if (t === 0) return 0.5;
+
+      // For large df, use normal approximation
+      if (df > 10000) return pnorm(t);
+
       const x = df / (df + t * t);
-      const prob = 0.5 * betainc(df / 2, 0.5, x);
-      
-      return t >= 0 ? 1 - prob : prob;
+      const ib = regularizedBeta(x, df / 2, 0.5);
+
+      // pt(t, df) = 1 - 0.5 * I_x(df/2, 0.5) for t > 0; 0.5 * I_x(df/2, 0.5) for t < 0
+      return t > 0 ? 1 - 0.5 * ib : 0.5 * ib;
     }
     
     /**
@@ -3963,7 +3970,7 @@
         alert.innerHTML = `
           <span class="alert__icon">⚠️</span>
           <div class="alert__content">
-            <div class="alert__text">${validStudies.length} valid studies. Minimum 3 studies recommended for reliable estimates.</div>
+            <div class="alert__text">${validStudies.length} valid ${validStudies.length === 1 ? 'study' : 'studies'}. Minimum 3 studies recommended for reliable estimates.</div>
           </div>
         `;
       } else if (validStudies.length > 100) {
@@ -6428,7 +6435,8 @@
       // === BIOMARKERS (continuous, lower=benefit for NT-proBNP) ===
       'ntprobnp_change': [
         'nt-probnp change', 'ntprobnp reduction', 'nt-probnp reduction',
-        'change in nt-probnp', 'bnp change', 'natriuretic peptide'
+        'change in nt-probnp', 'bnp change', 'natriuretic peptide',
+        'nt-probnp', 'ntprobnp', 'nt probnp', 'nt-pro-bnp', 'nt pro-bnp', 'n-terminal probnp', 'n-terminal pro-bnp'
       ],
       
       // === ATRIAL FIBRILLATION (ratio, lower=benefit) ===
@@ -6485,62 +6493,67 @@
       return OUTCOME_METADATA[outcomeKey] || { type: 'ratio', direction: 'lower' };
     }
     
+    // Whole-word test for the 3-4 character synonyms of OUTCOME_DICTIONARY / BASELINE_COVARIATE_MAP: no letter
+    // immediately before the synonym and no letter immediately after it, except one plural / participle "s" or "d"
+    // ("arbs", "males", "aged"), so "men" no longer matches inside "treatment", "age" inside "percentage", "ami" inside
+    // "amiodarone". 2-character synonyms keep their \b rule; 5+ character synonyms still match as substrings.
+    function synonymWordMatch(t, s) {
+      const L = e => /[a-z]/.test(e || "");
+      for (let i = t.indexOf(s); i >= 0; i = t.indexOf(s, i + 1)) {
+        const j = i + s.length;
+        if (!L(t[i - 1]) && (!L(t[j]) || /[sd]/.test(t[j]) && !L(t[j + 1]))) return !0
+      }
+      return !1
+    }
+
     /**
      * Map outcome name to standard key
      * @param {string} rawOutcome - Raw outcome name from paper
      * @returns {object} { key, confidence, original }
      */
-    function mapOutcomeToStandard(rawOutcome) {
-      const normalized = rawOutcome.toLowerCase().trim()
-        .replace(/[‐–—]/g, '-')  // Normalize dashes
-        .replace(/\s+/g, ' ');    // Normalize whitespace
-      
-      // Pass 1: Exact match (highest confidence)
-      for (const [key, synonyms] of Object.entries(OUTCOME_DICTIONARY)) {
-        for (const syn of synonyms) {
-          if (normalized === syn) {
-            return { key, confidence: 1.0, original: rawOutcome };
-          }
+    function mapOutcomeToStandard(e) {
+      // Exact match first (a standard key such as "cv_death" or "cv death" counts as its own synonym), then the
+      // LONGEST synonym contained in the name ("time to first hf hospitalization" before "hf hospitalization"),
+      // then 2-letter synonyms as whole words, then a 2-of-n word overlap. Ties keep table order.
+      const t = e.toLowerCase().trim().replace(/[‐‑‒–—―]/g, "-").replace(/\s+/g, " "),
+        syn = [];
+      for (const [n, a] of Object.entries(OUTCOME_DICTIONARY)) {
+        syn.push([n, n.toLowerCase()], [n, n.toLowerCase().replace(/_/g, " ")]);
+        for (const s of a) syn.push([n, s.toLowerCase()])
+      }
+      for (const [n, s] of syn)
+        if (t === s) return {
+          key: n,
+          confidence: 1,
+          original: e
+        };
+      const byLength = syn.slice().sort((e, t) => t[1].length - e[1].length);
+      for (const [n, s] of byLength)
+        if (s.length > 4 ? t.includes(s) : s.length >= 3 && synonymWordMatch(t, s)) return {
+          key: n,
+          confidence: .9,
+          original: e
+        };
+      for (const [n, s] of syn)
+        if (2 === s.length && new RegExp(`\\b${s}\\b`, "i").test(t)) return {
+          key: n,
+          confidence: .85,
+          original: e
+        };
+      for (const [n, s] of syn) {
+        const a = s.split(" ").filter(e => e.length > 2),
+          i = a.filter(e => e.length > 4 ? t.includes(e) : synonymWordMatch(t, e));
+        if (a.length >= 2 && i.length >= 2) return {
+          key: n,
+          confidence: .7,
+          original: e
         }
       }
-      
-      // Pass 2: Input contains full synonym (e.g., "cv death or hfh" contains "cv death")
-      // Only match if synonym is 3+ chars to avoid false positives with "mi", "hf", etc.
-      for (const [key, synonyms] of Object.entries(OUTCOME_DICTIONARY)) {
-        for (const syn of synonyms) {
-          if (syn.length >= 3 && normalized.includes(syn)) {
-            return { key, confidence: 0.9, original: rawOutcome };
-          }
-        }
+      return {
+        key: "custom_" + t.replace(/\s+/g, "_").slice(0, 30),
+        confidence: 0,
+        original: e
       }
-      
-      // Pass 3: Word-boundary match for short synonyms (2-char codes like "mi", "hf", "af")
-      // Must be a whole word, not part of another word
-      for (const [key, synonyms] of Object.entries(OUTCOME_DICTIONARY)) {
-        for (const syn of synonyms) {
-          if (syn.length === 2) {
-            // Match as whole word only
-            const wordBoundaryRegex = new RegExp(`\\b${syn}\\b`, 'i');
-            if (wordBoundaryRegex.test(normalized)) {
-              return { key, confidence: 0.85, original: rawOutcome };
-            }
-          }
-        }
-      }
-      
-      // Pass 4: Fuzzy match - check for partial word matches (at least 2 significant words)
-      for (const [key, synonyms] of Object.entries(OUTCOME_DICTIONARY)) {
-        for (const syn of synonyms) {
-          const words = syn.split(' ').filter(w => w.length > 2);
-          const matchedWords = words.filter(w => normalized.includes(w));
-          if (words.length >= 2 && matchedWords.length >= 2) {
-            return { key, confidence: 0.7, original: rawOutcome };
-          }
-        }
-      }
-      
-      // No match - return as custom
-      return { key: 'custom_' + normalized.replace(/\s+/g, '_').slice(0, 30), confidence: 0, original: rawOutcome };
     }
     
     /**
@@ -6622,11 +6635,11 @@
       
       // Renal
       'egfr': ['egfr', 'gfr', 'eGFR ml/min', 'eGFR (ml/min/1.73m2)', 'estimated gfr'],
-      'egfr_lt_60': ['egfr <60', 'egfr < 60', 'ckd stage 3+', 'ckd'],
+      'egfr_lt_60': ['egfr <60', 'egfr < 60', 'ckd stage 3+'],
       'creatinine': ['creatinine', 'serum creatinine', 'cr'],
       
       // Cardiac biomarkers
-      'ntprobnp': ['nt-probnp', 'ntprobnp', 'nt probnp', 'n-terminal probnp'],
+      'ntprobnp': ['nt-probnp', 'ntprobnp', 'nt probnp', 'n-terminal probnp', 'nt-pro-bnp', 'nt pro-bnp', 'n-terminal pro-bnp', 'n-terminal pro-b-type natriuretic peptide'],
       'bnp': ['bnp', 'b-type natriuretic peptide'],
       'troponin': ['troponin', 'hs-troponin', 'hstnt', 'hs-tnt'],
       
@@ -6667,49 +6680,38 @@
      * @param {object|array} rawData - Baseline data (object or array of {name, value})
      * @returns {object} Structured baseline characteristics
      */
-    function parseBaselineCharacteristics(rawData) {
-      const baseline = {};
-      const unmapped = [];
-      
-      // Convert array to object if needed
-      let data = rawData;
-      if (Array.isArray(rawData)) {
-        data = {};
-        rawData.forEach(item => {
-          if (item.name && item.value !== undefined) {
-            data[item.name] = item.value;
+    function parseBaselineCharacteristics(e) {
+      // Exact match first, then the LONGEST synonym contained in the name ("age >=65" before "age", "female"
+      // before "male"), 2-letter synonyms only as whole words ("hr" not inside "chronic"). Ties keep table order.
+      const t = {},
+        n = [],
+        syn = [];
+      for (const [e, a] of Object.entries(BASELINE_COVARIATE_MAP))
+        for (const s of a) syn.push([e, s.toLowerCase()]);
+      const byLength = syn.slice().sort((e, t) => t[1].length - e[1].length);
+      let a = e;
+      Array.isArray(e) && (a = {}, e.forEach(e => {
+        e.name && void 0 !== e.value && (a[e.name] = e.value)
+      }));
+      for (const [e, s] of Object.entries(a)) {
+        const a = e.toLowerCase().trim().replace(/[‐‑‒–—―]/g, "-").replace(/\s+/g, " "),
+          i = syn.find(e => a === e[1]) || byLength.find(e => e[1].length > 4 ? a.includes(e[1]) : e[1].length > 2 ? synonymWordMatch(a, e[1]) : new RegExp(`\\b${e[1]}\\b`).test(a));
+        if (i) {
+          let n = s;
+          if ("string" == typeof n) {
+            const e = n.match(/^([\d.]+)/);
+            e && (n = parseFloat(e[1]))
           }
-        });
+          t[i[0]] = n
+        } else n.push({
+          key: e,
+          value: s
+        })
       }
-      
-      for (const [rawKey, rawValue] of Object.entries(data)) {
-        const normalizedKey = rawKey.toLowerCase().trim();
-        let mapped = false;
-        
-        for (const [stdKey, synonyms] of Object.entries(BASELINE_COVARIATE_MAP)) {
-          for (const syn of synonyms) {
-            if (normalizedKey === syn || normalizedKey.includes(syn)) {
-              // Parse value
-              let value = rawValue;
-              if (typeof value === 'string') {
-                // Extract number from string like "66.2 ± 10.1" or "42%"
-                const numMatch = value.match(/^([\d.]+)/);
-                if (numMatch) value = parseFloat(numMatch[1]);
-              }
-              baseline[stdKey] = value;
-              mapped = true;
-              break;
-            }
-          }
-          if (mapped) break;
-        }
-        
-        if (!mapped) {
-          unmapped.push({ key: rawKey, value: rawValue });
-        }
+      return {
+        baseline: t,
+        unmapped: n
       }
-      
-      return { baseline, unmapped };
     }
     
     /**
@@ -6913,9 +6915,15 @@
         covariate,
         outcome,
         regression: result,
-        interpretation: result.slope < 0 
-          ? `Effect increases (more benefit) with higher ${covariate}`
-          : `Effect decreases (less benefit) with higher ${covariate}`,
+        interpretation: result.available === false
+          ? (data.length < 5
+            ? `Meta-regression not run (k<5): only ${data.length} trials have both ${outcome} and ${covariate}`
+            : `Meta-regression not run: ${result.warning}`)
+          : !isFinite(result.slope)
+            ? `Meta-regression slope not estimable for ${covariate}`
+            : result.slope < 0
+              ? `Effect increases (more benefit) with higher ${covariate}`
+              : `Effect decreases (less benefit) with higher ${covariate}`,
         data
       };
     }
@@ -7215,6 +7223,16 @@
       }
     }
     
+    // Slope / p-value cell of the covariate card: a regression that was refused (k<5) says it was not run
+    // instead of "N/A"; a non-finite value (NaN, null) prints "N/A" rather than throwing.
+    function covariateCardValue(result, field) {
+      const reg = result.regression;
+      if (reg && reg.available === false) {
+        return result.data && result.data.length < 5 ? 'Not run (k&lt;5)' : 'Not run';
+      }
+      return reg && Number.isFinite(reg[field]) ? reg[field].toFixed(4) : 'N/A';
+    }
+
     /**
      * UI for covariate-adjusted analysis
      */
@@ -7256,11 +7274,11 @@
             <div class="grid" style="grid-template-columns: 1fr 1fr; gap: var(--space-4);">
               <div>
                 <div class="text-xs text-secondary">Slope (β₁)</div>
-                <div class="text-lg font-mono">${result.regression && result.regression.slope !== undefined ? result.regression.slope.toFixed(4) : 'N/A'}</div>
+                <div class="text-lg font-mono">${covariateCardValue(result, 'slope')}</div>
               </div>
               <div>
                 <div class="text-xs text-secondary">p-value</div>
-                <div class="text-lg font-mono">${result.regression && result.regression.p_value !== undefined ? result.regression.p_value.toFixed(4) : 'N/A'}</div>
+                <div class="text-lg font-mono">${covariateCardValue(result, 'p_value')}</div>
               </div>
             </div>
             <p class="text-sm" style="margin-top: var(--space-3);">
@@ -7905,7 +7923,7 @@
      * 
      * df choice is debated in literature:
      * - k-1: Only θ estimated for prediction (IntHout et al. 2016 argue for this)
-     * - k-2: Both θ and τ² estimated (default, Higgins et al. 2009)
+     * - k-2: Both θ and τ² estimated (Higgins et al. 2009; no longer the default)
      * - Satterthwaite: Approximate df accounting for τ² estimation (Partlett & Riley 2017)
      * 
      * Current consensus: k-2 is conventional but may be liberal with small k.
@@ -7919,15 +7937,18 @@
      * @param {number} tau2 - Between-study variance
      * @param {number} k - Number of studies
      * @param {number} alpha - Significance level
-     * @param {string} df_method - 'k-2' (default), 'k-1', or 'conservative'
+     * @param {string} df_method - 'k-1' (default, Cochrane Handbook v6.5), 'k-2', or 'conservative'
      */
-    function predictionInterval_Standard(theta, se, tau2, k, alpha = 0.05, df_method = 'k-2') {
+    function predictionInterval_Standard(theta, se, tau2, k, alpha = 0.05, df_method = 'k-1') {
+      // t with k-1 df (Cochrane Handbook v6.5; the repo convention). It defaulted to k-2. Undefined for k < 2.
+      if (!(k >= 2)) return { lower: NaN, upper: NaN, se: NaN, df: 0, df_method, df_note: 'PI undefined for k < 2', t_critical: NaN, method: 'HTS', warning: 'k < 2: PI not defined' };
       let df;
       let df_note;
       
       switch (df_method) {
         case 'k-1':
-          df = Math.max(1, k - 1);
+        default:
+          df = k - 1;
           df_note = 'df = k-1 (only θ estimated)';
           break;
         case 'conservative':
@@ -7936,9 +7957,8 @@
           df_note = 'Conservative df (80% of k-2)';
           break;
         case 'k-2':
-        default:
           df = Math.max(1, k - 2);
-          df_note = 'df = k-2 (Higgins et al. 2009)';
+          df_note = 'df = k-2 (Higgins et al. 2009; not the default)';
       }
       
       const t_crit = qt(1 - alpha / 2, df);
@@ -11081,6 +11101,11 @@ cat("95% CI:", round(exp(res$ci.lb), 4), "-", round(exp(res$ci.ub), 4), "\\n")
 
 # --- 2.2 Prediction interval ---
 pred <- predict(res)
+# The page uses t with k - 1 df (Cochrane Handbook v6.5); predict() alone uses the normal quantile when test = "z",
+# and so does the interval that addpred = TRUE draws on the forest plots below.
+pi_half <- qt(0.975, res$k - 1) * sqrt(res$tau2 + 1 / sum(1 / (res$vi + res$tau2)))  # unadjusted SE, as on the page (res$se is the Knapp-Hartung SE under test = knha)
+pred$pi.lb <- pred$pred - pi_half
+pred$pi.ub <- pred$pred + pi_half
 cat("\\n--- Prediction Interval ---\\n")
 cat("95% PI (log):", round(pred$pi.lb, 4), "-", round(pred$pi.ub, 4), "\\n")
 cat("95% PI (${measure}):", round(exp(pred$pi.lb), 4), "-", round(exp(pred$pi.ub), 4), "\\n")
@@ -11765,8 +11790,8 @@ plt.show()
       const studies = data.names || data.yi.map((_, i) => `Study_${i + 1}`);
       
       const data_lines = studies.map((s, i) => 
-        `"${s}" ${data.yi[i].toFixed(4)} ${Math.sqrt(data.vi[i]).toFixed(4)}`
-      ).join('\\n');
+        `"${String(s).replace(/"/g,"'")}" ${data.yi[i].toFixed(4)} ${Math.sqrt(data.vi[i]).toFixed(4)}`
+      ).join('\n');
       
       return `
 * =============================================
@@ -12571,9 +12596,9 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       
       // Prediction interval
       const se_pooled = 1 / Math.sqrt(sumW);
-      // Use t-distribution with df = k-2, but need df >= 1
-      const df_pi = Math.max(1, k - 2);
-      const pi_halfwidth = qt(0.975, df_pi) * Math.sqrt(tau2 + se_pooled * se_pooled);
+      // t with k-1 df (Cochrane Handbook v6.5; was k-2); undefined for k < 2
+      const df_pi = k - 1;
+      const pi_halfwidth = (df_pi >= 1 ? qt(0.975, df_pi) * Math.sqrt(tau2 + se_pooled * se_pooled) : NaN);
       const pi_lower = pooled.theta - pi_halfwidth;
       const pi_upper = pooled.theta + pi_halfwidth;
       
@@ -17038,7 +17063,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                   <td>${formatEffect(r.pi.standard.lower, r.measure)}</td>
                   <td>${formatEffect(r.pi.standard.upper, r.measure)}</td>
                   <td>${r.measure === 'RD' || r.measure === 'MD' || r.measure === 'SMD' ? (r.pi.standard.upper - r.pi.standard.lower).toFixed(3) : (Math.exp(r.pi.standard.upper) - Math.exp(r.pi.standard.lower)).toFixed(3)}</td>
-                  <td class="text-secondary">df = k-2</td>
+                  <td class="text-secondary">df = ${r.pi.standard.df}</td>
                 </tr>
                 ${r.pi.noma ? `
                 <tr>
@@ -20910,10 +20935,8 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
 
     function exportTierDAuditLog() {
       const log = getTierDAuditLog();
-      const csv = 'timestamp,verdict,tier,userConfirmed,sessionId
-' +
-        log.map(r => [r.timestamp, r.verdict, r.tier, r.userConfirmed, r.sessionId].join(',')).join('
-');
+      const csv = 'timestamp,verdict,tier,userConfirmed,sessionId\n' +
+        log.map(r => [r.timestamp, r.verdict, r.tier, r.userConfirmed, r.sessionId].join(',')).join('\n');
 
       const blob = new Blob([csv], { type: 'text/csv' });
       const url = URL.createObjectURL(blob);

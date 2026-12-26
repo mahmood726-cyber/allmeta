@@ -1,0 +1,10 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {page, rows} = require('./lane-harness.cjs');
+const p = page();
+const initial = p.document.getElementById('reMethod').value;
+console.log('Initial estimator:', initial);
+assert.equal(initial, 'REML', 'Untouched analysis must use REML, not the first FE option');
+p.analyse(rows());
+assert.equal(p.run('APP.analysisSettings.reMethod'), initial);
+console.log('PASS L03: initial selection and saved analysis agree');

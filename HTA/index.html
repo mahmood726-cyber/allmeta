@@ -388,6 +388,12 @@
             background: var(--bg);
         }
 
+        .nav-item--unavailable, .nav-item--unavailable:hover {
+            opacity: 0.55;
+            cursor: not-allowed;
+            background: none;
+        }
+
         .nav-item.active {
             background: #eff6ff;
             color: var(--primary);
@@ -1221,6 +1227,18 @@
         .hta-advanced-plot { width:100%; min-width:0; }
         .hta-advanced-plot section { max-width:100%; }
         .hta-synthesis-table { overflow-x:auto; }
+        /* Calibration rows: every box shrinks to its grid column (inputs otherwise keep their default width and the
+           last boxes end up outside the card); on a narrow screen the row wraps to two columns under the name. */
+        .calibration-param-row > *, .calibration-target-row > * { min-width:0; width:100%; box-sizing:border-box; }
+        @media (max-width:700px) {
+            .calibration-param-row, .calibration-target-row { grid-template-columns:1fr 1fr !important; }
+            .calibration-param-row > .calib-param-name, .calibration-target-row > .calib-target-name { grid-column:1 / -1; }
+        }
+        #nma-covariate-model { max-width:100%; }
+        /* Calibration settings (Method / Max Iterations / Tolerance): the three columns share the card width whatever the
+           font; before, the Method select kept its text width and pushed Tolerance out of the card (WebKit, phone). */
+        #section-calibration .info-item { min-width:0; }
+        #section-calibration .info-item > select, #section-calibration .info-item > input { min-width:0; max-width:100%; box-sizing:border-box; }
         #section-meta-methods .content-header, #section-nma .content-header { flex-wrap:wrap; gap:12px; }
         #section-meta-methods .card, #section-nma .card, #section-pub-bias .card { min-width:0; }
         @media (max-width:700px) {
@@ -1241,7 +1259,7 @@
                 <div class="logo-icon">HTA</div>
                 <div class="logo-text">
                     <h1>HTA Artifact Standard</h1>
-                    <span>Version 0.5 - Frontier Edition (Exceeds ALL Existing Software)</span>
+                    <span>Version 0.5 - Frontier Edition</span>
                 </div>
             </div>
             <div class="header-actions">
@@ -1430,7 +1448,7 @@
                     </a>
                     <a href="#" class="nav-item" data-section="advanced-pb">
                         <span class="nav-icon">🎭</span>
-                        Copas/RoBMA
+                        Publication bias
                     </a>
                     <a href="#" class="nav-item" data-section="fabrication">
                         <span class="nav-icon">🔍</span>
@@ -1464,35 +1482,35 @@
 
                 <div class="nav-section">
                     <h3>🌍 World Class Features (v1.0)</h3>
-                    <a href="#" class="nav-item" data-section="ai-interpretation">
+                    <p style="margin: 0 12px 6px; font-size: 12px; color: var(--text-muted);">Not available in this build: these sections have no page yet.</p>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">🧠</span>
                         AI Interpretation
-                    </a>
-                    <a href="#" class="nav-item" data-section="model-library">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">📚</span>
                         Model Library
-                        <span class="nav-badge">30+</span>
-                    </a>
-                    <a href="#" class="nav-item" data-section="data-sources">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">🌐</span>
                         Real-World Data
-                    </a>
-                    <a href="#" class="nav-item" data-section="network-viz">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">🔗</span>
                         Interactive Network
-                    </a>
-                    <a href="#" class="nav-item" data-section="report-gen">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">📄</span>
                         Generate Report
-                    </a>
-                    <a href="#" class="nav-item" data-section="collaboration">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">👥</span>
                         Collaboration
-                    </a>
-                    <a href="#" class="nav-item" data-section="pwa-install">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">📱</span>
                         Install App
-                    </a>
+                    </span>
                 </div>
             </aside>
 
@@ -1633,7 +1651,8 @@
                         <div class="result-highlight">
                             <label>Incremental Cost-Effectiveness Ratio (ICER)</label>
                             <div class="value" id="result-icer">-</div>
-                            <div class="unit">per QALY gained</div>
+                            <div class="unit" id="result-icer-unit">per QALY gained</div>
+                            <p id="result-icer-quadrant" role="status" style="font-size: 0.85rem; margin: 8px 0 0;"></p>
                         </div>
 
                         <div class="summary-grid">
@@ -1655,10 +1674,22 @@
                             </div>
                         </div>
 
+                        <div id="result-frontier" role="region" aria-label="Cost-effectiveness frontier"></div>
+
                         <h3 style="margin: 24px 0 16px;">State Occupancy Trace</h3>
                         <div class="chart-container">
+                            <p id="model-runtime-warnings" role="status" aria-live="polite" style="white-space: pre-wrap;"></p>
                             <canvas id="trace-chart"></canvas>
                         </div>
+
+                        <h3 style="margin: 24px 0 8px;">Check in R</h3>
+                        <p style="color: #64748b; font-size: 0.85rem; margin: 0 0 8px;">Re-runs this model in R from the page's current inputs and compares every number above and the trace (base R, the page's documented conventions; plus a heemod trace check where heemod is installed). It prints MATCH n/n or MISMATCH.</p>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button class="btn btn-secondary" id="btn-r-script">Download R script</button>
+                            <button class="btn btn-secondary" id="btn-verify-r">Verify in R</button>
+                        </div>
+                        <p id="r-check-status" role="status" aria-live="polite" style="font-size: 0.85rem; margin: 8px 0;"></p>
+                        <pre id="r-check-output" style="white-space: pre-wrap; font-size: 0.75rem; max-height: 28rem; overflow: auto; margin: 0;"></pre>
                     </div>
                 </section>
 
@@ -1671,7 +1702,7 @@
                             <select id="psa-iterations" style="padding: 6px; border-radius: 4px; border: 1px solid var(--border);" aria-label="Iterations:">
                                 <option value="1000">1,000</option>
                                 <option value="5000">5,000</option>
-                                <option value="10000" selected>10,000 (NICE minimum)</option>
+                                <option value="10000" selected>10,000</option>
                                 <option value="20000">20,000</option>
                             </select>
                             <button class="btn btn-primary" id="btn-run-psa" style="margin-left: 8px;">Run PSA</button>
@@ -1680,22 +1711,24 @@
                     <div class="content-body">
                         <div class="summary-grid">
                             <div class="summary-card">
-                                <div class="summary-card-label">Mean ICER</div>
+                                <div class="summary-card-label" title="Probabilistic ICER: mean incremental cost / mean incremental QALY (as BCEA and dampack)">ICER (mean ΔC / mean ΔE)</div>
                                 <div class="summary-card-value" id="psa-mean-icer">-</div>
                             </div>
                             <div class="summary-card">
-                                <div class="summary-card-label">95% CI Lower</div>
+                                <div class="summary-card-label" title="2.5th and 97.5th percentiles of the per-draw ICERs (dC/dE of each draw). They mix quadrants and are not a confidence interval for the ICER; see the CEAC.">Per-draw ICER, 2.5th percentile</div>
                                 <div class="summary-card-value" id="psa-ci-lower">-</div>
                             </div>
                             <div class="summary-card">
-                                <div class="summary-card-label">95% CI Upper</div>
+                                <div class="summary-card-label" title="2.5th and 97.5th percentiles of the per-draw ICERs (dC/dE of each draw). They mix quadrants and are not a confidence interval for the ICER; see the CEAC.">Per-draw ICER, 97.5th percentile</div>
                                 <div class="summary-card-value" id="psa-ci-upper">-</div>
                             </div>
                             <div class="summary-card success">
-                                <div class="summary-card-label">Prob CE @ £30k</div>
+                                <div class="summary-card-label" id="psa-prob-ce-label">Probability CE at the primary threshold</div>
                                 <div class="summary-card-value" id="psa-prob-ce">-</div>
                             </div>
                         </div>
+
+                        <p id="psa-icer-quadrant" role="status" style="font-size: 0.85rem; margin: 0 0 16px;"></p>
 
                         <div id="psa-progress" style="display: none; margin: 20px 0;">
                             <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
@@ -1743,8 +1776,8 @@
                         <div style="padding: 20px; background: var(--bg); border-radius: 12px;">
                             <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px;">
                                 <div class="info-item">
-                                    <label>WTP Threshold (£)</label>
-                                    <input type="number" id="evpi-wtp" value="30000" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="WTP Threshold (£)">
+                                    <label>WTP Threshold (project currency)</label>
+                                    <input type="number" id="evpi-wtp" value="30000" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="WTP Threshold (project currency)">
                                 </div>
                                 <div class="info-item">
                                     <label>Population Size</label>
@@ -1884,7 +1917,7 @@
 
                         <div style="display: flex; gap: 12px; margin-bottom: 24px;">
                             <button class="btn btn-primary" id="btn-run-deterministic">Run Base Case</button>
-                            <button class="btn btn-secondary" id="btn-run-psa-full">Run Full PSA (10k)</button>
+                            <button class="btn btn-secondary" id="btn-run-psa-full">Run PSA (selected iterations)</button>
                         </div>
 
                         <div id="engine-log" style="background: #1e293b; color: #e2e8f0; padding: 16px; border-radius: 8px; font-family: monospace; font-size: 13px; max-height: 400px; overflow-y: auto;">
@@ -2278,6 +2311,18 @@
                                     <div class="summary-card-label">R²</div>
                                     <div class="summary-card-value" id="calib-r2">-</div>
                                 </div>
+                                <div class="summary-card">
+                                    <div class="summary-card-label">RMSE</div>
+                                    <div class="summary-card-value" id="calib-rmse">-</div>
+                                </div>
+                                <div class="summary-card">
+                                    <div class="summary-card-label">AIC</div>
+                                    <div class="summary-card-value" id="calib-aic">-</div>
+                                </div>
+                                <div class="summary-card">
+                                    <div class="summary-card-label">BIC</div>
+                                    <div class="summary-card-value" id="calib-bic">-</div>
+                                </div>
                             </div>
 
                             <h4 style="margin: 24px 0 16px;">Calibrated Parameters</h4>
@@ -2320,8 +2365,8 @@
                             <h4>Settings</h4>
                             <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 12px;">
                                 <div class="info-item">
-                                    <label>WTP Threshold (£)</label>
-                                    <input type="number" id="evppi-wtp" value="30000" min="0" step="1000" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="WTP Threshold (£)">
+                                    <label>WTP Threshold (project currency)</label>
+                                    <input type="number" id="evppi-wtp" value="30000" min="0" step="1000" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="WTP Threshold (project currency)">
                                 </div>
                                 <div class="info-item">
                                     <label>Annual Population</label>
@@ -2386,7 +2431,7 @@
 
                         <div class="card hta-synthesis-input" style="margin-bottom:24px;">
                             <label for="nma-data-input"><strong>Study arms (CSV or JSON)</strong></label>
-                            <p>Exactly two distinct arms per independent study. Binary OR input: <code>study,treatment,n,events</code>. Continuous SMD input: <code>study,treatment,n,mean,sd</code>. JSON arrays or objects with a <code>studies</code> array are accepted. Multi-arm and time-to-event methods are unavailable in this panel.</p>
+                            <p>Exactly two distinct arms per independent study. Binary OR input: <code>study,treatment,n,events</code>. Continuous SMD input: <code>study,treatment,n,mean,sd</code>. JSON arrays or objects with a <code>studies</code> array are accepted. Multi-arm and time-to-event methods are unavailable in this panel. For network meta-regression add a <code>covariate</code> column holding one study-level number, repeated on both arms of the study.</p>
                             <textarea id="nma-data-input" rows="7" aria-label="Network study arm data" placeholder="study,treatment,n,events&#10;Trial A,A,100,10&#10;Trial A,B,100,20&#10;Trial B,A,100,15&#10;Trial B,C,100,25"></textarea>
                         </div>
                         <p id="nma-analysis-message" role="status" aria-live="polite"></p>
@@ -2427,6 +2472,10 @@
                                 <label for="nma-direction">P-score ranking direction</label>
                                 <select id="nma-direction" aria-label="P-score ranking direction"><option value="higher">Higher outcome values preferred</option><option value="lower">Lower outcome values preferred</option></select>
                             </div>
+                            <div class="info-item" style="margin-top:12px;">
+                                <label for="nma-covariate-model">Network meta-regression (needs a <code>covariate</code> column)</label>
+                                <select id="nma-covariate-model" aria-label="Network meta-regression covariate model"><option value="none">None</option><option value="common">Common treatment-by-covariate interaction</option><option value="treatment">Separate interaction for each treatment</option></select>
+                            </div>
                             <p>MCMC controls are unavailable in this frequentist panel. Select the ranking direction for the clinical outcome before interpreting P-scores.</p>
                         </div>
 
@@ -2449,6 +2498,11 @@
                             <p id="nma-model-description"></p>
                             <div class="hta-synthesis-exports"><button class="btn btn-secondary" id="btn-export-nma-fit" disabled>Download network fit JSON</button><button class="btn btn-secondary" id="btn-export-nma-csv" disabled>Download network results CSV</button></div>
                             <div class="hta-synthesis-table"><table class="data-table"><thead><tr><th>Treatment</th><th>Reference</th><th>Effect (analysis scale)</th><th>95% CI</th><th>SE</th><th>p-value</th></tr></thead><tbody id="nma-study-results-body"></tbody></table></div>
+                            <div id="nma-regression-card" class="card" style="display: none; margin-bottom: 24px;">
+                                <h4>Network meta-regression</h4>
+                                <p id="nma-regression-description"></p>
+                                <div class="hta-synthesis-table"><table class="data-table"><thead><tr><th>Term</th><th>Estimate (analysis scale)</th><th>95% CI</th><th>SE</th><th>p-value</th></tr></thead><tbody id="nma-regression-body"></tbody></table></div>
+                            </div>
                             <!-- Network Plot -->
                             <div class="card" style="margin-bottom: 24px;">
                                 <h4>Network Geometry</h4>
@@ -2924,9 +2978,9 @@
                     <div class="content-header">
                         <h2>Reporting Standards Assessment</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-assess-cheers">Assess CHEERS 2022</button>
-                            <button class="btn btn-secondary" id="btn-assess-grade" style="margin-left: 8px;">Assess GRADE/CINeMA</button>
-                            <button class="btn btn-primary" id="btn-generate-report" style="margin-left: 8px;">Generate Report</button>
+                            <button class="btn btn-secondary" id="btn-assess-cheers" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Assess CHEERS 2022</button>
+                            <button class="btn btn-secondary" id="btn-assess-grade" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Assess GRADE/CINeMA</button>
+                            <button class="btn btn-primary" id="btn-generate-report" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Generate Report</button>
                         </div>
                     </div>
                     <div class="content-body">
@@ -3148,7 +3202,7 @@
                     <div class="content-header">
                         <h2>Three-Level Meta-Analysis</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-import-3level-data">Import Data</button>
+                            <button class="btn btn-secondary" id="btn-import-3level-data" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Import Data</button>
                             <button class="btn btn-primary" id="btn-run-3level" style="margin-left: 8px;">Run Analysis</button>
                         </div>
                     </div>
@@ -3225,7 +3279,7 @@
                     <div class="content-header">
                         <h2>Multivariate Meta-Analysis</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-import-mv-data">Import Data</button>
+                            <button class="btn btn-secondary" id="btn-import-mv-data" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Import Data</button>
                             <button class="btn btn-primary" id="btn-run-mv" style="margin-left: 8px;">Run Analysis</button>
                         </div>
                     </div>
@@ -3277,7 +3331,7 @@
                     <div class="content-header">
                         <h2>Dose-Response Meta-Analysis</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-import-dr-data">Import Data</button>
+                            <button class="btn btn-secondary" id="btn-import-dr-data" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Import Data</button>
                             <button class="btn btn-primary" id="btn-run-dr" style="margin-left: 8px;">Run Analysis</button>
                         </div>
                     </div>
@@ -3348,7 +3402,7 @@
                     <div class="content-header">
                         <h2>Component Network Meta-Analysis</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-import-cnma-data">Import Data</button>
+                            <button class="btn btn-secondary" id="btn-import-cnma-data" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Import Data</button>
                             <button class="btn btn-primary" id="btn-run-cnma" style="margin-left: 8px;">Run Analysis</button>
                         </div>
                     </div>
@@ -3359,6 +3413,8 @@
                                 Decomposes complex interventions into individual components to estimate the contribution of each.
                                 Useful for behavioral interventions, multimodal treatments, and combination therapies.
                                 Reference: Welton et al. (2009), Rucker et al. (2020).
+                                Choose the placebo or no-treatment arm under Inactive arm; otherwise its label is fitted as a component.
+                                Studies with more than two arms are not analysed here.
                             </p>
                         </div>
 
@@ -3373,9 +3429,9 @@
                                     </select>
                                 </div>
                                 <div class="info-item">
-                                    <label>Reference</label>
-                                    <select id="cnma-reference" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Reference">
-                                        <option value="none">No active components</option>
+                                    <label>Inactive arm (placebo / no treatment)</label>
+                                    <select id="cnma-reference" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Inactive arm (placebo or no treatment)">
+                                        <option value="none">None (every label is a component)</option>
                                     </select>
                                 </div>
                             </div>
@@ -3414,8 +3470,8 @@
                     <div class="content-header">
                         <h2>Living Systematic Review</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-add-new-studies">Add New Studies</button>
-                            <button class="btn btn-primary" id="btn-update-living" style="margin-left: 8px;">Update Analysis</button>
+                            <button class="btn btn-secondary" id="btn-add-new-studies" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Add New Studies</button>
+                            <button class="btn btn-primary" id="btn-update-living" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Update Analysis</button>
                         </div>
                     </div>
                     <div class="content-body">
@@ -3509,9 +3565,9 @@
                     <div class="content-header">
                         <h2>Risk of Bias Assessment</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-assess-rob2">Assess ROB-2</button>
-                            <button class="btn btn-secondary" id="btn-assess-robins" style="margin-left: 8px;">Assess ROBINS-I</button>
-                            <button class="btn btn-primary" id="btn-generate-rob-summary" style="margin-left: 8px;">Generate Summary</button>
+                            <button class="btn btn-secondary" id="btn-assess-rob2" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Assess ROB-2</button>
+                            <button class="btn btn-secondary" id="btn-assess-robins" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Assess ROBINS-I</button>
+                            <button class="btn btn-primary" id="btn-generate-rob-summary" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Generate Summary</button>
                         </div>
                     </div>
                     <div class="content-body">
@@ -3755,8 +3811,8 @@
                     <div class="content-header">
                         <h2>PRISMA 2020 Flow Diagram</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-export-prisma-svg">Export SVG</button>
-                            <button class="btn btn-primary" id="btn-generate-prisma" style="margin-left: 8px;">Generate Diagram</button>
+                            <button class="btn btn-secondary" id="btn-export-prisma-svg" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Export SVG</button>
+                            <button class="btn btn-primary" id="btn-generate-prisma" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Generate Diagram</button>
                         </div>
                     </div>
                     <div class="content-body">
@@ -3842,7 +3898,7 @@
                                 <div class="info-item">
                                     <label>Method</label>
                                     <select id="ipd-method" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Method">
-                                        <option value="one-stage">One-Stage (Mixed Effects)</option>
+                                        <option value="one-stage">One-Stage (one intercept per study)</option>
                                         <option value="two-stage">Two-Stage (Traditional)</option>
                                         <option value="ipd-nma">IPD Network MA</option>
                                     </select>
@@ -3863,8 +3919,8 @@
                                     </select>
                                 </div>
                                 <div class="info-item">
-                                    <label>Covariates for Interaction</label>
-                                    <input type="text" id="ipd-covariates" placeholder="age, sex, baseline" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Covariates for Interaction">
+                                    <label>Covariates to Adjust For (one-stage)</label>
+                                    <input type="text" id="ipd-covariates" placeholder="age, sex, baseline" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Covariates to Adjust For (one-stage)">
                                 </div>
                             </div>
                         </div>
@@ -3931,6 +3987,7 @@
 
                         <div class="card" style="margin-bottom: 24px;">
                             <h4>Summary Statistics</h4>
+                            <p id="dta-method-note" class="method-note" role="note" hidden style="margin: 12px 0 0; padding: 10px 12px; background: #fffbeb; border-left: 4px solid #d97706; border-radius: 4px; font-size: 13px; color: #78350f;"></p>
                             <div id="dta-summary" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 12px;">
                                 <div style="text-align: center; padding: 16px; background: #f8fafc; border-radius: 8px;">
                                     <div style="font-size: 24px; font-weight: bold; color: var(--primary);" id="dta-sensitivity">-</div>
@@ -3959,7 +4016,7 @@
                 <!-- Advanced Publication Bias Section -->
                 <section id="section-advanced-pb" class="content-section" style="display:none;">
                     <div class="content-header">
-                        <h2>Advanced Publication Bias (Copas, RoBMA, Andrews-Kasy)</h2>
+                        <h2>Publication Bias: selection models and sensitivity</h2>
                         <div>
                             <button class="btn btn-primary" id="btn-run-advanced-pb">Run Analysis</button>
                         </div>
@@ -3971,15 +4028,50 @@
                                 <div class="info-item">
                                     <label>Primary Method</label>
                                     <select id="pb-method" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Primary Method">
-                                        <option value="copas">Copas Selection Model</option>
-                                        <option value="robma">RoBMA (Robust Bayesian MA)</option>
-                                        <option value="andrews-kasy">Andrews-Kasy</option>
-                                        <option value="mathur-vanderweele">Mathur-VanderWeele E-value</option>
+                                        <option value="copas">Copas selection model</option>
+                                        <option value="robma">Model-averaged estimate, BIC weights (simplified, RoBMA-style)</option>
+                                        <option value="andrews-kasy">Andrews-Kasy publication-probability model</option>
+                                        <option value="mathur-vanderweele">Mathur-VanderWeele sensitivity analysis (selection ratio, S-value, E-value)</option>
                                     </select>
                                 </div>
                                 <div class="info-item">
-                                    <label>P-value Cutoffs</label>
-                                    <input type="text" id="pb-cutoffs" value="0.05, 0.10" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="P-value Cutoffs">
+                                    <label for="pb-cutoffs">P-value cutoffs (Andrews-Kasy; two-sided)</label>
+                                    <input type="text" id="pb-cutoffs" value="0.05" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="P-value cutoffs for the Andrews-Kasy model, two-sided, separated by commas">
+                                </div>
+                                <div class="info-item">
+                                    <label for="pb-ak-shape">Publication probability (Andrews-Kasy)</label>
+                                    <select id="pb-ak-shape" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Shape of the publication probability in the Andrews-Kasy model">
+                                        <option value="symmetric">Symmetric: depends on the size of z only</option>
+                                        <option value="asymmetric">Asymmetric: depends on the sign of z as well</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="pb-mv-options" hidden style="margin-top: 16px;">
+                                <p style="margin: 0 0 12px; font-size: 13px; color: var(--text-muted);">Mathur &amp; VanderWeele (2020): assume that "affirmative" studies (significant, in the favoured direction) are published a given number of times as often as the others, and correct the pooled estimate for it. Checked against the R package PublicationBias.</p>
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <label for="pb-mv-eta">Selection ratio (1 or above)</label>
+                                        <input type="text" inputmode="decimal" id="pb-mv-eta" value="4" autocomplete="off" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                    </div>
+                                    <div class="info-item">
+                                        <label for="pb-mv-direction">Favoured direction</label>
+                                        <select id="pb-mv-direction" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                            <option value="auto">Direction of the pooled estimate</option>
+                                            <option value="positive">Positive effects</option>
+                                            <option value="negative">Negative effects</option>
+                                        </select>
+                                    </div>
+                                    <div class="info-item">
+                                        <label for="pb-mv-model">Model</label>
+                                        <select id="pb-mv-model" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                            <option value="robust">Robust (allows heterogeneity)</option>
+                                            <option value="fixed">Fixed effects</option>
+                                        </select>
+                                    </div>
+                                    <div class="info-item">
+                                        <label for="pb-mv-q">Shift the estimate to (q, for the S-value)</label>
+                                        <input type="text" inputmode="decimal" id="pb-mv-q" value="0" autocomplete="off" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -3989,7 +4081,7 @@
                             <div id="pb-results" style="margin-top: 12px;">
                                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">
                                     <div style="padding: 16px; background: #fef2f2; border-radius: 8px; border-left: 4px solid #dc2626;">
-                                        <div style="font-size: 14px; color: #991b1b;">Unadjusted Estimate</div>
+                                        <div style="font-size: 14px; color: #991b1b;" id="pb-unadjusted-label">Unadjusted Estimate</div>
                                         <div style="font-size: 24px; font-weight: bold;" id="pb-unadjusted">-</div>
                                     </div>
                                     <div style="padding: 16px; background: #f0fdf4; border-radius: 8px; border-left: 4px solid #16a34a;">
@@ -3997,12 +4089,13 @@
                                         <div style="font-size: 24px; font-weight: bold;" id="pb-adjusted">-</div>
                                     </div>
                                 </div>
+                                <p id="pb-method-note" class="method-note" role="note" hidden style="margin: 12px 0 0; padding: 10px 12px; background: #fffbeb; border-left: 4px solid #d97706; border-radius: 4px; font-size: 13px; color: #78350f;"></p>
                                 <div id="pb-detailed-results" style="margin-top: 16px;"></div>
                             </div>
                         </div>
 
                         <div class="card">
-                            <h4>Sensitivity Contour</h4>
+                            <h4 id="pb-chart-title">Sensitivity chart</h4>
                             <div id="pb-sensitivity-chart-container" style="height: 300px;">
                                 <canvas id="pb-sensitivity-chart"></canvas>
                             </div>
@@ -4081,8 +4174,8 @@
                     <div class="content-header">
                         <h2>ML-Assisted Screening & Extraction</h2>
                         <div>
-                            <button class="btn btn-secondary" id="btn-train-model">Train Model</button>
-                            <button class="btn btn-primary" id="btn-screen-abstracts" style="margin-left: 8px;">Screen Abstracts</button>
+                            <button class="btn btn-secondary" id="btn-train-model" disabled aria-disabled="true" title="Not available in this build: this button has no action yet">Train Model</button>
+                            <button class="btn btn-primary" id="btn-screen-abstracts" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-left: 8px;">Screen Abstracts</button>
                         </div>
                     </div>
                     <div class="content-body">
@@ -4122,7 +4215,7 @@
                             <h4>PICO Extraction</h4>
                             <div style="margin-top: 12px;">
                                 <textarea id="pico-text-input" placeholder="Paste abstract text here for automatic PICO extraction..." style="width: 100%; height: 100px; padding: 12px; border: 1px solid var(--border); border-radius: 4px;" aria-label="PICO Extraction"></textarea>
-                                <button class="btn btn-secondary" id="btn-extract-pico" style="margin-top: 8px;">Extract PICO</button>
+                                <button class="btn btn-secondary" id="btn-extract-pico" disabled aria-disabled="true" title="Not available in this build: this button has no action yet" style="margin-top: 8px;">Extract PICO</button>
                             </div>
                             <div id="pico-results" style="margin-top: 16px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;"></div>
                         </div>
@@ -4147,7 +4240,7 @@
                                         <option value="ivw">Inverse Variance Weighted (IVW)</option>
                                         <option value="mr-egger">MR-Egger</option>
                                         <option value="weighted-median">Weighted Median</option>
-                                        <option value="mr-presso">MR-PRESSO</option>
+                                        <option value="mr-presso">Outlier-removed IVW (simplified, MR-PRESSO-style)</option>
                                     </select>
                                 </div>
                                 <div class="info-item">
@@ -4168,6 +4261,7 @@
 
                         <div class="card" style="margin-bottom: 24px;">
                             <h4>Results</h4>
+                            <p id="mr-method-note" class="method-note" role="note" hidden style="margin: 12px 0 0; padding: 10px 12px; background: #fffbeb; border-left: 4px solid #d97706; border-radius: 4px; font-size: 13px; color: #78350f;"></p>
                             <div id="mr-results" style="margin-top: 12px;">
                                 <table style="width: 100%; border-collapse: collapse;">
                                     <thead>
@@ -4336,7 +4430,8 @@
                                 <div class="info-item">
                                     <label>Context</label>
                                     <select id="threshold-context" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Context">
-                                        <option value="nma">NMA Treatment Ranking</option>
+                                        <option value="nma">NMA threshold analysis (Phillippo et al.): study level</option>
+                                        <option value="nma-distance">NMA ranking: distance to the best treatment (simplified)</option>
                                         <option value="cea">Cost-Effectiveness Decision</option>
                                     </select>
                                 </div>
@@ -4348,18 +4443,48 @@
                                     </select>
                                 </div>
                             </div>
+                            <div id="threshold-nma-options" style="margin-top: 16px;">
+                                <p style="margin: 0 0 12px; font-size: 13px; color: var(--text-muted);">Phillippo et al. (2018, 2019): how far could each study's result move, through bias or chance, before the recommended treatment changes? Give one row per study comparison (a three-arm study gives its three comparisons). Checked against the R package nmathresh.</p>
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <label for="threshold-direction">Preferred direction</label>
+                                        <select id="threshold-direction" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                            <option value="higher">Higher values are better</option>
+                                            <option value="lower">Lower values are better</option>
+                                        </select>
+                                    </div>
+                                    <div class="info-item">
+                                        <label for="threshold-tau2">Between-study variance (τ², 0 = common effect)</label>
+                                        <input type="text" inputmode="decimal" id="threshold-tau2" value="0" autocomplete="off" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                    </div>
+                                    <div class="info-item">
+                                        <label for="threshold-rank">Position examined (1 = best)</label>
+                                        <input type="text" inputmode="numeric" id="threshold-rank" value="1" autocomplete="off" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                    </div>
+                                    <div class="info-item">
+                                        <label for="threshold-mcid">Smallest difference that matters (0 = none)</label>
+                                        <input type="text" inputmode="decimal" id="threshold-mcid" value="0" autocomplete="off" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                    </div>
+                                    <div class="info-item">
+                                        <label for="threshold-reference">Control treatment (needed with a smallest difference)</label>
+                                        <input type="text" id="threshold-reference" value="" placeholder="for example Placebo" autocomplete="off" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="card" style="margin-bottom: 24px;">
                             <h4>Current Estimates</h4>
-                            <textarea id="threshold-data-input" placeholder="treatment,effect,se&#10;Treatment A,0.5,0.12&#10;Treatment B,0.35,0.15&#10;Treatment C,0.28,0.18&#10;Placebo,0,0.1&#10;..." style="width: 100%; height: 120px; padding: 12px; border: 1px solid var(--border); border-radius: 4px; font-family: monospace;" aria-label="Current Estimates"></textarea>
+                            <textarea id="threshold-data-input" placeholder="study,treat1,treat2,TE,seTE&#10;Study 1,Drug A,Placebo,0.50,0.12&#10;Study 2,Drug B,Placebo,0.35,0.15&#10;Study 3,Drug A,Drug B,0.10,0.20&#10;..." style="width: 100%; height: 120px; padding: 12px; border: 1px solid var(--border); border-radius: 4px; font-family: monospace;" aria-label="Current Estimates"></textarea>
                         </div>
 
                         <div class="card">
                             <h4>Threshold Analysis Results</h4>
-                            <div id="threshold-results" style="margin-top: 12px;">
+                            <p id="threshold-method-note" class="method-note" role="note" hidden style="margin: 12px 0 0; padding: 10px 12px; background: #fffbeb; border-left: 4px solid #d97706; border-radius: 4px; font-size: 13px; color: #78350f;"></p>
+                            <p id="threshold-summary" hidden style="margin: 12px 0 0; font-size: 14px;"></p>
+                            <div id="threshold-results" style="margin-top: 12px; overflow-x: auto;">
                                 <table style="width: 100%; border-collapse: collapse;">
-                                    <thead>
+                                    <thead id="threshold-results-head">
                                         <tr style="background: #f8fafc;">
                                             <th style="padding: 12px; text-align: left; border-bottom: 2px solid var(--border);">Treatment</th>
                                             <th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">Current Effect</th>
@@ -4372,6 +4497,10 @@
                                     </tbody>
                                 </table>
                             </div>
+                            <details id="threshold-r-code-box" hidden style="margin-top: 12px;">
+                                <summary>R code (nmathresh) for this analysis</summary>
+                                <pre id="threshold-r-code" style="white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; background: #f8fafc; padding: 12px; border-radius: 4px;"></pre>
+                            </details>
                         </div>
                     </div>
                 </section>
@@ -4467,6 +4596,7 @@
     <!-- Hidden File Input -->
     <input type="file" id="file-input" accept=".zip,.hta.zip,.json" aria-label="File input">
 
+    <script src="../shared/upper-tail.js"></script>
     <script src="src/utils/kahan.js"></script>
     <script src="src/utils/pcg32.js"></script>
     <script src="src/utils/lifetable.js"></script>
@@ -4490,9 +4620,14 @@
     <script src="src/engine/des.js"></script>
     <script src="src/engine/nma.js"></script>
     <script src="../shared/ma-core.js"></script>
+    <script src="../shared/dta-bivariate.js"></script>
+    <script src="../shared/copas-core.js"></script>
+    <script src="../shared/andrews-kasy.js"></script>
     <script src="src/engine/metaMethods.js"></script>
     <script src="src/engine/reporting.js"></script>
     <script src="src/engine/advancedMeta.js"></script>
+    <script src="../shared/pubbias-sensitivity.js"></script>
+    <script src="src/engine/nmaThreshold.js"></script>
     <script src="src/engine/frontierMeta.js"></script>
     <script src="src/engine/advancedEnhancements.js"></script>
     <script src="src/engine/editorialRevisions.js"></script>
@@ -4501,8 +4636,10 @@
     <script src="src/engine/performanceEngine.js"></script>
     <script src="src/engine/performanceWrapper.js"></script>
     <script src="src/engine/advancedPerformance.js"></script>
+    <script src="src/ui/outputFormat.js"></script>
     <script src="src/ui/app.js"></script>
     <script src="src/ui/advancedSynthesis.js"></script>
+    <script src="src/ui/methodLabels.js"></script>
     <script src="src/ui/advancedUI.js"></script>
     <script src="src/ui/synthesisPlots.js"></script>
     <script src="src/ui/beginnerMode.js"></script>
@@ -4542,6 +4679,8 @@
     <script src="src/utils/workerPool.js"></script>
     <script src="src/utils/taskScheduler.js"></script>
     <script src="src/utils/newEngineExports.js"></script>
+    <script src="../shared/webr-runner.js"></script>
+    <script src="src/utils/rCheck.js"></script>
     <script>
         // Helper functions for calibration UI
         function addCalibrationParam() {
@@ -4757,7 +4896,7 @@
                 },
                 {
                     title: 'Step 4: Probabilistic Sensitivity Analysis',
-                    content: 'Navigate to PSA section and run 10,000 iterations (NICE minimum). The analysis uses Web Workers for smooth, non-blocking execution.',
+                    content: 'Navigate to PSA section and choose an iteration count appropriate to result stability. PSA executes on the main browser thread with periodic progress updates; large runs can delay interaction.',
                     highlight: '[data-section="psa"]'
                 },
                 {
@@ -4894,22 +5033,37 @@
             failed: 0,
 
             runAllTests: async function() {
+                // Each asynchronous run owns its counters and result array.
+                const run = Object.create(this);
+                const summary = await run._runAllTests();
+                this.results = run.results;
+                this.passed = run.passed;
+                this.failed = run.failed;
+                return summary;
+            },
+
+            _runAllTests: async function() {
                 this.results = [];
                 this.passed = 0;
                 this.failed = 0;
 
                 console.log('🧪 Running HTA Test Suite...');
 
+                // Every check runs the engines this page uses; reference values from R 4.6.0 / metafor (dat.bcg, log risk
+                // ratios and SEs to 6 decimals) and the R comparator of reference-models/markov_simple.
+                const near = (a, b, tol) => typeof a === 'number' && Math.abs(a - b) <= tol;
+                const BCG = [[-0.889311,0.570600],[-1.585389,0.441114],[-1.348073,0.644490],[-1.441551,0.141457],[-0.217547,0.226297],[-0.786116,0.083100],[-1.620898,0.472247],[0.011952,0.062941],[-0.469418,0.237559],[-1.371345,0.270231],[-0.339359,0.111410],[0.445913,0.729730],[-0.017314,0.267217]]
+                    .map(([effect, se], i) => ({ id: 'S' + (i + 1), effect, se }));
+                const markovProject = () => ({version: "0.1", metadata: {id: "markov_simple", name: "Simple Two-State Markov Model", description: "Minimal Markov cohort model for validation testing (Alive \u2192 Dead)", author: "HTA Standard Reference", created: "2024-01-01T00:00:00Z", version: "1.0.0", tags: ["reference", "golden-fixture", "markov"]}, settings: {time_horizon: 10, cycle_length: 1, discount_rate_costs: 0.035, discount_rate_qalys: 0.035, half_cycle_correction: "trapezoidal", currency: "GBP", starting_age: 60}, model: {type: "markov_cohort"}, parameters: {p_death: {value: 0.1, label: "Annual mortality probability", description: "Probability of death per cycle", distribution: {type: "beta", alpha: 10, beta: 90}}, c_alive: {value: 1000, label: "Annual cost in Alive state", unit: "GBP", distribution: {type: "gamma", mean: 1000, se: 100}}, u_alive: {value: 0.8, label: "Utility in Alive state", distribution: {type: "beta", alpha: 80, beta: 20}}}, states: {alive: {label: "Alive", description: "Patient is alive", type: "transient", initial_probability: 1.0, cost: "c_alive", utility: "u_alive"}, dead: {label: "Dead", description: "Absorbing state", type: "absorbing", initial_probability: 0, cost: 0, utility: 0}}, transitions: {alive_to_alive: {from: "alive", to: "alive", probability: "1 - p_death"}, alive_to_dead: {from: "alive", to: "dead", probability: "p_death"}, dead_to_dead: {from: "dead", to: "dead", probability: 1.0}}, strategies: {base: {label: "Base Case", description: "Standard mortality", is_comparator: true}}});
+
                 // Core math tests
-                this.test('Kahan summation accuracy', () => {
-                    if (typeof KahanSum === 'undefined') return { skip: true };
+                await this.test('Kahan summation accuracy', () => {
                     const ks = new KahanSum();
                     for (let i = 0; i < 10000; i++) ks.add(0.1);
-                    return Math.abs(ks.total() - 1000) < 0.0001;
+                    return near(ks.total(), 1000, 1e-9);
                 });
 
-                this.test('PCG32 determinism', () => {
-                    if (typeof PCG32 === 'undefined') return { skip: true };
+                await this.test('PCG32 determinism', () => {
                     const rng1 = new PCG32(12345);
                     const rng2 = new PCG32(12345);
                     for (let i = 0; i < 100; i++) {
@@ -4918,128 +5072,74 @@
                     return true;
                 });
 
-                this.test('PCG32 golden sequence', () => {
-                    if (typeof PCG32 === 'undefined' || !PCG32.verifyDeterminism) return { skip: true };
-                    return PCG32.verifyDeterminism();
-                });
+                await this.test('PCG32 golden sequence', () => PCG32.verifyDeterminism());
 
                 // Meta-analysis tests
-                this.test('DerSimonian-Laird τ² calculation', () => {
-                    if (typeof MetaAnalysisMethods === 'undefined') return { skip: true };
-                    const effects = [0.5, 0.3, 0.7, 0.4, 0.6];
-                    const variances = [0.04, 0.09, 0.06, 0.08, 0.05];
-                    const ma = new MetaAnalysisMethods();
-                    const result = ma.analyze(effects, variances, { method: 'DL' });
-                    return result && typeof result.tau2 === 'number' && result.tau2 >= 0;
+                await this.test('DerSimonian-Laird τ² and pooled effect match R', () => {
+                    const r = new MetaAnalysisMethods().calculatePooledEffect(BCG, { method: 'DL' });
+                    return near(r.heterogeneity.tauSquared, 0.308759962573, 1e-9) &&
+                        near(r.random.effect, -0.714117324115, 1e-9) && near(r.random.se, 0.178742028695, 1e-9);
                 });
 
-                this.test('I² calculation range [0, 100]', () => {
-                    if (typeof MetaAnalysisMethods === 'undefined') return { skip: true };
-                    const effects = [0.5, 0.3, 0.7, 0.4, 0.6, 0.55, 0.45];
-                    const variances = [0.04, 0.09, 0.06, 0.08, 0.05, 0.07, 0.06];
-                    const ma = new MetaAnalysisMethods();
-                    const result = ma.analyze(effects, variances);
-                    return result && result.I2 >= 0 && result.I2 <= 100;
+                await this.test('I² matches R', () => {
+                    const r = new MetaAnalysisMethods().calculatePooledEffect(BCG, { method: 'DL' });
+                    return near(r.heterogeneity.I2, 92.1173440605, 1e-6);
                 });
 
-                this.test('Prediction interval uses t-distribution', () => {
-                    if (typeof MetaAnalysisMethods === 'undefined') return { skip: true };
-                    const effects = [0.5, 0.3, 0.7];
-                    const variances = [0.04, 0.09, 0.06];
-                    const ma = new MetaAnalysisMethods();
-                    const result = ma.analyze(effects, variances, { predictionInterval: true });
-                    // With k=3 studies, PI should be wider than CI (uses t(1) vs z)
-                    if (!result || !result.predictionInterval) return { skip: true };
-                    const ciWidth = result.ci[1] - result.ci[0];
-                    const piWidth = result.predictionInterval[1] - result.predictionInterval[0];
-                    return piWidth > ciWidth;
+                await this.test('Prediction interval uses t with k−1 df, as R', () => {
+                    const pi = new MetaAnalysisMethods().calculatePooledEffect(BCG, { method: 'DL' }).heterogeneity.predictionInterval;
+                    return near(pi.lower, -1.98589594466, 1e-6) && near(pi.upper, 0.557661296433, 1e-6);
                 });
 
                 // Markov model tests
-                this.test('Markov trace sums to 1.0', () => {
-                    if (typeof MarkovEngine === 'undefined') return { skip: true };
-                    const engine = new MarkovEngine();
-                    const result = engine.run({
-                        states: [
-                            { id: 'healthy', initial: 1.0 },
-                            { id: 'sick', initial: 0 },
-                            { id: 'dead', initial: 0, absorbing: true }
-                        ],
-                        transitions: [
-                            { from: 'healthy', to: 'sick', probability: 0.1 },
-                            { from: 'healthy', to: 'dead', probability: 0.01 },
-                            { from: 'sick', to: 'dead', probability: 0.05 }
-                        ],
-                        cycles: 10
-                    });
-                    if (!result || !result.trace) return { skip: true };
-                    const lastCycle = result.trace[result.trace.length - 1];
-                    const sum = Object.values(lastCycle).reduce((a, b) => a + b, 0);
-                    return Math.abs(sum - 1.0) < 0.0001;
+                await this.test('Markov costs and QALYs match R; every cycle sums to 1', () => {
+                    const r = new MarkovEngine().run(markovProject());
+                    const rows = Object.values(r.trace.states);
+                    const sums = r.trace.cycles.map((_, i) => rows.reduce((s, occ) => s + occ[i], 0));
+                    return sums.length === 11 && sums.every(s => near(s, 1, 1e-9)) &&
+                        near(r.total_costs, 5395.1763, 1e-3) && near(r.total_qalys, 4.3161, 1e-4);
                 });
 
                 // PSA tests
-                this.test('PSA produces n iterations', () => {
-                    if (typeof PSAEngine === 'undefined') return { skip: true };
-                    const psa = new PSAEngine();
-                    const results = psa.run({
-                        parameters: [
-                            { id: 'p1', distribution: { type: 'beta', alpha: 10, beta: 90 } }
-                        ],
-                        iterations: 100
-                    });
-                    return results && results.samples && results.samples.length === 100;
+                await this.test('PSA runs every iteration and repeats with the same seed', async () => {
+                    const run = () => new PSAEngine({ iterations: 100, seed: 7 }).run(markovProject(), {}, { p_death: 0.2 });
+                    const a = await run(), b = await run();
+                    const draws = r => r.scatter.incremental_costs;
+                    return draws(a).length === 100 && new Set(draws(a)).size > 90 && draws(a).every((x, i) => x === draws(b)[i]);
                 });
 
                 // Validator tests
-                this.test('Validator detects missing required fields', () => {
-                    if (typeof HTAValidator === 'undefined') return { skip: true };
-                    const validator = new HTAValidator();
-                    const result = validator._validateProjectObject({});
-                    return result && result.errors && result.errors.length > 0;
-                });
+                await this.test('Validator detects missing required fields', () =>
+                    new HTAValidator()._validateProjectObject({}).errors.length > 0);
 
-                this.test('Validator accepts valid project', () => {
-                    if (typeof HTAValidator === 'undefined') return { skip: true };
-                    const validator = new HTAValidator();
-                    const result = validator._validateProjectObject({
-                        version: '0.5',
-                        metadata: { name: 'Test', author: 'Test' },
-                        model: { type: 'markov', states: [], transitions: [] },
-                        parameters: []
-                    });
-                    return result && result.errors.length === 0;
-                });
+                await this.test('Validator accepts a valid project', () =>
+                    new HTAValidator()._validateProjectObject(markovProject()).errors.length === 0);
 
                 // NMA tests
-                this.test('NMA graph connectivity check', () => {
-                    if (typeof NetworkMetaAnalysis === 'undefined') return { skip: true };
-                    const nma = new NetworkMetaAnalysis();
-                    const data = [
-                        { study: 'S1', treatment1: 'A', treatment2: 'B', effect: 0.5, se: 0.1 },
-                        { study: 'S2', treatment1: 'B', treatment2: 'C', effect: 0.3, se: 0.15 }
-                    ];
-                    const network = nma.buildNetwork(data);
-                    return network && network.isConnected;
+                await this.test('NMA tells a connected network from a disconnected one', () => {
+                    const connected = arms => {
+                        const nma = new NetworkMetaAnalysis();
+                        nma.setData(arms.flatMap(([study, t1, t2]) => [
+                            { study, treatment: t1, events: 10, n: 100 }, { study, treatment: t2, events: 15, n: 100 }]));
+                        return nma.buildNetworkStructure().isConnected;
+                    };
+                    return connected([['S1', 'A', 'B'], ['S2', 'B', 'C']]) === true &&
+                        connected([['S1', 'A', 'B'], ['S2', 'C', 'D']]) === false;
                 });
 
                 // Publication bias tests
-                this.test('Egger test returns valid p-value', () => {
-                    if (typeof PublicationBiasTests === 'undefined') return { skip: true };
-                    const bias = new PublicationBiasTests();
-                    const effects = [0.5, 0.3, 0.7, 0.4, 0.6, 0.55, 0.45, 0.35, 0.65, 0.5];
-                    const se = [0.1, 0.15, 0.12, 0.14, 0.11, 0.13, 0.16, 0.18, 0.1, 0.12];
-                    const result = bias.eggersTest(effects, se);
-                    return result && result.pValue >= 0 && result.pValue <= 1;
+                await this.test("Egger's test matches R", () => {
+                    const r = new PublicationBiasTests().eggerTest(BCG.map(s => s.effect), BCG.map(s => s.se));
+                    return near(r.intercept, -2.112043049110, 1e-9) && near(r.pValue, 0.188706390525, 1e-9);
                 });
 
                 this.displayResults();
                 return { passed: this.passed, failed: this.failed, total: this.results.length };
             },
 
-            test: function(name, fn) {
+            test: async function(name, fn) {
                 try {
-                    const result = fn();
+                    const result = await fn();
                     if (result && result.skip) {
                         this.results.push({ name, status: 'skip', message: 'Module not loaded' });
                     } else if (result === true) {
@@ -5191,8 +5291,9 @@
                 'dta-reference': 'Reference standard name',
 
                 // Power/Bayesian priors
-                'pb-method': 'Power prior method',
-                'pb-cutoffs': 'P-value cutoffs for selection model',
+                'pb-method': 'Publication-bias method',
+                'pb-cutoffs': 'Two-sided p-value cutoffs where the publication probability may jump (Andrews-Kasy model)',
+                'pb-ak-shape': 'Whether publication depends only on the size of z, or on its sign as well (Andrews-Kasy model)',
                 'historical-a0': 'Power prior discount factor',
                 'historical-n': 'Historical data sample size',
                 'historical-mean': 'Historical data mean',
@@ -5602,36 +5703,35 @@
         };
 
         /**
-         * NETWORK META-REGRESSION LIMITATION DOCUMENTATION
-         * Addresses Reviewer 1: Document as future work
+         * NETWORK META-REGRESSION: SCOPE AND REMAINING LIMITATIONS
          *
-         * LIMITATION: Network meta-regression is not yet implemented.
-         * This would allow adjustment for treatment-by-covariate interactions
-         * in network meta-analysis.
+         * Implemented (NetworkMetaAnalysis.runNetworkMetaRegression, Network Meta-Analysis panel):
+         * fixed-effect, contrast-based network meta-regression of two-arm studies on one
+         * study-level covariate, with a common or a treatment-specific treatment-by-covariate
+         * interaction. Checked against metafor::rma(method = "FE") with treatment and
+         * interaction moderators (hub/shared/tests/unit/hta-nmr-r-validation.*).
          *
-         * Planned implementation (future version):
-         * - Bayesian NMA-regression following Dias et al. (2013) NICE TSD 3
-         * - Covariate adjustment for baseline risk
-         * - Treatment-by-covariate interaction modeling
-         * - Frequentist approach following Rücker & Schwarzer (2015)
+         * Not implemented: random-effects or Bayesian network meta-regression
+         * (Dias et al. 2013, NICE DSU TSD 3), baseline-risk adjustment, multi-arm studies,
+         * more than one covariate.
          *
          * References:
          * - Dias S, et al. (2013). NICE DSU Technical Support Document 3
-         * - Rücker G, Schwarzer G. (2015). Stat Med. 34(17):2481-96
+         * - Viechtbauer W. (2010). J Stat Softw. 36(3):1-48 (metafor)
          */
         window.NMALimitations = {
             documented: true,
             limitations: [
                 {
                     feature: 'Network Meta-Regression',
-                    status: 'Not implemented',
+                    status: 'Partial (fixed-effect, two-arm studies, one study-level covariate; checked against metafor)',
                     priority: 'Medium',
                     plannedVersion: '0.6',
                     references: [
                         'Dias S, et al. (2013). NICE DSU TSD 3',
-                        'Rücker G, Schwarzer G. (2015). Stat Med. 34(17):2481-96'
+                        'Viechtbauer W. (2010). J Stat Softw. 36(3):1-48'
                     ],
-                    workaround: 'Perform subgroup NMA stratified by covariate levels'
+                    workaround: 'For random-effects or Bayesian network meta-regression, baseline-risk adjustment or multi-arm studies use R (metafor, gemtc, multinma)'
                 },
                 {
                     feature: 'Individual Patient Data NMA',
@@ -5649,7 +5749,7 @@
                     lastUpdated: '2026-01-19',
                     limitations: this.limitations,
                     note: 'These limitations are documented per PLOS ONE reviewer requirements. ' +
-                          'Users requiring meta-regression should consider R packages netmeta or gemtc.'
+                          'Fixed-effect network meta-regression is available in the Network Meta-Analysis panel; for random-effects or Bayesian meta-regression use R packages metafor, gemtc or multinma.'
                 };
             }
         };

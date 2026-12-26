@@ -60,20 +60,21 @@ function extractVarStmt(src, name) {
 }
 
 const FUNCS = [
+  "dec",
   "clean", "splitAuthors", "freshId", "normalizeImported",
   "mlUnigrams", "mlTokenize", "mlText", "mlBuildVocab", "mlVector",
   "sigmoid", "mlSampleWeights", "mlFit", "mlPredict",
   "_lgamma", "_logChoose", "_phyper", "mlBuscarP",
   "mulberry32", "simulateActiveLearning",
 ];
-const VARS = ["_autoId", "ML_STOP", "ML_TF", "ML_MODEL_MODE", "ML_NB_ALPHA", "ML_BALANCE_RATIO"];
+const VARS = ["_autoId", "ML_STOP", "ML_TF", "ML_MODEL_MODE", "ML_NB_ALPHA", "ML_BALANCE_RATIO", "ML_NGRAM_MAX", "ML_DF_MAX_FRAC"];
 
 let assembled = "'use strict';\n";
 for (const v of VARS) assembled += extractVarStmt(SRC, v) + "\n";
 for (const f of FUNCS) assembled += extractFunction(SRC, f) + "\n";
 assembled += "\nmodule.exports = { simulateActiveLearning: simulateActiveLearning };\n";
 
-const sandbox = { module: { exports: {} }, performance: { now: () => 0 }, Math, Object, Array, String, Number, JSON, Float64Array, isFinite, parseInt, parseFloat };
+const sandbox = { W: { normalize: (rec) => rec }, module: { exports: {} }, performance: { now: () => 0 }, Math, Object, Array, String, Number, JSON, Float64Array, isFinite, parseInt, parseFloat };
 vm.createContext(sandbox);
 vm.runInContext(assembled, sandbox, { filename: "alm_screen_extracted.js" });
 const { simulateActiveLearning } = sandbox.module.exports;
@@ -146,7 +147,7 @@ for (const d of manifest.datasets) {
   const batch = batchFor(recs.length);
   const runs = [];
   for (const rngSeed of SEEDS) {
-    const out = simulateActiveLearning({ records: recs, batch, rngSeed, cadence: CADENCE, buscar: !!process.env.BUSCAR });
+    const out = simulateActiveLearning({ records: recs, batch, rngSeed, seed: process.env.PRIORS ? +process.env.PRIORS : undefined, cadence: CADENCE, buscar: !!process.env.BUSCAR });
     if (out && out.ok) runs.push(out);
   }
   if (!runs.length) { console.log(`  (skip ${d.id}: no usable run)`); continue; }
