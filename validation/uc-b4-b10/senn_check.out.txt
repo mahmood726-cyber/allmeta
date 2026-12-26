@@ -1,0 +1,107 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+R version 4.6.0 (2026-04-24 ucrt) | netmeta 3.6.1 | metafor 5.2.1 
+                       Q df         pval
+Total           97.09153 19 1.794489e-12
+Within designs  74.63983 13 1.110875e-10
+Between designs 22.45170  6 1.002534e-03
+bucher stored keys: id,net,A,B,C,study,t1,t2,TE,se,AC,BC,mu,se_ind,ci95,p,nAB,netmeta 
+                     quantity    page               R ok_page          stored
+                      Q total 97.0900 97.091530048104    TRUE 97.091530048104
+                     df total 19.0000 19.000000000000    TRUE 19.000000000000
+                         tau2  0.1063  0.106341070856    TRUE  0.106341070856
+                         I2 % 80.4000 80.430836767547    TRUE 80.430836767547
+             Q within designs 74.6400 74.639828346286    TRUE 74.639828346286
+               Q between (dQ) 22.4500 22.451701701819    TRUE 22.451701701819
+                    p between  0.0010  0.001002533678    TRUE  0.001002533678
+         P-score/SUCRA rosi % 89.5000 89.496938587665    TRUE 89.496938587665
+         P-score/SUCRA metf % 78.5000 78.454743647173    TRUE 78.454743647173
+         P-score/SUCRA piog % 77.5000 77.508319895159    TRUE 77.508319895159
+         P-score/SUCRA migl % 61.1000 61.102994415555    TRUE 61.102994415555
+         P-score/SUCRA acar % 52.9000 52.895452255882    TRUE 52.895452255882
+         P-score/SUCRA benf % 43.3000 43.306863808820    TRUE 43.306863808820
+         P-score/SUCRA vild % 42.0000 41.950645838291    TRUE 41.950645838291
+         P-score/SUCRA sita % 32.9000 32.912202863935    TRUE 32.912202863935
+         P-score/SUCRA sulf % 21.1000 21.077910574645    TRUE 21.077910574645
+         P-score/SUCRA plac %  1.3000  1.293928112875    TRUE  1.293928112875
+          effect acar vs plac -0.8590 -0.859032279573    TRUE              NA
+                      SE acar  0.2290  0.228653790661    TRUE              NA
+                   CI lo acar -1.3070 -1.307185474197    TRUE              NA
+                   CI hi acar -0.4110 -0.410879084948    TRUE              NA
+          effect metf vs plac -1.1300 -1.129769325359    TRUE              NA
+                      SE metf  0.1500  0.150100161551    TRUE              NA
+                   CI lo metf -1.4240 -1.423960236072    TRUE              NA
+                   CI hi metf -0.8360 -0.835578414646    TRUE              NA
+          effect piog vs plac -1.1300 -1.130497072779    TRUE              NA
+                      SE piog  0.2170  0.217185589837    TRUE              NA
+                   CI lo piog -1.5560 -1.556173006819    TRUE              NA
+                   CI hi piog -0.7050 -0.704821138738    TRUE              NA
+          effect rosi vs plac -1.2350 -1.234816437126    TRUE              NA
+                      SE rosi  0.1260  0.126362863500    TRUE              NA
+                   CI lo rosi -1.4820 -1.482483098568    TRUE              NA
+                   CI hi rosi -0.9870 -0.987149775683    TRUE              NA
+          effect sulf vs plac -0.4240 -0.423712853762    TRUE              NA
+                      SE sulf  0.2370  0.236500847970    TRUE              NA
+                   CI lo sulf -0.8870 -0.887245998097    TRUE              NA
+                   CI hi sulf  0.0400  0.039820290573    TRUE              NA
+          effect sita vs plac -0.5700 -0.570000000000    TRUE              NA
+                      SE sita  0.3510  0.350724793615    TRUE              NA
+                   CI lo sita -1.2570 -1.257407963970    TRUE              NA
+                   CI hi sita  0.1170  0.117407963970    TRUE              NA
+ Bucher metf vs rosi indirect -0.0040 -0.004016639672    TRUE -0.004016639672
+                    Bucher SE  0.0940  0.093964832961    TRUE  0.093964832961
+                 Bucher CI lo -0.1880 -0.188184328090    TRUE              NA
+                 Bucher CI hi  0.1800  0.180151048746    TRUE              NA
+                     Bucher p  0.9660  0.965903849837    TRUE  0.965903849837
+             metf-plac link n  4.0000  4.000000000000    TRUE              NA
+             rosi-plac link n  6.0000  6.000000000000    TRUE              NA
+     diff_stored
+ 4.263256415e-14
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+ 0.000000000e+00
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+              NA
+ 0.000000000e+00
+ 0.000000000e+00
+              NA
+              NA
+ 0.000000000e+00
+              NA
+              NA
+page values agree at displayed digits: 48/48 ; max |R - stored| (where stored exists): 4.26e-14

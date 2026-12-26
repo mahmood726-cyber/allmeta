@@ -1,0 +1,22 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+Transportability check - k = 8 trials, target modifier = 31 
+R version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 
+metafor rma(PM): intercept 39.643025  slope -1.334866  tau2 14.642012
+
+transported effect                             page=-1.73782498245     R=-1.73782498245     |diff|=1.4e-13 ok
+transported 95% CI lower                       page=-8.11801998412     R=-8.11801998412     |diff|=2.6e-13 ok
+transported 95% CI upper                       page=4.64237001922      R=4.64237001922      |diff|=1.6e-14 ok
+trials' (weighted) mean modifier               page=36.2567797852      R=36.2567797852      |diff|=0.0e+00 ok
+effect at trials' mean modifier                page=-8.75492233099     R=-8.75492233099     |diff|=2.0e-13 ok
+  CI lower                                     page=-12.1340223176     R=-12.1340223176     |diff|=2.9e-13 ok
+  CI upper                                     page=-5.37582234435     R=-5.37582234435     |diff|=9.9e-14 ok
+transport shift (analysis scale)               page=7.01709734854      R=7.01709734854      |diff|=5.6e-14 ok
+effect-modification slope                      page=-1.33486614148     R=-1.33486614148     |diff|=1.0e-14 ok
+slope p-value (t, k-2 df)                      page=0.0192532568723    R=0.0192532568723    |diff|=5.6e-16 ok
+residual tau^2 (Paule-Mandel)                  page=14.6420116691      R=14.6420116691      |diff|=1.2e-14 ok
+HKSJ q (floored)                               page=1                  R=1                  |diff|=1.6e-15 ok
+k                                              page=8                  R=8                  |diff|=0.0e+00 ok
+unmeasured-modifier shift to the null          page=0                  R=0                  |diff|=0.0e+00 ok
+MATCH 14/14
+exit=0

@@ -1,0 +1,10 @@
+R version 4.6.0 (2026-04-24 ucrt) 
+                 quantity             page                R absdiff   ok
+          CV Baseline BMI  0.0874437505841  0.0874437505841       0 TRUE
+             CV HbA1c (%)  0.1932285644166  0.1932285644166       0 TRUE
+              CV Mean age  0.1366806164726  0.1366806164726       0 TRUE
+    stdDiff Mean age (yr) -0.0416666666667 -0.0416666666667       0 TRUE
+ stdDiff Mean BMI (kg/m2)  0.1000000000000  0.1000000000000       0 TRUE
+  stdDiff % with diabetes -0.5000000000000 -0.5000000000000       0 TRUE
+         stdDiff % female  2.2500000000000  2.2500000000000       0 TRUE
+AGREE 7/7 (tolerance 1e-12)
