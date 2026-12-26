@@ -525,13 +525,21 @@
       const fe = poolFE(parsed.studies);
       const egg = egger(parsed.studies);
       // Trim-and-fill (Duval-Tweedie L0, FE) — sensitivity analysis for funnel asymmetry.
-      const tf = (window.AlmTrimFill && parsed.studies.length >= 3)
-        ? window.AlmTrimFill.trimAndFill(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), { method: "FE" })
-        : null;
+      // A study with an SE so small or large that its inverse-variance weight is out of range makes the shared
+      // pool throw a RangeError; that used to abort render() after the data box was updated, leaving the PREVIOUS
+      // plot and statistics on screen with no message. The add-ons are skipped with a stated reason instead.
+      let tf = null, lfk = null;
+      try {
+        tf = (window.AlmTrimFill && parsed.studies.length >= 3)
+          ? window.AlmTrimFill.trimAndFill(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), { method: "FE" })
+          : null;
+      } catch (e) { tf = null; parsed.warnings.push("Trim-and-fill was not computed: " + e.message + "."); }
       // Doi plot / LFK index (Furuya-Kanamori) — verified vs metasens::lfkindex.
-      const lfk = (window.AlmDoiLFK && parsed.studies.length >= 3)
-        ? window.AlmDoiLFK.lfk(parsed.studies.map(s => s.est), parsed.studies.map(s => s.se))
-        : null;
+      try {
+        lfk = (window.AlmDoiLFK && parsed.studies.length >= 3)
+          ? window.AlmDoiLFK.lfk(parsed.studies.map(s => s.est), parsed.studies.map(s => s.se))
+          : null;
+      } catch (e) { lfk = null; parsed.warnings.push("The Doi plot / LFK index was not computed: " + e.message + "."); }
       _lastFE = fe; _lastEgg = egg; _lastStudies = parsed.studies; _lastTF = (tf && tf.sideUndetermined) ? null : tf; _lastLFK = lfk;
       renderWarnings(parsed.warnings);
       renderStats(parsed.studies, fe, egg, tf, lfk);
