@@ -1,0 +1,348 @@
+{
+ "N": 10000,
+ "K": 20,
+ "scenarios": [
+  {
+   "kind": "null",
+   "mean": 0,
+   "tau": 0,
+   "seed": 9101,
+   "rules": [
+    {
+     "rule": "REML, Wald",
+     "reviews": 10000,
+     "rate": 0.1906,
+     "studyAtAlert": 7.520461699895068
+    },
+    {
+     "rule": "REML, Hartung-Knapp",
+     "reviews": 10000,
+     "rate": 0.0769,
+     "studyAtAlert": 11.966189856957087
+    },
+    {
+     "rule": "Alpha-spending (first tenth of the reviews)",
+     "reviews": 1000,
+     "rate": 0.04,
+     "studyAtAlert": 15.15
+    },
+    {
+     "rule": "Anytime-valid, ceiling 0.5",
+     "reviews": 10000,
+     "rate": 0,
+     "studyAtAlert": null
+    },
+    {
+     "rule": "Symmetry (new)",
+     "reviews": 10000,
+     "rate": 0.0077,
+     "studyAtAlert": 15.61038961038961
+    }
+   ]
+  },
+  {
+   "kind": "null",
+   "mean": 0,
+   "tau": 0.25,
+   "seed": 9102,
+   "rules": [
+    {
+     "rule": "REML, Wald",
+     "reviews": 10000,
+     "rate": 0.4117,
+     "studyAtAlert": 5.791352926888511
+    },
+    {
+     "rule": "REML, Hartung-Knapp",
+     "reviews": 10000,
+     "rate": 0.1901,
+     "studyAtAlert": 9.415570752235665
+    },
+    {
+     "rule": "Alpha-spending (first tenth of the reviews)",
+     "reviews": 1000,
+     "rate": 0.123,
+     "studyAtAlert": 12.195121951219512
+    },
+    {
+     "rule": "Anytime-valid, ceiling 0.5",
+     "reviews": 10000,
+     "rate": 0.0001,
+     "studyAtAlert": 1
+    },
+    {
+     "rule": "Symmetry (new)",
+     "reviews": 10000,
+     "rate": 0.0139,
+     "studyAtAlert": 13.863309352517986
+    }
+   ]
+  },
+  {
+   "kind": "null",
+   "mean": 0,
+   "tau": 0.5,
+   "seed": 9103,
+   "rules": [
+    {
+     "rule": "REML, Wald",
+     "reviews": 10000,
+     "rate": 0.4658,
+     "studyAtAlert": 4.764491197939029
+    },
+    {
+     "rule": "REML, Hartung-Knapp",
+     "reviews": 10000,
+     "rate": 0.2111,
+     "studyAtAlert": 8.22832780672667
+    },
+    {
+     "rule": "Alpha-spending (first tenth of the reviews)",
+     "reviews": 1000,
+     "rate": 0.14,
+     "studyAtAlert": 9.885714285714286
+    },
+    {
+     "rule": "Anytime-valid, ceiling 0.5",
+     "reviews": 10000,
+     "rate": 0.0122,
+     "studyAtAlert": 8.311475409836065
+    },
+    {
+     "rule": "Symmetry (new)",
+     "reviews": 10000,
+     "rate": 0.0199,
+     "studyAtAlert": 11.733668341708542
+    }
+   ]
+  },
+  {
+   "kind": "null",
+   "mean": 0,
+   "tau": 0.75,
+   "seed": 9104,
+   "rules": [
+    {
+     "rule": "REML, Wald",
+     "reviews": 10000,
+     "rate": 0.495,
+     "studyAtAlert": 4.621010101010101
+    },
+    {
+     "rule": "REML, Hartung-Knapp",
+     "reviews": 10000,
+     "rate": 0.2243,
+     "studyAtAlert": 8.258136424431564
+    },
+    {
+     "rule": "Alpha-spending (first tenth of the reviews)",
+     "reviews": 1000,
+     "rate": 0.15,
+     "studyAtAlert": 9.253333333333334
+    },
+    {
+     "rule": "Anytime-valid, ceiling 0.5",
+     "reviews": 10000,
+     "rate": 0.1411,
+     "studyAtAlert": 7.818568391211906
+    },
+    {
+     "rule": "Symmetry (new)",
+     "reviews": 10000,
+     "rate": 0.0253,
+     "studyAtAlert": 11.16600790513834
+    }
+   ]
+  },
+  {
+   "kind": "null",
+   "mean": 0,
+   "tau": 1.5,
+   "seed": 9105,
+   "rules": [
+    {
+     "rule": "REML, Wald",
+     "reviews": 10000,
+     "rate": 0.4991,
+     "studyAtAlert": 4.39751552795031
+    },
+    {
+     "rule": "REML, Hartung-Knapp",
+     "reviews": 10000,
+     "rate": 0.2309,
+     "studyAtAlert": 7.927674317886531
+    },
+    {
+     "rule": "Alpha-spending (first tenth of the reviews)",
+     "reviews": 1000,
+     "rate": 0.199,
+     "studyAtAlert": 7.889447236180905
+    },
+    {
+     "rule": "Anytime-valid, ceiling 0.5",
+     "reviews": 10000,
+     "rate": 0.7275,
+     "studyAtAlert": 5.48233676975945
+    },
+    {
+     "rule": "Symmetry (new)",
+     "reviews": 10000,
+     "rate": 0.0277,
+     "studyAtAlert": 9.249097472924188
+    }
+   ]
+  },
+  {
+   "kind": "null, skewed effects",
+   "mean": 0,
+   "tau": 0.5,
+   "seed": 9106,
+   "rules": [
+    {
+     "rule": "REML, Wald",
+     "reviews": 10000,
+     "rate": 0.494,
+     "studyAtAlert": 5.037246963562753
+    },
+    {
+     "rule": "REML, Hartung-Knapp",
+     "reviews": 10000,
+     "rate": 0.258,
+     "studyAtAlert": 8.275581395348837
+    },
+    {
+     "rule": "Alpha-spending (first tenth of the reviews)",
+     "reviews": 1000,
+     "rate": 0.174,
+     "studyAtAlert": 10.53448275862069
+    },
+    {
+     "rule": "Anytime-valid, ceiling 0.5",
+     "reviews": 10000,
+     "rate": 0.0285,
+     "studyAtAlert": 5.807017543859649
+    },
+    {
+     "rule": "Symmetry (new)",
+     "reviews": 10000,
+     "rate": 0.0375,
+     "studyAtAlert": 12.333333333333334
+    }
+   ]
+  },
+  {
+   "kind": "power",
+   "mean": 0.3,
+   "tau": 0.25,
+   "seed": 9107,
+   "rules": [
+    {
+     "rule": "REML, Wald",
+     "reviews": 10000,
+     "rate": 0.9787,
+     "studyAtAlert": 5.6127516092776135
+    },
+    {
+     "rule": "REML, Hartung-Knapp",
+     "reviews": 10000,
+     "rate": 0.9571,
+     "studyAtAlert": 8.454288998014837
+    },
+    {
+     "rule": "Alpha-spending (first tenth of the reviews)",
+     "reviews": 1000,
+     "rate": 0.948,
+     "studyAtAlert": 10.304852320675106
+    },
+    {
+     "rule": "Anytime-valid, ceiling 0.5",
+     "reviews": 10000,
+     "rate": 0.1562,
+     "studyAtAlert": 15.362355953905249
+    },
+    {
+     "rule": "Symmetry (new)",
+     "reviews": 10000,
+     "rate": 0.6906,
+     "studyAtAlert": 13.13162467419635
+    }
+   ]
+  },
+  {
+   "kind": "power",
+   "mean": 0.6,
+   "tau": 0.25,
+   "seed": 9108,
+   "rules": [
+    {
+     "rule": "REML, Wald",
+     "reviews": 10000,
+     "rate": 1,
+     "studyAtAlert": 2.8009
+    },
+    {
+     "rule": "REML, Hartung-Knapp",
+     "reviews": 10000,
+     "rate": 1,
+     "studyAtAlert": 4.6421
+    },
+    {
+     "rule": "Alpha-spending (first tenth of the reviews)",
+     "reviews": 1000,
+     "rate": 1,
+     "studyAtAlert": 5.581
+    },
+    {
+     "rule": "Anytime-valid, ceiling 0.5",
+     "reviews": 10000,
+     "rate": 0.99,
+     "studyAtAlert": 9.325959595959596
+    },
+    {
+     "rule": "Symmetry (new)",
+     "reviews": 10000,
+     "rate": 0.9995,
+     "studyAtAlert": 8.728764382191095
+    }
+   ]
+  },
+  {
+   "kind": "power",
+   "mean": 0.6,
+   "tau": 0.5,
+   "seed": 9109,
+   "rules": [
+    {
+     "rule": "REML, Wald",
+     "reviews": 10000,
+     "rate": 0.9985,
+     "studyAtAlert": 4.09043565348022
+    },
+    {
+     "rule": "REML, Hartung-Knapp",
+     "reviews": 10000,
+     "rate": 0.9959,
+     "studyAtAlert": 6.57616226528768
+    },
+    {
+     "rule": "Alpha-spending (first tenth of the reviews)",
+     "reviews": 1000,
+     "rate": 0.996,
+     "studyAtAlert": 8.031124497991968
+    },
+    {
+     "rule": "Anytime-valid, ceiling 0.5",
+     "reviews": 10000,
+     "rate": 0.9545,
+     "studyAtAlert": 8.85625982189628
+    },
+    {
+     "rule": "Symmetry (new)",
+     "reviews": 10000,
+     "rate": 0.9034,
+     "studyAtAlert": 11.010073057338941
+    }
+   ]
+  }
+ ]
+}
