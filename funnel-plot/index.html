@@ -359,6 +359,8 @@
         if (s.est - Z975 * s.se < xLo) xLo = s.est - Z975 * s.se;
         if (s.est + Z975 * s.se > xHi) xHi = s.est + Z975 * s.se;
       }
+      // The studies imputed by trim-and-fill are plotted too; without this one could fall outside the drawing.
+      if (tf && tf.imputed) for (const im of tf.imputed) { if (im.yi < xLo) xLo = im.yi; if (im.yi > xHi) xHi = im.yi; }
       const funLo = centre - Z975 * maxSE, funHi = centre + Z975 * maxSE;
       if (funLo < xLo) xLo = funLo;
       if (funHi > xHi) xHi = funHi;
@@ -405,6 +407,8 @@
         p.push("</g>");
       }
 
+      // Lines stay inside the frame (the 99% funnel is wider than it; it used to run over the axis values).
+      p.push("<g clip-path=\"url(#funclip)\">");
       // Pseudo-CI funnel: lines from (centre, 0) to (centre ± Z975 *maxSE, maxSE)
       p.push("<line x1=\"" + x(centre) + "\" y1=\"" + y(0) + "\" x2=\"" + x(centre - Z975 * maxSE) + "\" y2=\"" + y(maxSE) + "\" stroke=\"#7a8294\" stroke-dasharray=\"4 3\" stroke-width=\"1\"/>");
       p.push("<line x1=\"" + x(centre) + "\" y1=\"" + y(0) + "\" x2=\"" + x(centre + Z975 * maxSE) + "\" y2=\"" + y(maxSE) + "\" stroke=\"#7a8294\" stroke-dasharray=\"4 3\" stroke-width=\"1\"/>");
@@ -421,6 +425,8 @@
         p.push("<line x1=\"" + x(nullV) + "\" y1=\"" + T + "\" x2=\"" + x(nullV) + "\" y2=\"" + (T + plotH) + "\" stroke=\"#b05a1c\" stroke-dasharray=\"5 3\" stroke-width=\"1\"/>");
       }
 
+      // With chosen limits, studies outside them are not drawn over the axes and texts.
+      if (_axX.concat(_axY).every(v => v == null)) p.push("</g><g>");
       // Points
       for (const s of studies) {
         p.push("<circle cx=\"" + x(s.est) + "\" cy=\"" + y(s.se) + "\" r=\"4\" fill=\"#2c5e8a\" stroke=\"#15181d\" stroke-width=\"0.8\"/>");
@@ -432,6 +438,7 @@
           p.push("<circle cx=\"" + x(im.yi) + "\" cy=\"" + y(se) + "\" r=\"4\" fill=\"none\" stroke=\"#b04444\" stroke-width=\"1.4\" stroke-dasharray=\"2,1.5\"/>");
         }
       }
+      p.push("</g>");
 
       // X-axis
       const axisY = T + plotH;
