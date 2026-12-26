@@ -473,6 +473,32 @@
       weibullStart: { value: ksAll.list[0], cls: ksAll.classes[0], unstable: ksAll.unstable }, weibullStartUncertain: uncertain, pathSensitive: pathSensitive, qbetaUncertain: qbetaUncertain };
   }
 
+  // Every family's quantile fit, not only the winner (Kumaranathunga, De Livera & Prendergast 2026, arXiv 2606.17424,
+  // section 4.1): the same starts, bounds and optimiser as qe(), one result per family: {sse, par, mean, sd, ok}.
+  // Used by the shape-sensitivity panel (shape-sensitivity.js); qe() itself is unchanged.
+  function shapeFits(s, only) {
+    var P = prepare(s), x = P.x.slice(), n = P.n, sc = P.sc;
+    var p = sc === "S1" ? [1 / n, 0.5, 1 - 1 / n] : sc === "S2" ? [0.25, 0.5, 0.75] : [1 / n, 0.25, 0.5, 0.75, 1 - 1 / n];
+    if (x.every(function (v) { return v === 0; })) x = x.map(function () { return 0.01; });
+    var mh = luoMean(x, n, sc), sh = wanSD(x, n, sc), ksAll = weibullShapeStarts(mh, sh);
+    var fams = Math.min.apply(null, x) < 0 ? ["normal"] : ["normal", "log-normal", "gamma", "weibull", "beta"];
+    var ct = qeControl(x, n, sc, ksAll.list[0]), out = {};
+    if (only) fams = fams.filter(function (f) { return f === only; });
+    fams.forEach(function (fam) {
+      var qf = QF[fam];
+      var obj = function (t) {
+        var d = new Array(p.length);
+        for (var j = 0; j < p.length; j++) { var e = qf(p[j], t[0], t[1]) - x[j]; d[j] = e * e; }
+        return CC().rsum(d);
+      };
+      try {
+        var o = CC().optimLBFGSB(obj, null, ct[fam].start, ct[fam].lower, ct[fam].upper), m = qeMoments(fam, o.par);
+        out[fam] = { ok: isFinite(m[0]) && isFinite(m[1]), sse: o.value, par: o.par, mean: m[0], sd: m[1] };
+      } catch (e) { out[fam] = { ok: false, error: e.message }; }
+    });
+    return { scenario: sc, n: n, fits: out, families: fams };
+  }
+
   // ---- Box-Cox helpers
   function bct(l, x) { return l === 0 ? Math.log(x) : (Math.pow(x, l) - 1) / l; }
   function roundLambda(l) { return Math.abs(l) < 1e-8 ? 0 : Math.max(0, l); }
@@ -598,7 +624,7 @@
     }
   }
 
-  var api = { qe: qe, bc: bc, mln: mln, estimate: estimate, optimize: optimize, nmmin: nmmin, qgammaStd: qgammaStd,
+  var api = { shapeFits: shapeFits, QF: QF, qe: qe, bc: bc, mln: mln, estimate: estimate, optimize: optimize, nmmin: nmmin, qgammaStd: qgammaStd,
     qbeta: qbeta, lgamma: lgamma, bcMoments: bcMoments, truncMoments: truncMoments, mlnLogLik: mlnLogLik, mlnRanks: mlnRanks,
     powRat: powRat, luoMean: luoMean, wanSD: wanSD, weibullShapeStart: weibullShapeStart, weibullShapeStarts: weibullShapeStarts, weibullRoot: weibullRoot, METHODS: Object.keys(METHODS) };
   if (typeof module === "object" && module.exports) module.exports = api;

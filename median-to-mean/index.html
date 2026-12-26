@@ -157,6 +157,25 @@
       <pre id="bc-output" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
     </div>
   </section>
+  <section id="ss-methods" aria-label="Optional shape sensitivity of the SD" style="margin:1rem clamp(1rem,3vw,3rem)">
+    <button type="button" id="ss-open" aria-expanded="false" aria-controls="ss-panel">Optional: how much does the SD depend on the assumed shape?</button>
+    <div id="ss-panel" class="panel" hidden>
+      <h2>Shape sensitivity of the converted SD</h2>
+      <p>Uses the current input fields above and leaves the estimates unchanged. Three quantiles cannot identify the shape of the data, so the SD they imply depends on the family assumed (Kumaranathunga, De Livera and Prendergast 2026, arXiv 2606.17424, section 4.1). Each family (normal, log-normal, gamma, Weibull; beta only when all values lie in 0 to 1) is fitted to the quantiles by least squares, as in the QE method; a seeded parametric bootstrap then gives each family a goodness-of-fit p-value and an interval for its SD (the interval is this page's addition, not the paper's). The families that are not ruled out give a range of SDs and a band that includes sampling noise. R's conv.fivenum and estmeansd return one number.</p>
+      <div class="grid-3">
+        <label><span class="lbl">Bootstrap draws per family</span><input id="ss-b" type="number" min="20" max="5000" step="10" value="200"></label>
+        <label><span class="lbl">Rule out below p =</span><input id="ss-alpha" type="number" min="0.001" max="0.5" step="0.01" value="0.05"></label>
+      </div>
+      <button type="button" id="ss-run" class="primary">Run shape sensitivity</button>
+      <button type="button" id="ss-download" disabled>Download shape-sensitivity JSON</button>
+      <p id="ss-status" role="status" aria-live="polite"></p>
+      <div class="table-scroll" role="region" aria-label="Shape sensitivity results" tabindex="0">
+      <table id="ss-table"><thead><tr><th>Family</th><th>Mean</th><th>SD</th><th>SD, 95% bootstrap interval</th><th>Sum of squared quantile errors</th><th>Bootstrap p</th><th>Verdict</th></tr></thead><tbody id="ss-body"></tbody></table>
+      </div>
+      <p id="ss-summary" role="status" aria-live="polite"></p>
+      <p class="note">The range covers shapes inside these five families only. A truth outside them (a mixture, a log-logistic) can fall outside the range; see benchmark/beyond-r/shape-sensitivity/README.md for how often.</p>
+    </div>
+  </section>
   <section id="fm-methods" aria-label="More methods (metafor conv.fivenum)" style="margin:1rem clamp(1rem,3vw,3rem)">
     <button type="button" id="fm-open" aria-expanded="false" aria-controls="fm-panel">More methods and many studies (metafor conv.fivenum)</button>
     <div id="fm-panel" class="panel" hidden>
@@ -572,6 +591,8 @@ Trial C,57,19,,46,,79</textarea>
 <script src="fivenum-weibull-start.js"></script>
 <script src="fivenum-estmeansd.js"></script>
 <script src="fivenum-engine.js"></script>
+<script src="shape-sensitivity.js"></script>
+<script src="shape-sensitivity-panel.js"></script>
 <script src="fivenum-batch.js"></script>
 <script src="parity-b1.js"></script>
 <script src="uncertainty.js"></script>
