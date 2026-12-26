@@ -1,0 +1,16 @@
+study,treatment,mean,sd,n
+"Lieberman 1998","Placebo",-1.22,3.7,54
+"Lieberman 1998","Ropinirole",-1.53,4.28,95
+"Lieberman 1997","Placebo",-0.7,3.7,172
+"Lieberman 1997","Pramipexole",-2.4,3.4,173
+"Guttman 1997","Placebo",-0.3,4.4,76
+"Guttman 1997","Pramipexole",-2.6,4.3,71
+"Guttman 1997","Bromocriptine",-1.2,4.3,81
+"Brunt 2002, Group A","Ropinirole",-0.24,3,128
+"Brunt 2002, Group A","Bromocriptine",-0.59,3,72
+"Brunt 2002, Group B","Ropinirole",-0.73,3,80
+"Brunt 2002, Group B","Bromocriptine",-0.18,3,46
+"Gershanik 1994b","Bromocriptine",-2.2,2.31,137
+"Gershanik 1994b","Cabergoline",-2.5,2.18,131
+"Gershanik 1994a","Bromocriptine",-1.8,2.48,154
+"Gershanik 1994a","Cabergoline",-2.1,2.99,143

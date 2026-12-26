@@ -2,7 +2,7 @@
   "use strict";
   var A = window.AlmAnalyse, EX = window.AlmAnalyseExamples, $ = function (id) { return document.getElementById(id); };
   var BUS_PAGES = { "forest-plot": 1, "funnel-plot": 1, "heterogeneity": 1, "influence": 1, "meta-regression": 1 };
-  var state = null, gen = 0;
+  var state = null, gen = 0, planning = false, shown = Object.create(null); // planning: show the plan and no estimate; shown: the data whose results have been on screen, under any effect measure
 
   Object.keys(EX).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = EX[k].title; $("example").appendChild(o); });
   var none = document.createElement("option"); none.value = ""; none.textContent = "Choose an example..."; $("example").insertBefore(none, $("example").firstChild); $("example").value = "";
@@ -63,7 +63,9 @@
     box.hidden = false;
   }
 
-  function run() {
+  function run() { planning = false; go(); }
+  function plan() { planning = true; go(); }
+  function go() {
     gen++; var out = $("out"); out.textContent = "";
     var text = $("data").value, table = A.parseTable(text);
     if (!table.rows.length) { var p0 = panel("Nothing to analyse"); p0.appendChild(msg("warn", (table.notes[0] || "No data.") + " Paste a header row and at least two data rows, or choose an example.")); out.appendChild(p0); return; }
@@ -82,6 +84,13 @@
     findings.forEach(function (f) { p2.appendChild(msg(f.severity === "error" ? "err" : f.severity === "warn" ? "warn" : "info", (f.severity === "error" ? "Problem: " : f.severity === "warn" ? "Check: " : "Note: ") + f.msg)); });
     out.appendChild(p2);
     if (!det.type) { state = null; return; }
+    var planned = window.AlmPlanUI && ["binary", "continuous", "effect-se", "effect-ci", "correlation", "proportion", "dta", "network", "dose-response"].indexOf(det.type) >= 0;
+    if (planning && planned) {
+      if (["dta", "network", "dose-response"].indexOf(det.type) < 0) addDataChecks(table, det, A.toEffects(table, det, { measure: measure }), findings, p2);
+      state = { type: det.type };
+      if (!window.AlmPlanUI.mount(out, { table: table, det: det, measure: measure, seen: !!shown[text.trim()], onRun: function () { shown[text.trim()] = true; } })) { var pn = panel("Your analysis plan"); pn.appendChild(msg("warn", "No study in these rows can be used, so there is nothing to plan. See the checks above.")); out.appendChild(pn); }
+      return;
+    }
     var fx = null, an = null;
     if (["dta", "network", "dose-response"].indexOf(det.type) < 0) {
       fx = A.toEffects(table, det, { measure: measure });
@@ -103,6 +112,7 @@
     p3.appendChild(el("p", "hint", "Pages marked with your data (forest plot, heterogeneity, funnel, influence, meta-regression) open with your studies already loaded; the others open empty and need the data entered there."));
     out.appendChild(p3);
     if (!an) { state = { type: det.type }; return; }
+    shown[text.trim()] = true;
     state = { type: det.type, measure: fx.measure, table: table, det: det, fx: fx, an: an };
     // 4 results
     var p4 = panel("Result", 4), S = an.shown;
@@ -156,7 +166,7 @@
       });
     });
   }
-  $("go").addEventListener("click", run);
+  $("go").addEventListener("click", run); $("go-plan").addEventListener("click", plan);
   if ($("bundle-file")) $("bundle-file").addEventListener("change", function () {
     var f = $("bundle-file").files[0]; if (!f || !window.AlmBundle) return;
     var out = $("out"), pn = panel("Bundle check: " + f.name); out.textContent = ""; out.appendChild(pn);
@@ -172,12 +182,12 @@
     };
     r.readAsArrayBuffer(f);
   });
-  $("mbin").addEventListener("change", run);
-  $("clear").addEventListener("click", function () { $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Analyse.")); $("out").appendChild(p); state = null; gen++; });
-  function readFile(f) { if (!f) return; if (f.size > 5e6) { $("out").textContent = ""; var pp = panel("File too large"); pp.appendChild(msg("err", "The file is larger than 5 MB; paste the study rows instead.")); $("out").appendChild(pp); return; } var r = new FileReader(); r.onload = function () { $("data").value = String(r.result); run(); }; r.readAsText(f); }
+  $("mbin").addEventListener("change", go);
+  $("clear").addEventListener("click", function () { $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Plan my analysis.")); $("out").appendChild(p); state = null; gen++; });
+  function readFile(f) { if (!f) return; if (f.size > 5e6) { $("out").textContent = ""; var pp = panel("File too large"); pp.appendChild(msg("err", "The file is larger than 5 MB; paste the study rows instead.")); $("out").appendChild(pp); return; } var r = new FileReader(); r.onload = function () { $("data").value = String(r.result); plan(); }; r.readAsText(f); }
   $("file").addEventListener("change", function () { readFile($("file").files[0]); });
   var d = $("drop"); ["dragenter", "dragover"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.add("over"); }); });
   ["dragleave", "drop"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.remove("over"); }); });
   d.addEventListener("drop", function (e) { readFile(e.dataTransfer && e.dataTransfer.files[0]); });
-  $("data").addEventListener("paste", function () { setTimeout(run, 50); });
+  $("data").addEventListener("paste", function () { setTimeout(plan, 50); });
 })();

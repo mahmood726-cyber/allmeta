@@ -11,13 +11,20 @@ A front door for people who do not know which of the ~150 pages to open. Paste o
 
 Files: `index.html`, `page.js` (page), `examples.js` (examples; only the BCG set is real, the rest are artificial), `../shared/analyse-my-data.js` (engine).
 
+## Plan my analysis
+Pasting data, dropping a file or pressing "Plan my analysis" shows a proposed plan and no result. Every analysis that fits the data is listed with a reason, ticked if suggested, marked "Not advised" if the data are thin, and listed separately if impossible. The reader ticks, changes options, chooses the main analysis and presses "Run the plan". Then come the main result, how many alternatives agree with it, one panel per analysis with its figure, the plan in words (with what was changed before and after results were seen), one R script, and a check of every number in R in the browser. Plans can be saved and used on updated data. It covers all nine recognised kinds of data, diagnostic, network and dose-response included.
+
+Files: `plan.js` (panel), `../shared/analysis-plan.js` (the plan), `../shared/analysis-plan-{pairwise,dta,network,dose}.js` (the analyses), `../shared/plan-figures.js` (figures). Comparison with R and limits: `../benchmark/beyond-r/analysis-plan/`. Tests: `hub/shared/tests/unit/analysis-plan-*.test.mjs`, `hub/shared/tests/analyse-plan.spec.mjs`.
+
+"Analyse" still gives the standard pooled result at once. The two can differ in the interval: the plan uses the Wald interval with two studies or when tau-squared is 0 (Cochrane's rule), the quick result always uses Hartung-Knapp.
+
 ## What was checked
 - Engine: `hub/shared/tests/unit/analyse-my-data.test.mjs` (17 tests): 9 data types detected, BCG trials reproduce the published metafor result (REML, RR: -0.7145, SE 0.1798, tau-squared 0.3132, I-squared 92.2), binary effects equal the fragility engine's escalc, the messy example is caught, routing rules, R script contents.
 - Browser: `hub/shared/tests/analyse-my-data.spec.mjs` (Chromium).
 - Real R: on the built-in examples the in-browser R check (WebR, metafor 4.8-0) returned MATCH 5/5 for binary (BCG), continuous, HR with CI, correlation and proportion. Tolerance 1e-5 (1e-3 for I-squared); R is run with `control = list(threshold = 1e-8)` because metafor's default REML stopping rule leaves differences of about 1e-6 on low-heterogeneity data.
 
 ## Limits (v1)
-- Diagnostic, network and dose-response data are recognised and checked only lightly, then routed; they are not pooled here, and the other pages do not yet receive the data automatically (only forest plot, heterogeneity, funnel, influence and meta-regression read the study bus).
+- Diagnostic, network and dose-response data are recognised and checked only lightly, then routed by "Analyse"; "Plan my analysis" pools them here. The other pages do not yet receive the data automatically (only forest plot, heterogeneity, funnel, influence and meta-regression read the study bus).
 - Column recognition is by header name; unusual names fall through to "not recognised" and the page says what it expected.
 - Only CSV/TSV/pasted text; no RevMan or Excel file import yet.
 - Interpretation text is rule-based wording, not a substitute for judgement; it never claims causation.

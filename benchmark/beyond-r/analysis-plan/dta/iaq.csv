@@ -1,0 +1,21 @@
+author,study_id,result_id,type,TP,FN,FP,TN,population
+"Fortman et al, 1984",5,1,IAQ,379,37,9,854,G
+"Fortman et al, 1984",5,2,IAQ,478,72,45,1078,G
+"Pierce et al, 1987",15,1,IAQ,312,24,45,594,G
+"Prignot, 1987",17,1,IAQ,28,3,2,164,G
+"Saloojee et al, 1982",18,1,IAQ,346,3,13,77,G
+"Saloojee et al, 1982",18,2,IAQ,336,3,25,75,G
+"Slattery et al, 1989",20,1,IAQ,149,8,15,370,G
+"Stookey et al, 1987",21,1,IAQ,213,47,2,76,G
+"Stookey et al, 1987",21,2,IAQ,206,28,9,95,G
+"Stookey et al, 1987",21,3,IAQ,214,0,2,20,G
+"Stookey et al, 1987",21,4,IAQ,187,6,29,14,G
+"Stookey et al, 1987",21,5,IAQ,207,0,9,20,G
+"Van Vunakis, 1989",22,1,IAQ,126,11,0,181,G
+"Van Vunakis, 1989",22,2,IAQ,115,7,2,179,G
+"Vogt et al, 1977",23,1,IAQ,77,2,1,43,G
+"Vogt et al, 1977",23,2,IAQ,83,2,11,43,G
+"Vogt et al, 1977",23,3,IAQ,71,3,7,42,G
+"Vogt et al, 1977",23,4,IAQ,76,3,18,42,G
+"Wagenknecht et al, 1990",24,1,IAQ,1357,185,68,3322,G
+"Wald et al, 1981",25,1,IAQ,1649,17,423,6632,G

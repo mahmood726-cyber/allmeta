@@ -1,0 +1,10 @@
+"study","mean_treatment","sd_treatment","n_treatment","mean_control","sd_control","n_control"
+Edinburgh,55,47,155,75,64,156
+Orpington-Mild,27,7,31,29,4,32
+Orpington-Moderate,64,17,75,119,29,71
+Orpington-Severe,66,20,18,137,48,18
+Montreal-Home,14,8,8,18,11,13
+Montreal-Transfer,19,7,57,18,4,52
+Newcastle,52,45,34,41,34,33
+Umea,21,16,110,31,27,183
+Uppsala,30,27,60,23,20,52

@@ -29,7 +29,8 @@ test('binary effects equal the shared fragility engine escalc (same convention)'
 test('continuous SMD uses Hedges g with the metafor variance',()=>{
   const t=A.parseTable('study,m1,sd1,n1,m2,sd2,n2\nA,10,2,20,8,2,20\nB,9,3,30,8.5,3,30'), d=A.detect(t), fx=A.toEffects(t,d,{});
   assert.equal(d.type,'continuous');
-  const J=1-3/(4*38-1), g=J*(2/2); assert.ok(Math.abs(fx.studies[0].yi-g)<1e-12);
+  const J=0.980110402130950 /* metafor cmicalc(38), exact gamma form */, g=J*(2/2); // exact metafor J for m = 38 (cmicalc)
+  assert.ok(Math.abs(fx.studies[0].yi-g)<1e-12);
   assert.ok(Math.abs(fx.studies[0].vi-(1/20+1/20+g*g/(2*40)))<1e-12);
 });
 test('confidence limits become standard errors on the log scale for ratios, linear otherwise',()=>{
