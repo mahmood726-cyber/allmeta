@@ -6492,9 +6492,11 @@ function displayPredictiveResults(results) {
 
  <div class="alert alert-info" style="margin-top: 1.5rem;">
 
- <strong>Clinical Application:</strong> Use these predictors to identify patients most likely
+ <strong>What this supports:</strong> ${Math.abs(results.bestCate.interaction / results.bestCate.interactionSE) > getConfZ()
 
- to benefit from treatment. Consider ${results.bestPredictor} as a key factor in treatment decisions.
+ ? 'The effect differs by ' + results.bestPredictor + ' in these data. It was picked as the strongest of ' + results.sortedCovs.length + ' covariates, so it needs confirming before it guides treatment.'
+
+ : 'No covariate clearly changes the treatment effect in these data, so none of them should guide who is treated.'}
 
  </div>
 
