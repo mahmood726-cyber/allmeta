@@ -5,11 +5,13 @@
  *   together  found in one sentence with the numbers it belongs with (events with their total; estimate with both limits)
  *   alone     found, but no sentence holds it together with those numbers: it may be a different quantity
  *   percent   the count is not written out, but a percentage in the text equals events / total to the decimals printed
- *   sign      only the size is there, without the minus sign ("a reduction of 0.42")
+ *   sign      only the size is there: typed with a minus sign the text does not print ("a reduction of 0.42"), or
+ *             typed without the one it does print
  *   rounded   the text gives it to fewer decimals than typed
  *   near      not there, but a number ONE typing slip away is (named, with its sentence)
  *   absent    not there in any of these forms
- * Read as numbers, not as characters: 0·78, .78, 12,345, 12 345, "twelve", a true minus sign. A number followed by %
+ * Read as numbers, not as characters: 0·78, .78, 12,345, 12 345, "twelve", a true minus sign. "12 150" may be one number
+ * or two cells of a table row, so it is read both ways. A number followed by %
  * never matches a count, and the 95 of "95% CI" never matches anything.
  *
  * It compares numbers with the text given. It cannot tell whether that sentence is about the right outcome or arm.
@@ -18,6 +20,7 @@
 (function (global) {
   "use strict";
   var GROUPS = [["ev1", "n1"], ["ev0", "n0"], ["m1", "sd1", "n1"], ["m0", "sd0", "n0"], ["est", "lo", "hi"], ["est", "se"], ["est", "vi"], ["events", "total"], ["r", "n"]];
+  var SIGNED = { m1: 1, m0: 1, est: 1, lo: 1, hi: 1, r: 1 };
   var COUNT = { ev1: 1, n1: 1, ev0: 1, n0: 1, events: 1, total: 1, n: 1 };
   var ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
   var TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
@@ -49,6 +52,16 @@
       // a minus, not the dash of a range (0.60-1.01) or a hyphen in a word
       var b2 = text[from - 2], neg = before === MINUS || before === "-" || before === "\u2013" ? !b2 || /[\s(\[,;:=<>]/.test(b2) && !/\d\s$/.test(text.slice(Math.max(0, from - 3), from - 1)) : false;
       out.push({ v: v, dec: dec, pct: pct, neg: neg, from: neg ? from - 1 : from, to: to, s: si });
+      // "12 150" with an ordinary space: a thousands separator, or two cells of a table copied as one line
+      if (m[2] && m[2].indexOf(" ") > 0) {
+        var parts = m[0].split(" "), pos = from;
+        parts.forEach(function (q, i) {
+          var last = i === parts.length - 1, point = last && m[4] ? q.length - m[4].length - 1 : q.length;
+          out.push({ v: Number(q.slice(0, point).replace(/\D/g, "") + (point < q.length ? "." + m[4] : "")), dec: last ? dec : 0, pct: last && pct, neg: neg && i === 0,
+            from: neg && i === 0 ? pos - 1 : pos, to: pos + q.length, s: si });
+          pos += q.length + 1;
+        });
+      }
     }
     return { list: out, sentences: sen };
   }
@@ -91,7 +104,7 @@
       list.forEach(function (t) {
         var used = [t], n = 0, near = 0;
         ps.forEach(function (r) {
-          var q = byRole[r].h.filter(function (u) { return u.s === t.s && used.indexOf(u) < 0; }).sort(function (a, b) { return Math.abs(a.from - t.from) - Math.abs(b.from - t.from); })[0];
+          var q = byRole[r].h.filter(function (u) { return u.s === t.s && !used.some(function (w) { return u.from < w.to && w.from < u.to; }); }).sort(function (a, b) { return Math.abs(a.from - t.from) - Math.abs(b.from - t.from); })[0];
           if (q) { used.push(q); n++; near += Math.abs(q.from - t.from); }
         });
         if (!top || n > top.n || (n === top.n && near < top.near)) top = { t: t, n: n, near: near, of: ps.length, used: used };
@@ -105,6 +118,7 @@
       var b = bestHit(c, c.h);
       if (b) {
         o.verdict = b.n === b.of ? "together" : "alone"; if (c.v < 0 && !b.t.neg && b.of === 0) o.verdict = "sign"; if (c.v < 0 && !c.h.some(function (t) { return t.neg; })) o.verdict = "sign";
+        if (c.v > 0 && SIGNED[c.role] && c.h.every(function (t) { return t.neg; })) o.verdict = "sign";
         rest(b.t, b.used.slice(1)); if (o.verdict !== "alone") return o;
       }
       var tot = { ev1: "n1", ev0: "n0", events: "total" }[c.role];
@@ -127,7 +141,7 @@
     // in its sentence or has its likely correct value there.
     out.forEach(function (o, i) {
       if (o.verdict !== "alone") return; var c = cells[i];
-      var good = c.h.filter(function (t) { return partners(c).every(function (r) { var j = cells.indexOf(byRole[r]), q = out[j]; return q.verdict === "near" ? q._s === t.s : byRole[r].h.some(function (u) { return u !== t && u.s === t.s; }); }); })[0];
+      var good = c.h.filter(function (t) { return partners(c).every(function (r) { var j = cells.indexOf(byRole[r]), q = out[j]; return q.verdict === "near" ? q._s === t.s : byRole[r].h.some(function (u) { return u.s === t.s && (u.to <= t.from || t.to <= u.from); }); }); })[0];
       if (good) { o.verdict = "together"; var s = T.sentences[good.s]; o.sentence = text.slice(s[0], s[1]).replace(/\s+$/, ""); o.marks = [[good.from - s[0], good.to - s[0]]]; }
     });
     out.forEach(function (o) { delete o._s; });
@@ -135,7 +149,7 @@
   }
   var TEXT = {
     together: "In the text, with the numbers it belongs with", alone: "In the text, but not in one sentence with the numbers it belongs with", percent: "Not written as a count; fits a percentage in the text",
-    sign: "In the text without a minus sign; check the direction", rounded: "In the text with fewer decimals", near: "Not in the text; a number one slip away is", absent: "Not in the text", unreadable: "Not a number"
+    sign: "In the text, but the minus sign differs; check the direction", rounded: "In the text with fewer decimals", near: "Not in the text; a number one slip away is", absent: "Not in the text", unreadable: "Not a number"
   };
   function ok(v) { return v === "together" || v === "percent"; }
   var api = { check: check, tokens: tokens, slip: slip, TEXT: TEXT, ok: ok };

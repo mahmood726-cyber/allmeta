@@ -1,25 +1,25 @@
 {
- "abstractsUsed": 335,
+ "abstractsUsed": 330,
  "dev": {
   "ratio": {
-   "abstracts": 120,
-   "numbers": 360,
-   "rightOk": 360,
-   "rightThere": 360,
-   "rightCtrlF": 354,
-   "wrong": 360,
-   "wrongFlagged": 347,
-   "wrongNotOk": 358,
-   "wrongCtrlFMissing": 281,
-   "wrongNamed": 298,
-   "wrongNamedElse": 17,
+   "abstracts": 115,
+   "numbers": 345,
+   "rightOk": 345,
+   "rightThere": 345,
+   "rightCtrlF": 339,
+   "wrong": 345,
+   "wrongFlagged": 333,
+   "wrongNotOk": 344,
+   "wrongCtrlFMissing": 268,
+   "wrongNamed": 286,
+   "wrongNamedElse": 15,
    "pct": {
     "rightOk": 100,
     "rightCtrlF": 98.3,
-    "wrongCaught": 99.4,
-    "wrongCaughtCtrlF": 78.1,
-    "wrongNamed": 82.8,
-    "wrongNamedElse": 4.7
+    "wrongCaught": 99.7,
+    "wrongCaughtCtrlF": 77.7,
+    "wrongNamed": 82.9,
+    "wrongNamedElse": 4.3
    }
   },
   "count": {

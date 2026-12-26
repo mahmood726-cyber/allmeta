@@ -46,3 +46,19 @@ test('rounded, unreadable and empty input',()=>{
   assert.equal(one({ev1:'x',n1:'40'},'Mean 12.1','ev1').verdict,'unreadable'); assert.equal(one({ev1:'3',n1:'40'},'','ev1').verdict,'absent');
   assert.equal(one({ev1:'',n1:'40'},'0 of 40','ev1').verdict,'unreadable');
 });
+test('a minus sign left out of the typed number is reported too',()=>{
+  const t='The mean difference was \u22120.42 (95% CI \u22120.70 to \u22120.10).';
+  assert.deepEqual(v({est:'0.42',lo:'-0.70',hi:'-0.10'},t),{est:'sign',lo:'together',hi:'together'}); assert.equal(C.ok('sign'),false);
+  assert.equal(one({est:'0.42',lo:'0.10',hi:'0.70'},t,'hi').verdict,'sign');
+  assert.equal(one({est:'0.42',se:'0.2'},'A change of 0.42 (SE 0.2); the other arm had \u22120.42.','est').verdict,'together');
+  assert.deepEqual(v({est:'0.78',lo:'0.60',hi:'1.01'},'HR 0.78 (95% CI 0.60-1.01)'),{est:'together',lo:'together',hi:'together'});
+});
+test('a table row copied with single spaces is read as cells, and a space as thousands separator still works',()=>{
+  const all={ev1:'together',n1:'together',ev0:'together',n0:'together'};
+  assert.deepEqual(v({ev1:'12',n1:'150',ev0:'25',n0:'148'},'Deaths 12 150 25 148'),all);
+  assert.deepEqual(v({ev1:'12',n1:'150',ev0:'125',n0:'148'},'Deaths 12 150 125 148'),all);
+  assert.deepEqual(v({ev1:'12',n1:'12345',ev0:'25',n0:'12300'},'12 of 12 345 patients versus 25 of 12 300 patients'),all);
+  assert.deepEqual(v({m1:'12',sd1:'150.5',n1:'40'},'Dose 12 150.5 40'),{m1:'together',sd1:'together',n1:'together'});
+  assert.equal(one({ev1:'21',n1:'150',ev0:'25',n0:'148'},'Deaths 12 150 25 148','ev1').verdict,'near');
+  assert.notEqual(one({ev1:'345',n1:'12345'},'Deaths among 12 345 patients.','ev1').verdict,'together'); // one printed number, read twice
+});

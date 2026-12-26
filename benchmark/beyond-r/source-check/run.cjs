@@ -6,7 +6,8 @@ const C = require('../../../shared/source-check.js');
 const abs = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), VERBOSE = process.argv[3];
 const N = String.raw`(\d*[.\u00b7]?\d+)`, SEP = String.raw`[^0-9.\u00b7]{1,12}`;
 // What a careful person would copy, found with patterns of their own (not with the tool's reader).
-const RATIO = new RegExp(String.raw`(?:HR|OR|RR|aHR|aOR|hazard ratio|odds ratio|risk ratio|relative risk)[^0-9.]{1,30}${N}[^0-9.]{1,12}95 ?% ?(?:CI|confidence interval)[^0-9.]{0,8}${N}${SEP}${N}(?![\d.%\u00b7])`, 'gi');
+const RATIO = new RegExp(String.raw`(?:HR|OR|RR|aHR|aOR|hazard ratio|odds ratio|risk ratio|relative risk)[^0-9.]{1,30}${N}[^0-9.]{1,12}95 ?% ?(?:CI|confidence interval)[^0-9.]{0,8}${N}${SEP}${N}(?![\d.%\u00b7])`, 'gid');
+// A printed minus sign means the match is a difference, not a ratio, and the pattern lost its sign: those are left out.
 const COUNT = /(?<![\d.,\u00b7/])(\d{1,3}(?:,\d{3})+|\d+) (?:of|out of) (?:the )?(\d{1,3}(?:,\d{3})+|\d+)(?![\d.,\u00b7]\d|\d| ?%)/g;
 const clean = s => { let t = s.replace(/\u00b7/g, '.').replace(/,/g, ''); if (t[0] === '.') t = '0' + t; return t; };
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -23,7 +24,7 @@ const ctrlF = (typed, text) => text.includes(typed);
 const res = {}, used = [];
 for (const doi of Object.keys(abs).sort()) {
   const text = abs[doi][1], h = crypto.createHash('sha256').update(doi).digest(), half = h[0] % 2 ? 'test' : 'dev', r = rng(h.readUInt32LE(1)), jobs = [];
-  let m; RATIO.lastIndex = 0; if ((m = RATIO.exec(text)) && Number(clean(m[2])) <= Number(clean(m[1])) && Number(clean(m[1])) <= Number(clean(m[3]))) jobs.push(['ratio', ['est', 'lo', 'hi'], m.slice(1, 4)]);
+  let m; RATIO.lastIndex = 0; if ((m = RATIO.exec(text)) && ![1, 2, 3].some(i => /(^|[\s(\[,;])[-\u2013\u2212]$/.test(text.slice(0, m.indices[i][0]))) && Number(clean(m[2])) <= Number(clean(m[1])) && Number(clean(m[1])) <= Number(clean(m[3]))) jobs.push(['ratio', ['est', 'lo', 'hi'], m.slice(1, 4)]);
   COUNT.lastIndex = 0; if ((m = COUNT.exec(text)) && Number(clean(m[1])) <= Number(clean(m[2]))) jobs.push(['count', ['ev1', 'n1'], m.slice(1, 3)]);
   if (jobs.length) used.push(doi);
   for (const [fam, roles, raw] of jobs) {
