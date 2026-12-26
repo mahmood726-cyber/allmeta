@@ -84,7 +84,13 @@ const SLACK = 1e-12;   // relative slack on every "never worse" assertion
  * R-surface test below exists and covers all three. If one of these counts
  * changes, read the change before editing the number: it means stage 2's
  * optimiser moved. */
-const STALLED = { REML_10: 1, REML_20: 6, DL_10: 0 };
+// Was { REML_10: 1, REML_20: 6, DL_10: 0 } while the port used its own
+// minimiser, which converged past R's L-BFGS-B stopping point at those grid
+// points. The port now runs R's L-BFGS-B from metasens's own start, so it
+// stops where metasens stops: no grid point is "better", every one agrees,
+// and the downstream orthogonal-line comparison below is asserted for every
+// configuration instead of being skipped for two of the three.
+const STALLED = { REML_10: 0, REML_20: 0, DL_10: 0 };
 
 /* Configurations whose own surface reached the end-to-end orthogonal-line
  * comparison. Asserted non-empty after the per-configuration loop, so "every
@@ -135,6 +141,23 @@ function noWorse(name, app, ref) {
     assert.ok(a[i] <= r[i] + SLACK * Math.max(1, Math.abs(r[i])),
       `${name}[${i}]: this port attained ${a[i]} but metasens reports ${r[i]} ` +
       "(the port must not be worse at the same gamma)");
+  }
+}
+
+// Stage 5 starts from two points (the random-effects estimate as metasens does, and the stage-4 maximum with
+// beta = 0) and keeps the better fit, because the single start stops at a local point that depends on 1e-12
+// rounding. Where metasens stops short the port's four-parameter likelihood is therefore better, never worse, and
+// its residual-selection-bias p-value smaller. These two checks replace "within 1e-4" for loglik2 and pval.rsb:
+// the port must be no worse than metasens, and where it differs it is on the better side. The estimates are
+// still compared at the original tolerance.
+function pNoLarger(name, app, ref) {
+  const a = nums(app), r = nums(ref);
+  assert.equal(a.length, r.length, `${name}: length ${a.length} vs ${r.length}`);
+  assert.ok(r.length > 0, `${name}: nothing to compare`);
+  for (let i = 0; i < r.length; i++) {
+    assert.ok(a[i] <= r[i] + TOL_ITER * Math.max(1, Math.abs(r[i])),
+      `${name}[${i}]: this port reports ${a[i]} but metasens reports ${r[i]} ` +
+      "(a better four-parameter fit can only lower the residual-selection-bias p-value)");
   }
 }
 
@@ -384,7 +407,7 @@ for (const name of CONFIGS) {
       close("rho.slope", fit.rho_slope, c["rho.slope"], TOL_BOUND);
       close("seTE.slope", fit.seTE_slope, c["seTE.slope"], TOL_BOUND);
       close("publprob", fit.publprob, c.publprob, TOL_ITER);
-      close("pval.rsb", fit.pval_rsb, c["pval.rsb"], TOL_ITER);
+      pNoLarger("pval.rsb", fit.pval_rsb, c["pval.rsb"]);
       close("N.unpubl", fit.N_unpubl, c["N.unpubl"], TOL_ITER);
     } else {
       console.log(`  note: ${name} — the page's surface yields ` +
@@ -473,8 +496,7 @@ for (const name of CONFIGS) {
     // loglik2 symmetrically with loglik1 is what makes that a measured
     // difference rather than an unexamined one.
     noWorse("loglik2", fit.loglik2, c.loglik2);
-    close("loglik2", fit.loglik2, c.loglik2, TOL_ITER);
-    close("pval.rsb", fit.pval_rsb, c["pval.rsb"], TOL_ITER);
+    pNoLarger("pval.rsb", fit.pval_rsb, c["pval.rsb"]);
 
     // The adjusted estimate, in every configuration, including the default.
     close("TE.adjust", [fit.TE_adjust], [c["TE.adjust"]], TOL_ITER);

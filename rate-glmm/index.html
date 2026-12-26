@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Meta-analysis of incidence rates and incidence rate ratios with the Poisson-normal generalised linear mixed model (events over person-time, no continuity correction). Matches metafor rma.glmm and meta metarate / metainc with method GLMM. Runs in the browser.">
+  <meta name="color-scheme" content="light dark">
+  <title>Incidence rates — Poisson-normal mixed model meta-analysis</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#4f5763; --accent:#2c5e8a; --accent-soft:#e8f0f7;
+      --warn:#8a4513; --warn-soft:#fbeedd; --border:#d9d5cc; --border-strong:#7a8294; --input-bg:#fbfaf6;
+      --ok:#0b6b22; --ok-soft:#dff3e0; --err:#912121; --err-soft:#fbd2d2; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#a6adba;
+      --accent:#7db4de; --accent-soft:#223044; --warn:#e8b07c; --warn-soft:#3a2d1c; --border:#2f343a; --border-strong:#5a6474;
+      --input-bg:#23272c; --ok:#6fd18c; --ok-soft:#1e3a27; --err:#f29090; --err-soft:#3a1e1e; } }
+    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+    *{box-sizing:border-box} html,body{margin:0;padding:0}
+    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5}
+    header{padding:1.5rem clamp(1rem,3vw,3rem) .75rem;border-bottom:1px solid var(--border);background:var(--panel)}
+    header h1{margin:0 0 .2rem;font-size:1.4rem;letter-spacing:-.01em}
+    header p{margin:0;color:var(--muted);font-size:.9rem;max-width:88ch}
+    .toolbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding:.6rem clamp(1rem,3vw,3rem);background:var(--panel);border-bottom:1px solid var(--border)}
+    .layout{display:grid;grid-template-columns:minmax(0,27rem) minmax(0,1fr);gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
+    .layout>*{min-width:0}
+    @media (max-width:1000px){.layout{grid-template-columns:1fr}}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
+    .panel h2{margin:0 0 .6rem;font-size:.82rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+    .panel h3{margin:.9rem 0 .4rem;font-size:.9rem}
+    .hint{color:var(--muted);font-size:.8rem}
+    textarea{width:100%;padding:.4rem .55rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;resize:vertical;min-height:11rem;white-space:pre;overflow:auto}
+    select,input[type=text]{font:inherit;font-size:.86rem;padding:.3rem .45rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);max-width:100%}
+    textarea:focus,select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px}
+    .field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.2rem .6rem;align-items:center;margin:.35rem 0;font-size:.86rem}
+    .field.check{grid-template-columns:auto 1fr;justify-content:start}
+    button{font:inherit;font-size:.86rem;padding:.42rem .8rem;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel);color:var(--ink);cursor:pointer}
+    button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+    @media (prefers-color-scheme:dark){button.primary{color:#0d1520}}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    button:focus-visible,a:focus-visible,.tablewrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .tablewrap{overflow-x:auto;margin:.3rem 0 .8rem}
+    table{border-collapse:collapse;font-size:.84rem;width:100%}
+    caption{text-align:left;font-weight:600;padding:.2rem 0 .35rem}
+    th,td{padding:.28rem .55rem;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    th[scope=row],thead th:first-child,td.l{text-align:left}
+    thead th{border-bottom:2px solid var(--border-strong);font-weight:600}
+    /* headings and row labels may wrap (numbers never do), so a table fits its panel at desktop width */
+    thead th,th[scope=row]{white-space:normal}
+    .msg{padding:.55rem .8rem;border-radius:6px;font-size:.86rem;margin:.4rem 0}
+    .msg.err{background:var(--err-soft);border-left:3px solid var(--err)}
+    .msg.warn{background:var(--warn-soft);border-left:3px solid var(--warn)}
+    .msg.ok{background:var(--ok-soft);border-left:3px solid var(--ok)}
+    .msg ul{margin:.2rem 0 0;padding-left:1.2rem}
+    svg{max-width:100%;height:auto}
+    /* on a narrow screen the chart keeps a readable size and scrolls sideways inside its own box */
+    #plot{overflow-x:auto}
+    #plot svg{min-width:32rem}
+    #plot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    svg text{fill:var(--ink);font-family:system-ui,sans-serif}
+    .footer-note{margin:0;color:var(--muted);font-size:.8rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:100ch}
+    code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+    [hidden]{display:none!important}
+  </style>
+  <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/rate-glmm.js"></script>
+  <script src="page-kit.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+
+  <header>
+    <h1>Incidence rates <span style="font-size:.8rem;color:var(--muted);font-weight:400">· Poisson-normal mixed model</span></h1>
+    <p>Pools events over person-time with the exact Poisson likelihood, so studies with few or no events need no continuity correction. One group per study gives a pooled rate; two groups per study give a pooled incidence rate ratio. The models are those of the R function rma.glmm in metafor (measures IRLN and IRR), which meta uses for metarate and metainc with method GLMM.</p>
+  </header>
+
+  <div class="toolbar">
+    <button type="button" id="btn-run" class="primary">Run analysis</button>
+    <label for="f-example" class="hint">Example</label>
+    <select id="f-example">
+      <option value="">Choose an example…</option>
+      <option value="hart">Rate ratio: warfarin and stroke, 6 trials (Hart 1999)</option>
+      <option value="niel">Rate ratio: catheter infections, 9 trials (Niel-Weise 2008)</option>
+      <option value="hart1">Single rate: warfarin arms, 6 trials (Hart 1999)</option>
+      <option value="sparse">Rate ratio: sparse test data with a double-zero study</option>
+    </select>
+    <button type="button" id="btn-csv" disabled>Download results (CSV)</button>
+    <button type="button" id="btn-r" disabled>Download R script</button>
+    <button type="button" id="btn-json" disabled>Download JSON</button>
+  </div>
+
+  <main class="layout">
+    <section aria-label="Inputs">
+      <div class="panel">
+        <h2>Studies</h2>
+        <div class="field"><label for="f-kind">Data</label>
+          <select id="f-kind"><option value="ratio" selected>Two groups per study (rate ratio)</option><option value="single">One group per study (rate)</option></select></div>
+        <label for="f-data" id="input-format" class="hint" style="display:block;margin:.4rem 0 .3rem"></label>
+        <textarea id="f-data" aria-describedby="input-format" spellcheck="false"></textarea>
+        <div id="input-issues" role="alert"></div>
+      </div>
+      <div class="panel">
+        <h2>Options</h2>
+        <div class="field" id="row-model"><label for="f-model">Model</label>
+          <select id="f-model" aria-describedby="model-help">
+            <option value="UM.FS" selected>Poisson, fixed study effects (UM.FS)</option>
+            <option value="UM.RS">Poisson, random study effects (UM.RS)</option>
+            <option value="CM.EL">Conditional on study totals (CM.EL)</option>
+          </select></div>
+        <p class="hint" id="model-help" style="margin:.1rem 0 .5rem">Names as in metafor. All three give a random-effects log rate ratio; they differ in how the baseline rate of each study is handled.</p>
+        <div class="field"><label for="f-nagq">Quadrature points</label>
+          <select id="f-nagq" aria-describedby="nagq-help"><option value="auto" selected>as metafor (7; 1 for UM.RS)</option><option value="1">1 (Laplace)</option><option value="7">7</option><option value="15">15</option><option value="25">25</option></select></div>
+        <p class="hint" id="nagq-help" style="margin:.1rem 0 .5rem">More points integrate the random effect more exactly. R cannot use more than 1 for UM.RS; this page can.</p>
+        <div class="field"><label for="f-unit">Show rates per</label>
+          <select id="f-unit"><option value="1">1 unit of person-time</option><option value="100">100</option><option value="1000" selected>1,000</option><option value="10000">10,000</option><option value="100000">100,000</option></select></div>
+        <div class="field"><label for="f-level">Confidence level</label>
+          <select id="f-level"><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></div>
+        <div class="field"><label for="f-test">Interval and test based on</label>
+          <select id="f-test"><option value="z" selected>normal distribution (z)</option><option value="t">t distribution, k − 1 df</option></select></div>
+      </div>
+    </section>
+
+    <section aria-label="Results">
+      <div class="panel">
+        <h2>Result</h2>
+        <p id="analysis-status" class="msg ok" role="status" hidden>Results are up to date with the inputs.</p>
+        <p id="analysis-stale" class="msg warn" role="status" hidden>The inputs changed after these results were made. Press <strong>Run analysis</strong>.</p>
+        <div id="result" aria-live="polite"><p class="hint">Enter studies and press <strong>Run analysis</strong>, or choose an example.</p></div>
+      </div>
+      <div class="panel">
+        <h2>Studies and pooled estimate</h2>
+        <div id="plot" tabindex="0" role="region" aria-label="Chart"></div>
+        <div id="studies"><p class="hint">Shown after the analysis runs.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <p class="footer-note"><strong>Method.</strong> One group: events<sub>i</sub> ~ Poisson(time<sub>i</sub> · exp(μ + u<sub>i</sub>)), u<sub>i</sub> ~ N(0, τ²). Two groups: the log rate ratio of study i is θ + u<sub>i</sub>; UM.FS gives each study its own fixed baseline rate, UM.RS a random one, and CM.EL conditions on the study's total events, which makes the events of group 1 binomial (exact). Maximum likelihood, with the random effect integrated by adaptive Gauss-Hermite quadrature (Stijnen, Hamza and Ozdemir, Stat Med 2010;29:3046-3067; Bagos and Nikolopoulos, Int J Biostat 2009;5:21). Study rows in the plot and table are the observed rates (0.5 added to a zero count, for display and for I² only; the model itself uses the raw counts). A study with no event in either group says nothing about the ratio and is left out, as in metafor. I² and H² use the typical sampling variance of the observed effects, as metafor. <strong>Checked against R:</strong> 66 saved fits of metafor 4.8-0 (lme4 2.0-1) on 6 data sets, and the same models written out independently in R. The page finds the optimum to a gradient below 1e-9; it agrees with the independent R code to 1e-8 on the estimate (3e-7 on the standard error) and with metafor's printed values to about 1e-5 (quadrature) or 1e-3 (Laplace), which is where lme4 stops. <strong>Three differences from metafor, by design:</strong> the log-likelihood shown is the marginal one with all constants (metafor reports the saturated log-likelihood minus half of lme4's conditional deviance); the Wald heterogeneity test is not given when a count is zero (R's value then depends on where glm stopped); and for UM.RS the standard error and the Wald test come from the Hessian of the marginal likelihood, where lme4's covariance is up to 2% off (the independent R code confirms the page). <strong>Not covered:</strong> moderators, and a correlation between the two random effects of UM.RS. Everything runs on your device.</p>
+
+  <script src="../hub/shared/analysis-lifecycle.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var K = window.AlmPageKit, G = window.AlmRateGlmm;
+    var $ = function (id) { return document.getElementById(id); };
+    var EX = {
+      hart: { kind: "ratio", text: "study,events_1,time_1,events_2,time_2\nAFASAK,9,413,19,398\nSPAF,8,263,19,245\nBAATAF,3,487,13,435\nCAFA,6,237,9,241\nSPINAF,7,489,23,483\nEAFT,20,507,50,405" },
+      niel: { kind: "ratio", text: "study,events_1,time_1,events_2,time_2\nBong et al.,7,1344,11,1988\nCiresi et al.,8,1600,8,1461\nHanna et al.,3,12012,14,10962\nHarter et al.,6,1536,10,1503\nJaeger et al. (1),1,370,1,483\nJaeger et al. (2),1,729,8,913\nLogghe et al.,17,6760,15,6840\nOstendorf et al.,3,1107,7,1015\nPemberton et al.,2,320,3,440" },
+      hart1: { kind: "single", text: "study,events,person_time\nAFASAK,9,413\nSPAF,8,263\nBAATAF,3,487\nCAFA,6,237\nSPINAF,7,489\nEAFT,20,507" },
+      sparse: { kind: "ratio", text: "study,events_1,time_1,events_2,time_2\nS1,1,210.5,4,205\nS2,0,150,2,160.4\nS3,3,480.2,5,470\nS4,0,95,0,99.5\nS5,2,330,1,310\nS6,6,1020.7,14,990\nS7,1,60,0,75.3" }
+    };
+    var SPEC = {
+      single: { columns: [{ key: "study", names: ["label", "trial", "author", "studlab"], type: "label" },
+        { key: "events", names: ["x", "xi", "event", "cases"], type: "number" }, { key: "person_time", names: ["time", "t", "ti", "persontime", "person_years", "pyrs"], type: "number" }] },
+      ratio: { columns: [{ key: "study", names: ["label", "trial", "author", "studlab"], type: "label" },
+        { key: "events_1", names: ["x1", "x1i", "event.e", "events_e"], type: "number" }, { key: "time_1", names: ["t1", "t1i", "time.e", "time_e", "person_time_1"], type: "number" },
+        { key: "events_2", names: ["x2", "x2i", "event.c", "events_c"], type: "number" }, { key: "time_2", names: ["t2", "t2i", "time.c", "time_c", "person_time_2"], type: "number" }] }
+    };
+    var FORMAT = {
+      single: "One study per line: <code>study, events, person_time</code>. A header row is optional. Columns may be separated by commas, semicolons or tabs; put a label that contains a comma in double quotes.",
+      ratio: "One study per line: <code>study, events_1, time_1, events_2, time_2</code> (group 1 is compared with group 2; time is person-time). A header row is optional. Columns may be separated by commas, semicolons or tabs; put a label that contains a comma in double quotes."
+    };
+    var last = null;
+    function kind() { return $("f-kind").value; }
+    function syncKind() { $("input-format").innerHTML = FORMAT[kind()]; $("row-model").hidden = kind() !== "ratio"; $("model-help").hidden = kind() !== "ratio"; }
+
+    function readInputs() {
+      var kd = kind(), t = K.parseTable($("f-data").value, SPEC[kd]), issues = t.issues.slice(), studies = [], seen = {};
+      t.rows.forEach(function (r) {
+        var v = r.values, lab = v.study === "" ? "line " + r.line : v.study, cnt = kd === "single" ? [["events", v.events]] : [["events_1", v.events_1], ["events_2", v.events_2]];
+        var tm = kd === "single" ? [["person_time", v.person_time]] : [["time_1", v.time_1], ["time_2", v.time_2]];
+        cnt.forEach(function (c) { if (!(c[1] >= 0) || Math.floor(c[1]) !== c[1]) issues.push("line " + r.line + ": " + c[0] + " must be a whole number of 0 or more"); });
+        tm.forEach(function (c) { if (!(c[1] > 0)) issues.push("line " + r.line + ": " + c[0] + " must be greater than 0"); });
+        if (seen[lab]) issues.push("line " + r.line + ': the label "' + lab + '" is used twice (line ' + seen[lab] + ")"); else seen[lab] = r.line;
+        studies.push(kd === "single" ? { label: lab, x: v.events, t: v.person_time } : { label: lab, x1: v.events_1, t1: v.time_1, x2: v.events_2, t2: v.time_2 });
+      });
+      var nq = $("f-nagq").value;
+      return { kind: kd, studies: studies, issues: issues, notes: t.notes,
+        opts: { model: $("f-model").value, nAGQ: nq === "auto" ? null : +nq, level: +$("f-level").value, test: $("f-test").value }, unit: +$("f-unit").value };
+    }
+
+    function clearOutputs(msg) {
+      $("studies").innerHTML = '<p class="hint">' + (msg || "Shown after the analysis runs.") + "</p>"; $("plot").innerHTML = "";
+      ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; });
+      last = null; window.__almRateGlmm = null;
+    }
+    function unitText(u) { return u === 1 ? "per unit of person-time" : "per " + u.toLocaleString("en-US") + " units of person-time"; }
+
+    function forest(rows, pooled, isRatio, unit, level) {
+      var W = 720, rowH = 24, top = 30, left = 230, right = 30, H = top + (rows.length + 1) * rowH + 46, sc = isRatio ? 0 : Math.log(unit);
+      var lo = pooled.lower, hi = pooled.upper;
+      rows.forEach(function (r) { lo = Math.min(lo, r.lower); hi = Math.max(hi, r.upper); });
+      if (isRatio) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+      var pad = (hi - lo) * 0.05 || 0.1; lo -= pad; hi += pad;
+      var X = function (v) { return left + (v - lo) / (hi - lo) * (W - left - right); };
+      var what = isRatio ? "Incidence rate ratio" : "Rate " + unitText(unit);
+      var s = '<svg viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-labelledby="plot-title plot-desc">';
+      s += '<title id="plot-title">Forest plot: ' + K.esc(what.toLowerCase()) + " in each study and pooled</title>";
+      s += '<desc id="plot-desc">' + rows.length + " studies. Pooled " + K.esc(what.toLowerCase()) + " " + K.fmt(Math.exp(pooled.estimate + sc), 4) + ", " + Math.round(level * 100) + "% interval " + K.fmt(Math.exp(pooled.lower + sc), 4) + " to " + K.fmt(Math.exp(pooled.upper + sc), 4) + ". The values of each study are in the table below.</desc>";
+      s += '<text x="8" y="16" font-size="12" font-weight="600">Study</text><text x="' + left + '" y="16" font-size="12" font-weight="600">' + K.esc(what) + " (log scale)</text>";
+      if (isRatio) s += '<line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + (top - 6) + '" y2="' + (H - 38) + '" stroke="currentColor" stroke-dasharray="4 3" opacity=".6"/>';
+      rows.forEach(function (r, i) {
+        var y = top + i * rowH + 10;
+        s += '<text x="8" y="' + (y + 4) + '" font-size="12">' + K.esc(r.label.length > 30 ? r.label.slice(0, 29) + "…" : r.label) + "</text>";
+        s += '<line x1="' + X(r.lower) + '" x2="' + X(r.upper) + '" y1="' + y + '" y2="' + y + '" stroke="currentColor" stroke-width="1.4"/><rect x="' + (X(r.y) - 4) + '" y="' + (y - 4) + '" width="8" height="8" fill="currentColor"/>';
+      });
+      var yp = top + rows.length * rowH + 12;
+      s += '<text x="8" y="' + (yp + 4) + '" font-size="12" font-weight="600">Pooled (random effects)</text>';
+      s += '<polygon points="' + X(pooled.lower) + "," + yp + " " + X(pooled.estimate) + "," + (yp - 7) + " " + X(pooled.upper) + "," + yp + " " + X(pooled.estimate) + "," + (yp + 7) + '" fill="currentColor"/>';
+      var ya = H - 30;
+      s += '<line x1="' + left + '" x2="' + (W - right) + '" y1="' + ya + '" y2="' + ya + '" stroke="currentColor"/>';
+      for (var i = 0; i <= 5; i++) { var v = lo + (hi - lo) * i / 5; s += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + ya + '" y2="' + (ya + 5) + '" stroke="currentColor"/><text x="' + X(v) + '" y="' + (ya + 18) + '" font-size="11" text-anchor="middle">' + K.fmt(Math.exp(v + sc), 3) + "</text>"; }
+      return s + "</svg>";
+    }
+
+    function runOnce() {
+      var inp = readInputs();
+      $("input-issues").innerHTML = "";
+      if (inp.issues.length) {
+        $("input-issues").innerHTML = '<div class="msg err"><strong>Not analysed.</strong> Nothing is left out silently, so fix these first:<ul>' + inp.issues.slice(0, 12).map(function (m) { return "<li>" + K.esc(m) + "</li>"; }).join("") + (inp.issues.length > 12 ? "<li>… and " + (inp.issues.length - 12) + " more</li>" : "") + "</ul></div>";
+        $("result").innerHTML = '<p class="msg err">No result: the input has problems (listed under the data box).</p>'; clearOutputs("No result."); return false;
+      }
+      var S = inp.studies, isRatio = inp.kind === "ratio", fit, o = {}; for (var key in inp.opts) if (inp.opts[key] != null) o[key] = inp.opts[key];
+      try {
+        fit = isRatio ? G.ratio(S.map(function (s) { return s.x1; }), S.map(function (s) { return s.t1; }), S.map(function (s) { return s.x2; }), S.map(function (s) { return s.t2; }), o)
+          : G.single(S.map(function (s) { return s.x; }), S.map(function (s) { return s.t; }), o);
+      } catch (e) { $("result").innerHTML = '<p class="msg err">No result: ' + K.esc(e.message) + "</p>"; clearOutputs("No result."); return false; }
+      var pct = Math.round(fit.level * 100) + "%", sc = isRatio ? 0 : Math.log(inp.unit), ex = function (v) { return K.fmt(Math.exp(v + sc), 4); };
+      var name = isRatio ? "Incidence rate ratio" : "Rate " + unitText(inp.unit), h = "";
+      if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
+      var kept = isRatio ? fit.kept.map(function (i) { return S[i]; }) : S;
+      if (isRatio && fit.dropped.length) h += '<p class="msg warn"><strong>Left out:</strong> ' + K.esc(fit.dropped.map(function (i) { return S[i].label; }).join(", ")) + " — no event in either group, so no information on the ratio (metafor does the same).</p>";
+      if (!fit.converged) h += '<p class="msg err">The optimiser did not reach a gradient below 1e-9. Treat the numbers with caution.</p>';
+      h += "<p><strong>" + (isRatio ? "Rate ratio, model " + K.esc(fit.model) : "Single rate") + "</strong>: " + fit.k + " stud" + (fit.k === 1 ? "y" : "ies") + ", " + fit.nAGQ + " quadrature point" + (fit.nAGQ === 1 ? " (Laplace approximation)" : "s") + ".</p>";
+      var body = [["Random effects (mixed model)", ex(fit.estimate) + " (" + ex(fit.lower) + " to " + ex(fit.upper) + ")", K.fmt(fit.estimate, 5), K.fmt(fit.se, 4), isRatio ? K.fmtP(fit.p) : ""],
+        ["Common effect (τ² = 0)", ex(fit.common.estimate) + " (" + ex(fit.common.lower) + " to " + ex(fit.common.upper) + ")", K.fmt(fit.common.estimate, 5), K.fmt(fit.common.se, 4), isRatio ? K.fmtP(fit.common.p) : ""]];
+      if (fit.k >= 2) body.splice(1, 0, ["Prediction interval", ex(fit.prediction.lower) + " to " + ex(fit.prediction.upper), "", "", ""]);
+      h += K.table(name + ", " + pct + " confidence interval", ["Model", name + " (" + pct + " CI)", "Log scale", "SE", isRatio ? "p-value" : ""], body, { id: "tbl-main" });
+      if (fit.k >= 2) {
+        var v0 = function (v) { return v < 1e-12 ? "0" : K.fmt(v, 4); };
+        h += '<p id="het">Between-study variance τ² = ' + v0(fit.tau2) + " (τ = " + v0(fit.tau) + ")" + (fit.sigma2 != null ? "; variance of the study baseline rates σ² = " + v0(fit.sigma2) : "") + "; I² = " + fit.I2.toFixed(1) + "%; H² = " + K.fmt(fit.H2, 4) + ".</p>";
+        if (fit.tau2 < 1e-12) h += '<p class="hint">The estimate of τ² is zero (on the boundary): the mixed model reduces to the common-effect model.</p>';
+        h += K.table("Tests of heterogeneity (" + fit.QE.df + " degrees of freedom)", ["Test", "Statistic", "p-value"], [
+          ["Likelihood ratio", K.fmt(fit.QE.LRT, 4), K.fmtP(fit.QE.pLRT)],
+          ["Wald", fit.QE.Wald == null ? "not available (a zero count)" : K.fmt(fit.QE.Wald, 4), fit.QE.Wald == null ? "" : K.fmtP(fit.QE.pWald)]], { id: "tbl-het" });
+        h += '<p class="hint">Log-likelihood ' + K.fmt(fit.logLik, 7) + " (marginal, with constants).</p>";
+      } else h += '<p class="hint">One study: no between-study variance and no heterogeneity test.</p>';
+      $("result").innerHTML = h;
+
+      var z = fit.common.upper === fit.common.lower ? 1.96 : (fit.common.upper - fit.common.lower) / (2 * fit.common.se);
+      var rows = kept.map(function (s, i) { return { label: s.label, y: fit.yi[i], lower: fit.yi[i] - z * Math.sqrt(fit.vi[i]), upper: fit.yi[i] + z * Math.sqrt(fit.vi[i]), s: s }; });
+      $("plot").innerHTML = forest(rows, fit, isRatio, inp.unit, fit.level);
+      var head = isRatio ? ["Study", "Events 1", "Time 1", "Events 2", "Time 2", "Observed rate ratio (" + pct + " CI)"] : ["Study", "Events", "Person-time", "Observed rate " + unitText(inp.unit) + " (" + pct + " CI)"];
+      var tb = rows.map(function (r) { var e = ex(r.y) + " (" + ex(r.lower) + " to " + ex(r.upper) + ")"; return isRatio ? [r.label, r.s.x1, r.s.t1, r.s.x2, r.s.t2, e] : [r.label, r.s.x, r.s.t, e]; });
+      $("studies").innerHTML = K.table("Observed study results", head, tb, { id: "tbl-studies" });
+
+      last = { kind: inp.kind, studies: S, kept: kept, opts: o, unit: inp.unit, fit: fit, rows: rows };
+      window.__almRateGlmm = last;
+      ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
+      return true;
+    }
+
+    function csv() {
+      var f = last.fit, isRatio = last.kind === "ratio", scale = isRatio ? "log rate ratio" : "log rate (per unit of person-time)";
+      var rows = [["section", "name", "estimate", "se", "lower", "upper", "p_value", "scale"],
+        // A single rate has no null value: z = log(rate) / SE tests "rate = 1 per unit of person-time" and changes with
+        // the unit of person-time, so no p-value is written (the table leaves that cell empty too).
+        ["pooled", "random effects", f.estimate, f.se, f.lower, f.upper, isRatio ? f.p : "", scale], ["pooled", "common effect", f.common.estimate, f.common.se, f.common.lower, f.common.upper, isRatio ? f.common.p : "", scale]];
+      if (f.k >= 2) rows.push(["pooled", "prediction interval", "", "", f.prediction.lower, f.prediction.upper, "", scale],
+        ["heterogeneity", "tau2", f.tau2, "", "", "", "", ""], ["heterogeneity", "I2 (%)", f.I2, "", "", "", "", ""], ["heterogeneity", "H2", f.H2, "", "", "", "", ""],
+        ["heterogeneity", "likelihood ratio test", f.QE.LRT, "", "", "", f.QE.pLRT, "chi-square, " + f.QE.df + " df"],
+        ["heterogeneity", "Wald test", f.QE.Wald == null ? "" : f.QE.Wald, "", "", "", f.QE.pWald == null ? "" : f.QE.pWald, "chi-square, " + f.QE.df + " df"],
+        ["fit", "log-likelihood", f.logLik, "", "", "", "", ""]);
+      if (f.sigma2 != null) rows.push(["heterogeneity", "sigma2 (study baseline rates)", f.sigma2, "", "", "", "", ""]);
+      rows.push(["fit", "model", isRatio ? f.model : "IRLN", "", "", "", "", ""], ["fit", "quadrature points", f.nAGQ, "", "", "", "", ""]);
+      last.rows.forEach(function (r) { rows.push(["study", r.label, r.y, Math.sqrt(f.vi[last.rows.indexOf(r)]), r.lower, r.upper, "", scale + " (observed)"]); });
+      return K.toCSV(rows.map(function (r) { return r.map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }); }));
+    }
+
+    function rScript() {
+      var f = last.fit, S = last.studies, isRatio = last.kind === "ratio", lv = f.level * 100, col = function (k) { return K.rVec(S.map(function (s) { return s[k]; })); };
+      var L = ["# Poisson-normal mixed model for incidence rates, as run on the allmeta page 'Incidence rates' (rate-glmm).", "# Needs R packages metafor and lme4 (and meta for the last lines).", "library(metafor)", "",
+        "dat <- data.frame(", "  study = " + K.rStrVec(S.map(function (s) { return s.label; })) + ","];
+      if (isRatio) L.push("  x1 = " + col("x1") + ",", "  t1 = " + col("t1") + ",", "  x2 = " + col("x2") + ",", "  t2 = " + col("t2") + ",", "  stringsAsFactors = FALSE)", "",
+        'res <- rma.glmm(measure = "IRR", x1i = x1, t1i = t1, x2i = x2, t2i = t2, data = dat, slab = study,', '  model = "' + f.model + '", nAGQ = ' + f.nAGQ + ", level = " + lv + ', test = "' + f.test + '")');
+      else L.push("  events = " + col("x") + ",", "  time = " + col("t") + ",", "  stringsAsFactors = FALSE)", "",
+        'res <- rma.glmm(measure = "IRLN", xi = events, ti = time, data = dat, slab = study, nAGQ = ' + f.nAGQ + ", level = " + lv + ', test = "' + f.test + '")');
+      L.push("print(res)", "predict(res, transf = exp)", "",
+        "# Page result (log scale): estimate " + f.estimate + ", SE " + f.se + ", tau2 " + f.tau2,
+        "# The page iterates to a gradient below 1e-9; lme4 stops earlier, so expect agreement to about",
+        "# 1e-5 with quadrature and 1e-3 with nAGQ = 1. The page's log-likelihood (" + f.logLik + ") is the",
+        "# marginal one with constants; metafor's fit statistics use lme4's conditional deviance.", "");
+      if (isRatio && f.nAGQ > 1 && f.model === "UM.RS") L.push("# Note: metafor resets nAGQ to 1 for UM.RS (lme4 cannot do more); the page used " + f.nAGQ + ".", "");
+      L.push("# The same model through meta:", "library(meta)");
+      if (isRatio) L.push('m <- metainc(x1, t1, x2, t2, data = dat, studlab = study, method = "GLMM", model.glmm = "' + f.model + '", level.ma = ' + f.level + ")");
+      else L.push('m <- metarate(events, time, data = dat, studlab = study, method = "GLMM", level.ma = ' + f.level + ")");
+      L.push("print(m)");
+      return L.join("\n") + "\n";
+    }
+
+    var run = window.alm.analysisLifecycle(runOnce, function (ok) { return ok === true; }, "#f-data, #f-kind, #f-model, #f-nagq, #f-unit, #f-level, #f-test");
+    $("btn-run").addEventListener("click", run);
+    $("f-kind").addEventListener("change", syncKind);
+    $("f-example").addEventListener("change", function () { var v = this.value; if (!v) return; $("f-kind").value = EX[v].kind; syncKind(); $("f-data").value = EX[v].text; this.value = ""; run(); });
+    $("btn-csv").addEventListener("click", function () { if (last) K.download("rate-glmm-results.csv", csv(), "text/csv;charset=utf-8"); });
+    $("btn-r").addEventListener("click", function () { if (last) K.download("rate-glmm-metafor.R", rScript(), "text/plain;charset=utf-8"); });
+    function jsonText() {
+      var out = { page: "rate-glmm", kind: last.kind, options: last.opts, studies: last.studies, result: last.fit };
+      if (last.kind !== "ratio") {
+        // as in the table and the CSV: no test of "log rate = 0" for a single rate
+        var noTest = function (o) { var c = {}; for (var key in o) c[key] = key === "p" || key === "statistic" ? null : o[key]; return c; };
+        out.result = noTest(last.fit); if (last.fit.common) out.result.common = noTest(last.fit.common);
+        out.note = "Single rates: no p-value or test statistic is given. A test of log rate = 0 would test a rate of 1 per unit of person-time, which depends on the unit.";
+      }
+      return JSON.stringify(out, null, 2);
+    }
+    $("btn-json").addEventListener("click", function () { if (last) K.download("rate-glmm-results.json", jsonText(), "application/json"); });
+    ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest("[aria-label=Inputs]") && last) ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); }, true); });
+    window.__almRateGlmmExports = { csv: csv, rScript: rScript, json: jsonText };
+    syncKind();
+    if (!$("f-data").value.trim()) { $("f-data").value = EX.hart.text; run(); }
+  })();
+  </script>
+<script src="../hub/shared/a11y-landmarks.js"></script>
+</body>
+</html>

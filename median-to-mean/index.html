@@ -27,7 +27,7 @@
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 28rem) 1fr; align-items: start; }
     @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
-    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
+    .panel { min-width:0; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem 0.5rem; margin: 0 0 1rem; }
@@ -35,12 +35,20 @@
     label { display: block; font-size: 0.85rem; margin-bottom: 0.6rem; }
     label .lbl { display: block; margin-bottom: 0.15rem; }
     label .hint { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
+    textarea { width:100%; min-height:7rem; font:inherit; color:var(--ink); background:var(--input-bg); }
+    :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+    [aria-invalid="true"] { border:2px solid var(--warn); }
+    #input-check:empty { display:none; }
     input, select { width: 100%; padding: 0.38rem 0.55rem; border: 1px solid var(--border);
                     background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem 0.75rem; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.75rem; }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
                      border-radius: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+    @media (prefers-color-scheme:dark) { button.primary { color:#141618; } }
+    @media (forced-colors:active) { button.primary { background:ButtonFace; color:ButtonText; border:1px solid ButtonText; } }
+    .table-scroll { overflow-x:auto; }
+    @media (max-width:480px) { .grid-3 { grid-template-columns:minmax(0, 1fr); } }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     th, td { padding: 0.4rem 0.55rem; border-bottom: 1px solid var(--border); text-align: left; }
     th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -49,7 +57,15 @@
             border-radius: 4px; font-size: 0.82rem; margin: 0.75rem 0; }
     .note strong { color: var(--warn); }
     svg { width: 100%; height: auto; display: block; }
+    .rcheck-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .rcheck-hint { color: var(--muted); font-size: 0.8rem; margin: 0.4rem 0; }
+    .rcheck-verdict { font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+    .rcheck-verdict.ok { background: var(--accent-soft); border-left-color: var(--accent); }
+    .rcheck-out { background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 0.8rem;
+                  font-size: 0.74rem; max-height: 24rem; overflow: auto; white-space: pre; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+    .fm-sig { font-weight: 700; }
+    .fm-unreliable { font-weight: 700; text-decoration: underline wavy; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
@@ -86,25 +102,104 @@
           <label><span class="lbl">max (b)</span><input id="b" type="number" step="any" value="9.9" aria-label="max (b)"></label>
         </div>
       </fieldset>
+      <p id="input-help">Enter the fields required by the scenario. Missing, non-finite or unordered required quantiles are refused; non-finite estimates are also refused. Tied quantiles are flagged but still estimated. A refused analysis cannot be downloaded as a results file.</p>
+      <details><summary>Paste or upload a CSV summary</summary>
+        <p id="csv-help">One header and one data row. Fields: n,a,q1,m,q3,b; optional scenario (C1/C2/C3). Omit unused quantiles to detect the scenario. Comma, semicolon and tab separators are accepted. Use decimal points: decimal commas are refused, never guessed.</p>
+        <label for="csv-input">CSV summary</label><textarea id="csv-input" aria-describedby="csv-help" spellcheck="false" placeholder="n,q1,m,q3&#10;50,3.5,4.8,6.1"></textarea>
+        <button type="button" id="btn-import">Import pasted CSV</button>
+        <label for="csv-file">Upload CSV (up to 100 KB)</label><input id="csv-file" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" aria-describedby="csv-help">
+        <p id="import-status" role="status" aria-live="polite"></p>
+      </details>
       <button type="button" id="btn-run" class="primary" style="width:100%">Estimate</button>
     </section>
 
     <section class="panel">
       <h2>Estimated mean and SD</h2>
-      <div id="warn-slot" aria-live="polite"></div>
+      <div id="warn-slot" role="status" aria-live="polite" tabindex="-1"></div>
+      <p id="input-check" class="note" role="status" aria-live="polite"></p>
+      <div class="table-scroll" role="region" aria-label="Estimated results table" tabindex="0">
       <table id="results" aria-live="polite">
         <thead>
           <tr><th>Source</th><th>Formula</th><th>Mean</th><th>SD</th></tr>
         </thead>
         <tbody id="results-body"></tbody>
       </table>
+      </div>
+      <p id="fivenum-check" class="note" role="status" aria-live="polite" hidden></p>
+      <p>Beyond metaBLUE 1.0.0: its reference manual documents Luo.mean(X, n, type) and Wan.std(X, n, type) with X only as "a vector of ordered summary statistics", and no input checks, CSV input or result export. This page flags missing, unordered and tied quantiles by field, reads a CSV summary with line-specific errors, and downloads all results with inputs, settings, version and a SHA-256 checksum.</p>
+      <button type="button" id="export-json">Download analysis JSON</button>
+      <button type="button" id="export-csv">Download analysis CSV</button>
+      <p id="export-status" role="status" aria-live="polite">Exports describe the last estimated inputs, including all result rows. Press Estimate after editing. The checksum detects changes; it is not a signature or statistical validation.</p>
       <h2 style="margin-top:1rem">Estimate comparison</h2>
-      <svg id="plot" viewBox="0 0 600 220" role="img" aria-label="Forest-style plot comparing mean estimates from Wan/Luo/Shi"></svg>
+      <svg id="plot" viewBox="0 0 600 220" role="img" aria-label="Estimated mean (square) with a bar from mean minus SD to mean plus SD for each estimator; the bars show the estimated SD, not confidence intervals. The values are in the table above."></svg>
+      <h2 style="margin-top:1rem">Check these numbers in R</h2>
+      <p class="rcheck-hint">One R script compares stored full-precision estimates using published Wan/Luo/Shi formulas in base R and metaBLUE when installed. It checks numerical agreement, not display strings, plot coordinates, warnings or estimator accuracy. Tolerance: |R - page| &le; min(5e-4, 1e-9 &times; max(1, |page|)). Refusals and missing estimates are NOT CHECKED. A PARTIAL MATCH means the compared quantities agree but some checks were skipped; it is not a package pass. The script records the installed metaBLUE version.</p>
+      <div class="rcheck-row">
+        <button type="button" id="btn-verify-r" class="primary">Verify in R</button>
+        <button type="button" id="btn-download-r" class="primary">Download R script</button>
+      </div>
+      <p id="rcheck-status" class="rcheck-hint" role="status" aria-live="polite"></p>
+      <p id="rcheck-verdict" class="note rcheck-verdict" hidden></p>
+      <pre id="rcheck-out" class="rcheck-out" hidden></pre>
     </section>
   </main>
   <footer>
-    Formulas: Wan et al., BMC Med Res Methodol 2014 (for mean &amp; SD from C1/C2/C3). Luo et al., Stat Methods Med Res 2018 (refined mean for C1/C2/C3). Shi et al., Stat Methods Med Res 2020 (refined SD for C1/C3). Use Luo-for-mean and Shi-for-SD as the modern default unless your MA software specifies otherwise. <strong>R-parity:</strong> all three estimators match the published equations evaluated with R&#8217;s exact <code>qnorm</code> (Wichura AS241) to 1e-6 across C1/C2/C3 (<code>hub/shared/tests/median-to-mean-parity.spec.mjs</code>).
+    Formulas: Wan et al., BMC Med Res Methodol 2014 (for mean &amp; SD from C1/C2/C3). Luo et al., Stat Methods Med Res 2018 (refined mean for C1/C2/C3). Shi et al., Res Synth Methods 2020 (refined SD for C1; C3 uses Wan's SD). Choose the estimator according to the analysis protocol and distributional assumptions; formula agreement does not rank estimator accuracy. <strong>R-parity:</strong> all three estimators match the published equations evaluated with R&#8217;s exact <code>qnorm</code> (Wichura AS241) to 1e-6 across C1/C2/C3 (<code>hub/shared/tests/median-to-mean-parity.spec.mjs</code>).
   </footer>
+  <section id="bc-parity" aria-label="Optional Box-Cox method" style="margin:1rem clamp(1rem,3vw,3rem)">
+    <button type="button" id="bc-open" aria-expanded="false" aria-controls="bc-panel">Optional Box-Cox method</button>
+    <div id="bc-panel" class="panel" hidden>
+      <h2>Box-Cox mean and SD</h2>
+      <p>Uses the current input fields above, separately from the original estimates. McGrath et al. (2020): power-transform the quantiles, apply Luo/Wan, then invert the transformation. Nonnegative ordered quantiles and n from 3 to 1,000,000 are required; ties and fractional n follow the R interface.</p>
+      <p>Deterministic integration with symmetric tail trimming (estmeansd: avoid.mc=TRUE, preserve.tail=FALSE). A fitted power-normal distribution is an assumption, not a recovered sample. Below lambda 0.01 the inverse uses the reference log-normal approximation.</p>
+      <button type="button" id="bc-run">Run Box-Cox</button>
+      <button type="button" id="bc-download" disabled>Download Box-Cox JSON</button>
+      <pre id="bc-output" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+    </div>
+  </section>
+  <section id="fm-methods" aria-label="More methods (metafor conv.fivenum)" style="margin:1rem clamp(1rem,3vw,3rem)">
+    <button type="button" id="fm-open" aria-expanded="false" aria-controls="fm-panel">More methods and many studies (metafor conv.fivenum)</button>
+    <div id="fm-panel" class="panel" hidden>
+      <h2>More methods, with a skewness flag per study</h2>
+      <p id="fm-help">Separate from the estimates above, which it does not change. One study per line, with a header: study, n, min, q1, median, q3, max and an optional dist column (norm or lnorm). Leave unused quantiles empty. As in metafor::conv.fivenum: min/median/max, q1/median/q3 or all five values are needed, studies with n &lt; 5 are excluded, and the Shi et al. (2023) skewness test is run for every study.</p>
+      <label for="fm-input">Studies (CSV or tab-separated)</label>
+      <textarea id="fm-input" aria-describedby="fm-help" spellcheck="false" rows="6" style="width:100%">study,n,min,q1,median,q3,max
+Trial A,84,1,3,5,9,41
+Trial B,212,,4.2,11.5,38,
+Trial C,57,19,,46,,79</textarea>
+      <button type="button" id="fm-use-current">Use the inputs above</button>
+      <div class="grid-3">
+        <label><span class="lbl">Mean method</span><select id="fm-mean">
+          <option value="default">Luo/Wan/Shi (default)</option><option value="luo2016">Luo et al. 2018 (luo2016)</option>
+          <option value="wan2014">Wan et al. 2014</option><option value="hozo2005">Hozo et al. 2005 (min/median/max only)</option>
+          <option value="walter2007">Walter &amp; Yao 2007: median (min/median/max only)</option><option value="bland2015">Bland 2015 (five-number only)</option>
+          <option value="qe">QE: quantile estimation (McGrath 2020; mean and SD)</option><option value="bc">BC: Box-Cox (McGrath 2020; mean and SD)</option>
+          <option value="mln">MLN: Box-Cox maximum likelihood (Cai 2021; mean and SD)</option></select></label>
+        <label><span class="lbl">SD method</span><select id="fm-sd">
+          <option value="default">Luo/Wan/Shi (default)</option><option value="shi2020">Shi et al. 2020 (five-number only)</option>
+          <option value="wan2014">Wan et al. 2014</option><option value="hozo2005">Hozo et al. 2005 (min/median/max only)</option>
+          <option value="walter2007">Walter &amp; Yao 2007 (min/median/max only)</option><option value="bland2015">Bland 2015 (five-number only)</option>
+          <option value="qe">QE: quantile estimation (McGrath 2020; mean and SD)</option><option value="bc">BC: Box-Cox (McGrath 2020; mean and SD)</option>
+          <option value="mln">MLN: Box-Cox maximum likelihood (Cai 2021; mean and SD)</option></select></label>
+        <label><span class="lbl">Distribution (rows without dist)</span><select id="fm-dist">
+          <option value="norm">normal</option><option value="lnorm">log-normal (Shi et al. 2020b; Luo/Wan/Shi only)</option></select></label>
+      </div>
+      <label><input type="checkbox" id="fm-test" checked> Leave significantly skewed studies without an estimate (test = TRUE, the conv.fivenum default)</label>
+      <label><input type="checkbox" id="fm-transf" checked> Back-transform log-normal estimates to the original scale (transf = TRUE)</label>
+      <button type="button" id="fm-run" class="primary">Estimate with these methods</button>
+      <p id="fm-status" role="status" aria-live="polite"></p>
+      <div class="table-scroll" role="region" aria-label="conv.fivenum results table" tabindex="0">
+      <table id="fm-table">
+        <thead><tr><th>Study</th><th>n</th><th>Case</th><th>Dist</th><th>Mean</th><th>SD</th><th>Skewness T</th><th>Critical value</th><th>Skewness (Shi 2023)</th><th>Notes</th></tr></thead>
+        <tbody id="fm-body"></tbody>
+      </table>
+      </div>
+      <button type="button" id="fm-download-csv" disabled>Download results CSV</button>
+      <button type="button" id="fm-download-r" disabled>Download R check script (metafor)</button>
+      <p class="rcheck-hint">Checked against metafor 4.8-0 conv.fivenum to 1e-10 (tests/fivenum-methods.test.cjs). QE, BC and MLN follow estmeansd 1.0.1, the package conv.fivenum calls (one method for both mean and SD; skewness test off, except for QE rows with a negative value; BC and MLN refuse non-positive values; tied quantiles are estimated with a warning, as estmeansd does). QE uses estmeansd's starts, bounds and R's own L-BFGS-B, so it selects the same distribution and matches estmeansd to about 1e-6 (a gamma fit: to about 0.1%). Where estmeansd's nlminb search for the Weibull start warns, the page uses estmeansd's fallback start, as estmeansd does. BC shows estmeansd's deterministic avoid.mc = TRUE result (exact moments of the fitted Box-Cox normal). conv.fivenum instead uses estmeansd's default, the sample mean and SD of n + 1000 simulated draws: a different approximation, not the same value plus noise, and for skewed data the two can differ a lot (e.g. min 0.0122, median 1.22, max 1190, n = 100: avoid.mc 19.48 / 272.9, default 16.63 / 95.90). MLN follows estmeansd's lambda search and its Nelder-Mead fit exactly (R's optimisers, ported; location/scale to about 1e-12); its mean and SD are the exact expectation of estmeansd's 10,000-draw Monte Carlo back-transform, so R's own MLN answer adds Monte Carlo error. Degenerate MLN fits (lambda at the top of estmeansd's search interval, or a negligible scale) are flagged: R's answer is unreliable there (tests/estmeansd-pc2-reference.test.cjs). Not available here: metaBLUE (blue).</p>
+    </div>
+  </section>
+  <script src="workflow.js"></script>
   <script>
     // --- Inverse normal CDF (Φ⁻¹) via Abramowitz-Stegun 26.2.23 ---
     // Wichura (1988) AS241 — the algorithm R's qnorm() uses (~1e-15).
@@ -112,7 +207,8 @@
     // which propagated into the Wan/Shi SD estimators (they divide by
     // 2·qnorm((n-0.375)/(n+0.25))).
     function qnorm(p) {
-      if (p <= 0) return -Infinity;
+      if (!(p >= 0 && p <= 1)) return NaN;  // as R: qnorm(p) is NaN outside [0, 1]
+      if (p === 0) return -Infinity;
       if (p >= 1) return Infinity;
       const q = p - 0.5;
       let r, val;
@@ -162,7 +258,7 @@
     }
 
     function luoMean(scenario, n, a, q1, m, q3, b) {
-      // Luo 2018 refined mean estimators (strictly improve Wan's mean).
+      // Luo 2018 mean estimators; formula agreement does not establish estimator accuracy.
       if (scenario === "C1") {
         const w1 = 2.2 / (2.2 + Math.pow(n, 0.75));
         const w2 = 0.7 - 0.72 / Math.pow(n, 0.55);
@@ -196,28 +292,169 @@
       return null;
     }
 
+    // Shi J, Luo D, Wan X, et al. (2023) Detecting the skewness of data from the five-number summary and its
+    // application in meta-analysis. Stat Methods Med Res 32:1338-1360; as run by metafor::conv.fivenum before it
+    // estimates (page C1 = conv.fivenum case 3, C2 = case 1, C3 = case 2). sig = T >= critical value; a T that is
+    // not a number (tied quantiles) is not significant, as R's isTRUE(NaN >= crit).
+    function fivenumSkew(scenario, n, a, q1, m, q3, b) {
+      let tval, crit;
+      if (scenario === "C2") { tval = Math.abs((a + b - 2 * m) / (b - a)); crit = 1 / Math.log(n + 9) + 2.5 / (n + 1); }
+      else if (scenario === "C3") { tval = Math.abs((q1 + q3 - 2 * m) / (q3 - q1)); crit = 2.65 / Math.sqrt(n) - 6 / (n * n); }
+      else {
+        tval = Math.max(2.65 * Math.log(0.6 * n) / Math.sqrt(n) * Math.abs((a + b - 2 * m) / (b - a)),
+          Math.abs((q1 + q3 - 2 * m) / (q3 - q1)));
+        crit = 3 / Math.sqrt(n) - 40 / (n * n * n);
+      }
+      return { tval, crit, sig: tval >= crit };
+    }
+    // Shi J, Tong T, Wang Y, Genton MG (2020b) Estimating the mean and variance from the five-number summary of a
+    // log-normal distribution. Stat Interface 13:519-531; written as metafor::conv.fivenum(dist = "lnorm", transf = TRUE):
+    // Luo mean and Wan/Shi SD of the log values with Shi's small-sample SD factors, then the bias-corrected back-transform.
+    function fivenumLnorm(scenario, n, a, q1, m, q3, b) {
+      const L = Math.log, ln2 = L(n) * L(n);
+      const xi = 2 * qnorm((n - 0.375) / (n + 0.25)), eta = 2 * qnorm((0.75 * n - 0.125) / (n + 0.25));
+      let mu, s, s4, c;   // c: [phi mean sd^2, phi mean s4, phi sd sd^2, phi sd1 s4, phi sd2 s4]
+      // log(hi) - log(lo) as log1p((hi - lo) / lo): two logs of ~18 cancel to ~1e-15 absolute, which is a 1e-7
+      // relative error in the spread of q1 = 99999999, q3 = 100000001 (the SD then collapsed to 0).
+      const ld = (hi, lo) => Math.log1p((hi - lo) / lo);
+      if (scenario === "C2") {
+        const dba = ld(b, a);
+        a = L(a); m = L(m); b = L(b);
+        const w = 4 / (4 + Math.pow(n, 0.75));
+        mu = w * (a + b) / 2 + (1 - w) * m;
+        s = dba / xi / Math.sqrt(1.01 + 0.25 / ln2);
+        s4 = Math.pow(dba / xi, 4) / (1 + 2.23 / ln2);
+        c = [0.565, 0.37, 2.26, 5.92, 1.48];
+      } else if (scenario === "C3") {
+        const dq = ld(q3, q1);
+        q1 = L(q1); m = L(m); q3 = L(q3);
+        const w = 0.7 + 0.39 / n;
+        mu = w * (q1 + q3) / 2 + (1 - w) * m;
+        s = dq / eta / Math.sqrt(1 + 1.58 / n);
+        s4 = Math.pow(dq / eta, 4) / (1 + 19.2 / Math.pow(n, 1.2));
+        c = [0.57, 0.75, 2.28, 12, 3];
+      } else {
+        const dba = ld(b, a), dq = ld(q3, q1);
+        a = L(a); q1 = L(q1); m = L(m); q3 = L(q3); b = L(b);
+        const w1 = 2.2 / (2.2 + Math.pow(n, 0.75)), w2 = 0.7 - 0.72 / Math.pow(n, 0.55);
+        mu = w1 * (a + b) / 2 + w2 * (q1 + q3) / 2 + (1 - w1 - w2) * m;
+        const w = 1 / (1 + 0.07 * Math.pow(n, 0.6)), raw = w * dba / xi + (1 - w) * dq / eta;
+        s = raw / Math.sqrt(1 + 0.28 / ln2);
+        s4 = Math.pow(raw, 4) / (1 + 3.93 / n);
+        c = [0.405, 0.315, 1.62, 5.04, 1.26];
+      }
+      const s2 = s * s;
+      const mean = Math.exp(mu + s2 / 2) / (1 + c[0] * s2 / n + c[1] * s4 / n);
+      // sd^2 = e^(2mu+2s2)/D2 - e^(2mu+s2)/D1 = e^(2mu+s2) (expm1(s2) D1 + (c4 - c3) s4/n) / (D1 D2): the same value
+      // without subtracting two nearly equal terms (for a log SD of 1e-8 the difference was all rounding error).
+      const D1 = 1 + c[2] * s2 / n + c[4] * s4 / n, D2 = 1 + c[2] * s2 / n + c[3] * s4 / n;
+      // e^(mu + s2/2) outside the square root: e^(2mu+s2) underflowed to 0 for quantiles near 1e-170 (Codex, #850).
+      const sd = Math.exp(mu + s2 / 2) * Math.sqrt((Math.expm1(s2) * D1 + (c[4] - c[3]) * s4 / n) / (D1 * D2));
+      return { mean, sd, logMean: mu, logSD: s, skew: fivenumSkew(scenario, n, a, q1, m, q3, b) };
+    }
+    var _lastFivenum = null;
+    window.__almM2MFivenum = function () { return _lastFivenum; };
+    function updateFivenum() {
+      const out = document.getElementById("fivenum-check");
+      const res = _lastM2M, inp = _lastM2MInputs;
+      _lastFivenum = null;
+      out.textContent = ""; out.hidden = true;
+      if (!res || res.refused || !inp) return;
+      const { scenario, n, a, q1, m, q3, b } = inp;
+      const fnum = x => Number.isFinite(x) ? x.toFixed(3) : "not a number";
+      const msgs = [];
+      // conv.fivenum excludes every study with n < 5 from these methods.
+      const skew = n >= 5 ? fivenumSkew(scenario, n, a, q1, m, q3, b) : null;
+      if (!skew) msgs.push("Skewness test (Shi et al. 2023): not assessed; metafor::conv.fivenum needs an n of at least 5.");
+      else if (skew.sig) msgs.push("Skewness test (Shi et al. 2023): T = " + fnum(skew.tval) + " \u2265 critical value " + fnum(skew.crit) +
+        ": significant skewness. These estimates assume normally distributed data and may be poor; metafor::conv.fivenum (default test = TRUE) would not estimate this study. Consider the log-normal or Box-Cox estimates.");
+      else msgs.push("Skewness test (Shi et al. 2023): T = " + fnum(skew.tval) + " < critical value " + fnum(skew.crit) +
+        ": no significant skewness detected" + (Number.isFinite(skew.tval) ? "." : " (T is not a number because the quantiles it uses are tied)."));
+      let lnorm = null, lnormRefusal = null;
+      const used = scenario === "C1" ? [a, q1, m, q3, b] : scenario === "C2" ? [a, m, b] : [q1, m, q3];
+      if (n < 5) lnormRefusal = "metafor::conv.fivenum needs an n of at least 5";
+      else if (!used.every(x => x > 0)) lnormRefusal = "a log-normal model needs every reported quantile to be positive (conv.fivenum refuses non-positive values)";
+      else {
+        lnorm = fivenumLnorm(scenario, n, a, q1, m, q3, b);
+        if (![lnorm.mean, lnorm.sd].every(Number.isFinite)) { lnorm = null; lnormRefusal = "the estimate is not finite in double precision"; }
+      }
+      if (lnorm) msgs.push("Log-normal model (Shi et al. 2020b; conv.fivenum dist = \"lnorm\"): mean " + lnorm.mean.toFixed(3) +
+        ", SD " + lnorm.sd.toFixed(3) + "; skewness of the log values T = " + fnum(lnorm.skew.tval) + (lnorm.skew.sig ? " \u2265 " : " < ") +
+        fnum(lnorm.skew.crit) + (lnorm.skew.sig ? ", significant: the log-normal model does not remove the skewness either." : "."));
+      else msgs.push("Log-normal model (Shi et al. 2020b): not estimated; " + lnormRefusal + ".");
+      _lastFivenum = { reference: "metafor::conv.fivenum (Shi et al. 2023 skewness test; dist = \"lnorm\": Shi et al. 2020b)", skew, lnorm, lnormRefusal };
+      out.textContent = msgs.join(" ");
+      out.hidden = false;
+    }
+
     function runCalc() {
+      runCalcCore();
+      updateFivenum();
+    }
+
+    function runCalcCore() {
+      M2MWorkflow.syncFields(document.getElementById('scenario').value);
+      const raw = {};
+      for (const key of ['scenario','n','a','q1','m','q3','b']) {
+        const field = document.getElementById(key);
+        raw[key] = field.value;
+        field.removeAttribute('aria-invalid');
+        field.setAttribute('aria-describedby', 'input-help input-check warn-slot');
+      }
       const scenario = document.getElementById("scenario").value;
       const n = parseFloat(document.getElementById("n").value);
-      const a = parseFloat(document.getElementById("a").value);
-      const q1 = parseFloat(document.getElementById("q1").value);
-      const m = parseFloat(document.getElementById("m").value);
-      const q3 = parseFloat(document.getElementById("q3").value);
-      const b = parseFloat(document.getElementById("b").value);
+      const quantile = value => value.trim() === "" ? NaN : Number(value);
+      const a = quantile(document.getElementById("a").value);
+      const q1 = quantile(document.getElementById("q1").value);
+      const m = quantile(document.getElementById("m").value);
+      const q3 = quantile(document.getElementById("q3").value);
+      const b = quantile(document.getElementById("b").value);
+      // The inputs behind the table now shown; r-check.js writes its R script from these.
+      _lastM2MInputs = { scenario: scenario, n: n, a: a, q1: q1, m: m, q3: q3, b: b };
+      // A completed R verdict describes the analysis it was run on: every new analysis removes it (r-check.js).
+      if (typeof window.__almM2MRInvalidate === "function") window.__almM2MRInvalidate();
 
       // Validation
       const warnSlot = document.getElementById("warn-slot");
       warnSlot.innerHTML = "";
-      if (!Number.isFinite(n) || n < 5) {
-        warnSlot.innerHTML = `<div class="note"><strong>Warning:</strong> sample size is very small (n &lt; 5). These estimators are known to be unreliable below ~15; Wan et al. recommend at least n=25.</div>`;
+      // Keep field diagnostics alongside the refusal checks; ordered ties remain estimated.
+      M2MWorkflow.flag(raw);
+      // The estimators are defined for a sample size, a whole number >= 2; anything else is refused, not estimated.
+      if (!Number.isFinite(n) || n < 2 || !Number.isInteger(n)) {
+        warnSlot.innerHTML = `<div class="note"><strong>Input check:</strong> n must be a whole number of at least 2 (the sample size). No estimate is shown.</div>`;
+        render([]);
+        _lastM2M = { _schema: "median-to-mean-results-v1", scenario: scenario, n: Number.isFinite(n) ? n : null,
+          refused: true, estimates: [] };
+        return;
       }
+      // Beyond 2^53 - 1 the typed n is not the integer that was entered, and from n ~ 5e15 the range quantile
+      // (n - 0.375)/(n + 0.25) rounds to 1 in double precision, so 2*qnorm(...) is infinite and every range-based
+      // SD would silently become 0. Such an n cannot be analysed here: refuse it rather than show those numbers.
+      if (!Number.isSafeInteger(n) || (scenario !== "C3" && !Number.isFinite(qnorm((n - 0.375) / (n + 0.25))))) {
+        warnSlot.innerHTML = `<div class="note"><strong>Input check:</strong> n is too large for these formulas in double precision (the range divisor 2&middot;&Phi;<sup>&minus;1</sup>((n &minus; 0.375)/(n + 0.25)) is not finite, or n is beyond 2<sup>53</sup> &minus; 1). No estimate is shown.</div>`;
+        render([]);
+        _lastM2M = { _schema: "median-to-mean-results-v1", scenario: scenario, n: n, refused: true, estimates: [] };
+        return;
+      }
+      if (n < 5) {
+        warnSlot.innerHTML = `<div class="note"><strong>Warning:</strong> sample size is very small (n &lt; 5). Formula agreement with R does not establish estimator accuracy or a universal minimum sample size.</div>`;
+      }
+      const refuse = (why) => {
+        warnSlot.innerHTML += `<div class="note"><strong>Input check:</strong> ${why} No estimate is shown.</div>`;
+        render([]);
+        _lastM2M = { _schema: "median-to-mean-results-v1", scenario: scenario, n: n, refused: true, estimates: [] };
+      };
+      const need = scenario === "C1" ? [["min", a], ["Q1", q1], ["median", m], ["Q3", q3], ["max", b]]
+        : scenario === "C2" ? [["min", a], ["median", m], ["max", b]] : [["Q1", q1], ["median", m], ["Q3", q3]];
+      const missing = need.filter(x => !Number.isFinite(x[1])).map(x => x[0]);
+      if (missing.length) return refuse(`${missing.join(", ")} must be a number for summary ${scenario}.`);
       let orderBad = false;
       if (scenario === "C1") orderBad = (a > q1 || q1 > m || m > q3 || q3 > b);
       else if (scenario === "C2") orderBad = (a > m || m > b);
       else if (scenario === "C3") orderBad = (q1 > m || m > q3);
       if (orderBad) {
         const req = scenario === "C1" ? "a ≤ Q1 ≤ m ≤ Q3 ≤ b" : scenario === "C2" ? "a ≤ m ≤ b" : "Q1 ≤ m ≤ Q3";
-        warnSlot.innerHTML += `<div class="note"><strong>Input check:</strong> order must satisfy ${req}.</div>`;
+        return refuse(`order must satisfy ${req}.`);
       }
 
       const rows = [];
@@ -230,12 +467,14 @@
         rows.push({ source: "Luo 2018 mean + Shi 2020 SD", formula: scenario + " (modern default)", mean: luoM, sd: shiS });
       }
 
+      if (rows.some(r => !Number.isFinite(r.mean) || !Number.isFinite(r.sd))) return refuse("an estimate is not finite in double precision (check units and magnitudes).");
       render(rows);
       _lastM2M = { _schema: "median-to-mean-results-v1", scenario: scenario, n: n,
         estimates: rows.map(r => ({ source: r.source, mean: r.mean, sd: r.sd })) };
     }
-    var _lastM2M = null;
+    var _lastM2M = null, _lastM2MInputs = null;
     window.__almLastM2M = function () { return _lastM2M; };
+    window.__almM2MInputs = function () { return _lastM2MInputs; };
 
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
 
@@ -255,6 +494,7 @@
       const W = 600, H = Math.max(150, 40 + rows.length * 36);
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       svg.innerHTML = "";
+      if (!rows.length) return;
 
       const leftPad = 220, rightPad = 30;
       const plotW = W - leftPad - rightPad;
@@ -310,6 +550,10 @@
 
     // Pure-compute hook for R-parity tests (deterministic calculator).
     window.__almM2M = function (scenario, n, a, q1, m, q3, b) {
+      // Same rule as the page: the estimators are defined for a whole sample size of at least 2, so refuse
+      // anything else (n = 0 or 1 gave a mean and no SD; 0 < n < 1 gave a negative SD).
+      if (!Number.isSafeInteger(n) || n < 2)
+        return { refused: true, wan: { mean: NaN, sd: NaN }, luoMean: NaN, shiSD: NaN };
       return {
         wan: wan(scenario, n, a, q1, m, q3, b),
         luoMean: luoMean(scenario, n, a, q1, m, q3, b),
@@ -320,10 +564,21 @@
     document.getElementById("btn-run").addEventListener("click", runCalc);
     document.getElementById("scenario").addEventListener("change", runCalc);
     runCalc();
+    M2MWorkflow.wire();
   </script>
+<script src="r-check.js"></script>
+<script src="../shared/parity-badge.js"></script>
+<script src="../shared/copas-core.js"></script>
+<script src="fivenum-weibull-start.js"></script>
+<script src="fivenum-estmeansd.js"></script>
+<script src="fivenum-engine.js"></script>
+<script src="fivenum-batch.js"></script>
+<script src="parity-b1.js"></script>
+<script src="uncertainty.js"></script>
+<script src="uncertainty-panel.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
-<script>(function(){function b(){if(!(window.alm&&window.alm.resultsExport))return setTimeout(b,200);if(document.getElementById("alm-export-mount"))return;var m=document.createElement("div");m.id="alm-export-mount";m.style.margin="1rem clamp(1rem,3vw,3rem)";var ft=document.querySelector("footer"),mn=document.querySelector("main")||document.body;if(ft&&ft.parentNode)ft.parentNode.insertBefore(m,ft);else mn.appendChild(m);window.alm.resultsExport({target:m,basename:"median-to-mean",getResults:function(){var f=window.__almLastM2M;var r=f&&f();return r||{};}});}if(document.readyState!=="loading")b();else document.addEventListener("DOMContentLoaded",b);})();</script>
+<script>(function(){function b(){if(!(window.alm&&window.alm.resultsExport))return setTimeout(b,200);if(document.getElementById("alm-export-mount"))return;var m=document.createElement("div");m.id="alm-export-mount";m.style.margin="1rem clamp(1rem,3vw,3rem)";var ft=document.querySelector("footer"),mn=document.querySelector("main")||document.body;if(ft&&ft.parentNode)ft.parentNode.insertBefore(m,ft);else mn.appendChild(m);window.alm.resultsExport({target:m,basename:"median-to-mean",getResults:function(){return M2MWorkflow.exportResult();}});}if(document.readyState!=="loading")b();else document.addEventListener("DOMContentLoaded",b);})();</script>
 </body>
 </html>

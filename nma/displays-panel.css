@@ -1,0 +1,16 @@
+/* nma/displays-panel.js: forest, rank probabilities, contribution matrix, comparison-adjusted funnel */
+#alm-nmadisp h3 { margin: 1.2rem 0 0.4rem; font-size: 0.98rem; }
+#alm-nmadisp .nd-controls { display: grid; grid-template-columns: minmax(12rem, 22rem) 1fr; gap: 0.45rem 0.8rem; align-items: center; margin: 0.6rem 0; }
+#alm-nmadisp .nd-controls label { font-size: 0.85rem; }
+#alm-nmadisp .nd-controls select, #alm-nmadisp .nd-controls textarea { width: 100%; max-width: 34rem; font: inherit; }
+#alm-nmadisp table.het { font-size: 0.8rem; }
+#alm-nmadisp table.het caption { text-align: left; font-size: 0.78rem; color: var(--muted, #555); padding-bottom: 0.3rem; }
+#alm-nmadisp table.het td, #alm-nmadisp table.het th { white-space: nowrap; padding: 0.2rem 0.45rem; }
+#alm-nmadisp #nd-contribtable thead th { position: sticky; top: 0; background: var(--panel, #fff); }
+#alm-nmadisp svg { max-width: 100%; height: auto; }
+@media (max-width: 640px) { #alm-nmadisp .nd-controls { grid-template-columns: 1fr; } }
+#alm-nmadisp p.hint { color: var(--muted, #555); font-size: 0.8rem; margin: 0.3rem 0 0.6rem; }
+/* nma/netheat-panel.js: decomposition tables */
+#alm-netheat table td, #alm-netheat table th { padding: 0.2rem 0.5rem; }
+#alm-netheat table td { text-align: right; }
+#alm-netheat table caption { text-align: left; }

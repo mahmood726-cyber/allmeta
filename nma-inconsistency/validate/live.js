@@ -8,6 +8,9 @@ const fmt=(v,d=3)=>Number.isFinite(v)?v.toFixed(d):'—';
 function currentState() {
   const rows=window.parse($('src').value), reason=window.inputIssue(rows);
   if(reason) throw Error(reason);
+  // E2E-N5: the live R oracle fits independent two-arm contrasts only (its script stops on a repeated study ID, which
+  // used to surface as "R must emit exactly one ALMJSON record"). Say so before R is started.
+  if(typeof window.hasMultiArm==='function' && window.hasMultiArm(rows)) throw Error('this network has multi-arm studies, and the live R check covers independent two-arm studies only. Use the “Download R script (self-verifying)” button: it refits multi-arm networks with netmeta and compares every number shown.');
   const state=structuredClone(window._almLastInco());
   if(!state || state.status==='refused') throw Error(state?.reason || 'Run the analysis first.');
   // Recompute through the shipped page, but restore exactly what the user was viewing.
@@ -27,6 +30,13 @@ function currentState() {
     {key:'display.chartControls',value:a.chartControls()});
   return {rows,state,values:vals,note:'Live: self-hosted netmeta 3.4-0 / metafor 4.8-0. Paper: netmeta 3.7-0 / metafor 5.2-1. Numerical checks and table/global text; the pinned replay additionally checks every plot element.'};
 }
+// R source of the page's REML/ML likelihood fit, shared with the exported script (plus-core.js R_SOURCE.R_LIK).
+function likSource() {
+  const core=window.AlmIncoPlusCore;
+  if(!core || !core.R_SOURCE || typeof core.R_SOURCE.R_LIK!=='string') throw Error('REML/ML R source (plus-core.js) is not loaded.');
+  return core.R_SOURCE.R_LIK;
+}
+const num=x=>Number.isFinite(x)?x.toPrecision(17):'NA_real_';
 function buildScript(s) {
   const vector=(key,numeric=false)=>'c('+s.rows.map(r=>numeric?r[key].toPrecision(17):JSON.stringify(r[key])).join(',')+')';
   return `suppressPackageStartupMessages(library(netmeta))
@@ -40,9 +50,32 @@ if(model=='PM') {
  X <- sapply(tr[-1],function(t)as.numeric(A==t)-as.numeric(B==t))
  if(length(te)>ncol(as.matrix(X))) {
   qe <- get('.QE.func',asNamespace('metafor'))
-  f <- function(t2)qe(t2,Y=as.matrix(te),vi=se^2,X=as.matrix(X),k=length(te),objective=length(te)-ncol(as.matrix(X)))
-  if(f(0)>0) {upper<-max(1,var(te));while(f(upper)>0)upper<-upper*2;tau<-sqrt(uniroot(f,c(0,upper),tol=.Machine$double.eps^0.75,maxiter=1000)$root)}
+  # Unit-free root of Q(tau2) = df (as the page's tau2_PM and the exported script): solved on the data divided by
+  # u = 2^k nearest the RMS SE (exact rescaling), bracket from the mean within-study variance by doubling or halving,
+  # uniroot on tau2/upper (relative tolerance); an unbracketable root stops by name instead of returning a bound.
+  u <- 2^round(log2(sqrt(mean(se^2)))); g <- function(t2) qe(t2,Y=as.matrix(te/u),vi=(se/u)^2,X=as.matrix(X),k=length(te),objective=length(te)-ncol(as.matrix(X)))
+  pmfail <- function(why) stop(paste0('Paule-Mandel tau2 could not be bracketed: ',why),call.=FALSE)
+  g0 <- g(0); if(!is.finite(g0)) pmfail('Q(0) is not finite.')
+  if(g0>0) {
+   upper<-mean((se/u)^2); n<-0
+   repeat {gu<-g(upper); if(!is.finite(gu)) pmfail('Q(tau2) is not finite.'); if(gu<=0) break; n<-n+1; upper<-upper*2; if(n>200||!is.finite(upper)) pmfail('Q(tau2) stays above its degrees of freedom.')}
+   n<-0; while(n<200 && isTRUE(g(upper/2)<=0)) {upper<-upper/2; n<-n+1}
+   tau<-sqrt(u^2*upper*uniroot(function(x)g(x*upper),c(0,1),tol=1e-15,maxiter=1000)$root)
+  }
  }
+}
+if(model %in% c('REML','ML')) {
+ # REML/ML tau2: metafor rma.mv likelihood (the exported script's lik_fit / check_lik). The page's tau2 is used when
+ # metafor's (restricted) log-likelihood there is not below its value at metafor's own tau2 and the two agree within
+ # 1e-4 (metafor's optimiser stops short on flat likelihoods) or the page's is strictly more likely; otherwise
+ # metafor's tau2 is used, so every random-effects quantity is compared at R's own estimate.
+ d <- data.frame(A=A,B=B,te=te,se=se,study=study,stringsAsFactors=FALSE)
+${likSource()}
+ app_tau2 <- ${num(s.state.tau2)}
+ lf <- lik_fit(d, model); la <- lik_fit(d, model, app_tau2)
+ near <- abs(app_tau2-lf$tau2) <= 1e-4*max(lf$tau2,1e-3*mean(se^2)); tl <- 1e-8*max(1,abs(lf$ll))
+ ok <- if(is.na(lf$ll)||is.na(la$ll)) near else la$ll>=lf$ll-tl && (near||la$ll>lf$ll+tl)
+ tau <- sqrt(if (isTRUE(ok)) app_tau2 else lf$tau2)
 }
 sep <- ' ~~ '
 while(any(grepl(sep,tr,fixed=TRUE))) sep<-paste0(sep,'~')
@@ -57,7 +90,8 @@ for(j in seq_len(nrow(cmp))) {
  pair<-strsplit(cmp$comparison[j],sep,fixed=TRUE)[[1]]; ord<-pair[order(match(pair,tr))];sign<-if(pair[1]==ord[1])1 else -1
  if(!is.finite(direct$TE[j]) || !path(ord[1],ord[2]))next
  stopifnot(is.finite(cmp$TE[j]))
- name<-paste(ord,collapse=' vs ')
+ dq<-'"';bs<-intToUtf8(92L);lab1<-function(x)if(grepl(' vs',x,fixed=TRUE)||startsWith(x,dq))paste0(dq,gsub(dq,paste0(bs,dq),gsub(bs,paste0(bs,bs),x,fixed=TRUE),fixed=TRUE),dq)else x
+ name<-paste(lab1(ord[1]),lab1(ord[2]),sep=' vs ')
  splits[[name]]<-list(comparison=name,direct=list(mean=sign*direct$TE[j],se=direct$seTE[j]),indirect=list(mean=sign*indirect$TE[j],se=indirect$seTE[j]),diff=sign*cmp$TE[j],seDiff=cmp$seTE[j],z=sign*cmp$statistic[j],p=cmp$p[j])
 }
 # Order is supplied only for emission; membership must match independently.

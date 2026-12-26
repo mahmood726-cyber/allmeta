@@ -14,6 +14,27 @@
  * - Lan & DeMets (1983) Discrete sequential boundaries. Biometrika.
  */
 
+// Upper-tail probabilities (shared/upper-tail.js): index.html loads it before the engines;
+// under Node (tests, CLI) it is required here.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
+    globalThis.AlmTail = require('../../../shared/upper-tail.js');
+}
+
+// Normal quantile to full double precision: a starting value polished by Halley steps on the exact tail.
+function _livingExactNormalQuantile(p, start) {
+    if (p === 0.5) return 0;
+    const lower = p < 0.5 ? p : 1 - p;          // work in the lower tail, where the probability is exact
+    let x = -Math.abs(start);
+    for (let i = 0; i < 4; i++) {
+        const e = AlmTail.pnormUpper(-x) - lower;
+        const u = e / (Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI));
+        const step = u / (1 + 0.5 * x * u);
+        x -= step;
+        if (Math.abs(step) <= 1e-16 * Math.abs(x)) break;
+    }
+    return p < 0.5 ? x : -x;
+}
+
 class LivingHTAEngine {
     constructor(options = {}) {
         this.options = {
@@ -760,7 +781,8 @@ class LivingHTAEngine {
         const d2 = 0.189269;
         const d3 = 0.001308;
 
-        return sign * (t - (c0 + c1 * t + c2 * t * t) / (1 + d1 * t + d2 * t * t + d3 * t * t * t));
+        // The approximation alone is good to 4.5e-4 (1.9604 for 1.95996); it is only the starting value.
+        return _livingExactNormalQuantile(p, sign * (t - (c0 + c1 * t + c2 * t * t) / (1 + d1 * t + d2 * t * t + d3 * t * t * t)));
     }
 
     _normalCDF(x) {

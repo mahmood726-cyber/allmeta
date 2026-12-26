@@ -5,8 +5,9 @@
  * then worst of crit > ser > mod > low (matches the documented footer).
  */
 import { test, expect } from '@playwright/test';
+const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
 
-const APP_URL = 'http://localhost:8088/robins-i/';
+const APP_URL = ALM_BASE_URL + '/robins-i/';
 
 // Per-domain "low" presets (form the all-low baseline study).
 const L = {
@@ -93,4 +94,50 @@ test.describe('robins-i', () => {
     expect(r.D1, 'D1 unanswered → ni').toBe('ni');
     expect(r.overall, 'ni precedence over crit').toBe('ni');
   });
+  // ROBINS-I (Sterne 2016) tool, question 1.1: "If N/PN to 1.1: the study can
+  // be considered to be at low risk of bias due to confounding and no further
+  // signalling questions need be considered."
+  test('D1: no potential for confounding (1.1 N/PN) is Low, no further questions needed',
+    async ({ page }) => {
+      await page.goto(APP_URL);
+      await page.waitForFunction(() => typeof window.__almRobinsI === 'function',
+        { timeout: 10_000 });
+      const d1 = async (a) => (await page.evaluate((x) => window.__almRobinsI(x), { ...L, D1: a })).D1;
+      // Remaining D1 questions answered "No information" (they do not apply)
+      expect(await d1({ '1.1': 'N', '1.2': 'NI', '1.3': 'NI', '1.4': 'NI', '1.5': 'NI', '1.6': 'NI' })).toBe('low');
+      // ... or "No" (no adjustment was needed)
+      expect(await d1({ '1.1': 'PN', '1.2': 'N', '1.3': 'N', '1.4': 'N', '1.5': 'N', '1.6': 'N' })).toBe('low');
+      // ... or left blank
+      expect(await d1({ '1.1': 'N' })).toBe('low');
+      // 1.1 Y/PY/NI still needs the other questions
+      expect(await d1({ '1.1': 'NI' })).toBe('ni');
+      expect(await d1({ '1.1': 'Y', '1.2': 'Y', '1.3': 'Y', '1.4': 'N', '1.5': 'Y', '1.6': 'N' })).toBe('ser');
+    });
+  // The page's signalling questions and rules are its own (ROBINS-I 2016
+  // publishes no answer-to-judgement algorithm), so it must say so, and the
+  // badges must use the ROBINS-I judgement names, not internal codes.
+  test('says it is a simplified, adapted tool; badges use the judgement names',
+    async ({ page }) => {
+      await page.goto(APP_URL);
+      await page.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));
+      const pick = async (d, a) => {
+        for (const [q, v] of Object.entries(a))
+          await page.check(`input[name="${d}-${q}"][value="${v}"]`, { force: true });
+      };
+      for (const d of Object.keys(L)) await pick(d, L[d]);
+      await pick('D4', P.D4.mod);
+      await pick('D3', P.D3.ser);
+      await pick('D7', P.D7.crit);
+      await page.click('#btn-eval');
+      expect(await page.textContent('#dom-D4 [data-verdict]')).toBe('MODERATE');
+      expect(await page.textContent('#dom-D3 [data-verdict]')).toBe('SERIOUS');
+      expect(await page.textContent('#dom-D7 [data-verdict]')).toBe('CRITICAL');
+      const header = await page.textContent('header');
+      expect(header).toMatch(/simplified, adapted tool/i);
+      expect(header).toMatch(/does not implement the official ROBINS-I/i);
+      // Most of the questions DO follow the published wording; only some are adapted or added.
+      expect(header).not.toMatch(/most of its signalling questions are adapted/i);
+      expect(header).toMatch(/adapted or added/i);
+      expect(header).toMatch(/BMJ\s*2016;355:i4919/);
+    });
 });

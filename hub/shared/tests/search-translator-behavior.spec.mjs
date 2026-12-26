@@ -5,8 +5,9 @@
  * translation bug corrupts a systematic-review search strategy.
  */
 import { test, expect } from '@playwright/test';
+const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
 
-const APP_URL = 'http://localhost:8088/search-translator/';
+const APP_URL = ALM_BASE_URL + '/search-translator/';
 
 test.describe('search-translator', () => {
   test('loads, no console errors, hook present', async ({ page }) => {
@@ -81,5 +82,37 @@ test.describe('search-translator', () => {
       expect(r.embase).toBe("'heart failure'/exp\nAND\n'aspirin':ti,ab,kw");
       expect(r.central)
         .toBe('[mh "heart failure"]\nAND\n("aspirin"):ti,ab,kw');
+    });
+
+  test('no PubMed field tag is left in the Embase or CENTRAL string (unquoted, grouped and other tags)',
+    async ({ page }) => {
+      await page.goto(APP_URL);
+      await page.waitForFunction(
+        () => typeof window.__almTranslate === 'function', { timeout: 10_000 });
+      const tr = (s) => page.evaluate((t) => window.__almTranslate(t), s);
+      const E = {
+        'heart failure[tiab]': "'heart failure':ti,ab",
+        '(heart failure OR cardiac failure)[tiab]': "('heart failure':ti,ab OR 'cardiac failure':ti,ab)",
+        'aspirin*[tiab] AND cardiac[tw]': "'aspirin*':ti,ab AND 'cardiac':ti,ab,kw",
+        '"Heart Failure"[Mesh] AND humans[mh]': "'heart failure'/exp AND 'human'/exp",
+        '"stroke"[MeSH Major Topic]': "'cerebrovascular accident'/mj",
+        '"stroke"[majr]': "'cerebrovascular accident'/mj",
+        '"heart failure"[Mesh:NoExp]': "'heart failure'/de",
+        '"heart failure"[tiab] AND english[la]': "'heart failure':ti,ab AND 'english':la",
+        'randomized controlled trial[pt]': "'randomized controlled trial'/de",
+        '2015:2020[dp]': '2015-2020:py',
+        '2019[dp]': '2019:py',
+      };
+      for (const [src, want] of Object.entries(E)) {
+        const r = await tr(src);
+        expect(r.embase, src).toBe(want);
+        expect(r.embase, src + ': no [tag] left').not.toMatch(/\[[A-Za-z]/);
+        expect(r.central, src + ': no PubMed tag left in CENTRAL').not.toMatch(/\[(?!mh )[A-Za-z]/);
+      }
+      // a tag with no equivalent is marked, never passed through as if it were valid syntax
+      const r = await tr('"metformin"[Supplementary Concept] AND "aspirin"[tiab:~3]');
+      expect(r.embase).toBe('<<NOT TRANSLATED: "metformin" (PubMed tag: Supplementary Concept)>> AND <<NOT TRANSLATED: "aspirin" (PubMed tag: tiab:~3)>>');
+      expect(r.embase).not.toMatch(/\[[A-Za-z]/);
+      expect(r.warnings.some(w => /No Embase equivalent for \[Supplementary Concept\]/.test(w))).toBe(true);
     });
 });

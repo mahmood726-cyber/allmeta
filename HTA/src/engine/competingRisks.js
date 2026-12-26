@@ -1,3 +1,9 @@
+// Upper-tail probabilities (shared/upper-tail.js): index.html loads it before the engines;
+// under Node (tests, CLI) it is required here. Never compute an upper tail as 1 - CDF.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
+    globalThis.AlmTail = require('../../../shared/upper-tail.js');
+}
+
 /**
  * Competing Risks Analysis Engine for HTA Survival Modeling
  *
@@ -78,14 +84,12 @@ function normalCDF(z) {
 }
 
 /**
- * Chi-squared CDF with df degrees of freedom (Wilson-Hilferty approx).
+ * Chi-squared CDF with df degrees of freedom (regularized incomplete gamma, shared/upper-tail.js).
  */
 function chi2CDF(x, df) {
     if (x <= 0) return 0;
-    // Wilson-Hilferty transformation
-    const z = Math.pow(x / df, 1 / 3) - (1 - 2 / (9 * df));
-    const se = Math.sqrt(2 / (9 * df));
-    return normalCDF(z / se);
+    // Regularized lower incomplete gamma (was Wilson-Hilferty: relative error in the upper tail up to 0.46).
+    return AlmTail._gammaPQ(df / 2, x / 2)[0];
 }
 
 /**
@@ -282,58 +286,48 @@ class CompetingRisksEngine {
                 : 0;
         }
 
-        // Pass 2: compute variance at each time point using Aalen formula with cross-terms
+        // Pass 2: variance of each CIF by the Aalen (1978) estimator, as cmprsk::cuminc (subroutine cinc).
+        // Running sums v1, v2, v3 over the event times; Var(F_k(t)) = v1 + F_k(t)^2 v3 - 2 F_k(t) v2.
+        // (The formula that stood here was up to 50% off cmprsk's standard error, also with no censoring.)
+        const run = {};
+        for (const c of causes) run[c] = { f: 0, v1: 0, v2: 0, v3: 0, v: 0 };
         for (let tIdx = 0; tIdx < trajectory.length; tIdx++) {
-            const currentCif = {};
+            const step = trajectory[tIdx];
+            const rs = step.atRisk, nd = step.totalFailures, fk = step.survPrev;
             for (const c of causes) {
-                currentCif[c] = trajectory[tIdx].cifSnap[c];
-            }
-
-            // Accumulate variance terms over all time points up to and including tIdx
-            for (const c of causes) {
-                let varSum = 0;
-                for (let sIdx = 0; sIdx <= tIdx; sIdx++) {
-                    const step = trajectory[sIdx];
-                    const nRisk = step.atRisk;
-                    const d = step.totalFailures;
-                    const dkVal = step.dk[c];
-
-                    if (nRisk <= 1) continue;
-
-                    const Sm = step.survPrev; // S(s-)
-                    // CIF_k accumulated after time s up to current time tIdx
-                    const cifAtS = sIdx > 0 ? trajectory[sIdx - 1].cifSnap[c] : 0;
-                    const cifRemainder = currentCif[c] - trajectory[sIdx].cifSnap[c];
-
-                    const denom = nRisk * nRisk * (nRisk - 1);
-
-                    // Term 1: S(s-)^2 * d_k * (n - d_k) / (n^2 * (n-1))
-                    const term1 = Sm * Sm * dkVal * (nRisk - dkVal) / denom;
-
-                    // Term 2: CIF_k_remainder^2 * d * (n - d) / (n^2 * (n-1))
-                    const term2 = cifRemainder * cifRemainder * d * (nRisk - d) / denom;
-
-                    // Term 3: -2 * S(s-) * CIF_k_remainder * d_k * d / (n^2 * (n-1))
-                    const term3 = -2 * Sm * cifRemainder * dkVal * d / denom;
-
-                    varSum += term1 + term2 + term3;
+                const r = run[c];
+                const nd1 = step.dk[c], nd2 = nd - nd1;
+                if (nd > 0) {
+                    const fkn = fk * (rs - nd) / rs;
+                    if (nd1 > 0) r.f += fk * nd1 / rs;
+                    if (nd2 > 0 && fkn > 0) {
+                        const t5 = nd2 > 1 ? 1 - (nd2 - 1) / (rs - 1) : 1;
+                        const t6 = fk * fk * t5 * nd2 / (rs * rs);
+                        const t3 = 1 / fkn, t4 = r.f / fkn;
+                        r.v1 += t4 * t4 * t6; r.v2 += t3 * t4 * t6; r.v3 += t3 * t3 * t6;
+                    }
+                    if (nd1 > 0) {
+                        const t5 = nd1 > 1 ? 1 - (nd1 - 1) / (rs - 1) : 1;
+                        const t6 = fk * fk * t5 * nd1 / (rs * rs);
+                        const t3 = fkn > 0 ? 1 / fkn : 0, t4 = 1 + t3 * r.f;
+                        r.v1 += t4 * t4 * t6; r.v2 += t3 * t4 * t6; r.v3 += t3 * t3 * t6;
+                        r.v = r.v1 + r.f * r.f * r.v3 - 2 * r.f * r.v2;
+                    }
                 }
-
-                const se = Math.sqrt(Math.max(0, varSum));
-                const lower = Math.max(0, currentCif[c] - zAlpha * se);
-                const upper = Math.min(1, currentCif[c] + zAlpha * se);
+                const cif = step.cifSnap[c];
+                const se = Math.sqrt(Math.max(0, r.v));
                 result[c].push({
-                    time: trajectory[tIdx].time,
-                    cif: currentCif[c],
+                    time: step.time,
+                    cif: cif,
                     se: se,
-                    lower: lower,
-                    upper: upper
+                    lower: Math.max(0, cif - zAlpha * se),
+                    upper: Math.min(1, cif + zAlpha * se)
                 });
             }
 
             result.overallSurvival.push({
-                time: trajectory[tIdx].time,
-                surv: Math.max(0, trajectory[tIdx].survCurrent)
+                time: step.time,
+                surv: Math.max(0, step.survCurrent)
             });
         }
 
@@ -359,195 +353,139 @@ class CompetingRisksEngine {
 
         const K = groups.length; // number of groups
 
-        // Pool all data to get combined event times
-        const allData = [];
-        const groupLabels = [];
+        // Gray's (1988) K-sample test with rho = 0, as cmprsk::cuminc (subroutine crst): the score compares
+        // each group's cause-specific increments with the pooled subdistribution hazard, weighted by the
+        // group's "risk set" R_g(t) = n_g(t) (1 - F1_g(t-)) / S_g(t-), with the variance from the same routine.
+        // (What stood here was a log-rank test on a risk set that kept competing events for ever, with a
+        // hypergeometric variance; its statistic was up to several times off Gray's.)
+        const pooled = [];
         for (let g = 0; g < K; g++) {
             for (const d of groups[g].data) {
-                allData.push({ ...d, group: g });
+                pooled.push({ y: d.time, m: d.event === 'censored' ? 0 : (d.event === cause ? 1 : 2), g: g });
             }
-            groupLabels.push(groups[g].name);
         }
-
-        // All unique event times
-        const eventTimes = [...new Set(
-            allData.filter(d => d.event === cause).map(d => d.time)
-        )].sort((a, b) => a - b);
-
-        if (eventTimes.length === 0) {
+        pooled.sort((a, b) => a.y - b.y);
+        const n = pooled.length;
+        if (!pooled.some(d => d.m === 1)) {
             return { statistic: 0, df: K - 1, pValue: 1, cause };
         }
-
-        // For each group and each event time, compute at-risk and events
-        // Using subdistribution approach: subjects who had a competing event
-        // remain in the risk set
-        const n = new Array(K);
-        for (let g = 0; g < K; g++) {
-            n[g] = groups[g].data.length;
-        }
-
-        // Compute the test statistic as a weighted sum
-        // U_g = sum_j [ d_{gj} - (n_gj / n_j) * d_j ]
-        // where d_{gj} = events of target cause in group g at time j,
-        //       n_gj = at risk in group g at time j (subdistribution risk set),
-        //       d_j = total events of target cause at time j
-
-        const U = new Array(K).fill(0);
-        const V = new Array(K * K).fill(0); // variance-covariance matrix (flattened K×K)
-
-        for (const t of eventTimes) {
-            // Count at-risk and events per group at this time
-            // Subdistribution risk set: anyone who hasn't had the event of interest
-            // and hasn't been censored before t. Those with competing events remain.
-            const atRiskG = new Array(K).fill(0);
-            const eventsG = new Array(K).fill(0);
-
-            for (let g = 0; g < K; g++) {
-                for (const d of groups[g].data) {
-                    // In subdistribution risk set at time t if:
-                    // 1. Haven't had the event of interest before t, AND
-                    // 2. Not censored before t
-                    if (d.event === cause && d.time <= t) {
-                        // Had event of interest
-                        if (d.time === t) {
-                            eventsG[g]++;
-                            atRiskG[g]++;
+        const K1 = K - 1;
+        const rs = new Array(K).fill(0);
+        for (const d of pooled) rs[d.g]++;
+        const sc = new Array(K1).fill(0);
+        const Vm = Array.from({ length: K1 }, () => new Array(K1).fill(0));
+        let f1m = new Array(K).fill(0), f1 = new Array(K).fill(0);
+        let skmm = new Array(K).fill(1), skm = new Array(K).fill(1);
+        const v3 = new Array(K).fill(0);
+        const v2 = Array.from({ length: K1 }, () => new Array(K).fill(0));
+        const cmat = Array.from({ length: K }, () => new Array(K).fill(0));
+        let fm = 0, f = 0, ll = 0;
+        while (ll < n) {
+            let lu = ll;
+            while (lu + 1 < n && pooled[lu + 1].y <= pooled[ll].y) lu++;
+            const d = [new Array(K).fill(0), new Array(K).fill(0), new Array(K).fill(0)];
+            for (let i = ll; i <= lu; i++) d[pooled[i].m][pooled[i].g]++;
+            let nd1 = 0, nd2 = 0;
+            for (let i = 0; i < K; i++) { nd1 += d[1][i]; nd2 += d[2][i]; }
+            if (nd1 > 0 || nd2 > 0) {
+                let tr = 0, tq = 0;
+                for (let i = 0; i < K; i++) {
+                    if (rs[i] <= 0) continue;
+                    const td = d[1][i] + d[2][i];
+                    skm[i] = skmm[i] * (rs[i] - td) / rs[i];
+                    f1[i] = f1m[i] + skmm[i] * d[1][i] / rs[i];
+                    tr += rs[i] / skmm[i];
+                    tq += rs[i] * (1 - f1m[i]) / skmm[i];
+                }
+                f = fm + nd1 / tr;
+                const a = Array.from({ length: K }, () => new Array(K).fill(0));
+                for (let i = 0; i < K; i++) {
+                    if (rs[i] <= 0) continue;
+                    const t1 = rs[i] / skmm[i];
+                    a[i][i] = t1 * (1 - t1 / tr);
+                    if (a[i][i] !== 0) cmat[i][i] += a[i][i] * nd1 / (tr * (1 - fm));
+                    for (let j = i + 1; j < K; j++) {
+                        if (rs[j] <= 0) continue;
+                        a[i][j] = -t1 * rs[j] / (skmm[j] * tr);
+                        if (a[i][j] !== 0) cmat[i][j] += a[i][j] * nd1 / (tr * (1 - fm));
+                    }
+                }
+                for (let i = 1; i < K; i++) for (let j = 0; j < i; j++) { a[i][j] = a[j][i]; cmat[i][j] = cmat[j][i]; }
+                for (let i = 0; i < K1; i++) {
+                    if (rs[i] > 0) sc[i] += d[1][i] - nd1 * rs[i] * (1 - f1m[i]) / (skmm[i] * tq);
+                }
+                if (nd1 > 0) {
+                    for (let k = 0; k < K; k++) {
+                        if (rs[k] <= 0) continue;
+                        const t4 = skm[k] > 0 ? 1 - (1 - f) / skm[k] : 1;
+                        const t5 = nd1 > 1 ? 1 - (nd1 - 1) / (tr * skmm[k] - 1) : 1;
+                        const t3 = t5 * skmm[k] * nd1 / (tr * rs[k]);
+                        v3[k] += t4 * t4 * t3;
+                        for (let i = 0; i < K1; i++) {
+                            const t1 = a[i][k] - t4 * cmat[i][k];
+                            v2[i][k] += t1 * t4 * t3;
+                            for (let j = 0; j <= i; j++) Vm[i][j] += t1 * (a[j][k] - t4 * cmat[j][k]) * t3;
                         }
-                        // If d.time < t, already had event, not at risk
-                    } else if (d.event === 'censored' && d.time < t) {
-                        // Censored before t, not at risk
-                    } else {
-                        // Still at risk (includes competing events)
-                        atRiskG[g]++;
+                    }
+                }
+                if (nd2 > 0) {
+                    for (let k = 0; k < K; k++) {
+                        if (skm[k] <= 0 || d[2][k] <= 0) continue;
+                        const t4 = (1 - f) / skm[k];
+                        const t5 = d[2][k] > 1 ? 1 - (d[2][k] - 1) / (rs[k] - 1) : 1;
+                        const t3 = t5 * skmm[k] * skmm[k] * d[2][k] / (rs[k] * rs[k]);
+                        v3[k] += t4 * t4 * t3;
+                        for (let i = 0; i < K1; i++) {
+                            const t1 = t4 * cmat[i][k];
+                            v2[i][k] -= t1 * t4 * t3;
+                            for (let j = 0; j <= i; j++) Vm[i][j] += t1 * (t4 * cmat[j][k]) * t3;
+                        }
                     }
                 }
             }
-
-            const totalAtRisk = kahanSumArray(atRiskG);
-            const totalEvents = kahanSumArray(eventsG);
-
-            if (totalAtRisk <= 0 || totalEvents <= 0) continue;
-
-            // Update U statistics
-            for (let g = 0; g < K; g++) {
-                const expected = (atRiskG[g] / totalAtRisk) * totalEvents;
-                U[g] += eventsG[g] - expected;
-            }
-
-            // Variance contribution
-            if (totalAtRisk > 1) {
-                for (let g1 = 0; g1 < K; g1++) {
-                    for (let g2 = 0; g2 < K; g2++) {
-                        const covar = totalEvents * (atRiskG[g1] / totalAtRisk) *
-                            ((g1 === g2 ? 1 : 0) - atRiskG[g2] / totalAtRisk) *
-                            (totalAtRisk - totalEvents) / (totalAtRisk - 1);
-                        V[g1 * K + g2] += covar;
-                    }
+            if (lu >= n - 1) break;
+            for (let i = ll; i <= lu; i++) rs[pooled[i].g]--;
+            fm = f; f1m = f1.slice(); skmm = skm.slice();
+            ll = lu + 1;
+        }
+        for (let i = 0; i < K1; i++) {
+            for (let j = 0; j <= i; j++) {
+                for (let k = 0; k < K; k++) {
+                    Vm[i][j] += cmat[i][k] * cmat[j][k] * v3[k] + cmat[i][k] * v2[j][k] + cmat[j][k] * v2[i][k];
                 }
+                Vm[j][i] = Vm[i][j];
             }
         }
-
-        // Chi-squared statistic: U' V^{-1} U using the first K-1 groups
-        // For K=2 this simplifies to U[0]^2 / V[0]
-        let statistic;
-        const df = K - 1;
-
-        if (K === 2) {
-            statistic = V[0] > 0 ? (U[0] * U[0]) / V[0] : 0;
-        } else {
-            // General case: extract (K-1)×(K-1) leading submatrix of V,
-            // invert via Gauss-Jordan, compute U_sub' * V_inv * U_sub
-            const m = K - 1;
-
-            // Extract leading (K-1)×(K-1) submatrix and U_sub
-            const Vsub = new Array(m * m);
-            const Usub = new Array(m);
-            for (let i = 0; i < m; i++) {
-                Usub[i] = U[i];
-                for (let j = 0; j < m; j++) {
-                    Vsub[i * m + j] = V[i * K + j];
+        // statistic = s' V^-1 s (Gaussian elimination with partial pivoting)
+        const df = K1;
+        let statistic = NaN;
+        {
+            const A = Vm.map((row, i) => [...row, sc[i]]);
+            let ok = true;
+            for (let col = 0; col < K1 && ok; col++) {
+                let piv = col;
+                for (let r = col + 1; r < K1; r++) if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+                if (!(Math.abs(A[piv][col]) > 0)) { ok = false; break; }
+                [A[col], A[piv]] = [A[piv], A[col]];
+                for (let r = 0; r < K1; r++) {
+                    if (r === col) continue;
+                    const fac = A[r][col] / A[col][col];
+                    for (let j = col; j <= K1; j++) A[r][j] -= fac * A[col][j];
                 }
             }
-
-            // Gauss-Jordan elimination on augmented matrix [Vsub | I]
-            const aug = new Array(m * 2 * m).fill(0);
-            for (let i = 0; i < m; i++) {
-                for (let j = 0; j < m; j++) {
-                    aug[i * (2 * m) + j] = Vsub[i * m + j];
-                }
-                aug[i * (2 * m) + m + i] = 1; // identity on right side
-            }
-
-            let invertible = true;
-            for (let col = 0; col < m; col++) {
-                // Partial pivoting: find row with largest absolute value in column
-                let maxVal = Math.abs(aug[col * (2 * m) + col]);
-                let maxRow = col;
-                for (let row = col + 1; row < m; row++) {
-                    const val = Math.abs(aug[row * (2 * m) + col]);
-                    if (val > maxVal) {
-                        maxVal = val;
-                        maxRow = row;
-                    }
-                }
-
-                if (maxVal < 1e-15) {
-                    invertible = false;
-                    break;
-                }
-
-                // Swap rows if needed
-                if (maxRow !== col) {
-                    for (let j = 0; j < 2 * m; j++) {
-                        const tmp = aug[col * (2 * m) + j];
-                        aug[col * (2 * m) + j] = aug[maxRow * (2 * m) + j];
-                        aug[maxRow * (2 * m) + j] = tmp;
-                    }
-                }
-
-                // Scale pivot row
-                const pivot = aug[col * (2 * m) + col];
-                for (let j = 0; j < 2 * m; j++) {
-                    aug[col * (2 * m) + j] /= pivot;
-                }
-
-                // Eliminate column in all other rows
-                for (let row = 0; row < m; row++) {
-                    if (row === col) continue;
-                    const factor = aug[row * (2 * m) + col];
-                    for (let j = 0; j < 2 * m; j++) {
-                        aug[row * (2 * m) + j] -= factor * aug[col * (2 * m) + j];
-                    }
-                }
-            }
-
-            if (!invertible) {
-                // Fallback: singular matrix, use first element
-                statistic = V[0] > 0 ? (U[0] * U[0]) / V[0] : 0;
-            } else {
-                // Extract inverse from right half of augmented matrix
-                const Vinv = new Array(m * m);
-                for (let i = 0; i < m; i++) {
-                    for (let j = 0; j < m; j++) {
-                        Vinv[i * m + j] = aug[i * (2 * m) + m + j];
-                    }
-                }
-
-                // Compute U_sub' * V_inv * U_sub
+            if (ok) {
                 statistic = 0;
-                for (let i = 0; i < m; i++) {
-                    for (let j = 0; j < m; j++) {
-                        statistic += Usub[i] * Vinv[i * m + j] * Usub[j];
-                    }
-                }
-
-                // Ensure non-negative (numerical noise)
+                for (let i = 0; i < K1; i++) statistic += sc[i] * A[i][K1] / A[i][i];
                 if (statistic < 0) statistic = 0;
             }
         }
+        if (!Number.isFinite(statistic)) {
+            // the variance matrix is singular (for example a group with no patients at risk): no test
+            return { statistic: null, df: df, pValue: null, cause: cause };
+        }
 
         // p-value from chi-squared distribution
-        const pValue = 1 - chi2CDF(statistic, df);
+        const pValue = AlmTail.pchisqUpper(statistic, df);
 
         return {
             statistic: statistic,
@@ -586,191 +524,124 @@ class CompetingRisksEngine {
         const zAlpha = this._zQuantile((1 + confLevel) / 2);
 
         // Sort by time
+        // Fine & Gray (1999) as cmprsk::crr (subroutines crrfsv, crrvv), one covariate, one censoring group:
+        // patients with a competing event stay in the risk set after it with weight G(t-)/G(T_j-), where G is
+        // the Kaplan-Meier estimate of the censoring distribution, and the standard error is the robust
+        // (sandwich) one. (The fit that stood here gave those patients weight 1 and used the model-based
+        // standard error: that is Fine-Gray only when nobody is censored.)
         const sorted = [...data].sort((a, b) => a.time - b.time);
-
-        // Newton-Raphson to estimate beta (log-HR) for subdistribution hazard
-        // Partial likelihood approach simplified for single covariate
-        let beta = 0;
-        const maxIter = 50;
-        const tol = 1e-8;
-
-        // Unique event times for the target cause (sorted)
-        const uniqueEventTimes = [...new Set(
-            sorted.filter(d => d.event === cause).map(d => d.time)
-        )].sort((a, b) => a - b);
-
-        if (uniqueEventTimes.length < 1) {
-            throw new Error(`Need at least 2 events for cause "${cause}"`);
-        }
-
-        // Pre-compute risk sets once before NR loop (P1-12 performance fix).
-        // For each unique event time, store the indices into `sorted` of
-        // subjects in the subdistribution risk set, plus the event subjects.
-        //
-        // Subdistribution risk set at time t:
-        //   - cause events with time >= t
-        //   - censored with time >= t
-        //   - competing events: always in risk set (remain regardless of time)
-        //
-        // We partition subjects into three groups:
-        //   1. Competing-event subjects (always at risk) — constant set
-        //   2. Cause subjects sorted by time — at risk while time >= t
-        //   3. Censored subjects sorted by time — at risk while time >= t
-        //
-        // For groups 2 and 3 we use a pointer that advances as t increases.
-
-        const competingSubjects = []; // always in risk set
-        const causeSubjects = [];     // sorted by time, at risk while time >= t
-        const censoredSubjects = [];  // sorted by time, at risk while time >= t
-
-        for (const d of sorted) {
-            if (d.event === cause) {
-                causeSubjects.push(d);
-            } else if (d.event === 'censored') {
-                censoredSubjects.push(d);
-            } else {
-                competingSubjects.push(d); // competing event: always in risk set
-            }
-        }
-        // causeSubjects and censoredSubjects are already sorted since sorted is sorted
-
-        // Pre-compute: for each unique event time, the start indices and event covariates
-        const precomputed = [];
-        let causePtr = 0;
-        let censoredPtr = 0;
-
-        for (const t of uniqueEventTimes) {
-            // Advance cause pointer: skip subjects with time < t
-            while (causePtr < causeSubjects.length && causeSubjects[causePtr].time < t) {
-                causePtr++;
-            }
-            // Advance censored pointer: skip subjects with time < t
-            while (censoredPtr < censoredSubjects.length && censoredSubjects[censoredPtr].time < t) {
-                censoredPtr++;
-            }
-
-            // Collect event covariates at this time (all tied events — P0-2 fix)
-            const eventCovariates = [];
-            for (let i = causePtr; i < causeSubjects.length && causeSubjects[i].time === t; i++) {
-                eventCovariates.push(causeSubjects[i].covariate);
-            }
-
-            precomputed.push({
-                time: t,
-                causeStartIdx: causePtr,
-                censoredStartIdx: censoredPtr,
-                eventCovariates: eventCovariates
-            });
-        }
-
-        const totalCauseEvents = sorted.filter(d => d.event === cause).length;
+        const n = sorted.length;
+        const t2 = sorted.map(d => d.time);
+        const ici = sorted.map(d => d.event === 'censored' ? 0 : (d.event === cause ? 1 : 2));
+        const x = sorted.map(d => d.covariate);
+        const totalCauseEvents = ici.filter(v => v === 1).length;
         if (totalCauseEvents < 2) {
             throw new Error(`Need at least 2 events for cause "${cause}"`);
         }
-
+        // censoring Kaplan-Meier just before each time
+        const G = new Array(n);
+        {
+            let g = 1, i = 0;
+            while (i < n) {
+                let j = i, nCens = 0;
+                while (j < n && t2[j] === t2[i]) { if (ici[j] === 0) nCens++; j++; }
+                for (let k = i; k < j; k++) G[k] = g;
+                g *= 1 - nCens / (n - i);
+                i = j;
+            }
+        }
+        const ev = [];
+        for (let i = 0; i < n; i++) if (ici[i] === 1) ev.push(i);
+        // S0, S1, S2 of the weighted risk set at the time of event i
+        const sums = (i, b) => {
+            let S0 = 0, S1 = 0, S2 = 0;
+            for (let j = 0; j < n; j++) {
+                let w;
+                if (t2[j] >= t2[i]) w = Math.exp(b * x[j]);
+                else if (ici[j] > 1) w = Math.exp(b * x[j]) * G[i] / G[j];
+                else continue;
+                S0 += w; S1 += w * x[j]; S2 += w * x[j] * x[j];
+            }
+            return [S0, S1, S2];
+        };
+        let beta = 0;
+        const maxIter = 50;
+        const tol = 1e-10;
+        let info = 0;
         for (let iter = 0; iter < maxIter; iter++) {
             let score = 0;
-            let info = 0;
-
-            for (const pc of precomputed) {
-                if (pc.eventCovariates.length === 0) continue;
-
-                // Compute weighted sums S0, S1, S2 over the risk set
-                let S0 = 0, S1 = 0, S2 = 0;
-
-                // 1. Competing-event subjects (always at risk)
-                for (const r of competingSubjects) {
-                    const w = Math.exp(beta * r.covariate);
-                    S0 += w;
-                    S1 += w * r.covariate;
-                    S2 += w * r.covariate * r.covariate;
-                }
-
-                // 2. Cause subjects with time >= t
-                for (let i = pc.causeStartIdx; i < causeSubjects.length; i++) {
-                    const r = causeSubjects[i];
-                    const w = Math.exp(beta * r.covariate);
-                    S0 += w;
-                    S1 += w * r.covariate;
-                    S2 += w * r.covariate * r.covariate;
-                }
-
-                // 3. Censored subjects with time >= t
-                for (let i = pc.censoredStartIdx; i < censoredSubjects.length; i++) {
-                    const r = censoredSubjects[i];
-                    const w = Math.exp(beta * r.covariate);
-                    S0 += w;
-                    S1 += w * r.covariate;
-                    S2 += w * r.covariate * r.covariate;
-                }
-
-                if (S0 === 0) continue;
-
+            info = 0;
+            for (const i of ev) {
+                const [S0, S1, S2] = sums(i, beta);
                 const xbar = S1 / S0;
-                // Accumulate score for all tied events at this time
-                for (const cov of pc.eventCovariates) {
-                    score += cov - xbar;
-                }
-                info += pc.eventCovariates.length * ((S2 / S0) - (xbar * xbar));
+                score += x[i] - xbar;
+                info += S2 / S0 - xbar * xbar;
             }
-
-            if (Math.abs(info) < 1e-15) break;
-
+            if (!(Math.abs(info) > 1e-15)) break;
             const step = score / info;
             beta += step;
-
             if (Math.abs(step) < tol) break;
         }
-
         const hr = Math.exp(beta);
-
-        // Estimate SE from information matrix at final beta
-        let infoFinal = 0;
-        for (const pc of precomputed) {
-            if (pc.eventCovariates.length === 0) continue;
-
-            let S0 = 0, S1 = 0, S2 = 0;
-
-            for (const r of competingSubjects) {
-                const w = Math.exp(beta * r.covariate);
-                S0 += w;
-                S1 += w * r.covariate;
-                S2 += w * r.covariate * r.covariate;
-            }
-            for (let i = pc.causeStartIdx; i < causeSubjects.length; i++) {
-                const r = causeSubjects[i];
-                const w = Math.exp(beta * r.covariate);
-                S0 += w;
-                S1 += w * r.covariate;
-                S2 += w * r.covariate * r.covariate;
-            }
-            for (let i = pc.censoredStartIdx; i < censoredSubjects.length; i++) {
-                const r = censoredSubjects[i];
-                const w = Math.exp(beta * r.covariate);
-                S0 += w;
-                S1 += w * r.covariate;
-                S2 += w * r.covariate * r.covariate;
-            }
-
-            if (S0 > 0) {
-                const xbar = S1 / S0;
-                infoFinal += pc.eventCovariates.length * ((S2 / S0) - (xbar * xbar));
-            }
+        // information and robust variance at the estimate
+        const e = x.map(v => Math.exp(beta * v));
+        const xb0 = new Array(n).fill(0), xb1 = new Array(n).fill(0);
+        info = 0;
+        for (const i of ev) {
+            const [S0, S1, S2] = sums(i, beta);
+            xb0[i] = S0; xb1[i] = S1;
+            info += S2 / S0 - (S1 / S0) * (S1 / S0);
         }
-
-        const seBeta = infoFinal > 0 ? 1 / Math.sqrt(infoFinal) : Infinity;
+        let v2sum = 0, ss2 = 0, qu = 0, lc = 0, icrsk = n;
+        // running sums over patients with a competing event before the current time: sum e/G and sum x e/G
+        let compA = 0, compB = 0, compPtr = 0;
+        for (let i = 0; i < n; i++) {
+            let st1 = 0;
+            for (const j of ev) {
+                let twt;
+                if (t2[j] <= t2[i]) twt = e[i];
+                else if (ici[i] > 1) twt = e[i] * G[j] / G[i];
+                else continue;
+                st1 -= (x[i] - xb1[j] / xb0[j]) * twt / xb0[j];
+            }
+            if (ici[i] === 1) st1 += x[i] - xb1[i] / xb0[i];
+            if (i === 0 || t2[i] > t2[i - 1]) {
+                while (compPtr < n && t2[compPtr] < t2[i]) {
+                    if (ici[compPtr] > 1) { compA += e[compPtr] / G[compPtr]; compB += x[compPtr] * e[compPtr] / G[compPtr]; }
+                    compPtr++;
+                }
+                let anyCensored = false, last = i;
+                for (let j = i; j < n && t2[j] === t2[i]; j++) { if (ici[j] === 0) anyCensored = true; last = j; }
+                if (anyCensored) {
+                    qu = 0;
+                    for (const j1 of ev) {
+                        if (j1 < lc) continue;
+                        qu += (G[j1] * compB - xb1[j1] * G[j1] * compA / xb0[j1]) / xb0[j1];
+                    }
+                    for (let j = i; j <= last; j++) if (ici[j] === 0) ss2 -= qu / (icrsk * icrsk);
+                }
+            }
+            let st2 = ss2;
+            if (ici[i] === 0) st2 += qu / icrsk;
+            st1 += st2;
+            v2sum += st1 * st1;
+            if (i < n - 1 && t2[i + 1] > t2[i]) { icrsk -= (i - lc + 1); lc = i + 1; }
+        }
+        const seBetaNaive = info > 0 ? 1 / Math.sqrt(info) : Infinity;
+        const seBeta = info > 0 ? Math.sqrt(v2sum) / info : Infinity;
         const seHR = hr * seBeta; // delta method
 
         const lower = Math.exp(beta - zAlpha * seBeta);
         const upper = Math.exp(beta + zAlpha * seBeta);
         const zStat = beta / seBeta;
-        const pValue = 2 * (1 - normalCDF(Math.abs(zStat)));
+        const pValue = 2 * AlmTail.pnormUpper(Math.abs(zStat));
 
         return {
             hr: hr,
             beta: beta,
             se: seHR,
             seBeta: seBeta,
+            seBetaNaive: seBetaNaive,
             lower: lower,
             upper: upper,
             pValue: pValue

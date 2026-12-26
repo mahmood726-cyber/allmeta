@@ -1,3 +1,9 @@
+// Upper-tail probabilities (shared/upper-tail.js): index.html loads it before the engines;
+// under Node (tests, CLI) it is required here. Never compute an upper tail as 1 - CDF.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
+    globalThis.AlmTail = require('../../../shared/upper-tail.js');
+}
+
 /**
  * Partitioned Survival Analysis Engine
  * Common model structure for oncology cost-effectiveness analysis
@@ -72,12 +78,22 @@ class PartitionedSurvivalEngine {
         const cPFS = parameters.c_pfs || 0;
         const cProgressed = parameters.c_progressed || 0;
         const cDeath = parameters.c_death || 0;
-        const uPFS = parameters.u_pfs || 1;
-        const uProgressed = parameters.u_progressed || 0.7;
+        // ?? (not ||): a utility of 0 is a value, not a missing entry
+        const uPFS = parameters.u_pfs ?? 1;
+        const uProgressed = parameters.u_progressed ?? 0.7;
 
         // Treatment effect waning
         const waningStart = parameters.waning_start_year || Infinity;
         const waningDuration = parameters.waning_duration || 5;
+
+        // OS with the waning hazard ratio applied to the hazard. Also used for the median, RMST and landmark
+        // survival in extrapolation_info, so they describe the same curve as the trace.
+        const wanedOsSurvival = Number.isFinite(waningStart)
+            ? this.buildWanedSurvival(
+                parameters.os_distribution || 'weibull',
+                parameters.os_params || { scale: 24, shape: 1.2 },
+                parameters.os_hr || 1.0, waningStart, waningDuration, settings.cycle_length)
+            : null;
 
         // Run simulation
         for (let cycle = 0; cycle <= cycles; cycle++) {
@@ -88,17 +104,9 @@ class PartitionedSurvivalEngine {
             let osProb = osSurvival(time);
             let pfsProb = pfsSurvival(time);
 
-            // Apply treatment effect waning if applicable
-            if (time > waningStart) {
-                const waningProgress = Math.min(1, (time - waningStart) / waningDuration);
-                const hr = parameters.os_hr || 1.0;
-                const effectiveHR = hr + waningProgress * (1 - hr);
-                // Recalculate OS with waning
-                osProb = this.buildSurvivalFunction(
-                    parameters.os_distribution || 'weibull',
-                    parameters.os_params || { scale: 24, shape: 1.2 },
-                    effectiveHR
-                )(time);
+            // Apply treatment effect waning if applicable (hazard scale; see buildWanedSurvival)
+            if (wanedOsSurvival && time > waningStart) {
+                osProb = wanedOsSurvival(time);
             }
 
             // Apply background mortality constraint
@@ -128,11 +136,18 @@ class PartitionedSurvivalEngine {
             trace.os.push(osProb);
 
             // Calculate outcomes (half-cycle correction)
+            // State membership is evaluated at t = 0..N; each method must cover exactly N cycles of
+            // person-time (same conventions as the Markov engine / heemod counting methods):
+            //   'trapezoidal'  weight 0.5 at t = 0 and t = N;  'end'  t = 1..N;  'start'/'none'  t = 0..N-1.
             let hccFactor = 1.0;
             if (settings.half_cycle_correction === 'trapezoidal') {
                 if (cycle === 0 || cycle === cycles) {
                     hccFactor = 0.5;
                 }
+            } else if (settings.half_cycle_correction === 'end') {
+                if (cycle === 0) hccFactor = 0;
+            } else if (cycle === cycles) {
+                hccFactor = 0;
             }
 
             // Discounting
@@ -170,7 +185,7 @@ class PartitionedSurvivalEngine {
             cycles: cycles,
             trace: trace,
             computation_time_ms: computationTime,
-            extrapolation_info: this.getExtrapolationInfo(osSurvival, pfsSurvival, settings)
+            extrapolation_info: this.getExtrapolationInfo(wanedOsSurvival || osSurvival, pfsSurvival, settings)
         };
     }
 
@@ -204,6 +219,52 @@ class PartitionedSurvivalEngine {
     }
 
     /**
+     * Overall survival when the treatment effect wanes: the hazard ratio is `hr` up to `start`, moves linearly to 1
+     * over `duration`, and is 1 afterwards. It multiplies the HAZARD, so
+     *   S(t) = exp(-[ hr * H0(start) + integral from start to t of HR(u) dH0(u) ]),   H0 = -log S0 (the curve at HR 1).
+     * The earlier shortcut S0(t)^HR(t) put the current hazard ratio on the whole cumulative hazard: with hr < 1 the curve
+     * fell back onto the comparator curve by the end of waning (the benefit already accrued was taken away), and with
+     * hr > 1 survival ROSE during waning (the trace showed fewer dead than the cycle before).
+     * The integral uses the midpoint rule on steps of an eighth of a cycle (exact for a constant baseline hazard).
+     */
+    buildWanedSurvival(distribution, params, hr, start, duration, cycleLength) {
+        const base = this.buildSurvivalFunction(distribution, params, 1.0);
+        const treated = this.buildSurvivalFunction(distribution, params, hr);
+        const H0 = (t) => -Math.log(base(t));
+        const hrAt = (u) => {
+            if (u <= start) return hr;
+            if (!(duration > 0)) return 1;
+            const progress = Math.min(1, (u - start) / duration);
+            return hr + progress * (1 - hr);
+        };
+        const step = (cycleLength > 0 ? cycleLength : 1 / 12) / 8;
+        // cum[k] = cumulative hazard of the waned curve at start + k * step (extended on demand)
+        const cum = [hr * H0(start)];
+        const h0 = [H0(start)];
+        const extendTo = (k) => {
+            for (let i = cum.length; i <= k; i++) {
+                const a = start + (i - 1) * step, b = start + i * step;
+                const hb = H0(b);
+                cum.push(hb < Infinity ? cum[i - 1] + hrAt((a + b) / 2) * (hb - h0[i - 1]) : Infinity);
+                h0.push(hb);
+            }
+        };
+        return (t) => {
+            if (t <= start) return treated(t);
+            const k = Math.floor((t - start) / step);
+            extendTo(k);
+            const a = start + k * step;
+            let H = cum[k];
+            if (t > a) {
+                const ht = H0(t);
+                H = ht < Infinity ? H + hrAt((a + t) / 2) * (ht - h0[k]) : Infinity;
+            }
+            if (!(H < Infinity)) return 0; // the baseline curve has reached 0
+            return Math.exp(-H);
+        };
+    }
+
+    /**
      * Weibull survival function
      * S(t) = exp(-(t/scale)^shape)
      */
@@ -233,11 +294,11 @@ class PartitionedSurvivalEngine {
         const logT = Math.log(t);
         const z = (logT - meanlog) / sdlog;
 
-        // Standard normal CDF approximation
-        const cdf = this.normalCDF(z);
-
-        // Survival = 1 - CDF, adjusted for HR
-        const baseSurvival = 1 - cdf;
+        // Upper tail of the standard normal, to full double precision where the shared tail library is loaded
+        // (the polynomial normalCDF below is only good to 1.5e-7, which shows in long extrapolations)
+        const baseSurvival = (typeof AlmTail !== 'undefined' && AlmTail.pnormUpper)
+            ? AlmTail.pnormUpper(z)
+            : this.normalCDF(-z); // upper tail by symmetry, no subtraction from 1
         return Math.pow(baseSurvival, hr);
     }
 
@@ -276,15 +337,20 @@ class PartitionedSurvivalEngine {
         const logT = Math.log(t);
         const w = (logT - mu) / sigma;
 
+        // Survival is taken from the upper tail directly (no 1 - cdf cancellation) where the shared tail
+        // library is loaded: S = Q(1/Q^2, u/Q^2) for Q > 0, P(1/Q^2, u/Q^2) for Q < 0, 1 - Phi(w) for Q = 0.
+        const hasTail = typeof AlmTail !== 'undefined' && AlmTail.pgammaUpper && AlmTail.pnormUpper;
         let cdf;
         if (Q > 0) {
             const u = Math.exp(gamma * w);
+            if (hasTail) return Math.pow(Math.max(0, AlmTail.pgammaUpper(u / (Q * Q), 1 / (Q * Q))), hr);
             cdf = this.gammaIncompleteCDF(1 / (Q * Q), u / (Q * Q));
         } else if (Q < 0) {
             const u = Math.exp(-gamma * w);
-            cdf = 1 - this.gammaIncompleteCDF(1 / (Q * Q), u / (Q * Q));
+            cdf = AlmTail.pgammaUpper(u / (Q * Q), 1 / (Q * Q));
         } else {
             // Q = 0: log-normal
+            if (hasTail) return Math.pow(AlmTail.pnormUpper(w), hr);
             cdf = this.normalCDF(w);
         }
 
@@ -384,8 +450,9 @@ class PartitionedSurvivalEngine {
         return {
             time_horizon: s.time_horizon || 40,
             cycle_length: s.cycle_length || 1/12, // Monthly by default for oncology
-            discount_rate_costs: s.discount_rate_costs || 0.035,
-            discount_rate_qalys: s.discount_rate_qalys || 0.035,
+            // ?? (not ||): a discount rate of 0 is a setting, not a missing value
+            discount_rate_costs: s.discount_rate_costs ?? 0.035,
+            discount_rate_qalys: s.discount_rate_qalys ?? 0.035,
             half_cycle_correction: s.half_cycle_correction || 'trapezoidal',
             currency: s.currency || 'GBP',
             starting_age: s.starting_age || 60
@@ -474,11 +541,14 @@ class PartitionedSurvivalEngine {
             return null; // Median not reached within time horizon
         }
 
-        for (let i = 0; i < 50; i++) {
+        // Bisect to double precision (stopping at |S - 0.5| < 0.001 left the median off by up to
+        // 0.001 / |S'(t)|, i.e. months on a flat tail)
+        for (let i = 0; i < 200; i++) {
             const mid = (lo + hi) / 2;
+            if (mid <= lo || mid >= hi) break;
             const s = survFn(mid);
 
-            if (Math.abs(s - 0.5) < 0.001) {
+            if (s === 0.5) {
                 return mid;
             }
 

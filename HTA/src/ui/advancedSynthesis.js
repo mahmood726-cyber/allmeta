@@ -75,11 +75,11 @@ class HTAAdvancedSynthesis {
 
     rows(kind) { return HTAAdvancedSynthesis.parse(document.getElementById(`${kind}-data-input`)?.value || ''); }
 
-    pairwiseData() {
+    pairwiseData({ allowRepeats = false } = {}) {
         const names = new Set();
         return this.rows('ma').map((r, i) => {
             const study = HTAAdvancedSynthesis.name(r.study ?? r.label, 'study', i);
-            if (names.has(study)) throw new Error(`Row ${i + 1}: duplicate study name; provide one independent estimate per study.`);
+            if (!allowRepeats && names.has(study)) throw new Error(`Row ${i + 1}: duplicate study name; provide one independent estimate per study.`);
             names.add(study);
             const effect = HTAAdvancedSynthesis.number(r.effect ?? r.yi, 'effect', i);
             const se = HTAAdvancedSynthesis.number(r.se ?? r.sei, 'se', i);
@@ -106,6 +106,7 @@ class HTAAdvancedSynthesis {
             if (seen.has(treatment)) throw new Error(`Row ${i + 1}: treatment is repeated within study ${study}.`);
             seen.add(treatment); groups.set(study, seen);
             const arm = { study, treatment, n };
+            if (r.covariate != null && String(r.covariate).trim() !== '') arm.covariate = HTAAdvancedSynthesis.number(r.covariate, 'covariate', i);
             if (type === 'binary') {
                 arm.events = HTAAdvancedSynthesis.number(r.events, 'events', i);
                 if (!Number.isInteger(arm.events) || arm.events < 0 || arm.events > n) throw new Error(`Row ${i + 1}: events must be an integer between zero and n.`);
@@ -117,6 +118,15 @@ class HTAAdvancedSynthesis {
             return arm;
         });
         if ([...groups.values()].some(s => s.size !== 2)) throw new Error('This panel supports exactly two arms per independent study. Multi-arm covariance is not validated here; no model has been fitted.');
+        if (data.some(d => d.covariate !== undefined)) {
+            // The covariate is a study-level value: every arm must carry it and both arms of a study must agree.
+            const byStudy = new Map();
+            data.forEach((d, i) => {
+                if (d.covariate === undefined) throw new Error(`Row ${i + 1}: covariate is missing. Give the study-level covariate on every row or on none.`);
+                if (byStudy.has(d.study) && byStudy.get(d.study) !== d.covariate) throw new Error(`Row ${i + 1}: the covariate differs between the arms of study ${d.study}; it must be one study-level value.`);
+                byStudy.set(d.study, d.covariate);
+            });
+        }
         return data;
     }
 
@@ -262,6 +272,13 @@ class HTAAdvancedSynthesis {
             if (!results.effects.length || !results.effects.every(e => [e.mean, e.se, e.ci_lower, e.ci_upper].every(Number.isFinite))) throw new Error('The network fit did not produce finite estimates.');
             const scores = engine.calculatePScores().map(r => ({ treatment: r.treatment, pScore: direction === 'lower' ? 100 - r.pScore : r.pScore })).sort((a, b) => b.pScore - a.pScore);
             const fit = { data, settings, results, scores, network: engine.network, funnel: engine.generateFunnelPlot(), fittedTauSquared: 0 };
+            const interaction = this.value('nma-covariate-model', 'none');
+            if (interaction !== 'none') {
+                if (!['common', 'treatment'].includes(interaction)) throw new Error('Select a covariate model.');
+                if (data.some(d => d.covariate === undefined)) throw new Error('Network meta-regression needs a covariate column: study,treatment,n,events,covariate (one study-level value, repeated on both arms).');
+                const { effectsAt: _effectsAt, ...regression } = engine.runNetworkMetaRegression(new Map(data.map(d => [d.study, d.covariate])), { interaction });
+                fit.metaRegression = regression;
+            }
             this.fits.nma = fit; this.displayNMA(fit); this.enableExports('nma');
             this.app.showToast('NMA completed successfully', 'success');
         } catch (e) {
@@ -282,6 +299,17 @@ class HTAAdvancedSynthesis {
         this.tableBody('nma-sucra-body', fit.scores.map((d, i) => [i + 1, d.treatment, this.fmt(d.pScore) + '%']));
         this.tableBody('nma-consistency-body', [['Node splitting unavailable in this validated workflow', '—', '—', '—', '—', '—']]);
         this.tableBody('nma-study-results-body', r.effects.map(e => [e.treatment, r.reference, this.fmt(e.mean), this.interval(e), this.fmt(e.se), this.fmt(e.pValue)]));
+        const reg = fit.metaRegression, regCard = document.getElementById('nma-regression-card');
+        if (regCard) regCard.style.display = reg ? 'block' : 'none';
+        if (reg) {
+            this.text('nma-regression-description', `Fixed-effect network meta-regression on the study-level covariate, centred at its mean over studies (${this.fmt(reg.centre)}). ` +
+                (reg.interaction === 'common' ? `One treatment-by-covariate interaction, shared by every treatment against ${reg.reference}.` : `A separate treatment-by-covariate interaction for each treatment against ${reg.reference}.`) +
+                ` Treatment effects below apply at the centring value. Interaction test: chi-square = ${this.fmt(reg.QM)}, df = ${reg.dfM}, p = ${this.fmt(reg.pValueQM)}. Residual Q = ${this.fmt(reg.Q)}, df = ${reg.df}` + (reg.df > 0 ? `, p = ${this.fmt(reg.pValueQ)}.` : ' (no residual degrees of freedom).') +
+                ' No heterogeneity variance is estimated. With few studies per comparison an interaction is weakly identified; study-level covariates are open to ecological bias.');
+            this.tableBody('nma-regression-body', [
+                ...reg.effects.map(e => [`${e.treatment} vs ${reg.reference} at covariate ${this.fmt(reg.centre)}`, this.fmt(e.mean), this.interval(e), this.fmt(e.se), this.fmt(e.pValue)]),
+                ...reg.interactions.map(e => [`Change per unit of covariate: ${e.treatment} vs ${reg.reference}`, this.fmt(e.mean), this.interval(e), this.fmt(e.se), this.fmt(e.pValue)])]);
+        }
         const league = document.getElementById('nma-league-table'); league.replaceChildren();
         HTASynthesisPlots.table(league, ['Column vs row (' + s.analysisScale + ')', ...r.leagueTable.treatments], r.leagueTable.table.map((row, i) => [r.leagueTable.treatments[i], ...row.map(c => c.isSelf ? '—' : `${this.fmt(c.effect)} [${this.interval(c)}]`)]));
         this.plot('nma', 'nma-network-chart', host => HTASynthesisPlots.network(host, 'hta-advanced-nma-network', 'Observed treatment network', fit.network));
@@ -375,7 +403,7 @@ class HTAAdvancedSynthesis {
             ...fit.data.map((d, i) => ['study', d.study, '', d.effect, d.se, d.effect - z * d.se, d.effect + z * d.se, fit.results.weights.random[i], fit.results.heterogeneity.tauSquared, ...metadata]),
             ['pooled', 'Pooled random effects', '', fit.results.random.effect, fit.results.random.se, fit.results.random.ci_lower, fit.results.random.ci_upper, 100, fit.results.heterogeneity.tauSquared, ...metadata]
         ] : fit.results.effects.map(e => ['contrast', e.treatment, fit.results.reference, e.mean, e.se, e.ci_lower, e.ci_upper, '', 0, ...metadata]);
-        const csv = [header, ...rows].map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+        const csv = [header, ...rows].map(row => row.map(value => { const s = String(value); return '"' + (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s))) ? "'" : '') + s.replace(/"/g, '""') + '"'; }).join(',')).join('\r\n');
         this.download(`hta-advanced-${kind}-results.csv`, csv, 'text/csv;charset=utf-8');
     }
 }

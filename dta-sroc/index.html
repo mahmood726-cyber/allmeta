@@ -194,6 +194,8 @@
         <button type="button" id="btn-reset">Reset</button>
         <input type="file" id="file-import" class="file-input-hidden" accept="application/json,.json" aria-label="File import">
       </div>
+      <p id="import-status" role="status" aria-live="polite" style="margin:0.5rem 0 0;font-size:0.82rem;color:var(--warn)"></p>
+      <p id="link-status" role="status" aria-live="polite" style="margin:0.5rem 0 0;font-size:0.82rem;color:var(--warn)"></p>
     </section>
 
     <section class="panel preview-wrap" aria-label="Preview">
@@ -215,6 +217,7 @@
     const LS_KEY = "dta-sroc-v1";
 
     const fields = { data:"f-data", title:"f-title", method:"f-method", cc:"f-cc", cov:"f-cov" };
+    let renderedHash = null;
     const METHOD_LABEL = { reml:"REML", ml:"ML", mm:"method of moments", vc:"variance components", fixed:"fixed effect" };
     const EXAMPLE = "# Example: TP, FP, FN, TN per study\nStudy A, 85, 10, 15, 140\nStudy B, 62, 12, 18, 108\nStudy C, 110, 25, 40, 200\nStudy D, 55, 6, 8, 90\nStudy E, 130, 40, 30, 300\nStudy F, 92, 18, 25, 185\nStudy G, 74, 8, 12, 130";
     const EXAMPLE_TITLE = "Example SROC - diagnostic test";  // ASCII-safe for btoa/url-state
@@ -232,9 +235,12 @@
       const W = 360, H = 260, T = 24, B = 24, L = 70, R = 70, ph = H - T - B;
       const dark = matchMedia('(prefers-color-scheme:dark)').matches, fg = dark ? "#e7e4dc" : "#15181d";
       const pre = 0.20, fp = window.AlmDTABivariate.fagan(b.lrPos, b.lrNeg, pre);
+      // Stabilize half-percent ties against floating-point noise in Bayes' formula.
+      // Apply the tolerance only to labels; retain full precision for probabilities and geometry.
+      const percent = probability => (probability * 100 + 100 * Number.EPSILON).toFixed(0);
       const yPre = T + ph * (1 - pre);                      // pre-test on a 0..1 linear axis
       const yPos = p => T + ph * (1 - p);
-      const p = ["<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "' font-family='system-ui,sans-serif'>"];
+      const p = ["<svg xmlns='http://www.w3.org/2000/svg' role='img' aria-label='Fagan nomogram' viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "' font-family='system-ui,sans-serif'>"];
       p.push("<rect width='" + W + "' height='" + H + "' fill='" + (dark ? '#1c1f23' : '#fff') + "'/>");
       p.push("<line x1='" + L + "' y1='" + T + "' x2='" + L + "' y2='" + (T + ph) + "' stroke='" + fg + "'/>");
       p.push("<line x1='" + (W - R) + "' y1='" + T + "' x2='" + (W - R) + "' y2='" + (T + ph) + "' stroke='" + fg + "'/>");
@@ -243,7 +249,7 @@
       p.push("<text x='" + (W - R) + "' y='" + (T - 8) + "' text-anchor='middle' font-size='9' fill='" + fg + "'>post-test %</text>");
       p.push("<line x1='" + L + "' y1='" + yPre + "' x2='" + (W - R) + "' y2='" + yPos(fp.postPos) + "' stroke='#2c5e8a' stroke-width='1.6'/>");
       p.push("<line x1='" + L + "' y1='" + yPre + "' x2='" + (W - R) + "' y2='" + yPos(fp.postNeg) + "' stroke='#b04444' stroke-width='1.6' stroke-dasharray='4,2'/>");
-      p.push("<text x='" + (W / 2) + "' y='" + (H - 6) + "' text-anchor='middle' font-size='10' fill='" + fg + "'>pre 20% → +test " + (fp.postPos * 100).toFixed(0) + "%, −test " + (fp.postNeg * 100).toFixed(0) + "%</text>");
+      p.push("<text x='" + (W / 2) + "' y='" + (H - 6) + "' text-anchor='middle' font-size='10' fill='" + fg + "'>pre 20% → +test " + percent(fp.postPos) + "%, −test " + percent(fp.postNeg) + "%</text>");
       p.push("</svg>"); return p.join("");
     }
 
@@ -254,13 +260,23 @@
       const xs = d.y, ys = d.x; // x-axis = lnDOR (d.y), y-axis = 1/sqrt(ESS) (d.x)
       let xlo = Math.min.apply(null, xs), xhi = Math.max.apply(null, xs); if (xhi === xlo) { xhi += 1; xlo -= 1; }
       const yhi = Math.max.apply(null, ys), x = v => L + (v - xlo) / (xhi - xlo) * pw, y = v => T + v / yhi * ph;
-      const p = ["<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "' font-family='system-ui,sans-serif'>"];
+      const p = ["<svg xmlns='http://www.w3.org/2000/svg' role='img' aria-label='Deeks funnel plot' viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "' font-family='system-ui,sans-serif'>"];
       p.push("<rect width='" + W + "' height='" + H + "' fill='" + (dark ? '#1c1f23' : '#fff') + "'/>");
-      // regression line: lnDOR = intercept + slope·(1/√ESS) ⇒ for y-values 0..yhi
-      p.push("<line x1='" + x(d.intercept) + "' y1='" + y(0) + "' x2='" + x(d.intercept + d.slope * yhi) + "' y2='" + y(yhi) + "' stroke='#888' stroke-dasharray='4,2'/>");
+      // axes with their end values: without them neither the scale nor the direction of the vertical
+      // axis (0 = an infinitely large study, at the top) can be read from the figure
+      p.push("<path d='M" + L + " " + T + "V" + (T + ph) + "H" + (L + pw) + "' fill='none' stroke='" + fg + "'/>");
+      p.push("<text x='" + L + "' y='" + (T + ph + 13) + "' text-anchor='start' font-size='9' fill='" + fg + "'>" + xlo.toFixed(2) + "</text>");
+      p.push("<text x='" + (L + pw) + "' y='" + (T + ph + 13) + "' text-anchor='end' font-size='9' fill='" + fg + "'>" + xhi.toFixed(2) + "</text>");
+      p.push("<text x='" + (L - 5) + "' y='" + (T + 7) + "' text-anchor='end' font-size='9' fill='" + fg + "'>0</text>");
+      p.push("<text x='" + (L - 5) + "' y='" + (T + ph) + "' text-anchor='end' font-size='9' fill='" + fg + "'>" + yhi.toFixed(3) + "</text>");
+      // regression line: lnDOR = intercept + slope·(1/√ESS), drawn only inside the plotted lnDOR range
+      let v0 = 0, v1 = yhi;
+      if (d.slope !== 0) { const va = (xlo - d.intercept) / d.slope, vb = (xhi - d.intercept) / d.slope; v0 = Math.max(0, Math.min(va, vb)); v1 = Math.min(yhi, Math.max(va, vb)); }
+      else if (d.intercept < xlo || d.intercept > xhi) v1 = -1;
+      if (v1 > v0) p.push("<line x1='" + x(d.intercept + d.slope * v0) + "' y1='" + y(v0) + "' x2='" + x(d.intercept + d.slope * v1) + "' y2='" + y(v1) + "' stroke='#888' stroke-dasharray='4,2'/>");
       d.x.forEach((xi, i) => p.push("<circle cx='" + x(d.y[i]) + "' cy='" + y(xi) + "' r='3' fill='#2c5e8a'/>") );
       p.push("<text x='" + (L + pw / 2) + "' y='" + (H - 8) + "' text-anchor='middle' font-size='10' fill='" + fg + "'>ln(DOR)</text>");
-      p.push("<text x='12' y='" + (T + ph / 2) + "' transform='rotate(-90 12 " + (T + ph / 2) + ")' text-anchor='middle' font-size='10' fill='" + fg + "'>1/√ESS</text>");
+      p.push("<text x='12' y='" + (T + ph / 2) + "' transform='rotate(-90 12 " + (T + ph / 2) + ")' text-anchor='middle' font-size='10' fill='" + fg + "'>1/√ESS (larger studies at the top)</text>");
       p.push("<text x='" + (W - R) + "' y='14' text-anchor='end' font-size='10' fill='" + fg + "'>Deeks p = " + d.p.toFixed(3) + "</text>");
       p.push("</svg>"); return p.join("");
     }
@@ -295,9 +311,14 @@
         };
       });
       const b = a.bivar, mr = a.metareg;
+      const build = window.AlmBuildInfo || {};
       return {
         _schema: "dta-sroc-results-v2",
         _savedAt: new Date().toISOString(),
+        _build: {
+          version: build.version || null,
+          sha: build.sha || null,
+        },
         k: a.studies.length,
         correction_control: a.opts.correctionControl,
         alpha: a.moses ? +a.moses.A1.toFixed(8) : null,
@@ -308,33 +329,42 @@
         bivariate: b ? {
           method: b.method, mu_logit_se: r10(b.muLogitSe), mu_logit_fpr: r10(b.muLogitFPR),
           Psi: b.Psi.map(r => r.map(r10)), vcov: b.vcov.map(r => r.map(r10)),
-          logLik: r10(b.logLik), AIC: r10(b.AIC), BIC: r10(b.BIC), converged: b.converged,
+          logLik: r10(b.logLik), AIC: r10(b.AIC), BIC: r10(b.BIC), converged: b.converged, negeigen: b.negeigen,
           sens: r6(b.sens), sens_ci: b.sensCI.map(r6), spec: r6(b.spec), spec_ci: b.specCI.map(r6),
           lr_pos: r6(b.lrPos), lr_pos_ci: b.lrPosCI.map(r6), lr_neg: r6(b.lrNeg), lr_neg_ci: b.lrNegCI.map(r6), dor: r6(b.dor),
           cor_random: r6(b.corRandom), auc: b.auc ? r6(b.auc.rg[0]) : null, pauc: b.auc ? r6(b.auc.rg[1]) : null,
           hsroc: b.hsroc ? Object.fromEntries(Object.entries(b.hsroc).map(([k, v]) => [k, r10(v)])) : null,
         } : null,
         meta_regression: mr ? { method: mr.method, coefficients: mr.coefTable.map(c => ({ outcome: c.outcome, term: c.term,
-          estimate: r10(c.estimate), se: r10(c.se), z: r6(c.z), p: r6(c.p), ci: c.ci.map(r10) })), logLik: r10(mr.logLik), AIC: r10(mr.AIC) } : null,
+          estimate: r10(c.estimate), se: r10(c.se), z: r6(c.z), p: r10(c.p), ci: c.ci.map(r10) })), logLik: r10(mr.logLik), AIC: r10(mr.AIC) } : null,
         errors: a.errors,
+        warnings: a.warnings,
         rows: rows,
+        // Shown on screen (Deeks card and funnel, Fagan nomogram), so exported too. Appended after the
+        // older keys; 0.2 is the fixed pre-test probability of the nomogram.
+        deeks: a.deeks ? { slope: r10(a.deeks.slope), intercept: r10(a.deeks.intercept), t: r10(a.deeks.t), df: a.deeks.df, p: r10(a.deeks.p),
+          predictor: "1/sqrt(ESS)", weights: "ESS", zero_cell_rule: "0.5 added to the cells of studies with a zero cell" } : null,
+        fagan: b ? (function (f) { return { pre_test: 0.2, post_test_positive: r6(f.postPos), post_test_negative: r6(f.postNeg) }; })(window.AlmDTABivariate.fagan(b.lrPos, b.lrNeg, 0.2)) : null,
       };
     };
 
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value||""; } return o; }
-    function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
+    function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (!el || !(k in s)) continue;
+      if (el.tagName === "SELECT" && el.options && !Array.from(el.options).some(o => o.value === String(s[k]))) continue; // unknown option: keep the current one
+      el.value = s[k]; } }
 
     const COUNT_FIELDS = ['TP', 'FP', 'FN', 'TN'];
+    const NUMERIC_TOKEN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
     function parseCount(value) {
       const token = String(value == null ? '' : value).trim();
-      if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(token)) return NaN;
+      if (!NUMERIC_TOKEN.test(token)) return NaN;
       const count = Number(token);
       return Number.isSafeInteger(count) && count >= 0 ? count : NaN;
     }
 
     // Rows: label, TP, FP, FN, TN [, covariate]. Labels may contain commas (all leading fields).
     function parseStudies(text, covMode) {
-      const studies = [], warnings = [];
+      const studies = [], warnings = [], numericTail = [], byLabel = new Map();
       const lines = String(text || '').split(/\r?\n/);
       const nc = covMode === 'last' ? 5 : 4;
       let firstRecord = true;
@@ -379,9 +409,24 @@
           continue;
         }
         studies.push({label, tp, fp, fn, tn, cov});
+        // Labels may contain commas, so a thousands separator ("1,200") or an extra column moves the
+        // leading counts into the label. That cannot be told apart from a label such as "Smith, 2010",
+        // so the reading is kept and the row is named in a note.
+        if (offset > 1 && NUMERIC_TOKEN.test(parts[offset - 1])) numericTail.push({ line: i + 1, label, read: parts.slice(offset).join(', ') });
+        if (!byLabel.has(label)) byLabel.set(label, []);
+        byLabel.get(label).push(i + 1);
       }
       if (warnings.length) warnings.unshift('Analysis blocked: correct all study rows before fitting any model.');
-      return {studies: warnings.length ? [] : studies, warnings};
+      const notes = [];
+      if (!warnings.length) {
+        const cols = 'TP, FP, FN, TN' + (covMode === 'last' ? ', covariate' : '');
+        numericTail.slice(0, 3).forEach(t => notes.push(`Line ${t.line} (${t.label}): the label ends in a number, so this row has more columns than a label and ${nc} data columns. The last ${nc} columns were read as ${cols} = ${t.read}. If a count was typed with a thousands separator or a decimal comma, or the row has an extra column, correct it.`));
+        if (numericTail.length > 3) notes.push(`${numericTail.length - 3} more rows have a label ending in a number and were read the same way (lines ${numericTail.slice(3).map(t => t.line).join(', ')}).`);
+        const repeated = Array.from(byLabel).filter(e => e[1].length > 1);
+        repeated.slice(0, 5).forEach(e => notes.push(`Lines ${e[1].slice(0, -1).join(', ')} and ${e[1][e[1].length - 1]} have the same label (${e[0]}): check that no study was entered twice. All rows are used.`));
+        if (repeated.length > 5) notes.push(`${repeated.length - 5} more labels are repeated.`);
+      }
+      return {studies: warnings.length ? [] : studies, warnings, notes};
     }
 
     // Per-study points after the chosen continuity-correction rule (the same rule as the model).
@@ -417,7 +462,7 @@
       const errors = [];
       const studies = withPoints(parsed.studies, opts.correctionControl);
       const finite = studies.every(s => isFinite(s.logitSe) && isFinite(s.logitFPR));
-      const out = { parsed, studies, opts, errors, moses: null, rho: null, mean: null, bivar: null, metareg: null, deeks: null, design: null };
+      const out = { parsed, studies, opts, errors, warnings: (parsed.notes || []).slice(), moses: null, rho: null, mean: null, bivar: null, metareg: null, deeks: null, design: null };
       if (studies.length) {
         let sse = 0, sfp = 0; studies.forEach(s => { sse += s.se; sfp += s.fpr; });
         out.mean = { se: sse / studies.length, fpr: sfp / studies.length };
@@ -433,6 +478,8 @@
       }
       if (B && finite && rows.length >= 4) {
         try { out.bivar = B.fit(rows, opts); } catch (e) { errors.push("Bivariate model: " + e.message); }
+        const b = out.bivar;
+        if (b && b.negeigen) out.warnings.push("The " + METHOD_LABEL[b.method] + " estimate of the between-study covariance was not positive definite and was truncated (as mada does).");
         if (state.cov === "last") {
           const d = designFor(parsed.studies); out.design = d;
           if (d.error) errors.push("Meta-regression: " + d.error + ".");
@@ -455,7 +502,7 @@
 
       const p = [];
       p.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\">");
+      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Summary receiver operating characteristic (SROC) plot\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\">");
       p.push("<rect x=\"0\" y=\"0\" width=\""+W+"\" height=\""+H+"\" fill=\"#fff\"/>");
       if (state.title) {
         p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+escapeXml(state.title)+"</text>");
@@ -512,7 +559,8 @@
         p.push("<rect x=\""+(lx-8)+"\" y=\""+(ly-10)+"\" width=\"206\" height=\"66\" fill=\"#fff\" fill-opacity=\"0.82\" stroke=\"#d9d5cc\" rx=\"4\"/>");
         if (fit) p.push("<line x1=\""+lx+"\" y1=\""+ly+"\" x2=\""+(lx+22)+"\" y2=\""+ly+"\" stroke=\"#2c5e8a\" stroke-width=\"2\"/><text x=\""+(lx+28)+"\" y=\""+(ly+4)+"\">Moses SROC</text>");
         else p.push("<text x=\""+lx+"\" y=\""+(ly+4)+"\">Moses SROC unavailable</text>");
-        p.push("<line x1=\""+lx+"\" y1=\""+(ly+18)+"\" x2=\""+(lx+22)+"\" y2=\""+(ly+18)+"\" stroke=\"#b23a48\" stroke-width=\"2\"/><text x=\""+(lx+28)+"\" y=\""+(ly+22)+"\">Bivariate SROC</text>");
+        if (sroc.length) p.push("<line x1=\""+lx+"\" y1=\""+(ly+18)+"\" x2=\""+(lx+22)+"\" y2=\""+(ly+18)+"\" stroke=\"#b23a48\" stroke-width=\"2\"/><text x=\""+(lx+28)+"\" y=\""+(ly+22)+"\">Bivariate SROC</text>");
+        else p.push("<text x=\""+lx+"\" y=\""+(ly+22)+"\">No bivariate SROC ("+(bivar.method === "fixed" ? "fixed effect" : "no between-study variance")+")</text>");
         p.push("<rect x=\""+lx+"\" y=\""+(ly+31)+"\" width=\"22\" height=\"10\" fill=\"#b23a48\" fill-opacity=\"0.12\" stroke=\"#b23a48\"/><text x=\""+(lx+28)+"\" y=\""+(ly+40)+"\">95% conf / pred (dashed)</text>");
         p.push("</g>");
       }
@@ -602,7 +650,10 @@
       statsWrap.innerHTML = studies.length ? "<div class=\"stats\">" + parts.join("") + "</div>" + tables : "";
       const fh = document.getElementById("fagan-host"), dh = document.getElementById("deeks-host");
       if (fh) fh.innerHTML = b ? faganSvg(b) : "";
-      if (dh) dh.innerHTML = a.deeks ? deeksSvg(a.deeks) : "";
+      if (dh) dh.innerHTML = a.deeks ? deeksSvg(a.deeks)
+        : studies.length < 4 ? "<p>Deeks test not computed: it needs at least 4 studies with valid counts.</p>"
+        : !studies.every(s => isFinite(s.logitSe) && isFinite(s.logitFPR)) ? "<p>Deeks test not computed: a study has a zero cell and the continuity correction is set to none.</p>"
+        : "<p>Deeks test unavailable: slope inference could not be estimated (for example, when effective sample sizes are constant).</p>";
 
       const extras = a.errors.slice();
       if (a.rho != null && Math.abs(a.rho) > 0.6) extras.push("Spearman |ρ| > 0.6 — threshold effect likely. Report the SROC curve rather than a single pooled Se/Sp pair.");
@@ -611,7 +662,7 @@
       if (nz && a.opts.correctionControl === "single") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell; 0.5 was added to the cells of " + (nz === 1 ? "that study" : "those studies") + " only.");
       if (b && b.method === "fixed") extras.push("Fixed-effect model: no between-study variance, so no SROC curve and the prediction region equals the confidence region.");
       if (b && b.converged === false) extras.push("The " + METHOD_LABEL[b.method] + " estimation did not converge within 100 iterations; interpret with caution.");
-      if (b && b.negeigen) extras.push("The " + METHOD_LABEL[b.method] + " estimate of the between-study covariance was not positive definite and was truncated (as mada does).");
+      extras.push(...a.warnings);
       if (studies.length < 4) extras.push("The bivariate model needs at least 4 studies with valid TP, FP, FN and TN counts (currently " + studies.length + ")." + (studies.length ? " Any displayed means and plots describe the entered studies; no bivariate fit is available." : ""));
       else if (studies.length && studies.length < 10) extras.push("k = " + studies.length + " — with fewer than about 10 studies the between-study covariance, and hence the prediction region, is imprecise.");
       const all = a.parsed.warnings.concat(extras);
@@ -624,13 +675,21 @@
       svgHost.innerHTML = svg;
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
       // Update URL state after every render so link stays shareable.
-      // Wrapped in try-catch: btoa in url-state.js rejects non-Latin1 chars
-      // (e.g. em dashes in custom titles). write() silently fails — no data loss.
+      // Oversized inputs stay in this tab's history instead of the share link.
+      let linked = true;
       try {
         if (window.alm && window.alm.urlState && window.__almSnapshot) {
-          window.alm.urlState.write(window.__almSnapshot());
+          linked = window.alm.urlState.write(window.__almSnapshot()) !== false || window.alm.urlState.isSuspended();
+          // Too long for a link: remove the old one, which would reopen an earlier state.
+          if (!linked) {
+            window.alm.urlState.clear();
+            window.history.replaceState(Object.assign({}, window.history.state, { dtaSroc: state }), "");
+          }
         }
-      } catch(e) { /* non-ASCII title — url-state silently unavailable for this state */ }
+        renderedHash = window.location.hash;
+      } catch(e) { /* url-state unavailable for this state */ }
+      const linkNote = document.getElementById("link-status");
+      if (linkNote) linkNote.textContent = linked ? "" : "These data are too long for a share link, so the address no longer carries this analysis. Use Save input session (JSON) to pass it on.";
     }
 
     function loadSaved() {
@@ -696,11 +755,36 @@
       const out = Object.assign({_schema:"dta-sroc-v1", _savedAt:new Date().toISOString()}, state);
       downloadBlob(new Blob([JSON.stringify(out,null,2)],{type:"application/json"}), "sroc-state.json");
     }
+    // A session is what "Save input session (JSON)" writes: the data text and the option values.
+    // Anything else (a results export, an edited file naming an option this page does not have) is
+    // refused with the reason; before, it was ignored without a word or left a blank selector.
+    function sessionProblem(p) {
+      if (!p || typeof p !== "object" || Array.isArray(p) || typeof p.data !== "string")
+        return "this file is not an input session saved by this page (it has no \"data\" text). Use a file made with Save input session (JSON); a results export cannot be imported.";
+      for (const [k, id] of Object.entries(fields)) {
+        if (!(k in p)) continue;
+        if (typeof p[k] !== "string") return "the saved " + k + " is not text.";
+        const el = document.getElementById(id);
+        if (el.tagName === "SELECT" && !Array.from(el.options).some(o => o.value === p[k])) return "the saved " + k + " \"" + p[k] + "\" is not an option on this page.";
+      }
+      return null;
+    }
     function onImportJson(file) {
+      const status = document.getElementById("import-status");
+      const refuse = function (why) {
+        status.textContent = "Import refused: " + why + " Nothing was changed.";
+        if (window.Toast) Toast.show("Import refused: " + why, "warn");
+      };
       const r = new FileReader();
       r.onload = function () {
-        try { const p = JSON.parse(r.result); if (p && typeof p === "object") { writeState(p); render(); } }
-        catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); }
+        let p;
+        try { p = JSON.parse(r.result); }
+        catch(e) { refuse("\"" + file.name + "\" could not be parsed as JSON (" + e.message + ")."); return; }
+        const problem = sessionProblem(p);
+        if (problem) { refuse(problem); return; }
+        if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) window.alm.resetUndo.snapshot();
+        status.textContent = "";
+        writeState(p); render();
       };
       r.readAsText(file);
     }
@@ -749,14 +833,32 @@
       });
     }
 
-    // Initial load
-    const loaded = loadSaved();
+    // Initial load. Share links and history snapshots take precedence over the last saved input.
+    // Read them before the first render, which rewrites the address from the form.
+    function readLink() {
+      let state = null;
+      try { state = window.alm && window.alm.urlState ? window.alm.urlState.read() : null; } catch (e) { return null; }
+      if (!window.location.hash && window.history && window.history.state) state = window.history.state.dtaSroc;
+      return state && typeof state.data === "string" ? state : null;
+    }
+    const fromLink = readLink();
+    if (fromLink) writeState(fromLink);
+    const loaded = fromLink ? true : loadSaved();
     if (!loaded) {
       document.getElementById("f-data").value = EXAMPLE;
       document.getElementById("f-title").value = EXAMPLE_TITLE;
     }
     attach();
     render();
+    window.addEventListener("hashchange", function () {
+      // render() writes hashes too. Read the live address, not a queued event's
+      // old URL, so rapid edits and Back/Forward cannot replay stale state.
+      if (window.location.hash === renderedHash) return;
+      const incoming = readLink();
+      if (!incoming) return;
+      writeState(incoming);
+      render();
+    });
 
     // ---- Cycle 2.2 shared module init -----------------------------------
 
@@ -846,11 +948,7 @@
     });
     document.querySelector('#alm-export-mount [data-action="json"]').textContent = 'Export results (JSON)';
 
-    window.alm.urlState({ version: 1 });
-    var restored = window.alm.urlState.read();
-    if (restored && Object.keys(restored).length > 0) {
-      window.__almRestore(restored);
-    }
+    window.alm.urlState({ version: 1 }); // the link itself was read at "Initial load" above
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
@@ -877,7 +975,7 @@
       // The #alm-plus extras are kept out of the original autosave so its keys and
       // positional idx:N indices stay exactly as before the extras were added.
       AlmAutosave.install({ appKey: 'dta-sroc', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-unipanel *):not(#alm-phmpanel *):not(#alm-cutpanel *)'; }) });
     }
   });
 })();
@@ -894,5 +992,15 @@
 <script src="plus-ui.js"></script>
 <script src="validate/plus-render-reference.js"></script>
 <script src="validate/plus-adapter.js"></script>
+<section id="alm-unipanel" aria-labelledby="dtauni-title"></section>
+<link rel="stylesheet" href="uni-panel.css">
+<script src="uni-panel.js"></script>
+<section id="alm-phmpanel" aria-labelledby="dtaphm-title"></section>
+<link rel="stylesheet" href="phm-panel.css">
+<script src="phm-panel.js"></script>
+<section id="alm-cutpanel" aria-labelledby="dtacut-title"></section>
+<link rel="stylesheet" href="cutoffs-panel.css">
+<script src="cutoffs.js"></script>
+<script src="cutoffs-panel.js"></script>
 </body>
 </html>

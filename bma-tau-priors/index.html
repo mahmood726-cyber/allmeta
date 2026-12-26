@@ -26,7 +26,8 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 24rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
+    main > .panel { min-width: 0; overflow-x: auto; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -45,6 +46,8 @@
     .bar { display:inline-block; height:0.6rem; background:var(--accent); border-radius:3px; vertical-align:middle; }
     .note { background:var(--warn-soft); border-left:3px solid var(--warn); padding:0.55rem 0.8rem; border-radius:4px; font-size:0.82rem; margin-top:0.75rem; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/stats-qt.js"></script>
@@ -96,43 +99,79 @@ Trial 5, -0.38, 0.022</textarea>
         <tbody id="per-model"></tbody>
       </table>
     </section>
-  
+
+    <section class="panel" id="psens-mount" aria-label="Live prior sensitivity" style="grid-column:1/-1;max-width:100%;overflow-x:clip"></section>
+
       <div id="alm-flow-mount" aria-live="polite"></div>
 </main>
 
   <footer>
-    Engine: <code>shared/bma-tau.js</code> — Simpson-rule marginalisation over a τ² grid + Laplace approximation for μ given τ². Default model panel: half-normal SD ∈ {0.5, 1.0}, half-Cauchy scale ∈ {0.5, 1.0}, inverse-gamma(0.1, 0.1), uniform(0, 5). 95 % CrI uses the law of total variance across the mixture.
+    Engine: <code>shared/bma-tau.js</code> — the likelihood of τ with μ integrated out exactly (flat prior on μ), integrated over τ by composite Gauss–Legendre on log τ. Default model panel: half-normal SD ∈ {0.5, 1.0}, half-Cauchy scale ∈ {0.5, 1.0}, inverse-gamma(0.1, 0.1) on τ², uniform(0, 5) on τ. 95 % CrI = 2.5 % and 97.5 % quantiles of the averaged posterior; an SE shown as “—” does not exist (posterior variance infinite, e.g. k = 2 with a half-Cauchy or inverse-gamma prior).
   </footer>
 
   <script>
   (function () {
     "use strict";
 
+    // [B6] N2/N3: yi and vi must each be a whole decimal number (point decimal; the same token rule
+    // as bayesian-ma/input-checks.js and robma/input.js). parseFloat and a silent `continue` read
+    // "Trial 1, -0,42, 0,012" as yi 0, vi 42, read "-0.42x" as -0.42, and dropped a vi = 0 row
+    // with no message. A row that is not read exactly is now refused by line number, and run()
+    // analyses nothing while any row is refused.
     function parse(text) {
-      var out = [];
-      var lines = text.split(/\r?\n/);
+      // Declared inside parse() so the parser is self-contained: the hero sweep
+      // (hub/shared/tests/hero-sweep-contract.cjs) extracts and runs this function alone.
+      var STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+      // Parser rule (keep main's reading and warn; refuse only on certain evidence): in a row whose separators are
+      // spaced, an integer, a comma with no space and digits ("-0,42", "1,200", "1,200.5", "-0,42e-1") may be a
+      // decimal comma or thousands separator. A row of 2 or 3 fields is read as main reads it (the comma is a field
+      // break) and named in a note; one that splits into more fields than the layout allows is refused (certain).
+      var COMMA_IN_NUMBER = /(?:^|[,\t])[ \t]*([+-]?\d+,\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)[ \t]*(?=[,\t]|$)/;
+      var HEADER = /^(?:(?:label|study|name|trial)\s*,\s*)?(?:yi|y|est|estimate|effect)\s*,\s*(?:vi|v|var|variance)$/i;
+      var out = [], errors = [], notes = [], first = true;
+      var lines = String(text == null ? "" : text).split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.charAt(0) === "#") continue;
+        if (first && HEADER.test(line)) { first = false; continue; }
+        first = false;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 2) continue;
-        var yi, vi, label;
-        if (parts.length === 2) {
-          yi = parseFloat(parts[0]); vi = parseFloat(parts[1]); label = "Study " + (out.length + 1);
-        } else {
-          label = parts[0]; yi = parseFloat(parts[1]); vi = parseFloat(parts[2]);
-        }
-        if (!isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
-        out.push({ label: label, yi: yi, vi: vi });
+        var dc = /,\s/.test(line) ? COMMA_IN_NUMBER.exec(line) : null, reason = "";
+        var yiTok = parts.length === 2 ? parts[0] : parts[1], viTok = parts.length === 2 ? parts[1] : parts[2];
+        if (dc && parts.length > 3) reason = '"' + dc[1] + '" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator';
+        else if (parts.length !== 2 && parts.length !== 3) reason = "expected label, yi, vi (or yi, vi): found " + parts.length + " fields";
+        else if (!STRICT_NUMBER.test(yiTok) || !STRICT_NUMBER.test(viTok) || !isFinite(Number(yiTok)) || !isFinite(Number(viTok)))
+          reason = "yi and vi must each be a whole decimal number (for example -0.42, 0.012)";
+        else if (!(Number(viTok) > 0)) reason = "vi (the variance) must be positive";
+        if (reason) { errors.push({ line: i + 1, reason: reason }); continue; }
+        if (dc) notes.push({ line: i + 1, reason: '"' + dc[1] + '" looks like decimal commas, use dots. It was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator' });
+        out.push({ label: parts.length === 2 ? "Study " + (out.length + 1) : parts[0], yi: Number(yiTok), vi: Number(viTok) });
       }
-      return out;
+      return { rows: out, errors: errors, notes: notes };
     }
+
+    // Messages hold only fixed text, line numbers and digit/comma/sign tokens, so they are safe as HTML.
+    function clearOutputs(message) {
+      document.getElementById("summary-card").innerHTML =
+        '<div class="card" role="alert" style="grid-column:1/-1;color:var(--warn,#b05a1c)">' + message + '</div>';
+      document.getElementById("per-model").innerHTML = "";
+    }
+
+    var _rcheck = null;
+    window.__almRCheckInputs = function () { return _rcheck; };
 
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
 
     function run() {
-      window.__almLastBMA = function () { return null; };
-      var rows = parse(document.getElementById("src").value);
+      window.__almLastBMA = function () { return null; }; _rcheck = null;
+      var parsed = parse(document.getElementById("src").value);
+      if (parsed.errors.length) {
+        clearOutputs("Refused, nothing analysed: " + parsed.errors.map(function (e) {
+          return "line " + e.line + ": " + e.reason;
+        }).join("; ") + ".");
+        return;
+      }
+      var rows = parsed.rows;
       if (rows.length < 2) {
         document.getElementById("summary-card").innerHTML =
           '<div class="card" style="grid-column:1/-1;color:var(--warn,#b05a1c)">Need ≥ 2 studies.</div>';
@@ -146,9 +185,13 @@ Trial 5, -0.38, 0.022</textarea>
         document.getElementById("summary-card").innerHTML =
           '<div class="card" style="grid-column:1/-1;color:var(--warn,#b05a1c)">BMA failed: ' +
           (result.error || "unknown") + '</div>';
+        // [B6] L3: the per-prior table kept the previous run's rows beside this failure.
+        document.getElementById("per-model").innerHTML = "";
         return;
       }
       document.getElementById("summary-card").innerHTML =
+        (parsed.notes && parsed.notes.length ? '<div class="card" role="alert" style="grid-column:1/-1;background:var(--warn-soft);border-left:4px solid var(--warn);font-weight:600">&#9888; Check your data, the results below may be wrong: ' +
+          parsed.notes.map(function (e) { return "line " + e.line + ": " + e.reason; }).join("; ").replace(/&/g, "&amp;").replace(/</g, "&lt;") + '.</div>' : '') +
         '<div class="card"><span class="k">μ̂ (BMA)</span><span class="v">' + fmt(result.muHat, 4) + '</span></div>' +
         '<div class="card"><span class="k">SE (post)</span><span class="v">' + fmt(result.sePost, 4) + '</span></div>' +
         '<div class="card"><span class="k">95 % CrI low</span><span class="v">' + fmt(result.ci_lo, 4) + '</span></div>' +
@@ -169,9 +212,22 @@ Trial 5, -0.38, 0.022</textarea>
       document.getElementById("per-model").innerHTML = html;
 
       window.__almLastBMA = function () { return result; };
+      // What the R check (r-check.js) recomputes: the rows analysed and the displayed result.
+      _rcheck = { rows: rows.map(function (r) { return { label: r.label, yi: r.yi, vi: r.vi }; }), page: result };
     }
 
     document.getElementById("btn-run").addEventListener("click", run);
+
+    // What Continue-with hands the next app (incl. the WebR validator): the studies on
+    // screen, and only when run() would analyse them (k < 2 or a failed BMA fit are
+    // refused there). Pure: no page state changes. [] -> the validator is not opened
+    // on an earlier session's shared bus.
+    window.__almValidatorStudies = function () {
+      // The rows the displayed result analysed (lane pa8): re-parsing the textarea sent unrun edits
+      // ("Run BMA" not pressed) while the page still showed the earlier result.
+      if (!_rcheck) return [];
+      return _rcheck.rows.map(function (r) { return { label: r.label, est: r.yi, se: Math.sqrt(r.vi) }; });
+    };
 
     // Bus interop: load studies via MaStudies.
     document.getElementById("btn-bus-load").addEventListener("click", function () {
@@ -190,7 +246,9 @@ Trial 5, -0.38, 0.022</textarea>
     // (symmetric to the se² → vi conversion on load above).
     document.getElementById("btn-bus-save").addEventListener("click", function () {
       if (!window.MaStudies) { alert("Bus helper not loaded"); return; }
-      var rows = parse(document.getElementById("src").value);
+      var parsed = parse(document.getElementById("src").value);
+      if (parsed.errors.length) { alert("Not saved: line " + parsed.errors[0].line + ": " + parsed.errors[0].reason + "."); return; }
+      var rows = parsed.rows;
       if (rows.length < 1) { alert("Nothing to save — paste label, yi, vi rows first."); return; }
       var studies = rows.map(function (r) {
         return { label: r.label, est: r.yi, se: Math.sqrt(r.vi) };
@@ -209,6 +267,11 @@ Trial 5, -0.38, 0.022</textarea>
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
+<script src="../shared/webr-runner.js"></script>
+<script src="r-check.js"></script>
+<script src="../shared/prior-sensitivity.js"></script>
+<script src="prior-panel.js"></script>
+<script src="../shared/parity-badge.js"></script>
 
 <script>
 (function () {
@@ -221,6 +284,8 @@ Trial 5, -0.38, 0.022</textarea>
       AlmFlow.attachContinueBar({
         container: "#alm-flow-mount",
         suggestions: ["forest-plot", "heterogeneity", "bayesian-ma", "cross-design", "webr-validator"],
+        // The studies on screen, never an earlier session's bus ([] when the page refuses).
+        getStudies: function () { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; },
       });
     }
   });

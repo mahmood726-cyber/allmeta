@@ -2,16 +2,16 @@
  *
  * A multiverse meta-analysis runs many analytic specifications on ONE dataset.
  * Summarising the spec-curve by inverse-variance pooling the spec estimates
- * (as if independent studies) collapses the CI by ~the number of specs and
+ * (as if independent studies) shrinks CI width by ~sqrt(number of identical specs) and
  * manufactures robustness (advanced-stats.md: "never IV-RE-pool many-analyst /
  * multiverse results"). This module supplies the corrected weighted-likelihood
  * interval (a t-mixture of the per-spec likelihoods) whose variance, by the law
- * of total variance, is mean-within + between-spec — never narrower than a
- * single spec.
+ * of total variance, is mean-within + between-spec when finite. This is not
+ * an interval-width or coverage guarantee.
  *
  * Faithful JS port of spec-collapse-atlas/spec_collapse/aggregators.py (the
- * weighted-likelihood aggregator externally validated vs metafor across 473
- * Cochrane reviews). Per-spec pooling and trim-and-fill delegate to the audited
+ * weighted-likelihood aggregator; no external validation corpus is claimed here,
+ * see the P64 pack's evidential boundary). Per-spec pooling and trim-and-fill delegate to the audited
  * shared/ma-core.js and shared/trimfill.js. Cross-checked against the Python
  * engine in tests/test_spec_collapse.py.
  *
@@ -63,7 +63,9 @@
   function _qt(p, df) { return global.AlmMaCore._qt(p, df); }
 
   function _pool(yi, vi, est, knha) {
-    return global.AlmMaCore.pool(yi, vi, { method: est, knha: !!knha, knhaFloor: !!knha });
+    // pi: 95% prediction interval mu +/- t_{k-1} sqrt(tau2 + SE^2) with the spec's own SE (HKSJ, floored, for
+    // the HKSJ specs, as forest-plot and metafor test = "adhoc" do); Cochrane Handbook v6.5.
+    return global.AlmMaCore.pool(yi, vi, { method: est, knha: !!knha, knhaFloor: !!knha, pi: true });
   }
 
   // One specification -> {theta, var, k, ciLo, ciHi, significant, ...labels}.
@@ -74,7 +76,11 @@
       outlier: labels.outlier, trimfill: labels.trimfill,
       theta: r.mu, var: r.se * r.se, k: yi.length,
       ciLo: r.ciLo, ciHi: r.ciHi,
+      piLo: r.piLo != null ? r.piLo : null, piHi: r.piHi != null ? r.piHi : null,
       significant: (r.ciLo > 0 || r.ciHi < 0),
+      tau2: r.tau2, Q: r.Q, I2: r.I2,
+      included: labels.included, dropped: labels.dropped,
+      kObserved: labels.included.length, side: labels.side || null, imputed: labels.imputed || [],
     };
   }
 
@@ -106,14 +112,20 @@
       cis.forEach(function (knha) {
         rules.forEach(function (rule) {
           var sub = _subset(studies, rule);
+          // Original zero-based row indexes preserve identity even for repeated labels.
+          var included = sub.map(function (s) { return studies.indexOf(s); });
+          var dropped = studies.map(function (_, i) { return i; }).filter(function (i) { return included.indexOf(i) < 0; });
           var yi = sub.map(function (s) { return s.est; });
           var vi = sub.map(function (s) { return s.se * s.se; });
-          specs.push(_spec(yi, vi, est, knha, { outlier: rule, trimfill: false }));
+          specs.push(_spec(yi, vi, est, knha, { outlier: rule, trimfill: false, included: included, dropped: dropped }));
           // trim-and-fill: augment with imputed points, then pool under this spec.
-          var tf = global.AlmTrimFill.trimAndFill(yi, vi, { method: est });
+          // Equal SEs cannot identify the side: this grid's stated convention is "left" (the R check passes side = "left" too).
+          var tfOpts = { method: est };
+          if (global.AlmTrimFill._noSpread && global.AlmTrimFill._noSpread(vi)) tfOpts.side = "left";
+          var tf = global.AlmTrimFill.trimAndFill(yi, vi, tfOpts);
           var fy = yi.slice(), fv = vi.slice();
           (tf.imputed || []).forEach(function (p) { fy.push(p.yi); fv.push(p.vi); });
-          specs.push(_spec(fy, fv, est, knha, { outlier: rule, trimfill: true }));
+          specs.push(_spec(fy, fv, est, knha, { outlier: rule, trimfill: true, included: included, dropped: dropped, side: tf.side, imputed: tf.imputed }));
         });
       });
     });
@@ -162,7 +174,7 @@
 
     var mean = 0; for (var i = 0; i < n; i++) mean += p[i] * thetas[i];
     var within = 0;
-    for (i = 0; i < n; i++) { var df = dfs[i]; var scale = (df > 2) ? df / (df - 2) : 1.0; within += p[i] * specs[i].var * scale; }
+    for (i = 0; i < n; i++) { if (p[i] <= 0) continue; var df = dfs[i]; var scale = (df > 2) ? df / (df - 2) : Infinity; within += p[i] * specs[i].var * scale; }
     var between = 0; for (i = 0; i < n; i++) between += p[i] * (thetas[i] - mean) * (thetas[i] - mean);
     var totalVar = within + between;
 

@@ -1,3 +1,9 @@
+// Upper-tail probabilities (shared/upper-tail.js): index.html loads it before the engines;
+// under Node (tests, CLI) it is required here. Never compute an upper tail as 1 - CDF.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
+    globalThis.AlmTail = require('../../../shared/upper-tail.js');
+}
+
 /**
  * Model Calibration Engine for HTA Models
  * Likelihood-based calibration with optimization algorithms
@@ -43,7 +49,12 @@ class CalibrationEngine {
      * Random number generator
      */
     random() {
-        return this.rng ? this.rng.random() : Math.random();
+        // utils/pcg32.js has nextDouble()/nextFloat() and no random(); the node test harness adds random()
+        const rng = this.rng;
+        if (!rng) return Math.random();
+        if (typeof rng.random === 'function') return rng.random();
+        if (typeof rng.nextDouble === 'function') return rng.nextDouble();
+        return rng.nextFloat();
     }
 
     /**
@@ -57,17 +68,48 @@ class CalibrationEngine {
      * ]
      */
     createTargets(targetDefinitions) {
+        // Defaults are applied after the definition, so a definition that carries se: undefined or
+        // weight: undefined (as a form does) still gets them.
         return targetDefinitions.map((def, idx) => ({
+            ...def,
             id: def.id || `target_${idx}`,
-            type: def.type,
-            time: def.time,
-            observed: def.observed,
-            se: def.se || def.observed * 0.1,
-            weight: def.weight || 1,
-            state: def.state,
-            transition: def.transition,
-            ...def
+            se: def.se || Math.abs(def.observed) * 0.1,
+            weight: def.weight || 1
         }));
+    }
+
+    /**
+     * Targets with defaults filled in, checked against the model at the starting values.
+     * A target the model has no output for used to be skipped silently, which left a constant
+     * likelihood and returned the starting values as "calibrated".
+     */
+    prepareTargets(project, paramInfo, targets) {
+        if (!Array.isArray(targets) || targets.length === 0) {
+            throw new Error('At least one calibration target is required');
+        }
+        const prepared = this.createTargets(targets);
+        const start = this.arrayToParamValues(paramInfo.map(p => p.initial), paramInfo);
+        const outputs = this.runModelForCalibration(project, start);
+        for (const target of prepared) {
+            if (!Number.isFinite(target.observed)) {
+                throw new Error(`Target ${target.id}: observed value is not a number`);
+            }
+            if (!(target.se > 0) || !Number.isFinite(target.se)) {
+                throw new Error(`Target ${target.id}: standard error must be positive`);
+            }
+            if (!(target.weight > 0) || !Number.isFinite(target.weight)) {
+                throw new Error(`Target ${target.id}: weight must be positive`);
+            }
+            if (!Number.isInteger(target.time) || target.time < 0) {
+                throw new Error(`Target ${target.id}: time must be a whole number of cycles`);
+            }
+            const predicted = this.extractModelOutput(outputs, target);
+            if (predicted === null || predicted === undefined || !Number.isFinite(predicted)) {
+                throw new Error(`Target ${target.id}: the model has no output for type "${target.type}"` +
+                    (target.state ? ` and state "${target.state}"` : '') + ` at cycle ${target.time}`);
+            }
+        }
+        return prepared;
     }
 
     /**
@@ -86,6 +128,7 @@ class CalibrationEngine {
 
         // Extract initial values and bounds
         const paramInfo = this.extractParameterInfo(project, calibrationParams);
+        targets = this.prepareTargets(project, paramInfo, targets);
 
         // Run optimization
         let result;
@@ -137,12 +180,22 @@ class CalibrationEngine {
             }
 
             const defaultBounds = this.getDefaultBounds(param);
+            const lower = paramDef.lower ?? defaultBounds.lower;
+            const upper = paramDef.upper ?? defaultBounds.upper;
+            const start = paramDef.initial ?? param.value;
+            if (!Number.isFinite(lower) || !Number.isFinite(upper) || !(lower < upper)) {
+                throw new Error(`Parameter ${paramId}: lower bound must be below upper bound`);
+            }
+            if (!Number.isFinite(start)) {
+                throw new Error(`Parameter ${paramId}: starting value is not a number`);
+            }
 
             info.push({
                 id: paramId,
-                initial: paramDef.initial ?? param.value,
-                lower: paramDef.lower ?? defaultBounds.lower,
-                upper: paramDef.upper ?? defaultBounds.upper,
+                // a starting value outside the bounds starts at the nearest bound
+                initial: Math.max(lower, Math.min(upper, start)),
+                lower: lower,
+                upper: upper,
                 scale: paramDef.scale || 'linear',  // 'linear', 'log', 'logit'
                 prior: paramDef.prior || null
             });
@@ -302,6 +355,13 @@ class CalibrationEngine {
         const rho = 0.5;      // Contraction
         const sigma = 0.5;    // Shrink
 
+        // A point outside the bounds is never accepted (log-likelihood -Infinity). Moving it onto
+        // the bound instead, as before, flattens the simplex into the bound, and the search then
+        // stops far from the maximum.
+        const evaluate = (point) => point.every((v, j) => v >= paramInfo[j].lower && v <= paramInfo[j].upper)
+            ? this.calculateLogLikelihood(project, this.arrayToParamValues(point, paramInfo), targets)
+            : -Infinity;
+
         // Initialize simplex
         const simplex = this.initializeSimplex(paramInfo);
 
@@ -314,6 +374,9 @@ class CalibrationEngine {
 
         let iterations = 0;
         let converged = false;
+        let restarts = 0;
+        let lastRestartValue = -Infinity;
+        const maxRestarts = options.maxRestarts ?? 20;
 
         while (iterations < maxIter) {
             // Sort vertices by function value (descending for maximization)
@@ -321,9 +384,34 @@ class CalibrationEngine {
 
             // Check convergence
             const range = values[indices[0]] - values[indices[n]];
-            if (range < tol) {
-                converged = true;
-                break;
+            // also stop when the simplex has shrunk to neighbouring floating-point numbers:
+            // with a steep likelihood their values can differ by more than a very small tolerance
+            let size = 0;
+            for (let i = 1; i <= n; i++) {
+                for (let j = 0; j < n; j++) {
+                    const ref = simplex[indices[0]][j];
+                    size = Math.max(size, Math.abs(simplex[indices[i]][j] - ref) / Math.max(Math.abs(ref), Number.MIN_VALUE));
+                }
+            }
+            if (range < tol || size <= 4 * Number.EPSILON) {
+                // Restart from the best point with a fresh simplex until a restart no longer
+                // improves the fit (guards against a simplex that collapsed early).
+                const bestVal = values[indices[0]];
+                if (restarts >= maxRestarts || bestVal - lastRestartValue <= tol) {
+                    converged = true;
+                    break;
+                }
+                lastRestartValue = bestVal;
+                restarts++;
+                const bestVertex = [...simplex[indices[0]]];
+                const fresh = this.initializeSimplex(paramInfo.map((info, j) => ({ ...info, initial: bestVertex[j] })));
+                for (let i = 0; i <= n; i++) {
+                    simplex[i] = fresh[i];
+                    values[i] = i === 0 ? bestVal : this.calculateLogLikelihood(
+                        project, this.arrayToParamValues(fresh[i], paramInfo), targets
+                    );
+                }
+                continue;
             }
 
             // Best, second worst, and worst indices
@@ -341,11 +429,9 @@ class CalibrationEngine {
 
             // Reflection
             const reflected = centroid.map((c, j) =>
-                this.clampValue(c + alpha * (c - simplex[worst][j]), paramInfo[j])
+                c + alpha * (c - simplex[worst][j])
             );
-            const reflectedVal = this.calculateLogLikelihood(
-                project, this.arrayToParamValues(reflected, paramInfo), targets
-            );
+            const reflectedVal = evaluate(reflected);
 
             if (reflectedVal > values[secondWorst] && reflectedVal <= values[best]) {
                 // Accept reflection
@@ -354,11 +440,9 @@ class CalibrationEngine {
             } else if (reflectedVal > values[best]) {
                 // Expansion
                 const expanded = centroid.map((c, j) =>
-                    this.clampValue(c + gamma * (reflected[j] - c), paramInfo[j])
+                    c + gamma * (reflected[j] - c)
                 );
-                const expandedVal = this.calculateLogLikelihood(
-                    project, this.arrayToParamValues(expanded, paramInfo), targets
-                );
+                const expandedVal = evaluate(expanded);
 
                 if (expandedVal > reflectedVal) {
                     simplex[worst] = expanded;
@@ -370,11 +454,9 @@ class CalibrationEngine {
             } else {
                 // Contraction
                 const contracted = centroid.map((c, j) =>
-                    this.clampValue(c + rho * (simplex[worst][j] - c), paramInfo[j])
+                    c + rho * (simplex[worst][j] - c)
                 );
-                const contractedVal = this.calculateLogLikelihood(
-                    project, this.arrayToParamValues(contracted, paramInfo), targets
-                );
+                const contractedVal = evaluate(contracted);
 
                 if (contractedVal > values[worst]) {
                     simplex[worst] = contracted;
@@ -386,7 +468,6 @@ class CalibrationEngine {
                         for (let j = 0; j < n; j++) {
                             simplex[idx][j] = simplex[best][j] +
                                 sigma * (simplex[idx][j] - simplex[best][j]);
-                            simplex[idx][j] = this.clampValue(simplex[idx][j], paramInfo[j]);
                         }
                         values[idx] = this.calculateLogLikelihood(
                             project, this.arrayToParamValues(simplex[idx], paramInfo), targets
@@ -414,6 +495,7 @@ class CalibrationEngine {
             method: 'nelder-mead',
             converged: converged,
             iterations: iterations,
+            restarts: restarts,
             parameters: bestParams,
             logLikelihood: values[bestIdx],
             goodnessOfFit: gof,
@@ -436,10 +518,10 @@ class CalibrationEngine {
         for (let i = 0; i < n; i++) {
             const vertex = [...initial];
             const range = paramInfo[i].upper - paramInfo[i].lower;
-            vertex[i] = Math.min(
-                paramInfo[i].upper,
-                Math.max(paramInfo[i].lower, vertex[i] + 0.05 * range)
-            );
+            // step towards the interior: a start within 5% of the upper bound used to give a
+            // vertex equal (or nearly equal) to the start, a simplex with no volume
+            const step = 0.05 * range;
+            vertex[i] = vertex[i] + step <= paramInfo[i].upper ? vertex[i] + step : vertex[i] - step;
             simplex.push(vertex);
         }
 
@@ -473,34 +555,41 @@ class CalibrationEngine {
         const burnin = options.burnin || 1000;
         const thin = options.thin || 1;
 
-        // Initialize chain at initial values
-        let current = paramInfo.map(p => p.initial);
-        let currentLogLik = this.calculateLogLikelihood(
-            project, this.arrayToParamValues(current, paramInfo), targets
-        );
-        let currentLogPrior = this.calculateLogPrior(current, paramInfo);
+        // Several chains from spread-out starts (the first at the initial values), so that a
+        // sampler stuck in one part of the posterior can be seen: each chain runs `samples`
+        // iterations and the Gelman-Rubin statistic compares the chains.
+        const chains = Math.max(1, Math.floor(options.chains ?? 4));
 
-        // Adaptive proposal scale
+        // Proposal scale (fixed)
         const proposalScale = paramInfo.map(p => (p.upper - p.lower) * 0.1);
 
         // Storage for samples
         const samples = [];
         const logLikValues = [];
+        const chainSums = [];
         let acceptCount = 0;
+
+        for (let chain = 0; chain < chains; chain++) {
+        let current = paramInfo.map(p => chain === 0 ? p.initial
+            : p.lower + (p.upper - p.lower) * (2 * chain - 1) / (2 * (chains - 1)));
+        let currentLogLik = this.calculateLogLikelihood(
+            project, this.arrayToParamValues(current, paramInfo), targets
+        );
+        let currentLogPrior = this.calculateLogPrior(current, paramInfo);
+        const firstSample = samples.length;
 
         for (let iter = 0; iter < numSamples; iter++) {
             // Propose new values
-            const proposed = current.map((val, i) =>
-                this.clampValue(
-                    val + this.randomNormal(0, proposalScale[i]),
-                    paramInfo[i]
-                )
-            );
+            // Random-walk proposal. A proposal outside the bounds is rejected (the prior is zero
+            // there). Moving it onto the bound instead, as before, is not a symmetric proposal and
+            // piled samples up exactly on the bound.
+            const proposed = current.map((val, i) => val + this.randomNormal(0, proposalScale[i]));
+            const inBounds = proposed.every((v, i) => v >= paramInfo[i].lower && v <= paramInfo[i].upper);
 
-            const proposedLogLik = this.calculateLogLikelihood(
+            const proposedLogLik = inBounds ? this.calculateLogLikelihood(
                 project, this.arrayToParamValues(proposed, paramInfo), targets
-            );
-            const proposedLogPrior = this.calculateLogPrior(proposed, paramInfo);
+            ) : -Infinity;
+            const proposedLogPrior = inBounds ? this.calculateLogPrior(proposed, paramInfo) : -Infinity;
 
             // Metropolis-Hastings acceptance
             const logAcceptRatio = (proposedLogLik + proposedLogPrior) -
@@ -521,7 +610,30 @@ class CalibrationEngine {
 
             // Progress callback
             if (this.progressCallback && iter % 100 === 0) {
-                await this.progressCallback(iter, numSamples, currentLogLik);
+                await this.progressCallback(chain * numSamples + iter, chains * numSamples, currentLogLik);
+            }
+        }
+        chainSums.push([firstSample, samples.length]);
+        }
+
+        // Gelman-Rubin potential scale reduction factor per parameter (needs two or more chains)
+        const rHat = new Array(n).fill(null);
+        if (chains > 1) {
+            const m = chains;
+            const len = chainSums[0][1] - chainSums[0][0];
+            for (let i = 0; i < n; i++) {
+                const means = [], vars = [];
+                for (const [a, b] of chainSums) {
+                    let mean = 0, v = 0;
+                    for (let k = a; k < b; k++) mean += samples[k][i] / len;
+                    for (let k = a; k < b; k++) v += (samples[k][i] - mean) ** 2 / (len - 1);
+                    means.push(mean); vars.push(v);
+                }
+                const grand = means.reduce((x, y) => x + y, 0) / m;
+                const within = vars.reduce((x, y) => x + y, 0) / m;
+                const betweenOverN = means.reduce((x, y) => x + (y - grand) ** 2, 0) / (m - 1);
+                rHat[i] = within > 0 ? Math.sqrt(((len - 1) / len * within + betweenOverN) / within)
+                    : (betweenOverN > 0 ? Infinity : 1);
             }
         }
 
@@ -551,9 +663,12 @@ class CalibrationEngine {
 
         return {
             method: 'mcmc',
-            converged: true,
+            // chains agree (R-hat below 1.1 for every parameter); one chain cannot be checked
+            converged: chains > 1 ? rHat.every(r => r < 1.1) : null,
+            chains: chains,
+            rHat: this.arrayToParamValues(rHat, paramInfo),
             samples: samples.length,
-            acceptanceRate: acceptCount / numSamples,
+            acceptanceRate: acceptCount / (numSamples * chains),
             parameters: bestParams,
             posteriorMeans: this.arrayToParamValues(posteriorMeans, paramInfo),
             posteriorSDs: this.arrayToParamValues(posteriorSDs, paramInfo),
@@ -574,6 +689,11 @@ class CalibrationEngine {
         for (let i = 0; i < values.length; i++) {
             const info = paramInfo[i];
             const value = values[i];
+
+            // the bounds truncate every prior
+            if (value < info.lower || value > info.upper) {
+                return -Infinity;
+            }
 
             if (info.prior) {
                 // Use specified prior
@@ -692,14 +812,18 @@ class CalibrationEngine {
 
         let sumSqError = 0;
         let sumSqTotal = 0;
-        const meanObserved = targets.reduce((s, t) => s + t.observed, 0) / targets.length;
         let chi2 = 0;
         let n = 0;
 
+        // Only targets the model gives an output for enter the fit measures (and the mean of the observed values).
+        const used = [];
         for (const target of targets) {
             const predicted = this.extractModelOutput(modelOutputs, target);
             if (predicted === null) continue;
-
+            used.push({ target, predicted });
+        }
+        const meanObserved = used.reduce((s, u) => s + u.target.observed, 0) / used.length;
+        for (const { target, predicted } of used) {
             const error = predicted - target.observed;
             sumSqError += error ** 2;
             sumSqTotal += (target.observed - meanObserved) ** 2;
@@ -707,15 +831,21 @@ class CalibrationEngine {
             n++;
         }
 
-        const rSquared = sumSqTotal > 0 ? 1 - sumSqError / sumSqTotal : 0;
+        // R-squared needs spread in the observed values: with one target, or equal targets, it is not defined
+        // (R gives NaN for 1 - SSE / SST with SST = 0). null is shown as "-"; 0 would read as "explains nothing".
+        const rSquared = sumSqTotal > 0 ? 1 - sumSqError / sumSqTotal : null;
         const rmse = Math.sqrt(sumSqError / n);
-        const pValue = n > 0 ? 1 - this.chiSquaredCDF(chi2, n) : 1;
+        // Chi-square fit test: degrees of freedom are targets minus calibrated parameters
+        // (with as many parameters as targets the fit is exact and there is no test).
+        const k = Object.keys(paramValues).length;
+        const df = n - k;
+        const pValue = df > 0 ? AlmTail.pchisqUpper(chi2, df) : null;
 
         return {
             rSquared: rSquared,
             rmse: rmse,
             chiSquared: chi2,
-            degreesOfFreedom: n,
+            degreesOfFreedom: df,
             pValue: pValue,
             aic: 2 * Object.keys(paramValues).length - 2 * this.calculateLogLikelihood(project, paramValues, targets),
             bic: Object.keys(paramValues).length * Math.log(n) - 2 * this.calculateLogLikelihood(project, paramValues, targets)

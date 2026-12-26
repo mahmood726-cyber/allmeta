@@ -47,7 +47,9 @@ class DiscreteEventSimulationEngine {
             accumulators: {
                 costs: 0,
                 qalys: 0,
-                lifeYears: 0
+                lifeYears: 0,
+                discountedCosts: 0,
+                discountedQalys: 0
             },
             eventHistory: [],
             scheduledEvents: []
@@ -96,21 +98,32 @@ class DiscreteEventSimulationEngine {
     }
 
     /**
+     * Uniform(0, 1) draw. The page's generator (src/utils/pcg32.js) has nextDouble()/nextFloat() and no
+     * random(); calling rng.random() made every run on the page stop with "this.rng.random is not a function".
+     */
+    _uniform() {
+        const rng = this.rng;
+        if (typeof rng.random === 'function') return rng.random();
+        if (typeof rng.nextDouble === 'function') return rng.nextDouble();
+        return rng.nextFloat();
+    }
+
+    /**
      * Sample time-to-event from a distribution
      */
     sampleTimeToEvent(distribution, parameters, patient) {
-        const u = this.rng.random();
+        const u = this._uniform();
 
         switch (distribution) {
             case 'exponential': {
                 const rate = this.evaluateParameter(parameters.rate, patient);
-                return -Math.log(1 - u) / rate;
+                return -Math.log1p(-u) / rate;
             }
 
             case 'weibull': {
                 const scale = this.evaluateParameter(parameters.scale, patient);
                 const shape = this.evaluateParameter(parameters.shape, patient);
-                return scale * Math.pow(-Math.log(1 - u), 1 / shape);
+                return scale * Math.pow(-Math.log1p(-u), 1 / shape);
             }
 
             case 'lognormal': {
@@ -129,7 +142,7 @@ class DiscreteEventSimulationEngine {
             case 'gompertz': {
                 const a = this.evaluateParameter(parameters.a, patient);
                 const b = this.evaluateParameter(parameters.b, patient);
-                return (1 / a) * Math.log(1 - (a / b) * Math.log(1 - u));
+                return (1 / a) * Math.log1p(-(a / b) * Math.log1p(-u));
             }
 
             case 'gamma': {
@@ -164,7 +177,7 @@ class DiscreteEventSimulationEngine {
      */
     sampleGamma(shape, scale) {
         if (shape < 1) {
-            const u = this.rng.random();
+            const u = this._uniform();
             return this.sampleGamma(1 + shape, scale) * Math.pow(u, 1 / shape);
         }
 
@@ -174,12 +187,12 @@ class DiscreteEventSimulationEngine {
         while (true) {
             let x, v;
             do {
-                x = this.normalInverse(this.rng.random());
+                x = this.normalInverse(this._uniform());
                 v = 1 + c * x;
             } while (v <= 0);
 
             v = v * v * v;
-            const u = this.rng.random();
+            const u = this._uniform();
 
             if (u < 1 - 0.0331 * (x * x) * (x * x)) {
                 return d * v * scale;
@@ -364,14 +377,30 @@ class DiscreteEventSimulationEngine {
                 patient
             );
 
-            this.scheduleEvent(
+            const scheduled = this.scheduleEvent(
                 patient,
                 eventDef.event,
                 patient.currentTime + timeToEvent,
                 eventDef.priority || 0,
                 eventDef.data || {}
             );
+            (patient.stateClocks || (patient.stateClocks = [])).push(scheduled);
         }
+    }
+
+    /**
+     * Continuous discount rates equivalent to the annual rates r: exp(-delta t) = (1 + r)^-t,
+     * the convention of the Markov cohort engine.
+     */
+    _delta(kind) {
+        const d = this._discount || { costs: 0, qalys: 0 };
+        return kind === 'qalys' ? d.qalys : d.costs;
+    }
+
+    /** Integral of exp(-delta t) over [t0, t1]: the discounted length of a stay. */
+    _discountedDuration(t0, t1, delta) {
+        if (!(delta !== 0)) return t1 - t0;
+        return (Math.exp(-delta * t0) - Math.exp(-delta * t1)) / delta;
     }
 
     /**
@@ -388,6 +417,12 @@ class DiscreteEventSimulationEngine {
 
         patient.accumulators.costs += costRate * timeInState;
         patient.accumulators.qalys += utilityRate * timeInState;
+        // Discount each stay over the calendar time it covers. (One average factor over the whole
+        // lifetime, as before, is only right when cost and utility rates never change.)
+        patient.accumulators.discountedCosts += costRate *
+            this._discountedDuration(patient.stateEntryTime, patient.currentTime, this._delta('costs'));
+        patient.accumulators.discountedQalys += utilityRate *
+            this._discountedDuration(patient.stateEntryTime, patient.currentTime, this._delta('qalys'));
 
         // Execute onExit callback
         if (state.onExit) {
@@ -418,10 +453,14 @@ class DiscreteEventSimulationEngine {
 
         // Apply immediate costs and utility decrements
         if (eventDef.cost) {
-            patient.accumulators.costs += this.evaluateParameter(eventDef.cost, patient);
+            const eventCost = this.evaluateParameter(eventDef.cost, patient);
+            patient.accumulators.costs += eventCost;
+            patient.accumulators.discountedCosts += eventCost * Math.exp(-this._delta('costs') * event.time);
         }
         if (eventDef.utilityDecrement) {
-            patient.accumulators.qalys -= this.evaluateParameter(eventDef.utilityDecrement, patient);
+            const decrement = this.evaluateParameter(eventDef.utilityDecrement, patient);
+            patient.accumulators.qalys -= decrement;
+            patient.accumulators.discountedQalys -= decrement * Math.exp(-this._delta('qalys') * event.time);
         }
 
         // Execute event handler
@@ -462,8 +501,20 @@ class DiscreteEventSimulationEngine {
 
         // Apply transition costs/effects
         if (transition.cost) {
-            patient.accumulators.costs += this.evaluateParameter(transition.cost, patient);
+            const transitionCost = this.evaluateParameter(transition.cost, patient);
+            patient.accumulators.costs += transitionCost;
+            patient.accumulators.discountedCosts += transitionCost * Math.exp(-this._delta('costs') * patient.currentTime);
         }
+
+        // The clocks started on entering the state being left stop with it. Left running, they fired
+        // later as events of a state the patient was no longer in (counted in the event table), and
+        // after a return to that state they ran beside the new clocks, so its exits came too soon.
+        for (const clock of patient.stateClocks || []) {
+            this.eventQueue.remove(clock);
+            const idx = patient.scheduledEvents.indexOf(clock);
+            if (idx >= 0) patient.scheduledEvents.splice(idx, 1);
+        }
+        patient.stateClocks = [];
 
         // Cancel events from previous state if specified
         if (transition.cancelEvents) {
@@ -515,6 +566,11 @@ class DiscreteEventSimulationEngine {
             }
         }
 
+        // Events still pending at the horizon are dropped; left in the queue they slowed every later
+        // patient (each insertion walks the queue).
+        this.cancelAllEvents(patient);
+        patient.stateClocks = [];
+
         return patient;
     }
 
@@ -538,9 +594,16 @@ class DiscreteEventSimulationEngine {
     async run(modelDefinition, parameterGenerator = null, options = {}) {
         const {
             discountRate = 0.035,
+            discountRateQalys = discountRate,
             perspective = 'healthcare',
             onProgress = null
         } = options;
+
+        for (const [label, r] of [['discountRate', discountRate], ['discountRateQalys', discountRateQalys]]) {
+            if (!(Number.isFinite(r) && r > -1)) throw new Error(`${label} must be a number above -1`);
+        }
+        // Annual rates -> continuous rates: exp(-delta t) = (1 + r)^-t.
+        this._discount = { costs: Math.log(1 + discountRate), qalys: Math.log(1 + discountRateQalys) };
 
         this.defineModel(modelDefinition);
         this.rng = new PCG32(this.options.seed);
@@ -592,16 +655,9 @@ class DiscreteEventSimulationEngine {
             this.simulatePatient(patient);
 
             // Apply discounting
-            const discountedCosts = this.applyDiscounting(
-                patient.accumulators.costs,
-                patient.accumulators.lifeYears,
-                discountRate
-            );
-            const discountedQALYs = this.applyDiscounting(
-                patient.accumulators.qalys,
-                patient.accumulators.lifeYears,
-                discountRate
-            );
+            // Discounted totals are accumulated stay by stay and event by event (exitState, handleEvent).
+            const discountedCosts = patient.accumulators.discountedCosts;
+            const discountedQALYs = patient.accumulators.discountedQalys;
 
             // Accumulate results
             results.summary.totalCosts += patient.accumulators.costs;

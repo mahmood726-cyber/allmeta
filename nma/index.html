@@ -34,6 +34,8 @@
     .layout { display:grid; grid-template-columns:minmax(320px,28rem) 1fr;
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
     @media (max-width:1000px) { .layout { grid-template-columns:1fr; } }
+    /* Wide results (league table) scroll inside their own wrapper instead of stretching the column. */
+    .layout > * { min-width:0; }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; margin-bottom:1rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
@@ -73,6 +75,7 @@
     table.league td.pos { color:#0d7a27; }
     table.league td.neg { color:#912121; }
     .sucra-row { display:grid; grid-template-columns:8rem 1fr 3rem; gap:0.5rem; align-items:center; padding:0.2rem 0; font-size:0.85rem; }
+    .sucra-row > div:first-child { overflow-wrap:anywhere; }
     .sucra-bar { height:12px; background:var(--border); border-radius:6px; overflow:hidden; position:relative; }
     .sucra-bar > span { display:block; height:100%; background:linear-gradient(90deg, #2c5e8a 0%, #6aa6d4 100%); border-radius:6px; transition:width 200ms; }
     .sucra-val { font-weight:700; text-align:right; font-variant-numeric:tabular-nums; }
@@ -98,7 +101,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Network Meta-Analysis</h1>
-    <p>Frequentist network meta-analysis of study contrasts, as the R package <code>netmeta</code>: common- and random-effects (DerSimonian–Laird) estimates with multi-arm studies handled, league table, prediction intervals, heterogeneity and the design-based decomposition of Q, and P-scores. Checked against <code>netmeta</code> on every dataset it ships.</p>
+    <p>Frequentist network meta-analysis of study contrasts, as the R package <code>netmeta</code>: common- and random-effects estimates (τ² by DerSimonian–Laird, REML or ML) with multi-arm studies handled, league table, prediction intervals, heterogeneity and the design-based decomposition of Q, and P-scores. Checked against <code>netmeta</code> on every dataset it ships.</p>
     <p style="margin-top:.5rem;padding:.5rem .7rem;border-left:3px solid #b8860b;background:rgba(184,134,11,.08);font-size:.9rem"><strong>Test consistency before interpreting.</strong> The league table and P-scores assume the network is consistent (direct and indirect evidence agree). Run a node-split / design-by-treatment check in <a href="../nma-inconsistency/">NMA Inconsistency</a> first; if inconsistency is present, the pooled estimates and rankings can be misleading.</p>
   </header>
 
@@ -114,7 +117,7 @@
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
       <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
-            <span class="hint">Each row is one pairwise contrast. Effect is <code>treatment2 − treatment1</code> on the analysis scale (e.g. log OR). A multi-arm study needs a row for every pair of its arms.</span>
+            <span class="hint">Each row is one pairwise contrast. Effect is <code>treatment2 − treatment1</code> on the analysis scale (e.g. log OR). A multi-arm study needs a row for every pair of its arms. Output pasted from netmeta's <code>pairwise()</code> with its header (<code>studlab,treat1,treat2,TE,seTE</code>) is recognised: its TE is treat1 − treat2, so the page reverses it and says so.</span>
 
           <label>
             <span class="lbl">Example data (datasets shipped with the R package netmeta)</span>
@@ -146,8 +149,19 @@
             <span class="lbl">Model</span>
             <select id="f-model" aria-label="Model">
               <option value="fe" selected>Common effect (inverse-variance)</option>
-              <option value="re">Random effects (DerSimonian–Laird τ²)</option>
+              <option value="re">Random effects</option>
             </select>
+          </label>
+          <label>
+            <span class="lbl">Heterogeneity variance τ² estimator (random effects)</span>
+            <select id="f-tau" aria-label="Heterogeneity variance τ² estimator (random effects)">
+              <option value="DL" selected>DerSimonian–Laird (netmeta default)</option>
+              <option value="REML">REML, as netmeta from estimates and SEs alone</option>
+              <option value="ML">ML, as netmeta from estimates and SEs alone</option>
+              <option value="REML-exact">REML, full multi-arm covariance (as netmeta from pairwise() arm data)</option>
+              <option value="ML-exact">ML, full multi-arm covariance (as netmeta from pairwise() arm data)</option>
+            </select>
+            <span class="hint">With multi-arm studies, netmeta's <code>method.tau = "REML"</code> or <code>"ML"</code> gives two different τ², depending on what it is given. From estimates and standard errors alone it treats a study's contrasts as independent. From a <code>pairwise()</code> object with arm data and sample sizes it uses the covariance they share through their common arm; the "full multi-arm covariance" options give that τ² for OR, RR, RD and MD (close to it, not equal, when a multi-arm study has a zero cell that <code>pairwise()</code> corrects), and one close to it for SMD. The two agree when no study has more than two arms. Q, I² and the decomposition of Q do not depend on this choice.</span>
           </label>
           <label>
             <span class="lbl">Random-effects confidence intervals</span>
@@ -178,6 +192,7 @@
 
         <div id="stats-wrap"></div>
         <div id="warn-banner" class="warn-banner" role="status" aria-live="polite"></div>
+        <div id="bus-import-error" class="warn-banner" role="alert" hidden></div>
 
         <div class="actions">
           <div id="alm-plot-mount"></div>
@@ -214,11 +229,19 @@
         <div id="league-host" style="overflow-x:auto"></div>
       </div>
 
+      <section class="panel" id="alm-nmadisp" aria-labelledby="nd-title"></section>
+
+      <section class="panel" id="alm-smallsample" aria-labelledby="ks-title"></section>
+      <section class="panel" id="alm-netheat" aria-labelledby="nh-title"></section>
+      <section class="panel" id="alm-prediction" aria-labelledby="pi-title"></section>
+      <section class="panel" id="alm-netbin" aria-labelledby="nb-title"></section>
+      <section class="panel" id="alm-netposet" aria-labelledby="np-title"></section>
+
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
   </main>
 
-  <p class="footer-note">Network meta-analysis of study contrasts by generalised least squares, as the R package <code>netmeta</code> (Rücker 2012; Balduzzi et al. 2023): a multi-arm study's correlated contrasts are handled through its arm variances; random effects use a common τ² by the generalised DerSimonian–Laird estimator, with τ²/2 covariance between a multi-arm study's contrasts. Studies with an incomplete, duplicated or internally inconsistent set of comparisons are refused, as in <code>netmeta</code>. Prediction intervals use t with the degrees of freedom of Q (when there are at least 2). The decomposition of Q into within-design heterogeneity and between-design inconsistency follows Krahn et al. (2013). P-scores: Rücker &amp; Schwarzer (2015). Checked against <code>netmeta</code> 3.7.0 on all its example datasets (<code>hub/shared/tests/nma-netmeta-parity.spec.mjs</code>). Node-splitting is in <a href="../nma-inconsistency/">NMA Inconsistency</a>.</p>
+  <p class="footer-note">Network meta-analysis of study contrasts by generalised least squares, as the R package <code>netmeta</code> (Rücker 2012; Balduzzi et al. 2023): a multi-arm study's correlated contrasts are handled through its arm variances; random effects use a common τ² by the generalised DerSimonian–Laird estimator (netmeta's default) or by REML or ML, with τ²/2 covariance between a multi-arm study's contrasts. REML and ML are offered as netmeta computes them from estimates and SEs alone (<code>method.tau</code>; checked against netmeta 3.4-0 on its example datasets, and on Baker2009, where netmeta 3.4-0 stops because a per-comparison REML fit does not converge, against netmeta's own τ² step run with metafor <code>rma.mv</code>) and with each multi-arm study's full sampling covariance (checked against <code>rma.mv</code> with that covariance; <code>hub/shared/tests/unit/b4-nma-reml-ml-parity.test.mjs</code>). Studies with an incomplete, duplicated or internally inconsistent set of comparisons are refused, as in <code>netmeta</code>. Prediction intervals use t with the degrees of freedom of Q (when there are at least 2). The decomposition of Q into within-design heterogeneity and between-design inconsistency follows Krahn et al. (2013). P-scores: Rücker &amp; Schwarzer (2015). Checked against <code>netmeta</code> 3.7.0 on all its example datasets (<code>hub/shared/tests/nma-netmeta-parity.spec.mjs</code>). Node-splitting is in <a href="../nma-inconsistency/">NMA Inconsistency</a>.</p>
 
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -231,7 +254,7 @@
     // The arm-level contrast bus is read via window.MaComparisons (see
     // busContrastsText); no raw localStorage key is referenced here.
 
-    const fields = { data:"f-data", ref:"f-ref", model:"f-model", ci:"f-ci", dir:"f-dir", scale:"f-scale", title:"f-title" };
+    const fields = { data:"f-data", ref:"f-ref", model:"f-model", tau:"f-tau", ci:"f-ci", dir:"f-dir", scale:"f-scale", title:"f-title" };
     let _pendingRef = null, _lastAnalysis = null;
     const EXAMPLE = [
       "# study, treatment1, treatment2, est, SE   (logOR)",
@@ -256,12 +279,32 @@
     const refHost = document.getElementById("ref-host");
 
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value; } return o; }
-    function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
+    // A state saved before the τ² choice existed was a DerSimonian–Laird analysis: restore it as one.
+    // Returns unsupported options without assigning them. References are checked against the resulting data;
+    // the current reference is retained when it still belongs to that network.
+    function writeState(s) {
+      const unknown = [];
+      if (s && !("tau" in s)) s = Object.assign({}, s, { tau: "DL" });
+      for (const [k,id] of Object.entries(fields)) {
+        const el=document.getElementById(id);
+        if (!el || !(k in s)) continue;
+        if (k === "ref") {
+          // data is written first; the dropdown itself is rebuilt by render().
+          const treatments = uniqueTreatments(parseContrasts(document.getElementById("f-data").value).rows);
+          if (!treatments.includes(String(s[k]))) { unknown.push(k); continue; }
+          _pendingRef = String(s[k]);
+          continue;
+        }
+        if (el.tagName === "SELECT" && el.options && el.options.length && !Array.from(el.options).some(o => o.value === String(s[k]))) { unknown.push(k); continue; }
+        el.value = s[k];
+      }
+      return unknown;
+    }
 
     // CSV labels may contain commas or escaped quotes; tabs are also accepted.
     function contrastCells(raw) {
       const cells = [];
-      const cell = /\s*(?:"((?:[^"]|"")*)"|([^",\t]*))\s*(,|\t|$)/y;
+      const cell = /[^\S\r\n]*(?:"((?:[^"]|"")*)"|([^",\t\r\n]*))[^\S\r\n]*(,|\t|$)/y;
       let pos = 0;
       do {
         cell.lastIndex = pos;
@@ -275,14 +318,40 @@
     }
 
     function parseContrasts(text) {
-      const rows=[], warnings=[];
+      // Labels that read the same on screen but are different strings: letter case, any run of white space (a
+      // non-breaking space is not a space), Unicode form (a precomposed accented letter against letter + accent).
+      // They are analysed as typed, as netmeta would; each group is named so a treatment is not split unnoticed.
+      function lookalikeLabels(rows) {
+        const groups = new Map();
+        for (const r of rows) for (const t of [r.t1, r.t2]) {
+          const key = t.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+          if (!groups.has(key)) groups.set(key, new Set());
+          groups.get(key).add(t);
+        }
+        return [...groups.values()].filter(g => g.size > 1).map(g => [...g]);
+      }
+      const rows=[], warnings=[], notes=[];
+      // netmeta's pairwise() writes TE as treat1 minus treat2; this page's estimate is treatment2 minus treatment1.
+      // When the header is netmeta's own (treat1, treat2, TE), each estimate is reversed and the reader is told.
+      let netmetaOrder = false;
       const numberToken = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
-      const lines = String(text||"").split(/\r?\n/);
+      const lines = String(text||"").split("\n");
       let first = true;
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
-        const parts = contrastCells(raw);
+        const start = i;
+        let parts = contrastCells(raw);
+        // A quoted label may hold line breaks: extend the record over the following lines until its quotes close.
+        // If they never do, only this line is refused, so every later row is still checked.
+        if (!parts) {
+          for (let j = i + 1, text = lines[i]; j < lines.length; j++) {
+            text += "\n" + lines[j];
+            if (!lines[j].includes('"')) continue;
+            const joined = contrastCells(text.trim());
+            if (joined) { parts = joined; i = j; break; }
+          }
+        }
         const header = parts && parts.map(p => p.toLowerCase());
         // A header row is the first non-comment row whose five cells are ALL column names. Both this page's own
         // header and the one netmeta's pairwise() writes (studlab, treat1, treat2, TE, seTE) are accepted, because
@@ -294,8 +363,11 @@
         const isHeader = first && header && header.length === 5 &&
           HEADER_NAMES.every((pattern, j) => pattern.test(header[j]));
         first = false;
-        if (isHeader) continue;
-        const where = "Row " + (i+1) + (parts && parts[0] ? ' (study "' + parts[0] + '")' : "");
+        if (isHeader) {
+          netmetaOrder = header[1] === "treat1" && header[2] === "treat2" && header[3] === "te";
+          continue;
+        }
+        const where = "Row " + (start+1) + (parts && parts[0] ? ' (study "' + parts[0] + '")' : "");
         if (!parts) { warnings.push(where + ": invalid CSV quoting in study, treatment or numeric field."); continue; }
         if (parts.length !== 5) {
           warnings.push(where + ": need 5 columns: study, treatment1, treatment2, estimate, SE.");
@@ -307,13 +379,17 @@
         const bad = ["estimate", "SE"].filter((field, j) =>
           !numberToken.test(parts[j+3]) || !Number.isFinite(Number(parts[j+3])));
         if (bad.length) { warnings.push(where + ": " + bad.join(", ") + " must be a finite number (complete numeric token required)."); continue; }
-        const est = Number(parts[3]), se = Number(parts[4]);
+        const est = netmetaOrder ? -Number(parts[3]) : Number(parts[3]), se = Number(parts[4]);
         if (se <= 0) { warnings.push(where + ": SE must be greater than 0."); continue; }
         if (t1 === t2) { warnings.push(where + ": treatment2 must differ from treatment1."); continue; }
         rows.push({ study, t1, t2, est, se, v: se*se });
       }
+      lookalikeLabels(rows).forEach(function (g) {
+        notes.push("Treatment labels " + g.map(function (t) { return "\u201c" + t + "\u201d"; }).join(" and ") + " look the same but are " + g.length + " different treatments here: they differ only in letter case, in the kind of space (for example a non-breaking space pasted from a document) or in how an accented letter is stored. If they are one treatment, make the labels identical.");
+      });
+      if (netmetaOrder && rows.length) notes.push("Read as netmeta pairwise() output: its TE is treat1 minus treat2, so every estimate was reversed to this page's direction (treatment2 minus treatment1).");
       // Never expose a reduced network to any caller.
-      return { rows: warnings.length ? [] : rows, warnings };
+      return { rows: warnings.length ? [] : rows, warnings, notes: warnings.length ? [] : notes };
     }
 
     function clearResults() {
@@ -431,9 +507,18 @@
     // those contrasts as independent — a unit-of-analysis error (Handbook
     // §23.3.4). Returns the same shape the rest of this file expects
     // ({K, nonref, refTreat, d, cov, tau2}) plus {warnings, multiArmStudies}.
-    function fitNMA(rows, treatments, refTreat, model) {
+    // Page τ² choice -> engine options: "DL", "REML"/"ML" (as netmeta), "REML-exact"/"ML-exact".
+    function tauOptions(choice) {
+      const c = String(choice || "DL"), m = c.replace(/-exact$/, "");
+      if (m !== "REML" && m !== "ML") return { method: "DL" };
+      return { method: m, likelihood: /-exact$/.test(c) ? "exact" : "netmeta" };
+    }
+    function tauLabel(choice) {
+      return ({ DL: "DerSimonian–Laird", REML: "REML, as netmeta from estimates and SEs", ML: "ML, as netmeta from estimates and SEs", "REML-exact": "REML, full multi-arm covariance", "ML-exact": "ML, full multi-arm covariance" })[choice] || "DerSimonian–Laird";
+    }
+    function fitNMA(rows, treatments, refTreat, model, tau) {
       if (!window.AlmNmaMultiarm) return { error: "NMA engine not loaded." };
-      const fit = window.AlmNmaMultiarm.fit(rows, { ref: refTreat, model: model === "re" ? "re" : "fe" });
+      const fit = window.AlmNmaMultiarm.fit(rows, Object.assign({ ref: refTreat, model: model === "re" ? "re" : "fe" }, model === "re" ? tauOptions(tau) : {}));
       if (!fit.ok) return { error: fit.error || "Design matrix is singular (disconnected network or insufficient contrasts)." };
       return {
         K: fit.nonref.length, nonref: fit.nonref, refTreat: fit.refTreat,
@@ -451,7 +536,7 @@
         piLo: model === "re" && a.predict ? a.predict.lower[i][j] : null, piHi: model === "re" && a.predict ? a.predict.upper[i][j] : null };
     }
     function analyseState(rows, state) {
-      return window.AlmNmaMultiarm.analyse(rows, { randomCi: state.ci || "classic", smallValues: state.dir || "desirable" });
+      return window.AlmNmaMultiarm.analyse(rows, Object.assign({ randomCi: state.ci || "classic", smallValues: state.dir || "desirable", ref: state.ref || undefined }, tauOptions(state.tau)));
     }
 
     // MC SUCRA: sample d from MVN(estimate, cov), rank each sample, aggregate
@@ -493,20 +578,41 @@
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
     function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?2:d); }
 
+    // Width of a bold 16px label: the canvas is sized from it so no label is cut off. The estimate per character is
+    // generous for common fonts, but fonts differ between browsers and systems (Firefox on Linux draws wider), so
+    // where a 2D canvas is available the label is measured in the font actually used and the larger value is taken.
+    let _labelCtx;
+    function labelWidth(s, perChar) {
+      let w = 0; for (const ch of String(s)) w += ch.codePointAt(0) > 0x2E7F ? 1 : perChar;
+      w *= 16;
+      try {
+        if (_labelCtx === undefined) { _labelCtx = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null; if (_labelCtx) _labelCtx.font = "700 16px system-ui, sans-serif"; }
+        if (_labelCtx) w = Math.max(w, _labelCtx.measureText(String(s)).width + 4);
+      } catch (e) { _labelCtx = null; }
+      return w;
+    }
     function buildNetworkSvg(state, treatments, rows, fit) {
-      const W=720, H=540, cx=W/2, cy=H/2, r=Math.min(W,H)*0.36;
       const T = treatments.length;
+      // Labels are written on the nodes only when every one fits there; otherwise all go outside in dark ink, beside
+      // their node (above or below for the top and bottom node), and the circle and canvas grow so they neither
+      // overlap nor leave the picture. White text spilling off a node onto the white background could not be read.
+      const inside = treatments.every(t => labelWidth(t, 0.62) <= 42);
+      const many = !inside && T > 12, rad = many ? 10 : 24, refRad = many ? 13 : 28;
+      const step = 2*Math.PI / T, gap = inside || T < 4 ? 0 : (many ? 24 : 2*refRad + 4) / (2*Math.sin(step)*Math.sin(step/2));
+      const r = Math.max(194, gap), widest = inside ? 0 : Math.max(...treatments.map(t => labelWidth(t, 0.8)));
+      const W = Math.max(720, Math.ceil(2*(r + refRad + 8 + widest + 12))), cx = W/2;
+      const cy = (inside ? 76 : 96) + r, H = Math.ceil(cy + r + (inside ? 76 : 104));
       const pos = treatments.map((t, i) => {
-        const theta = -Math.PI/2 + 2*Math.PI * i / T;
+        const theta = -Math.PI/2 + step * i;
         return { x: cx + r*Math.cos(theta), y: cy + r*Math.sin(theta), name: t };
       });
-      // Count studies per edge
-      const edges = {};
+      // Count studies per edge (keyed by treatment index, so any character may appear in a name)
+      const edges = new Map();
       for (const row of rows) {
-        const k = row.t1 < row.t2 ? row.t1+"|"+row.t2 : row.t2+"|"+row.t1;
-        edges[k] = (edges[k] || 0) + 1;
+        const i = treatments.indexOf(row.t1), j = treatments.indexOf(row.t2), k = Math.min(i, j) + "|" + Math.max(i, j);
+        edges.set(k, (edges.get(k) || 0) + 1);
       }
-      const maxEdge = Math.max(1, ...Object.values(edges));
+      const maxEdge = Math.max(1, ...edges.values());
 
       const p = [];
       p.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
@@ -515,10 +621,10 @@
       if (state.title) p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+escapeXml(state.title)+"</text>");
 
       // Edges first (behind nodes)
-      for (const [k, n] of Object.entries(edges)) {
+      for (const [k, n] of edges) {
         const [a, b] = k.split("|");
-        const pa = pos[treatments.indexOf(a)];
-        const pb = pos[treatments.indexOf(b)];
+        const pa = pos[+a];
+        const pb = pos[+b];
         const w = 1 + 4 * (n/maxEdge);
         p.push("<line x1=\""+pa.x+"\" y1=\""+pa.y+"\" x2=\""+pb.x+"\" y2=\""+pb.y+"\" stroke=\"#2c5e8a\" stroke-opacity=\"0.55\" stroke-width=\""+w.toFixed(2)+"\"/>");
         const mx = pa.x + 0.4*(pb.x-pa.x), my = pa.y + 0.4*(pb.y-pa.y);   // 40% along the edge: labels on crossing edges do not meet at the centre
@@ -529,9 +635,10 @@
       for (const node of pos) {
         const isRef = node.name === state.ref;
         const fill = isRef ? "#e6a919" : "#2c5e8a";
-        const rad = isRef ? 28 : 24;
-        p.push("<circle cx=\""+node.x+"\" cy=\""+node.y+"\" r=\""+rad+"\" fill=\""+fill+"\" stroke=\"#15181d\" stroke-width=\"1\"/>");
-        p.push("<text x=\""+node.x+"\" y=\""+(node.y+5)+"\" text-anchor=\"middle\" font-size=\"16\" font-weight=\"700\" fill=\"#fff\">"+escapeXml(node.name)+"</text>");
+        const nr = isRef ? refRad : rad, dx = node.x - cx, dy = node.y - cy, side = Math.abs(dx) < 1 ? 0 : Math.sign(dx);
+        p.push("<circle cx=\""+node.x+"\" cy=\""+node.y+"\" r=\""+nr+"\" fill=\""+fill+"\" stroke=\"#15181d\" stroke-width=\"1\"/>");
+        if (inside) p.push("<text x=\""+node.x+"\" y=\""+(node.y+5)+"\" text-anchor=\"middle\" font-size=\"16\" font-weight=\"700\" fill=\"#fff\">"+escapeXml(node.name)+"</text>");
+        else p.push("<text x=\""+(node.x + side*(nr+6))+"\" y=\""+(side ? node.y+5 : node.y + (dy < 0 ? -(nr+8) : nr+20))+"\" text-anchor=\""+(side > 0 ? "start" : side < 0 ? "end" : "middle")+"\" font-size=\"16\" font-weight=\"700\" fill=\"#15181d\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"3\">"+escapeXml(node.name)+"</text>");
       }
 
       // Legend
@@ -555,9 +662,18 @@
       else if (treatments.length) sel.value = treatments[0];
     }
 
-    render = window.alm.analysisLifecycle(render, function (result) { return !!_lastAnalysis; }, "[id^=\"f-\"]");
+    render = window.alm.analysisLifecycle(render, function (result) { return !!_lastAnalysis; }, "[id^=\"f-\"]:not(#f-example)"); // choosing an example without loading it changes nothing analysed
 
     function render() {
+      try {
+        return renderResults();
+      } catch (error) {
+        clearResults();
+        showWarnings(["Analysis could not be completed: " + ((error && error.message) || String(error))]);
+      }
+    }
+
+    function renderResults() {
       const state = readState();
       const parsed = parseContrasts(state.data);
       const rows = parsed.rows;
@@ -570,8 +686,10 @@
 
       populateRef(treatments, _pendingRef || state.ref); _pendingRef = null;
       const refTreat = document.getElementById("f-ref").value || treatments[0] || "";
+      // netmeta's REML/ML step depends on the reference, so analyse with the one now selected (Codex/agy #854).
+      state.ref = refTreat;
 
-      const extras = [...parsed.warnings];
+      const extras = [...parsed.warnings, ...(parsed.notes || [])];
       let connected = true;
       if (treatments.length >= 2) connected = isConnected(treatments, rows);
       if (!connected) extras.push("Network is DISCONNECTED — NMA cannot run. Check that every treatment is linked via at least one path of direct comparisons.");
@@ -597,13 +715,14 @@
           if (a.multiArmStudies && a.multiArmStudies.length) {
             extras.push("Multi-arm correction applied to " + a.multiArmStudies.length + " stud" + (a.multiArmStudies.length === 1 ? "y" : "ies") + " (" + a.multiArmStudies.join(", ") + "): correlated contrasts, as netmeta.");
           }
+          if (model === "re" && a.likelihood === "netmeta" && a.multiArmStudies && a.multiArmStudies.length) extras.push("This " + a.method + " τ² treats each multi-arm study's contrasts as independent, as netmeta does when it has estimates and SEs alone. netmeta run on pairwise() arm data uses their covariance and gives another τ²: choose \"" + a.method + ", full multi-arm covariance\" for that.");
           (a.varianceDisclosures || []).forEach(function (d) { extras.push(d.message); });
           if (a.df === 0) extras.push("No degrees of freedom for heterogeneity (every comparison has a single study and the network has no loops): τ², I² and prediction intervals cannot be estimated.");
           else if (model === "re" && !a.predict) extras.push("Prediction intervals need at least 2 degrees of freedom for heterogeneity.");
           // heterogeneity and inconsistency
           const h = ["<table class=\"het\"><tbody>"];
-          h.push("<tr><th scope=\"row\">τ² (DerSimonian–Laird), τ</th><td>" + (a.tau2 === null ? "not estimable" : fmt(a.tau2, 4) + ", " + fmt(a.tau, 4)) + "</td></tr>");
-          h.push("<tr><th scope=\"row\">I² (95% CI)</th><td>" + (a.I2 === null ? "not estimable" : fmt(100 * a.I2, 1) + "% (" + fmt(100 * a.lowerI2, 1) + "% to " + fmt(100 * a.upperI2, 1) + "%)") + "</td></tr>");
+          h.push("<tr><th scope=\"row\">τ² (" + escapeXml(tauLabel(state.tau)) + "), τ</th><td>" + (a.tau2 === null ? "not estimable" : fmt(a.tau2, 4) + ", " + fmt(a.tau, 4)) + "</td></tr>");
+          h.push("<tr><th scope=\"row\">I² (95% CI)</th><td>" + (a.I2 === null ? "not estimable" : fmt(100 * a.I2, 1) + "% " + (a.lowerI2 === null || a.upperI2 === null || !isFinite(a.lowerI2) || !isFinite(a.upperI2) ? "(95% CI not estimable)" : "(" + fmt(100 * a.lowerI2, 1) + "% to " + fmt(100 * a.upperI2, 1) + "%)")) + "</td></tr>");
           const qrow = (lab, q, d, p) => "<tr><th scope=\"row\">" + lab + "</th><td>Q = " + fmt(q, 2) + ", df = " + d + ", p " + (p === null ? "--" : (p < 0.0001 ? "< 0.0001" : "= " + fmt(p, 4))) + "</td></tr>";
           h.push(qrow("Total", a.Q, a.df, a.pvalQ));
           if (a.decomp) { h.push(qrow("Within designs (heterogeneity)", a.decomp.Q[1], a.decomp.df[1], a.decomp.pval[1])); h.push(qrow("Between designs (inconsistency)", a.decomp.Q[2], a.decomp.df[2], a.decomp.pval[2])); }
@@ -620,7 +739,7 @@
           refHost.innerHTML = r.join("");
           // P-scores (netmeta netrank) and the simulated probability of being best (fixed seed)
           const ps = model === "re" ? a.pscore.random : a.pscore.common, smaller = (state.dir || "desirable") === "desirable";
-          const fit = fitNMA(rows, treatments, refTreat, model), mc = fit.error ? null : mcSucra(fit, treatments, 10000, smaller);
+          const fit = fitNMA(rows, treatments, refTreat, model, state.tau), mc = fit.error ? null : mcSucra(fit, treatments, 10000, smaller);
           const ranked = treatments.map((t, i) => ({ t, ps: ps[a.treatments.indexOf(t)], pb: mc ? mc.pBest[i] : null })).sort((x, y) => y.ps - x.ps);
           sucraHost.innerHTML = "<div class=\"sucra-row\" style=\"font-size:0.72rem;color:var(--muted)\"><div>Treatment</div><div></div><div class=\"sucra-val\">P-score</div><div class=\"sucra-val\">P(best)</div></div>" +
             ranked.map(p => "<div class=\"sucra-row\"><div>" + escapeXml(p.t) + "</div><div class=\"sucra-bar\"><span style=\"width:" + (p.ps * 100).toFixed(1) + "%\"></span></div><div class=\"sucra-val\">" + (p.ps * 100).toFixed(1) + "%</div><div class=\"sucra-val\">" + (p.pb === null ? "--" : (p.pb * 100).toFixed(1) + "%") + "</div></div>").join("") +
@@ -685,7 +804,7 @@
       const svg = buildNetworkSvg(Object.assign({}, state, { ref: document.getElementById("f-ref").value || treatments[0] }), treatments, parsed.rows, null);
       downloadBlob(new Blob([svg], {type:"image/svg+xml;charset=utf-8"}), "nma-"+slugify(state.title,"network")+".svg");
     }
-    function csvCell(v){ var s=String(v==null?"":v); if(/^[=+@\t\r]/.test(s)) s="'"+s; if(/[",\n\r]/.test(s)) s='"'+s.replace(/"/g,'""')+'"'; return s; }
+    function csvCell(v){ var s=String(v==null?"":v); if(/^[=+@\t\r]/.test(s) || (s.charAt(0)==="-" && isNaN(Number(s)) && !/^-[\d\s.,;()\[\]%-]*$/.test(s))) s="'"+s; if(/[",\n\r]/.test(s)) s='"'+s.replace(/"/g,'""')+'"'; return s; }
     function onDownloadLeague() {
       const state = readState();
       const parsed = parseContrasts(state.data);
@@ -696,7 +815,10 @@
       if (!a.ok) { canExport(); return alert(a.error); }
       if (!canExport()) return;
       const model = state.model === "re" ? "re" : "fe", ex = state.scale === "exp", tv = (v) => fmt(ex ? Math.exp(v) : v, 4);
-      const header = ["row vs column"].concat(treatments).map(csvCell).join(",");
+      // The corner cell says what the cells hold: model, τ² estimator and interval method, and the scale.
+      const corner = "row vs column: " + (model === "re" ? "random effects, τ² by " + tauLabel(state.tau) + (state.ci === "t-dist" && a.df > 0 ? ", t distribution intervals" : "") : "common effect") +
+        "; " + (ex ? "exponentiated estimate" : "estimate on the analysis scale") + " [95% CI]";
+      const header = [corner].concat(treatments).map(csvCell).join(",");
       const lines = [header];
       for (const row of treatments) {
         const cells = [row];
@@ -712,13 +834,19 @@
     function onDownloadJson() {
       if (!canExport()) return;
       const state = readState();
-      const out = Object.assign({_schema:"nma-v1", _savedAt:new Date().toISOString()}, state);
+      const out = Object.assign({_schema:"nma-v1", _savedAt:new Date().toISOString(), producedBy:window.AlmBuildInfo}, state);
       downloadBlob(new Blob([JSON.stringify(out,null,2)],{type:"application/json"}), "nma-state.json");
     }
     function onImportJson(file) {
       const r = new FileReader();
       r.onload = function () {
-        try { const p = JSON.parse(r.result); if (p && typeof p === "object") { writeState(p); render(); } }
+        try { const p = JSON.parse(r.result); if (p && typeof p === "object") {
+          const known = Object.keys(fields).filter(k => k in p), unknown = known.length ? writeState(p) : [];
+          if (known.length) render();
+          const said = !known.length ? "Imported file: none of this page's fields (data, ref, model, tau, ci, dir, scale, title) were found; nothing was changed."
+            : unknown.length ? "Imported file: the value for " + unknown.join(", ") + " is not an option on this page; unsupported values were ignored." : "";
+          if (said) { const note = document.createElement("p"); note.textContent = said; warnEl.appendChild(note); warnEl.classList.add("is-visible"); }
+        } }
         catch(e) { alert("Could not parse JSON: "+e.message); }
       };
       r.readAsText(file);
@@ -727,7 +855,13 @@
       if (!confirm("Clear inputs?")) return;
       document.getElementById("f-data").value = "";
       document.getElementById("f-model").value = "fe";
+      document.getElementById("f-tau").value = "DL";
       document.getElementById("f-title").value = "";
+      // Every option back to its default, and no treatment of the cleared network left on offer as the reference.
+      document.getElementById("f-ci").value = "classic";
+      document.getElementById("f-dir").value = "desirable";
+      document.getElementById("f-scale").value = "log";
+      document.getElementById("f-ref").innerHTML = "";
       _pendingRef = null;
       render();
     }
@@ -742,10 +876,11 @@
         document.getElementById("f-title").value = key + ": " + ex.title;
         document.getElementById("f-scale").value = ex.measure === "MD" ? "log" : "exp";
         document.getElementById("f-model").value = "re";
-        if (ex.better) document.getElementById("f-dir").value = ex.better === "larger" ? "undesirable" : "desirable";
         const trs = uniqueTreatments(parseContrasts(ex.data).rows);
         _pendingRef = trs.find((t) => /^plac/i.test(t)) || null;
       }
+      // Every example, including generic, supplies its own direction of benefit.
+      document.getElementById("f-dir").value = ex && ex.better === "larger" ? "undesirable" : "desirable";
       render();
     }
 
@@ -758,20 +893,65 @@
       if (!window.MaComparisons) return null;
       const env = window.MaComparisons.read();
       if (!env || !Array.isArray(env.studies) || !env.studies.length) return null;
-      const rows = window.MaComparisons.toContrasts(env);
-      if (!rows || !rows.length) return null;
+      const converted = window.MaComparisons.toContrastsDetailed(env, { convention: "pairwise" }); // netmeta pairwise() defaults
+      if (converted.omissions.length) {
+        return { error: "Import refused. " + converted.omissions.map(o =>
+          o.study + " (" + o.treatment1 + " vs " + o.treatment2 + "): " + o.reason
+        ).join(" ") + " Correct the sample sizes in Extract and load again. No extraction data were imported." };
+      }
+      const rows = converted.rows;
+      if (!rows || !rows.length) {
+        // Studies are on the bus but the converter left every one of them out (e.g. all double-zero, as netmeta
+        // pairwise(allstudies = FALSE)). That is not an empty bus: say so rather than fall back to the demo network.
+        // A bus the converter does not read at all (RD or HR, studies with one arm) names nobody: that is main's
+        // "nothing on the bus" (demo at start-up, the usual alert on the button), not an empty notice.
+        const ex = converted.excluded || [];
+        if (!ex.length) return null;
+        return { error: "No analysable contrasts: every study on the extraction bus was left out. " + ex.map(x =>
+          String(x.study).replace(/[\r\n]+/g, " ") + (x.treatment1 != null ? " (" + x.treatment1 + " vs " + x.treatment2 + ")" : "") + ": " + x.reason
+        ).join(" ") + " No extraction data were imported and the example network was not loaded." };
+      }
       // est convention here is treatment2 − treatment1; toContrasts te is
       // (treatment1 − treatment2), so swap the labels to keep est = t2 − t1.
       const lines = ["# study, treatment1, treatment2, est, SE  (from extraction bus, " + (env.effectMeasure || "?") + " log-scale)"];
+      // The text is re-parsed by parseContrasts, so it must round-trip exactly. Labels are always quoted (embedded
+      // quotes doubled): a comma, tab or quote in an ID stays data, and a leading "#" is not read as a comment.
+      // Numbers are written in full (shortest exact form, e.g. 4e-7), never rounded to a fixed number of decimals.
+      const label = (s) => '"' + String(s).replace(/"/g, '""') + '"';
       for (const r of rows) {
-        lines.push([r.study, r.treatment2, r.treatment1, r.te.toFixed(6), r.se.toFixed(6)].join(", "));
+        lines.push([label(r.study), label(r.treatment2), label(r.treatment1), String(r.te), String(r.se)].join(", "));
       }
       return { text: lines.join("\n"), measure: env.effectMeasure, n: rows.length };
     }
+    function showBusImportError(message) {
+      const notice = document.getElementById("bus-import-error");
+      notice.textContent = message;
+      notice.hidden = !message;
+      if (message) {
+        notice.classList.add("is-visible");
+        clearResults();
+        warnEl.innerHTML = "";
+        warnEl.classList.remove("is-visible");
+        document.getElementById("analysis-status").hidden = true;
+        document.getElementById("analysis-stale").hidden = true;
+      } else notice.classList.remove("is-visible");
+    }
+    // Binary studies the converter leaves out as netmeta's pairwise() does (no events in any arm, etc.).
+    // Named as comment lines at the top of the imported data, so the user sees what was not analysed.
+    function busExclusionNote() {
+      const env = window.MaComparisons && window.MaComparisons.read();
+      if (!env || !Array.isArray(env.studies)) return "";
+      const ex = window.MaComparisons.toContrastsDetailed(env, { convention: "pairwise" }).excluded || [];
+      return ex.map(x => "# Left out: " + String(x.study).replace(/[\r\n]+/g, " ") +
+        (x.treatment1 != null ? " (" + x.treatment1 + " vs " + x.treatment2 + ")" : "") + ". " + x.reason + "\n").join("");
+    }
     function onLoadBus() {
       const bus = busContrastsText();
+      const note = busExclusionNote();
       if (!bus) { alert("No arm-level contrasts on the extraction bus yet. In Extract, send records with per-arm event/sample data to the comparisons bus first."); return; }
-      document.getElementById("f-data").value = bus.text;
+      if (bus.error) { showBusImportError(bus.error); return; }
+      showBusImportError("");
+      document.getElementById("f-data").value = note + bus.text;
       if (!document.getElementById("f-title").value) document.getElementById("f-title").value = "NMA from extraction (" + bus.measure + ")";
       render();
     }
@@ -803,26 +983,34 @@
     // Pure-compute hook for R-parity tests: the netmeta-equivalent analysis (deterministic). Effects are
     // versus refTreat (treatment minus reference); P-scores for both directions of benefit.
     window.__almNmaCompute = function (text, refTreat, opts) {
-      const { rows, warnings } = parseContrasts(text);
+      const { rows, warnings, notes } = parseContrasts(text);
       if (warnings.length) return { error: warnings.join(" ") };
       const o = opts || {};
-      const a = window.AlmNmaMultiarm.analyse(rows, { randomCi: o.randomCi || "classic" });
+      const tauOpt = tauOptions(o.tau);
+      const a = window.AlmNmaMultiarm.analyse(rows, Object.assign({ randomCi: o.randomCi || "classic", ref: refTreat || undefined }, tauOpt));
       if (!a.ok) return { error: a.error };
-      const b = window.AlmNmaMultiarm.analyse(rows, { randomCi: o.randomCi || "classic", smallValues: "undesirable" });
+      const b = window.AlmNmaMultiarm.analyse(rows, Object.assign({ randomCi: o.randomCi || "classic", smallValues: "undesirable", ref: refTreat || undefined }, tauOpt));
       const ref = refTreat || a.treatments[0], r = a.treatments.indexOf(ref);
       const pack = (L, tau2) => ({ tau2, est: Object.fromEntries(a.treatments.map((t, i) => [t, { d: L.TE[i][r], se: L.seTE[i][r] }])) });
       const named = (v) => Object.fromEntries(a.treatments.map((t, i) => [t, v[i]]));
       return { treatments: a.treatments, ref, fe: pack(a.common, 0), re: pack(a.random, a.tau2 === null ? 0 : a.tau2),
         pscore: { desirable: { fe: named(a.pscore.common), re: named(a.pscore.random) }, undesirable: { fe: named(b.pscore.common), re: named(b.pscore.random) } },
-        analysis: a };
+        analysis: a, notes: notes || [],
+        // The contrasts analysed, in this page's direction (netmeta pairwise() TE already reversed), for callers such
+        // as live R validation that must send R exactly what was analysed.
+        rows: rows.map(x => ({ study: x.study, t1: x.t1, t2: x.t2, est: x.est, se: x.se })) };
     };
 
     const loaded = loadSaved();
+    let importRefused = false;
     if (!loaded) {
       // Prefer real arm-level data from the extraction bus over the demo.
       const bus = busContrastsText();
-      if (bus) {
-        document.getElementById("f-data").value = bus.text;
+      if (bus && bus.error) {
+        showBusImportError(bus.error);
+        importRefused = true;
+      } else if (bus) {
+        document.getElementById("f-data").value = busExclusionNote() + bus.text;
         document.getElementById("f-title").value = "NMA from extraction (" + bus.measure + ")";
       } else {
         document.getElementById("f-data").value = EXAMPLE;
@@ -830,7 +1018,7 @@
       }
     }
     attach();
-    render();
+    if (!importRefused) render();
   })();
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
@@ -855,5 +1043,13 @@
 <script src="../shared/alm-validate.js"></script>
 <script src="../shared/webr-runner.js"></script>
 <script src="validate/adapter.js"></script>
+<link rel="stylesheet" href="displays-panel.css">
+<script src="prediction-panel.js"></script>
+<script src="displays-panel.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="netheat-panel.js"></script>
+<script src="small-sample-panel.js"></script>
+<script src="netmetabin-panel.js"></script>
+<script src="netposet-panel.js"></script>
 </body>
 </html>

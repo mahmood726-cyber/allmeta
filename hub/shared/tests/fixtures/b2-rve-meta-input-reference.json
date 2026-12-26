@@ -1,0 +1,316 @@
+{
+  "generated_by": "hub/shared/tests/r/b2-rve-meta-input.R",
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "metafor": "5.2.1",
+  "clubSandwich": "0.7.0",
+  "robumeta": "not installed",
+  "reader": "read.table(text, header, sep, quote='\"', comment.char='', strip.white=FALSE, colClasses=c('character', numeric...))",
+  "cases": [
+    {
+      "id": "hash_header_comma",
+      "n_rows": 6,
+      "n_clusters": 5,
+      "rows": [
+        {
+          "cluster": "#A",
+          "yi": 0.2,
+          "vi": 0.04,
+          "x": [1]
+        },
+        {
+          "cluster": "B",
+          "yi": 0.1,
+          "vi": 0.04,
+          "x": [2]
+        },
+        {
+          "cluster": "#A",
+          "yi": 0.3,
+          "vi": 0.05,
+          "x": [3]
+        },
+        {
+          "cluster": "#",
+          "yi": 0.5,
+          "vi": 0.06,
+          "x": [4]
+        },
+        {
+          "cluster": "C",
+          "yi": 0.4,
+          "vi": 0.04,
+          "x": [5]
+        },
+        {
+          "cluster": "D",
+          "yi": 0.25,
+          "vi": 0.05,
+          "x": [6]
+        }
+      ]
+    },
+    {
+      "id": "hash_headerless_semicolon",
+      "n_rows": 4,
+      "n_clusters": 4,
+      "rows": [
+        {
+          "cluster": "#A",
+          "yi": 0.2,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "B",
+          "yi": 0.1,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "C",
+          "yi": 0.4,
+          "vi": 0.05,
+          "x": []
+        },
+        {
+          "cluster": "#D",
+          "yi": 0.3,
+          "vi": 0.06,
+          "x": []
+        }
+      ]
+    },
+    {
+      "id": "hash_header_tab",
+      "n_rows": 4,
+      "n_clusters": 4,
+      "rows": [
+        {
+          "cluster": "#1a",
+          "yi": 0.2,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "B",
+          "yi": 0.1,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "C",
+          "yi": 0.4,
+          "vi": 0.05,
+          "x": []
+        },
+        {
+          "cluster": "# note",
+          "yi": 0.3,
+          "vi": 0.06,
+          "x": []
+        }
+      ]
+    },
+    {
+      "id": "quoted_tab_headerless_comma",
+      "n_rows": 3,
+      "n_clusters": 3,
+      "rows": [
+        {
+          "cluster": "Study\tA",
+          "yi": 0.2,
+          "vi": 0.04,
+          "x": [1]
+        },
+        {
+          "cluster": "Study B",
+          "yi": -0.1,
+          "vi": 0.09,
+          "x": [2]
+        },
+        {
+          "cluster": "Study C",
+          "yi": 0.3,
+          "vi": 0.05,
+          "x": [3]
+        }
+      ]
+    },
+    {
+      "id": "quoted_tab_headerless_semicolon",
+      "n_rows": 3,
+      "n_clusters": 3,
+      "rows": [
+        {
+          "cluster": "Study\tA",
+          "yi": 0.2,
+          "vi": 0.04,
+          "x": [1]
+        },
+        {
+          "cluster": "Study B",
+          "yi": -0.1,
+          "vi": 0.09,
+          "x": [2]
+        },
+        {
+          "cluster": "Study C",
+          "yi": 0.3,
+          "vi": 0.05,
+          "x": [3]
+        }
+      ]
+    },
+    {
+      "id": "boundary_whitespace_header",
+      "n_rows": 6,
+      "n_clusters": 5,
+      "rows": [
+        {
+          "cluster": " A",
+          "yi": 0.4,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "A",
+          "yi": 0.6,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "A ",
+          "yi": 0.2,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": " A ",
+          "yi": 0.3,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": " A",
+          "yi": 0.5,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "B",
+          "yi": 0.1,
+          "vi": 0.04,
+          "x": []
+        }
+      ]
+    },
+    {
+      "id": "unicode_boundary_whitespace",
+      "n_rows": 6,
+      "n_clusters": 6,
+      "rows": [
+        {
+          "cluster": " A",
+          "yi": 0.4,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "A ",
+          "yi": 0.6,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": " A",
+          "yi": 0.2,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "A ",
+          "yi": 0.3,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "A\t",
+          "yi": 0.5,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "A",
+          "yi": 0.1,
+          "vi": 0.04,
+          "x": []
+        }
+      ]
+    },
+    {
+      "id": "comma_semicolon_quote_labels",
+      "n_rows": 4,
+      "n_clusters": 4,
+      "rows": [
+        {
+          "cluster": "A,B",
+          "yi": 0.4,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "A\"B",
+          "yi": 0.6,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "A;B",
+          "yi": 0.2,
+          "vi": 0.04,
+          "x": []
+        },
+        {
+          "cluster": "C",
+          "yi": 0.3,
+          "vi": 0.04,
+          "x": []
+        }
+      ]
+    }
+  ],
+  "illustration_not_asserted": {
+    "hash_header_comma": {
+      "intended": {
+        "k": 6,
+        "m": 5,
+        "estimate": 0.279746835443038,
+        "se": 0.0566632400157498,
+        "df": 3.46230460165852
+      },
+      "hash_rows_dropped": {
+        "k": 3,
+        "m": 3,
+        "estimate": 0.25,
+        "se": 0.0944911182523068,
+        "df": 1.97560975609756
+      }
+    },
+    "boundary_whitespace_header": {
+      "intended": {
+        "k": 6,
+        "m": 5,
+        "estimate": 0.35,
+        "se": 0.0816496580927726,
+        "df": 3.57142857142857
+      },
+      "whitespace_lost_on_reimport": {
+        "k": 6,
+        "m": 2,
+        "estimate": 0.35,
+        "se": 0.111803398874989,
+        "df": 0.999999999999999
+      }
+    }
+  }
+}

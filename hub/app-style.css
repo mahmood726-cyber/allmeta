@@ -380,7 +380,9 @@ header {
   color: var(--ink) !important;
   border-bottom: 1px solid var(--border) !important;
   box-shadow: var(--shadow-md) !important;
-  padding: 28px max(24px, calc((100vw - 1280px) / 2)) 22px !important;
+  /* Top padding clears the fixed "← allmeta" back link (#hub-back: top 14px, about 24px tall), which sits over
+     the start of the title's column; at 28px the link covered the top of the page title. */
+  padding: 46px max(24px, calc((100vw - 1280px) / 2)) 22px !important;
 }
 
 header::before {

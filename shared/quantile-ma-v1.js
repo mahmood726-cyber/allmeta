@@ -28,13 +28,16 @@
       for (var n = 0; n < 200; n++) { ap++; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-12) break; }
       return sum * Math.exp(-x + a * Math.log(x) - _gln(a));
     }
-    var b = x + 1 - a, c = 1e300, d = 1 / b, h = d;             // continued fraction
+    return 1 - _gammqCF(a, x);
+  }
+  function _gammqCF(a, x) {                     // Q(a,x) = 1 - P(a,x) by continued fraction (x >= a + 1), returned directly
+    var b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
     for (var i = 1; i < 200; i++) {
       var an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
       c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; var dl = d * c; h *= dl;
       if (Math.abs(dl - 1) < 1e-12) break;
     }
-    return 1 - Math.exp(-x + a * Math.log(x) - _gln(a)) * h;
+    return Math.exp(-x + a * Math.log(x) - _gln(a)) * h;
   }
   function _gln(z) {
     var g = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
@@ -42,7 +45,8 @@
     for (j = 0; j < 6; j++) { x += 1; ser += g[j] / x; }
     return -tmp + Math.log(2.5066282746310005 * ser / z);
   }
-  function chi2sf(x, k) { return x <= 0 ? 1 : 1 - _gammp(k / 2, x / 2); }
+  // upper tail = R pchisq(x, k, lower.tail = FALSE); the CF tail is used directly so it never cancels in 1 - P
+  function chi2sf(x, k) { return x <= 0 ? 1 : (x / 2 < k / 2 + 1 ? 1 - _gammp(k / 2, x / 2) : _gammqCF(k / 2, x / 2)); }
 
   // invert a small symmetric positive-definite matrix (Gauss-Jordan).
   function _inv(M) {
@@ -59,6 +63,11 @@
 
   function analyze(input) {
     input = input || {};
+    function _num(v) {
+      if (typeof v === "number") return v;
+      if (typeof v === "string" && v.trim() !== "") return Number(v);
+      return NaN;
+    }
     var qs = input.quantiles || [];
     var studies = input.studies || [];
     if (!global.AlmMaCore) return { ok: false, error: "AlmMaCore (pooling engine) not loaded" };
@@ -68,12 +77,16 @@
     var profile = qs.map(function (q, j) {
       var yi = [], vi = [];
       studies.forEach(function (s) {
-        var e = (s.est || [])[j], se = (s.se || [])[j];
+        // A missing (null, blank or NA) value is not 0: the global isFinite(null) is true and pooled it as an
+        // effect of 0, which also produced a prediction interval from one real study (round 2).
+        var e = _num((s.est || [])[j]), se = _num((s.se || [])[j]);
         if (isFinite(e) && isFinite(se) && se > 0) { yi.push(e); vi.push(se * se); }
       });
       if (yi.length < 1) return { q: q, est: null, se: null, k: 0 };
-      var p = global.AlmMaCore.pool(yi, vi, { method: "DL" });
-      return { q: q, est: p.mu, se: p.se, ciLo: p.ciLo, ciHi: p.ciHi, tau2: p.tau2, i2: p.I2, k: yi.length };
+      // pi: 95% prediction interval, mu +/- t_{k-1} sqrt(tau2 + SE^2); null for k < 2 (Cochrane Handbook v6.5).
+      var p = global.AlmMaCore.pool(yi, vi, { method: "DL", pi: true });
+      return { q: q, est: p.mu, se: p.se, ciLo: p.ciLo, ciHi: p.ciHi, tau2: p.tau2, i2: p.I2, k: yi.length,
+        piLo: p.piLo != null ? p.piLo : null, piHi: p.piHi != null ? p.piHi : null };
     });
 
     var usable = profile.filter(function (r) { return r.est != null && isFinite(r.se) && r.se > 0; });

@@ -1,0 +1,17 @@
+#alm-estpanel { margin:2rem auto; padding:1.5rem; max-width:1100px; border:1px solid var(--border); border-radius:8px; background:var(--panel); }
+#alm-estpanel textarea { display:block; width:100%; font:14px monospace; margin:.3rem 0 .6rem; }
+#alm-estpanel label { margin-right:.3rem; }
+#alm-estpanel select { margin-right:1rem; }
+#alm-estpanel .mrest-row { margin:.6rem 0; }
+#alm-estpanel .mrest-hint { margin:.2rem 0; font-size:.9rem; color:var(--muted, inherit); }
+#alm-estpanel button { margin:.3rem .5rem .3rem 0; }
+#alm-estpanel table { border-collapse:collapse; width:100%; font-size:.9rem; margin:.6rem 0; }
+#alm-estpanel caption { text-align:left; font-weight:600; margin-bottom:.3rem; }
+#alm-estpanel th, #alm-estpanel td { padding:.35rem; border-bottom:1px solid var(--border); text-align:left; }
+#alm-estpanel dl { display:grid; grid-template-columns:minmax(9rem,22rem) 1fr; gap:.25rem 1rem; }
+#alm-estpanel dd { margin:0; overflow-wrap:anywhere; }
+#alm-estpanel pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.85rem; }
+#mrest-out { overflow-x:auto; }
+#mrest-status.mrest-refused { font-weight:600; color:#a4161a; border-left:4px solid #a4161a; padding-left:.5rem; }
+@media (prefers-color-scheme: dark) { #mrest-status.mrest-refused { color:#ff8a80; border-left-color:#ff8a80; } }
+@media (max-width: 600px) { #alm-estpanel { padding:1rem; margin:1rem 0; } #alm-estpanel dl { grid-template-columns:1fr; gap:0; } }

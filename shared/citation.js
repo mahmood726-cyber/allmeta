@@ -77,8 +77,8 @@
         bibtex: '@article{efthimiou_2017_getreal,\n  author = {Efthimiou, Orestis and Mavridis, Dimitris and Debray, Thomas P. and others},\n  title = {Combining randomized and non-randomized evidence in network meta-analysis},\n  journal = {Statistics in Medicine},\n  volume = {36},\n  number = {8},\n  pages = {1210--1226},\n  year = {2017},\n  doi = {10.1002/sim.7223}\n}' },
     ],
     "multi-outcome-ma": [
-      { vancouver: "Riley RD, Thompson JR, Abrams KR. An alternative model for bivariate random-effects meta-analysis when the within-study correlations are unknown. Biostatistics. 2007;8(3):441-451. doi:10.1093/biostatistics/kxm023",
-        bibtex: '@article{riley_2007_bivariate,\n  author = {Riley, Richard D. and Thompson, John R. and Abrams, Keith R.},\n  title = {An alternative model for bivariate random-effects meta-analysis when the within-study correlations are unknown},\n  journal = {Biostatistics},\n  volume = {8},\n  number = {3},\n  pages = {441--451},\n  year = {2007},\n  doi = {10.1093/biostatistics/kxm023}\n}' },
+      { vancouver: "Riley RD, Thompson JR, Abrams KR. An alternative model for bivariate random-effects meta-analysis when the within-study correlations are unknown. Biostatistics. 2008;9(1):172-186. doi:10.1093/biostatistics/kxm023",
+        bibtex: '@article{riley_2008_bivariate,\n  author = {Riley, Richard D. and Thompson, John R. and Abrams, Keith R.},\n  title = {An alternative model for bivariate random-effects meta-analysis when the within-study correlations are unknown},\n  journal = {Biostatistics},\n  volume = {9},\n  number = {1},\n  pages = {172--186},\n  year = {2008},\n  doi = {10.1093/biostatistics/kxm023}\n}' },
     ],
     "multi-outcome-nma": [
       { vancouver: "Achana FA, Cooper NJ, Bujkiewicz S, Hubbard SJ, Kendrick D, Jones DR, Sutton AJ. Network meta-analysis of multiple outcome measures accounting for borrowing of information across outcomes. BMC Med Res Methodol. 2014;14:92. doi:10.1186/1471-2288-14-92",
@@ -185,8 +185,28 @@
     var text = formatAll(appKey);
     document.body.insertAdjacentHTML("beforeend", _modalHTML(appKey, text));
     var overlay = document.getElementById("alm-cite-overlay");
-    document.getElementById("alm-cite-close").addEventListener("click", function () { overlay.remove(); });
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) overlay.remove(); });
+    // A modal dialog: focus goes into it, Tab stays in it, Escape closes it and focus returns to the button that
+    // opened it (before, the keyboard stayed on the page underneath and only a pointer could close the dialog).
+    var opener = document.activeElement;
+    function close() {
+      document.removeEventListener("keydown", onKey, true);
+      overlay.remove();
+      if (opener && typeof opener.focus === "function" && document.contains(opener)) opener.focus();
+    }
+    function onKey(e) {
+      if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); e.stopPropagation(); close(); return; }
+      if (e.key !== "Tab") return;
+      var stops = overlay.querySelectorAll("button");
+      if (!stops.length) return;
+      var first = stops[0], last = stops[stops.length - 1];
+      if (!overlay.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+    document.addEventListener("keydown", onKey, true);
+    document.getElementById("alm-cite-close").addEventListener("click", close);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
+    document.getElementById("alm-cite-close").focus();
     document.getElementById("alm-cite-copy").addEventListener("click", function () {
       var t = formatAll(appKey);
       if (navigator.clipboard) {

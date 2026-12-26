@@ -1,3 +1,9 @@
+// Upper-tail probabilities (shared/upper-tail.js): index.html loads it before the engines;
+// under Node (tests, CLI) it is required here. Never compute an upper tail as 1 - CDF.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
+    globalThis.AlmTail = require('../../../shared/upper-tail.js');
+}
+
 /**
  * Meta-Analysis Methods Engine for HTA Artifact Standard v0.5
  *
@@ -115,7 +121,8 @@ class MetaAnalysisMethods {
         // Q statistic
         const Q = w.reduce((sum, wi, i) => sum + wi * (studies[i].effect - thetaFE) ** 2, 0);
         const df = n - 1;
-        const pQ = 1 - this.chiSquaredCDF(Q, df);
+        // k = 1 (df = 0): Q = 0, p = 1 as before (metafor reports QEp = 1); AlmTail (as R) gives 0 for rounding noise > 0 at df = 0, hence the guard.
+        const pQ = df > 0 ? AlmTail.pchisqUpper(Q, df) : 1;
 
         // Between-study variance (τ²)
         let tauSq;
@@ -130,7 +137,9 @@ class MetaAnalysisMethods {
                 tauSq = this.estimateTauPM(studies, thetaFE, w);
                 break;
             case 'EB':
-                tauSq = this.estimateTauEB(Q, df, sumW, sumW2);
+                // The empirical Bayes (Morris 1983) estimator solves the same equation as Paule-Mandel
+                // (metafor: method = "EB" and "PM" give the same tau²). It used to return the DL value.
+                tauSq = this.estimateTauPM(studies, thetaFE, w);
                 break;
             default:
                 tauSq = this.estimateTauDL(Q, df, sumW, sumW2);
@@ -188,7 +197,7 @@ class MetaAnalysisMethods {
                 ci_lower: thetaFE - z * seFE,
                 ci_upper: thetaFE + z * seFE,
                 z: thetaFE / seFE,
-                pValue: 2 * (1 - this.normalCDF(Math.abs(thetaFE / seFE)))
+                pValue: 2 * AlmTail.pnormUpper(Math.abs(thetaFE / seFE))
             },
             // Random-effects results
             random: {
@@ -197,7 +206,7 @@ class MetaAnalysisMethods {
                 ci_lower: thetaRE - z * seRE,
                 ci_upper: thetaRE + z * seRE,
                 z: thetaRE / seRE,
-                pValue: 2 * (1 - this.normalCDF(Math.abs(thetaRE / seRE)))
+                pValue: 2 * AlmTail.pnormUpper(Math.abs(thetaRE / seRE))
             },
             // Heterogeneity
             heterogeneity: {
@@ -249,31 +258,21 @@ class MetaAnalysisMethods {
     }
 
     /**
-     * Paule-Mandel τ² estimator
+     * Paule-Mandel τ² estimator: the root of the generalised Q statistic,
+     * Q(τ²) = Σ (y_i − μ(τ²))² / (v_i + τ²) = k − 1 (0 when Q(0) ≤ k − 1).
+     * Q is decreasing in τ², so the shared routine brackets the root and bisects
+     * to double precision. The previous fixed-point update could jump past the
+     * root, be cut back to 0 and stop there with Q far above k − 1.
      */
     estimateTauPM(studies, thetaInit, wInit) {
-        const n = studies.length;
-        let tauSq = 0;
-        const maxIter = 100;
-        const tol = 1e-8;
-
-        for (let iter = 0; iter < maxIter; iter++) {
-            const w = studies.map(s => 1 / (s.se ** 2 + tauSq));
-            const sumW = w.reduce((a, b) => a + b, 0);
-            const theta = w.reduce((sum, wi, i) => sum + wi * studies[i].effect, 0) / sumW;
-
-            const Q = w.reduce((sum, wi, i) => sum + wi * (studies[i].effect - theta) ** 2, 0);
-
-            if (Math.abs(Q - (n - 1)) < tol) break;
-
-            // Update τ²
-            const sumW2 = w.reduce((a, b) => a + b ** 2, 0);
-            const C = sumW - sumW2 / sumW;
-            const newTauSq = tauSq + (Q - (n - 1)) / C;
-            tauSq = Math.max(0, newTauSq);
+        const core = typeof globalThis !== 'undefined' && globalThis.AlmMaCore
+            ? globalThis.AlmMaCore
+            : (typeof module !== 'undefined' && module.exports
+                ? require('../../../shared/ma-core.js') : null);
+        if (!core || typeof core.tau2PM !== 'function') {
+            throw new Error('The shared Paule-Mandel engine is unavailable. Reload the application.');
         }
-
-        return tauSq;
+        return core.tau2PM(studies.map(s => s.effect), studies.map(s => s.se * s.se));
     }
 
     /**
@@ -452,7 +451,7 @@ class MetaAnalysisMethods {
 
         // t-test for intercept = 0 on n - 2 degrees of freedom
         const tStat = intercept / seIntercept;
-        const pValue = 2 * (1 - this.tCDF(Math.abs(tStat), n - 2));
+        const pValue = 2 * AlmTail.ptUpper(Math.abs(tStat), n - 2);
 
         return {
             test: 'Egger',
@@ -485,72 +484,65 @@ class MetaAnalysisMethods {
         }
 
         const n = studies.length;
+        // Begg & Mazumdar (1994) as metafor::ranktest(): Kendall's tau between the standardised
+        // deviates (y_i - theta_FE) / sqrt(v_i - 1 / sum(1 / v)) and the sampling variances v_i.
+        const v = studies.map(s => s.se ** 2);
+        const sumW = v.reduce((a, x) => a + 1 / x, 0);
+        const theta = studies.reduce((a, s, i) => a + s.effect / v[i], 0) / sumW;
+        const dev = studies.map((s, i) => (s.effect - theta) / Math.sqrt(v[i] - 1 / sumW));
+        if (dev.some(d => !Number.isFinite(d))) return { error: 'Standardised deviates are not finite', test: 'Begg' };
 
-        // Standardized effects
-        const pooled = this.calculatePooledEffect(studies);
-        const theta = pooled.fixed.effect;
-
-        // Calculate variance-adjusted residuals
-        const residuals = studies.map(s => ({
-            effect: s.effect - theta,
-            variance: s.se ** 2
-        }));
-
-        // Sort by variance
-        const sorted = residuals.map((r, i) => ({ ...r, index: i }))
-            .sort((a, b) => a.variance - b.variance);
-
-        // Kendall's tau correlation
-        let concordant = 0;
-        let discordant = 0;
-
+        let concordant = 0, discordant = 0;
         for (let i = 0; i < n - 1; i++) {
             for (let j = i + 1; j < n; j++) {
-                if (sorted[i].effect < sorted[j].effect) concordant++;
-                else if (sorted[i].effect > sorted[j].effect) discordant++;
+                const sgn = Math.sign(dev[i] - dev[j]) * Math.sign(v[i] - v[j]);
+                if (sgn > 0) concordant++; else if (sgn < 0) discordant++;
             }
         }
+        // Tie bookkeeping as stats::cor.test(method = "kendall")
+        const tieSizes = arr => { const m = new Map(); arr.forEach(x => m.set(x, (m.get(x) || 0) + 1)); return [...m.values()].filter(c => c > 1); };
+        const tx = tieSizes(dev), ty = tieSizes(v);
+        const sum = (arr, f) => arr.reduce((a, t) => a + f(t), 0);
+        const T0 = n * (n - 1) / 2, T1 = sum(tx, t => t * (t - 1)) / 2, T2 = sum(ty, t => t * (t - 1)) / 2;
+        const S = concordant - discordant;
+        const denom = Math.sqrt((T0 - T1) * (T0 - T2));
+        if (!(denom > 0)) return { error: 'Rank correlation is undefined: every deviate or every variance is tied', test: 'Begg' };
+        const tau = S / denom;   // Kendall's tau-b (equals tau-a with no ties)
+        const varS = (n * (n - 1) * (2 * n + 5) - sum(tx, t => t * (t - 1) * (2 * t + 5)) - sum(ty, t => t * (t - 1) * (2 * t + 5))) / 18
+            + sum(tx, t => t * (t - 1)) * sum(ty, t => t * (t - 1)) / (2 * n * (n - 1))
+            + (n > 2 ? sum(tx, t => t * (t - 1) * (t - 2)) * sum(ty, t => t * (t - 1) * (t - 2)) / (9 * n * (n - 1) * (n - 2)) : 0);
+        const z = S / Math.sqrt(varS);
 
-        const tau = (concordant - discordant) / (n * (n - 1) / 2);
-
-        // Z-test for Kendall's tau with adjusted variance
-        // Reference: Begg CB, Mazumdar M (1994). Operating characteristics of a
-        //            rank correlation test for publication bias. Biometrics 50:1088-101.
-        // Standard formula: Var(tau) = 2(2n+5) / (9n(n-1))
-        // But when residuals are computed from pooled estimate, there's additional
-        // dependence that inflates variance. Use continuity-corrected version.
-
-        // Standard Kendall's tau variance
-        const varTauStandard = 2 * (2 * n + 5) / (9 * n * (n - 1));
-
-        // Adjustment for using estimated pooled effect (Begg & Mazumdar 1994)
-        // The variance is inflated because residuals are dependent through the pooled estimate
-        // Inflation factor approximately (n/(n-1)) for small samples
-        const inflationFactor = n / (n - 1);
-        const varTauAdjusted = varTauStandard * inflationFactor;
-
-        const seTau = Math.sqrt(varTauAdjusted);
-        const z = tau / seTau;
-        const pValue = 2 * (1 - this.normalCDF(Math.abs(z)));
-
-        // Also compute exact p-value for small samples using permutation distribution
-        // For n >= 10, normal approximation is adequate
-        let exactPValue = null;
-        if (n < 10) {
-            // Use continuity correction for small samples
-            const zCorrected = (Math.abs(tau) - 1/(n*(n-1)/2)) / seTau;
-            exactPValue = 2 * (1 - this.normalCDF(Math.max(0, zCorrected)));
+        let pValue, method;
+        if (n < 200 && tx.length === 0 && ty.length === 0) {
+            // Exact null distribution of the number of concordant pairs, as metafor::ranktest (which calls
+            // cor.test(exact = TRUE)) whenever there are no ties. P(T = t) for n items is the distribution of
+            // the number of inversions of a random permutation. From 200 studies on the normal
+            // approximation is used instead (the two then agree to about three decimals).
+            let dist = [1];
+            for (let m = 2; m <= n; m++) {
+                const next = new Array(dist.length + m - 1).fill(0);
+                for (let t = 0; t < dist.length; t++) for (let j = 0; j < m; j++) next[t + j] += dist[t] / m;
+                dist = next;
+            }
+            let lower = 0, upper = 0;
+            for (let t = 0; t < dist.length; t++) { if (t <= concordant) lower += dist[t]; if (t >= concordant) upper += dist[t]; }
+            pValue = Math.min(1, 2 * Math.min(lower, upper));
+            method = "Exact test for Kendall's tau";
+        } else {
+            pValue = 2 * AlmTail.pnormUpper(Math.abs(z));
+            method = "Normal approximation for Kendall's tau (tie-corrected variance, no continuity correction)";
         }
 
         return {
             test: 'Begg',
             tau: tau,
             z: z,
-            pValue: exactPValue || pValue,
-            significant: (exactPValue || pValue) < this.options.alpha,
-            method: n < 10 ? 'Continuity-corrected normal approximation' : 'Normal approximation',
-            note: 'Variance adjusted for dependence through pooled estimate (Begg & Mazumdar 1994)',
-            interpretation: (exactPValue || pValue) < this.options.alpha ?
+            pValue: pValue,
+            significant: pValue < this.options.alpha,
+            method: method,
+            note: 'Standardised deviates against sampling variances, as metafor::ranktest (Begg & Mazumdar 1994)',
+            interpretation: pValue < this.options.alpha ?
                 'Significant rank correlation (possible publication bias)' :
                 'No significant rank correlation detected'
         };
@@ -713,7 +705,7 @@ class MetaAnalysisMethods {
         // Classify studies by p-value significance
         const withPvals = studies.map(s => {
             const z = Math.abs(s.effect / s.se);
-            const pValue = 2 * (1 - this.normalCDF(z));
+            const pValue = 2 * AlmTail.pnormUpper(z);
             return { ...s, pValue, z };
         });
 
@@ -918,12 +910,13 @@ class MetaAnalysisMethods {
             const pooledVar = fullPooled.random.se ** 2;
             const cookD = (thetaChange ** 2) / pooledVar;
 
-            // DFFITS: standardized difference in fit
-            // DFFITS = (theta - theta_{-i}) / SE(theta_{-i}) * sqrt(hat/(1-hat))
-            const dffits = (thetaChange / pooledLOO.random.se) * Math.sqrt(hat / (1 - hat));
-
-            // DFBETAS (change in estimate when study removed, scaled by SE)
-            const dfbetas = thetaChange / pooledLOO.random.se;
+            // DFFITS and DFBETAS as metafor::influence() (Viechtbauer & Cheung 2010), with tau² re-estimated
+            // without study i:
+            //   DFFITS_i  = (theta - theta_(-i)) / sqrt(h_i (v_i + tau²_(-i)))
+            //   DFBETAS_i = (theta - theta_(-i)) / sqrt(1 / sum_j 1 / (v_j + tau²_(-i)))   (sum over all k studies)
+            const tauSqDel = pooledLOO.heterogeneity.tauSquared;
+            const dffits = thetaChange / Math.sqrt(hat * (studies[i].se ** 2 + tauSqDel));
+            const dfbetas = thetaChange * Math.sqrt(studies.reduce((s, st) => s + 1 / (st.se ** 2 + tauSqDel), 0));
 
             // Covariance ratio: det(Σ_-i) / det(Σ_full)
             // For univariate case, this is simply the variance ratio
@@ -1120,7 +1113,7 @@ class MetaAnalysisMethods {
             estimate: beta[0],
             se: seBeta[0],
             z: beta[0] / seBeta[0],
-            pValue: 2 * (1 - this.normalCDF(Math.abs(beta[0] / seBeta[0]))),
+            pValue: 2 * AlmTail.pnormUpper(Math.abs(beta[0] / seBeta[0])),
             ci_lower: beta[0] - zCritMR * seBeta[0],
             ci_upper: beta[0] + zCritMR * seBeta[0]
         }];
@@ -1133,7 +1126,7 @@ class MetaAnalysisMethods {
                     estimate: beta[idx],
                     se: seBeta[idx],
                     z: beta[idx] / seBeta[idx],
-                    pValue: 2 * (1 - this.normalCDF(Math.abs(beta[idx] / seBeta[idx]))),
+                    pValue: 2 * AlmTail.pnormUpper(Math.abs(beta[idx] / seBeta[idx])),
                     ci_lower: beta[idx] - zCritMR * seBeta[idx],
                     ci_upper: beta[idx] + zCritMR * seBeta[idx]
                 });
@@ -1146,7 +1139,7 @@ class MetaAnalysisMethods {
                         estimate: beta[idx],
                         se: seBeta[idx],
                         z: beta[idx] / seBeta[idx],
-                        pValue: 2 * (1 - this.normalCDF(Math.abs(beta[idx] / seBeta[idx]))),
+                        pValue: 2 * AlmTail.pnormUpper(Math.abs(beta[idx] / seBeta[idx])),
                         ci_lower: beta[idx] - zCritMR * seBeta[idx],
                         ci_upper: beta[idx] + zCritMR * seBeta[idx]
                     });
@@ -1160,10 +1153,12 @@ class MetaAnalysisMethods {
             modelFit: {
                 QModel: QM,
                 dfModel: dfM,
-                pValueModel: 1 - this.chiSquaredCDF(QM, dfM),
+                // df = 0 (one-level factor / saturated model): the statistic is rounding noise (~1e-32) and
+                // AlmTail, as R, would turn it into p = 0; p = 1 as metafor's QEp for a saturated model.
+                pValueModel: dfM > 0 ? AlmTail.pchisqUpper(QM, dfM) : 1,
                 QResidual: QE,
                 dfResidual: dfE,
-                pValueResidual: 1 - this.chiSquaredCDF(QE, dfE),
+                pValueResidual: dfE > 0 ? AlmTail.pchisqUpper(QE, dfE) : 1,
                 R2: R2,
                 tauSquaredResidual: tauSqResid
             },
@@ -1277,7 +1272,7 @@ class MetaAnalysisMethods {
         }
 
         const dfBetween = groups.length - 1;
-        const pBetween = 1 - this.chiSquaredCDF(QBetween, dfBetween);
+        const pBetween = AlmTail.pchisqUpper(QBetween, dfBetween);
 
         // Overall pooled
         const overall = this.calculatePooledEffect(studies);

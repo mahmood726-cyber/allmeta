@@ -294,10 +294,14 @@ class MarkovEngine {
         const transitions = project.transitions;
 
         // Determine number of cycles
-        const cycles = Math.min(
-            Math.ceil(settings.time_horizon / settings.cycle_length),
-            this.options.maxCycles
-        );
+        const requestedCycles = settings.time_horizon / settings.cycle_length;
+        if (!Number.isFinite(settings.time_horizon) || settings.time_horizon <= 0 ||
+            !Number.isFinite(settings.cycle_length) || settings.cycle_length <= 0 ||
+            !Number.isFinite(requestedCycles) || requestedCycles > this.options.maxCycles ||
+            Math.abs(requestedCycles - Math.round(requestedCycles)) > 1e-9) {
+            throw new Error('Use a positive horizon containing whole positive cycles within maxCycles.');
+        }
+        const cycles = Math.round(requestedCycles);
 
         // Initialize state occupancy (cohort distribution)
         const stateIds = Object.keys(states);
@@ -491,7 +495,7 @@ class MarkovEngine {
         const context = {
             cycle: cycle,
             time: cycle * settings.cycle_length,
-            age: (settings.starting_age || 50) + cycle * settings.cycle_length
+            age: (settings.starting_age ?? 50) + cycle * settings.cycle_length
         };
 
         // STEP 1: Add all numeric base parameters to context first
@@ -572,22 +576,24 @@ class MarkovEngine {
                 }
             }
 
-            // Apply half-cycle correction
+            // Within-cycle correction. Rewards are evaluated at time points t = 0..N (N = totalCycles); each method
+            // must cover exactly N cycles of person-time:
+            //   'trapezoidal'   weight 0.5 at t = 0 and t = N, 1 in between (heemod "life-table");
+            //   'start'/'none'  start-of-cycle membership, t = 0..N-1 (heemod "beginning");
+            //   'end'           end-of-cycle membership, t = 1..N (heemod "end").
             let hccFactor = 1.0;
             if (hccMethod === 'trapezoidal') {
                 if (cycle === 0 || cycle === totalCycles) {
                     hccFactor = 0.5;
                 }
-            } else if (hccMethod === 'start') {
-                if (cycle === 0) {
-                    hccFactor = 0.5;
-                }
             } else if (hccMethod === 'end') {
-                if (cycle === totalCycles) {
-                    hccFactor = 0.5;
+                if (cycle === 0) {
+                    hccFactor = 0;
                 }
+            } else if (cycle === totalCycles) {
+                // 'start' and 'none' (and any unrecognised value): the state at t = N starts no further cycle
+                hccFactor = 0;
             }
-            // 'none' = no adjustment
 
             // Life-years should represent time alive. By default, absorbing
             // dead states contribute zero LY unless explicitly overridden.
@@ -952,7 +958,63 @@ class MarkovEngine {
             };
         }
 
+        // With 3 or more strategies the decision needs the full incremental analysis (the frontier), not
+        // each strategy against one comparator. Two strategies keep the pairwise output only.
+        const ids = Object.keys(results.strategies);
+        if (ids.length >= 3) {
+            results.frontier = MarkovEngine.calculateIcers(ids.map(id => ({
+                strategy: id,
+                label: results.strategies[id].label,
+                cost: results.strategies[id].total_costs,
+                effect: results.strategies[id].total_qalys
+            })));
+        }
+
         return results;
+    }
+
+    /**
+     * Cost-effectiveness frontier, following dampack::calculate_icers (dampack 1.0.x, R/icers.R):
+     * sort by cost ascending then effect descending (stable); a strategy is strongly dominated ("D") when an
+     * earlier one in that order has equal or higher effect; then, repeatedly, every middle non-dominated
+     * strategy whose ICER (vs the previous one) exceeds the next strategy's ICER is extendedly dominated
+     * ("ED"), until no more are found or 2 or fewer remain. ICERs are between adjacent non-dominated ("ND")
+     * strategies; the first ND strategy (the reference) has none. Rows come back ND, then ED, then D, each
+     * by cost then descending effect, as dampack returns them. Checked against tests/fixtures/b7_frontier.R.
+     * @param {Array<{strategy:string,label?:string,cost:number,effect:number}>} rows
+     */
+    static calculateIcers(rows) {
+        const df = rows.map(r => ({ strategy: r.strategy, label: r.label, cost: r.cost, effect: r.effect }))
+            .sort((a, b) => (a.cost - b.cost) || (b.effect - a.effect));
+        const n = df.length;
+        const d = new Set();
+        for (let i = 0; i < n - 1; i++) {
+            for (let j = i + 1; j < n; j++) {
+                if (df[j].effect <= df[i].effect) d.add(df[j].strategy);
+            }
+        }
+        const withIcers = list => list.map((r, i) => {
+            if (i === 0) return { ...r, inc_cost: null, inc_effect: null, icer: null };
+            const incCost = r.cost - list[i - 1].cost;
+            const incEffect = r.effect - list[i - 1].effect;
+            return { ...r, inc_cost: incCost, inc_effect: incEffect, icer: incCost / incEffect };
+        });
+        const ed = new Set();
+        for (;;) {
+            const nd = withIcers(df.filter(r => !d.has(r.strategy) && !ed.has(r.strategy)));
+            if (nd.length <= 2) break;
+            let found = 0;
+            for (let i = 1; i < nd.length - 1; i++) {
+                if (nd[i].icer > nd[i + 1].icer) { ed.add(nd[i].strategy); found++; }
+            }
+            if (found === 0) break;
+        }
+        const blank = (r, status) => ({ ...r, inc_cost: null, inc_effect: null, icer: null, status });
+        return [
+            ...withIcers(df.filter(r => !d.has(r.strategy) && !ed.has(r.strategy))).map(r => ({ ...r, status: 'ND' })),
+            ...df.filter(r => ed.has(r.strategy)).map(r => blank(r, 'ED')),
+            ...df.filter(r => d.has(r.strategy)).map(r => blank(r, 'D'))
+        ];
     }
 }
 

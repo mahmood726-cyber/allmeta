@@ -1,0 +1,69 @@
+allmeta
+Copyright (c) 2026 Mahmood Ahmad
+
+allmeta is licensed under the MIT License (see LICENSE), with the exceptions
+listed below. Each exception applies only to the file(s) named; it does not
+change the licence of any other file in this repository.
+
+----------------------------------------------------------------------------
+GPL-2.0-only component
+----------------------------------------------------------------------------
+
+File:     shared/km-guyot-v1.js
+Used by:  km-reconstructor/index.html (default "Guyot 2012" method)
+Licence:  GNU General Public License, version 2 (GPL-2.0-only)
+          Full text: shared/LICENSE-GPL-2.0-km-guyot
+
+This file is a line-by-line JavaScript translation of preprocess() and
+getIPD() from the R package
+
+  IPDfromKM: Map Digitized Survival Curves Back to Individual Patient Data
+  version 0.1.10 (2020-10-20), CRAN, licence GPL-2
+  Authors: Na Liu [aut, cre], J. Jack Lee [aut, ths], Yanhong Zhou [ctb]
+  https://CRAN.R-project.org/package=IPDfromKM
+
+Copyright (C) 2020 the IPDfromKM authors; translation and modifications
+Copyright (C) 2026 Mahmood Ahmad and allmeta contributors.
+
+The file is distributed in source form (served to browsers unminified, exactly
+as in this repository), which is its complete corresponding source.
+
+----------------------------------------------------------------------------
+GPL-3.0 component
+----------------------------------------------------------------------------
+
+File:     shared/rve-eigen.js
+Used by:  rve-meta/index.html
+Licence:  GNU General Public License, version 3 (GPL-3.0), as distributed by
+          webR (https://github.com/r-wasm/webr)
+          Details: shared/numerics/LICENSES-rve-eigen.md
+
+This file inlines, unchanged, webR's builds of libRblas and libRlapack (R's
+reference BLAS and LAPACK). The upstream modified-BSD (LAPACK/BLAS) and
+Apache-2.0-with-LLVM-exception notices are kept verbatim in
+shared/numerics/LICENSES-rve-eigen.md. The JavaScript wrapper
+(shared/numerics/rve-eigen-runtime.js, shared/numerics/build-rve-eigen.cjs) is MIT.
+
+----------------------------------------------------------------------------
+Third-party material (keeps its own licence; not covered by allmeta's MIT licence)
+----------------------------------------------------------------------------
+
+shared/vendor/, hub/shared/vendor/, rct-extractor/vendor/
+          Bundled JavaScript libraries, each under its own licence (for example
+          pdf.js and SheetJS are Apache-2.0). Sources: shared/vendor/manifest.json.
+
+shared/fonts/
+          Web fonts under the SIL Open Font License 1.1 (shared/fonts/README.md).
+
+r-shiny/shinylive/
+          webR, shinylive and the R packages they load in the browser, each under
+          its own licence, many of them GPL (for example MASS is GPL-2 | GPL-3;
+          each package's DESCRIPTION states its licence).
+
+benchmark/data/, screen/validate/
+          Benchmark datasets under their publishers' licences, which differ by
+          dataset (for example the screen/validate corpora are CC-BY 4.0, the Cohen
+          2006 corpora are under a custom research
+          licence, Nagtegaal 2019 is CC0 1.0, the RoB corpus is CC-BY-NC 4.0).
+          Each dataset's licence is listed in benchmark/data/ATTRIBUTION.md,
+          benchmark/data/rob/SOURCE.md and screen/validate/SOURCE-README.md.

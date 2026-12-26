@@ -119,7 +119,11 @@
     for (it = 0; it < 100; it++) {
       var off = 0, mp = 0, mq = 1, mx = 0;
       for (p = 0; p < n; p++) for (q = p + 1; q < n; q++) { var a = Math.abs(S[p][q]); off += a * a; if (a > mx) { mx = a; mp = p; mq = q; } }
-      if (off < 1e-24) break;
+      // Converged when the off-diagonal part is negligible RELATIVE to the matrix. (An absolute 1e-24 stopped at once
+      // on a covariance in small units, e.g. SEs near 1e-5, and returned the smallest diagonal entry as the smallest
+      // eigenvalue: an indefinite matrix then passed as positive definite and the reference's shift was skipped.)
+      var dg = 0; for (p = 0; p < n; p++) dg += S[p][p] * S[p][p];
+      if (off <= 1e-30 * (dg + 2 * off)) break;
       p = mp; q = mq;
       var app = S[p][p], aqq = S[q][q], apq = S[p][q];
       if (Math.abs(apq) < 1e-300) break;
@@ -200,53 +204,172 @@
     return { beta: beta, Z: Z, Zt: Zt, ZtZinv: ZtZinv };
   }
 
-  // rank of EM columns: number of distinct design rows must span a line (>=2 distinct, full col rank).
-  function emFullRank(X) {
-    var p = X[0].length, ols = olsBeta(X, X.map(function () { return 0; }));
-    return !!ols; // ZtZ invertible <=> [1|X] full column rank
+  // Thin SVD A = U diag(s) V' (one-sided Jacobi with V accumulated; the matrices here are small). One-sided Jacobi
+  // keeps high relative accuracy in the small singular values, and nothing below forms A'A or an inverse: the
+  // conditioning of every solve is that of A, not its square. Returns { U (n x m), s (m, decreasing), V (k x m) },
+  // m = min(n, k); a wide A is done through its transpose.
+  function svd(A) {
+    var n = A.length, k = A[0].length, i, a, b;
+    if (n < k) { var t = svd(transpose(A)); return { U: t.V, s: t.s, V: t.U }; }
+    var W = A.map(function (r) { return r.slice(); }), V = zeros(k, k);
+    for (i = 0; i < k; i++) V[i][i] = 1;
+    for (var sweep = 0; sweep < 80; sweep++) {
+      var rotated = false;
+      for (a = 0; a < k; a++) for (b = a + 1; b < k; b++) {
+        var al = 0, be = 0, ga = 0;
+        for (i = 0; i < n; i++) { al += W[i][a] * W[i][a]; be += W[i][b] * W[i][b]; ga += W[i][a] * W[i][b]; }
+        if (ga === 0 || Math.abs(ga) <= 1e-15 * Math.sqrt(al * be)) continue;
+        rotated = true;
+        var ze = (be - al) / (2 * ga), tt = (ze >= 0 ? 1 : -1) / (Math.abs(ze) + Math.sqrt(1 + ze * ze));
+        var c = 1 / Math.sqrt(1 + tt * tt), sn = c * tt, x, y;
+        for (i = 0; i < n; i++) { x = W[i][a]; y = W[i][b]; W[i][a] = c * x - sn * y; W[i][b] = sn * x + c * y; }
+        for (i = 0; i < k; i++) { x = V[i][a]; y = V[i][b]; V[i][a] = c * x - sn * y; V[i][b] = sn * x + c * y; }
+      }
+      if (!rotated) break;
+    }
+    var sv = [];
+    for (a = 0; a < k; a++) { var ss = 0; for (i = 0; i < n; i++) ss += W[i][a] * W[i][a]; sv.push(Math.sqrt(ss)); }
+    var ord = sv.map(function (_, j) { return j; }).sort(function (x, y) { return sv[y] - sv[x]; });
+    return {
+      s: ord.map(function (j) { return sv[j]; }),
+      U: W.map(function (row) { return ord.map(function (j) { return sv[j] > 0 ? row[j] / sv[j] : 0; }); }),
+      V: V.map(function (row) { return ord.map(function (j) { return row[j]; }); }),
+    };
+  }
+  // Rank of an SVD: singular values above 1e-12 x the largest (the only threshold; below it the solve is refused or,
+  // for a collinear design, restricted to the estimable part).
+  function svdRank(d) { var r = 0; for (var i = 0; i < d.s.length; i++) if (d.s[i] > 1e-12 * d.s[0]) r++; return r; }
+  // g = diag(1/s_r) V_r' x (length r): x' A^+ = (U_r g)'. Never forms an inverse.
+  function svdSolveRow(d, r, x) {
+    var g = new Array(r), i, j;
+    for (j = 0; j < r; j++) { var s = 0; for (i = 0; i < x.length; i++) s += d.V[i][j] * x[i]; g[j] = s / d.s[j]; }
+    return g;
   }
 
+  // The design in unit-free form. Each modifier column has its first value subtracted (exact for close values) and is
+  // divided by its spread (max - min), and the target likewise, so every rank, constancy and estimability decision and
+  // every solve below is unchanged when a modifier is rescaled, shifted by a constant, or the subgroups are reordered;
+  // the column space of [1|X], and so the fitted value at x*, is unchanged. Two distinct doubles are distinct data: a
+  // column is constant only if all its values are exactly equal (max === min). A constant column becomes zeros, and its
+  // target entry is 0 if x* equals that value exactly, else 1 (which no combination of the subgroups can reach).
+  function unitFree(X, xTarget) {
+    var n = X.length, p = X[0].length, Xs = X.map(function () { return new Array(p); }), xt = new Array(p);
+    var centre = new Array(p), spread = new Array(p), constant = new Array(p), i, j;
+    for (j = 0; j < p; j++) {
+      var lo = Infinity, hi = -Infinity;
+      for (i = 0; i < n; i++) { var x = X[i][j]; if (x < lo) lo = x; if (x > hi) hi = x; }
+      var c = X[0][j], sp = hi - lo;
+      centre[j] = c; spread[j] = sp; constant[j] = (hi === lo);
+      if (constant[j]) {
+        for (i = 0; i < n; i++) Xs[i][j] = 0;
+        xt[j] = xTarget[j] === c ? 0 : 1;
+      } else {
+        for (i = 0; i < n; i++) Xs[i][j] = (X[i][j] - c) / sp;
+        xt[j] = (xTarget[j] - c) / sp;
+      }
+    }
+    return { X: Xs, x: xt, centre: centre, spread: spread, constant: constant };
+  }
+  function ivPool(idx, TE, se) {
+    var sw = 0, swy = 0;
+    idx.forEach(function (i) { var w = 1 / (se[i] * se[i]); sw += w; swy += w * TE[i]; });
+    return { TE: swy / sw, se: Math.sqrt(1 / sw) };
+  }
   /**
    * interpolateStudy({X, TE, se}, xTarget, opts) -> { TE, se, beta, cov, degenerate }.
    *   X: n x p design (rows = the study's design points; already BLUP-imputed / full).
    *   TE, se: length-n effect estimates and SEs at those points.
    *   xTarget: length-p target EM vector.
    *   opts.cov: "independent" (default, exact for disjoint subgroups) | "minnorm" (reference).
-   * If the EM design is rank-deficient (no EM variation) the study is a passthrough:
-   * returns its first row's TE/se unchanged (degenerate:true).
+   *   opts.points: "overall-first" (default: row 0 is the study's overall estimate, as in
+   *     the reference) | "subgroups" (every row is a disjoint subgroup, no overall row).
+   * If the EM design is rank-deficient the study is degenerate (degenerate:true). With
+   * "overall-first" it returns row 0's TE/se unchanged (the reference convention). With
+   * "subgroups": if every design row is the same there is no EM variation, so it returns
+   * the inverse-variance pool of all rows (pooled:true), since the subgroups together are
+   * the whole study. Otherwise the modifiers are collinear, not constant: a target in the
+   * row space of [1|X] is estimated by the regression on a full-rank subset of the columns
+   * (basis "estimable"; also when the target is an observed row, so the other subgroups
+   * still count), and any other target returns { error } (the study cannot speak to it).
    */
   function interpolateStudy(study, xTarget, opts) {
     opts = opts || {};
     var X = study.X.map(function (r) { return r.slice(); }), TE = study.TE.slice(), se = study.se.slice();
-    var p = X[0].length, xs = [1].concat(xTarget), i;
-    if (!emFullRank(X)) {
-      return { TE: TE[0], se: se[0], beta: null, cov: null, degenerate: true };
+    var p = X[0].length, n = X.length, k = p + 1, xs = [1].concat(xTarget), i, j;
+    var refuse = { error: "its subgroups' modifier values are too close together, relative to their size, for the regression to be solved reliably, so this study cannot be interpolated." };
+    // One method for every solve: the SVD of the unit-free design Z = [1|Xu] (OLS, so unweighted). The fitted value at
+    // x* is a'TE with a = U_r diag(1/s_r) V_r' xu, and its independent-sandwich variance is sum_i a_i^2 se_i^2; beta is
+    // V_r diag(1/s_r) U_r' TE. No normal equations and no inverse are formed. Rank r counts singular values above
+    // 1e-12 x the largest.
+    var U = unitFree(X, xTarget), xu = [1].concat(U.x), Z = U.X.map(function (r) { return [1].concat(r); });
+    var d = svd(Z), r = svdRank(d);
+    if (!(d.s[0] > 0) || !d.s.every(isFinite)) return refuse;
+    var g = svdSolveRow(d, r, xu), aw = new Array(n);
+    for (i = 0; i < n; i++) { var s0 = 0; for (j = 0; j < r; j++) s0 += d.U[i][j] * g[j]; aw[i] = s0; }
+    var point = 0, vInd = 0;
+    for (i = 0; i < n; i++) { point += aw[i] * TE[i]; vInd += aw[i] * aw[i] * se[i] * se[i]; }
+    if (r < k) {
+      // Every subgroup at one modifier level and x* elsewhere: the study says nothing about how the effect changes
+      // with the modifier, so its value at x* assumes no effect modification. Kept (main read these too), with a warning.
+      var allConstant = U.constant.every(function (c) { return c; });
+      var offLevel = allConstant && U.x.some(function (v) { return v !== 0; });
+      var offWarn = "The target x* lies outside the only effect-modifier level observed in this study, so its value at x* assumes no effect modification.";
+      if (opts.points === "subgroups") {
+        if (allConstant) {
+          var pa = ivPool(X.map(function (row, jj) { return jj; }), TE, se);
+          var po = { TE: pa.TE, se: pa.se, beta: null, cov: null, degenerate: true, pooled: true };
+          if (offLevel) po.warning = offWarn;
+          return po;
+        }
+        // Estimable only if xu lies in the row space of Z (the span of V_r), to 1e-9 relative.
+        var res = xu.slice(), nx = 0;
+        for (i = 0; i < k; i++) nx += xu[i] * xu[i];
+        for (j = 0; j < r; j++) { var pr = 0; for (i = 0; i < k; i++) pr += d.V[i][j] * xu[i]; for (i = 0; i < k; i++) res[i] -= pr * d.V[i][j]; }
+        var nr = 0; for (i = 0; i < k; i++) nr += res[i] * res[i];
+        if (!(Math.sqrt(nr) <= 1e-9 * Math.sqrt(nx)))
+          return { error: "its effect modifiers move together (the design is rank-deficient), and the target x* is not a combination of its subgroups' modifier values, so this study cannot be interpolated to it." };
+        if (!(vInd > 0) || !isFinite(vInd) || !isFinite(point)) return refuse;
+        return { TE: point, se: Math.sqrt(vInd), beta: null, cov: null, degenerate: true, pooled: false, basis: "estimable" };
+      }
+      var of = { TE: TE[0], se: se[0], beta: null, cov: null, degenerate: true, pooled: false };
+      if (offLevel) of.warning = offWarn;
+      return of;
     }
-    var ols = olsBeta(X, TE);
-    var point = 0; for (i = 0; i <= p; i++) point += ols.beta[i] * xs[i];
-    var mode = (opts.cov || "independent");
-    var seOut, C;
-    if (mode === "minnorm") {
-      // min-norm solve of M2 vech(C) = se^2 : vech = M2'(M2 M2')^-1 se^2
-      var M2 = designM2(X), M2t = transpose(M2), MMt = matmul(M2, M2t), MMti = invert(MMt);
-      var s2 = se.map(function (s) { return s * s; });
-      var vech = matvec(M2t, matvec(MMti, s2));
+    // Full rank: beta_u = V diag(1/s) U' TE and B = V diag(1/s) U' (k x n), mapped back to raw units with T
+    // (beta_raw = T beta_u: beta_0 = bu_0 - sum_j bu_j c_j / s_j, beta_j = bu_j / s_j).
+    var B = zeros(k, n), a, b2;
+    for (a = 0; a < k; a++) for (i = 0; i < n; i++) { var s1 = 0; for (j = 0; j < k; j++) s1 += d.V[a][j] * d.U[i][j] / d.s[j]; B[a][i] = s1; }
+    var betaU = matvec(B, TE);
+    var T = zeros(k, k); T[0][0] = 1;
+    for (j = 0; j < p; j++) { T[0][j + 1] = -U.centre[j] / U.spread[j]; T[j + 1][j + 1] = 1 / U.spread[j]; }
+    var betaRaw = matvec(T, betaU), C;
+    if (!isFinite(point) || !betaRaw.every(isFinite)) return refuse;
+    if ((opts.cov || "independent") === "minnorm") {
+      // The reference's min-norm reconstruction: the minimum-norm vech(C) with z_i' C z_i = se_i^2 for every design row,
+      // in the raw parametrisation (a minimum-norm solution depends on the parametrisation, so it is defined on the raw
+      // modifier values, as in the reference, and is not shift-invariant): vech = M2^+ se^2 from the SVD of M2, refused
+      // when M2's rank is below its row count.
+      var M2 = designM2(X);
+      if (M2.length > M2[0].length)
+        return { error: "the min-norm (reference) covariance is defined for at most " + M2[0].length + " subgroups with " + p + " effect modifier" + (p > 1 ? "s" : "") + " (this study has " + M2.length + "), so it cannot be used here; use the independent covariance." };
+      var dm = svd(M2), rm = svdRank(dm);
+      if (rm < M2.length || !dm.s.every(isFinite)) return refuse;
+      var s2 = se.map(function (sx) { return sx * sx; }), m = M2[0].length, h = new Array(rm), vech = new Array(m).fill(0);
+      for (j = 0; j < rm; j++) { var s3 = 0; for (i = 0; i < M2.length; i++) s3 += dm.U[i][j] * s2[i]; h[j] = s3 / dm.s[j]; }
+      for (i = 0; i < m; i++) for (j = 0; j < rm; j++) vech[i] += dm.V[i][j] * h[j];
       C = sigmaVecToMat(vech);
       var lmin = minEig(C);
       if (lmin <= 0) for (i = 0; i < C.length; i++) C[i][i] += (-lmin + 1e-6);
-      seOut = Math.sqrt(quad(xs, C));
-    } else {
-      // independent sandwich: C = ZtZinv Z' diag(se^2) Z ZtZinv  (exact for independent points)
-      var Z = ols.Z, ZtZinv = ols.ZtZinv, k = p + 1, a, b;
-      var mid = zeros(k, k);
-      for (a = 0; a < k; a++) for (b = 0; b < k; b++) {
-        var s = 0; for (i = 0; i < Z.length; i++) s += Z[i][a] * (se[i] * se[i]) * Z[i][b];
-        mid[a][b] = s;
-      }
-      C = matmul(matmul(ZtZinv, mid), ZtZinv);
-      seOut = Math.sqrt(quad(xs, C));
+      var v = quad(xs, C);
+      if (!(v > 0) || !isFinite(v)) return refuse;
+      return { TE: point, se: Math.sqrt(v), beta: betaRaw, cov: C, degenerate: false };
     }
-    return { TE: point, se: seOut, beta: ols.beta, cov: C, degenerate: false };
+    // independent sandwich: Cu = B diag(se^2) B'; the variance at x* is vInd = sum_i a_i^2 se_i^2 from the same factors.
+    if (!(vInd > 0) || !isFinite(vInd)) return refuse;
+    var Cu = zeros(k, k);
+    for (a = 0; a < k; a++) for (b2 = 0; b2 < k; b2++) { var s4 = 0; for (i = 0; i < n; i++) s4 += B[a][i] * se[i] * se[i] * B[b2][i]; Cu[a][b2] = s4; }
+    C = matmul(matmul(T, Cu), transpose(T));
+    return { TE: point, se: Math.sqrt(vInd), beta: betaRaw, cov: C, degenerate: false };
   }
 
   // Build a full design (X, TE, se) for a study from overall + subgroup summaries.
@@ -277,7 +400,8 @@
    *            (or supply a full design per study via {X,TE,se}). t1->t2 is the
    *            reported contrast (est = effect of t2 vs t1 at the study population).
    *   xTarget: length-p common EM vector to evaluate the network at.
-   *   opts: { ref, model:"fe"|"re", cov:"independent"|"minnorm", rho, alpha }.
+   *   opts: { ref, model:"fe"|"re", cov:"independent"|"minnorm", rho, alpha,
+   *           points:"overall-first"|"subgroups" (how to read a supplied X; see interpolateStudy) }.
    * Returns { ok, refTreat, treatments, nonref, d, cov, tau2, contrasts:[...],
    *           interpolated:[{study,t1,t2,est,se}], xTarget }.
    */
@@ -285,17 +409,37 @@
     opts = opts || {};
     if (!NMA) return { ok: false, error: "shared/nma-multiarm-v1.js not available" };
     var rho = opts.rho || null, alpha = opts.alpha != null ? opts.alpha : 0.05;
-    var interp = [], rows = [];
+    var interp = [], rows = [], studyWarnings = [];
     for (var i = 0; i < studies.length; i++) {
       var st = studies[i];
       var design = _studyToDesign(st, rho);
-      var r = interpolateStudy(design, xTarget, { cov: opts.cov || "independent" });
+      var r = interpolateStudy(design, xTarget, { cov: opts.cov || "independent",
+        points: st.X ? opts.points : "overall-first" });
+      if (r.error) return { ok: false, error: "Nothing was calculated. Study " + st.study + ": " + r.error, interpolated: interp };
       interp.push({ study: st.study, t1: st.t1, t2: st.t2, est: r.TE, se: r.se,
-        degenerate: r.degenerate, beta: r.beta, slope: r.beta ? r.beta[1] : null });
+        degenerate: r.degenerate, pooled: !!r.pooled, basis: r.basis || null, beta: r.beta, slope: r.beta ? r.beta[1] : null,
+        warning: r.warning || null });
+      if (r.warning) studyWarnings.push("Study " + st.study + ": " + r.warning);
       rows.push({ study: st.study, t1: st.t1, t2: st.t2, est: r.TE, se: r.se });
     }
     var nmaFit = NMA.fit(rows, { ref: opts.ref, model: opts.model || "fe" });
     if (!nmaFit.ok) return { ok: false, error: nmaFit.error, interpolated: interp };
+    // The min-norm (reference) covariance is a minimum-norm solution in the raw modifier values, so its standard
+    // errors change when the same subgroups are coded in another unit or from another origin (0 and 1 -> 40 and 60:
+    // SE 0.31 -> 2.9 on the page's example). The reference codes modifiers as proportions in [0, 1]. Say so whenever
+    // min-norm is used, and name the studies whose values are outside that range.
+    if ((opts.cov || "independent") === "minnorm") {
+      var outside = [];
+      for (i = 0; i < studies.length; i++) {
+        var Xd = studies[i].X || _studyToDesign(studies[i], rho).X;
+        if (Xd.some(function (row) { return row.some(function (v) { return v < 0 || v > 1; }); })) outside.push(studies[i].study);
+      }
+      studyWarnings.push("Min-norm (reference) standard errors and intervals depend on the unit and origin in which the effect modifier is coded: " +
+        "the same subgroups on another scale give other standard errors (the point estimates do not change). The reference method codes a modifier as a proportion from 0 to 1." +
+        (outside.length ? " Modifier values outside 0 to 1 are used here (study " + outside.slice(0, 5).join(", ") + (outside.length > 5 ? ", ..." : "") +
+          "), so these standard errors are specific to this coding." : "") +
+        " The independent covariance does not depend on the coding.");
+    }
 
     // all pairwise contrasts with z-based CIs
     var z = _qnorm(1 - alpha / 2);
@@ -315,7 +459,7 @@
       ok: true, refTreat: ref, treatments: treats, nonref: nonref, d: d, cov: cov,
       tau2: nmaFit.tau2, Q: nmaFit.Q, df: nmaFit.df, model: (opts.model || "fe"),
       contrasts: contrasts, interpolated: interp, xTarget: xTarget, alpha: alpha,
-      warnings: nmaFit.warnings,
+      warnings: studyWarnings.concat(nmaFit.warnings || []),
     };
   }
 

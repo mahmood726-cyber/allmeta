@@ -27,9 +27,9 @@
  * majority case.
  *
  * Reference: Achana FA, Cooper NJ, Bujkiewicz S, Hubbard SJ, Kendrick D,
- * Jones DR, Sutton AJ. "A general method for incorporating multiple
- * correlated outcomes in network meta-analysis", Res Synth Methods
- * 2014;5:35-49.
+ * Jones DR, Sutton AJ. "Network meta-analysis of multiple outcome measures
+ * accounting for borrowing of information across outcomes",
+ * BMC Med Res Methodol 2014;14:92. doi:10.1186/1471-2288-14-92.
  */
 (function (global) {
   "use strict";
@@ -70,7 +70,22 @@
     for (var ii = 0; ii < n; ii++) for (var jj = 0; jj < n; jj++) inv[ii][jj] = M[ii][n + jj];
     return { inv: inv, det: det };
   }
-  function inverse(A) { var r = inverseAndDet(A); if (!r.inv) throw new Error("singular"); return r.inv; }
+  // Inverse of a symmetric positive-definite matrix, scale-free: A is first brought to unit diagonal
+  // (A_ij / sqrt(A_ii A_jj)), so the "pivot < 1e-14 means singular" test in inverseAndDet is made on a matrix whose
+  // entries are of order 1 whatever units the outcomes are in. On the raw matrix that test refused a connected
+  // network whose standard errors were large (SE 1e6 gives entries of X'WX of order 1e-12) and would pass a singular
+  // one whose entries were large. A matrix without a positive diagonal is inverted as it is.
+  function inverse(A) {
+    var n = A.length, d = new Array(n), i, j, ok = true;
+    for (i = 0; i < n; i++) { d[i] = Math.sqrt(A[i][i]); if (!(d[i] > 0) || !isFinite(d[i])) ok = false; }
+    if (!ok) { var r0 = inverseAndDet(A); if (!r0.inv) throw new Error("singular"); return r0.inv; }
+    var B = zeros(n, n);
+    for (i = 0; i < n; i++) for (j = 0; j < n; j++) B[i][j] = A[i][j] / (d[i] * d[j]);
+    var r = inverseAndDet(B);
+    if (!r.inv) throw new Error("singular");
+    for (i = 0; i < n; i++) for (j = 0; j < n; j++) r.inv[i][j] /= (d[i] * d[j]);
+    return r.inv;
+  }
 
   // ---- Build the per-study multi-outcome × multi-arm Σ ------------------
 
@@ -99,6 +114,68 @@
     return Sigma;
   }
 
+  // ---- symmetric eigen-decomposition (cyclic Jacobi; K is small) ------
+  // Returns { values, vectors } with values in decreasing order and vectors[i][j] = component i of eigenvector j.
+  function symEigen(A) {
+    var n = A.length, M = A.map(function (r) { return r.slice(); }), V = zeros(n, n), i, j, k;
+    for (i = 0; i < n; i++) V[i][i] = 1;
+    for (var sweep = 0; sweep < 100; sweep++) {
+      var off = 0, scale = 0;
+      for (i = 0; i < n; i++) { scale += M[i][i] * M[i][i]; for (j = i + 1; j < n; j++) off += M[i][j] * M[i][j]; }
+      if (off <= 1e-32 * Math.max(scale, 1e-300)) break;
+      for (var p = 0; p < n; p++) for (var q = p + 1; q < n; q++) {
+        if (M[p][q] === 0) continue;
+        var th = (M[q][q] - M[p][p]) / (2 * M[p][q]);
+        var t = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+        var c = 1 / Math.sqrt(t * t + 1), sn = t * c, a, b;
+        for (k = 0; k < n; k++) { a = M[k][p]; b = M[k][q]; M[k][p] = c * a - sn * b; M[k][q] = sn * a + c * b; }
+        for (k = 0; k < n; k++) { a = M[p][k]; b = M[q][k]; M[p][k] = c * a - sn * b; M[q][k] = sn * a + c * b; }
+        for (k = 0; k < n; k++) { a = V[k][p]; b = V[k][q]; V[k][p] = c * a - sn * b; V[k][q] = sn * a + c * b; }
+      }
+    }
+    var ord = []; for (i = 0; i < n; i++) ord.push(i);
+    ord.sort(function (x, y) { return M[y][y] - M[x][x]; });
+    return { values: ord.map(function (o) { return M[o][o]; }),
+             vectors: V.map(function (row) { return ord.map(function (o) { return row[o]; }); }) };
+  }
+
+  // ---- nearest correlation matrix (Higham 2002) ------------------------
+  // Alternating projections with Dykstra's correction onto the PSD cone and the unit-diagonal set, then the
+  // posd.tol eigenvalue floor: the algorithm and defaults of R Matrix::nearPD(x, corr = TRUE) (eig.tol 1e-6,
+  // conv.tol 1e-7 in the infinity norm, posd.tol 1e-8, maxit 100). Returns { mat, converged }.
+  function nearCorr(x) {
+    var n = x.length, X = x.map(function (r) { return r.slice(); }), DS = zeros(n, n), i, j, k;
+    function infNorm(A) { var m = 0; for (var a = 0; a < n; a++) { var s = 0; for (var b = 0; b < n; b++) s += Math.abs(A[a][b]); if (s > m) m = s; } return m; }
+    function rebuild(e, d) {
+      var R = zeros(n, n);
+      for (var a = 0; a < n; a++) for (var b = 0; b < n; b++) { var s = 0; for (var c = 0; c < n; c++) if (d[c] !== null) s += e.vectors[a][c] * d[c] * e.vectors[b][c]; R[a][b] = s; }
+      return R;
+    }
+    var converged = false;
+    for (var iter = 0; iter < 100 && !converged; iter++) {
+      var Y = X, Rm = zeros(n, n);
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) Rm[i][j] = Y[i][j] - DS[i][j];
+      var e = symEigen(Rm), d1 = e.values[0];
+      if (!(d1 > 0)) return { mat: null, converged: false };
+      X = rebuild(e, e.values.map(function (v) { return v > 1e-6 * d1 ? v : null; }));
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) DS[i][j] = X[i][j] - Rm[i][j];
+      for (i = 0; i < n; i++) X[i][i] = 1;
+      var Dm = zeros(n, n);
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) Dm[i][j] = Y[i][j] - X[i][j];
+      converged = infNorm(Dm) / infNorm(Y) <= 1e-7;
+    }
+    var e2 = symEigen(X), eps = 1e-8 * Math.abs(e2.values[0]);
+    if (e2.values[n - 1] < eps) {
+      var od = X.map(function (r, a) { return r[a]; });
+      X = rebuild(e2, e2.values.map(function (v) { return v < eps ? eps : v; }));
+      var D = X.map(function (r, a) { return Math.sqrt(Math.max(eps, od[a]) / r[a]); });
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) X[i][j] *= D[i] * D[j];
+    }
+    for (i = 0; i < n; i++) X[i][i] = 1;
+    for (i = 0; i < n; i++) for (k = i + 1; k < n; k++) { var m2 = (X[i][k] + X[k][i]) / 2; X[i][k] = m2; X[k][i] = m2; }
+    return { mat: X, converged: converged };
+  }
+
   // ---- DL τ² per outcome (about the fitted NMA consistency effects) -----
   //
   // Generalized (Jackson) DerSimonian-Laird: Q is measured about the FE
@@ -107,13 +184,16 @@
   // the denominator is tr(W) − tr((X'WX)⁻¹ X'W²X). On a zero-heterogeneity
   // star network this returns τ²≈0 (a plain grand-mean pool inflates it).
 
-  function _tau2_DL_perOutcome(rowsPerOutcome, nBasic) {
+  function _tau2_DL_perOutcome(rowsPerOutcome, nBasic, dhatOut) {
     // rowsPerOutcome = [ [{yi, vi, iA, iB}, ...], ... ] (length K)
     // iA/iB = treatment indices (0 = reference); design column = idx−1.
+    // dhatOut (optional array): receives each outcome's FE network effects d̂
+    // (null when not estimable) so callers can form residuals y − X d̂.
     var taus = [];
     for (var k = 0; k < rowsPerOutcome.length; k++) {
       var rows = rowsPerOutcome[k];
       var df = rows.length - nBasic;
+      if (dhatOut) dhatOut[k] = null;
       if (rows.length < 2 || df < 1) { taus.push(0); continue; }
       // Per-outcome NMA design (n_rows × nBasic) and FE weights W = diag(1/vi).
       var Xk = zeros(rows.length, nBasic);
@@ -144,6 +224,7 @@
       var dhat = new Array(nBasic).fill(0);
       for (var a2 = 0; a2 < nBasic; a2++)
         for (var b2 = 0; b2 < nBasic; b2++) dhat[a2] += XtWXinv[a2][b2] * XtWy[b2];
+      if (dhatOut) dhatOut[k] = dhat;
       // Q about the fitted network effects.
       var Q = 0;
       for (var i3 = 0; i3 < rows.length; i3++) {
@@ -157,7 +238,8 @@
       for (var a3 = 0; a3 < nBasic; a3++)
         for (var b3 = 0; b3 < nBasic; b3++) trTerm += XtWXinv[a3][b3] * XtW2X[b3][a3];
       var denom = trW - trTerm;
-      taus.push(Math.sqrt(denom > 1e-12 ? Math.max(0, (Q - df) / denom) : 0));
+      // relative, not absolute: "denom > 1e-12" set tau to 0 whenever the variances were large (weights below 1e-12)
+      taus.push(Math.sqrt(denom > 1e-12 * trW ? Math.max(0, (Q - df) / denom) : 0));
     }
     return taus;
   }
@@ -174,14 +256,14 @@
   //     ...
   //   ]
   //   treatments: ordered array of treatment labels (first = reference)
-  //   opts.rhoWithin: scalar within-arm-within-study correlation across
-  //                    outcomes (default 0; used when sampling cov is not
-  //                    supplied for the contrast)
+  //   opts.rhoWithin: accepted but NOT used. The sampling covariance between
+  //                    outcomes (and between the rows of a multi-arm trial) is
+  //                    taken as 0; only the sampling variances enter Σ.
   //
   // We construct the design matrix X (n_rows × p) for basic-parameter
   // contrasts and apply the multi-outcome random-effects Σ via the
   // Kronecker structure, then solve the GLS system. Σ_RE^outcomes is
-  // estimated by per-outcome DL + sample correlation of the residuals
+  // estimated by per-outcome DL + uncentred correlation of the residuals
   // (a closed-form approximation; for full REML use the K-variate path
   // in shared/multi-outcome-ma.js applied to the contrast residuals).
 
@@ -214,6 +296,76 @@
     }
     if (!rows.length) throw new Error("No contrast rows in input");
 
+    // Rows of one study for the same contrast that give different outcomes ("S1, A, B, 0.2, 0.1, NA, NA" and
+    // "S1, A, B, NA, NA, 0.4, 0.2", which main read as one record) are merged before the arm check below; B, A is the
+    // same contrast as A, B with the sign changed. An outcome given twice for one contrast is the same data counted
+    // twice: refused.
+    // No row is turned to a canonical direction here: the merge is direction-free (the key is the unordered pair, the
+    // sign is taken relative to the first row kept), and the between-outcome correlation below is the uncentred form,
+    // which a row entered the other way round leaves unchanged.
+    var merged = [], byContrast = Object.create(null);
+    for (var mi = 0; mi < rows.length; mi++) {
+      var mr = rows[mi], mkey = JSON.stringify([mr.studyId, [mr.trtA, mr.trtB].sort()]), into = byContrast[mkey];
+      if (!into) {
+        into = byContrast[mkey] = { studyId: mr.studyId, contrastIdx: mr.contrastIdx, trtA: mr.trtA, trtB: mr.trtB,
+          outcomes: (mr.outcomes || []).map(function (o) { return o ? { yi: o.yi, sei: o.sei } : o; }) };
+        merged.push(into);
+        continue;
+      }
+      var sign = mr.trtA === into.trtA ? 1 : -1;
+      for (var mk = 0; mk < K; mk++) {
+        var mo = mr.outcomes && mr.outcomes[mk];
+        if (!mo || !isFinite(mo.yi)) continue;
+        if (into.outcomes[mk] && isFinite(into.outcomes[mk].yi)) {
+          return { ok: false, error: "Nothing was calculated. Study " + mr.studyId + " gives outcome " + (mk + 1) + " for " +
+            into.trtA + " vs " + into.trtB + " more than once, so the same data would be counted twice." };
+        }
+        into.outcomes[mk] = { yi: sign * mo.yi, sei: mo.sei };
+      }
+    }
+    rows = merged;
+
+    // The between-study block below gives every pair of rows of one study
+    // +τ²/2, which is right only when all its rows start from one shared arm
+    // (A-B, A-C, ...: k arms as k-1 rows). Rows that share one arm in another
+    // position (B-A, C-A; or a chain A-B, B-C, which shares B) are turned so the
+    // shared arm comes first, with the effects' signs changed: the same data, now
+    // with the right covariance. All pairs (A-B, A-C, B-C) repeat the same data,
+    // and rows with no single common arm cannot be described this way: both are
+    // refused rather than fitted with the wrong covariance.
+    var armsByStudy = Object.create(null), studyOrder = [];
+    for (var ri = 0; ri < rows.length; ri++) {
+      var sr = rows[ri];
+      if (!armsByStudy[sr.studyId]) { armsByStudy[sr.studyId] = []; studyOrder.push(sr.studyId); }
+      armsByStudy[sr.studyId].push(sr);
+    }
+    for (var so = 0; so < studyOrder.length; so++) {
+      var srows = armsByStudy[studyOrder[so]];
+      if (srows.length < 2) continue;
+      var arms = Object.create(null), nArms = 0;
+      srows.forEach(function (r) {
+        if (!arms[r.trtA]) { arms[r.trtA] = 1; nArms++; }
+        if (!arms[r.trtB]) { arms[r.trtB] = 1; nArms++; }
+      });
+      var how = " Enter a study with k arms as k−1 rows that all contain the same shared arm (e.g. A, B then A, C for arms A, B, C).";
+      if (srows.length >= nArms) {
+        return { ok: false, error: "Nothing was calculated. Study " + studyOrder[so] + " has " + srows.length +
+          " rows for " + nArms + " arms, so the same data would be counted more than once." + how };
+      }
+      var hub = [srows[0].trtA, srows[0].trtB].filter(function (a) {
+        return srows.every(function (r) { return r.trtA === a || r.trtB === a; });
+      })[0];
+      if (hub === undefined) {
+        return { ok: false, error: "Nothing was calculated. The rows of study " + studyOrder[so] + " do not share one arm (" +
+          srows.map(function (r) { return r.trtA + "-" + r.trtB; }).join(", ") + ")." + how };
+      }
+      srows.forEach(function (r) {
+        if (r.trtA === hub) return;
+        r.trtB = r.trtA; r.trtA = hub;
+        r.outcomes = r.outcomes.map(function (o) { return o ? { yi: -o.yi, sei: o.sei } : o; });
+      });
+    }
+
     // Per-outcome row-pool for τ² seed.
     var perOutcomeRows = [];
     for (var k = 0; k < K; k++) {
@@ -224,35 +376,71 @@
                  iA: trtIndex[r.trtA], iB: trtIndex[r.trtB] };
       }));
     }
-    var seedTaus = _tau2_DL_perOutcome(perOutcomeRows, nBasic);
+    var feDhat = [];
+    var seedTaus = _tau2_DL_perOutcome(perOutcomeRows, nBasic, feDhat);
+    // residual of a row about outcome k's FE network fit (y − X d̂); the RAW y
+    // also carries the between-contrast mean differences (A-B vs A-C), which
+    // are not between-study correlation (lane audit6: raw 0.285 vs residual
+    // −0.926 = R cor(resid about netmeta common fit)).
+    function resid(r, k) {
+      var d = feDhat[k], iA = trtIndex[r.trtA], iB = trtIndex[r.trtB], f = 0;
+      if (d) { if (iA > 0) f -= d[iA - 1]; if (iB > 0) f += d[iB - 1]; }
+      return r.outcomes[k].yi - f;
+    }
 
-    // Seed Σ_RE^outcomes as diag(τ²_k) + off-diag from sample correlation
+    // Seed Σ_RE^outcomes as diag(τ²_k) + off-diag from the uncentred correlation
     // of per-row residuals (rough but good enough for non-iterative).
-    var SigmaOut = zeros(K, K);
+    var SigmaOut = zeros(K, K), rhoM = zeros(K, K);
     for (var k2 = 0; k2 < K; k2++) SigmaOut[k2][k2] = seedTaus[k2] * seedTaus[k2];
     for (var k3 = 0; k3 < K; k3++) {
       for (var k4 = k3 + 1; k4 < K; k4++) {
-        // Pearson r of per-row yi pairs where both outcomes observed.
+        // UNCENTRED correlation of per-row RESIDUAL pairs (about each outcome's
+        // FE network fit) where both outcomes observed:
+        //   r = sum(e1*e2) / sqrt(sum(e1^2) * sum(e2^2)).
+        // The residuals have mean zero under the model, so no sample mean is
+        // subtracted. Entering a row the other way round negates both of its
+        // residuals and leaves every product unchanged; a centred (Pearson) r
+        // subtracts a mean that does change, so it depended on the direction
+        // rows were typed in, the reference and the treatment names (PR 904).
         var paired = rows.filter(function (r) {
           return r.outcomes[k3] && r.outcomes[k4]
                  && isFinite(r.outcomes[k3].yi) && isFinite(r.outcomes[k4].yi);
         });
         if (paired.length < 3) { SigmaOut[k3][k4] = 0; SigmaOut[k4][k3] = 0; continue; }
-        var sx = 0, sy = 0;
-        for (var p = 0; p < paired.length; p++) {
-          sx += paired[p].outcomes[k3].yi; sy += paired[p].outcomes[k4].yi;
-        }
-        sx /= paired.length; sy /= paired.length;
         var num = 0, dx = 0, dy = 0;
         for (var p2 = 0; p2 < paired.length; p2++) {
-          var rx = paired[p2].outcomes[k3].yi - sx;
-          var ry = paired[p2].outcomes[k4].yi - sy;
+          var rx = resid(paired[p2], k3), ry = resid(paired[p2], k4);
           num += rx * ry; dx += rx * rx; dy += ry * ry;
         }
         var rho = (dx > 0 && dy > 0) ? num / Math.sqrt(dx * dy) : 0;
         if (rho > 0.99) rho = 0.99; if (rho < -0.99) rho = -0.99;
+        rhoM[k3][k4] = rhoM[k4][k3] = rho;
         SigmaOut[k3][k4] = rho * seedTaus[k3] * seedTaus[k4];
         SigmaOut[k4][k3] = SigmaOut[k3][k4];
+      }
+    }
+    // Each correlation above uses only the rows reporting both outcomes, so with outcomes missing the K x K matrix
+    // need not be a correlation matrix (not positive semidefinite); GLS would then give negative variances. Among the
+    // outcomes with tau > 0 (a zero tau makes its correlations irrelevant), a matrix with a negative eigenvalue is
+    // replaced by the nearest correlation matrix (Higham 2002, as R Matrix::nearPD(corr = TRUE)), with a warning.
+    var warnings = [];
+    var live = []; for (var kl = 0; kl < K; kl++) if (seedTaus[kl] > 0) live.push(kl);
+    if (live.length > 1) {
+      var Rl = live.map(function (a) { return live.map(function (b) { return a === b ? 1 : rhoM[a][b]; }); });
+      var minEv = symEigen(Rl).values[live.length - 1];
+      if (minEv < 0) {
+        var nc = nearCorr(Rl);
+        if (!nc.mat || !nc.converged)
+          return { ok: false, error: "Nothing was calculated. The between-outcome correlations, each estimated from the studies that report both outcomes, do not form a valid correlation matrix (smallest eigenvalue " + minEv.toFixed(4) + "), and the nearest valid one could not be found." };
+        var maxChange = 0;
+        for (var la = 0; la < live.length; la++) for (var lb = 0; lb < live.length; lb++) {
+          var ka = live[la], kb = live[lb];
+          if (ka === kb) continue;
+          maxChange = Math.max(maxChange, Math.abs(nc.mat[la][lb] - rhoM[ka][kb]));
+          rhoM[ka][kb] = nc.mat[la][lb];
+          SigmaOut[ka][kb] = nc.mat[la][lb] * seedTaus[ka] * seedTaus[kb];
+        }
+        warnings.push("The between-outcome correlations, each estimated from the studies that report both outcomes, did not form a valid correlation matrix (smallest eigenvalue " + minEv.toFixed(4) + "), so they were replaced by the nearest valid correlation matrix (Higham 2002, as R Matrix::nearPD with corr = TRUE). The largest change in a correlation was " + maxChange.toFixed(4) + ".");
       }
     }
 
@@ -267,6 +455,7 @@
     var X = zeros(n, p);
     var y = new Array(n);
     var v = new Array(n);
+    var missingRow = new Array(n).fill(false);
     for (var ri = 0; ri < rows.length; ri++) {
       var r = rows[ri];
       var iA = trtIndex[r.trtA], iB = trtIndex[r.trtB];
@@ -280,7 +469,7 @@
           if (iA > 0) X[row][baseCol + (iA - 1)] = -1;
           if (iB > 0) X[row][baseCol + (iB - 1)] = +1;
         } else {
-          y[row] = 0; v[row] = 1e10;   // huge variance ⇒ row is effectively dropped
+          y[row] = 0; v[row] = 1; missingRow[row] = true;   // not observed: removed from the fit below
         }
       }
     }
@@ -315,6 +504,19 @@
       }
     }
 
+    // An outcome a row does not report is not an observation: its (row, outcome) entry is removed from y, X and Σ.
+    // It used to stay in the fit as y = 0 with variance 1e10, which only approximates removal and fails outright
+    // when the real variances are themselves large (effects of order 1e6 have variances near 1e10: the placeholder
+    // then counted as data and pulled every estimate towards 0).
+    var keep = [];
+    for (var kq = 0; kq < n; kq++) if (!missingRow[kq]) keep.push(kq);
+    if (keep.length < n) {
+      X = keep.map(function (a) { return X[a]; });
+      y = keep.map(function (a) { return y[a]; });
+      Sigma = keep.map(function (a) { return keep.map(function (b) { return Sigma[a][b]; }); });
+      n = keep.length;
+    }
+
     // Solve GLS: β̂ = (X' Σ⁻¹ X)⁻¹ X' Σ⁻¹ y, cov(β̂) = (X' Σ⁻¹ X)⁻¹.
     var SigInv = inverse(Sigma);
     var XtSi = zeros(p, n);
@@ -343,11 +545,15 @@
     var effects = [];
     for (var ko2 = 0; ko2 < K; ko2++) {
       var base = ko2 * nBasic;
-      var perTreat = {};
+      var perTreat = Object.create(null);   // a treatment named "__proto__" must be a key, not the prototype
       perTreat[treatments[0]] = { estimate: 0, se: 0, ci_lo: 0, ci_hi: 0 };
       for (var t2 = 1; t2 < treatments.length; t2++) {
-        var b = beta[base + (t2 - 1)];
-        var se = Math.sqrt(Math.max(0, cov[base + (t2 - 1)][base + (t2 - 1)]));
+        var b = beta[base + (t2 - 1)], vb = cov[base + (t2 - 1)][base + (t2 - 1)];
+        // A variance of zero or less (or not finite) is a numerical failure, not a precise estimate: refuse it,
+        // never clamp it to 0 (that showed SE 0.0000 and a zero-width CI with ok:true).
+        if (!(vb > 0) || !isFinite(vb) || !isFinite(b))
+          return { ok: false, error: "Nothing was calculated. The fit gave " + treatments[t2] + " vs " + treatments[0] + ", outcome " + (ko2 + 1) + ", a variance of " + (isFinite(vb) ? vb.toPrecision(4) : String(vb)) + ", which is not a valid variance, so no standard error or confidence interval can be given." };
+        var se = Math.sqrt(vb);
         perTreat[treatments[t2]] = {
           estimate: b, se: se,
           ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,
@@ -362,6 +568,7 @@
       beta: beta, cov: cov,
       effects: effects,
       Sigma_RE_outcomes: SigmaOut,
+      warnings: warnings,
       taus: seedTaus,
       n_contrasts: rows.length,
       n_studies: Object.keys(rowsByStudy).length,
@@ -372,6 +579,7 @@
     fit: fit,
     buildStudySigma: buildStudySigma,
     _tau2_DL_perOutcome: _tau2_DL_perOutcome,
+    _nearCorr: nearCorr,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmMultiOutcomeNMA = api;

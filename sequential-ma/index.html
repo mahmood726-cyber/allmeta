@@ -19,6 +19,11 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem; grid-template-columns: minmax(320px, 26rem) 1fr; align-items: start; }
     @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    /* a phone: grid children may shrink below their content, and a wide table scrolls inside its own box
+       instead of widening the page */
+    main > * { min-width: 0; }
+    .table-scroll { overflow-x: auto; max-width: 100%; }
+    .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     textarea { width: 100%; min-height: 11rem; padding: 0.5rem 0.65rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 6px; font: 0.84rem/1.4 "SF Mono", Consolas, monospace; }
@@ -43,6 +48,8 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/webr-runner.js"></script>
+  <script src="rcheck.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
@@ -56,14 +63,22 @@
       <label>
         <span>Two formats accepted:<br>
               (1) <code>t, z</code> — information fraction (0,1] and cumulative Z<br>
-              (2) <code>y_cum, se_cum, n_cum</code> — cumulative pooled effect, SE, total N</span>
-        <textarea id="src" aria-label="Looks (one per row)">0.30, 4.2, 100
-0.55, 4.5, 200
-0.80, 4.8, 350
-1.00, 5.0, 500</textarea>
+              (2) <code>y_cum, se_cum, n_cum</code> — cumulative pooled effect, SE, total N; then t = n_cum / RIS and z = y_cum / se_cum<br>
+              Lines starting with <code>#</code> are ignored.</span>
+        <textarea id="src" aria-label="Looks (one per row)"># Magnesium in acute MI (metafor dat.egger2001): cumulative fixed-effect log OR, SE
+# (metafor rma() on the trials so far) and patients, after trials 3, 8, 13 and 14 (LIMIT-2)
+-1.080435, 0.353405, 746
+-0.764204, 0.261630, 1344
+-0.893485, 0.197228, 2026
+-0.510732, 0.117643, 4342</textarea>
         <div id="alm-hero-mount" aria-label="Load a famous benchmark dataset"></div>
         <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 
+      </label>
+      <label>
+        <span>Required information size (RIS, patients) — for y_cum, se_cum, n_cum rows</span>
+        <input id="f-ris" type="number" min="0" step="1" value="4011" aria-label="Required information size (RIS, patients)">
+        <small style="color:var(--muted)">Information fraction t = cumulative N / RIS (Wetterslev 2008). Example: control risk 10 %, RRR 25 %, α 5 %, power 80 % → 4011.</small>
       </label>
       <label>
         <span>Family</span>
@@ -82,11 +97,15 @@
         <select id="f-futility"><option value="0">No</option><option value="1">Yes (β=0.20)</option></select>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Compute boundaries</button>
+      <div style="display:flex;gap:0.5rem;margin-top:0.6rem">
+        <button type="button" id="btn-verify-in-r" title="Run an independent R check of every number in the table in your browser (WebR)" style="flex:1;background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.6rem;font-weight:600;cursor:pointer;">Verify in R</button>
+        <button type="button" id="btn-r-script" title="Download an R script that recomputes every number in the table from these inputs" style="flex:1;border:1px solid var(--border);background:var(--input-bg);color:var(--ink);border-radius:6px;padding:0.45rem 0.6rem;cursor:pointer;">Download R script</button>
+      </div>
     </section>
     <section class="panel">
       <h2>Per-look decisions</h2>
       <p id="overall" style="font-size:0.95rem;font-weight:600"></p>
-      <table id="looks"><thead><tr><th>t</th><th>z</th><th>α spent</th><th>α boundary</th><th>Futility</th><th>Decision</th></tr></thead><tbody></tbody></table>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Looks table"><table id="looks"><thead><tr><th>t</th><th>z</th><th>α spent</th><th>α boundary</th><th>Futility</th><th>Decision</th></tr></thead><tbody></tbody></table></div>
       <div class="plot"><svg id="plot-host" viewBox="0 0 720 340" width="100%" role="img" aria-label="α-boundary plot"></svg></div>
     
       <div id="alm-flow-mount" aria-live="polite"></div>
@@ -94,6 +113,7 @@
   </main>
   <footer>
     Engine: <code>shared/sequential-ma.js</code>. Spending functions per Lan & DeMets 1983 (Biometrika 70:659-663); O'Brien-Fleming 1979 (Biometrics 35:549-556); Wetterslev et al. 2008 (Clin Epidemiol 1:215-242) on TSA.
+    <strong>Spending convention:</strong> the Lan-DeMets total-α convention, α spent over both sides of the two-sided test (a(t) = 2 − 2Φ(z<sub>α/2</sub>/√t) for O'Brien-Fleming). The engine also offers the per-side convention used by RTSA, ldbounds and gsDesign (<code>spendingConvention: "per-side"</code>), but this page does not expose it, so its boundaries differ from those packages unless that convention is selected there.
   </footer>
   <script>
   (function () {
@@ -126,16 +146,21 @@
       var ts = lk.map(function (l) { return l.t; });
       var bounds = lk.map(function (l) { return l.alpha_boundary; });
       var zs = lk.map(function (l) { return Math.abs(l.z); });
-      var maxY = Math.max(Math.max.apply(null, bounds), Math.max.apply(null, zs), 4);
+      // A look after all alpha is spent has an infinite boundary (no more alpha): it is not drawn and does not set
+      // the scale; looks beyond t = 1 widen the time axis instead of falling outside it (LIM-P46 F25).
+      var finB = bounds.filter(function (b) { return isFinite(b); });
+      var maxY = Math.max(finB.length ? Math.max.apply(null, finB) : 0, Math.max.apply(null, zs), 4);
       var loY = -maxY;
-      function X(t) { return padL + (W - padL - padR) * t; }
+      var tMax = Math.max(1, Math.max.apply(null, ts));
+      function X(t) { return padL + (W - padL - padR) * t / tMax; }
       function Y(y) { return padT + (H - padT - padB) * (1 - (y - loY) / (maxY - loY)); }
       svg.insertAdjacentHTML("beforeend",
         '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="currentColor"/>' +
         '<line x1="' + padL + '" x2="' + padL + '" y1="' + padT + '" y2="' + (H - padB) + '" stroke="currentColor"/>');
       // Upper boundary line + mirror (lower)
-      var up = lk.map(function (l) { return X(l.t) + "," + Y(l.alpha_boundary); }).join(" ");
-      var lo = lk.map(function (l) { return X(l.t) + "," + Y(-l.alpha_boundary); }).join(" ");
+      var lkB = lk.filter(function (l) { return isFinite(l.alpha_boundary); });
+      var up = lkB.map(function (l) { return X(l.t) + "," + Y(l.alpha_boundary); }).join(" ");
+      var lo = lkB.map(function (l) { return X(l.t) + "," + Y(-l.alpha_boundary); }).join(" ");
       svg.insertAdjacentHTML("beforeend",
         '<polyline points="' + up + '" fill="none" stroke="#1f7a44" stroke-width="2" stroke-dasharray="6 4"/>' +
         '<polyline points="' + lo + '" fill="none" stroke="#1f7a44" stroke-width="2" stroke-dasharray="6 4"/>');
@@ -149,7 +174,7 @@
       });
       // Axes
       for (var i = 0; i <= 4; i++) {
-        var tv = i / 4;
+        var tv = tMax * i / 4;
         svg.insertAdjacentHTML("beforeend",
           '<line x1="' + X(tv) + '" x2="' + X(tv) + '" y1="' + (H - padB) + '" y2="' + (H - padB + 4) + '" stroke="currentColor"/>' +
           '<text x="' + X(tv) + '" y="' + (H - padB + 18) + '" text-anchor="middle" font-size="11" fill="currentColor">' + tv.toFixed(2) + '</text>');
@@ -163,16 +188,44 @@
     }
     function run() {
       var rowsParsed = parse(document.getElementById("src").value);
-      if (!rowsParsed.length) return;
-      var looks;
+      // Every run starts from an empty display: an input that gives no result must not leave the previous table,
+      // plot or exported result on screen (LIM-P46 F11).
+      lastState = null;
+      window.__almLastSequentialMA = function () { return null; };
+      document.querySelector("#looks tbody").innerHTML = "";
+      document.getElementById("plot-host").innerHTML = "";
+      document.getElementById("overall").textContent = "";
+      if (!rowsParsed.length) { document.getElementById("overall").textContent = "No looks to analyse: enter t, z or y_cum, se_cum, n_cum rows."; return; }
+      var looks, ris = null;
       if (rowsParsed[0].kind === "tz") looks = rowsParsed.map(function (r) { return { t: r.t, z: r.z }; });
-      else looks = AlmSequentialMA.looksFromRows(rowsParsed);
-      var alpha = parseFloat(document.getElementById("f-alpha").value);
+      else {
+        // t = cumulative N / RIS (TSA). Before B7 t was N / (last N): the last row always spent all alpha.
+        var risText = document.getElementById("f-ris").value.trim();
+        ris = risText === "" ? NaN : Number(risText);
+        if (!(isFinite(ris) && ris > 0)) {
+          document.getElementById("overall").textContent = "Cannot compute boundaries: enter the required information size (RIS > 0, in patients) for y_cum, se_cum, n_cum rows; t = n_cum / RIS.";
+          return;
+        }
+        looks = AlmSequentialMA.looksFromRows(rowsParsed, { ris: ris });
+      }
+      // The whole field must be one number strictly between 0 and 1. An empty field used to show "α=NaN" over a
+      // table made with 0.05, and 0, 1, negative or huge values gave tables of dashes or "reject-H0" at α=1e9.
+      var alphaText = document.getElementById("f-alpha").value.trim();
+      var alpha = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(alphaText) ? Number(alphaText) : NaN;
+      if (!(alpha > 0 && alpha < 1)) {
+        document.getElementById("overall").textContent = "Nothing was calculated: α must be a number above 0 and below 1 (for example 0.05).";
+        return;
+      }
+
       var family = document.getElementById("f-family").value;
       var futility = document.getElementById("f-futility").value === "1";
-      var r = AlmSequentialMA.computeBoundary(looks, { alpha: alpha, family: family, futility: futility, beta: 0.20 });
+      var r;
+      try { r = AlmSequentialMA.computeBoundary(looks, { alpha: alpha, family: family, futility: futility, beta: 0.20 }); }
+      catch (e) { document.getElementById("overall").textContent = "Cannot compute boundaries: " + e.message; return; }
+      // What the R user path re-checks: the rows this run analysed, its settings and the result it displays.
+      lastState = { rows: rowsParsed, ris: ris, alpha: alpha, family: family, futility: futility, result: r };
       var color = r.decision === "reject-H0" ? "var(--accent)" : r.decision === "futility" ? "var(--warn)" : "var(--ink)";
-      document.getElementById("overall").innerHTML = 'Overall decision: <span style="color:' + color + '">' + r.decision + '</span> (' + family + ' family, α=' + alpha + ')';
+      document.getElementById("overall").innerHTML = 'Overall decision: <span style="color:' + color + '">' + r.decision + '</span> (' + family + ' family, α=' + alpha + (ris !== null ? '; t = N / RIS, RIS = ' + ris : '') + ')';
       var html = "";
       for (var i = 0; i < r.looks.length; i++) {
         var l = r.looks[i];
@@ -191,10 +244,17 @@
       drawPlot(r);
       window.__almLastSequentialMA = function () { return r; };
     }
+    var lastState = null;
+    if (window.AlmSeqRCheck) AlmSeqRCheck.attach({ verifyBtn: "#btn-verify-in-r", downloadBtn: "#btn-r-script",
+      filename: "sequential-ma-check.R", packages: [],
+      // Re-render from the current input first, so R checks exactly the table on screen.
+      getState: function () { run(); return lastState; },
+      current: function () { return lastState; } });
     document.getElementById("btn-run").addEventListener("click", run);
     document.getElementById("f-family").addEventListener("change", run);
     document.getElementById("f-alpha").addEventListener("input", run);
     document.getElementById("f-futility").addEventListener("change", run);
+    document.getElementById("f-ris").addEventListener("input", run);
     run();
   })();
   </script>
@@ -231,6 +291,10 @@
         container: "#alm-hero-mount",
         textarea: "#src",
         adapter: "sequential",
+        // a dataset that states its required information size sets the RIS field, then the page re-runs
+        onAfterLoad: function (ds) {
+          if (ds && ds.ris > 0) { var f = document.getElementById("f-ris"); f.value = ds.ris; f.dispatchEvent(new Event("input", { bubbles: true })); }
+        },
       });
     }
   });
@@ -259,7 +323,14 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'sequential-ma' });
+      AlmAutosave.install({ appKey: 'sequential-ma', onRestore: function (n, values) {
+        // A draft saved before the RIS field existed has no RIS. Keeping the example's 4011 would silently set the
+        // information fraction t = N / RIS for rows the user never gave an RIS for, so clear it and ask.
+        if (!values || !Object.prototype.hasOwnProperty.call(values, "f-ris")) {
+          var f = document.getElementById("f-ris");
+          if (f) { f.value = ""; f.dispatchEvent(new Event("input", { bubbles: true })); }
+        }
+      } });
     }
   });
 })();

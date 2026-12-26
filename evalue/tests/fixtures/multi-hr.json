@@ -1,0 +1,242 @@
+{
+  "version": "4.1.4",
+  "group": "hr",
+  "cases": [
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.01,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 4.3586459620085964,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.6226057299233014,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 1,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 1.0001,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.0048404745371518,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.6226057299233017,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 50,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 3.8222568849057015,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 1000,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 6.6317498231588221,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": -1,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "error": "HR cannot be negative"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.01,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 8.7528835227998023,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.8321705229757985,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 1,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 1.0001,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.005790540478487,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.8321705229757985,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 50,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 6.8285593241417741,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 1000,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 19.486821870228734,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": -1,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "error": "HR cannot be negative"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2
+      },
+      "set": "combined",
+      "expected": {
+        "error": "Must specify whether the rare outcome assumption can be made. Use argument rare = in the HR() function."
+      }
+    }
+  ]
+}

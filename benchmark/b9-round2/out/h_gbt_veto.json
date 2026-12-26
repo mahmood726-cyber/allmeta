@@ -1,0 +1,2 @@
+{"model":"gbt","train":"Diabetes+NeuroImaging+Cardiac","test":"SRSR","n":53001,"cand":27227,"candRecall":0.9998,"tau":0.5,"fj":65,"ms":399,"P":0.9971,"R":0.9824,"F1":0.9897}
+{"model":"gbt","train":"Diabetes+NeuroImaging+Cardiac","test":"Depression","n":79880,"cand":19612,"candRecall":0.9964,"tau":0.5,"fj":58,"ms":328,"P":0.9961,"R":0.9784,"F1":0.9872}

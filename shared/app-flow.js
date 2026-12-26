@@ -87,6 +87,9 @@
     "rve-meta":           { label: "RVE meta-regression", category: "Pairwise MA",
                             path: "../rve-meta/", kind: "pairwise",
                             blurb: "Cluster-robust SEs for dependent effects" },
+    "crossed-ma":         { label: "Crossed and multilevel random effects", category: "Pairwise MA",
+                            path: "../crossed-ma/", kind: "no-bus",
+                            blurb: "Several variance components: three-level, four-level and crossed models (metafor rma.mv)" },
     "cross-design":       { label: "Cross-design synthesis", category: "Pairwise MA",
                             path: "../cross-design/", kind: "pairwise",
                             blurb: "Combine RCT + observational with bias correction" },
@@ -129,12 +132,30 @@
     "nma-global-inconsistency": { label: "Global inconsistency", category: "Network MA",
                             path: "../nma-global-inconsistency/?fromBus=1", kind: "comparisons",
                             blurb: "decomp.design + Cochrane Q" },
+    "rate-glmm":          { label: "Incidence rates (GLMM)", category: "Pairwise MA",
+                            path: "../rate-glmm/", kind: "no-bus",
+                            blurb: "Poisson-normal mixed model for rates and rate ratios (metafor rma.glmm IRLN / IRR)" },
     "rare-events-glmm":   { label: "Rare-events GLMM",   category: "Pairwise MA",
                             path: "../rare-events-glmm/", kind: "pairwise",
                             blurb: "Binomial-normal GLMM (no continuity correction)" },
+    "missing-outcome-ma": { label: "Missing outcome data", category: "Pairwise MA",
+                            path: "../missing-outcome-ma/", kind: "no-bus",
+                            blurb: "IMOR, best/worst case and Gamble-Hollis sensitivity analysis (metasens metamiss)" },
+    "exact-rare-events": { label: "Exact rare events (gmeta)", category: "Pairwise MA",
+                            path: "../exact-rare-events/", kind: "no-bus",
+                            blurb: "Exact odds ratio for rare events, zero cells without correction (gmeta exact1)" },
+    "prediction-interval-ma": { label: "Prediction intervals (pimeta)", category: "Pairwise MA",
+                            path: "../prediction-interval-ma/", kind: "no-bus",
+                            blurb: "HTS, Partlett-Riley and bootstrap prediction intervals (pimeta)" },
+    "prediction-model-ma": { label: "Prediction model performance", category: "Pairwise MA",
+                            path: "../prediction-model-ma/", kind: "no-bus",
+                            blurb: "c-statistic and total O:E ratio across validation studies (metamisc valmeta)" },
     "workbench":          { label: "MA Workbench",       category: "Pairwise MA",
                             path: "../workbench/?fromBus=1", kind: "pairwise",
                             blurb: "Mini-forest + funnel + cumulative dashboard" },
+    "dta-glmm":           { label: "DTA bivariate binomial model", category: "Diagnostic Test Accuracy",
+                            path: "../dta-glmm/", kind: "no-bus",
+                            blurb: "Exact binomial-normal GLMM for sensitivity and specificity (Chu and Cole; lme4 glmer)" },
     "webr-validator":     { label: "Verify in R (WebR)", category: "R / WASM",
                             path: "../webr-validator/?fromBus=1", kind: "pairwise",
                             blurb: "Independent R metafor cross-check" },
@@ -231,7 +252,14 @@
         var studies = (typeof opts.getStudies === "function")
           ? opts.getStudies()
           : (global.MaStudies && global.MaStudies.read());
-        _pushStudies(studies);
+        var pushed = _pushStudies(studies);
+        // A validator opened on whatever an earlier session left on the bus shows R
+        // numbers for other studies. When the app supplies its current studies and
+        // they cannot be saved, do not open it.
+        if (!pushed && typeof opts.getStudies === "function" && /webr-validator\//.test(info.path)) {
+          if (global.Toast && typeof global.Toast.show === "function") global.Toast.show("No valid current studies to open in the R validator. Check your input first.", "error");
+          return;
+        }
       }
       if (info.kind === "comparisons" || info.kind === "either") {
         var env = (typeof opts.getComparisons === "function")
@@ -241,7 +269,27 @@
       }
       // Open the target. window.open returns null if popup blocker engaged;
       // surface a toast in that case.
-      var w = global.open(info.path, "_blank", "noopener,noreferrer");
+      var target = info.path;
+      // The WebR validator says which model it re-fits and whether that is the
+      // sending app's own model; it needs the sender's name to do so.
+      if (/webr-validator\//.test(target) && !/[?&]from=/.test(target)) {
+        try {
+          var segs = String((global.location && global.location.pathname) || "").split("/").filter(Boolean);
+          if (segs.length && /\.html?$/i.test(segs[segs.length - 1])) segs.pop();
+          if (segs.length) target += (target.indexOf("?") >= 0 ? "&" : "?") + "from=" + encodeURIComponent(segs[segs.length - 1]);
+        } catch (_) { /* open without the hint */ }
+        // Optional: the estimator/test the sending app's headline uses, so the
+        // validator re-fits that model rather than its PM/z default.
+        if (typeof opts.getValidatorModel === "function") {
+          try {
+            var vm = opts.getValidatorModel() || {};
+            ["method", "test"].forEach(function (k) {
+              if (vm[k] && !new RegExp("[?&]" + k + "=").test(target)) target += "&" + k + "=" + encodeURIComponent(String(vm[k]));
+            });
+          } catch (_) { /* open without the model hint */ }
+        }
+      }
+      var w = global.open(target, "_blank", "noopener,noreferrer");
       if (!w && global.Toast && typeof global.Toast.show === "function") {
         global.Toast.show("Pop-up blocked — allow pop-ups for allmeta to use Continue-with.", "error");
       }

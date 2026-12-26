@@ -9,7 +9,9 @@
  *   α=(-6.1660890350,0.0215854747) SE=(6.6766755594,0.1288608723)  logLik=-6.9485391888
  */
 import { test, expect } from '@playwright/test';
-const URL = 'http://localhost:8088/meta-regression/index.html';
+import { readFileSync } from 'node:fs';
+const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
+const URL = ALM_BASE_URL + '/meta-regression/index.html';
 const BENIGN = /frame-ancestors|ERR_CONNECTION/;
 
 const ABLAT = [44, 55, 42, 52, 13, 44, 19, 13, 27, 42, 18, 33, 33];
@@ -52,4 +54,26 @@ test('meta-regression app surfaces the location-scale block when toggled', async
   const txt = await page.locator('#stats-wrap').textContent();
   expect(txt).toMatch(/log τ²/);
   expect(errs, 'no console errors').toEqual([]);
+});
+
+// Seven further datasets (metadat: BCG by year and latitude, Raudenbush 1985, McDaniel 1994 twice,
+// Hackshaw 1998, Normand 1999), each with metafor 4.8.0 rma(scale=~x, link="log", method="ML").
+// The R script that made the fixture sits beside it. Includes flat-likelihood cases whose scale
+// intercept is far from zero (BCG year -180.6, Hackshaw +133.2), where an optimiser can stop early.
+const CORPUS = JSON.parse(readFileSync(new globalThis.URL('./fixtures/location-scale-metafor-corpus.json', import.meta.url), 'utf-8'));
+test('location-scale ML matches metafor on a seven-dataset corpus', async ({ page }) => {
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.AlmLocationScale, { timeout: 10000 });
+  for (const [name, c] of Object.entries(CORPUS)) {
+    const f = await page.evaluate(({ yi, vi, x }) => {
+      const X = x.map(a => [1, a]);
+      return window.AlmLocationScale.fit(yi, vi, X, X);
+    }, { yi: c.YI, vi: c.VI, x: c.X });
+    const rel = (g, e) => Math.abs(g - e) / Math.max(1, Math.abs(e));
+    expect(Math.abs(f.logLik - c.ll), `${name} logLik`).toBeLessThan(1e-7);
+    [f.beta[0], f.beta[1], f.betaSE[0], f.betaSE[1]].forEach((g, i) =>
+      expect(rel(g, c.beta[i]), `${name} location ${i}`).toBeLessThan(1e-6));
+    [f.alpha[0], f.alpha[1], f.alphaSE[0], f.alphaSE[1]].forEach((g, i) =>
+      expect(rel(g, c.alpha[i]), `${name} scale ${i}`).toBeLessThan(1e-5));
+  }
 });

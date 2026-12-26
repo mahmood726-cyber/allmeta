@@ -1,0 +1,93 @@
+{
+  "version": "5.2.1",
+  "cases": [
+    {
+      "width": 2,
+      "border": ["#123456", "#abcdef"],
+      "borders": [
+        "#123456",
+        "#123456",
+        "#abcdef",
+        "#abcdef"
+      ],
+      "widths": [2, 2, 2, 2]
+    },
+    {
+      "width": 2,
+      "border": ["none", "none"],
+      "borders": [
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "widths": [2, 2, 2, 2]
+    },
+    {
+      "width": [0, 3.5],
+      "border": ["#123456", "#abcdef"],
+      "borders": [
+        "#123456",
+        "#123456",
+        "#abcdef",
+        "#abcdef"
+      ],
+      "widths": [3.5, 3.5]
+    },
+    {
+      "width": [0, 3.5],
+      "border": ["none", "none"],
+      "borders": [
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "widths": [3.5, 3.5]
+    },
+    {
+      "width": [-1, 0.25],
+      "border": ["#123456", "#abcdef"],
+      "borders": [
+        "#123456",
+        "#123456",
+        "#abcdef",
+        "#abcdef"
+      ],
+      "widths": [0.25, 0.25]
+    },
+    {
+      "width": [-1, 0.25],
+      "border": ["none", "none"],
+      "borders": [
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "widths": [0.25, 0.25]
+    },
+    {
+      "width": [1, 0],
+      "border": ["#123456", "#abcdef"],
+      "borders": [
+        "#123456",
+        "#123456",
+        "#abcdef",
+        "#abcdef"
+      ],
+      "widths": [1, 1]
+    },
+    {
+      "width": [1, 0],
+      "border": ["none", "none"],
+      "borders": [
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "widths": [1, 1]
+    }
+  ]
+}

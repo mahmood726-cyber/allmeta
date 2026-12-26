@@ -1,0 +1,32 @@
+{
+  "source": "base R closed form; poth package not installed",
+  "r_version": "4.6.0",
+  "jsonlite_version": "2.0.0",
+  "formula": "POTH = [12(n-1)/(n+1)] * (1/n) * sum((SUCRA_i - 0.5)^2)",
+  "cases": [
+    {
+      "id": "three",
+      "sucra": [0.92, 0.74, 0.55],
+      "labels": ["A", "B", "C"],
+      "n": 3,
+      "poth": 0.473,
+      "display": "0.473"
+    },
+    {
+      "id": "five",
+      "sucra": [0.92, 0.74, 0.55, 0.41, 0.23],
+      "labels": ["A", "B", "C", "D", "E"],
+      "n": 5,
+      "poth": 0.508,
+      "display": "0.508"
+    },
+    {
+      "id": "misread_as_zeros",
+      "sucra": [0, 0, 0],
+      "labels": ["A", "B", "C"],
+      "n": 3,
+      "poth": 1.5,
+      "display": "1.500"
+    }
+  ]
+}

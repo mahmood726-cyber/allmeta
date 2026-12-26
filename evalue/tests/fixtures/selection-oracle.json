@@ -1,0 +1,2270 @@
+{
+  "version": "4.1.4",
+  "cases": [
+    {
+      "group": "rr",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1.7493924946668791,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "rr",
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": "NA",
+        "upper": 1.4813052527525754
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "rr",
+      "measure": "RR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "rr",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "hi": 3
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "rr",
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "rr",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "rr",
+      "measure": "RR",
+      "args": {
+        "est": 0
+      },
+      "expected": {
+        "point": "Inf",
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "rr",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 0
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "rr",
+      "measure": "RR",
+      "args": {
+        "est": -1
+      },
+      "expected": {
+        "error": "RR cannot be negative"
+      },
+      "messages": []
+    },
+    {
+      "group": "rr",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 3
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      },
+      "messages": []
+    },
+    {
+      "group": "rr",
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      },
+      "messages": []
+    },
+    {
+      "group": "rr",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": -1
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.663555560104393,
+        "lower": 1.4502848179582775,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.663555560104393,
+        "lower": "NA",
+        "upper": 1.3036693050676358
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2,
+        "rare": false
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.663555560104393,
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.663555560104393,
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.663555560104393,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 0,
+        "rare": false
+      },
+      "expected": {
+        "point": "Inf",
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.663555560104393,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": -1,
+        "rare": false
+      },
+      "expected": {
+        "error": "OR cannot be negative"
+      },
+      "messages": []
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": false
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      },
+      "messages": []
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": false
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      },
+      "messages": []
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": -1,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.663555560104393,
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2
+      },
+      "expected": {
+        "error": "Must specify whether the rare outcome assumption can be made. Use argument rare = in the OR() function."
+      },
+      "messages": []
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1.7493924946668791,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": "NA",
+        "upper": 1.4813052527525754
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2,
+        "rare": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 0,
+        "rare": true
+      },
+      "expected": {
+        "point": "Inf",
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": -1,
+        "rare": true
+      },
+      "expected": {
+        "error": "OR cannot be negative"
+      },
+      "messages": []
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": true
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      },
+      "messages": []
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": true
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      },
+      "messages": []
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": -1,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "or",
+      "measure": "OR",
+      "args": {
+        "est": 2
+      },
+      "expected": {
+        "error": "Must specify whether the rare outcome assumption can be made. Use argument rare = in the OR() function."
+      },
+      "messages": []
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.8552551844860685,
+        "lower": 1.5667950803477491,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.8552551844860685,
+        "lower": "NA",
+        "upper": 1.3749990639558758
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2,
+        "rare": false
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.8552551844860685,
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.8552551844860685,
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.8552551844860685,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 0,
+        "rare": false
+      },
+      "expected": {
+        "point": "Inf",
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.8552551844860685,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": -1,
+        "rare": false
+      },
+      "expected": {
+        "error": "HR cannot be negative"
+      },
+      "messages": []
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": false
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      },
+      "messages": []
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": false
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      },
+      "messages": []
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": -1,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.8552551844860685,
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2
+      },
+      "expected": {
+        "error": "Must specify whether the rare outcome assumption can be made. Use argument rare = in the HR() function."
+      },
+      "messages": []
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1.7493924946668791,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": "NA",
+        "upper": 1.4813052527525754
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2,
+        "rare": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 0,
+        "rare": true
+      },
+      "expected": {
+        "point": "Inf",
+        "lower": "NA",
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": -1,
+        "rare": true
+      },
+      "expected": {
+        "error": "HR cannot be negative"
+      },
+      "messages": []
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": true
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      },
+      "messages": []
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": true
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      },
+      "messages": []
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": -1,
+        "rare": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "hr",
+      "measure": "HR",
+      "args": {
+        "est": 2
+      },
+      "expected": {
+        "error": "Must specify whether the rare outcome assumption can be made. Use argument rare = in the HR() function."
+      },
+      "messages": []
+    },
+    {
+      "group": "sel-pop",
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "sel_pop": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": 2.4486276589384022
+      },
+      "messages": "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "sel-pop",
+      "measure": "RR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "sel_pop": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "sel-pop",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "sel_pop": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.1483314773547879,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "sel-pop",
+      "measure": "RR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "sel_pop": true
+      },
+      "expected": {
+        "point": 145.69827821649767,
+        "lower": 101.83753299697943,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "sel-pop",
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "rare": false,
+        "sel_pop": true
+      },
+      "expected": {
+        "point": 2.1795804271032742,
+        "lower": "NA",
+        "upper": 1.7863456907333977
+      },
+      "messages": "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "sel-pop",
+      "measure": "OR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "rare": false,
+        "sel_pop": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "sel-pop",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "rare": false,
+        "sel_pop": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1.6488166904897021,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "sel-pop",
+      "measure": "OR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "rare": false,
+        "sel_pop": true
+      },
+      "expected": {
+        "point": 16.584164361509856,
+        "lower": 13.787827602622997,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "sel-pop",
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "rare": false,
+        "sel_pop": true
+      },
+      "expected": {
+        "point": 2.6064092655308877,
+        "lower": "NA",
+        "upper": 2.0309148395644545
+      },
+      "messages": "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "sel-pop",
+      "measure": "HR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "rare": false,
+        "sel_pop": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "sel-pop",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "rare": false,
+        "sel_pop": true
+      },
+      "expected": {
+        "point": 2.6064092655308881,
+        "lower": 1.8376728923205694,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "sel-pop",
+      "measure": "HR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "rare": false,
+        "sel_pop": true
+      },
+      "expected": {
+        "point": 25.104482127929263,
+        "lower": 20.991936914853927,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "s-eq-u",
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "S_eq_U": true
+      },
+      "expected": {
+        "point": 1.4142135623730951,
+        "lower": "NA",
+        "upper": 1.2403473458920844
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_UY|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "s-eq-u",
+      "measure": "RR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "S_eq_U": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_UY|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "s-eq-u",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "S_eq_U": true
+      },
+      "expected": {
+        "point": 1.4142135623730951,
+        "lower": 1.1832159566199232,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_UY|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "s-eq-u",
+      "measure": "RR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "S_eq_U": true
+      },
+      "expected": {
+        "point": 8.5498537999196209,
+        "lower": 7.1533209071032173,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_UY|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "s-eq-u",
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "rare": false,
+        "S_eq_U": true
+      },
+      "expected": {
+        "point": 1.189207115002721,
+        "lower": "NA",
+        "upper": 1.1137088245551816
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_UY|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "s-eq-u",
+      "measure": "OR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "rare": false,
+        "S_eq_U": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_UY|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "s-eq-u",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "rare": false,
+        "S_eq_U": true
+      },
+      "expected": {
+        "point": 1.189207115002721,
+        "lower": 1.0877573059372772,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_UY|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "s-eq-u",
+      "measure": "OR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "rare": false,
+        "S_eq_U": true
+      },
+      "expected": {
+        "point": 2.924013303649561,
+        "lower": 2.6745692937561398,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_UY|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "s-eq-u",
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "rare": false,
+        "S_eq_U": true
+      },
+      "expected": {
+        "point": 1.2698611445886774,
+        "lower": "NA",
+        "upper": 1.1606497940953309
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_UY|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "s-eq-u",
+      "measure": "HR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "rare": false,
+        "S_eq_U": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_UY|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "s-eq-u",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "rare": false,
+        "S_eq_U": true
+      },
+      "expected": {
+        "point": 1.2698611445886774,
+        "lower": 1.1235133781041795,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_UY|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "s-eq-u",
+      "measure": "HR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "rare": false,
+        "S_eq_U": true
+      },
+      "expected": {
+        "point": 3.5787318199512583,
+        "lower": 3.2790346777133066,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_UY|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-inc",
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "risk_inc": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": 2.4486276589384022
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=1 and RR_SU|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-inc",
+      "measure": "RR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "risk_inc": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=1 and RR_SU|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-inc",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "risk_inc": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.1483314773547879,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=1 and RR_SU|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-inc",
+      "measure": "RR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "risk_inc": true
+      },
+      "expected": {
+        "point": 145.69827821649767,
+        "lower": 101.83753299697943,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=1 and RR_SU|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-inc",
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "rare": false,
+        "risk_inc": true
+      },
+      "expected": {
+        "point": 2.1795804271032742,
+        "lower": "NA",
+        "upper": 1.7863456907333977
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=1 and RR_SU|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-inc",
+      "measure": "OR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "rare": false,
+        "risk_inc": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=1 and RR_SU|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-inc",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "rare": false,
+        "risk_inc": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1.6488166904897021,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=1 and RR_SU|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-inc",
+      "measure": "OR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "rare": false,
+        "risk_inc": true
+      },
+      "expected": {
+        "point": 16.584164361509856,
+        "lower": 13.787827602622997,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=1 and RR_SU|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-inc",
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "rare": false,
+        "risk_inc": true
+      },
+      "expected": {
+        "point": 2.6064092655308877,
+        "lower": "NA",
+        "upper": 2.0309148395644545
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=1 and RR_SU|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-inc",
+      "measure": "HR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "rare": false,
+        "risk_inc": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=1 and RR_SU|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-inc",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "rare": false,
+        "risk_inc": true
+      },
+      "expected": {
+        "point": 2.6064092655308881,
+        "lower": 1.8376728923205694,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=1 and RR_SU|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-inc",
+      "measure": "HR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "rare": false,
+        "risk_inc": true
+      },
+      "expected": {
+        "point": 25.104482127929263,
+        "lower": 20.991936914853927,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=1 and RR_SU|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": 2.4486276589384022
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_SU|A=0 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_SU|A=0 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.1483314773547879,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_SU|A=0 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 145.69827821649767,
+        "lower": 101.83753299697943,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_SU|A=0 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "rare": false,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 2.1795804271032742,
+        "lower": "NA",
+        "upper": 1.7863456907333977
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_SU|A=0 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "OR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "rare": false,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_SU|A=0 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "rare": false,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1.6488166904897021,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_SU|A=0 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "OR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "rare": false,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 16.584164361509856,
+        "lower": 13.787827602622997,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_SU|A=0 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "rare": false,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 2.6064092655308877,
+        "lower": "NA",
+        "upper": 2.0309148395644545
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_SU|A=0 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "HR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "rare": false,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_SU|A=0 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "rare": false,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 2.6064092655308881,
+        "lower": 1.8376728923205694,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_SU|A=0 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "HR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "rare": false,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 25.104482127929263,
+        "lower": 20.991936914853927,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_SU|A=0 (see\ndocumentation)\n"
+    },
+    {
+      "group": "true",
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "true": 1.5
+      },
+      "expected": {
+        "point": 2.8580833081793715,
+        "lower": "NA",
+        "upper": 2.4071311545546799
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "RR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "true": 1.5
+      },
+      "expected": {
+        "point": 1.7493924946668791,
+        "lower": "NA",
+        "upper": 1.3564378647262667
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "true": 1.5
+      },
+      "expected": {
+        "point": 1.5773502691896255,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "RR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "true": 1.5
+      },
+      "expected": {
+        "point": 13.442536638516998,
+        "lower": 11.157867275293899,
+        "upper": "NA"
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "rare": false,
+        "true": 1.5
+      },
+      "expected": {
+        "point": 1.961036643355514,
+        "lower": "NA",
+        "upper": 1.7678602198470477
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "OR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "rare": false,
+        "true": 1.5
+      },
+      "expected": {
+        "point": 1.4502848179582775,
+        "lower": "NA",
+        "upper": 1.2307150651730858
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "rare": false,
+        "true": 1.5
+      },
+      "expected": {
+        "point": 1.3576434320946018,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "OR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "rare": false,
+        "true": 1.5
+      },
+      "expected": {
+        "point": 4.7251186231701592,
+        "lower": 4.2671288061148758,
+        "upper": "NA"
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.34999999999999998,
+        "hi": 0.65000000000000002,
+        "rare": false,
+        "true": 1.5
+      },
+      "expected": {
+        "point": 2.2818250657800458,
+        "lower": "NA",
+        "upper": 2.0046705023320923
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "HR",
+      "args": {
+        "est": 1,
+        "lo": 0.69999999999999996,
+        "hi": 1.3,
+        "rare": false,
+        "true": 1.5
+      },
+      "expected": {
+        "point": 1.5667950803477491,
+        "lower": "NA",
+        "upper": 1.2813086688058293
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 1.3999999999999999,
+        "hi": 2.6000000000000001,
+        "rare": false,
+        "true": 1.5
+      },
+      "expected": {
+        "point": 1.4419519787675981,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "Confidence interval crosses the true value, so its selection bias\nE-value is 1.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "HR",
+      "args": {
+        "est": 73.099999999999994,
+        "lo": 51.169999999999995,
+        "hi": 95.030000000000001,
+        "rare": false,
+        "true": 1.5
+      },
+      "expected": {
+        "point": 5.6724601240627521,
+        "lower": 5.1460298551058106,
+        "upper": "NA"
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": false,
+        "S_eq_U": false,
+        "risk_inc": false,
+        "risk_dec": false
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1.7493924946668791,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": false,
+        "S_eq_U": false,
+        "risk_inc": false,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.3660254037844384,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_SU|A=0 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": false,
+        "S_eq_U": false,
+        "risk_inc": true,
+        "risk_dec": false
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.3660254037844384,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=1 and RR_SU|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": false,
+        "S_eq_U": false,
+        "risk_inc": true,
+        "risk_dec": true
+      },
+      "expected": {
+        "error": "You have made incompatible assumptions about the \n                                  association between selection and risk."
+      },
+      "messages": []
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": false,
+        "S_eq_U": true,
+        "risk_inc": false,
+        "risk_dec": false
+      },
+      "expected": {
+        "point": 1.4142135623730951,
+        "lower": 1.2247448713915889,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A=0 and RR_UY|A=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": false,
+        "S_eq_U": true,
+        "risk_inc": false,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 2,
+        "lower": 1.5,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A = 0 (see documentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": false,
+        "S_eq_U": true,
+        "risk_inc": true,
+        "risk_dec": false
+      },
+      "expected": {
+        "point": 2,
+        "lower": 1.5,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|A = 1 (see documentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": false,
+        "S_eq_U": true,
+        "risk_inc": true,
+        "risk_dec": true
+      },
+      "expected": {
+        "error": "You have made incompatible assumptions about the \n                                  association between selection and risk."
+      },
+      "messages": []
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": true,
+        "S_eq_U": false,
+        "risk_inc": false,
+        "risk_dec": false
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.3660254037844384,
+        "upper": "NA"
+      },
+      "messages": "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": true,
+        "S_eq_U": false,
+        "risk_inc": false,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.3660254037844384,
+        "upper": "NA"
+      },
+      "messages": ["Since you are interested in the selected population only, the additional assumptions aren't necessary to calculate the selection bias E-value\n", "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"]
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": true,
+        "S_eq_U": false,
+        "risk_inc": true,
+        "risk_dec": false
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.3660254037844384,
+        "upper": "NA"
+      },
+      "messages": ["Since you are interested in the selected population only, the additional assumptions aren't necessary to calculate the selection bias E-value\n", "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"]
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": true,
+        "S_eq_U": false,
+        "risk_inc": true,
+        "risk_dec": true
+      },
+      "expected": {
+        "error": "You have made incompatible assumptions about the \n                                  association between selection and risk."
+      },
+      "messages": []
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": true,
+        "S_eq_U": true,
+        "risk_inc": false,
+        "risk_dec": false
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.3660254037844384,
+        "upper": "NA"
+      },
+      "messages": ["Since you are interested in the selected population only, the additional assumptions aren't necessary to calculate the selection bias E-value\n", "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"]
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": true,
+        "S_eq_U": true,
+        "risk_inc": false,
+        "risk_dec": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.3660254037844384,
+        "upper": "NA"
+      },
+      "messages": ["Since you are interested in the selected population only, the additional assumptions aren't necessary to calculate the selection bias E-value\n", "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"]
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": true,
+        "S_eq_U": true,
+        "risk_inc": true,
+        "risk_dec": false
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.3660254037844384,
+        "upper": "NA"
+      },
+      "messages": ["Since you are interested in the selected population only, the additional assumptions aren't necessary to calculate the selection bias E-value\n", "This selection bias E-value refers to RR_UY|S=1 and RR_AU|S=1 (see\ndocumentation)\n"]
+    },
+    {
+      "group": "risk-dec",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "sel_pop": true,
+        "S_eq_U": true,
+        "risk_inc": true,
+        "risk_dec": true
+      },
+      "expected": {
+        "error": "You have made incompatible assumptions about the \n                                  association between selection and risk."
+      },
+      "messages": []
+    },
+    {
+      "group": "true",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "true": 0
+      },
+      "expected": {
+        "point": "Inf",
+        "lower": "Inf",
+        "upper": "NA"
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "true": -1
+      },
+      "expected": {
+        "error": "True value is impossible"
+      },
+      "messages": []
+    },
+    {
+      "group": "true",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "true": 0.5
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.8580833081793715,
+        "upper": "NA"
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "true": 2
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    },
+    {
+      "group": "true",
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "true": 4
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": "NA",
+        "upper": 1.5773502691896255
+      },
+      "messages": ["You are calculating a \"non-null\" selection bias E-value, i.e., an\nE-value for the minimum amount of selection bias needed to move the\nestimate and confidence interval to your specified true value rather\nthan to the null value.\n", "This selection bias E-value refers to RR_UY|A=0, RR_UY|A=1, RR_SU|A=0,\nand RR_SU|A=1 (see documentation)\n"]
+    }
+  ]
+}

@@ -13,12 +13,20 @@
   var EXAMPLE_TEXT = null;
 
   // ---------- U1: rejected-row notice (same rules, same order of tests as the page parser) ----------
+  // The reasons only explain the page parser's decision; they never change which rows are pooled.
+  var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
   function classify(text) {
-    var accepted = [], rejected = [];
+    var accepted = [], rejected = [], checks = [], seen = {}, firstData = true;
     String(text || "").split(/\r?\n/).forEach(function (line, i) {
       var t = line.trim(); if (!t || t.charAt(0) === "#") return;
+      var isFirst = firstData; firstData = false;
       var p = t.split(/\s*,\s*/);
       if (p.length < 3) { rejected.push({ line: i + 1, text: t, reason: "fewer than 3 comma-separated fields" }); return; }
+      var a = p[p.length - 2], b = p[p.length - 1];
+      // "label, r, 1,200": the comma in n splits it, so the parser reads r = 1 and n = 200.
+      var thousands = p.length >= 4 && /^\d{3}$/.test(b) && /^\d{1,3}$/.test(a) && NUM.test(p[p.length - 3]);
+      if (thousands) { rejected.push({ line: i + 1, text: t, reason: "n appears to contain a thousands separator (" + a + "," + b + "); write it without the comma, as " + a + b }); return; }
+      if (isFirst && !NUM.test(a) && !NUM.test(b)) { rejected.push({ line: i + 1, text: t, reason: "header row (column names), not a study" }); return; }
       if (!p[p.length - 1].trim() || !p[p.length - 2].trim()) { rejected.push({ line: i + 1, text: t, reason: "missing or malformed numeric field" }); return; }
       var n = Number(p[p.length - 1]), r = Number(p[p.length - 2]);
       if (isNaN(n) || isNaN(r)) { rejected.push({ line: i + 1, text: t, reason: "missing or malformed numeric field" }); return; }
@@ -26,8 +34,13 @@
       if (r <= -1 || r >= 1) { rejected.push({ line: i + 1, text: t, reason: "|r| >= 1" }); return; }
       if (n <= 3) { rejected.push({ line: i + 1, text: t, reason: "n <= 3" }); return; }
       accepted.push({ line: i + 1 });
+      // Accepted, but worth a second look (pooled as entered).
+      if (n !== Math.floor(n)) checks.push({ line: i + 1, text: t, reason: "n = " + b + " is not a whole number; check the sample size" });
+      var label = p.slice(0, p.length - 2).join(", ");
+      if (label && Object.prototype.hasOwnProperty.call(seen, label)) checks.push({ line: i + 1, text: t, reason: "same label as line " + seen[label] + "; if both rows come from one sample they are not independent" });
+      else if (label) seen[label] = i + 1;
     });
-    return { accepted: accepted.length, rejected: rejected };
+    return { accepted: accepted.length, rejected: rejected, checks: checks };
   }
   var _rejected = [];
   window._almCorrRejected = function () { return _rejected.slice(); };
@@ -35,11 +48,16 @@
     var c = classify($("f-data").value), el = $("f-notice");
     _rejected = c.rejected;
     if (!el) return;
-    if (!c.rejected.length) { el.textContent = ""; el.hidden = true; return; }
+    if (!c.rejected.length && !c.checks.length) { el.textContent = ""; el.hidden = true; return; }
     el.hidden = false;
-    var items = c.rejected.slice(0, 20).map(function (x) { return "<li>Line " + x.line + " (" + esc(x.text) + "): " + esc(x.reason) + "</li>"; }).join("");
-    el.innerHTML = "<strong>" + c.rejected.length + " row" + (c.rejected.length === 1 ? " was" : "s were") + " excluded</strong> (" + c.accepted + " accepted)." +
-      "<ul>" + items + "</ul>" + (c.rejected.length > 20 ? "<p>… and " + (c.rejected.length - 20) + " more.</p>" : "");
+    var list = function (xs) {
+      return "<ul>" + xs.slice(0, 20).map(function (x) { return "<li>Line " + x.line + " (" + esc(x.text) + "): " + esc(x.reason) + "</li>"; }).join("") + "</ul>" +
+        (xs.length > 20 ? "<p>… and " + (xs.length - 20) + " more.</p>" : "");
+    };
+    var html = "";
+    if (c.rejected.length) html += "<strong>" + c.rejected.length + " row" + (c.rejected.length === 1 ? " was" : "s were") + " excluded</strong> (" + c.accepted + " accepted)." + list(c.rejected);
+    if (c.checks.length) html += "<strong>Check " + c.checks.length + " accepted row" + (c.checks.length === 1 ? "" : "s") + "</strong> (pooled as entered)." + list(c.checks);
+    el.innerHTML = html;
   }
 
   // ---------- U2: Load example / Clear / Convert tabs or semicolons ----------
@@ -236,7 +254,17 @@
     new MutationObserver(syncToolState).observe($("f-data"), { attributes: true, attributeFilter: ["disabled"] });
     new MutationObserver(labelForest).observe($("forest-host"), { childList: true });
     if (window.alm && window.alm.resultsExport) {
-      window.alm.resultsExport({ target: "#alm-plus-export", basename: "correlation-ma-sensitivity", getResults: function () { return _plus || {}; } });
+      window.alm.resultsExport({
+        target: "#alm-plus-export", basename: "correlation-ma-sensitivity",
+        getResults: function () { return _plus || {}; },
+        methods: function () {
+          var c = currentCell();
+          if (!c) return "No sensitivity results. Enter at least 2 studies (label, r, n).";
+          var grid = "The sensitivity comparison grid compares REML, PM, DL and FE using Wald z, HKSJ and HKSJ with the ad-hoc floor; FE/HKSJ combinations are not applicable. ";
+          var selected = "Selected analysis (" + c.method + ", " + P.TEST_NAMES[c.test] + "): ";
+          return grid + selected + (c.applicable ? P.methodsText(c, { text: (window.AlmCorrPlusScope && window.AlmCorrPlusScope.text) || "" }).methods : c.reason + ".");
+        }
+      });
     }
     refresh();
   }

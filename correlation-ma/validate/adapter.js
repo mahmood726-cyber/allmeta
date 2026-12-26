@@ -20,7 +20,7 @@ const finite = x => typeof x === 'number' && Number.isFinite(x);
 function pageText() {
   const out = [];
   function visit(el, path) {
-    if (el.matches('#alm-validate,#headline,#res-body,#forest-host,#alm-plus,#f-tools,#f-notice,script,style')) return;
+    if (el.matches('#alm-validate,#headline,#res-body,#forest-host,#alm-plus,#alm-hs,#alm-mod,#alm-conv,#alm-dep,#f-tools,#f-notice,script,style')) return;
     const attrs = ['aria-label','title','href','type','data-action'].map(a => el.getAttribute(a));
     out.push([path, attrs]);
     if (el.tagName === 'TEXTAREA') return;
@@ -95,7 +95,17 @@ function evaluate(c,r,page,check,replaying) {
   check('page_text',serial(pageText()),serial(page),'exact');
   display(a,check);
   if(r.status==='refused') return;
-  check('output.fields',serial(a ? Object.keys(a).sort():[]),serial(FIELDS.slice().sort()),'exact');
+  // Validate provenance within the existing field check to retain the pinned count.
+  const build=window.AlmBuildInfo;
+  const actual={fields:a ? Object.keys(a).sort():[]};
+  const expected={fields:(build ? [...FIELDS,'producedBy']:FIELDS).slice().sort()};
+  if(build) {
+    const p=a?.producedBy;
+    actual.producedBy=p && typeof p==='object' && !Array.isArray(p)
+      ? {fields:Object.keys(p).sort(),version:p.version,sha:p.sha}:null;
+    expected.producedBy={fields:['sha','version'],version:build.version,sha:build.sha};
+  }
+  check('output.fields',serial(actual),serial(expected),'exact');
   check('schema',a?._schema,'corr-ma-results-v1','exact');
   check('k',a?.k,r.k,'exact'); check('method',a?.method,r.method,'exact');
   check('membership',serial(a?.studies),serial(r.studies.map(s=>({label:s.label,r:s.r,n:s.n}))),'exact');
@@ -125,7 +135,7 @@ async function verified(files) {
   return [cs,rs];
 }
 async function replay(files,progress=()=>{}) {
-  const [cs,rs]=await verified(files), snap=window.__almCorrValidationSnapshot();
+  const [cs,rs]=await verified(files), snap=window.__almCorrValidationBegin();
   const controlsSaved=[$('f-data'),$('f-method')].map(e=>[e,e.disabled]);
   const result={checks:0,passed:0,failed:[],maxima:{},refusals:[]};
   try {

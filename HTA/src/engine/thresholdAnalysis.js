@@ -298,12 +298,18 @@ class ThresholdAnalysisEngine {
         }
 
         // Bisection
+        const xTol = Math.abs(hi - lo) * 1e-12;
         for (let iter = 0; iter < this.maxIter; iter++) {
             const mid = (lo + hi) / 2;
             const midResult = modelFn(_makeParams(mid));
             const midNMB = this._computeNMB(midResult, wtp);
 
-            if (Math.abs(midNMB) < tolerance || (hi - lo) / 2 < tolerance) {
+            // Stop on net benefit (currency units), or when the bracket has
+            // shrunk to 1e-12 of the range searched. The bracket test used to
+            // compare the parameter's own units with the currency tolerance,
+            // which stopped early for parameters on a small scale (hazard
+            // ratios, utilities, probabilities).
+            if (Math.abs(midNMB) < tolerance || (hi - lo) / 2 <= xTol) {
                 return mid;
             }
 
