@@ -50,6 +50,7 @@ check_value <- function(name, js_value, r_value, tol = TOLERANCE) {
     return(FALSE)
   }
 
+  tol <- min(tol, 1e-2)  # a pass must mean agreement within 1%; looser per-call tolerances hid 12.4 vs 68.1
   rel_error <- abs(js_value - r_value) / max(abs(r_value), 1e-10)
   passed <- rel_error < tol
   if (passed) pass_count <<- pass_count + 1
