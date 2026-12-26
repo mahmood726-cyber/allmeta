@@ -53,6 +53,12 @@
     .big{font-size:1.15rem;font-weight:600}
     svg{max-width:100%;height:auto} svg text{fill:var(--ink);font-family:system-ui,sans-serif}
     .links a{margin:.15rem .3rem .15rem 0}
+    #plan .plan-group{border:0;border-top:1px solid var(--border);margin:.8rem 0 0;padding:.4rem 0 0;min-width:0} #plan legend{font-weight:600;padding:0 .4rem 0 0}
+    .plan-item{padding:.45rem 0 .45rem .2rem;border-bottom:1px solid var(--border)} .plan-item:last-child{border-bottom:0} .plan-item p{margin:.1rem 0 .1rem 1.75rem;font-size:.86rem} .plan-item p.hint{font-size:.82rem}
+    .plan-top{display:flex;flex-wrap:wrap;gap:.3rem .6rem;align-items:center} .plan-top>label:not(.plan-main){font-weight:600;flex:1 1 12rem;min-width:0} .plan-top input{width:1.1rem;height:1.1rem;margin:0;accent-color:var(--accent);flex:none} .plan-main{font-size:.82rem;display:inline-flex;gap:.3rem;align-items:center}
+    .badge{font-size:.74rem;border:1px solid var(--border-strong);border-radius:4px;padding:.05rem .4rem;white-space:nowrap} .badge.on{background:var(--ok-soft)} .badge.caution{background:var(--warn-soft)} .badge.no{color:var(--muted)}
+    .plan-opts{margin:.35rem 0 .2rem 1.75rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:.5rem .9rem} .plan-opt{min-width:0} .plan-opt label{display:block;font-size:.82rem} .plan-opt .hint{display:block}
+    summary{cursor:pointer;margin:.6rem 0} #plan-results td{text-align:left;white-space:normal;min-width:5.5rem} #plan-results td:first-child{min-width:9rem} #plan-results th{text-align:left;white-space:normal}
     [hidden]{display:none!important}
     .step{display:inline-block;background:var(--accent);color:#fff;border-radius:50%;width:1.4rem;height:1.4rem;text-align:center;font-size:.8rem;line-height:1.4rem;margin-right:.4rem}
     @media (prefers-color-scheme:dark){.step{color:#0d1520}}
@@ -62,6 +68,21 @@
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/analyse-my-data.js"></script>
   <script src="../shared/data-checks.js"></script>
+  <script src="../shared/upper-tail.js"></script>
+  <script src="../shared/heterogeneity-ci.js"></script>
+  <script src="../shared/prior-sensitivity.js"></script>
+  <script src="../shared/trimfill.js"></script>
+  <script src="../shared/selmodel.js"></script>
+  <script src="../shared/dta-bivariate.js"></script>
+  <script src="../shared/dta-glmm.js"></script>
+  <script src="../shared/nma-multiarm-v1.js"></script>
+  <script src="../shared/dose-response.js"></script>
+  <script src="../shared/analysis-plan.js"></script>
+  <script src="../shared/analysis-plan-pairwise.js"></script>
+  <script src="../shared/analysis-plan-dta.js"></script>
+  <script src="../shared/analysis-plan-network.js"></script>
+  <script src="../shared/analysis-plan-dose.js"></script>
+  <script src="../shared/plan-figures.js"></script>
   <script src="../shared/methods-text.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/analysis-report.js"></script>
@@ -71,7 +92,7 @@
 <body>
   <header>
     <h1>Analyse my data</h1>
-    <p>Paste or drop a spreadsheet of study results. The page works out what kind of data it is, checks it for mistakes, picks the analysis and says why, runs it, explains the result in plain English, and writes the methods paragraph and the R script. Your data stays in your browser.</p>
+    <p>Paste or drop a spreadsheet of study results. The page works out what kind of data it is, checks it for mistakes, proposes the analyses and says why, lets you change them, runs them, explains the result in plain English, and writes the methods paragraph and the R script. Your data stays in your browser.</p>
   </header>
   <main class="layout">
     <section aria-labelledby="in-h">
@@ -85,18 +106,20 @@
         <div class="row" id="opts" hidden>
           <label class="hint" for="mbin" id="lbin">Effect measure</label><select id="mbin" style="max-width:12rem"></select>
         </div>
-        <div class="row"><button type="button" class="primary" id="go">Analyse</button><button type="button" id="clear">Clear</button></div>
+        <div class="row"><button type="button" class="primary" id="go-plan">Plan my analysis</button><button type="button" id="go">Analyse</button><button type="button" id="clear">Clear</button></div>
+        <p class="hint">Plan my analysis proposes every analysis that fits your data before showing any result; you tick, change and run. Analyse gives the standard pooled result straight away.</p>
         <p class="hint"><label for="bundle-file">Check a reproducibility bundle (.zip from this page):</label> <input type="file" id="bundle-file" accept=".zip,application/zip"></p>
         <p class="hint" id="spec">Nothing is uploaded: the analysis runs in this page. Checking against R downloads R into your browser the first time (a few minutes).</p>
       </div>
     </section>
     <section aria-labelledby="out-h" aria-live="polite">
       <h2 id="out-h" class="hint" style="margin:0 0 .5rem">Results</h2>
-      <div id="out"><div class="panel"><p class="hint">Paste data or pick an example, then press Analyse.</p></div></div>
+      <div id="out"><div class="panel"><p class="hint">Paste data or pick an example, then press Plan my analysis.</p></div></div>
     </section>
   </main>
   <script src="../shared/webr-runner.js"></script>
   <script src="../shared/parity-badge.js"></script>
+  <script src="plan.js"></script>
   <script src="page.js"></script>
 </body>
 </html>

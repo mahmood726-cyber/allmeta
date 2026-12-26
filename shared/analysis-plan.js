@@ -226,7 +226,10 @@
     return { missing: missing, studiesThen: s.studies };
   }
 
-  var api = { design: function (table, det, measure) { var f = families[det.type]; return f ? f.design(table, det, measure) : null; }, propose: propose, item: item, setOn: setOn, setOption: setOption, setPrimary: setPrimary, markSeen: markSeen, run: run,
+  // The R packages the check script loads.
+  function packages(plan, out) { var seen = {}, m, re = /library\((\w+)\)/g, s = rCheckScript(plan, out); while ((m = re.exec(s))) seen[m[1]] = true; return Object.keys(seen).sort(); }
+
+  var api = { packages: packages, design: function (table, det, measure) { var f = families[det.type]; return f ? f.design(table, det, measure) : null; }, propose: propose, item: item, setOn: setOn, setOption: setOption, setPrimary: setPrimary, markSeen: markSeen, run: run,
     rScript: rScript, rCheckScript: rCheckScript, protocolText: protocolText, changesText: changesText, save: save, load: load, register: register, family: family,
     u: { fmt: fmt, fmtP: fmtP, back: back, nullValue: nullValue, ci: ci, plural: plural, blank: blank, toNum: toNum, rVec: rVec, rNum: rNum, rStr: rStr, regress: regress, side: side, dep: dep } };
   global.AlmPlan = api;

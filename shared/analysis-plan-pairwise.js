@@ -59,6 +59,8 @@
   function rOpts(o) { return U.rStr(o.model === "common" ? "FE" : o.estimator) + ", " + U.rStr(o.ci); }
   function settings(o) { return o.model === "common" ? "common-effect model" : (o.estimator + ", " + ({ cochrane: "Cochrane interval rule", hk: "Hartung-Knapp", floor: "Hartung-Knapp with floor", wald: "Wald interval" })[o.ci]); }
   function lm(y, x, w) { // weighted straight line; the t test of the slope and the intercept (R: summary(lm(y ~ x, weights = w)))
+    // a study with weight 0 says nothing about the line, so it does not count towards the degrees of freedom either
+    var on = function (_, j) { return w[j] > 0; }; if (w.some(function (q) { return !(q > 0); })) { y = y.filter(on); x = x.filter(on); w = w.filter(on); }
     var k = y.length, s = 0, mx = 0, my = 0, i, sxx = 0, sxy = 0, r = 0; for (i = 0; i < k; i++) { s += w[i]; mx += w[i] * x[i]; my += w[i] * y[i]; } mx /= s; my /= s;
     for (i = 0; i < k; i++) { sxx += w[i] * (x[i] - mx) * (x[i] - mx); sxy += w[i] * (x[i] - mx) * (y[i] - my); }
     var xm = Math.max.apply(null, x.map(Math.abs)); if (k < 3 || !(sxx > 1e-14 * s * xm * xm)) return null;
@@ -226,7 +228,7 @@
     advice: function (d) { return tenAdvice(d, null, "Assumes that asymmetry means missing studies; reported by many journals, weaker than the selection model.", true); },
     run: function (c) { var f = dep("AlmTrimFill", "trimfill.js").trimAndFill(c.y, c.v, { method: "REML" }); if (f.sideUndetermined) throw new Error("The studies all have the same standard error, so no side can be chosen.");
       return { est: [{ label: "Trim and fill (" + f.k0 + " added)", mu: f.mu, lo: f.ciLo, hi: f.ciHi }], nums: { added: f.k0, estimate: f.mu, lower: f.ciLo, upper: f.ciHi }, say: [plural(f.k0, "study") + " added" + (f.k0 ? " on the " + f.side : "") + "; pooled effect then " + U.ci({ mu: f.mu, lo: f.ciLo, hi: f.ciHi }, c.scale) + " (REML, Wald interval)."] }; },
-    r: function () { return { code: ["r <- trimfill(fit(yi, vi, \"REML\", \"wald\"), estimator = \"L0\")"], checks: [["added", "r$k0"]].concat(checks("", "r")) }; },
+    r: function () { return { code: ["f <- trimfill(fit(yi, vi, \"REML\", \"wald\"), estimator = \"L0\"); r <- fit(as.numeric(f$yi), as.numeric(f$vi), \"REML\", \"wald\")   # pooled again to full precision"], checks: [["added", "f$k0"]].concat(checks("", "r")) }; },
     text: function () { return "Trim and fill (L0 estimator) as a sensitivity analysis."; }
   };
   var pet = {
@@ -252,7 +254,7 @@
       return { est: [{ label: "Selection model", mu: e.mu, lo: e.lo, hi: e.hi }], sign: s, nums: { estimate: e.mu, "standard error": f.se, "relative chance of publication": d, "p of selection": f.LRTp }, warn: sig < 4 || c.k - sig < 4 ? ["Only " + plural(Math.min(sig, c.k - sig), "study") + (Math.min(sig, c.k - sig) === 1 ? " is" : " are") + " on one side of p = 0.05, so this is unstable."] : [],
         say: ["Allowing for selective publication, " + U.ci(e, c.scale) + ". A study without a result significant in the favoured direction is estimated to be " + fmt(d) + " times as likely to appear as one with it (test for selection p " + fmtP(f.LRTp).replace(/^(\d)/, "= $1") + ")."] };
     },
-    r: function (c, o, res) { return { code: ["r <- selmodel(fit(" + (res.sign < 0 ? "-yi" : "yi") + ", vi, \"ML\", \"wald\"), type = \"stepfun\", steps = 0.025, alternative = \"greater\")"], checks: [["estimate", (res.sign < 0 ? "-" : "") + "r$beta[1]", "1e-3"], ["standard error", "r$se[1]", "1e-3"], ["relative chance of publication", "r$delta[2]", "5e-3"], ["p of selection", "r$LRTp", "1e-3"]] }; },
+    r: function (c, o, res) { return { code: ["b <- fit(" + (res.sign < 0 ? "-yi" : "yi") + ", vi, \"ML\", \"wald\"); r <- NULL   # three optimisers, three starting values; the fit with the highest likelihood is kept", "for (s0 in c(1, 0.2, 4)) for (o in c(\"optim\", \"nlminb\", \"Nelder-Mead\")) { q <- tryCatch(suppressWarnings(selmodel(b, type = \"stepfun\", steps = 0.025, alternative = \"greater\", control = list(optimizer = o, delta.init = c(1, s0)))), error = function(e) NULL); if (!is.null(q) && (is.null(r) || as.numeric(logLik(q)) > as.numeric(logLik(r)))) r <- q }"], checks: [["estimate", (res.sign < 0 ? "-" : "") + "r$beta[1]", "1e-3"], ["standard error", "r$se[1]", "1e-3"], ["relative chance of publication", "r$delta[2]", "5e-3"], ["p of selection", "r$LRTp", "1e-3"]] }; },
     text: function () { return "A step-function selection model (one step at one-sided p = 0.025, maximum likelihood)."; }
   };
 
@@ -294,14 +296,14 @@
     id: "reg:" + m.name, group: WHY, title: "Trend with " + m.name, what: "Meta-regression: does the effect change as this number goes up?",
     advice: function (d) { return modAdvice(d, m); },
     options: function () { return [{ id: "test", label: "Interval", choices: [["hk", "Knapp-Hartung"], ["z", "Wald (normal)"]], value: "hk", why: "Allows for the between-study variance being estimated." }]; },
-    xy: function (c) { var x = c.col(m.index).map(U.toNum), i = x.map(function (q, j) { return isFinite(q) ? j : -1; }).filter(function (j) { return j >= 0; }); return { x: i.map(function (j) { return x[j]; }), y: i.map(function (j) { return c.y[j]; }), v: i.map(function (j) { return c.v[j]; }) }; },
+    xy: function (c) { var x = c.col(m.index).map(U.toNum), i = x.map(function (q, j) { return isFinite(q) ? j : -1; }).filter(function (j) { return j >= 0; }); return { x: i.map(function (j) { return x[j]; }), y: i.map(function (j) { return c.y[j]; }), v: i.map(function (j) { return c.v[j]; }), lab: i.map(function (j) { return c.lab[j]; }) }; },
     run: function (c, o) {
       var d = this.xy(c), k = d.y.length; if (k < 4) throw new Error("Fewer than four studies have a number in this column.");
       var mx = d.x.reduce(function (a, b) { return a + b; }, 0) / k, sx = Math.sqrt(d.x.reduce(function (a, b) { return a + (b - mx) * (b - mx); }, 0) / (k - 1)); if (!(sx > 0)) throw new Error("Every study has the same value.");
       var r = U.regress(d.y, d.v, d.x.map(function (x) { return [1, (x - mx) / sx]; }), { test: o.test === "hk" ? "hk" : "z" }), b = r.beta[1] / sx, se = r.se[1] / sx, t = b / se, p = r.hk ? T().p2t(t, r.df) : T().p2norm(t), t0 = MA().pool(d.y, d.v, { method: "REML" }).tau2, R2 = t0 > 0 ? Math.max(0, 100 * (t0 - r.tau2) / t0) : null;
       var n = { slope: b, "slope lower": b - r.crit * se, "slope upper": b + r.crit * se, p: p, tau2: r.tau2 }; if (R2 !== null) n.R2 = R2;
       var per = c.scale === "log" ? "Each step of 1 in " + m.name + " multiplies the " + c.name + " by " + fmt(Math.exp(b)) + " (" + fmt(Math.exp(n["slope lower"])) + " to " + fmt(Math.exp(n["slope upper"])) + ")" : "Each step of 1 in " + m.name + " changes the effect by " + fmt(b) + " (" + fmt(n["slope lower"]) + " to " + fmt(n["slope upper"]) + ")" + (c.scale === "identity" ? "" : " on the analysis scale");
-      return { nums: n, bubble: { x: d.x, y: d.y, v: d.v, a: r.beta[0] - b * mx, b: b, tau2: r.tau2, name: m.name }, say: [per + "; p " + fmtP(p).replace(/^(\d)/, "= $1") + "." + (R2 === null ? "" : " It accounts for " + fmt(R2, 0) + "% of the between-study variance."), "This compares studies, not people: a trend across studies need not hold within them."], warn: k < c.k ? [(c.k - k) + " of the studies have no number in this column and are left out here."] : [] };
+      return { nums: n, bubble: { x: d.x, y: d.y, v: d.v, lab: d.lab, a: r.beta[0] - b * mx, b: b, tau2: r.tau2, name: m.name }, say: [per + "; p " + fmtP(p).replace(/^(\d)/, "= $1") + "." + (R2 === null ? "" : " It accounts for " + fmt(R2, 0) + "% of the between-study variance."), "This compares studies, not people: a trend across studies need not hold within them."], warn: k < c.k ? [(c.k - k) + " of the studies have no number in this column and are left out here."] : [] };
     },
     r: function (c, o) { var x = c.col(m.index).map(U.toNum), t = o.test === "hk" ? "knha" : "z"; return { code: ["x <- " + U.rVec(x), "i <- !is.na(x); x <- x[i]; s <- sd(x); u <- (x - mean(x)) / s", "r <- rma(yi[i], vi[i], mods = ~ u, method = \"REML\", test = \"" + t + "\", control = ctl)", "r0 <- fit(yi[i], vi[i], \"REML\", \"wald\")"], checks: [["slope", "r$beta[2] / s"], ["slope lower", "r$ci.lb[2] / s"], ["slope upper", "r$ci.ub[2] / s"], ["p", "r$pval[2]"], ["tau2", "r$tau2"], ["R2", "max(0, 100 * (r0$tau2 - r$tau2) / r0$tau2)", "1e-4"]] }; },
     text: function () { return "Random-effects meta-regression on " + m.name + " (REML, Knapp-Hartung unless stated otherwise)."; } }; }
@@ -317,7 +319,9 @@
     else if (t === "correlation") L.push("ri <- " + col("r") + "; ni <- " + col("n"), "effects <- function(m) escalc(measure = m, ri = ri, ni = ni)");
     else if (t === "proportion") L.push("xi <- " + col("events") + "; ni <- " + col("total"), "effects <- function(m) escalc(measure = m, xi = xi, ni = ni, add = 1/2, to = \"only0\")");
     if (t === "effect-se" || t === "effect-ci") L.push("yi <- " + U.rVec(c.y) + (c.scale === "log" ? "   # log scale" : ""), "vi <- " + U.rVec(c.v)); else L.push("e <- effects(\"" + c.measure + "\"); yi <- as.numeric(e$yi); vi <- as.numeric(e$vi)");
-    return L.concat(["ctl <- list(threshold = 1e-10, tol = 1e-12, maxiter = 5000)", "one_fit <- function(y, v, method, test) tryCatch(rma(y, v, method = method, test = test, control = ctl), error = function(e) rma(y, v, method = method, test = test, control = list(threshold = 1e-8, stepadj = 0.5, maxiter = 10000)))",
+    return L.concat(["ctl <- list(threshold = 1e-10, tol = 1e-12, maxiter = 5000)", "# The likelihood can have more than one top and rma can stop at a lower one: ML and REML start from two places and the better fit is kept.",
+      "one_fit <- function(y, v, method, test) {", "  ctl$tau2.max <- max(100, 10 * max(y^2)); try1 <- function(...) tryCatch(rma(y, v, method = method, test = test, control = c(ctl, list(...))), error = function(e) rma(y, v, method = method, test = test, control = list(threshold = 1e-8, stepadj = 0.5, maxiter = 10000)))",
+      "  r <- try1(); if (method %in% c(\"ML\", \"REML\") && length(y) > 2) { q <- try1(tau2.init = var(y)); if (as.numeric(logLik(q)) > as.numeric(logLik(r)) + 1e-9) r <- q }", "  r", "}",
       "# ci: Cochrane's rule = Hartung-Knapp if there are more than two studies and tau-squared is above zero, else Wald", "fit <- function(y, v, method, ci) {", "  r <- one_fit(y, v, method, \"z\")", "  if (method == \"FE\" || length(y) < 2 || ci == \"wald\" || (ci == \"cochrane\" && (length(y) < 3 || r$tau2 <= 1e-6 * mean(v)))) return(r)", "  one_fit(y, v, method, if (ci == \"floor\") \"adhoc\" else \"knha\")", "}", ""]);
   }
 
