@@ -663,85 +663,34 @@ const BeyondR40 = {
     // Reference: Wetterslev et al. (2008) Journal of Clinical Epidemiology
 
     optimalInformationSize: function(studies, targetEffect, alpha = 0.05, power = 0.80) {
-
+        // Wetterslev 2009: required information (z / delta)^2 divided by 1 - D2, D2 = 1 - var(fixed) / var(random), compared with
+        // the fixed-effect information. (It multiplied by 1 + tau2 / (tau2 + mean v), and then took the random-effects information.)
         const k = studies.length;
-
         const tau2 = this._estimateTau2REML(studies);
-
-
-
-        // Current information (precision)
-
-        const weights = studies.map(s => 1 / (s.vi + tau2));
-
-        const currentInfo = weights.reduce((a, b) => a + b, 0);
-
-
-
-        // Required information for target effect
-
+        const infoAt = t => studies.reduce((s, x) => s + 1 / (x.vi + t), 0);
+        const currentInfo = infoAt(0);
         const zAlpha = jStat.normal.inv(1 - alpha / 2, 0, 1);
-
         const zBeta = jStat.normal.inv(power, 0, 1);
-
-        const requiredInfo = Math.pow((zAlpha + zBeta) / targetEffect, 2);
-
-
-
-        // Diversity adjustment (D²)
-
-        const avgVar = studies.reduce((s, st) => s + st.vi, 0) / k;
-
-        const D2 = tau2 / (tau2 + avgVar);
-
-        const adjustedRequired = requiredInfo * (1 + D2);
-
-
-
-        // Information ratio
-
+        const D2 = 1 - infoAt(tau2) / currentInfo;
+        const adjustedRequired = Math.pow((zAlpha + zBeta) / targetEffect, 2) / (1 - D2);
         const infoRatio = currentInfo / adjustedRequired;
-
-
-
-        // Additional studies needed
-
-        const avgWeight = currentInfo / k;
-
-        const additionalStudies = Math.max(0, Math.ceil((adjustedRequired - currentInfo) / avgWeight));
-
-
-
+        const additionalStudies = Math.max(0, Math.ceil(k * (1 / infoRatio - 1)));
         return {
-
+            targetEffect: targetEffect,
             currentInformation: currentInfo,
-
             requiredInformation: adjustedRequired,
-
             informationRatio: infoRatio,
-
             informationSufficient: infoRatio >= 1,
-
             additionalStudiesNeeded: additionalStudies,
-
             heterogeneityAdjustment: {
-
                 D2: D2 * 100,
-
-                adjustmentFactor: 1 + D2
-
+                adjustmentFactor: 1 / (1 - D2)
             },
-
             interpretation: infoRatio >= 1 ?
-
-                "Sufficient information for reliable conclusions" :
-
-                `${((1 - infoRatio) * 100).toFixed(0)}% more information needed`,
-
-            reference: "Wetterslev J, Thorlund K, Brok J, Gluud C (2008). Trial sequential analysis may establish when firm evidence is reached in cumulative meta-analysis. Journal of Clinical Epidemiology, 61(1), 64-75."
-
+                "The required information for this target effect has been reached" :
+                `${((1 - infoRatio) * 100).toFixed(0)}% of the required information is still missing`,
+            reference: "Wetterslev J, Thorlund K, Brok J, Gluud C (2009). Estimating required information size by quantifying diversity in random-effects model meta-analyses. BMC Medical Research Methodology, 9, 86."
         };
-
     },
 
 
@@ -9622,6 +9571,7 @@ function runBeyondR40(method) {
                     const pooledEffect = Number(pooled.effect ?? pooled.pooled ?? pooled.estimate ?? ((studies && studies.length) ? studies.reduce((s, x) => s + x.yi, 0) / studies.length : 0));
                     const targetEffect = Math.max(0.10, Math.abs(Number.isFinite(pooledEffect) ? pooledEffect : 0.20));
                     result = BeyondR40.optimalInformationSize(studies, targetEffect, 0.05, 0.80);
+                    if (result && !result.error) result.targetNote = "No target effect was entered: this uses the pooled estimate itself (at least 0.10). For a decision, use the smallest effect that matters to patients.";
                 })();
 
                 break;
