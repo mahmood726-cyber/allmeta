@@ -536,7 +536,9 @@
     }
     document.getElementById("btn-export-svg").addEventListener("click", function () {
       if (!requireConfirmed()) return;
-      var svg = document.getElementById("traffic").outerHTML;
+      // outerHTML is HTML, not XML: a non-breaking space in a study label comes out as &nbsp;, which no SVG
+      // reader accepts, and control characters pasted from a PDF are not allowed in XML at all.
+      var svg = document.getElementById("traffic").outerHTML.replace(/&nbsp;/g, "&#160;").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, " ");
       downloadBlob('<?xml version="1.0" encoding="UTF-8"?>\n' + svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '), "rob-traffic-light.svg", "image/svg+xml");
     });
 
