@@ -1,0 +1,37 @@
+// Rows with decimal commas and commas between fields ("1, 0,35, 0,12") were read as effect 0, SE 35 and pooled as
+// 0.000 [-22.417, 22.417] beside a warning. They are refused with the line number; ";" rows are still corrected.
+import { test, expect } from '@playwright/test';
+
+const ROWS = [['1', '0,35', '0,12'], ['1', '0,28', '0,11'], ['2', '0,18', '0,09'], ['2', '0,22', '0,10'], ['3', '0,50', '0,15']];
+const text = sep => ROWS.map(r => r.join(sep)).join('\n');
+const fit = async (page, v) => { await page.locator('#src').fill(v); await page.locator('#btn-run').click(); };
+
+test.beforeEach(async ({ page }) => { await page.goto('/multilevel-ma/index.html'); });
+
+for (const sep of [', ', ','])
+  test(`decimal commas with "${sep}" between fields are refused by line, and no result is left on screen`, async ({ page }) => {
+    await fit(page, text(sep));
+    await expect(page.locator('#parse-msg')).toContainText('line 1: 5 columns with numbers that may be split at a decimal comma');
+    await expect(page.locator('#parse-msg')).toContainText('use "." for decimals or separate the fields with ";"');
+    await expect(page.locator('#summary')).toContainText('no result is shown');
+    await expect(page.locator('#summary')).not.toContainText('pooled estimate');
+    await expect(page.locator('#body tr')).toHaveCount(0);
+    expect(await page.evaluate(() => window._almLastMlma())).toBeNull();
+    await page.locator('#alm-plus-run').click();
+    await expect(page.locator('#alm-plus-status')).toContainText('Extras refused: Row 1: 5 columns');
+  });
+
+test('the same rows separated by ";" are read as the point version is', async ({ page }) => {
+  await fit(page, text('; '));
+  const semi = await page.evaluate(() => window._almLastMlma());
+  await fit(page, ROWS.map(r => r.map(x => x.replace(',', '.')).join(', ')).join('\n'));
+  const point = await page.evaluate(() => window._almLastMlma());
+  expect(semi.k).toBe(5);
+  expect([semi.mu, semi.seMu]).toEqual([point.mu, point.seMu]);
+});
+
+test('one refused row among good rows is left out and named', async ({ page }) => {
+  await fit(page, 'A, 0,35, 0,12\n' + ROWS.map(r => r.map(x => x.replace(',', '.')).join(', ')).join('\n'));
+  await expect(page.locator('#parse-msg')).toContainText('1 line(s) not used — line 1:');
+  expect((await page.evaluate(() => window._almLastMlma())).k).toBe(5);
+});

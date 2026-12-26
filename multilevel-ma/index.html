@@ -149,13 +149,17 @@
     // B2/B1: strict parsing. A number must be the whole field ("0.4abc" is refused, not read as 0.4).
     // Separator: a tab line is split on tabs; otherwise on "," when that gives a numeric effect and SE
     // (so a ";" inside the label, "visit; 4; 0.2", stays in the label, as on main), else on ";" (where a
-    // decimal comma is allowed: "1; 0,25; 0,10"). A comma row that MAY hold a decimal comma (an integer
-    // effect followed by a numeric fourth field, or an integer SE followed by a digits-only fourth field)
-    // is read as main reads it, with a warning on the line: a numeric label ("A, 1, 0.1, 2020") is
-    // legitimate, and the two cannot be told apart (parser rule, Codex round 2 of #763). Every refused
+    // decimal comma is allowed: "1; 0,25; 0,10"). A comma row that MAY hold a decimal comma (commaDecimal below)
+    // is refused, as meta-regression/ refuses it: "1, 0,35, 0,12" was read as effect 0, SE 35 and pooled. A
+    // numeric label after a decimal-point SE ("A, 1, 0.1, 2020") is still read, with a warning. Every refused
     // line is reported by number, never dropped silently.
     var STRICT_NUM = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
     function strictNum(s) { return STRICT_NUM.test(s) ? Number(s) : NaN; }
+    // A whole-number SE followed by a number: "1, 0,35, 0,12" (effect 0,35) or "S1, 0.5, 1,25" (SE 1,25). A numeric
+    // label ("A, 1, 2, 2020") looks the same, so the row is refused; separated by ";" both are read.
+    function commaDecimal(p) {
+      return p.length >= 4 && /^\d+$/.test(p[2]) && ((/^[-+]?\d+$/.test(p[1]) && STRICT_NUM.test(p[3])) || /^\d+$/.test(p[3]));
+    }
     // Separator (Codex/agy rounds 11 and 12 of #763): tab, "," and ";" are all read, and ";" and tab fields may use
     // a decimal comma. A line reads under a separator when that gives a label, a numeric effect and a numeric SE.
     //  - One reading: that one, unless the other rows all use a separator under which this line has 3 or more
@@ -206,15 +210,15 @@
         if (parts.length < 3) why = 'needs at least 3 columns (study, effect, SE)';
         else if (!study) why = 'no study label';
         else if (!Number.isFinite(te)) why = 'effect is not a number';
+        else if (!semi && commaDecimal(parts)) why = parts.length + ' columns with numbers that may be split at a decimal comma (effect ' + parts[1] +
+          ', SE ' + parts[2] + ', then "' + parts.slice(3).join(', ') + '"); use "." for decimals or separate the fields with ";"';
         else if (!Number.isFinite(se) || se <= 0) why = 'SE is not a positive number';
         if (why) { refused.push({ line: i + 1, why: why }); return; }
         if (sp.other)
           warnings.push({ line: i + 1, why: 'read as study "' + study + '", effect ' + te + ', SE ' + se + '; it could also be study "' + sp.other[0] +
             '", effect ' + sp.other[1] + ', SE ' + sp.other[2] + '. If that was meant, use one separator that is not in the labels' });
-        // A numeric label ("A, 1, 2, 2020, 3") and a decimal comma ("1, 0,35, 0,12") cannot be told apart: read as main
-        // reads it, with the warning.
-        else if (!semi && parts.length >= 4 && ((/^[-+]?\d+$/.test(parts[1]) && STRICT_NUM.test(parts[3])) ||
-            (/^\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]))))
+        // A whole-number effect, a decimal-point SE and a numeric label ("A, 1, 0.1, 2020"): read, with the warning.
+        else if (!semi && parts.length >= 4 && /^[-+]?\d+$/.test(parts[1]) && STRICT_NUM.test(parts[3]))
           warnings.push({ line: i + 1, why: 'read as effect ' + parts[1] + ', SE ' + parts[2] + ', label "' + parts.slice(3).join(', ') +
             '"; if a decimal comma was meant, use "." for decimals or separate fields with ";"' });
         rows.push({ study: study, te: te, se: se, label: parts.slice(3).join(sep === ',' ? ', ' : sep === ';' ? '; ' : ' ') });
@@ -714,8 +718,9 @@
       var lines = [], bad = [];
       var cells = rows.map(function (r) { return [val(r.study), val(r.effect, r.te), val(r.SE, r.se), val(r.label)]; });
       // One separator for the whole file, so that a name such as "Smith, 1, 2, arm A" is read by the tabs the other
-      // rows use.
-      var tabs = cells.some(function (f) { return f.some(function (x) { return /[,;]/.test(x); }); });
+      // rows use. A row with a whole-number SE and a numeric label also needs tabs: with commas it is refused as a
+      // possible decimal comma.
+      var tabs = cells.some(function (f) { return commaDecimal(f) || f.some(function (x) { return /[,;]/.test(x); }); });
       var sepFor = function (f) { return tabs && !f.some(function (x) { return /\t/.test(x); }) ? '\t' : ', '; };
       var written = cells.map(function (f) { return f.join(sepFor(f)); });
       var backs = splitRows(written);

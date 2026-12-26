@@ -95,15 +95,14 @@ test('B1: trailing junk is refused, not truncated ("0.4abc" is not 0.4)', () => 
   assert.equal(h.parse('cluster_0,1.5e-7,0.031622776601683794,row_1').length, 1, 'JS number strings (exponent) still accepted');
 });
 
-test('B1: a possible decimal-comma row is named in a warning, never read silently', () => {
-  // Parser rule: read as main reads it (comma split) and warn on the line.
+test('B1: a possible decimal-comma row is refused and named, never pooled', () => {
   const h = harness(DEFAULT);
   h.run('S1, 1,5, 0.2, outcome\nS1, 0.31, 0.12, b\nS2, 0.12, 0.09, a\nS3, 0.40, 0.15, a');
-  assert.match(h.els.get('parse-msg').textContent, /line 1: read as effect 1, SE 5/i);
+  assert.match(h.els.get('parse-msg').textContent, /line 1: 5 columns with numbers that may be split at a decimal comma \(effect 1, SE 5/i);
   assert.match(h.els.get('parse-msg').textContent, /decimal comma/i);
   assert.equal(h.els.get('parse-msg').hidden, false);
-  // "S1, 0,25, 0,10" has no numeric SE split either way that main would refuse: SE 25 label "0, 10" is read and warned
-  assert.equal(h.parse('S1, 0,25, 0.10').length, 1);
+  assert.equal(h.results.k, 3, 'only the other three rows are pooled');
+  assert.equal(h.parse('S1, 0,25, 0.10').length, 0);
 });
 
 test('B1: semicolon- or tab-separated rows with decimal commas are read correctly (R reference)', () => {
