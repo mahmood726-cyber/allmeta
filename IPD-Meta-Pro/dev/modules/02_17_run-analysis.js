@@ -3807,7 +3807,25 @@ function fitReferenceNetworkModel(pairwiseRows, treatments, reference) {
 
  if (!usable) return null;
 
- for (var d = 0; d < p; d++) XtWX[d][d] += 1e-8;
+ // Work on X'WX divided by its mean diagonal, so that the ridge and the solver's pivot checks are
+
+ // relative to the data. Absolute constants here made the fit depend on the unit of the outcome.
+
+ var wScale = 0;
+
+ for (var d0 = 0; d0 < p; d0++) wScale += XtWX[d0][d0] / p;
+
+ if (!(wScale > 0) || !Number.isFinite(wScale)) return null;
+
+ for (var r0 = 0; r0 < p; r0++) {
+
+ XtWy[r0] /= wScale;
+
+ for (var c0 = 0; c0 < p; c0++) XtWX[r0][c0] /= wScale;
+
+ }
+
+ for (var d = 0; d < p; d++) XtWX[d][d] += 1e-12;
 
  var beta;
 
@@ -3818,6 +3836,8 @@ function fitReferenceNetworkModel(pairwiseRows, treatments, reference) {
  beta = solveLinearSystem(XtWX.map(function(row) { return row.slice(); }), XtWy.slice());
 
  vcov = MatrixUtils.inverse(XtWX.map(function(row) { return row.slice(); }));
+
+ vcov = vcov.map(function(row) { return row.map(function(v) { return v / wScale; }); });
 
  } catch (e) {
 
@@ -3861,9 +3881,9 @@ function fitReferenceNetworkModel(pairwiseRows, treatments, reference) {
 
  effect: effect,
 
- se: Math.sqrt(Math.max(varAB, 1e-12)),
+ se: Math.sqrt(Math.max(varAB, 0)),
 
- variance: Math.max(varAB, 1e-12)
+ variance: Math.max(varAB, 0)
 
  };
 

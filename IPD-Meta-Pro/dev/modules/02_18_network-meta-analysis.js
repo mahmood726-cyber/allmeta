@@ -64,7 +64,8 @@ function runNetworkMetaAnalysis() {
  var sumW = 0;
  var sumWY = 0;
  rows.forEach(function(r) {
- const w = 1 / Math.max(r.variance, 1e-12);
+ if (!(r.variance > 0) || !Number.isFinite(r.variance)) return;
+ const w = 1 / r.variance;
  const effectAB = (r.treatment1 === a && r.treatment2 === b) ? r.effect : -r.effect;
  sumW += w;
  sumWY += w * effectAB;
