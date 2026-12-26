@@ -40,3 +40,27 @@ test('a model without problems has no clamping events, and a new model starts a 
   expect(a.entries.filter(e => e.message === 'Simulation completed').length).toBe(2);
   expect(a.entries.filter(e => e.category === 'psa').length).toBe(0);
 });
+
+test('a model opened from an .hta.zip package starts its own trail', async ({ page }) => {
+  await page.goto('/HTA/index.html');
+  await page.waitForFunction(() => window.app && app.engines);
+  await page.evaluate(async () => {
+    const first = app.createDemoProject();
+    Object.values(first.transitions).find(t => t.from === 'stable' && t.to === 'progressed').probability = 'p_death_progressed * 8';
+    await app.loadProject(first);
+    await app.runBaseCase(); // two clamping events of the first model
+    const second = app.createDemoProject();
+    second.metadata.id = 'second_model';
+    const zip = new JSZip();
+    zip.file('project.json', JSON.stringify(second));
+    await app.loadZip(await zip.generateAsync({ type: 'arraybuffer' }));
+  });
+  expect(await page.evaluate(() => app.project.metadata.id)).toBe('second_model');
+  const a = await audit(page);
+  expect(a.metadata.modelId).toBe('second_model');
+  expect(a.summary.clampingEvents).toBe(0);
+  expect(a.entries.filter(e => e.message === 'Model initialized').length).toBe(1);
+  // the validator's notes are counted too
+  const notes = await page.evaluate(() => app.validationResults.infos.length);
+  expect(a.entries.find(e => e.message === 'Validation completed').details.infoCount).toBe(notes);
+});

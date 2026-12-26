@@ -166,6 +166,7 @@ class HTAApp {
         if (this.validationResults.project) {
             this.clearAnalysisResults();
             this.project = this.validationResults.project;
+            this.auditModelLoaded(this.project);
             this.hideLoading();
             this.showMainContent();
             this.populateUI();
@@ -1633,7 +1634,7 @@ Parameter Overrides: ${summary.parameterChanges}
         log.logModelInit(project || {});
         const level = (list, severity) => (list || []).map(i => ({ ...i, severity }));
         log.logValidation({
-            valid: v.valid, errors: v.errors?.length || 0, warnings: v.warnings?.length || 0, infos: v.info?.length || 0,
+            valid: v.valid, errors: v.errors?.length || 0, warnings: v.warnings?.length || 0, infos: v.infos?.length || 0,
             issues: [...level(v.errors, 'ERROR'), ...level(v.warnings, 'WARNING')]
         });
         this.updateAuditSummary();
