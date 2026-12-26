@@ -558,6 +558,10 @@
         });
       }
 
+      function offerUndo(message, before) {
+        AlmUndo.offer(message, () => JSON.stringify(state.entries), () => { state.entries = before; persistAndRender(); });
+      }
+
       noteForm.addEventListener("submit", function (event) {
         event.preventDefault();
         const title = document.getElementById("titleInput").value.trim();
@@ -583,8 +587,10 @@
       });
 
       document.getElementById("resetSeed").addEventListener("click", function () {
+        const before = state.entries;
         state.entries = SEED.map(e => ({ ...e }));
         persistAndRender();
+        offerUndo("Notes reset to the seed notes.", before);
       });
 
       searchInput.addEventListener("input", render);
@@ -607,6 +613,7 @@
         }
         const reader = new FileReader();
         reader.onload = function () {
+          const before = state.entries;
           try {
             const parsed = JSON.parse(String(reader.result || ""));
             // V11-E08 — null-guard before .entries access.
@@ -634,6 +641,7 @@
             // V9-E10 — non-blocking error surface; never fall back to alert().
             notifyError("That JSON file does not match the expected Evidence Board format.");
           } finally {
+            if (state.entries !== before) offerUndo("Board replaced by the imported file.", before);
             importJson.value = "";
           }
         };
@@ -651,6 +659,7 @@
     })();
   </script>
   <script src="../shared/toast.js" defer></script>
+  <script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>

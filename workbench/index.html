@@ -186,7 +186,9 @@
     // A field is a number only if the whole field is one (R's as.numeric would agree): "0.2x", "0x10", "0,5" and
     // "Infinity" are not. A line that cannot be read is named in the Notes and left out; nothing is read from the
     // leading digits of a field and no line is dropped without a note. Before the first study, up to three lines
-    // whose last two fields do not look like numbers at all are headings (a title, a header row) and stay silent.
+    // whose last two fields are column names ("logOR", "SE"), or which have fewer than three fields (a title), are
+    // headings and stay silent. Any other text there ("NR", "not estimable") is a study without numbers: it is named.
+    const COLUMN_NAME = /^["']?(?:(?:log|ln)[ _.]*)?(?:y|yi|est|estimate|effect(?:[ _.]*(?:size|estimate))?|te|es|theta|beta|or|rr|hr|rd|md|smd|irr|g|d|se|sei|sem|s\.e\.?|std\.?[ _.]*err(?:or)?\.?|standard[ _.]*error|var|vi|(?:odds|risk|hazard)[ _.]*ratio|mean[ _.]*difference)(?:[ _.]+\(?[a-z]+\)?|\([a-z]+\))?[ _.]*\d?["']?$/i;
     const NUM_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
     function parseStudies(text) {
       const studies=[], warnings=[];
@@ -208,8 +210,7 @@
         }
         const tEst = parts[parts.length-2], tSe = parts[parts.length-1];
         if (!NUM_RE.test(tEst) || !NUM_RE.test(tSe) || !isFinite(Number(tEst)) || !isFinite(Number(tSe))) {
-          if (!studies.length && headings < 3 && !numLike(tEst) && !numLike(tSe) && !decComma &&
-              !/^[+-]?(inf(inity)?|nan|na)$/i.test(tEst) && !/^[+-]?(inf(inity)?|nan|na)$/i.test(tSe)) { headings++; continue; }
+          if (!studies.length && headings < 3 && COLUMN_NAME.test(tEst) && COLUMN_NAME.test(tSe)) { headings++; continue; }
           const badTok = !NUM_RE.test(tEst) || !isFinite(Number(tEst)) ? tEst : tSe;
           warnings.push("Line "+(i+1)+": non-numeric (" + show(badTok) + " is not a number; line not used)" +
             (decComma || raw.indexOf(";") >= 0 ? ". Semicolons and decimal commas are not read: put a comma or a tab between label, effect and SE, and use decimal points" : ""));
@@ -217,10 +218,20 @@
         }
         const est = Number(tEst), se = Number(tSe);
         if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
+        const vi = se * se;
+        if (!(vi > 0 && isFinite(vi) && isFinite(1 / vi) && isFinite(est / vi))) { warnings.push("Line "+(i+1)+": SE too small or too large to calculate with; line not used"); continue; }
+        // A decimal comma splits a number into the label ("Trial A, -0,22, 0.11" -> label "Trial A, -0", effect 22). A
+        // signed number at the end of the label is certain evidence; an unsigned one may be a year and is only named.
+        const lastLab = parts.length > 3 ? parts[parts.length-3] : "";
+        if (/^[+-]\d*\.?\d+$/.test(lastLab)) {
+          warnings.push("Line "+(i+1)+": "+show(lastLab+","+tEst)+" looks like a number with a decimal comma; line not used. Write decimals with a point"); continue;
+        }
         // Four or more trailing whole-number fields ("A,0,3,0,2") are read as before (label "A, 0, 3", effect 0,
         // SE 2), but decimal commas in a comma-separated line look exactly like this: say so.
         if (parts.length >= 5 && parts.slice(-4).every(t => /^[+-]?\d+$/.test(t)))
           warnings.push("Line "+(i+1)+": read as effect "+tEst+", SE "+tSe+" (label "+show(parts.slice(0, parts.length-2).join(", "))+"). If these are decimal commas (0,3 for 0.3), use decimal points");
+        else if (/^\d+(\.\d+)?$/.test(lastLab) && (/^\d+$/.test(tEst) || /^\d+$/.test(tSe)))
+          warnings.push("Line "+(i+1)+": read as effect "+tEst+", SE "+tSe+" (label "+show(parts.slice(0, parts.length-2).join(", "))+"). If a number has a decimal comma, write it with a point");
         const label = parts.slice(0, parts.length-2).join(", ") || ("Study "+(studies.length+1));
         studies.push({ label, est, se, v: se*se });
       }
@@ -295,7 +306,7 @@
       const xbar = xs.reduce((a,b)=>a+b,0)/n, ybar = ys.reduce((a,b)=>a+b,0)/n;
       let sxx=0, sxy=0;
       for (let i=0;i<n;i++) { sxx += (xs[i]-xbar)**2; sxy += (xs[i]-xbar)*(ys[i]-ybar); }
-      if (sxx <= 0) return null;
+      if (!(sxx > 1e-12 * xs.reduce((a,x)=>a+x*x,0))) return null;   // equal SEs (up to rounding): no slope, no test
       const beta = sxy / sxx;
       const alpha = ybar - beta * xbar;
       let rss = 0;
@@ -320,7 +331,10 @@
 
     // ---- Mini SVG builders (compact versions for tile previews) ----
 
-    function miniForest(studies, pool) {
+    // The "Null value" field as a number: blank is 0 (the default); text that is not a number gives no reference line.
+    function nullValue(text) { const t = String(text == null ? "" : text).trim(); if (t === "") return 0; const x = Number(t); return isFinite(x) ? x : NaN; }
+    function miniForest(studies, pool, nullV) {
+      if (nullV === undefined) nullV = 0;
       const W=400, H=40 + studies.length*20 + 50, L=140, R=30;
       let lo=Infinity, hi=-Infinity;
       for (const s of studies) { if (s.est-Z975 *s.se < lo) lo = s.est-Z975 *s.se; if (s.est+Z975 *s.se > hi) hi = s.est+Z975 *s.se; }
@@ -331,8 +345,8 @@
       const p = [];
       p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\">");
       p.push("<rect x=\"0\" y=\"0\" width=\""+W+"\" height=\""+H+"\" fill=\"#fff\"/>");
-      // Null line
-      if (lo < 0 && hi > 0) p.push("<line x1=\""+x(0)+"\" y1=\"10\" x2=\""+x(0)+"\" y2=\""+(H-30)+"\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\"/>");
+      // Null line, at the page's Null value
+      if (lo < nullV && hi > nullV) p.push("<line x1=\""+x(nullV)+"\" y1=\"10\" x2=\""+x(nullV)+"\" y2=\""+(H-30)+"\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\"/>");
       for (let i=0;i<studies.length;i++) {
         const s = studies[i];
         const y = 20 + i*20;
@@ -505,17 +519,18 @@
       const hetTile = document.getElementById("tile-het");
       const tsaTile = document.getElementById("tile-tsa");
       if (parsed.studies.length) {
-        fTile.innerHTML = miniForest(parsed.studies, pool);
+        fTile.innerHTML = miniForest(parsed.studies, pool, nullValue(state.nullVal));
         funTile.innerHTML = miniFunnel(parsed.studies, pool);
         hetTile.innerHTML = miniHet(pool, parsed.studies);
         tsaTile.innerHTML = miniTSA(parsed.studies);
         document.getElementById("tile-forest-stat").textContent = pool ? ("Pooled " + fmt(pool.mu) + " [" + fmt(pool.lo) + ", " + fmt(pool.hi) + "]") : "";
-        document.getElementById("tile-funnel-stat").textContent = egg ? ("Egger t(" + egg.df + ") = " + fmt(egg.tAlpha, 2) + ", intercept " + fmt(egg.alpha, 2)) : "Egger needs k≥3";
+        document.getElementById("tile-funnel-stat").textContent = egg ? ("Egger t(" + egg.df + ") = " + fmt(egg.tAlpha, 2) + ", intercept " + fmt(egg.alpha, 2)) : (parsed.studies.length >= 3 ? "Egger needs SEs that differ (no test when all are equal)" : "Egger needs k≥3");
         document.getElementById("tile-het-stat").textContent = pool ? ("Q=" + fmt(pool.Q, 2) + ", I²=" + fmt(pool.I2tau, 1) + "%, τ²=" + fmt(pool.tau2, 4)) : "";
         document.getElementById("tile-tsa-stat").textContent = tsaText(parsed.studies);
       } else {
         for (const el of [fTile, funTile, hetTile, tsaTile]) el.innerHTML = "";
-        for (const id of ["forest", "funnel", "het", "tsa"]) document.getElementById("tile-" + id + "-stat").textContent = "";
+        // The captions too: they belong to the data that was there before.
+        for (const id of ["tile-forest-stat", "tile-funnel-stat", "tile-het-stat", "tile-tsa-stat"]) document.getElementById(id).textContent = "";
       }
 
       if (parsed.warnings.length) {
@@ -568,8 +583,7 @@
         const studies = (window.MaStudies && MaStudies.read()) || [];
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
         const lines = studies.map(s => [MaStudies.lineLabel(s.label), s.est, s.se].join(", "));
-        document.getElementById("f-data").value = lines.join("\n");
-        render();
+        withUndo("Rows replaced by the shared studies.", () => { document.getElementById("f-data").value = lines.join("\n"); });
       } catch(e) { Toast.show("Could not load shared: " + e.message, "warn"); }
     }
 
@@ -619,7 +633,7 @@
         parsed.studies.map(s => "<tr><td>" + escapeXml(s.label) + "</td><td class=\"num\">" + fmt(s.est) + "</td><td class=\"num\">" + fmt(s.se) + "</td><td class=\"num\">[" + fmt(s.est-Z975 *s.se) + ", " + fmt(s.est+Z975 *s.se) + "]</td></tr>").join(""),
         "</tbody></table>",
 
-        "<h2>Forest plot</h2>", miniForest(parsed.studies, pool),
+        "<h2>Forest plot</h2>", miniForest(parsed.studies, pool, nullValue(state.nullVal)),
         "<h2>Funnel plot</h2>", miniFunnel(parsed.studies, pool),
         "<h2>Trial sequential view</h2>", miniTSA(parsed.studies), "<p>" + escapeXml(tsaText(parsed.studies)) + "</p>",
 
@@ -650,10 +664,20 @@
       document.getElementById("f-null").value = "0";
       render();
     }
-    function onExample() {
-      document.getElementById("f-data").value = EXAMPLE;
-      document.getElementById("f-title").value = "Example meta-analysis";
+    // Load example and Load from bus replace the pasted rows, which may be saved nowhere else: keep a way back.
+    function withUndo(message, replace) {
+      const before = readState();
+      replace();
       render();
+      if (before.data.trim() && before.data !== readState().data) {
+        AlmUndo.offer(message, () => JSON.stringify(readState()), () => { writeState(before); render(); });
+      }
+    }
+    function onExample() {
+      withUndo("Rows replaced by the example.", () => {
+        document.getElementById("f-data").value = EXAMPLE;
+        document.getElementById("f-title").value = "Example meta-analysis";
+      });
     }
 
     function attach() {
@@ -695,6 +719,7 @@
   })();
   </script>
   <script src="../shared/toast.js" defer></script>
+<script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 
 <script>

@@ -1,0 +1,5 @@
+R version 4.6.0 (2026-04-24 ucrt) | smaa 0.3.4 
+deterministic values: R 0.657492154 0.553468414 0.326564491 | page 0.657492154 0.553468414 0.326564491
+Tirzepatide  P(best): smaa 0.87618 (MC se 0.00023) | page 0.8778 | |diff| 0.0016 = 0.5 page-MC-se (page N=10000 se 0.0033)
+Semaglutide  P(best): smaa 0.12380 (MC se 0.00023) | page 0.1222 | |diff| 0.0016 = 0.5 page-MC-se (page N=10000 se 0.0033)
+Liraglutide  P(best): smaa 0.00002 (MC se 0.00000) | page 0.0000 | |diff| 0.0000 = 22.5 page-MC-se (page N=10000 se 0.0000)

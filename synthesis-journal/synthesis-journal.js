@@ -262,6 +262,11 @@
 
     var banner = document.getElementById("demoBanner");
     if (d.demo) { banner.hidden = false; banner.textContent = "DEMO — no live synthesis is on the bus. Run a review in allmeta, then return and press “Refresh from review”."; }
+    else if (p.k !== k) {
+      // The pooled result and the study list are separate shared stores; they can come from different analyses.
+      banner.hidden = false;
+      banner.textContent = "Check before using: the pooled estimate was saved for k = " + p.k + " studies, but the shared study list has " + k + ". They may not be from the same analysis; the text below says " + k + " studies.";
+    }
     else { banner.hidden = true; }
 
     var html = "";

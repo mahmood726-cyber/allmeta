@@ -127,3 +127,15 @@ test('studies handed to other pages name their measure, so the next page does no
   assert.ok(A.busStudies(run('continuous',{measure:'SMD'}).fx).every(s=>s.measure==='SMD'));
   assert.ok(A.busStudies(run('effect-se').fx).every(s=>!('measure' in s)), 'a generic effect/SE set names no measure');
 });
+
+test('a rare-event pooled proportion is not printed as 0.000 (0.000 to 0.000)',()=>{
+  // 7 events in 28 000 people: pooled proportion about 0.00026 (0.00016 to 0.00041)
+  const t=A.parseTable('study,events,total\nA,1,5000\nB,2,8000\nC,1,6000\nD,3,9000'), d=A.detect(t), fx=A.toEffects(t,d,{}), an=A.analyse(fx,{});
+  assert.ok(an.shown.est<0.001&&an.shown.est>0.0002);
+  const txt=A.interpret(fx,an)[0];
+  assert.ok(!/ 0\.000[ )]/.test(txt),txt);
+  assert.match(txt,/is 0\.00026 \(95% CI 0\.000\d+ to 0\.000[1-9]\d*\)/); // the limits themselves depend on the Hartung-Knapp floor (#1486)
+  assert.equal(A._fmt(0),'0.000'); assert.equal(A._fmt(0.5),'0.500'); assert.equal(A._fmt(-0.00012),'-0.00012');
+  const src=require('fs').readFileSync(new URL('../../../../analyse-my-data/page.js',import.meta.url),'utf8');
+  assert.match(src,/function fmt\(x\)[^\n]*toPrecision\(2\)/);
+});

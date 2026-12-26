@@ -1,0 +1,289 @@
+R version 4.6.0 (2026-04-24 ucrt) | RTSA 0.2.2 
+function (type = "design", outcome = NULL, side = 2, alpha = 0.05, 
+    beta = 0.1, futility = "none", es_alpha = "esOF", es_beta = NULL, 
+    timing = NULL, data = NULL, design = NULL, ana_times = NULL, 
+    fixed = FALSE, mc = NULL, RRR = NULL, sd_mc = NULL, pC = NULL, 
+    weights = "MH", re_method = "DL_HKSJ", tau_ci_method = "BJ", 
+    gamma = NULL, rho = NULL, study = NULL, cont_vartype = "equal", 
+    zero_adj = 0.5, tau2 = NULL, I2 = NULL, D2 = NULL, trials = NULL, 
+    final_analysis = NULL, inf_type = "sw", conf_level = 0.95, 
+    random_adj = "tau2", power_adj = TRUE, ...) 
+NULL
+In RTSA::RTSA(type = "analysis", data = dd, outcome = "OR", mc = 0.75,  :
+  NB. The required information size adjusted by Diversity (D^2). This might cause an under-powered analysis. Consider changing the argument `random_adj` from `D2` (default) to `tau2`.
+[1] "settings" "bounds"   "ris"      "results"  "warnings"
+Trial Sequential Analysis was computed with the following settings: 
+ 
+Boundaries for a 2-sided design with a type-I-error of 0.05, and type-II-error of 0.2.
+Futility is set to: none. Alpha-spending function: esOF.
+Beta-spending function: .
+
+The required information size is adjusted by heterogeneity using D2. The required information size is further increased with 0 percent due to the sequential design. The total required information size is 11079.
+
+Timing, boundaries, and test statistic:
+ sma_timing  upper   lower fut_upper fut_lower z_fixed z_random
+      0.007     NA      NA        NA        NA  -0.666   -0.666
+      0.031 20.000 -20.000        NA        NA  -2.633   -2.633
+      0.067 20.000 -20.000        NA        NA  -3.074   -3.074
+      0.076     NA      NA        NA        NA  -3.018   -3.018
+      0.103 20.000 -20.000        NA        NA  -2.353   -1.925
+      0.113 20.000 -20.000        NA        NA  -3.143   -2.191
+      0.118     NA      NA        NA        NA  -3.307   -2.542
+      0.121     NA      NA        NA        NA  -3.381   -2.782
+      0.135  6.402  -6.402        NA        NA  -3.617   -3.617
+      0.140     NA      NA        NA        NA  -4.064   -3.450
+      0.155  5.590  -5.590        NA        NA  -4.779   -3.903
+      0.160     NA      NA        NA        NA  -4.972   -4.237
+      0.183  5.118  -5.118        NA        NA  -5.126   -5.126
+      0.392  3.395  -3.395        NA        NA  -4.905   -4.160
+      1.001  1.962  -1.962        NA        NA      NA       NA
+sma_timing is the ratio of the required sample for a sequential meta-analysis to a non-sequential meta-analysis sample size.
+
+Timing, outcomes, and confidences intervals for fixed-effect and random-effects models:
+ sma_timing OR_fixed TSA_0.95lci_fixed TSA_0.95uci_fixed
+      0.007    0.436                NA                NA
+      0.031    0.356             0.000           918.004
+      0.067    0.338             0.000           392.493
+      0.076    0.358                NA                NA
+      0.103    0.530             0.002           145.825
+      0.113    0.447             0.002           102.353
+      0.118    0.437                NA                NA
+      0.121    0.433                NA                NA
+      0.135    0.444             0.105             1.870
+      0.140    0.411                NA                NA
+      0.155    0.369             0.107             1.266
+      0.160    0.374                NA                NA
+      0.183    0.381             0.145             0.998
+      0.392    0.570             0.383             0.850
+      1.001       NA                NA                NA
+ sma_timing OR_random TSA_0.95lci_random TSA_0.95uci_random
+      0.007     0.436                 NA                 NA
+      0.031     0.356                 NA                 NA
+      0.067     0.338                 NA                 NA
+      0.076     0.358                 NA                 NA
+      0.103     0.547              0.001            289.304
+      0.113     0.455              0.000            602.613
+      0.118     0.448                 NA                 NA
+      0.121     0.454                 NA                 NA
+      0.135     0.444                 NA                 NA
+      0.140     0.437                 NA                 NA
+      0.155     0.382              0.096              1.515
+      0.160     0.397                 NA                 NA
+      0.183     0.381                 NA                 NA
+      0.392     0.469              0.253              0.870
+      1.001        NA                 NA                 NA
+lci is the lower limit of the confidence interval. uci is the upper limit of the confidence interval.
+
+Meta-analysis results:
+Fixed pooled effect (OR): 0.57 (95% TSA-adjusted CI: 0.38;0.85), naive p-value: 0.0000
+Random pooled effect (OR): 0.47 (95% TSA-adjusted CI: 0.25; 0.87), naive p-value: 0.0011
+Median unbiased pooled effect (OR): 0.20 (95% SW-adjusted CI: 0.11; 0.37), SW p-value: 0.0000
+
+Heterogeneity results:
+tau^2: 0.11; I^2: 26.3%; D^2: 58.3%; Heterogeneity p-value: 0.1714
+
+Please note the following warnings:
+- The order of the Trial Sequential Analysis will be based on the order of the studies in the data-set. Please add a 'order' column in the data-set to specify the order. 
+
+- design was not provided for the analysis. The analysis will be retrospective and the results validity is affected.
+
+==== second run: inverse-variance weights, DL random effects (closest to the page's model) ====
+In RTSA::RTSA(type = "analysis", data = dd, outcome = "OR", mc = 0.75,  :
+  NB. The required information size adjusted by Diversity (D^2). This might cause an under-powered analysis. Consider changing the argument `random_adj` from `D2` (default) to `tau2`.
+$AIS
+[1] 4342
+
+$RIS
+[1] 4616
+
+$SMA_RIS
+[1] 4617.737
+
+$HARIS
+[1] 12554
+
+$SMA_HARIS
+[1] 12559
+
+$results_df
+      z_fixed   z_random outcome_fixed outcome_random  sma_timing     upper
+1  -0.6658674 -0.6658674     0.4358974      0.4358974 0.006053847        NA
+2  -2.6303042 -2.6303042     0.3557103      0.3557103 0.027560937 20.000000
+3  -3.0572109 -3.0572109     0.3394479      0.3394479 0.059423291 20.000000
+4  -2.9751611 -2.9751611     0.3603396      0.3603396 0.066910945        NA
+5  -2.1738713 -1.7866030     0.5430248      0.5467876 0.090648399 20.000000
+6  -2.6719248 -2.0818242     0.4838421      0.4550175 0.099808826        NA
+7  -2.8434399 -2.4077422     0.4707956      0.4478841 0.103632308        NA
+8  -2.9209275 -2.6738603     0.4657047      0.4539296 0.107057512        NA
+9  -3.1941252 -3.1941252     0.4718761      0.4718761 0.119085550 20.000000
+10 -3.5372743 -3.4060930     0.4432339      0.4372252 0.123386968        NA
+11 -4.1308682 -3.7825902     0.4019363      0.3821687 0.136848813  5.945962
+12 -4.3525876 -4.1832562     0.4047285      0.3973598 0.141309543        NA
+13 -4.5302169 -4.5302169     0.4092270      0.4092270 0.161382826  5.455669
+14 -4.3413682 -3.9057369     0.6000561      0.4687301 0.345865859  3.637097
+15         NA         NA            NA             NA 1.000376343  1.960787
+        lower fut_upper fut_lower naiveCIfixed_lower naiveCIfixed_upper
+1          NA        NA        NA         0.03783738          5.0216632
+2  -20.000000        NA        NA         0.16466344          0.7684148
+3  -20.000000        NA        NA         0.16980636          0.6785664
+4          NA        NA        NA         0.18394354          0.7058938
+5  -20.000000        NA        NA         0.31313588          0.9416867
+6          NA        NA        NA         0.28406728          0.8241119
+7          NA        NA        NA         0.28010317          0.7913103
+8          NA        NA        NA         0.27887548          0.7776978
+9  -20.000000        NA        NA         0.29763489          0.7481214
+10         NA        NA        NA         0.28238148          0.6957123
+11  -5.945962        NA        NA         0.26082103          0.6194010
+12         NA        NA        NA         0.26932103          0.6082154
+13  -5.455669        NA        NA         0.27802485          0.6023446
+14  -3.637097        NA        NA         0.47649005          0.7556660
+15  -1.960787        NA        NA                 NA                 NA
+   naiveCIrandom_lower naiveCIrandom_upper TSAadjCIfixed_lower
+1           0.03783738           5.0216632                  NA
+2           0.16466344           0.7684148        0.0001373334
+3           0.16980636           0.6785664        0.0002891566
+4           0.18394354           0.7058938                  NA
+5           0.28196608           1.0603286        0.0019729384
+6           0.21680717           0.9549543                  NA
+7           0.23291936           0.8612431                  NA
+8           0.25442389           0.8098770                  NA
+9           0.29763489           0.7481214        0.0042805872
+10          0.27161675           0.7038073                  NA
+11          0.23216618           0.6290878        0.1082385842
+12          0.25786426           0.6123174                  NA
+13          0.27802485           0.6023446        0.1395272487
+14          0.32046928           0.6855817        0.3911705567
+15                  NA                  NA                  NA
+   TSAadjCIfixed_upper TSAadjCIrandom_lower TSAadjCIrandom_upper pvalues_fixed
+1                   NA                   NA                   NA  5.054959e-01
+2          921.3334605                   NA                   NA  8.530849e-03
+3          398.4861354                   NA                   NA  2.234070e-03
+4                   NA                   NA                   NA  2.928348e-03
+5          149.4602663         0.0006351093          470.7484211  2.971480e-02
+6                   NA                   NA                   NA  7.541755e-03
+7                   NA                   NA                   NA  4.462943e-03
+8                   NA                   NA                   NA  3.489911e-03
+9           52.0178738                   NA                   NA  1.402553e-03
+10                  NA                   NA                   NA  4.042795e-04
+11           1.4925620         0.0842538837            1.7334858  3.613958e-05
+12                  NA                   NA                   NA  1.345401e-05
+13           1.2002441                   NA                   NA  5.892316e-06
+14           0.9204868         0.2314620857            0.9492176  1.415982e-05
+15                  NA                   NA                   NA            NA
+   pvalues_random sdvalues_fixed sdvalues_random
+1    5.054959e-01     1.55505279              NA
+2    8.530849e-03     0.15442780              NA
+3    2.234070e-03     0.12489536              NA
+4    2.928348e-03     0.11770162              NA
+5    7.400167e-02     0.07889444      0.11417704
+6    3.735853e-02     0.07382793      0.14306194
+7    1.605151e-02     0.07019138      0.11128838
+8    7.498367e-03     0.06845050      0.08725120
+9    1.402553e-03     0.05528673              NA
+10   6.589972e-04     0.05291101      0.05899570
+11   1.552048e-04     0.04868488      0.06466586
+12   2.873632e-05     0.04318762      0.04867352
+13   5.892316e-06     0.03889885              NA
+14   9.393867e-05     0.01383991      0.03763751
+15             NA             NA              NA
+
+$seq_inf
+$seq_inf$median_unbiased
+[1] 0.2972053
+
+$seq_inf$lower
+[1] 0.5715022
+
+$seq_inf$upper
+[1] 0.1545592
+
+$seq_inf$p.value
+[1] 0.0002757474
+
+$seq_inf$lower_z
+[1] 2.851212
+
+$seq_inf$upper_z
+[1] 9.51536
+
+$seq_inf$median_unbiased_z
+[1] 6.183285
+
+$seq_inf$stnd_dv
+[1] 0.3335991
+
+$seq_inf$info
+$seq_inf$info$sd_incr
+[1] 0.1660461 0.1785339 0.1767395 0.1686649 0.1333040 0.1566628 0.4295957
+[8] 0.8091704
+
+$seq_inf$info$sd_proc
+[1] 0.1660461 0.2438148 0.3011354 0.3451527 0.3700004 0.4018004 0.5882143
+[8] 1.0003763
+
+
+$seq_inf$stop_time
+[1] 7
+
+$seq_inf$stop_direction
+[1] "ll"
+
+$seq_inf$stop_sign
+[1] -1
+
+$seq_inf$overrun
+[1] FALSE
+
+
+$metaanalysis
+Individual trial results: 
+ 
+          study    OR se(log(OR)) lower.95CI upper.95CI w_fixed w_random
+1        Morton 0.436       1.117      0.038      5.022    0.89     2.26
+2     Rasmussen 0.348       0.643      0.154      0.783    8.07    13.23
+3         Smith 0.278       0.899      0.057      1.357    2.12     4.91
+4       Abraham 0.957       1.196      0.058     15.773    0.68     1.75
+5     Feldstedt 1.250       0.699      0.479      3.261    5.78    10.68
+6      Shechter 0.090       1.035      0.011      0.736    1.20     2.98
+7  Ceremuzynski 0.278       1.093      0.027      2.883    0.97     2.45
+8     Bertschat 0.304       1.289      0.012      7.880    0.50     1.31
+9         Singh 0.499       0.732      0.174      1.426    4.81     9.40
+10      Pereira 0.110       1.053      0.012      0.967    1.12     2.80
+11   Shechter.1 0.130       0.884      0.028      0.602    2.27     5.21
+12         Golf 0.427       0.786      0.127      1.436    3.62     7.60
+13    Thogersen 0.452       0.791      0.133      1.543    3.53     7.46
+14      LIMIT-2 0.741       0.383      0.556      0.988   64.42    27.98
+
+Non-sequential meta-analysis results: 
+ 
+    type    OR se(log(OR)) lower.95CI upper.95CI pValue
+1  Fixed 0.600       0.118      0.476      0.756  0e+00
+2 Random 0.469       0.194      0.320      0.686  1e-04
+
+This is a retrospective meta-analysis sample size calculation. 
+The sample size calculation assumes a 2-sided test, equal group sizes,
+a type-I-error of 0.05 and a type-II-error of 0.2 
+
+Fixed-effect required information size:
+272 participants in total are additionally required. 
+
+Random-effects required information size:
+Adjusted by tau^2: 94508 participants are additionally required in total split over (at minimum) 8 trial(s).
+Adjusted by diversity (D^2): 8217 participants in total are additionally required. 
+Adjusted by inconsistency (I^2): 1927 participants in total are additionally required.
+
+For more information about the sample size calculation see vignette: 
+'Calculating required sample size and required number of trials'.Boundaries for a 2-sided design with a type-I-error of 0.05 and type-II-error of 0.2.
+Futility is set to: none. Alpha-spending function: esOF.
+Beta-spending function: .
+
+Timing and boundaries:
+ SMA_Timing  Upper   Lower
+      0.028 20.000 -20.000
+      0.059 20.000 -20.000
+      0.091 20.000 -20.000
+      0.119 20.000 -20.000
+      0.137  5.946  -5.946
+      0.161  5.456  -5.456
+      0.346  3.637  -3.637
+      1.000  1.961  -1.961

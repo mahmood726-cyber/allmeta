@@ -618,7 +618,7 @@
 
       // URL state
       if (!(options && options.suppressURL) && window.alm && window.alm.urlState) {
-        window.alm.urlState.write({ src: text, trans: trans, tau: tauEst });
+        window.alm.urlState.write({ src: text, trans: trans, tau: tauEst }, { dropStaleOnOversize: true });
       }
     }
 
@@ -798,7 +798,7 @@
       if (snap.tau   !== undefined) document.getElementById('tau-est').value = snap.tau;
       // Invalid/empty runs return before their URL write. Persist the explicit empty state too,
       // otherwise reload restores the previous analysis (or the built-in example).
-      window.alm.urlState.write(snapshot());
+      window.alm.urlState.write(snapshot(), { dropStaleOnOversize: true });
       if (window.AlmAutosave) document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
       run();
     }

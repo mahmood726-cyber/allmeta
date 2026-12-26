@@ -33,8 +33,12 @@
 
   // Self-contained title normalisation for last-resort matching (id/DOI/PMID
   // win first, so light stopword handling here is sufficient and drift-safe).
+  // Letters and digits of every script are kept: with a-z only, two unrelated
+  // Japanese or Russian titles that share "COVID-19" were the same key, and a
+  // reviewer's decision could land on the wrong record. Accents are folded.
   function normTitle(t) {
-    return String(t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ")
+    return String(t || "").replace(/[\u2122\u2120\u00ae\u00a9]/g, " ").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]+/gu, " ")
       .split(/\s+/).filter(Boolean).join(" ").trim();
   }
 

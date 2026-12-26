@@ -581,12 +581,21 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         if (header) continue;
         if (parts.length < 3) { warnings.push("Line " + (i + 1) + ": need label, estimate, SE"); continue; }
         // Number, not parseFloat: '0.2junk', empty cells and arbitrary headers are not data.
-        const est = Number(estStr), se = Number(seStr), v = se * se;
+        // Decimal notation only: Number() also reads "0x10" (16), "0b11" (3) and "0o17" (15).
+        const decimal = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+        const est = decimal.test(estStr) ? Number(estStr) : NaN, se = decimal.test(seStr) ? Number(seStr) : NaN, v = se * se;
         if (!estStr || !seStr || !Number.isFinite(est) || !Number.isFinite(se)) {
           warnings.push("Line " + (i + 1) + ": estimate and SE must be complete finite numbers"); continue;
         }
         if (!(se > 0 && Number.isFinite(v) && v > 0 && Number.isFinite(1 / v) && Number.isFinite(est / v))) {
           warnings.push("Line " + (i + 1) + ": SE must be positive and numerically representable"); continue;
+        }
+        // A decimal comma ("A, 0,5, 0,2") splits into four numeric fields and would pool as effect 0, SE 2: block, like any other malformed row.
+        // A year that ends the label ("Smith, 2020, 1, 2") is not the whole part of an effect.
+        const before = parts.length >= 4 ? parts[parts.length - 3].trim() : "";
+        const yearInLabel = /^(19|20)\d\d$/.test(before) && !/^[+-]?\d+$/.test(parts[parts.length - 4].trim());
+        if (/^[+-]?\d+$/.test(before) && !yearInLabel && /^[+-]?\d+$/.test(estStr) && /^[+-]?\d+$/.test(seStr)) {
+          warnings.push("Line " + (i + 1) + ": looks like a decimal comma (0,25); commas separate fields here. Use a decimal point."); continue;
         }
         const label = parts.slice(0, -2).join(", ") || ("Study " + (studies.length + 1));
         studies.push({ label: label, est: est, se: se, v: v });
@@ -1046,7 +1055,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       // url-state write (after each render so the link is always shareable)
       try {
         if (window.alm && window.alm.urlState && window.__almSnapshot) {
-          window.alm.urlState.write(window.__almSnapshot());
+          window.alm.urlState.write(window.__almSnapshot(), { dropStaleOnOversize: true });
         }
       } catch (e) {}
     }
@@ -1112,7 +1121,20 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const raw = localStorage.getItem(LS_KEY);
         if (!raw) return false;
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") { writeState(parsed); return true; }
+        // Restore only text/number values for this page's own inputs (a select only to one of its options).
+        // A saved empty object, empty array, null data or object-valued data used to blank the inputs ("[object Object]") instead of
+        // falling back to the example, and the next render re-saved the blank state.
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const clean = {};
+          Object.keys(fields).forEach(function (k) {
+            const v = Object.prototype.hasOwnProperty.call(parsed, k) ? parsed[k] : undefined;
+            if (typeof v !== "string" && typeof v !== "number") return;
+            const el = document.getElementById(fields[k]);
+            if (el && el.tagName === "SELECT" && !Array.from(el.options).some(function (o) { return o.value === String(v); })) return;
+            clean[k] = String(v);
+          });
+          if (Object.keys(clean).length) { writeState(clean); return true; }
+        }
       } catch (e) {}
       return false;
     }
@@ -1219,7 +1241,18 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       reader.onload = function () {
         try {
           const parsed = JSON.parse(reader.result);
-          if (parsed && typeof parsed === "object") { writeState(parsed); render(); }
+          // Only text/number values for this page's own inputs are taken; a select keeps its value unless the
+          // file names one of its options. Anything else (null, objects, a file from another page) used to
+          // blank or overwrite the inputs ("data":null cleared the data, {"a":1} became "[object Object]").
+          const known = Object.keys(fields).filter(function (k) {
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
+            if (typeof parsed[k] !== "string" && typeof parsed[k] !== "number") return false;
+            const el = document.getElementById(fields[k]);
+            return !(el && el.tagName === "SELECT" && !Array.from(el.options).some(function (o) { return o.value === String(parsed[k]); }));
+          });
+          if (!known.length) { Toast.show("This JSON is not a forest-plot export (no data, scale, null value, title or effect text found); nothing was changed.", "warn"); return; }
+          const clean = {}; known.forEach(function (k) { clean[k] = String(parsed[k]); });
+          writeState(clean); render();
         } catch (e) { Toast.show("Could not parse JSON: " + e.message, "warn"); }
       };
       reader.readAsText(file);
@@ -1251,15 +1284,17 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         if (!studies.length) { Toast.show("No shared studies yet. Paste or save from another tool first.", "warn"); return; }
         const lines = studies.map(s => [MaStudies.lineLabel(s.label), s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
-        // The data are replaced, so the example's auto-measure and title no longer describe them (typing or pasting
-        // clears them through the input listener; assigning .value does not). Left alone, a generic or SMD set loaded
-        // from the bus was sent to GRADE / Paper Studio as the example's "OR" and exponentiated.
-        const tags = new Set(studies.map(s => KNOWN_MEASURES[s.measure] ? s.measure : ""));
-        // One named measure is adopted; otherwise none is claimed. Whatever was selected described the replaced rows, and
-        // after a reload the example's "OR" cannot be told from a measure the user picked.
-        setAutoMeasure(tags.size === 1 ? Array.from(tags)[0] : "");
+        // The bus tags each study with its effect measure (Extract does). Carry one agreed measure across;
+        // never keep the example's measure for these rows, and never guess when the rows disagree.
+        const mc = window.MaStudies && MaStudies.measureConsistency ? MaStudies.measureConsistency(studies) : null;
+        // One untagged row is enough to leave it out: naming HR would exponentiate that row in "-> GRADE".
+        const one = mc && mc.measures.length === 1 && studies.every(s => s.measure) && KNOWN_MEASURES[mc.measures[0]] ? mc.measures[0] : "";
+        setAutoMeasure(one);
+        if (mc && mc.mixed) Toast.show("The shared studies use different measures (" + mc.measures.join(", ") + "); the measure is left unspecified. Do not pool them together.", "warn");
+        // The loaded rows replace the example, so its title goes too.
         const ti = document.getElementById("f-title");
-        if ((ti.value || "").trim() === EXAMPLE_TITLE || (_heroTitle !== null && ti.value === _heroTitle)) { ti.value = ""; _heroTitle = null; }
+        const cur = (ti.value || "").trim();
+        if (cur === EXAMPLE_TITLE || (_heroTitle !== null && cur === _heroTitle)) ti.value = "Studies from the shared bus" + (one ? " (" + (RATIO_MEASURES[one] ? "log " : "") + one + ")" : "");
         render();
       } catch (e) { Toast.show("Could not load shared studies: " + e.message, "warn"); }
     }
@@ -1619,6 +1654,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       AlmWebR.attachLiveButton({
         btn: "#btn-verify-live",
         method: "PM", test: "adhoc",
+        // The studies on screen, as for "Verify in R": never the saved shared bus.
+        getStudies: function () { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; },
         getJsResult: function () {
           var s = (typeof window._almForestState === "function") ? window._almForestState() : null;
           return s && s.pool ? {

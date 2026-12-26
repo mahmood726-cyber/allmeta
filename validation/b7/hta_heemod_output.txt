@@ -1,0 +1,28 @@
+R version 4.6.0 (2026-04-24 ucrt) | heemod 1.1.1 
+
+== A: markov_simple (10 annual cycles, 3.5% on costs and QALYs; page uses trapezoidal half-cycle correction) ==
+page: costs 5395.176273 QALYs 4.31614102 life_years(page, discounted) 5.395176
+heemod method=life-table costs 5483.004724 (diff 8.78e+01)  QALYs 4.38640378 (diff 7.03e-02)  life-years undiscounted 6.187555 (page 5.395176)
+heemod method=beginning  costs 5771.583920 (diff 3.76e+02)  QALYs 4.61726714 (diff 3.01e-01)  life-years undiscounted 6.513216 (page 5.395176)
+heemod method=end        costs 5194.425528 (diff -2.01e+02)  QALYs 4.15554042 (diff -1.61e-01)  life-years undiscounted 5.861894 (page 5.395176)
+
+A0 no discount: page costs 6187.55481905 QALYs 4.9500438552 LY 6.1875548191 | heemod life-table costs 6187.55481905 QALYs 4.9500438552 LY 6.1875548191 | diffs 0.00e+00 0.00e+00 8.88e-16
+hand R, trapezoid weights x df(t), t=0..10 (the page convention): costs 5395.176273 | heemod life-table: 5483.004724 | heemod discount(first=TRUE)-like (df at cycle end): 5297.589105
+
+== B: Well-Sick-Dead, 20 annual cycles, 3.5% both, half-cycle ==
+standard costs               page=15232.76397        heemod=15497.13217        diff=-2.64e+02 DIFFERS
+standard QALYs               page=6.425116552        heemod=6.53016447         diff=-1.05e-01 DIFFERS
+new costs                    page=20910.75234        heemod=21264.87747        diff=-3.54e+02 DIFFERS
+new QALYs                    page=7.548122845        heemod=7.673152905        diff=-1.25e-01 DIFFERS
+incremental costs            page=5677.988372        heemod=5767.745301        diff=-8.98e+01 DIFFERS
+incremental QALYs            page=1.123006293        heemod=1.142988435        diff=-2.00e-02 DIFFERS
+ICER                         page=5056.061044        heemod=5046.197428        diff=9.86e+00 DIFFERS
+
+== B0: no discounting, life-table vs page ==
+standard costs               page=20383.24302        heemod=20383.24302        diff=0.00e+00 ok
+standard QALYs               page=7.982920301        heemod=7.982920301        diff=0.00e+00 ok
+standard life-years          page=11.17172611        heemod=11.17172611        diff=0.00e+00 ok
+new costs                    page=27490.68979        heemod=27490.68979        diff=-3.64e-12 ok
+new QALYs                    page=9.602846793        heemod=9.602846793        diff=0.00e+00 ok
+new life-years               page=12.52432989        heemod=12.52432989        diff=0.00e+00 ok
+ICER                         page=4387.511909        heemod=4387.511909        diff=-2.73e-12 ok
