@@ -202,6 +202,18 @@
     var open = {};        // id -> expanded?
 
     function clean(s, cap) { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); cap = cap || 12000; return s.length > cap ? s.slice(0, cap) : s; }
+    // A study label for the shared bus, at most `cap` characters. A long title is shortened at a word
+    // and marked with an ellipsis, and a trial acronym in brackets at its end is kept ("... Fraction (DAPA-HF)"):
+    // a plain cut left labels such as "...Ejection Fraction (DAPA" and "(EMPEROR-Prese".
+    function busLabel(t, cap) {
+      t = clean(t, 100000);
+      if (t.length <= cap) return t;
+      var tail = "", m = /\s*\(([^()]{2,30})\)\s*$/.exec(t);
+      if (m) { tail = " (" + m[1] + ")"; t = t.slice(0, m.index); }
+      var room = cap - tail.length - 1, head = t.slice(0, Math.max(room, 0)), sp = head.lastIndexOf(" ");
+      if (sp > room * 0.5 && t.charAt(room) !== " ") head = head.slice(0, sp);
+      return head.replace(/[\s,;:(-]+$/, "") + "\u2026" + tail;
+    }
     function escapeHtml(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
     function num(s) { var n = parseFloat(String(s).replace(/,/g, "")); return isFinite(n) ? n : null; }
     function splitAuthors(s) { if (!s) return []; return String(s).split(/;| and |&/).map(function (a) { return a.trim(); }).filter(Boolean); }
@@ -388,7 +400,7 @@
       if (!built) return null;
       // Tag the analysis scale so the §10.4 mixed-measure guard
       // (MaStudies.measureConsistency) can flag silent OR-with-RR pooling.
-      return { label: clean(ex.title, 80) || ex.id, est: built.est, se: built.se, year: num(ex.year), measure: eff.measure };
+      return { label: busLabel(ex.title, 80) || ex.id, est: built.est, se: built.se, year: num(ex.year), measure: eff.measure };
     }
     function busStudies() {
       var out = [];
