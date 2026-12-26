@@ -7963,6 +7963,8 @@ if(stats){
 outcome.yi=stats.yi;
 outcome.se=stats.se;
 outcome.vi=stats.vi;
+// an effect read from event counts was imported with the old counts, so the correction was ignored; now the corrected effect is imported
+if(outcome.importAs==='counts'){['events1','n1','events2','n2','importAs'].forEach(key=>delete outcome[key])}
 }else{
 outcome.checked=false;
 outcome.yi='';

@@ -40,3 +40,24 @@ test('Inspect, Extract, In, Maybe, Out and the effect fields work for a found re
   expect(row.se).toBeCloseTo(Math.log(0.98 / 0.6) / (2 * 1.959964), 4);
   expect(errors).toEqual([]);
 });
+
+test('a corrected effect is imported, not the event counts that it was first read from', async ({ page }) => {
+  await page.goto('/nma-pro-v2/nma-pro-v8.0.html?empty=1');
+  await page.waitForFunction(() => typeof RapidReview !== 'undefined');
+  const row = await page.evaluate(() => {
+    const record = RapidReview.mergeRecords([[{ id: 'pmid-1', pmid: '1', title: 'Drug A versus Placebo', abstract: '', source: 'PubMed', year: 2020, authors: ['Smith J'] }]])[0];
+    record.extraction = { status: 'done', errors: [], outcomes: [{ id: 'k', source: 'abstract', checked: true, importAs: 'counts', effectType: 'OR', ...RapidReview.effectStatsFromCounts('OR', 10, 100, 20, 100), events1: 10, n1: 100, events2: 20, n2: 100, treatment1: 'Drug A', treatment2: 'Placebo', outcomeTitle: 'Death' }] };
+    AppState.rapidReviewRecords = [record];
+    AppState.rapidReviewSelectedId = record.id;
+    RapidReview.render();
+    for (const [field, value] of [['estimate', '0.8'], ['lowerCI', '0.5'], ['upperCI', '1.28']]) {
+      const input = [...document.querySelectorAll('#panel-rapidreview input')].find(el => (el.getAttribute('onchange') || '').includes(field));
+      input.value = value; input.dispatchEvent(new Event('change'));
+    }
+    AppState.studies = [];
+    RapidReview.addCheckedOutcomesToStudies();
+    return AppState.studies[0];
+  });
+  expect(row.events1).toBe('');
+  expect(row.yi).toBeCloseTo(Math.log(0.8), 6);
+});
