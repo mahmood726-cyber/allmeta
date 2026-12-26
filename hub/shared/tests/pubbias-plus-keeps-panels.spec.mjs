@@ -47,3 +47,18 @@ test('studies typed but not run: the main table is refreshed for them', async ({
   expect(await page.evaluate(() => window._almLastPubbias().k)).toBe(6);
   for (const p of PANELS) await expect(page.locator(`#${p}-status`), p).toHaveText(CLEARED);
 });
+
+test('studies edited and put back: no "out of date" notice stays beside a main table that is up to date', async ({ page }) => {
+  await page.goto('/pubbias-tests/index.html');
+  await expect(page.locator('#body tr').first()).toBeVisible();
+  const src = await page.locator('#src').inputValue();
+  await page.locator('#src').fill(src.replace('0.25', '0.35'));
+  await expect(page.locator('#analysis-stale')).toBeVisible();
+  await page.locator('#src').fill(src);
+  await page.locator('#tfo-run').click();
+  await expect(page.locator('#tfo-csv')).toBeEnabled();
+  await page.locator('#plus-run').click();
+  await expect(page.locator('#plus-identity')).toHaveAttribute('data-plus-identity', 'match');
+  await expect(page.locator('#analysis-stale')).toBeHidden();
+  await expect(page.locator('#tfo-csv')).toBeEnabled();
+});
