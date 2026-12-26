@@ -109,7 +109,7 @@
     <button type="button" id="btn-json">Export JSON</button>
     <button type="button" id="btn-csv">Export CSV</button>
     <button type="button" id="btn-reset">Reset</button>
-    <input type="file" id="file-import" class="file-input-hidden" accept=".ris,.txt,.nbib,.csv,.json,.bib,application/json,text/csv" aria-label="File import">
+    <input type="file" id="file-import" class="file-input-hidden" accept=".ris,.txt,.nbib,.csv,.tsv,.json,.bib,application/json,text/csv" aria-label="File import">
     <input type="file" id="file-pdf" class="file-input-hidden" accept=".pdf,application/pdf" multiple aria-label="PDF import">
   </div>
 
@@ -185,6 +185,7 @@
   <script src="../shared/extract-grounding-v1.js"></script>
   <script src="../shared/vendor/pdfjs/pdf.min.js"></script>
   <script src="../shared/pdf-extract-v1.js"></script>
+  <script src="../shared/citation-import.js"></script>
   <script src="../screen/workflow.js"></script>
   <script>
   (function () {
@@ -637,13 +638,34 @@
     }
 
     // CSV/RIS/JSON parse (compact; reuses Screen's field conventions)
-    function splitCSVLine(line) { var out = [], cur = "", q = false, i, ch; for (i = 0; i < line.length; i++) { ch = line[i]; if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else { if (ch === ",") { out.push(cur); cur = ""; } else if (ch === '"') q = true; else cur += ch; } } out.push(cur); return out; }
+    function splitCSVLine(line, delim) { var out = [], cur = "", q = false, i, ch; for (i = 0; i < line.length; i++) { ch = line[i]; if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else { if (ch === delim) { out.push(cur); cur = ""; } else if (ch === '"') q = true; else cur += ch; } } out.push(cur); return out; }
+    // Rows of a CSV whose quoted cells may hold line breaks; a quote opens a cell only at its start. Null if one never closes.
+    function quotedRows(text, delim) {
+      var rows = [], row = [], cur = "", q = false, i, ch;
+      function endRow() { row.push(cur); cur = ""; if (row.some(function (c) { return c.trim(); })) rows.push(row); row = []; }
+      for (i = 0; i < text.length; i++) {
+        ch = text[i];
+        if (q) { if (ch !== '"') cur += ch; else if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else if (ch === '"' && !cur.trim()) { q = true; cur = ""; }
+        else if (ch === delim) { row.push(cur); cur = ""; }
+        else if (ch === "\n") endRow();
+        else if (ch !== "\r") cur += ch;
+      }
+      if (q) return null;
+      endRow();
+      return rows;
+    }
     function parseCSV(text) {
-      var lines = String(text).split(/\r?\n/).filter(function (l) { return l.trim() !== ""; }); if (!lines.length) return [];
-      var H = splitCSVLine(lines[0]).map(function (h) { return h.trim().toLowerCase(); });
+      var CI = AlmCitationImport, NM = CI.CSV_NAMES, delim = CI.csvDelimiter(text), lines;
+      // A quoted abstract can hold line breaks; read line by line, each of its lines became a record of its own.
+      // Quotes that never close (a stray one) fall back to line by line.
+      lines = quotedRows(String(text), delim);
+      if (!lines) { lines = String(text).split(/\r?\n/).filter(function (l) { return l.trim() !== ""; }).map(function (l) { return splitCSVLine(l, delim); }); }
+      if (!lines.length) return [];
+      var H = lines[0].map(function (h) { return h.trim().toLowerCase(); });
       function ix(names) { for (var i = 0; i < names.length; i++) { var j = H.indexOf(names[i]); if (j >= 0) return j; } return -1; }
-      var iT = ix(["title", "ti"]), iA = ix(["abstract", "ab"]), iAu = ix(["authors", "author"]), iY = ix(["year", "py"]), iJ = ix(["journal", "source"]), iD = ix(["doi"]), iP = ix(["pmid"]), iId = ix(["id", "record id", "record_id"]);
-      var out = [], r, c; for (r = (iT >= 0 ? 1 : 0); r < lines.length; r++) { c = splitCSVLine(lines[r]); function g(i) { return i >= 0 && i < c.length ? c[i].trim() : ""; } if (g(iT) || g(iA)) out.push({ id: g(iId), title: g(iT), abstract: g(iA), authors: g(iAu), year: g(iY), journal: g(iJ), doi: g(iD), pmid: g(iP) }); }
+      var iT = ix(NM.title), iA = ix(NM.abstract), iAu = ix(NM.authors), iY = ix(NM.year), iJ = ix(NM.journal), iD = ix(["doi"]), iP = ix(["pmid"]), iId = ix(["id", "record id", "record_id"]);
+      var out = [], r, c; for (r = (iT >= 0 ? 1 : 0); r < lines.length; r++) { c = lines[r]; function g(i) { return i >= 0 && i < c.length ? c[i].trim() : ""; } if (g(iT) || g(iA)) out.push({ id: g(iId), title: g(iT), abstract: g(iA), authors: g(iAu), year: g(iY), journal: g(iJ), doi: g(iD), pmid: g(iP) }); }
       return out;
     }
     function parseRIS(text) {
@@ -676,6 +698,8 @@
         } catch (e) {}
       }
       if (/^\s*TY\s\s?-\s/m.test(t)) return parseRIS(t);
+      if (/^PMID\s*-\s/m.test(t) || /\.nbib$/i.test(name || "")) return AlmCitationImport.parseNbib(t);
+      if (/\.bib$/i.test(name || "") || AlmCitationImport.isBibtex(t)) return AlmCitationImport.parseBibtex(t);
       return parseCSV(t);
     }
     function onFile(file) { var rd = new FileReader(); rd.onload = function () { try { var recs = detectAndParse(String(rd.result), file.name); if (!recs.length) { toast("No records found in that file."); return; } setRecords(recs); } catch (e) { toast("Import failed: " + e.message); } }; rd.readAsText(file); }
