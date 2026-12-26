@@ -160,7 +160,7 @@
         { "label": "Frequentist (faster, no MCMC)", "recommend": [
             { "app": "nma-pro-v2", "why": "Full NMA Pro suite — frequentist netmeta pipeline with ranking, league tables, inconsistency, GRADE." },
             { "app": "nma",        "why": "Lightweight frequentist NMA with forest + league + rankogram." },
-            { "app": "bucher",     "why": "Bucher single-loop indirect comparison — when network is small and disconnected." }
+            { "app": "bucher",     "why": "Bucher indirect comparison — A vs B when no trial compares them directly but both were compared with the same C. Not for a disconnected network: it needs that common comparator." }
         ] },
         { "label": "Bayesian (proper UQ, ranking probabilities)", "recommend": [
             { "app": "bayesian-nma", "why": "Hierarchical Bayesian NMA with Gemtc-style priors, SUCRA, pairwise probabilities." },
