@@ -5175,6 +5175,8 @@ const BeyondR40 = {
 
         // Summary statistics
 
+        // Nominal coverage of the interval used above (the page's confidence level).
+        const expectedCoverage = Math.round(1000 * ((typeof APP !== 'undefined' && APP.config && APP.config.confLevel) || 0.95)) / 10;
         const mse = cvResults.reduce((s, r) => s + r.squaredError, 0) / k;
 
         const rmse = Math.sqrt(mse);
@@ -5199,7 +5201,7 @@ const BeyondR40 = {
 
                 meanError: meanError,
 
-                expectedCoverage: 95
+                expectedCoverage: expectedCoverage
 
             },
 
@@ -5209,7 +5211,7 @@ const BeyondR40 = {
 
                 discrimination: rmse < 0.5 ? "Good predictive accuracy" : "Moderate/poor predictive accuracy",
 
-                coverage: coverage >= 90 ? "Adequate coverage" : "Undercoverage detected"
+                coverage: coverage >= expectedCoverage - 5 ? "Adequate coverage" : "Undercoverage detected"
 
             },
 

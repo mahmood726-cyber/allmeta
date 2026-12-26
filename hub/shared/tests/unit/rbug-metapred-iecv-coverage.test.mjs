@@ -31,3 +31,10 @@ test('coverage of the left-out effects includes their sampling variance', () => 
   assert.equal(o.summary.coverage, 100);   // was 58.3 without v_i
   assert.equal(o.interpretation.coverage, 'Adequate coverage');
 });
+
+test('nominal coverage and the verdict follow the page confidence level', () => {
+  const at = l => run(page(), l);
+  assert.equal(at(0.9).summary.expectedCoverage, 90);     // was 95 at every level
+  assert.equal(at(0.95).summary.expectedCoverage, 95);
+  assert.equal(at(0.99).summary.expectedCoverage, 99);
+});
