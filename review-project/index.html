@@ -392,12 +392,15 @@
     // The records as screening left them. The Screen app keeps its decisions in its own project
     // ("screen-v1") and never writes them back to the Search import ("sr-records-v1"), so a review that
     // was screened in Screen read "no output yet" here. The Screen project is used when it holds any
-    // decision (same r1 / r2 / resolved / dup fields); otherwise the Search import, as before.
+    // decision (same r1 / r2 / resolved / dup fields); otherwise the Search import, as before. So is a Search
+    // import saved after the Screen project: those decisions belong to an earlier set of records.
     function screenEnv() {
       var sc = lsGet("screen-v1");
       var recs = sc && Array.isArray(sc.records) ? sc.records : null;
+      var imp = lsGet("sr-records-v1");
+      if (imp && Array.isArray(imp.records) && imp.records.length && sc && Date.parse(imp._savedAt) > Date.parse(sc._savedAt)) return imp;
       if (recs && recs.some(function (r) { return r && ((r.r1 && r.r1.d) || (r.r2 && r.r2.d) || r.resolved); })) return { records: recs };
-      return lsGet("sr-records-v1");
+      return imp;
     }
     function readStudies() { try { return (window.MaStudies && MaStudies.read && MaStudies.read()) || []; } catch (e) { return []; } }
     function readPooled() { try { return (window.MaPooled && MaPooled.read && MaPooled.read()) || []; } catch (e) { return []; } }

@@ -29,3 +29,17 @@ test('with no Screen decisions the stage still reads no output', async ({ page }
   await page.waitForTimeout(300);
   expect(await page.innerText('body')).toMatch(/no output/);
 });
+
+test('a Search import newer than the Screen project is not shown with the old decisions', async ({ page }) => {
+  const open = async (screenAt, importAt) => {
+    await page.goto(BASE + '/review-project/index.html');
+    await page.evaluate(([a, b]) => {
+      localStorage.setItem('screen-v1', JSON.stringify({ _savedAt: a, records: [{ id: 'o1', title: 'old 1', r1: { d: 'include' } }, { id: 'o2', title: 'old 2', r1: { d: 'exclude' } }] }));
+      localStorage.setItem('sr-records-v1', JSON.stringify({ _schema: 'sr-records-v1', _savedAt: b, records: Array.from({ length: 5 }, (_, i) => ({ id: 'n' + i, title: 'new ' + i })) }));
+    }, [screenAt, importAt]);
+    await page.reload();
+    return (await page.locator('#funnel').textContent()).replace(/\s+/g, ' ');
+  };
+  expect(await open('2026-01-01T00:00:00Z', '2026-02-01T00:00:00Z')).toMatch(/Screened\s*of 5\s*0/);
+  expect(await open('2026-02-01T00:00:00Z', '2026-01-01T00:00:00Z')).toMatch(/Screened\s*of 2\s*2/);
+});
