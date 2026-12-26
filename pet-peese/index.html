@@ -519,6 +519,7 @@
     var _lastPET = null;
     var _lastPEESE = null;
     var _lastFE = null;
+    var _lastRest = null;  // intervals, the conditional choice and trim-and-fill, as shown
     var _lastRows = [];
     // What the WebR validator re-fits: the studies of the LAST ANALYSED run, set by run()
     // together with the "FE meta-analysis" row it fitted (review of PR #537). The input box
@@ -529,6 +530,7 @@
     window._almLastPET     = function () { return _lastPET; };
     window._almLastPEESE   = function () { return _lastPEESE; };
     window._almLastFE      = function () { return _lastFE; };
+    window._almLastRest    = function () { return _lastRest; };
     window._almLastRows    = function () { return _lastRows; };
 
     function run() {
@@ -541,7 +543,7 @@
         warnSlot.innerHTML = `<div class="note" role="alert"><strong>Refused:</strong> ${esc}</div>`;
         document.getElementById("res-body").innerHTML = `<tr><td colspan="5">Correct the input above and run again.</td></tr>`;
         document.getElementById("funnel").innerHTML = "";
-        _lastRows = []; _lastPET = null; _lastPEESE = null; _lastFE = null; _validatorStudies = null;
+        _lastRows = []; _lastPET = null; _lastPEESE = null; _lastFE = null; _lastRest = null; _validatorStudies = null;
       };
       // PET significance threshold, read strictly. It was parseFloat(...) || 0.10: 5 (a
       // percentage typed as a number) ran as alpha = 5, and 0 or an empty box became 0.10.
@@ -570,7 +572,7 @@
       }
       if (rows.length < 3) {
         document.getElementById("res-body").innerHTML = `<tr><td colspan="5">Need at least 3 studies.</td></tr>`;
-        _lastPET = null; _lastPEESE = null; _lastFE = null; _validatorStudies = null;
+        _lastPET = null; _lastPEESE = null; _lastFE = null; _lastRest = null; _validatorStudies = null;
         return;
       }
       const fe = fePool(rows);
@@ -595,6 +597,12 @@
       const tf = trimAndFill(rows, tfEst);
       // PET/PEESE intercept CI on the same t(k-2) as its p-value (= confint(lm)); was z.
       const tq = qt975(pet.n - 2);
+      _lastRest = {
+        pet_ci: [pet.b0 - tq * pet.seB0, pet.b0 + tq * pet.seB0],
+        peese_ci: [peese.b0 - tq * peese.seB0, peese.b0 + tq * peese.seB0],
+        pet_onesided_p: petIntP, alpha, conditional: !pet.identified ? null : (petIntP < alpha ? "PEESE" : "PET"),
+        tfEst, tf
+      };
 
       const resRows = [
         { name: "FE meta-analysis", est: fe.mean, se: fe.se, ci: fe.ci, p: fe.p },
@@ -772,6 +780,24 @@
         out.peese_se_b0 = peese.seB0;
         out.peese_b1    = peese.b1;
         out.peese_p     = pt2(peeseZ, peese.n - 2);
+      }
+      // The rest of what the page shows: intervals, the conditional estimator and the trim-and-fill row.
+      var rest = window._almLastRest ? window._almLastRest() : null;
+      if (rest) {
+        if (pet.identified) {
+          out.pet_ci_lb = rest.pet_ci[0]; out.pet_ci_ub = rest.pet_ci[1];
+          out.pet_onesided_p = rest.pet_onesided_p; out.pet_alpha = rest.alpha;
+          out.conditional_estimator = rest.conditional;
+        }
+        if (peese.identified) { out.peese_ci_lb = rest.peese_ci[0]; out.peese_ci_ub = rest.peese_ci[1]; }
+        out.trimfill_estimator = rest.tfEst;
+        if (rest.tf.refused) out.trimfill_not_computed = rest.tf.reason;
+        else {
+          out.trimfill_k0 = rest.tf.k0; out.trimfill_side = rest.tf.side;
+          out.trimfill_mu = rest.tf.adjusted.mean; out.trimfill_se = rest.tf.adjusted.se;
+          out.trimfill_ci_lb = rest.tf.adjusted.ci[0]; out.trimfill_ci_ub = rest.tf.adjusted.ci[1];
+          out.trimfill_p = rest.tf.adjusted.p;
+        }
       }
       return out;
     };
