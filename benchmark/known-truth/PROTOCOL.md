@@ -86,3 +86,17 @@ share of studies with no events. Each proposal names the method predicted to fai
 
 ## Not decided after seeing results
 No cell, measure, seed, repetition count or band is changed after the first run. Additions are labelled as additions.
+
+## Additions after the protocol was first committed (each dated; none changes a rule above)
+- 26 Dec 23:21 UTC. Real R runs on the first 100 repetitions of each cell, not 500 (WebAssembly R needs about 40 s per cell for
+  100). To score R's defaults on every repetition, the defaults of `meta::metabin` were also written in JavaScript
+  (`methods.cjs`, `emu_*`); they and the engines that share a method with an R call are accepted as "the R call" only where
+  they reproduce real R on those 100 repetitions. `gmeta-exact.js` takes 0.6 s a dataset and runs on fewer repetitions.
+- Published bias benchmark: R package PublicationBiasBenchmark 0.5.0 (GPL-3; used as data and as the description of settings,
+  no code copied), data release 2026.3 (Zenodo record 25010084, catalogue SHA-256 1b869db4...2268). Engines run tonight: REML
+  with Hartung-Knapp, trim-and-fill, three-parameter selection model, unrestricted weighted least squares. Andrews-Kasy and
+  PET-PEESE are still to run.
+- Model-proposed conditions. `claude.json`: Claude Fable 5.2, written after a preliminary table of 82 cells at 500 repetitions
+  had been seen (not blind). `codex.json`: gpt-6-astra at high effort through Codex on pc2, 23:17:56 to 23:19:37 UTC, given only
+  PROMPT.md from an empty folder; newer GPT models were refused by the account, so this is not the most advanced one.
+  `agy.json` (Gemini): awaited. Condition ids 1001-1012 Claude, 1013-1024 Codex. Frozen in `conditions.json` before any was run.
