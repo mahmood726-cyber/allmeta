@@ -543,11 +543,23 @@
       svg.setAttribute("aria-label", `${extractions.length} extraction${extractions.length === 1 ? "" : "s"}: ${tierCounts.high} high, ${tierCounts.med} med, ${tierCounts.low} low confidence.`);
     }
 
+    // A refused or failed run must not leave the earlier paper's estimates on the Send and CSV buttons.
+    function dropResults() {
+      LAST_EXTRACTIONS = window.LAST_EXTRACTIONS = [];
+      sendActions.style.display = "none";
+      consensusWrap.innerHTML = "";
+      drawConfidenceBar([]);
+    }
+    // Text typed or pasted after choosing a PDF replaces it; otherwise the file would overwrite the box.
+    // An edit to a long PDF's preview keeps the file: the box holds only the first 2000 characters of it.
+    textEl.addEventListener("input", () => { if (!textEl.value.includes("(truncated in preview; full text sent to extractor)")) pdfEl.value = ""; });
+
     async function run() {
       // Security guard FIRST: refuse a non-loopback API URL before the demo
       // fast-path, the text check, or any fetch — and surface why, so an
       // external URL can never silently reach a fetch (SSRF/exfiltration).
       if (!validLoopback(apiUrlEl.value)) {
+        dropResults();
         resBody.innerHTML = `<tr><td colspan="7" style="color:var(--err)">Refused: the API URL must be a loopback address (127.0.0.1 / localhost).</td></tr>`;
         return;
       }
@@ -562,7 +574,7 @@
           text = await extractFromPDF(pdfEl.files[0]);
           textEl.value = text.slice(0, 2000) + (text.length > 2000 ? "\n\n… (truncated in preview; full text sent to extractor)" : "");
         }
-        if (!text) { resBody.innerHTML = `<tr><td colspan="7">Need some text.</td></tr>`; return; }
+        if (!text) { dropResults(); resBody.innerHTML = `<tr><td colspan="7">Need some text.</td></tr>`; return; }
 
         // Browser-native extraction (offline): a JS port of rct-extractor-v2's pattern
         // families. Used when explicitly chosen, OR automatically when the Python API
@@ -599,6 +611,7 @@
           if (apiErr) resBody.innerHTML = `<tr><td colspan="7" style="color:var(--err)">Extractor error: ${esc(apiErr)}</td></tr>`;
         }
       } catch (err) {
+        dropResults();
         resBody.innerHTML = `<tr><td colspan="7" style="color:var(--err)">Error: ${esc(err.message)}</td></tr>`;
       } finally {
         btnRun.disabled = false;
