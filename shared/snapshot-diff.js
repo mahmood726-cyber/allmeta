@@ -62,28 +62,53 @@
   }
 
   function _diffStudies(aStudies, bStudies, path) {
-    var aMap = new Map();
-    var bMap = new Map();
-    (aStudies || []).forEach(function (s, i) {
-      var k = String(s.label != null ? s.label : (s.id != null ? s.id : i));
-      aMap.set(k, s);
-    });
-    (bStudies || []).forEach(function (s, i) {
-      var k = String(s.label != null ? s.label : (s.id != null ? s.id : i));
-      bMap.set(k, s);
-    });
+    // Several rows can share a label (outcomes or arms of one study). One entry per label kept only the last of them
+    // and hid every change in the others, so rows are grouped by label: equal rows are paired first, whatever
+    // their order, then the rows with the fewest differences (so the deaths row is not compared with the stroke row),
+    // ties in the order given. A changed row is named "Smith 2020 (row 2)".
+    function group(list) {
+      var m = new Map();
+      (list || []).forEach(function (s, i) {
+        var k = String(s.label != null ? s.label : (s.id != null ? s.id : i));
+        if (!m.has(k)) m.set(k, []);
+        m.get(k).push({ study: s, n: m.get(k).length + 1, text: JSON.stringify(s) });
+      });
+      return m;
+    }
+    var aMap = group(aStudies), bMap = group(bStudies);
     var added = [];
     var removed = [];
     var changed = [];
-    aMap.forEach(function (s, k) {
-      if (!bMap.has(k)) removed.push(s);
+    aMap.forEach(function (rows, k) {
+      var others = (bMap.get(k) || []).slice(), several = rows.length > 1 || others.length > 1;
+      var left = rows.filter(function (r) {
+        var i = others.findIndex(function (o) { return o.text === r.text; });
+        if (i >= 0) others.splice(i, 1);
+        return i < 0;
+      });
+      var pairs = [], partner = new Map(), taken = new Set();
+      left.forEach(function (r) {
+        others.forEach(function (o) {
+          var differ = _diffFields(r.study, o.study, '', false).changes.filter(function (c) { return c.kind !== 'timestamp'; });
+          pairs.push({ r: r, o: o, cost: differ.length });
+        });
+      });
+      pairs.sort(function (x, y) { return x.cost - y.cost || x.r.n - y.r.n || x.o.n - y.o.n; });
+      pairs.forEach(function (p) {
+        if (partner.has(p.r) || taken.has(p.o)) return;
+        partner.set(p.r, p.o); taken.add(p.o);
+      });
+      left.forEach(function (r) {
+        var o = partner.get(r);
+        if (!o) { removed.push(r.study); return; }
+        var key = several ? k + ' (row ' + r.n + ')' : k;
+        var diff = _diffFields(r.study, o.study, path + '[' + key + ']', false);
+        if (diff.changes.length > 0) changed.push({ key: key, before: r.study, after: o.study, changes: diff.changes });
+      });
+      others.forEach(function (o) { if (!taken.has(o)) added.push(o.study); });
     });
-    bMap.forEach(function (s, k) {
-      if (!aMap.has(k)) added.push(s);
-      else {
-        var diff = _diffFields(aMap.get(k), s, path + '[' + k + ']', false);
-        if (diff.changes.length > 0) changed.push({ key: k, before: aMap.get(k), after: s, changes: diff.changes });
-      }
+    bMap.forEach(function (rows, k) {
+      if (!aMap.has(k)) rows.forEach(function (o) { added.push(o.study); });
     });
     return { added: added, removed: removed, changed: changed };
   }
