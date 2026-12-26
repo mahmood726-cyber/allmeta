@@ -184,6 +184,8 @@
   // ==========================================================================================
   var LOG2PI = Math.log(2 * Math.PI), SQRT_EPS = 1.4901161193847656e-8, Z975 = 1.959963984540054;
 
+  var HAMLING_UNMET = 1e-6;
+
   function DRError(msg) { this.message = msg; this.name = "DRError"; }
   DRError.prototype = Object.create(Error.prototype);
 
@@ -527,7 +529,11 @@
       if (cc) { p1 = (P[ref].N - P[ref].A) / sNA1; z1 = sNA1 / sA1; } else { p1 = P[ref].N / sN1; z1 = sN1 / sA1; }
       return Math.pow((p1 - p0) / p0, 2) + Math.pow((z1 - z0) / z0, 2);
     }
-    return ps(nmmin(fh, [L[ref].cases, L[ref].n], 500, SQRT_EPS).x);
+    // dosresmeta never looks at optim's result: the counts are used whether or not the two conditions were met.
+    // The counts stay as dosresmeta's; what is left of the objective goes back with them so the fit can say so.
+    var opt = nmmin(fh, [L[ref].cases, L[ref].n], 500, SQRT_EPS), counts = ps(opt.x);
+    counts.objective = opt.f;
+    return counts;
   }
   function covarLogRR(L, type, covariance) {
     var nr = L.filter(function (l) { return l.v !== 0; }), m = nr.length, S = mz(m, m), a, b;
@@ -552,6 +558,7 @@
     });
     for (a = 0; a < m; a++) for (b = 0; b < m; b++) S[a][b] = a === b ? nr[a].v : Math.sqrt(nr[a].v * nr[b].v) * s0 / Math.sqrt(si[a] * si[b]);
     for (a = 0; a < m; a++) if (!isFinite(S[a][a]) || S[a].some(function (v) { return !isFinite(v); })) throw new DRError("covariance reconstruction failed (non-finite values)");
+    if (covariance === "h" && ps.objective > 0) S.hamlingObjective = ps.objective;
     return S;
   }
 
@@ -808,6 +815,9 @@
           if (!(e instanceof DRError)) throw e;
           throw new DRError("study " + s.id + ": " + e.message);
         }
+        // Hamling's objective is the sum of two squared relative differences; above 1e-6 one of them exceeds 0.07%.
+        if (s.S.hamlingObjective > HAMLING_UNMET) out.warnings.push("Study " + s.id + ": the Hamling search stopped before its two conditions were met (the reference group's share and the ratio of people to cases are still off by up to " +
+          String(+(100 * Math.sqrt(s.S.hamlingObjective)).toPrecision(2)) + "%). The covariance for this study may be inaccurate. dosresmeta uses the same counts without a warning.");
       });
       if (useMod && S.some(function (s) { return !isFinite(s.mod); })) throw new DRError("every study needs a numeric covariate value for meta-regression");
       out.k = S.length; out.nobs = S.reduce(function (a, s) { return a + s.nr.length; }, 0);
