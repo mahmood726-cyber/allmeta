@@ -54,9 +54,14 @@ test('the Methods draft names REML for the tau2 worked out here, and does not gu
   await page.goto(BASE + '/paper/');
   await expect(page.locator('#paperCanvas')).toContainText('the estimator chosen on the analysis page'); // no studies were sent: not known
   await expect(page.locator('#paperCanvas')).not.toContainText('DerSimonian');
-  const studies = await page.evaluate(s => { window.MaStudies.write(s.map(([est, se], i) => ({ label: 'T' + i, est, se }))); return localStorage.getItem('ma-studies-v1'); }, STUDIES);
+  const [sent, studies] = await page.evaluate(s => { // the pooled result of these studies, and the studies
+    window.MaStudies.write(s.map(([est, se], i) => ({ label: 'T' + i, est, se })));
+    const mu = window.AlmMaCore.pool(s.map(r => r[0]), s.map(r => r[1] ** 2), { method: 'REML' }).mu, bus = JSON.parse(localStorage.getItem('ma-pooled-v1'));
+    Object.assign(bus.results[0], { pointEstimate: mu, ciLo: mu - 1.4, ciHi: mu + 1.4 });
+    return [JSON.stringify(bus), localStorage.getItem('ma-studies-v1')];
+  }, STUDIES);
   const other = await (await browser.newContext()).newPage(); // a new reader: the draft is written once
-  await other.addInitScript(([p, s]) => { localStorage.setItem('ma-pooled-v1', p); localStorage.setItem('ma-studies-v1', s); }, [pooled, studies]);
+  await other.addInitScript(([p, s]) => { localStorage.setItem('ma-pooled-v1', p); localStorage.setItem('ma-studies-v1', s); }, [sent, studies]);
   await other.goto(BASE + '/paper/');
   await expect(other.locator('#paperCanvas')).toContainText('estimated by restricted maximum likelihood (REML)');
   await other.context().close();
