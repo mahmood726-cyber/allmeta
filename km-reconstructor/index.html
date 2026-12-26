@@ -505,7 +505,7 @@
         median_survival: medianSurvival(km), median_ci_lower: Number.isFinite(ci[0]) ? ci[0] : null,
         median_ci_upper: Number.isFinite(ci[1]) ? ci[1] : null, n_risk_intervals: risk.length,
         curve_source: eff.src, reconstruction_tier: tierInfo ? tierInfo.tier : null, method: method };
-      const cautions = kmCautions({ method, risk, te, ipd, raw, maxy });
+      const cautions = kmCautions({ method, risk, te, ipd, raw, maxy, calib });
       _lastKM.cautions = cautions; window.__almKmLast.cautions = cautions.slice();
       if (cautEl && cautions.length) { cautEl.style.display = ""; cautEl.textContent = "Check before use: " + cautions.join(" "); }
     }
@@ -525,7 +525,8 @@
       if (Number.isFinite(o.te) && events !== o.te) out.push("The reported total is " + o.te + " events; the reconstruction has " + events +
         ". IPDfromKM uses the reported total only to limit censoring in the last at-risk interval and does not make the totals agree " +
         "(the original Guyot 2012 algorithm adjusts the last interval until they do)." +
-        (risk.length === 1 ? " With only the starting N, tick \"Match the reported total events\" to make the reconstruction equal the reported total (the result then differs from plain IPDfromKM)." : ""));
+        (risk.length !== 1 ? "" : !o.calib ? " With only the starting N, tick \"Match the reported total events\" to bring the reconstruction to the reported total, or as near as the curve allows (the result then differs from plain IPDfromKM)."
+          : " \"Match the reported total events\" is on, but no censored number gives that total with this curve: check the reported total, the starting N and the curve."));
       let prep = null;
       try {
         const pts = o.raw.map(p => ({ time: p.t, surv: p.s }));
