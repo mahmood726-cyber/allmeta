@@ -274,7 +274,8 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
       // is 0 (rho_between is then null), and the page also treats tau < 0.001 x the outcome's
       // median within-study SE as 0 (relative, so the rule does not depend on units).
       function medianSE(k) {
-        var se = studies.map(function (s) { return s.se[k]; }).filter(function (x) { return isFinite(x) && x > 0; }).sort(function (a, b) { return a - b; });
+        // Only rows that report this outcome: an SE typed beside a missing effect is not data.
+        var se = studies.filter(function (s) { return typeof s.y[k] === "number" && isFinite(s.y[k]); }).map(function (s) { return s.se[k]; }).filter(function (x) { return isFinite(x) && x > 0; }).sort(function (a, b) { return a - b; });
         var n = se.length; return n ? (n % 2 ? se[(n - 1) / 2] : (se[n / 2 - 1] + se[n / 2]) / 2) : NaN;
       }
       var rhoIdentified = biv.rho_between_identified !== false &&
