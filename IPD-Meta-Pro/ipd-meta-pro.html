@@ -37909,7 +37909,7 @@ function ipdOutcomeDerivedColumns(rows, cfg) {
   if ((P.length > 400 || Q.length > 400) && !separated(sub(P), sub(Q))) return false;
   return separated(P, Q);
  };
- // within-study treatment-arm difference of a column, pooled by inverse variance: |z|
+ // within-study treatment-arm difference of a column, stratified by study with a pooled within-arm variance: |z|
  let armMap = null;
  const zs = {};
  const armZ = c => {
@@ -37921,17 +37921,19 @@ function ipdOutcomeDerivedColumns(rows, cfg) {
    if (!armMap || armMap.error) return NaN;
    const V = colVals(c), by = new Map();
    rows.forEach((d, i) => { if (!Number.isFinite(V[i])) return; const k = d[cfg.studyVar]; if (!by.has(k)) by.set(k, []); by.get(k).push(d); });
-   let sw = 0, swd = 0;
+   // one within-arm variance pooled over all studies, weights n1 n0 / (n1 + n0). Per-study variances (inverse-variance
+   // weights) let a very small study whose arms happen to hold almost equal values dominate, so that a balanced baseline
+   // column looked changed by the treatment and was left out.
+   let sw = 0, swd = 0, ss = 0, df = 0;
    by.forEach(sd => {
     const g = ipdSplitBinaryArms(sd, cfg.treatmentVar, armMap);
     const a = g.treat1.map(d => d[c]), b = g.treat0.map(d => d[c]);
-    if (a.length < 2 || b.length < 2) return;
-    const m = x => x.reduce((s, v) => s + v, 0) / x.length, vr = x => { const mm = m(x); return x.reduce((s, q) => s + (q - mm) * (q - mm), 0) / (x.length - 1); };
-    const vv = vr(a) / a.length + vr(b) / b.length;
-    if (!(vv > 0)) return;
-    sw += 1 / vv; swd += (m(a) - m(b)) / vv;
+    if (!a.length || !b.length) return;
+    const m = x => x.reduce((s, v) => s + v, 0) / x.length, sq = x => { const mm = m(x); return x.reduce((s, q) => s + (q - mm) * (q - mm), 0); };
+    const w = a.length * b.length / (a.length + b.length);
+    sw += w; swd += w * (m(a) - m(b)); ss += sq(a) + sq(b); df += a.length + b.length - 2;
    });
-   if (sw > 0) zs[c] = Math.abs(swd / Math.sqrt(sw));
+   if (sw > 0 && df > 0 && ss > 0) zs[c] = Math.abs(swd) / Math.sqrt(sw * ss / df);
   } catch (e) { zs[c] = NaN; }
   return zs[c];
  };
