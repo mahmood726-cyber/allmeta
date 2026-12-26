@@ -12325,15 +12325,13 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
  };
 
  var rmstComparison = compareRMST(treated, control, tau, { timeVar: '__time', eventVar: '__event' });
-
- if (rmstComparison && !rmstComparison.error && Number.isFinite(rmstComparison.difference) && Number.isFinite(rmstComparison.seDiff) && rmstComparison.seDiff > 0) {
-
+ // compareRMST returns the standard error as .se (not .seDiff); reading the wrong name silently dropped rmst_diff for every study.
+ if (rmstComparison && !rmstComparison.error && Number.isFinite(rmstComparison.difference) && Number.isFinite(rmstComparison.se) && rmstComparison.se > 0) {
  summary.rmst_diff = rmstComparison.difference;
-
- summary.se = rmstComparison.seDiff;
-
+ summary.se = rmstComparison.se;
  summary.tau_used = tau;
-
+ } else {
+ summary.droppedFields = (summary.droppedFields || []).concat([{ field: 'rmst_diff', reason: (rmstComparison && rmstComparison.error) ? String(rmstComparison.error) : 'compareRMST returned a non-finite difference or a non-positive standard error' }]);
  }
 
  var landmarkInput = rows.map(function(row) {
@@ -12374,19 +12372,7 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  if (summary.nEvents >= 5 && typeof SurvivalAnalysis === 'object' && SurvivalAnalysis) {
 
- if (typeof SurvivalAnalysis.testPHAssumption === 'function') {
-
- var ph = SurvivalAnalysis.testPHAssumption(times, events, treatment);
-
- if (ph && Number.isFinite(ph.pValue)) {
-
- summary.schoenfeld_p = ipdClampProbability(ph.pValue, 1e-6, 0.999999);
-
- if (Number.isFinite(ph.correlation)) summary.scaled_schoenfeld_slope = ph.correlation;
-
- }
-
- }
+ // schoenfeld_p / scaled_schoenfeld_slope are deliberately NOT produced: testPHAssumption lives on AdvancedSurvival, not SurvivalAnalysis, and is only a simplified covariate-vs-event-time screen, not Schoenfeld residuals. Listed in bundle.notProduced.
 
  if (typeof SurvivalAnalysis.logRankTest === 'function') {
 
@@ -12517,6 +12503,8 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
  nPatients: cleaned.length,
 
  nStudies: studySummaries.length,
+
+ notProduced: [{ field: 'schoenfeld_p', reason: 'no model-based Schoenfeld test is available in the bundle; AdvancedSurvival.testPHAssumption is a simplified screen, not Schoenfeld residuals' }, { field: 'scaled_schoenfeld_slope', reason: 'same as schoenfeld_p' }],
 
  source: 'ipd'
 
