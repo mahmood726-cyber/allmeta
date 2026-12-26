@@ -625,7 +625,7 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
     <div class="card fade-in" id="truthcertCard" style="display:none">
       <h2>TruthCert Bundle <span id="truthcertBadge" class="truthcert-badge"></span></h2>
       <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px">
-        SHA-256 cryptographic audit trail. Prior derivation provenance chain.
+        SHA-256 hash of the data and results. CERTIFIED appears only when every check listed below has run and passed, including the comparison with R; it does not judge whether the studies or the model suit your question.
       </p>
       <div id="truthcertContent" style="font-family:var(--mono);font-size:0.8rem;background:var(--bg-input);padding:10px;border-radius:var(--radius);overflow-x:auto"></div>
       <button onclick="downloadTruthCert()" style="margin-top:8px">Download Bundle</button>
@@ -3191,6 +3191,7 @@ async function runWebRValidation() {
   }
   const pool = posteriorMode ? (isBinary ? deriveMAPBinary(mapResult.w, mapResult.confLevel) : deriveMAPContinuous(mapResult.w, mapResult.confLevel)) : mapResult;
 
+  const rCheckKey = truthCertKey(mapResult);   // the inputs of this run, fixed before R is awaited
   const card = document.getElementById('webrCard');
   const badge = document.getElementById('webrBadge');
   const results = document.getElementById('webrResults');
@@ -3323,6 +3324,8 @@ cat(paste(
       </div>`;
 
       results.innerHTML = html;
+      window._mpRCheck = { key: rCheckKey, matched: matchCount, total: totalCount };
+      if (mapResult && !mapResult.engine) await renderTruthCert();
       badge.textContent = allMatch ? 'ALL MATCH' : matchCount + '/' + totalCount + ' MATCH';
       badge.style.background = allMatch ? 'var(--success)' : 'var(--danger)';
     } finally {
@@ -4158,8 +4161,11 @@ async function generateTruthCert() {
   const dataStr = JSON.stringify(bundle.data) + JSON.stringify(bundle.results);
   const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(dataStr));
   bundle.sha256 = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+  const checks = truthCertChecks(mapData);
   bundle.audit = {
-    certification: mapData ? 'CERTIFIED' : 'UNCERTIFIED',
+    // CERTIFIED only when every check below ran and passed; a result on the screen is not enough.
+    certification: checks.length > 0 && checks.every(c => c.status === 'pass') ? 'CERTIFIED' : 'UNCERTIFIED',
+    checks,
     prior_claims: mapData ? [{
       claim: `MAP prior: mean=${mapData.map_mu?.toFixed(4)}, ESS=${mapData.ess_map?.toFixed(1)}`,
       evidence: `${studies.length} historical studies, REML hierarchical model`,
@@ -4167,6 +4173,40 @@ async function generateTruthCert() {
     }] : []
   };
   return bundle;
+}
+
+// The inputs an R comparison belongs to: a comparison made for other data or another level does not count.
+function truthCertKey(r) { return JSON.stringify([r.yi, r.vi, r.confLevel]); }
+
+// What the certificate rests on. status: 'pass', 'fail' or 'not run'. No result: no checks, so UNCERTIFIED.
+function truthCertChecks(r) {
+  if (!r) return [];
+  const checks = [];
+  const add = (name, status, detail) => checks.push({ name, status: status === true ? 'pass' : status === false ? 'fail' : status, detail });
+  const yi = Array.isArray(r.yi) ? r.yi : [], vi = Array.isArray(r.vi) ? r.vi : [];
+  const inputs = yi.length >= 2 && yi.length === vi.length && yi.length === studies.length
+    && yi.every(Number.isFinite) && vi.every(v => Number.isFinite(v) && v > 0);
+  add('Inputs', inputs, inputs ? yi.length + ' studies, all with a finite estimate and a positive variance' : 'needs at least two studies, each with a finite estimate and a positive variance');
+  const finite = [r.map_mu, r.map_var, r.tau, r.ess_map, r.ess_robust].every(Number.isFinite) && r.map_var > 0 && r.tau >= 0 && r.ess_map > 0 && r.ess_robust >= 0;
+  add('Results are finite', finite, finite ? 'mean, SD, tau and ESS are finite numbers in range' : 'a reported value is missing or out of range');
+  if (r.engine) {
+    const c = r.model && r.model.convergence;
+    add('Numerical convergence', !!(c && c.converged === true), c ? 'relative change ' + c.relativeChange : 'not reported');
+  } else {
+    // the REML equation for tau2, evaluated at the reported tau2: zero inside, not positive at tau2 = 0
+    let ok = false, step = NaN;
+    if (inputs && Number.isFinite(r.tau2)) {
+      const w = vi.map(v => 1 / (v + r.tau2)), sum = f => w.reduce((a, x, i) => a + f(x, i), 0);
+      const S = sum(x => x), S2 = sum(x => x * x), S3 = sum(x => x * x * x), mu = sum((x, i) => x * yi[i]) / S;
+      step = (-S + S2 / S + sum((x, i) => x * x * (yi[i] - mu) ** 2)) / (S2 - 2 * S3 / S + S2 * S2 / (S * S));
+      ok = r.tau2 > 0 ? Math.abs(step) <= 1e-6 * (r.tau2 + S / S2) : step <= 1e-9;
+    }
+    add('REML converged', ok, ok ? 'the reported tau2 solves the REML equation' : 'the reported tau2 does not solve the REML equation (next step ' + step + ')');
+  }
+  const rc = typeof window !== 'undefined' ? window._mpRCheck : null;
+  if (!rc || rc.key !== truthCertKey(r)) add('Agreement with R (metafor)', 'not run', 'use "Validate with R" for these data');
+  else add('Agreement with R (metafor)', rc.matched === rc.total && rc.total > 0, rc.matched + ' of ' + rc.total + ' REML and DL values match' + (r.engine ? '; the posterior itself is not re-fitted in R' : ''));
+  return checks;
 }
 
 async function renderTruthCert() {
@@ -4181,6 +4221,7 @@ async function renderTruthCert() {
     html += `<div><strong>MAP Mean:</strong> ${bundle.results.map_mean?.toFixed(4)} | <strong>ESS:</strong> ${bundle.results.ess_map?.toFixed(1)} | <strong>w0:</strong> ${(bundle.results.w0 * 100).toFixed(0)}%</div>`;
   }
   html += `<div><strong>Status:</strong> <span class="truthcert-badge ${bundle.audit.certification === 'CERTIFIED' ? 'pass' : 'fail'}">${bundle.audit.certification}</span></div>`;
+  html += '<div><strong>Checks:</strong></div>' + bundle.audit.checks.map(c => `<div>${c.status === 'pass' ? 'Passed' : c.status === 'fail' ? 'FAILED' : 'Not run'}: ${escapeHtml(c.name)} (${escapeHtml(c.detail)})</div>`).join('');
   document.getElementById('truthcertContent').innerHTML = html;
   window._mpBundle = bundle;
 }
@@ -4540,7 +4581,7 @@ renderResultsAll=function(){if(!mapResult?.engine){quickRenderResultsAll();retur
  document.getElementById('essDetailContent').innerHTML=engineESSHTML();engineESSCurve();renderBorrowingHeatmap();runAutoConflictDetection();document.getElementById('ocResults').style.display='none';document.getElementById('pdcContent').innerHTML='';
  // The quick-mode chain shows the R cross-validation card (wrapper near 'Show WebR card'); this replacement
  // never called that chain, so the card stayed hidden although runWebRValidation() handles this mode.
- document.getElementById('webrCard').style.display='';announce('RBesT-model prior derived; vague weight '+r.w_vague);};
+ document.getElementById('webrCard').style.display='';document.getElementById('truthcertCard').style.display='none';/* the certificate is for the quick REML pool only */announce('RBesT-model prior derived; vague weight '+r.w_vague);};
 function engineForest(){let r=mapResult,binary=r.type==='binary',rows=studies.map(s=>{let x=binary?s.events/s.n:s.mean,se=binary?Math.sqrt((s.events+.5)*(s.n-s.events+.5)/(s.n+1)**2/s.n):s.sd/Math.sqrt(s.n);return{name:s.trial,x,lo:binary?Math.max(0,x-1.96*se):x-1.96*se,hi:binary?Math.min(1,x+1.96*se):x+1.96*se};});rows.push({name:'MAP mixture',x:MAPEngine.summary(r.mixture).mean,lo:r.map_lower,hi:r.map_upper},{name:'Robust mixture',x:MAPEngine.summary(r.robustMixture).mean,lo:r.robust_lower,hi:r.robust_upper});let lo=Math.min(...rows.map(r=>r.lo)),hi=Math.max(...rows.map(r=>r.hi)),scale=x=>180+470*(x-lo)/(hi-lo||1);document.getElementById('forestPlot').innerHTML='<svg viewBox="0 0 700 '+(rows.length*30+35)+'" role="img" aria-label="Historical estimates and mixture quantile intervals">'+rows.map((r,i)=>'<text x="5" y="'+(i*30+22)+'" fill="currentColor">'+escapeHtml(r.name)+'</text><line x1="'+scale(r.lo)+'" x2="'+scale(r.hi)+'" y1="'+(i*30+18)+'" y2="'+(i*30+18)+'" stroke="var(--map-color)"/><circle cx="'+scale(r.x)+'" cy="'+(i*30+18)+'" r="4" fill="var(--map-color)"/>').join('')+'</svg>';}
 function engineESSCurve(){let r=mapResult,values=[];for(let i=0;i<=20;i++){let w=i/20,m=MAPEngine.robustify(r.mixture,w,r.type==='binary'?.5:MAPEngine.summary(r.mixture).mean,1,r.settings.sigma);values.push({w,ess:MAPEngine.ess(m,'moment')});}let max=Math.max(...values.map(v=>v.ess),1);document.getElementById('essCurvePlot').innerHTML='<svg viewBox="0 0 700 230" role="img" aria-label="Moment ESS versus vague weight"><path d="'+values.map((v,i)=>(i?'L':'M')+(40+620*v.w)+' '+(200-180*v.ess/max)).join(' ')+'" fill="none" stroke="var(--map-color)"/><text x="40" y="225" fill="currentColor">Vague weight: 0</text><text x="620" y="225" fill="currentColor">1</text></svg>';}
 updateSlider=function(){let val=Number(document.getElementById('wSlider').value);document.getElementById('wVal').textContent=val+'%';document.getElementById('wSlider').setAttribute('aria-valuenow',val);if(mapResult)runMAP();};
