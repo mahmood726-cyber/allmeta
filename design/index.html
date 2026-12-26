@@ -186,6 +186,10 @@
 
     function clean(s, cap) { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); cap = cap || 4000; return s.length > cap ? s.slice(0, cap) : s; }
     function escapeHtml(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+    // PICO boxes separate synonyms by new lines too, so the saved protocol keeps the line breaks: collapsing
+    // them made export then import turn two synonyms into one quoted phrase.
+    function cleanLines(s) { s = String(s == null ? "" : s).split(/\r?\n/).map(function (l) { return l.replace(/\s+/g, " ").trim(); }).filter(Boolean).join("\n"); return s.length > 4000 ? s.slice(0, 4000) : s; }
+    function oneLine(s) { return String(s || "").replace(/\n/g, "; "); }
     function splitTerms(text) { return String(text || "").split(/[\n,;]| OR /i).map(function (t) { return t.trim(); }).filter(Boolean); }
     function splitLines(text) { return String(text || "").split(/\r?\n/).map(function (t) { return t.trim(); }).filter(Boolean); }
 
@@ -236,8 +240,8 @@
         title: clean(val("title"), 300), framework: val("framework"),
         question: buildQuestion(),
         pico: {
-          population: clean(val("pop")), intervention: clean(val("int")), comparator: clean(val("comp")),
-          outcome: clean(val("out")), studyDesign: clean(val("des")), timeframe: clean(val("time"))
+          population: cleanLines(val("pop")), intervention: cleanLines(val("int")), comparator: cleanLines(val("comp")),
+          outcome: cleanLines(val("out")), studyDesign: cleanLines(val("des")), timeframe: cleanLines(val("time"))
         },
         eligibility: {
           include: splitLines(val("einc")), exclude: splitLines(val("eexc")),
@@ -309,12 +313,12 @@
       L.push("# " + (p.title || "Systematic review protocol"));
       L.push("\n## Review question\n\n" + p.question);
       L.push("\n## " + p.framework);
-      L.push("- **Population:** " + (p.pico.population || "—"));
-      L.push("- **" + (p.framework === "PECO" ? "Exposure" : "Intervention") + ":** " + (p.pico.intervention || "—"));
-      L.push("- **Comparator:** " + (p.pico.comparator || "—"));
-      L.push("- **Outcome:** " + (p.pico.outcome || "—"));
-      if (p.pico.studyDesign) L.push("- **Study design:** " + p.pico.studyDesign);
-      if (p.pico.timeframe) L.push("- **Timeframe:** " + p.pico.timeframe);
+      L.push("- **Population:** " + (oneLine(p.pico.population) || "—"));
+      L.push("- **" + (p.framework === "PECO" ? "Exposure" : "Intervention") + ":** " + (oneLine(p.pico.intervention) || "—"));
+      L.push("- **Comparator:** " + (oneLine(p.pico.comparator) || "—"));
+      L.push("- **Outcome:** " + (oneLine(p.pico.outcome) || "—"));
+      if (p.pico.studyDesign) L.push("- **Study design:** " + oneLine(p.pico.studyDesign));
+      if (p.pico.timeframe) L.push("- **Timeframe:** " + oneLine(p.pico.timeframe));
       L.push("\n## Eligibility criteria");
       L.push("**Inclusion:**\n" + (p.eligibility.include.map(function (x) { return "- " + x; }).join("\n") || "- —"));
       L.push("\n**Exclusion:**\n" + (p.eligibility.exclude.map(function (x) { return "- " + x; }).join("\n") || "- —"));
@@ -329,6 +333,10 @@
       rd.onload = function () {
         try {
           var p = JSON.parse(rd.result);
+          // Any other JSON used to blank every field (and the saved copy) and report "Protocol imported".
+          if (!p || typeof p !== "object" || !p.pico || typeof p.pico !== "object" || Array.isArray(p.pico)) {
+            toast("Could not import: this file is not a Design protocol (no PICO block). Nothing was changed."); return;
+          }
           var pico = p.pico || {}, el = p.eligibility || {}, st = p.screenTerms || {};
           setVal("title", p.title); setVal("framework", p.framework || "PICO");
           setVal("pop", pico.population); setVal("int", pico.intervention); setVal("comp", pico.comparator);
@@ -367,10 +375,10 @@
         "# Draft a systematic-review search strategy + eligibility", "",
         "From the PICO below, produce: (1) a comprehensive boolean PubMed search string with synonyms, MeSH-style terms, drug brand/generic names and spelling variants; (2) refined inclusion and exclusion criteria.",
         "", "## PICO",
-        "- Population: " + (p.pico.population || "—"),
-        "- " + (p.framework === "PECO" ? "Exposure" : "Intervention") + ": " + (p.pico.intervention || "—"),
-        "- Comparator: " + (p.pico.comparator || "—"),
-        "- Outcome: " + (p.pico.outcome || "—"),
+        "- Population: " + (oneLine(p.pico.population) || "—"),
+        "- " + (p.framework === "PECO" ? "Exposure" : "Intervention") + ": " + (oneLine(p.pico.intervention) || "—"),
+        "- Comparator: " + (oneLine(p.pico.comparator) || "—"),
+        "- Outcome: " + (oneLine(p.pico.outcome) || "—"),
         "", "## Output", "Return a JSON object: {\"search\":\"<boolean string>\",\"include\":[\"…\"],\"exclude\":[\"…\"]}."
       ].join("\n");
     }
