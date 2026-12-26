@@ -153,7 +153,10 @@
       var z = Math.atanh(o.effectSize), v = 1 / (o.studySize - 3);
       return { r: { es: zDigits === undefined ? z : round(z, zDigits), v: v }, exact: { es: z, v: v } };
     }
-    return { r: { es: o.effectSize, v: varD(o.studySize, o.effectSize, true) }, exact: { es: o.effectSize, v: varD(o.studySize, o.effectSize, false) } };
+    var vd = varD(o.studySize, o.effectSize, false);
+    // d * d overflows above about 1.3e154: the variance becomes Infinity, the non-centrality 0, and the power came out as the significance level (5%) for an enormous effect.
+    if (!finite(vd)) fail('The effect size is too large to compute a variance (its square overflows).');
+    return { r: { es: o.effectSize, v: varD(o.studySize, o.effectSize, true) }, exact: { es: o.effectSize, v: vd } };
   }
 
   // ---- mpower ----
@@ -215,6 +218,7 @@
         var zs = es.map(Math.atanh); S.r = { es: zs, v: 1 / (nPer - 3) }; S.exact = { es: zs, v: 1 / (nPer - 3) };
       } else {
         var mAll = mean(es);
+        if (!finite(varD(nPer, mAll, false)) || !finite(es.reduce(function (a, x) { return a + (x - mAll) * (x - mAll); }, 0))) fail('The effect sizes are too large to compute a variance (their squares overflow).');
         S.r = { es: es.slice(), v: varD(nPer, mAll, true) }; S.exact = { es: es.slice(), v: varD(nPer, mAll, false) };
       }
     }
