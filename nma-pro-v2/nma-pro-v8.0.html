@@ -1560,13 +1560,18 @@ estimate:parseNumberInput(e?.estimate),
 se:seOrMissing(e?.se)
 })).filter(r=>Number.isFinite(r.estimate)&&Number.isFinite(r.se));
 if(rows.length<3)return{applicable:false,message:'Need at least 3 estimable treatments'};
+// Variance of a contrast from the joint covariance; the heterogeneity of one contrast in a new study is tau2 once.
+// (Adding the two variances against the reference and 2 tau2 pulled every score towards 0.5.)
+const{vcov,correctionFactor}=nmaResults.effects,at=t=>nmaResults.treatments.indexOf(t)-1;
+const cov=(a,b)=>a<0||b<0?0:(correctionFactor||1)*vcov[a][b];
+const contrastVar=(a,b)=>{const p=at(a.treatment),q=at(b.treatment);return cov(p,p)+cov(q,q)-2*cov(p,q)};
 const n=rows.length,pairwise=[];
 for(let i=0;i<n;i++){
 let sumProb=0;
 for(let j=0;j<n;j++){
 if(i===j)continue;
 const meanDiff=rows[i].estimate-rows[j].estimate;
-const varPred=Math.max(NMA_CONSTANTS.VARIANCE_GUARD,rows[i].se*rows[i].se+rows[j].se*rows[j].se+2*tau2);
+const varPred=Math.max(NMA_CONSTANTS.VARIANCE_GUARD,contrastVar(rows[i],rows[j])+tau2);
 const z=meanDiff/Math.sqrt(varPred);
 const pBetter=direction==='lower'?Stats.pnorm(-z):Stats.pnorm(z);
 sumProb+=pBetter;
