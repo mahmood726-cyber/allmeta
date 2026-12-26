@@ -229,7 +229,17 @@ S10, A, B, -0.32, 0.10, 70</textarea>
     // User-derived strings (treatment labels, messages) go into HTML/SVG markup only escaped, so a label like
     // "<b>B</b>" is shown as typed and pasted markup cannot become live elements.
     function esc(v) { return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
-    function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
+    // A value that is not zero is never shown as zero: with the covariate in large units (a dose in ng, a year count
+    // times 1000) a slope of -6.5e-6 with CI -1.5e-5 to 2.4e-6 used to print as "-0.0000, 0.0000, -0.000, 0.000",
+    // and effects in small units likewise. Such a value is shown to two significant digits instead.
+    function fmt(x, d) {
+      if (!(typeof x === "number" && isFinite(x))) return "—";
+      var t = x.toFixed(d || 3);
+      return (x !== 0 && Number(t) === 0) ? x.toPrecision(2) : t;
+    }
+    // Unit-free statistics (the residual Q) keep the plain fixed format: with no residual degrees of freedom the Q is
+    // rounding noise such as 3e-30, which is zero, not a small value in the user's units.
+    function fmtStat(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
 
     // series: [{ key, label, get(prediction) -> summary }]; the default model plots each treatment vs the reference.
     function drawPredictionPlot(predictions, treatments, refTrt, series) {
@@ -409,7 +419,7 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       if (!allNums.every(isFinite)) { showFail("the fit produced non-finite values (for example at an extreme prediction covariate); no result is shown."); return; }
       document.getElementById("summary").innerHTML =
         '<div class="card"><span class="k">Method</span><span class="v">' + esc(fit.method) + '</span></div>' +
-        '<div class="card"><span class="k">QE (df)</span><span class="v">' + fmt(fit.QE, 3) + ' (' + fit.QEdf + ')</span></div>' +
+        '<div class="card"><span class="k">QE (df)</span><span class="v">' + fmtStat(fit.QE, 3) + ' (' + fit.QEdf + ')</span></div>' +
         '<div class="card"><span class="k">Dropped multi-arm contrasts</span><span class="v">' + fit.droppedRows.filter(function (r) { return r.reason === "multi-arm contrast not involving study baseline"; }).length + '</span></div>' +
         '<div class="card"><span class="k">x̄ (covariate mean)</span><span class="v">' + fmt(fit.xMean, 2) + '</span></div>' +
         // Rows the engine excludes before fitting (missing value, sei <= 0, trtA = trtB) are counted too:
