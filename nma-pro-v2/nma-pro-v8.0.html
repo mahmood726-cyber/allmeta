@@ -1796,9 +1796,9 @@ const contrasts=[];let totalPatients=0,totalEvents=0,followupProvided=0;
 studies.forEach((s,idx)=>{
 const n1=parseNumberInput(s?.n1),n2=parseNumberInput(s?.n2);
 if(!Number.isFinite(n1)||!Number.isFinite(n2)||n1<=0||n2<=0)return;
-let e1=parseNumberInput(s?.events1),e2=parseNumberInput(s?.events2);
-e1=Number.isFinite(e1)?Math.max(0,Math.min(n1,e1)):0;
-e2=Number.isFinite(e2)?Math.max(0,Math.min(n2,e2)):0;
+let e1=parseNumberInput(s?.events1??''),e2=parseNumberInput(s?.events2??'');// Number(null) is 0
+if(!Number.isFinite(e1)||!Number.isFinite(e2))return;// a missing count is not zero events
+e1=Math.max(0,Math.min(n1,e1));e2=Math.max(0,Math.min(n2,e2));
 const fuRaw=parseNumberInput(s?.followUp??s?.followup??s?.followUpMonths??s?.followupMonths??s?.timeHorizon);
 const followUp=Number.isFinite(fuRaw)&&fuRaw>0?fuRaw:1;
 if(followUp!==1)followupProvided+=1;
@@ -1832,7 +1832,7 @@ analyze(studies,options={}){
 const{reference,effectMeasure='HR',estimator='REML',smallStudyCorrection='hksj',direction='lower',seed}=options;
 if(!Array.isArray(studies)||studies.length<3)return{applicable:false,message:'Need at least 3 studies for IPD-Cox NMA'};
 const pseudo=this.buildPseudoContrasts(studies);
-if(pseudo.contrasts.length<2)return{applicable:false,message:'Insufficient valid studies with events and sample sizes'};
+if(pseudo.contrasts.length<2)return{applicable:false,message:'Need at least 2 studies with event counts and sample sizes in both arms'};
 const ref=reference||pseudo.contrasts[0]?.treatment1;
 let matrices,tau2Res,effects,heterogeneity,ranking;
 try{
@@ -3092,7 +3092,7 @@ analyze(survivalStudies,options={}){
 const{reference=null,powers=[-2,-1,-0.5,0,0.5,1,2,3],timePoints=[6,12,24,36,48,60],effectMeasure='OR'}=options;
 const extracted=this.extractObservations(survivalStudies,{effectMeasure,timePoints});
 const observations=extracted.observations||[];const treatments=[...(extracted.treatments||[])];
-if(observations.length<2||treatments.length<2){return{applicable:false,error:'Need survival contrasts with time and log(HR) (or HR) to fit FP-NMA',models:[],bestModel:null,timeVaryingHR:{},nonPHTest:{interpretation:'Not estimable'}}}
+if(observations.length<2||treatments.length<2){return{applicable:false,error:'Not calculated. This model needs hazard ratios (logHR with seLogHR and time in an imported JSON file, or entered effects and SEs with the effect measure HR). Event counts and means do not give a hazard ratio.',models:[],bestModel:null,timeVaryingHR:{},nonPHTest:{interpretation:'Not estimable'}}}
 let ref=reference;if(!ref||!treatments.includes(ref))ref=treatments.slice().sort()[0];
 if(treatments.indexOf(ref)>0){treatments.splice(treatments.indexOf(ref),1);treatments.unshift(ref)}
 const uniqueTimes=Array.from(new Set(observations.map(o=>o.time).filter(t=>Number.isFinite(t)&&t>0))).sort((a,b)=>a-b);
@@ -3104,13 +3104,20 @@ fittedModels.sort((a,b)=>a.AIC-b.AIC);const best=fittedModels[0];const ph=fitted
 const evalTimes=(timePoints&&timePoints.length?timePoints:[6,12,24,36,48,60]).filter(t=>Number.isFinite(Number(t))&&Number(t)>0).map(Number);
 const timeVaryingHR={};evalTimes.forEach(t=>{timeVaryingHR[`${t}mo`]={};treatments.forEach(tr=>{const pred=this.predictTreatment(best,tr,t);timeVaryingHR[`${t}mo`][tr]={HR:Number.isFinite(pred.hr)?pred.hr.toFixed(3):'N/A',CrI95:[Number.isFinite(pred.ci95?.[0])?pred.ci95[0].toFixed(3):'N/A',Number.isFinite(pred.ci95?.[1])?pred.ci95[1].toFixed(3):'N/A']}})});
 const deltaAIC=ph?ph.AIC-best.AIC:null;const nonPH=best.powers.length>0&&Number.isFinite(deltaAIC)&&deltaAIC>2;
-return{applicable:true,models:fittedModels.map(m=>({name:m.name,powers:m.powers,AIC:m.AIC.toFixed(2),nParams:m.k})),bestModel:{name:best.name,powers:best.powers,AIC:best.AIC,nParams:best.k},timeVaryingHR,nonPHTest:{interpretation:nonPH?'Non-proportional hazards detected (time-varying effects improve fit)':'No strong evidence of non-proportional hazards',deltaAIC:Number.isFinite(deltaAIC)?deltaAIC.toFixed(2):'N/A'},observations:observations.length,uniqueTimePoints:uniqueTimes.length,reference:ref,notes:extracted.notes,fit:best,referenceText:'Jansen, BMC Med Res Methodol 2011; Freeman et al., Stat Methods Med Res 2022'}},
+return{applicable:true,models:fittedModels.map(m=>({name:m.name,powers:m.powers,AIC:m.AIC.toFixed(2),nParams:m.k})),bestModel:{name:best.name,powers:best.powers,AIC:best.AIC,nParams:best.k},timeVaryingHR,nonPHTest:{interpretation:uniqueTimes.length<2?'All hazard ratios are at one time point, so proportional hazards cannot be checked':nonPH?'Non-proportional hazards detected (time-varying effects improve fit)':'No strong evidence of non-proportional hazards',deltaAIC:Number.isFinite(deltaAIC)?deltaAIC.toFixed(2):'N/A'},observations:observations.length,uniqueTimePoints:uniqueTimes.length,reference:ref,notes:extracted.notes,fit:best,referenceText:'Jansen, BMC Med Res Methodol 2011; Freeman et al., Stat Methods Med Res 2022'}},
 fpTerm(time,power){const t=Math.max(Number(time)/12,1e-6);return power===0?Math.log(t):Math.pow(t,power)},
 extractObservations(studies,options={}){
-const effectMeasure=options.effectMeasure||'OR';const observations=[];const treatments=new Set();const notes=[];const pushObs=(s,time,logHR,se)=>{const t=Number(time),y=Number(logHR),seVal=Number(se);if(!Number.isFinite(t)||t<=0||!Number.isFinite(y))return;const seUse=Number.isFinite(seVal)&&seVal>0?seVal:0.35;const v=Math.max(NMA_CONSTANTS.VARIANCE_GUARD,seUse*seUse);const obs={study:String(s.name||''),treatment1:s.treatment1,treatment2:s.treatment2,time:t,y,v};if(!obs.treatment1||!obs.treatment2)return;observations.push(obs);treatments.add(obs.treatment1);treatments.add(obs.treatment2)};
-studies.forEach(s=>{const baseTime=Number(s.time??s.followUp??s.followup??s.months);if(Number.isFinite(Number(s.logHR))||Number.isFinite(Number(s.HR))){const lhr=Number.isFinite(Number(s.logHR))?Number(s.logHR):Math.log(Math.max(1e-8,Number(s.HR)));pushObs(s,Number.isFinite(baseTime)?baseTime:12,lhr,s.seLogHR??s.se)}
+const effectMeasure=options.effectMeasure||'OR';const observations=[];const treatments=new Set();const notes=[];const num=v=>v==null||String(v).trim()===''?NaN:Number(v);// blank or null is missing, not 0
+let noSE=0,noTime=0;const pushObs=(s,time,logHR,se)=>{const t=num(time),y=num(logHR),seVal=num(se);if(!Number.isFinite(t)||t<=0||!Number.isFinite(y))return;if(!(seVal>0)){noSE++;return}const v=Math.max(NMA_CONSTANTS.VARIANCE_GUARD,seVal*seVal);const obs={study:String(s.name||''),treatment1:s.treatment1,treatment2:s.treatment2,time:t,y,v};if(!obs.treatment1||!obs.treatment2)return;observations.push(obs);treatments.add(obs.treatment1);treatments.add(obs.treatment2)};
+const timeOf=s=>num(s.time??s.followUp??s.followup??s.months),keyed=s=>Object.keys(s||{}).some(k=>/^(log)?HR[_-]?\d+(\.\d+)?$/i.test(k)&&Number.isFinite(num(s[k])));
+const anyTime=studies.some(s=>timeOf(s)>0||keyed(s));// 12 months is a label when no trial has a time; next to real times it would be invented
+studies.forEach(s=>{const baseTime=timeOf(s);const lhr=Number.isFinite(num(s.logHR))?num(s.logHR):num(s.HR)>0?Math.log(num(s.HR)):NaN;if(Number.isFinite(lhr)){if(!Number.isFinite(baseTime))noTime++;pushObs(s,Number.isFinite(baseTime)?baseTime:anyTime?NaN:12,lhr,s.seLogHR??s.se)}
 Object.keys(s||{}).forEach(k=>{const mLog=String(k).match(/^logHR[_-]?(\d+(\.\d+)?)$/i);if(mLog){const tm=Number(mLog[1]);const seKey=`se${k.charAt(0).toUpperCase()}${k.slice(1)}`;pushObs(s,tm,Number(s[k]),s[seKey]??s[`seLogHR_${mLog[1]}`]);return}const mHr=String(k).match(/^HR[_-]?(\d+(\.\d+)?)$/i);if(mHr){const tm=Number(mHr[1]);const hrVal=Number(s[k]);if(Number.isFinite(hrVal)&&hrVal>0)pushObs(s,tm,Math.log(hrVal),s[`seHR_${mHr[1]}`]??s[`seLogHR_${mHr[1]}`])}})});
-if(observations.length<2){const proxy=FrequentistNMA.calcEffects(studies,effectMeasure).filter(r=>Number.isFinite(r.yi)&&Number.isFinite(r.vi)&&r.vi>0);proxy.forEach(s=>{const se=Math.sqrt(Math.max(NMA_CONSTANTS.VARIANCE_GUARD,s.vi));pushObs(s,12,s.yi,se)});if(proxy.length>0)notes.push('Survival-specific fields were missing; used nominal 12-month proxy contrasts from primary effect measure.')}
+const allAt12='No follow-up times were given: every hazard ratio is taken at 12 months, so a change over time cannot be seen.';
+if(noSE)notes.push(`${noSE} hazard ratio(s) without a standard error were left out.`);
+if(noTime)notes.push(anyTime?`${noTime} hazard ratio(s) without a follow-up time were left out.`:allAt12);
+// only an entered effect and SE is a hazard ratio: from event counts calcEffects gives the odds ratio for the measure HR
+if(observations.length<2&&effectMeasure==='HR'){const proxy=studies.filter(s=>Number.isFinite(num(s?.yi))&&(num(s?.vi)>0||num(s?.se)>0));proxy.forEach(s=>pushObs(s,12,s.yi,num(s.vi)>0?Math.sqrt(num(s.vi)):s.se));if(proxy.length>0)notes.push(allAt12)}
 return{observations,treatments:[...treatments],notes}},
 fitModel(observations,treatments,basisFns,meta){
 const n=observations.length,p=treatments.length-1,m=basisFns.length,k=p*(1+m);if(n<=k||p<1)return{success:false,name:meta.name,powers:meta.powers};
@@ -3135,14 +3142,17 @@ description:'Joint synthesis of PFS and OS using tri-state Markov model',
 analyze(studies,options={}){
 const{states=['Stable','Progressed','Dead'],timeHorizon=60,cycle=1}=options;
 const results={transitionRates:{},stateOccupancy:{},treatments:{},modelFit:{}};
+const armValue=(s,treat,key)=>parseNumberInput(s.treatment1===treat?s[key+'1']:s[key+'2']);
 const treatments=new Set();studies.forEach(s=>{treatments.add(s.treatment1);treatments.add(s.treatment2)});const treatList=[...treatments];
+const missing=[];
 treatList.forEach(treat=>{
-const treatStudies=studies.filter(s=>s.treatment1===treat||s.treatment2===treat);if(treatStudies.length===0)return;
-const medianPFS=Stats.median(treatStudies.map(s=>s.medianPFS||12).filter(x=>x>0))||12;
-const medianOS=Stats.median(treatStudies.map(s=>s.medianOS||24).filter(x=>x>0))||24;
+const treatStudies=studies.filter(s=>s.treatment1===treat||s.treatment2===treat);
+const medianPFS=Stats.median(treatStudies.map(s=>armValue(s,treat,'medianPFS')).filter(x=>x>0)),medianOS=Stats.median(treatStudies.map(s=>armValue(s,treat,'medianOS')).filter(x=>x>0));
+if(!(medianPFS>0&&medianOS>medianPFS)){missing.push(treat);return}
 const lambda_progression=Math.log(2)/medianPFS;const lambda_death_stable=Math.log(2)/(medianOS*2);const lambda_death_progressed=Math.log(2)/(medianOS-medianPFS);
 results.transitionRates[treat]={stableToProgressed:lambda_progression.toFixed(4),stableToDead:lambda_death_stable.toFixed(4),progressedToDead:lambda_death_progressed.toFixed(4)}
 });
+if(missing.length)return{applicable:false,message:`Not calculated. This model needs the median progression-free and overall survival (months) of every arm (medianPFS1, medianPFS2, medianOS1, medianOS2 in an imported JSON file), with overall survival the longer. Missing for: ${missing.join(', ')}.`};
 const timePoints=Array.from({length:Math.ceil(timeHorizon/cycle)+1},(_,i)=>i*cycle);
 treatList.forEach(treat=>{const rates=results.transitionRates[treat];if(!rates)return;const lambda1=parseFloat(rates.stableToProgressed);const lambda2=parseFloat(rates.stableToDead);const lambda3=parseFloat(rates.progressedToDead);
 results.stateOccupancy[treat]=timePoints.map(t=>{const pStable=Math.exp(-(lambda1+lambda2)*t);const pDead=1-Math.exp(-lambda2*t)-(lambda1/(lambda3-lambda1-lambda2))*(Math.exp(-(lambda1+lambda2)*t)-Math.exp(-lambda3*t));const pProgressed=Math.max(0,1-pStable-Math.max(0,pDead));return{time:t,Stable:pStable.toFixed(4),Progressed:pProgressed.toFixed(4),Dead:Math.min(1,Math.max(0,1-pStable-pProgressed)).toFixed(4)}})});
@@ -3154,7 +3164,8 @@ results.treatments[treat]={RMST:rmst.toFixed(2),RMST_PFS:rmstPFS.toFixed(2),medi
 });
 results.modelFit={states,timeHorizon,cycle,assumption:'Exponential transition rates (Markov)',limitation:'Assumes time-homogeneous rates'};
 results.states=states;
-results.transitions=Object.entries(results.transitionRates).map(([treat,rates])=>({treatment:treat,transition:'Stable?Progressed',pooledHR:parseFloat(rates.stableToProgressed)}));
+results.transitions=Object.entries(results.transitionRates).map(([treat,rates])=>({treatment:treat,transition:'Stable to progressed',monthlyRate:parseFloat(rates.stableToProgressed)}));
+results.applicable=true;
 results.reference='Woods et al, Med Decis Making 2020; Phillippo et al, arXiv 2024';
 return results}
 };
@@ -3277,41 +3288,6 @@ const maxDiff=Math.max(...Object.values(results.sensitivity.rctVsCombinedDiffere
 results.sensitivity.recommendation=maxDiff<0.1?'RCT and combined estimates consistent':'Substantial difference - consider RCT-only results'}
 results.reference='Verde & Ohmann, Stat Med 2015; Schmitz et al, Res Synth Methods 2013';
 return results}
-};
-
-const CensoringAdjustedFP={
-description:'Pattern-mixture models for informative censoring in survival NMA',
-analyze(survivalStudies,options={}){
-const{censoringAssumption='MAR',sensitivityDelta=[0,0.5,1.0,1.5]}=options;
-const results={primaryAnalysis:{},sensitivityAnalyses:[],censoringDiagnostics:{}};
-const marResult=FractionalPolynomialNMA.analyze(survivalStudies,options);
-results.primaryAnalysis={...marResult,assumption:'Censoring at random (MAR)'};
-sensitivityDelta.forEach(delta=>{
-const adjustedStudies=survivalStudies.map(s=>{const propCensored=s.nCensored/(s.nEvents+s.nCensored)||0.3;const adjustment=Math.exp(delta*propCensored);return{...s,HR:(s.HR||1)*adjustment,logHR:(s.logHR||0)+delta*propCensored}});
-const adjustedResult=FractionalPolynomialNMA.analyze(adjustedStudies,options);
-results.sensitivityAnalyses.push({delta,interpretation:delta===0?'No informative censoring':delta>0?'Censored patients have worse outcomes':'Censored patients have better outcomes',result:{bestModel:adjustedResult.bestModel?.name,timeVaryingHR:adjustedResult.timeVaryingHR}})
-});
-const baseHR12=marResult.timeVaryingHR?.['12mo']?parseFloat(Object.values(marResult.timeVaryingHR['12mo'])[0]?.HR):null;
-results.adjustedResults=results.sensitivityAnalyses.map(s=>{const adjHR=s.result?.timeVaryingHR?.['12mo']?parseFloat(Object.values(s.result.timeVaryingHR['12mo'])[0]?.HR):null;return{timePoint:s.delta,adjustedHR:adjHR,originalHR:baseHR12}});
-const totalEvents=survivalStudies.reduce((s,st)=>s+(st.nEvents||0),0);
-const totalCensored=survivalStudies.reduce((s,st)=>s+(st.nCensored||0),0);
-const censoringRate=totalCensored/(totalEvents+totalCensored);
-results.censoringDiagnostics={overallCensoringRate:(censoringRate*100).toFixed(1)+'%',concernLevel:censoringRate>0.5?'High':'Moderate',recommendation:censoringRate>0.5?'Consider sensitivity analysis for informative censoring':'MAR assumption likely reasonable',studiesWithHighCensoring:survivalStudies.filter(s=>(s.nCensored/(s.nEvents+s.nCensored))>0.5).length};
-results.tippingPoint=this.findTippingPoint(survivalStudies,options);
-results.reference='Kalyvas et al, Res Methods Med Health Sci 2024';
-return results},
-findTippingPoint(studies,options){
-const baseResult=FractionalPolynomialNMA.analyze(studies,options);
-const baseHR=baseResult.timeVaryingHR?.['12mo']?Object.values(baseResult.timeVaryingHR['12mo'])[0]?.HR:1;
-if(!baseHR)return{found:false,message:'Could not determine tipping point'};
-const isSignificant=hr=>parseFloat(hr)<1;const baseSignificant=isSignificant(baseHR);
-for(let delta=-2;delta<=2;delta+=0.1){
-const adjustedStudies=studies.map(s=>{const propCensored=s.nCensored/(s.nEvents+s.nCensored)||0.3;return{...s,HR:(s.HR||1)*Math.exp(delta*propCensored)}});
-const adjustedResult=FractionalPolynomialNMA.analyze(adjustedStudies,options);
-const adjustedHR=adjustedResult.timeVaryingHR?.['12mo']?Object.values(adjustedResult.timeVaryingHR['12mo'])[0]?.HR:1;
-if(adjustedHR&&isSignificant(adjustedHR)!==baseSignificant){return{found:true,delta:delta.toFixed(2),interpretation:`Conclusion changes at delta=${delta.toFixed(2)} (${delta>0?'worse':'better'} outcomes in censored)`}}
-}
-return{found:false,message:'Conclusion robust across censoring assumptions'}}
 };
 
 const ContributionMatrix={
@@ -12306,11 +12282,12 @@ ${Object.entries(result.timeVaryingHR||{}).slice(0,3).map(([t,tr])=>Object.entri
 </tbody></table>${(result.notes||[]).length?`<p class="text-xs text-secondary mt-2">${Security.escapeHtml(result.notes.join(' '))}</p>`:''}<p class="text-xs text-secondary mt-2">Ref: Jansen, BMC Med Res Methodol 2011</p>`;
 break}
 case 'multistate':{
-result=MultiStateNMA.analyze(AppState.studies,{states:['remission','relapse','death']});
+result=MultiStateNMA.analyze(AppState.studies);
+if(result.applicable===false){html=`<h4 class="font-semibold mb-2">Multi-State NMA</h4><p class="text-secondary">${Security.escapeHtml(result.message)}</p>`;break}
 html=`<h4 class="font-semibold mb-2">Multi-State NMA</h4>
 <div class="stat-grid"><div class="stat-card"><div class="stat-card__value">${result.states?.length||3}</div><div class="stat-card__label">States</div></div></div>
-<table class="data-table"><thead><tr><th>Transition</th><th>HR</th></tr></thead><tbody>
-${(result.transitions||[]).slice(0,5).map(t=>`<tr><td>${Security.escapeHtml(t.transition)}</td><td>${Number.isFinite(t.pooledHR)?t.pooledHR.toFixed(3):'N/A'}</td></tr>`).join('')}
+<table class="data-table"><thead><tr><th>Treatment</th><th>Transition</th><th>Rate per month</th></tr></thead><tbody>
+${(result.transitions||[]).map(t=>`<tr><td>${Security.escapeHtml(t.treatment)}</td><td>${Security.escapeHtml(t.transition)}</td><td>${t.monthlyRate.toFixed(4)}</td></tr>`).join('')}
 </tbody></table><p class="text-xs text-secondary mt-2">Ref: Phillippo et al., NICE DSU 2019</p>`;
 break}
 case 'mlnmr':{
@@ -12356,13 +12333,8 @@ ${(result.combinedEffects||[]).map(e=>`<tr><td>${Security.escapeHtml(e.treatment
 </tbody></table><p class="text-xs text-secondary mt-2">Ref: Verde et al., Stat Med 2015</p>`;
 break}
 case 'censoradj':{
-const survData=AppState.studies.map(s=>({...s,hazardRatio:Math.exp(s.logOR||0),seLogHR:Math.sqrt(s.vi||0.1),censoringRate:0.15}));
-result=CensoringAdjustedFP.analyze(survData,{censoringModel:'weibull',timePoints:[12,24,36]});
-html=`<h4 class="font-semibold mb-2">Censoring-Adjusted FP-NMA</h4>
-<p class="text-sm mb-2">${Security.escapeHtml(result.adjustmentMethod||'Weibull censoring model')}</p>
-<table class="data-table"><thead><tr><th>Time</th><th>Adj HR</th><th>Original HR</th></tr></thead><tbody>
-${(result.adjustedResults||[]).slice(0,3).map(r=>`<tr><td>?=${r.timePoint}</td><td>${r.adjustedHR?.toFixed(3)||'N/A'}</td><td>${r.originalHR?.toFixed(3)||'N/A'}</td></tr>`).join('')}
-</tbody></table><p class="text-xs text-secondary mt-2">Ref: Freeman et al., Stat Methods Med Res 2022</p>`;
+// The former sensitivity table set every censoring share to 0.3 and printed the reference treatment's HR (always 1).
+html=`<h4 class="font-semibold mb-2">Censoring-Adjusted FP-NMA</h4><p class="text-secondary">Not calculated. An adjustment for informative censoring needs the events and the censored patients of every arm over time, which the study table does not hold.</p>`;
 break}
 case 'ecnma':{
 const sep=document.getElementById('componentSeparator')?.value||'+';
