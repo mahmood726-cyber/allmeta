@@ -79,3 +79,22 @@ test('work saved earlier with the example title over other studies loses it on o
     await expect(plot(page)).not.toContainText('Example');
   }
 });
+
+test('the title of a benchmark dataset goes with its rows also after a reload and in an uploaded file', async ({ page }) => {
+  await page.locator('[data-alm-hero]').selectOption('bcg');
+  await expect(title(page)).toHaveValue(/BCG/);
+  const name = await title(page).inputValue();
+  await page.reload();
+  await expect(title(page)).toHaveValue(name);
+  await page.locator('#f-data').fill(OWN);
+  await expect(title(page)).toHaveValue('');
+  await expect(plot(page)).not.toContainText('BCG');
+  // an export made before this rule: other studies under the example's or the dataset's title
+  for (const t of [name, EXAMPLE_TITLE]) {
+    await page.locator('#file-import').setInputFiles({ name: 'old.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ data: OWN, scale: 'linear', nullVal: '0', title: t, effect: 'Effect' })) });
+    await expect(page.locator('#f-effect')).toHaveValue('Effect');
+    await expect(title(page)).toHaveValue('');
+    await page.locator('#f-effect').fill('x');
+  }
+});
