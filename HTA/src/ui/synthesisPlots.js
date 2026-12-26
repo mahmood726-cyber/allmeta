@@ -153,7 +153,7 @@
     }
     function nma(owner,dataset,engine) {
         const {body}=modal('hta-nma-results','Network synthesis plots',dataset.name),r=engine.results;
-        element('p',`Frequentist fixed-effect network. Reference: ${r.reference}. Plots use the engine's fitted contrast orientation; verify outcome/treatment direction before interpretation. P-scores are summary scores, not probabilities of each rank.`,body);
+        element('p',`Frequentist fixed-effect network. Reference: ${r.reference}. Plots use the engine's fitted contrast orientation; verify outcome/treatment direction before interpretation. P-scores are summary scores, not probabilities of each rank; a high score here means high odds of the event, so if the event is harmful the best treatment is the one with the lowest score.`,body);
         const svg=figure(body,'hta-beginner-network','Observed treatment network',360),nodes=engine.network.nodes;
         const positions=new Map(nodes.map((n,i)=>[n.id,{x:svg.viewBox.baseVal.width/2+svg.viewBox.baseVal.width*.23*Math.cos(i*2*Math.PI/nodes.length),y:175+120*Math.sin(i*2*Math.PI/nodes.length)}]));
         for(const edge of engine.network.edges){const a=positions.get(edge.treatment1),b=positions.get(edge.treatment2);mark(svg,'line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#64748b','stroke-width':Math.max(1,Math.sqrt(edge.nStudies)*3),'data-first':edge.treatment1,'data-second':edge.treatment2,'data-studies':edge.nStudies});}

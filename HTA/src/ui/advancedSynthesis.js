@@ -270,7 +270,7 @@ class HTAAdvancedSynthesis {
             // frequentist P-score aliases labelled SUCRA as validated results.
             const { consistency: _consistency, networkGeometry: _networkGeometry, heterogeneity: _heterogeneity, sucra: _sucra, ...results } = fitted;
             if (!results.effects.length || !results.effects.every(e => [e.mean, e.se, e.ci_lower, e.ci_upper].every(Number.isFinite))) throw new Error('The network fit did not produce finite estimates.');
-            const scores = engine.calculatePScores().map(r => ({ treatment: r.treatment, pScore: direction === 'lower' ? 100 - r.pScore : r.pScore })).sort((a, b) => b.pScore - a.pScore);
+            const scores = engine.calculatePScores().map(r => ({ treatment: r.treatment, pScore: r.pScore }));   // the engine applies settings.rankingDirection
             const fit = { data, settings, results, scores, network: engine.network, funnel: engine.generateFunnelPlot(), fittedTauSquared: 0 };
             const interaction = this.value('nma-covariate-model', 'none');
             if (interaction !== 'none') {

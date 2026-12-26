@@ -1281,6 +1281,16 @@ class NetworkMetaAnalysis {
     }
 
     /**
+     * Ranking direction, read the same way by SUCRA and P-scores: options.rankingDirection 'higher' (default) or
+     * 'lower'. An unrecognised one is refused.
+     */
+    lowerIsBetter() {
+        const dir = this.options.rankingDirection === undefined || this.options.rankingDirection === null ? 'higher' : String(this.options.rankingDirection).trim().toLowerCase();
+        if (dir !== 'higher' && dir !== 'lower') throw new Error('rankingDirection must be "higher" or "lower"');
+        return dir === 'lower';
+    }
+
+    /**
      * Calculate SUCRA (Surface Under the Cumulative RAnking curve) scores
      */
     calculateSUCRA() {
@@ -1291,10 +1301,7 @@ class NetworkMetaAnalysis {
 
         const nTreatments = this.treatments.length;
         const nSamples = this.results.samples.d[0].length;
-        // The direction was ignored here ("higher is better" always). An unrecognised one is refused.
-        const dir = this.options.rankingDirection === undefined || this.options.rankingDirection === null ? 'higher' : String(this.options.rankingDirection).trim().toLowerCase();
-        if (dir !== 'higher' && dir !== 'lower') throw new Error('rankingDirection must be "higher" or "lower"');
-        const lowerBetter = dir === 'lower';
+        const lowerBetter = this.lowerIsBetter();
 
         // For each sample, rank all treatments
         const rankCounts = Array(nTreatments).fill(null).map(() =>
@@ -1342,9 +1349,11 @@ class NetworkMetaAnalysis {
 
     /**
      * Calculate P-scores for frequentist NMA (Rücker & Schwarzer 2015)
-     * Uses proper variance-covariance structure for indirect comparisons
+     * Uses proper variance-covariance structure for indirect comparisons.
+     * options.rankingDirection sets which end is best, as in calculateSUCRA().
      */
     calculatePScores() {
+        const sign = this.lowerIsBetter() ? -1 : 1;
         const nTreatments = this.treatments.length;
         const nParams = nTreatments - 1;
         const effects = [0, ...this.results.effects.map(e => e.mean)];
@@ -1380,7 +1389,7 @@ class NetworkMetaAnalysis {
 
             for (let j = 0; j < nTreatments; j++) {
                 if (i !== j) {
-                    const diff = effects[i] - effects[j];
+                    const diff = sign * (effects[i] - effects[j]);
 
                     // Var(θ_i - θ_j) = Var(θ_i) + Var(θ_j) - 2*Cov(θ_i, θ_j)
                     // Reference: Rücker & Schwarzer (2015), Biometrical Journal
