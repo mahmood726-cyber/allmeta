@@ -55,6 +55,20 @@ function at 288 points by a second quadrature that does not use metapower, and r
   integrand: wrong at 32 of 71 points (random-effects power printed as 1 where it is 0.05) and an error at one. Up to
   3,000 studies it is right to 2.6e-13. This matters little in practice and is noted for completeness.
 
+## Where the page copies R and R is not calibrated
+
+- **Common-effect lines of the homogeneity test** ("true between-study SD = 1 to 5 standard errors"). metapower
+  evaluates the non-central chi-square with a noncentrality of SD² (1, 4, 9, 16, 25) whatever the number of studies,
+  so the lines fall as studies are added (SD = 3: 0.66 with 5 studies, 0.30 with 30, 0.16 with 100). The page shows
+  these values as R returns them, in both columns: 2,680 of the 3,400 pinned values (every call with more than two
+  studies) are in this regime. When the true effects differ with variance SD² v, the noncentrality is (k − 1) SD²
+  (Hedges and Pigott 2001, λ = Σ w (θᵢ − θ̄)²); if the true effects are drawn from a normal distribution, Q is
+  (1 + SD²) times a chi-square with k − 1 degrees of freedom. For 30 studies and SD = 1 that is 0.887 and 0.849
+  (seeded simulations of 200,000 meta-analyses: `hub/shared/tests/unit/relpkg-power-fix-homogen-fixed.test.mjs`);
+  metapower gives 0.067. The page states both calibrated values in a note under the table (`calibrated` in the
+  engine's result). With two studies the lines are right for fixed true effects; for true effects drawn from a
+  normal distribution they are too high (SD = 2: 0.516 shown, 0.381 calibrated), and the page says so in a note.
+
 Two calls are refused by both R and the page (a sample size that is not a multiple of the number of groups; a number
 of studies that is not a multiple of the number of moderator levels).
 
