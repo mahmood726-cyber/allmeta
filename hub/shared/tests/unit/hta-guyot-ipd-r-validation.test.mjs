@@ -35,6 +35,14 @@ test('reconstruct returns the same patients as getIPD: every time and every stat
   }
 });
 
+// IPDfromKM 0.1.10 lets equation 6 give -1 events at the second 0.5 here, and returns 20 events for 19 patients.
+test('a flat piece of the curve never gives more events than patients', () => {
+  const r = eng.reconstruct([1, 0.5, 0.5, 0].map((survival, time) => ({ time, survival })), [], 19);
+  assert.equal(r.nPatients, 19);
+  assert.equal(r.nEvents, 19);
+  assert.deepEqual([1, 3].map(t => r.ipd.filter(p => p.time === t).length), [10, 9]);
+});
+
 test('the reconstructed Kaplan-Meier curve reproduces the published one', () => {
   for (const c of fx.cases) {
     const r = run(c);

@@ -253,9 +253,9 @@
     // Censored per curve point when m patients leave part p at a constant rate (eq. 4 and 5).
     function spread(p, m) {
       const count = new Array(p.to - p.from + 1).fill(0);
-      const start = tS[p.from], slice = (tS[p.to + 1] - start) / m;
+      const start = tS[p.from], length = tS[p.to + 1] - start;
       for (let j = 0, k = 0; j < m; j++) {
-        const time = start + slice * (j + 0.5);
+        const time = start + length * (j + 0.5) / m;
         while (p.from + k < p.to && tS[p.from + k + 1] <= time + 1e-12) k++;
         count[k]++;
       }

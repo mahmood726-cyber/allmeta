@@ -17,6 +17,10 @@
  *   BMC Medical Research Methodology, 12:9. https://doi.org/10.1186/1471-2288-12-9
  *
  * The reconstruction is written from the equations of that paper (numbers in the comments below).
+ *
+ * Known difference from R IPDfromKM 0.1.10: equation 6 can round to minus one event on a flat piece of the
+ * curve. IPDfromKM keeps the negative number, so without a risk table it can return more events than patients
+ * (20 for 19 patients on the curve 1, 0.5, 0.5, 0). Here the number of events at a point is never negative.
  */
 
 'use strict';
