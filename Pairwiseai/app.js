@@ -4882,11 +4882,26 @@ function metaRegression(e, t, n, a = "Covariate", s = "REML") {
       const f = fit(c), sq = sum(f.res.map((q, j) => f.w[j] * f.w[j] * q * q));
       return "REML" === m ? sq - (f.sw - f.trace) : "ML" === m ? sq - f.sw : sum(f.res.map((q, j) => f.w[j] * q * q)) - b;
     };
-    if (g(0) <= 0) return 0;
-    let lo = 0, hi = 1;
-    for (let q = 0; g(hi) > 0 && q < 200; q++) hi *= 2;
-    for (let q = 0; q < 200; q++) { const mid = (lo + hi) / 2; g(mid) > 0 ? lo = mid : hi = mid; }
-    return (lo + hi) / 2;
+    const bisect = (lo, hi) => { for (let q = 0; q < 200; q++) { const mid = (lo + hi) / 2; g(mid) > 0 ? lo = mid : hi = mid; } return (lo + hi) / 2; };
+    if ("PM" === m) {
+      if (g(0) <= 0) return 0;
+      let hi = 1;
+      for (let q = 0; g(hi) > 0 && q < 200; q++) hi *= 2;
+      return bisect(0, hi);
+    }
+    // REML, ML: the likelihood can have a second, higher maximum when the standard errors differ widely, also when it falls at 0.
+    // Every maximum lies below the residual sum of squares of the unweighted fit; take the highest one.
+    const ll = c => { const f = fit(c); return -.5 * (sum(o.map(v => Math.log(v + c))) + sum(f.res.map((q, j) => f.w[j] * q * q)) + ("REML" === m ? Math.log(f.sw) + Math.log(f.sxx) : 0)); },
+      xm = sum(l) / d, ym = sum(r) / d, bu = sum(l.map((x, j) => (x - xm) * (r[j] - ym))) / sum(l.map(x => (x - xm) ** 2)), up = sum(r.map((y, j) => (y - ym - bu * (l[j] - xm)) ** 2));
+    if (!(up > 0)) return 0;
+    const low = Math.min(up, ...o) * 1e-4, g0 = g(0);
+    let best = 0, bl = ll(0), a0 = 0, ga = g0;
+    for (let q = 0; q <= 160; q++) {
+      const c = low * Math.pow(up * 1.0001 / low, q / 160), gc = g(c);
+      if (ga > 0 && !(gc > 0)) { const t = bisect(a0, c), lt = ll(t); (lt > bl || 0 === best && g0 > 0) && (best = t, bl = lt); }
+      a0 = c, ga = gc;
+    }
+    return best;
   };
   const f0 = fit(0), QE = sum(f0.res.map((q, j) => f0.w[j] * q * q));
   const L = estimateTau2(r, o, s).tau2;
