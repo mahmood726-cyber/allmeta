@@ -30,3 +30,16 @@ test('direct and indirect effects and the certainty domains are in the report', 
     for (const row of tables[name]) for (const cell of row) expect(cell, `${name}: ${row}`).not.toBe('');
   }
 });
+
+test('a three-arm study is one study in the report, not three', async ({ page }) => {
+  await page.goto('/nma-pro-v2/nma-pro-v8.0.html?empty=1');
+  await page.waitForFunction(() => typeof BenchmarkDatasets !== 'undefined' && typeof Plotly !== 'undefined');
+  const box = await page.evaluate(async rows => {
+    const studies = rows.map(([name, treatment1, events1, n1, treatment2, events2, n2]) => ({ name, treatment1, events1, n1, treatment2, events2, n2, year: 2000, rob: 'low' }));
+    BenchmarkDatasets.datasets.t = { name: 't', description: '', effectMeasure: 'OR', reference: 'P', studies };
+    BenchmarkDatasets.loadDataset('t');
+    await runAnalysis();
+    return new DOMParser().parseFromString(FullReportGenerator.generate(), 'text/html').querySelector('.stat-box').textContent;
+  }, [['m1', 'P', 10, 100, 'A', 15, 100], ['m1', 'P', 10, 100, 'B', 20, 100], ['m1', 'A', 15, 100, 'B', 20, 100], ...rows.slice(0, 5)]);
+  expect(box).toBe('6Studies');
+});
