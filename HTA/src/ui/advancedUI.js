@@ -2929,15 +2929,21 @@ class AdvancedFeaturesUI {
             return;
         }
         this.setThresholdHead(['Study: comparison', 'Estimate (95% CI)', 'Can fall to (new choice)', 'Can rise to (new choice)', 'Smaller threshold in SEs', 'Within the 95% CI?']);
-        const side = (limit, names) => Number.isFinite(limit)
-            ? `${this.formatNum(limit)} (${this.escapeHTML((names || []).join(' + '))})`
-            : 'no limit';
+        const side = (limit, names, row, key) => {
+            const own = Number.isFinite(limit)
+                ? `${this.formatNum(limit)} (${(names || []).length ? this.escapeHTML(names.join(' + ')) : 'no treatment recommended'})`
+                : 'no limit';
+            // smallest-difference rule: where nmathresh's own value for this limit is another one, it is shown beside it
+            const nm = row.nmathresh ? row.estimate + row.nmathresh[key] : null;
+            const differs = nm !== null && nm !== limit && !(Number.isFinite(nm) && Number.isFinite(limit) && Math.abs(nm - limit) <= 1e-9 * Math.max(Math.abs(nm), Math.abs(limit)));
+            return differs ? `${own}<br><small>nmathresh: ${Number.isFinite(nm) ? this.formatNum(nm) : 'no limit'}</small>` : own;
+        };
         tbody.innerHTML = result.thresholds.map(row => `
             <tr${row.sensitive ? ' style="background: #fef2f2;"' : ''}>
                 <td style="padding: 12px;">${this.escapeHTML(row.study)}: ${this.escapeHTML(row.treatment)} vs ${this.escapeHTML(row.baseline)}</td>
                 <td style="padding: 12px; text-align: center;">${this.formatNum(row.estimate)} (${this.formatNum(row.ci95[0])} to ${this.formatNum(row.ci95[1])})</td>
-                <td style="padding: 12px; text-align: center;">${side(row.invariantInterval[0], row.newBestLower)}</td>
-                <td style="padding: 12px; text-align: center;">${side(row.invariantInterval[1], row.newBestUpper)}</td>
+                <td style="padding: 12px; text-align: center;">${side(row.invariantInterval[0], row.newBestLower, row, 'thresholdLower')}</td>
+                <td style="padding: 12px; text-align: center;">${side(row.invariantInterval[1], row.newBestUpper, row, 'thresholdUpper')}</td>
                 <td style="padding: 12px; text-align: center;">${Number.isFinite(row.robustnessRatio) ? this.formatNum(row.robustnessRatio, 2) : 'no limit'}</td>
                 <td style="padding: 12px; text-align: center;">${row.sensitive ? 'Yes: sensitive' : 'No'}</td>
             </tr>
@@ -2947,10 +2953,13 @@ class AdvancedFeaturesUI {
             const estimates = result.treatments.map(t => `${t.treatment} ${this.formatNum(t.effect)}`).join(', ');
             const head = result.currentBest.length > 0
                 ? `${result.rank === 1 ? (result.mcid > 0 ? 'Recommended treatments' : 'Recommended treatment') : `Treatment in position ${result.rank}`}: ${result.currentBest.join(' + ')} `
-                : `No treatment beats ${result.reference} by the smallest difference that matters (${this.formatNum(result.mcid)}), so there is no recommendation to overturn `;
+                : `No treatment beats ${result.reference} by the smallest difference that matters (${this.formatNum(result.mcid)}); the limits show how far a study result must move before one does `;
             summary.textContent = head
                 + `(${result.higherIsBetter ? 'higher' : 'lower'} values are better; effects against ${result.reference}: ${estimates}). `
                 + `${result.nSensitive} of ${result.thresholds.length} study results could change this by moving within their 95% confidence interval.`
+                + (result.nDiffersFromNmathresh > 0
+                    ? ` With a smallest difference that matters, ${result.nDiffersFromNmathresh} of ${result.thresholds.length} rows differ from nmathresh 0.1.6 nma_thresh, which solves one crossing per pair of treatments and reports no limit when nothing is recommended; the table gives the limits found by following every treatment effect as the study result moves, and the nmathresh value is shown beside each limit that differs.`
+                    : '')
                 + (commaNotes.length ? ` Decimal comma: ${commaNotes.join('; ')}.` : '');
             summary.hidden = false;
         }
