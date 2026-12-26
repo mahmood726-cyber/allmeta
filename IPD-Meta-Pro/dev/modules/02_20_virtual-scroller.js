@@ -15603,33 +15603,33 @@ function runClusteredIPDAnalysis() {
 
 
 
-    let result;
-
-    if (method === 'one-stage') {
-
-        result = runOneStageIPD(APP.currentData, outcomeVar, treatmentVar, clusterVar);
-
-    } else if (method.startsWith('two-stage')) {
-
-        const tau2Method = method.split('-')[2] || 'DL';
-
-        result = runTwoStageIPD(APP.currentData, outcomeVar, treatmentVar, clusterVar, tau2Method);
-
-    } else if (method === 'gee') {
-
-        result = runGEE(APP.currentData, outcomeVar, treatmentVar, clusterVar);
-
-    } else if (method === 'sandwich') {
-
-        result = calculateSandwichSE(APP.currentData, outcomeVar, treatmentVar, clusterVar);
-
+    // The runners need the arms as 0 and 1: written as words they gave NaN or "Insufficient studies".
+    let rows = APP.currentData;
+    const blank = v => v === null || v === undefined || String(v).trim() === '';
+    if (rows.some(r => !blank(r[treatmentVar]) && Number(r[treatmentVar]) !== 0 && Number(r[treatmentVar]) !== 1)) {
+        const arms = ipdResolveBinaryArmMapping(rows, treatmentVar);
+        if (arms.error) {
+            document.getElementById('clusteredIPDResults').innerHTML = '<p style="color:var(--accent-danger);">' + escapeHTML(arms.error) + '</p>';
+            document.getElementById('clusteredIPDDiagnostics').style.display = 'none';
+            return;
+        }
+        rows = rows.filter(r => !blank(r[treatmentVar])).map(r => Object.assign({}, r, { [treatmentVar]: ipdNormalizeArmToken(r[treatmentVar]) === arms.treatmentToken ? 1 : 0 }));
     }
 
-
+    let result;
+    if (method === 'one-stage') {
+        result = runOneStageIPD(rows, outcomeVar, treatmentVar, clusterVar);
+    } else if (method.startsWith('two-stage')) {
+        const tau2Method = method.split('-')[2] || 'DL';
+        result = runTwoStageIPD(rows, outcomeVar, treatmentVar, clusterVar, tau2Method);
+    } else if (method === 'gee') {
+        result = runGEE(rows, outcomeVar, treatmentVar, clusterVar);
+    } else if (method === 'sandwich') {
+        result = calculateSandwichSE(rows, outcomeVar, treatmentVar, clusterVar);
+    }
 
     // Also calculate ICC
-
-    const iccResult = calculateICC(APP.currentData, outcomeVar, clusterVar);
+    const iccResult = calculateICC(rows, outcomeVar, clusterVar);
 
 
 
