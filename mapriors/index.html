@@ -3760,6 +3760,27 @@ function chi2CDF(x, df) { return chi2Tails(x, df).p; }
 
 // Enhanced runPDC with multiple diagnostic measures
 const _origRunPDC = runPDC;
+// Prior predictive distribution of x events in n patients when logit(rate) ~ N(mu, se^2): two-sided tail probability
+// 2 min(P(X <= x), P(X >= x)) and the standardized residual of x / n. Simpson's rule over mu +/- 9 se.
+function pdcBinaryPredictive(mu, se, x, n) {
+  const G = 1200, lnC = new Float64Array(n + 1);
+  for (let j = 1; j <= n; j++) lnC[j] = lnC[j - 1] + Math.log(n - j + 1) - Math.log(j);
+  let le = 0, ge = 0, m1 = 0, m2 = 0, sampling = 0, total = 0;
+  for (let i = 0; i <= G; i++) {
+    const z = -9 + 18 * i / G, th = mu + se * z;
+    const w = (i === 0 || i === G ? 1 : i % 2 ? 4 : 2) * Math.exp(-0.5 * z * z);
+    const lp = -Math.log1p(Math.exp(-th)), lq = -Math.log1p(Math.exp(th)), p = Math.exp(lp);
+    let lo = 0, hi = 0;
+    for (let j = 0; j <= n; j++) {
+      const d = Math.exp(lnC[j] + (j ? j * lp : 0) + (n - j ? (n - j) * lq : 0));
+      if (j <= x) lo += d;
+      if (j >= x) hi += d;
+    }
+    total += w; le += w * lo; ge += w * hi; m1 += w * p; m2 += w * p * p; sampling += w * p * (1 - p);
+  }
+  const mean = m1 / total, sd = Math.sqrt(Math.max(0, m2 / total - mean * mean) + sampling / total / n);
+  return { tail: Math.min(1, 2 * Math.min(le, ge) / total), resid: (x / n - mean) / sd };
+}
 function runPDC() {
   if (!mapResult) return;
   const r = mapResult;
@@ -3769,6 +3790,7 @@ function runPDC() {
   if (!isFinite(obsRaw)) return;
 
   const newN = parseInt(document.getElementById('pdcNewN').value) || 50;
+  if (newN < 1) { document.getElementById('pdcContent').textContent = 'Not checked: the new trial needs at least 1 patient.'; return; }
 
   let obs_logit, obs_display;
   if (isBin) {
@@ -3780,28 +3802,13 @@ function runPDC() {
     obs_display = obsRaw.toFixed(3);
   }
 
-  // ---- Diagnostic 1: Tail probability ----
-  const dev = Math.abs(obs_logit - r.map_mu);
-  const tailProb = 2 * (1 - normalCDF(dev / r.map_se));
-
-  // ---- Diagnostic 2: Box's conflict measure ----
-  // Box (1980): -2 * [log p(y_new | MAP) - log p(y_new | vague)]
-  // For normal priors: difference in log-likelihoods
-  const logLik_MAP = -0.5 * Math.log(2 * Math.PI * r.map_var) - 0.5 * (obs_logit - r.map_mu) ** 2 / r.map_var;
-  const vague_var = isBin ? 100 : parseFloat(r.vague_se) ** 2;
-  const logLik_vague = -0.5 * Math.log(2 * Math.PI * vague_var) - 0.5 * (obs_logit - r.vague_mu) ** 2 / vague_var;
-  const boxMeasure = -2 * (logLik_MAP - logLik_vague);
-  // Positive Box measure = MAP fits worse than vague -> conflict
-
-  // ---- Diagnostic 3: Bayesian p-value (calibrated) ----
-  // P(|T(y_rep)| >= |T(y_obs)|) where T = standardized residual
-  const standardizedResid = (obs_logit - r.map_mu) / r.map_se;
-  const bayesPval = 2 * (1 - normalCDF(Math.abs(standardizedResid)));
-
-  // ---- Diagnostic 4: Posterior borrowing weight ----
+  // The observed value is an ESTIMATE from newN patients, so every diagnostic below refers to the prior PREDICTIVE
+  // distribution of that estimate (Box 1980): between-trial spread of the MAP prior plus sampling error. Comparing the
+  // estimate with the MAP prior alone called 4 events in 10 patients a strong conflict with a historical rate of 18%.
   // Under a mixture model: what posterior weight would the MAP component get?
   // P(MAP | data) proportional to w * N(obs | MAP_mu, MAP_var + se_new^2)
   // P(vague | data) proportional to (1-w) * N(obs | vague_mu, vague_var + se_new^2)
+  const vague_var = isBin ? 100 : parseFloat(r.vague_se) ** 2;
   let se_new_sq;
   if (isBin) {
     const p = Math.max(0.01, Math.min(0.99, obsRaw));
@@ -3812,6 +3819,17 @@ function runPDC() {
   }
   const lik_map = normalPDF(obs_logit, r.map_mu, Math.sqrt(r.map_var + se_new_sq));
   const lik_vague = normalPDF(obs_logit, r.vague_mu, Math.sqrt(vague_var + se_new_sq));
+  const pred_se = Math.sqrt(r.map_var + se_new_sq);
+  const dev = Math.abs(obs_logit - r.map_mu);
+
+  // ---- Tail probability (prior predictive, two-sided) and standardized residual ----
+  const pred = isBin && newN <= 10000 ? pdcBinaryPredictive(r.map_mu, r.map_se, Math.round(Math.max(0, Math.min(1, obsRaw)) * newN), newN)
+    : { tail: 2 * normalCDF(-dev / pred_se), resid: (obs_logit - r.map_mu) / pred_se };
+  const tailProb = pred.tail, bayesPval = pred.tail, standardizedResid = pred.resid;
+
+  // ---- Box's conflict measure: -2 [log m(y_new | MAP) - log m(y_new | vague)]; positive = MAP predicts worse ----
+  const minus2log = (m, v) => Math.log(v) + (obs_logit - m) ** 2 / v;   // up to a constant that cancels
+  const boxMeasure = minus2log(r.map_mu, r.map_var + se_new_sq) - minus2log(r.vague_mu, vague_var + se_new_sq);
   const postW_map = (r.w * lik_map) / (r.w * lik_map + (1 - r.w) * lik_vague);
 
   // Traffic light
@@ -3819,7 +3837,7 @@ function runPDC() {
   if (tailProb >= 0.20 && boxMeasure < 3) {
     lightClass = 'traffic-green';
     lightLabel = 'No Conflict';
-    lightDesc = 'The observed value is well within the MAP prior. All diagnostics agree: no evidence of prior-data conflict.';
+    lightDesc = 'The observed value is well within what the MAP prior predicts for ' + newN + ' patients. All diagnostics agree: no evidence of prior-data conflict.';
   } else if (tailProb >= 0.05 || (boxMeasure < 6 && tailProb >= 0.01)) {
     lightClass = 'traffic-yellow';
     lightLabel = 'Possible Conflict';
@@ -3839,7 +3857,7 @@ function runPDC() {
   html += '<tbody>';
   html += '<tr><td style="text-align:left">Tail Probability</td><td>' + (tailProb * 100).toFixed(2) + '%</td><td style="text-align:left">' + (tailProb >= 0.20 ? 'Consistent' : tailProb >= 0.05 ? 'Borderline' : '<strong>Conflict</strong>') + '</td></tr>';
   html += '<tr><td style="text-align:left">Box Conflict Measure</td><td>' + boxMeasure.toFixed(3) + '</td><td style="text-align:left">' + (boxMeasure < 3 ? 'Consistent (< 3)' : boxMeasure < 6 ? 'Borderline (3-6)' : '<strong>Conflict (&gt; 6)</strong>') + '</td></tr>';
-  html += '<tr><td style="text-align:left">Bayesian p-value</td><td>' + bayesPval.toFixed(4) + '</td><td style="text-align:left">' + (bayesPval >= 0.10 ? 'Consistent' : bayesPval >= 0.025 ? 'Borderline' : '<strong>Conflict</strong>') + '</td></tr>';
+  html += '<tr><td style="text-align:left">Bayesian p-value</td><td>' + bayesPval.toFixed(4) + '</td><td style="text-align:left">' + (bayesPval >= 0.20 ? 'Consistent' : bayesPval >= 0.05 ? 'Borderline' : '<strong>Conflict</strong>') + '</td></tr>';
   html += '<tr><td style="text-align:left">Standardized Residual</td><td>' + standardizedResid.toFixed(3) + '</td><td style="text-align:left">' + (Math.abs(standardizedResid) < 2 ? 'Within 2 SD' : Math.abs(standardizedResid) < 3 ? 'Marginal (2-3 SD)' : '<strong>Extreme (&gt;3 SD)</strong>') + '</td></tr>';
   html += '<tr><td style="text-align:left">Posterior MAP Weight</td><td>' + (postW_map * 100).toFixed(1) + '%</td><td style="text-align:left">' + (postW_map > 0.5 ? 'MAP dominates: data consistent' : '<strong>Vague dominates: data conflicts</strong>') + '</td></tr>';
   html += '</tbody></table>';
@@ -3858,14 +3876,14 @@ function runPDC() {
   html += '<span style="font-size:0.82rem;min-width:80px">Vague (' + ((1 - postW_map) * 100).toFixed(0) + '%)</span>';
   html += '</div></div>';
 
-  // Density overlay plot
+  // Density overlay plot: predictive distribution of the estimate from newN patients
   const W = 500, H_plot = 160;
   const margin = { left: 40, right: 20, top: 15, bottom: 25 };
   const pW = W - margin.left - margin.right;
   const pH_plot = H_plot - margin.top - margin.bottom;
 
-  const xMin = Math.min(r.map_mu - 4 * r.map_se, obs_logit - r.map_se);
-  const xMax = Math.max(r.map_mu + 4 * r.map_se, obs_logit + r.map_se);
+  const xMin = Math.min(r.map_mu - 4 * pred_se, obs_logit - pred_se);
+  const xMax = Math.max(r.map_mu + 4 * pred_se, obs_logit + pred_se);
   const nPts = 150;
   const dx = (xMax - xMin) / nPts;
   const xs = [], dens = [];
@@ -3873,7 +3891,7 @@ function runPDC() {
   for (let i = 0; i <= nPts; i++) {
     const x = xMin + i * dx;
     xs.push(x);
-    const d = normalPDF(x, r.map_mu, r.map_se);
+    const d = normalPDF(x, r.map_mu, pred_se);
     dens.push(d);
     if (d > yMaxD) yMaxD = d;
   }
