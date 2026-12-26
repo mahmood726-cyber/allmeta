@@ -33,8 +33,12 @@
       main > * { min-width: 0; }
       .panel { overflow-x: auto; }
       fieldset { min-width: 0; }
-      .alm-axis .alm-axis-row { grid-template-columns: auto auto minmax(0, 1fr) auto minmax(0, 1fr) auto; }
-      .alm-axis input[type=number] { width: 100%; min-width: 0; box-sizing: border-box; }
+    }
+    /* axis row on phones: the name goes on its own line; the inputs share the rest without covering "max" or "log" */
+    @media (max-width: 600px) {
+      .alm-axis .alm-axis-row { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+      .alm-axis .alm-axis-row > :first-child { grid-column: 1 / -1; }
+      .alm-axis .alm-axis-row input[type=number] { width: 100%; min-width: 0; box-sizing: border-box; }
     }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
