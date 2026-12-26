@@ -158,6 +158,9 @@ AND
         if (key.includes("randomized controlled trial")) return "'randomized controlled trial'/de";
         if (key.includes("meta-analysis")) return "'meta analysis'/de";
         if (key.includes("systematic review")) return "'systematic review'/de";
+        // Any other publication type (Editorial, Letter, Comment, Case Reports ...) has no mapping here; as free
+        // text it matches the word in titles and abstracts, which changes what NOT "Editorial"[pt] removes. Say so.
+        warn(`Unmapped publication type: "${term}"[pt] became the free-text word '${term}':ti,ab in Embase, which is not a publication-type filter. Use Emtree's publication-type terms or a hand-made filter.`);
         return `'${term}':ti,ab`;
       }
       if (t === "la" || t === "language") return target === "embase" ? `'${term}':la` : `${term}:la`;
@@ -244,6 +247,10 @@ AND
           centralLines.push(trimmed.toUpperCase());
           continue;
         }
+        // Embase reserves the apostrophe, so 'Crohn's disease' ends the phrase early and the
+        // query breaks or changes. Name each such term so it can be rewritten.
+        const apostrophes = Array.from(new Set((trimmed.match(/"[^"]*"|[^\s"()\[\]]+/g) || []).filter(t => /['\u2019]/.test(t))));
+        if (apostrophes.length) warn(`Embase reserves the apostrophe: ${apostrophes.join(", ")} will break the Embase phrase. Rewrite without it (e.g. 'crohn disease') or use the Emtree term.`);
         const { embase, central } = translateLine(trimmed);
         embaseLines.push(embase);
         centralLines.push(central);
