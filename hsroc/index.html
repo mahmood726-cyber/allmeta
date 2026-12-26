@@ -641,7 +641,9 @@
       // Push url-state if available
       try {
         if (window.alm && window.alm.urlState && window.alm.urlState.write) {
-          window.alm.urlState.write(state);
+          // A state too long for a link is not written. The address must then not keep an EARLIER analysis: a reload
+          // put it back over the studies entered since (same rule as cumulative-subgroup).
+          if (!window.alm.urlState.write(state) && !window.alm.urlState.isSuspended() && window.location.hash.length > 1) window.alm.urlState.clear();
         }
       } catch(e) {}
     }
@@ -658,6 +660,9 @@
     }
 
     function init() {
+      // Read the share link BEFORE the first render: render() writes its own state into the address, so a link read
+      // after it held the example (or the visitor's own earlier studies) and the shared analysis never appeared.
+      var linked = window.alm && window.alm.urlState ? window.alm.urlState.read() : null;
       loadState();
       render();
 
@@ -719,9 +724,8 @@
 
       // url-state init + restore
       window.alm.urlState({ version: 1 });
-      var restored = window.alm.urlState.read();
-      if (restored && Object.keys(restored).length > 0) {
-        window.__almRestore(restored);
+      if (linked && Object.keys(linked).length > 0) {
+        window.__almRestore(linked);
       }
 
       // tooltips

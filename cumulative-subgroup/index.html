@@ -1184,6 +1184,9 @@
       });
     }
 
+    // Read the share link BEFORE the first render: render() writes its own state into the address, so a link read
+    // after it held the example (or the visitor's own earlier studies) and the shared analysis never appeared.
+    const linked = window.alm && window.alm.urlState ? window.alm.urlState.read() : null;
     const loaded = loadSaved();
     if (!loaded) { document.getElementById("f-data").value = EXAMPLE; document.getElementById("f-title").value = "Example cumulative + subgroup MA"; }
     attach();
@@ -1290,9 +1293,8 @@
     }, true);
 
     window.alm.urlState({ version: 1 });
-    const restored = window.alm.urlState.read();
-    if (restored && Object.keys(restored).length > 0) {
-      restore(restored);
+    if (linked && Object.keys(linked).length > 0) {
+      restore(linked);
     }
 
     window.alm.resetUndo({
