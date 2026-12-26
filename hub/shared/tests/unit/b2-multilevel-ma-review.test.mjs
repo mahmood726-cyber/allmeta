@@ -89,14 +89,15 @@ test('one effect per study: the page says the variance split is not identified; 
 });
 
 // ---------------- 3. parser ----------------
-test('parser: a possible decimal comma in a comma row is read as main reads it, with a warning on the line', () => {
+test('parser: a possible decimal comma in a comma row is refused, naming the line and the repair', () => {
   // Parser rule (Codex round 2): "S1, 0.5, 1,25" may be SE 1 with label "25" or SE 1.25; it cannot be told
-  // from a numeric label, so it is read as main reads it and the line is named with the repair.
+  // from a numeric label. It was read and warned on, so a misread SE was pooled; it is refused, as in meta-regression.
   const h = harness(CASES.default_example);
-  assert.deepEqual(h.parse('S1, 0.5, 1,25').map(r => [r.te, r.se, r.label]), [[0.5, 1, '25']]);
+  assert.deepEqual(h.parse('S1, 0.5, 1,25'), []);
+  assert.deepEqual(h.parse('S1; 0,5; 1,25').map(r => [r.te, r.se]), [[0.5, 1.25]], 'the repair the message names is read');
   assert.equal(h.parse('S1, 0.5, 1.25, outcome 2').length, 1, 'a decimal-point SE with a label is still read');
   h.run('S1, 0.5, 1,25\n' + CASES.default_example);
-  assert.match(h.els.get('parse-msg').textContent, /line 1: read as effect 0.5, SE 1, label "25"; if a decimal comma was meant/i);
+  assert.match(h.els.get('parse-msg').textContent, /line 1: 4 columns with numbers that may be split at a decimal comma \(effect 0.5, SE 1, then "25"\); use "\." for decimals or separate the fields with ";"/);
 });
 test('Codex #763: numeric labels are read, not refused (main reads them)', () => {
   const h = harness(CASES.default_example);
@@ -177,9 +178,9 @@ function plusRows(text) {
   try { return { rows: JSON.parse(JSON.stringify(c.AlmMultilevelPlus.rows())) }; } catch (e) { return { reason: e.message }; }
 }
 
-test('extras parser: reads every row as the page does (possible decimal commas included, which the page warns on)', () => {
+test('extras parser: reads every row as the page does', () => {
   const page = harness(CASES.default_example);
-  for (const text of ['S1, 0.5, 1,25\nA, 0.2, 0.1\nB, 0.3, 0.1',
+  for (const text of ['A, 1, 0.1, 2020\nA, 0.2, 0.1\nB, 0.3, 0.1',
     'Smith, 2010, 0.3, 0.1\nA, 0.2, 0.1\nB, 0.3, 0.1', 'A, 0.2, 0.1, visit; 4; 0.2\nB, 0.3, 0.1\nC, 0.1, 0.2']) {
     const out = plusRows(text);
     assert.ok(out.rows, `extras read ${JSON.stringify(text)}: ${out.reason}`);
@@ -238,29 +239,30 @@ test('Codex #763 r11: a tab inside a comma row\'s label keeps the comma reading;
   assert.deepEqual(fields(h, '1\t0,25\t0,10'), [['1', 0.25, 0.1, '']]);
   assert.deepEqual(plusRows('A, 0.2, 0.1, visit\t0.9\t0.05\nB, 0.3, 0.1\nB, 0.4, 0.1').rows.map(r => [r.cluster, r.y]), [['A', 0.2], ['B', 0.3], ['B', 0.4]]);
 });
-test('#763 r12: five whole numbers are read as main reads them, with a warning (a numeric label and a decimal comma look alike)', () => {
+test('five whole numbers are refused in the page and the extras (a numeric label and a decimal comma look alike)', () => {
   const h = harness(CASES.default_example);
   h.run('1, 0,35, 0,12\n' + CASES.default_example);
-  assert.match(h.els.get('parse-msg').textContent, /line 1: read as effect 0, SE 35, label "0, 12"; if a decimal comma was meant/);
-  for (const row of ['A, 1, 2, 2020, 3', 'Study A, 1, 2, 3, 4', 'Study A, 1, 2, -3, 4'])
-    assert.deepEqual(fields(h, row).map(r => r.slice(1, 3)), [[1, 2]], row);
-  assert.deepEqual(plusRows('A, 1, 2, 2020, 3\nB, 0.3, 0.1\nB, 0.4, 0.1').rows.map(r => [r.cluster, r.y]), [['A', 1], ['B', 0.3], ['B', 0.4]]);
+  assert.match(h.els.get('parse-msg').textContent, /line 1: 5 columns with numbers that may be split at a decimal comma \(effect 0, SE 35, then "0, 12"\)/);
+  for (const row of ['A, 1, 2, 2020', 'A, 1, 2, 2020, 3', 'Study A, 1, 2, 3, 4', 'Study A, 1, 2, -3, 4'])
+    assert.deepEqual(fields(h, row), [], row);
+  assert.match(plusRows('A, 1, 2, 2020, 3\nB, 0.3, 0.1\nB, 0.4, 0.1').reason, /^Row 1: 5 columns with numbers that may be split at a decimal comma/);
+  assert.deepEqual(fields(h, 'A; 1; 2; 2020; 3'), [['A', 1, 2, '2020; 3']], 'separated by ";" a numeric label is read');
   assert.equal(h.parse('A, 0.2, 0.1, 2020, 3').length, 1, 'a decimal-point row with numeric labels is still read');
 });
-test('agy #763 r11: the extras show the page\'s warning on a possible decimal comma ("S1, 0.5, 1,25")', () => {
+test('agy #763 r11: the extras show the page\'s warning on a whole-number effect with a numeric label ("A, 1, 0.1, 2020")', () => {
   const ids = new Map();
   class N { constructor() { this.style = {}; this.dataset = {}; this.text = ''; this.children = []; } set id(v) { ids.set(v, this); }
     set textContent(v) { this.text = String(v); } get textContent() { return this.text; } append(c) { this.children.push(c); }
     replaceChildren() { this.children = []; } setAttribute() {} addEventListener() {} }
   const document = { getElementById: id => ids.get(id), createElement: () => new N(), createElementNS: () => new N() };
   document.createElement('section').id = 'alm-plus';
-  const src = document.createElement('textarea'); src.id = 'src'; src.value = 'S1, 0.5, 1,25\nS1, 0.2, 0.1\nB, 0.3, 0.1\nB, 0.1, 0.2';
+  const src = document.createElement('textarea'); src.id = 'src'; src.value = 'S1, 1, 0.1, 2020\nS1, 0.2, 0.1\nB, 0.3, 0.1\nB, 0.1, 0.2';
   const c = vm.createContext({ document, setInterval() {}, setTimeout(fn) { fn(); }, Math, JSON, Number, Object, Array });
   c.window = c;
   vm.runInContext(read('multilevel-ma/plus-ui.js'), c, { filename: 'multilevel-ma/plus-ui.js' });
   c.AlmMultilevelPlus.rows();
   assert.equal(c.AlmMultilevelPlus.warnings().length, 1);
-  assert.match(c.AlmMultilevelPlus.warnings()[0], /row 1 read as effect 0.5, SE 1, label "25"/);
+  assert.match(c.AlmMultilevelPlus.warnings()[0], /row 1 read as effect 1, SE 0.1, label "2020"/);
 });
 test('Codex #763 r11: CSV load keeps a tab inside a study name ("Trial<TAB>1" and "Trial 1" stay two studies)', () => {
   const h = harness(CASES.default_example);
@@ -293,6 +295,12 @@ test('Codex #763 r12: a malformed comma row in a comma list is refused, not read
   h.run(text);
   assert.match(h.els.get('parse-msg').textContent, /line 1: effect is not a number/);
   assert.match(plusRows(text).reason, /^Row 1: need a study label, a finite effect/);
+});
+test('CSV load: whole-number effect and SE with a numeric label are columns of the file, so they load and are read', () => {
+  const h = harness(CASES.default_example);
+  h.ctx.__almLoad([{ study: 'A', effect: '1', SE: '2', label: '2020' }, { study: 'B', effect: '3', SE: '1', label: '2021' }, { study: 'B', effect: '2', SE: '1', label: '2022' }]);
+  assert.deepEqual(fields(h, h.els.get('src').value), [['A', 1, 2, '2020'], ['B', 3, 1, '2021'], ['B', 2, 1, '2022']]);
+  assert.equal(h.results.k, 3);
 });
 test('agy #763 r12: CSV load keeps a study name holding commas and numbers', () => {
   const h = harness(CASES.default_example);
