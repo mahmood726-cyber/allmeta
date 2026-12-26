@@ -234,7 +234,25 @@
              statistic: c.statistic, p: c.p, tau: fit.tau, level: fit.level_ma };
   }
 
+  // Which lines of the pasted study list the page's reader (copas/index.html parse: tokens split on [\s,]+, the first
+  // two whole-number tokens are effect and SE, SE > 0) does NOT turn into a study, and which look like decimal commas.
+  // Used only to warn: parse() itself is unchanged. A typed or pasted row that cannot be read used to vanish with no
+  // message (12 lines gave k = 11), and "0,123 0,456" was read as effect 0, SE 123 with no message.
+  function scanLines(text) {
+    var out = { unread: [], decimalComma: [], used: 0 };
+    var dec = /(^|[\s;])[+-]?\d+,\d+(?=$|[\s;])/;
+    String(text == null ? '' : text).split(/\r?\n/).forEach(function (l, i) {
+      if (/^\s*$/.test(l) || /^\s*#/.test(l)) return;
+      var toks = l.trim().split(/[\s,]+/).filter(function (t) { return t.length > 0; });
+      var te = toks.length >= 2 ? CC.parseNumToken(toks[0]) : NaN, se = toks.length >= 2 ? CC.parseNumToken(toks[1]) : NaN;
+      if (!isFin(te) || !isFin(se) || !(se > 0)) out.unread.push(i + 1); else out.used++;
+      if (dec.test(l)) out.decimalComma.push(i + 1);
+    });
+    return out;
+  }
+
   var api = {
+    scanLines: scanLines,
     lgamma: lgamma, hedgesJ: hedgesJ,
     convertBinary: convertBinary, convertContinuous: convertContinuous, convertCI: convertCI,
     convert: convert, splitFields: splitFields, MEASURES: SMS,

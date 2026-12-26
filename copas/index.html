@@ -632,8 +632,17 @@
       _refusedOnLoad = 0;
       var rows = parse(document.getElementById('src').value);
       var warnEl = document.getElementById('k-warn');
+      // Typed or pasted lines that are not read, or that look like decimal commas, are named (never dropped silently).
+      var scan = window.AlmCopasInput && window.AlmCopasInput.scanLines ? window.AlmCopasInput.scanLines(document.getElementById('src').value) : { unread: [], decimalComma: [] };
+      var scanMsg = '';
+      if (scan.unread.length) scanMsg += scan.unread.length + ' line(s) were not read and are left out (line ' + scan.unread.slice(0, 5).join(', ') + (scan.unread.length > 5 ? ', ...' : '') + '): each needs an effect and a SE above 0, as plain numbers. ';
+      if (scan.decimalComma.length) scanMsg += 'Line ' + scan.decimalComma.slice(0, 5).join(', ') + ' looks like a decimal comma (0,25): commas separate fields here, so it is read as two numbers. Use a decimal point. ';
       if (warnEl) {
-        if (refusedRows > 0) {
+        if (scanMsg && refusedRows === 0) {
+          warnEl.textContent = (scanMsg + rows.length + ' row(s) were used.' + (rows.length < 15 && rows.length >= 3 ? ' Also: k = ' + rows.length + ', below the k \u2265 15 at which this app treats Copas estimates as stable enough to interpret.' : '')).trim();
+          warnEl.setAttribute('role', 'status');
+          warnEl.style.display = 'block';
+        } else if (refusedRows > 0) {
           warnEl.textContent = refusedRows + ' uploaded row(s) were refused: ' +
             'a field was not a well-formed number end to end (a value like ' +
             '".4oops" is rejected, not read as 0.4). ' + rows.length +
