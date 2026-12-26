@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Ported in part or in full from: pimeta 1.1.4 (GPL-3); R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* shared/pima.js — prediction and confidence intervals for random-effects meta-analysis, as R's pimeta.
  *
  * pimeta (Nagashima, Noma, Furukawa; CRAN 1.1.4) gives, for the average effect of K studies:

@@ -46,6 +46,8 @@
   // __ieee754_log (error < 1 ulp) using only IEEE-754 +, -, *, / and bit
   // extraction, which JavaScript requires to be correctly rounded and unfused,
   // so the result is bit-identical in every conforming engine.
+  // fdlibm: Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved. Permission to use, copy,
+  // modify, and distribute this software is freely granted, provided that this notice is preserved.
   var _logBuf = new DataView(new ArrayBuffer(8));
   var LN2_HI = 6.93147180369123816490e-01, LN2_LO = 1.90821492927058770002e-10,
     TWO54 = 1.80143985094819840000e+16,

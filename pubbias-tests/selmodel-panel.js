@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* pubbias-tests/selmodel-panel.js — selection models as metafor::selmodel(rma(yi, vi, method = "ML"), type = ...).
  *
  * A port of metafor 4.8-0 selmodel.rma.uni for an intercept-only random-effects model with

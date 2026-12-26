@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Ported in part or in full from: gsDesign 3.11.0 (GPL (>= 3)); rpact 4.4.0 (LGPL-3); R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /*
  * shared/gsdesign.js — Group-sequential trial design and adaptive-trial simulation.
  *

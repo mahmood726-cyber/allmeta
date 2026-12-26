@@ -72,8 +72,16 @@ works directly from the GitHub project page.
 
 ## Licence
 
-allmeta is released under the [MIT License](LICENSE), except for two files and the
-third-party material listed below.
+allmeta is released under the [MIT License](LICENSE), except for the files that contain
+code ported from R packages, one file of compiled libraries, and the third-party material
+listed below.
+
+48 files contain code ported from GPL-licensed R packages (for example metafor, meta,
+netmeta, metasens, gsDesign and RBesT) and carry the licence of those packages, not MIT:
+GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only or GPL-3.0-or-later. Each one says so in its
+first lines, and [`NOTICE`](NOTICE) lists every file with its source and licence. The
+licence texts are in [`LICENSES/`](LICENSES/). If you reuse such a file, or a page that loads it,
+the GPL terms apply. The best known of them is the Kaplan-Meier reconstructor:
 [`shared/km-guyot-v1.js`](shared/km-guyot-v1.js) is licensed under the
 **GNU General Public License, version 2 (GPL-2.0-only)**. It is a line-by-line
 JavaScript translation of `preprocess()` and `getIPD()` from the R package
@@ -84,8 +92,8 @@ Yanhong Zhou; GPL-2), and it is the default "Guyot 2012" method of the
 unminified, so it is its own complete source. If you reuse or redistribute that file,
 or the Kaplan-Meier reconstructor together with it, the GPL-2 terms apply to it.
 
-A second file is not MIT either: [`shared/rve-eigen.js`](shared/rve-eigen.js), used by
-[rve-meta](rve-meta/), inlines webR's builds of R's BLAS and LAPACK libraries and is
+The compiled file is [`shared/rve-eigen.js`](shared/rve-eigen.js), used by
+[rve-meta](rve-meta/). It inlines webR's builds of R's BLAS and LAPACK libraries and is
 **GPL-3.0, as webR distributes them**; the wrapper around it is MIT. Details and the
 upstream notices are in
 [`shared/numerics/LICENSES-rve-eigen.md`](shared/numerics/LICENSES-rve-eigen.md).

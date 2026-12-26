@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* shared/stats-qt.js — accurate inverse-Student-t (qt) for the browser.
  *
  * Hill's algorithm (1970, Comm. ACM 13(10):619-620) — closed-form

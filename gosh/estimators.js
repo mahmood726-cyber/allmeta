@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* GOSH with other tau^2 estimators: every non-empty subset refitted with REML, ML, PM, EB, HE, SJ, HS or HSk,
  * as metafor::gosh(rma(yi, sei = sei, method = M, control = CONTROL)) does for k <= 15 (exact enumeration).
  *

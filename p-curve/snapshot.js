@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: puniform 0.2.8 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* p-curve page, "Snapshot hybrid" engine (AlmSnapshot): one original study that was published because it was
  * significant, and one replication of it. Port of puniform 0.2.8 (van Aert & van Assen):
  *

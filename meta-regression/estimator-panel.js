@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* meta-regression/estimator-panel.js -- mixed-effects meta-regression as metafor 4.8 rma.uni fits it:
  * any of eight tau^2 estimators (REML, DL, PM, ML, HE, SJ, EB, HS), the z, t, knha or adhoc test, one or more
  * numeric moderators, and predict.rma(newmods = ...). The page's own single-moderator PM + adhoc engine and

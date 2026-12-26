@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metasens 1.5-3 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* Limit meta-analysis under every metasens::limitmeta adjustment and a choice of tau^2 estimator.
  *
  * The main results table (and its frozen R-replay contract, _almLastLimit()) is the beta0 adjustment with a

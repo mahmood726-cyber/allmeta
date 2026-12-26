@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* influence/estimator-panel.js -- "Influence under any tau^2 estimator" panel.
  *
  * The page's main table, plots and R script are for the REML intercept-only model and stay unchanged.

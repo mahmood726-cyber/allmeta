@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: LicenseRef-allmeta-unresolved
+ * Ported in part or in full from: dosresmeta 2.2.0 (GPL-2 only); mixmeta 1.2.2 (GPL (>= 3)); R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* shared/dose-response.js — dose-response meta-analysis (dosresmeta-equivalent).
  *
  * Greenland & Longnecker (1992) / Orsini et al. (2006, 2012): pool dose-response curves across

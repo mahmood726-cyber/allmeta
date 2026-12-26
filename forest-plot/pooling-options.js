@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: meta 8.3-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* forest-plot/pooling-options.js: the forest plot's pooled rows under any tau^2 estimator, interval and prediction interval.
  *
  * A port of the summary rows of meta 8.3
