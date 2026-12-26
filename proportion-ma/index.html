@@ -1087,6 +1087,7 @@
     <thead><tr><th scope="col">Quantity</th><th scope="col">Logit scale</th><th scope="col">Proportion</th></tr></thead>
     <tbody id="gb-body"></tbody>
   </table>
+  <p id="gb-median-note" class="hint">The pooled proportion is the mean logit turned back to a proportion, as R (metaprop, rma.glmm) prints it. When the studies differ (τ² above 0) it is the median proportion across studies, not the mean.</p>
   <details><summary>R code that reproduces this fit</summary><pre id="gb-rcode"></pre></details>
 </section>
 <!-- Single incidence rates and single means (single-arm.js; meta::metarate, meta::metamean). Own data box; nothing above changes. -->

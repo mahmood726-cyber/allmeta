@@ -206,6 +206,10 @@
         ["Diagnostic odds ratio", ci(fit.dor, f4), f4(fit.dor.logEstimate), fit.dor.logSe == null ? "" : f4(fit.dor.logSe)],
         ["Positive likelihood ratio", ci(fit.lrPos, f4), f4(fit.lrPos.logEstimate), fit.lrPos.logSe == null ? "" : f4(fit.lrPos.logSe)],
         ["Negative likelihood ratio", ci(fit.lrNeg, f4), f4(fit.lrNeg.logEstimate), fit.lrNeg.logSe == null ? "" : f4(fit.lrNeg.logSe)]], { id: "tbl-main" });
+      var mSe = fit.between.varSens >= 1e-10, mSp = fit.between.varSpec >= 1e-10;
+      if (mSe || mSp) h += '<p class="hint" id="median-note">Summary sensitivity and specificity are the mean logits turned back to proportions, as R (glmer) gives them. ' + (mSe && mSp
+        ? "Because the studies differ (a between-study variance above 0), they are the median sensitivity and specificity across studies, not the means."
+        : "Because the studies differ in " + (mSe ? "sensitivity" : "specificity") + " (its between-study variance is above 0), the summary " + (mSe ? "sensitivity" : "specificity") + " is the median across studies, not the mean. The variance of " + (mSe ? "specificity" : "sensitivity") + " is 0, so for it the two are the same.") + '</p>';
       var b = fit.between, v0 = function (v) { return v < 1e-10 ? "0" : f4(v); };
       h += K.table("Between-study variation (logit scale)", ["Quantity", "Value"], [
         ["Variance of logit sensitivity", v0(b.varSens) + " (SD " + v0(b.sdSens) + ")"], ["Variance of logit specificity", v0(b.varSpec) + " (SD " + v0(b.sdSpec) + ")"],
