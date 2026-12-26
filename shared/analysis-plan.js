@@ -124,7 +124,7 @@
   }
   function setPrimary(plan, id) {
     var i = item(plan, id); if (!i || plan.primary === id || plan.primaryIds.indexOf(id) < 0) return false;
-    plan.primary = id; if (!i.on) { i.on = true; }
+    plan.primary = id; if (!i.on) { i.on = true; note(plan, "on:" + id, "added: " + i.title, i.on === i.advised); } // it stays ticked if another main analysis is chosen later
     note(plan, "primary", "main analysis: " + i.title + " (instead of " + item(plan, plan.advisedPrimary).title + ")", id === plan.advisedPrimary); return true;
   }
   function markSeen(plan, why) { if (!plan.seen) { plan.seen = why || true; } }
@@ -207,12 +207,21 @@
     return JSON.stringify({ format: "allmeta-analysis-plan", version: 1, type: plan.type, measure: plan.measure, studies: plan.design.k, primary: plan.primary, seen: plan.seen, log: plan.log,
       items: plan.items.filter(function (i) { return i.state !== "no"; }).map(function (i) { return { id: i.id, on: i.on, options: valuesOf(i) }; }) }, null, 1);
   }
-  // Applies a saved plan to a fresh proposal (for example after new studies were added). What cannot be applied is listed, not dropped in silence.
+  // Where the plan now differs from what the page proposed.
+  function differences(plan) {
+    var L = []; if (plan.primary !== plan.advisedPrimary) L.push({ key: "primary", text: "main analysis: " + item(plan, plan.primary).title + " (instead of " + item(plan, plan.advisedPrimary).title + ")" });
+    plan.items.forEach(function (i) {
+      if (i.on !== i.advised) L.push({ key: "on:" + i.id, text: (i.on ? "added: " : "removed: ") + i.title });
+      if (i.on) i.options.forEach(function (o) { if (o.value === o.advised) return; var name = function (v) { return o.choices.filter(function (c) { return c[0] === v; })[0][1]; }; L.push({ key: "opt:" + i.id + ":" + o.id, text: i.title + ", " + o.label.toLowerCase() + ": " + name(o.value) + " (instead of " + name(o.advised) + ")" }); });
+    }); return L;
+  }
+  // Applies a saved plan to a fresh proposal (for example after new studies were added). If results of these data have been
+  // seen, the caller passes seen and log on in the fresh proposal. What cannot be applied is listed, not dropped in silence.
   function load(text, plan) {
     var s; try { s = JSON.parse(text); } catch (e) { throw new Error("This is not a saved plan (the file is not JSON)."); }
     if (!s || s.format !== "allmeta-analysis-plan" || !Array.isArray(s.items)) throw new Error("This is not a plan saved by this page.");
     if (s.type !== plan.type) throw new Error("The saved plan is for another kind of data (" + s.type + "; this is " + plan.type + ").");
-    var missing = [], inFile = {};
+    var missing = [], inFile = {}, seenHere = !!plan.seen, was = seenHere ? plan.log : [];
     s.items.forEach(function (x) {
       inFile[x.id] = true; var i = item(plan, x.id);
       if (!i || i.state === "no") { if (x.on) missing.push((i ? i.title : x.id) + (i ? ": " + i.why : ": not available for these data")); return; }
@@ -221,7 +230,10 @@
     });
     plan.items.forEach(function (i) { if (!inFile[i.id]) i.on = false; });
     var p = item(plan, s.primary); if (p && plan.primaryIds.indexOf(s.primary) >= 0) { plan.primary = s.primary; } item(plan, plan.primary).on = true;
-    plan.log = (Array.isArray(s.log) ? s.log : []).filter(function (l) { return l && typeof l.text === "string"; }).map(function (l) { return { key: String(l.key), after: !!l.after, text: l.text }; });
+    var fromFile = (Array.isArray(s.log) ? s.log : []).filter(function (l) { return l && typeof l.text === "string"; }).map(function (l) { return { key: String(l.key), after: !!l.after, text: l.text }; });
+    // Results of these data already seen: what the file changes is a change after seeing them, whenever the file was made, and what was logged here stays.
+    plan.log = seenHere ? was.concat([{ key: "load", after: true, text: "a saved plan was applied" }]) : fromFile;
+    differences(plan).forEach(function (l) { if (!plan.log.some(function (q) { return q.key === l.key && (!seenHere || q.text === l.text); })) plan.log.push({ key: l.key, after: seenHere, text: l.text + " (from the saved plan)" }); });
     plan.seen = plan.seen || s.seen || false;
     return { missing: missing, studiesThen: s.studies };
   }

@@ -2,7 +2,7 @@
   "use strict";
   var A = window.AlmAnalyse, EX = window.AlmAnalyseExamples, $ = function (id) { return document.getElementById(id); };
   var BUS_PAGES = { "forest-plot": 1, "funnel-plot": 1, "heterogeneity": 1, "influence": 1, "meta-regression": 1 };
-  var state = null, gen = 0, planning = false, quickText = null; // planning: show the plan and no estimate; quickText: the data whose quick result was last on screen
+  var state = null, gen = 0, planning = false, shown = Object.create(null); // planning: show the plan and no estimate; shown: the data whose results have been on screen, under any effect measure
   var earlier = ""; // the earlier version pasted under "What changed?", kept while the current data are edited
 
   Object.keys(EX).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = EX[k].title; $("example").appendChild(o); });
@@ -198,11 +198,11 @@
       state = { type: det.type };
       var extra = el("div"); // checks that show estimates, so only once the plan has been run
       var onRun = function (res) {
-        extra.textContent = ""; if (!SRC_ROLES[det.type]) return;
+        shown[text.trim()] = true; extra.textContent = ""; if (!SRC_ROLES[det.type]) return;
         extra.appendChild(el("p", "hint", "The next two checks use the standard analysis (" + res.name + ", random effects, REML, Hartung-Knapp interval), whatever was chosen in the plan."));
         extra.appendChild(checkFirstPanel(table, det, res.measure)); extra.appendChild(whatChangedPanel(text, res.measure));
       };
-      if (!window.AlmPlanUI.mount(out, { table: table, det: det, measure: measure, seen: quickText === text + "|" + measure, onRun: onRun })) { var pn = panel("Your analysis plan"); pn.appendChild(msg("warn", "No study in these rows can be used, so there is nothing to plan. See the checks above.")); out.appendChild(pn); }
+      if (!window.AlmPlanUI.mount(out, { table: table, det: det, measure: measure, seen: !!shown[text.trim()], onRun: onRun })) { var pn = panel("Your analysis plan"); pn.appendChild(msg("warn", "No study in these rows can be used, so there is nothing to plan. See the checks above.")); out.appendChild(pn); }
       out.appendChild(extra); return;
     }
     var fx = null, an = null;
@@ -226,7 +226,7 @@
     p3.appendChild(el("p", "hint", "Pages marked with your data (forest plot, heterogeneity, funnel, influence, meta-regression) open with your studies already loaded; the others open empty and need the data entered there."));
     out.appendChild(p3);
     if (!an) { state = { type: det.type }; return; }
-    quickText = text + "|" + measure;
+    shown[text.trim()] = true;
     state = { type: det.type, measure: fx.measure, table: table, det: det, fx: fx, an: an };
     // 4 results
     var p4 = panel("Result", 4), S = an.shown;
