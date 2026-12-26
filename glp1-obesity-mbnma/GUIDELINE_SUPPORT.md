@@ -54,8 +54,8 @@ weight loss is prioritised, but the additional benefit is uncertain; choice shou
 ## Network-confidence layer — CINeMA (`cinema_confidence.py`)
 GRADE rates a pairwise body of evidence; **CINeMA** (Nikolakopoulou/Salanti 2020) rates confidence in a
 **network** estimate across six domains, and exposes what GRADE alone hides here: tirzepatide-vs-semaglutide
-has **no head-to-head trial** — it is an *indirect* comparison anchored on placebo (≈50% tirz-vs-placebo +
-50% sema-vs-placebo). Consequences CINeMA makes explicit:
+is estimated here as an *indirect* comparison anchored on placebo (≈50% tirz-vs-placebo + 50% sema-vs-placebo);
+the head-to-head trial NCT05822830 is not in the fitted network. Consequences CINeMA makes explicit:
 
 | CINeMA domain | Rating | Basis |
 |---|---|---|
