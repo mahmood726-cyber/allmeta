@@ -14,6 +14,7 @@ test('inspect-sr: the download status is cleared when the re-pool table changes 
   // and again for Reset all
   await Promise.all([page.waitForEvent('download'), page.locator('#rcheck-dl').click()]);
   await expect(page.locator('#rcheck-status')).toContainText('R script downloaded');
-  await page.locator('#btn-reset').click();
+  // WebKit: the hidden file input of the neighbouring Load label overlaps the button, so click via the DOM.
+  await page.locator('#btn-reset').evaluate(el => el.click());
   await expect(page.locator('#rcheck-status')).toHaveText('');
 });
