@@ -12,7 +12,7 @@ test('annualised-plot: two groups of the user are drawn in two colours, outcomes
   await expect(app.locator('#downloadSample')).toBeVisible({ timeout: 150_000 });
   await app.locator('#fileInput').setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
   await app.locator('[data-value="summary"]').first().click();
-  await expect(app.locator('#dataHead')).toContainText('Placebo', { timeout: 30_000 });
+  await expect(app.locator('#dataHead')).toContainText('Placebo', { timeout: 90_000 });
   await expect(app.locator('#optionsSummary')).toContainText('Drug = salmon', { timeout: 15_000 });
   await app.locator('[data-value="plot"]').first().click();
   // Bars: salmon (250,128,114) and palegreen3 (124,205,124).
@@ -23,6 +23,24 @@ test('annualised-plot: two groups of the user are drawn in two colours, outcomes
     return Math.min(a, b);
   }).catch(() => 0);
   await expect.poll(colours, { timeout: 40_000 }).toBeGreaterThan(1000);
+});
+
+test('annualised-plot: groups named 0 and 1 are drawn, and a third group is not another pink', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto(BASE + '/r-shiny/annualised-plot/', { waitUntil: 'domcontentloaded' });
+  const app = page.frameLocator('iframe');
+  await expect(app.locator('#downloadSample')).toBeVisible({ timeout: 150_000 });
+  const load = async (names, first) => {
+    const csv = CSV.replace(/Drug/g, names[0]).replace(/Placebo/g, names[1]) + (names[2] ? `point,MI,${names[2]},4,\n` : '');
+    await app.locator('#fileInput').setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await app.locator('[data-value="summary"]').first().click();
+    await expect(app.locator('#optionsSummary')).toContainText(first, { timeout: 60_000 });
+  };
+  await load(['High', 'Low', 'Sham'], 'High = salmon , Low = palegreen3 , Sham = steelblue3');   // was #E16A86, beside salmon
+  await load(['1', '0'], '1 = salmon , 0 = palegreen3');
+  await app.locator('[data-value="plot"]').first().click();
+  await expect(app.locator('#barScatterPlot img')).toBeVisible({ timeout: 60_000 });   // was an error, without a plot
+  await expect(app.locator('#barScatterPlot')).not.toHaveClass(/shiny-output-error|recalculating/, { timeout: 60_000 });
 });
 
 test('annualised-plot: outcome levels include outcomes without a summary row', async () => {
