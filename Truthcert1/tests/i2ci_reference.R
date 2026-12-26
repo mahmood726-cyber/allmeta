@@ -7,6 +7,11 @@ library(jsonlite); library(metafor); library(metadat)
 inp <- fromJSON("engine_input.json", simplifyVector = TRUE)
 bcg <- escalc("RR", ai = tpos, bi = tneg, ci = cpos, di = cneg, data = dat.bcg)
 inp$BCG13 <- list(measure = "RR", yi = as.numeric(bcg$yi), vi = as.numeric(bcg$vi))
+# The page's BCG demo as published (six of the dat.bcg trials; the sixth is Comstock 1974, 186/50634 vs 141/27338).
+# This entry was computed with R 4.5 / metafor 4.8-0; "BCG" keeps the engine_input.json values as a second data set.
+demo <- escalc("OR", ai = c(4, 6, 3, 62, 33, 186), n1i = c(123, 306, 231, 13598, 5069, 50634),
+               ci = c(11, 29, 11, 248, 47, 141), n2i = c(139, 303, 220, 12867, 5808, 27338))
+inp$BCG_DEMO <- list(measure = "OR", yi = as.numeric(demo$yi), vi = as.numeric(demo$vi))
 methods <- c("REML", "DL", "PM", "ML", "HS", "SJ", "HE", "EB")
 ctl <- list(threshold = 1e-12, tol = 1e-13, maxiter = 10000, stepadj = 0.5)
 out <- list(R = R.version.string, metafor = as.character(packageVersion("metafor")), data = inp, fits = list())
