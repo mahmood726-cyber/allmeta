@@ -73,6 +73,7 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="r-script.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -174,6 +175,14 @@
 <section id="alm-exact"></section>
 <section id="alm-validate"></section>
 <section id="alm-plus"></section>
+<section id="alm-r-check" style="grid-column:1/-1">
+      <!-- self-checking R script: kept below the extras panel so that the #plus-plot pixel reference does not move -->
+      <div class="actions">
+        <span style="font-size:0.8rem;color:var(--muted)">R check:</span>
+        <button type="button" id="btn-r-script" class="secondary" aria-describedby="r-script-hint">Export self-checking R script</button>
+        <span id="r-script-hint" role="status" style="font-size:0.78rem;color:var(--muted)">Downloads an R script that fits every subset with metafor (<code>rma</code>) and compares the subset count and the median, quartiles, minimum and maximum estimate and the median I&#178; with this page; its last line says PASS or FAIL. Up to 15 studies (every subset is fitted).</span>
+      </div>
+</section>
 <section id="alm-parity-b2"></section>
 </main>
   <footer>
@@ -448,6 +457,23 @@
         }
       }
     }
+
+    // Self-checking R script export (gosh/r-script.js): full enumeration (k <= 15) only; the sampled preview is not repeatable in R.
+    window.__goshRScript = function () {
+      run();
+      return window.AlmGoshRScript.build(_lastResults);
+    };
+    document.getElementById('btn-r-script').addEventListener('click', function () {
+      var hint = document.getElementById('r-script-hint');
+      var text = window.__goshRScript();
+      if (!text) { hint.textContent = 'No R script was exported. ' + window.AlmGoshRScript.reason(_lastResults); return; }
+      var a = document.createElement('a');
+      var url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      a.href = url; a.download = 'gosh-check-' + document.getElementById('model').value + '.R';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      hint.textContent = 'R script downloaded. Run it with Rscript --vanilla (it fits every subset, so allow time for k near 15); its last line says PASS or FAIL.';
+    });
 
     // Exact streamed enumeration for k > 15 (gosh/exact-ui.js). Never started by validation runs.
     var _exactSuppressed = false;
