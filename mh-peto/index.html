@@ -735,9 +735,14 @@ StudyE, 4, 600, 10, 600</textarea>
           var seRR = Math.sqrt(Math.max(varLogRR, 0));
           return Object.assign({}, r, { est: rr, lo: Math.exp(Math.log(rr) - Z975 * seRR), hi: Math.exp(Math.log(rr) + Z975 * seRR) });
         }
+        // Risk difference of the counts as entered; its SE from the counts with 0.5 added to every cell of a table
+        // that has a zero (a, b, c, d above), as meta::metabin(sm = "RD") and metafor::escalc("RD", add = 1/2,
+        // to = "only0") report it. Without a zero cell the two are the same counts. The plain binomial SE of the
+        // counts as entered is 0 for a table with no events (or only events) in both groups.
         var p1 = r.e1 / r.n1, p2 = r.e2 / r.n2;
         var rd = p1 - p2;
-        var seRD = Math.sqrt(p1 * (1 - p1) / r.n1 + p2 * (1 - p2) / r.n2);
+        var q1 = a / (a + b), q2 = c / (c + d);
+        var seRD = Math.sqrt(q1 * (1 - q1) / (a + b) + q2 * (1 - q2) / (c + d));
         return Object.assign({}, r, { est: rd, lo: rd - Z975 * seRD, hi: rd + Z975 * seRD });
       });
     }
@@ -896,7 +901,7 @@ StudyE, 4, 600, 10, 600</textarea>
         (parsed.notes.length ? ' (' + parsed.notes.join(' ') + ')' : '') + '; ' + nZero + ' with a zero cell, ' + nDouble + ' with no events (or no non-events) in both groups.';
       document.getElementById('zero-note').textContent = 'Zero cells: the pooled Mantel-Haenszel and Peto estimates use the counts as entered, with no continuity correction ' +
         '(the convention of metafor rma.mh / rma.peto, which this page follows). Tables with no events in both groups ' + (measure === 'RD' ? 'add a risk difference of 0, with their weight, to the MH estimate' : 'add nothing to the MH estimate') + ' and are left out of the Peto estimate. ' +
-        'Per-study ' + (measure === 'RD' ? 'risk differences use the uncorrected counts. ' : (MEASURE_NAME[measure] + 's add 0.5 to every cell of a table that contains a zero. ')) +
+        'Per-study ' + (measure === 'RD' ? 'risk differences are those of the counts as entered; their intervals add 0.5 to every cell of a table that contains a zero (as meta::metabin does). ' : (MEASURE_NAME[measure] + 's add 0.5 to every cell of a table that contains a zero. ')) +
         'R users note: meta::metabin adds 0.5 to zero-cell studies inside its MH estimate by default (MH.exact = FALSE), so its pooled result can differ; ' +
         (measure === 'RD' ? 'for the risk difference, meta\'s MH variance differs from metafor\'s, so even with MH.exact = TRUE the estimate matches but the SE and p differ.' : 'for the ' + MEASURE_NAME[measure] + ', set MH.exact = TRUE to match.');
 
@@ -969,7 +974,7 @@ StudyE, 4, 600, 10, 600</textarea>
       var studies = perStudy(rows, measure);
       document.getElementById('per-effect-h').textContent = measure === 'RD' ? 'RD' : (measure + ' (0.5 if zero cell)');
       document.getElementById('per-caption').textContent = 'Per-study ' + MEASURE_NAME[measure] + 's with 95% CIs' +
-        (measure === 'RD' ? ' (uncorrected counts)' : ' (0.5 added to every cell of a table with a zero)');
+        (measure === 'RD' ? ' (counts as entered; the interval adds 0.5 to every cell of a table with a zero)' : ' (0.5 added to every cell of a table with a zero)');
       var perBody = document.getElementById('per-body');
       var perParts = [];
       for (var j = 0; j < studies.length; j++) {
@@ -1439,7 +1444,7 @@ StudyE, 4, 600, 10, 600</textarea>
     };
 
     // Validation hooks use the page parser and rendering path.
-    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }, saveAxis: saveAxis, restoreAxis: restoreAxis};
+    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }, saveAxis: saveAxis, restoreAxis: restoreAxis, rdStudyInterval: 'zero-cell-0.5'};
 
     // Expose last results for export
     window._almLastMhPeto = function () { return _lastResults; };
@@ -1704,6 +1709,7 @@ StudyE, 4, 600, 10, 600</textarea>
 <script src="random-effects.js"></script>
 <script src="person-time.js"></script>
 <script src="../shared/alm-validate.js"></script>
+<script src="validate/rd-study-interval-reference.js"></script>
 <script src="validate/adapter.js"></script>
 </body>
 </html>

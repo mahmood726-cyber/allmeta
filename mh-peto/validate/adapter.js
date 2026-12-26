@@ -109,6 +109,27 @@ cat('ALMJSON:{',paste(paste0('"',names(v),'":',v),collapse=','),'}\\n',sep='')`;
       for(const m of ['OR','RR','RD'])if(cfg.rows.length>=2&&!fr.has(cfg.id+'|'+m))throw new Error('Missing greedy oracle '+cfg.id+'|'+m);
     }
     const tails=[];let checks=0,passed=0;const failed=[],maxima={},refusals=[];
+    // Per-study risk differences of zero-cell tables (validate/rd-study-interval-reference.js). Used only when the
+    // page declares that convention; the archived baseline page replayed by r1fix-contract.spec.mjs does not.
+    let rdRef=null;const zeroCell={checks:0,passed:0,replaced:0};
+    if(window.__mhValidation.rdStudyInterval==='zero-cell-0.5') {
+      const o=window.AlmMhPetoRdStudyReference;
+      if(!o||!Array.isArray(o.studies))throw new Error('Missing per-study risk difference reference');
+      rdRef=new Map();
+      for(const u of o.studies) {
+        fields(u,['j','est','se','lo','hi'],'rd study reference',false);
+        const key=u.id+'#'+u.j,cfg=corpus.find(c=>c.id+'|RD'===u.id),row=cfg&&cfg.rows[u.j],t=row&&refs.get(u.id).studies[u.j];
+        if(rdRef.has(key)||!row||![row.ai,row.bi,row.ci,row.di].includes(0)||!(u.se>0)||Math.abs(u.est-t.est)>1e-12)throw new Error('Invalid per-study risk difference reference: '+key);
+        rdRef.set(key,u);
+      }
+      const need=corpus.filter(c=>c.rows.length>=2).reduce((n,c)=>n+c.rows.filter(w=>[w.ai,w.bi,w.ci,w.di].includes(0)).length,0);
+      if(rdRef.size!==need)throw new Error('Per-study risk difference reference count mismatch: '+rdRef.size+' of '+need);
+      zeroCell.replaced=rdRef.size;
+    }
+    function extra(id,q,a,b) {
+      const d=scalar(a)&&scalar(b)?AlmValidate.compare(a,b,'rel',1e-9):{pass:false,diff:Infinity,reason:'Missing/invalid evidence'};
+      zeroCell.checks++;if(d.pass)zeroCell.passed++;else failed.push({id,quantity:q+'.zero_cell',app:a,ref:b,tol:1e-9,...d});
+    }
     function check(id,q,a,b,tol=1e-9,absolute=false) {
       const d=scalar(a)&&scalar(b) ? AlmValidate.compare(a,b,absolute||q.endsWith('.p')?'abs':'rel',tol) : {pass:false,diff:Infinity,reason:'Missing/invalid evidence'};
       if(q.endsWith('.p') && Number.isFinite(b) && b>=0 && b<1e-12) {
@@ -151,14 +172,20 @@ cat('ALMJSON:{',paste(paste0('"',names(v),'":',v),collapse=','),'}\\n',sep='')`;
           const values=cells.slice(1).join(' ').match(/-?\d+(?:\.\d+)?/g)||[];
           if(values.length===5)['est','lo','hi','zval','pval'].forEach((q,j)=>check(id,method+'.display_pooled_'+q,Number(values[j]),rr[q],q==='zval'?.0050000001:.0005000001,true));
         }
-        const ss=window.__mhPetoBusStudies(),rs=r.studies||[];
-        const expected=rs.filter(t=>t.se!==null&&t.se>0&&t.beta!==null);
+        const ss=window.__mhPetoBusStudies(),rs0=r.studies||[];
+        // Risk difference on the current page: the tables with a zero cell take their interval and SE from the
+        // meta/metafor record (rdRef), not from the archived reference, whose SE for them is the uncorrected one.
+        const rs=rdRef&&m==='RD'?rs0.map((t,j)=>{const u=rdRef.get(id+'#'+j);return u?{...t,est:u.est,beta:u.est,se:u.se,lo:u.lo,hi:u.hi}:t;}):rs0;
+        const inc=t=>t.se!==null&&t.se>0&&t.beta!==null;
+        const expected=rs.filter(inc);
         check(id,m+'.study_count',ss.length,expected.length);
-        const byLabel=keyed(ss,cfg.rows.filter((row,j)=>rs[j].se!==null&&rs[j].se>0&&rs[j].beta!==null).map(row=>'source-row-'+row.source_row),'label');
+        const byLabel=keyed(ss,cfg.rows.filter((row,j)=>inc(rs[j])).map(row=>'source-row-'+row.source_row),'label');
         cfg.rows.forEach((row,j)=>{
-          const t=rs[j];if(t.se===null||t.se<=0||t.beta===null)return;
+          const t=rs[j];if(!inc(t))return;
           const s=byLabel.get('source-row-'+row.source_row)||{};
-          check(id+'|row'+(j+1),m+'.study_beta',s.est,t.beta);check(id+'|row'+(j+1),m+'.study_se',s.se,t.se);
+          // A table the archived reference left out (SE 0) is checked outside the primary denominator.
+          const c=inc(rs0[j])?check:extra;
+          c(id+'|row'+(j+1),m+'.study_beta',s.est,t.beta);c(id+'|row'+(j+1),m+'.study_se',s.se,t.se);
         });
         st.split('\n').filter(Boolean).forEach((line,j)=>{
           const cells=line.split('\t'),t=rs[j],values=(cells[3]+' '+cells[4]).match(/-?\d+(?:\.\d+)?/g)||[];
@@ -199,8 +226,9 @@ cat('ALMJSON:{',paste(paste0('"',names(v),'":',v),collapse=','),'}\\n',sep='')`;
     }
     if(!tails.length)throw new Error('No p-value tail checks executed');
     const tailPassed=tails.filter(t=>t.pass).length;
-    return {checks,passed,failed,maxima,refusals,tails:{checks:tails.length,passed:tailPassed,rows:tails},summaryLines:[
+    return {checks,passed,failed,maxima,refusals,tails:{checks:tails.length,passed:tailPassed,rows:tails},zeroCell,summaryLines:[
       'TAIL: '+tailPassed+'/'+tails.length+' relative p-value checks pass; tolerance=1e-9.',
+      ...(rdRef?['ZERO-CELL RD: the per-study risk difference interval and SE of '+zeroCell.replaced+' tables with a zero cell are compared with meta 8.3-0 / metafor 4.8-0 (0.5 added to every cell for the SE), not with the archived reference; '+zeroCell.passed+'/'+zeroCell.checks+' further checks pass on the tables that reference left out (SE 0).']:[]),
       'Current page recomputed: pooled estimate/CI/z/p, recovered beta/SE, per-study outputs, rounded UI, greedy DL fragility FI/FQ and baseline, L\'Abbe, and single-row refusal/clear checks.',
       'Replayed R oracle: archived metafor 5.2-1 reference and independent R greedy FI/FQ and DL baseline records. R is not executed in Tier 2; its initial/final oracle self-checks are provenance, not extra checks.',
       'Full precision: relative 1e-9; p absolute 1e-9. Rounded UI: absolute 0.0005000001 (z: 0.0050000001). Undefined matches undefined only. This replay has no CMH/Tarone/Q/I2 or leave-one-out rows (those are checked by validate/check-plus.mjs, see validate/README-plus.md).'
