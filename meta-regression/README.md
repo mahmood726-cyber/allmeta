@@ -23,6 +23,8 @@ R-parity test (`tests/test_against_metafor.py`) validates slope and τ² against
 
 A **Multimodel inference** panel (`multimodel.js`, `multimodel-panel.js`) fits a meta-regression for every subset of up to 10 numeric moderators (ML, or REML with a warning), ranks the models by AICc, AIC or BIC and reports Akaike weights, the sum of weights of each moderator, and model-averaged coefficients (full and conditional average, revised or Buckland standard error) with R code and a CSV of all models. It reproduces `MuMIn::dredge()`, `sw()` and `model.avg()` on a metafor `rma()` fit and glmulti's `coef()`. The R check is described in `validate/README-multimodel.md`; `hub/shared/tests/unit/metareg-multimodel-r.test.mjs` and `hub/shared/tests/meta-regression-multimodel.spec.mjs` run it.
 
+**Prediction for a new study.** Enter a moderator value to get a 95% prediction interval that allows for the uncertainty in τ² (`shared/metareg-prediction.js`). It needs 4 studies. Comparison with metafor and bayesmeta: `validation/metareg-prediction/RESULTS.md`.
+
 <!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
 
 ## When to use

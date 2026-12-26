@@ -1,0 +1,32 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "netmeta": "3.9.0",
+  "PINMA": "1.1.2",
+  "largestDifferenceRelativeToWidth": {
+    "Senn2013": {
+      "netmetaDefault": 2.24155493193605e-15,
+      "PINMA_KR": 4.81268363943742e-05,
+      "bruteForce": 0.00180829120918285
+    },
+    "6 trials, 2-arm": {
+      "netmetaDefault": 5.09866540527004e-16,
+      "PINMA_KR": 0.000199092711882991,
+      "bruteForce": 0.00286398183880098
+    },
+    "6 trials, some 3-arm": {
+      "netmetaDefault": 6.24205081182742e-16,
+      "PINMA_KR": 0.000121234892039675,
+      "bruteForce": 0.00250568459978687
+    },
+    "10 trials, some 3-arm": {
+      "netmetaDefault": 8.71713457491388e-16,
+      "PINMA_KR": 1.06358996508119e-05,
+      "bruteForce": 0.00192108407196223
+    },
+    "20 trials, some 3-arm": {
+      "netmetaDefault": 8.25156091458729e-16,
+      "PINMA_KR": 3.63673118673609e-05,
+      "bruteForce": 0.00234883340807131
+    }
+  }
+}

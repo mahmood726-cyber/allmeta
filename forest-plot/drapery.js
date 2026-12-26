@@ -304,7 +304,7 @@
     return base.join("\n") + "\n";
   }
   function csv(d, L) {
-    var cell = function (x) { var t = x == null ? "" : String(x); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    var cell = function (x) { var t = x == null ? "" : String(x); if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     var H = ["section", "curve", "id", "x", "p_value", "z_value", "surprisal_bits", "estimate", "scale_se", "df", "level", "lower", "upper", "p_at_null"];
     var rows = [H], row = function (o) { rows.push(H.map(function (c) { return o[c]; })); };
     var r = d.result;

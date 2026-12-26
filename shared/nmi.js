@@ -424,6 +424,22 @@
     }
     var nmaFit = NMA.fit(rows, { ref: opts.ref, model: opts.model || "fe" });
     if (!nmaFit.ok) return { ok: false, error: nmaFit.error, interpolated: interp };
+    // The min-norm (reference) covariance is a minimum-norm solution in the raw modifier values, so its standard
+    // errors change when the same subgroups are coded in another unit or from another origin (0 and 1 -> 40 and 60:
+    // SE 0.31 -> 2.9 on the page's example). The reference codes modifiers as proportions in [0, 1]. Say so whenever
+    // min-norm is used, and name the studies whose values are outside that range.
+    if ((opts.cov || "independent") === "minnorm") {
+      var outside = [];
+      for (i = 0; i < studies.length; i++) {
+        var Xd = studies[i].X || _studyToDesign(studies[i], rho).X;
+        if (Xd.some(function (row) { return row.some(function (v) { return v < 0 || v > 1; }); })) outside.push(studies[i].study);
+      }
+      studyWarnings.push("Min-norm (reference) standard errors and intervals depend on the unit and origin in which the effect modifier is coded: " +
+        "the same subgroups on another scale give other standard errors (the point estimates do not change). The reference method codes a modifier as a proportion from 0 to 1." +
+        (outside.length ? " Modifier values outside 0 to 1 are used here (study " + outside.slice(0, 5).join(", ") + (outside.length > 5 ? ", ..." : "") +
+          "), so these standard errors are specific to this coding." : "") +
+        " The independent covariance does not depend on the coding.");
+    }
 
     // all pairwise contrasts with z-based CIs
     var z = _qnorm(1 - alpha / 2);

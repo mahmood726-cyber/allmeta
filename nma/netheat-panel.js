@@ -26,7 +26,6 @@
  */
 (function (global) {
   "use strict";
-  var SEP = ":";
   function disp() {
     var d = global.AlmNmaDisplays || (typeof require === "function" ? require("./displays-panel.js") : null);
     if (!d) throw new Error("nma/displays-panel.js (AlmNmaDisplays) is not loaded");
@@ -71,6 +70,9 @@
     var by = Object.create(null), ids = [];
     obs.forEach(function (o) { if (!by[o.study]) { by[o.study] = []; ids.push(o.study); } by[o.study].push(o); });
     ids.sort(cmp);
+    // ":" unless a treatment name contains it (then netmeta's next free separator): "X:Y" + "Z" and "X" + "Y:Z" must
+    // stay two designs. See sepFor() in displays-panel.js.
+    var SEP = disp().sepFor(trts);
     var label = function (a, b) { return trts[a] + SEP + trts[b]; };
     var two = Object.create(null), multi = Object.create(null), studies = [];
     ids.forEach(function (id) {

@@ -1,0 +1,1065 @@
+{
+ "reps": 5000,
+ "seed": 21,
+ "pageEngineCheck": {
+  "networks": 600,
+  "differentChoice": 0,
+  "maxIntervalDifference": 1.279e-13
+ },
+ "methods": [
+  "netmeta DL z (default)",
+  "netmeta REML z",
+  "netmeta DL t-dist",
+  "netmeta REML t-dist",
+  "NMA pkg KR (REML, df>=3)",
+  "multiplicative t(n-p), phi unfloored (page)",
+  "AIC choice, both models at their maximum (page after this change)",
+  "AIC choice, additive model at Paule-Mandel tau2 (page before)"
+ ],
+ "res": [
+  {
+   "k": 6,
+   "scenario": "none",
+   "choseMultiplicative": {
+    "after": 0.4982,
+    "before": 0.6968
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.96147,
+     "mcse": 0.0015095,
+     "width": 1.285,
+     "rmse": 0.32698
+    },
+    "netmeta REML z": {
+     "coverage": 0.96127,
+     "mcse": 0.0015144,
+     "width": 1.2856,
+     "rmse": 0.32749
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.99913,
+     "mcse": 0.00018816,
+     "width": 2.0865,
+     "rmse": 0.32698
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.9991,
+     "mcse": 0.00019106,
+     "width": 2.0875,
+     "rmse": 0.32749
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.99453,
+     "mcse": 0.0006188,
+     "width": 2.1337,
+     "rmse": 0.32749
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.94853,
+     "mcse": 0.0021907,
+     "width": 1.6668,
+     "rmse": 0.31969
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.9486,
+     "mcse": 0.00219,
+     "width": 1.7277,
+     "rmse": 0.32684
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.94863,
+     "mcse": 0.0021899,
+     "width": 1.6921,
+     "rmse": 0.32169
+    }
+   }
+  },
+  {
+   "k": 6,
+   "scenario": "additive 0.05",
+   "choseMultiplicative": {
+    "after": 0.3394,
+    "before": 0.5922
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.90817,
+     "mcse": 0.0023765,
+     "width": 1.4401,
+     "rmse": 0.3958
+    },
+    "netmeta REML z": {
+     "coverage": 0.90707,
+     "mcse": 0.0023836,
+     "width": 1.4452,
+     "rmse": 0.39648
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.98493,
+     "mcse": 0.00090746,
+     "width": 2.3383,
+     "rmse": 0.3958
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.9838,
+     "mcse": 0.00094326,
+     "width": 2.3467,
+     "rmse": 0.39648
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.9861,
+     "mcse": 0.00094764,
+     "width": 2.3643,
+     "rmse": 0.39648
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.92833,
+     "mcse": 0.0024353,
+     "width": 2.048,
+     "rmse": 0.3958
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.931,
+     "mcse": 0.0024324,
+     "width": 2.107,
+     "rmse": 0.39576
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.93123,
+     "mcse": 0.002423,
+     "width": 2.0447,
+     "rmse": 0.39442
+    }
+   }
+  },
+  {
+   "k": 6,
+   "scenario": "additive 0.20",
+   "choseMultiplicative": {
+    "after": 0.2102,
+    "before": 0.5184
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.8714,
+     "mcse": 0.0029317,
+     "width": 1.8449,
+     "rmse": 0.52114
+    },
+    "netmeta REML z": {
+     "coverage": 0.86777,
+     "mcse": 0.0029806,
+     "width": 1.8483,
+     "rmse": 0.52177
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.9653,
+     "mcse": 0.0014863,
+     "width": 2.9957,
+     "rmse": 0.52114
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.96343,
+     "mcse": 0.0015247,
+     "width": 3.0011,
+     "rmse": 0.52177
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.9724,
+     "mcse": 0.0013403,
+     "width": 2.9749,
+     "rmse": 0.52177
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.91367,
+     "mcse": 0.0025652,
+     "width": 2.8141,
+     "rmse": 0.5405
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.9293,
+     "mcse": 0.0024715,
+     "width": 2.828,
+     "rmse": 0.52482
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.92133,
+     "mcse": 0.0025241,
+     "width": 2.7049,
+     "rmse": 0.53226
+    }
+   }
+  },
+  {
+   "k": 6,
+   "scenario": "multiplicative 1.5",
+   "choseMultiplicative": {
+    "after": 0.3448,
+    "before": 0.6422
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.9329,
+     "mcse": 0.0021052,
+     "width": 1.4643,
+     "rmse": 0.41091
+    },
+    "netmeta REML z": {
+     "coverage": 0.93107,
+     "mcse": 0.0021194,
+     "width": 1.4774,
+     "rmse": 0.41177
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.9946,
+     "mcse": 0.00056642,
+     "width": 2.3776,
+     "rmse": 0.41091
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.99443,
+     "mcse": 0.00057486,
+     "width": 2.3989,
+     "rmse": 0.41177
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.98657,
+     "mcse": 0.0010025,
+     "width": 2.3914,
+     "rmse": 0.41177
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.95003,
+     "mcse": 0.0021228,
+     "width": 2.0649,
+     "rmse": 0.39899
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.95017,
+     "mcse": 0.0021239,
+     "width": 2.1511,
+     "rmse": 0.4096
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.95053,
+     "mcse": 0.0021191,
+     "width": 2.0788,
+     "rmse": 0.40215
+    }
+   }
+  },
+  {
+   "k": 6,
+   "scenario": "multiplicative 3",
+   "choseMultiplicative": {
+    "after": 0.2396,
+    "before": 0.6216
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.88873,
+     "mcse": 0.0027987,
+     "width": 1.9366,
+     "rmse": 0.58512
+    },
+    "netmeta REML z": {
+     "coverage": 0.88977,
+     "mcse": 0.0028256,
+     "width": 2.0302,
+     "rmse": 0.58892
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.97753,
+     "mcse": 0.0012672,
+     "width": 3.1445,
+     "rmse": 0.58512
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.97703,
+     "mcse": 0.0012746,
+     "width": 3.2965,
+     "rmse": 0.58892
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.97013,
+     "mcse": 0.0014815,
+     "width": 3.2396,
+     "rmse": 0.58892
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.95003,
+     "mcse": 0.0021228,
+     "width": 2.8992,
+     "rmse": 0.54993
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.95057,
+     "mcse": 0.0021221,
+     "width": 3.042,
+     "rmse": 0.57449
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.95143,
+     "mcse": 0.0021046,
+     "width": 2.8715,
+     "rmse": 0.55729
+    }
+   }
+  },
+  {
+   "k": 6,
+   "scenario": "additive 0.05 + small-study",
+   "choseMultiplicative": {
+    "after": 0.3218,
+    "before": 0.5726
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.88007,
+     "mcse": 0.002621,
+     "width": 1.4771,
+     "rmse": 0.44274
+    },
+    "netmeta REML z": {
+     "coverage": 0.87947,
+     "mcse": 0.0026215,
+     "width": 1.4813,
+     "rmse": 0.44325
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.9802,
+     "mcse": 0.0010195,
+     "width": 2.3984,
+     "rmse": 0.44274
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.97977,
+     "mcse": 0.0010335,
+     "width": 2.4052,
+     "rmse": 0.44325
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.9802,
+     "mcse": 0.0011022,
+     "width": 2.4032,
+     "rmse": 0.44325
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.91697,
+     "mcse": 0.0025734,
+     "width": 2.1073,
+     "rmse": 0.43684
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.92227,
+     "mcse": 0.0025457,
+     "width": 2.1686,
+     "rmse": 0.44269
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.92183,
+     "mcse": 0.0025441,
+     "width": 2.1006,
+     "rmse": 0.439
+    }
+   }
+  },
+  {
+   "k": 10,
+   "scenario": "none",
+   "choseMultiplicative": {
+    "after": 0.3306,
+    "before": 0.4956
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.96373,
+     "mcse": 0.0014618,
+     "width": 0.80671,
+     "rmse": 0.20448
+    },
+    "netmeta REML z": {
+     "coverage": 0.9616,
+     "mcse": 0.0014984,
+     "width": 0.79627,
+     "rmse": 0.20477
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.9883,
+     "mcse": 0.00077772,
+     "width": 0.97326,
+     "rmse": 0.20448
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.98777,
+     "mcse": 0.00079447,
+     "width": 0.96067,
+     "rmse": 0.20477
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.99283,
+     "mcse": 0.00068293,
+     "width": 1.2123,
+     "rmse": 0.20477
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.9521,
+     "mcse": 0.0018037,
+     "width": 0.8361,
+     "rmse": 0.19975
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.95553,
+     "mcse": 0.0017525,
+     "width": 0.87017,
+     "rmse": 0.20436
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.95643,
+     "mcse": 0.0017395,
+     "width": 0.87273,
+     "rmse": 0.20203
+    }
+   }
+  },
+  {
+   "k": 10,
+   "scenario": "additive 0.05",
+   "choseMultiplicative": {
+    "after": 0.164,
+    "before": 0.3526
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.9121,
+     "mcse": 0.0022809,
+     "width": 0.95157,
+     "rmse": 0.26043
+    },
+    "netmeta REML z": {
+     "coverage": 0.91053,
+     "mcse": 0.0022845,
+     "width": 0.95417,
+     "rmse": 0.2607
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.95393,
+     "mcse": 0.0016826,
+     "width": 1.148,
+     "rmse": 0.26043
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.95373,
+     "mcse": 0.0016662,
+     "width": 1.1512,
+     "rmse": 0.2607
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.98297,
+     "mcse": 0.0010093,
+     "width": 1.3628,
+     "rmse": 0.2607
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.91303,
+     "mcse": 0.0023011,
+     "width": 1.0337,
+     "rmse": 0.26595
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.9323,
+     "mcse": 0.0021468,
+     "width": 1.103,
+     "rmse": 0.26085
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.9314,
+     "mcse": 0.0021398,
+     "width": 1.0901,
+     "rmse": 0.2615
+    }
+   }
+  },
+  {
+   "k": 10,
+   "scenario": "additive 0.20",
+   "choseMultiplicative": {
+    "after": 0.1136,
+    "before": 0.2958
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.8909,
+     "mcse": 0.0026908,
+     "width": 1.3215,
+     "rmse": 0.37238
+    },
+    "netmeta REML z": {
+     "coverage": 0.88997,
+     "mcse": 0.0027125,
+     "width": 1.3244,
+     "rmse": 0.3727
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.93543,
+     "mcse": 0.0021189,
+     "width": 1.5944,
+     "rmse": 0.37238
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.93527,
+     "mcse": 0.0021076,
+     "width": 1.5978,
+     "rmse": 0.3727
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.9635,
+     "mcse": 0.0014971,
+     "width": 1.7292,
+     "rmse": 0.3727
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.8734,
+     "mcse": 0.0027029,
+     "width": 1.4747,
+     "rmse": 0.4088
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.92477,
+     "mcse": 0.0022945,
+     "width": 1.5476,
+     "rmse": 0.37602
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.91287,
+     "mcse": 0.0024146,
+     "width": 1.5159,
+     "rmse": 0.38082
+    }
+   }
+  },
+  {
+   "k": 10,
+   "scenario": "multiplicative 1.5",
+   "choseMultiplicative": {
+    "after": 0.2008,
+    "before": 0.4804
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.94113,
+     "mcse": 0.0018974,
+     "width": 0.93403,
+     "rmse": 0.25671
+    },
+    "netmeta REML z": {
+     "coverage": 0.93507,
+     "mcse": 0.0019908,
+     "width": 0.9299,
+     "rmse": 0.25795
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.97503,
+     "mcse": 0.0012305,
+     "width": 1.1269,
+     "rmse": 0.25671
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.97173,
+     "mcse": 0.0013175,
+     "width": 1.1219,
+     "rmse": 0.25795
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.9842,
+     "mcse": 0.0010039,
+     "width": 1.3358,
+     "rmse": 0.25795
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.9531,
+     "mcse": 0.0017923,
+     "width": 1.0122,
+     "rmse": 0.24423
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.95513,
+     "mcse": 0.0017662,
+     "width": 1.0607,
+     "rmse": 0.25397
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.958,
+     "mcse": 0.001718,
+     "width": 1.0528,
+     "rmse": 0.24959
+    }
+   }
+  },
+  {
+   "k": 10,
+   "scenario": "multiplicative 3",
+   "choseMultiplicative": {
+    "after": 0.3332,
+    "before": 0.6248
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.91347,
+     "mcse": 0.0022998,
+     "width": 1.3015,
+     "rmse": 0.38582
+    },
+    "netmeta REML z": {
+     "coverage": 0.91533,
+     "mcse": 0.0023309,
+     "width": 1.4061,
+     "rmse": 0.39377
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.95637,
+     "mcse": 0.0016734,
+     "width": 1.5702,
+     "rmse": 0.38582
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.95447,
+     "mcse": 0.0017342,
+     "width": 1.6964,
+     "rmse": 0.39377
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.96943,
+     "mcse": 0.001382,
+     "width": 1.8139,
+     "rmse": 0.39377
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.95053,
+     "mcse": 0.0018504,
+     "width": 1.4309,
+     "rmse": 0.34288
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.9497,
+     "mcse": 0.0018737,
+     "width": 1.5053,
+     "rmse": 0.36417
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.95223,
+     "mcse": 0.0018056,
+     "width": 1.4699,
+     "rmse": 0.35532
+    }
+   }
+  },
+  {
+   "k": 10,
+   "scenario": "additive 0.05 + small-study",
+   "choseMultiplicative": {
+    "after": 0.1496,
+    "before": 0.3656
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.85487,
+     "mcse": 0.0027846,
+     "width": 0.97931,
+     "rmse": 0.32043
+    },
+    "netmeta REML z": {
+     "coverage": 0.85313,
+     "mcse": 0.0028248,
+     "width": 0.97893,
+     "rmse": 0.32092
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.91667,
+     "mcse": 0.0021715,
+     "width": 1.1815,
+     "rmse": 0.32043
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.91383,
+     "mcse": 0.0022152,
+     "width": 1.181,
+     "rmse": 0.32092
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.9576,
+     "mcse": 0.0015145,
+     "width": 1.3837,
+     "rmse": 0.32092
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.8721,
+     "mcse": 0.0027371,
+     "width": 1.0674,
+     "rmse": 0.31481
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.89303,
+     "mcse": 0.0025952,
+     "width": 1.1373,
+     "rmse": 0.31908
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.89337,
+     "mcse": 0.0025704,
+     "width": 1.1217,
+     "rmse": 0.3172
+    }
+   }
+  },
+  {
+   "k": 20,
+   "scenario": "none",
+   "choseMultiplicative": {
+    "after": 0.234,
+    "before": 0.3694
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.96047,
+     "mcse": 0.0014977,
+     "width": 0.46576,
+     "rmse": 0.11567
+    },
+    "netmeta REML z": {
+     "coverage": 0.95757,
+     "mcse": 0.0015502,
+     "width": 0.4573,
+     "rmse": 0.11544
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.97217,
+     "mcse": 0.001255,
+     "width": 0.50137,
+     "rmse": 0.11567
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.96963,
+     "mcse": 0.0013128,
+     "width": 0.49226,
+     "rmse": 0.11544
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.9873,
+     "mcse": 0.00085373,
+     "width": 0.60827,
+     "rmse": 0.11544
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.94787,
+     "mcse": 0.0017829,
+     "width": 0.44718,
+     "rmse": 0.1133
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.95287,
+     "mcse": 0.0016991,
+     "width": 0.46722,
+     "rmse": 0.11512
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.95453,
+     "mcse": 0.001672,
+     "width": 0.47082,
+     "rmse": 0.11471
+    }
+   }
+  },
+  {
+   "k": 20,
+   "scenario": "additive 0.05",
+   "choseMultiplicative": {
+    "after": 0.0864,
+    "before": 0.2314
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.92057,
+     "mcse": 0.0021451,
+     "width": 0.60156,
+     "rmse": 0.16232
+    },
+    "netmeta REML z": {
+     "coverage": 0.91897,
+     "mcse": 0.0021851,
+     "width": 0.60018,
+     "rmse": 0.16234
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.93907,
+     "mcse": 0.0018796,
+     "width": 0.64755,
+     "rmse": 0.16232
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.9372,
+     "mcse": 0.0019293,
+     "width": 0.64606,
+     "rmse": 0.16234
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.96437,
+     "mcse": 0.0014081,
+     "width": 0.71132,
+     "rmse": 0.16234
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.8914,
+     "mcse": 0.0024072,
+     "width": 0.5783,
+     "rmse": 0.1715
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.9313,
+     "mcse": 0.0020384,
+     "width": 0.63689,
+     "rmse": 0.16265
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.92867,
+     "mcse": 0.002051,
+     "width": 0.6334,
+     "rmse": 0.16347
+    }
+   }
+  },
+  {
+   "k": 20,
+   "scenario": "additive 0.20",
+   "choseMultiplicative": {
+    "after": 0.1196,
+    "before": 0.1838
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.92263,
+     "mcse": 0.0021612,
+     "width": 0.88921,
+     "rmse": 0.23624
+    },
+    "netmeta REML z": {
+     "coverage": 0.92527,
+     "mcse": 0.002121,
+     "width": 0.89176,
+     "rmse": 0.23612
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.9409,
+     "mcse": 0.0018898,
+     "width": 0.95719,
+     "rmse": 0.23624
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.943,
+     "mcse": 0.0018533,
+     "width": 0.95995,
+     "rmse": 0.23612
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.9518,
+     "mcse": 0.0016613,
+     "width": 0.98568,
+     "rmse": 0.23612
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.84337,
+     "mcse": 0.0028041,
+     "width": 0.85234,
+     "rmse": 0.28495
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.92953,
+     "mcse": 0.0020683,
+     "width": 0.93503,
+     "rmse": 0.24082
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.9241,
+     "mcse": 0.002152,
+     "width": 0.92816,
+     "rmse": 0.24268
+    }
+   }
+  },
+  {
+   "k": 20,
+   "scenario": "multiplicative 1.5",
+   "choseMultiplicative": {
+    "after": 0.194,
+    "before": 0.485
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.944,
+     "mcse": 0.001793,
+     "width": 0.56678,
+     "rmse": 0.14923
+    },
+    "netmeta REML z": {
+     "coverage": 0.9339,
+     "mcse": 0.0019398,
+     "width": 0.54785,
+     "rmse": 0.14893
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.9598,
+     "mcse": 0.0015118,
+     "width": 0.61012,
+     "rmse": 0.14923
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.95203,
+     "mcse": 0.0016374,
+     "width": 0.58973,
+     "rmse": 0.14893
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.97327,
+     "mcse": 0.0012098,
+     "width": 0.67006,
+     "rmse": 0.14893
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.94853,
+     "mcse": 0.0017305,
+     "width": 0.5479,
+     "rmse": 0.13908
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.9483,
+     "mcse": 0.0017314,
+     "width": 0.57112,
+     "rmse": 0.14499
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.95297,
+     "mcse": 0.0016576,
+     "width": 0.57278,
+     "rmse": 0.14329
+    }
+   }
+  },
+  {
+   "k": 20,
+   "scenario": "multiplicative 3",
+   "choseMultiplicative": {
+    "after": 0.6438,
+    "before": 0.7724
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.9267,
+     "mcse": 0.0019793,
+     "width": 0.81463,
+     "rmse": 0.23051
+    },
+    "netmeta REML z": {
+     "coverage": 0.9341,
+     "mcse": 0.001921,
+     "width": 0.89605,
+     "rmse": 0.23851
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.9457,
+     "mcse": 0.0017193,
+     "width": 0.87691,
+     "rmse": 0.23051
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.951,
+     "mcse": 0.001699,
+     "width": 0.96456,
+     "rmse": 0.23851
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.96017,
+     "mcse": 0.0015097,
+     "width": 0.9921,
+     "rmse": 0.23851
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.94937,
+     "mcse": 0.0017158,
+     "width": 0.77668,
+     "rmse": 0.19236
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.94767,
+     "mcse": 0.0017337,
+     "width": 0.80992,
+     "rmse": 0.2055
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.94833,
+     "mcse": 0.0017197,
+     "width": 0.80161,
+     "rmse": 0.20252
+    }
+   }
+  },
+  {
+   "k": 20,
+   "scenario": "additive 0.05 + small-study",
+   "choseMultiplicative": {
+    "after": 0.09,
+    "before": 0.2408
+   },
+   "methods": {
+    "netmeta DL z (default)": {
+     "coverage": 0.79827,
+     "mcse": 0.0029523,
+     "width": 0.61586,
+     "rmse": 0.23244
+    },
+    "netmeta REML z": {
+     "coverage": 0.79777,
+     "mcse": 0.0029641,
+     "width": 0.61554,
+     "rmse": 0.23266
+    },
+    "netmeta DL t-dist": {
+     "coverage": 0.83103,
+     "mcse": 0.0027817,
+     "width": 0.66294,
+     "rmse": 0.23244
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.8295,
+     "mcse": 0.0028068,
+     "width": 0.6626,
+     "rmse": 0.23266
+    },
+    "NMA pkg KR (REML, df>=3)": {
+     "coverage": 0.87303,
+     "mcse": 0.0024123,
+     "width": 0.72505,
+     "rmse": 0.23266
+    },
+    "multiplicative t(n-p), phi unfloored (page)": {
+     "coverage": 0.7993,
+     "mcse": 0.0030343,
+     "width": 0.59234,
+     "rmse": 0.22199
+    },
+    "AIC choice, both models at their maximum (page after this change)": {
+     "coverage": 0.82523,
+     "mcse": 0.0028478,
+     "width": 0.65199,
+     "rmse": 0.23115
+    },
+    "AIC choice, additive model at Paule-Mandel tau2 (page before)": {
+     "coverage": 0.8262,
+     "mcse": 0.0028306,
+     "width": 0.64805,
+     "rmse": 0.23
+    }
+   }
+  }
+ ]
+}

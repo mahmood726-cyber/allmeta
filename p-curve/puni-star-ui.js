@@ -131,7 +131,7 @@
 
   function csv() {
     if (!state || state.key !== inputKey()) return null;
-    const q = (v) => { let t = String(v); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, d = state.data, r = state.fit;
+    const q = (v) => { let t = String(v); if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === '-' && isNaN(Number(t)))) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, d = state.data, r = state.fit;
     const lines = P.toCSV(r).trim().split(/\r?\n/);
     lines.push('study,effect,variance,significant');
     d.yi.forEach((y, i) => lines.push([q(d.labels[i]), r17(y), r17(d.vi[i]), r.significant[i] ? 'yes' : 'no'].join(',')));

@@ -379,6 +379,8 @@ class HTAApp {
     }
 
     navigateToSection(section) {
+        // A section without a page must not blank the screen
+        if (!document.getElementById(`section-${section}`)) return;
         // Update nav
         document.querySelectorAll('.nav-item').forEach(item => {
             item.classList.toggle('active', item.dataset.section === section);
@@ -1372,7 +1374,7 @@ class HTAApp {
 
         const csvCell = (v) => {
             let s = String(v);
-            if (/^[=+@\t\r]/.test(s)) s = "'" + s;
+            if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s;
             if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
             return s;
         };

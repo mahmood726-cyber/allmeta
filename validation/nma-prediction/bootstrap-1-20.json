@@ -1,0 +1,40 @@
+[
+ {
+  "k": 20,
+  "tau2": 0.05,
+  "nets": 300,
+  "B": 400,
+  "bootstrap": {
+   "coverage": 0.8876,
+   "mcse": 0.0111,
+   "width": 1.355
+  },
+  "page": {
+   "coverage": 0.9373,
+   "mcse": 0.0058,
+   "width": 1.291
+  },
+  "difference": 0.0497,
+  "mcseDifference": 0.0088,
+  "remlCheck": 8.333119361214614e-9
+ },
+ {
+  "k": 20,
+  "tau2": 0.2,
+  "nets": 300,
+  "B": 400,
+  "bootstrap": {
+   "coverage": 0.9633,
+   "mcse": 0.0037,
+   "width": 2.37
+  },
+  "page": {
+   "coverage": 0.9499,
+   "mcse": 0.004,
+   "width": 2.222
+  },
+  "difference": -0.0134,
+  "mcseDifference": 0.0028,
+  "remlCheck": 1.2908266788791423e-8
+ }
+]

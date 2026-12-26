@@ -33,7 +33,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 66ch; }
     .layout { display: grid; grid-template-columns: minmax(320px, 26rem) 1fr;
               gap: 1.5rem; padding: 1.5rem clamp(1rem, 3vw, 3rem); align-items: start; }
-    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) { .layout { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.9rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -67,6 +67,8 @@
     .footer-note { margin: 0; color: var(--muted); font-size: 0.78rem; text-align: right;
                    padding: 0 clamp(1rem, 3vw, 3rem) 1.5rem; }
     .file-input-hidden { display: none; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../hub/shared/csv-upload.js"></script>
@@ -466,7 +468,10 @@
         parts.push(statCard("t(df)", fmt(egg.tAlpha, 2) + " (" + egg.df + ")"));
         parts.push(statCard("p-value", fmtP(egg.p)));
       }
-      if (tf) {
+      if (tf && tf.sideUndetermined) {
+        // Every SE equal: the side of the missing studies cannot be chosen from the data (R's meta and metafor stop here).
+        parts.push(statCard("Trim-and-fill", "not run: every study has the same standard error, so the side cannot be chosen"));
+      } else if (tf) {
         parts.push(statCard("Trim-and-fill k₀", tf.k0 + " imputed (" + tf.side + ")"));
         parts.push(statCard("Adjusted FE (filled)", fmt(tf.mu) + " [" + fmt(tf.ciLo) + ", " + fmt(tf.ciHi) + "]"));
       }
@@ -528,7 +533,7 @@
       const lfk = (window.AlmDoiLFK && parsed.studies.length >= 3)
         ? window.AlmDoiLFK.lfk(parsed.studies.map(s => s.est), parsed.studies.map(s => s.se))
         : null;
-      _lastFE = fe; _lastEgg = egg; _lastStudies = parsed.studies; _lastTF = tf; _lastLFK = lfk;
+      _lastFE = fe; _lastEgg = egg; _lastStudies = parsed.studies; _lastTF = (tf && tf.sideUndetermined) ? null : tf; _lastLFK = lfk;
       renderWarnings(parsed.warnings);
       renderStats(parsed.studies, fe, egg, tf, lfk);
       const svg = parsed.studies.length ? buildSvg(state, parsed.studies, fe, egg, tf)

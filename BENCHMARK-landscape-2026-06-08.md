@@ -88,6 +88,12 @@ Headline numbers are the **mean over 10 random seeds**, and those 10 seeds are
 
 ## 2b. Automated risk-of-bias — the second head-to-head (vs RobotReviewer)
 
+> **Superseded 23 Dec 2026.** RobotReviewer's released model has now been run on the same records
+> ([validation/rob/RESULTS.md](validation/rob/RESULTS.md)). Primary held-out set (1,045 records, 6 domains): page 56.9 vs
+> RobotReviewer 55.4 Macro-F1, difference 1.5 [-2.1, 5.2], a **tie**. On the 99-record subset below RobotReviewer scores
+> 64.0 as run here, above both its published 56.7 and the page's 62.6 (also a tie). The earlier "beats RobotReviewer"
+> wording compared against a published figure without a paired test and has been withdrawn.
+
 The `/rob/` app (added 2026-06-08) auto-**suggests** per-domain RoB judgments from
 study text and was measured against the **RoBBR** gold corpus (Lou et al., EMNLP 2025;
 Cochrane review authors' RoB-1 judgments; CC-BY-NC). The decisive comparison is the
@@ -106,14 +112,14 @@ binary judgment (low vs high/unclear), metric **Macro-F1**.
 On the full 6-domain Cochrane test (793 records used): avg Macro-F1 **60.9** [m]; per-domain
 sequence 76.1, allocation 67.4, blinding-participants 69.3, blinding-outcome 55.1,
 incomplete-data 47.9, selective-reporting 49.7. The last two are genuinely hard from text
-(RobotReviewer doesn't even attempt them) and we report the weak numbers, not hide them.
+(RobotReviewer's released model does rate them; the RoBBR paper did not report it) and we report the weak numbers, not hide them.
 
 **Honest reading:**
 
-- allmeta **beats RobotReviewer overall (62.6 vs 56.7)** and on **3 of the 4 domains** RR
-  assesses. The RoBBR authors note these domains hinge on "superficial keywords" (e.g.
+- allmeta scored 62.6 against RobotReviewer's **published** 56.7, higher on 3 of these 4 domains; the
+  intervals overlap, so this is not a demonstrated win. The RoBBR authors note these domains hinge on "superficial keywords" (e.g.
   "opaque envelope", "random number generator") — exactly what a transparent phrase model
-  exploits, so the win is expected rather than surprising.
+  exploits.
 - allmeta **loses allocation concealment (60 vs 75)** — RR's deep training on tens of
   thousands of CDSR examples still wins where concealment language is subtle.
 - allmeta is **below frontier LLMs** (GPT-4o 65.6, Sonnet-3.5 67.5). A free, offline,
@@ -122,8 +128,8 @@ incomplete-data 47.9, selective-reporting 49.7. The last two are genuinely hard 
 - Rules are derived from the Cochrane Handbook, **not fitted to the test labels** (calibrated
   on the RoBBR train split only); train→test numbers track closely, so no overfitting.
 
-> **Verdict:** on the automated-RoB head-to-head, allmeta **beats RobotReviewer and ties the
-> traditional-ML field, while trailing frontier LLMs**. Reproduce: `node benchmark/run_rob_benchmark.mjs`.
+> **Verdict:** level with RobotReviewer (see the note at the top of this section) and below the
+> published frontier-LLM scores. Reproduce: `node benchmark/run_rob_benchmark.mjs`.
 
 ---
 
@@ -136,7 +142,7 @@ Cells are terse with an evidence tag. `Y`=strong, `~`=partial/limited, `N`=absen
 
 | Tool | Search/recall | Dedup | T&A + active-learning | Full-text | Extraction | RoB | Meta-analysis | PRISMA | Collab | Scale | Cost | Privacy/local | Open-source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **allmeta** | expansion+TF-IDF+snowball [m,t] | F1 .95 reformatted / .64 real-gold [m] | **WSS@95 .374 Cohen-15 / .447 all-19 — statistical tie, nominally ahead of ASReview [m]** | ~ structured [o] | free deterministic + BYO-agent [m,t] | **automated /rob/ (beats RobotReviewer 62.6 vs 56.7) + manual RoB2/ROBINS/QUADAS** [m] | **88 apps, R-verified** [m] | flow+checklist apps [o] | async file-merge+κ [t] | **100k client-side ~6 s** [m] | **Free** [o] | **Fully local, no telemetry** [o] | **Yes (MIT)** [o] |
+| **allmeta** | expansion+TF-IDF+snowball [m,t] | F1 .95 reformatted / .64 real-gold [m] | **WSS@95 .374 Cohen-15 / .447 all-19 — statistical tie, nominally ahead of ASReview [m]** | ~ structured [o] | free deterministic + BYO-agent [m,t] | **automated /rob/ (ties RobotReviewer on the same records, 56.9 vs 55.4) + manual RoB2/ROBINS/QUADAS** [m] | **88 apps, R-verified** [m] | flow+checklist apps [o] | async file-merge+κ [t] | **100k client-side ~6 s** [m] | **Free** [o] | **Fully local, no telemetry** [o] | **Yes (MIT)** [o] |
 | Rayyan | keyword+AI rating [d] | Y built-in [d] | 5-star AI rating [d] | ~ [d] | N | N | N | flow export [d] | **live, blind, conflict** [d] | cloud [d] | Freemium (~$8–50/mo) [d] | Cloud [d] | No [d] |
 | Covidence | import only [d] | Y [d] | limited ML [d] | **Y, 2-reviewer** [d] | **Y (2×2, custom)** [d] | **Y (RoB form)** [d] | exports to RevMan [d] | **Y (PRISMA)** [d] | **Y, enterprise** [d] | cloud [d] | Paid (inst. $$) [d] | Cloud [d] | No [d] |
 | DistillerSR | ~ [d] | Y [d] | **Y (DAISY classifiers)** [d] | **Y** [d] | **Y, configurable** [d] | **Y** [d] | ~ export [d] | **Y, audit/21 CFR** [d] | **Y, enterprise** [d] | **cloud, very large** [d] | Paid ($$$) [d] | Cloud [d] | No [d] |
@@ -166,7 +172,7 @@ Cells are terse with an evidence tag. `Y`=strong, `~`=partial/limited, `N`=absen
 
 | Tool | RoB | Extraction | Meta-analysis breadth | Reproducibility | Cost | Privacy/local | Open-source |
 |---|---|---|---|---|---|---|---|
-| **allmeta** | **automated /rob/ — 62.6 Macro-F1, beats RobotReviewer 56.7 on RoBBR** [m] + manual RoB2/ROBINS-I/-E/QUADAS-2 apps [o] | free deterministic + BYO-agent [m] | **NMA, DTA, Bayesian, dose-resp, RVE, IPD, TSA…** R-verified [m] | **R-parity tests, downloadable .R** [m] | **Free** | **Local** | **Yes** |
+| **allmeta** | **automated /rob/ — 56.9 Macro-F1 vs RobotReviewer 55.4 on the same RoBBR records, a tie** [m] + manual RoB2/ROBINS-I/-E/QUADAS-2 apps [o] | free deterministic + BYO-agent [m] | **NMA, DTA, Bayesian, dose-resp, RVE, IPD, TSA…** R-verified [m] | **R-parity tests, downloadable .R** [m] | **Free** | **Local** | **Yes** |
 | **RobotReviewer** | **automated ML RoB from PDF** [d] | PICO extraction [d] | N | open model [d] | **Free** [d] | self-host option [d] | **Yes** [d] |
 | **Trialstreamer** | **auto RoB cue from abstracts** [d] | **auto PICO + N + design** [d] | N | open [d] | **Free** [d] | cloud/open [d] | **Yes** [d] |
 | Laser AI | ~ [d] | **AI extraction + living** [d] | ~ [d] | [?] | Paid [d] | Cloud [d] | No [d] |
@@ -221,8 +227,8 @@ vendor/regulatory support (DistillerSR for 21 CFR / pharma); **Elicit or Consens
 you need neural semantic recall over 100M+ papers and best-effort LLM extraction;
 **RobotReviewer/Trialstreamer** when you want auto PICO extraction at population scale, or
 the best available automated *allocation-concealment* call (RR still wins that one domain
-75 vs 60) — though for RoB overall allmeta's `/rob/` now beats RobotReviewer on the RoBBR
-head-to-head (62.6 vs 56.7 Macro-F1); and **RevMan** when institutional/Cochrane
+75 vs 60) — though for RoB overall allmeta's `/rob/` ties RobotReviewer on the same RoBBR
+records (56.9 vs 55.4 Macro-F1); and **RevMan** when institutional/Cochrane
 familiarity and the established GRADE/SoF forest-plot standard matter more than method
 breadth. In short: **allmeta wins on cost, privacy, reproducibility, breadth, integration
 and now automated-RoB overall; ties ASReview on active-learning screening (measured, on the
