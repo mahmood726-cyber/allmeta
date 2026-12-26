@@ -278,9 +278,25 @@
     var fit = C.pool(yi, vi, { method: method, knha: knha });
     var pi = k >= 3 ? C.predictionInterval({ mu: fit.mu, se: fit.se, tau2: fit.tau2, k: k }) : null;
     var sc = fx.scale;
+    // The Hartung-Knapp interval scales the variance by Q/(k-1). When the studies agree more closely than chance
+    // predicts (Q < k-1) it is NARROWER than the unadjusted (normal) interval, and with identical estimates (Q = 0)
+    // it has no width at all (metafor rma(test = "knha") returns the same). The unadjusted interval is kept beside it
+    // so the plain-language text can say so; no reported number changes.
+    var plain = null, hkNarrow = false, hkCollapsed = false;
+    if (knha) {
+      var f0 = C.pool(yi, vi, { method: method, knha: false });
+      if (isFinite(f0.ciLo) && isFinite(f0.ciHi)) {
+        plain = { lo: f0.ciLo, hi: f0.ciHi };
+        var wHk = fit.ciHi - fit.ciLo, w0 = f0.ciHi - f0.ciLo;
+        hkNarrow = wHk < w0;
+        hkCollapsed = !(wHk > 0.01 * w0);   // under 1% of the unadjusted width
+      }
+    }
     return { k: k, method: method, knha: knha, mu: fit.mu, se: fit.se, lo: fit.ciLo, hi: fit.ciHi, tau2: fit.tau2, I2: fit.I2, Q: fit.Q,
       pi: pi ? { lo: pi.lo, hi: pi.hi } : null,
-      shown: { est: back(fit.mu, sc), lo: back(fit.ciLo, sc), hi: back(fit.ciHi, sc), pi: pi ? { lo: back(pi.lo, sc), hi: back(pi.hi, sc) } : null },
+      plain: plain, hkNarrow: hkNarrow, hkCollapsed: hkCollapsed,
+      shown: { est: back(fit.mu, sc), lo: back(fit.ciLo, sc), hi: back(fit.ciHi, sc), pi: pi ? { lo: back(pi.lo, sc), hi: back(pi.hi, sc) } : null,
+        plain: plain ? { lo: back(plain.lo, sc), hi: back(plain.hi, sc) } : null },
       scale: sc, measure: fx.measure };
   }
 
@@ -309,7 +325,7 @@
       out.also.push(p("heterogeneity", "How much the studies disagree (tau-squared, I-squared, prediction interval)."), p("influence", "Whether one study drives the result."));
       if (fx.studies.length >= 10) out.also.push(p("funnel-plot", "10 or more studies: small-study effects can be looked at."));
       else out.cautions.push("Fewer than 10 studies: tests for small-study effects (funnel plot, Egger) have too little power to be informative, so they are not suggested.");
-      if (fx.studies.length < 5) out.cautions.push("Fewer than 5 studies: the between-study variance is very uncertain. The interval uses the Hartung-Knapp adjustment, which is wider and safer here; do not read much into I-squared.");
+      if (fx.studies.length < 5) out.cautions.push("Fewer than 5 studies: the between-study variance is very uncertain. The interval uses the Hartung-Knapp adjustment, which is usually wider and safer here (it is narrower when the studies agree very closely; the page says so when that happens); do not read much into I-squared.");
     }
     return out;
   }
@@ -323,13 +339,23 @@
     out.push(intro);
     if (nullV !== null) {
       var excl = S.lo > nullV || S.hi < nullV;
-      if (excl) out.push("The interval excludes " + nullV + ", so the average effect is statistically distinguishable from no effect at the 5% level.");
+      // Hartung-Knapp narrower than the unadjusted interval: the studies agree more closely than chance predicts.
+      // A collapsed or shrunken interval is an artefact of the adjustment, not precision, so it carries no
+      // significance statement on its own.
+      var P0 = an.hkNarrow && S.plain ? S.plain : null, exclPlain = P0 ? (P0.lo > nullV || P0.hi < nullV) : excl;
+      if (an.hkCollapsed && P0) out.push("The Hartung-Knapp interval has " + (S.lo === S.hi ? "no width" : "almost no width") + " because the study estimates are " + (an.Q === 0 ? "identical" : "almost identical") + ". That is a property of the adjustment, not evidence of a precisely known effect. Without the adjustment the 95% CI is " + f(P0.lo) + " to " + f(P0.hi) + ", which " + (exclPlain ? "excludes " : "includes ") + nullV + (exclPlain ? "." : " (no effect)."));
+      else if (P0 && excl && !exclPlain) out.push("The Hartung-Knapp interval excludes " + nullV + ", but it is narrower than the unadjusted interval (" + f(P0.lo) + " to " + f(P0.hi) + ") because the studies agree more closely than chance predicts, and the unadjusted interval includes " + nullV + ". The evidence against no effect is therefore not secure.");
+      else if (excl) out.push("The interval excludes " + nullV + ", so the average effect is statistically distinguishable from no effect at the 5% level.");
       else out.push("The interval includes " + nullV + " (no effect), so these studies do not rule out no average effect; that is not the same as showing there is none.");
+      if (P0 && !an.hkCollapsed && excl && exclPlain) out.push("The Hartung-Knapp interval is narrower here than the unadjusted interval (" + f(P0.lo) + " to " + f(P0.hi) + "), because the studies agree more closely than chance predicts; the wider one is the cautious choice.");
       if (ratio && (fx.measure === "OR" || fx.measure === "RR" || /HR|hr|ratio/.test(fx.measure))) { var pc = Math.abs(1 - S.est) * 100; out.push("A point estimate of " + f(S.est) + " corresponds to about " + f(pc, pc >= 10 ? 0 : 1) + "% " + (S.est < 1 ? "lower" : "higher") + " " + (fx.measure === "OR" ? "odds" : fx.measure === "RR" ? "risk" : "hazard") + " in the first group than in the second, on average."); }
     }
+    // No null value (proportions): nothing to exclude, but a collapsed interval still has to be explained.
+    else if (an.hkCollapsed && S.plain) out.push("The Hartung-Knapp interval has " + (S.lo === S.hi ? "no width" : "almost no width") + " because the study estimates are " + (an.Q === 0 ? "identical" : "almost identical") + ". That is a property of the adjustment, not evidence of a precisely known value. Without the adjustment the 95% CI is " + f(S.plain.lo) + " to " + f(S.plain.hi) + ".");
     var i2 = an.I2, band = i2 < 30 ? "low" : i2 < 60 ? "moderate" : i2 < 75 ? "substantial" : "considerable";
     out.push("Between-study heterogeneity is " + band + " (I-squared " + f(i2, 0) + "%, tau-squared " + f(an.tau2, 3) + (an.k < 5 ? "; with so few studies these are very uncertain" : "") + ").");
-    if (an.shown.pi && nullV !== null) { var piEx = S.pi.lo > nullV || S.pi.hi < nullV; out.push("The 95% prediction interval, where the true effect in a new study would be expected to lie, is " + f(S.pi.lo) + " to " + f(S.pi.hi) + (piEx ? ", which stays on one side of " + nullV + "." : ", which includes " + nullV + ": a new study could show no effect or an effect in the opposite direction.")); }
+    if (an.shown.pi && an.hkCollapsed) out.push("The 95% prediction interval (" + f(S.pi.lo) + " to " + f(S.pi.hi) + ") has collapsed for the same reason and is not interpreted.");
+    else if (an.shown.pi && nullV !== null) { var piEx = S.pi.lo > nullV || S.pi.hi < nullV; out.push("The 95% prediction interval, where the true effect in a new study would be expected to lie, is " + f(S.pi.lo) + " to " + f(S.pi.hi) + (piEx ? ", which stays on one side of " + nullV + "." : ", which includes " + nullV + ": a new study could show no effect or an effect in the opposite direction.")); }
     else if (an.shown.pi) out.push("The 95% prediction interval is " + f(S.pi.lo) + " to " + f(S.pi.hi) + ".");
     out.push("This describes an association in the pooled data; it does not by itself show cause, and it is only as reliable as the studies and the data entered.");
     return out;
