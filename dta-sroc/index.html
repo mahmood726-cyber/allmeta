@@ -658,6 +658,7 @@
       const extras = a.errors.slice();
       // A threshold effect moves Se and FPR together, so only a positive rho suggests one.
       if (a.rho != null && a.rho > 0.6) extras.push("Spearman ρ > 0.6 — threshold effect likely. Report the SROC curve rather than a single pooled Se/Sp pair.");
+      if (a.rho != null && a.rho < -0.6) extras.push("Spearman ρ < −0.6 — not a threshold effect (Se and FPR would rise together). The studies differ in accuracy.");
       const nz = studies.filter(s => s.zero).length;
       if (nz && a.opts.correctionControl === "all") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell, so 0.5 was added to every cell of every study (mada's default rule).");
       if (nz && a.opts.correctionControl === "single") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell; 0.5 was added to the cells of " + (nz === 1 ? "that study" : "those studies") + " only.");

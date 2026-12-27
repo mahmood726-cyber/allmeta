@@ -148,6 +148,9 @@
           // or an absolute risk reduction (ARR) read as "aRR" is not a ratio at all: drop it.
           if (/\u2212/.test(sEst + sLo + sHi) || /^ARR\b/.test(m[0])) continue;
           est = Math.abs(est); lo = Math.abs(lo); hi = Math.abs(hi);
+          // Without its dash the estimate must sit in the middle of the interval on the log scale. "HR 0.1 (95% CI -0.05
+          // to 0.3)" does not: that is a log ratio or a misprint, and nothing is reported.
+          if (!(lo > 0 && hi > lo && Math.abs(Math.log(est * est / (lo * hi))) / 2 <= Math.log(hi / lo) / 20)) continue;
         } else if (!c.m.ratio) {
           // A difference sits in the middle of its interval: that settles an unsure dash before the lower limit. When
           // neither reading, or both, put the estimate in the middle, the sign cannot be told and nothing is reported.

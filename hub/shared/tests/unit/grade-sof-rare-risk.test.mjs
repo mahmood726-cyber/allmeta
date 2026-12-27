@@ -35,3 +35,11 @@ test('an assumed risk between 0.5 and 1 per 1,000 is not rounded to 1 per 1,000,
   assert.equal(rr('0.08%').text, '6 per 10,000 (5 to 10)');
   assert.equal(rr('5 per 100.000').text, '4 per 100,000 (3 to 6)');
 });
+test('grouping with a dot is read before a full stop too, and in the count', () => {
+  for (const t of ['0,5 per 1.000', '0,5 per 1.000.', '0,5 per 1.000, control', '0,5 per 1 000.', '0.5 per 1,000.'])
+    assert.equal(rr(t).text, rr('0.5 per 1000').text, t);
+  for (const t of ['1.000 per 10.000', '1 000 per 10 000', '1 000 per 10,000', '1.000 per 10.000.'])
+    assert.equal(rr(t).text, '80 per 1,000 (60 to 120)', t);
+  assert.equal(rr('0.125 per 1.000').text, rr('0.125 per 1000').text);
+  assert.equal(rr('1.250 per 1000').text, rr('1.25 per 1,000').text);   // no dot grouping in the denominator
+});
