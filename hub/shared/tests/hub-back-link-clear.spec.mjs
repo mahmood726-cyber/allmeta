@@ -1,4 +1,4 @@
-// The fixed "← allmeta" back link must not sit on top of any text of the page it is on.
+// The fixed "← Ahmadmeta" back link must not sit on top of any text of the page it is on.
 // Before 2026-12-17 it covered the top of the page title on 98 of 121 pages at desktop width (hub/app-style.css
 // started every title 28 px down; the link ends 38 px down), and on review-project it stretched across the whole
 // page over the title (the stylesheet pins `left` with !important while the page sets `right`).
