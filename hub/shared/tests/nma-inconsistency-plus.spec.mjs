@@ -14,7 +14,7 @@ const reference=JSON.parse(readFileSync(paths[1],'utf8'));
 const idle=page=>page.evaluate(()=>AlmIncoPlus.whenIdle());
 
 test('offline plus replay: every LOO refit, FE/DL/PM triple and sentence matches pinned R; page state untouched',async({page,context})=>{
- test.setTimeout(900000);await context.setOffline(true);await page.goto(app);await idle(page);
+ test.setTimeout(900000);await page.goto(app);await context.setOffline(true);await idle(page);
  const before=await page.evaluate(()=>JSON.stringify(AlmIncoValidationAdapter.snapshot()));
  const r=await page.evaluate(entries=>AlmIncoPlusAdapter.corpus.run(Object.fromEntries(entries.map(([k,v])=>[k,Uint8Array.from(atob(v),c=>c.charCodeAt(0))]))),raw);
  console.log(`plus replay ${r.passed}/${r.checks} groups ${JSON.stringify(r.groups)} boundary ${JSON.stringify(r.boundary)}`);
@@ -22,19 +22,19 @@ test('offline plus replay: every LOO refit, FE/DL/PM triple and sentence matches
  expect(await page.evaluate(()=>JSON.stringify(AlmIncoValidationAdapter.snapshot()))).toBe(before);
 });
 test('pinned 6472-check replay still passes with the plus panel mounted and computed',async({page,context})=>{
- test.setTimeout(300000);await context.setOffline(true);await page.goto(app);
+ test.setTimeout(300000);await page.goto(app);await context.setOffline(true);
  await page.getByRole('button',{name:/Linde 2015/}).click();await idle(page);
  const r=await page.evaluate(entries=>AlmIncoValidationAdapter.corpus.run(Object.fromEntries(entries.map(([k,v])=>[k,Uint8Array.from(atob(v),c=>c.charCodeAt(0))]))),v1raw);
  expect(r.failed).toEqual([]);expect(r.passed).toBe(6472);expect(r.checks).toBe(6472);
 });
 for(const index of [0,1,2])test('tampered plus pin '+index+' refuses before execution',async({page,context})=>{
- await context.setOffline(true);await page.goto(app);
+ await page.goto(app);await context.setOffline(true);
  const bad=raw.map(([k,v],i)=>[k,i===index?Buffer.concat([Buffer.from(v,'base64'),Buffer.from(' ')]).toString('base64'):v]);
  const e=await page.evaluate(entries=>AlmIncoPlusAdapter.corpus.run(Object.fromEntries(entries.map(([k,v])=>[k,Uint8Array.from(atob(v),c=>c.charCodeAt(0))]))).then(()=>null,e=>e.message),bad);
  expect(e).toContain('SHA-256 mismatch; refused');
 });
 test('tampered plus reference value (re-pinned) fails the replay',async({page,context})=>{
- test.setTimeout(900000);await context.setOffline(true);await page.goto(app);await idle(page);
+ test.setTimeout(900000);await page.goto(app);await context.setOffline(true);await idle(page);
  const ref=JSON.parse(readFileSync(paths[1],'utf8'));const d=ref.cases.find(x=>x.full.model!=='FE').drops.find(d=>d.fit.status==='ok');d.fit.tau2*=1+1e-6;
  const bytes=Buffer.from(JSON.stringify(ref),'utf8'),sha=createHash('sha256').update(bytes).digest('hex');
  const bad=raw.map(([k,v],i)=>[k,i===1?bytes.toString('base64'):v]);
