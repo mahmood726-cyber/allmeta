@@ -175,12 +175,12 @@
     function parseTrial() { try { return JSON.parse($("f-trial").value); } catch (e) { return null; } }
     // JSON.parse keeps the last of two equal keys in one object and drops the first without a word. Takes text that has parsed.
     function repeatedKey(text) {
-      var open = [], token = /"(?:[^"\\]|\\.)*"|[{}\[\]]/g, m;
+      var open = [], token = /"(?:[^"\\]|\\.)*"|[{}\[\]]/g, colon = /\s*:/y, m;
       while ((m = token.exec(text))) {
         if (m[0] === "{") open.push({});
         else if (m[0] === "[") open.push(null);
         else if (m[0] === "}" || m[0] === "]") open.pop();
-        else if (/^\s*:/.test(text.slice(token.lastIndex, token.lastIndex + 50))) {
+        else if ((colon.lastIndex = token.lastIndex, colon.test(text))) {
           var keys = open[open.length - 1], k = "#" + JSON.parse(m[0]);
           if (keys[k]) return k.slice(1);
           keys[k] = 1;
@@ -235,6 +235,7 @@
         ["value", "ci_low", "ci_high"].forEach(function (k) {
           if (o[k] == null) return;
           if (typeof o[k] !== "number" || !isFinite(o[k])) errs.push(name + " " + k + " must be a number, got " + JSON.stringify(o[k]));
+          else if (k === "ci_low" && o[k] === 0 && o !== t.hr) return;   // R gives a median interval from 0 when many events are at time 0
           else if (!(o[k] > 0)) errs.push(name + (k === "value" ? "" : " " + k) + " must be above 0, got " + o[k]);
         });
         if (o.ci_low != null && o.ci_high != null && o.ci_low > o.ci_high) errs.push(name + " interval is the wrong way round (" + o.ci_low + " to " + o.ci_high + ")");
@@ -313,12 +314,18 @@
     //   number at risk      patients at that time, or just after it (methods that put an     at most 1 patient and 5%
     //                       interval's events at its end); a count between the two is a miss
     //   ... after the curve patients at that time                                            0 (lateCautions)
-    //   survival            Kaplan-Meier estimate                                            at most 0.01 and 10%
+    //   survival            Kaplan-Meier estimate                                            at most 0.01 and 10%, each
+    //                       plus half the reporting step (0.0005 if the arm's curve is posted to 0.001, 0.005 if to 0.01)
     //   median              survfit's median (midpoint of a plateau at 0.5)                  at most 5% and 1 month
     //   HR                  Cox model with the posted handling of ties; both if not posted   at most 5% and 0.05
+    //                       "exact" or "discrete" ties: not compared, and said so
     //   follow_up_max       last time in the file                                            at most 1%
     // Both limits must hold. A number without a comparison (intervals, p values) is listed in unusedNote.
     function met(gap, posted, absolute, relative) { gap = Math.abs(gap) - 1e-9; return gap <= absolute && gap <= relative * Math.abs(posted); }
+    function reportingStep(points) {
+      var digits = Math.max.apply(null, [2].concat(points.map(function (p) { return (String(p.S).split(".")[1] || "").length; })));
+      return Math.pow(10, -Math.min(digits, 9));
+    }
     function worstGap(rows, absolute, relative) {
       var size = function (p) { var g = Math.abs(p.got - p.posted); return Math.max(g / absolute, g / (relative * Math.abs(p.posted) || 1e-9)); };
       return rows.slice().sort(function (x, y) { return size(y) - size(x); })[0];
@@ -357,11 +364,11 @@
       r.arms[e].ipd.forEach(function (x) { rows.push({ time: x.time, status: x.status, x: 1 }); });
       r.arms[c].ipd.forEach(function (x) { rows.push({ time: x.time, status: x.status, x: 0 }); });
       var method = String(hr.method || ""), named = /efron/i.test(method) ? "Efron" : /breslow/i.test(method) ? "Breslow" : "";
+      if (!named && /exact|discrete/i.test(method)) return "The posted HR (" + hr.value + ', method "' + method + '") was not compared with the reconstruction: programs use the name exact for different treatments of ties, and this page has only Efron and Breslow.';
       var tried = (named ? [named] : ["Efron", "Breslow"]).map(function (ties) { return { ties: ties, hr: coxHR(rows, ties === "Efron") }; });
       if (tried.some(function (q) { return q.hr != null && met(q.hr - hr.value, hr.value, 0.05, 0.05); })) return "";
       return "The posted HR is " + hr.value + "; the reconstruction gives " + (tried[0].hr == null ? "no estimate, because the arms do not overlap" :
-        tried.map(function (q) { return q.hr.toFixed(3) + " (" + q.ties + " ties)"; }).join(" or ")) + "." +
-        (/strat|adjust|covar/i.test(method) ? " The posted HR is " + method + "; the reconstruction has no strata or covariates." : "");
+        tried.map(function (q) { return q.hr.toFixed(3) + " (" + q.ties + " ties)"; }).join(" or ")) + ".";
     }
     function postedCautions(prepared, r) {
       var out = [], E = window.RIPD && RIPD._, B = r.tier === "B", checks = (r.audit && r.audit.checks) || {}, trial = prepared.trial;
@@ -381,9 +388,10 @@
         if (most) out.push(who + "number at risk not met at " + missed.length + " of " + rows.length + " times, most at " + two(most) +
           (missed.length > 1 ? " (also " + missed.filter(function (p) { return p !== most; }).map(two).join("; ") + ")" : "") + ".");
         if (B && kmPts.length) out.push(who + "the km_points were not used, because not every arm has three of them.");
-        var off = kmPts.map(function (p) { return { t: p.t, posted: p.S, got: E.evalKM(km, p.t) }; }).filter(function (p) { return !met(p.got - p.posted, p.posted, 0.01, 0.1); });
+        var step = reportingStep(kmPts);
+        var off = kmPts.map(function (p) { return { t: p.t, posted: p.S, got: E.evalKM(km, p.t) }; }).filter(function (p) { return !met(Math.max(0, Math.abs(p.got - p.posted) - step / 2), p.posted, 0.01, 0.1); });
         var worst = worstGap(off, 0.01, 0.1);
-        if (worst) out.push(who + "survival not met at " + off.length + " of " + kmPts.length + " points, most at time " + worst.t + ": " + worst.posted + " posted, " + worst.got.toFixed(3) + " reconstructed.");
+        if (worst) out.push(who + "survival not met at " + off.length + " of " + kmPts.length + " points, most at time " + worst.t + ": " + worst.posted + " posted, " + worst.got.toFixed(Math.max(3, 1 - Math.round(Math.log10(step)))) + " reconstructed.");
         if (a.median && a.median.value != null) {
           var med = E.medianFromKM(km), v = a.median.value;
           if (med == null || !met(med - v, v, unit ? 1 / unit : Infinity, unit ? 0.05 : 0.02)) out.push(who + "the posted median is " + v + "; the reconstruction " + (med == null ? "does not reach its median." : "has " + med.toFixed(2) + "."));
@@ -411,6 +419,11 @@
       var g = gaps.sort(function (x, y) { return (y.got - y.posted) - (x.got - x.posted); })[0];
       return g ? "Events and censorings of an interval are placed at its end, so the posted number at risk is met just after each time, not at it. R's survfit counts at the time: for arm " + g.who + " at time " + g.t + " it shows " + g.got + " where " + g.posted + " is posted (the largest gap)." : "";
     }
+    // What a method text says beyond a Cox model of the two arms and its ties: strata, covariates, another test.
+    function otherTerms(method) {
+      return String(method || "").toLowerCase().replace(/\b(un|non-?)(stratified|adjusted)\b/g, " ")
+        .replace(/\b(cox('?s)?|proportional|hazards?|regression|model(ling)?|ph|efron('?s)?|breslow('?s)?|exact|discrete|tie[sd]?|handling|method|approximation|approach|univaria(ble|te)|by|with|using|for|of|and|the|a)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+    }
     // Posted, but neither used by the method nor compared above.
     function unusedNote(trial, r) {
       var out = [], B = r.tier === "B", hr = trial.hr || {}, ctl = trial.arms.filter(function (a) { return a.role === "comparator"; })[0] || trial.arms[0];
@@ -420,13 +433,14 @@
         ["ci_percent", "p_value", "one_sided"].concat(name === "HR" ? [] : ["method", "favors_arm_id"]).forEach(function (k) {
           if (o[k] != null && o[k] !== "" && !(k === "ci_percent" && o[k] === 95) && !(k === "one_sided" && o[k] === false)) out.push(name + " " + k);
         });
-        if (name === "HR" && o.method && !/efron|breslow|^\s*cox( regression| proportional hazards?( model)?)?\s*$/i.test(o.method)) out.push('HR method "' + o.method + '"');
+        if (name === "HR" && otherTerms(o.method)) out.push('HR method "' + o.method + '" (the reconstruction has the two arms only: no strata, covariates or other terms)');
       }
       add(hr, "HR", B);
       trial.arms.forEach(function (a) { if (a.median) add(a.median, "median of " + (a.label || a.arm_id), B && a === ctl); });
       var text = out.length ? "Posted, but not used or compared: " + out.join("; ") + "." : "";
       if (B && [hr, ctl.median || {}].some(function (o) { return o.ci_percent != null && o.ci_percent !== 95 && (o.ci_low != null || o.ci_high != null); }))
         text += " The bootstrap reads every interval as a 95% interval, so its envelope is wrong for this one.";
+      if (B && ctl.median && ctl.median.ci_low === 0) text += " The median interval of " + (ctl.label || ctl.arm_id) + " starts at 0, so the bootstrap takes its width from the upper limit alone.";
       return text;
     }
     // What was assumed, in words: the engine's flags, roles, and competing events.

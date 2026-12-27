@@ -108,12 +108,18 @@ const CASES = [
   ["negative median limit", A, (t) => { t.arms[0].median = { value: 16, ci_low: -3, ci_high: 20 }; }, "refuse", /ci_low must be above 0/],
   ["median outside its interval", A, (t) => { t.arms[0].median = { value: 16, ci_low: 17, ci_high: 20 }; }, "refuse", /outside its own interval/],
   ["ci_percent as text", A, (t) => { t.hr = { value: .55, ci_percent: "95" }; }, "refuse", /ci_percent must be a number/],
-  ["interval, p value and method that are not used", A, (t) => { t.hr = { value: .55, ci_low: .4, ci_high: .7, p_value: .001, ci_percent: 99, method: "Log Rank", favors_arm_id: "e" }; t.arms[1].median = { value: 9, ci_low: 7 }; }, "warn", /not used or compared: HR ci_low and ci_high; HR ci_percent; HR p_value; HR method "Log Rank"; median of c ci_low\./],
+  ["interval, p value and method that are not used", A, (t) => { t.hr = { value: .55, ci_low: .4, ci_high: .7, p_value: .001, ci_percent: 99, method: "Log Rank", favors_arm_id: "e" }; t.arms[1].median = { value: 9, ci_low: 7 }; }, "warn", /not used or compared: HR ci_low and ci_high; HR ci_percent; HR p_value; HR method "Log Rank" \(the reconstruction has the two arms only: no strata, covariates or other terms\); median of c ci_low\./],
   ["90% interval in Tier B", B, (t) => { t.hr.ci_percent = 90; }, "warn", /The bootstrap reads every interval as a 95% interval/],
-  ["stratified HR", A, (t) => { t.hr = { value: 0.3, method: "stratified Cox", favors_arm_id: "e" }; }, "warn", /has no strata or covariates/],
+  ["stratified HR", A, (t) => { t.hr = { value: 0.3, method: "stratified Cox", favors_arm_id: "e" }; }, "warn", /HR method "stratified Cox" \(the reconstruction has the two arms only: no strata/],
+  ["stratified HR that is met, with its ties method", A, (t) => { t.hr = { value: 0.62, method: "Cox stratified by region, Efron ties", favors_arm_id: "e" }; }, "warn", /HR method "Cox stratified by region, Efron ties" \(the reconstruction has the two arms only/],
+  ["adjusted HR in Tier B", B, (t) => { t.hr.method = "Cox model adjusted for age (Breslow)"; }, "warn", /HR method "Cox model adjusted for age \(Breslow\)" \(the reconstruction has the two arms only/],
+  ["HR with exact ties", A, (t) => { t.hr = { value: 0.303, method: "Cox exact ties", favors_arm_id: "e" }; }, "warn", /The posted HR \(0\.303, method "Cox exact ties"\) was not compared with the reconstruction/],
+  ["median interval from 0 in Tier B", B, (t) => { t.arms[1].median.ci_low = 0; }, "warn", /The median interval of c starts at 0, so the bootstrap takes its width from the upper limit alone/],
+  ["HR interval from 0", A, (t) => { t.hr = { value: .55, ci_low: 0, ci_high: .9 }; }, "refuse", /ci_low must be above 0, got 0/],
   ["unread field in a table row", A, (t) => { t.arms[0].km_points[1].se = .02; t.arms[0].number_at_risk[1].events = 3; }, "warn", /Not read in arm e: km_points se, number_at_risk events\./],
   ["field that starts with an underscore", A, (t) => { t.arms[0]._total = 86; }, "warn", /Not read in arm e: _total\./],
   ["key given twice", A, null, "refuse", /"N" is given twice/, (x) => x.replace('"N":200', '"N":300,"N":200')],
+  ["key given twice, with many spaces before the colon", A, null, "refuse", /"N" is given twice/, (x) => x.replace('"N":200', '"N":300,"N"' + " ".repeat(400) + ":200")],
   ["follow-up after the last time in the file, with a curve", A, (t) => { t.arms[0].follow_up_max = 60; delete t.arms[0].number_at_risk; delete t.arms[1].number_at_risk; }, "warn", /Arm e: follow_up_max is 60, but the reconstructed times end at/],
   ["follow-up of 0", A, (t) => { t.arms[0].follow_up_max = 0; }, "refuse", /follow_up_max must be above 0/],
 ];
@@ -156,6 +162,33 @@ test("identical at-risk rows are one row: both field names with the same table a
   assert.ok(r && r.arms, p.text());
   assert.equal(JSON.stringify(r.arms.map((a) => a.ipd)), JSON.stringify(first.arms.map((a) => a.ipd)));
   assert.deepEqual(Array.from(r.warnings), Array.from(plainWarnings));
+});
+
+test("a median interval that starts at 0 is read, not refused", () => {
+  const t = plain(); t.arms[1].median = { value: 9, ci_low: 0, ci_high: 12 };
+  const p = page(), r = p.run(t);
+  assert.ok(r && r.arms, p.text());
+  assert.match(p.text(), /not used or compared: median of c ci_low and ci_high\./);
+});
+
+test("a method text that names nothing beyond the two arms is not listed as unused", () => {
+  for (const method of ["Cox", "Cox proportional hazards model", "Unstratified Cox regression, Efron's method for ties", "Cox PH (Breslow)", "unadjusted Cox model with Efron ties"]) {
+    const t = plain(); t.hr = { value: .55, method, favors_arm_id: "e" };
+    const p = page(); p.run(t);
+    assert.doesNotMatch(p.text(), /HR method/, method);
+  }
+});
+
+// 300 patients with one event left at the end: 1/300 is posted as 0.003. The posted figure is right, only rounded.
+test("a survival that is only rounded is not named", () => {
+  const N = 300, times = [0, 3, 6, 9, 12], left = [300, 200, 90, 20, 1];
+  for (const digits of [2, 3]) {
+    const t = { nct_id: "R-ROUND", time_unit: "months", arms: [armA("e", "experimental", 12, [], []), armA("c", "comparator", 12, [], [])].map((a) => ({ arm_id: a.arm_id, label: a.label, role: a.role, N,
+      km_points: times.map((x, i) => ({ t: x, S: +(left[i] / N).toFixed(digits) })) })) };
+    const p = page(), r = p.run(t);
+    assert.ok(r && r.arms, p.text());
+    assert.doesNotMatch(p.text(), /survival not met/, `${digits} digits`);
+  }
 });
 
 // Names in the file and on the page tell the arms apart, whatever was typed.
@@ -204,11 +237,14 @@ test("the recount itself agrees with R on the 6-MP leukaemia trial", () => {
 });
 
 // Compare every posted number of trial t with the patients in the file. Returns [warned wrongly, missed, numbers named].
-function recount(t, csv) {
+// What must be compared is written out for each method text the test uses; digits is the number of decimals of the posted curve.
+const TIES = { "Cox": ["Efron", "Breslow"], "Cox, Efron ties": ["Efron"], "Cox, Breslow ties": ["Breslow"], "Cox, exact ties": [] };
+function recount(t, csv, digits) {
   const rows = parse(csv), w = rows[0].indexOf("warning"), warning = w < 0 ? "" : rows[1][w];
   const wrong = []; let named = 0;
   const say = (isMet, words, about) => { const said = words.test(warning); if (!isMet) named++; if (said === isMet) wrong.push(`${about}: ${isMet ? "met, but named" : "not met, not named"} in: ${warning}`); };
   const near = (got, posted, absolute, relative) => Math.abs(got - posted) <= absolute + 1e-9 && Math.abs(got - posted) <= relative * Math.abs(posted) + 1e-9;
+  const step = { 2: .005, 3: .0005 }[digits];
   const people = (a) => rows.slice(1).filter((x) => x[0] === String(a.arm_id)).map((x) => ({ time: +x[2], event: x[3] === "1" }));
   const num = (x) => String(x).replace(/\./g, "\\.");
   for (const a of t.arms) {
@@ -224,7 +260,7 @@ function recount(t, csv) {
     }
     const curve = survival(mine);
     if (a.km_points.length) {
-      const off = a.km_points.filter((q) => !near(survivalAt(curve, q.t), q.S, .01, .1)).length;
+      const off = a.km_points.filter((q) => { const gap = Math.max(0, Math.abs(survivalAt(curve, q.t) - q.S) - step); return !near(q.S + gap, q.S, .01, .1); }).length;
       say(off === 0, new RegExp(`${who}survival not met at ${off || "\\d+"} of ${a.km_points.length} points`), `${id} survival`);
     }
     if (a.median) { const m = median(curve); say(m !== null && near(m, a.median.value, 1, .05), new RegExp(`${who}the posted median is ${num(a.median.value)}; the reconstruction ${m === null ? "does not reach" : "has " + num(m.toFixed(2))}`), `${id} median`); }
@@ -232,8 +268,9 @@ function recount(t, csv) {
   }
   if (t.hr) {
     const [one, zero] = ["experimental", "comparator"].map((role) => people(t.arms.find((a) => a.role === role)));
-    const ties = /efron/i.test(t.hr.method) ? ["Efron"] : /breslow/i.test(t.hr.method) ? ["Breslow"] : ["Efron", "Breslow"], got = ties.map((k) => cox(one, zero, k));
-    say(got.some((h) => h !== null && near(h, t.hr.value, .05, .05)), new RegExp(`The posted HR is ${num(t.hr.value)}; the reconstruction gives ${got[0] === null ? "no estimate" : num(got[0].toFixed(3)) + " \\(" + ties[0]}`), `HR (${got})`);
+    const ties = TIES[t.hr.method], got = ties.map((k) => cox(one, zero, k));
+    if (!ties.length) say(false, /was not compared with the reconstruction/, "HR, exact ties");
+    else say(got.some((h) => h !== null && near(h, t.hr.value, .05, .05)), new RegExp(`The posted HR is ${num(t.hr.value)}; the reconstruction gives ${got[0] === null ? "no estimate" : num(got[0].toFixed(3)) + " \\(" + ties[0]}`), `HR (${got})`);
   }
   return { wrong, named };
 }
@@ -257,7 +294,7 @@ test("recounted from the exported patients, a posted number is named exactly whe
   let files = 0, named = 0;
   const failed = [];
   for (let k = 0; k < 45 && failed.length < 5; k++) {
-    const t = pick([A, A, B])();
+    const t = pick([A, A, B])(), digits = pick([2, 3]);
     for (const a of t.arms) {
       if (rnd() < .4) a.total_events = 60 + Math.floor(rnd() * 120);
       if (rnd() < .4 && a.km_points.length) { const q = pick(a.km_points); q.S = Math.round(1000 * Math.min(1, q.S * (.7 + .5 * rnd()))) / 1000; }
@@ -268,14 +305,16 @@ test("recounted from the exported patients, a posted number is named exactly whe
       const fu = rnd(); if (fu < .2) delete a.follow_up_max; else if (fu < .4) a.follow_up_max = 60;
       if (a.nar_points && !a.nar_points.length) delete a.nar_points;
     }
-    if (!t.hr && rnd() < .6) t.hr = { value: pick([.4, .5, .55, .6, .8]), method: pick(["Cox", "Cox, Efron ties", "Cox, Breslow ties"]) };
+    if (!t.hr && rnd() < .6) t.hr = { value: pick([.4, .5, .55, .6, .8]), method: pick(["Cox", "Cox, Efron ties", "Cox, Breslow ties", "Cox, exact ties"]) };
+    else if (t.hr) t.hr.method = "Cox";
+    for (const a of t.arms) for (const q of a.km_points) q.S = +q.S.toFixed(digits);
     if (t.hr) t.hr.favors_arm_id = t.arms[0].arm_id;
     const p = page();
     try { p.run(JSON.parse(JSON.stringify(t))); } catch (e) { failed.push(`${k}: threw ${e.message}`); continue; }
     const csv = p.csv();
     if (csv === undefined) continue;
     files++;
-    const c = recount(t, csv); named += c.named;
+    const c = recount(t, csv, digits); named += c.named;
     if (c.wrong.length) failed.push(`${k}: ${c.wrong[0]}`);
   }
   assert.deepEqual(failed, []);
