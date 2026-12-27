@@ -125,10 +125,12 @@
   function rVec(a) { return 'c(' + a.map(rNum).join(', ') + ')'; }
 
   // snap: { TE, seTE, labels, titles, method_tau, ngrid, level_ma, sign_rsb, settings, shown } of the DISPLAYED fit.
-  // shown: { te, se, lower, upper, gamma0, gamma1, pval }, or null when the page withholds the adjusted estimate.
+  // shown: { te, se, lower, upper, gamma0, gamma1, pval, line_empty }; te is NaN when the page withholds the estimate.
+  // line_empty: the approximate orthogonal line is the no-selection point alone, so the page reports no
+  // selection-adjusted estimate and shows the estimate at no selection under its own label.
   function rScript(snap) {
-    if (snap.shown === undefined) throw new Error('R script: the displayed result is missing');
-    var shown = snap.shown || {};
+    if (!snap.shown) throw new Error('R script: the displayed result is missing');
+    var shown = snap.shown;
     function rShown(x) { return Number.isFinite(x) ? rNum(x) : 'NA_real_'; }
     var st = snap.settings || {}, args = ['ngrid = ' + rNum(snap.ngrid), 'level.ma = ' + rNum(snap.level_ma),
       'sign.rsb = ' + rNum(snap.sign_rsb)];
@@ -161,10 +163,12 @@
       'print(fit)',
       'print(summary(fit))',
       '',
-      '# The result shown on the page, copied from it (NA: the page withholds the adjusted estimate).',
+      '# The result shown on the page, copied from it (NA: the page reports no such value).',
+      '# line_empty: the approximate orthogonal line is the no-selection point alone.',
       'page <- list(te = ' + rShown(shown.te) + ', se = ' + rShown(shown.se) + ', lower = ' + rShown(shown.lower) +
         ', upper = ' + rShown(shown.upper) + ',',
-      '             gamma0 = ' + rShown(shown.gamma0) + ', gamma1 = ' + rShown(shown.gamma1) + ', p = ' + rShown(shown.pval) + ')',
+      '             gamma0 = ' + rShown(shown.gamma0) + ', gamma1 = ' + rShown(shown.gamma1) + ', p = ' + rShown(shown.pval) +
+        ', line_empty = ' + (shown.line_empty ? 'TRUE' : 'FALSE') + ')',
       '',
       '# The page\'s calculation: the same points and the same estimates, with the extra start(s).',
       'g0 <- c(10, fit$x.slope * (max(fit$gamma0) - min(fit$gamma0)) + min(fit$gamma0))',
@@ -190,16 +194,24 @@
       'p_page <- 1 - pchisq(2 * (fit$loglik1[ord] - loglik2), df = 1)',
       'show <- function(title, r) {',
       '  cat("\\n", title, "\\n", sep = "")',
-      '  if (is.na(r$te)) return(cat("  no adjusted estimate: every point shows residual selection bias\\n"))',
-      '  cat(sprintf("  adjusted estimate %.6f, SE %.6f, CI %.6f to %.6f\\n", r$te, r$se, r$lower, r$upper))',
+      '  if (r$line_empty) {',
+      '    cat("  no selection-adjusted estimate: the approximate orthogonal line is the no-selection point alone\\n")',
+      '    if (is.na(r$te)) return(invisible())',
+      '  } else if (is.na(r$te)) {',
+      '    return(cat("  adjusted estimate not reported: every point of the orthogonal line shows residual selection bias\\n"))',
+      '  }',
+      '  label <- if (r$line_empty) "estimate at no selection (TE.adjust of metasens)" else "adjusted estimate"',
+      '  cat(sprintf("  %s %.6f, SE %.6f, CI %.6f to %.6f\\n", label, r$te, r$se, r$lower, r$upper))',
       '  cat(sprintf("  gamma0 %.4f, gamma1 %.4f, p for residual selection bias %.4f\\n", r$gamma0, r$gamma1, r$p))',
       '}',
       'result <- function(p) {',
       '  s <- which(p > fit$sign.rsb)[1]  # the first point without residual selection bias',
-      '  if (is.na(s)) return(list(te = NA_real_))',
+      '  line_empty <- length(fit$TE.slope) == 1',
+      '  if (is.na(s)) return(list(te = NA_real_, line_empty = line_empty))',
       '  z <- qnorm(1 - (1 - fit$level.ma) / 2)',
       '  list(te = fit$TE.slope[s], se = fit$seTE.slope[s], lower = fit$TE.slope[s] - z * fit$seTE.slope[s],',
-      '       upper = fit$TE.slope[s] + z * fit$seTE.slope[s], gamma0 = g0[ord[s]], gamma1 = g1[ord[s]], p = p[s])',
+      '       upper = fit$TE.slope[s] + z * fit$seTE.slope[s], gamma0 = g0[ord[s]], gamma1 = g1[ord[s]], p = p[s],',
+      '       line_empty = line_empty)',
       '}',
       'recalc <- result(p_page)',
       'show("Result shown on the page (copied from the page)", page)',
