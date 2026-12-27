@@ -94,6 +94,14 @@ test("a study name merged over its arms belongs to every arm; a merged number is
   for (const name of ["year", "pub_year", "PubYear", "Publication year"]) assert.match(front(name, "study").text, /\n90\tS1\tA.*\n90\tS1\tB/, name);
   const two = X.table({ name: "s", hiddenRows: 0, rows: [["n", "study", "treatment", "Result"], [, , , "mean", "sd"], ["90", "S1", "A", "1.0", "0.9"], [, , "B", "1.4", "1"]], merges: [at(0, 1, 0), at(0, 1, 1), at(0, 1, 2), { r0: 0, r1: 0, c0: 3, c1: 4 }, at(2, 3, 0), at(2, 3, 1)] }, () => true); assert.match(two.text, /\n\tS1\tB\t1\.4\t1$/, "a heading over two rows");
   for (const name of ["study", "Study ID", "ID", "Trial number", "No.", ""]) { const f = sheet([[name, "treatment", "mean", "sd", "n"], ...body.map((r) => (r[0] ? [r[0].slice(1), ...r.slice(1)] : r))], [at(1, 3, 0), at(4, 5, 0), at(6, 7, 0)]); assert.deepEqual(f.text.split("\n").slice(1).map((l) => l.split("\t")[0]), ["1", "1", "1", "2", "2", "3", "3"], name || "no name"); }
+  // headings in two rows: the heading above counts too, wherever the column stands
+  const grouped = (over, name, place) => { const put = (r, x) => [...r.slice(0, place), ...x, ...r.slice(place)]; // two columns under one heading; the first of them holds the merged number
+    return X.table({ name: "s", hiddenRows: 0, rows: [put(["Label", "Arm", "Result", , ], [over, undefined]), put([, , "mean", "sd"], [name, "note"]), put(["S1", "A", "1.0", "0.9"], ["2001", "x"]), put(["S1", "B", "1.4", "1"], [undefined, "y"]), put(["S1", "C", "2.1", "1.1"], [undefined, "z"])],
+      merges: [{ r0: 0, r1: 0, c0: place, c1: place + 1 }, { r0: 0, r1: 0, c0: place > 2 ? 2 : 4, c1: place > 2 ? 3 : 5 }, at(2, 4, place)] }, (t) => /Result mean/.test(t.split("\n")[0])).text.split("\n").slice(1).map((l) => l.split("\t")[place]); };
+  for (const place of [0, 2, 4]) {
+    for (const [over, name] of [["year", "value"], ["pub_year", "value"], ["study_id", "value"], ["trial no", "value"], ["id", "value"], ["Study", "no"], ["Year", "of publication"], ["Details", "year"], ["Details", "Study ID"], ["Study and participants", "study id"]]) assert.deepEqual(grouped(over, name, place), ["2001", "2001", "2001"], [over, name, place].join());
+    for (const [over, name] of [["Study", "n"], ["Study", "total"], ["Participants", "value"], ["Study size", "value"], ["Study", "mean"], ["Trial results", "mean"]]) assert.deepEqual(grouped(over, name, place), ["2001", "", ""], [over, name, place].join());
+  }
   assert.equal(sheet([["Title"], [], H, ...typed], [at(0, 1, 0)]).text, [H, ...typed].map((r) => r.join("\t")).join("\n"), "a merged title above the table is left alone");
 });
 
