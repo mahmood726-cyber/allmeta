@@ -78,7 +78,7 @@
     var r = window.AlmMethodsText.write({ k: an.k, measure: ({ OR: "OR", RR: "RR", RD: "RD", HR: "HR", SMD: "SMD", MD: "MD", ZCOR: "ZCOR", PLO: "PLO" })[fx.measure] || "GEN", scale: fx.scale === "log" ? "log" : "identity",
       model: "random", estimator: an.method, ci: an.knha ? "hksj" : "wald", prediction: !!an.pi, heterogeneity: true,
       zeroCells: { studies: fx.studies.filter(function (s) { return s.zero; }).length, correction: 0.5, onlyZero: true },
-      excluded: fx.dropped.map(function (d) { return d.label; }), software: { name: "the allmeta 'Analyse my data' page" }, rVerified: verified || undefined,
+      excluded: fx.dropped.map(function (d) { return d.label; }), software: { name: "the Ahmadmeta 'Analyse my data' page" }, rVerified: verified || undefined,
       result: { estimate: an.mu, lo: an.lo, hi: an.hi, tau2: an.tau2, I2: an.I2, onLogScale: fx.scale === "log", backTransform: fx.scale === "fisher" ? "fisher" : fx.scale === "logit" ? "logit" : undefined, piLo: an.pi ? an.pi.lo : null, piHi: an.pi ? an.pi.hi : null } });
     mt.textContent = r.paragraph + (r.results ? " " + r.results : "");
     while (notes.firstChild) notes.removeChild(notes.firstChild);
@@ -297,7 +297,7 @@
         pn.appendChild(el("p", "big", res.ok ? "Bundle verified" : "Bundle did NOT verify"));
         res.lines.forEach(function (l) { pn.appendChild(msg(res.ok ? "ok" : "err", l)); });
         res.hashProblems.concat(res.numberProblems).forEach(function (l) { pn.appendChild(msg("err", l)); });
-        if (res.ok) pn.appendChild(msg("info", "Written " + res.written + " by allmeta " + (res.tool && res.tool.version) + " (build " + (res.tool && res.tool.shortSha) + "). This shows the files are unchanged and the numbers reproduce from the bundled data; it does not show who wrote the bundle or that the data are right."));
+        if (res.ok) pn.appendChild(msg("info", "Written " + res.written + " by Ahmadmeta " + (res.tool && res.tool.version) + " (build " + (res.tool && res.tool.shortSha) + "). This shows the files are unchanged and the numbers reproduce from the bundled data; it does not show who wrote the bundle or that the data are right."));
       }, function (e) { pn.appendChild(msg("err", "Could not check the bundle: " + e.message)); });
     };
     r.readAsArrayBuffer(f);

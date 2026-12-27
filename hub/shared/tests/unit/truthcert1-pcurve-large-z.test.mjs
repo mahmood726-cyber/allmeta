@@ -1,6 +1,6 @@
 // Truthcert1 (TruthCert-PairwisePro production page, app.min.js), p-curve: studies with a large z must not be dropped.
 //
-// Class: extreme inputs (a huge z whose p-value underflows). Found while checking allmeta's p-curve code against fault
+// Class: extreme inputs (a huge z whose p-value underflows). Found while checking Ahmadmeta's p-curve code against fault
 // classes seen in publication-bias R packages. pCurveAnalysis() took p = 2 * (1 - pnorm(|z|)) from a normal CDF that
 // is 1 to rounding from z = 8.3, so p came out 0, and the filter "p < .05 && p > 0" removed the study: five studies
 // with z from 9 to 12 gave "Insufficient significant studies", and three strong studies beside three weak ones gave

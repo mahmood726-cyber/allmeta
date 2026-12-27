@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Ported in part or in full from: gsDesign 3.11.0 (GPL (>= 3)); rpact 4.4.0 (LGPL-3); R itself (GPL-2-or-later).
- * Not covered by allmeta's MIT licence. Details: NOTICE.
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
  */
 /*
  * shared/gsdesign.js — Group-sequential trial design and adaptive-trial simulation.
  *
- * Ported from the author's AdaptSim engine into the allmeta shared-module idiom,
+ * Ported from the author's AdaptSim engine into the Ahmadmeta shared-module idiom,
  * then rebuilt so that it reproduces the R reference implementations:
  *
  * 1. Boundaries (gsDesign). The joint distribution of the sequential Z-statistics

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: LicenseRef-allmeta-unresolved
  * Ported in part or in full from: dosresmeta 2.2.0 (GPL-2 only); mixmeta 1.2.2 (GPL (>= 3)); R itself (GPL-2-or-later).
- * Not covered by allmeta's MIT licence. Details: NOTICE.
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
  */
 /* shared/dose-response.js — dose-response meta-analysis (dosresmeta-equivalent).
  *
@@ -20,7 +20,7 @@
  * fit() (linear trend, per-study GLS slope pooled by shared/ma-core.js, so PM/DL are also
  * available) and fitSpline() (wrapper over fitDR) are kept for existing callers.
  *
- * History: up to allmeta 511aa72 the linear trend used raw rather than reference-relative doses
+ * History: up to Ahmadmeta 511aa72 the linear trend used raw rather than reference-relative doses
  * (wrong whenever a study's reference dose was not 0) and the spline pool used a Nelder–Mead
  * search that stopped far from the REML optimum for 4 knots; both are fixed here.
  *

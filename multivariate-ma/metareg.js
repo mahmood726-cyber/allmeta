@@ -343,7 +343,7 @@
     var col = function (a) { return "c(" + a.map(function (v) { return String(v); }).join(", ") + ")"; };
     var S = data.S.map(function (M) { return Array.isArray(M[0]) ? [M[0][0], M[0][1], M[1][1]] : M; });
     var lines = [
-      "# Bivariate meta-regression from the allmeta multivariate-ma page, reproduced with mvmeta.",
+      "# Bivariate meta-regression from the Ahmadmeta multivariate-ma page, reproduced with mvmeta.",
       "# Outcomes: 1 = " + JSON.stringify(String((outcomes || [])[0] || "outcome 1")).replace(/[^\x20-\x7e]/g, "?") + ", 2 = " + JSON.stringify(String((outcomes || [])[1] || "outcome 2")).replace(/[^\x20-\x7e]/g, "?") + "; moderators x1.. are in the page's order: " + data.names.map(function (s) { return JSON.stringify(String(s)).replace(/[^\x20-\x7e]/g, "?"); }).join(", "),
       "library(mvmeta)",
       "dat <- data.frame(y1 = " + col(data.y.map(function (r) { return r[0]; })) + ",",

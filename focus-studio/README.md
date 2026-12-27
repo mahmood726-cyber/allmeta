@@ -4,4 +4,4 @@ Browser-only productivity app combining a Pomodoro focus timer, a task manager, 
 
 Live: https://mahmood726-cyber.github.io/allmeta/focus-studio/
 
-Source: part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Source: part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.

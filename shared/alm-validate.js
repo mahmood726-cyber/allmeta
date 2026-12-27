@@ -1,4 +1,4 @@
-/* Allmeta validation widget. Network hosts: current origin only. Tier 2 reads
+/* Ahmadmeta validation widget. Network hosts: current origin only. Tier 2 reads
  * same-origin corpus files once, then replays from verified memory offline.
  * file:// users select the manifest-listed corpus files (browser fetch restrictions).
  * External github.com / codespaces.new / doi.org links require a user click.
@@ -225,7 +225,7 @@
         const expected = adapter.corpus.mode === 'quick' ? adapter.corpus.quickChecks : adapter.paper.checks;
         const countOK = result.checks === expected;
         status.textContent = result.passed + '/' + result.checks + ' passed; ' + failedChecks + ' failed checks. Paper: ' + adapter.paper.checks + ' checks.' + (adapter.corpus.mode === 'quick' ? ' Quick subset: ' + expected + ' checks; not full paper reproduction.' : '') + (countOK ? '' : ' FAIL: check count differs from selected scope.') + (coverageFails.length ? ' FAIL: corpus coverage differs from the published contract.' : '') + (result.displayFails && result.displayFails.length ? ' FAIL: rendered-number audit has failures.' : '') + ' JavaScript replay against stored references; ' + runtime + ' not executed.';
-        node('p', 'Allmeta build stamp ' + (global.AlmBuildInfo ? global.AlmBuildInfo.sha : 'unavailable') + ' (generated metadata); elapsed ' + ((performance.now() - start) / 1000).toFixed(2) + ' s', details);
+        node('p', 'Ahmadmeta build stamp ' + (global.AlmBuildInfo ? global.AlmBuildInfo.sha : 'unavailable') + ' (generated metadata); elapsed ' + ((performance.now() - start) / 1000).toFixed(2) + ' s', details);
         if (adapter.paper.referenceLabel) node('p', 'Stored reference: ' + adapter.paper.referenceLabel, details);
         for (const f of adapter.corpus.files) node('p', 'SHA-256 verified: ' + f.path + ' ' + f.sha256, details);
         for (const line of result.summaryLines || []) node('p', line, details);

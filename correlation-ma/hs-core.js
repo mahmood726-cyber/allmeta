@@ -110,7 +110,7 @@
     }
     cols.push("  stringsAsFactors = FALSE)");
     var L = [
-      "# Hunter-Schmidt meta-analysis exported from allmeta correlation-ma.",
+      "# Hunter-Schmidt meta-analysis exported from Ahmadmeta correlation-ma.",
       "# Requires psychmeta: install.packages(\"psychmeta\")",
       "suppressPackageStartupMessages(library(psychmeta))",
       "dat <- data.frame(",

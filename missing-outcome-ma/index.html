@@ -68,7 +68,7 @@
   <script src="page-kit.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
 
   <header>
     <h1>Missing outcome data <span style="font-size:.8rem;color:var(--muted);font-weight:400">· sensitivity analysis</span></h1>
@@ -316,7 +316,7 @@
     function rScript() {
       var o = last.opts, s = last.studies, col = function (k) { return K.rVec(s.map(function (x) { return x[k]; })); };
       var lines = [
-        "# metasens comparison for missing binary outcome data entered on the allmeta page",
+        "# metasens comparison for missing binary outcome data entered on the Ahmadmeta page",
         "# 'Missing outcome data' (missing-outcome-ma). Needs R packages meta and metasens.",
         "library(meta)", "library(metasens)", "",
         "dat <- data.frame(", "  study = " + K.rStrVec(s.map(function (x) { return x.label; })) + ",",

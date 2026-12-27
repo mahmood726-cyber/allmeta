@@ -5648,7 +5648,7 @@ S4,DrugC,35,1.02,0.16`;
 
     // REML estimation via Fisher scoring (Viechtbauer 2005)
     estimate() {
-      // REML tau^2 from AllMeta's audited shared core (../shared/ma-core.js, loaded by index.html).
+      // REML tau^2 from Ahmadmeta's audited shared core (../shared/ma-core.js, loaded by index.html).
       // The former Fisher-scoring loop used the score 0.5*(Q - df - sum(w^2)/sum(w)), which is not
       // the REML score (dat.bcg: 0.223 against metafor's 0.313), and stopped on an absolute 1e-8 step.
       const core = globalThis.AlmMaCore;

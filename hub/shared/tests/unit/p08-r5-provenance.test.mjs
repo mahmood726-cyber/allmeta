@@ -176,7 +176,7 @@ test('control: missing build metadata keeps exports usable without inventing ide
   assert.equal(Object.hasOwn(await h.extras(), 'producedBy'), false);
   for (const action of ['report-md', 'report-txt']) {
     const text = await h.download(action);
-    assert.ok(text.includes('with allmeta'));
+    assert.ok(text.includes('with Ahmadmeta'));
     assert.doesNotMatch(text, /undefined|\[object Object\]/);
   }
 });

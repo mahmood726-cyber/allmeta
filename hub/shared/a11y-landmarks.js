@@ -36,7 +36,7 @@
 
   function fix() {
     var back = document.getElementById('hub-back');
-    if (back) wrap(back, 'nav', 'Back to allmeta hub');
+    if (back) wrap(back, 'nav', 'Back to Ahmadmeta hub');
 
     var notes = document.querySelectorAll('.footer-note');
     for (var i = 0; i < notes.length; i++) wrap(notes[i], 'footer', null);

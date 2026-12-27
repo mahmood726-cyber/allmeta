@@ -1,4 +1,4 @@
-/* shared/rob-core.js — allmeta deterministic Risk-of-Bias signalling engine.
+/* shared/rob-core.js — Ahmadmeta deterministic Risk-of-Bias signalling engine.
  *
  * One source of truth, used by BOTH:
  *   • /rob/index.html  (browser: window.RobCore)

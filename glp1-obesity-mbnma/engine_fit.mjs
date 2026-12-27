@@ -1,5 +1,5 @@
-// Validated-engine cross-check: run the allmeta MBNMA Emax/BMA engine on the
-// extracted obesity contrasts. Reuses allmeta nma-dose-response-app/src/dose-response/bma-bmd.js
+// Validated-engine cross-check: run the Ahmadmeta MBNMA Emax/BMA engine on the
+// extracted obesity contrasts. Reuses Ahmadmeta nma-dose-response-app/src/dose-response/bma-bmd.js
 // (no re-implementation). Reads contrasts.csv produced by fit.py.
 //
 // Per agent we build {dose, response, n, responseVar} with a dose=0 control of

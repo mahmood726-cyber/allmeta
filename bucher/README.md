@@ -2,7 +2,7 @@
 
 Indirect treatment comparison using the Bucher method for disconnected pairwise evidence. Reports adjusted indirect estimate with 95 % CI.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/bucher/
 
@@ -16,7 +16,7 @@ Live: https://mahmood726-cyber.github.io/allmeta/bucher/
 
 ## Cite as
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the Ahmadmeta release and the relevant method paper(s).
 
 ## Reproducibility
 
@@ -30,6 +30,6 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 
 ## Code & Data Availability
 
-The allmeta evidence-synthesis toolkit described here is openly archived on Zenodo and citable via its concept DOI, which always resolves to the latest released version:
+The Ahmadmeta evidence-synthesis toolkit described here is openly archived on Zenodo and citable via its concept DOI, which always resolves to the latest released version:
 
-> Ahmad, Mahmood. *allmeta — open browser-only tools for evidence synthesis.* Zenodo. https://doi.org/10.5281/zenodo.20516880
+> Ahmad, Mahmood. *Ahmadmeta — open browser-only tools for evidence synthesis.* Zenodo. https://doi.org/10.5281/zenodo.20516880

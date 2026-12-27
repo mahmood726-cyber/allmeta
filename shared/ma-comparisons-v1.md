@@ -1,4 +1,4 @@
-# `ma-comparisons-v1` — the allmeta multi-arm contrast bus
+# `ma-comparisons-v1` — the Ahmadmeta multi-arm contrast bus
 
 > Version: `ma-comparisons-v1` · Status: draft (introduced 2026-05-24).
 > Sister bus to [`ma-studies-v1`](ma-studies-v1.md). `ma-studies-v1` carries

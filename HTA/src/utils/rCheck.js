@@ -170,7 +170,7 @@
         const trans = project.transitions || {};
         const L = [];
         const P = (s) => L.push(s);
-        P('# HTA Base Case (allmeta HTA page) — independent check in R.');
+        P('# HTA Base Case (Ahmadmeta HTA page) — independent check in R.');
         P('# Generated ' + new Date().toISOString() + ' from the page\'s CURRENT model and its last base-case run.');
         P('# Markov cohort re-implemented in base R following the page\'s documented conventions:');
         P('#   rewards at time points t = 0..N, weights by within-cycle method (trapezoidal: 0.5 at t = 0 and N),');

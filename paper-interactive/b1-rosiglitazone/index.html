@@ -51,9 +51,9 @@ footer p{margin:.4rem 0}
 </head>
 <body>
 <div class="wrap">
-<p class="sans lede" style="margin:0">Interactive version of the rosiglitazone use case in Paper B1 (allmeta). Draft supplementary file.</p>
+<p class="sans lede" style="margin:0">Interactive version of the rosiglitazone use case in Paper B1 (Ahmadmeta). Draft supplementary file.</p>
 <h1>Rosiglitazone and heart attacks: the same 42 trials, three methods</h1>
-<p class="sans lede">This is one HTML file. The text, the data and the calculations are all in it, and nothing is loaded from the internet, so it also works offline. Change a setting, leave out a trial or edit a count, and the three results on the right are recalculated beside the text. The calculations are the allmeta engines used by the Mantel–Haenszel/Peto page and the beta-binomial page; they are the same code that was compared with R for the paper. The 42 trials are those of Nissen SE and Wolski K, N Engl J Med 2007;356:2457–2471 (doi 10.1056/nejmoa072761).</p>
+<p class="sans lede">This is one HTML file. The text, the data and the calculations are all in it, and nothing is loaded from the internet, so it also works offline. Change a setting, leave out a trial or edit a count, and the three results on the right are recalculated beside the text. The calculations are the Ahmadmeta engines used by the Mantel–Haenszel/Peto page and the beta-binomial page; they are the same code that was compared with R for the paper. The 42 trials are those of Nissen SE and Wolski K, N Engl J Med 2007;356:2457–2471 (doi 10.1056/nejmoa072761).</p>
 
 <div class="cols">
 <section class="panel paper" aria-label="Text from the paper">
@@ -97,7 +97,7 @@ footer p{margin:.4rem 0}
 <footer>
 <p><strong>What this file does and does not show.</strong> Because the code that makes each number is in the file, anyone can read it and rerun a calculation with different settings. That makes checking easier. It does not by itself show that the numbers are right: the code is ours, so the numbers rest on the comparison with R reported in the paper, and the R script above lets a reader repeat that comparison for any setting.</p>
 <p><strong>Data.</strong> Myocardial infarction counts of 42 trials, as in dat.nissen2007 of the R package metadat, from Nissen SE, Wolski K. N Engl J Med 2007;356:2457–2471. https://doi.org/10.1056/nejmoa072761</p>
-<p><strong>Licence and provenance.</strong> allmeta, Copyright (c) 2026 Mahmood Ahmad, MIT License. The inline code is taken, with the changes noted in the comments, from <code>mh-peto/index.html</code> (Peto, inverse variance, Mantel–Haenszel) and <code>shared/beta-binomial-ma.js</code> (beta-binomial model, after Kuss 2015) in the allmeta repository, https://github.com/mahmood726-cyber/allmeta. No GPL-licensed component is included. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated files, to deal in them without restriction, subject to the copyright notice and permission notice of the MIT License, which must be included in all copies. The software is provided "as is", without warranty of any kind.</p>
+<p><strong>Licence and provenance.</strong> Ahmadmeta, Copyright (c) 2026 Mahmood Ahmad, MIT License. The inline code is taken, with the changes noted in the comments, from <code>mh-peto/index.html</code> (Peto, inverse variance, Mantel–Haenszel) and <code>shared/beta-binomial-ma.js</code> (beta-binomial model, after Kuss 2015) in the Ahmadmeta repository, https://github.com/mahmood726-cyber/allmeta. No GPL-licensed component is included. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated files, to deal in them without restriction, subject to the copyright notice and permission notice of the MIT License, which must be included in all copies. The software is provided "as is", without warranty of any kind.</p>
 </footer>
 </div>
 
@@ -724,7 +724,7 @@ function ivFixed(rows, add) {
     } else {
       L.push("# Inverse variance: no script, because the continuity correction on the page is not a number above 0.");
     }
-    L.push("# Beta-binomial (aod and glmmTMB), as the allmeta beta-binomial page writes it");
+    L.push("# Beta-binomial (aod and glmmTMB), as the Ahmadmeta beta-binomial page writes it");
     var res = AlmBetaBinomialMA.rScript(g.map(function (r, i) { return { label: "T" + (i + 1), events_T: r.e1, n_T: r.n1, events_C: r.e2, n_C: r.n2 }; }));
     return L.join("\n") + "\n" + res;
   }

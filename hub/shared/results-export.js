@@ -72,7 +72,7 @@
     return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
   }
   function _autoMeta(opts) {
-    const title = opts.title || _grab('h1') || document.title || 'allmeta analysis';
+    const title = opts.title || _grab('h1') || document.title || 'Ahmadmeta analysis';
     const desc = opts.description || _grab('header p') || _grab('main p') ||
       (document.querySelector('meta[name="description"]') || {}).content || '';
     let methods = opts.methods || _grab('.footer-note') || _grab('footer');
@@ -95,7 +95,7 @@
     const info = (typeof window !== 'undefined' && window.AlmBuildInfo) || null;
     const site = (info && info.url) || 'https://mahmood726-cyber.github.io/allmeta/';
     L.push((plain ? '' : '_') + 'Generated ' + today +
-      ' with allmeta — browser-only evidence synthesis (' + site + ').' + (plain ? '' : '_'));
+      ' with Ahmadmeta — browser-only evidence synthesis (' + site + ').' + (plain ? '' : '_'));
     L.push('');
     // Name the code that produced the numbers: the result's own stamp if it has one, else the page's build stamp.
     // An all-zero SHA is the unstamped copy in git (a local checkout), not a deployed commit, so it is not shown.

@@ -151,7 +151,7 @@ from the NUTS-certified hierarchical Emax MBNMA. Ranked by SUCRA. POTH = {B['pot
 <h2>Dose-response surfaces (per agent)</h2>
 <div class=card>{''.join(dr)}</div>
 <div class=note>Points = observed within-trial contrasts vs placebo; curves = fitted Emax
-(loss = Emax·dose/(ED50+dose)), same model form as allmeta's R-validated engine. Doses are the mg of one
+(loss = Emax·dose/(ED50+dose)), same model form as Ahmadmeta's R-validated engine. Doses are the mg of one
 administration: per day for semaglutide-oral, semaglutide-sc-daily and orforglipron, per week for the others, so
 positions along the axis are not comparable between daily and weekly drugs. Oral and
 subcutaneous semaglutide are separate nodes (different bioavailability).</div>

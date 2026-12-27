@@ -283,7 +283,7 @@
     })));
     const extra = res.tauPreset !== null ? `, tau.preset = ${res.tauPreset}` : '';
     return [
-      '# Evidence contributions in component NMA (Yang et al. 2026, doi:10.1186/s12874-026-02766-8), as on the allmeta',
+      '# Evidence contributions in component NMA (Yang et al. 2026, doi:10.1186/s12874-026-02766-8), as on the Ahmadmeta',
       '# component-nma page. netmeta fits the network; the paths found by the page are then checked against that fit.',
       'library(netmeta)',
       'd <- data.frame(',

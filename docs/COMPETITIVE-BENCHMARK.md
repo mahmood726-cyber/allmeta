@@ -1,11 +1,11 @@
-# allmeta — competitive benchmark & improvement roadmap
+# Ahmadmeta — competitive benchmark & improvement roadmap
 
 > Drafted 2026-06-10. Competitor capabilities grounded in current (2025–26)
-> public sources (cited at the bottom); allmeta capabilities grounded in the
+> public sources (cited at the bottom); Ahmadmeta capabilities grounded in the
 > repo (`hub/projects.js`, the `sr-*` pipeline, `shared/`). Honest by design:
-> where a competitor leads, it says so; where allmeta overclaims, it doesn't.
+> where a competitor leads, it says so; where Ahmadmeta overclaims, it doesn't.
 
-## 1. What allmeta is today
+## 1. What Ahmadmeta is today
 
 113 internal browser-only apps (see `hub/projects.js` for the live count). Category weight:
 
@@ -23,10 +23,10 @@
 **Structural differentiators (no single competitor combines these):**
 1. **100% browser, offline, no account, no server, free.** Every cloud SR tool
    (Covidence, Rayyan, DistillerSR, Nested Knowledge) and even the R-shiny
-   meta-analysis tools (MetaInsight) require a server/host. allmeta runs from a
+   meta-analysis tools (MetaInsight) require a server/host. Ahmadmeta runs from a
    static file, data never leaves the device.
 2. **Method breadth.** RevMan Web has no NMA; Covidence/Rayyan have no synthesis
-   stats at all. allmeta ships NMA, DTA, TSA, dose-response, multilevel,
+   stats at all. Ahmadmeta ships NMA, DTA, TSA, dose-response, multilevel,
    component/multiplicative NMA in-browser, R-validated to ≤1e-6.
 3. **Cryptographic provenance.** TruthCert signing + a SHA-256-chained, HMAC-
    signed `review-bundle` that pinpoints a tampered stage. No competitor offers
@@ -47,7 +47,7 @@
 | **DistillerSR** | cloud, enterprise | deterministic AI (dedup/classify/screen) | **generative AI human-in-loop full-text extraction + summarization**; Embase integration; auditable | partial | enterprise $$ |
 | **EPPI-Reviewer** | web | priority/"smart" sorting | yes | partial | paid |
 | **Nested Knowledge** | cloud | yes | yes | **only true living/updatable tool**; auto search updates + evidence mapping | paid |
-| **allmeta `screen`** | **browser/offline** | TF-IDF active-learning (both reviewers train), buscar 95%-recall stop, cross-validated AUC, BYOK LLM suggestions | deterministic + BYOK AI batch; **no in-browser PDF text extraction** | `living-meta`/`living-rob-pool` (manual update) | **free** |
+| **Ahmadmeta `screen`** | **browser/offline** | TF-IDF active-learning (both reviewers train), buscar 95%-recall stop, cross-validated AUC, BYOK LLM suggestions | deterministic + BYOK AI batch; **no in-browser PDF text extraction** | `living-meta`/`living-rob-pool` (manual update) | **free** |
 
 ### Synthesis & certainty
 | Tool | Model | Pairwise | NMA | DTA/TSA | GRADE | Reproducible |
@@ -56,16 +56,16 @@
 | **metafor / meta / netmeta** (R) | code | yes (gold standard) | yes | yes | partial | yes (code) |
 | **MetaInsight** | R-shiny, hosted | — | yes (netmeta + gemtc/BUGSNET), point-and-click, seeded | no | yes (server) |
 | **CMA / JASP / Stata** | desktop | yes | some | some | no | varies |
-| **allmeta** | **browser/offline** | yes (R-validated 1e-6) | **yes (13 apps)** | **yes** | grade-sof + CINeMA | yes + **signed** |
+| **Ahmadmeta** | **browser/offline** | yes (R-validated 1e-6) | **yes (13 apps)** | **yes** | grade-sof + CINeMA | yes + **signed** |
 
 ### AI-assisted extraction (the hot frontier)
 - **Elicit**: ~81.4% extraction accuracy vs 86.7% human (n.s.) on one domain;
   **cannot extract from figures**, searches not reproducible, English bias.
 - **Covidence / DistillerSR**: generative auto-populate, human-verified.
-- **allmeta**: deterministic extract + optional BYOK LLM batch (honest, but
+- **Ahmadmeta**: deterministic extract + optional BYOK LLM batch (honest, but
   less automated; no validated in-browser grounded extraction yet).
 
-## 3. Where allmeta leads vs lags
+## 3. Where Ahmadmeta leads vs lags
 
 **Leads:** offline/privacy/free; method breadth (esp. NMA + DTA + TSA where
 RevMan/Covidence have nothing); cryptographic provenance (unique); frontier
@@ -87,7 +87,7 @@ strength) against the hard constraints (browser-only, CDN-free, no server, R-
 validated, signed). Ordered by recommended sequence.
 
 ### P0 — close the biggest pipeline gap: in-browser PDF ingestion + grounded extraction
-- **Gap:** Covidence/DistillerSR ingest PDFs and auto-populate; allmeta's
+- **Gap:** Covidence/DistillerSR ingest PDFs and auto-populate; Ahmadmeta's
   `extract` takes only RIS/CSV/JSON. This is the single most-cited reason users
   "move to another tool."
 - **Build:** vendor `pdf.js` (offline, no CDN) into `extract/` to pull text +
@@ -95,7 +95,7 @@ validated, signed). Ordered by recommended sequence.
   let the BYOK LLM path fill gaps **with span-grounding** (quote the source
   sentence per extracted value — directly answers Elicit's "not reproducible"
   weakness and the citation-misattribution risk). Keep everything client-side.
-- **Why allmeta wins:** offline + grounded + signed extraction beats Elicit's
+- **Why Ahmadmeta wins:** offline + grounded + signed extraction beats Elicit's
   cloud, ungrounded, non-reproducible extraction on exactly the axes a
   methodologist cares about.
 
@@ -106,7 +106,7 @@ validated, signed). Ordered by recommended sequence.
   RCT corpus is open), export weights as a tiny JSON, run inference in-browser
   (no server). Surfaces a cold-start "likely RCT" score before any screening
   decisions, complementing the existing buscar active-learning.
-- **Why allmeta wins:** same capability, offline, transparent weights (vs a
+- **Why Ahmadmeta wins:** same capability, offline, transparent weights (vs a
   black-box cloud model) — and signable.
 
 ### P1 — living-review update monitor (the Nested Knowledge gap)
@@ -115,7 +115,7 @@ validated, signed). Ordered by recommended sequence.
   re-run that diffs against the stored record set and flags new hits, re-pools,
   and re-signs the bundle (provenance chain already supports this). Uses the
   RapidMeta live PubMed/CT.gov backend that already exists in the portfolio.
-- **Why allmeta wins:** living reviews **with a signed, reproducible audit trail
+- **Why Ahmadmeta wins:** living reviews **with a signed, reproducible audit trail
   per update** — beyond what Nested Knowledge offers.
 
 ### P2 — lean into the unique moat (positioning + small features)
@@ -135,7 +135,7 @@ validated, signed). Ordered by recommended sequence.
   team workflow; keep the air-gapped export as the universal fallback.
 
 ## 5. One-line strategic read
-allmeta should **not** chase Covidence/Rayyan on cloud collaboration or
+Ahmadmeta should **not** chase Covidence/Rayyan on cloud collaboration or
 managed-service polish. It should win on the axes no competitor occupies:
 **offline + free + the broadest validated method set + cryptographically signed,
 reproducible, integrity-checked evidence.** The P0/P1 items (PDF+grounded

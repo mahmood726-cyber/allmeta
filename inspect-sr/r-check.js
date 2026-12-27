@@ -40,7 +40,7 @@
   function buildScript(state) {
     var T = state.trials;
     var L = [
-      "# allmeta inspect-sr: R check of the robustness re-pool table currently on the page",
+      "# Ahmadmeta inspect-sr: R check of the robustness re-pool table currently on the page",
       "# Generated " + new Date().toISOString() + " from the page's current trials.",
       "# R reference: metafor::rma(method = \"PM\") for k >= 2 (I^2 = metafor's tau^2-based I^2); for k = 1 the",
       "# page's closed form (estimate +/- qnorm(0.975) x SE, I^2 = 0) in base R. Run: Rscript --vanilla <this file>",

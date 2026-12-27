@@ -239,7 +239,7 @@
 
   function buildScript(c) {
     var p = c.page, s = c.studies, L = [];
-    L.push("## allmeta bayesian-ma -- R check of the numbers this page displayed");
+    L.push("## Ahmadmeta bayesian-ma -- R check of the numbers this page displayed");
     L.push("## Generated " + new Date().toISOString() + " from the inputs the page analysed (k = " + s.length + ").");
     L.push("## Run: Rscript bayesian-ma-check.R   (needs metafor only for the Paule-Mandel tau^2;");
     L.push("##      bayesmeta, if installed, also repeats the full Bayesian panel)");

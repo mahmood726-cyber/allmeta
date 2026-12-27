@@ -11,7 +11,7 @@
  *                                     getStudies: () => currentStudies() });
  *
  * The signing key (HMAC-SHA-256) lives in localStorage "truthcert-hmac-key" and
- * is shared across every allmeta app, so one key signs all receipts and a
+ * is shared across every Ahmadmeta app, so one key signs all receipts and a
  * reviewer with that key can re-verify them offline. toTruthCert fails closed
  * without a key (placeholder signatures are a security bug — see lessons.md), so
  * the receipt button opens the key panel when no key is set.

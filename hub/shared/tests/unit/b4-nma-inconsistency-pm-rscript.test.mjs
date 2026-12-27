@@ -85,7 +85,7 @@ function runR(script) {
   const m = /ALM_RTAU2 (\S+)/.exec(r.stdout || '');
   return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '', tau2: m ? Number(m[1]) : NaN };
 }
-const summary = r => `${(r.stdout.match(/allmeta check: .*/) || ['no check line'])[0]}\n${r.stdout.split('\n').filter(l => /: app /.test(l)).slice(0, 6).join('\n')}\n${r.stderr.slice(-600)}`;
+const summary = r => `${(r.stdout.match(/Ahmadmeta check: .*/) || ['no check line'])[0]}\n${r.stdout.split('\n').filter(l => /: app /.test(l)).slice(0, 6).join('\n')}\n${r.stderr.slice(-600)}`;
 const RSKIP = RSCRIPT ? false : 'set RSCRIPT=<path to Rscript> to run the exported script in R';
 // R's PM tau2 is checked at every factor. The whole script is required to pass at x0.01, x1 and x100: netmeta
 // (the script's reference engine) is itself not unit-free -- at x1e-8 its solve(X - J/n) is singular, at x1e-4
@@ -100,7 +100,7 @@ for (const net of NETWORKS) for (const s of R_SCALES) {
     const { script } = exported(net, s), r = runR(script), R = refCase(net).tau2, w = `${net} x${s}`;
     const rel = Math.abs(r.tau2 / (s * s) - R) / R;
     assert.ok(Number.isFinite(rel) && rel <= 1e-9, `${w}: R tau2 / s^2 = ${r.tau2 / (s * s)}, reference ${R} (relative ${rel})\n${summary(r)}`);
-    const full = /allmeta check: (\d+)\/\1 quantities match/.test(r.stdout);
+    const full = /Ahmadmeta check: (\d+)\/\1 quantities match/.test(r.stdout);
     if (netmetaExact(s)) {
       assert.equal(r.status, 0, `${w}: script failed\n${summary(r)}`);
       assert.ok(full, `${w}\n${summary(r)}`);

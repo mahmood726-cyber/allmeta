@@ -4166,7 +4166,7 @@ async function generateTruthCert() {
   const mapData = (typeof mapResult !== 'undefined' ? mapResult : null);
   const bundle = {
     version: '1.0', tool: 'MAPriors',
-    // Build stamp of the allmeta code that produced the numbers (same fields as the other Bayesian pages).
+    // Build stamp of the Ahmadmeta code that produced the numbers (same fields as the other Bayesian pages).
     // Not part of the sha256 below, so the result hash is unchanged.
     build: (typeof window !== 'undefined' && window.AlmBuildInfo && typeof window.AlmBuildInfo === 'object')
       ? { app: String(window.AlmBuildInfo.app || 'allmeta'), version: String(window.AlmBuildInfo.version || 'unknown'),

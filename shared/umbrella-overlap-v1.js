@@ -10,7 +10,7 @@
  * N = total citations (Σ studies cited across reviews), r = unique primary
  * studies, c = reviews. Pieper's grooves: <5% slight, <10% moderate, <15% high,
  * ≥15% very high. High overlap means the reviews are NOT independent and a naive
- * pool over them inflates precision. No allmeta app quantified this.
+ * pool over them inflates precision. No Ahmadmeta app quantified this.
  *
  * Pure + dual-mode (node-testable). Browser global: window.AlmUmbrellaOverlap.
  *

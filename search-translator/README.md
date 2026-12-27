@@ -4,4 +4,4 @@ Browser-only tool for translating PubMed search strategies into Embase (Emtree) 
 
 Live: https://mahmood726-cyber.github.io/allmeta/search-translator/
 
-Source: part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Source: part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.

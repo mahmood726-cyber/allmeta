@@ -1,5 +1,5 @@
 // Pinning tests, lane A (frequentist network pages): fault classes reported in the 23 Dec 2026 audits of gemtc,
-// BUGSnet, bnma, nmaINLA and multinma, run through the allmeta pages' own code. These classes are NOT shown by the
+// BUGSnet, bnma, nmaINLA and multinma, run through the Ahmadmeta pages' own code. These classes are NOT shown by the
 // pages on the inputs below; the tests keep it that way. (Classes the pages did share have their own fail-first
 // tests: nma-pkg-bugs-colon-designs, -lookalike-labels, -engine-label-keys, -direction-option.)
 //

@@ -1,4 +1,4 @@
-# allmeta
+# Ahmadmeta
 
 [![Pages](https://github.com/mahmood726-cyber/allmeta/actions/workflows/pages.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/pages.yml)
 [![shared-tests](https://github.com/mahmood726-cyber/allmeta/actions/workflows/shared-tests.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/shared-tests.yml)
@@ -72,7 +72,7 @@ works directly from the GitHub project page.
 
 ## Licence
 
-allmeta is released under the [MIT License](LICENSE), except for the files that contain
+Ahmadmeta is released under the [MIT License](LICENSE), except for the files that contain
 code ported from R packages, one file of compiled libraries, and the third-party material
 listed below.
 
@@ -113,4 +113,4 @@ Third-party material in the repository keeps its own licence:
   is CC-BY-NC 4.0). Each dataset's licence is listed in `benchmark/data/ATTRIBUTION.md`,
   `benchmark/data/rob/SOURCE.md` and `screen/validate/SOURCE-README.md`.
 
-The code written for allmeta is MIT. [`NOTICE`](NOTICE) lists the exceptions.
+The code written for Ahmadmeta is MIT. [`NOTICE`](NOTICE) lists the exceptions.

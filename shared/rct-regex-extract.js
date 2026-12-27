@@ -6,7 +6,7 @@
  *   <measure keyword> ... VALUE ( 95% CI LOW to HIGH )
  * across the JAMA / NEJM / Lancet reporting styles (incl. Lancet middle-dot decimals).
  *
- * Why this exists: allmeta's rct-extractor front-end POSTs to the rct-extractor-v2
+ * Why this exists: Ahmadmeta's rct-extractor front-end POSTs to the rct-extractor-v2
  * FastAPI server for extraction and falls back to *demo* data when that server is
  * offline. This module lets the browser do REAL extraction with no backend, so the
  * PDF/text extractor works fully offline (GitHub Pages, file://).

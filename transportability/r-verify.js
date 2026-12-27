@@ -31,7 +31,7 @@
   function buildScript(snap) {
     var inp = snap.input, r = snap.result, S = inp.studies;
     var L = [];
-    L.push("# Transportability (effect-modifier standardisation) - independent R check of the allmeta transportability page.");
+    L.push("# Transportability (effect-modifier standardisation) - independent R check of the Ahmadmeta transportability page.");
     L.push("# Generated from the page's CURRENT trials and target. Needs: metafor.");
     L.push("# Model: random-effects meta-regression yi ~ 1 + modifier, Paule-Mandel tau^2 (metafor::rma),");
     L.push("# Knapp-Hartung t_{k-2} intervals with the HKSJ floor q = max(1, RSS/(k-2)) (written out below),");

@@ -2,7 +2,7 @@
  * shared/nma-survival-nph.js — piecewise-exponential non-proportional-hazards
  * network meta-analysis.
  *
- * Ported from the author's advanced-nma-pooling (survival_nph.py) into allmeta.
+ * Ported from the author's advanced-nma-pooling (survival_nph.py) into Ahmadmeta.
  * For time-to-event networks where the hazard ratio is NOT constant over time,
  * the follow-up is split into intervals; within each interval the log-hazard of
  * an arm is log((events + cc)/person-time) and the log-HR of one arm vs another
@@ -12,7 +12,7 @@
  * of relative effects (the non-PH signal). An optional inverse-variance pool
  * across intervals gives an overall (time-averaged) log-HR per treatment.
  *
- * allmeta has KM reconstruction (survival-reconstruction.js) and pairwise
+ * Ahmadmeta has KM reconstruction (survival-reconstruction.js) and pairwise
  * survival tools, but no interval-stratified survival NMA — this fills that gap.
  * Verified: per-interval effects match netmeta::netmeta() on the same interval's
  * log-HR contrasts (see tests/test_nma_survival_nph.py).

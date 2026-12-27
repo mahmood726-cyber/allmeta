@@ -1,5 +1,5 @@
 /**
- * shared/snapshot-diff.js — semantic diff between two allmeta analysis
+ * shared/snapshot-diff.js — semantic diff between two Ahmadmeta analysis
  * exports (JSON receipts, report bundles, MA-studies envelopes).
  *
  * Why this is more than a generic deep-diff:

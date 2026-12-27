@@ -1,6 +1,6 @@
 # Quarterly review cycle
 
-allmeta is reviewed on a **quarterly cadence** (versioned `v12`, `v13`, …). The
+Ahmadmeta is reviewed on a **quarterly cadence** (versioned `v12`, `v13`, …). The
 goal of each cycle is not to add scope but to **drive the deferred list down**:
 close or explicitly re-scope every open item, and catch regressions while the
 codebase is small enough to hold in one review.

@@ -2,7 +2,7 @@
 
 Publication-bias sensitivity analysis using the Copas selection model. Sweeps across publication probability parameters and reports corrected pooled estimates.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/copas/
 
@@ -16,7 +16,7 @@ Live: https://mahmood726-cyber.github.io/allmeta/copas/
 
 ## Cite as
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the Ahmadmeta release and the relevant method paper(s).
 
 ## Reproducibility
 

@@ -75,7 +75,7 @@
   <script src="page-kit.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
 
   <header>
     <h1>Exact meta-analysis of rare events <span style="font-size:.8rem;color:var(--muted);font-weight:400">· 2x2 tables, as R gmeta "exact1"</span></h1>
@@ -208,7 +208,7 @@
     }
     function rScript() {
       var S = last.studies, o = last.opts, g = last.result, c = function (k) { return K.rVec(S.map(function (s) { return s[k]; })); };
-      return ["# gmeta exact method for rare events on the studies entered on the allmeta page 'Exact meta-analysis of rare events'.", "# Needs the R package gmeta (2.3-1 or later).", "library(gmeta)", "",
+      return ["# gmeta exact method for rare events on the studies entered on the Ahmadmeta page 'Exact meta-analysis of rare events'.", "# Needs the R package gmeta (2.3-1 or later).", "library(gmeta)", "",
         "x <- " + c("x") + "   # events, treatment", "n <- " + c("n") + "   # treatment arm size", "y <- " + c("y") + "   # events, control", "m <- " + c("m") + "   # control arm size", "",
         "fit <- gmeta(cbind(x, n, y, m), gmi.type = \"2x2\", method = \"exact1\", gmo.xgrid = seq(-4, 4, by = 0.05), ci.level = " + o.level + ")",
         "# log odds ratio: median of the confidence distribution, interval and p-value", "fit$combined.mean; fit$combined.ci; fit$pvalue",
