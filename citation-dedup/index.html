@@ -886,8 +886,10 @@ D004,Evening tea in mild tension headache: main results,Placeholder C,2019,Inven
 D005,Text reminders for blood pressure tablets,Specimen D,2022,Journal of Made-up Trials,10.5555/demo.0005
 D006,School gardens and vegetable intake in children,Instance E,2020,Invented Medicine,10.5555/demo.0006`;
     document.getElementById("btn-demo").addEventListener("click", () => {
+      const box = document.getElementById("input"), typed = box.value.trim();
+      if (typed && typed !== DEMO && !confirm("Replace the citations in the box with the demo records? Your own text and its results will be lost.")) return;
       document.getElementById("format").value = "csv";
-      document.getElementById("input").value = DEMO;
+      box.value = DEMO;
       document.getElementById("btn-run").click();
     });
 

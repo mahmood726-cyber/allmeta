@@ -15,3 +15,28 @@ test('Load demo shows a near-duplicate title and a shared DOI, whatever format w
   expect(got.clusters.map(c => c.slice().sort().join('+')).sort()).toEqual(['D001+D002', 'D003+D004', 'D005', 'D006']);
   for (const id of ['D001', 'D002', 'D003', 'D004']) await expect(page.locator('main')).toContainText(id);
 });
+
+test('Load demo asks before it replaces citations of the reader, and Cancel keeps everything', async ({ page }) => {
+  const asked = []; let accept = false;
+  page.on('dialog', d => { asked.push(d.message()); return accept ? d.accept() : d.dismiss(); });
+  await page.goto(BASE + '/citation-dedup/');
+  await page.click('#btn-demo');   // an empty box: no question
+  await page.click('#btn-demo');   // the demo itself: no question
+  expect(asked).toEqual([]);
+  const own = 'My first own title\nMy second own title\nMy second own title';
+  await page.selectOption('#format', 'titles');
+  await page.fill('#input', own);
+  await page.click('#btn-run');
+  await expect(page.locator('main')).toContainText('My first own title');
+  const before = await page.locator('main').innerText();
+  await page.click('#btn-demo');
+  expect(asked).toHaveLength(1); expect(asked[0]).toContain('Replace the citations');
+  await expect(page.locator('#input')).toHaveValue(own);
+  await expect(page.locator('#format')).toHaveValue('titles');
+  expect(await page.locator('main').innerText()).toBe(before);
+  accept = true;
+  await page.click('#btn-demo');
+  expect(asked).toHaveLength(2);
+  await expect(page.locator('#input')).toHaveValue(/^id,title/);
+  await expect(page.locator('main')).toContainText('D001');
+});
