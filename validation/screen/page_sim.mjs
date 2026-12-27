@@ -22,7 +22,7 @@ export function loadPage(html) {
   if (p < 0 || q < p) throw new Error("stopping block not found in " + html);
   const has = (n) => new RegExp("function " + n + "\\b").test(cut);
   return new Function(cut + "\n" + src.slice(p, q) + "\nreturn {mlBuildVocab,mlFit,mlPredict,mlBuscarP" +
-    (has("mlScoreAll") ? ",mlScoreAll" : "") + ",setModel:function(m){ML_MODEL_MODE=m;}};")();
+    (has("mlScoreAll") ? ",mlScoreAll" : "") + ",setModel:function(m){ML_MODEL_MODE=m;" + (has("mlModeFor") ? "ML_SVM_MAX_RECORDS=Infinity;" : "") + "}};")();
 }
 
 function simulate(page, recs, y, prior, state) {

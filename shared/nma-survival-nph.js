@@ -38,8 +38,8 @@
 
   // Build per-interval within-study log-HR contrasts (vs each study's base arm).
   // rows: [{study, treatment, interval, events, ptime}]
-  // ccTo: "all" (default) adds cc to every arm; "only0" adds it only to the arms of a study-interval
-  // that has a zero event count (meta::pairwise(sm = "IRR") default), so a study without zeros is uncorrected.
+  // ccTo: "only0" (default, as meta::pairwise) adds cc only to the arms of a study-interval
+  // that has a zero event count, so a study without zeros is uncorrected; "all" adds cc to every arm.
   function buildContrasts(rows, cc, ccTo) {
     cc = cc == null ? 0.5 : cc;
     // Input contract (LIM-P49 L02/L03): the page names bad lines itself; the engine refuses them too, so no caller
@@ -60,7 +60,7 @@
         " (study " + r.study + ", treatment " + r.treatment + ", interval " + r.interval + "); aggregate repeated arm records before fitting");
       seen.set(key, i + 1);
     });
-    var only0 = ccTo === "only0";
+    var only0 = ccTo !== "all";
     // group by study -> interval -> [{treatment, events, ptime}]
     var byStudy = _dict();
     rows.forEach(function (r) {
@@ -98,7 +98,7 @@
   }
 
   /**
-   * fit(rows, {cc=0.5, ccTo='all'|'only0', model='fe'|'re', method='DL'|'REML'|'ML'})  (method: random-effects tau^2 estimator
+   * fit(rows, {cc=0.5, ccTo='only0'|'all', model='fe'|'re', method='DL'|'REML'|'ML'})  (method: random-effects tau^2 estimator
    *   in every interval, netmeta method.tau; default DL)
    * rows: [{study, treatment, interval, events, ptime}] (arm-level, per interval).
    * Returns { intervalIds, intervals:{ id:{ refTreat, treatments, effects:{t:{logHR,se}} } },
@@ -145,7 +145,14 @@
     intervalIds.forEach(function (iv) {
       var res = global.AlmNmaMultiarm.fit(perInterval[iv], { model: model, ref: globalRef, method: method });
       if (!res.ok) { warnings.push("interval " + iv + ": " + res.error); return; }
-      if (model === "re" && !(res.df > 0)) warnings.push("interval " + iv + ": heterogeneity not estimable without residual information");
+      if (model === "re" && !(res.df > 0)) {
+        // No residual df: the data carry no information on tau^2 (a REML/ML maximum here is a flat-likelihood
+        // artefact). netmeta and rma.mv give tau^2 = 0, i.e. the common-effect fit; do the same and say so.
+        res = global.AlmNmaMultiarm.fit(perInterval[iv], { model: "fe", ref: globalRef });
+        if (!res.ok) { warnings.push("interval " + iv + ": " + res.error); return; }
+        res.tau2 = 0;
+        warnings.push("interval " + iv + ": heterogeneity not estimable without residual information; τ² set to 0 (common-effect estimates), as netmeta");
+      }
       var poolThis = res.refTreat === globalRef;
       if (!poolThis) warnings.push("interval " + iv + ": reference " + globalRef + " absent (effects vs " + res.refTreat + "); not pooled");
       var eff = {};

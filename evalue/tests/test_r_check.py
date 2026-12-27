@@ -126,6 +126,20 @@ def test_script_follows_user_input_and_matches(page, tmp_path):
 
 
 @needs_evalue
+@pytest.mark.parametrize("measure,point,lo,hi", [
+    ("OR", "1.245", "1.13", ""), ("OR", "1.245", "", "1.371"), ("RR", "0.6", "", "0.9"), ("RR", "0.6", "0.4", ""),
+    ("RR", "2", "0.9", ""), ("HR", "1.6", "1.2", ""), ("RR", "1", "0.8", ""),
+    ("SMD", "0.5", "0.2", ""), ("SMD", "0.5", "", "0.8"), ("SMD", "-0.5", "", "-0.2"), ("SMD", "0", "", "0.3"),
+    ("SMD", "0.5", "-0.1", "")])
+def test_one_limit_interval_matches(page, tmp_path, measure, point, lo, hi):
+    """One limit is accepted by the page and by EValue; the script used to drop it (MISMATCH 3 of 5)."""
+    _fresh(page)
+    _set(page, measure=measure, point=point, lo=lo, hi=hi)
+    lines = _run_r(page.evaluate("window.__almEValueRScript()"), tmp_path, "one.R")
+    assert lines[-1] == "MATCH 5/5", lines[-1]
+
+
+@needs_evalue
 def test_risk_difference_counts_match(page, tmp_path):
     _fresh(page)
     _set(page, measure="RD", n11="40", n10="60", n01="20", n00="80", truev="0.05")

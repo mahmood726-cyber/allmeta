@@ -29,7 +29,7 @@ test('every answer combination of every domain: implemented algorithm equals the
 });
 test('overall: every combination of five domain verdicts (low/some/high/not judged = 1,024) follows the stated rule',()=>{
   const L=['low','some','high','ni']; let n=0;
-  for(let i=0;i<1024;i++){ const v=[0,1,2,3,4].map(k=>L[(i>>(2*k))&3]); const want=v.includes('ni')?'ni':v.every(x=>x==='low')?'low':v.includes('high')?'high':'some'; assert.equal(C.overall(v),want); n++; }
+  for(let i=0;i<1024;i++){ const v=[0,1,2,3,4].map(k=>L[(i>>(2*k))&3]); const want=v.includes('high')?'high':v.includes('ni')?'ni':v.includes('some')?'some':'low'; assert.equal(C.overall(v),want); n++; }
   assert.equal(n,1024);
 });
 test('path lists exactly the questions read, in order; unanswered and unreached questions are reported',()=>{
@@ -53,4 +53,12 @@ test('overall High from several Some-concerns domains is allowed (guidance) and 
 test('overall Low is flagged as soon as one domain is High, even before the other domains are answered',()=>{
   const r=C.check({answers:{D1:{'1.1':'Y','1.2':'N','1.3':'N'}},manual:{overall:'low'}}); assert.ok(r.issues.some(i=>i.code==='OVERALL_TOO_LOW'));
   assert.ok(!C.check({answers:{D1:{'1.1':'Y','1.2':'Y','1.3':'N'}},manual:{overall:'low'}}).issues.some(i=>i.code==='OVERALL_TOO_LOW'));
+});
+
+test('questions the guidance always asks are never reported as "not reached"; skipped follow-ups are',()=>{
+  const codes=(answers)=>C.check({answers,manual:{}}).issues.filter(i=>i.code==='ANSWER_NOT_USED').map(i=>i.msg);
+  assert.deepEqual(codes({D1:{'1.1':'Y','1.2':'N','1.3':'N'}}),[]);
+  assert.deepEqual(codes({D2:{'2.1':'Y','2.2':'Y','2.3':'N','2.6':'Y'}}),[]);
+  assert.deepEqual(codes({D5:{'5.1':'Y','5.2':'Y','5.3':'N'}}),[]);
+  const m=codes({D2:{'2.1':'N','2.2':'N','2.3':'Y','2.6':'Y'}}); assert.equal(m.length,1); assert.match(m[0],/2\.3 answered but not used/);
 });
