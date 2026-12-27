@@ -114,10 +114,11 @@
     function below(i, title) {
       var rows = [], at = {}, rep = {}, left = {}, wide = Math.max.apply(null, R.map(function (r) { return r.length; })), first = Math.min.apply(null, R.slice(i).filter(filled).map(function (r) { return r.findIndex(function (x) { return x; }); }));
       for (var r = i + 1; r < R.length; r++) if (filled(R[r])) { at[r] = rows.length; rows.push(R[r].slice()); }
-      function people(c) { return /\bn\b|size|total|number of|sample|participants|patients|people|person|events|randomi[sz]ed/i.test(title(c)); }
-      function study(c) { return !people(c) && /study|studies|trial|author|citation|\bid\b|^(name|reference|ref|label|record|paper|slab|studlab)$/i.test(title(c)); }
+      function people(c) { return /(^|[^a-z])n(obs)?([^a-z]|$)|size|total|number of|sample|participant|patient|people|person|events|randomi[sz]ed/i.test(title(c)); }
+      function year(c) { return /year(?!s|ly)/i.test(title(c)); }
+      function study(c) { return !people(c) && !year(c) && /study|studies|trial|author|citation|publication|source|\bid\b|^(name|reference|ref|label|record|paper|slab|studlab)$/i.test(title(c)); }
       for (var j = 0, known = false; j < wide; j++) known = known || study(j);
-      function repeats(c) { return !people(c) && (/\byear\b/i.test(title(c)) || study(c) || c === first && !known); }
+      function repeats(c) { return !people(c) && (year(c) || study(c) || c === first && !known); }
       sh.merges.forEach(function (m) {
         if (m.r0 <= i || m.r1 === m.r0) return; var c = m.c0, v = (R[m.r0] || [])[c], more = []; if (!v) return;
         for (var r = m.r0 + 1; r <= m.r1 && r < R.length; r++) if (at[r] !== undefined) more.push(at[r]); if (!more.length) return;

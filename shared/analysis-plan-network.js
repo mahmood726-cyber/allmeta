@@ -231,6 +231,7 @@
       if (indirect.length) out.say.push((indirect.length === est.length ? "No treatment" : "No study compared " + list(indirect) + " with " + ref + " directly;") + (indirect.length === est.length ? " was compared with " + ref + " directly." : " " + (indirect.length === 1 ? "that estimate rests" : "those estimates rest") + " on indirect evidence only."));
       if (showPi) out.say.push("The prediction interval is the range expected for the true effect in a new study.");
       if (s.common) out.warn.push("A common-effect model assumes every study of a comparison estimates the same effect; the intervals leave out differences between studies.");
+      if (plainDiffers(c)) out.warn.push("For a study with three or more arms, this page uses the correlation between its comparisons that the standard errors imply. R's netmeta, run with " + s.estimator + " on the same typed effects, treats those comparisons as independent, so its tau-squared and standard errors can differ, sometimes clearly. The R script prints both results.");
       var z = c.R.S.filter(function (x) { return x.zero; }).length; if (z) out.warn.push("0.5 was added to every arm of " + plural(z, "study") + " with an empty cell. If events are rare, the Mantel-Haenszel method on the network meta-analysis page needs no such addition.");
       return out;
     },
@@ -389,6 +390,7 @@
     var W = c.R.given ? c.rows() : [], G2 = function (f) { return W.map(f).join(", "); };
     var L = c.R.given ? ["# one row per comparison; TE is treat1 compared with treat2" + (c.scale === "log" ? ", on the log scale" : ""), "p <- data.frame(studlab = c(" + G2(function (x) { return U.rStr(x.study); }) + "),", "  treat1 = c(" + G2(function (x) { return rId(c, x.t2); }) + "),", "  treat2 = c(" + G2(function (x) { return rId(c, x.t1); }) + "),", "  TE = " + U.rVec(W.map(function (x) { return x.typed === undefined ? x.est : x.typed; })) + ",", "  seTE = " + U.rVec(W.map(function (x) { return x.se; })) + ")"] : ["study <- c(" + A.map(function (a) { return U.rStr(a.id); }).join(", ") + ")", "treat <- c(" + A.map(function (a) { return rId(c, a.t); }).join(", ") + ")"];
     if (coded) L.push("# T1, T2, ... stand for: " + c.G.names.map(function (t, i) { return "T" + (i + 1) + " = " + U.rStr(t); }).join("; "));
+    var plain = plainDiffers(c); if (plain) L.push("typed <- p   # the rows as they were entered");
     if (c.R.given) { if (c.R.rounded) L.push("# a study whose rounded effects do not add up: the closest effects that do, from a common-effect model of that study alone; the standard errors stay as entered", "for (id in c(" + list(c.R.S.filter(function (x) { return x.rounded; }).map(function (x) { return U.rStr(x.id); }), Infinity) + ")) { i <- p$studlab == id; p$TE[i] <- netmeta(TE, seTE, treat1, treat2, studlab, data = p[i, ], tol.multiarm = 1e6, warn = FALSE)$TE.common[cbind(p$treat1[i], p$treat2[i])] }"); } else if (c.R.counts) L.push("events <- " + num("e"), "n <- " + num("n"), "p <- pairwise(treat = treat, event = events, n = n, studlab = study, sm = \"" + M + "\", allstudies = TRUE)   # every pair of arms; 0.5 is added to every arm of a study with an empty cell");
     else L.push("m <- " + num("m"), "sd <- " + num("s"), "n <- " + num("n"), "p <- pairwise(treat = treat, mean = m, sd = sd, n = n, studlab = study, sm = \"" + M + "\")   # every pair of arms");
     if (M === "SMD" && !c.R.given) L.push("# Hedges' small-sample factor, which pairwise() leaves out; N and k: people and arms in the study (its SD is pooled over all arms)", "N <- as.numeric(tapply(n, study, sum)[p$studlab]); k <- as.numeric(tapply(n, study, length)[p$studlab])", "p$TE <- p$TE * exp(lgamma((N - k) / 2) - log(sqrt((N - k) / 2)) - lgamma((N - k - 1) / 2))", "p$seTE <- sqrt(1 / p$n1 + 1 / p$n2 + p$TE^2 / (2 * N))");
@@ -396,6 +398,7 @@
     // netmeta's REML and ML use a within-study covariance that differs slightly from the one implied by the standard errors for
     // standardised differences, and for risk ratios with an empty cell. There the variance is estimated with the implied one.
     var own = !s.common && s.estimator !== "DL" && c.R.S.some(function (x) { return x.arms.length > 2 && (M === "SMD" || c.R.given || (M === "RR" && x.zero)); });
+    // For typed effects the difference can be clear, so the script also runs netmeta alone and prints both results (plainDiffers).
     // netmeta can also stop with REML or ML when one single comparison does not converge (Baker 2009); the same function then helps.
     var lik = !s.common && s.estimator !== "DL", args = (c.R.given ? "TE, seTE, treat1, treat2, studlab, data = p, sm = \"" + (NAME[M] && M.length < 4 ? M : "") + "\"" : "p") + ", common = " + (s.common ? "TRUE" : "FALSE") + ", random = " + (s.common ? "FALSE" : "TRUE") + ", reference.group = " + rId(c, s.ref)  + ", warn = FALSE", preset = "netmeta(" + args + ", tau.preset = tau_net(p, \"" + s.estimator + "\"))";
     if (lik) L.push("# between-study variance with the covariance of a multi-arm study that its standard errors imply", "tau_net <- function(p, method) {", "  y <- NULL; X <- NULL; V <- list(); st <- NULL; ar <- NULL; tr <- unique(c(p$treat1, p$treat2))", "  for (id in unique(p$studlab)) {", "    g <- which(p$studlab == id); a <- unique(c(p$treat1[g], p$treat2[g])); d <- v <- matrix(0, length(a), length(a), dimnames = list(a, a))",
@@ -403,8 +406,17 @@
       "  sqrt(rma.mv(y, bldiag(V), mods = X, intercept = FALSE, random = ~ factor(ar) | factor(st), rho = 0.5, method = method)$tau2)", "}");
     L.push("net <- " + (own ? preset : lik ? "tryCatch(netmeta(" + args + ", method.tau = \"" + s.estimator + "\"), error = function(e) " + preset + ")" : "netmeta(" + args + ", method.tau = \"DL\")"),
       "M <- list(TE = net$TE." + which(c) + ", lower = net$lower." + which(c) + ", upper = net$upper." + which(c) + ")   # row against column", "");
+    if (plain) L.push("# netmeta alone, on the rows as entered: its " + s.estimator + " treats the comparisons of a study with three or more arms as independent" + (c.R.rounded ? ".\n# tol.multiarm is raised because netmeta stops when the effects of such a study do not add up exactly" : ""),
+      "plain <- tryCatch(netmeta(" + args.replace("data = p,", "data = typed,") + ", method.tau = \"" + s.estimator + "\"" + (c.R.rounded ? ", tol.multiarm = 1e6" : "") + "), error = function(e) { cat(\"netmeta alone stopped:\", conditionMessage(e), \"\\n\"); NULL })",
+      "if (!is.null(plain)) {", "  ref <- " + rId(c, s.ref) + "; others <- setdiff(rownames(net$TE.random), ref)",
+      "  cat(\"tau2: this page\", format(net$tau2, digits = 5), \"| netmeta alone\", format(plain$tau2, digits = 5), \"\\n\")",
+      "  cat(\"Each treatment against\", ref, " + (c.scale === "log" ? "\"(log scale)\", " : "") + "\"\\n\")",
+      "  print(data.frame(treatment = others, page = net$TE.random[others, ref], page.se = net$seTE.random[others, ref], netmeta = plain$TE.random[others, ref], netmeta.se = plain$seTE.random[others, ref]), digits = 5, row.names = FALSE)", "}", "");
     return L.join("\n");
   }
+  // Typed effects with standard errors, a study with three or more arms, and REML or ML: netmeta leaves out the covariance of that
+  // study's comparisons when it estimates the between-study variance; this page uses the one the standard errors imply.
+  function plainDiffers(c) { var s = c.settings(); return !!(c.R.given && !s.common && s.estimator !== "DL" && c.G.parts.length === 1 && s.ref && c.R.S.some(function (x) { return x.arms.length > 2; })); }
 
   P.register("network", {
     design: design, context: context, analyses: [main, geometry, league, rank, het, incons, nsplit, alone, small], primaryIds: ["main"],
