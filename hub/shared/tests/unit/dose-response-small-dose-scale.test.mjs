@@ -28,3 +28,15 @@ for (const method of ['reml', 'ml']) {
     }
   });
 }
+
+// Not by chance of rounding: every small unit reaches the maximum, for each curve whose fixed start is lost in rounding.
+for (const model of ['quadratic', 'rcs']) for (const method of ['reml', 'ml']) {
+  test(`${model}, two-stage ${method}: the maximum is reached for doses divided by 1e5, 1e6 and 1e7`, () => {
+    const opts = { model, knots: 3, covariance: 'indep', proc: '2stage', method };
+    for (const unit of [1e5, 1e6, 1e7]) {
+      const fit = D.fitDR(studies(unit), opts), best = D.fitDR(studies(unit), { ...opts, polish: true });
+      assert.ok(fit.ok && best.ok, fit.error || best.error);
+      assert.ok(best.logLik - fit.logLik < 1e-6, `unit ${unit}: log-likelihood ${fit.logLik}, maximum ${best.logLik}`);
+    }
+  });
+}

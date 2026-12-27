@@ -442,7 +442,16 @@
       var WMW = mmul(mmul(W, M), W), WW = kron(W, W);
       lhs = lhs ? madd(lhs, WW) : WW; rhs = rhs ? madd(rhs, WMW) : WMW;
     });
-    var v = mvec(cholInv(lhs, "IGLS system"), [].concat.apply([], rhs)), out = mz(k, k);
+    // The start must be accurate to rounding: where the likelihood is flat, an error of 1e-11 here can move the
+    // point at which R's stopping rule ends the search. So the system is scaled to a unit diagonal, solved, and
+    // corrected twice with its own residual.
+    var b0 = [].concat.apply([], rhs), d = lhs.map(function (row, i) { return 1 / Math.sqrt(row[i]); }), out = mz(k, k);
+    var rescale = function (A) { return A.map(function (row, i) { return row.map(function (x, j) { return x * d[i] * d[j]; }); }); };
+    var inv = rescale(cholInv(rescale(lhs), "IGLS system")), v = mvec(inv, b0);
+    for (var n = 0; n < 2; n++) {
+      var fitted = mvec(lhs, v), step = mvec(inv, b0.map(function (x, i) { return x - fitted[i]; }));
+      v = v.map(function (x, i) { return x + step[i]; });
+    }
     for (var a = 0; a < k; a++) for (var b = 0; b < k; b++) out[a][b] = (v[a * k + b] + v[b * k + a]) / 2;
     return nearestPD(out);
   }
@@ -957,8 +966,11 @@
       var U0 = cholU(sumCross(ctx.X));
       ctx.const = ctx.reml ? -0.5 * (nall - ctx.X[0][0].length) * LOG2PI + sumLogDiag(U0) : -0.5 * nall * LOG2PI;
       Psi = mz(q, q); for (var i = 0; i < q; i++) Psi[i][i] = 0.001;
-      var rescue = false;
-      try {
+      // The fixed start 0.001 I is in units of the coefficients squared. With very small doses it can be so small
+      // against the sampling variances of every study that adding it is lost in rounding: the search in the doses'
+      // own units then fails or stops short by chance. Such a fit goes straight to the search on rescaled terms.
+      var rescue = Psi.some(function (r, j) { return 0.001 < SQRT_EPS * Math.min.apply(null, ctx.S.map(function (s) { return s[j][j]; })); });
+      if (!rescue) try {
         for (var it = 0; it < 10; it++) Psi = rescaledStep(ctx, Psi);
         var opt = vmmin(function (p) { return -loglik(ctx, parToPsi(p, q)); }, function (p) { return llGrad(ctx, p).map(function (v) { return -v; }); },
           psiToPar(Psi), 100, SQRT_EPS);
