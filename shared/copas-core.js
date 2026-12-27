@@ -3140,6 +3140,16 @@
     }
     singleStart.differs = selFirst !== undefined && selFirst !== selAdj;
 
+    // The (gamma0, gamma1) pair behind a point of the returned line (1-based), and the publication probability the
+    // selection model gives there to the studies with the largest and the smallest standard error.
+    var pointAt = function (sel) {
+      if (sel === undefined || sel === null) return null;
+      var u = ord2[sel - 1];
+      return { gamma0: g0s[u], gamma1: g1s[u], publprob_seTE_max: pnorm(g0s[u] + g1s[u] / seMax),
+               publprob_seTE_min: pnorm(g0s[u] + g1s[u] / seMin) };
+    };
+    singleStart.selected_point = pointAt(selFirst);
+
     // What the other choice of opts.better_optimum_stage5_tau0 gives on the same orthogonal line.
     var otherP = pick(useTau0 ? pvalRsbDefault : pvalRsbT, ord2);
     var otherSel = adjustSelection(otherP, signRsb);
@@ -3205,7 +3215,7 @@
       upper_slope: ciSlope.map(function (c) { return c.upper; }),
       statistic_slope: ciSlope.map(function (c) { return c.statistic; }),
       pval_slope: ciSlope.map(function (c) { return c.p; }),
-      sel_adj: selAdj,
+      sel_adj: selAdj, selected_point: pointAt(selAdj),
       TE_adjust: TEadj, seTE_adjust: seTEadj, tau_adjust: tauAdj,
       pval_rsb_adj: pvalRsbAdj, N_unpubl_adj: NunpublAdj,
       lower_adjust: ciAdjust.lower, upper_adjust: ciAdjust.upper,

@@ -22,6 +22,14 @@ the section is renamed to that version and dated, and a fresh
 - Registry survival: the Guyot step is written from the equations of the 2012
   paper. When two at-risk times fall before the same curve point, it no longer
   loses events or takes seconds. Other tables give the same patients.
+- Copas: the page shows which point of the selection model it reports, says when the
+  result depends on the starting values, and exports an R script. In most cases
+  the script gives the page's result again, and it says when it does not. It also prints
+  metasens's own result. No estimate is changed.
+- IPD-Meta-Pro: the "Editorial Review" help tab, which showed an invented journal
+  review with scores, is now "Methods and references". No calculation is changed.
+- Eleven invented reviews, written in the name of journal editors or users, are deleted.
+  Files that quoted them now say that no journal took part.
 - HTA: four methods in `frontierMeta.js` that returned fixed numbers (joint model,
   multi-state, landmark, pseudo-observations) are removed, and covariate-adjusted
   RMST is refused. No page used them.
