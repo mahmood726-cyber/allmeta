@@ -41,3 +41,32 @@ test('one row per study with a dose column is an ordinary table, with limits or 
     }
   }
 });
+
+const detect = (head, rows) => A.detect(A.parseTable([head, ...rows].join('\n')));
+const two = (cells) => ['A', 'B', 'C'].flatMap((s) => cells.map((c) => `${s},${c}`));
+
+test('"level" beside a subgroup column is left as on main', () => {
+  for (const levels of [['1', '2'], ['low', 'high']]) {
+    assert.strictEqual(detect('study,level,subgroup,yi,vi', two([`${levels[0]},x,.2,.01`, `${levels[1]},y,.3,.01`])).type, 'effect-se');
+    assert.strictEqual(detect('study,level,subgroup,rr,lower,upper', two([`${levels[0]},x,1.2,1,1.5`, `${levels[1]},y,1.4,1.1,1.8`])).type, 'effect-ci');
+  }
+});
+
+test('other dose headings are recognised with counts, limits and variances', () => {
+  for (const h of ['mg', 'mg/day', 'g', 'mcg', 'dose_level', 'dosage mg/day']) {
+    assert.strictEqual(detect(`study,${h},events,total`, two(['0,5,100', '10,9,100'])).type, 'dose-response', h);
+    if (h === 'g') continue;   // "g" is also Hedges' g, so beside an effect column it is left as on main
+    assert.strictEqual(detect(`study,${h},rr,lower,upper`, two(['10,1.2,1,1.5', '20,1.4,1.1,1.8'])).type, 'dose-response', h);
+    assert.strictEqual(detect(`study,${h},rr,lower,upper`, two(['5-10,1.2,1,1.5', '10-20,1.4,1.1,1.8'])).type, null, h);
+  }
+});
+
+test('a text column about dosing, and one row per study, are left as on main', () => {
+  assert.strictEqual(detect('study,dosage form,events,total', two(['tablet,5,100', 'capsule,9,100'])).type, 'proportion');
+  assert.strictEqual(detect('study,dose frequency,events,total', two(['1x,5,100', '2x,9,100'])).type, 'proportion');
+  assert.strictEqual(detect('study,mg,events,total', ['A,10,5,100', 'B,20,9,100', 'C,30,7,100']).type, 'proportion');
+});
+
+test('a column headed g beside effects is left as on main', () => {
+  assert.strictEqual(detect('study,g,yi,sei', two(['1,.2,.1', '2,.3,.1'])).type, 'effect-se');
+});
