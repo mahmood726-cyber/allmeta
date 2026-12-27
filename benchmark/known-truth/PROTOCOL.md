@@ -101,3 +101,21 @@ No cell, measure, seed, repetition count or band is changed after the first run.
   PROMPT.md from an empty folder; newer GPT models were refused by the account, so this is not the most advanced one.
   `agy.json`: agy on pc2 set to Gemini Neon (XHigh) (the setting; the tool did not confirm the model name), about 23:18 to 23:36 UTC,
   same prompt, empty folder; committed before it was run. Condition ids 1001-1012 Claude, 1013-1024 Codex, 1025-1036 agy.
+
+## Repair of the suggested analysis: rule and test fixed before the test is run (27 Dec 2026, 00:30 UTC)
+Shaped on: the 144 cells, repetitions 1 to 500 (tables in RESULTS.md, plus a comparison of four interval rules on the same
+repetitions: Hartung-Knapp always 81 cells in band, Cochrane's rule 55, Hartung-Knapp with floor 31, wider of Wald and
+Hartung-Knapp 57). The 36 model-proposed conditions had been scored before the rule was chosen, so they are not a clean test.
+New rule for two-arm count data, odds ratio or risk ratio:
+1. Studies with no events in both arms, or events in every participant of both arms, are left out of the inverse-variance
+   analysis and named (they stay in for the risk difference).
+2. The interval is Hartung-Knapp whenever at least three studies are pooled; with two, as before.
+3. The random-effects analysis stays the main one whatever the share of empty cells; Mantel-Haenszel is shown beside it.
+4. When Mantel-Haenszel without correction cannot be computed (every event in one arm), it is computed with 0.5 added to
+   studies with an empty cell, and says so.
+This is what `meta::metabin(method.random.ci = "HK")` computes, so the claim tested is about defaults, not a new method.
+Test, on data that did not shape the rule: (a) the 144 cells, repetitions 501 to 1500; (b) 48 new cells: k = 4, 8, 15;
+control risk 0.01, 0.05; theta = 0, log 0.7; tau = 0.15, 0.5; allocation 1:1, 1:2; ids 2001 to 2048, 1,000 repetitions.
+Arms: the repaired suggested analysis (the page's plan code, run as is), the old one, and R's three default calls.
+Pass, as rule 1 of the protocol: in band in at least 10 more of the 144 cells (a), and at least 4 more of the 48 (b), than each
+R default, with a higher lowest coverage. Anything else is reported as not passed.
