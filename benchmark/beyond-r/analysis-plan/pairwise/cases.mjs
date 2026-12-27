@@ -16,6 +16,7 @@ export const EDGE = {
   "empty-cells": B + "S1,0,50,3,51\nS2,2,61,5,60\nS3,0,40,0,41\nS4,1,30,4,31\nS5,20,20,19,21\nS6,3,44,6,43\n",
   "names-with-punctuation": "study,effect,se,region of trial,year\n\"M\u00fcller, \"\"A\"\"\",0.2,0.1,\"North, east\",2001\nO'Neil \\ B,0.5,0.15,South,2003\nS3,-0.1,0.2,\"North, east\",2002\nS4,0.3,0.12,South,1999\nS5,0.32,0.22,\"North, east\",2010\n",
   "events-in-one-arm": B + "S1,3,50,0,51\nS2,2,61,0,60\nS3,1,40,0,41\nS4,4,30,0,31\nS5,0,25,0,26\n",
+  "one-study-with-events": B + "S1,3,150,1,50\nS2,0,40,0,41\nS3,0,60,0,20\n",
   "hazard-ratios-with-groups": "study,HR,lower,upper,phase,year\nA,0.8,0.6,1.07,II,2001\nB,0.7,0.5,0.98,III,2004\nC,0.95,0.8,1.13,III,2008\nD,0.6,0.35,1.03,II,2009\nE,0.88,0.7,1.11,III,2012\n",
 };
 export const EXAMPLES = ["binary-bcg", "continuous", "effect-se", "effect-ci-hr", "correlation", "proportion", "messy"];

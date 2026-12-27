@@ -272,9 +272,13 @@
   // (the common 1 - 3/(4m - 1) differs from it by about 1e-4 at m = 18 and 1% at m = 2)
   function lgamma(x) { var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5], y = x, t = x + 5.5, s = 1.000000000190015, j; t -= (x + 0.5) * Math.log(t); for (j = 0; j < 6; j++) s += c[j] / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
   function hedgesJ(m) { return Math.exp(lgamma(m / 2) - Math.log(Math.sqrt(m / 2)) - lgamma((m - 1) / 2)); }
-  function escalcBinary(a, b, c, d, measure) { // same convention as metafor add=1/2, to="only0", drop00=FALSE
+  // Only a study with an empty cell gets something added (metafor: to = "only0"). For the risk difference it is 0.5 in every
+  // cell (metafor add = 1/2). For ratios the amount follows the arm sizes: n1/(n1+n0) in both cells of arm 1 and n0/(n1+n0) in
+  // both cells of arm 0 (Sweeting, Sutton, Lambert 2004, the "treatment arm" correction; incr = "TACC" in R's meta). With equal
+  // arms that is 0.5; with unequal arms a flat 0.5 pushes the ratio towards the larger arm (benchmark/known-truth).
+  function escalcBinary(a, b, c, d, measure) {
     var aa = a, bb = b, cc = c, dd = d;
-    if (a === 0 || b === 0 || c === 0 || d === 0) { aa += .5; bb += .5; cc += .5; dd += .5; }
+    if (a === 0 || b === 0 || c === 0 || d === 0) { var kt = measure === "RD" ? 0.5 : (a + b) / (a + b + c + d), kc = measure === "RD" ? 0.5 : 1 - kt; aa += kt; bb += kt; cc += kc; dd += kc; }
     if (measure === "RD") { var p1 = aa / (aa + bb), p0 = cc / (cc + dd); return { yi: p1 - p0, vi: aa * bb / Math.pow(aa + bb, 3) + cc * dd / Math.pow(cc + dd, 3) }; }
     if (measure === "RR") return { yi: Math.log((aa / (aa + bb)) / (cc / (cc + dd))), vi: 1 / aa - 1 / (aa + bb) + 1 / cc - 1 / (cc + dd) };
     return { yi: Math.log((aa * dd) / (bb * cc)), vi: 1 / aa + 1 / bb + 1 / cc + 1 / dd };
@@ -353,7 +357,7 @@
       (an.knha ? "Confidence intervals use the Hartung-Knapp adjustment with a t distribution on k-1 degrees of freedom. " : "") +
       (an.pi ? "The 95% prediction interval uses t(k-1) with the variance tau-squared plus the squared standard error of the pooled effect (Cochrane Handbook v6.5). " : "") +
       "Heterogeneity is reported as tau-squared and I-squared. ";
-    if (fx.type === "binary" && fx.studies.some(function (s) { return s.zero; })) t += "Studies with a zero cell received a continuity correction of 0.5 in all cells (metafor default, add = 1/2, only for those studies). ";
+    if (fx.type === "binary" && fx.studies.some(function (s) { return s.zero; })) t += fx.measure === "RD" ? "Studies with a zero cell received a continuity correction of 0.5 in all cells (metafor default, add = 1/2, only for those studies). " : "Studies with a zero cell received a continuity correction that follows the arm sizes: n1/(n1+n2) was added to both cells of the first arm and n2/(n1+n2) to both cells of the second (the treatment-arm correction of Sweeting et al. 2004; 0.5 when the arms are equal; only for those studies). ";
     if (fx.noEvents && fx.noEvents.length) t += noEventsText(fx) + " ";
     if (fx.dropped.length) t += fx.dropped.length + " row" + (fx.dropped.length > 1 ? "s were" : " was") + " excluded because the data could not be used (" + fx.dropped.map(function (d) { return d.label; }).join(", ") + "). ";
     t += "Calculations were done with the allmeta 'Analyse my data' page" + (ctx.verified ? ", and the pooled estimate, interval, tau-squared and I-squared were checked in the browser against R's metafor." : "; they have not been checked against R in this session.") + " This paragraph was written automatically from the settings used; check it against what you did before you reuse it.";
@@ -367,7 +371,8 @@
     L.push("# Analyse my data: R script for the analysis shown on the page", "# R reference: metafor::rma (REML, Hartung-Knapp) . Run with Rscript --vanilla <this file>", "suppressPackageStartupMessages(library(metafor))");
     L.push("lab <- c(" + fx.studies.map(function (s) { return rq(s.label); }).join(", ") + ")");
     var call;
-    if (det.type === "binary") { L.push("ai <- " + sub("ev1") + "; n1i <- " + sub("n1") + "; ci <- " + sub("ev0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", ai = ai, n1i = n1i, ci = ci, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha", add = 1/2, to = "only0", drop00 = FALSE)'; }
+    if (det.type === "binary") { L.push("ai <- " + sub("ev1") + "; n1i <- " + sub("n1") + "; ci <- " + sub("ev0") + "; n2i <- " + sub("n0")); if (fx.measure === "RD") call = 'rma(measure = "' + fx.measure + '", ai = ai, n1i = n1i, ci = ci, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha", add = 1/2, to = "only0", drop00 = FALSE)';
+      else { L.push("# a study with an empty cell: the amount added follows the arm sizes (0.5 when they are equal)", "z0 <- ai == 0 | ci == 0 | ai == n1i | ci == n2i; kt <- ifelse(z0, n1i / (n1i + n2i), 0); kc <- ifelse(z0, n2i / (n1i + n2i), 0)"); call = 'rma(measure = "' + fx.measure + '", ai = ai + kt, bi = n1i - ai + kt, ci = ci + kc, di = n2i - ci + kc, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha", add = 0, drop00 = FALSE)'; } }
     else if (det.type === "continuous") { L.push("m1i <- " + sub("m1") + "; sd1i <- " + sub("sd1") + "; n1i <- " + sub("n1") + "; m2i <- " + sub("m0") + "; sd2i <- " + sub("sd0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", m1i = m1i, sd1i = sd1i, n1i = n1i, m2i = m2i, sd2i = sd2i, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha")'; }
     else if (det.type === "correlation") { L.push("ri <- " + sub("r") + "; ni <- " + sub("n")); call = 'rma(measure = "ZCOR", ri = ri, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha")'; }
     else if (det.type === "proportion") { L.push("xi <- " + sub("events") + "; ni <- " + sub("total")); call = 'rma(measure = "PLO", xi = xi, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha", add = 1/2, to = "only0")'; }

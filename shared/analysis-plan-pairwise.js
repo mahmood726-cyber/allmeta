@@ -50,6 +50,7 @@
 
   // ---------- pooling with the plan's settings ----------
   function pool(y, v, o) {
+    if (y.length === 1) { var s1 = Math.sqrt(v[0]); return { mu: y[0], se: s1, lo: y[0] - Z * s1, hi: y[0] + Z * s1, tau2: 0, I2: 0, Q: 0, hk: false, k: 1 }; } // one study: its own Wald interval, nothing pooled
     var method = o.model === "common" ? "FE" : o.estimator, C = MA(), f = C.pool(y, v, { method: method, knha: false }), hk = false;
     if (method !== "FE" && y.length > 1) {
       hk = o.ci === "hk" || o.ci === "floor" || (o.ci === "hk3" && y.length > 2) || (o.ci === "cochrane" && y.length > 2 && f.tau2 > TINY * mean(v)); // R's iteration stops just above 0, so "0" needs a margin
@@ -80,7 +81,7 @@
   // ---------- analyses ----------
   var main = {
     id: "main", group: "Main result", title: "Pooled effect", what: "One average effect across the studies, with its interval and where a new study would be expected to fall.",
-    advice: function (d) { return d.k < 2 ? { state: "no", why: "Needs at least two usable studies." } : { state: "on", why: d.k + " studies measure the same thing, so they can be averaged." }; },
+    advice: function (d) { return d.k === 1 && d.type === "binary" && d.doubleZero ? { state: "on", why: "Only one study has an event, so nothing can be averaged. Its own result is shown." } : d.k < 2 ? { state: "no", why: "Needs at least two usable studies." } : { state: "on", why: d.k + " studies measure the same thing, so they can be averaged." }; },
     options: function (d) {
       var o = [], M = d.type === "binary" ? [["OR", "Odds ratio"], ["RR", "Risk ratio"], ["RD", "Risk difference"]] : d.type === "continuous" ? [["SMD", "Standardised difference (Hedges' g)"], ["MD", "Mean difference"]] : null;
       if (M) o.push({ id: "measure", label: "Effect measure", choices: M, value: d.measure, why: d.type === "binary" ? "The page's setting. Risk ratios are easier to read; odds ratios fit more kinds of data." : "Choose the mean difference if every study used the same scale." });
@@ -95,6 +96,7 @@
     },
     run: function (c, o) {
       var f = pool(c.y, c.v, o), sc = c.scale, n = U.nullValue(sc), n0 = nums("", f), out = { est: [{ label: "Pooled effect", mu: f.mu, lo: f.lo, hi: f.hi }], say: [], nums: n0, fit: f, warn: [] };
+      if (f.k === 1) { out.est[0].label = c.lab[0]; out.say.push("Only " + c.lab[0] + " has an event, so nothing was pooled. Its own " + c.name + " is " + U.ci(f, sc) + ". One study with few events is weak evidence; the other studies show only that events are rare."); out.warn.push(A().noEventsText(c.fx)); out.studies = c.S; return out; }
       n0.tau2 = f.tau2; if (o.model !== "common") n0.I2 = f.I2;
       var sd = U.side(f, sc);
       out.say.push("Pooled " + c.name + " " + U.ci(f, sc) + " from " + f.k + " studies (" + settings(o) + (o.model !== "common" && o.ci === "cochrane" ? ": " + (f.hk ? "Hartung-Knapp used" : "Wald used, because " + (f.k === 2 ? "there are two studies" : "tau-squared is 0")) : o.model !== "common" && o.ci === "hk3" && !f.hk ? ": Wald used, because there are two studies" : "") + ")." + (sd === null ? "" : sd === 0 ? " The interval includes " + n + " (no effect), which does not show that there is none." : " The interval excludes " + n + " (no effect)."));
@@ -103,7 +105,7 @@
       if (o.model === "common") out.warn.push("A common-effect model assumes every study estimates the same effect; the interval leaves out differences between studies.");
       out.studies = c.S; return out;
     },
-    r: function (c, o) { return { code: ["r <- fit(yi, vi, " + rOpts(o) + ")", "half <- qt(0.975, r$k - 1) * sqrt(r$tau2 + r$se^2)"], checks: checks("", "r").concat([["tau2", "r$tau2"], ["I2", "r$I2", "1e-4"], ["prediction lower", "r$b - half"], ["prediction upper", "r$b + half"]]) }; },
+    r: function (c, o) { if (c.k === 1) return { code: ["r <- list(b = yi[1], ci.lb = yi[1] - qnorm(0.975) * sqrt(vi[1]), ci.ub = yi[1] + qnorm(0.975) * sqrt(vi[1]))"], checks: checks("", "r") }; return { code: ["r <- fit(yi, vi, " + rOpts(o) + ")", "half <- qt(0.975, r$k - 1) * sqrt(r$tau2 + r$se^2)"], checks: checks("", "r").concat([["tau2", "r$tau2"], ["I2", "r$I2", "1e-4"], ["prediction lower", "r$b - half"], ["prediction upper", "r$b + half"]]) }; },
     text: function (o, c) { return "We will pool the " + c.name + (o.model === "common" ? " with a common-effect model." : " with a random-effects model, " + o.estimator + " between-study variance, and " + ({ cochrane: "a Hartung-Knapp interval, or a Wald-type interval if there are two studies or tau-squared is zero (the Cochrane rule)", hk3: "a Hartung-Knapp interval (Wald-type where only two studies are pooled)", hk: "a Hartung-Knapp interval", floor: "a Hartung-Knapp interval that is never narrower than the Wald-type one", wald: "a Wald-type interval" })[o.ci] + (o.pi === "yes" ? ", with a 95% prediction interval." : ".")); }
   };
 
@@ -333,11 +335,13 @@
   // ---------- R prelude ----------
   function prelude(c) {
     var t = c.det.type, L = ["lab <- c(" + c.lab.map(U.rStr).join(", ") + ")"], col = function (r) { return U.rVec(c.cell(r)); };
-    if (t === "binary") L.push("ai <- " + col("ev1") + "; n1i <- " + col("n1"), "ci <- " + col("ev0") + "; n2i <- " + col("n0"), "effects <- function(m) escalc(measure = m, ai = ai, n1i = n1i, ci = ci, n2i = n2i, add = 1/2, to = \"only0\", drop00 = FALSE)");
+    if (t === "binary") L.push("ai <- " + col("ev1") + "; n1i <- " + col("n1"), "ci <- " + col("ev0") + "; n2i <- " + col("n0"), "# a study with an empty cell: 0.5 is added for the risk difference; for ratios the amount follows the arm sizes (0.5 when they are equal)",
+      "tacc <- function(m, a, n1, cc, n2) { z0 <- a == 0 | cc == 0 | a == n1 | cc == n2; kt <- ifelse(z0, if (m == \"RD\") 0.5 else n1 / (n1 + n2), 0); kc <- ifelse(z0, if (m == \"RD\") 0.5 else n2 / (n1 + n2), 0)", "  escalc(measure = m, ai = a + kt, bi = n1 - a + kt, ci = cc + kc, di = n2 - cc + kc, add = 0, drop00 = FALSE) }",
+      "effects <- function(m) tacc(m, ai, n1i, ci, n2i)");
     if (t === "binary") { // every row with usable counts, for the comparison of measures: which studies say nothing depends on the measure
       var rows = c.S.map(function (s) { return s.row; }).concat((c.fx.noEvents || []).map(function (s) { return s.row; })).sort(function (x, y) { return x - y; }), all = function (r) { return U.rVec(rows.map(function (i) { return U.toNum(c.table.rows[i - 1][c.det.mapping[r]]); })); };
       L.push("# studies with no events in either arm are left out of ratios; with only events in both arms, out of the odds ratio", "a_all <- " + all("ev1") + "; n1_all <- " + all("n1"), "c_all <- " + all("ev0") + "; n2_all <- " + all("n0"),
-        "effects_any <- function(m) { keep <- if (m == \"RD\") rep(TRUE, length(a_all)) else if (m == \"OR\") !((a_all == 0 & c_all == 0) | (a_all == n1_all & c_all == n2_all)) else !(a_all == 0 & c_all == 0)", "  escalc(measure = m, ai = a_all[keep], n1i = n1_all[keep], ci = c_all[keep], n2i = n2_all[keep], add = 1/2, to = \"only0\", drop00 = FALSE) }");
+        "effects_any <- function(m) { keep <- if (m == \"RD\") rep(TRUE, length(a_all)) else if (m == \"OR\") !((a_all == 0 & c_all == 0) | (a_all == n1_all & c_all == n2_all)) else !(a_all == 0 & c_all == 0)", "  tacc(m, a_all[keep], n1_all[keep], c_all[keep], n2_all[keep]) }");
     }
     else if (t === "continuous") L.push("m1i <- " + col("m1") + "; sd1i <- " + col("sd1") + "; n1i <- " + col("n1"), "m2i <- " + col("m0") + "; sd2i <- " + col("sd0") + "; n2i <- " + col("n0"), "effects <- function(m) escalc(measure = m, m1i = m1i, sd1i = sd1i, n1i = n1i, m2i = m2i, sd2i = sd2i, n2i = n2i)");
     else if (t === "correlation") L.push("ri <- " + col("r") + "; ni <- " + col("n"), "effects <- function(m) escalc(measure = m, ri = ri, ni = ni)");

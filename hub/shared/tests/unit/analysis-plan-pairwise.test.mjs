@@ -67,6 +67,23 @@ test("counts: a study with no events in either arm is left out of ratios and nam
   assert.match(A.noEventsText(fx("RR")), /1 study with no events in either arm was left out of the pooled RR/);
 });
 
+test("counts: the amount added to an empty cell follows the arm sizes for ratios, and is 0.5 for the risk difference", () => {
+  const fx = (t, m) => { const T = A.parseTable("study,events1,n1,events0,n0\n" + t); return A.toEffects(T, A.detect(T), { measure: m }).studies; }, near = (x, y) => assert.ok(Math.abs(x - y) < 1e-12, x + " " + y);
+  let s = fx("a,0,50,3,150\nb,4,60,6,60\n", "OR")[0]; near(s.yi, Math.log((0.25 * 147.75) / (50.25 * 3.75))); near(s.vi, 1 / 0.25 + 1 / 50.25 + 1 / 3.75 + 1 / 147.75);
+  s = fx("a,0,50,3,150\nb,4,60,6,60\n", "RR")[0]; near(s.yi, Math.log((0.25 / 50.5) / (3.75 / 151.5)));
+  s = fx("a,0,80,3,80\nb,4,60,6,60\n", "OR")[0]; near(s.yi, Math.log((0.5 * 77.5) / (80.5 * 3.5))); // equal arms: 0.5, as before
+  s = fx("a,0,50,3,150\nb,4,60,6,60\n", "RD")[0]; near(s.yi, 0.5 / 51 - 3.5 / 151);
+  near(fx("a,0,50,3,150\nb,4,60,6,60\n", "OR")[1].yi, Math.log((4 * 54) / (56 * 6))); // nothing added without an empty cell
+});
+
+test("counts: when only one study has an event its own result is shown, and the page says nothing was pooled", () => {
+  const x = read(text("one-study-with-events")); assert.equal(x.plan.design.k, 1); assert.equal(states(x.plan).main, "on"); assert.match(P.item(x.plan, "main").why, /Only one study has an event/);
+  const o = run(x), r = o.results[0], y = Math.log((3 * 49) / (147 * 1)), se = Math.sqrt(1 / 3 + 1 / 147 + 1 / 1 + 1 / 49);
+  assert.ok(Math.abs(r.nums.estimate - y) < 1e-12); assert.ok(Math.abs(r.nums.lower - (y - 1.959963984540054 * se)) < 1e-12); assert.match(r.say[0], /Only S1 has an event, so nothing was pooled/); assert.match(r.warn.join(" "), /2 studies with no events/);
+  for (const id of ["het", "loo", "rare", "asym"]) assert.equal(states(x.plan)[id], "no", id);
+  const one = read("study,effect,se\nS1,0.2,0.1\n"); assert.equal(states(one.plan).main, "no", "a single study of another kind is still not a pooled result");
+});
+
 test("counts: Mantel-Haenszel adds 0.5 only when it has no answer otherwise, and says so", () => {
   const x = read(text("events-in-one-arm")); assert.equal(x.plan.primary, "main"); const r = run(x).results.find((q) => q.id === "rare");
   assert.ok(!r.error, r.error); assert.match(r.say[0], /Every event is in the same arm.*0\.5 was added/); assert.match(r.warn.join(" "), /direction, not a size/); assert.match(P.rCheckScript(x.plan, run(x)), /rma\.mh\(.*add = c\(1\/2, 1\/2\), to = c\("only0", "only0"\), correct = FALSE\)/);

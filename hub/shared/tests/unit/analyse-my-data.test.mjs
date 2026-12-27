@@ -20,9 +20,12 @@ test('BCG vaccine trials reproduce the published metafor result (REML, RR): -0.7
   assert.ok(Math.abs(an.mu+0.7145)<5e-5,'mu '+an.mu); assert.ok(Math.abs(an.se-0.1798)<5e-5,'se '+an.se);
   assert.ok(Math.abs(an.tau2-0.3132)<5e-5,'tau2 '+an.tau2); assert.ok(Math.abs(an.I2-92.2)<0.05,'I2 '+an.I2);
 });
-test('binary effects equal the shared fragility engine escalc (same convention)',()=>{
+// With an empty cell and unequal arms the two differ on purpose for ratios: this page adds n1/(n1+n2) and n2/(n1+n2) (see escalcBinary),
+// the fragility engine keeps metafor's 0.5. Equal arms, no empty cell, and the risk difference are the same in both.
+test('binary effects equal the shared fragility engine escalc where the conventions coincide',()=>{
   const F=require('../../../../shared/fragility.js');
-  for(const m of ['OR','RR','RD']) for(const row of [[4,119,11,128],[0,50,3,47],[5,0,2,40]]){
+  { const a=A._escalcBinary(0,50,3,47,'OR'), b=F._escalc(0,50,3,47,'OR',false); assert.ok(Math.abs(a.yi-b.yi)<1e-12&&Math.abs(a.vi-b.vi)<1e-12,'equal arms'); const c=A._escalcBinary(0,50,3,147,'OR'), e=F._escalc(0,50,3,147,'OR',false); assert.ok(Math.abs(c.yi-e.yi)>0.1,'unequal arms differ'); }
+  for(const m of ['OR','RR','RD']) for(const row of (m==='RD'?[[4,119,11,128],[0,50,3,47],[5,0,2,40]]:[[4,119,11,128],[0,50,3,47]])){
     const a=A._escalcBinary(...row,m), b=F._escalc(...row,m,false); assert.ok(Math.abs(a.yi-b.yi)<1e-12&&Math.abs(a.vi-b.vi)<1e-12);
   }
 });

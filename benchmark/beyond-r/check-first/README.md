@@ -22,7 +22,7 @@
 - **For other errors it is not better** than sorting by outlier or influence (test half: level, both intervals include zero; development half: worse, by 11 and 9 points). Those errors can sit in a number no single slip of which matters.
 - Every planted slip in the development half, and 99% in the test half, was on the page's list. The list held 47% of the numbers on average, because the tables here already contained a conclusion-changing error; in the clean datasets it is often far shorter (`results.json`).
 
-**metafor.** `r-cases.cjs` re-runs 300 slips (100 from each of three examples) in metafor 4.8-0 from the raw numbers; estimate, both limits and the conclusion agree within 1e-6, and the 16 metafor refuses are the ones the page refuses (`r-out.tsv`, unit test `entry-slips.test.mjs`).
+**metafor.** `r-cases.cjs` re-runs 300 slips (100 from each of three examples) in metafor 4.8-0 from the raw numbers; for counts the script leaves out the studies the page leaves out and adds the page's arm-size-based amount to empty cells; estimate, both limits and the conclusion agree within 1e-6, and the 16 metafor refuses are the ones the page refuses (`r-out.tsv`, unit test `entry-slips.test.mjs`).
 
 **Safe wording.** "The page lists the numbers in which a single typing slip would change the conclusion. In 10 held-out datasets, checking in that order found a planted slip after a mean of 14.5% of the numbers, against 20.7% when starting with the most outlying study." Not: that it finds errors, or that unlisted numbers are right.
 
