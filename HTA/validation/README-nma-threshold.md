@@ -49,3 +49,28 @@ treatment. (Two more faults, a stop on shared thresholds and a 0/0 stop on exact
 Study-level thresholds with a normal likelihood, as `nma_thresh` with `nmatype = "fixed"` and tau2 added to the
 likelihood covariance. Contrast-level thresholds from a Bayesian posterior (`recon_vcov`) are not covered.
 The panel needs study comparisons (study, treat1, treat2, TE, seTE); treatment-level estimates are refused with the reason.
+
+## Smallest difference that matters: where the page no longer follows nmathresh (24 Dec 2026)
+
+With `mcid > 0` and `mcid.type = "decision"`, the recommended set is every treatment that beats the control by at
+least the mcid and is within the mcid of the best. nmathresh 0.1.6 `nma_thresh` solves one crossing per pair of
+treatments, so on this rule it
+
+- misses the limit where the better of two recommended treatments pulls ahead of the other by the mcid
+  (effects 2.0 and 2.1, mcid 0.5: the second leaves the set when its result falls by 0.6; `nma_thresh` reports -1.6),
+- reports a limit where two effects come to differ by the mcid although the one behind is still below the mcid
+  against the control, so nothing changes there, and
+- reports no limit at all when nothing is recommended, although a small move can create a recommendation.
+
+The page first copied this (the engine is a port). It now reports the exact limits: each treatment effect moves in a
+straight line as one study result moves, so the set can only change where an effect crosses the mcid or where two
+effects come to differ by exactly the mcid; the set is evaluated just beyond each such point in turn
+(`mcidExact` in `src/engine/nmaThreshold.js`). The port's values are kept (`thresholdsNmathresh`, `nmathresh` on
+each row) and are still compared with R: the 5,210 values above include the 48 runs with an mcid. The page shows the
+nmathresh value beside every limit that differs and says how many rows differ.
+
+Check (`hub/shared/tests/unit/hta-nma-threshold-mcid-exact.test.mjs`): on the 48 reference runs with an mcid, the
+1,806 finite exact limits of two-arm studies were each confirmed by moving the study result to just inside the limit
+(set unchanged) and just beyond it (set becomes the one named). 1,177 nmathresh limits differ from the exact ones;
+each was confirmed wrong the same way (801 too far out or missing, 376 too near). Without an mcid, and with
+`mcid.type = "change"`, nothing changed.

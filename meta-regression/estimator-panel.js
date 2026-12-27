@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* meta-regression/estimator-panel.js -- mixed-effects meta-regression as metafor 4.8 rma.uni fits it:
  * any of eight tau^2 estimators (REML, DL, PM, ML, HE, SJ, EB, HS), the z, t, knha or adhoc test, one or more
  * numeric moderators, and predict.rma(newmods = ...). The page's own single-moderator PM + adhoc engine and
@@ -319,7 +323,8 @@
   function csvCell(v) {
     if (v === null || v === undefined) return 'NA';
     if (typeof v === 'number') return Number.isFinite(v) ? String(v) : (Number.isNaN(v) ? 'NaN' : String(v));
-    const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    let s = String(v); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s;
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   function toCSV(r) {
     const rows = [['section', 'term', 'estimate', 'se', 'statistic', 'df1', 'df2', 'p', 'ci_lb', 'ci_ub', 'pi_lb', 'pi_ub']];
@@ -410,7 +415,9 @@
     let current = null, usedStudies = null;
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = (v, d) => (v === null || v === undefined) ? 'NA' : (Number.isFinite(v) ? v.toFixed(d === undefined ? 4 : d) : String(v));
-    const fp = (v) => (Number.isFinite(v) ? (v < 1e-4 ? (v === 0 ? '0' : v.toExponential(2)) : v.toFixed(4)) : 'NA');
+    // A p-value that underflows to 0 (Q = 1e5, z = 40) is below 1e-300, not zero: the tail functions are exact down to about 1e-320.
+    const fp = (v) => (Number.isFinite(v) ? (v < 1e-4 ? (v === 0 ? '< 1e-300' : v.toExponential(2)) : v.toFixed(4)) : 'NA');
+    const pe = (v) => (v === 0 ? 'p < 1e-300' : 'p = ' + fp(v));
     function clear(msg) {
       current = null; usedStudies = null;
       $('mrest-out').innerHTML = ''; $('mrest-csv').disabled = true;
@@ -462,8 +469,8 @@
         '<dt>I² (residual heterogeneity / unaccounted variability)</dt><dd data-mrest="I2">' + fmt(r.I2, 2) + '%</dd>' +
         '<dt>H² (unaccounted variability / sampling variability)</dt><dd data-mrest="H2">' + fmt(r.H2, 2) + '</dd>' +
         '<dt>R² (amount of heterogeneity accounted for)</dt><dd data-mrest="R2">' + (r.R2 === null ? esc(r.r2note) : fmt(r.R2, 2) + '%' + (r.r2note ? ' (' + esc(r.r2note) + ')' : '')) + '</dd>' +
-        '<dt>Test for residual heterogeneity</dt><dd data-mrest="QE">QE(df = ' + r.QEdf + ') = ' + fmt(r.QE) + ', p = ' + fp(r.QEp) + '</dd>' +
-        '<dt>Test of moderators (coefficients 2:' + r.p + ')</dt><dd data-mrest="QM">' + qm + ', p = ' + fp(r.QMp) + '</dd>' +
+        '<dt>Test for residual heterogeneity</dt><dd data-mrest="QE">QE(df = ' + r.QEdf + ') = ' + fmt(r.QE) + ', ' + pe(r.QEp) + '</dd>' +
+        '<dt>Test of moderators (coefficients 2:' + r.p + ')</dt><dd data-mrest="QM">' + qm + ', ' + pe(r.QMp) + '</dd>' +
         (r.ll0 ? '<dt>Note</dt><dd>The likelihood is higher at τ² = 0 than at the Fisher-scoring solution, so τ² = 0 (as metafor).</dd>' : '') +
         '</dl>';
       if (r.preds.length) {

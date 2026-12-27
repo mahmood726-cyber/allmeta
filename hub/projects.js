@@ -22,8 +22,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Risk of Bias",
-    summary: "Automated Risk-of-Bias assessment for RoB 2 (randomized trials) and ROBINS-I (non-randomized). Paste each study's abstract/methods (or pull from Extract via the sr-extract-v1 / ma-studies-v1 bus); a free in-browser phrase engine reads Cochrane signalling cues and SUGGESTS a per-domain low/some/high judgment with the supporting sentence it keyed on. Every suggestion is reviewer-confirmed or overridden — never auto-final (Screen pattern). Outputs a RoB table + traffic-light figure, feeding the synthesis/MA apps and PRISMA. Optional AI via agent-handoff / BYO-key. Honestly benchmarked: 62.6 vs RobotReviewer 56.7 Macro-F1 on the RoBBR gold subset [measured].",
-    note: "Completes the Design → Search → Screen → Extract → RoB → synthesis pipeline. Beats RobotReviewer on the RoBBR head-to-head (3 of 4 domains); below frontier LLMs. Reproduce: node benchmark/run_rob_benchmark.mjs.",
+    summary: "Automated Risk-of-Bias assessment for RoB 2 (randomized trials) and ROBINS-I (non-randomized). Paste each study's abstract/methods (or pull from Extract via the sr-extract-v1 / ma-studies-v1 bus); a free in-browser phrase engine reads Cochrane signalling cues and SUGGESTS a per-domain low/some/high judgment with the supporting sentence it keyed on. Every suggestion is reviewer-confirmed or overridden — never auto-final (Screen pattern). Outputs a RoB table + traffic-light figure, feeding the synthesis/MA apps and PRISMA. Optional AI via agent-handoff / BYO-key. Decision support that needs human review. Same-record benchmark on 1,045 held-out RoBBR records: Macro-F1 56.9 vs RobotReviewer 55.4, not separated [measured].",
+    note: "Completes the Design → Search → Screen → Extract → RoB → synthesis pipeline. Level with RobotReviewer run on the same records (tie on the primary held-out set); below published frontier-LLM scores. Protocol and tables: validation/rob/RESULTS.md.",
     tags: ["risk-of-bias", "rob2", "robins-i", "automated", "signalling-questions", "robotreviewer", "traffic-light", "pipeline"]
   },
   {
@@ -963,8 +963,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Network Meta-Analysis",
-    summary: "Confidence In Network Meta-Analysis: rate six domains (within-study bias, reporting, indirectness, imprecision, heterogeneity, incoherence) per comparison; shows a suggested High / Moderate / Low / Very low summary (the paper's optional -1/-2 rule) beside the reviewer's final rating. Heatmap view.",
-    note: "Nikolakopoulou 2020.",
+    summary: "Confidence In Network Meta-Analysis: rate six domains (within-study bias, reporting, indirectness, imprecision, heterogeneity, incoherence) per comparison; shows a suggested High / Moderate / Low / Very low summary (the paper's optional -1/-2 rule) beside the reviewer's final rating. Paste the network and imprecision, heterogeneity and incoherence are read from the data by the published rules, within-study bias and indirectness from your study ratings and the contribution matrix; reporting bias and anything the data cannot show need the reviewer's rating with a reason. Heatmap view.",
+    note: "Nikolakopoulou 2020; Papakonstantinou 2020.",
     tags: ["cinema", "nma", "confidence", "certainty"]
   },
   {
@@ -1456,8 +1456,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Evidence Synthesis",
-    summary: "Risk-of-bias traffic-light plot plus weighted summary bar, robvis-style palette. Accepts low / some / high / unclear / na ratings in several shorthand forms.",
-    note: "Matrix grid + weighted-summary view, SVG / PNG / JSON export, offline.",
+    summary: "Risk-of-bias traffic-light plot plus summary bar (share of studies, unweighted), robvis-style palette. Accepts low / some / high / unclear / na ratings in several shorthand forms.",
+    note: "Matrix grid + summary view (unweighted), SVG / PNG / JSON export, offline.",
     tags: ["risk-of-bias", "rob2", "robvis"]
   },
   {
@@ -1742,7 +1742,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Productivity",
-    summary: "Save your whole allmeta review — every app's data and settings, plus the shared ma-studies-v1 bus — as one offline JSON file, and restore it later or on another machine. A single-file, fully-offline alternative to RevMan project files. Round-trip verified.",
+    summary: "Save your whole allmeta review — the data and settings of every app except Living Meta, plus the shared ma-studies-v1 bus — as one offline JSON file, and restore it later or on another machine. A single-file, fully-offline alternative to RevMan project files. Round-trip verified.",
     tags: ["project", "save", "workspace", "portability", "offline"]
   },
   {

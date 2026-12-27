@@ -93,8 +93,15 @@
     <section class="panel">
       <h2>Judgement</h2>
       <div class="summary-grid" id="summary" aria-live="polite"></div>
+      <p class="overall-note" id="overall-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 1rem">A High domain sets the overall judgement even while other domains are unanswered, as in the published guidance (Sterne 2019): answering the rest cannot lower it. Otherwise the overall is shown as not judged until every domain is answered.</p>
       <h2 style="margin-top:1rem">Traffic light</h2>
       <svg id="traffic" viewBox="0 0 600 240" role="img" aria-label="Traffic-light plot of RoB 2 domain judgments"></svg>
+    </section>
+    <section class="panel" id="consistency-panel" aria-labelledby="cons-h">
+      <h2 id="cons-h">Check your own judgements</h2>
+      <p class="hint">Optional. Choose the judgement you reached yourself for each domain and overall; the page compares it with what your signalling answers lead to and says which answers decide the difference. Nothing is changed for you.</p>
+      <div id="manual-judgements"></div>
+      <div id="consistency-issues" role="status" aria-live="polite"></div>
     </section>
   </main>
   <footer>
@@ -208,9 +215,11 @@
           { id: "5.3", prompt: "Is the numerical result likely to have been selected, from multiple eligible analyses of the data, based on the results?" },
         ],
         judge: (g) => {
-          // Table 14
+          // Table 14: a Y/PY on EITHER 5.2 or 5.3 is High regardless of 5.1 and of the other question,
+          // so test each one on its own (unanswered counts as "not a Y/PY here") before requiring the rest.
+          const yes = id => { try { return yy(g(id)); } catch (e) { if (e === MISSING) return false; throw e; } };
+          if (yes("5.2") || yes("5.3")) return "high";
           const m = g("5.2"), an = g("5.3");
-          if (yy(m) || yy(an)) return "high";
           if (nn(m) && nn(an)) return yy(g("5.1")) ? "low" : "some";
           return "some";
         },
@@ -226,9 +235,12 @@
 
     function overall(domainVerdicts) {
       const values = Object.values(domainVerdicts);
+      // Any High domain makes the overall High, whatever the other domains are (RoB 2:
+      // Sterne 2019), so this is tested before "not judged": a domain still to be answered
+      // cannot lower an overall that is already High.
+      if (values.some(v => v === "high")) return "high";
       if (values.some(v => v === "ni")) return "ni";
       if (values.every(v => v === "low")) return "low";
-      if (values.some(v => v === "high")) return "high";
       // Any "Some concerns" → Some concerns overall. Sterne 2019 notes that
       // multiple some-concerns domains *may* warrant an upgrade to High, but this
       // is left to reviewer judgment — not a deterministic rule.
@@ -351,10 +363,14 @@
     };
 
     document.getElementById("btn-eval").addEventListener("click", evaluate);
+    // A changed answer or manual judgement updates the badges, table and plot at once (no stale judgement).
+    document.getElementById("domains").addEventListener("change", evaluate);
     render();
     // Initial empty evaluation so the plot area is live
     evaluate();
   </script>
+<script src="../shared/rob2-check.js"></script>
+<script src="consistency-ui.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
 </body>

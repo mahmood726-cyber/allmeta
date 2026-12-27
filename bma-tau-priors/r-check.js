@@ -119,7 +119,7 @@
     "  Z <- qint(f, br)",
     "  mean_mu <- qint(function(t) f(t) * condm(t)$m, br) / Z",
     "  var_finite <- is.finite(M$upper) || (2 - (k - 1) - M$tail) < -1   # posterior variance of mu exists?",
-    "  sd_mu <- if (var_finite) sqrt(qint(function(t) { cm <- condm(t); f(t) * (cm$s2 + cm$m^2) }, br) / Z - mean_mu^2) else Inf",
+    "  sd_mu <- if (var_finite) sqrt(qint(function(t) { cm <- condm(t); f(t) * (cm$s2 + (cm$m - mean_mu)^2) }, br) / Z) else Inf",
     "  mode2 <- if (M$zero) 0 else {   # posterior mode of tau^2 (density on the tau^2 scale)",
     "    ## the page's search: log(tau^2) on [1e-8, 100]; a maximum at the top end raises it x1e4 (at most 11",
     "    ## times), at the bottom end lowers it x1e-20 (to 1e-300); no interior maximum -> NaN, still rising -> 0",
@@ -131,12 +131,13 @@
     "    if (bi == 4001) NaN else if (bi == 1 && is.finite(gv[1]) && lo <= LO_MIN) 0 else",
     "      exp(optimize(lg, c(gx[max(1, bi - 1)], gx[min(4001, bi + 1)]), maximum = TRUE, tol = 1e-12)$maximum) }",
     "  list(name = M$name, mu = mean_mu, sd = sd_mu, mode2 = mode2, logZ = c0 + log(Z), f = f, Z = Z, br = br) }",
-    "v <- vi; k <- length(yi)",
+    "## The effects are taken from just below the smallest one (Y0), so effects far from zero lose no digits; Y0 is added back.",
+    "Y0 <- min(yi) - sqrt(min(vi)); yi <- yi - Y0; v <- vi; k <- length(yi)",
     "fits <- lapply(MODELS, fit_one)",
     "lz <- sapply(fits, `[[`, \"logZ\"); w <- exp(lz - max(lz)); w <- w / sum(w)",
     "mu_bma <- sum(w * sapply(fits, `[[`, \"mu\"))",
     "sds <- sapply(fits, `[[`, \"sd\")",
-    "se_bma <- if (all(is.finite(sds[w > 0]))) sqrt(sum(w * (sds^2 + sapply(fits, `[[`, \"mu\")^2)) - mu_bma^2) else Inf",
+    "se_bma <- if (all(is.finite(sds[w > 0]))) sqrt(sum(w * (sds^2 + (sapply(fits, `[[`, \"mu\") - mu_bma)^2))) else Inf",
     "Fm <- function(x) sum(sapply(seq_along(fits), function(j) { F <- fits[[j]]",
     "  w[j] * qint(function(t) { cm <- condm(t); F$f(t) * pnorm((x - cm$m) / sqrt(cm$s2)) }, F$br) / F$Z }))",
     "sc <- 10 * max(sqrt(condm(1e-13)$s2), 1e-7)",
@@ -169,13 +170,13 @@
     L.push("chk(\"models\", length(fits), page$n_models, 0)");
     L.push("for (j in seq_along(fits)) { stopifnot(fits[[j]]$name == page$name[j])");
     L.push("  chk(paste(fits[[j]]$name, \"weight\"), w[j], page$weight[j])");
-    L.push("  chk(paste(fits[[j]]$name, \"mu\"), fits[[j]]$mu, page$mu_m[j], half = 5e-5)   # mu, SE, tau^2 mode, CrI: shown to 4 decimals");
+    L.push("  chk(paste(fits[[j]]$name, \"mu\"), Y0 + fits[[j]]$mu, page$mu_m[j], half = 5e-5)   # mu, SE, tau^2 mode, CrI: shown to 4 decimals");
     L.push("  chk(paste(fits[[j]]$name, \"SE\"), fits[[j]]$sd, page$se_m[j], half = 5e-5)");
     L.push("  chk(paste(fits[[j]]$name, \"tau^2 mode\"), fits[[j]]$mode2, page$mode2[j], half = 5e-5) }");
-    L.push("chk(\"BMA mu\", mu_bma, page$mu, half = 5e-5)");
+    L.push("chk(\"BMA mu\", Y0 + mu_bma, page$mu, half = 5e-5)");
     L.push("chk(\"BMA SE (post)\", se_bma, page$se, half = 5e-5)");
-    L.push("chk(\"95% CrI low (2.5% quantile)\", qroot(0.025), page$lo, half = 5e-5)");
-    L.push("chk(\"95% CrI hi (97.5% quantile)\", qroot(0.975), page$hi, half = 5e-5)");
+    L.push("chk(\"95% CrI low (2.5% quantile)\", Y0 + qroot(0.025), page$lo, half = 5e-5)");
+    L.push("chk(\"95% CrI hi (97.5% quantile)\", Y0 + qroot(0.975), page$hi, half = 5e-5)");
     L.push("## Descriptive, not counted above: the per-prior posterior mean of mu from bayesmeta's own tau posterior");
     L.push("## (the P47 pack's reference construction), when bayesmeta is installed.");
     L.push("## wrapped: an error inside bayesmeta (e.g. \"the integral is probably divergent\") must not stop the counted check");
@@ -184,7 +185,7 @@
     L.push("    bm <- bayesmeta::bayesmeta(y = yi, sigma = sqrt(vi), tau.prior = function(t) exp(M$ld(t)))");
     L.push("    br <- fits[[j]]$br; d <- function(t) bm$dposterior(tau = t)");
     L.push("    mb <- qint(function(t) d(t) * bm$cond.moment(tau = t)[, \"mean\"], br)");
-    L.push("    cat(sprintf(\"bayesmeta %-20s mean mu %.8f (base R %.8f, |diff| %.1e; descriptive)\\n\", M$name, mb, fits[[j]]$mu, abs(mb - fits[[j]]$mu))) }");
+    L.push("    cat(sprintf(\"bayesmeta %-20s mean mu %.8f (base R %.8f, |diff| %.1e; descriptive)\\n\", M$name, Y0 + mb, Y0 + fits[[j]]$mu, abs(mb - fits[[j]]$mu))) }");
     L.push("  cat(\"bayesmeta\", as.character(packageVersion(\"bayesmeta\")), \"\\n\")");
     L.push("}, error = function(e) cat(\"bayesmeta stopped:\", conditionMessage(e), \"-- descriptive cross-check skipped (it is not part of the MATCH count)\\n\")) else");
     L.push("  cat(\"bayesmeta not installed: descriptive cross-check skipped (it is not part of the MATCH count)\\n\")");

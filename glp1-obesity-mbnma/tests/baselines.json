@@ -12,5 +12,5 @@
  "tsa": {"conclusive": true, "ongoing_trials_min": 200},
  "decision_sensitivity": {"p_mid0_min": 0.9, "p_mid3_max": 0.6},
  "hta_mcda": {"tirzepatide_pbest_min": 0.8},
- "pcsk9": {"ranking_top": "bococizumab", "ranking_includes": ["evolocumab", "alirocumab", "inclisiran"], "surrogate_discriminates": true}
+ "pcsk9": {"ranking_top": "evolocumab", "ranking_includes": ["bococizumab", "alirocumab", "inclisiran"], "_note": "2026-12-26: top was bococizumab (-76.6%) from pcsk9_ldl.csv, which took the lowest arm/time point minus the mean control; per-trial differences in pcsk9_trials.json give -57.6% and no separable agents"}
 }

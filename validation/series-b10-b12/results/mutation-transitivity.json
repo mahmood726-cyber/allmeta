@@ -1,0 +1,305 @@
+{
+ "id": "transitivity",
+ "file": "shared/transitivity-v1.js",
+ "candidateSites": 39,
+ "mutants": [
+  {
+   "line": 54,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var cv = positiveScale ? spread / overall : null;",
+   "reached": true
+  },
+  {
+   "line": 85,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var diff = tv.mean - gv.mean;",
+   "reached": true
+  },
+  {
+   "line": 86,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "var sdRef = isNum(gv.sd) && gv.sd > 0 ? gv.sd : (isNum(tv.sd) && tv.sd > 0 ? tv.sd : null);",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 23,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));",
+   "reached": true
+  },
+  {
+   "line": 53,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "var positiveScale = mn > 0;",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 57,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "min: mn, max: mx, range: mx - mn, overallMean: overall, spread: spread, cv: cv,",
+   "reached": true
+  },
+  {
+   "line": 90,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "var big = stdDiff != null ? Math.abs(stdDiff) > z : (relDiff != null ? Math.abs(relDiff) > rel : false);",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 105,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "? (flags + \" modifier\" + (flags === 1 ? \"\" : \"s\") + \" differ substantially from the target — the evidence may not be representative; effects",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 93,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var status = !scalable ? (diff !== 0 ? \"na\" : \"ok\") : (big ? \"flag\" : \"ok\");",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 80,
+   "change": "const 0.5 -> 0.55",
+   "status": "survived",
+   "text": "var z = input.flagZ != null ? input.flagZ : 0.5;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 19,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : NaN; }",
+   "reached": true
+  },
+  {
+   "line": 23,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));",
+   "reached": true
+  },
+  {
+   "line": 88,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var relDiff = gv.mean !== 0 ? diff / Math.abs(gv.mean) : null;",
+   "reached": true
+  },
+  {
+   "line": 96,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "stdDiff: stdDiff, relDiff: relDiff, direction: diff > 0 ? \"over\" : \"under\", status: status,",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 47,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (ms.length < 2) return { id: mod.id, name: mod.name, nodeMeans: nodeMeans, nNodes: ms.length, status: \"na\", note: \"<2 nodes with data\" };",
+   "reached": true
+  },
+  {
+   "line": 88,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var relDiff = gv.mean !== 0 ? diff / Math.abs(gv.mean) : null;",
+   "reached": true
+  },
+  {
+   "line": 35,
+   "change": "const 0.15 -> 0.165",
+   "status": "killed",
+   "text": "var thr = input.flagThreshold != null ? input.flagThreshold : 0.15;",
+   "reached": true
+  },
+  {
+   "line": 86,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var sdRef = isNum(gv.sd) && gv.sd > 0 ? gv.sd : (isNum(tv.sd) && tv.sd > 0 ? tv.sd : null);",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 21,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (a.length < 2) return 0;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 81,
+   "change": "const 0.15 -> 0.165",
+   "status": "survived",
+   "text": "var rel = input.flagRel != null ? input.flagRel : 0.15;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 23,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));",
+   "reached": true
+  },
+  {
+   "line": 21,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (a.length < 2) return 0;",
+   "reached": true
+  },
+  {
+   "line": 53,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var positiveScale = mn > 0;",
+   "reached": true
+  },
+  {
+   "line": 67,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "? (flags + \" modifier\" + (flags === 1 ? \"\" : \"s\") + \" vary substantially across the network — transitivity is questionable; consider network",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 67,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "? (flags + \" modifier\" + (flags === 1 ? \"\" : \"s\") + \" vary substantially across the network — transitivity is questionable; consider network",
+   "reached": true,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 105,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "? (flags + \" modifier\" + (flags === 1 ? \"\" : \"s\") + \" differ substantially from the target — the evidence may not be representative; effects",
+   "reached": true,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 86,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var sdRef = isNum(gv.sd) && gv.sd > 0 ? gv.sd : (isNum(tv.sd) && tv.sd > 0 ? tv.sd : null);",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 87,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var stdDiff = sdRef ? diff / sdRef : null;",
+   "reached": true
+  },
+  {
+   "line": 47,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "if (ms.length < 2) return { id: mod.id, name: mod.name, nodeMeans: nodeMeans, nNodes: ms.length, status: \"na\", note: \"<2 nodes with data\" };",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 97,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "note: (!scalable && diff !== 0) ? \"difference present but no SD/relative scale to assess\" : undefined",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 23,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 96,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "stdDiff: stdDiff, relDiff: relDiff, direction: diff > 0 ? \"over\" : \"under\", status: status,",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 19,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : NaN; }",
+   "reached": true
+  },
+  {
+   "line": 23,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));",
+   "reached": true
+  },
+  {
+   "line": 23,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));",
+   "reached": true
+  },
+  {
+   "line": 47,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (ms.length < 2) return { id: mod.id, name: mod.name, nodeMeans: nodeMeans, nNodes: ms.length, status: \"na\", note: \"<2 nodes with data\" };",
+   "reached": true
+  },
+  {
+   "line": 19,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : NaN; }",
+   "reached": true
+  },
+  {
+   "line": 21,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (a.length < 2) return 0;",
+   "reached": true
+  },
+  {
+   "line": 58,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "status: positiveScale ? (cv > thr ? \"flag\" : \"ok\") : \"na\",",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  }
+ ],
+ "killed": 20,
+ "survived": 19,
+ "syntax": 0,
+ "survivedReached": 19,
+ "survivedUnreached": 0,
+ "coverageKnown": true
+}

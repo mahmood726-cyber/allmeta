@@ -16,6 +16,12 @@ Live: https://mahmood726-cyber.github.io/allmeta/nma/
 
 Forest against the reference, rank probabilities, contribution matrix and comparison-adjusted funnel (`displays-panel.js`), for the analysis on the page: `forest()`, `rankogram()` (with SUCRA, mean and median rank), `netcontrib()` (shortest path and random walk methods, from the aggregate hat matrix) and `funnel(order = )` with the Egger, Begg-Mazumdar and Thompson-Sharp tests of `metabias()`. Checked against netmeta 3.4 and meta 8.3 on the page's 12 example networks, common and random effects (`validate/displays-reference.R`, `hub/shared/tests/unit/b4-nma-displays-r.test.mjs`); deterministic values agree to 1e-9 or better. Where the page goes beyond R: (1) rank probabilities of netmeta's model are computed exactly, not simulated (R's simulation agrees within its error); a second mode ranks draws from the multivariate normal distribution with the covariances, which netmeta's model ignores; (2) the random walk contributions are computed without listing every path, so they also run on the 22-treatment network where R needs hours; (3) under the common effect model R's Begg statistic depends on the sign of a rounding error whenever a comparison has a single study; the page uses the exact centre 0.
 
+## Few trials: Kenward-Roger intervals
+
+`small-sample-panel.js` gives Kenward-Roger intervals for the random-effects model (REML), which allow for the
+estimation of tau2. netmeta has no such interval; the CRAN package NMA has, and the page agrees with it. Works from the
+page's contrasts, multi-arm trials included. Checks and coverage simulation: `validation/nma-kenward-roger/`.
+
 ## Net heat plot
 
 `netheat-panel.js` draws the net heat plot of Krahn, Binder and König (2013) for the data on the page and gives the
@@ -34,6 +40,12 @@ clustering heights agree to 4e-13; the set of designs that cannot be detached an
 20 plots R draws; in the other 4 cases (2 networks with fewer than three designs) R and the page refuse the plot for
 the same reason. Colours are the page's own scale (red for a fall in inconsistency, blue for a rise, clipped at ±8 as
 in R), not R's `heat.colors`.
+
+## Prediction intervals that allow for uncertain heterogeneity
+
+`prediction-panel.js` averages the prediction for a new trial over the distribution of tau2 that the generalised Q
+statistic gives, instead of using one estimate as netmeta does. No random numbers. Protocol, coverage simulation and
+checks against netmeta, PINMA and brute force: `validation/nma-prediction/`.
 
 ## Rare events: Mantel-Haenszel and non-central hypergeometric network models
 

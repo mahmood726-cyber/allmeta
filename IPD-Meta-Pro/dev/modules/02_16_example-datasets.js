@@ -44,6 +44,13 @@ function loadExampleData(type) {
 
 
 
+ // A fixed seed: the same example gives the same patients, and so the same result, every time it is loaded.
+ const random = Math.random;
+
+ Math.random = createSeededRNG(7);
+
+ try {
+
  dataset.studies.forEach((study, studyIdx) => {
 
 
@@ -63,6 +70,8 @@ function loadExampleData(type) {
  }
 
  });
+
+ } finally { Math.random = random; }
 
 
 
@@ -132,9 +141,9 @@ function loadExampleData(type) {
 
  const notifMsg = isNetwork
 
- ? `Loaded ${dataset.name}: ${data.length} patients, ${dataset.studies.length} trials, ${treatments} treatments`
+ ? `Loaded ${dataset.name} (simulated): ${data.length} patients, ${dataset.studies.length} trials, ${treatments} treatments`
 
- : `Loaded ${dataset.name}: ${data.length} patients from ${dataset.studies.length} trials`;
+ : `Loaded ${dataset.name} (simulated): ${data.length} patients from ${dataset.studies.length} trials`;
 
  showNotification(notifMsg, 'success');
 

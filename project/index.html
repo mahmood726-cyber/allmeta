@@ -32,13 +32,14 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;right:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif">← allmeta</a>
 <header>
   <h1>Project Workspace</h1>
-  <p>Save your whole allmeta review — every app's data and settings — as one offline JSON file, and restore it later or on another machine. Because the apps share browser storage, a project saved here carries the state of every tool you've used.</p>
+  <p>Save your whole allmeta review — every app's data and settings — as one offline JSON file, and restore it later or on another machine. Because the apps share browser storage, a project saved here carries the state of every tool you've used, <strong>except Living Meta</strong>, which keeps its projects in a database of its own.</p>
 </header>
 <main id="main">
   <section class="panel">
     <h2>Save / load</h2>
     <div id="proj-mount"></div>
-    <p class="note" style="margin-top:.7rem">The project file is plain JSON containing every allmeta storage entry for this browser. It never leaves your device. To move a review to another computer, save here and load the file there. After loading, (re)open the relevant apps to see the restored data.</p>
+    <p class="note" style="margin-top:.7rem">The project file is plain JSON containing the allmeta storage entries for this browser; signing keys, API keys and your sign-in are left out. It never leaves your device. To move a review to another computer, save here and load the file there. After loading, (re)open the relevant apps to see the restored data.</p>
+    <p class="note" id="living-note"><strong>Not in the file:</strong> Living Meta projects, your signing and API keys, and your sign-in. Living Meta projects stay in the browser they were made in.</p>
   </section>
   <section class="panel">
     <h2>Current workspace contents</h2>

@@ -6,6 +6,10 @@ A **Categorical moderators, coefficient tests and permutation test** panel (`fac
 
 Level ordering is deterministic: numeric category codes by value, text by lowercase then original UTF-16 character order (for example, A before a). R's default `factor()` ordering depends on its locale; the exported script uses explicit levels to reproduce the displayed model. Means adjusted for additional moderators are not provided.
 
+The same panel fits **smooth curves and reports collinearity**. A header `rcs(dose, 3)` fits a restricted cubic spline of a numeric moderator (the `rcs()` of R's rms package, as recommended for meta-regression with metafor): knots at the places `Hmisc::rcspline.eval` chooses, or given as `rcs(dose, c(1, 5, 9))`. It reports the test of any association, the test of departure from a straight line, and the fitted curve as differences from the moderator's median with confidence limits (table, plot and CSV). With two or more moderators it reports the variance inflation factor of each (metafor `vif()`; the generalised factor for a moderator with several coefficients) and says when one overlaps strongly with the others. Checked against R in `hub/shared/tests/unit/metareg-splines-r.test.mjs` (fixture `validate/splines-reference.json` from `validate/splines-reference.R`): knots equal `rcspline.eval` in 140 cases and are refused in the 25 where R stops; 15,192 basis values agree to 1.3e-13; 144 fits (24 models, 6 estimator and test pairs) agree with `rma`, `anova` and `vif` to 4.4e-9, including 162 generalised factors; in R the same models written with `splines::ns()` give the same fitted values. Where R is less helpful: when tied values leave fewer distinct knots than asked for, `rcspline.eval` uses fewer without a warning (16 of the cases); the panel says how many knots were used. The rms package is not available in the browser R used for the check, so `rcs()` itself was not called; its basis function was.
+
+With the location-scale option on, the page tests whether tau^2 changes with the moderator by a **likelihood ratio** (the same as `anova()` of two `rma(scale = )` ML fits in metafor); the Wald p-value is kept as a secondary figure. Power and false alarms of both: `validation/location-scale-lrt/RESULTS.md`.
+
 ## Tests
 
 ```
@@ -18,6 +22,8 @@ R-parity test (`tests/test_against_metafor.py`) validates slope and τ² against
 ## Multimodel inference
 
 A **Multimodel inference** panel (`multimodel.js`, `multimodel-panel.js`) fits a meta-regression for every subset of up to 10 numeric moderators (ML, or REML with a warning), ranks the models by AICc, AIC or BIC and reports Akaike weights, the sum of weights of each moderator, and model-averaged coefficients (full and conditional average, revised or Buckland standard error) with R code and a CSV of all models. It reproduces `MuMIn::dredge()`, `sw()` and `model.avg()` on a metafor `rma()` fit and glmulti's `coef()`. The R check is described in `validate/README-multimodel.md`; `hub/shared/tests/unit/metareg-multimodel-r.test.mjs` and `hub/shared/tests/meta-regression-multimodel.spec.mjs` run it.
+
+**Prediction for a new study.** Enter a moderator value to get a 95% prediction interval that allows for the uncertainty in τ² (`shared/metareg-prediction.js`). It needs 4 studies. Comparison with metafor and bayesmeta: `validation/metareg-prediction/RESULTS.md`.
 
 <!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
 

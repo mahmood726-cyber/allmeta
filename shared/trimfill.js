@@ -100,10 +100,26 @@
     return _regFit(yi, x, vi, t2).b1;
   }
 
+  // true when sqrt(vi) has no spread: every SE equal, exactly or up to rounding (stats::lm's 1e-7 rank
+  // tolerance on the norm of the centred predictor relative to its own norm).
+  function _noSpread(vi) {
+    var k = vi.length, m = 0, sxx = 0, sx2 = 0, i;
+    for (i = 0; i < k; i++) m += Math.sqrt(vi[i]);
+    m /= k;
+    for (i = 0; i < k; i++) { var x = Math.sqrt(vi[i]); sxx += (x - m) * (x - m); sx2 += x * x; }
+    return !(Math.sqrt(sxx) > 1e-7 * Math.sqrt(sx2));
+  }
+
   // rank(|c|) with ties broken by order of appearance ("first").
-  function _rankAbsFirst(c, average) {
+  // tolAbs (optional, default off): distances within tolAbs of the first of a run are ranked as equal. It is used
+  // only for the "tied distances" note (shared/trimfill-notes.js); the result shown never uses it.
+  function _rankAbsFirst(c, average, tolAbs) {
     var idx = c.map(function (v, i) { return { a: Math.abs(v), i: i }; });
     idx.sort(function (p, q) { return p.a - q.a || p.i - q.i; });
+    if (tolAbs > 0) {
+      for (var g0 = 0; g0 < idx.length;) { var g1 = g0 + 1; while (g1 < idx.length && idx[g1].a - idx[g0].a <= tolAbs) { idx[g1].a = idx[g0].a; g1++; } g0 = g1; }
+      idx.sort(function (p, q) { return p.a - q.a || p.i - q.i; });
+    }
     var r = new Array(c.length);
     for (var j = 0; j < idx.length; j++) r[idx[j].i] = j + 1;
     if(average) {
@@ -114,7 +130,9 @@
   }
 
   // trimAndFill(yi, vi, {method:'FE'|'DL'|'PM'|'REML', side:'left'|'right', maxiter})
+  // opts.tieTol (optional, e.g. 1e-9): rank distances equal within rounding as tied; for the note only, off by default.
   // → { k0, side, mu, se, ciLo, ciHi, tau2, kOrig, imputed:[{yi,vi}], slopeSign }
+  // With no side given and every SE equal: { k0: 0, side: null, sideUndetermined: true, imputed: [], ... } (unfilled pool).
   function trimAndFill(yi, vi, opts) {
     opts = opts || {};
     var method = opts.method || "DL";
@@ -124,6 +142,15 @@
     var k = yi.length;
     if (k < 3) return { k0: 0, side: opts.side || "left", kOrig: k, imputed: [],
       _pooled: _pool(yi, vi, method) };
+
+    // No side given and no spread in the SEs: the side regression has no slope (its arithmetic leaves one of
+    // rounding size, whose sign used to pick the side). meta::trimfill() and metafor::trimfill() stop here.
+    // Nothing is imputed; the caller is told the side is undetermined and can ask the user for one.
+    if (!opts.side && _noSpread(vi)) {
+      var un = _pool(yi, vi, method);
+      return { k0: 0, side: null, sideUndetermined: true, kOrig: k, slopeSign: 0,
+        mu: un.mu, se: un.se, ciLo: un.ciLo, ciHi: un.ciHi, tau2: un.tau2, imputed: [], _pooled: un };
+    }
 
     var slope = opts.maCommon === true ? _eggerSlope(yi, vi) : _regSlope(yi, vi, method);
     var side = opts.side || (opts.maCommon === true ? (slope > 0 ? "left" : "right") : (slope < 0 ? "right" : "left"));
@@ -135,14 +162,20 @@
     var z = order.map(function (i) { return s * yi[i]; });
     var vz = order.map(function (i) { return vi[i]; });
 
+    // A distance that is 0 in exact arithmetic must stay 0: the pooled mean of equal effects can come back one bit off,
+    // and then every study counted as lying on one side (10 identical effects: up to 6 studies filled in). Same rule as
+    // pet-peese and pubbias-tests; meta::trimfill gives k0 = 0 for identical effects.
+    var tiny = 4 * k * Number.EPSILON * Math.max.apply(null, z.map(Math.abs));
     var k0 = 0, k0sav = -1, iter = 0, betaZ = 0, maxiter = opts.maxiter || (opts.maCommon === true ? 50 : 100);
+    function dist(v) { var d = v - betaZ; return Math.abs(d) <= tiny ? 0 : d; }
     while (Math.abs(k0 - k0sav) > 0 && k0 < k && iter < maxiter) {
       k0sav = k0; iter++;
       var nt = k - k0;
       betaZ = _poolMu(z.slice(0, nt), vz.slice(0, nt), trimMethod);
-      var ranks = _rankAbsFirst(z.map(function (v) { return v - betaZ; }), opts.maCommon === true);
+      var tolAbs = opts.tieTol > 0 ? opts.tieTol * Math.max(Math.abs(betaZ), Math.abs(z[0]), Math.abs(z[k - 1])) : 0;
+      var ranks = _rankAbsFirst(z.map(dist), opts.maCommon === true, tolAbs);
       var Sr = 0;
-      for (var i = 0; i < k; i++) if (z[i] - betaZ > 0) Sr += ranks[i];
+      for (var i = 0; i < k; i++) if (dist(z[i]) > tolAbs) Sr += ranks[i];
       var L0 = (4 * Sr - k * (k + 1)) / (2 * k - 1);
       k0 = Math.max(0, Math.round(L0));
     }
@@ -167,7 +200,7 @@
     };
   }
 
-  var api = { trimAndFill: trimAndFill, _eggerSlope: _eggerSlope, _regSlope: _regSlope, _rankAbsFirst: _rankAbsFirst };
+  var api = { trimAndFill: trimAndFill, _noSpread: _noSpread, _eggerSlope: _eggerSlope, _regSlope: _regSlope, _rankAbsFirst: _rankAbsFirst };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmTrimFill = api;
 })(typeof window !== "undefined" ? window : globalThis);

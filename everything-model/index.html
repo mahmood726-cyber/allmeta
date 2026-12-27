@@ -74,7 +74,7 @@ S6,2024,primary,-0.42,0.012,low
 S6,2024,secondary,-0.32,0.013,low</textarea>
       </label>
       <label>
-        <span>RoB bias scale (0 = ignore RoB; >0 applies a shift per the default map)</span>
+        <span>RoB bias scale (0 = ignore RoB; above 0, each effect is lowered by map value × scale: low 0, some concerns 0.1, high 0.2, critical 0.3. The study is taken to overestimate, so where lower values mean more benefit this moves a biased study towards benefit)</span>
         <input id="f-bias-scale" type="number" step="0.05" min="0" max="1" value="0" aria-label="F bias scale">
       </label>
       <label style="display:flex;gap:0.5rem;align-items:flex-start">
@@ -88,6 +88,7 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       <h2>Fit summary</h2>
       <div id="meta" class="grid-cards"></div>
       <h2 style="margin-top:1rem">Per-outcome pooled effect μ̂<sub>o</sub></h2>
+      <p id="mu-ref" role="note" style="font-size:.85rem;color:var(--muted);margin:.2rem 0 .4rem"></p>
       <table id="mu"><thead><tr><th>Outcome</th><th>μ̂</th><th>SE</th><th>95% CI</th></tr></thead><tbody></tbody></table>
       <h2 style="margin-top:1rem">Per-time period effect γ̂<sub>t</sub></h2>
       <table id="gamma"><thead><tr><th>Time</th><th>γ̂</th><th>Reference?</th></tr></thead><tbody></tbody></table>
@@ -125,6 +126,9 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
         var yi = num(parts[3]), vi = num(parts[4]);
         if (yi == null || vi == null) { var badF = yi == null ? parts[3] : parts[4]; issues.push("line " + (i + 1) + ": " + (badF === "" ? "missing value" : '"' + badF + '" is not a number')); continue; }
         if (!(vi > 0)) { issues.push("line " + (i + 1) + ": variance not > 0"); continue; }
+        // A row without a study, time or outcome label has no level to belong to: name it (the engine used to drop it without a word).
+        var noLab = parts[0] === "" ? "study" : parts[1] === "" ? "time" : parts[2] === "" ? "outcome" : null;
+        if (noLab) { issues.push("line " + (i + 1) + ": no " + noLab + " label"); continue; }
         if (parts.length === 6 && num(parts[5]) != null) { issues.push("line " + (i + 1) + ': the RoB label "' + parts[5] + '" is a number' + DOT); continue; }
         rows.push({
           study: parts[0], time: parts[1], outcome: parts[2],
@@ -145,13 +149,29 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       // Clear first, so a refusal never leaves the previous fit on screen.
       window.__almLastEverything = function () { return null; };
       ["#mu tbody", "#gamma tbody", "#delta tbody"].forEach(function (q) { document.querySelector(q).innerHTML = ""; });
+      document.getElementById("mu-ref").textContent = "";
       var rows = parse(document.getElementById("src").value);
       document.getElementById("input-issues").textContent = issues.length ? "Not analysed — " + issues.join("; ") + "." : "";
       if (rows.length < 2) { document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">Need ≥ 2 rows.</div>'; return; }
-      var bs = parseFloat(document.getElementById("f-bias-scale").value);
+      var bsEl = document.getElementById("f-bias-scale"), bsRaw = String(bsEl.value == null ? "" : bsEl.value).trim();
+      var bs = bsRaw === "" ? 0 : parseFloat(bsRaw);
+      // The box is labelled 0 to 1: a value outside it (or text in a number box) was silently applied, and -1 flipped the shift.
+      if ((bsEl.validity && bsEl.validity.badInput === true) || !isFinite(bs) || bs < 0 || bs > 1) {
+        document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">Nothing was fitted: the RoB bias scale must be a number from 0 to 1 (0 = ignore RoB).</div>';
+        return;
+      }
       // Default bias map applies only when biasScale > 0. Override here:
       var biasMap = { low: 0, "some-concerns": 0.1, "some": 0.1, high: 0.2, critical: 0.3 };
       var sep = !!document.getElementById("f-outcome-var").checked;
+      // With a scale above 0 a RoB label missing from the map shifts nothing: say which ones, never leave it silent.
+      if (bs > 0) {
+        var unk = [];
+        rows.forEach(function (w) { if (w.rob && !Object.prototype.hasOwnProperty.call(biasMap, w.rob.toLowerCase().trim()) && unk.indexOf(w.rob) < 0) unk.push(w.rob); });
+        if (unk.length) {
+          var note = "RoB label" + (unk.length > 1 ? "s" : "") + " not in the map (low, some, some-concerns, high, critical), treated as no bias: " + unk.join(", ") + ".";
+          document.getElementById("input-issues").textContent = (document.getElementById("input-issues").textContent ? document.getElementById("input-issues").textContent + " " : "") + note;
+        }
+      }
       var r = sep ? AlmEverythingModel.fitOutcomeVar(rows, { biasMap: biasMap, biasScale: isFinite(bs) ? bs : 0 })
                   : AlmEverythingModel.fit(rows, { biasMap: biasMap, biasScale: isFinite(bs) ? bs : 0 });
       if (!r.ok) { document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">' + (r.error || "Fit failed") + '</div>'; return; }
@@ -162,16 +182,26 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
         '<div class="card"><span class="k">Studies</span><span class="v">' + r.studies.length + '</span></div>' +
         '<div class="card"><span class="k">Time periods</span><span class="v">' + r.times.length + '</span></div>' +
         '<div class="card"><span class="k">Outcomes</span><span class="v">' + r.outcomes.length + '</span></div>' +
-        '<div class="card"><span class="k">Iterations</span><span class="v">' + r.n_iter + (sep ? ' alternating ML steps (' : ' EM (') + (r.converged ? "converged" : "max-iter") + ')' + (r.polished ? ' + profile-ML polish' : '') + '</span></div>' +
+        // Joint model: the estimates are those of the profile-likelihood search over tau2, whose grid scales with the
+        // unit of the effects. The EM that starts it stops by an absolute rule (it ran to its limit at one unit and
+        // stopped after two steps at another, with identical estimates), so its count and status are not shown as the
+        // status of the fit; they stay in the result object (n_iter, converged).
+        (sep || !r.polished
+          ? '<div class="card"><span class="k">Iterations</span><span class="v">' + r.n_iter + (sep ? ' alternating ML steps (' : ' EM (') + (r.converged ? "converged" : "max-iter") + ')' + (r.polished ? ' + profile-ML polish' : '') + '</span></div>'
+          : '<div class="card"><span class="k">Fit</span><span class="v">profile maximum likelihood over τ² (EM start)</span></div>') +
         '<div class="card"><span class="k">log-lik (ML)</span><span class="v">' + fmt(r.log_likelihood, 2) + '</span></div>';
 
-      if (sep && r.warning) document.getElementById("meta").innerHTML += '<div class="card" style="color:var(--warn);grid-column:1/-1">' + esc(r.warning) + '</div>';
+      if (r.warning) document.getElementById("meta").innerHTML += '<div class="card" style="color:var(--warn);grid-column:1/-1">' + esc(r.warning) + '</div>';
       var muHtml = "";
       for (var o in r.mu) {
         var m = r.mu[o];
         muHtml += "<tr><td>" + esc(o) + "</td><td>" + fmt(m.estimate, 4) + "</td><td>" + fmt(m.se, 4) + "</td><td>" + fmt(m.ci_lo, 3) + ", " + fmt(m.ci_hi, 3) + "</td></tr>";
       }
       document.querySelector("#mu tbody").innerHTML = muHtml;
+      // The outcome means are for the reference period (the first period in the input), so they move when the
+      // rows are reordered. Say which period that is. textContent: the period name is user text.
+      document.getElementById("mu-ref").textContent = "Each mean is for the reference period, " + String(r.ref_time) +
+        " (the first time period in the input; γ̂ below gives the other periods relative to it). Putting another period first changes these means.";
 
       var gHtml = "";
       for (var t in r.gamma) {
@@ -194,6 +224,7 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
     function stale() {
       window.__almLastEverything = function () { return null; };
       ["#mu tbody", "#gamma tbody", "#delta tbody"].forEach(function (q) { document.querySelector(q).innerHTML = ""; });
+      document.getElementById("mu-ref").textContent = "";
       document.getElementById("input-issues").textContent = "";
       document.getElementById("meta").innerHTML = '<div class="card">Input changed — press “Fit everything model”.</div>';
     }

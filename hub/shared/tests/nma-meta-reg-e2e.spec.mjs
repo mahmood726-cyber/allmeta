@@ -416,7 +416,7 @@ test('stale state: editing any input withdraws the fit, its plot, its exports an
     await expect(page.locator('#rcheck-status')).toHaveText('Run an analysis first: there is nothing to check in R yet.');
   }
   const json = await download(page, exportBar(page).locator('[data-action="json"]'));
-  expect(JSON.parse(json.buf.toString('utf8'))).toEqual({});
+  expect(JSON.parse(json.buf.toString('utf8'))).toBeNull();
   const report = await download(page, exportBar(page).locator('[data-action="report-md"]'));
   expect(report.buf.toString('utf8')).toContain('No results yet');
 });
@@ -619,11 +619,12 @@ test('keyboard and page errors: every control is reachable and used without an e
   // Keyboard only: tab from the data box through the options to the Fit button, changing two of them on the way.
   await page.locator('#src').focus();
   const order = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 9; i++) {
     await page.keyboard.press('Tab');
     order.push(await page.evaluate(() => document.activeElement.id));
   }
-  expect(order).toEqual(['f-input', 'f-sm', 'f-model', 'f-assumption', 'f-ref', 'f-method', 'f-predict', 'btn-run']);
+  // f-macov (multi-arm contrast covariance) sits between the assumption and the reference.
+  expect(order).toEqual(['f-input', 'f-sm', 'f-model', 'f-assumption', 'f-macov', 'f-ref', 'f-method', 'f-predict', 'btn-run']);
   await page.locator('#f-predict').focus();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('55');

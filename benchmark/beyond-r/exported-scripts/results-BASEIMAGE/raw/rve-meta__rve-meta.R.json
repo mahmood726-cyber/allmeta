@@ -1,0 +1,13 @@
+{
+ "app": "rve-meta",
+ "file": "rve-meta.R",
+ "via": "download",
+ "button": "R script (.R)",
+ "sha256": "92db3e1fec0b9a5524001733f0d24a62c0311f6af94dd739904c85fff2e90403",
+ "seconds": 0.5,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "RVE: Correlated Effects Model with Small-Sample Corrections \r\n\r\nModel: yi ~ males + college + binge \r\n\r\nNumber of studies = 39 \r\nNumber of outcomes = 172 (min = 1 , mean = 4.41 , median = 4 , max = 18 )\r\nRho = 0.8 \r\nI.sq = 75.08352 \r\nTau.sq = 0.1557714 \r\n\r\n               Estimate  StdErr t-value  dfs P(|t|>) 95% CI.L 95% CI.U Sig\r\n1 X.Intercept.  0.31936 0.28111    1.14 14.9  0.2739 -0.28018   0.9189    \r\n2        males -0.00331 0.00381   -0.87 15.0  0.3980 -0.01143   0.0048    \r\n3      college  0.41226 0.19031    2.17 13.1  0.0493  0.00145   0.8231  **\r\n4        binge  0.13774 0.12706    1.08 22.7  0.2897 -0.12529   0.4008    \r\n---\r\nSignif. codes: < .01 *** < .05 ** < .10 *\r\n---\r\nNote: If df < 4, do not trust the resultsAlternative hypothesis: two-sided \r\n        Coef. Estimate      SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.\r\n X.Intercept.  0.31936 0.28111          0   1.14        14.9       0.2739     \r\n        males -0.00331 0.00381          0  -0.87        15.0       0.3980     \r\n      college  0.41226 0.19031          0   2.17        13.1       0.0493    *\r\n        binge  0.13774 0.12706          0   1.08        22.7       0.2897     \r\nR version 4.6.0 (2026-04-24 ucrt)\r\nPlatform: x86_64-w64-mingw32/x64\r\nRunning under: Windows 11 x64 (build 22631)\r\n\r\nMatrix products: default\r\n  LAPACK version 3.12.1\r\n\r\nlocale:\r\n[1] LC_COLLATE=English_United Kingdom.utf8 \r\n[2] LC_CTYPE=English_United Kingdom.utf8   \r\n[3] LC_MONETARY=English_United Kingdom.utf8\r\n[4] LC_NUMERIC=C                           \r\n[5] LC_TIME=English_United Kingdom.utf8    \r\n\r\ntime zone: Europe/London\r\ntzcode source: internal\r\n\r\nattached base packages:\r\n[1] stats     graphics  grDevices utils     datasets  methods   base     \r\n\r\nother attached packages:\r\n[1] clubSandwich_0.7.0 robumeta_2.1      \r\n\r\nloaded via a namespace (and not attached):\r\n[1] zoo_1.9-1      compiler_4.6.0 sandwich_3.1-3 grid_4.6.0     lattice_0.22-9\r\n",
+ "stderr": "Warning message:\r\npackage 'robumeta' was built under R version 4.6.1 \r\nRegistered S3 method overwritten by 'clubSandwich':\r\n  method    from    \r\n  bread.mlm sandwich\r\nWarning message:\r\npackage 'clubSandwich' was built under R version 4.6.1 \r\n"
+}

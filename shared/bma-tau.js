@@ -269,14 +269,19 @@
   function fitModel(yi, vi, prior, opts) {
     var P = _tauPosterior(yi, vi, prior);
     if (!isFinite(P.Z) || P.Z <= 0) return { ok: false, error: "degenerate integrand" };
-    var m1 = 0, m2 = 0;
+    // Moments about a centre c (the conditional mean at the heaviest node), not about 0:
+    // E[mu^2] - E[mu]^2 loses every digit once |effect| / SE passes about 1e7 (effects near 1e8
+    // with SE 1 gave an SD of 0), while the moments of mu - c keep their relative precision.
+    var m1 = 0, m2 = 0, c = 0, wBest = -Infinity;
+    for (var ic = 0; ic < P.wt.length; ic++) if (P.wt[ic] > wBest) { wBest = P.wt[ic]; c = P.mu[ic]; }
     for (var i = 0; i < P.wt.length; i++) {
-      m1 += P.wt[i] * P.mu[i];
-      m2 += P.wt[i] * (P.s2[i] + P.mu[i] * P.mu[i]);
+      var dmu = P.mu[i] - c;
+      m1 += P.wt[i] * dmu;
+      m2 += P.wt[i] * (P.s2[i] + dmu * dmu);
     }
-    var muHat = m1 / P.Z;
+    var dHat = m1 / P.Z, muHat = c + dHat;
     var seHat = posteriorVarianceFinite(yi.length, prior)
-      ? Math.sqrt(Math.max(0, m2 / P.Z - muHat * muHat)) : Infinity;
+      ? Math.sqrt(Math.max(0, m2 / P.Z - dHat * dHat)) : Infinity;
     return {
       ok: true,
       muHat: muHat, sePost: seHat,
@@ -326,15 +331,17 @@
     var unnorm = fits.map(function (f) { return Math.exp(f.fit.logMarginalLik - maxLM); });
     var sumW = unnorm.reduce(function (a, b) { return a + b; }, 0);
     var weights = unnorm.map(function (u) { return u / sumW; });
-    var muBMA = 0;
-    for (var k = 0; k < fits.length; k++) muBMA += weights[k] * fits[k].fit.muHat;
+    // Mixture moments about the first model's mean (same reason as in fitModel).
+    var c0 = fits[0].fit.muHat, dBMA = 0;
+    for (var k = 0; k < fits.length; k++) dBMA += weights[k] * (fits[k].fit.muHat - c0);
+    var muBMA = c0 + dBMA;
     var varBMA = 0, finite = true;
     for (var k2 = 0; k2 < fits.length; k2++) {
-      var f2 = fits[k2].fit;
+      var f2 = fits[k2].fit, d2 = f2.muHat - c0;
       if (!isFinite(f2.sePost) && weights[k2] > 0) finite = false;
-      varBMA += weights[k2] * (f2.sePost * f2.sePost + f2.muHat * f2.muHat);
+      varBMA += weights[k2] * (f2.sePost * f2.sePost + d2 * d2);
     }
-    var seBMA = finite ? Math.sqrt(Math.max(0, varBMA - muBMA * muBMA)) : Infinity;
+    var seBMA = finite ? Math.sqrt(Math.max(0, varBMA - dBMA * dBMA)) : Infinity;
     var scale = 0;
     for (var k3 = 0; k3 < fits.length; k3++) {
       var P = fits[k3].fit._post;
@@ -365,7 +372,26 @@
     ];
   }
 
+  // The default panel's scales (0.5 to 5) are in the unit of the outcome. They suit log ratios and standardised
+  // differences (typical SE roughly 0.05 to 0.5). Returns a sentence for the page when the typical standard error
+  // (root mean square) is above 1 or below 0.02, null otherwise. What the mismatch does depends on the data: studies
+  // that disagree strongly pull tau up whatever the prior (y = 0, 20, -20, 12, -9 with SE 1.5 gives a posterior mean
+  // of tau of 18), and large trials on the log scale can have small SEs with priors that suit them. The standard
+  // errors alone cannot tell, so the sentences say "can", never that the interval is narrow or wide.
+  // The numbers are not changed: the defaults are kept as published and the page says when they may not fit.
+  function scaleCaution(vi) {
+    if (!vi || !vi.length) return null;
+    var s = 0, i;
+    for (i = 0; i < vi.length; i++) { if (!(vi[i] > 0) || !isFinite(vi[i])) return null; s += vi[i]; }
+    s = Math.sqrt(s / vi.length);
+    var shown = Number(s.toPrecision(3));
+    if (s > 1) return "The typical standard error here (" + shown + ") is larger than the default heterogeneity priors were made for: their scales (0.5 to 5, in the unit of the outcome) were chosen for log ratios and standardised differences. Unless the studies clearly disagree, these priors can hold the heterogeneity too low in this unit, and the averaged interval can be too narrow. Express the outcome in a unit where standard errors are roughly 0.05 to 0.5, or use the prior sensitivity panel below, whose scale follows the data.";
+    if (s < 0.02) return "The typical standard error here (" + shown + ") is much smaller than the scales of the default heterogeneity priors (0.5 to 5, in the unit of the outcome). If the outcome is not a log ratio or a standardised difference, these priors can be very wide beside the data, and the averaged interval can be wider than with priors on the scale of the data. Use the prior sensitivity panel below, whose scale follows the data, to see how much.";
+    return null;
+  }
+
   var api = {
+    scaleCaution: scaleCaution,
     halfNormal: halfNormal, halfCauchy: halfCauchy,
     invGamma: invGamma, uniform: uniform,
     fitModel: fitModel, fit: fit,

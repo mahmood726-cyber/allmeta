@@ -85,7 +85,8 @@ test('"Use Pooled" says there is no single pooled effect and leaves the effect b
 });
 
 test('WebR card: Retry after a blocked webR never hangs', async ({ page }) => {
-  await page.route(/\/r-shiny\/shinylive\/webr\//, r => r.abort());
+  // on the context, not the page: the site's service worker fetches the R files itself, and page.route does not see those
+  await page.context().route(/\/r-shiny\/shinylive\/webr\//, r => r.abort());
   await open(page);
   await page.waitForSelector('#webrRunBtn', { state: 'attached', timeout: 30_000 });
   for (let click = 1; click <= 3; click++) {
@@ -192,13 +193,14 @@ test('no residual df: Diagnostics and the LaTeX export never print heterogeneity
   await page.locator('#runAnalysis').click();
   await expect.poll(() => page.evaluate(() => window._nmaState.rawData.length)).toBe(4);
   for (const id of ['diagQ', 'diagDf', 'diagQp', 'diagI2']) await expect(page.locator('#' + id), id).toHaveText('-');
-  expect(await page.evaluate(() => (window._nmaState.lastStats || []).length), 'no fitted treatment').toBe(0);
+  // #918 gives the Placebo reference arm its (parameter-free) curve, so it is listed; no dosed treatment is fitted.
+  expect(await page.evaluate(() => (window._nmaState.lastStats || []).filter(s => s.treatment !== 'Placebo').length), 'no fitted dosed treatment').toBe(0);
   await tabOf(page, 'exportLatex');
-  let downloaded = false;
-  page.on('download', () => { downloaded = true; });
-  await page.locator('#exportLatex').click();
-  await expect(page.locator('body')).toContainText('no treatment has an eligible fitted model');
+  // #918 gives the Placebo reference arm its parameter-free curve, so the export has one row and no heterogeneity: it
+  // writes that file and says heterogeneity was not computed (it used to refuse: "no treatment has an eligible fitted model").
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#exportLatex').click()]);
+  const tex = await readFile(await download.path(), 'utf8');
+  expect(tex).toContain('Heterogeneity was not computed: no treatment has residual degrees of freedom.');
+  expect(tex, 'no invented heterogeneity numbers').not.toMatch(/Global Q|\\tau\^2\s*=|I\^2\s*=/);
   await expect(page.locator('body')).not.toContainText('Run an analysis first');
-  await page.waitForTimeout(1000);
-  expect(downloaded, 'no LaTeX file with invented heterogeneity').toBe(false);
 });

@@ -51,6 +51,6 @@ AACT's structured `outcome_measurements` (the curve is in the journal figure). S
 RECONSTRUCTION (curve-only HR ~11% err, calibrated CrI 14/14 — VALIDATION.md) **has no curve to run on here.**
 - **Honest conclusion:** the limiting factor is the REGISTRY POSTING GAP, not registry-ipd accuracy. We used
   the harvester (HR extraction) and pooled the reported HRs into a registry-native survival NMA by agent
-  (semaglutide 0.81 k=5, tirzepatide 0.62, dulaglutide 0.88). Joint weight+outcome view: the top weight-loss
-  agents also carry CV benefit. registry-ipd reconstruction stays wired and would activate for any trial that
+  (3-point MACE: semaglutide 0.82 k=4, dulaglutide 0.88, liraglutide 0.87; tirzepatide posts no MACE HR, its
+  0.62 is a heart-failure composite). registry-ipd reconstruction stays wired and would activate for any trial that
   posts a structured KM curve (most AACT trials don't; per registry-ipd's own cohort, ~30/595 do). survival_nma.json.
