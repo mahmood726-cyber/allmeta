@@ -109,9 +109,11 @@ test('events,ni is read as proportions',()=>{
   const t=A.parseTable('study,events,ni\nA,3,40\nB,9,60'), d=A.detect(t);
   assert.equal(d.type,'proportion'); assert.equal(A.toEffects(t,d,{}).studies.length,2);
 });
-test('two means and SDs with one n column use it for both arms',()=>{
-  const t=A.parseTable('study,m1,sd1,m0,sd0,n\nA,10,2,8,2,20\nB,9,3,8.5,3,30'), d=A.detect(t);
-  assert.equal(d.type,'continuous'); assert.equal(d.confidence,'medium');
+test('two means and SDs with one n column: the page asks what n counts; as the size of each group it is used for both arms',()=>{
+  const raw='study,m1,sd1,m0,sd0,n\nA,10,2,8,2,20\nB,9,3,8.5,3,30', q=A.detect(A.parseTable(raw));
+  assert.equal(q.type,null); assert.equal(q.ask,'people');
+  const t=A.parseTable(A.withReading(raw,{columns:{kind:'continuous',label:'study',m1:'m1',sd1:'sd1',n1:'n',m0:'m0',sd0:'sd0',n0:'n'},rows:[]})), d=A.detect(t);
+  assert.equal(d.type,'continuous');
   const fx=A.toEffects(t,d,{}); assert.equal(fx.studies.length,2);
   assert.ok(Math.abs(fx.studies[0].vi-(1/20+1/20+fx.studies[0].yi**2/(2*40)))<1e-12);
 });
@@ -138,4 +140,11 @@ test('a rare-event pooled proportion is not printed as 0.000 (0.000 to 0.000)',(
   assert.equal(A._fmt(0),'0.000'); assert.equal(A._fmt(0.5),'0.500'); assert.equal(A._fmt(-0.00012),'-0.00012');
   const src=require('fs').readFileSync(new URL('../../../../analyse-my-data/page.js',import.meta.url),'utf8');
   assert.match(src,/function fmt\(x\)[^\n]*toPrecision\(2\)/);
+});
+test('a study with an SD of 0 in one group is kept with a warning, as metafor keeps it; 0 in both groups is not usable',()=>{
+  const t=A.parseTable('study,m1,sd1,n1,m0,sd0,n0\nA,10,2,20,11,2,20\nB,9,0,15,10.5,2,18\nC,8,2.5,30,8.6,2.2,28\nD,3,0,20,2,0,20'), d=A.detect(t), fx=A.toEffects(t,d,{measure:'MD'});
+  assert.deepEqual(fx.studies.map(s=>s.label),['A','B','C']); assert.ok(Math.abs(fx.studies[1].vi-4/18)<1e-15);
+  const f=A.validate(t,d).filter(x=>x.code==='SD_NOT_POSITIVE'); assert.deepEqual(f.map(x=>[x.severity,x.rows]),[['warn',[2]],['error',[4]]]);
+  // metafor 4.8-0: escalc(measure="SMD") gives the same three effects
+  const g=A.toEffects(t,d,{measure:'SMD'}).studies[1]; assert.ok(Math.abs(g.yi- -0.9880501278584777)<1e-9 && Math.abs(g.vi-0.1370137836640579)<1e-9);
 });

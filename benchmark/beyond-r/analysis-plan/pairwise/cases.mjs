@@ -26,7 +26,8 @@ export const CASES = [...EXAMPLES.map((d) => c(d)), ...REAL.map((d) => c(d)), ..
   c("bcg", { measure: "RR", estimator: "DL", ci: "wald" }, { "sub:allocation": { tau: "common" }, "reg:latitude": { test: "z" }, asym: { test: "egger" }, cumulative: { order: "precision" } }),
   c("bcg", { measure: "RD", estimator: "PM", ci: "hk" }), c("effect-se", { ci: "floor" }), c("bcg", { model: "common" }), c("bcg", { estimator: "ML" }, { rare: { method: "peto" }, bayes: { scale: "0.1" } }), c("bcg", {}, {}, "rare"), c("bcg", {}, {}, "bayes"),
   c("yusuf1985", {}, { rare: { method: "peto" } }, "rare"), c("nielweise2007", { measure: "RR" }, {}, "rare"), c("empty-cells", { measure: "RD" }, {}, "rare"),
-  c("curtis1998", { measure: "MD", estimator: "ML" }), c("normand1999", { measure: "MD", ci: "wald" }), c("raudenbush1985", { estimator: "PM" }, { "sub:setting": { tau: "common" } }), c("molloy2014", { model: "common" }, { selection: { favour: "greater" } }), c("li2007", {}, { selection: { favour: "greater" } })];
+  c("curtis1998", { measure: "MD", estimator: "ML" }), c("normand1999", { measure: "MD", ci: "wald" }), c("raudenbush1985", { estimator: "PM" }, { "sub:setting": { tau: "common" } }), c("molloy2014", { model: "common" }, { selection: { favour: "greater" } }), c("li2007", {}, { selection: { favour: "greater" } }),
+  c("bcg", { estimator: "SJ" }), c("bcg", { estimator: "PM", ci: "wald" }, { "sub:allocation": { tau: "common" } }), c("bcg", { estimator: "ML", ci: "hk" }, { "sub:allocation": { tau: "common" } }), c("bcg", { estimator: "SJ", ci: "floor" }, { "sub:allocation": { tau: "common" } }), c("raudenbush1985", { estimator: "DL" }), c("raudenbush1985", { model: "common" }), c("hazard-ratios-with-groups", { model: "common" })];
 
 // Proposes, ticks everything that can be ticked, applies the settings of the case and runs.
 export function runCase(k) {
