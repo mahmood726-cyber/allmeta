@@ -277,12 +277,12 @@
     // entry or the study keeps main's reading of the count as N (Codex r8).
     var NOT_MONITORING = "(?!\\s+(?:for|at|during|throughout|every|each|weekly|monthly|daily|regularly|annually|periodically)\\b" +
       "(?!\\s+(?:(?:study|trial|potential)\\s+)?(?:eligibility|inclusion|enrol|participation|entry|recruitment|the\\s+(?:study|trial))))";
-    var SCREEN_PRE_N = new RegExp("\\b(?:screened" + NOT_MONITORING + "|(?:assessed|approached)\\s+for\\s+(?:eligibility|inclusion))\\b(?:(?!randomi|randomly|assign|allocat|enrol|includ|consent|treat)[^;.])*$", "i");
+    var SCREEN_PRE_N = new RegExp("\\b(?:screened" + NOT_MONITORING + "|(?:assessed|approached)\\s+for\\s+(?:(?:study|trial|potential)\\s+)?(?:eligibility|inclusion))\\b(?:(?!randomi|randomly|assign|allocat|enrol|includ|consent|treat)[^;.])*$", "i");
     // "screened and randomised" names the sample; so does "screened / assessed for eligibility and randomised (included...)"
     // in one clause (Codex review of #945 @f5967e34). "...for eligibility and 300 participants were randomized" still skips.
     var ELIG_PHRASE = "(?:\\s+for\\s+(?:(?:study|trial|potential)\\s+)?(?:eligibility|inclusion|enrol\\w*|participation|entry|recruitment|the\\s+(?:study|trial)))?";
     var THEN_SAMPLE = "(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+)(?:includ|enrol|randomi|randomly|assign|allocat|consent|treat)";
-    var SCREEN_POST_N = new RegExp("^[\\d,]*\\s*\\)?\\s*(?:were\\s+|was\\s+)?(?:screened" + NOT_MONITORING + "\\b(?!" + ELIG_PHRASE + THEN_SAMPLE + ")|(?:assessed|approached)\\s+for\\s+eligibility\\b(?!" + THEN_SAMPLE + "))", "i");
+    var SCREEN_POST_N = new RegExp("^[\\d,]*\\s*\\)?\\s*(?:were\\s+|was\\s+)?(?:screened" + NOT_MONITORING + "\\b(?!" + ELIG_PHRASE + THEN_SAMPLE + ")|(?:assessed|approached)\\s+for\\s+(?:(?:study|trial|potential)\\s+)?eligibility\\b(?!" + THEN_SAMPLE + "))", "i");
     var SCREEN_POST_PEOPLE = new RegExp("^\\s*(?:were\\s+|was\\s+)?screened" + NOT_MONITORING + "\\b(?!" + ELIG_PHRASE + THEN_SAMPLE + ")", "i");
     var ASSESSED_THEN_SAMPLE = new RegExp("^\\s*(?:were\\s+|was\\s+)?(?:assessed|approached|invited|considered)" + ELIG_PHRASE + THEN_SAMPLE, "i");
     var ELIGIBILITY_NEXT = new RegExp("^" + NOT_MONITORING, "i");
@@ -311,6 +311,24 @@
         TRIAL_COUNT_PRE.lastIndex = m.index + m[1].length;   // look on from just after this number
       }
       return found || TRIAL_COUNT.test(text) ? counts : null;
+    }
+    // The two counts of "N randomized to arm A ... vs M", or null. Narrow on purpose, since ages, years, dosing days and
+    // events are also "A and B": no other number may stand between them (a follow-up time may, if M names its arm), a bare M
+    // counts only after "vs" at the end of the sentence, and a third arm in the sentence means the two are not the total.
+    var ARM_VERB = "(?:(?:were\\s+)?(?:randomi[sz]ed\\s+|allocated\\s+|assigned\\s+)?(?:in|to)\\s+(?:the\\s+)?";
+    var FIRST_ARM = /(?:^|[^\d.,])(\d[\d,]{0,6})\s+(?:(?:patients|participants)\s+)?(?:were\s+)?(?:randomi[sz]ed|allocated|assigned)\s+(?:in|to)\s+(?:the\s+)?(?:arm|group)\s+[\w-]+([^.;]{0,80}?)\b(vs\.?|versus|and)\s+(\d[\d,]{0,6})(?![\d,]|\.\d)/i;
+    var SECOND_NAMED = new RegExp("^\\s*(?:(?:patients|participants)\\s+)?" + ARM_VERB + "(?:arm|group|placebo|control))", "i");
+    var THIRD_ARM = new RegExp("\\d[\\d,]*\\s+(?:(?:patients|participants)\\s+)?" + ARM_VERB + "(?:[\\w-]+\\s+)?(?:arm|group|placebo|control))", "i");
+    function twoArms(text) {
+      var m = FIRST_ARM.exec(text);
+      if (!m) return null;
+      var after = text.slice(m.index + m[0].length), named = SECOND_NAMED.test(after);
+      var between = named ? m[2].replace(/\b\d+\s*(?:months?|weeks?|days?|years?)\b/gi, "") : m[2];
+      if (/\d/.test(between)) return null;
+      if (!named && !(/^v/i.test(m[3]) && /^\s*\)?\s*(?:$|[.;!?](?:\s|$))/.test(after))) return null;
+      if (THIRD_ARM.test(after.split(/[.;!?](?:\s|$)/)[0].replace(SECOND_NAMED, ""))) return null;
+      var a = num(m[1]), b = num(m[4]);
+      return a >= 4 && b >= 4 ? [a, b] : null;
     }
     function extractSampleSizes(text) {
       var cand = [], screened = [], m, re;
@@ -351,11 +369,8 @@
         tc.forEach(function (c) { if (c && c >= 4 && c <= cap) cand.push(c); });
       }
       // "120 randomized in arm A ... vs 120": two arm counts and no total written, so the total is their sum.
-      var two = /(?:^|[^\d.,])(\d[\d,]{0,6})\s+(?:(?:patients|participants)\s+)?(?:were\s+)?(?:randomi[sz]ed|allocated|assigned)\s+(?:in|to)\s+(?:the\s+)?(?:arm|group)\s+[\w-]+[^.;]{0,80}?\b(?:vs\.?|versus|and)\s+(\d[\d,]{0,6})(?=\s*(?:$|[.;,)]|(?:(?:patients|participants)\s+)?(?:(?:were\s+)?(?:randomi[sz]ed\s+|allocated\s+|assigned\s+)?(?:in|to)\s+(?:the\s+)?(?:arm|group|placebo|control))))/i.exec(text);
-      if (two) {
-        var a1 = num(two[1]), a2 = num(two[2]);
-        if (a1 >= 4 && a2 >= 4 && cand.every(function (c) { return c <= Math.max(a1, a2); })) return { total: a1 + a2, perArm: [a1, a2] };
-      }
+      var sum = twoArms(text);
+      if (sum && cand.every(function (c) { return c <= Math.max(sum[0], sum[1]); })) return { total: sum[0] + sum[1], perArm: sum };
       if (!cand.length) return { total: null, perArm: [] };
       // total = the largest plausible count; per-arm = the n= list (≤ total)
       var total = Math.max.apply(null, cand);

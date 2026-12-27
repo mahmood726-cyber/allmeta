@@ -25,6 +25,19 @@ test('two arm counts and no total: the total is their sum', () => {
   assert.deepEqual(read('120 patients were randomized to arm A and followed for 12 months vs 118 in arm B.'), [238, [120, 118]]);
 });
 
+test('numbers that are not arms are not added', () => {
+  for (const t of ['120 patients were randomized to arm A between 2015 and 2018.',
+    '120 patients were randomized to arm A, with mean ages of 60 and 62.',
+    '120 patients were assigned to group A and treated on days 1, 8 and 15.',
+    '100 patients were randomized to arm A, 100 to arm B and 100 to arm C.',
+    '120 patients were randomized to arm A vs 120 to arm B, and 120 to arm C.',
+    '80 patients were randomized to arm B and received 5 mg versus 10.']) {
+    assert.ok([null, 80, 100, 120].includes(read(t)[0]), t + ' -> ' + read(t)[0]);
+    assert.deepEqual(read(t)[1], [], t);
+  }
+  assert.deepEqual(read('Patients (n=600) were assessed for trial eligibility; 412 were randomized.'), [412, []]);
+});
+
 test('controls: a written total is kept', () => {
   assert.deepEqual(read('240 patients were enrolled; 120 randomized to arm A and 120 to arm B.'), [240, []]);
   assert.deepEqual(read('In all 2019 patients were randomized.'), [2019, []]);
