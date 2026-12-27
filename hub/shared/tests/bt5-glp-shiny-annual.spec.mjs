@@ -2,6 +2,7 @@
 //  1. The colours were keyed on "LGE+" / "LGE-", so any other two groups were the same grey, without a legend.
 //  2. Outcomes with study points but no summary row were all merged into one outcome "NA".
 import { test, expect } from '@playwright/test';
+import { shinyReady } from './_shiny_ready.mjs';
 const BASE = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
 const CSV = 'row_type,outcome,group,value,se\nsummary,Death,Drug,5.08,0.8\nsummary,Death,Placebo,9.07,0.9\npoint,Death,Drug,3.2,\npoint,Death,Drug,6.1,\npoint,Death,Placebo,8,\npoint,Death,Placebo,10.3,\npoint,Stroke,Drug,1.1,\npoint,Stroke,Placebo,3.3,\npoint,MI,Placebo,2.3,\n';
 
@@ -10,6 +11,7 @@ test('annualised-plot: two groups of the user are drawn in two colours, outcomes
   await page.goto(BASE + '/r-shiny/annualised-plot/', { waitUntil: 'domcontentloaded' });
   const app = page.frameLocator('iframe');
   await expect(app.locator('#downloadSample')).toBeVisible({ timeout: 150_000 });
+  await shinyReady(app);
   await app.locator('#fileInput').setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
   await app.locator('[data-value="summary"]').first().click();
   await expect(app.locator('#dataHead')).toContainText('Placebo', { timeout: 90_000 });
@@ -30,6 +32,7 @@ test('annualised-plot: groups named 0 and 1 are drawn, and a third group is not 
   await page.goto(BASE + '/r-shiny/annualised-plot/', { waitUntil: 'domcontentloaded' });
   const app = page.frameLocator('iframe');
   await expect(app.locator('#downloadSample')).toBeVisible({ timeout: 150_000 });
+  await shinyReady(app);
   const load = async (names, first) => {
     const csv = CSV.replace(/Drug/g, names[0]).replace(/Placebo/g, names[1]) + (names[2] ? `point,MI,${names[2]},4,\n` : '');
     await app.locator('#fileInput').setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
