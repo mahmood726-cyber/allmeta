@@ -44,3 +44,11 @@ test("the panel fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await page.locator("#file").setInputFiles(FILE); await page.locator("#columns > summary").click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
+
+test("every figure and table can be downloaded", async ({ page }) => {
+  await page.locator("#data").fill(HR); await plan(page); await page.locator("#plan-run").click(); const main = page.locator("#plan-results .panel").first();
+  const get = async (name) => { const [d] = await Promise.all([page.waitForEvent("download"), main.getByRole("button", { name }).click()]); const parts = []; for await (const c of await d.createReadStream()) parts.push(c); return [d.suggestedFilename(), Buffer.concat(parts)]; };
+  const svg = await get(/figure \(SVG\)/), png = await get(/figure \(PNG\)/), csv = await get(/table \(CSV\)/);
+  expect(svg[0]).toBe("network-estimates.svg"); expect(svg[1].toString()).toMatch(/^<svg [^>]*width="640"/); expect(svg[1].toString()).not.toContain("var(");
+  expect(png[0]).toBe("network-estimates.png"); expect(png[1].subarray(1, 4).toString()).toBe("PNG"); expect(png[1].readUInt32BE(16)).toBe(1920); expect(csv[0]).toBe("network-estimates.csv"); expect(csv[1].toString()).toContain("Treatment,");
+});

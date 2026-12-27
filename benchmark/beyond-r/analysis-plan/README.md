@@ -4,9 +4,9 @@ The page Analyse my data proposes an analysis plan, the reader changes it, and t
 
 | Folder | Data | R packages | Runs | Numbers compared |
 |---|---|---|---|---|
-| `pairwise` | two groups, one group, correlations, effects with SE or limits | metafor | 42 | 7675 |
+| `pairwise` | two groups, one group, correlations, effects with SE or limits | metafor | 49 | 8856 |
 | `dta` | diagnostic accuracy | mada, metafor, lme4 | see folder | 6872 |
-| `network` | networks of treatments | netmeta, metafor | 36 | 5308 |
+| `network` | networks of treatments | netmeta, metafor | 43 | 6627 |
 | `dose` | dose-response | metafor, mixmeta | 23 | 2338 |
 
 All agree within the tolerance written in each test (1e-5 relative for most; wider for likelihoods that are flat: selection model 1e-3 to 5e-3, exact diagnostic model up to 1e-2 when a variance is at its limit).

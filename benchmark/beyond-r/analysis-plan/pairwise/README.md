@@ -3,7 +3,7 @@
 Data and R results for `shared/analysis-plan-pairwise.js`; the comparison is `hub/shared/tests/unit/analysis-plan-pairwise.test.mjs`.
 
 - `*.csv`: 15 published meta-analyses shipped with the R package metadat (`dat.<name>`), columns renamed; `linde2005` without the trials that have no counts, `curtis1998` every second row.
-- `cases.mjs`: the data sets, the page's own examples, five made-up edge cases, and the settings compared (42 runs, everything ticked that can be ticked).
+- `cases.mjs`: the data sets, the page's own examples, five made-up edge cases, and the settings compared (49 runs, everything ticked that can be ticked).
 - `reference.json`: R's value for every number the page shows (metafor 4.8-0).
 
 To renew after a change: `node make-reference.mjs scripts <dir>`, run each script with R, then `node make-reference.mjs collect <outdir>`.

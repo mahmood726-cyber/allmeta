@@ -231,7 +231,7 @@
       rows.forEach(function (r, i) { var k = (r[m.label] || "").toLowerCase(); if (!k) return; if (seen[k] !== undefined) dups.push(i + 1); else seen[k] = i; });
       if (dups.length) add("warn", "DUP_LABEL", "Study label used more than once (row" + (dups.length > 1 ? "s " : " ") + dups.join(", ") + "). Two entries of the same study would be counted twice.", dups);
     }
-    if (table.headers.length && m.label !== undefined && type !== "network" && type !== "dose-response" || type === "network" || type === "dose-response") {
+    if (m.label !== undefined) {
       var seenAt = {}, sets = table.headers.map(function (h, j) { var v = {}; rows.forEach(function (r) { if (r[j]) v[r[j]] = 1; }); return { h: h, n: Object.keys(v).length }; }).filter(function (c) { return c.n > 1 && /^(outcome|endpoint|analysis|analysisid|analysisname|analysisnumber|outcomename|outcomemeasure|outcometype|timepoint|followuptime|subset|dataset)s?$/.test(norm(c.h)); });
       if (sets.length && rows.some(function (r) { var k = String(r[m.label]).toLowerCase(), was = seenAt[k]; seenAt[k] = true; return was; })) add("warn", "SEVERAL_OUTCOMES", "Column '" + sets[0].h + "' has " + sets[0].n + " different values, so this table may hold more than one analysis. Under \"Columns and rows\" you can use the rows of one at a time.");
     }
@@ -406,7 +406,7 @@
     var out = { primary: null, reason: "", also: [], cautions: [] }, t = det.type;
     function p(k, why) { return { page: k, label: PAGES[k] || k, why: why }; }
     if (t === "dta") { out.primary = p("hsroc", "Diagnostic accuracy needs the bivariate model of sensitivity and specificity, which this page does not fit; HSROC fits it."); out.also = [p("dta-sroc", "Summary ROC curve and the SROC explorer.")]; return out; }
-    if (t === "network") { out.primary = p("nma", "One row per study arm with a treatment column is network meta-analysis data."); out.also = [p("nma-inconsistency", "Check that direct and indirect evidence agree.")]; return out; }
+    if (t === "network") { out.primary = p("nma", det.layout ? "Rows that compare different pairs of treatments are network meta-analysis data." : "One row per study arm with a treatment column is network meta-analysis data."); if (det.layout) out.cautions.push("Press \"Plan my analysis\" to analyse this network here. The separate page has its own rule for which treatment an effect favours; check it before you type these numbers there."); out.also = [p("nma-inconsistency", "Check that direct and indirect evidence agree.")]; return out; }
     if (t === "dose-response") { out.primary = p("dose-response-ma", "A dose or exposure column next to the effects needs a dose-response model."); return out; }
     if (t === "correlation") { out.primary = p("correlation-ma", "Correlations are pooled on Fisher's z scale; this page does the same with more options."); }
     else if (t === "proportion") { out.primary = p("proportion-ma", "Single-group proportions are pooled on the logit scale."); }

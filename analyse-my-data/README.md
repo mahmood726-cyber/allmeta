@@ -18,6 +18,13 @@ Files: `plan.js` (panel), `../shared/analysis-plan.js` (the plan), `../shared/an
 
 "Analyse" still gives the standard pooled result at once. The two can differ in the interval: the plan uses the Wald interval with two studies or when tau-squared is 0 (Cochrane's rule), the quick result always uses Hartung-Knapp.
 
+## Getting the data in
+- **Excel** (`shared/xlsx-read.js`): `.xlsx` and `.xlsm` files are unpacked in the browser, without a library. The first sheet with a recognised table is taken; others can be chosen. A title above the table is skipped, merged two-line headings are joined, years and percentages are read as Excel shows them, and hidden rows are counted in a note.
+- **Columns and rows** (`columns.js`): the reader can say what kind of data the table holds, which column is which, whether an effect is a ratio, a logarithm or a difference, that events are percentages, and which rows to use (one outcome of a long table). The page never guesses the scale of an effect with an unknown name. The choice is written above the data as comment lines (`# columns: ...`, `# rows: ...`), so a saved outcome, a bundle or a comparison reads the table the same way.
+- **Networks with one row per comparison**: a table with two treatment columns (treat1, treat2; treatment, comparator; ...) and several different pairs is analysed as a network, not pooled as one comparison. Effects with standard errors or limits are read as the first treatment compared with the second, as netmeta does; the page shows the first row in words. A study with three or more treatments must give every comparison. Rounded effects that do not add up exactly are replaced by the nearest set that does, with a note. "Pool these rows as one comparison instead" remains possible, with a warning.
+
+Tests: `hub/shared/tests/unit/analyse-data-entry.test.mjs`, `hub/shared/tests/analyse-data-entry.spec.mjs`.
+
 ## Check your numbers against the papers
 Paste text from a study's paper and `shared/source-check.js` shows, for each number typed, the sentence it is in together with the numbers it belongs with, or says that it is not there and names a number one typing slip away. Numbers are read however they are printed (0·78, 12,345, "twelve", a true minus sign); percentages never pass for counts. The text stays in the tab: it is not stored, sent or put in the bundle. It cannot tell whether a sentence is about the right outcome or group. Benchmark: `benchmark/beyond-r/source-check/`.
 
@@ -28,8 +35,8 @@ Paste text from a study's paper and `shared/source-check.js` shows, for each num
 
 ## Limits (v1)
 - Diagnostic, network and dose-response data are recognised and checked only lightly, then routed by "Analyse"; "Plan my analysis" pools them here. See "Your review" below for which other pages receive the data.
-- Column recognition is by header name; unusual names fall through to "not recognised" and the page says what it expected.
-- Only CSV/TSV/pasted text; no RevMan or Excel file import yet.
+- Column recognition is by header name; when a name is unusual the reader matches the columns by hand (see below).
+- No RevMan file import (`.rm5`); RevMan Web's CSV export is read. Old Excel files (`.xls`) must be saved as `.xlsx` first.
 - Interpretation text is rule-based wording, not a substitute for judgement; it never claims causation.
 
 ## Which numbers to double-check first

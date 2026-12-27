@@ -86,3 +86,16 @@ test("studies with three treatments need every comparison, once, and numbers tha
   const near = read("Z,A,B,0.1,0.2\nZ,B,C,0.2,0.2\nZ,A,C,0.31,0.2\n"); assert.match(near.notes.join(" "), /rounded effects/); const r = near.S.find((s) => s.id === "Z").rows, v = Object.fromEntries(r.map((x) => [x.t1 + x.t2, x.est])); assert.ok(Math.abs(v.AB + v.BC - v.AC) < 1e-12);
   assert.match(read("Z,A,A,0.1,0.2\n").notes.join(" "), /compared with itself/);
 });
+
+test("the chosen model is used for subgroups and heterogeneity and named beside the numbers; spellings are one group", () => {
+  const t = "study,yi,se,kind\nA,0.2,0.1,Raw\nB,0.5,0.15,raw\nC,-0.1,0.1,RAW\nD,0.9,0.2,Cooked\nE,0.6,0.1,cooked\nF,0.3,0.1,Cooked\n", { T, d } = look(t);
+  const run = (set) => { const p = P.propose(P.design(T, d)); Object.entries(set).forEach(([o, v]) => P.setOption(p, "main", o, v)); p.items.forEach((i) => P.setOn(p, i.id, true)); return P.run(p, T, d); };
+  const dl = run({ estimator: "DL" }), sub = dl.results.find((r) => r.id === "sub:kind"), het = dl.results.find((r) => r.id === "het");
+  assert.deepEqual(sub.rows.map((r) => [r[0], r[1]]), [["Raw", "3"], ["Cooked", "3"]]); assert.match(sub.warn.join(" "), /other capital letters: raw, RAW, cooked/); assert.equal(sub.head[3], "tau-squared (DL)"); assert.match(sub.say[0], /DL, Cochrane interval rule/);
+  assert.match(het.say[0], /\(DL\)/); assert.ok(Math.abs(het.nums.tau2 - dl.results[0].nums.tau2) < 1e-12);
+  const fe = run({ model: "common" }), s2 = fe.results.find((r) => r.id === "sub:kind"); assert.match(s2.say[0], /common-effect model/); const w = [100, 1 / 0.0225, 100], mu = (0.2 * w[0] + 0.5 * w[1] - 0.1 * w[2]) / (w[0] + w[1] + w[2]); assert.ok(Math.abs(s2.nums["group 1 estimate"] - mu) < 1e-12);
+});
+
+test("tables leave as CSV that no spreadsheet runs as a formula", () => {
+  const K = require("../../../../shared/plan-package.js"); assert.equal(K.csv(["a", "b,c"], [["=1+1", "-0.5"], ["-x", 'say "no"'], ["@s", null]]), "\ufeffa,\"b,c\"\r\n'=1+1,-0.5\r\n'-x,\"say \"\"no\"\"\"\r\n'@s,\r\n"); assert.equal(K.fileName("Subgroups by kind: Ä"), "subgroups-by-kind");
+});
