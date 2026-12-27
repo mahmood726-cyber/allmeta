@@ -80811,6 +80811,7 @@ function displayValidationResults(results) {
 
 
         const interactionStudies = [];
+        const excludedTrials = []; // named in the result: a trial is never left out without a word
 
         const ecologicalRows = [];
 
@@ -80824,7 +80825,8 @@ function displayValidationResults(results) {
 
             const n0 = rows.filter(r => r.t === 0).length;
 
-            if (n < 12 || n1 < 4 || n0 < 4) return;
+            // the four-term fit needs 6 patients, and two in each arm
+            if (n < 6 || n1 < 2 || n0 < 2) { excludedTrials.push(sid + " (" + n1 + " treated, " + n0 + " control: too few for a within-trial fit)"); return; }
 
             const cMean = rows.reduce((s, r) => s + r.c, 0) / n;
 
@@ -80840,7 +80842,7 @@ function displayValidationResults(results) {
 
             const fit = fitOLS(y, X);
 
-            if (!fit || !Number.isFinite(fit.beta[3]) || !Number.isFinite(fit.se[3]) || fit.se[3] <= 0) return;
+            if (!fit || !Number.isFinite(fit.beta[3]) || !Number.isFinite(fit.se[3]) || fit.se[3] <= 0) { excludedTrials.push(sid + " (the interaction cannot be estimated, e.g. no spread of the covariate in an arm)"); return; }
 
             const mean1 = rows.filter(r => r.t === 1).reduce((s, r) => s + r.y, 0) / n1;
 
@@ -80908,6 +80910,7 @@ function displayValidationResults(results) {
                     : "Difference in means, per unit of the covariate.",
 
             nStudies: interactionStudies.length,
+            excludedTrials: excludedTrials,
 
             nPatients: cleaned.length,
 
@@ -83690,6 +83693,7 @@ function displayValidationResults(results) {
                 interpretation: "Ecological association between the trial mean of the covariate and the treatment effect"
             },
             ecologicalBias: fit.ecologicalBias,
+            excludedTrials: fit.excludedTrials,
             reference: fit.reference
         };
     },
@@ -83714,6 +83718,7 @@ function displayValidationResults(results) {
             nPatients: ecoDecomp.nPatients,
             variables: ecoDecomp.variables,
             scale: ecoDecomp.scale,
+            excludedTrials: ecoDecomp.excludedTrials,
             deftEstimate: {
                 estimate: ecoDecomp.withinStudyEffect.estimate,
                 se: ecoDecomp.withinStudyEffect.se,
@@ -84156,11 +84161,12 @@ function displayValidationResults(results) {
 
         const nCovered = cvResults.filter(r => r.covered).length;
         const coverage = nCovered / k * 100;
-        // Chance of this few or fewer inside when every interval has its nominal coverage
+        // Chance of this few or fewer inside when every interval has its nominal coverage. Summed on the log scale:
+        // (1 - level)^k underflows to 0 for a few hundred trials, and every term after it was then 0 too.
         let pCoverage = 0;
-        for (let i = 0, term = Math.pow(1 - level, k); i <= nCovered; i++) {
-            pCoverage += term;
-            term *= (k - i) / (i + 1) * level / (1 - level);
+        for (let i = 0, logTerm = k * Math.log(1 - level); i <= nCovered; i++) {
+            pCoverage += Math.exp(logTerm);
+            logTerm += Math.log((k - i) / (i + 1) * level / (1 - level));
         }
         pCoverage = Math.min(1, pCoverage);
 

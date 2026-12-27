@@ -164,7 +164,11 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
     function sigmaCell(fit, i, j) {
       var te = fit.tauEstimable || [];
       if (te[i] === false || te[j] === false) return "not estimable";
-      if ((fit.corrNotEstimated || []).some(function (c) { return (c[0] === i && c[1] === j) || (c[0] === j && c[1] === i); })) return "not estimated (0 used)";
+      if ((fit.corrNotEstimated || []).some(function (c) { return (c[0] === i && c[1] === j) || (c[0] === j && c[1] === i); })) {
+        // The repair to a valid correlation matrix can move such an entry away from 0: then the value used is shown.
+        var v = fit.Sigma_RE_outcomes[i][j];
+        return Math.abs(v) < 1e-12 ? "not estimated (0 used)" : fmt(v, 4) + " (not estimated from the data)";
+      }
       return fmt(fit.Sigma_RE_outcomes[i][j], 4);
     }
 

@@ -6243,7 +6243,12 @@ const SampleSizeConclusive={
       let additional=Math.ceil(Math.max(0,((zAlpha+zBeta)/delta)**2-1/(se*se))*studyVar);
       // With HKSJ and the other t-based corrections the page's test uses t with df.Q, not z. With few df a z rule needs too few studies,
       // or none ("Sufficient evidence" for a non-significant result). Each additional study adds one df.
-      if(e.df>0){const power=m=>1-Stats.pnormU(delta*Math.sqrt(1/(se*se)+m/studyVar)-Stats.qt(1-alpha/2,e.df+m));while(additional<1e4&&power(additional)<0.8)additional++}
+      // The t statistic under a true effect is noncentral t, not a shifted t or a normal: average the normal tails over
+      // s = sqrt(chi2_df/df) (Simpson), as R's pt(q, df, ncp).
+      const nctPower=(df,ncp)=>{const c=Stats.qt(1-alpha/2,df),w=12/Math.sqrt(2*df),lo=Math.max(0,1-w),h=(1+w-lo)/800;let num=0,den=0;
+        for(let i=0;i<=800;i++){const s=lo+i*h;const f=Math.exp((df>1?(df-1)*Math.log(s):0)-df*(s*s-1)/2)*(i===0||i===800?1:i%2?4:2);num+=f*(Stats.pnormU(c*s-ncp)+Stats.pnormU(c*s+ncp));den+=f}
+        return num/den};
+      if(e.df>0){const power=m=>nctPower(e.df+m,delta*Math.sqrt(1/(se*se)+m/studyVar));while(additional<1e4&&power(additional)<0.8)additional++}
       const currentStudies=pair.length;
       const ris=currentStudies+additional;
       analyses.push({

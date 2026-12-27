@@ -21,15 +21,15 @@ function load() {
   return {c,el,run(text){ el('src').value=text; el('btn-run').onclick(); }};
 }
 const fitText=h=>h.el('fit-summary').innerHTML;
-test('a tree network (df = 0) reports I2 = 0, not 100 %', () => {
+test('a tree network (df = 0) reports tau2 and I2 as not estimable, not as 0 or 100 %', () => {
   for (const text of ['A, B, -0.3, 0.1\nB, C, 0.15, 0.2',                       // chain
                       'A, B, -0.3, 0.1\nA, C, -0.2, 0.15\nA, D, -0.5, 0.12',   // star
                       'A, B, -0.37, 0.11\nB, C, 0.123, 0.21\nA, D, 0.7123, 0.13']) { // arbitrary decimals: Q = rounding residue
     const h=load(); h.run(text);
     const r=h.c.__almLastBNMA(); assert.ok(r, 'analysed: '+text);
-    assert.equal(r.tau2, 0, text);
-    assert.equal(r.I2, 0, 'I2 for a df = 0 network: '+JSON.stringify(text)+' -> '+r.I2);
-    assert.ok(/I² ≈ 0\.0%/.test(fitText(h)), fitText(h));
+    assert.equal(r.tau2, null, text);
+    assert.equal(r.I2, null, 'I2 for a df = 0 network: '+JSON.stringify(text)+' -> '+r.I2);
+    assert.match(fitText(h), /cannot be estimated/);
     assert.ok(!/100\.0%/.test(fitText(h)), fitText(h));
   }
 });

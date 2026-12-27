@@ -1566,6 +1566,7 @@ const BeyondR40 = {
 
 
         const interactionStudies = [];
+        const excludedTrials = []; // named in the result: a trial is never left out without a word
 
         const ecologicalRows = [];
 
@@ -1579,7 +1580,8 @@ const BeyondR40 = {
 
             const n0 = rows.filter(r => r.t === 0).length;
 
-            if (n < 12 || n1 < 4 || n0 < 4) return;
+            // the four-term fit needs 6 patients, and two in each arm
+            if (n < 6 || n1 < 2 || n0 < 2) { excludedTrials.push(sid + " (" + n1 + " treated, " + n0 + " control: too few for a within-trial fit)"); return; }
 
             const cMean = rows.reduce((s, r) => s + r.c, 0) / n;
 
@@ -1595,7 +1597,7 @@ const BeyondR40 = {
 
             const fit = fitOLS(y, X);
 
-            if (!fit || !Number.isFinite(fit.beta[3]) || !Number.isFinite(fit.se[3]) || fit.se[3] <= 0) return;
+            if (!fit || !Number.isFinite(fit.beta[3]) || !Number.isFinite(fit.se[3]) || fit.se[3] <= 0) { excludedTrials.push(sid + " (the interaction cannot be estimated, e.g. no spread of the covariate in an arm)"); return; }
 
             const mean1 = rows.filter(r => r.t === 1).reduce((s, r) => s + r.y, 0) / n1;
 
@@ -1663,6 +1665,7 @@ const BeyondR40 = {
                     : "Difference in means, per unit of the covariate.",
 
             nStudies: interactionStudies.length,
+            excludedTrials: excludedTrials,
 
             nPatients: cleaned.length,
 
@@ -4231,13 +4234,17 @@ const BeyondR40 = {
 
         // Calculate p-values
 
-        const pValues = studies.map(s => {
+        // z is kept with each p: the 33% power test below needs it
 
-            const z = s.yi / Math.sqrt(s.vi);
+        const sig = studies.map(s => {
 
-            return 2 * (1 - jStat.normal.cdf(Math.abs(z), 0, 1));
+            const z = Math.abs(s.yi / Math.sqrt(s.vi));
 
-        }).filter(p => p < 0.05); // Only significant studies
+            return { z: z, p: 2 * AlmTail.pnormUpper(z) };
+
+        }).filter(o => o.p < 0.05); // Only significant studies
+
+        const pValues = sig.map(o => o.p);
 
 
 
@@ -4253,11 +4260,11 @@ const BeyondR40 = {
 
         const nLow = pValues.filter(p => p < 0.025).length;
 
-        const rightSkewP = 1 - jStat.binomial.cdf(nLow - 1, nSig, 0.5);
+        const rightSkewP = ipdBinomUpper(nLow, nSig, 0.5); // IPD-Modal: jStat.binomial does not exist in the page's jStat shim
 
 
 
-        // Flat test (uniform under null = no effect)
+        // Uniformity test (uniform under null = no effect). A SMALL p-value rejects uniformity: the curve is NOT flat.
 
         // Using chi-square test for uniformity
 
@@ -4273,25 +4280,67 @@ const BeyondR40 = {
 
         const chiSq = observed.reduce((s, o) => s + Math.pow(o - expected, 2) / expected, 0);
 
-        const flatTestP = 1 - jStat.chisquare.cdf(chiSq, bins.length - 2);
+        const flatTestP = AlmTail.pchisqUpper(chiSq, bins.length - 2);
 
 
 
-        // 33% power test (evidential value even if underpowered)
+        // 33% power test (Simonsohn, Nelson & Simmons 2014; p-curve app 4.x; same formulas as allmeta p-curve/index.html).
 
-        const pp33 = pValues.map(p => {
+        // ncp gives two-sided power 1/3 at alpha = .05; pp33 = 1 - S(z)/S(c) with S(x) = P(|Z + ncp| > x);
 
-            // PP-value under 33% power assumption
+        // Z = sum qnorm(pp33)/sqrt(k), p = Phi(Z). A SMALL p means the curve is flatter than 33% power would give.
 
-            // Simplified: transform to uniform under H1 with 33% power
+        const C05 = 1.959963984540054;
 
-            return Math.min(1, p / 0.33);
+        const S2 = (x, m) => AlmTail.pnormUpper(x - m) + AlmTail.pnormUpper(x + m);
 
-        });
+        let ncpLo = 0, ncpHi = 40;
 
-        const stoufferZ33 = pp33.reduce((s, p) => s + jStat.normal.inv(1 - p, 0, 1), 0) / Math.sqrt(nSig);
+        for (let i = 0; i < 200; i++) {
 
-        const power33P = 1 - jStat.normal.cdf(stoufferZ33, 0, 1);
+            const m = (ncpLo + ncpHi) / 2;
+
+            if (m === ncpLo || m === ncpHi) break;
+
+            if (S2(C05, m) < 1 / 3) ncpLo = m; else ncpHi = m;
+
+        }
+
+        const ncp33 = (ncpLo + ncpHi) / 2;
+
+        // normal quantile: jStat start, polished on the tail scale
+
+        const qnormAcc = (pp) => {
+
+            const q = pp < 0.5 ? pp : 1 - pp;
+
+            let x = Math.abs(jStat.normal.inv(q, 0, 1));
+
+            if (!isFinite(x)) x = Math.sqrt(-2 * Math.log(q));
+
+            for (let i = 0; i < 50; i++) {
+
+                const d = (AlmTail.pnormUpper(x) - q) / (Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI));
+
+                const step = d / (1 + 0.5 * x * d);
+
+                x += step;
+
+                if (Math.abs(step) <= 1e-16 * Math.max(1, x)) break;
+
+            }
+
+            return pp < 0.5 ? -x : x;
+
+        };
+
+        const den33 = S2(C05, ncp33);
+
+        const pp33 = sig.map(o => Math.min(Math.max(1 - S2(o.z, ncp33) / den33, 2.2e-16), 1 - 2.2e-16));
+
+        const stoufferZ33 = pp33.reduce((s, p) => s + qnormAcc(p), 0) / Math.sqrt(nSig);
+
+        const power33P = AlmTail.pnormUpper(-stoufferZ33);
 
 
 
@@ -4303,9 +4352,9 @@ const BeyondR40 = {
 
             interpretation = "P-curve is right-skewed: evidential value present";
 
-        } else if (flatTestP < 0.05) {
+        } else if (power33P < 0.05) {
 
-            interpretation = "P-curve is flat: results may be p-hacked or lack evidential value";
+            interpretation = "P-curve is flatter than expected with 33% power: evidential value inadequate or absent";
 
         } else {
 
@@ -4335,15 +4384,15 @@ const BeyondR40 = {
 
                 rightSkew: { statistic: nLow / nSig, pValue: rightSkewP, conclusion: rightSkewP < 0.05 ? "Right-skewed" : "Not right-skewed" },
 
-                flatness: { chiSquare: chiSq, pValue: flatTestP, conclusion: flatTestP < 0.05 ? "Flat (concerning)" : "Not flat" },
+                flatness: { chiSquare: chiSq, pValue: flatTestP, conclusion: flatTestP < 0.05 ? "Uniformity rejected: the curve is not flat" : "Uniformity not rejected: a flat curve is not ruled out" },
 
-                power33: { z: stoufferZ33, pValue: power33P, conclusion: power33P < 0.05 ? "Evidence even at 33% power" : "Insufficient at 33% power" }
+                power33: { z: stoufferZ33, pValue: power33P, ncp: ncp33, conclusion: power33P < 0.05 ? "Flatter than 33% power: evidential value inadequate or absent" : "Not flatter than 33% power" }
 
             },
 
             interpretation: interpretation,
 
-            evidentialValue: rightSkewP < 0.05 && flatTestP > 0.05,
+            evidentialValue: rightSkewP < 0.05,
 
             reference: "Simonsohn U, Nelson LD, Simmons JP (2015). P-curve and effect size: Correcting for publication bias using only significant results. Perspectives on Psychological Science, 10(4), 535-547."
 
@@ -4418,6 +4467,7 @@ const BeyondR40 = {
                 interpretation: "Ecological association between the trial mean of the covariate and the treatment effect"
             },
             ecologicalBias: fit.ecologicalBias,
+            excludedTrials: fit.excludedTrials,
             reference: fit.reference
         };
     },
@@ -4442,6 +4492,7 @@ const BeyondR40 = {
             nPatients: ecoDecomp.nPatients,
             variables: ecoDecomp.variables,
             scale: ecoDecomp.scale,
+            excludedTrials: ecoDecomp.excludedTrials,
             deftEstimate: {
                 estimate: ecoDecomp.withinStudyEffect.estimate,
                 se: ecoDecomp.withinStudyEffect.se,
@@ -4877,11 +4928,12 @@ const BeyondR40 = {
 
         const nCovered = cvResults.filter(r => r.covered).length;
         const coverage = nCovered / k * 100;
-        // Chance of this few or fewer inside when every interval has its nominal coverage
+        // Chance of this few or fewer inside when every interval has its nominal coverage. Summed on the log scale:
+        // (1 - level)^k underflows to 0 for a few hundred trials, and every term after it was then 0 too.
         let pCoverage = 0;
-        for (let i = 0, term = Math.pow(1 - level, k); i <= nCovered; i++) {
-            pCoverage += term;
-            term *= (k - i) / (i + 1) * level / (1 - level);
+        for (let i = 0, logTerm = k * Math.log(1 - level); i <= nCovered; i++) {
+            pCoverage += Math.exp(logTerm);
+            logTerm += Math.log((k - i) / (i + 1) * level / (1 - level));
         }
         pCoverage = Math.min(1, pCoverage);
 

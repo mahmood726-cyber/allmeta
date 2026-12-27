@@ -52,3 +52,8 @@ test('control: ordinary z values give the same counts and the same test (the old
   r.significant.forEach((s, i) => assert.ok(Math.abs(s.p - want[i]) < 1e-6));
   assert.ok(Math.abs(r.pRightSkew - 0.31744) < 1e-12);                                     // 3 of 5 below .02: P(X >= 3 | 5, 0.4)
 });
+
+test('the combined Z stays a number when a p is far below 1e-16', () => {
+  const r = run([9, 10, 12, 2.5, 2.6, 2.2]);
+  assert.ok(Number.isFinite(r.stoufferZ) && r.stoufferZ > 5, String(r.stoufferZ));
+});
