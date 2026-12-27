@@ -1,0 +1,96 @@
+diff --git a/dose-response-ma/index.html b/dose-response-ma/index.html
+index 065ef8474..71461bd75 100644
+--- a/dose-response-ma/index.html
++++ b/dose-response-ma/index.html
+@@ -309,23 +309,26 @@
+       }
+       var method = { REML: "reml", ML: "ml", MM: "mm", FE: "fixed", PM: "fixed", DL: "fixed" }[M];
+       var exact = $("f-exactcov").checked && cov !== "indep";
+-      var fitWith = function (ex) { return DR.fitDR(studies, { model: model, knots: knots, covariance: cov, proc: proc, method: method, mod: useMod, exactCovariance: ex }); };
++      var fitWith = function (ex, polish) { return DR.fitDR(studies, { model: model, knots: knots, covariance: cov, proc: proc, method: method, mod: useMod, exactCovariance: ex, polish: polish }); };
+       // The same analysis under the other covariance reconstruction (see covarianceNote); never throws.
+-      var otherFit = function () {
+-        try { var o = fitWith(!exact); if (o.ok && !o.excluded.length && (M === "PM" || M === "DL")) pmdl(o, !exact); return o; }
++      var otherFit = function (polish) {
++        try { var o = fitWith(!exact, polish); if (o.ok && !o.excluded.length && (M === "PM" || M === "DL")) pmdl(o, !exact); return o; }
+         catch (e) { return { ok: false, excluded: [], error: e.message || "the analysis failed" }; }
+       };
+       var r = fitWith(exact);
+       // A single study is fitted as one-stage fixed effect, as in dosresmeta; label it so.
+       if (r.ok && r.k === 1) M = "FE";
+-      // REML and ML stop where R dosresmeta / mixmeta stop, and that point can depend on the unit of the dose. Fit
+-      // again carried to the optimum (unit-free) so the page can say when the two differ. The default stays the result.
++      // REML and ML stop where R dosresmeta / mixmeta stop. That point can depend on the unit of the dose and can lie
++      // far below the maximum of the likelihood. Fit again from several starting values ("check") and carry the best
++      // one to the maximum. When its log-likelihood is clearly higher, that fit is the result shown and dosresmeta's
++      // own stopping point goes into a warning; otherwise the dosresmeta stopping point stays the result.
+       var conv = null;
+       if ((M === "REML" || M === "ML") && !(r.excluded && r.excluded.length)) {
+-        try { conv = DR.fitDR(studies, { model: model, knots: knots, covariance: cov, proc: proc, method: method, mod: useMod, exactCovariance: exact, polish: true }); }
++        try { conv = fitWith(exact, "check"); }
+         catch (e) { conv = null; }
+         if (conv && (!conv.ok || (conv.excluded && conv.excluded.length))) conv = null;
+       }
++      var atOptimum = !!(r.ok && conv && conv.logLik - r.logLik > LOGLIK_GAP);
+       if (!r.ok || r.excluded.length) {
+         var extra = r.excluded && r.excluded.length ? " Excluded: " + r.excluded.map(function (e) { return e.id + " (" + e.reason + ")"; }).join("; ") + "." : "";
+         var hint = "";
+@@ -353,8 +356,8 @@
+       }
+       if (M === "PM" || M === "DL") pmdl(r, exact);
+       // Studies whose design has different equations under the two reconstructions: fit the other one too.
+-      var other = r.covarianceAffected.length ? otherFit() : null;
+-      render(r, { shape: shape, M: M, studies: studies, xref: xref, modv: modv, pd: pd, other: other, conv: (M === "REML" || M === "ML") ? conv : null });
++      var other = r.covarianceAffected.length ? otherFit(atOptimum ? "check" : undefined) : null;
++      render(atOptimum ? conv : r, { stop: atOptimum ? r : null, shape: shape, M: M, studies: studies, xref: xref, modv: modv, pd: pd, other: other, conv: (M === "REML" || M === "ML") ? conv : null });
+     }
+ 
+     // dosresmeta 2.2.0's reconstruction and the corrected one, side by side. Returns null when no study is
+@@ -412,13 +415,16 @@
+     // Largest change of a reported prediction (log RR or its SE) between the default fit and the fit carried to the
+     // optimum, as a fraction of the converged SE. Above CONV_GAP the page shows the converged values in a note.
+     var CONV_GAP = 1e-3;
++    // A log-likelihood this much above the default fit's means that the default fit is not at the maximum: the page
++    // then shows the fit at the maximum as the result. Rounding is about 1e-9 on this scale.
++    var LOGLIK_GAP = 1e-3;
+     function convergenceCheck(conv, preds, pd, xref, modValue) {
+       if (!conv) return null;
+       var cp; try { cp = conv.predict(pd, xref, modValue); } catch (e) { return null; }
+       var gap = 0;
+       cp.forEach(function (c, i) { var d = preds[i]; if (!(c.se > 0) || !isFinite(c.se)) return;
+         gap = Math.max(gap, Math.abs(d.logRR - c.logRR) / c.se, Math.abs(d.se - c.se) / c.se); });
+-      return { gap: gap, differs: gap > CONV_GAP, threshold: CONV_GAP, beta: conv.coef, cov: conv.vcov, Psi: conv.Psi, logLik: conv.logLik,
++      return { gap: gap, differs: gap > CONV_GAP, threshold: CONV_GAP, shown: "dosresmeta", beta: conv.coef, cov: conv.vcov, Psi: conv.Psi, logLik: conv.logLik,
+         predictions: cp.map(function (c) { return { dose: c.dose, rr: c.rr, lo: c.rrLo, hi: c.rrHi, logRR: c.logRR, se: c.se }; }) };
+     }
+ 
+@@ -429,9 +435,9 @@
+       nonref.sort(function (a, b) { return a - b; });
+       var pd = ui.pd;
+       if (!pd.length) pd = [0.1, 0.25, 0.5, 0.75, 0.9].map(function (p) { return +DR._quantile7(nonref, p).toPrecision(3); }).filter(function (d, i, a) { return a.indexOf(d) === i; });
+-      var preds = r.predict(pd, xref, modValue);
++      var preds = r.predict(pd, xref, modValue), stop = ui.stop, stopPreds = stop ? stop.predict(pd, xref, modValue) : null;
+       var shapeTxt = r.model === "linear" ? "linear trend" : r.model === "quadratic" ? "quadratic curve" : r.knots.length + "-knot restricted cubic spline (knots at " + r.knots.map(function (k) { return sig(k, 4); }).join(", ") + ")";
+-      var head = "k = " + r.k + (r.k === 1 ? " study, " : " studies, ") + r.nobs + " non-reference doses · " + shapeTxt + " · " + methodLabel(r, ui.M) + (r.mod ? " · meta-regression on the covariate" : "");
++      var head = "k = " + r.k + (r.k === 1 ? " study, " : " studies, ") + r.nobs + " non-reference doses · " + shapeTxt + " · " + methodLabel(r, ui.M) + (r.mod ? " · meta-regression on the covariate" : "") + (stop ? " · at the maximum of the likelihood" : "");
+       if (r.model === "linear" && !r.mod) {
+         var b = r.coef[0], se = Math.sqrt(r.vcov[0][0]);
+         head += "<br>" + (r.k === 1 ? "Slope" : "Pooled slope") + " <strong>" + sig(b, 4) + "</strong> log RR per unit of dose (SE " + sig(se, 3) + "); RR per unit = <strong>" + fmt(Math.exp(b), 4) + "</strong> [" + fmt(Math.exp(b - 1.959963984540054 * se), 4) + ", " + fmt(Math.exp(b + 1.959963984540054 * se), 4) + "].";
+@@ -443,8 +449,15 @@
+       var hi = r.doseRange[1], lo = r.doseRange[0];
+       if (pd.some(function (d) { return d > hi || d < lo; })) warnings.push("Some requested doses lie outside the observed range (" + sig(lo, 4) + " to " + sig(hi, 4) + "); those predictions are extrapolations.");
+       var msgs = warnings.map(function (w) { return "<div class='msg warn' role='status'>" + esc(w) + "</div>"; });
+-      var cc = convergenceCheck(ui.conv, preds, pd, xref, modValue);
+-      if (cc && cc.differs) {
++      var cc = convergenceCheck(ui.conv, stopPreds || preds, pd, xref, modValue);
++      if (stop) {
++        var stext = "The usual stopping point is not the maximum for these data. R dosresmeta 2.2.0 stops at a log-likelihood of " + fmt(stop.logLik, 4) + ", but the likelihood reaches " + fmt(r.logLik, 4)
++          + ". The results shown are those at the higher value, the best of several starting values, so they differ from dosresmeta's default output, which gives: "
++          + stopPreds.map(function (c) { return "dose " + sig(c.dose, 4) + ": RR " + fmt(c.rr, 3) + " (" + fmt(c.rrLo, 3) + " to " + fmt(c.rrHi, 3) + "), log RR " + sig(c.logRR, 4) + ", SE " + sig(c.se, 3); }).join("; ") + ".";
++        msgs.push("<div class='msg warn' role='status' id='optimum-note'>" + esc(stext) + "</div>");
++        warnings.push(stext);
++        if (cc) { cc.shown = "optimum"; cc.logLikGain = r.logLik - stop.logLik; }
++      } else if (cc && cc.differs) {
+         var ctext = "The default stopping point matters for these data. The results shown stop where R dosresmeta stops (so they equal the R package), and that point depends on the unit of the dose. "
+           + "The same model carried to the optimum, which does not depend on the unit, gives: "
+           + cc.predictions.map(function (c) { return "dose " + sig(c.dose, 4) + ": RR " + fmt(c.rr, 3) + " (" + fmt(c.lo, 3) + " to " + fmt(c.hi, 3) + "), log RR " + sig(c.logRR, 4) + ", SE " + sig(c.se, 3); }).join("; ") + ".";

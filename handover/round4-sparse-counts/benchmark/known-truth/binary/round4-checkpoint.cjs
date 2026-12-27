@@ -1,0 +1,21 @@
+'use strict';
+const fs=require('fs'),path=require('path');
+const r=require('./round4-mh-results.json');
+const names=['mh_mult_t','mh_dl_t','mh_pm_t','mh_sandwich_t','mh_sandwich_floor_t','mh_mult_z','mh_pm_z','round3','mh','iv_reml_wald','emu_metabin_common','emu_metabin_random','emu_metabin_random_hk'];
+const md=['# Round 4 development checkpoint — not frozen','','All counts below are complete 500-repetition results (repetitions 1–500, seedBase 20261226). Allocation labels are control:treatment. The required likelihood and native-R runs remain incomplete, so no rule has been selected.','','| Method | New /720 | 1:4 /180 | 4:1 /180 | Earlier /144 | Fresh /48 | Last /48 | Last 1:4 /24 | Mean bias | Mean absolute bias | Median width | Mean no-answer share |','|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|'];
+for(const n of names){
+ const d=r.sets.dev.summary[n],a=d.all;
+ md.push('| '+[n,a.inBand,d.oneToFour.inBand,d.fourToOne.inBand,r.sets.first.summary[n].all.inBand,r.sets.fresh.summary[n].all.inBand,r.sets.last.summary[n].all.inBand,r.sets.last.summary[n].oneToFour.inBand,a.meanBias.toFixed(5),a.meanAbsBias.toFixed(5),a.medianWidth.toFixed(5),(100*a.meanFail).toFixed(4)+'%'].join(' | ')+' |');
+}
+md.push('','Bias and width summaries are on the log-OR scale. Median width is the median of per-setting median widths. No-answer share is averaged across settings. Each per-setting score is retained in round4-mh-results.json. Earlier sets have no 4:1 settings. The 144 and first 48 have no 1:4 settings.','','## Candidate accounting','','Twelve new statistical candidates are implemented: seven MH variants scored above, CM.EL profile and Bartlett-type variants, UM.FS profile and Bartlett-type variants, and beta-binomial profile. The five likelihood counts are pending, not zero. Round-3 and uncorrected MH are baselines. No switch has been tried. The four emulation rows are JS results, not native R results.','','## Native R status','','Native R 4.6.0 is running all four required arms on repetitions 1–100 of every development setting. Installed packages report metafor 5.2.1 and meta 8.5.0. The latest checked subset contained 84 complete settings / 8,400 datasets: 8,214 paired finite answers per arm, 186 paired failures, no one-sided failures, and no differences above 0.001. Maximum difference across estimates and interval bounds was 0.00007501413363097953. This partial subset is not a full-grid validation or a full-grid R score.','','## Validation and blockers','','The six structural/numerical tests passed, including exact grid levels, seed replay, MH symmetry, separation fallback, profile contracts and comparison with the unchanged likelihood. The source and interval comparison tolerance is 1e-6. All 960 MH setting files have 500 repetitions; no final-test settings were generated.','','Git add and commit were denied permission to create the existing worktree metadata index.lock outside the writable root. No commit was created. See ../STUCK_FAILURES.md and ../PROGRESS.md for the exact failure and running-session recovery details.','','The background watcher records .codex-scratch/round4/status.json, runs the earlier beta-binomial sets after its new-grid pass, and invokes the complete scorer only after all required outputs exist. It does not select or freeze a rule.','','No push, merge, PR, gh, network operation, production-code edit or F: write was performed.','');
+fs.writeFileSync(path.join(__dirname,'RESULTS-round4-checkpoint.md'),md.join('\n'));
+for(const [set,expected]of [['dev',720],['first',144],['fresh',48],['last',48]]){
+ const cells=r.sets[set].cells;if(cells.length!==expected)throw Error('wrong setting count');
+ const ids=new Set();for(const x of cells){if(ids.has(x.cell.id))throw Error('duplicate id');ids.add(x.cell.id);
+ for(const [n,s]of Object.entries(x.stats)){
+  if(s.n!==500||s.ok<0||s.ok>500||s.cover<0||s.cover>s.ok)throw Error('invalid counts');
+  if(s.ok&&Math.abs(s.coverage-s.cover/s.ok)>1e-12)throw Error('invalid coverage');
+  if(Math.abs(s.fail-(s.n-s.ok)/s.n)>1e-12)throw Error('invalid failure rate');
+ }}
+}
+console.log('SECOND_PASS_PASS: exact setting totals, unique ids, 500 repetitions, and all count-derived coverage/failure values checked.');

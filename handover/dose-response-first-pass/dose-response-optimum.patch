@@ -1,0 +1,499 @@
+diff --git a/dose-response-ma/index.html b/dose-response-ma/index.html
+index 065ef8474..6bfd61d30 100644
+--- a/dose-response-ma/index.html
++++ b/dose-response-ma/index.html
+@@ -5,7 +5,7 @@
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
+   <link rel="stylesheet" href="../shared/forced-colors.css">
+-  <meta name="description" content="Dose-response meta-analysis in the browser (Greenland-Longnecker / Hamling covariance; linear, quadratic and restricted cubic spline curves; two-stage and one-stage; REML, ML, MM and fixed effect; meta-regression), reproducing the R package dosresmeta.">
++  <meta name="description" content="Dose-response meta-analysis in the browser (Greenland-Longnecker / Hamling covariance; linear, quadratic and restricted cubic spline curves; two-stage and one-stage; REML, ML, MM and fixed effect; meta-regression), with a multistart likelihood check and retained dosresmeta stopping-point values.">
+   <meta name="color-scheme" content="light dark">
+   <title>Dose-Response Meta-Analysis</title>
+   <style>
+@@ -56,7 +56,7 @@
+ <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;right:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif">← allmeta</a>
+ <header>
+   <h1>Dose-Response Meta-Analysis</h1>
+-  <p>Pools dose-response curves from studies that report relative risks at several doses against a reference. The correlation between estimates that share a reference group is reconstructed from the counts (Greenland–Longnecker or Hamling). Curves can be linear, quadratic or restricted cubic splines, fitted by the two-stage or one-stage approach. The estimation reproduces the R package <code>dosresmeta</code>. Distinct from network dose-response.</p>
++  <p>Pools dose-response curves from studies that report relative risks at several doses against a reference. The correlation between estimates that share a reference group is reconstructed from the counts (Greenland–Longnecker or Hamling). Curves can be linear, quadratic or restricted cubic splines, fitted by the two-stage or one-stage approach. The initial fit reproduces <code>dosresmeta</code>'s stopping point; REML and ML results use a higher likelihood when the additional search gains more than 0.001. Both fits are retained for comparison. Distinct from network dose-response.</p>
+ </header>
+ <main id="main">
+   <section class="panel" aria-labelledby="h-input">
+@@ -136,9 +136,10 @@
+   </section>
+ </main>
+ <footer>
+-  <p>Engine: <code>shared/dose-response.js</code> (<code>fitDR</code>), a port of the estimation in <code>dosresmeta</code> 2.2.0 and <code>mvmeta</code> 1.0.3. Doses are measured from each study's reference dose. The two-stage approach fits each study by generalised least squares and pools the coefficient vectors: REML and ML start from 10 iterative GLS steps, then maximise with BFGS. The one-stage approach fits all points together with a random-effects covariance, as dosresmeta does (Nelder–Mead, capped at 100 likelihood evaluations; the app says when the cap stops it before convergence). A two-stage fit needs as many non-reference doses in every study as the curve has coefficients; otherwise the app refuses, as dosresmeta does, and suggests the one-stage approach. Q, I², the Wald tests, the goodness-of-fit statistics (deviance, R², from <code>gof()</code>) and the decorrelated residuals follow dosresmeta's definitions.</p>
+-  <p>Covariance reconstruction: by default the Greenland–Longnecker and Hamling reconstructions are those of dosresmeta 2.2.0. For cumulative-incidence data (both methods) and rate data (Hamling) they do not return the entered counts when given crude data: Greenland–Longnecker solves the odds-ratio equation for cumulative-incidence studies, and Hamling's rate and cumulative-incidence equations are exchanged. When such studies are present the page fits the analysis both ways, says how far the results differ, and offers the corrected reconstruction as an option; the default numbers are dosresmeta's.</p>
+-  <p>Verification: every multi-study binary dataset shipped with dosresmeta (16 datasets, 724 model × covariance × approach × method combinations) is reproduced within numerical tolerance, and every fit dosresmeta refuses is refused (<code>hub/shared/tests/dose-response-dosresmeta-parity.spec.mjs</code>).</p>
++  <p>Engine: <code>shared/dose-response.js</code> (<code>fitDR</code>), a port of the estimation in <code>dosresmeta</code> 2.2.0 and <code>mvmeta</code> 1.0.3. Doses are measured from each study's reference dose. The two-stage approach fits each study by generalised least squares and pools the coefficient vectors: REML and ML start from 10 iterative GLS steps, then maximise with BFGS. The one-stage approach fits all points together with a random-effects covariance, as dosresmeta does (Nelder–Mead, initially capped at 100 likelihood evaluations). A two-stage fit needs as many non-reference doses in every study as the curve has coefficients; otherwise the app refuses, as dosresmeta does, and suggests the one-stage approach. Q, I², the Wald tests, the goodness-of-fit statistics (deviance, R², from <code>gof()</code>) and the decorrelated residuals follow dosresmeta's definitions.</p>
++  <p>Likelihood search: for REML and ML the page first reproduces dosresmeta’s default stopping point, then searches again from several starting values on rescaled dose terms (<code>polish: "check"</code>). If the log-likelihood increases by more than 0.001, all displayed results use that fit and a warning gives the original stopping-point values. This is the highest likelihood found by this bounded search, not a guarantee of a global maximum. The export retains both fits; live R validation compares dosresmeta with the original <code>stop</code> fit. Gains of 0.001 or less retain the default result. If the default fit fails, the page still refuses the analysis.</p>
++  <p>Covariance reconstruction: by default the Greenland–Longnecker and Hamling reconstructions are those of dosresmeta 2.2.0. For cumulative-incidence data (both methods) and rate data (Hamling) they do not return the entered counts when given crude data: Greenland–Longnecker solves the odds-ratio equation for cumulative-incidence studies, and Hamling's rate and cumulative-incidence equations are exchanged. When such studies are present the page fits the analysis both ways, says how far the results differ, and offers the corrected reconstruction as an option; the default covariance reconstruction is dosresmeta's; the likelihood search described above applies to both reconstructions.</p>
++  <p>Verification of the original stopping points (not a claim that displayed maxima equal default R output): every multi-study binary dataset shipped with dosresmeta (16 datasets, 724 model × covariance × approach × method combinations) is reproduced within numerical tolerance, and every fit dosresmeta refuses is refused (<code>hub/shared/tests/dose-response-dosresmeta-parity.spec.mjs</code>).</p>
+   <p>References: Greenland &amp; Longnecker 1992, <em>Am J Epidemiol</em> 135:1301; Orsini, Bellocco &amp; Greenland 2006, <em>Stata J</em> 6:40; Hamling et al. 2008, <em>Stat Med</em> 27:954; Orsini et al. 2012, <em>Am J Epidemiol</em> 175:66; Gasparrini, Armstrong &amp; Kenward 2012, <em>Stat Med</em> 31:3821; Crippa &amp; Orsini 2016, <em>J Stat Softw</em> 72(c01); Harrell 2015, <em>Regression Modeling Strategies</em>.</p>
+ </footer>
+ <script src="../hub/shared/analysis-lifecycle.js"></script>
+@@ -309,22 +310,28 @@
+       }
+       var method = { REML: "reml", ML: "ml", MM: "mm", FE: "fixed", PM: "fixed", DL: "fixed" }[M];
+       var exact = $("f-exactcov").checked && cov !== "indep";
+-      var fitWith = function (ex) { return DR.fitDR(studies, { model: model, knots: knots, covariance: cov, proc: proc, method: method, mod: useMod, exactCovariance: ex }); };
++      var fitWith = function (ex, polish) { return DR.fitDR(studies, { polish: polish, model: model, knots: knots, covariance: cov, proc: proc, method: method, mod: useMod, exactCovariance: ex }); };
+       // The same analysis under the other covariance reconstruction (see covarianceNote); never throws.
+       var otherFit = function () {
+-        try { var o = fitWith(!exact); if (o.ok && !o.excluded.length && (M === "PM" || M === "DL")) pmdl(o, !exact); return o; }
++        try { var o = fitWith(!exact);
++          if (o.ok && !o.excluded.length && o.k > 1 && (M === "REML" || M === "ML")) {
++            var oc = fitWith(!exact, "check"); if (higherLikelihood(o, oc)) o = oc;
++          }
++          if (o.ok && !o.excluded.length && (M === "PM" || M === "DL")) pmdl(o, !exact); return o; }
+         catch (e) { return { ok: false, excluded: [], error: e.message || "the analysis failed" }; }
+       };
+       var r = fitWith(exact);
+       // A single study is fitted as one-stage fixed effect, as in dosresmeta; label it so.
+       if (r.ok && r.k === 1) M = "FE";
+-      // REML and ML stop where R dosresmeta / mixmeta stop, and that point can depend on the unit of the dose. Fit
+-      // again carried to the optimum (unit-free) so the page can say when the two differ. The default stays the result.
+-      var conv = null;
+-      if ((M === "REML" || M === "ML") && !(r.excluded && r.excluded.length)) {
+-        try { conv = DR.fitDR(studies, { model: model, knots: knots, covariance: cov, proc: proc, method: method, mod: useMod, exactCovariance: exact, polish: true }); }
+-        catch (e) { conv = null; }
+-        if (conv && (!conv.ok || (conv.excluded && conv.excluded.length))) conv = null;
++      // Keep the dosresmeta stopping point intact for the warning, export and live R comparison.
++      var stop = (M === "REML" || M === "ML") ? r : null, conv = null, searchError = null;
++      if (stop && !(r.excluded && r.excluded.length)) {
++        try {
++          conv = fitWith(exact, "check");
++          if (!conv.ok || conv.excluded.length || !Number.isFinite(conv.logLik)) {
++            searchError = conv.error || "not every study could be fitted with a finite likelihood"; conv = null;
++          }
++        } catch (e) { searchError = e.message || "the additional search failed"; }
+       }
+       if (!r.ok || r.excluded.length) {
+         var extra = r.excluded && r.excluded.length ? " Excluded: " + r.excluded.map(function (e) { return e.id + " (" + e.reason + ")"; }).join("; ") + "." : "";
+@@ -339,11 +346,12 @@
+         if (!r.ok && conv) {
+           var cn = termNames(conv);
+           $("msgs").innerHTML += "<div class='msg warn' role='status' id='converge-fail-note'><strong>This refusal depends on the unit of the dose.</strong> The default fit stops where R dosresmeta stops, and with the dose in this unit that iteration failed. "
+-            + "The same model carried to the optimum does fit: " + conv.coef.map(function (b, i) { return esc(cn[i]) + " " + sig(b, 4) + " (SE " + sig(Math.sqrt(conv.vcov[i][i]), 3) + ")"; }).join("; ")
+-            + ". To get the default result, enter the dose in a larger or smaller unit (for example divide every dose by 100); the converged values do not change with the unit.</div>";
++            + "The additional multistart search does fit: " + conv.coef.map(function (b, i) { return esc(cn[i]) + " " + sig(b, 4) + " (SE " + sig(Math.sqrt(conv.vcov[i][i]), 3) + ")"; }).join("; ")
++            + ". To get the default result, enter the dose in a larger or smaller unit (for example divide every dose by 100); the additional search uses rescaled dose terms, but does not guarantee a global maximum.</div>";
+         }
+         return;
+       }
++      if (higherLikelihood(stop, conv)) r = conv;
+       // Paule–Mandel / DerSimonian–Laird (linear, two-stage, GL): pool the per-study slopes on ma-core.
+       function pmdl(r, ex) {
+         var lf = DR.fit(studies.map(function (s) { return s.rows; }), { method: M, exactCovariance: ex });
+@@ -354,7 +362,7 @@
+       if (M === "PM" || M === "DL") pmdl(r, exact);
+       // Studies whose design has different equations under the two reconstructions: fit the other one too.
+       var other = r.covarianceAffected.length ? otherFit() : null;
+-      render(r, { shape: shape, M: M, studies: studies, xref: xref, modv: modv, pd: pd, other: other, conv: (M === "REML" || M === "ML") ? conv : null });
++      render(r, { shape: shape, M: M, studies: studies, xref: xref, modv: modv, pd: pd, other: other, stop: stop, conv: conv, searchError: searchError });
+     }
+ 
+     // dosresmeta 2.2.0's reconstruction and the corrected one, side by side. Returns null when no study is
+@@ -384,10 +392,10 @@
+       if (cmp.otherError) t += (corrected ? ", whose own reconstruction cannot fit these data (" : "With the corrected reconstruction these data cannot be fitted (") + cmp.otherError + ").";
+       else {
+         t += corrected ? ", whose reconstruction gives: " + list(cmp.beta, cmp.se) + ". Shown: " + list(r.coef, shownSE) + "."
+-          : "With the corrected reconstruction: " + list(cmp.beta, cmp.se) + ". Shown (dosresmeta's): " + list(r.coef, shownSE) + ".";
++          : "With the corrected reconstruction: " + list(cmp.beta, cmp.se) + ". Shown (default reconstruction): " + list(r.coef, shownSE) + ".";
+         t += " Largest difference: " + sig(cmp.maxCoefChangeInSE, 2) + " standard errors in a coefficient, " + sig(100 * cmp.maxSEChangeRelative, 2) + "% in a standard error.";
+       }
+-      t += corrected ? " The live comparison with R is not offered in this mode; untick “Use the corrected covariance reconstruction” to reproduce dosresmeta."
++      t += corrected ? " The live comparison with R is not offered in this mode; untick “Use the corrected covariance reconstruction” to compare the original stopping point with dosresmeta."
+         : " Tick “Use the corrected covariance reconstruction” to show that analysis instead.";
+       return "<div class='msg warn' role='status' data-covariance-note='" + cmp.shown + "'>" + esc(t) + "</div>";
+     }
+@@ -409,17 +417,17 @@
+     }
+ 
+     function termNames(r) { return r.mod ? r.names.concat(r.names.map(function (n) { return n + " × covariate"; })) : r.names.slice(); }
+-    // Largest change of a reported prediction (log RR or its SE) between the default fit and the fit carried to the
+-    // optimum, as a fraction of the converged SE. Above CONV_GAP the page shows the converged values in a note.
+-    var CONV_GAP = 1e-3;
+-    function convergenceCheck(conv, preds, pd, xref, modValue) {
+-      if (!conv) return null;
+-      var cp; try { cp = conv.predict(pd, xref, modValue); } catch (e) { return null; }
+-      var gap = 0;
+-      cp.forEach(function (c, i) { var d = preds[i]; if (!(c.se > 0) || !isFinite(c.se)) return;
+-        gap = Math.max(gap, Math.abs(d.logRR - c.logRR) / c.se, Math.abs(d.se - c.se) / c.se); });
+-      return { gap: gap, differs: gap > CONV_GAP, threshold: CONV_GAP, beta: conv.coef, cov: conv.vcov, Psi: conv.Psi, logLik: conv.logLik,
+-        predictions: cp.map(function (c) { return { dose: c.dose, rr: c.rr, lo: c.rrLo, hi: c.rrHi, logRR: c.logRR, se: c.se }; }) };
++    var CONV_LL = 0.001;
++    function higherLikelihood(stop, candidate) {
++      return !!(stop && stop.ok && candidate && candidate.ok && !candidate.excluded.length
++        && Number.isFinite(stop.logLik) && Number.isFinite(candidate.logLik) && candidate.logLik - stop.logLik > CONV_LL);
++    }
++    function fitValues(r, predictions) {
++      return { beta: r.coef, cov: r.vcov, Psi: r.Psi, logLik: r.logLik, aic: r.aic, converged: r.converged,
++        qtest: r.qtest, I2: r.I2, wald: r.wald, waldNonlinearity: r.waldNonlin || null,
++        gof: { deviance: r.gof.D, df: r.gof.df, p: r.gof.p, R2: r.gof.R2, R2adj: r.gof.R2adj },
++        warnings: (r.warnings || []).slice(),
++        predictions: predictions.map(function (p) { return { dose: p.dose, rr: p.rr, lo: p.rrLo, hi: p.rrHi, logRR: p.logRR, se: p.se }; }) };
+     }
+ 
+     function render(r, ui) {
+@@ -443,14 +451,25 @@
+       var hi = r.doseRange[1], lo = r.doseRange[0];
+       if (pd.some(function (d) { return d > hi || d < lo; })) warnings.push("Some requested doses lie outside the observed range (" + sig(lo, 4) + " to " + sig(hi, 4) + "); those predictions are extrapolations.");
+       var msgs = warnings.map(function (w) { return "<div class='msg warn' role='status'>" + esc(w) + "</div>"; });
+-      var cc = convergenceCheck(ui.conv, preds, pd, xref, modValue);
+-      if (cc && cc.differs) {
+-        var ctext = "The default stopping point matters for these data. The results shown stop where R dosresmeta stops (so they equal the R package), and that point depends on the unit of the dose. "
+-          + "The same model carried to the optimum, which does not depend on the unit, gives: "
+-          + cc.predictions.map(function (c) { return "dose " + sig(c.dose, 4) + ": RR " + fmt(c.rr, 3) + " (" + fmt(c.lo, 3) + " to " + fmt(c.hi, 3) + "), log RR " + sig(c.logRR, 4) + ", SE " + sig(c.se, 3); }).join("; ") + ".";
++      var stopValues = ui.stop ? fitValues(ui.stop, ui.stop.predict(pd, xref, modValue)) : null;
++      var cc = ui.stop ? { search: "check", threshold: CONV_LL, improved: r !== ui.stop,
++        gain: r.logLik - ui.stop.logLik, candidateLogLik: ui.conv ? ui.conv.logLik : null, error: ui.searchError } : null;
++      if (cc && cc.improved) {
++        var label = r.covarianceReconstruction === "corrected" && r.covarianceAffected.length
++          ? "Default stopping point with the corrected covariance reconstruction" : "dosresmeta 2.2.0 default stopping point";
++        var ctext = "The results shown use the higher likelihood found by the multistart check: log-likelihood " + fmt(r.logLik, 6)
++          + " (gain " + fmt(cc.gain, 6) + "). " + label + ": log-likelihood " + fmt(stopValues.logLik, 6) + "; "
++          + termNames(ui.stop).map(function (n, i) { return n + " = " + sig(stopValues.beta[i], 5) + " (SE " + sig(Math.sqrt(stopValues.cov[i][i]), 4) + ")"; }).join("; ")
++          + ". Predictions at that stopping point: "
++          + stopValues.predictions.map(function (c) { return "dose " + sig(c.dose, 4) + ": RR " + fmt(c.rr, 3) + " (" + fmt(c.lo, 3) + " to " + fmt(c.hi, 3) + "), log RR " + sig(c.logRR, 4) + ", SE " + sig(c.se, 3); }).join("; ")
++          + ". The export contains both fits. R validation compares the original stopping point; a higher maximum may still exist.";
+         msgs.push("<div class='msg warn' role='status' id='converge-note'>" + esc(ctext) + "</div>");
+         warnings.push(ctext);
+       }
++      if (ui.searchError) {
++        var searchNote = "The additional likelihood search failed; results retain the default stopping point. " + ui.searchError;
++        warnings.push(searchNote); msgs.push("<div class='msg warn' role='status' id='converge-search-error'>" + esc(searchNote) + "</div>");
++      }
+       if (r.excluded.length) msgs.push("<div class='msg warn' role='status'>Excluded " + r.excluded.length + " stud" + (r.excluded.length > 1 ? "ies" : "y") + ": " + esc(r.excluded.map(function (e) { return e.id + " (" + e.reason + ")"; }).join("; ")) + ".</div>");
+       // coefficients
+       var names = r.mod ? r.names.concat(r.names.map(function (n) { return n + " × covariate"; })) : r.names.slice();
+@@ -498,14 +517,14 @@
+       $("resid-host").innerHTML = residPlot(r);
+ 
+       var correctedShown = r.covarianceReconstruction === "corrected" && r.covarianceAffected.length > 0;
+-      _last = { _schema: "dose-response-results-v3", engine: correctedShown ? "fitDR (dosresmeta 2.2.0 port; corrected covariance reconstruction)" : "fitDR (dosresmeta 2.2.0 port)", k: r.k, nobs: r.nobs,
++      _last = { _schema: "dose-response-results-v4", engine: correctedShown ? "fitDR (dosresmeta 2.2.0 port; corrected covariance reconstruction)" : "fitDR (dosresmeta 2.2.0 port)", k: r.k, nobs: r.nobs,
+         shape: r.model === "rcs" ? r.knots.length + "-knot-rcs" : r.model, model: r.model, knots: r.knots, covariance: r.covariance, approach: r.proc, method: ui.M,
+         covarianceReconstruction: r.covarianceReconstruction, covarianceAffected: r.covarianceAffected.slice(), covarianceComparison: covCmp,
+         metaRegression: r.mod, terms: names, beta: r.coef, cov: r.vcov, Psi: r.Psi, logLik: r.logLik, aic: r.aic, converged: r.converged,
+         qtest: r.qtest, I2: r.I2, wald: r.wald, waldNonlinearity: r.waldNonlin || null,
+         gof: { deviance: r.gof.D, df: r.gof.df, p: r.gof.p, R2: r.gof.R2, R2adj: r.gof.R2adj }, referenceDose: xref, covariateValue: modValue,
+         predictions: preds.map(function (p) { return { dose: p.dose, rr: p.rr, lo: p.rrLo, hi: p.rrHi, logRR: p.logRR, se: p.se }; }),
+-        perStudy: (r.perStudy || []).map(function (p) { return { id: p.id, beta: p.beta, cov: p.cov }; }), excluded: r.excluded, warnings: warnings , convergence: cc };
++        perStudy: (r.perStudy || []).map(function (p) { return { id: p.id, beta: p.beta, cov: p.cov }; }), excluded: r.excluded, warnings: warnings, stop: stopValues, convergence: cc };
+       if (r.model === "linear" && !r.mod) { _last.slope = r.coef[0]; _last.se = Math.sqrt(r.vcov[0][0]); _last.tau2 = r.Psi ? r.Psi[0][0] : 0; }
+       // Keep the successful fit's parsed input and result together; readers get independent copies.
+       _lastValidation = JSON.stringify({ result: _last, studies: ui.studies });
+diff --git a/dose-response-ma/validate/adapter.js b/dose-response-ma/validate/adapter.js
+index 41a77e0f8..1d8440d94 100644
+--- a/dose-response-ma/validate/adapter.js
++++ b/dose-response-ma/validate/adapter.js
+@@ -130,14 +130,18 @@ function currentState() {
+   input.dispatchEvent(new Event('input', { bubbles: true }));
+   const snapshot = window._almLastDoseResponseValidation();
+   if (!snapshot) throw new Error('Enter data that the dose-response app can fit before validating.');
+-  const result = snapshot.result;
++  // The page may display a higher maximum. Compare every R quantity (including predictions,
++  // Wald tests and tolerance scales) against the immutable default stopping-point snapshot.
++  const shown = snapshot.result;
++  if (['REML', 'ML'].includes(shown.method) && !shown.stop) throw new Error('Missing dosresmeta stopping-point snapshot; validation refused.');
++  const result = shown.stop ? { ...shown, ...shown.stop } : shown;
+   if (['PM', 'DL'].includes(result.method)) throw new Error('Live R comparison unavailable; R reference and re-execution are in the reproducible repository: dosresmeta does not implement the selected PM/DL estimator. ' + repoUrl);
+   // The corrected covariance reconstruction is not what dosresmeta 2.2.0 computes: never compare the two silently.
+   if (result.covarianceReconstruction === 'corrected' && (result.covarianceAffected || []).length) throw new Error('Live R comparison unavailable: the corrected covariance reconstruction is selected, and dosresmeta 2.2.0 reconstructs a different covariance for the cumulative-incidence or rate studies entered. Untick "Use the corrected covariance reconstruction" to compare with dosresmeta.');
+   const rows = snapshot.studies.flatMap((study, i) => study.rows.map(row => ({ ...row, id: i + 1, mod: study.mod })));
+   if (snapshot.studies.length !== result.k) throw new Error('Current data and fitted study count differ; validation refused.');
+-  const state = { result, rows };
+-  // Paper scales, expressed as absolute tolerances using the displayed app's full-precision
++  const state = { result, rows, comparedFit: shown.stop ? 'stop' : 'result' };
++  // Paper scales, expressed as absolute tolerances using the compared stopping point's full-precision
+   // SE/variance (R values do not exist until runR returns). Relative metrics stay relative.
+   const iterative = result.approach === '2stage' && ['REML', 'ML'].includes(result.method);
+   const t = iterative ? 1e-3 : 1e-6, maxV = Math.max(...result.cov.map((r, i) => Math.abs(r[i])));
+@@ -166,7 +170,7 @@ function currentState() {
+ }
+ function appValues(state) {
+   const r = state.result, values = [];
+-  const add = (key, value, label = key) => { if (!Number.isFinite(value)) throw new Error('Non-finite app quantity: ' + key); values.push({ key, label, value }); };
++  const add = (key, value, label = key) => { if (!Number.isFinite(value)) throw new Error('Non-finite app quantity: ' + key); values.push({ key, label: (state.comparedFit === 'stop' ? 'dosresmeta stopping point: ' : '') + label, value }); };
+   r.beta.forEach((v, i) => { add('coef_' + i, v, 'Coefficient ' + (i + 1)); add('se_' + i, Math.sqrt(r.cov[i][i]), 'Coefficient SE ' + (i + 1)); });
+   r.cov.flat().forEach((v, i) => add('vcov_' + i, v));
+   if (r.Psi) r.Psi.flat().forEach((v, i) => add('Psi_' + i, v));
+@@ -187,7 +191,7 @@ function buildScript(state) {
+   const col = key => vec(state.rows.map(row => row[key]));
+   if (state.rows.some(row => !['cc', 'ci', 'ir'].includes(row.type))) throw new Error('Invalid study type');
+   const fml = r.model === 'linear' ? 'logrr ~ dose' : r.model === 'quadratic' ? 'logrr ~ dose + I(dose^2)' : 'logrr ~ B';
+-  return `# dosresmeta 2.2.0, current page data and options; no jsonlite or rms.
++  return `# dosresmeta 2.2.0 default stopping point, current page data and options; no jsonlite or rms.
+ suppressPackageStartupMessages(library(dosresmeta))
+ if (as.character(packageVersion("dosresmeta")) != "2.2.0") stop("Validation requires dosresmeta 2.2.0")
+ d <- data.frame(id=${col('id')}, dose=${col('dose')}, cases=${col('cases')}, n=${col('n')}, logrr=${col('logrr')}, se=${col('se')}, moderator=${col('mod')}, type=c(${state.rows.map(row => '"' + row.type + '"').join(',')}))
+diff --git a/hub/shared/tests/dose-response-exact-covariance.spec.mjs b/hub/shared/tests/dose-response-exact-covariance.spec.mjs
+index 0ac27c140..b6ff47814 100644
+--- a/hub/shared/tests/dose-response-exact-covariance.spec.mjs
++++ b/hub/shared/tests/dose-response-exact-covariance.spec.mjs
+@@ -1,5 +1,5 @@
+ /**
+- * dosresmeta 2.2.0 register I001/I002 on the dose-response page: the default numbers stay dosresmeta's, a visible
++ * dosresmeta 2.2.0 register I001/I002 on the dose-response page: the default reconstruction stays dosresmeta's, a visible
+  * note gives the result under the corrected covariance reconstruction, and a checkbox (default off) makes the
+  * corrected one the displayed result. The live R comparison is refused while the corrected one is shown.
+  * Engine numbers: unit/rbug-drm-covariance-ci-ir.test.mjs.
+@@ -41,7 +41,7 @@ test('default example: dosresmeta numbers stay, a note gives the corrected resul
+   expect(s.kind).toBe('dosresmeta-2.2.0');
+   expect(s.note).toMatch(/for cumulative-incidence data, the Greenland–Longnecker reconstruction in dosresmeta 2\.2\.0, which this page reproduces by default, does not return the entered counts when it is given crude \(unadjusted\) data/);
+   expect(s.note).toContain('2 of the 6 studies');
+-  expect(s.note).toMatch(/With the corrected reconstruction: dose = -0\.0045358 \(SE 0\.005921\)\. Shown \(dosresmeta's\): dose = -0\.0043654 \(SE 0\.005889\)\./);
++  expect(s.note).toMatch(/With the corrected reconstruction: dose = -0\.0045358 \(SE 0\.005921\)\. Shown \(default reconstruction\): dose = -0\.0043654 \(SE 0\.005889\)\./);
+   expect(s.note).toMatch(/Largest difference: 0\.029 standard errors in a coefficient, 0\.54% in a standard error\./);
+   const dflt = s.last;
+   expect(dflt.covarianceComparison.other).toBe('corrected');
+diff --git a/hub/shared/tests/rbug-dose-response-converge-note.spec.mjs b/hub/shared/tests/rbug-dose-response-converge-note.spec.mjs
+index ff19a2a1a..7d615f753 100644
+--- a/hub/shared/tests/rbug-dose-response-converge-note.spec.mjs
++++ b/hub/shared/tests/rbug-dose-response-converge-note.spec.mjs
+@@ -1,84 +1,140 @@
+-// R-package bug bench, wave 2 (unit dependence / absolute stopping rule, here inherited from R dosresmeta / mixmeta).
+-// Decision of 24 Dec 2026: the main panel keeps the dosresmeta stopping point as its default (so the numbers equal
+-// the R package) and says so in a note whenever a reported prediction differs from the fit carried to the optimum
+-// by more than 1e-3 of the converged standard error. When the default fit fails in the entered dose unit although the
+-// fit carried to the optimum exists, the refusal says that plainly and gives the converged coefficients.
+-// Data: the page's own example (dosresmeta::alcohol_cvd, 6 studies).
++// After-release contract: show a higher maximum only for a likelihood gain > 0.001;
++// preserve the actual dosresmeta stopping point for warnings, export, and R comparison.
+ import { test, expect } from '@playwright/test';
+-
++import { readFileSync, writeFileSync } from 'node:fs';
++import { execFileSync } from 'node:child_process';
++const corpus = JSON.parse(readFileSync(new URL('../../../dose-response-ma/validate/corpus/reference.json', import.meta.url), 'utf8'));
++const cases = [
++  ['coffee_mort', 'rcs3', '2stage', 'ml', 53.98793731650993],
++  ['alcohol_esoph', 'quadratic', '2stage', 'ml', 118.36113955171729],
++  ['oc_breast', 'rcs5', '1stage', 'reml', -11.18485971308914],
++  ['oc_breast', 'rcs5', '1stage', 'ml', -5.78995850999884],
++  ['sim_os', 'rcs5', '1stage', 'reml', -2.1991438484897294],
++  ['sim_os', 'rcs5', '1stage', 'ml', 0.03591983741215188],
++];
+ async function open(page) {
++  await page.route('**/*', route => {
++    const url = new URL(route.request().url());
++    return /^https?:$/.test(url.protocol) && url.hostname !== '127.0.0.1' && url.hostname !== 'localhost' ? route.abort() : route.fallback();
++  });
+   await page.goto('/dose-response-ma/index.html');
+-  await expect(page.locator('#btn-run')).toBeVisible();
+-  await page.waitForFunction(() => !!window.AlmDoseResponse && document.getElementById('f-data').value.length > 100);
++  await page.waitForFunction(() => !!window.AlmDoseValidate && !!window._almLastDoseResponse());
+ }
+-async function fit(page, { shape, proc, method, scale = 1 }) {
+-  if (scale !== 1) {
+-    const text = await page.locator('#f-data').inputValue();
+-    const out = text.split('\n').map(line => {
++async function fit(page, { dataset, model = 'quadratic', proc = '1stage', method = 'reml', scale = 1, mod = false } = {}) {
++  const ds = dataset && corpus.datasets.find(d => d.dataset === dataset);
++  const text = ds && '# study,dose,cases,n,logRR,SE,type,covariate\n' + ds.rows.map(r =>
++    [r.id,r.dose,r.cases,r.n,r.logrr,r.se == null ? '' : r.se,r.type,r.mod ?? ''].join(',')).join('\n');
++  return page.evaluate(({text,model,proc,method,scale,mod}) => {
++    const $ = id => document.getElementById(id);
++    if (text) $('f-data').value = text;
++    if (scale !== 1) $('f-data').value = $('f-data').value.split('\n').map(line => {
+       if (line.startsWith('#')) return line;
+-      const c = line.split(',').map(s => s.trim()); c[1] = String(+(Number(c[1]) * scale).toPrecision(12)); return c.join(', ');
++      const c = line.split(','); c[1] = String(+(Number(c[1])*scale).toPrecision(12)); return c.join(',');
+     }).join('\n');
+-    await page.locator('#f-data').fill(out);
+-  }
+-  await page.locator('#f-shape').selectOption(shape);
+-  await page.locator('#f-proc').selectOption(proc);
+-  await page.locator('#f-method').selectOption(method);
+-  await page.locator('#btn-run').click();
++    $('f-shape').value = model.startsWith('rcs') ? 'spline'+model.slice(3) : model;
++    $('f-proc').value=proc; $('f-method').value=method==='fixed'?'FE':method.toUpperCase();
++    $('f-cov').value='gl'; $('f-exactcov').checked=false; $('f-mod').checked=mod;
++    $('f-xref').value=''; $('f-pdoses').value=''; $('f-modval').value='';
++    const t=performance.now(); $('btn-run').click(); return performance.now()-t;
++  }, {text,model,proc,method,scale,mod});
+ }
+ const last = page => page.evaluate(() => window._almLastDoseResponse());
+ 
+-test('quadratic one-stage REML: default numbers stay as dosresmeta, and a note gives the converged values', async ({ page }) => {
+-  test.setTimeout(120_000);
+-  await open(page);
+-  await fit(page, { shape: 'quadratic', proc: '1stage', method: 'REML' });
+-  await expect(page.locator('#pred-body tr')).not.toHaveCount(0);
+-  const r = await last(page);
+-  // default unchanged: the dosresmeta stopping point (coefficients pinned from the engine without polish)
+-  const ref = await page.evaluate(() => { const s = window._almLastDoseResponseValidation().studies; const f = window.AlmDoseResponse.fitDR(s, { model: 'quadratic', covariance: 'gl', proc: '1stage', method: 'reml' }); return f.coef; });
+-  expect(r.beta).toEqual(ref);
+-  const note = page.locator('#converge-note');
+-  await expect(note).toBeVisible();
+-  await expect(note).toContainText('dosresmeta');
+-  await expect(note).toContainText('carried to the optimum');
+-  expect(r.convergence.differs).toBe(true);
+-  expect(r.convergence.gap).toBeGreaterThan(1e-3);
+-  expect(r.convergence.predictions.length).toBe(r.predictions.length);
+-  // the converged prediction shown in the note is the polished fit's
+-  const pol = await page.evaluate(() => { const s = window._almLastDoseResponseValidation().studies; const l = window._almLastDoseResponse(); const f = window.AlmDoseResponse.fitDR(s, { model: 'quadratic', covariance: 'gl', proc: '1stage', method: 'reml', polish: true }); return f.predict(l.predictions.map(p => p.dose), l.referenceDose).map(p => p.logRR); });
+-  r.convergence.predictions.forEach((p, i) => expect(Math.abs(p.logRR - pol[i])).toBeLessThan(1e-12));
+-  // carried into the exported results
+-  expect(r.warnings.some(w => /carried to the optimum/.test(w))).toBe(true);
+-});
++for (const [dataset,model,proc,method,bestLL] of cases) {
++  test(`${dataset} ${model} ${proc} ${method}: maximum, stop warning, JSON and fresh dosresmeta`, async ({page}, info) => {
++    test.setTimeout(120000);
++    await open(page);
++    const ms = await fit(page,{dataset,model,proc,method});
++    const r=await last(page);
++    expect(r._schema).toBe('dose-response-results-v4');
++    expect(Math.abs(r.logLik-bestLL)).toBeLessThan(1e-6);
++    expect(r.convergence.improved).toBe(true);
++    expect(r.logLik-r.stop.logLik).toBeGreaterThan(0.001);
++    const comparison = await page.evaluate(() => {
++      const snapshot=window._almLastDoseResponseValidation(), r=snapshot.result;
++      const opts={model:r.model,knots:r.knots,covariance:r.covariance,proc:r.approach,method:r.method.toLowerCase()};
++      return [false,true,'check','multistart'].map(polish=>{
++        const f=window.AlmDoseResponse.fitDR(snapshot.studies,{...opts,polish});
++        return {ok:f.ok,coef:f.coef,vcov:f.vcov,logLik:f.logLik};
++      });
++    });
++    comparison.forEach(f=>expect(f.ok).toBe(true));
++    const best=comparison.reduce((a,b)=>a.logLik>b.logLik?a:b);
++    expect(Math.abs(r.logLik-best.logLik)).toBeLessThan(1e-6);
++    r.beta.forEach((b,i)=>expect(Math.abs(b-best.coef[i])/Math.sqrt(best.vcov[i][i])).toBeLessThan(1e-5));
++    expect(r.stop.beta).toEqual(comparison[0].coef);
++    expect(r.stop.logLik).toBe(comparison[0].logLik);
++    const note=page.locator('#converge-note');
++    await expect(note).toContainText('dosresmeta 2.2.0 default stopping point');
++    await expect(note).toContainText(r.stop.logLik.toFixed(6));
++    await expect(note).toContainText('R validation compares the original stopping point');
++    // Read the displayed numerical coefficient/SE pairs, not merely the presence of a warning.
++    const text=await note.innerText();
++    const pairs=[...text.matchAll(/= ([+−\-\d.e]+) \(SE ([+−\-\d.e]+)\)/g)];
++    expect(pairs.length).toBe(r.stop.beta.length);
++    pairs.forEach((p,i)=>{
++      expect(Math.abs(Number(p[1])-r.stop.beta[i])).toBeLessThan(Math.max(1e-12,Math.abs(r.stop.beta[i])*6e-5));
++      expect(Math.abs(Number(p[2])-Math.sqrt(r.stop.cov[i][i]))).toBeLessThan(Math.sqrt(r.stop.cov[i][i])*6e-4);
++    });
++    expect(r.warnings).toContain(text);
++    const downloaded=page.waitForEvent('download');
++    await page.locator('#alm-export-mount [data-action="json"]').click();
++    const json=JSON.parse(readFileSync(await (await downloaded).path(),'utf8'));
++    expect(json.beta).toEqual(r.beta); expect(json.stop).toEqual(r.stop); expect(json.convergence).toEqual(r.convergence);
++    const live=await page.evaluate(()=>{
++      const a=window.AlmDoseValidate.live,s=a.currentState();
++      return {state:s,values:a.appValues(s),script:a.buildScript(s)};
++    });
++    expect(live.state.comparedFit).toBe('stop');
++    expect(live.state.result.beta).toEqual(r.stop.beta);
++    expect(live.state.result.predictions).toEqual(r.stop.predictions);
++    expect(live.values.every(v=>v.label.startsWith('dosresmeta stopping point:'))).toBe(true);
++    // Execute exactly the adapter's R script locally. No HTTP/WebR oracle or output mocks.
++    const script=info.outputPath('compare.R'); writeFileSync(script,live.script,'utf8');
++    const stdout=execFileSync(process.env.RSCRIPT || 'Rscript',['--vanilla',script],{encoding:'utf8',timeout:60000});
++    const reference=JSON.parse(stdout.match(/ALMJSON:(\{[^\n]+\})/)[1]);
++    const v=live.state.result,maxV=Math.max(...v.cov.map((row,i)=>row[i]));
++    for (const {key,value} of live.values) {
++      let scale=Math.max(1,Math.abs(reference[key])),tol=1e-6;
++      if (/^(coef|se)_/.test(key)) scale=Math.sqrt(v.cov[+key.split('_')[1]][+key.split('_')[1]]);
++      else if (/^vcov_/.test(key)) scale=maxV;
++      else if (/^Psi_/.test(key)) scale=Math.max(maxV,...v.Psi.map((row,i)=>row[i]));
++      else if (/^pred(SE)?_/.test(key)) scale=v.predictions[+key.split('_')[1]].se || 1;
++      else if (/^wald/.test(key)) tol=1e-5;
++      expect(Math.abs(value-reference[key]),key).toBeLessThanOrEqual(tol*scale);
++    }
++    writeFileSync(info.outputPath('fit.json'),JSON.stringify({dataset,model,proc,method,ms,result:r,best,reference},null,2));
++    await page.screenshot({path:info.outputPath('page.png'),fullPage:true});
++  });
++}
+ 
+-test('linear two-stage REML: default and converged agree, so there is no note', async ({ page }) => {
+-  test.setTimeout(120_000);
+-  await open(page);
+-  await fit(page, { shape: 'linear', proc: '2stage', method: 'REML' });
+-  await expect(page.locator('#pred-body tr')).not.toHaveCount(0);
++test('linear REML retains the default below the likelihood threshold; fixed effect has no stop comparison',async({page})=>{
++  await open(page); await fit(page,{model:'linear',proc:'2stage'});
++  let r=await last(page); expect(r.convergence.improved).toBe(false); expect(r.beta).toEqual(r.stop.beta);
+   await expect(page.locator('#converge-note')).toHaveCount(0);
+-  const r = await last(page);
+-  expect(r.convergence.differs).toBe(false);
+-  expect(r.convergence.gap).toBeLessThan(1e-3);
+-  expect(r.warnings.some(w => /carried to the optimum/.test(w))).toBe(false);
++  await fit(page,{model:'quadratic',proc:'2stage',method:'fixed'});
++  r=await last(page); expect(r.stop).toBe(null); expect(r.convergence).toBe(null);
+ });
+-
+-test('fixed effect and method of moments have no iterative stopping point: no comparison, no note', async ({ page }) => {
+-  test.setTimeout(120_000);
+-  await open(page);
+-  await fit(page, { shape: 'quadratic', proc: '2stage', method: 'FE' });
+-  await expect(page.locator('#pred-body tr')).not.toHaveCount(0);
+-  await expect(page.locator('#converge-note')).toHaveCount(0);
+-  expect((await last(page)).convergence).toBe(null);
++test('default failure stays a refusal even when the additional search finds a fit',async({page})=>{
++  await open(page); await fit(page,{scale:100});
++  await expect(page.locator('#converge-fail-note')).toContainText('additional multistart search does fit');
++  expect(await last(page)).toBe(null);
+ });
+-
+-test('dose x100, quadratic one-stage REML: the default fit fails, and the refusal says the converged fit exists', async ({ page }) => {
+-  test.setTimeout(120_000);
++test('failed or lower additional search cannot replace the default',async({page})=>{
+   await open(page);
+-  await fit(page, { shape: 'quadratic', proc: '1stage', method: 'REML', scale: 100 });
+-  const msg = page.locator('#msgs');
+-  await expect(msg).toContainText('not positive definite');
+-  await expect(msg).toContainText('depends on the unit of the dose');
+-  await expect(msg).toContainText('carried to the optimum');
+-  await expect(page.locator('#converge-fail-note')).toBeVisible();
+-  expect(await last(page)).toBe(null); // still a refusal: no default result is invented
++  for (const mode of ['fail','lower']) {
++    await page.evaluate(mode=>{
++      const D=window.AlmDoseResponse; D.__original ||= D.fitDR;
++      D.fitDR=(s,o)=>{
++        if (o.polish && mode==='fail') throw new Error('injected search failure');
++        const r=D.__original(s,{...o,polish:false});
++        if(o.polish && r.ok) r.logLik-=1; // explicit guard fault, never used as research data
++        return r;
++      };
++    },mode);
++    await fit(page);
++    const r=await last(page); expect(r.beta).toEqual(r.stop.beta); expect(r.logLik).toBe(r.stop.logLik);
++    expect(r.convergence.improved).toBe(false);
++    if(mode==='fail') await expect(page.locator('#converge-search-error')).toContainText('default stopping point');
++  }
+ });
+diff --git a/shared/dose-response.js b/shared/dose-response.js
+index e369ada4c..e78cd8684 100644
+--- a/shared/dose-response.js
++++ b/shared/dose-response.js
+@@ -666,7 +666,9 @@
+   // multi = "check" (opts.polish = "check"): the six starts plus the five that most often led to a higher maximum
+   // in a scan of 1,368 one-stage fits (20 of the 21 higher maxima that "multistart" found): correlation +-0.9 at
+   // scale 100 on the orthonormal terms, at scale 1e4 on the raw dose terms, and the caller's Psi. About the cost of
+-  // one more quick fit. It is a test for "is there a higher maximum", not a replacement for "multistart".
++  // one more quick fit. For four or more terms, also scout correlated shapes at scale 1e-4: the larger
++  // starts miss the higher ML maximum for the sim_os five-knot one-stage spline. These two starts
++  // apply to every model with at least four terms. This is a bounded search, not a proof of a global maximum.
+   function polishPsi(ctx0, Psi0, Rm, multi, extraPsi) {
+     var k = ctx0.k, Ri = invUpper(Rm), Rt = mt(Rm), Rit = mt(Ri);
+     var fwd = function (M) { return mmul(mmul(Rm, M), Rt); }, back = function (M) { return mmul(mmul(Ri, M), Rit); };
+@@ -728,7 +730,7 @@
+     if (multi && k > 1) {
+       [1, -1].forEach(function (sg) {
+         var sv = []; for (ii = 0; ii < k; ii++) sv.push(ii % 2 ? sg : 1);
+-        EXTRA_C.forEach(function (c, ci) { if (!full && ci !== 3) return; starts.push(psiToPar(meye(k).map(function (r, a) { return r.map(function (v, b) { return c * (0.1 * v + 0.9 * sv[a] * sv[b]); }); }))); });
++        EXTRA_C.forEach(function (c, ci) { if (!full && ci !== 3 && !(k >= 4 && ci === 0)) return; starts.push(psiToPar(meye(k).map(function (r, a) { return r.map(function (v, b) { return c * (0.1 * v + 0.9 * sv[a] * sv[b]); }); }))); });
+       });
+       if (full) EXTRA_I.forEach(function (c) { starts.push(psiToPar(meye(k).map(function (r) { return r.map(function (v) { return v * c; }); }))); });
+       // the same strongly correlated shapes on the scale of the dose terms themselves (not orthonormalised):
+@@ -903,7 +905,7 @@
+       var res;
+       // opts.polish: true = quick polish (six starts; the result is a maximum but can be a local one);
+       // "multistart" = the quick starts plus strongly correlated and larger starts (slower, finds higher maxima on some data).
+-      // "check" = the quick starts plus five chosen ones (cheap test for a higher maximum; see polishPsi).
++      // "check" = the quick starts plus selected correlated starts (bounded search; see polishPsi).
+       var pmode = opts.polish === "multistart" || opts.polish === "check" ? opts.polish : (opts.polish ? "quick" : false);
+       if (proc === "2stage") res = twoStage(S, q, method, useMod, pmode);
+       else res = oneStage(S, q, method, maxiter, pmode);
