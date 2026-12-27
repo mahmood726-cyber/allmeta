@@ -20,14 +20,20 @@
 
   // Parse "time, survival" rows; survival in 0..1 or 0..100 (→ normalised 0..1).
   function parsePoints(text) {
-    var out = [];
+    // The scale is decided once for the whole list, not row by row: a percent curve ends in values such as 1 or 0.5
+    // (percent), which a per-row "> 1 means percent" test read as survival 1.0 / 0.5 and put back above the earlier
+    // points. Any value above 1 means the list is in percent; a list entirely at or below 1 is proportions.
+    var raw = [];
     String(text == null ? "" : text).split(/\r?\n/).forEach(function (ln) {
       ln = ln.trim(); if (!ln || ln[0] === "#") return;
       var c = ln.split(/[,\s]+/).map(parseFloat);
-      if (c.length >= 2 && isFinite(c[0]) && isFinite(c[1])) {
-        var s = c[1] > 1 ? c[1] / 100 : c[1];
-        if (c[0] >= 0 && s >= 0 && s <= 1.0001) out.push({ t: c[0], s: Math.min(1, s) });
-      }
+      if (c.length >= 2 && isFinite(c[0]) && isFinite(c[1])) raw.push({ t: c[0], v: c[1] });
+    });
+    var pct = raw.some(function (r) { return r.v > 1.0001; });
+    var out = [];
+    raw.forEach(function (r) {
+      var s = pct ? r.v / 100 : r.v;
+      if (r.t >= 0 && s >= 0 && s <= 1.0001) out.push({ t: r.t, s: Math.min(1, s) });
     });
     return out.sort(function (a, b) { return a.t - b.t; });
   }
