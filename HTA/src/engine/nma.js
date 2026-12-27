@@ -1594,89 +1594,36 @@ class NetworkMetaAnalysis {
             });
         }
 
-        // Global test for inconsistency
-        // Reference: Higgins et al. (2012) "Consistency and inconsistency in network meta-analysis"
-        // Note: Simple sum of z² assumes independence, which is violated when comparisons share
-        // common treatments. We use a correlation-adjusted approach.
-
-        const nComparisons = results.length;
-
-        if (nComparisons === 0) {
+        // Global test (design-by-treatment, Higgins et al. 2012), as netmeta::decomp.design "Between designs": the network's Q
+        // minus the Q inside each comparison. Calculated for two-arm studies under the fixed-effect fit only; otherwise
+        // no p-value is given. (A sum of the z above, with an assumed correlation, rejected consistent data far too often.)
+        const twoArm = new Set(this.contrasts.map(c => c.study)).size === this.contrasts.length;
+        const df = directComparisons.size - (this.treatments.length - 1);
+        if (!twoArm || this.results.model === 'random' || !Number.isFinite(this.results.Q) || results.length === 0 || df < 1) {
             return {
                 nodeSplitting: results,
-                globalTest: {
-                    Q: 0,
-                    df: 0,
-                    pValue: 1,
-                    hasInconsistency: false,
-                    method: 'none'
-                }
+                globalTest: { method: 'not calculated', df: Math.max(0, df) }
             };
         }
-
-        // Build correlation matrix for z-scores based on shared treatments
-        // Two comparisons sharing a treatment have correlated z-scores
-        const corrMatrix = [];
-        for (let i = 0; i < nComparisons; i++) {
-            corrMatrix[i] = [];
-            const [t1i, t2i] = results[i].comparison.split(' vs ');
-            for (let j = 0; j < nComparisons; j++) {
-                if (i === j) {
-                    corrMatrix[i][j] = 1;
-                } else {
-                    const [t1j, t2j] = results[j].comparison.split(' vs ');
-                    // Comparisons share a treatment if any treatment overlaps
-                    const sharedTreatments = [t1i, t2i].filter(t => [t1j, t2j].includes(t)).length;
-                    // Correlation approximation based on shared treatments
-                    // 0 shared = independent, 1 shared = moderate correlation, 2 shared = same comparison
-                    corrMatrix[i][j] = sharedTreatments === 2 ? 1 : (sharedTreatments === 1 ? 0.5 : 0);
-                }
-            }
+        let within = 0;
+        for (const [key, contrasts] of directComparisons) {
+            const t1 = key.split('|')[0];
+            const y = contrasts.map(c => c.treatment1 === t1 ? c.effect : -c.effect);
+            const w = contrasts.map(c => 1 / c.variance);
+            const mean = y.reduce((s, v, i) => s + w[i] * v, 0) / w.reduce((s, v) => s + v, 0);
+            within += y.reduce((s, v, i) => s + w[i] * (v - mean) ** 2, 0);
         }
-
-        // Compute adjusted Q using generalized least squares approach
-        // Q_adj = z' * R^{-1} * z where R is correlation matrix
-        // For numerical stability, use pseudo-inverse if singular
-        const zScores = results.map(r => r.z);
-
-        // Try to invert correlation matrix
-        let globalQ, effectiveDF;
-        try {
-            const invCorr = this.invertMatrix(corrMatrix);
-            if (invCorr) {
-                // Q = z' * R^{-1} * z
-                globalQ = 0;
-                for (let i = 0; i < nComparisons; i++) {
-                    for (let j = 0; j < nComparisons; j++) {
-                        globalQ += zScores[i] * invCorr[i][j] * zScores[j];
-                    }
-                }
-                // Effective df based on trace of inverse
-                effectiveDF = invCorr.reduce((s, row) => s + row.reduce((a, b) => a + b, 0), 0);
-                effectiveDF = Math.max(1, Math.min(effectiveDF, nComparisons));
-            } else {
-                throw new Error('Matrix singular');
-            }
-        } catch (e) {
-            // Fallback: use simple sum with reduced df to be conservative
-            globalQ = results.reduce((s, r) => s + r.z ** 2, 0);
-            // Reduce df by average correlation to be conservative
-            const avgCorr = corrMatrix.reduce((s, row) =>
-                s + row.reduce((a, b) => a + b, 0), 0) / (nComparisons ** 2) - 1/nComparisons;
-            effectiveDF = Math.max(1, nComparisons * (1 - avgCorr));
-        }
-
-        const globalP = AlmTail.pchisqUpper(globalQ, Math.round(effectiveDF));
+        const globalQ = Math.max(0, this.results.Q - within);
+        const globalP = AlmTail.pchisqUpper(globalQ, df);
 
         return {
             nodeSplitting: results,
             globalTest: {
                 Q: globalQ,
-                df: Math.round(effectiveDF),
+                df,
                 pValue: globalP,
                 hasInconsistency: globalP < 0.05,
-                method: 'correlation-adjusted',
-                note: 'Adjusted for correlation between comparisons sharing treatments'
+                method: 'design-by-treatment'
             }
         };
     }

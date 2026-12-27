@@ -136,7 +136,7 @@
 
   function extract(text) {
     if (!text || typeof text !== "string") return [];
-    var out = [], seen = {}, refused = [];
+    var out = [], seen = {}, refused = [], refusedAt = {};
     COMPILED.forEach(function (c) {
       var re = c.re, m;
       re.lastIndex = 0;
@@ -157,9 +157,10 @@
           var head = m[0].slice(0, m[0].length - sHi.length), sep = /\s*(?:to|[-\u2013\u2014]|,)\s*$/i.exec(head)[0];
           var loAt = m.index + head.length - sep.length - sLo.length;
           // Before a dash range a dash on the lower limit is punctuation ("95% CI -0.62-0.91").
-          if (/\u2212/.test(sEst + sLo + sHi) || writtenNegative(text, estAt, sEst) || (!/^\s*[-\u2013\u2014]/.test(sep) && writtenNegative(text, loAt, sLo))) {
+          if (/\u2212/.test(sEst + sLo + sHi) || writtenNegative(text, estAt, sEst) || (!/^\s*[-\u2013\u2014]/.test(sep) && writtenNegative(text, loAt, sLo)) ||
+              writtenNegative(text, m.index + m[0].length - sHi.length, sHi)) {
             var said = c.m.type + ": a ratio cannot be negative, so nothing was taken from \"" + m[0].replace(/\s+/g, " ").trim() + "\". Check the source.";
-            if (refused.indexOf(said) < 0) refused.push(said);
+            if (!refusedAt[estAt]) { refusedAt[estAt] = 1; refused.push(said); } // one message per number
             continue;
           }
           est = Math.abs(est); lo = Math.abs(lo); hi = Math.abs(hi);
