@@ -370,6 +370,15 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
           if (names.length > 1 && CSV_HEADER_ALIASES.title.some(a => names.includes(a))) { what = name; break; }
         }
       }
+      // A header in another language has no title column by name ("id;Titel;Autoren;Jahr"): the first line still splits
+      // into more cells at ';', a tab or '|' than at ','. With a comma in a later field ("Smith, J.") rows were read as records.
+      if (!what && rows.length && !csvHeaderMap(rows[0])) {
+        for (const [sep, name] of [[";", "semicolon-delimited"], ["\t", "tab-delimited"], ["|", "pipe-delimited"]]) {
+          const names = first.split(sep).map(c => c.toLowerCase().trim().replace(/^"|"$/g, ""));
+          const known = names.some(n => Object.values(CSV_HEADER_ALIASES).some(list => list.includes(n)));
+          if (names.length >= 3 && names.length > rows[0].length && (rows[0].length === 1 || known)) { what = name; break; }
+        }
+      }
       if (what) throw new RangeError("This looks like " + what + " text, but only comma-separated text with a title column " +
         "(id,title,authors,year,journal,doi) is read. Convert it to comma-separated with a title column and run again.");
     }
