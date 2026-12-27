@@ -48,6 +48,6 @@ test('MCMC panel: a decimal comma is refused in the page and nothing is run', as
   await page.fill('#mc-data', 's1; A; 1,5; 0,3\ns1; B; 2.5; 0.3\ns1; C; 2; 0.3');
   await page.click('#mc-run');
   await expect(page.locator('#mc-status')).toHaveText('Not run: 1 problem in the data.');
-  await expect(page.locator('#mc-errors li').first()).toContainText('Line 1: the mean must be a number');
+  await expect(page.locator('#mc-errors li').first()).toContainText('Line 1: “1,5” is not a plain decimal number'); // the message names the token (decimal comma)
   await expect(page.locator('#mc-out')).toBeHidden();
 });

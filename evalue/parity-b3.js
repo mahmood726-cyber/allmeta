@@ -43,6 +43,8 @@
  root.EValueMultiple=api;
  if(typeof document!=='undefined') {
   const get=k=>document.getElementById('multi-'+k);
+  // A result must not stay on screen beside inputs it was not calculated from.
+  get('panel').addEventListener('input',()=>{const out=get('output');if(out.textContent) out.textContent='Inputs changed since the last result. Press the button above to calculate again.';});
   get('run').addEventListener('click',()=>{
    try {
     const a={};
@@ -50,7 +52,9 @@
     a.rare=get('rare').checked;
     const set=get('set').value,measure=get('measure').value;
     const result=calculate(measure,a,set);
-    get('output').textContent=JSON.stringify({measure,inputs:a,biasSet:set,result},null,2);
+    // EValue calculates with a negative limit, and the parity result keeps its answer: say that it means nothing.
+    const warnings=['lo','hi'].filter(k=>a[k]<0).map(k=>k+'='+a[k]+' is below 0, which a ratio cannot be. If it is on the log scale, enter its exponential. Do not use this result.');
+    get('output').textContent=JSON.stringify({measure,inputs:a,biasSet:set,result,...(warnings.length?{warnings}:{})},null,2);
    } catch(e) {get('output').textContent=e.message;}
   });
  }

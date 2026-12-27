@@ -745,11 +745,23 @@
   renderFeaturedStrip();
   renderRecentStrip();
   render();
+  // Has the reader started to scroll or type? Then do not move the page under them.
+  let touched = false;
+  ["wheel", "touchstart", "pointerdown", "keydown"].forEach(function (type) {
+    window.addEventListener(type, function () { touched = true; }, { once: true, passive: true });
+  });
+  // A link like #card-gosh-plot: render() replaced the card the browser had scrolled to.
+  function showLinkedCard() {
+    const card = !touched && location.hash.startsWith("#card-") && document.getElementById(location.hash.slice(1));
+    if (card) card.scrollIntoView({ behavior: "instant", block: "start" });
+  }
   loadTriage().then(function () {
     // Re-render the parts that depend on tier data.
     updateMetrics();
     renderFeaturedStrip();
     render();
+    showLinkedCard();
+    if (document.readyState !== "complete") window.addEventListener("load", showLinkedCard, { once: true });
   });
 
   searchInput.addEventListener("input", onSearchInput);

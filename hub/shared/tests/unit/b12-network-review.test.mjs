@@ -489,11 +489,11 @@ test('multi-outcome-nma: results do not depend on row order or on typing B, A in
 test('nma-global-inconsistency: a typed design label cannot merge with another comparison\'s generated name', () => {
   const p = NGI();
   const o = ngiRun(p, 'A, B, 0.1, 0.1, AC\nA, C, 0.8, 0.1\nB, C, 0.45, 0.1');
+  const perTyped = text(p.el('per-body').innerHTML);   // read before the second run replaces the table
   const t = ngiRun(p, TRI);
   assert.ok(o.r, o.msg); assert.equal(o.r.dDf, 1);
   close(o.r.dQ, t.r.dQ, 1e-12, 'same triangle as unlabelled');
-  const per = text(p.el('per-body').innerHTML);
-  assert.match(per, /AC/);
+  assert.match(perTyped, /AC \(A vs B\)/);   // the typed label stays, told apart from the A vs C comparison
 });
 
 // ---------------------------------------------------------------- PR 904 review round 6

@@ -133,6 +133,15 @@
     var toast = function (m) { try { if (window.Toast && Toast.show) Toast.show(m); } catch (e) {} };
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function fmt(x, d) { return Number.isFinite(x) ? x.toFixed(d == null ? 3 : d) : "—"; }
+    // Extra decimals for effects in small units (0 while the smallest SE is 0.01 or more), set by each run: with three
+    // decimals every effect and limit of such data was shown as 0.000.
+    var MORE = 0;
+    function moreDigits(ses) {
+      var e = Math.floor(Math.log10(Math.min.apply(null, ses)));
+      return isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;
+    }
+    function fmtE(x) { return fmt(x, 3 + MORE); }                                               // effects
+    function fmtVar(x) { return MORE && x > 0 && x < 1e-3 ? x.toExponential(3) : fmt(x, 4); }   // τ²: squared units
 
     // Whole-field decimal numbers only: parseFloat prefix-parsed "-0.889oops" as -0.889 and "31abc" as 31.
     var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
@@ -274,6 +283,7 @@
       });
       if (!r.ok) { host.innerHTML = '<p class="hint">' + esc(r.error) + "</p>"; return; }
       window.__lastTNMA = r;
+      MORE = moreDigits(pc.rows.map(function (q) { return q.sei; }));
       // The R check balances the covariates the fit balanced: one set aside as constant is left out of its script,
       // and with none left there is nothing for R to balance (no R check for that run).
       window.__lastTNMAInput = { studies: pcov.studies, rows: pc.rows, treatments: trts, target: target, higherIsBetter: $("f-higher").checked };
@@ -287,7 +297,7 @@
       var ach = r.transport.covariates.map(function (c) { return esc(c) + " " + fmt(r.transport.achieved[c], 2) + "→" + fmt(r.transport.target[c], 2); }).join(", ");
       host.innerHTML = '<div class="verdict ' + cls + '">' + esc(r.verdict) + "</div>"
         + '<p class="hint">Effective sample size <strong>' + fmt(r.transport.ess, 1) + " / " + r.transport.n + "</strong> (" + fmt(100 * r.transport.essRatio, 0) + "%). "
-        + "τ² source " + fmt(r.source.tau2, 4) + " → target " + fmt(r.transported.tau2, 4) + ". Achieved vs target: " + ach + ".</p>"
+        + "τ² source " + fmtVar(r.source.tau2) + " → target " + fmtVar(r.transported.tau2) + ". Achieved vs target: " + ach + ".</p>"
         + (pcov.notes.length ? '<p class="hint input-notes"><strong>Check the covariate rows:</strong> ' + pcov.notes.map(esc).join("; ") + ".</p>" : "")
         + (setAside.length ? '<p class="hint constant-note">' + esc(setAside.join(", ")) + (setAside.length > 1 ? " have" : " has") + " the same value in every study, equal to the target, so " + (setAside.length > 1 ? "they play" : "it plays") + " no part in the reweighting"
           + (r.transport.covariates.length ? "." : ": the transported fit is the source fit.") + "</p>" : "")
@@ -310,8 +320,8 @@
       var lh = '<table><thead><tr><th>vs ' + esc(ref) + "</th><th>Effect</th><th>95% CI</th><th>Source effect</th><th>Source 95% CI</th></tr></thead><tbody>";
       trts.forEach(function (t) {
         var e = eff[t], so = src[t];
-        lh += "<tr><td>" + esc(t) + "</td><td>" + fmt(e.estimate) + "</td><td>" + (t === ref ? "—" : fmt(e.ciLo) + " to " + fmt(e.ciHi)) + "</td><td>"
-          + fmt(so.estimate) + "</td><td>" + (t === ref ? "—" : fmt(so.ciLo) + " to " + fmt(so.ciHi)) + "</td></tr>";
+        lh += "<tr><td>" + esc(t) + "</td><td>" + fmtE(e.estimate) + "</td><td>" + (t === ref ? "—" : fmtE(e.ciLo) + " to " + fmtE(e.ciHi)) + "</td><td>"
+          + fmtE(so.estimate) + "</td><td>" + (t === ref ? "—" : fmtE(so.ciLo) + " to " + fmtE(so.ciHi)) + "</td></tr>";
       });
       lh += "</tbody></table>";
       lh += '<p class="hint">Effect and 95% CI: transported to the target population. Source: the same network without reweighting. '

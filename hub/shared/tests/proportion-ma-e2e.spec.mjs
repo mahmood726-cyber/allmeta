@@ -564,6 +564,9 @@ test('keyboard only: type the data, run with Enter on the button, and change bot
   await expect(page.locator('#trans')).toHaveValue('ft');
   await expect(page.locator('#trans')).toBeFocused();
   await page.keyboard.press('Tab');
+  // The help term in the estimator's label is a Tab stop of its own, and shows its definition on focus.
+  await expect(page.locator('label:has(#tau-est) abbr[data-gloss="tau2"]')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.locator('#tau-est')).toBeFocused();
   await expect(pooledRow(page)).toContainText('11.7%'); // PFT + PM on these three studies (metafor: 0.1171)
   await page.keyboard.press('ArrowDown');

@@ -493,6 +493,19 @@
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
     function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
+    // A slope whose standard error is below 0.001 would print as 0.0000 at fixed decimals
+    // (a moderator in large units, such as a sample size or a cost). Such an estimate, its
+    // SE and its interval are printed with 4 significant digits; everything else is unchanged.
+    function fmtEst(x, d, se) {
+      var a = Math.abs(se);
+      if (!(typeof x === "number" && isFinite(x)) || !(a > 0 && a < 1e-3)) return fmt(x, d);
+      if (x === 0) return "0";
+      var m = Math.abs(x);
+      return (m >= 1e-3 && m < 1e5) ? String(+x.toPrecision(4)) : x.toExponential(3);
+    }
+    // A p-value below 0.001 is shown as "< 0.001", never as 0.000: a p-value is not zero.
+    function pTxt(p) { return !isFinite(p) ? "--" : (p < 0.001 ? "< 0.001" : p.toFixed(3)); }
+    function pEq(p) { return isFinite(p) && p < 0.001 ? "p < 0.001" : "p = " + pTxt(p); }
     function niceTicks(lo,hi,n) {
       if (!(hi>lo)) return [lo];
       const r=hi-lo, s0=r/Math.max(1,n);
@@ -554,16 +567,21 @@
       function x(v) { return L + (v-xLo)/(xHi-xLo) * plotW; }
       function y(v) { return T + plotH - (v-yLo)/(yHi-yLo) * plotH; }
 
+      const plotName = escapeXml((state.title ? state.title + ". " : "") + "Bubble plot: " +
+        (state.effectlabel || "Effect") + " versus " + (state.modlabel || "Moderator") +
+        (fitted && fitted.fit ? ", with fitted regression line and 95% confidence band." : "."));
       const p = [];
       p.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\">");
+      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\" role=\"img\" aria-label=\""+plotName+"\">");
+      p.push("<title>"+plotName+"</title>");
       p.push("<rect x=\"0\" y=\"0\" width=\""+W+"\" height=\""+H+"\" fill=\"#fff\"/>");
       if (state.title) p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+escapeXml(state.title)+"</text>");
 
       // Frame
       p.push("<rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\" fill=\"#fbfaf6\" stroke=\"#d9d5cc\"/>");
-      // Custom limits may put marks outside the frame: clip them, keep axis labels unclipped.
-      if (customDomain) {
+      // Custom limits may put marks outside the frame: clip them, keep axis labels unclipped. The confidence
+      // band is always clipped: with 3 or 4 studies it is far wider than the data and covered the whole drawing.
+      {
         p.push("<defs><clipPath id=\"metareg-plot-clip\"><rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\"/></clipPath></defs>");
         p.push("<g clip-path=\"url(#metareg-plot-clip)\">");
       }
@@ -601,6 +619,7 @@
         p.push("<polyline points=\""+linePts.join(" ")+"\" fill=\"none\" stroke=\"#2c5e8a\" stroke-width=\"2\"/>");
       }
 
+      if (!customDomain) p.push("</g>");
       // Bubbles, sized as metafor::regplot: sqrt of the model weights 1/(vi + tau2), rescaled onto
       // cex in [0.5, 3] (cex 1 for all when the weights are equal); radius = 4.5 px per unit cex.
       const tau2W = fitted && Number.isFinite(fitted.tau2) ? fitted.tau2 : 0;
@@ -695,15 +714,15 @@
         const pB1 = tTwoSidedP(Math.abs(tB1), hk.df);
         _lastSlopeTest = { t: tB1, p: pB1 };
         parts.push(statCard("β₀ (intercept)", fmt(f.b0,3) + " [" + fmt(f.b0 - tCrit*seB0, 3) + ", " + fmt(f.b0 + tCrit*seB0, 3) + "]"));
-        parts.push(statCard("β₁ (slope)", fmt(f.b1,4) + " [" + fmt(f.b1 - tCrit*seB1, 4) + ", " + fmt(f.b1 + tCrit*seB1, 4) + "]"));
-        parts.push(statCard("β₁ test", "t(" + hk.df + ") = " + fmt(tB1,2) + ", p = " + fmt(pB1,3)));
+        parts.push(statCard("β₁ (slope)", fmtEst(f.b1, 4, seB1) + " [" + fmtEst(f.b1 - tCrit*seB1, 4, seB1) + ", " + fmtEst(f.b1 + tCrit*seB1, 4, seB1) + "]"));
+        parts.push(statCard("β₁ test", "t(" + hk.df + ") = " + fmt(tB1,2) + ", " + pEq(pB1)));
         // Permutation test for the slope (robust when k is small). Exact enumeration
         // for k≤7; Monte-Carlo (2000, fixed seed) above. Matches metafor::permutest.
         const perm = (window.AlmPermTest && k >= 4)
           ? window.AlmPermTest.permTestSlope(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), parsed.studies.map(s => s.x), { exactMax: 7, nperm: 2000 })
           : null;
         _lastPerm = perm;
-        if (perm && isFinite(perm.p)) parts.push(statCard("β₁ permutation p" + (perm.exact ? " (exact)" : " (MC " + perm.nperm + ")"), fmt(perm.p, 3)));
+        if (perm && isFinite(perm.p)) parts.push(statCard("β₁ permutation p" + (perm.exact ? " (exact)" : " (MC " + perm.nperm + ")"), pTxt(perm.p)));
         parts.push(statCard("τ² (PM)", fmt(fitted.tau2, 4)));
         parts.push(statCard("HKSJ q", fmt(hk.q, 3) + (hk.q === 1 ? " (floored)" : "")));
         // 95% prediction interval for a new study at the mean covariate x̄ (t_{k-2},
@@ -735,7 +754,7 @@
           const dfE = parsed.studies.length - 2;
           const pQE = chiSqUpper(qE, dfE);
           _lastQE = { qE, dfE, pQE };
-          parts.push(statCard("Q_E (residual)", fmt(qE, 2) + " (df " + dfE + "), p = " + fmt(pQE, 3)));
+          parts.push(statCard("Q_E (residual)", fmt(qE, 2) + " (df " + dfE + "), " + pEq(pQE)));
         }
       } else {
         _lastHK = null; _lastSlopeTest = null; _lastR2 = 0; _lastQE = null; _lastPI = null; _lastPerm = null;
@@ -750,14 +769,14 @@
         _lastLocScale = ls;
         var z975 = 1.959963984540054;
         parts.push(statCard("LS β₀ (location)", fmt(ls.beta[0], 3) + " [" + fmt(ls.beta[0] - z975 * ls.betaSE[0], 3) + ", " + fmt(ls.beta[0] + z975 * ls.betaSE[0], 3) + "]"));
-        parts.push(statCard("LS β₁ (location slope)", fmt(ls.beta[1], 4) + " [" + fmt(ls.beta[1] - z975 * ls.betaSE[1], 4) + ", " + fmt(ls.beta[1] + z975 * ls.betaSE[1], 4) + "]"));
+        parts.push(statCard("LS β₁ (location slope)", fmtEst(ls.beta[1], 4, ls.betaSE[1]) + " [" + fmtEst(ls.beta[1] - z975 * ls.betaSE[1], 4, ls.betaSE[1]) + ", " + fmtEst(ls.beta[1] + z975 * ls.betaSE[1], 4, ls.betaSE[1]) + "]"));
         parts.push(statCard("LS α₀ (log τ² intercept)", fmt(ls.alpha[0], 3) + " (SE " + fmt(ls.alphaSE[0], 3) + ")"));
         var zA1 = ls.alpha[1] / ls.alphaSE[1], pA1 = 2 * (1 - _pnorm(Math.abs(zA1)));
-        parts.push(statCard("LS α₁ (log τ² slope)", fmt(ls.alpha[1], 4) + " (SE " + fmt(ls.alphaSE[1], 4) + ")"));
+        parts.push(statCard("LS α₁ (log τ² slope)", fmtEst(ls.alpha[1], 4, ls.alphaSE[1]) + " (SE " + fmtEst(ls.alphaSE[1], 4, ls.alphaSE[1]) + ")"));
         // Likelihood ratio first, Wald second: power and type I error of both in validation/location-scale-lrt/RESULTS.md.
         var lrt = window.AlmLocationScale.scaleTest(yi, vi, Xd, Zd, ls);
-        parts.push(statCard("Does τ² change with x? (likelihood ratio)", lrt.LRT === null ? "not available: the fit did not converge" : "χ²(1) = " + fmt(lrt.LRT, 2) + ", p = " + fmt(chiSqUpper(lrt.LRT, 1), 3)));
-        parts.push(statCard("Wald p for α₁ (secondary, misses real change more often)", fmt(pA1, 3)));
+        parts.push(statCard("Does τ² change with x? (likelihood ratio)", lrt.LRT === null ? "not available: the fit did not converge" : "χ²(1) = " + fmt(lrt.LRT, 2) + ", " + pEq(chiSqUpper(lrt.LRT, 1))));
+        parts.push(statCard("Wald p for α₁ (secondary, misses real change more often)", pTxt(pA1)));
         var tmin = Math.min.apply(null, ls.tau2), tmax = Math.max.apply(null, ls.tau2);
         parts.push(statCard("τ² range over x", fmt(tmin, 4) + " – " + fmt(tmax, 4)));
       }
@@ -898,7 +917,19 @@
     function onImportJson(file) {
       const r = new FileReader();
       r.onload = function () {
-        try { const p = JSON.parse(r.result); if (p && typeof p === "object") { writeState(p); render(); } }
+        try {
+          const p = JSON.parse(r.result);
+          // Only this page's own inputs are taken (text/number values, boolean scale). null, objects, arrays or a file from
+          // another page used to blank the data, print "[object Object]" in it, or untick the location-scale box.
+          const ok = p && typeof p === "object" && !Array.isArray(p);
+          const known = ok ? Object.keys(fields).filter(function (k) { return typeof p[k] === "string" || typeof p[k] === "number"; }) : [];
+          const hasScale = ok && typeof p.scale === "boolean";
+          if (!known.length && !hasScale) { Toast.show("This JSON is not a meta-regression export (no data, title, label or scale setting found); nothing was changed.", "warn"); return; }
+          const clean = {}; known.forEach(function (k) { clean[k] = String(p[k]); });
+          // an export made before the location-scale box existed has no scale: it was the ordinary model (P08-R2)
+          clean.scale = hasScale ? p.scale : false;
+          writeState(clean); render();
+        }
         catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); }
       };
       r.readAsText(file);
@@ -932,7 +963,7 @@
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
         const lines = studies.map(s => {
           const mod = s.moderator == null ? "" : s.moderator;
-          return [csvLabel(s.label), s.est, s.se, mod].join(", ");
+          return [csvLabel(MaStudies.lineLabel(s.label)), s.est, s.se, mod].join(", ");
         });
         document.getElementById("f-data").value = lines.join("\n");
         render();
@@ -1174,8 +1205,8 @@
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'Covariate (x)', range: [null, null], log: false },
-        { key: 'y', label: 'Effect (y)',     range: [null, null], log: false },
+        { key: 'x', label: 'Covariate (x)', range: [null, null], log: false, off: ['log'] },
+        { key: 'y', label: 'Effect (y)',     range: [null, null], log: false, off: ['log'] },
       ],
       onChange: function (state) {
         window.__almAxis = state;
