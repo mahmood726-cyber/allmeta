@@ -251,6 +251,72 @@ test.describe('loading beside typed rows', () => {
     await expect(page.locator('#appraisal-report')).toContainText('1 typed row(s) with the label of a sent study were kept');
   });
 
+  test('a corrected assessment takes the place of the one loaded before, beside typed rows of that label', async ({ page }) => {
+    const mine = ['Smith, high, high, high, high, high, high', 'Smith, some, some, some, some, some, some'];
+    await put(page, [entry('rob2', 'Smith', R2, low, 'Low')]);
+    await page.fill('#f-data', mine.join('\n'));
+    await page.locator('#btn-load-appraisal').click();
+    await put(page, [entry('rob2', 'Smith', R2, ['Low', 'Low', 'Low', 'Low', 'Some concerns'], 'Some concerns')]);
+    await page.locator('#btn-load-appraisal').click();
+    expect((await page.inputValue('#f-data')).split('\n')).toEqual([...mine, 'Smith, low, low, low, low, some concerns, some concerns']);
+    // one row typed beside a loaded one is not taken for its older version either
+    await page.fill('#f-data', mine[0] + '\nSmith, low, low, low, low, some concerns, some concerns');
+    await put(page, [entry('rob2', 'Smith', R2, low, 'Low')]);
+    await page.locator('#btn-load-appraisal').click();
+    expect((await page.inputValue('#f-data')).split('\n')).toEqual([mine[0], 'Smith, low, low, low, low, low, low']);
+  });
+
+  // Codex: Low is sent and loaded, a separate High is typed, then the sent one is corrected.
+  const S = 'Smith 2018, ', all = (w) => S + Array(6).fill(w).join(', ');
+  const some = ['Low', 'Low', 'Low', 'Low', 'Some concerns'], corrected = S + 'low, low, low, low, some concerns, some concerns';
+  const load = async (page, entries) => { await put(page, entries); await page.locator('#btn-load-appraisal').click(); };
+  const data = async (page) => (await page.inputValue('#f-data')).split('\n');
+  for (const [how, own] of [['right away', 'high'], ['after a reload', 'high'], ['after a JSON restore in an empty browser', 'high'], ['when the typed one has the ratings of the old one', 'low'], ['when the typed one has the corrected ratings', null]]) {
+    test('a corrected assessment replaces only its own row: ' + how, async ({ page }) => {
+      const typed = own ? all(own) : corrected;
+      await load(page, [entry('rob2', 'Smith 2018', R2, low, 'Low')]);
+      expect(await data(page)).toEqual([all('low')]);
+      await page.fill('#f-data', all('low') + '\n' + typed);
+      if (how === 'after a reload') { await page.reload(); await page.reload(); expect(await data(page)).toEqual([all('low'), typed]); }
+      if (/JSON/.test(how)) {
+        const [d] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-json').click()]);
+        const file = { name: 'rob.json', mimeType: 'application/json', buffer: readFileSync(await d.path()) };
+        await page.evaluate(() => localStorage.clear()); await page.goto('about:blank'); await page.goto(`${BASE}/rob-traffic-light/`);
+        await page.setInputFiles('#file-import', file);
+        await expect(page.locator('#f-data')).toHaveValue(all('low') + '\n' + typed);
+      }
+      await load(page, [entry('rob2', 'Smith 2018', R2, some, 'Some concerns')]);
+      expect(await data(page)).toEqual([typed, corrected]);
+      // and once more, back to Low
+      await load(page, [entry('rob2', 'Smith 2018', R2, low, 'Low')]);
+      expect(await data(page)).toEqual([typed, all('low')]);
+    });
+  }
+
+  test('a row loaded earlier is still known after another study was loaded or the sent ones were forgotten', async ({ page }) => {
+    await load(page, [entry('rob2', 'Smith 2018', R2, low, 'Low')]);
+    await page.fill('#f-data', all('low') + '\n' + all('high'));
+    await load(page, [entry('rob2', 'Jones', R2, low, 'Low')]);
+    await page.locator('#btn-forget-appraisal').click(); await page.locator('#btn-forget-appraisal').click();
+    await expect(page.locator('#appraisal-report')).toContainText('Removed 1');
+    await load(page, [entry('rob2', 'Smith 2018', R2, some, 'Some concerns')]);
+    expect(await data(page)).toEqual([all('high'), 'Jones, low, low, low, low, low, low', corrected]);
+  });
+
+  test('two loaded assessments under one label both stay when only one is sent again', async ({ page }) => {
+    await load(page, [entry('rob2', 'Smith 2018', R2, low, 'Low'), entry('rob2', 'Smith 2018', R2, Array(5).fill('High'), 'High')]);
+    expect(await data(page)).toEqual([all('low'), all('high')]);
+    await load(page, [entry('rob2', 'Smith 2018', R2, some, 'Some concerns')]);
+    expect(await data(page)).toEqual([all('low'), all('high'), corrected]);
+  });
+
+  test('a typed row without a label stays when a sent study is called Study 1', async ({ page }) => {
+    await put(page, [entry('rob2', 'Study 1', R2, low, 'Low')]);
+    await page.fill('#f-data', ', high, high, high, high, high, high');
+    await page.locator('#btn-load-appraisal').click();
+    expect((await page.inputValue('#f-data')).split('\n')).toEqual([', high, high, high, high, high, high', 'Study 1, low, low, low, low, low, low']);
+  });
+
   test('a comma in a label is kept, unless the plot would read the next part as a rating', async ({ page }) => {
     await put(page, [entry('rob2', 'Smith, primary outcome', R2, low, 'Low'), entry('rob2', 'Lee, low', R2, low, 'Low')]);
     await page.locator('#btn-load-appraisal').click();

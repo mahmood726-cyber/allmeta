@@ -647,6 +647,8 @@
     function onDownloadJson() {
       const state = readState();
       const out = Object.assign({_schema: "rob-traffic-light-v1", _savedAt: new Date().toISOString()}, state);
+      saveLoaded(readLoaded());
+      if (readLoaded().length) out.loadedRows = readLoaded();   // so that a corrected assessment finds its row after a restore
       downloadBlob(new Blob([JSON.stringify(out, null, 2)], {type: "application/json"}),
                    "rob-" + slugify(state.title, "state") + ".json");
     }
@@ -655,7 +657,10 @@
       reader.onload = function () {
         try {
           const parsed = JSON.parse(reader.result);
-          if (parsed && typeof parsed === "object") { resetChoices(); writeState(parsed); render(); }
+          if (parsed && typeof parsed === "object") {
+            resetChoices(); writeState(parsed); render();
+            saveLoaded(Array.isArray(parsed.loadedRows) ? parsed.loadedRows : readLoaded());
+          }
         } catch (e) { Toast.show("Could not parse JSON: " + e.message, "warn"); }
       };
       reader.readAsText(file);
@@ -671,6 +676,7 @@
         else if (id === "f-palette") el.value = "cochrane";
         else el.value = "";
       }
+      saveLoaded([]);
       render();
     }
     function onExample() {
@@ -691,6 +697,17 @@
       });
       if (tools.indexOf(keep) >= 0) sel.value = keep;
     }
+    // The lines of the last load, so that a corrected assessment takes the place of the one loaded before it.
+    const LOADED_KEY = "rob-traffic-light-loaded-v1";
+    function readLoaded() {
+      try { const v = JSON.parse(localStorage.getItem(LOADED_KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+    }
+    // Only lines that are still in the Data box are remembered, each as often as it stands there.
+    function saveLoaded(lines) {
+      const box = document.getElementById("f-data").value.replace(/\r/g, "").split("\n");
+      const still = lines.filter(function (l) { const i = box.indexOf(l); if (i >= 0) box.splice(i, 1); return i >= 0; });
+      try { localStorage.setItem(LOADED_KEY, JSON.stringify(still)); } catch (e) {}
+    }
     function onLoadAppraisal() {
       const rep = document.getElementById("appraisal-report");
       const say = function (t) { rep.textContent = t; };
@@ -704,6 +721,7 @@
       const text = tEl.value.replace(/\r/g, "");
       const examples = Object.keys(TOOLS).map(function (k) { return TOOLS[k]; });
       const labelOf = function (line, header) {
+        if (/^\s*,/.test(line)) return "";   // no label: it matches no sent study
         const row = parseStudies(line, parseDomains(header).length, TOOLS[plan.tool]).rows[0];
         // a sent label may have semicolons for commas, a typed one keeps its commas: the same study either way
         return row ? row.label.replace(/^#+\s*/, "").replace(/\s*[,;]\s*/g, "; ").replace(/\s+/g, " ").trim().toLowerCase() : null;
@@ -718,22 +736,37 @@
         return say("Nothing loaded: the Data box already holds typed rows for another tool or under different domain headers. Click Reset (or clear the Data box) first, then load again.");
       }
       let note = "";
+      const before = typed ? readLoaded() : [];
+      let others = [];   // rows loaded before of studies that are not sent now
       if (typed) {
-        const sent = {}, mine = {};
+        const sent = {}, mine = {}, loadedBefore = {};
         plan.lines.forEach(function (l) { const k = labelOf(l, plan.header); (sent[k] = sent[k] || []).push(l); });
         const lines = text.split("\n").map(function (l) { return { text: l, key: labelOf(l, dEl.value) }; });
         lines.forEach(function (l) { if (l.key !== null) mine[l.key] = (mine[l.key] || 0) + 1; });
+        // Each line loaded before accounts for one row, so a typed row with the same ratings stays. Without such a
+        // line (loaded in another browser), a row equal to the sent one is taken for it.
+        const claim = function (pool, open) {
+          pool.forEach(function (t) {
+            const l = lines.find(function (x) { return x.key !== null && !x.ours && x.text === t && open(x.key); });
+            if (l) { l.ours = true; loadedBefore[l.key] = (loadedBefore[l.key] || 0) + 1; }
+          });
+        };
+        claim(before, function () { return true; });
+        const known = Object.assign({}, loadedBefore);
+        claim(plan.lines, function (k) { return !known[k]; });
         const replaced = [], twice = [];
         let stay = 0;
         const kept = lines.filter(function (l) {
           if (l.key === null) return true;
           const same = sent[l.key];
-          // several typed rows under one label are separate assessments: only the one that was loaded before goes
-          if (same && (mine[l.key] <= same.length || same.indexOf(l.text) >= 0)) { replaced.push(l.key); return false; }
+          // Rows under one label beside a loaded one, or more rows than were sent, are separate assessments and stay.
+          const n = loadedBefore[l.key];
+          if (same && (n ? l.ours && (n <= same.length || same.indexOf(l.text) >= 0) : mine[l.key] <= same.length)) { replaced.push(l.key); return false; }
           if (same) twice.push(l.text.split(",")[0]);
           stay++;
           return true;
         }).map(function (l) { return l.text; }).join("\n").replace(/\s+$/, "");
+        others = lines.filter(function (l) { return l.ours && !sent[l.key]; }).map(function (l) { return l.text; });
         tEl.value = (kept ? kept + "\n" : "") + plan.lines.join("\n");
         note = " Added to the " + stay + " row(s) already typed" + (replaced.length ? " (" + replaced.length + " with the same study label replaced)." : ".") +
           (twice.length ? " " + twice.length + " typed row(s) with the label of a sent study were kept, because there were several; check whether each belongs in the plot." : "");
@@ -745,6 +778,7 @@
         tEl.value = (comments ? comments + "\n" : "") + plan.lines.join("\n");
         if (examples.some(function (t) { return t.title === titleEl.value; })) titleEl.value = window.AppraisalHandoff.TOOL_NAMES[plan.tool] + " assessments";
       }
+      saveLoaded(plan.lines.concat(others));
       render();
       refreshAppraisalTools();
       say(plan.report + note);
@@ -761,6 +795,7 @@
       }
       forgetArmed = false;
       const done = h && h.forget();
+      saveLoaded(readLoaded());
       refreshAppraisalTools();
       rep.textContent = !done ? "Browser storage is unavailable; nothing was removed." :
         n ? "Removed " + n + " sent assessment(s) from this browser. The rows in the Data box are unchanged." : "There were no sent assessments to remove.";
