@@ -1,5 +1,5 @@
-# Editorial Fixes Applied - HTA Meta-Analysis Engine
-## Research Synthesis Methods - Methodological Corrections
+# Fixes Applied - HTA Meta-Analysis Engine
+## Methodological Corrections After an Internal Review
 
 **Date:** January 2026
 **Status:** All Priority 1 and Priority 2 issues addressed
@@ -227,15 +227,11 @@ if (n < 10) {
 
 ---
 
-## Editorial Status
+## Status
 
-**Decision: ACCEPT**
-
-All methodological concerns from the initial review have been addressed. The HTA engine now:
+The fixes above were made after an internal review. No journal took part. After them, the HTA engine:
 1. Uses proper variance-covariance structure for NMA comparisons
 2. Accounts for correlation in global inconsistency tests
 3. Uses appropriate t-distribution for small-sample inference
 4. Implements published estimators (R0, EM-based selection)
 5. Aligns with metafor package conventions for influence diagnostics
-
-The implementation meets publication standards for Research Synthesis Methods.

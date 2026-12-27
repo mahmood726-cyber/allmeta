@@ -99,7 +99,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; allmeta</a>
   <header>
     <h1>Copas selection model — sensitivity</h1>
-    <p>Copas &amp; Shi (2000) selection-model <strong>profile maximum-likelihood</strong> sensitivity analysis. The pooled effect is re-estimated as the assumed publication probability of the least-precise (largest-SE) study is swept down, with the most-precise study held near-always-published. Each point is a full Copas profile MLE over (effect, <span data-gloss="rho">&#961;</span>, <span data-gloss="tau">&#964;</span>).</p>
+    <p>Copas &amp; Shi (2000) selection-model <strong>profile maximum-likelihood</strong> sensitivity analysis. The pooled effect is re-estimated as the assumed publication probability of the least-precise (largest-SE) study is swept down. The publication probability of every other study, the most precise one included, follows from the same selection model and falls as well; its value at the reported point is given with the result. (Only the sensitivity grid in the exported results holds the most precise study at 0.9999.) Each point is a full Copas profile MLE over (effect, <span data-gloss="rho">&#961;</span>, <span data-gloss="tau">&#964;</span>).</p>
   </header>
   <main id="main">
     <section class="panel">
@@ -202,7 +202,7 @@
           <input id="opt-rhobound" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0.9999"></label>
         <label for="opt-tau0start" style="display:flex;gap:0.4rem;align-items:flex-start"><input id="opt-tau0start" type="checkbox" style="width:auto;margin-top:0.2rem">
           <span>Also start the residual-selection-bias fit at &#964; = 0 and keep the better likelihood (off by default; not part of <code>metasens::copas()</code>, so the result can differ from R)</span></label>
-        <button type="button" id="btn-rscript" style="width:100%" disabled title="Runs unmodified metasens::copas() with these inputs and settings; does not reproduce the displayed fit because it omits the second start">Download an R reference analysis</button>
+        <button type="button" id="btn-rscript" style="width:100%" disabled title="Prints the result shown on this page, repeats the calculation in R with the page's extra starting value, and shows what unmodified metasens::copas() gives. In most cases R gives the page's result again; the script says when it does not">Download an R script of this fit</button>
         <div id="adv-msg" role="status" aria-live="polite" style="font-size:0.8rem;margin-top:0.4rem"></div>
       </details>
 
@@ -844,6 +844,11 @@
                    lo: r.lo, hi: r.hi, rho: r.rho, tau: r.tau,
                    pval_rsb: r.pvalRsb, n_unpubl: r.nUnpubl, selected: r.selected };
         }),
+        // Additive: the point TE.adjust is taken from, and what one starting value (metasens::copas()) selects.
+        selected_point: fit.selected_point,
+        single_start: fit.single_start && fit.single_start.available ? {
+          differs: fit.single_start.differs, te_adjust: fit.single_start.TE_adjust, se_adjust: fit.single_start.seTE_adjust,
+          pval_rsb_adj: fit.single_start.pval_rsb_adj, selected_point: fit.single_start.selected_point } : null,
         rows: fit.TE.map(function (te, i) { return { te: te, se: fit.seTE[i] }; })
       };
       // Additive, and only when set in the advanced settings, so a default fit's export is unchanged.
@@ -856,7 +861,10 @@
         TE: fit.TE.slice(), seTE: fit.seTE.slice(),
         labels: PI ? PI.studyLabels(rows.map(function (r) { return r.label; })).labels
                    : rows.map(function (r, i) { return String(i + 1); }),
-        method_tau: tauUsed, ngrid: fit.ngrid, level_ma: fit.level_ma, sign_rsb: fit.sign_rsb, settings: advSet
+        method_tau: tauUsed, ngrid: fit.ngrid, level_ma: fit.level_ma, sign_rsb: fit.sign_rsb, settings: advSet,
+        tau0_start: !!(fit.tau0_start && fit.tau0_start.used),
+        shown: fit.selected_point ? { te: fit.TE_adjust, se: fit.seTE_adjust, lower: fit.lower_adjust, upper: fit.upper_adjust,
+          gamma0: fit.selected_point.gamma0, gamma1: fit.selected_point.gamma1, pval: fit.pval_rsb_adj } : null
       };
       rScriptButton();
 
@@ -866,6 +874,7 @@
       var notesEl = document.getElementById('fit-notes');
       if (notesEl) { notesEl.textContent = fitNotes.table || ''; notesEl.style.display = fitNotes.table ? 'block' : 'none'; }
       _effectDp = effectDecimals(fit.seTE);
+      var gammaText = function (q) { return 'γ<sub>0</sub> = ' + q.gamma0.toFixed(4) + ', γ<sub>1</sub> = ' + q.gamma1.toFixed(4); };
       if (summaryEl) {
         var sm = [''];
         var row = function (label, value) {
@@ -900,6 +909,10 @@
           row('p-value (adjusted effect)', fmtP(fit.pval_adjust));
           row('p-value, residual selection bias', fmtP(fit.pval_rsb_adj));
           row('Implied number of unpublished studies', fmtCount(fit.N_unpubl_adj));
+          var sp = fit.selected_point;
+          row('Selected point of the selection model', gammaText(sp) + '. The model then gives a publication probability of ' +
+              sp.publprob_seTE_max.toFixed(3) + ' for the least precise study and ' +
+              sp.publprob_seTE_min.toFixed(3) + ' for the most precise one');
           if (fitNotes.adjust) row('Note: standard error', escText(fitNotes.adjust));
         } else {
           row('Copas-adjusted effect',
@@ -908,16 +921,18 @@
         }
         if (fit.warning !== 'orthogonal-line.empty' && fit.single_start && fit.single_start.differs) {
           var ss = fit.single_start;
-          row('Note: one start gives another result here',
-              'With one start, as metasens::copas() runs it, the residual-selection-bias fit stops short at ' +
-              fit.rsb_second_start_better + ' point(s) of the orthogonal line, and this page\'s own calculation with one start would ' +
+          row('Note: sensitive to the starting values',
+              'The adjusted effect for these data depends on where the search for residual selection bias starts. ' +
+              'With one start, as metasens::copas() runs it, that search stops short at ' +
+              fit.rsb_second_start_better + ' point(s) of the orthogonal line, and the result would ' +
               (Number.isFinite(ss.TE_adjust)
-                ? 'give an adjusted effect of ' + fmt(ss.TE_adjust) + ' (SE ' + fmt(ss.seTE_adjust) +
-                  '; p, residual selection bias ' + fmtP(ss.pval_rsb_adj) + ')'
-                : 'withhold the adjusted effect') +
+                ? 'be an adjusted effect of ' + fmt(ss.TE_adjust) + ' (SE ' + fmt(ss.seTE_adjust) +
+                  '; p, residual selection bias ' + fmtP(ss.pval_rsb_adj) + '), at ' + gammaText(ss.selected_point)
+                : 'be no adjusted effect') +
               (fit.tau0_start && fit.tau0_start.used && fit.tau0_start.n_points_better > 0
-                ? '. This page starts that fit again (a second start, and the start at τ = 0 that is switched on) and keeps the best likelihood, which gives the result above.'
-                : '. This page starts that fit a second time and keeps the better likelihood, which gives the result above.'));
+                ? '. This page starts that search again (a second start, and the start at τ = 0 that is switched on) and keeps the best likelihood, which gives the result above.'
+                : '. This page starts that search a second time and keeps the better likelihood, which gives the result above.') +
+              ' Neither start is certain to reach the best fit, so read the adjusted effect together with the value from one start.');
         }
         // The tau = 0 start (opt-in, shared/copas-core.js): say when it changes the adjusted estimate, and when it is on.
         var t0s = fit.tau0_start;
@@ -1369,7 +1384,7 @@
     // Expose last results for export
     window._almLastCopas = function () { return _lastResults; };
 
-    // ---- R reference analysis using the displayed inputs (copas-advanced.js) ----
+    // ---- R script of the displayed fit, with metasens's own result beside it (copas-advanced.js) ----
     var _rScriptSnap = null;
     function rScriptButton() {
       var b = document.getElementById('btn-rscript');
@@ -1397,7 +1412,7 @@
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
         var m = document.getElementById('adv-msg');
-        if (m) m.textContent = 'R reference analysis downloaded (copas-fit.R); results can differ from the displayed fit.';
+        if (m) m.textContent = 'R script downloaded (copas-fit.R). It prints the result shown here and what metasens::copas() gives, and repeats the page\'s calculation in R. In most cases that agrees with the page; the script says when it does not.';
       });
     })();
 

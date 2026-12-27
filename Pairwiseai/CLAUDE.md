@@ -130,10 +130,9 @@ Python scripts in `C:/Users/user/` for safe editing:
 13. **QQ Plot** - Normality check for residuals
 14. **Validation vs R metafor** - BCG benchmark dataset
 
-## Editorial Review Status
-- **Score:** 9.5/10
-- **Recommendation:** ACCEPT (Research Synthesis Methods)
-- **Review file:** `EDITORIAL_REVIEW.md`
+## Review Status
+- No journal has reviewed or accepted this app. The earlier "editorial review" was a role-play and has been removed.
+- Never write a review, score or decision in the name of a journal, agency or real person.
 
 ## New Console Commands
 ```javascript

@@ -182,26 +182,9 @@ options.add_argument('--user-data-dir=C:/temp/edge_test_profile')
 
 ---
 
-## Editorial Review (Research Synthesis Methods Standards)
+## Internal Feature Check
 
-**File**: `editorial_review_rsm.py`
-
-### Scoring Categories
-
-| Category | Weight | Score |
-|----------|--------|-------|
-| Statistical Accuracy & Validation | 20% | 20/20 |
-| Methodological Rigor | 15% | 15/15 |
-| Established Methods | 15% | 15/15 |
-| Heterogeneity Handling | 10% | 10/10 |
-| Publication Bias | 15% | 15/15 |
-| Sensitivity Analyses | 10% | 10/10 |
-| Reporting Standards | 5% | 5/5 |
-| Reproducibility | 5% | 5/5 |
-| Robustness | 5% | 5/5 |
-| **TOTAL** | **100%** | **100/100** |
-
-### Recommendation: ACCEPT
+`editorial_review_rsm.py` is an internal script that checks which features are present. No journal has reviewed or accepted this app.
 
 ---
 
@@ -273,7 +256,7 @@ C:/Users/user/nma-dose-response-app/
 |-- Tests/
 |   |-- comprehensive_feature_test_v2.py    # Selenium test suite
 |   |-- comprehensive_test_results_v2.json  # Test results
-|   |-- editorial_review_rsm.py             # RSM editorial review
+|   |-- editorial_review_rsm.py             # Internal feature check
 |   |-- expose_all_functions.py             # Window export script
 |
 C:/Users/user/
@@ -385,7 +368,7 @@ ignore_patterns = [
 
 - **Selenium Tests**: `comprehensive_feature_test_v2.py`
 - **R Validation**: `nma_dose_response_benchmark.R`
-- **Editorial Review**: `editorial_review_rsm.py`
+- **Internal feature check**: `editorial_review_rsm.py`
 
 ---
 
