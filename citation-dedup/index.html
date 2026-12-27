@@ -877,8 +877,17 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       render();
     });
 
+    // Made-up records: 1 and 2 have nearly the same title, 3 and 4 the same DOI, 5 and 6 have no duplicate.
+    const DEMO = `id,title,authors,year,journal,doi
+D001,Morning walking and sleep quality in older adults: a randomised trial,Example A; Sample B,2021,Journal of Made-up Trials,
+D002,Morning walking and sleep quality in older adults: a randomized trial,Example A,2021,J Made-up Trials,
+D003,Evening tea for mild tension headache,Placeholder C,2019,Invented Medicine,10.5555/demo.0003
+D004,Evening tea in mild tension headache: main results,Placeholder C,2019,Invented Med,10.5555/demo.0003
+D005,Text reminders for blood pressure tablets,Specimen D,2022,Journal of Made-up Trials,10.5555/demo.0005
+D006,School gardens and vegetable intake in children,Instance E,2020,Invented Medicine,10.5555/demo.0006`;
     document.getElementById("btn-demo").addEventListener("click", () => {
-      // Already has demo text; just run
+      document.getElementById("format").value = "csv";
+      document.getElementById("input").value = DEMO;
       document.getElementById("btn-run").click();
     });
 
