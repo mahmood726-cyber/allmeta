@@ -844,7 +844,7 @@
                    lo: r.lo, hi: r.hi, rho: r.rho, tau: r.tau,
                    pval_rsb: r.pvalRsb, n_unpubl: r.nUnpubl, selected: r.selected };
         }),
-        // Additive: the point TE.adjust is taken from, and what one starting value (metasens::copas()) selects.
+        // Additive: the point TE.adjust is taken from, and what this page's own calculation with one starting value selects.
         selected_point: fit.selected_point,
         single_start: fit.single_start && fit.single_start.available ? {
           differs: fit.single_start.differs, te_adjust: fit.single_start.TE_adjust, se_adjust: fit.single_start.seTE_adjust,
@@ -924,11 +924,11 @@
           row('Note: sensitive to the starting values',
               'The adjusted effect for these data depends on where the search for residual selection bias starts. ' +
               'With one start, as metasens::copas() runs it, that search stops short at ' +
-              fit.rsb_second_start_better + ' point(s) of the orthogonal line, and the result would ' +
+              fit.rsb_second_start_better + ' point(s) of the orthogonal line, and this page\'s own calculation with one start would ' +
               (Number.isFinite(ss.TE_adjust)
-                ? 'be an adjusted effect of ' + fmt(ss.TE_adjust) + ' (SE ' + fmt(ss.seTE_adjust) +
+                ? 'give an adjusted effect of ' + fmt(ss.TE_adjust) + ' (SE ' + fmt(ss.seTE_adjust) +
                   '; p, residual selection bias ' + fmtP(ss.pval_rsb_adj) + '), at ' + gammaText(ss.selected_point)
-                : 'be no adjusted effect') +
+                : 'withhold the adjusted effect') +
               (fit.tau0_start && fit.tau0_start.used && fit.tau0_start.n_points_better > 0
                 ? '. This page starts that search again (a second start, and the start at τ = 0 that is switched on) and keeps the best likelihood, which gives the result above.'
                 : '. This page starts that search a second time and keeps the better likelihood, which gives the result above.') +
