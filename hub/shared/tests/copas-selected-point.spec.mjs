@@ -23,3 +23,17 @@ test('copas: the example shows its selected point, the sensitivity note and a ma
   const script = await page.evaluate(() => window.__almCopasRScript());
   expect(script).toContain('page <- list(te = ' + r.te_adjust + ',');
 });
+
+test('copas: the R script keeps the page\'s words when there is no selection-adjusted estimate', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/copas/index.html');
+  await page.waitForFunction(() => window._almLastCopas && window._almLastCopas());
+  await page.locator('#src').fill('0.31, 0.28\n0.31, 0.23\n0.28, 0.24');
+  await page.locator('#btn-run').click();
+  await expect(page.locator('main')).toContainText('no selection-adjusted estimate');
+  await expect(page.locator('main')).toContainText('Estimate at no selection');
+  const script = await page.evaluate(() => window.__almCopasRScript());
+  expect(script).toMatch(/page <- list\(te = 0\.29937/);
+  expect(script).toContain('line_empty = TRUE)');
+  expect(script).toContain('no selection-adjusted estimate');
+});

@@ -60,7 +60,7 @@ test('the page shows the pair, both probabilities and the sensitivity note', () 
 
 test('the R script adds the second start, and the start at tau = 0 only when it is on', () => {
   const snap = { TE, seTE, labels: TE.map((_, i) => String(i + 1)), method_tau: 'REML', ngrid: 20, level_ma: 0.95,
-    sign_rsb: 0.1, settings: {}, shown: null };
+    sign_rsb: 0.1, settings: {}, shown: { te: NaN } };
   const off = ADV.rScript(snap), on = ADV.rScript({ ...snap, tau0_start: true });
   for (const s of [off, on]) {
     assert.match(s, /fit <- metasens::copas\(m, ngrid = 20, level\.ma = 0\.95, sign\.rsb = 0\.1\)/);
@@ -88,6 +88,25 @@ test('the R script carries the result shown on the page, so R cannot print anoth
   assert.ok(s.includes(`page <- list(te = ${f.TE_adjust}, se = ${f.seTE_adjust},`), s);
   assert.match(s, /show\("Result shown on the page \(copied from the page\)", page\)/);
   assert.match(s, /R's search ended at another point than the page's search/);
-  assert.match(ADV.rScript({ ...snap, shown: null }), /page <- list\(te = NA_real_/);
+  assert.match(ADV.rScript({ ...snap, shown: { te: NaN } }), /page <- list\(te = NA_real_/);
   assert.throws(() => ADV.rScript(snap), /displayed result is missing/);
+});
+
+// Codex, 27 Dec 2026: on such data the page says "no selection-adjusted estimate" and shows the estimate at no
+// selection under its own label, but the script printed that number as "adjusted estimate".
+test('the R script does not call the estimate at no selection an adjusted estimate', () => {
+  const y = [0.31, 0.31, 0.28], se = [0.28, 0.23, 0.24];
+  const base = { TE: y, seTE: se, ngrid: 20, level_ma: 0.95, sign_rsb: 0.1 };
+  const f = CC.copas({ ...base, ...CC.metaforREML(y, se) });
+  assert.equal(f.warning, 'orthogonal-line.empty');
+  near(f.TE_adjust, 0.299375, 1e-6, 'estimate at no selection');
+  const shown = { te: f.TE_adjust, se: f.seTE_adjust, lower: f.lower_adjust, upper: f.upper_adjust, line_empty: true };
+  const snap = { ...base, labels: ['a', 'b', 'c'], method_tau: 'REML', settings: {} };
+  const s = ADV.rScript({ ...snap, shown });
+  assert.match(s, /line_empty = TRUE\)/);
+  assert.match(s, /line_empty <- length\(fit\$TE\.slope\) == 1/);
+  assert.match(s, /no selection-adjusted estimate: the approximate orthogonal line is the no-selection point alone/);
+  assert.match(s, /if \(r\$line_empty\) "estimate at no selection \(TE\.adjust of metasens\)" else "adjusted estimate"/);
+  assert.match(ADV.rScript({ ...snap, shown: { ...shown, line_empty: false } }), /line_empty = FALSE\)/);
+  assert.match(html, /line_empty: fit\.warning === 'orthogonal-line\.empty'/);
 });

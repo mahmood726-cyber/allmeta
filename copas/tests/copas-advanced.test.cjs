@@ -120,7 +120,7 @@ function script(extra) {
   return ADV.rScript(Object.assign({
     TE: [0.1, -0.30000000000000004, 1e-7], seTE: [0.2, 0.3, 0.4],
     labels: ['a"b', 'back\\slash', 'new\nline\u0000x'], titles: { title: 'T "1"', complab: '', outclab: '' },
-    method_tau: 'DL', ngrid: 10, level_ma: 0.95, sign_rsb: 0.1, settings: {}, shown: null,
+    method_tau: 'DL', ngrid: 10, level_ma: 0.95, sign_rsb: 0.1, settings: {}, shown: { te: NaN },
   }, extra));
 }
 

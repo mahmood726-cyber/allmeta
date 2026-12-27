@@ -863,8 +863,7 @@
                    : rows.map(function (r, i) { return String(i + 1); }),
         method_tau: tauUsed, ngrid: fit.ngrid, level_ma: fit.level_ma, sign_rsb: fit.sign_rsb, settings: advSet,
         tau0_start: !!(fit.tau0_start && fit.tau0_start.used),
-        shown: fit.selected_point ? { te: fit.TE_adjust, se: fit.seTE_adjust, lower: fit.lower_adjust, upper: fit.upper_adjust,
-          gamma0: fit.selected_point.gamma0, gamma1: fit.selected_point.gamma1, pval: fit.pval_rsb_adj } : null
+        shown: scriptShown(fit)
       };
       rScriptButton();
 
@@ -1389,6 +1388,13 @@
     function rScriptButton() {
       var b = document.getElementById('btn-rscript');
       if (b) b.disabled = !(ADV && _rScriptSnap);
+    }
+    // The result as the summary table shows it, for the script. Not finite: the page reports no such value.
+    function scriptShown(fit) {
+      var p = fit.selected_point || {};
+      return { te: fit.TE_adjust, se: fit.seTE_adjust, lower: fit.lower_adjust, upper: fit.upper_adjust,
+               gamma0: p.gamma0, gamma1: p.gamma1, pval: fit.pval_rsb_adj,
+               line_empty: fit.warning === 'orthogonal-line.empty' };
     }
     function rScriptText() {
       if (!ADV || !_rScriptSnap) return null;
