@@ -8619,7 +8619,7 @@ msContainer.innerHTML=`
 <p class="text-xs text-secondary mt-2">${Security.escapeHtml(modelSelection.interpretation)}</p>`}
 // Auto-interpretation for heterogeneity
 if(typeof AutoInterpret!=='undefined'){
-document.getElementById('hetAutoText')?.remove();const autoText=AutoInterpret.heterogeneity(het);
+var oldHet=document.getElementById('hetAutoText'); if(oldHet&&oldHet.parentNode) oldHet.parentNode.removeChild(oldHet);const autoText=AutoInterpret.heterogeneity(het);
 if(autoText){
 const interpEl=document.getElementById('hetInterpretation');
 if(interpEl){
