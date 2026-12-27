@@ -227,7 +227,7 @@ def test_kearon_download_is_explicitly_a_different_comparator(page):
     with page.expect_download() as event:
         page.locator('#cop-r').click()
     script = Path(event.value.path()).read_text(encoding='utf-8')
-    assert 'as run on the allmeta page' not in script
+    assert 'as run on the Ahmadmeta page' not in script
     assert 'comparator' in script.lower()
     assert 'not a reproduction of the page' in script
     assert 'one-outcome marginal-integration correction' in script

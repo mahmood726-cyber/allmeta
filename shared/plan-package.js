@@ -13,7 +13,7 @@
   function P() { return global.AlmPlan || require("./analysis-plan.js"); }
   function F() { return global.AlmPlanFigures || require("./plan-figures.js"); }
   function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-  function version(b) { return b && b.version ? "Ahmadmeta " + b.version + (b.shortSha ? " (build " + b.shortSha + ")" : "") : "allmeta"; }
+  function version(b) { return b && b.version ? "Ahmadmeta " + b.version + (b.shortSha ? " (build " + b.shortSha + ")" : "") : "Ahmadmeta"; }
 
   var PAST = { pool: "pooled", fit: "fitted", average: "averaged", compare: "compared" };
   function past(s) { return s.replace(/\bWe will (pool|fit|average|compare)\b/g, function (m, v) { return "We " + PAST[v]; }).replace(/^Also planned\. /, "Further analyses. "); }
