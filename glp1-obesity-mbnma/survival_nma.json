@@ -2,6 +2,11 @@
  "survival_nma_by_agent": [
   {
    "agent": "dulaglutide",
+   "outcome": "3-point MACE",
+   "is_mace": true,
+   "trials": [
+    "NCT01394952"
+   ],
    "pooled_hr": 0.88,
    "ci": [
     0.79,
@@ -11,24 +16,42 @@
   },
   {
    "agent": "liraglutide",
-   "pooled_hr": 1.01,
-   "ci": [
-    0.96,
-    1.06
+   "outcome": "3-point MACE",
+   "is_mace": true,
+   "trials": [
+    "NCT01179048"
    ],
-   "k": 2
+   "pooled_hr": 0.87,
+   "ci": [
+    0.78,
+    0.97
+   ],
+   "k": 1
   },
   {
    "agent": "semaglutide",
-   "pooled_hr": 0.81,
+   "outcome": "3-point MACE",
+   "is_mace": true,
+   "trials": [
+    "NCT01720446",
+    "NCT02692716",
+    "NCT03574597",
+    "NCT03914326"
+   ],
+   "pooled_hr": 0.82,
    "ci": [
     0.76,
-    0.86
+    0.88
    ],
-   "k": 5
+   "k": 4
   },
   {
    "agent": "tirzepatide",
+   "outcome": "no MACE HR posted; shown: First Occurrence of the Composite Endpoint of Heart Failure (HF) Outcomes",
+   "is_mace": false,
+   "trials": [
+    "NCT04847557"
+   ],
    "pooled_hr": 0.62,
    "ci": [
     0.41,
@@ -37,6 +60,10 @@
    "k": 1
   }
  ],
- "n_trials": 9,
+ "n_trials": 7,
+ "trials_without_mace_hr": [
+  "NCT03819153",
+  "NCT03993132"
+ ],
  "registry_ipd": "harvest used; reconstruction needs KM curves (absent for incretin CVOTs in AACT) -> HR pooling"
 }

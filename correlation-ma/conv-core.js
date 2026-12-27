@@ -79,6 +79,10 @@
   }
 
   function round12(x) { return Number(x.toPrecision(12)); }
+  // x / sqrt(x^2 + a). x * x overflows above about 1.3e154 and the quotient then came out as 0, so a huge
+  // statistic was entered as no correlation; in that range the same value is taken from x / hypot(x, sqrt(a)).
+  function ratio(x, a) { var q = x * x + a; return isFinite(q) ? x / Math.sqrt(q) : x / Math.hypot(x, Math.sqrt(a)); }
+  // (F: sqrt(F / (F + df2)); when F + df2 overflows the same value is 1 / sqrt(1 + df2 / F).)
   function convert(line) {
     var t = String(line || "").trim(); if (!t || t.charAt(0) === "#") return null;
     var p = t.split(/\s*,\s*/), k = -1;
@@ -90,23 +94,25 @@
     if (type === "t") {
       if (v.length !== 2) return Object.assign(res, { error: "t needs a value and its df: label, t, 2.31, 48" });
       if (!(v[1] > 1)) return Object.assign(res, { error: "df must be above 1" });
-      res.r = v[0] / Math.sqrt(v[0] * v[0] + v[1]); res.n = v[1] + 2; res.from = "t(" + v[1] + ") = " + v[0];
+      res.r = ratio(v[0], v[1]); res.n = v[1] + 2; res.from = "t(" + v[1] + ") = " + v[0];
     } else if (type === "F") {
       if (v.length !== 2) return Object.assign(res, { error: "F(1, df2) needs a value and df2: label, F, 5.3, 48" });
       if (!(v[1] > 1)) return Object.assign(res, { error: "df2 must be above 1" });
       var Fv = Math.abs(v[0]);
-      res.r = (v[0] < 0 || Object.is(v[0], -0) ? -1 : 1) * Math.sqrt(Fv / (Fv + v[1])); res.n = v[1] + 2; res.from = "F(1, " + v[1] + ") = " + Fv + (v[0] < 0 ? " (negative direction)" : "");
+      res.r = (v[0] < 0 || Object.is(v[0], -0) ? -1 : 1) * (isFinite(Fv + v[1]) ? Math.sqrt(Fv / (Fv + v[1])) : 1 / Math.sqrt(1 + v[1] / Fv)); res.n = v[1] + 2; res.from = "F(1, " + v[1] + ") = " + Fv + (v[0] < 0 ? " (negative direction)" : "");
     } else {
       if (v.length === 3) {
         if (!(v[1] > 0 && v[2] > 0)) return Object.assign(res, { error: "group sizes must be positive" });
-        var N = v[1] + v[2]; res.r = v[0] / Math.sqrt(v[0] * v[0] + N * N / (v[1] * v[2])); res.n = N; res.from = "d = " + v[0] + " (n1 = " + v[1] + ", n2 = " + v[2] + ")";
+        var N = v[1] + v[2]; res.r = ratio(v[0], N * N / (v[1] * v[2])); res.n = N; res.from = "d = " + v[0] + " (n1 = " + v[1] + ", n2 = " + v[2] + ")";
       } else if (v.length === 2) {
         if (!(v[1] > 0)) return Object.assign(res, { error: "N must be positive" });
-        res.r = v[0] / Math.sqrt(v[0] * v[0] + 4); res.n = v[1]; res.from = "d = " + v[0] + " (N = " + v[1] + ", equal groups assumed)"; res.assumed = true;
+        res.r = ratio(v[0], 4); res.n = v[1]; res.from = "d = " + v[0] + " (N = " + v[1] + ", equal groups assumed)"; res.assumed = true;
       } else return Object.assign(res, { error: "d needs n1 and n2 (label, d, 0.45, 30, 32) or the total N (label, d, 0.45, 62)" });
     }
     if (!(res.n > 3)) return Object.assign(res, { error: "n = " + res.n + " is too small (the page needs n > 3)" });
     res.r = round12(res.r);
+    // r = 1 or -1 to the 12 digits kept cannot be pooled (Fisher's z is infinite) and the page would drop the row.
+    if (!(Math.abs(res.r) < 1)) return { text: t, label: label, type: type, error: "the statistic is too large: r would be " + (res.r < 0 ? "-1" : "1") + " to 12 digits, which cannot be pooled (check the value and its df or group sizes)" };
     res.line = label + ", " + res.r + ", " + res.n;
     return res;
   }

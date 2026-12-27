@@ -106,3 +106,9 @@ test("metafor's ri and ni are a correlation; one n for two groups of means is as
   const v = (people) => { const c = { kind: "continuous", label: "study", m1: "m1", sd1: "sd1", n1: "n", m0: "m0", sd0: "sd0", n0: "n" }; if (people) c.people = people; const { T, d } = look(A.withReading(raw, { columns: c, rows: [] })); assert.equal(d.type, "continuous"); return A.toEffects(T, d, { measure: "MD" }).studies.map((s) => s.vi); };
   const near = (a, b) => a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) < 1e-12)); near(v(), [8 / 20, 18 / 31]); near(v("total"), [8 / 10, 9 / 16 + 9 / 15]);
 });
+
+test("a network table with two effect columns uses the one its limits belong to and names the other", () => {
+  const { d } = look("study,treat1,treat2,logHR,HR,lower,upper\nA,x,y,-0.223,0.8,0.6,1.07\nB,x,z,-0.105,0.9,0.7,1.16\nC,y,z,0.095,1.1,0.8,1.51\n");
+  assert.equal(d.type, "network"); assert.equal(d.layout, "contrast"); assert.equal(d.headers[d.mapping.est], "HR");
+  assert.match(d.reasons.join(" "), /Column logHR also looks like an effect size and is not used/);
+});

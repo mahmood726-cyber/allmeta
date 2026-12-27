@@ -31,7 +31,7 @@
   s.addEventListener('input',invalidate);s.addEventListener('change',invalidate);
   d.getElementById('f-data').addEventListener('input',invalidate);
   // Main-app example/reset/import buttons can programmatically replace study input.
-  d.addEventListener('click',e=>{if(e.target&&/^btn-/.test(e.target.id||''))invalidate();});
+  d.addEventListener('click',e=>{if(e.target&&/^btn-(?!r-)/.test(e.target.id||''))invalidate();});
  }
  Object.assign(api,{mount,rows,features});
 

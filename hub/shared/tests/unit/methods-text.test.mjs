@@ -80,3 +80,27 @@ test('a rare-event back-transformed proportion keeps two significant digits inst
   const p=M.write({k:4,measure:'PLO',model:'random',estimator:'REML',ci:'hksj',heterogeneity:true,software:{name:'x'},result:{estimate:Math.log(0.00026/(1-0.00026)),lo:Math.log(0.00016/(1-0.00016)),hi:Math.log(0.00041/(1-0.00041)),tau2:0,I2:0,backTransform:'logit'}});
   assert.ok(p.results.includes('pooled proportion was 0.00026 (95% CI 0.00016 to 0.00041)'),p.results);
 });
+
+test('results sentence: an effect without a named measure is "the pooled effect", and a narrow interval is not rounded onto the null',()=>{
+  const base={k:4,model:'random',estimator:'REML',ci:'hksj',heterogeneity:true};
+  // metafor rma(REML, knha) on yi 0.0012 0.0021 0.0008 0.0016, sei 0.0004 0.0006 0.0003 0.0005 (computed on data x 1000)
+  const g=M.write({...base,measure:'GEN',scale:'identity',result:{estimate:0.0012719013,lo:0.0004263834,hi:0.0021174193,tau2:1.0306462e-7,I2:36.1}}).results;
+  assert.match(g,/the pooled effect was 0\.0013 \(95% CI 0\.0004 to 0\.0021\); tau-squared 1\.0e-7,/,g);
+  assert.doesNotMatch(g,/GEN/);
+  const h=M.write({...base,measure:'HR',scale:'log',result:{estimate:Math.log(0.996),lo:Math.log(0.992),hi:Math.log(0.9995),tau2:0,I2:0,onLogScale:true}}).results;
+  assert.match(h,/pooled HR was 0\.9960 \(95% CI 0\.9920 to 0\.9995\)/,h);
+  // ordinary intervals keep two decimals
+  const o=M.write({...base,measure:'OR',scale:'log',result:{estimate:Math.log(0.5),lo:Math.log(0.3),hi:Math.log(0.8),tau2:0.0412,I2:20,onLogScale:true}}).results;
+  assert.match(o,/pooled OR was 0\.50 \(95% CI 0\.30 to 0\.80\); tau-squared 0\.041,/,o);
+});
+
+test('Analyse my data: a hazard ratio of 1.008 per unit is not printed as 1.01 (1.00 to 1.01) beside "the interval excludes 1"',()=>{
+  const A=require('../../../../shared/analyse-my-data.js');
+  const t=A.parseTable('study,hr,lower,upper\nA,1.008,1.004,1.012\nB,1.007,1.002,1.012\nC,1.010,1.005,1.015\nD,1.006,1.001,1.011'), d=A.detect(t), fx=A.toEffects(t,d,{}), an=A.analyse(fx,{});
+  assert.ok(an.shown.lo>1);
+  const txt=A.interpret(fx,an).join(' ');
+  assert.match(txt,/excludes 1/);
+  const [,est,lo,hi]=txt.match(/is ([\d.]+) \(95% CI ([\d.]+) to ([\d.]+)\)/).map(Number);
+  assert.ok(lo>1,txt);
+  for(const [shown,v] of [[est,an.shown.est],[lo,an.shown.lo],[hi,an.shown.hi]]) assert.ok(Math.abs(shown-v)<=(an.shown.hi-an.shown.lo)/20,`${shown} for ${v}`);
+});

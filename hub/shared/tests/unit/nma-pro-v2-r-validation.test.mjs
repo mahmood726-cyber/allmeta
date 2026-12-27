@@ -118,9 +118,10 @@ for (const key of Object.keys(REF.nets)) {
     for (const x of rk) agree(`P-score ${x.treatment}`, x.pScore, net.pscore[x.treatment], 1e-6);
   });
   // The page's rank probabilities come from its own simulation. For a normal-theory model the SUCRA of a treatment equals its P-score
-  // (the mean over comparators of P(better)), and netmeta's simulated SUCRA agrees with its P-score; the page's simulated SUCRA does not
-  // on every network (smoking cessation D: 0.187 against P-score 0.162 and netmeta 0.162, stable over seeds and 100000 draws).
-  disagree(`${key}: SUCRA from the page's simulated rank probabilities vs netrank(method = "SUCRA", nsim = 20000)`, () => {
+  // (the mean over comparators of P(better)), and netmeta's simulated SUCRA agrees with its P-score. The page used to draw each
+  // contrast against the reference independently (smoking cessation D: 0.187 against 0.162, 3 of 8 networks); the draws now use the
+  // full covariance matrix (Cholesky), and all 8 networks agree.
+  test(`${key}: SUCRA from the page's simulated rank probabilities vs netrank(method = "SUCRA", nsim = 20000)`, () => {
     const r = run(key), nSim = 20000, rk = X.TreatmentRanking.rank(r.effects, r.treatments, 'lower', { nSim, seed: 20261223 }), n = rk.length;
     for (const x of rk) {
       let cum = 0, sucra = 0;

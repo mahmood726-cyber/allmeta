@@ -19,7 +19,18 @@ const fields=['with_n','without_n','with_mean','without_mean','diff_mean','with_
 async function render(page,c=corpus[0],model='DL') {
   await page.evaluate(({c,model})=>AlmGoshPlus.render(AlmGoshPlus.capture(c.te.map((x,i)=>`${x}, ${c.se[i]}, ${c.source_rows[i]}`).join('\n'),model,5000)),{c,model});
 }
+// The transform attribute on the outermost svg is an SVG 2 addition that WebKit ignores: the plot then stays as it was and
+// the check rightly finds nothing. Where the attribute does nothing, collapse the plot with the CSS property instead.
+test.beforeEach(({page})=>page.addInitScript(()=>{
+  SVGSVGElement.prototype.almCollapse=function(){
+    this.setAttribute('transform','scale(0)');
+    if(this.getBoundingClientRect().width>0)this.style.transform='scale(0)';
+  };
+}));
 async function failures(page,c=corpus[0],model='DL') {
+  // Chromium can return the previous computed style of an SVG mark until the next frame; on a busy machine the check
+  // then compares the plot as it was before the test changed it. Let two frames pass first.
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
   return page.evaluate(({r,k,model})=>{const failures=[];AlmGoshPlusAdapter.compareDisplay(r,k,model,(q,a,b,kind)=>{if(!AlmValidate.compare(a,b,kind,1e-9).pass)failures.push(q);});return failures;},{r:refs.find(r=>r.key===c.id+'::'+model),k:c.k,model});
 }
 for(const variation of ['zero-width stroke','unfilled tick','class colour','cursor','stroke-linecap','stroke-dasharray'])test('extras legal style '+variation,async({page})=>{
@@ -226,7 +237,7 @@ for(const mutation of ['cx','cy','clip point','clip parent','mask','slice','dx',
     if(m==='fill class'){const s=document.createElement('style');s.textContent='.wrong-point {fill:red !important}';document.head.append(s);c.classList.add('wrong-point');}
     if(m==='base colour')svg.querySelector('[data-includes="false"]').style.fill='blue';if(m==='stroke')c.style.stroke='red';
     if(m==='css transform')c.style.transform='translateX(100px)';if(m==='css translate')c.style.translate='100px 0';if(m==='css rotate')c.style.rotate='30deg';if(m==='css scale')c.style.scale='0';
-    if(m==='svg node')c.setAttribute('transform','rotate(30)');if(m==='root collapse')svg.setAttribute('transform','scale(0)');
+    if(m==='svg node')c.setAttribute('transform','rotate(30)');if(m==='root collapse')svg.almCollapse();
     if(m==='tick move')svg.querySelector('path').setAttribute('transform','translate(10 0)');if(m==='tick hidden')svg.querySelector('path').style.opacity='0';
   },mutation);
   await expect(failures(page)).rejects.toThrow();
@@ -239,7 +250,7 @@ for(const mutation of ['ancestor display','ancestor visibility','overflow ancest
     if(m==='ancestor display')svg.parentElement.style.display='none';
     if(m==='ancestor visibility')svg.parentElement.style.visibility='hidden';
     if(m==='overflow ancestor'){const p=svg.parentElement;p.style.height='100px';p.style.overflow='hidden';}
-    if(m==='root CSS scale')svg.style.scale='0';if(m==='root SVG scale')svg.setAttribute('transform','scale(0)');
+    if(m==='root CSS scale')svg.style.scale='0';if(m==='root SVG scale')svg.almCollapse();
     if(m==='point paint none'){c.style.fill='none';c.style.stroke='none';}
     if(m==='label CSS transform')t.style.transform='translateX(100px)';if(m==='label CSS translate')t.style.translate='100px 0';if(m==='label CSS rotate')t.style.rotate='30deg';if(m==='label CSS scale')t.style.scale='0';
     if(m==='label opacity')t.style.opacity='0';if(m==='label display')t.style.display='none';

@@ -49,7 +49,8 @@ limits within 1e-10 (relative), and the same 36 limits are unbounded. On standar
 - **Tolerance.** `optimize()` and `uniroot()` run at R's default tolerance (about 1e-4), and intervals are always 95%.
   The page offers any level.
 
-Not on the page: the estimators `method = "P"` and `"LNP"`, and the hybrid method for replications (`hybrid()`).
+Not on the page: the estimators `method = "P"` and `"LNP"`. The hybrid method for replications (`hybrid()`) has its own
+panel; see `README-hybrid.md`.
 
 ## Re-running
 

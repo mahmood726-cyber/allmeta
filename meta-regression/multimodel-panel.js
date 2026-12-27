@@ -9,6 +9,8 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const sig = (v, d) => (v === null || v === undefined ? '' : !Number.isFinite(v) ? 'NA' : String(Number(v.toPrecision(d || 4))));
   const fix = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : 'NA');
+  // The level as typed, as a percentage: 0.9999 is 99.99%, not 100% (rounding to one decimal said 100%).
+  const pcLabel = (level) => String(Number((level * 100).toPrecision(15)));
   const pfmt = (p) => (!Number.isFinite(p) ? 'NA' : p < 0.0001 ? '<0.0001' : p.toFixed(4));
   // metadat::dat.bangertdrowns2004 (Bangert-Drowns et al. 2004, school-based writing-to-learn), the 41 studies with all
   // seven moderators recorded: the example of the metafor write-up on model selection.
@@ -107,7 +109,7 @@
     h += table('Sum of weights of each moderator (relative importance)', ['Moderator', 'Sum of weights', 'Bar', 'Models containing it'],
       imp.map((q) => [esc(q.name), fix(q.importance, 4), '<span class="mmi-bar" aria-hidden="true"><span style="width:' + (100 * q.importance).toFixed(1) + '%"></span></span>', q.nModels]), 'mmi-imp');
     h += '<p class="mmi-hint">A moderator that is in half of the models has a sum of weights near 0.5 when it carries no information; values above about 0.8 are usually read as support.</p>';
-    const pc = Math.round(o.level * 1000) / 10, head = ['Coefficient', 'Estimate', 'SE', 'z', 'p', pc + '% CI lower', pc + '% CI upper'];
+    const pc = pcLabel(o.level), head = ['Coefficient', 'Estimate', 'SE', 'z', 'p', pc + '% CI lower', pc + '% CI upper'];
     const rows = (t) => t.map((q) => [esc(q.name), sig(q.est, 5), sig(q.se, 5), fix(q.z, 3), pfmt(q.p), sig(q.lower, 5), sig(q.upper, 5)]);
     h += table('Model-averaged coefficients, full average (a moderator counts as 0 in models without it)', head, rows(r.full), 'mmi-full');
     h += table('Model-averaged coefficients, conditional average (only models that contain the moderator)', head, rows(r.subset), 'mmi-cond');

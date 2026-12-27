@@ -80,7 +80,7 @@ test('valid point-decimal input is read exactly as before and still gives a resu
   const norm=r => JSON.parse(JSON.stringify(Array.isArray(r) ? r : r.rows));
   assert.deepEqual(norm(h.c.parse(EX)), EX.split('\n').map(l => { const p=l.split(', '); return {te:Number(p[0]),se:Number(p[1]),label:p[2]}; }));
   assert.deepEqual(norm(h.c.parse('-0.3, 0.1\n0.2, 0.15, Smith, 2010\n.5, 2e-1')),
-    [{te:-0.3,se:0.1,label:'Study 1'},{te:0.2,se:0.15,label:'Smith'},{te:0.5,se:0.2,label:'Study 3'}]);
+    [{te:-0.3,se:0.1,label:'Study 1'},{te:0.2,se:0.15,label:'Smith, 2010'},{te:0.5,se:0.2,label:'Study 3'}]);
   for (const tau of ['1','0.5','2.5']) {
     await h.run(EX, tau);
     assert.ok(h.c.__almLastMCMC(), tau); assert.match(h.el('body').innerHTML, /<code>μ<\/code>/);

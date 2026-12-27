@@ -119,6 +119,9 @@
     function parse(text) { return E.parseText(text); }   // shared/beta-binomial-ma.js
     function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function f3(x) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(3) : (x === Infinity ? "&infin;" : (x === -Infinity ? "-&infin;" : "&mdash;")); }
+    // rho: three decimals, two significant digits below 0.001. With arms of thousands a rho of 0.0001 is strong overdispersion;
+    // it was printed as 0.000, as if the arms were binomial (an estimate of exactly 0 is shown as "0 (boundary)").
+    function fRho(x) { return x > 0 && x < 0.001 ? (x < 1e-6 ? x.toExponential(1) : String(Number(x.toPrecision(2)))) : f3(x); }
     function orv(x) { return x === Infinity ? "&infin;" : (x === 0 ? "0" : f3(x)); }
     function card(k, v) { return '<div class="card"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
 
@@ -145,13 +148,13 @@
       document.getElementById("summary").innerHTML =
         card("Odds ratio", f3(f.OR)) +
         card("Profile 95% CI", orv(pr.OR_lo) + " to " + orv(pr.OR_hi)) +
-        card("&rho; (overdispersion)", f.boundary ? "0 (boundary)" : f3(f.rho)) +
+        card("&rho; (overdispersion)", f.boundary ? "0 (boundary)" : fRho(f.rho)) +
         card("Studies", f.k + " (" + f.double_zero + " double-zero, kept)");
       var tb = document.querySelector("#results tbody"), rowsHtml = [];
       rowsHtml.push("<tr><td>Odds ratio, Wald CI</td><td>" + f3(f.OR) + "</td><td>" + f3(f.wald.OR_lo) + " to " + f3(f.wald.OR_hi) + "</td></tr>");
       rowsHtml.push("<tr><td>Odds ratio, profile-likelihood CI</td><td>" + f3(f.OR) + "</td><td>" + orv(pr.OR_lo) + " to " + orv(pr.OR_hi) + "</td></tr>");
       rowsHtml.push("<tr><td>log OR (SE)</td><td>" + f3(f.theta) + " (" + f3(f.se_theta) + ")</td><td>" + f3(f.wald.lo) + " to " + f3(f.wald.hi) + " (Wald)</td></tr>");
-      rowsHtml.push("<tr><td>&rho; (intra-arm correlation)</td><td>" + (f.boundary ? "0 (boundary)" : f3(f.rho)) + "</td><td>" + (f.boundary ? "SE not defined at the boundary" : "SE " + f3(f.se_rho)) + "</td></tr>");
+      rowsHtml.push("<tr><td>&rho; (intra-arm correlation)</td><td>" + (f.boundary ? "0 (boundary)" : fRho(f.rho)) + "</td><td>" + (f.boundary ? "SE not defined at the boundary" : "SE " + fRho(f.se_rho)) + "</td></tr>");
       rowsHtml.push("<tr><td>p-value for OR = 1</td><td>Wald " + f.p_wald.toPrecision(3) + "</td><td>likelihood ratio " + pr.p_lr.toPrecision(3) + "</td></tr>");
       rowsHtml.push("<tr><td>Control-arm risk (b0)</td><td>" + f3(1 / (1 + Math.exp(-f.b0))) + "</td><td>log-likelihood " + f.loglik.toFixed(4) + "</td></tr>");
       if (f.binomial) rowsHtml.push("<tr><td>Contrast: &rho; fixed at 0 (pooled binomial)</td><td>" + f3(f.binomial.OR) + "</td><td>" + f3(f.binomial.OR_lo) + " to " + f3(f.binomial.OR_hi) + "</td></tr>");

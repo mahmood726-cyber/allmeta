@@ -3457,15 +3457,22 @@
     /**
      * Calculate risk difference from 2x2 table
      */
-    function calculateRD(a, b, c, d) {
-      const n1 = a + b;
-      const n2 = c + d;
-      const p1 = a / n1;
-      const p2 = c / n2;
-      const RD = p1 - p2;
-      const variance = (p1 * (1 - p1) / n1) + (p2 * (1 - p2) / n2);
-      
-      return { yi: RD, vi: variance };
+    function calculateRD(e, t, n, a, s = {
+      cc_t: .5,
+      cc_c: .5
+    }) {
+      // metafor escalc(measure = "RD") default: add = 1/2, to = "only0": a study with a zero cell gets 0.5 added to all four cells
+      const i = "number" == typeof s ? s : s.cc_t || .5,
+        o = "number" == typeof s ? s : s.cc_c || .5;
+      0 !== e && 0 !== t && 0 !== n && 0 !== a || (e += i, t += i, n += o, a += o);
+      const r = e + t,
+        l = n + a,
+        d = e / r,
+        c = n / l;
+      return {
+        yi: d - c,
+        vi: d * (1 - d) / r + c * (1 - c) / l
+      }
     }
     
     /**
@@ -7862,128 +7869,103 @@
      * @param {string} method - τ² estimator
      * @returns {object} Meta-regression results
      */
-    function metaRegression(yi, vi, xi, covariateName = 'Covariate', method = 'REML') {
-      const k = yi.length;
-      
-      if (k < 5) {
-        return {
-          available: false,
-          warning: 'At least 5 studies required for meta-regression',
-          covariate: covariateName
+    function metaRegression(e, t, n, a = "Covariate", s = "REML") {
+      if (e.length < 5) return {
+        available: !1,
+        warning: "At least 5 studies required for meta-regression",
+        covariate: a
+      };
+      const i = n.map((e, t) => !isNaN(e) && isFinite(e) ? t : -1).filter(e => e >= 0);
+      if (i.length < 5) return {
+        available: !1,
+        warning: "Insufficient valid covariate values",
+        covariate: a
+      };
+      const r = i.map(t => e[t]),
+        o = i.map(e => t[e]),
+        l = i.map(e => n[e]),
+        d = r.length,
+        b = d - 2;
+      // weighted least squares at a given tau2 (intercept + one moderator), and the pieces the tau2 estimators need
+      const fit = c => {
+        const w = o.map(v => 1 / (v + c)), sw = sum(w), mx = sum(l.map((x, j) => w[j] * x)) / sw, my = sum(r.map((y, j) => w[j] * y)) / sw,
+          sxx = sum(l.map((x, j) => w[j] * Math.pow(x - mx, 2))), b1 = sum(l.map((x, j) => w[j] * (x - mx) * (r[j] - my))) / sxx, b0 = my - b1 * mx,
+          res = r.map((y, j) => y - b0 - b1 * l[j]);
+        // tr[(X'WX)^-1 X'W^2 X] for X = [1, x]
+        const swx = sum(l.map((x, j) => w[j] * x)), swxx = sum(l.map((x, j) => w[j] * x * x)), det = sw * swxx - swx * swx,
+          w2 = sum(w.map(q => q * q)), w2x = sum(l.map((x, j) => w[j] * w[j] * x)), w2xx = sum(l.map((x, j) => w[j] * w[j] * x * x)),
+          trace = (swxx * w2 - swx * w2x - swx * w2x + sw * w2xx) / det;
+        return { w, sw, b0, b1, res, sxx, trace, sw2: w2 };
+      };
+      // tau2 of the residual (moderator) model, as rma(yi, vi, mods, method): DL, REML, ML and PM; other estimators keep tau2 of the model without the moderator
+      const resTau2 = (m, f0) => {
+        if ("DL" === m) return Math.max(0, (sum(f0.res.map((q, j) => f0.w[j] * q * q)) - b) / (f0.sw - f0.trace));
+        if (!["REML", "ML", "PM"].includes(m)) return null;
+        const g = c => {
+          const f = fit(c), sq = sum(f.res.map((q, j) => f.w[j] * f.w[j] * q * q));
+          return "REML" === m ? sq - (f.sw - f.trace) : "ML" === m ? sq - f.sw : sum(f.res.map((q, j) => f.w[j] * q * q)) - b;
         };
-      }
-      
-      // Check for valid covariate values
-      const validIndices = xi.map((x, i) => !isNaN(x) && isFinite(x) ? i : -1).filter(i => i >= 0);
-      if (validIndices.length < 5) {
-        return {
-          available: false,
-          warning: 'Insufficient valid covariate values',
-          covariate: covariateName
-        };
-      }
-      
-      const yi_valid = validIndices.map(i => yi[i]);
-      const vi_valid = validIndices.map(i => vi[i]);
-      const xi_valid = validIndices.map(i => xi[i]);
-      const k_valid = yi_valid.length;
-      
-      // Estimate τ² residual using method of moments
-      // Start with overall τ²
-      const tau2_init = estimateTau2(yi_valid, vi_valid, method).tau2;
-      
-      // Weighted regression with random-effects weights
-      const wi = vi_valid.map(v => 1 / (v + tau2_init));
-      const sumW = sum(wi);
-      const x_bar = sum(xi_valid.map((x, i) => wi[i] * x)) / sumW;
-      const y_bar = sum(yi_valid.map((y, i) => wi[i] * y)) / sumW;
-      
-      const sumWXX = sum(xi_valid.map((x, i) => wi[i] * Math.pow(x - x_bar, 2)));
-      const sumWXY = sum(xi_valid.map((x, i) => wi[i] * (x - x_bar) * (yi_valid[i] - y_bar)));
-      
-      const beta1 = sumWXY / sumWXX;  // Slope
-      const beta0 = y_bar - beta1 * x_bar;  // Intercept
-      
-      // Predicted values and residuals
-      const predicted = xi_valid.map(x => beta0 + beta1 * x);
-      const residuals = yi_valid.map((y, i) => y - predicted[i]);
-      
-      // Residual heterogeneity (Q_E)
-      const Q_E = sum(residuals.map((r, i) => wi[i] * r * r));
-      const df_E = k_valid - 2;  // k - p (p=2 for intercept + slope)
-      const p_E = 1 - pchisq(Q_E, df_E);
-      
-      // Update τ² residual estimate
-      const C = sumW - (sum(wi.map(w => w * w)) / sumW);
-      const tau2_res = Math.max(0, (Q_E - df_E) / C);
-      
-      // Standard errors with Knapp-Hartung adjustment
-      const wi_final = vi_valid.map(v => 1 / (v + tau2_res));
-      const sumW_final = sum(wi_final);
-      const sumWXX_final = sum(xi_valid.map((x, i) => wi_final[i] * Math.pow(x - x_bar, 2)));
-      
-      const se_beta1_naive = Math.sqrt(1 / sumWXX_final);
-      
-      // Knapp-Hartung adjustment
-      const predicted_final = xi_valid.map(x => beta0 + beta1 * x);
-      const wss = sum(yi_valid.map((y, i) => wi_final[i] * Math.pow(y - predicted_final[i], 2)));
-      const q_kh = Math.max(1, wss / df_E);
-      const se_beta1 = se_beta1_naive * Math.sqrt(q_kh);
-      
-      // t-test for slope
-      const t_stat = beta1 / se_beta1;
-      const p_slope = 2 * (1 - pt(Math.abs(t_stat), df_E));
-      
-      // CI for slope
-      const t_crit = qt(0.975, df_E);
-      const ci_lower = beta1 - t_crit * se_beta1;
-      const ci_upper = beta1 + t_crit * se_beta1;
-      
-      // R² analog (proportion of heterogeneity explained)
-      // Thompson & Higgins (2002) pseudo R² = 1 - τ²_res/τ²_total
-      // Note: Can be negative when covariate increases unexplained variance
-      // We truncate at 0 for interpretability (negative indicates poor fit)
-      const I2_unexplained = tau2_res > 0 ? ((Q_E - df_E) / Q_E) * 100 : 0;
-      const tau2_total = estimateTau2(yi_valid, vi_valid, method).tau2;
-      const R2_raw = tau2_total > 0 ? (1 - tau2_res / tau2_total) * 100 : 0;
-      const R2 = Math.max(0, R2_raw);
-      const R2_truncated = R2_raw < 0;
-      
+        if (g(0) <= 0) return 0;
+        let lo = 0, hi = 1;
+        for (let q = 0; g(hi) > 0 && q < 200; q++) hi *= 2;
+        for (let q = 0; q < 200; q++) { const mid = (lo + hi) / 2; g(mid) > 0 ? lo = mid : hi = mid; }
+        return (lo + hi) / 2;
+      };
+      const f0 = fit(0), QE = sum(f0.res.map((q, j) => f0.w[j] * q * q));
+      const L = estimateTau2(r, o, s).tau2;
+      let M = resTau2(s, f0), tauNote = null;
+      if (null === M) { M = L; tauNote = "tau2 of the model without the moderator (estimator " + s + " has no moderator version here)"; }
+      const F0 = fit(M), g = F0.b1, f = F0.b0, S = F0.w,
+        R = l.map(x => f + g * x),
+        I = sum(r.map((y, j) => S[j] * Math.pow(y - R[j], 2))),
+        x = AlmTail.pchisqUpper(QE, b),
+        T = Math.max(1, I / b),
+        A = Math.sqrt(1 / F0.sxx),
+        C = A * Math.sqrt(T),
+        P = g / C,
+        k = 2 * AlmTail.ptUpper(Math.abs(P), b),
+        D = qt(.975, b),
+        $ = g - D * C,
+        N = g + D * C,
+        Fh = QE > 0 ? (QE - b) / QE * 100 : 0,
+        O = L > 0 ? 100 * (1 - M / L) : 0,
+        B = Math.max(0, O),
+        H = O < 0,
+        u = S;
       return {
-        available: true,
-        covariate: covariateName,
-        k: k_valid,
-        intercept: beta0,
-        slope: beta1,
-        se_slope: se_beta1,
-        t_statistic: t_stat,
-        p_value: p_slope,
-        ci_lower,
-        ci_upper,
-        tau2_residual: tau2_res,
-        Q_E,
-        df_E,
-        p_residual: p_E,
-        R2,
-        R2_truncated,
-        R2_note: R2_truncated ? 'R² was negative (covariate did not reduce heterogeneity), truncated to 0' : null,
-        I2_residual: Math.max(0, I2_unexplained),
-        interpretation: p_slope < 0.05 
-          ? `Significant association (p=${p_slope.toFixed(4)}): ${beta1 > 0 ? 'positive' : 'negative'} relationship`
-          : 'No significant association with covariate',
-        bubble_data: xi_valid.map((x, i) => ({
-          x,
-          y: yi_valid[i],
-          weight: wi_final[i],
-          study: validIndices[i]
+        available: !0,
+        covariate: a,
+        k: d,
+        intercept: f,
+        slope: g,
+        se_slope: C,
+        t_statistic: P,
+        p_value: k,
+        ci_lower: $,
+        ci_upper: N,
+        tau2_residual: M,
+        tau2_note: tauNote,
+        Q_E: QE,
+        df_E: b,
+        p_residual: x,
+        R2: B,
+        R2_truncated: H,
+        R2_note: H ? "R² was negative (covariate did not reduce heterogeneity), truncated to 0" : null,
+        I2_residual: Math.max(0, Fh),
+        interpretation: k < .05 ? `Significant association (p=${k.toFixed(4)}): ${g>0?"positive":"negative"} relationship` : "No significant association with covariate",
+        bubble_data: l.map((e, t) => ({
+          x: e,
+          y: r[t],
+          weight: u[t],
+          study: i[t]
         })),
         regression_line: {
-          x_min: Math.min(...xi_valid),
-          x_max: Math.max(...xi_valid),
-          y_min: beta0 + beta1 * Math.min(...xi_valid),
-          y_max: beta0 + beta1 * Math.max(...xi_valid)
+          x_min: Math.min(...l),
+          x_max: Math.max(...l),
+          y_min: f + g * Math.min(...l),
+          y_max: f + g * Math.max(...l)
         }
-      };
+      }
     }
     
     // =============================================
@@ -9677,98 +9659,412 @@
      * @param {number[]} vi - Variances
      * @param {string} severity - 'moderate' or 'severe'
      */
-    function veveaHedgesSelection(yi, vi, severity = 'moderate') {
-      const k = yi.length;
-      const sei = vi.map(v => Math.sqrt(v));
-      
-      // Weight function: probability of publication given p-value
-      // These weights are from Vevea & Woods (2005) sensitivity analysis
-      let weights;
-      
-      switch (severity) {
-        case 'moderate':
-          // Moderate selection: p<0.05 fully published, p>0.05 has 60% publication rate
-          weights = { p_lt_05: 1.0, p_05_10: 0.75, p_gt_10: 0.60 };
-          break;
-        case 'severe':
-          // Severe selection: strong preference for significant results
-          weights = { p_lt_05: 1.0, p_05_10: 0.50, p_gt_10: 0.20 };
-          break;
-        case 'one_tailed':
-          // One-tailed: only right-tail significance matters
-          weights = { p_lt_025_right: 1.0, p_025_05: 0.80, p_gt_05: 0.50 };
-          break;
-        default:
-          weights = { p_lt_05: 1.0, p_05_10: 0.75, p_gt_10: 0.60 };
-      }
-      
-      // Compute p-values for each study (two-tailed, assuming H0: θ=0)
-      const pvalues = yi.map((y, i) => {
-        const z = Math.abs(y) / sei[i];
-        return 2 * (1 - pnorm(z));
-      });
-      
-      // Assign selection weights
-      const selectionWeights = pvalues.map(p => {
-        if (severity === 'one_tailed') {
-          // For one-tailed, check direction and p-value
-          if (p < 0.025) return weights.p_lt_025_right;
-          if (p < 0.05) return weights.p_025_05;
-          return weights.p_gt_05;
-        } else {
-          if (p < 0.05) return weights.p_lt_05;
-          if (p < 0.10) return weights.p_05_10;
-          return weights.p_gt_10;
-        }
-      });
-      
-      // Weight-adjusted inverse-variance meta-analysis
-      // Adjusted weights = inverse variance × selection weight
-      const tau2_unadj = estimateTau2_REML(yi, vi).tau2;
-      const adjWeights = vi.map((v, i) => selectionWeights[i] / (v + tau2_unadj));
-      const sumAdjW = sum(adjWeights);
-      
-      const theta_adj = sum(yi.map((y, i) => adjWeights[i] * y)) / sumAdjW;
-      const se_adj = Math.sqrt(1 / sumAdjW);
-      
-      // Unadjusted for comparison
-      const wi = vi.map(v => 1 / (v + tau2_unadj));
-      const sumW = sum(wi);
-      const theta_unadj = sum(yi.map((y, i) => wi[i] * y)) / sumW;
-      
-      const z = qnorm(0.975);
-      
-      return {
-        available: true,
-        unadjusted: {
-          theta: theta_unadj,
-          theta_exp: Math.exp(theta_unadj)
-        },
-        adjusted: {
-          theta: theta_adj,
-          theta_exp: Math.exp(theta_adj),
-          se: se_adj,
-          ci_lower: theta_adj - z * se_adj,
-          ci_upper: theta_adj + z * se_adj
-        },
-        change: theta_adj - theta_unadj,
-        change_pct: (Math.exp(theta_adj - theta_unadj) - 1) * 100,
-        severity,
-        weights_used: weights,
-        selection_weights: selectionWeights,
-        k,
-        interpretation: Math.abs(theta_adj - theta_unadj) > 0.1 
-          ? 'Substantial difference under selection model - publication bias may be present'
-          : 'Minimal difference - results appear robust to assumed selection',
-        caveats: [
-          'This is a SENSITIVITY ANALYSIS assuming a specific selection mechanism',
-          'The adjusted estimate depends on assumed selection weights',
-          'True selection mechanism is unknown - compare multiple severity levels',
-          'Does not account for other biases (outcome reporting, p-hacking)'
-        ],
-        reference: 'Vevea JL, Hedges LV. Psych Methods 1995;1:37-55'
-      };
+    // ---- Fixed-weight step-function selection model (Vevea & Woods 2005, Psychol Methods 10:428-443) ----
+// Maximum likelihood for the mean and tau^2 with the publication weights GIVEN, as
+//   metafor::selmodel(rma(yi, vi, method = "ML"), type = "stepfun", steps = , delta = )  /  weightr::weightfunct(steps = , weights = ).
+// The code between the two marker lines is copied unchanged from the hub's validated engine, pubbias-tests/fixed-weights.js
+// (pinned against metafor and weightr), with the normal distribution functions of pubbias-tests/selmodel-panel.js, so that
+// this app stays self-contained. Do not edit it here: change the hub files and copy again.
+const PwFixedWeights = (function () {
+  'use strict';
+  // >>> copied from pubbias-tests/selmodel-panel.js and pubbias-tests/fixed-weights.js
+  // ---------- normal distribution (ports of R's nmath pnorm_both and qnorm) ----------
+  const PA = [2.2352520354606839287, 161.02823106855587881, 1067.6894854603709582, 18154.981253343561249, 0.065682337918207449113];
+  const PB = [47.20258190468824187, 976.09855173777669322, 10260.932208618978205, 45507.789335026729956];
+  const PC = [0.39894151208813466764, 8.8831497943883759412, 93.506656132177855979, 597.27027639480026226, 2494.5375852903726711,
+    6848.1904505362823326, 11602.651437647350124, 9842.7148383839780218, 1.0765576773720192317e-8];
+  const PD = [22.266688044328115691, 235.38790178262499861, 1519.377599407554805, 6485.558298266760755, 18615.571640885098091,
+    34900.952721145977266, 38912.003286093271411, 19685.429676859990727];
+  const PP = [0.21589853405795699, 0.1274011611602473639, 0.022235277870649807, 0.001421619193227893466, 2.9112874951168792e-5, 0.02307344176494017303];
+  const PQ = [1.28426009614491121, 0.468238212480865118, 0.0659881378689285515, 0.00378239633202758244, 7.29751555083966205e-5];
+  const M_SQRT_32 = 5.656854249492380195206754896838, M_1_SQRT_2PI = 0.398942280401432677939946059934, M_LN_SQRT_2PI = 0.918938533204672741780329736406;
+  // Returns [lower, upper] tail probabilities of the standard normal at x.
+  function pnormBoth(x) {
+    if (Number.isNaN(x)) return [NaN, NaN];
+    const y = Math.abs(x);
+    let cum, ccum, xnum, xden, temp, xsq, del;
+    if (y <= 0.67448975) {
+      if (y > 1.1102230246251565e-16) { xsq = x * x; xnum = PA[4] * xsq; xden = xsq; for (let i = 0; i < 3; i++) { xnum = (xnum + PA[i]) * xsq; xden = (xden + PB[i]) * xsq; } } else { xnum = xden = 0; }
+      temp = x * (xnum + PA[3]) / (xden + PB[3]);
+      return [0.5 + temp, 0.5 - temp];
     }
+    if (y <= M_SQRT_32) {
+      xnum = PC[8] * y; xden = y;
+      for (let i = 0; i < 7; i++) { xnum = (xnum + PC[i]) * y; xden = (xden + PD[i]) * y; }
+      temp = (xnum + PC[7]) / (xden + PD[7]);
+      xsq = Math.trunc(y * 16) / 16; del = (y - xsq) * (y + xsq);
+      cum = Math.exp(-xsq * xsq * 0.5) * Math.exp(-del * 0.5) * temp; ccum = 1 - cum;
+    } else if (y < 38.4674) {
+      xsq = 1 / (x * x); xnum = PP[5] * xsq; xden = xsq;
+      for (let i = 0; i < 4; i++) { xnum = (xnum + PP[i]) * xsq; xden = (xden + PQ[i]) * xsq; }
+      temp = xsq * (xnum + PP[4]) / (xden + PQ[4]); temp = (M_1_SQRT_2PI - temp) / y;
+      xsq = Math.trunc(x * 16) / 16; del = (x - xsq) * (x + xsq);
+      cum = Math.exp(-xsq * xsq * 0.5) * Math.exp(-del * 0.5) * temp; ccum = 1 - cum;
+    } else { cum = 0; ccum = 1; }
+    return x > 0 ? [ccum, cum] : [cum, ccum];
+  }
+  const pnorm = (x, lower = true) => pnormBoth(x)[lower ? 0 : 1];
+  function qnorm(p, lower = true) {
+    if (!(p >= 0 && p <= 1)) return NaN;
+    if (p === 0) return lower ? -Infinity : Infinity;
+    if (p === 1) return lower ? Infinity : -Infinity;
+    const pl = lower ? p : 0.5 - p + 0.5, pu = lower ? 0.5 - p + 0.5 : p, q = pl - 0.5;
+    let r, val;
+    if (Math.abs(q) <= 0.425) {
+      r = 0.180625 - q * q;
+      return q * (((((((r * 2509.0809287301226727 + 33430.575583588128105) * r + 67265.770927008700853) * r + 45921.953931549871457) * r + 13731.693765509461125) * r + 1971.5909503065514427) * r + 133.14166789178437745) * r + 3.387132872796366608) /
+        (((((((r * 5226.495278852545925 + 28729.085735721942674) * r + 39307.89580009271061) * r + 21213.794301586595867) * r + 5394.1960214247511077) * r + 687.1870074920579083) * r + 42.313330701600911252) * r + 1);
+    }
+    r = Math.sqrt(-Math.log(q > 0 ? pu : pl));
+    if (r <= 5) {
+      r -= 1.6;
+      val = (((((((r * 7.7454501427834140764e-4 + 0.0227238449892691845833) * r + 0.24178072517745061177) * r + 1.27045825245236838258) * r + 3.64784832476320460504) * r + 5.7694972214606914055) * r + 4.6303378461565452959) * r + 1.42343711074968357734) /
+        (((((((r * 1.05075007164441684324e-9 + 5.475938084995344946e-4) * r + 0.0151986665636164571966) * r + 0.14810397642748007459) * r + 0.68976733498510000455) * r + 1.6763848301838038494) * r + 2.05319162663775882187) * r + 1);
+    } else if (r >= 816) {
+      val = r * Math.SQRT2;
+    } else {
+      r -= 5;
+      val = (((((((r * 2.01033439929228813265e-7 + 2.71155556874348757815e-5) * r + 0.0012426609473880784386) * r + 0.026532189526576123093) * r + 0.29656057182850489123) * r + 1.7848265399172913358) * r + 5.4637849111641143699) * r + 6.6579046435011037772) /
+        (((((((r * 2.04426310338993978564e-15 + 1.4215117583164458887e-7) * r + 1.8463183175100546818e-5) * r + 7.868691311456132591e-4) * r + 0.0148753612908506148525) * r + 0.13692988092273580531) * r + 0.59983220655588793769) * r + 1);
+    }
+    return q < 0 ? -val : val;
+  }
+  const LOG_SQRT_2PI = 0.9189385332046727, INV_SQRT_2PI = 0.3989422804014327;
+  const ALTS = ['greater', 'less', 'two.sided'];
+  function fail(msg) { const e = new Error(msg); e.refusal = true; throw e; }
+
+  // Cut-points and weights as the user gave them -> sorted cut-points ending in 1 and one weight per interval.
+  function spec(stepsIn, deltaIn) {
+    if (!Array.isArray(stepsIn) || !stepsIn.length) fail('Enter at least one cut-point, for example 0.025.');
+    if (!Array.isArray(deltaIn) || !deltaIn.length) fail('Enter one weight for each p-value interval.');
+    for (const s of stepsIn) if (!(typeof s === 'number' && Number.isFinite(s))) fail('Cut-points must be numbers.');
+    if (stepsIn.some((s) => s <= 0 || s > 1)) fail('Cut-points must be above 0 and at most 1.');
+    if (new Set(stepsIn).size !== stepsIn.length) fail('Each cut-point may be given only once.');
+    for (let j = 1; j < stepsIn.length; j++) if (!(stepsIn[j] > stepsIn[j - 1])) fail('Cut-points must be in increasing order, so that each weight belongs to one interval.');
+    const steps = stepsIn.slice();
+    if (steps[steps.length - 1] !== 1) steps.push(1);
+    if (deltaIn.length !== steps.length) fail('There are ' + steps.length + ' p-value intervals (the last one ends at 1) but ' + deltaIn.length + ' weight' + (deltaIn.length === 1 ? '' : 's') + '. Give one weight for each interval.');
+    for (const d of deltaIn) if (!(typeof d === 'number' && Number.isFinite(d))) fail('Weights must be numbers.');
+    if (deltaIn.some((d) => d < 0)) fail('Weights cannot be negative.');
+    if (!deltaIn.some((d) => d > 0)) fail('At least one weight must be above 0.');
+    return { steps, delta: deltaIn.slice() };
+  }
+
+  // p-values as metafor's .selmodel.pval, and the interval of each (first j with p <= steps[j]).
+  function pvalues(yi, vi, alt) {
+    return yi.map((y, i) => { const z = y / Math.sqrt(vi[i]); return alt === 'two.sided' ? 2 * pnorm(Math.abs(z), false) : pnorm(z, alt === 'less'); });
+  }
+  function groups(p, steps) { return p.map((x) => { for (let j = 0; j < steps.length; j++) if (x <= steps[j]) return j; return steps.length - 1; }); }
+
+  // Model: for every study the ascending boundaries on the scale z = y / sqrt(v_i) are the same; `zb` holds them and
+  // `seg` the interval (index into delta) of each of the zb.length + 1 segments, from the lowest segment upwards.
+  // alternative "less" is fitted as "greater" on -y (flip = -1).
+  function prepare(yi, vi, sp, alt) {
+    if (!ALTS.includes(alt)) fail('The alternative must be "greater", "less" or "two.sided".');
+    const k = yi.length, N = sp.steps.length, flip = alt === 'less' ? -1 : 1;
+    const y = yi.map((v) => flip * v), sd = vi.map(Math.sqrt);
+    const p = pvalues(yi, vi, alt), grp = groups(p, sp.steps);
+    const zb = [], seg = [];
+    if (alt === 'two.sided') {
+      const a = []; for (let j = 0; j < N - 1; j++) a.push(qnorm(sp.steps[j] / 2, false));
+      for (let j = 0; j < N - 1; j++) { zb.push(-a[j]); seg.push(j); }
+      seg.push(N - 1);
+      for (let j = N - 2; j >= 0; j--) { zb.push(a[j]); seg.push(j); }
+    } else {
+      for (let j = N - 2; j >= 0; j--) zb.push(qnorm(sp.steps[j], false));
+      for (let j = N - 1; j >= 0; j--) seg.push(j);
+    }
+    const counts = sp.steps.map((_, j) => grp.filter((x) => x === j).length);
+    const bad = grp.findIndex((j) => !(sp.delta[j] > 0));
+    if (bad >= 0) fail('Study ' + (bad + 1) + ' has a p-value of ' + p[bad].toPrecision(3) + ', in an interval with weight 0. Under these weights such a study could not have been published, so the model cannot be fitted.');
+    return { yi: y, vi, sd, k, sp, alt, flip, p, grp, counts, zb, seg, w: seg.map((j) => sp.delta[j]) };
+  }
+
+  // Log-likelihood with gradient and Hessian in (mu, tau2); mu is on the flipped scale.
+  function loglik(M, mu, tau2, order) {
+    const { yi, vi, sd, k, zb, w, sp, grp } = M, nb = zb.length;
+    let f = 0, g0 = 0, g1 = 0, h00 = 0, h01 = 0, h11 = 0;
+    for (let i = 0; i < k; i++) {
+      const v = vi[i] + tau2, s = Math.sqrt(v);
+      let A = 0, Am = 0, Av = 0, Amm = 0, Amv = 0, Avv = 0;
+      let uPrev = -Infinity;
+      for (let b = 0; b <= nb; b++) {
+        const u = b < nb ? (sd[i] * zb[b] - mu) / s : Infinity;
+        if (w[b] !== 0) {
+          let P;
+          if (uPrev >= 0) P = (uPrev === Infinity ? 0 : pnorm(uPrev, false)) - (u === Infinity ? 0 : pnorm(u, false));
+          else if (u <= 0) P = pnorm(u, true) - (uPrev === -Infinity ? 0 : pnorm(uPrev, true));
+          else P = 1 - (uPrev === -Infinity ? 0 : pnorm(uPrev, true)) - (u === Infinity ? 0 : pnorm(u, false));
+          A += w[b] * P;
+        }
+        if (order > 0 && b < nb) {
+          const kap = w[b] - w[b + 1];
+          if (kap !== 0) {
+            const ph = Math.exp(-0.5 * u * u) * INV_SQRT_2PI;
+            Am -= kap * ph / s; Av -= kap * ph * u / (2 * v);
+            if (order > 1) { Amm -= kap * u * ph / v; Amv -= kap * ph * (u * u - 1) / (2 * v * s); Avv += kap * ph * u * (3 - u * u) / (4 * v * v); }
+          }
+        }
+        uPrev = u;
+      }
+      if (!(A > 0)) return { f: -Infinity, g: [NaN, NaN], H: [[NaN, NaN], [NaN, NaN]] };
+      const r = yi[i] - mu;
+      f += Math.log(sp.delta[grp[i]]) - LOG_SQRT_2PI - 0.5 * Math.log(v) - 0.5 * r * r / v - Math.log(A);
+      if (order > 0) {
+        const am = Am / A, av = Av / A;
+        g0 += r / v - am; g1 += 0.5 * (r * r / v - 1) / v - av;
+        if (order > 1) {
+          h00 += -1 / v - (Amm / A - am * am);
+          h01 += -r / (v * v) - (Amv / A - am * av);
+          h11 += 0.5 / (v * v) - r * r / (v * v * v) - (Avv / A - av * av);
+        }
+      }
+    }
+    return { f, g: [g0, g1], H: [[h00, h01], [h01, h11]] };
+  }
+
+  // Maximum over mu for a given tau2: safeguarded Newton from several starts.
+  function maxMu(M, tau2, starts) {
+    let best = null;
+    const span = Math.max(...M.yi) - Math.min(...M.yi) + 6 * Math.sqrt(Math.max(...M.vi) + tau2);
+    for (let mu of starts) {
+      let cur = loglik(M, mu, tau2, 2);
+      if (!Number.isFinite(cur.f)) continue;
+      for (let it = 0; it < 200; it++) {
+        let step = cur.H[0][0] < 0 ? -cur.g[0] / cur.H[0][0] : Math.sign(cur.g[0]) * span / 20;
+        if (Math.abs(step) > span) step = Math.sign(step) * span;
+        let next = null, t = 1;
+        for (let h = 0; h < 60; h++, t /= 2) { const c = loglik(M, mu + t * step, tau2, 2); if (c.f >= cur.f) { next = c; break; } }
+        if (!next) break;
+        const moved = Math.abs(t * step); mu += t * step; const gain = next.f - cur.f; cur = next;
+        if (moved <= 1e-15 * (1 + Math.abs(mu)) || (gain <= 0 && Math.abs(cur.g[0]) < 1e-12)) break;
+      }
+      if (!best || cur.f > best.f) best = { mu, f: cur.f, g: cur.g, H: cur.H };
+    }
+    return best;
+  }
+
+  // Joint Newton on (mu, tau2 >= 0) from a starting point; returns the point reached.
+  function newton2(M, mu, tau2) {
+    let cur = loglik(M, mu, tau2, 2);
+    for (let it = 0; it < 300; it++) {
+      const [g0, g1] = cur.g, H = cur.H;
+      const onB = tau2 === 0 && g1 <= 0;
+      let d0, d1;
+      const det = H[0][0] * H[1][1] - H[0][1] * H[0][1];
+      if (onB) { d0 = H[0][0] < 0 ? -g0 / H[0][0] : g0; d1 = 0; }
+      else if (H[0][0] < 0 && det > 0) { d0 = -(H[1][1] * g0 - H[0][1] * g1) / det; d1 = -(-H[0][1] * g0 + H[0][0] * g1) / det; }
+      else { const sc = Math.max(Math.abs(H[0][0]), Math.abs(H[1][1]), 1e-300); d0 = g0 / sc; d1 = g1 / sc; }
+      let t = 1;
+      if (d1 < 0 && tau2 + d1 < 0) t = Math.min(1, tau2 / -d1);        // stop at the boundary
+      let next = null, nm = mu, nt = tau2;
+      for (let h = 0; h < 60; h++, t /= 2) {
+        nm = mu + t * d0; nt = tau2 + t * d1; if (nt < 0) nt = 0;
+        const c = loglik(M, nm, nt, 2);
+        if (c.f >= cur.f) { next = c; break; }
+      }
+      if (!next) break;
+      const moved = Math.abs(nm - mu) / (1 + Math.abs(mu)) + Math.abs(nt - tau2) / (1e-300 + Math.max(tau2, nt));
+      const gain = next.f - cur.f;
+      mu = nm; tau2 = nt; cur = next;
+      if (moved < 1e-15 || (gain <= 0 && it > 2)) break;
+    }
+    return { mu, tau2, f: cur.f, g: cur.g, H: cur.H };
+  }
+
+  /* The line searches above stop when the log-likelihood no longer rises in floating point, which leaves the score at
+   * about 1e-8 of its scale. A few plain Newton steps, each kept only when it makes the score smaller without lowering
+   * the log-likelihood by more than rounding, bring the estimate to the root of the score equations. */
+  function polish(M, r, fixedTau) {
+    let cur = r;
+    for (let it = 0; it < 8; it++) {
+      const [g0, g1] = cur.g, H = cur.H, onB = fixedTau || (cur.tau2 === 0 && g1 <= 0);
+      let d0, d1 = 0;
+      const det = H[0][0] * H[1][1] - H[0][1] * H[0][1];
+      if (onB) { if (!(H[0][0] < 0)) break; d0 = -g0 / H[0][0]; }
+      else { if (!(H[0][0] < 0 && det > 0)) break; d0 = -(H[1][1] * g0 - H[0][1] * g1) / det; d1 = -(-H[0][1] * g0 + H[0][0] * g1) / det; }
+      const nm = cur.mu + d0, nt = cur.tau2 + d1;
+      if (!(nt >= 0) || (nm === cur.mu && nt === cur.tau2)) break;
+      const c = loglik(M, nm, nt, 2);
+      const size = (q) => Math.abs(q.g[0]) * Math.sqrt(-1 / H[0][0]) + (onB ? 0 : Math.abs(q.g[1]) * Math.sqrt(Math.abs(H[0][0] / det)));
+      if (!(c.f >= cur.f - 1e-12 * (1 + Math.abs(cur.f))) || !(size(c) < size(cur))) break;
+      cur = { mu: nm, tau2: nt, f: c.f, g: c.g, H: c.H };
+    }
+    return cur;
+  }
+
+  function median(a) { const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : 0.5 * (s[n / 2 - 1] + s[n / 2]); }
+
+  function maximise(M, ee) {
+    const { yi, vi, k } = M;
+    let sw = 0, swy = 0; for (let i = 0; i < k; i++) { sw += 1 / vi[i]; swy += yi[i] / vi[i]; }
+    const m0 = swy / sw, mean = yi.reduce((a, b) => a + b, 0) / k, lo = Math.min(...yi), hi = Math.max(...yi);
+    const starts = [m0, mean, lo, hi, 0.5 * (lo + hi)];
+    const at0 = maxMu(M, 0, starts);
+    if (!at0) fail('The likelihood could not be evaluated for these data and weights.');
+    if (ee) { const e = polish(M, { mu: at0.mu, tau2: 0, f: at0.f, g: at0.g, H: at0.H }, true); return { mu: e.mu, tau2: 0, f: e.f, g: e.g, H: e.H, boundary: false, optima: 1 }; }
+    const mv = median(vi), vy = yi.reduce((a, y) => a + (y - mean) * (y - mean), 0) / Math.max(1, k - 1);
+    const top = 100 * Math.max(mv, vy, Math.max(...vi)), bot = 1e-6 * Math.min(...vi);
+    const grid = [0]; const n = 60; for (let q = 0; q <= n; q++) grid.push(bot * Math.pow(top / bot, q / n));
+    const prof = []; let prevMu = at0.mu;
+    for (const t of grid) { const r = t === 0 ? at0 : maxMu(M, t, [prevMu, m0, mean]); if (r) { prof.push({ t, mu: r.mu, f: r.f }); prevMu = r.mu; } }
+    // every local maximum of the profile is refined; the highest is kept
+    const cands = [];
+    for (let q = 0; q < prof.length; q++) {
+      const left = q === 0 ? -Infinity : prof[q - 1].f, right = q === prof.length - 1 ? -Infinity : prof[q + 1].f;
+      if (prof[q].f >= left && prof[q].f >= right) cands.push(prof[q]);
+    }
+    let best = null; const found = [];
+    for (const c of cands) {
+      const r = newton2(M, c.mu, c.t);
+      if (!found.some((o) => Math.abs(o.f - r.f) < 1e-8 && Math.abs(o.mu - r.mu) < 1e-6 * (1 + Math.abs(r.mu)))) found.push(r);
+      if (!best || r.f > best.f) best = r;
+    }
+    best = polish(M, best, false);
+    best.boundary = best.tau2 === 0;
+    best.optima = found.length;
+    return best;
+  }
+
+  /**
+   * Fit the step-function selection model with fixed weights.
+   * opts: steps (cut-points), delta (one weight per interval), alternative ("greater" | "less" | "two.sided"),
+   *       model ("RE" random effects by maximum likelihood, "EE" equal effects), level (0.95).
+   */
+  function fit(yi, vi, opts) {
+    opts = opts || {};
+    const alt = opts.alternative || 'greater', ee = (opts.model || 'RE') === 'EE', level = opts.level === undefined ? 0.95 : opts.level;
+    if (!(typeof level === 'number' && level > 0 && level < 1)) fail('The confidence level must be between 0 and 1.');
+    if (!Array.isArray(yi) || !Array.isArray(vi) || yi.length !== vi.length) fail('Effects and variances must have the same length.');
+    const k = yi.length;
+    for (let i = 0; i < k; i++) if (!(Number.isFinite(yi[i]) && Number.isFinite(vi[i]) && vi[i] > 0)) fail('Study ' + (i + 1) + ' needs a finite effect and a positive standard error.');
+    if (k < 2) fail('At least 2 studies are needed.');
+    const sp = spec(opts.steps, opts.delta), M = prepare(yi, vi, sp, alt);
+    const o = maximise(M, ee);
+    const crit = qnorm((1 - level) / 2, false), notes = [];
+    const tau2Free = !ee && !o.boundary;
+    const H = o.H, det = H[0][0] * H[1][1] - H[0][1] * H[0][1];
+    let se = NaN, seTau2 = NaN, cov = NaN;
+    if (tau2Free) {
+      if (H[0][0] < 0 && det > 0) { se = Math.sqrt(-H[1][1] / det); seTau2 = Math.sqrt(-H[0][0] / det); cov = H[0][1] / det; }
+      else notes.push('The log-likelihood is not curved downwards in both parameters at the estimate, so no standard errors are given.');
+    } else if (H[0][0] < 0) se = Math.sqrt(-1 / H[0][0]);
+    else notes.push('The log-likelihood is not curved downwards at the estimate, so no standard error is given.');
+    if (!ee && o.boundary) notes.push('The between-study variance is estimated at its boundary 0 (the log-likelihood falls as it rises from 0), so it is held at 0 for the standard error of the mean.');
+    if (sp.delta[0] === 0) notes.push('These weights cannot be given to metafor: selmodel() uses 1 for the first weight whatever is passed, and the first weight is 0 here.');
+    else if (sp.delta[0] !== 1) notes.push('Only the ratios of the weights matter. metafor\'s selmodel() uses 1 for the first weight whatever is passed, so to reproduce this fit in R divide all weights by the first one (the R code below does).');
+    if (o.optima > 1) notes.push('The log-likelihood has ' + o.optima + ' local maxima for these data and weights; the highest is reported.');
+    // metafor's rule for the Hessian: tau^2 below min(v_i / 10, 1e-4) is held fixed
+    const tol = Math.min(Math.min(...vi) / 10, 1e-4);
+    const metaforRule = { tau2Fixed: ee || o.tau2 < tol, se: (ee || o.tau2 < tol) ? (H[0][0] < 0 ? Math.sqrt(-1 / H[0][0]) : NaN) : se };
+    if (tau2Free && o.tau2 < tol) notes.push('metafor holds a between-study variance below ' + tol.toPrecision(3) + ' fixed when it computes standard errors (a rule that depends on the unit of measurement), and would print SE ' + metaforRule.se.toPrecision(6) + ' for the mean and none for the variance.');
+    const mu = M.flip * o.mu, z = mu / se;
+    const empty = M.counts.filter((c) => c === 0).length;
+    return {
+      k, alternative: alt, model: ee ? 'EE' : 'RE', level, steps: sp.steps, delta: sp.delta, counts: M.counts, pvalues: M.p,
+      mu, se, z, p: Number.isFinite(z) ? 2 * pnorm(Math.abs(z), false) : NaN, lower: mu - crit * se, upper: mu + crit * se,
+      tau2: o.tau2, seTau2, tau2Lower: Number.isFinite(seTau2) ? Math.max(0, o.tau2 - crit * seTau2) : NaN, tau2Upper: Number.isFinite(seTau2) ? o.tau2 + crit * seTau2 : NaN,
+      cov: Number.isFinite(cov) ? M.flip * cov : NaN, logLik: o.f, score: [M.flip * o.g[0], o.g[1]], boundary: !ee && o.boundary, optima: o.optima,
+      emptyIntervals: empty, metaforRule, notes,
+    };
+  }
+
+  /** The model without selection (every weight 1): maximum likelihood random effects, or equal effects. */
+  function unadjusted(yi, vi, opts) { return fit(yi, vi, Object.assign({}, opts, { steps: [1], delta: [1], alternative: 'greater' })); }
+  // <<< end of copied code
+  return { fit: fit, unadjusted: unadjusted };
+})();
+/* Sensitivity analysis for selective publication with fixed weights (Vevea & Woods 2005; the model of Vevea & Hedges 1995
+ * with the weights assumed, not estimated). Two-sided p-value cut at 0.05 and 0.10; relative probabilities of publication
+ * 1 / 0.75 / 0.6 ("moderate") or 1 / 0.5 / 0.2 ("severe"). The adjusted estimate is the maximum-likelihood mean under that
+ * selection; the unadjusted one is the same likelihood without selection (random effects, maximum likelihood).
+ * Before, this function multiplied each study's inverse-variance weight by its publication probability. That is the
+ * reverse of a selection model (a study that was unlikely to be published stands for MORE unseen studies), so the
+ * "adjusted" estimate moved towards the significant studies. "one_tailed": one-sided p cut at 0.025 and 0.05, weights
+ * 1 / 0.8 / 0.5, in the direction of the unadjusted estimate (no caller uses it). */
+function veveaHedgesSelection(e, t, n = "moderate") {
+  const k = e.length;
+  if (!Array.isArray(e) || !Array.isArray(t) || k !== t.length || k < 2) return {
+    available: !1,
+    severity: n,
+    k: k,
+    reason: "The selection model needs at least 2 studies with an effect and a variance."
+  };
+  const one = "one_tailed" === n,
+    sev = "severe" === n,
+    steps = one ? [.025, .05, 1] : [.05, .1, 1],
+    delta = one ? [1, .8, .5] : sev ? [1, .5, .2] : [1, .75, .6],
+    i = one ? {
+      p_lt_025_right: 1,
+      p_025_05: .8,
+      p_gt_05: .5
+    } : {
+      p_lt_05: 1,
+      p_05_10: delta[1],
+      p_gt_10: delta[2]
+    };
+  // The unadjusted fit is inside the try as well: a study with variance 0 or a missing effect is refused by the
+  // engine, and that must come back as { available: false, reason }, not as a throw that stops the Bias panel.
+  let f, base, alt;
+  try {
+    base = PwFixedWeights.unadjusted(e, t, {});
+    alt = one ? base.mu < 0 ? "less" : "greater" : "two.sided";
+    f = PwFixedWeights.fit(e, t, {
+      steps: steps,
+      delta: delta,
+      alternative: alt
+    })
+  } catch (a) {
+    if (!a.refusal) throw a;
+    return {
+      available: !1,
+      severity: n,
+      k: k,
+      weights_used: i,
+      reason: a.message
+    }
+  }
+  const c = f.mu,
+    h = base.mu,
+    u = f.se,
+    v = 1.959963984540054,
+    r = f.pvalues.map(e => delta[e <= steps[0] ? 0 : e <= steps[1] ? 1 : 2]),
+    d = c - h,
+    z = base.se > 0 ? Math.abs(d) / base.se : NaN;
+  return {
+    available: !0,
+    method: "Step-function selection model with fixed weights, maximum likelihood (Vevea & Woods 2005)",
+    unadjusted: {
+      theta: h,
+      theta_exp: Math.exp(h),
+      se: base.se,
+      tau2: base.tau2,
+      estimator: "ML"
+    },
+    adjusted: {
+      theta: c,
+      theta_exp: Math.exp(c),
+      se: u,
+      ci_lower: c - v * u,
+      ci_upper: c + v * u,
+      tau2: f.tau2
+    },
+    change: d,
+    change_pct: 100 * (Math.exp(d) - 1),
+    change_in_se: z,
+    severity: n,
+    weights_used: i,
+    p_value_type: one ? "one-sided (" + alt + ")" : "two-sided",
+    cut_points: steps.slice(0, 2),
+    selection_weights: r,
+    studies_per_interval: f.counts,
+    k: k,
+    notes: f.notes,
+    interpretation: "Under the assumed selection the estimate changes by " + d.toPrecision(3) + (isFinite(z) ? " (" + z.toFixed(2) + " standard errors of the unadjusted estimate)" : "") + ". This is a what-if analysis: it does not test whether selection took place.",
+    caveats: ["This is a SENSITIVITY ANALYSIS assuming a specific selection mechanism", "The adjusted estimate depends on assumed selection weights", "True selection mechanism is unknown - compare multiple severity levels", "Does not account for other biases (outcome reporting, p-hacking)", "Unadjusted and adjusted estimates are maximum-likelihood random-effects fits; the unadjusted one can differ slightly from the main (REML) result"],
+    reference: "Vevea JL, Woods CM. Psychol Methods 2005;10:428-443 (model: Vevea JL, Hedges LV. Psychometrika 1995;60:419-435)"
+  }
+}
     
     // =============================================
     // SECTION 11F4: HENMI-COPAS ADJUSTMENT

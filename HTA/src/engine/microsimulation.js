@@ -341,12 +341,17 @@ betaInverseCDF(p, alpha, beta) {
 
         // Set initial state
         const states = project.states || {};
-        for (const [stateId, state] of Object.entries(states)) {
-            if (state.initial_probability > 0) {
-                if (this.random() < state.initial_probability) {
-                    patient.currentState = stateId;
-                    break;
-                }
+        // One draw against the cumulative (normalised) starting distribution, as the cohort model uses it.
+        // Testing each state in turn with a fresh draw gave 0.75 / 0.25 for a 0.5 / 0.5 start.
+        const starts = Object.entries(states).filter(([, state]) => state.initial_probability > 0);
+        if (starts.length) {
+            const total = starts.reduce((sum, [, state]) => sum + state.initial_probability, 0);
+            const u = this.random() * total;
+            let cumulative = 0;
+            for (const [stateId, state] of starts) {
+                cumulative += state.initial_probability;
+                patient.currentState = stateId;
+                if (u < cumulative) break;
             }
         }
 
@@ -385,10 +390,15 @@ betaInverseCDF(p, alpha, beta) {
             return parameterValues[expr];
         }
 
-        // Build evaluation context with numeric values only
+        // Build evaluation context with numeric values only. cycle, time and age mean what they mean in the
+        // cohort model; names with a leading underscore belong to this patient.
+        const cycleLength = patient.cycleLength ?? 1;
         const context = {
+            cycle: cycle,
+            time: cycle * cycleLength,
+            age: (patient.startingAge ?? patient.age) + cycle * cycleLength,
             ...parameterValues,
-            _age: patient.age + cycle,
+            _age: patient.age,   // already advanced each cycle
             _cycle: cycle,
             _time_in_state: patient.timeInState,
             _sex: patient.sex === 'male' ? 1 : 0
@@ -406,7 +416,9 @@ betaInverseCDF(p, alpha, beta) {
             // Use safe ExpressionParser if available
             if (typeof ExpressionParser !== 'undefined' && ExpressionParser.evaluate) {
                 const result = ExpressionParser.evaluate(expr, context);
-                return typeof result === 'number' && isFinite(result) ? result : 0;
+                if (typeof result === 'number' && isFinite(result)) return result;
+                this.warnUnresolved(expr);
+                return 0;
             }
 
             // Fallback: check if it's a simple identifier in context
@@ -417,10 +429,73 @@ betaInverseCDF(p, alpha, beta) {
 
             // Last resort: try to parse as a number
             const num = parseFloat(expr);
+            if (isNaN(num)) this.warnUnresolved(expr);
             return isNaN(num) ? 0 : num;
         } catch (e) {
+            this.warnUnresolved(expr, e.message);
             return 0;
         }
+    }
+
+    /**
+     * Record (once) an expression that could not be evaluated and was therefore counted as 0
+     */
+    warnUnresolved(expr, reason) {
+        if (!this.runWarnings) this.runWarnings = new Map();
+        if (!this.runWarnings.has(expr)) {
+            this.runWarnings.set(expr, `"${expr}" could not be evaluated and was counted as 0${reason ? ` (${reason})` : ''}.`);
+        }
+    }
+
+    /**
+     * Resolve the parameters at one cycle: base values first, then the strategy overrides in that context,
+     * so that expression-valued parameters and overrides ("p_base * hr") work as they do in the cohort model.
+     */
+    resolveParameterValues(project, overrides, cycle, cycleLength) {
+        const settings = project.settings || {};
+        const clock = {
+            timeInState: 0,
+            trackers: {},
+            sex: 'male',
+            cycleLength,
+            startingAge: settings.starting_age ?? 50,
+            age: (settings.starting_age ?? 50) + cycle * cycleLength
+        };
+        const resolve = (entries, values) => {
+            let pending = entries.filter(([id, value]) => {
+                if (typeof value === 'string') return true;
+                values[id] = typeof value === 'number' ? value : 0;
+                return false;
+            });
+            while (pending.length) {
+                const next = pending.filter(([id, value]) => {
+                    const known = this.runWarnings;
+                    this.runWarnings = new Map();
+                    const result = this.evaluateExpression(value, values, clock, cycle);
+                    const failed = this.runWarnings.size > 0;
+                    this.runWarnings = known;
+                    if (!failed) values[id] = result;
+                    return failed;
+                });
+                if (next.length === pending.length) {
+                    for (const [id, value] of next) {
+                        this.warnUnresolved(value);
+                        values[id] = 0;
+                    }
+                    break;
+                }
+                pending = next;
+            }
+            return values;
+        };
+        const isUsable = value => typeof value === 'number' || typeof value === 'string';
+        const overrideEntries = Object.entries(overrides || {}).filter(([, value]) => isUsable(value));
+        const overridden = new Set(overrideEntries.filter(([, value]) => typeof value === 'string').map(([id]) => id));
+        const base = resolve(
+            Object.entries(project.parameters || {})
+                .filter(([id, param]) => !(overridden.has(id) && typeof param.value === 'string'))
+                .map(([id, param]) => [id, param.value]), {});
+        return resolve(overrideEntries, base);
     }
 
     /**
@@ -432,8 +507,13 @@ betaInverseCDF(p, alpha, beta) {
         const probs = {};
 
         // Find all transitions from current state
-        for (const [transId, trans] of Object.entries(transitions)) {
+        let complementTo = null;
+        for (const trans of Object.values(transitions)) {
             if (trans.from === currentState) {
+                if (typeof trans.probability === 'string' && /^\s*(complement|c)\s*$/i.test(trans.probability)) {
+                    complementTo = trans.to;   // filled in below, after the explicit transitions
+                    continue;
+                }
                 let prob = this.evaluateExpression(trans.probability, parameterValues, patient, cycle);
 
                 // Clamp probability
@@ -442,8 +522,12 @@ betaInverseCDF(p, alpha, beta) {
             }
         }
 
-        // Normalize if sum > 1
         const sum = Object.values(probs).reduce((a, b) => a + b, 0);
+        if (complementTo !== null) {
+            probs[complementTo] = (probs[complementTo] || 0) + Math.max(0, 1 - sum);
+        }
+
+        // Normalize if sum > 1
         if (sum > 1) {
             for (const key of Object.keys(probs)) {
                 probs[key] /= sum;
@@ -454,13 +538,66 @@ betaInverseCDF(p, alpha, beta) {
     }
 
     /**
+     * Weight of the state occupied at time point t = 0..N. Every method covers exactly N cycles of
+     * person-time, as in MarkovEngine.computeCycleOutcomes:
+     *   'trapezoidal'   0.5 at t = 0 and t = N, 1 in between;
+     *   'start'/'none'  start-of-cycle membership, t = 0..N-1;
+     *   'end'           end-of-cycle membership, t = 1..N.
+     */
+    withinCycleWeight(method, cycle, totalCycles) {
+        if (method === 'trapezoidal') return (cycle === 0 || cycle === totalCycles) ? 0.5 : 1;
+        if (method === 'end') return cycle === 0 ? 0 : 1;
+        return cycle === totalCycles ? 0 : 1;
+    }
+
+    /**
+     * Cost, utility and life-year weight of the patient's current state (cohort model rules)
+     */
+    getStatePayoff(patient, project, parameterValues, cycle) {
+        const state = (project.states || {})[patient.currentState];
+        if (!state) return { cost: 0, utility: 0, lyWeight: 1 };
+
+        const label = String(state.label || patient.currentState).toLowerCase();
+        const appearsDead = label.includes('dead') || label.includes('death');
+        const absorbing = state.type === 'absorbing';
+        const cost = this.evaluateExpression(state.cost, parameterValues, patient, cycle);
+        const utility = state.utility === undefined || state.utility === null
+            ? (absorbing && appearsDead ? 0 : 1)
+            : this.evaluateExpression(state.utility, parameterValues, patient, cycle);
+        let lyWeight = 1;
+        if (typeof state.life_year_weight === 'number' && Number.isFinite(state.life_year_weight)) {
+            lyWeight = state.life_year_weight;
+        } else if (absorbing && (appearsDead || utility <= 0)) {
+            lyWeight = 0;
+        }
+        return { cost, utility, lyWeight };
+    }
+
+    /**
+     * Add the discounted payoff of the state occupied at time point `cycle`
+     */
+    accruePayoff(patient, project, parameterValues, cycle, cycleLength, totalCycles) {
+        const settings = project.settings || {};
+        const weight = this.withinCycleWeight(settings.half_cycle_correction || 'trapezoidal', cycle, totalCycles);
+        const payoff = this.getStatePayoff(patient, project, parameterValues, cycle);
+        const discountCosts = settings.discount_rate_costs ?? guidanceDefaults.discount_rate_costs;
+        const discountQalys = settings.discount_rate_qalys ?? guidanceDefaults.discount_rate_qalys;
+        const discountFactorCosts = 1 / Math.pow(1 + discountCosts, cycle * cycleLength);
+        const discountFactorQalys = 1 / Math.pow(1 + discountQalys, cycle * cycleLength);
+
+        patient.cumulativeCosts += payoff.cost * cycleLength * discountFactorCosts * weight;
+        patient.cumulativeQALYs += payoff.utility * cycleLength * discountFactorQalys * weight;
+        patient.cumulativeLYs += payoff.lyWeight * cycleLength * discountFactorQalys * weight;
+        return payoff;
+    }
+
+    /**
      * Simulate one cycle for a patient
      */
-    simulateCycle(patient, project, parameterValues, cycle, cycleLength) {
-        if (!patient.alive) return;
-
+    simulateCycle(patient, project, parameterValues, cycle, cycleLength, totalCycles) {
         const states = project.states || {};
-        const currentStateData = states[patient.currentState];
+        const payoff = this.accruePayoff(patient, project, parameterValues, cycle, cycleLength, totalCycles);
+        if (!patient.alive) return;   // absorbed: the state keeps its payoff but makes no further transition
 
         // Get transition probabilities
         const probs = this.getTransitionProbabilities(patient, project, parameterValues, cycle);
@@ -478,60 +615,21 @@ betaInverseCDF(p, alpha, beta) {
             }
         }
 
-        // Calculate costs and utilities for this cycle
-        let cycleCost = 0;
-        let cycleUtility = 0;
-
-        if (currentStateData) {
-            cycleCost = this.evaluateExpression(currentStateData.cost, parameterValues, patient, cycle);
-            cycleUtility = this.evaluateExpression(currentStateData.utility, parameterValues, patient, cycle);
-        }
-
-        // Apply discounting
-        const settings = project.settings || {};
-        const discountCosts = settings.discount_rate_costs ?? guidanceDefaults.discount_rate_costs;
-        const discountQalys = settings.discount_rate_qalys ?? guidanceDefaults.discount_rate_qalys;
-        const discountFactorCosts = 1 / Math.pow(1 + discountCosts, cycle * cycleLength);
-        const discountFactorQalys = 1 / Math.pow(1 + discountQalys, cycle * cycleLength);
-
-        // Half-cycle correction factor
-        const timeHorizon = settings.time_horizon || 40;
-        const maxCycles = Math.ceil(timeHorizon / cycleLength);
-        const hccMethod = settings.half_cycle_correction || 'trapezoidal';
-        let hccFactor = 1.0;
-
-        if (hccMethod === 'trapezoidal') {
-            // First and last cycles get half weight
-            if (cycle === 0 || cycle === maxCycles - 1 || !patient.alive) {
-                hccFactor = 0.5;
-            }
-        } else if (hccMethod === 'start') {
-            if (cycle === 0) {
-                hccFactor = 0.5;
-            }
-        } else if (hccMethod === 'end') {
-            if (cycle === maxCycles - 1 || !patient.alive) {
-                hccFactor = 0.5;
-            }
-        }
-        // 'none' - no correction applied (hccFactor stays 1.0)
-
-        // Accumulate outcomes (pro-rated by cycle length and half-cycle correction)
-        patient.cumulativeCosts += cycleCost * cycleLength * discountFactorCosts * hccFactor;
-        patient.cumulativeQALYs += cycleUtility * cycleLength * discountFactorQalys * hccFactor;
-        patient.cumulativeLYs += cycleLength * discountFactorQalys * hccFactor;
-
         // Record history
         if (this.options.recordHistory) {
             patient.history.push({
                 cycle: cycle,
                 state: patient.currentState,
                 nextState: nextState,
-                cost: cycleCost,
-                utility: cycleUtility,
+                cost: payoff.cost,
+                utility: payoff.utility,
                 timeInState: patient.timeInState
             });
         }
+
+        // This cycle was spent in the current state (credit it before moving)
+        patient.trackers.timeInStates[patient.currentState] =
+            (patient.trackers.timeInStates[patient.currentState] || 0) + cycleLength;
 
         // Update state
         if (nextState !== patient.currentState) {
@@ -548,13 +646,8 @@ betaInverseCDF(p, alpha, beta) {
             patient.timeInState += cycleLength;
         }
 
-        // Update time in state tracker
-        patient.trackers.timeInStates[patient.currentState] =
-            (patient.trackers.timeInStates[patient.currentState] || 0) + cycleLength;
-
         // Check if absorbing state
-        const nextStateData = states[nextState];
-        if (nextStateData?.type === 'absorbing') {
+        if (states[nextState]?.type === 'absorbing') {
             patient.alive = false;
         }
 
@@ -564,21 +657,80 @@ betaInverseCDF(p, alpha, beta) {
     }
 
     /**
-     * Run microsimulation for a single patient
+     * Run microsimulation for a single patient.
+     * parameterValues: one object, or an array with the resolved values at t = 0..N.
      */
     simulatePatient(patientId, project, parameterValues) {
         const settings = project.settings || {};
-        const timeHorizon = settings.time_horizon || 40;
         const cycleLength = settings.cycle_length || 1;
-        const maxCycles = Math.ceil(timeHorizon / cycleLength);
+        const maxCycles = this.getCycleCount(settings);
+        const valuesAt = cycle => Array.isArray(parameterValues) ? parameterValues[cycle] : parameterValues;
 
-        const patient = this.createPatient(patientId, project, parameterValues);
+        const patient = this.createPatient(patientId, project, valuesAt(0));
+        patient.cycleLength = cycleLength;
+        patient.startingAge = settings.starting_age ?? 50;
+        if ((project.states || {})[patient.currentState]?.type === 'absorbing') patient.alive = false;
 
-        for (let cycle = 0; cycle < maxCycles && patient.alive; cycle++) {
-            this.simulateCycle(patient, project, parameterValues, cycle, cycleLength);
+        for (let cycle = 0; cycle < maxCycles; cycle++) {
+            this.simulateCycle(patient, project, valuesAt(cycle), cycle, cycleLength, maxCycles);
+            if (!patient.alive && this.isEmptyState((project.states || {})[patient.currentState])) return patient;
         }
+        // Closing time point t = N (its weight is 0 for 'start' and 'none')
+        this.accruePayoff(patient, project, valuesAt(maxCycles), maxCycles, cycleLength, maxCycles);
 
         return patient;
+    }
+
+    /** An absorbing state that can add nothing (no cost, utility 0): the patient can be left there */
+    isEmptyState(state) {
+        return !!state && !state.cost && state.utility === 0 && !state.life_year_weight;
+    }
+
+    /** Whole cycles in the horizon (rounding error such as 0.3 / 0.1 adds no extra cycle) */
+    getCycleCount(settings) {
+        const ratio = (settings.time_horizon || 40) / (settings.cycle_length || 1);
+        const whole = Math.round(ratio);
+        return Math.abs(ratio - whole) < 1e-9 * Math.max(1, whole) ? whole : Math.ceil(ratio);
+    }
+
+    /** Restart the random stream from options.seed */
+    reseed() {
+        if (typeof PCG32 !== 'undefined') this.rng = new PCG32(this.options.seed);
+        this._rngState = this.options.seed;
+    }
+
+    /** Patients in each state at t = 0..N */
+    startOccupancy(project) {
+        const settings = project.settings || {};
+        const points = this.getCycleCount(settings) + 1;
+        const counts = {};
+        for (const stateId of Object.keys(project.states || {})) counts[stateId] = new Array(points).fill(0);
+        return counts;
+    }
+
+    countOccupancy(counts, patient) {
+        const points = Object.values(counts)[0]?.length || 0;
+        const path = patient.history;
+        for (let t = 0; t < points; t++) {
+            const state = t < path.length ? path[t].state : patient.currentState;
+            if (counts[state]) counts[state][t]++;
+        }
+    }
+
+    /** Turn the counts into the trace (proportions) and the mean undiscounted years spent in each state */
+    finishOccupancy(results, counts, project, numPatients) {
+        const settings = project.settings || {};
+        const method = settings.half_cycle_correction || 'trapezoidal';
+        results.stateTimeDistribution = {};
+        for (const [stateId, perPoint] of Object.entries(counts)) {
+            const trace = perPoint.map(count => count / numPatients);
+            const last = trace.length - 1;
+            const cycles = trace.reduce((sum, share, t) => {
+                return sum + share * this.withinCycleWeight(method, t, last);
+            }, 0);
+            results.stateOccupancy[stateId] = trace;
+            results.stateTimeDistribution[stateId] = { mean: cycles * (settings.cycle_length || 1) };
+        }
     }
 
     /**
@@ -590,6 +742,13 @@ betaInverseCDF(p, alpha, beta) {
     async run(project, arg2 = {}, arg3 = null) {
         const startTime = performance.now();
         const numPatients = this.options.patients;
+        // The seed in force now starts the stream: the same seed gives the same run (and two strategies share
+        // their random numbers). Inside a PSA the stream runs on from one iteration to the next.
+        if (!this._insidePsa) this.reseed();
+        // Every patient's path is needed for the state occupancy; it is kept in the results only on request
+        const keepHistory = this.options.recordHistory;
+        const occupancyCounts = this.startOccupancy(project);
+        this.options.recordHistory = true;
 
         // Detect call signature and build combined parameter overrides
         let parameterOverrides = {};
@@ -602,21 +761,14 @@ betaInverseCDF(p, alpha, beta) {
             parameterOverrides = arg2 || {};
         }
 
-        // Build parameter values
-        const parameterValues = {};
-        const params = project.parameters || {};
-
-        for (const [paramId, param] of Object.entries(params)) {
-            parameterValues[paramId] = parameterOverrides[paramId] ?? param.value;
-        }
-
-        // Apply strategy overrides
-        for (const [key, value] of Object.entries(parameterOverrides)) {
-            if (typeof value === 'string' && Object.hasOwn(parameterValues, value)) {
-                parameterValues[key] = parameterValues[value];
-            } else if (typeof value === 'number') {
-                parameterValues[key] = value;
-            }
+        // Resolve parameters and overrides at every time point (expressions may use cycle, time or age)
+        const settings = project.settings || {};
+        const cycleLength = settings.cycle_length || 1;
+        const cycleCount = this.getCycleCount(settings);
+        this.runWarnings = new Map();
+        const parameterValues = [];
+        for (let cycle = 0; cycle <= cycleCount; cycle++) {
+            parameterValues.push(this.resolveParameterValues(project, parameterOverrides, cycle, cycleLength));
         }
 
         // Results storage
@@ -647,6 +799,7 @@ betaInverseCDF(p, alpha, beta) {
 
         for (let i = 0; i < numPatients; i++) {
             const patient = this.simulatePatient(i, project, parameterValues);
+            this.countOccupancy(occupancyCounts, patient);
 
             // Store summary (not full patient data to save memory)
             if (this.options.recordSummary) {
@@ -656,7 +809,8 @@ betaInverseCDF(p, alpha, beta) {
                     totalTime: patient.totalTime,
                     costs: patient.cumulativeCosts,
                     qalys: patient.cumulativeQALYs,
-                    lys: patient.cumulativeLYs
+                    lys: patient.cumulativeLYs,
+                    ...(keepHistory ? { history: patient.history } : {})
                 });
             }
 
@@ -680,6 +834,9 @@ betaInverseCDF(p, alpha, beta) {
                 await new Promise(resolve => setTimeout(resolve, 0));
             }
         }
+
+        this.options.recordHistory = keepHistory;
+        this.finishOccupancy(results, occupancyCounts, project, numPatients);
 
         // Calculate summary statistics
         results.summary.mean_costs = totalCosts / numPatients;
@@ -719,6 +876,7 @@ betaInverseCDF(p, alpha, beta) {
 
         results.computation_time_ms = performance.now() - startTime;
         results.seed = this.options.seed;
+        results.warnings = [...this.runWarnings.values()];
 
         // Log to audit
         if (this.auditLogger) {
@@ -737,6 +895,16 @@ betaInverseCDF(p, alpha, beta) {
      * Run microsimulation with PSA (outer loop PSA, inner loop patients)
      */
     async runWithPSA(project, intOverrides = {}, compOverrides = {}, psaOptions = {}) {
+        this.reseed();
+        this._insidePsa = true;
+        try {
+            return await this._runWithPSA(project, intOverrides, compOverrides, psaOptions);
+        } finally {
+            this._insidePsa = false;
+        }
+    }
+
+    async _runWithPSA(project, intOverrides, compOverrides, psaOptions) {
         const iterations = psaOptions.iterations || 1000;
         const patientsPerIteration = psaOptions.patientsPerIteration || 1000;
         const settings = project.settings || {};

@@ -14,7 +14,7 @@ Several GRADE/CINeMA domains that are normally subjective or inferential become 
 
 | GRADE domain | Usual practice | Registry-native here (traceable source) |
 |---|---|---|
-| Publication / reporting bias | *inferred* from funnel asymmetry (weak, k-limited) | **measured** — 6 posted-but-unpublished ghosts identified; pull quantified; Egger asymmetry shown to be heterogeneity, not suppression (`registry_pubbias.json`) |
+| Publication / reporting bias | *inferred* from funnel asymmetry (weak, k-limited) | **measured** — 6 posted-but-unpublished ghosts identified; pull quantified; Egger finds no asymmetry (p=0.77, low power) (`registry_pubbias.json`) |
 | Indirectness / applicability | *judged* narratively | **quantified** — effects transported to the real target obese population; ranking survives (POTH 0.898) (`pymc_transport_v2.json`) |
 | Imprecision | eyeballed vs a threshold | CrI vs a panel-set MID + information-size anchor from TSA (`grade_inputs.json`, `trial_sequential.json`) |
 | Surrogate validity | often assumed | **tested** — weight loss is NOT a validated CV surrogate (I²_HR=0%), so any CV-benefit claim is blocked / downgraded (`extend_surrogate.json`) |
@@ -23,7 +23,9 @@ Each is a number the guideline writer re-runs from the cited file — transparen
 
 ## Worked example (`grade_recommendation.js`, driving allmeta/HTA's validated `GRADEAutomationEngine`)
 **Question:** tirzepatide vs subcutaneous semaglutide for weight loss in obesity.
-Effect: tirzepatide 17.5 vs semaglutide 14.6 pp; **difference 2.9 pp (95% CrI −0.17 to 5.97)**, k=19, N~17,401.
+Effect: tirzepatide 17.5 vs semaglutide 14.6 pp; **difference 2.9 pp (95% CrI −0.14 to 5.98)**, k=19, N=10,703.
+This is the indirect estimate. NCT05822830 (tirzepatide 15 mg vs semaglutide 2.4 mg, n=636) is in `arms_full.csv` and
+gives 6.5 pp directly (95% CI 4.9 to 8.1); it is not used in the estimate or in the ratings below.
 
 | Domain | Rating | Source |
 |---|---|---|
@@ -52,23 +54,22 @@ weight loss is prioritised, but the additional benefit is uncertain; choice shou
 ## Network-confidence layer — CINeMA (`cinema_confidence.py`)
 GRADE rates a pairwise body of evidence; **CINeMA** (Nikolakopoulou/Salanti 2020) rates confidence in a
 **network** estimate across six domains, and exposes what GRADE alone hides here: tirzepatide-vs-semaglutide
-has **no head-to-head trial** — it is an *indirect* comparison anchored on placebo (≈50% tirz-vs-placebo +
-50% sema-vs-placebo). Consequences CINeMA makes explicit:
+is estimated here as an *indirect* comparison anchored on placebo (≈50% tirz-vs-placebo + 50% sema-vs-placebo);
+the head-to-head trial NCT05822830 is not in the fitted network. Consequences CINeMA makes explicit:
 
 | CINeMA domain | Rating | Basis |
 |---|---|---|
 | Within-study bias | Some (PANEL) | contribution-weighted RoB-2 — panel input |
 | Reporting bias | **No concerns** | directly measured (6 ghosts, pull −0.12 pp) — our strongest domain |
 | Indirectness | Some | population transported (POTH 0.898), but transitivity **incomplete** (baseline weight + HbA1c not posted for one node) |
-| Imprecision | **Major** | indirect contrast CrI [−0.17, 5.97] crosses null |
+| Imprecision | **Major** | indirect contrast CrI [−0.14, 5.98] crosses null |
 | Heterogeneity | Some | I²≈94% but largely *explained* by follow-up (not downgraded to major) |
-| Incoherence | **Not assessable** | star network — no direct evidence, no closed loop to test direct-vs-indirect agreement |
+| Incoherence | **Not assessable** | star network as fitted; the direct trial NCT05822830 is left out (6.5 pp at semaglutide 2.4 mg; the indirect 2.9 pp is for semaglutide 7.2 mg, so the two are not in conflict) |
 
 **CINeMA confidence: Low — consistent with the GRADE Low.** Two independent frameworks agree, and CINeMA
 adds the decisive network message: **the evidence cannot self-check (no incoherence test) and rests on an
-indirect, partially-unverifiable transitivity assumption → a head-to-head trial (e.g. SURMOUNT-5) is the
-single highest-value evidence gap.** That is a concrete, defensible research-prioritisation output a
-guideline panel can act on.
+indirect, partially-unverifiable transitivity assumption.** The head-to-head trial that would test it,
+NCT05822830, is already in the extracted data and has to be brought into the network and the ratings.
 
 ## Panel-ready export — GRADEpro/iEtD (`grade_export.py`)
 The assessment exports into a guideline panel's existing workflow as a standard **Summary of Findings**
@@ -80,7 +81,7 @@ table + **Evidence-to-Decision** framework, in three formats:
 The SoF carries **three outcomes** with their certainty, modelling the real decision:
 | Outcome | Certainty | Effect |
 |---|---|---|
-| Body-weight % change (≥36 wk), CRITICAL | Low ⊕⊕○○ | tirzepatide MD +2.9 pp [−0.2, 6.0] |
+| Body-weight % change (≥36 wk), CRITICAL | Low ⊕⊕○○ | tirzepatide MD +2.9 pp [−0.1, 6.0], indirect |
 | MACE, CRITICAL | **Not estimable (contrast)** | no head-to-head; weight is not a CV surrogate → no inference |
 | Nausea, IMPORTANT (harm) | Low ⊕⊕○○ | 16% → 22% (+6 pp with tirzepatide) |
 
