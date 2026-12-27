@@ -10,6 +10,7 @@
   let _lang = 'en';
   let _nextId = 0;
   let _tipLayer = null;
+  let _terms = [];         // {abbr, tip} of every term on the page
 
   function _storedLang() {
     try { const l = localStorage.getItem('alm-lang'); return _LANGS[l] ? l : 'en'; }
@@ -92,13 +93,30 @@
     abbr.addEventListener('focus', show);
     abbr.addEventListener('blur', hide);
     abbr.addEventListener('click', show);
-    document.addEventListener('click', (e) => { if (e.target !== abbr) hide(); });
-    // Hovered tips must also dismiss when keyboard focus is elsewhere.
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+    _terms.push({ abbr: abbr, tip: tip });
   }
 
+  // One pair of page-wide listeners, not one per term: a page that redraws its results calls rescan() each time.
+  function _hideOthers(target) {
+    _terms.forEach((t) => { if (t.abbr !== target) t.tip.classList.remove('is-visible'); });
+  }
+  document.addEventListener('click', (e) => _hideOthers(e.target));
+  // Hovered tips must also dismiss when keyboard focus is elsewhere.
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') _hideOthers(null); });
+
   function _scan() {
-    document.querySelectorAll('abbr[data-gloss]:not([aria-describedby])').forEach(_attach);
+    // Terms that a redraw removed take their tip with them; kept, they pile up and slow every later redraw.
+    const known = new Set();
+    _terms = _terms.filter((t) => {
+      if (t.abbr.isConnected) { known.add(t.abbr); return true; }
+      if (t.tip.parentNode && t.tip.parentNode.removeChild) t.tip.parentNode.removeChild(t.tip);
+      if (t.abbr.removeAttribute) t.abbr.removeAttribute('aria-describedby');
+      return false;
+    });
+    document.querySelectorAll('abbr[data-gloss]').forEach((abbr) => {
+      // A copy put back as markup (saved results) still names a tip but has no listeners, so it gets a tip of its own.
+      if (!known.has(abbr) && /^(alm-tip-|$)/.test(abbr.getAttribute('aria-describedby') || '')) _attach(abbr);
+    });
   }
 
   // Re-render the text of already-attached tips (used after a language switch).
