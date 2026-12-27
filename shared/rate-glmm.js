@@ -485,10 +485,14 @@
     var out = { model: model, k: k, nAGQ: nq, dropped: dropped, kept: keep };
     // Common effect: the conditional (binomial) maximum-likelihood estimate; identical to the Poisson fit with study effects.
     var th = Math.log((s1 / ta.reduce(function (p, c) { return p + c; }, 0)) / (s2 / tb.reduce(function (p, c) { return p + c; }, 0))), it;
+    var thLo = -Infinity, thHi = Infinity, nx;   // the score falls with th: a Newton step out of the bracket (studies pulling far apart) is replaced
     for (it = 0; it < 200; it++) {
       var g = 0, h = 0;
       for (i = 0; i < k; i++) { var n = a[i] + b[i], p = 1 / (1 + tb[i] / ta[i] * Math.exp(-th)); g += a[i] - n * p; h += n * p * (1 - p); }
-      var stp = g / h; th += stp; if (Math.abs(stp) < 1e-15 * (1 + Math.abs(th))) break;
+      if (g > 0) thLo = th; else if (g < 0) thHi = th;
+      nx = th + g / h;
+      if (g !== 0 && !(nx >= thLo && nx <= thHi && Math.abs(nx - th) < 50)) nx = isFinite(thLo) && isFinite(thHi) ? (thLo + thHi) / 2 : th + (g > 0 ? 2 : -2);
+      var stp = nx - th; th = nx; if (Math.abs(stp) < 1e-15 * (1 + Math.abs(th))) break;
     }
     var info = 0, llFEp = 0, llFEb = 0, llSatP = 0, llSatB = 0, anyZero = false;
     for (i = 0; i < k; i++) {

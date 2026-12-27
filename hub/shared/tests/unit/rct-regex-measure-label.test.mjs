@@ -62,3 +62,10 @@ test('a measure that was not estimated does not take the number of the next clau
 test('results of one measure keep the order of the text, whether abbreviated or spelled out', () => {
   assert.deepEqual(got('Primary outcome: HR 0.74 (95% CI 0.65 to 0.85). Death: hazard ratio 0.82 (95% CI 0.69 to 0.98). Stroke: aHR 0.91 (95% CI 0.70 to 1.18).').map((r) => r[1]), [0.74, 0.82, 0.91]);
 });
+test('a missing measure does not take the next number, at any distance', () => {
+  // the number of years after "; mean age was" came out as a hazard ratio of 65
+  for (const t of ['The hazard ratio was not estimable; mean age was 65 (95% CI 60 to 70) years.', 'The hazard ratio could not be calculated, mean age 65 (95% CI 60 to 70)',
+    'The hazard ratio was similar; median time 12 (95% CI 10 to 14) months', 'odds ratio not reported: 4.2 (95% CI 3.1 to 5.3)', 'The hazard ratio group: survival 15 (95% CI 12 to 19) months']) assert.deepEqual(got(t), [], t);
+  assert.deepEqual(got('HR; 0.74 (95% CI 0.62-0.89)'), [['HR', 0.74, 0.62, 0.89]]);
+  assert.deepEqual(got('MD, mean difference 1.6 (95% CI 0.4 to 2.8)'), [['MD', 1.6, 0.4, 2.8]]);
+});

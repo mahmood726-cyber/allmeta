@@ -109,8 +109,6 @@ for (const app of APPS) {
 
 // ---- export validity: RIS / CSV / JSON are well-formed (Screen) ----
 test("Screen exports are well-formed (RIS records, CSV header, JSON schema)", async ({ page }) => {
-  const logs = [];
-  page.on("console", m => logs.push(m.text()));
   await page.goto("/screen/index.html");
   await page.waitForFunction(() => !!window.__almScreenpro);
   await page.locator("#btn-example").click();
@@ -127,7 +125,8 @@ test("Screen exports are well-formed (RIS records, CSV header, JSON schema)", as
     return window.__risBlobs;
   });
   expect(blobsBefore).toBe(0);
-  expect(logs).toContain("No included records to export.");
+  // said on the page (shared/toast.js); it used to reach the console only
+  await expect(page.locator(".toast-container")).toContainText("No included records to export.");
   // Full text opens only once title/abstract is complete: exclude every other
   // non-duplicate record, then complete full-text screening for the included one
   // so the RIS export is non-empty.

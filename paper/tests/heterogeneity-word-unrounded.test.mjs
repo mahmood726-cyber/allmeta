@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-const src = fs.readFileSync(new URL('../assets/js/paper-studio.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../assets/js/paper-studio.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const fn = (name, next) => src.slice(src.indexOf(`  function ${name}(`), src.indexOf(next, src.indexOf(`  function ${name}(`)));
 function narrative(results, after) {
   const PS = { state: { analysis: {}, pico: {}, studentText: {} } };

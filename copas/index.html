@@ -908,11 +908,11 @@
         }
         if (fit.warning !== 'orthogonal-line.empty' && fit.single_start && fit.single_start.differs) {
           var ss = fit.single_start;
-          row('Note: differs from metasens here',
+          row('Note: one start gives another result here',
               'With one start, as metasens::copas() runs it, the residual-selection-bias fit stops short at ' +
-              fit.rsb_second_start_better + ' point(s) of the orthogonal line, and metasens would ' +
+              fit.rsb_second_start_better + ' point(s) of the orthogonal line, and this page\'s own calculation with one start would ' +
               (Number.isFinite(ss.TE_adjust)
-                ? 'report an adjusted effect of ' + fmt(ss.TE_adjust) + ' (SE ' + fmt(ss.seTE_adjust) +
+                ? 'give an adjusted effect of ' + fmt(ss.TE_adjust) + ' (SE ' + fmt(ss.seTE_adjust) +
                   '; p, residual selection bias ' + fmtP(ss.pval_rsb_adj) + ')'
                 : 'withhold the adjusted effect') +
               (fit.tau0_start && fit.tau0_start.used && fit.tau0_start.n_points_better > 0
@@ -1319,8 +1319,10 @@
     // Fit options carried by the share link. Only choices that differ from the page's defaults are written, so a link
     // made with the defaults is unchanged; without them a link opened as another analysis (REML, 95%).
     var LINK_OPTIONS = ['opt-tau', 'opt-ngrid', 'opt-signrsb', 'opt-level',
-      'opt-nlevels', 'opt-levels', 'opt-slope', 'opt-left', 'opt-rhobound'];
+      'opt-nlevels', 'opt-levels', 'opt-slope', 'opt-left', 'opt-rhobound', 'opt-tau0start'];
+    function currentOf(el) { return el.type === 'checkbox' ? (el.checked ? 'on' : 'off') : el.value; }
     function defaultOf(el) {
+      if (el.type === 'checkbox') return el.defaultChecked ? 'on' : 'off';
       if (el.tagName !== 'SELECT') return el.defaultValue;
       for (var i = 0; i < el.options.length; i++) if (el.options[i].defaultSelected) return el.options[i].value;
       return el.options.length ? el.options[0].value : '';
@@ -1329,7 +1331,7 @@
       var out = {};
       LINK_OPTIONS.forEach(function (id) {
         var el = document.getElementById(id);
-        if (el && el.value !== defaultOf(el)) out[id] = el.value;
+        if (el && currentOf(el) !== defaultOf(el)) out[id] = currentOf(el);
       });
       return Object.keys(out).length ? { opts: out } : {};
     }
@@ -1339,7 +1341,8 @@
         var el = document.getElementById(id), v = opts[id];
         if (!el || typeof v !== 'string') return;
         if (el.tagName === 'SELECT' && !Array.prototype.some.call(el.options, function (o) { return o.value === v; })) return;
-        el.value = v;
+        if (el.type === 'checkbox') el.checked = v === 'on';
+        else el.value = v;
       });
     }
 
