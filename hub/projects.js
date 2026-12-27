@@ -1742,11 +1742,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Productivity",
-<<<<<<< HEAD
-    summary: "Save your whole Ahmadmeta review — the data and settings of every app except Living Meta, plus the shared ma-studies-v1 bus — as one offline JSON file, and restore it later or on another machine. A single-file, fully-offline alternative to RevMan project files. Round-trip verified.",
-=======
     summary: "Save what the Ahmadmeta pages have stored in this browser (except Living Meta projects; some pages store nothing), including the shared ma-studies-v1 bus, as one offline JSON file, and restore it later or on another machine. A single-file, fully-offline alternative to RevMan project files. Round-trip verified.",
->>>>>>> f52660cf62aedf4bde9be2775acdf940eedfcf35
     tags: ["project", "save", "workspace", "portability", "offline"]
   },
   {
