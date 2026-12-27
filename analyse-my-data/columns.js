@@ -20,12 +20,15 @@
 
   // o: { text, table, det, apply(text, rowsChanged, name) }
   function mount(host, o) {
-    var H = o.table.headers; if (H.length < 2) return;
-    var now = A.readingOf(o.text) || { columns: {}, rows: [] }, d = o.det, kind = now.columns.kind || (d.type ? A.kindOf(d) : ""), whole = A.parseTable(A.withReading(o.text, null)); if (!A.KINDS[kind]) kind = "";
+    var now = A.readingOf(o.text) || { columns: {}, rows: [] }, d = o.det, kind = now.columns.kind || (d.type ? A.kindOf(d) : ""), whole = A.parseTable(A.withReading(o.text, null)), H = whole.headers; if (H.length < 2) return; if (!A.KINDS[kind]) kind = "";
     if (d.type === "network" && d.layout && !d.matched) host.appendChild(btn("Pool these rows as one comparison instead", "pool-one", function () {
       var m = d.mapping, c = { kind: d.layout === "contrast" ? "effect" : m.ev1 !== undefined ? "binary" : "continuous" }; ASK[c.kind].forEach(function (k) { if (m[k] !== undefined) c[k] = name(m[k]); }); if (c.kind === "effect") c.scale = scaleOf(H[m.est]) || "difference"; o.apply(A.withReading(o.text, { columns: c, rows: now.rows }));
     }));
-    var box = el("details"), body = el("div"), trouble = el("div"), rows = el("fieldset"), picks = []; box.id = "columns"; box.open = !d.type; box.appendChild(el("summary", null, "Columns and rows: change how the table is read")); host.appendChild(box);
+    if (d.ask === "people") {
+      var pick = function (people) { return function () { var c = { kind: "continuous" }; ["label", "m1", "sd1", "m0", "sd0"].forEach(function (k) { if (d.mapping[k] !== undefined) c[k] = name(d.mapping[k]); }); c.n1 = c.n0 = name(d.column); if (people) c.people = people; o.apply(A.withReading(o.text, { columns: c, rows: now.rows })); }; }, ask = el("div", "row");
+      ask.appendChild(btn("It is the size of each group", "n-each", pick(""))); ask.appendChild(btn("It is the total of both groups", "n-total", pick("total"))); host.appendChild(ask);
+    }
+    var box = el("details"), body = el("div"), trouble = el("div"), rows = el("fieldset"), picks = []; box.id = "columns"; box.open = !d.type && !d.ask; box.appendChild(el("summary", null, "Columns and rows: change how the table is read")); host.appendChild(box);
     function name(j) { return H.filter(function (h) { return h.toLowerCase() === H[j].toLowerCase(); }).length > 1 || !H[j] ? j : H[j]; } // a number when the name does not point to one column
     var cols = [["", "(none)"]].concat(H.map(function (h, j) { var ex = whole.rows.map(function (r) { return r[j]; }).filter(Boolean)[0]; return [String(j), (h || "Column " + (j + 1)) + (ex ? " (" + (ex.length > 18 ? ex.slice(0, 17) + "\u2026" : ex) + ")" : "")]; }));
     var ks = select("col-kind", [["", "Choose the kind of data"]].concat(KIND), kind); box.appendChild(field("Kind of data", ks)); box.appendChild(body); box.appendChild(rows); trouble.setAttribute("role", "status");
@@ -37,6 +40,7 @@
         if (k === "est") { scale = select("col-scale", [["", "Choose"]].concat(SCALE), now.columns.scale || scaleOf(H[at])); g.appendChild(field("The effect is", scale)); s.addEventListener("change", function () { scale.value = scaleOf(H[s.value]); }); }
       });
       if (ASK[kind].indexOf("ev1") >= 0 || kind === "proportion") g.appendChild(field("The events are given as", select("col-counts", [["", "numbers of people"], ["percent", "percentages of the group"]], now.columns.counts)));
+      if (kind === "continuous") g.appendChild(field("The people are given as", select("col-people", [["", "the size of each group"], ["total", "the total of both groups (one column)"]], now.columns.people)));
       body.appendChild(g);
     }
     ks.addEventListener("change", draw); draw();
@@ -55,6 +59,7 @@
       trouble.textContent = ""; if (!ks.value) { trouble.appendChild(el("div", "msg warn", "Choose the kind of data first.")); ks.focus(); return; }
       c.kind = ks.value; ASK[c.kind].forEach(function (k) { var v = val("col-" + k); if (v !== "") c[k] = name(Number(v)); });
       if (c.est !== undefined) { c.scale = val("col-scale"); if (!c.scale) { trouble.appendChild(el("div", "msg warn", "Say what kind of effect the column \"" + (H[val("col-est")] || "") + "\" holds. A ratio and its logarithm look alike, so the page does not guess.")); document.getElementById("col-scale").focus(); return; } }
+      if (val("col-people")) c.people = val("col-people");
       if (val("col-counts")) c.counts = val("col-counts");
       o.apply(A.withReading(o.text, { columns: c, rows: f }), JSON.stringify(f) !== JSON.stringify(now.rows), f.map(function (x) { return x.value; }).join(", "));
     }));

@@ -99,3 +99,10 @@ test("the chosen model is used for subgroups and heterogeneity and named beside 
 test("tables leave as CSV that no spreadsheet runs as a formula", () => {
   const K = require("../../../../shared/plan-package.js"); assert.equal(K.csv(["a", "b,c"], [["=1+1", "-0.5"], ["-x", 'say "no"'], ["@s", null]]), "\ufeffa,\"b,c\"\r\n'=1+1,-0.5\r\n'-x,\"say \"\"no\"\"\"\r\n'@s,\r\n"); assert.equal(K.fileName("Subgroups by kind: Ä"), "subgroups-by-kind");
 });
+
+test("metafor's ri and ni are a correlation; one n for two groups of means is asked about, not guessed", () => {
+  assert.equal(look("study,ri,ni\nA,0.32,85\nB,0.45,120\n").d.type, "correlation");
+  const raw = "study,m1,sd1,m0,sd0,n\nA,10,2,8,2,20\nB,12,3,9,3,31\n", q = look(raw).d; assert.equal(q.type, null); assert.equal(q.ask, "people"); assert.match(q.reasons[0], /size of each group, or the total/);
+  const v = (people) => { const c = { kind: "continuous", label: "study", m1: "m1", sd1: "sd1", n1: "n", m0: "m0", sd0: "sd0", n0: "n" }; if (people) c.people = people; const { T, d } = look(A.withReading(raw, { columns: c, rows: [] })); assert.equal(d.type, "continuous"); return A.toEffects(T, d, { measure: "MD" }).studies.map((s) => s.vi); };
+  const near = (a, b) => a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) < 1e-12)); near(v(), [8 / 20, 18 / 31]); near(v("total"), [8 / 10, 9 / 16 + 9 / 15]);
+});

@@ -52,3 +52,9 @@ test("every figure and table can be downloaded", async ({ page }) => {
   expect(svg[0]).toBe("network-estimates.svg"); expect(svg[1].toString()).toMatch(/^<svg [^>]*width="640"/); expect(svg[1].toString()).not.toContain("var(");
   expect(png[0]).toBe("network-estimates.png"); expect(png[1].subarray(1, 4).toString()).toBe("PNG"); expect(png[1].readUInt32BE(16)).toBe(1920); expect(csv[0]).toBe("network-estimates.csv"); expect(csv[1].toString()).toContain("Treatment,");
 });
+
+test("one column of people for two groups: the reader says which it is", async ({ page }) => {
+  await page.locator("#data").fill("study,m1,sd1,m0,sd0,n\nA,10,2,8,2,20\nB,12,3,9,3,30\nC,11,3,9,3,40\n"); await plan(page); await expect(page.locator("#out")).toContainText("does not guess");
+  await page.locator("#n-total").click(); await expect(page.locator("#out")).toContainText("split equally"); await page.locator("#columns > summary").click(); await expect(page.locator("#col-people")).toHaveValue("total"); await page.locator("#col-apply").click(); await expect(page.locator("#out")).toContainText("split equally");
+  await page.locator("#columns > summary").click(); await page.locator("#col-people").selectOption(""); await page.locator("#col-apply").click(); await expect(page.locator("#out")).not.toContainText("split equally"); await page.locator("#plan-run").click(); await expect(page.locator("#plan-results")).toContainText("from 3 studies");
+});

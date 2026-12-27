@@ -58,6 +58,13 @@
         if (e >= 0 && m >= 0) t.rows.forEach(function (r, i) { var x = num(r[e]), N = num(r[m]); if (!wide[i + 1] && isFinite(x) && isFinite(N)) { r[e] = x >= 0 && x <= 100 ? String(Math.round(x * N / 100)) : "NA"; n++; } }); });
       t.notes.push("Events were worked out from the percentages, rounded to whole people (" + n + " numbers).");
     }
+    if (o.columns.people === "total") { // one column with the total of both groups: half in each
+      var a = columnAt(t.headers, o.columns.n1), b = columnAt(t.headers, o.columns.n0), bad = badWidth(t), at = t.headers.length;
+      if (o.columns.n1 === undefined || a < 0 || a !== b) { t.problems.push("The total of both groups must be one column, chosen for group 1 and for group 2."); return t; }
+      t.rows = t.rows.map(function (r, i) { if (bad[i + 1]) return r; var N = num(r[a]), ok = isFinite(N) && r[a] !== ""; return r.concat(ok ? [String(Math.ceil(N / 2)), String(Math.floor(N / 2))] : ["NA", "NA"]); });
+      t.headers = t.headers.concat(["Half of " + t.headers[a] + ", group 1", "Half of " + t.headers[a] + ", group 2"]); t.reading = { columns: Object.assign({}, o.columns, { n1: at, n0: at + 1 }), rows: o.rows, any: true };
+      t.notes.push("The total number of people was split equally between the two groups. If the groups differ in size, the standard errors are only approximate.");
+    }
     return t;
   }
   function parseTable(text) { var t = parseLines(text), o = t.rows.length ? readingOf(text) : null; return o ? applyReading(t, o) : t; }
@@ -149,7 +156,7 @@
     var c = table.reading.columns, H = table.headers, m = {}, missing = [], K = KINDS[c.kind];
     function no(why) { return { type: null, kind: K ? c.kind : null, mapping: m, confidence: "none", reasons: [why], headers: H }; }
     if (!K) return no("The kind of data \"" + c.kind + "\" is not one this page knows.");
-    Object.keys(c).forEach(function (k) { if (k === "kind" || k === "scale" || k === "counts") return; var j = WORD[k] ? columnAt(H, c[k]) : -1; if (j < 0) missing.push(typeof c[k] === "number" ? "column " + (c[k] + 1) : "\"" + c[k] + "\""); else m[k] = j; });
+    Object.keys(c).forEach(function (k) { if (k === "kind" || k === "scale" || k === "counts" || k === "people") return; var j = WORD[k] ? columnAt(H, c[k]) : -1; if (j < 0) missing.push(typeof c[k] === "number" ? "column " + (c[k] + 1) : "\"" + c[k] + "\""); else m[k] = j; });
     if (missing.length) return no("The table has no " + missing.join(" or ") + ". Its columns are: " + H.join(", ") + ".");
     var full = K.need.filter(function (L) { return L.every(function (k) { return m[k] !== undefined; }); })[0];
     if (!full) { var near = K.need.map(function (L) { return L.filter(function (k) { return m[k] === undefined; }); }).sort(function (a, b) { return a.length - b.length; }); return no("Still to match: " + near.filter(function (L) { return L.length === near[0].length; }).map(function (L) { return L.map(function (k) { return WORD[k]; }).join(" and "); }).join(", or ") + "."); }
@@ -197,7 +204,9 @@
       return fin("dose-response", ["A dose/exposure column next to an effect or counts: dose-response data."]);
     if (has(m, "ev1", "n1", "ev0", "n0")) return fin("binary", ["Events and totals for two arms (" + [m.ev1, m.n1, m.ev0, m.n0].map(function (i) { return table.headers[i]; }).join(", ") + "): binary outcome, two groups."]);
     if (has(m, "m1", "sd1", "n1", "m0", "sd0", "n0")) return fin("continuous", ["Mean, SD and n for two arms: continuous outcome, two groups."]);
-    if (has(m, "m1", "sd1", "m0", "sd0") && m.n !== undefined) { m.n1 = m.n; return fin("continuous", ["Mean and SD for two arms plus one n column; the n column is used for both arms - check this.", ], "medium"); }
+    var one = [m.n, m.total, m.n1, m.n0].filter(function (j) { return j !== undefined; });
+    if (has(m, "m1", "sd1", "m0", "sd0") && one.length === 1) // never guessed: the two readings give different standard errors
+      return { type: null, ask: "people", column: one[0], mapping: m, confidence: "none", headers: table.headers, reasons: ["Means and SDs of two groups with one column of numbers of people (" + table.headers[one[0]] + "). Is it the size of each group, or the total of both groups? The standard errors depend on it, so the page does not guess."] };
     if (has(m, "r", "n") && !has(m, "est")) return fin("correlation", ["A correlation column (" + table.headers[m.r] + ") with sample sizes: correlation meta-analysis."]);
     if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval."]);
     if (has(m, "est", "se") || (has(m, "est", "vi"))) return fin("effect-se", ["An effect size with its standard error or variance: generic inverse-variance meta-analysis."]);
