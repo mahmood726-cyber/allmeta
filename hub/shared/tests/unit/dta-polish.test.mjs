@@ -35,3 +35,16 @@ test('polish never lowers the likelihood and changes nothing where mada already 
 test('polish is ignored (and says so) for methods with no optimiser',()=>{
   const f=B.fit(rows(byId[worse[0]]),{method:'mm',polish:true}); assert.equal(f.polish.applied,false);
 });
+test('the benchmark\'s stated effect on the pooled logit sensitivity / FPR is the real one: it equals the engine\'s default-to-polished shift on the 10 datasets',()=>{
+  // results.json dLogitSens/dLogitFpr = pooled estimate at R's Psi vs at the oracle's Psi. Polish reaches the oracle optimum, so the
+  // engine's own default-vs-polished shift is an independent measurement of the same quantity.
+  let maxSe=0,maxFpr=0;
+  for(const id of worse){
+    const r=res.find(x=>x.id===id), plain=B.fit(rows(byId[id]),{method:'reml'}), pol=B.fit(rows(byId[id]),{method:'reml',polish:true});
+    const dSe=Math.abs(plain.coef[0]-pol.coef[0]), dFpr=Math.abs(plain.coef[1]-pol.coef[1]);
+    assert.ok(Math.abs(r.dLogitSens-dSe)<5e-4, id+' logit sensitivity shift: benchmark '+r.dLogitSens+' vs engine '+dSe);
+    assert.ok(Math.abs(r.dLogitFpr-dFpr)<5e-4, id+' logit FPR shift: benchmark '+r.dLogitFpr+' vs engine '+dFpr);
+    maxSe=Math.max(maxSe,dSe); maxFpr=Math.max(maxFpr,dFpr);
+  }
+  assert.ok(maxSe>0.04&&maxSe<0.045,'largest logit sensitivity shift '+maxSe); assert.ok(maxFpr>0.006&&maxFpr<0.008,'largest logit FPR shift '+maxFpr);
+});

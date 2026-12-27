@@ -22,8 +22,8 @@
   "maxGapR": 0.028143858099999974,
   "maxGapPage": 0.028143858099999974,
   "pageEqualsR": 206,
-  "maxAbsDiffLogitSens": 0.00208445865847523,
-  "maxAbsDiffLogitFpr": 0.0038332253992445775,
+  "maxAbsDiffLogitSens": 0.04203160663545402,
+  "maxAbsDiffLogitFpr": 0.006874851657497683,
   "stuckAtZeroPsi": 5,
   "boundaryOptimum": 111
  },
@@ -58,8 +58,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 2.495175785988124e-7,
-   "dLogitFpr": 1.960200202155704e-8
+   "dLogitSens": 3.749873571656792e-7,
+   "dLogitFpr": 4.873898307167224e-8
   },
   {
    "id": "Dementia",
@@ -91,8 +91,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 1.6077238074174716e-7,
-   "dLogitFpr": 4.581514647661322e-7
+   "dLogitSens": 1.6106556266493044e-7,
+   "dLogitFpr": 8.949430574389794e-8
   },
   {
    "id": "IAQ",
@@ -124,8 +124,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 1.1216027617777513e-7,
-   "dLogitFpr": 2.1843548170252802e-7
+   "dLogitSens": 3.578156215766626e-8,
+   "dLogitFpr": 7.00066120629117e-8
   },
   {
    "id": "SAQ",
@@ -157,8 +157,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 2.2620743100887353e-7,
-   "dLogitFpr": 3.17990135112467e-7
+   "dLogitSens": 1.0400664773868584e-7,
+   "dLogitFpr": 6.644210559514363e-8
   },
   {
    "id": "skin_tests",
@@ -190,8 +190,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.00000363698644090249,
-   "dLogitFpr": 0.000008370148186997994
+   "dLogitSens": 9.931654192385508e-7,
+   "dLogitFpr": 0.0000016695695306268021
   },
   {
    "id": "smoking",
@@ -223,8 +223,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 1.5809614595241328e-7,
-   "dLogitFpr": 4.585248625232907e-8
+   "dLogitSens": 5.416612403053023e-8,
+   "dLogitFpr": 6.457398216141996e-8
   },
   {
    "id": "sim1001",
@@ -346,8 +346,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 14,
-   "dLogitSens": 0.0003205550429267838,
-   "dLogitFpr": 2.2388689890906477e-7
+   "dLogitSens": 0.00016699229804331694,
+   "dLogitFpr": 8.791917160966278e-7
   },
   {
    "id": "sim1004",
@@ -387,8 +387,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 0.00208445865847523,
-   "dLogitFpr": 0.0038332253992445775
+   "dLogitSens": 0.013780885339898824,
+   "dLogitFpr": 0.00003698283614639308
   },
   {
    "id": "sim1005",
@@ -428,8 +428,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 1.3258620867873105e-9,
-   "dLogitFpr": 1.6286111903518474e-7
+   "dLogitSens": 2.0563295510811486e-8,
+   "dLogitFpr": 1.801826183811528e-7
   },
   {
    "id": "sim1006",
@@ -469,8 +469,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 4.423302540912388e-8,
-   "dLogitFpr": 7.342510488506093e-10
+   "dLogitSens": 3.033790885176302e-9,
+   "dLogitFpr": 1.903754293097748e-8
   },
   {
    "id": "sim1007",
@@ -510,8 +510,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 0.0007080385515961796,
-   "dLogitFpr": 0.0005283887554377031
+   "dLogitSens": 0.0028339432322270763,
+   "dLogitFpr": 0.000941508489841425
   },
   {
    "id": "sim1008",
@@ -551,8 +551,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.0000011033967197704442,
-   "dLogitFpr": 9.894652053255015e-8
+   "dLogitSens": 0.000003010764376920605,
+   "dLogitFpr": 7.304386819839692e-7
   },
   {
    "id": "sim1009",
@@ -592,8 +592,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.00001803444058778858,
-   "dLogitFpr": 0.000037134247346193305
+   "dLogitSens": 0.0000019557168440265116,
+   "dLogitFpr": 0.00001816245376562442
   },
   {
    "id": "sim1010",
@@ -633,8 +633,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 7.625106235309431e-8,
-   "dLogitFpr": 0.0000011042181128906314
+   "dLogitSens": 1.55898180587144e-7,
+   "dLogitFpr": 2.2794377452228787e-7
   },
   {
    "id": "sim1011",
@@ -674,8 +674,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 8.361904058062919e-9,
-   "dLogitFpr": 0.0000018936981445172307
+   "dLogitSens": 0.0000014320652113042343,
+   "dLogitFpr": 0.000004153084630226234
   },
   {
    "id": "sim1012",
@@ -715,8 +715,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 0.000018204908083241378,
-   "dLogitFpr": 0.000028453263452021815
+   "dLogitSens": 0.000023186106099526427,
+   "dLogitFpr": 0.00002518680662588757
   },
   {
    "id": "sim1013",
@@ -756,8 +756,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 2.2318352899119986e-7,
-   "dLogitFpr": 1.9598539680032445e-8
+   "dLogitSens": 6.671062802166006e-8,
+   "dLogitFpr": 1.276442012088097e-7
   },
   {
    "id": "sim1014",
@@ -797,8 +797,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 0.000040946468264024816,
-   "dLogitFpr": 5.863964149810386e-7
+   "dLogitSens": 0.00010573380888501127,
+   "dLogitFpr": 0.0000017183196434622516
   },
   {
    "id": "sim1015",
@@ -879,8 +879,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.000024373461486426606,
-   "dLogitFpr": 0.000003615465825390629
+   "dLogitSens": 0.00007250107556533436,
+   "dLogitFpr": 0.000002577552849380993
   },
   {
    "id": "sim1017",
@@ -920,8 +920,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.0000014127112614170656,
-   "dLogitFpr": 0.0000011253649363496265
+   "dLogitSens": 5.9183519751648817e-8,
+   "dLogitFpr": 6.391590883225717e-7
   },
   {
    "id": "sim1018",
@@ -961,8 +961,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 3.8248035849619555e-9,
-   "dLogitFpr": 1.917761007774743e-7
+   "dLogitSens": 6.127398499700121e-8,
+   "dLogitFpr": 1.0227501956450169e-7
   },
   {
    "id": "sim1019",
@@ -1084,8 +1084,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 4,
-   "dLogitSens": 0.000001174756975252933,
-   "dLogitFpr": 1.8938559609438244e-7
+   "dLogitSens": 6.058701922384557e-7,
+   "dLogitFpr": 2.3563206674737103e-7
   },
   {
    "id": "sim1022",
@@ -1125,8 +1125,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 9.054418192988578e-8,
-   "dLogitFpr": 8.549973617988371e-9
+   "dLogitSens": 2.1753053958128987e-7,
+   "dLogitFpr": 3.8256813494896846e-8
   },
   {
    "id": "sim1023",
@@ -1166,8 +1166,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 8.343022717127724e-9,
-   "dLogitFpr": 0.0000022341538974401942
+   "dLogitSens": 2.9458117722924726e-8,
+   "dLogitFpr": 9.127688644916532e-7
   },
   {
    "id": "sim1024",
@@ -1207,8 +1207,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 9.6437772434399e-8,
-   "dLogitFpr": 6.505102344567248e-7
+   "dLogitSens": 1.731741505750506e-8,
+   "dLogitFpr": 3.8054522399910695e-7
   },
   {
    "id": "sim1025",
@@ -1248,8 +1248,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 0.00001037476991339048,
-   "dLogitFpr": 0.000002323096459200258
+   "dLogitSens": 0.0000045581337424493995,
+   "dLogitFpr": 0.0000024646018510487977
   },
   {
    "id": "sim1026",
@@ -1289,8 +1289,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 4.6637434492069474e-7,
-   "dLogitFpr": 0.0000027242136715344145
+   "dLogitSens": 8.541097651360019e-8,
+   "dLogitFpr": 0.000002769473795405375
   },
   {
    "id": "sim1027",
@@ -1330,8 +1330,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 0.000014191670929086797,
-   "dLogitFpr": 5.326513350389916e-7
+   "dLogitSens": 0.000006827681413135167,
+   "dLogitFpr": 3.8489146003684027e-7
   },
   {
    "id": "sim1028",
@@ -1412,8 +1412,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 9,
-   "dLogitSens": 0.000006974315559515887,
-   "dLogitFpr": 6.870413937487552e-7
+   "dLogitSens": 0.0000030037245726255435,
+   "dLogitFpr": 0.0000030679556234092242
   },
   {
    "id": "sim1030",
@@ -1453,8 +1453,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 0.0002797010556616075,
-   "dLogitFpr": 0.0007737771411975292
+   "dLogitSens": 0.005156569596793115,
+   "dLogitFpr": 0.000527445895431411
   },
   {
    "id": "sim1031",
@@ -1494,8 +1494,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 8.40599492235583e-8,
-   "dLogitFpr": 1.861546472525788e-10
+   "dLogitSens": 1.4221641331246815e-7,
+   "dLogitFpr": 3.0611602142016636e-10
   },
   {
    "id": "sim1032",
@@ -1535,8 +1535,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.000028552098160994355,
-   "dLogitFpr": 0.000003148866256630356
+   "dLogitSens": 0.000006642651472099637,
+   "dLogitFpr": 0.000001255081608864117
   },
   {
    "id": "sim1033",
@@ -1576,8 +1576,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 4.6451091861854366e-8,
-   "dLogitFpr": 2.2291535284324482e-10
+   "dLogitSens": 1.1247210229825555e-7,
+   "dLogitFpr": 1.0640249792359668e-10
   },
   {
    "id": "sim1034",
@@ -1617,8 +1617,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.00001610480758285071,
-   "dLogitFpr": 5.983517196161969e-7
+   "dLogitSens": 0.000013161443007447815,
+   "dLogitFpr": 1.0264394045833569e-7
   },
   {
    "id": "sim1035",
@@ -1658,8 +1658,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 1,
-   "dLogitSens": 0.001463428351907048,
-   "dLogitFpr": 0.00021486399890946473
+   "dLogitSens": 0.02425911956507143,
+   "dLogitFpr": 0.005869790616488846
   },
   {
    "id": "sim1036",
@@ -1699,8 +1699,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 3.5384948304795216e-9,
-   "dLogitFpr": 0.000002257420308460212
+   "dLogitSens": 1.4349339050312437e-8,
+   "dLogitFpr": 9.914645984210324e-7
   },
   {
    "id": "sim1037",
@@ -1740,8 +1740,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 9.387879655875508e-7,
-   "dLogitFpr": 8.104529047869846e-9
+   "dLogitSens": 5.722538127805876e-7,
+   "dLogitFpr": 2.556074907289485e-9
   },
   {
    "id": "sim1038",
@@ -1781,8 +1781,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 9,
-   "dLogitSens": 0.00007567951268017126,
-   "dLogitFpr": 2.143435068324706e-8
+   "dLogitSens": 0.000045414644860075626,
+   "dLogitFpr": 1.0433491520744909e-7
   },
   {
    "id": "sim1039",
@@ -1822,8 +1822,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 0.0000013316872862212392,
-   "dLogitFpr": 0.0000025194250075077917
+   "dLogitSens": 9.691595623806393e-7,
+   "dLogitFpr": 0.000002957753217014414
   },
   {
    "id": "sim1040",
@@ -1863,8 +1863,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 5.4506355429140285e-8,
-   "dLogitFpr": 0.000003351014865593527
+   "dLogitSens": 2.7510301592315045e-7,
+   "dLogitFpr": 0.0000017235233484846901
   },
   {
    "id": "sim1041",
@@ -1904,8 +1904,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 4.977109429038507e-7,
-   "dLogitFpr": 8.555108355068342e-7
+   "dLogitSens": 0.000002303542493420352,
+   "dLogitFpr": 7.665651922117434e-7
   },
   {
    "id": "sim1042",
@@ -1945,8 +1945,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 0.000026093336114030308,
-   "dLogitFpr": 0.00015424765326388368
+   "dLogitSens": 0.0037678250172703542,
+   "dLogitFpr": 0.0001311180347225438
   },
   {
    "id": "sim1043",
@@ -1986,8 +1986,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 2.715044948864431e-7,
-   "dLogitFpr": 3.798638126273346e-8
+   "dLogitSens": 5.439317480870898e-7,
+   "dLogitFpr": 8.962708513138296e-7
   },
   {
    "id": "sim1044",
@@ -2027,8 +2027,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 4,
-   "dLogitSens": 5.16390614546669e-7,
-   "dLogitFpr": 0.000004985535418278175
+   "dLogitSens": 0.0000013754313905878224,
+   "dLogitFpr": 0.000004853752268552114
   },
   {
    "id": "sim1045",
@@ -2068,8 +2068,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 0.0000010029454570181784,
-   "dLogitFpr": 7.088429980761646e-7
+   "dLogitSens": 5.605787822826613e-7,
+   "dLogitFpr": 3.367474286086747e-7
   },
   {
    "id": "sim1046",
@@ -2109,8 +2109,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 1,
-   "dLogitSens": 1.2752900657719834e-7,
-   "dLogitFpr": 3.6961417038128275e-8
+   "dLogitSens": 0.00007529128689426345,
+   "dLogitFpr": 0.00002016846962948904
   },
   {
    "id": "sim1047",
@@ -2150,8 +2150,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 4.968136666505529e-7,
-   "dLogitFpr": 0.0000014959468468411785
+   "dLogitSens": 0.000001493815326103487,
+   "dLogitFpr": 0.0000022138267277149737
   },
   {
    "id": "sim1048",
@@ -2191,8 +2191,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 0,
-   "dLogitFpr": 4.666231845362745e-10
+   "dLogitSens": 6.521617912369493e-9,
+   "dLogitFpr": 1.0353457158274182e-7
   },
   {
    "id": "sim1049",
@@ -2232,8 +2232,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 8.739099262022876e-7,
-   "dLogitFpr": 1.0727420085565598e-7
+   "dLogitSens": 0.0000023916402165369277,
+   "dLogitFpr": 8.864062150948371e-7
   },
   {
    "id": "sim1050",
@@ -2355,8 +2355,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 7.173457383657933e-10,
-   "dLogitFpr": 1.5675429176909006e-8
+   "dLogitSens": 4.0470951923055054e-8,
+   "dLogitFpr": 6.920648016883746e-7
   },
   {
    "id": "sim1053",
@@ -2396,8 +2396,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 10,
-   "dLogitSens": 4.853616988320653e-7,
-   "dLogitFpr": 1.4140611925839153e-7
+   "dLogitSens": 0.000003387487312878079,
+   "dLogitFpr": 4.7618895648859905e-7
   },
   {
    "id": "sim1054",
@@ -2478,8 +2478,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 2.0291787805604145e-8,
-   "dLogitFpr": 6.084606152256811e-9
+   "dLogitSens": 5.984325129881896e-8,
+   "dLogitFpr": 3.271995496767488e-7
   },
   {
    "id": "sim1056",
@@ -2519,8 +2519,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 7.254494427400004e-7,
-   "dLogitFpr": 0.0000033779962977931177
+   "dLogitSens": 4.390202912318841e-8,
+   "dLogitFpr": 0.0000017282422315467727
   },
   {
    "id": "sim1057",
@@ -2601,8 +2601,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.000003531812410306756,
-   "dLogitFpr": 1.8577802318731074e-7
+   "dLogitSens": 0.0000015721024619885782,
+   "dLogitFpr": 7.204173302355343e-8
   },
   {
    "id": "sim1059",
@@ -2642,8 +2642,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 1.8040176386069362e-7,
-   "dLogitFpr": 1.3169482171448976e-10
+   "dLogitSens": 1.2031967983050507e-7,
+   "dLogitFpr": 1.265829108199057e-9
   },
   {
    "id": "sim1060",
@@ -2683,8 +2683,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 2.044959970248783e-7,
-   "dLogitFpr": 9.742859186090413e-9
+   "dLogitSens": 4.4038699131832004e-7,
+   "dLogitFpr": 3.1301458092158896e-9
   },
   {
    "id": "sim1061",
@@ -2765,8 +2765,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.000036631346816751176,
-   "dLogitFpr": 5.753679022113545e-7
+   "dLogitSens": 0.00000701286240012422,
+   "dLogitFpr": 8.115870180347429e-7
   },
   {
    "id": "sim1063",
@@ -2806,8 +2806,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 8.434987126548776e-7,
-   "dLogitFpr": 0.0000019914808677690132
+   "dLogitSens": 6.739115492315761e-7,
+   "dLogitFpr": 0.0000014961129810586726
   },
   {
    "id": "sim1064",
@@ -2888,8 +2888,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 14,
-   "dLogitSens": 1.0424435359368545e-7,
-   "dLogitFpr": 1.0324065491396084e-9
+   "dLogitSens": 3.4705817553160045e-8,
+   "dLogitFpr": 5.774531408597738e-10
   },
   {
    "id": "sim1066",
@@ -2929,8 +2929,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 4.535941144911959e-8,
-   "dLogitFpr": 0.000002426794833532142
+   "dLogitSens": 7.546932874191725e-7,
+   "dLogitFpr": 0.0000025881012311046447
   },
   {
    "id": "sim1067",
@@ -2970,8 +2970,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 1.0520863491514376e-7,
-   "dLogitFpr": 7.852458416834907e-8
+   "dLogitSens": 1.563020335382248e-8,
+   "dLogitFpr": 8.473070356451728e-8
   },
   {
    "id": "sim1068",
@@ -3011,8 +3011,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 0.0003431324501430022,
-   "dLogitFpr": 0.0005751811167147292
+   "dLogitSens": 0.009984978025255165,
+   "dLogitFpr": 0.0007013231240664553
   },
   {
    "id": "sim1069",
@@ -3093,8 +3093,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 6.952107223234805e-10,
-   "dLogitFpr": 2.3424440920294387e-7
+   "dLogitSens": 1.9762772807130347e-7,
+   "dLogitFpr": 1.9979743304254782e-7
   },
   {
    "id": "sim1071",
@@ -3134,8 +3134,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 4.787287188889877e-8,
-   "dLogitFpr": 0.0000011429506323601402
+   "dLogitSens": 3.2122804638490265e-8,
+   "dLogitFpr": 5.365757216324596e-7
   },
   {
    "id": "sim1072",
@@ -3175,8 +3175,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 4.3573722741108156e-8,
-   "dLogitFpr": 4.197978604736363e-7
+   "dLogitSens": 1.5686444809759337e-8,
+   "dLogitFpr": 7.041175154043344e-8
   },
   {
    "id": "sim1073",
@@ -3216,8 +3216,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.0000013272252485790892,
-   "dLogitFpr": 1.825915418862678e-8
+   "dLogitSens": 6.438798053256395e-7,
+   "dLogitFpr": 5.633218052025768e-7
   },
   {
    "id": "sim1074",
@@ -3339,8 +3339,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 1.9443776588801143e-9,
-   "dLogitFpr": 1.1450753922837009e-7
+   "dLogitSens": 1.9170237397503342e-8,
+   "dLogitFpr": 2.235070377665238e-7
   },
   {
    "id": "sim1077",
@@ -3380,8 +3380,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 1.3396797582387876e-7,
-   "dLogitFpr": 5.465073589228098e-7
+   "dLogitSens": 4.5738004050832615e-8,
+   "dLogitFpr": 4.4845011792915557e-7
   },
   {
    "id": "sim1078",
@@ -3421,8 +3421,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 1,
-   "dLogitSens": 0.0000018031519017913666,
-   "dLogitFpr": 0.00007722555547129417
+   "dLogitSens": 0.0012948973861621749,
+   "dLogitFpr": 0.006874851657497683
   },
   {
    "id": "sim1079",
@@ -3462,8 +3462,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 7.873293128568548e-9,
-   "dLogitFpr": 1.243007710094446e-7
+   "dLogitSens": 7.926300238381145e-7,
+   "dLogitFpr": 8.180996635687166e-8
   },
   {
    "id": "sim1080",
@@ -3503,8 +3503,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 4.1227743308169806e-7,
-   "dLogitFpr": 7.228938470049684e-8
+   "dLogitSens": 1.2381909408887282e-7,
+   "dLogitFpr": 2.32760282159461e-8
   },
   {
    "id": "sim1081",
@@ -3667,8 +3667,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 6.298959083217426e-7,
-   "dLogitFpr": 0.000003572688308750571
+   "dLogitSens": 4.7029446070823155e-7,
+   "dLogitFpr": 0.000002726140845954461
   },
   {
    "id": "sim1085",
@@ -3708,8 +3708,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 8.088620395696466e-8,
-   "dLogitFpr": 6.757027959380935e-8
+   "dLogitSens": 9.352776322302248e-7,
+   "dLogitFpr": 1.2905855167888447e-7
   },
   {
    "id": "sim1086",
@@ -3790,8 +3790,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 1.8045565042257294e-11,
-   "dLogitFpr": 9.153487157131934e-8
+   "dLogitSens": 9.688754687431356e-9,
+   "dLogitFpr": 4.085947691301328e-8
   },
   {
    "id": "sim1088",
@@ -3831,8 +3831,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 9,
-   "dLogitSens": 5.607344100155842e-8,
-   "dLogitFpr": 4.227989403027266e-8
+   "dLogitSens": 0.00020996283509844282,
+   "dLogitFpr": 0.000014372216279978645
   },
   {
    "id": "sim1089",
@@ -3872,8 +3872,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 1.6804442837248246e-8,
-   "dLogitFpr": 1.5500395411649492e-8
+   "dLogitSens": 9.79993384220279e-8,
+   "dLogitFpr": 7.123969192335267e-8
   },
   {
    "id": "sim1090",
@@ -3913,8 +3913,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.000006524469144064682,
-   "dLogitFpr": 5.526059849714215e-7
+   "dLogitSens": 0.0000067051869121481644,
+   "dLogitFpr": 4.892941252165883e-8
   },
   {
    "id": "sim1091",
@@ -3954,8 +3954,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 1,
-   "dLogitSens": 0.00010549885316724072,
-   "dLogitFpr": 0.000004983040738260058
+   "dLogitSens": 0.0041936982008585755,
+   "dLogitFpr": 0.0010585678901309237
   },
   {
    "id": "sim1092",
@@ -3995,8 +3995,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 1.6899235610878804e-7,
-   "dLogitFpr": 0.0000036521093527142057
+   "dLogitSens": 5.824482656180408e-7,
+   "dLogitFpr": 0.0000019346869115643983
   },
   {
    "id": "sim1093",
@@ -4036,8 +4036,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 9.680933117373058e-7,
-   "dLogitFpr": 0.0000015975094540543466
+   "dLogitSens": 3.340189040912378e-7,
+   "dLogitFpr": 0.0000027107833977524365
   },
   {
    "id": "sim1094",
@@ -4077,8 +4077,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 1.6069071673285862e-7,
-   "dLogitFpr": 0.0000013251404453740179
+   "dLogitSens": 5.375763105774922e-7,
+   "dLogitFpr": 0.000001008614663788876
   },
   {
    "id": "sim1095",
@@ -4118,8 +4118,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 8.881784197001252e-16,
-   "dLogitFpr": 1.6539214442445882e-11
+   "dLogitSens": 0.0000014800553591598486,
+   "dLogitFpr": 4.4930000830945005e-9
   },
   {
    "id": "sim1096",
@@ -4159,8 +4159,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 0.0000012786757215277333,
-   "dLogitFpr": 3.533720482895575e-9
+   "dLogitSens": 7.607961871602953e-7,
+   "dLogitFpr": 3.991493213728603e-8
   },
   {
    "id": "sim1097",
@@ -4241,8 +4241,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 9,
-   "dLogitSens": 0.0000225931808439106,
-   "dLogitFpr": 1.2391498227515285e-7
+   "dLogitSens": 0.000011485986256692948,
+   "dLogitFpr": 6.765290327948037e-8
   },
   {
    "id": "sim1099",
@@ -4282,8 +4282,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 3.80926275189708e-7,
-   "dLogitFpr": 1.9238854398473393e-8
+   "dLogitSens": 4.2719412363112497e-7,
+   "dLogitFpr": 1.4672085768552279e-9
   },
   {
    "id": "sim1100",
@@ -4323,8 +4323,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 1.658986858998901e-8,
-   "dLogitFpr": 3.049823726897216e-10
+   "dLogitSens": 6.426057241881722e-8,
+   "dLogitFpr": 3.075838472810233e-10
   },
   {
    "id": "sim1101",
@@ -4364,8 +4364,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 0.0000016355212526519836,
-   "dLogitFpr": 4.916277462907459e-8
+   "dLogitSens": 1.9615735924460864e-7,
+   "dLogitFpr": 2.5466779696170505e-7
   },
   {
    "id": "sim1102",
@@ -4405,8 +4405,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 4.8083710346702446e-8,
-   "dLogitFpr": 1.812020198332931e-7
+   "dLogitSens": 3.817412155271427e-7,
+   "dLogitFpr": 2.0061135563853583e-7
   },
   {
    "id": "sim1103",
@@ -4528,8 +4528,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 2.26926700763741e-8,
-   "dLogitFpr": 4.5444741719746773e-10
+   "dLogitSens": 4.890302784943401e-8,
+   "dLogitFpr": 1.2197322318829862e-10
   },
   {
    "id": "sim1106",
@@ -4569,8 +4569,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.0000031544808218875175,
-   "dLogitFpr": 0.0000021250684008045084
+   "dLogitSens": 0.0000015118509026912363,
+   "dLogitFpr": 9.335247908026645e-7
   },
   {
    "id": "sim1107",
@@ -4651,8 +4651,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 0.0000040416571231993714,
-   "dLogitFpr": 1.34643376892285e-7
+   "dLogitSens": 0.0000027219081587537275,
+   "dLogitFpr": 3.3432567825286696e-10
   },
   {
    "id": "sim1109",
@@ -4692,8 +4692,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 0.000009348823886590196,
-   "dLogitFpr": 1.0819701623532296e-7
+   "dLogitSens": 0.00000492020099618351,
+   "dLogitFpr": 5.84145001703007e-7
   },
   {
    "id": "sim1110",
@@ -4733,8 +4733,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 0.000006148192065236202,
-   "dLogitFpr": 2.3044699304364258e-7
+   "dLogitSens": 0.000003128571941957148,
+   "dLogitFpr": 2.7071944197487596e-7
   },
   {
    "id": "sim1111",
@@ -4774,8 +4774,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 0.000010815363740590556,
-   "dLogitFpr": 0.000005840448171312573
+   "dLogitSens": 0.000009061422471923208,
+   "dLogitFpr": 0.0000013810598264996088
   },
   {
    "id": "sim1112",
@@ -4856,8 +4856,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 9.021003766207514e-8,
-   "dLogitFpr": 0.000025029802315224003
+   "dLogitSens": 3.3628604079183333e-7,
+   "dLogitFpr": 0.00001598311359396476
   },
   {
    "id": "sim1114",
@@ -4897,8 +4897,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 1.2928885073648644e-8,
-   "dLogitFpr": 1.2977371399713888e-8
+   "dLogitSens": 9.455673883884685e-7,
+   "dLogitFpr": 1.2245398695043264e-8
   },
   {
    "id": "sim1115",
@@ -4979,8 +4979,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 9.021974833878232e-10,
-   "dLogitFpr": 0.000009488889329833938
+   "dLogitSens": 6.9106066424851065e-9,
+   "dLogitFpr": 0.000006259415517906319
   },
   {
    "id": "sim1117",
@@ -5102,8 +5102,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 5.651481105317657e-8,
-   "dLogitFpr": 1.0748723355824552e-7
+   "dLogitSens": 2.7428505022797367e-8,
+   "dLogitFpr": 1.0199861844029101e-8
   },
   {
    "id": "sim1120",
@@ -5143,8 +5143,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 6.089008954823782e-7,
-   "dLogitFpr": 4.148930088376801e-10
+   "dLogitSens": 9.055487568687681e-7,
+   "dLogitFpr": 6.423249487852445e-9
   },
   {
    "id": "sim1121",
@@ -5184,8 +5184,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 1.1612303896235687e-7,
-   "dLogitFpr": 0.000001909118964915635
+   "dLogitSens": 5.250815200419368e-7,
+   "dLogitFpr": 0.0000016521496686294768
   },
   {
    "id": "sim1122",
@@ -5225,8 +5225,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 3.365432208468633e-7,
-   "dLogitFpr": 0.000004655020602761795
+   "dLogitSens": 0.0000013835500323189365,
+   "dLogitFpr": 0.00000264428944074524
   },
   {
    "id": "sim1123",
@@ -5266,8 +5266,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 1.148769968040142e-8,
-   "dLogitFpr": 7.950685408930624e-7
+   "dLogitSens": 1.8301199999903872e-8,
+   "dLogitFpr": 0.0000013222524058442708
   },
   {
    "id": "sim1124",
@@ -5307,8 +5307,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 1.2683498695764683e-10,
-   "dLogitFpr": 6.216357100186087e-7
+   "dLogitSens": 1.833213580937354e-9,
+   "dLogitFpr": 3.822020930854819e-7
   },
   {
    "id": "sim1125",
@@ -5348,8 +5348,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 4.143529697131498e-8,
-   "dLogitFpr": 8.397517237135332e-9
+   "dLogitSens": 3.27836139124571e-7,
+   "dLogitFpr": 2.9203167439817435e-7
   },
   {
    "id": "sim1126",
@@ -5389,8 +5389,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 4.518002216791217e-8,
-   "dLogitFpr": 4.107647555429139e-11
+   "dLogitSens": 1.855963738250921e-8,
+   "dLogitFpr": 5.400381919429265e-9
   },
   {
    "id": "sim1127",
@@ -5430,8 +5430,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 3.4541793464404336e-7,
-   "dLogitFpr": 0.000014745840668517474
+   "dLogitSens": 4.958596643844793e-7,
+   "dLogitFpr": 0.000007969506470750787
   },
   {
    "id": "sim1128",
@@ -5471,8 +5471,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 6.919886841316725e-7,
-   "dLogitFpr": 3.884662769237934e-8
+   "dLogitSens": 6.83708685222939e-8,
+   "dLogitFpr": 3.22281967779503e-9
   },
   {
    "id": "sim1129",
@@ -5512,8 +5512,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 7.599552320769476e-8,
-   "dLogitFpr": 3.514235735746496e-8
+   "dLogitSens": 1.1804948862881304e-7,
+   "dLogitFpr": 1.6423007354049446e-7
   },
   {
    "id": "sim1130",
@@ -5635,8 +5635,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 0.000019837788932886014,
-   "dLogitFpr": 3.376553316947195e-7
+   "dLogitSens": 0.000031994736219065345,
+   "dLogitFpr": 4.119861856111129e-7
   },
   {
    "id": "sim1133",
@@ -5676,8 +5676,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 6.957654932193691e-7,
-   "dLogitFpr": 1.6341740891046008e-7
+   "dLogitSens": 4.5173893070682425e-7,
+   "dLogitFpr": 3.352943891976601e-8
   },
   {
    "id": "sim1134",
@@ -5717,8 +5717,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 4.2419585977171437e-7,
-   "dLogitFpr": 9.217523455617993e-8
+   "dLogitSens": 6.718917684445103e-7,
+   "dLogitFpr": 5.111010326075416e-7
   },
   {
    "id": "sim1135",
@@ -5758,8 +5758,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 9.673328804638004e-11,
-   "dLogitFpr": 2.094741008429324e-8
+   "dLogitSens": 1.624102630159996e-8,
+   "dLogitFpr": 1.2461331688751187e-8
   },
   {
    "id": "sim1136",
@@ -5799,8 +5799,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 3.1792063426294703e-9,
-   "dLogitFpr": 2.428899303907883e-7
+   "dLogitSens": 1.0990699461643771e-9,
+   "dLogitFpr": 7.189287121178722e-8
   },
   {
    "id": "sim1137",
@@ -5840,8 +5840,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 1.2780887459484802e-11,
-   "dLogitFpr": 1.08409674348664e-7
+   "dLogitSens": 4.065533243391428e-9,
+   "dLogitFpr": 8.020250408247165e-8
   },
   {
    "id": "sim1138",
@@ -5881,8 +5881,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 0.0000016445790526065096,
-   "dLogitFpr": 0.00003033449161993218
+   "dLogitSens": 0.0000012503223001392172,
+   "dLogitFpr": 0.0000030893075275706394
   },
   {
    "id": "sim1139",
@@ -5922,8 +5922,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 15,
-   "dLogitSens": 0.0000031228608388111923,
-   "dLogitFpr": 4.655137435527479e-7
+   "dLogitSens": 0.0000027505720137099843,
+   "dLogitFpr": 0.000007065427650942979
   },
   {
    "id": "sim1140",
@@ -5963,8 +5963,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 1.3616579308539656e-8,
-   "dLogitFpr": 2.670677012872602e-10
+   "dLogitSens": 1.677448235870571e-8,
+   "dLogitFpr": 9.134625278406361e-10
   },
   {
    "id": "sim1141",
@@ -6045,8 +6045,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 4.023424526877761e-8,
-   "dLogitFpr": 9.220308214707984e-7
+   "dLogitSens": 2.209216480864029e-7,
+   "dLogitFpr": 0.000001816346688610082
   },
   {
    "id": "sim1143",
@@ -6086,8 +6086,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 2.8806884305732083e-7,
-   "dLogitFpr": 0.000006124005420993228
+   "dLogitSens": 0.0000016587237923193499,
+   "dLogitFpr": 0.000021909949000864515
   },
   {
    "id": "sim1144",
@@ -6127,8 +6127,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 4.807002351725487e-9,
-   "dLogitFpr": 1.3278251831394527e-8
+   "dLogitSens": 2.3415909267132662e-7,
+   "dLogitFpr": 6.099841420859065e-8
   },
   {
    "id": "sim1145",
@@ -6168,8 +6168,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 1.0875539411571433e-7,
-   "dLogitFpr": 6.920174078217656e-8
+   "dLogitSens": 2.972347973567019e-7,
+   "dLogitFpr": 5.70561153878657e-9
   },
   {
    "id": "sim1146",
@@ -6209,8 +6209,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.0000786815409092867,
-   "dLogitFpr": 0.0000010387147564294708
+   "dLogitSens": 0.0000906925014825255,
+   "dLogitFpr": 0.000010541144046527506
   },
   {
    "id": "sim1147",
@@ -6250,8 +6250,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 0.00022032201257449202,
-   "dLogitFpr": 6.834761088203578e-7
+   "dLogitSens": 0.00013957980101242384,
+   "dLogitFpr": 0.0000034437915972240773
   },
   {
    "id": "sim1148",
@@ -6291,8 +6291,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 6.322106504974556e-8,
-   "dLogitFpr": 1.855270248540819e-8
+   "dLogitSens": 7.812584157385061e-8,
+   "dLogitFpr": 7.5563800772116e-9
   },
   {
    "id": "sim1149",
@@ -6373,8 +6373,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 3.6294828975602655e-8,
-   "dLogitFpr": 2.3654786751592383e-7
+   "dLogitSens": 3.5032199863227476e-7,
+   "dLogitFpr": 0.0000016200058952087204
   },
   {
    "id": "sim1151",
@@ -6455,8 +6455,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 2.677664756589593e-9,
-   "dLogitFpr": 6.562676446719706e-8
+   "dLogitSens": 2.6424762444854366e-7,
+   "dLogitFpr": 8.435394791561635e-7
   },
   {
    "id": "sim1153",
@@ -6496,8 +6496,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 7.647660282827928e-11,
-   "dLogitFpr": 0.0000010734052304783859
+   "dLogitSens": 1.4737246978313578e-9,
+   "dLogitFpr": 6.156845628879637e-7
   },
   {
    "id": "sim1154",
@@ -6578,8 +6578,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 8.631584513807411e-8,
-   "dLogitFpr": 0.000004436585657519032
+   "dLogitSens": 7.338774921095137e-8,
+   "dLogitFpr": 0.000002745545614857292
   },
   {
    "id": "sim1156",
@@ -6619,8 +6619,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 0.0000011509368227358152,
-   "dLogitFpr": 0.0000017887810632721823
+   "dLogitSens": 0.0000010804131906905212,
+   "dLogitFpr": 5.264374056679344e-7
   },
   {
    "id": "sim1157",
@@ -6660,8 +6660,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 1.1094778429310281e-9,
-   "dLogitFpr": 1.4907222345428295e-7
+   "dLogitSens": 2.0115741183879265e-7,
+   "dLogitFpr": 2.110838810409632e-7
   },
   {
    "id": "sim1158",
@@ -6742,8 +6742,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 2.2147962130958376e-8,
-   "dLogitFpr": 2.7395395063578576e-8
+   "dLogitSens": 2.2658802034669634e-7,
+   "dLogitFpr": 1.7596587520429807e-8
   },
   {
    "id": "sim1160",
@@ -6783,8 +6783,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 0.00001910816842443097,
-   "dLogitFpr": 6.22061945065866e-7
+   "dLogitSens": 0.000026608505919512027,
+   "dLogitFpr": 6.245830537210395e-7
   },
   {
    "id": "sim1161",
@@ -6906,8 +6906,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 0.000010904337942818643,
-   "dLogitFpr": 0.000022036866553332146
+   "dLogitSens": 0.00000202770006119124,
+   "dLogitFpr": 0.00000798701872306573
   },
   {
    "id": "sim1164",
@@ -6947,8 +6947,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 5.470473518620622e-10,
-   "dLogitFpr": 2.759314228217846e-7
+   "dLogitSens": 4.2920726861517267e-8,
+   "dLogitFpr": 2.946526066471833e-7
   },
   {
    "id": "sim1165",
@@ -6988,8 +6988,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 0.0000019484533628766343,
-   "dLogitFpr": 0.0000015027795869926308
+   "dLogitSens": 1.2660497716865393e-7,
+   "dLogitFpr": 3.793849565614238e-7
   },
   {
    "id": "sim1166",
@@ -7111,8 +7111,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 3.538740189767964e-8,
-   "dLogitFpr": 6.017700013571936e-7
+   "dLogitSens": 1.272575125277342e-7,
+   "dLogitFpr": 3.613027036719618e-7
   },
   {
    "id": "sim1169",
@@ -7152,8 +7152,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 4.743831993891945e-10,
-   "dLogitFpr": 1.320370714985586e-7
+   "dLogitSens": 6.35923904646063e-8,
+   "dLogitFpr": 9.37553874535979e-8
   },
   {
    "id": "sim1170",
@@ -7234,8 +7234,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 3.808347446287996e-7,
-   "dLogitFpr": 2.076720129196019e-9
+   "dLogitSens": 2.7943011637887594e-7,
+   "dLogitFpr": 7.325153816850616e-9
   },
   {
    "id": "sim1172",
@@ -7275,8 +7275,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 3.414031779502835e-8,
-   "dLogitFpr": 0.0000012748095508108293
+   "dLogitSens": 1.6896902643726008e-7,
+   "dLogitFpr": 0.0000010573884585696192
   },
   {
    "id": "sim1173",
@@ -7316,8 +7316,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 13,
-   "dLogitSens": 0.0000022942795467884025,
-   "dLogitFpr": 2.3833877715873086e-7
+   "dLogitSens": 0.0000017768535818252218,
+   "dLogitFpr": 0.0000014161075960750225
   },
   {
    "id": "sim1174",
@@ -7357,8 +7357,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 5.691944804375737e-8,
-   "dLogitFpr": 2.858405303562961e-7
+   "dLogitSens": 4.184344959412556e-8,
+   "dLogitFpr": 2.6752854376255186e-7
   },
   {
    "id": "sim1175",
@@ -7398,8 +7398,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 3.0796276535849376e-7,
-   "dLogitFpr": 0.000001746587163786728
+   "dLogitSens": 1.572011619904723e-7,
+   "dLogitFpr": 0.0000017035944157584026
   },
   {
    "id": "sim1176",
@@ -7439,8 +7439,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 5.077007170228853e-8,
-   "dLogitFpr": 5.180529472070816e-8
+   "dLogitSens": 1.4499131628653572e-7,
+   "dLogitFpr": 9.094067232595648e-8
   },
   {
    "id": "sim1177",
@@ -7480,8 +7480,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 6.285719060805661e-7,
-   "dLogitFpr": 1.8522556111122412e-7
+   "dLogitSens": 3.841383544589405e-7,
+   "dLogitFpr": 5.003204393005944e-7
   },
   {
    "id": "sim1178",
@@ -7521,8 +7521,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 2.0587260785021044e-9,
-   "dLogitFpr": 0.00003698326464718349
+   "dLogitSens": 2.553587608034036e-8,
+   "dLogitFpr": 0.00003254293760424076
   },
   {
    "id": "sim1179",
@@ -7562,8 +7562,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 6.302780719558143e-7,
-   "dLogitFpr": 1.2520031678064925e-9
+   "dLogitSens": 0.000001899785176728841,
+   "dLogitFpr": 2.1209697109725312e-8
   },
   {
    "id": "sim1180",
@@ -7603,8 +7603,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 5.105119083026466e-8,
-   "dLogitFpr": 1.4149700416909994e-7
+   "dLogitSens": 3.399527037650785e-8,
+   "dLogitFpr": 1.6856259460462653e-7
   },
   {
    "id": "sim1181",
@@ -7644,8 +7644,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 9.248688967455898e-10,
-   "dLogitFpr": 2.2966535340174232e-9
+   "dLogitSens": 1.0665205663062949e-9,
+   "dLogitFpr": 2.32648833531357e-8
   },
   {
    "id": "sim1182",
@@ -7767,8 +7767,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 1,
-   "dLogitSens": 0.00001101070942055582,
-   "dLogitFpr": 0.00006044205071731312
+   "dLogitSens": 0.002592448132869296,
+   "dLogitFpr": 0.006293991074582728
   },
   {
    "id": "sim1185",
@@ -7808,8 +7808,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 4.6628839078799444e-7,
-   "dLogitFpr": 5.376278537916335e-7
+   "dLogitSens": 2.9989997929469325e-7,
+   "dLogitFpr": 7.84536897668886e-8
   },
   {
    "id": "sim1186",
@@ -7849,8 +7849,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 4.8818810327588835e-8,
-   "dLogitFpr": 3.8166865889976975e-8
+   "dLogitSens": 2.0711272125106817e-7,
+   "dLogitFpr": 3.6459178731629294e-8
   },
   {
    "id": "sim1187",
@@ -7890,8 +7890,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 2.0507050191298504e-7,
-   "dLogitFpr": 0.00000566190770245889
+   "dLogitSens": 5.866734069659429e-7,
+   "dLogitFpr": 0.0000031032595162461263
   },
   {
    "id": "sim1188",
@@ -7931,8 +7931,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 4.3444532771275135e-7,
-   "dLogitFpr": 1.6613160624956436e-8
+   "dLogitSens": 4.869533101192758e-7,
+   "dLogitFpr": 1.3862888592619527e-7
   },
   {
    "id": "sim1189",
@@ -7972,8 +7972,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 7,
-   "dLogitSens": 3.029578776736486e-8,
-   "dLogitFpr": 1.0972769981520969e-7
+   "dLogitSens": 1.241689928654921e-8,
+   "dLogitFpr": 2.06928665980044e-7
   },
   {
    "id": "sim1190",
@@ -8013,8 +8013,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 8,
-   "dLogitSens": 1.3700668344274192e-7,
-   "dLogitFpr": 7.541758106910379e-9
+   "dLogitSens": 3.747252934269141e-7,
+   "dLogitFpr": 9.922475080470505e-8
   },
   {
    "id": "sim1191",
@@ -8054,8 +8054,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 0.00006871677855860292,
-   "dLogitFpr": 0.00025119976483090056
+   "dLogitSens": 0.000044216624872250865,
+   "dLogitFpr": 0.000022297661848913464
   },
   {
    "id": "sim1192",
@@ -8136,8 +8136,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 5,
-   "dLogitSens": 1.9448900268059788e-8,
-   "dLogitFpr": 2.477380500742754e-7
+   "dLogitSens": 1.545676386882633e-7,
+   "dLogitFpr": 6.287828813178464e-8
   },
   {
    "id": "sim1194",
@@ -8177,8 +8177,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 1.8405998059023432e-7,
-   "dLogitFpr": 0.0000010250199244943303
+   "dLogitSens": 0.0000025815937156892232,
+   "dLogitFpr": 0.000002930139189061265
   },
   {
    "id": "sim1195",
@@ -8259,8 +8259,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 1,
-   "dLogitSens": 0.001767418534323717,
-   "dLogitFpr": 0.00002214509909938267
+   "dLogitSens": 0.04203160663545402,
+   "dLogitFpr": 0.0020763966009841733
   },
   {
    "id": "sim1197",
@@ -8300,8 +8300,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 6,
-   "dLogitSens": 6.822750164836577e-8,
-   "dLogitFpr": 1.1483441819670759e-7
+   "dLogitSens": 3.277501985365916e-7,
+   "dLogitFpr": 1.0618146029095499e-7
   },
   {
    "id": "sim1198",
@@ -8341,8 +8341,8 @@
    "pageErr": null,
    "pageConverged": true,
    "pageNiter": 17,
-   "dLogitSens": 0.000030431322455282128,
-   "dLogitFpr": 0.000005922842009731255
+   "dLogitSens": 0.0000015092795712101648,
+   "dLogitFpr": 0.00004419519375176151
   },
   {
    "id": "sim1199",

@@ -21,8 +21,8 @@ Oracle: base-R REML profile likelihood, 34 starts each Nelder-Mead then BFGS (re
 | maxGapR | 0.028143858099999974 |
 | maxGapPage | 0.028143858099999974 |
 | pageEqualsR | 206 |
-| maxAbsDiffLogitSens | 0.00208445865847523 |
-| maxAbsDiffLogitFpr | 0.0038332253992445775 |
+| maxAbsDiffLogitSens | 0.04203160663545402 |
+| maxAbsDiffLogitFpr | 0.006874851657497683 |
 | stuckAtZeroPsi | 5 |
 | boundaryOptimum | 111 |
 
@@ -30,13 +30,13 @@ Oracle: base-R REML profile likelihood, 34 starts each Nelder-Mead then BFGS (re
 
 | id | k | R gap | page gap | R converged | R niter | max diff logit Se | max diff logit FPR |
 |---|---|---|---|---|---|---|---|
-| sim1068 | 7 | 2.81e-2 | 2.81e-2 | true | 5 | 3.4e-4 | 5.8e-4 |
-| sim1035 | 8 | 1.36e-2 | 1.36e-2 | true | 1 | 1.5e-3 | 2.1e-4 |
-| sim1196 | 7 | 1.29e-2 | 1.29e-2 | true | 1 | 1.8e-3 | 2.2e-5 |
-| sim1042 | 6 | 1.05e-2 | 1.05e-2 | true | 5 | 2.6e-5 | 1.5e-4 |
-| sim1030 | 8 | 9.15e-3 | 9.15e-3 | true | 6 | 2.8e-4 | 7.7e-4 |
-| sim1004 | 5 | 8.00e-3 | 8.00e-3 | true | 7 | 2.1e-3 | 3.8e-3 |
-| sim1184 | 7 | 7.55e-3 | 7.55e-3 | true | 1 | 1.1e-5 | 6.0e-5 |
-| sim1091 | 7 | 3.07e-3 | 3.07e-3 | true | 1 | 1.1e-4 | 5.0e-6 |
-| sim1078 | 10 | 6.68e-4 | 6.68e-4 | true | 1 | 1.8e-6 | 7.7e-5 |
-| sim1007 | 10 | 3.00e-4 | 3.00e-4 | true | 5 | 7.1e-4 | 5.3e-4 |
+| sim1068 | 7 | 2.81e-2 | 2.81e-2 | true | 5 | 1.0e-2 | 7.0e-4 |
+| sim1035 | 8 | 1.36e-2 | 1.36e-2 | true | 1 | 2.4e-2 | 5.9e-3 |
+| sim1196 | 7 | 1.29e-2 | 1.29e-2 | true | 1 | 4.2e-2 | 2.1e-3 |
+| sim1042 | 6 | 1.05e-2 | 1.05e-2 | true | 5 | 3.8e-3 | 1.3e-4 |
+| sim1030 | 8 | 9.15e-3 | 9.15e-3 | true | 6 | 5.2e-3 | 5.3e-4 |
+| sim1004 | 5 | 8.00e-3 | 8.00e-3 | true | 7 | 1.4e-2 | 3.7e-5 |
+| sim1184 | 7 | 7.55e-3 | 7.55e-3 | true | 1 | 2.6e-3 | 6.3e-3 |
+| sim1091 | 7 | 3.07e-3 | 3.07e-3 | true | 1 | 4.2e-3 | 1.1e-3 |
+| sim1078 | 10 | 6.68e-4 | 6.68e-4 | true | 1 | 1.3e-3 | 6.9e-3 |
+| sim1007 | 10 | 3.00e-4 | 3.00e-4 | true | 5 | 2.8e-3 | 9.4e-4 |
