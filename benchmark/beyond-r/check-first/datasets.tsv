@@ -1,0 +1,466 @@
+#dat.anand1999	binary
+MacMillan et al	8	27	0	23
+Borchegrevink	1	103	8	100
+Clausen et al	15	93	13	99
+Harvald et al	34	145	45	171
+Apenstrom and Korsan-Bengtsen	39	118	50	113
+Conrad et al	9	52	8	34
+Wasserman et al	12	77	15	70
+Loeliger et al	8	128	11	112
+Lovell et al	33	178	39	172
+Seaman et al	36	88	31	87
+Sorensen et al	30	156	43	120
+Sixty Plus Reinfarction	51	439	69	439
+WARIS	94	607	123	607
+ASPECT	170	1700	189	1704
+Meuwissen et al	1	68	8	70
+Drapkin and Merskey	111	745	166	782
+Breddin et al	39	320	32	309
+Breddin et al	39	320	27	317
+CABADAS	3	307	8	309
+Eritsland et al	5	319	9	291
+ATACS	1	24	0	32
+McEnany et al	1	68	1	71
+Kraska et al	5	60	7	60
+EPSIM	67	652	72	651
+COOP	120	385	114	350
+MRC Anticoagulant	29	195	40	188
+Williams et al	1	51	4	51
+McEnany et al	1	68	3	77
+ATACS	0	37	0	32
+OASIS Pilot 2	2	98	5	99
+ATACS-Main	2	105	2	109
+OASIS Pilot	2	155	3	154
+Post-CABG	28	674	39	677
+CARS	118	3382	102	3393
+#dat.bcg	binary
+Aronson	4	123	11	139
+Ferguson & Simes	6	306	29	303
+Rosenthal et al	3	231	11	220
+Hart & Sutherland	62	13598	248	12867
+Frimodt-Moller et al	33	5069	47	5808
+Stein & Aronson	180	1541	372	1451
+Vandiviere et al	8	2545	10	629
+TPT Madras	505	88391	499	88391
+Coetzee & Berjak	29	7499	45	7277
+Rosenthal et al	17	1716	65	1665
+Comstock et al	186	50634	141	27338
+Comstock & Webster	5	2498	3	2341
+Comstock et al	27	16913	29	17854
+#dat.egger2001	binary
+Morton	1	40	2	36
+Rasmussen	9	135	23	135
+Smith	2	200	7	200
+Abraham	1	48	1	46
+Feldstedt	10	150	8	148
+Shechter	1	59	9	56
+Ceremuzynski	1	25	3	23
+Bertschat	0	22	1	21
+Singh	6	76	11	75
+Pereira	1	27	7	27
+Shechter	2	89	12	80
+Golf	5	23	13	33
+Thogersen	4	130	8	122
+LIMIT-2	90	1159	118	1157
+Shechter	4	107	17	108
+ISIS-4	2216	29011	2103	29039
+#dat.gibson2002	continuous
+Cote	2.2	12.73	50	5.2	12.5	54
+Ghosh	17.6	24.2	140	34.1	38.8	136
+Hayward	0.38	0.56	23	0.23	0.29	19
+Heard	2.09	5.93	97	2.66	4.95	94
+Ignacio-Garcia	4.92	6.05	35	20	26.34	35
+Knoell	0.85	4.75	45	2.31	9.16	55
+Lahdensuo	2.8	9	56	4.8	7.2	59
+Sommaruga	24.1	11.8	20	31.8	17.9	20
+Zeiger	1.4	3.3	128	2.3	7.6	143
+Garret	6.23	12.2	119	5.71	8.57	100
+Neri	2.1	8	32	5.1	14	33
+Hilton	0.73	1.48	86	0.47	1.2	100
+Gallefoss	8	32	25	26	70	24
+#dat.graves2010	binary
+Oseasohn 1965	8	6956	33	7103
+McCormack 1969	44	29939	35	9923
+Mosley 1970-i	32	11491	13	3810
+Mosley 1970-ii	2	11435	12	3810
+Taneja 1965	73	40326	27	10789
+PCC 1973b	72	82220	93	40620
+PCC 1973a-i	38	44500	23	11050
+PCC 1973a-ii	33	45750	22	11050
+PCC 1973a-iii	36	44450	23	11050
+PCC 1973a-iv	26	44700	22	11050
+Azurin 1965-i	110	145500	52	48934
+Azurin 1965-ii	92	148100	52	48933
+Azurin 1965-iii	71	143600	52	48933
+Pal 1980	13	101096	33	101030
+PCC 1968	54	268700	41	90900
+Saroso 1978-i	18	156300	19	79250
+Saroso 1978-ii	10	155600	18	79250
+#dat.hahn2001	binary
+Banhladesh 1995a	4	19	5	19
+Banhladesh 1996a	0	18	0	18
+CHOICE 2001	34	341	50	334
+Colombia 2000	7	71	16	69
+Egypt 1886a	6	45	5	44
+Egypt 1996b	1	94	8	96
+India 1984a	0	22	0	22
+India 2000b	11	88	12	82
+Mexico 1990a	2	82	7	84
+Panama 1982	0	33	0	30
+USA 1982	0	15	1	20
+WHO 1995	33	221	43	218
+#dat.hine1989	binary
+1	2	39	1	43
+2	4	44	4	44
+3	6	107	4	110
+4	7	103	5	100
+5	7	110	3	106
+6	11	154	4	146
+#dat.laopaiboon2015	binary
+Balmes	4	48	7	56
+Beghi	22	69	2	73
+Biebuyck	53	497	53	257
+Daniel	5	121	10	120
+Ferwerda	5	55	7	53
+Gris	6	34	2	33
+Harris	11	125	4	63
+Hoepelman	4	48	4	51
+Hoepelman	3	62	5	61
+Mertens	1	25	5	25
+Sevieri	5	25	2	25
+Whitlock	0	29	2	27
+Wubbel	1	39	2	49
+Zachariah	8	173	7	173
+Zheng	12	38	2	42
+#dat.lau1992	binary
+Fletcher	1	12	4	11
+Dewar	4	21	7	21
+European 1	20	83	15	84
+European 2	69	373	94	357
+Heikinheimo	22	219	17	207
+Italian	19	164	18	157
+Australian 1	26	264	32	253
+Frankfurt 2	13	102	29	104
+NHLBI SMIT	7	53	3	54
+Frank	6	55	6	53
+Valere	11	49	9	42
+Klein	4	14	1	9
+UK Collab	38	302	40	293
+Austrian	37	352	65	376
+Australian 2	25	123	31	107
+Lasierra	1	13	3	11
+N Ger Collab	63	249	51	234
+Witchitz	5	32	5	26
+European 3	18	156	30	159
+ISAM	54	859	63	882
+GISSI-1	628	5860	758	5852
+Olson	1	28	2	24
+Baroffio	0	29	6	30
+Schreiber	1	19	3	19
+Cribier	1	21	1	23
+Sainsous	3	49	6	49
+Durand	3	35	4	29
+White	2	107	12	112
+Bassand	4	52	7	55
+Vlay	1	13	2	12
+Kennedy	12	191	17	177
+ISIS-2	791	8592	1029	8595
+Wisenberg	2	41	5	25
+#dat.lee2004	binary
+Agarwal	18	100	20	100
+Agarwal	5	50	18	50
+Alkaissi	9	20	7	20
+Alkaissi	32	135	31	139
+Allen	9	23	10	23
+Andrzejowski	11	18	12	18
+Duggal	69	122	80	122
+Dundee	3	25	12	25
+Ferrera-Love	1	30	1	30
+Gieron	11	30	19	30
+Harmon	7	44	16	39
+Harmon	4	47	6	47
+Ho	1	30	13	30
+Rusy	24	40	71	80
+Wang	16	50	53	88
+Zarate	28	110	25	111
+#dat.li2007	binary
+Morton	1	40	2	36
+Rasmussen	4	56	14	74
+Smith	2	92	7	93
+Abraham	1	48	1	46
+Ceremuzynski	1	25	3	23
+Shechter	1	50	9	53
+Singh	6	81	11	81
+Feldstedt	10	150	8	148
+Shechter	2	21	4	25
+Woods	90	1150	118	1150
+Wu	5	125	12	102
+Thogersen	4	130	8	122
+Shechter	4	96	17	98
+ISIS-4	2216	29011	2103	29039
+Bhargava	3	40	3	38
+Urek	1	31	0	30
+Raghu	6	169	18	181
+MAGIC	475	3113	472	3100
+Gyamlani	2	50	10	50
+Santoro	0	75	1	75
+Zhu	101	1691	134	1488
+Nakashima	1	89	3	91
+#dat.linde2005	binary
+Hoffman & Kuehl	19	30	3	30
+Schlich et al.	15	25	3	24
+Schmidt et al.	10	20	4	20
+Halama	10	25	0	25
+Osterheider et al.	0	22	0	23
+Reh et al.	20	25	11	25
+Huebner et al.	14	20	9	20
+Lehrl & Woelk	4	25	2	25
+Schmidt & Sommer	20	32	6	33
+Quandt et al.	29	44	3	44
+Koenig	29	55	31	57
+Sommer & Harrer	28	50	13	55
+Witte et al.	34	48	25	49
+Haensgen & Vesper	35	53	12	54
+Laakmann et al.	24	49	16	49
+Schrader et al.	45	80	12	79
+Philipp et al.	67	106	22	47
+Winkel et al.	34	60	17	59
+Volz et al.	46	70	34	70
+Montgomery et al.	55	123	57	124
+Kalb et al.	23	37	15	35
+Shelton et al.	26	98	19	102
+HDTSG	46	113	56	116
+Lecrubier et al.	98	186	80	189
+#dat.nielweise2007	binary
+1	0	116	3	117
+2	1	44	3	35
+3	2	208	9	195
+4	0	130	7	136
+5	5	151	6	157
+6	1	98	4	139
+7	1	174	3	177
+8	1	74	2	39
+9	1	97	19	103
+10	1	113	2	122
+11	0	66	7	64
+12	0	70	1	58
+13	3	188	5	175
+14	6	187	11	180
+15	0	118	0	105
+16	0	252	1	262
+17	1	345	3	362
+18	4	64	1	69
+#dat.normand1999	continuous
+1	55	47	155	75	64	156
+2	27	7	31	29	4	32
+3	64	17	75	119	29	71
+4	66	20	18	137	48	18
+5	14	8	8	18	11	13
+6	19	7	57	18	4	52
+7	52	45	34	41	34	33
+8	21	16	110	31	27	183
+9	30	27	60	23	20	52
+#dat.yusuf1985-6	binary
+Balcon	14	56	15	58
+Clausen	18	66	19	64
+Multicentre	15	100	12	95
+Barber	10	52	12	47
+Norris	21	226	24	228
+Kahler	3	38	6	31
+Ledwich	2	20	3	20
+Snow 2	19	76	15	67
+Fuccella	15	106	9	114
+Briant	5	62	4	57
+Pitt	0	9	0	8
+Lombardo	8	133	11	127
+Thompson	3	48	3	49
+Hutton	0	16	0	13
+Tonkin	1	42	1	46
+Gupta	0	25	3	25
+Barber	14	221	15	228
+Yusuf	0	11	0	11
+Wilcox 1	8	259	7	129
+Wilcox 2	6	157	4	158
+CPRG	3	177	2	136
+#dat.yusuf1985-9	binary
+Sloman	3	26	4	23
+Waagstein	0	39	0	15
+Evemy	6	46	3	48
+Peter	1	47	2	48
+Norris 1	0	20	0	23
+Norris 2	1	33	0	29
+Mueller	3	47	1	44
+Macleod	1	26	0	26
+Lloyd	1	15	1	15
+Azancot	0	14	0	12
+von Essen	1	25	1	26
+Nigam	0	20	0	20
+Yusuf	4	244	13	233
+UKCSG	4	56	5	52
+ICSG	3	73	4	71
+Federman	1	50	0	51
+Heber	3	83	0	83
+Norris (PREMIS)	15	364	14	371
+Gupta	0	15	0	15
+Campbell	1	20	2	19
+Roberts (MILIS)	0	134	0	135
+MIAMI	74	2877	87	2901
+Owensby	0	50	1	50
+Andersen	29	238	24	242
+Salathia	25	416	20	384
+Hjalmarson	18	698	23	697
+#dat.yusuf1985-10	binary
+Reynolds (1 y)	3	38	3	39
+Wilhelmsson (2 y)	7	114	14	116
+Ahlmark (2 y)	5	69	11	93
+Multicentre Int (1-3 y)	102	1533	127	1520
+Baber (3-9 mo)	28	355	27	365
+Rehnqvist (1 y)	4	59	6	52
+Norwegian Multicentre (1-3 y)	98	945	152	939
+Taylor (mean 4 y)	60	632	48	471
+Hansteen (1 y)	25	278	37	282
+BHAT TM (median 2 y)	138	1916	188	1921
+Julian (1 y)	64	873	52	583
+Australian/Swedish (2 y)	45	263	47	266
+Manger Cats (1 y)	9	291	16	293
+EIS (1 y)	57	858	45	883
+Rehnqvist (3 y)	25	154	31	147
+Barber (2 y)	33	207	38	213
+Yusuf	1	11	1	11
+Wilcox 1 (1 y)	28	251	12	122
+Wilcox 2 (6 wk)	8	151	6	154
+CPRG (8 wk)	6	174	3	134
+Andersen (1 y)	32	209	40	218
+Salathia (1 y)	27	391	43	364
+Hjalmarson (13 wk)	22	680	39	674
+#dat.yusuf1985-11	binary
+Reynolds	3	38	2	39
+Wilhelmsson	16	114	18	116
+Ahlmark	3	69	14	93
+Multicentre Int	75	1533	97	1520
+Baber	15	355	15	365
+Rehnqvist	3	59	5	52
+Norwegian Multicentre	90	945	131	939
+Taylor	67	632	58	471
+Hansteen	16	278	21	282
+BHAT	103	1916	121	1921
+Julian	24	873	22	583
+Australian/Swedish	25	263	28	266
+Manger Cats	16	291	20	293
+EIS	36	858	38	883
+Rehnqvist	18	154	31	147
+Barber	9	222	21	226
+Yusuf	0	11	0	11
+Wilcox 2	1	157	5	158
+CPRG	3	177	7	136
+Hjalmarson	26	698	39	697
+#dat.yusuf1985-12a	binary
+Reynolds	3	39	3	39
+Wilhelmsson	3	114	11	116
+Ahlmark	1	69	9	93
+Multicentre Int	29	1533	51	1520
+Baber	10	355	6	365
+Rehnqvist	3	59	4	52
+Norwegian Multicentre	66	945	110	939
+Taylor	33	632	25	471
+Hansteen	11	278	23	282
+BHAT	64	1916	89	1921
+Julian	25	873	14	583
+Manger Cats	7	290	11	293
+EIS	25	858	24	883
+Rehnqvist	9	154	21	147
+#dat.yusuf1985-12b	binary
+Reynolds	0	39	0	39
+Wilhelmsson	4	114	3	116
+Ahlmark	4	69	2	93
+Multicentre Int	73	1533	76	1520
+Baber	18	355	21	365
+Rehnqvist	1	59	2	52
+Norwegian Multicentre	32	945	42	939
+Taylor	27	632	23	471
+Hansteen	14	278	14	282
+BHAT	74	1916	99	1921
+Julian	39	873	38	583
+Manger Cats	2	290	5	293
+EIS	32	858	21	883
+Rehnqvist	16	154	10	147
+#dat.michael2013	continuous
+McCabe and Castel  2008 - Experiment 3 - No Critique	3.12	0.65	26	2.89	0.79	28
+Michael et al.  2013 - Experiment 1	2.86	0.61	98	2.9	0.58	99
+Michael et al.  2013 - Experiment 2	2.85	0.57	33	2.62	0.54	42
+Michael et al.  2013 - Experiment 3	3.07	0.55	21	2.96	0.36	24
+Michael et al.  2013 - Experiment 4	2.89	0.6	184	2.93	0.6	184
+Michael et al.  2013 - Experiment 5	2.91	0.52	255	2.86	0.59	274
+McCabe and Castel  2008 - Experiment 3 - Critique	3	0.54	28	2.69	0.55	26
+Michael et al.  2013 - Experiment 6	2.6	0.83	55	2.5	0.84	58
+Michael et al.  2013 - Experiment 7	2.74	0.51	34	2.41	0.78	34
+Michael et al.  2013 - Experiment 8	2.68	0.69	93	2.73	0.67	98
+Michael et al.  2013 - Experiment 9	2.72	0.68	95	2.54	0.66	99
+Michael et al.  2013 - Experiment 10	2.64	0.71	97	2.66	0.65	94
+#meta.Fleiss1993bin	binary
+MRC-1	49	615	67	624
+CDP	44	758	64	771
+MRC-2	102	832	126	850
+GASP	32	317	38	309
+PARIS	85	810	52	406
+AMIS	246	2267	219	2257
+ISIS-2	1570	8587	1720	8600
+#meta.Fleiss1993cont	continuous
+Davis	5	4.7	13	6.5	3.8	13
+Florell	4.9	1.71	30	6.1	2.3	50
+Gruen	22.5	3.44	35	24.9	10.65	35
+Hart	12.5	1.47	20	12.3	1.66	20
+Wilson	6.5	0.76	8	7.38	1.41	8
+#meta.Pagliaro1992-Betablocker	binary
+1	2	43	13	41
+2	12	68	13	72
+3	4	20	4	16
+4	20	116	30	111
+5	1	30	11	49
+6	7	53	10	53
+7	18	85	31	89
+8	2	51	11	51
+9	8	23	2	25
+#meta.Pagliaro1992-Sclerotherapy	binary
+1	9	42	13	41
+2	13	73	13	72
+10	4	18	0	19
+11	3	35	22	36
+12	5	56	30	53
+13	5	16	6	18
+14	3	23	9	22
+15	11	49	31	46
+16	19	53	9	60
+17	17	53	26	60
+18	10	71	29	69
+19	12	41	14	41
+20	0	21	3	20
+21	13	33	14	35
+22	31	143	23	138
+23	20	55	19	51
+24	3	13	12	16
+25	3	21	5	28
+26	6	22	2	24
+#meta.cisapride	binary
+Creytens [13]	15	16	9	16
+Milo [14]	12	16	1	16
+Francois and De Nutte [15]	29	34	18	34
+Deruyttere et al. [16]	42	56	31	56
+Hannon [17]	14	22	6	22
+Roesch [18]	44	54	17	55
+De Nutte et al. [19]	14	17	7	15
+Hausken and Bestad[20]	29	58	23	58
+Chung [21]	10	14	3	15
+Van Outryve et al.[22]	17	26	6	27
+Al-Quorain et al. [23]	38	44	12	45
+Kellow et al. [24]	19	29	22	30
+Yeoh et al. [25]	21	38	19	38
+#meta.caffeine	binary
+Amore-Coffea	2	31	10	34
+Deliciozza	10	40	9	40
+Kahve-Paradiso	0	0	0	0
+Mama-Kaffa	12	53	9	61
+Morrocona	3	15	1	17
+Norscafe	19	68	9	64
+Oohlahlazza	4	35	2	37
+Piazza-Allerta	8	35	6	37

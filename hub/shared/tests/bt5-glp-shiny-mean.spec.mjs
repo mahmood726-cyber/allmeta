@@ -4,6 +4,7 @@
 //  3. The cumulative plot is sorted by effect but its rows were numbered 1, +2, ..., not named.
 //  4. A CSV with other column names gave "Error: [object Object]".
 import { test, expect } from '@playwright/test';
+import { shinyReady } from './_shiny_ready.mjs';
 import fs from 'node:fs';
 
 const BASE = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
@@ -14,6 +15,7 @@ test('mean-single-group: plots reach the uploaded data and every interval uses t
   await page.goto(BASE + '/r-shiny/mean-single-group/', { waitUntil: 'domcontentloaded' });
   const app = page.frameLocator('iframe');
   await expect(app.locator('#data_table table').first()).toBeVisible({ timeout: 150_000 });
+  await shinyReady(app);
   await app.locator('#file').setInputFiles({ name: 'bp.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
   await expect(app.locator('#data_table')).toContainText('Zeta', { timeout: 30_000 });
   await app.locator('#conf_level').evaluate(s => s.selectize.setValue('99'));

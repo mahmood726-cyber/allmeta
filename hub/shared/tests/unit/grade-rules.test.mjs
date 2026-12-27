@@ -66,3 +66,12 @@ test('MD and SMD use 0 as the null (they are differences, not ratios) and get no
   for(const t of ['RR','OR','HR']) assert.equal(G.suggest({effectType:t,effect:'3.1',ciLo:'2.2',ciHi:'4.4'},{}).large.level,1,t);
   assert.equal(G.suggest({effectType:'RR',effect:'0',ciLo:'0',ciHi:'0.5'},{}).large,undefined);
 });
+
+test('an interval that ends exactly at no effect includes it (main said "excludes no effect")',()=>{
+  for(const o of [{effectType:'MD',effect:'-0.25',ciLo:'-0.5',ciHi:'0'},{effectType:'SMD',effect:'0.2',ciLo:'0',ciHi:'0.4'},{effectType:'RR',effect:'0.8',ciLo:'0.64',ciHi:'1.00'}]){
+    const imp=G.suggest(o,{}).imp; assert.equal(imp.level,1,JSON.stringify(o)); assert.match(imp.rule,/includes no effect/);
+  }
+  assert.equal(G.suggest({effectType:'MD',effect:'-0.25',ciLo:'-0.5',ciHi:'-0.01'},{}).imp.level,0);
+  const large=G.suggest({effectType:'RR',effect:'2.4',ciLo:'1',ciHi:'5.8'},{}).large;
+  assert.equal(large.level,0); assert.match(large.rule,/includes no effect, so no upgrade/);
+});

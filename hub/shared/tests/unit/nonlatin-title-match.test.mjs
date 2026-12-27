@@ -2,6 +2,7 @@
 // word or a number looked identical. search/ then dropped one of the two records, and the shared
 // reviewer-file merge (shared/sr-collab-v1.js) put a decision on the wrong record.
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -13,7 +14,7 @@ const start = html.indexOf('    function clean(s, cap)'), end = html.indexOf('  
 assert.ok(start > 0 && end > start, 'dedup code markers');
 const ctx = vm.createContext({});
 vm.runInContext(html.slice(start, end) + '\nthis.dedup = dedup; this.normTitle = normTitle;', ctx);
-const Collab = createRequire(import.meta.url)(new URL('shared/sr-collab-v1.js', root).pathname);
+const Collab = createRequire(import.meta.url)(fileURLToPath(new URL('shared/sr-collab-v1.js', root)));
 
 const kept = titles => ctx.dedup(titles.map((title, i) => ({ source: ['EuropePMC', 'Crossref'][i], title, doi: '', authors: [] }))).filter(r => !r.dup).length;
 const landed = (title, incoming) => {

@@ -491,8 +491,10 @@
       "Conference abstract", "Wrong language", "Full text unavailable"
     ];
 
+    // shared/toast.js defines window.Toast. This page called another name, which nothing defines, so its notices only
+    // reached the console.
     var toast = function (m) {
-      try { if (window.AlmToast && AlmToast.show) return AlmToast.show(m); } catch (e) {}
+      try { if (window.Toast && Toast.show) return Toast.show(m, "info", Math.min(9000, Math.max(3000, 60 * String(m).length))); } catch (e) {}
       try { console.log(m); } catch (e) {}
     };
 
@@ -2364,6 +2366,7 @@
     // target has NOT been reached". Reject (safe to stop) when p < 1−confidence.
     // This is a real statistical guarantee, replacing the eyeballed "long irrelevant
     // run" heuristic. Faithful port of buscarR::calculate_h0 (bias=1, exact urn).
+    // buscarR: MIT License, Copyright (c) 2023 Max Callaghan (see NOTICE).
     function _lgamma(x) {
       var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
       var y = x, tmp = x + 5.5, ser = 1.000000000190015, j;
@@ -2741,12 +2744,14 @@
       // decisions on records that were since removed or flagged duplicate (which would make "screened" exceed N).
       stageRecords().forEach(function (r) { if (!r.dup) live[r.id] = true; });
       (S.audit || []).forEach(function (e) {
-        if (e.action !== "decision" || e.stage !== S.stage || e.actor !== who || !e.recordId) return;
-        var d = e.after && e.after[who] && e.after[who].d;
+        // "Undo last decision" is logged with the state it went back to in after.state
+        var undone = e.action === "undo", to = undone ? e.after && e.after.state : e.after;
+        if ((e.action !== "decision" && !undone) || e.stage !== S.stage || e.actor !== who || !e.recordId) return;
+        var d = to && to[who] && to[who].d;
         if (!live[e.recordId]) return;
         if (d !== "include" && d !== "exclude") {
           // a cleared decision also leaves the order, or deciding the record again would count it twice
-          if (last[e.recordId] != null && d === "") { delete last[e.recordId]; order.splice(order.indexOf(e.recordId), 1); }
+          if (last[e.recordId] != null && (undone || d === "")) { delete last[e.recordId]; order.splice(order.indexOf(e.recordId), 1); }
           return;
         }
         if (last[e.recordId] == null) order.push(e.recordId);
@@ -2767,7 +2772,7 @@
       if (t.r < 1) msg = "No relevant record found yet: the rule cannot say anything.";
       else if (t.n >= t.N) msg = "All " + t.N + " records screened.";
       else if (t.stop) msg = "Rule: stopping is supported. Confidence that recall ≥ " + Math.round(t.target * 100) + "% is " + (100 * t.confidence).toFixed(1) + "% (p = " + t.p.toPrecision(2) + "). Screened " + t.n + " of " + t.N + "; " + t.saved + " records could be skipped. " + t.r + " relevant found.";
-      else msg = "Rule: keep screening. Confidence that recall ≥ " + Math.round(t.target * 100) + "% is only " + (100 * t.confidence).toFixed(1) + "% (needs " + Math.round(100 * t.conf) + "%). Last " + t.window + " screened contained " + t.rWindow + " relevant; " + t.r + " found so far, " + t.n + " of " + t.N + " screened.";
+      else msg = "Rule: keep screening. Confidence that recall ≥ " + Math.round(t.target * 100) + "% is only " + (100 * t.confidence).toFixed(1) + "% (needs " + Math.round(100 * (1 - t.alpha)) + "%). Last " + t.window + " screened contained " + t.rWindow + " relevant; " + t.r + " found so far, " + t.n + " of " + t.N + " screened.";
       msg += " Heuristic (" + m + " irrelevant in a row): current run " + h.run + (h.stop ? ", would stop. This heuristic carries no recall guarantee." : ", would continue. This heuristic carries no recall guarantee.");
       if (S.sort !== "ml") msg += " Warning: the list is not sorted by ML rank, so the rule's assumption may not hold.";
       out.textContent = msg;

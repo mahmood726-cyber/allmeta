@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metasens 1.5-3 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* copas/copas-orbbound.js -- metasens::orbbound() (metasens 1.5-3): the Copas & Jackson (2004) bound
  * for outcome reporting bias, which the copas page did not offer.
  *

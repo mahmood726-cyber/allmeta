@@ -48,6 +48,9 @@
       // arbitrary point that differs between implementations, so there is no fit to report.
       const median=input['med.val'];
       if(pairs.every(([a,b])=>input[a]!==median&&input[b]===median))throw new Error(`row 1: quantile ${pairs.map(([,b])=>b).join(' and ')} equals med.val=${median}; the Box-Cox power cannot be identified from these quantiles, so no mean or SD is given`);
+      // Both quantiles of a pair at the median: 0/0, and estmeansd stops with an error.
+      const both=pairs.find(([a,b])=>input[a]===median&&input[b]===median);
+      if(both)throw new Error(`row 1: quantile ${both.join(' and ')} equal med.val=${median}; the Box-Cox power cannot be identified from these quantiles, so no mean or SD is given (estmeansd stops with an error)`);
       // With a lower quantile at the median the criterion is infinite at every lambda. estmeansd still reports the end of
       // its search interval; the same numbers are shown, with a warning.
       const tied=pairs.map(([a])=>a).filter(a=>input[a]===median);
