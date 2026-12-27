@@ -149,10 +149,10 @@
     if (m.label !== undefined) { var seen = {}, rep = 0; table.rows.forEach(function (r) { var k = r[m.label]; if (seen[k]) rep++; seen[k] = 1; }); labelsRepeat = rep > 0 && rep >= table.rows.length / 4; }
     if (has(m, "label", "treat") && labelsRepeat && (has(m, "events", "total") || has(m, "mean", "sd") ))
       return fin("network", ["A study column that repeats and a treatment/arm column: one row per study arm, the layout of a network meta-analysis."]);
-    if (m.dose !== undefined && (has(m, "est", "se") || has(m, "events", "total") || has(m, "mean", "sd") ))
+    if (m.dose !== undefined && (has(m, "est", "se") || has(m, "est", "vi") || has(m, "events", "total") || has(m, "mean", "sd") ))
       return fin("dose-response", ["A dose/exposure column next to an effect or counts: dose-response data."]);
-    if (m.dose !== undefined && m.label !== undefined && has(m, "est", "lo", "hi") && dosesWithUnits(table, m))
-      return { type: null, mapping: m, confidence: "none", headers: table.headers, reasons: ["This looks like a dose-response table: several rows per study, each at its own dose, so they are not pooled as separate studies. The doses are written with a unit; write them as numbers only (10, not 10 mg) and put the unit in the column name."] };
+    if (m.dose !== undefined && m.label !== undefined && has(m, "est", "lo", "hi") && dosesNotNumbers(table, m))
+      return { type: null, mapping: m, confidence: "none", headers: table.headers, reasons: ["This looks like a dose-response table: several rows per study, each at its own dose, so they are not pooled as separate studies. The doses are not plain numbers (a unit, a range or words). Write each as one number (10, not 10 mg, 5-10 or low) and put the unit in the column name. If this column is not a dose, rename it."] };
     // The same with confidence limits in place of a standard error: several rows of one study, each at its own dose,
     // share a reference group and are not separate studies. One row per study stays an ordinary table.
     if (m.dose !== undefined && m.label !== undefined && has(m, "est", "lo", "hi") && severalDoses(table, m))
@@ -196,20 +196,17 @@
     return allNumbers && several;
   }
 
-  // "10 mg", "20mg": every filled dose cell is a number followed by the same unit, and a study has two of them.
-  function dosesWithUnits(table, m) {
-    var seen = {}, several = false, unit = null;
-    var all = table.rows.every(function (r) {
+  // "10 mg", "5-10", "low dose": some study has two different dose cells, not all dose cells are numbers, and the
+  // column is named for a dose or its cells read like amounts.
+  function dosesNotNumbers(table, m) {
+    var seen = {}, several = false, text = false, likeDose = /dos|mg/i.test(table.headers[m.dose]);
+    table.rows.forEach(function (r) {
       var cell = String(r[m.dose] == null ? "" : r[m.dose]).trim(), k = r[m.label];
-      if (cell === "") return true;
-      var x = /^([0-9]+(?:\.[0-9]+)?)\s*([^0-9\s].{0,15})$/.exec(cell);
-      if (!x && num(cell) === 0) return true;
-      if (!x || (unit !== null && x[2].toLowerCase() !== unit)) return false;
-      unit = x[2].toLowerCase();
-      if (k) { if (seen[k] !== undefined && seen[k] !== x[1]) several = true; else seen[k] = x[1]; }
-      return true;
+      if (cell === "") return;
+      if (isNaN(num(cell))) { text = true; if (/\d|\b(low|medium|moderate|high|dose)\b/i.test(cell)) likeDose = true; }
+      if (k) { if (seen[k] !== undefined && seen[k] !== cell) several = true; else seen[k] = cell; }
     });
-    return all && several;
+    return several && text && likeDose;
   }
 
   // Studies that have both a reference row (its limits equal to the estimate, or a standard error of 0) and other
@@ -219,7 +216,9 @@
     table.rows.forEach(function (r) {
       var y = num(r[m.est]), k = r[m.label];
       if (!k || isNaN(y)) return;
-      var isRef = (m.lo !== undefined && m.hi !== undefined && num(r[m.lo]) === y && num(r[m.hi]) === y) || (m.se !== undefined && num(r[m.se]) === 0);
+      var blank = function (i) { return i === undefined || String(r[i] == null ? "" : r[i]).trim() === ""; };
+      var isRef = (m.lo !== undefined && m.hi !== undefined && num(r[m.lo]) === y && num(r[m.hi]) === y) || (m.se !== undefined && num(r[m.se]) === 0) || (m.vi !== undefined && num(r[m.vi]) === 0) ||
+        ((y === 0 || y === 1) && blank(m.se) && blank(m.vi) && blank(m.lo) && blank(m.hi));
       (isRef ? ref : other)[k] = true;
     });
     return Object.keys(ref).filter(function (k) { return other[k]; }).length >= 2;

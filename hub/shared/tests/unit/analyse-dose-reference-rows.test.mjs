@@ -32,5 +32,5 @@ test('one row per study with a dose column stays an ordinary table', () => {
 test('doses written with a unit are not pooled as separate studies', () => {
   const d = table('study,dose,rr,lower,upper', ['A,10 mg,1.2,1,1.5', 'A,20 mg,1.5,1.2,1.9', 'B,10 mg,1.1,0.9,1.4', 'B,20mg,1.4,1.1,1.8']);
   assert.strictEqual(d.type, null);
-  assert.match(d.reasons[0], /numbers only/);
+  assert.match(d.reasons[0], /Write each as one number/);
 });
