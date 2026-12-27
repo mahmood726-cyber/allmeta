@@ -610,6 +610,8 @@
           nativeNote.style.display = "none";
           if (apiErr) resBody.innerHTML = `<tr><td colspan="7" style="color:var(--err)">Extractor error: ${esc(apiErr)}</td></tr>`;
         }
+        // A ratio written with a minus sign is not turned positive: say what was left out, whichever engine ran.
+        (nativeExt.refused || []).forEach(msg => resBody.insertAdjacentHTML("beforeend", `<tr class="refused"><td colspan="7" style="color:var(--err)">${esc(msg)}</td></tr>`));
       } catch (err) {
         dropResults();
         resBody.innerHTML = `<tr><td colspan="7" style="color:var(--err)">Error: ${esc(err.message)}</td></tr>`;
