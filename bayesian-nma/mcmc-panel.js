@@ -154,7 +154,7 @@
   }
 
   // ---- export ----
-  function q(v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function q(v) { v = String(v); if (/^[=+@\t\r]/.test(v) || (v.charAt(0) === "-" && isNaN(Number(v)))) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function num(x) { return typeof x === "number" && isFinite(x) ? String(x) : "NA"; }
   function toCSV(rep) {
     var L = ["section,name,mean,sd,q2.5,q25,median,q75,q97.5,mcse,ess,rhat"];

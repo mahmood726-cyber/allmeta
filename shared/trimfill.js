@@ -155,14 +155,19 @@
     var z = order.map(function (i) { return s * yi[i]; });
     var vz = order.map(function (i) { return vi[i]; });
 
+    // A distance that is 0 in exact arithmetic must stay 0: the pooled mean of equal effects can come back one bit off,
+    // and then every study counted as lying on one side (10 identical effects: up to 6 studies filled in). Same rule as
+    // pet-peese and pubbias-tests; meta::trimfill gives k0 = 0 for identical effects.
+    var tiny = 4 * k * Number.EPSILON * Math.max.apply(null, z.map(Math.abs));
     var k0 = 0, k0sav = -1, iter = 0, betaZ = 0, maxiter = opts.maxiter || (opts.maCommon === true ? 50 : 100);
+    function dist(v) { var d = v - betaZ; return Math.abs(d) <= tiny ? 0 : d; }
     while (Math.abs(k0 - k0sav) > 0 && k0 < k && iter < maxiter) {
       k0sav = k0; iter++;
       var nt = k - k0;
       betaZ = _poolMu(z.slice(0, nt), vz.slice(0, nt), trimMethod);
-      var ranks = _rankAbsFirst(z.map(function (v) { return v - betaZ; }), opts.maCommon === true);
+      var ranks = _rankAbsFirst(z.map(dist), opts.maCommon === true);
       var Sr = 0;
-      for (var i = 0; i < k; i++) if (z[i] - betaZ > 0) Sr += ranks[i];
+      for (var i = 0; i < k; i++) if (dist(z[i]) > 0) Sr += ranks[i];
       var L0 = (4 * Sr - k * (k + 1)) / (2 * k - 1);
       k0 = Math.max(0, Math.round(L0));
     }

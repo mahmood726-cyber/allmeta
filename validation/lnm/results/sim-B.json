@@ -1,0 +1,616 @@
+{
+ "seed": 2002,
+ "metaAnalyses": 1000,
+ "validDraws": 2000,
+ "nPerArm": [
+  10,
+  20,
+  50
+ ],
+ "settings": [
+  {
+   "theta": "0",
+   "k": 20,
+   "targetMean": 0,
+   "targetGeometric": 0,
+   "methods": {
+    "|g|": {
+     "target": 0,
+     "est": 0.20755,
+     "bias": 0.20755,
+     "mcse": 0.0011582,
+     "cover": 0.012,
+     "medianLower": 0.07345,
+     "lowerAbove0p1": 0.25,
+     "width": 0.26345
+    },
+    "folded |d|": {
+     "target": 0,
+     "est": 0.27299,
+     "bias": 0.27299,
+     "mcse": 0.000631,
+     "cover": 0,
+     "medianLower": 0.17687,
+     "lowerAbove0p1": 1,
+     "width": 0.18804
+    },
+    "lnM SAFE paper rule": {
+     "target": 0,
+     "est": 0.2672,
+     "bias": 0.2672,
+     "mcse": 0.0014055,
+     "cover": 0,
+     "medianLower": 0.18709,
+     "lowerAbove0p1": 0.968,
+     "width": 0.21223
+    },
+    "lnM SAFE mean of draws": {
+     "target": 0,
+     "est": 0.36849,
+     "bias": 0.36849,
+     "mcse": 0.0008166,
+     "cover": 0,
+     "medianLower": 0.26707,
+     "lowerAbove0p1": 1,
+     "width": 0.23246
+    },
+    "lnM plug-in, undefined dropped": {
+     "target": 0,
+     "est": 0.54177,
+     "bias": 0.54177,
+     "mcse": 0.0056673,
+     "cover": 0,
+     "medianLower": 0.1722,
+     "lowerAbove0p1": 0.74078,
+     "width": 30.334
+    },
+    "signed g, then magnitude": {
+     "target": 0,
+     "est": 0.072254,
+     "bias": 0.072254,
+     "mcse": 0.0015624,
+     "cover": null,
+     "medianLower": null,
+     "lowerAbove0p1": null,
+     "width": null
+    },
+    "signed g, |pooled|": {
+     "target": 0,
+     "est": 0.049038,
+     "bias": 0.049038,
+     "mcse": 0.0011478,
+     "cover": 0.977,
+     "medianLower": 0,
+     "lowerAbove0p1": 0,
+     "width": 0.18697
+    }
+   }
+  },
+  {
+   "theta": "0",
+   "k": 100,
+   "targetMean": 0,
+   "targetGeometric": 0,
+   "methods": {
+    "|g|": {
+     "target": 0,
+     "est": 0.20503,
+     "bias": 0.20503,
+     "mcse": 0.00049232,
+     "cover": 0,
+     "medianLower": 0.14986,
+     "lowerAbove0p1": 1,
+     "width": 0.10953
+    },
+    "folded |d|": {
+     "target": 0,
+     "est": 0.26734,
+     "bias": 0.26734,
+     "mcse": 0.00026454,
+     "cover": 0,
+     "medianLower": 0.22782,
+     "lowerAbove0p1": 1,
+     "width": 0.078137
+    },
+    "lnM SAFE paper rule": {
+     "target": 0,
+     "est": 0.26232,
+     "bias": 0.26232,
+     "mcse": 0.00065098,
+     "cover": 0,
+     "medianLower": 0.22214,
+     "lowerAbove0p1": 1,
+     "width": 0.086194
+    },
+    "lnM SAFE mean of draws": {
+     "target": 0,
+     "est": 0.36279,
+     "bias": 0.36279,
+     "mcse": 0.0003583,
+     "cover": 0,
+     "medianLower": 0.31764,
+     "lowerAbove0p1": 1,
+     "width": 0.095179
+    },
+    "lnM plug-in, undefined dropped": {
+     "target": 0,
+     "est": 0.56502,
+     "bias": 0.56502,
+     "mcse": 0.0025984,
+     "cover": 0,
+     "medianLower": 0.38632,
+     "lowerAbove0p1": 1,
+     "width": 0.43434
+    },
+    "signed g, then magnitude": {
+     "target": 0,
+     "est": 0.037715,
+     "bias": 0.037715,
+     "mcse": 0.00092248,
+     "cover": null,
+     "medianLower": null,
+     "lowerAbove0p1": null,
+     "width": null
+    },
+    "signed g, |pooled|": {
+     "target": 0,
+     "est": 0.021486,
+     "bias": 0.021486,
+     "mcse": 0.00053734,
+     "cover": 0.951,
+     "medianLower": 0,
+     "lowerAbove0p1": 0,
+     "width": 0.076978
+    }
+   }
+  },
+  {
+   "theta": "0.2",
+   "k": 20,
+   "targetMean": 0.2,
+   "targetGeometric": 0.2,
+   "methods": {
+    "|g|": {
+     "target": 0.2,
+     "est": 0.26959,
+     "bias": 0.069587,
+     "mcse": 0.0015167,
+     "cover": 0.912,
+     "medianLower": 0.13612,
+     "lowerAbove0p1": 0.772,
+     "width": 0.26498
+    },
+    "folded |d|": {
+     "target": 0.2,
+     "est": 0.31055,
+     "bias": 0.11055,
+     "mcse": 0.0010027,
+     "cover": 0.388,
+     "medianLower": 0.20762,
+     "lowerAbove0p1": 1,
+     "width": 0.19946
+    },
+    "lnM SAFE paper rule": {
+     "target": 0.2,
+     "est": 0.28889,
+     "bias": 0.088888,
+     "mcse": 0.001656,
+     "cover": 0.503,
+     "medianLower": 0.19934,
+     "lowerAbove0p1": 0.981,
+     "width": 0.2304
+    },
+    "lnM SAFE mean of draws": {
+     "target": 0.2,
+     "est": 0.40251,
+     "bias": 0.20251,
+     "mcse": 0.0011016,
+     "cover": 0,
+     "medianLower": 0.29359,
+     "lowerAbove0p1": 1,
+     "width": 0.24722
+    },
+    "lnM plug-in, undefined dropped": {
+     "target": 0.2,
+     "est": 0.55723,
+     "bias": 0.35723,
+     "mcse": 0.0041357,
+     "cover": 0.253,
+     "medianLower": 0.26628,
+     "lowerAbove0p1": 0.957,
+     "width": 1.8593
+    },
+    "signed g, then magnitude": {
+     "target": 0.2,
+     "est": 0.20331,
+     "bias": 0.0033126,
+     "mcse": 0.0019377,
+     "cover": null,
+     "medianLower": null,
+     "lowerAbove0p1": null,
+     "width": null
+    },
+    "signed g, |pooled|": {
+     "target": 0.2,
+     "est": 0.19738,
+     "bias": -0.0026231,
+     "mcse": 0.0019943,
+     "cover": 0.975,
+     "medianLower": 0.058483,
+     "lowerAbove0p1": 0.256,
+     "width": 0.27206
+    }
+   }
+  },
+  {
+   "theta": "0.5",
+   "k": 20,
+   "targetMean": 0.5,
+   "targetGeometric": 0.5,
+   "methods": {
+    "|g|": {
+     "target": 0.5,
+     "est": 0.50518,
+     "bias": 0.0051848,
+     "mcse": 0.0018325,
+     "cover": 0.982,
+     "medianLower": 0.36772,
+     "lowerAbove0p1": 1,
+     "width": 0.27638
+    },
+    "folded |d|": {
+     "target": 0.5,
+     "est": 0.50119,
+     "bias": 0.001188,
+     "mcse": 0.0016855,
+     "cover": 0.978,
+     "medianLower": 0.37819,
+     "lowerAbove0p1": 1,
+     "width": 0.244
+    },
+    "lnM SAFE paper rule": {
+     "target": 0.5,
+     "est": 0.45176,
+     "bias": -0.048244,
+     "mcse": 0.0029102,
+     "cover": 0.933,
+     "medianLower": 0.31817,
+     "lowerAbove0p1": 0.996,
+     "width": 0.33233
+    },
+    "lnM SAFE mean of draws": {
+     "target": 0.5,
+     "est": 0.57584,
+     "bias": 0.075839,
+     "mcse": 0.0018304,
+     "cover": 0.87,
+     "medianLower": 0.43889,
+     "lowerAbove0p1": 1,
+     "width": 0.3055
+    },
+    "lnM plug-in, undefined dropped": {
+     "target": 0.5,
+     "est": 0.69857,
+     "bias": 0.19857,
+     "mcse": 0.0025393,
+     "cover": 0.461,
+     "medianLower": 0.50703,
+     "lowerAbove0p1": 1,
+     "width": 0.45304
+    },
+    "signed g, then magnitude": {
+     "target": 0.5,
+     "est": 0.49189,
+     "bias": -0.0081101,
+     "mcse": 0.0019648,
+     "cover": null,
+     "medianLower": null,
+     "lowerAbove0p1": null,
+     "width": null
+    },
+    "signed g, |pooled|": {
+     "target": 0.5,
+     "est": 0.49164,
+     "bias": -0.0083623,
+     "mcse": 0.0019698,
+     "cover": 0.978,
+     "medianLower": 0.3521,
+     "lowerAbove0p1": 1,
+     "width": 0.28278
+    }
+   }
+  },
+  {
+   "theta": "0.8",
+   "k": 20,
+   "targetMean": 0.8,
+   "targetGeometric": 0.8,
+   "methods": {
+    "|g|": {
+     "target": 0.8,
+     "est": 0.78843,
+     "bias": -0.011574,
+     "mcse": 0.0020413,
+     "cover": 0.966,
+     "medianLower": 0.64369,
+     "lowerAbove0p1": 1,
+     "width": 0.28661
+    },
+    "folded |d|": {
+     "target": 0.8,
+     "est": 0.77443,
+     "bias": -0.025571,
+     "mcse": 0.0020377,
+     "cover": 0.944,
+     "medianLower": 0.63221,
+     "lowerAbove0p1": 1,
+     "width": 0.27944
+    },
+    "lnM SAFE paper rule": {
+     "target": 0.8,
+     "est": 0.78975,
+     "bias": -0.010252,
+     "mcse": 0.0040836,
+     "cover": 0.908,
+     "medianLower": 0.6421,
+     "lowerAbove0p1": 1,
+     "width": 0.39919
+    },
+    "lnM SAFE mean of draws": {
+     "target": 0.8,
+     "est": 0.85313,
+     "bias": 0.053128,
+     "mcse": 0.0023317,
+     "cover": 0.922,
+     "medianLower": 0.69674,
+     "lowerAbove0p1": 1,
+     "width": 0.34381
+    },
+    "lnM plug-in, undefined dropped": {
+     "target": 0.8,
+     "est": 0.9262,
+     "bias": 0.1262,
+     "mcse": 0.0023077,
+     "cover": 0.705,
+     "medianLower": 0.76289,
+     "lowerAbove0p1": 1,
+     "width": 0.36661
+    },
+    "signed g, then magnitude": {
+     "target": 0.8,
+     "est": 0.78597,
+     "bias": -0.014031,
+     "mcse": 0.0020556,
+     "cover": null,
+     "medianLower": null,
+     "lowerAbove0p1": null,
+     "width": null
+    },
+    "signed g, |pooled|": {
+     "target": 0.8,
+     "est": 0.78596,
+     "bias": -0.014038,
+     "mcse": 0.0020557,
+     "cover": 0.965,
+     "medianLower": 0.64015,
+     "lowerAbove0p1": 1,
+     "width": 0.28857
+    }
+   }
+  },
+  {
+   "theta": "1.4",
+   "k": 20,
+   "targetMean": 1.4,
+   "targetGeometric": 1.4,
+   "methods": {
+    "|g|": {
+     "target": 1.4,
+     "est": 1.3748,
+     "bias": -0.0252,
+     "mcse": 0.0022016,
+     "cover": 0.954,
+     "medianLower": 1.2203,
+     "lowerAbove0p1": 1,
+     "width": 0.31029
+    },
+    "folded |d|": {
+     "target": 1.4,
+     "est": 1.3694,
+     "bias": -0.03065,
+     "mcse": 0.0022442,
+     "cover": 0.948,
+     "medianLower": 1.2129,
+     "lowerAbove0p1": 1,
+     "width": 0.31407
+    },
+    "lnM SAFE paper rule": {
+     "target": 1.4,
+     "est": 1.4749,
+     "bias": 0.074929,
+     "mcse": 0.0025343,
+     "cover": 0.89,
+     "medianLower": 1.3143,
+     "lowerAbove0p1": 1,
+     "width": 0.35943
+    },
+    "lnM SAFE mean of draws": {
+     "target": 1.4,
+     "est": 1.4581,
+     "bias": 0.058051,
+     "mcse": 0.0023853,
+     "cover": 0.922,
+     "medianLower": 1.2935,
+     "lowerAbove0p1": 1,
+     "width": 0.35557
+    },
+    "lnM plug-in, undefined dropped": {
+     "target": 1.4,
+     "est": 1.4739,
+     "bias": 0.073897,
+     "mcse": 0.0023043,
+     "cover": 0.891,
+     "medianLower": 1.3118,
+     "lowerAbove0p1": 1,
+     "width": 0.34457
+    },
+    "signed g, then magnitude": {
+     "target": 1.4,
+     "est": 1.3748,
+     "bias": -0.025219,
+     "mcse": 0.0022023,
+     "cover": null,
+     "medianLower": null,
+     "lowerAbove0p1": null,
+     "width": null
+    },
+    "signed g, |pooled|": {
+     "target": 1.4,
+     "est": 1.3748,
+     "bias": -0.025219,
+     "mcse": 0.0022023,
+     "cover": 0.954,
+     "medianLower": 1.2203,
+     "lowerAbove0p1": 1,
+     "width": 0.31031
+    }
+   }
+  },
+  {
+   "theta": "N(0,0.5^2)",
+   "k": 20,
+   "targetMean": 0.39894,
+   "targetGeometric": 0.26495,
+   "methods": {
+    "|g|": {
+     "target": 0.39894,
+     "est": 0.44797,
+     "bias": 0.049026,
+     "mcse": 0.0027928,
+     "cover": 0.929,
+     "medianLower": 0.27781,
+     "lowerAbove0p1": 0.995,
+     "width": 0.33448
+    },
+    "folded |d|": {
+     "target": 0.39894,
+     "est": 0.45668,
+     "bias": 0.05774,
+     "mcse": 0.002621,
+     "cover": 0.862,
+     "medianLower": 0.31968,
+     "lowerAbove0p1": 1,
+     "width": 0.27047
+    },
+    "lnM SAFE paper rule": {
+     "target": 0.26495,
+     "est": 0.41233,
+     "bias": 0.14738,
+     "mcse": 0.0029238,
+     "cover": 0.473,
+     "medianLower": 0.27133,
+     "lowerAbove0p1": 0.997,
+     "width": 0.35127
+    },
+    "lnM SAFE mean of draws": {
+     "target": 0.26495,
+     "est": 0.5571,
+     "bias": 0.29215,
+     "mcse": 0.0024448,
+     "cover": 0.003,
+     "medianLower": 0.41135,
+     "lowerAbove0p1": 1,
+     "width": 0.33697
+    },
+    "lnM plug-in, undefined dropped": {
+     "target": 0.26495,
+     "est": 0.81765,
+     "bias": 0.55271,
+     "mcse": 0.0043991,
+     "cover": 0.01,
+     "medianLower": 0.5591,
+     "lowerAbove0p1": 0.999,
+     "width": 0.63971
+    },
+    "signed g, then magnitude": {
+     "target": 0.39894,
+     "est": 0.38867,
+     "bias": -0.010272,
+     "mcse": 0.0029945,
+     "cover": null,
+     "medianLower": null,
+     "lowerAbove0p1": null,
+     "width": null
+    }
+   }
+  },
+  {
+   "theta": "N(0.5,0.5^2)",
+   "k": 20,
+   "targetMean": 0.58332,
+   "targetGeometric": 0.40593,
+   "methods": {
+    "|g|": {
+     "target": 0.58332,
+     "est": 0.61355,
+     "bias": 0.030231,
+     "mcse": 0.0032038,
+     "cover": 0.95,
+     "medianLower": 0.40408,
+     "lowerAbove0p1": 1,
+     "width": 0.41151
+    },
+    "folded |d|": {
+     "target": 0.58332,
+     "est": 0.6163,
+     "bias": 0.032982,
+     "mcse": 0.0031379,
+     "cover": 0.923,
+     "medianLower": 0.43395,
+     "lowerAbove0p1": 1,
+     "width": 0.35926
+    },
+    "lnM SAFE paper rule": {
+     "target": 0.40593,
+     "est": 0.55123,
+     "bias": 0.1453,
+     "mcse": 0.0039721,
+     "cover": 0.652,
+     "medianLower": 0.35693,
+     "lowerAbove0p1": 1,
+     "width": 0.45889
+    },
+    "lnM SAFE mean of draws": {
+     "target": 0.40593,
+     "est": 0.70325,
+     "bias": 0.29732,
+     "mcse": 0.0030596,
+     "cover": 0.062,
+     "medianLower": 0.5193,
+     "lowerAbove0p1": 1,
+     "width": 0.41598
+    },
+    "lnM plug-in, undefined dropped": {
+     "target": 0.40593,
+     "est": 0.98168,
+     "bias": 0.57575,
+     "mcse": 0.0041167,
+     "cover": 0.005,
+     "medianLower": 0.73582,
+     "lowerAbove0p1": 1,
+     "width": 0.57642
+    },
+    "signed g, then magnitude": {
+     "target": 0.58332,
+     "est": 0.5773,
+     "bias": -0.0060196,
+     "mcse": 0.0032945,
+     "cover": null,
+     "medianLower": null,
+     "lowerAbove0p1": null,
+     "width": null
+    }
+   }
+  }
+ ]
+}

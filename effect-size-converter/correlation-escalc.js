@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 5.2-1 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* effect-size-converter/correlation-escalc.js -- B8: correlation-type measures of metafor::escalc that the page lacked.
  *
  *   2x2 table (ai bi / ci di; rows = groups, columns = outcome yes / no):

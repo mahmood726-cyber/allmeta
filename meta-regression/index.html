@@ -33,7 +33,7 @@
     header p { margin:0; color:var(--muted); font-size:0.95rem; max-width:66ch; }
     .layout { display:grid; grid-template-columns:minmax(320px,26rem) 1fr;
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
-    @media (max-width:980px) { .layout { grid-template-columns:1fr; } }
+    @media (max-width:980px) { .layout { grid-template-columns:minmax(0,1fr); } }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
@@ -66,6 +66,8 @@
     .footer-note { margin:0; color:var(--muted); font-size:0.78rem; text-align:right;
                    padding:0 clamp(1rem,3vw,3rem) 1.5rem; }
     .file-input-hidden { display:none; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../hub/shared/csv-upload.js"></script>
@@ -560,8 +562,9 @@
 
       // Frame
       p.push("<rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\" fill=\"#fbfaf6\" stroke=\"#d9d5cc\"/>");
-      // Custom limits may put marks outside the frame: clip them, keep axis labels unclipped.
-      if (customDomain) {
+      // Custom limits may put marks outside the frame: clip them, keep axis labels unclipped. The confidence
+      // band is always clipped: with 3 or 4 studies it is far wider than the data and covered the whole drawing.
+      {
         p.push("<defs><clipPath id=\"metareg-plot-clip\"><rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\"/></clipPath></defs>");
         p.push("<g clip-path=\"url(#metareg-plot-clip)\">");
       }
@@ -599,6 +602,7 @@
         p.push("<polyline points=\""+linePts.join(" ")+"\" fill=\"none\" stroke=\"#2c5e8a\" stroke-width=\"2\"/>");
       }
 
+      if (!customDomain) p.push("</g>");
       // Bubbles, sized as metafor::regplot: sqrt of the model weights 1/(vi + tau2), rescaled onto
       // cex in [0.5, 3] (cex 1 for all when the weights are equal); radius = 4.5 px per unit cex.
       const tau2W = fitted && Number.isFinite(fitted.tau2) ? fitted.tau2 : 0;
@@ -701,7 +705,7 @@
           ? window.AlmPermTest.permTestSlope(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), parsed.studies.map(s => s.x), { exactMax: 7, nperm: 2000 })
           : null;
         _lastPerm = perm;
-        if (perm && isFinite(perm.p)) parts.push(statCard("β₁ permutation p" + (perm.exact ? " (exact)" : " (MC " + perm.nperm + ")"), fmt(perm.p, 3)));
+        if (perm && isFinite(perm.p)) parts.push(statCard("β₁ permutation p" + (perm.exact ? " (exact)" : " (MC " + perm.nperm + ")"), perm.p < 0.001 ? "< 0.001" : fmt(perm.p, 3)));
         parts.push(statCard("τ² (PM)", fmt(fitted.tau2, 4)));
         parts.push(statCard("HKSJ q", fmt(hk.q, 3) + (hk.q === 1 ? " (floored)" : "")));
         // 95% prediction interval for a new study at the mean covariate x̄ (t_{k-2},
@@ -930,7 +934,7 @@
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
         const lines = studies.map(s => {
           const mod = s.moderator == null ? "" : s.moderator;
-          return [csvLabel(s.label), s.est, s.se, mod].join(", ");
+          return [csvLabel(MaStudies.lineLabel(s.label)), s.est, s.se, mod].join(", ");
         });
         document.getElementById("f-data").value = lines.join("\n");
         render();
@@ -1172,8 +1176,8 @@
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'Covariate (x)', range: [null, null], log: false },
-        { key: 'y', label: 'Effect (y)',     range: [null, null], log: false },
+        { key: 'x', label: 'Covariate (x)', range: [null, null], log: false, off: ['log'] },
+        { key: 'y', label: 'Effect (y)',     range: [null, null], log: false, off: ['log'] },
       ],
       onChange: function (state) {
         window.__almAxis = state;

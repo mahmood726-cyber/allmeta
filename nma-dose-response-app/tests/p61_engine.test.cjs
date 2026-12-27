@@ -63,9 +63,9 @@ test('log-linear fixed effect: network fit equals the joint weighted least-squar
   const { api } = await run({ model: 'log_linear' });
   const rows = api.state.data;
   const studies = [...new Set(rows.map(r => r.study))];
-  const trts = ['A', 'D'];                       // Placebo: log(0 + 1) = 0, no parameter
+  const trts = ['A', 'D'];                       // Placebo: 0 at dose 0, no parameter
   const shift = t => Math.min(...rows.filter(r => r.treatment === t && r.dose > 0).map(r => r.dose)) / 2;
-  const X = rows.map(r => [...studies.map(s => (r.study === s ? 1 : 0)), ...trts.map(t => (r.treatment === t ? Math.log(r.dose + shift(t)) : 0))]);
+  const X = rows.map(r => [...studies.map(s => (r.study === s ? 1 : 0)), ...trts.map(t => (r.treatment === t ? Math.log1p(r.dose / shift(t)) : 0))]);
   const w = rows.map(r => r.baseWeight); const y = rows.map(r => r.effect);
   const p = X[0].length; const A = Array.from({ length: p }, () => new Array(p).fill(0)); const b = new Array(p).fill(0);
   X.forEach((x, i) => { for (let a = 0; a < p; a++) { b[a] += w[i] * x[a] * y[i]; for (let c = 0; c < p; c++) A[a][c] += w[i] * x[a] * x[c]; } });
@@ -89,7 +89,7 @@ test('random effects: the REML option returns the root of the JOINT restricted l
   const shift = t => { const pos = rows.filter(r => r.treatment === t && r.dose > 0).map(r => r.dose); return pos.length ? Math.min(...pos) / 2 : 0; };
   // design: study dummies, then per treatment a free-baseline level and (if it has doses above 0) log(dose + shift)
   const Xall = rows.map(r => [...studies.map(s => (r.study === s ? 1 : 0)),
-    ...trts.flatMap(t => [r.treatment === t ? 1 : 0].concat(shift(t) ? [r.treatment === t ? Math.log(r.dose + shift(t)) : 0] : []))]);
+    ...trts.flatMap(t => [r.treatment === t ? 1 : 0].concat(shift(t) ? [r.treatment === t ? Math.log1p(r.dose / shift(t)) : 0] : []))]);
   // keep independent columns (Gram-Schmidt), as any REML implementation must
   const keep = []; const Q = [];
   for (let j = 0; j < Xall[0].length; j++) {

@@ -45,6 +45,11 @@
     var eg = global.AlmEgger ? global.AlmEgger.eggerTest(published.map(function (r) { return { y: r.est, se: r.se }; })) : null;
     var eggerAsym = !!(eg && eg.p < 0.10);
 
+    // Decimals for effects: 2, and more when the published interval is narrow, so a pool of -0.0121 that moves to -0.0092
+    // is not reported as a shift "from -0.01 to -0.01 (+0.00)".
+    var half = (pub.ciHi - pub.ciLo) / 2;
+    var dp = half > 0 && isFinite(half) ? Math.min(12, Math.max(2, 1 - Math.floor(Math.log10(half)))) : 2;
+
     var classification, verdict;
     if (!hasGhostData) {
       classification = "inference-only";
@@ -53,10 +58,10 @@
         : "No observed ghosts; Egger shows no asymmetry (p=" + (eg ? eg.p.toFixed(3) : "n/a") + "). Whether unpublished trials exist is unknown — check the registry (CT.gov) for completed-but-unreported trials.";
     } else if (meaningfulShift) {
       classification = "measured-bias";
-      verdict = "MEASURED reporting bias: adding the observed ghost trial(s) shifts the pool from " + pub.mu.toFixed(2) + " to " + complete.mu.toFixed(2) + " (" + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(2) + "), beyond the published-set precision. A real missing-evidence effect — measured, not inferred.";
+      verdict = "MEASURED reporting bias: adding the observed ghost trial(s) shifts the pool from " + pub.mu.toFixed(dp) + " to " + complete.mu.toFixed(dp) + " (" + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(dp) + "), beyond the published-set precision. A real missing-evidence effect — measured, not inferred.";
     } else if (eggerAsym) {
       classification = "spurious-asymmetry";
-      verdict = "Egger flags funnel asymmetry (p=" + eg.p.toFixed(3) + ") on the published set — but the registry OBSERVES the ghost trial(s), whose pooled contribution is negligible (shift " + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(2) + ", within published precision). The asymmetry is small-study HETEROGENEITY, not suppression: a trim-and-fill correction here would be SPURIOUS. The registry prevents a wrong 'correction'.";
+      verdict = "Egger flags funnel asymmetry (p=" + eg.p.toFixed(3) + ") on the published set — but the registry OBSERVES the ghost trial(s), whose pooled contribution is negligible (shift " + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(dp) + ", within published precision). The asymmetry is small-study HETEROGENEITY, not suppression: a trim-and-fill correction here would be SPURIOUS. The registry prevents a wrong 'correction'.";
     } else {
       classification = "no-bias";
       verdict = "No meaningful reporting bias: the observed ghost trial(s) barely move the pool (shift " + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(2) + ") and Egger shows no asymmetry (p=" + (eg ? eg.p.toFixed(3) : "n/a") + ").";
@@ -66,6 +71,7 @@
       ok: true,
       published: summ(pub, published.length),
       complete: summ(complete, published.length + ghosts.length),
+      decimals: dp,
       measuredShift: measuredShift, meaningfulShift: meaningfulShift, hasGhostData: hasGhostData,
       egger: eg ? { intercept: eg.intercept, p: eg.p, k: eg.k } : null, eggerAsymmetry: eggerAsym,
       classification: classification, verdict: verdict
