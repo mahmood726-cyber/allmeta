@@ -176,7 +176,7 @@ The earlier version of this table gave numbers that do not match R on either the
 | Studentised residual, dffits, dfbetas | influence() | same (formulas of metafor's influence.rma.uni) | yes (1e-3) |
 | Leave-one-out estimate and tau2 | leave1out | same | yes (2e-7) |
 | Cumulative DL by year | rma() on each prefix | same | yes |
-| Meta-regression on year / ablat, REML and DL | rma(mods, method) | same: residual tau2 estimated for DL, REML, ML and PM (other estimators keep the no-moderator tau2 and say so); QE from the equal-weights fit | yes (REML tau2 to 1e-4: metafor stops 7e-6 short on ablat, the page has the higher restricted log-likelihood) |
+| Meta-regression on year / ablat, REML and DL | rma(mods, method) | same: residual tau2 estimated for all ten estimators metafor offers here (any other, such as GENQ, falls back to REML, and the card says so); QE from the equal-weights fit | yes (REML tau2 to 1e-4: metafor stops 7e-6 short on ablat, the page has the higher restricted log-likelihood) |
 | OR, RR, MD effect sizes | escalc | same | yes (1e-9) |
 | RD with a zero cell | -0.09756 (add = 0.5) | same (0.5 added to all four cells of a study with a zero cell) | yes (fixed; see the end of this file) |
 | SMD (Hedges g) | -0.768862 | -0.768862 | yes; the page used the approximate small-sample factor on 23 Dec, now the exact one |
