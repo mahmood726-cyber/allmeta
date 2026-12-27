@@ -41,10 +41,12 @@
     try {
       var sw = global.navigator && global.navigator.serviceWorker;
       if (!sw || !_scriptURL || sw.controller) return;
-      await sw.register(new URL('../sw.js', _scriptURL).href);
+      var reg = await sw.register(new URL('../sw.js', _scriptURL).href);
       if (sw.controller) return;
       await new Promise(function (done) {
         sw.addEventListener('controllerchange', done, { once: true });
+        // a worker that is already active takes over new pages only; after a forced reload it has to be asked
+        if (reg.active) reg.active.postMessage('alm-claim');
         setTimeout(done, 3000);
       });
     } catch (e) { /* R still loads */ }
@@ -109,7 +111,7 @@
   async function _ensurePackages(packages, onStatus) {
     var base = _resolveBaseUrl()[0], archives;
     if (!base) throw new Error('Local webR bundle unavailable');
-    await (_copyAsked = _copyAsked || _keepCopy());   // once per page: after a forced reload no worker takes over, and each run would wait
+    await (_copyAsked = _copyAsked || _keepCopy());   // once per page: where no worker takes over, each run would wait
     try { archives = await _verifiedArchives(packages, base, onStatus); }
     catch (e) {
       if (!/^SHA-256\/size mismatch/.test(e.message) || !(await _dropCopy())) throw e;

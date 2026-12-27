@@ -57,23 +57,25 @@
     if (n < 3) return null;
     var x = pts.map(function (r) { return 1 / r.se; });
     var y = pts.map(function (r) { return r.y / r.se; });
-    var sx = 0, sy = 0, sxx = 0, sxy = 0;
-    for (var i = 0; i < n; i++) { sx += x[i]; sy += y[i]; sxx += x[i] * x[i]; sxy += x[i] * y[i]; }
-    var det = n * sxx - sx * sx;
+    var sx = 0, sy = 0, sxx = 0, dxx = 0, dxy = 0, i;
+    for (i = 0; i < n; i++) { sx += x[i]; sy += y[i]; sxx += x[i] * x[i]; }
+    // Sums of squares about the means: n * sum(x^2) - sum(x)^2 loses SEs that differ by little.
+    var mx = sx / n, my = sy / n;
+    for (i = 0; i < n; i++) { dxx += (x[i] - mx) * (x[i] - mx); dxy += (x[i] - mx) * (y[i] - my); }
     // Degenerate design (all-equal se => all x identical => det=0): regression
     // of y on x is singular. R's lm() drops the collinear term; we fail closed
     // to the documented `null` sentinel so callers' `result===null` check fires
     // instead of receiving a NaN-poisoned object (silent "no asymmetry").
     // Equal SEs rarely give det exactly 0: 1/0.15 rounds, leaving ~1e-16 relative spread and an SE of
-    // 4e7 (p = 1). det = n * sum((x - mean)^2); treat it as 0 below rounding size, as R's lm()/regtest() do.
-    if (!(det > 1e-12 * n * sxx)) return null;
-    var b1 = (n * sxy - sx * sy) / det;        // slope
-    var b0 = (sy - b1 * sx) / n;               // intercept = bias coefficient
+    // 4e7 (p = 1). A relative spread below 1e-10 is treated as equal; SEs that differ by 1e-7 are fitted, as in regtest().
+    if (!(dxx > 1e-20 * sxx)) return null;
+    var b1 = dxy / dxx;                        // slope
+    var b0 = my - b1 * mx;                     // intercept = bias coefficient
     var rss = 0;
-    for (i = 0; i < n; i++) { var e = y[i] - (b0 + b1 * x[i]); rss += e * e; }
+    for (i = 0; i < n; i++) { var e = (y[i] - my) - b1 * (x[i] - mx); rss += e * e; }
     var df = n - 2;
     var s2 = rss / df;
-    var seB0 = Math.sqrt(s2 * sxx / det);
+    var seB0 = Math.sqrt(s2 * sxx / (n * dxx));
     // Perfect/near-perfect fit (rss=0 => s2=0 => seB0=0) makes t=b0/0 undefined.
     // Return the documented null sentinel rather than a NaN-filled object.
     if (!(seB0 > 0)) return null;

@@ -511,13 +511,16 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     // as the data are replaced, so pasted studies are never sent to GRADE under the example's measure.
     // A measure the user picks themselves stays.
     let _measureFor = null;
+    // Rows from the shared bus that carry different effect measures: { data, measures } while those rows are on screen.
+    let _mixedFor = null;
+    const mixedMeasures = data => (_mixedFor && _mixedFor.data === data ? _mixedFor.measures : "");
     function heroTitle(ds) {
       const m = String(ds.measure || "").toUpperCase(), known = KNOWN_MEASURES[m] ? m : "";
       return (ds.name || "Benchmark dataset") + (known ? " (" + (RATIO_MEASURES[known] ? "log " : "") + known + ")" : "");
     }
     // The rows a title written by this page belongs to, or null for any other title. Worked out from the title, so it also
     // holds after a reload and for an uploaded file.
-    let _hero = null;   // the dataset loaded in this session
+    let _hero = null;   // the last title this page wrote, with its rows: a benchmark dataset's or the shared bus's
     function rowsOfAutoTitle(title) {
       if (title === EXAMPLE_TITLE) return EXAMPLE;
       if (_hero && _hero.title === title) return _hero.rows;
@@ -1046,6 +1049,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         parsed.warnings.push('Analysis blocked: ' + (error.message || String(error)));
       }
       _effectDp = effectDecimals(parsed.studies);
+      const mixed = mixedMeasures(state.data);
+      if (mixed) parsed.warnings.push("These studies use different effect measures (" + mixed + "). The pooled row mixes them and has no meaning; it is not sent to GRADE.");
       renderWarnings(parsed.warnings);
       _lastFE = fe; _lastRE = re; _lastStudies = parsed.studies;
       // 2026-05-25: expose the most recent computed state on window so
@@ -1308,11 +1313,19 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         // One untagged row is enough to leave it out: naming HR would exponentiate that row in "-> GRADE".
         const one = mc && mc.measures.length === 1 && studies.every(s => s.measure) && KNOWN_MEASURES[mc.measures[0]] ? mc.measures[0] : "";
         setAutoMeasure(one);
+        // The axis scale also decides how "-> GRADE" reads rows without a measure: a ratio axis kept from the replaced
+        // rows would exponentiate mean differences (-2 became a ratio of 0.14).
+        const sc = document.getElementById("f-scale");
+        if (sc && !RATIO_MEASURES[one]) sc.value = "linear";
+        _mixedFor = mc && mc.mixed ? { data: document.getElementById("f-data").value, measures: mc.measures.join(", ") } : null;
         if (mc && mc.mixed) Toast.show("The shared studies use different measures (" + mc.measures.join(", ") + "); the measure is left unspecified. Do not pool them together.", "warn");
         // The loaded rows replace the example, so its title goes too.
         const ti = document.getElementById("f-title");
         const cur = (ti.value || "").trim();
-        if (cur === EXAMPLE_TITLE || rowsOfAutoTitle(cur) !== null) ti.value = "Studies from the shared bus" + (one ? " (" + (RATIO_MEASURES[one] ? "log " : "") + one + ")" : "");
+        if (cur === EXAMPLE_TITLE || rowsOfAutoTitle(cur) !== null) {
+          ti.value = "Studies from the shared bus" + (one ? " (" + (RATIO_MEASURES[one] ? "log " : "") + one + ")" : "");
+          _hero = { title: ti.value, rows: document.getElementById("f-data").value };   // written by the page: the next load replaces it too, with its measure
+        }
         render();
       } catch (e) { Toast.show("Could not load shared studies: " + e.message, "warn"); }
     }
@@ -1337,6 +1350,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         return;
       }
       if (!window.MaPooled) { Toast.show("Pooled-bus helper not loaded.", "error"); return; }
+      const mixed = mixedMeasures(readState().data);
+      if (mixed) { Toast.show("Not sent: the studies use different effect measures (" + mixed + "). Keep the studies of one measure first.", "warn"); return; }
       // A named measure decides the scale: OR/RR/HR rows are log ratios (the input contract), so the
       // pooled ratio is exponentiated whatever the axis shows, and the measure is sent so grade-sof
       // labels it and its integrity panel can run the E-value check. With no measure named, the

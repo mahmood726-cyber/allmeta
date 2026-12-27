@@ -156,3 +156,16 @@ test('the four examples in the page menu (hart, niel, hart1, sparse) return what
   }
   assert.equal(checked, 10);
 });
+
+test('two studies that pull far apart: the common-effect start no longer runs away (metafor UM.FS: estimate -0.0606, tau2 14.98)', () => {
+  // The undamped Newton step for the common rate ratio diverged to NaN and the page failed with
+  // "Cannot read properties of null (reading '0')".
+  const args = [[43, 1], [177, 9644], [112, 6], [20189, 903]];
+  const r = RG.ratio(...args, { model: 'UM.FS' });
+  near(r.estimate, -0.0606, 5e-5, 'estimate'); near(r.tau2, 14.98, 5e-3, 'tau2');
+  // the common ratio solves the conditional score equation
+  const th = r.common.estimate, p = [177 / 20189, 9644 / 903].map(q => { const e = q * Math.exp(th); return e / (1 + e); });
+  near(43 + 1 - 155 * p[0] - 7 * p[1], 0, 1e-9, 'score');
+  const c = RG.ratio(...args, { model: 'CM.EL' });
+  assert.ok(Number.isFinite(c.estimate) && c.tau2 > 10, 'CM.EL fits');
+});

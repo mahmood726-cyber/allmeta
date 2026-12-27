@@ -9,13 +9,14 @@
 // threeParameterSelectionModel() and limitMetaAnalysis() have no caller and are NOT changed: their two tests below
 // still fail and are marked todo.
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 const require = createRequire(import.meta.url);
 const root = new URL('../../../../', import.meta.url);
-const Fixed = require(new URL('pubbias-tests/fixed-weights.js', root).pathname);
+const Fixed = require(fileURLToPath(new URL('pubbias-tests/fixed-weights.js', root)));
 
 function pairwise() {
   const stub = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === 'length' ? 0 : stub(), apply: () => stub(), construct: () => stub(), set: () => true });

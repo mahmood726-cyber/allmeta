@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+<!-- SPDX-License-Identifier: GPL-2.0-or-later
+     Part of this page's inline script is ported from metafor 5.2-1 (GPL (>= 2)). See NOTICE. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
@@ -1252,7 +1254,8 @@
       if (selUnit && selUnit.differs && selUnitEl) {
         selUnitEl.textContent = 'Unit of the effects: the selection-model row depends on the unit the effects are entered in. Its search takes steps in the unit of the effects and can stop at a different point in another unit. The row keeps the value that search gives. The same studies fitted on standardised effects (every effect and SE divided by the median SE, '
           + selUnit.medianSE.toPrecision(4) + ', then scaled back) give adjusted \u03bc=' + Number(selUnit.mu.toPrecision(4)) + ', \u03b4\u2082=' + fmt(selUnit.delta2, 3) + ', LRT p' + (selUnit.LRTp < 0.001 ? ' < 0.001' : '=' + fmt(selUnit.LRTp, 3))
-          + ' (likelihood-ratio statistic ' + selUnit.LRT.toFixed(4) + ' against ' + sel.LRT.toFixed(4) + ' in the row; the larger one is the better fit). Read the adjusted mean and the verdict with caution.';
+          + ' (likelihood-ratio statistic ' + selUnit.LRT.toFixed(4) + ' against ' + sel.LRT.toFixed(4) + ' in the row; the larger one is the better fit). '
+          + (selUnit.verdictDiffers ? 'The two p-values lie on different sides of 0.05: ' + selUnit.LRTp.toPrecision(6) + ' against ' + sel.LRTp.toPrecision(6) + ' in the row. ' : '') + 'Read the adjusted mean and the verdict with caution.';
         selUnitEl.hidden = false;
       }
 
@@ -1464,7 +1467,9 @@
       catch (_) { return { differs: false, failed: true, medianSE: s }; }
       if (!o || !isFinite(o.mu) || !isFinite(o.LRT)) return { differs: false, failed: true, medianSE: s };
       return { medianSE: s, mu: o.mu * s, tau2: o.tau2 * s * s, delta2: o.delta[1], LRT: o.LRT, LRTp: o.LRTp, tol: SEL_UNIT_TOL,
-        differs: Math.abs(o.LRT - sel.LRT) > SEL_UNIT_TOL.LRT || Math.abs(o.mu * s - sel.mu) > SEL_UNIT_TOL.meanInMedianSE * s };
+        // the row is coloured by p < 0.05: two fits on either side of it differ however close they are
+        verdictDiffers: (o.LRTp < 0.05) !== (sel.LRTp < 0.05),
+        differs: (o.LRTp < 0.05) !== (sel.LRTp < 0.05) || Math.abs(o.LRT - sel.LRT) > SEL_UNIT_TOL.LRT || Math.abs(o.mu * s - sel.mu) > SEL_UNIT_TOL.meanInMedianSE * s };
     }
 
     // Expose for export

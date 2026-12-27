@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* pubbias-tests: trim-and-fill with every option of metafor::trimfill() and meta::trimfill().
  *
  * The main results table has one fixed trim-and-fill row (L0 estimator, REML model, side chosen by
@@ -139,6 +143,8 @@
           if (Number.isNaN(adj)) adj = 0;
           while (tau2 + adj < 0) adj /= 2;
           tau2 += adj; change = Math.abs(old - tau2);
+          // EB scoring can jump between two values for ever. Its equation is that of Paule-Mandel, whose root is bracketed.
+          if (iter > MAXITER && method === 'EB' && threshold === undefined) return { tau2: tau2Of(y, v, X, 'PM').tau2, iter };
           if (iter > MAXITER) throw Error('Fisher scoring algorithm did not converge (' + method + ').');
         }
         if (method !== 'EB') { // rma.uni's ll0check
