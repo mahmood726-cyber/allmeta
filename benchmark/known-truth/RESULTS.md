@@ -114,3 +114,7 @@ node summarise.cjs --js OUT --r OUTR --dir .
 node run.cjs --from 1 --to 500 --out ADV --conditions ../adversarial/conditions.json ; node ../adversarial/score.cjs ADV
 cd ../pubbias ; node run.cjs --dgm Stanley2017 --dir <unzipped release files> --out results-Stanley2017.json ; node summarise.cjs results-*.json
 ```
+
+## Repair of the suggested analysis, tested on fresh data (27 Dec 2026)
+
+The rule and the test were written into PROTOCOL.md before the test was run. Result: **the repair improves the suggested analysis and does not pass the bar set beforehand.** In band in 68 of 144 settings (before 60; rma() default 47; metabin common 57, random 49) and 29 of 48 new settings (before 19; R defaults 16, 27, 20). Coverage under 0.90 in 7 settings (before 21) and in none of the new ones (before 10). It fails because its lowest coverage on the first set (0.816) is not above metabin's random default (0.819), and because on the new settings it leads metabin's common-effect default by 2 settings where 4 were required. Full tables and the reasons: `binary/RESULTS-fresh.md`.
