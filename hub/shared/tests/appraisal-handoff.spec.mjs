@@ -8,6 +8,7 @@
  * verdict the page itself shows.
  */
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 const BASE = (process.env.ALM_BASE_URL || 'http://127.0.0.1:8088').replace(/\/+$/, '');
 const KEY = 'appraisal-ratings-v1';
 
@@ -226,14 +227,36 @@ test.describe('loading beside typed rows', () => {
     expect(await page.inputValue('#f-tool')).toBe('robins-i');
   });
 
-  test('ROBINS-E Very high is drawn as High and named', async ({ page }) => {
-    await put(page, [entry('robins-e', 'Khan 2022', RE, ['Very high', 'High', 'Low', 'Low', 'Low', 'Low', 'No information'], 'Very high')]);
+  test('ROBINS-E Very high keeps its own level, also in the exported picture', async ({ page }) => {
+    await put(page, [entry('robins-e', 'Khan 2022', RE, ['Very high', 'High', 'Some concerns', 'Low', 'Low', 'Low', 'No information'], 'Very high')]);
     await page.locator('#btn-load-appraisal').click();
-    await expect(page.locator('#appraisal-report')).toContainText('2 Very high judgements are drawn as High');
-    expect(await page.inputValue('#f-tool')).toBe('rob2');
-    expect(await page.inputValue('#f-data')).toBe('Khan 2022, very high, high, low, low, low, low, no information, very high');
+    await expect(page.locator('#appraisal-report')).toContainText('Loaded 1 ROBINS-E assessment');
+    expect(await page.inputValue('#f-tool')).toBe('robins-e');
+    expect(await page.inputValue('#f-data')).toBe('Khan 2022, very high, high, some concerns, low, low, low, no information, very high');
     expect(await page.inputValue('#f-title')).toBe('ROBINS-E assessments');
-    await expect(page.locator('#warn-banner')).toContainText('no separate Very high level');
+    await expect(page.locator('#warn-banner')).not.toContainText(/drawn as|unrecognized/);
+    await expect(page.locator('.legend-key')).toContainText('Very high');
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-svg').click()]);
+    const svg = readFileSync(await dl.path(), 'utf8');
+    expect([...svg.matchAll(/r="12" fill="([^"]+)"/g)].map((m) => m[1])).toEqual(['#820000', '#BF0000', '#E2DF07', '#02C100', '#02C100', '#02C100', '#888888', '#820000']);
+    // and in the summary bars
+    expect(svg).toMatch(/<rect [^>]*fill="#820000"/);
+  });
+
+  test('two typed rows with one label are not both taken for the study that was sent', async ({ page }) => {
+    await put(page, [entry('rob2', 'Smith 2018', R2, low, 'Low')]);
+    await page.fill('#f-data', 'Smith 2018, high, high, high, high, high, high\nSmith 2018, low, low, low, low, low, low');
+    await page.locator('#btn-load-appraisal').click();
+    expect((await page.inputValue('#f-data')).split('\n')).toEqual(['Smith 2018, high, high, high, high, high, high', 'Smith 2018, low, low, low, low, low, low']);
+    await expect(page.locator('#appraisal-report')).toContainText('1 typed row(s) with the label of a sent study were kept');
+  });
+
+  test('a comma in a label is kept, unless the plot would read the next part as a rating', async ({ page }) => {
+    await put(page, [entry('rob2', 'Smith, primary outcome', R2, low, 'Low'), entry('rob2', 'Lee, low', R2, low, 'Low')]);
+    await page.locator('#btn-load-appraisal').click();
+    expect((await page.inputValue('#f-data')).split('\n')).toEqual(['Smith, primary outcome, low, low, low, low, low, low', 'Lee; low, low, low, low, low, low, low']);
+    await expect(page.locator('#svg-host')).toContainText('Smith, primary outcome');
+    await expect(page.locator('#warn-banner')).not.toContainText('Line');
   });
 
   test('sent assessments are removed only on a second click, and the rows stay', async ({ page }) => {
@@ -274,10 +297,72 @@ test('RoB 2: the reviewer\'s own judgements are sent and saved instead of the su
   await expect(page.locator('#consistency-issues')).toContainText('Missing outcome data: you judged High');
 });
 
-for (const [slug, tool, probe] of [
-  ['rob2', 'rob2', { D1: { '1.1': 'Y', '1.2': 'Y', '1.3': 'N' } }],
-  ['robins-i', 'robins-i', { D1: { '1.1': 'N' } }],
-  ['robins-e', 'robins-e', { D2: { '2.1': 'Y', '2.2': 'Y', '2.3': 'N' } }],
+test('two assessments under one study label are both kept, and a correction replaces only when asked', async ({ page }) => {
+  await page.goto(`${BASE}/rob2/`);
+  await answer(page, ROB2_LOW);
+  await page.locator('#ah-study').fill('Smith 2018');
+  await page.locator('#ah-send').click();
+  await expect(page.locator('#ah-choice')).toBeHidden();
+  // the same assessment sent again is not a second one
+  await page.locator('#ah-send').click();
+  await expect(page.locator('#ah-status')).toContainText('already sent with these judgements');
+  await expect(page.locator('#ah-choice')).toBeHidden();
+
+  // a second assessment, on a fresh page
+  await page.goto(`${BASE}/rob2/`);
+  await answer(page, { ...ROB2_LOW, D1: { '1.1': 'Y', '1.2': 'N', '1.3': 'N' } });
+  await page.locator('#ah-study').fill('smith 2018');
+  await page.locator('#ah-send').click();
+  await expect(page.locator('#ah-status')).toContainText('already sent (overall: Low; this one: High). Nothing was sent yet');
+  expect((await stored(page)).entries.map((e) => e.overall.judgement)).toEqual(['Low']);
+  await page.locator('#ah-both').click();
+  await expect(page.locator('#ah-choice')).toBeHidden();
+  expect(await page.inputValue('#ah-study')).toBe('smith 2018 (2)');
+  expect((await stored(page)).entries.map((e) => [e.study, e.overall.judgement])).toEqual([['Smith 2018', 'Low'], ['smith 2018 (2)', 'High']]);
+
+  await page.goto(`${BASE}/rob-traffic-light/`);
+  await page.locator('#btn-load-appraisal').click();
+  await page.selectOption('#f-view', 'bar');
+  const pct = await page.$$eval('#svg-host text', (ts) => ts.map((t) => t.textContent).filter((t) => /^\d+%$/.test(t)));
+  expect(pct.filter((t) => t === '50%')).toHaveLength(4);   // D1 and Overall, one Low and one High each
+
+  // the same judgements from another page load may still be another assessment: ask
+  await page.goto(`${BASE}/rob2/`);
+  await answer(page, ROB2_LOW);
+  await page.locator('#ah-study').fill('Smith 2018');
+  await page.locator('#ah-send').click();
+  await expect(page.locator('#ah-choice')).toBeVisible();
+  await answer(page, { D3: { '3.1': 'N', '3.3': 'Y' } });
+  await page.locator('#ah-replace').click();
+  await expect(page.locator('#ah-status')).toContainText('Replaced RoB 2 assessment "Smith 2018"');
+  expect((await stored(page)).entries.map((e) => [e.study, e.overall.judgement])).toEqual([['smith 2018 (2)', 'High'], ['Smith 2018', 'High']]);
+});
+
+test('RoB 2: the exported picture shows the reviewer\'s judgement and names the suggestion', async ({ page }) => {
+  await page.goto(`${BASE}/rob2/`);
+  await answer(page, ROB2_LOW);
+  const symbols = () => page.$$eval('#traffic text[font-size="18"]', (ts) => ts.map((t) => t.textContent));
+  expect(await symbols()).toEqual(['+', '+', '+', '+', '+', '+']);
+  await page.selectOption('#man-D3', 'high');
+  expect(await symbols()).toEqual(['+', '+', '×', '+', '+', '×']);
+  await expect(page.locator('#traffic')).toContainText('D3 High (Low); Overall High (Low)');
+  await expect(page.locator('#summary')).toContainText('D3 Missing data (your judgement; suggested: Low)');
+  // the badge at the questions stays the suggestion
+  await expect(page.locator('#dom-D3 [data-verdict]')).toHaveText('LOW');
+  // what the export button writes
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /SVG/ }).first().click()]);
+  const svg = readFileSync(await dl.path(), 'utf8');
+  expect(svg).toContain('D3 High (Low); Overall High (Low)');
+  expect((svg.match(/>×</g) || []).length).toBe(2);
+  await page.selectOption('#man-D3', '');
+  expect(await symbols()).toEqual(['+', '+', '+', '+', '+', '+']);
+  await expect(page.locator('#traffic')).not.toContainText('Reviewer');
+});
+
+for (const [slug, tool, probe, shown, overall] of [
+  ['rob2', 'rob2', { D1: { '1.1': 'Y', '1.2': 'N', '1.3': 'N' } }, 'High', 'High'],
+  ['robins-i', 'robins-i', { D1: { '1.1': 'N' } }, 'Low', 'No information'],
+  ['robins-e', 'robins-e', { D2: { '2.1': 'Y', '2.2': 'Y', '2.3': 'N' } }, 'Low', 'No information'],
 ]) {
   test.describe(slug + ' JSON export / restore', () => {
     test('export refuses empty label; export then import restores answers and judgements', async ({ page }) => {
@@ -305,7 +390,12 @@ for (const [slug, tool, probe] of [
       for (const [q, v] of Object.entries(probe[d1])) {
         await expect(page.locator(`input[name="${d1}-${q}"][value="${v}"]`)).toBeChecked();
       }
-      await expect(page.locator(`#dom-${d1} [data-verdict]`)).not.toHaveText('—');
+      // the exact judgements, on the page and in what is exported again
+      expect(obj.judgements[d1]).toBe(shown);
+      expect(obj.judgements.overall).toBe(overall);
+      await expect(page.locator(`#dom-${d1} [data-verdict]`)).toHaveText(shown.toUpperCase());
+      const [again] = await Promise.all([page.waitForEvent('download'), page.locator('#ah-export').click()]);
+      expect(JSON.parse(readFileSync(await again.path(), 'utf8')).judgements).toEqual(obj.judgements);
     });
 
     test('import refuses another tool\'s file and non-assessment JSON', async ({ page }, info) => {

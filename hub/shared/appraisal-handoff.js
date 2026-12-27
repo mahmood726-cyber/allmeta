@@ -20,28 +20,22 @@
   var ASSESSMENT_SCHEMA = "appraisal-assessment-v1";
   // page verdict key -> coarse category, kept with each entry.
   var RATING = { low: "low", some: "some", mod: "some", high: "high", ser: "high", crit: "high", ni: "unclear" };
-  // The Tool setting of the traffic-light page that has each tool's levels. ROBINS-E uses the RoB 2
-  // one: its only level without a colour there is Very high, which is drawn as High (and reported).
-  var PLOT_TOOL = { rob2: "rob2", "robins-i": "robins-i", "robins-e": "rob2" };
-  // Judgement words the traffic-light page reads, by that setting.
+  // Judgement words the traffic-light page reads, by tool. "Not judged" (RoB 2) is drawn as unclear.
   var WORDS = {
-    rob2: /^(low|some concerns|high|very high|no information)$/i,
-    "robins-i": /^(low|moderate|serious|critical|no information)$/i
+    rob2: /^(low|some concerns|high|not judged)$/i,
+    "robins-i": /^(low|moderate|serious|critical|no information)$/i,
+    "robins-e": /^(low|some concerns|high|very high|no information)$/i
   };
   var TOOL_NAMES = { rob2: "RoB 2", "robins-i": "ROBINS-I", "robins-e": "ROBINS-E" };
 
   function cleanLabel(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); }
-  // Study label goes into a comma-separated line on the traffic-light page, which reads "Smith, 2018"
-  // as one label. A label it could not tell from ratings ("Low, 2018, high") gets semicolons instead.
-  function safeLabel(s) {
-    var t = cleanLabel(s).replace(/^#+\s*/, "");
-    var parts = t.split(/\s*,\s*/);
-    return parts.length > 1 && parts.slice(1).every(function (x) { return /\d/.test(x); }) ? parts.join(", ") : parts.join("; ");
+  // Study label goes into a comma-separated line on the traffic-light page, which takes "Smith, primary outcome" as
+  // one label unless a later part reads as a rating ("Low, 2018, high"): only such a label gets semicolons.
+  function safeLabel(s, isRating) {
+    var parts = cleanLabel(s).replace(/^#+\s*/, "").split(/\s*,\s*/);
+    return parts.join(parts.slice(1).every(function (x) { return x !== "" && isRating && !isRating(x); }) ? ", " : "; ");
   }
-  function word(d, plotTool) {
-    var j = cleanLabel(d.judgement).toLowerCase();
-    return WORDS[plotTool].test(j) ? j : d.rating;
-  }
+  function word(d) { return /^not judged$/i.test(cleanLabel(d.judgement)) ? "unclear" : cleanLabel(d.judgement).toLowerCase(); }
   function sameKey(a, b) { return a.tool === b.tool && cleanLabel(a.study).toLowerCase() === cleanLabel(b.study).toLowerCase(); }
 
   function readStore() {
@@ -59,14 +53,22 @@
   function validEntry(e) {
     return !!e && typeof e.tool === "string" && TOOL_NAMES[e.tool] && cleanLabel(e.study) !== "" &&
       Array.isArray(e.domains) && e.domains.length > 0 &&
-      e.domains.every(function (d) { return d && typeof d.name === "string" && /^(low|some|high|unclear)$/.test(d.rating); }) &&
-      e.overall && /^(low|some|high|unclear)$/.test(e.overall.rating);
+      e.domains.every(function (d) { return d && typeof d.name === "string" && WORDS[e.tool].test(cleanLabel(d.judgement)); }) &&
+      e.overall && WORDS[e.tool].test(cleanLabel(e.overall.judgement));
+  }
+
+  function sameJudgements(a, b) {
+    var f = function (e) { return JSON.stringify(e.domains.concat([e.overall]).map(function (d) { return [d.id, d.judgement, d.suggested]; })); };
+    return f(a) === f(b);
   }
 
   // Send one assessment. verdicts: {D1: "low", ..., overall: "ser"}; domains: [{id, name}]
   // labels: {key: display label}. Returns {ok, error, message}.
+  // Two assessments may carry the same study label (two outcomes, two reviewers). Where one is already there, opts.mode
+  // decides: "replace", or "both" (the new one is stored as "Smith 2018 (2)"). Without a mode nothing is stored and
+  // {ok: false, conflict: true, existing} asks, unless opts.session (one per page load) sent exactly this one before.
   // suggested: the page's own verdicts where the reviewer recorded other ones (optional).
-  function send(tool, study, domains, verdicts, labels, suggested) {
+  function send(tool, study, domains, verdicts, labels, suggested, opts) {
     var s = cleanLabel(study);
     if (!s) return { ok: false, error: "Enter a study label first (for example \"Smith 2018\"); nothing was sent." };
     if (!TOOL_NAMES[tool]) return { ok: false, error: "Unknown tool; nothing was sent." };
@@ -85,14 +87,26 @@
       savedAt: new Date().toISOString()
     };
     var store = readStore();
-    var replaced = false;
-    var entries = store.entries.filter(function (e) { if (sameKey(e, entry)) { replaced = true; return false; } return true; });
+    opts = opts || {};
+    var there = store.entries.filter(function (e) { return sameKey(e, entry); })[0], replaced = false;
+    if (opts.session) entry.session = opts.session;
+    if (there && opts.mode === "both") {
+      var n = 2, taken = function (e) { return sameKey(e, entry); };
+      do { entry.study = s + " (" + n + ")"; n++; } while (store.entries.some(taken));
+      s = entry.study;
+    } else if (there && opts.mode !== "replace") {
+      if (opts.session && there.session === opts.session && sameJudgements(there, entry))
+        return { ok: true, unchanged: true, entry: there, message: "\"" + s + "\" was already sent with these judgements; nothing was changed. If this is another assessment, give it another label." };
+      return { ok: false, conflict: true, existing: there, error: "A " + TOOL_NAMES[tool] + " assessment \"" + there.study + "\" was already sent (overall: " + there.overall.judgement +
+        "; this one: " + entry.overall.judgement + "). Nothing was sent yet. Is this a correction of it, or a second assessment?" };
+    } else if (there) replaced = true;
+    var entries = store.entries.filter(function (e) { return !(replaced && sameKey(e, entry)); });
     entries.push(entry);
     try { root.localStorage.setItem(KEY, JSON.stringify({ schema: SCHEMA, entries: entries })); }
     catch (e) { return { ok: false, error: "Could not save to browser storage; nothing was sent." }; }
     var unjudged = domains.length - judged;
     return { ok: true, replaced: replaced, entry: entry,
-      message: (replaced ? "Updated " : "Sent ") + TOOL_NAMES[tool] + " assessment \"" + s + "\" to the traffic-light page (" +
+      message: (replaced ? "Replaced " : "Sent ") + TOOL_NAMES[tool] + " assessment \"" + s + "\" to the traffic-light page (" +
         judged + " of " + domains.length + " domains judged" + (unjudged ? "; " + unjudged + " shown as unclear" : "") +
         (own ? "; " + own + " differ from the page's suggestion because of your own judgements" : "") + "). Stored in this browser only; open Risk-of-Bias Traffic Light and choose \"Load from appraisal pages\"." };
   }
@@ -135,8 +149,9 @@
   }
 
   // ---- traffic-light side --------------------------------------------------
-  // Plan what to load for one tool. Returns {ok, tool, plotTool, header, lines, report, count}
-  function plan(tool) {
+  // Plan what to load for one tool. Returns {ok, tool, header, lines, report, count}.
+  // isRating(text, tool): does the traffic-light page read this text as a rating? (needed to keep commas in labels)
+  function plan(tool, isRating) {
     var store = readStore();
     if (store.error && !store.entries.length) return { ok: false, report: "Nothing loaded: " + store.error + "." };
     var entries = store.entries;
@@ -150,19 +165,17 @@
     var same = mine.filter(function (e) { return e.domains.map(function (d) { return d.name; }).join("|") === layout; });
     var skippedLayout = mine.length - same.length;
     var header = mine[0].domains.map(function (d) { return d.name.replace(/,/g, ";"); }).concat(["Overall"]).join(", ");
-    var plotTool = PLOT_TOOL[use], collapsed = 0;
+    var rating = isRating ? function (x) { return isRating(x, use); } : null;
     var lines = same.map(function (e) {
-      return [safeLabel(e.study)].concat(e.domains.concat([e.overall]).map(function (d) { return word(d, plotTool); })).join(", ");
+      return [safeLabel(e.study, rating)].concat(e.domains.concat([e.overall]).map(word)).join(", ");
     });
-    same.forEach(function (e) { e.domains.concat([e.overall]).forEach(function (d) { if (/^very high$/i.test(d.judgement)) collapsed++; }); });
     var others = tools.filter(function (t) { return t !== use; });
     var report = "Loaded " + same.length + " " + TOOL_NAMES[use] + " assessment" + (same.length === 1 ? "" : "s") + " (" +
       same.map(function (e) { return cleanLabel(e.study); }).join("; ") + ") from the appraisal pages; judgements are shown as sent, with the Overall column as judged on that page." +
-      (collapsed ? " " + collapsed + " Very high judgement" + (collapsed === 1 ? " is" : "s are") + " drawn as High (no separate colour)." : "") +
       (skippedLayout ? " " + skippedLayout + " with a different domain layout were not loaded." : "") +
       (store.skipped ? " " + store.skipped + " unreadable stored entr" + (store.skipped === 1 ? "y was" : "ies were") + " ignored." : "") +
       (others.length ? " Other tools waiting (not loaded): " + others.map(function (t) { return TOOL_NAMES[t]; }).join(", ") + " \u2014 choose them in the list and load again." : "");
-    return { ok: true, tool: use, plotTool: plotTool, tools: tools, header: header, lines: lines, report: report, count: same.length };
+    return { ok: true, tool: use, tools: tools, header: header, lines: lines, report: report, count: same.length };
   }
   function forget() {
     try { root.localStorage.removeItem(KEY); return true; } catch (e) { return false; }
@@ -179,6 +192,14 @@
   // cfg: {tool, domains (page DOMAINS), labels, getAnswers(), setAnswers(a), compute(a)->verdicts, evaluate()}
   // and, where the page lets reviewers record their own judgement: getOwn() -> {D1: "high", ...}, setOwn(o),
   // overall(domainVerdicts) -> verdict, used for the overall when only domains were judged by hand.
+  // The reviewer's own judgements over the page's suggestions; the overall follows from the domains unless it was set too.
+  root.AppraisalHandoff.withOwn = function (domains, suggested, own, overall) {
+    var final = {};
+    domains.forEach(function (d) { final[d.id] = own[d.id] || suggested[d.id]; });
+    final.overall = own.overall || (Object.keys(own).length ? overall(final) : suggested.overall);
+    return final;
+  };
+  var SESSION = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   root.AppraisalHandoff.mount = function (cfg) {
     var anchor = document.getElementById("btn-eval");
     if (!anchor || !anchor.parentNode) return;
@@ -196,22 +217,30 @@
       '<button type="button" id="ah-import">Import JSON</button>' +
       '<input type="file" id="ah-file" accept="application/json,.json" aria-label="Import ' + name + ' assessment JSON" style="display:none"></div>' +
       '<p id="ah-status" role="status" aria-live="polite" style="font-size:.82rem;margin:.6rem 0 0;color:var(--muted)">Sending stores the judgements in this browser only (key ' + KEY + '); nothing is uploaded.</p>';
+    box.insertAdjacentHTML("beforeend", '<div id="ah-choice" style="display:none;gap:.5rem;flex-wrap:wrap;margin-top:.5rem">' +
+      '<button type="button" id="ah-replace">Replace the one sent before</button><button type="button" id="ah-both">Keep both</button></div>');
     anchor.parentNode.insertBefore(box, anchor.nextSibling);
     var $ = function (id) { return document.getElementById(id); };
     function say(msg, bad) { var s = $("ah-status"); s.textContent = msg; s.style.color = bad ? "var(--high, var(--crit, #912121))" : "var(--ink)"; }
     function current() {
-      var a = cfg.getAnswers(), suggested = cfg.compute(a), own = cfg.getOwn ? cfg.getOwn() : {}, final = {};
-      cfg.domains.forEach(function (d) { final[d.id] = own[d.id] || suggested[d.id]; });
-      final.overall = own.overall || (Object.keys(own).length ? cfg.overall(final) : suggested.overall);
+      var a = cfg.getAnswers(), suggested = cfg.compute(a), own = cfg.getOwn ? cfg.getOwn() : {};
+      var final = root.AppraisalHandoff.withOwn(cfg.domains, suggested, own, cfg.overall);
       return { answers: a, verdicts: final, suggested: suggested, own: own };
     }
-    $("ah-send").addEventListener("click", function () {
+    function ask(on) { $("ah-choice").style.display = on ? "flex" : "none"; }
+    function doSend(mode) {
       var c = current();
       cfg.evaluate();
-      var r = send(cfg.tool, $("ah-study").value, cfg.domains.map(function (d) { return { id: d.id, name: d.name }; }), c.verdicts, cfg.labels, c.suggested);
+      var r = send(cfg.tool, $("ah-study").value, cfg.domains.map(function (d) { return { id: d.id, name: d.name }; }), c.verdicts, cfg.labels, c.suggested, { mode: mode, session: SESSION });
+      ask(!!r.conflict);
       say(r.ok ? r.message : r.error, !r.ok);
+      if (r.ok && mode === "both") $("ah-study").value = r.entry.study;
       if (!r.ok && !cleanLabel($("ah-study").value)) $("ah-study").focus();
-    });
+    }
+    $("ah-send").addEventListener("click", function () { doSend(); });
+    $("ah-replace").addEventListener("click", function () { doSend("replace"); });
+    $("ah-both").addEventListener("click", function () { doSend("both"); });
+    $("ah-study").addEventListener("input", function () { ask(false); });
     $("ah-export").addEventListener("click", function () {
       var study = cleanLabel($("ah-study").value);
       if (!study) { say("Enter a study label first; nothing was exported.", true); $("ah-study").focus(); return; }
@@ -236,6 +265,7 @@
         cfg.setAnswers(p.answers);
         if (cfg.setOwn) cfg.setOwn(p.own);
         $("ah-study").value = p.study;
+        ask(false);
         cfg.evaluate();
         say("Restored " + name + " assessment \"" + p.study + "\"; judgements were recomputed from the answers" + (Object.keys(p.own).length ? ", and your own judgements were put back." : "."));
       };

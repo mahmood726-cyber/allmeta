@@ -44,6 +44,40 @@ test.describe('cerqual save/export/restore/override', () => {
     await expect(page.locator('input[data-ov="reason"][data-i="0"]')).toHaveValue(/lower confidence/);
     await expect(page.locator('[data-derived="0"]')).toHaveText('High');
   });
+  test('the exported picture gives the override and its reason', async ({ page }) => {
+    await page.goto(URL_);
+    const heat = page.locator('#heat');
+    const reason = 'Minor concerns in every component <together>, ' + 'and a second sentence that needs another line '.repeat(3).trim();
+    await page.selectOption('select[data-ov="level"][data-i="0"]', 'low');
+    await expect(heat).toContainText('the derived High is shown; the override to Low has no');
+    await expect(heat).not.toContainText('*');
+    await page.fill('input[data-ov="reason"][data-i="0"]', reason);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /SVG/ }).first().click()]);
+    const svg = fs.readFileSync(await dl.path(), 'utf8');
+    const texts = [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
+    expect(texts.filter((t) => t === 'Low *')).toHaveLength(1);
+    expect(texts.slice(-6).join(' ').replace(/\s+/g, ' ')).toContain("reviewer's judgement Low, derived High. Reason: " + reason);
+    // every line lies inside the picture
+    expect(await page.evaluate(() => { const s = document.getElementById('heat'), v = s.viewBox.baseVal;
+      return [...s.querySelectorAll('text[font-size="10"][x="15"]')].every((t) => { const b = t.getBBox(); return b.x + b.width <= v.width && b.y + b.height <= v.height; }); })).toBe(true);
+    await expect(page.locator('[data-derived="0"]')).toHaveText('High');
+  });
+  test('an assessment without findings is restored, from the browser and from a file', async ({ page }) => {
+    await page.goto(URL_);
+    while (await page.locator('[data-del]').count()) await page.locator('[data-del]').first().click();
+    await page.click('#btn-save');
+    const out = await download(page, '#btn-export');
+    expect(out.findings).toEqual([]);
+    for (const restore of [() => page.click('#btn-load'), () => importText(page, 'empty.json', JSON.stringify(out))]) {
+      await page.goto(URL_);
+      await expect(page.locator('#body tr')).toHaveCount(4);
+      await restore();
+      await expect(page.locator('#io-status')).toContainText('Restored 0 findings');
+      await expect(page.locator('#body tr')).toHaveCount(0);
+    }
+    await importText(page, 'none.json', JSON.stringify({ format: out.format }));
+    await expect(page.locator('#io-status')).toContainText('no findings array');
+  });
   test('malformed files are refused visibly and change nothing', async ({ page }) => {
     await page.goto(URL_);
     const before = await page.locator('#body').innerHTML();

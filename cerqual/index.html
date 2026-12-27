@@ -119,7 +119,7 @@
     </section>
   </main>
   <footer>
-    Default rating uses <strong>worst-component anchoring</strong> — no numeric thresholds. Component levels are those of Lewin 2018: No or very minor / Minor / Moderate / Serious concerns. All "No or very minor" or "Minor" → High; Moderate in any component → Moderate; Serious in any → Low (or Very low if serious in ≥2 components). This is a starting point, not the CERQual judgement: Lewin 2018 rates overall confidence by judgement, and minor concerns in several components can lower it (paper 2, Table 4, example B1: minor concerns in all four components &rarr; Moderate, where this default gives High). The page shows this derived value and also lets the reviewer record an override (a level plus a required reason) beside it; the derived value is never replaced, and the override and its reason are written to the JSON export. <strong>Behaviourally verified:</strong> the worst-component anchoring (incl. the ≥2-serious → Very low rule and missing-component defaults) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/cerqual-behavior.spec.mjs</code>).
+    Default rating uses <strong>worst-component anchoring</strong> — no numeric thresholds. Component levels are those of Lewin 2018: No or very minor / Minor / Moderate / Serious concerns. All "No or very minor" or "Minor" → High; Moderate in any component → Moderate; Serious in any → Low (or Very low if serious in ≥2 components). This is a starting point, not the CERQual judgement: Lewin 2018 rates overall confidence by judgement, and minor concerns in several components can lower it (paper 2, Table 4, example B1: minor concerns in all four components &rarr; Moderate, where this default gives High). The page shows this derived value and also lets the reviewer record an override (a level plus a required reason) beside it; the table keeps the derived value, and the picture and the JSON export give the override, its reason and the derived value. <strong>Behaviourally verified:</strong> the worst-component anchoring (incl. the ≥2-serious → Very low rule and missing-component defaults) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/cerqual-behavior.spec.mjs</code>).
   </footer>
   <script>
     const LEVELS = [
@@ -221,6 +221,7 @@
           const has = ROWS[i].override.reason.trim();
           note.innerHTML = has ? 'Reviewer judgement: <span class="chip ' + ROWS[i].override.level + '">' + esc(OV_LEVELS.find(l => l[0] === ROWS[i].override.level)[1]) + '</span>' : '<strong style="color:var(--ser)">Reason required: the override is not valid until you give one.</strong>';
         }
+        drawHeat();
         return;
       }
       if (i === undefined || k !== "finding") return;
@@ -236,6 +237,23 @@
     });
     document.getElementById("btn-demo").addEventListener("click", () => { ROWS = JSON.parse(JSON.stringify(DEFAULT_ROWS)); render(); });
 
+    // An override counts once it has a reason; until then the derived value stands.
+    function validOverride(r) { return r.override && r.override.level && String(r.override.reason || "").trim() ? r.override : null; }
+    // Break a text into lines that fit the picture, also one long word.
+    const measure = document.createElement("canvas").getContext("2d");
+    function wrap(text, width) {
+      const lines = [""];
+      measure.font = "10px system-ui, sans-serif";
+      const fits = t => Math.max(measure.measureText(t).width * 1.1, t.length * 4.6) <= width;
+      for (const w of text.replace(/\s+/g, " ").trim().split(" ")) {
+        const last = lines.length - 1, joined = lines[last] ? lines[last] + " " + w : w;
+        if (fits(joined)) { lines[last] = joined; continue; }
+        if (lines[last]) lines.push("");
+        for (const ch of w) { if (!fits(lines[lines.length - 1] + ch)) lines.push(""); lines[lines.length - 1] += ch; }
+      }
+      return lines;
+    }
+
     function drawHeat() {
       const svg = document.getElementById("heat");
       const W = 600;
@@ -243,7 +261,17 @@
       const nCols = COMPONENTS.length + 1;
       const cellW = (W - padL - padR) / nCols;
       const cellH = 28;
-      const H = padT + ROWS.length * cellH + 30;
+      // the picture is exported on its own, so it names every override, what was derived, and the reason
+      const levelName = k => OV_LEVELS.find(l => l[0] === k)[1];
+      const notes = [];
+      ROWS.forEach((r, i) => {
+        if (!r.override || !r.override.level) return;
+        const row = `Row ${i + 1} (${String(r.finding || "").slice(0, 40)}): `, derived = conf(r)[1];
+        notes.push(...wrap(validOverride(r) ? `* ${row}reviewer's judgement ${levelName(r.override.level)}, derived ${derived}. Reason: ${r.override.reason}`
+          : `${row}the derived ${derived} is shown; the override to ${levelName(r.override.level)} has no reason yet.`, W - 30));
+      });
+      const notesY = padT + ROWS.length * cellH + 20;
+      const H = notesY + 10 + notes.length * 14;
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       const __svgParts = [""];
 
@@ -265,13 +293,14 @@
           const x = padL + j * cellW;
           __svgParts.push(`<rect x="${x + 1}" y="${y + 1}" width="${cellW - 2}" height="${cellH - 2}" fill="${colors[r[c]] || "var(--border)"}" opacity="0.85"/>`);
         });
-        const [cls, label] = conf(r);
+        const own = validOverride(r);
+        const [cls, label] = own ? [own.level, levelName(own.level) + " *"] : conf(r);
         const xc = padL + COMPONENTS.length * cellW;
         __svgParts.push(`<rect x="${xc + 1}" y="${y + 1}" width="${cellW - 2}" height="${cellH - 2}" fill="${cColors[cls]}" opacity="0.9"/>`);
         __svgParts.push(`<text x="${xc + cellW / 2}" y="${y + cellH / 2 + 4}" text-anchor="middle" font-size="11" fill="white" font-weight="600">${label}</text>`);
       });
+      notes.forEach((t, i) => __svgParts.push(`<text x="15" y="${notesY + i * 14}" font-size="10" fill="currentColor">${esc(t)}</text>`));
       svg.innerHTML = __svgParts.join("");
-
     }
 
     // ---- Save / export / restore (local only; nothing is sent anywhere) ----
@@ -303,7 +332,7 @@
       try { d = JSON.parse(text); } catch (e) { return { ok: false, error: "Not valid JSON: " + e.message }; }
       if (!d || typeof d !== "object" || Array.isArray(d)) return { ok: false, error: "Not a CERQual assessment file (expected a JSON object)." };
       if (d.format !== FORMAT) return { ok: false, error: "Not a CERQual assessment file (format must be \"" + FORMAT + "\")." };
-      if (!Array.isArray(d.findings) || d.findings.length === 0) return { ok: false, error: "File has no findings array." };
+      if (!Array.isArray(d.findings)) return { ok: false, error: "File has no findings array." };
       const rows = [];
       for (let i = 0; i < d.findings.length; i++) {
         const f = d.findings[i], n = i + 1;

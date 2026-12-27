@@ -99,7 +99,7 @@
     </section>
     <section class="panel" id="consistency-panel" aria-labelledby="cons-h">
       <h2 id="cons-h">Check your own judgements</h2>
-      <p class="hint">Optional. Choose the judgement you reached yourself for each domain and overall; the page compares it with what your signalling answers lead to and says which answers decide the difference. The suggestion above stays as it is; "Send to traffic-light" and "Export JSON" carry your judgement where you set one.</p>
+      <p class="hint">Optional. Choose the judgement you reached yourself for each domain and overall; the page compares it with what your signalling answers lead to and says which answers decide the difference. Where you set a judgement, the table, the picture, "Send to traffic-light" and "Export JSON" use it and name the suggestion it replaces.</p>
       <div id="manual-judgements"></div>
       <div id="consistency-issues" role="status" aria-live="polite"></div>
     </section>
@@ -299,28 +299,40 @@
         badge.className = "verdict " + verdicts[d.id];
       }
       verdicts.overall = overall(verdicts);
-      renderSummary(verdicts);
-      renderTrafficLight(verdicts);
+      const own = ownJudgements();
+      const final = window.AppraisalHandoff ? window.AppraisalHandoff.withOwn(DOMAINS, verdicts, own, overall) : verdicts;
+      renderSummary(final, verdicts, own);
+      renderTrafficLight(final, verdicts);
     }
 
-    function renderSummary(v) {
+    // "Check your own judgements": what the reviewer set there is shown, sent and saved instead of the suggestion.
+    function ownJudgements() {
+      const own = {};
+      for (const id of DOMAINS.map(d => d.id).concat("overall")) {
+        const el = document.getElementById("man-" + id);
+        if (el && el.value) own[id] = el.value;
+      }
+      return own;
+    }
+    const NAMES = { low: "Low", some: "Some concerns", high: "High", ni: "Not judged" };
+
+    function renderSummary(v, suggested, own) {
       const host = document.getElementById("summary");
       host.innerHTML = "";
       const labels = { D1: "D1 Randomization", D2: "D2 Deviations", D3: "D3 Missing data", D4: "D4 Measurement", D5: "D5 Selection", overall: "Overall" };
-      const names = { low: "Low", some: "Some concerns", high: "High", ni: "Not judged" };
       for (const id of ["D1", "D2", "D3", "D4", "D5", "overall"]) {
         const lab = document.createElement("div");
         lab.className = "label";
-        lab.textContent = labels[id];
+        lab.textContent = labels[id] + (v[id] === suggested[id] ? "" : (own[id] ? " (your judgement; suggested: " : " (from your judgements; suggested: ") + NAMES[suggested[id]] + ")");
         const chip = document.createElement("div");
         chip.className = "chip " + v[id];
-        chip.textContent = names[v[id]] || "—";
+        chip.textContent = NAMES[v[id]] || "—";
         host.appendChild(lab);
         host.appendChild(chip);
       }
     }
 
-    function renderTrafficLight(v) {
+    function renderTrafficLight(v, suggested) {
       const svg = document.getElementById("traffic");
       const W = 600, H = 240;
       const domains = ["D1", "D2", "D3", "D4", "D5", "overall"];
@@ -346,6 +358,13 @@
         __svgParts.push(`<text x="${lx + 22}" y="${ly + 4}" font-size="11" fill="currentColor">${label}</text>`);
         lx += 115;
       }
+      // the picture is exported on its own, so it says itself where the reviewer departs from the suggestion
+      const differ = domains.filter(d => v[d] !== suggested[d]).map(d => (d === "overall" ? "Overall " : d + " ") + NAMES[v[d]] + " (" + NAMES[suggested[d]] + ")");
+      if (differ.length) {
+        const lines = ["Reviewer's own judgement, with the page's suggestion in brackets:"];
+        for (let i = 0; i < differ.length; i += 3) lines.push(differ.slice(i, i + 3).join("; ") + (i + 3 < differ.length ? ";" : ""));
+        lines.forEach((t, i) => __svgParts.push(`<text x="20" y="${ly + 32 + i * 16}" font-size="11" fill="currentColor">${t}</text>`));
+      }
       svg.innerHTML = __svgParts.join("");
 
     }
@@ -364,6 +383,7 @@
     document.getElementById("btn-eval").addEventListener("click", evaluate);
     // A changed answer or manual judgement updates the badges, table and plot at once (no stale judgement).
     document.getElementById("domains").addEventListener("change", evaluate);
+    document.getElementById("manual-judgements").addEventListener("change", evaluate);
     render();
     // Initial empty evaluation so the plot area is live
     evaluate();
@@ -374,15 +394,7 @@
       getAnswers: () => window.AppraisalHandoff.radioAnswers(DOMAINS),
       setAnswers: a => window.AppraisalHandoff.setRadioAnswers(DOMAINS, a),
       compute: a => window.__almRoB2(a), evaluate: evaluate, overall: overall,
-      // "Check my judgements": what the reviewer set there is sent and saved instead of the suggestion
-      getOwn: () => {
-        const own = {};
-        for (const id of DOMAINS.map(d => d.id).concat("overall")) {
-          const el = document.getElementById("man-" + id);
-          if (el && el.value) own[id] = el.value;
-        }
-        return own;
-      },
+      getOwn: ownJudgements,
       setOwn: own => {
         for (const id of DOMAINS.map(d => d.id).concat("overall")) {
           const el = document.getElementById("man-" + id);
