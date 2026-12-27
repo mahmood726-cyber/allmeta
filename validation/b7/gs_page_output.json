@@ -1,0 +1,430 @@
+{
+ "obf4": {
+  "rows": [
+   {
+    "infoFrac": 0.25,
+    "z_eff": 4.332633646051611,
+    "z_fut": null,
+    "nomP": 7.3668084358694985e-06,
+    "cumAlpha": 7.366808435869496e-06,
+    "pH1": 0.0034970025860275766
+   },
+   {
+    "infoFrac": 0.5,
+    "z_eff": 2.9631308419797007,
+    "z_fut": null,
+    "nomP": 0.0015226354684618308,
+    "cumAlpha": 0.0015253227579889114,
+    "pH1": 0.254367340760975
+   },
+   {
+    "infoFrac": 0.75,
+    "z_eff": 2.359044391859282,
+    "z_fut": null,
+    "nomP": 0.009161031930097879,
+    "cumAlpha": 0.009649324953512036,
+    "pH1": 0.4273956833557196
+   },
+   {
+    "infoFrac": 1,
+    "z_eff": 2.014090357289571,
+    "z_fut": null,
+    "nomP": 0.022000023866641072,
+    "cumAlpha": 0.025,
+    "pH1": 0.21473993202375366
+   }
+  ],
+  "inflation": 1.018279584520243,
+  "en": [
+   1.0154329802448838,
+   0.7772982800138639
+  ],
+  "nFix": 1,
+  "testType": 1,
+  "summary": "Maximum information = 1.0183 \u00d7 fixed design; expected information 101.5% (H0) and 77.7% (H1) of a fixed design; power 0.9000.",
+  "inputs": {
+   "id": "obf4",
+   "alpha": "0.025",
+   "K": "4",
+   "timing": "",
+   "spend": "obf",
+   "param": "",
+   "sided": "1",
+   "fut": "none",
+   "power": "0.9"
+  }
+ },
+ "pocock4": {
+  "rows": [
+   {
+    "infoFrac": 0.25,
+    "z_eff": 2.3683277035239056,
+    "z_fut": null,
+    "nomP": 0.008934350487719712,
+    "cumAlpha": 0.00893435048771971,
+    "pH1": 0.27108477292739647
+   },
+   {
+    "infoFrac": 0.5,
+    "z_eff": 2.3675239862533046,
+    "z_fut": null,
+    "nomP": 0.008953779603243745,
+    "cumAlpha": 0.015502862673956938,
+    "pH1": 0.30482422978799517
+   },
+   {
+    "infoFrac": 0.75,
+    "z_eff": 2.358168227966842,
+    "z_fut": null,
+    "nomP": 0.009182684040230966,
+    "cumAlpha": 0.020699723481071745,
+    "pH1": 0.2086426177162451
+   },
+   {
+    "infoFrac": 1,
+    "z_eff": 2.350035960692628,
+    "z_fut": null,
+    "nomP": 0.00938579870850118,
+    "cumAlpha": 0.025,
+    "pH1": 0.11544837956754665
+   }
+  ],
+  "inflation": 1.1775865413481943,
+  "en": [
+   1.1642983751047764,
+   0.6972650663442315
+  ],
+  "nFix": 1,
+  "testType": 1,
+  "summary": "Maximum information = 1.1776 \u00d7 fixed design; expected information 116.4% (H0) and 69.7% (H1) of a fixed design; power 0.9000.",
+  "inputs": {
+   "id": "pocock4",
+   "alpha": "0.025",
+   "K": "4",
+   "timing": "",
+   "spend": "pocock",
+   "param": "",
+   "sided": "1",
+   "fut": "none",
+   "power": "0.9"
+  }
+ },
+ "obf4_twosided": {
+  "rows": [
+   {
+    "infoFrac": 0.25,
+    "z_eff": 4.332633646051611,
+    "z_fut": null,
+    "nomP": 1.4733616871738997e-05,
+    "cumAlpha": 1.4733616871738992e-05,
+    "pH1": 0.003497002586639447
+   },
+   {
+    "infoFrac": 0.5,
+    "z_eff": 2.9631308419797007,
+    "z_fut": null,
+    "nomP": 0.0030452709369236616,
+    "cumAlpha": 0.003050645515977823,
+    "pH1": 0.2543673407869741
+   },
+   {
+    "infoFrac": 0.75,
+    "z_eff": 2.359044391859068,
+    "z_fut": null,
+    "nomP": 0.01832206386020635,
+    "cumAlpha": 0.01929864990702407,
+    "pH1": 0.4273956833648041
+   },
+   {
+    "infoFrac": 1,
+    "z_eff": 2.0140903571852915,
+    "z_fut": null,
+    "nomP": 0.044000047744228506,
+    "cumAlpha": 0.05,
+    "pH1": 0.21473993198805755
+   }
+  ],
+  "inflation": 1.0182795845927926,
+  "en": [
+   1.0125863760416685,
+   0.7772982208921129
+  ],
+  "nFix": 1,
+  "testType": 2,
+  "summary": "Maximum information = 1.0183 \u00d7 fixed design; expected information 101.3% (H0) and 77.7% (H1) of a fixed design; power 0.9000.",
+  "inputs": {
+   "id": "obf4_twosided",
+   "alpha": "0.05",
+   "K": "4",
+   "timing": "",
+   "spend": "obf",
+   "param": "",
+   "sided": "2",
+   "fut": "none",
+   "power": "0.9"
+  }
+ },
+ "obf3_uneven": {
+  "rows": [
+   {
+    "infoFrac": 0.3,
+    "z_eff": 3.9285725426260365,
+    "z_fut": null,
+    "nomP": 4.2725787444787885e-05,
+    "cumAlpha": 4.27257874447879e-05,
+    "pH1": 0.00848136763140487
+   },
+   {
+    "infoFrac": 0.6,
+    "z_eff": 2.6699713954250037,
+    "z_fut": null,
+    "nomP": 0.0037928854508293016,
+    "cumAlpha": 0.0038080633109893293,
+    "pH1": 0.30359284853628493
+   },
+   {
+    "infoFrac": 1,
+    "z_eff": 1.9810245742271935,
+    "z_fut": null,
+    "nomP": 0.023794258901504814,
+    "cumAlpha": 0.025,
+    "pH1": 0.48792578380366386
+   }
+  ],
+  "inflation": 1.0085770547723283,
+  "en": [
+   1.0070278369858428,
+   0.8801104634113747
+  ],
+  "nFix": 1,
+  "testType": 1,
+  "summary": "Maximum information = 1.0086 \u00d7 fixed design; expected information 100.7% (H0) and 88.0% (H1) of a fixed design; power 0.8000.",
+  "inputs": {
+   "id": "obf3_uneven",
+   "alpha": "0.025",
+   "K": "3",
+   "timing": "0.3, 0.6, 1",
+   "spend": "obf",
+   "param": "",
+   "sided": "1",
+   "fut": "none",
+   "power": "0.8"
+  }
+ },
+ "hsd_m4_k5": {
+  "rows": [
+   {
+    "infoFrac": 0.2,
+    "z_eff": 3.252668488440682,
+    "z_fut": null,
+    "nomP": 0.0005716339685859561,
+    "cumAlpha": 0.0005716339685859554,
+    "pH1": 0.03703928887709806
+   },
+   {
+    "infoFrac": 0.4,
+    "z_eff": 2.986045746273668,
+    "z_fut": null,
+    "nomP": 0.0014130518139317768,
+    "cumAlpha": 0.0018438287617905764,
+    "pH1": 0.15122919277405333
+   },
+   {
+    "infoFrac": 0.6,
+    "z_eff": 2.6916573390346743,
+    "z_fut": null,
+    "nomP": 0.0035548976478355218,
+    "cumAlpha": 0.004675150343082471,
+    "pH1": 0.26474451319935455
+   },
+   {
+    "infoFrac": 0.8,
+    "z_eff": 2.3736661908758125,
+    "z_fut": null,
+    "nomP": 0.008806232538559538,
+    "cumAlpha": 0.010976372403971597,
+    "pH1": 0.26992118788378167
+   },
+   {
+    "infoFrac": 1,
+    "z_eff": 2.0253212627350448,
+    "z_fut": null,
+    "nomP": 0.02141719328770904,
+    "cumAlpha": 0.025,
+    "pH1": 0.17706581741517144
+   }
+  ],
+  "inflation": 1.0234392187579215,
+  "en": [
+   1.019741122919787,
+   0.7366193648824245
+  ],
+  "nFix": 1,
+  "testType": 1,
+  "summary": "Maximum information = 1.0234 \u00d7 fixed design; expected information 102.0% (H0) and 73.7% (H1) of a fixed design; power 0.9000.",
+  "inputs": {
+   "id": "hsd_m4_k5",
+   "alpha": "0.025",
+   "K": "5",
+   "timing": "",
+   "spend": "hsd",
+   "param": "-4",
+   "sided": "1",
+   "fut": "none",
+   "power": "0.9"
+  }
+ },
+ "power2_k3": {
+  "rows": [
+   {
+    "infoFrac": 0.3333333333333333,
+    "z_eff": 2.772921294608662,
+    "z_fut": null,
+    "nomP": 0.0027777777777777775,
+    "cumAlpha": 0.002777777777777778,
+    "pH1": 0.19398173183630824
+   },
+   {
+    "infoFrac": 0.6666666666666666,
+    "z_eff": 2.3472722237356893,
+    "z_fut": null,
+    "nomP": 0.009455716062998989,
+    "cumAlpha": 0.011111111111111112,
+    "pH1": 0.4515185198434436
+   },
+   {
+    "infoFrac": 1,
+    "z_eff": 2.0619128282067307,
+    "z_fut": null,
+    "nomP": 0.019608017994746024,
+    "cumAlpha": 0.025,
+    "pH1": 0.2544997327794898
+   }
+  ],
+  "inflation": 1.0411469226235477,
+  "en": [
+   1.0363267979807544,
+   0.7498055613783283
+  ],
+  "nFix": 1,
+  "testType": 1,
+  "summary": "Maximum information = 1.0411 \u00d7 fixed design; expected information 103.6% (H0) and 75.0% (H1) of a fixed design; power 0.9000.",
+  "inputs": {
+   "id": "power2_k3",
+   "alpha": "0.025",
+   "K": "3",
+   "timing": "",
+   "spend": "landemets",
+   "param": "2",
+   "sided": "1",
+   "fut": "none",
+   "power": "0.9"
+  }
+ },
+ "obf4_futOBF_nonbind": {
+  "rows": [
+   {
+    "infoFrac": 0.25,
+    "z_eff": 4.332633646051611,
+    "z_fut": -1.4026662590303272,
+    "nomP": 7.3668084358694985e-06,
+    "cumAlpha": 7.366808435869496e-06,
+    "pH1": 0.0040733014982796195
+   },
+   {
+    "infoFrac": 0.5,
+    "z_eff": 2.9631308419797007,
+    "z_fut": 0.3248783890881464,
+    "nomP": 0.0015226354684618308,
+    "cumAlpha": 0.0015253227579889114,
+    "pH1": 0.2777124582242328
+   },
+   {
+    "infoFrac": 0.75,
+    "z_eff": 2.359044391859282,
+    "z_fut": 1.2911379513606325,
+    "nomP": 0.009161031930097879,
+    "cumAlpha": 0.009649324953512036,
+    "pH1": 0.4339454449348725
+   },
+   {
+    "infoFrac": 1,
+    "z_eff": 2.014090357289571,
+    "z_fut": 2.014090357289571,
+    "nomP": 0.022000023866641072,
+    "cumAlpha": 0.025,
+    "pH1": 0.18426881822632232
+   }
+  ],
+  "inflation": 1.0830287003866204,
+  "en": [
+   0.6427934687747939,
+   0.7905769002272952
+  ],
+  "nFix": 1,
+  "testType": 4,
+  "summary": "Maximum information = 1.0830 \u00d7 fixed design; expected information 64.3% (H0) and 79.1% (H1) of a fixed design; power 0.9000.",
+  "inputs": {
+   "id": "obf4_futOBF_nonbind",
+   "alpha": "0.025",
+   "K": "4",
+   "timing": "",
+   "spend": "obf",
+   "param": "",
+   "sided": "1",
+   "fut": "obf",
+   "fparam": "",
+   "bind": "0",
+   "power": "0.9"
+  }
+ },
+ "obf3_futHSD_bind": {
+  "rows": [
+   {
+    "infoFrac": 0.3333333333333333,
+    "z_eff": 3.7103028732623704,
+    "z_fut": -0.26102181727557316,
+    "nomP": 0.00010350571814715415,
+    "cumAlpha": 0.00010350571814715429,
+    "pH1": 0.03618192430837926
+   },
+   {
+    "infoFrac": 0.6666666666666666,
+    "z_eff": 2.5110939892285598,
+    "z_fut": 0.9094457904758032,
+    "nomP": 0.00601788235149188,
+    "cumAlpha": 0.006048389129907639,
+    "pH1": 0.5412170114984737
+   },
+   {
+    "infoFrac": 1,
+    "z_eff": 1.9580522723622542,
+    "z_fut": 1.9580522723622542,
+    "nomP": 0.025111939665236928,
+    "cumAlpha": 0.025,
+    "pH1": 0.3226010643042319
+   }
+  ],
+  "inflation": 1.0453775998591006,
+  "en": [
+   0.6167794451683517,
+   0.8111640929819878
+  ],
+  "nFix": 1,
+  "testType": 3,
+  "summary": "Maximum information = 1.0454 \u00d7 fixed design; expected information 61.7% (H0) and 81.1% (H1) of a fixed design; power 0.9000.",
+  "inputs": {
+   "id": "obf3_futHSD_bind",
+   "alpha": "0.025",
+   "K": "3",
+   "timing": "",
+   "spend": "obf",
+   "param": "",
+   "sided": "1",
+   "fut": "hsd",
+   "fparam": "-2",
+   "bind": "1",
+   "power": "0.9"
+  }
+ }
+}

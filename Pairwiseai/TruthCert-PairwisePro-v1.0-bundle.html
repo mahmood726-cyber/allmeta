@@ -15600,11 +15600,15 @@ function calcOIS(e, t) {
     d = 1 / (1 - I2),
     sig2 = e.reduce((a, t, i) => a + s[i] * t.n_t * t.n_c, 0) / n,
     u = Math.ceil(4 * (o + l) ** 2 * sig2 / r ** 2 * d),
-    p = (n / u * 100).toFixed(0),
-    m = n >= u;
-  return logDecision(m ? "check" : "trigger", `OIS: ${n} / ${u} = ${p}%`), {
+    // The size is for equal arms: a study counts with 4 n_t n_c / (n_t + n_c) participants, the equal-arm trial with the same
+    // information (675 against 75 counts as 270, not 750).
+    nEff = e.reduce((e, t) => e + 4 * t.n_t * t.n_c / (t.n_t + t.n_c), 0),
+    p = (nEff / u * 100).toFixed(0),
+    m = nEff >= u;
+  return logDecision(m ? "check" : "trigger", `OIS: ${Math.round(nEff)} / ${u} = ${p}%`), {
     ok: !0,
     totalN: n,
+    effectiveN: nEff,
     oisRequired: u,
     percentOIS: p,
     metOIS: m,
@@ -15968,7 +15972,7 @@ function assessGRADE(e, t, n = {}) {
   };
   else if (e.ois && !e.ois.notComputed && !e.ois.metOIS) a.imprecision = {
     rating: "Serious",
-    reason: `OIS not met (${e.ois.totalN} of ${e.ois.oisRequired} participants for MCID delta ${+c.toFixed(4)})`,
+    reason: `OIS not met (${Math.round(e.ois.effectiveN)} of ${e.ois.oisRequired} participants for MCID delta ${+c.toFixed(4)})`,
     downgrade: 1
   };
   else (e => {   // lane pwrest4: the Analysis-tab GRADE passes the results object, whose CI is in e.pooled
@@ -16787,7 +16791,7 @@ function renderPowerAnalysis(e, t, n = "powerAnalysisResults") {
   if (!a) return;
   const s = metaAnalysisPower(e.k, Math.abs(t), e.avgN || 100, e.tau2 || 0),
     i = requiredStudies(Math.abs(t), e.avgN || 100, e.tau2 || 0, .8);
-  a.innerHTML = `\n        <div class="power-analysis-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--space-4);">\n          <div class="stat-card">\n            <div class="stat-card__label">Current Power</div>\n            <div class="stat-card__value" style="color:${s.power>=.8?"var(--color-success-500)":"var(--color-warning-500)"}">\n              ${(100*s.power).toFixed(1)}%\n            </div>\n          </div>\n          <div class="stat-card">\n            <div class="stat-card__label">Studies for 80% Power</div>\n            <div class="stat-card__value">${i.requiredK}</div>\n          </div>\n          <div class="stat-card">\n            <div class="stat-card__label">Current k</div>\n            <div class="stat-card__value">${e.k}</div>\n          </div>\n          <div class="stat-card">\n            <div class="stat-card__label">Detectable Effect (80% power)</div>\n            <div class="stat-card__value">${findDetectableEffect(e.k,e.avgN||100,e.tau2||0).toFixed(3)}</div>\n          </div>\n        </div>\n      `
+  a.innerHTML = `\n        <div class="power-analysis-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--space-4);">\n          <div class="stat-card">\n            <div class="stat-card__label">Current Power</div>\n            <div class="stat-card__value" style="color:${s.power>=.8?"var(--color-success-500)":"var(--color-warning-500)"}">\n              ${(100*s.power).toFixed(1)}%\n            </div>\n          </div>\n          <div class="stat-card">\n            <div class="stat-card__label">Studies for 80% Power</div>\n            <div class="stat-card__value">${i.requiredK}</div>\n          </div>\n          <div class="stat-card">\n            <div class="stat-card__label">Current k</div>\n            <div class="stat-card__value">${e.k}</div>\n          </div>\n          <div class="stat-card">\n            <div class="stat-card__label">Detectable Effect (80% power)</div>\n            <div class="stat-card__value">${(x=>x>0&&x<.1?String(+x.toPrecision(3)):x.toFixed(3))(findDetectableEffect(e.k,e.avgN||100,e.tau2||0))}</div>\n          </div>\n        </div>\n      `
 }
 
 function findDetectableEffect(e, t, n, a = .8, s = .05) {
@@ -18197,11 +18201,23 @@ function runZCurveAnalysis() {
   }
 }
 
+// Power card: metaAnalysisPower takes the variance of the pooled effect as (4 / avgN + tau2) / k. That is the variance of
+// the pooled effect, sum(w^2 (vi + tau2)) / sum(w)^2 (1 / sum(1 / (vi + tau2)) for inverse-variance weights), only when
+// 4 / avgN = k times that variance - tau2. The plain harmonic mean of vi, with tau2 added afterwards, is the same for
+// equal studies or tau2 = 0, but with one very precise study and heterogeneity it is far too small, so the power came
+// out too high. The weights are those of the pooled model (GENQ and GENQM pool with 1 / vi).
+function powerAvgN(e) {
+  const t = Math.max(0, e.tau2 || 0), n = e.studies,
+    a = e.pooled && Array.isArray(e.pooled.weights) && e.pooled.weights.length === n.length ? e.pooled.weights : n.map(e => 1 / (e.vi + t)),
+    s = a.reduce((e, t) => e + t, 0);
+  return 4 / (n.length * n.reduce((e, n, i) => e + a[i] * a[i] * (n.vi + t), 0) / (s * s) - t);
+}
+
 function runPowerAnalysis() {
   const e = AppState.results;
   if (!e || !e.studies || !e.pooled) return void showToast("Run analysis first", "error");
   try {
-    const t = e.studies.reduce((e, t) => e + 4 / t.vi, 0) / Math.max(1, e.studies.length);
+    const t = powerAvgN(e);
     const n = document.getElementById("powerResults") ? "powerResults" : "powerAnalysisResults",
       a = getElementByIds(["powerPlot", "powerCurvePlot"]);
     renderPowerAnalysis({
@@ -18253,11 +18269,27 @@ function runPowerAnalysis() {
   }
 }
 
+// CR2 for a pooled mean whose weights are not 1 / phi (GENQ, GENQM pool with 1 / vi whatever tau2 is), one effect per
+// cluster. With h = w / sum(w) and working variances phi = vi + tau2, S = (I - H) phi (I - H)' has the elements
+// S_ij = [i = j] phi_i - h_i phi_i - h_j phi_j + sum(h^2 phi); the CR2 factor is A_i = sqrt(phi_i / S_ii), the variance
+// sum((h_i A_i e_i)^2), the Satterthwaite df tr(P)^2 / tr(P^2) with P_ij = h_i A_i h_j A_j S_ij. For w = 1 / phi this is
+// clubSandwichCR2(). Pustejovsky & Tipton (2018).
+function clubSandwichCR2Weighted(y, phi, w, theta) {
+  const k = y.length, W = w.reduce((a, b) => a + b, 0), h = w.map(x => x / W), T = h.reduce((a, x, i) => a + x * x * phi[i], 0);
+  const S = (i, j) => (i === j ? phi[i] : 0) - h[i] * phi[i] - h[j] * phi[j] + T;
+  const g = h.map((x, i) => x * Math.sqrt(phi[i] / S(i, i)));
+  let tr = 0, tr2 = 0;
+  for (let i = 0; i < k; i++) { tr += g[i] * g[i] * S(i, i); for (let j = 0; j < k; j++) tr2 += (g[i] * g[j] * S(i, j)) ** 2; }
+  const se = Math.sqrt(y.reduce((a, x, i) => a + (g[i] * (x - theta)) ** 2, 0)), df = tr * tr / tr2, t = theta / se, q = qt(.975, df);
+  return { theta: theta, se_model: Math.sqrt(T), se_robust_HC0: Math.sqrt(y.reduce((a, x, i) => a + (h[i] * (x - theta)) ** 2, 0)), se_robust_CR2: se, df: df, tStat: t,
+    pValue: 2 * AlmTail.ptUpper(Math.abs(t), df), ci_lower: theta - q * se, ci_upper: theta + q * se, nClusters: k, n: k, leverages: h, method: "CR2 (Tipton-Pustejovsky)" };
+}
+
 function runCR2Analysis() {
   const e = AppState.results;
   if (!e || !e.studies) return void showToast("Run analysis first", "error");
   const t = e.studies.map(e => e.yi),
-    n = e.studies.map(function (t) { return t.vi + (e.tau2 > 0 ? e.tau2 : 0) }), a = t.map((e, t) => t); try { const s = clubSandwichCR2(t, n, a, e.pooled.theta);
+    n = e.studies.map(function (t) { return t.vi + (e.tau2 > 0 ? e.tau2 : 0) }), a = t.map((e, t) => t); try { const s = (Array.isArray(e.pooled.weights) && e.pooled.weights.length === t.length ? clubSandwichCR2Weighted(t, n, e.pooled.weights, e.pooled.theta) : clubSandwichCR2(t, n, a, e.pooled.theta));
     document.getElementById("cr2Results").innerHTML = `\n          <div class="stat-grid" style="grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">\n            <div class="stat-card">\n              <div class="stat-card__label">Model SE</div>\n              <div class="stat-card__value">${s.se_model.toFixed(4)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">CR2 Robust SE</div>\n              <div class="stat-card__value">${s.se_robust_CR2.toFixed(4)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">Satterthwaite df</div>\n              <div class="stat-card__value">${s.df.toFixed(1)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">p-value (CR2)</div>\n              <div class="stat-card__value">${s.pValue<.001?"<0.001":s.pValue.toFixed(4)}</div>\n            </div>\n          </div>\n          <p style="margin-top: var(--space-3);"><strong>95% CI (CR2):</strong> [${s.ci_lower.toFixed(4)}, ${s.ci_upper.toFixed(4)}]</p>\n          <p style="font-size: var(--text-xs); color: var(--text-secondary);">Method: ${s.method}</p>\n        `, showToast("CR2 analysis complete", "success")
   } catch (e) {
     showToast("CR2 failed: " + e.message, "error"), console.error(e)
@@ -18474,7 +18506,7 @@ function runProfileLikelihoodAdvanced() {
 function autoRenderPowerAnalysis() {
   const e = AppState.results;
   if (!e || !e.studies) return;
-  const t = e.studies.reduce((e, t) => e + 4 / t.vi, 0) / e.studies.length,
+  const t = powerAvgN(e),
     n = document.getElementById("powerAnalysisResults") ? "powerAnalysisResults" : "powerResults",
     a = getElementByIds(["powerCurvePlot", "powerPlot"]);
   renderPowerAnalysis({
@@ -19541,7 +19573,7 @@ function renderVerdictPanel() {
     name: "Verdict Safe",
     pass: "NOT ASSESSED" === e.verdict.verdict ? null : "UNCERTAIN" !== e.verdict.verdict
   }];
-  document.getElementById("gatesGrid").innerHTML = s.map(e => `<div class="gate-item">\n          <div class="gate-status ${null===e.pass?"na":e.pass?"pass":"fail"}">${null===e.pass?"–":e.pass?"✓":"✗"}</div>\n          <span>${e.name}${null===e.pass?" (not assessed: "+(e.why||"needs an MCID")+")":""}</span>\n        </div>`).join(""), document.getElementById("gradeContainer").style.display = "block", document.getElementById("gradeCertainty").innerHTML = `\n        <div style="font-size: var(--text-2xl); font-weight: 700; margin-bottom: var(--space-4);">\n          Certainty: <span style="color: var(--color-accent-400)">${e.grade.certainty}</span>\n        </div>\n      `, document.getElementById("gradeDomainsGrid").innerHTML = Object.entries(e.grade.domains).map(([e, t]) => `<div class="grade-domain">\n          <div class="grade-domain-title">${e.replace(/([A-Z])/g," $1").trim()}</div>\n          <div class="grade-domain-value ${t.rating.toLowerCase()}">${t.rating}</div>\n          <div style="font-size: var(--text-xs); color: var(--text-secondary)">${t.reason||"No concerns"}</div>\n        </div>`).join(""), document.getElementById("sensitivitySummaryContainer").style.display = "block", document.getElementById("oisResults").innerHTML = e.results.ois.notComputed ? `<p>${e.results.ois.reason}</p>` : `\n        <p><strong>${e.results.ois.percentOIS}%</strong> of required</p>\n        <p>${e.results.ois.totalN.toLocaleString()} / ${e.results.ois.oisRequired.toLocaleString()}</p>\n      `, document.getElementById("fragilityResults").innerHTML = e.results.fragilityIndex.ok ? `<p><strong>FI = ${e.results.fragilityIndex.fi}</strong></p>` : `<p>${e.results.fragilityIndex.reason}</p>`, document.getElementById("breakdownResults").innerHTML = e.results.breakdownPoint.ok ? `<p><strong>${(100*e.results.breakdownPoint.fractionNull).toFixed(0)}%</strong> to flip</p>` : "<p>N/A</p>", document.getElementById("rhoSweepResults").innerHTML = e.results.rhoSweep.ok ? `<p>Spread: <strong>${e.results.rhoSweep.spread.toFixed(4)}</strong></p>\n         <p>${null===e.results.rhoSweep.robust?"Robustness not assessed (needs an MCID)":e.results.rhoSweep.robust?"Robust":"Sensitive"}</p>` : `<p>${e.results.rhoSweep.reason||"N/A"}</p>`, document.getElementById("decisionLogContainer").style.display = "block", document.getElementById("decisionLogContent").innerHTML = decisionLog.slice(-50).map(e => `<div class="decision-log-item ${e.type}">[${e.type.toUpperCase()}] ${e.msg}</div>`).join(""), document.getElementById("verdictExportContainer").style.display = "block", renderTruthCertTrimFill(e)
+  document.getElementById("gatesGrid").innerHTML = s.map(e => `<div class="gate-item">\n          <div class="gate-status ${null===e.pass?"na":e.pass?"pass":"fail"}">${null===e.pass?"–":e.pass?"✓":"✗"}</div>\n          <span>${e.name}${null===e.pass?" (not assessed: "+(e.why||"needs an MCID")+")":""}</span>\n        </div>`).join(""), document.getElementById("gradeContainer").style.display = "block", document.getElementById("gradeCertainty").innerHTML = `\n        <div style="font-size: var(--text-2xl); font-weight: 700; margin-bottom: var(--space-4);">\n          Certainty: <span style="color: var(--color-accent-400)">${e.grade.certainty}</span>\n        </div>\n      `, document.getElementById("gradeDomainsGrid").innerHTML = Object.entries(e.grade.domains).map(([e, t]) => `<div class="grade-domain">\n          <div class="grade-domain-title">${e.replace(/([A-Z])/g," $1").trim()}</div>\n          <div class="grade-domain-value ${t.rating.toLowerCase()}">${t.rating}</div>\n          <div style="font-size: var(--text-xs); color: var(--text-secondary)">${t.reason||"No concerns"}</div>\n        </div>`).join(""), document.getElementById("sensitivitySummaryContainer").style.display = "block", document.getElementById("oisResults").innerHTML = e.results.ois.notComputed ? `<p>${e.results.ois.reason}</p>` : `\n        <p><strong>${e.results.ois.percentOIS}%</strong> of required</p>\n        <p>${Math.round(e.results.ois.effectiveN).toLocaleString()} / ${e.results.ois.oisRequired.toLocaleString()}</p>\n      `, document.getElementById("fragilityResults").innerHTML = e.results.fragilityIndex.ok ? `<p><strong>FI = ${e.results.fragilityIndex.fi}</strong></p>` : `<p>${e.results.fragilityIndex.reason}</p>`, document.getElementById("breakdownResults").innerHTML = e.results.breakdownPoint.ok ? `<p><strong>${(100*e.results.breakdownPoint.fractionNull).toFixed(0)}%</strong> to flip</p>` : "<p>N/A</p>", document.getElementById("rhoSweepResults").innerHTML = e.results.rhoSweep.ok ? `<p>Spread: <strong>${e.results.rhoSweep.spread.toFixed(4)}</strong></p>\n         <p>${null===e.results.rhoSweep.robust?"Robustness not assessed (needs an MCID)":e.results.rhoSweep.robust?"Robust":"Sensitive"}</p>` : `<p>${e.results.rhoSweep.reason||"N/A"}</p>`, document.getElementById("decisionLogContainer").style.display = "block", document.getElementById("decisionLogContent").innerHTML = decisionLog.slice(-50).map(e => `<div class="decision-log-item ${e.type}">[${e.type.toUpperCase()}] ${e.msg}</div>`).join(""), document.getElementById("verdictExportContainer").style.display = "block", renderTruthCertTrimFill(e)
 }
 
 function populateHTADropdowns() {

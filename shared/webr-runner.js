@@ -20,7 +20,7 @@
  * the first run, subsequent fits cost ~150 ms.
  *
  * Uses the same self-hosted r-shiny/shinylive/webr/ bundle that
- * webr-studio uses, so it works offline once the SW has cached it.
+ * webr-studio uses, so the files are kept once the SW has cached them.
  */
 (function (global) {
   "use strict";
@@ -29,10 +29,27 @@
   var _scriptURL = typeof document !== "undefined" && document.currentScript ? document.currentScript.src : null;
   var _bootPromise = null, _webR = null, _manifest = null;
   var _packagesInstalled = new Set();
-  var _queue = Promise.resolve();
+  var _queue = Promise.resolve(), _copyAsked = null;
   function _resolveBaseUrl() {
     if (!_scriptURL) return [];
     return [new URL('../r-shiny/shinylive/webr/', _scriptURL).href];
+  }
+  // Keep a copy of R in this browser also when the page was opened directly, not through the hub. The hub registers the
+  // same worker (sw.js at the site root, one level above shared/). It must control the page before R is fetched. Where
+  // service workers are missing or refused, R simply loads without being kept.
+  async function _keepCopy() {
+    try {
+      var sw = global.navigator && global.navigator.serviceWorker;
+      if (!sw || !_scriptURL || sw.controller) return;
+      var reg = await sw.register(new URL('../sw.js', _scriptURL).href);
+      if (sw.controller) return;
+      await new Promise(function (done) {
+        sw.addEventListener('controllerchange', done, { once: true });
+        // a worker that is already active takes over new pages only; after a forced reload it has to be asked
+        if (reg.active) reg.active.postMessage('alm-claim');
+        setTimeout(done, 3000);
+      });
+    } catch (e) { /* R still loads */ }
   }
   async function _get(url) {
     if (new URL(url).origin !== location.origin) throw new Error('Off-origin R resource refused');
@@ -55,9 +72,15 @@
     })().catch(function (e) { _bootPromise = null; throw e; });
     return _bootPromise;
   }
-  async function _ensurePackages(packages, onStatus) {
-    var base = _resolveBaseUrl()[0];
-    if (!base) throw new Error('Local webR bundle unavailable');
+  // The worker answers from the kept copy without asking the site, so a damaged or out-of-date copy would be refused at
+  // every visit. True if there was a copy to drop.
+  async function _dropCopy() {
+    try {
+      var names = (await caches.keys()).filter(function (n) { return n.startsWith('alm-runtime-'); });
+      return (await Promise.all(names.map(function (n) { return caches.delete(n); }))).includes(true);
+    } catch (e) { return false; }
+  }
+  async function _verifiedArchives(packages, base, onStatus) {
     if (!_manifest) _manifest = await (await _get(base + 'repo/manifest.json')).json();
     var records = new Map(_manifest.packages.map(function (p) { return [p.package, p]; }));
     var required = new Map();
@@ -82,6 +105,19 @@
       var hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
       if (hash !== p.sha256 || bytes.length !== p.bytes) throw new Error('SHA-256/size mismatch; package refused: ' + p.file);
       archives.push({ record: p, bytes: bytes });
+    }
+    return archives;
+  }
+  async function _ensurePackages(packages, onStatus) {
+    var base = _resolveBaseUrl()[0], archives;
+    if (!base) throw new Error('Local webR bundle unavailable');
+    await (_copyAsked = _copyAsked || _keepCopy());   // once per page: where no worker takes over, each run would wait
+    try { archives = await _verifiedArchives(packages, base, onStatus); }
+    catch (e) {
+      if (!/^SHA-256\/size mismatch/.test(e.message) || !(await _dropCopy())) throw e;
+      _manifest = null;
+      onStatus('The copy of R kept in this browser is damaged or out of date. Loading it again...');
+      archives = await _verifiedArchives(packages, base, onStatus);   // the same check: refused if it still differs
     }
     var webR = await _ensureWebR(onStatus);
     await webR.evalRVoid('dir.create("/tmp/alm-library", showWarnings=FALSE); .libPaths(c("/tmp/alm-library", .libPaths()))');
@@ -319,6 +355,7 @@
    *   AlmWebR.attachLiveButton({
    *     btn: "#btn-verify-live",
    *     getJsResult: () => ({ mu, se, ci_lb, ci_ub, tau2, I2, k }),
+   *     getStudies: () => [{ label, est, se }],   // optional: the studies on screen (else the shared bus)
    *     method: "PM", test: "knha",
    *   });
    */
@@ -329,8 +366,15 @@
     el.addEventListener("click", function () {
       showModal();
       var status = function (s) { _setStatus(s); };
-      runMetaforFromBus({ method: opts.method || "REML", test: opts.test || "z", onStatus: status })
-        .then(function (res) {
+      // The studies the page analysed, when it names them (opts.getStudies); only an app that does not
+      // falls back to the shared bus, which can be empty or hold an earlier session's studies.
+      var onScreen = null;
+      try { onScreen = typeof opts.getStudies === "function" ? opts.getStudies() : null; } catch (_) { onScreen = null; }
+      var run = onScreen
+        ? (onScreen.length ? runMetafor({ method: opts.method || "REML", test: opts.test || "z", onStatus: status, studies: onScreen })
+                           : Promise.resolve({ ok: false, error: "No studies on this page to verify: add at least two studies first." }))
+        : runMetaforFromBus({ method: opts.method || "REML", test: opts.test || "z", onStatus: status });
+      run.then(function (res) {
           var jsRes = typeof opts.getJsResult === "function" ? opts.getJsResult() : null;
           if (!res.ok) {
             _setStatus("Error.");
@@ -368,7 +412,7 @@
           rows += "</table>";
           // Offer the clean reproducible script as a downloadable .R artifact.
           try {
-            var st = (global.MaStudies && global.MaStudies.read) ? global.MaStudies.read() : [];
+            var st = onScreen || ((global.MaStudies && global.MaStudies.read) ? global.MaStudies.read() : []);
             if (st.length) {
               var repro = buildReproScript(st, opts.method || "REML", opts.test || "z");
               rows += "<p style=\"margin-top:0.7rem\"><a download=\"meta-analysis.R\" href=\"data:text/x-r;charset=utf-8," +

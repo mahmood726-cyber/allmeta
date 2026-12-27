@@ -2507,6 +2507,7 @@ class AdvancedFeaturesUI {
 
         try {
             ['dta-sensitivity', 'dta-specificity', 'dta-auc'].forEach(id => this.setText(id, '-'));
+            ['dta-sensitivity-ci', 'dta-specificity-ci'].forEach(id => this.setText(id, ''));
             this.setText('dta-by-test', '');
             this.destroyChart('dtaSROC');
             const rows = this.parseCSVTextArea('dta-data-input');
@@ -2605,6 +2606,10 @@ class AdvancedFeaturesUI {
                 this.setText('dta-sensitivity', this.formatNum(results.pooledEstimates?.sensitivity?.estimate, 3));
                 this.setText('dta-specificity', this.formatNum(results.pooledEstimates?.specificity?.estimate, 3));
                 this.setText('dta-auc', this.formatNum(results.sroc?.auc, 3));
+                for (const part of ['sensitivity', 'specificity']) {
+                    const ci = results.pooledEstimates?.[part]?.ci95;
+                    if (ci && ci.every(Number.isFinite)) this.setText(`dta-${part}-ci`, `95% CI ${ci[0].toFixed(3)} to ${ci[1].toFixed(3)}`);
+                }
                 this.renderDTASROCChart(results.studyData || [], {
                     sensitivity: results.pooledEstimates?.sensitivity?.estimate,
                     specificity: results.pooledEstimates?.specificity?.estimate

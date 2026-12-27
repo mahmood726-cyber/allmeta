@@ -54,3 +54,25 @@ for (const sd of [2.9, 6, 6.4, 30, 0.6]) {
     expect(await page.evaluate(() => 1.5 * ocScale()) / sd).toBeGreaterThan(0.45);
   });
 }
+
+test('editing the study table while a simulation runs cancels it; the run never mixes two settings', async ({ page }) => {
+  test.setTimeout(120_000);
+  await derive(page, SETS[0].rows);
+  // the SD of a run is that of the table it started with
+  const fixed = await page.evaluate(() => { const r = { ...mapResult, patientSD: ocPatientSD() }, one = () => runSingleSim(xoshiro128ss(1), false, 50, 50, -44, 0, r, 0.975, true).map.ciWidth;
+    const a = one(), old = studies.map((s) => s.sd); studies.forEach((s) => { s.sd = 5; }); const b = one(); studies.forEach((s, i) => { s.sd = old[i]; }); return [a, b]; });
+  expect(fixed[1]).toBe(fixed[0]);
+  await page.fill('#ocNSim', '5000');
+  await page.evaluate(() => { runOCSimulation(); const sd = [...document.querySelectorAll('#dataBody input')].find((i) => i.value === '88'); sd.value = '20'; sd.dispatchEvent(new Event('input', { bubbles: true })); sd.dispatchEvent(new Event('change', { bubbles: true })); });
+  await expect(page.locator('#ocStatus')).toHaveText(/^Simulation cancelled: the data or the settings changed/);
+  expect(await page.locator('#ocMetricsTable table').count()).toBe(0);
+});
+
+test('a very small unit: interval width, estimate and MSE are not printed as 0.0000', async ({ page }) => {
+  test.setTimeout(120_000);
+  await derive(page, SETS[1].rows.map(([a, m, sd, n]) => [a, m * 1e-5, sd * 1e-5, n]));
+  await page.click('#ocRunBtn'); const table = page.locator('#ocMetricsTable table'); await expect(table).toBeVisible({ timeout: 60_000 });
+  const width = parseFloat(await table.locator('tr', { hasText: 'Mean CI Width' }).locator('td').nth(2).innerText()), want = 2 * 1.959964 * 2e-7 * Math.sqrt(2 / 50);
+  expect(Math.abs(width - want) / want).toBeLessThan(0.02);
+  expect(await table.innerText()).not.toMatch(/0\.0000\b/);
+});

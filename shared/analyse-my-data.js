@@ -126,6 +126,16 @@
   function has(m) { for (var i = 1; i < arguments.length; i++) if (m[arguments[i]] === undefined) return false; return true; }
 
   // ---------- detection ----------
+  // Limits belong to one effect column. With "OR, logOR, lower, upper" the most specific name is logOR, but the limits are
+  // the odds ratio's: when the chosen column does not lie inside the limits in every row and another effect column does,
+  // that column is the effect.
+  function preferInsideLimits(table, m) {
+    var also = (m._also || {}).est; if (!also || !also.length) return;
+    function num(x) { return x === undefined || String(x).trim() === "" ? NaN : Number(String(x).trim().replace(",", ".")); }
+    function inside(c) { var n = 0, ok = table.rows.every(function (r) { var e = num(r[c]), l = num(r[m.lo]), h = num(r[m.hi]); if (!(isFinite(e) && isFinite(l) && isFinite(h))) return true; n++; return e >= l && e <= h; }); return ok && n > 0; }
+    if (inside(m.est)) return;
+    for (var i = 0; i < also.length; i++) if (inside(also[i])) { var old = m.est; m.est = also[i]; also[i] = old; return; }
+  }
   function detect(table) {
     var m = mapColumns(table.headers), reasons = [], type = null, conf = "high";
     // "ni" is the total sample size (metafor) unless a second arm's n is there to pair it with.
@@ -151,7 +161,8 @@
       roles.forEach(function (role) { (also[role] || []).forEach(function (i) { out.push(table.headers[i]); }); });
       return out.length ? ["Column" + (out.length > 1 ? "s " : " ") + out.join(", ") + (out.length > 1 ? " also look like " : " also looks like ") + what + " and " + (out.length > 1 ? "are" : "is") + " not used. Rename or remove " + (out.length > 1 ? "them" : "it") + " if that is wrong."] : [];
     }
-    if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval."].concat(notUsed(["est"], "an effect size")));
+    if (has(m, "est", "lo", "hi") && !has(m, "se")) preferInsideLimits(table, m);
+    if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval.", "The limits are read as 95% limits: SE = (upper - lower) / (2 x 1.96), on the log scale for ratios. If the file holds 90% or 99% limits the standard errors will be wrong (16% too small for 90% limits); convert them to standard errors first."].concat(notUsed(["est"], "an effect size")));
     if (has(m, "est", "se") || (has(m, "est", "vi"))) {
       var why = ["An effect size with its standard error or variance: generic inverse-variance meta-analysis.",
         "Effect column: " + table.headers[m.est] + "; " + (m.se !== undefined ? "standard error column: " + table.headers[m.se] : "variance column: " + table.headers[m.vi]) + "."];
@@ -375,7 +386,7 @@
   }
 
   // ---------- plain-language output ----------
-  function f(x, d) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); d = d === undefined ? (a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3) : d; return x.toFixed(d); }
+  function f(x, d) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); if (d === undefined && a > 0 && a < 0.001) return x.toPrecision(2); /* 0.00026, not 0.000 */ d = d === undefined ? (a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3) : d; return x.toFixed(d); }
   function measureName(fx) { var m = fx.measure; return { HR: "hazard ratio",  OR: "odds ratio", RR: "risk ratio", RD: "risk difference", SMD: "standardised mean difference (Hedges' g)", MD: "mean difference", ZCOR: "correlation (via Fisher's z)", PLO: "proportion (via the logit)" }[m] || (m && /ratio/.test(m) ? "ratio" : m && /log/.test(m) ? "ratio" : "effect"); }
   // The usual figures, or more decimals for a narrow interval: an HR of 1.008 (1.003 to 1.013) read "1.01 (1.00 to 1.01)",
   // next to "the interval excludes 1". A width below 0.05 is shown with two figures.
@@ -399,6 +410,19 @@
     else if (an.shown.pi) out.push("The 95% prediction interval is " + g(S.pi.lo) + " to " + g(S.pi.hi) + ".");
     out.push("This describes an association in the pooled data; it does not by itself show cause, and it is only as reliable as the studies and the data entered.");
     return out;
+  }
+  // Wald limits of a risk difference can pass -1 or 1 (as in metafor and meta). They are shown as computed; this
+  // names the ones that are outside the possible range. Returns "" when none is.
+  function rangeNote(fx, an) {
+    if (!fx || fx.measure !== "RD") return "";
+    var z = 1.959963984540054, out = [];
+    fx.studies.forEach(function (s) { var se = Math.sqrt(s.vi), lo = s.yi - z * se, hi = s.yi + z * se;
+      if (lo < -1) out.push(s.label + " lower limit " + f(lo)); if (hi > 1) out.push(s.label + " upper limit " + f(hi)); });
+    if (an) { if (an.lo < -1) out.push("pooled lower limit " + f(an.lo)); if (an.hi > 1) out.push("pooled upper limit " + f(an.hi));
+      if (an.pi && an.pi.lo < -1) out.push("prediction interval lower limit " + f(an.pi.lo)); if (an.pi && an.pi.hi > 1) out.push("prediction interval upper limit " + f(an.pi.hi)); }
+    if (!out.length) return "";
+    return "Outside the possible range: " + out.slice(0, 6).join("; ") + (out.length > 6 ? "; and " + (out.length - 6) + " more" : "") +
+      ". A risk difference lies between -1 and 1. These limits come from the normal approximation (as metafor and meta print them) and are shown as computed, not truncated; read a limit beyond 1 as 1 and a limit below -1 as -1.";
   }
   function methodsText(fx, an, ctx) {
     ctx = ctx || {}; var meas = { OR: "odds ratios", RR: "risk ratios", RD: "risk differences", SMD: "standardised mean differences (Hedges' g)", MD: "mean differences", ZCOR: "Fisher's z-transformed correlations", PLO: "logit-transformed proportions" }[fx.measure] || "the supplied effect sizes and standard errors";
@@ -436,11 +460,17 @@
     return base + "\n" + chk.join("\n") + "\n";
   }
   // data for the downstream bus (ma-studies-v1): est/se on the analysis scale (log for ratios)
-  function busStudies(fx) { return fx.studies.map(function (s) { return { label: s.label, est: s.yi, se: Math.sqrt(s.vi) }; }); }
+  // The measure tag lets the next page label the studies (forest-plot adopts it) instead of guessing; only the measures
+  // the bus pages know are tagged. Correlation / proportion data never go on the bus.
+  var BUS_MEASURES = { OR: 1, RR: 1, HR: 1, RD: 1, MD: 1, SMD: 1 };
+  function busStudies(fx) {
+    var tag = BUS_MEASURES.hasOwnProperty(fx.measure) ? fx.measure : null;
+    return fx.studies.map(function (s) { var o = { label: s.label, est: s.yi, se: Math.sqrt(s.vi) }; if (tag) o.measure = tag; return o; });
+  }
 
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
-  var api = { shortName: shortName, parseTable: parseTable, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret,
-    figures: figures, methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
+  var api = { shortName: shortName, parseTable: parseTable, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret, rangeNote: rangeNote,
+    figures: figures, _fmt: f, methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmAnalyse = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -89,3 +89,35 @@ test('delta-method SEs equal an independent calculation; the dialog says how the
   expect(out.modal).toMatch(/Olkin & Siotani/); expect(out.modal).toMatch(/between-study variance/);
   expect(out.text).toMatch(/delta method[^.]*between-study variance/);
 });
+
+test('a study of 3 patients (Fisher z has no variance) or with a constant variable is left out by name; no result is judged from NaN', async ({ page }) => {
+  await openPage(page);
+  const base = four([0.5, 0.3, 0.4]), want = await (async () => { await runDialog(page, base); return engine(page); })();
+  const tiny = '\nTiny,0.1,0.4,0.2\nTiny,-0.3,0.9,-1\nTiny,0.8,-0.5,0.7', flat = '\nFlat,1,0.4,0.2\nFlat,1,0.9,-1\nFlat,1,-0.5,0.7\nFlat,1,0.1,0.3\nFlat,1,0.6,0.5';
+  for (const [extra, name] of [[tiny, 'Tiny \\(n = 3 with complete data; at least 4 needed\\)'], [flat, 'Flat \\(a variable is constant']]) {
+    const out = await runDialog(page, base.trimEnd() + extra), e = await engine(page);
+    expect(out.text).toMatch(new RegExp('Left out: ' + name)); expect(out.text).not.toMatch(/NaN|Infinity/);
+    expect(e.nStudies).toBe(4); expect(e.totalN).toBe(400);
+    expect(e.effects.indirect.p).toBeCloseTo(want.effects.indirect.p, 12); expect(e.paths.b.se).toBeCloseTo(want.paths.b.se, 12);
+    expect(out.text).toMatch(/mediation detected/); expect(out.text).not.toMatch(/No significant mediation/);
+  }
+  const none = await runDialog(page, base.split('\n')[0] + tiny);
+  expect(none.text).not.toMatch(/mediation detected/);
+  // one usable study: finite, no heterogeneity to estimate
+  await runDialog(page, csv([{ id: 'S1', n: 100, r: [0.5, 0.3, 0.4] }]).trimEnd() + tiny);
+  const one = await engine(page); expect(one.nStudies).toBe(1); expect(Number.isFinite(one.effects.indirect.p)).toBe(true);
+});
+
+test('missing values are not zeros, an invalid selection clears the old result, and names are text', async ({ page }) => {
+  await openPage(page);
+  const base = four([0.5, 0.3, 0.4]).trimEnd(); await runDialog(page, base); const want = await engine(page);
+  const out = await runDialog(page, base + '\nS1,,5,5\nS2,7,,-9\nS3,-8,8,'), e = await engine(page);
+  expect(e.totalN).toBe(400); expect(e.excludedParticipants).toBe(3);
+  for (const k of ['a', 'b', 'cPrime']) { expect(e.paths[k].estimate).toBeCloseTo(want.paths[k].estimate, 12); expect(e.paths[k].se).toBeCloseTo(want.paths[k].se, 12); }
+  expect(out.text).toContain('3 participants without a value for all three variables not used.');
+  await page.selectOption('#semMediator', 'X'); await page.click('button[onclick="runMASEMAnalysis()"]');
+  expect(await page.locator('#masemResults').innerText()).toBe('');
+  const named = base.replace('study,X,M,Y', 'study,X<b>1</b>,M,Y');
+  const n = await runDialog(page, named, { X: 'X<b>1</b>', M: 'M', Y: 'Y', study: 'study' });
+  expect(n.text).toContain('X<b>1</b>'); expect(await page.locator('#masemResults b').count()).toBe(0);
+});

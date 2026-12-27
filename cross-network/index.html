@@ -81,7 +81,7 @@ A_vs_C, -0.62, 0.014, obs</textarea>
       </label>
       <fieldset id="bias-prior" style="border:1px solid var(--border);border-radius:6px;margin:0.75rem 0;padding:0.5rem 0.75rem">
         <legend style="font-size:0.82rem;color:var(--muted)">Optional: bias taken from outside the data</legend>
-        <p style="margin:0 0 0.5rem;font-size:0.8rem;color:var(--muted)">Left empty, each stream's offset is estimated from its own rows, so the estimate stays on the RCT anchor and only the uncertainty changes. Give a bias mean and SD (same scale as yi, e.g. a log odds ratio of -0.20 with SD 0.10 from a meta-epidemiological study) and the stream moves the estimate by its bias-corrected data, with the bias uncertainty carried into the SE.</p>
+        <p style="margin:0 0 0.5rem;font-size:0.8rem;color:var(--muted)">Left empty, each stream's offset is estimated from its own rows, so the stream carries no information about the effect. When σ² = 0 the estimate stays on the RCT anchor; when σ² &gt; 0 it can move away from the anchor, by noise only, and its SE can be larger. Give a bias mean and SD (same scale as yi, e.g. a log odds ratio of -0.20 with SD 0.10 from a meta-epidemiological study) and the stream moves the estimate by its bias-corrected data, with the bias uncertainty carried into the SE.</p>
         <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:0.35rem 0.6rem;align-items:center;font-size:0.84rem">
           <span></span><span style="color:var(--muted)">Bias mean</span><span style="color:var(--muted)">Bias SD</span>
           <label for="bp-obs-mean">Observational</label><input id="bp-obs-mean" style="min-width:0;width:100%" inputmode="decimal" autocomplete="off" aria-label="Observational bias mean"><input id="bp-obs-sd" style="min-width:0;width:100%" inputmode="decimal" autocomplete="off" aria-label="Observational bias SD">
@@ -90,7 +90,7 @@ A_vs_C, -0.62, 0.014, obs</textarea>
       </fieldset>
       <button type="button" id="btn-run" class="primary" style="width:100%">Run bias-corrected synthesis</button>
       <div class="note">
-        Each contrast is processed independently. The bias offsets δ_ipd, δ_obs are estimated per-contrast — observational data may be biased in different directions for different comparisons. References: Welton, Cooper, Ades, Lu, Sutton 2009 (Stat Med); Efthimiou et al. "GetReal in network meta-analysis" (Res Synth Methods 2016;7:236-263); Efthimiou et al. 2017 (Stat Med 36:1210-1226). Under this fixed-offset model the bias-adjusted non-RCT rows carry no information about μ, whatever σ² is: the synthesis is the RCT anchor plus a combination of the non-RCT rows whose weights sum to zero (shifting every non-RCT estimate by the same amount leaves it unchanged). When σ² = 0 the synthesis equals the RCT anchor, with the anchor's SE. When σ² &gt; 0 the non-RCT rows add variance but no information: the synthesis differs from the anchor only by noise, its SE is larger than the anchor's, and it is never more precise than the RCT anchor alone. To let the non-RCT rows move the estimate, give a bias mean and SD from outside the data in the box above: the bias is then known up to that SD, the stream is pooled after subtracting the bias mean, and the bias SD (shared by all rows of the stream) is carried into the SE.
+        Each contrast is processed independently. The bias offsets δ_ipd, δ_obs are estimated per-contrast — observational data may be biased in different directions for different comparisons. References: Welton, Cooper, Ades, Lu, Sutton 2009 (Stat Med); Efthimiou et al. "GetReal in network meta-analysis" (Res Synth Methods 2016;7:236-263); Efthimiou et al. 2017 (Stat Med 36:1210-1226). Under this fixed-offset model the bias-adjusted non-RCT rows carry no information about μ, whatever σ² is: the synthesis is the RCT anchor plus a combination of the non-RCT rows whose weights sum to zero (shifting every non-RCT estimate by the same amount leaves it unchanged). When σ² = 0 the synthesis equals the RCT anchor, with the anchor's SE. When σ² &gt; 0 the non-RCT rows add variance but no information: the synthesis differs from the anchor only by noise, its SE can be larger than the anchor's, and it is never more precise than the RCT anchor alone. To let the non-RCT rows move the estimate, give a bias mean and SD from outside the data in the box above: the bias is then known up to that SD, the stream is pooled after subtracting the bias mean, and the bias SD (shared by all rows of the stream) is carried into the SE.
       </div>
     </section>
     <section class="panel">
@@ -183,14 +183,16 @@ A_vs_C, -0.62, 0.014, obs</textarea>
       var html = "";
       for (var c in r.contrasts) {
         var x = r.contrasts[c];
+        // An offset is an estimate only when both the RCTs and that stream have studies; a dash, not 0.000, otherwise.
+        var dObs = x.k_rct && x.k_obs ? fmtE(x.delta_obs, 3) : "—", dIpd = x.k_rct && x.k_ipd ? fmtE(x.delta_ipd, 3) : "—";
         html += "<tr><td>" + esc(c) + "</td>" +   // contrast names are pasted text
           "<td>" + fmtE(x.mu_anchor, 4) + " (SE " + fmtE(x.se_anchor, 3) + ")</td>" +
           // 95% prediction interval of the RCT anchor, t with k_rct - 1 df; none for fewer than 2 RCTs.
           "<td>" + (x.pi_lo != null && isFinite(x.pi_lo) ? fmtE(x.pi_lo, 3) + ", " + fmtE(x.pi_hi, 3) : x.k_rct < 2 ? "<small>— (needs ≥ 2 RCTs)</small>" : "<small>— (not computed: shared/ma-core.js not loaded)</small>") + "</td>" +
           "<td><strong>" + fmtE(x.mu_synthesis, 4) + "</strong> (SE " + fmtE(x.se_synthesis, 3) + ")</td>" +
           "<td>" + fmtE(x.ci_lo, 3) + ", " + fmtE(x.ci_hi, 3) + "</td>" +
-          "<td>" + (x.bias_prior && x.bias_prior.obs ? fmtE(x.bias_prior.obs.mean, 3) + " <small>(given, SD " + fmtE(x.bias_prior.obs.sd, 3) + "; data " + fmtE(x.delta_obs, 3) + ")</small>" : fmtE(x.delta_obs, 3)) + (x.sigma2_obs > 0 ? " (σ²=" + fmtVar(x.sigma2_obs, 3) + ")" : "") + "</td>" +
-          "<td>" + (x.bias_prior && x.bias_prior.ipd ? fmtE(x.bias_prior.ipd.mean, 3) + " <small>(given, SD " + fmtE(x.bias_prior.ipd.sd, 3) + ")</small>" : fmtE(x.delta_ipd, 3)) + "</td>" +
+          "<td>" + (x.bias_prior && x.bias_prior.obs ? fmtE(x.bias_prior.obs.mean, 3) + " <small>(given, SD " + fmtE(x.bias_prior.obs.sd, 3) + "; data " + dObs + ")</small>" : dObs) + (x.sigma2_obs > 0 ? " (σ²=" + fmtVar(x.sigma2_obs, 3) + ")" : "") + "</td>" +
+          "<td>" + (x.bias_prior && x.bias_prior.ipd ? fmtE(x.bias_prior.ipd.mean, 3) + " <small>(given, SD " + fmtE(x.bias_prior.ipd.sd, 3) + ")</small>" : dIpd) + "</td>" +
           "<td>" + x.k_rct + " / " + x.k_ipd + " / " + x.k_obs + "</td></tr>";
       }
       document.querySelector("#results tbody").innerHTML = html;

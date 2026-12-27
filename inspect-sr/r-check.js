@@ -103,7 +103,7 @@
   var NOTHING = "Nothing to check: enter an effect and SE for at least one trial (the re-pool table is empty).";
   var STALE = "R result discarded: the trials on the page changed while R was running, so the verdict R returned (for the earlier table) is not shown. Press Verify in R again.";
   function attach(opts) {
-    var verifyGen = 0;
+    var verifyGen = 0, downloadedFor = null;
     var host = document.querySelector(opts.mount);
     if (!host) return false;
     host.innerHTML = '<h2 style="margin-top:0.8rem">Check the re-pool in R</h2>' +
@@ -118,6 +118,11 @@
       if (!st) { status.textContent = NOTHING; return; }
       download(buildScript(st), opts.filename || "inspect-sr-r-check.R");
       status.textContent = "R script downloaded. Run it with Rscript --vanilla; its last line says MATCH n/n or MISMATCH.";
+      downloadedFor = st;
+    });
+    // The page changed after the download: the line would otherwise keep describing a table that is gone.
+    if (global.addEventListener) global.addEventListener("alm-inspect-sr-state", function () {
+      if (downloadedFor && opts.getState() !== downloadedFor) { downloadedFor = null; status.textContent = ""; }
     });
     host.querySelector("#rcheck-webr").addEventListener("click", function () {
       var st = opts.getState();

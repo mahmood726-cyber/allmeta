@@ -12,7 +12,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function panel(title, step) { var p = el("div", "panel"), h = el("h2"); if (step) h.appendChild(el("span", "step", String(step))); h.appendChild(document.createTextNode(title)); p.appendChild(h); return p; }
   function msg(kind, text) { return el("div", "msg " + kind, text); }
-  function fmt(x) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); return x.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3); }
+  function fmt(x) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); if (a > 0 && a < 0.001) return x.toPrecision(2); return x.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3); }
   function download(text, name, type) { var u = URL.createObjectURL(new Blob([text], { type: type || "text/plain;charset=utf-8" })), a = el("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(u); }, 1500); }
     // ---- extra data checks (shared/data-checks.js): only findings the built-in checks do not already give ----
   var NEW_CODES = { ARMS_SWAPPED: 1, IDENTICAL_ARMS: 1, SD_TOO_SMALL: 1, CI_ASYMMETRIC: 1 };
@@ -241,6 +241,7 @@
       [s.label, fs(bk(s.yi)), fs(lo) + " to " + fs(hi), fmt(100 * w[i] / wsum)].forEach(function (c) { tr.appendChild(el("td", null, c)); }); body.appendChild(tr); });
     var tp = el("tr", "pooled"); ["Pooled", fp(S.est), fp(S.lo) + " to " + fp(S.hi), "100"].forEach(function (c) { tp.appendChild(el("td", null, c)); }); body.appendChild(tp);
     tb.appendChild(body); tw.appendChild(tb); p4.appendChild(tw);
+    var rn = A.rangeNote ? A.rangeNote(fx, an) : ""; if (rn) { var rne = msg("warn", rn); rne.id = "range-note"; p4.appendChild(rne); }
     if (fx.dropped.length) p4.appendChild(msg("warn", fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.map(function (d) { return d.label; }).join(", ") + "."));
     out.appendChild(p4);
     out.appendChild(checkFirstPanel(table, det, measure));
@@ -262,10 +263,11 @@
     p7.appendChild(st); p7.appendChild(ro); out.appendChild(p7);
     if (window.AlmParityBadge) window.AlmParityBadge.attach();
     dl.addEventListener("click", function () { download(script, "analyse-my-data.R"); });
+    // The bundle holds the data this result was computed from (text), not an edit made in the box since.
     bun.addEventListener("click", function () {
       if (!window.AlmBundle) { st.textContent = "The bundle writer did not load."; return; }
       var mp = $("methods"), rep = window.AlmReport ? window.AlmReport.build({ title: "Meta-analysis report", fx: fx, an: an, findings: findings, interpretation: A.interpret(fx, an), methods: mp ? mp.textContent : "", script: script, measureName: A.shortName(fx), rcheck: null }) : null;
-      window.AlmBundle.build({ text: $("data").value, measure: measure, an: an, script: script, report: rep, methods: mp ? mp.textContent : "", buildInfo: window.AlmBuildInfo || null, when: new Date().toISOString() }).then(function (z) {
+      window.AlmBundle.build({ text: text, measure: measure, an: an, script: script, report: rep, methods: mp ? mp.textContent : "", buildInfo: window.AlmBuildInfo || null, when: new Date().toISOString() }).then(function (z) {
         download(z, "analysis-bundle.zip", "application/zip"); st.textContent = "Bundle written. Keep it with your paper; anyone can check it under \"Check a reproducibility bundle\" on this page.";
       }, function (e) { st.textContent = "Could not write the bundle: " + e.message; });
     });

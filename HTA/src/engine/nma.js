@@ -1083,7 +1083,7 @@ class NetworkMetaAnalysis {
         const pValue = df > 0 ? AlmTail.pchisqUpper(Q, df) : 1;
 
         // Estimate tau² using DerSimonian-Laird
-        const tauSq = Math.max(0, (Q - df) / this.calculateC(V, X));
+        const tauSq = df > 0 ? Math.max(0, (Q - df) / this.calculateC(W, X, XtWXinv)) : 0;
 
         // Calculate I²
         const I2 = df > 0 ? Math.max(0, (Q - df) / Q * 100) : 0;
@@ -1223,22 +1223,28 @@ class NetworkMetaAnalysis {
     }
 
     /**
-     * Calculate C for DerSimonian-Laird tau² estimation
+     * Denominator of the DerSimonian-Laird tau² of a network: tr(P E), P = W - W X (X'WX)^-1 X'W.
+     * E is the correlation of the random effects of the contrasts: 1 on the diagonal, 1/2 between two contrasts of one
+     * multi-arm study (they share its baseline arm). As netmeta (method.tau = "DL"); for two-arm studies as
+     * the method of moments with Q as rma.mv(yi, vi, mods = ~ 0 + X)$QE (rma() of metafor 4.8-0 centres yi first, so its own DL value is wrong without an intercept). It was sum(w) - sum(w²)/sum(w), which is right only for one
+     * comparison of two treatments: tau² came out far too small in a network, and changed with the order of the arms.
      */
-    calculateC(V, X) {
-        const nContrasts = V.length;
-        const nParams = X[0].length;
-
-        let sumW = 0;
-        let sumW2 = 0;
-
-        for (let k = 0; k < nContrasts; k++) {
-            const w = 1 / V[k];
-            sumW += w;
-            sumW2 += w ** 2;
+    calculateC(W, X, XtWXinv) {
+        const n = W.length, p = X[0].length;
+        const WX = W.map(row => Array.from({ length: p }, (_, j) => row.reduce((s, w, m) => (w === 0 ? s : s + w * X[m][j]), 0)));
+        const P = (i, j) => {
+            let v = W[i][j];
+            for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) v -= WX[i][a] * XtWXinv[a][b] * WX[j][b];
+            return v;
+        };
+        let trace = 0;
+        for (let i = 0; i < n; i++) trace += P(i, i);
+        for (const block of (this.contrastCovariances || new Map()).values()) {
+            const idx = block.contrasts.map(c => this.contrasts.indexOf(c));
+            if (idx.some(k => k < 0)) continue;
+            for (const i of idx) for (const j of idx) if (i !== j) trace += 0.5 * P(i, j);
         }
-
-        return sumW - sumW2 / sumW;
+        return trace;
     }
 
     /**

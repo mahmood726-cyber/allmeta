@@ -83,3 +83,18 @@ test('study ratings in the rows give within-study bias and indirectness; bad inp
   await expect(page.locator('#net-status')).toContainText('Not assessed: Row 1: the standard error must be a number above 0.');
   await expect(page.locator('#body tr')).toHaveCount(45);
 });
+
+test('a label turned round turns the shown estimate round; another label clears it', async ({ page }) => {
+  await page.goto('/cinema/index.html', { waitUntil: 'networkidle' });
+  await page.locator('#net-data').fill('S1,A,B,0.5,0.1\nS2,A,B,0.5,0.1\nS3,A,B,0.5,0.1');
+  await page.locator('#net-delta').fill('0.2');
+  await page.locator('#btn-assess').click();
+  const label = page.locator('#body input[data-key="comparison"]').first();
+  await expect(page.locator('#body')).toContainText('-0.613 to -0.387');
+  await label.fill('B vs A'); await label.press('Tab');
+  await expect(page.locator('#body')).toContainText('0.387 to 0.613');
+  await expect(page.locator('#body')).not.toContainText('-0.613');
+  await label.fill('A vs C'); await label.press('Tab');
+  await expect(page.locator('#body')).not.toContainText('0.387');
+  await expect(page.locator('#net-status')).toContainText('were cleared');
+});
