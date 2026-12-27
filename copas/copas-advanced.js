@@ -136,10 +136,11 @@
     var t = snap.titles || {};
     ['title', 'complab', 'outclab'].forEach(function (k) { if (t[k]) args.push(k + ' = ' + rString(t[k])); });
     return [
-      '# Copas selection model: a different reference analysis using the displayed inputs and settings.',
-      '# This script runs unmodified metasens::copas(); it does not reproduce the displayed fit.',
-      '# Both engines use L-BFGS-B, but the page also uses a second start for the stage-5 residual-bias fit.',
-      '# The second start can lower residual-bias p-values and change the selected adjusted estimate or cause it to be withheld.',
+      '# Copas selection model: the fit shown on the page, and what metasens::copas() itself gives.',
+      '# Both use L-BFGS-B. metasens starts the search for residual selection bias once; the page starts it again',
+      '# from the fit without that bias and keeps the better likelihood. This can change which point of the',
+      '# orthogonal line is selected, and so the adjusted estimate, or cause it to be withheld.',
+      '# This script runs unmodified metasens::copas(), then adds the page\'s extra start(s) in R.',
       'for (p in c("meta", "metasens"))',
       '  if (!requireNamespace(p, quietly = TRUE)) stop("this script needs the R package ", p)',
       'if (as.character(packageVersion("metasens")) != "1.5.3" || as.character(packageVersion("meta")) != "8.5.0")',
@@ -153,10 +154,44 @@
       'fit <- metasens::copas(m, ' + args.join(', ') + ')',
       'print(fit)',
       'print(summary(fit))',
+      '',
+      '# The page\'s calculation: the same points and the same estimates, with the extra start(s).',
+      'g0 <- c(10, fit$x.slope * (max(fit$gamma0) - min(fit$gamma0)) + min(fit$gamma0))',
+      'g1 <- c(0, fit$y.slope * (max(fit$gamma1) - min(fit$gamma1)) + min(fit$gamma1))',
+      'ord <- rev(order(pnorm(g0 + g1 / max(seTE))))  # metasens reports the points in this order',
+      'rho_lim <- if (fit$left) c(0, fit$rho.bound) else c(-fit$rho.bound, 0)',
+      'nll <- metasens:::copas.loglik.with.beta',
+      'loglik2 <- fit$loglik2[ord]',
+      'keep_better <- function(i, start) {',
+      '  o <- try(optim(start, nll, lower = c(-Inf, rho_lim[1], 0, -Inf), upper = c(Inf, rho_lim[2], Inf, Inf),',
+      '                 gamma = c(g0[ord[i]], g1[ord[i]]), TE = TE, seTE = seTE, method = "L-BFGS-B"), silent = TRUE)',
+      '  if (!inherits(o, "try-error") && o$value < loglik2[i] - 1e-8) loglik2[i] <<- o$value',
+      '}',
+      'for (i in seq_along(ord)) {',
+      '  keep_better(i, c(fit$TE.slope[i], fit$rho.slope[i], fit$tau.slope[i], 0))']
+      .concat(snap.tau0_start ? [
+      '  # the start at tau = 0, switched on in the advanced settings',
+      '  o0 <- try(optim(c(fit$TE.slope[i], fit$rho.slope[i], 0),',
+      '                  function(q) nll(c(q[1], q[2], 0, q[3]), c(g0[ord[i]], g1[ord[i]]), TE, seTE),',
+      '                  lower = c(-Inf, rho_lim[1], -Inf), upper = c(Inf, rho_lim[2], Inf), method = "L-BFGS-B"), silent = TRUE)',
+      '  if (!inherits(o0, "try-error")) keep_better(i, c(o0$par[1], o0$par[2], 0, o0$par[3]))'] : [], [
+      '}',
+      'p_page <- 1 - pchisq(2 * (fit$loglik1[ord] - loglik2), df = 1)',
+      'report <- function(title, p) {',
+      '  s <- which(p > fit$sign.rsb)[1]  # the first point without residual selection bias',
+      '  cat("\\n", title, "\\n", sep = "")',
+      '  if (is.na(s)) return(cat("  no adjusted estimate: every point shows residual selection bias\\n"))',
+      '  z <- qnorm(1 - (1 - fit$level.ma) / 2)',
+      '  cat(sprintf("  adjusted estimate %.6f, SE %.6f, CI %.6f to %.6f\\n", fit$TE.slope[s], fit$seTE.slope[s],',
+      '              fit$TE.slope[s] - z * fit$seTE.slope[s], fit$TE.slope[s] + z * fit$seTE.slope[s]))',
+      '  cat(sprintf("  gamma0 %.4f, gamma1 %.4f, p for residual selection bias %.4f\\n", g0[ord[s]], g1[ord[s]], p[s]))',
+      '}',
+      'report("Result shown on the page (extra start, better likelihood kept)", p_page)',
+      'report("metasens::copas() with these settings (one start)", fit$pval.rsb)',
       'if (interactive()) plot(fit)',
       'sessionInfo()',
       ''
-    ].join('\n');
+    ]).join('\n');
   }
 
   return { parseSettings: parseSettings, engineArgs: engineArgs, noContourReason: noContourReason,

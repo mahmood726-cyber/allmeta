@@ -34,7 +34,7 @@ test('the Copas footer does not promise equal adjusted estimates', () => {
   assert.match(html, /not re-run since/);
 });
 
-test('sim03: a changed selected estimate is disclosed in the exported reference analysis', () => {
+test('sim03: the exported script gives the page\'s estimate and the one of metasens side by side', () => {
   const c = fx.cases.find(c => c.data === 'sim03');
   const snap = { TE: c.y, seTE: c.se, labels: c.y.map((_, i) => String(i + 1)),
     method_tau: 'REML', ngrid: 20, level_ma: 0.95, sign_rsb: 0.5, settings: {} };
@@ -47,20 +47,22 @@ test('sim03: a changed selected estimate is disclosed in the exported reference 
   assert.ok(Number.isFinite(reference));
   assert.ok(Math.abs(fit.TE_adjust - reference) > 0.01);
   const script = ADV.rScript(snap);
-  assert.match(script, /different reference analysis/);
-  assert.match(script, /does not reproduce the displayed fit/);
-  assert.match(script, /second start/);
-  assert.match(script, /change the selected adjusted estimate or cause it to be withheld/);
+  assert.match(script, /the fit shown on the page, and what metasens::copas\(\) itself gives/);
+  assert.match(script, /can change which point/);
+  assert.match(script, /or cause it to be withheld/);
+  assert.match(script, /report\("Result shown on the page/);
+  assert.match(script, /report\("metasens::copas\(\) with these settings \(one start\)", fit\$pval\.rsb\)/);
+  assert.doesNotMatch(script, /does not reproduce the displayed fit/);
   assert.doesNotMatch(script, /last digits|projected gradient/);
   assert.match(script, /fit <- metasens::copas\(m,/);
 });
 
-test('the download button and completion message identify the R reference analysis', () => {
+test('the download button and completion message say what the R script gives', () => {
   const button = html.match(/<button[^>]*id="btn-rscript"[^>]*>[\s\S]*?<\/button>/)[0];
-  assert.match(button, /Download an R reference analysis/);
-  assert.match(button, /does not reproduce the displayed fit/);
-  assert.match(html, /R reference analysis downloaded/);
-  assert.doesNotMatch(html, /R script of the fit shown downloaded/);
+  assert.match(button, /Download an R script of this fit/);
+  assert.match(button, /what unmodified metasens::copas\(\) gives/);
+  assert.match(html, /prints the result shown here and what metasens::copas\(\) gives/i);
+  assert.doesNotMatch(html, /does not reproduce the displayed fit/);
 });
 
 test('HTA invalidates the old cache while precaching both the engine and its notice', () => {

@@ -135,7 +135,8 @@ test('advantage: the R script of a fit carries its inputs, settings and versions
   assert.ok(!/complab/.test(s), 'an empty title field is not passed');
   assert.ok(s.includes('TE <- c(0.1, -0.30000000000000004, 1e-7)'), 'shortest round-trip doubles');
   assert.ok(s.includes('"a\\"b"') && s.includes('"back\\\\slash"') && s.includes('"new\\nline\\ufffdx"'), s);
-  const plain = script({});
+  // the arguments passed to metasens::copas(), not the fields of its result that the script reads afterwards
+  const plain = script({}).split('\n').find(l => l.startsWith('fit <- metasens::copas('));
   for (const arg of ['nlevels', 'levels =', 'slope', 'left =', 'rho.bound']) assert.ok(!plain.includes(arg), arg);
 });
 

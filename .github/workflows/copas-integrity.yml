@@ -52,6 +52,7 @@ jobs:
       - run: node --test copas/tests/copas-oracle.test.mjs
       - run: node --test copas/tests/copas-stage5-starts.test.mjs
       - run: node --test copas/tests/copas-reference-disclosure.test.mjs
+      - run: node --test copas/tests/copas-selected-point.test.mjs
       # The R base-stats routines the port reimplements (pnorm's two branches
       # and its far-tail cutoff, lambda, pchisq on 1 df, summary.lm's
       # rank-deficient branch), pinned straight against R. Each of the three
