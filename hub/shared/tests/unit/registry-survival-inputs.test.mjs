@@ -310,3 +310,39 @@ test("arms are told apart: a missing arm_id is numbered, a repeated one is refus
   const q = page(); q.run(make((a) => { a.label = "Drug"; }, []));
   assert.match(q.text("verdict-box"), /Arm Drug \(c\): the posted number at risk/);
 });
+
+test("an events total is compared with its own arm, whatever the arm_id fields hold", () => {
+  // Posted 135 and 50, reconstructed 142 and 47: the page said "Arm B: the registry total is 135 events".
+  const make = (ids) => { const t = TRIAL(); t.arms.forEach((a, i) => { a.label = "AB"[i]; a.arm_id = ids[i]; a.total_events = [135, 50][i]; }); return t; };
+  const total = (p, l) => (p.text("verdict-box").match(new RegExp(`Arm ${l}: the registry total is (\\d+) events; the reconstruction has (\\d+)`)) || []).slice(1).map(Number);
+  for (const ids of [["a", "b"], [undefined, undefined], [null, "b"], ["", ""], ["arm 2", undefined]]) {
+    const p = page(), ev = events(p.run(make(ids)));
+    ["A", "B"].forEach((l, i) => assert.deepEqual(total(p, l), ev[i] === [135, 50][i] ? [] : [[135, 50][i], ev[i]], `${JSON.stringify(ids)} arm ${l}`));
+    assert.notEqual(ev[1], 50, "arm B must miss its total for this test to see a mix-up");
+  }
+  const q = page(); q.run(make(["a", "a"]));
+  assert.match(q.text("verdict-box"), /arm_id a is given to 2 arms/);
+});
+
+test("more at risk than were enrolled, and fractions of a patient, are refused on every row", () => {
+  // N = 200 with 250 and 220 at risk gave exportable data with silver assurance; 200.4 was rounded to 200 without a word.
+  const refused = (change, why) => { for (const key of ["number_at_risk", "nar_points"]) {
+    const t = TRIAL(); t.arms.forEach((a) => { if (key === "nar_points") { a.nar_points = a.number_at_risk; delete a.number_at_risk; } }); change(t.arms[0], key);
+    const p = page(); p.run(t);
+    assert.match(p.text("verdict-box"), why); assert.match(p.text("verdict-box"), /^Not reconstructed/);
+    assert.equal(p.ctx.__almRegistryLast(), null);
+  } };
+  refused((a, k) => { a[k] = [{ t: 6, n: 250 }, { t: 12, n: 220 }]; }, /at risk at time 6 is 250, but N is 200/);
+  refused((a, k) => { a[k] = [{ t: 22, n: 250 }]; }, /at risk at time 22 is 250, but N is 200/);
+  refused((a, k) => { a[k] = [{ t: 6, n: 200.4 }, { t: 12, n: 150 }]; }, /n must be a whole number, got 200.4/);
+  refused((a, k) => { a[k] = [{ t: 6, n: 150.4 }]; }, /n must be a whole number, got 150.4/);
+  refused((a, k) => { a[k].push({ t: 22, n: 1.5 }); }, /n must be a whole number, got 1.5/);
+  refused((a) => { a.N = 200.5; }, /N must be a whole number, got 200.5/);
+  refused((a) => { a.total_events = 90.5; }, /total_events must be a whole number, got 90.5/);
+  refused((a) => { a.competing_events = 3.2; }, /competing_events must be a whole number, got 3.2/);
+  refused((a) => { a.competing_events = -3; }, /competing_events is -3; it must be 0 or more/);
+  refused((a, k) => { a[k].splice(3, 0, { t: 9, n: 120 }); }, /two different numbers at time 9/);
+  refused((a, k) => { a[k].unshift({ t: -1, n: 200 }); }, /at-risk table has a time before 0/);
+  const t = TRIAL(); t.arms.forEach((a) => { a.number_at_risk = a.number_at_risk.slice(1); a.number_at_risk[0].n = 200; });
+  assert.doesNotMatch((() => { const p = page(); p.run(t); return p.text("verdict-box"); })(), /Not reconstructed/, "all N still at risk at the first row is possible");
+});

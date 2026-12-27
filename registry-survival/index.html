@@ -202,7 +202,11 @@
         var who = "arm " + (a.label || a.arm_id || i + 1) + ": ";
         function need(v, name) { var ok = typeof v === "number" && isFinite(v); if (!ok) errs.push(who + name + " must be a number, got " + JSON.stringify(v)); return ok; }
         function list(key) { if (a[key] == null) return []; if (!Array.isArray(a[key])) { errs.push(who + key + " must be a list"); return []; } return a[key].map(function (p) { return p || {}; }); }
-        ["N", "total_events", "competing_events", "follow_up_max"].forEach(function (key) { if (a[key] != null) need(a[key], key); });
+        // The engine rounds a fraction of a patient without a word, so 200.4 passed for 200.
+        function count(v, name) { var ok = need(v, name); if (ok && v % 1 !== 0) errs.push(who + name + " must be a whole number, got " + v); return ok; }
+        ["N", "total_events", "competing_events"].forEach(function (key) { if (a[key] != null) count(a[key], key); });
+        if (a.competing_events < 0) errs.push(who + "competing_events is " + a.competing_events + "; it must be 0 or more");
+        if (a.follow_up_max != null) need(a.follow_up_max, "follow_up_max");
         var km = list("km_points");
         km.every(function (p) { return need(p.t, "km_points t") && need(p.S, "km_points S"); });
         if (km.some(function (p) { return p.S < 0 || p.S > 1; })) errs.push(who + "km_points S must be a proportion from 0 to 1 (CT.gov posts percentages: divide by 100)");
@@ -210,7 +214,13 @@
         // curve, and the engine would move it back to that point.
         var key = a.nar_points != null && !(Array.isArray(a.nar_points) && !a.nar_points.length) ? "nar_points" : "number_at_risk", nar = list(key);
         if (nar.length) hasTable = true;
-        nar.every(function (p) { return need(p.t, key + " t") && need(p.n, key + " n"); });
+        nar.every(function (p) { return need(p.t, key + " t") && count(p.n, key + " n"); });
+        // On every row: a table that starts after time 0 has no first row to compare with N, and late rows do not reach the engine.
+        var over = nar.filter(function (p) { return typeof a.N === "number" && p.n > a.N; })[0];
+        if (over) errs.push(who + "the number at risk at time " + over.t + " is " + over.n + ", but N is " + a.N);
+        var seen = {}, twice = nar.filter(function (p) { var other = p.t in seen && seen[p.t] !== p.n; seen[p.t] = p.n; return other; })[0];
+        if (twice) errs.push(who + "the at-risk table gives two different numbers at time " + twice.t);
+        if (nar.some(function (p) { return p.t < 0; })) errs.push(who + "the at-risk table has a time before 0");
         var last = Math.max.apply(null, km.map(function (p) { return p.t; }));
         if (key === "nar_points" && a.number_at_risk != null) {   // both fields: one of them would be dropped unseen
           var table = function (rows) { return JSON.stringify(rows.map(function (p) { return [p.t, p.n]; }).sort(function (x, y) { return x[0] - y[0]; })); };
