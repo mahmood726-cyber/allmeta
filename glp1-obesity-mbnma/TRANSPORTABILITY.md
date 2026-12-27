@@ -181,8 +181,8 @@ multi-continuous-modifier transport. nhanes_target.json, nhanes_obese_microdata.
 AACT (67 HR rows). Registry-native survival signal by agent: semaglutide median HR 0.77 (SELECT 0.76,
 SUSTAIN-6 0.74), liraglutide 0.91 (LEADER 0.87), dulaglutide 0.91 (REWIND 0.76), tirzepatide HF 0.62 -
 recovering the known CV-benefit hierarchy from the registry. 7/9 post curve-like data (registry-ipd
-reconstruction candidates for RMST/time-varying-HR/calibrated CrI). Joint view: the top weight-loss agents
-also carry cardiovascular benefit. survival_hrs.csv, survival_summary.json.
+reconstruction candidates for RMST/time-varying-HR/calibrated CrI). No MACE HR is posted
+for tirzepatide (0.62 is a heart-failure composite). survival_hrs.csv, survival_summary.json.
 
 ## Transport v2 — proven advice items implemented
 `pymc_transport_v2.py` (nutpie, Rhat 1.0000, ESS 3326). Evaluated external advice; implemented the proven items:

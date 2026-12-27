@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: mvmeta 1.0.3 (GPL (>= 2)); R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* shared/dta-bivariate.js — bivariate random-effects model for diagnostic test accuracy
  * (Reitsma et al. 2005) in PURE JavaScript (no R / no WASM), reproducing mada::reitsma().
  *

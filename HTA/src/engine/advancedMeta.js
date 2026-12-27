@@ -393,6 +393,15 @@ class AdvancedMetaAnalysis {
         }
         treatIndex[reference] = -1; // Reference
 
+        // A study with no number for a covariate is refused (study[covariate] || 0 used to enter it at 0).
+        for (const cov of covariates) {
+            const bad = data.map((d, i) => (typeof d[cov] === 'number' && Number.isFinite(d[cov]) ? null : (d.study !== undefined ? String(d.study) : 'row ' + (i + 1)))).filter(x => x !== null);
+            if (bad.length) {
+                throw new Error(`Network meta-regression: covariate "${cov}" is missing or not a number for ${bad.length} of ${data.length} studies (${bad.slice(0, 10).join(', ')}${bad.length > 10 ? ', ...' : ''}). ` +
+                    'Remove those studies or fill the value in; a missing covariate is not treated as 0.');
+            }
+        }
+
         // Build design matrix including covariates
         const X = [];
         const y = [];
@@ -410,7 +419,7 @@ class AdvancedMetaAnalysis {
 
             // Add covariate interactions
             for (let c = 0; c < nCov; c++) {
-                const covValue = study[covariates[c]] || 0;
+                const covValue = study[covariates[c]];
                 const offset = (nTreat - 1) + c * (nTreat - 1);
 
                 if (opts.covariateType === 'study') {

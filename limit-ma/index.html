@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+<!-- SPDX-License-Identifier: GPL-2.0-or-later
+     Part of this page's inline script is ported from metasens 1.5-3 (GPL (>= 2)). See NOTICE. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
@@ -27,7 +29,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 24rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -49,6 +51,8 @@
                padding-top: 0.75rem; border-top: 1px dashed var(--border); align-items: center; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <!-- Cycle 2.8 Task 4 shared UX modules — wired per RETROFIT_AUDIT.md:
@@ -62,6 +66,7 @@
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
@@ -150,6 +155,7 @@
       <button id="loo-run" type="button" aria-describedby="loo-note">Leave-one-out on the limit estimate</button>
       <button id="loo-csv" type="button" disabled>Download leave-one-out CSV</button>
       <p id="loo-status" role="status" aria-live="polite">Not calculated.</p>
+      <p id="loo-unit-note" class="hint" role="note" hidden></p>
       <div style="overflow-x:auto">
         <table aria-label="Leave-one-out limit estimates">
           <thead><tr><th scope="col">Study omitted</th><th scope="col">Limit without study</th><th scope="col">Change</th><th scope="col">SE</th><th scope="col">RE without study</th><th scope="col">Tau² (DL)</th><th scope="col">Status</th></tr></thead>
@@ -193,6 +199,7 @@
       </details>
       <button id="plus-run" type="button">Calculate sensitivity comparisons</button>
       <p id="plus-status" role="status" aria-live="polite">Run comparisons using the current input. Independent validation is separate below.</p>
+      <p id="plus-limit-note" class="hint" role="note" hidden></p>
       <table aria-label="Bias-adjusted comparison estimates"><thead><tr><th>Method</th><th>Estimate</th><th>SE</th><th>95% CI lower</th><th>95% CI upper</th></tr></thead><tbody id="plus-body"></tbody></table>
       <svg id="plus-forest" viewBox="0 0 700 280" role="img" aria-label="Comparison forest plot; numerical values in the preceding table"></svg>
       <h3>Combined funnel</h3>
@@ -303,8 +310,16 @@
       return rows;
     }
 
+    // Decimals for effects, standard errors and their limits: 3, more only when a standard error is below 0.005.
+    // Effects per small unit (0.0012, SE 0.0004) read "0.001, SE 0.000 [0.001, 0.002]" with three decimals.
+    var _effectDp = 3;
+    function effectDecimals(ses) {
+      if (!ses.some(function (s) { return s > 0 && s < 0.005; })) return 3;
+      var pooledSe = 1 / Math.sqrt(ses.reduce(function (a, s) { return a + 1 / (s * s); }, 0));
+      return pooledSe > 0 ? Math.min(15, Math.max(3, Math.ceil(-Math.log10(pooledSe)) + 1)) : 15;
+    }
     function fmt(x, d) {
-      d = d === undefined ? 3 : d;
+      d = d === undefined ? _effectDp : d;
       return Number.isFinite(x) ? x.toFixed(d) : '—';
     }
 
@@ -522,6 +537,7 @@
       });
       document.getElementById('limit-diagnostics').textContent = diagnosticNotes.join(' ');
 
+      _effectDp = effectDecimals(rows.map(function (r) { return r.se; }));
       var body = document.getElementById('body');
       var __bodyParts = [''];
       __bodyParts.push('<tr><td><code>Fixed effect</code></td><td>' + fmt(fe.mean) + '</td><td>' + fmt(fe.seMean) + '</td><td>[' + fmt(fe.mean - Z975 * fe.seMean) + ', ' + fmt(fe.mean + Z975 * fe.seMean) + ']</td></tr>');

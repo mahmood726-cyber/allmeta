@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: meta 8.3-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* forest-plot/pooling-options.js: the forest plot's pooled rows under any tau^2 estimator, interval and prediction interval.
  *
  * A port of the summary rows of meta 8.3
@@ -244,7 +248,7 @@
   }
 
   function csv(res) {
-    var cell = function (x) { var t = x == null ? "" : String(x); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    var cell = function (x) { var t = x == null ? "" : String(x); if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     var H = ["section", "name", "value", "lower", "upper", "se", "statistic", "dist", "df", "p", "w_common_pct", "w_random_pct"];
     var rows = [H];
     var row = function (o) { rows.push(H.map(function (c) { return o[c]; })); };

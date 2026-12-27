@@ -1,0 +1,834 @@
+{
+ "seed": 20261226,
+ "reps": 500,
+ "scenarios": [
+  {
+   "scenario": "S=15 tau2=0.1 1:1",
+   "theta": -2,
+   "reps": 500,
+   "redrawn": 0,
+   "meanPublished": 10.8,
+   "methods": {
+    "HN0": {
+     "failed": 0,
+     "bias": 0.0294,
+     "biasMCSE": 0.0156,
+     "rmse": 0.3503,
+     "wald": 0.94,
+     "waldMCSE": 0.011,
+     "noWald": 0
+    },
+    "M": {
+     "failed": 0,
+     "bias": -0.0279,
+     "biasMCSE": 0.0185,
+     "rmse": 0.414,
+     "wald": 0.962,
+     "waldMCSE": 0.009,
+     "noWald": 0,
+     "profile": 0.968,
+     "profileMCSE": 0.008,
+     "rhoOnBound": 0.812,
+     "missedMaximum": 0
+    },
+    "CS": {
+     "failed": 0,
+     "bias": 0.7234,
+     "biasMCSE": 0.0132,
+     "rmse": 0.7815,
+     "wald": 0.41,
+     "waldMCSE": 0.022,
+     "noWald": 0
+    },
+    "CSrev": {
+     "failed": 0,
+     "bias": -0.2308,
+     "biasMCSE": 0.013,
+     "rmse": 0.3718,
+     "wald": 0.874,
+     "waldMCSE": 0.015,
+     "noWald": 0
+    }
+   },
+   "paired": {
+    "HN0": {
+     "absBiasDiff": -0.0015,
+     "mcse": 0.033,
+     "mseDiff": 0.0486,
+     "mseMcse": 0.0097
+    },
+    "CS": {
+     "absBiasDiff": -0.6955,
+     "mcse": 0.0267,
+     "mseDiff": -0.4395,
+     "mseMcse": 0.0235
+    },
+    "CSrev": {
+     "absBiasDiff": -0.2029,
+     "mcse": 0.0151,
+     "mseDiff": 0.0331,
+     "mseMcse": 0.0146
+    }
+   }
+  },
+  {
+   "scenario": "S=15 tau2=0.3 1:1",
+   "theta": -2,
+   "reps": 500,
+   "redrawn": 0,
+   "meanPublished": 10.9,
+   "methods": {
+    "HN0": {
+     "failed": 0,
+     "bias": 0.0865,
+     "biasMCSE": 0.0163,
+     "rmse": 0.3736,
+     "wald": 0.912,
+     "waldMCSE": 0.013,
+     "noWald": 0
+    },
+    "M": {
+     "failed": 0,
+     "bias": -0.007,
+     "biasMCSE": 0.0192,
+     "rmse": 0.4298,
+     "wald": 0.954,
+     "waldMCSE": 0.009,
+     "noWald": 0,
+     "profile": 0.978,
+     "profileMCSE": 0.007,
+     "rhoOnBound": 0.778,
+     "missedMaximum": 0
+    },
+    "CS": {
+     "failed": 0,
+     "bias": 0.8438,
+     "biasMCSE": 0.0135,
+     "rmse": 0.8962,
+     "wald": 0.246,
+     "waldMCSE": 0.019,
+     "noWald": 0
+    },
+    "CSrev": {
+     "failed": 0,
+     "bias": -0.1558,
+     "biasMCSE": 0.0137,
+     "rmse": 0.3437,
+     "wald": 0.862,
+     "waldMCSE": 0.015,
+     "noWald": 0
+    }
+   },
+   "paired": {
+    "HN0": {
+     "absBiasDiff": -0.0795,
+     "mcse": 0.0336,
+     "mseDiff": 0.0451,
+     "mseMcse": 0.0151
+    },
+    "CS": {
+     "absBiasDiff": -0.8368,
+     "mcse": 0.0267,
+     "mseDiff": -0.6184,
+     "mseMcse": 0.0265
+    },
+    "CSrev": {
+     "absBiasDiff": -0.1488,
+     "mcse": 0.0162,
+     "mseDiff": 0.0666,
+     "mseMcse": 0.015
+    }
+   }
+  },
+  {
+   "scenario": "S=15 tau2=0.7 1:1",
+   "theta": -2,
+   "reps": 500,
+   "redrawn": 0,
+   "meanPublished": 10.7,
+   "methods": {
+    "HN0": {
+     "failed": 0,
+     "bias": 0.1719,
+     "biasMCSE": 0.0192,
+     "rmse": 0.4613,
+     "wald": 0.856,
+     "waldMCSE": 0.016,
+     "noWald": 0
+    },
+    "M": {
+     "failed": 0,
+     "bias": 0.0254,
+     "biasMCSE": 0.0258,
+     "rmse": 0.5776,
+     "wald": 0.912,
+     "waldMCSE": 0.013,
+     "noWald": 0,
+     "profile": 0.946,
+     "profileMCSE": 0.01,
+     "rhoOnBound": 0.68,
+     "missedMaximum": 0
+    },
+    "CS": {
+     "failed": 0,
+     "bias": 1.0383,
+     "biasMCSE": 0.0162,
+     "rmse": 1.0994,
+     "wald": 0.168,
+     "waldMCSE": 0.017,
+     "noWald": 0
+    },
+    "CSrev": {
+     "failed": 0,
+     "bias": -0.011,
+     "biasMCSE": 0.0147,
+     "rmse": 0.3283,
+     "wald": 0.876,
+     "waldMCSE": 0.015,
+     "noWald": 0
+    }
+   },
+   "paired": {
+    "HN0": {
+     "absBiasDiff": -0.1465,
+     "mcse": 0.014,
+     "mseDiff": 0.1207,
+     "mseMcse": 0.0196
+    },
+    "CS": {
+     "absBiasDiff": -1.0129,
+     "mcse": 0.0273,
+     "mseDiff": -0.8751,
+     "mseMcse": 0.0392
+    },
+    "CSrev": {
+     "absBiasDiff": 0.0144,
+     "mcse": 0.0358,
+     "mseDiff": 0.2258,
+     "mseMcse": 0.0235
+    }
+   }
+  },
+  {
+   "scenario": "S=50 tau2=0.1 1:1",
+   "theta": -2,
+   "reps": 500,
+   "redrawn": 0,
+   "meanPublished": 37,
+   "methods": {
+    "HN0": {
+     "failed": 0,
+     "bias": 0.0656,
+     "biasMCSE": 0.0076,
+     "rmse": 0.1819,
+     "wald": 0.934,
+     "waldMCSE": 0.011,
+     "noWald": 0
+    },
+    "M": {
+     "failed": 0,
+     "bias": 0.0112,
+     "biasMCSE": 0.0094,
+     "rmse": 0.211,
+     "wald": 0.956,
+     "waldMCSE": 0.009,
+     "noWald": 0,
+     "profile": 0.962,
+     "profileMCSE": 0.009,
+     "rhoOnBound": 0.706,
+     "missedMaximum": 0
+    },
+    "CS": {
+     "failed": 0,
+     "bias": 0.7771,
+     "biasMCSE": 0.0066,
+     "rmse": 0.7909,
+     "wald": 0.004,
+     "waldMCSE": 0.003,
+     "noWald": 0
+    },
+    "CSrev": {
+     "failed": 0,
+     "bias": -0.0981,
+     "biasMCSE": 0.0069,
+     "rmse": 0.1818,
+     "wald": 0.908,
+     "waldMCSE": 0.013,
+     "noWald": 0
+    }
+   },
+   "paired": {
+    "HN0": {
+     "absBiasDiff": -0.0543,
+     "mcse": 0.0053,
+     "mseDiff": 0.0115,
+     "mseMcse": 0.0023
+    },
+    "CS": {
+     "absBiasDiff": -0.7658,
+     "mcse": 0.0095,
+     "mseDiff": -0.581,
+     "mseMcse": 0.0106
+    },
+    "CSrev": {
+     "absBiasDiff": -0.0869,
+     "mcse": 0.0138,
+     "mseDiff": 0.0115,
+     "mseMcse": 0.0035
+    }
+   }
+  },
+  {
+   "scenario": "S=50 tau2=0.3 1:1",
+   "theta": -2,
+   "reps": 500,
+   "redrawn": 0,
+   "meanPublished": 36.9,
+   "methods": {
+    "HN0": {
+     "failed": 0,
+     "bias": 0.1303,
+     "biasMCSE": 0.009,
+     "rmse": 0.2404,
+     "wald": 0.836,
+     "waldMCSE": 0.017,
+     "noWald": 0
+    },
+    "M": {
+     "failed": 0,
+     "bias": 0.0243,
+     "biasMCSE": 0.0119,
+     "rmse": 0.2663,
+     "wald": 0.904,
+     "waldMCSE": 0.013,
+     "noWald": 0,
+     "profile": 0.93,
+     "profileMCSE": 0.011,
+     "rhoOnBound": 0.586,
+     "missedMaximum": 0
+    },
+    "CS": {
+     "failed": 0,
+     "bias": 0.9083,
+     "biasMCSE": 0.0071,
+     "rmse": 0.9222,
+     "wald": 0.004,
+     "waldMCSE": 0.003,
+     "noWald": 0
+    },
+    "CSrev": {
+     "failed": 0,
+     "bias": 0.0088,
+     "biasMCSE": 0.0076,
+     "rmse": 0.169,
+     "wald": 0.93,
+     "waldMCSE": 0.011,
+     "noWald": 0
+    }
+   },
+   "paired": {
+    "HN0": {
+     "absBiasDiff": -0.1059,
+     "mcse": 0.0065,
+     "mseDiff": 0.0131,
+     "mseMcse": 0.0047
+    },
+    "CS": {
+     "absBiasDiff": -0.8839,
+     "mcse": 0.0127,
+     "mseDiff": -0.7795,
+     "mseMcse": 0.0136
+    },
+    "CSrev": {
+     "absBiasDiff": 0.0156,
+     "mcse": 0.0109,
+     "mseDiff": 0.0424,
+     "mseMcse": 0.0052
+    }
+   }
+  },
+  {
+   "scenario": "S=50 tau2=0.7 1:1",
+   "theta": -2,
+   "reps": 500,
+   "redrawn": 0,
+   "meanPublished": 37.1,
+   "methods": {
+    "HN0": {
+     "failed": 0,
+     "bias": 0.2064,
+     "biasMCSE": 0.0097,
+     "rmse": 0.2997,
+     "wald": 0.78,
+     "waldMCSE": 0.019,
+     "noWald": 0
+    },
+    "M": {
+     "failed": 0,
+     "bias": 0.0368,
+     "biasMCSE": 0.0129,
+     "rmse": 0.2908,
+     "wald": 0.926,
+     "waldMCSE": 0.012,
+     "noWald": 0,
+     "profile": 0.95,
+     "profileMCSE": 0.01,
+     "rhoOnBound": 0.384,
+     "missedMaximum": 0
+    },
+    "CS": {
+     "failed": 0,
+     "bias": 1.1118,
+     "biasMCSE": 0.0075,
+     "rmse": 1.1243,
+     "wald": 0,
+     "waldMCSE": 0,
+     "noWald": 0
+    },
+    "CSrev": {
+     "failed": 0,
+     "bias": 0.1383,
+     "biasMCSE": 0.0078,
+     "rmse": 0.222,
+     "wald": 0.762,
+     "waldMCSE": 0.019,
+     "noWald": 0
+    }
+   },
+   "paired": {
+    "HN0": {
+     "absBiasDiff": -0.1696,
+     "mcse": 0.0076,
+     "mseDiff": -0.0053,
+     "mseMcse": 0.0057
+    },
+    "CS": {
+     "absBiasDiff": -1.075,
+     "mcse": 0.014,
+     "mseDiff": -1.1794,
+     "mseMcse": 0.0173
+    },
+    "CSrev": {
+     "absBiasDiff": -0.1014,
+     "mcse": 0.0126,
+     "mseDiff": 0.0353,
+     "mseMcse": 0.006
+    }
+   }
+  },
+  {
+   "scenario": "S=15 tau2=0.3 2:1",
+   "theta": -2,
+   "reps": 500,
+   "redrawn": 0,
+   "meanPublished": 10.9,
+   "methods": {
+    "HN0": {
+     "failed": 0,
+     "bias": 0.1267,
+     "biasMCSE": 0.0138,
+     "rmse": 0.3328,
+     "wald": 0.876,
+     "waldMCSE": 0.015,
+     "noWald": 0
+    },
+    "M": {
+     "failed": 0,
+     "bias": 0.0429,
+     "biasMCSE": 0.0177,
+     "rmse": 0.3983,
+     "wald": 0.934,
+     "waldMCSE": 0.011,
+     "noWald": 0,
+     "profile": 0.948,
+     "profileMCSE": 0.01,
+     "rhoOnBound": 0.722,
+     "missedMaximum": 0
+    },
+    "CS": {
+     "failed": 0,
+     "bias": 0.5872,
+     "biasMCSE": 0.0119,
+     "rmse": 0.6443,
+     "wald": 0.434,
+     "waldMCSE": 0.022,
+     "noWald": 0
+    },
+    "CSrev": {
+     "failed": 0,
+     "bias": -0.3141,
+     "biasMCSE": 0.016,
+     "rmse": 0.4766,
+     "wald": 0.616,
+     "waldMCSE": 0.022,
+     "noWald": 0
+    }
+   },
+   "paired": {
+    "HN0": {
+     "absBiasDiff": -0.0837,
+     "mcse": 0.0098,
+     "mseDiff": 0.0479,
+     "mseMcse": 0.01
+    },
+    "CS": {
+     "absBiasDiff": -0.5443,
+     "mcse": 0.0163,
+     "mseDiff": -0.2565,
+     "mseMcse": 0.0199
+    },
+    "CSrev": {
+     "absBiasDiff": -0.2711,
+     "mcse": 0.0302,
+     "mseDiff": -0.0685,
+     "mseMcse": 0.0153
+    }
+   }
+  },
+  {
+   "scenario": "S=50 tau2=0.3 2:1",
+   "theta": -2,
+   "reps": 500,
+   "redrawn": 0,
+   "meanPublished": 37,
+   "methods": {
+    "HN0": {
+     "failed": 0,
+     "bias": 0.1332,
+     "biasMCSE": 0.0068,
+     "rmse": 0.2027,
+     "wald": 0.844,
+     "waldMCSE": 0.016,
+     "noWald": 0
+    },
+    "M": {
+     "failed": 0,
+     "bias": 0.0276,
+     "biasMCSE": 0.009,
+     "rmse": 0.2021,
+     "wald": 0.93,
+     "waldMCSE": 0.011,
+     "noWald": 0,
+     "profile": 0.946,
+     "profileMCSE": 0.01,
+     "rhoOnBound": 0.49,
+     "missedMaximum": 0
+    },
+    "CS": {
+     "failed": 0,
+     "bias": 0.5915,
+     "biasMCSE": 0.0064,
+     "rmse": 0.6087,
+     "wald": 0.018,
+     "waldMCSE": 0.006,
+     "noWald": 0
+    },
+    "CSrev": {
+     "failed": 0,
+     "bias": -0.3444,
+     "biasMCSE": 0.007,
+     "rmse": 0.3784,
+     "wald": 0.226,
+     "waldMCSE": 0.019,
+     "noWald": 0
+    }
+   },
+   "paired": {
+    "HN0": {
+     "absBiasDiff": -0.1056,
+     "mcse": 0.0052,
+     "mseDiff": -0.0002,
+     "mseMcse": 0.0025
+    },
+    "CS": {
+     "absBiasDiff": -0.5639,
+     "mcse": 0.0087,
+     "mseDiff": -0.3297,
+     "mseMcse": 0.0076
+    },
+    "CSrev": {
+     "absBiasDiff": -0.3168,
+     "mcse": 0.0137,
+     "mseDiff": -0.1023,
+     "mseMcse": 0.0061
+    }
+   }
+  },
+  {
+   "scenario": "S=15 no selection, analysed as Pmin 0.5",
+   "theta": -2,
+   "reps": 500,
+   "redrawn": 0,
+   "meanPublished": 15,
+   "methods": {
+    "HN0": {
+     "failed": 0,
+     "bias": 0.0034,
+     "biasMCSE": 0.0131,
+     "rmse": 0.2923,
+     "wald": 0.932,
+     "waldMCSE": 0.011,
+     "noWald": 0
+    },
+    "M": {
+     "failed": 0,
+     "bias": -0.0105,
+     "biasMCSE": 0.0146,
+     "rmse": 0.3274,
+     "wald": 0.95,
+     "waldMCSE": 0.01,
+     "noWald": 1,
+     "profile": 0.974,
+     "profileMCSE": 0.007,
+     "rhoOnBound": 0.768,
+     "missedMaximum": 0
+    },
+    "CS": {
+     "failed": 0,
+     "bias": 0.5393,
+     "biasMCSE": 0.0103,
+     "rmse": 0.5866,
+     "wald": 0.46,
+     "waldMCSE": 0.022,
+     "noWald": 0
+    },
+    "CSrev": {
+     "failed": 0,
+     "bias": 0.1542,
+     "biasMCSE": 0.0105,
+     "rmse": 0.2804,
+     "wald": 0.932,
+     "waldMCSE": 0.011,
+     "noWald": 0
+    }
+   },
+   "paired": {
+    "HN0": {
+     "absBiasDiff": 0.0071,
+     "mcse": 0.0272,
+     "mseDiff": 0.0218,
+     "mseMcse": 0.0041
+    },
+    "CS": {
+     "absBiasDiff": -0.5288,
+     "mcse": 0.0225,
+     "mseDiff": -0.2369,
+     "mseMcse": 0.0123
+    },
+    "CSrev": {
+     "absBiasDiff": -0.1437,
+     "mcse": 0.0238,
+     "mseDiff": 0.0286,
+     "mseMcse": 0.0064
+    }
+   }
+  },
+  {
+   "scenario": "S=50 no selection, analysed as Pmin 0.5",
+   "theta": -2,
+   "reps": 500,
+   "redrawn": 0,
+   "meanPublished": 50,
+   "methods": {
+    "HN0": {
+     "failed": 0,
+     "bias": 0.0008,
+     "biasMCSE": 0.0076,
+     "rmse": 0.1708,
+     "wald": 0.95,
+     "waldMCSE": 0.01,
+     "noWald": 0
+    },
+    "M": {
+     "failed": 0,
+     "bias": -0.0056,
+     "biasMCSE": 0.0088,
+     "rmse": 0.197,
+     "wald": 0.928,
+     "waldMCSE": 0.012,
+     "noWald": 0,
+     "profile": 0.952,
+     "profileMCSE": 0.01,
+     "rhoOnBound": 0.516,
+     "missedMaximum": 0
+    },
+    "CS": {
+     "failed": 0,
+     "bias": 0.5772,
+     "biasMCSE": 0.0055,
+     "rmse": 0.5902,
+     "wald": 0.016,
+     "waldMCSE": 0.006,
+     "noWald": 0
+    },
+    "CSrev": {
+     "failed": 0,
+     "bias": 0.2083,
+     "biasMCSE": 0.0058,
+     "rmse": 0.2448,
+     "wald": 0.74,
+     "waldMCSE": 0.02,
+     "noWald": 0
+    }
+   },
+   "paired": {
+    "HN0": {
+     "absBiasDiff": 0.0048,
+     "mcse": 0.016,
+     "mseDiff": 0.0097,
+     "mseMcse": 0.0017
+    },
+    "CS": {
+     "absBiasDiff": -0.5716,
+     "mcse": 0.0126,
+     "mseDiff": -0.3095,
+     "mseMcse": 0.0071
+    },
+    "CSrev": {
+     "absBiasDiff": -0.2028,
+     "mcse": 0.0137,
+     "mseDiff": -0.0211,
+     "mseMcse": 0.0038
+    }
+   }
+  },
+  {
+   "scenario": "S=50 true Pmin 0.2, analysed as 0.6",
+   "theta": -2,
+   "reps": 500,
+   "redrawn": 0,
+   "meanPublished": 36.9,
+   "methods": {
+    "HN0": {
+     "failed": 0,
+     "bias": 0.1206,
+     "biasMCSE": 0.0083,
+     "rmse": 0.2204,
+     "wald": 0.85,
+     "waldMCSE": 0.016,
+     "noWald": 0
+    },
+    "M": {
+     "failed": 0,
+     "bias": 0.0874,
+     "biasMCSE": 0.0087,
+     "rmse": 0.2133,
+     "wald": 0.9,
+     "waldMCSE": 0.013,
+     "noWald": 0,
+     "profile": 0.934,
+     "profileMCSE": 0.011,
+     "rhoOnBound": 0.772,
+     "missedMaximum": 0
+    },
+    "CS": {
+     "failed": 0,
+     "bias": 0.5868,
+     "biasMCSE": 0.0062,
+     "rmse": 0.603,
+     "wald": 0.034,
+     "waldMCSE": 0.008,
+     "noWald": 0
+    },
+    "CSrev": {
+     "failed": 0,
+     "bias": 0.3165,
+     "biasMCSE": 0.0064,
+     "rmse": 0.3469,
+     "wald": 0.542,
+     "waldMCSE": 0.022,
+     "noWald": 0
+    }
+   },
+   "paired": {
+    "HN0": {
+     "absBiasDiff": -0.0333,
+     "mcse": 0.0021,
+     "mseDiff": -0.0031,
+     "mseMcse": 0.0011
+    },
+    "CS": {
+     "absBiasDiff": -0.4994,
+     "mcse": 0.0071,
+     "mseDiff": -0.3181,
+     "mseMcse": 0.0069
+    },
+    "CSrev": {
+     "absBiasDiff": -0.2291,
+     "mcse": 0.0053,
+     "mseDiff": -0.0748,
+     "mseMcse": 0.0036
+    }
+   }
+  },
+  {
+   "scenario": "S=30 selection by p-value, analysed as Pmin 0.5",
+   "theta": -0.7,
+   "reps": 500,
+   "redrawn": 0,
+   "meanPublished": 14.8,
+   "methods": {
+    "HN0": {
+     "failed": 0,
+     "bias": -0.26,
+     "biasMCSE": 0.0127,
+     "rmse": 0.3854,
+     "wald": 0.84,
+     "waldMCSE": 0.016,
+     "noWald": 0
+    },
+    "M": {
+     "failed": 0,
+     "bias": -0.2624,
+     "biasMCSE": 0.0142,
+     "rmse": 0.4122,
+     "wald": 0.844,
+     "waldMCSE": 0.016,
+     "noWald": 0,
+     "profile": 0.876,
+     "profileMCSE": 0.015,
+     "rhoOnBound": 0.64,
+     "missedMaximum": 0
+    },
+    "CS": {
+     "failed": 0,
+     "bias": 0.0318,
+     "biasMCSE": 0.0113,
+     "rmse": 0.2554,
+     "wald": 0.926,
+     "waldMCSE": 0.012,
+     "noWald": 0
+    },
+    "CSrev": {
+     "failed": 0,
+     "bias": -0.2844,
+     "biasMCSE": 0.0114,
+     "rmse": 0.3815,
+     "wald": 0.7,
+     "waldMCSE": 0.021,
+     "noWald": 0
+    }
+   },
+   "paired": {
+    "HN0": {
+     "absBiasDiff": 0.0024,
+     "mcse": 0.0061,
+     "mseDiff": 0.0214,
+     "mseMcse": 0.0055
+    },
+    "CS": {
+     "absBiasDiff": 0.2306,
+     "mcse": 0.0241,
+     "mseDiff": 0.1047,
+     "mseMcse": 0.0112
+    },
+    "CSrev": {
+     "absBiasDiff": -0.022,
+     "mcse": 0.0082,
+     "mseDiff": 0.0243,
+     "mseMcse": 0.0076
+    }
+   }
+  }
+ ]
+}

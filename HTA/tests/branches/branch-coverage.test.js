@@ -2434,12 +2434,15 @@ describe('DSAEngine branches', () => {
         expect(dsa.getOutcome({ incremental: { comparisons: [] } }, 'icer', 30000)).toBe(0);
     });
 
-    test('getOutcome returns 0 for non-numeric icer', () => {
+    test('getOutcome gives no number for a dominated strategy, with the reason', () => {
         const dsa = new DSAEngine();
         const mockResults = {
             incremental: { comparisons: [{ icer: 'Dominated' }] }
         };
-        expect(dsa.getOutcome(mockResults, 'icer', 30000)).toBe(0);
+        expect(dsa.getOutcome(mockResults, 'icer', 30000)).toBeNaN();
+        expect(dsa.noIcerReason(mockResults)).toBe('no ICER');
+        mockResults.incremental.comparisons[0].dominance = 'dominated';
+        expect(dsa.noIcerReason(mockResults)).toBe('dominated');
     });
 
     test('getDistributionRange for beta', () => {

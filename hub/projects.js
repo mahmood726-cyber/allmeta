@@ -963,8 +963,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Network Meta-Analysis",
-    summary: "Confidence In Network Meta-Analysis: rate six domains (within-study bias, reporting, indirectness, imprecision, heterogeneity, incoherence) per comparison; shows a suggested High / Moderate / Low / Very low summary (the paper's optional -1/-2 rule) beside the reviewer's final rating. Heatmap view.",
-    note: "Nikolakopoulou 2020.",
+    summary: "Confidence In Network Meta-Analysis: rate six domains (within-study bias, reporting, indirectness, imprecision, heterogeneity, incoherence) per comparison; shows a suggested High / Moderate / Low / Very low summary (the paper's optional -1/-2 rule) beside the reviewer's final rating. Paste the network and imprecision, heterogeneity and incoherence are read from the data by the published rules, within-study bias and indirectness from your study ratings and the contribution matrix; reporting bias and anything the data cannot show need the reviewer's rating with a reason. Heatmap view.",
+    note: "Nikolakopoulou 2020; Papakonstantinou 2020.",
     tags: ["cinema", "nma", "confidence", "certainty"]
   },
   {
@@ -1456,8 +1456,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Evidence Synthesis",
-    summary: "Risk-of-bias traffic-light plot plus weighted summary bar, robvis-style palette. Accepts low / some / high / unclear / na ratings in several shorthand forms.",
-    note: "Matrix grid + weighted-summary view, SVG / PNG / JSON export, offline.",
+    summary: "Risk-of-bias traffic-light plot plus summary bar (share of studies, unweighted), robvis-style palette. Accepts low / some / high / unclear / na ratings in several shorthand forms.",
+    note: "Matrix grid + summary view (unweighted), SVG / PNG / JSON export, offline.",
     tags: ["risk-of-bias", "rob2", "robvis"]
   },
   {
@@ -1742,7 +1742,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Productivity",
-    summary: "Save your whole allmeta review — every app's data and settings, plus the shared ma-studies-v1 bus — as one offline JSON file, and restore it later or on another machine. A single-file, fully-offline alternative to RevMan project files. Round-trip verified.",
+    summary: "Save your whole allmeta review — the data and settings of every app except Living Meta, plus the shared ma-studies-v1 bus — as one offline JSON file, and restore it later or on another machine. A single-file, fully-offline alternative to RevMan project files. Round-trip verified.",
     tags: ["project", "save", "workspace", "portability", "offline"]
   },
   {

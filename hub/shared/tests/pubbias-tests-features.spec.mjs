@@ -46,7 +46,9 @@ test('pubbias CSV export: header and every value equal the page results and the 
     const { name, text } = await downloadCsv(page);
     expect(name).toBe('pubbias-tests-results.csv');
     const results = await page.evaluate(() => window._almLastPubbias());
-    const shown = await displayedNumbers(page);
+    // a p-value below 0.001 is printed as "< 0.001": it stands for the value when the value is that small
+    const shown = (await displayedNumbers(page)).map(d => /_p$|LRTp$/.test(d.key) && d.text === '< 0.001' && results[d.key] < 0.001
+      ? { ...d, text: results[d.key].toFixed(3) } : d);
     expect(shown.length).toBeGreaterThanOrEqual(6);
     checkCsvAgainstPage(text, results, shown);
     // Planted negatives: each corruption must be caught.

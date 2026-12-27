@@ -88,13 +88,13 @@
     <section class="panel">
       <h2>Judgement</h2>
       <div class="summary-grid" id="summary"></div>
-      <p class="overall-note" id="overall-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 1rem">Overall is shown as not judged / no information while any domain is unanswered, even if another domain is already high or critical. This differs from the published guidance by design.</p>
+      <p class="overall-note" id="overall-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 1rem">A High domain sets the overall judgement even while other domains are unanswered, because the published default is the worst domain (Higgins 2024); answering the rest can only keep it or make it worse. Otherwise the overall is shown as no information until every domain is answered.</p>
       <h2 style="margin-top:1rem">Traffic light</h2>
       <svg id="traffic" viewBox="0 0 620 220" role="img" aria-label="Traffic-light plot of ROBINS-E domain judgments"></svg>
     </section>
   </main>
   <footer>
-    Domains: D1 Confounding, D2 Measurement of the exposure, D3 Selection into the study, D4 Post-exposure interventions, D5 Missing data, D6 Measurement of the outcome, D7 Selection of the reported result. Per-domain judgements in this simplified tool are Low / Some concerns / High (a "Very high" rating is not derived from the signalling questions; that remains the reviewer's call). Overall: the worst domain (High → High; Some concerns → Some concerns; else Low); NI in any domain → overall NI. <strong>Behaviourally verified:</strong> all seven per-domain judgments and the worst-domain overall (incl. NI-precedence) are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/robins-e-behavior.spec.mjs</code>).
+    Domains: D1 Confounding, D2 Measurement of the exposure, D3 Selection into the study, D4 Post-exposure interventions, D5 Missing data, D6 Measurement of the outcome, D7 Selection of the reported result. Per-domain judgements in this simplified tool are Low / Some concerns / High (a "Very high" rating is not derived from the signalling questions; that remains the reviewer's call). Overall: the worst domain (High → High; Some concerns → Some concerns; else Low); NI in any domain → overall NI, unless a domain is High. <strong>Behaviourally verified:</strong> all seven per-domain judgments and the worst-domain overall (incl. how unanswered domains are treated) are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/robins-e-behavior.spec.mjs</code>).
   </footer>
   <script>
     const Y = "Y", PY = "PY", PN = "PN", N = "N", NI = "NI";
@@ -200,9 +200,9 @@
 
     function overall(v) {
       const vals = Object.values(v);
-      if (vals.some(x => x === "ni")) return "ni";
       if (vals.some(x => x === "crit")) return "crit";
       if (vals.some(x => x === "ser")) return "ser";
+      if (vals.some(x => x === "ni")) return "ni";
       if (vals.some(x => x === "mod")) return "mod";
       return "low";
     }
@@ -291,7 +291,7 @@
     }
 
     // Pure-compute hook for behavioural tests (deterministic per-domain
-    // D1-D7 + worst-domain overall, ni-precedence).
+    // D1-D7 + worst-domain overall; ni only when no domain is ser/crit).
     window.__almRobinsE = function (answers) {
       const verdicts = {};
       for (const d of DOMAINS) {
