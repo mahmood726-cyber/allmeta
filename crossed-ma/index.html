@@ -108,7 +108,7 @@
         <p class="hint" id="terms-help" style="margin:.1rem 0 .5rem">Column names, separated by commas. <code>district/school</code> means schools nested within districts (two variances). <code>study, species</code> means two crossed groupings. <code>a:b</code> is one grouping by the combination of two columns.</p>
         <div class="field"><label for="f-mods">Moderators (optional)</label>
           <input type="text" id="f-mods" aria-describedby="mods-help" autocomplete="off" spellcheck="false"></div>
-        <p class="hint" id="mods-help" style="margin:.1rem 0 .5rem">Names of numeric columns, separated by commas.</p>
+        <p class="hint" id="mods-help" style="margin:.1rem 0 .5rem">Column names, separated by commas. A column of numbers is one slope. A column of words is a set of categories: each gets its own estimate, compared with the first in alphabetical order.</p>
         <div class="field"><label for="f-known" id="known-label">Known correlations (optional)</label></div>
         <textarea id="f-known" aria-labelledby="known-label" aria-describedby="known-help" spellcheck="false" rows="5" style="min-height:5rem"></textarea>
         <p class="hint" id="known-help" style="margin:.1rem 0 .5rem">For a grouping whose levels are related in a known way (species on a phylogeny, family members, sites with a distance model): first line the column name, then a header line with the level names, then one line per level with its name and the correlations. Several matrices are separated by an empty line. The variance of that grouping is then σ² times the matrix (<code>R =</code> in rma.mv). To add an ordinary variance for the same grouping as well, copy the column under another name and list both in Random effects. The covariance components must remain distinguishable after accounting for the fixed effects under REML; a nonidentity matrix alone does not guarantee this.</p>
@@ -135,6 +135,14 @@
         <h2>Where the variance lies</h2>
         <div id="plot" tabindex="0" role="region" aria-label="Chart"></div>
         <div id="components"><p class="hint">Shown after the analysis runs.</p></div>
+      </div>
+      <div class="panel">
+        <h2>Leave one out</h2>
+        <p class="hint">Refits the same model once for each value of a grouping column, without that value's rows.</p>
+        <div class="field"><label for="f-loo">Leave out one</label> <select id="f-loo" disabled></select></div>
+        <button type="button" id="btn-loo" disabled>Run leave-one-out</button>
+        <button type="button" id="btn-loo-csv" disabled>Download table (CSV)</button>
+        <div id="loo" aria-live="polite" tabindex="0" role="region" aria-label="Leave-one-out results" style="overflow-x:auto"></div>
       </div>
     </section>
   </main>
@@ -185,7 +193,7 @@
     }
 
     function readInputs() {
-      var known = {}, t = K.parseTable($("f-data").value, SPEC), issues = t.issues.slice(), yi = [], vi = [], columns = {}, mods = {}, terms = list("f-terms"), modNames = list("f-mods");
+      var known = {}, t = K.parseTable($("f-data").value, SPEC), issues = t.issues.slice(), yi = [], vi = [], columns = {}, mods = {}, terms = list("f-terms"), modNames = list("f-mods"), factors = [];
       var header = t.header || [], names = t.extraNames || [], lower = {};
       names.forEach(function (nm) { lower[nm.trim().toLowerCase()] = nm; });
       var find = function (nm) { return names.indexOf(nm) >= 0 ? nm : lower[nm.toLowerCase()]; };
@@ -214,10 +222,17 @@
         modNames.forEach(function (m) {
           var real = find(m);
           if (!real) { issues.push('Moderators: there is no column "' + m + '"'); return; }
-          mods[m] = t.rows.map(function (r) {
-            var val = K.parseNumber(r.extra[real] == null ? "" : r.extra[real], t.delimiter !== ",");
-            if (val == null) issues.push("line " + r.line + ': "' + r.extra[real] + '" is not a number (moderator ' + real + ")");
-            return val;
+          var text = t.rows.map(function (r) { return r.extra[real] == null ? "" : String(r.extra[real]).trim(); });
+          var nums = text.map(function (x) { return K.parseNumber(x, t.delimiter !== ","); });
+          // Categories only when no cell is a number, so that one mistyped number is still reported.
+          if (nums.every(function (x) { return x == null; }) && text.every(function (x) { return x !== "" && x !== "NA"; })) {
+            try { var fc = G.factorColumns(m, text); factors.push(fc.factor); Object.keys(fc.columns).forEach(function (k) { mods[k] = fc.columns[k]; }); }
+            catch (e) { issues.push(e.userMessage || e.message); }
+            return;
+          }
+          mods[m] = t.rows.map(function (r, i) {
+            if (nums[i] == null) issues.push("line " + r.line + ': "' + r.extra[real] + '" is not a number (moderator ' + real + ")");
+            return nums[i];
           });
         });
         var kn = parseKnown($("f-known").value); known = kn.R; kn.issues.forEach(function (m) { issues.push(m); });
@@ -226,16 +241,55 @@
         if (yi.length > 2000) issues.push(yi.length + " rows: this page fits the model with dense matrices and stops at 2,000 rows");
       }
       return { issues: issues, notes: t.notes.filter(function (n) { return !/is not used/.test(n); }),
-        input: { yi: yi, vi: vi, columns: columns, terms: terms, R: Object.keys(known).length ? known : null, mods: modNames.length ? mods : null, method: $("f-method").value, test: $("f-test").value, level: +$("f-level").value, profile: $("f-profile").value === "yes" } };
+        input: { yi: yi, vi: vi, columns: columns, terms: terms, R: Object.keys(known).length ? known : null, mods: modNames.length ? mods : null, factors: factors.length ? factors : null, method: $("f-method").value, test: $("f-test").value, level: +$("f-level").value, profile: $("f-profile").value === "yes" } };
     }
 
     function clearOutputs(msg) {
+      resetLoo([]);
       $("components").innerHTML = '<p class="hint">' + (msg || "Shown after the analysis runs.") + "</p>"; $("plot").innerHTML = "";
       ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; });
       last = null; window.__almCrossedMa = null;
     }
 
     // One horizontal bar: share of the total variance by source. Direct labels; a table below carries the numbers.
+    var looRun = 0, looRows = null;
+    function resetLoo(cols) {
+      looRun++; looRows = null; $("loo").innerHTML = "";
+      $("f-loo").innerHTML = cols.map(function (c) { return "<option>" + K.esc(c) + "</option>"; }).join("");
+      $("f-loo").disabled = $("btn-loo").disabled = !cols.length; $("btn-loo-csv").disabled = true;
+    }
+    // one refit per tick, so that the page stays responsive and a new analysis stops the old run
+    function leaveOneOut() {
+      if (!last) return;
+      var mine = ++looRun, input = last.input, f = last.fit, col = $("f-loo").value, by = input.columns[col];
+      var values = by.filter(function (v, i) { return by.indexOf(v) === i; }), done = [];
+      looRows = null; $("btn-loo-csv").disabled = true;
+      (function next() {
+        if (mine !== looRun) return;
+        if (done.length < values.length) {
+          $("loo").innerHTML = "<p>Fitting " + (done.length + 1) + " of " + values.length + "…</p>";
+          done.push(G.leaveOut(input, by, values[done.length]));
+          setTimeout(next, 0); return;
+        }
+        var head = ["Left out", "Rows"].concat(f.names.map(function (n) { return n === "intercept" ? (f.p === 1 ? "Pooled effect" : "Intercept") : n; })).concat(f.terms.map(function (t) { return "Variance: " + t.name; }));
+        var cell = function (r, i) { return K.fmt(r.beta[i], 4) + " (" + K.fmt(r.lower[i], 4) + " to " + K.fmt(r.upper[i], 4) + ")"; };
+        var body = [["none", "0"].concat(f.names.map(function (n, i) { return cell(f, i); })).concat(f.terms.map(function (t) { return K.fmt(t.sigma2, 4); }))];
+        var failed = [];
+        done.forEach(function (d) {
+          if (!d.fit) { failed.push(d.left + ": " + d.error); return; }
+          body.push([d.left, String(d.rows)].concat(d.fit.names.map(function (n, i) { return cell(d.fit, i); })).concat(d.fit.terms.map(function (t) { return K.fmt(t.sigma2, 4) + (t.unidentified ? " †" : ""); })));
+        });
+        looRows = [["left_out", "rows_removed", "coefficient", "estimate", "se", "lower", "upper", "p_value"]];
+        done.forEach(function (d) {
+          if (!d.fit) return;
+          d.fit.names.forEach(function (n, i) { looRows.push([d.left, d.rows, n, d.fit.beta[i], d.fit.se[i], d.fit.lower[i], d.fit.upper[i], d.fit.pval[i]]); });
+          d.fit.terms.forEach(function (t) { looRows.push([d.left, d.rows, "variance: " + t.name, t.sigma2, "", "", "", ""]); });
+        });
+        $("loo").innerHTML = K.table("Model without each " + K.esc(col) + " in turn", head, body, { id: "tbl-loo" }) +
+          (failed.length ? '<ul class="msg warn">' + failed.map(function (m) { return "<li>" + K.esc(m) + "</li>"; }).join("") + "</ul>" : "");
+        $("btn-loo-csv").disabled = false;
+      })();
+    }
     function sharePlot(fit) {
       var parts = fit.terms.map(function (t) { return { name: t.name, share: t.I2 }; });
       parts.push({ name: "sampling error", share: 100 - fit.I2total });
@@ -276,6 +330,11 @@
       var tests = [["Residual heterogeneity (Q)", K.fmt(fit.QE.statistic, 5), String(fit.QE.df), K.fmtP(fit.QE.p)]];
       if (fit.QM) tests.push(["Moderators (" + (fit.test === "t" ? "F" : "Wald chi-square") + ")", K.fmt(fit.QM.statistic, 5), fit.test === "t" ? fit.QM.df + ", " + fit.QM.df2 : String(fit.QM.df), K.fmtP(fit.QM.p)]);
       h += K.table("Tests", ["Test", "Statistic", "df", "p-value"], tests, { id: "tbl-tests" });
+      if (inp.input.factors) G.levelEstimates(inp.input, fit).forEach(function (fac, i) {
+        h += K.table("Estimate for each level of " + fac.name + (fit.p > fac.levels.length ? " (other moderators at their mean)" : ""), ["Level", "Rows", "Estimate", "SE", pct + " CI"],
+          fac.levels.map(function (l) { return [l.level, String(l.rows), K.fmt(l.estimate, 4), K.fmt(l.se, 4), K.fmt(l.lower, 4) + " to " + K.fmt(l.upper, 4)]; }), { id: "tbl-levels-" + i });
+        if (fac.test) h += '<p class="hint">Difference between the levels of ' + K.esc(fac.name) + ": " + (fit.test === "t" ? "F(" + fac.test.df + ", " + fac.test.df2 + ")" : "chi-square (" + fac.test.df + " df)") + " = " + K.fmt(fac.test.statistic, 5) + ", p = " + K.fmtP(fac.test.p) + ".</p>";
+      });
       h += '<p class="hint" id="fitstats">Log-likelihood ' + K.fmt(fit.logLik, 7) + " (" + fit.method + "); AIC " + K.fmt(fit.AIC, 6) + "; BIC " + K.fmt(fit.BIC, 6) + "; AICc " + K.fmt(fit.AICc, 6) + ".</p>";
       $("result").innerHTML = h;
 
@@ -298,6 +357,7 @@
       last = { input: inp.input, fit: fit };
       window.__almCrossedMa = last;
       ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
+      resetLoo(Object.keys(inp.input.columns));
       return true;
     }
 
@@ -321,7 +381,10 @@
       var f = last.fit, inp = last.input, L = ["# Meta-analysis with several random-intercept terms, as run on the allmeta page", "# 'Crossed and multilevel random effects' (crossed-ma). Needs the R package metafor.", "library(metafor)", "", "dat <- data.frame("];
       L.push("  yi = " + K.rVec(inp.yi) + ",", "  vi = " + K.rVec(inp.vi) + ",");
       Object.keys(inp.columns).forEach(function (c) { L.push("  " + rName(c) + " = " + K.rStrVec(inp.columns[c]) + ","); });
-      if (inp.mods) Object.keys(inp.mods).forEach(function (m) { L.push("  " + rName(m) + " = " + K.rVec(inp.mods[m]) + ","); });
+      var factors = inp.factors || [], dummy = {};
+      factors.forEach(function (fc) { fc.levels.slice(1).forEach(function (l) { dummy[fc.name + ": " + l] = true; }); if (!inp.columns[fc.name]) L.push("  " + rName(fc.name) + " = " + K.rStrVec(fc.values) + ","); });
+      var numericMods = Object.keys(inp.mods || {}).filter(function (m) { return !dummy[m]; });
+      numericMods.forEach(function (m) { L.push("  " + rName(m) + " = " + K.rVec(inp.mods[m]) + ","); });
       // R names the groups of a nested term by pasting the labels with "/", and interaction() pastes with ".": two
       // different groups whose pasted labels are equal ("a" + "b/x" and "a/b" + "x") are one group there. A term
       // for which that happens is written with the page's own group codes, one column per level of nesting.
@@ -364,7 +427,7 @@
         L.push("# known correlation matrix for " + nm + (name !== "R_" + nm ? " (R object " + name + ")" : ""), name + " <- matrix(" + K.rVec([].concat.apply([], M.matrix.map(function (r) { return r; }))) + ", nrow = " + M.labels.length + ", byrow = TRUE,", "  dimnames = list(" + K.rStrVec(M.labels) + ", " + K.rStrVec(M.labels) + "))");
       });
       if (known.length) L.push("");
-      L.push("res <- rma.mv(yi, vi," + (inp.mods ? " mods = ~ " + Object.keys(inp.mods).map(rName).join(" + ") + "," : ""), "  random = list(" + rnd.join(", ") + ")," + (known.length ? " R = list(" + known.map(function (nm) { return rName(nm) + " = " + matrixNames[nm]; }).join(", ") + '), Rscale = "none",' : ""),
+      L.push("res <- rma.mv(yi, vi," + (inp.mods ? " mods = ~ " + factors.map(function (fc) { return "factor(" + rName(fc.name) + ", levels = " + K.rStrVec(fc.levels) + ")"; }).concat(numericMods.map(rName)).join(" + ") + "," : ""), "  random = list(" + rnd.join(", ") + ")," + (known.length ? " R = list(" + known.map(function (nm) { return rName(nm) + " = " + matrixNames[nm]; }).join(", ") + '), Rscale = "none",' : ""),
         '  data = dat, method = "' + f.method + '", test = "' + f.test + '", level = ' + f.level * 100 + ")", "print(res)");
       L.push("# Average the known-matrix diagonal over observed rows, including repeated groups.",
         "effective_variance <- res$sigma2 * c(" + f.terms.map(function (t) {
@@ -398,11 +461,13 @@
 
     var run = window.alm.analysisLifecycle(runOnce, function (ok) { return ok === true; }, "#f-data, #f-terms, #f-mods, #f-known, #f-method, #f-test, #f-level, #f-profile");
     $("btn-run").addEventListener("click", run);
+    $("btn-loo").addEventListener("click", leaveOneOut);
+    $("btn-loo-csv").addEventListener("click", function () { if (looRows) K.download("crossed-ma-leave-one-out.csv", K.toCSV(looRows.map(function (r) { return r.map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }); })), "text/csv;charset=utf-8"); });
     $("f-example").addEventListener("change", function () { var v = this.value; if (!v) return; $("f-data").value = EX[v].text; $("f-terms").value = EX[v].terms; $("f-mods").value = EX[v].mods; $("f-known").value = EX[v].known || ""; this.value = ""; run(); });
     $("btn-csv").addEventListener("click", function () { if (last) K.download("crossed-ma-results.csv", csv(), "text/csv;charset=utf-8"); });
     $("btn-r").addEventListener("click", function () { if (last) K.download("crossed-ma-metafor.R", rScript(), "text/plain;charset=utf-8"); });
     $("btn-json").addEventListener("click", function () { if (last) K.download("crossed-ma-results.json", JSON.stringify({ page: "crossed-ma", input: last.input, result: last.fit }, null, 2), "application/json"); });
-    ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest("[aria-label=Inputs]") && last) ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); }, true); });
+    ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest("[aria-label=Inputs]") && last) ["btn-csv", "btn-r", "btn-json", "btn-loo", "btn-loo-csv"].forEach(function (id) { $(id).disabled = true; }); }, true); });
     window.__almCrossedMaExports = { csv: csv, rScript: rScript };
     if (!$("f-data").value.trim()) { $("f-data").value = EX.konst.text; $("f-terms").value = EX.konst.terms; $("f-mods").value = EX.konst.mods; $("f-known").value = ""; run(); }
   })();

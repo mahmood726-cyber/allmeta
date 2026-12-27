@@ -783,7 +783,61 @@
     return { logLik: e.ll, gradient: e.grad };
   }
 
-  var api = { fit: fit, expandTerms: expandTerms, logLikAt: logLikAt, _dist: { qchisq: qchisq, qnorm: qnorm, qt: qt, ptTwo: ptTwo, pnormUpper: pnormUpper, pchisqUpper: pchisqUpper, pfUpper: pfUpper } };
+  /* A text moderator as treatment-coded 0/1 columns, the first level in sort order being the reference. */
+  function factorColumns(name, values) {
+    var levels = values.filter(function (v, i) { return values.indexOf(v) === i; }).sort();
+    if (levels.length < 2) fail('Moderator "' + name + '" has one value only ("' + levels[0] + '"): it cannot be a moderator.');
+    var columns = {};
+    levels.slice(1).forEach(function (l) { columns[name + ": " + l] = values.map(function (v) { return v === l ? 1 : 0; }); });
+    return { factor: { name: name, levels: levels, values: values.slice() }, columns: columns };
+  }
+
+  /* One estimate per level of each text moderator: the model's value at that level, with every other moderator
+   * held at its mean over the rows. Also a Wald test of each factor's own coefficients. */
+  function levelEstimates(input, f) {
+    var modNames = Object.keys(input.mods || {}), p = f.p;
+    var crit = f.test === "t" ? qt(1 - (1 - f.level) / 2, f.ddf) : qnorm(1 - (1 - f.level) / 2);
+    var mean = modNames.map(function (m) { return input.mods[m].reduce(function (a, b) { return a + b; }, 0) / input.mods[m].length; });
+    return (input.factors || []).map(function (fac) {
+      var own = fac.levels.slice(1).map(function (l) { return fac.name + ": " + l; });
+      var levels = fac.levels.map(function (level) {
+        var c = [1].concat(modNames.map(function (m, k) { return own.indexOf(m) >= 0 ? (m === fac.name + ": " + level ? 1 : 0) : mean[k]; }));
+        var est = 0, v = 0, a, b;
+        for (a = 0; a < p; a++) { est += c[a] * f.beta[a]; for (b = 0; b < p; b++) v += c[a] * f.vcov[a][b] * c[b]; }
+        var se = Math.sqrt(v);
+        return { level: level, rows: fac.values.filter(function (x) { return x === level; }).length, estimate: est, se: se, lower: est - crit * se, upper: est + crit * se };
+      });
+      var idx = own.map(function (m) { return 1 + modNames.indexOf(m); }), m = idx.length;
+      var x = solveSmall(idx.map(function (i) { return idx.map(function (j) { return f.vcov[i][j]; }); }), idx.map(function (i) { return f.beta[i]; }), m);
+      var test = null;
+      if (x) {
+        var w = idx.reduce(function (t, i, k) { return t + f.beta[i] * x[k]; }, 0);
+        test = f.test === "t" ? { statistic: w / m, df: m, df2: f.ddf, p: pfUpper(w / m, m, f.ddf) } : { statistic: w, df: m, p: pchisqUpper(w, m) };
+      }
+      return { name: fac.name, levels: levels, test: test };
+    });
+  }
+
+  /* The same model without the rows where by[i] === left. */
+  function leaveOut(input, by, left) {
+    var keep = [];
+    by.forEach(function (v, i) { if (v !== left) keep.push(i); });
+    var take = function (a) { return keep.map(function (i) { return a[i]; }); };
+    var takeAll = function (o) { if (!o) return o; var out = {}; Object.keys(o).forEach(function (k) { out[k] = take(o[k]); }); return out; };
+    var lost = [];
+    (input.factors || []).forEach(function (fac) {
+      var now = take(fac.values);
+      fac.levels.forEach(function (l) { if (now.indexOf(l) < 0) lost.push('"' + fac.name + ": " + l + '"'); });
+    });
+    var out = { left: left, rows: by.length - keep.length };
+    if (lost.length) { out.error = "Not fitted: without it no row has " + lost.join(", ") + "."; return out; }
+    var sub = {}; Object.keys(input).forEach(function (k) { sub[k] = input[k]; });
+    sub.yi = take(input.yi); sub.vi = take(input.vi); sub.columns = takeAll(input.columns); sub.mods = takeAll(input.mods); sub.profile = false; sub.factors = null;
+    try { out.fit = fit(sub); } catch (e) { out.error = "Not fitted: " + (e.userMessage || e.message); }
+    return out;
+  }
+
+  var api = { factorColumns: factorColumns, levelEstimates: levelEstimates, leaveOut: leaveOut, fit: fit, expandTerms: expandTerms, logLikAt: logLikAt, _dist: { qchisq: qchisq, qnorm: qnorm, qt: qt, ptTwo: ptTwo, pnormUpper: pnormUpper, pchisqUpper: pchisqUpper, pfUpper: pfUpper } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmCrossedMa = api;
 })(typeof window !== "undefined" ? window : globalThis);
