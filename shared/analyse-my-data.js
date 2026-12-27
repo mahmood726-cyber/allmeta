@@ -161,6 +161,9 @@
       roles.forEach(function (role) { (also[role] || []).forEach(function (i) { out.push(table.headers[i]); }); });
       return out.length ? ["Column" + (out.length > 1 ? "s " : " ") + out.join(", ") + (out.length > 1 ? " also look like " : " also looks like ") + what + " and " + (out.length > 1 ? "are" : "is") + " not used. Rename or remove " + (out.length > 1 ? "them" : "it") + " if that is wrong."] : [];
     }
+    if (m.label !== undefined && m.dose === undefined && referenceRows(table, m)) {
+      return { type: null, mapping: m, confidence: "none", headers: table.headers, reasons: ["This looks like a dose-response table: in several studies one row is a reference level with no uncertainty. Its rows are not separate studies, so they are not pooled. Name the column holding the dose \"dose\" (columns here: " + table.headers.join(", ") + ")."] };
+    }
     if (has(m, "est", "lo", "hi") && !has(m, "se")) preferInsideLimits(table, m);
     if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval.", "The limits are read as 95% limits: SE = (upper - lower) / (2 x 1.96), on the log scale for ratios. If the file holds 90% or 99% limits the standard errors will be wrong (16% too small for 90% limits); convert them to standard errors first."].concat(notUsed(["est"], "an effect size")));
     if (has(m, "est", "se") || (has(m, "est", "vi"))) {
@@ -172,6 +175,19 @@
     }
     if (has(m, "events", "total") && !has(m, "treat")) return fin("proportion", ["Events out of a total in one group: pooling proportions."], "medium");
     return { type: null, mapping: m, confidence: "none", reasons: ["Could not tell what kind of data this is. Expected columns such as events1, n1, events0, n0 (binary), mean/sd/n per arm (continuous), yi and sei (effect and standard error), r and n (correlations), or TP/FP/FN/TN (diagnostic accuracy). Found: " + table.headers.join(", ")], headers: table.headers };
+  }
+
+  // Studies that have both a reference row (its limits equal to the estimate, or a standard error of 0) and other
+  // rows: the layout of a dose-response table whatever its dose column is called. Two such studies are enough.
+  function referenceRows(table, m) {
+    var ref = {}, other = {};
+    table.rows.forEach(function (r) {
+      var y = num(r[m.est]), k = r[m.label];
+      if (!k || isNaN(y)) return;
+      var isRef = (m.lo !== undefined && m.hi !== undefined && num(r[m.lo]) === y && num(r[m.hi]) === y) || (m.se !== undefined && num(r[m.se]) === 0);
+      (isRef ? ref : other)[k] = true;
+    });
+    return Object.keys(ref).filter(function (k) { return other[k]; }).length >= 2;
   }
 
   // ---------- validation ----------
