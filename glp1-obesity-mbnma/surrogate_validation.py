@@ -17,9 +17,9 @@ W = {  # nct: (active_minus_placebo_value, units, agent, label)
     'NCT01720446': (-4.88 - -0.62, 'kg', 'semaglutide', 'SUSTAIN-6 (sc 1.0)'),
     'NCT02692716': (-4.2 - -0.8, 'kg', 'semaglutide', 'PIONEER-6 (oral)'),
     'NCT03574597': (-9.39 - -0.87, 'pct', 'semaglutide', 'SELECT (sc 2.4)'),
-    'NCT03819153': (-5.54 - -1.43, 'kg', 'semaglutide', 'NCT03819153'),
+    'NCT03819153': (-5.54 - -1.43, 'kg', 'semaglutide', 'NCT03819153 (kidney composite, not MACE)'),
     'NCT03914326': (-4.21 - -1.28, 'kg', 'semaglutide', 'NCT03914326 (oral)'),
-    'NCT04847557': (-13.85 - -2.24, 'pct', 'tirzepatide', 'SURPASS-CVOT'),
+    'NCT04847557': (-13.85 - -2.24, 'pct', 'tirzepatide', 'NCT04847557 (HF composite, not MACE)'),
 }
 # baseline body weight (kg) for kg->% conversion, harvested from AACT baseline_measurements
 BM = load_table('baseline_measurements', location=LOC,
@@ -94,6 +94,6 @@ json.dump({'k': len(df), 'pairs': pairs, 'slope_logHR_per_pct': round(float(beta
            'hr_per_extra_pct_weightloss': round(hr_per_extra_pct, 3), 'trial_level_R2': round(float(r2), 2),
            'pearson_r_all': round(float(r_pearson), 2), 'pearson_r_within_semaglutide': round(float(r_sema), 2),
            'finding': 'NOT a validated trial-level surrogate; raw +0.79 leveraged entirely by tirzepatide; within-semaglutide weight loss does not track CV benefit (SELECT -8.5%/HR0.80 vs SUSTAIN-6 -4.6%/HR0.74); weight-independent GLP-1 CV effect; weight loss cannot substitute for hard-outcome trials',
-           'caveat': 'k=6, semaglutide-dominated, agent-confounded, hypothesis-strength; full-class bivariate surrogacy is the real test'},
+           'caveat': 'two of the six HRs are not MACE (NCT04847557 heart failure, NCT03819153 kidney); extend_surrogate.py leaves them out; k=6, semaglutide-dominated, agent-confounded, hypothesis-strength; full-class bivariate surrogacy is the real test'},
           open(f'{ROOT}/surrogate_validation.json', 'w'), indent=1)
 print('\nwrote surrogate_validation.json')

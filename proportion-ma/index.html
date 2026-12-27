@@ -65,9 +65,11 @@
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="r-script.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -147,6 +149,13 @@
       <div class="actions">
         <span style="font-size:0.8rem;color:var(--muted)">Export results:</span>
         <div id="alm-export-mount"></div>
+      </div>
+
+      <!-- self-checking R script -->
+      <div class="actions">
+        <span style="font-size:0.8rem;color:var(--muted)">R check:</span>
+        <button type="button" id="btn-r-script" class="secondary" aria-describedby="r-script-hint">Export self-checking R script</button>
+        <span id="r-script-hint" style="font-size:0.78rem;color:var(--muted)">Downloads an R script that refits this analysis with metafor (<code>escalc</code> + <code>rma</code>) and compares every number on the page; its last line says PASS or FAIL.</span>
       </div>
 
       <!-- cross-tool bus (ma-studies-v1) producer -->
@@ -814,6 +823,12 @@
     };
     window._almLastPropMA = function () { return _lastResults; };
 
+    // Self-checking R script export: the numbers of the last successful run, refitted with metafor (r-script.js).
+    window.__propMaRScript = function () {
+      run();
+      return _validationDetails ? window.AlmPropMaRScript.build(_validationDetails) : null;
+    };
+
     // Cross-tool bus producer (ma-studies-v1): per-study {label, est, se} on the
     // LOGIT scale — ln(p/(1-p)) with the Cochrane §10.4.4 / Sweeting continuity
     // correction at extremes, i.e. metafor::escalc(measure="PLO"). This is the
@@ -988,6 +1003,25 @@
       src: '../hub/shared/glossary.json',
     });
 
+  })();
+  </script>
+  <script>
+  // Self-checking R script button. Separate from the engine script, which the unit tests run without this control.
+  (function () {
+    document.getElementById('btn-r-script').addEventListener('click', function () {
+      var text = window.__propMaRScript();
+      var hint = document.getElementById('r-script-hint');
+      if (!text) {
+        hint.textContent = 'No R script was exported: enter at least two valid studies that the page can analyse first.';
+        return;
+      }
+      var a = document.createElement('a');
+      var url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      a.href = url; a.download = 'proportion-ma-check-' + document.getElementById('trans').value + '.R';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      hint.textContent = 'R script downloaded. Run it with Rscript --vanilla; its last line says PASS or FAIL.';
+    });
   })();
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>

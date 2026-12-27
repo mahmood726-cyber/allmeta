@@ -113,7 +113,7 @@
       <h2>Review metadata</h2>
       <div id="meta" style="font-size:0.88rem;color:var(--muted)">Drop a file to see the review title, version, comparisons, and outcomes.</div>
 
-      <h2 style="margin-top:1.2rem">Studies in selected comparison</h2>
+      <h2 style="margin-top:1.2rem">Studies in selected outcome</h2>
       <div id="preview-host"></div>
     </section>
   </main>
@@ -159,13 +159,30 @@
         '<div><strong>Title:</strong> ' + escapeHtml(parsed.title || "(untitled)") + '</div>' +
         '<div><strong>Version:</strong> ' + escapeHtml(parsed.version || "?") + '</div>' +
         '<div><strong>Comparisons:</strong> ' + parsed.comparisons.length + '</div>' +
+        '<div><strong>Outcomes:</strong> ' + parsed.comparisons.reduce(function (n, c) { return n + c.outcomes.length; }, 0) + '</div>' +
         '<div><strong>Total study rows:</strong> ' + totalStudies + '</div>';
     }
 
-    function renderPreview(comparison) {
+    // Rows of one study in two subgroups that reuse one arm (two doses vs one placebo group) are not independent.
+    // They are pushed as separate studies, so say so by name: a pool of them counts the shared arm twice.
+    function sharedArmsNote(list) {
+      if (!list || !list.length) return "";
+      return '<div class="err" style="margin:0.4rem 0">Warning: not independent. ' + list.map(function (x) {
+        return escapeHtml(x.study) + ': its subgroup rows share one ' + escapeHtml(x.arm) + ' arm';
+      }).join("; ") + '. They go onto the bus as separate studies, and pooling them counts that arm twice, so the ' +
+        'pooled result looks more precise than it is. No adjustment is made: split the shared group between the rows ' +
+        '(Cochrane Handbook 23.3.4) or keep one row per study before pooling.</div>';
+    }
+
+    // Rows of the picked outcome only: the bus takes one outcome per push, so the preview matches what a push sends.
+    function renderPreview(comparison, outcomeIdx) {
       if (!comparison) { previewEl.innerHTML = ""; return; }
+      var shared = [];
+      var show = Number.isInteger(outcomeIdx) && comparison.outcomes[outcomeIdx] ? [outcomeIdx] : comparison.outcomes.map(function (_, k) { return k; });
+      show.forEach(function (k) { shared = shared.concat(comparison.outcomes[k].sharedArms || []); });
       var rows = [];
-      for (var i = 0; i < comparison.outcomes.length; i++) {
+      for (var ii = 0; ii < show.length; ii++) {
+        var i = show[ii];
         var o = comparison.outcomes[i];
         for (var j = 0; j < o.studies.length; j++) {
           var s = o.studies[j];
@@ -181,7 +198,7 @@
           );
         }
       }
-      previewEl.innerHTML =
+      previewEl.innerHTML = sharedArmsNote(shared) +
         '<table><thead><tr><th>Study</th><th>Outcome</th><th>Scale</th><th>Arms</th></tr></thead>' +
         '<tbody>' + (rows.join("") || '<tr><td colspan="4" style="color:var(--muted)">No data rows in this comparison.</td></tr>') + '</tbody></table>';
     }
@@ -190,17 +207,24 @@
       var opts = [], first = -1;
       (comparison ? comparison.outcomes : []).forEach(function (o, i) {
         var n = (o.studies || []).length;
-        var pushable = n > 0 && o.type !== "o_e_var";
+        var pushable = n > 0 && o.type !== "o_e_var" && o.type !== "iv";
         if (pushable && first < 0) first = i;
-        opts.push('<option value="' + i + '"' + (pushable ? '' : ' disabled') + '>' +
+        opts.push('<option value="' + i + '"' + (n > 0 ? '' : ' disabled') + '>' +
           escapeHtml(o.name || ("Outcome " + (i + 1))) + ' (' + escapeHtml(o.type) + ', ' +
           escapeHtml(o.effectMeasure) + ', ' + n + ' stud' + (n === 1 ? 'y' : 'ies') +
-          (o.type === "o_e_var" ? ' \u2014 not pushable' : '') + ')</option>');
+          (!pushable && n > 0 ? ' \u2014 not pushable' : '') + ')</option>');
       });
       outcomeSel.innerHTML = opts.length ? opts.join("") : '<option value="">(no outcomes found)</option>';
-      outcomeSel.disabled = first < 0;
+      outcomeSel.disabled = !opts.length;
       if (first >= 0) outcomeSel.value = String(first);
+      renderPreview(comparison, first >= 0 ? first : undefined);
     }
+    outcomeSel.addEventListener("change", function () {
+      pushStatus.style.display = "none";
+      var c = STATE.parsed && STATE.parsed.comparisons[STATE.selectedComparisonIdx];
+      var k = parseInt(outcomeSel.value, 10);
+      if (c && !isNaN(k)) renderPreview(c, k);
+    });
 
     function populateComparisons(parsed) {
       comparisonSel.innerHTML = parsed.comparisons.length
@@ -213,7 +237,6 @@
       if (parsed.comparisons.length) {
         STATE.selectedComparisonIdx = 0;
         comparisonSel.value = "0";
-        renderPreview(parsed.comparisons[0]);
         populateOutcomes(parsed.comparisons[0]);
       }
     }
@@ -221,8 +244,8 @@
     comparisonSel.addEventListener("change", function () {
       var idx = parseInt(comparisonSel.value, 10);
       STATE.selectedComparisonIdx = isNaN(idx) ? null : idx;
+      pushStatus.style.display = "none";
       if (STATE.parsed && STATE.selectedComparisonIdx != null) {
-        renderPreview(STATE.parsed.comparisons[STATE.selectedComparisonIdx]);
         populateOutcomes(STATE.parsed.comparisons[STATE.selectedComparisonIdx]);
       }
     });
@@ -237,9 +260,14 @@
       var comparison = STATE.parsed.comparisons[STATE.selectedComparisonIdx];
       var oi = parseInt(outcomeSel.value, 10);
       var env = window.RevmanReader.comparisonToBus(comparison, isNaN(oi) ? undefined : { outcomeIndex: oi });
+      if (env && env._unsupported === "iv") {
+        pushStatus.style.display = "block";
+        pushStatus.innerHTML = '<strong class="err">Not pushed.</strong> This is a generic inverse-variance outcome (' + escapeHtml(env.effectMeasure || "effect") + ' and SE per study), not arm-level counts or means, so it cannot go on the arm-based bus. Pool the estimates and SEs in a pairwise tool.';
+        return;
+      }
       if (env && env._unsupported === "o_e_var") {
         pushStatus.style.display = "block";
-        pushStatus.innerHTML = '<strong class="err">Not pushed.</strong> This comparison only has an O&#8211;E &amp; Variance outcome (' + env.effectMeasure + ', e.g. Peto / log&#8209;hazard&#8209;ratio) &#8212; a summary effect, not 2&#215;2 counts, so it cannot go on the counts&#8209;based bus without corrupting the result. Pool it in a dedicated time&#8209;to&#8209;event / HR tool.';
+        pushStatus.innerHTML = '<strong class="err">Not pushed.</strong> This is an O&#8211;E &amp; Variance outcome (' + escapeHtml(env.effectMeasure) + ', e.g. Peto / log&#8209;hazard&#8209;ratio) &#8212; a summary effect, not 2&#215;2 counts, so it cannot go on the counts&#8209;based bus without corrupting the result. Pool it in a dedicated time&#8209;to&#8209;event / HR tool.';
         return;
       }
       var skipped = (env && env._dropped) || 0;
@@ -255,22 +283,18 @@
         var note = skipped > 0
           ? ' <span class="err">' + skipped + ' row' + (skipped === 1 ? '' : 's') + ' skipped (incomplete or impossible counts).</span>'
           : '';
-        // The bus carries one outcome per push (the first count-based outcome with studies).
-        // Name it, and name every other outcome of the comparison that was left out.
+        // The bus carries one outcome per push: the one picked in step 3. Name it, and name every other
+        // outcome of the comparison that was left out.
+        var esc = escapeHtml;
+        var sent = comparison.outcomes[oi] || null;
         var withRows = comparison.outcomes.filter(function (o) { return o.studies && o.studies.length; });
-        var sent = null;
-        for (var oi = 0; oi < withRows.length; oi++) { if (withRows[oi].type !== "o_e_var") { sent = withRows[oi]; break; } }
         var left = withRows.filter(function (o) { return o !== sent; }).map(function (o) { return o.name; });
-        var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
         var outNote = sent ? ' Outcome sent: <strong>' + esc(sent.name) + '</strong> (' + esc(sent.effectMeasure) + ').' : '';
         if (left.length) outNote += ' <span class="err">Not sent (one outcome per push): ' + left.map(esc).join(', ') + '.</span>';
         note += outNote;
         pushStatus.innerHTML = '<strong style="color:var(--ok)">✓ Saved.</strong> ' +
           env.studies.length + ' studies pushed to <code>ma-comparisons-v1</code>.' + note + ' ' +
-          (env._otherOutcomes && env._otherOutcomes.length
-            ? '<span class="err">Not sent in this push: ' + env._otherOutcomes.map(function (x) { return escapeHtml(x.name); }).join(", ") + ' \u2014 pick it above and push again.</span> '
-            : '') +
-          'Open <a href="../nma-pro-v2/">NMA Pro</a> and click <strong>Load from bus</strong>.';
+          'Open <a href="../nma-pro-v2/">NMA Pro</a> and click <strong>Load from bus</strong>.' + sharedArmsNote(env._sharedArms);
       } else {
         pushStatus.innerHTML = '<strong class="err">Could not save to bus.</strong> The comparison may have unsupported outcome types.';
       }
@@ -287,7 +311,8 @@
         renderMeta(parsed);
         populateComparisons(parsed);
         setStatus("Parsed: " + parsed.comparisons.length + " comparisons, " +
-                  parsed.studyCount + " study rows.");
+                  parsed.studyCount + " study rows." +
+                  (parsed.notReadRows ? " " + parsed.notReadRows + " data row" + (parsed.notReadRows === 1 ? " was" : "s were") + " not read (missing or impossible count)." : ""));
       }).catch(function (err) {
         STATE.parsed = null;
         comparisonSel.disabled = true;

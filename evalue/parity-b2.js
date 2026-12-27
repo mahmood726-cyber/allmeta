@@ -76,7 +76,11 @@
     args.S_eq_U=get('S_eq_U').checked;
     args.risk_inc=get('risk_inc').checked;
     args.risk_dec=get('risk_dec').checked;
-    get('output').textContent=JSON.stringify(bundle(get('measure').value,args),null,2);
+    const report=bundle(get('measure').value,args);
+    // EValue calculates with a negative limit, and the parity result keeps its answer: say that it means nothing.
+    const warnings=['lo','hi'].filter(k=>args[k]<0).map(k=>k+'='+args[k]+' is below 0, which a ratio cannot be. If it is on the log scale, enter its exponential. Do not use this result.');
+    if(warnings.length) report.warnings=warnings;
+    get('output').textContent=JSON.stringify(report,null,2);
    } catch(e) { get('output').textContent='Input error: '+e.message; }
   });
  }

@@ -740,10 +740,13 @@ class DTAMetaAnalysis {
         const pooledSe = 1 / (1 + Math.exp(-result.mu1));
         const pooledSp = 1 / (1 + Math.exp(-result.mu2));
 
-        // Confidence regions
-        const seLogitSe = Math.sqrt(result.Sigma[0][0]);
-        const seLogitSp = Math.sqrt(result.Sigma[1][1]);
-        const correlation = result.Sigma[0][1] / (seLogitSe * seLogitSp);
+        // Sigma is the variance of ONE study's logit (between-study + mean within-study variance).
+        // The pooled value is the plain mean of n study logits, so its variance is Sigma / n.
+        const sdLogitSe = Math.sqrt(result.Sigma[0][0]);
+        const sdLogitSp = Math.sqrt(result.Sigma[1][1]);
+        const seLogitSe = sdLogitSe / Math.sqrt(logitData.length);
+        const seLogitSp = sdLogitSp / Math.sqrt(logitData.length);
+        const correlation = result.Sigma[0][1] / (sdLogitSe * sdLogitSp);
 
         // SROC curve parameters
         const srocParams = this._calculateSROCFromBivariate(result);
@@ -880,7 +883,12 @@ class DTAMetaAnalysis {
             srocCurve: {
                 // SROC: Se = f(1-Sp) parameterized by Lambda, Theta
                 equation: `logit(Se) = Lambda + Theta * (logit(Se) - logit(Sp)) + random`,
-                auc: this._calculateHSROCAUC(lambda, theta)
+                auc: this._calculateHSROCAUC(lambda, theta),
+                aucNote: Math.abs(theta) < 1
+                    ? 'Area under logit(Se) = Lambda/(1 - Theta) + (1 + Theta)/(1 - Theta) * logit(FPR), FPR 0 to 1.'
+                    : (Number.isFinite(lambda) && Number.isFinite(theta)
+                        ? 'No AUC: with Theta outside (-1, 1) the fitted line is not a rising curve in ROC space.'
+                        : 'No AUC: Lambda or Theta is undefined (the studies do not differ in threshold, so no line can be fitted).')
             },
             nStudies: data.length
         };
@@ -1069,8 +1077,19 @@ class DTAMetaAnalysis {
     }
 
     _calculateHSROCAUC(lambda, theta) {
-        // AUC from HSROC parameters
-        return 1 / (1 + Math.exp(-lambda / Math.sqrt(1 + theta * theta)));
+        // The fallback fit is the line D = lambda + theta * S with D = logit(Se) + logit(Sp) and
+        // S = logit(Se) - logit(Sp), i.e. logit(Se) = lambda/(1 - theta) + (1 + theta)/(1 - theta) * logit(FPR).
+        // Its AUC is the integral of Se over FPR 0..1 (Simpson's rule in t = logit FPR). For theta = 0 this is
+        // D/(D-1)^2 * (D - 1 - ln D) with D = exp(lambda) (Walter 2002). Outside |theta| < 1 the line is not a
+        // rising ROC curve, so no area is reported.
+        if (!Number.isFinite(lambda) || !Number.isFinite(theta) || Math.abs(theta) >= 1) return NaN;
+        const a = lambda / (1 - theta), b = (1 + theta) / (1 - theta);
+        const expit = x => 1 / (1 + Math.exp(-x));
+        const g = t => { const e = expit(t); return expit(a + b * t) * e * (1 - e); };
+        const n = 8000, lo = -40, h = 80 / n;
+        let sum = g(lo) + g(-lo);
+        for (let i = 1; i < n; i++) sum += g(lo + i * h) * (i % 2 ? 4 : 2);
+        return sum * h / 3;
     }
 
     _normalCDF(x) {
@@ -1201,8 +1220,19 @@ class AdvancedPublicationBias {
             signRsb, level,
             noSelectionOnly,
             optimiserFailures: fit.optim_try_failures,
+            // points of the line whose standard error was not computed there (metasens carries the previous one forward)
+            seCarried: (fit.seTE_source || []).filter(src => src.kind !== 'hessian').length,
+            adjustedSECarriedFrom: fit.adjust_se_carried_from != null ? fit.publprob[fit.adjust_se_carried_from - 1] : null,
+            notConverged: [...(fit.convergence_slope || []), ...(fit.convergence_rsb || [])].filter(code => code !== 0).length,
             // points where the second stage-5 start (stage-4 maximum, no selection-bias term) beat metasens' single start
             residualBiasSecondStartBetter: fit.rsb_second_start_better || 0,
+            // The extra stage-5 start at tau = 0 is not used here (numbers stay as metasens gives them). When it
+            // would select a different point of the line, this carries the value it would give, for a visible note.
+            tau0StartWouldChange: !noSelectionOnly && fit.tau0_start && fit.tau0_start.differs ? {
+                points: fit.tau0_start.n_points_better,
+                estimate: fit.tau0_start.TE_adjust, se: fit.tau0_start.seTE_adjust,
+                pResidualBias: fit.tau0_start.pval_rsb_adj
+            } : null,
             interpretation: this._interpretCopas(fit, available, noSelectionOnly, signRsb),
             nStudies: fit.k,
             fit
@@ -1832,11 +1862,14 @@ class DataFabricationDetection {
      * Checks consistency of reported statistics
      */
     statcheck(data, options = {}) {
+        // A value is usable when it is a finite number. t = 0 and p = 0 are numbers, not
+        // missing values, so they are tested (they used to be skipped as "falsy").
+        const num = v => typeof v === 'number' && Number.isFinite(v);
         const results = data.map(study => {
             const checks = [];
 
             // Check t-statistic consistency
-            if (study.t && study.df && study.p) {
+            if (num(study.t) && num(study.df) && study.df > 0 && num(study.p)) {
                 const expectedP = this._tToP(study.t, study.df);
                 const pConsistent = Math.abs(expectedP - study.p) < 0.01;
                 checks.push({
@@ -1848,7 +1881,7 @@ class DataFabricationDetection {
             }
 
             // Check F-statistic consistency
-            if (study.F && study.df1 && study.df2 && study.p) {
+            if (num(study.F) && study.F >= 0 && num(study.df1) && study.df1 > 0 && num(study.df2) && study.df2 > 0 && num(study.p)) {
                 const expectedP = this._fToP(study.F, study.df1, study.df2);
                 const pConsistent = Math.abs(expectedP - study.p) < 0.01;
                 checks.push({
@@ -1860,7 +1893,7 @@ class DataFabricationDetection {
             }
 
             // Check effect size consistency
-            if (study.d && study.n1 && study.n2 && study.t) {
+            if (num(study.d) && num(study.n1) && study.n1 > 0 && num(study.n2) && study.n2 > 0 && num(study.t) && study.t !== 0) {
                 const expectedT = study.d * Math.sqrt(study.n1 * study.n2 / (study.n1 + study.n2));
                 const tConsistent = Math.abs(expectedT - study.t) / Math.abs(study.t) < 0.1;
                 checks.push({
@@ -1871,26 +1904,33 @@ class DataFabricationDetection {
                 });
             }
 
-            const allConsistent = checks.every(c => c.consistent);
+            // A study with no usable statistic has not been checked. It must not be
+            // reported as consistent ("OK").
+            const checked = checks.length > 0;
+            const allConsistent = checked ? checks.every(c => c.consistent) : null;
 
             return {
                 study: study.id,
                 checks,
+                checked,
                 allConsistent,
-                flag: allConsistent ? 'OK' : 'INCONSISTENT'
+                flag: !checked ? 'NOT_CHECKED' : (allConsistent ? 'OK' : 'INCONSISTENT')
             };
         });
 
-        const inconsistentCount = results.filter(r => !r.allConsistent).length;
+        const checkedCount = results.filter(r => r.checked).length;
+        const inconsistentCount = results.filter(r => r.checked && !r.allConsistent).length;
 
         return {
             method: 'statcheck',
             results,
             summary: {
                 total: data.length,
-                consistent: data.length - inconsistentCount,
+                checked: checkedCount,
+                notChecked: data.length - checkedCount,
+                consistent: checkedCount - inconsistentCount,
                 inconsistent: inconsistentCount,
-                inconsistentRate: inconsistentCount / data.length
+                inconsistentRate: checkedCount > 0 ? inconsistentCount / checkedCount : null
             }
         };
     }
@@ -3442,8 +3482,12 @@ class ThresholdAnalysis {
                 newBestUpper: p.hiNewKstar,
                 // smaller of the two thresholds in standard errors: below 1.96 the 95% interval reaches past it
                 robustnessRatio: Math.min(Math.abs(p.lo), Math.abs(p.hi)) / p.se,
-                sensitive: p.sensitive
+                sensitive: p.sensitive,
+                // smallest-difference rule only: what nmathresh::nma_thresh reports for this row, and whether it differs
+                nmathresh: p.nmathresh ? { thresholdLower: p.nmathresh.lo, thresholdUpper: p.nmathresh.hi, newBestLower: p.nmathresh.loNewKstar, newBestUpper: p.nmathresh.hiNewKstar } : null,
+                differsFromNmathresh: !!p.differsFromNmathresh
             })),
+            nDiffersFromNmathresh: res.points.filter(p => p.differsFromNmathresh).length,
             nSensitive: res.points.filter(p => p.sensitive).length,
             zCrit,
             rCode: core.rCode(res),
@@ -3626,6 +3670,7 @@ class FederatedMetaAnalysis {
         return {
             method: 'differentially-private-ma',
             epsilon,
+            sensitivity,
             pooledEstimate: {
                 effect: mu,
                 se: adjustedSE,
@@ -3642,9 +3687,20 @@ class FederatedMetaAnalysis {
         return this._rngState / 0x7fffffff || 1e-10;
     }
 
+    /**
+     * The noise must be unpredictable: it used to come from a generator started at 12345 on every page load, so
+     * anyone with the page could subtract it. Set `_rngState` only to reproduce a run in a test.
+     */
+    _noiseUniform() {
+        if (this._rngState) return this._seededRandom();
+        const source = typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function' ? crypto : null;
+        if (!source) return Math.random() || 1e-16;
+        const bits = source.getRandomValues(new Uint32Array(2));
+        return ((bits[0] >>> 5) * 67108864 + (bits[1] >>> 6) + 0.5) / 9007199254740992;
+    }
+
     _laplaceSample(scale) {
-        if (!this._rngState) this._rngState = 12345;
-        const u = this._seededRandom() - 0.5;
+        const u = this._noiseUniform() - 0.5;
         return -scale * Math.sign(u) * Math.log(1 - 2 * Math.abs(u));
     }
 
@@ -3958,42 +4014,50 @@ class EditorialStandards {
      * Fail-Safe N Calculations
      */
     failSafeN(effects, variances, targetEffect = 0, alpha = 0.05) {
+        // As metafor::fsn(yi, vi, type = "Rosenthal" | "Orwin" | "Rosenberg").
         const k = effects.length;
         const weights = variances.map(v => 1 / v);
         const sumW = weights.reduce((a, b) => a + b, 0);
-        const mu = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
-        const se = Math.sqrt(1 / sumW);
-        const z = mu / se;
+        const sumWY = effects.reduce((sum, y, i) => sum + weights[i] * y, 0);
+        // whole number of studies: rounded up unless already whole (metafor's rule)
+        const up = (x) => (Number.isFinite(x) && Math.abs(x - Math.round(x)) < 1.4901161193847656e-8 ? Math.round(x) : Math.ceil(x));
 
-        // Rosenthal's fail-safe N
-        const zCrit = this._normalQuantile(0.975);
-        const rosenthal = Math.max(0,
-            Math.pow(effects.reduce((s, y) => s + y / Math.sqrt(variances[effects.indexOf(y)]), 0), 2) /
-            (zCrit ** 2) - k
-        );
-
-        // Orwin's fail-safe N
-        const meanEffect = effects.reduce((a, b) => a + b, 0) / k;
-        const orwin = k * (Math.abs(meanEffect) / Math.abs(targetEffect) - 1);
-
-        // Rosenberg's fail-safe N (weighted)
+        // Rosenthal (1979): Stouffer's sum of z, ONE-tailed critical value (1.645 at alpha = 0.05).
+        // Before: the two-tailed 1.96, and each study's variance was looked up by the value of its
+        // effect (indexOf), so studies with equal effects all used the first one's variance.
         const sumZ = effects.reduce((s, y, i) => s + y / Math.sqrt(variances[i]), 0);
-        const rosenberg = Math.max(0, (sumZ / zCrit) ** 2 - k);
+        const zOne = this._normalQuantile(1 - alpha);
+        const rosenthal = Math.max(0, (sumZ / zOne) ** 2 - k);
+
+        // Orwin (1983): unweighted average effect. No target (or 0, where the formula divides by 0):
+        // half the average effect, metafor's default.
+        const meanEffect = effects.reduce((a, b) => a + b, 0) / k;
+        const target = Number.isFinite(targetEffect) && targetEffect !== 0 ? targetEffect : meanEffect / 2;
+        const orwin = target === 0 || Math.sign(target) !== Math.sign(meanEffect)
+            ? 0 : Math.max(0, k * (meanEffect - target) / target);
+
+        // Rosenberg (2005): fixed-effect weighted, two-tailed, null studies of average weight.
+        // Before: the Rosenthal formula repeated under this name.
+        const zTwo = this._normalQuantile(1 - alpha / 2);
+        const rosenberg = Math.max(0, k * ((sumWY / zTwo) ** 2 - sumW) / sumW);
 
         return {
             rosenthal: {
-                N: Math.ceil(rosenthal),
+                N: up(rosenthal),
+                criticalZ: zOne,
+                tail: 'one-tailed',
                 interpretation: rosenthal > 5 * k + 10 ?
                     'Robust to publication bias' : 'Potentially vulnerable to publication bias',
                 reference: 'Rosenthal (1979)'
             },
             orwin: {
-                N: Math.ceil(Math.max(0, orwin)),
-                targetEffect: targetEffect,
+                N: up(orwin),
+                targetEffect: target,
+                average: 'unweighted',
                 reference: 'Orwin (1983)'
             },
             rosenberg: {
-                N: Math.ceil(rosenberg),
+                N: up(rosenberg),
                 reference: 'Rosenberg (2005)'
             }
         };
@@ -4305,7 +4369,9 @@ class EditorialStandards {
         const fitted = precisions.map(p => intercept + slope * p);
         const residuals = standardized.map((z, i) => z - fitted[i]);
         const mse = residuals.reduce((s, r) => s + r * r, 0) / (k - 2);
-        const seIntercept = Math.sqrt(mse / k);
+        // SE of a regression intercept: sqrt(MSE (1/k + xbar^2 / Sxx)) = sqrt(MSE sum(x^2) / (k Sxx)), x = 1/SE.
+        // (sqrt(MSE / k) is the SE of a mean and is always smaller.)
+        const seIntercept = Math.sqrt(mse * sumP2 / (k * sumP2 - sumP * sumP));
 
         const tStat = intercept / seIntercept;
         const pValue = 2 * AlmTail.ptUpper(Math.abs(tStat), k - 2);

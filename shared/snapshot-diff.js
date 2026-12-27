@@ -5,7 +5,7 @@
  * Why this is more than a generic deep-diff:
  *   1. Numerical fields report ABSOLUTE and RELATIVE deltas, not just
  *      "value changed". Reviewers care whether the pooled effect moved
- *      from -0.34 to -0.33 (1% drift) or to -0.05 (85% drift).
+ *      from -0.34 to -0.33 (3% drift) or to -0.05 (85% drift).
  *   2. Study-level changes are detected by stable label, not by array
  *      index — so re-ordering the input list doesn't appear as a diff.
  *   3. Provenance fields (sha, version, seed) are surfaced at the top
@@ -49,9 +49,11 @@
   function _relDelta(a, b) {
     if (!_isNumber(a) || !_isNumber(b)) return null;
     var absD = b - a;
-    var denom = Math.max(Math.abs(a), Math.abs(b), 1e-12);
-    var rel = absD / denom;
-    return { abs: absD, rel: rel, relPct: rel * 100 };
+    // Percent of the baseline A: 0.1 -> 0.2 is +100%. A change from 0 has no percentage; rel is then
+    // only the direction (+1 / -1) and fromZero says so.
+    var fromZero = a === 0;
+    var rel = fromZero ? Math.sign(absD) : absD / Math.abs(a);
+    return { abs: absD, rel: rel, relPct: rel * 100, fromZero: fromZero };
   }
 
   function _isStudyArray(arr) {
@@ -62,28 +64,53 @@
   }
 
   function _diffStudies(aStudies, bStudies, path) {
-    var aMap = new Map();
-    var bMap = new Map();
-    (aStudies || []).forEach(function (s, i) {
-      var k = String(s.label != null ? s.label : (s.id != null ? s.id : i));
-      aMap.set(k, s);
-    });
-    (bStudies || []).forEach(function (s, i) {
-      var k = String(s.label != null ? s.label : (s.id != null ? s.id : i));
-      bMap.set(k, s);
-    });
+    // Several rows can share a label (outcomes or arms of one study). One entry per label kept only the last of them
+    // and hid every change in the others, so rows are grouped by label: equal rows are paired first, whatever
+    // their order, then the rows with the fewest differences (so the deaths row is not compared with the stroke row),
+    // ties in the order given. A changed row is named "Smith 2020 (row 2)".
+    function group(list) {
+      var m = new Map();
+      (list || []).forEach(function (s, i) {
+        var k = String(s.label != null ? s.label : (s.id != null ? s.id : i));
+        if (!m.has(k)) m.set(k, []);
+        m.get(k).push({ study: s, n: m.get(k).length + 1, text: JSON.stringify(s) });
+      });
+      return m;
+    }
+    var aMap = group(aStudies), bMap = group(bStudies);
     var added = [];
     var removed = [];
     var changed = [];
-    aMap.forEach(function (s, k) {
-      if (!bMap.has(k)) removed.push(s);
+    aMap.forEach(function (rows, k) {
+      var others = (bMap.get(k) || []).slice(), several = rows.length > 1 || others.length > 1;
+      var left = rows.filter(function (r) {
+        var i = others.findIndex(function (o) { return o.text === r.text; });
+        if (i >= 0) others.splice(i, 1);
+        return i < 0;
+      });
+      var pairs = [], partner = new Map(), taken = new Set();
+      left.forEach(function (r) {
+        others.forEach(function (o) {
+          var differ = _diffFields(r.study, o.study, '', false).changes.filter(function (c) { return c.kind !== 'timestamp'; });
+          pairs.push({ r: r, o: o, cost: differ.length });
+        });
+      });
+      pairs.sort(function (x, y) { return x.cost - y.cost || x.r.n - y.r.n || x.o.n - y.o.n; });
+      pairs.forEach(function (p) {
+        if (partner.has(p.r) || taken.has(p.o)) return;
+        partner.set(p.r, p.o); taken.add(p.o);
+      });
+      left.forEach(function (r) {
+        var o = partner.get(r);
+        if (!o) { removed.push(r.study); return; }
+        var key = several ? k + ' (row ' + r.n + ')' : k;
+        var diff = _diffFields(r.study, o.study, path + '[' + key + ']', false);
+        if (diff.changes.length > 0) changed.push({ key: key, before: r.study, after: o.study, changes: diff.changes });
+      });
+      others.forEach(function (o) { if (!taken.has(o)) added.push(o.study); });
     });
-    bMap.forEach(function (s, k) {
-      if (!aMap.has(k)) added.push(s);
-      else {
-        var diff = _diffFields(aMap.get(k), s, path + '[' + k + ']', false);
-        if (diff.changes.length > 0) changed.push({ key: k, before: aMap.get(k), after: s, changes: diff.changes });
-      }
+    bMap.forEach(function (rows, k) {
+      if (!aMap.has(k)) rows.forEach(function (o) { added.push(o.study); });
     });
     return { added: added, removed: removed, changed: changed };
   }
@@ -136,7 +163,7 @@
         if (aVal !== bVal) {
           var d = _relDelta(aVal, bVal);
           var entry = { path: keyPath, kind: 'numeric', before: aVal, after: bVal,
-                        abs: d.abs, rel: d.rel, relPct: d.relPct };
+                        abs: d.abs, rel: d.rel, relPct: d.relPct, fromZero: d.fromZero };
           changes.push(entry);
           if (provenance && PROV_KEYS.indexOf(k) !== -1) provenance.push(entry);
         }
@@ -182,8 +209,12 @@
       summary.studiesRemoved += s.studies.removed.length;
       summary.studiesChanged += s.studies.changed.length;
     });
-    fields.concat(provenance).forEach(function (c) {
-      if (c.kind === 'numeric' && Math.abs(c.relPct) > summary.maxRelPct) {
+    var measured = fields.concat(provenance);
+    studiesEntries.forEach(function (s) {
+      s.studies.changed.forEach(function (c) { measured = measured.concat(c.changes); });
+    });
+    measured.forEach(function (c) {
+      if (c.kind === 'numeric' && !c.fromZero && Math.abs(c.relPct) > summary.maxRelPct) {
         summary.maxRelPct = Math.abs(c.relPct);
       }
     });
@@ -215,7 +246,7 @@
 
   function _rowHtml(c) {
     var pct = (c.kind === 'numeric')
-      ? '<span class="d-pct ' + (Math.abs(c.relPct) > 5 ? 'd-big' : 'd-small') + '">' + _fmtPct(c.relPct) + '</span>'
+      ? '<span class="d-pct ' + (c.fromZero || Math.abs(c.relPct) > 5 ? 'd-big' : 'd-small') + '">' + (c.fromZero ? 'from 0' : _fmtPct(c.relPct)) + '</span>'
       : '';
     var beforeHtml = c.before === undefined ? '<em class="d-empty">∅</em>'
       : (_isNumber(c.before) ? _fmtNumber(c.before, _isNumber(c.after) ? c.after : undefined) : _esc(JSON.stringify(c.before)));
@@ -254,7 +285,7 @@
             return c.changes.map(function (cc) {
               return _rowHtml({ path: c.key + cc.path.slice((s.path + '[' + c.key + ']').length),
                                kind: cc.kind, before: cc.before, after: cc.after,
-                               relPct: cc.relPct });
+                               relPct: cc.relPct, fromZero: cc.fromZero });
             }).join('');
           }).join('');
           sections.push('<table class="d-table">' +

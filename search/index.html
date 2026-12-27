@@ -294,18 +294,21 @@
     function expandQuery(raw) {
       var qs = clean(raw, 4000);
       if (!qs) return { query: qs, added: 0 };
+      // A quoted phrase is searched as typed, and part of a longer word ("post-stroke", "stroke*") is not the
+      // keyword: a group inside either one gave a broken query such as (stroke OR CVA)-free survival.
       var stash = [], added = 0;
+      qs = qs.replace(/"[^"]*"|\u201C[^\u201C\u201D]*\u201D/g, function (m) { stash.push(m); return "\u0000" + (stash.length - 1) + "\u0000"; });
       SYN_KEYS.forEach(function (key) {
-        var re = new RegExp("(^|[^a-z0-9\"])(" + reEsc(key) + ")(?=[^a-z0-9\"]|$)", "ig");
+        var re = new RegExp("(^|[^a-z0-9\"\u0000\\-\u2010-\u2013])(" + reEsc(key) + ")(?=[^a-z0-9\"*\u0000\\-\u2010-\u2013]|$)", "ig");
         qs = qs.replace(re, function (m, pre, term) {
           var group = [term], lower = { }; lower[term.toLowerCase()] = 1;
           SYN[key].forEach(function (s) { if (!lower[s.toLowerCase()]) { lower[s.toLowerCase()] = 1; group.push(s); added++; } });
-          var token = " " + stash.length + " ";
+          var token = "\u0000" + stash.length + "\u0000";
           stash.push("(" + group.map(quoteIfPhrase).join(" OR ") + ")");
           return pre + token;
         });
       });
-      qs = qs.replace(/ (\d+) /g, function (m, i) { return stash[+i]; });
+      qs = qs.replace(/\u0000(\d+)\u0000/g, function (m, i) { return stash[+i]; });
       return { query: qs, added: added };
     }
 

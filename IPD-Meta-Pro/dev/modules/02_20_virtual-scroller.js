@@ -874,9 +874,10 @@ function runCureModel() {
 
             '<div class="card"><p><strong>Cure Fraction:</strong> ' + (result.cureFraction * 100).toFixed(1) + '%</p>' +
 
-            '<p><strong>95% CI:</strong> ' + (result.cureCI[0] * 100).toFixed(1) + '% to ' + (result.cureCI[1] * 100).toFixed(1) + '%</p>' +
-
-            '<p><strong>Model Converged:</strong> ' + (result.converged ? 'Yes' : 'No') + '</p>' +
+            '<p><strong>' + Number(((APP.config.confLevel || 0.95) * 100).toFixed(1)) + '% CI (likelihood ratio):</strong> ' + (result.cureCI[0] * 100).toFixed(1) + '% to ' + (result.cureCI[1] * 100).toFixed(1) + '%</p>' +
+            '<p><strong>P-value against no cure:</strong> ' + (result.cureP < 0.0001 ? '&lt;0.0001' : result.cureP.toFixed(4)) + '</p>' +
+            '<p>' + result.interpretation + '.</p>' +
+            '<p style="font-size:0.85rem">All patients of all trials and both arms are taken together, and survival in the uncured is taken as exponential. If the hazard falls over time for another reason, or differs between trials, this model reports it as cure.</p>' +
 
             '</div></div>';
 
@@ -1028,76 +1029,49 @@ function runLandmark() {
 
 
 function runPHAssumptionTest() {
-
     if (!APP.data || APP.data.length === 0) {
-
         showNotification('Please load data first', 'warning');
-
         return;
-
     }
-
-    
-
     try {
-
-        const timeVar = APP.config.timeVar || 'time';
-
-        const eventVar = APP.config.eventVar || 'event';
-
-        // Use first available numeric covariate for test if none selected
-
-        const firstRow = APP.data[0] || {};
-
-        const covariate = APP.config.covariates && APP.config.covariates.length > 0 ?
-
-                         APP.config.covariates[0] :
-
-                         Object.keys(firstRow).find(k => typeof firstRow[k] === 'number' && k !== timeVar && k !== eventVar);
-
-
-
-        if (!covariate) {
-
-            showNotification('No numeric covariate found to test PH assumption against', 'warning');
-
+        // The mapping the analysis uses; the selectors when nothing has been run yet
+        const pick = (cfg, id, fallback) => APP.config[cfg] || (document.getElementById(id) || {}).value || fallback;
+        const timeVar = pick('timeVar', 'varTime', 'time'), eventVar = pick('eventVar', 'varEvent', 'event');
+        const treatmentVar = pick('treatmentVar', 'varTreatment', 'treatment'), studyVar = pick('studyVar', 'varStudy', 'study');
+        const num = v => (v === '' || v === null || v === undefined ? NaN : Number(v));
+        const data = APP.data.filter(d => Number.isFinite(num(d[timeVar])) && Number.isFinite(num(d[eventVar])));
+        if (data.length < 10 || !data.some(d => Number(d[eventVar]) === 1)) {
+            showNotification('The proportional hazards test needs a time-to-event outcome: no usable time variable ("' + timeVar + '") with events in the data.', 'warning');
             return;
-
         }
-
-
-
-        const times = APP.data.map(d => Number(d[timeVar]));
-
-        const events = APP.data.map(d => Number(d[eventVar]));
-
-        const covars = APP.data.map(d => Number(d[covariate]));
-
-
-
-        const result = AdvancedSurvival.testPHAssumption(times, events, covars);
-
-
-
-        const html = '<div class="modal"><div class="modal-header"><h3>PH Assumption Test (Schoenfeld)</h3>' +
-
+        const run = (rows, x) => AdvancedSurvival.testPHAssumption(rows.map(d => num(d[timeVar])), rows.map(d => num(d[eventVar])), x, rows.map(d => d[studyVar]));
+        const tests = [];
+        const arms = ipdResolveBinaryArmMapping(data, treatmentVar);
+        if (arms.error) tests.push({ name: 'Treatment', error: arms.error });
+        else {
+            const rows = data.filter(d => ipdNormalizeArmToken(d[treatmentVar]));
+            tests.push({ name: 'Treatment (' + arms.treatmentLabel + ' vs ' + arms.controlLabel + ')', ...run(rows, rows.map(d => ipdNormalizeArmToken(d[treatmentVar]) === arms.treatmentToken ? 1 : 0)) });
+        }
+        const covariate = APP.config.covariates && APP.config.covariates.length > 0 ? APP.config.covariates[0] :
+            Object.keys(data[0]).find(k => typeof data[0][k] === 'number' && ![timeVar, eventVar, treatmentVar, studyVar].includes(k));
+        if (covariate) {
+            const rows = data.filter(d => Number.isFinite(num(d[covariate])));
+            if (rows.length >= 10) tests.push({ name: String(covariate), ...run(rows, rows.map(d => num(d[covariate]))) });
+        }
+        const main = tests[0], done = tests.find(t => !t.error) || {};
+        const html = '<div class="modal"><div class="modal-header"><h3>Proportional Hazards Test</h3>' +
             '<button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">&times;</button></div>' +
-
             '<div class="card">' +
-
-            '<p><strong>Covariate Tested:</strong> ' + covariate + '</p>' +
-
-            '<p><strong>Correlation with Time:</strong> ' + result.correlation.toFixed(3) + '</p>' +
-
-            '<p><strong>P-value:</strong> ' + result.pValue.toFixed(4) + '</p>' +
-
-            '<div class="alert ' + (result.phHolds ? 'alert-success' : 'alert-warning') + '">' +
-
-            '<strong>Conclusion:</strong> ' + result.interpretation +
-
+            '<table class="results-table"><thead><tr><th>Effect tested</th><th>Events</th><th>Chi-square (1 df)</th><th>P-value</th></tr></thead><tbody>' +
+            tests.map(t => '<tr><td>' + escapeHTML(t.name) + '</td>' + (t.error ? '<td colspan="3">' + escapeHTML(t.error) + '</td>' :
+                '<td>' + t.nEvents + '</td><td>' + t.chiSquare.toFixed(2) + '</td><td>' + (t.pValue < 0.0001 ? '&lt;0.0001' : t.pValue.toFixed(4)) + '</td>') + '</tr>').join('') +
+            '</tbody></table>' +
+            '<div class="alert ' + (!main.error && !main.phHolds ? 'alert-warning' : 'alert-info') + '" style="margin-top:.6rem">' +
+            '<strong>Treatment effect:</strong> ' + escapeHTML(main.error || main.interpretation) + '.' +
             '</div>' +
+            (main.error || main.phHolds ? '' : '<p style="margin-top:.6rem">A single hazard ratio can mislead when PH is violated (crossing/converging risks). Prefer a <button style="padding:4px 10px;border:1px solid #2a6cae;background:#2a6cae;color:#fff;border-radius:6px;cursor:pointer;font:inherit" onclick="this.closest(\'.modal-overlay\').remove(); runRMSTAnalysis();">Run RMST instead</button> (difference in restricted mean survival) or a time-varying HR.</p>') +
 
-            '<p style="font-size:0.8rem; color:#666">Reference: ' + result.reference + '</p>' +
+            (done.method ? '<p style="font-size:0.8rem; color:#666">' + done.method + '. Stratified by trial. ' + done.reference + '</p>' : '') +
 
             '</div></div>';
 
@@ -2668,7 +2642,7 @@ const IPDPowerCalculator = {
 
         for (let numStudies = 2; numStudies <= Math.max(k * 2, 20); numStudies++) {
 
-            const sePooled = Math.sqrt(tau2 + withinStudyVar / numStudies);
+            const sePooled = Math.sqrt((tau2 + withinStudyVar) / numStudies);   // as achievedPower below (tau2 was not divided by k)
 
             const achievedPower = this.pnorm(Math.abs(effectSize) / sePooled - zAlpha);
 
@@ -8017,19 +7991,20 @@ function ipdBuildPrismaFlowSummary(studies, data, config) {
 
     return {
 
-        identified: studyCount,
+        // The search and the data requests are not in the file. null = not known, never 0 or the number of studies.
+        identified: null,
 
-        duplicates: 0,
+        duplicates: null,
 
-        screened: studyCount,
+        screened: null,
 
-        excluded1: 0,
+        excluded1: null,
 
-        fullText: studyCount,
+        fullText: null,
 
-        excluded2: 0,
+        excluded2: null,
 
-        ipdRequested: studyCount,
+        ipdRequested: null,
 
         ipdObtained: studyCount,
 
@@ -8037,7 +8012,7 @@ function ipdBuildPrismaFlowSummary(studies, data, config) {
 
         totalParticipants: data.length,
 
-        note: 'Search-stage counts are not recoverable from the loaded IPD dataset; flow totals summarize included studies with available IPD.'
+        note: 'The loaded file does not say how many records were found, screened or excluded, or how many trials were asked for data. Fill in the boxes marked "not known" from your own records.'
 
     };
 
@@ -8093,7 +8068,7 @@ const PRISMAIPDGenerator = {
 
             flowDiagram: this.generateFlowDiagram(flowSummary),
 
-            checklist: this.generateChecklist()
+            checklist: this.generateChecklist(analysisResults)
 
         };
 
@@ -8159,7 +8134,7 @@ const PRISMAIPDGenerator = {
 
             ipdObtained: flowSummary.ipdObtained,
 
-            ipdUnavailable: Math.max(0, flowSummary.ipdRequested - flowSummary.ipdObtained),
+            ipdUnavailable: flowSummary.ipdRequested === null ? null : Math.max(0, flowSummary.ipdRequested - flowSummary.ipdObtained),
 
             note: flowSummary.note
 
@@ -8179,7 +8154,7 @@ const PRISMAIPDGenerator = {
 
             participantsAnalyzed: flowSummary.analyzed,
 
-            percentIPDObtained: (flowSummary.ipdRequested > 0 ? (flowSummary.ipdObtained / flowSummary.ipdRequested) * 100 : 0).toFixed(1)
+            percentIPDObtained: flowSummary.ipdRequested > 0 ? (flowSummary.ipdObtained / flowSummary.ipdRequested * 100).toFixed(1) + '%' : 'Not known'
 
         };
 
@@ -8193,17 +8168,15 @@ const PRISMAIPDGenerator = {
 
         const variables = Object.keys(data[0] || {});
 
-        const availability = variables.map(v => ({
+        const present = x => x !== null && x !== undefined && String(x).trim() !== '' && !Number.isNaN(x);
 
-            variable: v,
+        const availability = variables.map(v => {
 
-            available: data.filter(d => d[v] !== null && d[v] !== undefined).length,
+            const available = data.filter(d => present(d[v])).length;
 
-            missing: data.filter(d => d[v] === null || d[v] === undefined).length,
+            return { variable: v, available, missing: data.length - available, percentComplete: (available / data.length * 100).toFixed(1) };
 
-            percentComplete: (data.filter(d => d[v] !== null && d[v] !== undefined).length / data.length * 100).toFixed(1)
-
-        }));
+        });
 
 
 
@@ -8279,19 +8252,21 @@ const PRISMAIPDGenerator = {
 
         // Generate SVG flow diagram
 
-        const identified = flowSummary.identified;
+        const shown = x => x === null || x === undefined ? 'not known' : x;
 
-        const duplicates = flowSummary.duplicates;
+        const identified = shown(flowSummary.identified);
 
-        const screened = flowSummary.screened;
+        const duplicates = shown(flowSummary.duplicates);
 
-        const excluded1 = flowSummary.excluded1;
+        const screened = shown(flowSummary.screened);
 
-        const fullText = flowSummary.fullText;
+        const excluded1 = shown(flowSummary.excluded1);
 
-        const excluded2 = flowSummary.excluded2;
+        const fullText = shown(flowSummary.fullText);
 
-        const ipdRequested = flowSummary.ipdRequested;
+        const excluded2 = shown(flowSummary.excluded2);
+
+        const ipdRequested = shown(flowSummary.ipdRequested);
 
         const ipdObtained = flowSummary.ipdObtained;
 
@@ -8315,10 +8290,8 @@ const PRISMAIPDGenerator = {
 
         return `
 
-            <svg viewBox="0 0 600 500" style="width:100%;max-width:600px;">
-
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 500" style="width:100%;max-width:600px;">
                 <defs>
-
                     <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
 
                         <polygon points="0 0, 10 3.5, 0 7" fill="#666"/>
@@ -8433,45 +8406,33 @@ const PRISMAIPDGenerator = {
 
 
 
-    generateChecklist: function() {
+    // The page cannot see the manuscript, so it never marks an item as complete.
+    generateChecklist: function(analysisResults) {
+
+        const todo = 'Check by hand';
+
+        const here = 'Data in this report';
 
         return [
 
-            { item: 1, section: 'Title', description: 'Identify as IPD meta-analysis', status: 'Complete' },
-
-            { item: 2, section: 'Abstract', description: 'Structured summary with IPD-specific elements', status: 'Complete' },
-
-            { item: 3, section: 'Introduction', description: 'Rationale for IPD approach', status: 'Complete' },
-
-            { item: 4, section: 'Methods', description: 'Protocol registration', status: 'Complete' },
-
-            { item: 5, section: 'Methods', description: 'Eligibility criteria', status: 'Complete' },
-
-            { item: 6, section: 'Methods', description: 'Data sources and search strategy', status: 'Complete' },
-
-            { item: 7, section: 'Methods', description: 'IPD collection process', status: 'Complete' },
-
-            { item: 8, section: 'Methods', description: 'Data items requested', status: 'Complete' },
-
-            { item: 9, section: 'Methods', description: 'Risk of bias assessment', status: 'Complete' },
-
-            { item: 10, section: 'Methods', description: 'Statistical methods for IPD', status: 'Complete' },
-
-            { item: 11, section: 'Results', description: 'Study selection with flow diagram', status: 'Complete' },
-
-            { item: 12, section: 'Results', description: 'IPD availability', status: 'Complete' },
-
-            { item: 13, section: 'Results', description: 'Study and participant characteristics', status: 'Complete' },
-
-            { item: 14, section: 'Results', description: 'Risk of bias within studies', status: 'Complete' },
-
-            { item: 15, section: 'Results', description: 'Synthesis results', status: 'Complete' },
-
-            { item: 16, section: 'Discussion', description: 'Summary of evidence', status: 'Complete' },
-
-            { item: 17, section: 'Discussion', description: 'Limitations', status: 'Complete' },
-
-            { item: 18, section: 'Other', description: 'Funding and conflicts', status: 'Complete' }
+            { item: 1, section: 'Title', description: 'Identify as IPD meta-analysis', status: todo },
+            { item: 2, section: 'Abstract', description: 'Structured summary with IPD-specific elements', status: todo },
+            { item: 3, section: 'Introduction', description: 'Rationale for IPD approach', status: todo },
+            { item: 4, section: 'Methods', description: 'Protocol registration', status: todo },
+            { item: 5, section: 'Methods', description: 'Eligibility criteria', status: todo },
+            { item: 6, section: 'Methods', description: 'Data sources and search strategy', status: todo },
+            { item: 7, section: 'Methods', description: 'IPD collection process', status: todo },
+            { item: 8, section: 'Methods', description: 'Data items requested', status: todo },
+            { item: 9, section: 'Methods', description: 'Risk of bias assessment', status: todo },
+            { item: 10, section: 'Methods', description: 'Statistical methods for IPD', status: todo },
+            { item: 11, section: 'Results', description: 'Study selection with flow diagram', status: todo },
+            { item: 12, section: 'Results', description: 'IPD availability', status: here },
+            { item: 13, section: 'Results', description: 'Study and participant characteristics', status: todo },
+            { item: 14, section: 'Results', description: 'Risk of bias within studies', status: todo },
+            { item: 15, section: 'Results', description: 'Synthesis results', status: analysisResults && analysisResults.pooled ? 'Data in the Results tab' : todo },
+            { item: 16, section: 'Discussion', description: 'Summary of evidence', status: todo },
+            { item: 17, section: 'Discussion', description: 'Limitations', status: todo },
+            { item: 18, section: 'Other', description: 'Funding and conflicts', status: todo }
 
         ];
 
@@ -8587,7 +8548,7 @@ function showPRISMAIPDReport() {
 
                             <div class="stat-card">
 
-                                <div class="stat-value">${report.included.percentIPDObtained}%</div>
+                                <div class="stat-value">${report.included.percentIPDObtained}</div>
 
                                 <div class="stat-label">IPD Obtained</div>
 
@@ -8698,6 +8659,7 @@ function showPRISMAIPDReport() {
                     <div class="card" style="background:var(--bg-tertiary);">
 
                         <h4 style="color:var(--accent-primary);margin-bottom:1rem;">PRISMA-IPD Checklist</h4>
+                        <p style="font-size:0.85rem;color:var(--text-secondary);">A short working list, not the official 27-item form. The page cannot see your manuscript, so nothing is ticked for you.</p>
 
                         <table class="results-table" style="font-size:0.8rem;">
 
@@ -8713,7 +8675,7 @@ function showPRISMAIPDReport() {
 
                                     <td>${c.description}</td>
 
-                                    <td><span class="badge badge-success">${c.status}</span></td>
+                                    <td><span class="badge ${c.status === 'Check by hand' ? 'badge-warning' : 'badge-info'}">${c.status}</span></td>
 
                                 </tr>
 
@@ -8917,7 +8879,10 @@ const PowerMonitor = {
 
         // Power calculation using non-central t-distribution approximation
 
-        const effectSize = Math.abs(pooledEffect) / Math.sqrt(pooledSE * pooledSE + tau2);
+        // The noncentrality of the pooled test is |pooled| / SE(pooled), SE(pooled)^2 = (vbar + tau2) / k with vbar = k * pooledSE^2
+        // the typical within-study variance. (It used to divide by sqrt(pooledSE^2 + tau2) and then multiply by sqrt(k): pooledSE
+        // already shrinks with sqrt(k), so the studies were counted twice: 98.9% shown where the z test has 35%.)
+        const effectSize = Math.abs(pooledEffect) / Math.sqrt(k * pooledSE * pooledSE + tau2);
 
         const df = k - 1;
 
@@ -8975,7 +8940,7 @@ const PowerMonitor = {
 
             const newSE = currentStats.pooledSE * Math.sqrt(currentStats.currentStudies / newK);
 
-            const effectSize = Math.abs(currentStats.pooledEffect) / Math.sqrt(newSE * newSE + currentStats.tau2);
+            const effectSize = Math.abs(currentStats.pooledEffect) / Math.sqrt(newK * newSE * newSE + currentStats.tau2);
 
             const df = newK - 1;
 
@@ -9011,6 +8976,20 @@ const PowerMonitor = {
 
 
 
+    // wording of the "To Reach 80% Power" card. The search for the number of studies stops at 100: below 80% there it is
+    // "more than"; with 100 or more studies already no search is made, and the card says so instead of "+0 studies".
+    target80Text: function(t) {
+        const short = t.achievedPower < 0.80;
+        if (short && !(t.additionalStudies > 0)) return {
+            studies: 'More studies needed; the number was not searched (the search stops at 100 studies and there are already ' + t.studiesNeeded + '; power now ' + (t.achievedPower*100).toFixed(1) + '%)',
+            participants: 'additional participants not estimated'
+        };
+        return {
+            studies: (short ? 'more than ' : '') + '+' + t.additionalStudies + ' studies needed' + (short ? ' (search stops at ' + t.studiesNeeded + ' studies; power there ' + (t.achievedPower*100).toFixed(1) + '%)' : ''),
+            participants: (short ? 'more than ' : '≈ ') + Math.round(t.additionalParticipants) + ' additional participants'
+        };
+    },
+
     calculateStudiesFor80Power: function(currentStats) {
 
         let k = currentStats.currentStudies;
@@ -9027,7 +9006,7 @@ const PowerMonitor = {
 
             const newSE = currentStats.pooledSE * Math.sqrt(currentStats.currentStudies / k);
 
-            const effectSize = Math.abs(currentStats.pooledEffect) / Math.sqrt(newSE * newSE + currentStats.tau2);
+            const effectSize = Math.abs(currentStats.pooledEffect) / Math.sqrt(k * newSE * newSE + currentStats.tau2);
 
             const df = k - 1;
 
@@ -9285,13 +9264,13 @@ function showPowerMonitor() {
 
                                 <div style="font-size:1.2rem;font-weight:bold;margin-bottom:0.5rem;">
 
-                                    +${target80.additionalStudies} studies needed
+                                    ${PowerMonitor.target80Text(target80).studies}
 
                                 </div>
 
                                 <div style="font-size:0.9rem;">
 
-                                    ≈ ${Math.round(target80.additionalParticipants)} additional participants
+                                    ${PowerMonitor.target80Text(target80).participants}
 
                                 </div>
 
@@ -9799,7 +9778,11 @@ function initTooltips() {
 
     document.querySelectorAll('.card-title').forEach(title => {
 
-        if (!title.querySelector('.help-btn')) {
+        // the title's text also holds its icon ("1", "H"), so the lookup is by the title's own text
+
+        const section = Object.keys(CONTEXTUAL_HELP).find(name => title.textContent.includes(name));
+
+        if (section && !title.querySelector('.help-btn')) {
 
             const helpBtn = document.createElement('button');
 
@@ -9809,7 +9792,7 @@ function initTooltips() {
 
             helpBtn.style.cssText = 'margin-left:auto;width:24px;height:24px;border-radius:50%;border:1px solid var(--border-color);background:var(--bg-tertiary);color:var(--text-secondary);cursor:pointer;font-size:0.8rem;';
 
-            helpBtn.onclick = () => showContextualHelp(title.textContent.trim());
+            helpBtn.onclick = () => showContextualHelp(section);
 
             title.style.display = 'flex';
 
@@ -9825,9 +9808,9 @@ function initTooltips() {
 
 
 
-function showContextualHelp(section) {
+// Help texts by card title. A card without one gets no "?" button.
 
-    const helpContent = {
+const CONTEXTUAL_HELP = {
 
         'Import Individual Patient Data': `
 
@@ -9945,7 +9928,9 @@ function showContextualHelp(section) {
 
 
 
-    const content = helpContent[section] || `<p>Help content for "${section}" section.</p>`;
+function showContextualHelp(section) {
+
+    const content = CONTEXTUAL_HELP[section];
 
 
 
@@ -10258,7 +10243,8 @@ function calculatePower() {
 
     const withinVar = 4 / n;  // Approximation for log HR
 
-    const totalVar = withinVar / k + tau2;
+    // variance of the random-effects pooled estimate of k equal studies: (within + tau2) / k (tau2 was not divided by k)
+    const totalVar = (withinVar + tau2) / k;
 
     const se = Math.sqrt(totalVar);
 
@@ -10334,19 +10320,25 @@ function calculateSampleSize() {
 
 
 
+    // refuse in words what has no answer: an effect of 0 can never be detected (k would be infinite), and blank or impossible inputs give NaN
+    const ssRefuse = (msg) => { document.getElementById('sampleSizeResult').innerHTML = '<div class="alert alert-warning">' + msg + '</div>'; };
+    if (effect === 0) return ssRefuse('Not possible with an effect of 0: when there is no effect to detect, no number of studies reaches the desired power. Enter the smallest effect that would matter.');
+    if (!Number.isFinite(effect)) return ssRefuse('Not computed: enter the expected effect as a number.');
+    if (!(power > 0 && power < 1)) return ssRefuse('Not computed: the desired power must be above 0 and below 1 (for example 0.8).');
+    if (!(Number.isFinite(withinVar) && withinVar > 0)) return ssRefuse('Not computed: the within-study variance must be a number above 0.');
+    if (!(Number.isFinite(tau2) && tau2 >= 0)) return ssRefuse('Not computed: τ² must be 0 or above.');
+
     const z_alpha = MathUtils.normQuantile(0.975);
 
     const z_beta = MathUtils.normQuantile(power);
 
 
 
-    // Solve for k: (z_alpha + z_beta)^2 * (withinVar/k + tau2) / effect^2 = 1
-
-    // k = withinVar / ((effect^2 / (z_alpha + z_beta)^2) - tau2)
-
+    // Solve for k: (z_alpha + z_beta)^2 * (withinVar + tau2) / (k * effect^2) = 1
     const requiredVar = (effect * effect) / ((z_alpha + z_beta) * (z_alpha + z_beta));
 
-    const k = Math.ceil(withinVar / Math.max(0.001, requiredVar - tau2));
+    // (within + tau2) / k = requiredVar (was within / max(0.001, requiredVar - tau2): tau2 not divided by k)
+    const k = Math.ceil((withinVar + tau2) / requiredVar);
 
 
 
@@ -15622,33 +15614,33 @@ function runClusteredIPDAnalysis() {
 
 
 
-    let result;
-
-    if (method === 'one-stage') {
-
-        result = runOneStageIPD(APP.currentData, outcomeVar, treatmentVar, clusterVar);
-
-    } else if (method.startsWith('two-stage')) {
-
-        const tau2Method = method.split('-')[2] || 'DL';
-
-        result = runTwoStageIPD(APP.currentData, outcomeVar, treatmentVar, clusterVar, tau2Method);
-
-    } else if (method === 'gee') {
-
-        result = runGEE(APP.currentData, outcomeVar, treatmentVar, clusterVar);
-
-    } else if (method === 'sandwich') {
-
-        result = calculateSandwichSE(APP.currentData, outcomeVar, treatmentVar, clusterVar);
-
+    // The runners need the arms as 0 and 1: written as words they gave NaN or "Insufficient studies".
+    let rows = APP.currentData;
+    const blank = v => v === null || v === undefined || String(v).trim() === '';
+    if (rows.some(r => typeof r[treatmentVar] === 'boolean' || (!blank(r[treatmentVar]) && Number(r[treatmentVar]) !== 0 && Number(r[treatmentVar]) !== 1))) { // Excel gives true and false
+        const arms = ipdResolveBinaryArmMapping(rows, treatmentVar);
+        if (arms.error) {
+            document.getElementById('clusteredIPDResults').innerHTML = '<p style="color:var(--accent-danger);">' + escapeHTML(arms.error) + '</p>';
+            document.getElementById('clusteredIPDDiagnostics').style.display = 'none';
+            return;
+        }
+        rows = rows.filter(r => !blank(r[treatmentVar])).map(r => Object.assign({}, r, { [treatmentVar]: ipdNormalizeArmToken(r[treatmentVar]) === arms.treatmentToken ? 1 : 0 }));
     }
 
-
+    let result;
+    if (method === 'one-stage') {
+        result = runOneStageIPD(rows, outcomeVar, treatmentVar, clusterVar);
+    } else if (method.startsWith('two-stage')) {
+        const tau2Method = method.split('-')[2] || 'DL';
+        result = runTwoStageIPD(rows, outcomeVar, treatmentVar, clusterVar, tau2Method);
+    } else if (method === 'gee') {
+        result = runGEE(rows, outcomeVar, treatmentVar, clusterVar);
+    } else if (method === 'sandwich') {
+        result = calculateSandwichSE(rows, outcomeVar, treatmentVar, clusterVar);
+    }
 
     // Also calculate ICC
-
-    const iccResult = calculateICC(APP.currentData, outcomeVar, clusterVar);
+    const iccResult = calculateICC(rows, outcomeVar, clusterVar);
 
 
 

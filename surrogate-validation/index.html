@@ -117,6 +117,9 @@
     var $ = function (id) { return document.getElementById(id); };
     var toast = function (m) { try { if (window.Toast && Toast.show) Toast.show(m); } catch (e) {} };
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    // Slope and null crossing are in the units of the data: d decimals, or three significant figures where d decimals
+    // would leave fewer than two (a slope of 0.000013 was shown as 0.000).
+    function dec(x, d) { return x == null ? "—" : x !== 0 && Math.abs(x) < Math.pow(10, 1 - d) ? String(Number(x.toPrecision(3))) : x.toFixed(d); }
     // A whole-field decimal/scientific number, else null ("1kg" and "-0.2 (log HR)" used to be read by parseFloat as 1 and -0.2).
     function num(v) { var t = String(v == null ? "" : v).trim(); return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) && isFinite(+t) ? +t : null; }
 
@@ -214,8 +217,8 @@
         + stat("Naive R²", r.r2_naive != null ? r.r2_naive.toFixed(2) : "—")
         + stat("Pearson r", r.pearson != null ? r.pearson.toFixed(2) : "—")
         + stat("I² (final)", (r.i2 * 100).toFixed(0) + "%")
-        + stat("Slope", r.slope != null ? r.slope.toFixed(3) : "—")
-        + stat("Fitted null crossing", r.ste != null ? r.ste.toFixed(2) : "—")
+        + stat("Slope", dec(r.slope, 3))
+        + stat("Fitted null crossing", dec(r.ste, 2))
         + "</div>"
         + '<p class="hint">Leave-one-out naive R²: ' + (r.loo_min != null ? r.loo_min.toFixed(2) + "–" + r.loo_max.toFixed(2) : "—") + " (k=" + r.k + ")"
         + looCoverage(r)
