@@ -151,6 +151,8 @@
       return fin("network", ["A study column that repeats and a treatment/arm column: one row per study arm, the layout of a network meta-analysis."]);
     if (m.dose !== undefined && (has(m, "est", "se") || has(m, "events", "total") || has(m, "mean", "sd") ))
       return fin("dose-response", ["A dose/exposure column next to an effect or counts: dose-response data."]);
+    if (m.dose !== undefined && m.label !== undefined && has(m, "est", "lo", "hi") && dosesWithUnits(table, m))
+      return { type: null, mapping: m, confidence: "none", headers: table.headers, reasons: ["This looks like a dose-response table: several rows per study, each at its own dose, so they are not pooled as separate studies. The doses are written with a unit; write them as numbers only (10, not 10 mg) and put the unit in the column name."] };
     // The same with confidence limits in place of a standard error: several rows of one study, each at its own dose,
     // share a reference group and are not separate studies. One row per study stays an ordinary table.
     if (m.dose !== undefined && m.label !== undefined && has(m, "est", "lo", "hi") && severalDoses(table, m))
@@ -192,6 +194,22 @@
       return true;
     });
     return allNumbers && several;
+  }
+
+  // "10 mg", "20mg": every filled dose cell is a number followed by the same unit, and a study has two of them.
+  function dosesWithUnits(table, m) {
+    var seen = {}, several = false, unit = null;
+    var all = table.rows.every(function (r) {
+      var cell = String(r[m.dose] == null ? "" : r[m.dose]).trim(), k = r[m.label];
+      if (cell === "") return true;
+      var x = /^([0-9]+(?:\.[0-9]+)?)\s*([^0-9\s].{0,15})$/.exec(cell);
+      if (!x && num(cell) === 0) return true;
+      if (!x || (unit !== null && x[2].toLowerCase() !== unit)) return false;
+      unit = x[2].toLowerCase();
+      if (k) { if (seen[k] !== undefined && seen[k] !== x[1]) several = true; else seen[k] = x[1]; }
+      return true;
+    });
+    return all && several;
   }
 
   // Studies that have both a reference row (its limits equal to the estimate, or a standard error of 0) and other

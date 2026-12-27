@@ -28,3 +28,9 @@ test('one row per study with a dose column stays an ordinary table', () => {
   const d = table('study,dose,rr,lower,upper', ['A,10,1.2,1,1.5', 'B,20,1.4,1.1,1.8', 'C,40,1.6,1.2,2.1']);
   assert.strictEqual(d.type, 'effect-ci');
 });
+
+test('doses written with a unit are not pooled as separate studies', () => {
+  const d = table('study,dose,rr,lower,upper', ['A,10 mg,1.2,1,1.5', 'A,20 mg,1.5,1.2,1.9', 'B,10 mg,1.1,0.9,1.4', 'B,20mg,1.4,1.1,1.8']);
+  assert.strictEqual(d.type, null);
+  assert.match(d.reasons[0], /numbers only/);
+});
