@@ -22,6 +22,8 @@ the section is renamed to that version and dated, and a fresh
 - Registry survival: the Guyot step is written from the equations of the 2012
   paper. When two at-risk times fall before the same curve point, it no longer
   loses events or takes seconds. Other tables give the same patients.
+- IPD-Meta-Pro: the "Editorial Review" help tab, which showed an invented journal
+  review with scores, is now "Methods and references". No calculation is changed.
 - Eleven invented reviews, written in the name of journal editors or users, are deleted.
   Files that quoted them now say that no journal took part.
 - HTA: four methods in `frontierMeta.js` that returned fixed numbers (joint model,

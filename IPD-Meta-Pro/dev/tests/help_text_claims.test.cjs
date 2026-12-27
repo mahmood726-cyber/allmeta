@@ -25,5 +25,7 @@ const BOTH = /Both recommended/;
 check('the approach tooltip does not recommend "Both" (Run Analysis refuses it)', !BOTH.test(html), hits(BOTH));
 const EM = /'effectMeasure': '[^'\n]{0,200}'/;
 check('the effect-measure tooltip does not offer RR / SMD for Run Analysis', !/RR|SMD/.test((EM.exec(html) || [''])[0]), hits(EM));
+const REVIEW = /Editorial Review|Research Synthesis Methods<\/h\d>|\(\d+\/10\)<\/h\d>/;
+check('the help shows no invented journal review or review scores', !REVIEW.test(html), hits(REVIEW));
 if (failed) { console.log(failed + ' FAILED'); process.exit(1); }
 console.log('all passed');

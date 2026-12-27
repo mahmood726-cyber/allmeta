@@ -2231,7 +2231,7 @@
 
                 <button class="inner-tab" role="tab" aria-selected="false" onclick="switchHelpTab('rcode')">R Validation Code</button>
 
-                <button class="inner-tab" role="tab" aria-selected="false" onclick="switchHelpTab('editorial')">Editorial Review</button>
+                <button class="inner-tab" role="tab" aria-selected="false" onclick="switchHelpTab('references')">Methods and references</button>
 
             </div>
 
@@ -2466,248 +2466,45 @@ cat("========================================================================\n"
 
 
 
-                <!-- Editorial Review Tab -->
+                <!-- Methods and references tab -->
 
-                <div id="helpTab-editorial" style="display:none;">
-
-                    <h4>Editorial Review - Research Synthesis Methods</h4>
-
-                    <div style="background: linear-gradient(135deg, rgba(16,185,129,0.1), rgba(99,102,241,0.1)); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid var(--accent-success);">
-
-                        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
-
-                            <span style="background: var(--accent-warning); color: white; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600;">ARCHIVED</span>
-
-                            <span style="color: var(--text-primary); font-weight: 600;">Historical review text only</span>
-
-                        </div>
-
-                        <p style="color: var(--text-secondary); margin: 0; font-size: 0.9rem;">
-
-                            Archived January 2025 review draft | Not a current independent acceptance
-
-                        </p>
-
-                    </div>
-
-
-
+                <div id="helpTab-references" style="display:none;">
+                    <h4>Methods and references</h4>
                     <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-primary); margin-bottom: 0.5rem;">1. Statistical Accuracy (10/10)</h5>
-
+                        <h5 style="color: var(--accent-primary); margin-bottom: 0.5rem;">1. Pooling and intervals</h5>
                         <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0; font-size: 0.85rem;">
-
-                            <li><strong>Heterogeneity estimators:</strong> Historical reference outputs were compared against metafor, but current-build parity must be rerun.</li>
-
                             <li><strong>REML:</strong> Fisher scoring algorithm (Viechtbauer 2005)</li>
-
-                            <li><strong>HKSJ:</strong> t-distribution with k-1 df (Hartung & Knapp 2001); the adjusted SE is never smaller than the unadjusted one (scale factor max(1, q)), which is metafor <code>test = "adhoc"</code>, not <code>test = "knha"</code></li>
-
+                            <li><strong>HKSJ:</strong> t-distribution with k-1 df (Hartung &amp; Knapp 2001); the adjusted SE is never smaller than the unadjusted one (scale factor max(1, q)), which is metafor <code>test = "adhoc"</code>, not <code>test = "knha"</code></li>
                             <li><strong>Prediction intervals:</strong> k-2 df per Riley et al. (2011)</li>
-
-                            <li><strong>Numerical precision:</strong> Current precision claims require fresh benchmark artifacts.</li>
-
                         </ul>
-
                     </div>
-
-
-
                     <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-primary); margin-bottom: 0.5rem;">2. Publication Bias Methods (9/10)</h5>
-
+                        <h5 style="color: var(--accent-primary); margin-bottom: 0.5rem;">2. Publication bias</h5>
                         <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0; font-size: 0.85rem;">
-
-                            <li><strong>8 methods implemented:</strong> Funnel, Egger, Begg, Trim-Fill, PET-PEESE, Copas, Vevea-Hedges, P-curve</li>
-
-                            <li>Exceeds most standalone software packages</li>
-
+                            <li>Funnel, Egger, Begg, Trim-Fill, PET-PEESE, Copas, Vevea-Hedges, P-curve</li>
                             <li>Contour-enhanced funnel plots with significance regions</li>
-
                         </ul>
-
                     </div>
-
-
-
                     <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-primary); margin-bottom: 0.5rem;">3. IPD-Specific Methods (10/10)</h5>
-
+                        <h5 style="color: var(--accent-primary); margin-bottom: 0.5rem;">3. IPD and network methods</h5>
                         <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0; font-size: 0.85rem;">
-
                             <li>One-stage and two-stage IPD analysis approaches</li>
-
-                            <li>Cox proportional hazards for survival outcomes</li>
-
+                            <li>Cox proportional hazards and landmark analysis for survival outcomes</li>
                             <li>Bayesian meta-analysis with MCMC (Metropolis-Hastings)</li>
-
-                            <li>Network meta-analysis with consistency checks</li>
-
                             <li>Meta-regression with bubble plots</li>
-
-                            <li>Multiple publication bias detection methods</li>
-
+                            <li>Network meta-analysis with consistency checks. For complex networks, also run 'netmeta' (R) or 'network' (Stata) for full consistency modeling.</li>
                         </ul>
-
                     </div>
-
-
-
                     <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-success); margin-bottom: 0.5rem;">3. Reproducibility</h5>
-
-                        <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0;">
-
-                            <li>R code export for result verification</li>
-
-                            <li>Stata code generation</li>
-
-                            <li>Full audit trail in HTML reports</li>
-
-                            <li>Seed-based MCMC reproducibility</li>
-
-                        </ul>
-
-                    </div>
-
-
-
-                    <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-success); margin-bottom: 0.5rem;">4. PRISMA-IPD Compliance</h5>
-
-                        <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0;">
-
-                            <li>Study-level and patient-level characteristics reported</li>
-
-                            <li>Heterogeneity assessment with I2 confidence intervals</li>
-
-                            <li>Risk of bias integration</li>
-
-                            <li>GRADE assessment support</li>
-
-                        </ul>
-
-                    </div>
-
-
-
-                    <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-primary); margin-bottom: 0.75rem;">5. Software Comparison</h5>
-
-                        <div style="overflow-x: auto;">
-
-                            <table style="width: 100%; font-size: 0.75rem; border-collapse: collapse;">
-
-                                <thead>
-
-                                    <tr style="background: var(--bg-secondary);">
-
-                                        <th scope="col" style="padding: 0.5rem; text-align: left; border-bottom: 1px solid var(--border-color);">Feature</th>
-
-                                        <th scope="col" style="padding: 0.5rem; text-align: center; border-bottom: 1px solid var(--border-color);">IPD Meta Pro</th>
-
-                                        <th scope="col" style="padding: 0.5rem; text-align: center; border-bottom: 1px solid var(--border-color);">R metafor</th>
-
-                                        <th scope="col" style="padding: 0.5rem; text-align: center; border-bottom: 1px solid var(--border-color);">RevMan</th>
-
-                                    </tr>
-
-                                </thead>
-
-                                <tbody>
-
-                                    <tr><td style="padding: 0.4rem;">Installation</td><td style="text-align:center; color: var(--accent-success);">None</td><td style="text-align:center;">R required</td><td style="text-align:center;">Download</td></tr>
-
-                                    <tr><td style="padding: 0.4rem;">Native IPD</td><td style="text-align:center; color: var(--accent-success);">Yes</td><td style="text-align:center;">Via code</td><td style="text-align:center; color: var(--accent-danger);">No</td></tr>
-
-                                    <tr><td style="padding: 0.4rem;">Survival</td><td style="text-align:center; color: var(--accent-success);">Yes</td><td style="text-align:center;">Limited</td><td style="text-align:center; color: var(--accent-danger);">No</td></tr>
-
-                                    <tr><td style="padding: 0.4rem;">Bayesian</td><td style="text-align:center; color: var(--accent-success);">Yes</td><td style="text-align:center;">Package</td><td style="text-align:center; color: var(--accent-danger);">No</td></tr>
-
-                                    <tr><td style="padding: 0.4rem;">Pub Bias</td><td style="text-align:center; color: var(--accent-success);">8 methods</td><td style="text-align:center;">5</td><td style="text-align:center;">2</td></tr>
-
-                                    <tr><td style="padding: 0.4rem;">Browser</td><td style="text-align:center; color: var(--accent-success);">Yes</td><td style="text-align:center; color: var(--accent-danger);">No</td><td style="text-align:center; color: var(--accent-danger);">No</td></tr>
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
-
-                    </div>
-
-
-
-                    <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-info); margin-bottom: 0.5rem;">6. References</h5>
-
+                        <h5 style="color: var(--accent-info); margin-bottom: 0.5rem;">4. References</h5>
                         <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0; font-size: 0.85rem;">
-
                             <li>Viechtbauer W (2010). metafor: Meta-Analysis Package for R. J Stat Softw 36(3)</li>
-
                             <li>DerSimonian R, Laird N (1986). Biometrics 42:311-324</li>
-
                             <li>Hartung J, Knapp G (2001). Stat Med 20:3875-3889</li>
-
                             <li>Riley RD et al. (2011). BMJ 342:d549</li>
-
                             <li>Higgins JPT, Thompson SG (2002). Stat Med 21:1539-1558</li>
-
                         </ul>
-
                     </div>
-
-
-
-                    <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid var(--accent-warning);">
-
-                        <h5 style="color: var(--accent-warning); margin-bottom: 0.5rem;">7. Revisions & Updates (Jan 2026)</h5>
-
-                        <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0; font-size: 0.85rem;">
-
-                            <li><strong>Landmark Analysis:</strong> Added support for survival analysis at fixed time points (Landmark Analysis) with dynamic prediction.</li>
-
-                            <li><strong>NMA Clarification:</strong> Added explicit disclaimer that complex Network Meta-Analyses should supplement results with 'netmeta' (R) or 'network' (Stata) for full consistency modeling.</li>
-
-                            <li><strong>Documentation:</strong> Updated help system to reflect these changes.</li>
-
-                        </ul>
-
-                    </div>
-
-
-
-                    <div class="alert alert-warning">
-
-                        <strong>Editorial Note:</strong><br>
-
-                        This section is retained as archived drafting material. It is not evidence of current journal acceptance,
-
-                        live Selenium status, or current parity with R.
-
-                    </div>
-
-
-
-                    <div style="background: var(--bg-tertiary); padding: 0.75rem; border-radius: 8px; margin-top: 1rem;">
-
-                        <p style="margin: 0; font-size: 0.8rem; color: var(--text-muted);">
-
-                            <strong>Archived Snapshot:</strong> January 2025 |
-
-                            <strong>Current Build:</strong> rerun Selenium and R benchmark scripts before using validation claims
-
-                        </p>
-
-                    </div>
-
                 </div>
 
             </div>
