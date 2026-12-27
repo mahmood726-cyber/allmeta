@@ -28,7 +28,7 @@ test('verified corpus replays offline with hashes and build identity',async({pag
   expect(result.checks).toBe(131781);expect(result.failed).toEqual([]);
   expect(requests.length).toBe(preparedRequests);
   await expect(page.locator('#alm-validate')).toContainText('SHA-256 verified');
-  await expect(page.locator('#alm-validate')).toContainText('Allmeta build');
+  await expect(page.locator('#alm-validate')).toContainText('Ahmadmeta build');
   expect(outside).toEqual([]);
 });
 test('comparison fails closed on absent or nonfinite values; unavailable R links to repository',async({page})=>{
