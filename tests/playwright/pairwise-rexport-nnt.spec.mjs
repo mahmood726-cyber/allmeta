@@ -121,12 +121,16 @@ test('Peters\' test is given sample sizes when the data have them, and skipped o
   expect(g.code).toContain('peters <- NULL');
 });
 
-// BCG trials analysed as risk differences (pooled RD below 0), then as odds ratios, with "higher is better": the treated
+// BCG trials as they are (fewer events with treatment) and with the two arms exchanged (more events), with "higher is better": the treated
 // risk is the baseline risk plus the RD, whatever the direction, and the direction decides only between NNT and NNH.
-for (const [measure, dir] of [['RD', 'lower'], ['RD', 'higher'], ['OR', 'higher']]) test(`Clinical tab, ${measure}, "${dir} is better": treated risk, ARR and NNT or NNH`, async ({ page }) => {
+// The summary card's absolute change is treated minus baseline risk, so it has the sign of the relative change beside it.
+for (const [measure, dir, more] of [['RD', 'lower', false], ['RD', 'higher', false], ['RD', 'higher', true], ['OR', 'higher', false], ['RR', 'lower', true]]) test(`Clinical tab, ${measure}, "${dir} is better", ${more ? 'more' : 'fewer'} events: treated risk, ARR, NNT or NNH, absolute change`, async ({ page }) => {
   await page.goto(PATH);
   await page.waitForFunction(() => typeof loadDemoDataset === 'function' && typeof runAnalysis === 'function');
-  await page.evaluate(() => loadDemoDataset('BCG'));
+  await page.evaluate(swap => {
+    if (swap) DEMO_DATASETS.BCG.studies = DEMO_DATASETS.BCG.studies.map(t => ({ ...t, events_t: t.events_c, n_t: t.n_c, events_c: t.events_t, n_c: t.n_t }));
+    loadDemoDataset('BCG');
+  }, more);
   await page.waitForTimeout(400);
   await page.evaluate(([m, d]) => {
     const s = document.getElementById('effectMeasureSelect'); s.value = m; s.dispatchEvent(new Event('change', { bubbles: true }));
@@ -138,9 +142,11 @@ for (const [measure, dir] of [['RD', 'lower'], ['RD', 'higher'], ['OR', 'higher'
   await page.waitForFunction(() => document.querySelector('#panel-clinical tbody tr') && document.getElementById('pairwisePoolingSummaryCard'), null, { timeout: 30000 });
   const r = await page.evaluate(() => ({ m: AppState.results.measure, d: AppState.results.direction, theta: AppState.results.nnt_range.length && AppState.results.pooled.theta, text: document.getElementById('panel-clinical').textContent.replace(/\s+/g, ' '),
     card: (document.getElementById('pairwisePoolingSummaryCard') || {}).textContent, rows: [...document.querySelector('#panel-clinical tbody').rows].map(x => [...x.cells].map(c => c.textContent.trim())) }));
-  expect(r.m).toBe(measure); expect(r.d).toBe(dir); expect(r.theta).toBeLessThan(0);
-  const p0 = 0.2, o = p0 / (1 - p0) * Math.exp(r.theta), risk = measure === 'RD' ? p0 + r.theta : o / (1 + o), type = dir === 'lower' ? 'NNT' : 'NNH';
-  expect(r.rows.find(x => x[0] === '20%')).toEqual(['20%', (100 * risk).toFixed(2) + '%', (100 * (p0 - risk)).toFixed(2) + '%', String(Math.ceil(1 / (p0 - risk))), type]);
+  expect(r.m).toBe(measure); expect(r.d).toBe(dir); expect(r.theta > 0).toBe(more);
+  const p0 = 0.2, risk = p => { const o = p / (1 - p) * Math.exp(r.theta); return measure === 'RD' ? p + r.theta : measure === 'RR' ? p * Math.exp(r.theta) : o / (1 + o); };
+  const risk20 = risk(p0), change = 100 * (risk(0.1) - 0.1), type = more === (dir === 'higher') ? 'NNT' : 'NNH';
+  expect(r.rows.find(x => x[0] === '20%')).toEqual(['20%', (100 * risk20).toFixed(2) + '%', (100 * (p0 - risk20)).toFixed(2) + '%', String(Math.ceil(1 / Math.abs(p0 - risk20))), type]);
+  expect(r.card.replace(/\s+/g, ' ')).toContain(`${change > 0 ? '+' : ''}${change.toFixed(2)}% Absolute change @10% risk`);
   expect(r.card).toContain(`${type} ${r.rows.find(x => x[0] === '10%')[3]}`);
   expect(r.text.includes('ARR is the baseline risk minus the treatment risk')).toBe(dir === 'higher');
 });
