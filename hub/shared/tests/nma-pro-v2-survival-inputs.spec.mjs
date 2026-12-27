@@ -7,7 +7,10 @@ test('survival panels say what is missing instead of showing a result', async ({
   const run = m => page.evaluate(async m => { await runAdvancedMethod(m); return document.getElementById('advancedResultsContainer').innerText; }, m);
 
   await page.evaluate(() => { BenchmarkDatasets.loadDataset('smoking'); return runAnalysis(); });   // event counts, OR
-  for (const m of ['multistate', 'fp', 'censoradj']) {
+  // no table can hold the censoring data this method needs, so the page does not offer it
+  await expect(page.locator('#runCensorAdjBtn')).toHaveCount(0);
+  await expect(page.locator('#panel-advanced')).not.toContainText('Censoring-Adjusted');
+  for (const m of ['multistate', 'fp']) {
     const t = await run(m);
     expect(t, m).toContain('Not calculated');
     expect(t, m).not.toMatch(/\d\.\d{3}/);
