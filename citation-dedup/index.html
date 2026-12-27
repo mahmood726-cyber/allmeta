@@ -370,6 +370,18 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
           if (names.length > 1 && CSV_HEADER_ALIASES.title.some(a => names.includes(a))) { what = name; break; }
         }
       }
+      // A header in another language has no title column by name ("id;Titel;Autoren;Jahr"). It is refused only when the first
+      // line is plainly a header row: split at ';', a tab or '|' outside quotes, every cell is a known heading. Anything else
+      // is read as before, since a headerless comma file may hold those characters in a title or an author list.
+      if (!what && rows.length && !csvHeaderMap(rows[0])) {
+        const known = new Set(["titel", "autor", "autoren", "jahr", "zeitschrift"].concat(...Object.values(CSV_HEADER_ALIASES)));
+        for (const [sep, name] of [[";", "semicolon-delimited"], ["\t", "tab-delimited"], ["|", "pipe-delimited"]]) {
+          const cells = first.split(new RegExp("[" + sep + "](?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)"))
+            .map(c => c.trim().replace(/^"|"$/g, "").toLowerCase().trim());
+          while (cells.length && !cells[cells.length - 1]) cells.pop();
+          if (cells.length >= 3 && cells.every(c => known.has(c))) { what = name; break; }
+        }
+      }
       if (what) throw new RangeError("This looks like " + what + " text, but only comma-separated text with a title column " +
         "(id,title,authors,year,journal,doi) is read. Convert it to comma-separated with a title column and run again.");
     }
