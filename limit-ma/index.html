@@ -188,6 +188,7 @@
       <select id="plus-direction" aria-describedby="plus-direction-note"><option value="greater" selected>Positive effects favourable (selection for significantly positive effects)</option><option value="less">Negative effects favourable, e.g. log RR or log OR below 0 (selection for significantly negative effects)</option></select>
       <p id="plus-direction-note">The 3PSM step at one-sided p = 0.025 is taken in this direction, as metafor <code>selmodel(..., alternative="greater"|"less")</code>. Choose the direction in which significant results would have been published.</p>
       <p id="plus-direction-warning" role="alert" hidden></p>
+      <p id="plus-unit-note" role="status" hidden></p>
       <details><summary>Optional binary arm counts for Peters</summary>
         <label for="plus-binary-measure">Binary effect scale</label>
         <select id="plus-binary-measure"><option value="">Generic effects (Peters unavailable)</option><option value="OR">Log odds ratio</option><option value="RR">Log risk ratio</option></select>
@@ -199,6 +200,7 @@
       <p id="plus-status" role="status" aria-live="polite">Run comparisons using the current input. Independent validation is separate below.</p>
       <p id="plus-limit-note" class="hint" role="note" hidden></p>
       <table aria-label="Bias-adjusted comparison estimates"><thead><tr><th>Method</th><th>Estimate</th><th>SE</th><th>95% CI lower</th><th>95% CI upper</th></tr></thead><tbody id="plus-body"></tbody></table>
+      <p id="plus-trimfill-note" class="hint" role="note" hidden></p>
       <svg id="plus-forest" viewBox="0 0 700 280" role="img" aria-label="Comparison forest plot; numerical values in the preceding table"></svg>
       <h3>Combined funnel</h3>
       <fieldset><legend>Visible layers</legend>
@@ -465,6 +467,7 @@
 
     function run() {
       if (window.AlmLimitLoo) window.AlmLimitLoo.invalidate(_validationRun);
+      if (!_validationRun && window.AlmLimitPlusUI) window.AlmLimitPlusUI.sync();
       if (window.AlmLimitAdjust && !_validationRun) window.AlmLimitAdjust.sync();
       document.getElementById('limit-error').textContent = '';
       document.getElementById('limit-range-note').textContent = '';
@@ -808,7 +811,8 @@
       try { run(); } finally { _validationRun = false; }
     };
 
-    // Sensitivity comparisons share the same strict input contract.
+    // Sensitivity uses the normal run lifecycle, without validation's control lock.
+    window.__almLimitRun = run;
     window.__almLimitParse = parse;
 
     // What "Verify in R" hands the WebR validator: the studies on screen, and only
@@ -1070,11 +1074,13 @@
 <script src="../shared/ma-core.js"></script>
 <script src="limit-adjust.js"></script>
 <script src="../shared/trimfill.js"></script>
+<script src="../shared/trimfill-notes.js"></script>
 <script src="../shared/selmodel.js"></script>
 <script src="plus-opt.js"></script>
 <script src="loo-limit.js"></script>
 <script src="plus-selmodel.js"></script>
 <script src="plus.js"></script>
+<script src="plus-unit-note.js"></script>
 <script src="plus-ui.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-adapter.js"></script>

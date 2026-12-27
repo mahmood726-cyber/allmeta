@@ -640,7 +640,9 @@
     let current = null, usedStudies = null;
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = (v, d) => (v === null || v === undefined) ? 'NA' : (Number.isFinite(v) ? v.toFixed(d === undefined ? 4 : d) : String(v));
-    const fp = (v) => (Number.isFinite(v) ? (v < 1e-4 ? (v === 0 ? '0' : v.toExponential(2)) : v.toFixed(4)) : 'NA');
+    // A p-value that underflows to 0 (Q = 1e5, z = 40) is below 1e-300, not zero: the tail functions are exact down to about 1e-320.
+    const fp = (v) => (Number.isFinite(v) ? (v < 1e-4 ? (v === 0 ? '< 1e-300' : v.toExponential(2)) : v.toFixed(4)) : 'NA');
+    const pe = (v) => (v === 0 ? 'p < 1e-300' : 'p = ' + fp(v));
     function clear(msg) {
       current = null; usedStudies = null;
       $('mrfac-out').innerHTML = ''; $('mrfac-csv').disabled = true;
@@ -694,9 +696,9 @@
         '<dt>τ² (residual)</dt><dd data-mrfac="tau2">' + fmt(r.tau2) + ' (SE = ' + fmt(r.se_tau2) + ')</dd>' +
         '<dt>I² (residual)</dt><dd data-mrfac="I2">' + fmt(r.I2, 2) + '%</dd>' +
         (r.p > 1 ? '<dt>R² (heterogeneity accounted for)</dt><dd data-mrfac="R2">' + (r.R2 === null ? esc(r.r2note) : fmt(r.R2, 2) + '%' + (r.r2note ? ' (' + esc(r.r2note) + ')' : '')) + '</dd>' : '') +
-        '<dt>Test for residual heterogeneity</dt><dd data-mrfac="QE">QE(df = ' + r.QEdf + ') = ' + fmt(r.QE) + ', p = ' + fp(r.QEp) + '</dd>' +
-        '<dt>' + (r.p > 1 ? 'Test of moderators (coefficients 2:' + r.p + ')' : 'Test of the average effect') + '</dt><dd data-mrfac="QM">' + qmTxt(r.QM, r.QMdf) + ', p = ' + fp(r.QMp) +
-        (pm ? '; permutation p = ' + fp(pm.QMp) : '') + '</dd>';
+        '<dt>Test for residual heterogeneity</dt><dd data-mrfac="QE">QE(df = ' + r.QEdf + ') = ' + fmt(r.QE) + ', ' + pe(r.QEp) + '</dd>' +
+        '<dt>' + (r.p > 1 ? 'Test of moderators (coefficients 2:' + r.p + ')' : 'Test of the average effect') + '</dt><dd data-mrfac="QM">' + qmTxt(r.QM, r.QMdf) + ', ' + pe(r.QMp) +
+        (pm ? '; permutation ' + pe(pm.QMp) : '') + '</dd>';
       if (pm) h += '<dt>Permutation test</dt><dd data-mrfac="perm">' + (pm.exact ? 'Exact: all ' + pm.iterations.toLocaleString('en-US') + ' distinct ' + (r.p > 1 ? 'permutations of the moderator rows' : 'sign patterns of the estimates')
         : pm.iterations.toLocaleString('en-US') + ' random ' + (r.p > 1 ? 'permutations' : 'sign patterns') + ' (the observed one included; seed ' + pm.seed + '; an exact test would need ' +
           (Number.isFinite(pm.exactIterations) ? pm.exactIterations.toLocaleString('en-US') : 'more than 10^14') + '). R draws other random permutations, so its p-values differ by simulation error') +
@@ -704,7 +706,7 @@
       h += '</dl>';
       for (const t of res.terms) {
         h += '<table class="mrfac-term" data-term="' + esc(t.name) + '"><caption>' + esc(t.name) + ': ' + t.levels.length + ' levels (reference ' + esc(t.levels[0]) + '). All coefficients (' +
-          (t.btt.length > 1 ? t.btt[0] + ':' + t.btt[t.btt.length - 1] : t.btt[0]) + ') together: ' + qmTxt(t.QM, t.QMdf) + ', p = ' + fp(t.QMp) + '. Differences between levels:</caption>' +
+          (t.btt.length > 1 ? t.btt[0] + ':' + t.btt[t.btt.length - 1] : t.btt[0]) + ') together: ' + qmTxt(t.QM, t.QMdf) + ', ' + pe(t.QMp) + '. Differences between levels:</caption>' +
           '<thead><tr><th scope="col">Difference</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">' + stat + '</th><th scope="col">p</th><th scope="col">95% CI</th></tr></thead><tbody>';
         for (const p of t.pairs) h += '<tr><th scope="row">' + esc(p.label) + '</th><td>' + fmt(p.estimate) + '</td><td>' + fmt(p.se) + '</td><td>' + fmt(p.stat, 3) + '</td><td>' + fp(p.p) + '</td><td>[' + fmt(p.ci_lb) + ', ' + fmt(p.ci_ub) + ']</td></tr>';
         h += '</tbody></table>';
@@ -713,8 +715,8 @@
       for (const sp of (res.splines || [])) {
         const fx = (v) => String(Number(Number(v).toPrecision(6)));
         h += '<table class="mrfac-spline" data-spline="' + esc(sp.name) + '"><caption>' + esc(sp.name) + ': restricted cubic spline, knots at ' + sp.knots.map(fx).join(', ') +
-          '. Any association (coefficients ' + sp.btt[0] + ':' + sp.btt[sp.btt.length - 1] + '): ' + qmTxt(sp.QM, sp.QMdf) + ', p = ' + fp(sp.QMp) +
-          '. Departure from a straight line (' + (sp.nonlinear.btt.length > 1 ? sp.nonlinear.btt[0] + ':' + sp.nonlinear.btt[sp.nonlinear.btt.length - 1] : sp.nonlinear.btt[0]) + '): ' + qmTxt(sp.nonlinear.QM, sp.nonlinear.QMdf) + ', p = ' + fp(sp.nonlinear.QMp) +
+          '. Any association (coefficients ' + sp.btt[0] + ':' + sp.btt[sp.btt.length - 1] + '): ' + qmTxt(sp.QM, sp.QMdf) + ', ' + pe(sp.QMp) +
+          '. Departure from a straight line (' + (sp.nonlinear.btt.length > 1 ? sp.nonlinear.btt[0] + ':' + sp.nonlinear.btt[sp.nonlinear.btt.length - 1] : sp.nonlinear.btt[0]) + '): ' + qmTxt(sp.nonlinear.QM, sp.nonlinear.QMdf) + ', ' + pe(sp.nonlinear.QMp) +
           '. Fitted difference from ' + esc(sp.name) + ' = ' + fx(sp.reference) + ' (the median):</caption>' +
           '<thead><tr><th scope="col">' + esc(sp.name) + '</th><th scope="col">Difference</th><th scope="col">SE</th><th scope="col">p</th><th scope="col">95% CI</th></tr></thead><tbody>';
         for (const q of sp.points) h += '<tr><th scope="row">' + fx(q.x) + '</th><td>' + fmt(q.estimate) + '</td><td>' + fmt(q.se) + '</td><td>' + fp(q.p) + '</td><td>[' + fmt(q.ci_lb) + ', ' + fmt(q.ci_ub) + ']</td></tr>';
@@ -735,7 +737,7 @@
         h += '</tbody></table>';
       }
       if (res.hyp) {
-        h += '<table id="mrfac-hyptab"><caption>Linear hypotheses' + (res.hyp.QM !== null ? '. All rows together: ' + qmTxt(res.hyp.QM, res.hyp.QMdf) + ', p = ' + fp(res.hyp.QMp)
+        h += '<table id="mrfac-hyptab"><caption>Linear hypotheses' + (res.hyp.QM !== null ? '. All rows together: ' + qmTxt(res.hyp.QM, res.hyp.QMdf) + ', ' + pe(res.hyp.QMp)
           : '. No joint test: the hypothesis rows or their covariance matrix are singular') + '</caption><thead><tr><th scope="col">Hypothesis</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">' + stat + '</th><th scope="col">p</th><th scope="col">95% CI</th></tr></thead><tbody>';
         for (const p of res.hyp.rows) h += '<tr><th scope="row">' + esc(p.hyp) + '</th><td>' + fmt(p.estimate) + '</td><td>' + fmt(p.se) + '</td><td>' + fmt(p.stat, 3) + '</td><td>' + fp(p.p) + '</td><td>[' + fmt(p.ci_lb) + ', ' + fmt(p.ci_ub) + ']</td></tr>';
         h += '</tbody></table>';

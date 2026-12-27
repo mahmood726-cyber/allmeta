@@ -27,9 +27,17 @@
     var r = rr >= 1 ? rr : 1 / rr;
     return r + Math.sqrt(r * (r - 1));
   }
+  // A blank measure means RR. Anything else that is not RR, OR, HR, SMD or d is refused: a risk
+  // difference, a mean difference or a misspelt name must not be read as a risk ratio.
+  function _measure(measure) {
+    var m = String(measure == null || measure === "" ? "RR" : measure).toUpperCase();
+    if (["RR", "OR", "HR", "SMD", "D"].indexOf(m) < 0)
+      throw new RangeError("Unsupported measure \"" + measure + "\": use RR, OR, HR or SMD (a risk difference needs the 2x2 counts).");
+    return m;
+  }
   // Map any supported measure to an approximate risk ratio.
   function approxRR(measure, est, rare) {
-    measure = (measure || "RR").toUpperCase();
+    measure = _measure(measure);
     if (!isFinite(est)) return NaN;
     // SMD/d are on the DIFFERENCE scale — any sign is valid (negative = protective).
     // Chinn 2000: d → exp(0.91·d). (Only valid for a STANDARDISED difference.)
@@ -38,7 +46,6 @@
     if (measure === "RR") return est;
     if (measure === "OR") return rare ? est : Math.sqrt(est);
     if (measure === "HR") return rare ? est : (1 - Math.pow(0.5, Math.sqrt(est))) / (1 - Math.pow(0.5, Math.sqrt(1 / est)));
-    return est;
   }
 
   // eValues(measure, point, lo, hi, {rare}) → { rr:{point,lo,hi}, point, ci }.
@@ -50,6 +57,7 @@
     // Non-null true value or an SMD standard error: EValue's evalues.RR/OR/HR/MD
     // semantics (eValuesTrue below). Without either, the legacy path is unchanged.
     if (opts["true"] != null || opts.se != null) return eValuesTrue(measure, point, lo, hi, opts);
+    _measure(measure);
     // Validate EACH supplied limit, also when its companion is blank: a lone lower
     // limit above the estimate is as impossible as a reversed complete interval
     // (EValue's evalues.RR refuses both: "Point estimate should be inside confidence interval").

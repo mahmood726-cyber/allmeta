@@ -174,7 +174,7 @@
   //    (standard errors shrink, to exactly 0 in smaller units). Here the cut-off is relative to the
   //    largest eigenvalue of the block (λ < 1e-12·max|λ|), so the result is unit-free; it equals
   //    robumeta wherever robumeta's own cut-off drops nothing or only a null direction.
-  function invSqrtSym(A, requireHierAdjustment) {
+  function invSqrtSym(A, requireHierAdjustment, report) {
     var rEigen = global.AlmRVEEigen;
     if (!rEigen && typeof require === "function") rEigen = require("./rve-eigen.js");
     if (!rEigen) throw new Error("RVE: LAPACK eigen dependency unavailable");
@@ -188,6 +188,7 @@
       }
       cut = 1e-12 * big;
     }
+    if (report) report(eig, cut);
     var d = eig.values.map(function (l) { return l < cut ? 0 : 1 / Math.sqrt(l); });
     var out = zeros(n, n);
     for (var i = 0; i < n; i++)
@@ -197,6 +198,28 @@
         out[i][j] = s;
       }
     return out;
+  }
+
+  // A zero eigenvalue of cluster j's adjustment matrix means that cluster alone fixes a direction of the fit
+  // (leverage 1): its residual there is 0 whatever its effects are, so that cluster adds nothing to the
+  // sandwich for the coefficients the direction feeds, and their SE and df rest on the other clusters only.
+  // The numbers are kept; the fit names the cluster and the coefficients (leverage_one).
+  // E = 1/weights of the cluster's rows, XQj = X_j Q. A dropped unit eigenvector u is the direction z of the
+  // effects: z = u (CORR, matrix I - H_jj) or z = E^(3/2) u (HIER, matrix E^(1/2) (I - H_jj) E^(3/2)).
+  // b = Q X_j' W_j z is the change in the coefficients per step z, and b_c^2 <= Q_cc z'W_j z;
+  // coefficient c is named when b_c^2 > 1e-8 Q_cc z'W_j z.
+  function noteLeverageOne(list, eig, cut, cluster, E, XQj, Q, hier) {
+    var hit = [];
+    eig.values.forEach(function (l, e) {
+      if (!(l < cut)) return;
+      var z = E.map(function (ea, a) { return eig.vectors[a][e] * (hier ? Math.pow(ea, 1.5) : 1); });
+      var zWz = 0; z.forEach(function (za, a) { zWz += za * za / E[a]; });
+      for (var c = 0; c < Q.length; c++) {
+        var b = 0; z.forEach(function (za, a) { b += XQj[a][c] * za / E[a]; });
+        if (b * b > 1e-8 * Q[c][c] * zWz && hit.indexOf(c) < 0) hit.push(c);
+      }
+    });
+    if (hit.length) list.push({ cluster: cluster, k: E.length, coefficients: hit.sort(function (x, y) { return x - y; }) });
   }
 
   // ----- CORR-model fit ---------------------------------------------------
@@ -523,7 +546,7 @@
     var beta = fit.beta, Q = fit.M; // Q = bread = (X'WX)^{-1}
     var resid = residuals(beta);
 
-    var cov, dfArr;
+    var cov, dfArr, leverageOne = [];
     if (method === "CR1") {
       // CR0 meat Σ_c u_c u_cᵀ with u_c = X_cᵀ W_c r_c, then scalar CR1 factor.
       var meat1 = zeros(p, p);
@@ -553,7 +576,10 @@
           var dot = 0; for (var l = 0; l < p; l++) dot += XQ[idxC[a4]][l] * X[idxC[b4]][l];
           ImHii[a4][b4] = (a4 === b4 ? 1 : 0) - wj * dot;
         }
-        var Aj = invSqrtSym(ImHii);
+        var Aj = invSqrtSym(ImHii, false, function (eig, cut) {
+          noteLeverageOne(leverageOne, eig, cut, clusterOrder[cc], idxC.map(function () { return 1 / wj; }),
+            idxC.map(function (r) { return XQ[r]; }), Q, false);
+        });
         Alist.push(Aj); idxList.push(idxC);
         var Xj = idxC.map(function(i) { return X[i]; });
         var XtWj = transpose(Xj).map(function(row) { return row.map(function(v) { return v * wj; }); });
@@ -614,6 +640,8 @@
       beta: beta, cov_robust: cov, se_robust: se,
       df: dfArr, m_clusters: m, k_total: k, p: p,
       tau2: tau2, rho: rho, method: method, weights: callerWeights,
+      // CR2 only: clusters that alone determine a coefficient (see the CR2 loop). Empty for ordinary designs.
+      leverage_one: leverageOne,
     };
   }
 
@@ -720,7 +748,7 @@
     var weights = v.map(function (vi) { return 1 / (vi + tau2 + omega2); });
     var fit = fitW(weights), beta = fit.beta, Q = fit.M, resid = residuals(beta);
     var XQ = matMul(X, Q);
-    var cov, dfArr, i5, j5;
+    var cov, dfArr, i5, j5, leverageOne = [];
     if (method === "CR1") {
       var meat1 = zeros(p, p);
       clusterOrder.forEach(function (key) {
@@ -744,7 +772,9 @@
         }
         // R's eigen() takes the symmetric LAPACK path when isSymmetric(); use the upper triangle.
         for (a = 0; a < kj2; a++) for (b = 0; b < a; b++) inside[a][b] = inside[b][a];
-        var Ih = invSqrtSym(inside, true);
+        var Ih = invSqrtSym(inside, true, function (eig, cut) {
+          noteLeverageOne(leverageOne, eig, cut, clusterOrder[cc], Ej, idC.map(function (r) { return XQ[r]; }), Q, true);
+        });
         var Aj = Ih.map(function (row, a) { return row.map(function (x, b) { return Math.sqrt(Ej[a]) * x * Math.sqrt(Ej[b]); }); });
         Alist.push(Aj);
         // g_j = X_j' W_j A_j e_j
@@ -790,6 +820,7 @@
     return {
       beta: beta, cov_robust: cov, se_robust: se2, df: dfArr, m_clusters: m, k_total: k, p: p,
       tau2: tau2, omega2: omega2, rho: null, model: "HIER", method: method, weights: callerWeights,
+      leverage_one: leverageOne,
     };
   }
 

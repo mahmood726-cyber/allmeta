@@ -515,6 +515,32 @@
     };
     return res;
   }
+  // Unit check. The search above starts from several points, some of them in absolute units (metafor's own), so where
+  // the likelihood has more than one maximum the one reported can depend on the unit of the effects. The reported
+  // fit is kept. This refits the same studies on standardised effects (every effect and SE divided by the median SE,
+  // a fit that is the same in every unit) and says whether it ends somewhere else: logLik gain over the model without
+  // selection different by more than 1e-3, or adjusted mean different by more than 1% of its SE.
+  const UNIT_TOL = { gain: 1e-3, meanInSE: 0.01 };
+  function unitCheck(yi, vi, opts, r) {
+    const k = yi.length, s = Math.sqrt(vi.slice().sort((a, b) => a - b)[(k - 1) >> 1]);
+    let o;
+    try { o = fit(yi.map((y) => y / s), vi.map((v) => v / (s * s)), opts); } catch (e) { return { differs: false, failed: e.message, medianSE: s }; }
+    const out = { medianSE: s, mu: o.mu * s, se: o.se * s, tau2: o.tau2 * s * s, delta: o.delta.map((d) => d.estimate), gain: o.ll - o.ll0, shownGain: r.ll - r.ll0, tol: UNIT_TOL };
+    const seRef = Math.min(...[r.se, out.se].filter(Number.isFinite), Infinity);
+    const meanTol = UNIT_TOL.meanInSE * (Number.isFinite(seRef) ? seRef : s);
+    out.differs = Math.abs(out.gain - out.shownGain) > UNIT_TOL.gain || Math.abs(out.mu - r.mu) > meanTol;
+    out.higher = !out.differs ? null : (out.gain > out.shownGain + UNIT_TOL.gain ? 'standardised' : (out.shownGain > out.gain + UNIT_TOL.gain ? 'shown' : 'neither'));
+    return out;
+  }
+  function unitWarning(u) {
+    if (!u || !u.differs) return '';
+    return 'Unit of the effects: this result depends on the unit the effects are entered in. The likelihood has more than one maximum here, and the same studies fitted on standardised effects (every effect and SE divided by the median SE, ' +
+      fmt(u.medianSE) + ', then scaled back) end at adjusted mean ' + fmt(u.mu) + ' (SE ' + fmt(u.se) + '), \u03c4\u00b2 ' + fmt(u.tau2) + ', \u03b4 ' + u.delta.map(fmt).join(', ') +
+      ', log-likelihood gain over the model without selection ' + fmt(u.gain) + ' against ' + fmt(u.shownGain) + ' for the result shown. ' +
+      (u.higher === 'standardised' ? 'The standardised fit has the higher likelihood, so the result shown is not the maximum.' :
+        u.higher === 'shown' ? 'The result shown has the higher likelihood, but the search does not find it in every unit.' : 'The two likelihoods are equal to 0.001.') +
+      ' Read the adjusted mean with caution.';
+  }
   // Upper tail of chi-square with df degrees of freedom (df = 1..4 here; closed forms via the normal / exponential).
   function pchisq(x, df) {
     if (!(x > 0)) return 1;
@@ -546,6 +572,7 @@
     last = null;
     if (!el('selp-body')) return;
     el('selp-body').innerHTML = ''; el('selp-delta-body').innerHTML = ''; el('selp-rcall').textContent = ''; el('selp-warn').textContent = '';
+    if (el('selp-unit')) { el('selp-unit').textContent = ''; el('selp-unit').hidden = true; }
     el('selp-csv').disabled = true; el('selp-status').textContent = msg || 'Not calculated for the current input.';
   }
   function currentRows() {
@@ -575,6 +602,15 @@
       el('selp-warn').textContent = (r.warnings.length ? 'Warning (as metafor): ' + r.warnings.join(' ') : '') + (r.notes.length ? (r.warnings.length ? ' ' : '') + 'Note: ' + r.notes.join(' ') : '');
       el('selp-rcall').textContent = r.rcall;
       last = r; el('selp-csv').disabled = false;
+      // The unit check is a second fit, so it runs after the result is on screen and only if that result is still the current one.
+      const check = () => {
+        if (last !== r) return;
+        r.unitCheck = unitCheck(rows.map((x) => x.te), rows.map((x) => x.se * x.se), { type, steps }, r);
+        const w = unitWarning(r.unitCheck);
+        if (w && el('selp-unit')) { el('selp-unit').textContent = w; el('selp-unit').hidden = false; }
+      };
+      if (el('selp-unit')) { el('selp-unit').textContent = ''; el('selp-unit').hidden = true; }
+      setTimeout(check, 30);
     } catch (e) { clear('Not calculated: ' + e.message); }
   }
   function csv() {
@@ -599,7 +635,7 @@
     for (const id of ['src', 'format']) if (el(id)) el(id).addEventListener(id === 'src' ? 'input' : 'change', () => clear());
     if (el('btn-run')) el('btn-run').addEventListener('click', () => clear());
   }
-  g.AlmSelPanel = { fit, TYPES, pnorm, qnorm, rCall, parseSteps, run, clear, last: () => last, _nll: nll, _prepare: prepare, _spec: spec, _integrate: integrate };
+  g.AlmSelPanel = { fit, unitCheck, unitWarning, TYPES, pnorm, qnorm, rCall, parseSteps, run, clear, last: () => last, _nll: nll, _prepare: prepare, _spec: spec, _integrate: integrate };
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach); else attach(); }
   if (typeof module !== 'undefined' && module.exports) module.exports = g.AlmSelPanel;
 })(typeof window !== 'undefined' ? window : globalThis);
