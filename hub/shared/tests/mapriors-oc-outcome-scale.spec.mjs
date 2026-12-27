@@ -67,3 +67,12 @@ test('editing the study table while a simulation runs cancels it; the run never 
   await expect(page.locator('#ocStatus')).toHaveText(/^Simulation cancelled: the data or the settings changed/);
   expect(await page.locator('#ocMetricsTable table').count()).toBe(0);
 });
+
+test('a very small unit: interval width, estimate and MSE are not printed as 0.0000', async ({ page }) => {
+  test.setTimeout(120_000);
+  await derive(page, SETS[1].rows.map(([a, m, sd, n]) => [a, m * 1e-5, sd * 1e-5, n]));
+  await page.click('#ocRunBtn'); const table = page.locator('#ocMetricsTable table'); await expect(table).toBeVisible({ timeout: 60_000 });
+  const width = parseFloat(await table.locator('tr', { hasText: 'Mean CI Width' }).locator('td').nth(2).innerText()), want = 2 * 1.959964 * 2e-7 * Math.sqrt(2 / 50);
+  expect(Math.abs(width - want) / want).toBeLessThan(0.02);
+  expect(await table.innerText()).not.toMatch(/0\.0000\b/);
+});

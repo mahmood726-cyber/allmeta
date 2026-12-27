@@ -25,7 +25,33 @@
   function intervalHeading(iv, block, opts) {
     return "Interval " + iv + " — vs " + block.refTreat + (opts.model === "re" ? " (" + (opts.method || "DL") + ", τ²=" + block.tau2.toFixed(4) + ")" : "");
   }
-  var api = { intervalHeading: intervalHeading, pooledHeading: pooledHeading, hrWarning: hrWarning, snapshot: snapshot, createRevision: createRevision, webRUnavailable: webRUnavailable };
+  // Says, beside the result, where the continuity correction went and how far the other choice would move the pooled
+  // log-HRs. Display only: the numbers shown come from fit() unchanged. `engine` is AlmNmaSurvivalNPH.
+  function correctionSummary(rows, opts, engine) {
+    var cc = opts.cc == null ? 0.5 : opts.cc, mode = opts.ccTo === "all" ? "all" : "only0";
+    var groups = {}, total = 0, zero = 0;
+    rows.forEach(function (r) { var k = JSON.stringify([r.study, r.interval]); (groups[k] = groups[k] || []).push(r); });
+    Object.keys(groups).forEach(function (k) {
+      var g = groups[k]; if (g.length < 2) return;
+      total++; if (g.some(function (x) { return +x.events === 0; })) zero++;
+    });
+    var corrected = cc === 0 ? 0 : (mode === "all" ? total : zero), text, maxDiff = 0;
+    if (cc === 0) text = "No continuity correction (0) was used.";
+    else if (mode === "all") text = "Continuity correction " + cc + " was added to every arm of all " + total + " study-intervals" +
+      (zero ? " (" + zero + " of them have a zero count)" : "; no arm had a zero count") + ". R's meta/netmeta default adds it only where an interval has a zero count.";
+    else text = zero ? "Continuity correction " + cc + " was added only in the " + zero + " of " + total + " study-intervals with a zero count (R meta default); the other intervals are uncorrected."
+      : "Continuity correction " + cc + " is set, but no arm had a zero count, so nothing was added (R meta default).";
+    if (cc !== 0 && engine) {
+      try {
+        // Same model, tau^2 estimator and reference as the fit shown; only the placement of the correction differs.
+        var a = engine.fit(rows, Object.assign({}, opts, { cc: cc, ccTo: mode })), b = engine.fit(rows, Object.assign({}, opts, { cc: cc, ccTo: mode === "all" ? "only0" : "all" }));
+        Object.keys(a.pooled).forEach(function (t) { if (b.pooled[t]) maxDiff = Math.max(maxDiff, Math.abs(a.pooled[t].logHR - b.pooled[t].logHR)); });
+        if (Object.keys(a.pooled).length) text += " The other choice would move a pooled log-HR by up to " + maxDiff.toFixed(4) + ".";
+      } catch (e) { maxDiff = NaN; }
+    }
+    return { mode: mode, cc: cc, total: total, zero: zero, corrected: corrected, maxDiff: maxDiff, text: text };
+  }
+  var api = { correctionSummary: correctionSummary, intervalHeading: intervalHeading, pooledHeading: pooledHeading, hrWarning: hrWarning, snapshot: snapshot, createRevision: createRevision, webRUnavailable: webRUnavailable };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmNphPage = api;
 })(typeof window !== "undefined" ? window : globalThis);

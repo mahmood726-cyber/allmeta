@@ -79,41 +79,43 @@ const MathUtils = (function() {
 
 
  normQuantile: function(p) {
-
- if (p <= 0) return -Infinity;
-
- if (p >= 1) return Infinity;
-
- if (p === 0.5) return 0;
-
-
-
+ // Standard-normal quantile: Wichura (1988) AS 241 (PPND16), the algorithm of R's qnorm (relative error
+ // ~1e-16; the port in shared/ma-core.js _qnorm). IPD-Quant fix: the old body evaluated Acklam's
+ // coefficients inside AS 241's branch structure (r = 0.180625 - q^2, tail r = sqrt(-log p)) and returned
+ // -1.0022 for p = 0.975 (R qnorm 1.959964) and +1.0022 for p = 0.025.
+ if (isNaN(p) || p < 0 || p > 1) return NaN;
+ if (p === 0) return -Infinity;
+ if (p === 1) return Infinity;
  const q = p - 0.5;
-
+ let r, val;
  if (Math.abs(q) <= 0.425) {
-
- const r = 0.180625 - q * q;
-
- return q * (((((((NORM_A[0]*r+NORM_A[1])*r+NORM_A[2])*r+NORM_A[3])*r+NORM_A[4])*r+NORM_A[5])*r+1) /
-
- (((((NORM_B[0]*r+NORM_B[1])*r+NORM_B[2])*r+NORM_B[3])*r+NORM_B[4])*r+1));
-
+ r = 0.180625 - q * q;
+ return q * (((((((r * 2509.0809287301226727 + 33430.575583588128105) * r + 67265.770927008700853) * r +
+ 45921.953931549871457) * r + 13731.693765509461125) * r + 1971.5909503065514427) * r +
+ 133.14166789178437745) * r + 3.387132872796366608) /
+ (((((((r * 5226.495278852854561 + 28729.085735721942674) * r + 39307.89580009271061) * r +
+ 21213.794301586595867) * r + 5394.1960214247511077) * r + 687.1870074920579083) * r +
+ 42.313330701600911252) * r + 1);
  }
-
-
-
- let r = q < 0 ? p : 1 - p;
-
- r = Math.max(1e-300, r); // Guard against floating point underflow
-
- r = Math.sqrt(-Math.log(r));
-
- const x = (((((NORM_C[0]*r+NORM_C[1])*r+NORM_C[2])*r+NORM_C[3])*r+NORM_C[4])*r+NORM_C[5]) /
-
- ((((NORM_D[0]*r+NORM_D[1])*r+NORM_D[2])*r+NORM_D[3])*r+1);
-
- return q < 0 ? -x : x;
-
+ r = Math.sqrt(-Math.log(q < 0 ? p : 1 - p));
+ if (r <= 5) {
+ r -= 1.6;
+ val = (((((((r * 7.7454501427834140764e-4 + 0.0227238449892691845833) * r + 0.24178072517745061177) * r +
+ 1.27045825245236838258) * r + 3.64784832476320460504) * r + 5.7694972214606914055) * r +
+ 4.6303378461565452959) * r + 1.42343711074968357734) /
+ (((((((r * 1.05075007164441684324e-9 + 5.475938084995344946e-4) * r + 0.0151986665636164571966) * r +
+ 0.14810397642748007459) * r + 0.68976733498510000455) * r + 1.6763848301838038494) * r +
+ 2.05319162663775882187) * r + 1);
+ } else {
+ r -= 5;
+ val = (((((((r * 2.01033439929228813265e-7 + 2.71155556874348757815e-5) * r + 0.0012426609473880784386) * r +
+ 0.026532189526576123093) * r + 0.29656057182850489123) * r + 1.7848265399172913358) * r +
+ 5.4637849111641143699) * r + 6.6579046435011037772) /
+ (((((((r * 2.04426310338993978564e-15 + 1.4215117583164458887e-7) * r + 1.8463183175100546818e-5) * r +
+ 7.868691311456132591e-4) * r + 0.0148753612908506148525) * r + 0.13692988092273580531) * r +
+ 0.59983220655588793769) * r + 1);
+ }
+ return q < 0 ? -val : val;
  },
 
 
@@ -4171,13 +4173,25 @@ function runRandomForestHeterogeneity() {
 
 
 
- rf.fit(APP.data, covariates, treatmentVar, outcomeVar);
+ // The forest needs the arms as 0 and 1. Coded 1 and 2, or written as words, every effect came out as 0.0.
+ var rfArms = ipdResolveBinaryArmMapping(APP.data, treatmentVar);
+ if (rfArms.error) {
+ hideLoadingOverlay();
+ showNotification(rfArms.error, 'warning');
+ return;
+ }
+ var rfData = APP.data.filter(function(d) { return ipdNormalizeArmToken(d[treatmentVar]); }).map(function(d) {
+ var row = Object.assign({}, d);
+ row[treatmentVar] = ipdNormalizeArmToken(d[treatmentVar]) === rfArms.treatmentToken ? 1 : 0;
+ return row;
+ });
+ rf.fit(rfData, covariates, treatmentVar, outcomeVar);
 
 
 
- var predictions = rf.predict(APP.data);
+ var predictions = rf.predict(rfData);
 
- var oobScore = rf.getOOBScore(APP.data, outcomeVar);
+ var oobScore = rf.getOOBScore(rfData, outcomeVar);
 
 
 
@@ -9556,144 +9570,95 @@ function runGEstimation(data, outcomeVar, treatmentVar, covariates) {
 
 function runIVMetaAnalysis(studyData) {
 
+ // Summary-data Mendelian randomisation: fixed-effect IVW, MR-Egger and the weighted median.
+ // Rows need betaX (not 0), betaY and seBetaY (above 0). A row with a missing value is refused.
 
+ studyData.forEach(function(s, i) {
+ if (!s || !Number.isFinite(s.betaX) || !Number.isFinite(s.betaY) || !Number.isFinite(s.seBetaY) || s.betaX === 0 || !(s.seBetaY > 0)) {
+ throw new Error("row " + (i + 1) + " has a missing or unusable value (betaX not 0, betaY, seBetaY above 0)");
+ }
+ });
 
  var k = studyData.length;
 
-
-
  var ratios = studyData.map(function(s) {
-
- return {
-
- study: s.study,
-
- ratio: s.betaY / s.betaX,
-
- se: Math.abs(s.seBetaY / s.betaX)
-
- };
-
+ return { study: s.study, ratio: s.betaY / s.betaX, se: Math.abs(s.seBetaY / s.betaX) };
  });
-
-
 
  var weights = ratios.map(function(r) { return 1 / (r.se * r.se); });
-
  var sumW = weights.reduce(function(a, b) { return a + b; }, 0);
-
- var ivwEstimate = ratios.reduce(function(sum, r, i) {
-
- return sum + weights[i] * r.ratio;
-
- }, 0) / sumW;
-
+ var ivwEstimate = ratios.reduce(function(sum, r, i) { return sum + weights[i] * r.ratio; }, 0) / sumW;
  var ivwSE = Math.sqrt(1 / sumW);
 
-
-
- var meanX = jStat.mean(studyData.map(function(s) { return Math.abs(s.betaX); }));
-
- var eggerIntercept = 0;
-
- var eggerSlope = ivwEstimate;
-
-
-
- var sumXY = 0, sumX2 = 0, sumY = 0, sumX = 0;
-
- studyData.forEach(function(s, i) {
-
+ // MR-Egger: outcome effects on exposure effects, each variant coded to its exposure-raising
+ // allele, weights 1 / seBetaY^2 (Bowden 2015; R lm(by ~ bx, weights = 1 / byse^2)).
+ var sw = 0, swx = 0, swy = 0, swxy = 0, swx2 = 0;
+ var ex = [], ey = [], ew = [];
+ studyData.forEach(function(s) {
  var x = Math.abs(s.betaX);
-
- var y = s.betaY * Math.sign(s.betaX);
-
- var w = weights[i];
-
- sumXY += w * x * y;
-
- sumX2 += w * x * x;
-
- sumY += w * y;
-
- sumX += w * x;
-
+ var y = s.betaX < 0 ? -s.betaY : s.betaY;
+ var w = 1 / (s.seBetaY * s.seBetaY);
+ ex.push(x); ey.push(y); ew.push(w);
+ sw += w; swx += w * x; swy += w * y; swxy += w * x * y; swx2 += w * x * x;
  });
-
-
-
- eggerSlope = (sumW * sumXY - sumX * sumY) / (sumW * sumX2 - sumX * sumX);
-
- eggerIntercept = (sumY - eggerSlope * sumX) / sumW;
-
-
-
- var sortedRatios = ratios.slice().sort(function(a, b) { return a.ratio - b.ratio; });
-
- var cumWeight = 0;
-
- var medianEstimate = sortedRatios[0].ratio;
-
- for (var i = 0; i < sortedRatios.length; i++) {
-
- cumWeight += 1 / (sortedRatios[i].se * sortedRatios[i].se);
-
- if (cumWeight >= sumW / 2) {
-
- medianEstimate = sortedRatios[i].ratio;
-
- break;
-
+ var sxx = swx2 - swx * swx / sw;
+ var eggerOK = k >= 3 && sxx > 1e-12 * swx2;
+ var eggerSlope = eggerOK ? (swxy - swx * swy / sw) / sxx : NaN;
+ var eggerIntercept = eggerOK ? (swy - eggerSlope * swx) / sw : NaN;
+ var eggerSlopeSE = NaN, eggerInterceptSE = NaN, eggerInterceptP = NaN, eggerSlopeP = NaN;
+ if (eggerOK) {
+ var rss = 0;
+ for (var e = 0; e < k; e++) { var res = ey[e] - eggerIntercept - eggerSlope * ex[e]; rss += ew[e] * res * res; }
+ // residual scale not below 1: too little scatter must not narrow the interval
+ var scale = Math.max(1, rss / (k - 2));
+ eggerSlopeSE = Math.sqrt(scale / sxx);
+ eggerInterceptSE = Math.sqrt(scale * (1 / sw + (swx / sw) * (swx / sw) / sxx));
+ eggerSlopeP = AlmTail.p2t(eggerSlope / eggerSlopeSE, k - 2);
+ eggerInterceptP = AlmTail.p2t(eggerIntercept / eggerInterceptSE, k - 2);
  }
 
+ // Weighted median (Bowden 2016): the 50% point of the weighted empirical distribution of the
+ // ratios, interpolated between the two neighbours; weights (betaX / seBetaY)^2, as
+ // MendelianRandomization::mr_median.
+ var order = ratios.map(function(r, i) { return i; }).sort(function(a, b) { return ratios[a].ratio - ratios[b].ratio; });
+ var mid = [], running = 0;
+ order.forEach(function(i) { running += weights[i]; mid.push((running - 0.5 * weights[i]) / sumW); });
+ var kk = 0;
+ while (kk < mid.length && mid[kk] < 0.5) kk++;
+ var medianEstimate;
+ if (kk === 0) medianEstimate = ratios[order[0]].ratio;
+ else if (kk >= k) medianEstimate = ratios[order[k - 1]].ratio;
+ else {
+ var lo = ratios[order[kk - 1]].ratio, hi = ratios[order[kk]].ratio;
+ medianEstimate = lo + (hi - lo) * (0.5 - mid[kk - 1]) / (mid[kk] - mid[kk - 1]);
  }
 
-
-
- var Q = ratios.reduce(function(sum, r, i) {
-
- return sum + weights[i] * Math.pow(r.ratio - ivwEstimate, 2);
-
- }, 0);
-
- var I2 = Math.max(0, (Q - (k - 1)) / Q * 100);
-
-
+ var Q = ratios.reduce(function(sum, r, i) { return sum + weights[i] * Math.pow(r.ratio - ivwEstimate, 2); }, 0);
+ var I2 = Q > 0 ? Math.max(0, (Q - (k - 1)) / Q * 100) : 0;
 
  return {
-
  method: "Instrumental Variable Meta-Analysis (Mendelian Randomization)",
-
  nInstruments: k,
-
  IVW: {
-
  estimate: ivwEstimate,
-
  se: ivwSE,
-
  ci: [ivwEstimate - getConfZ() *ivwSE, ivwEstimate + getConfZ() *ivwSE],
-
- pValue: 2 * (1 - jStat.normal.cdf(Math.abs(ivwEstimate / ivwSE), 0, 1))
-
+ pValue: AlmTail.p2norm(ivwEstimate / ivwSE)
  },
-
  MREgger: {
-
  slope: eggerSlope,
-
+ slopeSE: eggerSlopeSE,
+ slopePValue: eggerSlopeP,
  intercept: eggerIntercept,
-
- pleiotropyTest: Math.abs(eggerIntercept) > 0.1 ? "Potential pleiotropy detected" : "No evidence of pleiotropy"
-
+ interceptSE: eggerInterceptSE,
+ interceptPValue: eggerInterceptP,
+ pleiotropyTest: !eggerOK ? "Not estimable (needs at least 3 variants with different exposure effects)" :
+ (eggerInterceptP < 0.05 ? "Intercept differs from 0 (p = " + eggerInterceptP.toPrecision(2) + "): possible directional pleiotropy" :
+ "No evidence of directional pleiotropy (intercept p = " + eggerInterceptP.toPrecision(2) + ")")
  },
-
  weightedMedian: medianEstimate,
-
  heterogeneity: { Q: Q, I2: I2 },
-
- reference: "Burgess S, et al. Genet Epidemiol 2013;37:658-665"
-
+ reference: "Burgess S, et al. Genet Epidemiol 2013;37:658-665; Bowden J, et al. Int J Epidemiol 2015;44:512-525; Bowden J, et al. Genet Epidemiol 2016;40:304-314"
  };
 
  }

@@ -131,8 +131,11 @@
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
+        if (parts.length > 3 && parts[parts.length - 1] === "") parts.pop();   // one trailing comma
         // a heading line (first row, no digit in any cell: "y_cum, se_cum, n_cum") is not a look
         if (!rows.length && !errors.length && parts.length >= 2 && !/\d/.test(line) && !parts.some(function (p) { return /^(na|n\/a|nan|\.|-|)$/i.test(p.trim()); })) continue;
+        // "0,5, 1,2" (decimal commas) and "0.5, 0.2, 1,344" (a thousands separator) were read as y = 0, se = 5, n = 1 and as n = 1
+        if (parts.length > 3) { errors.push("line " + (i + 1) + ": more than three values; write decimals with a point and numbers without a thousands separator"); continue; }
         if (parts.length === 2) {
           var t = cell(parts[0]), z = cell(parts[1]);
           if (!isFinite(t) || !isFinite(z)) { errors.push("line " + (i + 1) + ": t and z must each be one number"); continue; }

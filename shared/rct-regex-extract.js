@@ -69,6 +69,10 @@
   // followed by this measure's number, and neither is one that says the measure is missing or starts a second clause
   // ("could not be estimated, and the survival time was 15 months").
   var TURNS = /\b(?:whereas|while|but|although|however|mean|median|average|proportion|percentage|difference|change|not|cannot|could|unable|unavailable)\b|[,;]\s*and\s+(?:the|an?|its|their)\b/i;
+  // At any length: the measure is said to be missing ("was not estimable; mean age was 65"), or the number after a comma or
+  // semicolon is a mean, median or average of something else.
+  var MISSING = /\b(?:cannot|unable|unavailable|not\s+(?:be\s+)?(?:estimable|estimated|calculable|calculated|computed|available|reported|reached))\b|[,;]\s*(?:(?:and|with|but)\s+)?(?:(?:the|a|an)\s+)?(?:mean|median|average)\b(?!\s+difference)/i;
+  var TIME_UNIT = /^\s*[)\]]?\s*(?:hours?|days?|weeks?|months?|years?)\b/i;
   // A number followed by a unit is not a ratio ("15 months (95% CI 3 to 26)", "15% (95% CI ...)").
   var UNIT = /^\s*(?:%|per\s?cent\b|(?:hours?|days?|weeks?|months?|years?|minutes?|points?|kg|g|mg|cm|mm|mmHg|mmol|ml)\b)/i;
   function buildRe(kw, flags) {
@@ -131,10 +135,11 @@
       var re = c.re, m;
       re.lastIndex = 0;
       while ((m = re.exec(text)) !== null) {
-        if (c.m.otherName.test(m[1]) || c.m.otherAbbr.test(m[1]) || (c.m.ratio && m[1].length > 40 && TURNS.test(m[1]))) { re.lastIndex = m.index + 1; continue; } // the nearer measure owns the number
+        if (c.m.otherName.test(m[1]) || c.m.otherAbbr.test(m[1]) || MISSING.test(m[1]) || (c.m.ratio && m[1].length > 40 && TURNS.test(m[1]))) { re.lastIndex = m.index + 1; continue; } // the nearer measure owns the number
         var est = num(m[2]), level = parseInt(m[3], 10) / 100, lo = num(m[4]), hi = num(m[5]);
         if (est == null || lo == null || hi == null) continue;
         if (c.m.ratio && UNIT.test(m[0].slice(m[0].indexOf(m[2], m[0].indexOf(m[1]) + m[1].length) + m[2].length))) continue;
+        if (c.m.ratio && TIME_UNIT.test(text.slice(m.index + m[0].length, m.index + m[0].length + 20))) continue;   // "65 (95% CI 60 to 70) years"
         var sEst = m[m.length - 4], sLo = m[m.length - 2], sHi = m[m.length - 1]; // as written, counted from the end
         // A logarithm of a ratio is not a ratio, whatever its sign: "log hazard ratio (HR) 0.1 (95% CI -0.05 to 0.3)".
         if (c.m.ratio && c.m.logBefore.test(text.slice(Math.max(0, m.index - 60), m.index))) continue;
@@ -143,6 +148,9 @@
           // or an absolute risk reduction (ARR) read as "aRR" is not a ratio at all: drop it.
           if (/\u2212/.test(sEst + sLo + sHi) || /^ARR\b/.test(m[0])) continue;
           est = Math.abs(est); lo = Math.abs(lo); hi = Math.abs(hi);
+          // Without its dash the estimate must sit in the middle of the interval on the log scale. "HR 0.1 (95% CI -0.05
+          // to 0.3)" does not: that is a log ratio or a misprint, and nothing is reported.
+          if (!(lo > 0 && hi > lo && Math.abs(Math.log(est * est / (lo * hi))) / 2 <= Math.log(hi / lo) / 20)) continue;
         } else if (!c.m.ratio) {
           // A difference sits in the middle of its interval: that settles an unsure dash before the lower limit. When
           // neither reading, or both, put the estimate in the middle, the sign cannot be told and nothing is reported.

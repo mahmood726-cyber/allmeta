@@ -306,11 +306,11 @@
       const xbar = xs.reduce((a,b)=>a+b,0)/n, ybar = ys.reduce((a,b)=>a+b,0)/n;
       let sxx=0, sxy=0;
       for (let i=0;i<n;i++) { sxx += (xs[i]-xbar)**2; sxy += (xs[i]-xbar)*(ys[i]-ybar); }
-      if (!(sxx > 1e-12 * xs.reduce((a,x)=>a+x*x,0))) return null;   // equal SEs (up to rounding): no slope, no test
+      if (!(sxx > 1e-20 * xs.reduce((a,x)=>a+x*x,0))) return null;   // equal SEs (up to rounding): no slope, no test; the same limit as shared/egger.js
       const beta = sxy / sxx;
       const alpha = ybar - beta * xbar;
       let rss = 0;
-      for (let i=0;i<n;i++) { const r = ys[i] - alpha - beta*xs[i]; rss += r*r; }
+      for (let i=0;i<n;i++) { const r = (ys[i]-ybar) - beta*(xs[i]-xbar); rss += r*r; }
       const df = n-2;
       const sigma2 = rss / df;
       const seAlpha = Math.sqrt(sigma2 * (1/n + xbar*xbar/sxx));
