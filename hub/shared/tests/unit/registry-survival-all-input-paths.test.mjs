@@ -20,7 +20,7 @@ function page() {
   vm.createContext(ctx);
   vm.runInContext(read("shared/vendor/registry-ipd/engine.js"), ctx);
   const rec = ctx.RIPD.reconstruct;
-  ctx.RIPD.reconstruct = (t, o) => rec(t, Object.assign({}, o, { bootstrap: 20 }));   // the envelope is not tested here
+  ctx.RIPD.reconstruct = (t, o) => rec(t, Object.assign({}, o, { bootstrap: 4 }));   // the envelope is not tested here
   vm.runInContext(read("registry-survival/index.html").match(/<script>([\s\S]*?)<\/script>/)[1], ctx);
   const unescape = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
   node("f-trial").value = "";
@@ -113,6 +113,9 @@ const CASES = [
   ["stratified HR", A, (t) => { t.hr = { value: 0.3, method: "stratified Cox", favors_arm_id: "e" }; }, "warn", /HR method "stratified Cox" \(the reconstruction has the two arms only: no strata/],
   ["stratified HR that is met, with its ties method", A, (t) => { t.hr = { value: 0.62, method: "Cox stratified by region, Efron ties", favors_arm_id: "e" }; }, "warn", /HR method "Cox stratified by region, Efron ties" \(the reconstruction has the two arms only/],
   ["adjusted HR in Tier B", B, (t) => { t.hr.method = "Cox model adjusted for age (Breslow)"; }, "warn", /HR method "Cox model adjusted for age \(Breslow\)" \(the reconstruction has the two arms only/],
+  ["stratified HR is not compared, whatever its number", A, (t) => { t.hr = { value: 0.687, method: "Stratified Cox, Breslow ties", favors_arm_id: "e" }; }, "warn", /The posted HR \(0\.687, method "Stratified Cox, Breslow ties"\) was not compared with the reconstruction: its method says more than a Cox model of the two arms/],
+  ["ties method that is denied", A, (t) => { t.hr = { value: 0.303, method: "Cox exact (not Efron)", favors_arm_id: "e" }; }, "warn", /was not compared with the reconstruction: the text does not say clearly how ties were handled/],
+  ["two ties methods", A, (t) => { t.hr = { value: 0.303, method: "Cox, Efron or Breslow", favors_arm_id: "e" }; }, "warn", /was not compared with the reconstruction: the text does not say clearly how ties were handled/],
   ["HR with exact ties", A, (t) => { t.hr = { value: 0.303, method: "Cox exact ties", favors_arm_id: "e" }; }, "warn", /The posted HR \(0\.303, method "Cox exact ties"\) was not compared with the reconstruction/],
   ["median interval from 0 in Tier B", B, (t) => { t.arms[1].median.ci_low = 0; }, "warn", /The median interval of c starts at 0, so the bootstrap takes its width from the upper limit alone/],
   ["HR interval from 0", A, (t) => { t.hr = { value: .55, ci_low: 0, ci_high: .9 }; }, "refuse", /ci_low must be above 0, got 0/],
@@ -120,6 +123,7 @@ const CASES = [
   ["field that starts with an underscore", A, (t) => { t.arms[0]._total = 86; }, "warn", /Not read in arm e: _total\./],
   ["key given twice", A, null, "refuse", /"N" is given twice/, (x) => x.replace('"N":200', '"N":300,"N":200')],
   ["key given twice, with many spaces before the colon", A, null, "refuse", /"N" is given twice/, (x) => x.replace('"N":200', '"N":300,"N"' + " ".repeat(400) + ":200")],
+  ["empty key given twice", A, null, "refuse", /"" is given twice/, (x) => x.replace('"N":200', '"":1,"":2,"N":200')],
   ["follow-up after the last time in the file, with a curve", A, (t) => { t.arms[0].follow_up_max = 60; delete t.arms[0].number_at_risk; delete t.arms[1].number_at_risk; }, "warn", /Arm e: follow_up_max is 60, but the reconstructed times end at/],
   ["follow-up of 0", A, (t) => { t.arms[0].follow_up_max = 0; }, "refuse", /follow_up_max must be above 0/],
 ];
@@ -188,6 +192,17 @@ test("a survival that is only rounded is not named", () => {
     const p = page(), r = p.run(t);
     assert.ok(r && r.arms, p.text());
     assert.doesNotMatch(p.text(), /survival not met/, `${digits} digits`);
+  }
+});
+
+// 43 patients: S 0.488 after 22 events. Posted as 0.500 it is not met; posted as 0.50 the rounding could hide the gap.
+test("the reporting step is read from the digits as typed, trailing zeros included", () => {
+  const t = plain(); t.arms.forEach((a) => { a.N = 43; a.km_points = [{ t: 0, S: 1 }, { t: 6, S: .5 }, { t: 12, S: .5 }, { t: 18, S: .5 }]; });
+  for (const [typed, named] of [["0.500", true], ["0.50", false], ["0.5", false], ["5.0e-1", false], ["5.00e-1", true], ["500e-3", true]]) {
+    const p = page(); p.run(t, (x) => x.replaceAll('"S":0.5', `"S":${typed}`));
+    const S = survivalAt(survival(parse(p.csv()).slice(1).filter((x) => x[0] === "e").map((x) => ({ time: +x[2], event: x[3] === "1" }))), 6);
+    assert.ok(Math.abs(S - .5) > .0105 && Math.abs(S - .5) < .015, `S ${S}`);
+    assert.equal(/Arm e: survival not met/.test(p.text()), named, `${typed}: ${p.text()}`);
   }
 });
 

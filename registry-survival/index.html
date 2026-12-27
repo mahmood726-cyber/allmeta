@@ -318,13 +318,21 @@
     //                       plus half the reporting step (0.0005 if the arm's curve is posted to 0.001, 0.005 if to 0.01)
     //   median              survfit's median (midpoint of a plateau at 0.5)                  at most 5% and 1 month
     //   HR                  Cox model with the posted handling of ties; both if not posted   at most 5% and 0.05
-    //                       "exact" or "discrete" ties: not compared, and said so
+    //                       not compared, and said so: exact ties, unclear ties, strata, covariates or other terms
     //   follow_up_max       last time in the file                                            at most 1%
     // Both limits must hold. A number without a comparison (intervals, p values) is listed in unusedNote.
     function met(gap, posted, absolute, relative) { gap = Math.abs(gap) - 1e-9; return gap <= absolute && gap <= relative * Math.abs(posted); }
-    function reportingStep(points) {
-      var digits = Math.max.apply(null, [2].concat(points.map(function (p) { return (String(p.S).split(".")[1] || "").length; })));
-      return Math.pow(10, -Math.min(digits, 9));
+    // The step an arm's survival was posted in, from the digits as typed: 0.500 is posted to 0.001, and as a number it is 0.5.
+    // Takes text that has parsed; every number in it is read again as text. A curve with fewer than two decimals counts as two.
+    function reportingSteps(text) {
+      var typed = JSON.parse(text.replace(/"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, function (m) { return m[0] === '"' ? m : '"' + m + '"'; }));
+      return typed.arms.map(function (a) {
+        var digits = ((a && a.km_points) || []).reduce(function (most, p) {
+          var part = String(p && p.S).toLowerCase().split("e");
+          return Math.max(most, (part[0].split(".")[1] || "").length - (Number(part[1]) || 0));
+        }, 2);
+        return Math.pow(10, -Math.min(digits, 9));
+      });
     }
     function worstGap(rows, absolute, relative) {
       var size = function (p) { var g = Math.abs(p.got - p.posted); return Math.max(g / absolute, g / (relative * Math.abs(p.posted) || 1e-9)); };
@@ -363,9 +371,12 @@
       var e = at("experimental", 1), c = at("comparator", 0), rows = [];
       r.arms[e].ipd.forEach(function (x) { rows.push({ time: x.time, status: x.status, x: 1 }); });
       r.arms[c].ipd.forEach(function (x) { rows.push({ time: x.time, status: x.status, x: 0 }); });
-      var method = String(hr.method || ""), named = /efron/i.test(method) ? "Efron" : /breslow/i.test(method) ? "Breslow" : "";
-      if (!named && /exact|discrete/i.test(method)) return "The posted HR (" + hr.value + ', method "' + method + '") was not compared with the reconstruction: programs use the name exact for different treatments of ties, and this page has only Efron and Breslow.';
-      var tried = (named ? [named] : ["Efron", "Breslow"]).map(function (ties) { return { ties: ties, hr: coxHR(rows, ties === "Efron") }; });
+      var method = String(hr.method || ""), ties = tiesMethod(method), other = otherTerms(method);
+      var why = ties === "unclear" ? "the text does not say clearly how ties were handled" :
+        ties === "exact" ? "programs use the name exact for different treatments of ties, and this page has only Efron and Breslow" :
+        other && !/^log ?rank( test)?$/.test(other) ? "its method says more than a Cox model of the two arms, and the reconstruction has no strata, covariates or other terms" : "";
+      if (why) return "The posted HR (" + hr.value + ', method "' + method + '") was not compared with the reconstruction: ' + why + ".";
+      var tried = (ties ? [ties] : ["Efron", "Breslow"]).map(function (name) { return { ties: name, hr: coxHR(rows, name === "Efron") }; });
       if (tried.some(function (q) { return q.hr != null && met(q.hr - hr.value, hr.value, 0.05, 0.05); })) return "";
       return "The posted HR is " + hr.value + "; the reconstruction gives " + (tried[0].hr == null ? "no estimate, because the arms do not overlap" :
         tried.map(function (q) { return q.hr.toFixed(3) + " (" + q.ties + " ties)"; }).join(" or ")) + ".";
@@ -374,7 +385,7 @@
       var out = [], E = window.RIPD && RIPD._, B = r.tier === "B", checks = (r.audit && r.audit.checks) || {}, trial = prepared.trial;
       if (!E || !r.arms) return out;
       var unit = MONTHS[String(trial.time_unit || "").toLowerCase().trim().replace(/s$/, "")];
-      trial.arms.forEach(function (a) {
+      trial.arms.forEach(function (a, i) {
         var rec = r.arms.filter(function (x) { return x.arm_id === a.arm_id; })[0], who = "Arm " + (a.label || a.arm_id) + ": ";
         if (!rec || !rec.ipd) return;
         var kmPts = a.km_points || [], last = Math.max.apply(null, kmPts.map(function (p) { return p.t; })), km = E.kmFromIPD(rec.ipd);
@@ -388,7 +399,7 @@
         if (most) out.push(who + "number at risk not met at " + missed.length + " of " + rows.length + " times, most at " + two(most) +
           (missed.length > 1 ? " (also " + missed.filter(function (p) { return p !== most; }).map(two).join("; ") + ")" : "") + ".");
         if (B && kmPts.length) out.push(who + "the km_points were not used, because not every arm has three of them.");
-        var step = reportingStep(kmPts);
+        var step = prepared.steps[i];
         var off = kmPts.map(function (p) { return { t: p.t, posted: p.S, got: E.evalKM(km, p.t) }; }).filter(function (p) { return !met(Math.max(0, Math.abs(p.got - p.posted) - step / 2), p.posted, 0.01, 0.1); });
         var worst = worstGap(off, 0.01, 0.1);
         if (worst) out.push(who + "survival not met at " + off.length + " of " + kmPts.length + " points, most at time " + worst.t + ": " + worst.posted + " posted, " + worst.got.toFixed(Math.max(3, 1 - Math.round(Math.log10(step)))) + " reconstructed.");
@@ -418,6 +429,12 @@
       });
       var g = gaps.sort(function (x, y) { return (y.got - y.posted) - (x.got - x.posted); })[0];
       return g ? "Events and censorings of an interval are placed at its end, so the posted number at risk is met just after each time, not at it. R's survfit counts at the time: for arm " + g.who + " at time " + g.t + " it shows " + g.got + " where " + g.posted + " is posted (the largest gap)." : "";
+    }
+    // "Efron", "Breslow", "exact", "" when none is named, or "unclear" when two are, or one is denied ("exact, not Efron").
+    function tiesMethod(method) {
+      var names = (method.toLowerCase().match(/efron|breslow|exact|discrete/g) || []).map(function (n) { return n === "efron" ? "Efron" : n === "breslow" ? "Breslow" : "exact"; });
+      if (names.some(function (n) { return n !== names[0]; }) || (names.length && /\b(not|no|non|without|instead|rather|than|except|never)\b|n't\b/i.test(method))) return "unclear";
+      return names[0] || "";
     }
     // What a method text says beyond a Cox model of the two arms and its ties: strata, covariates, another test.
     function otherTerms(method) {
@@ -526,9 +543,10 @@
     function run() {
       lastResult = null;
       var vb = $("verdict-box"), prepared = prepareTrial(parseTrial()), trial = prepared.trial, narNote = "";
+      if (trial) prepared.steps = reportingSteps($("f-trial").value);
       clearResults();   // a refused trial must not leave the previous one's numbers on screen
       var twice = trial && repeatedKey($("f-trial").value);
-      if (twice) { vb.innerHTML = '<p class="badge none">' + esc('Not reconstructed: "' + twice + '" is given twice in one object, and only the last would be read.') + "</p>"; return; }
+      if (twice != null) { vb.innerHTML = '<p class="badge none">' + esc('Not reconstructed: "' + twice + '" is given twice in one object, and only the last would be read.') + "</p>"; return; }
       if (!trial) { vb.innerHTML = '<p class="badge none">' + esc(prepared.error) + "</p>"; return; }
       if (!window.RIPD) { vb.innerHTML = '<p class="badge none">Engine not loaded.</p>'; return; }
       var problems = inputProblems(trial);
