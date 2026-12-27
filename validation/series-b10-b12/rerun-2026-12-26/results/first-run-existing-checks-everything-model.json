@@ -1,2783 +1,3637 @@
 {
  "id": "everything-model",
  "file": "shared/everything-model.js",
- "sourceSha256": "ee2a55e712732cdef6d8f5560122b109ce57d8c67339e6448da01c72ab28d31c",
- "candidateSites": 462,
+ "sourceSha256": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
+ "candidateSites": 518,
  "mutants": [
   {
-   "line": 323,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;"
-  },
-  {
-   "line": 361,
+   "line": 329,
+   "col": 28,
    "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "gammaSummary[times[tt]] = { estimate: gamma[tt], se: gCol[tt] >= 0 ? seOf(gCol[tt]) : 0, is_reference: (tt === tIdx[refTime]) };"
-  },
-  {
-   "line": 441,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }"
-  },
-  {
-   "line": 431,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "var e = rows[ri].yi - rowBias[ri]; for (var b = 0; b < col[ri].length; b++) e -= beta[col[ri][b]];"
-  },
-  {
-   "line": 448,
-   "change": "const 200 -> 201",
-   "status": "survived",
-   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
-  },
-  {
-   "line": 238,
-   "change": "+ -> -",
-   "status": "survived",
-   "text": "for (var s2 = 0; s2 < studies.length; s2++) sumD2 += delta[s2] * delta[s2] + Vpost[s2];"
-  },
-  {
-   "line": 92,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "var ci = col[idx[i]], wi = 1 / rows[idx[i]].vi;"
-  },
-  {
-   "line": 211,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var w = 1 / rows[i].vi;"
-  },
-  {
-   "line": 188,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "if (g >= 0) c.push(g);"
-  },
-  {
-   "line": 209,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var i = 0; i < rows.length; i++) {"
-  },
-  {
-   "line": 91,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (i = 0; i < n; i++) {"
-  },
-  {
-   "line": 325,
-   "change": "* -> /",
-   "status": "survived",
-   "text": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {"
-  },
-  {
-   "line": 448,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
-  },
-  {
-   "line": 84,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "logDet += Math.log1p(tau2 * sInv);"
-  },
-  {
-   "line": 260,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var i4 = 0; i4 < rows.length; i4++) {"
-  },
-  {
-   "line": 247,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var i3 = 0; i3 < rows.length; i3++) {"
-  },
-  {
-   "line": 224,
-   "change": "/ -> *",
-   "status": "survived",
-   "text": "var num = 0, denom = 1 / tau2;"
-  },
-  {
-   "line": 442,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var grid = [0], gi, bestI = 0, bestL = ll(0);"
-  },
-  {
-   "line": 140,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var n = M.length, tiny = 1e-12 * Math.max.apply(null, M.map(function (r, i) { return Math.abs(r[i]); })), A = M.map(function (r, i) { var e "
-  },
-  {
-   "line": 72,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "if (wantCov) { A = []; B = new Array(nPar).fill(0); for (a = 0; a < nPar; a++) { A.push(new Array(nPar).fill(0)); } }"
-  },
-  {
-   "line": 99,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (a = 0; a < nPar; a++) xc[a] = -xbar[a];"
-  },
-  {
-   "line": 98,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "var cj = col[idx[i]], wj = 1 / rows[idx[i]].vi, yc = rows[idx[i]].yi - rowBias[idx[i]] - yBar;"
-  },
-  {
-   "line": 341,
-   "change": "const 1 -> 2",
-   "status": "killed",
-   "text": "sInvB += 1 / rr0.vi;"
-  },
-  {
-   "line": 305,
-   "change": "const 200 -> 201",
-   "status": "survived",
-   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
-  },
-  {
-   "line": 56,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "return b * (isFinite(biasScale) ? biasScale : 1);"
-  },
-  {
-   "line": 302,
-   "change": "- -> +",
    "status": "survived",
    "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
   },
   {
-   "line": 273,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "if (iter > 0 && Math.abs(ll - prevLL) < tol) {"
-  },
-  {
-   "line": 148,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }"
-  },
-  {
-   "line": 107,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "if (cov) { gls = cov.map(function (r) { var t = 0; for (var q2 = 0; q2 < nPar; q2++) t += r[q2] * B[q2]; return t; }); }"
-  },
-  {
-   "line": 335,
-   "change": ">= -> >",
-   "status": "survived",
-   "text": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;"
-  },
-  {
-   "line": 306,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "if (f1.ll >= f2.ll) { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = _profile(rows, rowBias, bySt, col, nPar, x1); }"
-  },
-  {
-   "line": 188,
-   "change": ">= -> >",
-   "status": "survived",
-   "text": "if (g >= 0) c.push(g);"
-  },
-  {
-   "line": 465,
-   "change": "const 14 -> 15",
-   "status": "survived",
-   "text": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }"
-  },
-  {
-   "line": 456,
-   "change": "+ -> -",
-   "status": "survived",
-   "text": "var t = new Array(O).fill(0.05 * (yHi - yLo) * (yHi - yLo) + 1e-12), cur = prof(t);"
-  },
-  {
-   "line": 305,
-   "change": "* -> /",
-   "status": "survived",
-   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
-  },
-  {
-   "line": 344,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "delta[sb] = tau2 * seB / (1 + tau2 * sInvB);"
-  },
-  {
-   "line": 312,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 140,
-   "change": "const 1 -> 2",
-   "status": "killed",
-   "text": "var n = M.length, tiny = 1e-12 * Math.max.apply(null, M.map(function (r, i) { return Math.abs(r[i]); })), A = M.map(function (r, i) { var e "
-  },
-  {
-   "line": 471,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "var se = seOf(o); mu[name] = { estimate: cur.beta[o], se: se, ci_lo: cur.beta[o] - Z975 * se, ci_hi: cur.beta[o] + Z975 * se };"
-  },
-  {
-   "line": 312,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 456,
-   "change": "* -> /",
-   "status": "survived",
-   "text": "var t = new Array(O).fill(0.05 * (yHi - yLo) * (yHi - yLo) + 1e-12), cur = prof(t);"
-  },
-  {
-   "line": 250,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var w3 = 1 / r3.vi;"
-  },
-  {
-   "line": 195,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];"
-  },
-  {
-   "line": 479,
-   "change": "+ -> -",
-   "status": "survived",
-   "text": "n_params: O + (nPar - O) + O,"
-  },
-  {
-   "line": 93,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "yBar += wi * (rows[idx[i]].yi - rowBias[idx[i]]);"
-  },
-  {
-   "line": 323,
-   "change": "const 9 -> 10",
-   "status": "survived",
-   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;"
-  },
-  {
-   "line": 440,
-   "change": "const 1 -> 2",
-   "status": "killed",
-   "text": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }"
-  },
-  {
-   "line": 448,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
-  },
-  {
-   "line": 290,
-   "change": "const 1.959963984540054 -> 2.15596",
-   "status": "killed",
-   "text": "var Z975 = 1.959963984540054;"
-  },
-  {
-   "line": 87,
-   "change": "const 2 -> 3",
-   "status": "killed",
-   "text": "ll += -0.5 * (n * Math.log(2 * Math.PI) + logDet + q);"
-  },
-  {
-   "line": 410,
+   "line": 520,
+   "col": 52,
    "change": "const 0 -> 1",
    "status": "killed",
-   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(times[tq] === refTime ? -1 : nPar++);"
+   "text": "function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }"
   },
   {
-   "line": 263,
-   "change": "/ -> *",
-   "status": "survived",
-   "text": "var w4 = 1 / r4.vi;"
-  },
-  {
-   "line": 462,
+   "line": 508,
+   "col": 61,
    "change": "Math.max( -> Math.min(",
    "status": "survived",
    "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
   },
   {
-   "line": 445,
-   "change": "Math.max( -> Math.min(",
-   "status": "survived",
-   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
-  },
-  {
-   "line": 432,
-   "change": "const 1 -> 2",
-   "status": "killed",
-   "text": "S += 1 / rows[ri].vi; r += e / rows[ri].vi;"
-  },
-  {
-   "line": 344,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "delta[sb] = tau2 * seB / (1 + tau2 * sInvB);"
-  },
-  {
-   "line": 233,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "Vpost[s] = 1 / denom;"
-  },
-  {
-   "line": 77,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var idx = bySt[s], sInv = 0, logDet = 0, se = 0, n = idx.length, eArr = new Array(n);"
-  },
-  {
-   "line": 254,
+   "line": 387,
+   "col": 19,
    "change": "const 0 -> 1",
    "status": "survived",
-   "text": "gamma[t] = swG > 0 ? swyG / swG : 0;"
+   "text": "for (var tt = 0; tt < times.length; tt++) {"
   },
   {
-   "line": 297,
-   "change": "const 10 -> 11",
-   "status": "survived",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 267,
+   "line": 483,
+   "col": 36,
    "change": "const 0 -> 1",
    "status": "survived",
-   "text": "mu[o] = swO > 0 ? swyO / swO : 0;"
+   "text": "if (bestI === 0 && !(sc(0) > 0)) return 0;"
   },
   {
-   "line": 96,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "yBar /= sInv; for (a = 0; a < nPar; a++) xbar[a] /= sInv;"
-  },
-  {
-   "line": 295,
-   "change": "const 10 -> 11",
-   "status": "survived",
-   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
-  },
-  {
-   "line": 458,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var iter = 0, conv = false;"
-  },
-  {
-   "line": 140,
-   "change": "const 12 -> 13",
-   "status": "survived",
-   "text": "var n = M.length, tiny = 1e-12 * Math.max.apply(null, M.map(function (r, i) { return Math.abs(r[i]); })), A = M.map(function (r, i) { var e "
-  },
-  {
-   "line": 132,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "sc += S / d - (r / d) * (r / d);"
-  },
-  {
-   "line": 72,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "if (wantCov) { A = []; B = new Array(nPar).fill(0); for (a = 0; a < nPar; a++) { A.push(new Array(nPar).fill(0)); } }"
-  },
-  {
-   "line": 134,
-   "change": "* -> /",
-   "status": "survived",
-   "text": "return -0.5 * sc;"
-  },
-  {
-   "line": 438,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var mine = []; for (var b = 0; b < blocks.length; b++) if (blockOutcome[b] === o) mine.push(st[b]);"
-  },
-  {
-   "line": 474,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0, se: gCol[ti] >= 0 ? seOf(gCol[ti]) : 0"
-  },
-  {
-   "line": 221,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (iter = 0; iter < maxIter; iter++) {"
-  },
-  {
-   "line": 237,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var sumD2 = 0;"
-  },
-  {
-   "line": 233,
+   "line": 174,
+   "col": 60,
    "change": "const 1 -> 2",
    "status": "survived",
-   "text": "Vpost[s] = 1 / denom;"
+   "text": "for (k = 0; k < bySt[s].length; k++) z[bySt[s][k]] = 1;"
   },
   {
-   "line": 324,
+   "line": 351,
+   "col": 56,
    "change": "const 0 -> 1",
    "status": "killed",
    "text": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0) <= 0"
   },
   {
-   "line": 239,
-   "change": "const 8 -> 9",
-   "status": "survived",
-   "text": "tau2 = Math.max(1e-8, sumD2 / studies.length);"
-  },
-  {
-   "line": 307,
-   "change": "* -> /",
-   "status": "survived",
-   "text": "else { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = _profile(rows, rowBias, bySt, col, nPar, x2); }"
-  },
-  {
-   "line": 56,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "return b * (isFinite(biasScale) ? biasScale : 1);"
-  },
-  {
-   "line": 208,
+   "line": 152,
+   "col": 58,
    "change": "const 0 -> 1",
    "status": "survived",
-   "text": "var swM = 0, swyM = 0;"
+   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }"
   },
   {
-   "line": 446,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "if (bestI === 0 && !(sc(0) > 0)) return 0;"
-  },
-  {
-   "line": 101,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPar; b++) A[a][b] += wj * xc[a] * xc[b]; }"
-  },
-  {
-   "line": 325,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {"
-  },
-  {
-   "line": 215,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "mu[k] = swM > 0 ? swyM / swM : 0;"
-  },
-  {
-   "line": 195,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];"
-  },
-  {
-   "line": 251,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "var resid3 = r3.yi - mu[oIdx[r3.outcome]] - delta[sIdx[r3.study]] - rowBias[i3];"
-  },
-  {
-   "line": 273,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "if (iter > 0 && Math.abs(ll - prevLL) < tol) {"
-  },
-  {
-   "line": 302,
-   "change": "Math.max( -> Math.min(",
-   "status": "survived",
-   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 316,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "var bm = bLo + (bHi - bLo) / 2;"
-  },
-  {
-   "line": 267,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "mu[o] = swO > 0 ? swyO / swO : 0;"
-  },
-  {
-   "line": 449,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];"
-  },
-  {
-   "line": 90,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (a = 0; a < nPar; a++) xbar[a] = 0;"
-  },
-  {
-   "line": 244,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var t = 0; t < times.length; t++) {"
-  },
-  {
-   "line": 202,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var gamma = new Array(times.length).fill(0);"
-  },
-  {
-   "line": 312,
-   "change": "Math.max( -> Math.min(",
-   "status": "killed",
-   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 465,
-   "change": "const 9 -> 10",
-   "status": "survived",
-   "text": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }"
-  },
-  {
-   "line": 185,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(tq === refIdx0 ? -1 : nPar++);"
-  },
-  {
-   "line": 449,
-   "change": "+ -> -",
-   "status": "survived",
-   "text": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];"
-  },
-  {
-   "line": 128,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (var b = 0; b < col[idx[i]].length; b++) e -= beta[col[idx[i]][b]];"
-  },
-  {
-   "line": 443,
-   "change": "const 10 -> 11",
-   "status": "survived",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 334,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var ob = 0; ob < outcomes.length; ob++) mu[ob] = best.beta[ob];"
-  },
-  {
-   "line": 325,
-   "change": ">= -> >",
-   "status": "survived",
-   "text": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {"
-  },
-  {
-   "line": 164,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0"
-  },
-  {
-   "line": 238,
+   "line": 265,
+   "col": 21,
    "change": "const 0 -> 1",
    "status": "survived",
    "text": "for (var s2 = 0; s2 < studies.length; s2++) sumD2 += delta[s2] * delta[s2] + Vpost[s2];"
   },
   {
-   "line": 344,
-   "change": "const 1 -> 2",
-   "status": "killed",
-   "text": "delta[sb] = tau2 * seB / (1 + tau2 * sInvB);"
-  },
-  {
-   "line": 410,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(times[tq] === refTime ? -1 : nPar++);"
-  },
-  {
-   "line": 440,
+   "line": 175,
+   "col": 16,
    "change": "const 0 -> 1",
    "status": "survived",
-   "text": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }"
+   "text": "for (q = 0; q < Q.length; q++) { var dz = 0; for (i = 0; i < n; i++) dz += Q[q][i] * z[i]; for (i = 0; i < n; i++) z[i] -= dz * Q[q][i]; }"
   },
   {
-   "line": 307,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "else { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = _profile(rows, rowBias, bySt, col, nPar, x2); }"
-  },
-  {
-   "line": 229,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "num += resid / r2.vi;"
-  },
-  {
-   "line": 474,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0, se: gCol[ti] >= 0 ? seOf(gCol[ti]) : 0"
-  },
-  {
-   "line": 85,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "for (i = 0; i < n; i++) { var de = eArr[i] - eBar; q += de * de / rows[idx[i]].vi; }"
-  },
-  {
-   "line": 441,
-   "change": "const 1 -> 2",
-   "status": "killed",
-   "text": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }"
-  },
-  {
-   "line": 148,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }"
-  },
-  {
-   "line": 314,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt, col, pHi.beta, bHi) < 0) {"
-  },
-  {
-   "line": 455,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi; })));"
-  },
-  {
-   "line": 303,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "var x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);"
-  },
-  {
-   "line": 143,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;"
-  },
-  {
-   "line": 465,
-   "change": "* -> /",
-   "status": "survived",
-   "text": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }"
-  },
-  {
-   "line": 475,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "var weak = outcomes.filter(function (name) { return tauO[name].n_studies < 5; });"
-  },
-  {
-   "line": 77,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var idx = bySt[s], sInv = 0, logDet = 0, se = 0, n = idx.length, eArr = new Array(n);"
-  },
-  {
-   "line": 230,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "denom += 1 / r2.vi;"
-  },
-  {
-   "line": 101,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPar; b++) A[a][b] += wj * xc[a] * xc[b]; }"
-  },
-  {
-   "line": 141,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (var c = 0; c < n; c++) {"
-  },
-  {
-   "line": 75,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (var s = 0; s < bySt.length; s++) {"
-  },
-  {
-   "line": 295,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
-  },
-  {
-   "line": 238,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (var s2 = 0; s2 < studies.length; s2++) sumD2 += delta[s2] * delta[s2] + Vpost[s2];"
-  },
-  {
-   "line": 446,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "if (bestI === 0 && !(sc(0) > 0)) return 0;"
-  },
-  {
-   "line": 71,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var ll = 0, A = null, B = null, i, a, b;"
-  },
-  {
-   "line": 212,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "swM += w; swyM += w * (rows[i].yi - rowBias[i]);"
-  },
-  {
-   "line": 446,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "if (bestI === 0 && !(sc(0) > 0)) return 0;"
-  },
-  {
-   "line": 252,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "swG += w3; swyG += w3 * resid3;"
-  },
-  {
-   "line": 125,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var idx = bySt[s], S = 0, r = 0;"
-  },
-  {
-   "line": 148,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }"
-  },
-  {
-   "line": 342,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "seB += (rr0.yi - rowBias[ri] - mu[oIdx[rr0.outcome]] - gamma[tIdx[rr0.time]]) / rr0.vi;"
-  },
-  {
-   "line": 148,
-   "change": "const 2 -> 3",
-   "status": "survived",
-   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }"
-  },
-  {
-   "line": 441,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }"
-  },
-  {
-   "line": 297,
-   "change": "<= -> <",
-   "status": "survived",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 411,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var col = rows.map(function (r) { var c = [oIdx[r.outcome]], g = gCol[tIdx[r.time]]; if (g >= 0) c.push(g); return c; });"
-  },
-  {
-   "line": 90,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (a = 0; a < nPar; a++) xbar[a] = 0;"
-  },
-  {
-   "line": 448,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
-  },
-  {
-   "line": 129,
-   "change": "const 1 -> 2",
-   "status": "killed",
-   "text": "S += 1 / rows[idx[i]].vi; r += e / rows[idx[i]].vi;"
-  },
-  {
-   "line": 439,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "if (!mine.length) return 0;"
-  },
-  {
-   "line": 294,
-   "change": "Math.min( -> Math.max(",
-   "status": "killed",
-   "text": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });"
-  },
-  {
-   "line": 465,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }"
-  },
-  {
-   "line": 78,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (i = 0; i < n; i++) {"
-  },
-  {
-   "line": 131,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "var d = 1 + tau2 * S;"
-  },
-  {
-   "line": 167,
-   "change": "const 2 -> 3",
-   "status": "survived",
-   "text": "if (rows.length < 2) return { ok: false, error: \"need ≥ 2 valid rows\" };"
-  },
-  {
-   "line": 72,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "if (wantCov) { A = []; B = new Array(nPar).fill(0); for (a = 0; a < nPar; a++) { A.push(new Array(nPar).fill(0)); } }"
-  },
-  {
-   "line": 254,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "gamma[t] = swG > 0 ? swyG / swG : 0;"
-  },
-  {
-   "line": 454,
-   "change": "Math.max( -> Math.min(",
-   "status": "killed",
-   "text": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });"
-  },
-  {
-   "line": 449,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];"
-  },
-  {
-   "line": 303,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "var x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);"
-  },
-  {
-   "line": 78,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (i = 0; i < n; i++) {"
-  },
-  {
-   "line": 80,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (b = 0; b < col[idx[i]].length; b++) e -= beta[col[idx[i]][b]];"
-  },
-  {
-   "line": 444,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi; } }"
-  },
-  {
-   "line": 438,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "var mine = []; for (var b = 0; b < blocks.length; b++) if (blockOutcome[b] === o) mine.push(st[b]);"
-  },
-  {
-   "line": 307,
-   "change": "+ -> -",
-   "status": "survived",
-   "text": "else { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = _profile(rows, rowBias, bySt, col, nPar, x2); }"
-  },
-  {
-   "line": 185,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(tq === refIdx0 ? -1 : nPar++);"
-  },
-  {
-   "line": 267,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "mu[o] = swO > 0 ? swyO / swO : 0;"
-  },
-  {
-   "line": 443,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 312,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 462,
-   "change": "const 300 -> 301",
-   "status": "survived",
-   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
-  },
-  {
-   "line": 312,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 440,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }"
-  },
-  {
-   "line": 96,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "yBar /= sInv; for (a = 0; a < nPar; a++) xbar[a] /= sInv;"
-  },
-  {
-   "line": 103,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (a = 0; a < nPar; a++) { B[a] += g * xbar[a] * yBar; for (b = 0; b < nPar; b++) A[a][b] += g * xbar[a] * xbar[b]; }"
-  },
-  {
-   "line": 440,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }"
-  },
-  {
-   "line": 305,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
-  },
-  {
-   "line": 200,
-   "change": "const 0.05 -> 0.055",
-   "status": "survived",
-   "text": "var tau2 = 0.05;"
-  },
-  {
-   "line": 454,
-   "change": "Math.min( -> Math.max(",
-   "status": "killed",
-   "text": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });"
-  },
-  {
-   "line": 468,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }"
-  },
-  {
-   "line": 300,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "if (fg && fg.ll > gLL) { gLL = fg.ll; gBest = gg; }"
-  },
-  {
-   "line": 444,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi; } }"
-  },
-  {
-   "line": 185,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(tq === refIdx0 ? -1 : nPar++);"
-  },
-  {
-   "line": 220,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var iter = 0;"
-  },
-  {
-   "line": 337,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (var sb = 0; sb < studies.length; sb++) {"
-  },
-  {
-   "line": 246,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var swG = 0, swyG = 0;"
-  },
-  {
-   "line": 79,
+   "line": 83,
+   "col": 39,
    "change": "- -> +",
    "status": "killed",
    "text": "var r = rows[idx[i]], e = r.yi - rowBias[idx[i]];"
   },
   {
-   "line": 225,
-   "change": "const 0 -> 1",
+   "line": 485,
+   "col": 31,
+   "change": "const 200 -> 201",
    "status": "survived",
-   "text": "for (var i2 = 0; i2 < rows.length; i2++) {"
+   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
   },
   {
-   "line": 411,
-   "change": ">= -> >",
-   "status": "survived",
-   "text": "var col = rows.map(function (r) { var c = [oIdx[r.outcome]], g = gCol[tIdx[r.time]]; if (g >= 0) c.push(g); return c; });"
-  },
-  {
-   "line": 294,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });"
-  },
-  {
-   "line": 459,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (iter = 0; iter < 20000; iter++) {"
-  },
-  {
-   "line": 314,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt, col, pHi.beta, bHi) < 0) {"
-  },
-  {
-   "line": 320,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "if (_score(rows, rowBias, bySt, col, pm.beta, bm) > 0) bLo = bm; else bHi = bm;"
-  },
-  {
-   "line": 479,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "n_params: O + (nPar - O) + O,"
-  },
-  {
-   "line": 467,
-   "change": "const 1.959963984540054 -> 2.15596",
-   "status": "survived",
-   "text": "var Z975 = 1.959963984540054, covB = cur.cov;"
-  },
-  {
-   "line": 445,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
-  },
-  {
-   "line": 128,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (var b = 0; b < col[idx[i]].length; b++) e -= beta[col[idx[i]][b]];"
-  },
-  {
-   "line": 247,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (var i3 = 0; i3 < rows.length; i3++) {"
-  },
-  {
-   "line": 85,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "for (i = 0; i < n; i++) { var de = eArr[i] - eBar; q += de * de / rows[idx[i]].vi; }"
-  },
-  {
-   "line": 100,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (a = 0; a < cj.length; a++) xc[cj[a]] += 1;"
-  },
-  {
-   "line": 443,
-   "change": "<= -> <",
-   "status": "survived",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 201,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var mu = new Array(outcomes.length).fill(0);"
-  },
-  {
-   "line": 441,
+   "line": 478,
+   "col": 92,
    "change": "/ -> *",
    "status": "killed",
    "text": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }"
   },
   {
-   "line": 250,
-   "change": "/ -> *",
+   "line": 499,
+   "col": 30,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (O > 1) for (var so = 0; so < O; so++) [[0, mid0], [mid0, 0], [3 * R2, 0]].forEach(function (pair) {"
+  },
+  {
+   "line": 351,
+   "col": 106,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0) <= 0"
+  },
+  {
+   "line": 277,
+   "col": 20,
+   "change": "const 1 -> 2",
    "status": "survived",
    "text": "var w3 = 1 / r3.vi;"
   },
   {
-   "line": 52,
+   "line": 79,
+   "col": 18,
    "change": "const 0 -> 1",
    "status": "killed",
-   "text": "if (typeof rob !== \"string\") return 0;"
+   "text": "for (var s = 0; s < bySt.length; s++) {"
   },
   {
-   "line": 140,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "var n = M.length, tiny = 1e-12 * Math.max.apply(null, M.map(function (r, i) { return Math.abs(r[i]); })), A = M.map(function (r, i) { var e "
-  },
-  {
-   "line": 211,
-   "change": "/ -> *",
-   "status": "survived",
-   "text": "var w = 1 / rows[i].vi;"
-  },
-  {
-   "line": 238,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "for (var s2 = 0; s2 < studies.length; s2++) sumD2 += delta[s2] * delta[s2] + Vpost[s2];"
-  },
-  {
-   "line": 263,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var w4 = 1 / r4.vi;"
-  },
-  {
-   "line": 215,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "mu[k] = swM > 0 ? swyM / swM : 0;"
-  },
-  {
-   "line": 400,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "if (rows.length < 2) return { ok: false, error: \"need ≥ 2 valid rows\" };"
-  },
-  {
-   "line": 335,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;"
-  },
-  {
-   "line": 143,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;"
-  },
-  {
-   "line": 239,
-   "change": "/ -> *",
-   "status": "survived",
-   "text": "tau2 = Math.max(1e-8, sumD2 / studies.length);"
-  },
-  {
-   "line": 167,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "if (rows.length < 2) return { ok: false, error: \"need ≥ 2 valid rows\" };"
-  },
-  {
-   "line": 338,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var sInvB = 0, seB = 0;"
-  },
-  {
-   "line": 148,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }"
-  },
-  {
-   "line": 221,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (iter = 0; iter < maxIter; iter++) {"
-  },
-  {
-   "line": 302,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 77,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var idx = bySt[s], sInv = 0, logDet = 0, se = 0, n = idx.length, eArr = new Array(n);"
-  },
-  {
-   "line": 94,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (a = 0; a < ci.length; a++) xbar[ci[a]] += wi;"
-  },
-  {
-   "line": 297,
-   "change": "const 120 -> 121",
-   "status": "survived",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 441,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }"
-  },
-  {
-   "line": 323,
-   "change": ">= -> >",
-   "status": "survived",
-   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;"
-  },
-  {
-   "line": 396,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var biasScale = isFinite(opts.biasScale) ? opts.biasScale : 0;"
-  },
-  {
-   "line": 316,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "var bm = bLo + (bHi - bLo) / 2;"
-  },
-  {
-   "line": 123,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var sc = 0;"
-  },
-  {
-   "line": 81,
-   "change": "const 1 -> 2",
-   "status": "killed",
-   "text": "eArr[i] = e; sInv += 1 / r.vi; logDet += Math.log(r.vi); se += e / r.vi;"
-  },
-  {
-   "line": 335,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;"
-  },
-  {
-   "line": 410,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(times[tq] === refTime ? -1 : nPar++);"
-  },
-  {
-   "line": 215,
+   "line": 177,
+   "col": 13,
    "change": "> -> >=",
    "status": "survived",
-   "text": "mu[k] = swM > 0 ? swyM / swM : 0;"
+   "text": "if (rz > 1e-8) return false;"
   },
   {
-   "line": 107,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "if (cov) { gls = cov.map(function (r) { var t = 0; for (var q2 = 0; q2 < nPar; q2++) t += r[q2] * B[q2]; return t; }); }"
-  },
-  {
-   "line": 422,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var tv = tauVec(t), m = _marginal(rows, rowBias, blocks, col, nPar, new Array(nPar).fill(0), tv, true);"
-  },
-  {
-   "line": 224,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var num = 0, denom = 1 / tau2;"
-  },
-  {
-   "line": 474,
-   "change": ">= -> >",
-   "status": "survived",
-   "text": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0, se: gCol[ti] >= 0 ? seOf(gCol[ti]) : 0"
-  },
-  {
-   "line": 335,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;"
-  },
-  {
-   "line": 337,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (var sb = 0; sb < studies.length; sb++) {"
-  },
-  {
-   "line": 126,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (var i = 0; i < idx.length; i++) {"
-  },
-  {
-   "line": 91,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (i = 0; i < n; i++) {"
-  },
-  {
-   "line": 195,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];"
-  },
-  {
-   "line": 352,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (var oo = 0; oo < outcomes.length; oo++) {"
-  },
-  {
-   "line": 147,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;"
-  },
-  {
-   "line": 209,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (var i = 0; i < rows.length; i++) {"
-  },
-  {
-   "line": 89,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "var yBar = 0, g = sInv / d;"
-  },
-  {
-   "line": 295,
-   "change": "const 10 -> 11",
-   "status": "survived",
-   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
-  },
-  {
-   "line": 455,
-   "change": "+ -> -",
-   "status": "survived",
-   "text": "var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi; })));"
-  },
-  {
-   "line": 223,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var s = 0; s < studies.length; s++) {"
-  },
-  {
-   "line": 324,
-   "change": "<= -> <",
-   "status": "survived",
-   "text": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0) <= 0"
-  },
-  {
-   "line": 295,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
-  },
-  {
-   "line": 342,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "seB += (rr0.yi - rowBias[ri] - mu[oIdx[rr0.outcome]] - gamma[tIdx[rr0.time]]) / rr0.vi;"
-  },
-  {
-   "line": 297,
-   "change": "const 10 -> 11",
-   "status": "survived",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 459,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (iter = 0; iter < 20000; iter++) {"
-  },
-  {
-   "line": 298,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var gg = 0; gg < grid.length; gg++) {"
-  },
-  {
-   "line": 85,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (i = 0; i < n; i++) { var de = eArr[i] - eBar; q += de * de / rows[idx[i]].vi; }"
-  },
-  {
-   "line": 444,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi; } }"
-  },
-  {
-   "line": 267,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "mu[o] = swO > 0 ? swyO / swO : 0;"
-  },
-  {
-   "line": 306,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "if (f1.ll >= f2.ll) { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = _profile(rows, rowBias, bySt, col, nPar, x1); }"
-  },
-  {
-   "line": 415,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "var key = sIdx[r.study] + \"|\" + oIdx[r.outcome];"
-  },
-  {
-   "line": 223,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var s = 0; s < studies.length; s++) {"
-  },
-  {
-   "line": 97,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (i = 0; i < n; i++) {"
-  },
-  {
-   "line": 212,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "swM += w; swyM += w * (rows[i].yi - rowBias[i]);"
-  },
-  {
-   "line": 448,
-   "change": "const 2 -> 3",
-   "status": "survived",
-   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
-  },
-  {
-   "line": 324,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0) <= 0"
-  },
-  {
-   "line": 449,
-   "change": "* -> /",
-   "status": "survived",
-   "text": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];"
-  },
-  {
-   "line": 297,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 305,
-   "change": "const 12 -> 13",
-   "status": "survived",
-   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
-  },
-  {
-   "line": 448,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
-  },
-  {
-   "line": 445,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
-  },
-  {
-   "line": 316,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "var bm = bLo + (bHi - bLo) / 2;"
-  },
-  {
-   "line": 445,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
-  },
-  {
-   "line": 87,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "ll += -0.5 * (n * Math.log(2 * Math.PI) + logDet + q);"
-  },
-  {
-   "line": 446,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "if (bestI === 0 && !(sc(0) > 0)) return 0;"
-  },
-  {
-   "line": 294,
-   "change": "Math.max( -> Math.min(",
-   "status": "killed",
-   "text": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });"
-  },
-  {
-   "line": 317,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "if (!(bm > bLo && bm < bHi)) break;"
-  },
-  {
-   "line": 302,
-   "change": "+ -> -",
-   "status": "survived",
-   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 447,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "if (sc(lo) > 0 && sc(hi) < 0) {"
-  },
-  {
-   "line": 445,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
-  },
-  {
-   "line": 99,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (a = 0; a < nPar; a++) xc[a] = -xbar[a];"
-  },
-  {
-   "line": 92,
-   "change": "const 1 -> 2",
-   "status": "killed",
-   "text": "var ci = col[idx[i]], wi = 1 / rows[idx[i]].vi;"
-  },
-  {
-   "line": 449,
-   "change": ">= -> >",
-   "status": "survived",
-   "text": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];"
-  },
-  {
-   "line": 305,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
-  },
-  {
-   "line": 448,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
-  },
-  {
-   "line": 462,
-   "change": "+ -> -",
-   "status": "survived",
-   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
-  },
-  {
-   "line": 258,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var o = 0; o < outcomes.length; o++) {"
-  },
-  {
-   "line": 344,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "delta[sb] = tau2 * seB / (1 + tau2 * sInvB);"
-  },
-  {
-   "line": 325,
-   "change": "const 12 -> 13",
-   "status": "survived",
-   "text": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {"
-  },
-  {
-   "line": 228,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "var resid = r2.yi - mu[oIdx[r2.outcome]] - gamma[tIdx[r2.time]] - rowBias[i2];"
-  },
-  {
-   "line": 398,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0 && r.study && r.outcome && r.time;"
-  },
-  {
-   "line": 471,
-   "change": "+ -> -",
-   "status": "survived",
-   "text": "var se = seOf(o); mu[name] = { estimate: cur.beta[o], se: se, ci_lo: cur.beta[o] - Z975 * se, ci_hi: cur.beta[o] + Z975 * se };"
-  },
-  {
-   "line": 335,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;"
-  },
-  {
-   "line": 143,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;"
-  },
-  {
-   "line": 83,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;"
-  },
-  {
-   "line": 302,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 103,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "for (a = 0; a < nPar; a++) { B[a] += g * xbar[a] * yBar; for (b = 0; b < nPar; b++) A[a][b] += g * xbar[a] * xbar[b]; }"
-  },
-  {
-   "line": 43,
-   "change": "const 0.0 -> 1",
-   "status": "survived",
-   "text": "high: 0.0, critical: 0.0,"
-  },
-  {
-   "line": 447,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "if (sc(lo) > 0 && sc(hi) < 0) {"
-  },
-  {
-   "line": 245,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "if (t === refIdx) { gamma[t] = 0; continue; }"
-  },
-  {
-   "line": 316,
-   "change": "const 2 -> 3",
-   "status": "survived",
-   "text": "var bm = bLo + (bHi - bLo) / 2;"
-  },
-  {
-   "line": 85,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "for (i = 0; i < n; i++) { var de = eArr[i] - eBar; q += de * de / rows[idx[i]].vi; }"
-  },
-  {
-   "line": 132,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "sc += S / d - (r / d) * (r / d);"
-  },
-  {
-   "line": 400,
-   "change": "const 2 -> 3",
-   "status": "survived",
-   "text": "if (rows.length < 2) return { ok: false, error: \"need ≥ 2 valid rows\" };"
-  },
-  {
-   "line": 302,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 440,
-   "change": "const 0.5 -> 0.55",
-   "status": "survived",
-   "text": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }"
-  },
-  {
-   "line": 440,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }"
-  },
-  {
-   "line": 350,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }"
-  },
-  {
-   "line": 315,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var bi = 0; bi < 200; bi++) {"
-  },
-  {
-   "line": 443,
-   "change": "const 120 -> 121",
-   "status": "survived",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 324,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0) <= 0"
-  },
-  {
-   "line": 207,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var k = 0; k < outcomes.length; k++) {"
-  },
-  {
-   "line": 312,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 445,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
-  },
-  {
-   "line": 207,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var k = 0; k < outcomes.length; k++) {"
-  },
-  {
-   "line": 338,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var sInvB = 0, seB = 0;"
-  },
-  {
-   "line": 239,
-   "change": "Math.max( -> Math.min(",
-   "status": "survived",
-   "text": "tau2 = Math.max(1e-8, sumD2 / studies.length);"
-  },
-  {
-   "line": 356,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "ci_lo: mu[oo] - Z975 * se, ci_hi: mu[oo] + Z975 * se,"
-  },
-  {
-   "line": 131,
-   "change": "const 1 -> 2",
-   "status": "killed",
-   "text": "var d = 1 + tau2 * S;"
-  },
-  {
-   "line": 244,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var t = 0; t < times.length; t++) {"
-  },
-  {
-   "line": 306,
-   "change": ">= -> >",
-   "status": "survived",
-   "text": "if (f1.ll >= f2.ll) { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = _profile(rows, rowBias, bySt, col, nPar, x1); }"
-  },
-  {
-   "line": 443,
-   "change": "const 10 -> 11",
-   "status": "survived",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 441,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }"
-  },
-  {
-   "line": 83,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;"
-  },
-  {
-   "line": 55,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "if (!isFinite(b)) b = 0;"
-  },
-  {
-   "line": 147,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;"
-  },
-  {
-   "line": 447,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "if (sc(lo) > 0 && sc(hi) < 0) {"
-  },
-  {
-   "line": 443,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 208,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var swM = 0, swyM = 0;"
-  },
-  {
-   "line": 204,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var Vpost = new Array(studies.length).fill(0);"
-  },
-  {
-   "line": 459,
-   "change": "const 20000 -> 20001",
-   "status": "survived",
-   "text": "for (iter = 0; iter < 20000; iter++) {"
-  },
-  {
-   "line": 323,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;"
-  },
-  {
-   "line": 224,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var num = 0, denom = 1 / tau2;"
-  },
-  {
-   "line": 246,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var swG = 0, swyG = 0;"
-  },
-  {
-   "line": 157,
-   "change": "const 200 -> 201",
-   "status": "survived",
-   "text": "var maxIter = opts.maxIter || 200;"
-  },
-  {
-   "line": 75,
+   "line": 79,
+   "col": 22,
    "change": "< -> <=",
    "status": "killed",
    "text": "for (var s = 0; s < bySt.length; s++) {"
   },
   {
-   "line": 97,
+   "line": 325,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var gg = 0; gg < grid.length; gg++) {"
+  },
+  {
+   "line": 98,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (a = 0; a < ci.length; a++) xbar[ci[a]] += wi;"
+  },
+  {
+   "line": 274,
+   "col": 28,
    "change": "< -> <=",
    "status": "killed",
-   "text": "for (i = 0; i < n; i++) {"
+   "text": "for (var i3 = 0; i3 < rows.length; i3++) {"
   },
   {
-   "line": 81,
+   "line": 128,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var s = 0; s < bySt.length; s++) {"
+  },
+  {
+   "line": 485,
+   "col": 68,
    "change": "/ -> *",
    "status": "killed",
-   "text": "eArr[i] = e; sInv += 1 / r.vi; logDet += Math.log(r.vi); se += e / r.vi;"
+   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
   },
   {
-   "line": 462,
+   "line": 466,
+   "col": 17,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var S = 0, r = 0;"
+  },
+  {
+   "line": 329,
+   "col": 85,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 371,
+   "col": 31,
    "change": "/ -> *",
-   "status": "survived",
-   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
+   "status": "killed",
+   "text": "delta[sb] = tau2 * seB / (1 + tau2 * sInvB);"
   },
   {
-   "line": 446,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "if (bestI === 0 && !(sc(0) > 0)) return 0;"
-  },
-  {
-   "line": 447,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "if (sc(lo) > 0 && sc(hi) < 0) {"
-  },
-  {
-   "line": 144,
+   "line": 148,
+   "col": 32,
    "change": "> -> >=",
    "status": "survived",
    "text": "if (!(Math.abs(A[piv][c]) > tiny)) return null;"
   },
   {
-   "line": 465,
-   "change": "<= -> <",
-   "status": "survived",
-   "text": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }"
+   "line": 369,
+   "col": 88,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "seB += (rr0.yi - rowBias[ri] - mu[oIdx[rr0.outcome]] - gamma[tIdx[rr0.time]]) / rr0.vi;"
   },
   {
-   "line": 309,
-   "change": "> -> >=",
+   "line": 330,
+   "col": 16,
+   "change": "- -> +",
    "status": "survived",
-   "text": "[f1, f2, _profile(rows, rowBias, bySt, col, nPar, 0)].forEach(function (f) { if (f && (!best || f.ll > best.ll)) best = f; });"
+   "text": "var x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);"
   },
   {
-   "line": 265,
+   "line": 279,
+   "col": 32,
    "change": "* -> /",
    "status": "killed",
-   "text": "swO += w4; swyO += w4 * rr;"
+   "text": "swG += w3; swyG += w3 * resid3;"
   },
   {
-   "line": 448,
-   "change": "> -> >=",
+   "line": 257,
+   "col": 20,
+   "change": "const 1 -> 2",
    "status": "survived",
-   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
+   "text": "denom += 1 / r2.vi;"
   },
   {
-   "line": 361,
+   "line": 499,
+   "col": 72,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "if (O > 1) for (var so = 0; so < O; so++) [[0, mid0], [mid0, 0], [3 * R2, 0]].forEach(function (pair) {"
+  },
+  {
+   "line": 165,
+   "col": 18,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (a = 0; a < nPar; a++) {                       // modified Gram-Schmidt on the 0/1 design columns"
+  },
+  {
+   "line": 271,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var t = 0; t < times.length; t++) {"
+  },
+  {
+   "line": 365,
+   "col": 30,
    "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "gammaSummary[times[tt]] = { estimate: gamma[tt], se: gCol[tt] >= 0 ? seOf(gCol[tt]) : 0, is_reference: (tt === tIdx[refTime]) };"
+   "status": "killed",
+   "text": "var sInvB = 0, seB = 0;"
   },
   {
-   "line": 264,
+   "line": 435,
+   "col": 62,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0 && _hasLabel(r.study) && _hasLabel(r.outcome) && _hasLabel(r.time);"
+  },
+  {
+   "line": 322,
+   "col": 31,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
+  },
+  {
+   "line": 239,
+   "col": 44,
    "change": "- -> +",
    "status": "survived",
-   "text": "var rr = r4.yi - gamma[tIdx[r4.time]] - delta[sIdx[r4.study]] - rowBias[i4];"
-  },
-  {
-   "line": 164,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0"
-  },
-  {
-   "line": 324,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0) <= 0"
-  },
-  {
-   "line": 462,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
-  },
-  {
-   "line": 141,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (var c = 0; c < n; c++) {"
+   "text": "swM += w; swyM += w * (rows[i].yi - rowBias[i]);"
   },
   {
    "line": 468,
+   "col": 59,
    "change": "const 0 -> 1",
    "status": "killed",
-   "text": "function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }"
+   "text": "var e = rows[ri].yi - rowBias[ri]; for (var b = 0; b < col[ri].length; b++) e -= beta[col[ri][b]];"
   },
   {
-   "line": 260,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (var i4 = 0; i4 < rows.length; i4++) {"
-  },
-  {
-   "line": 85,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (i = 0; i < n; i++) { var de = eArr[i] - eBar; q += de * de / rows[idx[i]].vi; }"
-  },
-  {
-   "line": 131,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "var d = 1 + tau2 * S;"
-  },
-  {
-   "line": 254,
-   "change": "const 0 -> 1",
+   "line": 329,
+   "col": 54,
+   "change": "Math.min( -> Math.max(",
    "status": "survived",
+   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 492,
+   "col": 45,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi; })));"
+  },
+  {
+   "line": 281,
+   "col": 34,
+   "change": "/ -> *",
+   "status": "killed",
    "text": "gamma[t] = swG > 0 ? swyG / swG : 0;"
   },
   {
-   "line": 325,
+   "line": 294,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "mu[o] = swO > 0 ? swyO / swO : 0;"
+  },
+  {
+   "line": 107,
+   "col": 75,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) { B[a] += g * xbar[a] * yBar; for (b = 0; b < nPar; b++) A[a][b] += g * xbar[a] * xbar[b]; }"
+  },
+  {
+   "line": 324,
+   "col": 63,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
+  },
+  {
+   "line": 294,
+   "col": 31,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "mu[o] = swO > 0 ? swyO / swO : 0;"
+  },
+  {
+   "line": 242,
+   "col": 18,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "mu[k] = swM > 0 ? swyM / swM : 0;"
+  },
+  {
+   "line": 133,
+   "col": 14,
    "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {"
+   "status": "killed",
+   "text": "S += 1 / rows[idx[i]].vi; r += e / rows[idx[i]].vi;"
   },
   {
-   "line": 364,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var ss = 0; ss < studies.length; ss++) {"
+   "line": 321,
+   "col": 95,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });"
   },
   {
-   "line": 273,
+   "line": 300,
+   "col": 34,
    "change": "- -> +",
    "status": "survived",
    "text": "if (iter > 0 && Math.abs(ll - prevLL) < tol) {"
   },
   {
-   "line": 134,
-   "change": "const 0.5 -> 0.55",
+   "line": 485,
+   "col": 83,
+   "change": "> -> >=",
    "status": "survived",
-   "text": "return -0.5 * sc;"
+   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
   },
   {
-   "line": 203,
+   "line": 147,
+   "col": 21,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;"
+  },
+  {
+   "line": 321,
+   "col": 70,
+   "change": "Math.min( -> Math.max(",
+   "status": "killed",
+   "text": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });"
+  },
+  {
+   "line": 234,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var k = 0; k < outcomes.length; k++) {"
+  },
+  {
+   "line": 361,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var ob = 0; ob < outcomes.length; ob++) mu[ob] = best.beta[ob];"
+  },
+  {
+   "line": 339,
+   "col": 87,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 332,
+   "col": 19,
    "change": "const 0 -> 1",
    "status": "survived",
-   "text": "var delta = new Array(studies.length).fill(0);"
+   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
   },
   {
-   "line": 295,
+   "line": 339,
+   "col": 29,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 342,
+   "col": 29,
+   "change": "const 200 -> 201",
+   "status": "survived",
+   "text": "for (var bi = 0; bi < 200; bi++) {"
+  },
+  {
+   "line": 491,
+   "col": 49,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });"
+  },
+  {
+   "line": 352,
+   "col": 25,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {"
+  },
+  {
+   "line": 281,
+   "col": 43,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "gamma[t] = swG > 0 ? swyG / swG : 0;"
+  },
+  {
+   "line": 503,
+   "col": 33,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var cur = prof(t), iter = 0, conv = false;"
+  },
+  {
+   "line": 300,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (iter > 0 && Math.abs(ll - prevLL) < tol) {"
+  },
+  {
+   "line": 343,
+   "col": 38,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "var bm = bLo + (bHi - bLo) / 2;"
+  },
+  {
+   "line": 165,
+   "col": 14,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (a = 0; a < nPar; a++) {                       // modified Gram-Schmidt on the 0/1 design columns"
+  },
+  {
+   "line": 479,
+   "col": 35,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var grid = [0], gi, bestI = 0, bestL = ll(0);"
+  },
+  {
+   "line": 101,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) {"
+  },
+  {
+   "line": 176,
+   "col": 32,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "var rz = 0; for (i = 0; i < n; i++) rz += z[i] * z[i];"
+  },
+  {
+   "line": 271,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var t = 0; t < times.length; t++) {"
+  },
+  {
+   "line": 478,
+   "col": 76,
    "change": "* -> /",
    "status": "killed",
-   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
+   "text": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }"
   },
   {
-   "line": 295,
+   "line": 483,
+   "col": 47,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (bestI === 0 && !(sc(0) > 0)) return 0;"
+  },
+  {
+   "line": 84,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (b = 0; b < col[idx[i]].length; b++) e -= beta[col[idx[i]][b]];"
+  },
+  {
+   "line": 101,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) {"
+  },
+  {
+   "line": 300,
+   "col": 44,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (iter > 0 && Math.abs(ll - prevLL) < tol) {"
+  },
+  {
+   "line": 97,
+   "col": 21,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "yBar += wi * (rows[idx[i]].yi - rowBias[idx[i]]);"
+  },
+  {
+   "line": 329,
+   "col": 77,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 377,
+   "col": 49,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }"
+  },
+  {
+   "line": 91,
+   "col": 46,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "ll += -0.5 * (n * Math.log(2 * Math.PI) + logDet + q);"
+  },
+  {
+   "line": 294,
+   "col": 20,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "mu[o] = swO > 0 ? swyO / swO : 0;"
+  },
+  {
+   "line": 492,
+   "col": 13,
+   "change": "const 100 -> 101",
+   "status": "survived",
+   "text": "var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi; })));"
+  },
+  {
+   "line": 191,
+   "col": 59,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0"
+  },
+  {
+   "line": 477,
+   "col": 137,
+   "change": "const 0.5 -> 0.55",
+   "status": "survived",
+   "text": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }"
+  },
+  {
+   "line": 250,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var s = 0; s < studies.length; s++) {"
+  },
+  {
+   "line": 84,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (b = 0; b < col[idx[i]].length; b++) e -= beta[col[idx[i]][b]];"
+  },
+  {
+   "line": 511,
+   "col": 16,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }"
+  },
+  {
+   "line": 131,
+   "col": 32,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "var e = rows[idx[i]].yi - rowBias[idx[i]];"
+  },
+  {
+   "line": 222,
+   "col": 65,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];"
+  },
+  {
+   "line": 362,
+   "col": 78,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;"
+  },
+  {
+   "line": 508,
+   "col": 100,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
+  },
+  {
+   "line": 151,
+   "col": 27,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;"
+  },
+  {
+   "line": 344,
+   "col": 29,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (!(bm > bLo && bm < bHi)) break;"
+  },
+  {
+   "line": 483,
+   "col": 31,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (bestI === 0 && !(sc(0) > 0)) return 0;"
+  },
+  {
+   "line": 175,
+   "col": 20,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (q = 0; q < Q.length; q++) { var dz = 0; for (i = 0; i < n; i++) dz += Q[q][i] * z[i]; for (i = 0; i < n; i++) z[i] -= dz * Q[q][i]; }"
+  },
+  {
+   "line": 76,
+   "col": 114,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (wantCov) { A = []; B = new Array(nPar).fill(0); for (a = 0; a < nPar; a++) { A.push(new Array(nPar).fill(0)); } }"
+  },
+  {
+   "line": 172,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var s = 0; s < bySt.length; s++) {"
+  },
+  {
+   "line": 505,
+   "col": 26,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (iter = 0; iter < 20000; iter++) {"
+  },
+  {
+   "line": 486,
+   "col": 39,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];"
+  },
+  {
+   "line": 347,
+   "col": 58,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (_score(rows, rowBias, bySt, col, pm.beta, bm) > 0) bLo = bm; else bHi = bm;"
+  },
+  {
+   "line": 252,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var i2 = 0; i2 < rows.length; i2++) {"
+  },
+  {
+   "line": 167,
+   "col": 52,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "for (i = 0; i < n; i++) if (col[i].indexOf(a) >= 0) v[i] = 1;"
+  },
+  {
+   "line": 75,
+   "col": 14,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var ll = 0, A = null, B = null, i, a, b;"
+  },
+  {
+   "line": 334,
+   "col": 59,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "else { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = _profile(rows, rowBias, bySt, col, nPar, x2); }"
+  },
+  {
+   "line": 260,
+   "col": 21,
    "change": "/ -> *",
    "status": "killed",
-   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
+   "text": "Vpost[s] = 1 / denom;"
   },
   {
-   "line": 100,
+   "line": 481,
+   "col": 73,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi; } }"
+  },
+  {
+   "line": 483,
+   "col": 33,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (bestI === 0 && !(sc(0) > 0)) return 0;"
+  },
+  {
+   "line": 324,
+   "col": 20,
+   "change": "const 120 -> 121",
+   "status": "survived",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
+  },
+  {
+   "line": 147,
+   "col": 24,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;"
+  },
+  {
+   "line": 102,
+   "col": 38,
    "change": "const 1 -> 2",
    "status": "killed",
-   "text": "for (a = 0; a < cj.length; a++) xc[cj[a]] += 1;"
+   "text": "var cj = col[idx[i]], wj = 1 / rows[idx[i]].vi, yc = rows[idx[i]].yi - rowBias[idx[i]] - yBar;"
+  },
+  {
+   "line": 107,
+   "col": 47,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) { B[a] += g * xbar[a] * yBar; for (b = 0; b < nPar; b++) A[a][b] += g * xbar[a] * xbar[b]; }"
+  },
+  {
+   "line": 523,
+   "col": 87,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "var se = seOf(o); mu[name] = { estimate: cur.beta[o], se: se, ci_lo: cur.beta[o] - Z975 * se, ci_hi: cur.beta[o] + Z975 * se };"
+  },
+  {
+   "line": 176,
+   "col": 53,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "var rz = 0; for (i = 0; i < n; i++) rz += z[i] * z[i];"
+  },
+  {
+   "line": 89,
+   "col": 49,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) { var de = eArr[i] - eBar; q += de * de / rows[idx[i]].vi; }"
+  },
+  {
+   "line": 56,
+   "col": 51,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "return b * (isFinite(biasScale) ? biasScale : 1);"
+  },
+  {
+   "line": 478,
+   "col": 96,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }"
+  },
+  {
+   "line": 526,
+   "col": 104,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0, se: gCol[ti] >= 0 ? seOf(gCol[ti]) : 0"
+  },
+  {
+   "line": 145,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var c = 0; c < n; c++) {"
+  },
+  {
+   "line": 477,
+   "col": 99,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }"
   },
   {
    "line": 43,
+   "col": 26,
    "change": "const 0.0 -> 1",
    "status": "survived",
    "text": "high: 0.0, critical: 0.0,"
   },
   {
-   "line": 465,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }"
+   "line": 497,
+   "col": 18,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "var R2 = (yHi - yLo) * (yHi - yLo), mid0 = 0.05 * R2 + 1e-12;"
   },
   {
-   "line": 90,
+   "line": 285,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var o = 0; o < outcomes.length; o++) {"
+  },
+  {
+   "line": 175,
+   "col": 107,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (q = 0; q < Q.length; q++) { var dz = 0; for (i = 0; i < n; i++) dz += Q[q][i] * z[i]; for (i = 0; i < n; i++) z[i] -= dz * Q[q][i]; }"
+  },
+  {
+   "line": 362,
+   "col": 74,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;"
+  },
+  {
+   "line": 435,
+   "col": 59,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0 && _hasLabel(r.study) && _hasLabel(r.outcome) && _hasLabel(r.time);"
+  },
+  {
+   "line": 339,
+   "col": 40,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 486,
+   "col": 37,
+   "change": "const 14 -> 15",
+   "status": "survived",
+   "text": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];"
+  },
+  {
+   "line": 329,
+   "col": 39,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 476,
+   "col": 32,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (!mine.length) return 0;"
+  },
+  {
+   "line": 176,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var rz = 0; for (i = 0; i < n; i++) rz += z[i] * z[i];"
+  },
+  {
+   "line": 194,
+   "col": 23,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "if (rows.length < 2) return { ok: false, error: \"need ≥ 2 valid rows\" };"
+  },
+  {
+   "line": 133,
+   "col": 15,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "S += 1 / rows[idx[i]].vi; r += e / rows[idx[i]].vi;"
+  },
+  {
+   "line": 76,
+   "col": 70,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (wantCov) { A = []; B = new Array(nPar).fill(0); for (a = 0; a < nPar; a++) { A.push(new Array(nPar).fill(0)); } }"
+  },
+  {
+   "line": 174,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (k = 0; k < bySt[s].length; k++) z[bySt[s][k]] = 1;"
+  },
+  {
+   "line": 469,
+   "col": 17,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "S += 1 / rows[ri].vi; r += e / rows[ri].vi;"
+  },
+  {
+   "line": 361,
+   "col": 26,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var ob = 0; ob < outcomes.length; ob++) mu[ob] = best.beta[ob];"
+  },
+  {
+   "line": 81,
+   "col": 53,
    "change": "const 0 -> 1",
    "status": "killed",
-   "text": "for (a = 0; a < nPar; a++) xbar[a] = 0;"
+   "text": "var idx = bySt[s], sInv = 0, logDet = 0, se = 0, n = idx.length, eArr = new Array(n);"
   },
   {
-   "line": 303,
+   "line": 104,
+   "col": 56,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "for (a = 0; a < cj.length; a++) xc[cj[a]] += 1;"
+  },
+  {
+   "line": 151,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;"
+  },
+  {
+   "line": 330,
+   "col": 42,
    "change": "+ -> -",
    "status": "killed",
    "text": "var x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);"
   },
   {
    "line": 350,
-   "change": "const 0 -> 1",
+   "col": 59,
+   "change": "+ -> -",
    "status": "killed",
-   "text": "function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }"
+   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;"
   },
   {
-   "line": 315,
+   "line": 167,
+   "col": 56,
    "change": "const 0 -> 1",
    "status": "survived",
-   "text": "for (var bi = 0; bi < 200; bi++) {"
+   "text": "for (i = 0; i < n; i++) if (col[i].indexOf(a) >= 0) v[i] = 1;"
   },
   {
-   "line": 471,
+   "line": 334,
+   "col": 53,
    "change": "* -> /",
    "status": "survived",
-   "text": "var se = seOf(o); mu[name] = { estimate: cur.beta[o], se: se, ci_lo: cur.beta[o] - Z975 * se, ci_hi: cur.beta[o] + Z975 * se };"
+   "text": "else { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = _profile(rows, rowBias, bySt, col, nPar, x2); }"
   },
   {
-   "line": 320,
+   "line": 300,
+   "col": 15,
    "change": "> -> >=",
-   "status": "survived",
-   "text": "if (_score(rows, rowBias, bySt, col, pm.beta, bm) > 0) bLo = bm; else bHi = bm;"
-  },
-  {
-   "line": 297,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 83,
-   "change": "const 1 -> 2",
-   "status": "killed",
-   "text": "var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;"
-  },
-  {
-   "line": 80,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (b = 0; b < col[idx[i]].length; b++) e -= beta[col[idx[i]][b]];"
-  },
-  {
-   "line": 273,
-   "change": "< -> <=",
    "status": "survived",
    "text": "if (iter > 0 && Math.abs(ll - prevLL) < tol) {"
   },
   {
-   "line": 324,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0) <= 0"
-  },
-  {
-   "line": 429,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var S = 0, r = 0;"
-  },
-  {
-   "line": 295,
-   "change": "Math.max( -> Math.min(",
-   "status": "killed",
-   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
-  },
-  {
-   "line": 132,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "sc += S / d - (r / d) * (r / d);"
-  },
-  {
-   "line": 455,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi; })));"
-  },
-  {
-   "line": 296,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var grid = [0], gBest = 0, gLL = -Infinity;"
-  },
-  {
-   "line": 225,
+   "line": 252,
+   "col": 28,
    "change": "< -> <=",
    "status": "killed",
    "text": "for (var i2 = 0; i2 < rows.length; i2++) {"
   },
   {
-   "line": 297,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 314,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt, col, pHi.beta, bHi) < 0) {"
-  },
-  {
-   "line": 431,
+   "line": 281,
+   "col": 26,
    "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var e = rows[ri].yi - rowBias[ri]; for (var b = 0; b < col[ri].length; b++) e -= beta[col[ri][b]];"
-  },
-  {
-   "line": 312,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 158,
-   "change": "const 7 -> 8",
-   "status": "survived",
-   "text": "var tol = opts.tol || 1e-7;"
-  },
-  {
-   "line": 356,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "ci_lo: mu[oo] - Z975 * se, ci_hi: mu[oo] + Z975 * se,"
-  },
-  {
-   "line": 103,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (a = 0; a < nPar; a++) { B[a] += g * xbar[a] * yBar; for (b = 0; b < nPar; b++) A[a][b] += g * xbar[a] * xbar[b]; }"
-  },
-  {
-   "line": 100,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (a = 0; a < cj.length; a++) xc[cj[a]] += 1;"
-  },
-  {
-   "line": 323,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;"
-  },
-  {
-   "line": 72,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "if (wantCov) { A = []; B = new Array(nPar).fill(0); for (a = 0; a < nPar; a++) { A.push(new Array(nPar).fill(0)); } }"
-  },
-  {
-   "line": 101,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPar; b++) A[a][b] += wj * xc[a] * xc[b]; }"
-  },
-  {
-   "line": 432,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "S += 1 / rows[ri].vi; r += e / rows[ri].vi;"
-  },
-  {
-   "line": 101,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPar; b++) A[a][b] += wj * xc[a] * xc[b]; }"
-  },
-  {
-   "line": 302,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 305,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
-  },
-  {
-   "line": 305,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
-  },
-  {
-   "line": 103,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (a = 0; a < nPar; a++) { B[a] += g * xbar[a] * yBar; for (b = 0; b < nPar; b++) A[a][b] += g * xbar[a] * xbar[b]; }"
-  },
-  {
-   "line": 443,
-   "change": "/ -> *",
-   "status": "survived",
-   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
-  },
-  {
-   "line": 462,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
-  },
-  {
-   "line": 232,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "delta[s] = num / denom;"
-  },
-  {
-   "line": 462,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
-  },
-  {
-   "line": 455,
-   "change": "const 100 -> 101",
-   "status": "survived",
-   "text": "var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi; })));"
-  },
-  {
-   "line": 429,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var S = 0, r = 0;"
-  },
-  {
-   "line": 258,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var o = 0; o < outcomes.length; o++) {"
-  },
-  {
-   "line": 107,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "if (cov) { gls = cov.map(function (r) { var t = 0; for (var q2 = 0; q2 < nPar; q2++) t += r[q2] * B[q2]; return t; }); }"
-  },
-  {
-   "line": 107,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "if (cov) { gls = cov.map(function (r) { var t = 0; for (var q2 = 0; q2 < nPar; q2++) t += r[q2] * B[q2]; return t; }); }"
-  },
-  {
-   "line": 441,
-   "change": "const 0.5 -> 0.55",
-   "status": "survived",
-   "text": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }"
-  },
-  {
-   "line": 442,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var grid = [0], gi, bestI = 0, bestL = ll(0);"
-  },
-  {
-   "line": 315,
-   "change": "const 200 -> 201",
-   "status": "survived",
-   "text": "for (var bi = 0; bi < 200; bi++) {"
-  },
-  {
-   "line": 215,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "mu[k] = swM > 0 ? swyM / swM : 0;"
-  },
-  {
-   "line": 325,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {"
-  },
-  {
-   "line": 341,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "sInvB += 1 / rr0.vi;"
-  },
-  {
-   "line": 147,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;"
-  },
-  {
-   "line": 254,
-   "change": "> -> >=",
    "status": "survived",
    "text": "gamma[t] = swG > 0 ? swyG / swG : 0;"
   },
   {
-   "line": 86,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "q += sInv * eBar * eBar / d;"
-  },
-  {
-   "line": 456,
-   "change": "const 0.05 -> 0.055",
-   "status": "survived",
-   "text": "var t = new Array(O).fill(0.05 * (yHi - yLo) * (yHi - yLo) + 1e-12), cur = prof(t);"
-  },
-  {
-   "line": 312,
-   "change": "Math.min( -> Math.max(",
-   "status": "survived",
-   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
-  },
-  {
-   "line": 356,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "ci_lo: mu[oo] - Z975 * se, ci_hi: mu[oo] + Z975 * se,"
-  },
-  {
-   "line": 295,
-   "change": "const 5 -> 6",
-   "status": "survived",
-   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
-  },
-  {
-   "line": 195,
-   "change": ">= -> >",
-   "status": "survived",
-   "text": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];"
-  },
-  {
-   "line": 474,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0, se: gCol[ti] >= 0 ? seOf(gCol[ti]) : 0"
-  },
-  {
-   "line": 352,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (var oo = 0; oo < outcomes.length; oo++) {"
-  },
-  {
-   "line": 126,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (var i = 0; i < idx.length; i++) {"
-  },
-  {
-   "line": 93,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "yBar += wi * (rows[idx[i]].yi - rowBias[idx[i]]);"
-  },
-  {
-   "line": 323,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;"
-  },
-  {
-   "line": 456,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "var t = new Array(O).fill(0.05 * (yHi - yLo) * (yHi - yLo) + 1e-12), cur = prof(t);"
-  },
-  {
-   "line": 124,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (var s = 0; s < bySt.length; s++) {"
-  },
-  {
-   "line": 314,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt, col, pHi.beta, bHi) < 0) {"
-  },
-  {
-   "line": 456,
-   "change": "const 12 -> 13",
-   "status": "survived",
-   "text": "var t = new Array(O).fill(0.05 * (yHi - yLo) * (yHi - yLo) + 1e-12), cur = prof(t);"
-  },
-  {
-   "line": 334,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (var ob = 0; ob < outcomes.length; ob++) mu[ob] = best.beta[ob];"
-  },
-  {
-   "line": 83,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;"
-  },
-  {
-   "line": 474,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0, se: gCol[ti] >= 0 ? seOf(gCol[ti]) : 0"
-  },
-  {
-   "line": 448,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
-  },
-  {
-   "line": 124,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "for (var s = 0; s < bySt.length; s++) {"
-  },
-  {
-   "line": 360,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (var tt = 0; tt < times.length; tt++) {"
-  },
-  {
-   "line": 431,
-   "change": "< -> <=",
-   "status": "killed",
-   "text": "var e = rows[ri].yi - rowBias[ri]; for (var b = 0; b < col[ri].length; b++) e -= beta[col[ri][b]];"
-  },
-  {
-   "line": 98,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "var cj = col[idx[i]], wj = 1 / rows[idx[i]].vi, yc = rows[idx[i]].yi - rowBias[idx[i]] - yBar;"
-  },
-  {
    "line": 129,
-   "change": "/ -> *",
-   "status": "killed",
-   "text": "S += 1 / rows[idx[i]].vi; r += e / rows[idx[i]].vi;"
-  },
-  {
-   "line": 317,
-   "change": "> -> >=",
-   "status": "survived",
-   "text": "if (!(bm > bLo && bm < bHi)) break;"
-  },
-  {
-   "line": 160,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var biasScale = isFinite(opts.biasScale) ? opts.biasScale : 0;"
-  },
-  {
-   "line": 94,
-   "change": "< -> <=",
-   "status": "survived",
-   "text": "for (a = 0; a < ci.length; a++) xbar[ci[a]] += wi;"
-  },
-  {
-   "line": 463,
-   "change": "- -> +",
-   "status": "killed",
-   "text": "var dll = Math.abs(nxt.ll - cur.ll);"
-  },
-  {
-   "line": 398,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0 && r.study && r.outcome && r.time;"
-  },
-  {
-   "line": 475,
-   "change": "const 5 -> 6",
-   "status": "survived",
-   "text": "var weak = outcomes.filter(function (name) { return tauO[name].n_studies < 5; });"
-  },
-  {
-   "line": 364,
-   "change": "const 0 -> 1",
-   "status": "killed",
-   "text": "for (var ss = 0; ss < studies.length; ss++) {"
-  },
-  {
-   "line": 276,
-   "change": "const 1 -> 2",
-   "status": "survived",
-   "text": "iter += 1;"
-  },
-  {
-   "line": 462,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
-  },
-  {
-   "line": 454,
-   "change": "- -> +",
-   "status": "survived",
-   "text": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });"
-  },
-  {
-   "line": 259,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var swO = 0, swyO = 0;"
-  },
-  {
-   "line": 361,
-   "change": ">= -> >",
-   "status": "survived",
-   "text": "gammaSummary[times[tt]] = { estimate: gamma[tt], se: gCol[tt] >= 0 ? seOf(gCol[tt]) : 0, is_reference: (tt === tIdx[refTime]) };"
-  },
-  {
-   "line": 445,
-   "change": "+ -> -",
-   "status": "killed",
-   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
-  },
-  {
-   "line": 148,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }"
-  },
-  {
-   "line": 113,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var m = _marginal(rows, rowBias, bySt, col, nPar, new Array(nPar).fill(0), tau2, true);"
-  },
-  {
-   "line": 295,
-   "change": "const 2 -> 3",
-   "status": "survived",
-   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
-  },
-  {
-   "line": 101,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPar; b++) A[a][b] += wj * xc[a] * xc[b]; }"
-  },
-  {
-   "line": 360,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "for (var tt = 0; tt < times.length; tt++) {"
-  },
-  {
-   "line": 449,
-   "change": "const 14 -> 15",
-   "status": "survived",
-   "text": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];"
-  },
-  {
-   "line": 445,
-   "change": "Math.min( -> Math.max(",
-   "status": "survived",
-   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
-  },
-  {
-   "line": 125,
+   "col": 37,
    "change": "const 0 -> 1",
    "status": "killed",
    "text": "var idx = bySt[s], S = 0, r = 0;"
   },
   {
-   "line": 87,
-   "change": "const 0.5 -> 0.55",
-   "status": "killed",
-   "text": "ll += -0.5 * (n * Math.log(2 * Math.PI) + logDet + q);"
-  },
-  {
-   "line": 87,
-   "change": "* -> /",
-   "status": "killed",
-   "text": "ll += -0.5 * (n * Math.log(2 * Math.PI) + logDet + q);"
-  },
-  {
-   "line": 298,
+   "line": 173,
+   "col": 33,
    "change": "const 0 -> 1",
    "status": "survived",
-   "text": "for (var gg = 0; gg < grid.length; gg++) {"
+   "text": "var z = new Array(n).fill(0);"
+  },
+  {
+   "line": 516,
+   "col": 105,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "starts.forEach(function (s0) { var c = climb(s0); if (c && (!run || c.cur.ll > run.cur.ll + 1e-9 * (1 + Math.abs(run.cur.ll)))) run = c; });"
+  },
+  {
+   "line": 235,
+   "col": 17,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var swM = 0, swyM = 0;"
+  },
+  {
+   "line": 168,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (q = 0; q < Q.length; q++) { var d = 0; for (i = 0; i < n; i++) d += Q[q][i] * v[i]; for (i = 0; i < n; i++) v[i] -= d * Q[q][i]; }"
+  },
+  {
+   "line": 527,
+   "col": 77,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "var weak = outcomes.filter(function (name) { return tauO[name].n_studies < 5; });"
+  },
+  {
+   "line": 492,
+   "col": 24,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi; })));"
+  },
+  {
+   "line": 251,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var num = 0, denom = 1 / tau2;"
+  },
+  {
+   "line": 350,
+   "col": 36,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;"
+  },
+  {
+   "line": 172,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var s = 0; s < bySt.length; s++) {"
+  },
+  {
+   "line": 247,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var iter = 0;"
+  },
+  {
+   "line": 388,
+   "col": 68,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "gammaSummary[times[tt]] = { estimate: gamma[tt], se: gCol[tt] >= 0 ? seOf(gCol[tt]) : 0, is_reference: (tt === tIdx[refTime]) };"
+  },
+  {
+   "line": 343,
+   "col": 21,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var bm = bLo + (bHi - bLo) / 2;"
   },
   {
    "line": 89,
+   "col": 16,
    "change": "const 0 -> 1",
    "status": "killed",
-   "text": "var yBar = 0, g = sInv / d;"
+   "text": "for (i = 0; i < n; i++) { var de = eArr[i] - eBar; q += de * de / rows[idx[i]].vi; }"
   },
   {
-   "line": 143,
+   "line": 81,
+   "col": 45,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var idx = bySt[s], sInv = 0, logDet = 0, se = 0, n = idx.length, eArr = new Array(n);"
+  },
+  {
+   "line": 482,
+   "col": 30,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
+  },
+  {
+   "line": 350,
+   "col": 53,
+   "change": "const 9 -> 10",
+   "status": "survived",
+   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;"
+  },
+  {
+   "line": 468,
+   "col": 63,
    "change": "< -> <=",
    "status": "killed",
-   "text": "for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;"
+   "text": "var e = rows[ri].yi - rowBias[ri]; for (var b = 0; b < col[ri].length; b++) e -= beta[col[ri][b]];"
+  },
+  {
+   "line": 96,
+   "col": 38,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var ci = col[idx[i]], wi = 1 / rows[idx[i]].vi;"
+  },
+  {
+   "line": 377,
+   "col": 52,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }"
+  },
+  {
+   "line": 236,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i = 0; i < rows.length; i++) {"
+  },
+  {
+   "line": 526,
+   "col": 75,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0, se: gCol[ti] >= 0 ? seOf(gCol[ti]) : 0"
   },
   {
    "line": 259,
-   "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var swO = 0, swyO = 0;"
+   "col": 23,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "delta[s] = num / denom;"
   },
   {
-   "line": 83,
+   "line": 352,
+   "col": 49,
    "change": "+ -> -",
    "status": "killed",
-   "text": "var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;"
+   "text": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {"
   },
   {
-   "line": 147,
-   "change": "const 2 -> 3",
+   "line": 229,
+   "col": 46,
+   "change": "const 0 -> 1",
    "status": "survived",
-   "text": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;"
+   "text": "var gamma = new Array(times.length).fill(0);"
   },
   {
-   "line": 127,
-   "change": "- -> +",
+   "line": 290,
+   "col": 20,
+   "change": "const 1 -> 2",
    "status": "survived",
-   "text": "var e = rows[idx[i]].yi - rowBias[idx[i]];"
+   "text": "var w4 = 1 / r4.vi;"
   },
   {
-   "line": 230,
+   "line": 498,
+   "col": 84,
+   "change": "const 3 -> 4",
+   "status": "survived",
+   "text": "var starts = [new Array(O).fill(mid0), new Array(O).fill(0), new Array(O).fill(3 * R2)];"
+  },
+  {
+   "line": 85,
+   "col": 31,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "eArr[i] = e; sInv += 1 / r.vi; logDet += Math.log(r.vi); se += e / r.vi;"
+  },
+  {
+   "line": 167,
+   "col": 20,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) if (col[i].indexOf(a) >= 0) v[i] = 1;"
+  },
+  {
+   "line": 526,
+   "col": 144,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0, se: gCol[ti] >= 0 ? seOf(gCol[ti]) : 0"
+  },
+  {
+   "line": 175,
+   "col": 49,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (q = 0; q < Q.length; q++) { var dz = 0; for (i = 0; i < n; i++) dz += Q[q][i] * z[i]; for (i = 0; i < n; i++) z[i] -= dz * Q[q][i]; }"
+  },
+  {
+   "line": 82,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) {"
+  },
+  {
+   "line": 236,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var i = 0; i < rows.length; i++) {"
+  },
+  {
+   "line": 257,
+   "col": 21,
    "change": "/ -> *",
    "status": "killed",
    "text": "denom += 1 / r2.vi;"
   },
   {
-   "line": 86,
+   "line": 485,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
+  },
+  {
+   "line": 76,
+   "col": 53,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (wantCov) { A = []; B = new Array(nPar).fill(0); for (a = 0; a < nPar; a++) { A.push(new Array(nPar).fill(0)); } }"
+  },
+  {
+   "line": 497,
+   "col": 63,
+   "change": "const 12 -> 13",
+   "status": "survived",
+   "text": "var R2 = (yHi - yLo) * (yHi - yLo), mid0 = 0.05 * R2 + 1e-12;"
+  },
+  {
+   "line": 478,
+   "col": 71,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }"
+  },
+  {
+   "line": 242,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "mu[k] = swM > 0 ? swyM / swM : 0;"
+  },
+  {
+   "line": 152,
+   "col": 89,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }"
+  },
+  {
+   "line": 477,
+   "col": 80,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }"
+  },
+  {
+   "line": 478,
+   "col": 72,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }"
+  },
+  {
+   "line": 368,
+   "col": 20,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "sInvB += 1 / rr0.vi;"
+  },
+  {
+   "line": 491,
+   "col": 70,
+   "change": "Math.min( -> Math.max(",
+   "status": "killed",
+   "text": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });"
+  },
+  {
+   "line": 177,
+   "col": 19,
+   "change": "const 8 -> 9",
+   "status": "survived",
+   "text": "if (rz > 1e-8) return false;"
+  },
+  {
+   "line": 170,
+   "col": 58,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (nn > 1e-10) { nn = Math.sqrt(nn); for (i = 0; i < n; i++) v[i] /= nn; Q.push(v); }"
+  },
+  {
+   "line": 103,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) xc[a] = -xbar[a];"
+  },
+  {
+   "line": 485,
+   "col": 124,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
+  },
+  {
+   "line": 322,
+   "col": 22,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
+  },
+  {
+   "line": 324,
+   "col": 31,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
+  },
+  {
+   "line": 89,
+   "col": 70,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) { var de = eArr[i] - eBar; q += de * de / rows[idx[i]].vi; }"
+  },
+  {
+   "line": 287,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var i4 = 0; i4 < rows.length; i4++) {"
+  },
+  {
+   "line": 87,
+   "col": 23,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;"
+  },
+  {
+   "line": 526,
+   "col": 123,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0, se: gCol[ti] >= 0 ? seOf(gCol[ti]) : 0"
+  },
+  {
+   "line": 222,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];"
+  },
+  {
+   "line": 406,
+   "col": 30,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "warning: studies.length < 2"
+  },
+  {
+   "line": 104,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (a = 0; a < cj.length; a++) xc[cj[a]] += 1;"
+  },
+  {
+   "line": 466,
+   "col": 24,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var S = 0, r = 0;"
+  },
+  {
+   "line": 485,
+   "col": 71,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
+  },
+  {
+   "line": 447,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(times[tq] === refTime ? -1 : nPar++);"
+  },
+  {
+   "line": 480,
+   "col": 53,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
+  },
+  {
+   "line": 87,
+   "col": 54,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;"
+  },
+  {
+   "line": 287,
+   "col": 28,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i4 = 0; i4 < rows.length; i4++) {"
+  },
+  {
+   "line": 100,
+   "col": 36,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "yBar /= sInv; for (a = 0; a < nPar; a++) xbar[a] /= sInv;"
+  },
+  {
+   "line": 278,
+   "col": 29,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "var resid3 = r3.yi - mu[oIdx[r3.outcome]] - delta[sIdx[r3.study]] - rowBias[i3];"
+  },
+  {
+   "line": 222,
+   "col": 61,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];"
+  },
+  {
+   "line": 478,
+   "col": 134,
+   "change": "const 0.5 -> 0.55",
+   "status": "survived",
+   "text": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }"
+  },
+  {
+   "line": 191,
+   "col": 62,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0"
+  },
+  {
+   "line": 406,
+   "col": 33,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "warning: studies.length < 2"
+  },
+  {
+   "line": 212,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(tq === refIdx0 ? -1 : nPar++);"
+  },
+  {
+   "line": 230,
+   "col": 48,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var delta = new Array(studies.length).fill(0);"
+  },
+  {
+   "line": 90,
+   "col": 30,
    "change": "/ -> *",
    "status": "killed",
    "text": "q += sInv * eBar * eBar / d;"
   },
   {
-   "line": 98,
+   "line": 107,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) { B[a] += g * xbar[a] * yBar; for (b = 0; b < nPar; b++) A[a][b] += g * xbar[a] * xbar[b]; }"
+  },
+  {
+   "line": 322,
+   "col": 89,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
+  },
+  {
+   "line": 100,
+   "col": 32,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "yBar /= sInv; for (a = 0; a < nPar; a++) xbar[a] /= sInv;"
+  },
+  {
+   "line": 332,
+   "col": 27,
+   "change": "const 200 -> 201",
+   "status": "survived",
+   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
+  },
+  {
+   "line": 234,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var k = 0; k < outcomes.length; k++) {"
+  },
+  {
+   "line": 248,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (iter = 0; iter < maxIter; iter++) {"
+  },
+  {
+   "line": 371,
+   "col": 25,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "delta[sb] = tau2 * seB / (1 + tau2 * sInvB);"
+  },
+  {
+   "line": 511,
+   "col": 65,
+   "change": "const 9 -> 10",
+   "status": "survived",
+   "text": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }"
+  },
+  {
+   "line": 508,
+   "col": 91,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
+  },
+  {
+   "line": 334,
+   "col": 48,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "else { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = _profile(rows, rowBias, bySt, col, nPar, x2); }"
+  },
+  {
+   "line": 341,
+   "col": 128,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt, col, pHi.beta, bHi) < 0) {"
+  },
+  {
+   "line": 332,
+   "col": 59,
+   "change": "const 12 -> 13",
+   "status": "survived",
+   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
+  },
+  {
+   "line": 327,
+   "col": 22,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (fg && fg.ll > gLL) { gLL = fg.ll; gBest = gg; }"
+  },
+  {
+   "line": 351,
+   "col": 110,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0) <= 0"
+  },
+  {
+   "line": 266,
+   "col": 34,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "tau2 = Math.max(1e-8, sumD2 / studies.length);"
+  },
+  {
+   "line": 447,
+   "col": 82,
    "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(times[tq] === refTime ? -1 : nPar++);"
+  },
+  {
+   "line": 145,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var c = 0; c < n; c++) {"
+  },
+  {
+   "line": 322,
+   "col": 24,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
+  },
+  {
+   "line": 176,
+   "col": 28,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var rz = 0; for (i = 0; i < n; i++) rz += z[i] * z[i];"
+  },
+  {
+   "line": 105,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPar; b++) A[a][b] += wj * xc[a] * xc[b]; }"
+  },
+  {
+   "line": 519,
+   "col": 16,
+   "change": "const 1.959963984540054 -> 2.15596",
+   "status": "survived",
+   "text": "var Z975 = 1.959963984540054, covB = cur.cov;"
+  },
+  {
+   "line": 497,
+   "col": 25,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "var R2 = (yHi - yLo) * (yHi - yLo), mid0 = 0.05 * R2 + 1e-12;"
+  },
+  {
+   "line": 128,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var s = 0; s < bySt.length; s++) {"
+  },
+  {
+   "line": 152,
+   "col": 20,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }"
+  },
+  {
+   "line": 294,
+   "col": 40,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "mu[o] = swO > 0 ? swyO / swO : 0;"
+  },
+  {
+   "line": 485,
+   "col": 28,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
+  },
+  {
+   "line": 482,
+   "col": 41,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
+  },
+  {
+   "line": 498,
+   "col": 62,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var starts = [new Array(O).fill(mid0), new Array(O).fill(0), new Array(O).fill(3 * R2)];"
+  },
+  {
+   "line": 228,
+   "col": 46,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var mu = new Array(outcomes.length).fill(0);"
+  },
+  {
+   "line": 344,
+   "col": 17,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(bm > bLo && bm < bHi)) break;"
+  },
+  {
+   "line": 475,
+   "col": 39,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "var mine = []; for (var b = 0; b < blocks.length; b++) if (blockOutcome[b] === o) mine.push(st[b]);"
+  },
+  {
+   "line": 55,
+   "col": 27,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (!isFinite(b)) b = 0;"
+  },
+  {
+   "line": 508,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
+  },
+  {
+   "line": 333,
+   "col": 68,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "if (f1.ll >= f2.ll) { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = _profile(rows, rowBias, bySt, col, nPar, x1); }"
+  },
+  {
+   "line": 484,
+   "col": 17,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (sc(lo) > 0 && sc(hi) < 0) {"
+  },
+  {
+   "line": 277,
+   "col": 21,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "var w3 = 1 / r3.vi;"
+  },
+  {
+   "line": 332,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
+  },
+  {
+   "line": 333,
+   "col": 16,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "if (f1.ll >= f2.ll) { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = _profile(rows, rowBias, bySt, col, nPar, x1); }"
+  },
+  {
+   "line": 379,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var oo = 0; oo < outcomes.length; oo++) {"
+  },
+  {
+   "line": 341,
+   "col": 125,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt, col, pHi.beta, bHi) < 0) {"
+  },
+  {
+   "line": 505,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (iter = 0; iter < 20000; iter++) {"
+  },
+  {
+   "line": 184,
+   "col": 35,
+   "change": "const 200 -> 201",
+   "status": "survived",
+   "text": "var maxIter = opts.maxIter || 200;"
+  },
+  {
+   "line": 136,
+   "col": 14,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "sc += S / d - (r / d) * (r / d);"
+  },
+  {
+   "line": 175,
+   "col": 89,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "for (q = 0; q < Q.length; q++) { var dz = 0; for (i = 0; i < n; i++) dz += Q[q][i] * z[i]; for (i = 0; i < n; i++) z[i] -= dz * Q[q][i]; }"
+  },
+  {
+   "line": 350,
+   "col": 58,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;"
+  },
+  {
+   "line": 227,
+   "col": 16,
+   "change": "const 0.05 -> 0.055",
+   "status": "survived",
+   "text": "var tau2 = 0.05;"
+  },
+  {
+   "line": 82,
+   "col": 20,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) {"
+  },
+  {
+   "line": 491,
+   "col": 95,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });"
+  },
+  {
+   "line": 371,
+   "col": 35,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "delta[sb] = tau2 * seB / (1 + tau2 * sInvB);"
+  },
+  {
+   "line": 256,
+   "col": 23,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "num += resid / r2.vi;"
+  },
+  {
+   "line": 152,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }"
+  },
+  {
+   "line": 383,
+   "col": 49,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "ci_lo: mu[oo] - Z975 * se, ci_hi: mu[oo] + Z975 * se,"
+  },
+  {
+   "line": 484,
+   "col": 34,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (sc(lo) > 0 && sc(hi) < 0) {"
+  },
+  {
+   "line": 144,
+   "col": 33,
+   "change": "const 12 -> 13",
+   "status": "survived",
+   "text": "var n = M.length, tiny = 1e-12 * Math.max.apply(null, M.map(function (r, i) { return Math.abs(r[i]); })), A = M.map(function (r, i) { var e "
+  },
+  {
+   "line": 379,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var oo = 0; oo < outcomes.length; oo++) {"
+  },
+  {
+   "line": 264,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var sumD2 = 0;"
+  },
+  {
+   "line": 485,
+   "col": 56,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
+  },
+  {
+   "line": 239,
+   "col": 30,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "swM += w; swyM += w * (rows[i].yi - rowBias[i]);"
+  },
+  {
+   "line": 486,
+   "col": 31,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];"
+  },
+  {
+   "line": 447,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(times[tq] === refTime ? -1 : nPar++);"
+  },
+  {
+   "line": 251,
+   "col": 30,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var num = 0, denom = 1 / tau2;"
+  },
+  {
+   "line": 168,
+   "col": 105,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (q = 0; q < Q.length; q++) { var d = 0; for (i = 0; i < n; i++) d += Q[q][i] * v[i]; for (i = 0; i < n; i++) v[i] -= d * Q[q][i]; }"
+  },
+  {
+   "line": 459,
+   "col": 96,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var tv = tauVec(t), m = _marginal(rows, rowBias, blocks, col, nPar, new Array(nPar).fill(0), tv, true);"
+  },
+  {
+   "line": 482,
+   "col": 21,
+   "change": "Math.max( -> Math.min(",
+   "status": "survived",
+   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
+  },
+  {
+   "line": 147,
+   "col": 28,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;"
+  },
+  {
+   "line": 511,
+   "col": 25,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }"
+  },
+  {
+   "line": 365,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sInvB = 0, seB = 0;"
+  },
+  {
+   "line": 117,
+   "col": 76,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var m = _marginal(rows, rowBias, bySt, col, nPar, new Array(nPar).fill(0), tau2, true);"
+  },
+  {
+   "line": 170,
+   "col": 19,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "if (nn > 1e-10) { nn = Math.sqrt(nn); for (i = 0; i < n; i++) v[i] /= nn; Q.push(v); }"
+  },
+  {
+   "line": 486,
+   "col": 22,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];"
+  },
+  {
+   "line": 97,
+   "col": 40,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "yBar += wi * (rows[idx[i]].yi - rowBias[idx[i]]);"
+  },
+  {
+   "line": 325,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var gg = 0; gg < grid.length; gg++) {"
+  },
+  {
+   "line": 511,
+   "col": 30,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }"
+  },
+  {
+   "line": 248,
+   "col": 17,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (iter = 0; iter < maxIter; iter++) {"
+  },
+  {
+   "line": 362,
+   "col": 22,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;"
+  },
+  {
+   "line": 324,
+   "col": 27,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
+  },
+  {
+   "line": 251,
+   "col": 31,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "var num = 0, denom = 1 / tau2;"
+  },
+  {
+   "line": 330,
+   "col": 21,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "var x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);"
+  },
+  {
+   "line": 104,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (a = 0; a < cj.length; a++) xc[cj[a]] += 1;"
+  },
+  {
+   "line": 478,
+   "col": 32,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }"
+  },
+  {
+   "line": 433,
+   "col": 65,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var biasScale = isFinite(opts.biasScale) ? opts.biasScale : 0;"
+  },
+  {
+   "line": 215,
+   "col": 12,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "if (g >= 0) c.push(g);"
+  },
+  {
+   "line": 368,
+   "col": 21,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "sInvB += 1 / rr0.vi;"
+  },
+  {
+   "line": 482,
+   "col": 87,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
+  },
+  {
+   "line": 215,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (g >= 0) c.push(g);"
+  },
+  {
+   "line": 485,
+   "col": 62,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mi"
+  },
+  {
+   "line": 105,
+   "col": 101,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPar; b++) A[a][b] += wj * xc[a] * xc[b]; }"
+  },
+  {
+   "line": 235,
+   "col": 27,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var swM = 0, swyM = 0;"
+  },
+  {
+   "line": 324,
+   "col": 72,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
+  },
+  {
+   "line": 516,
+   "col": 81,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "starts.forEach(function (s0) { var c = climb(s0); if (c && (!run || c.cur.ll > run.cur.ll + 1e-9 * (1 + Math.abs(run.cur.ll)))) run = c; });"
+  },
+  {
+   "line": 144,
+   "col": 176,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var n = M.length, tiny = 1e-12 * Math.max.apply(null, M.map(function (r, i) { return Math.abs(r[i]); })), A = M.map(function (r, i) { var e "
+  },
+  {
+   "line": 329,
+   "col": 36,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 169,
+   "col": 32,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "var nn = 0; for (i = 0; i < n; i++) nn += v[i] * v[i];"
+  },
+  {
+   "line": 169,
+   "col": 53,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "var nn = 0; for (i = 0; i < n; i++) nn += v[i] * v[i];"
+  },
+  {
+   "line": 94,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (a = 0; a < nPar; a++) xbar[a] = 0;"
+  },
+  {
+   "line": 531,
+   "col": 26,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "n_params: O + (nPar - O) + O,"
+  },
+  {
+   "line": 255,
+   "col": 28,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "var resid = r2.yi - mu[oIdx[r2.outcome]] - gamma[tIdx[r2.time]] - rowBias[i2];"
+  },
+  {
+   "line": 468,
+   "col": 30,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "var e = rows[ri].yi - rowBias[ri]; for (var b = 0; b < col[ri].length; b++) e -= beta[col[ri][b]];"
+  },
+  {
+   "line": 136,
+   "col": 18,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "sc += S / d - (r / d) * (r / d);"
+  },
+  {
+   "line": 437,
+   "col": 23,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "if (rows.length < 2) return { ok: false, error: \"need ≥ 2 valid rows\" };"
+  },
+  {
+   "line": 130,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var i = 0; i < idx.length; i++) {"
+  },
+  {
+   "line": 499,
+   "col": 35,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (O > 1) for (var so = 0; so < O; so++) [[0, mid0], [mid0, 0], [3 * R2, 0]].forEach(function (pair) {"
+  },
+  {
+   "line": 351,
+   "col": 53,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0) <= 0"
+  },
+  {
+   "line": 144,
+   "col": 35,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "var n = M.length, tiny = 1e-12 * Math.max.apply(null, M.map(function (r, i) { return Math.abs(r[i]); })), A = M.map(function (r, i) { var e "
+  },
+  {
+   "line": 383,
+   "col": 22,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "ci_lo: mu[oo] - Z975 * se, ci_hi: mu[oo] + Z975 * se,"
+  },
+  {
+   "line": 508,
+   "col": 42,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
+  },
+  {
+   "line": 103,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (a = 0; a < nPar; a++) xc[a] = -xbar[a];"
+  },
+  {
+   "line": 339,
+   "col": 37,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 185,
+   "col": 30,
+   "change": "const 7 -> 8",
+   "status": "survived",
+   "text": "var tol = opts.tol || 1e-7;"
+  },
+  {
+   "line": 509,
+   "col": 34,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var dll = Math.abs(nxt.ll - cur.ll);"
+  },
+  {
+   "line": 285,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var o = 0; o < outcomes.length; o++) {"
+  },
+  {
+   "line": 448,
+   "col": 95,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "var col = rows.map(function (r) { var c = [oIdx[r.outcome]], g = gCol[tIdx[r.time]]; if (g >= 0) c.push(g); return c; });"
+  },
+  {
+   "line": 265,
+   "col": 69,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (var s2 = 0; s2 < studies.length; s2++) sumD2 += delta[s2] * delta[s2] + Vpost[s2];"
+  },
+  {
+   "line": 250,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var s = 0; s < studies.length; s++) {"
+  },
+  {
+   "line": 523,
+   "col": 94,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "var se = seOf(o); mu[name] = { estimate: cur.beta[o], se: se, ci_lo: cur.beta[o] - Z975 * se, ci_hi: cur.beta[o] + Z975 * se };"
+  },
+  {
+   "line": 95,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) {"
+  },
+  {
+   "line": 322,
+   "col": 87,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
+  },
+  {
+   "line": 168,
+   "col": 20,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (q = 0; q < Q.length; q++) { var d = 0; for (i = 0; i < n; i++) d += Q[q][i] * v[i]; for (i = 0; i < n; i++) v[i] -= d * Q[q][i]; }"
+  },
+  {
+   "line": 479,
+   "col": 49,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var grid = [0], gi, bestI = 0, bestL = ll(0);"
+  },
+  {
+   "line": 332,
+   "col": 53,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
+  },
+  {
+   "line": 484,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (sc(lo) > 0 && sc(hi) < 0) {"
+  },
+  {
+   "line": 43,
+   "col": 11,
+   "change": "const 0.0 -> 1",
+   "status": "survived",
+   "text": "high: 0.0, critical: 0.0,"
+  },
+  {
+   "line": 231,
+   "col": 48,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var Vpost = new Array(studies.length).fill(0);"
+  },
+  {
+   "line": 266,
+   "col": 14,
+   "change": "Math.max( -> Math.min(",
+   "status": "survived",
+   "text": "tau2 = Math.max(1e-8, sumD2 / studies.length);"
+  },
+  {
+   "line": 351,
+   "col": 104,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0) <= 0"
+  },
+  {
+   "line": 90,
+   "col": 16,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "q += sInv * eBar * eBar / d;"
+  },
+  {
+   "line": 480,
+   "col": 22,
+   "change": "const 120 -> 121",
+   "status": "survived",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
+  },
+  {
+   "line": 151,
+   "col": 28,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;"
+  },
+  {
+   "line": 484,
+   "col": 31,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (sc(lo) > 0 && sc(hi) < 0) {"
+  },
+  {
+   "line": 486,
+   "col": 44,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];"
+  },
+  {
+   "line": 87,
+   "col": 16,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;"
+  },
+  {
+   "line": 508,
+   "col": 144,
+   "change": "const 300 -> 301",
+   "status": "survived",
+   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
+  },
+  {
+   "line": 350,
+   "col": 47,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;"
+  },
+  {
+   "line": 482,
+   "col": 38,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
+  },
+  {
+   "line": 362,
+   "col": 105,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;"
+  },
+  {
+   "line": 387,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var tt = 0; tt < times.length; tt++) {"
+  },
+  {
+   "line": 341,
+   "col": 73,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt, col, pHi.beta, bHi) < 0) {"
+  },
+  {
+   "line": 303,
+   "col": 17,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "iter += 1;"
+  },
+  {
+   "line": 369,
+   "col": 25,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "seB += (rr0.yi - rowBias[ri] - mu[oIdx[rr0.outcome]] - gamma[tIdx[rr0.time]]) / rr0.vi;"
+  },
+  {
+   "line": 212,
+   "col": 75,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(tq === refIdx0 ? -1 : nPar++);"
+  },
+  {
+   "line": 260,
+   "col": 20,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "Vpost[s] = 1 / denom;"
+  },
+  {
+   "line": 323,
+   "col": 29,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var grid = [0], gBest = 0, gLL = -Infinity;"
+  },
+  {
+   "line": 480,
+   "col": 65,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
+  },
+  {
+   "line": 265,
+   "col": 81,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "for (var s2 = 0; s2 < studies.length; s2++) sumD2 += delta[s2] * delta[s2] + Vpost[s2];"
+  },
+  {
+   "line": 339,
+   "col": 56,
+   "change": "Math.min( -> Math.max(",
+   "status": "survived",
+   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 111,
+   "col": 70,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (cov) { gls = cov.map(function (r) { var t = 0; for (var q2 = 0; q2 < nPar; q2++) t += r[q2] * B[q2]; return t; }); }"
+  },
+  {
+   "line": 481,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi; } }"
+  },
+  {
+   "line": 88,
+   "col": 32,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "logDet += Math.log1p(tau2 * sInv);"
+  },
+  {
+   "line": 56,
+   "col": 13,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "return b * (isFinite(biasScale) ? biasScale : 1);"
+  },
+  {
+   "line": 168,
+   "col": 48,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (q = 0; q < Q.length; q++) { var d = 0; for (i = 0; i < n; i++) d += Q[q][i] * v[i]; for (i = 0; i < n; i++) v[i] -= d * Q[q][i]; }"
+  },
+  {
+   "line": 364,
+   "col": 26,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var sb = 0; sb < studies.length; sb++) {"
+  },
+  {
+   "line": 480,
+   "col": 29,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
+  },
+  {
+   "line": 212,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var tq = 0; tq < times.length; tq++) gCol.push(tq === refIdx0 ? -1 : nPar++);"
+  },
+  {
+   "line": 194,
+   "col": 20,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (rows.length < 2) return { ok: false, error: \"need ≥ 2 valid rows\" };"
+  },
+  {
+   "line": 333,
+   "col": 63,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "if (f1.ll >= f2.ll) { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = _profile(rows, rowBias, bySt, col, nPar, x1); }"
+  },
+  {
+   "line": 352,
+   "col": 36,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {"
+  },
+  {
+   "line": 242,
+   "col": 29,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "mu[k] = swM > 0 ? swyM / swM : 0;"
+  },
+  {
+   "line": 265,
+   "col": 26,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var s2 = 0; s2 < studies.length; s2++) sumD2 += delta[s2] * delta[s2] + Vpost[s2];"
+  },
+  {
+   "line": 170,
+   "col": 54,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (nn > 1e-10) { nn = Math.sqrt(nn); for (i = 0; i < n; i++) v[i] /= nn; Q.push(v); }"
+  },
+  {
+   "line": 81,
+   "col": 33,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var idx = bySt[s], sInv = 0, logDet = 0, se = 0, n = idx.length, eArr = new Array(n);"
+  },
+  {
+   "line": 105,
+   "col": 77,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPar; b++) A[a][b] += wj * xc[a] * xc[b]; }"
+  },
+  {
+   "line": 87,
+   "col": 41,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;"
+  },
+  {
+   "line": 523,
+   "col": 119,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "var se = seOf(o); mu[name] = { estimate: cur.beta[o], se: se, ci_lo: cur.beta[o] - Z975 * se, ci_hi: cur.beta[o] + Z975 * se };"
+  },
+  {
+   "line": 111,
+   "col": 75,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (cov) { gls = cov.map(function (r) { var t = 0; for (var q2 = 0; q2 < nPar; q2++) t += r[q2] * B[q2]; return t; }); }"
+  },
+  {
+   "line": 342,
+   "col": 26,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var bi = 0; bi < 200; bi++) {"
+  },
+  {
+   "line": 168,
+   "col": 87,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "for (q = 0; q < Q.length; q++) { var d = 0; for (i = 0; i < n; i++) d += Q[q][i] * v[i]; for (i = 0; i < n; i++) v[i] -= d * Q[q][i]; }"
+  },
+  {
+   "line": 322,
+   "col": 82,
+   "change": "const 5 -> 6",
+   "status": "survived",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
+  },
+  {
+   "line": 339,
+   "col": 20,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 286,
+   "col": 29,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var swO = 0, swyO = 0;"
+  },
+  {
+   "line": 105,
+   "col": 54,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPar; b++) A[a][b] += wj * xc[a] * xc[b]; }"
+  },
+  {
+   "line": 452,
+   "col": 30,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var key = sIdx[r.study] + \"|\" + oIdx[r.outcome];"
+  },
+  {
+   "line": 286,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var swO = 0, swyO = 0;"
+  },
+  {
+   "line": 174,
+   "col": 20,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (k = 0; k < bySt[s].length; k++) z[bySt[s][k]] = 1;"
+  },
+  {
+   "line": 352,
+   "col": 42,
+   "change": "const 12 -> 13",
+   "status": "survived",
+   "text": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {"
+  },
+  {
+   "line": 508,
+   "col": 37,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
+  },
+  {
+   "line": 166,
+   "col": 33,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var v = new Array(n).fill(0);"
+  },
+  {
+   "line": 94,
+   "col": 46,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) xbar[a] = 0;"
+  },
+  {
+   "line": 281,
+   "col": 23,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "gamma[t] = swG > 0 ? swyG / swG : 0;"
+  },
+  {
+   "line": 91,
+   "col": 17,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "ll += -0.5 * (n * Math.log(2 * Math.PI) + logDet + q);"
+  },
+  {
+   "line": 147,
+   "col": 60,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;"
+  },
+  {
+   "line": 274,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var i3 = 0; i3 < rows.length; i3++) {"
+  },
+  {
+   "line": 364,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var sb = 0; sb < studies.length; sb++) {"
+  },
+  {
+   "line": 448,
+   "col": 99,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var col = rows.map(function (r) { var c = [oIdx[r.outcome]], g = gCol[tIdx[r.time]]; if (g >= 0) c.push(g); return c; });"
+  },
+  {
+   "line": 480,
+   "col": 71,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
+  },
+  {
+   "line": 152,
+   "col": 97,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }"
+  },
+  {
+   "line": 187,
+   "col": 65,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var biasScale = isFinite(opts.biasScale) ? opts.biasScale : 0;"
+  },
+  {
+   "line": 516,
+   "col": 101,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "starts.forEach(function (s0) { var c = climb(s0); if (c && (!run || c.cur.ll > run.cur.ll + 1e-9 * (1 + Math.abs(run.cur.ll)))) run = c; });"
+  },
+  {
+   "line": 480,
+   "col": 33,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
+  },
+  {
+   "line": 483,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (bestI === 0 && !(sc(0) > 0)) return 0;"
+  },
+  {
+   "line": 52,
+   "col": 41,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (typeof rob !== \"string\") return 0;"
+  },
+  {
+   "line": 169,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var nn = 0; for (i = 0; i < n; i++) nn += v[i] * v[i];"
+  },
+  {
+   "line": 98,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (a = 0; a < ci.length; a++) xbar[ci[a]] += wi;"
+  },
+  {
+   "line": 329,
+   "col": 88,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 391,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var ss = 0; ss < studies.length; ss++) {"
+  },
+  {
+   "line": 343,
+   "col": 28,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var bm = bLo + (bHi - bLo) / 2;"
+  },
+  {
+   "line": 96,
+   "col": 39,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var ci = col[idx[i]], wi = 1 / rows[idx[i]].vi;"
+  },
+  {
+   "line": 350,
+   "col": 54,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;"
+  },
+  {
+   "line": 324,
+   "col": 51,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
+  },
+  {
+   "line": 499,
+   "col": 10,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (O > 1) for (var so = 0; so < O; so++) [[0, mid0], [mid0, 0], [3 * R2, 0]].forEach(function (pair) {"
+  },
+  {
+   "line": 85,
+   "col": 30,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "eArr[i] = e; sInv += 1 / r.vi; logDet += Math.log(r.vi); se += e / r.vi;"
+  },
+  {
+   "line": 291,
+   "col": 25,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "var rr = r4.yi - gamma[tIdx[r4.time]] - delta[sIdx[r4.study]] - rowBias[i4];"
+  },
+  {
+   "line": 352,
+   "col": 48,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {"
+  },
+  {
+   "line": 477,
+   "col": 87,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }"
+  },
+  {
+   "line": 492,
+   "col": 16,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi; })));"
+  },
+  {
+   "line": 151,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;"
+  },
+  {
+   "line": 89,
+   "col": 20,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) { var de = eArr[i] - eBar; q += de * de / rows[idx[i]].vi; }"
+  },
+  {
+   "line": 322,
+   "col": 13,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
+  },
+  {
+   "line": 238,
+   "col": 19,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var w = 1 / rows[i].vi;"
+  },
+  {
+   "line": 322,
+   "col": 54,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
+  },
+  {
+   "line": 341,
+   "col": 70,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt, col, pHi.beta, bHi) < 0) {"
+  },
+  {
+   "line": 477,
+   "col": 110,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }"
+  },
+  {
+   "line": 339,
+   "col": 90,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 170,
+   "col": 13,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (nn > 1e-10) { nn = Math.sqrt(nn); for (i = 0; i < n; i++) v[i] /= nn; Q.push(v); }"
+  },
+  {
+   "line": 391,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var ss = 0; ss < studies.length; ss++) {"
+  },
+  {
+   "line": 129,
+   "col": 30,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var idx = bySt[s], S = 0, r = 0;"
+  },
+  {
+   "line": 107,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) { B[a] += g * xbar[a] * yBar; for (b = 0; b < nPar; b++) A[a][b] += g * xbar[a] * xbar[b]; }"
+  },
+  {
+   "line": 351,
+   "col": 24,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0) <= 0"
+  },
+  {
+   "line": 76,
+   "col": 66,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (wantCov) { A = []; B = new Array(nPar).fill(0); for (a = 0; a < nPar; a++) { A.push(new Array(nPar).fill(0)); } }"
+  },
+  {
+   "line": 111,
+   "col": 100,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "if (cov) { gls = cov.map(function (r) { var t = 0; for (var q2 = 0; q2 < nPar; q2++) t += r[q2] * B[q2]; return t; }); }"
+  },
+  {
+   "line": 477,
+   "col": 32,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }"
+  },
+  {
+   "line": 127,
+   "col": 14,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sc = 0;"
+  },
+  {
+   "line": 329,
+   "col": 19,
+   "change": "Math.max( -> Math.min(",
+   "status": "survived",
+   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 332,
+   "col": 48,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
+  },
+  {
+   "line": 332,
+   "col": 61,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {"
+  },
+  {
+   "line": 130,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i = 0; i < idx.length; i++) {"
+  },
+  {
+   "line": 482,
+   "col": 56,
+   "change": "Math.min( -> Math.max(",
+   "status": "survived",
+   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
+  },
+  {
+   "line": 292,
+   "col": 32,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "swO += w4; swyO += w4 * rr;"
+  },
+  {
+   "line": 242,
+   "col": 38,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "mu[k] = swM > 0 ? swyM / swM : 0;"
+  },
+  {
+   "line": 520,
+   "col": 49,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }"
+  },
+  {
+   "line": 527,
+   "col": 80,
+   "change": "const 5 -> 6",
+   "status": "survived",
+   "text": "var weak = outcomes.filter(function (name) { return tauO[name].n_studies < 5; });"
+  },
+  {
+   "line": 475,
+   "col": 35,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var mine = []; for (var b = 0; b < blocks.length; b++) if (blockOutcome[b] === o) mine.push(st[b]);"
+  },
+  {
+   "line": 499,
+   "col": 13,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "if (O > 1) for (var so = 0; so < O; so++) [[0, mid0], [mid0, 0], [3 * R2, 0]].forEach(function (pair) {"
+  },
+  {
+   "line": 132,
+   "col": 26,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var b = 0; b < col[idx[i]].length; b++) e -= beta[col[idx[i]][b]];"
+  },
+  {
+   "line": 516,
+   "col": 94,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "starts.forEach(function (s0) { var c = climb(s0); if (c && (!run || c.cur.ll > run.cur.ll + 1e-9 * (1 + Math.abs(run.cur.ll)))) run = c; });"
+  },
+  {
+   "line": 480,
+   "col": 74,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
+  },
+  {
+   "line": 481,
+   "col": 17,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi; } }"
+  },
+  {
+   "line": 342,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var bi = 0; bi < 200; bi++) {"
+  },
+  {
+   "line": 222,
+   "col": 26,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];"
+  },
+  {
+   "line": 352,
+   "col": 44,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {"
+  },
+  {
+   "line": 371,
+   "col": 36,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "delta[sb] = tau2 * seB / (1 + tau2 * sInvB);"
+  },
+  {
+   "line": 167,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (i = 0; i < n; i++) if (col[i].indexOf(a) >= 0) v[i] = 1;"
+  },
+  {
+   "line": 266,
+   "col": 26,
+   "change": "const 8 -> 9",
+   "status": "survived",
+   "text": "tau2 = Math.max(1e-8, sumD2 / studies.length);"
+  },
+  {
+   "line": 91,
+   "col": 14,
+   "change": "const 0.5 -> 0.55",
+   "status": "killed",
+   "text": "ll += -0.5 * (n * Math.log(2 * Math.PI) + logDet + q);"
+  },
+  {
+   "line": 505,
+   "col": 29,
+   "change": "const 20000 -> 20001",
+   "status": "survived",
+   "text": "for (iter = 0; iter < 20000; iter++) {"
+  },
+  {
+   "line": 336,
+   "col": 105,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "[f1, f2, _profile(rows, rowBias, bySt, col, nPar, 0)].forEach(function (f) { if (f && (!best || f.ll > best.ll)) best = f; });"
+  },
+  {
+   "line": 498,
+   "col": 85,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "var starts = [new Array(O).fill(mid0), new Array(O).fill(0), new Array(O).fill(3 * R2)];"
+  },
+  {
+   "line": 321,
+   "col": 49,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });"
+  },
+  {
+   "line": 175,
+   "col": 61,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (q = 0; q < Q.length; q++) { var dz = 0; for (i = 0; i < n; i++) dz += Q[q][i] * z[i]; for (i = 0; i < n; i++) z[i] -= dz * Q[q][i]; }"
+  },
+  {
+   "line": 138,
+   "col": 13,
+   "change": "const 0.5 -> 0.55",
+   "status": "survived",
+   "text": "return -0.5 * sc;"
+  },
+  {
+   "line": 383,
+   "col": 29,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "ci_lo: mu[oo] - Z975 * se, ci_hi: mu[oo] + Z975 * se,"
+  },
+  {
+   "line": 136,
+   "col": 28,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "sc += S / d - (r / d) * (r / d);"
+  },
+  {
+   "line": 102,
+   "col": 79,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "var cj = col[idx[i]], wj = 1 / rows[idx[i]].vi, yc = rows[idx[i]].yi - rowBias[idx[i]] - yBar;"
+  },
+  {
+   "line": 347,
+   "col": 61,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (_score(rows, rowBias, bySt, col, pm.beta, bm) > 0) bLo = bm; else bHi = bm;"
+  },
+  {
+   "line": 511,
+   "col": 23,
+   "change": "const 14 -> 15",
+   "status": "survived",
+   "text": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }"
+  },
+  {
+   "line": 135,
+   "col": 23,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "var d = 1 + tau2 * S;"
+  },
+  {
+   "line": 339,
+   "col": 79,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];"
+  },
+  {
+   "line": 508,
+   "col": 120,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300))"
+  },
+  {
+   "line": 362,
+   "col": 28,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;"
+  },
+  {
+   "line": 89,
+   "col": 65,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) { var de = eArr[i] - eBar; q += de * de / rows[idx[i]].vi; }"
+  },
+  {
+   "line": 273,
+   "col": 29,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var swG = 0, swyG = 0;"
+  },
+  {
+   "line": 486,
+   "col": 43,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];"
+  },
+  {
+   "line": 135,
+   "col": 16,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var d = 1 + tau2 * S;"
+  },
+  {
+   "line": 516,
+   "col": 100,
+   "change": "const 9 -> 10",
+   "status": "survived",
+   "text": "starts.forEach(function (s0) { var c = climb(s0); if (c && (!run || c.cur.ll > run.cur.ll + 1e-9 * (1 + Math.abs(run.cur.ll)))) run = c; });"
+  },
+  {
+   "line": 469,
+   "col": 16,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "S += 1 / rows[ri].vi; r += e / rows[ri].vi;"
+  },
+  {
+   "line": 531,
+   "col": 18,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "n_params: O + (nPar - O) + O,"
+  },
+  {
+   "line": 144,
+   "col": 165,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var n = M.length, tiny = 1e-12 * Math.max.apply(null, M.map(function (r, i) { return Math.abs(r[i]); })), A = M.map(function (r, i) { var e "
+  },
+  {
+   "line": 343,
+   "col": 35,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var bm = bLo + (bHi - bLo) / 2;"
+  },
+  {
+   "line": 169,
+   "col": 28,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var nn = 0; for (i = 0; i < n; i++) nn += v[i] * v[i];"
+  },
+  {
+   "line": 102,
+   "col": 39,
+   "change": "/ -> *",
    "status": "killed",
    "text": "var cj = col[idx[i]], wj = 1 / rows[idx[i]].vi, yc = rows[idx[i]].yi - rowBias[idx[i]] - yBar;"
   },
   {
-   "line": 302,
-   "change": "Math.min( -> Math.max(",
+   "line": 511,
+   "col": 29,
+   "change": "const 1 -> 2",
    "status": "survived",
-   "text": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];"
+   "text": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }"
+  },
+  {
+   "line": 437,
+   "col": 20,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (rows.length < 2) return { ok: false, error: \"need ≥ 2 valid rows\" };"
+  },
+  {
+   "line": 93,
+   "col": 31,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var yBar = 0, g = sInv / d;"
+  },
+  {
+   "line": 408,
+   "col": 23,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": ": (rows.length <= nPar"
+  },
+  {
+   "line": 290,
+   "col": 21,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "var w4 = 1 / r4.vi;"
+  },
+  {
+   "line": 273,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var swG = 0, swyG = 0;"
+  },
+  {
+   "line": 497,
+   "col": 48,
+   "change": "const 0.05 -> 0.055",
+   "status": "survived",
+   "text": "var R2 = (yHi - yLo) * (yHi - yLo), mid0 = 0.05 * R2 + 1e-12;"
+  },
+  {
+   "line": 526,
+   "col": 79,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0, se: gCol[ti] >= 0 ? seOf(gCol[ti]) : 0"
+  },
+  {
+   "line": 388,
+   "col": 93,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "gammaSummary[times[tt]] = { estimate: gamma[tt], se: gCol[tt] >= 0 ? seOf(gCol[tt]) : 0, is_reference: (tt === tIdx[refTime]) };"
+  },
+  {
+   "line": 482,
+   "col": 79,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
+  },
+  {
+   "line": 168,
+   "col": 60,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (q = 0; q < Q.length; q++) { var d = 0; for (i = 0; i < n; i++) d += Q[q][i] * v[i]; for (i = 0; i < n; i++) v[i] -= d * Q[q][i]; }"
+  },
+  {
+   "line": 132,
+   "col": 22,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var b = 0; b < col[idx[i]].length; b++) e -= beta[col[idx[i]][b]];"
+  },
+  {
+   "line": 317,
+   "col": 16,
+   "change": "const 1.959963984540054 -> 2.15596",
+   "status": "killed",
+   "text": "var Z975 = 1.959963984540054;"
+  },
+  {
+   "line": 111,
+   "col": 53,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (cov) { gls = cov.map(function (r) { var t = 0; for (var q2 = 0; q2 < nPar; q2++) t += r[q2] * B[q2]; return t; }); }"
+  },
+  {
+   "line": 388,
+   "col": 72,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "gammaSummary[times[tt]] = { estimate: gamma[tt], se: gCol[tt] >= 0 ? seOf(gCol[tt]) : 0, is_reference: (tt === tIdx[refTime]) };"
+  },
+  {
+   "line": 497,
+   "col": 57,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "var R2 = (yHi - yLo) * (yHi - yLo), mid0 = 0.05 * R2 + 1e-12;"
+  },
+  {
+   "line": 482,
+   "col": 90,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];"
+  },
+  {
+   "line": 135,
+   "col": 15,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var d = 1 + tau2 * S;"
+  },
+  {
+   "line": 94,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) xbar[a] = 0;"
+  },
+  {
+   "line": 93,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var yBar = 0, g = sInv / d;"
+  },
+  {
+   "line": 322,
+   "col": 92,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;"
+  },
+  {
+   "line": 95,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) {"
+  },
+  {
+   "line": 152,
+   "col": 96,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }"
+  },
+  {
+   "line": 272,
+   "col": 40,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (t === refIdx) { gamma[t] = 0; continue; }"
+  },
+  {
+   "line": 87,
+   "col": 15,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;"
+  },
+  {
+   "line": 167,
+   "col": 66,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "for (i = 0; i < n; i++) if (col[i].indexOf(a) >= 0) v[i] = 1;"
+  },
+  {
+   "line": 138,
+   "col": 16,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "return -0.5 * sc;"
+  },
+  {
+   "line": 238,
+   "col": 20,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "var w = 1 / rows[i].vi;"
+  },
+  {
+   "line": 91,
+   "col": 34,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "ll += -0.5 * (n * Math.log(2 * Math.PI) + logDet + q);"
+  },
+  {
+   "line": 105,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPar; b++) A[a][b] += wj * xc[a] * xc[b]; }"
+  },
+  {
+   "line": 324,
+   "col": 69,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));"
   }
  ],
- "killed": 205,
- "survived": 257,
+ "killed": 209,
+ "survived": 309,
  "syntax": 0
 }

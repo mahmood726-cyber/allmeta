@@ -29,7 +29,7 @@
    "line": 123,
    "col": 69,
    "change": "- -> +",
-   "status": "survived",
+   "status": "killed",
    "text": "for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);"
   },
   {
@@ -659,7 +659,7 @@
    "line": 121,
    "col": 13,
    "change": "> -> >=",
-   "status": "survived",
+   "status": "killed",
    "text": "if (!(sw > 0)) return 0;"
   },
   {
@@ -743,7 +743,7 @@
    "line": 121,
    "col": 27,
    "change": "const 0 -> 1",
-   "status": "survived",
+   "status": "killed",
    "text": "if (!(sw > 0)) return 0;"
   },
   {
@@ -1121,7 +1121,7 @@
    "line": 202,
    "col": 36,
    "change": "const 0 -> 1",
-   "status": "survived",
+   "status": "killed",
    "text": "var deltaObs = null, biasVar = 0, deltaSE = null;"
   },
   {
@@ -1261,7 +1261,7 @@
    "line": 49,
    "col": 51,
    "change": "- -> +",
-   "status": "survived",
+   "status": "killed",
    "text": "for (var j = 0; j < k; j++) Q += w[j] * (yi[j] - muFE) * (yi[j] - muFE);"
   },
   {
@@ -1279,7 +1279,7 @@
    "text": "var ai = activeRows.map(function (r) { return r.design === \"obs\" ? alpha : 1; });"
   }
  ],
- "killed": 160,
- "survived": 22,
+ "killed": 165,
+ "survived": 17,
  "syntax": 0
 }

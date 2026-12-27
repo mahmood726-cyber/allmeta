@@ -1,992 +1,65 @@
 {
  "id": "everything-model",
  "file": "shared/everything-model.js",
- "sourceSha256": "ee2a55e712732cdef6d8f5560122b109ce57d8c67339e6448da01c72ab28d31c",
- "candidate_sites": 462,
+ "sourceSha256": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
+ "candidate_sites": 518,
  "missed_after_all_checks": [
   {
-   "line": 361,
-   "col": 72,
-   "change": "const 0 -> 1",
-   "source": "gammaSummary[times[tt]] = { estimate: gamma[tt], se: gCol[tt] >= 0 ? seOf(gCol[tt]) : 0, is_referenc",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "reference column is -1, never 0"
-  },
-  {
-   "line": 448,
-   "col": 31,
-   "change": "const 200 -> 201",
-   "source": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bisection of the one-outcome score"
-  },
-  {
-   "line": 238,
-   "col": 81,
-   "change": "+ -> -",
-   "source": "for (var s2 = 0; s2 < studies.length; s2++) sumD2 += delta[s2] * delta[s2] + Vpost[s2];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM tau2 update"
-  },
-  {
-   "line": 211,
-   "col": 19,
-   "change": "const 1 -> 2",
-   "source": "var w = 1 / rows[i].vi;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM initialisation weights"
-  },
-  {
-   "line": 188,
-   "col": 16,
-   "change": "const 0 -> 1",
-   "source": "if (g >= 0) c.push(g);",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "index >= 0 against > 0: column 0 is always an outcome, never a time effect"
-  },
-  {
-   "line": 209,
-   "col": 20,
-   "change": "const 0 -> 1",
-   "source": "for (var i = 0; i < rows.length; i++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM initialisation loop"
-  },
-  {
-   "line": 325,
-   "col": 44,
-   "change": "* -> /",
-   "source": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "acceptance of the boundary value (1e-12 tolerance)"
-  },
-  {
-   "line": 448,
-   "col": 23,
-   "change": "const 0 -> 1",
-   "source": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bisection of the one-outcome score"
-  },
-  {
-   "line": 260,
-   "col": 23,
-   "change": "const 0 -> 1",
-   "source": "for (var i4 = 0; i4 < rows.length; i4++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM outcome update"
-  },
-  {
-   "line": 247,
-   "col": 23,
-   "change": "const 0 -> 1",
-   "source": "for (var i3 = 0; i3 < rows.length; i3++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM time update"
-  },
-  {
-   "line": 224,
-   "col": 31,
-   "change": "/ -> *",
-   "source": "var num = 0, denom = 1 / tau2;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM study update"
-  },
-  {
-   "line": 99,
-   "col": 24,
-   "change": "< -> <=",
-   "source": "for (a = 0; a < nPar; a++) xc[a] = -xbar[a];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "same"
-  },
-  {
-   "line": 305,
-   "col": 27,
-   "change": "const 200 -> 201",
-   "source": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "golden-section loop and its stopping rule (200 steps, 1e-12 relative width)"
-  },
-  {
-   "line": 302,
-   "col": 36,
-   "change": "- -> +",
-   "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
-  },
-  {
-   "line": 273,
-   "col": 18,
-   "change": "const 0 -> 1",
-   "source": "if (iter > 0 && Math.abs(ll - prevLL) < tol) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM stopping rule"
-  },
-  {
-   "line": 148,
-   "col": 89,
-   "change": "const 0 -> 1",
-   "source": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++)",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "elimination loop of the inverse: skip of zero entries, one extra column that is never read"
-  },
-  {
-   "line": 335,
-   "col": 74,
-   "change": ">= -> >",
-   "source": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "copy of the final time effects (reference column is -1, never 0)"
-  },
-  {
-   "line": 188,
-   "col": 12,
-   "change": ">= -> >",
-   "source": "if (g >= 0) c.push(g);",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "index >= 0 against > 0: column 0 is always an outcome, never a time effect"
-  },
-  {
-   "line": 465,
-   "col": 21,
-   "change": "const 14 -> 15",
-   "source": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "convergence rule of the alternating search (1e-14 on the log-likelihood, 1e-9 on the variances)"
-  },
-  {
-   "line": 456,
-   "col": 63,
-   "change": "+ -> -",
-   "source": "var t = new Array(O).fill(0.05 * (yHi - yLo) * (yHi - yLo) + 1e-12), cur = prof(t);",
-   "battery_max_relative_difference": 1.0056603766352072e-12,
-   "only_convergence_flag_changes": false,
-   "why": "start values of the alternating search"
-  },
-  {
-   "line": 305,
-   "col": 61,
-   "change": "* -> /",
-   "source": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "golden-section loop and its stopping rule (200 steps, 1e-12 relative width)"
-  },
-  {
-   "line": 312,
-   "col": 40,
-   "change": "const 1 -> 2",
-   "source": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];",
-   "battery_max_relative_difference": 1.3012792311760272e-12,
-   "only_convergence_flag_changes": false,
-   "why": "bracket for the score root"
-  },
-  {
-   "line": 250,
-   "col": 20,
-   "change": "const 1 -> 2",
-   "source": "var w3 = 1 / r3.vi;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM time update"
-  },
-  {
-   "line": 195,
-   "col": 21,
-   "change": "const 0 -> 1",
-   "source": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "same, and loop bounds one past the array"
-  },
-  {
-   "line": 323,
-   "col": 53,
-   "change": "const 9 -> 10",
-   "source": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "acceptance of the score root when its likelihood is within 1e-9 of the best"
-  },
-  {
-   "line": 254,
-   "col": 26,
-   "change": "const 0 -> 1",
-   "source": "gamma[t] = swG > 0 ? swyG / swG : 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM time update"
-  },
-  {
-   "line": 297,
-   "col": 63,
-   "change": "const 10 -> 11",
-   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
-   "battery_max_relative_difference": 1.3012792311760272e-12,
-   "only_convergence_flag_changes": false,
-   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
-  },
-  {
-   "line": 267,
-   "col": 40,
-   "change": "const 0 -> 1",
-   "source": "mu[o] = swO > 0 ? swyO / swO : 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM outcome update"
-  },
-  {
-   "line": 295,
-   "col": 54,
-   "change": "const 10 -> 11",
-   "source": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
-   "battery_max_relative_difference": 1.3012792311760272e-12,
-   "only_convergence_flag_changes": false,
-   "why": "upper limit of the grid for the exact solve (10 times the data range squared)"
-  },
-  {
-   "line": 458,
-   "col": 16,
-   "change": "const 0 -> 1",
-   "source": "var iter = 0, conv = false;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "iteration counter"
-  },
-  {
-   "line": 140,
-   "col": 33,
-   "change": "const 12 -> 13",
-   "source": "var n = M.length, tiny = 1e-12 * Math.max.apply(null, M.map(function (r, i) { return Math.abs(r[i]);",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "singularity tolerance of the matrix inverse (1e-12 against 1e-13 of the largest diagonal)"
-  },
-  {
-   "line": 134,
-   "col": 16,
-   "change": "* -> /",
-   "source": "return -0.5 * sc;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "only the sign of the score is used (scale and factor do not matter)"
-  },
-  {
-   "line": 474,
-   "col": 123,
-   "change": "const 0 -> 1",
-   "source": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "reference column is -1, never 0"
-  },
-  {
-   "line": 221,
-   "col": 17,
-   "change": "const 0 -> 1",
-   "source": "for (iter = 0; iter < maxIter; iter++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM iteration loop"
-  },
-  {
-   "line": 237,
-   "col": 19,
-   "change": "const 0 -> 1",
-   "source": "var sumD2 = 0;",
-   "battery_max_relative_difference": 6.276504746993558e-16,
-   "only_convergence_flag_changes": true,
-   "why": "EM tau2 update"
-  },
-  {
-   "line": 233,
-   "col": 20,
-   "change": "const 1 -> 2",
-   "source": "Vpost[s] = 1 / denom;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM study update"
-  },
-  {
-   "line": 239,
-   "col": 26,
-   "change": "const 8 -> 9",
-   "source": "tau2 = Math.max(1e-8, sumD2 / studies.length);",
-   "battery_max_relative_difference": 1.3012792311760272e-12,
-   "only_convergence_flag_changes": true,
-   "why": "EM tau2 update (floor 1e-8)"
-  },
-  {
-   "line": 307,
-   "col": 53,
-   "change": "* -> /",
-   "source": "else { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = _profile(rows, rowBias, bySt, col, ",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "golden-section update"
-  },
-  {
-   "line": 208,
-   "col": 27,
-   "change": "const 0 -> 1",
-   "source": "var swM = 0, swyM = 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM initialisation sums"
-  },
-  {
-   "line": 446,
-   "col": 21,
-   "change": "const 0 -> 1",
-   "source": "if (bestI === 0 && !(sc(0) > 0)) return 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "boundary test at 0"
-  },
-  {
-   "line": 215,
-   "col": 21,
-   "change": "const 0 -> 1",
-   "source": "mu[k] = swM > 0 ? swyM / swM : 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM start value of the outcome mean"
-  },
-  {
-   "line": 195,
-   "col": 26,
-   "change": "< -> <=",
-   "source": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "same, and loop bounds one past the array"
-  },
-  {
-   "line": 251,
-   "col": 29,
-   "change": "- -> +",
-   "source": "var resid3 = r3.yi - mu[oIdx[r3.outcome]] - delta[sIdx[r3.study]] - rowBias[i3];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM time update"
-  },
-  {
-   "line": 273,
-   "col": 15,
-   "change": "> -> >=",
-   "source": "if (iter > 0 && Math.abs(ll - prevLL) < tol) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM stopping rule"
-  },
-  {
-   "line": 302,
-   "col": 19,
-   "change": "Math.max( -> Math.min(",
-   "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
-  },
-  {
-   "line": 267,
-   "col": 23,
-   "change": "const 0 -> 1",
-   "source": "mu[o] = swO > 0 ? swyO / swO : 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM outcome update"
-  },
-  {
-   "line": 449,
-   "col": 43,
-   "change": "const 1 -> 2",
-   "source": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "choice between the root and the best grid point (1e-14 tolerance)"
-  },
-  {
-   "line": 90,
-   "col": 22,
-   "change": "< -> <=",
-   "source": "for (a = 0; a < nPar; a++) xbar[a] = 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "loop bound one past the array in the covariance accumulation; the extra element is never read"
-  },
-  {
-   "line": 244,
-   "col": 20,
-   "change": "const 0 -> 1",
-   "source": "for (var t = 0; t < times.length; t++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM time update"
-  },
-  {
-   "line": 202,
-   "col": 46,
-   "change": "const 0 -> 1",
-   "source": "var gamma = new Array(times.length).fill(0);",
-   "battery_max_relative_difference": 1.3012792311760272e-12,
-   "only_convergence_flag_changes": true,
-   "why": "start value for EM"
-  },
-  {
-   "line": 465,
-   "col": 63,
-   "change": "const 9 -> 10",
-   "source": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }",
-   "battery_max_relative_difference": 5.153805360274121e-10,
-   "only_convergence_flag_changes": false,
-   "why": "convergence rule of the alternating search (1e-14 on the log-likelihood, 1e-9 on the variances)"
-  },
-  {
-   "line": 185,
-   "col": 75,
-   "change": "const 1 -> 2",
-   "source": "for (var tq = 0; tq < times.length; tq++) gCol.push(tq === refIdx0 ? -1 : nPar++);",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "column numbering of time effects (same indices)"
-  },
-  {
-   "line": 449,
-   "col": 44,
-   "change": "+ -> -",
-   "source": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "choice between the root and the best grid point (1e-14 tolerance)"
-  },
-  {
-   "line": 443,
-   "col": 65,
-   "change": "const 10 -> 11",
-   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "log grid of the one-outcome variance search; refined afterwards"
-  },
-  {
-   "line": 334,
-   "col": 26,
-   "change": "< -> <=",
-   "source": "for (var ob = 0; ob < outcomes.length; ob++) mu[ob] = best.beta[ob];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "copy of the final estimate (loop bound one past the array)"
-  },
-  {
-   "line": 325,
-   "col": 25,
-   "change": ">= -> >",
-   "source": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "acceptance of the boundary value (1e-12 tolerance)"
-  },
-  {
-   "line": 238,
-   "col": 21,
-   "change": "const 0 -> 1",
-   "source": "for (var s2 = 0; s2 < studies.length; s2++) sumD2 += delta[s2] * delta[s2] + Vpost[s2];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM tau2 update"
-  },
-  {
-   "line": 410,
-   "col": 82,
-   "change": "const 1 -> 2",
-   "source": "for (var tq = 0; tq < times.length; tq++) gCol.push(times[tq] === refTime ? -1 : nPar++);",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "column numbering of time effects (same indices)"
-  },
-  {
-   "line": 440,
-   "col": 32,
-   "change": "const 0 -> 1",
-   "source": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S ",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "half factor of the one-variance likelihood: constant factor does not move the maximum"
-  },
-  {
-   "line": 307,
-   "col": 59,
-   "change": "- -> +",
-   "source": "else { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = _profile(rows, rowBias, bySt, col, ",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "golden-section update"
-  },
-  {
-   "line": 314,
-   "col": 128,
-   "change": "const 0 -> 1",
-   "source": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt,",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "sign test on the score at the bracket ends"
-  },
-  {
-   "line": 143,
-   "col": 24,
-   "change": "const 1 -> 2",
-   "source": "for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "pivot choice among equal candidates (rounding-level)"
-  },
-  {
-   "line": 465,
-   "col": 23,
-   "change": "* -> /",
-   "source": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }",
-   "battery_max_relative_difference": 3.3850816694620915e-10,
-   "only_convergence_flag_changes": false,
-   "why": "convergence rule of the alternating search (1e-14 on the log-likelihood, 1e-9 on the variances)"
-  },
-  {
-   "line": 230,
-   "col": 20,
-   "change": "const 1 -> 2",
-   "source": "denom += 1 / r2.vi;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM study update"
-  },
-  {
-   "line": 295,
-   "col": 87,
-   "change": "const 1 -> 2",
-   "source": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "upper limit of the grid for the exact solve (10 times the data range squared)"
-  },
-  {
-   "line": 446,
-   "col": 31,
-   "change": "const 0 -> 1",
-   "source": "if (bestI === 0 && !(sc(0) > 0)) return 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "boundary test at 0"
-  },
-  {
-   "line": 212,
-   "col": 44,
-   "change": "- -> +",
-   "source": "swM += w; swyM += w * (rows[i].yi - rowBias[i]);",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM initialisation (bias is 0 unless the user sets it; the exact solve follows)"
-  },
-  {
-   "line": 148,
-   "col": 96,
-   "change": "const 2 -> 3",
-   "source": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++)",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "elimination loop of the inverse: skip of zero entries, one extra column that is never read"
-  },
-  {
-   "line": 297,
-   "col": 27,
-   "change": "<= -> <",
-   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
-  },
-  {
-   "line": 411,
-   "col": 99,
-   "change": "const 0 -> 1",
-   "source": "var col = rows.map(function (r) { var c = [oIdx[r.outcome]], g = gCol[tIdx[r.time]]; if (g >= 0) c.p",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "column test, never 0 for a time effect"
-  },
-  {
-   "line": 439,
-   "col": 32,
-   "change": "const 0 -> 1",
-   "source": "if (!mine.length) return 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "outcome without blocks (cannot occur: every outcome has a row)"
-  },
-  {
-   "line": 465,
-   "col": 27,
-   "change": "const 1 -> 2",
-   "source": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "convergence rule of the alternating search (1e-14 on the log-likelihood, 1e-9 on the variances)"
-  },
-  {
-   "line": 449,
-   "col": 31,
-   "change": "- -> +",
-   "source": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "choice between the root and the best grid point (1e-14 tolerance)"
-  },
-  {
-   "line": 303,
-   "col": 16,
-   "change": "- -> +",
-   "source": "var x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "golden-section interior points"
-  },
-  {
-   "line": 444,
-   "col": 73,
-   "change": "> -> >=",
-   "source": "for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "grid maximum search"
-  },
-  {
-   "line": 438,
-   "col": 39,
-   "change": "< -> <=",
-   "source": "var mine = []; for (var b = 0; b < blocks.length; b++) if (blockOutcome[b] === o) mine.push(st[b]);",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "loop bound one past the array of blocks (undefined is not equal to the outcome)"
-  },
-  {
-   "line": 462,
-   "col": 142,
-   "change": "const 300 -> 301",
-   "source": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "convergence measure of the alternating search"
-  },
-  {
-   "line": 312,
-   "col": 90,
-   "change": "const 1 -> 2",
-   "source": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];",
-   "battery_max_relative_difference": 1.3012792311760272e-12,
-   "only_convergence_flag_changes": false,
-   "why": "bracket for the score root"
-  },
-  {
-   "line": 96,
-   "col": 36,
-   "change": "< -> <=",
-   "source": "yBar /= sInv; for (a = 0; a < nPar; a++) xbar[a] /= sInv;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "same"
-  },
-  {
-   "line": 305,
-   "col": 48,
-   "change": "- -> +",
-   "source": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "golden-section loop and its stopping rule (200 steps, 1e-12 relative width)"
-  },
-  {
-   "line": 200,
-   "col": 16,
-   "change": "const 0.05 -> 0.055",
-   "source": "var tau2 = 0.05;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "start value of tau2 for EM"
-  },
-  {
-   "line": 468,
-   "col": 49,
-   "change": "> -> >=",
-   "source": "function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "covariance diagonal > 0"
-  },
-  {
-   "line": 300,
-   "col": 22,
-   "change": "> -> >=",
-   "source": "if (fg && fg.ll > gLL) { gLL = fg.ll; gBest = gg; }",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "tie in the grid search"
-  },
-  {
-   "line": 444,
-   "col": 17,
-   "change": "const 1 -> 2",
-   "source": "for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "grid maximum search"
-  },
-  {
-   "line": 220,
-   "col": 16,
-   "change": "const 0 -> 1",
-   "source": "var iter = 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM iteration counter"
-  },
-  {
-   "line": 246,
-   "col": 29,
-   "change": "const 0 -> 1",
-   "source": "var swG = 0, swyG = 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM time update"
-  },
-  {
-   "line": 225,
-   "col": 23,
-   "change": "const 0 -> 1",
-   "source": "for (var i2 = 0; i2 < rows.length; i2++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM study update"
-  },
-  {
-   "line": 411,
-   "col": 95,
-   "change": ">= -> >",
-   "source": "var col = rows.map(function (r) { var c = [oIdx[r.outcome]], g = gCol[tIdx[r.time]]; if (g >= 0) c.p",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "column test, never 0 for a time effect"
-  },
-  {
-   "line": 294,
-   "col": 49,
-   "change": "- -> +",
-   "source": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(y",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "range of the data for the search bound of the exact solve (bound is only an upper limit)"
-  },
-  {
-   "line": 459,
-   "col": 24,
-   "change": "< -> <=",
-   "source": "for (iter = 0; iter < 20000; iter++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "alternating-search loop and its cap (20000)"
-  },
-  {
-   "line": 443,
-   "col": 29,
-   "change": "<= -> <",
-   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "log grid of the one-outcome variance search; refined afterwards"
-  },
-  {
-   "line": 201,
-   "col": 46,
-   "change": "const 0 -> 1",
-   "source": "var mu = new Array(outcomes.length).fill(0);",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "start value for EM"
-  },
-  {
-   "line": 211,
-   "col": 20,
-   "change": "/ -> *",
-   "source": "var w = 1 / rows[i].vi;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM initialisation weights"
-  },
-  {
-   "line": 263,
-   "col": 20,
-   "change": "const 1 -> 2",
-   "source": "var w4 = 1 / r4.vi;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM outcome update"
-  },
-  {
-   "line": 215,
-   "col": 38,
-   "change": "const 0 -> 1",
-   "source": "mu[k] = swM > 0 ? swyM / swM : 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM start value of the outcome mean"
-  },
-  {
-   "line": 239,
-   "col": 34,
-   "change": "/ -> *",
-   "source": "tau2 = Math.max(1e-8, sumD2 / studies.length);",
-   "battery_max_relative_difference": 1.4364690185579273e-13,
-   "only_convergence_flag_changes": true,
-   "why": "EM tau2 update (floor 1e-8)"
-  },
-  {
-   "line": 302,
-   "col": 39,
-   "change": "const 1 -> 2",
-   "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
-  },
-  {
-   "line": 297,
-   "col": 20,
-   "change": "const 120 -> 121",
-   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
-  },
-  {
-   "line": 323,
-   "col": 36,
-   "change": ">= -> >",
-   "source": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "acceptance of the score root when its likelihood is within 1e-9 of the best"
-  },
-  {
-   "line": 335,
+   "line": 329,
    "col": 28,
-   "change": "< -> <=",
-   "source": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "copy of the final time effects (reference column is -1, never 0)"
-  },
-  {
-   "line": 215,
-   "col": 18,
-   "change": "> -> >=",
-   "source": "mu[k] = swM > 0 ? swyM / swM : 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM start value of the outcome mean"
-  },
-  {
-   "line": 422,
-   "col": 96,
    "change": "const 0 -> 1",
-   "source": "var tv = tauVec(t), m = _marginal(rows, rowBias, blocks, col, nPar, new Array(nPar).fill(0), tv, tru",
+   "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
-   "why": "start vector of the first GLS call"
+   "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
   },
   {
-   "line": 224,
-   "col": 19,
+   "line": 483,
+   "col": 36,
    "change": "const 0 -> 1",
-   "source": "var num = 0, denom = 1 / tau2;",
+   "source": "if (bestI === 0 && !(sc(0) > 0)) return 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "boundary test at 0"
+  },
+  {
+   "line": 174,
+   "col": 60,
+   "change": "const 1 -> 2",
+   "source": "for (k = 0; k < bySt[s].length; k++) z[bySt[s][k]] = 1;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 265,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "source": "for (var s2 = 0; s2 < studies.length; s2++) sumD2 += delta[s2] * delta[s2] + Vpost[s2];",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": true,
-   "why": "EM study update"
+   "why": "EM tau2 update"
   },
   {
-   "line": 474,
-   "col": 75,
-   "change": ">= -> >",
-   "source": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0",
+   "line": 485,
+   "col": 31,
+   "change": "const 200 -> 201",
+   "source": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break;",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
-   "why": "reference column is -1, never 0"
+   "why": "bisection of the one-outcome score"
   },
   {
-   "line": 335,
-   "col": 78,
+   "line": 499,
+   "col": 30,
    "change": "const 0 -> 1",
-   "source": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;",
+   "source": "if (O > 1) for (var so = 0; so < O; so++) [[0, mid0], [mid0, 0], [3 * R2, 0]].forEach(function (pair",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
-   "why": "copy of the final time effects (reference column is -1, never 0)"
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
   },
   {
-   "line": 195,
-   "col": 65,
-   "change": "const 0 -> 1",
-   "source": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "same, and loop bounds one past the array"
-  },
-  {
-   "line": 147,
-   "col": 20,
-   "change": "const 0 -> 1",
-   "source": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "normalisation loop of the inverse: the unnormalised column is never read again; extra columns are not read"
-  },
-  {
-   "line": 295,
-   "col": 22,
-   "change": "const 10 -> 11",
-   "source": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
-   "battery_max_relative_difference": 1.6709477215152224e-14,
-   "only_convergence_flag_changes": false,
-   "why": "upper limit of the grid for the exact solve (10 times the data range squared)"
-  },
-  {
-   "line": 223,
-   "col": 20,
-   "change": "const 0 -> 1",
-   "source": "for (var s = 0; s < studies.length; s++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM loop over studies (study step before the exact solve)"
-  },
-  {
-   "line": 324,
+   "line": 351,
    "col": 106,
    "change": "<= -> <",
    "source": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0",
@@ -995,142 +68,34 @@
    "why": "check of the boundary at tau2 = 0"
   },
   {
-   "line": 297,
-   "col": 72,
-   "change": "const 10 -> 11",
-   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
-   "battery_max_relative_difference": 1.3012792311760272e-12,
-   "only_convergence_flag_changes": false,
-   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
-  },
-  {
-   "line": 459,
-   "col": 17,
-   "change": "const 0 -> 1",
-   "source": "for (iter = 0; iter < 20000; iter++) {",
+   "line": 277,
+   "col": 20,
+   "change": "const 1 -> 2",
+   "source": "var w3 = 1 / r3.vi;",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
-   "why": "alternating-search loop and its cap (20000)"
+   "why": "EM time update"
   },
   {
-   "line": 298,
-   "col": 24,
-   "change": "< -> <=",
+   "line": 177,
+   "col": 13,
+   "change": "> -> >=",
+   "source": "if (rz > 1e-8) return false;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 325,
+   "col": 19,
+   "change": "const 0 -> 1",
    "source": "for (var gg = 0; gg < grid.length; gg++) {",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
    "why": "grid loop"
   },
   {
-   "line": 444,
-   "col": 22,
-   "change": "< -> <=",
-   "source": "for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "grid maximum search"
-  },
-  {
-   "line": 267,
-   "col": 20,
-   "change": "> -> >=",
-   "source": "mu[o] = swO > 0 ? swyO / swO : 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM outcome update"
-  },
-  {
-   "line": 306,
-   "col": 63,
-   "change": "- -> +",
-   "source": "if (f1.ll >= f2.ll) { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = _profile(rows, rowBi",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "golden-section update"
-  },
-  {
-   "line": 223,
-   "col": 24,
-   "change": "< -> <=",
-   "source": "for (var s = 0; s < studies.length; s++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM loop over studies (study step before the exact solve)"
-  },
-  {
-   "line": 448,
-   "col": 71,
-   "change": "const 2 -> 3",
-   "source": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break;",
-   "battery_max_relative_difference": 1.9220812659239455e-15,
-   "only_convergence_flag_changes": false,
-   "why": "bisection of the one-outcome score"
-  },
-  {
-   "line": 324,
-   "col": 104,
-   "change": "const 0 -> 1",
-   "source": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "check of the boundary at tau2 = 0"
-  },
-  {
-   "line": 449,
-   "col": 39,
-   "change": "* -> /",
-   "source": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "choice between the root and the best grid point (1e-14 tolerance)"
-  },
-  {
-   "line": 305,
-   "col": 59,
-   "change": "const 12 -> 13",
-   "source": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "golden-section loop and its stopping rule (200 steps, 1e-12 relative width)"
-  },
-  {
-   "line": 445,
-   "col": 90,
-   "change": "const 1 -> 2",
-   "source": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];",
-   "battery_max_relative_difference": 1.6474982279348104e-15,
-   "only_convergence_flag_changes": false,
-   "why": "bracket around the best cell"
-  },
-  {
-   "line": 445,
-   "col": 41,
-   "change": "const 1 -> 2",
-   "source": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bracket around the best cell"
-  },
-  {
-   "line": 446,
-   "col": 36,
-   "change": "const 0 -> 1",
-   "source": "if (bestI === 0 && !(sc(0) > 0)) return 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "boundary test at 0"
-  },
-  {
-   "line": 317,
-   "col": 29,
-   "change": "< -> <=",
-   "source": "if (!(bm > bLo && bm < bHi)) break;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bisection stopping test"
-  },
-  {
-   "line": 302,
+   "line": 329,
    "col": 85,
    "change": "+ -> -",
    "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
@@ -1139,304 +104,7 @@
    "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
   },
   {
-   "line": 447,
-   "col": 17,
-   "change": "> -> >=",
-   "source": "if (sc(lo) > 0 && sc(hi) < 0) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "sign test at bracket ends"
-  },
-  {
-   "line": 445,
-   "col": 79,
-   "change": "const 1 -> 2",
-   "source": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bracket around the best cell"
-  },
-  {
-   "line": 449,
-   "col": 22,
-   "change": ">= -> >",
-   "source": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "choice between the root and the best grid point (1e-14 tolerance)"
-  },
-  {
-   "line": 305,
-   "col": 24,
-   "change": "< -> <=",
-   "source": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "golden-section loop and its stopping rule (200 steps, 1e-12 relative width)"
-  },
-  {
-   "line": 258,
-   "col": 24,
-   "change": "< -> <=",
-   "source": "for (var o = 0; o < outcomes.length; o++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM outcome update"
-  },
-  {
-   "line": 325,
-   "col": 42,
-   "change": "const 12 -> 13",
-   "source": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "acceptance of the boundary value (1e-12 tolerance)"
-  },
-  {
-   "line": 228,
-   "col": 28,
-   "change": "- -> +",
-   "source": "var resid = r2.yi - mu[oIdx[r2.outcome]] - gamma[tIdx[r2.time]] - rowBias[i2];",
-   "battery_max_relative_difference": 5.60058669219678e-15,
-   "only_convergence_flag_changes": true,
-   "why": "EM study update"
-  },
-  {
-   "line": 143,
-   "col": 60,
-   "change": "> -> >=",
-   "source": "for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "pivot choice among equal candidates (rounding-level)"
-  },
-  {
-   "line": 302,
-   "col": 77,
-   "change": "const 1 -> 2",
-   "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
-  },
-  {
-   "line": 245,
-   "col": 40,
-   "change": "const 0 -> 1",
-   "source": "if (t === refIdx) { gamma[t] = 0; continue; }",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM time update"
-  },
-  {
-   "line": 316,
-   "col": 38,
-   "change": "const 2 -> 3",
-   "source": "var bm = bLo + (bHi - bLo) / 2;",
-   "battery_max_relative_difference": 1.3012792311760272e-12,
-   "only_convergence_flag_changes": false,
-   "why": "bisection midpoint"
-  },
-  {
-   "line": 302,
-   "col": 28,
-   "change": "const 0 -> 1",
-   "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
-  },
-  {
-   "line": 440,
-   "col": 137,
-   "change": "const 0.5 -> 0.55",
-   "source": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S ",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "half factor of the one-variance likelihood: constant factor does not move the maximum"
-  },
-  {
-   "line": 350,
-   "col": 49,
-   "change": "> -> >=",
-   "source": "function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "covariance diagonal > 0: never 0 for finite data"
-  },
-  {
-   "line": 315,
-   "col": 26,
-   "change": "< -> <=",
-   "source": "for (var bi = 0; bi < 200; bi++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bisection loop on the score (200 steps)"
-  },
-  {
-   "line": 443,
-   "col": 22,
-   "change": "const 120 -> 121",
-   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "log grid of the one-outcome variance search; refined afterwards"
-  },
-  {
-   "line": 207,
-   "col": 22,
-   "change": "< -> <=",
-   "source": "for (var k = 0; k < outcomes.length; k++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM initialisation loops"
-  },
-  {
-   "line": 445,
-   "col": 30,
-   "change": "const 0 -> 1",
-   "source": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bracket around the best cell"
-  },
-  {
-   "line": 207,
-   "col": 18,
-   "change": "const 0 -> 1",
-   "source": "for (var k = 0; k < outcomes.length; k++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM initialisation loops"
-  },
-  {
-   "line": 239,
-   "col": 14,
-   "change": "Math.max( -> Math.min(",
-   "source": "tau2 = Math.max(1e-8, sumD2 / studies.length);",
-   "battery_max_relative_difference": 1.3012792311760272e-12,
-   "only_convergence_flag_changes": true,
-   "why": "EM tau2 update (floor 1e-8)"
-  },
-  {
-   "line": 244,
-   "col": 24,
-   "change": "< -> <=",
-   "source": "for (var t = 0; t < times.length; t++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM time update"
-  },
-  {
-   "line": 306,
-   "col": 16,
-   "change": ">= -> >",
-   "source": "if (f1.ll >= f2.ll) { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = _profile(rows, rowBi",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "golden-section update"
-  },
-  {
-   "line": 443,
-   "col": 74,
-   "change": "const 10 -> 11",
-   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
-   "battery_max_relative_difference": 9.052583092847638e-15,
-   "only_convergence_flag_changes": false,
-   "why": "log grid of the one-outcome variance search; refined afterwards"
-  },
-  {
-   "line": 147,
-   "col": 24,
-   "change": "< -> <=",
-   "source": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "normalisation loop of the inverse: the unnormalised column is never read again; extra columns are not read"
-  },
-  {
-   "line": 447,
-   "col": 34,
-   "change": "const 0 -> 1",
-   "source": "if (sc(lo) > 0 && sc(hi) < 0) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "sign test at bracket ends"
-  },
-  {
-   "line": 443,
-   "col": 33,
-   "change": "const 0 -> 1",
-   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "log grid of the one-outcome variance search; refined afterwards"
-  },
-  {
-   "line": 208,
-   "col": 17,
-   "change": "const 0 -> 1",
-   "source": "var swM = 0, swyM = 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM initialisation sums"
-  },
-  {
-   "line": 204,
-   "col": 48,
-   "change": "const 0 -> 1",
-   "source": "var Vpost = new Array(studies.length).fill(0);",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "start value for EM"
-  },
-  {
-   "line": 459,
-   "col": 27,
-   "change": "const 20000 -> 20001",
-   "source": "for (iter = 0; iter < 20000; iter++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "alternating-search loop and its cap (20000)"
-  },
-  {
-   "line": 224,
-   "col": 30,
-   "change": "const 1 -> 2",
-   "source": "var num = 0, denom = 1 / tau2;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM study update"
-  },
-  {
-   "line": 246,
-   "col": 19,
-   "change": "const 0 -> 1",
-   "source": "var swG = 0, swyG = 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM time update"
-  },
-  {
-   "line": 446,
-   "col": 33,
-   "change": "> -> >=",
-   "source": "if (bestI === 0 && !(sc(0) > 0)) return 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "boundary test at 0"
-  },
-  {
-   "line": 447,
-   "col": 31,
-   "change": "< -> <=",
-   "source": "if (sc(lo) > 0 && sc(hi) < 0) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "sign test at bracket ends"
-  },
-  {
-   "line": 144,
+   "line": 148,
    "col": 32,
    "change": "> -> >=",
    "source": "if (!(Math.abs(A[piv][c]) > tiny)) return null;",
@@ -1445,70 +113,97 @@
    "why": "tie against the singularity tolerance"
   },
   {
-   "line": 465,
-   "col": 14,
-   "change": "<= -> <",
-   "source": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "convergence rule of the alternating search (1e-14 on the log-likelihood, 1e-9 on the variances)"
-  },
-  {
-   "line": 309,
-   "col": 105,
-   "change": "> -> >=",
-   "source": "[f1, f2, _profile(rows, rowBias, bySt, col, nPar, 0)].forEach(function (f) { if (f && (!best || f.ll",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "tie when keeping the best candidate"
-  },
-  {
-   "line": 448,
-   "col": 83,
-   "change": "> -> >=",
-   "source": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bisection of the one-outcome score"
-  },
-  {
-   "line": 264,
-   "col": 25,
+   "line": 330,
+   "col": 16,
    "change": "- -> +",
-   "source": "var rr = r4.yi - gamma[tIdx[r4.time]] - delta[sIdx[r4.study]] - rowBias[i4];",
-   "battery_max_relative_difference": 1.3012792311760272e-12,
-   "only_convergence_flag_changes": true,
-   "why": "EM outcome update"
-  },
-  {
-   "line": 324,
-   "col": 53,
-   "change": "> -> >=",
-   "source": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0",
+   "source": "var x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
-   "why": "check of the boundary at tau2 = 0"
+   "why": "golden-section interior points"
   },
   {
-   "line": 254,
-   "col": 43,
-   "change": "const 0 -> 1",
-   "source": "gamma[t] = swG > 0 ? swyG / swG : 0;",
+   "line": 257,
+   "col": 20,
+   "change": "const 1 -> 2",
+   "source": "denom += 1 / r2.vi;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM study update"
+  },
+  {
+   "line": 499,
+   "col": 72,
+   "change": "* -> /",
+   "source": "if (O > 1) for (var so = 0; so < O; so++) [[0, mid0], [mid0, 0], [3 * R2, 0]].forEach(function (pair",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 165,
+   "col": 18,
+   "change": "< -> <=",
+   "source": "for (a = 0; a < nPar; a++) {                       // modified Gram-Schmidt on the 0/1 design column",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 271,
+   "col": 24,
+   "change": "< -> <=",
+   "source": "for (var t = 0; t < times.length; t++) {",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
    "why": "EM time update"
   },
   {
-   "line": 325,
-   "col": 48,
-   "change": "const 1 -> 2",
-   "source": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {",
+   "line": 239,
+   "col": 44,
+   "change": "- -> +",
+   "source": "swM += w; swyM += w * (rows[i].yi - rowBias[i]);",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
-   "why": "acceptance of the boundary value (1e-12 tolerance)"
+   "why": "EM initialisation (bias is 0 unless the user sets it; the exact solve follows)"
   },
   {
-   "line": 273,
+   "line": 329,
+   "col": 54,
+   "change": "Math.min( -> Math.max(",
+   "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
+  },
+  {
+   "line": 294,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "source": "mu[o] = swO > 0 ? swyO / swO : 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM outcome update"
+  },
+  {
+   "line": 324,
+   "col": 63,
+   "change": "const 10 -> 11",
+   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
+   "battery_max_relative_difference": 1.3012792311760272e-12,
+   "only_convergence_flag_changes": false,
+   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
+  },
+  {
+   "line": 242,
+   "col": 18,
+   "change": "> -> >=",
+   "source": "mu[k] = swM > 0 ? swyM / swM : 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM start value of the outcome mean"
+  },
+  {
+   "line": 300,
    "col": 34,
    "change": "- -> +",
    "source": "if (iter > 0 && Math.abs(ll - prevLL) < tol) {",
@@ -1517,142 +212,25 @@
    "why": "EM stopping rule"
   },
   {
-   "line": 134,
-   "col": 13,
-   "change": "const 0.5 -> 0.55",
-   "source": "return -0.5 * sc;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "only the sign of the score is used (scale and factor do not matter)"
-  },
-  {
-   "line": 203,
-   "col": 48,
-   "change": "const 0 -> 1",
-   "source": "var delta = new Array(studies.length).fill(0);",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "start value for EM"
-  },
-  {
-   "line": 315,
-   "col": 21,
-   "change": "const 0 -> 1",
-   "source": "for (var bi = 0; bi < 200; bi++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bisection loop on the score (200 steps)"
-  },
-  {
-   "line": 320,
-   "col": 58,
+   "line": 485,
+   "col": 83,
    "change": "> -> >=",
-   "source": "if (_score(rows, rowBias, bySt, col, pm.beta, bm) > 0) bLo = bm; else bHi = bm;",
-   "battery_max_relative_difference": 8.267655803888026e-14,
-   "only_convergence_flag_changes": false,
-   "why": "bisection sign test"
-  },
-  {
-   "line": 297,
-   "col": 31,
-   "change": "const 0 -> 1",
-   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
+   "source": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break;",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
-   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
+   "why": "bisection of the one-outcome score"
   },
   {
-   "line": 273,
-   "col": 44,
+   "line": 234,
+   "col": 22,
    "change": "< -> <=",
-   "source": "if (iter > 0 && Math.abs(ll - prevLL) < tol) {",
+   "source": "for (var k = 0; k < outcomes.length; k++) {",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
-   "why": "EM stopping rule"
+   "why": "EM initialisation loops"
   },
   {
-   "line": 324,
-   "col": 110,
-   "change": "const 0 -> 1",
-   "source": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "check of the boundary at tau2 = 0"
-  },
-  {
-   "line": 296,
-   "col": 29,
-   "change": "const 0 -> 1",
-   "source": "var grid = [0], gBest = 0, gLL = -Infinity;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "start of the grid search for tau2"
-  },
-  {
-   "line": 314,
-   "col": 125,
-   "change": "< -> <=",
-   "source": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt,",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "sign test on the score at the bracket ends"
-  },
-  {
-   "line": 312,
-   "col": 79,
-   "change": "const 1 -> 2",
-   "source": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bracket for the score root"
-  },
-  {
-   "line": 158,
-   "col": 30,
-   "change": "const 7 -> 8",
-   "source": "var tol = opts.tol || 1e-7;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "tolerance of the EM stopping rule (flag and iteration count only; the estimates come from the exact solve that follows)"
-  },
-  {
-   "line": 100,
-   "col": 24,
-   "change": "< -> <=",
-   "source": "for (a = 0; a < cj.length; a++) xc[cj[a]] += 1;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "same"
-  },
-  {
-   "line": 323,
-   "col": 58,
-   "change": "const 1 -> 2",
-   "source": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "acceptance of the score root when its likelihood is within 1e-9 of the best"
-  },
-  {
-   "line": 302,
-   "col": 88,
-   "change": "const 1 -> 2",
-   "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
-  },
-  {
-   "line": 305,
-   "col": 53,
-   "change": "> -> >=",
-   "source": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "golden-section loop and its stopping rule (200 steps, 1e-12 relative width)"
-  },
-  {
-   "line": 305,
+   "line": 332,
    "col": 19,
    "change": "const 0 -> 1",
    "source": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
@@ -1661,34 +239,7 @@
    "why": "golden-section loop and its stopping rule (200 steps, 1e-12 relative width)"
   },
   {
-   "line": 455,
-   "col": 13,
-   "change": "const 100 -> 101",
-   "source": "var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi;",
-   "battery_max_relative_difference": 9.052583092847638e-15,
-   "only_convergence_flag_changes": false,
-   "why": "upper limit of the one-outcome search (factor 100 against 101)"
-  },
-  {
-   "line": 258,
-   "col": 20,
-   "change": "const 0 -> 1",
-   "source": "for (var o = 0; o < outcomes.length; o++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM outcome update"
-  },
-  {
-   "line": 441,
-   "col": 134,
-   "change": "const 0.5 -> 0.55",
-   "source": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "half factor of the score: constant factor does not move the root"
-  },
-  {
-   "line": 315,
+   "line": 342,
    "col": 29,
    "change": "const 200 -> 201",
    "source": "for (var bi = 0; bi < 200; bi++) {",
@@ -1697,214 +248,160 @@
    "why": "bisection loop on the score (200 steps)"
   },
   {
-   "line": 254,
-   "col": 23,
-   "change": "> -> >=",
+   "line": 491,
+   "col": 49,
+   "change": "- -> +",
+   "source": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(y",
+   "battery_max_relative_difference": 3.858424360788516e-11,
+   "only_convergence_flag_changes": false,
+   "why": "range of the data for the search bound of the exact solve (bound is only an upper limit)"
+  },
+  {
+   "line": 352,
+   "col": 25,
+   "change": ">= -> >",
+   "source": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "acceptance of the boundary value (1e-12 tolerance)"
+  },
+  {
+   "line": 281,
+   "col": 43,
+   "change": "const 0 -> 1",
    "source": "gamma[t] = swG > 0 ? swyG / swG : 0;",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
    "why": "EM time update"
   },
   {
-   "line": 456,
-   "col": 31,
-   "change": "const 0.05 -> 0.055",
-   "source": "var t = new Array(O).fill(0.05 * (yHi - yLo) * (yHi - yLo) + 1e-12), cur = prof(t);",
-   "battery_max_relative_difference": 2.7726708734746873e-11,
-   "only_convergence_flag_changes": false,
-   "why": "start values of the alternating search"
-  },
-  {
-   "line": 312,
-   "col": 56,
-   "change": "Math.min( -> Math.max(",
-   "source": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];",
-   "battery_max_relative_difference": 1.3012792311760272e-12,
-   "only_convergence_flag_changes": false,
-   "why": "bracket for the score root"
-  },
-  {
-   "line": 295,
-   "col": 82,
-   "change": "const 5 -> 6",
-   "source": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
+   "line": 503,
+   "col": 33,
+   "change": "const 0 -> 1",
+   "source": "var cur = prof(t), iter = 0, conv = false;",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
-   "why": "upper limit of the grid for the exact solve (10 times the data range squared)"
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
   },
   {
-   "line": 195,
-   "col": 61,
-   "change": ">= -> >",
+   "line": 300,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "source": "if (iter > 0 && Math.abs(ll - prevLL) < tol) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM stopping rule"
+  },
+  {
+   "line": 343,
+   "col": 38,
+   "change": "const 2 -> 3",
+   "source": "var bm = bLo + (bHi - bLo) / 2;",
+   "battery_max_relative_difference": 1.3012792311760272e-12,
+   "only_convergence_flag_changes": false,
+   "why": "bisection midpoint"
+  },
+  {
+   "line": 271,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "source": "for (var t = 0; t < times.length; t++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM time update"
+  },
+  {
+   "line": 300,
+   "col": 44,
+   "change": "< -> <=",
+   "source": "if (iter > 0 && Math.abs(ll - prevLL) < tol) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM stopping rule"
+  },
+  {
+   "line": 329,
+   "col": 77,
+   "change": "const 1 -> 2",
+   "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
+  },
+  {
+   "line": 377,
+   "col": 49,
+   "change": "> -> >=",
+   "source": "function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "covariance diagonal > 0: never 0 for finite data"
+  },
+  {
+   "line": 294,
+   "col": 20,
+   "change": "> -> >=",
+   "source": "mu[o] = swO > 0 ? swyO / swO : 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM outcome update"
+  },
+  {
+   "line": 492,
+   "col": 13,
+   "change": "const 100 -> 101",
+   "source": "var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi;",
+   "battery_max_relative_difference": 9.052583092847638e-15,
+   "only_convergence_flag_changes": false,
+   "why": "upper limit of the one-outcome search (factor 100 against 101)"
+  },
+  {
+   "line": 477,
+   "col": 137,
+   "change": "const 0.5 -> 0.55",
+   "source": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S ",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "half factor of the one-variance likelihood: constant factor does not move the maximum"
+  },
+  {
+   "line": 250,
+   "col": 24,
+   "change": "< -> <=",
+   "source": "for (var s = 0; s < studies.length; s++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM loop over studies (study step before the exact solve)"
+  },
+  {
+   "line": 511,
+   "col": 16,
+   "change": "<= -> <",
+   "source": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "convergence rule of the alternating search (1e-14 on the log-likelihood, 1e-9 on the variances)"
+  },
+  {
+   "line": 222,
+   "col": 65,
+   "change": "const 0 -> 1",
    "source": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
    "why": "same, and loop bounds one past the array"
   },
   {
-   "line": 456,
-   "col": 42,
-   "change": "- -> +",
-   "source": "var t = new Array(O).fill(0.05 * (yHi - yLo) * (yHi - yLo) + 1e-12), cur = prof(t);",
-   "battery_max_relative_difference": 6.55854233038693e-10,
-   "only_convergence_flag_changes": false,
-   "why": "start values of the alternating search"
-  },
-  {
-   "line": 314,
-   "col": 70,
-   "change": "> -> >=",
-   "source": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt,",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "sign test on the score at the bracket ends"
-  },
-  {
-   "line": 456,
-   "col": 69,
-   "change": "const 12 -> 13",
-   "source": "var t = new Array(O).fill(0.05 * (yHi - yLo) * (yHi - yLo) + 1e-12), cur = prof(t);",
-   "battery_max_relative_difference": 4.5059076534017066e-13,
-   "only_convergence_flag_changes": false,
-   "why": "start values of the alternating search"
-  },
-  {
-   "line": 474,
-   "col": 79,
+   "line": 362,
+   "col": 78,
    "change": "const 0 -> 1",
-   "source": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0",
+   "source": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
-   "why": "reference column is -1, never 0"
+   "why": "copy of the final time effects (reference column is -1, never 0)"
   },
   {
-   "line": 448,
-   "col": 28,
-   "change": "< -> <=",
-   "source": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bisection of the one-outcome score"
-  },
-  {
-   "line": 317,
-   "col": 17,
-   "change": "> -> >=",
-   "source": "if (!(bm > bLo && bm < bHi)) break;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "bisection stopping test"
-  },
-  {
-   "line": 94,
-   "col": 24,
-   "change": "< -> <=",
-   "source": "for (a = 0; a < ci.length; a++) xbar[ci[a]] += wi;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "same"
-  },
-  {
-   "line": 276,
-   "col": 17,
-   "change": "const 1 -> 2",
-   "source": "iter += 1;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "EM iteration count"
-  },
-  {
-   "line": 454,
-   "col": 49,
-   "change": "- -> +",
-   "source": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(y",
-   "battery_max_relative_difference": 3.858424360788516e-11,
-   "only_convergence_flag_changes": false,
-   "why": "data range for the upper limit"
-  },
-  {
-   "line": 259,
-   "col": 19,
-   "change": "const 0 -> 1",
-   "source": "var swO = 0, swyO = 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM outcome update"
-  },
-  {
-   "line": 361,
-   "col": 68,
-   "change": ">= -> >",
-   "source": "gammaSummary[times[tt]] = { estimate: gamma[tt], se: gCol[tt] >= 0 ? seOf(gCol[tt]) : 0, is_referenc",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "reference column is -1, never 0"
-  },
-  {
-   "line": 113,
-   "col": 76,
-   "change": "const 0 -> 1",
-   "source": "var m = _marginal(rows, rowBias, bySt, col, nPar, new Array(nPar).fill(0), tau2, true);",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "start vector of the first GLS call; the GLS solution does not depend on it"
-  },
-  {
-   "line": 295,
-   "col": 92,
-   "change": "const 2 -> 3",
-   "source": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "upper limit of the grid for the exact solve (10 times the data range squared)"
-  },
-  {
-   "line": 101,
-   "col": 54,
-   "change": "const 0 -> 1",
-   "source": "for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPa",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "skip of zero terms is an optimisation"
-  },
-  {
-   "line": 449,
-   "col": 37,
-   "change": "const 14 -> 15",
-   "source": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "choice between the root and the best grid point (1e-14 tolerance)"
-  },
-  {
-   "line": 445,
-   "col": 56,
-   "change": "Math.min( -> Math.max(",
-   "source": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];",
-   "battery_max_relative_difference": 1.5428610618349414e-14,
-   "only_convergence_flag_changes": false,
-   "why": "bracket around the best cell"
-  },
-  {
-   "line": 298,
-   "col": 19,
-   "change": "const 0 -> 1",
-   "source": "for (var gg = 0; gg < grid.length; gg++) {",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": false,
-   "why": "grid loop"
-  },
-  {
-   "line": 259,
-   "col": 29,
-   "change": "const 0 -> 1",
-   "source": "var swO = 0, swyO = 0;",
-   "battery_max_relative_difference": 0,
-   "only_convergence_flag_changes": true,
-   "why": "EM outcome update"
-  },
-  {
-   "line": 147,
+   "line": 151,
    "col": 27,
    "change": "const 2 -> 3",
    "source": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;",
@@ -1913,13 +410,1759 @@
    "why": "normalisation loop of the inverse: the unnormalised column is never read again; extra columns are not read"
   },
   {
-   "line": 302,
-   "col": 54,
-   "change": "Math.min( -> Math.max(",
+   "line": 344,
+   "col": 29,
+   "change": "< -> <=",
+   "source": "if (!(bm > bLo && bm < bHi)) break;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bisection stopping test"
+  },
+  {
+   "line": 483,
+   "col": 31,
+   "change": "const 0 -> 1",
+   "source": "if (bestI === 0 && !(sc(0) > 0)) return 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "boundary test at 0"
+  },
+  {
+   "line": 172,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "source": "for (var s = 0; s < bySt.length; s++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 505,
+   "col": 26,
+   "change": "< -> <=",
+   "source": "for (iter = 0; iter < 20000; iter++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "alternating-search loop and its cap (20000)"
+  },
+  {
+   "line": 486,
+   "col": 39,
+   "change": "* -> /",
+   "source": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "choice between the root and the best grid point (1e-14 tolerance)"
+  },
+  {
+   "line": 347,
+   "col": 58,
+   "change": "> -> >=",
+   "source": "if (_score(rows, rowBias, bySt, col, pm.beta, bm) > 0) bLo = bm; else bHi = bm;",
+   "battery_max_relative_difference": 8.267655803888026e-14,
+   "only_convergence_flag_changes": false,
+   "why": "bisection sign test"
+  },
+  {
+   "line": 252,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "source": "for (var i2 = 0; i2 < rows.length; i2++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM study update"
+  },
+  {
+   "line": 334,
+   "col": 59,
+   "change": "- -> +",
+   "source": "else { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = _profile(rows, rowBias, bySt, col, ",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "golden-section update"
+  },
+  {
+   "line": 481,
+   "col": 73,
+   "change": "> -> >=",
+   "source": "for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "grid maximum search"
+  },
+  {
+   "line": 483,
+   "col": 33,
+   "change": "> -> >=",
+   "source": "if (bestI === 0 && !(sc(0) > 0)) return 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "boundary test at 0"
+  },
+  {
+   "line": 324,
+   "col": 20,
+   "change": "const 120 -> 121",
+   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
+  },
+  {
+   "line": 147,
+   "col": 24,
+   "change": "const 1 -> 2",
+   "source": "for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "pivot choice among equal candidates (rounding-level)"
+  },
+  {
+   "line": 497,
+   "col": 18,
+   "change": "- -> +",
+   "source": "var R2 = (yHi - yLo) * (yHi - yLo), mid0 = 0.05 * R2 + 1e-12;",
+   "battery_max_relative_difference": 6.55854233038693e-10,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 285,
+   "col": 24,
+   "change": "< -> <=",
+   "source": "for (var o = 0; o < outcomes.length; o++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM outcome update"
+  },
+  {
+   "line": 362,
+   "col": 74,
+   "change": ">= -> >",
+   "source": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "copy of the final time effects (reference column is -1, never 0)"
+  },
+  {
+   "line": 339,
+   "col": 40,
+   "change": "const 1 -> 2",
+   "source": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];",
+   "battery_max_relative_difference": 1.3012792311760272e-12,
+   "only_convergence_flag_changes": false,
+   "why": "bracket for the score root"
+  },
+  {
+   "line": 486,
+   "col": 37,
+   "change": "const 14 -> 15",
+   "source": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "choice between the root and the best grid point (1e-14 tolerance)"
+  },
+  {
+   "line": 329,
+   "col": 39,
+   "change": "const 1 -> 2",
    "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
    "battery_max_relative_difference": 0,
    "only_convergence_flag_changes": false,
    "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
+  },
+  {
+   "line": 476,
+   "col": 32,
+   "change": "const 0 -> 1",
+   "source": "if (!mine.length) return 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "outcome without blocks (cannot occur: every outcome has a row)"
+  },
+  {
+   "line": 361,
+   "col": 26,
+   "change": "< -> <=",
+   "source": "for (var ob = 0; ob < outcomes.length; ob++) mu[ob] = best.beta[ob];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "copy of the final estimate (loop bound one past the array)"
+  },
+  {
+   "line": 151,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "source": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "normalisation loop of the inverse: the unnormalised column is never read again; extra columns are not read"
+  },
+  {
+   "line": 334,
+   "col": 53,
+   "change": "* -> /",
+   "source": "else { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = _profile(rows, rowBias, bySt, col, ",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "golden-section update"
+  },
+  {
+   "line": 300,
+   "col": 15,
+   "change": "> -> >=",
+   "source": "if (iter > 0 && Math.abs(ll - prevLL) < tol) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM stopping rule"
+  },
+  {
+   "line": 281,
+   "col": 26,
+   "change": "const 0 -> 1",
+   "source": "gamma[t] = swG > 0 ? swyG / swG : 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM time update"
+  },
+  {
+   "line": 516,
+   "col": 105,
+   "change": "const 1 -> 2",
+   "source": "starts.forEach(function (s0) { var c = climb(s0); if (c && (!run || c.cur.ll > run.cur.ll + 1e-9 * (",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 235,
+   "col": 17,
+   "change": "const 0 -> 1",
+   "source": "var swM = 0, swyM = 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM initialisation sums"
+  },
+  {
+   "line": 168,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "source": "for (q = 0; q < Q.length; q++) { var d = 0; for (i = 0; i < n; i++) d += Q[q][i] * v[i]; for (i = 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 251,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "source": "var num = 0, denom = 1 / tau2;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM study update"
+  },
+  {
+   "line": 350,
+   "col": 36,
+   "change": ">= -> >",
+   "source": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "acceptance of the score root when its likelihood is within 1e-9 of the best"
+  },
+  {
+   "line": 247,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "source": "var iter = 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM iteration counter"
+  },
+  {
+   "line": 388,
+   "col": 68,
+   "change": ">= -> >",
+   "source": "gammaSummary[times[tt]] = { estimate: gamma[tt], se: gCol[tt] >= 0 ? seOf(gCol[tt]) : 0, is_referenc",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "reference column is -1, never 0"
+  },
+  {
+   "line": 482,
+   "col": 30,
+   "change": "const 0 -> 1",
+   "source": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bracket around the best cell"
+  },
+  {
+   "line": 350,
+   "col": 53,
+   "change": "const 9 -> 10",
+   "source": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "acceptance of the score root when its likelihood is within 1e-9 of the best"
+  },
+  {
+   "line": 526,
+   "col": 75,
+   "change": ">= -> >",
+   "source": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "reference column is -1, never 0"
+  },
+  {
+   "line": 229,
+   "col": 46,
+   "change": "const 0 -> 1",
+   "source": "var gamma = new Array(times.length).fill(0);",
+   "battery_max_relative_difference": 1.3012792311760272e-12,
+   "only_convergence_flag_changes": true,
+   "why": "start value for EM"
+  },
+  {
+   "line": 290,
+   "col": 20,
+   "change": "const 1 -> 2",
+   "source": "var w4 = 1 / r4.vi;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM outcome update"
+  },
+  {
+   "line": 498,
+   "col": 84,
+   "change": "const 3 -> 4",
+   "source": "var starts = [new Array(O).fill(mid0), new Array(O).fill(0), new Array(O).fill(3 * R2)];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 236,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "source": "for (var i = 0; i < rows.length; i++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM initialisation loop"
+  },
+  {
+   "line": 485,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "source": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bisection of the one-outcome score"
+  },
+  {
+   "line": 497,
+   "col": 63,
+   "change": "const 12 -> 13",
+   "source": "var R2 = (yHi - yLo) * (yHi - yLo), mid0 = 0.05 * R2 + 1e-12;",
+   "battery_max_relative_difference": 4.5059076534017066e-13,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 242,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "source": "mu[k] = swM > 0 ? swyM / swM : 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM start value of the outcome mean"
+  },
+  {
+   "line": 152,
+   "col": 89,
+   "change": "const 0 -> 1",
+   "source": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++)",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "elimination loop of the inverse: skip of zero entries, one extra column that is never read"
+  },
+  {
+   "line": 177,
+   "col": 19,
+   "change": "const 8 -> 9",
+   "source": "if (rz > 1e-8) return false;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 170,
+   "col": 58,
+   "change": "< -> <=",
+   "source": "if (nn > 1e-10) { nn = Math.sqrt(nn); for (i = 0; i < n; i++) v[i] /= nn; Q.push(v); }",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 322,
+   "col": 22,
+   "change": "const 10 -> 11",
+   "source": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
+   "battery_max_relative_difference": 1.6709477215152224e-14,
+   "only_convergence_flag_changes": false,
+   "why": "upper limit of the grid for the exact solve (10 times the data range squared)"
+  },
+  {
+   "line": 324,
+   "col": 31,
+   "change": "const 0 -> 1",
+   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
+  },
+  {
+   "line": 287,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "source": "for (var i4 = 0; i4 < rows.length; i4++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM outcome update"
+  },
+  {
+   "line": 526,
+   "col": 123,
+   "change": "const 0 -> 1",
+   "source": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "reference column is -1, never 0"
+  },
+  {
+   "line": 222,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "source": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "same, and loop bounds one past the array"
+  },
+  {
+   "line": 104,
+   "col": 24,
+   "change": "< -> <=",
+   "source": "for (a = 0; a < cj.length; a++) xc[cj[a]] += 1;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "same"
+  },
+  {
+   "line": 485,
+   "col": 71,
+   "change": "const 2 -> 3",
+   "source": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break;",
+   "battery_max_relative_difference": 1.9220812659239455e-15,
+   "only_convergence_flag_changes": false,
+   "why": "bisection of the one-outcome score"
+  },
+  {
+   "line": 100,
+   "col": 36,
+   "change": "< -> <=",
+   "source": "yBar /= sInv; for (a = 0; a < nPar; a++) xbar[a] /= sInv;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "same"
+  },
+  {
+   "line": 278,
+   "col": 29,
+   "change": "- -> +",
+   "source": "var resid3 = r3.yi - mu[oIdx[r3.outcome]] - delta[sIdx[r3.study]] - rowBias[i3];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM time update"
+  },
+  {
+   "line": 222,
+   "col": 61,
+   "change": ">= -> >",
+   "source": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "same, and loop bounds one past the array"
+  },
+  {
+   "line": 478,
+   "col": 134,
+   "change": "const 0.5 -> 0.55",
+   "source": "function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "half factor of the score: constant factor does not move the root"
+  },
+  {
+   "line": 230,
+   "col": 48,
+   "change": "const 0 -> 1",
+   "source": "var delta = new Array(studies.length).fill(0);",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "start value for EM"
+  },
+  {
+   "line": 332,
+   "col": 27,
+   "change": "const 200 -> 201",
+   "source": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "golden-section loop and its stopping rule (200 steps, 1e-12 relative width)"
+  },
+  {
+   "line": 234,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "source": "for (var k = 0; k < outcomes.length; k++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM initialisation loops"
+  },
+  {
+   "line": 511,
+   "col": 65,
+   "change": "const 9 -> 10",
+   "source": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }",
+   "battery_max_relative_difference": 5.153805360274121e-10,
+   "only_convergence_flag_changes": false,
+   "why": "convergence rule of the alternating search (1e-14 on the log-likelihood, 1e-9 on the variances)"
+  },
+  {
+   "line": 341,
+   "col": 128,
+   "change": "const 0 -> 1",
+   "source": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt,",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "sign test on the score at the bracket ends"
+  },
+  {
+   "line": 332,
+   "col": 59,
+   "change": "const 12 -> 13",
+   "source": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "golden-section loop and its stopping rule (200 steps, 1e-12 relative width)"
+  },
+  {
+   "line": 327,
+   "col": 22,
+   "change": "> -> >=",
+   "source": "if (fg && fg.ll > gLL) { gLL = fg.ll; gBest = gg; }",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "tie in the grid search"
+  },
+  {
+   "line": 351,
+   "col": 110,
+   "change": "const 0 -> 1",
+   "source": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "check of the boundary at tau2 = 0"
+  },
+  {
+   "line": 266,
+   "col": 34,
+   "change": "/ -> *",
+   "source": "tau2 = Math.max(1e-8, sumD2 / studies.length);",
+   "battery_max_relative_difference": 1.4364690185579273e-13,
+   "only_convergence_flag_changes": true,
+   "why": "EM tau2 update (floor 1e-8)"
+  },
+  {
+   "line": 447,
+   "col": 82,
+   "change": "const 1 -> 2",
+   "source": "for (var tq = 0; tq < times.length; tq++) gCol.push(times[tq] === refTime ? -1 : nPar++);",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "column numbering of time effects (same indices)"
+  },
+  {
+   "line": 176,
+   "col": 28,
+   "change": "const 0 -> 1",
+   "source": "var rz = 0; for (i = 0; i < n; i++) rz += z[i] * z[i];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 497,
+   "col": 25,
+   "change": "* -> /",
+   "source": "var R2 = (yHi - yLo) * (yHi - yLo), mid0 = 0.05 * R2 + 1e-12;",
+   "battery_max_relative_difference": 3.236596716949047e-10,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 294,
+   "col": 40,
+   "change": "const 0 -> 1",
+   "source": "mu[o] = swO > 0 ? swyO / swO : 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM outcome update"
+  },
+  {
+   "line": 485,
+   "col": 28,
+   "change": "< -> <=",
+   "source": "for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bisection of the one-outcome score"
+  },
+  {
+   "line": 482,
+   "col": 41,
+   "change": "const 1 -> 2",
+   "source": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bracket around the best cell"
+  },
+  {
+   "line": 498,
+   "col": 62,
+   "change": "const 0 -> 1",
+   "source": "var starts = [new Array(O).fill(mid0), new Array(O).fill(0), new Array(O).fill(3 * R2)];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 228,
+   "col": 46,
+   "change": "const 0 -> 1",
+   "source": "var mu = new Array(outcomes.length).fill(0);",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "start value for EM"
+  },
+  {
+   "line": 344,
+   "col": 17,
+   "change": "> -> >=",
+   "source": "if (!(bm > bLo && bm < bHi)) break;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bisection stopping test"
+  },
+  {
+   "line": 475,
+   "col": 39,
+   "change": "< -> <=",
+   "source": "var mine = []; for (var b = 0; b < blocks.length; b++) if (blockOutcome[b] === o) mine.push(st[b]);",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "loop bound one past the array of blocks (undefined is not equal to the outcome)"
+  },
+  {
+   "line": 484,
+   "col": 17,
+   "change": "> -> >=",
+   "source": "if (sc(lo) > 0 && sc(hi) < 0) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "sign test at bracket ends"
+  },
+  {
+   "line": 332,
+   "col": 24,
+   "change": "< -> <=",
+   "source": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "golden-section loop and its stopping rule (200 steps, 1e-12 relative width)"
+  },
+  {
+   "line": 333,
+   "col": 16,
+   "change": ">= -> >",
+   "source": "if (f1.ll >= f2.ll) { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = _profile(rows, rowBi",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "golden-section update"
+  },
+  {
+   "line": 341,
+   "col": 125,
+   "change": "< -> <=",
+   "source": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt,",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "sign test on the score at the bracket ends"
+  },
+  {
+   "line": 505,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "source": "for (iter = 0; iter < 20000; iter++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "alternating-search loop and its cap (20000)"
+  },
+  {
+   "line": 350,
+   "col": 58,
+   "change": "const 1 -> 2",
+   "source": "if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "acceptance of the score root when its likelihood is within 1e-9 of the best"
+  },
+  {
+   "line": 227,
+   "col": 16,
+   "change": "const 0.05 -> 0.055",
+   "source": "var tau2 = 0.05;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "start value of tau2 for EM"
+  },
+  {
+   "line": 484,
+   "col": 34,
+   "change": "const 0 -> 1",
+   "source": "if (sc(lo) > 0 && sc(hi) < 0) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "sign test at bracket ends"
+  },
+  {
+   "line": 144,
+   "col": 33,
+   "change": "const 12 -> 13",
+   "source": "var n = M.length, tiny = 1e-12 * Math.max.apply(null, M.map(function (r, i) { return Math.abs(r[i]);",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "singularity tolerance of the matrix inverse (1e-12 against 1e-13 of the largest diagonal)"
+  },
+  {
+   "line": 264,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "source": "var sumD2 = 0;",
+   "battery_max_relative_difference": 6.276504746993558e-16,
+   "only_convergence_flag_changes": true,
+   "why": "EM tau2 update"
+  },
+  {
+   "line": 486,
+   "col": 31,
+   "change": "- -> +",
+   "source": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "choice between the root and the best grid point (1e-14 tolerance)"
+  },
+  {
+   "line": 251,
+   "col": 30,
+   "change": "const 1 -> 2",
+   "source": "var num = 0, denom = 1 / tau2;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM study update"
+  },
+  {
+   "line": 168,
+   "col": 105,
+   "change": "const 0 -> 1",
+   "source": "for (q = 0; q < Q.length; q++) { var d = 0; for (i = 0; i < n; i++) d += Q[q][i] * v[i]; for (i = 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 459,
+   "col": 96,
+   "change": "const 0 -> 1",
+   "source": "var tv = tauVec(t), m = _marginal(rows, rowBias, blocks, col, nPar, new Array(nPar).fill(0), tv, tru",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "start vector of the first GLS call"
+  },
+  {
+   "line": 511,
+   "col": 25,
+   "change": "* -> /",
+   "source": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }",
+   "battery_max_relative_difference": 3.3850816694620915e-10,
+   "only_convergence_flag_changes": false,
+   "why": "convergence rule of the alternating search (1e-14 on the log-likelihood, 1e-9 on the variances)"
+  },
+  {
+   "line": 117,
+   "col": 76,
+   "change": "const 0 -> 1",
+   "source": "var m = _marginal(rows, rowBias, bySt, col, nPar, new Array(nPar).fill(0), tau2, true);",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "start vector of the first GLS call; the GLS solution does not depend on it"
+  },
+  {
+   "line": 170,
+   "col": 19,
+   "change": "const 10 -> 11",
+   "source": "if (nn > 1e-10) { nn = Math.sqrt(nn); for (i = 0; i < n; i++) v[i] /= nn; Q.push(v); }",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 486,
+   "col": 22,
+   "change": ">= -> >",
+   "source": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "choice between the root and the best grid point (1e-14 tolerance)"
+  },
+  {
+   "line": 325,
+   "col": 24,
+   "change": "< -> <=",
+   "source": "for (var gg = 0; gg < grid.length; gg++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "grid loop"
+  },
+  {
+   "line": 248,
+   "col": 17,
+   "change": "const 0 -> 1",
+   "source": "for (iter = 0; iter < maxIter; iter++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM iteration loop"
+  },
+  {
+   "line": 324,
+   "col": 27,
+   "change": "<= -> <",
+   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
+  },
+  {
+   "line": 251,
+   "col": 31,
+   "change": "/ -> *",
+   "source": "var num = 0, denom = 1 / tau2;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM study update"
+  },
+  {
+   "line": 215,
+   "col": 12,
+   "change": ">= -> >",
+   "source": "if (g >= 0) c.push(g);",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "index >= 0 against > 0: column 0 is always an outcome, never a time effect"
+  },
+  {
+   "line": 215,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "source": "if (g >= 0) c.push(g);",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "index >= 0 against > 0: column 0 is always an outcome, never a time effect"
+  },
+  {
+   "line": 235,
+   "col": 27,
+   "change": "const 0 -> 1",
+   "source": "var swM = 0, swyM = 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM initialisation sums"
+  },
+  {
+   "line": 324,
+   "col": 72,
+   "change": "const 10 -> 11",
+   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
+   "battery_max_relative_difference": 1.3012792311760272e-12,
+   "only_convergence_flag_changes": false,
+   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
+  },
+  {
+   "line": 516,
+   "col": 81,
+   "change": "> -> >=",
+   "source": "starts.forEach(function (s0) { var c = climb(s0); if (c && (!run || c.cur.ll > run.cur.ll + 1e-9 * (",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 329,
+   "col": 36,
+   "change": "- -> +",
+   "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
+  },
+  {
+   "line": 94,
+   "col": 22,
+   "change": "< -> <=",
+   "source": "for (a = 0; a < nPar; a++) xbar[a] = 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "loop bound one past the array in the covariance accumulation; the extra element is never read"
+  },
+  {
+   "line": 255,
+   "col": 28,
+   "change": "- -> +",
+   "source": "var resid = r2.yi - mu[oIdx[r2.outcome]] - gamma[tIdx[r2.time]] - rowBias[i2];",
+   "battery_max_relative_difference": 5.60058669219678e-15,
+   "only_convergence_flag_changes": true,
+   "why": "EM study update"
+  },
+  {
+   "line": 499,
+   "col": 35,
+   "change": "< -> <=",
+   "source": "if (O > 1) for (var so = 0; so < O; so++) [[0, mid0], [mid0, 0], [3 * R2, 0]].forEach(function (pair",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 351,
+   "col": 53,
+   "change": "> -> >=",
+   "source": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "check of the boundary at tau2 = 0"
+  },
+  {
+   "line": 103,
+   "col": 24,
+   "change": "< -> <=",
+   "source": "for (a = 0; a < nPar; a++) xc[a] = -xbar[a];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "same"
+  },
+  {
+   "line": 185,
+   "col": 30,
+   "change": "const 7 -> 8",
+   "source": "var tol = opts.tol || 1e-7;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "tolerance of the EM stopping rule (flag and iteration count only; the estimates come from the exact solve that follows)"
+  },
+  {
+   "line": 285,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "source": "for (var o = 0; o < outcomes.length; o++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM outcome update"
+  },
+  {
+   "line": 448,
+   "col": 95,
+   "change": ">= -> >",
+   "source": "var col = rows.map(function (r) { var c = [oIdx[r.outcome]], g = gCol[tIdx[r.time]]; if (g >= 0) c.p",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "column test, never 0 for a time effect"
+  },
+  {
+   "line": 250,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "source": "for (var s = 0; s < studies.length; s++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM loop over studies (study step before the exact solve)"
+  },
+  {
+   "line": 322,
+   "col": 87,
+   "change": "const 1 -> 2",
+   "source": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "upper limit of the grid for the exact solve (10 times the data range squared)"
+  },
+  {
+   "line": 332,
+   "col": 53,
+   "change": "> -> >=",
+   "source": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "golden-section loop and its stopping rule (200 steps, 1e-12 relative width)"
+  },
+  {
+   "line": 231,
+   "col": 48,
+   "change": "const 0 -> 1",
+   "source": "var Vpost = new Array(studies.length).fill(0);",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "start value for EM"
+  },
+  {
+   "line": 266,
+   "col": 14,
+   "change": "Math.max( -> Math.min(",
+   "source": "tau2 = Math.max(1e-8, sumD2 / studies.length);",
+   "battery_max_relative_difference": 1.3012792311760272e-12,
+   "only_convergence_flag_changes": true,
+   "why": "EM tau2 update (floor 1e-8)"
+  },
+  {
+   "line": 351,
+   "col": 104,
+   "change": "const 0 -> 1",
+   "source": "} else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "check of the boundary at tau2 = 0"
+  },
+  {
+   "line": 480,
+   "col": 22,
+   "change": "const 120 -> 121",
+   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
+  },
+  {
+   "line": 484,
+   "col": 31,
+   "change": "< -> <=",
+   "source": "if (sc(lo) > 0 && sc(hi) < 0) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "sign test at bracket ends"
+  },
+  {
+   "line": 486,
+   "col": 44,
+   "change": "+ -> -",
+   "source": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "choice between the root and the best grid point (1e-14 tolerance)"
+  },
+  {
+   "line": 508,
+   "col": 144,
+   "change": "const 300 -> 301",
+   "source": "var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "convergence measure of the alternating search"
+  },
+  {
+   "line": 303,
+   "col": 17,
+   "change": "const 1 -> 2",
+   "source": "iter += 1;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM iteration count"
+  },
+  {
+   "line": 212,
+   "col": 75,
+   "change": "const 1 -> 2",
+   "source": "for (var tq = 0; tq < times.length; tq++) gCol.push(tq === refIdx0 ? -1 : nPar++);",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "column numbering of time effects (same indices)"
+  },
+  {
+   "line": 260,
+   "col": 20,
+   "change": "const 1 -> 2",
+   "source": "Vpost[s] = 1 / denom;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM study update"
+  },
+  {
+   "line": 323,
+   "col": 29,
+   "change": "const 0 -> 1",
+   "source": "var grid = [0], gBest = 0, gLL = -Infinity;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "start of the grid search for tau2"
+  },
+  {
+   "line": 480,
+   "col": 65,
+   "change": "const 10 -> 11",
+   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
+  },
+  {
+   "line": 265,
+   "col": 81,
+   "change": "+ -> -",
+   "source": "for (var s2 = 0; s2 < studies.length; s2++) sumD2 += delta[s2] * delta[s2] + Vpost[s2];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM tau2 update"
+  },
+  {
+   "line": 339,
+   "col": 56,
+   "change": "Math.min( -> Math.max(",
+   "source": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];",
+   "battery_max_relative_difference": 1.3012792311760272e-12,
+   "only_convergence_flag_changes": false,
+   "why": "bracket for the score root"
+  },
+  {
+   "line": 481,
+   "col": 22,
+   "change": "< -> <=",
+   "source": "for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "grid maximum search"
+  },
+  {
+   "line": 480,
+   "col": 29,
+   "change": "<= -> <",
+   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
+  },
+  {
+   "line": 333,
+   "col": 63,
+   "change": "- -> +",
+   "source": "if (f1.ll >= f2.ll) { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = _profile(rows, rowBi",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "golden-section update"
+  },
+  {
+   "line": 342,
+   "col": 26,
+   "change": "< -> <=",
+   "source": "for (var bi = 0; bi < 200; bi++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bisection loop on the score (200 steps)"
+  },
+  {
+   "line": 322,
+   "col": 82,
+   "change": "const 5 -> 6",
+   "source": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "upper limit of the grid for the exact solve (10 times the data range squared)"
+  },
+  {
+   "line": 286,
+   "col": 29,
+   "change": "const 0 -> 1",
+   "source": "var swO = 0, swyO = 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM outcome update"
+  },
+  {
+   "line": 105,
+   "col": 54,
+   "change": "const 0 -> 1",
+   "source": "for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPa",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "skip of zero terms is an optimisation"
+  },
+  {
+   "line": 286,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "source": "var swO = 0, swyO = 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM outcome update"
+  },
+  {
+   "line": 174,
+   "col": 20,
+   "change": "< -> <=",
+   "source": "for (k = 0; k < bySt[s].length; k++) z[bySt[s][k]] = 1;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 352,
+   "col": 42,
+   "change": "const 12 -> 13",
+   "source": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "acceptance of the boundary value (1e-12 tolerance)"
+  },
+  {
+   "line": 281,
+   "col": 23,
+   "change": "> -> >=",
+   "source": "gamma[t] = swG > 0 ? swyG / swG : 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM time update"
+  },
+  {
+   "line": 147,
+   "col": 60,
+   "change": "> -> >=",
+   "source": "for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "pivot choice among equal candidates (rounding-level)"
+  },
+  {
+   "line": 274,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "source": "for (var i3 = 0; i3 < rows.length; i3++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM time update"
+  },
+  {
+   "line": 448,
+   "col": 99,
+   "change": "const 0 -> 1",
+   "source": "var col = rows.map(function (r) { var c = [oIdx[r.outcome]], g = gCol[tIdx[r.time]]; if (g >= 0) c.p",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "column test, never 0 for a time effect"
+  },
+  {
+   "line": 516,
+   "col": 101,
+   "change": "* -> /",
+   "source": "starts.forEach(function (s0) { var c = climb(s0); if (c && (!run || c.cur.ll > run.cur.ll + 1e-9 * (",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 480,
+   "col": 33,
+   "change": "const 0 -> 1",
+   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
+  },
+  {
+   "line": 483,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "source": "if (bestI === 0 && !(sc(0) > 0)) return 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "boundary test at 0"
+  },
+  {
+   "line": 98,
+   "col": 24,
+   "change": "< -> <=",
+   "source": "for (a = 0; a < ci.length; a++) xbar[ci[a]] += wi;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "same"
+  },
+  {
+   "line": 329,
+   "col": 88,
+   "change": "const 1 -> 2",
+   "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
+  },
+  {
+   "line": 499,
+   "col": 10,
+   "change": "> -> >=",
+   "source": "if (O > 1) for (var so = 0; so < O; so++) [[0, mid0], [mid0, 0], [3 * R2, 0]].forEach(function (pair",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 291,
+   "col": 25,
+   "change": "- -> +",
+   "source": "var rr = r4.yi - gamma[tIdx[r4.time]] - delta[sIdx[r4.study]] - rowBias[i4];",
+   "battery_max_relative_difference": 1.3012792311760272e-12,
+   "only_convergence_flag_changes": true,
+   "why": "EM outcome update"
+  },
+  {
+   "line": 352,
+   "col": 48,
+   "change": "const 1 -> 2",
+   "source": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "acceptance of the boundary value (1e-12 tolerance)"
+  },
+  {
+   "line": 151,
+   "col": 24,
+   "change": "< -> <=",
+   "source": "for (var k = 0; k < 2 * n; k++) A[c][k] /= d;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "normalisation loop of the inverse: the unnormalised column is never read again; extra columns are not read"
+  },
+  {
+   "line": 238,
+   "col": 19,
+   "change": "const 1 -> 2",
+   "source": "var w = 1 / rows[i].vi;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM initialisation weights"
+  },
+  {
+   "line": 322,
+   "col": 54,
+   "change": "const 10 -> 11",
+   "source": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
+   "battery_max_relative_difference": 1.3012792311760272e-12,
+   "only_convergence_flag_changes": false,
+   "why": "upper limit of the grid for the exact solve (10 times the data range squared)"
+  },
+  {
+   "line": 341,
+   "col": 70,
+   "change": "> -> >=",
+   "source": "if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt,",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "sign test on the score at the bracket ends"
+  },
+  {
+   "line": 339,
+   "col": 90,
+   "change": "const 1 -> 2",
+   "source": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];",
+   "battery_max_relative_difference": 1.3012792311760272e-12,
+   "only_convergence_flag_changes": false,
+   "why": "bracket for the score root"
+  },
+  {
+   "line": 170,
+   "col": 13,
+   "change": "> -> >=",
+   "source": "if (nn > 1e-10) { nn = Math.sqrt(nn); for (i = 0; i < n; i++) v[i] /= nn; Q.push(v); }",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 477,
+   "col": 32,
+   "change": "const 0 -> 1",
+   "source": "function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S ",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "half factor of the one-variance likelihood: constant factor does not move the maximum"
+  },
+  {
+   "line": 329,
+   "col": 19,
+   "change": "Math.max( -> Math.min(",
+   "source": "var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bracket around the best grid cell (neighbour cells): a wider or shifted bracket contains the same maximum"
+  },
+  {
+   "line": 332,
+   "col": 48,
+   "change": "- -> +",
+   "source": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "golden-section loop and its stopping rule (200 steps, 1e-12 relative width)"
+  },
+  {
+   "line": 332,
+   "col": 61,
+   "change": "* -> /",
+   "source": "for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "golden-section loop and its stopping rule (200 steps, 1e-12 relative width)"
+  },
+  {
+   "line": 482,
+   "col": 56,
+   "change": "Math.min( -> Math.max(",
+   "source": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];",
+   "battery_max_relative_difference": 1.5428610618349414e-14,
+   "only_convergence_flag_changes": false,
+   "why": "bracket around the best cell"
+  },
+  {
+   "line": 242,
+   "col": 38,
+   "change": "const 0 -> 1",
+   "source": "mu[k] = swM > 0 ? swyM / swM : 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "EM start value of the outcome mean"
+  },
+  {
+   "line": 520,
+   "col": 49,
+   "change": "> -> >=",
+   "source": "function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "covariance diagonal > 0: never 0 for finite data"
+  },
+  {
+   "line": 516,
+   "col": 94,
+   "change": "+ -> -",
+   "source": "starts.forEach(function (s0) { var c = climb(s0); if (c && (!run || c.cur.ll > run.cur.ll + 1e-9 * (",
+   "battery_max_relative_difference": 3.103898124565477e-10,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 480,
+   "col": 74,
+   "change": "const 10 -> 11",
+   "source": "for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));",
+   "battery_max_relative_difference": 9.052583092847638e-15,
+   "only_convergence_flag_changes": false,
+   "why": "log grid for tau2 (spacing 1e-1 decades, 120 steps): the golden-section and score-root steps that follow refine the best cell"
+  },
+  {
+   "line": 481,
+   "col": 17,
+   "change": "const 1 -> 2",
+   "source": "for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "grid maximum search"
+  },
+  {
+   "line": 342,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "source": "for (var bi = 0; bi < 200; bi++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bisection loop on the score (200 steps)"
+  },
+  {
+   "line": 222,
+   "col": 26,
+   "change": "< -> <=",
+   "source": "for (var tb = 0; tb < times.length; tb++) if (gCol[tb] >= 0) bv[gCol[tb]] = gamma[tb];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "same, and loop bounds one past the array"
+  },
+  {
+   "line": 352,
+   "col": 44,
+   "change": "* -> /",
+   "source": "&& pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "acceptance of the boundary value (1e-12 tolerance)"
+  },
+  {
+   "line": 266,
+   "col": 26,
+   "change": "const 8 -> 9",
+   "source": "tau2 = Math.max(1e-8, sumD2 / studies.length);",
+   "battery_max_relative_difference": 1.3012792311760272e-12,
+   "only_convergence_flag_changes": true,
+   "why": "EM tau2 update (floor 1e-8)"
+  },
+  {
+   "line": 505,
+   "col": 29,
+   "change": "const 20000 -> 20001",
+   "source": "for (iter = 0; iter < 20000; iter++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "alternating-search loop and its cap (20000)"
+  },
+  {
+   "line": 336,
+   "col": 105,
+   "change": "> -> >=",
+   "source": "[f1, f2, _profile(rows, rowBias, bySt, col, nPar, 0)].forEach(function (f) { if (f && (!best || f.ll",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "tie when keeping the best candidate"
+  },
+  {
+   "line": 498,
+   "col": 85,
+   "change": "* -> /",
+   "source": "var starts = [new Array(O).fill(mid0), new Array(O).fill(0), new Array(O).fill(3 * R2)];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 321,
+   "col": 49,
+   "change": "- -> +",
+   "source": "rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(y",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "range of the data for the search bound of the exact solve (bound is only an upper limit)"
+  },
+  {
+   "line": 138,
+   "col": 13,
+   "change": "const 0.5 -> 0.55",
+   "source": "return -0.5 * sc;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "only the sign of the score is used (scale and factor do not matter)"
+  },
+  {
+   "line": 511,
+   "col": 23,
+   "change": "const 14 -> 15",
+   "source": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "convergence rule of the alternating search (1e-14 on the log-likelihood, 1e-9 on the variances)"
+  },
+  {
+   "line": 339,
+   "col": 79,
+   "change": "const 1 -> 2",
+   "source": "var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bracket for the score root"
+  },
+  {
+   "line": 362,
+   "col": 28,
+   "change": "< -> <=",
+   "source": "for (var tb2 = 0; tb2 < times.length; tb2++) gamma[tb2] = gCol[tb2] >= 0 ? best.beta[gCol[tb2]] : 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "copy of the final time effects (reference column is -1, never 0)"
+  },
+  {
+   "line": 273,
+   "col": 29,
+   "change": "const 0 -> 1",
+   "source": "var swG = 0, swyG = 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM time update"
+  },
+  {
+   "line": 486,
+   "col": 43,
+   "change": "const 1 -> 2",
+   "source": "return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "choice between the root and the best grid point (1e-14 tolerance)"
+  },
+  {
+   "line": 516,
+   "col": 100,
+   "change": "const 9 -> 10",
+   "source": "starts.forEach(function (s0) { var c = climb(s0); if (c && (!run || c.cur.ll > run.cur.ll + 1e-9 * (",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 511,
+   "col": 29,
+   "change": "const 1 -> 2",
+   "source": "if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "convergence rule of the alternating search (1e-14 on the log-likelihood, 1e-9 on the variances)"
+  },
+  {
+   "line": 273,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "source": "var swG = 0, swyG = 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM time update"
+  },
+  {
+   "line": 497,
+   "col": 48,
+   "change": "const 0.05 -> 0.055",
+   "source": "var R2 = (yHi - yLo) * (yHi - yLo), mid0 = 0.05 * R2 + 1e-12;",
+   "battery_max_relative_difference": 2.7726708734746873e-11,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 526,
+   "col": 79,
+   "change": "const 0 -> 1",
+   "source": "times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "reference column is -1, never 0"
+  },
+  {
+   "line": 482,
+   "col": 79,
+   "change": "const 1 -> 2",
+   "source": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bracket around the best cell"
+  },
+  {
+   "line": 168,
+   "col": 60,
+   "change": "const 0 -> 1",
+   "source": "for (q = 0; q < Q.length; q++) { var d = 0; for (i = 0; i < n; i++) d += Q[q][i] * v[i]; for (i = 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 388,
+   "col": 72,
+   "change": "const 0 -> 1",
+   "source": "gammaSummary[times[tt]] = { estimate: gamma[tt], se: gCol[tt] >= 0 ? seOf(gCol[tt]) : 0, is_referenc",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "reference column is -1, never 0"
+  },
+  {
+   "line": 497,
+   "col": 57,
+   "change": "+ -> -",
+   "source": "var R2 = (yHi - yLo) * (yHi - yLo), mid0 = 0.05 * R2 + 1e-12;",
+   "battery_max_relative_difference": 1.0056603766352072e-12,
+   "only_convergence_flag_changes": false,
+   "why": "starting points and acceptance rule of the multi-start search added in #2195: no output change on the battery nor on the four global-maximum checks; that another start list could miss a maximum on other data is not excluded"
+  },
+  {
+   "line": 482,
+   "col": 90,
+   "change": "const 1 -> 2",
+   "source": "var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];",
+   "battery_max_relative_difference": 1.6474982279348104e-15,
+   "only_convergence_flag_changes": false,
+   "why": "bracket around the best cell"
+  },
+  {
+   "line": 322,
+   "col": 92,
+   "change": "const 2 -> 3",
+   "source": "var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "upper limit of the grid for the exact solve (10 times the data range squared)"
+  },
+  {
+   "line": 152,
+   "col": 96,
+   "change": "const 2 -> 3",
+   "source": "for (r = 0; r < n; r++) if (r !== c && A[r][c] !== 0) { var f = A[r][c]; for (k = 0; k < 2 * n; k++)",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "elimination loop of the inverse: skip of zero entries, one extra column that is never read"
+  },
+  {
+   "line": 272,
+   "col": 40,
+   "change": "const 0 -> 1",
+   "source": "if (t === refIdx) { gamma[t] = 0; continue; }",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM time update"
+  },
+  {
+   "line": 167,
+   "col": 66,
+   "change": "const 1 -> 2",
+   "source": "for (i = 0; i < n; i++) if (col[i].indexOf(a) >= 0) v[i] = 1;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "Gram-Schmidt test of whether study effects are absorbed (warning only): loop bounds, rank tolerance 1e-10 and residual tolerance 1e-8 separate exact structure from rounding noise; same warning on the battery"
+  },
+  {
+   "line": 138,
+   "col": 16,
+   "change": "* -> /",
+   "source": "return -0.5 * sc;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "only the sign of the score is used (scale and factor do not matter)"
+  },
+  {
+   "line": 238,
+   "col": 20,
+   "change": "/ -> *",
+   "source": "var w = 1 / rows[i].vi;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": true,
+   "why": "EM initialisation weights"
   }
  ]
 }

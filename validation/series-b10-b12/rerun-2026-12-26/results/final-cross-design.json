@@ -18,7 +18,7 @@
    "col": 41,
    "change": "const 0 -> 1",
    "source": "var tau2 = alpha === 1 || alpha === 0 ? _tau2_DL(yi, vi) : _tau2_weighted(yi, vi, ai);",
-   "battery_max_relative_difference": 1.8299326236186616e-16,
+   "battery_max_relative_difference": 1.5245493866200322e-14,
    "only_convergence_flag_changes": false,
    "why": "alpha 0 and alpha 1 take the DL formula; the weighted formula with all weights 1 is the same number"
   },
@@ -126,7 +126,7 @@
    "col": 26,
    "change": "const 1 -> 2",
    "source": "var tau2 = alpha === 1 || alpha === 0 ? _tau2_DL(yi, vi) : _tau2_weighted(yi, vi, ai);",
-   "battery_max_relative_difference": 1.2418414163982584e-16,
+   "battery_max_relative_difference": 6.509531130026293e-15,
    "only_convergence_flag_changes": false,
    "why": "alpha 0 and alpha 1 take the DL formula; the weighted formula with all weights 1 is the same number"
   },
