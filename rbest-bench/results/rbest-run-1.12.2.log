@@ -1,0 +1,1171 @@
+Warning: package 'RBesT' was built under R version 4.6.2
+RBesT 1.12.2 R version 4.6.0 (2026-04-24 ucrt) 
+
+===== A01 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m <- mixbeta(c(1, 10, 1 + 1e-08))
+
+> ess(m, "elir")
+[1] 1.000003
+
+> ess(mixbeta(c(1, 10, 1.01)), "elir")
+[1] 3.533435
+
+===== A02 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> for (ab in list(c(2, 3), c(30, 70), c(300, 700), c(1.2, 
++     1.1))) print(ess(mixbeta(c(1, ab[1], ab[2])), "elir") - sum(ab))
+[1] -2.961536e-05
+[1] -6.460255e-11
+[1] -9.588348e-10
+[1] 2.047705
+
+===== A03 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> ms <- mixgamma(c(1, 0.5, 2))
+
+> ess(ms, "elir")
+[1] -2.416563e+18
+
+> mx <- mixgamma(c(1, 0.5, 2), likelihood = "exp")
+
+> ess(mx, "elir")
+[1] -0.5
+
+===== A04 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> g <- mixgamma(c(1, 6, 3), likelihood = "exp")
+
+> c(moment = ess(g, "moment"), morita = ess(g, "morita"), 
++     elir = ess(g, "elir"))
+moment morita   elir 
+  6.00   5.99   5.00 
+
+===== A05 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m <- mixnorm(c(0.5, 0, 1e-04), c(0.5, 2e-04, 1e-04), 
++     sigma = 1)
+
+> p <- c(0.025, 0.1, 0.5, 0.9, 0.975)
+
+> pmix(m, qmix(m, p)) - p
+[1]  7.904483e-04 -2.190681e-02  2.220446e-16  2.190681e-02 -7.904483e-04
+
+===== A06 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m <- mixbeta(c(0.5, 2, 8), c(0.5, 8, 2))
+
+> qmix(m, 0.1, lower.tail = FALSE)
+ERROR: no sign change found in 1000 iterations 
+
+===== A07 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> qmix(mixnorm(c(1, 0, 1)), c(0, 1))
+[1] -Inf  Inf
+
+> qmix(mixnorm(c(0.5, 0, 1), c(0.5, 3, 1)), c(0, 1))
+[1] -1.340781e+154  1.340781e+154
+
+> qmix(mixgamma(c(0.5, 2, 1), c(0.5, 5, 1)), 1)
+[1] 1.340781e+154
+
+===== A08 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> bb <- preddist(mixbeta(c(1, 1, 200)), n = 200)
+
+> pmix(bb, 150, lower.tail = FALSE)
+[1] 5.095924e-14
+
+> sum(dmix(bb, 151:200))
+[1] 2.618279e-67
+
+> pmix(bb, 150, lower.tail = FALSE, log.p = TRUE)
+[1] -30.60775
+
+===== A09 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> bb <- preddist(mixbeta(c(1, 2, 3)), n = 5)
+
+> dmix(bb, c(-1, 0, 5, 6))
+ERROR: Assertion on 'r' failed: Element 1 is not >= 0. 
+
+===== A10 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> bb <- preddist(mixbeta(c(0.5, 1, 9), c(0.5, 9, 1)), 
++     n = 10)
+
+> attr(rmix(bb, 5), "ind")
+NULL
+
+===== A11 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> g <- mixgamma(c(0.5, 2, 4), c(0.5, 5, 10))
+
+> likelihood(g[[1]])
+NULL
+
+> try(postmix(g[[1]], n = 2, m = 1))
+Error in if (type != "poisson") { : argument is of length zero
+
+> ess(g[[2]], "elir")
+ERROR: argument is of length zero 
+
+===== A12 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> summary(mixnorm(c(1, 1e+08, 1)))["sd"]
+sd 
+ 0 
+
+> summary(mixnorm(c(1, 1e+06, 0.01)))["sd"]
+        sd 
+0.01104854 
+
+===== A13 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> names(summary(mixnorm(c(1, 0, 1)), probs = c(0.0251, 
++     0.0249)))
+[1] "mean" "sd"   "2.5%" "2.5%"
+
+===== A14 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m <- mixbeta(c(1.5, 2, 3), c(-0.5, 20, 3))
+
+> min(dmix(m, seq(0.01, 0.99, 0.01)))
+WARNING: NaNs produced 
+[1] NA
+
+===== A15 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m <- mixbeta(c(1, 0, 0))
+
+> summary(m)
+ mean    sd  2.5% 50.0% 97.5% 
+  NaN   NaN   0.0   0.5   1.0 
+
+> mn2beta(0.3, 0)
+a b 
+0 0 
+
+===== A16 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m <- mixbeta(c(0.5, 0.01, 0.02), c(0.5, 50, 50))
+
+> ess(m, "morita")
+[1] 99.66292
+
+===== A17 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> ess(mixbeta(c(1, 10, 5), c(0, 0.5, 0.5)), "elir")
+ERROR: At least one parameter of the beta mixtures is less than 1.
+This leads to an ill-defined elir ess since the defining integral diverges.
+Consider constraining all parameters to be greater than 1 (use constrain_gt1=TRUE argument for EM fitting functions). 
+
+===== A18 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m1 <- mixnorm(c(0.5, 0, 1), c(0.5, 1, 1), sigma = 1)
+
+> k <- 1e-04
+
+> m2 <- mixnorm(c(0.5, 0, k), c(0.5, k, k), sigma = k)
+
+> c(ess(m1, "morita"), ess(m2, "morita"))
+Using default prior reference scale 1
+Using default prior reference scale 1e-04
+WARNING: Detected multiple modes.
+The ESS is determined for the largest mode, but ESS concept is ill-defined for multi-modal distributions. 
+[1] 0.7400000 0.7407285
+
+===== A19 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m <- mixbeta(c(1, 0.5, 4))
+
+> mixmode(m)
+ERROR: could not find function "mixmode" 
+
+===== A20 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> pr <- mixnorm(c(1, 0, 2), sigma = 1)
+
+> postmix(pr, 0.5)
+Univariate normal mixture
+Reference scale: 1
+Mixture Components:
+  comp1
+w NA   
+m NA   
+s NA   
+
+> postmix(pr, c(1, 1, 1))
+Univariate normal mixture
+Reference scale: 1
+Mixture Components:
+  comp1
+w   1  
+m NaN  
+s   0  
+
+===== A21 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> prior <- mixnorm(c(1, -49, 88/sqrt(20)), sigma = 88)
+
+> d <- c(-46, -227, 41, -65, -103, -22, 7, -169, -69, 
++     90)
+
+> postmix(prior, d)
+Univariate normal mixture
+Reference scale: 88
+Mixture Components:
+  comp1    
+w   1.00000
+m -51.20698
+s  16.43591
+
+> postmix(prior, m = mean(d), n = length(d))
+Using default prior reference scale 88
+Univariate normal mixture
+Reference scale: 88
+Mixture Components:
+  comp1    
+w   1.00000
+m -51.43333
+s  16.06653
+
+===== A22 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> pr <- mixnorm(c(1, 0, 2), sigma = 1)
+
+> postmix(pr, numeric(0))
+Univariate normal mixture
+Reference scale: 1
+Mixture Components:
+  comp1
+w  NA  
+m NaN  
+s  NA  
+
+> postmix(pr, m = 0, n = 0)
+Using default prior reference scale 1
+Univariate normal mixture
+Reference scale: 1
+Mixture Components:
+  comp1
+w 1    
+m 0    
+s 2    
+
+> postmix(mixbeta(c(1, 1, 1)), numeric(0))
+Univariate beta mixture
+Mixture Components:
+  comp1
+w 1    
+a 1    
+b 1    
+
+===== A23 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> g <- mixgamma(c(0.5, 2, 4), c(0.5, 5, 10))
+
+> postmix(g, m = 0.25, n = 10)
+WARNING: non-integer x = 2.500000 
+WARNING: non-integer x = 2.500000 
+Univariate Gamma mixture
+Mixture Components:
+  comp1 comp2
+w  NaN   NaN 
+a  4.5   7.5 
+b 14.0  20.0 
+
+===== A24 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> try(postmix(mixgamma(c(1, 2, 3), likelihood = "exp"), 
++     n = 1, m = 1))
+Error in postmix.gammaMix(mixgamma(c(1, 2, 3), likelihood = "exp"), n = 1,  : 
+  NOT YET SUPPORTED: Updating Gamma priors is not yet supported forexpdata. Sorry.
+
+===== A25 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> r1 <- robustify(mixnorm(c(1, 0, 1)), 0.1, mean = 0, 
++     sigma = 2)
+
+> sigma(r1)
+NULL
+
+> r2 <- robustify(mixnorm(c(1, 0, 1), sigma = 5), 0.1, 
++     mean = 0, sigma = 2)
+
+> c(sigma(r2), r2[3, "robust"])
+[1] 5 2
+
+===== A26 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m <- mixnorm(c(1, 0, 1))
+
+> try(ess(m))
+Using default prior reference scale 
+Error in ess.normMix(m) : 
+  Assertion on 'sigma' failed: Must be of type 'number', not 'NULL'.
+
+> try(robustify(m, 0.1, mean = 0))
+Using default prior reference scale 
+Error in mn2norm(mix[2, ], mix[3, ], sigma, FALSE) : 
+  Assertion on 'sigma' failed: Must be of type 'number', not 'NULL'.
+
+===== A27 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> robustify(mixgamma(c(1, 2, 4)), 0.1, mean = 0)
+ERROR: Elements 1 of mix["a", ] > 0 are not true 
+
+===== A28 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> b <- preddist(mixbeta(c(1, 2, 3)), n = 5)
+
+> cb <- mixcombine(b, b)
+
+> try(dmix(cb, 0:5))
+Error in (function (r, n, a, b, log = FALSE)  : 
+  Assertion on 'n' failed: Must be of type 'integerish', not 'NULL'.
+
+===== A29 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> qmixdiff(mixnorm(c(1, 0, 1)), mixbeta(c(1, 2, 3)), 
++     0.5)
+[1] -2
+
+===== A30 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m1 <- mixbeta(c(1, 3000, 7000))
+
+> m2 <- mixbeta(c(1, 3500, 6500))
+
+> q <- qmixdiff(m1, m2, c(0.025, 0.5, 0.975))
+
+> pmixdiff(m1, m2, q)
+[1] 0.02513137 0.49930421 0.97486621
+
+===== A31 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m1 <- mixbeta(c(1, 5, 50))
+
+> m2 <- mixbeta(c(0.5, 50, 5), c(0.5, 40, 10))
+
+> pmixdiff(m1, m2, -0.4)
+[1] 0.9999664
+
+> 1 - pmixdiff(m2, m1, 0.4)
+[1] 0.9999664
+
+> op <- options(RBesT.GQ_abs_tol = 1e-14, RBesT.GQ_rel_tol = 1e-10)
+
+> pmixdiff(m1, m2, -0.4)
+[1] 0.9999664
+
+> options(op)
+
+===== A32 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m1 <- mixbeta(c(1, 5, 80))
+
+> m2 <- mixbeta(c(1, 80, 5))
+
+> pmixdiff(m1, m2, -0.3)
+[1] 1
+
+> op <- options(RBesT.GQ_abs_tol = 1e-14, RBesT.GQ_rel_tol = 1e-10)
+
+> pmixdiff(m1, m2, -0.3)
+[1] 1
+
+> options(op)
+
+===== A33 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+===== A34 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> g <- mixgamma(c(1, 1, 0.01))
+
+> ess(g, "morita", eps = 1e-04)
+WARNING: Some of the mixture components have a scale which is large compared to the rescaling factor s. Consider increasing s. 
+[1] 0.009955285
+
+> ess(g, "morita", eps = 1e-10)
+WARNING: Some of the mixture components have a scale which is large compared to the rescaling factor s. Consider increasing s. 
+[1] 0.009949868
+
+===== A35 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m <- mixnorm(c(1, 0, 1), sigma = 0)
+
+> ess(m)
+Using default prior reference scale 0
+[1] 0
+
+===== A36 =====
+
+> library(RBesT)
+
+> library(RBesT)
+
+> m1 <- mixnorm(c(1, 0.2, 0.05))
+
+> m2 <- mixnorm(c(1, 0.1, 0.05))
+
+> d <- decision2S(0.9, 0, lower.tail = FALSE, link = "logit")
+
+> d(m1, m2, dist = TRUE)
+$upper
+[1] -18.57556
+
+
+===== A37 =====
+
+> library(RBesT)
+
+===== B01 =====
+
+> library(RBesT)
+
+> set.seed(1)
+
+> x <- c(rbeta(600, 8, 32), rbeta(400, 30, 30))
+
+> f <- mixfit(x, type = "beta", Nc = 2, eps = 2)
+
+> length(attr(f, "traceLli"))
+[1] 18
+
+> tail(diff(attr(f, "traceLli")), 1)
+[1] 0.03357462
+
+===== B02 =====
+
+> library(RBesT)
+
+> set.seed(1)
+
+> x <- c(rnorm(500), 20)
+
+> f <- mixfit(x, type = "norm", Nc = 1)
+
+> logLik(f)
+'log Lik.' -779.4693 (df=2)
+
+> sum(dmix(f, x, log = TRUE))
+[1] -860.1962
+
+===== B03 =====
+
+> library(RBesT)
+
+> set.seed(1)
+
+> x <- c(rbeta(999, 2, 10), 0)
+
+> f <- mixfit(x, type = "beta", Nc = 1)
+Detected 1 value(s) which are exactly 0.
+To avoid numerical issues during EM such values are moved to smallest eps on machine.
+
+> f
+EM for Beta Mixture Model
+Log-Likelihood = 929.2708
+
+Univariate beta mixture
+Mixture Components:
+  comp1   
+w 1.000000
+a 1.731308
+b 8.785852
+
+===== B04 =====
+
+> library(RBesT)
+
+> set.seed(1)
+
+> x <- c(rbeta(600, 8, 32), rbeta(400, 30, 30))
+
+> f <- mixfit(x, type = "beta", Nc = 2, constrain_gt1 = FALSE)
+
+> logLik(f)
+'log Lik.' 702.3943 (df=5)
+
+===== B05 =====
+
+> library(RBesT)
+
+> mixfit(rnorm(30), type = "norm", Nc = 1)
+ERROR: N + Nc not greater than or equal to Ninit 
+
+===== B06 =====
+
+> library(RBesT)
+
+> set.seed(1)
+
+> x <- rnorm(2000)
+
+> mixfit(x, type = "norm", Nc = 3, Niter.max = 3)
+WARNING: Maximum number of iterations reached. 
+EM for Normal Mixture Model
+Log-Likelihood = -2925.512
+
+Univariate normal mixture
+Mixture Components:
+  comp1      comp2      comp3     
+w  0.4031831  0.3505656  0.2462513
+m -0.5343385 -0.1946898  1.0953558
+s  1.0665345  0.5341191  0.6143552
+
+===== B07 =====
+
+> library(RBesT)
+
+> set.seed(1)
+
+> f <- mixfit(rgamma(500, 5, 2), type = "gamma", Nc = 1)
+
+> likelihood(f)
+NULL
+
+> ess(f)
+ERROR: argument is of length zero 
+
+===== B08 =====
+
+> library(RBesT)
+
+> m <- mixbeta(c(1, 1, 1))
+
+> likelihood(m) <- "foo"
+
+> likelihood(m)
+[1] "foo"
+
+===== B09 =====
+
+> library(RBesT)
+
+> X <- matrix(c(rep(0.5, 20), rep(0.51, 20)), ncol = 1)
+
+> RBesT:::knn(X, K = 3, init = list(mu = matrix(c(0.5, 
++     0.6, 0.9), ncol = 1), p = rep(1/3, 3)))$center
+WARNING: Some components are assigned the empty set! Try reducing K. 
+WARNING: Some components are assigned the empty set! Try reducing K. 
+      [,1]
+[1,] 0.505
+[2,] 0.000
+[3,] 0.000
+
+===== B10 =====
+
+> library(RBesT)
+
+> set.seed(1)
+
+> x <- rbeta(2000, 2, 8)
+
+> a <- mixfit(x, "beta", Nc = 3, eps = 2)
+
+> b <- mixfit(rev(x), "beta", Nc = 3, eps = 2)
+
+> logLik(a)
+'log Lik.' 1570.376 (df=8)
+
+> logLik(b)
+'log Lik.' 1570.373 (df=8)
+
+===== B11 =====
+
+> library(RBesT)
+
+> m <- gMAP(cbind(r, n - r) ~ 1 | study, data = AS, 
++     family = binomial, tau.dist = "HalfNormal", tau.prior = 1, 
++     beta.prior = 2)
+Assuming default prior location   for beta: 0
+
+> mixfit(m, Nc = 2)
+EM for Beta Mixture Model
+Log-Likelihood = 4512.352
+
+Univariate beta mixture
+Mixture Components:
+  comp1      comp2     
+w  0.6534032  0.3465968
+a 16.5879385  3.4100666
+b 50.6115015  8.9648016
+
+===== B12 =====
+
+> library(RBesT)
+
+> set.seed(1)
+
+> f <- mixfit(rgamma(2000, 5000, 1), type = "gamma", 
++     Nc = 1)
+
+===== B13 =====
+
+> library(RBesT)
+
+> x <- c(rep(0, 200), rnorm(800))
+
+> mixfit(x, type = "norm", Nc = 2)
+EM for Normal Mixture Model
+Log-Likelihood = 785.3045
+
+Univariate normal mixture
+Mixture Components:
+  comp1        comp2       
+w 8.000026e-01 1.999974e-01
+m 3.944936e-02 5.442241e-13
+s 9.253521e-01 3.012028e-06
+
+===== B14 =====
+
+> library(RBesT)
+
+> set.seed(1)
+
+> X <- cbind(rnorm(500), rnorm(500, 5))
+
+> RBesT:::EM_msmm(X, Nc = 2, verbose = FALSE)$center
+            [,1]     [,2]
+[1,] -0.01538986 5.021457
+[2,]  0.65972175 3.740504
+
+===== B15 =====
+
+> library(RBesT)
+
+> BinaryExactCI(3, 20, alpha = 0.001)
+         0%        100% 
+0.007855693 0.531602670 
+
+===== B16 =====
+
+> library(RBesT)
+
+> BinaryExactCI(5, 3)
+WARNING: NaNs produced 
+WARNING: NaNs produced 
+ 2.5% 97.5% 
+  NaN   NaN 
+
+===== B17 =====
+
+> library(RBesT)
+
+> dmix(preddist(mixbeta(c(1, 1, 1)), n = 1e+10), 5e+09) * 
++     (1e+10 + 1)
+ERROR: Assertion on 'n' failed: Must be of type 'integerish', but element 1 is not in integer range. 
+
+===== B18 =====
+
+> library(RBesT)
+
+> dmix(preddist(mixbeta(c(1, 1, 1)), n = 10), 0:12)
+ERROR: Assertion on 'r' failed: Element 12 is not <= 10. 
+
+===== B19 =====
+
+> library(RBesT)
+
+> inv_logit(c(-40, -100, 40))
+[1] 2.220446e-16 2.220446e-16 1.000000e+00
+
+> exp(-40)
+[1] 4.248354e-18
+
+===== B20 =====
+
+> library(RBesT)
+
+> RBesT:::log_inv_logit(c(-1, NA, 2))
+ERROR: NAs are not allowed in subscripted assignments 
+
+===== B21 =====
+
+> library(RBesT)
+
+> preddist(mixnorm(c(1, 0, 1), sigma = 1), n = 0)
+Using default mixture reference scale 1
+Univariate normal mixture
+Reference scale: 1
+Mixture Components:
+  comp1
+w   1  
+m   0  
+s Inf  
+
+> preddist(mixbeta(c(1, 1, 1)), n = -3)
+Univariate beta binomial mixture
+n = -3
+Mixture Components:
+  comp1
+w 1    
+a 1    
+b 1    
+
+===== B22 =====
+
+> library(RBesT)
+
+> m <- mixnorm(c(1, 0, 4e-05), sigma = 1)
+
+> f <- tempfile()
+
+> write_mix_json(m, f, digits = 4)
+
+> read_mix_json(f)
+Univariate normal mixture
+Reference scale: 1
+Mixture Components:
+  comp1
+w 1    
+m 0    
+s 0    
+
+===== B23 =====
+
+> library(RBesT)
+
+> set.seed(1)
+
+> automixfit(rbeta(300, 1.01, 1.01), type = "beta", 
++     Nc = 1:3)
+EM for Beta Mixture Model
+Log-Likelihood = 0.7207175
+
+Univariate beta mixture
+Mixture Components:
+  comp1   
+w 1.000000
+a 1.096556
+b 1.055318
+
+===== B24 =====
+
+> library(RBesT)
+
+> mixfit(rbeta(500, 2, 8), type = "beta", Nc = 2, Niter.max = 2)
+WARNING: Maximum number of iterations reached. 
+EM for Beta Mixture Model
+Log-Likelihood = 377.1336
+
+Univariate beta mixture
+Mixture Components:
+  comp1      comp2     
+w  0.5170306  0.4829694
+a  2.3606540  1.9766260
+b 14.2029460  5.9061562
+
+===== B25 =====
+
+> library(RBesT)
+
+> mixfit(rnorm(100), type = "norm", Nc = 1, maxIter = 10)
+ERROR: unused argument (maxIter = 10) 
+
+===== B26 =====
+
+> library(RBesT)
+
+> RBesT:::knn(matrix(rnorm(5000)), K = 2)$niter
+[1] 9
+
+===== B27 =====
+ERROR: rbest-bench/rows/B27.R:2:6: unexpected symbol
+1: library(RBesT)
+2: (not reachable
+        ^ 
+
+===== C01 =====
+
+> library(RBesT)
+
+> p <- mixbeta(c(1, 1, 1))
+
+> dec <- decision2S(pc = c(0.5, 0.5), qc = c(-0.15, 
++     0.1), lower.tail = c(FALSE, TRUE))
+
+> oc <- oc2S(p, p, 20, 20, dec)
+
+> oc(0.1, 0.05)
+[1] 0.01313949
+
+> oc(0.2, 0.2)
+[1] 0.4809639
+
+===== C02 =====
+
+> library(RBesT)
+
+> p <- mixbeta(c(1, 1, 1))
+
+> b <- decision2S_boundary(p, p, 20, 20, decision2S(0.5, 
++     -0.9, lower.tail = FALSE))
+
+> b(0:20)
+ [1] 21 21 21 21 21 21 21 21 21 21 21 21 21 21 21 21 21 21 21 21  0
+
+===== C03 =====
+
+> library(RBesT)
+
+> p1 <- mixnorm(c(1, -1, 0.3), sigma = 1)
+
+> p2 <- mixnorm(c(1, -1, 0.3), sigma = 1)
+
+> dec <- decision2S(0.975, 0, FALSE)
+
+> oc2S(p1, p2, 20, 20, dec, family = gaussian("log"), 
++     sigma1 = 1, sigma2 = 1)
+ERROR: For gaussian() family, 'sigma' must be specified (dispersion parameter). 
+
+===== C04 =====
+
+> library(RBesT)
+
+> p <- mixbeta(c(1, 1, 1))
+
+> dec <- decision2S(0.5, -0.3, lower.tail = FALSE)
+
+> oc2S(p, p, 20, 20, dec, eps = 1e-04)(0.2, 0.05)
+ERROR: missing value where TRUE/FALSE needed 
+
+===== C05 =====
+
+> library(RBesT)
+
+> fit <- gMAP(cbind(r, n - r) ~ 1 | study, family = binomial, 
++     data = AS, tau.dist = "HalfNormal", tau.prior = 1, beta.prior = 2, 
++     REdist = "t")
+Assuming default prior location   for beta: 0
+
+> fit$fit.data$use_s2z
+[1] 1
+
+===== C06 =====
+
+> library(RBesT)
+
+> fit <- gMAP(cbind(r, n - r) ~ 1 | study, family = binomial, 
++     data = AS, tau.dist = "HalfNormal", tau.prior = 1, beta.prior = 2)
+Assuming default prior location   for beta: 0
+
+> pr <- predict(fit, data.frame(study = "new"), type = "link")
+
+> m <- mixfit(pr, Nc = 1)
+
+> sigma(m[[1]])
+[1] 0
+
+===== C07 =====
+
+> library(RBesT)
+
+> b <- decision2S_boundary(mixgamma(c(1, 10, 10), param = "mn"), 
++     mixgamma(c(1, 10, 10), param = "mn"), 10, 10, decision2S(0.99, 
++         1.5, FALSE))
+
+> b(0:5)
+[1] 67 68 70 71 72 73
+
+===== C08 =====
+
+> library(RBesT)
+
+> p <- mixnorm(c(1, 0, 1))
+
+> decision2S_boundary(p, p, 20, 20, decision2S(0.975, 
++     0, FALSE), family = binomial())
+ERROR: Assertion on 'sigma1' failed: Must be of type 'number', not 'NULL'. 
+
+===== C09 =====
+
+> library(RBesT)
+
+> p <- mixnorm(c(1, 0, 1), sigma = 2)
+
+> oc1S(p, 10, decision1S(0.5, -1000, FALSE))(0)
+Using default prior reference scale 2
+[1] 1
+
+===== C10 =====
+
+> library(RBesT)
+
+> p <- mixnorm(c(1, 0, 0.01), sigma = 0.02)
+
+> decision1S_boundary(p, 10, decision1S(0.9, 0, FALSE))
+Using default prior reference scale 0.02
+[1] 0.009606914
+
+===== C11 =====
+
+> library(RBesT)
+
+> d <- data.frame(study = 1:5, y = c(20, 25, 30, 22, 
++     28))
+
+> gMAP(y ~ 1 | study, family = poisson, data = d, tau.dist = "HalfNormal", 
++     tau.prior = 1)
+Assuming default prior dispersion for beta: 4.76885052245622
+Assuming default prior location   for beta: 0
+Generalized Meta Analytic Predictive Prior Analysis
+
+Call:  gMAP(formula = y ~ 1 | study, family = poisson, data = d, tau.dist = "HalfNormal", 
+    tau.prior = 1)
+
+Exchangeability tau strata: 1 
+Prediction tau stratum    : 1 
+Maximal Rhat              : 1 
+
+Between-trial heterogeneity of tau prediction stratum
+        mean median   sd    q2.5   q50 q97.5
+tau[1] 0.165  0.122 0.16 0.00597 0.122 0.585
+
+MAP Prior MCMC sample
+                mean median   sd q2.5  q50 q97.5
+theta_resp_pred 25.6   24.7 9.82 13.7 24.7  41.1
+
+===== C12 =====
+
+> library(RBesT)
+
+> fit <- gMAP(cbind(r, n - r) ~ 1 | study, family = binomial, 
++     data = AS, tau.dist = "HalfNormal", tau.prior = 1, beta.prior = 2)
+Assuming default prior location   for beta: 0
+
+> fit$theta.strat[, "se"]
+  Study 1   Study 2   Study 3   Study 4   Study 5   Study 6   Study 7   Study 8 
+-3.185565 -2.631462 -2.622549 -2.626282 -3.228492 -2.170082 -3.282553 -2.492858 
+
+===== C13 =====
+
+> library(RBesT)
+
+> d <- data.frame(study = 1:4, y = c(1000.1, 999.9, 
++     1000.05, 999.95), se = 0.05, w = 100)
+
+> gMAP(cbind(y, se) ~ 1 | study, weights = w, family = gaussian, 
++     data = d, tau.dist = "HalfNormal", tau.prior = 0.5)
+Assuming default prior dispersion for beta: 9.12870929175277
+Assuming default prior location   for beta: 0
+Generalized Meta Analytic Predictive Prior Analysis
+
+Call:  gMAP(formula = cbind(y, se) ~ 1 | study, family = gaussian, data = d, 
+    weights = w, tau.dist = "HalfNormal", tau.prior = 0.5)
+
+Exchangeability tau strata: 1 
+Prediction tau stratum    : 1 
+Maximal Rhat              : 1 
+Estimated reference scale : 0.5 
+
+Between-trial heterogeneity of tau prediction stratum
+       mean median    sd q2.5  q50 q97.5
+tau[1] 25.8   25.8 0.305 25.2 25.8  26.4
+
+MAP Prior MCMC sample
+                mean median   sd q2.5 q50 q97.5
+theta_resp_pred  333    333 27.8  278 333   388
+
+===== C14 =====
+
+> library(RBesT)
+
+> fit <- gMAP(...)
+ERROR: '...' used in an incorrect context 
+
+===== C15 =====
+
+> library(RBesT)
+
+> p1 <- mixnorm(rob = c(0.2, 0, 2), inf = c(0.8, 2, 
++     2), sigma = 5)
+
+> b <- decision2S_boundary(p1, p1, 50, 50, decision2S(0.5, 
++     1.5, TRUE))
+Using default prior 1 reference scale 5
+Using default prior 2 reference scale 5
+
+> y1c <- b(0)
+
+> dec <- decision2S(0.5, 1.5, TRUE)
+
+> dec(postmix(p1, m = y1c + 0.001, n = 50), postmix(p1, 
++     m = 0, n = 50))
+Using default prior reference scale 5
+Using default prior reference scale 5
+[1] 0
+
+> dec(postmix(p1, m = y1c - 0.001, n = 50), postmix(p1, 
++     m = 0, n = 50))
+Using default prior reference scale 5
+Using default prior reference scale 5
+[1] 1
+
+===== C16 =====
+
+> library(RBesT)
+
+> p <- mixnorm(c(1, -1.5, 0.1), sigma = 2)
+
+> oc2S(p, p, 10, 10, decision2S(0.975, 0, FALSE), family = binomial())(-1.5, 
++     -1.5)
+[1] 0
+
+===== C17 =====
+
+> library(RBesT)
+
+> oc2S(...)(theta1, theta2)
+ERROR: '...' used in an incorrect context 
+
+===== C18 =====
+
+> library(RBesT)
+
+> p <- mixnorm(c(1, 0, 1), sigma = 1)
+
+> decision2S(0.9, 0, TRUE, link = "log")(p, p)
+[1] 0

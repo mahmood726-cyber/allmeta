@@ -123,6 +123,7 @@
       const why = /^Analysis unavailable/.test(document.getElementById('body').textContent) ? 'the main analysis was refused (' + document.getElementById('body').textContent.replace(/^Analysis unavailable: /, '') + ')' : 'the page needs at least 5 studies';
       out.textContent = 'Main results table not shown (' + why + '), so full-data identity is not applicable.'; out.dataset.plusIdentity = 'not-applicable'; return null;
     }
+    const shownP = p => p < 0.001 ? '< 0.001' : p.toFixed(3);   // as the main table prints it
     const b = result.loo.values.rows[0], mism = [];
     const pairs = [['Egger t', b.egger, 'statistic', last.egger_t], ['Egger p', b.egger, 'p', last.egger_p], ['Begg tau', b.begg, 'tau', last.begg_tau], ['Begg p', b.begg, 'p', last.begg_p], ['trim-and-fill k0', b.trimfill, 'k0', last.tf_k0], ['trim-and-fill estimate', b.trimfill, 'est', last.tf_est]];
     for (const [label, r, q, v] of pairs) if (!(r.status === 'ok' && Object.is(r.values[q], v))) mism.push(label);
@@ -131,12 +132,12 @@
       const cells = [...document.querySelectorAll('#body tr')].map(tr => [...tr.cells].map(c => c.textContent));
       for (const [m, name] of [['peters', 'Peters (binary)'], ['harbord', 'Harbord (binary)']]) {
         const row = cells.find(c => c[0] === name), r = b[m];
-        if (!row || r.status !== 'ok' || row[1] !== r.values.statistic.toFixed(3) || row[2] !== r.values.p.toFixed(3)) mism.push(name);
+        if (!row || r.status !== 'ok' || row[1] !== r.values.statistic.toFixed(3) || row[2] !== shownP(r.values.p)) mism.push(name);
       }
     }
     { // Thompson-Sharp: same rendered text, or both refused.
       const row = [...document.querySelectorAll('#body tr')].map(tr => [...tr.cells].map(c => c.textContent)).find(c => c[0] === 'Thompson-Sharp'), r = b.thompson;
-      if (!row || (r.status === 'ok' ? row[1] !== r.values.statistic.toFixed(3) || row[2] !== r.values.p.toFixed(3) : !/^refused/.test(row[4] || ''))) mism.push('Thompson-Sharp');
+      if (!row || (r.status === 'ok' ? row[1] !== r.values.statistic.toFixed(3) || row[2] !== shownP(r.values.p) : !/^refused/.test(row[4] || ''))) mism.push('Thompson-Sharp');
     }
     out.dataset.plusIdentity = mism.length ? 'mismatch' : 'match';
     out.textContent = mism.length ? 'FAIL: the full-data row differs from the main results table for ' + mism.join(', ') + '.'

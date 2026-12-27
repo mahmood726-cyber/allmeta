@@ -13,6 +13,8 @@
  * fit(yi, vi, X, Z) — X/Z are k×p / k×q design matrices INCLUDING the intercept column.
  *   Returns { beta, betaSE, alpha, alphaSE, tau2: [...], logLik, k }.
  * Reduces to standard ML rma when Z is intercept-only (τ² = exp(α₀)).
+ * A Z without an intercept column (scale = ~ 0 + x, or one indicator per level) is fitted as given:
+ *   its columns are rescaled for the optimiser but never centred.
  * No external dependency; no network.
  */
 (function (global) {
@@ -163,11 +165,27 @@
     // (a scale slope multiplying a covariate ranging in the tens must be tiny). We
     // optimise in standardised space then map α and its vcov back exactly (linear).
     var mean = new Array(q).fill(0), sd = new Array(q).fill(1), isIntercept = new Array(q).fill(false);
+    var constant = [];
     for (j = 0; j < q; j++) {
       var col = Z.map(function (z) { return z[j]; }), mu = col.reduce(function (a, b) { return a + b; }, 0) / k;
       var vr = col.reduce(function (a, b) { return a + (b - mu) * (b - mu); }, 0) / k;
-      if (vr < 1e-12) { isIntercept[j] = true; mean[j] = 0; sd[j] = 1; } // constant column (intercept)
+      // only a column of ones is an intercept: another constant column (all 2, all 0) is a coefficient of its own
+      var lo = Math.min.apply(null, col), hi = Math.max.apply(null, col);
+      if (hi - lo <= 1e-12 * Math.max(Math.abs(lo), Math.abs(hi))) {
+        if (Math.abs(mu - 1) < 1e-12) { isIntercept[j] = true; mean[j] = 0; sd[j] = 1; }
+        else if (mu === 0) throw new Error("A scale moderator is 0 in every study (an empty level?): remove it");
+        else { mean[j] = 0; sd[j] = Math.abs(mu); constant.push(j); }
+      }
       else { mean[j] = mu; sd[j] = Math.sqrt(vr); }
+    }
+    // Centring a column is only the same model when an intercept column absorbs the shift. Without one
+    // (scale = ~ 0 + x, or one indicator column per level) the columns are rescaled only, by their root mean
+    // square: centring fitted log tau2 = a (z - mean)/sd while alpha = a/sd was returned as the coefficient of z.
+    var hasIntercept = isIntercept.indexOf(true) >= 0;
+    if (isIntercept.indexOf(true) !== isIntercept.lastIndexOf(true) || (constant.length && (hasIntercept || constant.length > 1))) throw new Error("Constant scale moderators are collinear with the intercept or each other: remove one");
+    if (!hasIntercept) for (j = 0; j < q; j++) {
+      var ms = Z.reduce(function (a, z) { return a + z[j] * z[j]; }, 0) / k;
+      mean[j] = 0; sd[j] = ms > 0 ? Math.sqrt(ms) : 1;
     }
     var Zs = Z.map(function (z) { return z.map(function (v, jj) { return isIntercept[jj] ? v : (v - mean[jj]) / sd[jj]; }); });
     // warm-start α (std space): intercept col = log(DL-ish τ²), others 0.
@@ -175,6 +193,13 @@
     var mu0 = swy / sw, Q = 0; for (i = 0; i < k; i++) Q += (1 / vi[i]) * (yi[i] - mu0) * (yi[i] - mu0);
     var t0 = Math.max(1e-3, (Q - (k - 1)) / sw);
     var a0 = new Array(q).fill(0); for (j = 0; j < q; j++) if (isIntercept[j]) a0[j] = Math.log(t0);
+    if (!hasIntercept) { // least-squares start: Zs a0 as close as the columns allow to the constant log(t0)
+      var G0 = [], r0 = [], jj2;
+      for (j = 0; j < q; j++) { G0.push(new Array(q).fill(0)); r0.push(0); }
+      for (i = 0; i < k; i++) for (j = 0; j < q; j++) { r0[j] += Zs[i][j] * Math.log(t0); for (jj2 = 0; jj2 < q; jj2++) G0[j][jj2] += Zs[i][j] * Zs[i][jj2]; }
+      var G0inv = _matInv(G0);
+      if (G0inv) { var s0 = _matVec(G0inv, r0); if (s0.every(function (x) { return isFinite(x); })) a0 = s0; }
+    }
     var obj = function (al) { return _negLL(yi, X, Zs, al); };
     var opt = _nelderMead(obj, a0, 0.4, 1500);
     opt = _nelderMead(obj, opt.x, 0.05, 1000);

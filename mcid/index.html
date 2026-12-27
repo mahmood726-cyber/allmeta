@@ -107,6 +107,20 @@
 
     function num(id) { return parseFloat(document.getElementById(id).value); }
 
+    // A threshold as text: 2 decimals from 1 upwards (as before); below 1, three significant digits, so a
+    // scale in small units (SD 0.012) prints 0.006 and 0.0036, not 0.01 and 0.00.
+    // (A value that rounds up to 1, such as 0.9996, prints as "1.00" like 1 itself, not as "1".)
+    function show(v) {
+      if (v === 0 || Math.abs(v) >= 1) return v.toFixed(2);
+      const r = Number(v.toPrecision(3));
+      return Math.abs(r) >= 1 ? r.toFixed(2) : String(r);
+    }
+    // Width of a value label in the plot (11 px text), estimated on the wide side: 7 px per character
+    // (digits are 6.1 px in Arial / Helvetica and 7.0 px in DejaVu Sans). drawScale uses it to keep every label inside the plot.
+    function plotLabelWidth(s) { return 7 * String(s).length; }
+    // The exported value: 4 decimals from 1 upwards (as before); below 1, five significant digits.
+    function kept(v) { return Math.abs(v) >= 1 ? Math.round(v * 1e4) / 1e4 : Number(v.toPrecision(5)); }
+
     function run() {
       const sd = num("d-sd");
       const sem = num("d-sem");
@@ -151,12 +165,12 @@
       const tbody = document.getElementById("tbody");
       const __tbodyParts = [""];
       for (const r of rows) {
-        __tbodyParts.push(`<tr><td><code>${r.m}</code></td><td>${r.v.toFixed(2)}</td><td>${r.rat}</td></tr>`);
+        __tbodyParts.push(`<tr><td><code>${r.m}</code></td><td>${show(r.v)}</td><td>${r.rat}</td></tr>`);
       }
       drawScale(rows);
       tbody.innerHTML = __tbodyParts.join("");
       _lastMcid = { _schema: "mcid-results-v1", n_thresholds: rows.length,
-        thresholds: rows.map(r => ({ method: r.m, value: Math.round(r.v * 1e4) / 1e4 })) };
+        thresholds: rows.map(r => ({ method: r.m, value: kept(r.v) })) };
     }
     var _lastMcid = null;
     window.__almLastMcid = function () { return _lastMcid; };
@@ -166,10 +180,13 @@
       const W = 600, H = Math.max(180, 30 + rows.length * 26 + 30);
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       const __svgParts = [""];
-      const padL = 240, padR = 30;
+      // Right margin: room for a 10-character label beside the longest bar (6 + 10 x 7 px). It was 30, so that label ran
+      // past the edge and was cut off: 0.000139 read "0.00" and 0.0139 read "0.013". The margin is fixed, so the bars
+      // have the same length in any unit.
+      const padL = 240, padR = 80;
       const plotW = W - padL - padR;
       const vals = rows.map(r => r.v);
-      const maxV = Math.max(1, ...vals.map(Math.abs));
+      const maxV = Math.max(0, ...vals.map(Math.abs)) || 1;   // the largest threshold spans the axis in any unit (was never narrower than 1)
       const X = v => padL + ((v + maxV) / (2 * maxV)) * plotW;
       // axis
       __svgParts.push(`<line x1="${X(0)}" y1="${10}" x2="${X(0)}" y2="${10 + rows.length * 26}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>`);
@@ -178,7 +195,14 @@
         const y = 20 + i * 26;
         __svgParts.push(`<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor">${r.m}</text>`);
         __svgParts.push(`<rect x="${X(Math.min(0, r.v))}" y="${y - 5}" width="${Math.abs(X(r.v) - X(0))}" height="10" fill="var(--accent)" opacity="0.8"/>`);
-        __svgParts.push(`<text x="${X(r.v) + (r.v >= 0 ? 6 : -6)}" y="${y + 4}" text-anchor="${r.v >= 0 ? 'start' : 'end'}" font-size="11" fill="currentColor">${r.v.toFixed(2)}</text>`);
+        // Value label: beyond the end of the bar. A negative bar whose label would run into the row names gets it on the
+        // free side of the zero line instead; a label still wider than its room is squeezed to fit, never cut off.
+        const lab = show(r.v), lw = plotLabelWidth(lab);
+        let lx = X(r.v) + (r.v >= 0 ? 6 : -6), anchor = r.v >= 0 ? 'start' : 'end';
+        if (r.v < 0 && lx - lw < padL - 6) { lx = X(0) + 6; anchor = 'start'; }
+        const room = anchor === 'start' ? W - 2 - lx : lx - (padL - 6);
+        const squeeze = lw > room ? ` textLength="${room}" lengthAdjust="spacingAndGlyphs"` : '';
+        __svgParts.push(`<text x="${lx}" y="${y + 4}" text-anchor="${anchor}"${squeeze} font-size="11" fill="currentColor">${lab}</text>`);
       });
       __svgParts.push(`<text x="${padL + plotW / 2}" y="${10 + rows.length * 26 + 16}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">Units of the outcome scale</text>`);
       svg.innerHTML = __svgParts.join("");

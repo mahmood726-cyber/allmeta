@@ -41,7 +41,9 @@ function capture(c){const r=window._almLastLimit();
    });
    const table=contractAll('#body tr');
    const expected=[['Fixed effect','fe'],['Random effects (DL)','re'],['Limit (R\u00fccker)','limit']];
-   const fmt=x=>Number.isFinite(x)?x.toFixed(3):'\u2014';
+   // Three decimals, as before; the page shows more when an SE is below 0.005, the same number in every cell.
+   const shown=(table[0]?.cells[1]?.textContent||'').match(/\.(\d+)$/),dp=shown?Math.max(3,shown[1].length):3;
+   const fmt=x=>Number.isFinite(x)?x.toFixed(dp):'\u2014';
    const headerRows=document.getElementById('body').closest('table').tHead?.rows;
    const headers=['Method','Estimate','SE','95% CI'];
    const header_ok=headerRows?.length===1&&headerRows[0].cells.length===headers.length&&

@@ -54,6 +54,7 @@
   <script src="../shared/bma-tau.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/canonical-datasets.js"></script>
   <script src="../shared/hero-examples.js"></script>
@@ -98,6 +99,7 @@ Trial 5, -0.38, 0.022</textarea>
         <thead><tr><th>Prior</th><th>Weight</th><th>μ̂</th><th>SE</th><th>τ² (post mode)</th><th></th></tr></thead>
         <tbody id="per-model"></tbody>
       </table>
+      <p id="tau2-mode-note" style="font-size:.85rem;color:var(--muted);margin:.4rem 0 0">A τ² mode of 0.0000 is not evidence of no heterogeneity. The half-normal, half-Cauchy and uniform priors allow τ = 0, and for them the density of τ² always peaks at 0, whatever the studies show. Only the inverse-gamma row changes with the data.</p>
     </section>
 
     <section class="panel" id="psens-mount" aria-label="Live prior sensitivity" style="grid-column:1/-1;max-width:100%;overflow-x:clip"></section>
@@ -235,7 +237,7 @@ Trial 5, -0.38, 0.022</textarea>
       var studies = MaStudies.read();
       if (!studies.length) { alert("No shared studies on the bus."); return; }
       var lines = studies.map(function (s) {
-        return [s.label || "Study", s.est, s.se * s.se].join(", ");
+        return [MaStudies.lineLabel(s.label, true) || "Study", s.est, s.se * s.se].join(", ");
       });
       document.getElementById("src").value = lines.join("\n");
       run();
@@ -265,6 +267,7 @@ Trial 5, -0.38, 0.022</textarea>
     run();
   })();
   </script>
+<script src="../shared/stale-note.js" data-run="btn-run" data-inputs="src" data-results="summary-card"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../shared/webr-runner.js"></script>

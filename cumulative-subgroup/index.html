@@ -566,7 +566,12 @@
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
     function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
     // Axis tick numbers: a tick that niceTicks lands a rounding error below zero (e.g. -2.8e-17) prints as "0.00", never "-0.00".
-    function tickLabel(t) { const s = fmt(t,2); return s === "-0.00" ? "0.00" : s; }
+    // Two decimals, more when ticks are closer than 0.01 (they all read 0.00 for effects per small unit).
+    function tickLabel(t, i, ticks) {
+      const step = ticks && ticks.length > 1 ? ticks[1]-ticks[0] : 1;
+      const s = fmt(t, step < 0.01 ? Math.min(15, Math.ceil(-Math.log10(step)-1e-9)) : 2);
+      return Number(s) === 0 ? s.replace("-","") : s;
+    }
     function niceTicks(lo,hi,n) {
       if (!(hi>lo)) return [lo];
       const r=hi-lo, s0=r/Math.max(1,n);
@@ -778,12 +783,12 @@
       const xTicks = niceTicks(xLo, xHi, 6);
       for (const t of xTicks) {
         p.push("<line x1=\""+x(t)+"\" y1=\""+axisY+"\" x2=\""+x(t)+"\" y2=\""+(axisY+4)+"\" stroke=\"#15181d\"/>");
-        p.push("<text x=\""+x(t)+"\" y=\""+(axisY+16)+"\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">"+tickLabel(t)+"</text>");
+        p.push("<text x=\""+x(t)+"\" y=\""+(axisY+16)+"\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">"+tickLabel(t, 0, xTicks)+"</text>");
       }
       p.push("<text x=\""+(L+plotW/2)+"\" y=\""+(axisY+36)+"\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">Effect</text>");
 
       // Between-group stat
-      p.push("<text x=\""+(W/2)+"\" y=\""+(H-18)+"\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">Between-subgroup Q = "+fmt(data.Q_bw,2)+" (df="+data.df_bw+"), p = "+fmt(data.pQ,3)+"   |   I² diff = "+fmt(data.I2_bw,1)+"%</text>");
+      p.push("<text x=\""+(W/2)+"\" y=\""+(H-18)+"\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">Between-subgroup Q = "+fmt(data.Q_bw,2)+" (df="+data.df_bw+"), p "+(data.pQ<0.001 ? "&lt; 0.001" : "= "+fmt(data.pQ,3))+"   |   I² diff = "+fmt(data.I2_bw,1)+"%</text>");
 
       p.push("</svg>");
       return p.join("");
@@ -824,7 +829,7 @@
           parts.push(statCard("Groups", String(sub.groups.length)));
           parts.push(statCard("Overall pooled", fmt(sub.overall.mu)+" ["+fmt(sub.overall.lo)+", "+fmt(sub.overall.hi)+"]"));
           if (sub.overall.piLo != null) parts.push(statCard("95% prediction interval", "["+fmt(sub.overall.piLo)+", "+fmt(sub.overall.piHi)+"]"));
-          parts.push(statCard("Q_bw (df="+sub.df_bw+")", fmt(sub.Q_bw,2)+", p="+fmt(sub.pQ,3)));
+          parts.push(statCard("Q_bw (df="+sub.df_bw+")", fmt(sub.Q_bw,2)+", p"+(sub.pQ<0.001 ? "<0.001" : "="+fmt(sub.pQ,3))));
           parts.push(statCard("I² diff", fmt(sub.I2_bw,1)+"%"));
           svg = buildSubgroupSvg(state, sub);
           _lastResults = {
@@ -1127,7 +1132,7 @@
         const studies = (window.MaStudies && MaStudies.read()) || [];
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
         const lines = studies.map(s => {
-          const cols = [s.label, s.est, s.se];
+          const cols = [MaStudies.lineLabel(s.label), s.est, s.se];
           if (s.year != null) cols.push(s.year);
           if (s.group) { if (s.year == null) cols.push(""); cols.push(s.group); }
           return cols.map(value => /[",\t\r\n]|^\s|\s$/.test(String(value)) ? '"' + String(value).replace(/"/g, '""') + '"' : String(value)).join(", ");
@@ -1184,6 +1189,9 @@
       });
     }
 
+    // Read the share link BEFORE the first render: render() writes its own state into the address, so a link read
+    // after it held the example (or the visitor's own earlier studies) and the shared analysis never appeared.
+    const linked = window.alm && window.alm.urlState ? window.alm.urlState.read() : null;
     const loaded = loadSaved();
     if (!loaded) { document.getElementById("f-data").value = EXAMPLE; document.getElementById("f-title").value = "Example cumulative + subgroup MA"; }
     attach();
@@ -1290,9 +1298,8 @@
     }, true);
 
     window.alm.urlState({ version: 1 });
-    const restored = window.alm.urlState.read();
-    if (restored && Object.keys(restored).length > 0) {
-      restore(restored);
+    if (linked && Object.keys(linked).length > 0) {
+      restore(linked);
     }
 
     window.alm.resetUndo({

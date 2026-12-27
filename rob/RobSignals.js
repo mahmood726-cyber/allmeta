@@ -11,7 +11,7 @@
     } else if (typeof rob.blinding === "string" && /open|none|no/i.test(rob.blinding)) {
       set("D2", "2.1", "PY"); set("D2", "2.2", "PY");
     }
-    if (rob.intentionToTreat === true) set("D2", "2.5", "PY");
+    if (rob.intentionToTreat === true) set("D2", "2.6", "PY");
     changed.forEach(function (id) {
       var d = RC.ROB2_DOMAINS.find(function (d) { return d.id === id; });
       s.verdicts[id] = d.judge(s.answers[id]);

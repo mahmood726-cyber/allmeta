@@ -25,11 +25,11 @@
   },
   "Incoherence": {
    "rating": "Not assessable",
-   "note": "Star network: no direct tirz-vs-sema evidence and no closed loop -> direct-vs-indirect agreement cannot be tested."
+   "note": "Star network as fitted: no closed loop, so not tested or rated here. Direct evidence exists in the extracted data and is NOT used: NCT05822830 direct 6.5 pp (95% CI 4.9 to 8.1, n=636) at semaglutide 2.4 mg; the indirect 2.9 is for semaglutide 7.2 mg, so the two are not compared here. Panel to judge."
   }
  },
  "cinema_confidence": "Low",
  "majors": 1,
  "some_concerns": 3,
- "note": "indirect comparison; incoherence not assessable (star); within-study bias = panel; consistent with GRADE Low; head-to-head trial is the key gap"
+ "note": "indirect comparison; incoherence not assessed (star network as fitted); within-study bias = panel; consistent with GRADE Low; direct trial evidence in the extracted data is not used"
 }

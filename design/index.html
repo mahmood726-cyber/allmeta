@@ -410,7 +410,10 @@
       $("btn-example").addEventListener("click", loadExample);
       $("btn-reset").addEventListener("click", function () { if (!confirm("Clear the protocol?")) return; for (var k in F) setVal(k, k === "framework" ? "PICO" : ""); sync(); });
       $("btn-suggest").addEventListener("click", suggestTerms);
-      $("btn-copy-bool").addEventListener("click", function () { try { navigator.clipboard.writeText(buildBoolean()); toast("Boolean copied."); } catch (e) { toast("Copy not available."); } });
+      $("btn-copy-bool").addEventListener("click", function () {
+        var failed = function () { toast("Copy failed. Select the text and copy it."); };
+        try { navigator.clipboard.writeText(buildBoolean()).then(function () { toast("Boolean copied."); }, failed); } catch (e) { failed(); }
+      });
       $("btn-use-bool").addEventListener("click", function () { setVal("strategy", buildBoolean()); sync(); toast("Search strategy set from boolean."); });
       $("ai-on").addEventListener("change", function () { $("ai-controls").style.display = this.checked ? "" : "none"; });
       $("btn-ai-export").addEventListener("click", aiExport);

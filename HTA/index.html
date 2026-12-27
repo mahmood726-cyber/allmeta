@@ -1468,7 +1468,7 @@
                     </a>
                     <a href="#" class="nav-item" data-section="survival-ma">
                         <span class="nav-icon">📈</span>
-                        Survival MA
+                        Survival Curves
                     </a>
                     <a href="#" class="nav-item" data-section="threshold">
                         <span class="nav-icon">🎚️</span>
@@ -1889,6 +1889,7 @@
                                     </thead>
                                     <tbody id="dsa-results-body"></tbody>
                                 </table>
+                                <p id="dsa-note" style="margin-top: 8px; font-size: 13px; color: var(--text-muted);"></p>
                             </div>
 
                             <div id="dsa-placeholder" style="text-align: center; padding: 60px; color: var(--text-muted);">
@@ -2010,13 +2011,6 @@
                                         <option value="true">Yes (detailed)</option>
                                     </select>
                                 </div>
-                                <div class="info-item">
-                                    <label>Semi-Markov</label>
-                                    <select id="microsim-semi-markov" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Semi-Markov">
-                                        <option value="true">Enabled</option>
-                                        <option value="false">Disabled</option>
-                                    </select>
-                                </div>
                             </div>
                         </div>
 
@@ -2048,7 +2042,12 @@
                                     <div class="summary-card-label">Cost 95% CI</div>
                                     <div class="summary-card-value" id="microsim-cost-ci" style="font-size: 14px;">-</div>
                                 </div>
+                                <div class="summary-card">
+                                    <div class="summary-card-label">QALY 95% CI</div>
+                                    <div class="summary-card-value" id="microsim-qaly-ci" style="font-size: 14px;">-</div>
+                                </div>
                             </div>
+                            <div id="microsim-arms"></div>
 
                             <h4 style="margin: 24px 0 16px;">State Time Distribution</h4>
                             <div class="chart-container" style="height: 300px;">
@@ -2117,6 +2116,8 @@
                                     <div class="summary-card-value" id="des-mean-ly">-</div>
                                 </div>
                             </div>
+
+                            <div id="des-strategies"></div>
 
                             <h4 style="margin: 24px 0 16px;">State Statistics</h4>
                             <table class="data-table">
@@ -2396,7 +2397,8 @@
                                     <tr>
                                         <th>Rank</th>
                                         <th>Parameter</th>
-                                        <th>EVPPI (£/patient)</th>
+                                        <th id="evppi-value-head">EVPPI (per patient)</th>
+                                        <th id="evppi-population-head" title="EVPPI per patient x annual population x time horizon, not discounted (as in the EVPI panel)">Population EVPPI (million)</th>
                                         <th>% of EVPI</th>
                                         <th>Research Priority</th>
                                     </tr>
@@ -3975,7 +3977,7 @@
                                 </div>
                                 <div class="info-item">
                                     <label>Reference Test (for Network DTA)</label>
-                                    <input type="text" id="dta-reference" placeholder="e.g., histopathology" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Reference Test (for Network DTA)">
+                                    <input type="text" id="dta-reference" placeholder="one of the tests in the data, e.g. TestA" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Reference Test (for Network DTA)">
                                 </div>
                             </div>
                         </div>
@@ -4003,6 +4005,7 @@
                                     <div style="color: var(--text-muted);">AUC (SROC)</div>
                                 </div>
                             </div>
+                            <div id="dta-by-test" role="status" style="margin-top: 12px;"></div>
                         </div>
 
                         <div class="card">
@@ -4147,13 +4150,16 @@
                                             <th style="padding: 12px; text-align: left; border-bottom: 2px solid var(--border);">Study</th>
                                             <th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">GRIM</th>
                                             <th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">GRIMMER</th>
+                                            <th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">SPRITE</th>
+                                            <th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">StatCheck</th>
                                             <th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">Status</th>
                                         </tr>
                                     </thead>
                                     <tbody id="fabrication-table-body">
-                                        <tr><td colspan="4" style="padding: 24px; text-align: center; color: var(--text-muted);">Run tests to see results...</td></tr>
+                                        <tr><td colspan="6" style="padding: 24px; text-align: center; color: var(--text-muted);">Run tests to see results...</td></tr>
                                     </tbody>
                                 </table>
+                                <p id="fabrication-note" role="status" style="margin-top: 12px;"></p>
                             </div>
                         </div>
 
@@ -4162,10 +4168,10 @@
                             <ul style="margin-top: 8px; margin-left: 20px; color: #78350f;">
                                 <li><strong>GRIM:</strong> Tests if reported means are mathematically possible given sample size</li>
                                 <li><strong>GRIMMER:</strong> Extends GRIM to standard deviations</li>
-                                <li><strong>SPRITE:</strong> Attempts to reconstruct raw data from summary statistics</li>
+                                <li><strong>SPRITE:</strong> Looks for a set of whole-number answers from 1 to 7 with the reported mean and SD (the 1 to 7 scale is fixed here)</li>
                                 <li><strong>StatCheck:</strong> Verifies consistency of reported statistics (t, F, p)</li>
                             </ul>
-                            <p style="margin-top: 8px; color: #78350f;"><strong>Note:</strong> Failures may indicate errors, not necessarily fraud. Always investigate in context.</p>
+                            <p style="margin-top: 8px; color: #78350f;"><strong>Note:</strong> GRIM, GRIMMER and SPRITE only apply to whole-number data such as questionnaire items or counts; for a continuous measure (blood pressure, weight) a failure means nothing. Failures may indicate errors, not necessarily fraud. Always investigate in context.</p>
                         </div>
                     </div>
                 </section>
@@ -4378,27 +4384,16 @@
                 <!-- Survival MA Section -->
                 <section id="section-survival-ma" class="content-section" style="display:none;">
                     <div class="content-header">
-                        <h2>Flexible Parametric Survival Meta-Analysis</h2>
+                        <h2>Study Survival Curves</h2>
                         <div>
-                            <button class="btn btn-primary" id="btn-run-survival-ma">Run Analysis</button>
+                            <button class="btn btn-primary" id="btn-run-survival-ma">Draw Curves</button>
                         </div>
                     </div>
                     <div class="content-body">
                         <div class="card" style="margin-bottom: 24px;">
-                            <h4>Model Type</h4>
-                            <div class="info-grid" style="margin-top: 12px;">
-                                <div class="info-item">
-                                    <label>Approach</label>
-                                    <select id="survival-approach" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Approach">
-                                        <option value="fp">Fractional Polynomials</option>
-                                        <option value="royston-parmar">Royston-Parmar (Splines)</option>
-                                    </select>
-                                </div>
-                                <div class="info-item">
-                                    <label>Max Degree / Knots</label>
-                                    <input type="number" id="survival-complexity" value="2" min="1" max="5" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Max Degree / Knots">
-                                </div>
-                            </div>
+                            <p><strong>This panel compares curves; it does not pool them.</strong> Fractional polynomial and Royston-Parmar
+                                meta-analysis are not implemented here. To pool hazard ratios use the pairwise or network meta-analysis panel;
+                                for hazards that are not proportional use <a href="../nma-survival-nph/">Non-PH Survival NMA</a>.</p>
                         </div>
 
                         <div class="card" style="margin-bottom: 24px;">
@@ -4408,7 +4403,8 @@
                         </div>
 
                         <div class="card">
-                            <h4>Pooled Survival Curves</h4>
+                            <h4>Survival Curves as Entered</h4>
+                            <p id="survival-ma-note" role="status" style="margin: 8px 0;"></p>
                             <div id="survival-curves-container" style="height: 400px;">
                                 <canvas id="survival-curves-chart"></canvas>
                             </div>
@@ -4530,6 +4526,11 @@
                                     <input type="number" id="federated-epsilon" value="1.0" min="0.1" max="10" step="0.1" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Privacy Parameter (epsilon)">
                                     <small style="color: var(--text-muted);">Lower = more private, less accurate</small>
                                 </div>
+                                <div class="info-item">
+                                    <label for="federated-sensitivity">Largest change one person can make to a site mean</label>
+                                    <input type="number" id="federated-sensitivity" value="1" min="0" step="any" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                    <small style="color: var(--text-muted);">In the units of the mean. For values between a and b: (b - a) / n of the smallest site</small>
+                                </div>
                             </div>
                         </div>
 
@@ -4542,6 +4543,7 @@
                         <div class="card" style="margin-bottom: 24px;">
                             <h4>Results</h4>
                             <div id="federated-results" style="margin-top: 12px;">
+                                <p id="fed-notes" role="status" style="margin-bottom: 12px;"></p>
                                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">
                                     <div style="padding: 16px; background: #f8fafc; border-radius: 8px;">
                                         <h5>Pooled Estimate</h5>
@@ -5220,7 +5222,6 @@
                 'microsim-patients': 'Number of simulated patients',
                 'microsim-seed': 'Random seed for microsimulation',
                 'microsim-record-history': 'Record patient history option',
-                'microsim-semi-markov': 'Enable semi-Markov time dependence',
 
                 // DES inputs
                 'des-patients': 'Number of patients for DES',
@@ -5304,8 +5305,6 @@
                 'current-sd': 'Current study standard deviation',
 
                 // Survival inputs
-                'survival-approach': 'Survival analysis approach',
-                'survival-complexity': 'Model complexity level',
 
                 // Federated inputs
                 'federated-method': 'Federated analysis method',
