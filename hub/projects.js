@@ -328,7 +328,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "R / WASM",
-    summary: "One-page guide to running a local LLM via Ollama so allmeta apps can do structured extraction (PICO from abstracts, effect sizes from results paragraphs) — without sending any data off your device. Live connectivity check included.",
+    summary: "One-page guide to running a local LLM via Ollama so Ahmadmeta apps can do structured extraction (PICO from abstracts, effect sizes from results paragraphs) — without sending any data off your device. Live connectivity check included.",
     note: "Complements WebR Studio. PICO Formulator and Effect-Size Converter already wire into it.",
     tags: ["ollama", "local-ai", "llm", "extraction", "privacy"]
   },
@@ -389,7 +389,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "R / WASM",
-    summary: "One-stop recipe for installing R + the R packages allmeta uses (CRAN, plus cmdstanr), including JAGS (gemtc) and Stan (rstan, cmdstanr, brms, multinma) back-ends for real MCMC. For re-running allmeta analyses in native R.",
+    summary: "One-stop recipe for installing R + the R packages Ahmadmeta uses (CRAN, plus cmdstanr), including JAGS (gemtc) and Stan (rstan, cmdstanr, brms, multinma) back-ends for real MCMC. For re-running Ahmadmeta analyses in native R.",
     note: "For tasks that need local compute (MCMC, very large networks, custom priors).",
     tags: ["r", "install", "stan", "jags", "local", "reproducibility"]
   },
@@ -1742,7 +1742,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Productivity",
-    summary: "Save what the allmeta pages have stored in this browser (except Living Meta projects; some pages store nothing), including the shared ma-studies-v1 bus, as one offline JSON file, and restore it later or on another machine. A single-file, fully-offline alternative to RevMan project files. Round-trip verified.",
+    summary: "Save what the Ahmadmeta pages have stored in this browser (except Living Meta projects; some pages store nothing), including the shared ma-studies-v1 bus, as one offline JSON file, and restore it later or on another machine. A single-file, fully-offline alternative to RevMan project files. Round-trip verified.",
     tags: ["project", "save", "workspace", "portability", "offline"]
   },
   {
@@ -1801,7 +1801,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Reporting",
-    summary: "The provability dashboard: every quantitative allmeta method backed by a committed R-parity test, asserting agreement with a named R reference (metafor, mada, dosresmeta, robumeta, RoBMA, EValue, metasens…) to a stated number of decimals, re-run in CI. Generated from the test files themselves, so it cannot claim a method that isn't verified — 63 R-parity tests (44 Playwright specs + 19 per-app Python tests), 250 numeric assertions, 41 distinct R oracles.",
+    summary: "The provability dashboard: every quantitative Ahmadmeta method backed by a committed R-parity test, asserting agreement with a named R reference (metafor, mada, dosresmeta, robumeta, RoBMA, EValue, metasens…) to a stated number of decimals, re-run in CI. Generated from the test files themselves, so it cannot claim a method that isn't verified — 63 R-parity tests (44 Playwright specs + 19 per-app Python tests), 250 numeric assertions, 41 distinct R oracles.",
     tags: ["parity", "verification", "reproducibility", "metafor", "provenance"]
   }
 ];

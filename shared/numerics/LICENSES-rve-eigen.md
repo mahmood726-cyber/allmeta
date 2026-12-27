@@ -1,6 +1,6 @@
 # Licences of the compiled code in `shared/rve-eigen.js`
 
-`shared/rve-eigen.js` contains allmeta's own wrapper (MIT) and one WebAssembly module,
+`shared/rve-eigen.js` contains Ahmadmeta's own wrapper (MIT) and one WebAssembly module,
 `shared/numerics/lapack/eigen.wasm`. The module is compiled from C source by
 `shared/numerics/lapack/build.mjs`, which downloads the sources from fixed releases and checks
 their SHA-256 sums (`lapack/sources.json`):
@@ -9,7 +9,7 @@ their SHA-256 sums (`lapack/sources.json`):
 |---|---|---|
 | DSYEVR, DGEEV and the 82 LAPACK routines they call | the f2c translation of netlib LAPACK in OpenBLAS 0.3.30, `lapack-netlib/SRC/*.c` | LAPACK modified BSD (`BSD-3-Clause-Open-MPI`); OpenBLAS BSD-3-Clause |
 | 15 reference BLAS routines | the f2c translation in NumPy 1.26.4, `numpy/linalg/lapack_lite/f2c_blas.c` | LAPACK modified BSD; NumPy BSD-3-Clause |
-| DLAMCH, DLARTG, DLASSQ, DNRM2, LSAME | `lapack/extra.c`, written for allmeta from the Fortran of LAPACK 3.12.0 | LAPACK modified BSD |
+| DLAMCH, DLARTG, DLASSQ, DNRM2, LSAME | `lapack/extra.c`, written for Ahmadmeta from the Fortran of LAPACK 3.12.0 | LAPACK modified BSD |
 
 None of these licences is a GPL licence, and all of them can be combined with
 `shared/rve.js`, which follows robumeta and is GPL-2.0-only. Until 26 December 2026 the file

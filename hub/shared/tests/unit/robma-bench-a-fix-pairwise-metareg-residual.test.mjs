@@ -1,4 +1,4 @@
-// allmeta vs RoBMA 5.0.0 fault register, lane A. SHARED (neighbouring) fault in Pairwiseai/app.js metaRegression(),
+// Ahmadmeta vs RoBMA 5.0.0 fault register, lane A. SHARED (neighbouring) fault in Pairwiseai/app.js metaRegression(),
 // the single-covariate meta-regression behind the "Sample Size" meta-regression of the main analysis
 // (results.metareg, bubble plot) and the covariate-adjusted analysis. Fixed 26 Dec 2026 (the numbers below change for
 // every data set). The reference was confirmed in R 4.5 with metafor 4.8-0, which also gives the per-estimator values

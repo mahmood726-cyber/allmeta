@@ -90,7 +90,7 @@
   <script src="../shared/autosave.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Robust Variance Estimation (RVE)</h1>
     <p>Meta-regression for dependent effect sizes (several effects per study) using the Hedges-Tipton-Johnson CORR working model, CR2 bias-reduced standard errors and per-coefficient Satterthwaite degrees of freedom, as in R's <code>robumeta</code>. Inference can be unreliable with few degrees of freedom; check the df column and how results change with the working correlation ρ.</p>
@@ -608,7 +608,7 @@
         return "<li>" + esc(cn[z.coef_index]) + ": " + (z.kind === "p" ? "p crosses 0.05 at ρ = <strong>" + z.rho.toFixed(4) + "</strong> (" + (z.significant_below ? "significant below, not significant above" : "not significant below, significant above") + ")" : "estimate changes sign at ρ = <strong>" + z.rho.toFixed(4) + "</strong>") + "</li>"; }).join("") + "</ul>";
       if (t.unresolved.length) h += '<p class="note">' + t.unresolved.length + " change(s) lie next to a ρ at which the model is refused and could not be pinned down.</p>";
       for (var j = 0; j < t.series.length; j++) h += "<p><strong>" + esc(cn[j]) + "</strong></p>" + tipSvg(t.series[j], null, t.tipping.filter(function (z) { return z.coef_index === j; }), cn[j]);
-      h += '<p class="help">' + (t.evaluations) + " refits in " + Math.round(t.ms) + ' ms. The tipping points come from this page\'s own engine; the R script below finds them with <code>uniroot</code> in robumeta + clubSandwich so you can check them (allmeta has not run that script).</p>';
+      h += '<p class="help">' + (t.evaluations) + " refits in " + Math.round(t.ms) + ' ms. The tipping points come from this page\'s own engine; the R script below finds them with <code>uniroot</code> in robumeta + clubSandwich so you can check them (Ahmadmeta has not run that script).</p>';
       h += '<p><button type="button" class="secondary" id="btn-rho-tip-r">Download R script for the tipping points</button></p>';
       $("rho-tip").innerHTML = h; $("rho-tip").hidden = false;
       $("btn-rho-tip-r").addEventListener("click", function () { download(E.toRhoTippingRScript({ rows: lastState.rows, names: lastState.names, rho: lastState.rho, centred: lastState.centred, version: (window.AlmBuildInfo || {}).version }), "rve-meta-rho-tipping.R", "text/plain"); });

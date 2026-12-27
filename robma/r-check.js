@@ -156,7 +156,7 @@
 
   function buildScript(c) {
     var p = c.page, L = [];
-    L.push("## allmeta robma -- R check of stored numerical results (four-model sub-ensemble)");
+    L.push("## Ahmadmeta robma -- R check of stored numerical results (four-model sub-ensemble)");
     L.push("## Generated " + new Date().toISOString() + " from the inputs the page analysed (k = " + c.yi.length + ").");
     L.push("## Run: Rscript robma-check.R   (base R only; no packages needed)");
     L.push("");

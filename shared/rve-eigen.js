@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: BSD-3-Clause AND BSD-3-Clause-Open-MPI AND MIT
- * The wrapper is allmeta code (MIT). The base64 payload is LAPACK and reference BLAS under
+ * The wrapper is Ahmadmeta code (MIT). The base64 payload is LAPACK and reference BLAS under
  * modified-BSD licences, compiled from source by shared/numerics/lapack/build.mjs. The notices
  * are kept verbatim below and in shared/numerics/LICENSES-rve-eigen.md.
  *

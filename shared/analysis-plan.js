@@ -199,7 +199,7 @@
   }
   function rBase(plan, out) { var f = families[plan.type].r; return (f.packages || []).map(function (p) { return "suppressPackageStartupMessages(library(" + p + "))"; }).concat(["one <- function(x) if (length(x)) as.numeric(x)[1] else NA_real_"], f.prelude(out.ctx)); }
   function rScript(plan, out) {
-    return ["# Analysis plan as run on the allmeta page 'Analyse my data': the same analyses in R.", "# Run with: Rscript --vanilla plan.R"].concat(rBase(plan, out),
+    return ["# Analysis plan as run on the Ahmadmeta page 'Analyse my data': the same analyses in R.", "# Run with: Rscript --vanilla plan.R"].concat(rBase(plan, out),
       ["show <- function(title, x) { cat('\\n==', title, '==\\n'); print(round(x, 6)) }", ""], blocks(plan, out, false)).join("\n") + "\n";
   }
   // Prints each number next to the page's and ends with MATCH n/n or MISMATCH.

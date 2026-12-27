@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Ported in part or in full from: R itself (GPL-2-or-later).
- * Not covered by allmeta's MIT licence. Details: NOTICE.
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
  */
 /* GOSH marginal histograms (metafor plot.gosh.rma xhist / yhist / breaks / hh), batch 2.
  * Drafted by Codex, rewritten and validated against R 4.6.0 / metafor 5.2.1 by lane p13v (see PARITY_BATCH.md).
@@ -251,7 +251,7 @@
   // No user text (labels) is written into it: numbers are exact hexadecimal literals.
   function rScript() {
     var s = need(), m = s.summary, st = s.settings;
-    var L = ['# GOSH marginal histograms exported by allmeta gosh. Run in R with metafor installed.',
+    var L = ['# GOSH marginal histograms exported by Ahmadmeta gosh. Run in R with metafor installed.',
       'library(metafor)', 'cat("metafor", as.character(packageVersion("metafor")), "\\n")',
       'yi  <- c(' + m.studies.map(function (t) { return hexDouble(t.yi); }).join(', ') + ')',
       'sei <- c(' + m.studies.map(function (t) { return hexDouble(t.sei); }).join(', ') + ')',

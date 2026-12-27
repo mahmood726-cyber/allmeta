@@ -74,7 +74,7 @@
   <script src="page-kit.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
 
   <header>
     <h1>Prediction intervals <span style="font-size:.8rem;color:var(--muted);font-weight:400">· random-effects meta-analysis, as R pimeta</span></h1>
@@ -297,7 +297,7 @@
     }
     function rScript() {
       var o = last.opts, y = last.studies.map(function (s) { return s.y; }), se = last.studies.map(function (s) { return s.se; });
-      var lines = ["# pimeta analysis of the studies entered on the allmeta page 'Prediction intervals' (prediction-interval-ma).", "# Needs the R package pimeta (1.1.4 or later).", "library(pimeta)", "",
+      var lines = ["# pimeta analysis of the studies entered on the Ahmadmeta page 'Prediction intervals' (prediction-interval-ma).", "# Needs the R package pimeta (1.1.4 or later).", "library(pimeta)", "",
         "y  <- " + K.rVec(y), "se <- " + K.rVec(se), "alpha <- " + o.alpha, ""];
       ["HTS", "HK", "SJ", "KR", "APX"].forEach(function (m) { lines.push("pima(y, se, alpha = alpha, method = " + K.rStr(m) + ")" + (m === o.method ? "   # shown in the plot" : "")); });
       lines.push("pima(y, se, alpha = alpha, method = \"boot\", B = " + o.B + ", seed = " + (o.seed == null ? "NULL" : o.seed) + ", sampling = " + K.rStr(o.sampling) + ", nodes = 400)" + (o.method === "boot" ? "   # shown in the plot" : ""));

@@ -21,13 +21,13 @@ Reconstructs individual participant data from published Kaplan-Meier curves usin
   reconstruction does not reach, a large final fall discarded by the clean-up of digitised points, and unevenly spaced
   at-risk times with the curve running past the last one (`tests/rbug_surv_cautions.test.cjs`).
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/km-reconstructor/
 
 ## Licence
 
-This page is MIT, like the rest of allmeta, **except** its default Guyot reconstruction,
+This page is MIT, like the rest of Ahmadmeta, **except** its default Guyot reconstruction,
 [`shared/km-guyot-v1.js`](../shared/km-guyot-v1.js). That file is a line-by-line JavaScript
 translation of `preprocess()` and `getIPD()` from the R package
 [IPDfromKM](https://CRAN.R-project.org/package=IPDfromKM) 0.1.10 (Na Liu, J. Jack Lee, Yanhong Zhou),

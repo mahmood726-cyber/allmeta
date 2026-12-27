@@ -1,4 +1,4 @@
-/* shared/ma-studies-v1.js — canonical helper for the allmeta cross-tool bus.
+/* shared/ma-studies-v1.js — canonical helper for the Ahmadmeta cross-tool bus.
  *
  * Contract: see shared/ma-studies-v1.md
  *

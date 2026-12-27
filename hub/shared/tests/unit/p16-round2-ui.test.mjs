@@ -124,7 +124,7 @@ for (const model of ['FE', 'DL', 'PM']) {
     const methods = plus.methodsText();
     assert.equal(plus.state().base.model, model);
     assert.equal(plus.state().base.k, 4);
-    assert.match(plus.rScript(false), /allmeta check/);
+    assert.match(plus.rScript(false), /Ahmadmeta check/);
     rejectBus(h, refusals[0]); await h.advance(100);
     get(h, 'btn-run').click(); await h.advance(100);
     assert.equal(JSON.stringify({ base: plus.state().base, compare: plus.state().compare, loo: plus.state().loo }), before);

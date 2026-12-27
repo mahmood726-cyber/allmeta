@@ -1,6 +1,6 @@
 /* shared/project-save.js — single-file cross-app project save/restore.
  *
- * allmeta apps persist their state in localStorage (autosave, url-state, the ma-studies-v1
+ * Ahmadmeta apps persist their state in localStorage (autosave, url-state, the ma-studies-v1
  * bus, per-app keys). Because localStorage is shared across all same-origin app pages, a
  * snapshot taken on ANY page captures the whole review workspace, and restoring it makes
  * that state available to every app. This gives RevMan-style project portability while
@@ -58,7 +58,7 @@
   function restore(obj, opts) {
     opts = opts || {};
     if (!obj || obj._schema !== SCHEMA || !obj.entries || typeof obj.entries !== "object" || Array.isArray(obj.entries)) {
-      throw new Error("Not a valid allmeta project file (expected _schema=\"" + SCHEMA + "\").");
+      throw new Error("Not a valid Ahmadmeta project file (expected _schema=\"" + SCHEMA + "\").");
     }
     var keys = Object.keys(obj.entries).filter(function (k) { return !SECRET.test(k); });   // never let a project file overwrite local secrets
     keys.forEach(function (k) {

@@ -69,7 +69,7 @@
   <script src="copula-panel.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
 
   <header>
     <h1>Diagnostic accuracy <span style="font-size:.8rem;color:var(--muted);font-weight:400">· bivariate binomial model</span></h1>
@@ -249,7 +249,7 @@
     function rScript() {
       var f = last.fit, S = last.studies, col = function (k) { return K.rVec(S.map(function (s) { return s[k]; })); };
       var oneGroup = S.some(function (d) { return d.tp + d.fn === 0 || d.fp + d.tn === 0; });
-      var L = ["# Bivariate binomial model for diagnostic test accuracy (Chu and Cole 2006), as run on the", "# allmeta page 'Diagnostic accuracy: bivariate binomial model' (dta-glmm). Needs the R package lme4.", "library(lme4)", "",
+      var L = ["# Bivariate binomial model for diagnostic test accuracy (Chu and Cole 2006), as run on the", "# Ahmadmeta page 'Diagnostic accuracy: bivariate binomial model' (dta-glmm). Needs the R package lme4.", "library(lme4)", "",
         "dat <- data.frame(", "  study = " + K.rStrVec(S.map(function (s) { return s.label; })) + ",", "  TP = " + col("tp") + ",", "  FN = " + col("fn") + ",", "  FP = " + col("fp") + ",", "  TN = " + col("tn") + ",", "  stringsAsFactors = FALSE)", "",
         "# two rows per study: diseased (sensitivity) and non-diseased (specificity)",
         "long <- data.frame(study = rep(dat$study, each = 2), sens = rep(c(1, 0), nrow(dat)), spec = rep(c(0, 1), nrow(dat)),",

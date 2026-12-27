@@ -2,7 +2,7 @@
  *
  * Each app declares which method papers it implements; this module emits
  * a small button that opens a modal with both Vancouver-style and BibTeX
- * citations for (a) allmeta itself and (b) each method-specific paper.
+ * citations for (a) Ahmadmeta itself and (b) each method-specific paper.
  *
  *   AlmCitation.attach({
  *     btn: "#btn-cite",
@@ -21,7 +21,7 @@
 
   // ----- Method paper registry ------------------------------------------
   //
-  // Each method-app maps to one or more papers. The allmeta self-citation
+  // Each method-app maps to one or more papers. The Ahmadmeta self-citation
   // is added automatically and doesn't need to be declared per app.
 
   var ALLMETA_CITE = {

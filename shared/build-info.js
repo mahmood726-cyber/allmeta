@@ -1,5 +1,5 @@
 /**
- * Build identity for allmeta — used to stamp TruthCert receipts and JSON
+ * Build identity for Ahmadmeta — used to stamp TruthCert receipts and JSON
  * exports with the exact code that produced them.
  *
  * Written by scripts/regen_build_info.py. pages.yml stamps the deployed copy

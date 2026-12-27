@@ -46,7 +46,7 @@ What the page shows:
   panel says what that does to a rate ratio; one tick leaves such studies out. Unreadable lines are listed and
   nothing is pooled until they are fixed.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/mh-peto/
 

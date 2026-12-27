@@ -1,4 +1,4 @@
-// allmeta vs metaSEM 2.0 register, lane B, class M2 (rows 2, 9-11: R2 compares two models that are not fitted the
+// Ahmadmeta vs metaSEM 2.0 register, lane B, class M2 (rows 2, 9-11: R2 compares two models that are not fitted the
 // same way) and M3 (absolute pivot in the matrix inverse). TEST ONLY: red on main 0426cb1, no fix on this branch
 // (the fix needs a decision on the estimator; see the lane report).
 // 24 Dec: decision taken, fix added on this branch: the function delegates to the MetaRegression class of

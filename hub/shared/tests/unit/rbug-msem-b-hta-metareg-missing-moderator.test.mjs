@@ -1,4 +1,4 @@
-// allmeta vs metaSEM 2.0 register, lane B, classes M4 / M1 (rows 52-55, 65-68: a missing predictor must give a clear
+// Ahmadmeta vs metaSEM 2.0 register, lane B, classes M4 / M1 (rows 52-55, 65-68: a missing predictor must give a clear
 // refusal, never silent numbers; row 2: studies without a covariate must not stay in the model).
 // Three HTA Pro engines gave a study with NO moderator value the value 0 and kept it in the regression:
 //   metaMethods.js      MetaAnalysisMethods.metaRegression   row.push(value !== undefined ? value : 0); null * w = 0

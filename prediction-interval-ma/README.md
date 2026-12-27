@@ -68,7 +68,7 @@ page) and its ggplot forest plot.
 
 ## Cite as
 
-This page has no "Cite as" button. Cite pimeta (Nagashima, Noma and Furukawa 2019; Partlett and Riley 2017 for the HK, SJ, KR and APX intervals) for the methods and the allmeta repository for the page.
+This page has no "Cite as" button. Cite pimeta (Nagashima, Noma and Furukawa 2019; Partlett and Riley 2017 for the HK, SJ, KR and APX intervals) for the methods and the Ahmadmeta repository for the page.
 
 ## Reproducibility
 

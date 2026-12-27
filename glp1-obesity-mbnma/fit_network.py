@@ -4,7 +4,7 @@ Stage 1: within-trial contrasts vs placebo (weight LOSS, pp), variance = sum of 
 Stage 2: per-agent Emax dose-response  loss = Emax*dose_wk/(ED50+dose_wk)  (IVW NLS).
 Ranking: Monte-Carlo each agent's predicted loss at its MAX studied weekly-equiv dose,
          propagating Emax-fit covariance (or single-dose SE) -> rank distribution ->
-         SUCRA -> POTH (rank-hierarchy certainty; allmeta poth.js cross-check).
+         SUCRA -> POTH (rank-hierarchy certainty; Ahmadmeta poth.js cross-check).
 
 All agents share the placebo node, so the network is a connected star (dose-response NMA).
 Honest: this is the two-stage MBNMA (Pedder 'split' style), not a one-step Bayesian MBNMA.
@@ -122,7 +122,7 @@ def analyze(cdf, label, out_json=None):
         print(f'  {rk}. {A[i]:22s} SUCRA={sucra[i]:.3f}  obs loss={samples[A[i]].mean():5.1f}pp')
     p_py = poth_of(sucra); p_js = poth_js(sucra)
     match = (p_js is not None and abs(p_js - p_py) < 1e-6)
-    print(f'POTH = {p_py:.3f} (n={n}); allmeta poth.js={p_js} (match: {match})')
+    print(f'POTH = {p_py:.3f} (n={n}); Ahmadmeta poth.js={p_js} (match: {match})')
     if p_py < 0.5:
         print('NOTE: POTH < 0.5 -> hierarchy non-informative.')
     if out_json:

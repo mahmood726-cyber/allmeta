@@ -1,6 +1,6 @@
 # Screen page vs ASReview: protocol (written and committed before any result was seen)
 
-**Question.** Does the allmeta `screen` ranker match or beat ASReview LAB v2 models on labelled reviews?
+**Question.** Does the Ahmadmeta `screen` ranker match or beat ASReview LAB v2 models on labelled reviews?
 
 **Data.** SYNERGY 1.0 (DOI 10.34894/HE6NAQ, CC0), title + abstract + final inclusion label. All 26 sets are exported.
 `Brouwer_2019` (38,114 records) and `Walker_2018` (48,375) are not part of the primary analysis: per-record

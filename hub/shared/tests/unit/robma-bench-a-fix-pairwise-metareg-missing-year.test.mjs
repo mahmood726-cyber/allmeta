@@ -1,4 +1,4 @@
-// allmeta vs RoBMA 5.0.0 fault register, lane A. SHARED (neighbouring) fault in Pairwiseai/app.js runMetaRegression(),
+// Ahmadmeta vs RoBMA 5.0.0 fault register, lane A. SHARED (neighbouring) fault in Pairwiseai/app.js runMetaRegression(),
 // the "Run Meta-Regression" button of TruthCert-PairwisePro (regression of the effects on publication year).
 // RoBMA 5.0.0 (F1): the moderator is centred silently and the centred value is then used for something it does not
 // mean. Here: the year is centred at the mean of the studies that HAVE a year, and a study WITHOUT a year is given the

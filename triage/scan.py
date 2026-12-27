@@ -27,7 +27,7 @@ def main(
     """Orchestrate: load projects → extract signals → assign tiers → apply overrides → render artifacts.
 
     Args:
-        repo_root: path to the allmeta repo root (contains hub/ folder)
+        repo_root: path to the Ahmadmeta repo root (contains hub/ folder)
         overrides_path: path to triage-overrides.yaml (None = no overrides)
         playwright_report_path: path to playwright report JSON (None = no playwright data)
         runtime_health_path: path to runtime-health.json (None = no runtime data; backward-compat)
@@ -111,8 +111,8 @@ def main(
 
 def _cli() -> int:
     """Command-line entry point."""
-    p = argparse.ArgumentParser(description="allmeta triage scanner")
-    p.add_argument("--repo-root", default=".", help="allmeta repo root (default: current dir)")
+    p = argparse.ArgumentParser(description="Ahmadmeta triage scanner")
+    p.add_argument("--repo-root", default=".", help="Ahmadmeta repo root (default: current dir)")
     p.add_argument("--overrides", default="triage/triage-overrides.yaml",
                    help="path to triage-overrides.yaml (default: triage/triage-overrides.yaml)")
     p.add_argument("--playwright-report", default=None,

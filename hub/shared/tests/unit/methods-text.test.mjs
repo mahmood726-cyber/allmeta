@@ -6,7 +6,7 @@ const M=require('../../../../shared/methods-text.js');
 
 const full={k:13,measure:'RR',model:'random',estimator:'REML',ci:'hksj',prediction:true,heterogeneity:true,
   zeroCells:{studies:2,correction:0.5,onlyZero:true},excluded:['Study 9'],sensitivity:['leaving out one study at a time'],
-  pubBias:{test:'egger'},software:{name:'allmeta Analyse my data'},rVerified:{metaforVersion:'4.8-0'},
+  pubBias:{test:'egger'},software:{name:'Ahmadmeta Analyse my data'},rVerified:{metaforVersion:'4.8-0'},
   result:{estimate:-0.7145,lo:-1.0976,hi:-0.3314,tau2:0.3132,I2:92.2,onLogScale:true}};
 
 test('full settings give every method sentence and its references',()=>{

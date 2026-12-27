@@ -1,7 +1,7 @@
-allmeta
+Ahmadmeta
 Copyright (c) 2026 Mahmood Ahmad
 
-allmeta is licensed under the MIT License (see LICENSE), with the exceptions
+Ahmadmeta is licensed under the MIT License (see LICENSE), with the exceptions
 listed below. Each exception applies to the file(s) named; it does not change
 the licence that any other file has on its own.
 
@@ -23,7 +23,7 @@ getIPD() from the R package
   https://CRAN.R-project.org/package=IPDfromKM
 
 Copyright (C) 2020 the IPDfromKM authors; translation and modifications
-Copyright (C) 2026 Mahmood Ahmad and allmeta contributors.
+Copyright (C) 2026 Mahmood Ahmad and Ahmadmeta contributors.
 
 The file is distributed in source form (served to browsers unminified, exactly
 as in this repository), which is its complete corresponding source.
@@ -50,7 +50,7 @@ Code ported from R packages
 
 The files below contain JavaScript, or R in test scripts, that was ported from the source
 code of the packages named, so the package's licence applies to that code and
-allmeta's MIT licence does not cover it. The package licences were read from
+Ahmadmeta's MIT licence does not cover it. The package licences were read from
 each package's DESCRIPTION file on 26 December 2026. "Ported" means that the file
 says so itself, or that it follows the package's source step by step. A page
 that loads one of these files passes the GPL terms on to the combination.
@@ -87,7 +87,7 @@ Authors of the packages:
   R             The R Core Team and the R Foundation; L-BFGS-B by Zhu, Byrd, Lu and Nocedal
 
 Copyright in the original code stays with those authors. JavaScript versions and
-changes Copyright (C) 2026 Mahmood Ahmad and allmeta contributors.
+changes Copyright (C) 2026 Mahmood Ahmad and Ahmadmeta contributors.
 
 File:     shared/pima.js
 Ported:   prediction interval methods; R's random number generator and root finder
@@ -210,13 +210,13 @@ Note:     the Luo and Wan formulas are the published ones, which metaBLUE 1.0.0 
 
 ----------------------------------------------------------------------------
 File:     HTA/src/engine/markov.js
-Ported:   calculate_icers() only; the rest of the file was written for allmeta
+Ported:   calculate_icers() only; the rest of the file was written for Ahmadmeta
 From:     dampack 1.0.x (GPL-3)
 Licence:  GNU General Public License, version 3 (GPL-3.0-only)
 
 ----------------------------------------------------------------------------
 File:     HTA/src/engine/editorialRevisions.js
-Ported:   trimfill() only; the rest of the file was written for allmeta
+Ported:   trimfill() only; the rest of the file was written for Ahmadmeta
 From:     metafor 4.8-0 (GPL (>= 2))
 Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
 
@@ -436,7 +436,7 @@ Written from published formulas, with an R package as the reference
 ----------------------------------------------------------------------------
 
 These files reproduce the results of a package, and some follow rules read from
-its source, but the code was written for allmeta. They are listed so that the
+its source, but the code was written for Ahmadmeta. They are listed so that the
 judgement can be checked: shared/fragility.js (fragility), shared/doi-lfk.js
 (metasens), shared/missing-outcome.js (metasens), shared/pubbias-sensitivity.js
 (PublicationBias, robumeta), shared/andrews-kasy.js (the authors' MetaStudiesApp,
@@ -457,7 +457,7 @@ so the function was written again from the paper's equations on 26 December 2026
 an author who had read the earlier function.
 
 ----------------------------------------------------------------------------
-Third-party material (keeps its own licence; not covered by allmeta's MIT licence)
+Third-party material (keeps its own licence; not covered by Ahmadmeta's MIT licence)
 ----------------------------------------------------------------------------
 
 shared/vendor/, hub/shared/vendor/, rct-extractor/vendor/

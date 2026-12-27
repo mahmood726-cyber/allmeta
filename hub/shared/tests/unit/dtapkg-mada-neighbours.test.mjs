@@ -1,4 +1,4 @@
-// DTA package audit register (24 Dec 2026), lane A (mada): neighbouring cases on the same allmeta code.
+// DTA package audit register (24 Dec 2026), lane A (mada): neighbouring cases on the same Ahmadmeta code.
 // Row order, mirror swap (TP<->TN, FN<->FP), a second optimiser start, 1-3 studies, unreadable cells.
 // Expected values come from symmetry arguments or from an independent likelihood written here.
 import test from 'node:test';

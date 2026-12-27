@@ -4265,7 +4265,7 @@ const BeyondR40 = {
 
 
 
-        // 33% power test (Simonsohn, Nelson & Simmons 2014; p-curve app 4.x; same formulas as allmeta p-curve/index.html).
+        // 33% power test (Simonsohn, Nelson & Simmons 2014; p-curve app 4.x; same formulas as Ahmadmeta p-curve/index.html).
 
         // ncp gives two-sided power 1/3 at alpha = .05; pp33 = 1 - S(z)/S(c) with S(x) = P(|Z + ncp| > x);
 

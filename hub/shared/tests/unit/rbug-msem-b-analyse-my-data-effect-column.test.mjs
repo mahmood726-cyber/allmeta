@@ -1,4 +1,4 @@
-// allmeta vs metaSEM 2.0 register, lane B, class M9 (rows 21-23, 72: a column whose name collides with an internal
+// Ahmadmeta vs metaSEM 2.0 register, lane B, class M9 (rows 21-23, 72: a column whose name collides with an internal
 // name, so the wrong column is used without a message).
 // "Analyse my data" gives each column a role from its header. The effect role accepts yi, est, effect ... and also
 // short names such as g, d, or, rr, md, es; the LEFTMOST matching column won. A subgroup or moderator column

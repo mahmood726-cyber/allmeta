@@ -1,4 +1,4 @@
-// allmeta hub service worker. Cycle 6.1, updated Cycle 6.3.
+// Ahmadmeta hub service worker. Cycle 6.1, updated Cycle 6.3.
 // Cache-first for the self-hosted Shinylive / WebR runtime.
 //
 // Cycle 6.3 fix: webr-studio and webr-validator now also pull from the local

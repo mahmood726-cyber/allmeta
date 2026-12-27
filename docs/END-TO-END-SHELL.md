@@ -1,4 +1,4 @@
-# allmeta end-to-end "Review Project" shell — build plan (corrected)
+# Ahmadmeta end-to-end "Review Project" shell — build plan (corrected)
 
 > Drafted 2026-06-10; **corrected same day** after a proper recon found the
 > pipeline already largely exists (the first audit under-scanned). Scope: a
@@ -50,7 +50,7 @@ second, weaker record bus would only cause drift. Reverted (was never pushed).
    exchange today. Streamline it: store the review as a **folder of small
    files** in a shared Drive (one `sr-reviewer-<id>` log per reviewer + per-stage
    outputs), browser-side Drive API + Google sign-in (a free OAuth client-id,
-   **no allmeta server**). Per-reviewer files merge by union — conflict-free and
+   **no Ahmadmeta server**). Per-reviewer files merge by union — conflict-free and
    methodologically correct. Manual export kept as the air-gapped fallback.
 4. **(Lower) Shared bus contract module.** `sr-records-v1` is inline-duplicated
    across `search`/`screen`/`extract` (each re-declares the key + its own

@@ -6,7 +6,7 @@ Steps:
     held-out ground truth, report % error — never silently trust the tool).
  2. Build within-trial contrasts vs each trial's placebo (weight LOSS = positive).
  3. Fit a per-agent Emax model  loss = Emax*dose/(ED50+dose)  by inverse-variance
-    weighted nonlinear least squares (same model form as allmeta bma-bmd.js).
+    weighted nonlinear least squares (same model form as Ahmadmeta bma-bmd.js).
  4. Sanity report: monotonicity, Emax plausibility, cross-agent dose to reach -10%.
 """
 import io, sys, json

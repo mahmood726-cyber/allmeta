@@ -322,7 +322,7 @@
     a.download = 'nma-inconsistency-' + state.model + (loo ? '-loo' : '') + '.R';
     document.body.append(a); a.click(); a.remove();
     later(() => URL.revokeObjectURL(a.href), 1000);
-    note('R script downloaded. Run it with Rscript; it prints "allmeta check: N/N quantities match" and exits with status 1 on any mismatch.');
+    note('R script downloaded. Run it with Rscript; it prints "Ahmadmeta check: N/N quantities match" and exits with status 1 on any mismatch.');
   }
 
   // Any re-render of the validated global region (run, refusal, replay restore) refreshes the panel.

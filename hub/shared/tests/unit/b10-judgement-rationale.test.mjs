@@ -38,7 +38,7 @@ test('cinema: JSON export carries every domain with its level, cost and reason, 
   const p = cinema();
   run(p, 'ROWS = [{ comparison: "A vs B", within: "some", reporting: "suspected", indirect: "none", imprecision: "none", hetero: "none", incoherence: "none", rationale: { within: "unmasked outcome assessors", indirect: "r", imprecision: "r", hetero: "r", incoherence: "r" }, override: "low", overrideReason: "related concerns downgrade twice" }]');
   const j = JSON.parse(run(p, 'exportJson()'));
-  assert.equal(j.tool, 'allmeta cinema');
+  assert.equal(j.tool, 'Ahmadmeta cinema');
   const c = j.comparisons[0];
   assert.deepEqual(Object.keys(c.domains), ['within', 'reporting', 'indirect', 'imprecision', 'hetero', 'incoherence']);
   assert.deepEqual(c.domains.within, { label: 'Within-study bias', level: 'some', levelsDropped: 1, rationale: 'unmasked outcome assessors', source: 'reviewer', fromData: null });

@@ -241,7 +241,7 @@ class MetaAnalysisMethods {
         return (Q - df) / C;
     }
 
-    /** Use AllMeta's canonical profile-likelihood-checked REML estimator.
+    /** Use Ahmadmeta's canonical profile-likelihood-checked REML estimator.
      * The previous simplified score/information iteration could remain at the
      * zero boundary despite a better positive restricted-likelihood solution.
      * Keep the HTA result schema and its existing normal-interval convention.

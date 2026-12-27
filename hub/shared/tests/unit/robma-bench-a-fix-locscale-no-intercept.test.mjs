@@ -1,4 +1,4 @@
-// allmeta vs RoBMA 5.0.0 fault register, lane A. SHARED fault (F1 and F3) in shared/location-scale.js.
+// Ahmadmeta vs RoBMA 5.0.0 fault register, lane A. SHARED fault (F1 and F3) in shared/location-scale.js.
 // RoBMA 5.0.0: `~ 0 + x` centres x before dropping the intercept, so it fits y = b (x - mean(x)) and reports b as if
 // the model were y = b x; `~ 0 + group` does not give one parameter per level.
 // allmeta: AlmLocationScale.fit(yi, vi, X, Z) standardises every non-constant column of the scale design Z,

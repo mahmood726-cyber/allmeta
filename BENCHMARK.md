@@ -1,18 +1,18 @@
-# allmeta vs the field — capability benchmark & next plan (2026-05-31)
+# Ahmadmeta vs the field — capability benchmark & next plan (2026-05-31)
 
 > **SR-pipeline benchmark (2026-06-08):** for the evidence-backed comparison of the
 > **Search / Screen / Extract** apps against **Rayyan, Elicit, Covidence, ASReview and
 > DistillerSR** — measured WSS@95, dedup recall/precision, 100k-record scale, and
 > extraction yield, all driving the shipped code — see
 > [`BENCHMARK-sr-pipeline.md`](BENCHMARK-sr-pipeline.md). For the **like-for-like
-> active-learning head-to-head vs ASReview's own code** on 19 datasets (allmeta
+> active-learning head-to-head vs ASReview's own code** on 19 datasets (Ahmadmeta
 > WSS@95 0.447 vs ASReview 0.428 all-19 over 10 fresh seeds — a measured *statistical
-> tie* with allmeta nominally ahead, winning 12/19 but paired Wilcoxon p=0.18, n.s.;
+> tie* with Ahmadmeta nominally ahead, winning 12/19 but paired Wilcoxon p=0.18, n.s.;
 > the previously-cited ASReview "~0.83" is retracted as unreproducible), see
 > [`benchmark/BENCHMARK_ASREVIEW.md`](benchmark/BENCHMARK_ASREVIEW.md). This file below
 > benchmarks the *statistical* breadth/correctness against R / Stata / CMA / RevMan.
 
-Benchmark of allmeta (88 apps) against the tools reviewers actually use, to find the
+Benchmark of Ahmadmeta (88 apps) against the tools reviewers actually use, to find the
 highest-value gaps. Companion to `ROADMAP-best-in-world.md`. For the *validation evidence*
 behind the correctness/robustness claims (R-parity ledger, 473-review spec-collapse, signed
 provenance bundle, comparative extraction-accuracy axis) see [`VALIDATION.md`](VALIDATION.md).
@@ -21,7 +21,7 @@ Reference tools:
 **RevMan / RevMan Web** (Cochrane); **CMA** (Comprehensive Meta-Analysis); **Stata** `meta`
 suite; **MetaInsight** (web NMA); **JASP / jamovi (MAJOR)**; **GRADEpro / Covidence**.
 
-## Where allmeta already leads or matches
+## Where Ahmadmeta already leads or matches
 - **Breadth**: pairwise, NMA (frequentist + Bayesian + component + dose-response +
   inconsistency), DTA (bivariate + HSROC), proportion/rare-event GLMM (UM.FS + exact
   CM.EL), multilevel/multivariate, IPD, meta-regression, cumulative/subgroup, GOSH,
@@ -34,7 +34,7 @@ suite; **MetaInsight** (web NMA); **JASP / jamovi (MAJOR)**; **GRADEpro / Covide
   Harbord/Peters/Begg/Egger — methodological depth beyond CMA/RevMan defaults.
 
 ## Confirmed gaps (verified absent 2026-05-31)
-| Method | In metafor/etc.? | allmeta | Priority |
+| Method | In metafor/etc.? | Ahmadmeta | Priority |
 |---|---|---|---|
 | **Trim-and-fill** (Duval-Tweedie L0) | `metafor::trimfill` | ✅ DONE | ~~P0~~ |
 | **Selection models** (Vevea-Hedges weight-function) | `metafor::selmodel` | ✅ DONE | ~~P0~~ |

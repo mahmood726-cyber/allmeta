@@ -1,4 +1,4 @@
-// Lane C (allmeta pages against fault classes found in publication-bias R packages, 24 Dec 2026).
+// Lane C (Ahmadmeta pages against fault classes found in publication-bias R packages, 24 Dec 2026).
 // Page: pubbias-tests, "PET-PEESE and leave-one-out" panel (plus-engine.js).
 // Class P1, unit invariance. R fault mirrored: a result that changes when every effect and standard error is
 // multiplied by the same constant (weightr stops or refits; metafor's REML stops on an absolute change in tau^2).

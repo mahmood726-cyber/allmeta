@@ -1,5 +1,5 @@
 /* rapidmeta-import.js — bridge a RapidMeta dashboard/config (rapidmeta-kit) into
- * the allmeta cross-tool buses so its extracted trials flow into the synthesis
+ * the Ahmadmeta cross-tool buses so its extracted trials flow into the synthesis
  * tools (synthesis-journal PDF, review-project). Maps each RapidMeta `trial` to a
  * study effect on the analysis (log) scale:
  *   1. published effect + CI  (publishedHR / hrLCI / hrUCI)  -> log-HR + SE

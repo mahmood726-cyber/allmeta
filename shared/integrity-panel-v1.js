@@ -1,6 +1,6 @@
 /* shared/integrity-panel-v1.js — integrity-by-default trustworthiness panel.
  *
- * Auto-runs allmeta's frontier integrity methods on a completed synthesis and
+ * Auto-runs Ahmadmeta's frontier integrity methods on a completed synthesis and
  * returns one structured verdict set, so a finished pool ships with a one-click
  * trustworthiness read instead of leaving those checks as optional extra apps.
  * This is the moat: no competitor bundles multiverse-robustness + small-study +

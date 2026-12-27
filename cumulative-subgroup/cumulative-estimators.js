@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Ported in part or in full from: meta 8.3-0 (GPL (>= 2)); metafor 4.8-0 (GPL (>= 2)).
- * Not covered by allmeta's MIT licence. Details: NOTICE.
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
  */
 /* cumulative-subgroup/cumulative-estimators.js: cumulative meta-analysis under any tau^2 estimator.
  *

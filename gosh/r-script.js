@@ -40,7 +40,7 @@
     var st = res.studies, k = st.length;
     var vec = function (f) { return 'c(' + st.map(f).join(', ') + ')'; };
     var L = [];
-    L.push('# Self-checking R script exported by allmeta gosh.');
+    L.push('# Self-checking R script exported by Ahmadmeta gosh.');
     L.push('# It fits every non-empty subset of the ' + k + ' studies (' + (Math.pow(2, k) - 1) + ' subsets, a single study included) with metafor::rma()');
     L.push('# and compares the subset count and the median, quartiles, minimum and maximum of the pooled estimate and the');
     L.push('# median I2 with the page values recorded below. Requires the metafor package (validated against 5.2-1).');

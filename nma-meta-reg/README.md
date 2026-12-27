@@ -27,7 +27,7 @@ the six changed files were:
 
 The follow-up also adds `nma-meta-reg/tests/test_nma_meta_reg_plot_bounds.py` (run in the pytest-browsers CI job) for offline Chromium regression tests.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/nma-meta-reg/
 
@@ -45,7 +45,7 @@ Live: https://mahmood726-cyber.github.io/allmeta/nma-meta-reg/
 
 ## Cite as
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the Ahmadmeta release and the relevant method paper(s).
 
 ## Reproducibility
 

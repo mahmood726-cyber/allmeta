@@ -1,7 +1,7 @@
 """Component NMA (Welton 2009 / Ruecker 2020 additive contrast model) on the incretin RECEPTOR components.
 A wide-gap, clinician-facing capability: ordinary MA treats each drug as a black box; the registry's arm-level
 structure + known pharmacology lets us DECOMPOSE weight loss into the additive contribution of each receptor
-agonism (GLP-1, GIP, glucagon) and PREDICT un-trialled combinations. We first PROVE the WLS matches allmeta's
+agonism (GLP-1, GIP, glucagon) and PREDICT un-trialled combinations. We first PROVE the WLS matches Ahmadmeta's
 validated netmeta::discomb oracle, then apply it. AACT-derived effects; obesity-population.
 """
 import io, sys, json
@@ -24,7 +24,7 @@ def cnma_wls(X, TE, seTE):
     return beta, se, Q, df, cov
 
 
-# ---- 1. VALIDATE against the allmeta discomb oracle (cnma-tiny) ----
+# ---- 1. VALIDATE against the Ahmadmeta discomb oracle (cnma-tiny) ----
 comps = ['a', 'b', 'c']
 rows = [('a', -0.40, 0.12), ('b', -0.30, 0.15), ('a+b', -0.65, 0.13), ('a+c', -0.55, 0.16),
         ('c', -0.20, 0.18), ('b+c', -0.45, 0.14), ('a+b+c', -0.80, 0.20)]
@@ -32,7 +32,7 @@ X = np.array([[1.0 if c in r[0].split('+') else 0.0 for c in comps] for r in row
 TE = np.array([r[1] for r in rows]); se = np.array([r[2] for r in rows])
 beta, sb, Q, df, _ = cnma_wls(X, TE, se)
 oracle = json.load(open(r'C:/Projects/allmeta/component-nma/tests/fixtures/cnma-oracle.json'))
-print('=== validation vs allmeta netmeta::discomb oracle (cnma-tiny) ===')
+print('=== validation vs Ahmadmeta netmeta::discomb oracle (cnma-tiny) ===')
 ok = True
 for i, c in enumerate(comps):
     o = oracle['components'][c]

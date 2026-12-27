@@ -6,7 +6,7 @@ publication metadata into a public update gate for a living meta-analysis.
 This MVP ships one source-backed demo topic (finerenone in cardiorenal and
 heart-failure populations) and builds a report for any other topic from its query (see "Any topic"). It uses ClinicalTrials.gov for trial records and
 OpenAlex for publication candidates, then publishes a static browser dashboard
-under the allmeta GitHub Pages site.
+under the Ahmadmeta GitHub Pages site.
 
 ## Build
 

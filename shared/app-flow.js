@@ -291,7 +291,7 @@
       }
       var w = global.open(target, "_blank", "noopener,noreferrer");
       if (!w && global.Toast && typeof global.Toast.show === "function") {
-        global.Toast.show("Pop-up blocked — allow pop-ups for allmeta to use Continue-with.", "error");
+        global.Toast.show("Pop-up blocked — allow pop-ups for Ahmadmeta to use Continue-with.", "error");
       }
     });
     return true;
