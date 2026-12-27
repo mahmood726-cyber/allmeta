@@ -226,7 +226,7 @@
     var p3 = panel("Recommended analysis", 3);
     p3.appendChild(el("p", "big", rec.primary.label)); p3.appendChild(el("p", null, rec.primary.why));
     rec.cautions.forEach(function (c) { p3.appendChild(msg("warn", c)); });
-    var kept = V.keep({ text: text, table: table, det: det, fx: fx, design: window.AlmPlan.design(table, det, measure), result: an && an.shown });
+    var kept = V.keep({ text: text, table: table, det: det, fx: fx, design: window.AlmPlan.design(table, det, measure), result: an && an.shown, model: an && { common: false, est: an.method, ci: an.knha ? "hk" : "z" } });
     var links = el("div", "links"); links.appendChild(el("span", "hint", "Open in: "));
     [rec.primary].concat(rec.also).forEach(function (r, i) {
       var a = el("a", i === 0 ? "btn primary" : "btn", r.label); var mine = kept && !BUS_PAGES[r.page] && window.AlmReview.fill(r.page, kept);

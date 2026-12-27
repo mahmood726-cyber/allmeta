@@ -27,7 +27,7 @@ test('events and totals: every page offered opens with the studies in it and no 
     if (l.page === 'rob') await expect(p.locator('body')).toContainText('Comstock C');
     else if (l.page === 'grade-sof') await expect(p.locator('table.sof')).toContainText('Tuberculosis');
     else expect((await p.locator(box).first().inputValue()).trim().split('\n').filter((x) => !/^label,|^study,/.test(x)), l.page).toHaveLength(13);
-    await expect(p.locator('#alm-review-bar a')).toHaveAttribute('href', /analyse-my-data\/\?review=/); expect(e, l.page).toEqual([]); await p.close();
+    await expect(p.locator('#alm-review-bar a').first()).toHaveAttribute('href', /analyse-my-data\/\?review=/); expect(e, l.page).toEqual([]); await p.close();
   }
   expect(errs).toEqual([]);
 });
@@ -98,4 +98,17 @@ for (const ex of ['effect-se', 'effect-ci-hr', 'correlation', 'proportion', 'con
     if (!/\/(rob|grade-sof)\//.test(href)) { expect((await t.first().inputValue()).trim().split('\n').filter((x) => !/^label,|^study,/.test(x)), href).toHaveLength(n); await expect(p.locator('[role=alert]:visible, .err:visible, .error:visible').filter({ hasText: /\S/ }), href).toHaveCount(0); }
     await p.close();
   }
+});
+
+test('the chosen model is what the separate pages show', async ({ page, context }) => {
+  const EFF = 'study,yi,se,n\n"Smith, North",0.10,0.10,120\nSmith North,0.55,0.15,80\nC,0.25,0.12,100\nD,0.70,0.20,60\nE,0.30,0.18,75';
+  const links = await run(page, EFF, 'Pain'), at = (n) => links.find((l) => l.page === n);
+  let o = await open(context, at('forest-plot')); await expect(o.p.locator('#alm-review-bar')).toContainText('random effects, REML, Hartung-Knapp interval'); await expect(o.p.locator('#fpo-plot svg')).toBeVisible();
+  const main = /REML.*?, (-?\d\.\d+) \(/.exec(await o.p.locator('#alm-review-bar p').first().innerText())[1]; const row = await o.p.locator('#fpo-summary tbody tr').nth(1).innerText();
+  expect(Math.abs(Number(/-?\d\.\d+/.exec(row)[0]) - Number(main))).toBeLessThan(0.00056); await expect(o.p.locator('body')).toContainText('Smith, North'); expect(o.e || []).toEqual([]); await o.p.close();
+  o = await open(context, at('grade-sof')); await expect(o.p.locator('table.sof')).toContainText('435'); await o.p.close();
+  await page.locator('#plan select').first().waitFor(); await page.evaluate(() => { const s = [...document.querySelectorAll('#plan select')].find((x) => [...x.options].some((q) => q.value === 'common')); s.value = 'common'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.locator('#plan-run').click(); await expect(page.locator('#plan-results')).toContainText('0.291 (0.172 to 0.411)');
+  o = await open(context, at('gosh')); await expect(o.p.locator('#model')).toHaveValue('FE'); await expect(o.p.locator('#alm-review-bar')).toContainText('common effect, 0.291 (0.172 to 0.411)'); await o.p.close();
+  o = await open(context, at('influence')); await expect(o.p.locator('#infest-full')).toContainText('0.2912'); await o.p.close();
 });

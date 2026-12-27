@@ -29,7 +29,7 @@
     if (isExample) current = R.EXAMPLE; else if (!current || current === R.EXAMPLE) current = R.newId();
     name = isExample ? name || "Example data" : R.freeName(name, current);
     if (!isExample) $("outcome-name").value = name;
-    o = R.outcome({ id: current, name: name, text: c.text, table: c.table, det: c.det, fx: c.fx, design: c.design, plan: c.plan, out: c.out });
+    o = R.outcome({ id: current, name: name, text: c.text, table: c.table, det: c.det, fx: c.fx, design: c.design, plan: c.plan, out: c.out, model: c.model });
     var was = R.get(current); if (!c.plan && was && was.text === c.text) o.plan = was.plan; // the standard analysis does not undo a plan made earlier
     if (c.result && ["binary", "continuous", "effect-se", "effect-ci"].indexOf(c.det.type) >= 0) o.result = { est: c.result.est, lo: c.result.lo, hi: c.result.hi, say: "" };
     var ok = R.save(o); list(); return ok ? o : null;

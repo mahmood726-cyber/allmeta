@@ -361,9 +361,10 @@
       if (zeros) add("info", "ZERO_CELLS", zeros + " arm" + (zeros > 1 ? "s have" : " has") + " zero events (or all events). A 0.5 continuity correction is applied to those studies; with many such studies use the rare-events page instead.");
     }
     if (type === "continuous") {
-      var badsd = [], badn = [];
-      each(function (r, i) { if (g(r, "sd1") <= 0 || g(r, "sd0") <= 0) badsd.push(i + 1); if (g(r, "n1") < 2 || g(r, "n0") < 2) badn.push(i + 1); });
-      if (badsd.length) add("error", "SD_NOT_POSITIVE", "A standard deviation of zero or below in row" + (badsd.length > 1 ? "s " : " ") + badsd.join(", ") + ". Is it a standard error, or missing data coded as 0?", badsd);
+      var zeroSd = [], badsd = [], badn = [];
+      each(function (r, i) { var s1 = g(r, "sd1"), s0 = g(r, "sd0"); if (s1 < 0 || s0 < 0 || (s1 === 0 && s0 === 0)) badsd.push(i + 1); else if (s1 === 0 || s0 === 0) zeroSd.push(i + 1); if (g(r, "n1") < 2 || g(r, "n0") < 2) badn.push(i + 1); });
+      if (zeroSd.length) add("warn", "SD_NOT_POSITIVE", "A standard deviation of 0 in one group in row" + (zeroSd.length > 1 ? "s " : " ") + zeroSd.join(", ") + ". The study is used as typed, as R's metafor does, and counts for a lot because it looks very precise. Is it a standard error, or missing data coded as 0?", zeroSd);
+      if (badsd.length) add("error", "SD_NOT_POSITIVE", "A standard deviation below zero, or zero in both groups, in row" + (badsd.length > 1 ? "s " : " ") + badsd.join(", ") + ". Is it a standard error, or missing data coded as 0?", badsd);
       if (badn.length) add("error", "N_TOO_SMALL", "Fewer than 2 participants in an arm, row" + (badn.length > 1 ? "s " : " ") + badn.join(", ") + ".", badn);
       var sdBig = [];
       each(function (r, i) { var a = Math.abs(g(r, "m1")), b = Math.abs(g(r, "m0")); if (g(r, "sd1") > 0 && g(r, "sd0") > 0 && (Math.max(g(r, "sd1"), g(r, "sd0")) / Math.min(g(r, "sd1"), g(r, "sd0")) > 4)) sdBig.push(i + 1); });
@@ -414,7 +415,7 @@
       } else if (type === "continuous") {
         measure = opts.measure || "SMD"; scale = "identity";
         var m1 = g(r, "m1"), s1 = g(r, "sd1"), N1 = g(r, "n1"), m0 = g(r, "m0"), s0 = g(r, "sd0"), N0 = g(r, "n0");
-        if (![m1, s1, N1, m0, s0, N0].every(isFinite) || s1 <= 0 || s0 <= 0 || N1 < 2 || N0 < 2) ok = false;
+        if (![m1, s1, N1, m0, s0, N0].every(isFinite) || s1 < 0 || s0 < 0 || s1 + s0 === 0 || N1 < 2 || N0 < 2) ok = false;
         else if (measure === "MD") { yi = m1 - m0; vi = s1 * s1 / N1 + s0 * s0 / N0; }
         else { var sp = Math.sqrt(((N1 - 1) * s1 * s1 + (N0 - 1) * s0 * s0) / (N1 + N0 - 2)), J = hedgesJ(N1 + N0 - 2), gg = J * (m1 - m0) / sp; yi = gg; vi = 1 / N1 + 1 / N0 + gg * gg / (2 * (N1 + N0)); }
       } else if (type === "correlation") {
