@@ -108,10 +108,10 @@ const seedJS = 'Math.random = (function () { let a = 7; return function () { a =
 {
   // PH screen on the time-to-event rows with the time variable mapped
   run(`APP.data = __rows; APP.config.timeVar = 'time_months'; APP.config.eventVar = 'event'; APP.config.outcomeType = 'survival'; APP.config.covariates = [];`);
-  const r = run(`(function () { var t = APP.data.map(function (d) { return Number(d.time_months); }), e = APP.data.map(function (d) { return Number(d.event); }), c = APP.data.map(function (d) { return Number(d.treatment); }); return AdvancedSurvival.testPHAssumption(t, e, c); })()`);
+  const r = run(`(function () { var sv = APP.config.studyVar || document.getElementById('varStudy').value || 'study'; var t = APP.data.map(function (d) { return Number(d.time_months); }), e = APP.data.map(function (d) { return Number(d.event); }), c = APP.data.map(function (d) { return Number(d.treatment); }); return AdvancedSurvival.testPHAssumption(t, e, c, APP.data.map(function (d) { return d[sv]; })); })()`);
   const out = fire('runPHAssumptionTest()');
-  check('PH screen on time-to-event data shows the engine correlation and p-value for the first numeric covariate', ok(out) && has(out, 'MODAL') && has(out, 'Covariate Tested:</strong> treatment') &&
-    has(out, r.correlation.toFixed(3)) && has(out, r.pValue.toFixed(4)), out + ' | ' + JSON.stringify(r));
+  check('PH test on time-to-event data shows the engine chi-square and p-value for the treatment effect, stratified by trial', ok(out) && has(out, 'MODAL') && has(out, 'Treatment (') &&
+    has(out, r.chiSquare.toFixed(2)) && has(out, r.pValue.toFixed(4)), out + ' | ' + JSON.stringify(r));
 }
 {
   // binary data, no time variable: the PH screen must refuse

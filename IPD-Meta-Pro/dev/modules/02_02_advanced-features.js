@@ -5135,7 +5135,7 @@ function updateRoBSummary() {
 
  var overallColor = 'inherit';
 
- if (domainJudgments.every(function(d) { return d !== ''; })) {
+ if (domainJudgments.includes('high') || domainJudgments.every(function(d) { return d !== ''; })) { // a High domain decides, even while others are empty
 
  if (domainJudgments.includes('high')) {
 
@@ -5275,7 +5275,7 @@ function exportRoBAssessment() {
 
  studies.forEach(function(s, i) {
 
- var row = [s.study || 'Study ' + (i+1)];
+ var row = [escapeCSV(s.study || 'Study ' + (i+1))];
 
  rob.domains.forEach(function(d, j) {
 

@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Ported in part or in full from: metamedian 1.2.2 (GPL (>= 3)); Hmisc (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* quantile-ma/pool-medians.js
  * Meta-analysis of medians, the page's version of the R package metamedian (McGrath et al. 2019, 2020, 2024;
  * Ozturk and Balakrishnan 2020):
@@ -285,7 +289,7 @@
     return L.join("\n");
   };
   api.csv = function (r) {
-    var L = ["section,item,value,weight_or_variance,note"], q = function (s) { return '"' + String(s).replace(/"/g, '""') + '"'; }, v = function (x) { return x === null || x === undefined || x !== x ? "" : x; }, i;
+    var L = ["section,item,value,weight_or_variance,note"], q = function (s) { s = String(s); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s)))) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }, v = function (x) { return x === null || x === undefined || x !== x ? "" : x; }, i;
     for (i = 0; i < r.k; i++) L.push(["study", q(r.labels[i]), v(r.yi[i]), v(r.wi ? r.wi[i] : r.vi ? r.vi[i] : null), q(r.source ? r.source[i] : r.scenario ? r.scenario[i] : "")].join(","));
     var row = function (item, x, note) { L.push(["result", q(item), v(x), "", q(note || "")].join(",")); };
     row("method", "", r.method + (r.cdModel ? " " + r.cdModel : "") + (r.estimand ? " " + r.estimand + " " + r.tau : "") + (r.interval ? " " + r.interval + " interval" : ""));

@@ -53,7 +53,11 @@ by 10,000 (40 fits) the page does exactly that (estimates scale to 1e-9, df and 
   sampling variances are around 1e-6 or smaller (standard errors near 0.001). Divided by 1,000: the CR2 standard
   error is too small in all 20 fits (down to 63% of the true value) and the degrees of freedom fall to 2.6 to 10
   where the true values are 13.6 to 15.8. Divided by 10,000: the standard error is exactly 0 in all 20 fits. No
-  warning is given. The page uses a cut-off relative to the largest eigenvalue.
+  warning is given. The page uses a cut-off relative to the largest eigenvalue. When that fixed cut-off would discard a
+  direction the page keeps, the panel says so in a note and in the R code and names a power of ten to rescale by
+  (`result.clubSandwich`; test `rbug-csa-che-clubsandwich-units-note.test.mjs`). The same cut-off applied to the
+  total weight makes clubSandwich return the CR0 standard error as CR2 when the effect sizes are in very large units
+  (total weight at or below 1e-12; dat.assink2016 multiplied by 1.1e7 or more); the panel notes that case too.
 - **metafor 4.8-0 `rma.mv`** with default settings stops short of the maximum in 7 of these 40 fits (by 0.9 to 101
   log-likelihood units): in two it leaves the between-study variance at 0.001, about 450,000 times too large, and in five
   it reports 0 (or 1e-13) for a between-study variance whose maximum is not 0.

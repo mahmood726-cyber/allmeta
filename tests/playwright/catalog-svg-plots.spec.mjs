@@ -69,6 +69,16 @@ const cases = [
   ['multivariate-ma/index.html', [], ['#plot-host svg']],
 ];
 
+// citation-chaser draws the years OpenAlex returns. A fixed answer, so that a slow or refused request to the live service
+// (#2188, 27 Dec 2026: both widths red on an unchanged page) does not read as a broken plot.
+const WORK = (n, year) => ({ id: `https://openalex.org/W${n}`, doi: `https://doi.org/10.1000/w${n}`, title: `Work ${n}`, publication_year: year,
+  cited_by_count: n, authorships: [], referenced_works: ['https://openalex.org/W2', 'https://openalex.org/W3'] });
+const openAlex = (route) => {
+  const list = new URL(route.request().url()).searchParams.has('filter');
+  return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json',
+    body: JSON.stringify(list ? { results: [WORK(2, 2009), WORK(3, 2015), WORK(4, 2015)] } : WORK(1, 2020)) });
+};
+
 test.use({ screenshot: 'only-on-failure' });
 test.describe.configure({ mode: 'parallel' });
 for (const width of [1280, 390]) {
@@ -78,6 +88,7 @@ for (const width of [1280, 390]) {
       test(path, async ({ page }) => {
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));
+        await page.context().route('https://api.openalex.org/**', openAlex);
         await page.goto('/' + path, { waitUntil: 'load' });
         for (const action of actions) await page.locator(action).first().click();
         for (const selector of plots) {

@@ -106,7 +106,7 @@
       <label id="grp-true"><span class="lbl">True value (optional)</span><input id="truev" type="number" step="any" aria-describedby="true-hint"><span class="hint" id="true-hint">Blank = the null (1 for ratios, 0 for d or a risk difference). A non-null value gives the E-value to move the estimate and CI to it, as EValue's <code>true</code> argument; for a regression coefficient it is on the standardised-difference (d) scale, as in <code>evalues.OLS</code>.</span></label>
       <label class="check"><input id="rare" type="checkbox"> Rare outcome (&lt;~15%) — affects OR/HR → RR mapping</label>
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.6rem">Compute E-value</button>
-      <div class="note"><strong>Scope:</strong> the E-value is for <em>observational</em> estimates where residual confounding is plausible. A confidence interval is optional, but must contain the point estimate when supplied; incomplete or inconsistent intervals are refused. A missing CI never implies that the null is included. This sensitivity measure does not address selection bias, measurement error, or model misspecification.</div>
+      <div class="note"><strong>Scope:</strong> the E-value is for <em>observational</em> estimates where residual confounding is plausible. A confidence interval is optional, but must contain the point estimate when supplied; inconsistent intervals are refused. One limit may be given alone unless a true value is entered; the CI E-value needs the limit nearest the null. A missing CI never implies that the null is included. This sensitivity measure does not address selection bias, measurement error, or model misspecification.</div>
     </section>
     <section class="panel">
       <h2>E-value</h2>
@@ -193,6 +193,10 @@
           r = E.eValuesRD(c[0], c[1], c[2], c[3], { "true": tv, grid: grid });
           rows = "<tr><td>Risk difference (95% CI)</td><td><code>" + fmt(r.rd) + "</code> (CI <code>" + fmt(r.rdLo) + "</code>&ndash;<code>" + fmt(r.rdHi) + "</code>)</td></tr>"
             + "<tr><td>Bias factor to reach the true value</td><td><code>" + fmt(r.biasFactor) + "</code></td></tr>";
+          // The Wald interval of a risk difference can leave [-1, 1] (EValue's evalues.RD prints the same limits): say so.
+          if (r.rdHi > 1)
+            rows += "<tr id='rd-range-note'><td>Note</td><td>The Wald 95% upper limit is above 1, outside the possible range of a " +
+              "risk difference: the normal approximation is poor this close to the boundary. The E-values do not use the upper limit.</td></tr>";
           what = "risk difference";
         } else {
           var point = num("point"), se = (measure === "SMD" || measure === "OLS") ? num("se") : null;

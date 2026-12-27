@@ -1,0 +1,53 @@
+R version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 | mvtnorm 1.4.1 
+
+Random-Effects Model (k = 14; tau^2 estimator: DL)
+
+tau^2 (estimated amount of total heterogeneity): 0.1130 (SE = 0.1810)
+tau (square root of estimated tau^2 value):      0.3362
+I^2 (total heterogeneity / total variability):   26.33%
+H^2 (total variability / sampling variability):  1.36
+
+Test for Heterogeneity:
+Q(df = 13) = 17.6457, p-val = 0.1714
+
+Model Results:
+
+estimate      se     zval    pval    ci.lb    ci.ub      
+ -0.7577  0.1940  -3.9057  <.0001  -1.1380  -0.3775  *** 
+
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+pmvnorm cross-check of the recursion (looks with <= 4 dimensions and alpha >= 1e-8): max relative error n/a (no such look)
+             study  cum_info          t  boundary
+       Morton 1984  0.643065 0.00249336       Inf
+    Rasmussen 1986  6.475518 0.02510757 12.369318
+        Smith 1986  8.006703 0.03104444 11.123877
+      Abraham 1987  8.496059 0.03294183 10.799714
+    Feldstedt 1988 12.675164 0.04914550  8.841098
+     Shechter 1989 13.545010 0.05251815  8.555791
+ Ceremuzynski 1989 14.246764 0.05523907  8.346037
+    Bertschat 1989 14.609097 0.05664395  8.252850
+        Singh 1990 18.087522 0.07013087  7.401127
+      Pereira 1990 18.899659 0.07327977  7.254316
+     Shechter 1991 20.540258 0.07964088  6.951410
+         Golf 1991 23.154783 0.08977819  6.544786
+    Thogersen 1991 25.707703 0.09967664  6.214546
+      LIMIT-2 1992 72.254825 0.28015411  3.702965
+
+---- R vs page ----
+k                          R =        14      page =        14      |diff| =    0       tol = 0.5      ok
+RIS                        R =   257.911      page =   257.911      |diff| = 1.71e-13   tol = 0.05     ok
+current information        R = 72.254825      page = 72.254825      |diff| =    0       tol = 0.05     ok
+information (% of RIS)     R = 28.015411      page = 28.015411      |diff| = 1.78e-14   tol = 0.05     ok
+cumulative Z               R = -3.9057369     page = -3.9057369     |diff| = 4.44e-16   tol = 0.005    ok
+pooled mu (DL)             R = -0.7577282     page = -0.7577282     |diff| = 1.11e-16   tol = 5e-04    ok
+95% CI lower               R = -1.1379689     page = -1.1379689     |diff| = 2.22e-16   tol = 5e-04    ok
+95% CI upper               R = -0.37748754    page = -0.37748754    |diff| = 5.55e-17   tol = 5e-04    ok
+tau^2 (DL)                 R = 0.11304162     page = 0.11304162     |diff| = 1.39e-17   tol = 5e-05    ok
+diversity D^2 (%)          R = 63.228426      page = 63.228426      |diff| = 2.13e-14   tol = 0.05     ok
+OF boundary (now)          R = 3.7029652      page = 3.7029652      |diff| = 2.47e-10   tol = 0.005    ok
+crossed (1 = yes)          R =         1      page =         1      |diff| =    0       tol = 0.5      ok
+TSA-adjusted CI lower      R = -1.4761179     page = -1.4761179     |diff| = 4.79e-11   tol = 5e-04    ok
+TSA-adjusted CI upper      R = -0.039338507   page = -0.039338507   |diff| = 4.79e-11   tol = 5e-04    ok
+MATCH 14/14

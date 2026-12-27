@@ -65,6 +65,8 @@
         var duplicateIndices = [];
         for (var i = 0; i < data.length; i++) {
             var parts = [];
+            var id = data[i][keyFields[keyFields.length - 1]];
+            if (id == null || String(id).trim() === '') continue; // a blank ID is missing, not a duplicate
             for (var k = 0; k < keyFields.length; k++) {
                 var v = data[i][keyFields[k]];
                 // Strip \x1F from values to prevent separator-injection collisions
@@ -214,14 +216,12 @@
             html += '</div>';
         }
 
-        if (extras.duplicates && extras.duplicates.count > 0) {
+        if (extras.duplicates && !extras.duplicates.reliable) {
             hasExtraFindings = true;
-            html += '<div class="alert alert-warning" style="margin-bottom:0.5rem;">';
-            html += '<strong>Duplicates:</strong> ' + extras.duplicates.count + ' rows share identical key column values';
-            if (!extras.duplicates.reliable) {
-                html += ' <em>(no patient-ID column mapped — detection may include false positives)</em>';
-            }
-            html += '</div>';
+            html += '<div class="alert alert-info" style="margin-bottom:0.5rem;"><div><strong>Duplicates:</strong> not checked, because no patient ID column was found (a column named patient_id, subject_id or id).</div></div>';
+        } else if (extras.duplicates && extras.duplicates.count > 0) {
+            hasExtraFindings = true;
+            html += '<div class="alert alert-warning" style="margin-bottom:0.5rem;"><div><strong>Duplicates:</strong> ' + extras.duplicates.count + ' rows share their trial and patient ID with another row.</div></div>';
         }
 
         if (extras.balance && !extras.balance.balanced) {
@@ -306,36 +306,25 @@
             }
         }
 
-        // 3) Duplicate detection — use patient-ID if mapped, else key columns
-        //    with a caveat that results may include false positives
+        // 3) Duplicate detection: the same patient ID twice within a trial. Without an ID column nothing can be said:
+        //    two patients of one trial with the same arm and outcome are not duplicates (561 of 562 rows were called so).
         var patientIdVar = (vars.patientIdVar || (APP.config && APP.config.patientIdVar) || '');
-        var keyFields;
-        var hasPatientId = false;
-        if (patientIdVar) {
-            keyFields = [patientIdVar];
-            hasPatientId = true;
-        } else {
-            // Fallback: all available key columns (study + treatment + outcome + time)
-            keyFields = [vars.studyVar, vars.treatmentVar, vars.eventVar].filter(Boolean);
-            if (vars.timeVar) keyFields.push(vars.timeVar);
+        var idMapped = !!patientIdVar;
+        if (!patientIdVar) {
+            // "case" and "pt" alone are not IDs: they are usually a yes/no outcome and a laboratory value
+            var mapped = [vars.studyVar, vars.treatmentVar, vars.eventVar, vars.timeVar];
+            patientIdVar = Object.keys(data[0] || {}).find(function (name) {
+                return mapped.indexOf(name) < 0 && /^((patient|subject|participant|person|record|usubj|subj)[ _.-]?(id|no|nr|num|number)?|(case|pt)[ _.-]?(id|no|nr|num|number)|id|pid)$/i.test(name.trim());
+            }) || '';
         }
+        var hasPatientId = !!patientIdVar;
+        var keyFields = hasPatientId ? [vars.studyVar, patientIdVar].filter(Boolean) : [];
         var duplicates = detectDuplicates(data, keyFields, hasPatientId);
         if (duplicates.count > 0) {
             var dupPct = (duplicates.count / data.length * 100).toFixed(1);
-            if (hasPatientId) {
-                // With patient-ID, any duplicate is serious
-                if (duplicates.count > 1) {
-                    report.blockers.push('Duplicate patient IDs: ' + duplicates.count + ' rows (' + dupPct + '%) share identical patient identifiers.');
-                } else {
-                    report.warnings.push('Possible duplicate: ' + duplicates.count + ' row shares an identical patient identifier.');
-                }
-            } else if (duplicates.count >= data.length * 0.05) {
-                report.warnings.push('Possible duplicates: ' + duplicates.count + ' rows (' + dupPct + '%) share identical key values (no patient-ID column mapped — consider mapping one for reliable detection).');
-            }
-        } else if (!hasPatientId && keyFields.length > 0) {
-            // No duplicates found but detection is unreliable
-            // (silent — no warning needed when count is zero)
+            (idMapped ? report.blockers : report.warnings).push('Duplicate patient IDs: ' + duplicates.count + ' rows (' + dupPct + '%) share the same trial and the same value of "' + patientIdVar + '". Each patient is counted once per row.');
         }
+        duplicates.idColumn = patientIdVar;
 
         // 4) Treatment balance
         var balance = assessTreatmentBalance(data, vars.studyVar, vars.treatmentVar);
@@ -429,7 +418,7 @@
         setText('qualityScore', report.qualityScore.toFixed(0) + '%');
         setText('missingRate', (missingRate * 100).toFixed(1) + '%');
         setText('outlierCount', String(outliers.count));
-        setText('duplicateCount', String(duplicates.count));
+        setText('duplicateCount', hasPatientId ? String(duplicates.count) : 'No ID column');
         setText('guardianConfirmatoryStatus', report.pass ? 'PASS' : 'FAIL');
 
         // Badge (with aria-label for screen readers)

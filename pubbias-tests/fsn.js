@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* pubbias-tests fail-safe N: a port of metafor 4.8-0 fsn() for vectors of effects yi and sampling variances vi.
  *   type "Rosenthal" (pool "stouffer" or "fisher"), "Binomial", "Orwin", "Rosenberg" and "General" (exact = FALSE, test = "z").
  * Every branch follows metafor's code line by line (print(metafor::fsn), metafor:::.fsn.gen, .fsn.fisher, .fsn.scale,
@@ -177,6 +181,10 @@
         const sl = sum(lp);
         const ff = (n, a) => { const m = Math.trunc(n); return tail().pchisqUpper(-2 * (sl + m * Math.log(0.5)), 2 * (k + n)) - a; };
         out.pval = ff(0, 0);
+        // metafor's convention (kept, so the number equals R's): the p-values pooled are one-sided p-values of |z|.
+        out.caution = 'Fisher pooling here combines each study\u2019s one-sided p-value of |z|, as metafor\u2019s fsn(pool = "fisher") does. Such a p-value is never above 0.5, '
+          + 'so the pooled significance level is not a calibrated p-value: with 10 studies and no true effect it is below 0.05 about 6 times in 10. '
+          + 'Read this fail-safe N as a description, not as a test. With Stouffer pooling the same figure is about 1 in 10, the designed level of a one-sided test in the observed direction.';
         out.fsnum = out.pval >= alpha ? 0 : rnd(uniroot((n) => ff(n, alpha), 0, upper, 1));
       } else throw Error('Unknown pool ' + pool + '.');
     } else if (type === 'Binomial') {

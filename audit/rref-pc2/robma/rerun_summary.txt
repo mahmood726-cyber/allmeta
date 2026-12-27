@@ -1,0 +1,15 @@
+val24_bcg-logrr_mu2_tau0.3
+  H0FE: page 0.00000 | first run 0.00000 | re-runs 0.00000, 0.00000, 0.00000 | page minus mean of re-runs 2.29e-48
+  H1FE: page 0.00000 | first run 0.00000 | re-runs 0.00000, 0.00000, 0.00000 | page minus mean of re-runs 1.40e-25
+  H0RE: page 0.00801 | first run 0.00722 | re-runs 0.00759, 0.00807, 0.00798 | page minus mean of re-runs 1.26e-4
+  H1RE: page 0.99199 | first run 0.99277 | re-runs 0.99241, 0.99193, 0.99202 | page minus mean of re-runs -1.26e-4
+val29_imprecise_mu0.5_tau0.5
+  H0FE: page 0.28124 | first run 0.27796 | re-runs 0.28088, 0.28036, 0.28153 | page minus mean of re-runs 3.12e-4
+  H1FE: page 0.24770 | first run 0.24805 | re-runs 0.24802, 0.24770, 0.24762 | page minus mean of re-runs -8.03e-5
+  H0RE: page 0.25028 | first run 0.25214 | re-runs 0.25024, 0.25015, 0.25021 | page minus mean of re-runs 8.48e-5
+  H1RE: page 0.22078 | first run 0.22185 | re-runs 0.22086, 0.22179, 0.22064 | page minus mean of re-runs -3.17e-4
+val38_k20_mu0.5_tau0.5
+  H0FE: page 0.00000 | first run 0.00000 | re-runs 0.00000, 0.00000, 0.00000 | page minus mean of re-runs 4.19e-11
+  H1FE: page 0.86941 | first run 0.86644 | re-runs 0.86794, 0.86900, 0.86955 | page minus mean of re-runs 5.83e-4
+  H0RE: page 0.00002 | first run 0.00000 | re-runs 0.00000, 0.00001, 0.00002 | page minus mean of re-runs 6.70e-6
+  H1RE: page 0.13057 | first run 0.13356 | re-runs 0.13205, 0.13100, 0.13043 | page minus mean of re-runs -5.90e-4

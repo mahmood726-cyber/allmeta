@@ -74,7 +74,7 @@ class CalibrationEngine {
             ...def,
             id: def.id || `target_${idx}`,
             se: def.se || Math.abs(def.observed) * 0.1,
-            weight: def.weight || 1
+            weight: def.weight ?? 1
         }));
     }
 
@@ -90,6 +90,9 @@ class CalibrationEngine {
         const prepared = this.createTargets(targets);
         const start = this.arrayToParamValues(paramInfo.map(p => p.initial), paramInfo);
         const outputs = this.runModelForCalibration(project, start);
+        const strategies = outputs?.strategies || {};
+        const strategyId = Object.keys(strategies)[0]; // the strategy extractModelOutput reads
+        const lastCycle = (strategies[strategyId]?.trace?.cycles?.length ?? Infinity) - 1;
         for (const target of prepared) {
             if (!Number.isFinite(target.observed)) {
                 throw new Error(`Target ${target.id}: observed value is not a number`);
@@ -103,12 +106,33 @@ class CalibrationEngine {
             if (!Number.isInteger(target.time) || target.time < 0) {
                 throw new Error(`Target ${target.id}: time must be a whole number of cycles`);
             }
+            if (target.time > lastCycle) {
+                throw new Error(`Target ${target.id}: cycle ${target.time} is after the end of the model (${lastCycle} cycles)`);
+            }
             const predicted = this.extractModelOutput(outputs, target);
             if (predicted === null || predicted === undefined || !Number.isFinite(predicted)) {
                 throw new Error(`Target ${target.id}: the model has no output for type "${target.type}"` +
                     (target.state ? ` and state "${target.state}"` : '') + ` at cycle ${target.time}`);
             }
         }
+        // A parameter that moves no target cannot be calibrated: the likelihood is flat in it, and the search
+        // would return its starting value (or, by MCMC, a random draw) as "calibrated".
+        const predictions = values => {
+            const out = this.runModelForCalibration(project, this.arrayToParamValues(values, paramInfo));
+            return prepared.map(target => this.extractModelOutput(out, target));
+        };
+        const mid = paramInfo.map(p => (p.lower + p.upper) / 2);
+        paramInfo.forEach((param, i) => {
+            const moves = [paramInfo.map(p => p.initial), mid].some(others => {
+                const at = value => predictions(others.map((v, j) => (j === i ? value : v)));
+                const low = at(param.lower);
+                return [mid[i], param.upper].some(value => at(value).some((v, k) => Math.abs(v - low[k]) > 1e-12));
+            });
+            if (!moves) {
+                throw new Error(`Parameter ${param.id} does not change any target, so it cannot be calibrated` +
+                    ` (the targets are compared with strategy "${strategies[strategyId]?.label || strategyId}")`);
+            }
+        });
         return prepared;
     }
 

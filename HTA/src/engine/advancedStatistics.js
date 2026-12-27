@@ -742,7 +742,21 @@ class MetaRegression {
      */
     fit(effects, variances, covariates) {
         const n = effects.length;
-        const p = (covariates && covariates[0] && covariates[0].length) || 0;
+        // p from the widest row, not the first: a missing first row used to give p = 0 and an intercept-only fit
+        const p = Array.isArray(covariates) ? covariates.reduce((m, row) => Math.max(m, Array.isArray(row) ? row.length : 0), 0) : 0;
+        // A covariate value that is missing or not a number is refused (null used to be coerced to 0 by the
+        // arithmetic, and NaN was reported as "collinear"); the row numbers are 1-based.
+        if (Array.isArray(covariates) && covariates.length) {
+            const bad = [];
+            for (let i = 0; i < n; i++) {
+                const row = covariates[i];
+                if (!Array.isArray(row) || row.length !== p || !row.every(x => typeof x === 'number' && Number.isFinite(x))) bad.push(i + 1);
+            }
+            if (bad.length) {
+                throw new Error(`MetaRegression: a covariate value is missing or not a number for ${bad.length} of ${n} studies (rows ${bad.slice(0, 10).join(', ')}${bad.length > 10 ? ', ...' : ''}). ` +
+                    'Remove those studies or fill the value in; a missing covariate is not treated as 0.');
+            }
+        }
         const X = effects.map((_, i) => [1, ...(p > 0 ? covariates[i] : [])]);
 
         // Residual heterogeneity statistic: weighted residual sum of squares of the fixed-effects fit
@@ -779,8 +793,8 @@ class MetaRegression {
     /**
      * Between-study variance of the (mixed-effects) model.
      * 'DL'   : method of moments, tau2 = (QE - (n - q)) / (tr(W) - tr((X'WX)^-1 X'W^2 X)), W = diag(1 / v)
-     * 'REML' : root of y'PPy - tr(P) = 0, P = W - WX(X'WX)^-1 X'W, W = diag(1 / (v + tau2))
-     * 'ML'   : root of y'PPy - tr(W) = 0
+     * 'REML' : the highest maximum of the restricted likelihood; its score is y'PPy - tr(P), P = W - WX(X'WX)^-1 X'W, W = diag(1 / (v + tau2))
+     * 'ML'   : the same for the likelihood, score y'PPy - tr(W)
      * Each is truncated at zero. Reference: Viechtbauer (2010), metafor::rma.
      */
     _estimateTau2(effects, variances, X, QE) {
@@ -809,27 +823,59 @@ class MetaRegression {
             return c > 0 ? Math.max(0, (QE - (n - q)) / c) : 0;
         }
 
-        const score = (tau2) => {
+        // The (restricted) likelihood can have more than one maximum when the standard errors differ widely, also one away
+        // from 0 when the score at 0 is negative. So the score is followed over [0, SSR], SSR the residual sum of squares of
+        // the unweighted fit (beyond it the score is negative for any data: every residual contrast z has
+        // z^2 / (l + tau2)^2 < 1 / (l + tau2)), each maximum is refined by bisection, and the highest one is taken.
+        const at = (tau2) => {
             const { w, P } = pieces(tau2);
             const Py = this._matrixVectorMultiply(P, effects);
             const yPPy = Py.reduce((s, x) => s + x * x, 0);
             const trace = method === 'REML' ? P.reduce((s, row, i) => s + row[i], 0) : w.reduce((a, b) => a + b, 0);
-            return yPPy - trace;
+            let ll = -0.5 * (w.reduce((s, x) => s - Math.log(x), 0) + effects.reduce((s, y, i) => s + y * Py[i], 0));
+            if (method === 'REML') ll -= 0.5 * this._logDeterminant(this._matrixMultiply(this._transpose(X), X.map((row, i) => row.map(x => x * w[i]))));
+            return { score: yPPy - trace, ll };
         };
-
-        if (!(score(0) > 0)) return 0;
-        const mean = effects.reduce((a, b) => a + b, 0) / n;
-        let hi = effects.reduce((s, e) => s + (e - mean) ** 2, 0) / Math.max(1, n - 1)
-            + variances.reduce((a, b) => a + b, 0) / n;
-        let guard = 0;
-        while (score(hi) > 0 && guard++ < 200) hi *= 2;
-        let lo = 0;
-        for (let iter = 0; iter < 200; iter++) {
-            const mid = 0.5 * (lo + hi);
-            if (mid === lo || mid === hi) break;
-            if (score(mid) > 0) lo = mid; else hi = mid;
+        const ols = this._fitted(X, this._estimateBeta(effects, X, effects.map(() => 1)).beta);
+        const upper = effects.reduce((s, y, i) => s + (y - ols[i]) ** 2, 0);
+        const zero = at(0);
+        if (!(upper > 0)) return 0;
+        const low = Math.min(upper, ...variances) * 1e-4;
+        const steps = 160;
+        const grid = [0];
+        for (let j = 0; j <= steps; j++) grid.push(low * Math.pow(upper * 1.0001 / low, j / steps));
+        let best = { tau2: 0, ll: zero.ll };
+        let previous = zero;
+        for (let j = 1; j < grid.length; j++) {
+            const here = at(grid[j]);
+            if (previous.score > 0 && !(here.score > 0)) {
+                let lo = grid[j - 1], hi = grid[j];
+                for (let iter = 0; iter < 200; iter++) {
+                    const mid = 0.5 * (lo + hi);
+                    if (mid === lo || mid === hi) break;
+                    if (at(mid).score > 0) lo = mid; else hi = mid;
+                }
+                const root = 0.5 * (lo + hi), ll = at(root).ll;
+                // next to 0 the likelihood is flat to rounding, but a positive score there already says that 0 is no maximum
+                if (ll > best.ll || (best.tau2 === 0 && zero.score > 0)) best = { tau2: root, ll };
+            }
+            previous = here;
         }
-        return 0.5 * (lo + hi);
+        return best.tau2;
+    }
+
+    /** log |M| of a symmetric positive definite matrix (Gaussian elimination). */
+    _logDeterminant(M) {
+        const A = M.map(row => row.slice());
+        let s = 0;
+        for (let i = 0; i < A.length; i++) {
+            s += Math.log(A[i][i]);
+            for (let r = i + 1; r < A.length; r++) {
+                const f = A[r][i] / A[i][i];
+                for (let c = i; c < A.length; c++) A[r][c] -= f * A[i][c];
+            }
+        }
+        return s;
     }
 
     _createWeightMatrix(variances, tau2) {

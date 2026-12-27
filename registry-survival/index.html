@@ -68,7 +68,7 @@
     <aside aria-label="Trial input">
       <section class="panel">
         <h2>Registry trial (JSON, AACT-structured)</h2>
-        <label class="hint" style="display:block;margin:0 0 .3rem">Per arm: <code>km_points</code> [{t,S}], <code>number_at_risk</code> [{t,n}], <code>total_events</code>, <code>median</code>, <code>hr</code>. Load an example to see the shape.</label>
+        <label class="hint" style="display:block;margin:0 0 .3rem">Per arm: <code>km_points</code> [{t,S}], <code>nar_points</code> [{t,n}] (number at risk; <code>number_at_risk</code> is read as the same field), <code>total_events</code>, <code>median</code>, <code>hr</code>. Load an example to see the shape.</label>
         <textarea id="f-trial" aria-label="Registry trial JSON"></textarea>
       </section>
     </aside>
@@ -105,7 +105,7 @@
     "use strict";
     var $ = function (id) { return document.getElementById(id); };
     var toast = function (m) { try { if (window.Toast && Toast.show) Toast.show(m); } catch (e) {} };
-    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
     var lastResult = null;
 
     function kmFromIPD(ipd) {
@@ -135,28 +135,500 @@
       return svg;
     }
 
+    // Inputs the engine accepts without a message although they cannot be a trial: an at-risk table of zeros gave
+    // 200 patients with 0 events and a "silver" badge; N = 500 with 200 at risk at time 0 gave 500 patients; a negative
+    // or rising at-risk number and a total of events outside 0..N were used as entered. (The same kind of input checks
+    // are missing in R IPDfromKM::preprocess; register row K13, tests/rbug_surv_registry_checks.test.cjs.)
+    function inputProblems(trial) {
+      var out = [];
+      (trial.arms || []).forEach(function (a, i) {
+        if (!a) return;
+        var name = "Arm " + (a.label || a.arm_id || (i + 1)) + ": ";
+        var nar = Array.isArray(a.nar_points) ? a.nar_points.slice().sort(function (x, y) { return x.t - y.t; }) : [];
+        for (var j = 0; j < nar.length; j++) {
+          var q = nar[j];
+          if (!q || !isFinite(q.t) || !isFinite(q.n) || q.n < 0) { out.push(name + "the at-risk table has an entry that is not a time and a number of 0 or more."); return; }
+          if (j > 0 && q.n > nar[j - 1].n) { out.push(name + "the number at risk rises from " + nar[j - 1].n + " (time " + nar[j - 1].t + ") to " + q.n + " (time " + q.t + ")."); return; }
+        }
+        if (nar.length && !(nar[0].n >= 1)) out.push(name + "the first number at risk (time " + nar[0].t + ") is 0, so there is no cohort to reconstruct.");
+        if (nar.length && a.N != null && nar[0].t <= 0 && Math.round(nar[0].n) !== Math.round(a.N))
+          out.push(name + "N is " + a.N + " but the number at risk at time 0 is " + nar[0].n + "; they must agree.");
+        if (a.N != null && !(a.N >= 1)) out.push(name + "N must be 1 or more.");
+        if (a.total_events != null && (!(a.total_events >= 0) || (a.N != null && a.total_events > a.N)))
+          out.push(name + "the total of events (" + a.total_events + ") must be between 0 and N" + (a.N != null ? " (" + a.N + ")" : "") + ".");
+      });
+      return out;
+    }
+    // A posted total of events that the reconstruction does not reproduce is stated, with both numbers.
+    function eventCautions(trial, r) {
+      var out = [];
+      (r.arms || []).forEach(function (arm, i) {
+        var src = (trial.arms || []).filter(function (a) { return a && a.arm_id === arm.arm_id; })[0] || (trial.arms || [])[i];
+        if (!src || src.total_events == null || !arm.ipd) return;
+        var ev = arm.ipd.filter(function (x) { return x.status === 1; }).length;
+        if (ev !== src.total_events) out.push("Arm " + (arm.label || arm.arm_id || (i + 1)) + ": the registry total is " + src.total_events +
+          " events; the reconstruction has " + ev + " (method " + (r.method || "tier " + r.tier) + ").");
+      });
+      return out;
+    }
+    window.__almRegistryInputProblems = inputProblems;
     function parseTrial() { try { return JSON.parse($("f-trial").value); } catch (e) { return null; } }
+    // JSON.parse keeps the last of two equal keys in one object and drops the first without a word. Takes text that has parsed.
+    function repeatedKey(text) {
+      var open = [], token = /"(?:[^"\\]|\\.)*"|[{}\[\]]/g, colon = /\s*:/y, m;
+      while ((m = token.exec(text))) {
+        if (m[0] === "{") open.push({});
+        else if (m[0] === "[") open.push(null);
+        else if (m[0] === "}" || m[0] === "]") open.pop();
+        else if ((colon.lastIndex = token.lastIndex, colon.test(text))) {
+          var keys = open[open.length - 1], k = "#" + JSON.parse(m[0]);
+          if (keys[k]) return k.slice(1);
+          keys[k] = 1;
+        }
+      }
+      return null;
+    }
+
+    // Nothing of an earlier trial may stay on screen beside a message that this one could not be read.
+    function clearResults() { $("km").innerHTML = ""; renderSurvivalSummary({}, { arms: [] }); renderCIF({}, { arms: [] }); }
+    // The engine and every check below find an arm by its arm_id, and take the first that matches. So each arm gets its own, as text:
+    // a missing one is numbered (0 is not missing), a repeated one is refused. Names shown twice get the arm_id added.
+    function nameArms(trial, errs, notes) {
+      var arms = trial.arms, ids = {}, real = arms.filter(function (a) { return a && typeof a === "object"; });
+      function txt(v) { return v == null ? "" : String(v).trim(); }
+      function repeats() { var n = {}; real.forEach(function (a) { var k = "#" + (a.label || a.arm_id); n[k] = (n[k] || 0) + 1; }); return Object.keys(n).some(function (k) { return n[k] > 1; }); }
+      real.forEach(function (a) { a.arm_id = txt(a.arm_id); a.label = txt(a.label); if (!a.label) delete a.label; if (a.arm_id) ids["#" + a.arm_id] = (ids["#" + a.arm_id] || 0) + 1; });
+      Object.keys(ids).forEach(function (k) { if (ids[k] > 1) errs.push("arm_id " + k.slice(1) + " is given to " + ids[k] + " arms; each arm needs its own"); });
+      var numbered = [];
+      arms.forEach(function (a, i) {
+        if (real.indexOf(a) < 0 || a.arm_id) return;
+        var id = "arm " + (i + 1); while (ids["#" + id]) id += "*";
+        ids["#" + id] = 1; a.arm_id = id; numbered.push(id);
+      });
+      if (numbered.length) notes.push("No arm_id was given for " + numbered.join(", ") + ": numbered in the order entered.");
+      if (repeats()) {
+        real.forEach(function (a) { if (a.label) a.label += " (" + a.arm_id + ")"; });
+        for (var g = 0; g < 5 && repeats(); g++) real.forEach(function (a) { a.label = (real.indexOf(a) + 1) + ". " + (a.label || a.arm_id); });
+        notes.push("Arms share a name, so the arm_id was added to the labels.");
+      }
+      if (trial.hr && typeof trial.hr === "object") trial.hr.favors_arm_id = txt(trial.hr.favors_arm_id) || null;
+    }
+    // A field the page does not know is said, never dropped in silence (a misspelt "total_event", an hr inside an arm).
+    var TRIAL_KEYS = ["nct_id", "source_url", "time_unit", "arms", "hr", "outcome_id", "condition"];
+    var ARM_KEYS = ["arm_id", "label", "role", "N", "total_events", "competing_events", "follow_up_max", "km_points", "nar_points", "number_at_risk", "median"];
+    var EFFECT_KEYS = ["value", "ci_low", "ci_high", "method", "favors_arm_id", "ci_percent", "p_value", "one_sided"];
+    function unread(o, known) { return Object.keys(o).filter(function (k) { return known.indexOf(k) < 0 && k !== "_note" && o[k] != null; }); }
+    // Check the trial and give it the engine's field names. Returns {trial} or {error}. Input the engine would
+    // misread without complaint (S in percent, numbers as text, follow-up shorter than the curve) is refused.
+    function prepareTrial(trial) {
+      if (!trial || !Array.isArray(trial.arms) || !trial.arms.length) return { error: "Invalid trial JSON — load an example to see the shape." };
+      var errs = [], t = JSON.parse(JSON.stringify(trial)), hasTable = false, late = [], notes = [], tables = {}, extra = unread(t, TRIAL_KEYS);
+      nameArms(t, errs, notes);
+      if (t.time_unit != null) t.time_unit = String(t.time_unit);
+      if (extra.length) notes.push("Not read in the trial: " + extra.join(", ") + ".");
+      function effect(o, name) {   // {value, ci_low, ci_high}: a bare number was ignored without a word
+        if (o == null) return;
+        if (typeof o !== "object" || Array.isArray(o)) { errs.push(name + ' must be written as {"value": ...}, got ' + JSON.stringify(o)); return; }
+        var rest = unread(o, EFFECT_KEYS);
+        if (rest.length) notes.push("Not read in " + name.replace(/:/, "") + ": " + rest.join(", ") + ".");
+        if (o.value == null) notes.push(name.replace(/:/, "") + " has no value, so it was not used.");
+        ["value", "ci_low", "ci_high"].forEach(function (k) {
+          if (o[k] == null) return;
+          if (typeof o[k] !== "number" || !isFinite(o[k])) errs.push(name + " " + k + " must be a number, got " + JSON.stringify(o[k]));
+          else if (k === "ci_low" && o[k] === 0 && o !== t.hr) return;   // R gives a median interval from 0 when many events are at time 0
+          else if (!(o[k] > 0)) errs.push(name + (k === "value" ? "" : " " + k) + " must be above 0, got " + o[k]);
+        });
+        if (o.ci_low != null && o.ci_high != null && o.ci_low > o.ci_high) errs.push(name + " interval is the wrong way round (" + o.ci_low + " to " + o.ci_high + ")");
+        else if (o.value != null && (o.ci_low > o.value || (o.ci_high != null && o.ci_high < o.value))) errs.push(name + " " + o.value + " is outside its own interval (" + (o.ci_low == null ? "" : o.ci_low) + " to " + (o.ci_high == null ? "" : o.ci_high) + ")");
+        if (o.ci_percent != null && !(typeof o.ci_percent === "number" && o.ci_percent > 0 && o.ci_percent < 100)) errs.push(name + " ci_percent must be a number between 0 and 100, got " + JSON.stringify(o.ci_percent));
+      }
+      effect(t.hr, "hr");
+      t.arms.forEach(function (a, i) {
+        if (!a || typeof a !== "object") { errs.push("arm " + (i + 1) + " is not an object (error in the JSON)"); return; }
+        var who = "arm " + (a.label || a.arm_id || i + 1) + ": ";
+        function need(v, name) { var ok = typeof v === "number" && isFinite(v); if (!ok) errs.push(who + name + " must be a number, got " + JSON.stringify(v)); return ok; }
+        function list(key) { if (a[key] == null) return []; if (!Array.isArray(a[key])) { errs.push(who + key + " must be a list"); return []; } return a[key].map(function (p) { return p || {}; }); }
+        // The engine rounds a fraction of a patient without a word, so 200.4 passed for 200.
+        function count(v, name) { var ok = need(v, name); if (ok && v % 1 !== 0) errs.push(who + name + " must be a whole number, got " + v); return ok; }
+        ["N", "total_events", "competing_events"].forEach(function (key) { if (a[key] != null) count(a[key], key); });
+        if (a.competing_events < 0) errs.push(who + "competing_events is " + a.competing_events + "; it must be 0 or more");
+        if (a.follow_up_max != null && need(a.follow_up_max, "follow_up_max") && !(a.follow_up_max > 0)) errs.push(who + "follow_up_max must be above 0, got " + a.follow_up_max);
+        effect(a.median, who + "median");
+        var other = unread(a, ARM_KEYS);
+        if (other.length) notes.push("Not read in arm " + (a.label || a.arm_id) + ": " + other.join(", ") + (a.hr != null ? " (the hr belongs to the trial, not to an arm)" : "") + ".");
+        if (a.role != null && a.role !== "experimental" && a.role !== "comparator") notes.push("Arm " + (a.label || a.arm_id) + ': the role "' + a.role + '" is not read; use "experimental" or "comparator".');
+        var km = list("km_points"), rowKeys = {};
+        km.forEach(function (p) { unread(p, ["t", "S"]).forEach(function (k) { rowKeys["km_points " + k] = 1; }); });
+        ["nar_points", "number_at_risk"].forEach(function (key) { if (Array.isArray(a[key])) a[key].forEach(function (p) { if (p) unread(p, ["t", "n"]).forEach(function (k) { rowKeys[key + " " + k] = 1; }); }); });
+        if (Object.keys(rowKeys).length) notes.push("Not read in arm " + (a.label || a.arm_id) + ": " + Object.keys(rowKeys).join(", ") + ".");
+        km.every(function (p) { return need(p.t, "km_points t") && need(p.S, "km_points S"); });
+        if (km.some(function (p) { return p.t < 0; })) notes.push("Arm " + (a.label || a.arm_id) + ": km_points before time 0 have no effect.");
+        if (km.some(function (p) { return p.S < 0 || p.S > 1; })) errs.push(who + "km_points S must be a proportion from 0 to 1 (CT.gov posts percentages: divide by 100)");
+        // The engine calls the number at risk nar_points. A value after the last KM point says nothing about the
+        // curve, and the engine would move it back to that point.
+        var key = a.nar_points != null && !(Array.isArray(a.nar_points) && !a.nar_points.length) ? "nar_points" : "number_at_risk";
+        var once = function (rows) { var had = {}; return rows.filter(function (p) { var k = JSON.stringify([p.t, p.n]); return had[k] ? false : (had[k] = true); }); };   // the same row twice is one row
+        var nar = once(list(key));
+        if (nar.length) hasTable = true;
+        nar.every(function (p) { return need(p.t, key + " t") && count(p.n, key + " n"); });
+        // On every row: a table that starts after time 0 has no first row to compare with N, and late rows do not reach the engine.
+        var over = nar.filter(function (p) { return typeof a.N === "number" && p.n > a.N; })[0];
+        if (over) errs.push(who + "the number at risk at time " + over.t + " is " + over.n + ", but N is " + a.N);
+        var seen = {}, twice = nar.filter(function (p) { var other = p.t in seen && seen[p.t] !== p.n; seen[p.t] = p.n; return other; })[0];
+        if (twice) errs.push(who + "the at-risk table gives two different numbers at time " + twice.t);
+        if (nar.some(function (p) { return p.t < 0; })) errs.push(who + "the at-risk table has a time before 0");
+        var last = Math.max.apply(null, km.map(function (p) { return p.t; }));
+        if (key === "nar_points" && a.number_at_risk != null) {   // both fields: one of them would be dropped unseen
+          var table = function (rows) { return JSON.stringify(rows.map(function (p) { return [p.t, p.n]; }).sort(function (x, y) { return x[0] - y[0]; })); };
+          var second = once(list("number_at_risk"));
+          if (second.length && table(second) !== table(nar)) errs.push(who + "nar_points and number_at_risk give different tables; keep the right one");
+        }
+        // The rows that the engine will not see are checked here, against the row before them.
+        nar.slice().sort(function (x, y) { return x.t - y.t; }).forEach(function (p, j, all) {
+          if (!(p.t > last)) return;
+          if (p.n < 0) errs.push(who + "the number at risk at time " + p.t + " is " + p.n + "; it must be 0 or more");
+          else if (j && p.n > all[j - 1].n) errs.push(who + "the number at risk rises from " + all[j - 1].n + " (time " + all[j - 1].t + ") to " + p.n + " (time " + p.t + ")");
+          else if (km.length) late.push({ arm: a.arm_id, who: a.label || a.arm_id || i + 1, t: p.t, n: p.n });
+        });
+        tables[a.arm_id] = nar;
+        a.nar_points = nar.filter(function (p) { return p.t <= last; });
+        if (km.length && a.follow_up_max != null && a.follow_up_max < last) errs.push(who + "follow_up_max (" + a.follow_up_max + ") is before the last km_points time (" + last + "); give the longest follow-up, not the median");
+      });
+      return errs.length ? { error: "Not reconstructed: " + errs.join("; ") + "." } : { trial: t, hasTable: hasTable, late: late, notes: notes, tables: tables };
+    }
+
+    // At-risk counts after the last KM point cannot steer the reconstruction. Where it contradicts them, both numbers are stated.
+    function lateCautions(late, r) {
+      return (late || []).map(function (p) {
+        var rec = (r.arms || []).filter(function (x) { return x.arm_id === p.arm; })[0];
+        if (!rec || !rec.ipd) return "";
+        var n = rec.ipd.filter(function (x) { return x.time >= p.t; }).length;
+        return n === p.n ? "" : "Arm " + p.who + ": the posted number at risk at time " + p.t + " is " + p.n + ", and the reconstruction has " + n +
+          ". That time is after the last KM point, so the count was not used; censoring after the curve ends is not right for this arm.";
+      }).filter(Boolean);
+    }
+
+    // Every posted number is compared with the patients in the file, whichever method ran and whether or not it read that number:
+    //   posted number       compared with                                                    met when the gap is
+    //   total events        events in the file                                               0 (eventCautions)
+    //   number at risk      patients at that time, or just after it (methods that put an     at most 1 patient and 5%
+    //                       interval's events at its end); a count between the two is a miss
+    //   ... after the curve patients at that time                                            0 (lateCautions)
+    //   survival            Kaplan-Meier estimate                                            at most 0.01 and 10%, each
+    //                       plus half the reporting step (0.0005 if the arm's curve is posted to 0.001, 0.005 if to 0.01)
+    //   median              survfit's median (midpoint of a plateau at 0.5)                  at most 5% and 1 month
+    //   HR                  Cox model with the posted handling of ties; both if not posted   at most 5% and 0.05
+    //                       not compared, and said so: exact ties, unclear ties, strata, covariates or other terms
+    //   follow_up_max       last time in the file                                            at most 1%
+    // Both limits must hold. A number without a comparison (intervals, p values) is listed in unusedNote.
+    function met(gap, posted, absolute, relative) { gap = Math.abs(gap) - 1e-9; return gap <= absolute && gap <= relative * Math.abs(posted); }
+    // The step an arm's survival was posted in, from the digits as typed: 0.500 is posted to 0.001, and as a number it is 0.5.
+    // Takes text that has parsed; every number in it is read again as text. A curve with fewer than two decimals counts as two.
+    function reportingSteps(text) {
+      var typed = JSON.parse(text.replace(/"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, function (m) { return m[0] === '"' ? m : '"' + m + '"'; }));
+      return typed.arms.map(function (a) {
+        var digits = ((a && a.km_points) || []).reduce(function (most, p) {
+          var part = String(p && p.S).toLowerCase().split("e");
+          return Math.max(most, (part[0].split(".")[1] || "").length - (Number(part[1]) || 0));
+        }, 2);
+        return Math.pow(10, -Math.min(digits, 9));
+      });
+    }
+    function worstGap(rows, absolute, relative) {
+      var size = function (p) { var g = Math.abs(p.got - p.posted); return Math.max(g / absolute, g / (relative * Math.abs(p.posted) || 1e-9)); };
+      return rows.slice().sort(function (x, y) { return size(y) - size(x); })[0];
+    }
+    var MONTHS = { day: 1 / 30.4375, week: 7 / 30.4375, month: 1, year: 12 };
+    // Cox model for two arms (x = 1 or 0), ties by Breslow or Efron; null when it does not converge (no overlap between the arms).
+    function coxHR(rows, efron) {
+      var byTime = {}, times = [];
+      rows.forEach(function (q) { var k = String(q.time); if (!byTime[k]) { byTime[k] = { t: q.time, n: [0, 0], d: [0, 0] }; times.push(byTime[k]); } byTime[k].n[q.x]++; if (q.status === 1) byTime[k].d[q.x]++; });
+      times.sort(function (x, y) { return y.t - x.t; });
+      for (var beta = 0, it = 0; it < 50; it++) {
+        var U = 0, I = 0, n0 = 0, n1 = 0, h = Math.exp(beta);
+        times.forEach(function (q) {
+          n0 += q.n[0]; n1 += q.n[1];
+          var d = q.d[0] + q.d[1];
+          for (var l = 0; l < d; l++) {
+            var f = efron ? l / d : 0, a = (n1 - f * q.d[1]) * h, b = n0 - f * q.d[0], p = a / (a + b);
+            U -= p; I += p * (1 - p);
+          }
+          U += q.d[1];
+        });
+        if (!(I > 1e-10)) return null;
+        var step = Math.max(-2, Math.min(2, U / I));
+        beta += step;
+        if (Math.abs(beta) > 12) return null;
+        if (Math.abs(step) < 1e-9) return Math.exp(beta);
+      }
+      return null;
+    }
+    function hrCaution(trial, r) {
+      var hr = trial.hr, c4 = r.audit && r.audit.checks && r.audit.checks.C4_hr;
+      if (!hr || hr.value == null) return "";
+      if (!c4 || !c4.applies) return "The posted HR (" + hr.value + ") was not compared with the reconstruction: that needs one arm with the role experimental and one with the role comparator.";
+      var at = function (role, other) { for (var i = 0; i < trial.arms.length; i++) if (trial.arms[i].role === role) return i; return other; };
+      var e = at("experimental", 1), c = at("comparator", 0), rows = [];
+      r.arms[e].ipd.forEach(function (x) { rows.push({ time: x.time, status: x.status, x: 1 }); });
+      r.arms[c].ipd.forEach(function (x) { rows.push({ time: x.time, status: x.status, x: 0 }); });
+      var method = String(hr.method || ""), ties = tiesMethod(method), other = otherTerms(method);
+      var why = ties === "unclear" ? "the text does not say clearly how ties were handled" :
+        ties === "exact" ? "programs use the name exact for different treatments of ties, and this page has only Efron and Breslow" :
+        other && !/^log ?rank( test)?$/.test(other) ? "its method says more than a Cox model of the two arms, and the reconstruction has no strata, covariates or other terms" : "";
+      if (why) return "The posted HR (" + hr.value + ', method "' + method + '") was not compared with the reconstruction: ' + why + ".";
+      var tried = (ties ? [ties] : ["Efron", "Breslow"]).map(function (name) { return { ties: name, hr: coxHR(rows, name === "Efron") }; });
+      if (tried.some(function (q) { return q.hr != null && met(q.hr - hr.value, hr.value, 0.05, 0.05); })) return "";
+      return "The posted HR is " + hr.value + "; the reconstruction gives " + (tried[0].hr == null ? "no estimate, because the arms do not overlap" :
+        tried.map(function (q) { return q.hr.toFixed(3) + " (" + q.ties + " ties)"; }).join(" or ")) + ".";
+    }
+    function postedCautions(prepared, r) {
+      var out = [], E = window.RIPD && RIPD._, B = r.tier === "B", checks = (r.audit && r.audit.checks) || {}, trial = prepared.trial;
+      if (!E || !r.arms) return out;
+      var unit = MONTHS[String(trial.time_unit || "").toLowerCase().trim().replace(/s$/, "")];
+      trial.arms.forEach(function (a, i) {
+        var rec = r.arms.filter(function (x) { return x.arm_id === a.arm_id; })[0], who = "Arm " + (a.label || a.arm_id) + ": ";
+        if (!rec || !rec.ipd) return;
+        var kmPts = a.km_points || [], last = Math.max.apply(null, kmPts.map(function (p) { return p.t; })), km = E.kmFromIPD(rec.ipd);
+        var rows = (prepared.tables[a.arm_id] || []).filter(function (p) { return !(kmPts.length && p.t > last); });
+        var missed = rows.map(function (p) {
+          var c = atRisk(rec.ipd, p.t);
+          return { t: p.t, posted: p.n, got: Math.abs(c.after - p.n) < Math.abs(c.at - p.n) ? c.after : c.at };
+        }).filter(function (p) { return !met(p.got - p.posted, p.posted, 1, 0.05); });
+        if (B && (prepared.tables[a.arm_id] || []).length) out.push(who + "the number at risk was not used, because a Tier B reconstruction uses the median, the HR and the event count only.");
+        var most = worstGap(missed, 1, 0.05), two = function (p) { return "time " + p.t + ", " + p.posted + " posted, " + p.got + " reconstructed"; };
+        if (most) out.push(who + "number at risk not met at " + missed.length + " of " + rows.length + " times, most at " + two(most) +
+          (missed.length > 1 ? " (also " + missed.filter(function (p) { return p !== most; }).map(two).join("; ") + ")" : "") + ".");
+        if (B && kmPts.length) out.push(who + "the km_points were not used, because not every arm has three of them.");
+        var step = prepared.steps[i];
+        var off = kmPts.map(function (p) { return { t: p.t, posted: p.S, got: E.evalKM(km, p.t) }; }).filter(function (p) { return !met(Math.max(0, Math.abs(p.got - p.posted) - step / 2), p.posted, 0.01, 0.1); });
+        var worst = worstGap(off, 0.01, 0.1);
+        if (worst) out.push(who + "survival not met at " + off.length + " of " + kmPts.length + " points, most at time " + worst.t + ": " + worst.posted + " posted, " + worst.got.toFixed(Math.max(3, 1 - Math.round(Math.log10(step)))) + " reconstructed.");
+        if (a.median && a.median.value != null) {
+          var med = E.medianFromKM(km), v = a.median.value;
+          if (med == null || !met(med - v, v, unit ? 1 / unit : Infinity, unit ? 0.05 : 0.02)) out.push(who + "the posted median is " + v + "; the reconstruction " + (med == null ? "does not reach its median." : "has " + med.toFixed(2) + "."));
+        }
+        var end = rec.ipd.reduce(function (m, x) { return Math.max(m, x.time); }, 0);
+        if (a.follow_up_max != null && !met(end - a.follow_up_max, a.follow_up_max, Infinity, 0.01))
+          out.push(who + "follow_up_max is " + a.follow_up_max + ", but the reconstructed times end at " + end.toFixed(2) + (B && a.total_events != null ? ", where the posted number of events is reached." : "."));
+      });
+      var hrText = hrCaution(trial, r);
+      if (hrText) out.push(hrText);
+      if (checks.C9_direction && !checks.C9_direction.pass) out.push("The posted direction of the HR is not met: " + checks.C9_direction.detail + ".");
+      return out;
+    }
+    function atRisk(ipd, t) { return { at: ipd.filter(function (x) { return x.time >= t; }).length, after: ipd.filter(function (x) { return x.time > t; }).length }; }
+    // A row met only just after its time: R's survfit counts just before a time and shows another number for the same file.
+    function intervalEndNote(prepared, r) {
+      var gaps = [];
+      prepared.trial.arms.forEach(function (a) {
+        var rec = r.arms.filter(function (x) { return x.arm_id === a.arm_id; })[0], last = Math.max.apply(null, (a.km_points || []).map(function (p) { return p.t; }));
+        (prepared.tables[a.arm_id] || []).forEach(function (p) {
+          var c = atRisk(rec.ipd, p.t);
+          if (!(p.t > last) && met(c.after - p.n, p.n, 1, 0.05) && !met(c.at - p.n, p.n, 1, 0.05)) gaps.push({ who: a.label || a.arm_id, t: p.t, posted: p.n, got: c.at });
+        });
+      });
+      var g = gaps.sort(function (x, y) { return (y.got - y.posted) - (x.got - x.posted); })[0];
+      return g ? "Events and censorings of an interval are placed at its end, so the posted number at risk is met just after each time, not at it. R's survfit counts at the time: for arm " + g.who + " at time " + g.t + " it shows " + g.got + " where " + g.posted + " is posted (the largest gap)." : "";
+    }
+    // "Efron", "Breslow", "exact", "" when none is named, or "unclear" when two are, or one is denied ("exact, not Efron").
+    // A denial counts only when it is about the named method: "non-stratified, Efron ties" still names Efron.
+    var TIES_NAME = "(?:efron|breslow|exact|discrete)", TIES_FILL = "(?:\\s+(?:the|a|an|any|use|used|using|of|with|by|from|on|to|based|handled|handling|say|state|specified|stated|reported|known|clear|sure|whether|if|that|tie|ties|tied|method|approximation|correction|were|was|is|are))*";
+    var TIES_DENIED = new RegExp("(?:\\b(?:not|no|without|instead|rather|than|except|never|neither|nor)|n['\u2019]t)" + TIES_FILL + "[\\s(\"'\u2018\u201c]+" + TIES_NAME +
+      "|\\bnon[-\\s\u2010\u2011]*" + TIES_NAME + "|" + TIES_NAME + "(?:['\u2019]s)?" + TIES_FILL + "(?:\\s+(?:not|never)|n['\u2019]t)(?:(?=\\s*(?:$|[).,;]))|\\s+(?:been\\s+)?(?:used?|applied|chosen|specified|stated|reported|known|clear|sure)\\b)", "i");
+    function tiesMethod(method) {
+      var names = (method.toLowerCase().match(/efron|breslow|exact|discrete/g) || []).map(function (n) { return n === "efron" ? "Efron" : n === "breslow" ? "Breslow" : "exact"; });
+      if (names.some(function (n) { return n !== names[0]; }) || TIES_DENIED.test(method)) return "unclear";
+      return names[0] || "";
+    }
+    // What a method text says beyond a Cox model of the two arms and its ties: strata, covariates, another test.
+    function otherTerms(method) {
+      return String(method || "").toLowerCase().replace(/\b(un|non-?)(stratified|adjusted)\b/g, " ")
+        .replace(/\b(cox('?s)?|proportional|hazards?|regression|model(ling)?|ph|efron('?s)?|breslow('?s)?|exact|discrete|tie[sd]?|handling|method|approximation|approach|univaria(ble|te)|by|with|using|for|of|and|the|a)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+    }
+    // Posted, but neither used by the method nor compared above.
+    function unusedNote(trial, r) {
+      var out = [], B = r.tier === "B", hr = trial.hr || {}, ctl = trial.arms.filter(function (a) { return a.role === "comparator"; })[0] || trial.arms[0];
+      function add(o, name, used) {
+        var ci = ["ci_low", "ci_high"].filter(function (k) { return o[k] != null; });
+        if (ci.length && !used) out.push(name + " " + ci.join(" and "));
+        ["ci_percent", "p_value", "one_sided"].concat(name === "HR" ? [] : ["method", "favors_arm_id"]).forEach(function (k) {
+          if (o[k] != null && o[k] !== "" && !(k === "ci_percent" && o[k] === 95) && !(k === "one_sided" && o[k] === false)) out.push(name + " " + k);
+        });
+        if (name === "HR" && otherTerms(o.method)) out.push('HR method "' + o.method + '" (the reconstruction has the two arms only: no strata, covariates or other terms)');
+      }
+      add(hr, "HR", B);
+      trial.arms.forEach(function (a) { if (a.median) add(a.median, "median of " + (a.label || a.arm_id), B && a === ctl); });
+      var text = out.length ? "Posted, but not used or compared: " + out.join("; ") + "." : "";
+      if (B && [hr, ctl.median || {}].some(function (o) { return o.ci_percent != null && o.ci_percent !== 95 && (o.ci_low != null || o.ci_high != null); }))
+        text += " The bootstrap reads every interval as a 95% interval, so its envelope is wrong for this one.";
+      if (B && ctl.median && ctl.median.ci_low === 0) text += " The median interval of " + (ctl.label || ctl.arm_id) + " starts at 0, so the bootstrap takes its width from the upper limit alone.";
+      return text;
+    }
+    // What was assumed, in words: the engine's flags, roles, and competing events.
+    var FLAG_WORDS = {
+      "hr_reference_ambiguous": "The HR names no favoured arm (favors_arm_id), so its direction was not checked.",
+      "hr_median_inconsistent": "The posted medians and the posted HR disagree by more than 15%; the HR was used for the experimental arm.",
+      "exp_median_not_reached": "The experimental median is not reached in most of the simulated trials.",
+      "assumption:parametric_exponential": "Patient times are simulated from exponential curves set by the comparator median and the HR, not read from a posted curve.",
+      "monotonicity_adjusted": "The posted survival rises at some point; it was smoothed so that it never rises."
+    };
+    function assumptionNotes(prepared, r) {
+      var out = prepared.notes.slice(), arms = prepared.trial.arms;
+      (r.flags || []).forEach(function (f) {
+        if (/^(method|wasserstein_to_anchors|event_reconciliation_residual|number at risk honoured):/.test(f)) return;   // the choice of method; events are compared one by one
+        out.push(FLAG_WORDS[f] || FLAG_WORDS[f.split(":")[0]] || "Engine flag: " + f + ".");
+      });
+      ["experimental", "comparator"].forEach(function (role, i) {
+        var n = arms.filter(function (a) { return a.role === role; }).length;
+        if (n > 1) out.push(n + " arms have the role " + role + "; the RMST difference and the HR check use the first of them.");
+        if (!n && r.tier === "B" && arms[i ? 0 : 1]) out.push("No arm has the role " + role + ": " + (arms[i ? 0 : 1].label || arms[i ? 0 : 1].arm_id) + " was taken as such.");
+        if (!n && r.tier === "A" && arms.length > 1) out.push("No arm has the role " + role + ", so no RMST difference is given.");
+      });
+      if (r.competing_risks) {
+        var none = arms.filter(function (a) { return a.competing_events == null; });
+        if (none.length) out.push("competing_events is not given for " + none.map(function (a) { return a.label || a.arm_id; }).join(", ") + " and was taken as 0.");
+        var early = false;
+        r.arms.forEach(function (arm) { var c = competingLate(arm); if (c.late) out.push(lateText(arm, c)); else if (c.n) early = true; });
+        if (early) out.push("The times of the competing events are not posted: they were placed among the censored patients.");
+      }
+      out.push(intervalEndNote(prepared, r), unusedNote(prepared.trial, r));
+      return out.filter(function (x, i) { return x && out.indexOf(x) === i; });
+    }
+    // The registry posts a count of competing events, not their times. When the reconstruction censors nobody before
+    // the last event, the engine can only place them after it, and the "corrected" CIF is then 1-KM itself: a bound.
+    function competingLate(arm) {
+      var lastEvent = 0, comp = [];
+      (arm.ipd_cr || []).forEach(function (x) { if (x.cause === 1) lastEvent = Math.max(lastEvent, x.time); else if (x.cause === 2) comp.push(x.time); });
+      return { n: comp.length, late: comp.length > 0 && comp.every(function (t) { return t >= lastEvent; }) };
+    }
+    function lateText(arm, c) {
+      return (arm.label || arm.arm_id) + ": the times of the " + c.n + " competing events are not posted, and this reconstruction places all of them after the last event of interest. No correction is made, so the figure is an upper bound: the true cumulative incidence is lower if any competing event came earlier.";
+    }
+
+    // Total distance between the reconstructed and the posted number at risk, over every arm and posted time.
+    function narMiss(r, trial) {
+      var miss = 0;
+      trial.arms.forEach(function (a) {
+        var rec = (r.arms || []).filter(function (x) { return x.arm_id === a.arm_id; })[0];
+        (a.nar_points || []).forEach(function (p) {
+          var n = rec && rec.ipd ? rec.ipd.filter(function (x) { return x.time >= p.t; }).length : 0;
+          miss += Math.abs(n - p.n);
+        });
+      });
+      return miss;
+    }
+
+    // The first posted count that reconstruction r misses by more than reconstruction r0 does (null when there is none).
+    function narWorseAt(r, r0, trial) {
+      var out = null, at = function (x, a, t) {
+        var rec = (x.arms || []).filter(function (y) { return y.arm_id === a.arm_id; })[0];
+        return rec && rec.ipd ? rec.ipd.filter(function (y) { return y.time >= t; }).length : 0;
+      };
+      trial.arms.forEach(function (a) {
+        (a.nar_points || []).forEach(function (p) {
+          var n = at(r, a, p.t), n0 = at(r0, a, p.t);
+          if (!out && Math.abs(n - p.n) > Math.abs(n0 - p.n)) out = { arm: a.label || a.arm_id, t: p.t, posted: p.n, recon: n, curve: n0 };
+        });
+      });
+      return out;
+    }
+
+    // What the reconstruction could not honour, in words.
+    function auditNotes(r, trial) {
+      var notes = [], name = {};
+      (r.arms || []).forEach(function (a) { name[a.arm_id] = a.label || a.arm_id; });
+      var c1 = r.audit && r.audit.checks && r.audit.checks.C1_total_events;
+      var miss = c1 ? c1.detail.filter(function (d) { return d.recon !== d.reg; }) : [];
+      if (miss.length) notes.push("Total events — " + miss.map(function (d) { return name[d.arm] + ": " + d.recon + " reconstructed, " + d.reg + " posted"; }).join("; ") + ".");
+      if (r.method === "qp" && trial.arms.some(function (a) { return a.nar_points.length; })) notes.push("The number at risk was not used: with total_events posted for every arm, the reconstruction uses the curve and the event counts.");
+      return notes;
+    }
 
     function run() {
       lastResult = null;
-      var trial = parseTrial();
-      var vb = $("verdict-box");
-      if (!trial || !trial.arms) { vb.innerHTML = '<p class="badge none">Invalid trial JSON — load an example to see the shape.</p>'; $("km").innerHTML = ""; return; }
+      var vb = $("verdict-box"), prepared = prepareTrial(parseTrial()), trial = prepared.trial, narNote = "";
+      if (trial) prepared.steps = reportingSteps($("f-trial").value);
+      clearResults();   // a refused trial must not leave the previous one's numbers on screen
+      var twice = trial && repeatedKey($("f-trial").value);
+      if (twice != null) { vb.innerHTML = '<p class="badge none">' + esc('Not reconstructed: "' + twice + '" is given twice in one object, and only the last would be read.') + "</p>"; return; }
+      if (!trial) { vb.innerHTML = '<p class="badge none">' + esc(prepared.error) + "</p>"; return; }
       if (!window.RIPD) { vb.innerHTML = '<p class="badge none">Engine not loaded.</p>'; return; }
+      var problems = inputProblems(trial);
+      if (problems.length) {
+        vb.innerHTML = '<div class="verdict bad"><strong>Not reconstructed.</strong> ' + problems.map(esc).join(" ") + "</div>";
+        return;
+      }
       // competing-risks mode is auto-detected from a per-arm `competing_events` count
       var hasCR = (trial.arms || []).some(function (a) { return a && a.competing_events > 0; });
+      // Tier B (median + HR) models one comparator and one experimental arm; the engine has no
+      // path for any other shape and threw a raw TypeError. Refuse with a reason instead.
+      // Inside the error boundary: a malformed arm record (e.g. null) must not leave an earlier verdict up.
+      var tierB;
+      try { tierB = RIPD.classifyTier && RIPD.classifyTier(trial) === "B" ? tierBArmsProblem(trial.arms) : null; }
+      catch (e) { vb.innerHTML = '<p class="badge none">Reconstruction error: ' + esc(e.message) + "</p>"; clearResults(); return; }
+      if (tierB) {
+        vb.innerHTML = '<div class="verdict bad"><strong>Refused.</strong> ' + esc(tierB) + "</div>";
+        $("km").innerHTML = '<p class="hint">No reconstructed curve.</p>';
+        renderSurvivalSummary({}, trial); renderCIF({}, trial);
+        return;
+      }
       var r;
-      try { r = (hasCR && RIPD.reconstructCompetingRisks) ? RIPD.reconstructCompetingRisks(trial, { bootstrap: 200 }) : RIPD.reconstruct(trial, { bootstrap: 200 }); }
-      catch (e) { vb.innerHTML = '<p class="badge none">Reconstruction error: ' + esc(e.message) + "</p>"; return; }
+      // The competing-risks call reconstructs from the same curve and number at risk, then labels the competing events,
+      // so the number-at-risk checks below apply to it as well.
+      var recon = function (t, method) {
+        var o = { bootstrap: 200 }; if (method) o.method = method;
+        return (hasCR && RIPD.reconstructCompetingRisks) ? RIPD.reconstructCompetingRisks(t, o) : RIPD.reconstruct(t, o);
+      };
+      try {
+        r = recon(trial);
+        // The curve-only best-of picks Guyot or anchor-exact by fit to the curve, which cannot see the risk table, and
+        // takes Guyot on a tie. When the pick misses the posted number at risk (C6) and the other method fits the curve
+        // equally well and meets it, use the other (events on a table time: Guyot censored them too early).
+        var c6 = r.audit && r.audit.checks && r.audit.checks.C6_nar, alt = { guyot: "anchor-exact", "anchor-exact": "guyot" }[r.method];
+        if (c6 && c6.applies && !c6.pass && alt) {
+          var r2 = recon(trial, alt);
+          if (r2.exportable && r2.audit.checks.C6_nar.pass && r2.wasserstein_to_anchors <= r.wasserstein_to_anchors + 1e-9) { r = r2; r.flags.push("number at risk honoured: " + alt + " used (the curve-only pick missed it)"); }
+          // Neither method meets the at-risk table (under either field name). Main did not read that field and reconstructed from the curve
+          // only; when that reading is closer to the posted at-risk counts than the table-driven one, keep main's reading
+          // and say so (a table forced in wrongly left 10 at risk instead of 40; Codex review of #911 @dec3aa13).
+          else if (prepared.hasTable) {
+            var bare = JSON.parse(JSON.stringify(trial));
+            bare.arms.forEach(function (a) { a.nar_points = []; });
+            var r3 = recon(bare);
+            // The total miss alone is not enough: a table-driven fit with a smaller total can still leave nobody at risk
+            // where 30 are posted (censoring moved to the last event), which main's reading did not (Codex review of #911
+            // @2276f15d). So the table-driven fit is kept only when it is no further from any posted count than main's.
+            var worse = narWorseAt(r, r3, trial);
+            var rT = r, c2max = function (x) { var c = x.audit && x.audit.checks && x.audit.checks.C2_anchor_fidelity; return c && isFinite(c.maxDiff) ? c.maxDiff : 0; };
+            if (r3.exportable && narMiss(r3, trial) < narMiss(r, trial)) { r = r3; narNote = "The posted number at risk could not be matched by either reconstruction method, so it was not used: the reconstruction uses the curve only, as before, which is closer to the posted counts. Check the risk table against the registry record."; }
+            else if (r3.exportable && worse) { r = r3; narNote = "The posted number at risk could not be matched by either reconstruction method, so it was not used: the reconstruction uses the curve only, as before. Using the table left " + worse.recon + " at risk at " + worse.t + " in arm " + worse.arm + " where " + worse.posted + " are posted, further off than the curve-only reconstruction (" + worse.curve + "). Check the risk table against the registry record."; }
+            // Closer to the table at every count is still not enough when the table-driven fit, which does not meet the
+            // table, also leaves the posted KM curve (S(9) 0.387 where 0.45 is posted; HR 2.26 against 1.69 for the
+            // cohort and 1.67 for main's reading; Codex review of #911 @5f3ac43a). It is kept only while it stays
+            // within 0.01 of the curve-only fit's largest miss of a posted KM point.
+            else if (r3.exportable && c2max(r) > c2max(r3) + 0.01) { r = r3; narNote = "The posted number at risk could not be matched by either reconstruction method, so it was not used: the reconstruction uses the curve only, as before. Using the table moved the reconstructed curve " + c2max(rT).toFixed(3) + " away from a posted survival value."; }
+          }
+        }
+      }
+      catch (e) { vb.innerHTML = '<p class="badge none">Reconstruction error: ' + esc(e.message) + "</p>"; clearResults(); return; }
       lastResult = r;
       var badge = (r.audit && r.audit.badge) || "none";
       var refused = r.tier === "C" || !r.exportable;
       var head = '<div class="tierwrap"><span class="tier">Tier ' + esc(r.tier) + '</span><span class="badge ' + badge + '">' + badge + ' assurance</span>'
         + (r.method ? '<span class="hint">method: ' + esc(r.method) + (r.wasserstein_to_anchors != null ? " · 1-Wasserstein " + r.wasserstein_to_anchors.toFixed(3) : "") + "</span>" : "") + "</div>";
       var verdict = refused
-        ? '<div class="verdict bad"><strong>Refused / not exportable.</strong> ' + esc(r.verdict || "insufficient registry data") + ' — only ' + ((r.available || []).join(", ") || "summary") + " available; the engine fails closed rather than fabricate IPD.</div>"
+        ? '<div class="verdict bad"><strong>Refused / not exportable.</strong> ' + (r.arms ? "The reconstruction contradicts the posted numbers named below, so no patient data are given.</div>"
+          : esc(r.verdict || "insufficient registry data") + ' — only ' + ((r.available || []).join(", ") || "summary") + " available; the engine fails closed rather than fabricate IPD.</div>")
         : '<div class="verdict ok"><strong>Pseudo-IPD reconstructed</strong> for ' + (r.arms ? r.arms.length : 0) + " arm(s)" + (r.envelope ? " (with bootstrap envelope)" : "") + ". Verify total events / median / HR against the registry record before use.</div>";
-      vb.innerHTML = head + verdict + (r.flags && r.flags.length ? '<p class="hint">flags: ' + esc(r.flags.join(", ")) + "</p>" : "");
+      var cautions = refused ? [] : eventCautions(trial, r).concat(lateCautions(prepared.late, r));
+      var posted = postedCautions(prepared, r), notes = refused ? prepared.notes : auditNotes(r, trial).concat(narNote ? [narNote] : [], assumptionNotes(prepared, r));
+      r.cautions = cautions;
+      var counts = [impossibleCounts(trial), competingShortfall(r, trial)].filter(Boolean);
+      r.warnings = cautions.concat(posted, counts, notes.filter(function (n) { return n.indexOf("Total events — ") !== 0; }));   // everything said here goes into the CSV as well (the totals are in cautions)
+      vb.innerHTML = head + verdict + (cautions.length ? '<div class="verdict bad" id="event-cautions"><strong>Check before use.</strong> ' + cautions.map(esc).join(" ") + "</div>" : "")
+        + (posted.length ? '<div class="verdict bad" id="posted-cautions"><strong>Posted numbers that the reconstruction does not meet or use.</strong> ' + posted.map(esc).join("<br>") + "</div>" : "")
+        + counts.map(function (c) { return '<div class="verdict bad">' + esc(c).replace(/^[^.]*\./, "<strong>$&</strong>") + "</div>"; }).join("") + (notes.length ? '<div class="assum">' + notes.map(esc).join("<br>") + "</div>" : "")
+        + (r.flags && r.flags.length ? '<p class="hint">flags: ' + esc(r.flags.join(", ")) + "</p>" : "");
 
       var kmHost = $("km");
       if (r.arms && r.arms.length && r.exportable) {
@@ -186,15 +658,17 @@
         var km = E && E.kmFromIPD ? E.kmFromIPD(arm.ipd) : null;
         var tau = last ? last.t : 0;
         var naive = (E && km) ? (1 - E.evalKM(km, tau)) : null;    // overestimate
-        return { label: arm.label || arm.arm_id, aj: ajCIF, naive: naive, tau: tau, svg: drawCIF(arm.cif, km, E) };
+        var placed = competingLate(arm), label = arm.label || arm.arm_id;
+        return { label: label, late: placed.late, text: placed.late ? lateText(arm, placed).slice(label.length + 1) : "", aj: ajCIF, naive: naive, tau: tau, svg: drawCIF(arm.cif, km, E) };
       });
       var unit = (trial.time_unit || "").replace(/s$/, "");
       host.innerHTML = '<div class="km">' + rows.map(function (x) { return "<div>" + x.svg + "</div>"; }).join("") + "</div>"
         + "<table><tr><th>Arm</th><th>Aalen-Johansen CIF</th><th>naive 1−KM</th><th>over-estimate</th></tr>"
         + rows.map(function (x) {
           var over = (x.aj != null && x.naive != null) ? (x.naive - x.aj) : null;
-          return "<tr><td>" + esc(x.label) + " (τ=" + x.tau.toFixed(0) + (unit ? " " + esc(unit) : "") + ")</td><td>" + (x.aj != null ? x.aj.toFixed(3) : "—") + "</td><td>" + (x.naive != null ? x.naive.toFixed(3) : "—") + "</td><td>" + (over != null ? "+" + over.toFixed(3) : "—") + "</td></tr>";
+          return "<tr><td>" + esc(x.label) + " (τ=" + x.tau.toFixed(0) + (unit ? " " + esc(unit) : "") + ")</td><td>" + (x.aj != null ? (x.late ? "at most " : "") + x.aj.toFixed(3) : "—") + "</td><td>" + (x.naive != null ? x.naive.toFixed(3) : "—") + "</td><td>" + (x.late ? "not estimable" : over != null ? "+" + Math.max(0, over).toFixed(3) : "—") + "</td></tr>";
         }).join("") + "</table>"
+        + rows.filter(function (x) { return x.late; }).map(function (x) { return '<p class="hint cif-late"><strong>' + esc(x.label) + ":</strong>" + esc(x.text) + "</p>"; }).join("")
         + '<p class="hint">With competing events, 1−KM treats competing events as censoring and <strong>overestimates</strong> the cumulative incidence of the event of interest; the Aalen-Johansen CIF is the competing-risks-correct estimator. Solid = CIF (event), dashed = naive 1−KM.</p>';
     }
     function drawCIF(cif, km, E) {
@@ -226,10 +700,18 @@
       // common horizon tau = smallest last registry-anchor time across arms (no extrapolation)
       var taus = trial.arms.map(function (a) { var pts = (a.km_points || []).map(function (p) { return p.t; }); return pts.length ? Math.max.apply(null, pts) : (a.follow_up_max || 0); }).filter(function (x) { return x > 0; });
       var tau = taus.length ? Math.min.apply(null, taus) : 0;
+      // ... and no later than the end of either arm's pseudo-IPD (a Tier B arm stops when its posted event count is
+      // reached, often well before follow_up_max), unless that arm's curve is already at 0. survRM2 has the same limit.
+      r.arms.forEach(function (arm) {
+        var km = E.kmFromIPD(arm.ipd), end = km.length ? km[km.length - 1] : null;
+        if (end && end.S > 1e-12 && end.t < tau) tau = Math.floor(end.t * 100) / 100 || end.t;
+      });
       if (!(tau > 0)) { host.innerHTML = '<p class="hint">No survival summary (no horizon).</p>'; return; }
       var rows = r.arms.map(function (arm) {
         var km = E.kmFromIPD(arm.ipd);
-        var med = E.medianFromKM(km, { interpolate: true });
+        // The step-function median, as summary(survfit) reports it. The interpolated reading (a point inside the last
+        // step above 0.5) is always earlier and matched no R output, yet was shown under the plain heading "Median".
+        var med = E.medianFromKM(km);
         var rm = E.rmst(km, tau);
         return { label: arm.label || arm.arm_id, role: arm.role, median: med, rmst: rm };
       });
@@ -246,6 +728,41 @@
       host.innerHTML = tbl + diff + '<p class="hint">Round-trip-consistent with the registry anchors (registry-ipd validation: RMST ~0.19% median round-trip) — this is internal consistency, not external accuracy.</p>';
     }
 
+    function tierBArmsProblem(arms) {
+      var roles = arms.map(function (a) { return a && a.role; });
+      var given = roles.filter(Boolean);
+      // The engine's own default: comparator = the arm so labelled, else arms[0]; experimental = the arm
+      // so labelled, else arms[1]. Two arms are fine unless that default puts both roles on one arm.
+      var ci = roles.indexOf("comparator"), ei = roles.indexOf("experimental");
+      var ok = arms.length === 2 && (ci >= 0 ? ci : 0) !== (ei >= 0 ? ei : 1);
+      if (ok) return null;
+      return "Tier B (median + HR) reconstruction models exactly two arms, one with role \"comparator\" and one with role \"experimental\"; this trial has "
+        + arms.length + " arm(s)" + (given.length ? " with roles " + given.join(", ") : "") + ". Enter one two-arm comparison at a time.";
+    }
+    // The engine cuts posted events at what N allows and says nothing, so counts that cannot be right are named here.
+    function impossibleCounts(trial) {
+      var msgs = [];
+      trial.arms.forEach(function (a) {
+        var N = Number(a.N), ev = Number(a.total_events) || 0, cr = Number(a.competing_events) || 0;
+        if (N > 0 && ev + cr > N) msgs.push((a.label || a.arm_id) + ": " + ev + " events" + (cr ? " and " + cr + " competing events" : "") + " in " + N + " patients");
+      });
+      return msgs.length ? "More events than patients. " + msgs.join("; ")
+        + ". The engine cut the events to fit, so the curves do not hold the posted counts; check them against the registry record." : "";
+    }
+    // The engine codes competing events by relabelling CENSORED pseudo-IPD rows and stops when they run
+    // out, so a posted count above that was cut silently. Say how many were actually coded.
+    function competingShortfall(r, trial) {
+      if (!r.competing_risks || !r.arms) return "";
+      var msgs = [];
+      r.arms.forEach(function (arm, i) {
+        var want = Number((trial.arms[i] || {}).competing_events) || 0;
+        var got = (arm.ipd_cr || []).filter(function (x) { return x.cause === 2; }).length;
+        if (want > got) msgs.push((arm.label || arm.arm_id) + ": " + want + " competing events posted, but only " + got
+          + " patients are censored in the pseudo-IPD, so only " + got + " were coded as competing");
+      });
+      return msgs.length ? "Competing events cut. " + msgs.join("; ")
+        + ". The competing-cause CIF is understated; check competing_events and total_events against N." : "";
+    }
     function loadExample(tier) {
       var EX = window.RIPD_EXAMPLES || {};
       var ex = EX["tier" + tier];
@@ -256,17 +773,30 @@
     }
     function exportCSV() {
       if (!lastResult || !lastResult.exportable || !lastResult.arms) { toast("Nothing exportable — reconstruct a Tier A/B trial first."); return; }
-      function csv(v){v=String(v==null?'':v); if(/^[=+@\t\r]/.test(v))v="'"+v; return '"'+v.replace(/"/g,'""')+'"';}
-      var lines = ["arm_id,label,time,status"];
+      function csv(v){v=String(v==null?'':v); if(/^[=+@\t\r]/.test(v) || (v.charAt(0) === '-' && isNaN(Number(v))))v="'"+v; return '"'+v.replace(/"/g,'""')+'"';}
+      // Competing risks: status keeps main's meaning (1 = event of interest, 0 = anything else), so a
+      // competing event is status 0 like a censoring; the added cause column tells them apart.
+      var cr = !!lastResult.competing_risks;
+      // The warnings beside the result travel with the file, on every row, so that filtering to one arm keeps them.
+      var warn = (lastResult.warnings || []).join(" ");
+      var lines = ["arm_id,label,time,status" + (cr ? ",cause" : "") + (warn ? ",warning" : "")];
       lastResult.arms.forEach(function (arm) {
-        arm.ipd.forEach(function (r) { lines.push([csv(arm.arm_id), csv(arm.label), csv(r.time), csv(r.status)].join(",")); });
+        arm.ipd.forEach(function (r, j) {
+          var row = [csv(arm.arm_id), csv(arm.label), csv(r.time), csv(r.status)];
+          if (cr) row.push(csv(arm.ipd_cr && arm.ipd_cr[j] ? arm.ipd_cr[j].cause : (r.status === 1 ? 1 : 0)));
+          if (warn) row.push(csv(warn));
+          lines.push(row.join(","));
+        });
       });
+      if (warn) toast("The warnings shown on the page are in the warning column of the CSV.");
+      if (cr) toast("Competing-risks CSV: status 0 means censored OR competing event; the cause column codes 0 = censored, 1 = event of interest, cause 2 = competing event.");
       var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
       var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "registry_pseudo_ipd.csv";
       document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     }
 
     $("btn-run").addEventListener("click", run);
+    window.__almRegistryRun = run; window.__almRegistryLast = function () { return lastResult; };   // test hooks
     $("btn-ex-a").addEventListener("click", function () { loadExample("A"); });
     $("btn-ex-b").addEventListener("click", function () { loadExample("B"); });
     $("btn-ex-c").addEventListener("click", function () { loadExample("C"); });

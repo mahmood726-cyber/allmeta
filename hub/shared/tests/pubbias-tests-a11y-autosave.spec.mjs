@@ -41,8 +41,10 @@ test('dark scheme: verdict chips have at least 4.5:1 contrast (white on the dark
 });
 
 // Keys the ORIGINAL app's autosave writes on main (74ff0a7), captured with the same procedure (lane p610b probe).
+// Without idx:9, idx:11 and idx:12: "min" of the SE axis and the two "log" axis boxes are now disabled, and
+// autosave skips disabled fields. Every other positional key keeps its number.
 const MAIN_AUTOSAVE_KEYS = ['alm-plot-1-format', 'alm-plot-1-physical-width', 'alm-plot-1-resolution', 'format', 'idx:1', 'idx:10',
-  'idx:11', 'idx:12', 'idx:13', 'idx:3', 'idx:7', 'idx:8', 'idx:9', 'src'];
+  'idx:13', 'idx:3', 'idx:7', 'idx:8', 'src'];
 test('original autosave keys are exactly those on main; the extras are never saved into them', async ({ page }) => {
   await page.goto(URL_);
   const keysOf = appKey => page.evaluate(k => Object.keys((JSON.parse(localStorage.getItem('alm-autosave:' + k) || '{}').values) || {}).sort(), appKey);

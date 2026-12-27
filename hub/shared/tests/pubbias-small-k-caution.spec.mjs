@@ -37,13 +37,15 @@ async function runTESE(page, text) {
 // Row of the results table whose first cell names the test.
 const row = (page, name) => page.locator('#body tr', { has: page.locator('td:first-child code', { hasText: name }) });
 
+// The page prints a p-value below 0.001 as "< 0.001".
+const shownP = p => p < 0.001 ? '< 0.001' : p.toFixed(3);
 async function expectStatsMatchR(page, d) {
   const egger = row(page, 'Egger (generic)').locator('td');
   await expect(egger.nth(1)).toHaveText(d.egger.t.toFixed(3));
-  await expect(egger.nth(2)).toHaveText(d.egger.p.toFixed(3));
+  await expect(egger.nth(2)).toHaveText(shownP(d.egger.p));
   const begg = row(page, 'Begg-Mazumdar').locator('td');
   await expect(begg.nth(1)).toHaveText(d.begg.tau.toFixed(3));
-  await expect(begg.nth(2)).toHaveText(d.begg.p.toFixed(3));
+  await expect(begg.nth(2)).toHaveText(shownP(d.begg.p));
   const res = await page.evaluate(() => window._almLastPubbias());
   expect(res, 'analysis ran').not.toBeNull();
   expect(res.k).toBe(d.k);

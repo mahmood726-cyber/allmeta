@@ -229,9 +229,12 @@ renv::snapshot()       # call this after you finish the analysis
         const clone = target.cloneNode(true);
         clone.querySelectorAll("button.copy").forEach(x => x.remove());
         const text = clone.textContent.replace(/^\r?\n/, "");
-        navigator.clipboard.writeText(text);
-        b.textContent = "Copied!";
-        setTimeout(() => { b.textContent = "Copy"; }, 1500);
+        const done = (ok) => {
+          b.textContent = ok ? "Copied!" : "Copy failed - select the text and copy it";
+          setTimeout(() => { b.textContent = "Copy"; }, ok ? 1500 : 4000);
+        };
+        try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); }
+        catch (e) { done(false); }
       });
     });
   </script>

@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Ported in part or in full from: gsDesign 3.11.0 (GPL (>= 3)); rpact 4.4.0 (LGPL-3); R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /*
  * shared/gsdesign.js — Group-sequential trial design and adaptive-trial simulation.
  *
@@ -237,6 +241,8 @@
 
   // gsDesign 3.11.0 uses +-20 (EXTREMEZ) for absent bounds and as the Newton clamp
   var GS_MAXITER = 20, GS_ZCLAMP = 20, EXTREMEZ = 20;
+  // Grid refinement for near-coincident looks: r >= R_CLOSE_STEP / (SD of the move between two looks), capped.
+  var R_CLOSE_STEP = 1.5, R_CLOSE_MAX = 240, TINY_SPEND = 1e-9, BOUND_SETTLED = 3e-5, BOUND_SETTLED_TINY = 1e-4, BOUND_ACCEPTED_TINY = 1e-3;
 
   // Lower and upper bounds under theta = 0 (gsbound.c).
   function gsBound(I, trueneg, falsepos, tol, r) {
@@ -403,11 +409,24 @@
   function gsbetadiff(Imax, theta, beta, time, a, b, r) {
     return beta - 1 + sum(gsprob(theta, scaleVec(time, Imax), a, b, r).probhi[0]);
   }
+  // Information for the stated power, searched from the fixed-design value upward (as gsDesign does). When the
+  // interim looks spend next to nothing the answer IS the fixed-design value, the search starts on its own answer and
+  // rounding decides the sign there: a start already within tol of the target power is the answer, not an error.
+  // No sequential design has more power than the fixed design at the same information, so a larger excess at the start is
+  // grid error (3e-6 for looks at 8% and 8.1% at r = 18): design() then starts again on a finer grid.
+  var FINER = { finerGrid: true };
+  function sizeRoot(f, lower, tol) {
+    var f0 = f(lower);
+    if (f0 >= 0 && f0 < tol) return lower;
+    if (f0 >= tol) throw FINER;
+    return uniroot(f, lower, 10 * lower, tol);
+  }
   function gsI(I, theta, beta, trueneg, falsepos, tol, r) {
     var K = I.length, tx = I.map(function (v) { return v / I[K - 1]; });
     var x = gsBound(I, trueneg, falsepos, tol, r);
+    if (x.error) throw FINER;        // bounds not found on this grid: design() starts again on a finer one
     var alpha = sum(falsepos), I0 = Math.pow((qnormLower(alpha) + qnormLower(beta)) / theta, 2);
-    var root = K === 1 ? I0 : uniroot(function (Im) { return gsbetadiff(Im, theta, beta, tx, x.a, x.b, r); }, I0, 10 * I0, tol);
+    var root = K === 1 ? I0 : sizeRoot(function (Im) { return gsbetadiff(Im, theta, beta, tx, x.a, x.b, r); }, I0, tol);
     return { I: scaleVec(tx, root), a: x.a, b: x.b, error: x.error };
   }
   function gsbetadiff1(Imax, theta, tx, problo, b, tol, r) {
@@ -447,6 +466,30 @@
    */
   function design(opts) {
     opts = opts || {};
+    for (var r = opts.r || 18; ; r = Math.min(2 * r, R_CLOSE_MAX)) {
+      try { return designAt(Object.assign({}, opts, { r: r })); }
+      catch (e) {
+        if (e !== FINER) throw e;
+        if (r >= R_CLOSE_MAX) throw new Error("the boundaries of these looks could not be computed; merge or drop looks that are very early or very close together");
+      }
+    }
+  }
+  // Smallest r, doubling from the given one, whose upper bounds differ from those at 2r by less than BOUND_SETTLED (by less than
+  // BOUND_SETTLED_TINY at a look that spends below TINY_SPEND: its Z of 7 or more rests on the far tail of the grid; at the finest grid 0.001 is accepted there).
+  function settledGrid(timing, spend, tol, r) {
+    var a = timing.map(function () { return -EXTREMEZ; });
+    var at = function (q) { return gsBound1(0, timing, a, spend, tol, q); };
+    for (var x = at(r); ; ) {
+      var q = Math.min(2 * r, 2 * R_CLOSE_MAX), y = at(q);
+      var moved = !x.error && !y.error && x.b.map(function (b, i) { return Math.abs(b - y.b[i]); });
+      var within = function (tiny) { return !!moved && moved.every(function (d, i) { return d < (spend[i] < TINY_SPEND ? tiny : BOUND_SETTLED); }); };
+      if (within(BOUND_SETTLED_TINY)) return r;
+      if (q > R_CLOSE_MAX && within(BOUND_ACCEPTED_TINY)) return r;
+      if (q > R_CLOSE_MAX) throw new Error("the boundary of these looks cannot be computed accurately (looks very close together, or so early that almost nothing is spent); merge or drop such looks");
+      r = q; x = y;
+    }
+  }
+  function designAt(opts) {
     var testType = opts.testType || 1, alpha = opts.alpha != null ? opts.alpha : 0.025;
     var beta = opts.beta != null ? opts.beta : 0.1, tol = opts.tol != null ? opts.tol : 1e-6, r = opts.r || 18;
     var nfix = opts.nFix || 1, timing = opts.timing;
@@ -456,22 +499,44 @@
     if (!(beta > 0 && beta < 1 - alpha)) throw new Error("beta must be in (0, 1 - alpha)");
     if (Math.abs(timing[K - 1] - 1) > 1e-12) throw new Error("timing must end at 1");
     for (var c = 0; c < K; c++) if (!(timing[c] > (c ? timing[c - 1] : 0))) throw new Error("timing must be increasing and > 0");
+    // Near-coincident looks. Between looks k-1 and k the Z-statistic moves with SD sqrt((t_k - t_(k-1)) / t_k). The
+    // Jennison-Turnbull grid at r = 18 has a step of about 1/12 and cannot resolve a narrower move: gsDesign 4.0.0
+    // (same grid) then returns bounds that do not spend the stated alpha (gap 0.0005 at t = 0.5: 0.02488 for 0.025;
+    // gap 0.0001 with four earlier looks: 0.0234) or stops with a raw root-finder error. The grid is therefore refined
+    // for such looks (r up to R_CLOSE_MAX; designs with every gap wide enough keep r = 18 and gsDesign's numbers),
+    // and looks too close even for that are refused by name.
+    var sdMin = Infinity;
+    for (c = 1; c < K; c++) sdMin = Math.min(sdMin, Math.sqrt((timing[c] - timing[c - 1]) / timing[c]));
+    var rNeed = K > 1 ? Math.ceil(R_CLOSE_STEP / sdMin) : 0;
+    if (rNeed > R_CLOSE_MAX) {
+      var cg = 1; for (c = 2; c < K; c++) if ((timing[c] - timing[c - 1]) / timing[c] < (timing[cg] - timing[cg - 1]) / timing[cg]) cg = c;
+      throw new Error("looks " + cg + " and " + (cg + 1) + " are too close in information (" + timing[cg - 1] + " and " + timing[cg] +
+        ") for an accurate boundary; merge them into one look");
+    }
+    if (rNeed > r) r = rNeed;
+    // A step fine enough for the move is not yet a boundary right to the 4 decimals shown: at looks 0.05, 0.0501, 1 the final Z
+    // was 1.9602 for 1.9600, and at 0.05, 0.0505, 0.051, 1 the interim one 9.927 for 9.924 (nearly nothing is spent there, so the
+    // sum runs over the far tail). For such designs the bounds are taken again on half the step until none moves.
+    var sfuSet = opts.sfu || { family: "HSD", param: -4 }, spendU = diffs(spendVector(sfuSet, alpha, timing));
+    var tiny = K > 2 && spendU.slice(0, K - 1).some(function (p) { return p > 0 && p < TINY_SPEND; });
+    if (r > 18 || tiny) r = settledGrid(timing, spendU, tol, r);
+    var r0 = Math.max(18, r);          // where gsDesign hard-codes r = 18
     var delta;
     if (opts.delta > 0) { delta = opts.delta; nfix = Math.pow((qnormLower(alpha) + qnormLower(beta)) / delta, 2); }
     else delta = Math.abs(qnormLower(alpha) + qnormLower(beta)) / Math.sqrt(nfix);
-    var sfu = opts.sfu || { family: "HSD", param: -4 }, sfl = opts.sfl || { family: "HSD", param: -2 };
+    var sfu = sfuSet, sfl = opts.sfl || { family: "HSD", param: -2 };
     var uCum = spendVector(sfu, alpha, timing), falsepos = diffs(uCum), out;
 
     if (testType === 1) {
       var a1 = timing.map(function () { return -EXTREMEZ; });
       var b1 = gsBound1(0, timing, a1, falsepos, tol, r).b;
       // One look is the fixed design (the root sits on the bracket's end, where rounding decides its sign).
-      var Im = K === 1 ? nfix : uniroot(function (x) { return gsbetadiff(x, delta, beta, timing, a1, b1, r); }, nfix, 10 * nfix, tol);
+      var Im = K === 1 ? nfix : sizeRoot(function (x) { return gsbetadiff(x, delta, beta, timing, a1, b1, r); }, nfix, tol);
       var nI1 = scaleVec(timing, Im), y1 = gsprob([0, delta], nI1, a1, b1, r);
       if (maxAbsDiff(falsepos, y1.probhi[0]) > tol) throw new Error("False positive rates not achieved");
       out = { nI: nI1, upper: { bound: b1, spend: falsepos, prob: y1.probhi }, lower: null, en: y1.en };
     } else if (testType === 2) {
-      var x2 = gsI(timing, delta, beta, falsepos, falsepos, 1e-6, 18);
+      var x2 = gsI(timing, delta, beta, falsepos, falsepos, 1e-6, r0);
       var y2 = gsprob([0, delta], x2.I, x2.a, x2.b, r);
       if (maxAbsDiff(falsepos, y2.probhi[0]) > tol) throw new Error("False positive rates not achieved");
       if (maxAbsDiff(falsepos, y2.problo[0]) > tol) throw new Error("False negative rates not achieved");
@@ -494,18 +559,18 @@
         var xb1 = gsBound(timing, trueneg, falsepos, tol, r);
         lim = searchIhigh(nfix / 3, 1.2 * nfix, delta, timing, falseneg, xb1.b, tol, r, nfix);
         res = gsI1(delta, timing, falseneg, xb1.b, lim[0], lim[1], tol, r);
-        var x3 = gsprob(0, res.I, res.a, res.b, 18), flag = Math.abs(x3.powr[0] - alpha), jj = 0, I3 = res.I;
+        var x3 = gsprob(0, res.I, res.a, res.b, r0), flag = Math.abs(x3.powr[0] - alpha), jj = 0, I3 = res.I;
         while (flag > tol && jj < 100) {
           var aa = res.a.slice(0, K - 1).concat([-EXTREMEZ]);
-          var x4 = gsBound1(0, I3, aa, falsepos, 1e-6, 18);
+          var x4 = gsBound1(0, I3, aa, falsepos, 1e-6, r0);
           lim = searchIhigh(nfix / 3, 1.2 * nfix, delta, timing, falseneg, x4.b, tol, r, nfix);
           res = gsI1(delta, timing, falseneg, x4.b, lim[0], lim[1], tol, r);
-          x3 = gsprob(0, res.I, res.a, res.b, 18);
+          x3 = gsprob(0, res.I, res.a, res.b, r0);
           I3 = res.I;
           flag = Math.max(Math.abs(x3.powr[0] - alpha), maxAbsDiff(falsepos, x3.probhi[0]));
           jj++;
         }
-        var y3 = gsprob([0, delta], res.I, res.a, res.b, 18);
+        var y3 = gsprob([0, delta], res.I, res.a, res.b, r0);
         if (maxAbsDiff(falsepos, x3.probhi[0]) > tol) throw new Error("False positive rates not achieved");
         if (maxAbsDiff(falseneg, res.problo) > tol) throw new Error("False negative rates not achieved");
         out = { nI: res.I, upper: { bound: res.b, spend: falsepos, prob: y3.probhi },

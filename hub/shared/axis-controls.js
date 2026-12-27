@@ -23,6 +23,8 @@
     errEl.setAttribute('aria-live', 'polite');
     errEl.setAttribute('aria-atomic', 'true');
     const rangeInputs = new Map();
+    // off: ['min' | 'max' | 'log'] = the plot has no such setting, so the box is shown disabled instead of doing nothing.
+    const off = (a, edge) => (a.off || []).includes(edge) ? ` disabled style="opacity:.5" title="${edge === 'log' ? 'This plot has linear axes only' : 'Fixed in this plot'}"` : '';
 
     function fmtState() {
       const state = { ticks: opts.ticks || 'auto' };
@@ -52,10 +54,10 @@
       row.innerHTML = `
         <label>${a.label}</label>
         <span>min</span>
-        <input type="number" aria-label="${a.label} axis minimum" data-axis="${a.key}" data-edge="min" value="${a.range[0] ?? ''}">
+        <input type="number" aria-label="${a.label} axis minimum" data-axis="${a.key}" data-edge="min" value="${a.range[0] ?? ''}"${off(a, 'min')}>
         <span>max</span>
-        <input type="number" aria-label="${a.label} axis maximum" data-axis="${a.key}" data-edge="max" value="${a.range[1] ?? ''}">
-        <label style="font-weight:400"><input type="checkbox" data-axis="${a.key}" data-edge="log" ${a.log ? 'checked' : ''}> log</label>`;
+        <input type="number" aria-label="${a.label} axis maximum" data-axis="${a.key}" data-edge="max" value="${a.range[1] ?? ''}"${off(a, 'max')}>
+        <label style="font-weight:400"><input type="checkbox" data-axis="${a.key}" data-edge="log" ${a.log ? 'checked' : ''}${off(a, 'log')}> log</label>`;
       rangeInputs.set(a, row.querySelectorAll('input[type="number"]'));
       row.querySelectorAll('input').forEach(inp => {
         inp.addEventListener('change', () => {
