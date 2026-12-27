@@ -524,7 +524,7 @@
     var m = /^fit <- robu\((.*?), data = d,/.exec(lines[idx]), formula = m[1];
     var L = lines.slice(0, idx);
     L.push("# ---- Tipping points in the working correlation rho (Ahmadmeta rve-meta) ----");
-    L.push("# NOT RUN by allmeta: it has no R here. Run this in R and compare with the tipping points shown on the page.");
+    L.push("# NOT RUN by Ahmadmeta: it has no R here. Run this in R and compare with the tipping points shown on the page.");
     L.push("at_rho <- function(rho) {");
     L.push("  f <- robu(" + formula + ", data = d, studynum = cluster, var.eff.size = vi,");
     L.push("            modelweights = \"CORR\", rho = rho, small = TRUE)");
@@ -690,7 +690,7 @@
     var cn = coefficientNames(st.names, p, st.centred);
     var bi = st.buildInfo || {};
     return {
-      _schema: "Ahmadmeta.rve-meta.result.v2",
+      _schema: "allmeta.rve-meta.result.v2",
       software: {
         app: "Ahmadmeta rve-meta",
         version: bi.version || null,

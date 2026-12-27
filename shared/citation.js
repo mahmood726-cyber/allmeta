@@ -25,8 +25,8 @@
   // is added automatically and doesn't need to be declared per app.
 
   var ALLMETA_CITE = {
-    vancouver: 'Ahmad M. allmeta: open browser-only tools for evidence synthesis. v11, 2026. Available from: https://mahmood726-cyber.github.io/allmeta/',
-    bibtex: '@software{ahmad_allmeta_2026,\n  author = {Ahmad, Mahmood},\n  title = {allmeta: open browser-only tools for evidence synthesis},\n  url = {https://mahmood726-cyber.github.io/allmeta/},\n  version = {v11},\n  year = {2026}\n}',
+    vancouver: 'Ahmad M. Ahmadmeta: open browser-only tools for evidence synthesis. v11, 2026. Available from: https://mahmood726-cyber.github.io/allmeta/',
+    bibtex: '@software{ahmad_allmeta_2026,\n  author = {Ahmad, Mahmood},\n  title = {Ahmadmeta: open browser-only tools for evidence synthesis},\n  url = {https://mahmood726-cyber.github.io/allmeta/},\n  version = {v11},\n  year = {2026}\n}',
   };
 
   var CITATIONS = {

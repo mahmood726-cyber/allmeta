@@ -18,7 +18,7 @@ async function open() {
   const context = await browser.newContext();
   await context.route(/^https?:/, route => {
     const u = new URL(route.request().url()), file = ROOT + decodeURIComponent(u.pathname).replace(/^\//, '');
-    if (u.hostname !== 'Ahmadmeta.test' || !existsSync(file)) return route.abort();
+    if (u.hostname !== 'allmeta.test' || !existsSync(file)) return route.abort();
     return route.fulfill({ contentType: TYPES[file.split('.').pop()] || 'application/octet-stream', body: readFileSync(file) });
   });
   const page = await context.newPage();
