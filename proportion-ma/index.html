@@ -1062,9 +1062,10 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      // Panels marked data-alm-noautosave are not part of the page's saved draft.
+      // Panels marked data-alm-noautosave are not part of the page's saved draft; nor is the help language, which is
+      // kept for all pages together.
       AlmAutosave.install({ appKey: 'proportion-ma', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not([data-alm-noautosave] *):not(.alm-lang-switch *)'; }) });
     }
   });
 })();
