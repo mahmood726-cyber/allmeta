@@ -64,6 +64,7 @@ test('one original and one replication: the hybrid estimate is the root for an o
     const yi = [yo, 0.1], vi = [0.04, 0.02], conv = [1, 0], h = P.hybrid(yi, vi, conv, {}), x = exactRoot(yi, vi, conv, 1);
     rows.push({ z: yo / 0.2, page: h.hybrid.est, exact: x, rel: rel(h.hybrid.est, x, 0.2) });
   }
+  assert.ok(rows.every((r) => Number.isFinite(r.rel)), JSON.stringify(rows));   // NaN never compares as worst
   const worst = rows.reduce((a, r) => (r.rel > a.rel ? r : a));
   assert.ok(worst.rel < 1e-9, `original at z = ${worst.z}: page ${worst.page}, root ${worst.exact}`);
 });
@@ -87,4 +88,27 @@ test('the limits (targets that are not whole numbers) and ordinary data are unch
   }
   const yi = [0.61, 0.80, 0.52, 0.95, 0.12, 0.05, 0.20], vi = [0.05, 0.09, 0.04, 0.10, 0.02, 0.03, 0.015], conv = [1, 1, 1, 1, 0, 0, 0], h = P.hybrid(yi, vi, conv, {});
   assert.ok(rel(h.hybrid.est, exactRoot(yi, vi, conv, 3.5), 0.3) < 1e-12);
+});
+
+// Log-scale root for the pairs whose tail probabilities are below the smallest double (z = 75: about 1e-415).
+function logRoot(yi, vi, conv) {        // k originals and k replications: sum of the originals' q = sum of 1 - q of the replications
+  const lse = (a) => { const m = Math.max(...a); return m + Math.log(a.reduce((t, x) => t + Math.exp(x - m), 0)); };
+  const f = (mu) => {
+    const o = [], r = [];
+    yi.forEach((y, i) => { const s = Math.sqrt(vi[i]), u = (y - mu) / s; if (conv[i]) o.push(logQ(u) - logQ(ZCV - mu / s)); else r.push(logQ(-u)); });
+    return lse(o) - lse(r);
+  };
+  let lo = Math.max(...yi.filter((_, i) => !conv[i])), hi = Math.min(...yi.filter((_, i) => conv[i]));
+  for (let i = 0; i < 300; i++) { const m = 0.5 * (lo + hi); if (f(m) > 0) hi = m; else lo = m; }
+  return 0.5 * (lo + hi);
+}
+test('an original at z = 50 to 500: the tail probabilities underflow and the estimate is still the root', () => {
+  // 6.2718 for z = 75 was also found in 80-digit arithmetic; the page gave 5.8909 without a warning.
+  assert.ok(Math.abs(P.hybrid([15, 0.1], [0.04, 0.02], [1, 0], {}).hybrid.est - 6.2718) < 5e-5);
+  for (const [yi, vi, conv] of [
+    [[10, 0.1], [0.04, 0.02], [1, 0]], [[15, 0.1], [0.04, 0.02], [1, 0]], [[40, 0.1], [0.04, 0.02], [1, 0]], [[100, 0.1], [0.04, 0.02], [1, 0]],
+    [[15, 14, 0.1, 0.05], [0.04, 0.03, 0.02, 0.02], [1, 1, 0, 0]]]) {
+    const est = P.hybrid(yi, vi, conv, {}).hybrid.est, x = logRoot(yi, vi, conv);
+    assert.ok(rel(est, x, 0.2) < 1e-9, `${JSON.stringify(yi)}: page ${est}, root ${x}`);
+  }
 });

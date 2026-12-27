@@ -19,7 +19,10 @@ const DEFAULT_ROWS = 10;
 function watch(page) {
   const w = { external: [], errors: [] };
   page.on('request', (r) => { if (!LOCAL.test(r.url())) w.external.push(r.url()); });
-  page.on('pageerror', (e) => w.errors.push(e.message));
+  // WebKit reports a refused file:// fetch ("Fetch API cannot load file:///.../glossary.json due to access control
+  // checks") as a page error even though tooltips.js catches the rejection and falls back. Only that exact message
+  // for a local file is ignored; any other page error, and any network request, still fails the test.
+  page.on('pageerror', (e) => { if (!/^(Fetch API cannot load )?(file:)?\/\/\/?\S*\.json due to access control checks\.$/.test(e.message)) w.errors.push(e.message); });
   return w;
 }
 async function shown(page) {
@@ -50,10 +53,14 @@ test.describe(`${APP} usability`, () => {
     expect(w.errors).toEqual([]);
   });
 
-  test('1b zero install: file:// with the network offline', async ({ page, context }) => {
+  test('1b zero install: file:// with the network offline', async ({ page, context, browserName }) => {
     const w = watch(page);
-    await context.setOffline(true);
+    // WebKit refuses any navigation, file:// included, in an offline context ("WebKit encountered an internal
+    // error"), so there the page is loaded first and the network cut before the analysis runs. w.external still
+    // fails the test if the page asks the network for anything at load or at Run, in every engine.
+    if (browserName !== 'webkit') await context.setOffline(true);
     await page.goto(FILE_URL);
+    if (browserName === 'webkit') await context.setOffline(true);
     await coreVisible(page);
     await expect(page.locator('#funnel circle')).toHaveCount(DEFAULT_ROWS);
     await page.locator('#btn-run').click();
@@ -124,10 +131,13 @@ test.describe(`${APP} usability`, () => {
     await page.goto(PAGE);
     await coreVisible(page);
     await page.evaluate(() => { document.getElementById('src').value = document.getElementById('src').value.replace('0.25, 0.08', '0.95, 0.08'); });
+    // Compare the focus and blur end states, not a frame of the button's 150 ms box-shadow transition: headless
+    // WebKit does not advance CSS transitions between these reads, so both reads returned the start value.
+    await page.locator('#btn-run').evaluate((e) => { e.style.transition = 'none'; });
     let tabsToRun = 0;
     while (tabsToRun < 25 && !(await page.evaluate(() => document.activeElement && document.activeElement.id === 'btn-run'))) { await page.keyboard.press('Tab'); tabsToRun++; }
     expect(tabsToRun).toBeLessThan(25);
-    await page.waitForTimeout(300); // focus styles are transitioned
+    await page.waitForTimeout(300);
     const focused = await page.locator('#btn-run').evaluate((e) => { const s = getComputedStyle(e); return s.outlineStyle + s.outlineWidth + s.boxShadow; });
     const before = await page.locator('#body').innerText();
     await page.keyboard.press('Enter');

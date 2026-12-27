@@ -130,8 +130,10 @@ test('375 px layout: no horizontal overflow from the extras; bubble plot screens
 });
 
 // Keys the ORIGINAL app's autosave writes on main (da66b89), captured with the same procedure.
+// Without idx:14 and idx:15: the two "log" axis boxes are now disabled, and autosave skips disabled fields.
+// Every other positional key keeps its number.
 const MAIN_AUTOSAVE_KEYS = ['alm-plot-1-format', 'alm-plot-1-physical-width', 'alm-plot-1-resolution', 'f-data', 'f-effectlabel',
-  'f-modlabel', 'f-scale', 'f-title', 'idx:1', 'idx:10', 'idx:11', 'idx:12', 'idx:13', 'idx:14', 'idx:15', 'idx:17', 'idx:2', 'idx:6'];
+  'f-modlabel', 'f-scale', 'f-title', 'idx:1', 'idx:10', 'idx:11', 'idx:12', 'idx:13', 'idx:17', 'idx:2', 'idx:6'];
 test('original autosave keys are exactly those on main; the extras are never saved into them', async ({ page }) => {
   await ready(page);
   const keysOf = appKey => page.evaluate(k => Object.keys((JSON.parse(localStorage.getItem('alm-autosave:' + k) || '{}').values) || {}).sort(), appKey);

@@ -377,8 +377,41 @@
 
     function rVar(nm) { return "R_" + String(nm).replace(/[^A-Za-z0-9._]/g, "."); }   // a syntactically safe R object name for a known matrix
     function rName(s) { return /^[A-Za-z.][A-Za-z0-9._]*$/.test(s) ? s : "`" + s.replace(/`/g, "") + "`"; }
+    // An R string cannot hold U+0000, and a script file with one does not parse. Write such labels and names with a
+    // visible mark instead, still one name per label: a mark that would repeat another label gets a number.
+    function withoutNul(inp) {
+      var all = Object.create(null), made = Object.create(null), R = null, mods = null;
+      function strs(fn) {
+        Object.keys(inp.columns).forEach(function (c) { fn(c); inp.columns[c].forEach(function (v) { fn(String(v)); }); });
+        if (inp.mods) Object.keys(inp.mods).forEach(fn);
+        if (inp.R) Object.keys(inp.R).forEach(function (nm) { fn(nm); inp.R[nm].labels.forEach(function (v) { fn(String(v)); }); });
+      }
+      strs(function (v) { all[v] = true; });
+      if (!Object.keys(all).some(function (v) { return v.indexOf("\u0000") >= 0; })) return null;
+      function safe(v) {
+        v = String(v);
+        if (v.indexOf("\u0000") < 0) return v;
+        if (made[v]) return made[v];
+        var base = v.replace(/\u0000/g, "<U+0000>"), name = base, n = 2;
+        while (all[name]) name = base + "#" + n++;
+        all[name] = true;
+        return (made[v] = name);
+      }
+      var columns = {};
+      Object.keys(inp.columns).forEach(function (c) { columns[safe(c)] = inp.columns[c].map(safe); });
+      if (inp.mods) { mods = {}; Object.keys(inp.mods).forEach(function (m) { mods[safe(m)] = inp.mods[m]; }); }
+      if (inp.R) { R = {}; Object.keys(inp.R).forEach(function (nm) { R[safe(nm)] = Object.assign({}, inp.R[nm], { labels: inp.R[nm].labels.map(safe) }); }); }
+      function term(t) { return t.split("/").map(function (part) { return part.split(":").map(function (x) { return safe(x.trim()); }).join(":"); }).join("/"); }
+      return { input: Object.assign({}, inp, { columns: columns, mods: mods, R: R, terms: inp.terms.map(term) }), safe: safe, term: term };
+    }
     function rScript() {
-      var f = last.fit, inp = last.input, L = ["# Meta-analysis with several random-intercept terms, as run on the allmeta page", "# 'Crossed and multilevel random effects' (crossed-ma). Needs the R package metafor.", "library(metafor)", "", "dat <- data.frame("];
+      var f = last.fit, inp = last.input, clean = withoutNul(inp);
+      if (clean) {
+        inp = clean.input;
+        f = Object.assign({}, f, { names: f.names.map(clean.safe), terms: f.terms.map(function (t) { return Object.assign({}, t, { name: clean.term(t.name), columns: t.columns.map(clean.safe) }); }) });
+      }
+      var L = ["# Meta-analysis with several random-intercept terms, as run on the allmeta page", "# 'Crossed and multilevel random effects' (crossed-ma). Needs the R package metafor.", "library(metafor)", "", "dat <- data.frame("];
+      if (clean) L.splice(2, 0, "# A NUL character (U+0000) in a label or name cannot be written in R; it is shown as <U+0000> here.");
       L.push("  yi = " + K.rVec(inp.yi) + ",", "  vi = " + K.rVec(inp.vi) + ",");
       Object.keys(inp.columns).forEach(function (c) { L.push("  " + rName(c) + " = " + K.rStrVec(inp.columns[c]) + ","); });
       var factors = inp.factors || [], dummy = {};

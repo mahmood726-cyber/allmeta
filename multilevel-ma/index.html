@@ -163,6 +163,8 @@
     //    beside an SE that starts with 0 ("0,05"), or an effect of 0 followed by a second "0,xx" ("1, 0,35, 0,12").
     function commaSigns(p) {
       var digits = function (x) { return /^\d+$/.test(x || ''); };
+      // "0,05, 0.12": an effect of exactly 0 with an SE that starts with 0, then another number
+      if (/^[-+]?0$/.test(p[1]) && /^0\d+$/.test(p[2]) && /^\d*\.\d+$/.test(p[3] || '')) return 2;
       if (!digits(p[2]) || !digits(p[3])) return 0;
       if (Number(p[2]) === 0) return 2;
       if (!/^[-+]?\d+$/.test(p[1])) return 0;

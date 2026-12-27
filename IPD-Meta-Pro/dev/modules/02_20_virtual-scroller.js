@@ -2563,6 +2563,9 @@ const IPDPowerCalculator = {
 
 
 
+    // Power of the two-sided z test at |effect| / SE = z: both rejection regions (one was left out: 2.5% at no effect)
+    twoSidedPower: function(z, zAlpha) { return AlmTail.pnormUpper(zAlpha - z) + AlmTail.pnormUpper(zAlpha + z); },
+
     // Calculate required number of studies for desired power
 
     calculateRequiredStudies: function(options = {}) {
@@ -2645,7 +2648,7 @@ const IPDPowerCalculator = {
 
             const sePooled = Math.sqrt((tau2 + withinStudyVar) / numStudies);   // as achievedPower below (tau2 was not divided by k)
 
-            const achievedPower = this.pnorm(Math.abs(effectSize) / sePooled - zAlpha);
+            const achievedPower = this.twoSidedPower(Math.abs(effectSize) / sePooled, zAlpha);
 
             powerCurve.push({ k: numStudies, power: achievedPower });
 
@@ -2669,7 +2672,7 @@ const IPDPowerCalculator = {
 
             targetPower: power,
 
-            achievedPower: this.pnorm(Math.abs(effectSize) / Math.sqrt(totalVar / k) - zAlpha),
+            achievedPower: this.twoSidedPower(Math.abs(effectSize) / Math.sqrt(totalVar / k), zAlpha),
 
             powerCurve: powerCurve,
 
@@ -2725,7 +2728,7 @@ const IPDPowerCalculator = {
 
         const sePooled = Math.sqrt(tau2 / numStudies + withinStudyVar / numStudies);
 
-        const power = this.pnorm(Math.abs(effectSize) / sePooled - zAlpha);
+        const power = this.twoSidedPower(Math.abs(effectSize) / sePooled, zAlpha);
 
 
 
@@ -2743,7 +2746,7 @@ const IPDPowerCalculator = {
 
                 I2: (t2 / (t2 + withinStudyVar)) * 100,
 
-                power: this.pnorm(Math.abs(effectSize) / se - zAlpha)
+                power: this.twoSidedPower(Math.abs(effectSize) / se, zAlpha)
 
             };
 
@@ -3015,7 +3018,27 @@ const IPDPowerCalculator = {
 
 
 
+// "1e3" is a thousand; parseInt read it as 1. NaN when it is not a whole number, for the caller to refuse.
+function wholeNumberIn(id) {
+    const text = document.getElementById(id).value.trim(), v = Number(text);
+    return text !== '' && Number.isInteger(v) ? v : NaN;
+}
+
 function runPowerCalculation(type) {
+
+    // blank or impossible inputs gave NaN or a negative variance; the last result must not stay beside them
+    const value = (id) => { const el = document.getElementById(id); return el ? Number(el.value.trim() === '' ? NaN : el.value) : NaN; };
+    const rules = type === 'studies'
+        ? [['pwrEffectSize', (v) => v !== 0, 'the effect size must be a number other than 0'], ['pwrTau2', (v) => v >= 0, 'τ² must be 0 or above'],
+           ['pwrAvgN', (v) => v >= 1 && Number.isInteger(v), 'patients per study must be a whole number of 1 or more'], ['pwrEvents', (v) => v >= 1 && Number.isInteger(v), 'events per study must be a whole number of 1 or more'],
+           ['pwrPower', (v) => v > 0 && v < 1, 'the desired power must be between 0 and 1']]
+        : type === 'power'
+        ? [['pwrEffectSize2', () => true, 'the effect size must be a number'], ['pwrTau22', (v) => v >= 0, 'τ² must be 0 or above'],
+           ['pwrNumStudies', (v) => v >= 1 && Number.isInteger(v), 'the number of studies must be a whole number of 1 or more'], ['pwrAvgN2', (v) => v >= 1 && Number.isInteger(v), 'patients per study must be a whole number of 1 or more']]
+        : [['pwrTau23', (v) => v >= 0, 'τ² must be 0 or above'], ['pwrNumStudies3', (v) => v >= 1 && Number.isInteger(v), 'the number of studies must be a whole number of 1 or more'],
+           ['pwrEvents3', (v) => v >= 1 && Number.isInteger(v), 'events per study must be a whole number of 1 or more'], ['pwrPower3', (v) => v > 0 && v < 1, 'the desired power must be between 0 and 1']];
+    const broken = rules.find(([id, ok]) => { const v = value(id); return !Number.isFinite(v) || !ok(v); });
+    if (broken) { document.getElementById('powerResults').innerHTML = ''; showNotification('Not computed: ' + broken[2] + '.', 'warning'); return; }
 
     let result, html;
 
@@ -3029,9 +3052,9 @@ function runPowerCalculation(type) {
 
             tau2: parseFloat(document.getElementById('pwrTau2').value),
 
-            avgStudyN: parseInt(document.getElementById('pwrAvgN').value),
+            avgStudyN: wholeNumberIn('pwrAvgN'),
 
-            avgEvents: parseInt(document.getElementById('pwrEvents').value),
+            avgEvents: wholeNumberIn('pwrEvents'),
 
             outcomeType: document.getElementById('pwrOutcome').value,
 
@@ -3117,9 +3140,9 @@ function runPowerCalculation(type) {
 
             tau2: parseFloat(document.getElementById('pwrTau22').value),
 
-            numStudies: parseInt(document.getElementById('pwrNumStudies').value),
+            numStudies: wholeNumberIn('pwrNumStudies'),
 
-            avgStudyN: parseInt(document.getElementById('pwrAvgN2').value)
+            avgStudyN: wholeNumberIn('pwrAvgN2')
 
         });
 
@@ -3193,9 +3216,9 @@ function runPowerCalculation(type) {
 
             tau2: parseFloat(document.getElementById('pwrTau23').value),
 
-            numStudies: parseInt(document.getElementById('pwrNumStudies3').value),
+            numStudies: wholeNumberIn('pwrNumStudies3'),
 
-            avgEvents: parseInt(document.getElementById('pwrEvents3').value),
+            avgEvents: wholeNumberIn('pwrEvents3'),
 
             power: parseFloat(document.getElementById('pwrPower3').value)
 
@@ -3320,24 +3343,27 @@ const MetaAnalyticSEM = {
 
         const sampleSizes = [];
         const leftOut = [];
+        let excluded = 0;
 
 
 
         for (const study of studies) {
 
-            const studyData = data.filter(d => d[studyVar] === study);
+            // Participants with a value for every variable. (A missing value was counted as 0, which moves the correlations.)
+            const vars = [exposure, mediator, outcome, ...covariates];
+            const all = data.filter(d => d[studyVar] === study);
+            const studyData = all.map(d => Object.fromEntries(vars.map(v => [v, this.number(d[v])]))).filter(d => vars.every(v => Number.isFinite(d[v])));
+            excluded += all.length - studyData.length;
 
             const n = studyData.length;
 
             // Calculate correlations
 
-            const vars = [exposure, mediator, outcome, ...covariates];
-
             const corMatrix = this.calculateCorrelationMatrix(studyData, vars);
 
             // Fisher's z has variance 1/(n - 3): a study of 3 patients or fewer, or one with a constant or perfectly
             // correlated variable, has no usable one (it made every SE, p-value and interval NaN). It is left out by name.
-            if (n <= 3) { leftOut.push(`${study} (n = ${n}; at least 4 needed)`); continue; }
+            if (n <= 3) { leftOut.push(`${study} (n = ${n} with complete data; at least 4 needed)`); continue; }
             if (!corMatrix.matrix.every((row, i) => row.every((r, j) => i === j || Math.abs(r) < 1 - 1e-12))) {
                 leftOut.push(`${study} (a variable is constant, or two are perfectly correlated)`); continue;
             }
@@ -3379,6 +3405,8 @@ const MetaAnalyticSEM = {
 
             leftOut: leftOut,
 
+            excludedParticipants: excluded,
+
             totalN: totalN,
 
             pooledCorrelations: pooledCorr,
@@ -3406,6 +3434,11 @@ const MetaAnalyticSEM = {
     },
 
 
+
+    // a number, or a text cell that is one; anything else (blank, null, text) is missing
+    number: function(v) {
+        return typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+    },
 
     calculateCorrelationMatrix: function(data, vars) {
 
@@ -3958,6 +3991,8 @@ function showMediationAnalysis() {
 
 function runMASEMAnalysis() {
 
+    // never leave the result of another selection on screen
+    document.getElementById('masemResults').innerHTML = '';
     try {
 
         const exposure = document.getElementById('semExposure').value;
@@ -4006,15 +4041,15 @@ function runMASEMAnalysis() {
 
                     <div style="font-family:monospace;font-size:1.1rem;">
 
-                        <span style="background:var(--accent-primary);color:white;padding:0.3rem 0.6rem;border-radius:4px;">${exposure}</span>
+                        <span style="background:var(--accent-primary);color:white;padding:0.3rem 0.6rem;border-radius:4px;">${escapeHTML(exposure)}</span>
 
                         <span style="margin:0 0.5rem;">—<sup style="font-size:0.7rem;">a=${paths.a.estimate.toFixed(3)}</sup>→</span>
 
-                        <span style="background:var(--accent-info);color:white;padding:0.3rem 0.6rem;border-radius:4px;">${mediator}</span>
+                        <span style="background:var(--accent-info);color:white;padding:0.3rem 0.6rem;border-radius:4px;">${escapeHTML(mediator)}</span>
 
                         <span style="margin:0 0.5rem;">—<sup style="font-size:0.7rem;">b=${paths.b.estimate.toFixed(3)}</sup>→</span>
 
-                        <span style="background:var(--accent-success);color:white;padding:0.3rem 0.6rem;border-radius:4px;">${outcome}</span>
+                        <span style="background:var(--accent-success);color:white;padding:0.3rem 0.6rem;border-radius:4px;">${escapeHTML(outcome)}</span>
 
                     </div>
 
@@ -4036,7 +4071,7 @@ function runMASEMAnalysis() {
 
                     <tr>
 
-                        <td>${paths.a.label}</td>
+                        <td>${escapeHTML(paths.a.label)}</td>
 
                         <td>${paths.a.estimate.toFixed(4)}</td>
 
@@ -4050,7 +4085,7 @@ function runMASEMAnalysis() {
 
                     <tr>
 
-                        <td>${paths.b.label}</td>
+                        <td>${escapeHTML(paths.b.label)}</td>
 
                         <td>${paths.b.estimate.toFixed(4)}</td>
 
@@ -4064,7 +4099,7 @@ function runMASEMAnalysis() {
 
                     <tr>
 
-                        <td>${paths.cPrime.label}</td>
+                        <td>${escapeHTML(paths.cPrime.label)}</td>
 
                         <td>${paths.cPrime.estimate.toFixed(4)}</td>
 
@@ -4152,7 +4187,7 @@ function runMASEMAnalysis() {
 
                         <tr>
 
-                            <td>${h.pair}</td>
+                            <td>${escapeHTML(h.pair)}</td>
 
                             <td>${h.Q.toFixed(2)}</td>
 
@@ -4172,6 +4207,7 @@ function runMASEMAnalysis() {
 
                     <strong>Study Information:</strong> ${result.nStudies} studies, N = ${result.totalN.toLocaleString()} patients
                     ${result.leftOut.length ? `<br><strong>Left out:</strong> ${escapeHTML(result.leftOut.join('; '))}.` : ''}
+                    ${result.excludedParticipants ? `<br>${result.excludedParticipants} participant${result.excludedParticipants === 1 ? '' : 's'} without a value for all three variables not used.` : ''}
 
                 </div>
 
@@ -10251,15 +10287,22 @@ function calculatePower() {
 
     const effect = parseFloat(document.getElementById('pwrEffect').value);
 
-    const k = parseInt(document.getElementById('pwrStudies').value);
+    const k = wholeNumberIn('pwrStudies');
 
-    const n = parseInt(document.getElementById('pwrN').value);
+    const n = wholeNumberIn('pwrN');
 
     const tau2 = parseFloat(document.getElementById('pwrTau2').value);
 
     const alpha = parseFloat(document.getElementById('pwrAlpha').value);
 
     const twoSided = document.getElementById('pwrTest').value === 'two-sided';
+
+    const pwRefuse = (msg) => { document.getElementById('powerResult').innerHTML = '<div class="alert alert-warning">Not computed: ' + msg + '</div>'; };
+    if (!Number.isFinite(effect)) return pwRefuse('enter the expected effect as a number.');
+    if (!(k >= 1)) return pwRefuse('the number of studies must be a whole number of 1 or more.');
+    if (!(n >= 1)) return pwRefuse('the number of patients per study must be a whole number of 1 or more.');
+    if (!(tau2 >= 0)) return pwRefuse('τ² must be 0 or above.');
+    if (!(alpha > 0 && alpha < 1)) return pwRefuse('α must be between 0 and 1.');
 
 
 
@@ -10278,7 +10321,8 @@ function calculatePower() {
 
     const z_effect = Math.abs(effect) / se;
 
-    const power = 1 - MathUtils.normCDF(z_alpha - z_effect);
+    // a two-sided test can also reject in the other direction: with no effect the power is alpha, not alpha / 2
+    const power = AlmTail.pnormUpper(z_alpha - z_effect) + (twoSided ? AlmTail.pnormUpper(z_alpha + z_effect) : 0);
 
 
 
@@ -10363,6 +10407,7 @@ function calculateSampleSize() {
 
     // (within + tau2) / k = requiredVar (was within / max(0.001, requiredVar - tau2): tau2 not divided by k)
     const k = Math.ceil((withinVar + tau2) / requiredVar);
+    if (!Number.isSafeInteger(k)) return ssRefuse('Not computed: the effect is so small, or the variance so large, that the number of studies cannot be counted.');
 
 
 
