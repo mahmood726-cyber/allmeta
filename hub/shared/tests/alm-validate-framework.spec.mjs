@@ -57,15 +57,20 @@ test('R package hash mismatch is refused before boot @slow',async({page})=>{
   } finally { await site.close(); }
 });
 
-test('file protocol verifies selected corpus files and replays without a server',async({page,context})=>{
+test('file protocol verifies selected corpus files and replays without a server',async({page,context,browserName})=>{
   test.setTimeout(180000);
+  const outside=[];page.on('request',r=>{if(!/^(file|data|blob):/.test(r.url()))outside.push(r.url());});
   await page.goto(pathToFileURL(resolve(ROOT,'heterogeneity/index.html')).href);
-  await context.setOffline(true);
+  // WebKit in Playwright cannot read a selected file in an offline context (NotReadableError), so there the files are
+  // read first and the network is cut before the replay. No engine may ask the network for anything.
+  if(browserName!=='webkit')await context.setOffline(true);
   await page.locator('#alm-validate input[type=file]').setInputFiles([
     resolve(ROOT,'heterogeneity/validate/corpus/corpus.json'),resolve(ROOT,'heterogeneity/validate/corpus/reference.json')
   ]);
+  if(browserName==='webkit'){await page.evaluate(()=>AlmHetValidation.prepare());await context.setOffline(true);}
   const result=await page.evaluate(()=>AlmHetValidation.runCorpus());
   expect(result.checks).toBe(131781);expect(result.passed).toBe(131781);expect(result.displayFails.slice(0,3)).toEqual([]);
+  expect(outside).toEqual([]);
 });
 
 // Explicit runner stub: exercises fail-closed UI plumbing, not R numerical parity.
