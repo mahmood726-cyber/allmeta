@@ -60,4 +60,4 @@ node --check evidenceos/app.js
 
 EvidenceOS currently detects evidence-update signals. It does not change a
 clinical pooled estimate until effect extraction is connected to the existing
-allmeta/WebR analysis engines and source-backed extraction review passes.
+Ahmadmeta/WebR analysis engines and source-backed extraction review passes.
