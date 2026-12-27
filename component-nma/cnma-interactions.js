@@ -74,7 +74,7 @@
 
   function csv(res, cmp) {
     const f = (x) => (x === null || x === undefined || !Number.isFinite(x) ? 'NA' : String(x));
-    const q = (s) => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
+    const q = (s) => { s = String(s); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const lines = ['model,type,name,estimate,se,lower,upper,z,p'];
     for (const model of ['common', 'random']) {
       for (const r of res[model].components) lines.push([model, res.interactions.includes(r.name) ? 'interaction' : 'component', q(r.name), f(r.est), f(r.se), f(r.lower), f(r.upper), f(r.z), f(r.p)].join(','));

@@ -27,7 +27,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 24rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -61,6 +61,8 @@
     #par-panel { grid-column: 1 / -1; }
     #par-panel h3 { font-size: 0.8rem; margin: 0.75rem 0 0.35rem; color: var(--muted); }
     #par-titles p { margin: 0 0 0.25rem; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <!-- Cycle 2.8 shared UX modules — wired per RETROFIT_AUDIT.md:
@@ -78,6 +80,8 @@
   <script src="../shared/copas-input.js"></script>
   <script src="copas-advanced.js"></script>
   <script src="copas-orbbound.js"></script>
+  <script src="copas-worstcase.js"></script>
+  <script src="copas-worstcase-ui.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
@@ -285,6 +289,7 @@
       <pre id="orb-rcall" style="white-space:pre-wrap;font-size:0.75rem"></pre>
       <div class="actions"><button type="button" id="orb-csv" disabled>Download CSV</button></div>
     </section>
+    <section class="panel" id="wc-panel" data-alm-noautosave aria-labelledby="wc-h"></section>
   </main>
   <footer>
     Copas JB. What works?: Selectivity models and meta-analysis. <em>J R Stat Soc Ser A</em> 1999;162:95&#8211;109 (seminal selection-model paper); Copas JB, Shi JQ. Meta-analysis, funnel plots and sensitivity analysis. <em>Biostatistics</em> 2000;1:247&#8211;262 (extension). <strong>Implementation:</strong> <code>shared/copas-core.js</code> ports the whole of <code>metasens::copas()</code> (metasens 1.5-3) &#8212; the &#947; grids, the <code>ngrid</code>&#215;<code>ngrid</code> profile-MLE contour surface, R&#8217;s own <code>contourLines()</code> and <code>pretty()</code> machinery, the approximate orthogonal line with its per-contour regressions, the four-parameter residual-selection-bias fit (<code>pval.rsb</code>) and metasens&#8217;s <code>TE.adjust</code> selection rule. <strong>The optimiser:</strong> the box-constrained maximisation is a transliteration of R&#8217;s own <code>optim(method = &quot;L-BFGS-B&quot;)</code> with its default control, including <code>optim</code>&#8217;s finite-difference gradient for the four-parameter fit, evaluated with R&#8217;s <code>pnorm</code> and <code>dnorm</code> in R&#8217;s operation order, with correctly rounded <code>exp</code>, <code>log</code> and <code>pow</code> on the likelihood path, and started from <code>metagen()</code>&#8217;s own start values (metafor&#8217;s DL &#964;&sup2;, and its REML &#964;&sup2; for up to 250 studies, reproduced to the last bit; above 250 studies the REML value is computed in closed form and agrees to about 10<sup>-15</sup> relative), so its first start stops where metasens stops. The four-parameter residual-selection-bias fit (<code>pval.rsb</code>) is also started a second time, from the stage-4 maximum with the selection-bias term set to 0, and the better fit is kept: metasens&#8217;s single start can stop at a local point. <strong>Where that differs from metasens:</strong> on the 21 inputs of the R-validation set (<code>hub/shared/tests/unit/hta-copas-r-validation.json</code>, REML, ngrid 20, sign.rsb 0.5) the second start was better at one or more grid points in 7, and <code>pval.rsb</code> then differs from metasens&#8217;s by up to 0.89 (sim03; 0.063 for molloy2014, and 0.008 or less for the other five). The second start can change the selected adjusted estimate or cause it to be withheld: on those 21 inputs it changed the adjusted estimate only for sim03 (0.2876 here against 0.2773 from metasens). On the other 14 inputs <code>pval.rsb</code> agrees with metasens to 1.2&times;10<sup>-7</sup> or better. Not every reported value is bit-identical to metasens&#8217;s; the agreement is counted below. <strong>What is checked, and where it falls short:</strong> the committed suite checks every deterministic stage against R to 1e-9 on one reference dataset (<code>metadat::dat.hackshaw1998</code>, k&nbsp;=&nbsp;37) in three configurations, and the profile MLE against a separate <code>metasens</code> oracle on a second dataset (<code>copas/tests/fixtures/copas-oracle.json</code>, driven in a browser by <code>hub/shared/tests/copas-parity.spec.mjs</code> and in Node by <code>copas/tests/copas-oracle.test.mjs</code>). The validation archive extends this to 46 inputs (138 configurations). Its run on the first start alone (before the second start above was added; not re-run since, and the second start can only raise the objective of the four-parameter fit) reports that the objective attained here is no worse than metasens&#8217;s at all 42,498 comparable points: at every one of them the two agree within the pre-registered slack of 10<sup>-12</sup> relative (largest difference 3.4&#215;10<sup>-14</sup>), so it is worse at 0 of 42,498, in 0 of 138 configurations, and lower at none. The pre-registered requirement (&#8220;never worse&#8221;) is therefore met on the pre-registered corpus of 46 inputs (a measured result, not a guarantee for other inputs); the earlier page versions that did not meet it, and the re-pinning of the archive&#8217;s counts, are recorded in its <code>DEVIATIONS.md</code>. <strong>What it costs:</strong> a fit is <code>ngrid</code>&#215;<code>ngrid</code> profile maximum-likelihood maximisations on the main thread of this tab &#8212; 400 at the default. Measured on 12 November 2026 on a 4-core Windows PC, under Node 24 and in headless Chrome alike: about 0.3&nbsp;s for the ten studies this page loads with, and about 0.5&nbsp;s for <code>dat.hackshaw1998</code> (k&nbsp;=&nbsp;37). The elapsed time of each fit is reported above the results. Changing the y-axis range only redraws the chart; changing <code>ngrid</code>, the &#964;&sup2; method, <code>sign.rsb</code> or the CI level refits, and those controls are debounced. <strong>Small k:</strong> this app warns below k&nbsp;=&nbsp;15 and treats 3&nbsp;&#8804;&nbsp;k&nbsp;&lt;&nbsp;15 output as illustrative rather than refusing it; k&nbsp;&#8805;&nbsp;15 is this project&#8217;s own operating threshold, not a published one.
@@ -605,6 +610,7 @@
 
     function run() {
       if (window.AlmCopasOrbbound) window.AlmCopasOrbbound.invalidateIfChanged();
+      if (window.AlmCopasWorstCaseUI) window.AlmCopasWorstCaseUI.invalidateIfChanged();
       var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
       var refusedRows = _refusedOnLoad;
       _refusedOnLoad = 0;
@@ -1223,6 +1229,11 @@
 
     // ---- module init ----
 
+    // copas/copas-worstcase-ui.js: optional; the worst-case panel only, independent of the fit above.
+    if (window.AlmCopasWorstCaseUI) window.AlmCopasWorstCaseUI.mount({
+      rows: function () { return parse(document.getElementById('src').value); },
+      opts: function () { var o = readOpts(); return { method_tau: o.method_tau, level_ma: o.level_ma }; }
+    });
     // copas/copas-orbbound.js: optional; the bound panel only, independent of the fit above.
     if (window.AlmCopasOrbbound) window.AlmCopasOrbbound.mount({
       rows: function () { return parse(document.getElementById('src').value); },

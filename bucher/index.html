@@ -27,7 +27,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 24rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -36,9 +36,9 @@
     label { display: block; font-size: 0.85rem; margin-bottom: 0.55rem; }
     label .lbl { display: block; margin-bottom: 0.15rem; font-weight: 500; }
     label .hint { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
-    input[type="number"], select { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
+    input[type="number"], input[type="text"], select { width: 100%; min-width: 0; box-sizing: border-box; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
                      border-radius: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 1rem; }
@@ -127,10 +127,10 @@
 
     <section class="panel">
       <h2>Indirect comparison</h2>
-      <table>
+      <div style="overflow-x:auto"><table>
         <thead><tr><th>Comparison</th><th>Estimate</th><th>SE</th><th>95% <span data-gloss="ci">CI</span></th><th>p</th></tr></thead>
         <tbody id="body"></tbody>
-      </table>
+      </table></div>
       <h2 style="margin-top:0.5rem">Forest</h2>
       <svg id="plot" viewBox="0 0 600 180" role="img" aria-label="Forest plot of direct and indirect estimates"></svg>
 

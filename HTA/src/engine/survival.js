@@ -151,12 +151,16 @@ class SurvivalAnalysisEngine {
      * Calculate median survival from KM curve
      */
     calculateMedian(points) {
-        for (let i = 0; i < points.length; i++) {
-            if (points[i].survival <= 0.5) {
-                if (i === 0) return points[i].time;
+        // Everyone is alive at time 0: a curve whose first digitised point is later than 0 starts at (0, 1), so a
+        // first point already at or below 0.5 is interpolated from there like any other step (it used to be returned as is).
+        const pts = this._anchorAtZero(points);
+        for (let i = 0; i < pts.length; i++) {
+            if (pts[i].survival <= 0.5) {
+                if (i === 0) return pts[i].time;
                 // Linear interpolation
-                const prev = points[i - 1];
-                const curr = points[i];
+                const prev = pts[i - 1];
+                const curr = pts[i];
+                if (curr.survival === prev.survival) return curr.time;
                 const frac = (0.5 - prev.survival) / (curr.survival - prev.survival);
                 return prev.time + frac * (curr.time - prev.time);
             }
@@ -165,20 +169,47 @@ class SurvivalAnalysisEngine {
     }
 
     /**
+     * Points with the origin (time 0, survival 1) in front when the first point is later than time 0.
+     */
+    _anchorAtZero(points) {
+        if (points.length > 0 && points[0].time > 0) return [{ time: 0, survival: 1 }, ...points];
+        return points;
+    }
+
+    /**
      * Calculate restricted mean survival time (RMST)
      */
     calculateRestrictedMean(points, maxTime = null) {
         if (points.length === 0) return 0;
 
-        const tMax = maxTime || points[points.length - 1].time;
+        // The area runs from time 0, where survival is 1. Without a point at time 0 the first interval used to be
+        // left out (points (1, 0.9), (2, 0.8) gave 0.85, the area from 1 to 2 only; from 0 it is 1.8).
+        const pts = this._anchorAtZero(points);
+        const last = pts[pts.length - 1].time;
+        let tMax = last;
+        if (maxTime !== null && maxTime !== undefined) {
+            // A horizon is one positive number. Text, a vector or a negative value used to be compared as it came
+            // ("abc" and [1, 2] gave the unrestricted area, -1 gave 0) with nothing said.
+            if (typeof maxTime !== 'number' || !Number.isFinite(maxTime) || maxTime <= 0) {
+                throw new Error('RMST horizon must be one finite number greater than 0');
+            }
+            tMax = Math.min(maxTime, last); // no extrapolation beyond the last point
+        }
         let rmst = 0;
 
-        for (let i = 1; i < points.length; i++) {
-            if (points[i].time > tMax) break;
-
-            const dt = points[i].time - points[i - 1].time;
-            const avgSurv = (points[i].survival + points[i - 1].survival) / 2;
-            rmst += dt * avgSurv;
+        for (let i = 1; i < pts.length; i++) {
+            const t0 = pts[i - 1].time;
+            if (t0 >= tMax) break;
+            const t1 = pts[i].time;
+            const s0 = pts[i - 1].survival;
+            let end = t1;
+            let s1 = pts[i].survival;
+            if (t1 > tMax) {
+                // the horizon falls inside this interval: integrate up to it (the whole interval used to be dropped)
+                end = tMax;
+                s1 = s0 + (pts[i].survival - s0) * (tMax - t0) / (t1 - t0);
+            }
+            rmst += (end - t0) * (s0 + s1) / 2;
         }
 
         return rmst;

@@ -23,8 +23,8 @@
     header p{margin:0;color:var(--muted);font-size:.9rem;max-width:84ch}
     .toolbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding:.6rem clamp(1rem,3vw,3rem);background:var(--panel);border-bottom:1px solid var(--border)}
     .layout{display:grid;grid-template-columns:minmax(300px,27rem) 1fr;gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
-    @media (max-width:1000px){.layout{grid-template-columns:1fr}}
-    .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
+    @media (max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}}
+    .panel{overflow-x:auto;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
     .panel h2{margin:0 0 .6rem;font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
     label{display:block;margin-bottom:.6rem;font-size:.85rem}
     .hint{color:var(--muted);font-size:.74rem}
@@ -65,6 +65,7 @@
         <h2>Transitivity — covariates by node</h2>
         <label class="hint" style="margin:0 0 .3rem">First non-# row is the header: <code>trial, node, &lt;modifier1&gt;, &lt;modifier2&gt;, …</code>; then one row per trial.</label>
         <textarea id="f-transit" aria-label="Transitivity covariates"></textarea>
+        <p class="hint" id="header-note" role="status" aria-live="polite" hidden style="color:var(--warn)"></p>
       </section>
       <section class="panel">
         <h2>Representativeness — vs target</h2>
@@ -124,6 +125,18 @@
         trials.push({ trial: c[0], node: c[1], mods: mods });
       });
       return { trials: trials, modifiers: modifiers };
+    }
+    // The first line is read as the header. When its modifier cells are all numbers it is a trial, and that trial would be
+    // left out of the screen with its values shown as column names.
+    function headerIsData(text) {
+      var first = String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== "#"; })[0];
+      var c = first ? first.split(",").map(function (s) { return s.trim(); }).slice(2) : [];
+      return c.length > 0 && c.every(function (x) { return x !== "" && isFinite(Number(x)); });
+    }
+    function renderHeaderNote(text) {
+      var el = $("header-note"), bad = headerIsData(text);
+      el.hidden = !bad;
+      el.textContent = bad ? "The first line looks like a trial, not a header, so that trial is left out of the screen. Add a header line first, for example: trial, node, mean age, BMI." : "";
     }
     function parseRep(text) {
       var modifiers = [], trial = {}, target = {};
@@ -187,7 +200,7 @@
     }
     function csvCell(v) {
       var t = String(v == null ? "" : v);
-      if (/^[=+@\t\r]/.test(t)) t = "'" + t;
+      if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t;
       return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
     }
     function judgementCsv() {
@@ -208,6 +221,7 @@
     function run() {
       window.__lastTransit = null;
       var tin = parseTransit($("f-transit").value);
+      renderHeaderNote($("f-transit").value);
       var tHost = $("transit-out");
       if (tin.trials.length && tin.modifiers.length) {
         var tr = window.AlmTransitivity.assessTransitivity(tin);

@@ -1,0 +1,83 @@
+{
+ "seed": 20261223,
+ "scenarios": {
+  "uniform": {
+   "assessments": 20000,
+   "consistentFlagged": 0,
+   "p1": {
+    "n": 20000,
+    "flagged": 20000
+   },
+   "p2": {
+    "n": 19998,
+    "flagged": 19998
+   },
+   "p3": {
+    "n": 20000,
+    "verdictChanged": 4738,
+    "flagged": 4738,
+    "byDomain": {
+     "D1": {
+      "n": 3929,
+      "changed": 1393
+     },
+     "D2": {
+      "n": 4078,
+      "changed": 774
+     },
+     "D3": {
+      "n": 3948,
+      "changed": 734
+     },
+     "D4": {
+      "n": 4056,
+      "changed": 740
+     },
+     "D5": {
+      "n": 3989,
+      "changed": 1097
+     }
+    }
+   }
+  },
+  "ni-light": {
+   "assessments": 20000,
+   "consistentFlagged": 0,
+   "p1": {
+    "n": 20000,
+    "flagged": 20000
+   },
+   "p2": {
+    "n": 19993,
+    "flagged": 19993
+   },
+   "p3": {
+    "n": 20000,
+    "verdictChanged": 4410,
+    "flagged": 4410,
+    "byDomain": {
+     "D1": {
+      "n": 4052,
+      "changed": 1287
+     },
+     "D2": {
+      "n": 4018,
+      "changed": 771
+     },
+     "D3": {
+      "n": 3937,
+      "changed": 539
+     },
+     "D4": {
+      "n": 4048,
+      "changed": 658
+     },
+     "D5": {
+      "n": 3945,
+      "changed": 1155
+     }
+    }
+   }
+  }
+ }
+}

@@ -2301,6 +2301,23 @@
     return ll;
   }
 
+  // tau^2 that maximises the normal log-likelihood with the mean fixed at 0 (the heterogeneous no-effect model).
+  // Grid on the log scale, then golden-section refinement; tau^2 = 0 is kept when it is at least as good.
+  function tcNullTau2ML(yi, vi) {
+    const f = (t) => tcLogLikelihoodKnown(yi, vi, 0, t);
+    let hi = 0, lo = Infinity;
+    for (let i = 0; i < yi.length; i++) { hi = Math.max(hi, yi[i] * yi[i], vi[i]); lo = Math.min(lo, vi[i]); }
+    if (!(hi > 0) || !Number.isFinite(lo)) return 0;
+    const a0 = Math.log(Math.max(lo * 1e-6, 1e-300)), b0 = Math.log(hi * 4);
+    let bestU = a0, bestF = -Infinity; const n = 200;
+    for (let j = 0; j <= n; j++) { const u = a0 + (b0 - a0) * j / n, v = f(Math.exp(u)); if (v > bestF) { bestF = v; bestU = u; } }
+    let a = bestU - (b0 - a0) / n, b = bestU + (b0 - a0) / n; const g = (Math.sqrt(5) - 1) / 2;
+    let c = b - g * (b - a), d = a + g * (b - a), fc = f(Math.exp(c)), fd = f(Math.exp(d));
+    for (let it = 0; it < 80; it++) { if (fc > fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = f(Math.exp(c)); } else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = f(Math.exp(d)); } }
+    const t = Math.exp((a + b) / 2);
+    return f(t) > f(0) ? t : 0;
+  }
+
   function tcEnhancedRobustBayesianMA(yi, vi, options) {
     if (!Array.isArray(yi) || !Array.isArray(vi) || yi.length < 2 || yi.length !== vi.length) {
       return { ok: false, error: 'Need at least two estimable studies for model averaging.' };
@@ -2402,6 +2419,21 @@
       hasEffect: false
     });
 
+    // No effect, heterogeneous: mean 0, tau^2 by maximum likelihood (one parameter). Without it the only no-effect
+    // model has tau^2 = 0, so heterogeneous studies centred on zero could be explained only by "an effect".
+    const tau2Null = tcNullTau2ML(yi, vi);
+    const llNullRE = tcLogLikelihoodKnown(yi, vi, 0, tau2Null);
+    models.push({
+      name: 'Null, heterogeneous (no effect)',
+      theta: 0,
+      se: 0.001,
+      tau2: tau2Null,
+      ll: llNullRE,
+      bic: -2 * llNullRE + 1 * Math.log(k),
+      hasBias: false,
+      hasEffect: false
+    });
+
     const valid = models.filter((m) => Number.isFinite(m.bic) && Number.isFinite(m.theta) && Number.isFinite(m.se) && m.se > 0);
     if (valid.length < 2) return { ok: false, error: 'No valid model set for averaging.' };
     const minBic = Math.min(...valid.map((m) => m.bic));
@@ -2419,10 +2451,23 @@
     const pEffect = valid.filter((m) => m.hasEffect).reduce((acc, m) => acc + m.weight, 0);
     const pBias = valid.filter((m) => m.hasBias).reduce((acc, m) => acc + m.weight, 0);
     const priorH0 = tcClamp(tcToFiniteNumber(opts.priorH0, 0.5), 0.01, 0.99);
-    const nullWeight = tcClamp((valid.find((m) => !m.hasEffect) || {}).weight || 0.001, 1e-6, 1 - 1e-6);
-    const effectWeight = 1 - nullWeight;
     const priorOdds = (1 - priorH0) / priorH0;
-    const bf10 = (effectWeight / nullWeight) / priorOdds;
+    // BF10 = (summed weight of the effect models / weight of the null model) / prior odds, formed on the log scale from
+    // the BICs. The null weight used to be clamped to [1e-6, 1 - 1e-6], which returned and exported every factor above
+    // 999999 as exactly 999999 (and every one below 1e-6 as 1e-6). bf10 may now be Infinity or 0 when the factor is
+    // outside the double range; log10Bf10 is always its log10.
+    const nullModel = valid.find((m) => !m.hasEffect);
+    const effLog = valid.filter((m) => m.hasEffect).map((m) => -0.5 * (m.bic - minBic));
+    const effMax = effLog.length ? Math.max(...effLog) : -Infinity;
+    const logEff = effLog.length ? effMax + Math.log(effLog.reduce((acc, x) => acc + Math.exp(x - effMax), 0)) : -Infinity;
+    const nullLog = valid.filter((m) => !m.hasEffect).map((m) => -0.5 * (m.bic - minBic));
+    const nullMax = nullLog.length ? Math.max(...nullLog) : -Infinity;
+    const logNull = nullLog.length ? nullMax + Math.log(nullLog.reduce((acc, x) => acc + Math.exp(x - nullMax), 0)) : -Infinity;
+    const logBf10 = nullModel ? logEff - logNull - Math.log(priorOdds) : Infinity;
+    const bf10 = Math.exp(logBf10);
+    const log10Bf10 = logBf10 / Math.LN10;
+    // exported form: the number when it is representable, otherwise a bound as text (never a made-up finite number)
+    const bf10Export = Number.isFinite(bf10) && bf10 > 0 ? bf10 : (logBf10 > 0 ? '> 1.797e+308' : '< 4.9e-324');
     let interpretation = 'Inconclusive evidence for a non-zero effect after model averaging.';
     if (pEffect > 0.95) interpretation = 'Strong evidence for a non-zero effect after model averaging.';
     else if (pEffect > 0.75) interpretation = 'Moderate evidence for a non-zero effect after model averaging.';
@@ -2438,7 +2483,8 @@
         se,
         pEffect,
         pBias,
-        bf10,
+        bf10: bf10Export,
+        log10_bf10: log10Bf10,
         method: 'RoBMA-style model averaging (pairwise enhanced bias lanes)'
       }
     };
@@ -2452,6 +2498,7 @@
       pEffect,
       pBias,
       bf10,
+      log10Bf10,
       models: valid.sort((a, b) => b.weight - a.weight),
       interpretation,
       method: 'RoBMA-style model averaging (pairwise enhanced bias lanes)'

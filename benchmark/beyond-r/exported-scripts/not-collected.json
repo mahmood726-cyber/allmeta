@@ -1,0 +1,17 @@
+{
+ "IPD-Meta-Pro/analysis.R": "Not tested: the page's own R did not become ready within 900 s, so the runner never reached the download.",
+ "IPD-Meta-Pro/ipd_meta_analysis.R": "Not tested: the page's own R did not become ready within 900 s, so the runner never reached the download.",
+ "correlation-ma/correlation-ma-dependent.R": "Not tested: the runner opened the page and pressed its buttons, but this download did not come up. It probably needs another step or other data on the page.",
+ "correlation-ma/correlation-ma-moderator.R": "Not tested: the runner opened the page and pressed its buttons, but this download did not come up. It probably needs another step or other data on the page.",
+ "dosehtml/dose_response_v18_analysis.R": "Not tested: the runner opened the page and pressed its buttons, but this download did not come up. It probably needs another step or other data on the page.",
+ "dta-sroc/dta-several-cutoffs.R": "Not tested: the runner opened the page and pressed its buttons, but this download did not come up. It probably needs another step or other data on the page.",
+ "fragility/allmeta-r-check.R": "Default file name in the shared check code; the page always passes its own name, so no button downloads this file.",
+ "gosh/gosh-marginals.R": "Not tested: the runner opened the page and pressed its buttons, but this download did not come up. It probably needs another step or other data on the page.",
+ "gsdesign/gsdesign-dataset-plot.R": "Not tested: the runner opened the page and pressed its buttons, but this download did not come up. It probably needs another step or other data on the page.",
+ "mapriors/map_prior_quick_approximation.R": "Not tested: the runner opened the page and pressed its buttons, but this download did not come up. It probably needs another step or other data on the page.",
+ "rare-events-glmm/allmeta-r-check.R": "Default file name in the shared check code; the page always passes its own name, so no button downloads this file.",
+ "rare-events-glmm/rare-events-UM-RS.R": "Not tested: the runner opened the page and pressed its buttons, but this download did not come up. It probably needs another step or other data on the page.",
+ "rmst-ma/allmeta-r-check.R": "Default file name in the shared check code; the page always passes its own name, so no button downloads this file.",
+ "robma/robma-analysis.R": "Not tested: the runner opened the page and pressed its buttons, but this download did not come up. It probably needs another step or other data on the page.",
+ "vibration-of-effects/vibration-of-effects-check.R": "Not tested: the runner opened the page and pressed its buttons, but this download did not come up. It probably needs another step or other data on the page."
+}

@@ -27,6 +27,15 @@
 
   function _logHazard(events, ptime, cc) { return Math.log((events + cc) / ptime); }
 
+  // Labels are data. A study, treatment or interval called "constructor", "toString" or "__proto__" must be an
+  // ordinary key: on a plain {} the first two already "exist" (inherited), so `o[k] = o[k] || ...` kept the inherited
+  // function (the treatment then vanished from the pooled table without a message, a study or interval label threw a
+  // TypeError), and "__proto__" wrote the rows onto Object.prototype for the rest of the session.
+  // _dict(): lookup tables with no prototype. _put(): an own, enumerable property on a returned plain object.
+  function _dict() { return Object.create(null); }
+  function _put(o, k, v) { Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true }); return v; }
+  function _own(o, k) { return Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined; }
+
   // Build per-interval within-study log-HR contrasts (vs each study's base arm).
   // rows: [{study, treatment, interval, events, ptime}]
   // ccTo: "all" (default) adds cc to every arm; "only0" adds it only to the arms of a study-interval
@@ -53,13 +62,13 @@
     });
     var only0 = ccTo === "only0";
     // group by study -> interval -> [{treatment, events, ptime}]
-    var byStudy = {};
+    var byStudy = _dict();
     rows.forEach(function (r) {
       var s = String(r.study), iv = String(r.interval);
-      (byStudy[s] = byStudy[s] || {});
+      (byStudy[s] = byStudy[s] || _dict());
       (byStudy[s][iv] = byStudy[s][iv] || []).push(r);
     });
-    var perInterval = {}; // intervalId -> contrast rows for AlmNmaMultiarm
+    var perInterval = _dict(); // intervalId -> contrast rows for AlmNmaMultiarm
     Object.keys(byStudy).forEach(function (s) {
       Object.keys(byStudy[s]).forEach(function (iv) {
         var arms = byStudy[s][iv].slice().sort(function (a, b) {
@@ -111,7 +120,7 @@
       if (arms.length !== 1) return;
       var r = arms[0], iv = String(r.interval);
       omissions.push("study " + r.study + ", interval " + iv + ": single arm " + r.treatment + " omitted (no within-study comparison)");
-      if (!Object.prototype.hasOwnProperty.call(perInterval, iv)) perInterval[iv] = [];
+      if (!perInterval[iv]) perInterval[iv] = [];
     });
     // Time order: numeric labels sort numerically ("2" before "10"); otherwise the string order as before.
     var NUM = /^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/;
@@ -123,7 +132,7 @@
       return a < b ? -1 : a > b ? 1 : 0;
     });
     var intervals = {}, warnings = omissions.slice();
-    var pool = {}; // treatment -> {sw, swy}
+    var pool = _dict(); // treatment -> {sw, swy}
     // Network-wide reference: the pooled table averages log-HRs across intervals, which is only
     // meaningful against ONE comparator. An interval without it is reported but not pooled.
     var participating = [];
@@ -142,18 +151,18 @@
       var eff = {};
       for (var k = 0; k < res.nonref.length; k++) {
         var t = res.nonref[k], lhr = res.d[k], se = Math.sqrt(res.cov[k][k]);
-        eff[t] = { logHR: lhr, se: se };
+        _put(eff, t, { logHR: lhr, se: se });
         if (poolThis && isFinite(lhr) && isFinite(se) && se > 0) {
           var w = 1 / (se * se);
           pool[t] = pool[t] || { sw: 0, swy: 0 };
           pool[t].sw += w; pool[t].swy += w * lhr;
         }
       }
-      intervals[iv] = { refTreat: res.refTreat, treatments: res.treatments, effects: eff, tau2: res.tau2 };
+      _put(intervals, iv, { refTreat: res.refTreat, treatments: res.treatments, effects: eff, tau2: res.tau2 });
     });
     var pooled = {};
     Object.keys(pool).forEach(function (t) {
-      if (pool[t].sw > 0) pooled[t] = { logHR: pool[t].swy / pool[t].sw, se: Math.sqrt(1 / pool[t].sw) };
+      if (pool[t].sw > 0) _put(pooled, t, { logHR: pool[t].swy / pool[t].sw, se: Math.sqrt(1 / pool[t].sw) });
     });
     var out = { intervalIds: intervalIds, intervals: intervals, pooled: pooled, warnings: warnings, globalRef: globalRef };
     if (opts.method != null) out.method = String(method).toUpperCase();   // only when requested: default output unchanged

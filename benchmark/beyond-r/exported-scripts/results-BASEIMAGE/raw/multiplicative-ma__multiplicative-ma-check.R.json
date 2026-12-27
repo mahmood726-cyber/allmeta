@@ -1,0 +1,190 @@
+{
+ "app": "multiplicative-ma",
+ "file": "multiplicative-ma-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "a2d1bdec5b4795b2a9b30fd952db61aaeefd5727360665dc9bfbf08bcfd0e897",
+ "seconds": 1.3,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "k studies",
+   "page": 8,
+   "r": 8,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  },
+  {
+   "label": "FE estimate",
+   "page": 0.35416256262,
+   "r": 0.35416256262,
+   "diff": 0,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "FE SE",
+   "page": 0.07692324136,
+   "r": 0.07692324136,
+   "diff": 1.387778781e-17,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "FE CI lower",
+   "page": 0.20339577985,
+   "r": 0.20339577998,
+   "diff": 1.215496037e-10,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "FE CI upper",
+   "page": 0.50492934538,
+   "r": 0.50492934526,
+   "diff": 1.215496592e-10,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "PM tau^2",
+   "page": 0.07407386285,
+   "r": 0.07407386285,
+   "diff": 4.544281618e-13,
+   "tol": 0.000001,
+   "pass": true
+  },
+  {
+   "label": "PM estimate",
+   "page": 0.40611417104,
+   "r": 0.40611417104,
+   "diff": 1.189603971e-13,
+   "tol": 0.000001,
+   "pass": true
+  },
+  {
+   "label": "PM SE (z)",
+   "page": 0.12726673143,
+   "r": 0.12726673143,
+   "diff": 2.335354132e-13,
+   "tol": 0.000001,
+   "pass": true
+  },
+  {
+   "label": "PM CI lower (z)",
+   "page": 0.1566759608,
+   "r": 0.156675961,
+   "diff": 2.007606303e-10,
+   "tol": 0.000001,
+   "pass": true
+  },
+  {
+   "label": "PM CI upper (z)",
+   "page": 0.65555238129,
+   "r": 0.65555238109,
+   "diff": 2.005227095e-10,
+   "tol": 0.000001,
+   "pass": true
+  },
+  {
+   "label": "PM I^2 (%)",
+   "page": 60.01648446518,
+   "r": 60.01648446533,
+   "diff": 1.47210244e-10,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "label": "UWLS estimate",
+   "page": 0.35416256262,
+   "r": 0.35416256262,
+   "diff": 1.110223025e-16,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "UWLS SE",
+   "page": 0.12134013295,
+   "r": 0.12134013295,
+   "diff": 0,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "UWLS CI lower",
+   "page": 0.06723874155,
+   "r": 0.06723874155,
+   "diff": 3.441691376e-15,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "UWLS CI upper",
+   "page": 0.64108638369,
+   "r": 0.64108638369,
+   "diff": 3.663735981e-15,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "UWLS phi = Q/(k-1)",
+   "page": 2.48824867086,
+   "r": 2.48824867086,
+   "diff": 8.881784197e-16,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "UWLS df",
+   "page": 7,
+   "r": 7,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  },
+  {
+   "label": "H^2",
+   "page": 2.50103070384,
+   "r": 2.50103070385,
+   "diff": 9.208633855e-12,
+   "tol": 0.000002501030704,
+   "pass": true
+  },
+  {
+   "label": "Q",
+   "page": 17.417740696,
+   "r": 17.417740696,
+   "diff": 0,
+   "tol": 1.74177407e-8,
+   "pass": true
+  },
+  {
+   "label": "Q-test p",
+   "page": 0.01489227454,
+   "r": 0.01489227454,
+   "diff": 1.214306433e-17,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "PI lower",
+   "page": -0.30433907925,
+   "r": -0.30433907925,
+   "diff": 1.911970582e-12,
+   "tol": 0.000001,
+   "pass": true
+  },
+  {
+   "label": "PI upper",
+   "page": 1.11656742134,
+   "r": 1.11656742134,
+   "diff": 2.149835865e-12,
+   "tol": 0.000001116567421,
+   "pass": true
+  }
+ ],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt) \r\nmetafor 5.2.1 (the pack validates against 5.2-1)\r\n\r\nFixed-Effects Model (k = 8)\r\n\r\nI^2 (total heterogeneity / total variability):   59.81%\r\nH^2 (total variability / sampling variability):  2.49\r\n\r\nTest for Heterogeneity:\r\nQ(df = 7) = 17.4177, p-val = 0.0149\r\n\r\nModel Results:\r\n\r\nestimate      se    zval    pval   ci.lb   ci.ub      \r\n  0.3542  0.0769  4.6041  <.0001  0.2034  0.5049  *** \r\n\r\n---\r\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\r\n\r\n\r\nRandom-Effects Model (k = 8; tau^2 estimator: PM)\r\n\r\ntau^2 (estimated amount of total heterogeneity): 0.0741 (SE = 0.0693)\r\ntau (square root of estimated tau^2 value):      0.2722\r\nI^2 (total heterogeneity / total variability):   60.02%\r\nH^2 (total variability / sampling variability):  2.50\r\n\r\nTest for Heterogeneity:\r\nQ(df = 7) = 17.4177, p-val = 0.0149\r\n\r\nModel Results:\r\n\r\nestimate      se    zval    pval   ci.lb   ci.ub     \r\n  0.4061  0.1273  3.1910  0.0014  0.1567  0.6556  ** \r\n\r\n---\r\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\r\n\r\n             Estimate Std. Error  t value   Pr(>|t|)\r\n(Intercept) 0.3541626  0.1213401 2.918759 0.02237955\r\n           quantity           page              R             tol        abs_diff   ok\r\n          k studies  8.00000000000  8.00000000000 0.000000000e+00 0.000000000e+00 TRUE\r\n        FE estimate  0.35416256262  0.35416256262 1.000000000e-09 0.000000000e+00 TRUE\r\n              FE SE  0.07692324136  0.07692324136 1.000000000e-09 1.387778781e-17 TRUE\r\n        FE CI lower  0.20339577985  0.20339577998 1.000000000e-09 1.215496037e-10 TRUE\r\n        FE CI upper  0.50492934538  0.50492934526 1.000000000e-09 1.215496592e-10 TRUE\r\n           PM tau^2  0.07407386285  0.07407386285 1.000000000e-06 4.544281618e-13 TRUE\r\n        PM estimate  0.40611417104  0.40611417104 1.000000000e-06 1.189603971e-13 TRUE\r\n          PM SE (z)  0.12726673143  0.12726673143 1.000000000e-06 2.335354132e-13 TRUE\r\n    PM CI lower (z)  0.15667596080  0.15667596100 1.000000000e-06 2.007606303e-10 TRUE\r\n    PM CI upper (z)  0.65555238129  0.65555238109 1.000000000e-06 2.005227095e-10 TRUE\r\n         PM I^2 (%) 60.01648446518 60.01648446533 1.000000000e-04 1.472102440e-10 TRUE\r\n      UWLS estimate  0.35416256262  0.35416256262 1.000000000e-09 1.110223025e-16 TRUE\r\n            UWLS SE  0.12134013295  0.12134013295 1.000000000e-09 0.000000000e+00 TRUE\r\n      UWLS CI lower  0.06723874155  0.06723874155 1.000000000e-09 3.441691376e-15 TRUE\r\n      UWLS CI upper  0.64108638369  0.64108638369 1.000000000e-09 3.663735981e-15 TRUE\r\n UWLS phi = Q/(k-1)  2.48824867086  2.48824867086 1.000000000e-09 8.881784197e-16 TRUE\r\n            UWLS df  7.00000000000  7.00000000000 0.000000000e+00 0.000000000e+00 TRUE\r\n                H^2  2.50103070384  2.50103070385 2.501030704e-06 9.208633855e-12 TRUE\r\n                  Q 17.41774069600 17.41774069600 1.741774070e-08 0.000000000e+00 TRUE\r\n           Q-test p  0.01489227454  0.01489227454 1.000000000e-09 1.214306433e-17 TRUE\r\n           PI lower -0.30433907925 -0.30433907925 1.000000000e-06 1.911970582e-12 TRUE\r\n           PI upper  1.11656742134  1.11656742134 1.116567421e-06 2.149835865e-12 TRUE\r\nMATCH 22/22\r\n",
+ "stderr": "Warning: package 'metafor' was built under R version 4.6.1\r\nWarning: package 'metadat' was built under R version 4.6.1\r\nWarning: package 'numDeriv' was built under R version 4.6.1\r\n"
+}

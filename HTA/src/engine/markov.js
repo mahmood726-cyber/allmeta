@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Ported in part or in full from: dampack 1.0.x (GPL-3).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /**
  * Deterministic Markov Cohort Engine
  * Implements cohort-level Markov state-transition simulation

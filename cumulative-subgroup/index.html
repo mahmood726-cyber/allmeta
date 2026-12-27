@@ -2169,7 +2169,7 @@
     const cols = ["schema", "view", "format", "method", "fixed_tau2", "order", "desc", "collapse", "scope"].concat(STAT_KEYS);
     const cell = v => {
       let t = v == null ? "" : Array.isArray(v) ? v.join(" ") : String(v);
-      if (/^[=+@\t\r]/.test(t)) t = "'" + t;
+      if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t;
       return '"' + t.replace(/"/g, '""') + '"';
     };
     const s = result.settings, base = [result.schema, s.view, s.format, s.method, s.tau2, s.order, s.desc, s.collapse];
