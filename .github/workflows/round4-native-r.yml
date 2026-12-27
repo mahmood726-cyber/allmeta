@@ -1,0 +1,40 @@
+name: round4-native-r
+# Native R arm (metafor rma, meta metabin) on simulated datasets of the Round 4 development grid.
+# Runs only on the Round 4 work branch; simulated data only, no secrets, no Cochrane data.
+on:
+  push:
+    branches: [claude/beyond-r-sparse-counts-round4]
+    paths: ['.github/workflows/round4-native-r.yml','benchmark/known-truth/binary/round4-native*']
+permissions:
+  contents: read
+concurrency:
+  group: round4-native-r
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        chunk: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: r-lib/actions/setup-r@v2
+        with: {r-version: '4.6.0', use-public-rspm: true}
+      - run: Rscript -e 'install.packages(c("metafor","meta"), repos="https://cloud.r-project.org")'
+      - name: Build chunk and run native R
+        working-directory: benchmark/known-truth/binary
+        run: |
+          mkdir -p "$RUNNER_TEMP/o"
+          node round4-native-chunk.cjs ${{ matrix.chunk }} 24 "$RUNNER_TEMP/o/native-${{ matrix.chunk }}.csv"
+          Rscript --vanilla round4-native.R "$RUNNER_TEMP/o/native-${{ matrix.chunk }}.csv" > "$RUNNER_TEMP/o/native-${{ matrix.chunk }}.txt" 2> "$RUNNER_TEMP/o/native-${{ matrix.chunk }}.err"
+          grep -c DONE "$RUNNER_TEMP/o/native-${{ matrix.chunk }}.err"
+          wc -l "$RUNNER_TEMP/o/native-${{ matrix.chunk }}.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: round4-native-${{ matrix.chunk }}
+          path: ${{ runner.temp }}/o/native-${{ matrix.chunk }}.txt
