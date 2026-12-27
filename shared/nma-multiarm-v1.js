@@ -586,6 +586,8 @@
   // data that rounding could explain; a study it accepts is fitted exactly as netmeta would.
   // Precision: row.seDecimals, else opts.seDecimals, else the maximum decimal places among the
   // study's SEs (one table, one reporting precision; trailing zeros are lost in parsing).
+  // opts.given: the caller has checked the effects and SEs itself and wants them fitted as they are (netmeta with a large
+  // tol.multiarm). Duplicated, missing, negative-variance and non-positive-definite studies are still refused.
   // Share of a multi-arm study's smallest SE above which a disagreement between its contrasts is material
   // whatever the unit (used only for notes; the accept/refuse rule is netmeta's absolute 0.001).
   var UNIT_FREE_SHARE = 0.05;
@@ -613,7 +615,7 @@
       // in the refusal when the study is refused, as a toleranceNote when it is fitted.
       var minSe = Infinity; rs.forEach(function (r) { minSe = Math.min(minSe, Math.abs(r.se)); });
       var share = minSe > 0 && isFinite(minSe) ? worst / minSe : NaN, pct = (100 * share).toPrecision(3);
-      if (worst > 0.001) {
+      if (worst > 0.001 && !opts.given) {
         problems.push("study '" + id + "' has inconsistent treatment effects (A-C differs from (A-B) + (B-C) by " + worst.toPrecision(3) + ")" +
           (share <= UNIT_FREE_SHARE ? ". That is " + pct + "% of the study's smallest standard error (" + minSe.toPrecision(3) + "): the study is refused because the tolerance is 0.001 in outcome units (netmeta's tol.multiarm), and it would pass if the outcome were written in a unit with smaller numbers. Check the effects, or supply them to more decimal places" : ""));
         return;
@@ -657,7 +659,7 @@
       var stated = studyDec !== null || pairs.some(function (pk) { return explicitDecimals(rowOf[pk.i][pk.j].seDecimals) !== null; });
       var decText = (dMin === dMax ? String(dMin) : dMin + "-" + dMax);
       varianceAudit[id] = { decimals: decText, worstRatio: worstRatio, refused: worstRatio > 1 };
-      if (worstRatio > 1) {
+      if (worstRatio > 1 && !opts.given) {
         var wp = worstPair;
         problems.push("study '" + id + "': supplied variances do not fit the independent-arm covariance model beyond what rounding of the supplied SEs can explain (" +
           arms[wp.i] + " / " + arms[wp.j] + ": supplied " + wp.s2.toPrecision(6) + ", reconstructed " + (wp.s2 - wp.resid).toPrecision(6) +
@@ -815,11 +817,11 @@
     // netmeta's setsv() does.
     if (opts.smallValues != null && opts.smallValues !== "desirable" && opts.smallValues !== "undesirable")
       return { ok: false, error: "unknown smallValues " + JSON.stringify(opts.smallValues) + " (desirable or undesirable)" };
-    var fe = fit(rows, { model: "fe", ref: opts.ref, seDecimals: opts.seDecimals });   // ref matters only to netmeta's REML/ML
+    var fe = fit(rows, { model: "fe", ref: opts.ref, seDecimals: opts.seDecimals, given: opts.given });   // ref matters only to netmeta's REML/ML
     if (!fe.ok) return fe;
     var method = String(opts.method || "DL").toUpperCase();
     var likelihood = method === "DL" ? null : String(opts.likelihood || "exact").toLowerCase();
-    var re = fit(rows, { model: "re", ref: fe.refTreat, seDecimals: opts.seDecimals, method: method, likelihood: likelihood || undefined }), df = fe.df, Q = fe.Q, tr = fe.treatments, n = tr.length;
+    var re = fit(rows, { model: "re", ref: fe.refTreat, seDecimals: opts.seDecimals, given: opts.given, method: method, likelihood: likelihood || undefined }), df = fe.df, Q = fe.Q, tr = fe.treatments, n = tr.length;
     if (!re.ok) return re;
     var tDist = opts.randomCi === "t-dist" && df > 0, desirable = opts.smallValues !== "undesirable";
     var tq = tDist ? qtUpper(0.025, df) : Z975, tau2 = df > 0 ? re.tau2 : null;

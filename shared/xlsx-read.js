@@ -7,6 +7,7 @@
  *                                  page recognises a table; the first of the top 20 rows that gives one is the header, so that
  *                                  a title above the table does no harm. A merged heading above the header ("Treatment" over
  *                                  "events" and "total") is joined to the names below it when only that makes sense of them.
+ *                                  A cell merged over several rows (a study name beside its arms) is repeated in each of them.
  */
 (function (global) {
   "use strict";
@@ -108,18 +109,34 @@
     for (var i = 0; i < R.length && top.length < 20; i++) if (filled(R[i])) { top.push(i); most = Math.max(most, filled(R[i])); }
     if (top.length < 2) return null;
     function names(i) { return R[i].filter(function (x) { return x && isNaN(Number(x.replace("%", ""))); }).length; }
+    // The rows below row i, with merged cells repeated downwards. A merged number is repeated only as a year or as the name of the
+    // study; elsewhere (one n beside three arms) it may be the total of the rows, so it stays where it is and is named.
+    function below(i) {
+      var rows = [], at = {}, rep = {}, left = {}, first = Math.min.apply(null, R.slice(i).filter(filled).map(function (r) { return r.findIndex(function (x) { return x; }); }));
+      for (var r = i + 1; r < R.length; r++) if (filled(R[r])) { at[r] = rows.length; rows.push(R[r].slice()); }
+      sh.merges.forEach(function (m) {
+        if (m.r0 <= i || m.r1 === m.r0) return; var c = m.c0, v = (R[m.r0] || [])[c], more = []; if (!v) return;
+        for (var r = m.r0 + 1; r <= m.r1 && r < R.length; r++) if (at[r] !== undefined) more.push(at[r]); if (!more.length) return;
+        if (!isNaN(Number(v.replace("%", ""))) && c !== first && !/year|\bid\b|study|trial/i.test(R[i][c] || "")) { left[c] = true; return; }
+        more.forEach(function (q) { rows[q][c] = v; }); rep[c] = true;
+      });
+      function cols(o) { return Object.keys(o).map(Number); } return { rows: rows, repeated: cols(rep), left: cols(left) };
+    }
     function make(i, above) {
-      var body = R.slice(i + 1).filter(filled), head = R[i].slice(), w = head.length; body.forEach(function (r) { w = Math.max(w, r.length); });
+      var down = below(i), body = down.rows, head = R[i].slice(), w = head.length; body.forEach(function (r) { w = Math.max(w, r.length); });
       var j, cols = [], over = above === undefined ? [] : R[above].slice(); if (above !== undefined) sh.merges.forEach(function (m) { if (m.r0 <= above && m.r1 >= above) for (var c = m.c0; c <= m.c1; c++) over[c] = (R[m.r0] || [])[m.c0] || ""; });
       if (above !== undefined) sh.merges.forEach(function (m) { if (m.r0 === above && m.r1 === i) for (var c = m.c0; c <= m.c1; c++) { head[c] = over[c]; over[c] = ""; } });
       for (j = 0; j < w; j++) { if (over[j]) head[j] = (over[j] + " " + (head[j] || "")).trim(); if (head[j] || body.some(function (r) { return r[j]; })) cols.push(j); }
-      return { i: i, joined: above !== undefined, text: [head].concat(body).map(function (r) { return cols.map(function (c) { return quote(r[c] || ""); }).join("\t"); }).join("\n"), rows: body.length };
+      return { i: i, joined: above !== undefined, repeated: down.repeated.map(function (c) { return head[c]; }), left: down.left.map(function (c) { return head[c]; }), text: [head].concat(body).map(function (r) { return cols.map(function (c) { return quote(r[c] || ""); }).join("\t"); }).join("\n"), rows: body.length };
     }
     top.forEach(function (i, n) { if (n === top.length - 1 && R.length <= i + 1 || names(i) < 2) return; var u = top[n - 1]; if (u !== undefined && u === i - 1 && filled(R[u]) > 1 && sh.merges.some(function (m) { return m.r0 <= u && m.r1 >= u && m.c1 > m.c0; })) tries.push([i, u]); tries.push([i]); });
     tries.forEach(function (t) { if (best) return; var x = make(t[0], t[1]); if (x.rows && test(x.text)) best = x; });
     if (!best) { var pick = [1, 0.8, 0.6].map(function (f) { return tries.filter(function (t) { return t.length === 1 && filled(R[t[0]]) >= f * most; })[0]; }).filter(Boolean)[0]; best = make(pick ? pick[0] : top[0]); if (!best.rows) return null; best.guess = true; }
     var notes = []; if (best.i > top[0] && !best.joined || best.joined && best.i - 1 > top[0]) notes.push("The names of the columns were taken from row " + (best.i + 1) + " of the sheet; what is above it was left out.");
     if (best.joined) notes.push("The headings in rows " + best.i + " and " + (best.i + 1) + " of the sheet were joined.");
+    function named(L) { return L.map(function (x) { return x || "(no name)"; }).join(", "); }
+    if (best.repeated.length) notes.push("Cells merged over several rows were repeated in each of those rows (" + named(best.repeated) + ").");
+    if (best.left.length) notes.push("A number in " + named(best.left) + " is merged over several rows. It was not repeated, because it may be the total of those rows. Fill in the number for each row.");
     if (sh.hiddenRows) notes.push(sh.hiddenRows + (sh.hiddenRows === 1 ? " row is" : " rows are") + " hidden in the sheet (perhaps by a filter) but included here.");
     return { text: best.text, headerRow: best.i + 1, recognised: !best.guess, notes: notes };
   }

@@ -27,13 +27,15 @@ export const EDGE = {
   "effects-one-set-each-way": "studlab;treat1;treat2;TE;seTE\nS1;A;P;-0,4;0,2\nS2;P;A;0,3;0,25\nS3;B;P;-0,6;0,3\nS4;B;A;-0,1;0,2\nS5;B;P;-0,2;0,22\n",
   "two-groups-per-row": "study,treatment1,treatment2,events1,n1,events2,n2\nS1,A,Placebo,12,98,20,100\nS1,B,Placebo,25,120,20,100\nS1,A,B,12,98,25,120\nS2,A,Placebo,15,118,25,120\nS3,B,Placebo,13,99,22,101\nS4,A,B,9,80,14,82\nS5,Placebo,B,18,90,11,88\n",
 };
-// A published network of means again, now given as the mean differences and standard errors between its arms.
-function asContrasts(name) {
-  const t = A.parseTable(text(name)), R = N.read(t, A.detect(t), "MD"), L = ["studlab,treat1,treat2,TE,seTE"];
-  N.contrasts(R).forEach((x) => L.push([x.study, x.t2, x.t1, x.est, x.se].map((v) => JSON.stringify(v)).join(","))); return L.join("\n") + "\n";
+// A network of means again, now given as the differences and standard errors between its arms, as meta::pairwise() writes them. The
+// standard errors of standardised differences from a study with four arms are not sums of one variance per arm.
+function asContrasts(name, measure, digits) {
+  const t = A.parseTable(text(name)), R = N.read(t, A.detect(t), measure), L = ["studlab,treat1,treat2,TE,seTE"];
+  N.contrasts(R).forEach((x) => L.push([x.study, x.t2, x.t1, ...[x.est, x.se].map((v) => digits ? Math.trunc(v * 10 ** digits) / 10 ** digits : v)].map((v) => JSON.stringify(v)).join(","))); return L.join("\n") + "\n";
 }
+const DERIVED = { "senn2013-as-differences": ["senn2013", "MD"], "four-arm-study-as-smd": ["four-arm-study", "SMD"], "four-arm-study-as-smd-cut": ["four-arm-study", "SMD", 2] };
 export const REAL = ["baker2009", "dogliotti2014", "dong2013", "franchini2012", "gurusamy2011", "hasselblad1998", "linde2015", "senn2013", "stowe2010", "woods2010"];
-export function text(name) { return EDGE[name] || (name === "senn2013-as-differences" ? asContrasts("senn2013") : null) || (name === "example" ? EX.network.text : readFileSync(new URL(name + ".csv", import.meta.url), "utf8")); }
+export function text(name) { return EDGE[name] || (DERIVED[name] ? asContrasts(...DERIVED[name]) : null) || (name === "example" ? EX.network.text : readFileSync(new URL(name + ".csv", import.meta.url), "utf8")); }
 
 const c = (data, main, other) => ({ id: data + Object.values(main || {}).map((v) => "~" + v).join(""), data, main: main || {}, other: other || {} });
 export const CASES = [c("example"), ...REAL.map((d) => c(d)),
@@ -41,7 +43,8 @@ export const CASES = [c("example"), ...REAL.map((d) => c(d)),
   c("senn2013", { measure: "MD", reference: "metformin" }), c("franchini2012", { measure: "MD", estimator: "DL" }), c("stowe2010", { estimator: "ML" }), c("woods2010", { measure: "RD", pi: "yes" }),
   ...Object.keys(EDGE).map((d) => c(d)), c("names-with-punctuation", { reference: "A vs B", model: "common" }), c("two-treatments", { model: "common" }), c("star", { estimator: "DL" }),
   c("empty-cells", { measure: "RR" }), c("empty-cells", { measure: "RD" }), c("four-arm-study", { measure: "MD" }), c("four-arm-study", { estimator: "ML", reference: "C" }),
-  c("senn2013-as-differences"), c("senn2013-as-differences", { estimator: "DL", reference: "metformin" }), c("hazard-ratios", { estimator: "ML" }, { rank: { good: "high" } }), c("two-groups-per-row", { measure: "RR" })];
+  c("senn2013-as-differences"), c("senn2013-as-differences", { estimator: "DL", reference: "metformin" }), c("hazard-ratios", { estimator: "ML" }, { rank: { good: "high" } }), c("two-groups-per-row", { measure: "RR" }),
+  c("four-arm-study-as-smd"), c("four-arm-study-as-smd", { estimator: "DL" }), c("four-arm-study-as-smd", { model: "common" }), c("four-arm-study-as-smd-cut"), c("four-arm-study-as-smd-cut", { estimator: "DL" })];
 
 // Proposes, ticks everything that can be ticked, applies the settings of the case and runs.
 export function runCase(k) {

@@ -79,11 +79,26 @@ test("rows that compare several pairs of treatments are a network; one pair is a
   const forced = look(A.withReading(HR, { columns: { kind: "effect", label: "Trial", est: "HR", lo: "lower", hi: "upper", scale: "HR" }, rows: [] })); assert.equal(forced.d.type, "effect-ci"); assert.ok(A.validate(forced.T, forced.d).some((f) => f.code === "MIXED_COMPARISONS"));
 });
 
+test("a study name merged over its arms belongs to every arm; a merged number is not repeated in silence", () => {
+  const H = ["study", "treatment", "mean", "sd", "n"], body = [["S1", "A", "1.0", "0.9", "30"], [, "B", "1.4", "1", "31"], [, "C", "2.1", "1.1", "29"], ["S2", "A", "0.9", "1", "40"], [, "B", "1.2", "0.9", "41"], ["S3", "B", "1.1", "1", "25"], [, "C", "2.0", "1", "24"]];
+  const at = (r0, r1, c) => ({ r0, r1, c0: c, c1: c }), sheet = (rows, merges) => X.table({ name: "s", rows, merges, hiddenRows: 0 }, known), typed = body.map((r, i) => [["S1", "S1", "S1", "S2", "S2", "S3", "S3"][i], ...r.slice(1)]);
+  const t = sheet([H, ...body], [at(1, 3, 0), at(4, 5, 0), at(6, 7, 0)]); assert.equal(t.text, [H, ...typed].map((r) => r.join("\t")).join("\n")); assert.match(t.notes.join(" "), /repeated in each of those rows \(study\)/);
+  const { T, d } = look(t.text); assert.equal(d.type, "network"); assert.equal(N.read(T, d, "MD").S.length, 3); assert.equal(N.read(T, d, "MD").S[0].arms.length, 3);
+  const n = body.map((r) => r.slice()); n[1][4] = n[2][4] = undefined; n[0][4] = "90"; const u = sheet([H, ...n], [at(1, 3, 0), at(4, 5, 0), at(6, 7, 0), at(1, 3, 4)]);
+  assert.match(u.text, /\nS1\tB\t1\.4\t1\t\n/); assert.match(u.notes.join(" "), /A number in n is merged over several rows.*total/);
+  const y = sheet([["year", ...H], ...typed.map((r) => ["1999", ...r]).map((r, i) => (i === 1 ? [undefined, ...r.slice(1)] : r))], [at(1, 2, 0)]); assert.match(y.text, /\n1999\tS1\tB/);
+  assert.equal(sheet([["Title"], [], H, ...typed], [at(0, 1, 0)]).text, [H, ...typed].map((r) => r.join("\t")).join("\n"), "a merged title above the table is left alone");
+});
+
 test("studies with three treatments need every comparison, once, and numbers that fit together", () => {
   const read = (rows) => { const { T, d } = look("study,treat1,treat2,TE,seTE\nX,A,B,0.1,0.2\nY,B,C,0.2,0.2\n" + rows); return N.read(T, d); };
   assert.match(read("Z,A,B,0.1,0.2\nZ,A,C,0.3,0.2\n").notes.join(" "), /needs every comparison among them: Z \(2 of 3\)/);
   assert.match(read("Z,A,B,0.1,0.2\nZ,B,A,0.3,0.2\n").notes.join(" "), /compared twice: Z/); assert.match(read("Z,A,B,0.1,0.2\nZ,B,C,0.2,0.2\nZ,A,C,-0.3,0.2\n").notes.join(" "), /do not fit together: Z/);
-  const near = read("Z,A,B,0.1,0.2\nZ,B,C,0.2,0.2\nZ,A,C,0.31,0.2\n"); assert.match(near.notes.join(" "), /rounded effects/); const r = near.S.find((s) => s.id === "Z").rows, v = Object.fromEntries(r.map((x) => [x.t1 + x.t2, x.est])); assert.ok(Math.abs(v.AB + v.BC - v.AC) < 1e-12);
+  const near = read("Z,A,B,0.1,0.2\nZ,B,C,0.2,0.2\nZ,A,C,0.31,0.2\n"); assert.match(near.notes.join(" "), /rounded effects/); const r = near.S.find((s) => s.id === "Z").rows, v = Object.fromEntries(r.map((x) => [x.t1 + x.t2, x.est])); assert.deepEqual([v.BA, v.CB, v.CA], [0.1, 0.2, 0.31], "used as entered");
+  assert.match(read("Z,A,B,0.1,0.1\nZ,B,C,0.2,0.1\nZ,A,C,0.3,0.9\n").notes.join(" "), /do not fit together: Z/, "standard errors that no covariance has");
+  // four arms: standardised differences whose standard errors are not sums of one variance per arm (as meta::pairwise gives them) stay as typed
+  const se = [0.24332, 0.251, 0.262, 0.2441, 0.2533, 0.2498], four = read(["A,B,0.4", "A,C,0.9", "A,D,1.6", "B,C,0.5", "B,D,1.2", "C,D,0.7"].map((r, i) => "Z," + r + "," + se[i] + "\n").join("")).S.find((s) => s.id === "Z").rows;
+  four.forEach((r, i) => assert.ok(Math.abs(r.se - se[i]) < 1e-15)); assert.deepEqual(four.map((r) => r.est), [0.4, 0.9, 1.6, 0.5, 1.2, 0.7]);
   assert.match(read("Z,A,A,0.1,0.2\n").notes.join(" "), /compared with itself/);
 });
 
@@ -111,4 +126,9 @@ test("a network table with two effect columns uses the one its limits belong to 
   const { d } = look("study,treat1,treat2,logHR,HR,lower,upper\nA,x,y,-0.223,0.8,0.6,1.07\nB,x,z,-0.105,0.9,0.7,1.16\nC,y,z,0.095,1.1,0.8,1.51\n");
   assert.equal(d.type, "network"); assert.equal(d.layout, "contrast"); assert.equal(d.headers[d.mapping.est], "HR");
   assert.match(d.reasons.join(" "), /Column logHR also looks like an effect size and is not used/);
+});
+
+test("a table of effects matched by hand still carries its number of people", () => {
+  const { d } = look(A.withReading("trial,Outcome value,Spread,N\nA,0.1,0.1,120\nB,0.4,0.2,80\n", { columns: { kind: "effect", est: "Outcome value", se: "Spread" }, rows: [] }));
+  assert.equal(d.type, "effect-se"); assert.equal(d.headers[d.mapping.total !== undefined ? d.mapping.total : d.mapping.n], "N");
 });
