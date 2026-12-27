@@ -2369,7 +2369,9 @@ const BeyondR40 = {
 
         if (cleaned.length < 30) return { error: "Insufficient complete rows for RMST IPD meta-analysis" };
 
-        const tau = quantile(cleaned.map(r => r.__time), Math.min(0.95, Math.max(0.5, tauQuantile)));
+        const tauAsked = quantile(cleaned.map(r => r.__time), Math.min(0.95, Math.max(0.5, tauQuantile)));
+        const followUp = ipdFollowUpLimit(cleaned, '__time', '__study', '__trt');
+        const tau = Math.min(tauAsked, followUp);
 
         if (!tau || !Number.isFinite(tau) || tau <= 0) return { error: "Failed to determine tau for RMST analysis" };
 
@@ -2432,8 +2434,8 @@ const BeyondR40 = {
         return {
 
             method: "RMST IPD Meta-Analysis (auto-derived from survival IPD)",
-
             tau: tau,
+            tauNote: tau < tauAsked ? "Restriction time limited to " + tau + ", the shortest follow-up of any arm in any trial." : null,
 
             nStudies: rmstStudies.length,
 

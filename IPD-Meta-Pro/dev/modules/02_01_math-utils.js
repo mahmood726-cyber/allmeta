@@ -6777,6 +6777,19 @@ function getSensitivityRecommendations(results) {
 
 
 
+// The latest time observed in the shortest-followed arm of any trial. A restriction time beyond it would
+// carry that arm's Kaplan-Meier curve flat past its last patient (survRM2 refuses such a tau).
+function ipdFollowUpLimit(rows, timeVar, studyVar, treatmentVar) {
+ var last = new Map();
+ (rows || []).forEach(function(r) {
+ var t = Number(r && r[timeVar]);
+ if (!Number.isFinite(t) || !(t > 0)) return;
+ var key = JSON.stringify([studyVar ? r[studyVar] : null, treatmentVar ? r[treatmentVar] : null]);
+ if (!last.has(key) || t > last.get(key)) last.set(key, t);
+ });
+ return last.size ? Math.min.apply(null, Array.from(last.values())) : Infinity;
+}
+
 function computeRMSTFromRecords(rows, tau, timeVar, eventVar) {
 
  timeVar = timeVar || 'time';
@@ -8425,7 +8438,7 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  var allTimes = cleaned.map(function(row) { return row.__time; });
 
- var tau = survivalQuantile(allTimes, 0.80);
+ var tau = Math.min(survivalQuantile(allTimes, 0.80), ipdFollowUpLimit(cleaned, '__time', '__study', '__trt'));
 
  if (!Number.isFinite(tau) || !(tau > 0)) {
 
