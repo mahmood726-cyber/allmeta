@@ -43,11 +43,11 @@ ENTRIES = [
         'our_source': 'class2_pcsk9/pcsk9_league.json',
         'our_lead': pcsk9['lead'],
         'our_finding': (f"engine ranks the overlapping agents {' > '.join(pcsk9_overlap)} "
-                        f"(lead overall {pcsk9['lead']}, a withdrawn agent NOT in the published network)."),
+                        f"(lead overall {pcsk9['lead']}); no pairwise contrast excludes zero."),
         'concordance': {
             'level': 'concordant',
             'basis': 'inclisiran ranks last among the three shared agents in BOTH analyses; PCSK9i all lower LDL-C.',
-            'honest_note': ('our overall lead bococizumab was withdrawn and is absent from the published network; '
+            'honest_note': ('bococizumab was withdrawn and is absent from the published network; '
                             'comparison is restricted to the evolocumab/alirocumab/inclisiran overlap. '
                             'Jiang pools combination arms; we model %LDL monotherapy.'),
         },
