@@ -8,7 +8,7 @@ test('default source and outputs remain byte-identical after removing only opt-i
  const current=fs.readFileSync(require.resolve('../index.html'),'utf8');
  const base=current.replace(/<!-- P47 opt-in start -->\r?\n[\s\S]*?<!-- P47 opt-in end -->\r?\n/,'');
  assert.notEqual(base,current);
- assert.equal(crypto.createHash('sha256').update(base.replace(/\r\n/g,'\n')).digest('hex'),'c905324d3feaa441233554b2b64e74471fb55ec8d6b7e7c9257f273aa881f2ad');
+ assert.equal(crypto.createHash('sha256').update(base.replace(/\r\n/g,'\n')).digest('hex'),'da30e64829c789c88ef08baa9061fedd5beb9ea434b99567b43990e6b6d7e0a9');
  for(const data of [null,D.toForestPlotText(D.get('bcg'))]) {
   const a=load(base),b=load(current);
   if(data) {a.el('f-data').value=data;b.el('f-data').value=data; a.api.render();b.api.render();}

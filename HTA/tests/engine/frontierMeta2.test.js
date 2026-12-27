@@ -549,6 +549,10 @@ describe('AdvancedSurvivalMethods', () => {
         expect(treatedRMST).toBeGreaterThan(controlRMST);
     });
 
+    test('covariate-adjusted RMST is refused (it returned a fixed 0.5)', () => {
+        expect(() => asm.rmstAnalysis(makeSurvivalData(), { covariateAdjustment: true })).toThrow(/not implemented/);
+    });
+
     test('rmstAnalysis ratio is positive', () => {
         const data = makeSurvivalData();
         const result = asm.rmstAnalysis(data, {

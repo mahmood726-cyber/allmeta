@@ -20,9 +20,9 @@
  * Reference: Guyot P. et al. (2012) BMC Med Res Methodol 12:9.
  */
 (function (root, factory) {
-  // Vendored VERBATIM from registry-ipd/src/engine.js (R-validated, 22/22; goldstandard
-  // benchmarked vs ~55 real IPD datasets). Do NOT rewrite the math — re-copy from upstream
-  // if it updates. This is a VALIDATED module (oracle/parity-spec-backed), not Experimental.
+  // From registry-ipd/src/engine.js (R-validated, 22/22; goldstandard benchmarked vs ~55
+  // real IPD datasets). guyotCore() was rewritten here on 26 December 2026 and differs from
+  // upstream; keep it when copying a newer version. This is a VALIDATED module (oracle/parity-spec-backed), not Experimental.
   // (Convention note: future *claim-only* ports into allmeta should carry an "Experimental"
   // label; this module is exempt because it ships with a numerical-baseline parity spec.)
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -230,95 +230,72 @@
 
   // ====================================================== 4. Tier A — Guyot inverse-KM
 
-  // Map number-at-risk report times to clicked-point indices (lower/upper brackets).
-  function buildRiskIndices(tS, tRisk) {
-    const nt = tS.length, lower = [], upper = [];
-    for (let i = 0; i < tRisk.length; i++) {
-      let k = 0; while (k < nt && tS[k] < tRisk[i] - 1e-9) k++;
-      lower[i] = Math.min(k, nt - 1);
-    }
-    for (let i = 0; i < tRisk.length; i++) {
-      upper[i] = (i < tRisk.length - 1) ? Math.max(lower[i + 1] - 1, lower[i]) : nt - 1;
-    }
-    return { lower, upper };
-  }
+  // Tier A inversion, written from Guyot et al. (2012), equations 3 to 8. The curve is cut at the at-risk
+  // times. In every part but the last, the number censored is found so that the published number at risk at
+  // the start of the next part is met. Two choices are this module's own: the censored of a part are placed
+  // at the middles of equal slices (the paper uses c / (censored + 1)), and in the last part everybody who
+  // is left is censored at the last curve point; normalizeAndExpand() then uses the total number of events.
+  // Returns the deaths d[] and censored cen[] at each curve point.
+  function guyotCore(tS, S, tRisk, nRisk) {
+    const last = tS.length - 1, d = tS.map(() => 0), cen = tS.map(() => 0);
 
-  // Faithful port of Guyot et al. KM.reconstruct. Produces per-clicked-point deaths d[]
-  // and censors cen[]. totEvents (optional) anchors the final interval.
-  function guyotCore(tS, S, tRisk, nRisk, totEvents) {
-    const { lower, upper } = buildRiskIndices(tS, tRisk);
-    const nInt = nRisk.length, nt = tS.length;
-    const nCensor = new Array(nInt).fill(0);
-    const nhat = new Array(nt + 1).fill(nRisk[0] + 1);
-    const cen = new Array(nt).fill(0);
-    const d = new Array(nt).fill(0);
-    const KMhat = new Array(nt).fill(1);
-    const lastI = new Array(nInt).fill(0);
-    let sumdL = 0;
+    // Part = the curve points from one at-risk time up to the next. When no curve point lies between two
+    // at-risk times, the later number is the one that holds at the next curve point.
+    const parts = [];
+    tRisk.forEach((time, i) => {
+      let from = tS.findIndex(t => t >= time - 1e-9);
+      if (from < 0) from = last;
+      const prev = parts[parts.length - 1];
+      if (prev && prev.from === from) prev.n = nRisk[i]; else parts.push({ from, n: nRisk[i] });
+    });
+    parts.forEach((p, i) => { p.to = i + 1 < parts.length ? parts[i + 1].from - 1 : last; });
 
-    function distributeCensor(i, m) {
-      for (let k = lower[i]; k <= upper[i]; k++) cen[k] = 0;
-      if (m <= 0) return;
-      const a = tS[lower[i]], b = tS[Math.min(lower[i + 1], nt - 1)];
-      const span = (b - a) || 1;
-      for (let j = 0; j < m; j++) {
-        const ct = a + span * (j + 0.5) / m;
-        let kk = lower[i];
-        while (kk < upper[i] && tS[kk + 1] <= ct + 1e-12) kk++;
-        cen[kk]++;
+    // Censored per curve point when m patients leave part p at a constant rate (eq. 4 and 5).
+    function spread(p, m) {
+      const count = new Array(p.to - p.from + 1).fill(0);
+      const start = tS[p.from], length = tS[p.to + 1] - start;
+      for (let j = 0, k = 0; j < m; j++) {
+        const time = start + length * (j + 0.5) / m;
+        while (p.from + k < p.to && tS[p.from + k + 1] <= time + 1e-12) k++;
+        count[k]++;
       }
+      return count;
     }
 
-    for (let i = 0; i < nInt - 1; i++) {
-      // first approximation of number censored on interval i
-      const sLo = S[lower[i]] || 1e-12;
-      nCensor[i] = Math.round(nRisk[i] * (S[lower[i + 1]] / sLo) - nRisk[i + 1]);
-      let guard = 0;
-      while ((nhat[lower[i + 1]] > nRisk[i + 1]) ||
-             (nhat[lower[i + 1]] < nRisk[i + 1] && nCensor[i] > 0)) {
-        if (guard++ > 5000) break;
-        if (nCensor[i] <= 0) { for (let k = lower[i]; k <= upper[i]; k++) cen[k] = 0; nCensor[i] = 0; }
-        else distributeCensor(i, nCensor[i]);
-        nhat[lower[i]] = nRisk[i];
-        let last = lastI[i];
-        for (let k = lower[i]; k <= upper[i]; k++) {
-          if (i === 0 && k === lower[i]) { d[k] = 0; KMhat[k] = 1; }
-          else {
-            const ref = KMhat[last] || 1e-12;
-            d[k] = Math.round(nhat[k] * (1 - S[k] / ref));
-            if (d[k] < 0) d[k] = 0; if (d[k] > nhat[k]) d[k] = nhat[k];
-          }
-          KMhat[k] = (KMhat[last] || 1) * (1 - d[k] / (nhat[k] || 1));
-          nhat[k + 1] = nhat[k] - d[k] - cen[k];
-          if (nhat[k + 1] < 0) nhat[k + 1] = 0;
-          if (d[k] !== 0) last = k;
-        }
-        nCensor[i] = nCensor[i] + (nhat[lower[i + 1]] - nRisk[i + 1]);
-        lastI[i + 1] = last;
+    // Deaths along part p (eq. 6), the number still at risk after it (eq. 7) and the fitted survival.
+    function walk(p, fitted, lost) {
+      let n = p.n;
+      for (let k = p.from; k <= p.to; k++) {
+        const expected = k === 0 || n === 0 ? 0 : fitted > 0 ? Math.round(n * (1 - S[k] / fitted)) : S[k] > 0 ? 0 : n;
+        d[k] = Math.min(n, Math.max(0, expected));
+        if (d[k] > 0) fitted *= 1 - d[k] / n;
+        cen[k] = lost[k - p.from];
+        n = Math.max(0, n - d[k] - cen[k]);
       }
-      for (let k = lower[i]; k <= upper[i]; k++) sumdL += d[k];
+      return { left: n, fitted };
     }
 
-    // ---- final interval: anchor on totEvents if available ----
-    const i = nInt - 1;
-    if (nt - 1 >= lower[i]) {
-      nhat[lower[i]] = nRisk[i];
-      let last = lastI[i];
-      for (let k = lower[i]; k < nt; k++) {
-        if (i === 0 && k === lower[i]) { d[k] = 0; KMhat[k] = 1; nhat[k + 1] = nhat[k] - cen[k]; continue; }
-        const ref = KMhat[last] || 1e-12;
-        d[k] = Math.round(nhat[k] * (1 - S[k] / ref));
-        if (d[k] < 0) d[k] = 0; if (d[k] > nhat[k]) d[k] = nhat[k];
-        KMhat[k] = ref * (1 - d[k] / (nhat[k] || 1));
-        // remaining at-risk after last clicked point are censored
-        cen[k] = (k === nt - 1) ? Math.max(0, nhat[k] - d[k]) : 0;
-        nhat[k + 1] = nhat[k] - d[k] - cen[k];
-        if (nhat[k + 1] < 0) nhat[k + 1] = 0;
-        if (d[k] !== 0) last = k;
+    let fitted = 1;
+    parts.forEach((p, i) => {
+      const next = parts[i + 1];
+      if (!next) {
+        const end = walk(p, fitted, new Array(p.to - p.from + 1).fill(0));
+        cen[last] = end.left;
+        return;
       }
-    }
-
-    return { d, cen, lower, upper, nhat };
+      // eq. 3: at risk at the next time if nobody were censored, minus the published number
+      let censored = Math.round((S[p.from] > 0 ? p.n * (S[next.from] / S[p.from]) : 0) - next.n), end;
+      for (let round = 0; round < 5000; round++) {
+        censored = Math.max(0, censored);
+        end = walk(p, fitted, spread(p, censored));
+        const excess = end.left - next.n;
+        if (excess === 0) break;
+        censored += excess;                      // eq. 8
+        if (excess < 0 && censored <= 0) break;  // no censoring left to take away
+      }
+      fitted = end.fitted;
+    });
+    return { d, cen };
   }
 
   // Conserving normalization + expansion. A forward capacity walk fixes the population
@@ -398,7 +375,7 @@
     // ensure a risk anchor at the first clicked time
     if (tRisk.length === 0 || tRisk[0] > tS[0] + 1e-9) { tRisk.unshift(tS[0]); nRisk.unshift(arm.N || nRisk[0] || 1); }
 
-    const core = guyotCore(tS, Svec, tRisk, nRisk, arm.total_events);
+    const core = guyotCore(tS, Svec, tRisk, nRisk);
     const N = arm.N != null ? arm.N : nRisk[0];
     const ipd = normalizeAndExpand(tS, core.d, core.cen, N, arm.total_events, arm.follow_up_max, flags);
     return { ipd, tS, Svec, tRisk, nRisk };
@@ -1242,7 +1219,7 @@
     _: {
       pavaDecreasing, mulberry32, hashStr, quantileSorted,
       kmFromIPD, medianFromKM, rmst, evalKM, wasserstein1,
-      coxLogHR, guyotCore, buildRiskIndices, normalizeAndExpand,
+      coxLogHR, guyotCore, normalizeAndExpand,
       reconstructArmGuyot, reconstructArmAnchorExact, reconstructArmQP, armAnchorWasserstein, anchorStepFn,
       reconstructTierB, selfAudit, parametricArm, solveCutoffExp,
       fitRoystonParmar, rcsBasis, densifyWithRP, cifAalenJohansen, cifNaive1

@@ -126,11 +126,17 @@
     return { value: m[1] === ">" || m[1] === "\u2265" ? null : v, text: (m[1] === "=" ? "" : m[1]) + v };
   }
 
+  // A dash written as a sign: after a space, bracket or "=", and against its digit ("HR -0.75", "CI -0.05 to 0.3").
+  // Glued to a word ("HR-0.75", "CI\u20130.62") or standing apart it is punctuation.
+  function writtenNegative(text, at, s) {
+    return /^[-\u2010\u2011\u2013\u2212]\d/.test(s) && /[\s(\[=:,]/.test(text.charAt(at - 1));
+  }
+
   function inYearRange(v) { return v >= 1900 && v <= 2099 && Number.isInteger(v); }
 
   function extract(text) {
     if (!text || typeof text !== "string") return [];
-    var out = [], seen = {};
+    var out = [], seen = {}, refused = [], refusedAt = {};
     COMPILED.forEach(function (c) {
       var re = c.re, m;
       re.lastIndex = 0;
@@ -146,7 +152,17 @@
         if (c.m.ratio && (est < 0 || lo < 0 || hi < 0)) {
           // A ratio is never negative: a hyphen or en dash there is punctuation ("95% CI–0.62–0.91"). A true minus,
           // or an absolute risk reduction (ARR) read as "aRR" is not a ratio at all: drop it.
-          if (/\u2212/.test(sEst + sLo + sHi) || /^ARR\b/.test(m[0])) continue;
+          if (/^ARR\b/.test(m[0])) continue;
+          var estAt = m.index + m[0].indexOf(sEst, m[0].indexOf(m[1]) + m[1].length);
+          var head = m[0].slice(0, m[0].length - sHi.length), sep = /\s*(?:to|[-\u2013\u2014]|,)\s*$/i.exec(head)[0];
+          var loAt = m.index + head.length - sep.length - sLo.length;
+          // Before a dash range a dash on the lower limit is punctuation ("95% CI -0.62-0.91").
+          if (/\u2212/.test(sEst + sLo + sHi) || writtenNegative(text, estAt, sEst) || (!/^\s*[-\u2013\u2014]/.test(sep) && writtenNegative(text, loAt, sLo)) ||
+              writtenNegative(text, m.index + m[0].length - sHi.length, sHi)) {
+            var said = c.m.type + ": a ratio cannot be negative, so nothing was taken from \"" + m[0].replace(/\s+/g, " ").trim() + "\". Check the source.";
+            if (!refusedAt[estAt]) { refusedAt[estAt] = 1; refused.push(said); } // one message per number
+            continue;
+          }
           est = Math.abs(est); lo = Math.abs(lo); hi = Math.abs(hi);
           // Without its dash the estimate must sit in the middle of the interval on the log scale. "HR 0.1 (95% CI -0.05
           // to 0.3)" does not: that is a log ratio or a misprint, and nothing is reported.
@@ -191,7 +207,9 @@
     // abbreviation), prefer the highest-confidence per (estimate, lo, hi) triple.
     // By measure family and, within one, in the order of the text: the first is offered for the meta-analysis, and a
     // primary result written "HR 0.74" must not come after a secondary "hazard ratio 0.82".
-    return dedupeByValue(out).sort(function (a, b) { return a.family - b.family || a.at - b.at; }).map(function (r) { return r.row; });
+    var rows = dedupeByValue(out).sort(function (a, b) { return a.family - b.family || a.at - b.at; }).map(function (r) { return r.row; });
+    Object.defineProperty(rows, "refused", { value: refused }); // not a result: kept off the list itself
+    return rows;
   }
 
   function dedupeByValue(rows) {

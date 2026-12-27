@@ -72,7 +72,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Risk-of-Bias Traffic Light</h1>
-    <p>Paste study-by-domain ratings (RoB 2 or ROBINS-I). Renders a traffic-light plot with the robvis colours and symbols and a summary bar (each study counts once; the bars are not weighted). SVG / PNG export.</p>
+    <p>Paste study-by-domain ratings (RoB 2, ROBINS-I or ROBINS-E). Renders a traffic-light plot with the robvis colours and symbols and a summary bar (each study counts once; the bars are not weighted). SVG / PNG export.</p>
   </header>
 
   <main class="layout">
@@ -86,6 +86,7 @@
           <select id="f-tool" aria-label="Assessment tool">
             <option value="rob2">RoB 2 (Low / Some concerns / High)</option>
             <option value="robins-i">ROBINS-I (Low / Moderate / Serious / Critical)</option>
+            <option value="robins-e">ROBINS-E (Low / Some concerns / High / Very high)</option>
           </select>
         </label>
       </fieldset>
@@ -131,6 +132,18 @@
         </label>
       </fieldset>
 
+      <fieldset id="appraisal-handoff">
+        <legend>From appraisal pages</legend>
+        <label>
+          <span class="lbl">Tool to load</span>
+          <select id="f-appraisal-tool" aria-label="Tool to load"><option value="">Most recently sent</option></select>
+          <span class="hint">Assessments sent from the RoB 2, ROBINS-I or ROBINS-E pages with "Send to traffic-light" (kept in this browser only, key <code>appraisal-ratings-v1</code>).</span>
+        </label>
+        <button type="button" id="btn-load-appraisal">Load from appraisal pages</button>
+        <button type="button" id="btn-forget-appraisal">Forget sent assessments</button>
+        <p id="appraisal-report" role="status" aria-live="polite" class="hint"></p>
+      </fieldset>
+
       <div class="legend-key" aria-label="Colour key"></div>
 
       <div id="warn-banner" class="warn-banner" role="status" aria-live="polite"></div>
@@ -153,8 +166,9 @@
     <section class="panel" id="orb-panel" aria-label="Missing results"></section>
   </main>
 
-  <p class="footer-note">Fill colours and symbols are those of robvis 0.3.1 (ROB2 and ROBINS-I); symbols are white on the dark fills so they stay readable. Generated client-side; no data leaves the browser.</p>
+  <p class="footer-note">Fill colours and symbols are those of robvis 0.3.1 (ROB2 and ROBINS-I; ROBINS-E is drawn with those of ROBINS-I); symbols are white on the dark fills so they stay readable. Generated client-side; no data leaves the browser.</p>
 
+  <script src="../hub/shared/appraisal-handoff.js"></script>
   <script>
   (function () {
     "use strict";
@@ -169,7 +183,8 @@
     // (rob_traffic_light.R, "cochrane" and "colourblind") and symbols (+, -, x, !).
     const DEFAULT_DOMAINS = {
       "rob2": "D1: Randomization, D2: Deviations, D3: Missing data, D4: Outcome, D5: Selection, Overall",
-      "robins-i": "D1: Confounding, D2: Selection, D3: Classification, D4: Deviations, D5: Missing data, D6: Outcome, D7: Reported result, Overall"
+      "robins-i": "D1: Confounding, D2: Selection, D3: Classification, D4: Deviations, D5: Missing data, D6: Outcome, D7: Reported result, Overall",
+      "robins-e": "D1: Confounding, D2: Exposure, D3: Selection, D4: Post-exposure interventions, D5: Missing data, D6: Outcome, D7: Reported result, Overall"
     };
     const TOOLS = {
       "rob2": {
@@ -186,11 +201,11 @@
         // Shorthand whose documented reading here differs from what the symbol means on a
         // robvis plot (robvis: "-" Some concerns, "x" High, "?" No information). The reading
         // is kept; the cell is named in the parse notes.
-        // "Very high" (ROBINS-E) has no level of its own on this plot, so it is named too.
+        // "Very high" (ROBINS-E) has no level of its own on the RoB 2 plot, so it is named too.
         notes: {
-          "very high": "drawn as High (this plot has no separate Very high level)",
-          "very high risk": "drawn as High (this plot has no separate Very high level)",
-          "very high risk of bias": "drawn as High (this plot has no separate Very high level)",
+          "very high": "drawn as High; choose ROBINS-E under Tool to keep Very high as a level of its own",
+          "very high risk": "drawn as High; choose ROBINS-E under Tool to keep Very high as a level of its own",
+          "very high risk of bias": "drawn as High; choose ROBINS-E under Tool to keep Very high as a level of its own",
           "-": "read as High (on robvis plots \"-\" means Some concerns)",
           "?": "read as Some concerns (on robvis plots \"?\" means No information)",
           "x": "read as Unclear (on robvis plots \"x\" means High)"
@@ -225,6 +240,29 @@
         hint: "Ratings accepted (any case): <code>low</code>/<code>l</code>/<code>+</code>, <code>moderate</code>/<code>m</code>/<code>-</code>, <code>serious</code>/<code>s</code>/<code>x</code>, <code>critical</code>/<code>c</code>/<code>!</code>, <code>no information</code>/<code>n</code>/<code>?</code>, <code>na</code>.",
         example: "# Example ROBINS-I ratings\nSmith 2018, low, moderate, low, low, low, moderate, low, moderate\nJones 2019, serious, low, low, low, moderate, low, low, serious\nLee 2020, critical, serious, low, low, low, low, low, critical\nPatel 2021, moderate, low, low, no information, low, low, low, moderate\nKhan 2022, low, low, low, low, low, low, low, low",
         title: "Example ROBINS-I \u2014 mortality outcome"
+      },
+      "robins-e": {
+        name: "ROBINS-E",
+        order: ["low", "some", "high", "veryhigh"],
+        labels: { low: "Low", some: "Some concerns", high: "High", veryhigh: "Very high", unclear: "No information" },
+        map: {
+          "low": "low", "l": "low", "+": "low", "low risk": "low", "low risk of bias": "low",
+          "some": "some", "some concern": "some", "some concerns": "some", "s": "some", "sc": "some", "-": "some",
+          "high": "high", "h": "high", "x": "high", "high risk": "high", "high risk of bias": "high",
+          "very high": "veryhigh", "vh": "veryhigh", "!": "veryhigh", "very high risk": "veryhigh", "very high risk of bias": "veryhigh",
+          "unclear": "unclear", "u": "unclear", "?": "unclear", "n": "unclear", "ni": "unclear", "no info": "unclear", "no information": "unclear",
+          "na": "na", "n/a": "na"
+        },
+        notes: {},
+        // four levels, so the colours and symbols of ROBINS-I
+        colours: {
+          cochrane: { low: "#02C100", some: "#E2DF07", high: "#BF0000", veryhigh: "#820000" },
+          colourblind: { low: "#fef0d9", some: "#fdcc8a", high: "#fc8d59", veryhigh: "#d7301f" }
+        },
+        symbols: { low: "+", some: "\u2212", high: "\u00d7", veryhigh: "!" },
+        hint: "Ratings accepted (any case): <code>low</code>/<code>l</code>/<code>+</code>, <code>some concerns</code>/<code>some</code>/<code>s</code>/<code>-</code>, <code>high</code>/<code>h</code>/<code>x</code>, <code>very high</code>/<code>vh</code>/<code>!</code>, <code>no information</code>/<code>n</code>/<code>?</code>, <code>na</code>.",
+        example: "# Example ROBINS-E ratings\nSmith 2018, low, some concerns, low, low, low, some concerns, low, some concerns\nJones 2019, high, low, low, low, some concerns, low, low, high\nLee 2020, very high, high, low, low, low, low, low, very high\nPatel 2021, some concerns, low, low, no information, low, low, low, some concerns",
+        title: "Example ROBINS-E \u2014 mortality outcome"
       }
     };
     // ROBINS-I labels have no level of their own on the RoB 2 plot. They are folded into the nearest RoB 2 level;
@@ -610,6 +648,8 @@
     function onDownloadJson() {
       const state = readState();
       const out = Object.assign({_schema: "rob-traffic-light-v1", _savedAt: new Date().toISOString()}, state);
+      saveLoaded(readLoaded());
+      if (readLoaded().length) out.loadedRows = readLoaded();   // so that a corrected assessment finds its row after a restore
       downloadBlob(new Blob([JSON.stringify(out, null, 2)], {type: "application/json"}),
                    "rob-" + slugify(state.title, "state") + ".json");
     }
@@ -618,7 +658,10 @@
       reader.onload = function () {
         try {
           const parsed = JSON.parse(reader.result);
-          if (parsed && typeof parsed === "object") { resetChoices(); writeState(parsed); render(); }
+          if (parsed && typeof parsed === "object") {
+            resetChoices(); writeState(parsed); render();
+            saveLoaded(Array.isArray(parsed.loadedRows) ? parsed.loadedRows : readLoaded());
+          }
         } catch (e) { Toast.show("Could not parse JSON: " + e.message, "warn"); }
       };
       reader.readAsText(file);
@@ -634,6 +677,7 @@
         else if (id === "f-palette") el.value = "cochrane";
         else el.value = "";
       }
+      saveLoaded([]);
       render();
     }
     function onExample() {
@@ -641,6 +685,121 @@
       document.getElementById("f-data").value = tool.example;
       document.getElementById("f-title").value = tool.title;
       render();
+    }
+    // Additive: load assessments sent from rob2 / robins-i / robins-e (hub/shared/appraisal-handoff.js).
+    function refreshAppraisalTools() {
+      const sel = document.getElementById("f-appraisal-tool");
+      if (!sel || !window.AppraisalHandoff) return;
+      const keep = sel.value, tools = window.AppraisalHandoff.toolsAvailable();
+      sel.innerHTML = "";
+      const first = document.createElement("option"); first.value = ""; first.textContent = "Most recently sent"; sel.appendChild(first);
+      tools.forEach(function (t) {
+        const o = document.createElement("option"); o.value = t; o.textContent = window.AppraisalHandoff.TOOL_NAMES[t] || t; sel.appendChild(o);
+      });
+      if (tools.indexOf(keep) >= 0) sel.value = keep;
+    }
+    // The lines of the last load, so that a corrected assessment takes the place of the one loaded before it.
+    const LOADED_KEY = "rob-traffic-light-loaded-v1";
+    function readLoaded() {
+      try { const v = JSON.parse(localStorage.getItem(LOADED_KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+    }
+    // Only lines that are still in the Data box are remembered, each as often as it stands there.
+    function saveLoaded(lines) {
+      const box = document.getElementById("f-data").value.replace(/\r/g, "").split("\n");
+      const still = lines.filter(function (l) { const i = box.indexOf(l); if (i >= 0) box.splice(i, 1); return i >= 0; });
+      try { localStorage.setItem(LOADED_KEY, JSON.stringify(still)); } catch (e) {}
+    }
+    function onLoadAppraisal() {
+      const rep = document.getElementById("appraisal-report");
+      const say = function (t) { rep.textContent = t; };
+      forgetArmed = false;
+      if (!window.AppraisalHandoff) return say("Nothing loaded: the hand-off script did not load.");
+      const plan = window.AppraisalHandoff.plan(document.getElementById("f-appraisal-tool").value,
+        function (text, tool) { return normalizeRating(text, TOOLS[tool]) !== null; });
+      if (!plan.ok) { refreshAppraisalTools(); return say(plan.report); }
+      const dEl = document.getElementById("f-domains"), tEl = document.getElementById("f-data");
+      const toolEl = document.getElementById("f-tool"), titleEl = document.getElementById("f-title");
+      const text = tEl.value.replace(/\r/g, "");
+      const examples = Object.keys(TOOLS).map(function (k) { return TOOLS[k]; });
+      const labelOf = function (line, header) {
+        if (/^\s*,/.test(line)) return "";   // no label: it matches no sent study
+        const row = parseStudies(line, parseDomains(header).length, TOOLS[plan.tool]).rows[0];
+        // a sent label may have semicolons for commas, a typed one keeps its commas: the same study either way
+        return row ? row.label.replace(/^#+\s*/, "").replace(/\s*[,;]\s*/g, "; ").replace(/\s+/g, " ").trim().toLowerCase() : null;
+      };
+      const isExample = examples.some(function (t) { return t.example === text; });
+      const typed = text.split("\n").some(function (l) { const t = l.trim(); return t && t[0] !== "#"; }) && !isExample;
+      const norm = function (h) { return parseDomains(h).join(", "); };
+      // The page's default headers are short names for the same domains, so rows typed under them can stay.
+      const sameDomains = norm(dEl.value) === norm(plan.header) ||
+        norm(dEl.value) === norm(DEFAULT_DOMAINS[plan.tool]);
+      if (typed && (toolEl.value !== plan.tool || !sameDomains)) {
+        return say("Nothing loaded: the Data box already holds typed rows for another tool or under different domain headers. Click Reset (or clear the Data box) first, then load again.");
+      }
+      let note = "";
+      const before = typed ? readLoaded() : [];
+      let others = [];   // rows loaded before of studies that are not sent now
+      if (typed) {
+        const sent = {}, mine = {}, loadedBefore = {};
+        plan.lines.forEach(function (l) { const k = labelOf(l, plan.header); (sent[k] = sent[k] || []).push(l); });
+        const lines = text.split("\n").map(function (l) { return { text: l, key: labelOf(l, dEl.value) }; });
+        lines.forEach(function (l) { if (l.key !== null) mine[l.key] = (mine[l.key] || 0) + 1; });
+        // Each line loaded before accounts for one row, so a typed row with the same ratings stays. Without such a
+        // line (loaded in another browser), a row equal to the sent one is taken for it.
+        const claim = function (pool, open) {
+          pool.forEach(function (t) {
+            const l = lines.find(function (x) { return x.key !== null && !x.ours && x.text === t && open(x.key); });
+            if (l) { l.ours = true; loadedBefore[l.key] = (loadedBefore[l.key] || 0) + 1; }
+          });
+        };
+        claim(before, function () { return true; });
+        const known = Object.assign({}, loadedBefore);
+        claim(plan.lines, function (k) { return !known[k]; });
+        const replaced = [], twice = [];
+        let stay = 0;
+        const kept = lines.filter(function (l) {
+          if (l.key === null) return true;
+          const same = sent[l.key];
+          // Rows under one label beside a loaded one, or more rows than were sent, are separate assessments and stay.
+          const n = loadedBefore[l.key];
+          if (same && (n ? l.ours && (n <= same.length || same.indexOf(l.text) >= 0) : mine[l.key] <= same.length)) { replaced.push(l.key); return false; }
+          if (same) twice.push(l.text.split(",")[0]);
+          stay++;
+          return true;
+        }).map(function (l) { return l.text; }).join("\n").replace(/\s+$/, "");
+        others = lines.filter(function (l) { return l.ours && !sent[l.key]; }).map(function (l) { return l.text; });
+        tEl.value = (kept ? kept + "\n" : "") + plan.lines.join("\n");
+        note = " Added to the " + stay + " row(s) already typed" + (replaced.length ? " (" + replaced.length + " with the same study label replaced)." : ".") +
+          (twice.length ? " " + twice.length + " typed row(s) with the label of a sent study were kept, because there were several; check whether each belongs in the plot." : "");
+      } else {
+        toolEl.value = plan.tool;
+        dEl.value = plan.header;
+        // only comment lines, or nothing, besides the example: the comments stay
+        const comments = isExample ? "" : text.replace(/\s+$/, "");
+        tEl.value = (comments ? comments + "\n" : "") + plan.lines.join("\n");
+        if (examples.some(function (t) { return t.title === titleEl.value; })) titleEl.value = window.AppraisalHandoff.TOOL_NAMES[plan.tool] + " assessments";
+      }
+      saveLoaded(plan.lines.concat(others));
+      render();
+      refreshAppraisalTools();
+      say(plan.report + note);
+    }
+    // Two clicks: a sent judgement may exist nowhere else.
+    let forgetArmed = false;
+    function onForgetAppraisal() {
+      const rep = document.getElementById("appraisal-report"), h = window.AppraisalHandoff;
+      const n = h ? h.readStore().entries.length : 0;
+      if (h && n && !forgetArmed) {
+        forgetArmed = true;
+        rep.textContent = "This removes the " + n + " assessment(s) sent to this page, of every tool. Click \"Forget sent assessments\" again to remove them.";
+        return;
+      }
+      forgetArmed = false;
+      const done = h && h.forget();
+      saveLoaded(readLoaded());
+      refreshAppraisalTools();
+      rep.textContent = !done ? "Browser storage is unavailable; nothing was removed." :
+        n ? "Removed " + n + " sent assessment(s) from this browser. The rows in the Data box are unchanged." : "There were no sent assessments to remove.";
     }
     function attach() {
       for (const id of Object.values(fields)) {
@@ -651,6 +810,9 @@
       document.getElementById("btn-png").addEventListener("click", onDownloadPng);
       document.getElementById("btn-json").addEventListener("click", onDownloadJson);
       document.getElementById("btn-reset").addEventListener("click", onReset);
+      document.getElementById("btn-load-appraisal").addEventListener("click", onLoadAppraisal);
+      document.getElementById("btn-forget-appraisal").addEventListener("click", onForgetAppraisal);
+      window.addEventListener("storage", refreshAppraisalTools);
       document.getElementById("btn-example").addEventListener("click", onExample);
       document.getElementById("btn-import").addEventListener("click", function () {
         document.getElementById("file-import").click();
@@ -665,6 +827,7 @@
     const loaded = loadSaved();
     if (!loaded) { document.getElementById("f-data").value = TOOLS["rob2"].example; document.getElementById("f-title").value = TOOLS["rob2"].title; }
     attach();
+    refreshAppraisalTools();
     render();
   })();
   </script>
