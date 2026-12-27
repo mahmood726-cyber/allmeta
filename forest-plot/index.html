@@ -511,7 +511,25 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     // as the data are replaced, so pasted studies are never sent to GRADE under the example's measure.
     // A measure the user picks themselves stays.
     let _measureFor = null;
-    let _heroTitle = null;
+    function heroTitle(ds) {
+      const m = String(ds.measure || "").toUpperCase(), known = KNOWN_MEASURES[m] ? m : "";
+      return (ds.name || "Benchmark dataset") + (known ? " (" + (RATIO_MEASURES[known] ? "log " : "") + known + ")" : "");
+    }
+    // The rows a title written by this page belongs to, or null for any other title. Worked out from the title, so it also
+    // holds after a reload and for an uploaded file.
+    let _hero = null;   // the dataset loaded in this session
+    function rowsOfAutoTitle(title) {
+      if (title === EXAMPLE_TITLE) return EXAMPLE;
+      if (_hero && _hero.title === title) return _hero.rows;
+      const C = window.AlmDatasets, key = C && C.list().find(k => C.get(k).effect_se && heroTitle(C.get(k)) === title);
+      return key ? C.toForestPlotText(C.get(key)) : null;
+    }
+    // The title the example or a hero dataset wrote describes those rows only: once the rows are others
+    // (pasted, typed or uploaded) it is cleared. Any other title is the user's and stays.
+    function clearStaleTitle() {
+      const ti = document.getElementById("f-title"), rows = rowsOfAutoTitle(ti.value);
+      if (rows !== null && document.getElementById("f-data").value.trim() !== rows.trim()) ti.value = "";
+    }
     function setAutoMeasure(m) {
       document.getElementById("f-measure").value = m;
       _measureFor = m ? document.getElementById("f-data").value : null;
@@ -531,9 +549,9 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       const ti = document.getElementById("f-title");
       const cur = (ti.value || "").trim();
       // Replace an empty title, the example's, or one a previous hero load wrote; keep a typed one.
-      if (!cur || cur === EXAMPLE_TITLE || (_heroTitle !== null && cur === _heroTitle)) {
-        ti.value = (ds.name || "Benchmark dataset") + (known ? " (" + (RATIO_MEASURES[known] ? "log " : "") + known + ")" : "");
-        _heroTitle = ti.value;
+      if (!cur || rowsOfAutoTitle(cur) !== null) {
+        ti.value = heroTitle(ds);
+        _hero = { title: ti.value, rows: document.getElementById("f-data").value };
       }
       render();
     }
@@ -1252,7 +1270,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
           });
           if (!known.length) { Toast.show("This JSON is not a forest-plot export (no data, scale, null value, title or effect text found); nothing was changed.", "warn"); return; }
           const clean = {}; known.forEach(function (k) { clean[k] = String(parsed[k]); });
-          writeState(clean); render();
+          writeState(clean); clearStaleTitle(); render();
         } catch (e) { Toast.show("Could not parse JSON: " + e.message, "warn"); }
       };
       reader.readAsText(file);
@@ -1294,7 +1312,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         // The loaded rows replace the example, so its title goes too.
         const ti = document.getElementById("f-title");
         const cur = (ti.value || "").trim();
-        if (cur === EXAMPLE_TITLE || (_heroTitle !== null && cur === _heroTitle)) ti.value = "Studies from the shared bus" + (one ? " (" + (RATIO_MEASURES[one] ? "log " : "") + one + ")" : "");
+        if (cur === EXAMPLE_TITLE || rowsOfAutoTitle(cur) !== null) ti.value = "Studies from the shared bus" + (one ? " (" + (RATIO_MEASURES[one] ? "log " : "") + one + ")" : "");
         render();
       } catch (e) { Toast.show("Could not load shared studies: " + e.message, "warn"); }
     }
@@ -1357,6 +1375,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     // The model of this page's headline, which the validator can re-fit.
     window.__almValidatorModel = function () { return { method: "PM", test: "adhoc" }; };
     function attach() {
+      document.getElementById("f-data").addEventListener("input", clearStaleTitle);  // before render, which draws the title
       for (const id of Object.values(fields)) {
         const el = document.getElementById(id);
         if (el) el.addEventListener("input", render);
@@ -1421,6 +1440,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
 
     const loaded = loadSaved();
     if (!loaded) loadExample();
+    else clearStaleTitle();  // work saved before this rule can hold the example's title over other rows
     attach();
     render();
   })();

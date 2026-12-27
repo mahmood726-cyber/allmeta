@@ -5,15 +5,9 @@
 // same year is common for them, so the relaxed author+year threshold must not merge them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
+import { load } from './title-pairs.mjs';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const start = html.indexOf('    // ---- dedup math');
-const end = html.indexOf('    function runDedup()');
-assert.ok(start > 0 && end > start, 'dedup markers');
-const ctx = vm.createContext({});
-vm.runInContext(html.slice(start, end) + '\nthis.dedupCore = dedupCore;', ctx);
+const ctx = load();
 const R = (id, title, author, year, doi) => ({ id, title, authors: [author], year, doi: doi || '' });
 const dupMap = recs => recs.map(r => r.id + ':' + (r.dup ? r.dupOf : '-')).join(' ');
 

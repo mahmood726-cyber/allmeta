@@ -8,12 +8,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
+import D from '../duplicates.js';
 
 const W = createRequire(import.meta.url)('../workflow.js');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const start = html.indexOf('    function clean('), end = html.indexOf('    function addRecords(');
 assert.ok(start > 0 && end > start, 'import markers');
-const ctx = vm.createContext({ csvRows: W.csvRows });
+const ctx = vm.createContext({ csvRows: W.csvRows, D });
 // The page's reader uses window.AlmCitationImport from the shared module, loaded before it.
 ctx.window = ctx;
 vm.runInContext(readFileSync(new URL('../../shared/citation-import.js', import.meta.url), 'utf8'), ctx);
@@ -35,13 +36,13 @@ test('a group author after a semicolon is one more author, kept whole', () => {
   assert.deepEqual(authors('Smith J, Jones K; ABC Study Group; XYZ Consortium.'), ['Smith J', 'Jones K', 'ABC Study Group', 'XYZ Consortium']);
 });
 
-test('a real PubMed row merges with its Scopus copy by first author and year', () => {
+test('a real PubMed row is paired with its Scopus copy by first author and year', () => {
   const recs = [...ctx.detectAndParse(HEAD + row('31535829', 'Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction',
     'McMurray JJV, Solomon SD, Inzucchi SE, Langkilde AM; DAPA-HF Trial Committees and Investigators.', 'McMurray JJV', '2019'), 'csv-x.csv'),
   ...ctx.detectAndParse('"Authors","Title","Year","Source title","DOI"\r\n"McMurray J.J.V.; Solomon S.D.; Inzucchi S.E.; Langkilde A.M.","Dapagliflozin in patients with heart failure and reduced ejection fraction: results of the DAPA-HF trial","2019","New England Journal of Medicine",""\r\n', 'scopus.csv')];
   recs.forEach((r, i) => { r.id = 'r' + i; });
-  ctx.dedupCore(recs, {});
-  assert.deepEqual(recs.map(r => r.dup ? r.dupOf : '-'), ['-', 'r0']);
+  // The page suggests the pair; the reviewer confirms it.
+  assert.deepEqual([...ctx.dedupCore(recs, {}).pairs].map(p => [p.a, p.b, p.reason.replace(/\d+/, 'n')]), [['r0', 'r1', 'titles n% alike, same first author and year']]);
 });
 
 test('control: other author cells read as before', () => {

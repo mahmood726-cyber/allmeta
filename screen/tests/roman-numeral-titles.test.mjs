@@ -4,13 +4,9 @@
 // The same numeral written another way ("phase 3", "type-II", "Ⅲ") is still the same number.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
+import { load } from './title-pairs.mjs';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const start = html.indexOf('    // ---- dedup math'), end = html.indexOf('    function runDedup()');
-const ctx = vm.createContext({});
-vm.runInContext(html.slice(start, end) + '\nthis.dedupCore = dedupCore;', ctx);
+const ctx = load();
 const R = (id, title) => ({ id, title, authors: ['Smith J'], year: '2020', doi: '' });
 const dups = (a, b, filler) => {
   const recs = [R('a', a), R('b', b)];

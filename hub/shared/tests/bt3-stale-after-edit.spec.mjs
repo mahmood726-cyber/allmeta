@@ -7,11 +7,15 @@ const PAGES = {
   'sequential-ma': 'Compute boundaries', 'gosh-metareg': 'Compute', 'bma-tau-priors': 'Run BMA', 'nma-global-inconsistency': 'Fit & test',
 };
 
+// gosh-metareg runs by itself 50 ms after it has loaded; an edit made before that is part of that run, so wait for it.
+const firstRun = (page, name) => (name === 'gosh-metareg' ? expect(page.locator('#m-b')).toHaveText(/\d/) : undefined);
+
 for (const [name, label] of Object.entries(PAGES)) {
   test(`${name}: editing the data marks the result as out of date until the next run`, async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`/${name}/index.html`);
+    await firstRun(page, name);
     const notice = page.locator('#analysis-stale'), run = page.locator('#btn-run');
     await run.click();
     await expect(run).toBeEnabled();
@@ -44,6 +48,7 @@ test('gosh-metareg: a minimum size above the number of studies leaves no earlier
 test('settings count as inputs too', async ({ page }) => {
   for (const [name, field, value] of [['bayesian-mcmc', '#iter', '4000'], ['living-rob-pool', '#f-delta', '0.3'], ['multi-outcome-nma', '#f-ref', 'B'], ['bayesian-nma', '#ref', 'B'], ['gosh-metareg', '#min-k', '5'], ['pet-peese', '#alpha', '0.05']]) {
     await page.goto(`/${name}/index.html`);
+    await firstRun(page, name);
     await expect(page.locator('#analysis-stale')).toBeHidden();
     await page.locator(field).fill(value);
     await expect(page.locator('#analysis-stale'), `${name} ${field}`).toBeVisible();

@@ -56,14 +56,30 @@
     // Fields are split, refused and warned on as the page's own parser does (index.html splitRows, the same code
     // below): a row the page warns on is computed as the page reads it, with the warning beside the extras' status.
     warnings=[];
-    const split=splitRows(lines);
+    const split=splitRows(lines), commas=decimalCommas(split);
     return lines.map((line,i)=>{
       const {sep,other}=split[i]; let a=split[i].parts;
       if(sep!==',')a=a.map((x,j)=>j===1||j===2?x.replace(',','.'):x);
+      if(a[0]&&DECIMAL.test(a[1])&&commas[i])throw Error(`Row ${i+1}: ${a.length} columns: numbers split at a decimal comma (effect ${a[1]}, SE ${a[2]}, then "${a.slice(3).join(', ')}"); use "." for decimals or separate the fields with ";"`);
       if(a.length<3||!a[0]||!a[1]||!a[2]||!DECIMAL.test(a[1])||!DECIMAL.test(a[2])||!Number.isFinite(Number(a[1]))||!Number.isFinite(Number(a[2]))||Number(a[2])<=0)throw Error(`Row ${i+1}: need a study label, a finite effect and a positive standard error`);
       if(other)warnings.push(`row ${i+1} read as study "${a[0]}", effect ${a[1]}, SE ${a[2]}; it could also be study "${other[0]}", effect ${other[1]}, SE ${other[2]}; use one separator that is not in the labels`);
       else if(sep===','&&a.length>=4&&((/^[-+]?\d+$/.test(a[1])&&DECIMAL.test(a[3]))||(/^\d+$/.test(a[2])&&/^\d+$/.test(a[3]))))warnings.push(`row ${i+1} read as effect ${a[1]}, SE ${a[2]}, label "${a.slice(3).join(', ')}"; if a decimal comma was meant, use "." or separate fields with ";"`);
       return {cluster:a[0],y:Number(a[1]),v:Number(a[2])**2};});
+  }
+  // As index.html commaSigns and decimalCommas: rows whose numbers were split at a decimal comma.
+  function commaSigns(p) {
+    const digits = x => /^\d+$/.test(x || '');
+    if (!digits(p[2]) || !digits(p[3])) return 0;
+    if (Number(p[2]) === 0) return 2;
+    if (!/^[-+]?\d+$/.test(p[1])) return 0;
+    const zeroEffect = Number(p[1]) === 0, zeroSe = p[2][0] === '0', pair = p.length === 5 && digits(p[4]), zeroPair = pair && p[3] === '0';
+    if (zeroSe ? zeroEffect || pair : zeroEffect && zeroPair) return 2;
+    return zeroSe || zeroPair ? 1 : 0;
+  }
+  function decimalCommas(split) {
+    const s = split.map(x => x.parts[0] === '' && x.parts.length === 1 ? null : x.sep === ',' ? commaSigns(x.parts) : 0);
+    const rows = s.filter(x => x !== null), settled = rows.includes(2) || (rows.length > 1 && !rows.includes(0));
+    return s.map(x => x === 2 || (x === 1 && settled));
   }
   function splitRows(lines) {
     var cut = function (line, s) { return line.split(s).map(function (x) { return x.trim(); }); };

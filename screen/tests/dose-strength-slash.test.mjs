@@ -4,13 +4,9 @@
 // 5/160 and 10/320 are the same quotient, and so are "100/25" and "200/50", "40/5" and "80/10", "6/12" and "12/24".
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
+import { load } from './title-pairs.mjs';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const start = html.indexOf('    // ---- dedup math'), end = html.indexOf('    function runDedup()');
-const ctx = vm.createContext({});
-vm.runInContext(html.slice(start, end) + '\nthis.dedupCore = dedupCore;', ctx);
+const ctx = load();
 const R = (id, title) => ({ id, title, authors: ['Smith J'], year: '2020', doi: '' });
 const dups = (a, b, filler) => {
   const recs = [R('a', a), R('b', b)];

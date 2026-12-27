@@ -16,7 +16,9 @@ test('built-in demonstration is explicitly synthetic without publication identif
     expect(r.source).toBe('synthetic demo');
     for(const field of ['doi','pmid','nct','year','journal'])expect(r[field] || '').toBe('');
   }
-  expect(data.records.filter(r=>r.dup)).toHaveLength(1);
+  expect(data.records.filter(r=>r.dup)).toHaveLength(0);
+  expect(data.dupPairs).toHaveLength(1);
+  await expect(page.locator('#dup-summary')).toHaveText('Possible duplicates to check: 1 with similar titles');
 });
 test('blind review hides peer badges, conflict panels, counts and peer ranking labels', async ({page})=>{
   await page.goto('/screen/index.html');
