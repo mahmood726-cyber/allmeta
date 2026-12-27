@@ -41,10 +41,21 @@ export async function runDialog(page, text, sel = { X: 'X', M: 'M', Y: 'Y', stud
   const nRows = text.trim().split('\n').length - 1;
   await page.setInputFiles('#fileInput', { name: 'rbug-msem-d.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
   await page.waitForFunction((n) => APP.data && APP.data.length === n, nRows);
+  // The page runs a quiet first analysis 0.2 s after a file is loaded; let it finish before the dialog is used.
+  await page.waitForFunction(() => !APP.adoptionBoosterTimer);
   await page.evaluate(() => showMediationAnalysis());
   await page.selectOption('#semExposure', sel.X); await page.selectOption('#semMediator', sel.M);
   await page.selectOption('#semOutcome', sel.Y); await page.selectOption('#semStudy', sel.study);
-  await page.click('button[onclick="runMASEMAnalysis()"]');
+  // Once in Firefox on GitHub (#2182, 26 Dec 2026) the panel was still empty after 10 s, while the engine's own number was right.
+  // The page fills the panel inside the click handler, so the click had not arrived. Press again only when no click event
+  // arrived: a click that arrives and gives no result still fails.
+  const run = page.locator('button[onclick="runMASEMAnalysis()"]');
+  await run.evaluate((b) => b.addEventListener('click', () => { window.__masemClicked = true; }, { capture: true }));
+  await page.evaluate(() => { window.__masemClicked = false; });
+  for (let i = 0; i < 5; i++) {
+    await run.click();
+    if (await page.waitForFunction(() => window.__masemClicked, null, { timeout: 3_000 }).then(() => true, () => false)) break;
+  }
   // Up to 10 s for the results on a slow machine; a refused run leaves the panel empty and is returned as it is.
   await page.waitForFunction(() => document.getElementById('masemResults').innerText.trim() !== '', null, { timeout: 10_000 }).catch(() => {});
   return page.evaluate(() => {

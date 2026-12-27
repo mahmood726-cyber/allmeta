@@ -3,13 +3,14 @@
 // sqrt(MSE (1/k + xbar^2 / Sxx)) with x = 1/SE. The short form is always too small, so t is too large and p too small.
 // Found while checking the related-package fault register, lane "sel" (bias tests); no R package does this.
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const root = new URL('../../../../', import.meta.url);
-globalThis.AlmTail = globalThis.AlmTail || require(new URL('shared/upper-tail.js', root).pathname);
-const F = require(new URL('HTA/src/engine/frontierMeta.js', root).pathname);
-const Egger = require(new URL('shared/egger.js', root).pathname);
+globalThis.AlmTail = globalThis.AlmTail || require(fileURLToPath(new URL('shared/upper-tail.js', root)));
+const F = require(fileURLToPath(new URL('HTA/src/engine/frontierMeta.js', root)));
+const Egger = require(fileURLToPath(new URL('shared/egger.js', root)));
 const egger = (y, se) => new F.EditorialStandards().smallStudyTests(y, se.map((s) => s * s)).egger;
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${what}: got ${a}, want ${b}`);
 

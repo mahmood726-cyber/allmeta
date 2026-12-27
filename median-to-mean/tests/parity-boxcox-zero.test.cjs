@@ -34,7 +34,7 @@ const unidentified=[
  {'min.val':1,'q1.val':2,'med.val':4,'q3.val':4,'max.val':4,n:50},
 ];
 for(const input of unidentified){
- const lower=input['min.val']===input['med.val']||input['q1.val']===input['med.val'];
+ const lower=input['min.val']===input['med.val']||input['q1.val']===input['med.val']&&input['q3.val']!==input['med.val'];
  test(`Box-Cox ${lower?'warns about':'refuses'} quantiles that cannot identify the power: `+JSON.stringify(input),()=>{
   if(lower)assert.match(api.boxCox(input).warning,/cannot be identified/);
   else assert.throws(()=>api.boxCox(input),/row 1.*cannot be identified/);
@@ -58,6 +58,11 @@ const short=i=>({min:i['min.val'],q1:i['q1.val'],median:i['med.val'],q3:i['q3.va
 for(const input of unidentified) test('BC in the five-number tool flags an unidentified power: '+JSON.stringify(input),()=>{
  const r=estmeansd.estimate('bc',short(input));
  if(!r.failed)assert.ok(r.warnings.some(w=>/cannot be identified/.test(w)),JSON.stringify(r));
+});
+test('Q1 = median = Q3: estmeansd 1.0.1 stops with an error, so neither tool prints a number',()=>{
+ const input={'min.val':0,'q1.val':1,'med.val':1,'q3.val':1,'max.val':10,n:20};
+ assert.throws(()=>api.boxCox(input),/row 1.*cannot be identified/);
+ assert.ok(estmeansd.estimate('bc',short(input)).failed);
 });
 test('BC in the five-number tool does not flag an identified power',()=>{
  const r=estmeansd.estimate('bc',{min:1,q1:2,median:4,q3:4,max:9,n:50});

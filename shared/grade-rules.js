@@ -21,6 +21,8 @@
   // RR, OR and HR are ratios (no effect = 1); RD, MD and SMD are differences (no effect = 0).
   function isRatio(type) { return type === "RR" || type === "OR" || type === "HR"; }
   function nullValue(type) { return isRatio(type) ? 1 : 0; }
+  // An interval that ends exactly at no effect ("-0.5 to 0", "0.6 to 1") includes it.
+  function includes(lo, hi, nv) { return lo <= nv && hi >= nv; }
   function suggest(o, aux) {
     aux = aux || {};
     var type = o.effectType || "RR", nv = nullValue(type), est = num(o.effect), lo = num(o.ciLo), hi = num(o.ciHi), out = {};
@@ -29,7 +31,7 @@
     if (isFinite(i2) || piOk) {
       var lvl = 0, why = [];
       if (isFinite(i2)) { if (i2 >= 75) { lvl = 1; why.push("I-squared " + i2 + "% is 75% or more (considerable heterogeneity)"); } else why.push("I-squared " + i2 + "% is below 75%"); }
-      var piCrosses = piOk && pl < nv && ph > nv, ciCrosses = ciOk && lo < nv && hi > nv;
+      var piCrosses = piOk && includes(pl, ph, nv), ciCrosses = ciOk && includes(lo, hi, nv);
       if (piOk && piCrosses && ciOk && !ciCrosses) { lvl = Math.max(lvl, 1); why.push("the prediction interval " + pl + " to " + ph + " crosses the null (" + nv + ") although the confidence interval does not"); }
       if (isFinite(i2) && i2 >= 90 && piOk && piCrosses) { lvl = 2; why.push("I-squared is 90% or more and the prediction interval crosses the null"); }
       out.inc = { level: lvl, rule: why.join("; ") + "." };
@@ -37,7 +39,7 @@
     // imprecision
     if (ciOk) {
       var ml = num(aux.mcidLo), mh = num(aux.mcidHi), mOk = isFinite(ml) && isFinite(mh), lv = 0, w = [];
-      var crosses = lo < nv && hi > nv, atNull = (!isFinite(est) && crosses) || est === nv;
+      var crosses = includes(lo, hi, nv), atNull = (!isFinite(est) && crosses) || est === nv;
       if (mOk && ml <= nv && mh >= nv && lo >= ml && hi <= mh) {
         w.push("the interval " + lo + " to " + hi + " lies between the thresholds " + ml + " and " + mh + ", so it excludes both appreciable benefit and appreciable harm");
       } else if (mOk && atNull && lo < ml && hi > mh) {
@@ -76,7 +78,7 @@
     }
     // large effect (observational)
     if (isFinite(est) && est > 0 && ciOk && isRatio(type)) {
-      var excl = !(lo < nv && hi > nv), r = est < 1 ? 1 / est : est, lg = 0;
+      var excl = !includes(lo, hi, nv), r = est < 1 ? 1 / est : est, lg = 0;
       if (excl) lg = r >= 5 ? 2 : r >= 2 ? 1 : 0;
       out.large = { level: lg, rule: "Ratio " + est + " (CI " + lo + " to " + hi + "): " + (excl ? "effect of " + (Math.round(r * 100) / 100) + "-fold; 2-fold or more suggests +1, 5-fold or more +2 for observational evidence" : "the interval includes no effect, so no upgrade") + "." };
     }

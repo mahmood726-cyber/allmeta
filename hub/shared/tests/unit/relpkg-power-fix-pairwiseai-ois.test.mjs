@@ -50,8 +50,8 @@ test(file + ': unequal arms and unequal studies: sigma2 = sum(vi n_t n_c) / N, h
   const r = vm.runInContext('calcOIS(S, { delta: 2.5 })', ctx);
   assert.equal(r.totalN, 520); assert.equal(r.oisRequired, Math.ceil(4 * Z2 * 100 / 6.25)); assert.equal(r.oisRequired, 503);
   // 30 against 90 counts as 90 in equal arms, so 490 of 503 (information 1.225 where 1.256 is needed). Third review: the
-  // plain 520 was compared with 503. The two copies with an MCID input still do that, as on main.
-  assert.equal(r.metOIS, STALE.includes(file) ? false : true);
+  // plain 520 was compared with 503.
+  assert.equal(r.metOIS, false);
 });
 test(file + ': heterogeneity inflates the size by 1 / (1 - I2), I2 from Cochran Q', () => {
   // three equal studies (arms 100/100, vi = 0.02) with effects 0, 0.3, 0.6: Q = 0.18 / 0.02 = 9, I2 = (9 - 2) / 9, inflation 4.5; sigma2 = 1
@@ -211,4 +211,12 @@ for (const file of STALE) test(file + ': four risk-ratio studies of 675 against 
   const d = downstream(ctx, r, [-0.3, yi, -0.12]); assert.equal(d.ledger.status, 'amber'); assert.equal(d.imprecision.downgrade, 1);
   assert.match(ctx.oisDetailText(r), /^37% of required \(1080 of 2901 participants, counted as in equal arms: the 3,000 in these unequal arms give the information of 1,080 in equal ones; target/);
   assert.match(ctx.oisPanelHTML(r), /1,080 \/ 2,901 participants, counted as in equal arms/);
+});
+
+test('power card: a detectable effect in a small unit is not printed as 0.000', () => {
+  for (const file of ['Pairwiseai/app.js', 'Pairwiseai/app.min.js', 'Truthcert1/app.min.js', ...['bundle', 'dist', 'min'].map((v) => `Pairwiseai/TruthCert-PairwisePro-v1.0-${v}.html`)]) {
+    const cell = /\$\{(\([^`]{0,80}\)\(findDetectableEffect\([^}]*?\)\))\}/.exec(readFileSync(join(root, file), 'utf8')); assert.ok(cell, file);
+    const show = (x) => vm.runInNewContext(cell[1], { e: { k: 5 }, findDetectableEffect: () => x, String });
+    assert.equal(show(0.000123456), '0.000123', file); assert.equal(show(0.4321), '0.432', file); assert.equal(show(0.04567), '0.0457', file);
+  }
 });
