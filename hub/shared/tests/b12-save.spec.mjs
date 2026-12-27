@@ -49,14 +49,16 @@ test.describe('cerqual save/export/restore/override', () => {
     const heat = page.locator('#heat');
     const reason = 'Minor concerns in every component <together>, ' + 'and a second sentence that needs another line '.repeat(3).trim();
     await page.selectOption('select[data-ov="level"][data-i="0"]', 'low');
-    await expect(heat).toContainText('the derived High is shown; the override to Low has no');
+    // where a line breaks depends on the browser's font
+    const notes = () => heat.locator('text[x="15"]').allTextContents().then((t) => t.join(' '));
+    expect(await notes()).toContain('the derived High is shown; the override to Low has no reason yet.');
     await expect(heat).not.toContainText('*');
     await page.fill('input[data-ov="reason"][data-i="0"]', reason);
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /SVG/ }).first().click()]);
     const svg = fs.readFileSync(await dl.path(), 'utf8');
     const texts = [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
     expect(texts.filter((t) => t === 'Low *')).toHaveLength(1);
-    expect(texts.slice(-6).join(' ').replace(/\s+/g, ' ')).toContain("reviewer's judgement Low, derived High. Reason: " + reason);
+    expect(texts.slice(texts.findIndex((t) => t.startsWith('* Row 1'))).join(' ').replace(/\s+/g, ' ')).toContain("reviewer's judgement Low, derived High. Reason: " + reason);
     // every line lies inside the picture
     expect(await page.evaluate(() => { const s = document.getElementById('heat'), v = s.viewBox.baseVal;
       return [...s.querySelectorAll('text[font-size="10"][x="15"]')].every((t) => { const b = t.getBBox(); return b.x + b.width <= v.width && b.y + b.height <= v.height; }); })).toBe(true);
