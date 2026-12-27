@@ -1,10 +1,12 @@
-# allmeta
+# Ahmad Meta
 
 [![Pages](https://github.com/mahmood726-cyber/allmeta/actions/workflows/pages.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/pages.yml)
 [![shared-tests](https://github.com/mahmood726-cyber/allmeta/actions/workflows/shared-tests.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/shared-tests.yml)
 [![Playwright](https://github.com/mahmood726-cyber/allmeta/actions/workflows/playwright.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/playwright.yml)
 [![License: MIT with exceptions (see NOTICE)](https://img.shields.io/badge/License-MIT%20with%20exceptions-blue.svg)](#licence)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20516880.svg)](https://doi.org/10.5281/zenodo.20516880)
+
+**Ahmad Meta** (formerly AllMeta) is the statistical analysis engine of the **Ahmad Meta-analysis System (AMS)**. PSX is its paper-based search, screening and extraction workflow. The existing `/allmeta/` URLs, repository slug, saved-project identifiers and historical citations are retained. Individually validated analysis-app pages retain their original archived/source text (including legacy AllMeta navigation labels) where exact page snapshots underpin reproducibility checks. This rebranding is limited to the hub, workflow/course entry pages and current display metadata; scientific app pages and validation fixtures are not modified.
 
 Open, browser-only tools for evidence synthesis.
 
@@ -76,7 +78,7 @@ allmeta is released under the [MIT License](LICENSE), except for the files that 
 code ported from R packages, one file of compiled libraries, and the third-party material
 listed below.
 
-48 files contain code ported from GPL-licensed R packages (for example metafor, meta,
+54 files contain code ported from GPL-licensed R packages (for example metafor, meta,
 netmeta, metasens, gsDesign and RBesT) and carry the licence of those packages, not MIT:
 GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only or GPL-3.0-or-later. Each one says so in its
 first lines, and [`NOTICE`](NOTICE) lists every file with its source and licence. The
@@ -93,8 +95,8 @@ unminified, so it is its own complete source. If you reuse or redistribute that 
 or the Kaplan-Meier reconstructor together with it, the GPL-2 terms apply to it.
 
 The compiled file is [`shared/rve-eigen.js`](shared/rve-eigen.js), used by
-[rve-meta](rve-meta/). It inlines webR's builds of R's BLAS and LAPACK libraries and is
-**GPL-3.0, as webR distributes them**; the wrapper around it is MIT. Details and the
+[rve-meta](rve-meta/). It contains LAPACK's eigenvalue routines, compiled from
+their source under modified-BSD licences; the wrapper around them is MIT. Details and the
 upstream notices are in
 [`shared/numerics/LICENSES-rve-eigen.md`](shared/numerics/LICENSES-rve-eigen.md).
 

@@ -1,6 +1,6 @@
 /**
  * Rendered-browser check of the default CR2 path. CR2 with any cluster of
- * two or more rows needs R's LAPACK (DSYEVR/DGEEV) from shared/rve-eigen.js,
+ * two or more rows needs LAPACK (DSYEVR/DGEEV) from shared/rve-eigen.js,
  * which the page compiles asynchronously with WebAssembly under its CSP
  * ('wasm-unsafe-eval'). Each test types an R-referenced fixture with
  * multi-row clusters into the page, fits it with the Fit button, and checks

@@ -1,62 +1,821 @@
 {
-  "fetched_at": "2026-12-12T07:09:45+00:00",
-  "pubs": [],
+  "fetched_at": "2026-12-27T12:42:19+00:00",
+  "pubs": [
+    {
+      "date": "2027-03-01",
+      "doi": "10.1590/2175-8239-jbn-2026-0279en",
+      "id": "https://openalex.org/W7225630448",
+      "title": "IgA nephropathy: evolving treatment strategies",
+      "url": "https://openalex.org/W7225630448",
+      "venue": "Brazilian Journal of Nephrology"
+    },
+    {
+      "date": "2027-01-01",
+      "doi": "10.4070/kcj.2026.0188",
+      "id": "https://openalex.org/W7133130625",
+      "title": "Finerenone Alleviates Excessive Cardiac Fibrosis and Improves Cardiac Function in Myocardial Infarction via the Calcineurin/PI3K/AKT Signaling Pathway",
+      "url": "https://openalex.org/W7133130625",
+      "venue": "Korean Circulation Journal"
+    },
+    {
+      "date": "2026-12-26",
+      "doi": "10.64911/p5jkgw03",
+      "id": "https://openalex.org/W7252468649",
+      "title": "Efficacy of Metformin plus Sodium Glucose Transporter-2 inhibitors (SGLT-2i) in Obese Type 2 diabetes patients",
+      "url": "https://openalex.org/W7252468649",
+      "venue": "Journal of Pak International Medical College"
+    },
+    {
+      "date": "2026-12-25",
+      "doi": "10.5527/wjn.126698",
+      "id": "https://openalex.org/W7221193268",
+      "title": "Renal and cardiovascular effects of glucagon-like peptide receptor agonists in established chronic kidney disease: Systematic review and meta-analysis",
+      "url": "https://openalex.org/W7221193268",
+      "venue": "World Journal of Nephrology"
+    },
+    {
+      "date": "2026-12-24",
+      "doi": "10.3389/fcvm.2026.2029127",
+      "id": "https://openalex.org/W7254273197",
+      "title": "Clinical profile, comorbidities and recorded heart failure medications in older inpatients with heart failure who met criteria for heart\u2013kidney yang deficiency syndrome, depressive symptoms and impaired quality of life in a traditional Chinese medicine hospital: a cross-sectional study",
+      "url": "https://openalex.org/W7254273197",
+      "venue": "Frontiers in Cardiovascular Medicine"
+    },
+    {
+      "date": "2026-12-24",
+      "doi": "10.37506/a8zbqr51",
+      "id": "https://openalex.org/W7254283841",
+      "title": "Cardiovascular-Kidney-Metabolic Syndrome in Indian Adults",
+      "url": "https://openalex.org/W7254283841",
+      "venue": "Indian Journal of Public Health Research & Development"
+    },
+    {
+      "date": "2026-12-24",
+      "doi": "10.3389/fendo.2026.2009077",
+      "id": "https://openalex.org/W7254290417",
+      "title": "Kidney response and cardiorenal risk trajectories with finerenone in Asian patients with chronic kidney disease",
+      "url": "https://openalex.org/W7254290417",
+      "venue": "Frontiers in Endocrinology"
+    },
+    {
+      "date": "2026-12-24",
+      "doi": "10.5281/zenodo.25588048",
+      "id": "https://openalex.org/W7254346248",
+      "title": "Renin as a treatment target in hypertension",
+      "url": "https://openalex.org/W7254346248",
+      "venue": "Zenodo (CERN European Organization for Nuclear Research)"
+    },
+    {
+      "date": "2026-12-24",
+      "doi": "10.1093/eschf/xvag317",
+      "id": "https://openalex.org/W7254348475",
+      "title": "Heart Failure \u2013 A Binary Classification For Clinical Clarity",
+      "url": "https://openalex.org/W7254348475",
+      "venue": "ESC Heart Failure"
+    },
+    {
+      "date": "2026-12-23",
+      "doi": "10.1016/j.ahjo.2026.101060",
+      "id": "https://openalex.org/W7253969815",
+      "title": "Cardiovascular-kidney-metabolic syndrome implementation gap: Albuminuria assessment and SGLT2-inhibitor prescribing in patients with elevated NT-proBNP before and after a national reimbursement change",
+      "url": "https://openalex.org/W7253969815",
+      "venue": "American Heart Journal Plus: Cardiology Research and Practice"
+    },
+    {
+      "date": "2026-12-23",
+      "doi": "10.5772/intechopen.1019381",
+      "id": "https://openalex.org/W7254170303",
+      "title": "From Early Biomarkers to Optimised Dialysis: Bridging Precision Diagnostics and Renal Replacement Therapy in Chronic Kidney Disease",
+      "url": "https://openalex.org/W7254170303",
+      "venue": "IntechOpen eBooks"
+    },
+    {
+      "date": "2026-12-23",
+      "doi": "10.1001/jamacardio.2026.5858",
+      "id": "https://openalex.org/W7254181463",
+      "title": "Outpatient Oral Diuretic Intensification as an End Point in Heart Failure Clinical Trials",
+      "url": "https://openalex.org/W7254181463",
+      "venue": "JAMA Cardiology"
+    },
+    {
+      "date": "2026-12-23",
+      "doi": "10.20452/jmr.2026.20073",
+      "id": "https://openalex.org/W7254181712",
+      "title": "Looking back, moving forward: our final issue of 2026",
+      "url": "https://openalex.org/W7254181712",
+      "venue": "Przegl\u0105d Lekarski"
+    },
+    {
+      "date": "2026-12-23",
+      "doi": "10.1159/kbr/adjag040",
+      "id": "https://openalex.org/W7254210149",
+      "title": "Nurandociguat (BAY3283142), a novel, potent and selective soluble guanylate cyclase activator, shows potential for the treatment of chronic kidney disease",
+      "url": "https://openalex.org/W7254210149",
+      "venue": "Kidney & Blood Pressure Research"
+    },
+    {
+      "date": "2026-12-22",
+      "doi": "10.1177/20543581261500699",
+      "id": "https://openalex.org/W4407822798",
+      "title": "Integrated Outpatient Care and Hospitalizations in the Chronic Kidney Disease PIRP Cohort: An Interrupted Time Series Study",
+      "url": "https://openalex.org/W4407822798",
+      "venue": "Canadian Journal of Kidney Health and Disease"
+    },
+    {
+      "date": "2026-12-22",
+      "doi": "10.3390/ijms0004739321",
+      "id": "https://openalex.org/W7172394633",
+      "title": "Towards Personalized Medicine in Chronic Kidney Disease: A Roadmap for the Future of Early Detection, Diagnosis, and Management",
+      "url": "https://openalex.org/W7172394633",
+      "venue": "International Journal of Molecular Sciences"
+    },
+    {
+      "date": "2026-12-22",
+      "doi": "10.15420/ecr.2026.27",
+      "id": "https://openalex.org/W7253892323",
+      "title": "A New Era of Aldosterone-targeted Therapy in Cardiorenal Disease",
+      "url": "https://openalex.org/W7253892323",
+      "venue": "European Cardiology Review"
+    },
+    {
+      "date": "2026-12-22",
+      "doi": "10.1371/journal.pone.0364645",
+      "id": "https://openalex.org/W7253945978",
+      "title": "Real-world trajectories of eGFR and albuminuria with finerenone: A single-center cohort study",
+      "url": "https://openalex.org/W7253945978",
+      "venue": "PLoS ONE"
+    },
+    {
+      "date": "2026-12-22",
+      "doi": "10.5281/zenodo.25522813",
+      "id": "https://openalex.org/W7253989431",
+      "title": "ARTERIAL HYPERTENSION AND CHRONIC HEART FAILURE IN MODERN CARDIOLOGY: EVIDENCE-BASED INSIGHTS FROM 2022\u20132025 INTERNATIONAL GUIDELINES AND RANDOMIZED TRIALS",
+      "url": "https://openalex.org/W7253989431",
+      "venue": "Zenodo (CERN European Organization for Nuclear Research)"
+    },
+    {
+      "date": "2026-12-22",
+      "doi": "10.21203/rs.3.rs-11976424/v1",
+      "id": "https://openalex.org/W7253998009",
+      "title": "Integrated Computer-Aided Identification of Structurally Distinct \u03b21-Adrenergic Receptor-Binding Chemotypes from a Cardiovascular-Focused Chemical Library",
+      "url": "https://openalex.org/W7253998009",
+      "venue": "Research Square"
+    },
+    {
+      "date": "2026-12-22",
+      "doi": "10.1186/s43556-026-00712-0",
+      "id": "https://openalex.org/W7254002427",
+      "title": "Cardiometabolic disease: molecular networks, pathway-directed therapies, and precision care",
+      "url": "https://openalex.org/W7254002427",
+      "venue": "Molecular Biomedicine"
+    },
+    {
+      "date": "2026-12-21",
+      "doi": "10.5281/zenodo.25463539",
+      "id": "https://openalex.org/W7253773249",
+      "title": "\u0421\u0410\u0425\u0410\u0420\u041d\u042b\u0419 \u0414\u0418\u0410\u0411\u0415\u0422 2 \u0422\u0418\u041f\u0410: \u041a\u0410\u0420\u0414\u0418\u041e\u0420\u0415\u041d\u0410\u041b\u042c\u041d\u0410\u042f \u041f\u0420\u041e\u0424\u0418\u041b\u0410\u041a\u0422\u0418\u041a\u0410 \u041a\u0410\u041a \u041f\u0420\u0418\u041e\u0420\u0418\u0422\u0415\u0422 \u0421\u041e\u0412\u0420\u0415\u041c\u0415\u041d\u041d\u041e\u0419 \u0422\u0415\u0420\u0410\u041f\u0418\u0418 (\u041e\u0411\u0417\u041e\u0420 \u041b\u0418\u0422\u0415\u0420\u0410\u0422\u0423\u0420\u042b)",
+      "url": "https://openalex.org/W7253773249",
+      "venue": "Zenodo (CERN European Organization for Nuclear Research)"
+    },
+    {
+      "date": "2026-12-21",
+      "doi": "10.5281/zenodo.25473451",
+      "id": "https://openalex.org/W7253829993",
+      "title": "Pharmacological Management of Hypertension and Type 2 Diabetes Mellitus: A Comprehensive Narrative Review of Drug Therapy, Landmark Evidence and Guideline-Based Practice",
+      "url": "https://openalex.org/W7253829993",
+      "venue": "Zenodo (CERN European Organization for Nuclear Research)"
+    },
+    {
+      "date": "2026-12-21",
+      "doi": "10.3389/fcvm.2026.2084015",
+      "id": "https://openalex.org/W7253831679",
+      "title": "Editorial: Cardiorenal syndrome: bridging molecular insights and clinical innovations",
+      "url": "https://openalex.org/W7253831679",
+      "venue": "Frontiers in Cardiovascular Medicine"
+    },
+    {
+      "date": "2026-12-21",
+      "doi": "10.5281/zenodo.25473596",
+      "id": "https://openalex.org/W7253839793",
+      "title": "Baxdrostat: A Selective Aldosterone Synthase Inhibitor for Uncontrolled and Resistant Hypertension",
+      "url": "https://openalex.org/W7253839793",
+      "venue": "Zenodo (CERN European Organization for Nuclear Research)"
+    },
+    {
+      "date": "2026-12-21",
+      "doi": "10.3389/fendo.2026.2065080",
+      "id": "https://openalex.org/W7253904535",
+      "title": "Nrf2-associated ferroptosis in diabetic kidney disease: from molecular mechanisms to candidate biomarkers",
+      "url": "https://openalex.org/W7253904535",
+      "venue": "Frontiers in Endocrinology"
+    },
+    {
+      "date": "2026-12-21",
+      "doi": "10.37766/inplasy2026.12.0092",
+      "id": "https://openalex.org/W7253926673",
+      "title": "Mineralocorticoid Receptor Antagonists in Dialysis Patients: A Systematic Review and Meta-analysis of Mortality, Cardiac Remodeling, Safety, and Dose-Response Relationships",
+      "url": "https://openalex.org/W7253926673",
+      "venue": ""
+    },
+    {
+      "date": "2026-12-21",
+      "doi": "10.17605/osf.io/k7tc2",
+      "id": "https://openalex.org/W7253938764",
+      "title": "Cardiorenal Benefits and Cost-Effectiveness of Finerenone in Diabetic Kidney Disease: A Systematic Review and Meta-Analysis (retrospective registration)",
+      "url": "https://openalex.org/W7253938764",
+      "venue": "Open Science Framework"
+    },
+    {
+      "date": "2026-12-21",
+      "doi": "10.5772/intechopen.1019271",
+      "id": "https://openalex.org/W7254169636",
+      "title": "Hypertension Management in Chronic Kidney Disease: Evidence, Guidelines and Controversies",
+      "url": "https://openalex.org/W7254169636",
+      "venue": "IntechOpen eBooks"
+    },
+    {
+      "date": "2026-12-20",
+      "doi": "10.1080/19336950.2026.2778050",
+      "id": "https://openalex.org/W7253125032",
+      "title": "Sodium-glucose cotransporter 2 inhibitor empagliflozin attenuates alcohol-induced liver inflammation and nitrosative stress",
+      "url": "https://openalex.org/W7253125032",
+      "venue": "Channels"
+    },
+    {
+      "date": "2026-12-20",
+      "doi": "10.37022/wjcmpr.v8i3-s.510",
+      "id": "https://openalex.org/W7253903154",
+      "title": "Cardiorenal-Metabolic Benefits of Sglt2 Inhibitors: From Glycemic Control to Organ Protection",
+      "url": "https://openalex.org/W7253903154",
+      "venue": "World Journal of Current Medical and Pharmaceutical Research"
+    },
+    {
+      "date": "2026-12-19",
+      "doi": "10.58600/eurjther3202",
+      "id": "https://openalex.org/W7253024304",
+      "title": "Finerenone and SGLT2 Inhibitor Combination in Chronic Kidney Disease and Type 2 Diabetes: A Complementary Approach Beyond Monotherapy",
+      "url": "https://openalex.org/W7253024304",
+      "venue": "European Journal of Therapeutics"
+    },
+    {
+      "date": "2026-12-19",
+      "doi": "10.21518/ms2026-453",
+      "id": "https://openalex.org/W7253089979",
+      "title": "Steroidal and nonsteroidal mineralocorticoid receptor antagonists: Efficacy, safety and prospects for use",
+      "url": "https://openalex.org/W7253089979",
+      "venue": "Meditsinskiy sovet = Medical Council"
+    },
+    {
+      "date": "2026-12-18",
+      "doi": "10.33963/v.phj.116328",
+      "id": "https://openalex.org/W7252817991",
+      "title": "Beyond left ventricular ejection fraction \u2014 understanding heart failure heterogeneity based on molecular and genetic evidence",
+      "url": "https://openalex.org/W7252817991",
+      "venue": "Kardiologia Polska"
+    },
+    {
+      "date": "2026-12-18",
+      "doi": "10.55892/jrg.v9i21.4405",
+      "id": "https://openalex.org/W7252881247",
+      "title": "Finerenona na pr\u00e1tica cl\u00ednica real em adultos com doen\u00e7a renal cr\u00f4nica e diabetes tipo 2: uma revis\u00e3o integrativa",
+      "url": "https://openalex.org/W7252881247",
+      "venue": "Revista JRG de Estudos Acad\u00eamicos"
+    },
+    {
+      "date": "2026-12-18",
+      "doi": "10.17605/osf.io/83ws5",
+      "id": "https://openalex.org/W7252927616",
+      "title": "Fracture safety of SGLT2 inhibitors, GLP-1 receptor agonists and finerenone across cardiovascular-kidney-metabolic populations: protocol for a systematic review and meta-analysis of placebo-controlled outcome trials",
+      "url": "https://openalex.org/W7252927616",
+      "venue": "Open Science Framework"
+    },
+    {
+      "date": "2026-12-18",
+      "doi": "10.3390/cells15242305",
+      "id": "https://openalex.org/W7252940534",
+      "title": "From Fat to Flame: Adipose Tissue Inflammation, Organ Crosstalk, and Emerging Therapeutic Strategies",
+      "url": "https://openalex.org/W7252940534",
+      "venue": "Cells"
+    },
+    {
+      "date": "2026-12-17",
+      "doi": "10.3389/fcvm.2026.2037570",
+      "id": "https://openalex.org/W7172009024",
+      "title": "Interaction between alkaline phosphatase and CA125 on 1-year mortality in patients hospitalized for decompensated heart failure",
+      "url": "https://openalex.org/W7172009024",
+      "venue": "Frontiers in Cardiovascular Medicine"
+    },
+    {
+      "date": "2026-12-17",
+      "doi": "10.15277/bjd.2026.521",
+      "id": "https://openalex.org/W7252674956",
+      "title": "ABCD News",
+      "url": "https://openalex.org/W7252674956",
+      "venue": "British Journal of Diabetes"
+    },
+    {
+      "date": "2026-12-17",
+      "doi": "10.3389/fendo.2026.1996925",
+      "id": "https://openalex.org/W7252690930",
+      "title": "Antenatal hypoxia suppresses AT1R\u2013NR3C2\u2013Ca\u00b2+ channel signaling in pulmonary arterial smooth muscle of male offspring via H3K4me2 reduction at the Nr3c2 promoter",
+      "url": "https://openalex.org/W7252690930",
+      "venue": "Frontiers in Endocrinology"
+    },
+    {
+      "date": "2026-12-17",
+      "doi": "10.1016/j.arcmed.2026.103570",
+      "id": "https://openalex.org/W7252703997",
+      "title": "Ectopic Fat Across the Cardiovascular\u2013Kidney\u2013Metabolic Spectrum",
+      "url": "https://openalex.org/W7252703997",
+      "venue": "Archives of Medical Research"
+    },
+    {
+      "date": "2026-12-17",
+      "doi": "10.1038/s41440-026-02927-8",
+      "id": "https://openalex.org/W7252722517",
+      "title": "Are vascular diseases viral diseases?",
+      "url": "https://openalex.org/W7252722517",
+      "venue": "Hypertension Research"
+    },
+    {
+      "date": "2026-12-17",
+      "doi": "10.14336/ad.2026.1054",
+      "id": "https://openalex.org/W7252726050",
+      "title": "The Aging Microvasculature as a Shared Substrate for Cardiorenal Disease in Diabetes",
+      "url": "https://openalex.org/W7252726050",
+      "venue": "Aging and Disease"
+    },
+    {
+      "date": "2026-12-17",
+      "doi": "10.64898/2026.12.15.26370596",
+      "id": "https://openalex.org/W7252738240",
+      "title": "Longitudinal Natural History of Cardiomyopathy and Genotype-Stratified Efficacy of Cardioprotective Therapy in Becker Muscular Dystrophy",
+      "url": "https://openalex.org/W7252738240",
+      "venue": "medRxiv"
+    },
+    {
+      "date": "2026-12-17",
+      "doi": "10.5281/zenodo.25329825",
+      "id": "https://openalex.org/W7252739991",
+      "title": "DIABETES MELLITUS AND HEART FAILURE",
+      "url": "https://openalex.org/W7252739991",
+      "venue": "Zenodo (CERN European Organization for Nuclear Research)"
+    },
+    {
+      "date": "2026-12-17",
+      "doi": "10.3389/fendo.2026.2055347",
+      "id": "https://openalex.org/W7252743222",
+      "title": "Association of diabetes mellitus with mortality and hospitalization in HFpEF: a systematic review and meta-analysis",
+      "url": "https://openalex.org/W7252743222",
+      "venue": "Frontiers in Endocrinology"
+    },
+    {
+      "date": "2026-12-17",
+      "doi": "10.3390/clinpract16120238",
+      "id": "https://openalex.org/W7252749817",
+      "title": "Updates in the Pharmacological Treatment of Atrial Fibrillation",
+      "url": "https://openalex.org/W7252749817",
+      "venue": "Clinics and Practice"
+    },
+    {
+      "date": "2026-12-17",
+      "doi": "10.5281/zenodo.25344711",
+      "id": "https://openalex.org/W7252830563",
+      "title": "Trilingual Dictionary of Medicine, Health & Pharmacy: English \u2013 Fran\u00e7ais \u2013 \u0627\u0644\u0639\u0631\u0628\u064a\u0629 (First edition, 16,370 entries)",
+      "url": "https://openalex.org/W7252830563",
+      "venue": "Zenodo (CERN European Organization for Nuclear Research)"
+    },
+    {
+      "date": "2026-12-17",
+      "doi": "",
+      "id": "https://openalex.org/W7252973792",
+      "title": "DIABETES MELLITUS AND HEART FAILURE",
+      "url": "https://openalex.org/W7252973792",
+      "venue": "IQRO"
+    },
+    {
+      "date": "2026-12-16",
+      "doi": "10.5281/zenodo.25232576",
+      "id": "https://openalex.org/W7252387759",
+      "title": "HYPERTENSION IN DIABETIC KIDNEY DISEASE: MECHANISMS, CLINICAL IMPACT AND TREATMENT",
+      "url": "https://openalex.org/W7252387759",
+      "venue": "World Journal of Pharmaceutical Research"
+    },
+    {
+      "date": "2026-12-16",
+      "doi": "10.1080/14017431.2026.2780974",
+      "id": "https://openalex.org/W7252535765",
+      "title": "Semaglutide improves cardiovascular outcome compared to placebo: a systematic review, meta-analysis, and meta-regression",
+      "url": "https://openalex.org/W7252535765",
+      "venue": "Scandinavian Cardiovascular Journal"
+    },
+    {
+      "date": "2026-12-16",
+      "doi": "10.1016/j.cpcardiol.2026.103536",
+      "id": "https://openalex.org/W7252552738",
+      "title": "Cardiovascular-Kidney-Metabolic Syndrome: Definition, Echocardiographic Phenotyping, Risk Stratification and Evidence-Based Pharmacotherapy",
+      "url": "https://openalex.org/W7252552738",
+      "venue": "Current Problems in Cardiology"
+    },
+    {
+      "date": "2026-12-16",
+      "doi": "10.20452/jmr.2026.20071",
+      "id": "https://openalex.org/W7252562418",
+      "title": "Obesity-associated coronary microvascular dysfunction in heart failure with preserved ejection fraction: mechanistic links, causal uncertainty, and therapeutic implications",
+      "url": "https://openalex.org/W7252562418",
+      "venue": "Przegl\u0105d Lekarski"
+    },
+    {
+      "date": "2026-12-16",
+      "doi": "10.3389/fneph.2026.1987124",
+      "id": "https://openalex.org/W7252577539",
+      "title": "A renal substrate-overload hypothesis for the pathogenesis of diabetic kidney disease in type 2 diabetes",
+      "url": "https://openalex.org/W7252577539",
+      "venue": "Frontiers in Nephrology"
+    },
+    {
+      "date": "2026-12-16",
+      "doi": "10.1111/1753-0407.70313",
+      "id": "https://openalex.org/W7252669033",
+      "title": "Diabetic Panvascular Disease: Pathological Mechanisms, Guideline\u2010Directed Pharmacotherapy, and Emerging Drug Targets",
+      "url": "https://openalex.org/W7252669033",
+      "venue": "Journal of Diabetes"
+    },
+    {
+      "date": "2026-12-15",
+      "doi": "10.5582/ddt.2026.01072",
+      "id": "https://openalex.org/W7251898514",
+      "title": "Short-term clinical effects of Goreisan in patients with chronic kidney disease: A retrospective observational study",
+      "url": "https://openalex.org/W7251898514",
+      "venue": "Drug Discoveries & Therapeutics"
+    },
+    {
+      "date": "2026-12-15",
+      "doi": "10.61873/rcpp.40.e217482",
+      "id": "https://openalex.org/W7252284815",
+      "title": "Drug repurposing: recent advances, therapeutic applications and future perspectives",
+      "url": "https://openalex.org/W7252284815",
+      "venue": "Review of Clinical Pharmacology and Pharmacokinetics - International Edition"
+    },
+    {
+      "date": "2026-12-15",
+      "doi": "10.3390/jcdd13120668",
+      "id": "https://openalex.org/W7252404421",
+      "title": "Pharmacological Innovations and Clinical Significance of Finerenone in Women with Heart Failure with Preserved Ejection Fraction",
+      "url": "https://openalex.org/W7252404421",
+      "venue": "Journal of Cardiovascular Development and Disease"
+    },
+    {
+      "date": "2026-12-15",
+      "doi": "10.1111/jdi.70515",
+      "id": "https://openalex.org/W7252416679",
+      "title": "Volume 17",
+      "url": "https://openalex.org/W7252416679",
+      "venue": "Journal of Diabetes Investigation"
+    },
+    {
+      "date": "2026-12-15",
+      "doi": "",
+      "id": "https://openalex.org/W7252506164",
+      "title": "CLINICAL AND PATHOGENETIC FEATURES OF CARDIORENAL SYNDROME AND MODERN DIAGNOSTIC AND THERAPEUTIC STRATEGIES",
+      "url": "https://openalex.org/W7252506164",
+      "venue": "Arabian journal of science."
+    },
+    {
+      "date": "2026-12-15",
+      "doi": "",
+      "id": "https://openalex.org/W7252649418",
+      "title": "\u0e1a\u0e17\u0e1a\u0e32\u0e17\u0e43\u0e2b\u0e21\u0e48\u0e17\u0e35\u0e48\u0e17\u0e49\u0e32\u0e17\u0e32\u0e22\u0e15\u0e48\u0e2d\u0e17\u0e35\u0e21\u0e1a\u0e23\u0e34\u0e01\u0e32\u0e23\u0e1b\u0e10\u0e21\u0e20\u0e39\u0e21\u0e34\u0e43\u0e19\u0e01\u0e32\u0e23\u0e14\u0e39\u0e41\u0e25\u0e1b\u0e23\u0e30\u0e0a\u0e32\u0e0a\u0e19\u0e17\u0e35\u0e48\u0e21\u0e35\u0e01\u0e25\u0e38\u0e48\u0e21\u0e2d\u0e32\u0e01\u0e32\u0e23\u0e2b\u0e31\u0e27\u0e43\u0e08\u0e41\u0e25\u0e30\u0e2b\u0e25\u0e2d\u0e14\u0e40\u0e25\u0e37\u0e2d\u0e14-\u0e44\u0e15-\u0e40\u0e21\u0e41\u0e17\u0e1a\u0e2d\u0e25\u0e34\u0e01 (Cardiovascular-Kidney-Metabolic Syndrome)",
+      "url": "https://openalex.org/W7252649418",
+      "venue": "Journal of The Department of Medical Services"
+    },
+    {
+      "date": "2026-12-14",
+      "doi": "10.2337/dc27-s010",
+      "id": "https://openalex.org/W7251564263",
+      "title": "10. Cardiovascular Disease and Risk Management: Standards of Care in Diabetes\u20142027",
+      "url": "https://openalex.org/W7251564263",
+      "venue": "Diabetes Care"
+    },
+    {
+      "date": "2026-12-14",
+      "doi": "10.2337/dc27-in01",
+      "id": "https://openalex.org/W7251677063",
+      "title": "Index",
+      "url": "https://openalex.org/W7251677063",
+      "venue": "Diabetes Care"
+    },
+    {
+      "date": "2026-12-14",
+      "doi": "10.3389/fcvm.2026.2025334",
+      "id": "https://openalex.org/W7251798676",
+      "title": "LTBP2 in cardiac remodeling: a systematic search and stratified narrative synthesis of microfibril biology, fibroblast states, and translational evidence",
+      "url": "https://openalex.org/W7251798676",
+      "venue": "Frontiers in Cardiovascular Medicine"
+    },
+    {
+      "date": "2026-12-14",
+      "doi": "10.2337/dc27-s011",
+      "id": "https://openalex.org/W7251865406",
+      "title": "11. Chronic Kidney Disease and Risk Management: Standards of Care in Diabetes\u20142027",
+      "url": "https://openalex.org/W7251865406",
+      "venue": "Diabetes Care"
+    },
+    {
+      "date": "2026-12-14",
+      "doi": "10.3389/fphar.2026.2051666",
+      "id": "https://openalex.org/W7251993342",
+      "title": "Correction: SGLT2 inhibitors, semaglutide, and finerenone in diabetic kidney disease: a Bayesian network meta-analysis",
+      "url": "https://openalex.org/W7251993342",
+      "venue": "Frontiers in Pharmacology"
+    },
+    {
+      "date": "2026-12-14",
+      "doi": "10.3389/fcvm.2026.2002725",
+      "id": "https://openalex.org/W7252145623",
+      "title": "Relapse risk and monitoring after medication withdrawal in heart failure with improved ejection fraction: a narrative review",
+      "url": "https://openalex.org/W7252145623",
+      "venue": "Frontiers in Cardiovascular Medicine"
+    },
+    {
+      "date": "2026-12-14",
+      "doi": "10.1093/ejendo/lvag241",
+      "id": "https://openalex.org/W7252214508",
+      "title": "Perioperative management of hormonal active adrenal tumors",
+      "url": "https://openalex.org/W7252214508",
+      "venue": "European Journal of Endocrinology"
+    },
+    {
+      "date": "2026-12-14",
+      "doi": "10.1161/circulationaha.126.082926",
+      "id": "https://openalex.org/W7252244134",
+      "title": "Outpatient Diuretic Intensification as an End Point in Heart Failure Trials",
+      "url": "https://openalex.org/W7252244134",
+      "venue": "Circulation"
+    },
+    {
+      "date": "2026-12-14",
+      "doi": "10.2337/dc27-srev",
+      "id": "https://openalex.org/W7252266399",
+      "title": "Summary of Revisions: Standards of Care in Diabetes\u20142027",
+      "url": "https://openalex.org/W7252266399",
+      "venue": "Diabetes Care"
+    },
+    {
+      "date": "2026-12-14",
+      "doi": "10.36557/2674-8169.2026v8n12p1061-1078",
+      "id": "https://openalex.org/W7252445447",
+      "title": "Nefroesclerose hipertensiva: fisiopatologia, biomarcadores progn\u00f3sticos e terapias nefroprotetoras em adultos: revis\u00e3o integrativa",
+      "url": "https://openalex.org/W7252445447",
+      "venue": "Brazilian Journal of Implantology and Health Sciences"
+    },
+    {
+      "date": "2026-12-14",
+      "doi": "10.3390/jcm15249797",
+      "id": "https://openalex.org/W7252471902",
+      "title": "Finerenone in Patients with Type 2 Diabetes and Chronic Kidney Disease: A Multicenter Real-World Study",
+      "url": "https://openalex.org/W7252471902",
+      "venue": "Journal of Clinical Medicine"
+    },
+    {
+      "date": "2026-12-12",
+      "doi": "10.1111/jdi.70517",
+      "id": "https://openalex.org/W7250713740",
+      "title": "Real\u2010world characteristics and laboratory trajectories in patients with chronic kidney disease and type 2 diabetes initiating finerenone in Japan: J\u2010 DREAMS database study",
+      "url": "https://openalex.org/W7250713740",
+      "venue": "Journal of Diabetes Investigation"
+    },
+    {
+      "date": "2026-12-12",
+      "doi": "10.1016/j.nurpra.2026.106098",
+      "id": "https://openalex.org/W7250723644",
+      "title": "Aldosterone-Targeted Therapies in Cardiovascular-Kidney-Metabolic Syndrome: An Update for Nurse Practitioners",
+      "url": "https://openalex.org/W7250723644",
+      "venue": "The Journal for Nurse Practitioners"
+    },
+    {
+      "date": "2026-12-11",
+      "doi": "10.3390/jcm15249734",
+      "id": "https://openalex.org/W7225567719",
+      "title": "Reduced Kidney Function Severity and Long-Term Cardiovascular Outcomes After First ST-Elevation Myocardial Infarction in Patients with Diabetes Mellitus",
+      "url": "https://openalex.org/W7225567719",
+      "venue": "Journal of Clinical Medicine"
+    },
+    {
+      "date": "2026-12-11",
+      "doi": "10.3389/fendo.2026.2014859",
+      "id": "https://openalex.org/W7250347810",
+      "title": "Influence of sequential timing between dapagliflozin and finerenone on short-term renal outcomes in diabetic kidney disease: a real-world observational study from China",
+      "url": "https://openalex.org/W7250347810",
+      "venue": "Frontiers in Endocrinology"
+    },
+    {
+      "date": "2026-12-11",
+      "doi": "10.21203/rs.3.rs-12060436/v1",
+      "id": "https://openalex.org/W7250363699",
+      "title": "Real-World Cardiovascular and Renal Safety Profile of Dual GIP/GLP-1 Receptor Agonists Versus SGLT2 Inhibitors: A Disproportionality and Time-to-Onset Analysis of the FDA Adverse Event Reporting System (FAERS)",
+      "url": "https://openalex.org/W7250363699",
+      "venue": "Research Square"
+    },
+    {
+      "date": "2026-12-11",
+      "doi": "10.1016/j.insi.2026.100746",
+      "id": "https://openalex.org/W7250381801",
+      "title": "Network pharmacology in phytomedicine: Computational methods, clinical evidence, and translational challenges",
+      "url": "https://openalex.org/W7250381801",
+      "venue": "In Silico Research in Biomedicine"
+    },
+    {
+      "date": "2026-12-11",
+      "doi": "10.3389/fphys.2026.1954007",
+      "id": "https://openalex.org/W7250383368",
+      "title": "Interorgan crosstalk in cardiovascular\u2013kidney\u2013metabolic syndrome: a critical narrative review of shared mechanistic hubs and a testable coordination-failure framework",
+      "url": "https://openalex.org/W7250383368",
+      "venue": "Frontiers in Physiology"
+    },
+    {
+      "date": "2026-12-11",
+      "doi": "10.3389/fnut.2026.1982378",
+      "id": "https://openalex.org/W7250396065",
+      "title": "Healthcare costs and utilization in adults with obesity or overweight: a propensity score\u2013matched comparison of digital carbohydrate-reduced nutrition and incretin-based obesity management medications",
+      "url": "https://openalex.org/W7250396065",
+      "venue": "Frontiers in Nutrition"
+    },
+    {
+      "date": "2026-12-11",
+      "doi": "10.32383/farmpol/243944",
+      "id": "https://openalex.org/W7250407390",
+      "title": "Finerenone in Heart Failure and Chronic Kidney Disease: Current Clinical Evidence and Therapeutic Perspectives",
+      "url": "https://openalex.org/W7250407390",
+      "venue": "Farmacja Polska"
+    },
+    {
+      "date": "2026-12-11",
+      "doi": "10.1093/eschf/xvag309",
+      "id": "https://openalex.org/W7250410228",
+      "title": "Obesity pharmacotherapy enters heart-failure care",
+      "url": "https://openalex.org/W7250410228",
+      "venue": "ESC Heart Failure"
+    },
+    {
+      "date": "2026-12-11",
+      "doi": "10.3389/fendo.2026.1975125",
+      "id": "https://openalex.org/W7250410415",
+      "title": "Adipose buffering failure and organ reserve in lean cardiovascular\u2013kidney\u2013metabolic vulnerability: a testable endocrine hypothesis",
+      "url": "https://openalex.org/W7250410415",
+      "venue": "Frontiers in Endocrinology"
+    },
+    {
+      "date": "2026-12-11",
+      "doi": "10.18705/1607-419x-2026-2655",
+      "id": "https://openalex.org/W7250744661",
+      "title": "Aldosterone and its blockade in women: current state and perspectives",
+      "url": "https://openalex.org/W7250744661",
+      "venue": "Arterial\u2019naya Gipertenziya (Arterial Hypertension)"
+    },
+    {
+      "date": "2026-12-11",
+      "doi": "10.18705/1607-419x-2026-2646",
+      "id": "https://openalex.org/W7250746042",
+      "title": "New opportunities in the management of patients with chronic heart failure with moderately reduced or preserved left ventricular ejection fraction and type 2 diabetes mellitus after an episode of acute decompensation",
+      "url": "https://openalex.org/W7250746042",
+      "venue": "Arterial\u2019naya Gipertenziya (Arterial Hypertension)"
+    },
+    {
+      "date": "2026-12-11",
+      "doi": "10.36557/2674-8169.2026v8n12p801-821",
+      "id": "https://openalex.org/W7250746043",
+      "title": "EFETIVIDADE ANTIPROTEIN\u00daRICA E SEGURAN\u00c7A DA FINERENONA NA DOEN\u00c7A RENAL DO DIABETES EM CEN\u00c1RIOS DE VIDA REAL: UMA REVIS\u00c3O INTEGRATIVA",
+      "url": "https://openalex.org/W7250746043",
+      "venue": "Brazilian Journal of Implantology and Health Sciences"
+    },
+    {
+      "date": "2026-12-10",
+      "doi": "10.1038/s41746-026-03490-9",
+      "id": "https://openalex.org/W7250199042",
+      "title": "RL-HFRx: clinical patient-specific heart failure medication guidance by EHR data-driven and expertise-embedded offline RL algorithm",
+      "url": "https://openalex.org/W7250199042",
+      "venue": "npj Digital Medicine"
+    },
+    {
+      "date": "2026-12-10",
+      "doi": "10.1007/s40268-026-00563-8",
+      "id": "https://openalex.org/W7250202171",
+      "title": "Pharmacokinetics, Safety, and Tolerability of Balcinrenone in Healthy Japanese Male Participants: A Phase I Randomized, Single-Blind, Placebo-Controlled Study",
+      "url": "https://openalex.org/W7250202171",
+      "venue": "Drugs in R&D"
+    },
+    {
+      "date": "2026-12-10",
+      "doi": "10.3390/ijms272411208",
+      "id": "https://openalex.org/W7250208556",
+      "title": "Trimethylamine N-Oxide in Diabetic Kidney Disease: Mechanistic Evidence, Causal Appraisal, and Translational Prospects",
+      "url": "https://openalex.org/W7250208556",
+      "venue": "International Journal of Molecular Sciences"
+    },
+    {
+      "date": "2026-12-10",
+      "doi": "10.1159/crm/abtag024",
+      "id": "https://openalex.org/W7250263276",
+      "title": "Finerenone in cardiovascular-kidney-metabolic syndrome: established evidence and emerging directions",
+      "url": "https://openalex.org/W7250263276",
+      "venue": "Cardiorenal Medicine"
+    },
+    {
+      "date": "2026-12-10",
+      "doi": "10.1016/j.jacadv.2026.103609",
+      "id": "https://openalex.org/W7250267637",
+      "title": "STRATIFY-HFpEF",
+      "url": "https://openalex.org/W7250267637",
+      "venue": "JACC: Advances"
+    },
+    {
+      "date": "2026-12-10",
+      "doi": "10.1080/0886022x.2026.2767996",
+      "id": "https://openalex.org/W7250339799",
+      "title": "Hemodynamic interventions for glomerular proteinuria: from lifestyle measures to multipillar combination therapy",
+      "url": "https://openalex.org/W7250339799",
+      "venue": "Renal Failure"
+    },
+    {
+      "date": "2026-12-10",
+      "doi": "10.55730/1300-0144.6412",
+      "id": "https://openalex.org/W7252414778",
+      "title": "Diagnosis, management, and treatment of type 1 diabetes mellitus in adults: position statement of the Society of Endocrinology and Metabolism of T\u00fcrkiye",
+      "url": "https://openalex.org/W7252414778",
+      "venue": "Turkish Journal of Medical Sciences"
+    },
+    {
+      "date": "2026-12-10",
+      "doi": "10.69837/pjammr.v5i1.170",
+      "id": "https://openalex.org/W7252668940",
+      "title": "Frequency Of Hyperkalemia Among Long-Term Dialysis Patients At Bolan Medical College Hospital",
+      "url": "https://openalex.org/W7252668940",
+      "venue": "Pakistan journal of Advances in Medicine and Medical Research"
+    },
+    {
+      "date": "2026-12-09",
+      "doi": "10.3390/medicina62122440",
+      "id": "https://openalex.org/W7249403959",
+      "title": "Cardiometabolic HFpEF: Pathophysiology, Echocardiographic Phenotype, and Implications for Risk Stratification",
+      "url": "https://openalex.org/W7249403959",
+      "venue": "Medicina"
+    },
+    {
+      "date": "2026-12-09",
+      "doi": "10.55041/ijsmt.v2i12.017",
+      "id": "https://openalex.org/W7249702575",
+      "title": "Hypertension: From Molecular Mechanisms to Precision Management",
+      "url": "https://openalex.org/W7249702575",
+      "venue": "International Journal of Science, Strategic Management and Technology"
+    },
+    {
+      "date": "2026-12-09",
+      "doi": "10.1253/circj.cj-26-0867",
+      "id": "https://openalex.org/W7249737232",
+      "title": "Overcoming Heart Failure-Related Drug and Device Lag in Heart Failure in Japan \u2015 Balancing Timely Access and Scientific Rigor \u2015",
+      "url": "https://openalex.org/W7249737232",
+      "venue": "Circulation Journal"
+    },
+    {
+      "date": "2026-12-09",
+      "doi": "10.3390/biomedicines14122911",
+      "id": "https://openalex.org/W7250206015",
+      "title": "Prophylactic Finerenone Administration Partially Reduces Serum Creatinine and Histological Injury in Cisplatin-Treated Rats",
+      "url": "https://openalex.org/W7250206015",
+      "venue": "Biomedicines"
+    },
+    {
+      "date": "2026-12-09",
+      "doi": "10.1111/nep.70342",
+      "id": "https://openalex.org/W7250215537",
+      "title": "Cellular and Molecular Pathways of Tubulointerstitial Fibrosis in Chronic Kidney Disease: A Phase\u2010Based Framework",
+      "url": "https://openalex.org/W7250215537",
+      "venue": "Nephrology"
+    },
+    {
+      "date": "2026-12-09",
+      "doi": "10.7759/cureus.120947",
+      "id": "https://openalex.org/W7250229905",
+      "title": "Proteinuric Versus Non-proteinuric Diabetic Kidney Disease in Type 2 Diabetes: Prevalence, Risk Stratification, and Treatments",
+      "url": "https://openalex.org/W7250229905",
+      "venue": "Cureus"
+    }
+  ],
   "trials": [
     {
-      "id": "NCT06008197",
-      "last_update": "2026-09-08",
+      "id": "NCT07232537",
+      "last_update": "2026-10-06",
+      "status": "ACTIVE_NOT_RECRUITING",
+      "title": "An Observational Study Called FINE-REAL Korea to Learn More About the Use of the Drug Finerenone in People With Chronic Kidney Disease and Type 2 Diabetes in a Routine Medical Care Setting in South Korea",
+      "url": "https://clinicaltrials.gov/study/NCT07232537"
+    },
+    {
+      "id": "NCT06593327",
+      "last_update": "2026-09-26",
       "status": "RECRUITING",
-      "title": "A Study to Determine the Efficacy and Safety of Finerenone on Morbidity and Mortality Among Hospitalized Heart Failure Patients",
-      "url": "https://clinicaltrials.gov/study/NCT06008197"
-    },
-    {
-      "id": "NCT06143566",
-      "last_update": "2026-07-31",
-      "status": "RECRUITING",
-      "title": "Polypill for Prevention of Cardiomyopathy",
-      "url": "https://clinicaltrials.gov/study/NCT06143566"
-    },
-    {
-      "id": "NCT07026539",
-      "last_update": "2025-06-18",
-      "status": "RECRUITING",
-      "title": "Effect of Treatment With Finerenone on Cardio-Renal Target Organ Damage in Patients With Type 2 Diabetes.",
-      "url": "https://clinicaltrials.gov/study/NCT07026539"
-    },
-    {
-      "id": "NCT01345656",
-      "last_update": "2022-01-27",
-      "status": "COMPLETED",
-      "title": "BAY94-8862 Dose Finding Trial in Subjects With Chronic Heart Failure and Mild (Part A) or Moderate (Part B) Chronic Kidney Disease",
-      "url": "https://clinicaltrials.gov/study/NCT01345656"
-    },
-    {
-      "id": "NCT06608212",
-      "last_update": "2026-10-13",
-      "status": "COMPLETED",
-      "title": "An Observational Study to Learn More About How Safe Finerenone is and How Well it Works in People With Chronic Kidney Disease and Type 2 Diabetes in Routine Medical Care in the United States",
-      "url": "https://clinicaltrials.gov/study/NCT06608212"
-    },
-    {
-      "id": "NCT07235891",
-      "last_update": "2025-11-14",
-      "status": "NOT_YET_RECRUITING",
-      "title": "Retinal Protective Effects of Novel Finerenone in Patients With Chronic Kidney Disease",
-      "url": "https://clinicaltrials.gov/study/NCT07235891"
-    },
-    {
-      "id": "NCT04881994",
-      "last_update": "2021-07-15",
-      "status": "COMPLETED",
-      "title": "A Study to Learn How Finerenone (BAY94-8862) Moves Into, Through and Out of the Body, How it Affects the Body, and How Safe it is in Adult Participants With Different Degrees of Reduced Liver Function and in Healthy Participants With Similar Age, Weight and Gender Distribution",
-      "url": "https://clinicaltrials.gov/study/NCT04881994"
-    },
-    {
-      "id": "NCT07397650",
-      "last_update": "2026-11-24",
-      "status": "RECRUITING",
-      "title": "Efficacy and Safety With Early Treatment of Finerenone in Hospitalized Patients With Heart Failure",
-      "url": "https://clinicaltrials.gov/study/NCT07397650"
+      "title": "NT-ProBNP-based Heart Failure Screening and Prevention Trial in Patients With Type 2 Diabetes: STRONG-DM Study",
+      "url": "https://clinicaltrials.gov/study/NCT06593327"
     },
     {
       "id": "NCT01687920",
@@ -66,88 +825,11 @@
       "url": "https://clinicaltrials.gov/study/NCT01687920"
     },
     {
-      "id": "NCT07775482",
-      "last_update": "2026-08-17",
-      "status": "NOT_YET_RECRUITING",
-      "title": "Finerenone for AKI: a Multicenter, Randomized, Placebo-Controlled Feasibility Pilot Trial",
-      "url": "https://clinicaltrials.gov/study/NCT07775482"
-    },
-    {
-      "id": "NCT07841015",
-      "last_update": "2026-11-08",
-      "status": "NOT_YET_RECRUITING",
-      "title": "A Study to Learn More About How Well Finerenone Works in Real-world in People With Type 2 Diabetes and Chronic Kidney Disease in Primary Care (IMSS= Instituto Mexicano Del Seguro Social)",
-      "url": "https://clinicaltrials.gov/study/NCT07841015"
-    },
-    {
-      "id": "NCT07781826",
+      "id": "NCT07155694",
       "last_update": "2026-08-19",
-      "status": "COMPLETED",
-      "title": "Influence of Neurohormonal Blockade on Natriuresis in Heart Failure Patients",
-      "url": "https://clinicaltrials.gov/study/NCT07781826"
-    },
-    {
-      "id": "NCT07326631",
-      "last_update": "2025-12-24",
       "status": "NOT_YET_RECRUITING",
-      "title": "Finerenone for Cardiorenal Protection in Diabetic CKD: Impact on Renal Function Decline and Heart Failure",
-      "url": "https://clinicaltrials.gov/study/NCT07326631"
-    },
-    {
-      "id": "NCT06082063",
-      "last_update": "2025-01-08",
-      "status": "RECRUITING",
-      "title": "Multifactorial Intervention to Reduce Cardiovascular Disease in Type 1 Diabetes",
-      "url": "https://clinicaltrials.gov/study/NCT06082063"
-    },
-    {
-      "id": "NCT07348718",
-      "last_update": "2026-01-08",
-      "status": "ACTIVE_NOT_RECRUITING",
-      "title": "Rubix LS Diabetic Kidney Disease (DKD) Registry Study",
-      "url": "https://clinicaltrials.gov/study/NCT07348718"
-    },
-    {
-      "id": "NCT07605390",
-      "last_update": "2026-10-09",
-      "status": "ENROLLING_BY_INVITATION",
-      "title": "RAndomized EHR-based Prescribing to Improve Disease-modifying Therapies for Cardio-Kidney-Metabolic Care (RAPID-CKM)",
-      "url": "https://clinicaltrials.gov/study/NCT07605390"
-    },
-    {
-      "id": "NCT07280325",
-      "last_update": "2026-11-25",
-      "status": "RECRUITING",
-      "title": "Moxie Self-Management and Education Support Program",
-      "url": "https://clinicaltrials.gov/study/NCT07280325"
-    },
-    {
-      "id": "NCT07188805",
-      "last_update": "2026-11-26",
-      "status": "RECRUITING",
-      "title": "A Study to Learn More About How Well Finerenone Works, How Safe it is, and How it Moves Into, Through, and Out of the Body Compared to Placebo When Taken With Standard Treatment in Children With Heart Failure and Left Ventricular Systolic Dysfunction",
-      "url": "https://clinicaltrials.gov/study/NCT07188805"
-    },
-    {
-      "id": "NCT07523867",
-      "last_update": "2026-05-09",
-      "status": "NOT_YET_RECRUITING",
-      "title": "Spironolactone Alternate Dosing vs Finerenone in Elevated Potassium - K Safety Study",
-      "url": "https://clinicaltrials.gov/study/NCT07523867"
-    },
-    {
-      "id": "NCT07192952",
-      "last_update": "2026-11-26",
-      "status": "RECRUITING",
-      "title": "A Study to Learn More About How Safe Finerenone is, When it is Taken for a Longer Time With Standard Treatment, in Children and Young Adults With Heart Failure and Left Ventricular Systolic Dysfunction",
-      "url": "https://clinicaltrials.gov/study/NCT07192952"
-    },
-    {
-      "id": "NCT05526157",
-      "last_update": "2024-10-10",
-      "status": "COMPLETED",
-      "title": "An Observational Study, Called FINEGUST, to Learn More About How People With Chronic Kidney Disease and Type 2 Diabetes Are Treated and How the Introduction of New Treatment Options, Like Finerenone, Impacts Clinical Practice",
-      "url": "https://clinicaltrials.gov/study/NCT05526157"
+      "title": "Role of Finerenone in African American Veterans With Diabetic Kidney Disease",
+      "url": "https://clinicaltrials.gov/study/NCT07155694"
     },
     {
       "id": "NCT07946679",
@@ -157,25 +839,18 @@
       "url": "https://clinicaltrials.gov/study/NCT07946679"
     },
     {
-      "id": "NCT06763146",
-      "last_update": "2026-11-04",
-      "status": "ACTIVE_NOT_RECRUITING",
-      "title": "An Observational Study to Learn More About How Safe Finerenone is and How Well it Works in Indian People With Chronic Kidney Disease and Type 2 Diabetes in Routine Medical Practice",
-      "url": "https://clinicaltrials.gov/study/NCT06763146"
+      "id": "NCT07719621",
+      "last_update": "2026-09-10",
+      "status": "COMPLETED",
+      "title": "Evaluation of the Risk of Heart Failure in Patients With Chronic Kidney Disease and Type 2 Diabetes Mellitus",
+      "url": "https://clinicaltrials.gov/study/NCT07719621"
     },
     {
-      "id": "NCT07554469",
-      "last_update": "2026-10-13",
+      "id": "NCT07192952",
+      "last_update": "2026-12-11",
       "status": "RECRUITING",
-      "title": "An Observational Study, Called FINEXPLORER, to Learn More About How Well Finerenone Works in Adults in Spain With Chronic Kidney Disease (CKD) Linked to Type 2 Diabetes, by Looking at Changes in a CKD Risk Score",
-      "url": "https://clinicaltrials.gov/study/NCT07554469"
-    },
-    {
-      "id": "NCT05974566",
-      "last_update": "2023-07-26",
-      "status": "UNKNOWN",
-      "title": "Efficacy and Safety of Finerenone in Heart Failure With Reduced Ejection Fraction",
-      "url": "https://clinicaltrials.gov/study/NCT05974566"
+      "title": "A Study to Learn More About How Safe Finerenone is, When it is Taken for a Longer Time With Standard Treatment, in Children and Young Adults With Heart Failure and Left Ventricular Systolic Dysfunction",
+      "url": "https://clinicaltrials.gov/study/NCT07192952"
     },
     {
       "id": "NCT06838416",
@@ -185,6 +860,307 @@
       "url": "https://clinicaltrials.gov/study/NCT06838416"
     },
     {
+      "id": "NCT07351864",
+      "last_update": "2026-12-17",
+      "status": "COMPLETED",
+      "title": "Finerenone Plus SGLT2 Inhibitors in Heart Failure",
+      "url": "https://clinicaltrials.gov/study/NCT07351864"
+    },
+    {
+      "id": "NCT05953701",
+      "last_update": "2025-03-17",
+      "status": "COMPLETED",
+      "title": "Secondary Data Analysis of Patients at Risk for CKD to Inspect CKD Prevalence, Diagnosis Rates, Diagnostic Behaviour, Treatment Patterns and Patient Characteristics",
+      "url": "https://clinicaltrials.gov/study/NCT05953701"
+    },
+    {
+      "id": "NCT06451458",
+      "last_update": "2026-10-08",
+      "status": "ENROLLING_BY_INVITATION",
+      "title": "ECHO for Diabetes and Multiple Chronic Conditions Study",
+      "url": "https://clinicaltrials.gov/study/NCT06451458"
+    },
+    {
+      "id": "NCT06143566",
+      "last_update": "2026-07-31",
+      "status": "RECRUITING",
+      "title": "Polypill for Prevention of Cardiomyopathy",
+      "url": "https://clinicaltrials.gov/study/NCT06143566"
+    },
+    {
+      "id": "NCT07116512",
+      "last_update": "2025-08-06",
+      "status": "COMPLETED",
+      "title": "A Study to Compare How Much of the Study Treatment Finerenone Gets Into the Blood When the Same Amount is Taken in One and in Two Tablets of Different Strengths in Healthy Male Participants",
+      "url": "https://clinicaltrials.gov/study/NCT07116512"
+    },
+    {
+      "id": "NCT01955694",
+      "last_update": "2021-07-15",
+      "status": "COMPLETED",
+      "title": "Phase IIb Safety and Efficacy Study of BAY94-8862 in Subjects With Worsening Chronic Heart Failure and Left Ventricular Systolic Dysfunction and Either Type 2 Diabetes Mellitus With or Without Chronic Kidney Disease or Moderate Chronic Kidney Disease Alone",
+      "url": "https://clinicaltrials.gov/study/NCT01955694"
+    },
+    {
+      "id": "NCT06608212",
+      "last_update": "2026-10-13",
+      "status": "COMPLETED",
+      "title": "An Observational Study to Learn More About How Safe Finerenone is and How Well it Works in People With Chronic Kidney Disease and Type 2 Diabetes in Routine Medical Care in the United States",
+      "url": "https://clinicaltrials.gov/study/NCT06608212"
+    },
+    {
+      "id": "NCT06818305",
+      "last_update": "2025-12-04",
+      "status": "TERMINATED",
+      "title": "Efficacy and Safety of Finerenone and Empagliflozin in Delaying Renal Function Progression After Radical Nephrectomy in High-Risk CKD Patients: A Multicenter RCT",
+      "url": "https://clinicaltrials.gov/study/NCT06818305"
+    },
+    {
+      "id": "NCT04881994",
+      "last_update": "2021-07-15",
+      "status": "COMPLETED",
+      "title": "A Study to Learn How Finerenone (BAY94-8862) Moves Into, Through and Out of the Body, How it Affects the Body, and How Safe it is in Adult Participants With Different Degrees of Reduced Liver Function and in Healthy Participants With Similar Age, Weight and Gender Distribution",
+      "url": "https://clinicaltrials.gov/study/NCT04881994"
+    },
+    {
+      "id": "NCT06094920",
+      "last_update": "2026-02-10",
+      "status": "COMPLETED",
+      "title": "Treatment Optimization for Patients With Type 2 Diabetes Using Empagliflozin and Finerenone in a Remote Clinical Trial",
+      "url": "https://clinicaltrials.gov/study/NCT06094920"
+    },
+    {
+      "id": "NCT05457283",
+      "last_update": "2026-12-14",
+      "status": "RECRUITING",
+      "title": "A Study to Learn More About How Safe the Study Treatment Finerenone is in Long-term Use When Taken With an ACE Inhibitor or Angiotensin Receptor Blocker Over 18 Months of Use in Children and Young Adults From 1 to 18 Years of Age With Chronic Kidney Disease and Proteinuria",
+      "url": "https://clinicaltrials.gov/study/NCT05457283"
+    },
+    {
+      "id": "NCT05552339",
+      "last_update": "2026-04-08",
+      "status": "COMPLETED",
+      "title": "A Study Called SMART-Finder to Look for People With Increased Amounts of Albumin in the Urine (UACR Level) in a Group of Type 2 Diabetes Mellitus Patients",
+      "url": "https://clinicaltrials.gov/study/NCT05552339"
+    },
+    {
+      "id": "NCT05348733",
+      "last_update": "2026-12-17",
+      "status": "ACTIVE_NOT_RECRUITING",
+      "title": "A Study Called FINE-REAL to Learn More About the Use of the Drug Finerenone in a Routine Medical Care Setting",
+      "url": "https://clinicaltrials.gov/study/NCT05348733"
+    },
+    {
+      "id": "NCT07598864",
+      "last_update": "2026-05-14",
+      "status": "NOT_YET_RECRUITING",
+      "title": "\"Dapagliflozin vs Dapagliflozin-Finerenone for Albuminuria in CKD With Type 2 Diabetes\"",
+      "url": "https://clinicaltrials.gov/study/NCT07598864"
+    },
+    {
+      "id": "NCT05013008",
+      "last_update": "2023-09-14",
+      "status": "COMPLETED",
+      "title": "An add-on Study to the FIGARO-DKD Study Called FIGARO-BM to Learn About the Link Between Biomarkers (Substances in the Blood Used as Indicators of Biological Processes, Disease Processes or Responses to Medication) and Finerenone in FIGARO-DKD Participants",
+      "url": "https://clinicaltrials.gov/study/NCT05013008"
+    },
+    {
+      "id": "NCT07583173",
+      "last_update": "2026-12-06",
+      "status": "RECRUITING",
+      "title": "Effect of Finerenone on Myocardial Fibrosis and Cardiac Function in HFmrEF/HFpEF Patients",
+      "url": "https://clinicaltrials.gov/study/NCT07583173"
+    },
+    {
+      "id": "NCT07239570",
+      "last_update": "2026-11-27",
+      "status": "RECRUITING",
+      "title": "A Biomarker-targeted Clinical Trial to Optimize Treatment for Patients With Chronic Kidney Disease",
+      "url": "https://clinicaltrials.gov/study/NCT07239570"
+    },
+    {
+      "id": "NCT02540993",
+      "last_update": "2023-07-20",
+      "status": "COMPLETED",
+      "title": "Efficacy and Safety of Finerenone in Subjects With Type 2 Diabetes Mellitus and Diabetic Kidney Disease",
+      "url": "https://clinicaltrials.gov/study/NCT02540993"
+    },
+    {
+      "id": "NCT07181135",
+      "last_update": "2026-04-13",
+      "status": "ENROLLING_BY_INVITATION",
+      "title": "FINE-START: Efficacy and Safety of Finerenone in Patients With Chronic Kidney Disease Not Using Renin-angiotensin-system Inhibitors",
+      "url": "https://clinicaltrials.gov/study/NCT07181135"
+    },
+    {
+      "id": "NCT07841015",
+      "last_update": "2026-12-18",
+      "status": "RECRUITING",
+      "title": "A Study to Learn More About How Well Finerenone Works in Real-world in People With Type 2 Diabetes and Chronic Kidney Disease in Primary Care (IMSS= Instituto Mexicano Del Seguro Social)",
+      "url": "https://clinicaltrials.gov/study/NCT07841015"
+    },
+    {
+      "id": "NCT06059664",
+      "last_update": "2026-04-09",
+      "status": "RECRUITING",
+      "title": "The EFfect of FinErenone in Kidney TransplantiOn Recipients: The EFFEKTOR Study",
+      "url": "https://clinicaltrials.gov/study/NCT06059664"
+    },
+    {
+      "id": "NCT07026539",
+      "last_update": "2025-06-18",
+      "status": "RECRUITING",
+      "title": "Effect of Treatment With Finerenone on Cardio-Renal Target Organ Damage in Patients With Type 2 Diabetes.",
+      "url": "https://clinicaltrials.gov/study/NCT07026539"
+    },
+    {
+      "id": "NCT07188805",
+      "last_update": "2026-12-11",
+      "status": "RECRUITING",
+      "title": "A Study to Learn More About How Well Finerenone Works, How Safe it is, and How it Moves Into, Through, and Out of the Body Compared to Placebo When Taken With Standard Treatment in Children With Heart Failure and Left Ventricular Systolic Dysfunction",
+      "url": "https://clinicaltrials.gov/study/NCT07188805"
+    },
+    {
+      "id": "NCT07223502",
+      "last_update": "2026-09-17",
+      "status": "WITHDRAWN",
+      "title": "A Study Comparing the Clinical Benefit of Finerenone Versus a Fixed Dose Combination (FDC) of Extended-Release Torsemide and Spironolactone in Patients With Hypertension and Chronic Kidney Disease",
+      "url": "https://clinicaltrials.gov/study/NCT07223502"
+    },
+    {
+      "id": "NCT05196035",
+      "last_update": "2026-10-14",
+      "status": "ACTIVE_NOT_RECRUITING",
+      "title": "A Study to Learn More About How Well the Study Treatment Finerenone Works, How Safe it is, How it Moves Into, Through, and Out of the Body, and the Effects it Has on the Body When Taken With an ACE Inhibitor or Angiotensin Receptor Blocker in Children With Chronic Kidney Disease and Proteinuria",
+      "url": "https://clinicaltrials.gov/study/NCT05196035"
+    },
+    {
+      "id": "NCT07280325",
+      "last_update": "2026-11-25",
+      "status": "RECRUITING",
+      "title": "Moxie Self-Management and Education Support Program",
+      "url": "https://clinicaltrials.gov/study/NCT07280325"
+    },
+    {
+      "id": "NCT06278207",
+      "last_update": "2026-11-05",
+      "status": "RECRUITING",
+      "title": "An Observational Study Called FINEROD to Learn More About the Use of the Treatment Finerenone Including How Safe it is and How Well it Works Under Real-world Conditions",
+      "url": "https://clinicaltrials.gov/study/NCT06278207"
+    },
+    {
+      "id": "NCT07326631",
+      "last_update": "2025-12-24",
+      "status": "NOT_YET_RECRUITING",
+      "title": "Finerenone for Cardiorenal Protection in Diabetic CKD: Impact on Renal Function Decline and Heart Failure",
+      "url": "https://clinicaltrials.gov/study/NCT07326631"
+    },
+    {
+      "id": "NCT07847983",
+      "last_update": "2026-10-17",
+      "status": "RECRUITING",
+      "title": "Heart Failure in Women: Epidemiological and Prognostic Insights",
+      "url": "https://clinicaltrials.gov/study/NCT07847983"
+    },
+    {
+      "id": "NCT06082063",
+      "last_update": "2025-01-08",
+      "status": "RECRUITING",
+      "title": "Multifactorial Intervention to Reduce Cardiovascular Disease in Type 1 Diabetes",
+      "url": "https://clinicaltrials.gov/study/NCT06082063"
+    },
+    {
+      "id": "NCT07575672",
+      "last_update": "2026-10-11",
+      "status": "RECRUITING",
+      "title": "Finerenone in Patients Undergoing Transcatheter Aortic Valve Implantation With Heart Failure",
+      "url": "https://clinicaltrials.gov/study/NCT07575672"
+    },
+    {
+      "id": "NCT01345656",
+      "last_update": "2022-01-27",
+      "status": "COMPLETED",
+      "title": "BAY94-8862 Dose Finding Trial in Subjects With Chronic Heart Failure and Mild (Part A) or Moderate (Part B) Chronic Kidney Disease",
+      "url": "https://clinicaltrials.gov/study/NCT01345656"
+    },
+    {
+      "id": "NCT05705271",
+      "last_update": "2025-07-08",
+      "status": "COMPLETED",
+      "title": "A Study to Learn How Safe the Study Drug Finerenone is and How Well it Works in Indian People With Long-term Decrease in the Kidneys' Ability to Work Properly (Chronic Kidney Disease) Together With Type 2 Diabetes Mellitus",
+      "url": "https://clinicaltrials.gov/study/NCT05705271"
+    },
+    {
+      "id": "NCT07830940",
+      "last_update": "2026-09-18",
+      "status": "NOT_YET_RECRUITING",
+      "title": "Finerenone and Cardiac Remodeling in HFpEF",
+      "url": "https://clinicaltrials.gov/study/NCT07830940"
+    },
+    {
+      "id": "NCT07547878",
+      "last_update": "2026-10-09",
+      "status": "ENROLLING_BY_INVITATION",
+      "title": "Rapid and Simultaneous Initiation of Four Guideline-Directed CKD Therapies (RAPID-CKD)",
+      "url": "https://clinicaltrials.gov/study/NCT07547878"
+    },
+    {
+      "id": "NCT05526157",
+      "last_update": "2024-10-10",
+      "status": "COMPLETED",
+      "title": "An Observational Study, Called FINEGUST, to Learn More About How People With Chronic Kidney Disease and Type 2 Diabetes Are Treated and How the Introduction of New Treatment Options, Like Finerenone, Impacts Clinical Practice",
+      "url": "https://clinicaltrials.gov/study/NCT05526157"
+    },
+    {
+      "id": "NCT05901831",
+      "last_update": "2026-10-19",
+      "status": "COMPLETED",
+      "title": "A Study to Learn How Well the Study Treatment Finerenone Works and How Safe it is in People With Long-term Decrease in the Kidneys' Ability to Work Properly (Chronic Kidney Disease) Together With Type 1 Diabetes",
+      "url": "https://clinicaltrials.gov/study/NCT05901831"
+    },
+    {
+      "id": "NCT07397650",
+      "last_update": "2026-11-24",
+      "status": "RECRUITING",
+      "title": "Efficacy and Safety With Early Treatment of Finerenone in Hospitalized Patients With Heart Failure",
+      "url": "https://clinicaltrials.gov/study/NCT07397650"
+    },
+    {
+      "id": "NCT06727409",
+      "last_update": "2025-03-01",
+      "status": "RECRUITING",
+      "title": "Use of Clinical-trials and Simulation Models to Estimate Cost-effectiveness of Non-steroidal Mineralocorticoid Antagonists, RASi and SGLT2i as Triple Therapy With Type 2 Diabetes and Chronic Kidney Disease",
+      "url": "https://clinicaltrials.gov/study/NCT06727409"
+    },
+    {
+      "id": "NCT01807221",
+      "last_update": "2021-07-02",
+      "status": "COMPLETED",
+      "title": "Phase IIb Safety and Efficacy Study of Different Oral Doses of BAY94-8862 in Subjects With Worsening Chronic Heart Failure and Left Ventricular Systolic Dysfunction and Either Type 2 Diabetes Mellitus With or Without Chronic Kidney Disease or Chronic Kidney Disease Alone",
+      "url": "https://clinicaltrials.gov/study/NCT01807221"
+    },
+    {
+      "id": "NCT07537088",
+      "last_update": "2026-04-17",
+      "status": "NOT_YET_RECRUITING",
+      "title": "Efficacy and Safety of Triple Therapy With Dulaglutide, SGLT2 Inhibitors, and Finerenone in Chinese Adults With Type 2 Diabetes and Chronic Kidney Disease",
+      "url": "https://clinicaltrials.gov/study/NCT07537088"
+    },
+    {
+      "id": "NCT07379840",
+      "last_update": "2026-01-30",
+      "status": "RECRUITING",
+      "title": "A Study to Learn More About How Safe Finerenone is and How Well it Works in Adults With Chronic Heart Failure in South Korea",
+      "url": "https://clinicaltrials.gov/study/NCT07379840"
+    },
+    {
+      "id": "NCT06058585",
+      "last_update": "2026-11-26",
+      "status": "RECRUITING",
+      "title": "The Chronic Kidney Disease Adaptive Platform Trial Investigating Various Agents for Therapeutic Effect",
+      "url": "https://clinicaltrials.gov/study/NCT06058585"
+    },
+    {
       "id": "NCT07849348",
       "last_update": "2026-09-24",
       "status": "NOT_YET_RECRUITING",
@@ -192,11 +1168,123 @@
       "url": "https://clinicaltrials.gov/study/NCT07849348"
     },
     {
-      "id": "NCT07667517",
-      "last_update": "2026-06-19",
+      "id": "NCT07594145",
+      "last_update": "2026-12-01",
+      "status": "RECRUITING",
+      "title": "Precision T1D Platform - New Therapies for Cardio-Renal Complications",
+      "url": "https://clinicaltrials.gov/study/NCT07594145"
+    },
+    {
+      "id": "NCT07523867",
+      "last_update": "2026-05-09",
       "status": "NOT_YET_RECRUITING",
-      "title": "Finerenone for Regression of Albuminuria in Type 2 Diabetes With Chronic Kidney Disease",
-      "url": "https://clinicaltrials.gov/study/NCT07667517"
+      "title": "Spironolactone Alternate Dosing vs Finerenone in Elevated Potassium - K Safety Study",
+      "url": "https://clinicaltrials.gov/study/NCT07523867"
+    },
+    {
+      "id": "NCT07983911",
+      "last_update": "2026-12-01",
+      "status": "NOT_YET_RECRUITING",
+      "title": "MRA in the Treatment of Heart Failure With Preserved Ejection Fraction",
+      "url": "https://clinicaltrials.gov/study/NCT07983911"
+    },
+    {
+      "id": "NCT05974566",
+      "last_update": "2023-07-26",
+      "status": "UNKNOWN",
+      "title": "Efficacy and Safety of Finerenone in Heart Failure With Reduced Ejection Fraction",
+      "url": "https://clinicaltrials.gov/study/NCT05974566"
+    },
+    {
+      "id": "NCT07775482",
+      "last_update": "2026-08-17",
+      "status": "NOT_YET_RECRUITING",
+      "title": "Finerenone for AKI: a Multicenter, Randomized, Placebo-Controlled Feasibility Pilot Trial",
+      "url": "https://clinicaltrials.gov/study/NCT07775482"
+    },
+    {
+      "id": "NCT07585526",
+      "last_update": "2026-05-09",
+      "status": "NOT_YET_RECRUITING",
+      "title": "Safety and Efficacy of Finerenone in Metabolic Dysfunction Associated Steatotic Liver Disease(MASLD/NAFLD) Related Cirrhosis Patients With Ascites in Prevention of Chronic Kidney Disease.",
+      "url": "https://clinicaltrials.gov/study/NCT07585526"
+    },
+    {
+      "id": "NCT07987460",
+      "last_update": "2026-12-02",
+      "status": "NOT_YET_RECRUITING",
+      "title": "Finerenone to Prevent Atrial Fibrillation Recurrence After Catheter Ablation in Patients With Heart Failure With Preserved Ejection Fraction (FINE-AF)",
+      "url": "https://clinicaltrials.gov/study/NCT07987460"
+    },
+    {
+      "id": "NCT07124039",
+      "last_update": "2026-04-12",
+      "status": "COMPLETED",
+      "title": "An Observational Study Called FIRST-2.0 China to Learn More About the Use of the Study Treatment Finerenone Including How Safe it is and How Well it Works Under Real-world Conditions in a Chinese Population.",
+      "url": "https://clinicaltrials.gov/study/NCT07124039"
+    },
+    {
+      "id": "NCT07270367",
+      "last_update": "2025-12-05",
+      "status": "NOT_YET_RECRUITING",
+      "title": "Finerenone and Cardiac Remodeling",
+      "url": "https://clinicaltrials.gov/study/NCT07270367"
+    },
+    {
+      "id": "NCT06301022",
+      "last_update": "2024-03-03",
+      "status": "UNKNOWN",
+      "title": "Effectiveness and Safety of Finerenone in Chinese CKD Patients Without Diabetes Mellitus",
+      "url": "https://clinicaltrials.gov/study/NCT06301022"
+    },
+    {
+      "id": "NCT05703880",
+      "last_update": "2024-10-17",
+      "status": "COMPLETED",
+      "title": "An Observational Study Called FIRST-2.0 to Learn More About the Use of the Study Treatment Finerenone Including How Safe it is and How Well it Works Under Real-world Conditions",
+      "url": "https://clinicaltrials.gov/study/NCT05703880"
+    },
+    {
+      "id": "NCT04908436",
+      "last_update": "2022-01-27",
+      "status": "COMPLETED",
+      "title": "A Study to Learn How BAY94-8862 Moves Into, Through and Out of the Body, How Safe it is and How it Affects the Body in Adult Participants With Reduced Kidney Function and in Healthy Participants With Similar Age, Weight and Gender Distribution",
+      "url": "https://clinicaltrials.gov/study/NCT04908436"
+    },
+    {
+      "id": "NCT05254002",
+      "last_update": "2026-06-16",
+      "status": "COMPLETED",
+      "title": "A Study to Learn How Well the Treatment Combination of Finerenone and Empagliflozin Works and How Safe it is Compared to Each Treatment Alone in Adult Participants With Long-term Kidney Disease (Chronic Kidney Disease) and Type 2 Diabetes",
+      "url": "https://clinicaltrials.gov/study/NCT05254002"
+    },
+    {
+      "id": "NCT07954037",
+      "last_update": "2026-12-13",
+      "status": "NOT_YET_RECRUITING",
+      "title": "A Study to Learn More About How Well Finerenone Works in People With Chronic Kidney Disease, Type 2 Diabetes and Heart Failure in Routine Medical Practice in the United States",
+      "url": "https://clinicaltrials.gov/study/NCT07954037"
+    },
+    {
+      "id": "NCT04435626",
+      "last_update": "2025-08-25",
+      "status": "COMPLETED",
+      "title": "Study to Evaluate the Efficacy (Effect on Disease) and Safety of Finerenone in Participants With Heart Failure and Left Ventricular Ejection Fraction (Proportion of Blood Expelled Per Heart Stroke) Greater or Equal to 40%",
+      "url": "https://clinicaltrials.gov/study/NCT04435626"
+    },
+    {
+      "id": "NCT06024746",
+      "last_update": "2026-09-08",
+      "status": "RECRUITING",
+      "title": "A Study to Determine the Efficacy and Safety of Finerenone and SGLT2i in Combination in Hospitalized Patients With Heart Failure (CONFIRMATION-HF)",
+      "url": "https://clinicaltrials.gov/study/NCT06024746"
+    },
+    {
+      "id": "NCT06008197",
+      "last_update": "2026-09-08",
+      "status": "RECRUITING",
+      "title": "A Study to Determine the Efficacy and Safety of Finerenone on Morbidity and Mortality Among Hospitalized Heart Failure Patients",
+      "url": "https://clinicaltrials.gov/study/NCT06008197"
     },
     {
       "id": "NCT06033950",
@@ -213,160 +1301,6 @@
       "url": "https://clinicaltrials.gov/study/NCT07442448"
     },
     {
-      "id": "NCT07181135",
-      "last_update": "2026-04-13",
-      "status": "ENROLLING_BY_INVITATION",
-      "title": "FINE-START: Efficacy and Safety of Finerenone in Patients With Chronic Kidney Disease Not Using Renin-angiotensin-system Inhibitors",
-      "url": "https://clinicaltrials.gov/study/NCT07181135"
-    },
-    {
-      "id": "NCT06059664",
-      "last_update": "2026-04-09",
-      "status": "RECRUITING",
-      "title": "The EFfect of FinErenone in Kidney TransplantiOn Recipients: The EFFEKTOR Study",
-      "url": "https://clinicaltrials.gov/study/NCT06059664"
-    },
-    {
-      "id": "NCT07954037",
-      "last_update": "2026-11-19",
-      "status": "NOT_YET_RECRUITING",
-      "title": "A Study to Learn More About How Well Finerenone Works in People With Chronic Kidney Disease, Type 2 Diabetes and Heart Failure in Routine Medical Practice in the United States",
-      "url": "https://clinicaltrials.gov/study/NCT07954037"
-    },
-    {
-      "id": "NCT07239570",
-      "last_update": "2026-11-27",
-      "status": "RECRUITING",
-      "title": "A Biomarker-targeted Clinical Trial to Optimize Treatment for Patients With Chronic Kidney Disease",
-      "url": "https://clinicaltrials.gov/study/NCT07239570"
-    },
-    {
-      "id": "NCT07232537",
-      "last_update": "2026-10-06",
-      "status": "ACTIVE_NOT_RECRUITING",
-      "title": "An Observational Study Called FINE-REAL Korea to Learn More About the Use of the Drug Finerenone in People With Chronic Kidney Disease and Type 2 Diabetes in a Routine Medical Care Setting in South Korea",
-      "url": "https://clinicaltrials.gov/study/NCT07232537"
-    },
-    {
-      "id": "NCT05901831",
-      "last_update": "2026-10-19",
-      "status": "COMPLETED",
-      "title": "A Study to Learn How Well the Study Treatment Finerenone Works and How Safe it is in People With Long-term Decrease in the Kidneys' Ability to Work Properly (Chronic Kidney Disease) Together With Type 1 Diabetes",
-      "url": "https://clinicaltrials.gov/study/NCT05901831"
-    },
-    {
-      "id": "NCT06094920",
-      "last_update": "2026-02-10",
-      "status": "COMPLETED",
-      "title": "Treatment Optimization for Patients With Type 2 Diabetes Using Empagliflozin and Finerenone in a Remote Clinical Trial",
-      "url": "https://clinicaltrials.gov/study/NCT06094920"
-    },
-    {
-      "id": "NCT07585526",
-      "last_update": "2026-05-09",
-      "status": "NOT_YET_RECRUITING",
-      "title": "Safety and Efficacy of Finerenone in Metabolic Dysfunction Associated Steatotic Liver Disease(MASLD/NAFLD) Related Cirrhosis Patients With Ascites in Prevention of Chronic Kidney Disease.",
-      "url": "https://clinicaltrials.gov/study/NCT07585526"
-    },
-    {
-      "id": "NCT04908436",
-      "last_update": "2022-01-27",
-      "status": "COMPLETED",
-      "title": "A Study to Learn How BAY94-8862 Moves Into, Through and Out of the Body, How Safe it is and How it Affects the Body in Adult Participants With Reduced Kidney Function and in Healthy Participants With Similar Age, Weight and Gender Distribution",
-      "url": "https://clinicaltrials.gov/study/NCT04908436"
-    },
-    {
-      "id": "NCT05705271",
-      "last_update": "2025-07-08",
-      "status": "COMPLETED",
-      "title": "A Study to Learn How Safe the Study Drug Finerenone is and How Well it Works in Indian People With Long-term Decrease in the Kidneys' Ability to Work Properly (Chronic Kidney Disease) Together With Type 2 Diabetes Mellitus",
-      "url": "https://clinicaltrials.gov/study/NCT05705271"
-    },
-    {
-      "id": "NCT07351864",
-      "last_update": "2026-10-08",
-      "status": "ACTIVE_NOT_RECRUITING",
-      "title": "Finerenone Plus SGLT2 Inhibitors in Heart Failure",
-      "url": "https://clinicaltrials.gov/study/NCT07351864"
-    },
-    {
-      "id": "NCT07547878",
-      "last_update": "2026-10-09",
-      "status": "ENROLLING_BY_INVITATION",
-      "title": "Rapid and Simultaneous Initiation of Four Guideline-Directed CKD Therapies (RAPID-CKD)",
-      "url": "https://clinicaltrials.gov/study/NCT07547878"
-    },
-    {
-      "id": "NCT07819227",
-      "last_update": "2026-09-23",
-      "status": "COMPLETED",
-      "title": "Optimizing Albuminuria Treatment in CKD With Finerenone and Semaglutide",
-      "url": "https://clinicaltrials.gov/study/NCT07819227"
-    },
-    {
-      "id": "NCT07847983",
-      "last_update": "2026-10-17",
-      "status": "RECRUITING",
-      "title": "Heart Failure in Women: Epidemiological and Prognostic Insights",
-      "url": "https://clinicaltrials.gov/study/NCT07847983"
-    },
-    {
-      "id": "NCT05953701",
-      "last_update": "2025-03-17",
-      "status": "COMPLETED",
-      "title": "Secondary Data Analysis of Patients at Risk for CKD to Inspect CKD Prevalence, Diagnosis Rates, Diagnostic Behaviour, Treatment Patterns and Patient Characteristics",
-      "url": "https://clinicaltrials.gov/study/NCT05953701"
-    },
-    {
-      "id": "NCT07575672",
-      "last_update": "2026-10-11",
-      "status": "RECRUITING",
-      "title": "Finerenone in Patients Undergoing Transcatheter Aortic Valve Implantation With Heart Failure",
-      "url": "https://clinicaltrials.gov/study/NCT07575672"
-    },
-    {
-      "id": "NCT06278207",
-      "last_update": "2026-11-05",
-      "status": "RECRUITING",
-      "title": "An Observational Study Called FINEROD to Learn More About the Use of the Treatment Finerenone Including How Safe it is and How Well it Works Under Real-world Conditions",
-      "url": "https://clinicaltrials.gov/study/NCT06278207"
-    },
-    {
-      "id": "NCT05703880",
-      "last_update": "2024-10-17",
-      "status": "COMPLETED",
-      "title": "An Observational Study Called FIRST-2.0 to Learn More About the Use of the Study Treatment Finerenone Including How Safe it is and How Well it Works Under Real-world Conditions",
-      "url": "https://clinicaltrials.gov/study/NCT05703880"
-    },
-    {
-      "id": "NCT07537088",
-      "last_update": "2026-04-17",
-      "status": "NOT_YET_RECRUITING",
-      "title": "Efficacy and Safety of Triple Therapy With Dulaglutide, SGLT2 Inhibitors, and Finerenone in Chinese Adults With Type 2 Diabetes and Chronic Kidney Disease",
-      "url": "https://clinicaltrials.gov/study/NCT07537088"
-    },
-    {
-      "id": "NCT05196035",
-      "last_update": "2026-10-14",
-      "status": "ACTIVE_NOT_RECRUITING",
-      "title": "A Study to Learn More About How Well the Study Treatment Finerenone Works, How Safe it is, How it Moves Into, Through, and Out of the Body, and the Effects it Has on the Body When Taken With an ACE Inhibitor or Angiotensin Receptor Blocker in Children With Chronic Kidney Disease and Proteinuria",
-      "url": "https://clinicaltrials.gov/study/NCT05196035"
-    },
-    {
-      "id": "NCT05013008",
-      "last_update": "2023-09-14",
-      "status": "COMPLETED",
-      "title": "An add-on Study to the FIGARO-DKD Study Called FIGARO-BM to Learn About the Link Between Biomarkers (Substances in the Blood Used as Indicators of Biological Processes, Disease Processes or Responses to Medication) and Finerenone in FIGARO-DKD Participants",
-      "url": "https://clinicaltrials.gov/study/NCT05013008"
-    },
-    {
-      "id": "NCT07983911",
-      "last_update": "2026-12-01",
-      "status": "NOT_YET_RECRUITING",
-      "title": "MRA in the Treatment of Heart Failure With Preserved Ejection Fraction",
-      "url": "https://clinicaltrials.gov/study/NCT07983911"
-    },
-    {
       "id": "NCT05887817",
       "last_update": "2026-11-20",
       "status": "ACTIVE_NOT_RECRUITING",
@@ -374,158 +1308,18 @@
       "url": "https://clinicaltrials.gov/study/NCT05887817"
     },
     {
-      "id": "NCT05640180",
-      "last_update": "2024-01-04",
-      "status": "COMPLETED",
-      "title": "An Observational Study Called FLAMINgO to Learn More About the Treatment Combination of Finerenone and SGLT2 Inhibitors in People With Long-term Kidney Disease (Chronic Kidney Disease) Together With Type 2 Diabetes by Using Routine Medical Care Data and Past Clinical Study Results",
-      "url": "https://clinicaltrials.gov/study/NCT05640180"
-    },
-    {
-      "id": "NCT04435626",
-      "last_update": "2025-08-25",
-      "status": "COMPLETED",
-      "title": "Study to Evaluate the Efficacy (Effect on Disease) and Safety of Finerenone in Participants With Heart Failure and Left Ventricular Ejection Fraction (Proportion of Blood Expelled Per Heart Stroke) Greater or Equal to 40%",
-      "url": "https://clinicaltrials.gov/study/NCT04435626"
-    },
-    {
-      "id": "NCT07223502",
-      "last_update": "2026-09-17",
-      "status": "WITHDRAWN",
-      "title": "A Study Comparing the Clinical Benefit of Finerenone Versus a Fixed Dose Combination (FDC) of Extended-Release Torsemide and Spironolactone in Patients With Hypertension and Chronic Kidney Disease",
-      "url": "https://clinicaltrials.gov/study/NCT07223502"
-    },
-    {
-      "id": "NCT06593327",
-      "last_update": "2026-09-26",
-      "status": "RECRUITING",
-      "title": "NT-ProBNP-based Heart Failure Screening and Prevention Trial in Patients With Type 2 Diabetes: STRONG-DM Study",
-      "url": "https://clinicaltrials.gov/study/NCT06593327"
-    },
-    {
-      "id": "NCT06727409",
-      "last_update": "2025-03-01",
-      "status": "RECRUITING",
-      "title": "Use of Clinical-trials and Simulation Models to Estimate Cost-effectiveness of Non-steroidal Mineralocorticoid Antagonists, RASi and SGLT2i as Triple Therapy With Type 2 Diabetes and Chronic Kidney Disease",
-      "url": "https://clinicaltrials.gov/study/NCT06727409"
-    },
-    {
-      "id": "NCT01955694",
-      "last_update": "2021-07-15",
-      "status": "COMPLETED",
-      "title": "Phase IIb Safety and Efficacy Study of BAY94-8862 in Subjects With Worsening Chronic Heart Failure and Left Ventricular Systolic Dysfunction and Either Type 2 Diabetes Mellitus With or Without Chronic Kidney Disease or Moderate Chronic Kidney Disease Alone",
-      "url": "https://clinicaltrials.gov/study/NCT01955694"
-    },
-    {
-      "id": "NCT06301022",
-      "last_update": "2024-03-03",
-      "status": "UNKNOWN",
-      "title": "Effectiveness and Safety of Finerenone in Chinese CKD Patients Without Diabetes Mellitus",
-      "url": "https://clinicaltrials.gov/study/NCT06301022"
-    },
-    {
-      "id": "NCT07830940",
-      "last_update": "2026-09-18",
-      "status": "NOT_YET_RECRUITING",
-      "title": "Finerenone and Cardiac Remodeling in HFpEF",
-      "url": "https://clinicaltrials.gov/study/NCT07830940"
-    },
-    {
-      "id": "NCT02540993",
-      "last_update": "2023-07-20",
-      "status": "COMPLETED",
-      "title": "Efficacy and Safety of Finerenone in Subjects With Type 2 Diabetes Mellitus and Diabetic Kidney Disease",
-      "url": "https://clinicaltrials.gov/study/NCT02540993"
-    },
-    {
-      "id": "NCT06058585",
-      "last_update": "2026-11-26",
-      "status": "RECRUITING",
-      "title": "The Chronic Kidney Disease Adaptive Platform Trial Investigating Various Agents for Therapeutic Effect",
-      "url": "https://clinicaltrials.gov/study/NCT06058585"
-    },
-    {
-      "id": "NCT05047263",
-      "last_update": "2026-02-12",
-      "status": "COMPLETED",
-      "title": "A Trial to Learn How Well Finerenone Works and How Safe it is in Adult Participants With Non-diabetic Chronic Kidney Disease",
-      "url": "https://clinicaltrials.gov/study/NCT05047263"
-    },
-    {
-      "id": "NCT07116512",
-      "last_update": "2025-08-06",
-      "status": "COMPLETED",
-      "title": "A Study to Compare How Much of the Study Treatment Finerenone Gets Into the Blood When the Same Amount is Taken in One and in Two Tablets of Different Strengths in Healthy Male Participants",
-      "url": "https://clinicaltrials.gov/study/NCT07116512"
-    },
-    {
-      "id": "NCT05254002",
-      "last_update": "2026-06-16",
-      "status": "COMPLETED",
-      "title": "A Study to Learn How Well the Treatment Combination of Finerenone and Empagliflozin Works and How Safe it is Compared to Each Treatment Alone in Adult Participants With Long-term Kidney Disease (Chronic Kidney Disease) and Type 2 Diabetes",
-      "url": "https://clinicaltrials.gov/study/NCT05254002"
-    },
-    {
-      "id": "NCT05348733",
-      "last_update": "2026-10-15",
+      "id": "NCT07348718",
+      "last_update": "2026-01-08",
       "status": "ACTIVE_NOT_RECRUITING",
-      "title": "A Study Called FINE-REAL to Learn More About the Use of the Drug Finerenone in a Routine Medical Care Setting",
-      "url": "https://clinicaltrials.gov/study/NCT05348733"
+      "title": "Rubix LS Diabetic Kidney Disease (DKD) Registry Study",
+      "url": "https://clinicaltrials.gov/study/NCT07348718"
     },
     {
-      "id": "NCT07987460",
-      "last_update": "2026-12-02",
-      "status": "NOT_YET_RECRUITING",
-      "title": "Finerenone to Prevent Atrial Fibrillation Recurrence After Catheter Ablation in Patients With Heart Failure With Preserved Ejection Fraction (FINE-AF)",
-      "url": "https://clinicaltrials.gov/study/NCT07987460"
-    },
-    {
-      "id": "NCT01807221",
-      "last_update": "2021-07-02",
-      "status": "COMPLETED",
-      "title": "Phase IIb Safety and Efficacy Study of Different Oral Doses of BAY94-8862 in Subjects With Worsening Chronic Heart Failure and Left Ventricular Systolic Dysfunction and Either Type 2 Diabetes Mellitus With or Without Chronic Kidney Disease or Chronic Kidney Disease Alone",
-      "url": "https://clinicaltrials.gov/study/NCT01807221"
-    },
-    {
-      "id": "NCT07270367",
-      "last_update": "2025-12-05",
-      "status": "NOT_YET_RECRUITING",
-      "title": "Finerenone and Cardiac Remodeling",
-      "url": "https://clinicaltrials.gov/study/NCT07270367"
-    },
-    {
-      "id": "NCT07583173",
-      "last_update": "2026-12-06",
-      "status": "RECRUITING",
-      "title": "Effect of Finerenone on Myocardial Fibrosis and Cardiac Function in HFmrEF/HFpEF Patients",
-      "url": "https://clinicaltrials.gov/study/NCT07583173"
-    },
-    {
-      "id": "NCT07594145",
-      "last_update": "2026-12-01",
-      "status": "RECRUITING",
-      "title": "Precision T1D Platform - New Therapies for Cardio-Renal Complications",
-      "url": "https://clinicaltrials.gov/study/NCT07594145"
-    },
-    {
-      "id": "NCT05552339",
-      "last_update": "2026-04-08",
-      "status": "COMPLETED",
-      "title": "A Study Called SMART-Finder to Look for People With Increased Amounts of Albumin in the Urine (UACR Level) in a Group of Type 2 Diabetes Mellitus Patients",
-      "url": "https://clinicaltrials.gov/study/NCT05552339"
-    },
-    {
-      "id": "NCT06451458",
-      "last_update": "2026-10-08",
-      "status": "ENROLLING_BY_INVITATION",
-      "title": "ECHO for Diabetes and Multiple Chronic Conditions Study",
-      "url": "https://clinicaltrials.gov/study/NCT06451458"
-    },
-    {
-      "id": "NCT07719621",
-      "last_update": "2026-09-10",
-      "status": "COMPLETED",
-      "title": "Evaluation of the Risk of Heart Failure in Patients With Chronic Kidney Disease and Type 2 Diabetes Mellitus",
-      "url": "https://clinicaltrials.gov/study/NCT07719621"
+      "id": "NCT06763146",
+      "last_update": "2026-12-17",
+      "status": "ACTIVE_NOT_RECRUITING",
+      "title": "An Observational Study to Learn More About How Safe Finerenone is and How Well it Works in Indian People With Chronic Kidney Disease and Type 2 Diabetes in Routine Medical Practice",
+      "url": "https://clinicaltrials.gov/study/NCT06763146"
     },
     {
       "id": "NCT07866287",
@@ -535,53 +1329,60 @@
       "url": "https://clinicaltrials.gov/study/NCT07866287"
     },
     {
-      "id": "NCT07379840",
-      "last_update": "2026-01-30",
+      "id": "NCT07554469",
+      "last_update": "2026-10-13",
       "status": "RECRUITING",
-      "title": "A Study to Learn More About How Safe Finerenone is and How Well it Works in Adults With Chronic Heart Failure in South Korea",
-      "url": "https://clinicaltrials.gov/study/NCT07379840"
+      "title": "An Observational Study, Called FINEXPLORER, to Learn More About How Well Finerenone Works in Adults in Spain With Chronic Kidney Disease (CKD) Linked to Type 2 Diabetes, by Looking at Changes in a CKD Risk Score",
+      "url": "https://clinicaltrials.gov/study/NCT07554469"
     },
     {
-      "id": "NCT07598864",
-      "last_update": "2026-05-14",
-      "status": "NOT_YET_RECRUITING",
-      "title": "\"Dapagliflozin vs Dapagliflozin-Finerenone for Albuminuria in CKD With Type 2 Diabetes\"",
-      "url": "https://clinicaltrials.gov/study/NCT07598864"
-    },
-    {
-      "id": "NCT07124039",
-      "last_update": "2026-04-12",
+      "id": "NCT05640180",
+      "last_update": "2024-01-04",
       "status": "COMPLETED",
-      "title": "An Observational Study Called FIRST-2.0 China to Learn More About the Use of the Study Treatment Finerenone Including How Safe it is and How Well it Works Under Real-world Conditions in a Chinese Population.",
-      "url": "https://clinicaltrials.gov/study/NCT07124039"
+      "title": "An Observational Study Called FLAMINgO to Learn More About the Treatment Combination of Finerenone and SGLT2 Inhibitors in People With Long-term Kidney Disease (Chronic Kidney Disease) Together With Type 2 Diabetes by Using Routine Medical Care Data and Past Clinical Study Results",
+      "url": "https://clinicaltrials.gov/study/NCT05640180"
     },
     {
-      "id": "NCT05457283",
+      "id": "NCT07819227",
       "last_update": "2026-09-23",
-      "status": "RECRUITING",
-      "title": "A Study to Learn More About How Safe the Study Treatment Finerenone is in Long-term Use When Taken With an ACE Inhibitor or Angiotensin Receptor Blocker Over 18 Months of Use in Children and Young Adults From 1 to 18 Years of Age With Chronic Kidney Disease and Proteinuria",
-      "url": "https://clinicaltrials.gov/study/NCT05457283"
+      "status": "COMPLETED",
+      "title": "Optimizing Albuminuria Treatment in CKD With Finerenone and Semaglutide",
+      "url": "https://clinicaltrials.gov/study/NCT07819227"
     },
     {
-      "id": "NCT06818305",
-      "last_update": "2025-12-04",
-      "status": "TERMINATED",
-      "title": "Efficacy and Safety of Finerenone and Empagliflozin in Delaying Renal Function Progression After Radical Nephrectomy in High-Risk CKD Patients: A Multicenter RCT",
-      "url": "https://clinicaltrials.gov/study/NCT06818305"
+      "id": "NCT05047263",
+      "last_update": "2026-02-12",
+      "status": "COMPLETED",
+      "title": "A Trial to Learn How Well Finerenone Works and How Safe it is in Adult Participants With Non-diabetic Chronic Kidney Disease",
+      "url": "https://clinicaltrials.gov/study/NCT05047263"
     },
     {
-      "id": "NCT07155694",
+      "id": "NCT07781826",
       "last_update": "2026-08-19",
-      "status": "NOT_YET_RECRUITING",
-      "title": "Role of Finerenone in African American Veterans With Diabetic Kidney Disease",
-      "url": "https://clinicaltrials.gov/study/NCT07155694"
+      "status": "COMPLETED",
+      "title": "Influence of Neurohormonal Blockade on Natriuresis in Heart Failure Patients",
+      "url": "https://clinicaltrials.gov/study/NCT07781826"
     },
     {
-      "id": "NCT06024746",
-      "last_update": "2026-09-08",
-      "status": "RECRUITING",
-      "title": "A Study to Determine the Efficacy and Safety of Finerenone and SGLT2i in Combination in Hospitalized Patients With Heart Failure (CONFIRMATION-HF)",
-      "url": "https://clinicaltrials.gov/study/NCT06024746"
+      "id": "NCT07235891",
+      "last_update": "2025-11-14",
+      "status": "NOT_YET_RECRUITING",
+      "title": "Retinal Protective Effects of Novel Finerenone in Patients With Chronic Kidney Disease",
+      "url": "https://clinicaltrials.gov/study/NCT07235891"
+    },
+    {
+      "id": "NCT07667517",
+      "last_update": "2026-06-19",
+      "status": "NOT_YET_RECRUITING",
+      "title": "Finerenone for Regression of Albuminuria in Type 2 Diabetes With Chronic Kidney Disease",
+      "url": "https://clinicaltrials.gov/study/NCT07667517"
+    },
+    {
+      "id": "NCT07605390",
+      "last_update": "2026-10-09",
+      "status": "ENROLLING_BY_INVITATION",
+      "title": "RAndomized EHR-based Prescribing to Improve Disease-modifying Therapies for Cardio-Kidney-Metabolic Care (RAPID-CKM)",
+      "url": "https://clinicaltrials.gov/study/NCT07605390"
     }
   ]
 }

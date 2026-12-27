@@ -48,14 +48,14 @@
     return { measure: m || (log ? "ratio" : "effect"), log: log, ratio: !!m && !log, scale: m || log ? "log" : "identity" };
   }
   function kindOf(x) { x = norm(x); return /^(cc|casecontrol)$/.test(x) ? "cc" : /^(ci|cumulativeincidence|risk)$/.test(x) ? "ci" : /^(ir|incidencerate|rate)$/.test(x) ? "ir" : null; }
-  function layoutOf(m, total) { return m.dose === undefined || m.label === undefined ? null : m.est !== undefined && (m.se !== undefined || (m.lo !== undefined && m.hi !== undefined)) ? "effect" : m.events !== undefined && total !== undefined ? "counts" : m.mean !== undefined && m.sd !== undefined && total !== undefined ? "means" : null; }
+  function layoutOf(m, total) { return m.dose === undefined || m.label === undefined ? null : m.est !== undefined && (m.se !== undefined || m.vi !== undefined || (m.lo !== undefined && m.hi !== undefined)) ? "effect" : m.events !== undefined && total !== undefined ? "counts" : m.mean !== undefined && m.sd !== undefined && total !== undefined ? "means" : null; }
   // Studies with one reference row and at least one other dose. What cannot be used is named in out[] with the reason.
   function read(table, det) {
     var m = det.mapping, H = table.headers, total = m.total !== undefined ? m.total : m.n, pers = false, kind = -1, wide = {}, by = {}, order = [], used = {};
     Object.keys(m).forEach(function (r) { used[m[r]] = true; });
     if (total === undefined || /^(peryears?|personyears?|pyears|pyrs?|py|persontime|followup)$/.test(norm(H[total]))) H.forEach(function (h, j) { if (/^(peryears?|personyears?|pyears|pyrs?|py|persontime|followup)$/.test(norm(h)) && (!used[j] || j === total)) { total = j; pers = true; } });
     H.forEach(function (h, j) { if (used[j] || !/^(type|design|studytype|studydesign)$/.test(norm(h))) return; var v = table.rows.map(function (r) { return r[j]; }).filter(function (x) { return !U.blank(x) && norm(x) !== "na"; }); if (v.length && v.every(kindOf)) kind = j; });
-    var L = layoutOf(m, total), em = L === "effect" ? measureOf(H[m.est]) : null, sc = L === "effect" ? em.scale : L === "means" ? "identity" : "log";
+    var L = layoutOf(m, total), em = L === "effect" ? measureOf(det.effectIs || H[m.est]) : null, sc = L === "effect" ? em.scale : L === "means" ? "identity" : "log";
     var o = { layout: L, scale: sc, measure: em ? em.measure : L === "means" ? "MD" : null, doseName: m.dose === undefined ? "dose" : String(H[m.dose]).trim(), persons: pers, studies: [], out: [], notes: [], lost: 0 };
     if (!L) return o;
     (table.widthErrors || []).forEach(function (w) { wide[w.row] = true; });
@@ -71,6 +71,7 @@
       else if (L === "means") { q.mean = g(m.mean); q.sd = g(m.sd); q.ok = isFinite(q.mean) && q.sd > 0 && q.n >= 2 && isFinite(q.n); }
       else {
         var e = g(m.est), noE = U.blank(r[m.est]) || /^(na|n\/a|nan|\.|-|ref\.?|reference)$/i.test(String(r[m.est]).trim()), se = g(m.se), lo = g(m.lo), hi = g(m.hi);
+        if (!(se > 0) && g(m.vi) > 0) se = Math.sqrt(g(m.vi));
         q.y = noE ? null : em.ratio ? (e > 0 ? Math.log(e) : NaN) : e; q.raw = noE ? null : e;
         if (!(se > 0) && isFinite(lo) && isFinite(hi) && hi > lo && (!em.ratio || lo > 0)) { se = em.ratio ? (Math.log(hi) - Math.log(lo)) / (2 * Z) : (hi - lo) / (2 * Z); q.lim = [lo, hi]; }
         q.v = se > 0 && isFinite(se) ? se * se : null; q.se = q.v === null ? null : se; q.zero = q.y === 0;

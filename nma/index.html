@@ -117,7 +117,7 @@
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
       <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
-            <span class="hint">Each row is one pairwise contrast. Effect is <code>treatment2 − treatment1</code> on the analysis scale (e.g. log OR). A multi-arm study needs a row for every pair of its arms. Output pasted from netmeta's <code>pairwise()</code> with its header (<code>studlab,treat1,treat2,TE,seTE</code>) is recognised: its TE is treat1 − treat2, so the page reverses it and says so.</span>
+            <span class="hint">Each row is one pairwise contrast. Effect is <code>treatment2 − treatment1</code> on the analysis scale (e.g. log OR). The node-splitting page (/nma-inconsistency/) reads the opposite, A minus B, so swap the two treatments in rows you copy to it. A multi-arm study needs a row for every pair of its arms. Output pasted from netmeta's <code>pairwise()</code> with its header (<code>studlab,treat1,treat2,TE,seTE</code>) is recognised: its TE is treat1 − treat2, so the page reverses it and says so.</span>
 
           <label>
             <span class="lbl">Example data (datasets shipped with the R package netmeta)</span>

@@ -2316,39 +2316,14 @@ const BeyondR40 = {
 
             if (!km || !km.times || km.times.length < 2) return null;
 
-            let rmst = 0;
-
-            for (let i = 0; i < km.times.length - 1; i++) {
-
-                const dt = km.times[i + 1] - km.times[i];
-
-                rmst += km.survival[i] * dt;
-
-            }
-
-            rmst += km.survival[km.survival.length - 1] * Math.max(0, tau - km.times[km.times.length - 1]);
-
-
-
-            let cumHazard = 0;
-
-            for (let i = 0; i < km.times.length; i++) {
-
-                if (km.events[i] > 0 && km.atrisk[i] > 1) {
-
-                    cumHazard += km.events[i] / Math.max(km.atrisk[i] * (km.atrisk[i] - km.events[i]), 1);
-
-                }
-
-            }
-
-            const variance = Math.max(1e-10, rmst * rmst * cumHazard);
+            const est = computeRMSTFromRecords(rows, tau, tVar, eVar);
+            if (est.error) return null;
 
             return {
 
-                rmst: rmst,
+                rmst: est.rmst,
 
-                se: Math.sqrt(variance),
+                se: est.se,
 
                 n: rows.length,
 
@@ -2378,7 +2353,9 @@ const BeyondR40 = {
 
         if (cleaned.length < 30) return { error: "Insufficient complete rows for RMST IPD meta-analysis" };
 
-        const tau = quantile(cleaned.map(r => r.__time), Math.min(0.95, Math.max(0.5, tauQuantile)));
+        const tauAsked = quantile(cleaned.map(r => r.__time), Math.min(0.95, Math.max(0.5, tauQuantile)));
+        const followUp = ipdFollowUpLimit(cleaned, '__time', '__study', '__trt');
+        const tau = Math.min(tauAsked, followUp);
 
         if (!tau || !Number.isFinite(tau) || tau <= 0) return { error: "Failed to determine tau for RMST analysis" };
 
@@ -2441,8 +2418,8 @@ const BeyondR40 = {
         return {
 
             method: "RMST IPD Meta-Analysis (auto-derived from survival IPD)",
-
             tau: tau,
+            tauNote: tau < tauAsked ? "Restriction time limited to " + tau + ", the shortest follow-up of any arm in any trial." : null,
 
             nStudies: rmstStudies.length,
 

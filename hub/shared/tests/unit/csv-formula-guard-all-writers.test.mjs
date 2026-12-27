@@ -57,6 +57,7 @@ const WRITERS = [
   ['nma/displays-panel.js', 'var cell = function (x) { var t'],
   ['nma/index.html', 'function csvCell(v)'],
   ['p-curve/hybrid-ui.js', 'const q = (v) => { let t'],
+  ['shared/plan-package.js', 'function csvCell(x)'],
   ['p-curve/puni-star-ui.js', 'const q = (v) => { let t'],
   ['prisma-screen/index.html', 'v => { let s = String(v||"")'],
   ['quantile-ma/pool-medians.js', 'q = function (s) { s = String(s)'],
@@ -201,6 +202,7 @@ test('annualised-plot (R Shiny): the aggregated CSV passes outcome and group nam
 // ---- part 3: the ratchet --------------------------------------------------------------------------------------------
 // Files that write a CSV holding no text a person or an imported file supplies.
 const NO_FREE_TEXT = {
+  'analyse-my-data/plan.js': 'saves the text built by csv() of shared/plan-package.js',
   'IPD-Meta-Pro/dev/modules/02_01_math-utils.js': 'uses escapeCSV of export_schema_module.js',
   'IPD-Meta-Pro/dev/modules/02_02_advanced-features.js': 'uses escapeCSV of export_schema_module.js',
   'copas/copas-orbbound.js': 'numbers and fixed setting names',
