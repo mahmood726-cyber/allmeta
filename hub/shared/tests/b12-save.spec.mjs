@@ -7,7 +7,7 @@
  */
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
-const BASE = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
+const BASE = (process.env.ALM_BASE_URL || 'http://127.0.0.1:8088').replace(/\/+$/, '');
 
 async function download(page, btn) {
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click(btn)]);

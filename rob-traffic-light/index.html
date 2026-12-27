@@ -131,6 +131,18 @@
         </label>
       </fieldset>
 
+      <fieldset id="appraisal-handoff">
+        <legend>From appraisal pages</legend>
+        <label>
+          <span class="lbl">Tool to load</span>
+          <select id="f-appraisal-tool" aria-label="Tool to load"><option value="">Most recently sent</option></select>
+          <span class="hint">Assessments sent from the RoB 2, ROBINS-I or ROBINS-E pages with "Send to traffic-light" (kept in this browser only, key <code>appraisal-ratings-v1</code>).</span>
+        </label>
+        <button type="button" id="btn-load-appraisal">Load from appraisal pages</button>
+        <button type="button" id="btn-forget-appraisal">Forget sent assessments</button>
+        <p id="appraisal-report" role="status" aria-live="polite" class="hint"></p>
+      </fieldset>
+
       <div class="legend-key" aria-label="Colour key"></div>
 
       <div id="warn-banner" class="warn-banner" role="status" aria-live="polite"></div>
@@ -154,6 +166,7 @@
 
   <p class="footer-note">Fill colours and symbols are those of robvis 0.3.1 (ROB2 and ROBINS-I); symbols are white on the dark fills so they stay readable. Generated client-side; no data leaves the browser.</p>
 
+  <script src="../hub/shared/appraisal-handoff.js"></script>
   <script>
   (function () {
     "use strict";
@@ -641,6 +654,81 @@
       document.getElementById("f-title").value = tool.title;
       render();
     }
+    // Additive: load assessments sent from rob2 / robins-i / robins-e (hub/shared/appraisal-handoff.js).
+    function refreshAppraisalTools() {
+      const sel = document.getElementById("f-appraisal-tool");
+      if (!sel || !window.AppraisalHandoff) return;
+      const keep = sel.value, tools = window.AppraisalHandoff.toolsAvailable();
+      sel.innerHTML = "";
+      const first = document.createElement("option"); first.value = ""; first.textContent = "Most recently sent"; sel.appendChild(first);
+      tools.forEach(function (t) {
+        const o = document.createElement("option"); o.value = t; o.textContent = window.AppraisalHandoff.TOOL_NAMES[t] || t; sel.appendChild(o);
+      });
+      if (tools.indexOf(keep) >= 0) sel.value = keep;
+    }
+    function onLoadAppraisal() {
+      const rep = document.getElementById("appraisal-report");
+      const say = function (t) { rep.textContent = t; };
+      forgetArmed = false;
+      if (!window.AppraisalHandoff) return say("Nothing loaded: the hand-off script did not load.");
+      const plan = window.AppraisalHandoff.plan(document.getElementById("f-appraisal-tool").value);
+      if (!plan.ok) { refreshAppraisalTools(); return say(plan.report); }
+      const dEl = document.getElementById("f-domains"), tEl = document.getElementById("f-data");
+      const toolEl = document.getElementById("f-tool"), titleEl = document.getElementById("f-title");
+      const text = tEl.value.replace(/\r/g, "");
+      const examples = Object.keys(TOOLS).map(function (k) { return TOOLS[k]; });
+      const labelOf = function (line, header) {
+        const row = parseStudies(line, parseDomains(header).length, TOOLS[plan.plotTool]).rows[0];
+        return row ? row.label.toLowerCase() : null;
+      };
+      const typed = text.split("\n").some(function (l) { const t = l.trim(); return t && t[0] !== "#"; }) &&
+        !examples.some(function (t) { return t.example === text; });
+      const norm = function (h) { return parseDomains(h).join(", "); };
+      // The page's default headers are short names for the same domains, so rows typed under them can stay.
+      const sameDomains = norm(dEl.value) === norm(plan.header) ||
+        (plan.tool === plan.plotTool && norm(dEl.value) === norm(DEFAULT_DOMAINS[plan.tool]));
+      if (typed && (toolEl.value !== plan.plotTool || !sameDomains)) {
+        return say("Nothing loaded: the Data box already holds typed rows for another tool or under different domain headers. Click Reset (or clear the Data box) first, then load again.");
+      }
+      let note = "";
+      if (typed) {
+        const sent = plan.lines.map(function (l) { return labelOf(l, plan.header); });
+        let stay = 0, replaced = 0;
+        const kept = text.split("\n").filter(function (l) {
+          const label = labelOf(l, dEl.value);
+          if (label === null) return true;
+          if (sent.indexOf(label) >= 0) { replaced++; return false; }
+          stay++;
+          return true;
+        }).join("\n").replace(/\s+$/, "");
+        tEl.value = (kept ? kept + "\n" : "") + plan.lines.join("\n");
+        note = " Added to the " + stay + " row(s) already typed" + (replaced ? " (" + replaced + " with the same study label replaced)." : ".");
+      } else {
+        toolEl.value = plan.plotTool;
+        dEl.value = plan.header;
+        tEl.value = plan.lines.join("\n");
+        if (examples.some(function (t) { return t.title === titleEl.value; })) titleEl.value = window.AppraisalHandoff.TOOL_NAMES[plan.tool] + " assessments";
+      }
+      render();
+      refreshAppraisalTools();
+      say(plan.report + note);
+    }
+    // Two clicks: a sent judgement may exist nowhere else.
+    let forgetArmed = false;
+    function onForgetAppraisal() {
+      const rep = document.getElementById("appraisal-report"), h = window.AppraisalHandoff;
+      const n = h ? h.readStore().entries.length : 0;
+      if (h && n && !forgetArmed) {
+        forgetArmed = true;
+        rep.textContent = "This removes the " + n + " assessment(s) sent to this page, of every tool. Click \"Forget sent assessments\" again to remove them.";
+        return;
+      }
+      forgetArmed = false;
+      const done = h && h.forget();
+      refreshAppraisalTools();
+      rep.textContent = !done ? "Browser storage is unavailable; nothing was removed." :
+        n ? "Removed " + n + " sent assessment(s) from this browser. The rows in the Data box are unchanged." : "There were no sent assessments to remove.";
+    }
     function attach() {
       for (const id of Object.values(fields)) {
         const el = document.getElementById(id);
@@ -650,6 +738,9 @@
       document.getElementById("btn-png").addEventListener("click", onDownloadPng);
       document.getElementById("btn-json").addEventListener("click", onDownloadJson);
       document.getElementById("btn-reset").addEventListener("click", onReset);
+      document.getElementById("btn-load-appraisal").addEventListener("click", onLoadAppraisal);
+      document.getElementById("btn-forget-appraisal").addEventListener("click", onForgetAppraisal);
+      window.addEventListener("storage", refreshAppraisalTools);
       document.getElementById("btn-example").addEventListener("click", onExample);
       document.getElementById("btn-import").addEventListener("click", function () {
         document.getElementById("file-import").click();
@@ -664,6 +755,7 @@
     const loaded = loadSaved();
     if (!loaded) { document.getElementById("f-data").value = TOOLS["rob2"].example; document.getElementById("f-title").value = TOOLS["rob2"].title; }
     attach();
+    refreshAppraisalTools();
     render();
   })();
   </script>

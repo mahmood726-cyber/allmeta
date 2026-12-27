@@ -1,5 +1,7 @@
 # App-to-paper audit refresh: R-validation coverage, 23 Dec 2026
 
+> **Out of date.** Kept as the record of 23 December. The counts now are 86 full, 5 partial, 0 none and 51 without numerical output: see `AUDIT_REFRESH_2026-12-27.md`.
+
 Re-audit of the 33 pages the 15 Dec table counted as partial (30, including the 2 pages added after it) or none (3), against origin/main d9eead9c9 (checked out read-only in a worktree). Includes the six pages the parity ledger lists as uncovered.
 
 **Method and limits (read first).** This is a file-evidence audit. I read the committed R scripts, the stored R output (JSON), and the test headers, and I listed which R package each uses. **I did not run R and did not run the node tests.** "Full" below therefore means: a committed R script plus stored R output exist, a committed test compares the page's own engine to that stored output, and the test header states no unresolved disagreement. Each full row should be re-executed at release (see group H8). The other 109 rows of the 15 Dec table were not re-audited.
