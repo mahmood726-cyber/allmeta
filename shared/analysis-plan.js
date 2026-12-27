@@ -42,6 +42,20 @@
   function ci(e, sc) { return fmt(back(e.mu, sc)) + " (" + fmt(back(e.lo, sc)) + " to " + fmt(back(e.hi, sc)) + ")"; }
   function plural(n, w) { return n + " " + (n === 1 ? w : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s"); }
   function blank(x) { return String(x === undefined || x === null ? "" : x).trim() === ""; }
+  // The cells of a grouping column as group names. "raw", "Raw " and "RAW" are one group, written as it is
+  // most often spelled; "NA" and "N/A" mean no value, as R reads them. Both changes are reported in notes.
+  function labels(cells) {
+    var of = cells.map(function (x) { return blank(x) ? null : String(x).trim().replace(/\s+/g, " "); }), seen = Object.create(null), na = 0, notes = [];
+    of = of.map(function (x) { if (x !== null && /^(na|n\/a)$/i.test(x)) { na++; return null; } return x; });
+    of.forEach(function (x) { if (x === null) return; var k = x.toLowerCase(), g = seen[k] || (seen[k] = Object.create(null)); g[x] = (g[x] || 0) + 1; });
+    Object.keys(seen).forEach(function (k) {
+      var forms = Object.keys(seen[k]), use = forms.reduce(function (a, b) { return seen[k][b] > seen[k][a] ? b : a; });
+      if (forms.length > 1) notes.push("Read as one group, \"" + use + "\": " + forms.map(function (f) { return "\"" + f + "\""; }).join(", ") + ".");
+      seen[k] = use;
+    });
+    if (na) notes.push("\"NA\" in " + plural(na, "cell") + " is read as no value. If it is a name (North America, for example), write it in full.");
+    return { of: of.map(function (x) { return x === null ? null : seen[x.toLowerCase()]; }), notes: notes };
+  }
   function toNum(x) { var s = String(x === undefined ? "" : x).trim(); return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN; }
 
   // ---------- weighted regression with between-study variance (REML), several moderators ----------
@@ -243,7 +257,7 @@
 
   var api = { packages: packages, design: function (table, det, measure) { var f = families[det.type]; return f ? f.design(table, det, measure) : null; }, propose: propose, item: item, setOn: setOn, setOption: setOption, setPrimary: setPrimary, markSeen: markSeen, run: run,
     rScript: rScript, rCheckScript: rCheckScript, protocolText: protocolText, changesText: changesText, save: save, load: load, register: register, family: family,
-    u: { fmt: fmt, fmtP: fmtP, back: back, nullValue: nullValue, ci: ci, plural: plural, blank: blank, toNum: toNum, rVec: rVec, rNum: rNum, rStr: rStr, regress: regress, side: side, dep: dep } };
+    u: { fmt: fmt, fmtP: fmtP, back: back, nullValue: nullValue, ci: ci, plural: plural, blank: blank, labels: labels, toNum: toNum, rVec: rVec, rNum: rNum, rStr: rStr, regress: regress, side: side, dep: dep } };
   global.AlmPlan = api;
   if (isNode) { module.exports = api; ["pairwise", "dta", "network", "dose"].forEach(function (f) { try { require.resolve("./analysis-plan-" + f + ".js"); } catch (e) { return; } require("./analysis-plan-" + f + ".js"); }); }
 })(typeof window !== "undefined" ? window : globalThis);

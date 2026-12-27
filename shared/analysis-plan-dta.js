@@ -53,6 +53,7 @@
     table.headers.forEach(function (h, j) {
       var name = String(h).trim(); if (used[j] || U.blank(h) || /(^|[_ .-])(id|no|nr|number|row|index)$/i.test(name) || /^(study|result|record|trial|pm)id$/i.test(name)) return;
       var v = rows.map(function (s) { return table.rows[s.row - 1][j]; }).filter(function (x) { return !gone(x); }); if (v.length < MIN) return;
+      v = U.labels(v).of.filter(function (x) { return x !== null; });
       var n = {}; v.forEach(function (x) { x = String(x).trim(); n[x] = (n[x] || 0) + 1; });
       var lev = Object.keys(n), big = lev.filter(function (l) { return n[l] >= MIN; }), numeric = v.every(function (x) { return isFinite(U.toNum(x)); });
       if (numeric && lev.length >= 3 && !(lev.length <= 4 && big.length === lev.length)) out.push({ index: j, name: name, kind: "number", filled: v.length });
@@ -258,9 +259,9 @@
     id: "sub:" + m.name, group: WHY, title: "Compare groups by " + m.name, what: "Average sensitivity and specificity in each group, and a test of whether the groups differ.",
     advice: function (d) { return modAdvice(d, m); },
     options: function () { var few = m.smallest < 10; return [{ id: "spread", label: "Spread between studies", choices: [["common", "The same in all groups"], ["own", "Its own in each group (separate fits)"]], value: few ? "common" : "own", why: few ? "A group here has fewer than 10 studies, too few to estimate its own spread well." : "Lets the groups differ in how consistent they are." }]; },
-    pick: function (c) { var g = c.col(m.index), n = {}, L = [], i = []; g.forEach(function (x) { if (x !== null) { if (!n[x]) { n[x] = 0; L.push(x); } n[x]++; } }); var small = L.filter(function (l) { return n[l] < MIN; }); L = L.filter(function (l) { return n[l] >= MIN; }); g.forEach(function (x, j) { if (L.indexOf(x) >= 0) i.push(j); }); return { of: g, levels: L, small: small, n: n, i: i, none: g.filter(function (x) { return x === null; }).length }; },
+    pick: function (c) { var q = U.labels(c.col(m.index)), g = q.of, n = {}, L = [], i = []; g.forEach(function (x) { if (x !== null) { if (!n[x]) { n[x] = 0; L.push(x); } n[x]++; } }); var small = L.filter(function (l) { return n[l] < MIN; }); L = L.filter(function (l) { return n[l] >= MIN; }); g.forEach(function (x, j) { if (L.indexOf(x) >= 0) i.push(j); }); return { of: g, notes: q.notes, levels: L, small: small, n: n, i: i, none: g.filter(function (x) { return x === null; }).length }; },
     run: function (c, o) {
-      var g = this.pick(c), L = g.levels, n = {}, cc = rule(c), S = g.i.map(function (i) { return c.S[i]; }), X = g.i.map(function (i) { return L.map(function (l) { return g.of[i] === l ? 1 : 0; }); }), w = [], q; if (L.length < 2) throw new Error("Fewer than two groups have four or more studies.");
+      var g = this.pick(c), L = g.levels, n = {}, cc = rule(c), S = g.i.map(function (i) { return c.S[i]; }), X = g.i.map(function (i) { return L.map(function (l) { return g.of[i] === l ? 1 : 0; }); }), w = g.notes.slice(), q; if (L.length < 2) throw new Error("Fewer than two groups have four or more studies.");
       if (o.spread === "own") q = L.map(function (l) { var f = biv(c.S.filter(function (_, i) { return g.of[i] === l; }), method(c), cc); if (footing(f).length) w.push(m.name + " " + l + ": the estimated spread ran to a limit, so its intervals are approximate."); return summary(f.coef, f.vcov); });
       else { var f = biv(S, method(c), cc, X); if (footing(f).length) w.push("The estimated spread ran to a limit, so the intervals are approximate."); q = L.map(function (_, j) { return at(f, L.map(function (_, i) { return i === j ? 1 : 0; })); }); }
       var t = lrt(S, cc, X.map(function (r) { return [1].concat(r.slice(1)); }), ones(S)); q.forEach(function (x, j) { put("group " + (j + 1) + " ", x, n, true); }); n["test statistic"] = t.stat; n.p = t.p; finite(n);

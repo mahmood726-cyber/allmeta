@@ -23,7 +23,7 @@
     var used = {}, out = []; Object.keys(det.mapping).forEach(function (r) { if (r !== "year") used[det.mapping[r]] = true; });
     table.headers.forEach(function (h, j) {
       if (used[j] || U.blank(h)) return;
-      var v = table.rows.map(function (r) { return r[j]; }).filter(function (x) { return !U.blank(x); }); if (v.length < 4) return;
+      var v = U.labels(table.rows.map(function (r) { return r[j]; })).of.filter(function (x) { return x !== null; }); if (v.length < 4) return;
       var n = {}; v.forEach(function (x) { x = String(x).trim(); n[x] = (n[x] || 0) + 1; });
       var lev = Object.keys(n), numeric = v.every(function (x) { return isFinite(U.toNum(x)); }), big = lev.filter(function (l) { return n[l] >= 2; });
       if (numeric && lev.length >= 3 && !(lev.length <= 4 && lev.every(function (l) { return n[l] >= 3; }))) out.push({ index: j, name: String(h).trim(), kind: "number", filled: v.length, year: det.mapping.year === j });
@@ -270,9 +270,9 @@
     id: "sub:" + m.name, group: WHY, title: "Subgroups by " + m.name, what: "The pooled effect in each group, and a test of whether the groups differ.",
     advice: function (d) { return modAdvice(d, m); },
     options: function () { return [{ id: "tau", label: "Spread between studies", choices: [["separate", "Its own in each group"], ["common", "The same in all groups"]], value: m.usable < m.groups ? "common" : "separate", why: m.usable < m.groups ? "Some groups have a single study, which cannot have a spread of its own." : "Lets the groups differ in how consistent they are." }]; },
-    groups: function (c) { var g = c.col(m.index).map(function (x) { return U.blank(x) ? null : String(x).trim(); }), L = []; g.forEach(function (x) { if (x !== null && L.indexOf(x) < 0) L.push(x); }); return { of: g, levels: L }; },
+    groups: function (c) { var q = U.labels(c.col(m.index)), L = []; q.of.forEach(function (x) { if (x !== null && L.indexOf(x) < 0) L.push(x); }); return { of: q.of, levels: L, notes: q.notes }; },
     run: function (c, o) {
-      var G = this.groups(c), n = {}, rows = [], warn = [], main = c.get("main"), mo = { model: "random", estimator: "REML", ci: main.ci || "cochrane" }, L = G.levels, res, p, small, none = G.of.filter(function (x) { return x === null; }).length;
+      var G = this.groups(c), n = {}, rows = [], warn = G.notes.slice(), main = c.get("main"), mo = { model: "random", estimator: "REML", ci: main.ci || "cochrane" }, L = G.levels, res, p, small, none = G.of.filter(function (x) { return x === null; }).length;
       function pick(l) { return G.of.map(function (x, i) { return x === l ? i : -1; }).filter(function (i) { return i >= 0; }); }
       if (o.tau === "separate") {
         small = L.filter(function (l) { return pick(l).length < 2; }); L = L.filter(function (l) { return pick(l).length >= 2; }); if (L.length < 2) throw new Error("Fewer than two groups have two or more studies.");
