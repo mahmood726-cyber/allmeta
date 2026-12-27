@@ -30,7 +30,7 @@ function scorer(truth) { const s = { n: 0, ok: 0, sum: 0, sq: 0, cov: 0, width: 
   s.done = () => ({ n: s.n, converged: s.ok / s.n, bias: s.sum / s.ok, rmse: Math.sqrt(s.sq / s.ok), coverage: s.cov / (s.ci || NaN), width: s.width / (s.ci || NaN) }); return s; }
 const res = [];
 for (const c of conds) {
-  if ((+c.condition_id - 1) % of !== w) continue;
+  if ((+c.condition_id - 1) % of !== w || +c.condition_id < +arg('fromCond', 1)) continue;
   const f = path.join(dir, `${dgm}__data__${c.condition_id}.csv`); if (!fs.existsSync(f)) continue;
   const t = csv(f), iy = t.h.indexOf('yi'), is = t.h.indexOf('sei'), ir = t.h.indexOf('repetition_id'), reps = {};
   for (const r of t.rows) { const k = r[ir]; if (+k > maxRep) continue; (reps[k] = reps[k] || { y: [], v: [] }).y.push(+r[iy]); reps[k].v.push((+r[is]) ** 2); }
@@ -46,6 +46,6 @@ for (const c of conds) {
     }
     row.methods[m] = { allmeta: a.done(), R: b.done(), same: both, ms: Date.now() - t0 };
   }
-  res.push(row);
+  res.push(row); if (res.length % 5 === 0) { fs.writeFileSync(out, JSON.stringify(res)); console.log('conditions done', res.length); }
 }
 fs.writeFileSync(out, JSON.stringify(res));
