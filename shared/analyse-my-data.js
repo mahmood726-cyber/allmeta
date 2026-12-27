@@ -209,7 +209,7 @@
     table.headers.some(function (h, j) {
       // "g" is also read as an effect (Hedges g): beside counts and no standard error or limits it is grams.
       var grams = m.est === j && m.events !== undefined && (m.total !== undefined || m.n !== undefined) && m.se === undefined && m.vi === undefined && m.lo === undefined;
-      if ((used[j] && !grams) || !(UNIT_HEADING.test(h) || (/dose|dosage/i.test(h) && !/form|freq|type|route|schedule|regimen|interval|adjust/i.test(h)))) return false;
+      if ((used[j] && !grams) || !(UNIT_HEADING.test(h) || (/(^|[^a-z])(dose|doses|dosage)([^a-z]|$)/i.test(h) && !/form|freq|type|route|schedule|regimen|interval|adjust|reduction|modification|delay|limiting|event|death|history|missed/i.test(h)))) return false;
       var seen = {}, several = false;
       var amounts = table.rows.every(function (r) {
         var cell = String(r[j] == null ? "" : r[j]).trim(), k = r[m.label];

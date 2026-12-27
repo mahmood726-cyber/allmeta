@@ -64,6 +64,9 @@ test('other dose headings are recognised with counts, limits and variances', () 
 test('a text column about dosing, and one row per study, are left as on main', () => {
   assert.strictEqual(detect('study,dosage form,events,total', two(['tablet,5,100', 'capsule,9,100'])).type, 'proportion');
   assert.strictEqual(detect('study,dose frequency,events,total', two(['1x,5,100', '2x,9,100'])).type, 'proportion');
+  for (const h of ['overdose deaths', 'overdose history', 'dose reduction events']) {
+    assert.strictEqual(detect(`study,site,${h},events,total`, two(['x,1,5,100', 'y,2,9,100'])).type, 'proportion', h);
+  }
   assert.strictEqual(detect('study,mg,events,total', ['A,10,5,100', 'B,20,9,100', 'C,30,7,100']).type, 'proportion');
 });
 
