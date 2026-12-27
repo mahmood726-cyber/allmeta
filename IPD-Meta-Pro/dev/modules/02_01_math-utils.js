@@ -6848,9 +6848,13 @@ function computeRMSTFromRecords(rows, tau, timeVar, eventVar) {
 
  if (km.events[j] > 0 && km.atrisk[j] > km.events[j]) {
 
- var tailArea = tau - km.times[j];
+ // Greenwood: the area under the curve from this event time to tau (R: survfit se(rmean))
+ var tailArea = 0;
+ for (var m = j; m < km.times.length && km.times[m] < tau; m++) {
+ tailArea += km.survival[m] * ((m + 1 < km.times.length ? Math.min(km.times[m + 1], tau) : tau) - km.times[m]);
+ }
 
- variance += Math.pow(tailArea * km.survival[j], 2) * km.events[j] /
+ variance += Math.pow(tailArea, 2) * km.events[j] /
 
  (km.atrisk[j] * (km.atrisk[j] - km.events[j]));
 

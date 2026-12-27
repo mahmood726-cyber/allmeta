@@ -2307,39 +2307,14 @@ const BeyondR40 = {
 
             if (!km || !km.times || km.times.length < 2) return null;
 
-            let rmst = 0;
-
-            for (let i = 0; i < km.times.length - 1; i++) {
-
-                const dt = km.times[i + 1] - km.times[i];
-
-                rmst += km.survival[i] * dt;
-
-            }
-
-            rmst += km.survival[km.survival.length - 1] * Math.max(0, tau - km.times[km.times.length - 1]);
-
-
-
-            let cumHazard = 0;
-
-            for (let i = 0; i < km.times.length; i++) {
-
-                if (km.events[i] > 0 && km.atrisk[i] > 1) {
-
-                    cumHazard += km.events[i] / Math.max(km.atrisk[i] * (km.atrisk[i] - km.events[i]), 1);
-
-                }
-
-            }
-
-            const variance = Math.max(1e-10, rmst * rmst * cumHazard);
+            const est = computeRMSTFromRecords(rows, tau, tVar, eVar);
+            if (est.error) return null;
 
             return {
 
-                rmst: rmst,
+                rmst: est.rmst,
 
-                se: Math.sqrt(variance),
+                se: est.se,
 
                 n: rows.length,
 
