@@ -31,3 +31,13 @@ test('variances give the same linear trend as standard errors', () => {
   };
   assert.ok(Math.abs(trend(layouts.variance) - trend(layouts.se)) < 1e-4);
 });
+
+test('one row per study with a dose column is an ordinary table, with limits or variances', () => {
+  for (const name of ['dose', 'exposure', 'level', 'intake']) {
+    for (const head of ['yi,vi', 'rr,lower,upper']) {
+      const cells = head === 'yi,vi' ? ['.2,.01', '.3,.01', '.4,.02'] : ['1.2,1,1.5', '1.4,1.1,1.8', '1.6,1.2,2.1'];
+      const d = A.detect(A.parseTable([`study,${name},${head}`, `A,10,${cells[0]}`, `B,20,${cells[1]}`, `C,30,${cells[2]}`].join('\n')));
+      assert.strictEqual(d.type, head === 'yi,vi' ? 'effect-se' : 'effect-ci', `${name} ${head}`);
+    }
+  }
+});

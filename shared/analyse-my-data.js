@@ -149,14 +149,14 @@
     if (m.label !== undefined) { var seen = {}, rep = 0; table.rows.forEach(function (r) { var k = r[m.label]; if (seen[k]) rep++; seen[k] = 1; }); labelsRepeat = rep > 0 && rep >= table.rows.length / 4; }
     if (has(m, "label", "treat") && labelsRepeat && (has(m, "events", "total") || has(m, "mean", "sd") ))
       return fin("network", ["A study column that repeats and a treatment/arm column: one row per study arm, the layout of a network meta-analysis."]);
-    if (m.dose !== undefined && (has(m, "est", "se") || has(m, "est", "vi") || has(m, "events", "total") || has(m, "mean", "sd") ))
+    if (m.dose !== undefined && (has(m, "est", "se") || has(m, "events", "total") || has(m, "mean", "sd") ))
       return fin("dose-response", ["A dose/exposure column next to an effect or counts: dose-response data."]);
-    if (m.dose !== undefined && m.label !== undefined && has(m, "est", "lo", "hi") && dosesNotNumbers(table, m))
+    if (m.dose !== undefined && m.label !== undefined && (has(m, "est", "lo", "hi") || has(m, "est", "vi")) && dosesNotNumbers(table, m))
       return { type: null, mapping: m, confidence: "none", headers: table.headers, reasons: ["This looks like a dose-response table: several rows per study, each at its own dose, so they are not pooled as separate studies. The doses are not plain numbers (a unit, a range or words). Write each as one number (10, not 10 mg, 5-10 or low) and put the unit in the column name. If this column is not a dose, rename it."] };
     // The same with confidence limits in place of a standard error: several rows of one study, each at its own dose,
     // share a reference group and are not separate studies. One row per study stays an ordinary table.
-    if (m.dose !== undefined && m.label !== undefined && has(m, "est", "lo", "hi") && severalDoses(table, m))
-      return fin("dose-response", ["A dose column, an effect with its confidence limits and several rows per study: dose-response data."]);
+    if (m.dose !== undefined && m.label !== undefined && (has(m, "est", "lo", "hi") || has(m, "est", "vi")) && severalDoses(table, m))
+      return fin("dose-response", ["A dose column, an effect with its confidence limits or variance and several rows per study: dose-response data."]);
     if (has(m, "ev1", "n1", "ev0", "n0")) return fin("binary", ["Events and totals for two arms (" + [m.ev1, m.n1, m.ev0, m.n0].map(function (i) { return table.headers[i]; }).join(", ") + "): binary outcome, two groups."]);
     if (has(m, "m1", "sd1", "n1", "m0", "sd0", "n0")) return fin("continuous", ["Mean, SD and n for two arms: continuous outcome, two groups."]);
     if (has(m, "m1", "sd1", "m0", "sd0") && m.n1 === undefined && m.n0 === undefined && (m.n !== undefined || m.total !== undefined)) { m.n1 = m.n0 = m.n !== undefined ? m.n : m.total; delete m.n; delete m.total; return fin("continuous", ["Mean and SD for two arms plus one n column; the n column is used for both arms - check this.", ], "medium"); }
