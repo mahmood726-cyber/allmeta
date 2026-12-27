@@ -78,5 +78,5 @@ test('R script download is self-describing',async({page})=>{
  await page.goto(app);await page.getByRole('button',{name:/Baker 2009/}).click();await idle(page);
  const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download R script (self-verifying)'}).click()]);
  const s=readFileSync(await download.path(),'utf8');expect(download.suggestedFilename()).toBe('nma-inconsistency-FE.R');
- expect(s).toContain('allmeta check: %d/%d quantities match');expect(s).toContain('quit(status = 1)');
+ expect(s).toContain('Ahmadmeta check: %d/%d quantities match');expect(s).toContain('quit(status = 1)');
 });
