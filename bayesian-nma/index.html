@@ -94,6 +94,7 @@ A, B, -0.32, 0.08</textarea>
         </select>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Fit</div>
     </section>
     <section class="panel">
       <h2>Relative effects vs reference</h2>
@@ -290,7 +291,17 @@ A, B, -0.32, 0.08</textarea>
     // P-score of netmeta::netrank(). The page used to estimate this from 5,000 random draws (Monte Carlo error about
     // 0.7 percentage points, so the printed first decimal was noise); it is now the exact value.
     function pUpper(z) { return window.AlmTail.pnormUpper(z); }
+    // The preferred direction as "negative" (lower is better) or "positive". Read as given by this panel, by the MCMC
+    // panel below (low / high) or by gemtc (-1 / 1); anything else is refused. It used to be read as "positive", so
+    // "low" or -1 returned the mirror-image ranking without a word.
+    function rankDirection(d) {
+      const t = typeof d === "number" || typeof d === "string" ? String(d).trim().toLowerCase() : null;
+      if (t === "negative" || t === "low" || t === "lower" || t === "-1") return "negative";
+      if (t === "positive" || t === "high" || t === "higher" || t === "1" || t === "+1") return "positive";
+      throw new Error('Ranking direction not recognised: choose "Lower is better" or "Higher is better".');
+    }
     function ranking(beta, cov, direction) {
+      direction = rankDirection(direction);
       const n = beta.length + 1, d = [0, ...beta];
       const C = (i, j) => (i && j) ? cov[i - 1][j - 1] : 0;
       const pBetter = Array.from({ length: n }, () => Array(n).fill(null));
@@ -319,11 +330,14 @@ A, B, -0.32, 0.08</textarea>
     }
 
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       clearOutputs();
       const parsed = parse(document.getElementById("src").value);
       const rows = parsed.rows;
       const refTrt = document.getElementById("ref").value.trim() || "A";
-      const direction = document.getElementById("direction").value;
+      let direction;
+      try { direction = rankDirection(document.getElementById("direction").value); }
+      catch (e) { document.getElementById("eff-body").innerHTML = `<tr><td colspan="5" role="alert">Refused, nothing analysed: ${escapeHtml(e.message)}</td></tr>`; return; }
       // V9-D-2 — DL k<10 banner.
       const kw = document.getElementById("k-warn");
       if (kw) {
@@ -346,11 +360,23 @@ A, B, -0.32, 0.08</textarea>
         return;
       }
       if (rows.length < 2) { document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Need at least 2 contrasts.</td></tr>`; return; }
+      // A reference that is typed but is not a treatment of the table used to be replaced by the first treatment by
+      // name without a word, and every effect was then reported against a comparator the user had not chosen. As the
+      // other network pages do (nmi): refuse, name the treatments, and calculate nothing. A blank box means "A", or the first by name without an A.
+      const typedRef = document.getElementById("ref").value.trim();
+      if (typedRef) {
+        const names = [...new Set(rows.flatMap(r => [r.A, r.B]))].sort();
+        if (!names.includes(typedRef)) {
+          if (kw) kw.style.display = "none";
+          document.getElementById("eff-body").innerHTML = `<tr><td colspan="5" role="alert">Refused, nothing analysed: the reference \u201c${escapeHtml(typedRef)}\u201d is not one of the treatments in the table (${names.map(escapeHtml).join(", ")}). Names must match exactly, capitals included; leave the reference box empty to use ${names.includes("A") ? "A" : escapeHtml(names[0]) + ", the first treatment by name"}.</td></tr>`;
+          return;
+        }
+      }
       // Disconnected-network guard: every treatment must reach the reference through
       // the comparison graph, else the design matrix is singular and NMA is undefined
       // (advanced-stats.md: disconnected networks cannot be pooled). Without this the
       // matrix inversion threw an uncaught exception, leaving the table un-rendered.
-      const adj = {};
+      const adj = Object.create(null);   // no inherited keys: a treatment named "constructor" or "__proto__" threw here, with no message
       rows.forEach(r => { (adj[r.A] = adj[r.A] || []).push(r.B); (adj[r.B] = adj[r.B] || []).push(r.A); });
       const allTrts = Object.keys(adj);
       const start = (refTrt in adj) ? refTrt : allTrts[0];
@@ -434,13 +460,14 @@ A, B, -0.32, 0.08</textarea>
       // Tally comparisons between pairs
       const tally = new Map();
       for (const r of rows) {
-        const [A, B] = [r.A, r.B].sort();
-        const key = A + "|" + B;
+        // Keyed by the JSON of the pair, never by "A|B": a name containing | split into the wrong pieces, the lookup
+        // below failed and the run stopped half-written (new ranking beside the previous effects table).
+        const key = JSON.stringify([r.A, r.B].sort());
         tally.set(key, (tally.get(key) || 0) + 1);
       }
       // Edges
       for (const [key, count] of tally) {
-        const [a, b] = key.split("|");
+        const [a, b] = JSON.parse(key);
         const na = nodes.find(n => n.t === a);
         const nb = nodes.find(n => n.t === b);
         const w = 1 + Math.log2(count + 1) * 1.2;
@@ -469,18 +496,23 @@ A, B, -0.32, 0.08</textarea>
           : { est: fit.beta[i - 1],
               se: Math.sqrt(Math.max(0, fit.cov[i - 1][i - 1])) };
       });
-      const sc = ranking(fit.beta, fit.cov, direction || "negative");
+      const sc = ranking(fit.beta, fit.cov, direction === undefined || direction === null || direction === "" ? "negative" : direction);
       const sucraByTrt = {};
       fit.trts.forEach((t, i) => { sucraByTrt[t] = sc.sucra[i]; });
       return { trts: fit.trts, refTrt: fit.refTrt, estimates: est,
                tau2: fit.tau2, I2: fit.I2, sucra: sucraByTrt };
     };
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src", "ref", "direction"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     run();
   </script>
 <script src="mcmc-engine.js"></script>
 <script src="mcmc-panel.js"></script>
+<script src="../shared/stale-note.js" data-run="btn-run" data-inputs="src ref direction" data-results="eff-body"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>

@@ -66,6 +66,9 @@ test.describe('bayesian-mcmc', () => {
       near(r1.mu.hi, O.mu.hi, 0.020, 'mu 97.5%');
       near(r1.tau.mean, O.tau.mean, 0.015, 'tau posterior mean');
       near(r1.tau.sd, O.tau.sd, 0.020, 'tau posterior sd');
+      // lo / hi of the oracle are equal-tailed quantiles (they were bayesmeta's shortest interval until 2026-12-24)
+      near(r1.tau.lo, O.tau.lo, 0.020, 'tau 2.5%');
+      near(r1.tau.hi, O.tau.hi, 0.020, 'tau 97.5%');
 
       // 3. Convergence diagnostics.
       expect(r1.rhatMu, `R-hat mu=${r1.rhatMu}`).toBeGreaterThan(0.97);

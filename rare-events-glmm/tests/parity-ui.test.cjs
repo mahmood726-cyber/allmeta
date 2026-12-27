@@ -33,7 +33,7 @@ test('optional UI runs explicitly, displays features, clears stale results and r
   const body=new Element('body');const src={value:R.rows.map(r=>[r.label,r.events_T,r.n_T,r.events_C,r.n_C].join(',')).join('\n')};
   const document={body,readyState:'complete',createElement:t=>new Element(t),getElementById:id=>{assert.equal(id,'src');return src;}};
   let fits=0;const G=require('../../shared/rare-events-glmm.js');
-  const window={document,AlmStats:require('../../shared/stats-qt.js'),AlmRareEventsGLMM:{fitModel:(...args)=>{fits++;return G.fitModel(...args);}}};
+  const window={document,AlmStats:require('../../shared/stats-qt.js'),AlmRareEventsGLMM:{...G,fitModel:(...args)=>{fits++;return G.fitModel(...args);}}};
   vm.runInNewContext(source,{window});
   function all(e){return [e,...e.children.flatMap(all)];}
   const elements=()=>all(body),details=elements().find(e=>e.tag==='details');

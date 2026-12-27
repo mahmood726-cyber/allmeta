@@ -74,7 +74,7 @@
     }
     if (measure === "OLS") { add("d", "Standardised difference d", r.d); if (r.seD != null) add("se_d", "SE of d", r.seD); }
     add("rr", "Approx. risk ratio used", r.rr.point);
-    if (r.rr.lo != null) { add("rr_lo", "Approx. risk ratio, CI lower", r.rr.lo); add("rr_hi", "Approx. risk ratio, CI upper", r.rr.hi); }
+    if (r.rr.lo != null || r.rr.hi != null) { add("rr_lo", "Approx. risk ratio, CI lower", r.rr.lo); add("rr_hi", "Approx. risk ratio, CI upper", r.rr.hi); }
     if (tv !== null) add("rr_true", "True value on the risk-ratio scale", r.rr["true"]);
     return q;
   }
@@ -126,7 +126,7 @@
     L.push("  cat(sprintf(\"R %s; EValue %s; measure %s\\n\", getRversion(), packageVersion(\"EValue\"), measure))");
     L.push("  if (packageVersion(\"EValue\") != \"4.1.4\") cat(sprintf(\"Note: EValue %s is installed; the reference version is 4.1.4, so a difference may come from the package version.\\n\", packageVersion(\"EValue\")))");
     L.push("  first <- function(x) { x <- x[!is.na(x)]; if (length(x)) x[[1]] else NA_real_ }");
-    L.push("  hasci <- !is.na(lo) && !is.na(hi)");
+    L.push("  hasci <- !is.na(lo) || !is.na(hi)                                # one limit is enough: EValue takes NA for the other");
     L.push("  tv <- if (is.na(true)) (if (measure %in% c(\"RR\", \"OR\", \"HR\")) 1 else 0) else true");
     L.push("  R <- list()");
     L.push("  if (measure %in% c(\"RR\", \"OR\", \"HR\")) {");
@@ -145,9 +145,10 @@
     L.push("    md <- function(v) q(EValue::evalues.MD(est = v))               # pointwise: RR = exp(0.91 d)");
     L.push("    m <- md(point); R <- list(e_point = m[2, 1], e_ci = NA, rr = m[1, 1], rr_true = md(tv)[1, 1])");
     L.push("    if (hasci) {");
-    L.push("      R$rr_lo <- md(lo)[1, 1]; R$rr_hi <- md(hi)[1, 1]");
-    L.push("      if (is.na(true)) {                                            # the limit nearest the null; 1 if the CI includes 0");
-    L.push("        R$e_ci <- if (lo <= 0 && hi >= 0) 1 else if (point >= 0) md(lo)[2, 1] else md(hi)[2, 1]");
+    L.push("      lim <- function(v) if (is.na(v)) NA else md(v)[1, 1]");
+    L.push("      R$rr_lo <- lim(lo); R$rr_hi <- lim(hi)");
+    L.push("      if (is.na(true)) {                                            # the limit nearest the null; 1 if it crosses 0; NA if it is blank");
+    L.push("        R$e_ci <- first(q(EValue::evalues.RR(est = R$rr, lo = R$rr_lo, hi = R$rr_hi))[2, 2:3])");
     L.push("      } else {");
     L.push("        mm <- q(EValue::evalues.RR(est = R$rr, lo = R$rr_lo, hi = R$rr_hi, true = R$rr_true))");
     L.push("        R$e_point <- mm[2, 1]; R$e_ci <- first(mm[2, 2:3])");

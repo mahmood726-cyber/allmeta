@@ -3,6 +3,7 @@
   "description": "allmeta is a browser-only catalog of evidence-synthesis tools spanning pairwise and network meta-analysis, diagnostic test accuracy, dose-response modelling, risk-of-bias assessment, GRADE, PRISMA, trial sequential analysis, individual participant data analysis, and clinical decision support. Each app is a self-contained HTML+JS+CSS bundle that runs offline; computation happens client-side and no data is uploaded. Many numerical engines are cross-checked against canonical R packages (metafor, meta, netmeta, mada). A shared ma-studies-v1 / ma-comparisons-v1 data bus carries study- and arm-level data between apps, and selected apps emit HMAC-signed TruthCert receipts so reviewers can verify that the inputs and outputs on a result page match the analysis that produced them.",
   "upload_type": "software",
   "license": "MIT",
+  "notes": "The MIT licence covers allmeta's own code. Files that contain code ported from GPL-licensed R packages, and one file compiled from GPL code, carry the licence of their source. They are listed in the NOTICE file, with the licence texts in the LICENSES folder.",
   "access_right": "open",
   "creators": [
     { "name": "Ahmad, Mahmood" }

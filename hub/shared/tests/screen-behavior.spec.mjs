@@ -4,7 +4,7 @@
  * Deterministic, constructed-oracle checks over window.__almScreenpro:
  *  - RIS / PubMed .nbib / CSV importers (field extraction, continuation lines,
  *    quoted-comma CSV cells, DOI [doi]-tag extraction).
- *  - Dedup: DOI-exact + trigram-Jaccard title similarity, AND preservation of
+ *  - Dedup: DOI-exact + trigram-Jaccard title similarity are suggested, never applied, AND preservation of
  *    reviewer-applied (manual) duplicate marks across an automatic re-dedup
  *    (regression guard — manual `d` decisions must survive import-triggered dedup).
  *  - effDecision: dup > (single:r1) / (dual: resolved > agreement > conflict > partial).
@@ -57,7 +57,7 @@ test.describe('screen', () => {
     expect(c[0].abstract).toBe('Some, abstract');
   });
 
-  test('dedup: auto + manual-preserve', async ({ page }) => {
+  test('dedup: suggested only + manual-preserve', async ({ page }) => {
     await page.goto(APP_URL);
     await page.waitForFunction(() => window.__almScreenpro, { timeout: 10_000 });
     const dedup = (recs) => page.evaluate((r) => {
@@ -65,16 +65,16 @@ test.describe('screen', () => {
       return window.__almScreenpro.dedupCount();
     }, recs => recs);
 
-    // DOI-exact + title-similarity dups
+    // DOI-exact + title-similarity pairs are listed; no record is set aside
     let c = await page.evaluate(() => {
       window.__almScreenpro.setState({ records: [
         { id: 'a', title: 'Dapagliflozin in heart failure trial', doi: '10.1/x' },
         { id: 'b', title: 'Totally different aspirin paper', doi: '10.1/x' },
         { id: 'c', title: 'Dapagliflozin in heart failure trial', doi: '' },
       ] });
-      return window.__almScreenpro.dedupCount();
+      return { setAside: window.__almScreenpro.dedupCount(), listed: window.__almScreenpro.dupsToCheck().map((p) => [p.a, p.b, p.exact]) };
     });
-    expect(c).toBe(2);
+    expect(c).toEqual({ setAside: 0, listed: [['a', 'b', true], ['a', 'c', false]] });
 
     // regression: a manual duplicate survives an automatic re-dedup that finds none
     let m = await page.evaluate(() => {
