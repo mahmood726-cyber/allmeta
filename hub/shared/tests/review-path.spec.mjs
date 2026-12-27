@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-const BASE = process.env.ALM_BASE_URL || 'http://localhost:8000';
+const BASE = process.env.ALM_BASE_URL || 'http://localhost:8088';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const { zipRead } = createRequire(import.meta.url)(path.join(root, 'shared/repro-bundle.js'));
 const BCG = ['study,year,region,latitude,events_treatment,n_treatment,events_control,n_control', '"Aronson, 1948",1948,N,44,4,123,11,139', 'Ferguson,1949,N,55,6,306,29,303', 'Rosenthal,1960,N,42,3,231,11,220', 'Hart,1977,N,52,62,13598,248,12867', 'Frimodt,1973,S,13,33,5069,47,5808', 'Stein,1953,N,44,180,1541,372,1451', 'Vandiviere,1973,S,19,8,2545,10,629', 'TPT,1980,S,13,505,88391,499,88391', 'Coetzee,1968,S,27,29,7499,45,7277', 'Rosenthal B,1961,N,42,17,1716,65,1665', 'Comstock,1974,S,18,186,50634,141,27338', 'Comstock B,1969,S,33,5,2498,3,2341', 'Comstock C,1976,S,33,27,16913,29,17854'].join('\n');
