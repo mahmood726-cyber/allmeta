@@ -1520,16 +1520,20 @@ class NetworkMetaAnalysis {
 
         const results = [];
 
+        // Back-calculation (Dias et al. 2010), as netmeta::netsplit(method = "Back-calculation") for two-arm studies.
+        // tau2 is part of the direct variance only where the fitted model used it.
+        const tau2 = this.results.model === 'random' ? (this.results.tauSquared ?? 0) : 0;
+
         // For each comparison with direct evidence
         for (const [key, contrasts] of directComparisons) {
             const [t1, t2] = key.split('|');
 
             // Direct evidence
-            const directEffect = contrasts.reduce((s, c) => s + c.effect / c.variance, 0) /
-                                contrasts.reduce((s, c) => s + 1 / c.variance, 0);
-            const directVar = 1 / contrasts.reduce((s, c) => s + 1 / c.variance, 0);
+            // Every contrast as t2 against t1: a row entered the other way round has the opposite sign
+            const directVar = 1 / contrasts.reduce((s, c) => s + 1 / (c.variance + tau2), 0);
+            const directEffect = directVar * contrasts.reduce((s, c) => s + (c.treatment1 === t1 ? c.effect : -c.effect) / (c.variance + tau2), 0);
 
-            // Indirect evidence: NMA effect - direct effect
+            // Indirect evidence: what the network estimate holds beyond the direct one
             // Get NMA estimate for this comparison
             const idx1 = this.treatments.indexOf(t1);
             const idx2 = this.treatments.indexOf(t2);
@@ -1544,11 +1548,6 @@ class NetworkMetaAnalysis {
                 const d2 = this.results.effects.find(e => e.treatment === t2)?.mean ?? 0;
                 nmaEffect = d2 - d1;
             }
-
-            // Indirect effect and its variance
-            // Reference: Dias et al. (2010) "Checking consistency in mixed treatment comparison meta-analysis"
-            // Reference: Bucher et al. (1997) for indirect comparison methodology
-            const indirectEffect = nmaEffect;
 
             // Compute NMA variance from variance-covariance matrix if available
             // Var(d_ij) = Var(d_i) + Var(d_j) - 2*Cov(d_i, d_j) for non-reference comparisons
@@ -1570,33 +1569,15 @@ class NetworkMetaAnalysis {
                 nmaVar = nmaSE1 ** 2 + nmaSE2 ** 2;
             }
 
-            // Indirect variance using back-calculation method (Dias et al. 2010, eq. 5)
-            // The indirect estimate uses all evidence EXCEPT the direct comparison
-            // Var(indirect) = Var(NMA) * Var(direct) / (Var(direct) - Var(NMA))
-            // When direct is more precise than NMA, this indicates network contribution
-            // Simplified: Var(indirect) ≈ Var(NMA) * (1 + Var(NMA)/Var(direct))
-            let indirectVar;
-            if (directVar > nmaVar && nmaVar > 0) {
-                // Standard case: direct evidence contributes to NMA
-                // Back-calculate indirect variance: 1/Var(indirect) = 1/Var(NMA) - 1/Var(direct)
-                const precisionIndirect = Math.max(0.001, 1/nmaVar - 1/directVar);
-                indirectVar = 1 / precisionIndirect;
-            } else {
-                // Edge case: NMA variance >= direct variance
-                // This means indirect evidence is weak or inconsistent
-                // Use conservative estimate: indirect variance is large
-                indirectVar = nmaVar * 2 + (this.results.tauSquared ?? 0);
-            }
+            // 1/Var(NMA) = 1/Var(direct) + 1/Var(indirect). No information left over: no indirect route, nothing to test.
+            const indirectPrecision = 1 / nmaVar - 1 / directVar;
+            if (!(indirectPrecision > 1e-8 / directVar)) continue;
+            const indirectVar = 1 / indirectPrecision;
+            const indirectEffect = indirectVar * (nmaEffect / nmaVar - directEffect / directVar);
 
-            // Test for inconsistency: difference between direct and indirect
-            // Reference: Bucher et al. (1997); Dias et al. (2010)
+            // Direct and indirect evidence are independent, so their variances add
             const diff = directEffect - indirectEffect;
-
-            // Variance of difference: Var(direct - indirect)
-            // Direct and indirect are NOT independent - they share the NMA structure
-            // Covariance = Var(NMA) because NMA is weighted average of both
-            // Using Lu & Ades (2006) approach: Var(diff) = Var(direct) + Var(indirect) - 2*Var(NMA)
-            const varDiff = Math.max(0.001, directVar + indirectVar - 2 * nmaVar);
+            const varDiff = directVar + indirectVar;
             const seDiff = Math.sqrt(varDiff);
             const z = diff / seDiff;
             const pValue = 2 * AlmTail.pnormUpper(Math.abs(z));
