@@ -55,7 +55,7 @@
     Object.keys(m).forEach(function (r) { used[m[r]] = true; });
     if (total === undefined || /^(peryears?|personyears?|pyears|pyrs?|py|persontime|followup)$/.test(norm(H[total]))) H.forEach(function (h, j) { if (/^(peryears?|personyears?|pyears|pyrs?|py|persontime|followup)$/.test(norm(h)) && (!used[j] || j === total)) { total = j; pers = true; } });
     H.forEach(function (h, j) { if (used[j] || !/^(type|design|studytype|studydesign)$/.test(norm(h))) return; var v = table.rows.map(function (r) { return r[j]; }).filter(function (x) { return !U.blank(x) && norm(x) !== "na"; }); if (v.length && v.every(kindOf)) kind = j; });
-    var L = layoutOf(m, total), em = L === "effect" ? measureOf(H[m.est]) : null, sc = L === "effect" ? em.scale : L === "means" ? "identity" : "log";
+    var L = layoutOf(m, total), em = L === "effect" ? measureOf(det.effectIs || H[m.est]) : null, sc = L === "effect" ? em.scale : L === "means" ? "identity" : "log";
     var o = { layout: L, scale: sc, measure: em ? em.measure : L === "means" ? "MD" : null, doseName: m.dose === undefined ? "dose" : String(H[m.dose]).trim(), persons: pers, studies: [], out: [], notes: [], lost: 0 };
     if (!L) return o;
     (table.widthErrors || []).forEach(function (w) { wide[w.row] = true; });

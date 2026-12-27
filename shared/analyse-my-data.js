@@ -20,7 +20,55 @@
     }
     out.push(cur); return out;
   }
-  function parseTable(text) {
+  /* The reader can say how the columns are to be read. The choice is kept in the text itself, as comment lines above the table,
+   * so that it stays with the data wherever they are saved, compared or checked again:
+   *   # columns: kind="effect" label="Study" est="Hedges" se="se_Hedges" scale="difference"
+   *   # rows: "Outcome"="Mortality"
+   * A column is given by its name, or by its number (est=3) when the name is empty or used twice. */
+  function readingOf(text) {
+    var o = { columns: {}, rows: [], any: false };
+    String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).forEach(function (l) {
+      var h = /^\s*#\s*(columns|rows)\s*:(.*)$/i.exec(l), re = /("(?:[^"\\]|\\.)*"|\w+)\s*=\s*("(?:[^"\\]|\\.)*"|\d+)/g, q; if (!h) return;
+      function un(x) { return x.charAt(0) === '"' ? x.slice(1, -1).replace(/\\(.)/g, "$1") : x; }
+      while ((q = re.exec(h[2]))) { o.any = true; var v = q[2].charAt(0) === '"' ? un(q[2]) : Number(q[2]) - 1; if (h[1].toLowerCase() === "rows") o.rows.push({ column: /^\d+$/.test(q[1]) ? Number(q[1]) - 1 : un(q[1]), value: String(v) }); else o.columns[un(q[1])] = v; }
+    });
+    return o.any ? o : null;
+  }
+  function withReading(text, o) { // the text with its reading lines replaced by o (null: none)
+    var q = function (x) { return '"' + String(x).replace(/["\\]/g, "\\$&") + '"'; }, L = [], body = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).filter(function (l) { return !/^\s*#\s*(columns|rows)\s*:.*=/i.test(l); });
+    if (o && Object.keys(o.columns).length) L.push("# columns: " + Object.keys(o.columns).map(function (k) { var v = o.columns[k]; return k + "=" + (typeof v === "number" ? v + 1 : q(v)); }).join(" "));
+    if (o && o.rows.length) L.push("# rows: " + o.rows.map(function (f) { return (typeof f.column === "number" ? f.column + 1 : q(f.column)) + "=" + q(f.value); }).join(" "));
+    return L.concat(body).join("\n");
+  }
+  function columnAt(headers, c) { if (typeof c === "number") return c >= 0 && c < headers.length ? c : -1; var i = headers.indexOf(String(c).trim()); return i >= 0 ? i : headers.map(function (h) { return h.toLowerCase(); }).indexOf(String(c).trim().toLowerCase()); }
+  function same(a, b) { return String(a === undefined ? "" : a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
+  // Keep the rows the reader chose, and turn percentages into numbers of people, before anything else looks at the table.
+  function applyReading(t, o) {
+    t.reading = o; t.problems = [];
+    o.rows.forEach(function (f) {
+      var j = columnAt(t.headers, f.column); if (j < 0) { t.problems.push("There is no column \"" + f.column + "\" to choose rows by."); return; }
+      var keep = [], n = t.rows.length; t.rows.forEach(function (r, i) { if (same(r[j], f.value)) keep.push(i); });
+      t.widthErrors = t.widthErrors.filter(function (w) { return keep.indexOf(w.row - 1) >= 0; }).map(function (w) { return { row: keep.indexOf(w.row - 1) + 1, found: w.found, expected: w.expected }; });
+      t.rows = keep.map(function (i) { return t.rows[i]; }); if (!t.rows.length) t.problems.push("No row has \"" + f.value + "\" in the column " + t.headers[j] + ".");
+      t.notes.push("Only the rows with " + t.headers[j] + " = " + f.value + " are used: " + t.rows.length + " of " + n + ". Row numbers on this page count these rows.");
+    });
+    if (o.columns.events !== undefined || o.columns.ev1 !== undefined) if (o.columns.counts === "percent") {
+      var wide = badWidth(t), n = 0; t.rows = t.rows.map(function (r) { return r.slice(); });
+      [["ev1", "n1"], ["ev0", "n0"], ["events", "total"]].forEach(function (p) { if (o.columns[p[0]] === undefined || o.columns[p[1]] === undefined) return; var e = columnAt(t.headers, o.columns[p[0]]), m = columnAt(t.headers, o.columns[p[1]]);
+        if (e >= 0 && m >= 0) t.rows.forEach(function (r, i) { var x = num(r[e]), N = num(r[m]); if (!wide[i + 1] && isFinite(x) && isFinite(N)) { r[e] = x >= 0 && x <= 100 ? String(Math.round(x * N / 100)) : "NA"; n++; } }); });
+      t.notes.push("Events were worked out from the percentages, rounded to whole people (" + n + " numbers).");
+    }
+    if (o.columns.people === "total") { // one column with the total of both groups: half in each
+      var a = columnAt(t.headers, o.columns.n1), b = columnAt(t.headers, o.columns.n0), bad = badWidth(t), at = t.headers.length;
+      if (o.columns.n1 === undefined || a < 0 || a !== b) { t.problems.push("The total of both groups must be one column, chosen for group 1 and for group 2."); return t; }
+      t.rows = t.rows.map(function (r, i) { if (bad[i + 1]) return r; var N = num(r[a]), ok = isFinite(N) && r[a] !== ""; return r.concat(ok ? [String(Math.ceil(N / 2)), String(Math.floor(N / 2))] : ["NA", "NA"]); });
+      t.headers = t.headers.concat(["Half of " + t.headers[a] + ", group 1", "Half of " + t.headers[a] + ", group 2"]); t.reading = { columns: Object.assign({}, o.columns, { n1: at, n0: at + 1 }), rows: o.rows, any: true };
+      t.notes.push("The total number of people was split equally between the two groups. If the groups differ in size, the standard errors are only approximate.");
+    }
+    return t;
+  }
+  function parseTable(text) { var t = parseLines(text), o = t.rows.length ? readingOf(text) : null; return o ? applyReading(t, o) : t; }
+  function parseLines(text) {
     var lines = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).filter(function (l) { return l.trim() && !/^\s*#/.test(l); });
     if (lines.length < 2) return { headers: [], rows: [], delimiter: "", notes: ["Need a header line and at least one data row."] };
     var best = ",", bestN = -1, cand = ["\t", ";", ",", "|"];
@@ -45,21 +93,21 @@
   function num(x) { if (x === undefined || x === null) return NaN; var s = String(x).trim().replace(/%$/, ""); if (s === "" || /^(na|n\/a|nan|\.|-)$/i.test(s)) return NaN; return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN; }
 
   // ---------- column roles ----------
-  var T = "(t|trt|tx|treat\\w*|int\\w*|exp\\w*|active|drug|experimental|1)", C = "(c|ctrl|ctl|control\\w*|plac\\w*|comp\\w*|0|2)";
+  var T = "(t|e|trt|tx|treat\\w*|int\\w*|exp\\w*|active|drug|experimental|1)", C = "(c|ctrl|ctl|control\\w*|plac\\w*|comp\\w*|0|2)";
   function R(s) { return new RegExp("^(" + s + ")$"); }
   var ROLE = {
-    label: R("study|studyid|studylabel|trial|trialid|id|author|authors|firstauthor|name|reference|ref|label|studyname|record"),
+    label: R("study|studlab|studlabel|studyid|studylabel|trial|trialid|id|author|authors|firstauthor|name|reference|ref|label|studyname|record"),
     year: R("year|pubyear|publicationyear|yr"),
-    ev1: R("e1|ei|e1i|ai|events1|event1|ev1|x1|r1|" + T + "events?|events?" + T + "|eventst|eventsintervention|interventionevents|numevents1"),
+    ev1: R("e1|ei|e1i|ai|events1|event1|ev1|x1|r1|xt|" + T + "events?|events?" + T + "|eventst|eventsintervention|interventionevents|numevents1"),
     n1: R("n1|ni|n1i|total1|nt|" + T + "n|n" + T + "|total" + T + "|" + T + "total|ntotal1|ntreat|ntreatment|nintervention|nexp"),
-    ev0: R("e0|e2|ci|ci0|events0|events2|event0|ev0|x0|x2|r0|r2|" + C + "events?|events?" + C + "|eventsc|eventscontrol|controlevents|numevents0"),
+    ev0: R("e0|e2|ci|ci0|events0|events2|event0|ev0|x0|x2|r0|r2|xc|" + C + "events?|events?" + C + "|eventsc|eventscontrol|controlevents|numevents0"),
     n0: R("n0|n2|n0i|n2i|total0|total2|nc|" + C + "n|n" + C + "|total" + C + "|" + C + "total|ncontrol|nctrl|nplacebo"),
     m1: R("m1|m1i|mean1|meant|" + T + "mean|mean" + T + "|meantreatment|meanintervention"),
     sd1: R("sd1|sd1i|sdt|" + T + "sd|sd" + T + "|sdtreatment|sdintervention"),
     m0: R("m0|m2|m2i|mean0|mean2|meanc|" + C + "mean|mean" + C + "|meancontrol"),
     sd0: R("sd0|sd2|sd2i|sdc|" + C + "sd|sd" + C + "|sdcontrol"),
-    est: R("yi|est|estimate|effect|effectsize|logor|logrr|loghr|lnor|lnrr|lnhr|hedgesg|cohensd|oddsratio|riskratio|hazardratio|meandifference|logratio|lnratio|smd|md|es|coef|beta|diff|rd|or|rr|hr|irr|rateratio|ratio|g|d"),
-    se: R("se|sei|sey|stderr|stderror|standarderror|selogor|selogrr|seloghr|sdlog"),
+    est: R("yi|te|est|estimate|effect|effectsize|logor|logrr|loghr|lnor|lnrr|lnhr|hedgesg|hedges|gi|cohensd|oddsratio|riskratio|hazardratio|meandifference|logratio|lnratio|smd|md|es|coef|beta|diff|rd|or|rr|hr|irr|rateratio|ratio|g|d"),
+    se: R("se|sei|sete|sey|stderr|stderror|standarderror|selogor|selogrr|seloghr|sdlog|seyi|seg|sehedges|sehedgesg|sesmd|semd|sed|selnrr|selnor|selnhr|sete\\w*"),
     vi: R("vi|var|variance|vari"),
     lo: R("lo|lci|lcl|lower|ll|cilo|cil|cilower|lowerci|lowerlimit|ci95lo|cilow|lb|lcl95|lower95"),
     hi: R("hi|uci|ucl|upper|ul|cihi|ciu|ciupper|upperci|upperlimit|ci95hi|cihigh|ub|ucl95|upper95"),
@@ -72,14 +120,20 @@
     events: R("events?|cases?|x|count|numevents|nevents|ev|positives?"), total: R("total|n|ntotal|size|sample|samplesize|denominator|npop|participants"),
     mean: R("mean|m|avg|average"), sd: R("sd|stdev|std|standarddeviation")
   };
+  // Two columns that name the treatments of each row: treat1 and treat2, or intervention and comparator.
+  var TREAT = "(treatment|treat|trt|tx|arm|drug|intervention|group|t)", T1 = R(TREAT + "(1|a)|(1|a)" + TREAT), T2 = R(TREAT + "(2|b)|(2|b)" + TREAT), TNAME = R("treatment|treat|trt|tx|drug|intervention|experimental|active|exposure"), CNAME = R("comparator|control|referencetreatment|versus|vs|comparedwith|against");
+  function treatPair(headers) {
+    var a = -1, b = -1, i, h = headers.map(norm); function find(re) { for (i = 0; i < h.length; i++) if (re.test(h[i])) return i; return -1; }
+    a = find(T1); b = find(T2); if (a >= 0 && b >= 0) return [a, b]; a = find(TNAME); b = find(CNAME); return a >= 0 && b >= 0 ? [a, b] : null;
+  }
   // For the effect, standard error and variance roles the most specific name wins, not the leftmost column:
   // "study, g, yi, sei" (g a subgroup code) used to pool g as the effect and ignore yi. The names of a role are
   // tried in the order they are written in ROLE; other columns that match the same role are kept in
   // map._also[role] so that detect() can say they were not used.
   var RANKED = { est: 1, se: 1, vi: 1 };
   function rankOf(role, name) { var list = ROLE[role].source.replace(/^\^\(|\)\$$/g, "").split("|"); var k = list.indexOf(name); return k < 0 ? list.length : k; }
-  function mapColumns(headers) {
-    var map = {}, used = {}, also = {};
+  function mapColumns(headers, pair, empty) {
+    var map = {}, used = Object.assign({}, empty), also = {}; if (pair) { map.t1 = pair[0]; map.t2 = pair[1]; used[pair[0]] = used[pair[1]] = true; }
     var order = ["label", "year", "tp", "fp", "fn", "tn", "dose", "treat", "ev1", "n1", "ev0", "n0", "m1", "sd1", "m0", "sd0", "est", "se", "vi", "lo", "hi", "r", "mean", "sd", "events", "total", "n"];
     order.forEach(function (role) {
       var cands = [];
@@ -136,10 +190,73 @@
     if (inside(m.est)) return;
     for (var i = 0; i < also.length; i++) if (inside(also[i])) { var old = m.est; m.est = also[i]; also[i] = old; return; }
   }
+  // Columns that also carry an effect / SE / variance name but were not chosen are named, never dropped silently.
+  function notUsed(table, m, role, what) {
+    var out = ((m._also || {})[role] || []).map(function (i) { return table.headers[i]; });
+    return out.length ? ["Column" + (out.length > 1 ? "s " : " ") + out.join(", ") + (out.length > 1 ? " also look like " : " also looks like ") + what + " and " + (out.length > 1 ? "are" : "is") + " not used. Rename or remove " + (out.length > 1 ? "them" : "it") + " if that is wrong."] : [];
+  }
+  function othersNotUsed(table, m) {
+    var why = notUsed(table, m, "est", "an effect size"); if (m.se === undefined && m.vi === undefined) return why;
+    why = why.concat(m.se !== undefined ? notUsed(table, m, "se", "a standard error") : notUsed(table, m, "vi", "a variance"));
+    if (m.se !== undefined && m.vi !== undefined) why.push("Column " + table.headers[m.vi] + " (a variance) is not used, because a standard error column is present.");
+    return why;
+  }
+  // The kinds of data and the columns each needs; one of the alternatives must be complete.
+  var EFFECT = [["est", "se"], ["est", "vi"], ["est", "lo", "hi"]];
+  var KINDS = {
+    binary: { need: [["ev1", "n1", "ev0", "n0"]] }, continuous: { need: [["m1", "sd1", "n1", "m0", "sd0", "n0"]] }, effect: { need: EFFECT }, correlation: { need: [["r", "n"]] }, proportion: { need: [["events", "total"]] },
+    dta: { need: [["tp", "fp", "fn", "tn"]] }, "network-arms": { need: [["label", "treat", "events", "total"], ["label", "treat", "mean", "sd", "n"]] }, "network-effects": { need: EFFECT.map(function (e) { return ["t1", "t2"].concat(e); }) },
+    "network-groups": { need: [["t1", "t2", "ev1", "n1", "ev0", "n0"], ["t1", "t2", "m1", "sd1", "n1", "m0", "sd0", "n0"]] }, dose: { need: [["label", "dose", "est", "se"], ["label", "dose", "est", "lo", "hi"], ["label", "dose", "events", "total"], ["label", "dose", "mean", "sd", "n"]] }
+  };
+  var WORD = { label: "study", year: "year", est: "effect", se: "standard error", vi: "variance", lo: "lower limit", hi: "upper limit", ev1: "events in group 1", n1: "people in group 1", ev0: "events in group 2", n0: "people in group 2", m1: "mean in group 1", sd1: "SD in group 1", m0: "mean in group 2", sd0: "SD in group 2",
+    r: "correlation", n: "number of people", tp: "true positives", fp: "false positives", fn: "false negatives", tn: "true negatives", treat: "treatment", t1: "first treatment", t2: "second treatment", dose: "dose", events: "events", total: "people", mean: "mean", sd: "SD" };
+  function kindOf(det) { return det.type === "effect-se" || det.type === "effect-ci" ? "effect" : det.type === "network" ? (det.layout === "contrast" ? "network-effects" : det.layout === "wide" ? "network-groups" : "network-arms") : det.type === "dose-response" ? "dose" : det.type; }
+  function blankColumns(table) { var o = {}; table.headers.forEach(function (_, j) { if (table.rows.length && table.rows.every(function (r) { return r[j] === undefined || r[j] === ""; })) o[j] = true; }); return o; }
+  // The columns as the reader matched them.
+  function detectAs(table) {
+    var c = table.reading.columns, H = table.headers, m = {}, missing = [], K = KINDS[c.kind];
+    function no(why) { return { type: null, kind: K ? c.kind : null, mapping: m, confidence: "none", reasons: [why], headers: H }; }
+    if (!K) return no("The kind of data \"" + c.kind + "\" is not one this page knows.");
+    Object.keys(c).forEach(function (k) { if (k === "kind" || k === "scale" || k === "counts" || k === "people") return; var j = WORD[k] ? columnAt(H, c[k]) : -1; if (j < 0) missing.push(typeof c[k] === "number" ? "column " + (c[k] + 1) : "\"" + c[k] + "\""); else m[k] = j; });
+    if (missing.length) return no("The table has no " + missing.join(" or ") + ". Its columns are: " + H.join(", ") + ".");
+    var full = K.need.filter(function (L) { return L.every(function (k) { return m[k] !== undefined; }); })[0];
+    if (!full) { var near = K.need.map(function (L) { return L.filter(function (k) { return m[k] === undefined; }); }).sort(function (a, b) { return a.length - b.length; }); return no("Still to match: " + near.filter(function (L) { return L.length === near[0].length; }).map(function (L) { return L.map(function (k) { return WORD[k]; }).join(" and "); }).join(", or ") + "."); }
+    var used = {}; Object.keys(m).forEach(function (k) { used[m[k]] = true; }); if (m.label === undefined || m.year === undefined || c.kind === "effect") { var auto = mapColumns(H.map(function (h, j) { return used[j] ? "" : h; })); ["label", "year"].concat(c.kind === "effect" ? auto.n1 !== undefined && auto.n0 !== undefined ? ["n1", "n0"] : ["total", "n"] : []).forEach(function (k) { if (m[k] === undefined && auto[k] !== undefined) m[k] = auto[k]; }); }
+    var say = "Read as you matched the columns: " + full.map(function (k) { return WORD[k] + " = " + H[m[k]]; }).join(", ") + ".", d = { type: c.kind, mapping: m, confidence: "high", reasons: [say], headers: H, matched: true };
+    if (c.kind === "effect") d.type = m.se !== undefined || m.vi !== undefined ? "effect-se" : "effect-ci"; else if (c.kind === "dose") d.type = "dose-response"; else if (/^network/.test(c.kind)) { d.type = "network"; if (c.kind !== "network-arms") d.layout = c.kind === "network-effects" ? "contrast" : "wide"; }
+    if (m.est !== undefined && c.scale) { d.effectIs = String(c.scale); say = { difference: "a difference (0 means no effect)" }[c.scale]; d.reasons.push("The effect is " + (say || (/^log/.test(c.scale) ? "already on the log scale" : "a ratio (1 means no effect)")) + ", as you chose."); }
+    return d;
+  }
   function detect(table) {
-    var m = mapColumns(table.headers), reasons = [], type = null, conf = "high";
+    if (table.problems && table.problems.length) return { type: null, mapping: {}, confidence: "none", reasons: table.problems.slice(), headers: table.headers };
+    var pair = treatPair(table.headers), named = pair && namedPairs(table, pair), empty = blankColumns(table), H = table.headers, d;
+    if (table.reading && table.reading.columns.kind) { d = detectAs(table); if (d.layout === "contrast") d.reasons.push(direction(table, d)); }
+    else if (named) {
+      var q = mapColumns(H, pair, empty), effect = has(q, "est") && (has(q, "se") || has(q, "vi") || has(q, "lo", "hi")), arms = has(q, "ev1", "n1", "ev0", "n0") || has(q, "m1", "sd1", "n1", "m0", "sd0", "n0");
+      if ((effect || arms) && named.pairs > 1) {
+        chooseEffect(q, table);
+        d = { type: "network", layout: arms ? "wide" : "contrast", mapping: q, confidence: "high", headers: H, pairs: named.pairs, reasons: ["Columns " + H[pair[0]] + " and " + H[pair[1]] + " name the two treatments of each row, and the rows hold " + named.pairs + " different comparisons of " + named.names + " treatments: a network. Pooling them as one comparison would mix different questions."] };
+        d.reasons.push(arms ? "The first group's numbers are read as " + H[pair[0]] + ", the second group's as " + H[pair[1]] + "." : direction(table, d)); if (!arms) d.reasons = d.reasons.concat(othersNotUsed(table, q)); return d;
+      }
+      if (effect || arms) { delete q.t1; delete q.t2; d = detectPlain(table, q); }
+    }
+    if (!d) d = detectPlain(table, mapColumns(H, null, empty));
+    if (named && named.pairs > 1 && /^(effect-se|effect-ci|binary|continuous)$/.test(d.type)) d.pooled = named.pairs;
+    return d;
+  }
+  function direction(table, d) { var m = d.mapping, H = table.headers, f = table.rows.filter(function (r) { return r[m.t1] && r[m.t2]; })[0]; return "Each effect is read as " + H[m.t1] + " compared with " + H[m.t2] + ", as R's netmeta does" + (f ? ". In the first row that is " + f[m.t1] + " compared with " + f[m.t2] : "") + "."; }
+  // How many different pairs of treatments the rows compare (A with B and B with A are one pair, but two here if both occur, because their signs differ).
+  function namedPairs(table, pair) {
+    var seen = {}, names = {}, n = 0, k = 0, first = null, wide = badWidth(table);
+    table.rows.forEach(function (r, i) { if (wide[i + 1]) return; var a = String(r[pair[0]]).trim(), b = String(r[pair[1]]).trim(); if (!a || !b) return; if (!first) first = [a, b]; [a, b].forEach(function (x) { x = x.toLowerCase(); if (!names["_" + x]) { names["_" + x] = true; k++; } }); var q = (a + "\u0000" + b).toLowerCase(); if (!seen["_" + q]) { seen["_" + q] = true; n++; } });
+    if (!first || k > table.rows.length + 1 && Object.keys(names).every(function (x) { return isFinite(num(x.slice(1))); })) return null; // numbers that rarely repeat are sizes or doses, not codes of treatments
+    return { pairs: n, names: k };
+  }
+  function detectPlain(table, m) {
+    var reasons = [], type = null, conf = "high";
     // "ni" is the total sample size (metafor) unless a second arm's n is there to pair it with.
     if (m.n1 !== undefined && m.n === undefined && m.n0 === undefined && norm(table.headers[m.n1]) === "ni") { m.n = m.n1; delete m.n1; }
+    if (m.r !== undefined && m.n === undefined && m.n1 !== undefined && m.n0 === undefined && m.ev1 === undefined) { m.n = m.n1; delete m.n1; }
     if (m.r !== undefined && m.n === undefined && m.total !== undefined) { m.n = m.total; delete m.total; }
     if (m.r === undefined && m.events !== undefined && m.total === undefined && m.n !== undefined) { m.total = m.n; delete m.n; }
     chooseEffect(m, table);
@@ -153,22 +270,16 @@
       return fin("dose-response", ["A dose/exposure column next to an effect or counts: dose-response data."]);
     if (has(m, "ev1", "n1", "ev0", "n0")) return fin("binary", ["Events and totals for two arms (" + [m.ev1, m.n1, m.ev0, m.n0].map(function (i) { return table.headers[i]; }).join(", ") + "): binary outcome, two groups."]);
     if (has(m, "m1", "sd1", "n1", "m0", "sd0", "n0")) return fin("continuous", ["Mean, SD and n for two arms: continuous outcome, two groups."]);
-    if (has(m, "m1", "sd1", "m0", "sd0") && m.n1 === undefined && m.n0 === undefined && (m.n !== undefined || m.total !== undefined)) { m.n1 = m.n0 = m.n !== undefined ? m.n : m.total; delete m.n; delete m.total; return fin("continuous", ["Mean and SD for two arms plus one n column; the n column is used for both arms - check this.", ], "medium"); }
+    var one = [m.n, m.total, m.n1, m.n0].filter(function (j) { return j !== undefined; });
+    if (has(m, "m1", "sd1", "m0", "sd0") && one.length === 1) // never guessed: the two readings give different standard errors
+      return { type: null, ask: "people", column: one[0], mapping: m, confidence: "none", headers: table.headers, reasons: ["Means and SDs of two groups with one column of numbers of people (" + table.headers[one[0]] + "). Is it the size of each group, or the total of both groups? The standard errors depend on it, so the page does not guess."] };
     if (has(m, "r", "n") && !has(m, "est")) return fin("correlation", ["A correlation column (" + table.headers[m.r] + ") with sample sizes: correlation meta-analysis."]);
-    // Columns that also carry an effect / SE / variance name but were not chosen are named, never dropped silently.
-    function notUsed(roles, what) {
-      var out = [], also = m._also || {};
-      roles.forEach(function (role) { (also[role] || []).forEach(function (i) { out.push(table.headers[i]); }); });
-      return out.length ? ["Column" + (out.length > 1 ? "s " : " ") + out.join(", ") + (out.length > 1 ? " also look like " : " also looks like ") + what + " and " + (out.length > 1 ? "are" : "is") + " not used. Rename or remove " + (out.length > 1 ? "them" : "it") + " if that is wrong."] : [];
-    }
     if (has(m, "est", "lo", "hi") && !has(m, "se")) preferInsideLimits(table, m);
-    if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval.", "The limits are read as 95% limits: SE = (upper - lower) / (2 x 1.96), on the log scale for ratios. If the file holds 90% or 99% limits the standard errors will be wrong (16% too small for 90% limits); convert them to standard errors first."].concat(notUsed(["est"], "an effect size")));
+    if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval.", "The limits are read as 95% limits: SE = (upper - lower) / (2 x 1.96), on the log scale for ratios. If the file holds 90% or 99% limits the standard errors will be wrong (16% too small for 90% limits); convert them to standard errors first."].concat(othersNotUsed(table, m)));
     if (has(m, "est", "se") || (has(m, "est", "vi"))) {
       var why = ["An effect size with its standard error or variance: generic inverse-variance meta-analysis.",
         "Effect column: " + table.headers[m.est] + "; " + (m.se !== undefined ? "standard error column: " + table.headers[m.se] : "variance column: " + table.headers[m.vi]) + "."];
-      why = why.concat(notUsed(["est"], "an effect size"), notUsed(m.se !== undefined ? ["se"] : ["vi"], m.se !== undefined ? "a standard error" : "a variance"));
-      if (m.se !== undefined && m.vi !== undefined) why.push("Column " + table.headers[m.vi] + " (a variance) is not used, because a standard error column is present.");
-      return fin("effect-se", why);
+      return fin("effect-se", why.concat(othersNotUsed(table, m)));
     }
     if (has(m, "events", "total") && !has(m, "treat")) return fin("proportion", ["Events out of a total in one group: pooling proportions."], "medium");
     return { type: null, mapping: m, confidence: "none", reasons: ["Could not tell what kind of data this is. Expected columns such as events1, n1, events0, n0 (binary), mean/sd/n per arm (continuous), yi and sei (effect and standard error), r and n (correlations), or TP/FP/FN/TN (diagnostic accuracy). Found: " + table.headers.join(", ")], headers: table.headers };
@@ -199,6 +310,15 @@
       var seen = {}, dups = [];
       rows.forEach(function (r, i) { var k = (r[m.label] || "").toLowerCase(); if (!k) return; if (seen[k] !== undefined) dups.push(i + 1); else seen[k] = i; });
       if (dups.length) add("warn", "DUP_LABEL", "Study label used more than once (row" + (dups.length > 1 ? "s " : " ") + dups.join(", ") + "). Two entries of the same study would be counted twice.", dups);
+    }
+    if (m.label !== undefined) {
+      var seenAt = {}, sets = table.headers.map(function (h, j) { var v = {}; rows.forEach(function (r) { if (r[j]) v[r[j]] = 1; }); return { h: h, n: Object.keys(v).length }; }).filter(function (c) { return c.n > 1 && /^(outcome|endpoint|analysis|analysisid|analysisname|analysisnumber|outcomename|outcomemeasure|outcometype|timepoint|followuptime|subset|dataset)s?$/.test(norm(c.h)); });
+      if (sets.length && rows.some(function (r) { var k = String(r[m.label]).toLowerCase(), was = seenAt[k]; seenAt[k] = true; return was; })) add("warn", "SEVERAL_OUTCOMES", "Column '" + sets[0].h + "' has " + sets[0].n + " different values, so this table may hold more than one analysis. Under \"Columns and rows\" you can use the rows of one at a time.");
+    }
+    if (det.pooled) add("warn", "MIXED_COMPARISONS", "These rows compare different treatments with each other. One pooled result averages over " + det.pooled + " different comparisons and does not say how any two treatments compare.");
+    else if (m.treat !== undefined && !/^group$/.test(norm(table.headers[m.treat])) && /^(effect-se|effect-ci|binary|continuous)$/.test(type)) {
+      var kinds = {}; rows.forEach(function (r) { var k = String(r[m.treat] || "").trim().toLowerCase(); if (k) kinds[k] = 1; }); kinds = Object.keys(kinds).length;
+      if (kinds > 1) add("warn", "SEVERAL_TREATMENTS", "Column '" + table.headers[m.treat] + "' names " + kinds + " different treatments. The pooled result is one average over all of them. For a network, add a column with what each was compared with (for example treat1 and treat2).");
     }
     // identical numeric rows
     var sig = {}, same = [];
@@ -307,10 +427,10 @@
         var x = g(r, "events"), nt = g(r, "total");
         if (!isFinite(x) || !isFinite(nt) || x < 0 || x > nt || nt <= 0) ok = false; else { var y0 = x, y1 = nt - x; if (y0 === 0 || y1 === 0) { y0 += .5; y1 += .5; } yi = Math.log(y0 / y1); vi = 1 / y0 + 1 / y1; }
       } else if (type === "effect-se" || type === "effect-ci") {
-        var est = g(r, "est"), hdr = norm(table.headers[m.est]);
+        var est = g(r, "est"), hdr = norm(det.effectIs || table.headers[m.est]);
         var ratio = RATIO_NAME.test(hdr);
         var isLog = /^(log|ln)/.test(hdr);
-        measure = opts.measure || (ratio ? (/^(or|oddsratio)$/.test(hdr) ? "OR" : /^(rr|riskratio)$/.test(hdr) ? "RR" : /^(hr|hazardratio)$/.test(hdr) ? "HR" : "ratio") : isLog ? "ratio" : "effect"); scale = (ratio || isLog) ? "log" : "identity";
+        measure = opts.measure || (ratio ? (/^(or|oddsratio)$/.test(hdr) ? "OR" : /^(rr|riskratio)$/.test(hdr) ? "RR" : /^(hr|hazardratio)$/.test(hdr) ? "HR" : "ratio") : isLog ? (det.effectIs && { logor: "OR", logrr: "RR", loghr: "HR" }[hdr]) || "ratio" : "effect"); scale = (ratio || isLog) ? "log" : "identity";
         if (type === "effect-se") {
           var se = m.se !== undefined ? g(r, "se") : Math.sqrt(g(r, "vi"));
           if (ratio && !(est > 0)) ok = false;
@@ -367,7 +487,7 @@
     var out = { primary: null, reason: "", also: [], cautions: [] }, t = det.type;
     function p(k, why) { return { page: k, label: PAGES[k] || k, why: why }; }
     if (t === "dta") { out.primary = p("hsroc", "Diagnostic accuracy needs the bivariate model of sensitivity and specificity, which this page does not fit; HSROC fits it."); out.also = [p("dta-sroc", "Summary ROC curve and the SROC explorer.")]; return out; }
-    if (t === "network") { out.primary = p("nma", "One row per study arm with a treatment column is network meta-analysis data."); out.also = [p("nma-inconsistency", "Check that direct and indirect evidence agree.")]; return out; }
+    if (t === "network") { out.primary = p("nma", det.layout ? "Rows that compare different pairs of treatments are network meta-analysis data." : "One row per study arm with a treatment column is network meta-analysis data."); if (det.layout) out.cautions.push("Press \"Plan my analysis\" to analyse this network here. The separate page has its own rule for which treatment an effect favours; check it before you type these numbers there."); out.also = [p("nma-inconsistency", "Check that direct and indirect evidence agree.")]; return out; }
     if (t === "dose-response") { out.primary = p("dose-response-ma", "A dose or exposure column next to the effects needs a dose-response model."); return out; }
     if (t === "correlation") { out.primary = p("correlation-ma", "Correlations are pooled on Fisher's z scale; this page does the same with more options."); }
     else if (t === "proportion") { out.primary = p("proportion-ma", "Single-group proportions are pooled on the logit scale."); }
@@ -470,7 +590,7 @@
   }
 
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
-  var api = { shortName: shortName, parseTable: parseTable, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret, rangeNote: rangeNote,
+  var api = { shortName: shortName, parseTable: parseTable, readingOf: readingOf, withReading: withReading, kindOf: kindOf, KINDS: KINDS, WORD: WORD, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret, rangeNote: rangeNote,
     figures: figures, _fmt: f, methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmAnalyse = api;

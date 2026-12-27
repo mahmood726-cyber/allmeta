@@ -61,29 +61,39 @@
     for (j = 0; j < p; j++) { M.push([]); b.push(0); for (l = 0; l < p; l++) M[j].push(0); }
     for (i = 0; i < k; i++) { var w = 1 / (v[i] + t2); for (j = 0; j < p; j++) { b[j] += w * X[i][j] * y[i]; for (l = 0; l < p; l++) M[j][l] += w * X[i][j] * X[i][l]; } }
     var S = solve(M); if (!S) return null;
-    var beta = S.inv.map(function (r) { return r.reduce(function (s, x, q) { return s + x * b[q]; }, 0); }), rss = 0, slv = 0, trP = 0, yPPy = 0;
+    var beta = S.inv.map(function (r) { return r.reduce(function (s, x, q) { return s + x * b[q]; }, 0); }), rss = 0, slv = 0, trP = 0, trW = 0, yPPy = 0;
     for (i = 0; i < k; i++) {
       var e = y[i], wi = 1 / (v[i] + t2), h = 0; for (j = 0; j < p; j++) { e -= X[i][j] * beta[j]; for (l = 0; l < p; l++) h += X[i][j] * S.inv[j][l] * X[i][l]; }
-      rss += wi * e * e; slv += Math.log(v[i] + t2); trP += wi - wi * wi * h; yPPy += wi * wi * e * e;
+      rss += wi * e * e; slv += Math.log(v[i] + t2); trW += wi; trP += wi - wi * wi * h; yPPy += wi * wi * e * e;
     }
-    return { beta: beta, V: S.inv, rss: rss, ll: -0.5 * (slv + S.logdet + rss), score: 0.5 * (yPPy - trP) };
+    return { beta: beta, V: S.inv, rss: rss, trP: trP, ll: -0.5 * (slv + S.logdet + rss), score: 0.5 * (yPPy - trP), ml: -0.5 * (slv + rss), mlScore: 0.5 * (yPPy - trW) };
   }
-  function remlX(y, v, X) { // tau-squared maximising the restricted likelihood; the score is solved by bisection
+  function likX(y, v, X, full) { // tau-squared maximising the restricted (or, if full, the ordinary) likelihood; the score is solved by bisection
+    function at(t) { var f = wls(y, v, X, t); return f && full ? { ll: f.ml, score: f.mlScore } : f; }
     var k = y.length, m = y.reduce(function (s, x) { return s + x; }, 0) / k, s2 = y.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / Math.max(1, k - 1);
-    var top = Math.max(20 * s2, 5 * Math.max.apply(null, v)), N = 120, g = [0], best = 0, i, f = wls(y, v, X, 0); if (!f) return null;
+    var top = Math.max(20 * s2, 5 * Math.max.apply(null, v)), N = 120, g = [0], best = 0, i; if (!at(0)) return null;
     for (i = 1; i <= N; i++) g.push(top * Math.pow(i / N, 4));
-    var fits = g.map(function (t) { return wls(y, v, X, t); }); fits.forEach(function (q, j) { if (q.ll > fits[best].ll) best = j; });
+    var fits = g.map(at); fits.forEach(function (q, j) { if (q.ll > fits[best].ll) best = j; });
     var cand = [{ t: 0, ll: fits[0].ll }];
     for (i = Math.max(1, best - 1); i <= Math.min(N, best + 1); i++) if (fits[i - 1].score > 0 && fits[i].score <= 0) {
-      var lo = g[i - 1], hi = g[i]; for (var it = 0; it < 200 && hi - lo > 1e-15 * hi; it++) { var mid = (lo + hi) / 2; if (wls(y, v, X, mid).score > 0) lo = mid; else hi = mid; }
-      cand.push({ t: (lo + hi) / 2, ll: wls(y, v, X, (lo + hi) / 2).ll });
+      var lo = g[i - 1], hi = g[i]; for (var it = 0; it < 200 && hi - lo > 1e-15 * hi; it++) { var mid = (lo + hi) / 2; if (at(mid).score > 0) lo = mid; else hi = mid; }
+      cand.push({ t: (lo + hi) / 2, ll: at((lo + hi) / 2).ll });
     }
     cand.sort(function (a, b) { return b.ll - a.ll || a.t - b.t; }); return cand[0].t;
   }
-  // rma(yi, vi, mods, method = "REML" or "FE", test = "knha" | "adhoc" | "z")
+  // The between-study variance left over around the columns of X, by the estimators of metafor's rma().
+  function tauX(y, v, X, method) {
+    if (method === "FE") return 0; if (!method || method === "REML" || method === "ML") return likX(y, v, X, method === "ML");
+    var k = y.length, df = k - X[0].length, f = wls(y, v, X, 0); if (!f) return null;
+    if (method === "DL") return Math.max(0, (f.rss - df) / f.trP);
+    if (method === "SJ") { var m = y.reduce(function (s, x) { return s + x; }, 0) / k, t0 = y.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / k; return t0 > 0 ? t0 * wls(y, v, X, t0).rss / df : 0; }
+    if (method !== "PM") throw new Error("Unknown estimator " + method + "."); if (f.rss <= df) return 0; // PM: the value at which the generalised Q equals its degrees of freedom
+    var lo = 0, hi = Math.max.apply(null, v), i; for (i = 0; i < 200 && wls(y, v, X, hi).rss > df; i++) { lo = hi; hi *= 2; } for (i = 0; i < 200 && hi - lo > 1e-15 * hi; i++) { var mid = (lo + hi) / 2; if (wls(y, v, X, mid).rss > df) lo = mid; else hi = mid; } return (lo + hi) / 2;
+  }
+  // rma(yi, vi, mods, method = "REML" (default), "ML", "DL", "PM", "SJ" or "FE", test = "knha" | "adhoc" | "z")
   function regress(y, v, X, o) {
     var k = y.length, p = X[0].length, df = k - p; if (df < 1) return null;
-    var t2 = o.method === "FE" ? 0 : o.tau2 !== undefined ? o.tau2 : remlX(y, v, X); if (t2 === null) return null;
+    var t2 = o.method !== "FE" && o.tau2 !== undefined ? o.tau2 : tauX(y, v, X, o.method); if (t2 === null) return null;
     var f = wls(y, v, X, t2), hk = o.test === "hk" || o.test === "floor", s = hk ? f.rss / df : 1; if (o.test === "floor") s = Math.max(1, s);
     var c = hk ? MA()._qt(0.975, df) : 1.959963984540054;
     return { k: k, df: df, tau2: t2, beta: f.beta, hk: hk, se: f.beta.map(function (_, j) { return Math.sqrt(s * f.V[j][j]); }), crit: c, QE: wls(y, v, X, 0).rss,
@@ -188,6 +198,8 @@
   // ---------- the plan in words ----------
   function protocolText(plan, table, det) {
     var ctx = context(plan, table, det), D = defs(plan), L = [], pr = item(plan, plan.primary), said = function (i) { return D[i.id].text ? D[i.id].text(valuesOf(i), ctx) : i.title + "."; };
+    var only = table.reading && table.reading.rows.length ? table.reading.rows.map(function (f) { return (typeof f.column === "number" ? table.headers[f.column] : f.column) + " = " + f.value; }) : [];
+    if (only.length) L.push("Data used. Only the rows of the table with " + only.join(" and ") + ".");
     L.push("Main analysis. " + said(pr));
     var rest = plan.items.filter(function (i) { return i.on && i !== pr; }); if (rest.length) L.push("Also planned. " + rest.map(said).join(" "));
     var off = plan.items.filter(function (i) { return !i.on && i.advised; }); if (off.length) L.push("Suggested by the page but left out: " + off.map(function (i) { return i.title.toLowerCase(); }).join("; ") + ".");

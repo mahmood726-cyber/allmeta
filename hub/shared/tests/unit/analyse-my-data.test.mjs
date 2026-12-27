@@ -109,9 +109,11 @@ test('events,ni is read as proportions',()=>{
   const t=A.parseTable('study,events,ni\nA,3,40\nB,9,60'), d=A.detect(t);
   assert.equal(d.type,'proportion'); assert.equal(A.toEffects(t,d,{}).studies.length,2);
 });
-test('two means and SDs with one n column use it for both arms',()=>{
-  const t=A.parseTable('study,m1,sd1,m0,sd0,n\nA,10,2,8,2,20\nB,9,3,8.5,3,30'), d=A.detect(t);
-  assert.equal(d.type,'continuous'); assert.equal(d.confidence,'medium');
+test('two means and SDs with one n column: the page asks what n counts; as the size of each group it is used for both arms',()=>{
+  const raw='study,m1,sd1,m0,sd0,n\nA,10,2,8,2,20\nB,9,3,8.5,3,30', q=A.detect(A.parseTable(raw));
+  assert.equal(q.type,null); assert.equal(q.ask,'people');
+  const t=A.parseTable(A.withReading(raw,{columns:{kind:'continuous',label:'study',m1:'m1',sd1:'sd1',n1:'n',m0:'m0',sd0:'sd0',n0:'n'},rows:[]})), d=A.detect(t);
+  assert.equal(d.type,'continuous');
   const fx=A.toEffects(t,d,{}); assert.equal(fx.studies.length,2);
   assert.ok(Math.abs(fx.studies[0].vi-(1/20+1/20+fx.studies[0].yi**2/(2*40)))<1e-12);
 });

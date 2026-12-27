@@ -52,7 +52,7 @@
   }
   function files(c) { // c: { name, text, plan, table, det, out, script, build, rcheck? }
     var figs = figures(c.out), f = {};
-    f["README.txt"] = [c.name, "", "report.html               methods, results, figures, tables and R script in one page", "methods-and-results.txt   the same words, to paste into your paper", "figures/                  every figure as SVG and PNG", "analysis.R                repeats every analysis in R", "data.txt                  the data as you pasted them", "analysis-plan.json        the plan; load it in Analyse my data to use it again", c.rcheck ? "r-check.txt               the comparison with R that was run in the browser\n" : "",
+    f["README.txt"] = [c.name, "", "report.html               methods, results, figures, tables and R script in one page", "methods-and-results.txt   the same words, to paste into your paper", "figures/                  every figure as SVG and PNG", "analysis.R                repeats every analysis in R", "data.txt                  the data as you entered them (a line that starts with # says how the table was read)", "analysis-plan.json        the plan; load it in Analyse my data to use it again", c.rcheck ? "r-check.txt               the comparison with R that was run in the browser\n" : "",
       "The words cover the statistical analysis only. Add your search, selection of studies, data extraction, risk of bias and certainty of the evidence, and check that every sentence is true of your review."].join("\n") + "\n";
     f["report.html"] = report(Object.assign({ figs: figs }, c));
     f["methods-and-results.txt"] = "METHODS\n\n" + methodsText(c.plan, c.table, c.det, c.build).join("\n\n") + "\n\nRESULTS\n\n" + resultsText(c.out).join("\n\n") + "\n";
@@ -71,6 +71,10 @@
     var f = files(c), svgs = Object.keys(f).filter(function (n) { return /\.svg$/.test(n); });
     return Promise.all(svgs.map(function (n) { return png(f[n]); })).then(function (b) { svgs.forEach(function (n, i) { if (b[i]) f[n.replace(/svg$/, "png")] = b[i]; }); return global.AlmBundle.zipStore(f); });
   }
-  var api = { methodsText: methodsText, resultsText: resultsText, figures: figures, report: report, files: files, zip: zip };
+  function fileName(title) { return String(title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "figure"; }
+  // A table as CSV. Text that a spreadsheet would run as a formula gets an apostrophe in front.
+  function csvCell(x) { x = x === null || x === undefined ? "" : String(x); if (/^[=+@\t\r]/.test(x) || (/^-/.test(x) && !isFinite(Number(x)))) x = "'" + x; return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
+  function csv(head, rows) { return "\ufeff" + [head].concat(rows).map(function (r) { return r.map(csvCell).join(","); }).join("\r\n") + "\r\n"; }
+  var api = { alone: alone, png: png, fileName: fileName, csv: csv, methodsText: methodsText, resultsText: resultsText, figures: figures, report: report, files: files, zip: zip };
   if (isNode) module.exports = api; else global.AlmPlanPackage = api;
 })(typeof window !== "undefined" ? window : globalThis);
