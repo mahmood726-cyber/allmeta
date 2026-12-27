@@ -119,3 +119,20 @@ control risk 0.01, 0.05; theta = 0, log 0.7; tau = 0.15, 0.5; allocation 1:1, 1:
 Arms: the repaired suggested analysis (the page's plan code, run as is), the old one, and R's three default calls.
 Pass, as rule 1 of the protocol: in band in at least 10 more of the 144 cells (a), and at least 4 more of the 48 (b), than each
 R default, with a higher lowest coverage. Anything else is reported as not passed.
+
+## Second and last repair: rule and test fixed before the test is run (27 Dec 2026, 00:51 UTC)
+
+The first repair missed the bar (binary/RESULTS-fresh.md). Every round is reported, passed or missed.
+
+**Why R's Hartung-Knapp option scored best** (from data already used, `binary/cand2.cjs`). It is the first repair in all but one respect: on every dataset where at least three studies have an event the two give the same numbers. They differ only when one or two studies are left. R then reports the one study, or a Hartung-Knapp interval on two studies (t with 1 degree of freedom, median width 6.4 against 4.2 on the log scale at 3 studies and 0.5% risk, coverage 0.90 to 0.92). The page gave no result with one study, which the rule counts as a failure. A rule that copies R's option exactly scores as R's option does (79 of 144, 32 of 48), so suggesting it would equal an R option, not pass it.
+
+**The rule** (chosen on repetitions 501 to 1500 and the 48 settings of the first fresh test, which are now used data):
+1. As the first repair: no-event studies left out of ratios, Hartung-Knapp from three studies, Wald with two, random effects is the main analysis.
+2. When only one study has an event, its own estimate and Wald interval are shown, and the page says that nothing was pooled.
+3. For a study with an empty cell, the amount added depends on the arm sizes instead of 0.5 everywhere: n1/(n1+n0) to both cells of arm 1 and n0/(n1+n0) to both cells of arm 0 (Sweeting, Sutton and Lambert 2004, the "treatment arm" correction; an option `incr = "TACC"` in R's meta). With equal arms this is 0.5 as before. Applied to odds ratios and risk ratios; only odds ratios are simulated here.
+
+On the used data this rule is in band in 91 of 144 and 36 of 48 settings, lowest coverage 0.853 and 0.917. These figures chose the rule and are not evidence for it.
+
+**The last test.** (a) The 144 settings, repetitions 1501 to 2500. (b) 48 further settings never run: 6, 12, 25 studies; control risk 0.75%, 3%; true odds ratio 0.6, 1.25; tau 0.1, 0.4; allocation 1:1, 1:4; ids 3001 to 3048, 1,000 repetitions. Arms as before plus the first repair. Pass = the same bar: in band in at least 10 more of the 144 and at least 4 more of the 48 settings than each of R's three defaults, with a higher lowest coverage than each. R's Hartung-Knapp option is reported beside it; passing it is not part of the bar and will be stated either way.
+
+**If it misses, we stop**: no third rule is tried on this benchmark, and the write-up says what would be needed.
