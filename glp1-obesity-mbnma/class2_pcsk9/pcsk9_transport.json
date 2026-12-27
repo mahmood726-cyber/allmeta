@@ -12,44 +12,44 @@
  },
  "transported": [
   {
-   "agent": "bococizumab",
-   "pct_reduction": -76.6,
-   "abs_mg_dl": 101.1,
+   "agent": "evolocumab",
+   "pct_reduction": -59.5,
+   "abs_mg_dl": 78.5,
    "abs_ci_mg_dl": [
-    88.7,
-    113.4
+    62.8,
+    94.2
    ],
-   "abs_mmol_l": 2.61
+   "abs_mmol_l": 2.03
   },
   {
-   "agent": "evolocumab",
-   "pct_reduction": -61.3,
-   "abs_mg_dl": 80.9,
+   "agent": "bococizumab",
+   "pct_reduction": -57.6,
+   "abs_mg_dl": 76.0,
    "abs_ci_mg_dl": [
-    66.1,
-    95.8
+    69.2,
+    82.9
    ],
-   "abs_mmol_l": 2.09
+   "abs_mmol_l": 1.97
   },
   {
    "agent": "alirocumab",
-   "pct_reduction": -58.8,
-   "abs_mg_dl": 77.6,
+   "pct_reduction": -57.2,
+   "abs_mg_dl": 75.5,
    "abs_ci_mg_dl": [
-    68.4,
-    86.8
+    66.8,
+    84.2
    ],
-   "abs_mmol_l": 2.01
+   "abs_mmol_l": 1.95
   },
   {
    "agent": "inclisiran",
-   "pct_reduction": -58.4,
-   "abs_mg_dl": 77.1,
+   "pct_reduction": -48.2,
+   "abs_mg_dl": 63.6,
    "abs_ci_mg_dl": [
-    60.7,
-    93.4
+    50.2,
+    76.9
    ],
-   "abs_mmol_l": 1.99
+   "abs_mmol_l": 1.64
   }
  ],
  "ctt_context": "illustrative only: ~22% RR in major vascular events per 1 mmol/L absolute LDL lowering (CTT Lancet 2010 376:1670); transporting the surrogate is NOT a CV-outcome claim",

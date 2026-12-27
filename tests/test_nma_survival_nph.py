@@ -38,7 +38,7 @@ def _run(expr: str):
 
 
 def test_per_interval_matches_netmeta():
-    out = _run(f"S.fit({json.dumps(IV1_ROWS)}, {{model:'fe'}}).intervals['1']")
+    out = _run(f"S.fit({json.dumps(IV1_ROWS)}, {{model:'fe', ccTo:'all'}}).intervals['1']")
     assert out["refTreat"] == "A"
     for t, (te, se) in NETMETA.items():
         assert math.isclose(out["effects"][t]["logHR"], te, abs_tol=1e-6), (t, out["effects"][t])
@@ -83,7 +83,7 @@ def test_multi_arm_interval_is_fitted():
     # the direct log rate ratios, SE sqrt(1/(e_t+cc) + 1/(e_A+cc)).
     arms = {"A": (40, 1000), "B": (30, 1000), "C": (20, 900)}
     rows = [{"study": "m1", "treatment": t, "interval": "1", "events": e, "ptime": pt} for t, (e, pt) in arms.items()]
-    r = _run(f"S.fit({json.dumps(rows)}, {{model:'fe'}})")
+    r = _run(f"S.fit({json.dumps(rows)}, {{model:'fe', ccTo:'all'}})")
     assert r["warnings"] == [], r["warnings"]
     eff = r["intervals"]["1"]["effects"]
     for t in ("B", "C"):
@@ -150,7 +150,7 @@ def test_reml_ml_tau2_match_netmeta(method):
     #    interval, and netmeta 3.7.0 in interval 1. netmeta given only TE/seTE uses a diagonal sampling
     #    covariance for its REML/ML step, so it is not the reference for the three-arm interval.
     rows = REML_FIXTURE["rows"]
-    out = _run(f"S.fit({json.dumps(rows)}, {{model:'re', method:'{method}'}})")
+    out = _run(f"S.fit({json.dumps(rows)}, {{model:'re', method:'{method}', ccTo:'all'}})")
     assert out["warnings"] == [], out["warnings"]
     for iv, refs in REML_FIXTURE["intervals"].items():
         targets = [refs[method]] if method == "DL" else [refs["exact_" + method]] + ([refs[method]] if iv == "1" else [])
@@ -165,7 +165,7 @@ def test_reml_ml_tau2_match_netmeta(method):
 
 def test_default_output_has_no_method_key():
     # The default call (no method) must be unchanged: DL, and no new key in the result.
-    out = _run(f"S.fit({json.dumps(REML_FIXTURE['rows'])}, {{model:'re'}})")
+    out = _run(f"S.fit({json.dumps(REML_FIXTURE['rows'])}, {{model:'re', ccTo:'all'}})")
     assert "method" not in out
     for iv, refs in REML_FIXTURE["intervals"].items():
         assert math.isclose(out["intervals"][iv]["tau2"], refs["DL"]["tau2"], abs_tol=1e-9)
@@ -189,9 +189,13 @@ def test_cc_only_zero_matches_meta_pairwise_netmeta(model):
         assert math.isclose(got["effects"][t]["se"], e["se"], abs_tol=1e-6), (model, t, got["effects"][t], e)
 
 
-def test_cc_default_still_added_to_every_arm():
-    # Default (ccTo unset): 0.5 added to every arm, as before.
+def test_cc_default_is_only_where_a_zero_count_as_in_r():
+    # Default (ccTo unset): as meta::pairwise(sm = "IRR"), cc only in a study-interval with a zero count (changed from
+    # "every arm" 26 Dec 2026 on Mahmood's decision); ccTo:'all' still adds it to every arm.
     out = _run(f"S.buildContrasts({json.dumps(CC0_FIXTURE['rows'])}, 0.5)")
+    s2 = [c for c in out["1"] if c["study"] == "s2|1"][0]
+    assert math.isclose(s2["est"], math.log(21 / 880) - math.log(30 / 900), rel_tol=1e-12)
+    out = _run(f"S.buildContrasts({json.dumps(CC0_FIXTURE['rows'])}, 0.5, 'all')")
     s2 = [c for c in out["1"] if c["study"] == "s2|1"][0]
     assert math.isclose(s2["est"], math.log(21.5 / 880) - math.log(30.5 / 900), rel_tol=1e-12)
 
@@ -210,7 +214,7 @@ def test_likelihood_tau2_not_truncated_at_search_ceiling(method, ref):
     rows = [{"study": "s1", "t1": "A", "t2": "B", "est": 0, "se": 0.001},
             {"study": "s2", "t1": "A", "t2": "B", "est": 0, "se": 0.001},
             {"study": "s3", "t1": "A", "t2": "B", "est": 1000, "se": 1}]
-    out = _run_ma(f"M.fit({json.dumps(rows)}, {{model:'re', method:'{method}'}})")
+    out = _run_ma(f"M.fit({json.dumps(rows)}, {{model:'re', method:'{method}', ccTo:'all'}})")
     assert math.isclose(out["tau2"], ref, rel_tol=1e-6), out["tau2"]
 
 

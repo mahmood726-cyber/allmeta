@@ -52,7 +52,8 @@ function ipdResolveBinaryArmMapping(rows, treatmentVar) {
 
  const treatmentHints = new Set([
 
- '1', 'true', 'treatment', 'intervention', 'active', 'experimental', 'exposed',
+ // '1' alone says nothing: with 2 as the other arm it is as often the control. 0 and 1 together are handled below.
+ 'true', 'treatment', 'intervention', 'active', 'experimental', 'exposed',
 
  'yes', 'drug', 'therapy'
 
@@ -124,7 +125,7 @@ function ipdResolveBinaryArmMapping(rows, treatmentVar) {
 
  return {
 
- error: 'Treatment coding in `' + treatmentVar + '` is ambiguous (`' + tokens.join('`, `') + '`). Map arms to recognizable treatment/control labels before running analysis.'
+ error: 'Treatment coding in `' + treatmentVar + '` is ambiguous (`' + tokens.join('`, `') + '`). Map arms to recognizable treatment/control labels before running analysis (for example 0 = control, 1 = treatment).'
 
  };
 

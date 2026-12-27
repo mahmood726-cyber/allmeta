@@ -449,8 +449,10 @@ def test_toContrasts_skips_underivable_measures():
 
 
 # --- toDoseResponse (arm-level -> per-arm dose-response rows) -----------------
-# Added 2026-06-02. Reference = lowest-dose arm (effect 0, se null anchor);
-# other arms = log-effect vs reference + se. OR/RR only; every arm needs a dose.
+# Added 2026-06-02. Reference = lowest-dose arm (effect 0 anchor);
+# other arms = log-effect vs reference. OR/RR only; every arm needs a dose.
+# 2026-12-24: every row carries the SE of its own arm (the anchor too), so that
+# comparisons of one study share the reference arm's variance as covariance.
 
 
 def test_toDoseResponse_emits_anchor_plus_dose_arms():
@@ -467,17 +469,19 @@ def test_toDoseResponse_emits_anchor_plus_dose_arms():
     """)
     assert len(out) == 3
     byT = {r["treatment"]: r for r in out}
-    # Anchor: reference (lowest dose) at effect 0, se null.
+    # Anchor: reference (lowest dose) at effect 0, se = sqrt(1/20 + 1/80).
     assert byT["control"]["dose"] == 0
     assert byT["control"]["effect"] == 0
-    assert byT["control"]["se"] is None
+    assert abs(byT["control"]["se"] - 0.25) < 1e-12
     # Dose arms: log-OR vs reference.
     assert byT["drugLo"]["dose"] == 10
     assert abs(byT["drugLo"]["effect"] - 0.538997) < 1e-5
-    assert abs(byT["drugLo"]["se"] - 0.331842) < 1e-5
+    assert abs(byT["drugLo"]["se"] - 0.218218) < 1e-5   # sqrt(1/30 + 1/70)
+    # variance of the comparison = own arm + reference arm (0.331842 squared)
+    assert abs(byT["drugLo"]["se"] ** 2 + byT["control"]["se"] ** 2 - 0.331842 ** 2) < 1e-6
     assert byT["drugHi"]["dose"] == 20
     assert abs(byT["drugHi"]["effect"] - 1.185624) < 1e-5
-    assert abs(byT["drugHi"]["se"] - 0.320787) < 1e-5
+    assert abs(byT["drugHi"]["se"] - 0.201008) < 1e-5   # sqrt(1/45 + 1/55)
 
 
 def test_toDoseResponse_skips_studies_without_dose_on_all_arms():

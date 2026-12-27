@@ -29,7 +29,7 @@ const MADA = {
   Dementia: { k: 33,
     reml: { se: '0.789 [0.735, 0.834]', sp: '0.886 [0.848, 0.916]', auc: '0.904 (0.843)', aic: '-112.41' },
     ml: { se: '0.788 [0.736, 0.833]', sp: '0.886 [0.848, 0.915]', auc: '0.904 (0.843)', aic: '-116.38' },
-    deeksP: '0.970', moses: ['3.640', '-0.116'], rho: '0.493' },
+    deeksP: '0.975', moses: ['3.640', '-0.116'], rho: '0.493' },
   IAQ: { k: 20,
     reml: { se: '0.953 [0.926, 0.970]', sp: '0.924 [0.866, 0.959]', auc: '0.974 (0.968)', aic: '-113.58' },
     ml: { se: '0.952 [0.927, 0.969]', sp: '0.924 [0.868, 0.958]', auc: '0.974 (0.968)', aic: '-115.37' },
@@ -37,7 +37,7 @@ const MADA = {
   SAQ: { k: 31,
     reml: { se: '0.884 [0.815, 0.929]', sp: '0.913 [0.889, 0.932]', auc: '0.952 (0.876)', aic: '-136.86' },
     ml: { se: '0.884 [0.816, 0.929]', sp: '0.913 [0.889, 0.932]', auc: '0.951 (0.875)', aic: '-139.99' },
-    deeksP: '0.671', moses: ['4.692', '0.407'], rho: '0.541' },
+    deeksP: '0.670', moses: ['4.692', '0.407'], rho: '0.541' },
   skin_tests: { k: 10,
     reml: { se: '0.259 [0.119, 0.475]', sp: '0.970 [0.924, 0.989]', auc: '0.810 (0.635)', aic: '-35.58' },
     ml: { se: '0.258 [0.124, 0.460]', sp: '0.970 [0.927, 0.988]', auc: '0.802 (0.624)', aic: '-34.96' },
@@ -385,12 +385,12 @@ test('results exports (JSON, CSV, Markdown, both reports) carry the numbers, met
   expect(j.rows.filter(r => r.corrected === 1).map(r => r.study)).toEqual(['Study 7', 'Study 8']);
   expect(j.rows[0]).toMatchObject({ study: 'Study 1', TP: 47, FP: 101, FN: 9, TN: 738 });
   // Deeks' test is on screen (card and funnel), so it must be in the export: lm(lnDOR ~ I(1/sqrt(ESS)), weights = ESS) on AuditC:
-  // slope -57.42009 (SE 23.53980), t -2.439276, p 0.0311991, intercept 7.054648
-  expect(j.deeks.slope).toBeCloseTo(-57.42009, 4);
-  expect(j.deeks.intercept).toBeCloseTo(7.054648, 5);
-  expect(j.deeks.t).toBeCloseTo(-2.439276, 5);
+  // slope -57.32070 (SE 23.54166), t -2.434862, p 0.0314518, intercept 7.049902 (ESS from the observed counts, as meta::metabias(method.bias = "Deeks"))
+  expect(j.deeks.slope).toBeCloseTo(-57.32070, 4);
+  expect(j.deeks.intercept).toBeCloseTo(7.049902, 5);
+  expect(j.deeks.t).toBeCloseTo(-2.434862, 5);
   expect(j.deeks.df).toBe(12);
-  expect(j.deeks.p).toBeCloseTo(0.0311991, 6);
+  expect(j.deeks.p).toBeCloseTo(0.0314518, 6);
   expect(await card(page, "Deeks' test p").textContent()).toContain(j.deeks.p.toFixed(3));
   // Fagan: post-test probability = odds/(1+odds), odds = 0.25 * LR
   expect(j.fagan.pre_test).toBe(0.2);

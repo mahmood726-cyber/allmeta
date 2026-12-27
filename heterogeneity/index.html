@@ -947,6 +947,7 @@
         // The tau2 behind the HKSJ interval above and the model-based I2 (the figure the forest-plot shows), carried
         // so Paper Studio reports them instead of re-estimating with REML.
         tau2: sum.tau2,
+        tau2Method: info.estimator.toUpperCase(),
         i2: sum.I2Model,
       };
       const nameEl = document.getElementById("f-grade-outcome");

@@ -17,9 +17,9 @@ const rows = TXT.split('\n').map(l => { const [study, treatment, interval, event
 const R_SE = { B: 0.8280787, C: 0.942809, D: 1.17108 };
 
 test('df = 0 interval: tau^2 is 0 and the SEs are the common-effect SEs for DL, REML and ML (as R)', () => {
-  const fe = S.fit(rows, { model: 'fe', cc: 0.5 }).intervals['1'];
+  const fe = S.fit(rows, { model: 'fe', cc: 0.5, ccTo: 'all' }).intervals['1'];
   for (const method of ['DL', 'REML', 'ML']) {
-    const iv = S.fit(rows, { model: 're', method, cc: 0.5 }).intervals['1'];
+    const iv = S.fit(rows, { model: 're', method, cc: 0.5, ccTo: 'all' }).intervals['1'];
     assert.equal(iv.tau2, 0, method + ' tau2');
     for (const t of ['B', 'C', 'D']) {
       assert.ok(Math.abs(iv.effects[t].se - R_SE[t]) < 1e-5, method + ' ' + t + ' SE ' + iv.effects[t].se);
@@ -31,7 +31,7 @@ test('df = 0 interval: tau^2 is 0 and the SEs are the common-effect SEs for DL, 
 test('df = 0 interval: the warning says tau^2 was set to 0; an interval with df > 0 keeps its own estimate', () => {
   const more = rows.concat(rows.map(r => ({ ...r, interval: '2' })), [
     { study: 's4', treatment: 'A', interval: '2', events: 9, ptime: 100 }, { study: 's4', treatment: 'B', interval: '2', events: 2, ptime: 100 }]);
-  const f = S.fit(more, { model: 're', method: 'REML', cc: 0.5 });
+  const f = S.fit(more, { model: 're', method: 'REML', cc: 0.5, ccTo: 'all' });
   assert.deepEqual(f.warnings, ['interval 1: heterogeneity not estimable without residual information; τ² set to 0 (common-effect estimates), as netmeta']);
   assert.ok(f.intervals['2'].tau2 > 0, 'interval 2 tau2 ' + f.intervals['2'].tau2);
 });
