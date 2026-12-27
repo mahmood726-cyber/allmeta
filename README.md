@@ -76,7 +76,7 @@ allmeta is released under the [MIT License](LICENSE), except for the files that 
 code ported from R packages, one file of compiled libraries, and the third-party material
 listed below.
 
-48 files contain code ported from GPL-licensed R packages (for example metafor, meta,
+54 files contain code ported from GPL-licensed R packages (for example metafor, meta,
 netmeta, metasens, gsDesign and RBesT) and carry the licence of those packages, not MIT:
 GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only or GPL-3.0-or-later. Each one says so in its
 first lines, and [`NOTICE`](NOTICE) lists every file with its source and licence. The
@@ -93,8 +93,8 @@ unminified, so it is its own complete source. If you reuse or redistribute that 
 or the Kaplan-Meier reconstructor together with it, the GPL-2 terms apply to it.
 
 The compiled file is [`shared/rve-eigen.js`](shared/rve-eigen.js), used by
-[rve-meta](rve-meta/). It inlines webR's builds of R's BLAS and LAPACK libraries and is
-**GPL-3.0, as webR distributes them**; the wrapper around it is MIT. Details and the
+[rve-meta](rve-meta/). It contains LAPACK's eigenvalue routines, compiled from
+their source under modified-BSD licences; the wrapper around them is MIT. Details and the
 upstream notices are in
 [`shared/numerics/LICENSES-rve-eigen.md`](shared/numerics/LICENSES-rve-eigen.md).
 

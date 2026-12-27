@@ -19,6 +19,10 @@ test('the names in the ROBINS-E page source are all recognised', async ({ page, 
   expect(notes).not.toContain('unrecognized');
   // the fold is said, not silent
   expect(notes).toContain('Line 1 col 5: "Very high" drawn as High');
+  // with the ROBINS-E setting there is no fold
+  await page.selectOption('#f-tool', 'robins-e');
+  expect(await fills(page)).toEqual(['#02c100', '#e2df07', '#bf0000', '#820000', '#888888']);
+  await expect(page.locator('#warn-banner')).not.toContainText('Line');
 });
 
 test('Very high and No information count in the summary bar', async ({ page }) => {

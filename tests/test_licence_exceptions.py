@@ -8,6 +8,7 @@ file and CITATION.cff must point to the exception instead of saying "MIT" alone.
 A file whose own text says it is a port of an R package must carry such a header
 (test_files_that_say_they_port_an_r_package_declare_a_licence).
 """
+import posixpath
 import re
 import subprocess
 from pathlib import Path
@@ -15,7 +16,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = ("node_modules/", "r-shiny/", "shared/vendor/")
 # A file that combines GPL-2-only with GPL-3 code: no single licence fits until one part is replaced.
-UNRESOLVED = "LicenseRef-allmeta-unresolved"
 
 
 def _non_mit_spdx_files():
@@ -40,10 +40,22 @@ def test_km_guyot_port_is_the_known_gpl_file():
     assert found.get("shared/km-guyot-v1.js") == "GPL-2.0-only"
 
 
-def test_rve_eigen_webr_binaries_are_a_known_gpl3_file():
-    # shared/rve-eigen.js inlines webR's libRblas/libRlapack builds (GPL-3.0 as webR distributes
-    # them; see shared/numerics/LICENSES-rve-eigen.md) and is loaded by rve-meta.
-    assert _non_mit_spdx_files().get("shared/rve-eigen.js") == "GPL-3.0"
+def test_no_page_combines_gpl2_only_with_gpl3():
+    # The two licences cannot both be met by one program, and a page with its scripts is one program.
+    found = _non_mit_spdx_files()
+    assert found["shared/rve.js"] == "GPL-2.0-only"  # rve-meta: its eigen kernel was webR's GPL-3 build
+    pages = subprocess.run(["git", "ls-files", "-z", "*.html"], cwd=ROOT, capture_output=True, text=True,
+                           check=True).stdout.split("\0")
+    for page in pages:
+        if not page or page.startswith(SKIP_DIRS):
+            continue
+        html = (ROOT / page).read_text(encoding="utf-8", errors="replace")
+        parts = [page] + [posixpath.normpath(posixpath.join(posixpath.dirname(page), src))
+                          for src in re.findall(r'<script[^>]*\ssrc="([^"?#]+)', html)]
+        used = {p: found[p] for p in parts if p in found}
+        gpl2 = [p for p, spdx in used.items() if spdx == "GPL-2.0-only"]
+        gpl3 = [p for p, spdx in used.items() if spdx.startswith("GPL-3")]
+        assert not (gpl2 and gpl3), f"{page} loads {gpl2} (GPL-2 only) with {gpl3} (GPL-3)"
 
 
 def test_readme_does_not_claim_every_other_file_is_mit():
@@ -99,7 +111,7 @@ def test_readme_licence_badge_discloses_exceptions():
 def test_licence_file_points_to_notice():
     text = (ROOT / "LICENSE").read_text(encoding="utf-8")
     assert "NOTICE" in text and "shared/km-guyot-v1.js" in text and "GPL-2.0-only" in text
-    assert "shared/rve-eigen.js" in text and "GPL-3.0" in text
+    assert "shared/rve-eigen.js" in text and "BSD" in text
 
 
 def test_citation_cff_lists_both_licences():
@@ -108,8 +120,8 @@ def test_citation_cff_lists_both_licences():
     assert m, "CITATION.cff license: must be a list naming every licence in the repository"
     listed = re.findall(r"-\s+(\S+)", m.group(1))
     assert listed == ["MIT", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later",
-                      "GPL-3.0"], listed
-    declared = set(_non_mit_spdx_files().values()) - {UNRESOLVED}
+                      "BSD-3-Clause"], listed
+    declared = set(_non_mit_spdx_files().values())
     assert declared <= set(listed), declared - set(listed)
 
 
@@ -144,9 +156,8 @@ def _notice_blocks():
 
 def test_notice_pairs_each_non_mit_file_with_its_own_licence():
     blocks = _notice_blocks()
-    names = {"GPL-2.0-only": "version 2", "GPL-3.0": "version 3", "GPL-2.0-or-later": "version 2 or any later",
-             "GPL-3.0-only": "version 3", "GPL-3.0-or-later": "version 3 or any later",
-             UNRESOLVED: "no single licence"}
+    names = {"GPL-2.0-only": "version 2", "GPL-2.0-or-later": "version 2 or any later",
+             "GPL-3.0-only": "version 3", "GPL-3.0-or-later": "version 3 or any later"}
     for rel, spdx in _non_mit_spdx_files().items():
         assert rel in blocks, f"NOTICE has no File: block for {rel}"
         assert re.search(r"\(" + re.escape(spdx) + r"\)", blocks[rel]) and names.get(spdx, spdx) in blocks[rel], \

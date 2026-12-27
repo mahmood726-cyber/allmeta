@@ -13,14 +13,26 @@ the section is renamed to that version and dated, and a fresh
 
 ### Added
 - RVE: `shared/numerics/LICENSES-rve-eigen.md` reproduces the licences of the
-  webR BLAS/LAPACK binaries embedded in `shared/rve-eigen.js` (R's
-  `doc/COPYRIGHTS` LAPACK/BLAS entries, the LAPACK modified-BSD licence, the
-  LLVM Apache-2.0 with LLVM Exceptions text and webR's licence statement). The
-  generated bundle's header carries the LAPACK notice.
+  LAPACK and BLAS code compiled into `shared/rve-eigen.js`. The generated
+  bundle's header carries the same notices.
 - RVE: rendered-browser test `hub/shared/tests/rve-meta-wasm-render.spec.mjs`
   fits R-referenced fixtures with multi-row clusters through the page.
 
 ### Changed
+- Registry survival: the Guyot step is written from the equations of the 2012
+  paper. When two at-risk times fall before the same curve point, it no longer
+  loses events or takes seconds. Other tables give the same patients.
+- HTA: four methods in `frontierMeta.js` that returned fixed numbers (joint model,
+  multi-state, landmark, pseudo-observations) are removed, and covariate-adjusted
+  RMST is refused. No page used them.
+- Dose-response: `shared/dose-response.js` no longer contains code from mixmeta
+  (GPL-3 or later), which could not be combined with dosresmeta (GPL-2 only).
+  The REML, ML and moment fits follow mvmeta 1.0.3 and the starting values are
+  written from Goldstein (1986, 1989). All 724 stored dosresmeta fits still agree.
+- RVE (rve-meta): `shared/rve-eigen.js` now contains LAPACK compiled from its
+  BSD-licensed source instead of webR's GPL-3 build, which could not be combined
+  with the GPL-2 code in `shared/rve.js`. Results agree with the earlier build to
+  5e-15, and the file is 0.3 MB instead of 2.6 MB.
 - RVE (rve-meta): the engine reproduces R robumeta 2.1 / clubSandwich 0.7.0 at
   1e-9 on the reference platform, R 4.6.0 on Windows x64 with LC_COLLATE=C.
   Clusters follow R's `as.factor()` order (bytewise C-locale order for text
