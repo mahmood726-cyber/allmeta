@@ -215,9 +215,11 @@
           { id: "5.3", prompt: "Is the numerical result likely to have been selected, from multiple eligible analyses of the data, based on the results?" },
         ],
         judge: (g) => {
-          // Table 14
+          // Table 14: a Y/PY on EITHER 5.2 or 5.3 is High regardless of 5.1 and of the other question,
+          // so test each one on its own (unanswered counts as "not a Y/PY here") before requiring the rest.
+          const yes = id => { try { return yy(g(id)); } catch (e) { if (e === MISSING) return false; throw e; } };
+          if (yes("5.2") || yes("5.3")) return "high";
           const m = g("5.2"), an = g("5.3");
-          if (yy(m) || yy(an)) return "high";
           if (nn(m) && nn(an)) return yy(g("5.1")) ? "low" : "some";
           return "some";
         },

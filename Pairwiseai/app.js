@@ -18761,21 +18761,26 @@ function runMetaRegression() {
     n = e.studies.map(e => e.vi),
     a = e.studies.map(e => e.year || null);
   if (a.every(e => null === e)) return void showToast("No covariate data available. Add year or other moderators.", "warning");
-  const s = a.filter(e => null !== e),
+  // Complete cases only: a study without a year takes no part in the regression on year. (It used to be given
+  // the centred value 0, i.e. regressed as if published in the mean year, with nothing on screen saying so.)
+  const keep = a.map((e, t) => null !== e ? t : -1).filter(e => e >= 0),
+    s = keep.map(e => a[e]),
+    nMissing = a.length - keep.length,
     i = s.reduce((e, t) => e + t, 0) / s.length,
     r = [{
       name: "Year (centered)",
-      values: a.map(e => null !== e ? e - i : 0)
+      values: s.map(e => e - i)
     }];
+  if (keep.length < 3) return void showToast("Meta-regression on year needs at least 3 studies with a year (" + keep.length + " of " + a.length + " have one).", "warning");
   try {
-    const a = multipleMetaRegression(t, n, r, e.tau2);
+    const a = multipleMetaRegression(keep.map(e => t[e]), keep.map(e => n[e]), r, e.tau2);
     if (!a.success) return void showToast(a.message, "error");
     let s = '<h4 style="margin-bottom: var(--space-3);">Meta-Regression Results</h4>';
     s += '<table style="width: 100%; border-collapse: collapse; font-size: var(--text-sm);">', s += '<thead><tr style="border-bottom: 2px solid var(--border-color);">', s += '<th style="text-align: left; padding: 8px;">Term</th>', s += "<th>Estimate</th><th>SE</th><th>z</th><th>p</th><th>95% CI</th>", s += "</tr></thead><tbody>";
     for (const e of a.coefficients) {
       s += '<tr style="border-bottom: 1px solid var(--border-color); ' + (e.p < .05 ? "font-weight: 600;" : "") + '">', s += '<td style="padding: 8px;">' + e.name + "</td>", s += '<td style="text-align: right;">' + e.estimate.toFixed(4) + "</td>", s += '<td style="text-align: right;">' + e.se.toFixed(4) + "</td>", s += '<td style="text-align: right;">' + e.z.toFixed(2) + "</td>", s += '<td style="text-align: right;">' + (e.p < .001 ? "<0.001" : e.p.toFixed(3)) + "</td>", s += '<td style="text-align: right;">[' + e.ci_lower.toFixed(3) + ", " + e.ci_upper.toFixed(3) + "]</td>", s += "</tr>"
     }
-    s += "</tbody></table>", s += '<div style="margin-top: var(--space-3);">', s += "<p><strong>R²:</strong> " + (100 * a.R2).toFixed(1) + "% of heterogeneity explained</p>", s += "<p><strong>Residual I²:</strong> " + a.I2_residual.toFixed(1) + "%</p>", s += "<p><strong>Test of moderators:</strong> Q=" + a.Q_model.toFixed(2) + ", df=" + a.df_model + ", p=" + (a.p_model < .001 ? "<0.001" : a.p_model.toFixed(3)) + "</p>", s += "</div>", document.getElementById("metaregResults").innerHTML = s, showToast("Meta-regression complete", "success")
+    s += "</tbody></table>", s += '<div style="margin-top: var(--space-3);">', nMissing > 0 && (s += "<p><strong>Studies used:</strong> " + keep.length + " of " + (keep.length + nMissing) + "; " + nMissing + (1 === nMissing ? " study" : " studies") + " without a year " + (1 === nMissing ? "was" : "were") + " left out of this regression.</p>"), s += "<p><strong>R²:</strong> " + (100 * a.R2).toFixed(1) + "% of heterogeneity explained</p>", s += "<p><strong>Residual I²:</strong> " + a.I2_residual.toFixed(1) + "%</p>", s += "<p><strong>Test of moderators:</strong> Q=" + a.Q_model.toFixed(2) + ", df=" + a.df_model + ", p=" + (a.p_model < .001 ? "<0.001" : a.p_model.toFixed(3)) + "</p>", s += "</div>", document.getElementById("metaregResults").innerHTML = s, showToast("Meta-regression complete", "success")
   } catch (e) {
     showToast("Meta-regression failed: " + e.message, "error"), console.error(e)
   }
@@ -21068,20 +21073,30 @@ function metaRegressionR2(yi, vi, moderator) {
   const c0 = sumW0 - w0.reduce((a, b) => a + b * b, 0) / sumW0;
   const tau2_0 = Math.max(0, (Q0 - (k - 1)) / c0);
 
-  // Meta-regression with moderator
+  // Meta-regression with moderator (DerSimonian-Laird, as metafor rma(yi, vi, mods = ~ x, method = "DL")).
+  // The moderator is centred at its inverse-variance WEIGHTED mean, and y at its weighted mean: only then is
+  // sum w xc (y - ybar) / sum w xc^2 the least-squares slope of the model WITH an intercept. (Centring at the
+  // unweighted mean with y uncentred fitted y = b (x - mean(x)) through the origin.)
   const x = moderator;
-  const xMean = x.reduce((a, b) => a + b, 0) / k;
+  const xMean = x.reduce((s, xx, i) => s + w0[i] * xx, 0) / sumW0;
   const xCentered = x.map(xx => xx - xMean);
 
-  // Weighted least squares
+  // Fixed-effect weighted least squares: residual Q and the DL trace tr(P)
   const sumWX2 = xCentered.reduce((s, xx, i) => s + w0[i] * xx * xx, 0);
-  const sumWXY = xCentered.reduce((s, xx, i) => s + w0[i] * xx * yi[i], 0);
-  const beta1 = sumWXY / sumWX2;
-  const beta0 = theta0 - beta1 * xMean;
+  const sumWXY = xCentered.reduce((s, xx, i) => s + w0[i] * xx * (yi[i] - theta0), 0);
+  const slopeFE = sumWXY / sumWX2;
+  const Q1 = yi.reduce((s, y, i) => s + w0[i] * Math.pow((y - theta0) - slopeFE * xCentered[i], 2), 0);
+  const c1 = c0 - xCentered.reduce((s, xx, i) => s + w0[i] * w0[i] * xx * xx, 0) / sumWX2;
+  const tau2_1 = Math.max(0, (Q1 - (k - 2)) / c1);
 
-  const predicted = x.map(xx => beta0 + beta1 * xx);
-  const Q1 = yi.reduce((s, y, i) => s + w0[i] * Math.pow(y - predicted[i], 2), 0);
-  const tau2_1 = Math.max(0, (Q1 - (k - 2)) / c0);
+  // Mixed-effects coefficients at the residual tau2, on the user's scale of x (intercept = effect at x = 0)
+  const w1 = vi.map(v => 1 / (v + tau2_1));
+  const sumW1 = w1.reduce((a, b) => a + b, 0);
+  const xBar1 = x.reduce((s, xx, i) => s + w1[i] * xx, 0) / sumW1;
+  const yBar1 = yi.reduce((s, y, i) => s + w1[i] * y, 0) / sumW1;
+  const beta1 = x.reduce((s, xx, i) => s + w1[i] * (xx - xBar1) * (yi[i] - yBar1), 0) /
+    x.reduce((s, xx, i) => s + w1[i] * (xx - xBar1) * (xx - xBar1), 0);
+  const beta0 = yBar1 - beta1 * xBar1;
 
   // R-squared (proportion of between-study variance explained)
   const R2 = tau2_0 > 0 ? Math.max(0, 1 - tau2_1 / tau2_0) : 0;

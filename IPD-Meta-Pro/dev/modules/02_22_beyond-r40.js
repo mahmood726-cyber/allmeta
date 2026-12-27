@@ -1433,6 +1433,7 @@ const BeyondR40 = {
 
 
         const toNum = function(v) {
+            if (v === null || v === undefined || String(v).trim() === '') return null; // Number('') is 0: a blank age is not age 0
 
             const n = Number(v);
 
@@ -1441,6 +1442,7 @@ const BeyondR40 = {
         };
 
         const asBin = function(v) {
+            if (v === null || v === undefined || String(v).trim() === '') return null; // a blank arm is not the control arm
 
             const n = Number(v);
 
@@ -1466,7 +1468,7 @@ const BeyondR40 = {
 
             const p = X[0].length;
 
-            if (n <= p + 1) return null;
+            if (n <= p) return null;
 
             const XtX = Array.from({ length: p }, () => Array(p).fill(0));
 
@@ -1524,11 +1526,16 @@ const BeyondR40 = {
 
 
 
+        const arms = typeof ipdResolveBinaryArmMapping === 'function' ? ipdResolveBinaryArmMapping(ipdData, treatmentVar) : { error: 'Need treatment coded 0/1 or Control/Treatment' };
         const cleaned = ipdData.map(function(r) {
 
             const y = toNum(r[outcomeVar]);
 
-            const t = asBin(r[treatmentVar]);
+            let t = asBin(r[treatmentVar]);
+            if (t === null && !arms.error) { // words that Run Analysis reads (usual care, sham, a drug name against placebo)
+                const token = ipdNormalizeArmToken(r[treatmentVar]);
+                t = token && token === arms.treatmentToken ? 1 : token && token === arms.controlToken ? 0 : null;
+            }
 
             const c = toNum(r[covariateVar]);
 
@@ -1554,11 +1561,12 @@ const BeyondR40 = {
 
         const studyIds = Object.keys(byStudy);
 
-        if (studyIds.length < 2) return { error: "Need at least 2 studies with complete data" };
+        if (studyIds.length < 2) return { error: arms.error || "Need at least 2 studies with complete data" };
 
 
 
         const interactionStudies = [];
+        const excludedTrials = []; // named in the result: a trial is never left out without a word
 
         const ecologicalRows = [];
 
@@ -1572,7 +1580,8 @@ const BeyondR40 = {
 
             const n0 = rows.filter(r => r.t === 0).length;
 
-            if (n < 12 || n1 < 4 || n0 < 4) return;
+            // the four-term fit needs 5 patients (one residual df), and two in each arm
+            if (n < 5 || n1 < 2 || n0 < 2) { excludedTrials.push(sid + " (" + n1 + " treated, " + n0 + " control: too few for a within-trial fit)"); return; }
 
             const cMean = rows.reduce((s, r) => s + r.c, 0) / n;
 
@@ -1588,7 +1597,11 @@ const BeyondR40 = {
 
             const fit = fitOLS(y, X);
 
-            if (!fit || !Number.isFinite(fit.beta[3]) || !Number.isFinite(fit.se[3]) || fit.se[3] <= 0) return;
+            if (!fit || !Number.isFinite(fit.beta[3]) || !Number.isFinite(fit.se[3]) || fit.se[3] <= 0) { excludedTrials.push(sid + " (the interaction cannot be estimated, e.g. no spread of the covariate in an arm)"); return; }
+            // An exact fit (e.g. two treated patients and no events among the controls) leaves rounding noise as the SE,
+            // and that trial would then take nearly all the weight.
+            const rss = y.reduce((s, yi, i) => s + Math.pow(yi - X[i].reduce((a, x, j) => a + x * fit.beta[j], 0), 2), 0);
+            if (rss <= 1e-20 * y.reduce((s, yi) => s + yi * yi, 0)) { excludedTrials.push(sid + " (" + n1 + " treated, " + n0 + " control: the fit is exact, so its standard error cannot be estimated)"); return; }
 
             const mean1 = rows.filter(r => r.t === 1).reduce((s, r) => s + r.y, 0) / n1;
 
@@ -1643,16 +1656,22 @@ const BeyondR40 = {
         );
 
         const ecoBias = eco.slope - pooledWithin.estimate;
-
-
-
+        const ecoTest = this._ecologicalBiasTest(ecoBias, pooledWithin.se, eco.slopeSE, ecologicalRows.length);
+        const binaryOutcome = cleaned.every(r => r.y === 0 || r.y === 1);
+        const settings = typeof ipdSettingsOfShownResults === 'function' ? ipdSettingsOfShownResults() : (APP.config || {});
+        const survivalOutcome = binaryOutcome && settings.outcomeType === 'survival';
         return {
-
             method: "Centered One-Stage Interaction IPD-MA",
+            scale: survivalOutcome
+                ? "Difference in the proportion with an event, per unit of the covariate. FOLLOW-UP TIME IS IGNORED: this is not a hazard ratio interaction."
+                : binaryOutcome
+                    ? "Difference in the proportion with an event, per unit of the covariate (not an odds ratio interaction)."
+                    : "Difference in means, per unit of the covariate.",
 
             nStudies: interactionStudies.length,
+            excludedTrials: excludedTrials,
 
-            nPatients: cleaned.length,
+            nPatients: ecologicalRows.reduce((s, r) => s + r.n, 0),
 
             variables: {
 
@@ -1694,17 +1713,7 @@ const BeyondR40 = {
 
             },
 
-            ecologicalBias: {
-
-                estimate: ecoBias,
-
-                interpretation: Math.abs(ecoBias) > Math.abs(pooledWithin.estimate) * 0.25 ?
-
-                    "Meaningful ecological bias detected; prefer centered within-trial interaction estimate." :
-
-                    "Limited ecological bias detected."
-
-            },
+            ecologicalBias: ecoTest,
 
             studyLevel: interactionStudies.map(s => ({ study: s.study, interaction: s.yi, se: s.se, n: s.n })),
 
@@ -4229,13 +4238,17 @@ const BeyondR40 = {
 
         // Calculate p-values
 
-        const pValues = studies.map(s => {
+        // z is kept with each p: the 33% power test below needs it
 
-            const z = s.yi / Math.sqrt(s.vi);
+        const sig = studies.map(s => {
 
-            return 2 * (1 - jStat.normal.cdf(Math.abs(z), 0, 1));
+            const z = Math.abs(s.yi / Math.sqrt(s.vi));
 
-        }).filter(p => p < 0.05); // Only significant studies
+            return { z: z, p: 2 * AlmTail.pnormUpper(z) };
+
+        }).filter(o => o.p < 0.05); // Only significant studies
+
+        const pValues = sig.map(o => o.p);
 
 
 
@@ -4251,11 +4264,11 @@ const BeyondR40 = {
 
         const nLow = pValues.filter(p => p < 0.025).length;
 
-        const rightSkewP = 1 - jStat.binomial.cdf(nLow - 1, nSig, 0.5);
+        const rightSkewP = ipdBinomUpper(nLow, nSig, 0.5); // IPD-Modal: jStat.binomial does not exist in the page's jStat shim
 
 
 
-        // Flat test (uniform under null = no effect)
+        // Uniformity test (uniform under null = no effect). A SMALL p-value rejects uniformity: the curve is NOT flat.
 
         // Using chi-square test for uniformity
 
@@ -4271,25 +4284,67 @@ const BeyondR40 = {
 
         const chiSq = observed.reduce((s, o) => s + Math.pow(o - expected, 2) / expected, 0);
 
-        const flatTestP = 1 - jStat.chisquare.cdf(chiSq, bins.length - 2);
+        const flatTestP = AlmTail.pchisqUpper(chiSq, bins.length - 2);
 
 
 
-        // 33% power test (evidential value even if underpowered)
+        // 33% power test (Simonsohn, Nelson & Simmons 2014; p-curve app 4.x; same formulas as allmeta p-curve/index.html).
 
-        const pp33 = pValues.map(p => {
+        // ncp gives two-sided power 1/3 at alpha = .05; pp33 = 1 - S(z)/S(c) with S(x) = P(|Z + ncp| > x);
 
-            // PP-value under 33% power assumption
+        // Z = sum qnorm(pp33)/sqrt(k), p = Phi(Z). A SMALL p means the curve is flatter than 33% power would give.
 
-            // Simplified: transform to uniform under H1 with 33% power
+        const C05 = 1.959963984540054;
 
-            return Math.min(1, p / 0.33);
+        const S2 = (x, m) => AlmTail.pnormUpper(x - m) + AlmTail.pnormUpper(x + m);
 
-        });
+        let ncpLo = 0, ncpHi = 40;
 
-        const stoufferZ33 = pp33.reduce((s, p) => s + jStat.normal.inv(1 - p, 0, 1), 0) / Math.sqrt(nSig);
+        for (let i = 0; i < 200; i++) {
 
-        const power33P = 1 - jStat.normal.cdf(stoufferZ33, 0, 1);
+            const m = (ncpLo + ncpHi) / 2;
+
+            if (m === ncpLo || m === ncpHi) break;
+
+            if (S2(C05, m) < 1 / 3) ncpLo = m; else ncpHi = m;
+
+        }
+
+        const ncp33 = (ncpLo + ncpHi) / 2;
+
+        // normal quantile: jStat start, polished on the tail scale
+
+        const qnormAcc = (pp) => {
+
+            const q = pp < 0.5 ? pp : 1 - pp;
+
+            let x = Math.abs(jStat.normal.inv(q, 0, 1));
+
+            if (!isFinite(x)) x = Math.sqrt(-2 * Math.log(q));
+
+            for (let i = 0; i < 50; i++) {
+
+                const d = (AlmTail.pnormUpper(x) - q) / (Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI));
+
+                const step = d / (1 + 0.5 * x * d);
+
+                x += step;
+
+                if (Math.abs(step) <= 1e-16 * Math.max(1, x)) break;
+
+            }
+
+            return pp < 0.5 ? -x : x;
+
+        };
+
+        const den33 = S2(C05, ncp33);
+
+        const pp33 = sig.map(o => Math.min(Math.max(1 - S2(o.z, ncp33) / den33, 2.2e-16), 1 - 2.2e-16));
+
+        const stoufferZ33 = pp33.reduce((s, p) => s + qnormAcc(p), 0) / Math.sqrt(nSig);
+
+        const power33P = AlmTail.pnormUpper(-stoufferZ33);
 
 
 
@@ -4301,9 +4356,9 @@ const BeyondR40 = {
 
             interpretation = "P-curve is right-skewed: evidential value present";
 
-        } else if (flatTestP < 0.05) {
+        } else if (power33P < 0.05) {
 
-            interpretation = "P-curve is flat: results may be p-hacked or lack evidential value";
+            interpretation = "P-curve is flatter than expected with 33% power: evidential value inadequate or absent";
 
         } else {
 
@@ -4333,15 +4388,15 @@ const BeyondR40 = {
 
                 rightSkew: { statistic: nLow / nSig, pValue: rightSkewP, conclusion: rightSkewP < 0.05 ? "Right-skewed" : "Not right-skewed" },
 
-                flatness: { chiSquare: chiSq, pValue: flatTestP, conclusion: flatTestP < 0.05 ? "Flat (concerning)" : "Not flat" },
+                flatness: { chiSquare: chiSq, pValue: flatTestP, conclusion: flatTestP < 0.05 ? "Uniformity rejected: the curve is not flat" : "Uniformity not rejected: a flat curve is not ruled out" },
 
-                power33: { z: stoufferZ33, pValue: power33P, conclusion: power33P < 0.05 ? "Evidence even at 33% power" : "Insufficient at 33% power" }
+                power33: { z: stoufferZ33, pValue: power33P, ncp: ncp33, conclusion: power33P < 0.05 ? "Flatter than 33% power: evidential value inadequate or absent" : "Not flatter than 33% power" }
 
             },
 
             interpretation: interpretation,
 
-            evidentialValue: rightSkewP < 0.05 && flatTestP > 0.05,
+            evidentialValue: rightSkewP < 0.05,
 
             reference: "Simonsohn U, Nelson LD, Simmons JP (2015). P-curve and effect size: Correcting for publication bias using only significant results. Perspectives on Psychological Science, 10(4), 535-547."
 
@@ -4359,219 +4414,67 @@ const BeyondR40 = {
 
 
 
+    // Across-trial minus within-trial slope, with its own test. A difference is not evidence of bias unless it is
+    // larger than chance allows, and no difference is not evidence that there is none.
+    _ecologicalBiasTest: function(difference, seWithin, seAcross, nTrials) {
+        const se = Math.sqrt(seWithin * seWithin + seAcross * seAcross);
+        const testable = nTrials >= 3 && [difference, se].every(Number.isFinite) && seAcross > 0;
+        // The across-trial SE has only k - 2 degrees of freedom, so the reference is t (Satterthwaite), not the normal
+        // curve: with 3 trials and no bias the normal curve said "differs" about one time in five.
+        const df = testable ? (nTrials - 2) * Math.pow(se / seAcross, 4) : null;
+        const p = testable ? 2 * AlmTail.ptUpper(Math.abs(difference) / se, df) : null;
+        const crit = testable ? Stats.tQuantile(1 - (1 - ((APP.config || {}).confLevel || 0.95)) / 2, df) : null;
+        return {
+            estimate: difference,
+            se: testable ? se : null,
+            df: df,
+            ci: testable ? { lower: difference - crit * se, upper: difference + crit * se } : null,
+            pValue: p,
+            interpretation: p === null
+                ? "Not tested: the across-trial slope needs at least 3 trials with different covariate means."
+                : p < 0.05
+                    ? "The across-trial slope differs from the within-trial interaction. Use the within-trial estimate."
+                    : "No clear difference between the across-trial slope and the within-trial interaction. With " + nTrials + " trials this does not rule out ecological bias; the within-trial estimate remains the one to use."
+        };
+    },
+
     // Feature 15: Ecological Bias Decomposition
 
     // Reference: Hua et al. (2017) Statistics in Medicine
+    // Within-trial part: per trial, outcome ~ treatment + centred covariate + their product, then pooled (REML).
 
     ecologicalBiasDecomp: function(ipdData, outcome, treatment, covariate, studyVar) {
-
         if (!ipdData || !outcome || !treatment || !covariate || !studyVar) {
-
             return { error: "IPD data with outcome, treatment, covariate, and study variables required" };
-
         }
-
-
-
-        // Group by study
-
-        const studies = {};
-
-        ipdData.forEach(row => {
-
-            const sid = row[studyVar];
-
-            if (!studies[sid]) studies[sid] = [];
-
-            studies[sid].push(row);
-
-        });
-
-
-
-        const studyNames = Object.keys(studies);
-
-        const k = studyNames.length;
-
-        if (k < 2) return { error: "Need at least 2 studies" };
-
-
-
-        // Calculate within-study and across-study effects
-
-        let withinEffects = [];
-
-        let studyMeans = [];
-
-
-
-        studyNames.forEach(sid => {
-
-            const sData = studies[sid];
-
-            const n = sData.length;
-
-
-
-            // Study mean of covariate
-
-            const covMean = sData.reduce((s, r) => s + (parseFloat(r[covariate]) || 0), 0) / n;
-
-
-
-            // Within-study regression (centered covariate)
-
-            const centeredData = sData.map(r => ({
-
-                y: parseFloat(r[outcome]) || 0,
-
-                trt: parseFloat(r[treatment]) || 0,
-
-                cov: (parseFloat(r[covariate]) || 0) - covMean,
-
-                covCentered: (parseFloat(r[covariate]) || 0) - covMean
-
-            }));
-
-
-
-            // Simple within-study interaction effect
-
-            const trtEffect = this._simpleRegression(
-
-                centeredData.map(d => d.trt * d.cov),
-
-                centeredData.map(d => d.y)
-
-            );
-
-
-
-            withinEffects.push({
-
-                study: sid,
-
-                effect: trtEffect.slope,
-
-                se: trtEffect.slopeSE,
-
-                n: n
-
-            });
-
-
-
-            // Study-level mean outcome by treatment
-
-            const trt1 = sData.filter(r => parseFloat(r[treatment]) === 1);
-
-            const trt0 = sData.filter(r => parseFloat(r[treatment]) === 0);
-
-            const meanY1 = trt1.length > 0 ? trt1.reduce((s, r) => s + parseFloat(r[outcome]) || 0, 0) / trt1.length : 0;
-
-            const meanY0 = trt0.length > 0 ? trt0.reduce((s, r) => s + parseFloat(r[outcome]) || 0, 0) / trt0.length : 0;
-
-
-
-            studyMeans.push({
-
-                study: sid,
-
-                covMean: covMean,
-
-                trtEffect: meanY1 - meanY0,
-
-                n: n
-
-            });
-
-        });
-
-
-
-        // Pool within-study effects
-
-        const withinWeights = withinEffects.map(e => 1 / (e.se * e.se));
-
-        const sumWithinW = withinWeights.reduce((a, b) => a + b, 0);
-
-        const pooledWithin = withinEffects.reduce((s, e, i) => s + withinWeights[i] * e.effect, 0) / sumWithinW;
-
-        const withinSE = Math.sqrt(1 / sumWithinW);
-
-
-
-        // Across-study (ecological) regression
-
-        const acrossResult = this._weightedRegression(
-
-            studyMeans.map(s => s.covMean),
-
-            studyMeans.map(s => s.trtEffect),
-
-            studyMeans.map(s => s.n)
-
-        );
-
-
-
-        // Ecological bias
-
-        const ecoBias = acrossResult.slope - pooledWithin;
-
-
-
+        const fit = this.centeredOneStageInteractionIPD(ipdData, outcome, treatment, covariate, studyVar);
+        if (fit.error) return { error: fit.error };
+        const within = fit.withinTrialInteraction, across = fit.acrossTrialAssociation;
+        const acrossSE = fit.nStudies >= 3 && across.se > 0 ? across.se : null;
+        // as confint(lm()) in R: t with k - 2 degrees of freedom
+        const acrossCrit = acrossSE === null ? null : Stats.tQuantile(1 - (1 - ((APP.config || {}).confLevel || 0.95)) / 2, fit.nStudies - 2);
         return {
-
+            nStudies: fit.nStudies,
+            nPatients: fit.nPatients,
+            variables: fit.variables,
+            scale: fit.scale,
             withinStudyEffect: {
-
-                estimate: pooledWithin,
-
-                se: withinSE,
-
-                ci: { lower: pooledWithin - getConfZ() *withinSE, upper: pooledWithin + getConfZ() *withinSE },
-
-                interpretation: "Effect of covariate on treatment-outcome relationship within studies"
-
+                estimate: within.estimate,
+                se: within.se,
+                ci: within.ci,
+                interpretation: "Treatment-covariate interaction within trials: change in the treatment effect per unit of the covariate"
             },
-
             acrossStudyEffect: {
-
-                estimate: acrossResult.slope,
-
-                se: acrossResult.slopeSE,
-
-                ci: { lower: acrossResult.slope - getConfZ() *acrossResult.slopeSE, upper: acrossResult.slope + getConfZ() *acrossResult.slopeSE },
-
-                interpretation: "Ecological association between study-level covariate and treatment effect"
-
+                estimate: across.estimate,
+                se: acrossSE,
+                ci: acrossSE === null ? null : { lower: across.estimate - acrossCrit * acrossSE, upper: across.estimate + acrossCrit * acrossSE },
+                interpretation: "Ecological association between the trial mean of the covariate and the treatment effect"
             },
-
-            ecologicalBias: {
-
-                estimate: ecoBias,
-
-                interpretation: ecoBias > 0 ? "Across-study association overestimates within-study effect" :
-
-                               ecoBias < 0 ? "Across-study association underestimates within-study effect" :
-
-                               "No ecological bias detected"
-
-            },
-
-            recommendation: Math.abs(ecoBias) > Math.abs(pooledWithin) * 0.5 ?
-
-                "Substantial ecological bias present. Use within-study effect for causal inference." :
-
-                "Ecological bias appears modest.",
-
-            reference: "Hua H, Burke DL, Crowther MJ, et al. (2017). One-stage individual participant data meta-analysis models: estimation of treatment-covariate interactions must avoid ecological bias by separating out within-trial and across-trial information. Statistics in Medicine, 36(5), 772-789."
-
+            ecologicalBias: fit.ecologicalBias,
+            excludedTrials: fit.excludedTrials,
+            reference: fit.reference
         };
-
     },
-
-
 
     // Feature 16: DEFT Approach
 
@@ -4587,52 +4490,24 @@ const BeyondR40 = {
 
 
 
-        // The DEFT estimate uses only within-study variation
-
-        // This is the debiased effect
-
-        const deftEstimate = ecoDecomp.withinStudyEffect.estimate;
-
-        const deftSE = ecoDecomp.withinStudyEffect.se;
-
-
-
-        // Naive estimate (ignoring ecological bias)
-
-        const naiveEstimate = ecoDecomp.acrossStudyEffect.estimate;
-
-
-
-        // Bias correction factor
-
-        const biasCorrection = ecoDecomp.ecologicalBias.estimate;
-
-
-
+        // DEFT uses the within-trial interaction only.
         return {
-
+            nStudies: ecoDecomp.nStudies,
+            nPatients: ecoDecomp.nPatients,
+            variables: ecoDecomp.variables,
+            scale: ecoDecomp.scale,
+            excludedTrials: ecoDecomp.excludedTrials,
             deftEstimate: {
-
-                estimate: deftEstimate,
-
-                se: deftSE,
-
-                ci: { lower: deftEstimate - getConfZ() *deftSE, upper: deftEstimate + getConfZ() *deftSE }
-
+                estimate: ecoDecomp.withinStudyEffect.estimate,
+                se: ecoDecomp.withinStudyEffect.se,
+                ci: ecoDecomp.withinStudyEffect.ci
             },
-
-            naiveEstimate: {
-
-                estimate: naiveEstimate,
-
-                biased: Math.abs(biasCorrection) > 0.1 * Math.abs(naiveEstimate)
-
+            acrossTrialEstimate: {
+                estimate: ecoDecomp.acrossStudyEffect.estimate,
+                se: ecoDecomp.acrossStudyEffect.se,
+                difference: ecoDecomp.ecologicalBias
             },
-
-            biasCorrection: biasCorrection,
-
-            interpretation: "DEFT estimate removes ecological bias by centering covariates within each study",
-
+            interpretation: "The DEFT estimate uses only differences between patients of the same trial, so it is free of ecological bias.",
             reference: "Fisher DJ, Carpenter JR, Morris TP, et al. (2017). Meta-analytical methods to identify who benefits most from treatments: daft, deluded, or DEFT? BMJ, 356, j573."
 
         };
@@ -4999,10 +4874,8 @@ const BeyondR40 = {
 
 
 
+        const level = (APP.config && APP.config.confLevel > 0 && APP.config.confLevel < 1) ? APP.config.confLevel : 0.95;
         const cvResults = [];
-
-
-
         // Leave-one-study-out cross-validation
 
         for (let i = 0; i < k; i++) {
@@ -5025,15 +4898,10 @@ const BeyondR40 = {
 
             const observed = testStudy.yi;
 
-            const predSE = Math.sqrt(trainResult.se * trainResult.se + trainResult.tau2);
-
-
-
-            // Coverage check
-
-            const covered = observed >= predicted - getConfZ() *predSE &&
-
-                           observed <= predicted + getConfZ() *predSE;
+            // What the left-out trial will show also varies by its own sampling error
+            const predSE = Math.sqrt(trainResult.se * trainResult.se + trainResult.tau2 + testStudy.vi);
+            const crit = Stats.tQuantile(1 - (1 - level) / 2, k - 2); // k - 1 trials in the fit, as the prediction interval
+            const covered = Math.abs(observed - predicted) <= crit * predSE;
 
 
 
@@ -5046,9 +4914,8 @@ const BeyondR40 = {
                 predicted: predicted,
 
                 error: observed - predicted,
-
                 squaredError: Math.pow(observed - predicted, 2),
-
+                interval: { lower: predicted - crit * predSE, upper: predicted + crit * predSE },
                 covered: covered
 
             });
@@ -5063,7 +4930,16 @@ const BeyondR40 = {
 
         const rmse = Math.sqrt(mse);
 
-        const coverage = cvResults.filter(r => r.covered).length / k * 100;
+        const nCovered = cvResults.filter(r => r.covered).length;
+        const coverage = nCovered / k * 100;
+        // Chance of this few or fewer inside when every interval has its nominal coverage. Summed on the log scale:
+        // (1 - level)^k underflows to 0 for a few hundred trials, and every term after it was then 0 too.
+        let pCoverage = 0;
+        for (let i = 0, logTerm = k * Math.log(1 - level); i <= nCovered; i++) {
+            pCoverage += Math.exp(logTerm);
+            logTerm += Math.log((k - i) / (i + 1) * level / (1 - level));
+        }
+        pCoverage = Math.min(1, pCoverage);
 
         const meanError = cvResults.reduce((s, r) => s + r.error, 0) / k;
 
@@ -5080,21 +4956,15 @@ const BeyondR40 = {
                 rmse: rmse,
 
                 coverage: coverage,
-
                 meanError: meanError,
-
-                expectedCoverage: 95
-
+                expectedCoverage: Number((level * 100).toFixed(1)),
+                coveragePValue: pCoverage
             },
-
             interpretation: {
-
-                calibration: Math.abs(meanError) < 0.1 ? "Good calibration" : "Potential calibration issues",
-
-                discrimination: rmse < 0.5 ? "Good predictive accuracy" : "Moderate/poor predictive accuracy",
-
-                coverage: coverage >= 90 ? "Adequate coverage" : "Undercoverage detected"
-
+                coverage: nCovered + " of " + k + " left-out trials lie inside the interval predicted from the others. " + (pCoverage < 0.05
+                    ? "That is fewer than expected by chance: the model understates how much trials differ."
+                    : "That is compatible with the expected coverage, but " + k + " trials can show only a large shortfall."),
+                errors: "The errors are in the units of the effect (log scale for ratios). Whether they are small enough is a clinical judgement."
             },
 
             reference: "Royston P, Parmar MKB, Sylvester R (2004). Construction and validation of a prognostic model across several studies, with an application in superficial bladder cancer. Statistics in Medicine, 23(6), 907-926."
@@ -8731,6 +8601,19 @@ function runBeyondR40(method) {
         );
         return { studyVar, treatmentVar, timeVar, eventVar, outcomeVar };
     };
+
+    // These methods compare two arms patient by patient. They read every code above 0 as treated, so with arms 0, 1 and 2
+    // two different treatments were silently joined. They now refuse what the main analysis refuses.
+    if (['ecologicalBiasDecomp', 'deftApproach', 'centeredOneStageInteractionIPD', 'nonlinearSplineInteractionIPDMA', 'piecewisePoissonIPDMA',
+        'rmstIPDMetaFromData', 'transportabilityIOWIPDMA', 'transportabilitySensitivityIPDMA', 'transportabilityOverlapStressIPDMA',
+        'kmReconstructionUncertaintyIPDMA', 'federatedPseudoObservationSurvivalIPDMA'].includes(method)) {
+        const core = inferCoreVars();
+        const arms = core && core.treatmentVar ? ipdResolveBinaryArmMapping(APP.data, core.treatmentVar) : {};
+        if (arms.error) {
+            outputDiv.innerHTML = '<div class="alert alert-warning">' + escapeHTML(arms.error) + '</div>';
+            return;
+        }
+    }
 
     const buildBeyondRNetwork = function() {
         try {
