@@ -46,12 +46,12 @@ test('sim03: the exported script gives the page\'s estimate and the one of metas
   const reference = c.copas.TE_slope[selected - 1];
   assert.ok(Number.isFinite(reference));
   assert.ok(Math.abs(fit.TE_adjust - reference) > 0.01);
-  const script = ADV.rScript(snap);
+  const script = ADV.rScript({ ...snap, shown: { te: fit.TE_adjust, se: fit.seTE_adjust } });
   assert.match(script, /the fit shown on the page, and what metasens::copas\(\) itself gives/);
   assert.match(script, /can change which point/);
   assert.match(script, /or cause it to be withheld/);
-  assert.match(script, /report\("Result shown on the page/);
-  assert.match(script, /report\("metasens::copas\(\) with these settings \(one start\)", fit\$pval\.rsb\)/);
+  assert.match(script, /show\("Result shown on the page/);
+  assert.match(script, /show\("metasens::copas\(\) with these settings \(one start\)", result\(fit\$pval\.rsb\)\)/);
   assert.doesNotMatch(script, /does not reproduce the displayed fit/);
   assert.doesNotMatch(script, /last digits|projected gradient/);
   assert.match(script, /fit <- metasens::copas\(m,/);
@@ -61,6 +61,7 @@ test('the download button and completion message say what the R script gives', (
   const button = html.match(/<button[^>]*id="btn-rscript"[^>]*>[\s\S]*?<\/button>/)[0];
   assert.match(button, /Download an R script of this fit/);
   assert.match(button, /what unmodified metasens::copas\(\) gives/);
+  assert.match(button, /In most cases R gives the page's result again/);
   assert.match(html, /prints the result shown here and what metasens::copas\(\) gives/i);
   assert.doesNotMatch(html, /does not reproduce the displayed fit/);
 });

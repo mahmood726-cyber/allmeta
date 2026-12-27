@@ -124,8 +124,12 @@
   }
   function rVec(a) { return 'c(' + a.map(rNum).join(', ') + ')'; }
 
-  // snap: { TE, seTE, labels, titles, method_tau, ngrid, level_ma, sign_rsb, settings } of the DISPLAYED fit.
+  // snap: { TE, seTE, labels, titles, method_tau, ngrid, level_ma, sign_rsb, settings, shown } of the DISPLAYED fit.
+  // shown: { te, se, lower, upper, gamma0, gamma1, pval }, or null when the page withholds the adjusted estimate.
   function rScript(snap) {
+    if (snap.shown === undefined) throw new Error('R script: the displayed result is missing');
+    var shown = snap.shown || {};
+    function rShown(x) { return Number.isFinite(x) ? rNum(x) : 'NA_real_'; }
     var st = snap.settings || {}, args = ['ngrid = ' + rNum(snap.ngrid), 'level.ma = ' + rNum(snap.level_ma),
       'sign.rsb = ' + rNum(snap.sign_rsb)];
     if (st.nlevels !== undefined) args.push('nlevels = ' + rNum(st.nlevels));
@@ -140,7 +144,9 @@
       '# Both use L-BFGS-B. metasens starts the search for residual selection bias once; the page starts it again',
       '# from the fit without that bias and keeps the better likelihood. This can change which point of the',
       '# orthogonal line is selected, and so the adjusted estimate, or cause it to be withheld.',
-      '# This script runs unmodified metasens::copas(), then adds the page\'s extra start(s) in R.',
+      '# This script prints the result shown on the page, runs unmodified metasens::copas(), and then adds the',
+      '# page\'s extra start(s) in R. In most cases that gives the page\'s result again. The two searches can still',
+      '# end at different points, and the script says so when that happens.',
       'for (p in c("meta", "metasens"))',
       '  if (!requireNamespace(p, quietly = TRUE)) stop("this script needs the R package ", p)',
       'if (as.character(packageVersion("metasens")) != "1.5.3" || as.character(packageVersion("meta")) != "8.5.0")',
@@ -154,6 +160,11 @@
       'fit <- metasens::copas(m, ' + args.join(', ') + ')',
       'print(fit)',
       'print(summary(fit))',
+      '',
+      '# The result shown on the page, copied from it (NA: the page withholds the adjusted estimate).',
+      'page <- list(te = ' + rShown(shown.te) + ', se = ' + rShown(shown.se) + ', lower = ' + rShown(shown.lower) +
+        ', upper = ' + rShown(shown.upper) + ',',
+      '             gamma0 = ' + rShown(shown.gamma0) + ', gamma1 = ' + rShown(shown.gamma1) + ', p = ' + rShown(shown.pval) + ')',
       '',
       '# The page\'s calculation: the same points and the same estimates, with the extra start(s).',
       'g0 <- c(10, fit$x.slope * (max(fit$gamma0) - min(fit$gamma0)) + min(fit$gamma0))',
@@ -177,17 +188,30 @@
       '  if (!inherits(o0, "try-error")) keep_better(i, c(o0$par[1], o0$par[2], 0, o0$par[3]))'] : [], [
       '}',
       'p_page <- 1 - pchisq(2 * (fit$loglik1[ord] - loglik2), df = 1)',
-      'report <- function(title, p) {',
-      '  s <- which(p > fit$sign.rsb)[1]  # the first point without residual selection bias',
+      'show <- function(title, r) {',
       '  cat("\\n", title, "\\n", sep = "")',
-      '  if (is.na(s)) return(cat("  no adjusted estimate: every point shows residual selection bias\\n"))',
-      '  z <- qnorm(1 - (1 - fit$level.ma) / 2)',
-      '  cat(sprintf("  adjusted estimate %.6f, SE %.6f, CI %.6f to %.6f\\n", fit$TE.slope[s], fit$seTE.slope[s],',
-      '              fit$TE.slope[s] - z * fit$seTE.slope[s], fit$TE.slope[s] + z * fit$seTE.slope[s]))',
-      '  cat(sprintf("  gamma0 %.4f, gamma1 %.4f, p for residual selection bias %.4f\\n", g0[ord[s]], g1[ord[s]], p[s]))',
+      '  if (is.na(r$te)) return(cat("  no adjusted estimate: every point shows residual selection bias\\n"))',
+      '  cat(sprintf("  adjusted estimate %.6f, SE %.6f, CI %.6f to %.6f\\n", r$te, r$se, r$lower, r$upper))',
+      '  cat(sprintf("  gamma0 %.4f, gamma1 %.4f, p for residual selection bias %.4f\\n", r$gamma0, r$gamma1, r$p))',
       '}',
-      'report("Result shown on the page (extra start, better likelihood kept)", p_page)',
-      'report("metasens::copas() with these settings (one start)", fit$pval.rsb)',
+      'result <- function(p) {',
+      '  s <- which(p > fit$sign.rsb)[1]  # the first point without residual selection bias',
+      '  if (is.na(s)) return(list(te = NA_real_))',
+      '  z <- qnorm(1 - (1 - fit$level.ma) / 2)',
+      '  list(te = fit$TE.slope[s], se = fit$seTE.slope[s], lower = fit$TE.slope[s] - z * fit$seTE.slope[s],',
+      '       upper = fit$TE.slope[s] + z * fit$seTE.slope[s], gamma0 = g0[ord[s]], gamma1 = g1[ord[s]], p = p[s])',
+      '}',
+      'recalc <- result(p_page)',
+      'show("Result shown on the page (copied from the page)", page)',
+      'show("Recalculated in R with the page\'s extra start", recalc)',
+      '# "Different" means by more than 1e-4 of the smallest study standard error, so it does not depend on the units.',
+      'if (is.na(page$te) != is.na(recalc$te) || (!is.na(page$te) && abs(page$te - recalc$te) > 1e-4 * min(seTE))) {',
+      '  cat("\\nNote: R\'s search ended at another point than the page\'s search, so the recalculated result differs",',
+      '      "from the result shown on the page.\\n")',
+      '} else {',
+      '  cat("\\nThe recalculated estimate agrees with the page.\\n")',
+      '}',
+      'show("metasens::copas() with these settings (one start)", result(fit$pval.rsb))',
       'if (interactive()) plot(fit)',
       'sessionInfo()',
       ''

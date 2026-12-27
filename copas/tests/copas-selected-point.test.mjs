@@ -60,15 +60,34 @@ test('the page shows the pair, both probabilities and the sensitivity note', () 
 
 test('the R script adds the second start, and the start at tau = 0 only when it is on', () => {
   const snap = { TE, seTE, labels: TE.map((_, i) => String(i + 1)), method_tau: 'REML', ngrid: 20, level_ma: 0.95,
-    sign_rsb: 0.1, settings: {} };
+    sign_rsb: 0.1, settings: {}, shown: null };
   const off = ADV.rScript(snap), on = ADV.rScript({ ...snap, tau0_start: true });
   for (const s of [off, on]) {
     assert.match(s, /fit <- metasens::copas\(m, ngrid = 20, level\.ma = 0\.95, sign\.rsb = 0\.1\)/);
     assert.match(s, /keep_better\(i, c\(fit\$TE\.slope\[i\], fit\$rho\.slope\[i\], fit\$tau\.slope\[i\], 0\)\)/);
-    assert.match(s, /report\("Result shown on the page/);
-    assert.match(s, /report\("metasens::copas\(\) with these settings \(one start\)"/);
+    assert.match(s, /show\("Result shown on the page/);
+    assert.match(s, /show\("Recalculated in R with the page's extra start"/);
+    assert.match(s, /show\("metasens::copas\(\) with these settings \(one start\)"/);
     assert.equal((s.match(/\{/g) || []).length, (s.match(/\}/g) || []).length);
   }
   assert.doesNotMatch(off, /start at tau = 0/);
   assert.match(on, /start at tau = 0/);
+});
+
+// Found in the second check of 27 Dec 2026: on these eight studies the page's search from the second start stops at
+// p 0.946 at the fourth point and R's own search gets to 0.469, so R selects another point (0.250307, not 0.260105).
+test('the R script carries the result shown on the page, so R cannot print another one under that name', () => {
+  const y = [0.25, 0.255, 0.108, 0.725, 0.065, 0.817, 0.354, 0.428];
+  const se = [0.067, 0.183, 0.382, 0.326, 0.145, 0.411, 0.2, 0.136];
+  const base = { TE: y, seTE: se, ngrid: 20, level_ma: 0.95, sign_rsb: 0.5 };
+  const f = CC.copas({ ...base, ...CC.metaforREML(y, se) });
+  near(f.TE_adjust, 0.260105, 1e-6, 'estimate on the page');
+  const snap = { ...base, labels: y.map((_, i) => String(i)), method_tau: 'REML', settings: {} };
+  const s = ADV.rScript({ ...snap, shown: { te: f.TE_adjust, se: f.seTE_adjust, lower: f.lower_adjust, upper: f.upper_adjust,
+    gamma0: f.selected_point.gamma0, gamma1: f.selected_point.gamma1, pval: f.pval_rsb_adj } });
+  assert.ok(s.includes(`page <- list(te = ${f.TE_adjust}, se = ${f.seTE_adjust},`), s);
+  assert.match(s, /show\("Result shown on the page \(copied from the page\)", page\)/);
+  assert.match(s, /R's search ended at another point than the page's search/);
+  assert.match(ADV.rScript({ ...snap, shown: null }), /page <- list\(te = NA_real_/);
+  assert.throws(() => ADV.rScript(snap), /displayed result is missing/);
 });

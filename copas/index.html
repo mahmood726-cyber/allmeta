@@ -202,7 +202,7 @@
           <input id="opt-rhobound" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0.9999"></label>
         <label for="opt-tau0start" style="display:flex;gap:0.4rem;align-items:flex-start"><input id="opt-tau0start" type="checkbox" style="width:auto;margin-top:0.2rem">
           <span>Also start the residual-selection-bias fit at &#964; = 0 and keep the better likelihood (off by default; not part of <code>metasens::copas()</code>, so the result can differ from R)</span></label>
-        <button type="button" id="btn-rscript" style="width:100%" disabled title="Prints the result shown on this page, recalculated in R with the page's extra starting value, and what unmodified metasens::copas() gives with these inputs and settings">Download an R script of this fit</button>
+        <button type="button" id="btn-rscript" style="width:100%" disabled title="Prints the result shown on this page, repeats the calculation in R with the page's extra starting value, and shows what unmodified metasens::copas() gives. In most cases R gives the page's result again; the script says when it does not">Download an R script of this fit</button>
         <div id="adv-msg" role="status" aria-live="polite" style="font-size:0.8rem;margin-top:0.4rem"></div>
       </details>
 
@@ -862,7 +862,9 @@
         labels: PI ? PI.studyLabels(rows.map(function (r) { return r.label; })).labels
                    : rows.map(function (r, i) { return String(i + 1); }),
         method_tau: tauUsed, ngrid: fit.ngrid, level_ma: fit.level_ma, sign_rsb: fit.sign_rsb, settings: advSet,
-        tau0_start: !!(fit.tau0_start && fit.tau0_start.used)
+        tau0_start: !!(fit.tau0_start && fit.tau0_start.used),
+        shown: fit.selected_point ? { te: fit.TE_adjust, se: fit.seTE_adjust, lower: fit.lower_adjust, upper: fit.upper_adjust,
+          gamma0: fit.selected_point.gamma0, gamma1: fit.selected_point.gamma1, pval: fit.pval_rsb_adj } : null
       };
       rScriptButton();
 
@@ -1410,7 +1412,7 @@
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
         var m = document.getElementById('adv-msg');
-        if (m) m.textContent = 'R script downloaded (copas-fit.R). It prints the result shown here and what metasens::copas() gives.';
+        if (m) m.textContent = 'R script downloaded (copas-fit.R). It prints the result shown here and what metasens::copas() gives, and repeats the page\'s calculation in R. In most cases that agrees with the page; the script says when it does not.';
       });
     })();
 

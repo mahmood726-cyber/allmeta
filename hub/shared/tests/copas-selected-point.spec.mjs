@@ -20,5 +20,6 @@ test('copas: the example shows its selected point, the sensitivity note and a ma
   await page.locator('details', { has: page.locator('#btn-rscript') }).evaluate(d => { d.open = true; });
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-rscript').click()]);
   expect(download.suggestedFilename()).toBe('copas-fit.R');
-  expect(await page.evaluate(() => window.__almCopasRScript())).toContain('Result shown on the page');
+  const script = await page.evaluate(() => window.__almCopasRScript());
+  expect(script).toContain('page <- list(te = ' + r.te_adjust + ',');
 });
