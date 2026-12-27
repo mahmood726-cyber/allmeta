@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: gmeta 2.3-1 (GPL (>= 2)); R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* shared/gmeta-exact.js — exact meta-analysis of 2x2 tables with rare events by combining confidence distributions,
  * as method "exact1" of R gmeta 2.3-1 (Liu, Liu, Xie 2014, JASA 109:1450-65; gmeta by Yang, Cheng, Xie, Qian).
  *

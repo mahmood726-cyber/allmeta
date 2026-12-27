@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 5.2-1 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* effect-size-converter/prepost-escalc.js -- B8: pre-post (paired, single-group) change measures of metafor::escalc
  * that the page lacked, with every escalc vtype these measures accept and correct = TRUE / FALSE.
  *

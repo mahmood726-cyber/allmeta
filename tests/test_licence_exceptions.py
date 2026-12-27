@@ -4,6 +4,9 @@ allmeta is MIT except files that carry a non-MIT SPDX header, such as shared/km-
 (GPL-2.0-only, a translation of R IPDfromKM, the KM reconstructor's default method; owner
 decision 14 Dec 2026). Every such file must be named in NOTICE, and the root README, the LICENSE
 file and CITATION.cff must point to the exception instead of saying "MIT" alone.
+
+A file whose own text says it is a port of an R package must carry such a header
+(test_files_that_say_they_port_an_r_package_declare_a_licence).
 """
 import re
 import subprocess
@@ -11,10 +14,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = ("node_modules/", "r-shiny/", "shared/vendor/")
+# A file that combines GPL-2-only with GPL-3 code: no single licence fits until one part is replaced.
+UNRESOLVED = "LicenseRef-allmeta-unresolved"
 
 
 def _non_mit_spdx_files():
-    out = subprocess.run(["git", "ls-files", "-z", "*.js", "*.mjs", "*.cjs", "*.html", "*.css"],
+    out = subprocess.run(["git", "ls-files", "-z", "*.js", "*.mjs", "*.cjs", "*.html", "*.css", "*.R"],
                          cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
     found = {}
     for rel in out:
@@ -46,8 +51,13 @@ def test_readme_does_not_claim_every_other_file_is_mit():
     section = re.search(r"^## Licen[cs]e\n(.*?)(?=^## |\Z)", readme, re.M | re.S).group(1)
     flat = " ".join(section.split())
     assert "Every other file is MIT" not in flat
-    for rel in _non_mit_spdx_files():
+    # The two files that need their own explanation are named; the ports of R packages are listed in
+    # NOTICE, and the README gives their number and points there.
+    for rel in ("shared/km-guyot-v1.js", "shared/rve-eigen.js"):
         assert rel in section, f"README licence section does not name {rel}"
+    n = len(_non_mit_spdx_files()) - 1  # all but rve-eigen.js, which is compiled code
+    assert re.search(rf"\b{n} files contain code ported from GPL-licensed R packages", flat), n
+    assert "LICENSES/" in section
     # Vendored third-party libraries (pdf.js and SheetJS are Apache-2.0) keep their own licences.
     assert "shared/vendor" in section
     # The webR/shinylive runtime under r-shiny/ ships R and CRAN packages under their own
@@ -97,7 +107,10 @@ def test_citation_cff_lists_both_licences():
     m = re.search(r"^license:\s*\n((?:\s+-\s+\S+\n)+)", cff, re.M)
     assert m, "CITATION.cff license: must be a list naming every licence in the repository"
     listed = re.findall(r"-\s+(\S+)", m.group(1))
-    assert listed == ["MIT", "GPL-2.0-only", "GPL-3.0"], listed
+    assert listed == ["MIT", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later",
+                      "GPL-3.0"], listed
+    declared = set(_non_mit_spdx_files().values()) - {UNRESOLVED}
+    assert declared <= set(listed), declared - set(listed)
 
 
 # Third-party material that the SPDX scanner skips or cannot see (binary archives, fonts,
@@ -131,8 +144,49 @@ def _notice_blocks():
 
 def test_notice_pairs_each_non_mit_file_with_its_own_licence():
     blocks = _notice_blocks()
-    names = {"GPL-2.0-only": "version 2", "GPL-3.0": "version 3"}
+    names = {"GPL-2.0-only": "version 2", "GPL-3.0": "version 3", "GPL-2.0-or-later": "version 2 or any later",
+             "GPL-3.0-only": "version 3", "GPL-3.0-or-later": "version 3 or any later",
+             UNRESOLVED: "no single licence"}
     for rel, spdx in _non_mit_spdx_files().items():
         assert rel in blocks, f"NOTICE has no File: block for {rel}"
         assert re.search(r"\(" + re.escape(spdx) + r"\)", blocks[rel]) and names.get(spdx, spdx) in blocks[rel], \
             f"NOTICE gives {rel} the licence {blocks[rel]!r}, not {spdx}"
+
+
+def test_gpl_texts_are_in_the_repository():
+    for v in ("2", "3"):
+        text = (ROOT / "LICENSES" / f"GPL-{v}.0.txt").read_text(encoding="utf-8")
+        assert text.lstrip().startswith("GNU GENERAL PUBLIC LICENSE")
+        assert re.search(rf"Version {v}, ", text[:200])
+
+
+R_PACKAGES = ("pimeta|gmeta|metasens|metafor|meta|netmeta|dosresmeta|mixmeta|mvmeta|robumeta|EValue|nmathresh|dampack|"
+              "IPDfromKM|estmeansd|metamedian|puniform|RBesT|gsDesign|rpact|PublicationBias|mada|clubSandwich")
+PORT_CLAIM = re.compile(
+    r"(?:\bports?(?: the algorithms)? of(?: the)?(?: R)?(?: packages?)?|\bported from|\bTransliterated from)\s+"
+    rf"(?:deparse\()?`?(?:{R_PACKAGES})(?::{{2,3}}|\b(?!-))", re.I)
+# Files that only mention somebody else's port, checked by hand on 26 Dec 2026.
+MENTIONS_ONLY = {
+    "HTA/src/engine/frontierMeta.js",       # calls shared/copas-core.js
+    "copas/index.html",                     # calls shared/copas-core.js
+    "km-reconstructor/index.html",          # describes shared/km-guyot-v1.js
+    "dose-response-ma/index.html",          # describes shared/dose-response.js
+    "hub/projects.js",                      # catalogue text about mapriors
+    "pubbias-tests/fsn-ui.js",              # calls pubbias-tests/fsn.js
+}
+
+
+def test_files_that_say_they_port_an_r_package_declare_a_licence():
+    out = subprocess.run(["git", "ls-files", "-z", "*.js", "*.html"], cwd=ROOT, capture_output=True, text=True,
+                         check=True).stdout.split("\0")
+    declared, missing = _non_mit_spdx_files(), []
+    for rel in out:
+        if not rel or rel.startswith(SKIP_DIRS) or "/tests/" in rel or rel in MENTIONS_ONLY:
+            continue
+        text = (ROOT / rel).read_text(encoding="utf-8", errors="replace")
+        # join comment lines, so that a claim broken over two lines is still read
+        flat = re.sub(r"\s*\n\s*(?:\*|//)?\s*", " ", text)
+        m = PORT_CLAIM.search(flat)
+        if m and rel not in declared:
+            missing.append((rel, flat[max(0, m.start() - 30):m.end() + 40]))
+    assert not missing, missing
