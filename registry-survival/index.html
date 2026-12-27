@@ -431,9 +431,13 @@
       return g ? "Events and censorings of an interval are placed at its end, so the posted number at risk is met just after each time, not at it. R's survfit counts at the time: for arm " + g.who + " at time " + g.t + " it shows " + g.got + " where " + g.posted + " is posted (the largest gap)." : "";
     }
     // "Efron", "Breslow", "exact", "" when none is named, or "unclear" when two are, or one is denied ("exact, not Efron").
+    // A denial counts only when it is about the named method: "non-stratified, Efron ties" still names Efron.
+    var TIES_NAME = "(?:efron|breslow|exact|discrete)", TIES_FILL = "(?:\\s+(?:the|a|an|any|use|used|using|of|with|by|from|on|to|based|handled|handling|say|state|specified|stated|reported|known|clear|sure|whether|if|that|tie|ties|tied|method|approximation|correction|were|was|is|are))*";
+    var TIES_DENIED = new RegExp("(?:\\b(?:not|no|without|instead|rather|than|except|never|neither|nor)|n['\u2019]t)" + TIES_FILL + "[\\s(\"'\u2018\u201c]+" + TIES_NAME +
+      "|\\bnon[-\\s\u2010\u2011]*" + TIES_NAME + "|" + TIES_NAME + "(?:['\u2019]s)?" + TIES_FILL + "(?:\\s+(?:not|never)|n['\u2019]t)(?:(?=\\s*(?:$|[).,;]))|\\s+(?:been\\s+)?(?:used?|applied|chosen|specified|stated|reported|known|clear|sure)\\b)", "i");
     function tiesMethod(method) {
       var names = (method.toLowerCase().match(/efron|breslow|exact|discrete/g) || []).map(function (n) { return n === "efron" ? "Efron" : n === "breslow" ? "Breslow" : "exact"; });
-      if (names.some(function (n) { return n !== names[0]; }) || (names.length && /\b(not|no|non|without|instead|rather|than|except|never)\b|n't\b/i.test(method))) return "unclear";
+      if (names.some(function (n) { return n !== names[0]; }) || TIES_DENIED.test(method)) return "unclear";
       return names[0] || "";
     }
     // What a method text says beyond a Cox model of the two arms and its ties: strata, covariates, another test.

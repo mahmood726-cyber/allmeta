@@ -303,6 +303,27 @@ test("the posted ties method decides the HR it is compared with", () => {
   }
 });
 
+test("a method text that denies something other than the ties method still names it", () => {
+  const first = page(); first.run(A());
+  const rows = parse(first.csv()).slice(1), arm = (id) => rows.filter((x) => x[0] === id).map((x) => ({ time: +x[2], event: x[3] === "1" }));
+  const text = (value, method) => { const t = A(); t.hr = { value, favors_arm_id: "e", method }; const p = page(); p.run(t); return p.text(); };
+  const UNCLEAR = /was not compared with the reconstruction: the text does not say clearly how ties were handled/;
+  for (const ties of ["Efron", "Breslow"]) {
+    const right = +cox(arm("e"), arm("c"), ties).toFixed(3);
+    for (const method of [`Cox regression, non-stratified, unadjusted, ${ties} ties`, `Cox, non-adjusted, ${ties}`, `non-stratified ${ties}`, `${ties} ties, non-stratified`]) {
+      const good = text(right, method), wrong = text(.1, method);
+      assert.doesNotMatch(good, UNCLEAR, method); assert.doesNotMatch(good, /The posted HR is/, method);
+      assert.match(wrong, /The posted HR is 0\.1; the reconstruction gives/, method);
+    }
+    // these name strata or covariates, so another rule leaves the HR out; it must not be put down to the ties
+    for (const method of [`Cox model, not stratified, ${ties} ties`, `Cox without covariates, ${ties}`, `Cox (${ties} ties, no covariates)`, `${ties} ties; not adjusted for baseline`, `no strata; ${ties}'s method`,
+      `Cox ${ties} without strata`, `Cox ${ties} ties not adjusted`]) assert.doesNotMatch(text(right, method), UNCLEAR, method);
+    for (const method of [`not ${ties}`, `Cox, non-${ties}`, `Cox, no ${ties} ties`, `Cox, not using the ${ties} method`, `Cox without ${ties}`, `Cox, ${ties} was not used`, `Cox (not ${ties})`, `Cox, non-stratified, not ${ties}`,
+      `rather than ${ties}`, `didn't use ${ties}`, `not stated whether ${ties}`, `instead of ${ties}'s`, `${ties} ties not used`])
+      assert.match(text(right, method), UNCLEAR, method);
+  }
+});
+
 test("recounted from the exported patients, a posted number is named exactly when it is not met", () => {
   let seed = 20261227;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = (a) => a[Math.floor(rnd() * a.length)];
