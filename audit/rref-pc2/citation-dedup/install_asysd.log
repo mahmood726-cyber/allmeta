@@ -1,0 +1,57 @@
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/rlang_1.3.0.zip'
+Content type 'application/zip' length 1652080 bytes (1.6 MB)
+==================================================
+downloaded 1.6 MB
+
+package 'rlang' successfully unpacked and MD5 sums checked
+
+The downloaded binary packages are in
+	F:\claude-temp\RtmpMfKDgt\downloaded_packages
+Registered S3 methods overwritten by 'readr':
+  method                    from 
+  as.data.frame.spec_tbl_df vroom
+  as_tibble.spec_tbl_df     vroom
+  format.col_spec           vroom
+  print.col_spec            vroom
+  print.collector           vroom
+  print.date_names          vroom
+  print.locale              vroom
+  str.col_spec              vroom
+missing:  
+Using GitHub PAT from the git credential store.
+Downloading GitHub repo camaradesuk/ASySD@HEAD
+── R CMD build ─────────────────────────────────────────────────────────────────
+* checking for file 'F:\claude-temp\RtmpMfKDgt\remotes54c4515e3afd\camaradesuk-ASySD-7b240f1/DESCRIPTION' ... OK
+* preparing 'ASySD':
+* checking DESCRIPTION meta-information ... OK
+* checking for LF line-endings in source and make files and shell scripts
+* checking for empty or unneeded directories
+* building 'ASySD_0.4.7.tar.gz'
+
+* installing *source* package 'ASySD' ...
+** this is package 'ASySD' version '0.4.7'
+** using staged installation
+** R
+** data
+*** moving datasets to lazyload DB
+** inst
+** byte-compile and prepare package for lazy loading
+** help
+*** installing help indices
+*** copying figures
+** building package indices
+** installing vignettes
+** testing if installed package can be loaded from temporary location
+** testing if installed package can be loaded from final location
+** testing if installed package keeps a record of temporary installation path
+* DONE (ASySD)
+ASySD 0.4.7 
+$RemoteSha
+[1] "7b240f14284e74d4d726e3a9a7e3c4e2bfd8a7f3"
+
+$RemoteRef
+[1] "HEAD"
+
+$Built
+[1] "R 4.6.0; ; 2026-12-24 17:43:18 UTC; windows"
+

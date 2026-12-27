@@ -140,7 +140,7 @@
     </section>
   </main>
 
-  <p class="footer-note"><strong>Method.</strong> All methods use the two-stage random-effects model y<sub>i</sub> ~ N(μ, σ<sub>i</sub>² + τ²) with known σ<sub>i</sub>. <em>HTS:</em> DerSimonian-Laird τ², variance 1/Σw, prediction interval μ̂ ± t<sub>K−2</sub>√(τ̂² + var(μ̂)), confidence interval with t<sub>K−1</sub>. <em>HK, SJ, KR, APX:</em> REML τ² with the Hartung, bias-corrected Sidik-Jonkman, Kenward-Roger or approximate variance of μ̂ (Partlett and Riley; Kenward-Roger has its own degrees of freedom ν − 1 for the prediction interval and ν for the confidence interval). <em>Bootstrap:</em> τ² is drawn from its confidence distribution, the inverse of 1 − Pr(Q ≤ Q<sub>obs</sub>), computed exactly from the distribution of a positive combination of χ² variables (Farebrother) and tabulated at 400 nodes with monotone cubic interpolation; each draw gives a predictive value μ̂<sub>b</sub> + z√τ²<sub>b</sub> − t<sub>K−1</sub>√v<sub>b</sub>, and the interval is its 2.5th and 97.5th percentile. <em>PL, BC:</em> profile likelihood and Bartlett-corrected profile likelihood confidence intervals (ML τ²). <strong>Checked against R:</strong> the code of pimeta 1.1.4 (CRAN) was run on 40 data sets at two levels (every method), and its compiled bootstrap sampler, which cannot run in a browser version of R, was compared through a line-by-line R port driven by R's own random number generator: the page reproduces R's random number stream (set.seed, runif, rnorm, rt) exactly, so the same seed gives the same interval. Closed-form methods agree to 1.5e-13, the bootstrap to 3e-15 in the limits, the Farebrother routine to 1.6e-15 against CompQuadForm::farebrother (scaled difference abs(page − R)/max(1, abs(R))). <strong>Faults and limits of the R package, kept so the page matches it:</strong> (1) REML, ML and profile estimates of τ² stop at a relative change of 1e-5, so pimeta's REML differs from the true REML (metafor) by up to 2.5e-5 in the 40 reference data sets; premature zero estimates can cause much larger differences on other inputs. PL and BC use uniroot with its default tolerance (about 1.2e-4) over those noisy τ² values. The option "Iterate to convergence" uses tighter stopping tolerances and compares two damped iteration starts with the zero boundary. This addresses premature zero estimates; numerical tolerances do not guarantee a global maximum or a fixed number of accurate digits. (2) Kenward-Roger can have ν − 1 ≤ 0 with few studies or no heterogeneity; R's qt then gives NaN or Inf and the prediction interval is missing or infinite, and the page does the same and says so. (3) pimeta accepts a standard error of 0; the page refuses it (the weight would be infinite). (4) The prediction-interval methods need at least 3 studies (t with K − 2 degrees of freedom); the bootstrap needs 2. <strong>Not covered:</strong> parallel computing (the page uses one thread), user-supplied draws of τ², and the effect-size converters of pimeta (see the effect size converter page). Everything runs on your device.</p>
+  <p class="footer-note"><strong>Method.</strong> All methods use the two-stage random-effects model y<sub>i</sub> ~ N(μ, σ<sub>i</sub>² + τ²) with known σ<sub>i</sub>. <em>HTS:</em> DerSimonian-Laird τ², variance 1/Σw, prediction interval μ̂ ± t<sub>K−2</sub>√(τ̂² + var(μ̂)), confidence interval with t<sub>K−1</sub>. <em>HK, SJ, KR, APX:</em> REML τ² with the Hartung, bias-corrected Sidik-Jonkman, Kenward-Roger or approximate variance of μ̂ (Partlett and Riley; Kenward-Roger has its own degrees of freedom ν − 1 for the prediction interval and ν for the confidence interval). The Hartung variance here is never below the classic variance 1/Σw: its factor q = Σw(y − μ̂)²/(K − 1) is held at 1 or above, as pimeta does. That is R meta's <code>adhoc.hakn.ci = "se"</code>, so with very similar studies (q below 1) the HK interval is wider than plain Hartung-Knapp. <em>Bootstrap:</em> τ² is drawn from its confidence distribution, the inverse of 1 − Pr(Q ≤ Q<sub>obs</sub>), computed exactly from the distribution of a positive combination of χ² variables (Farebrother) and tabulated at 400 nodes with monotone cubic interpolation; each draw gives a predictive value μ̂<sub>b</sub> + z√τ²<sub>b</sub> − t<sub>K−1</sub>√v<sub>b</sub>, and the interval is its 2.5th and 97.5th percentile. <em>PL, BC:</em> profile likelihood and Bartlett-corrected profile likelihood confidence intervals (ML τ²). <strong>Checked against R:</strong> the code of pimeta 1.1.4 (CRAN) was run on 40 data sets at two levels (every method), and its compiled bootstrap sampler, which cannot run in a browser version of R, was compared through a line-by-line R port driven by R's own random number generator: the page reproduces R's random number stream (set.seed, runif, rnorm, rt) exactly, so the same seed gives the same interval. Closed-form methods agree to 1.5e-13, the bootstrap to 3e-15 in the limits, the Farebrother routine to 1.6e-15 against CompQuadForm::farebrother (scaled difference abs(page − R)/max(1, abs(R))). <strong>Faults and limits of the R package, kept so the page matches it:</strong> (1) REML, ML and profile estimates of τ² stop at a relative change of 1e-5, so pimeta's REML differs from the true REML (metafor) by up to 2.5e-5 in the 40 reference data sets; premature zero estimates can cause much larger differences on other inputs. PL and BC use uniroot with its default tolerance (about 1.2e-4) over those noisy τ² values. The option "Iterate to convergence" uses tighter stopping tolerances and compares two damped iteration starts with the zero boundary. This addresses premature zero estimates; numerical tolerances do not guarantee a global maximum or a fixed number of accurate digits. (2) Kenward-Roger can have ν − 1 ≤ 0 with few studies or no heterogeneity; R's qt then gives NaN or Inf and the prediction interval is missing or infinite, and the page does the same and says so. (3) pimeta accepts a standard error of 0; the page refuses it (the weight would be infinite). (4) The prediction-interval methods need at least 3 studies (t with K − 2 degrees of freedom); the bootstrap needs 2. <strong>Not covered:</strong> parallel computing (the page uses one thread), user-supplied draws of τ², and the effect-size converters of pimeta (see the effect size converter page). Everything runs on your device.</p>
 
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -194,8 +194,23 @@
           else res[m] = P.pima(y, se, { method: m, alpha: o.alpha, B: o.B, seed: o.seed, sampling: o.sampling, tight: o.tight });
         } catch (e) { errs[m] = e.message; }
       });
-      return { y: y, se: se, res: res, errs: errs };
+      // Default mode keeps pimeta's stopping rule. Fit the iterated methods again to convergence so the page can say
+      // when the two differ: gap = largest change of a limit, as a fraction of the converged confidence interval's width.
+      var conv = {};
+      if (!o.tight) ITERATED.forEach(function (m) {
+        var d = res[m]; if (!d) return;
+        try {
+          var t = m === "PL" || m === "BC" ? P.cima(y, se, { method: m, alpha: o.alpha, tight: true }) : P.pima(y, se, { method: m, alpha: o.alpha, tight: true });
+          var w = t.uci - t.lci, gap = 0;
+          if (!(w > 0) || !isFinite(w)) return;
+          ["lpi", "upi", "lci", "uci"].forEach(function (f) { if (isFinite(d[f]) && isFinite(t[f])) gap = Math.max(gap, Math.abs(d[f] - t[f]) / w); });
+          conv[m] = { gap: gap, lpi: t.lpi, upi: t.upi, lci: t.lci, uci: t.uci, tau2h: t.tau2h };
+        } catch (e) { /* the converged fit is only a comparison: its failure never blocks the default result */ }
+      });
+      return { y: y, se: se, res: res, errs: errs, conv: conv };
     }
+    var ITERATED = ["HK", "SJ", "KR", "APX", "PL", "BC"], CONV_GAP = 1e-4;
+    function convDiffer(c) { return ITERATED.filter(function (m) { return c.conv && c.conv[m] && c.conv[m].gap > CONV_GAP; }); }
 
     function forest(c, o, studies) {
       var f = disp(o), m = c.res[o.method];
@@ -253,6 +268,14 @@
       });
       h += K.table("Prediction and confidence intervals by method", ["Method", "τ² estimate", pct + " prediction interval", "df (PI)", pct + " confidence interval", "df (CI)", "Average effect"], body, { id: "tbl-methods" });
       if (c.res.KR && (!(c.res.KR.nup > 0) || c.res.KR.nup < 1)) h += '<p class="msg warn" id="kr-note"><strong>Kenward-Roger:</strong> the degrees of freedom for the prediction interval are ν − 1 = ' + K.fmt(c.res.KR.nup, 4) + (c.res.KR.nup > 0 ? ", below 1, so the interval is extremely wide." : ", not above 0, so R gives no prediction interval (qt is NaN) and neither does this page.") + " This happens with few studies or little heterogeneity.</p>";
+      var differ = convDiffer(c);
+      if (differ.length) {
+        h += '<p class="msg warn" id="converge-note"><strong>The default stopping rule matters for these data.</strong> The intervals above use the stopping rule of R pimeta (relative change below 1e-5, which stops early when the outcome is in small units), so they equal pimeta. Iterated to convergence, they would be: ' +
+          differ.map(function (m) { var t = c.conv[m], pi = m !== "PL" && m !== "BC"; return K.esc(NAMES[m]) + ": " + (pi ? "prediction " + interval(f, t.lpi, t.upi) + ", " : "") + "confidence " + interval(f, t.lci, t.uci) + " (τ² " + K.fmt(t.tau2h, 4) + ")"; }).join("; ") +
+          '. Tick "Iterate to convergence" to use the converged values.</p>';
+      }
+      var zw = K.zeroWidthMethods(c.res, ORDER);
+      if (zw.length) h += '<p class="msg warn" id="zero-width-note"><strong>Zero-width interval:</strong> ' + K.esc(zw.map(function (m) { return NAMES[m]; }).join(", ")) + " " + (zw.length > 1 ? "give" : "gives") + " an interval whose two limits are equal. The study estimates do not differ, so a variance (or a bootstrap draw) built from their spread is exactly 0. This is the formula's output, not a sign that the effect is known exactly; use a row with a positive width.</p>";
       if (o.tight) h += '<p class="hint" id="tight-note">"Iterate to convergence" is on: REML, ML and profile likelihood values use tighter numerical tolerances and may differ substantially from R pimeta, which stops at 1e-5.</p>';
       if (c.res.boot && c.res.boot.notes) { var nt = c.res.boot.notes; if (nt.identical) h += '<p class="msg warn">All estimates are identical: every τ² draw is 0 and the bootstrap intervals have zero width.</p>'; if (nt.nInf) h += '<p class="msg warn">' + nt.nInf + " draws of τ² were beyond the search limit and are treated as infinite. Interval endpoints may still be finite because they are percentiles of all draws.</p>"; if (nt.nNA) h += '<p class="msg warn">' + nt.nNA + " draws of τ² could not be generated and were left out.</p>"; }
       $("result").innerHTML = h;
@@ -260,7 +283,7 @@
       var w = c.se.map(function (s) { return 1 / (s * s); }), sw = w.reduce(function (a, b) { return a + b; }, 0), z = 1.959963984540054;
       $("studies").innerHTML = K.table("Studies as entered (fixed-effect weights)", ["Study", "Effect", "Standard error", "95% interval", "Weight"],
         inp.studies.map(function (s, i) { return [s.label, K.fmt(f(s.y), 4), K.fmt(s.se, 4), interval(f, s.y - z * s.se, s.y + z * s.se), (100 * w[i] / sw).toFixed(1) + "%"]; }), { id: "tbl-studies" });
-      last = { studies: inp.studies, opts: o, results: c.res, errors: c.errs };
+      last = { studies: inp.studies, opts: o, results: c.res, errors: c.errs, convergence: c.conv, convergenceDiffers: differ };
       window.__almPima = last;
       ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
       return true;
@@ -281,6 +304,10 @@
       lines.push("cima(y, se, alpha = alpha, method = \"PL\")", "cima(y, se, alpha = alpha, method = \"BC\")", "");
       var r = last.results, pick = function (m) { return r[m] ? m + ": prediction " + r[m].lpi + " to " + r[m].upi + "; confidence " + r[m].lci + " to " + r[m].uci : null; };
       lines.push("# Page results (analysis scale):"); ORDER.forEach(function (m) { var t = r[m] ? (m === "PL" || m === "BC" ? m + ": confidence " + r[m].lci + " to " + r[m].uci : pick(m)) : null; if (t) lines.push("#   " + t); });
+      if (last.convergenceDiffers && last.convergenceDiffers.length) {
+        lines.push("# With pimeta's stopping rule (used above and by the R calls) these methods differ from the values iterated to convergence", "# (page option \"Iterate to convergence\"); converged values, analysis scale:");
+        last.convergenceDiffers.forEach(function (m) { var t = last.convergence[m]; lines.push("#   " + m + ": " + (m === "PL" || m === "BC" ? "" : "prediction " + t.lpi + " to " + t.upi + "; ") + "confidence " + t.lci + " to " + t.uci); });
+      }
       if (o.tight) lines.push("# \"Iterate to convergence\" was on: REML, ML and profile values used tighter numerical tolerances and may differ substantially from pimeta.");
       return lines.join("\n") + "\n";
     }

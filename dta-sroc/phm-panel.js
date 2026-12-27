@@ -354,7 +354,7 @@
     return lines.join('\n');
   }
   function toCSV(c) {
-    const n = (v) => (v === null || v === undefined || !Number.isFinite(v) ? 'NA' : String(v)), m = c.model, q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+    const n = (v) => (v === null || v === undefined || !Number.isFinite(v) ? 'NA' : String(v)), m = c.model, q = (s) => { s = String(s); return '"' + (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s))) ? "'" : '') + s.replace(/"/g, '""') + '"'; };
     const rows = [['section', 'item', 'estimate', 'ci_lower', 'ci_upper', 'se', 'note']];
     rows.push(['model', 'theta', n(m.theta), n(m.lower), n(m.upper), n(m.se), q('Wald interval; sensitivity = FPR^theta')]);
     if (m.hetero) rows.push(['model', 'tau2', n(m.tau2), n(m.tau2Lower), n(m.tau2Upper), n(m.seTau2), q(m.boundary ? 'the likelihood is highest at 0' : '')]);

@@ -268,7 +268,7 @@
     return L.join('\n');
   }
   function toCSV(res) {
-    const q = (s) => '"' + String(s).replace(/"/g, '""') + '"', n = (x) => (x === null || x === undefined ? '' : Number.isFinite(x) ? String(x) : 'NA'), L = [];
+    const q = (s) => { s = String(s); return '"' + (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s))) ? "'" : '') + s.replace(/"/g, '""') + '"'; }, n = (x) => (x === null || x === undefined ? '' : Number.isFinite(x) ? String(x) : 'NA'), L = [];
     L.push('# multimodel inference; estimator ' + res.options.method + '; criterion ' + res.options.crit + '; variance ' + res.options.variance + '; level ' + res.options.level + '; studies ' + res.k);
     L.push(['rank', 'moderators', 'df', 'logLik', 'tau2', 'AICc', 'AIC', 'BIC', 'delta', 'weight', 'cumulative_weight', 'b_intrcpt', 'se_intrcpt']
       .concat(res.names.map((s) => 'b_' + s), res.names.map((s) => 'se_' + s)).join(','));

@@ -93,7 +93,7 @@
     <section class="panel">
       <h2>Judgement</h2>
       <div class="summary-grid" id="summary" aria-live="polite"></div>
-      <p class="overall-note" id="overall-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 1rem">Overall is shown as not judged / no information while any domain is unanswered, even if another domain is already high or critical. This differs from the published guidance by design.</p>
+      <p class="overall-note" id="overall-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 1rem">A High domain sets the overall judgement even while other domains are unanswered, as in the published guidance (Sterne 2019): answering the rest cannot lower it. Otherwise the overall is shown as not judged until every domain is answered.</p>
       <h2 style="margin-top:1rem">Traffic light</h2>
       <svg id="traffic" viewBox="0 0 600 240" role="img" aria-label="Traffic-light plot of RoB 2 domain judgments"></svg>
     </section>
@@ -215,9 +215,11 @@
           { id: "5.3", prompt: "Is the numerical result likely to have been selected, from multiple eligible analyses of the data, based on the results?" },
         ],
         judge: (g) => {
-          // Table 14
+          // Table 14: a Y/PY on EITHER 5.2 or 5.3 is High regardless of 5.1 and of the other question,
+          // so test each one on its own (unanswered counts as "not a Y/PY here") before requiring the rest.
+          const yes = id => { try { return yy(g(id)); } catch (e) { if (e === MISSING) return false; throw e; } };
+          if (yes("5.2") || yes("5.3")) return "high";
           const m = g("5.2"), an = g("5.3");
-          if (yy(m) || yy(an)) return "high";
           if (nn(m) && nn(an)) return yy(g("5.1")) ? "low" : "some";
           return "some";
         },

@@ -80,8 +80,8 @@ test('Auto withholds conditional Target MA and AUC MA, retaining the selected jo
       { Placebo: api.state.fits.Placebo, DrugA: candidate }, false);
     t.diagnostic(`cached Emax=${api.predictModel(candidate, 10)}, joint Emax=${api.predictModel(joint.fits.DrugA, 10)}, Target MA=${row.targetAvg}`);
   }
-  assert.equal(row.model, 'log_linear');
-  assert.ok(Math.abs(row.target - 0.93756) < 5e-5); // Existing joint/R oracle.
+  assert.equal(row.model, 'fp');
+  assert.ok(Math.abs(row.target - 0.960976870004678) < 1e-8); // R: FP1(-0.5), zero at dose 0 (b12-dose-response-review).
   assert.ok(Number.isNaN(row.targetAvg), `conditional Target MA must be withheld: ${row.targetAvg}`);
   assert.ok(Number.isNaN(row.aucAvg), `conditional AUC MA must be withheld: ${row.aucAvg}`);
   assert.match(api.state.validation.warnings.join(' '), /Auto.*Target MA.*AUC MA.*withheld/i);

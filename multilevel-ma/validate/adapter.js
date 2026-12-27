@@ -34,11 +34,14 @@ cat('ALMJSON:{',paste(sprintf('"%s":%.17g',names(x),x),collapse=','),'}\\n',sep=
     const table = [...document.querySelectorAll('#summary table')].filter(t => !t.closest('#alm-plus'))[1];
     if (!table) return false;
     const rows = [...table.rows].map(row => [...row.cells].map(cell => cell.innerText.replace(/\s+/g, ' ').trim()));
+    // Three decimals, as before; the page shows more when an SE is below 0.005, the same number in every cell.
+    const shown = ((rows.find(row => row[0] === 'Pooled estimate') || [])[1] || '').match(/\.(\d+)$/), d = shown ? Math.max(3, shown[1].length) : 3;
+    const variance = x => x > 0 && x < 0.00005 ? x.toExponential(2) : x.toFixed(4);
     const expected = [
-      ['Pooled estimate', r.mu.toFixed(3), 'SE = ' + r.se.toFixed(3)],
-      ['95% CI (z)', '[' + r.ciLo.toFixed(3) + ', ' + r.ciHi.toFixed(3) + ']'],
-      ['σ²_study (between)', r.sigma2Between.toFixed(4)],
-      ['σ²_within', r.sigma2Within.toFixed(4)],
+      ['Pooled estimate', r.mu.toFixed(d), 'SE = ' + r.se.toFixed(d)],
+      ['95% CI (z)', '[' + r.ciLo.toFixed(d) + ', ' + r.ciHi.toFixed(d) + ']'],
+      ['σ²_study (between)', variance(r.sigma2Between)],
+      ['σ²_within', variance(r.sigma2Within)],
       ['REML log-likelihood', r.logLik.toFixed(3)]
     ];
     return expected.every(cells => {

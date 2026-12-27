@@ -39,6 +39,8 @@
     const f = G.fitModel(opts.model,rows);
     if (!f.ok) throw Error(f.error || 'Fit failed');
     const out = {model:opts.model,selectedRows:rows.length,fittedRows:f.k,removedLabels:f.dropped00_labels};
+    const note = G.commonEventsNote(opts.model,rows);
+    if (note) out.note = note;
     api.outputs.forEach(fn=>Object.assign(out,fn(f,rows,opts)));
     return out;
   };

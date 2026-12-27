@@ -22,7 +22,8 @@ const HTAOutputFormat = {
         const nmb = dE * wtp - dC;
         const costEffective = Number.isFinite(wtp) ? nmb > 0 : null;
         const at = Number.isFinite(wtp) ? ` at ${currency ? currency + ' ' : ''}${Math.round(wtp).toLocaleString()}/QALY` : '';
-        const verdict = costEffective === null ? '' : nmb === 0 ? ` Indifferent${at} (net monetary benefit 0).`
+        const verdict = costEffective === null
+            ? ` No verdict: the project sets no willingness-to-pay threshold${currency ? ' in ' + currency : ''} (settings.wtp_thresholds).` : nmb === 0 ? ` Indifferent${at} (net monetary benefit 0).`
             : costEffective ? ` Intervention cost-effective${at}.` : ` Intervention not cost-effective${at}.`;
         if (Math.abs(dE) < 1e-10) {
             return { quadrant: null, costEffective, unit: 'per QALY gained',
@@ -38,10 +39,10 @@ const HTAOutputFormat = {
         }
         if (dE < 0) {
             return { quadrant: 'NW', costEffective, unit: 'per QALY gained',
-                text: 'NW quadrant: dominated (no less costly, less effective).' + verdict };
+                text: 'NW quadrant: dominated (no less costly, less effective).' + (costEffective === null ? '' : verdict) };
         }
         return { quadrant: 'SE', costEffective, unit: 'per QALY gained',
-            text: 'SE quadrant: dominant (no more costly, more effective).' + verdict };
+            text: 'SE quadrant: dominant (no more costly, more effective).' + (costEffective === null ? '' : verdict) };
     },
     evpiDecision(result) { return result.currentDecision === 'adopt' ? 'Intervention' : result.currentDecision === 'reject' ? 'Comparator' : '-'; }
 };

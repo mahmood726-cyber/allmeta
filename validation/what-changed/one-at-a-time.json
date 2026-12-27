@@ -1,0 +1,279 @@
+{
+ "datasets": 27,
+ "medianRelativeMiss": 0.545,
+ "missOver25pc": 22,
+ "conclusionChanged": 4,
+ "largestMissOfShares": 0,
+ "rows": [
+  {
+   "id": "dat.anand1999",
+   "added": 8,
+   "total": 0.0142,
+   "sumOneAtATime": 0.0157,
+   "sumShares": 0.0142,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.bcg",
+   "added": 6,
+   "total": 0.3695,
+   "sumOneAtATime": 0.5972,
+   "sumShares": 0.3695,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.egger2001",
+   "added": 8,
+   "total": 0.0707,
+   "sumOneAtATime": 0.1293,
+   "sumShares": 0.0707,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.gibson2002",
+   "added": 6,
+   "total": 0.0847,
+   "sumOneAtATime": 0.1265,
+   "sumShares": 0.0847,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.graves2010",
+   "added": 8,
+   "total": 0.0649,
+   "sumOneAtATime": 0.1125,
+   "sumShares": 0.0649,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 1
+  },
+  {
+   "id": "dat.hahn2001",
+   "added": 6,
+   "total": 0.0741,
+   "sumOneAtATime": 0.0885,
+   "sumShares": 0.0741,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.hine1989",
+   "added": 3,
+   "total": 0.2377,
+   "sumOneAtATime": 0.4036,
+   "sumShares": 0.2377,
+   "flipped": true,
+   "needed": 2,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.laopaiboon2015",
+   "added": 7,
+   "total": -0.0334,
+   "sumOneAtATime": -0.0744,
+   "sumShares": -0.0334,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.lau1992",
+   "added": 8,
+   "total": -0.0319,
+   "sumOneAtATime": -0.0496,
+   "sumShares": -0.0319,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 1
+  },
+  {
+   "id": "dat.lee2004",
+   "added": 8,
+   "total": -0.2903,
+   "sumOneAtATime": -0.5215,
+   "sumShares": -0.2903,
+   "flipped": true,
+   "needed": 2,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.li2007",
+   "added": 8,
+   "total": 0.0744,
+   "sumOneAtATime": 0.1068,
+   "sumShares": 0.0744,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.linde2005",
+   "added": 8,
+   "total": -0.4455,
+   "sumOneAtATime": -0.6715,
+   "sumShares": -0.4455,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.nielweise2007",
+   "added": 8,
+   "total": 0.347,
+   "sumOneAtATime": 0.5182,
+   "sumShares": 0.347,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.normand1999",
+   "added": 4,
+   "total": 0.5205,
+   "sumOneAtATime": 0.7909,
+   "sumShares": 0.5205,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.yusuf1985-6",
+   "added": 8,
+   "total": -0.0209,
+   "sumOneAtATime": -0.0253,
+   "sumShares": -0.0209,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.yusuf1985-9",
+   "added": 8,
+   "total": -0.0094,
+   "sumOneAtATime": 0.002,
+   "sumShares": -0.0094,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.yusuf1985-10",
+   "added": 8,
+   "total": -0.0053,
+   "sumOneAtATime": -0.0052,
+   "sumShares": -0.0053,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.yusuf1985-11",
+   "added": 8,
+   "total": -0.0321,
+   "sumOneAtATime": -0.0402,
+   "sumShares": -0.0321,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.yusuf1985-12a",
+   "added": 7,
+   "total": 0.1716,
+   "sumOneAtATime": 0.4302,
+   "sumShares": 0.1716,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 1
+  },
+  {
+   "id": "dat.yusuf1985-12b",
+   "added": 7,
+   "total": -0.0154,
+   "sumOneAtATime": -0.007,
+   "sumShares": -0.0154,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "dat.michael2013",
+   "added": 6,
+   "total": 0.0455,
+   "sumOneAtATime": 0.1157,
+   "sumShares": 0.0455,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 1
+  },
+  {
+   "id": "meta.Fleiss1993bin",
+   "added": 3,
+   "total": 0.1384,
+   "sumOneAtATime": 0.2304,
+   "sumShares": 0.1384,
+   "flipped": true,
+   "needed": 1,
+   "signDiffers": 0
+  },
+  {
+   "id": "meta.Fleiss1993cont",
+   "added": 2,
+   "total": 0.077,
+   "sumOneAtATime": 0.0831,
+   "sumShares": 0.077,
+   "flipped": true,
+   "needed": 1,
+   "signDiffers": 0
+  },
+  {
+   "id": "meta.Pagliaro1992-Betablocker",
+   "added": 4,
+   "total": 0.169,
+   "sumOneAtATime": 0.4628,
+   "sumShares": 0.169,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "meta.Pagliaro1992-Sclerotherapy",
+   "added": 8,
+   "total": 0.2423,
+   "sumOneAtATime": 0.3615,
+   "sumShares": 0.2423,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "meta.cisapride",
+   "added": 6,
+   "total": -0.2698,
+   "sumOneAtATime": -0.4073,
+   "sumShares": -0.2698,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  },
+  {
+   "id": "meta.caffeine",
+   "added": 4,
+   "total": 0.5988,
+   "sumOneAtATime": 1.0225,
+   "sumShares": 0.5988,
+   "flipped": false,
+   "needed": null,
+   "signDiffers": 0
+  }
+ ]
+}

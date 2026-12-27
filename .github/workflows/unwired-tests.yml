@@ -54,8 +54,10 @@ jobs:
       #   261 (21 Dec, #1173): 258 existing skips + 3 browser-dependent skips from the information-fraction suite.
       #   Recount at e87918e31: 105 folders, 2218 passed, 261 skipped, 0 failed (Windows, R/Chrome discovery disabled).
       #   The new suite has 5 engine checks using saved R fixtures and no live-R test. Ubuntu CI was not rerun.
+      #   263 (26 Dec): CI measured 263 on #2186; main's 261 + the 2 netmeta reference tests of webr-studio, which need R:
+      #   260 existing skips + 3 browser-dependent skips.
       - name: Every per-app pytest folder, one at a time
-        run: python .github/scripts/run_pytest_folders.py --max-all-skipped 1 --max-skipped 261
+        run: python .github/scripts/run_pytest_folders.py --max-all-skipped 1 --max-skipped 263
 
   # Test files that drive Playwright for Python run here, with it and its browsers installed, so a
   # browser test that skipped is never counted as run (#833 review). A skip because Playwright itself
@@ -76,9 +78,11 @@ jobs:
       # Limits measured on this job, 9 Dec 2026. 4 folders run no test here: benefit-risk, km-reconstructor,
       # nma-survival-nph and surrogate-validation look for Chrome only at its Windows install path, and the
       # last three also need Rscript. 71 tests skip in total for those reasons and for missing R.
+      # 26 Dec 2026: 83, measured on this job. The 12 new ones are the one-limit intervals of evalue/tests/test_r_check.py,
+      # which compare with R's EValue package like the 9 before them.
       - name: Playwright-for-Python test files
         run: >-
-          python .github/scripts/run_pytest_folders.py --browsers --max-all-skipped 4 --max-skipped 71
+          python .github/scripts/run_pytest_folders.py --browsers --max-all-skipped 4 --max-skipped 83
           --fail-on-skip-reason "could not import 'playwright"
 
   node:
