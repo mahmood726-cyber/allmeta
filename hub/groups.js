@@ -30,7 +30,7 @@ window.HUB_GROUP_OF = {
   "reporting-bias": "appraise", "thematic-synthesis": "appraise",
 
   "analyse-my-data": "pairwise", "proportion-ma": "pairwise", "mh-peto": "pairwise", "rare-events-glmm": "pairwise",
-  "beta-binomial-ma": "pairwise", "exact-rare-events": "pairwise", "rate-glmm": "pairwise",
+  "beta-binomial-ma": "pairwise", "exact-rare-events": "pairwise", "metaplus-ma": "pairwise", "rate-glmm": "pairwise",
   "prediction-interval-ma": "pairwise", "bma-tau-priors": "pairwise", "rve-meta": "pairwise",
   "forest-plot": "pairwise", "influence": "pairwise", "gosh": "pairwise", "cumulative-subgroup": "pairwise",
   "fragility": "pairwise",
