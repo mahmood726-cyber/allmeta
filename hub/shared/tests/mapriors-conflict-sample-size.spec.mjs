@@ -79,3 +79,14 @@ test('the new trial size and the observed value are read as written or refused',
   expect(await text('', '10')).toBe('Not checked: the observed value is empty.');
   expect(await text('40', '10')).toBe('Not checked: the observed rate must be between 0 and 1.');
 });
+
+test('full model: the vague part of the check is that of the robust prior in use (SD 3.14, not 10)', async ({ page }) => {
+  await page.goto('/mapriors/index.html');
+  await page.click('#runBtn');
+  await expect(page.locator('#results')).toBeVisible({ timeout: 90_000 });
+  await check(page, 0, 25);
+  const [box, want] = await page.evaluate(() => {   // Simpson in logit, both components, independent of pdcLogMarginal
+    const m = (mu, sd) => { let s = 0; const h = 0.002; for (let i = -20000; i <= 20000; i++) { const t = i * h; s += Math.exp(-25 * Math.log1p(Math.exp(t)) - 0.5 * ((t - mu) / sd) ** 2) / sd * h; } return s; };
+    return [parseFloat([...document.querySelectorAll('#pdcContent tr')].find((t) => /Box/.test(t.textContent)).cells[1].textContent), -2 * Math.log(m(mapResult.map_mu, mapResult.map_se) / m(mapResult.vague_mu, Number(mapResult.vague_se)))]; });
+  expect(box).toBeCloseTo(want, 2);
+});

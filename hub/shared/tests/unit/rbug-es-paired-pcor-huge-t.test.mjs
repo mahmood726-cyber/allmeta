@@ -64,3 +64,11 @@ test('a huge t or d never gives a point-biserial or biserial correlation near 0'
   assert.ok(Math.abs(lo.yi - 1.2577690753) < 1e-10 && Math.abs(lo.vi - 0.0016720182) < 1e-10);
   assert.ok(Math.abs(hi.yi - lo.yi) < 1e-14 && Math.abs(hi.vi - lo.vi) < 1e-15);
 });
+
+// R 4.5.1, metafor 4.8-0: escalc("RBIS", ti = -1e150, n1i = 20, n2i = 30) gives -1.26804042030391, 0.00163223121924089
+// (the page's result for -1e160), while ti = -1e160 itself overflows in R and gives 0.
+test('the R line for a huge t or d reproduces the page instead of overflowing to 0', () => {
+  const r = CE.compute('RBIS', { ti: -1e160, n1i: 20, n2i: 30 }, { source: 't', vtype: 'LS' });
+  assert.ok(Math.abs(r.yi + 1.26804042030391) < 1e-12 && Math.abs(r.vi - 0.00163223121924089) < 1e-14);
+  assert.match(CE.rCall(r), /^# ti = -1e\+160 overflows in R[^\n]*\nmetafor::escalc\(measure = "RBIS", ti = -1e\+150, n1i = 20, n2i = 30\)$/);
+});

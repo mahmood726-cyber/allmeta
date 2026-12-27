@@ -61,3 +61,20 @@ test('effects near 1 with very small standard errors: trim and fill converges, a
     }
   }
 });
+
+test('EB where the scoring jumps between two values: the root of its equation, not an error', () => {
+  const y = [0.9999997227093671, 0.9999664159890497, 0.999997779766377, 0.9999892355757533, 0.999970337499259];
+  const v = [1.2157973080538718e-9, 8.820137256346003e-11, 1.23823059592481e-10, 1.1490060714974842e-9, 7.733908444712409e-10];
+  const t2 = TF.rma(y, v, 'EB').tau2, m = y.reduce((s, a) => s + a) / 5;
+  const w = v.map(a => 1 / (a + t2)), W = w.reduce((s, a) => s + a), mu = w.reduce((s, a, i) => s + a * (y[i] - m), 0) / W;
+  assert.ok(Math.abs(w.reduce((s, a, i) => s + a * (y[i] - m - mu) ** 2, 0) - 4) < 1e-8, 'Q(tau2) = k - 1');
+  // metafor 4.8-0 on (y - 1) * 1e5 and v * 1e10, method = "EB". The five studies: tau2 3.408150335e-11. With one study filled,
+  // trimfill() stops with "Fisher scoring algorithm did not converge"; rma() of those six with control = list(stepadj = 0.5)
+  // does converge, to the Paule-Mandel fit below.
+  const r = TF.trimfill(y, v, { method: 'EB' }), near = (x, want, tol) => assert.ok(Math.abs(x - want) < tol, `${x}, metafor ${want}`);
+  near(t2, 3.408150335e-11, 1e-20);
+  assert.deepEqual([r.k0, r.side], [1, 'left']);
+  near(r.fit.tau2, 1.151438538e-11, 1e-20);
+  near(r.fit.est, 0.999979576039, 1e-11);
+  near(r.fit.se, 6.870825272e-6, 1e-14);
+});

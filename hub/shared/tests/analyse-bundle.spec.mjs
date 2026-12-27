@@ -38,3 +38,12 @@ test('a file that is not a bundle is refused in words', async ({ page }) => {
   await page.locator('#bundle-file').setInputFiles({ name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from('not a zip at all') });
   await expect(page.locator('#out')).toContainText('Could not read the bundle');
 });
+
+test('a bundle written after the box was edited still holds the data of the result on the page', async ({ page }) => {
+  await open(page);
+  await page.locator('#data').fill('study,ev1,n1,ev0,n0\nX,1,10,2,10\nY,3,10,4,10');
+  const p = await download(page);
+  expect(fs.readFileSync(p).includes('Aronson 1948,4,123')).toBe(true);
+  await page.locator('#bundle-file').setInputFiles(p);
+  await expect(page.locator('#out')).toContainText('Bundle verified');
+});

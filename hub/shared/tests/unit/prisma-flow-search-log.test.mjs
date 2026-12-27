@@ -26,7 +26,7 @@ function open() {
   return (log) => {
     const before = saved.length, nb = blobs.length;
     el('f-search-log').value = log; el('f-search-log').on.input();
-    return { newSaves: () => saved.length - before, newBlobs: () => blobs.length - nb, db: el('f-db').value, reg: el('f-reg').value, warn: el('warn-banner').innerHTML, svg: el('svg-host').innerHTML,
+    return { el, newSaves: () => saved.length - before, newBlobs: () => blobs.length - nb, db: el('f-db').value, reg: el('f-reg').value, warn: el('warn-banner').innerHTML, svg: el('svg-host').innerHTML,
       saved, blobs, alerts, click: (id) => el(id).on.click() };
   };
 }
@@ -75,4 +75,14 @@ test('after the log is corrected the diagram and export come back', () => {
   r.click('btn-json');
   assert.equal(r.newBlobs(), 1);
   assert.match(r.blobs[r.blobs.length - 1], /1687/);
+});
+
+test('a cleared count of included studies or reports is drawn as not entered, never as 0', () => {
+  const page = open(), r = page('MEDLINE, 383');
+  for (const [id, v] of [['f-screened', '383'], ['f-assessed', '383'], ['f-excluded-eligible', '283'], ['f-studies', '100'], ['f-reports', '']]) r.el(id).value = v;
+  const svg = page('MEDLINE, 383').svg;
+  assert.match(svg, /included in review \(n = 100\)/);
+  assert.match(svg, /included studies \(n not entered\)/);
+  r.el('f-reports').value = '0';
+  assert.match(page('MEDLINE, 383').svg, /included studies \(n = 0\)/);
 });
