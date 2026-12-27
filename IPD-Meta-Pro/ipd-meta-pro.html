@@ -80843,6 +80843,10 @@ function displayValidationResults(results) {
             const fit = fitOLS(y, X);
 
             if (!fit || !Number.isFinite(fit.beta[3]) || !Number.isFinite(fit.se[3]) || fit.se[3] <= 0) { excludedTrials.push(sid + " (the interaction cannot be estimated, e.g. no spread of the covariate in an arm)"); return; }
+            // An exact fit (e.g. two treated patients and no events among the controls) leaves rounding noise as the SE,
+            // and that trial would then take nearly all the weight.
+            const rss = y.reduce((s, yi, i) => s + Math.pow(yi - X[i].reduce((a, x, j) => a + x * fit.beta[j], 0), 2), 0);
+            if (rss <= 1e-20 * y.reduce((s, yi) => s + yi * yi, 0)) { excludedTrials.push(sid + " (" + n1 + " treated, " + n0 + " control: the fit is exact, so its standard error cannot be estimated)"); return; }
 
             const mean1 = rows.filter(r => r.t === 1).reduce((s, r) => s + r.y, 0) / n1;
 

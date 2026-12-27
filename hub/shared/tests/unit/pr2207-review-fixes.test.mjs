@@ -46,3 +46,16 @@ test('multi-outcome NMA: a covariance that the matrix repair moved away from 0 i
   assert.equal(sigmaCell(fit(0.1506), 0, 1), '0.1506 (not estimated from the data)');
   assert.equal(sigmaCell(fit(0), 0, 1), 'not estimated (0 used)');
 });
+
+test('ecological bias: a small trial that fits exactly is named and left out, not given an SE of rounding noise', () => {
+  const rows = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 40; j++) rows.push({ study: 'B' + i, arm: j % 2 ? 'Treatment' : 'Control', age: Number((45 + ((j * 7 + i * 3) % 23) * 0.9).toFixed(1)), y: (j * 13 + i * 5) % 11 < 3 ? 1 : 0 });
+  const run = d => call(`BeyondR40.ecologicalBiasDecomp(__d, 'y', 'arm', 'age', 'study')`, d);
+  // two treated patients and no events among four controls: four coefficients fit the six patients exactly (R: "essentially perfect fit")
+  const small = [['Treatment', 51.3, 1], ['Treatment', 58.7, 0], ['Control', 44.1, 0], ['Control', 49.9, 0], ['Control', 55.2, 0], ['Control', 61.7, 0]].map(([arm, age, y]) => ({ study: 'small', arm, age, y }));
+  const without = run(rows), withSmall = run([...rows, ...small]);
+  assert.equal(withSmall.nStudies, 4);
+  assert.match(withSmall.excludedTrials[0], /^small .*fit is exact/);
+  assert.deepEqual(withSmall.withinStudyEffect, without.withinStudyEffect);
+  assert.equal(withSmall.ecologicalBias.pValue, without.ecologicalBias.pValue); // was 0.0086 against 0.1139
+});
