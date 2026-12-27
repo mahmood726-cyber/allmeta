@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  allmeta PWA icon. Square 512x512 (designed at native res; renders crisp
+  Ahmadmeta PWA icon. Square 512x512 (designed at native res; renders crisp
   at any scale because it's vector). Visual: a forest-plot diamond + CI
   whiskers on the brand panel colour. No bitmap deps; safe for offline
   install banners on all desktop + mobile browsers that support
