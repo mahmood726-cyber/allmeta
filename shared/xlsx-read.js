@@ -110,20 +110,24 @@
     if (top.length < 2) return null;
     function names(i) { return R[i].filter(function (x) { return x && isNaN(Number(x.replace("%", ""))); }).length; }
     // The rows below row i, with merged cells repeated downwards. A merged number is repeated only as a year or as the name of the
-    // study; elsewhere (one n beside three arms) it may be the total of the rows, so it stays where it is and is named.
-    function below(i) {
-      var rows = [], at = {}, rep = {}, left = {}, first = Math.min.apply(null, R.slice(i).filter(filled).map(function (r) { return r.findIndex(function (x) { return x; }); }));
+    // study (a column that says so, or the first one when no column says so); elsewhere (one n beside three arms) it may be the total of the rows, so it stays where it is and is named.
+    function below(i, title) {
+      var rows = [], at = {}, rep = {}, left = {}, wide = Math.max.apply(null, R.map(function (r) { return r.length; })), first = Math.min.apply(null, R.slice(i).filter(filled).map(function (r) { return r.findIndex(function (x) { return x; }); }));
       for (var r = i + 1; r < R.length; r++) if (filled(R[r])) { at[r] = rows.length; rows.push(R[r].slice()); }
+      function people(c) { return /\bn\b|size|total|number of|sample|participants|patients|people|person|events|randomi[sz]ed/i.test(title(c)); }
+      function study(c) { return !people(c) && /study|studies|trial|author|citation|\bid\b|^(name|reference|ref|label|record|paper|slab|studlab)$/i.test(title(c)); }
+      for (var j = 0, known = false; j < wide; j++) known = known || study(j);
+      function repeats(c) { return !people(c) && (/\byear\b/i.test(title(c)) || study(c) || c === first && !known); }
       sh.merges.forEach(function (m) {
         if (m.r0 <= i || m.r1 === m.r0) return; var c = m.c0, v = (R[m.r0] || [])[c], more = []; if (!v) return;
         for (var r = m.r0 + 1; r <= m.r1 && r < R.length; r++) if (at[r] !== undefined) more.push(at[r]); if (!more.length) return;
-        if (!isNaN(Number(v.replace("%", ""))) && c !== first && !/year|\bid\b|study|trial/i.test(R[i][c] || "")) { left[c] = true; return; }
+        if (!isNaN(Number(v.replace("%", ""))) && !repeats(c)) { left[c] = true; return; }
         more.forEach(function (q) { rows[q][c] = v; }); rep[c] = true;
       });
       function cols(o) { return Object.keys(o).map(Number); } return { rows: rows, repeated: cols(rep), left: cols(left) };
     }
     function make(i, above) {
-      var down = below(i), body = down.rows, head = R[i].slice(), w = head.length; body.forEach(function (r) { w = Math.max(w, r.length); });
+      var down = below(i, function (c) { var t = R[i][c]; if (!t && above !== undefined) sh.merges.forEach(function (m) { if (m.r0 === above && m.r1 === i && m.c0 <= c && m.c1 >= c) t = (R[above] || [])[m.c0]; }); return String(t || "").trim(); }), body = down.rows, head = R[i].slice(), w = head.length; body.forEach(function (r) { w = Math.max(w, r.length); });
       var j, cols = [], over = above === undefined ? [] : R[above].slice(); if (above !== undefined) sh.merges.forEach(function (m) { if (m.r0 <= above && m.r1 >= above) for (var c = m.c0; c <= m.c1; c++) over[c] = (R[m.r0] || [])[m.c0] || ""; });
       if (above !== undefined) sh.merges.forEach(function (m) { if (m.r0 === above && m.r1 === i) for (var c = m.c0; c <= m.c1; c++) { head[c] = over[c]; over[c] = ""; } });
       for (j = 0; j < w; j++) { if (over[j]) head[j] = (over[j] + " " + (head[j] || "")).trim(); if (head[j] || body.some(function (r) { return r[j]; })) cols.push(j); }
