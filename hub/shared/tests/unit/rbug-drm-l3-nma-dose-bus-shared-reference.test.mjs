@@ -49,7 +49,7 @@ test('bus rows: variance of a comparison and covariance of two comparisons of on
   }
 });
 
-// by hand: GLS of the log odds ratios on x = log(dose + shift), one slope, exact covariance (Gauss-Jordan inverse per study)
+// by hand: GLS of the log odds ratios on x = log(dose + shift) - log(shift) (since #2154), one slope, exact covariance (Gauss-Jordan inverse per study)
 function inverse(M) {
   const n = M.length, A = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => +(i === j))]);
   for (let i = 0; i < n; i++) {
@@ -65,7 +65,7 @@ function byHand(shift) {
   for (const s of STUDIES) {
     const ref = s.arms[0], vR = 1 / ref.events + 1 / (ref.n - ref.events), arms = s.arms.slice(1);
     const y = arms.map(a => Math.log(a.events * (ref.n - ref.events) / (ref.events * (a.n - a.events))));
-    const x = arms.map(a => Math.log(a.dose + shift));
+    const x = arms.map(a => Math.log(a.dose + shift) - Math.log(shift)); // #2154: 0 at dose 0
     const S = arms.map((a, i) => arms.map((b, j) => vR + (i === j ? 1 / a.events + 1 / (a.n - a.events) : 0)));
     const W = inverse(S);
     for (let i = 0; i < arms.length; i++) for (let j = 0; j < arms.length; j++) { sxx += x[i] * W[i][j] * x[j]; sxy += x[i] * W[i][j] * y[j]; }
@@ -89,11 +89,11 @@ test('page fit of the bus rows (log-linear, fixed effect) equals generalised lea
   const s = p.ctx.__p61.state, fit = s.fits.Drug;
   assert.equal(fit.shift, 2.5, 'the page shift: half the lowest positive dose');
   const want = byHand(2.5);
-  close(want.slope, 0.3467715, 1e-6, 'by-hand slope (recorded)');
-  close(want.q, 5.0918, 1e-4, 'by-hand Q (recorded)');
+  close(want.slope, 0.4611431, 1e-6, 'by-hand slope (recorded)');
+  close(want.q, 2.17439, 1e-4, 'by-hand Q (recorded)');
   close(fit.slope, want.slope, 1e-9, 'slope');
   close(s.globalQ, want.q, 1e-9, 'Q');
   assert.equal(s.residualDf, 6, 'df = 7 comparisons - 1 slope');
-  close(s.lastStats.find(x => x.treatment === 'Drug').target, want.slope * Math.log(42.5), 1e-9, 'Drug at dose 40 against Placebo');
+  close(s.lastStats.find(x => x.treatment === 'Drug').target, want.slope * (Math.log(42.5) - Math.log(2.5)), 1e-9, 'Drug at dose 40 against Placebo');
   assert.ok(!s.validation.warnings.some(w => /Missing SE/.test(w)), 'no "Missing SE ... weights default to 1" for a bus import');
 });
