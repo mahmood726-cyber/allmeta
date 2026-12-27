@@ -38,8 +38,8 @@
 
   // Build per-interval within-study log-HR contrasts (vs each study's base arm).
   // rows: [{study, treatment, interval, events, ptime}]
-  // ccTo: "all" (default) adds cc to every arm; "only0" adds it only to the arms of a study-interval
-  // that has a zero event count (meta::pairwise(sm = "IRR") default), so a study without zeros is uncorrected.
+  // ccTo: "only0" (default, as meta::pairwise) adds cc only to the arms of a study-interval
+  // that has a zero event count, so a study without zeros is uncorrected; "all" adds cc to every arm.
   function buildContrasts(rows, cc, ccTo) {
     cc = cc == null ? 0.5 : cc;
     // Input contract (LIM-P49 L02/L03): the page names bad lines itself; the engine refuses them too, so no caller
@@ -60,7 +60,7 @@
         " (study " + r.study + ", treatment " + r.treatment + ", interval " + r.interval + "); aggregate repeated arm records before fitting");
       seen.set(key, i + 1);
     });
-    var only0 = ccTo === "only0";
+    var only0 = ccTo !== "all";
     // group by study -> interval -> [{treatment, events, ptime}]
     var byStudy = _dict();
     rows.forEach(function (r) {
@@ -98,7 +98,7 @@
   }
 
   /**
-   * fit(rows, {cc=0.5, ccTo='all'|'only0', model='fe'|'re', method='DL'|'REML'|'ML'})  (method: random-effects tau^2 estimator
+   * fit(rows, {cc=0.5, ccTo='only0'|'all', model='fe'|'re', method='DL'|'REML'|'ML'})  (method: random-effects tau^2 estimator
    *   in every interval, netmeta method.tau; default DL)
    * rows: [{study, treatment, interval, events, ptime}] (arm-level, per interval).
    * Returns { intervalIds, intervals:{ id:{ refTreat, treatments, effects:{t:{logHR,se}} } },
