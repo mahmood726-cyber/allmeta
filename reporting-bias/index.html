@@ -136,6 +136,13 @@
 
     function renderDenom() {
       var ident = num("n-ident"), incl = num("n-incl"), miss = num("n-miss");
+      // A negative count is impossible; it printed a linkage rate above 100% and a negative missing fraction.
+      if (ident < 0 || incl < 0 || miss < 0) {
+        document.getElementById("denom-out").innerHTML = "<div class='metric'><span class='bench'>Not computed: study counts must not be negative.</span></div>";
+        window.__denom = null;
+        renderSuggest();
+        return;
+      }
       var denom = Math.max(ident, incl + miss);
       var linkage = denom > 0 ? incl / denom : 0;
       var missingFrac = denom > 0 ? 1 - linkage : 0;
@@ -274,7 +281,13 @@
     function renderSuggest() {
       var s = suggestOverall();
       var lbl = { low: "Low risk of bias", some: "Some concerns", high: "High risk of bias", "": "answer the signalling questions" };
-      document.getElementById("overall-sug").textContent = "suggested: " + lbl[s];
+      // "Low" is also suggested after a single answer, or when every answer is "No information": say what it rests on.
+      // The suggestion itself is unchanged.
+      var keys = Object.keys(resp), ni = keys.filter(function (k) { return resp[k] === "ni"; }).length;
+      var total = SQ_WITHIN.length + SQ_ACROSS.length;
+      var basis = s === "low" && (keys.length < total || ni) ? " — only " + keys.length + " of " + total + " questions answered" + (ni ? ", " + ni + " of them No information" : "") + "; this does not establish low risk" : "";
+      if (basis && keys.length === total) basis = " — " + ni + " of " + total + " answers are No information; this does not establish low risk";
+      document.getElementById("overall-sug").textContent = "suggested: " + lbl[s] + basis;
     }
 
     document.getElementById("btn-json").addEventListener("click", function () {

@@ -13,6 +13,8 @@
  *          distribution: with equal within-study variance v, Q = (1 + tau2 / v) * chi-square(k - 1), so the power is
  *          P(chi-square(k - 1) > c (1 - I2)). metapower's formula uses a gamma approximation whose scale and shape are
  *          interchanged (and a weight rounded to 2 decimals, which is infinite for variances below 0.005).
+ *          The common-effect lines of the homogeneity test are metapower's in both members (noncentrality SD^2 whatever
+ *          k); the calibrated values, noncentrality (k - 1) SD^2, are in the member "calibrated" and in a note.
  * No dependencies. Exports AlmMetaPower (browser) and module.exports (node). */
 (function (root) {
   'use strict';
@@ -155,7 +157,10 @@
       var z = Math.atanh(o.effectSize), v = 1 / (o.studySize - 3);
       return { r: { es: zDigits === undefined ? z : round(z, zDigits), v: v }, exact: { es: z, v: v } };
     }
-    return { r: { es: o.effectSize, v: varD(o.studySize, o.effectSize, true) }, exact: { es: o.effectSize, v: varD(o.studySize, o.effectSize, false) } };
+    var vd = varD(o.studySize, o.effectSize, false);
+    // d * d overflows above about 1.3e154: the variance becomes Infinity, the non-centrality 0, and the power came out as the significance level (5%) for an enormous effect.
+    if (!finite(vd)) fail('The effect size is too large to compute a variance (its square overflows).');
+    return { r: { es: o.effectSize, v: varD(o.studySize, o.effectSize, true) }, exact: { es: o.effectSize, v: vd } };
   }
 
   // ---- mpower ----
@@ -176,6 +181,14 @@
     ['r', 'exact'].forEach(function (w) { var a = powerMain(o.k, s[w].es, s[w].v, o.i2, crit, two); out[w] = { effect: s[w].es, variance: s[w].v, ncp: a.ncp, fixed: a.fixed, random: a.random }; });
     if (o.esType === 'r' && s.r.es !== s.exact.es) out.notes.push('metapower rounds Fisher’s z to 2 decimals (' + s.r.es + ' for ' + s.exact.es.toPrecision(6) + ') before computing the power.');
     if (o.esType === 'or') out.notes.push('metapower rounds the odds ratio, its logarithm and the variance to 3 decimals.');
+    // Register row 119: metapower's one-sided test looks for an effect above 0 on the analysis scale. A table with an odds
+    // ratio below 1 then gets a power near 0. Kept as R returns it; the power in the direction of the effect is added.
+    if (!two && o.esType === 'or' && s.exact.es < 0) {
+      var opp = powerMain(o.k, -s.exact.es, s.exact.v, o.i2, crit, two);
+      out.direction = { effect: s.exact.es, fixed: opp.fixed, random: opp.random };
+      var orv = Math.exp(s.exact.es), orDigits = 3; while (orDigits < 15 && !(Number(orv.toPrecision(orDigits)) < 1)) orDigits++;   // never print an odds ratio below 1 as "1"
+      out.notes.push('One-sided test: metapower tests for an odds ratio above 1. In this table the odds ratio is ' + Number(orv.toPrecision(orDigits)) + ' (below 1), so the power shown is the chance of a significant result in the opposite direction: at most about the significance level, and nearer 0 the further the odds ratio is from 1. The table “Power by number of studies” uses the same direction, so its values fall as studies are added. The power of a one-sided test for an odds ratio below 1 is ' + (100 * opp.fixed).toFixed(1) + '% (common-effect) and ' + (100 * opp.random).toFixed(1) + '% (random-effects); swapping the two rows of the table (c d a b) gives these values.');
+    }
     out.curve = function (ks) { return ks.map(function (kk) { var a = powerMain(kk, s.exact.es, s.exact.v, o.i2, crit, two); return { k: kk, fixed: a.fixed, random: a.random }; }); };
     return out;
   }
@@ -191,6 +204,17 @@
     var randomR = finite(w) ? pchisqUpper(crit / rR, sR) : NaN;
     out.r = { effect: s.r.es, variance: s.r.v, fixed: fixed, random: randomR };
     out.exact = { effect: s.exact.es, variance: s.exact.v, fixed: fixed, random: pchisqUpper(crit * (1 - o.i2), df) };
+    // Register row 113: metapower's noncentrality for the common-effect lines is SD^2 whatever k (kept above, as R).
+    // Calibrated: true effects fixed with variance SD^2 v between them (divisor k - 1): Q ~ chi-square(df, df SD^2),
+    // Hedges and Pigott (2001); true effects drawn from a normal distribution: Q ~ (1 + SD^2) chi-square(df).
+    out.calibrated = { fixedEffects: sds.map(function (sd) { return pchisqNcUpper(crit, df, df * sd * sd); }), randomDraws: sds.map(function (sd) { return pchisqUpper(crit / (1 + sd * sd), df); }) };
+    var pc = function (x) { return (100 * x).toFixed(1) + '%'; };
+    if (df === 1) out.notes.push('Common-effect lines with two studies: these are right when the two true effects are fixed (noncentrality SD²). If the true effects are drawn from a normal distribution the power is lower: ' +
+      sds.map(function (sd, i) { return 'SD = ' + sd + ': ' + pc(out.calibrated.randomDraws[i]); }).join(', ') + '.');
+    if (df > 1) {
+      out.notes.push('Common-effect lines: metapower uses a noncentrality of SD² (1, 4, 9, 16, 25) whatever the number of studies, so these lines fall as studies are added; they are shown as R returns them, in both columns, and are not calibrated. When the true effects differ with a variance of SD² sampling variances, the noncentrality is (k − 1) × SD² (Hedges and Pigott 2001). With k = ' + o.k + ' the power is then (in brackets: if the true effects are drawn from a normal distribution) ' +
+        sds.map(function (sd, i) { return 'SD = ' + sd + ': ' + pc(out.calibrated.fixedEffects[i]) + ' (' + pc(out.calibrated.randomDraws[i]) + ')'; }).join(', ') + '.');
+    }
     if (!finite(w)) out.notes.push('metapower rounds the variance (' + s.r.v.toPrecision(4) + ') to 2 decimals before taking its reciprocal; that is 0 here, so R returns NaN for the random-effects power.');
     out.notes.push('Random-effects power of the homogeneity test: with equal within-study variances Q is (1 + τ²/v) times a chi-square with k − 1 degrees of freedom, so the exact power is P(chi-square > c (1 − I²)). metapower uses a gamma approximation with scale and shape interchanged; its value is shown beside the exact one.');
     return out;
@@ -221,6 +245,7 @@
         var zs = es.map(Math.atanh); S.r = { es: zs, v: 1 / (nPer - 3) }; S.exact = { es: zs, v: 1 / (nPer - 3) };
       } else {
         var mAll = mean(es);
+        if (!finite(varD(nPer, mAll, false)) || !finite(es.reduce(function (a, x) { return a + (x - mAll) * (x - mAll); }, 0))) fail('The effect sizes are too large to compute a variance (their squares overflow).');
         S.r = { es: es.slice(), v: varD(nPer, mAll, true) }; S.exact = { es: es.slice(), v: varD(nPer, mAll, false) };
       }
     }
@@ -229,6 +254,14 @@
     var out = { call: which === 'subgroup' ? 'subgroup_power' : 'mod_power', esType: o.esType, k: o.k, studySize: o.studySize, nGroups: g, i2: o.i2, p: o.p, critical: crit, df: dfb, notes: notes };
     var lam = function (s, m) { var mu = mean(s.es), ss = s.es.reduce(function (a, x) { return a + (x - mu) * (x - mu); }, 0), tau2 = o.i2 * s.v / (1 - o.i2); return { fixed: m / s.v * ss, random: m / (s.v + tau2) * ss }; };
     ['r', 'exact'].forEach(function (w) { var l = lam(S[w], mult); out[w] = { effects: S[w].es, variance: S[w].v, lambdaFixed: l.fixed, lambdaRandom: l.random, fixed: pchisqNcUpper(crit, dfb, l.fixed), random: pchisqNcUpper(crit, dfb, l.random) }; });
+    // Register row 121: for a moderator between studies metapower takes d and r from whole studies but asks for 2x2 tables of
+    // study size / groups. Kept as R returns it; the power with whole studies (same proportions, g times the counts, so the
+    // variance of a log odds ratio is divided by g) is added.
+    if (which === 'mod' && o.esType === 'or') {
+      var lw = lam({ es: S.exact.es, v: S.exact.v / g }, mult);
+      out.wholeStudy = { variance: S.exact.v / g, fixed: pchisqNcUpper(crit, dfb, lw.fixed), random: pchisqNcUpper(crit, dfb, lw.random) };
+      notes.push('Odds ratios: metapower asks for a table of ' + (o.studySize / g) + ' participants (participants per study ÷ groups) for each level, as if every study were split between the levels; for d and r it counts each study whole. The values shown follow metapower. If each study of ' + o.studySize + ' participants belongs to one level, with the same proportions in its table, the power is ' + (100 * out.wholeStudy.fixed).toFixed(1) + '% (common-effect) and ' + (100 * out.wholeStudy.random).toFixed(1) + '% (random-effects, at the same I², so τ² is smaller in proportion). The table “Power by number of studies” also follows metapower (studies split between the levels).');
+    }
     out.curve = function (ks) { return ks.map(function (kk) { var l = lam(S.exact, which === 'subgroup' ? kk : kk / g); return { k: kk, fixed: pchisqNcUpper(crit, dfb, l.fixed), random: pchisqNcUpper(crit, dfb, l.random) }; }); };
     return out;
   }

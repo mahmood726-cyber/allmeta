@@ -84,6 +84,7 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
         <span style="display:block;color:var(--muted);font-size:0.78rem">Set this from IPD or a published meta-analytic estimate. Typical 0.4–0.7 for related continuous outcomes; 0 if outcomes are clinically independent.</span>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit multivariate REML</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Fit multivariate REML</div>
       <div class="note">
         <strong>Borrowing-of-strength:</strong> when ρ_between is non-zero, the bivariate model uses information from outcome 2 to refine the pooled estimate of outcome 1 (and vice-versa). Studies that report only one outcome still contribute through this correlation channel — that's the Riley 2008 gain.
       </div>
@@ -224,6 +225,7 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
     }
 
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       reject("Fit has not completed");
       try { fitInput(); } catch (e) { reject(e.message); }
     }
@@ -326,6 +328,10 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
       window.__almLastMultiOutcome = function () { return { studies: studies, bivariate: bivOut, univariate: uni }; };
     }
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src", "f-rho-within"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     document.getElementById("f-rho-within").addEventListener("input", run);
     run();

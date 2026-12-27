@@ -79,7 +79,8 @@ test.describe('cumulative-subgroup unquoted comma label', () => {
     expect(h.banner).toBe('');
     expect(h.studies).toEqual([['A', 0.1, 0.1, 2001, 'G1'], ['B', 0.2, 0.2, 2002, 'G2'], ['C', 0.3, 0.15, 2003, '1'], ['D', 0.4, 0.3, 2004, '2']]);
     const g = await run(page, 'A, 0.1, 0.1, 1\nB, 0.2, 0.2, 2\nC, 0.3, 0.15, 2015');
-    expect(g.banner).toBe('');
+    // Only C has a year, so the cumulative view says it used row order; no comma-label or parser warning.
+    expect(g.banner).toBe('Notes2 of 3 rows have no year, so the studies are added in the order the rows are written in, not by year. Give every row a year to order by year.');
     expect(g.studies).toEqual([['A', 0.1, 0.1, null, '1'], ['B', 0.2, 0.2, null, '2'], ['C', 0.3, 0.15, 2015, null]]);
   });
 

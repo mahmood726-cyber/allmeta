@@ -34,7 +34,7 @@
     else if (nFlag === 1) { state = "disagree"; headline = "The tests disagree: 1 of " + nTests + " flags asymmetry. One test alone is not called a finding (it would be wrong about 1 time in 10 with no bias at all)." + small; }
     else { state = "none"; headline = "None of the " + nTests + " tests flags asymmetry at 0.05. That is not evidence of no bias, particularly with few studies." + small; }
     if (binary) notes.push("For binary data Peters replaces Egger (Egger is unreliable for log odds ratios). The agreement rule was not simulated for binary data; the simulation used continuous effects with standard errors, so its error rates are only a guide here.");
-    notes.push("Selection-model test: the page labels this model experimental and it is not validated against metafor. In the simulation it was the strongest test against selection on significance and the weakest against small-study effects.");
+    notes.push("Selection-model test: its p-value and adjusted estimate agree with metafor selmodel on the 169 corpus data sets (one step at p = 0.025, ML). In the simulation it was the strongest test against selection on significance and the weakest against small-study effects.");
 
     var u = inp.unadjusted;
     function row(id, name, est, note) { if (fin(est)) adj.push({ id: id, name: name, est: est, delta: u && fin(u.est) ? est - u.est : null, note: note || "" }); }
@@ -42,7 +42,7 @@
     if (inp.pet) row("pet", "PET (effect at SE = 0)", inp.pet.est, "intercept test p = " + (fin(inp.pet.p) ? inp.pet.p.toFixed(3) : "NA"));
     if (inp.peese) row("peese", "PEESE (effect at SE = 0, variance)", inp.peese.est, "");
     if (inp.conditional && fin(inp.conditional.est)) row("conditional", "PET-PEESE (conditional)", inp.conditional.est, inp.conditional.choice + " chosen by the PET intercept test");
-    if (inp.sel) row("selmodel", "Selection model", inp.sel.mu, "experimental");
+    if (inp.sel) row("selmodel", "Selection model", inp.sel.mu, "one step at p = 0.025, ML");
     return { state: state, headline: headline, rule: RULE, nFlag: nFlag, nTests: nTests, k: k, tests: tests, adjustments: adj, unadjusted: u || null, notes: notes };
   }
   var api = { build: build, RULE: RULE, ALPHA: ALPHA };

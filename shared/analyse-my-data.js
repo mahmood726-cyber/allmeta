@@ -126,6 +126,16 @@
   function has(m) { for (var i = 1; i < arguments.length; i++) if (m[arguments[i]] === undefined) return false; return true; }
 
   // ---------- detection ----------
+  // Limits belong to one effect column. With "OR, logOR, lower, upper" the most specific name is logOR, but the limits are
+  // the odds ratio's: when the chosen column does not lie inside the limits in every row and another effect column does,
+  // that column is the effect.
+  function preferInsideLimits(table, m) {
+    var also = (m._also || {}).est; if (!also || !also.length) return;
+    function num(x) { return x === undefined || String(x).trim() === "" ? NaN : Number(String(x).trim().replace(",", ".")); }
+    function inside(c) { var n = 0, ok = table.rows.every(function (r) { var e = num(r[c]), l = num(r[m.lo]), h = num(r[m.hi]); if (!(isFinite(e) && isFinite(l) && isFinite(h))) return true; n++; return e >= l && e <= h; }); return ok && n > 0; }
+    if (inside(m.est)) return;
+    for (var i = 0; i < also.length; i++) if (inside(also[i])) { var old = m.est; m.est = also[i]; also[i] = old; return; }
+  }
   function detect(table) {
     var m = mapColumns(table.headers), reasons = [], type = null, conf = "high";
     // "ni" is the total sample size (metafor) unless a second arm's n is there to pair it with.
@@ -151,7 +161,8 @@
       roles.forEach(function (role) { (also[role] || []).forEach(function (i) { out.push(table.headers[i]); }); });
       return out.length ? ["Column" + (out.length > 1 ? "s " : " ") + out.join(", ") + (out.length > 1 ? " also look like " : " also looks like ") + what + " and " + (out.length > 1 ? "are" : "is") + " not used. Rename or remove " + (out.length > 1 ? "them" : "it") + " if that is wrong."] : [];
     }
-    if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval."].concat(notUsed(["est"], "an effect size")));
+    if (has(m, "est", "lo", "hi") && !has(m, "se")) preferInsideLimits(table, m);
+    if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval.", "The limits are read as 95% limits: SE = (upper - lower) / (2 x 1.96), on the log scale for ratios. If the file holds 90% or 99% limits the standard errors will be wrong (16% too small for 90% limits); convert them to standard errors first."].concat(notUsed(["est"], "an effect size")));
     if (has(m, "est", "se") || (has(m, "est", "vi"))) {
       var why = ["An effect size with its standard error or variance: generic inverse-variance meta-analysis.",
         "Effect column: " + table.headers[m.est] + "; " + (m.se !== undefined ? "standard error column: " + table.headers[m.se] : "variance column: " + table.headers[m.vi]) + "."];
@@ -449,7 +460,13 @@
     return base + "\n" + chk.join("\n") + "\n";
   }
   // data for the downstream bus (ma-studies-v1): est/se on the analysis scale (log for ratios)
-  function busStudies(fx) { return fx.studies.map(function (s) { return { label: s.label, est: s.yi, se: Math.sqrt(s.vi) }; }); }
+  // The measure tag lets the next page label the studies (forest-plot adopts it) instead of guessing; only the measures
+  // the bus pages know are tagged. Correlation / proportion data never go on the bus.
+  var BUS_MEASURES = { OR: 1, RR: 1, HR: 1, RD: 1, MD: 1, SMD: 1 };
+  function busStudies(fx) {
+    var tag = BUS_MEASURES.hasOwnProperty(fx.measure) ? fx.measure : null;
+    return fx.studies.map(function (s) { var o = { label: s.label, est: s.yi, se: Math.sqrt(s.vi) }; if (tag) o.measure = tag; return o; });
+  }
 
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
   var api = { shortName: shortName, parseTable: parseTable, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret, rangeNote: rangeNote,

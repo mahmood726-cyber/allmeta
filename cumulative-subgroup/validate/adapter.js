@@ -11,6 +11,11 @@ const finite = x => typeof x === 'number' && Number.isFinite(x);
 const STATS = ['mu', 'se', 'lo', 'hi', 'Q', 'piLo', 'piHi'];
 const NOGROUP = 'No group column detected — add a 5th column to split studies.';
 const NOGROUP_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" width="400" height="120"><rect width="400" height="120" fill="#fff"></rect><text x="200" y="60" text-anchor="middle" font-family="system-ui" font-size="13" fill="#5c6470">Subgroup view needs a group column.</text></svg>';
+// The cumulative view's note when only some rows have a year, so the rows are not ordered by year.
+function partialYearNotes(studies) {
+  const n = studies.filter(s => s.year == null).length;
+  return n > 0 && n < studies.length ? [n + ' of ' + studies.length + ' rows ' + (n === 1 ? 'has' : 'have') + ' no year, so the studies are added in the order the rows are written in, not by year. Give every row a year to order by year.'] : [];
+}
 const VIEW_OPTIONS = [['cumulative', 'Cumulative MA'], ['subgroup', 'Subgroup analysis']];
 const HEADINGS = { cumulative: 'Cumulative meta-analysis', subgroup: 'Subgroup analysis' };
 const CUM_EXPORT = ['_schema', 'view', 'k', 'mu_final', 'se_final', 'lo_final', 'hi_final', 'tau2_final', 'Q_final', 'series'];
@@ -333,7 +338,7 @@ function compareConfig(c, r, a, check) {
     });
     check('heading', headingOk('cumulative'), true, 'exact');
     check('summary_cards', cardsOk(cardsExpected('cumulative', a)), true, 'exact');
-    check('status_messages', statusOk([]), true, 'exact');
+    check('status_messages', statusOk(partialYearNotes(expectedStudies(c))), true, 'exact');
     check('controls', controlsOk('cumulative', '', true), true, 'exact');
     check('axis_controls', axisOk(['', '']), true, 'exact');
     check('page_text', pageTextOk(), true, 'exact');
@@ -472,6 +477,7 @@ function currentState() {
   const notes = a.parsed.warnings.slice();
   let ta, am, groups = null;
   if (view === 'cumulative') {
+    notes.push(...partialYearNotes(st));
     const series = a.cum.series;
     series.forEach((p, j) => pool('step.' + (j + 1), p, a.pools[j].members.join(',')));
     const rows = series.map((p, j) => a.pools[j].members[j]);
@@ -494,7 +500,8 @@ function currentState() {
     add('export.Q_bw', ex.Q_bw); add('export.df_bw', ex.df_bw, 'exact'); add('export.I2_bw_fraction', ex.I2_bw / 100, 'abs'); add('export.pQ', nanNull(ex.pQ), 'abs');
     ta = sub.groups.map(g => g.tau2).concat([sub.overall.tau2]); am = a.pools.map(p => p.members.join(','));
   }
-  // Exact displayed state on the current page. The notes banner must hold exactly the parser's own warnings for this input.
+  // Exact displayed state on the current page. The notes banner must hold exactly the parser's own warnings for this input,
+  // followed in the cumulative view by the partial-year note.
   add('display.heading', headingOk(view), 'exact');
   add('display.summary_cards', cardsOk(cardsExpected(view, a)), 'exact');
   add('display.status_messages', statusOk(notes), 'exact');

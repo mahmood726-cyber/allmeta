@@ -33,10 +33,21 @@
 
   function studies(parsed) { return parsed.rows.map(function (r) { return { y: r.y.slice(), S: [[r.v[0], r.cov], [r.cov, r.v[1]]] }; }); }
   function tests(mu, se) { return mu.map(function (m, j) { var t = eng().zTest(m, se[j]); return t.status === 'ok' ? { z: t.z, p: t.p } : { z: null, p: null, reason: t.reason }; }); }
+  // Outcomes whose between-study variance is zero: exactly, or to rounding by the fit's own diagnostic rule.
+  function zeroComponents(f) {
+    var z = [0, 1].filter(function (j) { return f.G[j][j] === 0; });
+    ((f.diagnostic && f.diagnostic.boundary && f.diagnostic.boundary.zeroVariances) || []).forEach(function (v) { if (z.indexOf(v.component) < 0) z.push(v.component); });
+    return z.sort();
+  }
+  // A correlation beside a between-study variance that is zero to rounding is not an estimate (the likelihood is flat
+  // in it). Scale-free rule for the fits that carry no diagnostic (ML, moments, variance components, meta-regression):
+  // variance j <= 1e-10 x the mean within-study variance of outcome j. meanV = [mean v_1, mean v_2].
+  function rhoUndefined(G, meanV) { return [0, 1].some(function (j) { return !(G[j][j] > 1e-10 * meanV[j]); }); }
+  function meanWithin(rows) { return [0, 1].map(function (j) { return rows.reduce(function (t, r) { return t + r.v[j] / rows.length; }, 0); }); }
   function boundaryNote(f) {
     if (!f) return null;
-    var G = f.G, b = f.optimizer && f.optimizer.boundary;
-    if (G[0][0] === 0 && G[1][1] === 0) return 'zero';
+    var G = f.G, b = f.optimizer && f.optimizer.boundary, z = zeroComponents(f);
+    if ((G[0][0] === 0 && G[1][1] === 0) || z.length === 2) return 'zero';
     if (G[0][0] === 0 || G[1][1] === 0 || f.rho === null) return 'undefined-rho';
     if (b === 'rank-one' || b === 'two-study-exact' || Math.abs(f.rho) >= 1 - 1e-9) return 'rho-boundary';
     return null;
@@ -90,9 +101,18 @@
     if (parsed.mode === 'rhoW') return 'A common within-study correlation of \u03c1w = ' + parsed.rhoW + ' was assumed for every study (covariance \u03c1w\u00b7sqrt(v1_i\u00b7v2_i)).';
     return 'Within-study variances and covariances were supplied for each study.';
   }
+  // parsed.kept is set by the page (index.html, renderPartialSize) when the "study kept" fit could be computed
+  function keptSentence(parsed) {
+    var kf = parsed.kept, o = parsed.outcomes;
+    if (!kf || !o) return '';
+    var a = locs([kf.mu[0], kf.pageMu[0]], 4), b = locs([kf.mu[1], kf.pageMu[1]], 4);
+    return ' With ' + (kf.n === 1 ? 'that study' : 'those ' + kf.n + ' studies') + ' kept in the same model (as mvmeta and mixmeta do), the pooled estimates would be ' + a[0] + ' for ' + o[0] + ' and ' + b[0] + ' for ' + o[1] + ', against ' + a[1] + ' and ' + b[1] + ' here.';
+  }
   function omittedSentence(parsed) {
     if (!parsed.omitted.length) return '';
-    return ' ' + parsed.omitted.length + ' input row' + (parsed.omitted.length === 1 ? ' was' : 's were') + ' omitted (' + parsed.omitted.map(function (o) { return 'line ' + o.line + ': ' + o.reason; }).join('; ') + ').';
+    var part = parsed.omitted.filter(function (o) { return o.observed && o.observed.length === 1; }).length;
+    return ' ' + parsed.omitted.length + ' input row' + (parsed.omitted.length === 1 ? ' was' : 's were') + ' omitted (' + parsed.omitted.map(function (o) { return 'line ' + o.line + ': ' + o.reason; }).join('; ') + ').' +
+      (part ? ' ' + part + ' of the omitted rows reported one of the two outcomes; that outcome was not used (complete-case analysis).' + keptSentence(parsed) : '');
   }
   function sweepSummary(parsed, sw) {
     if (!sw || !sw.length) return null;
@@ -131,7 +151,7 @@
     });
     if (k === 2) interp.push('With only two studies the REML between-study covariance has a closed form: it is either zero or rank one (correlation \u00b11). Between-study quantities are very imprecise and should not be interpreted.');
     if (res.boundary === 'zero') interp.push('Both between-study variances are estimated as zero, so the between-study correlation is undefined (it is not zero; it cannot be estimated).');
-    else if (res.boundary === 'undefined-rho') interp.push('The between-study variance of ' + (f.G[0][0] === 0 ? o[0] : o[1]) + ' is estimated as zero, so the between-study correlation is undefined (not estimable), not zero.');
+    else if (res.boundary === 'undefined-rho') interp.push('The between-study variance of ' + o[zeroComponents(f)[0] === 0 ? 0 : 1] + ' is estimated as zero, so the between-study correlation is undefined (not estimable), not zero.');
     else if (res.boundary === 'rho-boundary') interp.push('The between-study correlation is estimated at the boundary (' + f3(f.rho) + '): the between-study covariance matrix is rank-deficient. This is common with few studies and is poorly identified; do not read it as a true correlation of \u00b11.');
     res.varRatio.forEach(function (r, j) {
       if (r !== null) interp.push('For ' + o[j] + ', the variance of the jointly pooled mean is ' + f3(r) + ' times that of a separate (univariate) analysis of the same studies' + (r < 1 ? '.' : r > 1 ? ' (the joint model is less precise here, e.g. because it estimates a different between-study variance).' : '.'));
@@ -145,7 +165,7 @@
       (sw && sw.length ? ' Sensitivity to the within-study correlation was examined by refitting the model with a common within-study correlation \u03c1w for every study over ' + sw.length + ' values from ' + sw[0].rhoW + ' to ' + sw[sw.length - 1].rhoW + '.' : '') +
       omittedSentence(parsed);
     var bs = res.boundary === 'zero' ? 'Both between-study variances were estimated as zero; the between-study correlation is undefined.' :
-      res.boundary === 'undefined-rho' ? 'The between-study variance of ' + (f.G[0][0] === 0 ? o[0] : o[1]) + ' was estimated as zero; the between-study correlation is undefined.' :
+      res.boundary === 'undefined-rho' ? 'The between-study variance of ' + o[zeroComponents(f)[0] === 0 ? 0 : 1] + ' was estimated as zero; the between-study correlation is undefined.' :
       'The between-study SDs were ' + se4(Math.sqrt(f.G[0][0])) + ' (' + o[0] + ') and ' + se4(Math.sqrt(f.G[1][1])) + ' (' + o[1] + '), with between-study correlation ' + f3(f.rho) + (res.boundary === 'rho-boundary' ? ' (at the boundary; rank-deficient between-study covariance)' : '') + '.';
     var c0 = ci3(f.mu[0], f.muSE[0]), c1 = ci3(f.mu[1], f.muSE[1]);
     results = 'Across k = ' + k + ' studies, the pooled ' + o[0] + ' was ' + c0[0] + ' (95% CI ' + c0[1] + ' to ' + c0[2] + '; z = ' + fz(res.tests[0].z) + ', p ' + pText(res.tests[0].p) + ') and the pooled ' + o[1] + ' was ' + c1[0] + ' (95% CI ' + c1[1] + ' to ' + c1[2] + '; z = ' + fz(res.tests[1].z) + ', p ' + pText(res.tests[1].p) + '). ' + bs +
@@ -214,7 +234,7 @@
     return L.join('\n') + '\n';
   }
 
-  var api = { compute: compute, sweep: sweep, makeGrid: makeGrid, texts: texts, rScript: rScript, fmt: fmt, boundaryNote: boundaryNote, Z: Z };
+  var api = { compute: compute, sweep: sweep, makeGrid: makeGrid, texts: texts, rScript: rScript, fmt: fmt, boundaryNote: boundaryNote, zeroComponents: zeroComponents, rhoUndefined: rhoUndefined, meanWithin: meanWithin, Z: Z };
   g.AlmMvPlus = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

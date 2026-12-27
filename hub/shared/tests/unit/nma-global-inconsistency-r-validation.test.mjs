@@ -63,7 +63,10 @@ test('nma-global-inconsistency: Q, df, tau2, I2 of both models, the between-desi
     if (s === 1) {   // per-design table: observed minus predicted, printed to 3 decimals
       const per = text(p.el('per-body').innerHTML);
       c.designs.forEach((g, i) => {
-        const m = per.match(new RegExp(g + '\\s+(-?\\d+\\.\\d+)\\s+(-?\\d+\\.\\d+)\\s+(-?\\d+\\.\\d+)'));
+        // The page prints an untyped design as "A vs B" (either orientation of the pair); the fixture names it "AB".
+        const k = c.t1.findIndex((a, j) => a + c.t2[j] === g || c.t2[j] + a === g);
+        const shown = k < 0 ? g : `(?:${c.t1[k]} vs ${c.t2[k]}|${c.t2[k]} vs ${c.t1[k]})`;
+        const m = per.match(new RegExp(shown + '\\s+(-?\\d+\\.\\d+)\\s+(-?\\d+\\.\\d+)\\s+(-?\\d+\\.\\d+)'));
         assert.ok(m, `${c.id}: design ${g} not in "${per}"`);
         const d = Math.abs(Number(m[3]) - c.resid[i]); bump('resid', d);
         assert.ok(d < 5.01e-4, `${c.id} ${g} residual ${m[3]} vs ${c.resid[i]}`);
