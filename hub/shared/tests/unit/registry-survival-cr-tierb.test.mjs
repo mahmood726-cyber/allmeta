@@ -88,7 +88,7 @@ test("competing-risks CSV keeps status and adds a cause column (2 = competing)",
   p.nodes["btn-export"].on.click();
   assert.equal(p.saved.length, 1);
   const lines = p.saved[0].split("\n");
-  assert.equal(lines[0], "arm_id,label,time,status,cause");
+  assert.equal(lines[0], "arm_id,label,time,status,cause,warning");   // this example misses its posted totals, which the page says
   const rows = lines.slice(1).map((l) => l.split(","));
   const n2 = rows.filter((x) => x[4] === '"2"').length;
   assert.equal(n2, 55 + 48);
@@ -96,10 +96,16 @@ test("competing-risks CSV keeps status and adds a cause column (2 = competing)",
   assert.ok(p.toasts.some((m) => /status 0/.test(m) && /cause 2/.test(m)), p.toasts.join(" | "));
 });
 
-test("ordinary CSV keeps main's four columns", () => {
-  const p = page(); p.run(CR(0, 0));
-  p.nodes["btn-export"].on.click();
-  assert.equal(p.saved[0].split("\n")[0], "arm_id,label,time,status");
+test("ordinary CSV keeps main's four columns; a warning on the page adds a last one", () => {
+  const plain = (cr) => { const t = CR(cr, cr); t.arms.forEach((a) => { for (const k of ["total_events", "number_at_risk", "nar_points", "follow_up_max"]) delete a[k]; }); return t; };
+  for (const [trial, head] of [[plain(0), "arm_id,label,time,status"], [plain(5), "arm_id,label,time,status,cause,warning"], [CR(0, 0), "arm_id,label,time,status,warning"]]) {
+    const p = page(), r = p.run(trial);
+    assert.equal(r.warnings.length > 0, /warning/.test(head));
+    p.nodes["btn-export"].on.click();
+    const lines = p.saved[0].split("\n");
+    assert.equal(lines[0], head);
+    if (!r.warnings.length) assert.ok(lines.every((l) => l.split(",").length === head.split(",").length));
+  }
 });
 
 // Main reconstructs two arms when only one role is given (engine default: comparator arms[0], experimental arms[1]).
@@ -130,4 +136,19 @@ test("a null arm record shows an error and clears the earlier result, as on main
   assert.match(p.text("verdict-box"), /error/i);
   assert.equal(p.nodes.km.innerHTML.includes("<svg"), false);
   assert.equal(r ?? null, null);
+});
+
+test("the CSV carries every warning of the page, on every row", () => {
+  // Month 22: 2 at risk are posted in each arm. The page said the reconstruction has more; the file did not.
+  const late = (cr) => { const t = CR(cr, cr); t.arms.forEach((a) => { a.number_at_risk = [{ t: 23.5, n: 2 }]; }); return t; };
+  for (const [trial, heads] of [[late(0), "arm_id,label,time,status,warning"], [CR(150, 150), "arm_id,label,time,status,cause,warning"]]) {
+    const p = page(), r = p.run(trial);
+    assert.ok(r.warnings.length, "a warning to carry");
+    r.warnings.forEach((w) => assert.ok(p.text("verdict-box").includes(w.replace(/&/g, "&amp;")), w));
+    p.nodes["btn-export"].on.click();
+    const lines = p.saved[0].split("\n");
+    assert.equal(lines[0], heads);
+    assert.equal(lines.length - 1, r.arms.reduce((s, a) => s + a.ipd.length, 0));
+    lines.slice(1).forEach((l) => assert.ok(l.endsWith(',"' + r.warnings.join(" ").replace(/"/g, '""') + '"'), l));
+  }
 });

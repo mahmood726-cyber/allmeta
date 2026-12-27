@@ -72,7 +72,7 @@
         </label>
         <label><span class="lbl">Continuity correction</span><input id="cc" type="number" step="any" min="0" value="0.5" aria-label="Continuity correction"></label>
         <label><span class="lbl">Correction added to</span>
-          <select id="cc-to" aria-label="Correction added to"><option value="all" selected>Every arm</option><option value="only0">Only studies with a zero count (meta/netmeta default)</option></select>
+          <select id="cc-to" aria-label="Correction added to"><option value="only0" selected>Only studies with a zero count (meta/netmeta default)</option><option value="all">Every arm</option></select>
         </label>
       </div>
       <label><span class="lbl">Reference treatment (blank: automatic)</span><input id="reference" type="text"></label>
@@ -84,10 +84,11 @@
       <h2>Interval-specific relative effects (log-HR)</h2>
       <div id="out" tabindex="0" aria-live="polite" aria-label="Analysis results"></div>
       <div class="note" id="note" role="status" aria-live="polite" hidden></div>
+      <p class="note" id="cc-note" role="status" aria-live="polite" hidden></p>
     </section>
   </main>
   <footer>
-    <p><strong>Method.</strong> Piecewise-exponential (Poisson) approximation: arm log-hazard = log((events+cc)/person-time), per-interval log-HR = difference (Var ≈ 1/(events+cc) summed over the two arms); cc is added to every arm by default, or only in a study-interval with a zero count (as <code>meta::pairwise(sm="IRR")</code>; checked against meta + netmeta ≤1e-6; in a multi-arm study it is then added to all of that study's arms). Each interval is an independent contrast-based NMA solved by <code>shared/nma-multiarm-v1.js</code> (verified vs <code>netmeta</code> ≤1e-6); random-effects τ² by DerSimonian-Laird (default), REML or ML, the last two maximising the likelihood with the full multi-arm sampling covariance (checked against <code>metafor::rma.mv</code>, and against <code>netmeta(method.tau=)</code> for two-arm trials, ≤1e-6; netmeta's REML/ML step uses a diagonal sampling covariance for multi-arm trials when given only TE/seTE); interval effects are pooled by inverse variance. Interval rows use an independent-interval approximation (within-arm temporal correlation not modeled). Engine <code>shared/nma-survival-nph.js</code>, verified vs <code>netmeta::netmeta()</code> per interval. Core calculations use local scripts. WebR additionally requires a served runtime and packages; a cold offline visit is not guaranteed to work. Ported from advanced-nma-pooling.</p>
+    <p><strong>Method.</strong> Piecewise-exponential (Poisson) approximation: arm log-hazard = log((events+cc)/person-time), per-interval log-HR = difference (Var ≈ 1/(events+cc) summed over the two arms); cc is added by default only in a study-interval with a zero count (as <code>meta::pairwise(sm="IRR")</code>), or to every arm if chosen; the default is checked against meta + netmeta ≤1e-6, and in a multi-arm study it is then added to all of that study's arms. Each interval is an independent contrast-based NMA solved by <code>shared/nma-multiarm-v1.js</code> (verified vs <code>netmeta</code> ≤1e-6); random-effects τ² by DerSimonian-Laird (default), REML or ML, the last two maximising the likelihood with the full multi-arm sampling covariance (checked against <code>metafor::rma.mv</code>, and against <code>netmeta(method.tau=)</code> for two-arm trials, ≤1e-6; netmeta's REML/ML step uses a diagonal sampling covariance for multi-arm trials when given only TE/seTE); interval effects are pooled by inverse variance. Interval rows use an independent-interval approximation (within-arm temporal correlation not modeled). Engine <code>shared/nma-survival-nph.js</code>, verified vs <code>netmeta::netmeta()</code> per interval. Core calculations use local scripts. WebR additionally requires a served runtime and packages; a cold offline visit is not guaranteed to work. Ported from advanced-nma-pooling.</p>
   </footer>
 
   <script>
@@ -156,6 +157,7 @@
       function onEdit() {
         if (fittedOn === null || inputsNow() === fittedOn) return;
         fittedOn = null; window.__almNphLast = null;
+        $("cc-note").hidden = true; $("cc-note").textContent = "";
         $("out").textContent = ""; $("note").hidden = false; $("note").textContent = "Inputs changed. Press Fit for results of the current inputs.";
       }
       function run() {
@@ -163,6 +165,7 @@
         window.__almNphLast = null;   // a failed fit must not leave the previous analysis for r-verify.js
         var rows = parse($("data").value);
         var note = $("note"); note.hidden = true; note.textContent = "";
+        $("cc-note").hidden = true; $("cc-note").textContent = "";
         if (rows.errors.length) { note.hidden = false; note.textContent = "Not fitted: " + rows.errors.join("  ·  "); $("out").textContent = ""; return; }
         if (rows.length < 2) { note.hidden = false; note.textContent = "Need at least two arm rows."; $("out").textContent = ""; return; }
         var ccRaw = $("cc").value.trim(), ccVal = NUM.test(ccRaw) ? Number(ccRaw) : NaN;
@@ -172,7 +175,7 @@
         var fitOpts = { model: $("model").value, cc: ccVal };
         if ($("reference").value.trim()) fitOpts.ref = $("reference").value.trim();
         if (tauMethod && tauMethod !== "DL") fitOpts.method = tauMethod;   // DL: the default call, output unchanged
-        if ($("cc-to") && $("cc-to").value === "only0") fitOpts.ccTo = "only0";
+        fitOpts.ccTo = $("cc-to").value === "all" ? "all" : "only0";   // always named: the downloaded JSON must say which rule was used
         try { res = window.AlmNmaSurvivalNPH.fit(rows, fitOpts); }
         catch (e) { note.hidden = false; note.textContent = "Error: " + e.message; $("out").textContent = ""; return; }
         window.__almNphLast = { rows: rows, opts: fitOpts, res: res };   // read by r-verify.js (R script / WebR check)
@@ -187,6 +190,8 @@
           var hp = document.createElement("h3"); hp.textContent = window.AlmNphPage.pooledHeading(res.globalRef); out.appendChild(hp);
           out.appendChild(effTable(res.pooled));
         }
+        var ccs = window.AlmNphPage.correctionSummary(rows, fitOpts, window.AlmNmaSurvivalNPH);
+        $("cc-note").hidden = false; $("cc-note").textContent = ccs.text;
         if (res.warnings && res.warnings.length) { note.hidden = false; note.textContent = res.warnings.join("  ·  "); }
       }
 

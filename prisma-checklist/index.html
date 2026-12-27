@@ -75,6 +75,7 @@
         <input type="file" id="file" accept="application/json,.json" style="display:none" aria-label="Checklist">
         <button type="button" id="btn-clear" class="secondary">Clear all</button>
       </div>
+      <p id="save-status" role="status" style="margin:0.5rem 0 0; font-size:0.8rem; color:var(--muted)">Your entries are kept in this browser, on this device only. Export JSON to keep a copy or move it.</p>
     </section>
     <section class="panel">
       <h2>Progress</h2>
@@ -150,6 +151,40 @@
 
     const STATE = {};  // { "1": { status: "yes|partial|no|na", note: "" } }
 
+    // Entries are kept in this browser, so a reload or a closed tab does not lose them.
+    const KEY = "prisma-checklist-v1";
+
+    // Replace STATE by a saved or loaded checklist, keeping only known items and text fields (this also blocks
+    // prototype pollution via __proto__ / constructor). Items the record leaves blank are blank.
+    function restore(parsed) {
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("expected a saved checklist object");
+      const allowedKeys = new Set(ITEMS.flatMap(([, items]) => items.map(([n]) => n)));
+      // A file of another tool holds no PRISMA item: refuse it, or it would blank the saved entries too.
+      const keys = Object.keys(parsed);
+      if (keys.length && !keys.some(k => allowedKeys.has(k))) throw new Error("this file holds no PRISMA checklist item; your entries are unchanged");
+      for (const k in STATE) delete STATE[k];
+      for (const k of Object.keys(parsed)) {
+        if (allowedKeys.has(k)) {
+          const v = parsed[k] || {};
+          STATE[k] = {
+            status: typeof v.status === "string" ? v.status : "",
+            location: typeof v.location === "string" ? v.location : (typeof v.note === "string" ? v.note : ""),
+          };
+        }
+      }
+    }
+
+    // A failed write is reported on the page, never swallowed.
+    function save() {
+      const el = document.getElementById("save-status");
+      try {
+        if (Object.keys(STATE).length) localStorage.setItem(KEY, JSON.stringify(STATE)); else localStorage.removeItem(KEY);
+        el.textContent = "Your entries are kept in this browser, on this device only. Export JSON to keep a copy or move it.";
+      } catch (e) {
+        el.textContent = "Not saved: browser storage is unavailable or full. Use Export JSON to keep this work.";
+      }
+    }
+
     function flat() {
       return ITEMS.flatMap(([sec, items]) => items.map(([n, t, d]) => ({ section: sec, num: n, title: t, desc: d })));
     }
@@ -201,6 +236,7 @@
       if (!num || !field) return;
       STATE[num] = STATE[num] || { status: "", note: "" };
       STATE[num][field] = e.target.value;
+      save();
       updateProgress();
       // re-attach listeners (simple approach)
       document.getElementById("list").addEventListener("input", onEdit, { once: true });
@@ -294,6 +330,7 @@
       AlmUndo.offer(message, () => JSON.stringify(STATE), () => {
         for (const k in STATE) delete STATE[k];
         Object.assign(STATE, JSON.parse(before));
+        save();
         render();
       });
     }
@@ -313,22 +350,9 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
-          // Whitelist allowed item keys to prevent prototype pollution via __proto__/constructor.
-          const allowedKeys = new Set(ITEMS.flatMap(([, items]) => items.map(([n]) => n)));
-          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("expected a saved checklist object");
           const before = JSON.stringify(STATE);
-          // Loading restores the saved checklist: items the file leaves blank are blank,
-          // not left over from whatever was on screen before.
-          for (const k in STATE) delete STATE[k];
-          for (const k of Object.keys(parsed)) {
-            if (allowedKeys.has(k)) {
-              const v = parsed[k] || {};
-              STATE[k] = {
-                status: typeof v.status === "string" ? v.status : "",
-                location: typeof v.location === "string" ? v.location : (typeof v.note === "string" ? v.note : ""),
-              };
-            }
-          }
+          restore(parsed);
+          save();
           render();
           offerUndo(before, "Checklist replaced by the loaded file.");
         } catch (err) {
@@ -340,10 +364,15 @@
     document.getElementById("btn-clear").addEventListener("click", () => {
       const before = JSON.stringify(STATE);
       for (const k in STATE) delete STATE[k];
+      save();
       render();
       offerUndo(before, "Checklist cleared.");
     });
 
+    try {
+      const saved = localStorage.getItem(KEY);
+      if (saved) restore(JSON.parse(saved));
+    } catch (e) { /* unreadable record or no storage: start blank */ }
     render();
   </script>
   <script src="../shared/toast.js" defer></script>

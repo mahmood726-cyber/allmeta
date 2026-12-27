@@ -1,6 +1,7 @@
 {
  "class": "PCSK9 inhibitors",
  "outcome": "% LDL-C change",
+ "superseded": "fitted to pcsk9_ldl.csv, whose per-trial values overstate the lowering; needs a refit on pcsk9_trials.json (md, se). Do not cite.",
  "inference": "Bayesian hierarchical one-way RE on per-trial %LDL (nutpie); pairwise contrasts from posterior draws",
  "ranking": [
   "bococizumab",

@@ -67,3 +67,10 @@ test('a log ratio is not a ratio, also with the abbreviation and with positive l
     assert.deepEqual(got(t), [], t);
   assert.deepEqual(got('log-rank P=0.02; hazard ratio (HR) 0.7 (95% CI 0.5 to 0.9)'), [['HR', 0.7, 0.5, 0.9]]);
 });
+
+test('a ratio with a dash before a limit is reported only when it fits without the dash', () => {
+  assert.deepEqual(got('HR 0.1 (95% CI -0.05 to 0.3)'), []);
+  assert.deepEqual(got('OR 1.2 (95% CI -0.4 to 2.8)'), []);
+  assert.deepEqual(got('HR 0.75 (95% CI -0.62 to 0.91)'), [['HR', 0.75, 0.62, 0.91]]);
+  assert.deepEqual(got('HR -0.75 (95% CI 0.62 to 0.91)'), [['HR', 0.75, 0.62, 0.91]]);
+});
