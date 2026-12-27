@@ -199,9 +199,13 @@
     return allNumbers && several;
   }
 
-  // A dose column headed "mg", "mcg", "dose_level" or "dosage mg/day". Taken only when its cells read as amounts
-  // and some study has two of them, so "Dosage form" (tablet, capsule) and one-row-per-study tables are unchanged.
-  var UNIT_HEADING = /^\s*\(?\s*(mg|g|mcg|ug|\u00b5g|\u03bcg)(\s*\/\s*(kg|day|d|week|wk))*\s*\)?\s*$/i;
+  // The only headings, beyond ROLE.dose, that name a dose column. A heading must match one as a whole after lower
+  // case, with underscores, brackets and repeated spaces read as one space; every other heading is an ordinary
+  // column. They are taken only when the cells read as amounts and some study has two of them.
+  var UNIT = "(?:mg|g|mcg|ug|\u00b5g|\u03bcg)(?:/(?:kg|day|d|week|wk))*";
+  var DOSE_HEADING = new RegExp("^(?:dose|doses|dosage|dose level|daily dose|(?:dose|doses|dosage|dose level|daily dose) " + UNIT + "|" + UNIT + ")$");
+  var UNIT_HEADING = new RegExp("^" + UNIT + "$");
+  function headingKey(h) { return String(h).toLowerCase().replace(/[_()\[\]{}\s]+/g, " ").trim().replace(/ ?\/ ?/g, "/"); }
   function otherDoseHeading(m, table) {
     var used = {};
     Object.keys(m).forEach(function (role) { if (role !== "_also") used[m[role]] = true; });
@@ -209,7 +213,7 @@
     table.headers.some(function (h, j) {
       // "g" is also read as an effect (Hedges g): beside counts and no standard error or limits it is grams.
       var grams = m.est === j && m.events !== undefined && (m.total !== undefined || m.n !== undefined) && m.se === undefined && m.vi === undefined && m.lo === undefined;
-      if ((used[j] && !grams) || !(UNIT_HEADING.test(h) || (/(^|[^a-z])(dose|doses|dosage)([^a-z]|$)/i.test(h) && !/form|freq|type|route|schedule|regimen|interval|adjust|reduction|modification|delay|limiting|event|death|history|missed/i.test(h)))) return false;
+      if ((used[j] && !grams) || !DOSE_HEADING.test(headingKey(h))) return false;
       var seen = {}, several = false;
       var amounts = table.rows.every(function (r) {
         var cell = String(r[j] == null ? "" : r[j]).trim(), k = r[m.label];
@@ -226,7 +230,7 @@
   // "10 mg", "5-10", "low dose": some study has two different dose cells, not all dose cells are numbers, and the
   // column is named for a dose or its cells read like amounts.
   function dosesNotNumbers(table, m) {
-    var seen = {}, several = false, text = false, likeDose = /dos|mg|mcg/i.test(table.headers[m.dose]) || UNIT_HEADING.test(table.headers[m.dose]);
+    var seen = {}, several = false, text = false, likeDose = /dos|mg|mcg/i.test(table.headers[m.dose]) || UNIT_HEADING.test(headingKey(table.headers[m.dose]));
     table.rows.forEach(function (r) {
       var cell = String(r[m.dose] == null ? "" : r[m.dose]).trim(), k = r[m.label];
       if (cell === "") return;

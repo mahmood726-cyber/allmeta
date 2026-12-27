@@ -73,3 +73,13 @@ test('a text column about dosing, and one row per study, are left as on main', (
 test('a column headed g beside effects is left as on main', () => {
   assert.strictEqual(detect('study,g,yi,sei', two(['1,.2,.1', '2,.3,.1'])).type, 'effect-se');
 });
+
+test('whole headings from the fixed list are doses; every other heading is left as on main', () => {
+  const counts = (h) => detect(`study,${h},events,total`, two(['10,5,100', '20,9,100'])).type;
+  for (const h of ['mg', 'MG/Day', 'mcg', 'g', 'dose_level', 'Dose Level', 'daily dose', 'daily_dose (mg)', 'dose (mg/day)', 'dosage mg/day', 'Dose [mcg]', 'mg / kg / day']) {
+    assert.strictEqual(counts(h), 'dose-response', h);
+  }
+  for (const h of ['dose response', 'dose_response', 'dose group', 'overdose deaths', 'mean dose', 'dosage form', 'dose category', 'overdose history', 'dose reduction events', 'max dose', 'mg group']) {
+    assert.strictEqual(counts(h), 'proportion', h);
+  }
+});
