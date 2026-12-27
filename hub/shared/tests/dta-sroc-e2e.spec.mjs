@@ -616,6 +616,8 @@ test('keyboard only: the model controls are in tab order; Load example and Run a
   await page.keyboard.press('Tab');
   await expect(page.locator('#f-cc')).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(page.locator('#f-polish')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.locator('#f-cov')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.locator('#f-title')).toBeFocused();
