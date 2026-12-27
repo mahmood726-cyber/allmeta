@@ -213,8 +213,12 @@
 
   // ---------- effects ----------
   // opts.measure: binary OR|RR|RD (default OR); continuous SMD|MD (default SMD)
+  function noEventsText(fx) {
+    var n = fx.noEvents.length;
+    return n + (n > 1 ? " studies" : " study") + " with " + (fx.measure === "OR" ? "no events, or only events, in both arms" : "no events in either arm") + (n > 1 ? " were" : " was") + " left out of the pooled " + shortName(fx) + ", because such a study says nothing about a ratio (" + fx.noEvents.map(function (d) { return d.label; }).join(", ") + ").";
+  }
   function toEffects(table, det, opts) {
-    opts = opts || {}; var m = det.mapping, type = det.type, studies = [], dropped = [], measure, scale = "identity", wide = badWidth(table);
+    opts = opts || {}; var m = det.mapping, type = det.type, studies = [], dropped = [], noEvents = [], measure, scale = "identity", wide = badWidth(table);
     function g(r, role) { return num(r[m[role]]); }
     table.rows.forEach(function (r, i) {
       if (wide[i + 1]) { dropped.push({ label: m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1), row: i + 1 }); return; }
@@ -223,6 +227,11 @@
         measure = opts.measure || "OR"; scale = measure === "RD" ? "identity" : "log";
         var a = g(r, "ev1"), n1 = g(r, "n1"), c = g(r, "ev0"), n0 = g(r, "n0");
         if (![a, n1, c, n0].every(isFinite) || a > n1 || c > n0 || a < 0 || c < 0 || n1 <= 0 || n0 <= 0) ok = false;
+        // A study with no events in either arm says nothing about a ratio. With 0.5 added to its cells it would enter the
+        // inverse-variance average as a ratio that depends only on the arm sizes, and pull the result (coverage 0.39 at 20 studies,
+        // risk 0.5%, 1:3 allocation in benchmark/known-truth). It is left out and named, as the meta package does by default.
+        // The same holds for the odds ratio when everyone has the event in both arms. The risk difference keeps them.
+        else if ((measure !== "RD" && a === 0 && c === 0) || (measure === "OR" && a === n1 && c === n0)) { noEvents.push({ label: label, row: i + 1 }); return; }
         else { var e = escalcBinary(a, n1 - a, c, n0 - c, measure); yi = e.yi; vi = e.vi; extra = { zero: (a === 0 || c === 0 || a === n1 || c === n0) }; }
       } else if (type === "continuous") {
         measure = opts.measure || "SMD"; scale = "identity";
@@ -257,7 +266,7 @@
       if (ok && isFinite(yi) && vi > 0 && isFinite(vi)) studies.push({ label: label, yi: yi, vi: vi, row: i + 1, zero: !!extra.zero, group: null });
       else dropped.push({ label: label, row: i + 1 });
     });
-    return { type: type, measure: measure, scale: scale, studies: studies, dropped: dropped };
+    return { type: type, measure: measure, scale: scale, studies: studies, dropped: dropped, noEvents: noEvents };
   }
   // metafor's small-sample correction: exact gamma-function form, J = Gamma(m/2) / (sqrt(m/2) * Gamma((m-1)/2)), m = n1 + n2 - 2
   // (the common 1 - 3/(4m - 1) differs from it by about 1e-4 at m = 18 and 1% at m = 2)
@@ -345,6 +354,7 @@
       (an.pi ? "The 95% prediction interval uses t(k-1) with the variance tau-squared plus the squared standard error of the pooled effect (Cochrane Handbook v6.5). " : "") +
       "Heterogeneity is reported as tau-squared and I-squared. ";
     if (fx.type === "binary" && fx.studies.some(function (s) { return s.zero; })) t += "Studies with a zero cell received a continuity correction of 0.5 in all cells (metafor default, add = 1/2, only for those studies). ";
+    if (fx.noEvents && fx.noEvents.length) t += noEventsText(fx) + " ";
     if (fx.dropped.length) t += fx.dropped.length + " row" + (fx.dropped.length > 1 ? "s were" : " was") + " excluded because the data could not be used (" + fx.dropped.map(function (d) { return d.label; }).join(", ") + "). ";
     t += "Calculations were done with the allmeta 'Analyse my data' page" + (ctx.verified ? ", and the pooled estimate, interval, tau-squared and I-squared were checked in the browser against R's metafor." : "; they have not been checked against R in this session.") + " This paragraph was written automatically from the settings used; check it against what you did before you reuse it.";
     return t;
@@ -377,7 +387,7 @@
   function busStudies(fx) { return fx.studies.map(function (s) { return { label: s.label, est: s.yi, se: Math.sqrt(s.vi) }; }); }
 
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
-  var api = { shortName: shortName, parseTable: parseTable, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret,
+  var api = { shortName: shortName, noEventsText: noEventsText, parseTable: parseTable, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret,
     methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmAnalyse = api;

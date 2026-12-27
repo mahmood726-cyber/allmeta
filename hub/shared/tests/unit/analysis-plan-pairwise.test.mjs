@@ -15,7 +15,7 @@ const words = (x) => P.protocolText(x.plan, x.table, x.det).join("\n");
 test("every number agrees with R, on published data sets and edge cases, under the suggested and other settings", () => {
   let n = 0, seen = new Set();
   for (const k of CASES) {
-    const { plan, out } = runCase(k), got = {}; out.results.forEach((r) => { assert.ok(!r.error || /nothing to test|same side of p = 0.05/.test(r.error), k.id + " " + r.id + ": " + r.error); if (!r.error) seen.add(r.id.split(":")[0]); Object.entries(r.nums).forEach(([a, v]) => { got[r.id + ": " + a] = v; }); });
+    const { plan, out } = runCase(k), got = {}; out.results.forEach((r) => { assert.ok(!r.error || /nothing to test|same side of p = 0.05/.test(r.error) || (k.id === "messy" && r.id === "petpeese" && /no trend can be fitted/.test(r.error)) /* three usable rows, two of them the same study twice */, k.id + " " + r.id + ": " + r.error); if (!r.error) seen.add(r.id.split(":")[0]); Object.entries(r.nums).forEach(([a, v]) => { got[r.id + ": " + a] = v; }); });
     assert.ok(plan.items.filter((i) => i.state !== "no").every((i) => out.results.some((r) => r.id === i.id)), k.id);
     const want = REF[k.id]; assert.ok(want, "no reference for " + k.id); assert.deepEqual(Object.keys(got).sort(), Object.keys(want).sort(), k.id + ": the same set of numbers");
     for (const [a, r] of Object.entries(want)) { n++; const tol = /^selection: relative/.test(a) ? 5e-3 : /^selection/.test(a) ? 1e-3 : /I2$/.test(a) ? 1e-4 : 1e-5; assert.ok(Math.abs(got[a] - r) <= tol * Math.max(1, Math.abs(r)), `${k.id} ${a}: page ${got[a]}, R ${r}`); }
@@ -38,14 +38,39 @@ test("what is suggested follows the number of studies, the columns and the empty
   assert.equal(s["sub:allocation"] === "on" || s["reg:latitude"] === "on" || s["reg:year"] === "on", true, "13 studies allow one characteristic"); assert.equal(Object.keys(s).filter((k) => /^(sub|reg):/.test(k) && s[k] === "on").length, 1);
   assert.equal(s.asym, "on"); assert.equal(s.cumulative, "on");
   const few = read(text("effect-se")); assert.equal(states(few.plan).asym, "caution"); assert.equal(P.item(few.plan, "asym").on, false); assert.match(P.item(few.plan, "asym").why, /10/);
-  const rare = read(text("empty-cells")); assert.equal(rare.plan.primary, "rare"); assert.match(rare.plan.primaryWhy, /empty cell/); assert.equal(states(rare.plan).rare, "on"); assert.equal(states(bcg.plan).rare, "off");
+  const rare = read(text("empty-cells")); assert.equal(rare.plan.primary, "main", "random effects stays the main analysis whatever the share of empty cells"); assert.equal(states(rare.plan).rare, "on"); assert.equal(states(bcg.plan).rare, "off");
   const two = read(text("two-studies")); assert.equal(states(two.plan).loo, "no"); assert.equal(P.setOn(two.plan, "loo", true), false);
   for (const k of CASES) for (const i of runCase(k).plan.items) assert.ok(i.why.length > 8 && i.what.length > 10, k.id + " " + i.id);
 });
 
 test("Cochrane's rule for the interval: Hartung-Knapp, but Wald with two studies or no spread", () => {
   const say = (n) => run(read(text(n))).results[0].say[0];
-  assert.match(say("bcg"), /Hartung-Knapp used/); assert.match(say("two-studies"), /Wald used, because there are two studies/); assert.match(say("three-alike"), /Wald used, because tau-squared is 0/);
+  assert.match(say("effect-ci-hr"), /Hartung-Knapp used/); assert.match(say("two-studies"), /Wald used, because there are two studies/); assert.match(say("three-alike"), /Wald used, because tau-squared is 0/);
+  const b = read(text("bcg")); P.setOption(b.plan, "main", "ci", "cochrane"); assert.match(run(b).results[0].say[0], /Cochrane interval rule: Hartung-Knapp used/);
+});
+
+// benchmark/known-truth: with counts, the rule that switches to Wald when tau-squared is estimated as 0 kept 95% coverage in fewer settings
+test("counts: Hartung-Knapp from three studies whatever tau-squared is, Wald with two", () => {
+  const opt = (x) => P.item(x.plan, "main").options.find((o) => o.id === "ci").value;
+  assert.equal(opt(read(text("bcg"))), "hk3"); assert.equal(opt(read(text("effect-se"))), "cochrane"); assert.equal(opt(read(text("continuous"))), "cochrane");
+  const alike = read("study,events1,n1,events0,n0\na,10,100,20,100\nb,11,110,22,110\nc,9,90,18,90\n"), r = run(alike).results[0];
+  assert.ok(r.nums.tau2 < 1e-8); assert.match(r.say[0], /Hartung-Knapp from three studies\)/); assert.equal(r.fit.hk, true);
+  const two = read("study,events1,n1,events0,n0\na,10,100,20,100\nb,11,110,22,110\n"); assert.equal(opt(two), "cochrane"); assert.equal(run(two).results[0].fit.hk, false);
+  P.setOption(alike.plan, "main", "ci", "hk3"); P.setOn(alike.plan, "cumulative", true); assert.ok(run(alike).results.find((q) => q.id === "cumulative"), "two-study steps use Wald, not a t interval on 1 degree of freedom");
+});
+
+test("counts: a study with no events in either arm is left out of ratios and named, and kept for the risk difference", () => {
+  const t = "study,events1,n1,events0,n0\na,5,200,1,190\nb,0,150,0,460\nc,3,90,1,95\nd,40,40,30,30\n", fx = (m) => A.toEffects(A.parseTable(t), A.detect(A.parseTable(t)), { measure: m });
+  assert.deepEqual(fx("OR").studies.map((s) => s.label), ["a", "c"]); assert.deepEqual(fx("OR").noEvents.map((s) => s.label), ["b", "d"]);
+  assert.deepEqual(fx("RR").studies.map((s) => s.label), ["a", "c", "d"], "everyone with the event in both arms still says the risk ratio is near 1"); assert.deepEqual(fx("RD").studies.length, 4); assert.deepEqual(fx("RD").noEvents, []);
+  const x = read(t), o = run(x); assert.equal(x.plan.design.k, 2); assert.equal(x.plan.design.doubleZero, 2); assert.match(o.results[0].warn.join(" "), /2 studies with no events, or only events, in both arms were left out of the pooled OR.*\(b, d\)/);
+  assert.match(A.noEventsText(fx("RR")), /1 study with no events in either arm was left out of the pooled RR/);
+});
+
+test("counts: Mantel-Haenszel adds 0.5 only when it has no answer otherwise, and says so", () => {
+  const x = read(text("events-in-one-arm")); assert.equal(x.plan.primary, "main"); const r = run(x).results.find((q) => q.id === "rare");
+  assert.ok(!r.error, r.error); assert.match(r.say[0], /Every event is in the same arm.*0\.5 was added/); assert.match(r.warn.join(" "), /direction, not a size/); assert.match(P.rCheckScript(x.plan, run(x)), /rma\.mh\(.*add = c\(1\/2, 1\/2\), to = c\("only0", "only0"\), correct = FALSE\)/);
+  const y = read(text("empty-cells")), q = run(y).results.find((z) => z.id === "rare"); assert.match(q.say[0], /without adding anything to empty cells/); assert.deepEqual(q.warn, []);
 });
 
 test("the record says what was changed, and whether results had been seen", () => {
@@ -98,7 +123,7 @@ test("an analysis ticked by making it the main one is still on record when the m
 });
 test("repeats of the pooled effect say so when another analysis is the main one", () => {
   // Mantel-Haenszel 8.42 (1.02 to 69.4) includes no effect without study a, although the pooled effect never excludes it
-  const x = read("study,events1,n1,events0,n0\na,5,200,0,190\nb,0,150,0,160\nc,3,90,1,95\n"); assert.equal(x.plan.primary, "rare"); P.setOn(x.plan, "cumulative", true);
+  const x = read("study,events1,n1,events0,n0\na,5,200,0,190\nb,0,150,1,160\nc,3,90,1,95\n"); assert.equal(x.plan.primary, "main"); assert.equal(P.setPrimary(x.plan, "rare"), true); P.setOn(x.plan, "cumulative", true);
   const by = (o, id) => o.results.find((r) => r.id === id); let o = run(x); ["loo", "models", "measures", "cumulative"].forEach((id) => assert.match(by(o, id).warn.join(" "), /not the main analysis/, id));
   P.setPrimary(x.plan, "main"); o = run(x); ["loo", "models", "measures"].forEach((id) => assert.deepEqual(by(o, id).warn, [], id));
 });

@@ -13,7 +13,7 @@
   var P = global.AlmPlan || require("./analysis-plan.js"), U = P.u, dep = U.dep, fmt = U.fmt, fmtP = U.fmtP, plural = U.plural;
   var MA = function () { return dep("AlmMaCore", "ma-core.js"); }, T = function () { return dep("AlmTail", "upper-tail.js"); }, A = function () { return dep("AlmAnalyse", "analyse-my-data.js"); };
   var EST = [["REML", "REML"], ["DL", "DerSimonian-Laird"], ["PM", "Paule-Mandel"], ["ML", "Maximum likelihood"], ["SJ", "Sidik-Jonkman"]];
-  var CI = [["cochrane", "Hartung-Knapp; Wald if tau-squared is 0 or 2 studies (Cochrane)"], ["hk", "Hartung-Knapp always"], ["floor", "Hartung-Knapp, never narrower than Wald"], ["wald", "Wald (normal) always"]];
+  var CI = [["cochrane", "Hartung-Knapp; Wald if tau-squared is 0 or 2 studies (Cochrane)"], ["hk3", "Hartung-Knapp; Wald with 2 studies"], ["hk", "Hartung-Knapp always"], ["floor", "Hartung-Knapp, never narrower than Wald"], ["wald", "Wald (normal) always"]];
   var Z = 1.959963984540054, YES = [["yes", "Yes"], ["no", "No"]];
 
   var TINY = 1e-6; function mean(a) { return a.reduce(function (s, x) { return s + x; }, 0) / a.length; }
@@ -35,9 +35,10 @@
     var fx = A().toEffects(table, det, { measure: measure });
     var d = { type: det.type, measure: fx.measure, scale: fx.scale, k: fx.studies.length, dropped: fx.dropped.length, moderators: moderators(table, det), year: null, zeroShare: 0, doubleZero: 0 };
     d.moderators.forEach(function (m) { if (m.year) d.year = m.name; });
+    if (det.type === "binary") d.noEvents = fx.noEvents.map(function (s) { return s.label; });
     if (det.type === "binary" && d.k) {
       d.zeroShare = fx.studies.filter(function (s) { return s.zero; }).length / d.k;
-      d.doubleZero = fx.studies.filter(function (s) { var r = table.rows[s.row - 1]; return U.toNum(r[det.mapping.ev1]) === 0 && U.toNum(r[det.mapping.ev0]) === 0; }).length;
+      d.doubleZero = fx.noEvents.length; // left out of ratios by toEffects, so not among fx.studies
     }
     return d;
   }
@@ -51,13 +52,13 @@
   function pool(y, v, o) {
     var method = o.model === "common" ? "FE" : o.estimator, C = MA(), f = C.pool(y, v, { method: method, knha: false }), hk = false;
     if (method !== "FE" && y.length > 1) {
-      hk = o.ci === "hk" || o.ci === "floor" || (o.ci === "cochrane" && y.length > 2 && f.tau2 > TINY * mean(v)); // R's iteration stops just above 0, so "0" needs a margin
+      hk = o.ci === "hk" || o.ci === "floor" || (o.ci === "hk3" && y.length > 2) || (o.ci === "cochrane" && y.length > 2 && f.tau2 > TINY * mean(v)); // R's iteration stops just above 0, so "0" needs a margin
       if (hk) f = C.pool(y, v, { method: method, knha: true, knhaFloor: o.ci === "floor" });
     }
     return { mu: f.mu, se: f.se, lo: f.ciLo, hi: f.ciHi, tau2: f.tau2, I2: f.I2, Q: f.Q, hk: hk, k: y.length };
   }
   function rOpts(o) { return U.rStr(o.model === "common" ? "FE" : o.estimator) + ", " + U.rStr(o.ci); }
-  function settings(o) { return o.model === "common" ? "common-effect model" : (o.estimator + ", " + ({ cochrane: "Cochrane interval rule", hk: "Hartung-Knapp", floor: "Hartung-Knapp with floor", wald: "Wald interval" })[o.ci]); }
+  function settings(o) { return o.model === "common" ? "common-effect model" : (o.estimator + ", " + ({ cochrane: "Cochrane interval rule", hk3: "Hartung-Knapp from three studies", hk: "Hartung-Knapp", floor: "Hartung-Knapp with floor", wald: "Wald interval" })[o.ci]); }
   function lm(y, x, w) { // weighted straight line; the t test of the slope and the intercept (R: summary(lm(y ~ x, weights = w)))
     // a study with weight 0 says nothing about the line, so it does not count towards the degrees of freedom either
     var on = function (_, j) { return w[j] > 0; }; if (w.some(function (q) { return !(q > 0); })) { y = y.filter(on); x = x.filter(on); w = w.filter(on); }
@@ -85,7 +86,10 @@
       if (M) o.push({ id: "measure", label: "Effect measure", choices: M, value: d.measure, why: d.type === "binary" ? "The page's setting. Risk ratios are easier to read; odds ratios fit more kinds of data." : "Choose the mean difference if every study used the same scale." });
       o.push({ id: "model", label: "Model", choices: [["random", "Random effects"], ["common", "Common effect"]], value: "random", why: "Different studies rarely estimate exactly the same effect." });
       o.push({ id: "estimator", label: "Between-study variance", choices: EST, value: "REML", why: "REML is the method Cochrane recommends." });
-      o.push({ id: "ci", label: "Interval", choices: CI, value: "cochrane", why: "Cochrane's rule: Hartung-Knapp allows for tau-squared being estimated; it can misbehave with two studies or when tau-squared is 0." });
+      // Counts: Hartung-Knapp from three studies on, whatever tau-squared is estimated to be. In benchmark/known-truth the rule
+      // that switches to Wald at tau-squared 0 kept 95% coverage within 0.93 to 0.97 in 55 of 144 settings, Hartung-Knapp always in 81.
+      if (d.type === "binary" && d.k >= 3) o.push({ id: "ci", label: "Interval", choices: CI, value: "hk3", why: "Hartung-Knapp allows for tau-squared being estimated. With counts, an estimate of 0 is often wrong, so it is used even then. Two studies are too few for it." });
+      else o.push({ id: "ci", label: "Interval", choices: CI, value: "cochrane", why: "Cochrane's rule: Hartung-Knapp allows for tau-squared being estimated; it can misbehave with two studies or when tau-squared is 0." });
       o.push({ id: "pi", label: "Prediction interval", choices: YES, value: d.k >= 5 ? "yes" : "no", why: d.k >= 5 ? "Shows how much the true effect may differ in a new setting." : "Too uncertain with fewer than 5 studies." });
       return o;
     },
@@ -93,13 +97,14 @@
       var f = pool(c.y, c.v, o), sc = c.scale, n = U.nullValue(sc), n0 = nums("", f), out = { est: [{ label: "Pooled effect", mu: f.mu, lo: f.lo, hi: f.hi }], say: [], nums: n0, fit: f, warn: [] };
       n0.tau2 = f.tau2; if (o.model !== "common") n0.I2 = f.I2;
       var sd = U.side(f, sc);
-      out.say.push("Pooled " + c.name + " " + U.ci(f, sc) + " from " + f.k + " studies (" + settings(o) + (o.model !== "common" && o.ci === "cochrane" ? ": " + (f.hk ? "Hartung-Knapp used" : "Wald used, because " + (f.k === 2 ? "there are two studies" : "tau-squared is 0")) : "") + ")." + (sd === null ? "" : sd === 0 ? " The interval includes " + n + " (no effect), which does not show that there is none." : " The interval excludes " + n + " (no effect)."));
+      out.say.push("Pooled " + c.name + " " + U.ci(f, sc) + " from " + f.k + " studies (" + settings(o) + (o.model !== "common" && o.ci === "cochrane" ? ": " + (f.hk ? "Hartung-Knapp used" : "Wald used, because " + (f.k === 2 ? "there are two studies" : "tau-squared is 0")) : o.model !== "common" && o.ci === "hk3" && !f.hk ? ": Wald used, because there are two studies" : "") + ")." + (sd === null ? "" : sd === 0 ? " The interval includes " + n + " (no effect), which does not show that there is none." : " The interval excludes " + n + " (no effect)."));
       if (o.model !== "common" && o.pi === "yes" && f.k > 2) { var p = MA().predictionInterval({ mu: f.mu, se: f.se, tau2: f.tau2, k: f.k }); n0["prediction lower"] = p.lo; n0["prediction upper"] = p.hi; out.pi = p; out.say.push("95% prediction interval " + fmt(U.back(p.lo, sc)) + " to " + fmt(U.back(p.hi, sc)) + ": the range expected for the true effect in a new study."); }
+      if (c.fx.noEvents && c.fx.noEvents.length) out.warn.push(A().noEventsText(c.fx));
       if (o.model === "common") out.warn.push("A common-effect model assumes every study estimates the same effect; the interval leaves out differences between studies.");
       out.studies = c.S; return out;
     },
     r: function (c, o) { return { code: ["r <- fit(yi, vi, " + rOpts(o) + ")", "half <- qt(0.975, r$k - 1) * sqrt(r$tau2 + r$se^2)"], checks: checks("", "r").concat([["tau2", "r$tau2"], ["I2", "r$I2", "1e-4"], ["prediction lower", "r$b - half"], ["prediction upper", "r$b + half"]]) }; },
-    text: function (o, c) { return "We will pool the " + c.name + (o.model === "common" ? " with a common-effect model." : " with a random-effects model, " + o.estimator + " between-study variance, and " + ({ cochrane: "a Hartung-Knapp interval, or a Wald-type interval if there are two studies or tau-squared is zero (the Cochrane rule)", hk: "a Hartung-Knapp interval", floor: "a Hartung-Knapp interval that is never narrower than the Wald-type one", wald: "a Wald-type interval" })[o.ci] + (o.pi === "yes" ? ", with a 95% prediction interval." : ".")); }
+    text: function (o, c) { return "We will pool the " + c.name + (o.model === "common" ? " with a common-effect model." : " with a random-effects model, " + o.estimator + " between-study variance, and " + ({ cochrane: "a Hartung-Knapp interval, or a Wald-type interval if there are two studies or tau-squared is zero (the Cochrane rule)", hk3: "a Hartung-Knapp interval (Wald-type where only two studies are pooled)", hk: "a Hartung-Knapp interval", floor: "a Hartung-Knapp interval that is never narrower than the Wald-type one", wald: "a Wald-type interval" })[o.ci] + (o.pi === "yes" ? ", with a 95% prediction interval." : ".")); }
   };
 
   var het = {
@@ -151,14 +156,25 @@
     }
     return { mu: mu, se: se, lo: mu - Z * se, hi: mu + Z * se };
   }
+  // Mantel-Haenszel without a correction has no answer when every event is in the same arm. Then, and only then, 0.5 is added
+  // to the cells of the studies with an empty cell (R: rma.mh(add = c(1/2, 1/2), to = c("only0", "only0"))), and the result says so.
+  function mhSafe(c, method) {
+    if (method === "peto") return mh(c, method);
+    try { return mh(c, method); } catch (e) {
+      if (!/same arm/.test(e.message)) throw e;
+      var a = c.cell("ev1"), n1 = c.cell("n1"), b = c.cell("ev0"), n0 = c.cell("n0"), z = a.map(function (x, j) { return x === 0 || b[j] === 0 || x === n1[j] || b[j] === n0[j] ? 0.5 : 0; });
+      var cc = { measure: c.measure, cell: function (r) { var v = { ev1: a, n1: n1, ev0: b, n0: n0 }[r], w = r === "n1" || r === "n0" ? 2 : 1; return v.map(function (x, j) { return x + w * z[j]; }); } };
+      var f = mh(cc, method); f.corrected = true; return f;
+    }
+  }
   var rare = {
     id: "rare", group: "Main result", title: "Pooling the counts directly (rare events)", what: "Mantel-Haenszel or Peto: uses the events themselves, so nothing has to be added to empty cells.",
     advice: function (d) { if (d.type !== "binary") return { state: "no", why: "Needs events and totals for two arms." }; if (d.k < 2) return { state: "no", why: "Needs at least two usable studies." };
       return d.zeroShare >= 0.25 ? { state: "on", why: Math.round(100 * d.zeroShare) + "% of the studies have an empty cell. Adding 0.5 to those would drive the usual result." } : d.zeroShare > 0 ? { state: "on", why: "Some studies have an empty cell; this shows whether adding 0.5 to them mattered." } : { state: "off", why: "No study has an empty cell, so nothing was added to the counts." }; },
     options: function () { return [{ id: "method", label: "Method", choices: [["mh", "Mantel-Haenszel, no correction"], ["peto", "Peto odds ratio"]], value: "mh", why: "Peto suits very rare events with arms of similar size and modest effects; it can mislead otherwise." }]; },
-    run: function (c, o) { var f = mh(c, o.method), n = o.method === "peto" ? "Peto odds ratio" : "Mantel-Haenszel " + c.name; if (!isFinite(f.se)) throw new Error("No usable counts.");
-      return { est: [{ label: n, mu: f.mu, lo: f.lo, hi: f.hi }], nums: nums("", f), say: [n + " " + U.ci(f, c.scale) + ", without adding anything to empty cells. This is a common-effect method."].concat(c.plan.design.doubleZero && c.measure !== "RD" ? [plural(c.plan.design.doubleZero, "study") + " with no events in either arm " + (c.plan.design.doubleZero === 1 ? "adds" : "add") + " nothing to it."] : []) }; },
-    r: function (c, o) { return { code: ["r <- " + (o.method === "peto" ? "rma.peto(ai = ai, n1i = n1i, ci = ci, n2i = n2i)" : "rma.mh(measure = \"" + c.measure + "\", ai = ai, n1i = n1i, ci = ci, n2i = n2i, correct = FALSE)")], checks: checks("", "r") }; },
+    run: function (c, o) { var f = mhSafe(c, o.method), n = o.method === "peto" ? "Peto odds ratio" : "Mantel-Haenszel " + c.name; if (!isFinite(f.se)) throw new Error("No usable counts.");
+      return { est: [{ label: n, mu: f.mu, lo: f.lo, hi: f.hi }], nums: nums("", f), say: [n + " " + U.ci(f, c.scale) + (f.corrected ? ". Every event is in the same arm, so the method has no answer without a correction: 0.5 was added to the cells of the studies with an empty cell" : ", without adding anything to empty cells") + ". This is a common-effect method."].concat(c.plan.design.doubleZero && c.measure !== "RD" ? [plural(c.plan.design.doubleZero, "study") + " with no events in either arm " + (c.plan.design.doubleZero === 1 ? "adds" : "add") + " nothing to it."] : []), warn: f.corrected ? ["With every event in one arm the result rests on the 0.5 that was added. Read it as a direction, not a size."] : [] }; },
+    r: function (c, o) { return { code: ["r <- " + (o.method === "peto" ? "rma.peto(ai = ai, n1i = n1i, ci = ci, n2i = n2i)" : "rma.mh(measure = \"" + c.measure + "\", ai = ai, n1i = n1i, ci = ci, n2i = n2i, " + (mhSafe(c, o.method).corrected ? "add = c(1/2, 1/2), to = c(\"only0\", \"only0\"), " : "") + "correct = FALSE)")], checks: checks("", "r") }; },
     text: function (o) { return o.method === "peto" ? "The Peto odds ratio, without continuity corrections." : "A Mantel-Haenszel analysis without continuity corrections."; }
   };
 
@@ -195,7 +211,7 @@
       var same = rows.every(function (r) { return r[4] === rows[0][4]; }); rows = rows.map(function (r) { return r.slice(0, 4); });
       return { nums: n, warn: aside(c), head: ["Measure", "Pooled (95% interval)", "", "I-squared"], rows: rows, say: [same ? "All measures lead to the same conclusion." : "The measures do not all lead to the same conclusion."] };
     },
-    r: function (c) { var code = [], ch = []; (c.det.type === "binary" ? ["OR", "RR", "RD"] : ["SMD", "MD"]).forEach(function (m) { code.push("e" + m + " <- effects(\"" + m + "\"); r" + m + " <- fit(as.numeric(e" + m + "$yi), as.numeric(e" + m + "$vi), " + rOpts(c.get("main")) + ")"); ch = ch.concat(checks(m + " ", "r" + m)); }); return { code: code, checks: ch }; },
+    r: function (c) { var code = [], ch = []; (c.det.type === "binary" ? ["OR", "RR", "RD"] : ["SMD", "MD"]).forEach(function (m) { code.push("e" + m + " <- " + (c.det.type === "binary" ? "effects_any" : "effects") + "(\"" + m + "\"); r" + m + " <- fit(as.numeric(e" + m + "$yi), as.numeric(e" + m + "$vi), " + rOpts(c.get("main")) + ")"); ch = ch.concat(checks(m + " ", "r" + m)); }); return { code: code, checks: ch }; },
     text: function (o, c) { return "The analysis repeated with " + (c.det.type === "binary" ? "odds ratios, risk ratios and risk differences." : "standardised and plain mean differences."); }
   };
   var cumulative = {
@@ -318,6 +334,11 @@
   function prelude(c) {
     var t = c.det.type, L = ["lab <- c(" + c.lab.map(U.rStr).join(", ") + ")"], col = function (r) { return U.rVec(c.cell(r)); };
     if (t === "binary") L.push("ai <- " + col("ev1") + "; n1i <- " + col("n1"), "ci <- " + col("ev0") + "; n2i <- " + col("n0"), "effects <- function(m) escalc(measure = m, ai = ai, n1i = n1i, ci = ci, n2i = n2i, add = 1/2, to = \"only0\", drop00 = FALSE)");
+    if (t === "binary") { // every row with usable counts, for the comparison of measures: which studies say nothing depends on the measure
+      var rows = c.S.map(function (s) { return s.row; }).concat((c.fx.noEvents || []).map(function (s) { return s.row; })).sort(function (x, y) { return x - y; }), all = function (r) { return U.rVec(rows.map(function (i) { return U.toNum(c.table.rows[i - 1][c.det.mapping[r]]); })); };
+      L.push("# studies with no events in either arm are left out of ratios; with only events in both arms, out of the odds ratio", "a_all <- " + all("ev1") + "; n1_all <- " + all("n1"), "c_all <- " + all("ev0") + "; n2_all <- " + all("n0"),
+        "effects_any <- function(m) { keep <- if (m == \"RD\") rep(TRUE, length(a_all)) else if (m == \"OR\") !((a_all == 0 & c_all == 0) | (a_all == n1_all & c_all == n2_all)) else !(a_all == 0 & c_all == 0)", "  escalc(measure = m, ai = a_all[keep], n1i = n1_all[keep], ci = c_all[keep], n2i = n2_all[keep], add = 1/2, to = \"only0\", drop00 = FALSE) }");
+    }
     else if (t === "continuous") L.push("m1i <- " + col("m1") + "; sd1i <- " + col("sd1") + "; n1i <- " + col("n1"), "m2i <- " + col("m0") + "; sd2i <- " + col("sd0") + "; n2i <- " + col("n0"), "effects <- function(m) escalc(measure = m, m1i = m1i, sd1i = sd1i, n1i = n1i, m2i = m2i, sd2i = sd2i, n2i = n2i)");
     else if (t === "correlation") L.push("ri <- " + col("r") + "; ni <- " + col("n"), "effects <- function(m) escalc(measure = m, ri = ri, ni = ni)");
     else if (t === "proportion") L.push("xi <- " + col("events") + "; ni <- " + col("total"), "effects <- function(m) escalc(measure = m, xi = xi, ni = ni, add = 1/2, to = \"only0\")");
@@ -325,12 +346,14 @@
     return L.concat(["ctl <- list(threshold = 1e-10, tol = 1e-12, maxiter = 5000)", "# The likelihood can have more than one top and rma can stop at a lower one: ML and REML start from two places and the better fit is kept.",
       "one_fit <- function(y, v, method, test) {", "  ctl$tau2.max <- max(100, 10 * max(y^2)); try1 <- function(...) tryCatch(rma(y, v, method = method, test = test, control = c(ctl, list(...))), error = function(e) rma(y, v, method = method, test = test, control = list(threshold = 1e-8, stepadj = 0.5, maxiter = 10000)))",
       "  r <- try1(); if (method %in% c(\"ML\", \"REML\") && length(y) > 2) { q <- try1(tau2.init = var(y)); if (as.numeric(logLik(q)) > as.numeric(logLik(r)) + 1e-9) r <- q }", "  r", "}",
-      "# ci: Cochrane's rule = Hartung-Knapp if there are more than two studies and tau-squared is above zero, else Wald", "fit <- function(y, v, method, ci) {", "  r <- one_fit(y, v, method, \"z\")", "  if (method == \"FE\" || length(y) < 2 || ci == \"wald\" || (ci == \"cochrane\" && (length(y) < 3 || r$tau2 <= 1e-6 * mean(v)))) return(r)", "  one_fit(y, v, method, if (ci == \"floor\") \"adhoc\" else \"knha\")", "}", ""]);
+      "# ci: Cochrane's rule = Hartung-Knapp if there are more than two studies and tau-squared is above zero, else Wald; hk3 = Hartung-Knapp if there are more than two studies, else Wald", "fit <- function(y, v, method, ci) {", "  r <- one_fit(y, v, method, \"z\")", "  if (method == \"FE\" || length(y) < 2 || ci == \"wald\" || (ci == \"hk3\" && length(y) < 3) || (ci == \"cochrane\" && (length(y) < 3 || r$tau2 <= 1e-6 * mean(v)))) return(r)", "  one_fit(y, v, method, if (ci == \"floor\") \"adhoc\" else \"knha\")", "}", ""]);
   }
 
   P.register(["binary", "continuous", "effect-se", "effect-ci", "correlation", "proportion"], {
     design: design, context: context, expand: expand, analyses: fixed, primaryIds: ["main", "rare", "bayes"],
-    primary: function (d) { return d.type === "binary" && d.zeroShare >= 0.25 ? { id: "rare", why: "Many studies have an empty cell, so the analysis that adds nothing to the counts is taken as the main one." } : { id: "main", why: "" }; },
+    // The random-effects analysis stays the main one whatever the share of empty cells: Mantel-Haenszel is a common-effect
+    // method and its interval is too narrow when the studies differ (benchmark/known-truth). It is shown beside the main result.
+    primary: function (d) { return { id: "main", why: "" }; },
     r: { packages: ["metafor"], prelude: prelude }
   });
   if (isNode) module.exports = { moderators: moderators, pool: pool, lm: lm, mh: mh };

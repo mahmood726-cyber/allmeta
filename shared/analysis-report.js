@@ -75,6 +75,7 @@
     o.push('<h2>Checks on the data</h2>');
     if (!c.findings || !c.findings.length) o.push('<p>No problems found by the automatic checks (impossible values, duplicates, outliers). These checks do not replace reading the source papers.</p>');
     else { o.push('<ul>'); c.findings.forEach(function (f) { o.push('<li class="' + (f.severity === "error" ? "err" : f.severity === "warn" ? "warn" : "") + '">' + esc((f.severity === "error" ? "Problem: " : f.severity === "warn" ? "Check: " : "Note: ") + f.msg) + '</li>'); }); o.push('</ul>'); }
+    if (fx.noEvents && fx.noEvents.length) o.push('<p class="warn">' + esc(fx.noEvents.length + ' study(ies) without events in either arm (or, for the odds ratio, with only events in both arms) were left out of the pooled ratio: ' + fx.noEvents.map(function (d) { return d.label; }).join(", ")) + '.</p>');
     if (fx.dropped && fx.dropped.length) o.push('<p class="warn">' + fx.dropped.length + ' row(s) could not be used and were left out: ' + esc(fx.dropped.map(function (d) { return d.label; }).join(", ")) + '.</p>');
     o.push('<h2>Methods paragraph</h2><p>' + esc(c.methods || "") + '</p>');
     o.push('<h2>R script (metafor)</h2><pre>' + esc(c.script || "") + '</pre>');
