@@ -39,7 +39,7 @@
     var rows = st.rows, o = st.opts, res = st.res;
     var method = o.method || "DL";
     var model = o.model === "re" ? "re" : "fe";
-    var ccTo = o.ccTo === "only0" ? "only0" : "all";
+    var ccTo = o.ccTo === "all" ? "all" : "only0";
     var globalRef = res.globalRef == null ? "" : res.globalRef;
     var build = window.AlmBuildInfo ? (window.AlmBuildInfo.version + " " + window.AlmBuildInfo.shortSha) : "unknown build";
     var L = [];
