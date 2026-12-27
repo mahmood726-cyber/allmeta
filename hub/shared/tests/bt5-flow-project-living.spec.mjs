@@ -8,5 +8,8 @@ test('Living Meta projects are not in the project file, and the page says so', a
   await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).map(d => d.name))).toContain('living-meta-analysis');
   await page.goto(BASE + '/project/');
   await expect(page.locator('header')).toContainText('except Living Meta');
+  await expect(page.locator('header')).toContainText('what the pages have saved in this browser');
+  await expect(page.locator('header')).toContainText('Some pages, such as PICO and AMSTAR-2, save nothing');
+  await expect(page.locator('header')).not.toContainText('every tool');
   await expect(page.locator('#living-note')).toContainText('Living Meta');
 });

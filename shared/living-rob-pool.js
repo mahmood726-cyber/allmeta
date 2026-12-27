@@ -343,12 +343,13 @@
       l.fixed_sample_significant = Math.abs(l.z) >= SM._qnorm(1 - alpha / 2);
       l.decision = r.decision;
     });
+    var lastBoundary = looks[looks.length - 1].boundary, usual = SM._qnorm(1 - alpha / 2);
     return {
       looks: looks, skipped: skipped, required_info: req, source: source, alpha: alpha, family: res.family,
       info_fraction_last: looks[looks.length - 1].t,
       approximation: "Boundaries assume independent increments of information. RoB re-weighting and a tau2 re-estimated at each snapshot depart from that, so treat the boundary as guidance, not an exact type-I error guarantee.",
       warning: source === "last-snapshot"
-        ? "No required information size or target effect was given: the last snapshot is taken as the full information (t = 1), so its boundary is the usual 1.96. Earlier snapshots are protected; give a target effect to see how much information is still missing."
+        ? "No required information size or target effect was given: the last snapshot is taken as the full information (t = 1). Its boundary is " + lastBoundary.toFixed(3) + (lastBoundary - usual > 5e-4 ? ", above the " + usual.toFixed(2) + " of a single analysis, because the earlier snapshots used part of the error rate" : ", as in a single analysis") + ". Earlier snapshots are protected; give a target effect to see how much information is still missing."
         : (looks[looks.length - 1].t < 1 ? "Required information is not reached: the pooled result is still provisional." : null),
     };
   }

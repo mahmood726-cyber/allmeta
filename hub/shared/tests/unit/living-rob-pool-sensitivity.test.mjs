@@ -145,3 +145,16 @@ test('overlay boundaries equal gsDesign 4.0.0 (sfLDOF, one-sided alpha 0.025, ti
   ov.looks.forEach((l, k) => assert.ok(Math.abs(l.boundary - gs[k]) <= 5e-4, `look ${k}: page ${l.boundary} vs gsDesign ${gs[k]}`));
   assert.equal(ov.looks.length, 6);
 });
+
+test('without a target effect the note states the last boundary that was calculated, not "the usual 1.96"', () => {
+  const se = [0.05, 0.036, 0.03], series = se.map((s, i) => ({ date: `2024-0${i + 1}-01`, mu: 0.25, se: s }));
+  const ov = M.sequentialOverlay(series, {}), last = ov.looks[2].boundary;
+  assert.equal(ov.source, 'last-snapshot'); assert.equal(ov.looks[2].t, 1); assert.ok(last > 1.97, String(last));
+  assert.ok(ov.warning.includes(`Its boundary is ${last.toFixed(3)}, above the 1.96 of a single analysis`), ov.warning);
+  const one = M.sequentialOverlay(series.slice(0, 1), {});   // one look: nothing was spent before it
+  assert.ok(one.warning.includes('Its boundary is 1.960, as in a single analysis'), one.warning);
+  const p = loadPage('living-rob-pool/index.html', { shared: ['shared/ma-core.js', 'shared/sequential-ma.js', 'shared/living-rob-pool.js'] });
+  p.el('src').value = readFileSync(new URL('../../../../living-rob-pool/index.html', import.meta.url), 'utf8').match(/<textarea[^>]*id="src"[^>]*>([\s\S]*?)<\/textarea>/)[1];
+  p.fire('btn-run');
+  assert.match(text(p.el('seq-note').textContent), /Its boundary is 2\.100, above the 1\.96 of a single analysis/);
+});
