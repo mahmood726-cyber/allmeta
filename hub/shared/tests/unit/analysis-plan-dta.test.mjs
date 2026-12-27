@@ -138,4 +138,5 @@ test("a saved plan is applied to the same data, and the plain R script has every
   const s = C.plan("kearon1998", true), text = P.save(s.plan), fresh = setup(C.text.kearon1998), got = P.load(text, fresh.plan);
   assert.deepEqual(got.missing, []); assert.equal(P.save(fresh.plan), text);
   const r = P.rScript(s.plan, s.out); for (const w of ["library(mada)", "reitsma(", "madad(", "AUC(", "glmer(", "rma(", "~ g", "~ u"]) assert.ok(r.includes(w), w); assert.ok(!/NaN|undefined/.test(r));
+  assert.ok(r.includes("n1 <- d$TP + d$FN; n0 <- d$FP + d$TN;"), "Deeks' effective sample size in the exported script uses the patients studied, as the page does");
 });
