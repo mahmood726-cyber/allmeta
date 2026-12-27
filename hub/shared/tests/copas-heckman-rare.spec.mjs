@@ -71,3 +71,8 @@ test('no sideways page scroll at 390 px', async ({ page }) => {
   await page.locator('#chr-floor').fill('0.5'); await run(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+test('no sideways page scroll at 390 px with wider letters, as with some fallback fonts', async ({ page }) => {
+  await page.addStyleTag({ content: '*{letter-spacing:.12em!important}' });
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
