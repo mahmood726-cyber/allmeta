@@ -1,5 +1,6 @@
 /* shared/analysis-plan-network.js -- the analyses AlmPlan can propose for a network of treatments: one row per study
- * arm, with events and total, or mean, SD and n. The network model is shared/nma-multiarm-v1.js (validated against
+ * arm, with events and total, or mean, SD and n; or one row per comparison, naming both treatments, with the effect and its
+ * standard error or limits, or with the numbers of both groups. The network model is shared/nma-multiarm-v1.js (validated against
  * netmeta): contrast-based, with the correlation between the comparisons of a study with three or more arms.
  * Each analysis carries its own R code (meta::pairwise, netmeta, netconnection, netrank, netsplit, decomp.design, metafor).
  *
@@ -17,15 +18,60 @@
   var E = function () { return dep("AlmNmaMultiarm", "nma-multiarm-v1.js"); }, T = function () { return dep("AlmTail", "upper-tail.js"); }, MA = function () { return dep("AlmMaCore", "ma-core.js"); };
   var Z = 1.959963984540054, YES = [["yes", "Yes"], ["no", "No"]];
   var EST = [["REML", "REML"], ["DL", "DerSimonian-Laird"], ["ML", "Maximum likelihood"]];
-  var NAME = { OR: "OR", RR: "RR", RD: "RD", MD: "MD", SMD: "SMD (Hedges' g)" }, LONG = { OR: "odds ratio", RR: "risk ratio", RD: "risk difference", MD: "mean difference", SMD: "standardised mean difference (Hedges' g)" };
+  var NAME = { OR: "OR", RR: "RR", RD: "RD", MD: "MD", SMD: "SMD (Hedges' g)", HR: "HR", ratio: "ratio", effect: "effect" }, LONG = { HR: "hazard ratio", ratio: "ratio", effect: "effect", OR: "odds ratio", RR: "risk ratio", RD: "risk difference", MD: "mean difference", SMD: "standardised mean difference (Hedges' g)" };
   function list(a, max) { max = max || 6; return a.slice(0, max).join(", ") + (a.length > max ? " and " + (a.length - max) + " more" : ""); }
   function pText(p) { return "p " + fmtP(p).replace(/^(\d)/, "= $1"); }
   function vs(a, b) { function q(t) { return / vs /.test(t) ? "\"" + t + "\"" : t; } return q(a) + " vs " + q(b); } // the quotes keep "A vs B" + "C" apart from "A" + "B vs C"
 
   // ---------- reading the arms ----------
   function tidy(x) { var s = String(x === undefined || x === null ? "" : x); if (s.normalize) s = s.normalize("NFC"); return s.replace(/\s+/g, " ").trim(); }
+  // One row per comparison (treat1, treat2, effect with its standard error or limits), as netmeta takes them. The effect is
+  // treat1 compared with treat2. A study with three or more treatments must give every comparison among them. When its rounded numbers do
+  // not add up exactly (A-B plus B-C against A-C), the nearest set that does is used, in the R script too.
+  function readContrasts(table, det) {
+    var A = dep("AlmAnalyse", "analyse-my-data.js"), m = det.mapping, fx = A.toEffects(table, { type: m.lo !== undefined && m.hi !== undefined && m.se === undefined && m.vi === undefined ? "effect-ci" : "effect-se", mapping: m, headers: det.headers, effectIs: det.effectIs }, {});
+    var by = Object.create(null), ids = [], spell = Object.create(null), other = [], blankRow = [], same = [], notes = [], S = [];
+    function name(x) { var t = tidy(x), k = t.toLowerCase(); if (!spell[k]) spell[k] = t; else if (spell[k] !== t && other.indexOf(t) < 0) other.push(t); return spell[k]; }
+    fx.studies.forEach(function (e) {
+      var r = table.rows[e.row - 1], a = tidy(r[m.t1]), b = tidy(r[m.t2]), id = m.label === undefined ? "Row " + e.row : tidy(r[m.label]); if (!a || !b || !id) { blankRow.push(e.row); return; }
+      a = name(a); b = name(b); if (a === b) { same.push(e.row); return; } if (!by[id]) { by[id] = []; ids.push(id); } by[id].push({ a: a, b: b, y: e.yi, v: e.vi });
+    });
+    if (fx.dropped.length) notes.push("Row" + (fx.dropped.length > 1 ? "s " : " ") + list(fx.dropped.map(function (d) { return d.row; }), 12) + " left out: the numbers are missing or impossible.");
+    if (blankRow.length) notes.push("Row" + (blankRow.length > 1 ? "s " : " ") + list(blankRow, 12) + " left out: no study or no treatment name.");
+    if (same.length) notes.push("Row" + (same.length > 1 ? "s " : " ") + list(same, 12) + " left out: a treatment is compared with itself.");
+    if (other.length) notes.push("Read as the same treatment although written with other capital letters: " + list(other) + ".");
+    var twice = [], part = [], odd = [], moved = [];
+    ids.forEach(function (id) {
+      var L = by[id], arms = [], pair = {}, dup = false; L.forEach(function (q) { [q.a, q.b].forEach(function (t) { if (arms.indexOf(t) < 0) arms.push(t); }); });
+      L.forEach(function (q) { var i = arms.indexOf(q.a), j = arms.indexOf(q.b), k = Math.min(i, j) + "," + Math.max(i, j); if (pair[k]) dup = true; pair[k] = { y: i < j ? -q.y : q.y, v: q.v }; }); // y: later arm minus earlier arm
+      var n = arms.length, need = n * (n - 1) / 2; if (dup) { twice.push(id); return; } if (L.length < need) { part.push(id + " (" + L.length + " of " + need + ")"); return; }
+      if (n > 2) {
+        var at = arms.map(function (_, i) { var t = 0; arms.forEach(function (_, j) { if (i !== j) t += i > j ? pair[j + "," + i].y : -pair[i + "," + j].y; }); return t / n; }), sum = arms.map(function (_, i) { var t = 0; arms.forEach(function (_, j) { if (i !== j) t += pair[Math.min(i, j) + "," + Math.max(i, j)].v; }); return t; }), T = sum.reduce(function (x, y) { return x + y; }, 0) / 2;
+        var va = sum.map(function (x) { return (x - T / (n - 1)) / (n - 2); }), off = 0; Object.keys(pair).forEach(function (k) { var q = k.split(","); off = Math.max(off, Math.abs(at[q[1]] - at[q[0]] - pair[k].y) / Math.sqrt(pair[k].v)); });
+        if (off > 0.5 || !va.every(function (x) { return x > 0; })) { odd.push(id); return; } if (off > 1e-6) moved.push(id);
+        Object.keys(pair).forEach(function (k) { var q = k.split(","); pair[k] = { y: at[q[1]] - at[q[0]], v: va[q[0]] + va[q[1]] }; });
+      }
+      S.push({ id: id, zero: false, arms: arms.map(function (t) { return { t: t, n: 0 }; }), rows: Object.keys(pair).map(function (k) { var q = k.split(","); return { study: id, t1: arms[q[0]], t2: arms[q[1]], est: pair[k].y, se: Math.sqrt(pair[k].v) }; }) });
+    });
+    if (twice.length) notes.push(plural(twice.length, "study") + " left out because the same two treatments are compared twice: " + list(twice) + ". If the rows are separate groups of people, give them different study names.");
+    if (part.length) notes.push(plural(part.length, "study") + " left out because a study with three or more treatments needs every comparison among them: " + list(part) + ". Add the missing rows.");
+    if (odd.length) notes.push(plural(odd.length, "study") + " with three or more treatments left out because the comparisons do not fit together: " + list(odd) + ". Check the direction of each effect and the standard errors.");
+    if (moved.length) notes.push("In " + plural(moved.length, "study") + " the rounded effects do not add up exactly, so the nearest set that does was used: " + list(moved) + ".");
+    var me = LONG[fx.measure] ? fx.measure : fx.scale === "log" ? "ratio" : "effect"; return { given: true, counts: false, measure: me, scale: fx.scale, S: S, notes: notes, graph: graph(S) };
+  }
+  // Two groups side by side, each with a column naming its treatment: turned into one row per study arm.
+  function unfold(table, det) {
+    var m = det.mapping, counts = m.ev1 !== undefined && m.n1 !== undefined && m.ev0 !== undefined && m.n0 !== undefined, cells = counts ? [["ev1", "n1"], ["ev0", "n0"]] : [["m1", "sd1", "n1"], ["m0", "sd0", "n0"]], seen = Object.create(null), rows = [], bad = [], skip = {};
+    (table.widthErrors || []).forEach(function (w) { skip[w.row] = true; });
+    table.rows.forEach(function (r, i) { if (skip[i + 1]) { bad.push(i + 1); return; } [m.t1, m.t2].forEach(function (t, g) {
+      var id = m.label === undefined ? "Row " + (i + 1) : tidy(r[m.label]), a = [id, tidy(r[t])].concat(cells[g].map(function (k) { return r[m[k]]; })), k = JSON.stringify(a.map(function (x) { return String(x).toLowerCase(); })); if (seen[k]) return; seen[k] = true; rows.push(a); // an arm shared by two rows of a study is listed once
+    }); });
+    return { table: { headers: ["study", "treatment"].concat(counts ? ["events", "total"] : ["mean", "sd", "n"]), rows: rows, widthErrors: [] }, det: { type: "network", mapping: counts ? { label: 0, treat: 1, events: 2, total: 3 } : { label: 0, treat: 1, mean: 2, sd: 3, n: 4 } }, bad: bad };
+  }
   // One entry per study with at least two usable arms; notes say what was left out and why.
   function read(table, det, measure) {
+    if (det.layout === "contrast") return readContrasts(table, det);
+    if (det.layout === "wide") { var u = unfold(table, det), R = read(u.table, u.det, measure); if (u.bad.length) R.notes.unshift("Row" + (u.bad.length > 1 ? "s " : " ") + list(u.bad, 12) + " left out: the number of fields does not fit the header."); return R; }
     var m = det.mapping, counts = m.events !== undefined && m.total !== undefined, M = counts ? ["OR", "RR", "RD"] : ["SMD", "MD"], nCol = counts ? m.total : m.total !== undefined ? m.total : m.n;
     if (M.indexOf(measure) < 0) measure = M[0];
     var by = Object.create(null), ids = [], spell = Object.create(null), other = [], bad = [], blankRow = [], notes = [], wide = {};
@@ -83,7 +129,7 @@
   function design(table, det, measure) {
     var R = read(table, det, measure), G = R.graph, ref = pickReference(G), vsRef = 0;
     G.edges.forEach(function (e) { if (ref && e.studies > 1 && (e.a === ref.name || e.b === ref.name)) vsRef += e.studies; });
-    return { type: det.type, counts: R.counts, measure: R.measure, scale: R.scale, k: R.S.length, notes: R.notes.length, treatments: G.names, edges: G.edges, parts: G.parts, designs: G.designs, multi: G.multi, df: G.df, dfWithin: G.dfWithin, dfBetween: G.dfBetween,
+    return { type: det.type, given: !!R.given, counts: R.counts, measure: R.measure, scale: R.scale, k: R.S.length, notes: R.notes.length, treatments: G.names, edges: G.edges, parts: G.parts, designs: G.designs, multi: G.multi, df: G.df, dfWithin: G.dfWithin, dfBetween: G.dfBetween,
       zero: R.S.filter(function (s) { return s.zero; }).length, reference: ref, vsRef: vsRef };
   }
   function blocked(d) { // the reason no network estimate is possible, or null
@@ -97,6 +143,7 @@
 
   // ---------- effects per study, as netmeta's pairwise() builds them ----------
   function contrasts(R) { // rows { study, t1, t2, est, se }: est is t2 minus t1 on the analysis scale
+    if (R.given) return R.S.reduce(function (L, s) { return L.concat(s.rows); }, []);
     var rows = [], me = R.measure;
     R.S.forEach(function (s) {
       var c = s.zero ? 0.5 : 0, N = 0, ss = 0, J = 1, sp = 1;
@@ -119,7 +166,7 @@
     c.rows = function () { return made.rows || (made.rows = contrasts(R)); };
     // standardised differences from one study share its SD, so their variances are not sums of arm variances; seDecimals: 0
     // makes the engine take them as given, which is also what netmeta does
-    c.engineOpts = R.measure === "SMD" ? { seDecimals: 0 } : {};
+    c.engineOpts = R.measure === "SMD" || R.given ? { seDecimals: 0 } : {};
     c.settings = function () { var m = c.get("main"), refs = G.names, r = refs.indexOf(m.reference) >= 0 ? m.reference : null; return { common: m.model === "common", estimator: m.estimator || "REML", ref: r, pi: m.pi }; };
     c.net = function (small) { // everything netmeta reports, for the settings of the main analysis
       if (G.parts.length !== 1) throw new Error(blocked({ k: c.k, parts: G.parts }) || "There is no connected network to analyse.");
@@ -153,7 +200,7 @@
     id: "main", group: MAIN, title: "Network estimates", what: "The effect of every treatment against one reference, from studies that compared them directly and studies that link them through other treatments.",
     advice: function (d) { var b = blocked(d); return b ? { state: "no", why: b } : { state: "on", why: d.k + " studies link " + plural(d.treatments.length, "treatment") + " in one network, so all can be compared with \"" + d.reference.name + "\"." + (d.multi ? " " + plural(d.multi, "study") + (d.multi === 1 ? " has" : " have") + " three or more arms; the shared arm is allowed for." : "") }; },
     options: function (d) {
-      var o = [{ id: "measure", label: "Effect measure", choices: d.counts ? [["OR", "Odds ratio"], ["RR", "Risk ratio"], ["RD", "Risk difference"]] : [["SMD", "Standardised difference (Hedges' g)"], ["MD", "Mean difference"]], value: d.measure, why: d.counts ? "The page's setting. Risk ratios are easier to read; odds ratios fit more kinds of data." : "Choose the mean difference if every study used the same scale." }];
+      var o = [{ id: "measure", label: "Effect measure", choices: d.given ? [[d.measure, LONG[d.measure].charAt(0).toUpperCase() + LONG[d.measure].slice(1)]] : d.counts ? [["OR", "Odds ratio"], ["RR", "Risk ratio"], ["RD", "Risk difference"]] : [["SMD", "Standardised difference (Hedges' g)"], ["MD", "Mean difference"]], value: d.measure, why: d.given ? "As given in your table." : d.counts ? "The page's setting. Risk ratios are easier to read; odds ratios fit more kinds of data." : "Choose the mean difference if every study used the same scale." }];
       o.push({ id: "reference", label: "Compare everything with", choices: d.treatments.map(function (t) { return [t, t]; }), value: d.reference.name, why: d.reference.why });
       o.push({ id: "model", label: "Model", choices: d.df > 0 ? [["random", "Random effects"], ["common", "Common effect"]] : [["common", "Common effect"]], value: d.df > 0 ? "random" : "common", why: d.df > 0 ? "Different studies rarely estimate exactly the same effect." : "No comparison has a second study and there is no loop, so the spread between studies cannot be estimated." });
       if (d.df > 0) o.push({ id: "estimator", label: "Between-study variance", choices: EST, value: "REML", why: "One spread is shared by all comparisons. REML is the usual recommendation; DerSimonian-Laird is the default of R's netmeta." });
@@ -166,7 +213,7 @@
       if (!s.common) n.tau2 = a.tau2;
       var out = { est: est, nums: n, forest: true, reference: ref, head: ["Treatment", "Studies against " + ref, c.name + " against " + ref + " (95% interval)"].concat(showPi ? ["95% prediction interval"] : []),
         rows: est.map(function (e) { return [e.label, String(c.links(e.label, ref)), U.ci(e, sc)].concat(showPi ? [fmt(U.back(e.pi.lo, sc)) + " to " + fmt(U.back(e.pi.hi, sc))] : []); }),
-        say: [c.k + " studies, " + c.G.names.length + " treatments (" + modelWords(c) + (s.common ? "" : ", tau " + fmt(a.tau) + (sc === "log" ? " on the log scale" : "")) + "). Values are each treatment compared with " + ref + "; " + (sc === "log" ? "below 1 means " + (c.measure === "OR" ? "lower odds" : "a lower risk") + " of the event" : "below 0 means a lower " + (c.R.counts ? "risk of the event" : "mean")) + "."], warn: c.R.notes.slice() };
+        say: [c.k + " studies, " + c.G.names.length + " treatments (" + modelWords(c) + (s.common ? "" : ", tau " + fmt(a.tau) + (sc === "log" ? " on the log scale" : "")) + "). Values are each treatment compared with " + ref + "; " + (sc === "log" ? "below 1 means " + (c.measure === "OR" ? "lower odds of the event" : c.measure === "HR" ? "a lower hazard of the event" : c.measure === "ratio" ? "a lower value" : "a lower risk of the event") : "below 0 means a lower " + (c.R.counts || c.measure === "RD" ? "risk of the event" : c.R.given ? "value" : "mean")) + "."], warn: c.R.notes.slice() };
       out.say.push(clear + " of " + est.length + " intervals " + (clear === 1 ? "excludes " : "exclude ") + none + " (no effect)." + (clear < est.length ? " An interval that includes it does not show that there is no effect." : ""));
       if (indirect.length) out.say.push((indirect.length === est.length ? "No treatment" : "No study compared " + list(indirect) + " with " + ref + " directly;") + (indirect.length === est.length ? " was compared with " + ref + " directly." : " " + (indirect.length === 1 ? "that estimate rests" : "those estimates rest") + " on indirect evidence only."));
       if (showPi) out.say.push("The prediction interval is the range expected for the true effect in a new study.");
@@ -213,14 +260,14 @@
   var rank = {
     id: "rank", group: MAIN, title: "Ranking of the treatments", what: "Orders the treatments by P-score: the average certainty, from 0 to 1, that a treatment is better than another one.",
     advice: after(function (d) { return d.treatments.length < 3 ? { state: "no", why: "There are only two treatments." } : { state: "caution", why: "Not ticked: a ranking hides how small or uncertain the differences are, and it needs you to say which direction is good. If you tick it, read it next to the league table." }; }),
-    options: function (d) { return [{ id: "good", label: "Better is", choices: d.counts ? [["low", "Fewer events"], ["high", "More events"]] : [["low", "A lower mean"], ["high", "A higher mean"]], value: "low", why: "The page cannot know this. " + (d.counts ? "Fewer events is right for deaths or relapses, wrong for cures or responses." : "A lower mean is right for pain or blood pressure, wrong for function or quality of life.") }]; },
+    options: function (d) { return [{ id: "good", label: "Better is", choices: d.given ? [["low", d.scale === "log" ? "Below 1" : "Below 0"], ["high", d.scale === "log" ? "Above 1" : "Above 0"]] : d.counts ? [["low", "Fewer events"], ["high", "More events"]] : [["low", "A lower mean"], ["high", "A higher mean"]], value: "low", why: "The page cannot know this. " + (d.given ? "Below " + (d.scale === "log" ? 1 : 0) + " is right if a lower value is good, such as fewer deaths; it is wrong for cures or responses." : d.counts ? "Fewer events is right for deaths or relapses, wrong for cures or responses." : "A lower mean is right for pain or blood pressure, wrong for function or quality of life.") }]; },
     run: function (c, o) { var a = c.net(o.good === "high" ? "undesirable" : "desirable"), ps = c.settings().common ? a.pscore.common : a.pscore.random, n = {}, L = c.G.names.map(function (t) { n["P-score of " + t] = ps[a.at[t]]; return { t: t, p: ps[a.at[t]] }; }).sort(function (x, y) { return y.p - x.p; });
       var ref = L[0].t, close = L.slice(1).filter(function (x) { return U.side(c.pair(x.t, ref), c.scale) === 0; }).map(function (x) { return x.t; });
       return { nums: n, head: ["Rank", "Treatment", "P-score", c.name + " against " + ref + " (95% interval)"], rows: L.map(function (x, i) { return [String(i + 1), x.t, x.p.toFixed(2), i ? U.ci(c.pair(x.t, ref), c.scale) : ""]; }),
-        say: ["Taking " + (c.R.counts ? (o.good === "high" ? "more" : "fewer") + " events" : "a " + (o.good === "high" ? "higher" : "lower") + " mean") + " as better, " + ref + " has the highest P-score (" + L[0].p.toFixed(2) + ")." + (close.length ? " The data do not clearly separate it from " + list(close) + "." : " Its interval against each other treatment excludes no effect.")],
+        say: ["Taking " + (c.R.given ? "effects " + (o.good === "high" ? "above " : "below ") + U.nullValue(c.scale) : c.R.counts ? (o.good === "high" ? "more" : "fewer") + " events" : "a " + (o.good === "high" ? "higher" : "lower") + " mean") + " as better, " + ref + " has the highest P-score (" + L[0].p.toFixed(2) + ")." + (close.length ? " The data do not clearly separate it from " + list(close) + "." : " Its interval against each other treatment excludes no effect.")],
         warn: ["First place does not mean clearly best: the P-score reflects neither the size of the differences nor the quality of the studies."] }; },
     r: function (c, o) { return { code: ["ps <- netrank(net, small.values = \"" + (o.good === "high" ? "undesirable" : "desirable") + "\", method = \"P-score\", common = TRUE, random = TRUE)$ranking." + which(c)], checks: c.G.names.map(function (t) { return ["P-score of " + t, "ps[" + rId(c, t) + "]"]; }) }; },
-    text: function (o, c) { return "Treatments ranked by P-score (" + (c.R.counts ? (o.good === "high" ? "more" : "fewer") + " events" : (o.good === "high" ? "higher" : "lower") + " mean") + " is better), read together with the size and uncertainty of the differences."; }
+    text: function (o, c) { return "Treatments ranked by P-score (" + (c.R.given ? (o.good === "high" ? "above " : "below ") + U.nullValue(c.scale) : c.R.counts ? (o.good === "high" ? "more" : "fewer") + " events" : (o.good === "high" ? "higher" : "lower") + " mean") + " is better), read together with the size and uncertainty of the differences."; }
   };
 
   var het = {
@@ -326,17 +373,18 @@
   function prelude(c) {
     var A = [], s = c.settings(), M = c.measure, num = function (k) { return U.rVec(A.map(function (a) { return a[k]; })); }, coded = c.G.names.length && rId(c, c.G.names[0]) !== U.rStr(c.G.names[0]); c.R.S.forEach(function (x) { x.arms.forEach(function (a) { A.push({ id: x.id, t: a.t, e: a.e, n: a.n, m: a.m, s: a.s }); }); });
     if (!A.length) return "# no usable study";
-    var L = ["study <- c(" + A.map(function (a) { return U.rStr(a.id); }).join(", ") + ")", "treat <- c(" + A.map(function (a) { return rId(c, a.t); }).join(", ") + ")"];
+    var W = c.R.given ? c.rows() : [], G2 = function (f) { return W.map(f).join(", "); };
+    var L = c.R.given ? ["# one row per comparison; TE is treat1 compared with treat2" + (c.scale === "log" ? ", on the log scale" : ""), "p <- data.frame(studlab = c(" + G2(function (x) { return U.rStr(x.study); }) + "),", "  treat1 = c(" + G2(function (x) { return rId(c, x.t2); }) + "),", "  treat2 = c(" + G2(function (x) { return rId(c, x.t1); }) + "),", "  TE = " + U.rVec(W.map(function (x) { return x.est; })) + ",", "  seTE = " + U.rVec(W.map(function (x) { return x.se; })) + ")"] : ["study <- c(" + A.map(function (a) { return U.rStr(a.id); }).join(", ") + ")", "treat <- c(" + A.map(function (a) { return rId(c, a.t); }).join(", ") + ")"];
     if (coded) L.push("# T1, T2, ... stand for: " + c.G.names.map(function (t, i) { return "T" + (i + 1) + " = " + U.rStr(t); }).join("; "));
-    if (c.R.counts) L.push("events <- " + num("e"), "n <- " + num("n"), "p <- pairwise(treat = treat, event = events, n = n, studlab = study, sm = \"" + M + "\", allstudies = TRUE)   # every pair of arms; 0.5 is added to every arm of a study with an empty cell");
+    if (c.R.given) { /* the comparisons are the data */ } else if (c.R.counts) L.push("events <- " + num("e"), "n <- " + num("n"), "p <- pairwise(treat = treat, event = events, n = n, studlab = study, sm = \"" + M + "\", allstudies = TRUE)   # every pair of arms; 0.5 is added to every arm of a study with an empty cell");
     else L.push("m <- " + num("m"), "sd <- " + num("s"), "n <- " + num("n"), "p <- pairwise(treat = treat, mean = m, sd = sd, n = n, studlab = study, sm = \"" + M + "\")   # every pair of arms");
-    if (M === "SMD") L.push("# Hedges' small-sample factor, which pairwise() leaves out; N and k: people and arms in the study (its SD is pooled over all arms)", "N <- as.numeric(tapply(n, study, sum)[p$studlab]); k <- as.numeric(tapply(n, study, length)[p$studlab])", "p$TE <- p$TE * exp(lgamma((N - k) / 2) - log(sqrt((N - k) / 2)) - lgamma((N - k - 1) / 2))", "p$seTE <- sqrt(1 / p$n1 + 1 / p$n2 + p$TE^2 / (2 * N))");
+    if (M === "SMD" && !c.R.given) L.push("# Hedges' small-sample factor, which pairwise() leaves out; N and k: people and arms in the study (its SD is pooled over all arms)", "N <- as.numeric(tapply(n, study, sum)[p$studlab]); k <- as.numeric(tapply(n, study, length)[p$studlab])", "p$TE <- p$TE * exp(lgamma((N - k) / 2) - log(sqrt((N - k) / 2)) - lgamma((N - k - 1) / 2))", "p$seTE <- sqrt(1 / p$n1 + 1 / p$n2 + p$TE^2 / (2 * N))");
     if (c.G.parts.length !== 1 || !s.ref) return L.concat([""]).join("\n");
     // netmeta's REML and ML use a within-study covariance that differs slightly from the one implied by the standard errors for
     // standardised differences, and for risk ratios with an empty cell. There the variance is estimated with the implied one.
-    var own = !s.common && s.estimator !== "DL" && c.R.S.some(function (x) { return x.arms.length > 2 && (M === "SMD" || (M === "RR" && x.zero)); });
+    var own = !s.common && s.estimator !== "DL" && c.R.S.some(function (x) { return x.arms.length > 2 && (M === "SMD" || c.R.given || (M === "RR" && x.zero)); });
     // netmeta can also stop with REML or ML when one single comparison does not converge (Baker 2009); the same function then helps.
-    var lik = !s.common && s.estimator !== "DL", args = "p, common = " + (s.common ? "TRUE" : "FALSE") + ", random = " + (s.common ? "FALSE" : "TRUE") + ", reference.group = " + rId(c, s.ref) + ", warn = FALSE", preset = "netmeta(" + args + ", tau.preset = tau_net(p, \"" + s.estimator + "\"))";
+    var lik = !s.common && s.estimator !== "DL", args = (c.R.given ? "TE, seTE, treat1, treat2, studlab, data = p, sm = \"" + (NAME[M] && M.length < 4 ? M : "") + "\"" : "p") + ", common = " + (s.common ? "TRUE" : "FALSE") + ", random = " + (s.common ? "FALSE" : "TRUE") + ", reference.group = " + rId(c, s.ref) + ", warn = FALSE", preset = "netmeta(" + args + ", tau.preset = tau_net(p, \"" + s.estimator + "\"))";
     if (lik) L.push("# between-study variance with the covariance of a multi-arm study that its standard errors imply", "tau_net <- function(p, method) {", "  y <- NULL; X <- NULL; V <- list(); st <- NULL; ar <- NULL; tr <- unique(c(p$treat1, p$treat2))", "  for (id in unique(p$studlab)) {", "    g <- which(p$studlab == id); a <- unique(c(p$treat1[g], p$treat2[g])); d <- v <- matrix(0, length(a), length(a), dimnames = list(a, a))",
       "    for (i in g) { t1 <- p$treat1[i]; t2 <- p$treat2[i]; d[t1, t2] <- p$TE[i]; d[t2, t1] <- -p$TE[i]; v[t1, t2] <- v[t2, t1] <- p$seTE[i]^2 }", "    b <- a[1]; o <- a[-1]; y <- c(y, d[o, b]); V[[id]] <- (outer(v[o, b], v[o, b], \"+\") - v[o, o]) / 2; st <- c(st, rep(id, length(o))); ar <- c(ar, o)", "    X <- rbind(X, outer(o, tr[-1], \"==\") - outer(rep(b, length(o)), tr[-1], \"==\"))", "  }",
       "  sqrt(rma.mv(y, bldiag(V), mods = X, intercept = FALSE, random = ~ factor(ar) | factor(st), rho = 0.5, method = method)$tau2)", "}");

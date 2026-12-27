@@ -59,6 +59,7 @@
     #plan .plan-group{border:0;border-top:1px solid var(--border);margin:.8rem 0 0;padding:.4rem 0 0;min-width:0} #plan legend{font-weight:600;padding:0 .4rem 0 0}
     .plan-item{padding:.45rem 0 .45rem .2rem;border-bottom:1px solid var(--border)} .plan-item:last-child{border-bottom:0} .plan-item p{margin:.1rem 0 .1rem 1.75rem;font-size:.86rem} .plan-item p.hint{font-size:.82rem}
     .plan-top{display:flex;flex-wrap:wrap;gap:.3rem .6rem;align-items:center} .plan-top>label:not(.plan-main){font-weight:600;flex:1 1 12rem;min-width:0} .plan-top input{width:1.1rem;height:1.1rem;margin:0;accent-color:var(--accent);flex:none} .plan-main{font-size:.82rem;display:inline-flex;gap:.3rem;align-items:center}
+    #columns .plan-opts{margin:.4rem 0} #columns fieldset{border:0;border-top:1px solid var(--border);margin:.8rem 0 0;padding:.4rem 0 0;min-width:0} #columns legend{font-weight:600;font-size:.86rem;padding:0 .4rem 0 0} #sheet-note:empty{display:none}
     .badge{font-size:.74rem;border:1px solid var(--border-strong);border-radius:4px;padding:.05rem .4rem;white-space:nowrap} .badge.on{background:var(--ok-soft)} .badge.caution{background:var(--warn-soft)} .badge.no{color:var(--muted)}
     .plan-opts{margin:.35rem 0 .2rem 1.75rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:.5rem .9rem} .plan-opt{min-width:0} .plan-opt label{display:block;font-size:.82rem} .plan-opt .hint{display:block}
     summary{cursor:pointer;margin:.6rem 0} #plan-results td{text-align:left;white-space:normal;min-width:5.5rem} #plan-results td:first-child{min-width:9rem} #plan-results th{text-align:left;white-space:normal}
@@ -70,6 +71,7 @@
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/analyse-my-data.js"></script>
+  <script src="../shared/xlsx-read.js"></script>
   <script src="../shared/data-checks.js"></script>
   <script src="../shared/upper-tail.js"></script>
   <script src="../shared/heterogeneity-ci.js"></script>
@@ -107,10 +109,12 @@
       <div id="review" hidden></div>
       <div class="panel">
         <h2 id="in-h"><span class="step">1</span>Your data</h2>
-        <div class="drop" id="drop">Drop a CSV or tab-separated file here, or <label for="file" style="text-decoration:underline;cursor:pointer">choose a file</label><input type="file" id="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden></div>
+        <div class="drop" id="drop">Drop an Excel (.xlsx), CSV or tab-separated file here, or <label for="file" style="text-decoration:underline;cursor:pointer">choose a file</label><input type="file" id="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
+        <div class="row" id="sheet-row" hidden><label class="hint" for="sheet">Sheet of the workbook</label><select id="sheet" style="max-width:14rem"></select></div>
+        <p class="hint" id="sheet-note" role="status"></p>
         <label for="data" class="hint">Or paste it, with a header row (from Excel, copy and paste works):</label>
         <textarea id="data" spellcheck="false" aria-describedby="data-hint spec"></textarea>
-        <p class="hint" id="data-hint">One row per study (or per study arm for a network). Recognised: events and totals for two arms, mean/SD/n for two arms, effect and standard error, effect with confidence limits (OR, RR, HR), correlations with n, diagnostic accuracy TP/FP/FN/TN, single proportions, study arms with a treatment column, dose with effect.</p>
+        <p class="hint" id="data-hint">One row per study (or per study arm for a network). Recognised: events and totals for two arms, mean/SD/n for two arms, effect and standard error, effect with confidence limits (OR, RR, HR), correlations with n, diagnostic accuracy TP/FP/FN/TN, single proportions, study arms with a treatment column, comparisons that name both treatments (treat1, treat2), dose with effect. Other names can be matched by hand after you press Plan my analysis.</p>
         <div class="row"><label for="example" class="hint" style="flex:0 0 100%">Or try an example:</label><select id="example" aria-label="Example data"></select></div>
         <label for="outcome-name" class="hint">Name of this outcome (optional)</label>
         <input type="text" id="outcome-name" maxlength="80" autocomplete="off" placeholder="All-cause mortality">
@@ -130,6 +134,7 @@
   </main>
   <script src="../shared/webr-runner.js"></script>
   <script src="../shared/parity-badge.js"></script>
+  <script src="columns.js"></script>
   <script src="plan.js"></script>
   <script src="review.js"></script>
   <script src="page.js"></script>

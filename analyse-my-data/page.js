@@ -8,7 +8,7 @@
 
   Object.keys(EX).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = EX[k].title; $("example").appendChild(o); });
   var none = document.createElement("option"); none.value = ""; none.textContent = "Choose an example..."; $("example").insertBefore(none, $("example").firstChild); $("example").value = "";
-  $("example").addEventListener("change", function () { if ($("example").value) { $("data").value = EX[$("example").value].text; V.fresh(true); run(); } });
+  $("example").addEventListener("change", function () { if ($("example").value) { closeBook(); $("data").value = EX[$("example").value].text; V.fresh(true); run(); } });
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function panel(title, step) { var p = el("div", "panel"), h = el("h2"); if (step) h.appendChild(el("span", "step", String(step))); h.appendChild(document.createTextNode(title)); p.appendChild(h); return p; }
@@ -102,7 +102,7 @@
     go.addEventListener("click", function () {
       res.textContent = ""; earlier = ta.value; var r;
       if (!earlier.trim()) { res.appendChild(msg("warn", "Paste the earlier version first.")); return; }
-      try { r = W.compare(earlier, text, { measure: measure }); } catch (e) { res.appendChild(msg("err", e.message)); return; }
+      try { r = W.compare(A.readingOf(earlier) ? earlier : A.withReading(earlier, A.readingOf(text)), text, { measure: measure }); } catch (e) { res.appendChild(msg("err", e.message)); return; }
       W.summary(r).forEach(function (s) { res.appendChild(el("p", null, s)); });
       if (!r.changes.length) return;
       var ratio = r.scale === "log", wrap = el("div", "tablewrap"), t = el("table"), h = el("tr"), th = el("thead"), b = el("tbody");
@@ -171,6 +171,11 @@
   }
   $("clear").addEventListener("click", function () { papers = Object.create(null); });
 
+  // The reader matched the columns or chose rows: the choice goes into the box as a comment line, so it is kept with the data.
+  function reread(text, rowsChanged, name) {
+    if (rowsChanged) { V.fresh(false); $("outcome-name").value = name || ""; } // other rows are another outcome; the one kept before stays
+    $("data").value = text; go(); var h = $("out").querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); }
+  }
   function pairFx(table, det, measure) { return ["dta", "network", "dose-response"].indexOf(det.type) < 0 ? A.toEffects(table, det, { measure: measure }) : null; }
   function run() { planning = false; go(); }
   function plan() { planning = true; go(); }
@@ -186,6 +191,7 @@
     p1.appendChild(el("p", "big", label + (det.confidence === "medium" ? " (a guess; check)" : "")));
     det.reasons.forEach(function (r) { p1.appendChild(el("p", "hint", r)); });
     table.notes.forEach(function (n) { p1.appendChild(msg("info", n)); });
+    if (window.AlmColumnsUI) window.AlmColumnsUI.mount(p1, { text: text, table: table, det: det, apply: reread });
     out.appendChild(p1);
     // 2 checks
     var findings = A.validate(table, det), p2 = panel("Checks on your data", 2);
@@ -305,12 +311,37 @@
     r.readAsArrayBuffer(f);
   });
   $("mbin").addEventListener("change", go);
-  $("clear").addEventListener("click", function () { V.fresh(false); earlier = ""; $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Plan my analysis.")); $("out").appendChild(p); state = null; gen++; });
-  function readFile(f) { if (!f) return; if (f.size > 5e6) { $("out").textContent = ""; var pp = panel("File too large"); pp.appendChild(msg("err", "The file is larger than 5 MB; paste the study rows instead.")); $("out").appendChild(pp); return; } var r = new FileReader(); r.onload = function () { $("data").value = String(r.result); V.fresh(false); plan(); }; r.readAsText(f); }
-  $("file").addEventListener("change", function () { readFile($("file").files[0]); });
+  $("clear").addEventListener("click", function () { V.fresh(false); closeBook(); earlier = ""; $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Plan my analysis.")); $("out").appendChild(p); state = null; gen++; });
+  // ---- files: text, or an Excel workbook (shared/xlsx-read.js) ----
+  var book = null, bookNo = 0;
+  function fileTrouble(title, text) { $("out").textContent = ""; var p = panel(title); p.appendChild(msg("err", text)); $("out").appendChild(p); }
+  function closeBook() { book = null; bookNo++; $("sheet-row").hidden = true; $("sheet-note").textContent = ""; }
+  function known(t) { return !!A.detect(A.parseTable(t)).type; }
+  function takeSheet(i) {
+    var s = book.sheets[i], t = window.AlmXlsx.table(s, known); $("sheet").value = String(i); V.fresh(false);
+    $("sheet-note").textContent = ["Read from the sheet \"" + s.name + "\"."].concat(t ? t.notes : []).join(" ");
+    if (!t) { $("data").value = ""; fileTrouble("Nothing to read in this sheet", "The sheet \"" + s.name + "\" has no table with a header row and at least one row below it."); return; }
+    $("data").value = t.text; plan();
+  }
+  function readFile(f) {
+    if (!f) return; closeBook(); var mine = bookNo, excel = /\.xl\w+$/i.test(f.name), max = excel ? 25 : 5;
+    if (f.size > max * 1e6) { fileTrouble("File too large", "The file is larger than " + max + " MB; paste the study rows instead."); return; }
+    f.arrayBuffer().then(function (b) {
+      b = new Uint8Array(b); if (mine !== bookNo) return;
+      if (!excel && !(b[0] === 0x50 && b[1] === 0x4b && b[2] === 3) && !(b[0] === 0xd0 && b[1] === 0xcf)) { $("data").value = window.AlmXlsx.decode(b); V.fresh(false); plan(); return; }
+      return window.AlmXlsx.open(b).then(function (w) {
+        if (mine !== bookNo) return; book = w; var sel = $("sheet"), at = -1; sel.textContent = "";
+        w.sheets.forEach(function (s, i) { var o = el("option", null, s.name + (s.hidden ? " (hidden)" : "")); o.value = String(i); sel.appendChild(o); var t = at < 0 && !s.hidden && window.AlmXlsx.table(s, known); if (t && t.recognised) at = i; });
+        if (at < 0) w.sheets.forEach(function (s, i) { if (at < 0 && !s.hidden && window.AlmXlsx.table(s, known)) at = i; });
+        $("sheet-row").hidden = w.sheets.length < 2; takeSheet(Math.max(at, 0));
+      });
+    }).catch(function (e) { if (mine === bookNo) fileTrouble("The file could not be opened", e.message); });
+  }
+  $("sheet").addEventListener("change", function () { if (book) takeSheet(Number($("sheet").value)); });
+  $("file").addEventListener("change", function () { readFile($("file").files[0]); $("file").value = ""; });
   var d = $("drop"); ["dragenter", "dragover"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.add("over"); }); });
   ["dragleave", "drop"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.remove("over"); }); });
   d.addEventListener("drop", function (e) { readFile(e.dataTransfer && e.dataTransfer.files[0]); });
-  $("data").addEventListener("paste", function () { setTimeout(plan, 50); });
-  V.start(function (o) { $("data").value = o.text; $("example").value = ""; $("opts").hidden = true; wanted = o.measure; saved = o.plan; plan(); });
+  $("data").addEventListener("paste", function () { closeBook(); setTimeout(plan, 50); });
+  V.start(function (o) { closeBook(); $("data").value = o.text; $("example").value = ""; $("opts").hidden = true; wanted = o.measure; saved = o.plan; plan(); });
 })();

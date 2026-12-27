@@ -188,6 +188,8 @@
   // ---------- the plan in words ----------
   function protocolText(plan, table, det) {
     var ctx = context(plan, table, det), D = defs(plan), L = [], pr = item(plan, plan.primary), said = function (i) { return D[i.id].text ? D[i.id].text(valuesOf(i), ctx) : i.title + "."; };
+    var only = table.reading && table.reading.rows.length ? table.reading.rows.map(function (f) { return (typeof f.column === "number" ? table.headers[f.column] : f.column) + " = " + f.value; }) : [];
+    if (only.length) L.push("Data used. Only the rows of the table with " + only.join(" and ") + ".");
     L.push("Main analysis. " + said(pr));
     var rest = plan.items.filter(function (i) { return i.on && i !== pr; }); if (rest.length) L.push("Also planned. " + rest.map(said).join(" "));
     var off = plan.items.filter(function (i) { return !i.on && i.advised; }); if (off.length) L.push("Suggested by the page but left out: " + off.map(function (i) { return i.title.toLowerCase(); }).join("; ") + ".");
