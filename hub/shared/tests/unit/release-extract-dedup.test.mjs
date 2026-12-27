@@ -20,19 +20,13 @@ test('"screened for study eligibility" is a screening count', () => {
   assert.deepEqual(read('Patients (n=600) were screened for study eligibility; 412 patients were randomized.'), [412, []]);
 });
 
-test('two arm counts and no total: the total is their sum', () => {
-  assert.deepEqual(read('120 randomized in arm A (drug) vs 120.'), [240, [120, 120]]);
-  assert.deepEqual(read('120 patients were randomized to arm A and followed for 12 months vs 118 in arm B.'), [238, [120, 118]]);
-});
-
-test('numbers that are not arms are not added', () => {
-  for (const t of ['120 patients were randomized to arm A between 2015 and 2018.',
-    '120 patients were randomized to arm A, with mean ages of 60 and 62.',
-    '120 patients were assigned to group A and treated on days 1, 8 and 15.',
-    '100 patients were randomized to arm A, 100 to arm B and 100 to arm C.',
-    '120 patients were randomized to arm A vs 120 to arm B, and 120 to arm C.',
-    '80 patients were randomized to arm B and received 5 mg versus 10.']) {
-    assert.ok([null, 80, 100, 120].includes(read(t)[0]), t + ' -> ' + read(t)[0]);
+test('arm counts are not added: as on main', () => {
+  for (const t of ['120 patients were randomized to arm A or B and treated for 12 days versus 14 in the control group.',
+    '120 patients were randomized to arm A, with mean ages of 60 years versus 62 in the control group.',
+    '120 patients were randomized to arm A, with enrolment in spring versus 2019.',
+    '120 randomized in arm A (drug) vs 120.',
+    '120 patients were randomized to arm A between 2015 and 2018.']) {
+    assert.ok([null, 120].includes(read(t)[0]), t + ' -> ' + read(t)[0]);
     assert.deepEqual(read(t)[1], [], t);
   }
   assert.deepEqual(read('Patients (n=600) were assessed for trial eligibility; 412 were randomized.'), [412, []]);
@@ -53,10 +47,13 @@ test('a delimited export with a header in another language is refused, not read 
     const text = ['id;Titel;Autoren;Jahr', '1;Aspirin trial;Smith, J.;2019', '2;Aspirin trial;Smith, J.;2019'].join('\n').replaceAll(';', s);
     assert.throws(() => d.f(text, 'csv'), /delimited/, JSON.stringify(s));
   }
-  assert.throws(() => d.f('Nr;Titel;Autor;Erschienen\n1;Aspirin trial;Smith, J.;2019', 'csv'), /semicolon-delimited/);
+  assert.throws(() => d.f('ID;Titel;Autor;Jahr\n1;Aspirin trial;Smith, J.;2019', 'csv'), /semicolon-delimited/);
 });
 
 test('control: comma text is still read, with or without a header', () => {
   assert.equal(d.f('id,title,authors,year\n1,"Aspirin; a; trial",Smith,2019', 'csv').length, 1);
   assert.equal(d.f('1,Aspirin trial; the B; C study,Smith,2019', 'csv').length, 1);
+  assert.equal(d.f('1,Aspirin trial,Smith J; Page; Jones K,2019', 'csv').length, 1);
+  assert.equal(d.f('1,"Fields in exports; author; year; journal; volume; pages",Smith J,2019', 'csv').length, 1);
+  assert.equal(d.f('1,Fields in exports; author; year; journal; volume; pages,Smith J,2019', 'csv').length, 1);
 });
