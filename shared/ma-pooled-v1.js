@@ -112,6 +112,7 @@
     // Heterogeneity the producer displayed beside the pooled CI: carried verbatim so a consumer (Paper Studio)
     // never re-estimates it with a different tau2 method than the one that produced the CI.
     if (isFiniteNumber(r.tau2) && r.tau2 >= 0) out.tau2 = r.tau2;
+    if (out.tau2 != null && typeof r.tau2Method === "string" && r.tau2Method) out.tau2Method = r.tau2Method;
     if (isFiniteNumber(r.i2) && r.i2 >= 0 && r.i2 <= 100) out.i2 = r.i2;
     if (typeof r.label === "string" && r.label.length) out.label = r.label;
     return out;
