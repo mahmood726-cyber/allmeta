@@ -110,8 +110,10 @@
     if (old.results && t.resultsPrimaryNarrative === old.results) t.resultsPrimaryNarrative = now.results;
     if (m.indexOf(old.measure) === 0) t.methodsAutoPara2 = now.measure + m.slice(old.measure.length);
     // The estimator follows the result too: "(REML)" stayed after the analysis was switched to another one.
+    // Only the drafted Methods paragraphs, and only their first such sentence (the primary analysis): the writer's
+    // own sensitivity analyses may name another estimator in the same words.
     if (old.tau !== now.tau) Object.keys(t).forEach(function (k) {
-      if (typeof t[k] === "string") t[k] = t[k].split(old.tau).join(now.tau);
+      if (/^methodsAutoPara\d+$/.test(k) && typeof t[k] === "string") t[k] = t[k].replace(old.tau, function () { return now.tau; });
     });
   }
   function fillFromRapidMeta() {
@@ -477,9 +479,12 @@
     };
   }
 
-  // Names the estimator only when it is known: the pooled result that the pages send does not say which one was used.
+  // Names the estimator only when it is known: the page that sent the pooled result says, or the τ² was worked out here.
+  var TAU_METHODS = { REML: "restricted maximum likelihood (REML)", DL: "the DerSimonian-Laird method", PM: "the Paule-Mandel method",
+    ML: "maximum likelihood", EB: "the empirical Bayes method", SJ: "the Sidik-Jonkman method", HE: "the Hedges method", HS: "the Hunter-Schmidt method" };
   function tauMethod() {
-    return PS.state.analysis.tau2Method === "REML" ? "by restricted maximum likelihood (REML)" : "with [the estimator chosen on the analysis page]";
+    var name = TAU_METHODS[PS.state.analysis.tau2Method];
+    return name ? "by " + name : "with [the estimator chosen on the analysis page]";
   }
 
   // Returns an array of {label?, text} paragraphs for the Methods auto-prose.

@@ -87,18 +87,20 @@ test('an added outcome measured as SMD is drawn on a linear axis with the null l
   expect(await axis('RR')).toEqual({ type: 'log', nullX: 1 });
 });
 
-test('the drafted Methods stop saying REML once the result no longer is', async ({ page }) => {
+test('the drafted Methods follow the estimator, and leave the writer\'s own sensitivity analysis alone', async ({ page }) => {
   await forest(page, { pointEstimate: -1.6, ciLo: -3.0, ciHi: -0.2, scale: 'linear', measure: 'MD' });
-  const [before, after] = await page.evaluate(() => {
-    const PS = window.PaperStudio, p2 = () => PS.state.studentText.methodsAutoPara2 || '';
-    PS.state.studentText.methodsAutoPara2 = 'My own lead. Between-study variance (τ²) was estimated by restricted maximum likelihood (REML). My own tail.';
+  const r = await page.evaluate(() => {
+    const PS = window.PaperStudio, t = PS.state.studentText;
+    const dl = 'Between-study variance (τ²) was estimated by the DerSimonian-Laird method.';
+    const reml = 'Between-study variance (τ²) was estimated by restricted maximum likelihood (REML).';
     PS.state.analysis.tau2Method = 'REML';
-    const first = p2();
-    window.RapidMeta.state.results.tau2 = 1.426;
-    window.RapidMeta.state.results.tau2Method = '';
+    t.methodsAutoPara2 = 'Lead. ' + reml + ' Our REML repeat: ' + reml;
+    t.methodsEligibility = 'Own sensitivity analysis. ' + reml;
+    window.MaPooled.write({ pointEstimate: -1.6, ciLo: -3.0, ciHi: -0.2, scale: 'linear', measure: 'MD', k: 4, model: 'random', tau2: 1.426, tau2Method: 'DL' });
+    window.RapidMeta.rebuildStateFromBuses();
     PS.loadRapidMetaData();
-    return [first, p2()];
+    return { p2: t.methodsAutoPara2, own: t.methodsEligibility, dl, reml };
   });
-  expect(before).toContain('(REML)');
-  expect(after).toBe('My own lead. Between-study variance (τ²) was estimated with [the estimator chosen on the analysis page]. My own tail.');
+  expect(r.p2).toBe('Lead. ' + r.dl + ' Our REML repeat: ' + r.reml);
+  expect(r.own).toBe('Own sensitivity analysis. ' + r.reml);
 });

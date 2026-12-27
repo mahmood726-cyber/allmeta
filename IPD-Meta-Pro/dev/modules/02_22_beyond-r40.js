@@ -1468,7 +1468,7 @@ const BeyondR40 = {
 
             const p = X[0].length;
 
-            if (n <= p + 1) return null;
+            if (n <= p) return null;
 
             const XtX = Array.from({ length: p }, () => Array(p).fill(0));
 
@@ -1580,8 +1580,8 @@ const BeyondR40 = {
 
             const n0 = rows.filter(r => r.t === 0).length;
 
-            // the four-term fit needs 6 patients, and two in each arm
-            if (n < 6 || n1 < 2 || n0 < 2) { excludedTrials.push(sid + " (" + n1 + " treated, " + n0 + " control: too few for a within-trial fit)"); return; }
+            // the four-term fit needs 5 patients (one residual df), and two in each arm
+            if (n < 5 || n1 < 2 || n0 < 2) { excludedTrials.push(sid + " (" + n1 + " treated, " + n0 + " control: too few for a within-trial fit)"); return; }
 
             const cMean = rows.reduce((s, r) => s + r.c, 0) / n;
 

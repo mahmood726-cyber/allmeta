@@ -14,6 +14,7 @@ const call = (code, data) => { p.sandbox.__d = data; return JSON.parse(p.run(`JS
 
 // R 4.5.1 with metafor 4.8-0 on the three trials that can be fitted
 const R_WITHIN = 0.2120132, R_SE = 0.1133990;
+const R5 = 0.3843991, R5_SE = 0.1413871;
 const trial = (name, n, seed) => Array.from({ length: n }, (_, i) => {
   const t = i % 2, c = 50 + (i * 7) % 11;
   return { study: name, arm: t ? 'Treatment' : 'Control', age: c, y: Number((20 + 0.3 * c - 2 * t + 0.1 * t * (c - 50) * seed + 3 * Math.sin(i * (seed + 2))).toFixed(4)) };
@@ -58,4 +59,14 @@ test('ecological bias: a small trial that fits exactly is named and left out, no
   assert.match(withSmall.excludedTrials[0], /^small .*fit is exact/);
   assert.deepEqual(withSmall.withinStudyEffect, without.withinStudyEffect);
   assert.equal(withSmall.ecologicalBias.pValue, without.ecologicalBias.pValue); // was 0.0086 against 0.1139
+});
+
+test('ecological bias: a trial of 5 patients has one residual df and is used', () => {
+  const rows = [...trial('a', 8, 1), ...trial('b', 20, 2), ...trial('c', 20, 3), ...trial('five', 5, 1)];
+  const r = call(`BeyondR40.ecologicalBiasDecomp(__d, 'y', 'arm', 'age', 'study')`, rows);
+  assert.equal(r.nStudies, 4);
+  assert.equal(r.nPatients, 53);
+  // R 4.5.1, metafor 4.8-0, as above
+  assert.ok(Math.abs(r.withinStudyEffect.estimate - R5) < 1e-4, String(r.withinStudyEffect.estimate));
+  assert.ok(Math.abs(r.withinStudyEffect.se - R5_SE) < 1e-4, String(r.withinStudyEffect.se));
 });

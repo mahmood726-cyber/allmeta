@@ -201,8 +201,8 @@
       // The figures draw a ratio axis with null value 1 unless told otherwise, and label it with effectMeasure.
       isContinuous: pooled.scale ? pooled.scale !== "ratio" : /^(MD|SMD|RD)$/.test(pooled.measure || ""),
       effectMeasure: MEASURE_NAME[pooled.measure] || pooled.measure || "effect",
-      // the pooled bus names no estimator; the τ² worked out above is REML
-      tau2Method: pooled.tau2 == null && het.tau2 != null ? "REML" : "",
+      // the producer names its estimator where it can; the τ² worked out above is REML
+      tau2Method: pooled.tau2 != null ? pooled.tau2Method || "" : het.tau2 != null ? "REML" : "",
       // paper-studio.js reads or / lci / uci / n / measureType; keep estimate/ciLow/ciHigh for other consumers.
       or: pooled.pointEstimate != null ? pooled.pointEstimate : (pooled.estimate != null ? pooled.estimate : null),
       lci: pooled.ciLo != null ? pooled.ciLo : (pooled.ciLow != null ? pooled.ciLow : null),
