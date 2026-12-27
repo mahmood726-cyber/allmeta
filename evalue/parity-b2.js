@@ -63,6 +63,8 @@
  root.EValueSelection=api;
  if(typeof document!=='undefined') {
   const get=id=>document.getElementById('selection-'+id);
+  // A result must not stay on screen beside inputs it was not calculated from.
+  get('panel').addEventListener('input',()=>{const out=get('output');if(out.textContent) out.textContent='Inputs changed since the last result. Press the button above to calculate again.';});
   get('run').addEventListener('click',()=>{
    try {
     const args={};
@@ -76,7 +78,11 @@
     args.S_eq_U=get('S_eq_U').checked;
     args.risk_inc=get('risk_inc').checked;
     args.risk_dec=get('risk_dec').checked;
-    get('output').textContent=JSON.stringify(bundle(get('measure').value,args),null,2);
+    const report=bundle(get('measure').value,args);
+    // EValue calculates with a negative limit, and the parity result keeps its answer: say that it means nothing.
+    const warnings=['lo','hi'].filter(k=>args[k]<0).map(k=>k+'='+args[k]+' is below 0, which a ratio cannot be. If it is on the log scale, enter its exponential. Do not use this result.');
+    if(warnings.length) report.warnings=warnings;
+    get('output').textContent=JSON.stringify(report,null,2);
    } catch(e) { get('output').textContent='Input error: '+e.message; }
   });
  }

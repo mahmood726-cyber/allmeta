@@ -107,7 +107,7 @@
     r.coef.forEach(function (c) { row(cb, [o[c.outcome] + ": " + c.term, sig(c.est, 5), sig(c.se, 4), sig(c.z, 4), fmtP(c.p), "[" + sig(c.lo, 5) + ", " + sig(c.hi, 5) + "]"]); });
     var pb = el("mr-psi-body");
     if (r.method === "FIXED") row(pb, ["Fixed effects", "0", "0", "—", "0"]);
-    else row(pb, [r.method, sig(r.Psi[0][0], 5) + " (SD " + sig(r.tau[0], 4) + ")", sig(r.Psi[1][1], 5) + " (SD " + sig(r.tau[1], 4) + ")", r.rho == null ? "not estimable" : sig(r.rho, 4), sig(r.Psi[0][1], 5)]);
+    else row(pb, [r.method, sig(r.Psi[0][0], 5) + " (SD " + sig(r.tau[0], 4) + ")", sig(r.Psi[1][1], 5) + " (SD " + sig(r.tau[1], 4) + ")", r.rho == null || (window.AlmMvPlus && window.AlmMvPlus.rhoUndefined(r.Psi, window.AlmMvPlus.meanWithin(parsed.rows))) ? "not estimable" : sig(r.rho, 4), sig(r.Psi[0][1], 5)]);
     var tb = el("mr-tests-body"), h = r.het, w = r.wald;
     row(tb, ["Residual heterogeneity, both outcomes (Cochran Q)", "Q = " + sig(h.Q, 5) + ", df = " + h.df + ", p " + (h.p < 1e-4 ? "< 0.0001" : "= " + fmtP(h.p)) + "; I² = " + sig(h.I2, 3) + "%"]);
     [0, 1].forEach(function (j) { var e = h.perOutcome[j]; row(tb, ["Residual heterogeneity, " + o[j], "Q = " + sig(e.Q, 5) + ", df = " + e.df + ", p " + (e.p < 1e-4 ? "< 0.0001" : "= " + fmtP(e.p))]); });

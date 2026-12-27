@@ -402,6 +402,7 @@
                       data: "All extracted data and analysis code will be deposited on Zenodo with a CC-BY licence." }
         };
         syncToForm();
+        shareEl.classList.remove('visible');   // a link made before the demo holds the earlier protocol
         // Open all sections in the editor so the user sees the full structure.
         formEl.querySelectorAll('details').forEach(function (d) { d.open = true; });
       }

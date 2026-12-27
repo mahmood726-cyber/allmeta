@@ -1,7 +1,9 @@
 // cinema and transitivity: the pages show a rating or a flag; they now also carry the reviewer's reason for each
-// judgement and export the judgements. A domain judged with concerns (cinema) and a flagged or "concern" modifier
-// (transitivity) is "not justified" until a reason is written; nothing blocks the rating, but the gap is shown in the
-// page and in every export, so a rating cannot leave the tool without its reasons or without saying they are missing.
+// judgement and export the judgements. A flagged or "concern" modifier (transitivity) is "not justified" until a
+// reason is written; nothing blocks the flag, but the gap is shown in the page and in every export.
+// cinema, since the placeholder fix (b10-cinema-placeholders.test.mjs): every judgement entered by hand, "no
+// concerns" included, is "not justified" until a reason is written, and the comparison gets no rating until then
+// (an unexplained "no concerns" was a placeholder that still produced a rating).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -15,33 +17,41 @@ const trans = () => loadPage('transitivity/index.html', { shared: ['shared/trans
 test('cinema: a domain judged with concerns and no reason is listed as not justified; a reason removes it', () => {
   const p = cinema();
   run(p, 'ROWS = [{ comparison: "X vs Y", within: "some", reporting: "undetected", indirect: "none", imprecision: "major", hetero: "none", incoherence: "none" }]');
+  const NC = 'reporting: "r", indirect: "r", hetero: "r", incoherence: "r"';   // the four "no concerns" judgements, explained
+  run(p, 'ROWS[0].rationale = { ' + NC + ' }');
   assert.deepEqual(J(p, 'missingRationale(ROWS[0])'), ['within', 'imprecision']);
   assert.match(run(p, 'finalStatusHtml(finalRating(ROWS[0]), ROWS[0])'), /Not justified: no rationale for Within-study bias, Imprecision/);
-  run(p, 'ROWS[0].rationale = { within: "2 of 3 trials unclear allocation concealment", imprecision: "  " }');
+  run(p, 'ROWS[0].rationale = { within: "2 of 3 trials unclear allocation concealment", imprecision: "  ", ' + NC + ' }');
   assert.deepEqual(J(p, 'missingRationale(ROWS[0])'), ['imprecision'], 'a blank reason is no reason');
   run(p, 'ROWS[0].rationale.imprecision = "CI spans no effect and a clinically important benefit"');
   assert.deepEqual(J(p, 'missingRationale(ROWS[0])'), []);
   assert.doesNotMatch(run(p, 'finalStatusHtml(finalRating(ROWS[0]), ROWS[0])'), /Not justified/);
 });
 
-test('cinema: a domain with no concerns needs no reason; an unresolved domain is not counted as judged', () => {
+test('cinema: a hand-entered "no concerns" needs a reason too; an unresolved domain is not counted as judged', () => {
   const p = cinema();
   run(p, 'ROWS = [{ comparison: "X vs Y", within: "none", reporting: "undetected", indirect: "none", imprecision: "none", hetero: "unclear", incoherence: "none" }]');
-  assert.deepEqual(J(p, 'missingRationale(ROWS[0])'), []);
+  assert.deepEqual(J(p, 'missingRationale(ROWS[0])'), ['within', 'reporting', 'indirect', 'imprecision', 'incoherence']);
 });
 
 test('cinema: JSON export carries every domain with its level, cost and reason, the suggested and final rating, and the gaps', () => {
   const p = cinema();
-  run(p, 'ROWS = [{ comparison: "A vs B", within: "some", reporting: "suspected", indirect: "none", imprecision: "none", hetero: "none", incoherence: "none", rationale: { within: "unmasked outcome assessors" }, override: "low", overrideReason: "related concerns downgrade twice" }]');
+  run(p, 'ROWS = [{ comparison: "A vs B", within: "some", reporting: "suspected", indirect: "none", imprecision: "none", hetero: "none", incoherence: "none", rationale: { within: "unmasked outcome assessors", indirect: "r", imprecision: "r", hetero: "r", incoherence: "r" }, override: "low", overrideReason: "related concerns downgrade twice" }]');
   const j = JSON.parse(run(p, 'exportJson()'));
   assert.equal(j.tool, 'allmeta cinema');
   const c = j.comparisons[0];
   assert.deepEqual(Object.keys(c.domains), ['within', 'reporting', 'indirect', 'imprecision', 'hetero', 'incoherence']);
-  assert.deepEqual(c.domains.within, { label: 'Within-study bias', level: 'some', levelsDropped: 1, rationale: 'unmasked outcome assessors' });
+  assert.deepEqual(c.domains.within, { label: 'Within-study bias', level: 'some', levelsDropped: 1, rationale: 'unmasked outcome assessors', source: 'reviewer', fromData: null });
   assert.equal(c.domains.reporting.levelsDropped, 1);
-  assert.equal(c.suggested.rating, 'Low');
-  assert.deepEqual(c.final, { rating: 'Low', setBy: 'reviewer', overrideReason: 'related concerns downgrade twice' });
-  assert.deepEqual(c.domainsWithConcernsAndNoRationale, ['reporting']);
+  // the suspected reporting bias has no reason yet: no rating, and the gap is named
+  assert.equal(c.suggested.rating, 'Not fully assessed');
+  assert.deepEqual(c.suggested.noRationale, ['Reporting bias']);
+  assert.deepEqual(c.final, { rating: 'Not fully assessed', setBy: 'incomplete', overrideReason: '' });
+  assert.deepEqual(c.judgementsWithNoRationale, ['reporting']);
+  run(p, 'ROWS[0].rationale.reporting = "industry-funded trials only"');
+  const d = JSON.parse(run(p, 'exportJson()')).comparisons[0];
+  assert.equal(d.suggested.rating, 'Low');
+  assert.deepEqual(d.final, { rating: 'Low', setBy: 'reviewer', overrideReason: 'related concerns downgrade twice' });
   assert.equal(run(p, 'exportJson()'), run(p, 'exportJson()'), 'the same judgements give the same file');
   assert.doesNotMatch(run(p, 'exportJson()'), /20\d\d-\d\d-\d\dT/, 'no timestamp');
 });
@@ -50,9 +60,9 @@ test('cinema: CSV export has rationale columns and the gap column, and still end
   const p = cinema();
   run(p, 'ROWS = [{ comparison: "A vs B", within: "some", reporting: "undetected", indirect: "none", imprecision: "major", hetero: "none", incoherence: "none", rationale: { within: "reason, with comma" } }]');
   const csv = run(p, 'exportCsv()').split('\r\n');
-  assert.match(csv[0], /^Comparison,Within-study bias,.*,Incoherence,Within-study bias rationale,.*,Incoherence rationale,Domains with concerns and no rationale,Suggested \(-1\/-2 tally\),Final rating,Final set by,Override reason$/);
+  assert.match(csv[0], /^Comparison,Within-study bias,.*,Incoherence,Within-study bias rationale,.*,Incoherence rationale,Within-study bias set by,Within-study bias from data,.*,Incoherence set by,Incoherence from data,Judgements with no rationale,Suggested \(-1\/-2 tally\),Final rating,Final set by,Override reason$/);
   assert.match(csv[1], /"reason, with comma"/);
-  assert.match(csv[1], /,Imprecision,Very low,Very low,suggested,$/);
+  assert.match(csv[1], /,Reporting bias; Indirectness; Imprecision; Heterogeneity; Incoherence,Not fully assessed,Not fully assessed,incomplete,$/);
 });
 
 test('cinema: the page shows a rationale box under every domain and an export button', () => {

@@ -42,7 +42,8 @@
 
   if(x.unidirBiasDirection!=null&&!['positive','negative','unknown'].includes(x.unidirBiasDirection)) fail('unidirBiasDirection',x.unidirBiasDirection,'expected positive, negative or unknown');
   const observed=(x.p1_1-x.p1_0)-(x.p0_1-x.p0_0);
-  if(observed<0) fail('interaction contrast',observed,'recode strata so that stratum 1 minus stratum 0 is nonnegative');
+  // Equal risk differences can subtract to about -3e-17 in floating point: that is a contrast of zero, not a negative one.
+  if(observed< -1e-12) fail('interaction contrast',observed,'recode strata so that stratum 1 minus stratum 0 is nonnegative');
 
 
   if(x.unidirBias && x.unidirBiasDirection==='unknown') {
@@ -77,6 +78,8 @@
  root.EValueInteraction=api;
  if(typeof document!=='undefined') {
   const get=k=>document.getElementById('ic-b5-'+k);
+  // A result must not stay on screen beside inputs it was not calculated from.
+  get('panel').addEventListener('input',()=>{const out=get('output');if(out.textContent) out.textContent='Inputs changed since the last result. Press the button above to calculate again.';});
   get('run').addEventListener('click',()=>{
    try {
     const direction=get('direction').value;
@@ -84,9 +87,14 @@
     for(const k of ['p1_1','p1_0','n1_1','n1_0','f1','p0_1','p0_0','n0_1','n0_0','f0','true','alpha']) {
      const raw=get(k).value.trim();if(!raw||get(k).validity.badInput) fail(k,raw,'expected a number');input[k]=Number(raw);
     }
+    // EValue's IC.evalue accepts impossible values (percentages, no participants) and returns an E-value for them.
+    for(const k of ['p1_1','p1_0','f1','p0_1','p0_0','f0']) if(input[k]<0||input[k]>1) fail(k,input[k],'must be a proportion between 0 and 1'+(input[k]>1&&input[k]<=100?' ('+input[k]+'% is '+Number((input[k]/100).toPrecision(12))+')':''));
+    for(const k of ['n1_1','n1_0','n0_1','n0_0']) if(!(input[k]>0)) fail(k,input[k],'must be above 0');
+    if(!(input.alpha>0&&input.alpha<1)) fail('alpha',input.alpha,'must be between 0 and 1');
     get('output').textContent=JSON.stringify(interaction(input),(k,v)=>typeof v==='number'&&!Number.isFinite(v)?String(v):v,2);
    } catch(e) {get('output').textContent=e.message;}
   });
+  get('prop-panel').addEventListener('input',()=>{const out=get('prop-output');if(out.textContent) out.textContent='Inputs changed since the last result. Press the button above to calculate again.';});
   get('prop-run').addEventListener('click',()=>{
    try {
     const input={};

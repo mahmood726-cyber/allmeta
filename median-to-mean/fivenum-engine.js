@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later).
+// Not covered by allmeta's MIT licence. Details: NOTICE.
 // median-to-mean/fivenum-engine.js -- metafor::conv.fivenum (metafor 4.8-0) for one or many studies.
 //
 // What it adds to the page (B8): the estimator choices of conv.fivenum beyond Luo/Wan/Shi --

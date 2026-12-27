@@ -34,6 +34,6 @@ const out = {};
 for (const [name, text] of Object.entries(JSON.parse(process.argv[2]))) {
   el("f-data").value = text; el("f-data").fire("input");
   const yi = /yi\s+<- c\(([^)]*)\)/.exec(el("rscript-host").textContent);
-  out[name] = { warnings: el("warn-banner").innerHTML, yi: yi ? yi[1] : null };
+  out[name] = { warnings: el("warn-banner").innerHTML, yi: yi ? yi[1] : null, script: el("rscript-host").textContent };
 }
 process.stdout.write(JSON.stringify(out));

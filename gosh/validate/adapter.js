@@ -34,7 +34,7 @@ function setAxisDefault(){const rows=[...document.querySelectorAll('#alm-axis-mo
 // and the user's own data (textarea) are excluded. Overlays that shared scripts append to <body> at runtime (citation dialog, glossary
 // tooltips) are not part of the template; the autosave draft banner has its own exact contract below.
 const TEMPLATE_ROOTS=['A','NAV','HEADER','MAIN','FOOTER'];
-const TEXT_SKIP='#alm-plus,#alm-exact,#alm-validate,#alm-summary,#plot,.metrics,section:has(.metrics) > h2,#plot-error,#plot-note,#sample-error,textarea,script,style,#model,#alm-axis-mount [data-error],.alm-axis-row > label:first-of-type,#alm-csv-mount [data-section=warnings],#alm-parity-b2';
+const TEXT_SKIP='#alm-plus,#alm-exact,#alm-validate,#alm-summary,#plot,.metrics,section:has(.metrics) > h2,#plot-error,#plot-note,#sample-error,textarea,script,style,#model,#alm-axis-mount [data-error],.alm-axis-row > label:first-of-type,#alm-csv-mount [data-section=warnings],#alm-parity-b2,#alm-r-check';
 function templateRoots(){return [...document.body.children].filter(e=>TEMPLATE_ROOTS.includes(e.tagName));}
 // Each text is recorded with its element path from the landmark (tag and position among element siblings at every level), so
 // text moved between cells, rows or containers fails even when the reading order is unchanged.

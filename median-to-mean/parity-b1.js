@@ -41,12 +41,29 @@
         if(j&&input[k]<input[fields[j-1]])throw new Error(`row 1: quantile ${k}=${input[k]} is below ${fields[j-1]}=${input[fields[j-1]]}`);
       }
       if(input[fields[0]]===input[fields.at(-1)])throw new Error(`row 1: quantile ${fields[0]}=${input[fields[0]]}; all quantiles are equal`);
+      // With the median at 0 the lower quantiles are 0 too, the symmetry criterion is 0/0 and estmeansd stops.
+      if(input['med.val']===0)throw new Error('row 1: quantile med.val=0; a zero median cannot be fitted by the Box-Cox method');
       const pairs=[...(range?[['min.val','max.val']]:[]),...(iqr?[['q1.val','q3.val']]:[])];
+      // With every upper quantile at the median the criterion is the same number at every lambda: optimize() ends at an
+      // arbitrary point that differs between implementations, so there is no fit to report.
+      const median=input['med.val'];
+      if(pairs.every(([a,b])=>input[a]!==median&&input[b]===median))throw new Error(`row 1: quantile ${pairs.map(([,b])=>b).join(' and ')} equals med.val=${median}; the Box-Cox power cannot be identified from these quantiles, so no mean or SD is given`);
+      // Both quantiles of a pair at the median: 0/0, and estmeansd stops with an error.
+      const both=pairs.find(([a,b])=>input[a]===median&&input[b]===median);
+      if(both)throw new Error(`row 1: quantile ${both.join(' and ')} equal med.val=${median}; the Box-Cox power cannot be identified from these quantiles, so no mean or SD is given (estmeansd stops with an error)`);
+      // With a lower quantile at the median the criterion is infinite at every lambda. estmeansd still reports the end of
+      // its search interval; the same numbers are shown, with a warning.
+      const tied=pairs.map(([a])=>a).filter(a=>input[a]===median);
+      const warning=tied.length?`quantile ${tied.join(' and ')} equals med.val=${median}, so the Box-Cox power cannot be identified. These are the numbers estmeansd returns, but they depend only on its search interval; do not use them.`:'';
       function transform(x,l){return l===0?Math.log(x):Math.expm1(l*Math.log(x))/l;}
       function objective(l){
         const m=transform(input['med.val'],l);
         let sum=0;
-        for(const [a,b] of pairs){const ratio=(transform(input[b],l)-m)/(m-transform(input[a],l));sum+=(ratio-1)**2;}
+        for(const [a,b] of pairs){
+          const low=transform(input[a],l);
+          if(!Number.isFinite(low))return Number.MAX_VALUE; // log or negative power of a zero quantile: as R's optimize()
+          const ratio=(transform(input[b],l)-m)/(m-low);sum+=(ratio-1)**2;
+        }
         return Number.isFinite(sum)?sum:Number.MAX_VALUE;
       }
       const shape=Math.max(0,minimize(objective,-2,3));
@@ -55,7 +72,7 @@
       const args=[scenario,n,y['min.val'],y['q1.val'],y['med.val'],y['q3.val'],y['max.val']];
       const location=math.luoMean(...args),scale=math.wan(...args).sd;
       if(!Number.isFinite(location)||!Number.isFinite(scale)||scale<=0)throw new Error('row 1: quantile values produce a non-finite location or nonpositive scale');
-      return {location,scale,shape};
+      return warning?{location,scale,shape,warning}:{location,scale,shape};
     }
     function integrate(f,a,b) {
       const mid=(a+b)/2,fa=f(a),fm=f(mid),fb=f(b),whole=(b-a)*(fa+4*fm+fb)/6;
@@ -68,7 +85,7 @@
       return split(a,b,fa,fm,fb,whole,1e-9*Math.max(1,Math.abs(whole)),30);
     }
     function boxCox(input) {
-      const {location,scale,shape}=parameters(input);
+      const {location,scale,shape,warning}=parameters(input);
       let mean,sd;
       if(shape<0.01) {mean=Math.exp(location+scale*scale/2);sd=mean*Math.sqrt(Math.expm1(scale*scale));}
       else {
@@ -86,7 +103,9 @@
         sd=Math.sqrt(variance);
       }
       if(!Number.isFinite(mean)||!Number.isFinite(sd))throw new Error('row 1: quantile values overflow the inverse Box-Cox moments');
-      return {'est.mean':mean,'est.sd':sd,location,scale,shape};
+      const result={'est.mean':mean,'est.sd':sd,location,scale,shape};
+      if(warning)result.warning=warning;
+      return result;
     }
     return {boxCox,parameters};
   }
@@ -118,7 +137,7 @@
       try{
         const input=inputs(),result=api.boxCox(input);
         last={method:'McGrath Box-Cox',reference:'estmeansd 1.0.1, avoid.mc=TRUE, preserve.tail=FALSE',input,result};
-        out.textContent=`Estimated mean: ${result['est.mean']}\nEstimated SD: ${result['est.sd']}\nLocation (transformed): ${result.location}\nScale (transformed): ${result.scale}\nLambda: ${result.shape}`;
+        out.textContent=`Estimated mean: ${result['est.mean']}\nEstimated SD: ${result['est.sd']}\nLocation (transformed): ${result.location}\nScale (transformed): ${result.scale}\nLambda: ${result.shape}`+(result.warning?`\nWarning: ${result.warning}`:'');
         download.disabled=false;
       }catch(error){out.textContent=error.message;}
     });

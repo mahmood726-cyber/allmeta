@@ -1,16 +1,16 @@
 {
  "incremental": {
-  "dQALY": 0.056,
-  "dCost": 4453
+  "dQALY": 0.059,
+  "dCost": 4396
  },
  "wtp": {
   "20000": {
-   "totalEVPI": 10,
+   "totalEVPI": 11,
    "parameters": [
     {
      "parameter": "cv",
-     "evppi": 8,
-     "percentOfEVPI": 81
+     "evppi": 9,
+     "percentOfEVPI": 84
     },
     {
      "parameter": "efficacy",
@@ -25,16 +25,16 @@
    ]
   },
   "30000": {
-   "totalEVPI": 53,
+   "totalEVPI": 61,
    "parameters": [
     {
      "parameter": "cv",
-     "evppi": 36,
-     "percentOfEVPI": 67
+     "evppi": 41,
+     "percentOfEVPI": 68
     },
     {
      "parameter": "efficacy",
-     "evppi": 13,
+     "evppi": 15,
      "percentOfEVPI": 24
     },
     {

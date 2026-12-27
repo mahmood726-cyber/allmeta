@@ -124,6 +124,7 @@ _HTML_TEMPLATE = """<!doctype html>
   td.tier-4{background:#fed7aa}
   td.tier-5{background:#fecaca}
   input[type=search]{padding:.4rem .6rem;border:1px solid #cbd5e1;border-radius:6px;width:280px}
+@media (max-width:700px){table{display:block;overflow-x:auto}}
 </style></head><body>
 <h1>allmeta triage atlas</h1>
 <div class="meta" id="meta-line"></div>

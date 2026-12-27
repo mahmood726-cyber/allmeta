@@ -63,3 +63,20 @@ test('metaRegression(): R2 and residual tau2 against the REML null model on the 
   expect(Math.abs(a.QE - 56.963), 'QE ' + a.QE).toBeLessThan(1e-3);
   expect(Math.abs(a.slope - 0.00099042), 'slope ' + a.slope).toBeLessThan(2e-8);
 });
+
+for (const file of ['Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html', 'Truthcert1/TruthCert-PairwisePro-v1.0-production.html'])
+  test(`${file}: the Meta-Regression card names the estimator of its residual tau2`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => { try { localStorage.clear(); } catch (e) { /* ignore */ } });
+    await page.goto('/' + file);
+    await page.waitForFunction(() => typeof runFullAnalysis === 'function' && typeof loadDemoDataset === 'function' && typeof metaRegression === 'function');
+    await page.evaluate(() => loadDemoDataset('METAREG_DOSE'));
+    await page.locator('#tau2MethodSelect').selectOption('SJ');
+    await page.locator('#runAnalysisBtn').click();
+    await page.waitForFunction(() => AppState.results && AppState.results.studies);
+    await page.evaluate(() => runFullAnalysis());
+    await page.waitForFunction(() => AppState.results.metareg && AppState.results.metareg.available && document.getElementById('metaregPlot'));
+    const r = await page.evaluate(() => { const m = AppState.results.metareg, c = document.getElementById('metaregPlot').closest('.card'); return { method: m.tau2_method, tau2: m.tau2_residual.toFixed(4), text: c.textContent.replace(/\s+/g, ' ') }; });
+    if (file.startsWith('Pairwiseai')) expect(r.method).toBe('SJ');
+    expect(r.text).toContain(`${r.tau2} τ² residual (${r.method})`);
+  });

@@ -21,7 +21,7 @@
     const measures=new Set(studies.map(s => s.measure).filter(m => typeof m === "string" && m.length));
     if (measures.size>1) throw new Error("Mixed effect measures: "+Array.from(measures).join(", "));
     if (studies.some(s => /[\r\n]/.test(String(s.label)))) throw new Error("Study labels cannot contain line breaks.");
-    const text=studies.map(s => [s.label,s.est,s.se].join(", ")).join("\n");
+    const text=studies.map(s => [root.MaStudies ? root.MaStudies.lineLabel(s.label) : s.label,s.est,s.se].join(", ")).join("\n");
     const parsed=root.BayesInput.parseStudies(text);
     if (parsed.warnings.length) throw new Error(parsed.warnings.join("; "));
     return text;

@@ -378,8 +378,8 @@ Trial C,57,19,,46,,79</textarea>
         lnorm = fivenumLnorm(scenario, n, a, q1, m, q3, b);
         if (![lnorm.mean, lnorm.sd].every(Number.isFinite)) { lnorm = null; lnormRefusal = "the estimate is not finite in double precision"; }
       }
-      if (lnorm) msgs.push("Log-normal model (Shi et al. 2020b; conv.fivenum dist = \"lnorm\"): mean " + lnorm.mean.toFixed(3) +
-        ", SD " + lnorm.sd.toFixed(3) + "; skewness of the log values T = " + fnum(lnorm.skew.tval) + (lnorm.skew.sig ? " \u2265 " : " < ") +
+      if (lnorm) msgs.push("Log-normal model (Shi et al. 2020b; conv.fivenum dist = \"lnorm\"): mean " + fmt(lnorm.mean, sdDecimals(lnorm.sd)) +
+        ", SD " + fmt(lnorm.sd, sdDecimals(lnorm.sd)) + "; skewness of the log values T = " + fnum(lnorm.skew.tval) + (lnorm.skew.sig ? " \u2265 " : " < ") +
         fnum(lnorm.skew.crit) + (lnorm.skew.sig ? ", significant: the log-normal model does not remove the skewness either." : "."));
       else msgs.push("Log-normal model (Shi et al. 2020b): not estimated; " + lnormRefusal + ".");
       _lastFivenum = { reference: "metafor::conv.fivenum (Shi et al. 2023 skewness test; dist = \"lnorm\": Shi et al. 2020b)", skew, lnorm, lnormRefusal };
@@ -476,6 +476,9 @@ Trial C,57,19,,46,,79</textarea>
     window.__almLastM2M = function () { return _lastM2M; };
     window.__almM2MInputs = function () { return _lastM2MInputs; };
 
+    // Three decimals, more when the SD is below 0.05, so a mean and SD in small units keep three figures of the SD
+    // (0.0032 and 0.0017 read 0.003 and 0.002 with three decimals).
+    function sdDecimals(sd) { return sd > 0 && sd < 0.05 ? Math.min(15, Math.ceil(-Math.log10(sd)) + 2) : 3; }
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
 
     function render(rows) {
@@ -483,7 +486,7 @@ Trial C,57,19,,46,,79</textarea>
       tbody.innerHTML = "";
       for (const r of rows) {
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td><code>${r.source}</code></td><td>${r.formula}</td><td>${fmt(r.mean)}</td><td>${fmt(r.sd)}</td>`;
+        tr.innerHTML = `<td><code>${r.source}</code></td><td>${r.formula}</td><td>${fmt(r.mean, sdDecimals(r.sd))}</td><td>${fmt(r.sd, sdDecimals(r.sd))}</td>`;
         tbody.appendChild(tr);
       }
       drawPlot(rows);

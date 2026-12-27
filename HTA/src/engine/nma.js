@@ -196,6 +196,14 @@ class NetworkMetaAnalysis {
             const studyAdj = (isMultiArm && outcomeType === 'binary' &&
                 studyArms.some(a => a.events === 0 || a.events === a.n)) ? 0.5 : 0;
             const studyN = studyArms.reduce((t, a) => t + (Number(a.n) || 0), 0);
+            // The same for SMDs: every contrast of a multi-arm study is scaled by one SD, pooled over all its arms
+            // (as meta::pairwise does). With a separate pooled SD per pair, TE_AC != TE_AB + TE_BC and the
+            // network estimates changed with which arm was listed first.
+            let studySD = null;
+            if (isMultiArm && outcomeType === 'continuous') {
+                const df = studyArms.reduce((t, a) => t + (a.n - 1), 0);
+                studySD = { sd: Math.sqrt(studyArms.reduce((t, a) => t + (a.n - 1) * a.sd ** 2, 0) / df), df, N: studyN };
+            }
             let baselineVariance = 0;
             if (outcomeType === 'binary') {
                 const a = baseline.events, b = baseline.n - baseline.events;
@@ -228,7 +236,8 @@ class NetworkMetaAnalysis {
                     // Standardized mean difference
                     const smd = this.calculateSMD(
                         baseline.mean, baseline.sd, baseline.n,
-                        arm.mean, arm.sd, arm.n
+                        arm.mean, arm.sd, arm.n,
+                        studySD
                     );
                     effect = smd.d;
                     variance = smd.variance;
@@ -347,9 +356,9 @@ class NetworkMetaAnalysis {
     /**
      * Calculate standardized mean difference (Hedges' g)
      */
-    calculateSMD(m1, s1, n1, m2, s2, n2) {
-        // Pooled SD
-        const sp = Math.sqrt(((n1 - 1) * s1**2 + (n2 - 1) * s2**2) / (n1 + n2 - 2));
+    calculateSMD(m1, s1, n1, m2, s2, n2, study = null) {
+        // Pooled SD: of the two arms, or (study = { sd, df, N }) of every arm of a multi-arm study
+        const sp = study ? study.sd : Math.sqrt(((n1 - 1) * s1**2 + (n2 - 1) * s2**2) / (n1 + n2 - 2));
 
         // Cohen's d
         const d = (m2 - m1) / sp;
@@ -357,14 +366,14 @@ class NetworkMetaAnalysis {
         // Hedges' correction: the exact factor J(m) = Γ(m/2) / (sqrt(m/2) Γ((m−1)/2)), m = n1 + n2 − 2,
         // as metafor::escalc("SMD"); 1 − 3/(4m − 1) is its approximation (off by about 1e-6 at m = 50)
         // and is kept only if the shared tail library is not loaded.
-        const m = n1 + n2 - 2;
+        const m = study ? study.df : n1 + n2 - 2;
         const J = (typeof AlmTail !== 'undefined' && AlmTail && typeof AlmTail._lgamma === 'function' && m > 1)
             ? Math.exp(AlmTail._lgamma(m / 2) - 0.5 * Math.log(m / 2) - AlmTail._lgamma((m - 1) / 2))
             : 1 - 3 / (4 * m - 1);
         const g = d * J;
 
         // Variance
-        const variance = (n1 + n2) / (n1 * n2) + (g ** 2) / (2 * (n1 + n2));
+        const variance = (n1 + n2) / (n1 * n2) + (g ** 2) / (2 * (study ? study.N : n1 + n2));
 
         return { d: g, variance, se: Math.sqrt(variance) };
     }
@@ -1074,7 +1083,7 @@ class NetworkMetaAnalysis {
         const pValue = df > 0 ? AlmTail.pchisqUpper(Q, df) : 1;
 
         // Estimate tau² using DerSimonian-Laird
-        const tauSq = Math.max(0, (Q - df) / this.calculateC(V, X));
+        const tauSq = df > 0 ? Math.max(0, (Q - df) / this.calculateC(W, X, XtWXinv)) : 0;
 
         // Calculate I²
         const I2 = df > 0 ? Math.max(0, (Q - df) / Q * 100) : 0;
@@ -1214,22 +1223,28 @@ class NetworkMetaAnalysis {
     }
 
     /**
-     * Calculate C for DerSimonian-Laird tau² estimation
+     * Denominator of the DerSimonian-Laird tau² of a network: tr(P E), P = W - W X (X'WX)^-1 X'W.
+     * E is the correlation of the random effects of the contrasts: 1 on the diagonal, 1/2 between two contrasts of one
+     * multi-arm study (they share its baseline arm). As netmeta (method.tau = "DL"); for two-arm studies as
+     * the method of moments with Q as rma.mv(yi, vi, mods = ~ 0 + X)$QE (rma() of metafor 4.8-0 centres yi first, so its own DL value is wrong without an intercept). It was sum(w) - sum(w²)/sum(w), which is right only for one
+     * comparison of two treatments: tau² came out far too small in a network, and changed with the order of the arms.
      */
-    calculateC(V, X) {
-        const nContrasts = V.length;
-        const nParams = X[0].length;
-
-        let sumW = 0;
-        let sumW2 = 0;
-
-        for (let k = 0; k < nContrasts; k++) {
-            const w = 1 / V[k];
-            sumW += w;
-            sumW2 += w ** 2;
+    calculateC(W, X, XtWXinv) {
+        const n = W.length, p = X[0].length;
+        const WX = W.map(row => Array.from({ length: p }, (_, j) => row.reduce((s, w, m) => (w === 0 ? s : s + w * X[m][j]), 0)));
+        const P = (i, j) => {
+            let v = W[i][j];
+            for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) v -= WX[i][a] * XtWXinv[a][b] * WX[j][b];
+            return v;
+        };
+        let trace = 0;
+        for (let i = 0; i < n; i++) trace += P(i, i);
+        for (const block of (this.contrastCovariances || new Map()).values()) {
+            const idx = block.contrasts.map(c => this.contrasts.indexOf(c));
+            if (idx.some(k => k < 0)) continue;
+            for (const i of idx) for (const j of idx) if (i !== j) trace += 0.5 * P(i, j);
         }
-
-        return sumW - sumW2 / sumW;
+        return trace;
     }
 
     /**

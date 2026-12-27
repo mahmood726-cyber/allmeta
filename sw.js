@@ -61,6 +61,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// A page left without the worker (a forced reload) asks to be taken over, so that it uses the kept files
+// (shared/webr-runner.js).
+self.addEventListener('message', (event) => {
+  if (event.data === 'alm-claim') event.waitUntil(self.clients.claim());
+});
+
 // ---------------------------------------------------------------------------
 // Fetch — cache-first for runtime paths; pass everything else through.
 //

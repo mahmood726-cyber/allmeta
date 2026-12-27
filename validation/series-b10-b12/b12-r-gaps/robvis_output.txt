@@ -1,0 +1,30 @@
+
+ROBINS-I cochrane colour: c=#820000 s=#BF0000 m=#E2DF07 l=#02C100 
+judgements A: lmsclmsc  B: lmsclmsc 
+
+  x    fill ymin ymax
+1 1 #820000    0    1
+2 2 #BF0000    0    1
+3 3 #E2DF07    0    1
+4 4 #02C100    0    1
+5 5 #820000    0    1
+6 6 #BF0000    0    1
+7 7 #E2DF07    0    1
+8 8 #02C100    0    1
+
+ROBINS-I colourblind colour: c=#d7301f s=#fc8d59 m=#fdcc8a l=#fef0d9 
+judgements A: lmsclmsc  B: lmsclmsc 
+  x    fill ymin ymax
+1 1 #d7301f    0    1
+2 2 #fc8d59    0    1
+3 3 #fdcc8a    0    1
+4 4 #fef0d9    0    1
+5 5 #d7301f    0    1
+6 6 #fc8d59    0    1
+7 7 #fdcc8a    0    1
+8 8 #fef0d9    0    1
+                s = "Some concerns", l = "Low")) + ggplot2::scale_shape_manual(values = c(h = 120,
+                  l = "Low")) + ggplot2::scale_shape_manual(values = c(c = 33,
+                  l = "Low")) + ggplot2::scale_shape_manual(values = c(c = 33,
+ROB2 cochrane #BF0000 #E2DF07 #02C100 | letters read: lshllh 
+ROB2 colourblind #e34a33 #fdbb84 #fee8c8 | letters read: lshllh 
