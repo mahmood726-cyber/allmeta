@@ -156,11 +156,20 @@
       render();
     });
 
+    // The example and Clear replace every saved entry: offer a way back.
+    function replaceData(next, message) {
+      const before = DATA;
+      DATA = next;
+      render();
+      if (before.length && JSON.stringify(before) !== JSON.stringify(next)) {
+        AlmUndo.offer(message, () => JSON.stringify(DATA), () => { DATA = before; render(); });
+      }
+    }
+
     document.getElementById("btn-demo").addEventListener("click", () => {
       if (DATA.length && JSON.stringify(DATA) !== JSON.stringify(DEMO) &&
-          !confirm("Replace your " + DATA.length + " saved " + (DATA.length === 1 ? "entry" : "entries") + " with the example? This cannot be undone.")) return;
-      DATA = JSON.parse(JSON.stringify(DEMO));
-      render();
+          !confirm("Replace your " + DATA.length + " saved " + (DATA.length === 1 ? "entry" : "entries") + " with the example?")) return;
+      replaceData(JSON.parse(JSON.stringify(DEMO)), "Entries replaced by the demo.");
     });
 
     document.getElementById("btn-export").addEventListener("click", () => {
@@ -178,7 +187,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     });
 
-    document.getElementById("btn-clear").addEventListener("click", () => { DATA = []; render(); });
+    document.getElementById("btn-clear").addEventListener("click", () => replaceData([], "Entries cleared."));
 
     function drawTree() {
       const svg = document.getElementById("tree");
@@ -235,6 +244,7 @@
 
     paint();
   </script>
+<script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
 </body>

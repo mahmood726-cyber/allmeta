@@ -281,6 +281,16 @@
 
     }
 
+    // Load and Clear replace every answer, and this page saves nothing: keep a way back.
+    function offerUndo(before, message) {
+      if (before === "{}" || before === JSON.stringify(STATE)) return;
+      AlmUndo.offer(message, () => JSON.stringify(STATE), () => {
+        for (const k in STATE) delete STATE[k];
+        Object.assign(STATE, JSON.parse(before));
+        render();
+      });
+    }
+
     document.getElementById("btn-save").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(STATE, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -291,6 +301,7 @@
     document.getElementById("btn-load").addEventListener("click", () => document.getElementById("file").click());
     document.getElementById("file").addEventListener("change", e => {
       const f = e.target.files[0]; if (!f) return;
+      e.target.value = "";
       const reader = new FileReader();
       reader.onload = () => {
         try {
@@ -298,6 +309,7 @@
           // Whitelist allowed item keys to prevent prototype pollution via __proto__/constructor.
           const allowedKeys = new Set(ITEMS.flatMap(([, items]) => items.map(([n]) => n)));
           if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("expected a saved checklist object");
+          const before = JSON.stringify(STATE);
           // Loading restores the saved checklist: items the file leaves blank are blank,
           // not left over from whatever was on screen before.
           for (const k in STATE) delete STATE[k];
@@ -311,17 +323,24 @@
             }
           }
           render();
+          offerUndo(before, "Checklist replaced by the loaded file.");
         } catch (err) {
           Toast.show("Invalid JSON: " + err.message, "warn");
         }
       };
       reader.readAsText(f);
     });
-    document.getElementById("btn-clear").addEventListener("click", () => { for (const k in STATE) delete STATE[k]; render(); });
+    document.getElementById("btn-clear").addEventListener("click", () => {
+      const before = JSON.stringify(STATE);
+      for (const k in STATE) delete STATE[k];
+      render();
+      offerUndo(before, "Checklist cleared.");
+    });
 
     render();
   </script>
   <script src="../shared/toast.js" defer></script>
+  <script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
 </body>

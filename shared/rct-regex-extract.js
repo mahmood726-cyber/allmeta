@@ -27,8 +27,17 @@
   "use strict";
 
   // A number: integer or decimal, accepting the Lancet middle dot (·) as a decimal point.
-  var N = "(\\d+(?:[.\\u00B7]\\d+)?)";
-  function num(s) { return s == null ? null : parseFloat(String(s).replace(/·/g, ".")); }
+  // Optional sign: hyphen-minus, U+2010/U+2011 hyphens, U+2212 minus, or U+2013 en dash (used for minus
+  // by several journals), with at most one space before the digit ("− 0.4", as many PDFs give it).
+  // A dash between two numbers is consumed as the range separator first, so "0.62-0.91" stays a range.
+  var N = "((?:[-\\u2010\\u2011\\u2212\\u2013]\\s?)?\\d+(?:[.\\u00B7]\\d+)?)";
+  function num(s) { return s == null ? null : parseFloat(String(s).replace(/·/g, ".").replace(/^[-\u2010\u2011\u2212\u2013]\s?/, "-")); }
+  // The dash may be punctuation rather than a sign ("95% CI – 0.4 to 2.8", "MD-2.3"): it stands apart from
+  // the number or is glued to a word. U+2212 is always a minus.
+  function unsure(whole, s) {
+    if (!/^[-\u2010\u2011\u2013]/.test(s)) return false;
+    return /^.\s/.test(s) || /[A-Za-z]/.test(whole.charAt(whole.indexOf(s) - 1));
+  }
 
   // Measure families, most-specific first (SMD before MD, IRR before RR/rate ratio).
   // `name` is the spelled-out name (any case). `abbr` is matched in capitals only: in lower
@@ -119,6 +128,18 @@
         if (c.m.otherName.test(m[1]) || c.m.otherAbbr.test(m[1]) || (c.m.ratio && m[1].length > 40 && TURNS.test(m[1]))) { re.lastIndex = m.index + 1; continue; } // the nearer measure owns the number
         var est = num(m[2]), level = parseInt(m[3], 10) / 100, lo = num(m[4]), hi = num(m[5]);
         if (est == null || lo == null || hi == null) continue;
+        var sEst = m[m.length - 4], sLo = m[m.length - 2], sHi = m[m.length - 1]; // as written, counted from the end
+        if (c.m.ratio && (est < 0 || lo < 0 || hi < 0)) {
+          // A ratio is never negative: a hyphen or en dash there is punctuation ("95% CI–0.62–0.91"). A true minus,
+          // a log ratio, or an absolute risk reduction (ARR) read as "aRR" is not a ratio at all: drop it.
+          if (/\u2212/.test(sEst + sLo + sHi) || /^ARR\b/.test(m[0]) ||
+              /\b(?:log|ln)[\s(-]*$/i.test(text.slice(Math.max(0, m.index - 12), m.index))) continue;
+          est = Math.abs(est); lo = Math.abs(lo); hi = Math.abs(hi);
+        } else if (!c.m.ratio) {
+          // A difference sits near the middle of its interval: that settles an unsure dash.
+          if (lo < 0 && unsure(m[0].slice(m[0].indexOf(sEst) + sEst.length), sLo) && Math.abs((hi - lo) / 2 - est) < Math.abs((hi + lo) / 2 - est)) lo = -lo;
+          if (est < 0 && unsure(m[0], sEst) && (est < lo || est > hi) && -est >= lo && -est <= hi) est = -est;
+        }
         // ---- anti-fabrication guards ----
         if (inYearRange(est)) continue;                       // a year is not an estimate
         if (!(lo < hi)) continue;                             // degenerate / inverted CI

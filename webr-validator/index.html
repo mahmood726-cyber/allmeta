@@ -156,7 +156,7 @@
         <label>
           <span class="lbl">WebR module URL</span>
           <input type="text" id="f-webr-url" value="../r-shiny/shinylive/webr/webr.mjs" aria-label="WebR module URL">
-          <span class="hint">Cycle 6.2: defaults to the self-hosted WebR v0.5.4 bundled with shinylive (cached aggressively by the hub service worker). For the CDN, use <code>https://webr.r-wasm.org/v0.5.4/webr.mjs</code>. Adapter won't fire until you click "Run in WebR".</span>
+          <span class="hint">Cycle 6.2: defaults to the self-hosted WebR v0.5.5 bundled with shinylive (cached aggressively by the hub service worker). For the CDN, use <code>https://webr.r-wasm.org/v0.5.5/webr.mjs</code>. Adapter won't fire until you click "Run in WebR".</span>
         </label>
       </fieldset>
 
@@ -254,6 +254,11 @@
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
+        // A number written with a decimal comma ("0,74") splits into "0" and "74", two whole numbers that pass every
+        // check below: "Trial A, 0,74, 0,11" was pooled as effect 0, SE 11. Name the row instead.
+        // The number must stand in a field of its own or be set off by a space or tab, or the whole row must be four whole
+        // numbers; "Smith 2010,2,0.5" is a label that ends in a number, effect 2, SE 0.5.
+        if (/(?:[,\t]\s+|\t)[+-]?\d+,\d+\s*(?:[,\t]|$)|(?:^|\s)[+-]?\d+,\d+\s*(?:\t|,\s)|^[+-]?\d+,\d+,\d+,\d+$/.test(raw)) { warnings.push("Line "+(i+1)+": a number with a decimal comma (row excluded; write 0.74, not 0,74)"); sawData = true; continue; }
         const parts = raw.split(/\s*[,\t]\s*/);
         if (parts.length < 3) { warnings.push("Line "+(i+1)+": <3 cols"); continue; }
         // A whole finite number only: parseFloat read "-0.22x" as -0.22 and "0.1.5" as 0.1.
@@ -323,7 +328,7 @@
     function rScript(studies, method, test) {
       const yi = studies.map(s => s.est).join(", ");
       const sei = studies.map(s => s.se).join(", ");
-      const labs = studies.map(s => '"' + String(s.label).replace(/"/g, '\\"') + '"').join(", ");
+      const labs = studies.map(s => '"' + String(s.label).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"').join(", ");
       // metafor's stopping rules are absolute. For effects of 0.00001 a change of 1e-12 in tau^2 is not small, and
       // R stopped far from its own optimum (I^2 13.5% where the optimum is 0%), so they follow the data's variance.
       const mean = studies.reduce((a, s) => a + s.est, 0) / (studies.length || 1);

@@ -501,12 +501,21 @@
       const csv = [header].concat(rows).join("\n");
       downloadBlob(new Blob([csv], {type:"text/csv;charset=utf-8"}), "prisma-screen.csv");
     }
+    // Load example and Import replace the records, which are saved nowhere else: keep a way back.
+    function replaceData(text, message) {
+      const box = document.getElementById("f-data");
+      const before = box.value;
+      box.value = text;
+      render();
+      if (before.trim() && before !== box.value) {
+        AlmUndo.offer(message, () => box.value, () => { box.value = before; render(); });
+      }
+    }
     function onImportJson(file) {
       const r = new FileReader();
       r.onload = function () {
         if (/\.csv$/i.test(file.name || "")) {   // e.g. this page's own CSV export
-          document.getElementById("f-data").value = r.result;
-          render();
+          replaceData(r.result, "Records replaced by the imported file.");
           return;
         }
         try {
@@ -514,8 +523,7 @@
           if (p && Array.isArray(p.records)) {
             const header = "id, title, tag1, tag2, stage, reason";
             const rows = p.records.map(rec => [rec.id||"", rec.title||"", rec.tag1||"", rec.tag2||"", rec.stage||"", rec.reason||""].map(csvQuote).join(", "));
-            document.getElementById("f-data").value = [header].concat(rows).join("\n");
-            render();
+            replaceData([header].concat(rows).join("\n"), "Records replaced by the imported file.");
           }
         } catch(e) { alert("Could not parse JSON: "+e.message); }
       };
@@ -529,8 +537,7 @@
       render();
     }
     function onExample() {
-      document.getElementById("f-data").value = EXAMPLE;
-      render();
+      replaceData(EXAMPLE, "Records replaced by the example.");
     }
 
     function attach() {
@@ -560,6 +567,7 @@
     render();
   })();
   </script>
+<script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>

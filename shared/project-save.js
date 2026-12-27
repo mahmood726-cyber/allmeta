@@ -26,7 +26,8 @@
   // project file: the TruthCert HMAC signing key (its whole point is to prove
   // authorship — leaking it lets anyone forge receipts under your identity),
   // and any stored API/LLM/auth token.
-  var SECRET = /(^truthcert-hmac-key$)|(-ai-key$)|(-api-key$)|(_token$)|(^.*apikey.*$)/i;
+  // Also living-meta's HMAC signing key, and the account session of shared/alm-auth.js (access and refresh tokens).
+  var SECRET = /(^truthcert-hmac-key$)|(^living-meta-sign-key$)|(^alm-auth-session)|(-ai-key$)|(-api-key$)|(_token$)|(^.*apikey.*$)/i;
 
   function snapshot() {
     var entries = {};

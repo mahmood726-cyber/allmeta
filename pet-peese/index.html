@@ -645,7 +645,7 @@
 
       // Notify url-state of new snapshot after every run
       if (window.alm && window.alm.urlState && window.__almSnapshot) {
-        window.alm.urlState.write(window.__almSnapshot());
+        window.alm.urlState.write(window.__almSnapshot(), { dropStaleOnOversize: true });
       }
     }
 
