@@ -66,7 +66,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>AMSTAR-2</h1>
-    <p>A Measurement Tool to Assess systematic Reviews 2 (Shea et al., BMJ 2017). Rate each of 16 items as Yes / Partial Yes / No / NA. Seven items are critical domains; the count of critical flaws and non-critical weaknesses drives the overall confidence rating.</p>
+    <p>A Measurement Tool to Assess systematic Reviews 2 (Shea et al., BMJ 2017). Rate each of 16 items as Yes / Partial Yes / No (NA only on items 11, 12 and 15, when no meta-analysis was conducted). Seven items are critical domains; the count of critical flaws and non-critical weaknesses drives the overall confidence rating.</p>
   </header>
   <main>
     <section class="panel">
@@ -80,6 +80,7 @@
         <div class="card"><span class="k">Critical flaws</span><span class="v" id="c-critical">0</span></div>
         <div class="card"><span class="k">Non-critical weaknesses</span><span class="v" id="c-nonc">0</span></div>
       </div>
+      <p id="py-note" style="font-size:0.8rem; color:var(--muted); margin:0.6rem 0 0">How "Partial Yes" is counted: this page counts every <strong>Partial Yes</strong> as a <strong>non-critical weakness</strong>, also on a critical item (only "No" on a critical item is a critical flaw). Appraisers differ on whether Partial Yes is a weakness; if you count it as met, the rating here can be Moderate where yours is High. That happens whenever Partial Yes answers take the non-critical weaknesses above one: two Partial Yes answers, or a single Partial Yes plus one "No" on a non-critical item. Low and Critically low are not affected.</p>
       <h2 style="margin-top:1rem">Item-level</h2>
       <svg id="plot" viewBox="0 0 600 300" role="img" aria-label="Bar chart of AMSTAR-2 item ratings"></svg>
     </section>
@@ -89,6 +90,11 @@
   </footer>
   <script>
     const CRITICAL = new Set(["2", "4", "7", "9", "11", "13", "15"]);
+    // Shea 2017 (BMJ 358:j4008) offers "No meta-analysis conducted" ONLY for
+    // items 11, 12 and 15. Every other item is Yes / Partial yes / No, so an
+    // "NA" there is not a valid answer: it is offered nowhere in the UI and
+    // counts as UNRATED (never as satisfied) when passed to amstarCompute.
+    const NA_ITEMS = new Set(["11", "12", "15"]);
     const ITEMS = [
       ["1", "Did the research questions and inclusion criteria for the review include the components of PICO?"],
       ["2", "Did the report of the review contain an explicit statement that the review methods were established prior to the conduct of the review and did the report justify any significant deviations from the protocol?"],
@@ -126,7 +132,7 @@
               <option value="Y"${st === "Y" ? " selected" : ""}>Yes</option>
               <option value="PY"${st === "PY" ? " selected" : ""}>Partial Yes</option>
               <option value="N"${st === "N" ? " selected" : ""}>No</option>
-              <option value="NA"${st === "NA" ? " selected" : ""}>NA</option>
+              ${NA_ITEMS.has(num) ? `<option value="NA"${st === "NA" ? " selected" : ""}>NA (no meta-analysis conducted)</option>` : ""}
             </select>
           </div>`;
         host.appendChild(row);
@@ -146,9 +152,11 @@
       let critical = 0, nonc = 0, unrated = 0;
       for (const [num] of ITEMS) {
         const v = state[num];
-        // An item is "rated" only once the reviewer picks Y/PY/N/NA; a blank
-        // ("") item is still pending and must NOT be silently treated as Yes.
-        if (v !== "Y" && v !== "PY" && v !== "N" && v !== "NA") unrated++;
+        // An item is "rated" only once the reviewer picks Y/PY/N (or NA on the
+        // three items 11/12/15 where the form allows it); a blank ("") item,
+        // or an NA on an item that does not allow it, is still pending and must
+        // NOT be silently treated as Yes.
+        if (v !== "Y" && v !== "PY" && v !== "N" && !(v === "NA" && NA_ITEMS.has(num))) unrated++;
         if (v === "N") {
           // Shea 2017 BMJ 358:j4008: "No" on a critical domain → critical
           // flaw; "No" on a non-critical domain → non-critical weakness.

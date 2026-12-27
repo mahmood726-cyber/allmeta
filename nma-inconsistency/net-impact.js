@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: netmeta 3.4-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* nma-inconsistency: impact of single studies (netmeta::netimpact) and pairwise meta-analyses of every direct
  * comparison (netmeta::netpairwise). Additive panel, mounted below <main>: it never writes to the validated regions
  * of the page and leaves the text of <main> (pinned by the page's validation replay) as it is.
@@ -189,7 +193,7 @@
 
   function csv(state) {
     const f = (x) => (x === null || x === undefined || !fin(x) ? 'NA' : String(x));
-    const q = (s) => (/[",\n]/.test(String(s)) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s));
+    const q = (s) => { s = String(s); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const lines = ['table,study_removed,treatment_1,treatment_2,k,impact,common,se_common,random,se_random,tau2,Q,df,p_Q,I2'];
     state.impact.studies.forEach((s, i) => state.impact.comparisons.forEach((cp, j) => {
       lines.push(['impact', q(s), q(cp[0]), q(cp[1]), '', f(state.impact.matrix[i][j]), '', '', '', '', '', '', '', '', ''].join(','));

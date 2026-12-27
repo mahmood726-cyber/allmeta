@@ -39,7 +39,7 @@ It assumes the same ratio in every study. Checks and limits: `validation/exact-o
 - R fails with one study (its code drops the matrix dimension); so does the page.
 - The adjusted version is not available when one arm has no events in any study (as in R).
 - Method `exact2` (Tian et al. 2009, risk difference) is not implemented.
-- The interval limits are exact only to uniroot's tolerance of 0.001 on the odds-ratio scale (R's rule).
+- The interval limits are exact only to uniroot's tolerance of 0.001 on the odds-ratio scale (R's rule). For odds ratios below about 0.01 this can put a limit at the end of the search bracket (a power of ten), several times off. The page keeps R's values for parity and, when any value differs by more than 1%, also shows the same confidence distribution solved to full precision (`converged` in the engine result).
 
 <!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
 

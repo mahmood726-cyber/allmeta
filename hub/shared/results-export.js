@@ -1,7 +1,8 @@
 (function () {
   const _STYLE = `.alm-export{display:inline-flex;flex-wrap:wrap;max-width:100%;gap:.5rem;font:13px/1.4 system-ui,sans-serif}.alm-export button{padding:.3rem .6rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--panel,#fff);color:var(--ink,#15181d);cursor:pointer}@media (prefers-color-scheme:dark){.alm-export button{background:var(--panel,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}}`;
   let _stylesInjected = false;
-  const DANGEROUS = /^[=+@\t\r]/;
+  // Text a spreadsheet would run as a formula; a leading "-" counts only when the cell is not a number.
+  const _dangerous = s => /^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)));
   // getResults() is null until a model is fitted, and after a refused fit; JSON exports that null as it is.
   const NO_RESULT = { status: 'No results yet — run the analysis first, then export.' };
 
@@ -21,7 +22,7 @@
   }
   function _csvEscape(v) {
     let s = (v == null) ? '' : String(v);
-    if (DANGEROUS.test(s)) s = "'" + s;
+    if (_dangerous(s)) s = "'" + s;
     if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
     return s;
   }

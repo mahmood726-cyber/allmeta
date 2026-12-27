@@ -44,7 +44,7 @@ test('selmodel legacy matches pinned bytes and fixture across the complete plus 
   const {readFileSync}=await import('node:fs'),{createHash}=await import('node:crypto'),vm=await import('node:vm');
   const root=new globalThis.URL('../../../',import.meta.url);
   const read=p=>readFileSync(new globalThis.URL(p,root),'utf8').replace(/\r\n/g,'\n');
-  const legacySHA='d2d7b6ec4b73e8effe139130e5d21e77b6b9e6e94de93bc3a63123a3aa653a07';
+  const legacySHA='7b2eef43073d7624f11486ba926bca097e0f5f9c1c1ef667dfe528747763a098';
   expect(createHash('sha256').update(read('shared/selmodel.js')).digest('hex')).toBe(legacySHA);
   const fixture=JSON.parse(read('hub/shared/tests/fixtures/selmodel-legacy-plus.json'),(_,x)=>x&&typeof x==='object'&&'$number' in x?Number(x.$number):x);
   expect(fixture.sha256).toBe(legacySHA);

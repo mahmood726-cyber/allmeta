@@ -1,0 +1,32 @@
+author,study_id,result_id,type,TP,FN,FP,TN,population
+"Bauman & Dent, 1982",1,1,SAQ,21,15,28,324,S
+"Bauman & Dent, 1982",1,2,SAQ,90,10,120,969,S
+"Bauman & Dent, 1982",1,3,SAQ,104,8,26,232,G
+"Bauman & Dent, 1982",1,4,SAQ,332,18,92,673,G
+"Bauman et al, 1982",2,1,SAQ,3,0,2,77,S
+"Bauman & Koch, 1983",3,1,SAQ,437,23,78,901,G
+"Bauman & Koch, 1983",3,2,SAQ,23,13,18,332,G
+"Cohen & Bartsch, 1980",4,1,SAQ,350,35,77,155,G
+"Cohen & Bartsch, 1980",4,2,SAQ,397,34,32,154,G
+"Gillies et al, 1982",6,1,SAQ,3,45,6,198,S
+"Haddow et al, 1986",7,1,SAQ,59,5,5,227,S
+"Luepker et al, 1981",8,1,SAQ,27,47,25,1233,S
+"Luepker et al, 1989",9,1,SAQ,81,7,5,170,S
+"Luepker et al, 1989",9,2,SAQ,103,5,13,169,S
+"Luepker et al, 1989",9,3,SAQ,81,24,7,213,S
+"Luepker et al, 1989",9,4,SAQ,103,8,11,209,S
+"McNeill et al, 1987",10,1,SAQ,120,5,54,329,S
+"Murray et al, 1987",11,1,SAQ,21,25,22,177,S
+"Murray et al, 1987",11,2,SAQ,15,0,35,198,S
+"Murray et al, 1987",11,3,SAQ,17,2,27,200,S
+"Noland et al, 1988",12,1,SAQ,120,1,39,148,S
+"Pechacek, 1984",13,1,SAQ,132,52,110,889,S
+"Pechacek, 1984",13,2,SAQ,158,8,95,960,S
+"Petitti et al, 1981",14,1,SAQ,55,0,32,180,G
+"Petitti et al, 1981",14,2,SAQ,57,1,29,180,G
+"Pojer et al, 1984",16,1,SAQ,163,3,24,178,G
+"Pojer et al, 1984",16,2,SAQ,177,4,9,178,G
+"Pojer et al, 1984",16,3,SAQ,141,3,45,180,G
+"Sillett et al, 1978",19,1,SAQ,25,11,3,40,G
+"Sillett et al, 1978",19,2,SAQ,56,33,2,49,G
+"Williams et al, 1979",26,1,SAQ,19,2,1,96,S

@@ -301,17 +301,17 @@
         if (nn(a["1.1"]) || nn(a["1.2"]) || yy(a["1.3"])) return "high";
         return "some";
       } },
-    { id: "D2", name: "Deviations from intended interventions", q: ["2.1", "2.2", "2.5"],
+    { id: "D2", name: "Deviations from intended interventions", q: ["2.1", "2.2", "2.6"],
       questions: {
         "2.1": "Were participants aware of their assigned intervention?",
         "2.2": "Were carers/those delivering interventions aware?",
-        "2.5": "Was an appropriate (e.g. ITT) analysis used?",
+        "2.6": "Was an appropriate (e.g. ITT) analysis used?",
       },
       judge: function (a) {
         var yy = function (v) { return v === "Y" || v === "PY"; }, nn = function (v) { return v === "N" || v === "PN"; };
-        if (nn(a["2.5"])) return "high";
-        if (!yy(a["2.1"]) && !yy(a["2.2"]) && yy(a["2.5"])) return "low";
-        if (yy(a["2.5"])) return "some";
+        if (nn(a["2.6"])) return "high";
+        if (!yy(a["2.1"]) && !yy(a["2.2"]) && yy(a["2.6"])) return "low";
+        if (yy(a["2.6"])) return "some";
         return "some";
       } },
     { id: "D3", name: "Missing outcome data", q: ["3.1", "3.2"],
@@ -371,7 +371,7 @@
       D1: { "1.1": answerFromJudgment(seq.judgment, "lowIsYes"), "1.2": answerFromJudgment(alloc.judgment, "lowIsYes"), "1.3": "NI" },
       D2: { "2.1": perf.judgment === "high" ? "PY" : (perf.judgment === "low" ? "PN" : "NI"),
             "2.2": perf.judgment === "high" ? "PY" : (perf.judgment === "low" ? "PN" : "NI"),
-            "2.5": answerFromJudgment(attr.judgment, "lowIsYes") },
+            "2.6": answerFromJudgment(attr.judgment, "lowIsYes") },
       D3: { "3.1": answerFromJudgment(attr.judgment, "lowIsYes"), "3.2": attr.judgment === "low" ? "PY" : "NI" },
       D4: { "4.1": "PN", "4.3": det.judgment === "low" ? "PN" : (det.judgment === "high" ? "PY" : "NI") },
       D5: { "5.1": answerFromJudgment(rep.judgment, "lowIsYes"), "5.2": rep.judgment === "high" ? "PY" : "PN" },

@@ -196,6 +196,14 @@ class NetworkMetaAnalysis {
             const studyAdj = (isMultiArm && outcomeType === 'binary' &&
                 studyArms.some(a => a.events === 0 || a.events === a.n)) ? 0.5 : 0;
             const studyN = studyArms.reduce((t, a) => t + (Number(a.n) || 0), 0);
+            // The same for SMDs: every contrast of a multi-arm study is scaled by one SD, pooled over all its arms
+            // (as meta::pairwise does). With a separate pooled SD per pair, TE_AC != TE_AB + TE_BC and the
+            // network estimates changed with which arm was listed first.
+            let studySD = null;
+            if (isMultiArm && outcomeType === 'continuous') {
+                const df = studyArms.reduce((t, a) => t + (a.n - 1), 0);
+                studySD = { sd: Math.sqrt(studyArms.reduce((t, a) => t + (a.n - 1) * a.sd ** 2, 0) / df), df, N: studyN };
+            }
             let baselineVariance = 0;
             if (outcomeType === 'binary') {
                 const a = baseline.events, b = baseline.n - baseline.events;
@@ -228,7 +236,8 @@ class NetworkMetaAnalysis {
                     // Standardized mean difference
                     const smd = this.calculateSMD(
                         baseline.mean, baseline.sd, baseline.n,
-                        arm.mean, arm.sd, arm.n
+                        arm.mean, arm.sd, arm.n,
+                        studySD
                     );
                     effect = smd.d;
                     variance = smd.variance;
@@ -347,9 +356,9 @@ class NetworkMetaAnalysis {
     /**
      * Calculate standardized mean difference (Hedges' g)
      */
-    calculateSMD(m1, s1, n1, m2, s2, n2) {
-        // Pooled SD
-        const sp = Math.sqrt(((n1 - 1) * s1**2 + (n2 - 1) * s2**2) / (n1 + n2 - 2));
+    calculateSMD(m1, s1, n1, m2, s2, n2, study = null) {
+        // Pooled SD: of the two arms, or (study = { sd, df, N }) of every arm of a multi-arm study
+        const sp = study ? study.sd : Math.sqrt(((n1 - 1) * s1**2 + (n2 - 1) * s2**2) / (n1 + n2 - 2));
 
         // Cohen's d
         const d = (m2 - m1) / sp;
@@ -357,14 +366,14 @@ class NetworkMetaAnalysis {
         // Hedges' correction: the exact factor J(m) = Γ(m/2) / (sqrt(m/2) Γ((m−1)/2)), m = n1 + n2 − 2,
         // as metafor::escalc("SMD"); 1 − 3/(4m − 1) is its approximation (off by about 1e-6 at m = 50)
         // and is kept only if the shared tail library is not loaded.
-        const m = n1 + n2 - 2;
+        const m = study ? study.df : n1 + n2 - 2;
         const J = (typeof AlmTail !== 'undefined' && AlmTail && typeof AlmTail._lgamma === 'function' && m > 1)
             ? Math.exp(AlmTail._lgamma(m / 2) - 0.5 * Math.log(m / 2) - AlmTail._lgamma((m - 1) / 2))
             : 1 - 3 / (4 * m - 1);
         const g = d * J;
 
         // Variance
-        const variance = (n1 + n2) / (n1 * n2) + (g ** 2) / (2 * (n1 + n2));
+        const variance = (n1 + n2) / (n1 * n2) + (g ** 2) / (2 * (study ? study.N : n1 + n2));
 
         return { d: g, variance, se: Math.sqrt(variance) };
     }

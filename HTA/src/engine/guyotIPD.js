@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Ported in part or in full from: IPDfromKM 0.1.10 (GPL-2 only).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /**
  * Guyot IPD Reconstruction Engine
  *

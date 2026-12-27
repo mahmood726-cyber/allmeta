@@ -244,7 +244,9 @@
       const f = this.pdf(x);
       let nx = x - F / f;
       if (!(nx > lo && nx < hi)) nx = 0.5 * (lo + hi);
-      if (Math.abs(nx - x) <= 1e-14 * Math.max(1, Math.abs(x)) || hi - lo <= 1e-15 * Math.max(1, Math.abs(x))) { x = nx; break; }
+      // stopping rule relative to the mixture's own scale (sc), never to 1: an absolute floor made quantiles
+      // wrong for outcomes measured in very small units
+      if (Math.abs(nx - x) <= 1e-14 * Math.max(sc, Math.abs(x)) || hi - lo <= 1e-15 * Math.max(sc, Math.abs(x))) { x = nx; break; }
       x = nx;
     }
     return x;
@@ -254,7 +256,10 @@
   function goldenMax(f, a, b) {
     const gr = (Math.sqrt(5) - 1) / 2;
     let c = b - gr * (b - a), d = a + gr * (b - a), fc = f(c), fd = f(d);
-    for (let it = 0; it < 300 && (b - a) > 1e-14 * Math.max(1, Math.abs(a) + Math.abs(b)); it++) {
+    // stop relative to the starting bracket (and to rounding), never to an absolute width: the result must not
+    // depend on the unit of x
+    const w0 = b - a;
+    for (let it = 0; it < 300 && (b - a) > Math.max(1e-12 * w0, 2.3e-16 * (Math.abs(a) + Math.abs(b))); it++) {
       if (fc > fd) { b = d; d = c; fd = fc; c = b - gr * (b - a); fc = f(c); }
       else { a = c; c = d; fc = fd; d = a + gr * (b - a); fd = f(d); }
     }
@@ -304,7 +309,7 @@
     const cross = (i, c) => {             // pdf - c changes sign between xs[i] and xs[i+1]
       let a = xs[i], b = xs[i + 1];
       const up = pd[i] < c;
-      for (let it = 0; it < 80 && b - a > 1e-15 * Math.max(1, Math.abs(a)); it++) {
+      for (let it = 0; it < 80 && b - a > 2.3e-16 * (Math.abs(a) + Math.abs(b)); it++) {
         const m = 0.5 * (a + b);
         if ((pdf(m) < c) === up) a = m; else b = m;
       }
@@ -399,6 +404,8 @@
       se.push(num(s.se, lab + ' SE', true));
     });
     const k = y.length, v = se.map(s => s * s);
+    // the tau grid runs from e^-40 to e^80 times the RMS standard error and tau is squared
+    v.forEach((x, i) => { if (!(x > 0) || !Number.isFinite(x * Math.exp(2 * U_HI))) throw new Error('Study ' + (i + 1) + ' SE = ' + se[i] + ': outside the supported numerical range (about 1e-160 to 1e+100). Rescale the outcome (for example to other units) and run again.'); });
     const level = opts.level == null ? 0.95 : num(opts.level, 'Credible level', true);
     if (!(level > 0 && level < 1)) throw new Error('Credible level = ' + level + ': must be between 0 and 1.');
     const mp = opts.muPrior || { type: 'flat' };
@@ -431,13 +438,23 @@
     if (!(uHi > uLo)) throw new Error('Tau prior upper bound is too small relative to the standard errors.');
     const nodes = [];
     let C = -Infinity;
+    let priorMass = 0;
     const geom = eachNode(uLo, uHi, (u, w, p) => {
       const t = Math.exp(u), lp = logpost(t);
+      if (prior.proper) { const ld = prior.logd(t); if (Number.isFinite(ld)) priorMass += w * Math.exp(u + ld); }
       if (!Number.isFinite(lp)) return;
       const l = Math.log(w) + u + lp;
       nodes.push({ t, l, p, c: cond(t) });
       if (lp > C) C = lp;
     });
+    // A proper prior must integrate to 1 on the grid that integrates the posterior. If it does not, the prior is
+    // too narrow for the panels (a log-normal with sdlog near 0.001) or lies below or above the grid (a scale of
+    // 1e-20 standard errors), and the posterior, the marginal likelihood and the Bayes factors would be wrong
+    // with no sign of it. (The conventional prior is normalised on this grid, so it is not checked.)
+    if (prior.proper && prior.type !== 'conventional' && !(Math.abs(priorMass - 1) <= 1e-6))
+      throw new Error('The tau prior (' + prior.describe + ') cannot be integrated accurately by this panel: its grid, which runs from ' +
+        Math.exp(uLo).toPrecision(3) + ' to ' + Math.exp(uHi).toPrecision(3) + ' (set from the standard errors), holds ' + Number(priorMass.toPrecision(6)) +
+        ' of the prior mass instead of 1. The prior is too narrow, or lies almost entirely below or above that range. Not fitted. Use a wider prior; for a known tau use the fixed-tau tools above.');
     if (!nodes.length || !Number.isFinite(C)) throw new Error('Posterior of tau could not be evaluated (degenerate integrand).');
     let Z = 0;
     for (const n of nodes) { n.e = Math.exp(n.l - C); Z += n.e; }
@@ -533,7 +550,10 @@
     function summarise(mf, vf, has1, has2, full, what) {
       const m = nodes.map(n => mf(n)), s2 = nodes.map(n => vf(n));
       const mean = has1 ? avg(m, mf) : null;
-      const sd = has1 && has2 ? Math.sqrt(Math.max(0, avg(s2.map((x, j) => x + m[j] * m[j]), n => vf(n) + mf(n) * mf(n)) - mean * mean)) : null;
+      // Variance about the mean, not E[x^2] - mean^2: with estimates far from zero beside their SEs (a shift of
+      // 1e6 at SEs of 0.1) the difference of two numbers near mean^2 lost its digits and the SD was wrong while
+      // the quantiles were right. avg() is a normalised average, so the two forms are the same quantity.
+      const sd = has1 && has2 ? Math.sqrt(Math.max(0, avg(s2.map((x, j) => x + (m[j] - mean) * (m[j] - mean)), n => vf(n) + (mf(n) - mean) * (mf(n) - mean)))) : null;
       const mix = new Mixture(W, m, s2.map(Math.sqrt));
       const q = p => mix.quantile(p);
       const out = { mean, sd, median: q(0.5), lower: q(lowerP), upper: q(1 - lowerP), notes: {} };
@@ -569,9 +589,12 @@
     if (pred.mean === null) pred.notes.mean = why('The mean of the posterior predictive distribution', 2) + ' Use the median.';
     if (pred.sd === null) pred.notes.sd = why('The SD of the posterior predictive distribution', 3);
     for (const o of [tau, mu, pred]) for (const key of ['mean', 'sd']) if (o.notes[key]) warnings.push(o.notes[key]);
+    // f = v / (v + tau^2) written as 1 / (1 + tau^2 / v): tau^2 times y or v overflowed for outcomes of order
+    // 1e76 and above (the tau grid runs to e^80 standard errors) and the fit stopped with a TypeError
+    const shrinkF = (n, i) => 1 / (1 + n.t * n.t / v[i]);
     const shrink = y.map((yi, i) => summarise(
-      n => (yi * n.t * n.t + n.c.m * v[i]) / (v[i] + n.t * n.t),
-      n => { const f = v[i] / (v[i] + n.t * n.t); return v[i] * n.t * n.t / (v[i] + n.t * n.t) + f * f * n.c.s2; },
+      n => { const f = shrinkF(n, i); return yi + (n.c.m - yi) * f; },
+      n => { const r = n.t * n.t / v[i], f = shrinkF(n, i); return v[i] * (Number.isFinite(r) ? r / (1 + r) : 1) + f * f * n.c.s2; },
       true, true, opts.shrinkFull !== false, 'the effect of study ' + (i + 1)));
 
     // ---- Bayes factors H0:H1 and marginal likelihood (need proper priors)
@@ -618,6 +641,10 @@
   // ---------- optional panel ----------
   const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = x => x == null ? 'n/a' : Number.isFinite(x) ? Number(x.toPrecision(6)).toString() : 'n/a';
+  // a log Bayes factor / log marginal likelihood: 6 significant digits, and never fewer than 4 decimals, so that the
+  // log printed beside a Bayes factor reproduces that factor's 4 digits (6 significant digits of -997168.7383 is
+  // -997169, whose exponential differs from the printed BF in the first digit)
+  const fmtLog = x => x == null ? 'n/a' : !Number.isFinite(x) ? 'n/a' : Math.abs(x) < 100 ? Number(x.toPrecision(6)).toString() : Number(x.toFixed(4)).toString();
   // a Bayes factor from its natural log: plain for 1e-4..1e4, else scientific
   // notation built from the log, so values beyond double range still print
   function fmtBF(lb) {
@@ -663,10 +690,10 @@
     const tauNote = r.bf_tau0_note ? ' (flat effect prior: see note below)' : '';
     h += table('Bayes factors (H0 : H1) and marginal likelihood', ['Quantity', 'Value'], [
       ['BF for tau = 0' + bfNote + tauNote, fmtBF(r.log_bf_tau0)],
-      ['log BF for tau = 0' + bfNote + tauNote, fmt(r.log_bf_tau0)],
+      ['log BF for tau = 0' + bfNote + tauNote, fmtLog(r.log_bf_tau0)],
       ['BF for mu = 0' + muNote, fmtBF(r.log_bf_mu0)],
-      ['log BF for mu = 0' + muNote, fmt(r.log_bf_mu0)],
-      ['log marginal likelihood' + muNote, fmt(r.logml)]]);
+      ['log BF for mu = 0' + muNote, fmtLog(r.log_bf_mu0)],
+      ['log marginal likelihood' + muNote, fmtLog(r.logml)]]);
     if (r.bf_tau0_note) h += '<p class="bf-flat-note" role="note">' + escape(r.bf_tau0_note) + '</p>';
     return h;
   }

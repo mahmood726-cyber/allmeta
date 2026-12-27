@@ -88,6 +88,7 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       <h2>Fit summary</h2>
       <div id="meta" class="grid-cards"></div>
       <h2 style="margin-top:1rem">Per-outcome pooled effect μ̂<sub>o</sub></h2>
+      <p id="mu-ref" role="note" style="font-size:.85rem;color:var(--muted);margin:.2rem 0 .4rem"></p>
       <table id="mu"><thead><tr><th>Outcome</th><th>μ̂</th><th>SE</th><th>95% CI</th></tr></thead><tbody></tbody></table>
       <h2 style="margin-top:1rem">Per-time period effect γ̂<sub>t</sub></h2>
       <table id="gamma"><thead><tr><th>Time</th><th>γ̂</th><th>Reference?</th></tr></thead><tbody></tbody></table>
@@ -125,6 +126,9 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
         var yi = num(parts[3]), vi = num(parts[4]);
         if (yi == null || vi == null) { var badF = yi == null ? parts[3] : parts[4]; issues.push("line " + (i + 1) + ": " + (badF === "" ? "missing value" : '"' + badF + '" is not a number')); continue; }
         if (!(vi > 0)) { issues.push("line " + (i + 1) + ": variance not > 0"); continue; }
+        // A row without a study, time or outcome label has no level to belong to: name it (the engine used to drop it without a word).
+        var noLab = parts[0] === "" ? "study" : parts[1] === "" ? "time" : parts[2] === "" ? "outcome" : null;
+        if (noLab) { issues.push("line " + (i + 1) + ": no " + noLab + " label"); continue; }
         if (parts.length === 6 && num(parts[5]) != null) { issues.push("line " + (i + 1) + ': the RoB label "' + parts[5] + '" is a number' + DOT); continue; }
         rows.push({
           study: parts[0], time: parts[1], outcome: parts[2],
@@ -145,6 +149,7 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       // Clear first, so a refusal never leaves the previous fit on screen.
       window.__almLastEverything = function () { return null; };
       ["#mu tbody", "#gamma tbody", "#delta tbody"].forEach(function (q) { document.querySelector(q).innerHTML = ""; });
+      document.getElementById("mu-ref").textContent = "";
       var rows = parse(document.getElementById("src").value);
       document.getElementById("input-issues").textContent = issues.length ? "Not analysed — " + issues.join("; ") + "." : "";
       if (rows.length < 2) { document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">Need ≥ 2 rows.</div>'; return; }
@@ -177,16 +182,26 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
         '<div class="card"><span class="k">Studies</span><span class="v">' + r.studies.length + '</span></div>' +
         '<div class="card"><span class="k">Time periods</span><span class="v">' + r.times.length + '</span></div>' +
         '<div class="card"><span class="k">Outcomes</span><span class="v">' + r.outcomes.length + '</span></div>' +
-        '<div class="card"><span class="k">Iterations</span><span class="v">' + r.n_iter + (sep ? ' alternating ML steps (' : ' EM (') + (r.converged ? "converged" : "max-iter") + ')' + (r.polished ? ' + profile-ML polish' : '') + '</span></div>' +
+        // Joint model: the estimates are those of the profile-likelihood search over tau2, whose grid scales with the
+        // unit of the effects. The EM that starts it stops by an absolute rule (it ran to its limit at one unit and
+        // stopped after two steps at another, with identical estimates), so its count and status are not shown as the
+        // status of the fit; they stay in the result object (n_iter, converged).
+        (sep || !r.polished
+          ? '<div class="card"><span class="k">Iterations</span><span class="v">' + r.n_iter + (sep ? ' alternating ML steps (' : ' EM (') + (r.converged ? "converged" : "max-iter") + ')' + (r.polished ? ' + profile-ML polish' : '') + '</span></div>'
+          : '<div class="card"><span class="k">Fit</span><span class="v">profile maximum likelihood over τ² (EM start)</span></div>') +
         '<div class="card"><span class="k">log-lik (ML)</span><span class="v">' + fmt(r.log_likelihood, 2) + '</span></div>';
 
-      if (sep && r.warning) document.getElementById("meta").innerHTML += '<div class="card" style="color:var(--warn);grid-column:1/-1">' + esc(r.warning) + '</div>';
+      if (r.warning) document.getElementById("meta").innerHTML += '<div class="card" style="color:var(--warn);grid-column:1/-1">' + esc(r.warning) + '</div>';
       var muHtml = "";
       for (var o in r.mu) {
         var m = r.mu[o];
         muHtml += "<tr><td>" + esc(o) + "</td><td>" + fmt(m.estimate, 4) + "</td><td>" + fmt(m.se, 4) + "</td><td>" + fmt(m.ci_lo, 3) + ", " + fmt(m.ci_hi, 3) + "</td></tr>";
       }
       document.querySelector("#mu tbody").innerHTML = muHtml;
+      // The outcome means are for the reference period (the first period in the input), so they move when the
+      // rows are reordered. Say which period that is. textContent: the period name is user text.
+      document.getElementById("mu-ref").textContent = "Each mean is for the reference period, " + String(r.ref_time) +
+        " (the first time period in the input; γ̂ below gives the other periods relative to it). Putting another period first changes these means.";
 
       var gHtml = "";
       for (var t in r.gamma) {
@@ -209,6 +224,7 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
     function stale() {
       window.__almLastEverything = function () { return null; };
       ["#mu tbody", "#gamma tbody", "#delta tbody"].forEach(function (q) { document.querySelector(q).innerHTML = ""; });
+      document.getElementById("mu-ref").textContent = "";
       document.getElementById("input-issues").textContent = "";
       document.getElementById("meta").innerHTML = '<div class="card">Input changed — press “Fit everything model”.</div>';
     }

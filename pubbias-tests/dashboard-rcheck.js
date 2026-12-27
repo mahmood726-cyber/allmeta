@@ -3,7 +3,7 @@
  *   unadjusted estimate and Wald CI  rma(); asymmetry p-values  regtest lm (Egger), ranktest (Begg), regtest rma (Thompson-Sharp);
  *   trim-and-fill estimate  trimfill(); PET and PEESE  regtest(model = "lm", predictor = "sei" / "vi") intercept; the PET-PEESE branch
  *   (PEESE when the PET intercept test has p < 0.05); and the agreement verdict recomputed from those p-values.
- * Not compared: Peters (needs the 2x2 counts) and the selection model (experimental on the page). */
+ * Not compared: Peters (needs the 2x2 counts) and the selection model (checked separately against metafor selmodel). */
 (function (global) {
   "use strict";
   function num(x) { return (typeof x === "number" && isFinite(x)) ? String(x) : "NA"; }
@@ -27,7 +27,7 @@
       L.push('branch <- if (petp < 0.05) "PEESE" else "PET"', 'okb <- identical(branch, ' + JSON.stringify(want) + ')', '.alm$n <- .alm$n + 1L; if (okb) .alm$ok <- .alm$ok + 1L',
         'cat(sprintf("%-26s R = %-14s page = %-14s %s\\n", "PET-PEESE branch", branch, ' + JSON.stringify(want) + ', if (okb) "ok" else "DIFFERS"))');
     }
-    L.push('cat("Not compared: Peters (needs 2x2 counts) and the selection model (experimental on the page).\\n")', "verdict()");
+    L.push('cat("Not compared: Peters (needs 2x2 counts) and the selection model (checked separately against metafor selmodel).\\n")', "verdict()");
     return L.join("\n") + "\n";
   }
   var api = { buildScript: buildScript };

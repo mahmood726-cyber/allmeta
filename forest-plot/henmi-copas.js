@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* Henmi-Copas confidence interval (Henmi M, Copas JB. Stat Med 2010;29:2969-2983), as metafor 4.8-0 hc().
  *
  * hc.rma.uni() keeps the fixed-effect (inverse-variance) estimate, gives it a standard error that allows for a
