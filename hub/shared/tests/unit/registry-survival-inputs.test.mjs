@@ -282,3 +282,31 @@ test("nar_points and number_at_risk are two names of one table: the same result 
     if (i < 2) assert.match(q.text("verdict-box"), /number at risk could not be matched/i);
   });
 });
+
+test("arms are told apart: a missing arm_id is numbered, a repeated one is refused, a shared label gets the arm_id", () => {
+  // The first arm with the same (or no) arm_id was compared with every count: 0/0 posted, 0/12 at risk, no warning, exportable.
+  const make = (change, field) => { const t = TRIAL(); t.arms.forEach((a, i) => {
+    a.number_at_risk.push({ t: 22, n: i ? 0 : 28 }); if (field[i] === "nar_points") { a.nar_points = a.number_at_risk; delete a.number_at_risk; } change(a, i); }); return t; };
+  const strip = (r) => JSON.stringify(Array.from(r.arms, (a) => a.ipd));
+  for (const field of [["nar_points", "nar_points"], ["number_at_risk", "number_at_risk"], ["nar_points", "number_at_risk"]]) {
+    const want = page().run(make(() => {}, field));
+    const late = (r, i) => r.arms[i].ipd.filter((x) => x.time >= 22).length;
+    assert.ok(late(want, 1) > 0 && late(want, 0) !== late(want, 1), "the arms must differ for this test to see a mix-up");
+    for (const none of [undefined, null, "", " "]) {
+      const p = page(), r = p.run(make((a) => { a.arm_id = none; a.label = none; }, field));
+      assert.equal(strip(r), strip(want));
+      assert.deepEqual(Array.from(r.arms, (a) => a.arm_id), ["arm 1", "arm 2"]);
+      assert.equal(r.cautions.length, want.cautions.length);
+      assert.match(p.text("verdict-box"), new RegExp(`Arm arm 2: the posted number at risk at time 22 is 0, and the reconstruction has ${late(r, 1)}`));
+    }
+    for (const ids of [["x", "x"], ["1", 1], ["x", " x"]]) {
+      const p = page(); p.run(make((a, i) => { a.arm_id = ids[i]; }, field));
+      assert.match(p.text("verdict-box"), /Not reconstructed: arm_id .* is given to 2 arms/);
+      assert.equal(p.ctx.__almRegistryLast(), null);
+    }
+  }
+  const one = page().run(make((a, i) => { a.arm_id = i ? undefined : "arm 2"; }, []));
+  assert.equal(new Set(Array.from(one.arms, (a) => a.arm_id)).size, 2);
+  const q = page(); q.run(make((a) => { a.label = "Drug"; }, []));
+  assert.match(q.text("verdict-box"), /Arm Drug \(c\): the posted number at risk/);
+});

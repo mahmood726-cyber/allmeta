@@ -176,11 +176,27 @@
 
     // Nothing of an earlier trial may stay on screen beside a message that this one could not be read.
     function clearResults() { $("km").innerHTML = ""; renderSurvivalSummary({}, { arms: [] }); renderCIF({}, { arms: [] }); }
+    // The engine and every check below find an arm by its arm_id, and take the first that matches. So each arm gets its own:
+    // a missing one is numbered, a repeated one is refused. Arms that share a label are told apart by the arm_id.
+    function nameArms(arms, errs) {
+      var real = arms.filter(function (a) { return a && typeof a === "object"; }), ids = {}, labels = {};
+      function txt(v) { return v == null ? "" : String(v).trim(); }
+      real.forEach(function (a) { var id = txt(a.arm_id); if (id) ids["#" + id] = (ids["#" + id] || 0) + 1; });
+      Object.keys(ids).forEach(function (k) { if (ids[k] > 1) errs.push("arm_id " + k.slice(1) + " is given to " + ids[k] + " arms; each arm needs its own"); });
+      arms.forEach(function (a, i) {
+        if (real.indexOf(a) < 0) return;
+        if (!txt(a.arm_id)) { var id = "arm " + (i + 1); while (ids["#" + id]) id += "*"; ids["#" + id] = 1; a.arm_id = id; }
+        if (!txt(a.label)) delete a.label;
+        var l = "#" + txt(a.label); labels[l] = (labels[l] || 0) + 1;
+      });
+      real.forEach(function (a) { if (txt(a.label) && labels["#" + txt(a.label)] > 1) a.label = txt(a.label) + " (" + txt(a.arm_id) + ")"; });
+    }
     // Check the trial and give it the engine's field names. Returns {trial} or {error}. Input the engine would
     // misread without complaint (S in percent, numbers as text, follow-up shorter than the curve) is refused.
     function prepareTrial(trial) {
       if (!trial || !Array.isArray(trial.arms) || !trial.arms.length) return { error: "Invalid trial JSON — load an example to see the shape." };
       var errs = [], t = JSON.parse(JSON.stringify(trial)), hasTable = false, late = [];
+      nameArms(t.arms, errs);
       t.arms.forEach(function (a, i) {
         if (!a || typeof a !== "object") { errs.push("arm " + (i + 1) + " is not an object (error in the JSON)"); return; }
         var who = "arm " + (a.label || a.arm_id || i + 1) + ": ";
@@ -338,8 +354,10 @@
         : '<div class="verdict ok"><strong>Pseudo-IPD reconstructed</strong> for ' + (r.arms ? r.arms.length : 0) + " arm(s)" + (r.envelope ? " (with bootstrap envelope)" : "") + ". Verify total events / median / HR against the registry record before use.</div>";
       var cautions = refused ? [] : eventCautions(trial, r).concat(lateCautions(prepared.late, r)), notes = refused ? [] : auditNotes(r, trial).concat(narNote ? [narNote] : []);
       r.cautions = cautions;
+      var counts = [impossibleCounts(trial), competingShortfall(r, trial)].filter(Boolean);
+      r.warnings = cautions.concat(counts, notes);   // everything said here goes into the CSV as well
       vb.innerHTML = head + verdict + (cautions.length ? '<div class="verdict bad" id="event-cautions"><strong>Check before use.</strong> ' + cautions.map(esc).join(" ") + "</div>" : "")
-        + impossibleCounts(trial) + competingShortfall(r, trial) + (notes.length ? '<div class="assum">' + notes.map(esc).join("<br>") + "</div>" : "")
+        + counts.map(function (c) { return '<div class="verdict bad">' + esc(c).replace(/^[^.]*\./, "<strong>$&</strong>") + "</div>"; }).join("") + (notes.length ? '<div class="assum">' + notes.map(esc).join("<br>") + "</div>" : "")
         + (r.flags && r.flags.length ? '<p class="hint">flags: ' + esc(r.flags.join(", ")) + "</p>" : "");
 
       var kmHost = $("km");
@@ -460,10 +478,10 @@
       var msgs = [];
       trial.arms.forEach(function (a) {
         var N = Number(a.N), ev = Number(a.total_events) || 0, cr = Number(a.competing_events) || 0;
-        if (N > 0 && ev + cr > N) msgs.push(esc(a.label || a.arm_id) + ": " + ev + " events" + (cr ? " and " + cr + " competing events" : "") + " in " + N + " patients");
+        if (N > 0 && ev + cr > N) msgs.push((a.label || a.arm_id) + ": " + ev + " events" + (cr ? " and " + cr + " competing events" : "") + " in " + N + " patients");
       });
-      return msgs.length ? '<div class="verdict bad"><strong>More events than patients.</strong> ' + msgs.join("; ")
-        + ". The engine cut the events to fit, so the curves do not hold the posted counts; check them against the registry record.</div>" : "";
+      return msgs.length ? "More events than patients. " + msgs.join("; ")
+        + ". The engine cut the events to fit, so the curves do not hold the posted counts; check them against the registry record." : "";
     }
     // The engine codes competing events by relabelling CENSORED pseudo-IPD rows and stops when they run
     // out, so a posted count above that was cut silently. Say how many were actually coded.
@@ -473,11 +491,11 @@
       r.arms.forEach(function (arm, i) {
         var want = Number((trial.arms[i] || {}).competing_events) || 0;
         var got = (arm.ipd_cr || []).filter(function (x) { return x.cause === 2; }).length;
-        if (want > got) msgs.push(esc(arm.label || arm.arm_id) + ": " + want + " competing events posted, but only " + got
+        if (want > got) msgs.push((arm.label || arm.arm_id) + ": " + want + " competing events posted, but only " + got
           + " patients are censored in the pseudo-IPD, so only " + got + " were coded as competing");
       });
-      return msgs.length ? '<div class="verdict bad"><strong>Competing events cut.</strong> ' + msgs.join("; ")
-        + ". The competing-cause CIF is understated; check competing_events and total_events against N.</div>" : "";
+      return msgs.length ? "Competing events cut. " + msgs.join("; ")
+        + ". The competing-cause CIF is understated; check competing_events and total_events against N." : "";
     }
     function loadExample(tier) {
       var EX = window.RIPD_EXAMPLES || {};
@@ -493,14 +511,18 @@
       // Competing risks: status keeps main's meaning (1 = event of interest, 0 = anything else), so a
       // competing event is status 0 like a censoring; the added cause column tells them apart.
       var cr = !!lastResult.competing_risks;
-      var lines = [cr ? "arm_id,label,time,status,cause" : "arm_id,label,time,status"];
+      // The warnings beside the result travel with the file, on every row, so that filtering to one arm keeps them.
+      var warn = (lastResult.warnings || []).join(" ");
+      var lines = ["arm_id,label,time,status" + (cr ? ",cause" : "") + (warn ? ",warning" : "")];
       lastResult.arms.forEach(function (arm) {
         arm.ipd.forEach(function (r, j) {
           var row = [csv(arm.arm_id), csv(arm.label), csv(r.time), csv(r.status)];
           if (cr) row.push(csv(arm.ipd_cr && arm.ipd_cr[j] ? arm.ipd_cr[j].cause : (r.status === 1 ? 1 : 0)));
+          if (warn) row.push(csv(warn));
           lines.push(row.join(","));
         });
       });
+      if (warn) toast("The warnings shown on the page are in the warning column of the CSV.");
       if (cr) toast("Competing-risks CSV: status 0 means censored OR competing event; the cause column codes 0 = censored, 1 = event of interest, cause 2 = competing event.");
       var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
       var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "registry_pseudo_ipd.csv";
