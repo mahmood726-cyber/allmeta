@@ -23,6 +23,7 @@ test('ecological bias: a trial of 8 patients is used, and a trial too small to f
   const rows = [...trial('small', 8, 1), ...trial('b', 20, 2), ...trial('c', 20, 3), ...trial('tiny', 4, 1)];
   const r = call(`BeyondR40.ecologicalBiasDecomp(__d, 'y', 'arm', 'age', 'study')`, rows);
   assert.equal(r.nStudies, 3);
+  assert.equal(r.nPatients, 48); // not 52: the 4 patients of the excluded trial were not used
   assert.equal(r.excludedTrials.length, 1);
   assert.match(r.excludedTrials[0], /^tiny \(2 treated, 2 control/);
   // R: per trial lm(y ~ t * (age - mean(age))), pooled by metafor::rma(method = "REML")

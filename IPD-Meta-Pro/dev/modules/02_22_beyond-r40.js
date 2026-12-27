@@ -1667,7 +1667,7 @@ const BeyondR40 = {
             nStudies: interactionStudies.length,
             excludedTrials: excludedTrials,
 
-            nPatients: cleaned.length,
+            nPatients: ecologicalRows.reduce((s, r) => s + r.n, 0),
 
             variables: {
 

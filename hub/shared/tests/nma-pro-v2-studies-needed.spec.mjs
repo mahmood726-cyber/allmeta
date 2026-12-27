@@ -45,3 +45,16 @@ test('HKSJ with few degrees of freedom: a non-significant result is never suffic
   expect(r.B.n).toBe(6);
   expect((await run(18)).A.n).toBe(3);
 });
+
+// Two studies of -0.55 and -0.65 (SE 0.20), one df. R's noncentral t: 1 more study gives power 0.745, so 2 are needed.
+test('the power behind the count is the noncentral t', async ({ page }) => {
+  await page.goto('/nma-pro-v2/nma-pro-v8.0.html?empty=1');
+  await page.waitForFunction(() => typeof SampleSizeConclusive !== 'undefined' && typeof Stats !== 'undefined');
+  const n = await page.evaluate(() => {
+    FrequentistNMA.usableEffects = () => [-0.55, -0.65].map(yi => ({ treatment1: 'A', treatment2: 'P', yi, vi: 0.04 }));
+    return SampleSizeConclusive.analyze({
+      treatments: ['P', 'A'], reference: 'P', tau2: 0, effects: { reference: 'P', effects: { A: { estimate: -0.6, se: Math.sqrt(0.02), pValue: 0.15, df: 1 } } },
+    }, ['A', 'P']).analyses[0].additionalNeeded;
+  });
+  expect(n).toBe(2);
+});

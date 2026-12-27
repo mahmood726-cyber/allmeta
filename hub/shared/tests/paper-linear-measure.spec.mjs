@@ -86,3 +86,19 @@ test('an added outcome measured as SMD is drawn on a linear axis with the null l
   expect(await axis('mean difference')).toEqual({ type: 'linear', nullX: 0 });
   expect(await axis('RR')).toEqual({ type: 'log', nullX: 1 });
 });
+
+test('the drafted Methods stop saying REML once the result no longer is', async ({ page }) => {
+  await forest(page, { pointEstimate: -1.6, ciLo: -3.0, ciHi: -0.2, scale: 'linear', measure: 'MD' });
+  const [before, after] = await page.evaluate(() => {
+    const PS = window.PaperStudio, p2 = () => PS.state.studentText.methodsAutoPara2 || '';
+    PS.state.studentText.methodsAutoPara2 = 'My own lead. Between-study variance (τ²) was estimated by restricted maximum likelihood (REML). My own tail.';
+    PS.state.analysis.tau2Method = 'REML';
+    const first = p2();
+    window.RapidMeta.state.results.tau2 = 1.426;
+    window.RapidMeta.state.results.tau2Method = '';
+    PS.loadRapidMetaData();
+    return [first, p2()];
+  });
+  expect(before).toContain('(REML)');
+  expect(after).toBe('My own lead. Between-study variance (τ²) was estimated with [the estimator chosen on the analysis page]. My own tail.');
+});

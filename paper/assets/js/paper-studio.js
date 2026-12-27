@@ -103,12 +103,16 @@
   // The Results paragraph and the measure named in the Methods are drafted once and then kept as the
   // writer's text. While they still read exactly as drafted they follow the result; once edited they stay.
   function autoResultText() {
-    return { results: buildResultsNarrative(), measure: "Treatment effects were summarised using the " + (PS.state.analysis.effectMeasure || "the chosen effect measure") + ", and a " };
+    return { results: buildResultsNarrative(), tau: "Between-study variance (τ²) was estimated " + tauMethod(), measure: "Treatment effects were summarised using the " + (PS.state.analysis.effectMeasure || "the chosen effect measure") + ", and a " };
   }
   function refreshAutoResultText(old) {
     var now = autoResultText(), t = PS.state.studentText, m = t.methodsAutoPara2 || "";
     if (old.results && t.resultsPrimaryNarrative === old.results) t.resultsPrimaryNarrative = now.results;
     if (m.indexOf(old.measure) === 0) t.methodsAutoPara2 = now.measure + m.slice(old.measure.length);
+    // The estimator follows the result too: "(REML)" stayed after the analysis was switched to another one.
+    if (old.tau !== now.tau) Object.keys(t).forEach(function (k) {
+      if (typeof t[k] === "string") t[k] = t[k].split(old.tau).join(now.tau);
+    });
   }
   function fillFromRapidMeta() {
     try {

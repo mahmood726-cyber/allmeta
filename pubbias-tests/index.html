@@ -682,8 +682,10 @@
       var xs = rows.map(function (r) { return 1 / r.se; });
       var ws = rows.map(function () { return 1; });
       var r = wls(xs, ys, ws);
-      var z = r.b0 / r.seB0;
-      return { statistic: z, p: pt2(z, rows.length - 2), name: 'Egger (generic)', applicable: 'any effect scale', b0: r.b0, seB0: r.seB0, k: rows.length };
+      // Identical effects fit the line exactly: intercept and its SE are both rounding noise, so t is not defined
+      var same = rows.every(function (row) { return Math.abs(row.te - rows[0].te) <= 1e-12 * Math.abs(rows[0].te); });
+      var z = same ? NaN : r.b0 / r.seB0;
+      return { statistic: z, p: same ? NaN : pt2(z, rows.length - 2), name: 'Egger (generic)', applicable: 'any effect scale', b0: r.b0, seB0: r.seB0, k: rows.length };
     }
 
     function beggMazumdar(rows) {

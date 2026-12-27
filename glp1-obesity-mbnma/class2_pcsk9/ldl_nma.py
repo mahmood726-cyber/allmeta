@@ -49,17 +49,25 @@ sp = pairs.dropna(subset=['ldl_pct'])
 print(f'\n=== (3) surrogate LDL -> MACE: registry-native PCSK9 CV pairs (k={len(sp)}) ===')
 for _, r in sp.iterrows():
     print(f"  {r.agent:12s} LDL {r.ldl_pct:6.1f}%  MACE HR {r.hr}")
+rr = None  # no correlation from fewer than 2 pairs
 if len(sp) >= 2:
-    rr = np.corrcoef(sp.ldl_pct, np.log(sp.hr))[0, 1]
+    rr = float(np.corrcoef(sp.ldl_pct, np.log(sp.hr))[0, 1])
     print(f'  direction: corr(LDL%, logHR) = {rr:+.2f}  '
           f'(more LDL lowering -> {"lower HR (expected direction)" if rr>0 else "higher HR"})')
-print('  NOTE: 3 of 4 PCSK9 CV trials have an LDL% difference here (FOURIER does not)')
-print('  -> too thin to test the surrogate here, for or against (k=3); the LDL surrogate rests on CTT, not on this.')
+print(f'  NOTE: {len(sp)} of 4 PCSK9 CV trials have an LDL% difference here (FOURIER does not)')
+print(f'  -> too thin to test the surrogate here, for or against (k={len(sp)}); the LDL surrogate rests on CTT, not on this.')
+all_lower = bool(len(sp)) and bool((sp.ldl_pct < 0).all() and (sp.hr < 1).all())
+if rr is None or not np.isfinite(rr):
+    direction = 'there are too few pairs to give a direction'
+else:
+    direction = (('every trial lowers LDL with HR<1, ' if all_lower else '') +
+                 ('the trials with more lowering have the lower HR' if rr > 0 else 'the trials with more lowering do not have the lower HR') +
+                 f' (corr {rr:+.2f})')
 
 json.dump({'class': 'PCSK9 inhibitors', 'ldl_nma': agg, 'ranking': rank,
            'lead_contrast': {'a': A, 'b': B, 'diff_pct': round(diff, 1), 'ci': [round(ci[0], 1), round(ci[1], 1)], 'certainty': cert},
            'surrogate_pairs': sp.to_dict('records'),
-           'surrogate_note': f'PCSK9 LDL->MACE is too thin to test here (k={len(sp)}; FOURIER LDL% not posted): every trial lowers LDL with HR<1, but the trials with more lowering do not have the lower HR (corr {rr:+.2f}). This neither supports nor contradicts the established LDL surrogate, and does not show that the method discriminates between classes',
+           'surrogate_note': f'PCSK9 LDL->MACE is too thin to test here (k={len(sp)}; FOURIER LDL% not posted): {direction}. This neither supports nor contradicts the established LDL surrogate, and does not show that the method discriminates between classes',
            'generality': 'pipeline repointed by changing drug list + outcome term only; LDL NMA + GRADE produced coherently'},
           open(f'{HERE}/pcsk9_results.json', 'w'), indent=1)
 print('\n=== GENERALITY VERDICT ===')
