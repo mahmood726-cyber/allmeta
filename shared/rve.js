@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Ported in part or in full from: robumeta 2.1 (GPL-2 only).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* shared/rve.js — Robust Variance Estimation (Hedges, Tipton, Johnson 2010)
  *
  * Closes a methodological gap vs robumeta / clubSandwich: when effect sizes

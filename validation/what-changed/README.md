@@ -1,0 +1,9 @@
+# What changed since an earlier version? Checks
+
+`shared/what-changed.js` shares the move in a pooled result out between the studies that were added, removed or corrected (Shapley values: the average effect of a change over every order in which the changes could have been made).
+
+**Against metafor.** `reference.R` computes the shares from the definition, over all n! orders, with `metafor::rma` (REML, Hartung-Knapp, metafor 4.8-0, R 4.5.1 in WebR); the page weights the 2^n subsets instead. Five update cases (odds ratio, risk ratio, mean difference, hazard ratio with limits, correlation), 17 changes, four quantities each: all 68 shares agree within 1e-6 (`metafor-shares.json`, unit test `what-changed.test.mjs`). To rerun: `node make-cases.mjs > cases.R`, then run `cases.R` followed by `reference.R`.
+
+**Against adding up one-at-a-time differences** (the usual way, by hand or with leave-one-out). `one-at-a-time.mjs` treats the later studies of 27 published datasets (from the R packages metadat and meta) as an update of up to 8 studies. The one-at-a-time differences missed the real move by a median of 55% of its size, and by more than a quarter in 22 of 27; the shares add up to it exactly. In 4 of 27 the conclusion changed, and the page named the 1 or 2 added studies that were enough. Several datasets share trials (the magnesium and aspirin sets), so 27 is not 27 independent reviews, and "listed first" is not always "published first".
+
+**What is not claimed.** The Shapley value is one fair way of sharing out a joint effect, not the only one. No R package was found that prints this for a meta-analysis update, but that was not a systematic search: do not write "no R package can". The same numbers can be computed in R with the script here. Above 11 changes the orders are sampled (fixed seed; the shares still add up exactly and the simulation error is shown).

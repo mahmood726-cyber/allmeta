@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: netmeta 3.4-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* nma/displays-panel.js: four displays of the network on this page, as R netmeta 3.4 gives them.
  *
  *  1. Forest plot of every treatment against the reference        forest(netmeta)
