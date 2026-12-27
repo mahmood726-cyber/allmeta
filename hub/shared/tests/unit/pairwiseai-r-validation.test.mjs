@@ -164,6 +164,16 @@ for (const name of ['A', 'B']) for (const m of Object.keys(MR[name])) {
     agree('QE', r.Q_E, v.QE, tol * 100); agree('I2', r.I2_residual, v.I2, tol * 1000); agree('R2', r.R2, v.R2, 1e-2);
   });
 }
+// metafor 4.8-0 (control = list(threshold = 1e-9, ...)): variances far below the spread of the outcomes. The search for tau2 stopped at
+// 1e10 times the largest variance, so ML, REML, EB, PM and PMM gave 0.
+const TINY = { REML: 3999.99999999, ML: 2399.99999999, DL: 3999.99999999, HE: 3999.99999999, HS: 2399.99999999, HSk: 3999.99999999, SJ: 3999.99999999, PM: 3999.99999999, PMM: 5071.90720879, EB: 3999.99999999 };
+test('metaRegression: tau2 is found when the variances are tiny beside the spread of the outcomes (metafor)', () => {
+  for (const [m, tau2] of Object.entries(TINY)) for (const c of [1, 1e-4]) {
+    const r = g('metaRegression')([0, 100, 0, 100, 0].map(q => q * c), Array(5).fill(1e-8 * c * c), [0, 1, 2, 3, 4], 'x', m);
+    assert.ok(Math.abs(r.tau2_residual / (tau2 * c * c) - 1) < 1e-8, `${m} x ${c}: page ${r.tau2_residual}, R ${tau2 * c * c}`);
+    agree('intercept', r.intercept / c, 40, 1e-8); agree('slope', r.slope / c, 0, 1e-8);
+  }
+});
 test('metaRegression: an estimator without a version for a covariate uses REML and says so', () => {
   const d = MRD.A, v = MRSE.map(q => q * q), a = g('metaRegression')(d.y, v, d.x, 'x', 'DL2'), b = g('metaRegression')(d.y, v, d.x, 'x', 'REML');
   assert.equal(a.tau2_residual, b.tau2_residual); assert.equal(a.tau2_method, 'REML'); assert.match(a.tau2_note, /DL2/);

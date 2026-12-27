@@ -7011,8 +7011,9 @@ function residualTau2MetaReg(y, v, x, method = "REML") {
   };
   const f0 = fit(0);
   if (!(df > 0) || !(f0.det > 0)) return null;
-  const vmax = Math.max(...v), grid = [0];
-  for (let j = -80; j <= 80; j++) grid.push(vmax * Math.pow(10, j / 8));
+  // up to far beyond the spread of the outcomes too: with tiny variances the root can lie above any fixed multiple of vmax
+  const vmax = Math.max(...v), grid = [0], ym = sum(y) / k, far = Math.max(1e10 * vmax, 100 * sum(y.map(e => (e - ym) ** 2)));
+  for (let j = -80; grid[grid.length - 1] < far; j++) grid.push(vmax * Math.pow(10, j / 8));
   // every downward crossing of zero by g on [0, upper], to machine precision
   const roots = g => {
     const out = [], gs = grid.map(g);

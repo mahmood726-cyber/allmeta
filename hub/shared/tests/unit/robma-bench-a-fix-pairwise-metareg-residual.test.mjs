@@ -77,3 +77,19 @@ test('Pairwiseai metaRegression: a covariate that never varies is refused, not d
   const r = P.metaRegression(A.y, A.se.map((s) => s * s), A.x.map(() => 5), 'x', 'REML');
   assert.equal(r.available, false);
 });
+
+// metafor 4.8-0 (control = list(threshold = 1e-9, ...)): variances far below the spread of the outcomes. The search for tau2 stopped at
+// 1e10 times the largest variance, so ML, REML, EB, PM and PMM gave 0.
+const TINY = { REML: 3999.99999999, ML: 2399.99999999, DL: 3999.99999999, HE: 3999.99999999, HS: 2399.99999999, HSk: 3999.99999999, SJ: 3999.99999999, PM: 3999.99999999, PMM: 5071.90720879, EB: 3999.99999999 };
+test('Pairwiseai metaRegression: tau2 is found when the variances are tiny beside the spread of the outcomes', () => {
+  for (const [m, tau2] of Object.entries(TINY)) {
+    const r = P.metaRegression([0, 100, 0, 100, 0], Array(5).fill(1e-8), [0, 1, 2, 3, 4], 'x', m);
+    assert.ok(Math.abs(r.tau2_residual / tau2 - 1) < 1e-8, `${m}: page ${r.tau2_residual}, R ${tau2}`);
+    close(r.intercept, 40, 1e-8, 'intercept');
+  }
+});
+
+test('Pairwiseai metaRegression: GENQ has no version for a covariate, so REML is used and named', () => {
+  const v = A.se.map((s) => s * s), a = P.metaRegression(A.y, v, A.x, 'x', 'GENQ'), b = P.metaRegression(A.y, v, A.x, 'x', 'REML');
+  assert.equal(a.tau2_residual, b.tau2_residual); assert.equal(a.tau2_method, 'REML'); assert.match(a.tau2_note, /REML.*GENQ/);
+});
