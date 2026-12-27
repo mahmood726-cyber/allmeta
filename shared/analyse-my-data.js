@@ -260,6 +260,9 @@
     if (m.r !== undefined && m.n === undefined && m.total !== undefined) { m.n = m.total; delete m.total; }
     if (m.r === undefined && m.events !== undefined && m.total === undefined && m.n !== undefined) { m.total = m.n; delete m.n; }
     chooseEffect(m, table);
+    if (m.dose === undefined && m.label !== undefined) otherDoseHeading(m, table);
+    // "level" can as well name a subgroup level: beside a subgroup column it is left as an ordinary column.
+    var levelIsAmbiguous = m.dose !== undefined && norm(table.headers[m.dose]) === "level" && table.headers.some(function (h, j) { return j !== m.dose && /sub.?group|^\s*(group|category|stratum|strata)\s*$/i.test(h); });
     function fin(t, why, c) { return { type: t, mapping: m, confidence: c || conf, reasons: why, headers: table.headers }; }
     if (has(m, "tp", "fp", "fn", "tn")) return fin("dta", ["Columns TP, FP, FN, TN found: diagnostic accuracy 2x2 tables."]);
     var labelsRepeat = false;
@@ -268,12 +271,21 @@
       return fin("network", ["A study column that repeats and a treatment/arm column: one row per study arm, the layout of a network meta-analysis."]);
     if (m.dose !== undefined && (has(m, "est", "se") || has(m, "events", "total") || has(m, "mean", "sd") ))
       return fin("dose-response", ["A dose/exposure column next to an effect or counts: dose-response data."]);
+    if (m.dose !== undefined && !levelIsAmbiguous && m.label !== undefined && (has(m, "est", "lo", "hi") || has(m, "est", "vi")) && dosesNotNumbers(table, m))
+      return { type: null, mapping: m, confidence: "none", headers: table.headers, reasons: ["This looks like a dose-response table: several rows per study, each at its own dose, so they are not pooled as separate studies. The doses are not plain numbers (a unit, a range or words). Write each as one number (10, not 10 mg, 5-10 or low) and put the unit in the column name. If this column is not a dose, rename it."] };
+    // The same with confidence limits in place of a standard error: several rows of one study, each at its own dose,
+    // share a reference group and are not separate studies. One row per study stays an ordinary table.
+    if (m.dose !== undefined && !levelIsAmbiguous && m.label !== undefined && (has(m, "est", "lo", "hi") || has(m, "est", "vi")) && severalDoses(table, m))
+      return fin("dose-response", ["A dose column, an effect with its confidence limits or variance and several rows per study: dose-response data."]);
     if (has(m, "ev1", "n1", "ev0", "n0")) return fin("binary", ["Events and totals for two arms (" + [m.ev1, m.n1, m.ev0, m.n0].map(function (i) { return table.headers[i]; }).join(", ") + "): binary outcome, two groups."]);
     if (has(m, "m1", "sd1", "n1", "m0", "sd0", "n0")) return fin("continuous", ["Mean, SD and n for two arms: continuous outcome, two groups."]);
     var one = [m.n, m.total, m.n1, m.n0].filter(function (j) { return j !== undefined; });
     if (has(m, "m1", "sd1", "m0", "sd0") && one.length === 1) // never guessed: the two readings give different standard errors
       return { type: null, ask: "people", column: one[0], mapping: m, confidence: "none", headers: table.headers, reasons: ["Means and SDs of two groups with one column of numbers of people (" + table.headers[one[0]] + "). Is it the size of each group, or the total of both groups? The standard errors depend on it, so the page does not guess."] };
     if (has(m, "r", "n") && !has(m, "est")) return fin("correlation", ["A correlation column (" + table.headers[m.r] + ") with sample sizes: correlation meta-analysis."]);
+    if (m.label !== undefined && m.dose === undefined && referenceRows(table, m)) {
+      return { type: null, mapping: m, confidence: "none", headers: table.headers, reasons: ["This looks like a dose-response table: in several studies one row is a reference level with no uncertainty. Its rows are not separate studies, so they are not pooled. Name the column holding the dose \"dose\" (columns here: " + table.headers.join(", ") + ")."] };
+    }
     if (has(m, "est", "lo", "hi") && !has(m, "se")) preferInsideLimits(table, m);
     if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval.", "The limits are read as 95% limits: SE = (upper - lower) / (2 x 1.96), on the log scale for ratios. If the file holds 90% or 99% limits the standard errors will be wrong (16% too small for 90% limits); convert them to standard errors first."].concat(othersNotUsed(table, m)));
     if (has(m, "est", "se") || (has(m, "est", "vi"))) {
@@ -283,6 +295,75 @@
     }
     if (has(m, "events", "total") && !has(m, "treat")) return fin("proportion", ["Events out of a total in one group: pooling proportions."], "medium");
     return { type: null, mapping: m, confidence: "none", reasons: ["Could not tell what kind of data this is. Expected columns such as events1, n1, events0, n0 (binary), mean/sd/n per arm (continuous), yi and sei (effect and standard error), r and n (correlations), or TP/FP/FN/TN (diagnostic accuracy). Found: " + table.headers.join(", ")], headers: table.headers };
+  }
+
+  // Some study has rows at two or more different numeric doses, and every filled dose cell is a number.
+  function severalDoses(table, m) {
+    var seen = {}, several = false;
+    var allNumbers = table.rows.every(function (r) {
+      var cell = String(r[m.dose] == null ? "" : r[m.dose]).trim(), x = num(cell), k = r[m.label];
+      if (cell === "") return true;
+      if (isNaN(x)) return false;
+      if (k) { if (seen[k] !== undefined && seen[k] !== x) several = true; else seen[k] = x; }
+      return true;
+    });
+    return allNumbers && several;
+  }
+
+  // The only headings, beyond ROLE.dose, that name a dose column. A heading must match one as a whole after lower
+  // case, with underscores, brackets and repeated spaces read as one space; every other heading is an ordinary
+  // column. They are taken only when the cells read as amounts and some study has two of them.
+  var UNIT = "(?:mg|g|mcg|ug|\u00b5g|\u03bcg)(?:/(?:kg|day|d|week|wk))*";
+  var DOSE_HEADING = new RegExp("^(?:dose|doses|dosage|dose level|daily dose|(?:dose|doses|dosage|dose level|daily dose) " + UNIT + "|" + UNIT + ")$");
+  var UNIT_HEADING = new RegExp("^" + UNIT + "$");
+  function headingKey(h) { return String(h).toLowerCase().replace(/[_()\[\]{}\s]+/g, " ").trim().replace(/ ?\/ ?/g, "/"); }
+  function otherDoseHeading(m, table) {
+    var used = {};
+    Object.keys(m).forEach(function (role) { if (role !== "_also") used[m[role]] = true; });
+    Object.keys(m._also || {}).forEach(function (role) { m._also[role].forEach(function (i) { used[i] = true; }); });
+    table.headers.some(function (h, j) {
+      // "g" is also read as an effect (Hedges g): beside counts and no standard error or limits it is grams.
+      var grams = m.est === j && m.events !== undefined && (m.total !== undefined || m.n !== undefined) && m.se === undefined && m.vi === undefined && m.lo === undefined;
+      if ((used[j] && !grams) || !DOSE_HEADING.test(headingKey(h))) return false;
+      var seen = {}, several = false;
+      var amounts = table.rows.every(function (r) {
+        var cell = String(r[j] == null ? "" : r[j]).trim(), k = r[m.label];
+        if (cell === "") return true;
+        if (!/\d|\b(low|medium|moderate|high|dose|placebo|none|control)\b/i.test(cell)) return false;
+        if (k) { if (seen[k] !== undefined && seen[k] !== cell) several = true; else seen[k] = cell; }
+        return true;
+      });
+      if (amounts && several) { m.dose = j; if (grams) delete m.est; }
+      return amounts && several;
+    });
+  }
+
+  // "10 mg", "5-10", "low dose": some study has two different dose cells, not all dose cells are numbers, and the
+  // column is named for a dose or its cells read like amounts.
+  function dosesNotNumbers(table, m) {
+    var seen = {}, several = false, text = false, likeDose = /dos|mg|mcg/i.test(table.headers[m.dose]) || UNIT_HEADING.test(headingKey(table.headers[m.dose]));
+    table.rows.forEach(function (r) {
+      var cell = String(r[m.dose] == null ? "" : r[m.dose]).trim(), k = r[m.label];
+      if (cell === "") return;
+      if (isNaN(num(cell))) { text = true; if (/\d|\b(low|medium|moderate|high|dose)\b/i.test(cell)) likeDose = true; }
+      if (k) { if (seen[k] !== undefined && seen[k] !== cell) several = true; else seen[k] = cell; }
+    });
+    return several && text && likeDose;
+  }
+
+  // Studies that have both a reference row (its limits equal to the estimate, or a standard error of 0) and other
+  // rows: the layout of a dose-response table whatever its dose column is called. Two such studies are enough.
+  function referenceRows(table, m) {
+    var ref = {}, other = {};
+    table.rows.forEach(function (r) {
+      var y = num(r[m.est]), k = r[m.label];
+      if (!k || isNaN(y)) return;
+      var blank = function (i) { return i === undefined || String(r[i] == null ? "" : r[i]).trim() === ""; };
+      var isRef = (m.lo !== undefined && m.hi !== undefined && num(r[m.lo]) === y && num(r[m.hi]) === y) || (m.se !== undefined && num(r[m.se]) === 0) || (m.vi !== undefined && num(r[m.vi]) === 0) ||
+        ((m.se !== undefined || m.vi !== undefined || m.lo !== undefined) && (y === 0 || y === 1) && blank(m.se) && blank(m.vi) && blank(m.lo) && blank(m.hi));
+      (isRef ? ref : other)[k] = true;
+    });
+    return Object.keys(ref).filter(function (k) { return other[k]; }).length >= 2;
   }
 
   // ---------- validation ----------

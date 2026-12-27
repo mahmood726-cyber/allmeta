@@ -7208,7 +7208,7 @@ function calculateRMST() {
 
  const maxTime = Math.max(...APP.data.map(d => d[timeVar]));
 
- const tau = maxTime * 0.8;
+ const tau = Math.min(maxTime * 0.8, ipdFollowUpLimit(APP.data, timeVar, APP.config.studyVar || 'study', treatmentVar));
 
 
 

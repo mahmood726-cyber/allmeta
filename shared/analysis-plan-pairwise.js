@@ -19,13 +19,12 @@
   var TINY = 1e-6; function mean(a) { return a.reduce(function (s, x) { return s + x; }, 0) / a.length; }
 
   // ---------- design: what the proposal may look at ----------
-  function level(x) { return String(x).trim().replace(/\s+/g, " ").toLowerCase(); } // raw, Raw and RAW are one group
   function moderators(table, det) {
     var used = {}, out = []; Object.keys(det.mapping).forEach(function (r) { if (r !== "year") used[det.mapping[r]] = true; });
     table.headers.forEach(function (h, j) {
       if (used[j] || U.blank(h)) return;
-      var v = table.rows.map(function (r) { return r[j]; }).filter(function (x) { return !U.blank(x); }); if (v.length < 4) return;
-      var n = Object.create(null); v.forEach(function (x) { x = level(x); n[x] = (n[x] || 0) + 1; });
+      var v = U.labels(table.rows.map(function (r) { return r[j]; })).of.filter(function (x) { return x !== null; }); if (v.length < 4) return;
+      var n = Object.create(null); v.forEach(function (x) { n[x] = (n[x] || 0) + 1; });
       var lev = Object.keys(n), numeric = v.every(function (x) { return isFinite(U.toNum(x)); }), big = lev.filter(function (l) { return n[l] >= 2; });
       if (numeric && lev.length >= 3 && !(lev.length <= 4 && lev.every(function (l) { return n[l] >= 3; }))) out.push({ index: j, name: String(h).trim(), kind: "number", filled: v.length, year: det.mapping.year === j });
       else if (lev.length >= 2 && lev.length <= Math.max(2, v.length / 2) && big.length >= 2) out.push({ index: j, name: String(h).trim(), kind: "group", filled: v.length, groups: lev.length, usable: big.length });
@@ -273,9 +272,9 @@
     id: "sub:" + m.name, group: WHY, title: "Subgroups by " + m.name, what: "The pooled effect in each group, and a test of whether the groups differ.",
     advice: function (d) { return modAdvice(d, m); },
     options: function () { return [{ id: "tau", label: "Spread between studies", choices: [["separate", "Its own in each group"], ["common", "The same in all groups"]], value: m.usable < m.groups ? "common" : "separate", why: m.usable < m.groups ? "Some groups have a single study, which cannot have a spread of its own." : "Lets the groups differ in how consistent they are." }]; },
-    groups: function (c) { var first = Object.create(null), other = [], L = [], g = c.col(m.index).map(function (x) { if (U.blank(x)) return null; x = String(x).trim().replace(/\s+/g, " "); var k = level(x); if (!first[k]) { first[k] = x; L.push(x); } else if (first[k] !== x && other.indexOf(x) < 0) other.push(x); return first[k]; }); return { of: g, levels: L, other: other }; },
+    groups: function (c) { var q = U.labels(c.col(m.index)), L = []; q.of.forEach(function (x) { if (x !== null && L.indexOf(x) < 0) L.push(x); }); var other = []; c.col(m.index).forEach(function (x, i) { var w = String(x == null ? "" : x).normalize("NFC").trim().replace(/\s+/g, " "); if (q.of[i] !== null && w !== q.of[i] && other.indexOf(w) < 0) other.push(w); }); return { of: q.of, levels: L, other: other, notes: q.notes.filter(function (t) { return t.indexOf("Read as one group") !== 0; }) }; },
     run: function (c, o) {
-      var G = this.groups(c), n = {}, rows = [], warn = [], main = c.get("main"), mo = main, fe = main.model === "common", L = G.levels, res, p, small, none = G.of.filter(function (x) { return x === null; }).length;
+      var G = this.groups(c), n = {}, rows = [], warn = G.notes.slice(), main = c.get("main"), mo = main, fe = main.model === "common", L = G.levels, res, p, small, none = G.of.filter(function (x) { return x === null; }).length;
       function pick(l) { return G.of.map(function (x, i) { return x === l ? i : -1; }).filter(function (i) { return i >= 0; }); }
       if (o.tau === "separate" || fe) {
         if (!fe) { small = L.filter(function (l) { return pick(l).length < 2; }); L = L.filter(function (l) { return pick(l).length >= 2; }); } if (L.length < 2) throw new Error(fe ? "Only one group has studies." : "Fewer than two groups have two or more studies.");

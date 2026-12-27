@@ -806,7 +806,8 @@ function runRMSTAnalysis() {
 
         const maxTime = Math.max(...APP.data.map(d => d[timeVar]).filter(t => !isNaN(t)));
 
-        const tau = maxTime * 0.9; // Use 90% of max follow-up as restriction time
+        // 90% of the longest follow-up, but never past the end of follow-up in any arm of any trial
+        const tau = Math.min(maxTime * 0.9, ipdFollowUpLimit(APP.data, timeVar, APP.config.studyVar || 'study', treatmentVar));
 
 
 
