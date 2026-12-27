@@ -10339,7 +10339,10 @@ function isRatioBasedMeasure(e) {
 
 function computeNntRangeFromPooled(e, t, n = "lower") {
   if (!e || !isFinite(e.theta)) return [];
-  const a = String(t || "").toUpperCase();
+  // The treated risk and ARR = baseline risk - treated risk do not depend on the direction setting. It only says whether
+  // fewer events ("lower") or more events ("higher") are the benefit, so whether the number is an NNT or an NNH.
+  const a = String(t || "").toUpperCase(), hi = "higher" === n,
+    other = { NNT: "NNH", NNH: "NNT" };
   if (["OR", "RR", "HR"].includes(a)) {
     const t = Math.exp(e.theta),
       n = isFinite(e.ci_lower) && isFinite(e.ci_upper) ? {
@@ -10347,14 +10350,18 @@ function computeNntRangeFromPooled(e, t, n = "lower") {
         upper: Math.exp(e.ci_upper)
       } : null,
       s = "OR" === a ? "OR" : "RR";
-    return calculateNNT_range(t, s, n)
+    return calculateNNT_range(t, s, n).map(r => hi && other[r.type] ? {
+      ...r,
+      type: other[r.type],
+      ci_interpretation: r.ci_interpretation && r.ci_interpretation.replace(/^NN[TH](?=:)|\bNN[TH](?=\))/g, x => other[x])
+    } : r)
   }
   if ("RD" === a) {
     const t = [.01, .05, .1, .2, .3, .5];
     return t.map(t => {
-      const a = "lower" === n ? -e.theta : e.theta,
-        s = Math.max(0, Math.min(1, t - a)),
-        i = t - s,
+      const raw = t + e.theta,
+        s = Math.max(0, Math.min(1, raw)),
+        i = s === raw ? -e.theta : t - s,   // -RD itself: 0.2 - 0.3 is not exactly -0.1 and gave 11, not 10
         r = Math.abs(i) > 1e-10 ? Math.ceil(1 / Math.abs(i)) : 1 / 0;
       return {
         baseline_risk: t,
@@ -10364,7 +10371,7 @@ function computeNntRangeFromPooled(e, t, n = "lower") {
         ARR_pct: 100 * i,
         NNT: r,
         NNT_exact: Math.abs(i) > 1e-10 ? Math.abs(1 / i) : 1 / 0,
-        type: i > 0 ? "NNT" : i < 0 ? "NNH" : "None"
+        type: 0 === i ? "None" : i > 0 !== hi ? "NNT" : "NNH"
       }
     })
   }
@@ -11974,7 +11981,7 @@ function renderClinicalPanel(e) {
     const t = document.getElementById("panel-clinical");
     if (!t) return void log.error("Clinical panel not found!");
     if (!e.nnt_range || !Array.isArray(e.nnt_range)) return log.error("NNT range data missing"), void(t.innerHTML = '<div class="card"><div class="card__body"><p class="text-danger">Error: NNT data not available</p></div></div>');
-    t.innerHTML = `\n          <div class="card">\n            <div class="card__header">\n              <h2 class="card__title">💊 Number Needed to Treat (NNT)</h2>\n            </div>\n            <div class="card__body">\n              <p class="text-sm text-secondary" style="margin-bottom: var(--space-4);">\n                NNT varies by baseline risk. Higher-risk patients benefit more in absolute terms.\n              </p>\n              \n              <table class="data-table data-table--mono">\n                <thead>\n                  <tr>\n                    <th>Baseline Risk</th>\n                    <th>Treatment Risk</th>\n                    <th>ARR</th>\n                    <th>NNT/NNH</th>\n                    <th>Type</th>\n                  </tr>\n                </thead>\n                <tbody>\n                  ${e.nnt_range.map(e=>`\n                    <tr>\n                      <td>${e.baseline_risk_pct||"N/A"}%</td>\n                      <td>${void 0!==e.treatment_risk?(100*e.treatment_risk).toFixed(2):"N/A"}%</td>\n                      <td>${void 0!==e.ARR_pct?e.ARR_pct.toFixed(2):"N/A"}%</td>\n                      <td class="${"NNT"===e.type?"text-success":"text-danger"}">${e.NNT===1/0?"∞":e.NNT||"N/A"}</td>\n                      <td>${e.type||"N/A"}</td>\n                    </tr>\n                  `).join("")}\n                </tbody>\n              </table>\n            </div>\n          </div>\n          \n          <div class="card" style="margin-top: var(--space-6);">\n            <div class="card__header">\n              <h2 class="card__title">📊 Effect Size Summary</h2>\n            </div>\n            <div class="card__body">\n              <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n                <div class="stat-card">\n                  <div class="stat-card__value">${e.measure}</div>\n                  <div class="stat-card__label">Measure</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value stat-card__value--accent">${formatEffect(e.pooled.theta,e.measure)}</div>\n                  <div class="stat-card__label">Point Estimate</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pooled.ci_lower,e.measure)} – ${formatEffect(e.pooled.ci_upper,e.measure)}</div>\n                  <div class="stat-card__label">95% CI</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pi.standard.lower,e.measure)} – ${formatEffect(e.pi.standard.upper,e.measure)}</div>\n                  <div class="stat-card__label">95% PI</div>\n                </div>\n              </div>\n            </div>\n          </div>\n        `
+    t.innerHTML = `\n          <div class="card">\n            <div class="card__header">\n              <h2 class="card__title">💊 Number Needed to Treat (NNT)</h2>\n            </div>\n            <div class="card__body">\n              <p class="text-sm text-secondary" style="margin-bottom: var(--space-4);">\n                NNT varies by baseline risk. Higher-risk patients benefit more in absolute terms.\n              </p>\n              \n              <table class="data-table data-table--mono">\n                <thead>\n                  <tr>\n                    <th>Baseline Risk</th>\n                    <th>Treatment Risk</th>\n                    <th>ARR</th>\n                    <th>NNT/NNH</th>\n                    <th>Type</th>\n                  </tr>\n                </thead>\n                <tbody>\n                  ${e.nnt_range.map(e=>`\n                    <tr>\n                      <td>${e.baseline_risk_pct||"N/A"}%</td>\n                      <td>${void 0!==e.treatment_risk?(100*e.treatment_risk).toFixed(2):"N/A"}%</td>\n                      <td>${void 0!==e.ARR_pct?e.ARR_pct.toFixed(2):"N/A"}%</td>\n                      <td class="${"NNT"===e.type?"text-success":"text-danger"}">${e.NNT===1/0?"∞":e.NNT||"N/A"}</td>\n                      <td>${e.type||"N/A"}</td>\n                    </tr>\n                  `).join("")}\n                </tbody>\n              </table>\n              ${"higher"===e.direction&&e.nnt_range.length?'<p class="text-sm text-secondary" style="margin-top: var(--space-3);">ARR is the baseline risk minus the treatment risk. You chose "higher is better", so a negative ARR means more good outcomes and counts as an NNT.</p>':""}\n            </div>\n          </div>\n          \n          <div class="card" style="margin-top: var(--space-6);">\n            <div class="card__header">\n              <h2 class="card__title">📊 Effect Size Summary</h2>\n            </div>\n            <div class="card__body">\n              <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n                <div class="stat-card">\n                  <div class="stat-card__value">${e.measure}</div>\n                  <div class="stat-card__label">Measure</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value stat-card__value--accent">${formatEffect(e.pooled.theta,e.measure)}</div>\n                  <div class="stat-card__label">Point Estimate</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pooled.ci_lower,e.measure)} – ${formatEffect(e.pooled.ci_upper,e.measure)}</div>\n                  <div class="stat-card__label">95% CI</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pi.standard.lower,e.measure)} – ${formatEffect(e.pi.standard.upper,e.measure)}</div>\n                  <div class="stat-card__label">95% PI</div>\n                </div>\n              </div>\n            </div>\n          </div>\n        `
   } catch (e) {
     log.error("renderClinicalPanel failed:", e);
     const t = document.getElementById("panel-clinical");

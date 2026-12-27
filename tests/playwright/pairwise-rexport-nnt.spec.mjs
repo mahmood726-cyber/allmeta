@@ -120,3 +120,27 @@ test('Peters\' test is given sample sizes when the data have them, and skipped o
   expect(g.code).toMatch(/Peters' test needs every study's binary counts/);
   expect(g.code).toContain('peters <- NULL');
 });
+
+// BCG trials analysed as risk differences (pooled RD below 0), then as odds ratios, with "higher is better": the treated
+// risk is the baseline risk plus the RD, whatever the direction, and the direction decides only between NNT and NNH.
+for (const [measure, dir] of [['RD', 'lower'], ['RD', 'higher'], ['OR', 'higher']]) test(`Clinical tab, ${measure}, "${dir} is better": treated risk, ARR and NNT or NNH`, async ({ page }) => {
+  await page.goto(PATH);
+  await page.waitForFunction(() => typeof loadDemoDataset === 'function' && typeof runAnalysis === 'function');
+  await page.evaluate(() => loadDemoDataset('BCG'));
+  await page.waitForTimeout(400);
+  await page.evaluate(([m, d]) => {
+    const s = document.getElementById('effectMeasureSelect'); s.value = m; s.dispatchEvent(new Event('change', { bubbles: true }));
+    const r = document.querySelector(`input[name="direction"][value="${d}"]`); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
+    window.__prev = AppState.results; runAnalysis();
+  }, [measure, dir]);
+  await page.waitForFunction(() => AppState.results && AppState.results.pooled && AppState.results !== window.__prev, null, { timeout: 30000 });
+  await page.locator('[data-tab="clinical"]').first().click();
+  await page.waitForFunction(() => document.querySelector('#panel-clinical tbody tr') && document.getElementById('pairwisePoolingSummaryCard'), null, { timeout: 30000 });
+  const r = await page.evaluate(() => ({ m: AppState.results.measure, d: AppState.results.direction, theta: AppState.results.nnt_range.length && AppState.results.pooled.theta, text: document.getElementById('panel-clinical').textContent.replace(/\s+/g, ' '),
+    card: (document.getElementById('pairwisePoolingSummaryCard') || {}).textContent, rows: [...document.querySelector('#panel-clinical tbody').rows].map(x => [...x.cells].map(c => c.textContent.trim())) }));
+  expect(r.m).toBe(measure); expect(r.d).toBe(dir); expect(r.theta).toBeLessThan(0);
+  const p0 = 0.2, o = p0 / (1 - p0) * Math.exp(r.theta), risk = measure === 'RD' ? p0 + r.theta : o / (1 + o), type = dir === 'lower' ? 'NNT' : 'NNH';
+  expect(r.rows.find(x => x[0] === '20%')).toEqual(['20%', (100 * risk).toFixed(2) + '%', (100 * (p0 - risk)).toFixed(2) + '%', String(Math.ceil(1 / (p0 - risk))), type]);
+  expect(r.card).toContain(`${type} ${r.rows.find(x => x[0] === '10%')[3]}`);
+  expect(r.text.includes('ARR is the baseline risk minus the treatment risk')).toBe(dir === 'higher');
+});
