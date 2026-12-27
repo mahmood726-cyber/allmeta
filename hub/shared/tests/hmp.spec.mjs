@@ -60,3 +60,12 @@ test('no sideways overflow at 390 px; 1000 weighted p-values finish without free
   const ms = await page.evaluate(() => { const t = performance.now(); window.AlmHmpUI.run(); return performance.now() - t; });
   await expect(page.locator('#hmp-status')).toHaveText('Combined 1000 p-values.'); expect(ms).toBeLessThan(6000);
 });
+test('the whole page fits 390 px with wider letters, as with some fallback fonts', async ({ page }) => {
+  await expect(page.locator('#tests-body tr').first()).toBeVisible();
+  await page.addStyleTag({ content: '*{letter-spacing:.12em!important}' });    // the CI runner's font is wider than most desktops'
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.click('#hmp-run');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  const spill = await page.evaluate(() => [...document.querySelectorAll('main > .panel')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.id || s.querySelector('h2').textContent));
+  expect(spill).toEqual([]);
+});
