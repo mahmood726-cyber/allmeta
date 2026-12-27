@@ -510,11 +510,17 @@
    *   [{ study, treatment, dose, effect, se }, ...]
    *
    * Within each study the lowest-dose arm is the reference: it is emitted as the
-   * anchor row (effect 0, se null — the app defaults a missing/zero SE to unit
-   * weight). Every other arm is emitted as its log-effect vs that reference:
-   *   OR → effect = ln((eX·(nR-eR))/(eR·(nX-eX))), se = sqrt(1/eX+1/(nX-eX)+1/eR+1/(nR-eR))
-   *   RR → effect = ln((eX/nX)/(eR/nR)),           se = sqrt(1/eX-1/nX+1/eR-1/nR)
-   * with the per-study 0.5 continuity correction on a zero cell. Requirements:
+   * anchor row (effect 0). Every other arm is emitted as its log-effect vs that
+   * reference. Each row carries the standard error of ITS OWN ARM:
+   *   OR → effect = ln((eX·(nR-eR))/(eR·(nX-eX))), se = sqrt(1/eX+1/(nX-eX)); anchor se = sqrt(1/eR+1/(nR-eR))
+   *   RR → effect = ln((eX/nX)/(eR/nR)),           se = sqrt(1/eX-1/nX);      anchor se = sqrt(1/eR-1/nR)
+   * The app fits effect = study offset + curve with independent rows, so a
+   * comparison of arm X with the reference then has variance se_X² + se_R² and
+   * two comparisons of one study share the covariance se_R² (the reference arm
+   * they have in common). Until 2026-12-24 the anchor had se null (the app gave
+   * it weight 1) and every other row the SE of the whole comparison, which
+   * counted the reference arm in every row and added 1 to every variance.
+   * With the per-study 0.5 continuity correction on a zero cell. Requirements:
    *   - effectMeasure OR/RR (binary; HR/RD/MD/SMD return []);
    *   - EVERY arm in the study carries a finite `dose` (else that study is
    *     skipped — a dose-response fit is meaningless without doses).
@@ -548,8 +554,11 @@
       }
       var eR = ref.events + cc, neR = (ref.n - ref.events) + cc;
       if (!(eR > 0) || !(neR > 0)) continue;
-      // Anchor row: reference arm at effect 0 (se null -> unit weight).
-      out.push({ study: s.id, treatment: ref.treatment, dose: ref.dose, effect: 0, se: null });
+      var nRc = ref.n + (cc ? 2 * cc : 0);
+      // Anchor row: reference arm at effect 0, with the reference arm's own SE.
+      var seR = Math.sqrt(isOR ? 1 / eR + 1 / neR : 1 / eR - 1 / nRc);
+      if (!isFiniteNumber(seR) || !(seR > 0)) continue;
+      out.push({ study: s.id, treatment: ref.treatment, dose: ref.dose, effect: 0, se: seR });
       for (var a = 0; a < s.arms.length; a++) {
         var x = s.arms[a];
         if (x === ref) continue;
@@ -558,11 +567,11 @@
         var effect, se;
         if (isOR) {
           effect = detLog((eX * neR) / (eR * neX));
-          se = Math.sqrt(1 / eX + 1 / neX + 1 / eR + 1 / neR);
+          se = Math.sqrt(1 / eX + 1 / neX);
         } else { // RR
           var nX = x.n + (cc ? 2 * cc : 0), nR = ref.n + (cc ? 2 * cc : 0);
           effect = detLog((eX / nX) / (eR / nR));
-          se = Math.sqrt(1 / eX - 1 / nX + 1 / eR - 1 / nR);
+          se = Math.sqrt(1 / eX - 1 / nX);
         }
         if (!isFiniteNumber(effect) || !isFiniteNumber(se) || !(se > 0)) continue;
         out.push({ study: s.id, treatment: x.treatment, dose: x.dose, effect: effect, se: se });
