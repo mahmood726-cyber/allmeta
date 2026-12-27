@@ -98,7 +98,7 @@ test("competing-risks CSV keeps status and adds a cause column (2 = competing)",
 
 test("ordinary CSV keeps main's four columns; a warning on the page adds a last one", () => {
   const plain = (cr) => { const t = CR(cr, cr); t.arms.forEach((a) => { delete a.total_events; }); return t; };
-  for (const [trial, head] of [[plain(0), "arm_id,label,time,status"], [plain(5), "arm_id,label,time,status,cause"], [CR(0, 0), "arm_id,label,time,status,warning"]]) {
+  for (const [trial, head] of [[plain(0), "arm_id,label,time,status"], [plain(5), "arm_id,label,time,status,cause,warning"], [CR(0, 0), "arm_id,label,time,status,warning"]]) {
     const p = page(), r = p.run(trial);
     assert.equal(r.warnings.length > 0, /warning/.test(head));
     p.nodes["btn-export"].on.click();
