@@ -659,7 +659,9 @@
     function maximise(st, fixed, quick) {
       fixed = fixed || [];
       var best = model.maximise(st, fixed);
-      if (!hasKnown || quick) return best;
+      // Without a known matrix the restricted likelihood of two or more terms can still have a second, lower maximum
+      // (one variance stuck at zero). The point estimate therefore tries the same starts; nuisance fits do not.
+      if (quick || (!hasKnown && (q < 2 || fixed.length))) return best;
       function tryStart(seed, face) {
         var candidate = model.maximise(seed, face || fixed);
         // Release artificial boundary constraints before checking joint convergence.
@@ -667,7 +669,7 @@
         var gain = candidate.fit.ll - best.fit.ll, tol = 1e-12 * Math.max(1, Math.abs(best.fit.ll));
         if (gain > tol || (Math.abs(gain) <= tol && candidate.converged && !best.converged)) best = candidate;
       }
-      // Known matrices can create separated maxima. Deterministic scales and boundary
+      // Known matrices (and, above, several terms) can create separated maxima. Deterministic scales and boundary
       // faces are also used for nuisance fits, so profiles use the same search policy.
       [0.01, 1, 100].forEach(function (factor) { tryStart(scales.map(function (x) { return x * factor; })); });
       tryStart(new Array(q).fill(0));
