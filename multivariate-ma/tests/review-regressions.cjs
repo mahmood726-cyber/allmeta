@@ -67,7 +67,7 @@ test('P1-2 incomplete first study is disclosed in parser, notice and methods', (
   w.AlmMvPage.run();
   const p = w.AlmMvPage.current().parsed;
   assert.equal(p.rows.length, 2);
-  assert.deepEqual(clone(p.omitted), [{ line: 1, label: 'missing', reason: 'missing or non-numeric value' }]);
+  assert.deepEqual(clone(p.omitted), [{ line: 1, label: 'missing', reason: 'missing or non-numeric value', observed: [], value: null }]);  // no outcome observed
   assert.match(d.getElementById('omitted').textContent, /1 row omitted: line 1/);
   assert.match(d.getElementById('plus-methods').value, /1 input row was omitted/);
   for (const mode of ['cov', 'r', 'rhoW']) {

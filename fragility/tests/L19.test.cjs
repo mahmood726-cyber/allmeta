@@ -48,3 +48,28 @@ test('L19: download serializes current results and is disabled after edits or in
  el('btn-example').events.click();assert.equal(el('btn-export').disabled,false);
  el('measure').events.change();assert.equal(el('btn-export').disabled,true);
 });
+test('bt2: a thousands separator ("1,000") is refused, not read as a smaller count plus a label',()=>{
+ const {ctx,el}=page();
+ for(const text of ['1, 1,000, 2, 1,000, A\n5,90,14,95,B','1, 1,005, 7, 1,005\n5,90,14,95']) {
+  el('data').value=text;ctx.run();
+  assert.equal(ctx._rstate,null,'analysed: '+el('tbody').innerHTML);
+  assert.match(el('tbody').innerHTML,/Not computed: correct line 1/);
+ }
+ el('data').value='0, 100, 5, 100\n05, 90, 14, 95';ctx.run();
+ assert.match(el('tbody').innerHTML,/correct line 2/);
+ el('data').value='0, 100, 5, 100\n1, 90, 14, 95';ctx.run();
+ assert.ok(ctx._rstate,'plain zero counts still analysed');
+});
+test('bt2: separators whose tails are not zero ("1,200, 5,500, 1,100, 4,800") are refused, and labels with commas are kept',()=>{
+ const {ctx,el}=page();
+ // read before as 1/200 vs 5/500 with the label "1,100, 4,800, Trial"
+ for(const text of ['1,200, 5,500, 1,100, 4,800, Trial\n5,90,14,95,B','1,200, 1,500, 3, 1,400\n5,90,14,95']) {
+  el('data').value=text;ctx.run();
+  assert.equal(ctx._rstate,null,'analysed: '+el('tbody').innerHTML);
+  assert.match(el('tbody').innerHTML,/Not computed: correct line 1/);
+ }
+ for(const [lab,want] of [['Smith, J, 2019','Smith, J, 2019'],['2019, Smith','2019, Smith'],['7','7'],['"12, 34, B"','12, 34, B']]) {
+  assert.equal(ctx.parse('8,100,18,100,'+lab).errs.length,0,lab);
+  assert.equal(ctx.parse('8,100,18,100,'+lab).labels[0],want);
+ }
+});

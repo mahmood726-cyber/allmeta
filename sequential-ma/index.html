@@ -97,6 +97,7 @@
         <select id="f-futility"><option value="0">No</option><option value="1">Yes (β=0.20)</option></select>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Compute boundaries</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Compute boundaries</div>
       <div style="display:flex;gap:0.5rem;margin-top:0.6rem">
         <button type="button" id="btn-verify-in-r" title="Run an independent R check of every number in the table in your browser (WebR)" style="flex:1;background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.6rem;font-weight:600;cursor:pointer;">Verify in R</button>
         <button type="button" id="btn-r-script" title="Download an R script that recomputes every number in the table from these inputs" style="flex:1;border:1px solid var(--border);background:var(--input-bg);color:var(--ink);border-radius:6px;padding:0.45rem 0.6rem;cursor:pointer;">Download R script</button>
@@ -118,23 +119,34 @@
   <script>
   (function () {
     "use strict";
+    // Every look must be readable: a dropped look changes the alpha spent at each later look, so an unreadable row
+    // refuses the input by line instead of being left out. A cell must be one complete number (parseFloat read
+    // "-0.76x" as -0.76). Returns the rows; rows.errors lists the refused lines.
+    var NUMBER_CELL = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+    function cell(v) { v = String(v == null ? "" : v).trim(); return NUMBER_CELL.test(v) ? Number(v) : NaN; }
     function parse(text) {
       var lines = text.split(/\r?\n/);
-      var rows = [];
+      var rows = [], errors = [];
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
+        // a heading line (first row, no digit in any cell: "y_cum, se_cum, n_cum") is not a look
+        if (!rows.length && !errors.length && parts.length >= 2 && !/\d/.test(line) && !parts.some(function (p) { return /^(na|n\/a|nan|\.|-|)$/i.test(p.trim()); })) continue;
         if (parts.length === 2) {
-          var t = parseFloat(parts[0]), z = parseFloat(parts[1]);
-          if (!isFinite(t) || !isFinite(z)) continue;
-          rows.push({ kind: "tz", t: t, z: z });
+          var t = cell(parts[0]), z = cell(parts[1]);
+          if (!isFinite(t) || !isFinite(z)) { errors.push("line " + (i + 1) + ": t and z must each be one number"); continue; }
+          rows.push({ kind: "tz", t: t, z: z, line: i + 1 });
         } else if (parts.length >= 3) {
-          var y = parseFloat(parts[0]), se = parseFloat(parts[1]), n = parseFloat(parts[2]);
-          if (!isFinite(y) || !isFinite(se) || se <= 0 || !isFinite(n) || n <= 0) continue;
-          rows.push({ kind: "ysn", y_cum: y, se_cum: se, n_cum: n });
-        }
+          var y = cell(parts[0]), se = cell(parts[1]), n = cell(parts[2]);
+          if (!isFinite(y) || !isFinite(se) || !isFinite(n)) { errors.push("line " + (i + 1) + ": y_cum, se_cum and n_cum must each be one number"); continue; }
+          if (se <= 0 || n <= 0) { errors.push("line " + (i + 1) + ": se_cum and n_cum must be above 0"); continue; }
+          rows.push({ kind: "ysn", y_cum: y, se_cum: se, n_cum: n, line: i + 1 });
+        } else errors.push("line " + (i + 1) + ": a look needs t, z or y_cum, se_cum, n_cum");
       }
+      // all looks are of one kind, that of the first: a three-value look missing a value would read as t, z
+      rows.forEach(function (r) { if (r.kind !== rows[0].kind) errors.push("line " + r.line + ": this look has " + (r.kind === "tz" ? "two values (t, z)" : "three values (y_cum, se_cum, n_cum)") + " but the first look does not"); });
+      rows.errors = errors;
       return rows;
     }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
@@ -187,6 +199,7 @@
         '<rect x="' + (W - 200) + '" y="36" width="12" height="2" fill="#2c5e8a"/><text x="' + (W - 180) + '" y="40" font-size="11" fill="currentColor">Cumulative Z</text>');
     }
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       var rowsParsed = parse(document.getElementById("src").value);
       // Every run starts from an empty display: an input that gives no result must not leave the previous table,
       // plot or exported result on screen (LIM-P46 F11).
@@ -195,6 +208,12 @@
       document.querySelector("#looks tbody").innerHTML = "";
       document.getElementById("plot-host").innerHTML = "";
       document.getElementById("overall").textContent = "";
+      if (rowsParsed.errors.length) {
+        document.getElementById("overall").textContent = "Nothing was calculated: " + rowsParsed.errors.slice(0, 5).join("; ") +
+          (rowsParsed.errors.length > 5 ? "; and " + (rowsParsed.errors.length - 5) + " more" : "") +
+          ". Correct or remove these looks; no look is left out silently.";
+        return;
+      }
       if (!rowsParsed.length) { document.getElementById("overall").textContent = "No looks to analyse: enter t, z or y_cum, se_cum, n_cum rows."; return; }
       var looks, ris = null;
       if (rowsParsed[0].kind === "tz") looks = rowsParsed.map(function (r) { return { t: r.t, z: r.z }; });
@@ -250,6 +269,10 @@
       // Re-render from the current input first, so R checks exactly the table on screen.
       getState: function () { run(); return lastState; },
       current: function () { return lastState; } });
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src", "f-ris", "f-family", "f-alpha", "f-futility"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     document.getElementById("f-family").addEventListener("change", run);
     document.getElementById("f-alpha").addEventListener("input", run);

@@ -185,8 +185,6 @@
       }
     }
 
-    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-
     function flat() {
       return ITEMS.flatMap(([sec, items]) => items.map(([n, t, d]) => ({ section: sec, num: n, title: t, desc: d })));
     }
@@ -220,8 +218,10 @@
             <div class="text">
               <strong>${title}.</strong> ${desc}
               <label for="${locId}" class="visually-hidden" style="position:absolute;left:-10000px">Location for ${title}</label>
-              <textarea id="${locId}" data-num="${num}" data-field="location" placeholder="Location (page / section / paragraph)" aria-label="Location for item ${num} (${title})">${esc(st.location || st.note || "")}</textarea>
+              <textarea id="${locId}" data-num="${num}" data-field="location" placeholder="Location (page / section / paragraph)" aria-label="Location for item ${num} (${title})"></textarea>
             </div>`;
+          // Saved or loaded text is data: never parsed as HTML.
+          row.querySelector("textarea").value = st.location || st.note || "";
           host.appendChild(row);
         }
       }
@@ -294,6 +294,11 @@
 
     }
 
+    // A Partial item counts 0.5; show it as such (Math.round turned one Partial into "1/1").
+    function sectionDoneLabel(done) {
+      return Number.isInteger(done) ? String(done) : done.toFixed(1);
+    }
+
     function drawSections() {
       const host = document.getElementById("section-progress");
       const __hostParts = [""];
@@ -308,7 +313,7 @@
         __hostParts.push(`
           <div style="margin-bottom:0.6rem">
             <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted); margin-bottom:0.2rem">
-              <span>${sec}</span><span>${Math.round(done)}/${total}</span>
+              <span>${sec}</span><span>${sectionDoneLabel(done)}/${total}</span>
             </div>
             <div style="height:6px; background:var(--border); border-radius:3px; overflow:hidden">
               <div style="width:${frac}%; height:100%; background:var(--accent)"></div>
@@ -317,6 +322,17 @@
       }
       host.innerHTML = __hostParts.join("");
 
+    }
+
+    // Load and Clear replace every answer, and this page saves nothing: keep a way back.
+    function offerUndo(before, message) {
+      if (before === "{}" || before === JSON.stringify(STATE)) return;
+      AlmUndo.offer(message, () => JSON.stringify(STATE), () => {
+        for (const k in STATE) delete STATE[k];
+        Object.assign(STATE, JSON.parse(before));
+        save();
+        render();
+      });
     }
 
     document.getElementById("btn-save").addEventListener("click", () => {
@@ -329,19 +345,29 @@
     document.getElementById("btn-load").addEventListener("click", () => document.getElementById("file").click());
     document.getElementById("file").addEventListener("change", e => {
       const f = e.target.files[0]; if (!f) return;
+      e.target.value = "";
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          restore(JSON.parse(reader.result));
+          const parsed = JSON.parse(reader.result);
+          const before = JSON.stringify(STATE);
+          restore(parsed);
           save();
           render();
+          offerUndo(before, "Checklist replaced by the loaded file.");
         } catch (err) {
           Toast.show("Invalid JSON: " + err.message, "warn");
         }
       };
       reader.readAsText(f);
     });
-    document.getElementById("btn-clear").addEventListener("click", () => { for (const k in STATE) delete STATE[k]; save(); render(); });
+    document.getElementById("btn-clear").addEventListener("click", () => {
+      const before = JSON.stringify(STATE);
+      for (const k in STATE) delete STATE[k];
+      save();
+      render();
+      offerUndo(before, "Checklist cleared.");
+    });
 
     try {
       const saved = localStorage.getItem(KEY);
@@ -350,6 +376,7 @@
     render();
   </script>
   <script src="../shared/toast.js" defer></script>
+  <script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
 </body>

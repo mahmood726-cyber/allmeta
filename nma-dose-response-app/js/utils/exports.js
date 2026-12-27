@@ -179,8 +179,7 @@ function escapeLatex(text) {
  * @returns {string} Formatted number
  */
 function formatLatexNumber(num) {
-  if (num === null || num === undefined || isNaN(num)) return 'N/A';
-  return Number(num).toFixed(3);
+  return formatNumber(num);
 }
 
 /**
@@ -190,5 +189,7 @@ function formatLatexNumber(num) {
  */
 function formatNumber(num) {
   if (num === null || num === undefined || isNaN(num)) return 'N/A';
-  return Number(num).toFixed(3);
+  // The page's rounding (formatNumber in app.js), so an export shows the number on screen.
+  const abs = Math.abs(num);
+  return Number(num).toFixed(abs >= 1000 ? 1 : abs >= 10 ? 2 : 3);
 }

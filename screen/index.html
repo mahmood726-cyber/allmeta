@@ -172,6 +172,18 @@
     #save-status { font-size:.8rem; margin-left:auto; }
     .full-text-evidence { padding:1rem; margin:1rem 0; border:1px solid var(--border-strong); border-radius:.6rem; }
     .full-text-evidence input,.full-text-evidence textarea { width:100%; }
+    #dup-panel { margin:0 0 1rem; } #dup-panel summary { cursor:pointer; font-weight:600; }
+    #dup-panel h3 { font-size:0.95rem; margin:1rem 0 0.3rem; }
+    .dup-bulk { display:flex; flex-wrap:wrap; gap:0.4rem; margin:0.4rem 0 0.6rem; }
+    .dup-pair { border-top:1px solid var(--border); padding:0.7rem 0; }
+    .dup-why { display:block; font-size:0.85rem; margin-bottom:0.4rem; }
+    .dup-warn { color:var(--maybe); font-weight:600; }
+    .dup-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0.8rem; }
+    .dup-two > div { min-width:0; overflow-wrap:anywhere; font-size:0.85rem; }
+    .dup-two strong { display:block; font-size:0.92rem; } .dup-two button, [data-dup-reject] { margin-top:0.35rem; }
+    #dup-panel .dup-two summary { font-weight:400; color:var(--muted); }
+    @media (max-width:650px) { .dup-two { grid-template-columns:minmax(0,1fr); } }
+    body.focus-mode #dup-panel { display:none; }
     #history-panel { margin-top:1rem; } #audit-list { max-height:18rem; overflow:auto; padding-left:1.5rem; font-size:.85rem; }
     :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
     .conflict-row { flex-wrap:wrap; }
@@ -202,7 +214,7 @@
           <li>When done, send the included records on to <a href="../extract/">Extraction</a>.</li>
         </ol>
         <div class="alm-task-grid">
-          <div class="alm-card alm-tool"><h4>The tool does</h4>Flags likely duplicates, an offline RCT-likelihood score and your search-term matches — these are <em>hints</em>.</div>
+          <div class="alm-card alm-tool"><h4>The tool does</h4>Lists possible duplicates for you to confirm or reject, an offline RCT-likelihood score and your search-term matches — these are <em>hints</em>.</div>
           <div class="alm-card alm-you"><h4>You must check</h4>Every <strong>include / exclude</strong> decision, and that the final included set is correct, before moving on.</div>
         </div>
       </div>
@@ -214,7 +226,7 @@
     <button type="button" id="btn-from-search">Import from Search</button>
     <button type="button" id="btn-example">Load example</button>
     <span style="flex:1"></span>
-    <button type="button" id="btn-dedup">Re-run dedup</button>
+    <button type="button" id="btn-dedup">Look for duplicates again</button>
     <button type="button" id="btn-export-json">Export JSON</button>
     <button type="button" id="btn-export-csv">Export CSV</button>
     <button type="button" id="btn-export-ris">Export includes (RIS)</button>
@@ -222,7 +234,7 @@
     <button type="button" id="btn-prisma" class="primary" title="Write counts to prisma-flow-v1">→ PRISMA Flow</button>
     <button type="button" id="btn-help" title="Keyboard shortcuts">?</button>
     <button type="button" id="btn-reset">Reset</button>
-    <input type="file" id="file-import" class="file-input-hidden" accept=".ris,.txt,.nbib,.csv,.json,application/json,text/csv" aria-label="File import">
+    <input type="file" id="file-import" class="file-input-hidden" accept=".ris,.txt,.nbib,.bib,.csv,.tsv,.json,application/json,text/csv" aria-label="File import">
   </div>
 
   <div class="workflow-strip" aria-label="Review workflow">
@@ -333,13 +345,13 @@
 
       <section class="panel">
         <h2>Local ML ranking</h2>
-        <p class="hint" style="margin-top:0">Label a few records with <kbd>i</kbd>/<kbd>e</kbd>, then train an in-browser classifier (TF-IDF + Naive Bayes, with class-balanced weighting) to rank the rest by predicted relevance. Retrain after each small batch for continuous active learning. 100% local, no key, reproducible.</p>
+        <p class="hint" style="margin-top:0">Label a few records with <kbd>i</kbd>/<kbd>e</kbd>, then train an in-browser classifier (TF-IDF + linear SVM, combined with a second SVM on latent semantic features, with class-balanced weighting) to rank the rest by predicted relevance. Above 20,000 records it uses a lighter Naive Bayes ranker instead, because the SVM ranker can freeze the browser at that size. Retrain after each small batch for continuous active learning. 100% local, no key, reproducible.</p>
 
         <label class="toggle"><input id="f-auto-rank" type="checkbox"> Retrain after each 10 new decisions</label>
         <div id="ml-status" style="margin-top:0.5rem;font-size:0.82rem;color:var(--muted)">Not trained yet.</div>
         <div id="ml-terms" style="margin-top:0.5rem;font-size:0.76rem"></div>
         <div id="ml-perf" style="margin-top:0.4rem;font-size:0.76rem;color:var(--muted)"></div>
-        <p class="hint" style="margin-top:0.5rem">Features: title/abstract unigrams + MeSH/keywords. Blind mode trains only on your labels; unblinded mode can use both reviewers. Scores are not calibrated probabilities. Cross-validation describes the labelled subset, not unseen-record recall. No automatic stopping or exclusion.</p>
+        <p class="hint" style="margin-top:0.5rem">Features: title/abstract/keyword single words and word pairs. Blind mode trains only on your labels; unblinded mode can use both reviewers. Scores are not calibrated probabilities. Cross-validation describes the labelled subset, not unseen-record recall. No automatic stopping or exclusion.</p>
       </section>
 
       <section class="panel">
@@ -409,6 +421,13 @@
         <span><kbd>1</kbd>–<kbd>9</kbd> reason</span><span><kbd>n</kbd> next undecided</span><span><kbd>j</kbd>/<kbd>k</kbd> move</span>
         <span><kbd>u</kbd> undo</span><span><kbd>f</kbd> exit</span>
       </div>
+      <details class="panel" id="dup-panel" hidden>
+        <summary id="dup-summary">Possible duplicates</summary>
+        <p class="hint">Nothing on this list has been set aside. For each pair, choose which copy to set aside, or say that they are different papers. You can go on screening in the meantime.</p>
+        <p id="dup-status" role="status" aria-live="polite"></p>
+        <div id="dup-groups"></div>
+        <details id="dup-done"><summary id="dup-done-summary">Decisions made</summary><div id="dup-done-list"></div></details>
+      </details>
       <div id="card-host" aria-live="polite"></div>
       <details class="panel" id="history-panel"><summary>Decision history</summary><p class="hint">Dated local history; editable backup files are not signed or authenticated. Older imported decisions have no reconstructed history.</p><ol id="audit-list"></ol></details>
 
@@ -421,7 +440,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Local by default — with AI assist off, records never leave your device. The optional <em>bring-your-own-key</em> path is the only exception: it sends the title and abstract of each screened record to the AI provider you choose (which is why <code>connect-src</code> allowlists those three hosts), and your key is stored only in this browser. Dedup: DOI exact + trigram-Jaccard title similarity (≥0.85), with a multi-field assist (relaxed title threshold when first-author surname AND year both match) that catches reformatted titles and same-work/different-DOI duplicates. Candidate pairs come from blocking + a sorted-neighbourhood window, to reduce pair comparisons; this upgrade does not claim measured 100k-record throughput; earliest-imported record wins. Agreement: Cohen's &kappa; over records both reviewers decided. Effective decision in dual mode: adjudication, agreement, conflict, or pending until both reviewers decide. PRISMA push writes the <code>prisma-flow-v1</code> key. Relevance is a transparent term-frequency score over your own include/exclude terms — no cloud model, no black box.</p>
+  <p class="footer-note">Local by default — with AI assist off, records never leave your device. The optional <em>bring-your-own-key</em> path is the only exception: it sends the title and abstract of each screened record to the AI provider you choose (which is why <code>connect-src</code> allowlists those three hosts), and your key is stored only in this browser. Duplicates: the page only suggests pairs, and a record is set aside only when you confirm it. It suggests pairs with the same DOI or PubMed ID, and apart from those, pairs with similar titles (trigram Jaccard ≥0.85, or ≥0.72 when first-author surname AND year both match). Candidate pairs come from blocking + a sorted-neighbourhood window, to reduce pair comparisons; this upgrade does not claim measured 100k-record throughput. By default the earliest-imported copy is kept, or the one already screened. Agreement: Cohen's &kappa; over records both reviewers decided. Effective decision in dual mode: adjudication, agreement, conflict, or pending until both reviewers decide. PRISMA push writes the <code>prisma-flow-v1</code> key. Relevance is a transparent term-frequency score over your own include/exclude terms — no cloud model, no black box.</p>
 
   <!-- Help modal -->
   <div class="modal-bg" id="help-modal" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
@@ -431,7 +450,7 @@
         <tr><td><kbd>i</kbd></td><td>Include</td></tr>
         <tr><td><kbd>e</kbd> / <kbd>x</kbd></td><td>Exclude</td></tr>
         <tr><td><kbd>m</kbd></td><td>Maybe</td></tr>
-        <tr><td><kbd>d</kbd></td><td>Toggle duplicate</td></tr>
+        <tr><td><kbd>d</kbd></td><td>Mark this record as a duplicate by hand, or take that back</td></tr>
         <tr><td><kbd>1</kbd>–<kbd>9</kbd></td><td>Exclude with reason #n</td></tr>
         <tr><td><kbd>u</kbd> / <kbd>Backspace</kbd></td><td>Clear decision (undo)</td></tr>
         <tr><td><kbd>→</kbd> / <kbd>j</kbd></td><td>Next record</td></tr>
@@ -449,7 +468,9 @@
   <script src="../shared/alm-auth-config.js"></script>
   <script src="../shared/alm-auth.js" defer></script>
   <script src="../shared/sr-collab-v1.js"></script>
+  <script src="../shared/citation-import.js"></script>
   <script src="workflow.js"></script>
+  <script src="duplicates.js"></script>
   <script src="../shared/stop-screening.js"></script>
   <script src="../shared/rct-classifier-v1.js"></script>
   <script src="assets/rct-classifier-weights-v1.js"></script>
@@ -459,6 +480,7 @@
     "use strict";
     var LS_KEY = "screen-v1";
     var W = window.ScreenWorkflow;
+    var D = window.ScreenDuplicates;
     var PRISMA_FLOW_KEY = "prisma-flow-v1";
     var SR_RECORDS_KEY = "sr-records-v1";
     var SR_PROJECT_KEY = "sr-project-v1"; // Design protocol envelope (read for screening terms)
@@ -469,8 +491,10 @@
       "Conference abstract", "Wrong language", "Full text unavailable"
     ];
 
+    // shared/toast.js defines window.Toast. This page called another name, which nothing defines, so its notices only
+    // reached the console.
     var toast = function (m) {
-      try { if (window.AlmToast && AlmToast.show) return AlmToast.show(m); } catch (e) {}
+      try { if (window.Toast && Toast.show) return Toast.show(m, "info", Math.min(9000, Math.max(3000, 60 * String(m).length))); } catch (e) {}
       try { console.log(m); } catch (e) {}
     };
 
@@ -482,7 +506,7 @@
         reasons: DEFAULT_REASONS.slice(), labels: [],
         mode: "single", active: "r1", blind: false,
         filter: "all", sort: "order", kw: "",
-        cursor: 0, records: [], stage: "ta", workflowVersion: 2, audit: [], autoRank: false, modelRun: null
+        cursor: 0, records: [], stage: "ta", workflowVersion: 2, audit: [], dupPairs: [], dupDecisions: [], autoRank: false, modelRun: null
       };
     }
 
@@ -544,49 +568,53 @@
     // Multi-field assist (M-4): a slightly relaxed title threshold is accepted
     // when first-author surname AND year both match, catching reformatted titles
     // and same-work-different-DOI duplicates that the title-only 0.85 rule misses.
-    var DEDUP_T_STRICT = 0.85, DEDUP_T_ASSIST = 0.72, SN_WINDOW = 8;
+    // This only SUGGESTS pairs. Setting a record aside is the reviewer's decision (duplicates.js).
+    var DEDUP_T_STRICT = 0.85, DEDUP_T_ASSIST = 0.72, SN_WINDOW = 8, MAX_PAIRS_PER_RECORD = 5;
     function dedupCore(recs, opts) {
       opts = opts || {};
       var bruteOnly = !!opts.brute;       // reference O(n^2), strict-threshold only
-      var i, j, info = { comparisons: 0, merges: 0 };
-      for (i = 0; i < recs.length; i++) {
-        if (recs[i].dupManual) { recs[i].dup = true; if (!recs[i].dupOf) recs[i].dupOf = "(manual)"; }
-        else { recs[i].dup = false; recs[i].dupOf = null; }
+      var i, j, info = { comparisons: 0, pairs: [] };
+      var decided = new Set((opts.decisions || []).map(function (d) { return D.key(d.a, d.b); })), exactPair = {}, perRecord = {};
+      function suggest(first, second, exact, reason, score) {
+        // A title shared by hundreds of records must not fill the browser's storage with pairs.
+        if (!decided.has(D.key(first.id, second.id)) && (perRecord[second.id] = (perRecord[second.id] || 0) + 1) > MAX_PAIRS_PER_RECORD) return;
+        info.pairs.push({ a: first.id, b: second.id, exact: exact, reason: reason, score: score });
       }
-      // DOI exact
-      var seenDoi = {};
-      for (i = 0; i < recs.length; i++) {
-        if (recs[i].dup) continue;
-        var d = (recs[i].doi || "").toLowerCase();
-        if (!d) continue;
-        if (seenDoi[d]) { recs[i].dup = true; recs[i].dupOf = seenDoi[d]; }
-        else seenDoi[d] = recs[i].id;
-      }
-      // live entries keep their ORIGINAL record index (oi) for survivor choice
-      var live = [];
-      for (i = 0; i < recs.length; i++) if (!recs[i].dup) {
-        var nt = normTitle(recs[i].title);
-        live.push({ r: recs[i], oi: i, nt: nt, t: trigrams(nt), toks: nt ? nt.split(" ") : [] });
-      }
+      var live = recs.map(function (r, oi) {
+        var nt = normTitle(r.title);
+        return { r: r, oi: oi, nt: nt, t: trigrams(nt), toks: nt ? nt.split(" ") : [] };
+      }).filter(function (x) { return !x.r.dupManual; });   // marked by hand: settled, and must not use up another record's five pairs
+      // Exact: the same DOI or the same PubMed ID.
+      [["DOI", D.doi], ["PubMed ID", D.pmid]].forEach(function (id) {
+        var seen = Object.create(null);
+        live.forEach(function (x) {
+          var v = id[1](x.r); if (!v) return;
+          (seen[v] || (seen[v] = [])).slice(0, MAX_PAIRS_PER_RECORD).forEach(function (y) {
+            var pk = y.oi + "|" + x.oi; if (exactPair[pk]) return; exactPair[pk] = 1;
+            var alike = y.nt === x.nt || jaccard(y.t, x.t) >= 0.5;
+            suggest(y.r, x.r, true, "same " + id[0] + " " + v + (alike ? "" : ", but the titles are not alike"), alike ? 1 : 0);
+          });
+          seen[v].push(x);
+        });
+      });
+      // Suspected: similar titles.
       function tryMerge(a, b) {
         info.comparisons++;
-        if (a.r.dup || b.r.dup) return;
-        if (!a.t.size || !b.t.size) return;
-        var jac = jaccard(a.t, b.t), merge = false;
-        if (jac >= DEDUP_T_STRICT) merge = true;
+        if (!a.nt || !b.nt) return;
+        var keep = a.oi <= b.oi ? a : b, drop = keep === a ? b : a;
+        if (exactPair[keep.oi + "|" + drop.oi]) return;
+        var jac = jaccard(a.t, b.t), why = "";
+        if (jac >= DEDUP_T_STRICT) why = jac === 1 && a.nt === b.nt ? "same title" : "titles " + Math.floor(jac * 100) + "% alike";
         else if (!bruteOnly && jac >= DEDUP_T_ASSIST) {
           var ka = firstAuthorKey(a.r), kb = firstAuthorKey(b.r);
-          if (ka && ka === kb && a.r.year && a.r.year === b.r.year) merge = true;
+          if (ka && ka === kb && a.r.year && a.r.year === b.r.year) why = "titles " + Math.floor(jac * 100) + "% alike, same first author and year";
         }
-        if (!merge) return;
-        var keep = a.oi <= b.oi ? a : b, drop = a.oi <= b.oi ? b : a;
-        drop.r.dup = true; drop.r.dupOf = keep.r.id; info.merges++;
+        if (why) suggest(keep.r, drop.r, false, why, jac);
       }
       if (bruteOnly || live.length <= 60) {
         // Exact pass for small sets (keeps unit-test parity) or when explicitly
         // requested as the reference.
         for (i = 0; i < live.length; i++) {
-          if (live[i].r.dup) continue;
           for (j = i + 1; j < live.length; j++) tryMerge(live[i], live[j]);
         }
         return info;
@@ -634,7 +662,26 @@
       for (i = 0; i < pairs.length; i++) tryMerge(live[pairs[i][0]], live[pairs[i][1]]);
       return info;
     }
-    function runDedup() { return dedupCore(S.records, {}); }
+    function runDedup() {
+      var info = dedupCore(S.records, { decisions: S.dupDecisions });
+      S.dupPairs = info.pairs; D.apply(S.records, S.dupDecisions);
+      return info;
+    }
+    // A record marked by hand leaves the list with its pairs. Records that were linked only through it are compared again,
+    // and an unmarked record comes back with its own pairs.
+    function relinkAfterMark(r) {
+      if (!r.dup) { runDedup(); return; }
+      var near = new Set(), have = new Set(S.dupPairs.map(function (p) { return D.key(p.a, p.b); }));
+      S.dupPairs.forEach(function (p) { if (p.a === r.id) near.add(p.b); else if (p.b === r.id) near.add(p.a); });
+      dedupCore(S.records.filter(function (x) { return near.has(x.id); }), { decisions: S.dupDecisions }).pairs.forEach(function (p) {
+        if (!have.has(D.key(p.a, p.b))) S.dupPairs.push(p);
+      });
+    }
+    function dupsToCheck() { return D.pending(S.records, S.dupPairs, S.dupDecisions); }
+    function dupCountText(pairs) {
+      var exact = pairs.filter(function (p) { return p.exact; }).length, other = pairs.length - exact;
+      return [exact ? exact + " with the same DOI or PubMed ID" : "", other ? other + " with similar titles" : ""].filter(Boolean).join(", ");
+    }
 
     // ---- relevance score (transparent TF over user terms) ----
     function scoreRecord(r) {
@@ -720,14 +767,79 @@
       }
       out.push(cur); return out;
     }
+    // Tab-delimited exports (Web of Science savedrecs.txt, Excel "Text (Tab delimited)"): cells split
+    // on tabs. A cell that starts with a quote is a quoted cell (Excel): it may hold tabs, line breaks
+    // and doubled quotes. If a quote is never closed, fall back to one record per line.
+    function tsvRows(text) {
+      var t = String(text).replace(/^\uFEFF/, ""), rows = [], row = [], cur = "", inQ = false, cellStart = true, i, ch, line = 1, qLine = 0, qAt = 0, nx, nl;
+      for (i = 0; i < t.length; i++) {
+        ch = t.charAt(i);
+        if (ch === "\n" || (ch === "\r" && t.charAt(i + 1) !== "\n")) line++;
+        if (inQ) {
+          if (ch === '"') {
+            if (t.charAt(i + 1) === '"') { cur += '"'; i++; }
+            else {
+              inQ = false;
+              nx = t.charAt(i + 1);
+              // A quoted cell ends at a tab, a line end or the file end. Text after the closing quote
+              // means it was not a quoted cell. On one line (a title that starts with a quoted word)
+              // the cell is read as written. Across lines it is a lost closing quote: the lines after
+              // it cannot be told apart from records, so the import is refused (nothing is added).
+              if (nx !== "" && nx !== "\t" && nx !== "\n" && nx !== "\r") {
+                nl = t.slice(qAt, i).search(/[\r\n]/);
+                if (nl >= 0) throw new Error("tab-delimited file: the quote opened on line " + qLine + " does not close its cell; fix the file and import it again.");
+                cur = t.slice(qAt, i + 1);
+              }
+            }
+          }
+          else cur += ch;
+        } else if (ch === '"' && cellStart) { inQ = true; cellStart = false; qLine = line; qAt = i; }
+        else if (ch === "\t") { row.push(cur); cur = ""; cellStart = true; }
+        else if (ch === "\n" || ch === "\r") {
+          if (ch === "\r" && t.charAt(i + 1) === "\n") { i++; line++; }
+          row.push(cur); rows.push(row); row = []; cur = ""; cellStart = true;
+        } else { cur += ch; cellStart = false; }
+      }
+      // An unclosed quote leaves the rest of the file unreadable: refuse the import (nothing is added)
+      // rather than split it into lines and invent records.
+      if (inQ) throw new Error("tab-delimited file: the quote opened on line " + qLine + " is never closed; fix the file and import it again.");
+      if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+      return rows.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
+    }
+    function isTabDelimited(text) {
+      var first = String(text).replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0];
+      return first.split("\t").length > 1 && first.split("\t").length > first.split(",").length;
+    }
+    // PubMed's CSV writes authors as "McMurray JJV, Solomon SD, Langkilde AM; DAPA-HF Trial Committees and
+    // Investigators.": commas between authors, each a surname followed by initials, any group author after a
+    // semicolon (kept whole), and a full stop that ends the cell. Other files keep "Surname, Given" inside one author.
+    function splitAuthorCell(s) {
+      var person = /^\S.*\s\p{Lu}{1,4}(?: (?:Jr|Sr|2nd|3rd|4th|II|III|IV))?$/u;
+      function people(list) { return list.length > 0 && list.every(function (p) { return person.test(p); }); }
+      var segs = String(s || "").trim().replace(/\.$/, "").split(/\s*;\s*/).filter(Boolean);
+      var first = segs.length ? segs[0].split(/\s*,\s*/) : [];
+      if (!people(first) || (first.length < 2 && !/\.\s*$/.test(s))) return splitAuthors(s);
+      return segs.slice(1).reduce(function (out, seg) {
+        var more = seg.split(/ and |&/).map(function (p) { return p.trim(); });
+        return out.concat(people(more) ? more : [seg]);
+      }, first);
+    }
     function parseCSVRecords(text) {
-      var lines = W.csvRows(text);
+      var CI = window.AlmCitationImport, N = CI.CSV_NAMES;
+      // Excel in many countries saves "CSV" with semicolons, and some tools with tabs.
+      var delim = CI.csvDelimiter(text);
+      var lines = delim === "\t" || (delim === "," && isTabDelimited(text)) ? tsvRows(text) : W.csvRows(text, delim);
       if (!lines.length) return [];
       var header = lines[0].map(function (h) { return h.trim().toLowerCase(); });
       function idx(names) { for (var n = 0; n < names.length; n++) { var i = header.indexOf(names[n]); if (i >= 0) return i; } return -1; }
-      var iT = idx(["title", "ti"]), iA = idx(["abstract", "ab"]), iAu = idx(["authors", "author", "au"]),
-        iY = idx(["year", "py", "pubyear", "publication year"]), iJ = idx(["journal", "source", "jo", "publication"]),
-        iD = idx(["doi"]), iId = idx(["id", "record id", "key", "refid"]), iP = idx(["pmid"]), iK = idx(["keywords", "kw"]);
+      // CSV_NAMES covers generic files plus Scopus, PubMed, Covidence and Zotero; added here are the Web of
+      // Science field codes (SO, DI, PM, UT, DE) and Scopus' "PubMed ID" and "Author Keywords".
+      // Scopus also has a "Source" column that always reads "Scopus", and in Web of Science "ID" is
+      // Keywords Plus, so "source title" and "ut" are tried before "source" and "id".
+      var iT = idx(N.title), iA = idx(N.abstract), iAu = idx(N.authors),
+        iY = idx(N.year), iJ = idx(N.journal.concat("so")),
+        iD = idx(["doi", "di"]), iId = idx(["ut", "ut (unique wos id)", "id", "record id", "key", "refid"]), iP = idx(["pmid", "pubmed id", "pm"]),
+        iK = idx(["keywords", "kw", "author keywords", "de"]);
       var recs = [], start = iT >= 0 ? 1 : 0, r, c;
       for (r = start; r < lines.length; r++) {
         c = lines[r]; if (!c.length) continue;
@@ -735,7 +847,7 @@
         var rec;
         if (iT >= 0) {
           rec = {
-            id: get(iId), title: get(iT), abstract: get(iA), authors: splitAuthors(get(iAu)),
+            id: get(iId), title: get(iT), abstract: get(iA), authors: splitAuthorCell(get(iAu)),
             year: get(iY), journal: get(iJ), doi: get(iD), pmid: get(iP),
             keywords: get(iK) ? get(iK).split(/[;|]/).map(function (s) { return s.trim(); }).filter(Boolean) : []
           };
@@ -749,6 +861,15 @@
 
     function parseRIS(text) {
       var recs = [], cur = null, last = null;
+      // Some exporters write the title under both T1 and TI, or the abstract under both AB and
+      // N2. Keep the first tag's text; only a repeat of that same tag continues the field.
+      function put(field, tag, val) {
+        var k = "_" + field;
+        if (!cur[field]) { cur[field] = val; cur[k] = tag; }
+        else if (cur[k] === tag) cur[field] += " " + val;
+        else return;
+        last = field;
+      }
       function flush() { if (cur && (cur.title || cur.abstract)) recs.push(cur); cur = null; last = null; }
       var lines = String(text).split(/\r?\n/), i, m, tag, val;
       for (i = 0; i < lines.length; i++) {
@@ -759,8 +880,8 @@
         if (!cur) cur = { authors: [], keywords: [] };
         last = null;
         switch (tag) {
-          case "TI": case "T1": cur.title = (cur.title ? cur.title + " " : "") + val; last = "title"; break;
-          case "AB": case "N2": cur.abstract = (cur.abstract ? cur.abstract + " " : "") + val; last = "abstract"; break;
+          case "TI": case "T1": put("title", tag, val); break;
+          case "AB": case "N2": put("abstract", tag, val); break;
           case "AU": case "A1": case "A2": if (val) cur.authors.push(val); break;
           case "PY": case "Y1": cur.year = (val.match(/\d{4}/) || [""])[0]; break;
           case "JO": case "JF": case "JA": case "T2": if (!cur.journal) cur.journal = val; break;
@@ -799,6 +920,39 @@
       return recs.map(normalizeImported);
     }
 
+    // Web of Science plain-text export: "TI title", continuation lines indented by three
+    // spaces; under AU each continuation line is another author.
+    function parseWoS(text) {
+      var recs = [], cur = null, tag = null, lines = String(text).split(/\r?\n/), i, m, val, curLine = 0;
+      var LIST = { AU: 1 };   // keywords wrap like any text and are separated by ";" only
+      function add(tg, v) {
+        if (!cur || !v) return;
+        if (LIST[tg]) (cur[tg] = cur[tg] || []).push(v);
+        else cur[tg] = cur[tg] ? cur[tg] + " " + v : v;
+      }
+      function finish() {
+        if (cur && (cur.TI || cur.AB)) recs.push({
+          id: cur.UT || "", title: cur.TI || "", abstract: cur.AB || "", authors: cur.AU || [],
+          year: cur.PY || "", journal: cur.SO || "", doi: cur.DI || "", pmid: cur.PM || "",
+          keywords: (cur.DE || "").split(/;\s*/).filter(Boolean)
+        });
+      }
+      for (i = 0; i < lines.length; i++) {
+        if (/^ {3}\S/.test(lines[i])) { add(tag, lines[i].trim()); continue; }
+        m = lines[i].match(/^([A-Z][A-Z0-9])(?: (.*))?$/);
+        if (!m) continue;
+        tag = m[1]; val = (m[2] || "").trim();
+        // A "PT" line while a record is still open (its ER was lost in editing or combining files)
+        // starts a new record; the open one is kept, not overwritten.
+        if (tag === "PT") { finish(); cur = {}; curLine = i + 1; continue; }
+        if (tag === "ER") { finish(); cur = null; tag = null; continue; }
+        add(tag, val);
+      }
+      // A file that stops inside a record (no ER) was cut off: refuse it rather than import it short.
+      if (cur) throw new Error("Web of Science file ends inside the record that starts on line " + curLine + " (no ER line): the export may be cut off; export it again.");
+      return recs.map(normalizeImported);
+    }
+
     function detectAndParse(text, name) {
       var t = text.replace(/^﻿/, ""), trimmed = t.replace(/^\s+/, "");
       // JSON
@@ -817,11 +971,15 @@
       }
       // RIS: starts with "TY  -"
       if (/^\s*TY\s\s?-\s/m.test(t)) return parseRIS(t);
+      // Web of Science plain text: two-letter field codes, records end with "ER"
+      // (a file that starts with the "FN" header is Web of Science even if cut off before its first ER)
+      if ((/^(FN |PT [A-Z]\s*$)/m.test(t) && /^ER\s*$/m.test(t)) || (/^FN \S/.test(trimmed) && /^PT [A-Z]\s*$/m.test(t))) return parseWoS(t);
       // nbib / MEDLINE: has "PMID-" lines
       if (/^PMID\s*-\s/m.test(t)) return parseNbib(t);
       // by extension
       if (/\.ris$/i.test(name || "")) return parseRIS(t);
       if (/\.nbib$/i.test(name || "")) return parseNbib(t);
+      if (/\.bib$/i.test(name || "") || AlmCitationImport.isBibtex(t)) return AlmCitationImport.parseBibtex(t).map(normalizeImported);
       // default CSV
       return parseCSVRecords(t);
     }
@@ -835,9 +993,10 @@
       W.audit(S,"import",null,S.stage,null,{ids:newRecs.map(function(r){return r.id;})});
       invalidateRanking();
       runDedup(); rescoreAll();
-      var dups = S.records.filter(function (r) { return r.dup; }).length;
-      toast("Imported " + newRecs.length + " record(s). " + (dups ? dups + " duplicate(s) flagged." : "No duplicates."));
+      var dups = dupsToCheck();
       S.cursor = 0; save(); render();
+      var msg = "Imported " + newRecs.length + " record(s). " + (dups.length ? "Possible duplicates to check: " + dupCountText(dups) + ". Nothing has been set aside." : "No possible duplicates found.");
+      toast(msg); workflowMessage(msg);
     }
 
     // ---- effective decision / counts / kappa ----
@@ -972,6 +1131,7 @@
       if (rct != null) badges += '<span class="badge b-rct" title="Cold-start RCT likelihood from the offline classifier — a study-design signal before any screening decisions">RCT ' + Math.round(rct * 100) + "%</span>";
       if (r.score != null) badges += '<span class="badge b-score">term ' + r.score + "</span>";
       if (r.dup) badges += '<span class="badge b-dup">duplicate of ' + escapeHtml(r.dupOf || "?") + "</span>";
+      if (dupsToCheck().some(function (p) { return p.a === r.id || p.b === r.id; })) badges += '<span class="badge b-dup">possible duplicate, not checked yet</span>';
       if (r.score != null && r.score < 0 && !t && !r.dup) badges += '<span class="badge b-sugg">auto-exclude suggested</span>';
       if (S.stage !== "ft" && r.aiSuggestion) badges += '<span class="badge b-ai-' + r.aiSuggestion + '">AI: ' + r.aiSuggestion +
         (r.aiConfidence != null ? " " + Math.round(r.aiConfidence * 100) + "%" : "") + "</span>";
@@ -1076,6 +1236,7 @@
       ];
       if (S.mode === "dual" && !S.blind) cells.push(["Conflicts", c.conflict]);
       cells.push(["Undecided", c.undecided]);
+      cells.push(["Possible duplicate pairs to check", dupsToCheck().length]);
       statsEl.innerHTML = cells.map(function (kv) {
         return '<div class="stat"><span class="k">' + kv[0] + '</span><span class="v">' + kv[1] + "</span></div>";
       }).join("");
@@ -1118,15 +1279,157 @@
       renderCard();
       renderStatsAndConflicts();
       renderWorkflow();
+      renderDuplicates();
+    }
+
+    // ---- duplicate review: the page lists pairs, the reviewer decides ----
+    var DUP_STEP = 25, dupTicked = new Set(), dupShown = { exact: DUP_STEP, similar: DUP_STEP, done: DUP_STEP }, dupSetDiff = null;   // dupSetDiff: set by renderDuplicates for the rows on show
+    function recordMap() { return new Map(S.records.map(function (r) { return [r.id, r]; })); }
+    // Keep the copy that somebody has already screened; otherwise the one imported first.
+    // A copy already set aside stands for the copy kept in its place: if only the other record here is screened, that one stays.
+    function keptFor(r, byId) { return r.dup && byId.get(r.dupOf) || r; }
+    function defaultSetAside(p, byId) {
+      var a = byId.get(p.a), b = byId.get(p.b);
+      if (a.dup !== b.dup) return D.screened(keptFor(a.dup ? a : b, byId)) || !D.screened(a.dup ? b : a) ? (a.dup ? p.b : p.a) : (a.dup ? p.a : p.b);
+      return !D.screened(a) && D.screened(b) ? p.a : p.b;
+    }
+    function dupChange(fn) {
+      return action(function () {
+        fn(); D.apply(S.records, S.dupDecisions); dupTicked.clear();
+        // A decided pair is kept once, in the decision; browser storage is small.
+        var decided = new Set(S.dupDecisions.map(function (d) { return D.key(d.a, d.b); }));
+        S.dupPairs = S.dupPairs.filter(function (p) { return !decided.has(D.key(p.a, p.b)); });
+        if (S.stage === "ft" && W.flow(S).pendingScreen) { S.stage = "ta"; pushStateToSetup(); }
+      });
+    }
+    // One history entry for each click: the pairs themselves, with who and when, are in dupDecisions.
+    function dupAudit(name, list, before, byId) {
+      var one = list.length === 1 ? list[0] : null, value = one || { decisions: list.length, at: list[0].at };
+      W.audit(S, name, one && one.setAside ? byId.get(one.setAside) : null, S.stage, before ? value : null, before ? null : value, reviewerSlotName());
+    }
+    function dupNote(text) { $("dup-status").textContent = text; }
+    function recordTitle(byId, id) { var r = byId.get(id); return (r && r.title || "(no title)") + " [" + id + "]"; }
+    function confirmPairs(pairs, setAside) {
+      var byId = recordMap(), at = new Date().toISOString(), who = reviewerSlotName();
+      var res = D.confirm(S.dupDecisions, pairs.map(function (p) { return { pair: p, setAside: setAside || defaultSetAside(p, byId) }; }), who, at);
+      if (res.added.length) dupChange(function () {
+        S.dupDecisions = S.dupDecisions.concat(res.added);
+        dupAudit("duplicate-confirmed", res.added, false, byId);
+      });
+      dupNote((res.added.length ? res.added.length + " set aside as duplicate" + (res.added.length > 1 ? "s" : "") + "." : "") +
+        (res.refused.length ? " " + res.refused.length + " not set aside, because you said earlier that " + recordTitle(byId, res.refused[0].clash.a) + " and " +
+          recordTitle(byId, res.refused[0].clash.b) + " are different papers. Take that decision back first if it was wrong." : ""));
+      return res;
+    }
+    function rejectPairs(pairs) {
+      var at = new Date().toISOString(), who = reviewerSlotName(), added = D.reject(pairs, who, at);
+      dupChange(function () {
+        S.dupDecisions = S.dupDecisions.concat(added);
+        dupAudit("duplicate-rejected", added, false, recordMap());
+      });
+      dupNote(added.length + " pair" + (added.length > 1 ? "s" : "") + " kept as different papers.");
+    }
+    function withdrawDuplicates(test) {
+      var gone = S.dupDecisions.filter(test), byId = recordMap(); if (!gone.length) return;
+      dupChange(function () {
+        S.dupDecisions = S.dupDecisions.filter(function (d) { return !test(d); });
+        gone.forEach(function (d) { S.dupPairs.push({ a: d.a, b: d.b, exact: d.exact, reason: d.reason, score: d.score }); });
+        dupAudit("duplicate-withdrawn", gone, true, byId);
+      });
+      dupNote(gone.length + " decision" + (gone.length > 1 ? "s" : "") + " taken back.");
+    }
+    function dupRecordHtml(r, p, side) {
+      var d = visibleDecision(r), facts = [r.authors[0], r.year, r.journal, r.doi && "DOI " + r.doi, r.pmid && "PubMed " + r.pmid, r.source, "ID " + r.id].filter(Boolean);
+      return "<div><strong>" + escapeHtml(r.title || "(no title)") + "</strong>" + escapeHtml(facts.join(" · ")) +
+        (r.abstract ? "<details><summary>Abstract</summary>" + escapeHtml(r.abstract) + "</details>" : "") +
+        (d ? "<br>Decision so far: " + escapeHtml(d === "duplicate" ? "set aside as a copy of " + r.dupOf : d) : "") +
+        (r.dup ? '<br><button type="button" data-dup-aside="' + side + '" aria-label="' + escapeHtml("Same paper, leave this copy set aside: " + r.title + " [" + r.id + "]") + '">Same paper, leave this copy set aside</button>' : '<br><button type="button" data-dup-aside="' + side + '" aria-label="' + escapeHtml("Set aside this copy: " + r.title + " [" + r.id + "]") + '">Set aside this copy</button>') + "</div>";
+    }
+    function dupGroupHtml(name, title, pairs, byId) {
+      if (!pairs.length) return "";
+      var plain = pairs.filter(function (p) { return !dupAgainst(p, byId).length; }).length, ticked = pairs.filter(function (p) { return dupTicked.has(D.key(p.a, p.b)); }).length;
+      return '<section data-dup-group="' + name + '" aria-label="' + title + '"><h3>' + title + " (" + pairs.length + ")</h3>" +
+        '<div class="dup-bulk"><button type="button" data-dup-bulk="all">Select all ' + pairs.length + "</button>" +
+        '<button type="button" data-dup-bulk="plain">Select the ' + plain + " without a warning</button>" +
+        '<button type="button" data-dup-bulk="none">Clear selection</button>' +
+        '<button type="button" class="primary" data-dup-bulk="confirm"' + (ticked ? "" : " disabled") + ">Set aside the second copy in " + ticked + " selected</button>" +
+        '<button type="button" data-dup-bulk="reject"' + (ticked ? "" : " disabled") + ">Keep " + ticked + " selected as different papers</button></div>" +
+        pairs.slice(0, dupShown[name]).map(function (p) {
+          var k = D.key(p.a, p.b), aside = defaultSetAside(p, byId), keep = aside === p.a ? p.b : p.a, against = dupAgainst(p, byId);
+          return '<div class="dup-pair" data-dup-key="' + escapeHtml(k) + '"><label class="dup-why"><input type="checkbox"' + (dupTicked.has(k) ? " checked" : "") + "> " +
+            escapeHtml(p.reason) + (against.length ? '. <span class="dup-warn">Check: ' + escapeHtml(against.join("; ")) + ".</span>" : "") + "</label>" +
+            '<div class="dup-two">' + dupRecordHtml(byId.get(keep), p, keep === p.a ? "a" : "b") + dupRecordHtml(byId.get(aside), p, aside === p.a ? "a" : "b") + "</div>" +
+            '<button type="button" data-dup-reject aria-label="' + escapeHtml("Different papers: " + byId.get(keep).title + " and " + byId.get(aside).title) + '">Different papers</button></div>';
+        }).join("") + dupMoreHtml(name, pairs.length) + "</section>";
+    }
+    function dupMoreHtml(name, n) { return n > dupShown[name] ? '<button type="button" data-dup-more="' + name + '">Show more (' + dupShown[name] + " of " + n + " shown)</button>" : ""; }
+    function dupAgainst(p, byId) {
+      var a = byId.get(p.a), b = byId.get(p.b), list = D.differences(a, b), da = visibleDecision(keptFor(a, byId)), db = visibleDecision(keptFor(b, byId));
+      if (da && db && da !== db) list.unshift("the decisions so far differ (" + da + ", " + db + ")");
+      if (p.exact && p.score === 0) list.unshift("the titles are not alike");
+      // Named only when the pair itself does not already show the difference.
+      return list.concat(dupSetDiff(p.a).filter(function (t) { return list.indexOf("the " + t.split("different ")[1] + " differ") < 0; }));
+    }
+    function renderDuplicates() {
+      var panel = $("dup-panel"), pairs = dupsToCheck(), done = S.dupDecisions;
+      panel.hidden = !pairs.length && !done.length;
+      $("dup-summary").textContent = pairs.length ? "Possible duplicates to check: " + dupCountText(pairs) : "Possible duplicates: all checked";
+      if (panel.hidden || !panel.open) return;   // closed: no rows are built, so screening stays fast
+      var byId = recordMap(); dupSetDiff = D.setDifferences(S.records, pairs, S.dupDecisions);
+      $("dup-groups").innerHTML = dupGroupHtml("exact", "Same DOI or PubMed ID", pairs.filter(function (p) { return p.exact; }), byId) +
+        dupGroupHtml("similar", "Similar titles", pairs.filter(function (p) { return !p.exact; }), byId);
+      $("dup-done").hidden = !done.length;
+      $("dup-done-summary").textContent = "Decisions made (" + done.length + ")";
+      var last = done.length ? done[done.length - 1].at : "", lastN = done.filter(function (d) { return d.at === last; }).length;
+      $("dup-done-list").innerHTML = (lastN > 1 ? '<button type="button" data-dup-undo-last>Take back the last ' + lastN + " together</button>" : "") +
+        done.slice().reverse().slice(0, dupShown.done).map(function (d) {
+          var text = d.verdict === "different" ? "Different papers: " + recordTitle(byId, d.a) + " and " + recordTitle(byId, d.b) :
+            "Set aside: " + recordTitle(byId, d.setAside) + ", copy of " + recordTitle(byId, d.setAside === d.a ? d.b : d.a);
+          return '<p class="dup-pair" data-dup-key="' + escapeHtml(D.key(d.a, d.b)) + '">' + escapeHtml(text + " (" + d.reason + "; " + d.by + ", " + d.at + ")") +
+            ' <button type="button" data-dup-undo aria-label="' + escapeHtml("Take back: " + text) + '">Take back</button></p>';
+        }).join("") + dupMoreHtml("done", done.length);
+    }
+    function onDuplicateClick(e) {
+      var b = e.target.closest("button, input[type=checkbox]"), panel = $("dup-panel"); if (!b) return;
+      var row = b.closest("[data-dup-key]"), k = row && row.getAttribute("data-dup-key"), pairs = dupsToCheck();
+      var pair = pairs.find(function (p) { return D.key(p.a, p.b) === k; }), more = b.getAttribute("data-dup-more"), bulk = b.getAttribute("data-dup-bulk");
+      var group = b.closest("[data-dup-group]"), refocus = null;
+      if (b.type === "checkbox") { if (b.checked) dupTicked.add(k); else dupTicked.delete(k); refocus = '[data-dup-key="' + CSS.escape(k) + '"] input'; renderDuplicates(); }
+      else if (more) { dupShown[more] += 100; refocus = '[data-dup-more="' + more + '"]'; renderDuplicates(); }
+      else if (b.hasAttribute("data-dup-undo-last")) { var last = S.dupDecisions[S.dupDecisions.length - 1].at; withdrawDuplicates(function (d) { return d.at === last; }); }
+      else if (b.hasAttribute("data-dup-undo")) withdrawDuplicates(function (d) { return D.key(d.a, d.b) === k; });
+      else if (bulk) {
+        var byId = recordMap(), exact = group.getAttribute("data-dup-group") === "exact", mine = pairs.filter(function (p) { return p.exact === exact; });
+        var chosen = mine.filter(function (p) { return dupTicked.has(D.key(p.a, p.b)); });
+        if (bulk === "confirm") confirmPairs(chosen);
+        else if (bulk === "reject") rejectPairs(chosen);
+        else {
+          mine.forEach(function (p) { dupTicked.delete(D.key(p.a, p.b)); if (bulk === "all" || (bulk === "plain" && !dupAgainst(p, byId).length)) dupTicked.add(D.key(p.a, p.b)); });
+          refocus = '[data-dup-group="' + group.getAttribute("data-dup-group") + '"] [data-dup-bulk="' + bulk + '"]'; renderDuplicates();
+        }
+      }
+      else if (pair && b.hasAttribute("data-dup-aside")) confirmPairs([pair], pair[b.getAttribute("data-dup-aside")]);
+      else if (pair && b.hasAttribute("data-dup-reject")) rejectPairs([pair]);
+      else return;
+      // The rows were rebuilt: put the keyboard back where the reviewer was, or on the next pair.
+      var next = (refocus && panel.querySelector(refocus)) || panel.querySelector("#dup-groups .dup-pair input");
+      (next || $("dup-summary")).focus();
     }
 
     // ---- actions ----
     function decide(val) {
       var r = currentRecord(); if (!r) return;
+      if(val === "duplicate" && r.dup && !r.dupManual) {
+        // Set aside through the duplicate list: take that decision back, so the pair is listed again.
+        var own=function(d){return d.setAside===r.id;};
+        withdrawDuplicates(S.dupDecisions.some(own) ? own : function(d){return d.verdict==="duplicate" && (d.a===r.id || d.b===r.id);}); return;
+      }
       if(val === "duplicate") {
-        action(function(){
+        // dupChange, not action: other copies of this record may have to come back, or go.
+        dupChange(function(){
           var before={dup:r.dup,dupManual:r.dupManual,dupOf:r.dupOf};
           r.dup=!r.dup; r.dupManual=r.dup; r.dupOf=r.dup ? "(manual)" : null;
+          relinkAfterMark(r);
           W.audit(S,"duplicate",r,S.stage,before,{dup:r.dup,dupManual:r.dupManual,dupOf:r.dupOf});
         }); return;
       }
@@ -1193,6 +1496,7 @@
         var raw = localStorage.getItem(LS_KEY);
         if (!raw) return false;
         S = validatedProject(JSON.parse(raw));
+        var note=releasedText(); if(note)workflowMessage(note.trim());
         return true;
       } catch (e) {
         unreadableSavedData=raw || "";
@@ -1272,7 +1576,8 @@
     }
     function exportCSV() {
       if (S.mode === "dual" && S.blind) { workflowMessage("Turn off blind mode before exporting combined decisions, or export your own reviewer file."); return; }
-      var header = ["id", "title", "abstract", "authors", "year", "journal", "doi", "pmid", "decision", "r1", "r2", "resolved", "reason", "labels", "term_score", "ml_score", "rct_score", "ai_suggestion", "ai_confidence", "ai_rationale", "duplicate", "ta_decision", "ft_decision", "ft_r1", "ft_r2", "ft_reason_r1", "ft_reason_r2", "ft_resolution", "ft_retrieval", "ft_url", "ft_note"];
+      var header = ["id", "title", "abstract", "authors", "year", "journal", "doi", "pmid", "decision", "r1", "r2", "resolved", "reason", "labels", "term_score", "ml_score", "rct_score", "ai_suggestion", "ai_confidence", "ai_rationale", "duplicate", "ta_decision", "ft_decision", "ft_r1", "ft_r2", "ft_reason_r1", "ft_reason_r2", "ft_resolution", "ft_retrieval", "ft_url", "ft_note", "duplicate_of", "duplicate_review"];
+      var dupNotes = D.notes(S.records, S.dupPairs, S.dupDecisions);
       var rows = S.records.map(function (r) {
         var rct = rctScore(r);
         return [r.id, r.title, r.abstract, (r.authors || []).join("; "), r.year, r.journal, r.doi, r.pmid,
@@ -1280,7 +1585,7 @@
           (r.labels || []).join("; "), (r.score == null ? "" : r.score),
           (r.mlScore == null ? "" : r.mlScore.toFixed(4)), (rct == null ? "" : rct.toFixed(4)), r.aiSuggestion || "",
           (r.aiConfidence == null ? "" : r.aiConfidence), r.aiRationale || "",
-          r.dup ? "1" : "", W.effective(r,S,"ta"), W.effective(r,S,"ft"), r.fullText.r1.d, r.fullText.r2.d, r.fullText.r1.reason, r.fullText.r2.reason, r.fullText.resolution ? r.fullText.resolution.reason : "", r.fullText.retrieval, r.fullText.url, r.fullText.note].map(csvCell).join(",");
+          r.dup ? "1" : "", W.effective(r,S,"ta"), W.effective(r,S,"ft"), r.fullText.r1.d, r.fullText.r2.d, r.fullText.r1.reason, r.fullText.r2.reason, r.fullText.resolution ? r.fullText.resolution.reason : "", r.fullText.retrieval, r.fullText.url, r.fullText.note, r.dup ? r.dupOf : "", (dupNotes.get(r.id) || []).join(" | ")].map(csvCell).join(",");
       });
       downloadBlob(new Blob([[header.map(csvCell).join(",")].concat(rows).join("\n")], { type: "text/csv;charset=utf-8" }), "screen-decisions.csv");
     }
@@ -1305,16 +1610,18 @@
       var c=W.flow(S);
       if(S.mode==="dual" && S.blind){workflowMessage("Turn off blind mode before exporting team counts.");return;}
       if(!c.identified || c.pendingScreen || c.pendingFull){workflowMessage("Finish title/abstract and full-text screening before publishing PRISMA counts. Pending work is never counted as excluded.");return;}
-      var payload={db:c.identified,reg:0,removed:c.duplicates,removedBreakdown:"Duplicates flagged in Screen",
+      var payload={db:c.identified,reg:0,removed:c.duplicates,removedBreakdown:"Duplicates confirmed by the reviewer in Screen",
         screened:c.screened,excludedScreen:c.excludedScreen,sought:c.sought,notRetrieved:c.notRetrieved,assessed:c.assessed,
         excludedEligible:c.excludedFull,excludedBreakdown:Object.keys(c.reasons).map(function(k){return k+" (n="+c.reasons[k]+")";}).join("; "),
         studies:c.included,reports:c.included,title:S.title || "Screen"};
-      try{localStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage("PRISMA counts saved. Counts are reports; reconcile multiple reports of the same study in PRISMA Flow before publication.");}
+      var open=dupsToCheck().length;
+      var openText=open ? open+" possible duplicate pair(s) have not been checked, so both records of each are counted as screened. ":"";
+      try{localStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage(openText+"PRISMA counts saved. Counts are reports; reconcile multiple reports of the same study in PRISMA Flow before publication.");}
       catch(e){
         // The saved Screen project can fill the localStorage quota (a 2,000-record import uses ~90% of it),
         // so the small counts-only write fails. sessionStorage has its own quota and PRISMA Flow reads it
         // when opened in this tab; say so plainly instead of showing the raw DOMException text.
-        try{sessionStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage("Browser storage is full (the saved Screen records use most of it), so the PRISMA counts were passed for this tab only. Open PRISMA Flow in this tab now, then export a JSON backup of this Screen project and free browser storage.");}
+        try{sessionStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage(openText+"Browser storage is full (the saved Screen records use most of it), so the PRISMA counts were passed for this tab only. Open PRISMA Flow in this tab now, then export a JSON backup of this Screen project and free browser storage.");}
         catch(e2){workflowMessage("Browser storage is full, so the PRISMA counts could not be passed. Export a JSON backup of this Screen project, free browser storage, and push again. ("+e.name+")");}
       }
     }
@@ -1364,12 +1671,18 @@
       var who=into && into!=="auto" ? into : (payload.reviewer || (S.active==="r1" ? "r2":"r1"));
       if(who!=="r1" && who!=="r2")throw Error("Invalid reviewer slot.");
       var ix=buildMatchIndex(), seen=new Set(), plan=[];
-      var result={slot:who,incoming:payload.decisions.length,matched:0,unmatched:0,filled:0,conflicts:0,unchanged:0};
-      payload.decisions.forEach(function(d){
+      var result={slot:who,incoming:payload.decisions.length,matched:0,unmatched:0,filled:0,conflicts:0,unchanged:0,copies:0,copiesDiffer:0};
+      // A copy set aside here may have been screened by the other reviewer. The decision on the kept copy counts,
+      // so those rows are read last and are left out when the file also decides on the kept copy.
+      var aside=Object.create(null), taken=Object.create(null);S.records.forEach(function(r){if(r.dup)aside[r.id]=r.dupOf;});
+      function isCopy(d){return d && aside[d.id] ? 1 : 0;}
+      payload.decisions.slice().sort(function(a,b){return isCopy(a)-isCopy(b);}).forEach(function(d){
         if(!d || !dec(d.d))throw Error("Invalid decision in reviewer file.");
         if(d.at && !Number.isFinite(Date.parse(d.at)))throw Error("Invalid reviewer decision timestamp.");
         var r=matchIncoming(d,ix);
         if(!r){result.unmatched++;return;}
+        if(isCopy(d) && aside[d.id]===r.id && taken[r.id]){result.copies++;if(taken[r.id]!==d.d)result.copiesDiffer++;return;}
+        taken[r.id]=d.d;
         // Refuse ambiguous matches or same-id/different-bibliography collisions.
         var doi=function(v){return String(v||"").replace(/^https?:\/\/(dx\.)?doi\.org\//i,"").toLowerCase();};
         if((d.doi && r.doi && doi(d.doi)!==doi(r.doi)) || (d.pmid && r.pmid && String(d.pmid)!==String(r.pmid)) || (d.title && normTitle(d.title)!==normTitle(r.title) && !(d.doi && r.doi && doi(d.doi)===doi(r.doi)) && !(d.pmid && r.pmid && String(d.pmid)===String(r.pmid))))throw Error("Conflicting record identity: "+r.id);
@@ -1391,6 +1704,10 @@
       invalidateRanking(); return result;
     }
 
+    function copiesText(res) {
+      return res.copies ? ", " + res.copies + " left out because that copy is set aside here" + (res.copiesDiffer ? " (" + res.copiesDiffer + " of them differ from the decision on the kept copy)" : "") : "";
+    }
+
     function onMergeReviewerFile(file) {
       var rd = new FileReader();
       rd.onload = function () {
@@ -1403,7 +1720,7 @@
           runDedup(); rescoreAll();
           pushStateToSetup(); save(); render();
           var msg = "Merged into " + res.slot.toUpperCase() + ": " + res.filled + " decision(s) across " + res.matched + " matched record(s)" +
-            (res.unmatched ? ", " + res.unmatched + " unmatched" : "") + (res.conflicts ? " — " + res.conflicts + " conflict(s) to resolve." : ".");
+            (res.unmatched ? ", " + res.unmatched + " unmatched" : "") + copiesText(res) + (res.conflicts ? " — " + res.conflicts + " conflict(s) to resolve." : ".");
           if(S.blind)msg="Reviewer file merged. Team results remain hidden in blind mode.";
           $("merge-status").textContent = msg; toast(msg);
         } catch (e) { var em = "Merge failed: " + e.message; $("merge-status").textContent = em; toast(em); }
@@ -1453,13 +1770,13 @@
       if (!folderHandle) return;
       SrCollab.pullFolder(folderHandle).then(function (payloads) {
         if (!payloads.length) { folderStatus("No reviewer files in the folder yet — ask a collaborator to publish."); return; }
-        var totFilled = 0, slots = [];
+        var totFilled = 0, slots = [], copies = { copies: 0, copiesDiffer: 0 };
         var backup=JSON.stringify(S);
-        try { payloads.forEach(function(p){var res=mergeReviewerState(p,p.reviewer || "auto");totFilled+=res.filled;if(slots.indexOf(res.slot)<0)slots.push(res.slot);}); }
+        try { payloads.forEach(function(p){var res=mergeReviewerState(p,p.reviewer || "auto");totFilled+=res.filled;copies.copies+=res.copies;copies.copiesDiffer+=res.copiesDiffer;if(slots.indexOf(res.slot)<0)slots.push(res.slot);}); }
         catch(e){S=JSON.parse(backup);throw e;}
         runDedup(); rescoreAll(); pushStateToSetup(); save(); render();
         var sum = SrCollab.summarize(S.records);
-        var msg = "Merged " + payloads.length + " reviewer file(s) [" + slots.map(function (s) { return s.toUpperCase(); }).join(", ") + "]: " + totFilled + " decision(s) filled; " + sum.consensusIncluded + " consensus include(s)" + (sum.conflicts ? ", " + sum.conflicts + " conflict(s) to resolve." : ".");
+        var msg = "Merged " + payloads.length + " reviewer file(s) [" + slots.map(function (s) { return s.toUpperCase(); }).join(", ") + "]: " + totFilled + " decision(s) filled" + copiesText(copies) + "; " + sum.consensusIncluded + " consensus include(s)" + (sum.conflicts ? ", " + sum.conflicts + " conflict(s) to resolve." : ".");
         if(S.blind)msg="Reviewer files merged. Team results remain hidden in blind mode.";
         folderStatus(msg); toast(msg);
       }).catch(function (e) { folderStatus("Pull failed: " + e.message); });
@@ -1490,6 +1807,7 @@
     // ---- keyboard ----
     function onKey(e) {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.target && e.target.closest && e.target.closest("#dup-panel")) return;   // Enter there presses the button
       if ($("help-modal").classList.contains("on")) { if (e.key === "Escape") closeHelp(); return; }
       var k = e.key;
       if (k >= "1" && k <= "9") { applyReason(parseInt(k, 10) - 1); e.preventDefault(); return; }
@@ -1556,11 +1874,30 @@
       if(p.stage && !['ta','ft'].includes(p.stage))throw Error("Invalid screening stage.");
       var next=Object.assign(blankState(),p);next.records=p.records.map(normalizeImported);
       next.stage=next.stage==="ft" ? "ft":"ta";next.mode=next.mode==="dual" ? "dual":"single";next.active=next.active==="r2" ? "r2":"r1";
+      next._released=0;
+      if(p.dupDecisions===undefined){
+        // Saved before the reviewer decided on duplicates: records that the page had set aside by itself go back on the list.
+        next.dupDecisions=[];next._released=next.records.filter(function(r){return r.dup && !r.dupManual;}).length;
+        next.dupPairs=next._released ? dedupCore(next.records).pairs : [];
+      }else{
+        next.dupDecisions=D.validate(p.dupDecisions,next.records);
+        next.dupPairs=(Array.isArray(p.dupPairs) ? p.dupPairs : []).filter(function(q){return q && typeof q.a==="string" && typeof q.b==="string" && q.a!==q.b;})
+          .map(function(q){return {a:q.a,b:q.b,exact:!!q.exact,reason:String(q.reason || ""),score:Number(q.score) || 0};});
+      }
+      D.apply(next.records,next.dupDecisions);
+      if(next._released){
+        W.audit(next,"duplicates-released",null,next.stage,null,{records:next._released});
+        if(next.stage==="ft" && W.flow(next).pendingScreen)next.stage="ta";
+      }
       return next;
+    }
+    function releasedText() {
+      var n=S._released || 0;delete S._released;
+      return n ? " "+n+" record(s) that an earlier version had set aside as duplicates by itself are back in the list: check them under Possible duplicates." : "";
     }
     function restoreProject(p) {
       var next=validatedProject(p);
-      S=next; unreadableSavedData=null;$("btn-recover").hidden=true;invalidateRanking();rescoreAll();pushStateToSetup();save();render();
+      S=next; unreadableSavedData=null;$("btn-recover").hidden=true;invalidateRanking();rescoreAll();var note=releasedText();pushStateToSetup();save();render();return note;
     }
     function onFile(file) {
       var rd=new FileReader();rd.onload=function(){try{
@@ -1569,7 +1906,7 @@
         var project=p && p._schema==="sr-bundle-v1" ? p.screen:p;
         if(project && project._schema===LS_KEY){
           if(S.records.length && !confirm("Replace this browser's project with the backup? Export the current project first if you need to keep it."))return;
-          restoreProject(project);workflowMessage("Project restored in memory, including stage decisions and history. Check the save status; retrain ranking when needed.");
+          var note=restoreProject(project);workflowMessage("Project restored in memory, including stage decisions and history. Check the save status; retrain ranking when needed."+note);
         }else addRecords(detectAndParse(text,file.name));
       }catch(e){workflowMessage("Import failed: "+e.message);}};rd.readAsText(file);
     }
@@ -1583,7 +1920,10 @@
       });
       $("btn-from-search").addEventListener("click", importFromSearch);
       $("btn-example").addEventListener("click", loadExample);
-      $("btn-dedup").addEventListener("click", function () { runDedup(); rescoreAll(); save(); render(); toast("Dedup re-run."); });
+      $("btn-dedup").addEventListener("click", function () { runDedup(); rescoreAll(); save(); render();
+        var again = dupsToCheck(); workflowMessage(again.length ? "Possible duplicates to check: " + dupCountText(again) + ". Your earlier decisions are kept." : "No possible duplicates left to check."); });
+      $("dup-panel").addEventListener("click", onDuplicateClick);
+      $("dup-panel").addEventListener("toggle", renderDuplicates);
       $("btn-export-json").addEventListener("click", exportJSON);
       $("btn-export-csv").addEventListener("click", exportCSV);
       $("btn-export-ris").addEventListener("click", exportRIS);
@@ -1613,6 +1953,8 @@
         if (!confirm("Clear the whole project (records and decisions)?")) return;
         unreadableSavedData=null;$("btn-recover").hidden=true;
         S = blankState(); pushStateToSetup(); save(); render();
+        // A line like "Import failed: ..." or "Saved decision ..." described the project that was just cleared.
+        workflowMessage(""); $("merge-status").textContent = "";
       });
       ["f-title", "f-inc", "f-exc", "f-reasons", "f-labels"].forEach(function (id) { $(id).addEventListener("input", onSetupChange); });
       ["f-dual", "f-active", "f-blind", "f-filter", "f-sort", "f-stage", "f-auto-rank"].forEach(function (id) { $(id).addEventListener("change", onSetupChange); });
@@ -1650,12 +1992,19 @@
     // ---- ranker configuration (overridable; benchmark ablation reads these) ----
     // ML_TF: "sublinear" (1+log tf, default) damps repeated-term dominance, the
     //   standard Salton TF for screening; "raw" = plain counts (pre-upgrade).
-    // ML_MODEL_MODE: "ens" (default) averages logistic regression with a
-    //   complement-Naive-Bayes log-ratio scorer — NB is one supported local alternative
-    //   and is very robust under heavy class imbalance, so the ensemble lifts the
-    //   hardest low-prevalence sets; "lr"/"nb" select a single ranker (ablation).
+    // ML_MODEL_MODE: "svm" (default) = linear SVM on unigram+bigram TF-IDF (see ML_SVM). "nb" = the previous default,
+    //   kept selectable so earlier results stay reproducible; "lr"/"ens" are ablation modes.
+    //   Evidence for the default: held-out SYNERGY comparison in the PR that made it the default (it improves on "nb", it does not beat ASReview ELAS u5).
     var ML_TF = "raw";
-    var ML_MODEL_MODE = "nb";
+    var ML_MODEL_MODE = "svm";
+    // Above this many records the default falls back to "nb": on 40,000 records the SVM's latent semantic step took about
+    // 1.7 GB and froze the tab for about 107 s. A mode asked for by name (benchmarks) is never changed.
+    var ML_SVM_MAX_RECORDS = 20000;
+    function mlModeFor(n) { return ML_MODEL_MODE === "svm" && n > ML_SVM_MAX_RECORDS ? "nb" : ML_MODEL_MODE; }
+    // C, ratio and features follow ASReview's published ELAS u5 configuration. titleWeight = times a title term counts.
+    // lsa = weight, relative to that SVM (both scores z-scored over the records being ranked), of a second SVM on a
+    // truncated SVD of the same features (latent semantic analysis), computed in the browser from the project's own records.
+    var ML_SVM = { C: 0.024, ratio: 9.242, maxDf: 1, tol: 0.01, maxEpoch: 200, titleWeight: 2, lsa: 0.5, lsaDim: 128, lsaC: 0.024, lsaRatio: 9.242 };
     // Unigram-only vocabulary by default (ML_NGRAM_MAX=1, matching ASReview's
     // TfidfVectorizer default). Kaizen ablation (2026-06-09, full 19-set, multi-seed)
     // found adjacent bigrams add no measured WSS@95 over unigrams here and roughly
@@ -1690,7 +2039,161 @@
       return out;
     }
     function mlText(r) { return r.title + " " + r.title + " " + r.abstract + " " + (r.keywords || []).join(" "); }
-    function mlBuildVocab(recs) {
+    function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    // ---- "svm" mode features: every token of 2+ letters/digits, unigrams + bigrams, sublinear TF, smoothed IDF,
+    // L2 norm (scikit-learn TfidfVectorizer semantics). A term found in one record only cannot influence any other
+    // record, so it is kept as a per-record scalar (`self`) instead of a column: same result, far smaller model.
+    function mlSvmCounts(r) {
+      var tf = new Map();
+      function add(text, w) {
+        var t = text.toLowerCase().match(/[\p{L}\p{N}_]{2,}/gu) || [], i, k;
+        for (i = 0; i < t.length; i++) {
+          tf.set(t[i], (tf.get(t[i]) || 0) + w);
+          if (i + 1 < t.length) { k = t[i] + " " + t[i + 1]; tf.set(k, (tf.get(k) || 0) + w); }
+        }
+      }
+      add(String(r.title || "") + " " + String(r.abstract || "") + " " + (r.keywords || []).join(" "), 1);
+      if (ML_SVM.titleWeight > 1) add(String(r.title || ""), ML_SVM.titleWeight - 1);
+      return tf;
+    }
+    // The vocabulary (and its LSA basis, the slow part) depends on the record texts only, not on decisions, so the last one
+    // is reused until a title, abstract, keyword list, the number of records or a setting changes.
+    var ML_SVM_LAST = null;
+    function mlSvmVocab(recs) {
+      var cfg = JSON.stringify(ML_SVM), key = recs.map(function (r) { return [r.title, r.abstract, (r.keywords || []).join(" ")]; });
+      if (ML_SVM_LAST && ML_SVM_LAST.cfg === cfg && ML_SVM_LAST.key.length === key.length && key.every(function (t, i) { var o = ML_SVM_LAST.key[i]; return t[0] === o[0] && t[1] === o[1] && t[2] === o[2]; })) return ML_SVM_LAST.V;
+      ML_SVM_LAST = { cfg: cfg, key: key, V: mlSvmVocabBuild(recs) };
+      return ML_SVM_LAST.V;
+    }
+    function mlSvmVocabBuild(recs) {
+      var df = new Map(), N = recs.length, maxDf = ML_SVM.maxDf * N, terms = [], vocab = new Map(), common = new Set(), i;
+      for (i = 0; i < N; i++) mlSvmCounts(recs[i]).forEach(function (_, w) { df.set(w, (df.get(w) || 0) + 1); });
+      df.forEach(function (d, w) { if (d > maxDf) common.add(w); else if (d >= 2) terms.push(w); });
+      terms.sort(function (a, b) { return df.get(b) - df.get(a); });
+      var idf = new Float64Array(terms.length);
+      for (i = 0; i < terms.length; i++) { vocab.set(terms[i], i); idf[i] = Math.log((1 + N) / (1 + df.get(terms[i]))) + 1; }
+      var V = { mode: "svm", vocab: vocab, idf: idf, terms: terms, idf1: Math.log((1 + N) / 2) + 1, tooCommon: common };
+      if (ML_SVM.lsa > 0) V.basis = mlLsaBasis(recs, V);
+      return V;
+    }
+    function mlSvmVector(r, V) {
+      if (r._mlc && r._mlc.V === V) return r._mlc.vec;
+      var ind = [], val = [], nn = 0, own = 0, i;
+      mlSvmCounts(r).forEach(function (c, w) {
+        var j = V.vocab.get(w), v = 1 + Math.log(c);
+        if (j !== undefined) { v *= V.idf[j]; ind.push(j); val.push(v); nn += v * v; }
+        else if (!V.tooCommon.has(w)) { v *= V.idf1; own += v * v; }
+      });
+      nn += own;
+      var len = Math.sqrt(nn) || 1, self = nn ? own / nn : 0;
+      var x = { ind: Int32Array.from(ind), val: Float64Array.from(val), self: self, q: 1 + self, sum: 0 };
+      for (i = 0; i < x.val.length; i++) { x.val[i] /= len; x.q += x.val[i] * x.val[i]; x.sum += x.val[i]; }
+      try { Object.defineProperty(r, "_mlc", { value: { V: V, mode: "svm", vec: x }, writable: true, configurable: true }); } catch (e) { /* non-extensible record: skip cache */ }
+      return x;
+    }
+    // Truncated SVD by a randomised range finder (2 power iterations, fixed seed): a terms x k basis of the main directions.
+    function mlLsaBasis(recs, V) {
+      var N = recs.length, M = V.terms.length, k = Math.min(ML_SVM.lsaDim + 8, N, M), rnd = mulberry32(1), i, it;
+      var X = recs.map(function (r) { return mlSvmVector(r, V); });
+      function mulX(B) {
+        var Y = new Float64Array(N * k), i, p, c, x, v, o, y;
+        for (i = 0; i < N; i++) for (x = X[i], y = i * k, p = 0; p < x.ind.length; p++) { v = x.val[p]; o = x.ind[p] * k; for (c = 0; c < k; c++) Y[y + c] += v * B[o + c]; }
+        return Y;
+      }
+      function mulXt(Y) {
+        var B = new Float64Array(M * k), i, p, c, x, v, o, y;
+        for (i = 0; i < N; i++) for (x = X[i], y = i * k, p = 0; p < x.ind.length; p++) { v = x.val[p]; o = x.ind[p] * k; for (c = 0; c < k; c++) B[o + c] += v * Y[y + c]; }
+        return B;
+      }
+      function orth(A, n) { // modified Gram-Schmidt, updating all later columns in one row-wise pass (memory order)
+        var c, q, i, o, u, d, r = new Float64Array(k);
+        for (c = 0; c < k; c++) {
+          for (d = 0, i = 0; i < n; i++) d += A[i * k + c] * A[i * k + c]; d = Math.sqrt(d) || 1; for (i = 0; i < n; i++) A[i * k + c] /= d;
+          r.fill(0);
+          for (i = 0; i < n; i++) { o = i * k; u = A[o + c]; if (u) for (q = c + 1; q < k; q++) r[q] += u * A[o + q]; }
+          for (i = 0; i < n; i++) { o = i * k; u = A[o + c]; if (u) for (q = c + 1; q < k; q++) A[o + q] -= r[q] * u; }
+        }
+      }
+      var B = new Float64Array(M * k);
+      for (i = 0; i < B.length; i++) B[i] = Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+      var Y = mulX(B);
+      for (it = 0; it < 2; it++) { orth(Y, N); Y = mulX(mulXt(Y)); }
+      orth(Y, N); B = mulXt(Y); orth(B, M);
+      return { B: B, k: k };
+    }
+    function mlLsaVector(r, V) {
+      var x = mlSvmVector(r, V);
+      if (x.lsa) return x.lsa;
+      var k = V.basis.k, B = V.basis.B, z = new Float64Array(k), ind = new Int32Array(k), nn = 0, p, c, o;
+      for (p = 0; p < x.ind.length; p++) for (o = x.ind[p] * k, c = 0; c < k; c++) z[c] += x.val[p] * B[o + c];
+      for (c = 0; c < k; c++) { ind[c] = c; nn += z[c] * z[c]; }
+      nn = Math.sqrt(nn); if (nn) for (c = 0; c < k; c++) z[c] /= nn;
+      x.lsa = { ind: ind, val: z, self: 0, q: nn ? 2 : 1 };
+      return x.lsa;
+    }
+    // L2-regularised squared-hinge linear SVM with a regularised bias (the liblinear problem ASReview solves), by dual
+    // coordinate descent. prevAlpha (optional) warm-starts from an earlier fit; the optimum is the same.
+    function mlSvmSolve(recs, X, ys, sw, C, dim, prevAlpha) {
+      var n = recs.length, i, k, t, e, w = new Float64Array(dim), b = 0, alpha = new Float64Array(n), perm = new Int32Array(n), rnd = 1;
+      for (i = 0; i < n; i++) {
+        perm[i] = n - 1 - i;
+        var a = prevAlpha && prevAlpha.has(recs[i]) ? prevAlpha.get(recs[i]) * ys[i] : 0; // a changed label starts at 0
+        if (a > 0) { alpha[i] = a; b += a * ys[i]; for (k = 0; k < X[i].ind.length; k++) w[X[i].ind[k]] += a * ys[i] * X[i].val[k]; }
+      }
+      for (e = 0; e < ML_SVM.maxEpoch; e++) {
+        var mx = -Infinity, mn = Infinity;
+        if (e) for (t = n - 1; t > 0; t--) { rnd = (Math.imul(rnd, 1103515245) + 12345) & 0x7fffffff; var j = rnd % (t + 1), h = perm[t]; perm[t] = perm[j]; perm[j] = h; }
+        for (t = 0; t < n; t++) {
+          i = perm[t];
+          var x = X[i], ind = x.ind, val = x.val, y = ys[i], D = 0.5 / (C * sw[i]), f = b + y * alpha[i] * x.self;
+          for (k = 0; k < ind.length; k++) f += w[ind[k]] * val[k];
+          var G = y * f - 1 + D * alpha[i], PG = alpha[i] === 0 ? Math.min(G, 0) : G;
+          if (PG > mx) mx = PG;
+          if (PG < mn) mn = PG;
+          if (PG > 1e-12 || PG < -1e-12) {
+            var a1 = Math.max(alpha[i] - G / (x.q + D), 0), d = (a1 - alpha[i]) * y;
+            if (d !== 0) { alpha[i] = a1; b += d; for (k = 0; k < ind.length; k++) w[ind[k]] += d * val[k]; }
+          }
+        }
+        if (mx - mn <= ML_SVM.tol) break;
+      }
+      var am = new Map();
+      for (i = 0; i < n; i++) if (alpha[i] > 0) am.set(recs[i], alpha[i] * ys[i]);
+      return { w: w, b: b, alpha: am };
+    }
+    function mlSvmFit(labelled, V, prev) {
+      var recs = labelled.map(function (p) { return p[0]; }), y01 = labelled.map(function (p) { return p[1]; });
+      var ys = y01.map(function (v) { return v === 1 ? 1 : -1; }), X = recs.map(function (r) { return mlSvmVector(r, V); });
+      var warm = prev && prev.V === V ? prev : null;
+      var s = mlSvmSolve(recs, X, ys, mlSampleWeights(y01, ML_SVM.ratio), ML_SVM.C, V.terms.length, warm && warm.svm.alpha);
+      var model = { w: s.w, b: s.b, V: V, svm: s, trainedOn: new Set(recs) };
+      if (V.basis) model.lsa = mlSvmSolve(recs, recs.map(function (r) { return mlLsaVector(r, V); }), ys, mlSampleWeights(y01, ML_SVM.lsaRatio), ML_SVM.lsaC, V.basis.k, warm && warm.lsa && warm.lsa.alpha);
+      return model;
+    }
+    // Scores a set of records together: each component is z-scored over that set and added with its weight, then mapped back
+    // to SVM-margin units and passed through a sigmoid. Only the order is meaningful; 0.5 is about the SVM boundary.
+    // Mean and SD come from the records that are not in the training set, whatever else is scored with them: the relative
+    // weight of the two components, and so the reading order, is then the one of simulateActiveLearning and of the benchmark
+    // (validation/screen), which score only the unread records.
+    function mlScoreAll(recs, model, V) {
+      if (!V || V.mode !== "svm") return recs.map(function (r) { return mlPredict(r, model, V); });
+      var n = recs.length;
+      if (!n) return [];
+      function dot(x, w) { var f = 0, k; for (k = 0; k < x.ind.length; k++) f += w[x.ind[k]] * x.val[k]; return f; }
+      var unread = [], i;
+      for (i = 0; i < n; i++) if (!model.trainedOn || !model.trainedOn.has(recs[i])) unread.push(i);
+      if (unread.length < 2) unread = recs.map(function (_, j) { return j; });
+      function stats(v) { var m = 0, q = 0, c = unread.length, j; for (j = 0; j < c; j++) m += v[unread[j]]; m /= c; for (j = 0; j < c; j++) q += (v[unread[j]] - m) * (v[unread[j]] - m); return { m: m, sd: Math.sqrt(q / c) || 1 }; }
+      // A training record's words that occur in no other record are kept out of the vocabulary (x.self is their squared
+      // length); its own dual weight is the only one on them, and belongs to its margin.
+      var a = recs.map(function (r) { var x = mlSvmVector(r, V); return model.b + dot(x, model.w) + (model.svm && model.svm.alpha.get(r) || 0) * x.self; });
+      if (n === 1 || !model.lsa) return a.map(sigmoid);
+      var l = recs.map(function (r) { return model.lsa.b + dot(mlLsaVector(r, V), model.lsa.w); }), sa = stats(a), sl = stats(l);
+      return a.map(function (u, i) { return sigmoid(sa.m + sa.sd * ((u - sa.m) / sa.sd + ML_SVM.lsa * (l[i] - sl.m) / sl.sd) / (1 + ML_SVM.lsa)); });
+    }
+    function mlBuildVocab(recs, mode) {
+      if ((mode || mlModeFor(recs.length)) === "svm") return mlSvmVocab(recs);
+      ML_SVM_LAST = null; // release the SVM features of an earlier, smaller set
       var df = {}, N = recs.length, i;
       for (i = 0; i < N; i++) {
         var seen = {}, toks = mlTokenize(mlText(recs[i])), j;
@@ -1740,13 +2243,14 @@
     // counts. NB is cheap to refit, which is what makes per-record (continuous) active
     // learning affordable — the lever that drives WSS@95. ML_MODEL_MODE selects nb / lr
     // / ens (rank-fused average). Deterministic (zero-init LR, closed-form NB).
-    function mlFit(labelled, V) {
+    function mlFit(labelled, V, prev) {
+      if (V.mode === "svm") return mlSvmFit(labelled, V, prev);
       var n = V.terms.length, i, j, s;
       var ys = labelled.map(function (p) { return p[1]; });
       var ratio = (typeof ML_BALANCE_RATIO !== "undefined") ? ML_BALANCE_RATIO : 1.0;
       var sw = mlSampleWeights(ys, ratio);
       var X = labelled.map(function (p) { return mlVector(p[0], V); });
-      var mode = ML_MODEL_MODE || "ens", model = {};
+      var mode = ML_MODEL_MODE === "svm" ? "nb" : (ML_MODEL_MODE || "ens"), model = {};
       if (mode !== "nb") {
         var w = new Float64Array(n), b = 0, lr = 0.5, l2 = 1e-4, epochs = 300, e;
         for (e = 0; e < epochs; e++) {
@@ -1775,7 +2279,8 @@
       return model;
     }
     function mlPredict(r, model, V) {
-      var x = mlVector(r, V), j, mode = ML_MODEL_MODE || "ens";
+      if (V.mode === "svm") return mlScoreAll([r], model, V)[0];
+      var x = mlVector(r, V), j, mode = ML_MODEL_MODE === "svm" ? "nb" : (ML_MODEL_MODE || "ens");
       var lrP = null, nbP = null;
       if (mode !== "nb" && model.w) { var dot = model.b; for (j = 0; j < x.length; j++) dot += model.w[x[j][0]] * x[j][1]; lrP = sigmoid(dot); }
       if (mode !== "lr" && model.nb) { var sc = model.nb.priorDiff; for (j = 0; j < x.length; j++) sc += model.nb.dlp[x[j][0]] * x[j][1]; nbP = sigmoid(sc); }
@@ -1848,7 +2353,8 @@
         if (!tr.length || !te.length) continue;
         if (!tr.some(function (p) { return p[1] === 1; }) || !tr.some(function (p) { return p[1] === 0; })) continue;
         var m = mlFit(tr, V);
-        for (i = 0; i < te.length; i++) { scores.push(mlPredict(te[i][0], m, V)); labels.push(te[i][1]); }
+        var fs = mlScoreAll(te.map(function (p) { return p[0]; }), m, V);
+        for (i = 0; i < te.length; i++) { scores.push(fs[i]); labels.push(te[i][1]); }
       }
       if (!scores.length) return null;
       return { auc: aucScore(scores, labels), n: labelled.length, folds: k, pos: pos.length, neg: neg.length };
@@ -1860,6 +2366,7 @@
     // target has NOT been reached". Reject (safe to stop) when p < 1−confidence.
     // This is a real statistical guarantee, replacing the eyeballed "long irrelevant
     // run" heuristic. Faithful port of buscarR::calculate_h0 (bias=1, exact urn).
+    // buscarR: MIT License, Copyright (c) 2023 Max Callaghan (see NOTICE).
     function _lgamma(x) {
       var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
       var y = x, tmp = x + 5.5, ser = 1.000000000190015, j;
@@ -1923,10 +2430,8 @@
       if (!res.ok) return res;
       ML.model = res.model; ML.V = res.V; ML.trained = true;
       var ranked = 0;
-      S.records.forEach(function (r) {
-        if (!W.eligible(r,S)) { r.mlScore = null; return; }
-        r.mlScore = mlPredict(r, res.model, res.V); ranked++;
-      });
+      var pool = S.records.filter(function (r) { if (W.eligible(r,S)) return true; r.mlScore = null; return false; });
+      mlScoreAll(pool, res.model, res.V).forEach(function (v, i) { pool[i].mlScore = v; ranked++; });
       // Per-term influence for the explainability panel: logistic-regression weights
       // when available, else the Naive-Bayes log-ratio log p(t|inc)−log p(t|exc).
       var termW = res.model.w || (res.model.nb && res.model.nb.dlp) || new Float64Array(res.V.terms.length);
@@ -1935,13 +2440,15 @@
       ML.topPos = pairs.slice(0, 12).filter(function (p) { return p[1] > 0; });
       ML.topNeg = pairs.slice(-12).reverse().filter(function (p) { return p[1] < 0; });
       ML.cv = mlCrossVal(trainingRecords, mlLabelDefault, 5);
-      S.modelRun={version:"screen-nb-v2",stage:S.stage,reviewer:S.mode==="dual" && S.blind ? S.active:"consensus",at:new Date().toISOString(),stale:false,config:{tf:ML_TF,mode:ML_MODEL_MODE,ngram:ML_NGRAM_MAX,alpha:ML_NB_ALPHA,balance:ML_BALANCE_RATIO,maxDf:ML_DF_MAX_FRAC},labels:mlCollectLabelled(trainingRecords,mlLabelDefault).map(function(p){return {id:p[0].id,label:p[1]};})};
+      var svmUsed=res.V.mode==="svm", capped=ML_MODEL_MODE==="svm" && !svmUsed;
+      S.modelRun={version:svmUsed ? "screen-svm-v3" : "screen-nb-v2",stage:S.stage,reviewer:S.mode==="dual" && S.blind ? S.active:"consensus",at:new Date().toISOString(),stale:false,config:svmUsed ? Object.assign({mode:"svm",ngram:2,tf:"sublinear"},ML_SVM) : {tf:ML_TF,mode:capped ? "nb" : ML_MODEL_MODE,ngram:ML_NGRAM_MAX,alpha:ML_NB_ALPHA,balance:ML_BALANCE_RATIO,maxDf:ML_DF_MAX_FRAC},labels:mlCollectLabelled(trainingRecords,mlLabelDefault).map(function(p){return {id:p[0].id,label:p[1]};})};
       W.audit(S,"ranking",null,S.stage,null,S.modelRun);
       return {
         ok: true, inc: res.pos, exc: res.neg, ranked: ranked, cv: ML.cv,
         msg: "Trained on " + res.pos + " includes / " + res.neg + " excludes (" +
           (S.mode === "dual" ? (S.blind ? S.active.toUpperCase()+" only" : "both reviewers") : "R1") + "); ranked " + ranked + " records" +
-          (ML.cv ? "; 5-fold CV AUC " + ML.cv.auc.toFixed(2) : "") + "."
+          (ML.cv ? "; 5-fold CV AUC " + ML.cv.auc.toFixed(2) : "") + "." +
+          (capped ? " This stage has more than " + ML_SVM_MAX_RECORDS.toLocaleString("en-GB") + " records, so the lighter Naive Bayes ranker was used instead of the SVM ranker, which can freeze the browser at this size." : "")
       };
     }
     function onTrain() {
@@ -1969,7 +2476,6 @@
     // corpus, mimicking a reviewer who screens the top-ranked batch, reveals the
     // truth, retrains, and repeats. Returns the recall curve + WSS@95 so the
     // ranking regression can be measured without claiming competitor parity.
-    function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     function simulateActiveLearning(opts) {
       opts = opts || {};
       var src = opts.records || [];
@@ -1979,7 +2485,7 @@
       var totalPos = recs.reduce(function (a, r) { return a + r._gold; }, 0);
       if (totalPos < 2) return { ok: false, msg: "need >=2 relevant" };
       var batch = opts.batch || 100, seedN = opts.seed || 20, target = opts.target || 0.95;
-      var V = mlBuildVocab(recs);
+      var V = mlBuildVocab(recs, opts.model), prevModel = null; // opts.model "nb" reproduces the earlier reference values
       var rng = mulberry32(opts.rngSeed || 1234567);
       // initial seed: random draw, then force >=1 pos and >=1 neg present.
       var idx = recs.map(function (_, i) { return i; });
@@ -2009,11 +2515,11 @@
         var nNeg = labelled.length - nPos, rest = [];
         for (i = 0; i < N; i++) if (!labelledSet[i]) rest.push(i);
         if (nPos >= 1 && nNeg >= 2) {
-          var m = mlFit(labelled, V);
+          var m = prevModel = mlFit(labelled, V, prevModel);
           // Score each pooled record ONCE, then sort by the cached score. Scoring
           // inside the comparator would re-predict O(N log N) times per round —
           // ruinous under continuous (per-record) cadence; this keeps it O(N).
-          var sc = {}; for (i = 0; i < rest.length; i++) sc[rest[i]] = mlPredict(recs[rest[i]], m, V);
+          var sc = {}, all = mlScoreAll(rest.map(function (q) { return recs[q]; }), m, V); for (i = 0; i < rest.length; i++) sc[rest[i]] = all[i];
           rest.sort(function (a, b) { return sc[b] - sc[a]; });
         } // else: keep random shuffle order in `rest`
         var take = Math.max(1, Math.round(B));
@@ -2233,11 +2739,21 @@
 
     // ---- "When can I stop screening?" (shared/stop-screening.js; advisory, never auto-applied) ----
     function stopSequence() {
-      var who = reviewerSlotName(), last = {}, order = [];
+      var who = reviewerSlotName(), last = {}, order = [], live = {};
+      // Only records still in this stage and not duplicates count: N below is that same set, and the audit log can hold
+      // decisions on records that were since removed or flagged duplicate (which would make "screened" exceed N).
+      stageRecords().forEach(function (r) { if (!r.dup) live[r.id] = true; });
       (S.audit || []).forEach(function (e) {
-        if (e.action !== "decision" || e.stage !== S.stage || e.actor !== who || !e.recordId) return;
-        var d = e.after && e.after[who] && e.after[who].d;
-        if (d !== "include" && d !== "exclude") { if (last[e.recordId] != null && d === "") delete last[e.recordId]; return; }
+        // "Undo last decision" is logged with the state it went back to in after.state
+        var undone = e.action === "undo", to = undone ? e.after && e.after.state : e.after;
+        if ((e.action !== "decision" && !undone) || e.stage !== S.stage || e.actor !== who || !e.recordId) return;
+        var d = to && to[who] && to[who].d;
+        if (!live[e.recordId]) return;
+        if (d !== "include" && d !== "exclude") {
+          // a cleared decision also leaves the order, or deciding the record again would count it twice
+          if (last[e.recordId] != null && (undone || d === "")) { delete last[e.recordId]; order.splice(order.indexOf(e.recordId), 1); }
+          return;
+        }
         if (last[e.recordId] == null) order.push(e.recordId);
         last[e.recordId] = d === "include" ? 1 : 0;
       });
@@ -2256,7 +2772,7 @@
       if (t.r < 1) msg = "No relevant record found yet: the rule cannot say anything.";
       else if (t.n >= t.N) msg = "All " + t.N + " records screened.";
       else if (t.stop) msg = "Rule: stopping is supported. Confidence that recall ≥ " + Math.round(t.target * 100) + "% is " + (100 * t.confidence).toFixed(1) + "% (p = " + t.p.toPrecision(2) + "). Screened " + t.n + " of " + t.N + "; " + t.saved + " records could be skipped. " + t.r + " relevant found.";
-      else msg = "Rule: keep screening. Confidence that recall ≥ " + Math.round(t.target * 100) + "% is only " + (100 * t.confidence).toFixed(1) + "% (needs " + Math.round(100 * t.conf) + "%). Last " + t.window + " screened contained " + t.rWindow + " relevant; " + t.r + " found so far, " + t.n + " of " + t.N + " screened.";
+      else msg = "Rule: keep screening. Confidence that recall ≥ " + Math.round(t.target * 100) + "% is only " + (100 * t.confidence).toFixed(1) + "% (needs " + Math.round(100 * (1 - t.alpha)) + "%). Last " + t.window + " screened contained " + t.rWindow + " relevant; " + t.r + " found so far, " + t.n + " of " + t.N + " screened.";
       msg += " Heuristic (" + m + " irrelevant in a row): current run " + h.run + (h.stop ? ", would stop. This heuristic carries no recall guarantee." : ", would continue. This heuristic carries no recall guarantee.");
       if (S.sort !== "ml") msg += " Warning: the list is not sorted by ML rank, so the rule's assumption may not hold.";
       out.textContent = msg;
@@ -2290,6 +2806,9 @@
       // dedup measurement: blocked vs brute, and candidate-comparison counts.
       dedupBlocked: function () { return dedupCore(S.records, {}); },
       dedupBrute: function () { return dedupCore(S.records, { brute: true }); },
+      dupsToCheck: dupsToCheck,
+      confirmPairs: function (pairs, setAside) { return confirmPairs(pairs, setAside); },
+      rejectPairs: rejectPairs,
       dupIds: function () { return S.records.filter(function (r) { return r.dup; }).map(function (r) { return r.id; }); },
       // collaboration: merge an incoming reviewer payload; export current reviewer.
       mergeReviewer: function (payload, into) { var res = mergeReviewerState(payload, into); runDedup(); return res; },

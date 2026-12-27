@@ -75,6 +75,7 @@
         <h2>Trials (one per line)</h2>
         <label class="hint" style="margin:0 0 .3rem">CSV: <code>label, effect, SE, modifier</code> — lines starting with <code>#</code> are ignored.</label>
         <textarea id="f-data" aria-label="Trial data (label, effect, SE, modifier)"></textarea>
+        <p class="hint" id="example-note" hidden style="color:var(--warn)">Illustrative numbers for trying the page. The rows carry trial names but are not the published results of those trials. Do not cite them.</p>
         <label class="toggle" style="margin-top:.5rem"><input type="checkbox" id="f-log"> Effects are log-scale ratios (display back-transformed)</label>
       </section>
       <section class="panel">
@@ -148,6 +149,7 @@
     function fmtP(p) { return p < 0.0005 ? "&lt;0.001" : p.toFixed(3); }   // (written into innerHTML)
 
     function run() {
+      showExampleNote();
       window.__lastRVerify = null;
       window.__lastTransport = null; window.__lastTransportInput = null;   // cleared unless this run succeeds (test hook + R check read them)
       $("plot").innerHTML = "";   // every refusal path must leave no plot of an earlier analysis
@@ -237,19 +239,26 @@
       $("plot").innerHTML = s + window.AlmTransportPlot.table(rows, log, modname);
     }
 
+    var EXAMPLE_DATA = "# label, effect (% weight change vs placebo), SE, baseline BMI\n"
+      + "STEP-1 semaglutide, -12.4, 0.6, 37.9\n"
+      + "STEP-3 semaglutide, -10.3, 0.9, 38.0\n"
+      + "SURMOUNT-1 tirzepatide, -17.8, 0.7, 38.0\n"
+      + "SCALE liraglutide, -5.4, 0.5, 38.3\n"
+      + "PIONEER oral-sema, -4.2, 0.6, 32.9\n"
+      + "AWARD dulaglutide, -3.0, 0.7, 33.5\n"
+      + "Pilot low-BMI cohort, -2.1, 1.0, 30.5\n"
+      + "Trial high-dose, -15.0, 1.1, 41.0";
+    // The label stays while any row of the example is in the box, and goes once the reader's own rows have replaced them.
+    function showExampleNote() {
+      var ex = EXAMPLE_DATA.split("\n").slice(1);
+      $("example-note").hidden = !$("f-data").value.split(/\r?\n/).some(function (l) { return ex.indexOf(l.trim()) >= 0; });
+    }
+
     function loadExample() {
       // GLP-1 receptor agonists for weight loss, by baseline BMI (illustrative,
       // aggregate; adapted from the glp1-obesity-mbnma workbook). Effect = mean
       // %-weight-change difference vs placebo (linear scale, more negative = better).
-      $("f-data").value = "# label, effect (% weight change vs placebo), SE, baseline BMI\n"
-        + "STEP-1 semaglutide, -12.4, 0.6, 37.9\n"
-        + "STEP-3 semaglutide, -10.3, 0.9, 38.0\n"
-        + "SURMOUNT-1 tirzepatide, -17.8, 0.7, 38.0\n"
-        + "SCALE liraglutide, -5.4, 0.5, 38.3\n"
-        + "PIONEER oral-sema, -4.2, 0.6, 32.9\n"
-        + "AWARD dulaglutide, -3.0, 0.7, 33.5\n"
-        + "Pilot low-BMI cohort, -2.1, 1.0, 30.5\n"
-        + "Trial high-dose, -15.0, 1.1, 41.0";
+      $("f-data").value = EXAMPLE_DATA;
       $("f-modname").value = "baseline BMI";
       $("f-target").value = "31";
       $("f-log").checked = false;

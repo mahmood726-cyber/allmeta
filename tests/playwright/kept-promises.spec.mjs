@@ -91,6 +91,22 @@ test('PRISMA checklist: a file of another tool is refused and does not blank the
   await expect(page.locator('#status-1')).toHaveValue('');
 });
 
+test('PRISMA checklist: Undo after Clear all, or after loading a file, is saved too', async ({ page }) => {
+  await page.goto('/prisma-checklist/');
+  await page.selectOption('#status-1', 'yes');
+  const acts = [() => page.click('#btn-clear'),
+    () => page.setInputFiles('#file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"2":{"status":"no"}}') })];
+  for (const act of acts) {
+    await act();
+    await expect(page.locator('#status-1')).toHaveValue('');
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(page.locator('#status-1')).toHaveValue('yes');
+    await page.reload();   // without a save in Undo, this brings back the cleared or replaced checklist
+    await expect(page.locator('#status-1')).toHaveValue('yes');
+    await expect(page.locator('#status-2')).toHaveValue('');
+  }
+});
+
 test('Reporting bias: entries and answers survive a reload, and the example can be brought back', async ({ page }) => {
   await page.goto('/reporting-bias/');
   await page.fill('#n-ident', '40');

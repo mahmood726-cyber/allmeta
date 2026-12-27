@@ -244,7 +244,9 @@
       const f = this.pdf(x);
       let nx = x - F / f;
       if (!(nx > lo && nx < hi)) nx = 0.5 * (lo + hi);
-      if (Math.abs(nx - x) <= 1e-14 * Math.max(1, Math.abs(x)) || hi - lo <= 1e-15 * Math.max(1, Math.abs(x))) { x = nx; break; }
+      // stopping rule relative to the mixture's own scale (sc), never to 1: an absolute floor made quantiles
+      // wrong for outcomes measured in very small units
+      if (Math.abs(nx - x) <= 1e-14 * Math.max(sc, Math.abs(x)) || hi - lo <= 1e-15 * Math.max(sc, Math.abs(x))) { x = nx; break; }
       x = nx;
     }
     return x;
@@ -254,7 +256,10 @@
   function goldenMax(f, a, b) {
     const gr = (Math.sqrt(5) - 1) / 2;
     let c = b - gr * (b - a), d = a + gr * (b - a), fc = f(c), fd = f(d);
-    for (let it = 0; it < 300 && (b - a) > 1e-14 * Math.max(1, Math.abs(a) + Math.abs(b)); it++) {
+    // stop relative to the starting bracket (and to rounding), never to an absolute width: the result must not
+    // depend on the unit of x
+    const w0 = b - a;
+    for (let it = 0; it < 300 && (b - a) > Math.max(1e-12 * w0, 2.3e-16 * (Math.abs(a) + Math.abs(b))); it++) {
       if (fc > fd) { b = d; d = c; fd = fc; c = b - gr * (b - a); fc = f(c); }
       else { a = c; c = d; fc = fd; d = a + gr * (b - a); fd = f(d); }
     }
@@ -304,7 +309,7 @@
     const cross = (i, c) => {             // pdf - c changes sign between xs[i] and xs[i+1]
       let a = xs[i], b = xs[i + 1];
       const up = pd[i] < c;
-      for (let it = 0; it < 80 && b - a > 1e-15 * Math.max(1, Math.abs(a)); it++) {
+      for (let it = 0; it < 80 && b - a > 2.3e-16 * (Math.abs(a) + Math.abs(b)); it++) {
         const m = 0.5 * (a + b);
         if ((pdf(m) < c) === up) a = m; else b = m;
       }
@@ -399,6 +404,9 @@
       se.push(num(s.se, lab + ' SE', true));
     });
     const k = y.length, v = se.map(s => s * s);
+    // the tau grid runs from e^-40 to e^80 times the RMS standard error and tau is squared
+    // below about 1e-145 the precisions 1 / SE^2 are near the largest number and their weighted sums lose digits or overflow
+    v.forEach((x, i) => { if (!(x > 1e-290) || !Number.isFinite(x * Math.exp(2 * U_HI))) throw new Error('Study ' + (i + 1) + ' SE = ' + se[i] + ': outside the supported numerical range (about 1e-145 to 1e+100). Rescale the outcome (for example to other units) and run again.'); });
     const level = opts.level == null ? 0.95 : num(opts.level, 'Credible level', true);
     if (!(level > 0 && level < 1)) throw new Error('Credible level = ' + level + ': must be between 0 and 1.');
     const mp = opts.muPrior || { type: 'flat' };
@@ -431,13 +439,23 @@
     if (!(uHi > uLo)) throw new Error('Tau prior upper bound is too small relative to the standard errors.');
     const nodes = [];
     let C = -Infinity;
+    let priorMass = 0;
     const geom = eachNode(uLo, uHi, (u, w, p) => {
       const t = Math.exp(u), lp = logpost(t);
+      if (prior.proper) { const ld = prior.logd(t); if (Number.isFinite(ld)) priorMass += w * Math.exp(u + ld); }
       if (!Number.isFinite(lp)) return;
       const l = Math.log(w) + u + lp;
       nodes.push({ t, l, p, c: cond(t) });
       if (lp > C) C = lp;
     });
+    // A proper prior must integrate to 1 on the grid that integrates the posterior. If it does not, the prior is
+    // too narrow for the panels (a log-normal with sdlog near 0.001) or lies below or above the grid (a scale of
+    // 1e-20 standard errors), and the posterior, the marginal likelihood and the Bayes factors would be wrong
+    // with no sign of it. (The conventional prior is normalised on this grid, so it is not checked.)
+    if (prior.proper && prior.type !== 'conventional' && !(Math.abs(priorMass - 1) <= 1e-6))
+      throw new Error('The tau prior (' + prior.describe + ') cannot be integrated accurately by this panel: its grid, which runs from ' +
+        Math.exp(uLo).toPrecision(3) + ' to ' + Math.exp(uHi).toPrecision(3) + ' (set from the standard errors), holds ' + Number(priorMass.toPrecision(6)) +
+        ' of the prior mass instead of 1. The prior is too narrow, or lies almost entirely below or above that range. Not fitted. Use a wider prior; for a known tau use the fixed-tau tools above.');
     if (!nodes.length || !Number.isFinite(C)) throw new Error('Posterior of tau could not be evaluated (degenerate integrand).');
     let Z = 0;
     for (const n of nodes) { n.e = Math.exp(n.l - C); Z += n.e; }
@@ -532,8 +550,12 @@
     // has1 / has2: whether the mean / SD exist (decided analytically above)
     function summarise(mf, vf, has1, has2, full, what) {
       const m = nodes.map(n => mf(n)), s2 = nodes.map(n => vf(n));
-      const mean = has1 ? avg(m, mf) : null;
-      const sd = has1 && has2 ? Math.sqrt(Math.max(0, avg(s2.map((x, j) => x + m[j] * m[j]), n => vf(n) + mf(n) * mf(n)) - mean * mean)) : null;
+      // about the first value: a mean of 1e6 with a spread of 1e-9 has no digits left for the SD otherwise
+      const at = m[0], mean = has1 ? at + avg(m.map(x => x - at), n => mf(n) - at) : null;
+      // Variance about the mean, not E[x^2] - mean^2: with estimates far from zero beside their SEs (a shift of
+      // 1e6 at SEs of 0.1) the difference of two numbers near mean^2 lost its digits and the SD was wrong while
+      // the quantiles were right. avg() is a normalised average, so the two forms are the same quantity.
+      const sd = has1 && has2 ? Math.sqrt(Math.max(0, avg(s2.map((x, j) => x + (m[j] - mean) * (m[j] - mean)), n => vf(n) + (mf(n) - mean) * (mf(n) - mean)))) : null;
       const mix = new Mixture(W, m, s2.map(Math.sqrt));
       const q = p => mix.quantile(p);
       const out = { mean, sd, median: q(0.5), lower: q(lowerP), upper: q(1 - lowerP), notes: {} };
@@ -569,9 +591,12 @@
     if (pred.mean === null) pred.notes.mean = why('The mean of the posterior predictive distribution', 2) + ' Use the median.';
     if (pred.sd === null) pred.notes.sd = why('The SD of the posterior predictive distribution', 3);
     for (const o of [tau, mu, pred]) for (const key of ['mean', 'sd']) if (o.notes[key]) warnings.push(o.notes[key]);
+    // f = v / (v + tau^2) written as 1 / (1 + tau^2 / v): tau^2 times y or v overflowed for outcomes of order
+    // 1e76 and above (the tau grid runs to e^80 standard errors) and the fit stopped with a TypeError
+    const shrinkF = (n, i) => 1 / (1 + n.t * n.t / v[i]);
     const shrink = y.map((yi, i) => summarise(
-      n => (yi * n.t * n.t + n.c.m * v[i]) / (v[i] + n.t * n.t),
-      n => { const f = v[i] / (v[i] + n.t * n.t); return v[i] * n.t * n.t / (v[i] + n.t * n.t) + f * f * n.c.s2; },
+      n => { const f = shrinkF(n, i); return yi + (n.c.m - yi) * f; },
+      n => { const r = n.t * n.t / v[i], f = shrinkF(n, i); return v[i] * (Number.isFinite(r) ? r / (1 + r) : 1) + f * f * n.c.s2; },
       true, true, opts.shrinkFull !== false, 'the effect of study ' + (i + 1)));
 
     // ---- Bayes factors H0:H1 and marginal likelihood (need proper priors)
@@ -618,6 +643,17 @@
   // ---------- optional panel ----------
   const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = x => x == null ? 'n/a' : Number.isFinite(x) ? Number(x.toPrecision(6)).toString() : 'n/a';
+  // a location of a posterior: 6 significant digits, and more where its interval is narrow beside it, so that
+  // 1000000.0946 to 1000000.3816 is not printed as "1000000 to 1000000"
+  const fmtIn = (x, o) => {
+    const w = o.upper - o.lower;
+    if (x == null || !Number.isFinite(x) || !(w > 0) || !(Math.abs(x) > 100 * w)) return fmt(x);
+    return Number(x.toPrecision(Math.min(17, 4 + Math.ceil(Math.log10(Math.abs(x) / w))))).toString();
+  };
+  // a log Bayes factor / log marginal likelihood: 6 significant digits, and never fewer than 4 decimals, so that the
+  // log printed beside a Bayes factor reproduces that factor's 4 digits (6 significant digits of -997168.7383 is
+  // -997169, whose exponential differs from the printed BF in the first digit)
+  const fmtLog = x => x == null ? 'n/a' : !Number.isFinite(x) ? 'n/a' : Math.abs(x) < 100 ? Number(x.toPrecision(6)).toString() : Number(x.toFixed(4)).toString();
   // a Bayes factor from its natural log: plain for 1e-4..1e4, else scientific
   // notation built from the log, so values beyond double range still print
   function fmtBF(lb) {
@@ -637,16 +673,16 @@
     const L = Number((r.level * 100).toPrecision(8)) + '%';
     const notes = [];
     const mom = (o, key) => {
-      if (o[key] != null || !(o.notes && o.notes[key])) return fmt(o[key]);
+      if (o[key] != null || !(o.notes && o.notes[key])) return key === 'mean' ? fmtIn(o.mean, o) : fmt(o[key]);
       if (notes.indexOf(o.notes[key]) < 0) notes.push(o.notes[key]);
       return 'does not exist [' + (notes.indexOf(o.notes[key]) + 1) + ']';
     };
     // multimodal marginals: the mode cell says so, a single shortest interval
     // that is not the whole highest-density set is labelled as such, and the
     // note (local modes, HPD set) is shown below the table
-    const sCell = o => fmt(o.slower) + ' to ' + fmt(o.supper) + (o.multimodal && o.hpd && o.hpd.length > 1 ? ' (single interval; HPD set: see multimodality note)' : '');
-    const mCell = o => fmt(o.mode) + (o.multimodal ? ' (global; multimodal: see note)' : '');
-    const row = (name, o) => [name, mCell(o), fmt(o.median), mom(o, 'mean'), mom(o, 'sd'), fmt(o.lower) + ' to ' + fmt(o.upper), sCell(o)];
+    const sCell = o => fmtIn(o.slower, o) + ' to ' + fmtIn(o.supper, o) + (o.multimodal && o.hpd && o.hpd.length > 1 ? ' (single interval; HPD set: see multimodality note)' : '');
+    const mCell = o => fmtIn(o.mode, o) + (o.multimodal ? ' (global; multimodal: see note)' : '');
+    const row = (name, o) => [name, mCell(o), fmtIn(o.median, o), mom(o, 'mean'), mom(o, 'sd'), fmtIn(o.lower, o) + ' to ' + fmtIn(o.upper, o), sCell(o)];
     const heads = ['Quantity', 'Mode', 'Median', 'Mean', 'SD', L + ' equal-tailed CrI', L + ' shortest CrI'];
     let h = '<p>Full Bayesian fit, integrated over tau. Tau prior: ' + escape(r.prior) + '. Effect prior: ' + (r.flatMu ? 'flat (improper uniform)' : 'normal') + '. k = ' + r.k + '.</p>';
     const momentNotes = [r.tau, r.mu, r.pred].flatMap(o => ['mean', 'sd'].map(key => o.notes && o.notes[key]).filter(Boolean));
@@ -657,16 +693,16 @@
     if (notes.length) h += '<ol class="bf-notes">' + notes.map(n => '<li>' + escape(n) + '</li>').join('') + '</ol>';
     if (modeNotes.length) h += '<ul class="bf-multimodal" role="note">' + modeNotes.map(n => '<li>' + escape(n) + '</li>').join('') + '</ul>';
     h += table('Shrinkage estimates (posterior of each study\'s own effect)', ['Study', 'y', 'SE', 'Median', 'Mean', 'SD', L + ' equal-tailed CrI', L + ' shortest CrI'],
-      r.shrink.map((o, i) => [r.labels[i], fmt(r.y[i]), fmt(r.se[i]), fmt(o.median), fmt(o.mean), fmt(o.sd), fmt(o.lower) + ' to ' + fmt(o.upper), sCell(o)]));
+      r.shrink.map((o, i) => [r.labels[i], fmtIn(r.y[i], o), fmt(r.se[i]), fmtIn(o.median, o), fmtIn(o.mean, o), fmt(o.sd), fmtIn(o.lower, o) + ' to ' + fmtIn(o.upper, o), sCell(o)]));
     const bfNote = r.priorProper ? '' : ' (not available: the tau prior is improper)';
     const muNote = r.flatMu ? ' (needs a proper effect prior)' : bfNote;
     const tauNote = r.bf_tau0_note ? ' (flat effect prior: see note below)' : '';
     h += table('Bayes factors (H0 : H1) and marginal likelihood', ['Quantity', 'Value'], [
       ['BF for tau = 0' + bfNote + tauNote, fmtBF(r.log_bf_tau0)],
-      ['log BF for tau = 0' + bfNote + tauNote, fmt(r.log_bf_tau0)],
+      ['log BF for tau = 0' + bfNote + tauNote, fmtLog(r.log_bf_tau0)],
       ['BF for mu = 0' + muNote, fmtBF(r.log_bf_mu0)],
-      ['log BF for mu = 0' + muNote, fmt(r.log_bf_mu0)],
-      ['log marginal likelihood' + muNote, fmt(r.logml)]]);
+      ['log BF for mu = 0' + muNote, fmtLog(r.log_bf_mu0)],
+      ['log marginal likelihood' + muNote, fmtLog(r.logml)]]);
     if (r.bf_tau0_note) h += '<p class="bf-flat-note" role="note">' + escape(r.bf_tau0_note) + '</p>';
     return h;
   }
@@ -692,6 +728,8 @@
       '<button type="button" id="bf-run">Run full Bayesian fit</button><div id="bf-result" aria-live="polite"></div></details>';
     d.body.appendChild(s);
     const get = id => d.getElementById('bf-' + id), out = get('result');
+    // an R answer on the page was for the panel as it was: r-check.js clears it
+    const changed = () => { if (root.dispatchEvent && root.Event) root.dispatchEvent(new root.Event('bayesian-ma:analysis-change')); };
     get('run').addEventListener('click', () => {
       out.textContent = '';
       try {
@@ -699,16 +737,19 @@
         // no partial fit after a refused row, as on the rest of the page
         if (parsed.warnings.length) throw new Error('Not fitted. Correct or remove: ' + parsed.warnings.join('; '));
         if (!parsed.studies.length) throw new Error('No valid study rows.');
-        const r = fit(parsed.studies, readOptions(get));
+        const o = readOptions(get), n = x => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 'type' ? v : Number(v)]));
+        const r = fit(parsed.studies, o);
+        r.options = { tauPrior: n(o.tauPrior), muPrior: n(o.muPrior) };   // what the R script (r-check.js) repeats
         api.last = r;
         out.innerHTML = renderHTML(r, []);
       } catch (e) { api.last = null; out.textContent = e.message; }
+      changed();
     });
-    const invalidate = () => { if (out.innerHTML || out.textContent) { api.last = null; out.textContent = 'Inputs changed. Run full Bayesian fit again.'; } };
+    const invalidate = () => { if (out.innerHTML || out.textContent) { const had = api.last; api.last = null; out.textContent = 'Inputs changed. Run full Bayesian fit again.'; if (had) changed(); } };
     s.addEventListener('input', invalidate); s.addEventListener('change', invalidate);
     d.getElementById('f-data').addEventListener('input', invalidate);
     d.addEventListener('change', e => { if (e.target && e.target.id === 'file-import') invalidate(); });
-    d.addEventListener('click', e => { if (e.target && /^btn-/.test(e.target.id || '')) invalidate(); });
+    d.addEventListener('click', e => { if (e.target && /^btn-(?!r-)/.test(e.target.id || '')) invalidate(); });   // btn-r-*: the R check changes no input
   }
 
   const api = { fit, makePrior, PRIORS, renderHTML, mount, readOptions, pnorm, fmtBF, last: null };

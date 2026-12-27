@@ -121,6 +121,24 @@
     var res = Engine.fivenumRows(input, { method: [settings.meanMethod || "default", settings.sdMethod || "default"],
       test: settings.test !== false, transf: settings.transf !== false });
     var m = res.method;
+    // QE and MLN (estmeansd) are numerical fits whose result depends on the size of the numbers, so mean and SD do not
+    // scale exactly with the measurement unit. The shown values stay estmeansd's. For comparison each such row is also
+    // fitted with its summaries in units of its median (unit-free input) and scaled back; unitCheck holds the result.
+    var unitMethods = (UNIT_DEP[m[0]] || UNIT_DEP[m[1]]);
+    function unitCheck(o, s, inp) {
+      if (!unitMethods || o.error || o.excluded || !(isFinite(o.mean) && isFinite(o.sd))) return null;
+      var vals = [s.min, s.q1, s.median, s.q3, s.max].filter(function (x) { return typeof x === "number" && isFinite(x); });
+      var sc = s.median > 0 && isFinite(s.median) ? s.median : Math.max.apply(null, vals.map(Math.abs));
+      if (!(sc > 0) || !isFinite(sc)) return null;
+      var u;
+      try {
+        u = Engine.fivenumRows([{ min: s.min / sc, q1: s.q1 / sc, median: s.median / sc, q3: s.q3 / sc, max: s.max / sc, n: s.n, dist: inp.dist }],
+          { method: [m[0], m[1]], test: settings.test !== false, transf: settings.transf !== false }).rows[0];
+      } catch (e) { return null; }
+      if (!u || u.error || !(isFinite(u.mean) && isFinite(u.sd)) || !(u.sd > 0)) return null;
+      var mean = u.mean * sc, sd = u.sd * sc, gap = Math.max(Math.abs(o.mean - mean), Math.abs(o.sd - sd)) / sd;
+      return { mean: mean, sd: sd, gap: gap, threshold: UNIT_GAP, differs: gap > UNIT_GAP, scale: sc };
+    }
     var rows = res.rows.map(function (o, i) {
       var s = studies[i], notes = s.warnings.slice();
       if (o.error) notes.push("Refused: " + o.error + ". (R's conv.fivenum stops the whole call here; the other studies are estimated.)");
@@ -143,22 +161,28 @@
       // gives, so the mean and SD are withheld rather than shown as R's (Codex #880); both candidates are in the notes.
       var withhold = !!(o.estmeansd && o.estmeansd.qbetaUncertain);
       if (withhold) notes.push("mean and SD withheld: R gives one of the two fits named above (beta or " + o.estmeansd.dist + "), depending on whether its qbeta() warns; the page cannot tell which");
+      var uc = unitCheck(o, s, input[i]);
+      if (uc && uc.differs && !withhold) notes.push("unit caution: this estmeansd " + (UNIT_DEP[m[0]] ? m[0] : m[1]) + " value depends on the unit of measurement; the same summaries entered in units of the median give mean "
+        + sigfig(uc.mean) + ", SD " + sigfig(uc.sd) + " in the entered unit");
       return { study: s.study, line: s.line, n: s.n, case: o.case, dist: o.dist === null ? "NA" : o.dist, mean: withhold ? NaN : o.mean, sd: withhold ? NaN : o.sd, tval: o.tval, crit: o.crit,
         sig: o.sig, flag: flag, excluded: o.excluded, error: o.error, notes: notes, estmeansd: o.estmeansd || null,
         // estmeansd's own answer is unreliable (degenerate MLN fit) or path-dependent (QE Weibull start): shown visibly
         unreliable: !!(o.estmeansd && (o.estmeansd.degenerate || o.estmeansd.weibullStartUncertain || o.estmeansd.pathSensitive || o.estmeansd.qbetaUncertain)),
         failed: !!(EST[m[0]] && o.notes.some(function (t) { return /^estmeansd \w+\.mean\.sd fails here/.test(t); })),
+        unitCheck: withhold ? null : uc,
         input: { min: s.min, q1: s.q1, median: s.median, q3: s.q3, max: s.max, dist: input[i].dist } };
     });
-    return { rows: rows, method: m, test: res.test, testArg: res.testArg, transf: res.transf, dist: dist, warnings: res.warnings,
+    return { unitDependent: rows.filter(function (r) { return r.unitCheck && r.unitCheck.differs; }).length, rows: rows, method: m, test: res.test, testArg: res.testArg, transf: res.transf, dist: dist, warnings: res.warnings,
       reference: "metafor::conv.fivenum (metafor 4.8-0)" };
   }
 
+  var UNIT_DEP = { qe: true, mln: true }, UNIT_GAP = 1e-3;
+  function sigfig(x) { return String(+x.toPrecision(5)); }
   function fnum(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d) : "—"; }
   function full(x) { return (typeof x === "number" && x === x) ? String(x) : "NA"; }
 
   function toCSV(result) {
-    var q = function (x) { return '"' + String(x).replace(/"/g, '""') + '"'; };
+    var q = function (x) { var s = String(x); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s)))) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     var head = ["study", "n", "min", "q1", "median", "q3", "max", "case", "dist", "mean", "sd", "skew_T", "skew_crit", "skew_sig",
       "mean_method", "sd_method", "test", "transf", "notes"];
     var lines = [head.join(",")];
@@ -185,6 +209,8 @@
     // number there whichever family it keeps, so the script leaves that row's mean, SD and family unchecked.
     var undecided = function (r) { return !!(r.estmeansd && r.estmeansd.qbetaUncertain); };
     L.push("# median-to-mean: check the 'More methods (metafor conv.fivenum)' panel against metafor::conv.fivenum.");
+    if (result.unitDependent) L.push("# Unit caution: for " + result.unitDependent + " of these studies the estmeansd value depends on the unit of measurement (the same summaries",
+      "# in units of the median give a mean or SD that differs by more than 1e-3 of the SD). The values checked below are estmeansd's in the entered unit; see the notes column of the CSV.");
     if (est) {
       L.push("# method = \"" + m + "\" calls estmeansd::" + m + ".mean.sd for every study (install.packages(\"estmeansd\")).");
       if (m === "qe") L.push("# qe is deterministic: means, SDs and the selected distribution are compared to 1e-6 (relative); 2e-3 for a gamma fit, where R's optimiser can stop elsewhere.");
@@ -349,6 +375,8 @@
       if (unrel.length) msgs.push("Warning: " + unrel.map(function (r) { return r.study; }).join(", ") + " -- " +
         (unrel.some(function (r) { return r.estmeansd.degenerate; }) ? "degenerate MLN fit (lambda at the edge of estmeansd's search interval or a negligible scale): " : "") +
         "R's own estimate is unreliable or depends on its optimiser's path here; see the row notes.");
+      if (res.unitDependent) msgs.push("Unit caution: for " + res.rows.filter(function (r) { return r.unitCheck && r.unitCheck.differs; }).map(function (r) { return r.study; }).join(", ") +
+        " the " + (UNIT_DEP[res.method[0]] ? res.method[0] : res.method[1]) + " estimate (as R estmeansd) depends on the unit of measurement: the same summaries in units of the median give a different mean or SD (more than 1e-3 of the SD). Both values are in the row notes; the mean and SD columns are estmeansd's.");
       el("fm-status").textContent = msgs.join(" ");
       last = res;
       root.__almM2MFivenumBatch = function () { return last; };

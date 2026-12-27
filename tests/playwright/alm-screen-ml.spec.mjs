@@ -11,9 +11,8 @@ async function hook(page) {
 // A linearly separable labelled set: cardiology (include) vs molecular/animal
 // (exclude), plus two unlabelled probes that should rank on the right side.
 // 8 docs per class with rotated vocabulary so no signature term appears in >40%
-// of the 18 docs — otherwise the shipped max-df=0.4 cut (correct on real
-// hundred/thousand-doc corpora) would filter the discriminative terms out of this
-// toy fixture and collapse separation to a near-tie.
+// of the 18 docs (the "nb" mode's max-df=0.4 cut would drop such a term; the default
+// "svm" mode has no such cut).
 const SEP = [
   { id: "i1", title: "cardiac heart failure mortality", abstract: "ejection fraction reduced hospitalization", r1: { d: "include" } },
   { id: "i2", title: "heart failure ejection outcomes", abstract: "cardiac ventricular mortality reduced", r1: { d: "include" } },
@@ -53,15 +52,15 @@ test("trains and separates: unlabelled cardiac probe ranks above molecular probe
   expect(out.res.inc).toBe(8);
   expect(out.res.exc).toBe(8);
   expect(out.res.ranked).toBe(18); // all 18 non-dup records scored (16 labelled + 2 probes)
-  // scores are valid probabilities
+  // scores lie on 0-1; in the default "svm" mode only their order is meaningful, so no 0.5 cut-off is tested
   for (const s of [out.uInc, out.uExc, out.i1, out.e1]) {
     expect(s).toBeGreaterThanOrEqual(0);
     expect(s).toBeLessThanOrEqual(1);
   }
   // separability
   expect(out.uInc).toBeGreaterThan(out.uExc);
-  expect(out.uInc).toBeGreaterThan(0.5);
-  expect(out.uExc).toBeLessThan(0.5);
+  expect(out.i1).toBeGreaterThan(out.uExc); // the include side stays above both exclude-side records, not just its own pair
+  expect(out.uInc).toBeGreaterThan(out.e1);
   expect(out.i1).toBeGreaterThan(out.e1);
   // explainability: non-empty positive & negative term lists
   expect(out.terms.pos.length).toBeGreaterThan(0);
@@ -207,4 +206,28 @@ test("duplicate records are not assigned an ML score", async ({ page }) => {
     return window.__almScreenpro.mlScoreOf("dupe");
   }, SEP);
   expect(dupScore).toBeNull();
+});
+
+// The SVM ranker took about 1.7 GB and froze the tab for about 107 s on 40,000 records, so it is the default only up to 20,000.
+test("above 20,000 records the default ranker is naive Bayes, and the page says so", async ({ page }) => {
+  await hook(page);
+  const run = (n) => page.evaluate(([recs, n]) => {
+    const all = recs.slice();
+    for (let i = all.length; i < n; i++) all.push({ id: "p" + i, title: "cellular pathway w" + i + "a x" + (i * 7) + "b y" + (i * 13) + "c", abstract: "murine receptor assay" });
+    window.__almScreenpro.setState({ records: all });
+    const res = window.__almScreenpro.mlTrain(), st = window.__almScreenpro.state();
+    return { ok: res.ok, msg: res.msg, ranked: res.ranked, version: st.modelRun.version, mode: st.modelRun.config.mode,
+      uInc: window.__almScreenpro.mlScoreOf("u_inc"), uExc: window.__almScreenpro.mlScoreOf("u_exc") };
+  }, [SEP, n]);
+  const small = await run(18);
+  expect(small.mode).toBe("svm");
+  expect(small.msg).not.toContain("Naive Bayes");
+  const big = await run(20500);
+  expect(big.ok).toBe(true);
+  expect(big.ranked).toBeGreaterThan(20000); // a few made-up records are flagged as duplicates
+  expect(big.version).toBe("screen-nb-v2");
+  expect(big.mode).toBe("nb");
+  expect(big.msg).toContain("more than 20,000 records");
+  expect(big.msg).toContain("Naive Bayes");
+  expect(big.uInc).toBeGreaterThan(big.uExc);
 });
