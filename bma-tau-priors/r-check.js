@@ -147,7 +147,7 @@
 
   function buildScript(c) {
     var p = c.page, s = c.rows, L = [];
-    L.push("## allmeta bma-tau-priors -- R check of the numbers this page displayed");
+    L.push("## Ahmadmeta bma-tau-priors -- R check of the numbers this page displayed");
     L.push("## Generated " + new Date().toISOString() + " from the inputs the page analysed (k = " + s.length + ").");
     L.push("## Run: Rscript bma-tau-priors-check.R   (base R; bayesmeta, if installed, adds a descriptive cross-check)");
     L.push("");

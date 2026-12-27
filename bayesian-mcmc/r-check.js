@@ -140,7 +140,7 @@
 
   function buildScript(c) {
     var p = c.page, s = c.rows, L = [];
-    L.push("## allmeta bayesian-mcmc -- R check of the numbers this page displayed");
+    L.push("## Ahmadmeta bayesian-mcmc -- R check of the numbers this page displayed");
     L.push("## Generated " + new Date().toISOString() + " from the inputs and seed of the run on screen (k = " + s.length + ").");
     L.push("## Run: Rscript bayesian-mcmc-check.R   (base R; bayesmeta, if installed, adds a descriptive cross-check)");
     L.push("");

@@ -2,7 +2,7 @@
 
 Suite of publication-bias and small-study-effect tests: Egger, Peters, Begg, Harbord, trim-and-fill, PET-PEESE, and Copas.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/pubbias-tests/
 
@@ -73,7 +73,7 @@ Egger row. R check: `hub/shared/tests/_regtest_variants_gen.mjs`, fixture
 
 ## Cite as
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the Ahmadmeta release and the relevant method paper(s).
 
 ## Reproducibility
 

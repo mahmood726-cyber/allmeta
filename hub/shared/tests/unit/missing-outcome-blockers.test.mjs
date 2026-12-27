@@ -39,7 +39,7 @@ test('R export explicitly limits reproduction to metasens and warns before runni
     assert.equal(main.k, incr === 'standard' ? 4 : 3);
     const script = vm.runInNewContext(`${body}\nrScript()`, { K, last: { opts, studies: ref.sets.edge, main } });
     assert.match(script.split('\n')[0], /metasens comparison/i);
-    assert.doesNotMatch(script, /as run on the allmeta page/);
+    assert.doesNotMatch(script, /as run on the Ahmadmeta page/);
     if (incr === 'standard') {
       const warning = script.indexOf('warning("');
       assert.ok(warning >= 0 && warning < script.indexOf('library(meta)'), 'warn before fitting the comparison model');

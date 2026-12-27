@@ -1,6 +1,6 @@
 // Regression pins for faults found in R packages that this project uses as references or that cover the same methods:
 // epiR 3.0.3, metamisc 0.4.0, fragility 2.0, exactmeta 1.0-2, hetmeta 0.1.0, poth 0.3-0, metarep 1.2.1, nmarank 0.3-0.1.
-// Each test gives an allmeta engine an input on which the package goes wrong and checks the engine against an
+// Each test gives an Ahmadmeta engine an input on which the package goes wrong and checks the engine against an
 // independent value: metafor / meta output (fixtures/rbug-refpkg-reference.R -> .json) or a formula written here.
 // The package's own wrong value is recorded beside it, so the test also shows that the input is in the fault regime.
 // A pass means only that the engine does not show these specific faults on the tested inputs.

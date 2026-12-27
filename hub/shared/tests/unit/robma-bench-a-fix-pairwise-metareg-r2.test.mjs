@@ -1,4 +1,4 @@
-// allmeta vs RoBMA 5.0.0 fault register, lane A. SHARED fault (F1) in Pairwiseai/app.js metaRegressionR2().
+// Ahmadmeta vs RoBMA 5.0.0 fault register, lane A. SHARED fault (F1) in Pairwiseai/app.js metaRegressionR2().
 // RoBMA 5.0.0: with `~ 0 + x` the moderator is centred and the intercept dropped, so y = b (x - mean(x)) is fitted.
 // allmeta: metaRegressionR2(yi, vi, moderator) centres the moderator at its UNWEIGHTED mean and then takes
 //   beta1 = sum w (x - xbar) y / sum w (x - xbar)^2

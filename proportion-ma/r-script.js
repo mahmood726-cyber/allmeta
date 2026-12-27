@@ -34,7 +34,7 @@
       return 'c(' + pairs.map(function (p) { return '`' + p[0] + '` = ' + rNum(p[1]); }).join(', ') + ')';
     };
     var L = [];
-    L.push('# Self-checking R script exported by allmeta proportion-ma.');
+    L.push('# Self-checking R script exported by Ahmadmeta proportion-ma.');
     L.push('# It refits the analysis shown on the page with metafor (escalc + rma) and compares every number with the');
     L.push('# page values recorded below. Requires the metafor package (validated against 5.2-1).');
     L.push('# Tolerance 1e-6 relative to max(1, |R value|) (the tau2 estimators are iterative; the closed-form quantities agree far closer).');

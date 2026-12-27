@@ -12,7 +12,7 @@
   }
   function rScript(pairs, s) {
     var v = function (h) { return "c(" + pairs.map(h).map(String).join(", ") + ")"; }, at = function (r) { return s.points.filter(function (p) { return p.rho === r; })[0]; }, lo = at(s.rho[0]), hi = at(s.rho[1]);
-    return ["# Calibrated interval for the trial-level R2 of the allmeta Surrogate validation page, checked in R. Needs metafor. Takes a few minutes.",
+    return ["# Calibrated interval for the trial-level R2 of the Ahmadmeta Surrogate validation page, checked in R. Needs metafor. Takes a few minutes.",
       "d <- data.frame(s = " + v(function (p) { return p.s; }) + ",", "  f = " + v(function (p) { return p.f; }) + ",", "  seS = " + v(function (p) { return p.seS; }) + ",", "  seF = " + v(function (p) { return p.seF; }) + ",", "  r = " + v(function (p) { return p.rho || 0; }) + ")",
       "# correlation tested, page's likelihood-ratio statistic, page's simulated p-value (" + s.B + " datasets)",
       "ends <- data.frame(rho = c(" + lo.rho + ", " + hi.rho + "), T = c(" + lo.T + ", " + hi.T + "), p = c(" + lo.p + ", " + hi.p + "))",

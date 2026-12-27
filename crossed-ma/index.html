@@ -70,7 +70,7 @@
   <script defer src="struct-panel.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
 
   <header>
     <h1>Crossed and multilevel random effects <span style="font-size:.8rem;color:var(--muted);font-weight:400">· several variance components</span></h1>
@@ -410,7 +410,7 @@
         inp = clean.input;
         f = Object.assign({}, f, { names: f.names.map(clean.safe), terms: f.terms.map(function (t) { return Object.assign({}, t, { name: clean.term(t.name), columns: t.columns.map(clean.safe) }); }) });
       }
-      var L = ["# Meta-analysis with several random-intercept terms, as run on the allmeta page", "# 'Crossed and multilevel random effects' (crossed-ma). Needs the R package metafor.", "library(metafor)", "", "dat <- data.frame("];
+      var L = ["# Meta-analysis with several random-intercept terms, as run on the Ahmadmeta page", "# 'Crossed and multilevel random effects' (crossed-ma). Needs the R package metafor.", "library(metafor)", "", "dat <- data.frame("];
       if (clean) L.splice(2, 0, "# A NUL character (U+0000) in a label or name cannot be written in R; it is shown as <U+0000> here.");
       L.push("  yi = " + K.rVec(inp.yi) + ",", "  vi = " + K.rVec(inp.vi) + ",");
       Object.keys(inp.columns).forEach(function (c) { L.push("  " + rName(c) + " = " + K.rStrVec(inp.columns[c]) + ","); });

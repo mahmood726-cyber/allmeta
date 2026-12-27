@@ -36,7 +36,7 @@ const REF_BF10 = [0.2318, 0.1269, 0.1316, 0.1339, 0.1055, 0.0856, 0.1640, 0.4962
 test('the simulated data are what the header says (inverse-variance z and the page-independent reference)', () => {
   const z = NULLHET.map((d) => { let sw = 0, swy = 0; d.y.forEach((v, i) => { const w = 1 / d.se[i] ** 2; sw += w; swy += w * v; }); return swy / Math.sqrt(sw); });
   assert.deepEqual(z.map((x) => x.toFixed(2)), ['-1.35', '-4.16', '1.52', '0.61', '-0.53', '-0.19', '1.84', '-3.02']);
-  // allmeta's own four-model page engine agrees with the python reference on these data
+  // Ahmadmeta's own four-model page engine agrees with the python reference on these data
   const R = createRequire(import.meta.url)(path.join(ROOT, 'shared/robma.js'));
   NULLHET.forEach((d, i) => assert.ok(Math.abs(R.analysis(d.y, d.se).bfEffect - REF_BF10[i]) < 5e-4, `seed ${2001 + i}`));
 });

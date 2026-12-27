@@ -16,7 +16,8 @@ for(const [app,adapter] of cases) test(`baseline/current replay ${app}`,async({b
   // mh-peto's baseline page predates the fragility 'convention' option (PR #516): pair it with the
   // fragility engine of the same commit, so the baseline replays the code that was actually validated.
   if(baseline) for(const file of [app+'/index.html','hub/shared/plot-export.js',...(app==='gosh'?['gosh/validate/adapter.js']:[]),...(app==='mh-peto'?['shared/fragility.js']:[])]) {
-   const body=execFileSync('git',['show','14e042c:'+file],{cwd:root,encoding:'utf8',maxBuffer:10000000});
+   const body=execFileSync('git',['show','14e042c:'+file],{cwd:root,encoding:'utf8',maxBuffer:10000000})
+    .replace(/(?<![A-Za-z0-9_:\/\\.@#-])allmeta(?![A-Za-z0-9_:\/\\@#-])(?!\.[A-Za-z0-9])/g,'Ahmadmeta'); // the old page shown under the current display name; only the name differs
    await page.route('**/'+file,route=>route.fulfill({body,contentType:file.endsWith('.html')?'text/html':'application/javascript'}));
   }
   await page.goto(ALM_BASE_URL + '/'+app+'/index.html');

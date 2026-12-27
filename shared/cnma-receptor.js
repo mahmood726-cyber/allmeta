@@ -2,9 +2,9 @@
  * ============================================================================
  * Ported from glp1-doseresp-nma/glp1-obesity-mbnma/cnma_incretin.py (`cnma_wls`),
  * which is R-VALIDATED vs netmeta::discomb to 1e-6 with a fail-closed assert and
- * gated on allmeta's existing component-nma oracle (component-nma/tests/fixtures/
+ * gated on Ahmadmeta's existing component-nma oracle (component-nma/tests/fixtures/
  * cnma-oracle.json). This is a VALIDATED module (oracle-backed), NOT Experimental.
- * (Convention note: future *claim-only* ports into allmeta should carry an
+ * (Convention note: future *claim-only* ports into Ahmadmeta should carry an
  * "Experimental" label; this module is exempt — it ships with an oracle-gated
  * parity spec, shared/tests/cnma-receptor-parity.spec.mjs.)
  *
@@ -12,7 +12,7 @@
  * closed form (= netmeta::discomb, inactive="control"). When the network is
  * consistent (tau2=0, as in the cnma-tiny oracle) common == random, so the
  * closed-form additive WLS matches discomb's component effects + SE and the
- * additive Q decomposition exactly. The math mirrors the allmeta component-nma
+ * additive Q decomposition exactly. The math mirrors the Ahmadmeta component-nma
  * app's inline `invert`/`wls` (same Gauss-Jordan partial-pivot inverse).
  *
  * EXTENSION/DEMO: receptorDecompose() applies the same WLS to the GLP-1 / GIP /
@@ -98,7 +98,7 @@
     return { est, se: Math.sqrt(Math.max(0, v)) };
   }
 
-  // The cnma-tiny corpus — the EXACT fixture behind allmeta's discomb oracle.
+  // The cnma-tiny corpus — the EXACT fixture behind Ahmadmeta's discomb oracle.
   var CNMA_TINY = {
     comps: ["a", "b", "c"],
     rows: [

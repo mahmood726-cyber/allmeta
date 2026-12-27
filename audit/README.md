@@ -1,6 +1,6 @@
 # audit/ — runtime-health auditor
 
-Runs a Playwright L2 probe across every in-repo allmeta app and emits
+Runs a Playwright L2 probe across every in-repo Ahmadmeta app and emits
 `runtime-health.{json,csv,md,html}` at the repo root.
 
 ## Run

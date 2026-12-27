@@ -95,7 +95,7 @@
   function rScript(studies, res) {
     var numeric = res.type === "numeric", method = res.method, test = res.test;
     var L = [
-      "# Moderator analysis exported from allmeta correlation-ma (Fisher z scale).",
+      "# Moderator analysis exported from Ahmadmeta correlation-ma (Fisher z scale).",
       "suppressPackageStartupMessages(library(metafor))",
       "dat <- data.frame(",
       "  label = c(" + studies.map(function (s) { return rStr(s.label); }).join(", ") + "),",

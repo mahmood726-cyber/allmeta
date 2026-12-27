@@ -1,4 +1,4 @@
-# allmeta — "best, most-tested MA suite in the world" roadmap
+# Ahmadmeta — "best, most-tested MA suite in the world" roadmap
 
 > Living plan, written 2026-05-30. Tracks what is DONE and the prioritised work to
 > finish. Companion to `PROGRESS.md` (session notes) and `GOVERNANCE.md` (the quality
@@ -154,7 +154,7 @@ meta-regression (covariate-conditional), multilevel-ma (two variance components)
   via the NMA design matrix) and webr-validator (independent cross-check) are deliberately
   excluded: ma-core's simple-IV τ² does not apply.
 - **TruthCert on every export**: optionally HMAC-sign the Methods+Results report so a reader
-  can verify it was produced by allmeta and not altered.
+  can verify it was produced by Ahmadmeta and not altered.
 - **Dataset interop**: import/export RevMan `.rm5`/`.rm6`, CSV templates, and Cochrane data.
 - **Performance**: lazy-load heavy apps (nma-pro-v2 ~4.6s); Web Worker for MCMC/bootstrap.
 

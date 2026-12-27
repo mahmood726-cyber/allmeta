@@ -14,7 +14,7 @@
  * It prints each quantity next to the page's value, the absolute difference and a final "MATCH n/n"
  * or "MISMATCH" line. Tolerance = half a unit of the page's displayed last decimal. The in-page check
  * runs the SAME script in WebR via the unchanged ../shared/webr-runner.js (metafor and mvtnorm are in
- * the allmeta WebR bundle).
+ * the Ahmadmeta WebR bundle).
  */
 (function (global) {
   "use strict";
@@ -48,7 +48,7 @@
     var hasB = typeof p.bnd === "number" && isFinite(p.bnd);
     var model = state.model === "DL" ? "DL" : "FE";
     var L = [
-      "# allmeta tsa: R check of the trial sequential analysis currently on the page",
+      "# Ahmadmeta tsa: R check of the trial sequential analysis currently on the page",
       "# Generated " + new Date().toISOString() + " from the page's current inputs.",
       "# R reference (paper 46): RIS closed form (base R qnorm); fixed-effect pool metafor::rma(method = \"FE\");",
       "# Lan-DeMets O'Brien-Fleming-type boundary with TOTAL two-sided spending a(t) = 2 - 2 pnorm(qnorm(1 - alpha/2)/sqrt(t)),",

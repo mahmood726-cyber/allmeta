@@ -514,7 +514,7 @@
   }
 
   // robumeta + clubSandwich script that locates the same tipping points with uniroot, for running in R.
-  // It is generated from the same data block as toRScript. allmeta cannot run it where R is not installed;
+  // It is generated from the same data block as toRScript. Ahmadmeta cannot run it where R is not installed;
   // the file says so, and the page does not claim the comparison was made.
   function toRhoTippingRScript(state, alpha) {
     alpha = alpha === undefined ? 0.05 : alpha;
@@ -523,8 +523,8 @@
     if (idx < 0) throw new Error("rho tipping script: could not find the fit line");
     var m = /^fit <- robu\((.*?), data = d,/.exec(lines[idx]), formula = m[1];
     var L = lines.slice(0, idx);
-    L.push("# ---- Tipping points in the working correlation rho (allmeta rve-meta) ----");
-    L.push("# NOT RUN by allmeta: it has no R here. Run this in R and compare with the tipping points shown on the page.");
+    L.push("# ---- Tipping points in the working correlation rho (Ahmadmeta rve-meta) ----");
+    L.push("# NOT RUN by Ahmadmeta: it has no R here. Run this in R and compare with the tipping points shown on the page.");
     L.push("at_rho <- function(rho) {");
     L.push("  f <- robu(" + formula + ", data = d, studynum = cluster, var.eff.size = vi,");
     L.push("            modelweights = \"CORR\", rho = rho, small = TRUE)");
@@ -610,8 +610,8 @@
     while (names.length < q) names.push("x" + (names.length + 1));
     var cols = rColumnNames(names);
     var L = [];
-    L.push("# robumeta / clubSandwich reproduction of an allmeta rve-meta fit");
-    L.push("# Generated " + (state.generated || new Date().toISOString()) + " by allmeta rve-meta " + (state.version || ""));
+    L.push("# robumeta / clubSandwich reproduction of an Ahmadmeta rve-meta fit");
+    L.push("# Generated " + (state.generated || new Date().toISOString()) + " by Ahmadmeta rve-meta " + (state.version || ""));
     var hier = state.model === "HIER";
     L.push("# Reference functions: robumeta::robu(modelweights = \"" + (hier ? "HIER" : "CORR") + "\", small = TRUE) and");
     L.push("# clubSandwich::coef_test(vcov = \"CR2\", test = \"Satterthwaite\").");
@@ -692,7 +692,7 @@
     return {
       _schema: "allmeta.rve-meta.result.v2",
       software: {
-        app: "allmeta rve-meta",
+        app: "Ahmadmeta rve-meta",
         version: bi.version || null,
         build_sha: bi.sha || null,
         url: "https://mahmood726-cyber.github.io/allmeta/rve-meta/",
@@ -770,9 +770,9 @@
 
   function toReportMarkdown(res, today) {
     var m = res.model, L = [];
-    L.push("# Robust variance estimation meta-regression (allmeta rve-meta)");
+    L.push("# Robust variance estimation meta-regression (Ahmadmeta rve-meta)");
     L.push("");
-    L.push("_Generated " + (today || new Date().toISOString().slice(0, 10)) + " with allmeta rve-meta" + (res.software.version ? " " + res.software.version : "") + (res.software.build_sha ? " (build " + res.software.build_sha.slice(0, 7) + ")" : "") + ", " + res.software.url + "._");
+    L.push("_Generated " + (today || new Date().toISOString().slice(0, 10)) + " with Ahmadmeta rve-meta" + (res.software.version ? " " + res.software.version : "") + (res.software.build_sha ? " (build " + res.software.build_sha.slice(0, 7) + ")" : "") + ", " + res.software.url + "._");
     L.push("");
     L.push("## Methods");
     L.push("");

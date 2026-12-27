@@ -8,7 +8,7 @@ dataset. If an imported reference is invalid, the current reference is retained 
 to that dataset; otherwise the first treatment is selected. Recognised legacy states without a tau setting restore DL.
 Loading any example resets the direction of benefit, including the generic example's smaller-is-better default.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/nma/
 
@@ -89,7 +89,7 @@ Where the panel differs from R on purpose:
 
 ## Cite as
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the Ahmadmeta release and the relevant method paper(s).
 
 ## Reproducibility
 

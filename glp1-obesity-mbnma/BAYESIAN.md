@@ -20,7 +20,7 @@ Here the between-agent shrinkage variances are ESTIMATED (NUTS clears the funnel
 | semaglutide-oral | 5 | 11.2 (7.8, 14.9) | 0.182 |
 | orforglipron | 2 | 11.1 (8.0, 14.0) | 0.167 |
 
-tau = 2.70 pp (95% CrI 2.14, 3.52). **POTH = 0.850** — allmeta poth.js EXACT.
+tau = 2.70 pp (95% CrI 2.14, 3.52). **POTH = 0.850** — Ahmadmeta poth.js EXACT.
 
 **Three independent methods agree on the top three drugs** (frequentist MC, emcee, NUTS; the order of the first two and the
 fourth place differ), POTH
@@ -48,7 +48,7 @@ is weakly identified and estimating it creates a funnel an ensemble sampler can'
 | semaglutide-oral | 5 | 12.2 | 9.6 (6.1, 13.6) | 0.145 |
 
 between-study heterogeneity **tau = 2.97 pp** (95% CrI 2.33, 3.91).
-**POTH = 0.863** — matches allmeta `poth.js` EXACT.
+**POTH = 0.863** — matches Ahmadmeta `poth.js` EXACT.
 
 ## The Bayesian value-add
 - **Partial pooling** gives single-trial agents honestly wide CrIs (mazdutide ±5 pp,

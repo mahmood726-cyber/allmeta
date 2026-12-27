@@ -385,6 +385,6 @@ cat(sprintf("  WTP $100,000: P(CE) = %.1f%%\n", p_ce[which(wtp_range == 99000)] 
 
 ## Code & Data Availability
 
-The allmeta evidence-synthesis toolkit described here is openly archived on Zenodo and citable via its concept DOI, which always resolves to the latest released version:
+The Ahmadmeta evidence-synthesis toolkit described here is openly archived on Zenodo and citable via its concept DOI, which always resolves to the latest released version:
 
-> Ahmad, Mahmood. *allmeta — open browser-only tools for evidence synthesis.* Zenodo. https://doi.org/10.5281/zenodo.20516880
+> Ahmad, Mahmood. *Ahmadmeta — open browser-only tools for evidence synthesis.* Zenodo. https://doi.org/10.5281/zenodo.20516880

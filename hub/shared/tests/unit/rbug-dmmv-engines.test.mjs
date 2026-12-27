@@ -1,5 +1,5 @@
-// Faults found in the R packages dmetar 0.1.1 and metaviz 0.4.0, tested on the allmeta engines that do the same job.
-// Each test uses an input on which the package gives the wrong value and compares allmeta with metafor or meta.
+// Faults found in the R packages dmetar 0.1.1 and metaviz 0.4.0, tested on the Ahmadmeta engines that do the same job.
+// Each test uses an input on which the package gives the wrong value and compares Ahmadmeta with metafor or meta.
 // It shows that these specific faults are absent on these inputs, nothing more.
 import test from 'node:test';
 import assert from 'node:assert/strict';

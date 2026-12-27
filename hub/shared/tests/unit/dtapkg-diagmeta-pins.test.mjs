@@ -1,5 +1,5 @@
 // DTA package register (24 Dec 2026), lane B: diagmeta 0.5-1 rows D1-D8.
-// allmeta has a deliberate port: dta-sroc/cutoffs.js (panel "Several cutoffs per study"). These pins cover the rows
+// Ahmadmeta has a deliberate port: dta-sroc/cutoffs.js (panel "Several cutoffs per study"). These pins cover the rows
 // where the page does NOT show the registered fault on the tested inputs, and neighbouring cases on the same code.
 // Expected values are derived here (brute-force grids, an independent REML criterion, numerical integration, a
 // parametric bootstrap); the page's own output is never the truth. diagmeta source read: R/diagmeta.R,

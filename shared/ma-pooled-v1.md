@@ -1,4 +1,4 @@
-# `ma-pooled-v1` — the allmeta pooled-result bus
+# `ma-pooled-v1` — the Ahmadmeta pooled-result bus
 
 A small `localStorage` channel that carries **finished pooled meta-analytic
 effects** from a pooling app to a downstream consumer (GRADE Summary-of-Findings),

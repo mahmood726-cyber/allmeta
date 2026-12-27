@@ -1,7 +1,7 @@
 # WebR-in-SharedWorker pilot (Cycle 6.5)
 
 This folder is a **documented dead-end**. It is the evidence behind the
-decision to *not* pursue a shared-R-session architecture for allmeta.
+decision to *not* pursue a shared-R-session architecture for Ahmadmeta.
 Keep it in the tree so a future contributor doesn't re-propose the
 same approach without seeing why it was ruled out.
 
@@ -22,7 +22,7 @@ WebR initialised) share the same SharedWorker instance.
 
 ## Why we wanted this
 
-If WebR could run inside a SharedWorker, the allmeta hub could keep
+If WebR could run inside a SharedWorker, the Ahmadmeta hub could keep
 one R session warm across every tab/iframe. Navigating into
 `/webr-studio/` would attach to an already-booted R session — the
 real ~28 s cold load would drop to ~1 s. This is the only known way
@@ -57,7 +57,7 @@ exposed inside a SharedWorker scope in any Blink-based browser
 
 Firefox is the only major engine that implements nested workers from
 a SharedWorker. Shipping an architecture that only works in Firefox
-is not viable for the allmeta audience.
+is not viable for the Ahmadmeta audience.
 
 The relevant upstream issue has been open on `bugs.chromium.org` for
 many years. Until it lands, every approach that relies on running

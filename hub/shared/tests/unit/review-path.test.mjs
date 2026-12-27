@@ -96,7 +96,7 @@ test("the package tells what was done in the past tense, with figures that stand
   for (const k of Object.keys(EX)) {
     const { table, det, plan, out } = make(EX[k].text); if (!out.results.length) continue; P.markSeen(plan, "run");
     const f = K.files({ name: 'A <b>"name"</b>', text: EX[k].text, plan, table, det, out, script: P.rScript(plan, out), build: { version: "v1", shortSha: "abc" } });
-    const m = f["methods-and-results.txt"].split("\n\nRESULTS\n\n"); assert.doesNotMatch(m[0], /\b[Ww]e will\b|Also planned/, k); assert.match(m[0], /\bWe (pooled|fitted|averaged|compared)\b/, k); assert.match(m[0], /allmeta v1 \(build abc\)/);
+    const m = f["methods-and-results.txt"].split("\n\nRESULTS\n\n"); assert.doesNotMatch(m[0], /\b[Ww]e will\b|Also planned/, k); assert.match(m[0], /\bWe (pooled|fitted|averaged|compared)\b/, k); assert.match(m[0], /Ahmadmeta v1 \(build abc\)/);
     for (const r of out.results) assert.ok(m[1].includes(r.title + ". "), k + ": " + r.title);
     const svgs = Object.keys(f).filter((n) => /\.svg$/.test(n)); assert.ok(svgs.length, k); for (const n of svgs) { assert.doesNotMatch(f[n], /var\(--|undefined|NaN/, k + n); assert.match(f[n], /^<svg [^>]*width="\d/); }
     assert.ok(f["report.html"].includes("A &lt;b&gt;")); assert.doesNotMatch(f["report.html"], /<b>"name"/); assert.equal(f["data.txt"], EX[k].text); P.load(f["analysis-plan.json"], P.propose(P.design(table, det)));

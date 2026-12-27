@@ -1,5 +1,5 @@
 # Runs PRISMA2020 1.1.5 PRISMA_data() + PRISMA_flowdiagram() with DiagrammeR::grViz replaced by a stub that
-# returns the Graphviz source, so the box texts can be compared with the allmeta prisma-flow page.
+# returns the Graphviz source, so the box texts can be compared with the Ahmadmeta prisma-flow page.
 .libPaths(c("/host/rlib", .libPaths()))
 suppressMessages({library(dplyr); library(stringr); library(scales)})
 DiagrammeR <- list(grViz=function(x, ...) x); grViz_stub <- DiagrammeR$grViz

@@ -2,7 +2,7 @@
 
 Meta-analysis of single proportions using logit, Freeman-Tukey double-arcsine, and raw proportions, with back-transformation to the probability scale where needed.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Semicolon- and tab-delimited CSV imports are rejected in the upload widget, including when metadata headers contain commas, while preserving the current input, analysis and Undo history. The precision note uses adaptive decimal places near 100%; the results table still uses one decimal and JSON/CSV retain full precision. Study square edges are clipped to the selected plot range. Label sizing still uses a character-count heuristic, so unusually wide labels can be clipped.
 

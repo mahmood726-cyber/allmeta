@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="Set up a local LLM via Ollama so allmeta apps can call it for PICO extraction, effect-size parsing, and structured text mining — without sending data to any cloud.">
+  <meta name="description" content="Set up a local LLM via Ollama so Ahmadmeta apps can call it for PICO extraction, effect-size parsing, and structured text mining — without sending data to any cloud.">
   <meta name="color-scheme" content="light dark">
   <title>Local AI setup</title>
   <style>
@@ -56,11 +56,11 @@
   <link rel="stylesheet" href="../hub/app-style.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header>
     <h1>Local AI setup</h1>
-    <p>Run an LLM on your own machine via <a href="https://ollama.com" style="color:var(--accent)">Ollama</a>, then allmeta apps can call it for structured extraction (PICO elements, effect sizes, 2×2 tables from abstracts). Everything stays on your device — the model runs locally; the browser just speaks HTTP to <code>127.0.0.1:11434</code>.</p>
+    <p>Run an LLM on your own machine via <a href="https://ollama.com" style="color:var(--accent)">Ollama</a>, then Ahmadmeta apps can call it for structured extraction (PICO elements, effect sizes, 2×2 tables from abstracts). Everything stays on your device — the model runs locally; the browser just speaks HTTP to <code>127.0.0.1:11434</code>.</p>
   </header>
   <main id="main-content">
     <section>
@@ -127,7 +127,7 @@ ollama pull gpt-oss:20b       # ~13 GB, best reasoning if you have the RAM</pre>
       <ul>
         <li>Ollama runs on your computer. The model weights live on your disk; inference happens on your CPU or GPU.</li>
         <li>This page only calls <code>GET http://127.0.0.1:11434/api/tags</code>; the apps above call <code>/api/tags</code> and <code>/api/generate</code> on the same address. These requests are loopback — they never reach your router, let alone the internet.</li>
-        <li>No telemetry in allmeta. The only external request the hub makes is the initial load (HTML/CSS/JS from GitHub Pages). Browser DevTools → Network tab will confirm.</li>
+        <li>No telemetry in Ahmadmeta. The only external request the hub makes is the initial load (HTML/CSS/JS from GitHub Pages). Browser DevTools → Network tab will confirm.</li>
         <li>The <code>OLLAMA_ORIGINS</code> setting is the gate — only the origins you list can call your Ollama instance.</li>
       </ul>
     </section>
@@ -171,7 +171,7 @@ ollama pull gpt-oss:20b       # ~13 GB, best reasoning if you have the RAM</pre>
       if (res.available) {
         card.classList.add("ok");
         lbl.textContent = `Ollama detected · ${res.models.length} model${res.models.length === 1 ? "" : "s"} available`;
-        sub.textContent = res.default ? `Default model for allmeta apps: ${res.default}` : "";
+        sub.textContent = res.default ? `Default model for Ahmadmeta apps: ${res.default}` : "";
         // Reuse the detect() response (res.raw) — no second network round-trip.
         const models = res.raw && Array.isArray(res.raw.models) ? res.raw.models : [];
         const fmt = (s) => typeof s === "string" ? escapeHtml(s.slice(0, 64)) : "";

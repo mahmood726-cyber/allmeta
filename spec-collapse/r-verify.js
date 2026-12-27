@@ -31,7 +31,7 @@
   function buildScript(snap) {
     var inp = snap.input, out = snap.result, S = inp.studies, sp = out.specs;
     var L = [];
-    L.push("# Spec-collapse multiverse (36 specifications) - independent R check of the allmeta spec-collapse page.");
+    L.push("# Spec-collapse multiverse (36 specifications) - independent R check of the Ahmadmeta spec-collapse page.");
     L.push("# Generated from the page's CURRENT studies and weight scheme. Needs: metafor.");
     L.push("TOL <- 1e-6   # absolute; the page displays 3 decimals (half a unit = 5e-4), so this is tighter");
     L.push("cat(R.version.string, \"\\n\")");

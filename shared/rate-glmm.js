@@ -145,7 +145,7 @@
     return x;
   }
 
-  // ---- Generalised linear mixed model kernel (shared by the allmeta GLMM pages) ----
+  // ---- Generalised linear mixed model kernel (shared by the Ahmadmeta GLMM pages) ----
   // Gauss-Hermite nodes and weights for the weight exp(-x^2) (Golub-Welsch by Newton on the Hermite recurrence).
   var _ghCache = {};
   function gaussHermite(n) {

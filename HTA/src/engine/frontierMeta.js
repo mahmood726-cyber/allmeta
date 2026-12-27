@@ -447,7 +447,7 @@ class IPDMetaAnalysis {
     }
 
     _remlPooling(effects, variances) {
-        // REML tau^2 from AllMeta's audited shared core (shared/ma-core.js, loaded by index.html
+        // REML tau^2 from Ahmadmeta's audited shared core (shared/ma-core.js, loaded by index.html
         // before this file). The former local update, (Q* - (k-1) + tau2*sum(w^2)/sum(w)) /
         // (sum(w) - sum(w^2)/sum(w)), is not a REML estimating equation: on dat.bcg it returned
         // 0.179 against metafor's REML 0.313 while reporting a REML pooled estimate.

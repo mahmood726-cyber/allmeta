@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Ported in part or in full from: netmeta 3.4-0 (GPL (>= 2)).
- * Not covered by allmeta's MIT licence. Details: NOTICE.
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
  */
 /* nma-inconsistency: impact of single studies (netmeta::netimpact) and pairwise meta-analyses of every direct
  * comparison (netmeta::netpairwise). Additive panel, mounted below <main>: it never writes to the validated regions
@@ -163,7 +163,7 @@
     const c = (xs, f) => 'c(' + xs.map(f).join(', ') + ')';
     const random = state.model !== 'FE';
     const lines = [
-      '# Impact of single studies and pairwise meta-analyses, as shown on the allmeta nma-inconsistency page',
+      '# Impact of single studies and pairwise meta-analyses, as shown on the Ahmadmeta nma-inconsistency page',
       'library(netmeta)',
       'd <- data.frame(',
       '  studlab = ' + c(rows, (r) => rStr(r.study)) + ',',

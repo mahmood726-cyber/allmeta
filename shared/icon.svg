@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  allmeta PWA icon. Square 512x512 (designed at native res; renders crisp
+  Ahmadmeta PWA icon. Square 512x512 (designed at native res; renders crisp
   at any scale because it's vector). Visual: a forest-plot diamond + CI
   whiskers on the brand panel colour. No bitmap deps; safe for offline
   install banners on all desktop + mobile browsers that support
   image/svg+xml in `<link rel="manifest">` icons.
 -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ahmad Meta">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ahmadmeta">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#3a6fa6"/>
@@ -39,6 +39,6 @@
   <text x="256" y="92" text-anchor="middle"
         font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
         font-size="48" font-weight="700" fill="#fff" letter-spacing="-2">
-    Ahmad Meta
+    Ahmadmeta
   </text>
 </svg>

@@ -116,7 +116,7 @@ PIRLS tolerance (1e-7) glmer's log-likelihood is not the converged Laplace value
 metafor's default SE, can differ from the page by up to about 1e-2 (relative); the page's
 log-likelihood is never below glmer's.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/rare-events-glmm/
 
@@ -134,7 +134,7 @@ Live: https://mahmood726-cyber.github.io/allmeta/rare-events-glmm/
 
 ## Cite as
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the Ahmadmeta release and the relevant method paper(s).
 
 ## Reproducibility
 

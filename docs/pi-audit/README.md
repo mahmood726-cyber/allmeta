@@ -1,6 +1,6 @@
 # Prediction-interval audit (INVENTORY item 22)
 
-Functional audit of the 95% prediction interval (PI) on every allmeta app folder that fits a
+Functional audit of the 95% prediction interval (PI) on every Ahmadmeta app folder that fits a
 univariate random-effects (RE) pooled estimate, at base commit `2161cd4b`. It replaces a crude text
 scan ("25 of 67 pooling pages contain PI text") with runs of each page's own code from node.
 

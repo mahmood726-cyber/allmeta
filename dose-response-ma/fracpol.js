@@ -104,7 +104,7 @@
     var L = [], rows = [];
     studies.forEach(function (st) { st.rows.forEach(function (r) { rows.push([JSON.stringify(String(st.id)), JSON.stringify(r.type), rNum(r.dose), rNum(r.cases), rNum(r.n), rNum(r.logrr || 0), (r.se == null || !(r.se > 0)) ? "NA" : rNum(r.se)]); }); });
     var col = function (j) { return rows.map(function (r) { return r[j]; }).join(", "); };
-    L.push("# Fractional polynomial dose-response meta-analysis, as fitted on the allmeta dose-response-ma page");
+    L.push("# Fractional polynomial dose-response meta-analysis, as fitted on the Ahmadmeta dose-response-ma page");
     L.push("library(dosresmeta)");
     L.push("d <- data.frame(id = c(" + col(0) + "),\n  type = c(" + col(1) + "),\n  dose = c(" + col(2) + "),\n  cases = c(" + col(3) + "),\n  n = c(" + col(4) + "),\n  logrr = c(" + col(5) + "),\n  se = c(" + col(6) + "), stringsAsFactors = FALSE)");
     L.push("d$id <- factor(d$id, levels = unique(d$id))");

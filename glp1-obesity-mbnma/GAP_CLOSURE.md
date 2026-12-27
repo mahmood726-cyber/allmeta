@@ -11,7 +11,7 @@ RapidMeta's pattern is **AI proposes -> human attests/corrects** — the human c
 | Risk of bias (RoB-2) | `rob2-autofill.js` — 5 domains auto-filled from abstract+AACT, confidence-flagged | **attest/correct each domain** |
 | Certainty of evidence | `grade-sof.js` (GRADE SoF) + `cinema-certainty.js` (CINeMA for NMA) | analyst rates down/up |
 | Trustworthiness | `inspect-sr-panel.js` (INSPECT-SR — my advanced-stats rule) | reviewer judgement |
-| Publication / small-study bias | `comparison-adjusted-funnel.js`, allmeta `egger.js` | interpret |
+| Publication / small-study bias | `comparison-adjusted-funnel.js`, Ahmadmeta `egger.js` | interpret |
 | Editable extraction + re-pool | editable extraction grid + live re-pooling | **attest each datum** |
 | Cochrane/RevMan output | `cochrane-export.js` | — |
 | Ranking + uncertainty | `nma-sucra.js` + `poth.js` (already used here) | — |
@@ -23,7 +23,7 @@ RapidMeta's pattern is **AI proposes -> human attests/corrects** — the human c
 - **What RapidMeta wraps around it (the SR process):** PRISMA-tracked search+screening,
   RoB-2, GRADE/CINeMA, INSPECT-SR, publication-bias, Cochrane export — each with human attestation.
 - **Bridge:** feed `arms_full.csv` (and the agent/dose/outcome contract) into a rapidmeta-kit
-  config as the extraction table; the dose-response/NMA engine is shared (allmeta vendor modules
+  config as the extraction table; the dose-response/NMA engine is shared (Ahmadmeta vendor modules
   are the same ones rapidmeta-kit bundles). The dashboard then renders screening->RoB->GRADE->PRISMA.
 
 ## WIRED + RUN (2026-06-10)

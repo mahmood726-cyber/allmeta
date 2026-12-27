@@ -34,7 +34,7 @@ def test_allmeta_self_citation_present():
         const C = require({json.dumps(str(MODULE))});
         const a = C.ALLMETA_CITE;
         console.log(JSON.stringify({{
-          hasVan: a.vancouver.includes("allmeta"),
+          hasVan: a.vancouver.includes("Ahmadmeta"),
           hasBib: a.bibtex.includes("@software"),
         }}));
     """)
@@ -79,7 +79,7 @@ def test_apps_without_specific_method_still_emit_allmeta_cite():
         const C = require({json.dumps(str(MODULE))});
         const text = C.formatAll("forest-plot");
         console.log(JSON.stringify({{
-          hasAllmeta: text.includes("Ahmad M. allmeta"),
+          hasAllmeta: text.includes("Ahmad M. Ahmadmeta"),
           noMethodSection: !text.includes("Method paper"),
         }}));
     """)
@@ -94,7 +94,7 @@ def test_unknown_app_still_returns_allmeta_only():
         const C = require({json.dumps(str(MODULE))});
         const text = C.formatAll("not-a-real-app");
         console.log(JSON.stringify({{
-          hasAllmeta: text.includes("Ahmad M. allmeta"),
+          hasAllmeta: text.includes("Ahmad M. Ahmadmeta"),
         }}));
     """)
     assert out["hasAllmeta"] is True

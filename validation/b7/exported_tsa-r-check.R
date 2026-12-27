@@ -1,4 +1,4 @@
-# allmeta tsa: R check of the trial sequential analysis currently on the page
+# Ahmadmeta tsa: R check of the trial sequential analysis currently on the page
 # Generated 2026-12-22T20:03:31.972Z from the page's current inputs.
 # R reference (paper 46): RIS closed form (base R qnorm); fixed-effect pool metafor::rma(method = "FE");
 # Lan-DeMets O'Brien-Fleming-type boundary with TOTAL two-sided spending a(t) = 2 - 2 pnorm(qnorm(1 - alpha/2)/sqrt(t)),

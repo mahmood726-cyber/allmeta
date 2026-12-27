@@ -1,10 +1,10 @@
-/* paper/assets/js/alm-paper-bridge.js — allmeta → Paper Studio bridge.
+/* paper/assets/js/alm-paper-bridge.js — Ahmadmeta → Paper Studio bridge.
  *
  * Paper Studio (assets/js/paper-studio.js, ported verbatim from rapidmeta-kit's
  * latest pilot build) reads a host object `window.RapidMeta` with a `.state`.
- * In RapidMeta that state is the whole app; in allmeta we ASSEMBLE the same
+ * In RapidMeta that state is the whole app; in Ahmadmeta we ASSEMBLE the same
  * shape from the cross-tool buses, so the same paper writer runs offline over an
- * allmeta review with NO change to paper-studio.js.
+ * Ahmadmeta review with NO change to paper-studio.js.
  *
  * Surface paper-studio.js requires (measured): RapidMeta.state, .switchTab,
  * .__paperStudioHooked. State fields it reads: protocol.{pop,int,comp,out,url},

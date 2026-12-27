@@ -1,4 +1,4 @@
-/* shared/ma-pooled-v1.js — pooled-result channel for the allmeta cross-tool bus.
+/* shared/ma-pooled-v1.js — pooled-result channel for the Ahmadmeta cross-tool bus.
  *
  * Contract: see shared/ma-pooled-v1.md
  *

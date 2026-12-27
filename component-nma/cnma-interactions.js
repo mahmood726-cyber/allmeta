@@ -53,7 +53,7 @@
     const c = (f) => 'c(' + rows.map(f).join(', ') + ')';
     const extra = (res.level !== 0.95 ? `, level.ma = ${res.level}` : '') + (res.tauPreset !== null ? `, tau.preset = ${res.tauPreset}` : '');
     const lines = [
-      '# Component network meta-analysis with interaction terms, as shown on the allmeta component-nma page',
+      '# Component network meta-analysis with interaction terms, as shown on the Ahmadmeta component-nma page',
       'library(netmeta)',
       'd <- data.frame(',
       '  studlab = ' + c((r) => rStr(r.study)) + ',',

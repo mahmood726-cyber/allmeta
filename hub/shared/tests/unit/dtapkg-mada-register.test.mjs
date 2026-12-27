@@ -1,5 +1,5 @@
 // DTA package audit register (24 Dec 2026), lane A: mada 0.5.12 rows M1-M30.
-// Pins for the rows where the allmeta DTA pages do NOT show the registered fault on the tested inputs.
+// Pins for the rows where the Ahmadmeta DTA pages do NOT show the registered fault on the tested inputs.
 // Expected values are written here from the formulas (closed forms, table quantiles), never taken from the page.
 // mada source read for each row: R/madauni.R, R/reitsma.R, R/phm.R, R/madad.R, R/forest.R, R/basics.R.
 // Rows already pinned by the earlier lane (relpkg-dta-mada-pins.test.mjs, branch claude/project-thread-2aebhy-pins-dta):

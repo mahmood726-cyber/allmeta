@@ -54,7 +54,7 @@
   function summary(an) { var o = {}; NUMS.forEach(function (k) { o[k] = an[k]; }); o.method = an.method; o.knha = an.knha; o.shown = an.shown; return o; }
   function build(ctx) { // ctx: {text, measure, an, script, report?, methods?, buildInfo, when (ISO string), pageVersion?}
     var log = [ctx.when + "  analysis run: " + ctx.an.k + " studies, measure " + (ctx.measure || "default") + ", " + ctx.an.method + (ctx.an.knha ? " + Hartung-Knapp" : "")];
-    log.push(ctx.when + "  bundle written by allmeta " + (ctx.buildInfo && ctx.buildInfo.version) + " (build " + (ctx.buildInfo && ctx.buildInfo.shortSha) + ")");
+    log.push(ctx.when + "  bundle written by Ahmadmeta " + (ctx.buildInfo && ctx.buildInfo.version) + " (build " + (ctx.buildInfo && ctx.buildInfo.shortSha) + ")");
     var files = {
       "data.txt": ctx.text,
       "settings.json": JSON.stringify({ page: "analyse-my-data", measure: ctx.measure || null, method: ctx.an.method, knha: ctx.an.knha, tolerance: TOL }, null, 2),
@@ -64,7 +64,7 @@
     };
     if (ctx.report) files["report.html"] = ctx.report;
     if (ctx.methods) files["methods.txt"] = ctx.methods;
-    files["README.txt"] = "Reproducibility bundle written by allmeta (Analyse my data).\nTo check it: open Analyse my data and choose this file under \"Check a reproducibility bundle\". The check recomputes every SHA-256 in MANIFEST.json and re-runs the analysis from data.txt.\nA passing check shows the files are unchanged since they were written and that the engine reproduces results.json from data.txt. Hashes are not signatures: they do not show who wrote the bundle, and nothing here shows the data are correct.\nanalysis.R reproduces the analysis in R (metafor).\n";
+    files["README.txt"] = "Reproducibility bundle written by Ahmadmeta (Analyse my data).\nTo check it: open Analyse my data and choose this file under \"Check a reproducibility bundle\". The check recomputes every SHA-256 in MANIFEST.json and re-runs the analysis from data.txt.\nA passing check shows the files are unchanged since they were written and that the engine reproduces results.json from data.txt. Hashes are not signatures: they do not show who wrote the bundle, and nothing here shows the data are correct.\nanalysis.R reproduces the analysis in R (metafor).\n";
     var names = Object.keys(files);
     return Promise.all(names.map(function (n) { return sha256(files[n]); })).then(function (hs) {
       var m = { format: "allmeta-repro-bundle-1", tool: ctx.buildInfo || null, written: ctx.when, files: {} };

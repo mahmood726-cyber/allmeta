@@ -14,7 +14,7 @@
   function buildScript(st) {
     var r = st.res, d = st.dash, u = d.unadjusted, tf = d.adjustments.filter(function (a) { return a.id === "trimfill"; })[0], pet = d.adjustments.filter(function (a) { return a.id === "pet"; })[0], pe = d.adjustments.filter(function (a) { return a.id === "peese"; })[0];
     var cond = d.adjustments.filter(function (a) { return a.id === "conditional"; })[0], ctl = "control = list(threshold = 1e-10, maxiter = 1000)";
-    var L = ["# allmeta publication-bias dashboard: R check of the numbers shown in 'At a glance'",
+    var L = ["# Ahmadmeta publication-bias dashboard: R check of the numbers shown in 'At a glance'",
       "suppressPackageStartupMessages(library(metafor))", 'cat(R.version.string, "| metafor", as.character(packageVersion("metafor")), "\\n")', global.AlmPageRCheck.PRELUDE,
       "yi <- " + vec(r.studies.map(function (s) { return s.te; })), "sei <- " + vec(r.studies.map(function (s) { return s.se; })),
       'res <- rma(yi, sei = sei, method = "REML", ' + ctl + ")", 'res0 <- rma(yi, sei = sei, method = "REML")  # default stopping rule, as the page uses for Thompson-Sharp and trim-and-fill', 'cat("\\n---- R vs page ----\\n")'];

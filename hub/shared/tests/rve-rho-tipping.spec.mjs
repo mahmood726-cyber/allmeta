@@ -50,7 +50,7 @@ test('the tipping-point R script downloads with the page data and an uniroot sea
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-rho-tip-r').click()]);
   expect(dl.suggestedFilename()).toBe('rve-meta-rho-tipping.R');
   const t = fs.readFileSync(await dl.path(), 'utf8');
-  expect(t).toContain('uniroot'); expect(t).toContain('NOT RUN by allmeta'); expect(t).toContain('library(clubSandwich)');
+  expect(t).toContain('uniroot'); expect(t).toContain('NOT RUN by Ahmadmeta'); expect(t).toContain('library(clubSandwich)');
 });
 
 test('with the hierarchical model the slider and the search are off', async ({ page }) => {

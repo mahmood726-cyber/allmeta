@@ -81,7 +81,7 @@
   function rStr(s) { return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n") + '"'; }
   function rScript(studies, res) {
     return [
-      "# Dependent correlations (three-level model) exported from allmeta correlation-ma (Fisher z scale).",
+      "# Dependent correlations (three-level model) exported from Ahmadmeta correlation-ma (Fisher z scale).",
       "# Assumes independent sampling errors (diagonal sampling covariance).",
       "# Correlations from the same participants are not supported; study random effects do not model sampling covariance.",
       "suppressPackageStartupMessages(library(metafor))",
