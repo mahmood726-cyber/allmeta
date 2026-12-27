@@ -373,7 +373,8 @@ class SurvivalAnalysisEngine {
 
         // Rank by AIC
         const ranked = Object.entries(results)
-            .filter(([_, r]) => !r.error)
+            // a fit without a finite AIC (it did not converge to usable values) cannot be ranked; NaN also breaks the sort
+            .filter(([_, r]) => !r.error && Number.isFinite(r.aic))
             .sort((a, b) => a[1].aic - b[1].aic)
             .map(([name, result], rank) => ({
                 ...result,
@@ -383,12 +384,13 @@ class SurvivalAnalysisEngine {
         // Difference from the best (lowest) AIC. It used to be taken from the first distribution in the list,
         // so worse models could show 0 or a negative difference.
         for (const model of ranked) model.deltaAIC = model.aic - ranked[0].aic;
+        const unranked = Object.keys(results).filter(name => !results[name].error && !Number.isFinite(results[name].aic));
 
         return {
             fits: results,
             ranked,
             best: ranked[0] || null,
-            recommendation: this.generateRecommendation(ranked)
+            recommendation: this.generateRecommendation(ranked) + (unranked.length ? `\n\nNot ranked, because the fit gave no usable AIC: ${unranked.join(', ')}.` : '')
         };
     }
 

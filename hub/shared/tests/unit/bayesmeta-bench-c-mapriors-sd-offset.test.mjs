@@ -57,3 +57,14 @@ test('gMAP, normal data: predictive SD, beta SD and tau do not change when every
     assert.ok(Math.abs(r.predictive.mean - sh - b.predictive.mean) < tol * Math.max(1, Math.abs(sh)), `shift ${sh}: predictive mean`);
   }
 });
+
+test('gMAP, normal data: one very imprecise study does not switch the centring off', () => {
+  // Codex review of #1661: with a standard error of 2000 beside 0.002 the estimates near 1e6 were not centred
+  // (predictive SD 0.00106, "NOT converged"). The same model about zero, by R quadrature: 0.004604967, 0.002284513, 0.003353384.
+  const y = [0.001, 0.0035, -0.002, 0.008, 0.004], se = [0.002, 0.0015, 0.003, 0.0025, 2000];
+  for (const sh of [0, 1e6, -1e6]) {
+    const r = E.gMAP({ family: 'normal', data: y.map((v, i) => ({ y: v + sh, se: se[i] })), sigma: 0.02, tauScale: 0.005, betaMean: sh, betaSD: 1 });
+    assert.ok(r.convergence.converged, `shift ${sh}`);
+    [[r.predictive.sd, 0.004604967], [r.beta.sd, 0.002284513], [r.tau.mean, 0.003353384]].forEach(([a, b]) => assert.ok(rel(a, b) < 1e-6, `shift ${sh}: ${a} against ${b}`));
+  }
+});

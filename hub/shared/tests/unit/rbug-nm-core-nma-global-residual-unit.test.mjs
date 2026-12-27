@@ -72,3 +72,22 @@ test('the printed z stands to the right of every point, also when the largest re
     assert.ok(labels.length && Math.min(...labels) > right, `label starts at ${Math.min(...labels)}, points reach ${right}`);
   }
 });
+
+test('a design far more precise than the rest keeps its z, and one without indirect evidence still has none', () => {
+  // By hand: direct 0.1 (SE se), indirect A-C + C-B = 0.6 - 0.1 = 0.5 (variance 0.02): z = -0.4 / sqrt(0.02 + se^2).
+  for (const se of [1e-6, 1e-5, 1e-4, 1e-3, 0.05]) {
+    const got = zs(draw([['A', 'B', 0.1, se], ['B', 'C', 0.1, 0.1], ['A', 'C', 0.6, 0.1]], 1)).map(Number), hand = 0.4 / Math.sqrt(0.02 + se * se);
+    got.forEach((v, i) => assert.ok(Math.abs(Math.abs(v) - hand) < 0.006, `SE ${se}, design ${i}: z ${v}, by hand ${hand}`));
+    assert.ok(got[0] < 0, `SE ${se}: ${got[0]}`);
+  }
+  // A-B lies on no loop although the network has one
+  const svg = draw([['A', 'B', 0.1, 1e-6], ['B', 'C', 0.1, 0.1], ['B', 'D', 0.4, 0.1], ['C', 'D', 0.1, 0.1]], 1);
+  assert.equal(zs(svg)[0], 'n/a'); assert.ok(zs(svg).slice(1).every(v => v !== 'n/a'));
+});
+
+test('several designs far more precise than the rest: one loop still gives every design the same z', () => {
+  // One loop of five designs, so every |z| = |sum of the effects round the loop| / sqrt(sum of the variances).
+  const loop = [['B', 'A', -0.252, 0.29654243], ['C', 'B', -0.827, 0.01674278], ['D', 'C', -0.829, 5.7e-7], ['E', 'D', 0.884, 0.00007677], ['A', 'E', 0.311, 0.00000585]];
+  const hand = Math.abs(loop.reduce((t, r) => t + r[2], 0)) / Math.sqrt(loop.reduce((t, r) => t + r[3] ** 2, 0));
+  zs(draw(loop, 1)).forEach((v, i) => assert.ok(Math.abs(Math.abs(Number(v)) - hand) < 0.006, `design ${i}: z ${v}, by hand ${hand}`));
+});
