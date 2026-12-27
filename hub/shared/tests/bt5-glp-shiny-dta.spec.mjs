@@ -4,6 +4,7 @@
 //  2. The results of the previous file stayed on screen after a new file was uploaded.
 //  3. "data.CSV" was refused as an unsupported file type.
 import { test, expect } from '@playwright/test';
+import { shinyReady } from './_shiny_ready.mjs';
 const BASE = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
 // 2x2 for binary.csv: TP 3, FN 1, FP 1, TN 5. marker.CSV: one inverted pair of 12, AUC 11/12.
 const BINARY = 'test,disease\n1,1\n1,1\n1,1\n0,1\n1,0\n0,0\n0,0\n0,0\n0,0\n0,0\n';
@@ -15,6 +16,7 @@ test('dta-diagnostic: test and reference columns, new file, upper-case extension
   await page.goto(BASE + '/r-shiny/dta-diagnostic/', { waitUntil: 'domcontentloaded' });
   const app = page.frameLocator('iframe');
   await expect(app.locator('#analyze_btn')).toBeVisible({ timeout: 150_000 });
+  await shinyReady(app);
   const tab = t => app.locator(`[data-value="${t}"]`).first().click();
   const row = (name, value) => expect(app.locator('#summary_table tr', { hasText: name }).first()).toHaveText(new RegExp(`${name}\\s*${value}\\s*$`), { timeout: 20_000 });
 
@@ -46,6 +48,7 @@ test('dta-diagnostic: an unknown reference code does not blank the AUC; a text t
   await page.goto(BASE + '/r-shiny/dta-diagnostic/', { waitUntil: 'domcontentloaded' });
   const app = page.frameLocator('iframe');
   await expect(app.locator('#analyze_btn')).toBeVisible({ timeout: 150_000 });
+  await shinyReady(app);
   const tab = t => app.locator(`[data-value="${t}"]`).first().click();
   const row = (name, value) => expect(app.locator('#summary_table tr', { hasText: name }).first()).toHaveText(new RegExp(`${name}\\s*${value}\\s*$`), { timeout: 20_000 });
   const thr = () => app.locator('#threshold').evaluate(e => Number(e.value)).catch(() => NaN);
