@@ -201,6 +201,20 @@ test.describe('loading beside typed rows', () => {
     expect(await page.inputValue('#f-data')).toBe(once);
   });
 
+  test('a label with several commas is the same study typed or sent, and commented-out rows stay', async ({ page }) => {
+    await put(page, [entry('rob2', 'Smith, Jones, 2018', R2, low, 'High'), entry('rob2', 'Low, 2018, H2', R2, low, 'High')]);
+    await page.fill('#f-data', 'Smith, Jones, 2018, low, low, low, low, low, low');
+    await page.locator('#btn-load-appraisal').click();
+    await expect(page.locator('#appraisal-report')).toContainText('(1 with the same study label replaced)');
+    const rows = (await page.inputValue('#f-data')).split('\n');
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.endsWith(', high'))).toBe(true);
+
+    await page.fill('#f-data', '# Jones 2019, low, low, low, low, low, low');
+    await page.locator('#btn-load-appraisal').click();
+    expect((await page.inputValue('#f-data')).split('\n')).toEqual(['# Jones 2019, low, low, low, low, low, low', ...rows]);
+  });
+
   test('typed rows of the other tool are left alone even when the headers are the same', async ({ page }) => {
     await put(page, [entry('rob2', 'Smith 2018', R2, low, 'Low')]);
     await page.selectOption('#f-tool', 'robins-i');

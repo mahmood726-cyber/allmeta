@@ -679,10 +679,11 @@
       const examples = Object.keys(TOOLS).map(function (k) { return TOOLS[k]; });
       const labelOf = function (line, header) {
         const row = parseStudies(line, parseDomains(header).length, TOOLS[plan.plotTool]).rows[0];
-        return row ? row.label.toLowerCase() : null;
+        // a sent label may have semicolons for commas, a typed one keeps its commas: the same study either way
+        return row ? row.label.replace(/^#+\s*/, "").replace(/\s*[,;]\s*/g, "; ").replace(/\s+/g, " ").trim().toLowerCase() : null;
       };
-      const typed = text.split("\n").some(function (l) { const t = l.trim(); return t && t[0] !== "#"; }) &&
-        !examples.some(function (t) { return t.example === text; });
+      const isExample = examples.some(function (t) { return t.example === text; });
+      const typed = text.split("\n").some(function (l) { const t = l.trim(); return t && t[0] !== "#"; }) && !isExample;
       const norm = function (h) { return parseDomains(h).join(", "); };
       // The page's default headers are short names for the same domains, so rows typed under them can stay.
       const sameDomains = norm(dEl.value) === norm(plan.header) ||
@@ -706,7 +707,9 @@
       } else {
         toolEl.value = plan.plotTool;
         dEl.value = plan.header;
-        tEl.value = plan.lines.join("\n");
+        // only comment lines, or nothing, besides the example: the comments stay
+        const comments = isExample ? "" : text.replace(/\s+$/, "");
+        tEl.value = (comments ? comments + "\n" : "") + plan.lines.join("\n");
         if (examples.some(function (t) { return t.title === titleEl.value; })) titleEl.value = window.AppraisalHandoff.TOOL_NAMES[plan.tool] + " assessments";
       }
       render();
