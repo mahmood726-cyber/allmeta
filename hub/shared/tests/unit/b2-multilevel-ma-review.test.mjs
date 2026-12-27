@@ -315,3 +315,10 @@ test('one sign of a decimal comma does not drop a row; the rest of the table can
     assert.match(plusRows(t).reason, /decimal comma/);
   }
 });
+
+test('"A, 0,05, 0.12" is an effect of 0.05 split at its comma, not effect 0 with SE 5', () => {
+  const h = harness(CASES.default_example), rest = '\nB, 0.3, 0.1, b\nC, 0.2, 0.1, c';
+  assert.deepEqual(fields(h, 'A, 0,05, 0.12' + rest).map(r => r[0]), ['B', 'C']);
+  assert.match(plusRows('A, 0,05, 0.12' + rest).reason, /decimal comma/);
+  assert.deepEqual(fields(h, 'A, 0, 5, 0.12' + rest)[0], ['A', 0, 5, '0.12']);
+});

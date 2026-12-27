@@ -2391,6 +2391,8 @@ function runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrlMean, trueDelta, r, th
   };
 }
 
+// d decimals, or three significant digits for a value that would show as 0.0000 (an outcome in a very small unit)
+function ocShow(x, d) { return x !== 0 && Math.abs(x) < 10 * 10 ** -d ? String(Number(x.toPrecision(3))) : x.toFixed(d); }
 function finishOC(results) {
   document.getElementById('ocRunBtn').disabled = false;
   document.getElementById('ocProgress').style.display = 'none';
@@ -2431,11 +2433,11 @@ function finishOC(results) {
     <tbody>
       <tr><td>${isNull ? 'Type I Error' : 'Power'} (at effect=${ocFixed(trueEff, 2)}; ${lowerBetter ? 'lower' : 'higher'} is better)</td>
           <td>${power_map.toFixed(1)}%</td><td>${power_v.toFixed(1)}%</td></tr>
-      <tr><td>Bias</td><td>${bias_map.toFixed(4)}</td><td>${bias_v.toFixed(4)}</td></tr>
-      <tr><td>Mean Estimate</td><td>${meanEst_map.toFixed(4)}</td><td>${meanEst_v.toFixed(4)}</td></tr>
-      <tr><td>Mean CI Width</td><td>${meanCI_map.toFixed(4)}</td><td>${meanCI_v.toFixed(4)}</td></tr>
+      <tr><td>Bias</td><td>${ocShow(bias_map, 4)}</td><td>${ocShow(bias_v, 4)}</td></tr>
+      <tr><td>Mean Estimate</td><td>${ocShow(meanEst_map, 4)}</td><td>${ocShow(meanEst_v, 4)}</td></tr>
+      <tr><td>Mean CI Width</td><td>${ocShow(meanCI_map, 4)}</td><td>${ocShow(meanCI_v, 4)}</td></tr>
       <tr><td>${pctStr}% Coverage</td><td>${coverage_map.toFixed(1)}%</td><td>${coverage_v.toFixed(1)}%</td></tr>
-      <tr><td>MSE</td><td>${mse_map.toFixed(6)}</td><td>${mse_v.toFixed(6)}</td></tr>
+      <tr><td>MSE</td><td>${ocShow(mse_map, 6)}</td><td>${ocShow(mse_v, 6)}</td></tr>
     </tbody>
   </table>`;
 
@@ -3845,7 +3847,7 @@ function runPDC() {
   // Under a mixture model: what posterior weight would the MAP component get?
   // P(MAP | data) proportional to w * m(data | MAP), P(vague | data) to (1-w) * m(data | vague), with m the prior
   // predictive probability: binomial for events, N(obs | mu, var + se_new^2) for a mean.
-  const vague_var = isBin ? 100 : parseFloat(r.vague_se) ** 2;
+  const vague_var = parseFloat(r.vague_se) ** 2;   // of the robust prior in use: SD 10 in the quick model, 3.14 in the full one
   let se_new_sq;
   if (isBin) {
     const p = Math.max(0.01, Math.min(0.99, obsRaw));
@@ -4374,9 +4376,9 @@ function tauMedian(nodes,scale){
 function posterior(c,n){let nodes=[],max=-Infinity,groups=[];if(c.family==='binomial'){for(const d of c.data){let g=groups.find(g=>g.r===d.r&&g.n===d.n);if(g)g.count++;else groups.push({...d,count:1});}}
  for(const v of gl(n)){let t=6*c.tauScale*(v.x+1),base=Math.log(v.w*6*c.tauScale)-.5*(t/c.tauScale)**2;
  if(c.family==='normal'){ // estimates and prior mean are taken about y0 (the mean estimate): ss-h*h*bv cancels when they are far from zero
- let y0=0,far=0;for(const d of c.data){y0+=d.y/c.data.length;far=Math.max(far,d.se);}for(const d of c.data)far=Math.max(far,Math.abs(d.y-y0));
- // only when the estimates sit more than 1000 scale units from zero, so that ordinary data keep the archived draws bit for bit
- if(!(Math.abs(y0)>1000*Math.max(far,c.tauScale)))y0=0;let m0=c.betaMean-y0,precision=1/c.betaSD**2,h=m0/c.betaSD**2,ss=m0**2/c.betaSD**2,ll=0;for(const d of c.data){let vv=d.se*d.se+t*t,yc=d.y-y0;precision+=1/vv;h+=yc/vv;ss+=yc*yc/vv;ll+=Math.log(vv);}let bv=1/precision,b=y0+h*bv,logw=base-.5*(ll+Math.log(precision)+ss-h*h*bv);nodes.push({t,b,bv,s:Math.sqrt(t*t+bv),logw});max=Math.max(max,logw);}
+ let y0=0,least=Infinity;for(const d of c.data){y0+=d.y/c.data.length;least=Math.min(least,d.se);}
+ // only when the estimates sit more than 1000 of the smallest standard error from zero (one imprecise study must not hide it), so that ordinary data keep the archived draws bit for bit
+ if(!(Math.abs(y0)>1000*least))y0=0;let m0=c.betaMean-y0,precision=1/c.betaSD**2,h=m0/c.betaSD**2,ss=m0**2/c.betaSD**2,ll=0;for(const d of c.data){let vv=d.se*d.se+t*t,yc=d.y-y0;precision+=1/vv;h+=yc/vv;ss+=yc*yc/vv;ll+=Math.log(vv);}let bv=1/precision,b=y0+h*bv,logw=base-.5*(ll+Math.log(precision)+ss-h*h*bv);nodes.push({t,b,bv,s:Math.sqrt(t*t+bv),logw});max=Math.max(max,logw);}
  else {
  // Conditional beta density is log-concave (normal prior and log-concave
  // binomial-normal convolutions). Locate its mode and a 42-log-unit support

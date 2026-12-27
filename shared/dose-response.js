@@ -488,30 +488,40 @@
   // exact = false (the default) is dosresmeta 2.2.0, ported verbatim. Two of its reconstructions do not
   // return the entered counts when given crude data (audit register I001, I002):
   //  - Greenland–Longnecker, "ci": it solves the odds-ratio equation log(A/(N-A)) - log(A0/(N0-A0)) = y.
-  //    The log risk ratio is log(A/N) - log(A0/N0): with N fixed that is the rate-ratio equation, whose
-  //    Newton step uses d/dA = 1/A.
+  //    The log risk ratio is log(A/N) - log(A0/N0): with N fixed that is the rate-ratio equation, which
+  //    has an explicit solution.
   //  - Hamling: the "ir" and "ci" equations are exchanged. Rates: v = 1/A + 1/A0. Risks:
   //    v = 1/A - 1/N + 1/A0 - 1/N0. Both: exp(y) = (A/N)/(A0/N0).
   // exact = true uses the equations of the design entered. Case-control data, and rate data under
   // Greenland–Longnecker, are the same either way.
   function grlCounts(L, type, exact) { // dosresmeta::grl (tol 1e-5), ported verbatim when !exact
-    var ir = type === "ir" || (!!exact && type === "ci"), tot = 0, ref = -1, i, j;
+    var ir = type === "ir", tot = 0, ref = -1, i, j;
     L.forEach(function (l, k) { tot += l.cases; if (l.v === 0) ref = k; });
     var Ax = L.map(function (l) { return l.cases; }), Axp = Ax.slice(), nr = [];
     for (i = 0; i < L.length; i++) if (i !== ref) nr.push(i);
+    // With N fixed the ratio equation has one solution, and it is explicit: A = A0 exp(y) N/N0, the counts adding to the
+    // total. Newton steps from the entered counts can leave the valid range (reference count below 0) on ordinary data.
+    function ratioCounts() {
+      var w = L.map(function (l, k) { return k === ref ? 1 : Math.exp(l.y) * l.n / L[ref].n; });
+      var A0 = tot / w.reduce(function (s, x) { return s + x; }, 0);
+      return L.map(function (l, k) { return { A: A0 * w[k], N: l.n }; });
+    }
+    if (exact && type === "ci") return ratioCounts();
     for (var it = 0; it < 1000; it++) {
       var A0 = tot; nr.forEach(function (k) { A0 -= Ax[k]; });
       var cx = L.map(function (l, k) { return ir ? 1 / Ax[k] : 1 / Ax[k] + 1 / (l.n - Ax[k]); });
       var e = nr.map(function (k) { var l = L[k]; return ir ? l.y + Math.log(A0) + Math.log(l.n) - Math.log(Ax[k]) - Math.log(L[ref].n)
         : l.y + Math.log(A0) + Math.log(l.n - Ax[k]) - Math.log(Ax[k]) - Math.log(L[ref].n - A0); });
       var H = nr.map(function (k, a) { return nr.map(function (k2, b) { return a === b ? cx[k] + cx[ref] : cx[ref]; }); });
-      var dA = _solve(H, e); if (!dA) throw new DRError("Greenland–Longnecker reconstruction failed");
+      var dA = _solve(H, e); if (!dA && exact && ir) return ratioCounts();
+      if (!dA) throw new DRError("Greenland–Longnecker reconstruction failed");
       Axp = Ax.slice(); Axp[ref] = A0; var delta = 0;
       nr.forEach(function (k, a) { Axp[k] = Ax[k] + dA[a]; delta += dA[a] * dA[a]; });
-      // dosresmeta stops at 1e-5; the corrected equation is iterated to convergence (it has nothing to reproduce)
-      if (delta < (exact && type === "ci" ? 1e-24 * tot * tot : 1e-5)) break;
+      if (delta < 1e-5) break;
       Ax = Axp;
     }
+    // Rate data are the ported fit either way; only where its steps ended outside the valid range is the solution taken directly.
+    if (exact && ir && !Axp.every(function (a) { return a > 0 && isFinite(a); })) return ratioCounts();
     return L.map(function (l, k) { return { A: Axp[k], N: l.n }; });
   }
   function hamlingCounts(L, type, exact) { // dosresmeta::hamling, with an exact one-contrast IR solution

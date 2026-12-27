@@ -182,7 +182,37 @@ def test_matching_pooled_result_is_still_read_verbatim():
     assert "cannot come from these studies" not in out["text"]
 
 
-def test_mixed_measures_warning_covers_the_summary_computed_here():
+def test_mixed_measures_give_no_summary_and_no_conclusion():
     st = _or_studies("OR")
     st[2]["measure"] = "RR"
-    assert "Do not use a summary across them" in _render(st)["text"]
+    out = _render(st)["text"]
+    assert "different effect measures (OR, RR)" in out
+    assert "The pooled" not in out and "Conclusions" not in out and "-0.99" not in out
+    assert "No pooled result" in out
+    assert "log OR -0.51" in out and "log RR -0.69" in out
+
+
+def test_pooled_result_of_another_named_measure_is_left_out():
+    pooled = {"pointEstimate": 1.5, "ciLo": 1.2, "ciHi": 1.9, "scale": "ratio", "measure": "RR", "k": 3}
+    out = _render(_or_studies("OR"), pooled)
+    assert _keyfinding(out["text"]) == ("OR", "0.67", "0.37", "1.21")
+    assert "labelled RR" in out["text"] and "cannot come from these studies" in out["text"]
+
+
+def test_ratio_measure_on_the_linear_scale_is_called_log():
+    pooled = {"pointEstimate": -0.4, "ciLo": -0.99, "ciHi": 0.19, "scale": "linear", "measure": "OR", "k": 3}
+    out = _render(_or_studies("OR"), pooled)
+    assert _keyfinding(out["text"]) == ("log OR", "-0.40", "-0.99", "0.19")
+    assert "read as log OR" in out["text"]
+
+
+def test_mixed_measures_leave_out_a_saved_pooled_result_too():
+    st = _or_studies("OR")
+    st[2]["measure"] = "RR"
+    for measure in ("OR", None):
+        pooled = {"pointEstimate": 0.6, "ciLo": 0.4, "ciHi": 0.9, "scale": "ratio", "k": 3}
+        if measure:
+            pooled["measure"] = measure
+        out = _render(st, pooled)["text"]
+        assert "No pooled result" in out and "the saved pooled result is left out" in out
+        assert "The pooled" not in out and "Conclusions" not in out

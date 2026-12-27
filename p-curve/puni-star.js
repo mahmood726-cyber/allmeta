@@ -389,6 +389,22 @@
     // apart. Complements: P(Y <= y) for a replication; 1 - exp(log Q(u) - log Q(u_cv)) for a conventional study, with
     // log Q far to the left taken as log1p(-Phi), so that it keeps the small Phi it is made of.
     const logQa = (x) => (x > -1 ? logUpper(x) : Math.log1p(-pnorm(x, true)));
+    // When the whole numbers cancel, the root is where the small terms and the complements are equal. Both can be far
+    // below the smallest double (an original at z = 75 with a replication near 0: about 1e-415), so they are compared
+    // as logs, which has the same sign and the same root.
+    const logSum = (a) => { const m = Math.max(...a); return m === -Infinity ? m : m + Math.log(a.reduce((t, x) => t + Math.exp(x - m), 0)); };
+    const logExcess = (d) => {
+      const small = [], big = [];
+      for (let i = 0; i < k; i++) {
+        const s = M.sd[i], u = (M.yi[i] - d) / s;
+        if (!M.trunc[i]) { if (pnorm(u, false) <= 0.5) small.push(logUpper(u)); else big.push(logUpper(-u)); continue; }
+        const c = (M.ycv[i] - d) / s, l = logQa(u) - logQa(c);
+        if (Math.exp(l) <= 0.5) small.push(l);
+        else if (u < -1) { const a = logUpper(-u); big.push(a + Math.log(-Math.expm1(logUpper(-c) - a)) - logQa(c)); }
+        else big.push(Math.log(-Math.expm1(l)));
+      }
+      return logSum(small) - logSum(big);
+    };
     const excess = (d, target) => {
       let small = 0, big = 0, nBig = 0;
       for (let i = 0; i < k; i++) {
@@ -397,6 +413,7 @@
         const l = logQa(u) - logQa((M.ycv[i] - d) / s), q = Math.exp(l);
         if (q <= 0.5) small += q; else { big += -Math.expm1(l); nBig++; }
       }
+      if (nBig === target) return logExcess(d);
       return (nBig - target) + small - big;
     };
     // the sum rises from 0 to k: one root for every target strictly between

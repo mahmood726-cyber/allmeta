@@ -5,7 +5,7 @@
 //     hold that character.
 //  2. The exported R script wrote `~ 1 | outer/inner`, for which metafor 4.8-0 pastes the labels with "/", and
 //     `interaction(a, b)` for a:b, which pastes with ".": with such labels R fits 18 groups where the page fits 24
-//     (webR, metafor 4.8-0: logLik -85.783314 with 18 groups, -85.195171 with 24), and the script's own
+//     (for the rows of build() below: logLik 12.780731 with 18 groups, 11.812903 with 24), and the script's own
 //     "# Page result" line no longer described what the script computed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -97,4 +97,40 @@ test("R script: labels that R does not merge keep the readable form (default exa
   assert.match(code, /random = list\(~ 1 \| district\/school\)/);
   assert.ok(!/alm_group/.test(code));
   assert.ok(Math.abs(fit.logLik - -7.9587240337) < 1e-8, "Konstantopoulos 2011, metafor logLik -7.95872403371");
+});
+
+test("the two log-likelihoods quoted at the top: 24 groups, and the 18 left after pasting with '/'", () => {
+  const d = build("/"), g = d.outer.map((o, r) => o + "/" + d.inner[r]);
+  const pasted = G.fit({ yi: d.yi, vi: d.vi, columns: { outer: d.outer, g }, terms: ["outer", "g"], profile: false });
+  assert.deepEqual(pasted.terms.map(t => t.levels), [18, 18]);
+  assert.ok(Math.abs(pasted.logLik - 12.780731) < 1e-5);
+  assert.ok(Math.abs(fitNested(d).logLik - 11.812903) < 1e-5);
+});
+
+test("R script: a NUL character in a label, a column name or a known-matrix label is written as visible text", () => {
+  const strings = (code, column) => code.match(new RegExp("  " + column + " = c\\((.*)\\),"))[1].split(", ");
+  for (const terms of [["outer/inner"], ["outer:inner"]]) {
+    const d = build("\u0000"), { code } = script(d, terms);
+    assert.ok(!code.includes("\u0000"), "R cannot parse a script that holds U+0000");
+    assert.match(code, /shown as <U\+0000>/);
+    // still one label per label
+    assert.deepEqual(new Set(strings(code, "outer")).size, new Set(d.outer).size);
+    assert.deepEqual(new Set(strings(code, "inner")).size, new Set(d.inner).size);
+  }
+  // a label that already reads like the replacement stays apart from it
+  const d = build("-"); d.outer[0] = d.outer[1] = "z\u0000"; d.outer[2] = d.outer[3] = "z<U+0000>";
+  const col = strings(script(d, ["outer/inner"]).code, "outer");
+  assert.equal(col[2], '"z<U+0000>"'); assert.equal(col[0], '"z<U+0000>#2"');
+  // the replaced name of a grouping column, and a known correlation matrix with such labels
+  const e = build("-"), labels = [...new Set(e.outer)], bad = labels.map(x => x + "\u0000"), name = "ou\u0000ter";
+  const input = { yi: e.yi, vi: e.vi, columns: { [name]: e.outer.map(x => x + "\u0000"), inner: e.inner }, terms: [name, "inner"], mods: null,
+    R: { [name]: { labels: bad, matrix: labels.map((_, i) => labels.map((_, j) => (i === j ? 1 : 0.2))) } }, method: "REML", test: "z", level: 0.95 };
+  const fit = G.fit({ ...input, profile: false });
+  const code = vm.runInNewContext(exporter + "\nrScript()", { K, last: { input, fit } });
+  assert.ok(!code.includes("\u0000"));
+  assert.match(code, /R = list\(`ou<U\+0000>ter` = R_/);
+  assert.match(code, /match\(as\.character\(dat\$`ou<U\+0000>ter`\)/);
+  assert.match(code, /dimnames = list\(c\("a0<U\+0000>"/);
+  // ordinary labels: no mark and no note
+  assert.ok(!/U\+0000/.test(script(build("-"), ["outer/inner"]).code));
 });

@@ -65,8 +65,7 @@
     box.hidden = !n;
     box.textContent = n ? n + ' of ' + result.k + ' deletions are refused because a REML refit of the shrunken effects did not converge. ' +
       'metasens::limitmeta makes that refit and stops there, and this table copies it. The limit estimate (beta0, DerSimonian–Laird tau²) does not use the refit. ' +
-      'The refit stops on an absolute change of 0.00001 in tau², so these refusals depend on the unit of the effects: ' +
-      'the same studies entered in a smaller unit (every effect and SE divided by 100 or 1000) are refused less often or not at all.' : '';
+      'The refit stops on an absolute change of 0.00001 in tau², so the same studies entered in another unit can be refused at other deletions, or at more or fewer of them.' : '';
   }
   function render(result) {
     current = result;

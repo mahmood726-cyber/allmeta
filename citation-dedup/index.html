@@ -530,12 +530,16 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     // no reading agrees, so an ambiguous slash or spacing keeps main's merge.
     function titleNumberKeys(t) {
       var keys = [titleNumbers(t), titleNumbers(t, "sep"), titleNumbers(t, "mixed")];
-      if (!keys[0]) return [];
+      if (!keys[0]) return { keys: [], sep: [] };
       if (plainText(t).search(BEFORE_RANGE) >= 0) keys.push(titleNumbers(t, "", true), titleNumbers(t, "sep", true), titleNumbers(t, "mixed", true));
-      return keys.filter(function (k, n) { return keys.indexOf(k) === n; });
+      keys = keys.filter(function (k, n) { return keys.indexOf(k) === n; });
+      // "6/12" and "12/24" are both 0.5 as fractions. Between two titles that are both written with a slash the parts decide.
+      var sep = keys.length > 1 ? [titleNumbers(t, "sep"), titleNumbers(t, "sep", true)] : [];
+      return { keys: keys, sep: sep[0] === titleNumbers(t) ? [] : sep };
     }
     function numbersDiffer(a, b) {
-      return a.length > 0 && b.length > 0 && !a.some(function (k) { return b.indexOf(k) >= 0; });
+      var none = function (x, y) { return x.length > 0 && y.length > 0 && !x.some(function (k) { return y.indexOf(k) >= 0; }); };
+      return none(a.keys, b.keys) || none(a.sep, b.sep);
     }
 
     function dedup(records, threshold, yearTol, requireAuthor, engine) {
@@ -643,17 +647,19 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       const clusterDois = feats.map(f => f.dois.slice());
       // Titles that differ in a number ("type 1" / "type 2", "12-month" / "24-month") name different reports, however
       // similar the rest is: merging them drops a study without a word. So a link that is not a shared DOI is skipped
-      // when both clusters hold numbered titles and no two of them agree -- also through a title without numbers.
-      const clusterNums = feats.map(f => (f.nums.length ? [f.nums] : []));
-      const numbersClash = (a, b) => a.length > 0 && b.length > 0 && !a.some(x => b.some(y => !numbersDiffer(x, y)));
+      // when both clusters hold numbered titles that disagree -- also through a title without numbers. A cluster keeps the
+      // readings all its titles share, as for DOIs: "1/2 mg" beside "0.5 mg" is 0.5, and no longer matches "1 and 2 mg".
+      // Titles joined by a shared DOI may share no reading; the cluster then keeps those of both.
+      const clusterNums = feats.map(f => f.nums);
+      const common = (x, y) => { if (!x.length || !y.length) return x.concat(y); const c = x.filter(k => y.includes(k)); return c.length ? c : x.concat(y); };
       for (const [i, j] of edges) {
         const ri = uf.find(i), rj = uf.find(j);
         if (ri === rj) continue;
-        if (!sharesDoi(feats[i].dois, feats[j].dois) && numbersClash(clusterNums[ri], clusterNums[rj])) continue;
+        if (!sharesDoi(feats[i].dois, feats[j].dois) && numbersDiffer(clusterNums[ri], clusterNums[rj])) continue;
         const di = clusterDois[ri], dj = clusterDois[rj];
         if (di.length && dj.length && !sharesDoi(di, dj)) continue;
         uf.union(i, j);
-        clusterNums[uf.find(i)] = clusterNums[ri].concat(clusterNums[rj]);
+        clusterNums[uf.find(i)] = { keys: common(clusterNums[ri].keys, clusterNums[rj].keys), sep: common(clusterNums[ri].sep, clusterNums[rj].sep) };
         clusterDois[uf.find(i)] = !di.length ? dj.slice() : !dj.length ? di.slice() : di.filter(d => dj.includes(d));
       }
 

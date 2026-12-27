@@ -275,10 +275,11 @@
     p7.appendChild(st); p7.appendChild(ro); out.appendChild(p7); out.appendChild(V.next(kept));
     if (window.AlmParityBadge) window.AlmParityBadge.attach();
     dl.addEventListener("click", function () { download(script, "analyse-my-data.R"); });
+    // The bundle holds the data this result was computed from (text), not an edit made in the box since.
     bun.addEventListener("click", function () {
       if (!window.AlmBundle) { st.textContent = "The bundle writer did not load."; return; }
       var mp = $("methods"), rep = window.AlmReport ? window.AlmReport.build({ title: "Meta-analysis report", fx: fx, an: an, findings: findings, interpretation: A.interpret(fx, an), methods: mp ? mp.textContent : "", script: script, measureName: A.shortName(fx), rcheck: null }) : null;
-      window.AlmBundle.build({ text: $("data").value, measure: measure, an: an, script: script, report: rep, methods: mp ? mp.textContent : "", buildInfo: window.AlmBuildInfo || null, when: new Date().toISOString() }).then(function (z) {
+      window.AlmBundle.build({ text: text, measure: measure, an: an, script: script, report: rep, methods: mp ? mp.textContent : "", buildInfo: window.AlmBuildInfo || null, when: new Date().toISOString() }).then(function (z) {
         download(z, "analysis-bundle.zip", "application/zip"); st.textContent = "Bundle written. Keep it with your paper; anyone can check it under \"Check a reproducibility bundle\" on this page.";
       }, function (e) { st.textContent = "Could not write the bundle: " + e.message; });
     });
