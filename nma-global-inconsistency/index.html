@@ -296,6 +296,20 @@ C, D, -0.35, 0.14, CD</textarea>
       return { beta, fit: fit_, Q, df, I2, tau2, trts, designs, nBasic, X, inv };
     }
 
+    // The estimate of a design's comparison from all other designs, or null when they do not connect its two treatments.
+    function indirect(rows, dRows) {
+      const a = dRows[0].A, b = dRows[0].B, others = rows.filter((r) => !dRows.includes(r)), seen = new Set([a]);
+      for (let grew = true; grew;) {
+        grew = false;
+        for (const r of others) if (seen.has(r.A) !== seen.has(r.B)) { seen.add(r.A); seen.add(r.B); grew = true; }
+      }
+      if (!seen.has(b)) return null;
+      const f = fit(others.filter((r) => seen.has(r.A)), a, false);
+      if (!f) return null;
+      const j = f.trts.indexOf(b) - 1;
+      return { est: -f.beta[j], v: f.inv[j][j] };   // beta is b minus the reference a in the sign of this parametrisation
+    }
+
     // Accurate chi-square CDF = regularised lower incomplete gamma
     // P(k/2, x/2) (Numerical Recipes gammp; ~1e-14). Replaces a
     // Wilson-Hilferty approximation that was notably inaccurate at low df
@@ -411,24 +425,14 @@ C, D, -0.35, 0.14, CD</textarea>
         const meanObs = dRows.reduce((a, r) => a + (1 / (r.se * r.se)) * r.te, 0) / wTot;
         const predArr = dRows.map((r, i) => cons.fit[rows.indexOf(r)]);
         const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;
-        // Standard error of this residual under the consistency model (common-effect weights, as the fit):
-        // res = c'y - m'X b, c = within-design inverse-variance weights, m = 1/n on the design's rows, so
-        // Var(res) = sum(c_i^2 se_i^2) - 2 (X'c)' V (X'm) + (X'm)' V (X'm), V = (X'WX)^-1.
-        // A design with no indirect evidence has Var(res) = 0 (its residual is 0 by construction): no z.
-        const nB = cons.inv.length, xc = new Array(nB).fill(0), xm = new Array(nB).fill(0);
-        let vObs = 0;
-        dRows.forEach((r) => {
-          const i = rows.indexOf(r), ci = (1 / (r.se * r.se)) / wTot, mi = 1 / dRows.length;
-          vObs += ci * ci * r.se * r.se;
-          for (let j = 0; j < nB; j++) { xc[j] += ci * cons.X[i][j]; xm[j] += mi * cons.X[i][j]; }
-        });
-        let cross = 0, vPred = 0;
-        for (let j = 0; j < nB; j++) for (let k = 0; k < nB; k++) { cross += xc[j] * cons.inv[j][k] * xm[k]; vPred += xm[j] * cons.inv[j][k] * xm[k]; }
-        const vRes = vObs - 2 * cross + vPred;
-        // That 0 comes out as a rounding error of about 1e-17, which would otherwise set the scale of the plot.
-        const res = Math.abs(vRes) <= 1e-9 * vObs ? 0 : meanObs - meanPred;
-        const seRes = vRes > 1e-9 * vObs ? Math.sqrt(vRes) : NaN;
-        const z = Number.isFinite(seRes) ? res / seRes : NaN;
+        // Residual and z from the difference between the direct estimate and the indirect one, d with variance
+        // v = vDir + vInd: residual = d vDir / v, its standard error = vDir / sqrt(v), z = d / sqrt(v). This is the
+        // residual of the consistency model (common-effect weights, as the fit) without the subtraction
+        // vDir - vFitted, which is lost in rounding when designs differ much in precision (SE 0.000001 beside 0.1,
+        // or several very precise designs). No indirect evidence: the residual is 0 by construction and has no z.
+        const vDir = 1 / wTot, ind = indirect(rows, dRows);
+        const diff = ind ? meanObs - ind.est : 0, v = ind ? vDir + ind.v : NaN;
+        const res = ind ? diff * vDir / v : 0, seRes = vDir / Math.sqrt(v), z = diff / Math.sqrt(v);
         residuals.push({ design: d, shown, obs: meanObs, pred: meanPred, res, seRes, z });
         __perBodyParts.push(`<tr><td><code>${escHtml(shown)}</code></td><td>${fmt(meanObs)}</td><td>${fmt(meanPred)}</td><td>${fmt(res)}</td></tr>`);
       }

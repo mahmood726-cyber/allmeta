@@ -195,3 +195,18 @@ test('high-risk crude cohorts that dosresmeta\'s Hamling refuses are fitted by t
     assert.doesNotThrow(() => I.covarLogRR(crude(A, N, type), type, 'h', true));
   }
 });
+
+test('valid cumulative-incidence and rate data whose Newton steps leave the valid range are fitted (Codex on #1700)', () => {
+  // counts 15, 65, 70 of 100 give these log risk ratios; the entered counts are all 50. Slope and SE: independent GLS.
+  const y = [0, 1.466337068793427, 1.540445040947149], se = [0, 0.24910094751181108, 0.24688535993934704];
+  const L = () => y.map((v, k) => ({ dose: 10 * k, cases: 50, n: 100, y: v, v: se[k] * se[k] }));
+  const A = I.grlCounts(L(), 'ci', true).map(p => p.A);
+  [15, 65, 70].forEach((a, k) => assert.ok(Math.abs(A[k] - a) < 1e-9, A.join()));
+  const S = I.covarLogRR(L(), 'ci', 'gl', true), x = [10, 20], det = S[0][0] * S[1][1] - S[0][1] * S[1][0];
+  const W = [[S[1][1] / det, -S[0][1] / det], [-S[1][0] / det, S[0][0] / det]];
+  const xW = [0, 1].map(j => x[0] * W[0][j] + x[1] * W[1][j]), info = xW[0] * x[0] + xW[1] * x[1];
+  assert.ok(Math.abs((xW[0] * y[1] + xW[1] * y[2]) / info - 0.0328196) < 1e-7);
+  assert.ok(Math.abs(Math.sqrt(1 / info) - 0.00832030) < 1e-8);
+  // rates: the same ratios with person-time 100 each have the same solution
+  I.grlCounts(L(), 'ir', true).forEach((p, k) => assert.ok(Math.abs(p.A - [15, 65, 70][k]) < 1e-3, 'ir ' + p.A));
+});

@@ -405,7 +405,8 @@
     });
     const k = y.length, v = se.map(s => s * s);
     // the tau grid runs from e^-40 to e^80 times the RMS standard error and tau is squared
-    v.forEach((x, i) => { if (!(x > 0) || !Number.isFinite(x * Math.exp(2 * U_HI))) throw new Error('Study ' + (i + 1) + ' SE = ' + se[i] + ': outside the supported numerical range (about 1e-160 to 1e+100). Rescale the outcome (for example to other units) and run again.'); });
+    // below about 1e-145 the precisions 1 / SE^2 are near the largest number and their weighted sums lose digits or overflow
+    v.forEach((x, i) => { if (!(x > 1e-290) || !Number.isFinite(x * Math.exp(2 * U_HI))) throw new Error('Study ' + (i + 1) + ' SE = ' + se[i] + ': outside the supported numerical range (about 1e-145 to 1e+100). Rescale the outcome (for example to other units) and run again.'); });
     const level = opts.level == null ? 0.95 : num(opts.level, 'Credible level', true);
     if (!(level > 0 && level < 1)) throw new Error('Credible level = ' + level + ': must be between 0 and 1.');
     const mp = opts.muPrior || { type: 'flat' };
@@ -549,7 +550,8 @@
     // has1 / has2: whether the mean / SD exist (decided analytically above)
     function summarise(mf, vf, has1, has2, full, what) {
       const m = nodes.map(n => mf(n)), s2 = nodes.map(n => vf(n));
-      const mean = has1 ? avg(m, mf) : null;
+      // about the first value: a mean of 1e6 with a spread of 1e-9 has no digits left for the SD otherwise
+      const at = m[0], mean = has1 ? at + avg(m.map(x => x - at), n => mf(n) - at) : null;
       // Variance about the mean, not E[x^2] - mean^2: with estimates far from zero beside their SEs (a shift of
       // 1e6 at SEs of 0.1) the difference of two numbers near mean^2 lost its digits and the SD was wrong while
       // the quantiles were right. avg() is a normalised average, so the two forms are the same quantity.
@@ -641,6 +643,13 @@
   // ---------- optional panel ----------
   const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = x => x == null ? 'n/a' : Number.isFinite(x) ? Number(x.toPrecision(6)).toString() : 'n/a';
+  // a location of a posterior: 6 significant digits, and more where its interval is narrow beside it, so that
+  // 1000000.0946 to 1000000.3816 is not printed as "1000000 to 1000000"
+  const fmtIn = (x, o) => {
+    const w = o.upper - o.lower;
+    if (x == null || !Number.isFinite(x) || !(w > 0) || !(Math.abs(x) > 100 * w)) return fmt(x);
+    return Number(x.toPrecision(Math.min(17, 4 + Math.ceil(Math.log10(Math.abs(x) / w))))).toString();
+  };
   // a log Bayes factor / log marginal likelihood: 6 significant digits, and never fewer than 4 decimals, so that the
   // log printed beside a Bayes factor reproduces that factor's 4 digits (6 significant digits of -997168.7383 is
   // -997169, whose exponential differs from the printed BF in the first digit)
@@ -664,16 +673,16 @@
     const L = Number((r.level * 100).toPrecision(8)) + '%';
     const notes = [];
     const mom = (o, key) => {
-      if (o[key] != null || !(o.notes && o.notes[key])) return fmt(o[key]);
+      if (o[key] != null || !(o.notes && o.notes[key])) return key === 'mean' ? fmtIn(o.mean, o) : fmt(o[key]);
       if (notes.indexOf(o.notes[key]) < 0) notes.push(o.notes[key]);
       return 'does not exist [' + (notes.indexOf(o.notes[key]) + 1) + ']';
     };
     // multimodal marginals: the mode cell says so, a single shortest interval
     // that is not the whole highest-density set is labelled as such, and the
     // note (local modes, HPD set) is shown below the table
-    const sCell = o => fmt(o.slower) + ' to ' + fmt(o.supper) + (o.multimodal && o.hpd && o.hpd.length > 1 ? ' (single interval; HPD set: see multimodality note)' : '');
-    const mCell = o => fmt(o.mode) + (o.multimodal ? ' (global; multimodal: see note)' : '');
-    const row = (name, o) => [name, mCell(o), fmt(o.median), mom(o, 'mean'), mom(o, 'sd'), fmt(o.lower) + ' to ' + fmt(o.upper), sCell(o)];
+    const sCell = o => fmtIn(o.slower, o) + ' to ' + fmtIn(o.supper, o) + (o.multimodal && o.hpd && o.hpd.length > 1 ? ' (single interval; HPD set: see multimodality note)' : '');
+    const mCell = o => fmtIn(o.mode, o) + (o.multimodal ? ' (global; multimodal: see note)' : '');
+    const row = (name, o) => [name, mCell(o), fmtIn(o.median, o), mom(o, 'mean'), mom(o, 'sd'), fmtIn(o.lower, o) + ' to ' + fmtIn(o.upper, o), sCell(o)];
     const heads = ['Quantity', 'Mode', 'Median', 'Mean', 'SD', L + ' equal-tailed CrI', L + ' shortest CrI'];
     let h = '<p>Full Bayesian fit, integrated over tau. Tau prior: ' + escape(r.prior) + '. Effect prior: ' + (r.flatMu ? 'flat (improper uniform)' : 'normal') + '. k = ' + r.k + '.</p>';
     const momentNotes = [r.tau, r.mu, r.pred].flatMap(o => ['mean', 'sd'].map(key => o.notes && o.notes[key]).filter(Boolean));
@@ -684,7 +693,7 @@
     if (notes.length) h += '<ol class="bf-notes">' + notes.map(n => '<li>' + escape(n) + '</li>').join('') + '</ol>';
     if (modeNotes.length) h += '<ul class="bf-multimodal" role="note">' + modeNotes.map(n => '<li>' + escape(n) + '</li>').join('') + '</ul>';
     h += table('Shrinkage estimates (posterior of each study\'s own effect)', ['Study', 'y', 'SE', 'Median', 'Mean', 'SD', L + ' equal-tailed CrI', L + ' shortest CrI'],
-      r.shrink.map((o, i) => [r.labels[i], fmt(r.y[i]), fmt(r.se[i]), fmt(o.median), fmt(o.mean), fmt(o.sd), fmt(o.lower) + ' to ' + fmt(o.upper), sCell(o)]));
+      r.shrink.map((o, i) => [r.labels[i], fmtIn(r.y[i], o), fmt(r.se[i]), fmtIn(o.median, o), fmtIn(o.mean, o), fmt(o.sd), fmtIn(o.lower, o) + ' to ' + fmtIn(o.upper, o), sCell(o)]));
     const bfNote = r.priorProper ? '' : ' (not available: the tau prior is improper)';
     const muNote = r.flatMu ? ' (needs a proper effect prior)' : bfNote;
     const tauNote = r.bf_tau0_note ? ' (flat effect prior: see note below)' : '';
