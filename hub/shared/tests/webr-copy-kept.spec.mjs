@@ -43,6 +43,31 @@ test('R is kept after the first use of a page opened directly', async ({ page })
   } finally { await site.close(); }
 });
 
+test('a forced reload, which leaves the page without the worker, still uses the kept copy', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium lets a test force the reload; in Firefox and WebKit the first test covers a reload');
+  test.setTimeout(240_000);
+  let secondVisit = false;
+  const fromNetwork = [];
+  const site = await ownServer(path => {
+    if (!secondVisit || !path.includes('/r-shiny/shinylive/') || path.endsWith('/library/translations/DESCRIPTION')) return undefined;
+    fromNetwork.push(path);
+    return false;
+  });
+  try {
+    await page.goto(`${site.url}/analyse-my-data/index.html`);
+    const first = await run(page);
+    expect(first.ok, first.error).toBe(true);
+    secondVisit = true;
+    const client = await page.context().newCDPSession(page);
+    await Promise.all([page.waitForEvent('load'), client.send('Page.reload', { ignoreCache: true })]);
+    expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+    const second = await run(page);
+    expect(fromNetwork, 'R files asked from the site again').toEqual([]);
+    expect(second.ok, second.error).toBe(true);
+    expect(second.result.mu).toBe(first.result.mu);
+  } finally { await site.close(); }
+});
+
 test('a damaged kept package is loaded again, not refused at every visit', async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto('/analyse-my-data/index.html');

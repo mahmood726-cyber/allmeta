@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* pubbias-tests: every variant of metafor::regtest() and metafor::ranktest().
  *
  * The main results table has two fixed regression tests: "Egger (generic)", which is
