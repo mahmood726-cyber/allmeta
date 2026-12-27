@@ -173,6 +173,21 @@
     }
     window.__almRegistryInputProblems = inputProblems;
     function parseTrial() { try { return JSON.parse($("f-trial").value); } catch (e) { return null; } }
+    // JSON.parse keeps the last of two equal keys in one object and drops the first without a word. Takes text that has parsed.
+    function repeatedKey(text) {
+      var open = [], token = /"(?:[^"\\]|\\.)*"|[{}\[\]]/g, m;
+      while ((m = token.exec(text))) {
+        if (m[0] === "{") open.push({});
+        else if (m[0] === "[") open.push(null);
+        else if (m[0] === "}" || m[0] === "]") open.pop();
+        else if (/^\s*:/.test(text.slice(token.lastIndex, token.lastIndex + 50))) {
+          var keys = open[open.length - 1], k = "#" + JSON.parse(m[0]);
+          if (keys[k]) return k.slice(1);
+          keys[k] = 1;
+        }
+      }
+      return null;
+    }
 
     // Nothing of an earlier trial may stay on screen beside a message that this one could not be read.
     function clearResults() { $("km").innerHTML = ""; renderSurvivalSummary({}, { arms: [] }); renderCIF({}, { arms: [] }); }
@@ -202,7 +217,7 @@
     var TRIAL_KEYS = ["nct_id", "source_url", "time_unit", "arms", "hr", "outcome_id", "condition"];
     var ARM_KEYS = ["arm_id", "label", "role", "N", "total_events", "competing_events", "follow_up_max", "km_points", "nar_points", "number_at_risk", "median"];
     var EFFECT_KEYS = ["value", "ci_low", "ci_high", "method", "favors_arm_id", "ci_percent", "p_value", "one_sided"];
-    function unread(o, known) { return Object.keys(o).filter(function (k) { return known.indexOf(k) < 0 && k.charAt(0) !== "_" && o[k] != null; }); }
+    function unread(o, known) { return Object.keys(o).filter(function (k) { return known.indexOf(k) < 0 && k !== "_note" && o[k] != null; }); }
     // Check the trial and give it the engine's field names. Returns {trial} or {error}. Input the engine would
     // misread without complaint (S in percent, numbers as text, follow-up shorter than the curve) is refused.
     function prepareTrial(trial) {
@@ -220,8 +235,11 @@
         ["value", "ci_low", "ci_high"].forEach(function (k) {
           if (o[k] == null) return;
           if (typeof o[k] !== "number" || !isFinite(o[k])) errs.push(name + " " + k + " must be a number, got " + JSON.stringify(o[k]));
-          else if (k === "value" && !(o[k] > 0)) errs.push(name + " must be above 0, got " + o[k]);
+          else if (!(o[k] > 0)) errs.push(name + (k === "value" ? "" : " " + k) + " must be above 0, got " + o[k]);
         });
+        if (o.ci_low != null && o.ci_high != null && o.ci_low > o.ci_high) errs.push(name + " interval is the wrong way round (" + o.ci_low + " to " + o.ci_high + ")");
+        else if (o.value != null && (o.ci_low > o.value || (o.ci_high != null && o.ci_high < o.value))) errs.push(name + " " + o.value + " is outside its own interval (" + (o.ci_low == null ? "" : o.ci_low) + " to " + (o.ci_high == null ? "" : o.ci_high) + ")");
+        if (o.ci_percent != null && !(typeof o.ci_percent === "number" && o.ci_percent > 0 && o.ci_percent < 100)) errs.push(name + " ci_percent must be a number between 0 and 100, got " + JSON.stringify(o.ci_percent));
       }
       effect(t.hr, "hr");
       t.arms.forEach(function (a, i) {
@@ -238,7 +256,10 @@
         var other = unread(a, ARM_KEYS);
         if (other.length) notes.push("Not read in arm " + (a.label || a.arm_id) + ": " + other.join(", ") + (a.hr != null ? " (the hr belongs to the trial, not to an arm)" : "") + ".");
         if (a.role != null && a.role !== "experimental" && a.role !== "comparator") notes.push("Arm " + (a.label || a.arm_id) + ': the role "' + a.role + '" is not read; use "experimental" or "comparator".');
-        var km = list("km_points");
+        var km = list("km_points"), rowKeys = {};
+        km.forEach(function (p) { unread(p, ["t", "S"]).forEach(function (k) { rowKeys["km_points " + k] = 1; }); });
+        ["nar_points", "number_at_risk"].forEach(function (key) { if (Array.isArray(a[key])) a[key].forEach(function (p) { if (p) unread(p, ["t", "n"]).forEach(function (k) { rowKeys[key + " " + k] = 1; }); }); });
+        if (Object.keys(rowKeys).length) notes.push("Not read in arm " + (a.label || a.arm_id) + ": " + Object.keys(rowKeys).join(", ") + ".");
         km.every(function (p) { return need(p.t, "km_points t") && need(p.S, "km_points S"); });
         if (km.some(function (p) { return p.t < 0; })) notes.push("Arm " + (a.label || a.arm_id) + ": km_points before time 0 have no effect.");
         if (km.some(function (p) { return p.S < 0 || p.S > 1; })) errs.push(who + "km_points S must be a proportion from 0 to 1 (CT.gov posts percentages: divide by 100)");
@@ -286,44 +307,127 @@
       }).filter(Boolean);
     }
 
-    // Every posted number is compared with the reconstruction here, whichever method ran and whether or not it read that number, so
-    // that nothing entered is dropped or changed without a word. (Totals of events and counts after the curve: the two functions above.)
+    // Every posted number is compared with the patients in the file, whichever method ran and whether or not it read that number:
+    //   posted number       compared with                                                    met when the gap is
+    //   total events        events in the file                                               0 (eventCautions)
+    //   number at risk      patients at that time, or just after it (methods that put an     at most 1 patient and 5%
+    //                       interval's events at its end); a count between the two is a miss
+    //   ... after the curve patients at that time                                            0 (lateCautions)
+    //   survival            Kaplan-Meier estimate                                            at most 0.01 and 10%
+    //   median              survfit's median (midpoint of a plateau at 0.5)                  at most 5% and 1 month
+    //   HR                  Cox model with the posted handling of ties; both if not posted   at most 5% and 0.05
+    //   follow_up_max       last time in the file                                            at most 1%
+    // Both limits must hold. A number without a comparison (intervals, p values) is listed in unusedNote.
+    function met(gap, posted, absolute, relative) { gap = Math.abs(gap) - 1e-9; return gap <= absolute && gap <= relative * Math.abs(posted); }
+    function worstGap(rows, absolute, relative) {
+      var size = function (p) { var g = Math.abs(p.got - p.posted); return Math.max(g / absolute, g / (relative * Math.abs(p.posted) || 1e-9)); };
+      return rows.slice().sort(function (x, y) { return size(y) - size(x); })[0];
+    }
+    var MONTHS = { day: 1 / 30.4375, week: 7 / 30.4375, month: 1, year: 12 };
+    // Cox model for two arms (x = 1 or 0), ties by Breslow or Efron; null when it does not converge (no overlap between the arms).
+    function coxHR(rows, efron) {
+      var byTime = {}, times = [];
+      rows.forEach(function (q) { var k = String(q.time); if (!byTime[k]) { byTime[k] = { t: q.time, n: [0, 0], d: [0, 0] }; times.push(byTime[k]); } byTime[k].n[q.x]++; if (q.status === 1) byTime[k].d[q.x]++; });
+      times.sort(function (x, y) { return y.t - x.t; });
+      for (var beta = 0, it = 0; it < 50; it++) {
+        var U = 0, I = 0, n0 = 0, n1 = 0, h = Math.exp(beta);
+        times.forEach(function (q) {
+          n0 += q.n[0]; n1 += q.n[1];
+          var d = q.d[0] + q.d[1];
+          for (var l = 0; l < d; l++) {
+            var f = efron ? l / d : 0, a = (n1 - f * q.d[1]) * h, b = n0 - f * q.d[0], p = a / (a + b);
+            U -= p; I += p * (1 - p);
+          }
+          U += q.d[1];
+        });
+        if (!(I > 1e-10)) return null;
+        var step = Math.max(-2, Math.min(2, U / I));
+        beta += step;
+        if (Math.abs(beta) > 12) return null;
+        if (Math.abs(step) < 1e-9) return Math.exp(beta);
+      }
+      return null;
+    }
+    function hrCaution(trial, r) {
+      var hr = trial.hr, c4 = r.audit && r.audit.checks && r.audit.checks.C4_hr;
+      if (!hr || hr.value == null) return "";
+      if (!c4 || !c4.applies) return "The posted HR (" + hr.value + ") was not compared with the reconstruction: that needs one arm with the role experimental and one with the role comparator.";
+      var at = function (role, other) { for (var i = 0; i < trial.arms.length; i++) if (trial.arms[i].role === role) return i; return other; };
+      var e = at("experimental", 1), c = at("comparator", 0), rows = [];
+      r.arms[e].ipd.forEach(function (x) { rows.push({ time: x.time, status: x.status, x: 1 }); });
+      r.arms[c].ipd.forEach(function (x) { rows.push({ time: x.time, status: x.status, x: 0 }); });
+      var method = String(hr.method || ""), named = /efron/i.test(method) ? "Efron" : /breslow/i.test(method) ? "Breslow" : "";
+      var tried = (named ? [named] : ["Efron", "Breslow"]).map(function (ties) { return { ties: ties, hr: coxHR(rows, ties === "Efron") }; });
+      if (tried.some(function (q) { return q.hr != null && met(q.hr - hr.value, hr.value, 0.05, 0.05); })) return "";
+      return "The posted HR is " + hr.value + "; the reconstruction gives " + (tried[0].hr == null ? "no estimate, because the arms do not overlap" :
+        tried.map(function (q) { return q.hr.toFixed(3) + " (" + q.ties + " ties)"; }).join(" or ")) + "." +
+        (/strat|adjust|covar/i.test(method) ? " The posted HR is " + method + "; the reconstruction has no strata or covariates." : "");
+    }
     function postedCautions(prepared, r) {
       var out = [], E = window.RIPD && RIPD._, B = r.tier === "B", checks = (r.audit && r.audit.checks) || {}, trial = prepared.trial;
       if (!E || !r.arms) return out;
+      var unit = MONTHS[String(trial.time_unit || "").toLowerCase().trim().replace(/s$/, "")];
       trial.arms.forEach(function (a) {
         var rec = r.arms.filter(function (x) { return x.arm_id === a.arm_id; })[0], who = "Arm " + (a.label || a.arm_id) + ": ";
         if (!rec || !rec.ipd) return;
         var kmPts = a.km_points || [], last = Math.max.apply(null, kmPts.map(function (p) { return p.t; })), km = E.kmFromIPD(rec.ipd);
-        var table = (prepared.tables[a.arm_id] || []).slice().sort(function (x, y) { return x.t - y.t; });
-        // Rounding moves a count by 1 in Tier A, as the engine's own check allows; rows after the curve are in lateCautions.
-        var missed = table.filter(function (p) { return !(kmPts.length && p.t > last); }).map(function (p) {
-          // Some methods put an interval's events and censorings at the posted time itself, so a count between "still there just
-          // after" and "still there at" that time is met.
-          var at = rec.ipd.filter(function (x) { return x.time >= p.t; }).length, after = rec.ipd.filter(function (x) { return x.time > p.t; }).length;
-          return { t: p.t, n: p.n, got: p.n > at ? at : p.n < after ? after : p.n };
-        }).filter(function (p) { return Math.abs(p.got - p.n) > (B ? 0 : 1); });
-        if (B && table.length) out.push(who + "the number at risk was not used, because a Tier B reconstruction uses the median, the HR and the event count only.");
-        if (missed.length) out.push(who + "number at risk not met: " + missed.map(function (p) { return "time " + p.t + ", " + p.n + " posted, " + p.got + " reconstructed"; }).join("; ") + ".");
-        var off = kmPts.map(function (p) { return { t: p.t, S: p.S, got: E.evalKM(km, p.t) }; }).filter(function (p) { return Math.abs(p.got - p.S) > 0.01; });
+        var rows = (prepared.tables[a.arm_id] || []).filter(function (p) { return !(kmPts.length && p.t > last); });
+        var missed = rows.map(function (p) {
+          var c = atRisk(rec.ipd, p.t);
+          return { t: p.t, posted: p.n, got: Math.abs(c.after - p.n) < Math.abs(c.at - p.n) ? c.after : c.at };
+        }).filter(function (p) { return !met(p.got - p.posted, p.posted, 1, 0.05); });
+        if (B && (prepared.tables[a.arm_id] || []).length) out.push(who + "the number at risk was not used, because a Tier B reconstruction uses the median, the HR and the event count only.");
+        var most = worstGap(missed, 1, 0.05), two = function (p) { return "time " + p.t + ", " + p.posted + " posted, " + p.got + " reconstructed"; };
+        if (most) out.push(who + "number at risk not met at " + missed.length + " of " + rows.length + " times, most at " + two(most) +
+          (missed.length > 1 ? " (also " + missed.filter(function (p) { return p !== most; }).map(two).join("; ") + ")" : "") + ".");
         if (B && kmPts.length) out.push(who + "the km_points were not used, because not every arm has three of them.");
-        var worst = off.slice().sort(function (x, y) { return Math.abs(y.got - y.S) - Math.abs(x.got - x.S); })[0];
-        if (worst) out.push(who + "survival is more than 0.01 from the posted value at " + off.length + " of " + kmPts.length + " points, most at time " + worst.t + ": " + worst.S + " posted, " + worst.got.toFixed(3) + " reconstructed.");
+        var off = kmPts.map(function (p) { return { t: p.t, posted: p.S, got: E.evalKM(km, p.t) }; }).filter(function (p) { return !met(p.got - p.posted, p.posted, 0.01, 0.1); });
+        var worst = worstGap(off, 0.01, 0.1);
+        if (worst) out.push(who + "survival not met at " + off.length + " of " + kmPts.length + " points, most at time " + worst.t + ": " + worst.posted + " posted, " + worst.got.toFixed(3) + " reconstructed.");
         if (a.median && a.median.value != null) {
-          var med = E.medianFromKM(km);
-          if (med == null || Math.abs(med - a.median.value) / a.median.value > 0.05) out.push(who + "the posted median is " + a.median.value + "; the reconstruction " + (med == null ? "does not reach its median." : "has " + med.toFixed(2) + "."));
+          var med = E.medianFromKM(km), v = a.median.value;
+          if (med == null || !met(med - v, v, unit ? 1 / unit : Infinity, unit ? 0.05 : 0.02)) out.push(who + "the posted median is " + v + "; the reconstruction " + (med == null ? "does not reach its median." : "has " + med.toFixed(2) + "."));
         }
         var end = rec.ipd.reduce(function (m, x) { return Math.max(m, x.time); }, 0);
-        if (B && a.follow_up_max != null && Math.abs(end - a.follow_up_max) > 0.01 * a.follow_up_max)
-          out.push(who + "follow_up_max is " + a.follow_up_max + ", but the reconstructed times end at " + end.toFixed(2) + (a.total_events != null ? ", where the posted number of events is reached." : "."));
+        if (a.follow_up_max != null && !met(end - a.follow_up_max, a.follow_up_max, Infinity, 0.01))
+          out.push(who + "follow_up_max is " + a.follow_up_max + ", but the reconstructed times end at " + end.toFixed(2) + (B && a.total_events != null ? ", where the posted number of events is reached." : "."));
       });
-      var c4 = checks.C4_hr;
-      if (trial.hr && trial.hr.value != null) {
-        if (!c4 || !c4.applies) out.push("The posted HR (" + trial.hr.value + ") was not compared with the reconstruction: that needs one arm with the role experimental and one with the role comparator.");
-        else if (!c4.pass) out.push("The posted HR is " + trial.hr.value + "; the reconstruction gives " + c4.recon_hr.toFixed(3) + ".");
-      }
+      var hrText = hrCaution(trial, r);
+      if (hrText) out.push(hrText);
       if (checks.C9_direction && !checks.C9_direction.pass) out.push("The posted direction of the HR is not met: " + checks.C9_direction.detail + ".");
       return out;
+    }
+    function atRisk(ipd, t) { return { at: ipd.filter(function (x) { return x.time >= t; }).length, after: ipd.filter(function (x) { return x.time > t; }).length }; }
+    // A row met only just after its time: R's survfit counts just before a time and shows another number for the same file.
+    function intervalEndNote(prepared, r) {
+      var gaps = [];
+      prepared.trial.arms.forEach(function (a) {
+        var rec = r.arms.filter(function (x) { return x.arm_id === a.arm_id; })[0], last = Math.max.apply(null, (a.km_points || []).map(function (p) { return p.t; }));
+        (prepared.tables[a.arm_id] || []).forEach(function (p) {
+          var c = atRisk(rec.ipd, p.t);
+          if (!(p.t > last) && met(c.after - p.n, p.n, 1, 0.05) && !met(c.at - p.n, p.n, 1, 0.05)) gaps.push({ who: a.label || a.arm_id, t: p.t, posted: p.n, got: c.at });
+        });
+      });
+      var g = gaps.sort(function (x, y) { return (y.got - y.posted) - (x.got - x.posted); })[0];
+      return g ? "Events and censorings of an interval are placed at its end, so the posted number at risk is met just after each time, not at it. R's survfit counts at the time: for arm " + g.who + " at time " + g.t + " it shows " + g.got + " where " + g.posted + " is posted (the largest gap)." : "";
+    }
+    // Posted, but neither used by the method nor compared above.
+    function unusedNote(trial, r) {
+      var out = [], B = r.tier === "B", hr = trial.hr || {}, ctl = trial.arms.filter(function (a) { return a.role === "comparator"; })[0] || trial.arms[0];
+      function add(o, name, used) {
+        var ci = ["ci_low", "ci_high"].filter(function (k) { return o[k] != null; });
+        if (ci.length && !used) out.push(name + " " + ci.join(" and "));
+        ["ci_percent", "p_value", "one_sided"].concat(name === "HR" ? [] : ["method", "favors_arm_id"]).forEach(function (k) {
+          if (o[k] != null && o[k] !== "" && !(k === "ci_percent" && o[k] === 95) && !(k === "one_sided" && o[k] === false)) out.push(name + " " + k);
+        });
+        if (name === "HR" && o.method && !/efron|breslow|^\s*cox( regression| proportional hazards?( model)?)?\s*$/i.test(o.method)) out.push('HR method "' + o.method + '"');
+      }
+      add(hr, "HR", B);
+      trial.arms.forEach(function (a) { if (a.median) add(a.median, "median of " + (a.label || a.arm_id), B && a === ctl); });
+      var text = out.length ? "Posted, but not used or compared: " + out.join("; ") + "." : "";
+      if (B && [hr, ctl.median || {}].some(function (o) { return o.ci_percent != null && o.ci_percent !== 95 && (o.ci_low != null || o.ci_high != null); }))
+        text += " The bootstrap reads every interval as a 95% interval, so its envelope is wrong for this one.";
+      return text;
     }
     // What was assumed, in words: the engine's flags, roles, and competing events.
     var FLAG_WORDS = {
@@ -352,7 +456,8 @@
         r.arms.forEach(function (arm) { var c = competingLate(arm); if (c.late) out.push(lateText(arm, c)); else if (c.n) early = true; });
         if (early) out.push("The times of the competing events are not posted: they were placed among the censored patients.");
       }
-      return out.filter(function (x, i) { return out.indexOf(x) === i; });
+      out.push(intervalEndNote(prepared, r), unusedNote(prepared.trial, r));
+      return out.filter(function (x, i) { return x && out.indexOf(x) === i; });
     }
     // The registry posts a count of competing events, not their times. When the reconstruction censors nobody before
     // the last event, the engine can only place them after it, and the "corrected" CIF is then 1-KM itself: a bound.
@@ -408,6 +513,8 @@
       lastResult = null;
       var vb = $("verdict-box"), prepared = prepareTrial(parseTrial()), trial = prepared.trial, narNote = "";
       clearResults();   // a refused trial must not leave the previous one's numbers on screen
+      var twice = trial && repeatedKey($("f-trial").value);
+      if (twice) { vb.innerHTML = '<p class="badge none">' + esc('Not reconstructed: "' + twice + '" is given twice in one object, and only the last would be read.') + "</p>"; return; }
       if (!trial) { vb.innerHTML = '<p class="badge none">' + esc(prepared.error) + "</p>"; return; }
       if (!window.RIPD) { vb.innerHTML = '<p class="badge none">Engine not loaded.</p>'; return; }
       var problems = inputProblems(trial);

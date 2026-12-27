@@ -25,7 +25,7 @@ function page() {
   const unescape = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
   node("f-trial").value = "";
   return {
-    run(x) { node("f-trial").value = JSON.stringify(x); return ctx.__almRegistryIpd.run(); },
+    run(x, edit = (y) => y) { node("f-trial").value = edit(JSON.stringify(x)); return ctx.__almRegistryIpd.run(); },
     text: () => unescape(node("verdict-box").innerHTML.replace(/<br>/g, " ").replace(/<[^>]+>/g, "")),
     csv() { saved.length = 0; node("btn-export").on.click(); return saved[0]; },
   };
@@ -64,7 +64,7 @@ const CASES = [
   ["shared label", A, (t) => { t.arms.forEach((a) => { a.label = "Drug"; }); }, "warn", /Arms share a name/],
   ["label that collides with a made one", A, (t) => { t.arms.push(JSON.parse(JSON.stringify(t.arms[1]))); t.arms.forEach((a, i) => { a.arm_id = "abc"[i]; a.label = ["Drug", "Drug", "Drug (a)"][i]; }); }, "warn", /Arms share a name/],
   ["count after the curve", A, (t) => { t.arms[0].number_at_risk.push({ t: 23, n: 2 }); }, "warn", /number at risk at time 23 is 2,/],
-  ["Tier B with an at-risk table", B, (t) => { t.arms.forEach((a) => { a.nar_points = [{ t: 0, n: 300 }, { t: 10, n: 280 }]; }); }, "warn", /Arm e: the number at risk was not used.*time 10, 280 posted, \d+ reconstructed.*Arm c: the number at risk was not used/],
+  ["Tier B with an at-risk table", B, (t) => { t.arms.forEach((a) => { a.nar_points = [{ t: 0, n: 300 }, { t: 10, n: 280 }]; }); }, "warn", /Arm e: the number at risk was not used.*number at risk not met at \d of 2 times, most at time 10, 280 posted, \d+ reconstructed.*Arm c: the number at risk was not used/],
   ["Tier B with a curve in one arm only", B, (t) => { t.arms[0].km_points = [{ t: 0, S: 1 }, { t: 6, S: .77 }, { t: 12, S: .59 }, { t: 18, S: .3 }]; }, "warn", /Arm e: the km_points were not used/],
   ["Tier B with a follow-up it does not reach", B, (t) => { t.arms[0].follow_up_max = 60; }, "warn", /follow_up_max is 60, but the reconstructed times end at/],
   ["Tier B without roles", B, (t) => { t.arms.forEach((a) => { delete a.role; }); t.arms.reverse(); }, "warn", /No arm has the role experimental: e was taken as such/],
@@ -74,8 +74,8 @@ const CASES = [
   ["at-risk time before 0", A, (t) => { t.arms[0].number_at_risk.push({ t: -1, n: 200 }); }, "refuse", /time before 0/],
   ["at-risk count that is not whole", A, (t) => { t.arms[0].number_at_risk[2].n = 140.5; }, "refuse", /140\.5/],
   ["survival above 1", A, (t) => { t.arms[0].km_points[1].S = 89.5; }, "refuse", /survival|km_points|S /i],
-  ["survival that rises", A, (t) => { t.arms[0].km_points[3].S = .9; }, "warn", /Arm e: survival is more than 0\.01 from the posted value/],
-  ["two survival values for one time", A, (t) => { t.arms[0].km_points.splice(4, 0, { t: 9, S: .3 }); }, "warn", /Arm e: survival is more than 0\.01 from the posted value/],
+  ["survival that rises", A, (t) => { t.arms[0].km_points[3].S = .9; }, "warn", /Arm e: survival not met at \d of \d points, most at time/],
+  ["two survival values for one time", A, (t) => { t.arms[0].km_points.splice(4, 0, { t: 9, S: .3 }); }, "warn", /Arm e: survival not met at \d of \d points, most at time/],
   ["curve point before time 0", A, (t) => { t.arms[0].km_points.unshift({ t: -2, S: 1 }); }, "warn", /km_points before time 0/],
   ["events not met", A, (t) => { t.arms[0].total_events = 150; t.arms[1].total_events = 128; }, "warn", /registry total is 150 events/],
   ["events for every arm, so the at-risk table is not read", A, (t) => { t.arms[0].total_events = 86; t.arms[1].total_events = 128; }, "warn", /The number at risk was not used/],
@@ -100,17 +100,31 @@ const CASES = [
   ["misspelt field", A, (t) => { t.arms[0].total_event = 86; t.hazard = 1; }, "warn", /Not read in the trial: hazard\..*Not read in arm e: total_event\./],
   ["unknown role", A, (t) => { t.arms[1].role = "control"; }, "warn", /the role "control" is not read/],
   ["two experimental arms", A, (t) => { t.arms[1].role = "experimental"; }, "warn", /2 arms have the role experimental/],
-  ["Tier B that contradicts a posted median is refused with the numbers", B, (t) => { t.arms[0].median.value = 25; }, "refuse", /contradicts the posted numbers named below.*Arm e: the posted median is 25; the reconstruction has/],
+  ["Tier B that contradicts a posted median is refused with the numbers", B, (t) => { t.arms[0].median = { value: 25 }; }, "refuse", /contradicts the posted numbers named below.*Arm e: the posted median is 25; the reconstruction has/],
+  ["last count that is met neither at nor after its time", A, (t) => { delete t.arms[0].follow_up_max; t.arms[0].number_at_risk[6].n = 40; }, "warn", /Arm e: number at risk not met at \d of 7 times, most at time 18, 40 posted/],
+  ["counts met only just after their time", A, () => {}, "warn", /R's survfit counts at the time: for arm c at time 6 it shows 157 where 101 is posted/],
+  ["HR interval the wrong way round", A, (t) => { t.hr = { value: .55, ci_low: .7, ci_high: .4 }; }, "refuse", /wrong way round/],
+  ["negative HR limit", A, (t) => { t.hr = { value: .55, ci_low: -.7, ci_high: .9 }; }, "refuse", /ci_low must be above 0/],
+  ["negative median limit", A, (t) => { t.arms[0].median = { value: 16, ci_low: -3, ci_high: 20 }; }, "refuse", /ci_low must be above 0/],
+  ["median outside its interval", A, (t) => { t.arms[0].median = { value: 16, ci_low: 17, ci_high: 20 }; }, "refuse", /outside its own interval/],
+  ["ci_percent as text", A, (t) => { t.hr = { value: .55, ci_percent: "95" }; }, "refuse", /ci_percent must be a number/],
+  ["interval, p value and method that are not used", A, (t) => { t.hr = { value: .55, ci_low: .4, ci_high: .7, p_value: .001, ci_percent: 99, method: "Log Rank", favors_arm_id: "e" }; t.arms[1].median = { value: 9, ci_low: 7 }; }, "warn", /not used or compared: HR ci_low and ci_high; HR ci_percent; HR p_value; HR method "Log Rank"; median of c ci_low\./],
+  ["90% interval in Tier B", B, (t) => { t.hr.ci_percent = 90; }, "warn", /The bootstrap reads every interval as a 95% interval/],
+  ["stratified HR", A, (t) => { t.hr = { value: 0.3, method: "stratified Cox", favors_arm_id: "e" }; }, "warn", /has no strata or covariates/],
+  ["unread field in a table row", A, (t) => { t.arms[0].km_points[1].se = .02; t.arms[0].number_at_risk[1].events = 3; }, "warn", /Not read in arm e: km_points se, number_at_risk events\./],
+  ["field that starts with an underscore", A, (t) => { t.arms[0]._total = 86; }, "warn", /Not read in arm e: _total\./],
+  ["key given twice", A, null, "refuse", /"N" is given twice/, (x) => x.replace('"N":200', '"N":300,"N":200')],
+  ["follow-up after the last time in the file, with a curve", A, (t) => { t.arms[0].follow_up_max = 60; delete t.arms[0].number_at_risk; delete t.arms[1].number_at_risk; }, "warn", /Arm e: follow_up_max is 60, but the reconstructed times end at/],
   ["follow-up of 0", A, (t) => { t.arms[0].follow_up_max = 0; }, "refuse", /follow_up_max must be above 0/],
 ];
 
 test("every input the page drops, changes or cannot meet is refused, or warned of on the page and on every CSV row", () => {
   const failed = [];
-  for (const [name, base, change, what, words] of CASES) {
-    const t = base(); change(t);
+  for (const [name, base, change, what, words, edit] of CASES) {
+    const t = base(); if (change) change(t);
     const p = page();
     let r = null;
-    try { r = p.run(t); } catch (e) { failed.push(`${name}: threw ${e.message}`); continue; }
+    try { r = p.run(t, edit); } catch (e) { failed.push(`${name}: threw ${e.message}`); continue; }
     const text = p.text(), csv = p.csv();
     if (what === "refuse") {
       if (csv !== undefined) failed.push(`${name}: a file was exported`);
@@ -127,19 +141,21 @@ test("every input the page drops, changes or cannot meet is refused, or warned o
   assert.deepEqual(failed, []);
 });
 
+// Curves without an at-risk table: nothing is left unmet, unused or unread.
+const plain = () => { const t = A(); t.arms.forEach((a) => { delete a.number_at_risk; delete a.follow_up_max; }); return t; };
 test("a trial that is met everywhere carries no warning", () => {
-  const p = page(), r = p.run(A());
+  const p = page(), r = p.run(plain());
   assert.equal(r.warnings.length, 0, p.text());
   assert.equal(p.csv().split("\n")[0], "arm_id,label,time,status");
 });
 
 test("identical at-risk rows are one row: both field names with the same table are accepted, and change nothing", () => {
-  const plain = page().run(A()), t = A();
+  const first = page().run(A()), plainWarnings = first.warnings, t = A();
   t.arms.forEach((a) => { a.nar_points = a.number_at_risk.concat([{ t: 18, n: a.number_at_risk[6].n }]); });
   const p = page(), r = p.run(t);
   assert.ok(r && r.arms, p.text());
-  assert.equal(JSON.stringify(r.arms.map((a) => a.ipd)), JSON.stringify(plain.arms.map((a) => a.ipd)));
-  assert.equal(r.warnings.length, 0);
+  assert.equal(JSON.stringify(r.arms.map((a) => a.ipd)), JSON.stringify(first.arms.map((a) => a.ipd)));
+  assert.deepEqual(Array.from(r.warnings), Array.from(plainWarnings));
 });
 
 // Names in the file and on the page tell the arms apart, whatever was typed.
@@ -152,9 +168,90 @@ test("no two arms are shown under one name", () => {
   }
 });
 
-// 45 trials with posted numbers moved at random. For each exported file, this test recounts every posted number from the
-// patients in the file; whatever is not met must be named with its posted value in the warning column.
-test("recounted from the exported patients, every posted number is met or named", () => {
+// ---- An independent recount. Nothing below uses the page's or the engine's functions, and the limits are written out again.
+const byTime = (rows) => [...new Set(rows.map((x) => x.time))].sort((a, b) => a - b);
+function survival(rows) {   // product limit at each event time
+  let S = 1; const out = [];
+  for (const t of byTime(rows.filter((x) => x.event))) { S *= 1 - rows.filter((x) => x.event && x.time === t).length / rows.filter((x) => x.time >= t).length; out.push([t, S]); }
+  return out;
+}
+const survivalAt = (curve, t) => curve.reduce((S, [u, v]) => (u <= t ? v : S), 1);
+function median(curve) {     // survfit: first time below 0.5; on a plateau at 0.5, the midpoint to the next drop
+  const k = curve.findIndex(([, S]) => S < 0.5 + 1.5e-8);
+  if (k < 0) return null;
+  return Math.abs(curve[k][1] - 0.5) < 1.5e-8 && curve[k + 1] ? (curve[k][0] + curve[k + 1][0]) / 2 : curve[k][0];
+}
+function cox(one, zero, ties) {   // score equation solved by bisection
+  const times = byTime([...one, ...zero].filter((x) => x.event));
+  const at = times.map((t) => ({ n1: one.filter((x) => x.time >= t).length, n0: zero.filter((x) => x.time >= t).length,
+    d1: one.filter((x) => x.event && x.time === t).length, d0: zero.filter((x) => x.event && x.time === t).length }));
+  const score = (b) => at.reduce((U, q) => { let sum = q.d1; const d = q.d1 + q.d0;
+    for (let l = 0; l < d; l++) { const f = ties === "Efron" ? l / d : 0, a = (q.n1 - f * q.d1) * Math.exp(b); sum -= a / (a + q.n0 - f * q.d0); } return U + sum; }, 0);
+  let lo = -12, hi = 12;
+  if (score(lo) <= 0 || score(hi) >= 0) return null;
+  for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (score(m) > 0) lo = m; else hi = m; }
+  return Math.exp((lo + hi) / 2);
+}
+
+test("the recount itself agrees with R on the 6-MP leukaemia trial", () => {
+  // Freireich 1963 / Gehan 1965. survival::coxph: 1.572 (Efron), 1.509 (Breslow); survfit medians 23 and 8 weeks.
+  const pt = (list) => list.map((v) => ({ time: Math.abs(v), event: v > 0 }));   // negative = censored
+  const mp = pt([6, 6, 6, -6, 7, -9, 10, -10, -11, 13, 16, -17, -19, -20, 22, 23, -25, -32, -32, -34, -35]);
+  const placebo = pt([1, 1, 2, 2, 3, 4, 4, 5, 5, 8, 8, 8, 8, 11, 11, 12, 12, 15, 17, 22, 23]);
+  assert.equal(Math.log(cox(placebo, mp, "Efron")).toFixed(3), "1.572");
+  assert.equal(Math.log(cox(placebo, mp, "Breslow")).toFixed(3), "1.509");
+  assert.equal(median(survival(mp)), 23); assert.equal(median(survival(placebo)), 8);
+});
+
+// Compare every posted number of trial t with the patients in the file. Returns [warned wrongly, missed, numbers named].
+function recount(t, csv) {
+  const rows = parse(csv), w = rows[0].indexOf("warning"), warning = w < 0 ? "" : rows[1][w];
+  const wrong = []; let named = 0;
+  const say = (isMet, words, about) => { const said = words.test(warning); if (!isMet) named++; if (said === isMet) wrong.push(`${about}: ${isMet ? "met, but named" : "not met, not named"} in: ${warning}`); };
+  const near = (got, posted, absolute, relative) => Math.abs(got - posted) <= absolute + 1e-9 && Math.abs(got - posted) <= relative * Math.abs(posted) + 1e-9;
+  const people = (a) => rows.slice(1).filter((x) => x[0] === String(a.arm_id)).map((x) => ({ time: +x[2], event: x[3] === "1" }));
+  const num = (x) => String(x).replace(/\./g, "\\.");
+  for (const a of t.arms) {
+    const mine = people(a), who = `Arm ${a.label || a.arm_id}: `, id = a.arm_id;
+    if (mine.length !== a.N) { wrong.push(`${id}: ${mine.length} rows for ${a.N} patients`); continue; }
+    const events = mine.filter((x) => x.event).length;
+    if (a.total_events != null) say(events === a.total_events, new RegExp(`${who}the registry total is ${a.total_events} events; the reconstruction has ${events} `), `${id} events`);
+    const table = a.number_at_risk || a.nar_points || [], end = Math.max(...(a.km_points || []).map((q) => q.t));
+    for (const q of table) {
+      const at = mine.filter((x) => x.time >= q.t).length, after = mine.filter((x) => x.time > q.t).length;
+      if (a.km_points.length && q.t > end) say(at === q.n, new RegExp(`${who}the posted number at risk at time ${num(q.t)} is ${q.n}, and the reconstruction has ${at}\\.`), `${id} late ${q.t}`);
+      else say(near(at, q.n, 1, .05) || near(after, q.n, 1, .05), new RegExp(`${who}number at risk not met [^.]*time ${num(q.t)}, ${q.n} posted, (${at}|${after}) reconstructed`), `${id} at risk ${q.t}/${q.n} (${at}, ${after})`);
+    }
+    const curve = survival(mine);
+    if (a.km_points.length) {
+      const off = a.km_points.filter((q) => !near(survivalAt(curve, q.t), q.S, .01, .1)).length;
+      say(off === 0, new RegExp(`${who}survival not met at ${off || "\\d+"} of ${a.km_points.length} points`), `${id} survival`);
+    }
+    if (a.median) { const m = median(curve); say(m !== null && near(m, a.median.value, 1, .05), new RegExp(`${who}the posted median is ${num(a.median.value)}; the reconstruction ${m === null ? "does not reach" : "has " + num(m.toFixed(2))}`), `${id} median`); }
+    if (a.follow_up_max != null) { const last = Math.max(...mine.map((x) => x.time)); say(near(last, a.follow_up_max, Infinity, .01), new RegExp(`${who}follow_up_max is ${num(a.follow_up_max)}, but the reconstructed times end at ${num(last.toFixed(2))}`), `${id} follow-up`); }
+  }
+  if (t.hr) {
+    const [one, zero] = ["experimental", "comparator"].map((role) => people(t.arms.find((a) => a.role === role)));
+    const ties = /efron/i.test(t.hr.method) ? ["Efron"] : /breslow/i.test(t.hr.method) ? ["Breslow"] : ["Efron", "Breslow"], got = ties.map((k) => cox(one, zero, k));
+    say(got.some((h) => h !== null && near(h, t.hr.value, .05, .05)), new RegExp(`The posted HR is ${num(t.hr.value)}; the reconstruction gives ${got[0] === null ? "no estimate" : num(got[0].toFixed(3)) + " \\(" + ties[0]}`), `HR (${got})`);
+  }
+  return { wrong, named };
+}
+
+test("the posted ties method decides the HR it is compared with", () => {
+  // A curve posted at a few times gives many ties, and the two methods differ. Each posted HR is the reconstruction's own.
+  const first = page(); first.run(A());
+  const rows = parse(first.csv()).slice(1), arm = (id) => rows.filter((x) => x[0] === id).map((x) => ({ time: +x[2], event: x[3] === "1" }));
+  const own = { Efron: cox(arm("e"), arm("c"), "Efron"), Breslow: cox(arm("e"), arm("c"), "Breslow") };
+  assert.ok(Math.abs(own.Efron / own.Breslow - 1) > .05, JSON.stringify(own));
+  for (const posted of ["Efron", "Breslow"]) for (const method of ["Efron", "Breslow", undefined]) {
+    const t = A(); t.hr = { value: +own[posted].toFixed(3), favors_arm_id: "e", method: method && `Cox, ${method} ties` };
+    const p = page(); p.run(t);
+    assert.equal(/The posted HR is/.test(p.text()), method !== undefined && method !== posted, `${posted} posted, method ${method}: ${p.text()}`);
+  }
+});
+
+test("recounted from the exported patients, a posted number is named exactly when it is not met", () => {
   let seed = 20261227;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = (a) => a[Math.floor(rnd() * a.length)];
   let files = 0, named = 0;
@@ -164,40 +261,23 @@ test("recounted from the exported patients, every posted number is met or named"
     for (const a of t.arms) {
       if (rnd() < .4) a.total_events = 60 + Math.floor(rnd() * 120);
       if (rnd() < .4 && a.km_points.length) { const q = pick(a.km_points); q.S = Math.round(1000 * Math.min(1, q.S * (.7 + .5 * rnd()))) / 1000; }
-      if (rnd() < .4 && a.number_at_risk) { const i = 1 + Math.floor(rnd() * 5), n = a.number_at_risk; n[i].n = n[i + 1].n + Math.floor(rnd() * (n[i - 1].n - n[i + 1].n + 1)); }
+      if (rnd() < .4 && a.number_at_risk) { const i = 1 + Math.floor(rnd() * 6), n = a.number_at_risk, low = n[i + 1] ? n[i + 1].n : 12; n[i].n = low + Math.floor(rnd() * (n[i - 1].n - low + 1)); }
       if (rnd() < .4) (a.number_at_risk ||= []).push({ t: pick([19, 22]), n: Math.floor(rnd() * 13) });
       if (rnd() < .3) a.median = { value: Math.round(40 + rnd() * 200) / 10 };
       if (rnd() < .2) a.arm_id = t.arms.indexOf(a);
-      if (rnd() < .2) delete a.follow_up_max;
+      const fu = rnd(); if (fu < .2) delete a.follow_up_max; else if (fu < .4) a.follow_up_max = 60;
+      if (a.nar_points && !a.nar_points.length) delete a.nar_points;
     }
-    if (t.hr && !t.arms.some((a) => a.arm_id === t.hr.favors_arm_id)) t.hr.favors_arm_id = t.arms[0].arm_id;
+    if (!t.hr && rnd() < .6) t.hr = { value: pick([.4, .5, .55, .6, .8]), method: pick(["Cox", "Cox, Efron ties", "Cox, Breslow ties"]) };
+    if (t.hr) t.hr.favors_arm_id = t.arms[0].arm_id;
     const p = page();
-    let r; try { r = p.run(JSON.parse(JSON.stringify(t))); } catch (e) { failed.push(`${k}: threw ${e.message}`); continue; }
+    try { p.run(JSON.parse(JSON.stringify(t))); } catch (e) { failed.push(`${k}: threw ${e.message}`); continue; }
     const csv = p.csv();
     if (csv === undefined) continue;
     files++;
-    const rows = parse(csv), w = rows[0].indexOf("warning"), warning = w < 0 ? "" : rows[1][w];
-    for (const a of t.arms) {
-      const mine = rows.slice(1).filter((x) => x[0] === String(a.arm_id)).map((x) => ({ time: +x[2], event: x[3] === "1" }));
-      if (mine.length !== a.N) { failed.push(`${k} ${a.arm_id}: ${mine.length} rows for ${a.N} patients`); continue; }
-      const need = (words, about) => { named++; if (!words.test(warning)) failed.push(`${k} ${a.arm_id}: ${about} not named in: ${warning}`); };
-      const who = `Arm ${a.label || a.arm_id}: `;
-      const ev = mine.filter((x) => x.event).length;
-      if (a.total_events != null && ev !== a.total_events) need(new RegExp(`${who}the registry total is ${a.total_events} events`), "events");
-      for (const q of a.number_at_risk || []) {
-        const at = mine.filter((x) => x.time >= q.t).length, after = mine.filter((x) => x.time > q.t).length;
-        if (q.n > at + 1 || q.n < after - 1) need(new RegExp(`${who}[^.]*time ${q.t}( is|,) ${q.n}[ ,]`), `at risk ${q.t}/${q.n} (${after}-${at})`);
-      }
-      const step = [...new Set(mine.filter((x) => x.event).map((x) => x.time))].sort((x, y) => x - y);
-      let S = 1; const curve = step.map((u) => (S *= 1 - mine.filter((x) => x.event && x.time === u).length / mine.filter((x) => x.time >= u).length));
-      const surv = (time) => { const i = step.filter((u) => u <= time).length; return i ? curve[i - 1] : 1; };
-      if ((a.km_points || []).some((q) => Math.abs(surv(q.t) - q.S) > .0101)) need(new RegExp(`${who}survival is more than`), "survival");
-      if (a.median) {
-        const cross = step.find((u) => surv(u) < .5 + 1e-8);   // half reached exactly counts, as in survfit
-        if (cross === undefined || Math.abs(cross - a.median.value) / a.median.value > .08) need(new RegExp(`${who}the posted median is ${a.median.value};`), `median (${cross})`);
-      }
-    }
+    const c = recount(t, csv); named += c.named;
+    if (c.wrong.length) failed.push(`${k}: ${c.wrong[0]}`);
   }
   assert.deepEqual(failed, []);
-  assert.ok(files > 20 && named > 40, `${files} files, ${named} numbers not met`);
+  assert.ok(files > 20 && named > 60, `${files} files, ${named} numbers not met`);
 });
