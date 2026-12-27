@@ -6,6 +6,8 @@
 [![License: MIT with exceptions (see NOTICE)](https://img.shields.io/badge/License-MIT%20with%20exceptions-blue.svg)](#licence)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20516880.svg)](https://doi.org/10.5281/zenodo.20516880)
 
+**Ahmadmeta** (formerly AllMeta) is the statistical analysis engine of the **Ahmad Meta-analysis System (AMS)**. PSX is its paper-based search, screening and extraction workflow. The existing `/allmeta/` URLs, repository slug, saved-project identifiers and historical citations are retained. Individually validated analysis-app pages retain their original archived/source text (including legacy Ahmadmeta navigation labels) where exact page snapshots underpin reproducibility checks. This rebranding is limited to the hub, workflow/course entry pages and current display metadata; scientific app pages and validation fixtures are not modified.
+
 Open, browser-only tools for evidence synthesis.
 
 **Live:** https://mahmood726-cyber.github.io/allmeta/
