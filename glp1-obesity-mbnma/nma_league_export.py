@@ -70,7 +70,9 @@ page = f"""<!doctype html><html><head><meta charset="utf-8"><title>NMA league ta
 <style>body{{font:13px/1.5 system-ui,Arial,sans-serif;margin:22px;color:#1a1a1a;max-width:1200px}}
 h1{{font-size:19px}} .banner{{background:#fff7e6;border:1px solid #f0c36d;padding:8px 12px;border-radius:6px}}
 table{{border-collapse:collapse;margin:12px 0}} th,td{{border:1px solid #bbb;padding:5px 8px}}
-.legend span{{display:inline-block;padding:2px 8px;border-radius:4px;margin-right:6px}}</style></head><body>
+.legend span{{display:inline-block;padding:2px 8px;border-radius:4px;margin-right:6px}}
+@media (max-width:700px){{table{{display:block;overflow-x:auto}}}}
+</style></head><body>
 <h1>NMA league table &mdash; incretins for obesity (transported, target population)</h1>
 <p class="banner"><b>DRAFT decision-support.</b> Diagonal = node (transported pp, k trials). Lower triangle = effect difference (row &minus; col, pp [95% CrI]). Upper triangle = per-comparison certainty. RoB/values are the panel's; every cell re-runs from the saved posterior.</p>
 <p class="legend">Certainty:

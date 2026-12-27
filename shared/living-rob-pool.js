@@ -118,18 +118,20 @@
                warning: "fewer than 2 studies available at this snapshot" };
     }
 
-    // Pull current RoB (with bias 0 if no history → trust default low).
-    var prepared = [];
+    // Pull current RoB. A study with no rating in force at this snapshot (empty history, or first rated later) keeps
+    // bias 0, i.e. it is pooled as if at low risk; it is listed in `unrated` (1-based input row) so the page can say so.
+    var prepared = [], unrated = [];
     for (var i = 0; i < eligible.length; i++) {
       var r = eligible[i];
       var rob = _latestRobAsOf(r.rob_history, asOf);
       var bias = rob ? biasFromRob(rob.rob, biasMap) * biasScale : 0;
+      if (!rob) unrated.push(rows.indexOf(r) + 1);
       if (bias >= 1) continue;   // exclusion
       prepared.push({ yi: r.yi, vi: r.vi, bias: bias, rob_used: rob });
     }
     if (prepared.length < 2) {
       return { date: asOf, mu: NaN, se: NaN, k: 0, tau2: NaN,
-               warning: "no studies remain after RoB exclusion at this snapshot" };
+               unrated: unrated, warning: "no studies remain after RoB exclusion at this snapshot" };
     }
 
     // τ² via Paule–Mandel (PM) on the un-downweighted studies — house
@@ -163,6 +165,7 @@
       tau2: tau2,
       k: prepared.length,
       k_eligible: eligible.length,
+      unrated: unrated,
       detail: prepared.map(function (p) {
         return { yi: p.yi, vi: p.vi, bias: p.bias,
                  rob: p.rob_used ? p.rob_used.rob : null,

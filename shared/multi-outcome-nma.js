@@ -184,7 +184,7 @@
   // the denominator is tr(W) − tr((X'WX)⁻¹ X'W²X). On a zero-heterogeneity
   // star network this returns τ²≈0 (a plain grand-mean pool inflates it).
 
-  function _tau2_DL_perOutcome(rowsPerOutcome, nBasic, dhatOut) {
+  function _tau2_DL_perOutcome(rowsPerOutcome, nBasic, dhatOut, whyNotOut) {
     // rowsPerOutcome = [ [{yi, vi, iA, iB}, ...], ... ] (length K)
     // iA/iB = treatment indices (0 = reference); design column = idx−1.
     // dhatOut (optional array): receives each outcome's FE network effects d̂
@@ -194,7 +194,14 @@
       var rows = rowsPerOutcome[k];
       var df = rows.length - nBasic;
       if (dhatOut) dhatOut[k] = null;
-      if (rows.length < 2 || df < 1) { taus.push(0); continue; }
+      // whyNotOut (optional array): null when tau was estimated, else the reason it could not be. The 0 pushed
+      // below is then a placeholder, not an estimate of "no heterogeneity".
+      if (whyNotOut) whyNotOut[k] = null;
+      if (rows.length < 2 || df < 1) {
+        if (whyNotOut) whyNotOut[k] = rows.length + " contrast row" + (rows.length === 1 ? "" : "s") + " for " + nBasic +
+          " treatment effect" + (nBasic === 1 ? "" : "s") + " leave" + (rows.length === 1 ? "s" : "") + " no replication";
+        taus.push(0); continue;
+      }
       // Per-outcome NMA design (n_rows × nBasic) and FE weights W = diag(1/vi).
       var Xk = zeros(rows.length, nBasic);
       var w = new Array(rows.length);
@@ -219,7 +226,10 @@
         }
       }
       var XtWXinv;
-      try { XtWXinv = inverse(XtWX); } catch (e) { taus.push(0); continue; }
+      try { XtWXinv = inverse(XtWX); } catch (e) {
+        if (whyNotOut) whyNotOut[k] = "the rows reporting this outcome do not connect every treatment";
+        taus.push(0); continue;
+      }
       // FE network effects d̂ = (X'WX)⁻¹ X'Wy.
       var dhat = new Array(nBasic).fill(0);
       for (var a2 = 0; a2 < nBasic; a2++)
@@ -377,7 +387,8 @@
       }));
     }
     var feDhat = [];
-    var seedTaus = _tau2_DL_perOutcome(perOutcomeRows, nBasic, feDhat);
+    var tauWhyNot = [];
+    var seedTaus = _tau2_DL_perOutcome(perOutcomeRows, nBasic, feDhat, tauWhyNot);
     // residual of a row about outcome k's FE network fit (y − X d̂); the RAW y
     // also carries the between-contrast mean differences (A-B vs A-C), which
     // are not between-study correlation (lane audit6: raw 0.285 vs residual
@@ -390,7 +401,7 @@
 
     // Seed Σ_RE^outcomes as diag(τ²_k) + off-diag from the uncentred correlation
     // of per-row residuals (rough but good enough for non-iterative).
-    var SigmaOut = zeros(K, K), rhoM = zeros(K, K);
+    var SigmaOut = zeros(K, K), rhoM = zeros(K, K), corrNotEstimated = [];
     for (var k2 = 0; k2 < K; k2++) SigmaOut[k2][k2] = seedTaus[k2] * seedTaus[k2];
     for (var k3 = 0; k3 < K; k3++) {
       for (var k4 = k3 + 1; k4 < K; k4++) {
@@ -406,7 +417,12 @@
           return r.outcomes[k3] && r.outcomes[k4]
                  && isFinite(r.outcomes[k3].yi) && isFinite(r.outcomes[k4].yi);
         });
-        if (paired.length < 3) { SigmaOut[k3][k4] = 0; SigmaOut[k4][k3] = 0; continue; }
+        if (paired.length < 3) {
+          // Too few rows report both outcomes to estimate their correlation: 0 is used. It matters only when both
+          // between-study SDs are above 0; say so then (it used to be printed as an estimated covariance of 0.0000).
+          if (seedTaus[k3] > 0 && seedTaus[k4] > 0) corrNotEstimated.push([k3, k4, paired.length]);
+          SigmaOut[k3][k4] = 0; SigmaOut[k4][k3] = 0; continue;
+        }
         var num = 0, dx = 0, dy = 0;
         for (var p2 = 0; p2 < paired.length; p2++) {
           var rx = resid(paired[p2], k3), ry = resid(paired[p2], k4);
@@ -424,6 +440,19 @@
     // outcomes with tau > 0 (a zero tau makes its correlations irrelevant), a matrix with a negative eigenvalue is
     // replaced by the nearest correlation matrix (Higham 2002, as R Matrix::nearPD(corr = TRUE)), with a warning.
     var warnings = [];
+    // A between-study SD that cannot be estimated is not a between-study SD of 0. With no replication (as many
+    // contrast rows as treatment effects, or fewer) the generalised DerSimonian-Laird estimate is undefined; the fit
+    // goes on with 0, which makes that outcome's results common-effect results, and it used to be shown as
+    // "tau = 0.000" without a word. netmeta prints tau^2 = NA for such a network.
+    var tauEstimable = seedTaus.map(function (_, kq) { return !tauWhyNot[kq]; });
+    for (var kw = 0; kw < K; kw++) if (!tauEstimable[kw]) {
+      warnings.push("Outcome " + (kw + 1) + ": the between-study SD (τ) cannot be estimated (" + tauWhyNot[kw] +
+        "). It was taken as 0, so the results for this outcome are common-effect results: their SEs and CIs allow for no heterogeneity.");
+    }
+    corrNotEstimated.forEach(function (c) {
+      warnings.push("Outcomes " + (c[0] + 1) + " and " + (c[1] + 1) + ": their between-study correlation was not estimated (" + c[2] +
+        " contrast row" + (c[2] === 1 ? " reports" : "s report") + " both; 3 are needed) and was taken as 0.");
+    });
     var live = []; for (var kl = 0; kl < K; kl++) if (seedTaus[kl] > 0) live.push(kl);
     if (live.length > 1) {
       var Rl = live.map(function (a) { return live.map(function (b) { return a === b ? 1 : rhoM[a][b]; }); });
@@ -570,6 +599,8 @@
       Sigma_RE_outcomes: SigmaOut,
       warnings: warnings,
       taus: seedTaus,
+      tauEstimable: tauEstimable,
+      corrNotEstimated: corrNotEstimated.map(function (c) { return [c[0], c[1]]; }),
       n_contrasts: rows.length,
       n_studies: Object.keys(rowsByStudy).length,
     };

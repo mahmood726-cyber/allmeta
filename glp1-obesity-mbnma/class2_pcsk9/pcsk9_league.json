@@ -2,112 +2,111 @@
  "class": "PCSK9 inhibitors",
  "outcome": "% LDL-C change",
  "ranking": [
-  "bococizumab",
   "evolocumab",
+  "bococizumab",
   "alirocumab",
   "inclisiran"
  ],
  "median_ldl_pct": {
-  "bococizumab": -76.6,
-  "evolocumab": -61.3,
-  "alirocumab": -58.8,
-  "inclisiran": -58.4
+  "evolocumab": -59.5,
+  "bococizumab": -57.6,
+  "alirocumab": -57.2,
+  "inclisiran": -48.2
  },
  "kper": {
+  "evolocumab": 18,
   "bococizumab": 4,
-  "evolocumab": 20,
-  "alirocumab": 23,
-  "inclisiran": 8
+  "alirocumab": 21,
+  "inclisiran": 9
  },
  "comparisons": [
   {
-   "a": "bococizumab",
-   "b": "evolocumab",
-   "diff": -15.2,
+   "a": "evolocumab",
+   "b": "bococizumab",
+   "diff": -1.9,
    "ci": [
-    -29.8,
-    -0.7
+    -14.8,
+    11.0
    ],
-   "p_more_reduction": 0.98,
-   "certainty": "Moderate",
-   "note": "indirect (star; no incoherence check)"
-  },
-  {
-   "a": "bococizumab",
-   "b": "alirocumab",
-   "diff": -17.8,
-   "ci": [
-    -29.4,
-    -6.2
-   ],
-   "p_more_reduction": 0.999,
-   "certainty": "Moderate",
-   "note": "indirect (star; no incoherence check)"
-  },
-  {
-   "a": "bococizumab",
-   "b": "inclisiran",
-   "diff": -18.2,
-   "ci": [
-    -33.7,
-    -2.7
-   ],
-   "p_more_reduction": 0.989,
-   "certainty": "Moderate",
-   "note": "indirect (star; no incoherence check)"
+   "p_more_reduction": 0.613,
+   "certainty": "Low",
+   "note": "indirect (star; no incoherence check); imprecision: CI crosses null"
   },
   {
    "a": "evolocumab",
    "b": "alirocumab",
-   "diff": -2.6,
+   "diff": -2.3,
    "ci": [
-    -15.7,
-    10.6
+    -15.9,
+    11.3
    ],
-   "p_more_reduction": 0.648,
+   "p_more_reduction": 0.63,
    "certainty": "Low",
    "note": "indirect (star; no incoherence check); imprecision: CI crosses null"
   },
   {
    "a": "evolocumab",
    "b": "inclisiran",
-   "diff": -2.9,
+   "diff": -11.3,
    "ci": [
-    -19.7,
-    13.8
+    -26.9,
+    4.3
    ],
-   "p_more_reduction": 0.635,
+   "p_more_reduction": 0.923,
+   "certainty": "Low",
+   "note": "indirect (star; no incoherence check); imprecision: CI crosses null"
+  },
+  {
+   "a": "bococizumab",
+   "b": "alirocumab",
+   "diff": -0.4,
+   "ci": [
+    -8.7,
+    7.9
+   ],
+   "p_more_reduction": 0.538,
+   "certainty": "Low",
+   "note": "indirect (star; no incoherence check); imprecision: CI crosses null"
+  },
+  {
+   "a": "bococizumab",
+   "b": "inclisiran",
+   "diff": -9.4,
+   "ci": [
+    -20.8,
+    1.9
+   ],
+   "p_more_reduction": 0.949,
    "certainty": "Low",
    "note": "indirect (star; no incoherence check); imprecision: CI crosses null"
   },
   {
    "a": "alirocumab",
    "b": "inclisiran",
-   "diff": -0.4,
+   "diff": -9.0,
    "ci": [
-    -14.6,
-    13.8
+    -21.1,
+    3.0
    ],
-   "p_more_reduction": 0.521,
+   "p_more_reduction": 0.929,
    "certainty": "Low",
    "note": "indirect (star; no incoherence check); imprecision: CI crosses null"
   }
  ],
  "certainty_counts": {
-  "Moderate": 3,
-  "Low": 3
+  "Low": 6
  },
  "k1_insufficient": [],
- "lead": "bococizumab",
+ "lead": "evolocumab",
  "lead_vs_second": {
-  "diff": -15.2,
+  "diff": -1.9,
   "ci": [
-   -29.8,
-   -0.7
+   -14.8,
+   11.0
   ],
-  "p_more_reduction": 0.98,
-  "certainty": "Moderate",
-  "note": "indirect (star; no incoherence check)"
+  "p_more_reduction": 0.613,
+  "certainty": "Low",
+  "note": "indirect (star; no incoherence check); imprecision: CI crosses null"
  },
- "depth_note": "league + GRADE/CINeMA certainty repointed to PCSK9 with the SAME computable domains as the incretin flagship nma_league.py (indirect-star baseline + imprecision-crosses-null + k=1 INSUFFICIENT); frequentist normal contrast (no Bayesian draws for this class); transport (to a target lipid population) and the HTML dashboard repoint identically but were not rebuilt -- this proves league+GRADE depth, not the full 40-stage run."
+ "depth_note": "league + GRADE/CINeMA certainty repointed to PCSK9 with the SAME computable domains as the incretin flagship nma_league.py (indirect-star baseline + imprecision-crosses-null + k=1 INSUFFICIENT); frequentist normal contrast (no Bayesian draws for this class); per-trial active-minus-control differences and SEs from pcsk9_trials.json; transport (to a target lipid population) and the HTML dashboard repoint identically but were not rebuilt -- this proves league+GRADE depth, not the full 40-stage run."
 }

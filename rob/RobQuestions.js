@@ -8,7 +8,7 @@
         var prompt = domDef.questions[qid];
         var opts = ["Y", "PY", "PN", "N", "NI"].map(function (v) {
           var ck = ans[qid] === v ? " checked" : "";
-          return "<label><input type='radio' name='" + st.id + "-" + d.id + "-" + qid + "' value='" + v + "' data-act='sq' data-i='" + idx + "' data-d='" + d.id + "' data-q='" + qid + "'" + ck + "><span>" + v + "</span></label>";
+          return "<label><input type='radio' name='" + esc(st.id + "-" + d.id) + "-" + qid + "' value='" + v + "' data-act='sq' data-i='" + idx + "' data-d='" + esc(d.id) + "' data-q='" + qid + "'" + ck + "><span>" + v + "</span></label>";
         }).join("");
         return "<fieldset class='q'><legend>" + esc(qid + " " + prompt) + "</legend><div class='opts'>" + opts + "</div></fieldset>";
       }).join("");

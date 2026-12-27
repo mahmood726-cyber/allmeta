@@ -15,7 +15,7 @@ test('mount and script are present; replay template skip covers the new region',
   assert.match(html, /<script src="parity-b2\.js"><\/script>/);
   assert.ok(html.indexOf('src="summary.js"') < html.indexOf('src="parity-b2.js"'), 'summary.js loads first');
   const a = fs.readFileSync(path.join(__dirname, '../validate/adapter.js'), 'utf8');
-  assert.match(a, /#alm-csv-mount \[data-section=warnings\],#alm-parity-b2'/);
+  assert.match(a, /#alm-csv-mount \[data-section=warnings\],#alm-parity-b2[,']/);
 });
 test('hist.default: right-closed, lowest included, density = counts/(n*diff(breaks)) in R operation order', () => {
   const h = api().histogram([0, .5, 1, 2, 3], [0, 1, 3]);

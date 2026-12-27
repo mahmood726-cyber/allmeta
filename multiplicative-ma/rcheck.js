@@ -141,9 +141,24 @@
 
   // state: { yi, sei, labels, exp: bool, page: { fe:{mu,se,ciLo,ciHi}, pm:{mu,se,ciLo,ciHi,tau2,I2}, uwls:{mu,se,ciLo,ciHi,phi,df} } }
   function isDefault(o) { return !o || (o.method === "PM" && o.test === "z" && !o.details); }
+  // Tolerances follow the units of the data. The page's normal quantile is good to about 1.6e-9, so a z limit differs
+  // from R's by up to 1.6e-9 x SE: with a fixed 1e-9 every fixed-effect SE above 0.63 (mmHg, days, money) was printed
+  // as MISMATCH although page and R agree to 9 digits. U = twice the SMALLEST total standard deviation of a study
+  // (no additive-model SE can exceed it; with the largest, one study with SE 400 let a tau^2 of 0.6 pass for 0.13),
+  // never below 1: for effects on a log or standardised scale the script is unchanged. tau^2 tolerances take U^2, and
+  // so do metafor's own absolute stopping rules.
+  function unitOf(s) {
+    var m = Infinity, t2 = Math.max(0, (s.page.pm && s.page.pm.tau2) || 0, (s.re && s.re.tau2) || 0);
+    s.sei.forEach(function (x) { if (x < m) m = x; });
+    var U = 2 * Math.sqrt(m * m + t2);
+    return U > 1 && isFinite(U * U) ? U : 1;
+  }
+  function tolOf(base, u) { return u === 1 ? base : String(+(+base * u).toPrecision(3)); }
   function buildScript(s) {
     // The default configuration (PM, z interval, no detail block) keeps the validated script byte for byte.
     if (!isDefault(s.opts) && s.re) return buildOptionsScript(s);
+    var U = unitOf(s), T9 = tolOf("1e-9", U), T6 = tolOf("1e-6", U), T62 = tolOf("1e-6", U * U);
+    var ctl = "tol = " + (U === 1 ? ".Machine$double.eps^0.75" : tolOf("1e-12", U * U)) + ", threshold = " + tolOf("1e-12", U * U) + ", maxiter = 10000";
     var p = s.page, body = [
       "suppressPackageStartupMessages(library(metafor))",
       "cat(\"metafor\", as.character(packageVersion(\"metafor\")), \"(the pack validates against 5.2-1)\n\")",
@@ -151,28 +166,28 @@
       "sei <- " + rvec(s.sei),
       "vi <- sei^2; k <- length(yi)",
       "fe <- rma(yi, vi, method = \"FE\")",
-      "pm <- tryCatch(rma(yi, vi, method = \"PM\", control = list(tol = .Machine$double.eps^0.75, threshold = 1e-12, maxiter = 10000)),",
-      "  error = function(e) rma(yi, vi, method = \"PM\", control = list(tol = .Machine$double.eps^0.75, threshold = 1e-12, maxiter = 10000, tau2.max = 1e8)))",
+      "pm <- tryCatch(rma(yi, vi, method = \"PM\", control = list(" + ctl + ")),",
+      "  error = function(e) rma(yi, vi, method = \"PM\", control = list(" + ctl + ", tau2.max = " + tolOf("1e8", U * U) + ")))",
       "# Multiplicative / UWLS (Stanley & Doucouliagos 2015) = lm(yi ~ 1, weights = 1/vi), t_{k-1} interval.",
       "uw <- summary(lm(yi ~ 1, weights = 1 / vi))",
       "u_mu <- uw$coefficients[1, 1]; u_se <- uw$coefficients[1, 2]; tq <- qt(0.975, k - 1)",
       "phi <- fe$QE / (k - 1)",
       "print(fe); print(pm); print(uw$coefficients)",
       "chk(\"k studies\", " + s.yi.length + ", k, 0)",
-      "chk(\"FE estimate\", " + rnum(p.fe.mu) + ", fe$beta[1], 1e-9)",
-      "chk(\"FE SE\", " + rnum(p.fe.se) + ", fe$se, 1e-9)",
-      "chk(\"FE CI lower\", " + rnum(p.fe.ciLo) + ", fe$ci.lb, 1e-9)",
-      "chk(\"FE CI upper\", " + rnum(p.fe.ciHi) + ", fe$ci.ub, 1e-9)",
-      "chk(\"PM tau^2\", " + rnum(p.pm.tau2) + ", pm$tau2, 1e-6)",
-      "chk(\"PM estimate\", " + rnum(p.pm.mu) + ", pm$beta[1], 1e-6)",
-      "chk(\"PM SE\", " + rnum(p.pm.se) + ", pm$se, 1e-6)",
-      "chk(\"PM CI lower\", " + rnum(p.pm.ciLo) + ", pm$ci.lb, 1e-6)",
-      "chk(\"PM CI upper\", " + rnum(p.pm.ciHi) + ", pm$ci.ub, 1e-6)",
+      "chk(\"FE estimate\", " + rnum(p.fe.mu) + ", fe$beta[1], " + T9 + ")",
+      "chk(\"FE SE\", " + rnum(p.fe.se) + ", fe$se, " + T9 + ")",
+      "chk(\"FE CI lower\", " + rnum(p.fe.ciLo) + ", fe$ci.lb, " + T9 + ")",
+      "chk(\"FE CI upper\", " + rnum(p.fe.ciHi) + ", fe$ci.ub, " + T9 + ")",
+      "chk(\"PM tau^2\", " + rnum(p.pm.tau2) + ", pm$tau2, " + T62 + ")",
+      "chk(\"PM estimate\", " + rnum(p.pm.mu) + ", pm$beta[1], " + T6 + ")",
+      "chk(\"PM SE\", " + rnum(p.pm.se) + ", pm$se, " + T6 + ")",
+      "chk(\"PM CI lower\", " + rnum(p.pm.ciLo) + ", pm$ci.lb, " + T6 + ")",
+      "chk(\"PM CI upper\", " + rnum(p.pm.ciHi) + ", pm$ci.ub, " + T6 + ")",
       "chk(\"PM I^2 (%)\", " + rnum(p.pm.I2) + ", pm$I2, 1e-4)",
-      "chk(\"UWLS estimate\", " + rnum(p.uwls.mu) + ", u_mu, 1e-9)",
-      "chk(\"UWLS SE\", " + rnum(p.uwls.se) + ", u_se, 1e-9)",
-      "chk(\"UWLS CI lower\", " + rnum(p.uwls.ciLo) + ", u_mu - tq * u_se, 1e-9)",
-      "chk(\"UWLS CI upper\", " + rnum(p.uwls.ciHi) + ", u_mu + tq * u_se, 1e-9)",
+      "chk(\"UWLS estimate\", " + rnum(p.uwls.mu) + ", u_mu, " + T9 + ")",
+      "chk(\"UWLS SE\", " + rnum(p.uwls.se) + ", u_se, " + T9 + ")",
+      "chk(\"UWLS CI lower\", " + rnum(p.uwls.ciLo) + ", u_mu - tq * u_se, " + T9 + ")",
+      "chk(\"UWLS CI upper\", " + rnum(p.uwls.ciHi) + ", u_mu + tq * u_se, " + T9 + ")",
       "chk(\"UWLS phi = Q/(k-1)\", " + rnum(p.uwls.phi) + ", phi, 1e-9)",
       "chk(\"UWLS df\", " + rnum(p.uwls.df) + ", k - 1, 0)"
     ];
@@ -180,8 +195,8 @@
       // The page shows exp(estimate) and exp(limits) to 3 dp, so no row may be looser than 5e-4.
       body.push("# The page displays exponentiated estimates and limits (Scale: exponentiate), to 3 decimal places.",
         "etol <- function(rel, x) min(5e-4, rel * max(1, exp(x)))");
-      [["FE", p.fe, "fe$beta[1]", "fe$ci.lb", "fe$ci.ub", "1e-9"], ["PM", p.pm, "pm$beta[1]", "pm$ci.lb", "pm$ci.ub", "1e-6"],
-       ["UWLS", p.uwls, "u_mu", "u_mu - tq * u_se", "u_mu + tq * u_se", "1e-9"]].forEach(function (m) {
+      [["FE", p.fe, "fe$beta[1]", "fe$ci.lb", "fe$ci.ub", T9], ["PM", p.pm, "pm$beta[1]", "pm$ci.lb", "pm$ci.ub", T6],
+       ["UWLS", p.uwls, "u_mu", "u_mu - tq * u_se", "u_mu + tq * u_se", T9]].forEach(function (m) {
         [["estimate", m[1].mu, m[2]], ["CI lower", m[1].ciLo, m[3]], ["CI upper", m[1].ciHi, m[4]]].forEach(function (q) {
           body.push("chk(" + rstr("exp " + m[0] + " " + q[0]) + ", " + rnum(Math.exp(q[1])) + ", exp(" + q[2] + "), etol(" + m[5] + ", " + q[2] + "))");
         });
@@ -199,6 +214,7 @@
   function buildOptionsScript(s) {
     var p = s.page, r = s.re, M = s.opts.method, T = s.opts.test, iter = /^(PM|EB|REML|ML)$/.test(M);
     var tol = iter ? "1e-6" : "1e-9", tolI2 = iter ? "1e-4" : "1e-7";
+    var U = unitOf(s), T9 = tolOf("1e-9", U), uA = U === 1 ? "" : ", " + U, uA2 = U === 1 ? "" : ", " + U * U, eps = U === 1 ? ".Machine$double.eps^0.75" : tolOf("1e-12", U * U);
     var fit = "rma(yi, vi, method = " + rstr(M) + ", test = " + rstr(T) + ", control = ";
     var body = [
       "suppressPackageStartupMessages(library(metafor))",
@@ -206,12 +222,13 @@
       "yi  <- " + rvec(s.yi) + "   # effects as analysed by the page (analysis scale)",
       "sei <- " + rvec(s.sei),
       "vi <- sei^2; k <- length(yi)",
-      "rt <- function(tol, x) tol * max(1, abs(x))   # tolerance relative to max(1, |R value|)",
+      U === 1 ? "rt <- function(tol, x) tol * max(1, abs(x))   # tolerance relative to max(1, |R value|)"
+        : "rt <- function(tol, x, u = 1) tol * max(u, abs(x))   # relative to max(u, |R value|), u = unit of the data",
       "fe <- rma(yi, vi, method = \"FE\")",
-      "ctl <- list(tol = .Machine$double.eps^0.75, threshold = 1e-12, maxiter = 10000)",
+      "ctl <- list(tol = " + eps + ", threshold = " + tolOf("1e-12", U * U) + ", maxiter = 10000)",
       "re <- tryCatch(" + fit + "ctl),",
       "  error = function(e) tryCatch(" + fit + "c(ctl, list(stepadj = 0.5))),",
-      "    error = function(e) " + fit + "c(ctl, list(tau2.max = 1e8)))))"
+      "    error = function(e) " + fit + "c(ctl, list(tau2.max = " + tolOf("1e8", U * U) + ")))))"
     ].concat(M === "ML" ? [
       // review p29rev: the ML likelihood can have several local maxima and rma's default start can stop at one of them
       // (the page reports the global maximum), so the script refits from 17 starting values and keeps the best fit.
@@ -227,20 +244,20 @@
       "pse <- sqrt(re$tau2 + re$se^2); pi_lb <- re$beta[1] - tq * pse; pi_ub <- re$beta[1] + tq * pse",
       "print(fe); print(re); print(uw$coefficients)",
       "chk(\"k studies\", " + s.yi.length + ", k, 0)",
-      "chk(\"FE estimate\", " + rnum(p.fe.mu) + ", fe$beta[1], 1e-9)",
-      "chk(\"FE SE\", " + rnum(p.fe.se) + ", fe$se, 1e-9)",
-      "chk(\"FE CI lower\", " + rnum(p.fe.ciLo) + ", fe$ci.lb, 1e-9)",
-      "chk(\"FE CI upper\", " + rnum(p.fe.ciHi) + ", fe$ci.ub, 1e-9)",
-      "chk(" + rstr(M + " tau^2") + ", " + rnum(r.tau2) + ", re$tau2, rt(" + tol + ", re$tau2))",
-      "chk(" + rstr(M + " estimate") + ", " + rnum(r.mu) + ", re$beta[1], rt(" + tol + ", re$beta[1]))",
-      "chk(" + rstr(M + " SE (" + T + ")") + ", " + rnum(r.se) + ", re$se, rt(" + tol + ", re$se))",
-      "chk(" + rstr(M + " CI lower (" + T + ")") + ", " + rnum(r.ciLo) + ", re$ci.lb, rt(" + tol + ", re$ci.lb))",
-      "chk(" + rstr(M + " CI upper (" + T + ")") + ", " + rnum(r.ciHi) + ", re$ci.ub, rt(" + tol + ", re$ci.ub))",
+      "chk(\"FE estimate\", " + rnum(p.fe.mu) + ", fe$beta[1], " + T9 + ")",
+      "chk(\"FE SE\", " + rnum(p.fe.se) + ", fe$se, " + T9 + ")",
+      "chk(\"FE CI lower\", " + rnum(p.fe.ciLo) + ", fe$ci.lb, " + T9 + ")",
+      "chk(\"FE CI upper\", " + rnum(p.fe.ciHi) + ", fe$ci.ub, " + T9 + ")",
+      "chk(" + rstr(M + " tau^2") + ", " + rnum(r.tau2) + ", re$tau2, rt(" + tol + ", re$tau2" + uA2 + "))",
+      "chk(" + rstr(M + " estimate") + ", " + rnum(r.mu) + ", re$beta[1], rt(" + tol + ", re$beta[1]" + uA + "))",
+      "chk(" + rstr(M + " SE (" + T + ")") + ", " + rnum(r.se) + ", re$se, rt(" + tol + ", re$se" + uA + "))",
+      "chk(" + rstr(M + " CI lower (" + T + ")") + ", " + rnum(r.ciLo) + ", re$ci.lb, rt(" + tol + ", re$ci.lb" + uA + "))",
+      "chk(" + rstr(M + " CI upper (" + T + ")") + ", " + rnum(r.ciHi) + ", re$ci.ub, rt(" + tol + ", re$ci.ub" + uA + "))",
       "chk(" + rstr(M + " I^2 (%)") + ", " + rnum(r.I2) + ", re$I2, " + tolI2 + ")",
-      "chk(\"UWLS estimate\", " + rnum(p.uwls.mu) + ", u_mu, 1e-9)",
-      "chk(\"UWLS SE\", " + rnum(p.uwls.se) + ", u_se, 1e-9)",
-      "chk(\"UWLS CI lower\", " + rnum(p.uwls.ciLo) + ", u_mu - tq * u_se, 1e-9)",
-      "chk(\"UWLS CI upper\", " + rnum(p.uwls.ciHi) + ", u_mu + tq * u_se, 1e-9)",
+      "chk(\"UWLS estimate\", " + rnum(p.uwls.mu) + ", u_mu, " + T9 + ")",
+      "chk(\"UWLS SE\", " + rnum(p.uwls.se) + ", u_se, " + T9 + ")",
+      "chk(\"UWLS CI lower\", " + rnum(p.uwls.ciLo) + ", u_mu - tq * u_se, " + T9 + ")",
+      "chk(\"UWLS CI upper\", " + rnum(p.uwls.ciHi) + ", u_mu + tq * u_se, " + T9 + ")",
       "chk(\"UWLS phi = Q/(k-1)\", " + rnum(p.uwls.phi) + ", phi, 1e-9)",
       "chk(\"UWLS df\", " + rnum(p.uwls.df) + ", k - 1, 0)"
     ]);
@@ -248,15 +265,15 @@
       "chk(\"H^2\", " + rnum(r.H2) + ", re$H2, rt(" + tol + ", re$H2))",
       "chk(\"Q\", " + rnum(r.Q) + ", re$QE, rt(1e-9, re$QE))",
       "chk(\"Q-test p\", " + rnum(r.Qp) + ", re$QEp, 1e-9)",
-      "chk(\"PI lower\", " + rnum(r.piLo) + ", pi_lb, rt(" + tol + ", pi_lb))",
-      "chk(\"PI upper\", " + rnum(r.piHi) + ", pi_ub, rt(" + tol + ", pi_ub))");
+      "chk(\"PI lower\", " + rnum(r.piLo) + ", pi_lb, rt(" + tol + ", pi_lb" + uA + "))",
+      "chk(\"PI upper\", " + rnum(r.piHi) + ", pi_ub, rt(" + tol + ", pi_ub" + uA + "))");
     if (s.exp) {
       body.push("# The page displays exponentiated estimates and limits (Scale: exponentiate), to 3 decimal places.",
         "etol <- function(rel, x) min(5e-4, rel * max(1, exp(x)))");
-      var rows = [["FE", [["estimate", p.fe.mu, "fe$beta[1]"], ["CI lower", p.fe.ciLo, "fe$ci.lb"], ["CI upper", p.fe.ciHi, "fe$ci.ub"]], "1e-9"],
+      var rows = [["FE", [["estimate", p.fe.mu, "fe$beta[1]"], ["CI lower", p.fe.ciLo, "fe$ci.lb"], ["CI upper", p.fe.ciHi, "fe$ci.ub"]], T9],
         [M, [["estimate", r.mu, "re$beta[1]"], ["CI lower", r.ciLo, "re$ci.lb"], ["CI upper", r.ciHi, "re$ci.ub"]]
-          .concat(s.opts.details ? [["PI lower", r.piLo, "pi_lb"], ["PI upper", r.piHi, "pi_ub"]] : []), tol],
-        ["UWLS", [["estimate", p.uwls.mu, "u_mu"], ["CI lower", p.uwls.ciLo, "u_mu - tq * u_se"], ["CI upper", p.uwls.ciHi, "u_mu + tq * u_se"]], "1e-9"]];
+          .concat(s.opts.details ? [["PI lower", r.piLo, "pi_lb"], ["PI upper", r.piHi, "pi_ub"]] : []), tolOf(tol, U)],
+        ["UWLS", [["estimate", p.uwls.mu, "u_mu"], ["CI lower", p.uwls.ciLo, "u_mu - tq * u_se"], ["CI upper", p.uwls.ciHi, "u_mu + tq * u_se"]], T9]];
       rows.forEach(function (m) {
         m[1].forEach(function (q) {
           body.push("chk(" + rstr("exp " + m[0] + " " + q[0]) + ", " + rnum(Math.exp(q[1])) + ", exp(" + q[2] + "), etol(" + m[2] + ", " + q[2] + "))");

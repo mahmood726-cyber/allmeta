@@ -183,7 +183,7 @@ describe('zero residual df: heterogeneity p stays 1, as before the AlmTail chang
         expect(f.dfModel).toBe(0);
         expect(f.QModel).toBeLessThan(1e-20);      // 8.6e-33
         expect(f.pValueModel).toBe(1);
-        expect(f.pValueResidual).toBeCloseTo(0.3466962326620566, 12);   // df > 0 path unchanged
+        expect(f.pValueResidual).toBeCloseTo(0.035048248181021285, 12);   // metafor QEp: QE uses 1/se^2, so exp(-6.702059/2) on 2 df (was 0.3467 with random-effects weights, #1717)
     });
 });
 

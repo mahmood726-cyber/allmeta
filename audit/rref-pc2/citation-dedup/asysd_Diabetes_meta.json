@@ -1,0 +1,10 @@
+{
+  "set": "Diabetes",
+  "n": 1845,
+  "clusters": 586,
+  "seconds": 8.6006,
+  "messages": ["formatting data...", "identifying potential duplicates...", "identified duplicates!", "1845 citations loaded...", "1259 duplicate citations removed...", "586 unique citations remaining!"],
+  "ASySD": "0.4.7",
+  "sha": "7b240f14284e74d4d726e3a9a7e3c4e2bfd8a7f3",
+  "R": "R version 4.6.0 (2026-04-24 ucrt)"
+}
