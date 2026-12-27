@@ -22,6 +22,24 @@
     if (actual !== expected.toLowerCase()) throw new Error('SHA-256 mismatch; refused: ' + path);
     return raw ? bytes : JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   }
+  // On a page opened from disk, WebKit on Windows often answers the first reads of a file chosen from disk with NotFoundError
+  // and a later read of the same file works (in 20 trials at most 5 more reads, 200 ms apart). Any other error is final.
+  async function readSelected(file) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsArrayBuffer(file);
+        });
+      } catch (e) {
+        const name = e ? e.name : 'unknown error';
+        if (name !== 'NotFoundError' || attempt >= 15) throw new Error('This browser could not read the selected file ' + file.name + ' (' + name + '). Select it again, or open this page from a web address, where no file has to be selected.');
+        await new Promise(resolve => setTimeout(resolve, 200));
+      }
+    }
+  }
   // rawFiles preserves original bytes for adapters that independently recheck pins.
   async function loadFiles(specs, selected, raw) {
     const files = {};
@@ -31,7 +49,7 @@
       if (selected) {
         const file = selected.find(f => f.name === spec.path.split('/').pop());
         if (!file) throw new Error('Select the corpus file: ' + spec.path);
-        bytes = await file.arrayBuffer();
+        bytes = await readSelected(file);
       } else {
         const response = await fetch(url, { redirect: 'error' });
         if (!response.ok) throw new Error('Cannot read ' + spec.path + ' (HTTP ' + response.status + ')');
