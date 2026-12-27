@@ -18,7 +18,11 @@ module.exports = { cases };
 if (require.main === module) {
   for (const c of cases()) {
     const t = A.parseTable(X[c.name].text), d = A.detect(t), m = d.mapping; t.rows[c.slip[0] - 1][c.slip[1]] = c.slip[2];
-    const v = r => 'c(' + t.rows.map(x => x[m[r]]).join(',') + ')';
+    // counts: a study with no events (or only events) in both arms is left out of the odds ratio, as the page does; a study with an
+    // empty cell gets the arm-size-based amount (n1/(n1+n2) and n2/(n1+n2)) that the page adds, so add = 0 here
+    const keep = d.type !== 'binary' ? t.rows : t.rows.filter(x => { const a = +x[m.ev1], n1 = +x[m.n1], c = +x[m.ev0], n0 = +x[m.n0]; return !((a === 0 && c === 0) || (a === n1 && c === n0)); });
+    const v = r => 'c(' + keep.map(x => x[m[r]]).join(',') + ')';
+    if (d.type === 'binary') { out.push(`ai <- ${v('ev1')}; n1i <- ${v('n1')}; ci <- ${v('ev0')}; n2i <- ${v('n0')}; z0 <- ai == 0 | ci == 0 | ai == n1i | ci == n2i; kt <- ifelse(z0, n1i / (n1i + n2i), 0); kc <- ifelse(z0, n2i / (n1i + n2i), 0)`, `fit("${c.id}", measure="${c.measure}", ai = ai + kt, bi = n1i - ai + kt, ci = ci + kc, di = n2i - ci + kc, add = 0)`); continue; }
     const g = d.type === 'binary' ? `ai=${v('ev1')},n1i=${v('n1')},ci=${v('ev0')},n2i=${v('n0')}` : d.type === 'continuous' ? `m1i=${v('m1')},sd1i=${v('sd1')},n1i=${v('n1')},m2i=${v('m0')},sd2i=${v('sd0')},n2i=${v('n0')}` : `ri=${v('r')},ni=${v('n')}`;
     out.push(`fit("${c.id}", measure="${c.measure || 'ZCOR'}", ${g})`);
   }

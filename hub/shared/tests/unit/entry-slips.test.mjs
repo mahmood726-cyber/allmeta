@@ -24,7 +24,7 @@ test('300 slips re-run in metafor from the raw numbers: same estimate, limits an
   const ref=Object.fromEntries(fs.readFileSync(new URL('../../../../benchmark/beyond-r/check-first/r-out.tsv',import.meta.url),'utf8').trim().split('\n').map(l=>{const a=l.trim().split('\t');return [a[0],a.slice(1).filter(x=>x!=='').map(Number)];}));
   let used=0,refused=0;
   for(const c of cases()){const t=A.parseTable(X[c.name].text),d=A.detect(t),k=t.rows.length; t.rows[c.slip[0]-1][c.slip[1]]=c.slip[2];
-    const fx=A.toEffects(t,d,{measure:c.measure}); if(fx.studies.length<k){refused++; assert.ok(Number.isNaN(ref[c.id][0]),c.id+' refused by the page, accepted by metafor'); continue;}
+    const fx=A.toEffects(t,d,{measure:c.measure}); if(fx.studies.length+fx.noEvents.length<k){refused++; assert.ok(Number.isNaN(ref[c.id][0]),c.id+' refused by the page, accepted by metafor'); continue;}
     const an=A.analyse(fx,{}),R=ref[c.id]; used++; assert.equal(R.length,3,c.id);
     [an.mu,an.lo,an.hi].forEach((v,i)=>assert.ok(Math.abs(v-R[i])<=1e-6*Math.max(1,Math.abs(R[i])),`${c.id} ${v} ${R[i]}`));
     assert.equal(Math.sign(an.lo)===Math.sign(an.hi),Math.sign(R[1])===Math.sign(R[2]));}

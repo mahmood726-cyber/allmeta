@@ -4,7 +4,7 @@ The page Analyse my data proposes an analysis plan, the reader changes it, and t
 
 | Folder | Data | R packages | Runs | Numbers compared |
 |---|---|---|---|---|
-| `pairwise` | two groups, one group, correlations, effects with SE or limits | metafor | 42 | 7675 |
+| `pairwise` | two groups, one group, correlations, effects with SE or limits | metafor | 46 | 7967 |
 | `dta` | diagnostic accuracy | mada, metafor, lme4 | see folder | 6872 |
 | `network` | networks of treatments | netmeta, metafor | 36 | 5308 |
 | `dose` | dose-response | metafor, mixmeta | 23 | 2338 |
