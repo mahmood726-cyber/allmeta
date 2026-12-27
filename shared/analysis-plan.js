@@ -45,7 +45,7 @@
   // The cells of a grouping column as group names. "raw", "Raw " and "RAW" are one group, written as it is
   // most often spelled; "NA" and "N/A" mean no value, as R reads them. Both changes are reported in notes.
   function labels(cells) {
-    var of = cells.map(function (x) { return blank(x) ? null : String(x).trim().replace(/\s+/g, " "); }), seen = Object.create(null), na = 0, notes = [];
+    var of = cells.map(function (x) { return blank(x) ? null : String(x).normalize("NFC").trim().replace(/\s+/g, " "); }), seen = Object.create(null), na = 0, notes = [];
     of = of.map(function (x) { if (x !== null && /^(na|n\/a)$/i.test(x)) { na++; return null; } return x; });
     of.forEach(function (x) { if (x === null) return; var k = x.toLowerCase(), g = seen[k] || (seen[k] = Object.create(null)); g[x] = (g[x] || 0) + 1; });
     Object.keys(seen).forEach(function (k) {

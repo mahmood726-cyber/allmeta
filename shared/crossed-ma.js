@@ -791,7 +791,8 @@
   }
 
   /* A text moderator as treatment-coded 0/1 columns, the first level in sort order being the reference. */
-  function factorColumns(name, values) {
+  function factorColumns(name, raw) {
+    var values = raw.map(function (v) { return String(v).normalize("NFC"); });   // one accented word, however it was typed
     var levels = values.filter(function (v, i) { return values.indexOf(v) === i; }).sort();
     if (levels.length < 2) fail('Moderator "' + name + '" has one value only ("' + levels[0] + '"): it cannot be a moderator.');
     var columns = {};

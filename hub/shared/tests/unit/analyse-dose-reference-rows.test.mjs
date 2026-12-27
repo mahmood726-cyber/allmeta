@@ -17,3 +17,14 @@ test('one exact row in one study does not stop an ordinary pool', () => {
   const d = table('study,hr,lower,upper', ['A,1,1,1', 'B,0.8,0.6,1.1', 'C,0.9,0.7,1.2']);
   assert.strictEqual(d.type, 'effect-ci');
 });
+
+test('a dose column with confidence limits and several doses per study is dose-response', () => {
+  const rows = [];
+  for (const s of ['A', 'B', 'C', 'D']) rows.push(`${s},10,1.25,1.05,1.49`, `${s},20,1.52,1.20,1.93`);
+  assert.strictEqual(table('study,dose,rr,lower,upper', rows).type, 'dose-response');
+});
+
+test('one row per study with a dose column stays an ordinary table', () => {
+  const d = table('study,dose,rr,lower,upper', ['A,10,1.2,1,1.5', 'B,20,1.4,1.1,1.8', 'C,40,1.6,1.2,2.1']);
+  assert.strictEqual(d.type, 'effect-ci');
+});

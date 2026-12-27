@@ -151,6 +151,10 @@
       return fin("network", ["A study column that repeats and a treatment/arm column: one row per study arm, the layout of a network meta-analysis."]);
     if (m.dose !== undefined && (has(m, "est", "se") || has(m, "events", "total") || has(m, "mean", "sd") ))
       return fin("dose-response", ["A dose/exposure column next to an effect or counts: dose-response data."]);
+    // The same with confidence limits in place of a standard error: several rows of one study, each at its own dose,
+    // share a reference group and are not separate studies. One row per study stays an ordinary table.
+    if (m.dose !== undefined && m.label !== undefined && has(m, "est", "lo", "hi") && severalDoses(table, m))
+      return fin("dose-response", ["A dose column, an effect with its confidence limits and several rows per study: dose-response data."]);
     if (has(m, "ev1", "n1", "ev0", "n0")) return fin("binary", ["Events and totals for two arms (" + [m.ev1, m.n1, m.ev0, m.n0].map(function (i) { return table.headers[i]; }).join(", ") + "): binary outcome, two groups."]);
     if (has(m, "m1", "sd1", "n1", "m0", "sd0", "n0")) return fin("continuous", ["Mean, SD and n for two arms: continuous outcome, two groups."]);
     if (has(m, "m1", "sd1", "m0", "sd0") && m.n1 === undefined && m.n0 === undefined && (m.n !== undefined || m.total !== undefined)) { m.n1 = m.n0 = m.n !== undefined ? m.n : m.total; delete m.n; delete m.total; return fin("continuous", ["Mean and SD for two arms plus one n column; the n column is used for both arms - check this.", ], "medium"); }
@@ -175,6 +179,19 @@
     }
     if (has(m, "events", "total") && !has(m, "treat")) return fin("proportion", ["Events out of a total in one group: pooling proportions."], "medium");
     return { type: null, mapping: m, confidence: "none", reasons: ["Could not tell what kind of data this is. Expected columns such as events1, n1, events0, n0 (binary), mean/sd/n per arm (continuous), yi and sei (effect and standard error), r and n (correlations), or TP/FP/FN/TN (diagnostic accuracy). Found: " + table.headers.join(", ")], headers: table.headers };
+  }
+
+  // Some study has rows at two or more different numeric doses, and every filled dose cell is a number.
+  function severalDoses(table, m) {
+    var seen = {}, several = false;
+    var allNumbers = table.rows.every(function (r) {
+      var cell = String(r[m.dose] == null ? "" : r[m.dose]).trim(), x = num(cell), k = r[m.label];
+      if (cell === "") return true;
+      if (isNaN(x)) return false;
+      if (k) { if (seen[k] !== undefined && seen[k] !== x) several = true; else seen[k] = x; }
+      return true;
+    });
+    return allNumbers && several;
   }
 
   // Studies that have both a reference row (its limits equal to the estimate, or a standard error of 0) and other

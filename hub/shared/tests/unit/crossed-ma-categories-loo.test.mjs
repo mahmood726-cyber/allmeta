@@ -48,3 +48,14 @@ test('leaving out the only study with a level is said, not fitted as another mod
 test('a moderator with one value is refused', () => {
   assert.throws(() => C.factorColumns('x', ['a', 'a']), /one value only/);
 });
+
+test('a category typed in two Unicode forms is one level', () => {
+  assert.deepEqual(C.factorColumns('site', ['Caf\u00e9', 'Cafe\u0301', 'Bar']).factor.levels, ['Bar', 'Caf\u00e9']);
+});
+
+test('the multilevel page tells users a column name the crossed page accepts', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (p) => readFileSync(new URL('../../../../' + p, import.meta.url), 'utf8');
+  assert.match(read('multilevel-ma/index.html'), /<code>study\/esid<\/code>/);
+  assert.doesNotMatch(read('multilevel-ma/index.html'), /<code>study\/effect<\/code>/);
+});

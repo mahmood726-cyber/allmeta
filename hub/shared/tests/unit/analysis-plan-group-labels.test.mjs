@@ -17,3 +17,8 @@ test('"NA" and "N/A" are no value and the reader is told', () => {
   assert.deepStrictEqual(r.of, ['low', null, null, 'high']);
   assert.match(r.notes[0], /"NA" in 2 cells is read as no value/);
 });
+
+test('a label typed in two Unicode forms is one group', () => {
+  const r = plan.u.labels(['Caf\u00e9', 'Cafe\u0301', 'Caf\u00e9']);
+  assert.deepStrictEqual(r.of, ['Caf\u00e9', 'Caf\u00e9', 'Caf\u00e9']);
+});
