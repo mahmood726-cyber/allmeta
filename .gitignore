@@ -16,6 +16,7 @@ Thumbs.db
 
 # Session resume notes — local-only, may contain internal paths.
 PROGRESS.md
+.codex-scratch/
 
 # Editor
 .vscode/
@@ -73,4 +74,7 @@ integration-evidence/
 
 # pytest temporary directories (accidentally committed in 333079a7, removed 30 Nov)
 .pytest_tmp/
-.codex-scratch/
+
+# Local package verification and recovery notes
+/.codex-scratch/
+PROGRESS.md
