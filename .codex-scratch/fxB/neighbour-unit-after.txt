@@ -1,0 +1,70 @@
+✔ B1 the headline is on the scale of the measure: TruthCert-PairwisePro-v1.0-bundle.html (106.1669ms)
+✔ B2 CSV import: TruthCert-PairwisePro-v1.0-bundle.html (313.6993ms)
+✔ B3 GRADE reads the results: TruthCert-PairwisePro-v1.0-bundle.html (33.7437ms)
+✔ B5 Peters test: TruthCert-PairwisePro-v1.0-bundle.html (24.4335ms)
+✔ B6 two-step DL: TruthCert-PairwisePro-v1.0-bundle.html (23.893ms)
+✔ B8 continuity corrections: TruthCert-PairwisePro-v1.0-bundle.html (25.4543ms)
+✔ B9 E-value: TruthCert-PairwisePro-v1.0-bundle.html (26.432ms)
+✔ B1 renderForestPlot: TruthCert-PairwisePro-v1.0-bundle.html (103.4146ms)
+✔ B1 renderFunnelPlot: TruthCert-PairwisePro-v1.0-bundle.html (101.0554ms)
+✔ B1 renderOrchardPlot: TruthCert-PairwisePro-v1.0-bundle.html (106.453ms)
+✔ B1 the report text: TruthCert-PairwisePro-v1.0-bundle.html (80.8486ms)
+✔ B1 the R export keeps the scale: TruthCert-PairwisePro-v1.0-bundle.html (24.0255ms)
+✔ B1 NNT is refused for a difference in means: TruthCert-PairwisePro-v1.0-bundle.html (23.005ms)
+✔ B10 a tight null is not very imprecise: TruthCert-PairwisePro-v1.0-bundle.html (59.908ms)
+✔ B11 CSV columns: TruthCert-PairwisePro-v1.0-bundle.html (79.5407ms)
+✔ B11 CSV columns main read: ai, n1, bi, n2: TruthCert-PairwisePro-v1.0-bundle.html (51.9572ms)
+✔ B12 the t distribution: TruthCert-PairwisePro-v1.0-bundle.html (24.5587ms)
+✔ B13 Egger test: TruthCert-PairwisePro-v1.0-bundle.html (25.1321ms)
+✔ B14 the Peters card has a result: TruthCert-PairwisePro-v1.0-bundle.html (24.5739ms)
+✔ B14 the Peters card refuses studies that all have the same N: TruthCert-PairwisePro-v1.0-bundle.html (23.2169ms)
+✔ B14 the code exports are the bundle's: TruthCert-PairwisePro-v1.0-bundle.html (10.724ms)
+✔ B14 the Python export defines what it calls, for every measure: TruthCert-PairwisePro-v1.0-bundle.html (25.3742ms)
+✔ B15 a failed run clears the last result: TruthCert-PairwisePro-v1.0-bundle.html (24.4127ms)
+✔ B15 a failed run also clears the power, GRADE and meta-regression output: TruthCert-PairwisePro-v1.0-bundle.html (24.831ms)
+✔ B17 the Validation tab claims nothing: TruthCert-PairwisePro-v1.0-bundle.html (30.0583ms)
+✔ B18 the verdict section of the report: TruthCert-PairwisePro-v1.0-bundle.html (24.8578ms)
+✔ B19 the conformal interval is never "undefined": TruthCert-PairwisePro-v1.0-bundle.html (54.4926ms)
+✔ B20 NNT in the R export: TruthCert-PairwisePro-v1.0-bundle.html (24.7592ms)
+✔ B21 the report shows a risk difference as a percentage: TruthCert-PairwisePro-v1.0-bundle.html (27.3287ms)
+✔ B21 every script in the old engine parses (0.1463ms)
+✔ B22 a pooled Freeman-Tukey proportion uses the Miller inverse at the harmonic mean n: TruthCert-PairwisePro-v1.0-bundle.html (25.4115ms)
+✔ B22 a study's Freeman-Tukey proportion uses its own n: TruthCert-PairwisePro-v1.0-bundle.html (25.2251ms)
+✔ B22 no Freeman-Tukey proportion without the group sizes: TruthCert-PairwisePro-v1.0-bundle.html (27.0329ms)
+✔ B22 the PLO, PAS and PR back-transformations agree with metafor: TruthCert-PairwisePro-v1.0-bundle.html (23.1502ms)
+✔ B22 formatEffect shows the Freeman-Tukey proportion as metafor does: TruthCert-PairwisePro-v1.0-bundle.html (23.6021ms)
+✔ B22 the orchard plot puts each study at its own proportion: TruthCert-PairwisePro-v1.0-bundle.html (25.53ms)
+✔ B22 a run records its group sizes, and the study plots pass each study's n: TruthCert-PairwisePro-v1.0-bundle.html (2.8168ms)
+✔ B22 the R export of the root bundle back-transforms PFT as metafor does (25.7549ms)
+✔ B23 the R export back-transforms a proportion (code): TruthCert-PairwisePro-v1.0-bundle.html (24.8452ms)
+✔ B23 the code panel passes the result to the R export: TruthCert-PairwisePro-v1.0-bundle.html (0.7506ms)
+✖ B23 the exported R back-transforms PFT as the page does (26.2434ms)
+✔ B24 the PFT funnel judges outliers on the analysis scale: TruthCert-PairwisePro-v1.0-bundle.html (47.8802ms)
+✔ B23 subsets of the studies use their own harmonic mean n: TruthCert-PairwisePro-v1.0-bundle.html (26.4043ms)
+✔ B26 the Bayesian probabilities of benefit follow the direction of benefit: TruthCert-PairwisePro-v1.0-bundle.html (96.7713ms)
+✔ B27 GRADE and the report judge the interval chosen for inference (HKSJ when it is on): TruthCert-PairwisePro-v1.0-bundle.html (38.6379ms)
+✔ B27 the forest diamond, the export and the verdict read the chosen interval: TruthCert-PairwisePro-v1.0-bundle.html (3.2411ms)
+✔ B28 the R export plots the prediction interval it reports: TruthCert-PairwisePro-v1.0-bundle.html (4.0616ms)
+✔ B29 every prediction interval is on t with k - 1 df: TruthCert-PairwisePro-v1.0-bundle.html (35.5832ms)
+✔ B30 the leave-one-out forest, the subgroup example and the meta forest follow the fit's test: TruthCert-PairwisePro-v1.0-bundle.html (3.4233ms)
+ℹ tests 49
+ℹ suites 0
+ℹ pass 48
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4142.0453
+
+✖ failing tests:
+
+test at hub\shared\tests\unit\b12-pairwiseai-review.test.mjs:710:1
+✖ B23 the exported R back-transforms PFT as the page does (26.2434ms)
+  TypeError: c.pwExportCode is not a function
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxB/hub/shared/tests/unit/b12-pairwiseai-review.test.mjs:712:18)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7)

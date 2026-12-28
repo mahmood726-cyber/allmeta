@@ -4131,7 +4131,7 @@
       const sumW = sum(wi);
       const theta_FE = sum(yi.map((y, i) => wi[i] * y)) / sumW;
       const Q = sum(yi.map((y, i) => wi[i] * Math.pow(y - theta_FE, 2)));
-      const tau2 = Math.max(0, (Q - (k - 1)) / sumW);
+      const tau2 = Math.max(0, (Q - k) / sumW);
       
       return { tau2, Q, method: 'HS', converged: true };
     }
@@ -4142,11 +4142,9 @@
     function estimateTau2_SJ(yi, vi) {
       const k = yi.length;
       
-      // Step 1: Initial estimate
+      // Step 1: Unweighted population variance (SJ, not Hedges).
       const y_bar = mean(yi);
-      const s2 = sum(yi.map(y => Math.pow(y - y_bar, 2))) / (k - 1);
-      const v_bar = mean(vi);
-      const tau2_init = Math.max(0, s2 - v_bar);
+      const tau2_init = sum(yi.map(y => Math.pow(y - y_bar, 2))) / k;
       
       // Step 2: Weighted estimate
       const wi = vi.map(v => 1 / (v + tau2_init));
@@ -4154,8 +4152,7 @@
       const theta = sum(yi.map((y, i) => wi[i] * y)) / sumW;
       const Q = sum(yi.map((y, i) => wi[i] * Math.pow(y - theta, 2)));
       
-      const sumW2 = sum(wi.map(w => w * w));
-      const tau2 = Math.max(0, (Q - (k - 1)) * (k - 1) / (k * sumW - sumW2 / sumW));
+      const tau2 = tau2_init * Q / (k - 1);
       
       return { tau2, Q, method: 'SJ', converged: true };
     }
@@ -4178,24 +4175,31 @@
      */
     function estimateTau2_EB(yi, vi, maxIter = 100, tol = 1e-8) {
       const k = yi.length;
-      let tau2 = estimateTau2_DL(yi, vi).tau2;
-      
-      for (let iter = 0; iter < maxIter; iter++) {
-        const wi = vi.map(v => 1 / (v + tau2));
-        const sumW = sum(wi);
-        const theta = sum(yi.map((y, i) => wi[i] * y)) / sumW;
-        
-        const num = sum(yi.map((y, i) => Math.pow(y - theta, 2) - vi[i]));
-        const tau2New = Math.max(0, num / k);
-        
-        if (Math.abs(tau2New - tau2) < tol) {
-          return { tau2: tau2New, converged: true, iterations: iter + 1, method: 'EB' };
-        }
-        
-        tau2 = tau2New;
+      // Empirical Bayes solves Q(tau2) = k - 1 (the Paule-Mandel equation).
+      const Q = t2 => {
+        const wi = vi.map(v => 1 / (v + t2));
+        const theta = sum(yi.map((y, i) => wi[i] * y)) / sum(wi);
+        return sum(yi.map((y, i) => wi[i] * Math.pow(y - theta, 2)));
+      };
+      if (Q(0) <= k - 1) return { tau2: 0, converged: true, iterations: 0, method: 'EB' };
+      // At the unweighted sample variance Q <= k - 1 for positive vi.
+      const y_bar = mean(yi);
+      let lower = 0;
+      let upper = sum(yi.map(y => Math.pow(y - y_bar, 2))) / (k - 1);
+      if (!Number.isFinite(upper) || !(upper > 0) || !(Q(upper) <= k - 1)) {
+        throw new Error('EB could not bracket a finite estimate');
       }
-      
-      return { tau2, converged: false, iterations: maxIter, method: 'EB' };
+      for (let iter = 0; iter < maxIter; iter++) {
+        const tau2 = lower + (upper - lower) / 2;
+        const q = Q(tau2);
+        if (!Number.isFinite(q)) throw new Error('EB encountered nonfinite weights or residuals');
+        if (Math.abs(q - (k - 1)) < tol) {
+          return { tau2, converged: true, iterations: iter + 1, method: 'EB' };
+        }
+        if (q > k - 1) lower = tau2;
+        else upper = tau2;
+      }
+      throw new Error('EB failed to converge; no estimate reported');
     }
     
     /**

@@ -1,0 +1,13 @@
+
+Running 2 tests using 1 worker
+
+(node:18540) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18540) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+pairwise-pro-v2_2_evalue (5).html: k=2, measure OR, R qt(.975, 1) = 12.706204736174694, displayed PI -0.98 – 0.73; page qt(.975,9) = 2.2621571627933252
+  ok 1 [chromium] › .codex-scratch\fxB\existing-pairwise-qt.spec.mjs:19:3 › Pairwiseai/pairwise-pro-v2_2_evalue (5).html: demo prediction interval uses R's qt(.975, k-1); page qt correct; no page errors (1.9s)
+pairwise-pro-v2_2_evalue (5).html: df 9, page qt(.975, 9) = 2.2621571627933252
+  ok 2 [chromium] › .codex-scratch\fxB\existing-pi-fixes.spec.mjs:101:3 › Pairwiseai/pairwise-pro-v2_2_evalue (5).html: predictionInterval_Standard defaults to t(k-1), none for k = 1, no page errors (971ms)
+
+  2 passed (4.4s)

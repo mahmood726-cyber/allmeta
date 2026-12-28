@@ -1,0 +1,264 @@
+[
+  {
+    "file": "Truthcert1/app.min.js",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "dosehtml/archive/pairwise-pro-v2_2_evalue (5).html",
+    "exact_old_functions": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/_archive/TruthCert-PairwisePro-v1.0-bundle.backup-pre-features.html",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/_archive/TruthCert-PairwisePro-v1.0-bundle.backup-20260118.html",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/_archive/TruthCert-PairwisePro-v1.0-bundle.backup-20260118-215949.html",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/_archive/app_test.js",
+    "exact_old_functions": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/_archive/app_fixed.js",
+    "exact_old_functions": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/_archive/app_beautified.js",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/_archive/app.js.backup-pre-release",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/_archive/app.js.backup-20260113-112358",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-optimized.html",
+    "exact_old_functions": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-min.html",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/pairwise-pro-v2_2_evalue (5).html",
+    "exact_old_functions": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-optimized.html",
+    "exact_old_functions": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-min.html",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-dist.html",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.html",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.backup-pre-features.html",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.backup-20260118.html",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.backup-20260118-215949.html",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/e156-submission/assets/pairwise-pro-v2_2_evalue (5).html",
+    "exact_old_functions": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/e156-submission/assets/Main screen.html",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/app.min.js",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  },
+  {
+    "file": "Pairwiseai/app.js",
+    "exact_old_functions": [],
+    "present": [
+      "estimateTau2_HS",
+      "estimateTau2_SJ",
+      "estimateTau2_EB"
+    ]
+  }
+]
