@@ -1,7 +1,7 @@
 # Pass 3: ~10 open metadat data sets, random-effects estimators only,
 # decomposition WITHIN each effect measure (so every outcome is on one scale).
 suppressMessages({library(metafor); library(metadat)})
-outdir <- "research/multiverse-interactions-pilot/results_pass3"
+outdir <- "research/multiverse-interactions-pilot/results_pass4"
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 estimators <- c("DL", "REML", "PM"); cis <- c("z", "knha")
 droprules <- c("none", "influence"); subsets <- c("all", "drop_smallest_quartile", "drop_largest_weight")
@@ -26,10 +26,11 @@ for (nm in cands) {
   if (s$type == "bin") d <- d[complete.cases(d[, c("ai","bi","ci","di")]), ]
   else d <- d[complete.cases(d[, c("n1i","m1i","sd1i","n2i","m2i","sd2i")]), ]
   if (nrow(d) < 8 || nrow(d) > 100) next
+  if (nm == "dat.colditz1994") next
   sets[[nm]] <- list(type = s$type, d = d)
 }
 cat("Candidate data sets:", paste(names(sets), collapse = ", "), "\n")
-sets <- head(sets, 12)
+sets <- head(sets, 30)
 
 prep <- function(d, type, measure, zero) {
   if (type == "bin") {
@@ -76,12 +77,14 @@ for (nm in names(sets)) {
     facs <- c("zero","est","ci","drop","sub","bias"); facs <- facs[sapply(facs, function(f) nlevels(droplevels(g[[f]])) > 1)]
     g <- droplevels(g)
     de <- tryCatch(decomp(g, facs, "est_v"), error=function(e) NULL)
+    dz <- tryCatch(decomp(g, facs, "z"), error=function(e) NULL)
     dc <- tryCatch(decomp(g, facs, "concl"), error=function(e) NULL)
     nflip <- sum(g$concl != g$concl[g$est=="REML" & g$ci=="z" & g$drop=="none" & g$sub=="all" & g$bias=="none"][1])
-    how <- if (!is.null(de)) sum(de[intersect(c("zero","est","ci"), names(de))]) else NA
-    which_ <- if (!is.null(de)) sum(de[intersect(c("drop","sub","bias"), names(de))]) else NA
+    how <- if (!is.null(dz)) sum(dz[intersect(c("zero","est","ci"), names(dz))]) else NA
+    which_ <- if (!is.null(dz)) sum(dz[intersect(c("drop","sub","bias"), names(dz))]) else NA
     rows[[length(rows)+1]] <- data.frame(dataset=nm, k=nrow(s$d), measure=me, cells=nrow(g),
       est_inter = if (!is.null(de)) de["two"]+de["three"] else NA,
+      z_inter = if (!is.null(dz)) dz["two"]+dz["three"] else NA,
       concl_inter = if (!is.null(dc)) dc["two"]+dc["three"] else NA,
       concl_flips = nflip, how = how, which = which_)
     cat(nm, me, "done\n")
@@ -89,9 +92,10 @@ for (nm in names(sets)) {
 }
 res <- do.call(rbind, rows); rownames(res) <- NULL
 write.csv(res, file.path(outdir, "pass3_by_dataset_measure.csv"), row.names = FALSE)
-agg <- aggregate(cbind(est_inter, concl_inter, concl_flips, how, which) ~ dataset + k, res, mean, na.action = na.pass)
+agg <- aggregate(cbind(est_inter, z_inter, concl_inter, concl_flips, how, which) ~ dataset + k, res, mean, na.action = na.pass)
 write.csv(agg, file.path(outdir, "pass3_by_dataset.csv"), row.names = FALSE)
 print(res, digits = 2); print(agg, digits = 2)
 cat("\nMedian within-measure interaction share of effect-estimate variance:", round(median(res$est_inter, na.rm=TRUE), 3), "\n")
+cat("Median z interaction share:", round(median(res$z_inter, na.rm=TRUE), 3), " IQR", round(quantile(res$z_inter, c(.25,.75), na.rm=TRUE), 3), "\n")
 cat("Median how share:", round(median(res$how, na.rm=TRUE), 3), " which share:", round(median(res$which, na.rm=TRUE), 3), "\n")
 cat("Data set x measure with any conclusion flip:", sum(res$concl_flips > 0), "of", nrow(res), "\n")
