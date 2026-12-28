@@ -791,7 +791,7 @@ class SurvivalModelSelection {
             case 'loglogistic':
                 return 1 / (1 + Math.pow(t / params.alpha, params.beta));
             case 'gompertz':
-                return Math.exp(-(params.rate / params.shape) * (Math.exp(params.shape * t) - 1));
+                return Math.exp(-params.rate * (params.shape === 0 ? t : Math.expm1(params.shape * t) / params.shape));
             case 'gamma':
                 return AlmTail.pgammaUpper(t * params.rate, params.shape);
             case 'gengamma': {

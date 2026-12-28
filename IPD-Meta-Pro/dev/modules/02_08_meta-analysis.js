@@ -82,7 +82,7 @@ const MetaAnalysis = {
  const vTilde = fe.df / fe.C;
  if (vTilde > 0) {
  I2 = 100 * tau2Safe / (tau2Safe + vTilde);
- H2 = 1 / Math.max(MetaAnalysis.MIN_VARIANCE, 1 - I2 / 100);
+ H2 = 1 + tau2Safe / vTilde; // Avoid rounding I2 near 100% and an artificial upper cap.
  }
  }
 
@@ -176,7 +176,7 @@ const MetaAnalysis = {
  let tau2 = MetaAnalysis._estimateTau2HE(effects, variances);
  tau2 = Math.max(tau2Min, tau2);
 
- let change = threshold + 1;
+ let change = Infinity; // Always evaluate one update before testing convergence.
  let iter = 0;
 
  while (change > threshold) {

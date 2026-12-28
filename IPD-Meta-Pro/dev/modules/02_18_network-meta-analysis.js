@@ -7579,6 +7579,11 @@ function fitFlexibleParametricModel() {
 
 
  const hr = Statistics.coxRegression(APP.data, timeVar, eventVar, treatmentVar);
+ if (hr.error) {
+ hideLoadingOverlay();
+ showNotification(hr.error, 'error');
+ return;
+ }
 
  results.treatment = {
 
