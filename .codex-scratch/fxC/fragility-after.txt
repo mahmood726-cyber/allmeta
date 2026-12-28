@@ -1,0 +1,13 @@
+✔ button 31: no event count is invented from an estimate and its standard error (4.5606ms)
+✔ buttons 37 and 38: the count is labelled as shifts of estimates, with the step, not as a fragility index (10.6463ms)
+✔ button 37: a search that ends without a change of verdict has no count (it was reported as the index) (0.4667ms)
+✔ the three buttons do not carry the "Journal-backed" badge (1.8148ms)
+✔ the build modules carry the same three functions, button labels and badge as the page (9.6252ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 182.6067

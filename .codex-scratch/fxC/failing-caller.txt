@@ -1,0 +1,30 @@
+✖ H011: flexible-survival caller displays a refusal without rendering a null HR (4.0115ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 327.2603
+
+✖ failing tests:
+
+test at hub\shared\tests\unit\fxc-ipd-regressions.test.mjs:28:1
+✖ H011: flexible-survival caller displays a refusal without rendering a null HR (4.0115ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxC/hub/shared/tests/unit/fxc-ipd-regressions.test.mjs:35:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.start (node:internal/test_runner/test:1096:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

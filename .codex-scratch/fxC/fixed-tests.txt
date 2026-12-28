@@ -1,0 +1,17 @@
+✔ H011: identifiable small Cox fits use the Efron engine (5.2513ms)
+✔ H011: no events, constant covariate, empty or failed fits are refused (0.9731ms)
+✔ H011: flexible-survival caller displays a refusal without rendering a null HR (1.4561ms)
+✔ H013: ML and REML agree with profile roots across units (3.7673ms)
+✔ H014: H squared is computed directly without a cap (0.4956ms)
+✔ H021: Begg adjusted residuals and tie-corrected Kendall inference match R (1.0221ms)
+✔ H021: undefined rank correlation is flagged, never replaced by p=1 (0.331ms)
+✔ H022: Egger centered regression preserves nearly equal precisions (1.0803ms)
+✔ H022: weighted regression retains ordinary results and flags a singular predictor (0.7058ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 371.6935

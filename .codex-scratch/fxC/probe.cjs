@@ -1,0 +1,14 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const p=require(path.join(root,'IPD-Meta-Pro/tests/lane-harness.cjs')).page();
+const ref=JSON.parse(fs.readFileSync(path.join(root,'hub/shared/tests/unit/fxc-ipd-reference.json')));
+const out={};
+const call=(s,d)=>{p.sandbox.__d=d;return p.run(s)};
+out.cox=ref.survival.map(r=>({id:r.id,result:call("Statistics.coxRegression(__d,'time','event','treatment')",r.time.map((time,i)=>({time,event:r.event[i],treatment:r.x[i]})))}));
+out.pool=ref.pool.flatMap(r=>[1,1e10,1e-4].map(scale=>({method:r.method,scale,result:call(`MetaAnalysis.randomEffects${r.method}(__d.y,__d.v)`,{y:r.y.map(y=>y*scale),v:r.v.map(v=>v*scale*scale)})})));
+out.h2=call('MetaAnalysis.randomEffectsDL(__d.y,__d.v)',ref.h2);
+out.begg=ref.begg.map(r=>call('PublicationBias.beggTest(__d.y,__d.v)',r));
+out.egger=ref.egger.map(r=>call('PublicationBias.eggerTest(__d.y,__d.se)',r));
+out.weighted=call('Stats.linearRegression(__d.x,__d.y,__d.w)',ref.weighted);
+fs.writeFileSync(path.join(__dirname,process.argv[2]+'.json'),JSON.stringify(out,null,2));

@@ -1,0 +1,60 @@
+PATTERN Stats.linearRegression
+IPD-Meta-Pro/dev/modules/02_12_publication-bias.js:15: const reg = Stats.linearRegression(precision, standardized);
+IPD-Meta-Pro/dev/modules/02_17_run-analysis.js:1673: const reg = Stats.linearRegression(modValues, effects, weights);
+IPD-Meta-Pro/ipd-meta-pro.html:32547: const reg = Stats.linearRegression(precision, standardized);
+
+PATTERN Statistics.coxRegression
+IPD-Meta-Pro/dev/modules/02_09_survival-analysis.js:399:// Compatibility shim for advanced modules that call Statistics.coxRegression().
+IPD-Meta-Pro/dev/modules/02_18_network-meta-analysis.js:1721: const csHR = Statistics.coxRegression(csData, timeVar, eventVar, treatmentVar);
+IPD-Meta-Pro/dev/modules/02_18_network-meta-analysis.js:1891: return Statistics.coxRegression(expandedData, 'stop', 'event', treatmentVar);
+IPD-Meta-Pro/dev/modules/02_18_network-meta-analysis.js:2871: return Statistics.coxRegression(data, timeVar, eventVar, treatmentVar);
+IPD-Meta-Pro/dev/modules/02_18_network-meta-analysis.js:7581: const hr = Statistics.coxRegression(APP.data, timeVar, eventVar, treatmentVar);
+IPD-Meta-Pro/dev/modules/02_18_network-meta-analysis.js:11370: return Statistics.coxRegression(binaryData, timeVar, eventVar, 'treatment_binary');
+IPD-Meta-Pro/ipd-meta-pro.html:31801:// Compatibility shim for advanced modules that call Statistics.coxRegression().
+IPD-Meta-Pro/ipd-meta-pro.html:42320: const csHR = Statistics.coxRegression(csData, timeVar, eventVar, treatmentVar);
+IPD-Meta-Pro/ipd-meta-pro.html:42490: return Statistics.coxRegression(expandedData, 'stop', 'event', treatmentVar);
+IPD-Meta-Pro/ipd-meta-pro.html:43470: return Statistics.coxRegression(data, timeVar, eventVar, treatmentVar);
+IPD-Meta-Pro/ipd-meta-pro.html:48101: const hr = Statistics.coxRegression(APP.data, timeVar, eventVar, treatmentVar);
+
+PATTERN MetaAnalysis.randomEffectsML
+IPD-Meta-Pro/dev/modules/02_17_run-analysis.js:595: result = MetaAnalysis.randomEffectsML(effects, variances);
+IPD-Meta-Pro/dev/modules/02_21b_webr-validation.js:1600:          else if (method === 'ML') result = MetaAnalysis.randomEffectsML(effects, variances);
+IPD-Meta-Pro/ipd-meta-pro.html:37552: result = MetaAnalysis.randomEffectsML(effects, variances);
+IPD-Meta-Pro/ipd-meta-pro.html:78481:          else if (method === 'ML') result = MetaAnalysis.randomEffectsML(effects, variances);
+
+PATTERN MetaAnalysis.randomEffectsREML
+IPD-Meta-Pro/dev/modules/02_17_run-analysis.js:597: result = MetaAnalysis.randomEffectsREML(effects, variances);
+IPD-Meta-Pro/dev/modules/02_21b_webr-validation.js:1207:        var result = MetaAnalysis.randomEffectsREML(effects, variances);
+IPD-Meta-Pro/dev/modules/02_21b_webr-validation.js:1601:          else result = MetaAnalysis.randomEffectsREML(effects, variances);
+IPD-Meta-Pro/dev/modules/02_22_beyond-r40.js:7202:        if (typeof MetaAnalysis === 'object' && MetaAnalysis.randomEffectsREML) {
+IPD-Meta-Pro/dev/modules/02_22_beyond-r40.js:7204:                const re = MetaAnalysis.randomEffectsREML(effects, variances);
+IPD-Meta-Pro/dev/modules/02_22_beyond-r40.js:7304:        if (typeof MetaAnalysis === 'object' && MetaAnalysis.randomEffectsREML) {
+IPD-Meta-Pro/dev/modules/02_22_beyond-r40.js:7306:                const re = MetaAnalysis.randomEffectsREML(effects, variances);
+IPD-Meta-Pro/ipd-meta-pro.html:31390: const t0 = MetaAnalysis.randomEffectsREML(y, v).tau2;
+IPD-Meta-Pro/ipd-meta-pro.html:37554: result = MetaAnalysis.randomEffectsREML(effects, variances);
+IPD-Meta-Pro/ipd-meta-pro.html:41668: const pooled = MetaAnalysis.randomEffectsREML(effects, variances);
+IPD-Meta-Pro/ipd-meta-pro.html:58285:    const p = one ? null : MetaAnalysis.randomEffectsREML(fits.map(r => r.difference), fits.map(r => r.se * r.se));
+IPD-Meta-Pro/ipd-meta-pro.html:60128:            REML: MetaAnalysis.randomEffectsREML(y, v),
+IPD-Meta-Pro/ipd-meta-pro.html:78086:        var result = MetaAnalysis.randomEffectsREML(effects, variances);
+IPD-Meta-Pro/ipd-meta-pro.html:78482:          else result = MetaAnalysis.randomEffectsREML(effects, variances);
+IPD-Meta-Pro/ipd-meta-pro.html:86210:        if (typeof MetaAnalysis === 'object' && MetaAnalysis.randomEffectsREML) {
+IPD-Meta-Pro/ipd-meta-pro.html:86212:                const re = MetaAnalysis.randomEffectsREML(effects, variances);
+IPD-Meta-Pro/ipd-meta-pro.html:86268:        if (typeof MetaAnalysis === 'object' && MetaAnalysis.randomEffectsREML) {
+IPD-Meta-Pro/ipd-meta-pro.html:86270:                const re = MetaAnalysis.randomEffectsREML(effects, variances);
+
+PATTERN _buildRandomResult
+IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js:66: _buildRandomResult: (effects, variances, tau2) => {
+IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js:283: return MetaAnalysis._buildRandomResult(effects, variances, tau2);
+IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js:288: return MetaAnalysis._buildRandomResult(effects, variances, tau2);
+IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js:293: return MetaAnalysis._buildRandomResult(effects, variances, tau2);
+IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js:298: return MetaAnalysis._buildRandomResult(effects, variances, tau2);
+IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js:303: return MetaAnalysis._buildRandomResult(effects, variances, tau2);
+IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js:308: return MetaAnalysis._buildRandomResult(effects, variances, tau2);
+IPD-Meta-Pro/ipd-meta-pro.html:8911:// random-effects method goes through _buildRandomResult, I2 = tau^2 / (tau^2 + s^2), s^2 = df / C, from that method's
+IPD-Meta-Pro/ipd-meta-pro.html:31038: _buildRandomResult: (effects, variances, tau2) => {
+IPD-Meta-Pro/ipd-meta-pro.html:31282: return MetaAnalysis._buildRandomResult(effects, variances, tau2);
+IPD-Meta-Pro/ipd-meta-pro.html:31396: return MetaAnalysis._buildRandomResult(effects, variances, tau2);
+IPD-Meta-Pro/ipd-meta-pro.html:31401: return MetaAnalysis._buildRandomResult(effects, variances, tau2);
+IPD-Meta-Pro/ipd-meta-pro.html:31406: return MetaAnalysis._buildRandomResult(effects, variances, tau2);
+IPD-Meta-Pro/ipd-meta-pro.html:31411: return MetaAnalysis._buildRandomResult(effects, variances, tau2);
+IPD-Meta-Pro/ipd-meta-pro.html:31416: return MetaAnalysis._buildRandomResult(effects, variances, tau2);

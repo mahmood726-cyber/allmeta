@@ -1,0 +1,191 @@
+Verified served IPD page bytes against this checkout: http://127.0.0.1:8137/IPD-Meta-Pro/ipd-meta-pro.html
+
+Running 63 tests using 2 workers
+
+(node:10760) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10760) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  2 hub\shared\tests\built-apps-top-bar.spec.mjs:54:3 › IPD-Meta-Pro: the back link covers no text, with the privacy notice and after it is dismissed (desktop 1280) (3.0s)
+  ok  3 hub\shared\tests\built-apps-top-bar.spec.mjs:54:3 › IPD-Meta-Pro: the back link covers no text, with the privacy notice and after it is dismissed (phone 390) (2.5s)
+  ok  4 hub\shared\tests\built-apps-top-bar.spec.mjs:63:1 › IPD-Meta-Pro: every header control is inside a 1280 px window (2.3s)
+  ok  5 hub\shared\tests\ipd-meta-pro-advice.spec.mjs:4:1 › no covariate is recommended for treatment decisions when no interaction is clear (584ms)
+  ok  6 hub\shared\tests\ipd-meta-pro-advice.spec.mjs:24:1 › the advice names the covariates the table calls predictive, not only the one with the largest difference (561ms)
+  x   1 hub\shared\tests\fxc-ipd-regressions.spec.mjs:4:33 › IPD five numerical regressions and displayed refusals at 1280px (1.1s)
+  ok  7 hub\shared\tests\ipd-meta-pro-desktop-overflow.spec.mjs:5:3 › ipd-meta-pro: no horizontal page scroll at 1280 px (2.1s)
+(node:21936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  8 hub\shared\tests\ipd-meta-pro-desktop-overflow.spec.mjs:5:3 › ipd-meta-pro: no horizontal page scroll at 1440 px (2.1s)
+  ok 10 hub\shared\tests\ipd-meta-pro-examples.spec.mjs:4:1 › examples are the same patients at every load and are called simulated (1.0s)
+  ok 11 hub\shared\tests\ipd-meta-pro-help.spec.mjs:4:1 › every card help button opens a real help text (1.1s)
+  ok 12 hub\shared\tests\ipd-meta-pro-rob2-table.spec.mjs:6:1 › one High domain among unjudged ones gives High; without a High, the table follows the other ratings (1.6s)
+  ok 13 hub\shared\tests\rbug-msem-d-ipd-masem-label.spec.mjs:13:1 › the dialog and the results state the simplification next to the TSSEM name (1.8s)
+  x   9 hub\shared\tests\fxc-ipd-regressions.spec.mjs:4:33 › IPD five numerical regressions and displayed refusals at 390px (1.0s)
+(node:20000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 14 hub\shared\tests\rbug-msem-d-ipd-masem-se.spec.mjs:34:1 › SE of b, c' and ab lie between the regression and the TSSEM reference (2.9s)
+(node:20000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 15 hub\shared\tests\rbug-msem-d-ipd-masem-se.spec.mjs:47:1 › between-study variance of a pooled correlation reaches the SE of path a (2.1s)
+  ok 17 hub\shared\tests\rbug-msem-d-ipd-masem-se.spec.mjs:58:1 › delta-method SEs equal an independent calculation; the dialog says how they are obtained (3.7s)
+  ok 16 tests\playwright\flagship-plot-rendering.spec.mjs:164:5 › 1280px › IPD Meta-Pro: computed trim-and-fill result has a populated plot (3.2s)
+  ok 19 tests\playwright\flagship-plot-rendering.spec.mjs:186:5 › 1280px › IPD Meta-Pro: resizing a data-derived network never draws demo nodes (2.9s)
+  ok 20 tests\playwright\flagship-plot-rendering.spec.mjs:164:5 › 390px › IPD Meta-Pro: computed trim-and-fill result has a populated plot (2.9s)
+  ok 21 tests\playwright\flagship-plot-rendering.spec.mjs:186:5 › 390px › IPD Meta-Pro: resizing a data-derived network never draws demo nodes (2.8s)
+  ok 22 tests\playwright\ipd-fitted-display.spec.mjs:51:3 › IPD fitted display 1280px › saved HKSJ bounds drive forest, headline and unchanged replays (1.6s)
+  ok 23 tests\playwright\ipd-fitted-display.spec.mjs:67:3 › IPD fitted display 1280px › ratio-scale non-HKSJ intervals and prediction labels come from the saved fit (958ms)
+  ok 24 tests\playwright\ipd-fitted-display.spec.mjs:75:3 › IPD fitted display 1280px › fixed-effect display never invents a heterogeneity SD or prediction interval (1.1s)
+  ok 25 tests\playwright\ipd-fitted-display.spec.mjs:84:3 › IPD fitted display 1280px › downloaded forest SVG preserves saved HKSJ intervals and finite unclipped geometry (1.6s)
+  ok 26 tests\playwright\ipd-fitted-display.spec.mjs:108:3 › IPD fitted display 1280px › funnel SVG export contains the actual funnel canvas, never a substitute forest (1.6s)
+  ok 18 hub\shared\tests\rbug-msem-d-ipd-masem-se.spec.mjs:93:1 › a study of 3 patients (Fisher z has no variance) or with a constant variable is left out by name; no result is judged from NaN (17.6s)
+  ok 27 tests\playwright\ipd-fitted-display.spec.mjs:123:3 › IPD fitted display 1280px › empty and nonfinite saved limits have prerequisites rather than stale demo charts (1.8s)
+  ok 29 tests\playwright\ipd-fitted-display.spec.mjs:51:3 › IPD fitted display 390px › saved HKSJ bounds drive forest, headline and unchanged replays (3.2s)
+  ok 30 tests\playwright\ipd-fitted-display.spec.mjs:67:3 › IPD fitted display 390px › ratio-scale non-HKSJ intervals and prediction labels come from the saved fit (2.0s)
+  ok 28 hub\shared\tests\rbug-msem-d-ipd-masem-se.spec.mjs:111:1 › missing values are not zeros, an invalid selection clears the old result, and names are text (5.5s)
+  ok 31 tests\playwright\ipd-fitted-display.spec.mjs:75:3 › IPD fitted display 390px › fixed-effect display never invents a heterogeneity SD or prediction interval (1.2s)
+  ok 32 tests\playwright\ipd-fitted-display.spec.mjs:84:3 › IPD fitted display 390px › downloaded forest SVG preserves saved HKSJ intervals and finite unclipped geometry (1.6s)
+  ok 33 tests\playwright\ipd-fitted-display.spec.mjs:108:3 › IPD fitted display 390px › funnel SVG export contains the actual funnel canvas, never a substitute forest (1.5s)
+  app link href: ipd-meta-pro.html
+  ok 34 tests\playwright\ipd-fitted-display.spec.mjs:123:3 › IPD fitted display 390px › empty and nonfinite saved limits have prerequisites rather than stale demo charts (1.6s)
+  ok 36 tests\playwright\remaining-plots.spec.mjs:25:5 › Remaining plots at 1280px › IPD Baujat and LOO render actual results, retain settings and repaint without refitting (2.0s)
+  ok 37 tests\playwright\remaining-plots.spec.mjs:70:5 › Remaining plots at 1280px › IPD fixed-effect Baujat coordinates and omission intervals match independent arithmetic (602ms)
+  404s on shared/hub assets: [33m0[39m 
+  ok 35 tests\playwright\ipd-link-check.spec.mjs:10:1 › landing links to canonical app, which loads shared/hub assets without 404 (3.7s)
+  ok 38 tests\playwright\remaining-plots.spec.mjs:86:5 › Remaining plots at 1280px › IPD all seven estimators and HKSJ use the selected method in every omitted fit (802ms)
+  ok 39 tests\playwright\remaining-plots.spec.mjs:110:5 › Remaining plots at 1280px › IPD missing data gives an actionable prerequisite instead of a blank chart (844ms)
+  ok 41 tests\playwright\remaining-plots.spec.mjs:25:5 › Remaining plots at 390px › IPD Baujat and LOO render actual results, retain settings and repaint without refitting (3.1s)
+  ok 42 tests\playwright\remaining-plots.spec.mjs:70:5 › Remaining plots at 390px › IPD fixed-effect Baujat coordinates and omission intervals match independent arithmetic (986ms)
+  ok 43 tests\playwright\remaining-plots.spec.mjs:86:5 › Remaining plots at 390px › IPD all seven estimators and HKSJ use the selected method in every omitted fit (941ms)
+  ok 44 tests\playwright\remaining-plots.spec.mjs:110:5 › Remaining plots at 390px › IPD missing data gives an actionable prerequisite instead of a blank chart (927ms)
+  x  40 tests\playwright\remaining-plots.spec.mjs:119:5 › Remaining plots at 1280px › IPD Net Heat uses actual netmeta output and keeps fitted data unchanged (15.0s)
+(node:16644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 46 tests\playwright\remaining-runtime-plots.spec.mjs:51:2 › R and clustering 1280px › IPD clustering: known solution, deterministic restarts and invalid-input guards (821ms)
+  ok 47 tests\playwright\remaining-runtime-plots.spec.mjs:64:2 › R and clustering 1280px › IPD clustering: actual covariate plot survives resize without mutating data or fitted results (1.8s)
+  ok 48 tests\playwright\remaining-runtime-plots.spec.mjs:51:2 › R and clustering 390px › IPD clustering: known solution, deterministic restarts and invalid-input guards (564ms)
+  ok 49 tests\playwright\remaining-runtime-plots.spec.mjs:64:2 › R and clustering 390px › IPD clustering: actual covariate plot survives resize without mutating data or fitted results (1.6s)
+  ok 50 tests\playwright\secondary-plot-fidelity.spec.mjs:52:5 › Secondary plot fidelity at 1280px › IPD ranking table and both plots use computed probabilities, not a SUCRA-shaped illustration (2.5s)
+  ok 51 tests\playwright\secondary-plot-fidelity.spec.mjs:97:5 › Secondary plot fidelity at 1280px › IPD equal SUCRAs do not collapse distinct rank distributions into identical plots (677ms)
+  ok 52 tests\playwright\secondary-plot-fidelity.spec.mjs:113:5 › Secondary plot fidelity at 1280px › IPD rank direction reverses actual distributions without refitting; invalid input cannot retain old curves (1.2s)
+  x  45 tests\playwright\remaining-plots.spec.mjs:119:5 › Remaining plots at 390px › IPD Net Heat uses actual netmeta output and keeps fitted data unchanged (14.7s)
+(node:27760) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27760) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 53 tests\playwright\secondary-plot-fidelity.spec.mjs:131:5 › Secondary plot fidelity at 1280px › IPD survival zoom displays the same computed curves and exports a real PNG (2.8s)
+  ok 55 tests\playwright\secondary-plot-fidelity.spec.mjs:203:5 › Secondary plot fidelity at 1280px › IPD ranking clears on changed input rather than retaining the previous data (1.5s)
+  ok 56 tests\playwright\secondary-plot-fidelity.spec.mjs:211:5 › Secondary plot fidelity at 1280px › IPD unsupported networks never receive substitute ranking curves (1.2s)
+  ok 54 tests\playwright\secondary-plot-fidelity.spec.mjs:172:5 › Secondary plot fidelity at 1280px › IPD Bayesian trace and density repaint from existing samples, without rerunning MCMC (3.1s)
+  ok 58 tests\playwright\secondary-plot-fidelity.spec.mjs:97:5 › Secondary plot fidelity at 390px › IPD equal SUCRAs do not collapse distinct rank distributions into identical plots (1.1s)
+  ok 57 tests\playwright\secondary-plot-fidelity.spec.mjs:52:5 › Secondary plot fidelity at 390px › IPD ranking table and both plots use computed probabilities, not a SUCRA-shaped illustration (3.4s)
+  ok 59 tests\playwright\secondary-plot-fidelity.spec.mjs:113:5 › Secondary plot fidelity at 390px › IPD rank direction reverses actual distributions without refitting; invalid input cannot retain old curves (1.6s)
+  ok 60 tests\playwright\secondary-plot-fidelity.spec.mjs:131:5 › Secondary plot fidelity at 390px › IPD survival zoom displays the same computed curves and exports a real PNG (3.1s)
+  ok 61 tests\playwright\secondary-plot-fidelity.spec.mjs:172:5 › Secondary plot fidelity at 390px › IPD Bayesian trace and density repaint from existing samples, without rerunning MCMC (3.1s)
+  ok 63 tests\playwright\secondary-plot-fidelity.spec.mjs:211:5 › Secondary plot fidelity at 390px › IPD unsupported networks never receive substitute ranking curves (988ms)
+  ok 62 tests\playwright\secondary-plot-fidelity.spec.mjs:203:5 › Secondary plot fidelity at 390px › IPD ranking clears on changed input rather than retaining the previous data (1.5s)
+
+
+  1) hub\shared\tests\fxc-ipd-regressions.spec.mjs:4:33 › IPD five numerical regressions and displayed refusals at 1280px 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m500000000000[39m
+    Received: [31m500000000000.00006[39m
+
+      35 |   expect(Math.abs(got.cox.hr-ref.survival[0].hr)).toBeLessThan(1e-4);
+      36 |   expect(Math.abs(got.ml.tau2/1e20-ref.pool[0].tau2)).toBeLessThan(1e-4);
+    > 37 |   expect(got.h2.H2).toBe(ref.h2.H2);
+         |                     ^
+      38 |   expect(got.b.tau).toBe(ref.begg[0].tau);
+      39 |   expect(Math.abs(got.e.p-ref.egger[0].p)).toBeLessThan(1e-6);
+      40 |   expect(got.shownH2.hetH2).toBe('500000000000.00');
+        at S:\cx-review-2026-12-26\fxC\hub\shared\tests\fxc-ipd-regressions.spec.mjs:37:21
+
+    Error Context: .codex-scratch\fxC\browser-results\hub-shared-tests-fxc-ipd-r-eca1d-isplayed-refusals-at-1280px\error-context.md
+
+  2) hub\shared\tests\fxc-ipd-regressions.spec.mjs:4:33 › IPD five numerical regressions and displayed refusals at 390px 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m500000000000[39m
+    Received: [31m500000000000.00006[39m
+
+      35 |   expect(Math.abs(got.cox.hr-ref.survival[0].hr)).toBeLessThan(1e-4);
+      36 |   expect(Math.abs(got.ml.tau2/1e20-ref.pool[0].tau2)).toBeLessThan(1e-4);
+    > 37 |   expect(got.h2.H2).toBe(ref.h2.H2);
+         |                     ^
+      38 |   expect(got.b.tau).toBe(ref.begg[0].tau);
+      39 |   expect(Math.abs(got.e.p-ref.egger[0].p)).toBeLessThan(1e-6);
+      40 |   expect(got.shownH2.hetH2).toBe('500000000000.00');
+        at S:\cx-review-2026-12-26\fxC\hub\shared\tests\fxc-ipd-regressions.spec.mjs:37:21
+
+    Error Context: .codex-scratch\fxC\browser-results\hub-shared-tests-fxc-ipd-r-6a3a8-displayed-refusals-at-390px\error-context.md
+
+  3) tests\playwright\remaining-plots.spec.mjs:119:5 › Remaining plots at 1280px › IPD Net Heat uses actual netmeta output and keeps fitted data unchanged 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('#netHeatPlotStatus')
+    Expected substring: [32m"Insufficient number of designs"[39m
+    Received string:    [31m"Net Heat unavailable: Error in `loadNamespace(x)`: there is no package called ‘netmeta’ You can retry after checking the data or network connection."[39m
+    Timeout: 5000ms
+
+    Call log:
+    [2m  - Expect "toContainText" with timeout 5000ms[22m
+    [2m  - waiting for locator('#netHeatPlotStatus')[22m
+    [2m    8 × locator resolved to <p role="status" id="netHeatPlotStatus">Net Heat unavailable: Error in `loadNamespace(x)`…</p>[22m
+    [2m      - unexpected value "Net Heat unavailable: Error in `loadNamespace(x)`: there is no package called ‘netmeta’ You can retry after checking the data or network connection."[22m
+
+
+      132 |       await page.locator('#ipdNetHeatRun').click();
+      133 |       await expect(page.locator('#ipdNetHeatRun')).toBeEnabled({timeout:200000});
+    > 134 |       await expect(page.locator('#netHeatPlotStatus')).toContainText('Insufficient number of designs');
+          |                                                        ^
+      135 |       await expect(page.locator('#netHeatPlot')).toBeHidden();
+      136 |       // Separate synthetic continuous-outcome fixture: six two-arm designs,
+      137 |       // each replicated. No published/example trial is altered or relabelled.
+        at S:\cx-review-2026-12-26\fxC\tests\playwright\remaining-plots.spec.mjs:134:56
+
+    Error Context: .codex-scratch\fxC\browser-results\tests-playwright-remaining-aec1c-keeps-fitted-data-unchanged\error-context.md
+
+  4) tests\playwright\remaining-plots.spec.mjs:119:5 › Remaining plots at 390px › IPD Net Heat uses actual netmeta output and keeps fitted data unchanged 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('#netHeatPlotStatus')
+    Expected substring: [32m"Insufficient number of designs"[39m
+    Received string:    [31m"Net Heat unavailable: Error in `loadNamespace(x)`: there is no package called ‘netmeta’ You can retry after checking the data or network connection."[39m
+    Timeout: 5000ms
+
+    Call log:
+    [2m  - Expect "toContainText" with timeout 5000ms[22m
+    [2m  - waiting for locator('#netHeatPlotStatus')[22m
+    [2m    9 × locator resolved to <p role="status" id="netHeatPlotStatus">Net Heat unavailable: Error in `loadNamespace(x)`…</p>[22m
+    [2m      - unexpected value "Net Heat unavailable: Error in `loadNamespace(x)`: there is no package called ‘netmeta’ You can retry after checking the data or network connection."[22m
+
+
+      132 |       await page.locator('#ipdNetHeatRun').click();
+      133 |       await expect(page.locator('#ipdNetHeatRun')).toBeEnabled({timeout:200000});
+    > 134 |       await expect(page.locator('#netHeatPlotStatus')).toContainText('Insufficient number of designs');
+          |                                                        ^
+      135 |       await expect(page.locator('#netHeatPlot')).toBeHidden();
+      136 |       // Separate synthetic continuous-outcome fixture: six two-arm designs,
+      137 |       // each replicated. No published/example trial is altered or relabelled.
+        at S:\cx-review-2026-12-26\fxC\tests\playwright\remaining-plots.spec.mjs:134:56
+
+    Error Context: .codex-scratch\fxC\browser-results\tests-playwright-remaining-e4513-keeps-fitted-data-unchanged\error-context.md
+
+  4 failed
+    hub\shared\tests\fxc-ipd-regressions.spec.mjs:4:33 › IPD five numerical regressions and displayed refusals at 1280px 
+    hub\shared\tests\fxc-ipd-regressions.spec.mjs:4:33 › IPD five numerical regressions and displayed refusals at 390px 
+    tests\playwright\remaining-plots.spec.mjs:119:5 › Remaining plots at 1280px › IPD Net Heat uses actual netmeta output and keeps fitted data unchanged 
+    tests\playwright\remaining-plots.spec.mjs:119:5 › Remaining plots at 390px › IPD Net Heat uses actual netmeta output and keeps fitted data unchanged 
+  59 passed (13.9m)
