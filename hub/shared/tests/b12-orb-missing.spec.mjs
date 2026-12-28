@@ -1,5 +1,7 @@
 // Missing-results panel on the traffic-light page.
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+const h020 = JSON.parse(readFileSync(new URL('../../../validation/b12-orb-missing/bound-reference.json', import.meta.url), 'utf8'));
 const BASE = process.env.ALM_BASE_URL || 'http://localhost:8088';
 test.beforeEach(async ({ page }) => { await page.goto(`${BASE}/rob-traffic-light/index.html`); });
 
@@ -34,4 +36,13 @@ test('R script, labels, unique ids, no overflow at 390 px', async ({ page }) => 
   const dup = await page.evaluate(() => { const c = {}; document.querySelectorAll('[id]').forEach(e => c[e.id] = (c[e.id] || 0) + 1); return Object.keys(c).filter(k => c[k] > 1); });
   expect(dup).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+// The panel deliberately caps input at 60 studies; H020 exercises its actual loaded engine.
+test('H020: missing-results engine brackets the maximum and profile interval', async ({ page }) => {
+  const result = await page.evaluate(input => OrbSelection.fit({
+    y: input.y, s: input.s, su: Array(input.missingCount).fill(input.missingSE), selection: input.selection
+  }), h020.input);
+  for (const [key, value] of Object.entries(h020.expected))
+    expect(Math.abs(result[key] - value), key).toBeLessThanOrEqual(1e-4);
 });
