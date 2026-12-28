@@ -59,9 +59,9 @@ test("E01: a decimal-comma line never enters Egger's regression as different dat
   for (const bad of ["0,4, 0,1", "0,4, 0,1, S9", "0,4\t0,1", "0,4,0,1"]) {
     // "0,4, 0,1" used to enter the regression as effect 0, SE 4, with nothing said.
     const r = await enter(p, FIVE.concat([bad]).join("\n"));
-    assert.strictEqual(r.k, 5, JSON.stringify(bad) + " entered the regression");
-    assert.strictEqual(r.intercept, ref.intercept);
-    assert.match(r.text, /Left out[^.]*line 6/, JSON.stringify(bad) + ": " + r.text);
+    assert.strictEqual(r.k, 0, JSON.stringify(bad) + " entered the regression");
+    assert.strictEqual(r.intercept, null);
+    assert.match(r.text, /Input refused.*line 6/, JSON.stringify(bad) + ": " + r.text);
   }
   assert.deepStrictEqual(p.errors, []);
   await p.close();
@@ -71,8 +71,8 @@ test("E02: a decimal or thousands comma in ONE numeric field is not read silentl
   const p = await open();
   for (const bad of ["0,4, 0.1", "1,200, 0.5", "0.5, 1,200", "0.5, 0,2", "0,4,0.1", "0.5,1,200", "0,4, 0.1, S9", "0.5, 0,2, S9"]) {
     const r = await enter(p, FIVE.concat([bad]).join("\n"));
-    assert.strictEqual(r.k, 5, JSON.stringify(bad) + " entered the regression");
-    assert.match(r.text, /Left out[^.]*line 6/, JSON.stringify(bad) + ": " + r.text);
+    assert.strictEqual(r.k, 0, JSON.stringify(bad) + " entered the regression");
+    assert.match(r.text, /Input refused.*line 6/, JSON.stringify(bad) + ": " + r.text);
   }
   await p.close();
 });
@@ -80,13 +80,13 @@ test("E02: a decimal or thousands comma in ONE numeric field is not read silentl
 test("E03: every line left out of the regression is named (they used to be dropped silently)", { skip: SKIP }, async () => {
   const p = await open();
   const r = await enter(p, FIVE.concat(["0.4oops, 0.2", "0.3, -0.1", "x, 0.2"]).join("\n"));
-  assert.strictEqual(r.k, 5);
-  assert.match(r.text, /Left out[^.]*line 6, line 7, line 8; k = 5 used/, r.text);
+  assert.strictEqual(r.k, 0);
+  assert.match(r.text, /Input refused.*line 6, line 7, line 8/, r.text);
   // also when too few remain for the test
   const few = await enter(p, ["0.1, 0.2", "0,4, 0,1"].join("\n"));
-  assert.match(few.text, /Left out[^.]*line 2/, few.text);
+  assert.match(few.text, /Input refused.*line 2/, few.text);
   const clean = await enter(p, FIVE.join("\n"));
-  assert.doesNotMatch(clean.text, /Left out/);
+  assert.doesNotMatch(clean.text, /Input refused/);
   await p.close();
 });
 
@@ -94,11 +94,11 @@ test("E04: trailing empty fields, quoted labels (with \"\") and text labels are 
   const p = await open();
   const ref = await enter(p, FIVE.join("\n"));
   const r = await enter(p, ["-0.42, 0.18,", "-0.31, 0.20,,", '-0.55, 0.25, "Smith, ""J"" 2010"', '-0.18, 0.15, Smith "J", 2010', '-0.62, 0.30, "2010"'].join("\n"));
-  assert.doesNotMatch(r.text, /Left out/, r.text);
+  assert.doesNotMatch(r.text, /Input refused/, r.text);
   assert.strictEqual(r.k, 5); assert.strictEqual(r.intercept, ref.intercept);
   const n = await enter(p, FIVE.concat(["0.5, 0.2, 2010"]).join("\n"));
-  assert.strictEqual(n.k, 5);
-  assert.match(n.text, /Left out[^.]*line 6/, n.text);
+  assert.strictEqual(n.k, 0);
+  assert.match(n.text, /Input refused.*line 6/, n.text);
   await p.close();
 });
 
@@ -109,6 +109,6 @@ test("E05: valid lines give exactly the regression they gave before (default exa
   const ref = await enter(p, FIVE.join("\n"));
   const r = await enter(p, ["# c", "", "-0.42,0.18", "-0.31\t0.20", "-0.55, 0.25", "-0.18, 0.15\r", "-0.62, 0.30"].join("\n"));
   assert.strictEqual(r.k, 5); assert.strictEqual(r.intercept, ref.intercept);
-  assert.doesNotMatch(r.text, /Left out/);
+  assert.doesNotMatch(r.text, /Input refused/);
   await p.close();
 });

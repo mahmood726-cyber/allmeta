@@ -28,7 +28,8 @@ test('decimal commas are not read as other numbers: the lines are named and noth
   // 6 fields whose last one is a number is a split decimal too ("-0,3" and "0.01"), not a RoB label
   fit(p, HEAD + 'S1,2020,p,-0,3,0.01\nS2,2020,p,-0.25,0.011\nS3,2020,p,-0.40,0.014\nS4,2020,p,-0.10,0.014');
   assert.match(p.el('input-issues').textContent, /line 2: /);
-  assert.match(p.el('meta').innerHTML, />3</, 'the three readable rows are fitted');
+  assert.equal(p.ctx.__almLastEverything(), null, 'one unreadable row refuses the whole fit');
+  assert.match(p.el('meta').textContent, /Input refused/);
 });
 
 test('a value that is not a whole number field is refused by line, not truncated or dropped silently', () => {
@@ -37,7 +38,8 @@ test('a value that is not a whole number field is refused by line, not truncated
   const t = p.el('input-issues').textContent;
   for (const re of [/line 3: "abc" is not a number/, /line 4: /, /line 5: "-0\.2x" is not a number/, /line 7: variance not > 0/, /line 11: 3 fields/]) assert.match(t, re);
   assert.doesNotMatch(t, /line (2|6|8|9|10):/);
-  assert.deepEqual([...p.ctx.__almLastEverything().studies], ['S1', 'S5', 'S7']);
+  assert.equal(p.ctx.__almLastEverything(), null);
+  assert.equal(p.el('qs:#mu tbody').innerHTML, '');
   fit(p, HEAD + 'S1,2020,p,-0.30,0.010\nS5,2020,p,-0.1,0.02\nS7,2020,p,-3e-1,2E-2,low');
   assert.equal(p.el('input-issues').textContent, '', 'a clean input leaves no notice (scientific notation is a number)');
 });

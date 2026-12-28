@@ -113,7 +113,8 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       var rows = [];
       issues = [];
       var startIdx = 0;
-      if (lines[0] && /study.*time.*outcome.*yi/i.test(lines[0])) startIdx = 1;
+      while (startIdx < lines.length && (!lines[startIdx].trim() || lines[startIdx].trim().startsWith("#"))) startIdx++;
+      if (lines[startIdx] && /^\s*study\s*,\s*time\s*,\s*outcome\s*,\s*yi\s*,\s*vi(?:\s*,\s*rob)?\s*$/i.test(lines[startIdx])) startIdx++;
       for (var i = startIdx; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
@@ -152,6 +153,7 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       document.getElementById("mu-ref").textContent = "";
       var rows = parse(document.getElementById("src").value);
       document.getElementById("input-issues").textContent = issues.length ? "Not analysed — " + issues.join("; ") + "." : "";
+      if (issues.length) { document.getElementById("meta").textContent = "Input refused, nothing was computed. " + issues.join("; "); return; }
       if (rows.length < 2) { document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">Need ≥ 2 rows.</div>'; return; }
       var bsEl = document.getElementById("f-bias-scale"), bsRaw = String(bsEl.value == null ? "" : bsEl.value).trim();
       var bs = bsRaw === "" ? 0 : parseFloat(bsRaw);

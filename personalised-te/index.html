@@ -99,8 +99,7 @@ S2, biomarker+, -0.70, 0.028</textarea>
     // rows that were short or unreadable were skipped silently, so a malformed row changed the fit without a word.
     // Now a malformed number, a short row, vi <= 0 or a repeated study/subgroup pair refuses the run, naming the
     // line. A first line whose yi and vi are both column names ("yi, vi", "y1, SE^2") is a header
-    // (main skipped it); a missing value ("NA") is not a name. A row with no study or subgroup is refused, not dropped. Extra fields keep main's
-    // reading (first four used) with a warning, since they may be decimal commas.
+    // (main skipped it); a missing value ("NA") is not a name. A row with no study or subgroup is refused, not dropped. Extra fields are refused because they may shift a decimal comma into another column.
     var NUM = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
     var MISSING = /^(na|n\/a|nan|nr|nd|null|nil|none|missing|unknown|not (reported|available|estimable)|inf(inity)?)$/i;
     function isName(s) { return /^[^\d.+\-\u2212\u2013]*[A-Za-z\u00b5\u0370-\u03ff]/.test(s) && !MISSING.test(s); }
@@ -119,7 +118,7 @@ S2, biomarker+, -0.70, 0.028</textarea>
         if (!okY || !okV) { errors.push("line " + (i + 1) + ": " + (!okY ? "yi \"" + parts[2] + "\"" : "vi \"" + parts[3] + "\"") + " is not a number"); continue; }
         var yi = Number(parts[2]), vi = Number(parts[3]);
         if (!isFinite(yi) || !isFinite(vi) || !(vi > 0)) { errors.push("line " + (i + 1) + ": yi must be finite and vi finite and > 0"); continue; }
-        if (parts.length > 4) warnings.push("line " + (i + 1) + ": " + parts.length + " fields, only the first four are read (decimal commas? use a point)");
+        if (parts.length > 4) { errors.push("Line " + (i + 1) + ": " + parts.length + " fields, expected 4 (decimal commas? use a point)"); continue; }
         var key = JSON.stringify([parts[0], parts[1]]);
         if (seen[key]) { errors.push("line " + (i + 1) + ": study \"" + parts[0] + "\" already has a row for subgroup \"" + parts[1] + "\" (line " + seen[key] + ")"); continue; }
         seen[key] = i + 1;

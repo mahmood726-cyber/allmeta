@@ -113,12 +113,14 @@ test('registry-pubbias: the page example reproduces R', () => {
 
 test('registry-pubbias: a line whose label holds a comma is reported, not silently dropped', () => {
   const { out, last } = page('STEP-1, 52 wk, -12.4, 0.3\nSTEP-3, -11.5, 0.35\nSTEP-4, -13.0, 0.4', '');
-  assert.equal(last.published.k, 2);
+  assert.equal(last, null);
+  assert.match(out, /Input refused, nothing was computed/);
   assert.match(out, /Skipped published line 1 \("STEP-1, 52 wk, -12\.4, 0\.3"\)/);
 });
 
 test('registry-pubbias: a number with trailing text is not read as the number', () => {
   const { out, last } = page('A, -12.4, 0.3\nB, -11.5, 0.35\nC, -13.0, 0.4', 'G, -10.5, 0.7x');
-  assert.equal(last.hasGhostData, false);
+  assert.equal(last, null);
+  assert.match(out, /Input refused, nothing was computed/);
   assert.match(out, /Skipped ghost line 1 \("G, -10\.5, 0\.7x"\): SE "0\.7x" is not a number/);
 });
