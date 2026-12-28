@@ -78,7 +78,7 @@
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/permutest.js"></script>
-  <script src="../shared/location-scale.js"></script>
+  <script src="location-scale.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/rate-glmm.js"></script>
   <script src="../shared/metareg-prediction.js"></script>
@@ -139,7 +139,7 @@
         <div id="alm-axis-mount" style="margin-top:.5rem"></div>
         <label style="margin-top:.5rem;display:flex;gap:.4rem;align-items:flex-start">
           <input type="checkbox" id="f-scale" style="margin-top:.25rem">
-          <span class="lbl" style="font-weight:400">Location-scale model: also let residual heterogeneity vary with the moderator (log&thinsp;τ² = α₀ + α₁·x). ML fit; checked against <code>metafor::rma(scale=~x, link="log", method="ML")</code> on seven dataset-and-moderator combinations from five datasets (one moderator, maximum likelihood). <strong>Experimental.</strong> On the larger archive replay (1,742 configurations), 82,680 of 91,515 location-scale checks passed the archive&rsquo;s strict comparator; the remaining checks did not, so agreement with metafor is partial and is not claimed beyond that.</span>
+          <span class="lbl" style="font-weight:400">Location-scale model: also let residual heterogeneity vary with the moderator (log&thinsp;τ² = α₀ + α₁·x). ML fit; checked against <code>metafor::rma(scale=~x, link="log", method="ML")</code> on seven dataset-and-moderator combinations from five datasets (one moderator, maximum likelihood). <strong>Experimental.</strong> For the previous optimiser, on the larger archive replay (1,742 configurations), 82,680 of 91,515 location-scale checks passed the archive&rsquo;s strict comparator; the remaining checks did not, so agreement with metafor is partial and is not claimed beyond that. The current fit searches multiple starting points and retains the highest log-likelihood found. When fitted &tau;&sup2; is numerically zero in every study, or in all but one, the scale coefficients may be poorly determined; a very negative scale intercept alone does not establish a flat likelihood.</span>
         </label>
       </fieldset>
 
