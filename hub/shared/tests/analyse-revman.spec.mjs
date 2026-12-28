@@ -45,3 +45,51 @@ for (const name of ['unknown.xml','review.rm6','review.rm5','review.revman','unk
     await expect(page.locator('#data')).toHaveValue(/Trial Beta 2002/);
   });
 }
+
+
+test('same-name subgroup choices select separate rows', async ({page}) => {
+  await page.goto('/analyse-my-data/');
+  const duplicate = xml.toString().replace('<DICH_SUBGROUP>', '<DICH_SUBGROUP NO="1">').replace('<DICH_SUBGROUP><NAME>Children</NAME>', '<DICH_SUBGROUP NO="2"><NAME>Adults</NAME>');
+  await page.locator('#file').setInputFiles({name:'duplicate.rm5', mimeType:'application/xml', buffer:Buffer.from(duplicate)});
+  const options = page.locator('#revman-choice option');
+  await expect(options).toHaveCount(6);
+  expect(await options.nth(1).textContent()).not.toBe(await options.nth(2).textContent());
+  await page.locator('#revman-choice').selectOption('0');
+  await expect(page.locator('#revman-note')).toContainText('2 rows read; 6 rows left out');
+  await page.locator('#revman-choice').selectOption('1');
+  await expect(page.locator('#revman-note')).toContainText('1 rows read; 7 rows left out');
+});
+
+test('ZIP metadata plus review.revman imports through the upload path', async ({page}) => {
+  await page.goto('/analyse-my-data/');
+  const bytes = await page.evaluate(async text => {
+    const zip = new JSZip(); zip.file('metadata.xml', '<metadata/>'); zip.file('review.revman', text);
+    return Array.from(await zip.generateAsync({type:'uint8array', compression:'DEFLATE'}));
+  }, xml.toString());
+  await page.locator('#file').setInputFiles({name:'review.zip', mimeType:'application/zip', buffer:Buffer.from(bytes)});
+  await expect(page.locator('#revman-choice')).toBeVisible();
+  await page.locator('#revman-choice').selectOption('0');
+  await expect(page.locator('#revman-note')).toContainText('2 rows read; 6 rows left out');
+});
+
+test('small ZIP with XML over 40 MB is refused before inflation', async ({page}) => {
+  await page.goto('/analyse-my-data/');
+  const bytes = await page.evaluate(async () => {
+    const zip = new JSZip(); zip.file('review.rm5', '<COCHRANE_REVIEW><!--' + 'x'.repeat(40000001) + '--></COCHRANE_REVIEW>');
+    const bytes = Array.from(await zip.generateAsync({type:'uint8array', compression:'DEFLATE'}));
+    const load = JSZip.loadAsync;
+    window.inflatedReview = false;
+    JSZip.loadAsync = async function (...args) {
+      const z = await load.apply(this, args), entry = z.files['review.rm5'], inflate = entry.async;
+      entry.async = function (...args) { window.inflatedReview = true; return inflate.apply(this, args); };
+      return z;
+    };
+    return bytes;
+  });
+  expect(bytes.length).toBeLessThan(5e6);
+  await page.locator('#file').setInputFiles({name:'large.zip', mimeType:'application/zip', buffer:Buffer.from(bytes)});
+  await expect(page.locator('#out')).toContainText('40 MB');
+  await expect(page.locator('#out')).toContainText('paste the study rows');
+  expect(await page.evaluate(() => window.inflatedReview)).toBe(false);
+  await expect(page.locator('#revman-row')).toBeHidden();
+});

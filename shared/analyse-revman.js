@@ -6,16 +6,22 @@
       o.type === "o_e_var" ? "O-E and variance: summary effects, not arm data" :
       ["binary", "continuous"].indexOf(o.type) < 0 ? "unsupported outcome type" : "";
   }
+  function groupId(s) { return s.subgroupId == null ? (s.subgroup || null) : s.subgroupId; }
   function choices(review) {
     var result = [];
     review.comparisons.forEach(function (c, ci) {
       c.outcomes.forEach(function (o, oi) {
         var groups = [];
-        o.studies.forEach(function (s) { if (groups.indexOf(s.subgroup || null) < 0) groups.push(s.subgroup || null); });
-        if (!groups.length || reason(o)) groups = [null];
+        o.studies.forEach(function (s) {
+          var id = groupId(s);
+          if (!groups.some(function (g) { return g.id === id; })) groups.push({ id: id, name: s.subgroup || null });
+        });
+        if (!groups.length || reason(o)) groups = [{ id: null, name: null }];
         groups.forEach(function (g) {
-          result.push({ comparison: ci, outcome: oi, subgroup: g,
-            label: c.name + " / " + o.name + (g ? " / " + g : " / ungrouped rows") + (reason(o) ? " (not carried over)" : "") });
+          var duplicate = groups.filter(function (other) { return other.name === g.name; }).length > 1;
+          var label = (g.name || "ungrouped rows") + (duplicate ? " [" + g.id + "]" : "");
+          result.push({ comparison: ci, outcome: oi, subgroup: g.id, subgroupLabel: label,
+            label: c.name + " / " + o.name + " / " + label + (reason(o) ? " (not carried over)" : "") });
         });
       });
     });
@@ -36,7 +42,7 @@
     });
     if (reason(o)) notes.push("Not carried over: " + reason(o) + ".");
     else o.studies.forEach(function (s) {
-      if ((s.subgroup || null) !== choice.subgroup) { otherGroup++; return; }
+      if (groupId(s) !== choice.subgroup) { otherGroup++; return; }
       var a = s.arms[0], b = s.arms[1];
       var valid = a && b && [a, b].every(function (arm) {
         return Number.isInteger(arm.n) && arm.n > 0 && (o.type === "binary" ?
@@ -49,7 +55,7 @@
     });
     notes.unshift(rows.length + " rows read; " + (total - rows.length) + " rows left out across the file.");
     notes.push("RevMan arm order retained: treatment = " + clean(o.arm1Name) + "; control = " + clean(o.arm2Name) + ".");
-    notes.push("Subgroups are not merged. Selected: " + clean(choice.subgroup || "ungrouped rows") + "; " + otherGroup + " readable rows in other subgroups left out.");
+    notes.push("Subgroups are not merged. Selected: " + clean(choice.subgroupLabel || choice.subgroup || "ungrouped rows") + "; " + otherGroup + " readable rows in other subgroups left out.");
     notes.push((o.notReadRows || 0) + " rows in this outcome not read by the RevMan reader (missing or invalid counts, means or SDs); their subgroup is not available.");
     if (invalid) notes.push(invalid + " additional rows left out: impossible arm counts or non-positive SDs.");
     if (o.sharedArms && o.sharedArms.length) notes.push("Shared arms flagged in this outcome: " + o.sharedArms.map(function (s) { return clean(s.study) + " / " + clean(s.arm); }).join(", ") + ". Rows may not be independent; shared-arm covariance is not modelled.");
@@ -57,6 +63,30 @@
     var header = o.type === "binary" ? "study,events_treatment,n_treatment,events_control,n_control" : "study,mean_treatment,sd_treatment,n_treatment,mean_control,sd_control,n_control";
     var text = rows.length ? notes.map(function (n) { return "# " + n; }).join("\n") + "\n" + header + "\n" + rows.map(function (r) { return r.map(cell).join(","); }).join("\n") : "";
     return { text: text, notes: notes, read: rows.length, left: total - rows.length, measure: o.effectMeasure, name: choice.label };
+  }
+  async function parse(bytes) {
+    var buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    if (!global.RevmanReader._isZip(buffer)) return global.RevmanReader.parse(buffer);
+    var zip = await global.JSZip.loadAsync(bytes);
+    var entries = Object.keys(zip.files).filter(function (name) {
+      return !zip.files[name].dir && /\.(rm5|rm6|revman|xml)$/i.test(name);
+    });
+    entries.sort(function (a, b) {
+      function rank(name) { return /\.(rm5|rm6|revman)$/i.test(name) ? 0 : /(^|\/)review[^/]*\.xml$/i.test(name) ? 1 : 2; }
+      return rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0);
+    });
+    if (!entries.length) throw new Error("No RevMan XML file was found in this ZIP.");
+    var entry = zip.files[entries[0]];
+    // JSZip exposes the central-directory size on loaded entries. Check it
+    // before allocating the inflated XML, then check the actual byte length.
+    var maxXmlBytes = 40 * 1e6;
+    var refusal = "The XML inside this ZIP is larger than 40 MB; paste the study rows instead.";
+    var declared = entry._data && entry._data.uncompressedSize;
+    if (declared != null && (!Number.isSafeInteger(declared) || declared < 0)) throw new Error("The ZIP has an invalid XML size; paste the study rows instead.");
+    if (declared > maxXmlBytes) throw new Error(refusal);
+    var xml = await entry.async("arraybuffer");
+    if (xml.byteLength > maxXmlBytes) throw new Error(refusal);
+    return global.RevmanReader.parse(xml);
   }
   function recognises(bytes, name) {
     if (/\.(rm5|rm6|revman)$/i.test(name)) return Promise.resolve(true);
@@ -67,7 +97,7 @@
     }
     return Promise.resolve(false);
   }
-  var api = { choices: choices, table: table, recognises: recognises };
+  var api = { choices: choices, table: table, recognises: recognises, parse: parse };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmRevman = api;
 })(typeof window !== "undefined" ? window : globalThis);

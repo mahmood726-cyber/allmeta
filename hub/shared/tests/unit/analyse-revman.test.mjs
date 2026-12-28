@@ -5,6 +5,66 @@ import { readFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 const require = createRequire(import.meta.url);
 const A = require('../../../../shared/analyse-my-data.js');
+async function withReader(run) {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    for (const file of ['shared/vendor/jszip-3.10.1.min.js', 'shared/revman-reader.js', 'shared/analyse-revman.js']) {
+      await page.addScriptTag({ content: readFileSync(new URL('../../../../' + file, import.meta.url), 'utf8') });
+    }
+    await run(page);
+  } finally { await browser.close(); }
+}
+
+test('same-name subgroups retain distinct identities for binary and continuous rows', async () => withReader(async page => {
+  const result = await page.evaluate(() => {
+    const outcomes = ['DICH', 'CONT'].map(type => {
+      const attrs = type === 'DICH' ? 'EVENTS_1="2" TOTAL_1="20" EVENTS_2="4" TOTAL_2="21"' : 'MEAN_1="5" SD_1="2" TOTAL_1="20" MEAN_2="7" SD_2="3" TOTAL_2="21"';
+      return `<${type}_OUTCOME NAME="${type}">` + [1, 2].map(n => `<${type}_SUBGROUP NO="${n}" NAME="Adults"><${type}_DATA STUDY_ID="s${n}" ${attrs}/></${type}_SUBGROUP>`).join('') + `</${type}_OUTCOME>`;
+    }).join('');
+    const xml = `<COCHRANE_REVIEW><ANALYSES_AND_DATA><COMPARISON>${outcomes}</COMPARISON></ANALYSES_AND_DATA></COCHRANE_REVIEW>`;
+    return [xml, xml.replace(/ NO="[12]"/g, '')].map(text => {
+      const review = RevmanReader._parseXmlString(text), choices = AlmRevman.choices(review);
+      return { choices, reads: choices.map(c => AlmRevman.table(review, c).read) };
+    });
+  });
+  for (const r of result) {
+    assert.equal(r.choices.length, 4);
+    assert.equal(new Set(r.choices.map(c => c.label)).size, 4);
+    assert.deepEqual(r.reads, [1, 1, 1, 1]);
+    assert.notEqual(r.choices[0].subgroup, r.choices[1].subgroup);
+  }
+}));
+
+test('ZIP adapter selects review.revman ahead of metadata.xml', async () => withReader(async page => {
+  const counts = await page.evaluate(async xml => {
+    const zip = new JSZip(); zip.file('metadata.xml', '<metadata/>'); zip.file('review.revman', xml);
+    const bytes = await zip.generateAsync({type:'uint8array', compression:'DEFLATE'});
+    const review = await (AlmRevman.parse ? AlmRevman.parse(bytes) : RevmanReader.parse(bytes.buffer, {jszip:JSZip}));
+    return AlmRevman.choices(review).map(c => AlmRevman.table(review, c).read);
+  }, readFileSync(new URL('../fixtures/analyse-revman.rm5', import.meta.url), 'utf8'));
+  assert.deepEqual(counts, [2, 1, 2, 0, 0]);
+}));
+
+test('ZIP XML size cap refuses before inflate and rechecks actual bytes', async () => withReader(async page => {
+  const results = await page.evaluate(async () => {
+    const original = JSZip.loadAsync, results = [];
+    for (const declared of [40000001, 1]) {
+      let inflated = false;
+      JSZip.loadAsync = async () => { const entry = {dir:false, _data:{uncompressedSize:declared}, async:async () => { inflated = true; return new TextEncoder().encode('<COCHRANE_REVIEW><!--' + 'x'.repeat(40000001) + '--></COCHRANE_REVIEW>').buffer; }}; return {files:{'review.revman':entry}, file:() => entry}; };
+      try {
+        const bytes = new Uint8Array([80,75,3,4]);
+        await (AlmRevman.parse ? AlmRevman.parse(bytes) : RevmanReader.parse(bytes.buffer, {jszip:JSZip}));
+        results.push({inflated, message:''});
+      } catch (e) { results.push({inflated, message:e.message}); }
+    }
+    JSZip.loadAsync = original;
+    return results;
+  });
+  assert.equal(results[0].inflated, false);
+  for (const r of results) assert.match(r.message, /40 MB.*paste the study rows/i);
+  assert.equal(results[1].inflated, true);
+}));
 test('RevMan fixture converts only the chosen outcome and subgroup, with complete accounting', async () => {
   const R = require('../../../../shared/analyse-revman.js');
   const browser = await chromium.launch();

@@ -390,7 +390,7 @@
       b = new Uint8Array(b); if (mine !== bookNo) return;
       return window.AlmRevman.recognises(b, f.name).then(function (isRevman) {
         if (mine !== bookNo) return;
-        if (isRevman) return window.RevmanReader.parse(b.buffer, { jszip: window.JSZip }).then(function (review) { if (mine === bookNo) openRevman(review); });
+        if (isRevman) return window.AlmRevman.parse(b).then(function (review) { if (mine === bookNo) openRevman(review); });
         if (!excel && !(b[0] === 0x50 && b[1] === 0x4b && b[2] === 3) && !(b[0] === 0xd0 && b[1] === 0xcf)) { $("data").value = window.AlmXlsx.decode(b); V.fresh(false); plan(); return; }
         return window.AlmXlsx.open(b).then(function (w) {
           if (mine !== bookNo) return; book = w; var sel = $("sheet"), at = -1; sel.textContent = "";

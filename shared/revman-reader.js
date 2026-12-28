@@ -112,6 +112,17 @@
     }
     return null;
   }
+  // Preserve element identity separately from its display name. Position also
+  // distinguishes missing or repeated NO attributes without changing study labels.
+  function _subgroupId(d, outcomeNode) {
+    var groups = [].slice.call(outcomeNode.getElementsByTagName("*")).filter(function (el) { return /_SUBGROUP$/.test(el.nodeName); });
+    for (var p = d.parentNode; p && p !== outcomeNode; p = p.parentNode) {
+      if (p.nodeType === 1 && /_SUBGROUP$/.test(p.nodeName)) {
+        return (_attr(p, "NO") ? "NO " + _attr(p, "NO") + ", " : "") + "position " + (groups.indexOf(p) + 1);
+      }
+    }
+    return null;
+  }
   // A study can sit in more than one subgroup of one outcome (men and women, two doses). Under one id the bus (which
   // keys studies by id) would read the rows as one study, so rows of a study that appears more than once are named
   // "id (subgroup)". Those rows are independent only if their arms are different people (men vs women). Two doses
@@ -189,7 +200,7 @@
       if (swap) { e1 = n1 - e1; e2 = n2 - e2; }
       var meta = studyIndex[sid] || { id: sid, name: sid, year: null };
       studies.push({
-        id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node),
+        id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node), subgroupId: _subgroupId(d, node),
         scale: em,
         arms: [
           { treatment: t1, events: e1, n: n1 },
@@ -224,7 +235,7 @@
       if (sd1 <= 0 || sd2 <= 0 || n1 <= 0 || n2 <= 0) { skipped++; continue; }
       var meta = studyIndex[sid] || { id: sid, name: sid, year: null };
       studies.push({
-        id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node),
+        id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node), subgroupId: _subgroupId(d, node),
         scale: em,
         arms: [
           { treatment: t1, mean: m1, sd: sd1, n: n1 },
@@ -264,7 +275,7 @@
       // Peto/O-E log estimate is oe/va; SE is 1/sqrt(va).
       var yi = oe / va, se = 1 / Math.sqrt(va);
       studies.push({
-        id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node),
+        id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node), subgroupId: _subgroupId(d, node),
         scale: em,
         precomputed: { est: yi, se: se },
         arms: [
@@ -294,7 +305,7 @@
       if (est == null) est = _numAttr(d, "ESTIMATE");
       if (est == null || se == null || !(se > 0)) { skipped++; continue; }
       var meta = studyIndex[sid] || { id: sid, name: sid, year: null };
-      studies.push({ id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node), scale: (_attr(node, "EFFECT_MEASURE") || "").toUpperCase(),
+      studies.push({ id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node), subgroupId: _subgroupId(d, node), scale: (_attr(node, "EFFECT_MEASURE") || "").toUpperCase(),
         precomputed: { est: est, se: se }, arms: [] });
     }
     return {
