@@ -140,10 +140,10 @@
     }
 
     // inverse-variance (efficient) fit at the same tau2: comparison row, and the Knapp-Hartung factor
-    var sw = 0, swy = 0, sw0 = 0, sw0y = 0, sw0sq = 0;
+    var sw = 0, swy = 0, sw0 = 0, sw0y = 0, cross = 0;
     for (i = 0; i < k; i++) {
       var w = 1 / (vi[i] + tau2), w0 = 1 / vi[i];
-      sw += w; swy += w * yi[i]; sw0 += w0; sw0y += w0 * yi[i]; sw0sq += w0 * w0;
+      sw += w; swy += w * yi[i]; cross += w0 * sw0; sw0 += w0; sw0y += w0 * yi[i];
     }
     var muIV = swy / sw, muFE = sw0y / sw0, rssIV = 0, Q = 0;
     for (i = 0; i < k; i++) {
@@ -175,7 +175,7 @@
     }
     var stat = mu / se, statIV = muIV / seIV;
 
-    var vt = k > 1 ? (k - 1) * sw0 / (sw0 * sw0 - sw0sq) : NaN;
+    var vt = k > 1 ? (k - 1) / (2 * (cross / sw0)) : NaN;
     var I2 = k > 1 ? 100 * tau2 / (tau2 + vt) : NaN, H2 = k > 1 ? tau2 / vt + 1 : NaN;
     if (method === "FE" && k > 1) { I2 = Q > 0 ? Math.max(0, 100 * (Q - df) / Q) : 0; H2 = Q / df; }
     var QEp = k > 1 ? T.pchisqUpper(Q, df) : NaN;

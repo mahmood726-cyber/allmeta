@@ -160,13 +160,13 @@
     var tau2 = method === "FE" || k < 2 ? 0 : Core[TAU[method]](yi, vi);
     var sw = 0, swy = 0, i;
     for (i = 0; i < k; i++) { var w = 1 / (vi[i] + tau2); sw += w; swy += w * yi[i]; }
-    var b = swy / sw, se = Math.sqrt(1 / sw), Q = 0, QE = 0, sw0 = 0, sw0y = 0, sw02 = 0;
-    for (i = 0; i < k; i++) { sw0 += 1 / vi[i]; sw0y += yi[i] / vi[i]; sw02 += 1 / (vi[i] * vi[i]); }
+    var b = swy / sw, se = Math.sqrt(1 / sw), Q = 0, QE = 0, sw0 = 0, sw0y = 0, cross = 0;
+    for (i = 0; i < k; i++) { var w0 = 1 / vi[i]; cross += w0 * sw0; sw0 += w0; sw0y += yi[i] / vi[i]; }
     for (i = 0; i < k; i++) { Q += Math.pow(yi[i] - b, 2) / (vi[i] + tau2); QE += Math.pow(yi[i] - sw0y / sw0, 2) / vi[i]; }
     var crit;
     if (test === "knha" && k > 1) { se = Math.sqrt(Q / (k - 1) / sw); crit = qt((1 + level) / 2, k - 1); }
     else crit = qnorm((1 + level) / 2);
-    var s2 = k > 1 ? (k - 1) * sw0 / (sw0 * sw0 - sw02) : NaN;
+    var s2 = k > 1 ? (k - 1) / (2 * (cross / sw0)) : NaN;
     var out = { b: b, se: se, tau2: tau2, k: k, QE: QE, method: method, test: test, level: level,
       I2: method === "FE" ? (QE > 0 ? Math.max(0, 100 * (QE - (k - 1)) / QE) : 0) : 100 * tau2 / (tau2 + s2),
       ciLb: b - crit * se, ciUb: b + crit * se, piLb: NaN, piUb: NaN };
