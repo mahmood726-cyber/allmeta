@@ -1,0 +1,248 @@
+{
+  "rctLabel": "Held-out AUC 0.9952 · sensitivity 0.9875 · specificity 0.9825 (held-out n=799, 3027 terms). Offline, transparent weights.",
+  "cv": [
+    {
+      "auc": 1,
+      "n": 4,
+      "folds": 2,
+      "pos": 2,
+      "neg": 2,
+      "message": "Trained on 2 includes / 2 excludes (R1); ranked 4 records; 2-fold CV AUC 1.00 (n=4). Small sample: AUC is unstable; no confidence interval is estimated.",
+      "predictions": [
+        [
+          0.5345361795578005,
+          1
+        ],
+        [
+          0.5154825011542712,
+          0
+        ],
+        [
+          0.5345361795578005,
+          1
+        ],
+        [
+          0.5154825011542712,
+          0
+        ]
+      ]
+    },
+    {
+      "auc": 1,
+      "n": 6,
+      "folds": 3,
+      "pos": 3,
+      "neg": 3,
+      "message": "Trained on 3 includes / 3 excludes (R1); ranked 6 records; 3-fold CV AUC 1.00 (n=6). Small sample: AUC is unstable; no confidence interval is estimated.",
+      "predictions": [
+        [
+          0.5598693383888245,
+          1
+        ],
+        [
+          0.525547402673394,
+          0
+        ],
+        [
+          0.5598693383888245,
+          1
+        ],
+        [
+          0.525547402673394,
+          0
+        ],
+        [
+          0.5598693383888245,
+          1
+        ],
+        [
+          0.525547402673394,
+          0
+        ]
+      ]
+    },
+    {
+      "auc": 1,
+      "n": 8,
+      "folds": 4,
+      "pos": 4,
+      "neg": 4,
+      "message": "Trained on 4 includes / 4 excludes (R1); ranked 8 records; 4-fold CV AUC 1.00 (n=8). Small sample: AUC is unstable; no confidence interval is estimated.",
+      "predictions": [
+        [
+          0.579129053119518,
+          1
+        ],
+        [
+          0.5322057070284836,
+          0
+        ],
+        [
+          0.579129053119518,
+          1
+        ],
+        [
+          0.5322057070284836,
+          0
+        ],
+        [
+          0.579129053119518,
+          1
+        ],
+        [
+          0.5322057070284836,
+          0
+        ],
+        [
+          0.579129053119518,
+          1
+        ],
+        [
+          0.5322057070284836,
+          0
+        ]
+      ]
+    },
+    {
+      "auc": 1,
+      "n": 10,
+      "folds": 5,
+      "pos": 5,
+      "neg": 5,
+      "message": "Trained on 5 includes / 5 excludes (R1); ranked 10 records; 5-fold CV AUC 1.00 (n=10). Small sample: AUC is unstable; no confidence interval is estimated.",
+      "predictions": [
+        [
+          0.5942330653854396,
+          1
+        ],
+        [
+          0.5365880137840027,
+          0
+        ],
+        [
+          0.5942330653854396,
+          1
+        ],
+        [
+          0.5365880137840027,
+          0
+        ],
+        [
+          0.5942330653854396,
+          1
+        ],
+        [
+          0.5365880137840027,
+          0
+        ],
+        [
+          0.5942330653854396,
+          1
+        ],
+        [
+          0.5365880137840027,
+          0
+        ],
+        [
+          0.5942330653854396,
+          1
+        ],
+        [
+          0.5365880137840027,
+          0
+        ]
+      ]
+    }
+  ],
+  "keywords": [
+    {
+      "title": "hazard ratio strategy",
+      "abstract": "duration moderate accurate",
+      "include": [
+        "therapy"
+      ],
+      "exclude": [
+        "rat"
+      ],
+      "score": 0
+    },
+    {
+      "title": "rat response",
+      "abstract": "rat; rat.",
+      "include": [
+        "therapy"
+      ],
+      "exclude": [
+        "rat"
+      ],
+      "score": -10
+    },
+    {
+      "title": "therapy therapy",
+      "abstract": "therapy response",
+      "include": [
+        "therapy"
+      ],
+      "exclude": [
+        "rat"
+      ],
+      "score": 7
+    }
+  ],
+  "stages": [
+    {
+      "stage": "ta",
+      "counts": {
+        "stage": "ta",
+        "scope": "project",
+        "identified": 4,
+        "duplicates": 0,
+        "screened": 4,
+        "included": 3,
+        "excluded": 1,
+        "maybe": 0,
+        "conflict": 0,
+        "undecided": 0
+      },
+      "agreement": {
+        "stage": "ta",
+        "scope": "project",
+        "available": true,
+        "ratingPolicy": "Unweighted agreement over original reviewer ratings, including maybe as a separate category; missing ratings and duplicates are omitted.",
+        "n": 4,
+        "agree": 4,
+        "po": 1,
+        "pe": 0.625,
+        "kappa": 1,
+        "degenerate": false
+      }
+    },
+    {
+      "stage": "ft",
+      "counts": {
+        "stage": "ft",
+        "scope": "project",
+        "identified": 3,
+        "duplicates": 0,
+        "screened": 2,
+        "included": 1,
+        "excluded": 1,
+        "maybe": 0,
+        "conflict": 0,
+        "undecided": 1
+      },
+      "agreement": {
+        "stage": "ft",
+        "scope": "project",
+        "available": true,
+        "ratingPolicy": "Unweighted agreement over original reviewer ratings, including maybe as a separate category; missing ratings and duplicates are omitted.",
+        "n": 2,
+        "agree": 2,
+        "po": 1,
+        "pe": 0.5,
+        "kappa": 1,
+        "degenerate": false
+      }
+    }
+  ]
+}
