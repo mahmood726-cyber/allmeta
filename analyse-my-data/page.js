@@ -188,11 +188,12 @@
     var measure = $("opts").hidden ? undefined : $("mbin").value;
     // 1 detection
     var p1 = panel("What this looks like", 1), label = { binary: "Binary outcome in two groups (events and totals)", continuous: "Continuous outcome in two groups (mean, SD, n)", "effect-se": "Effect sizes with standard errors", "effect-ci": "Effect sizes with confidence limits", correlation: "Correlations", dta: "Diagnostic test accuracy (2x2 tables)", network: "Network of treatments (one row per study arm)", "dose-response": "Dose-response", proportion: "Single-group proportions" }[det.type] || "Not recognised";
-    p1.appendChild(el("p", "big", label + (det.confidence === "medium" ? " (a guess; check)" : "")));
+    p1.appendChild(el("p", "big", table.prepared ? "Prepared effects" : label + (det.confidence === "medium" ? " (a guess; check)" : "")));
     det.reasons.forEach(function (r) { p1.appendChild(el("p", "hint", r)); });
     table.notes.forEach(function (n) { p1.appendChild(msg("info", n)); });
     if (window.AlmColumnsUI) window.AlmColumnsUI.mount(p1, { text: text, table: table, det: det, apply: reread });
     out.appendChild(p1);
+    if(table.prepared) {state=null;return;}
     // 2 checks
     var findings = A.validate(table, det), p2 = panel("Checks on your data", 2);
     if (!findings.length) p2.appendChild(msg("ok", "No problems found: no impossible values, duplicates or outliers."));
