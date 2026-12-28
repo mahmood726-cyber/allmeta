@@ -57,6 +57,7 @@
     if (spec.independence) say('independence', spec.independence, [], 'PRISMA 13d');
     // CI method
     if (spec.ci === 'hksj') say('ci', 'Confidence intervals for the pooled effect use the Hartung-Knapp-Sidik-Jonkman adjustment with a t distribution on k-1 degrees of freedom.', ['hksj', 'intHout'], 'PRISMA 13d');
+    else if (spec.ci === 'hksj-floor') say('ci', 'Confidence intervals for the pooled effect use the modified Hartung-Knapp-Sidik-Jonkman adjustment (the variance multiplier is not allowed to fall below 1, as in metafor test="adhoc") with a t distribution on k-1 degrees of freedom.', ['hksj', 'intHout'], 'PRISMA 13d');
     else if (spec.ci === 'wald') say('ci', 'Confidence intervals for the pooled effect are Wald-type (normal approximation).', [], 'PRISMA 13d');
     else if (spec.ci === 'cd-edgington') say('ci', 'Because of the small number of studies, the pooled effect and its interval come from the confidence-distribution Edgington method, which carries the uncertainty in tau-squared into the interval (Monte Carlo, seed ' + (has(spec.seed) ? spec.seed : 'not recorded') + ').', ['cd'], 'PRISMA 13d');
     else if (model && model !== 'fixed' && model !== 'common') missing.push('confidence interval method');
@@ -70,7 +71,7 @@
     if (spec.excluded && spec.excluded.length) say('excl', spec.excluded.length + ' row' + (spec.excluded.length > 1 ? 's were' : ' was') + ' left out of the synthesis because the data could not be used (' + spec.excluded.join(', ') + ').', [], 'PRISMA 13b');
     // subgroup / meta-regression / sensitivity
     if (spec.subgroup) say('sub', 'Subgroups were compared by ' + spec.subgroup + '.', [], 'PRISMA 13e');
-    if (spec.metaRegression) say('mreg', 'Study-level moderators were examined by random-effects meta-regression' + (spec.ci === 'hksj' ? ' with the same Hartung-Knapp adjustment' : '') + '.', [], 'PRISMA 13e');
+    if (spec.metaRegression) say('mreg', 'Study-level moderators were examined by random-effects meta-regression' + (spec.ci === 'hksj' || spec.ci === 'hksj-floor' ? ' with the same Hartung-Knapp adjustment' : '') + '.', [], 'PRISMA 13e');
     if (spec.sensitivity && spec.sensitivity.length) say('sens', 'Robustness was examined by ' + spec.sensitivity.join('; ') + '.', [], 'PRISMA 13f');
     else missing.push('sensitivity analyses (PRISMA 13f), or a statement that none were done');
     // reporting bias

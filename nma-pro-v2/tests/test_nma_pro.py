@@ -163,13 +163,16 @@ def test_v9_01_tau2_over_2_offdiagonal_in_fitGLS():
 def test_v9_01_within_study_covariance_in_buildmatrices():
     """buildMatrices must build the within-study sampling covariance for
     OR/RR/HR multi-arm trials (shared-arm variance) — V_ij ≠ 0 when rows
-    share an arm. The clipping safeguard 0.99·√(v_i v_j) must be present."""
+    share an arm. Keep the exact covariance; reject invalid independent blocks
+    instead of clipping valid correlations above 0.99. Numeric coverage lives in
+    nma-pro-v2-rr-covariance-cap.test.mjs (page builder vs R)."""
     monolith = APP_DIR / "nma-pro-v8.0.html"
     content = monolith.read_text(encoding="utf-8", errors="replace")
     assert "byStudy" in content, "byStudy grouping (shared-arm cov source) missing"
-    assert re.search(
+    assert not re.search(
         r"0\.99\s*\*\s*Math\.sqrt", content
-    ), "shared-arm covariance clip 0.99·√(v_i v_j) missing in buildMatrices"
+    ), "shared-arm covariance must not be capped at 0.99 correlation"
+    assert "this.assertCovariancePositiveDefinite(V,studyIds,keep,studies)" in content
 
 
 # ---------------------------------------------------------------------------
