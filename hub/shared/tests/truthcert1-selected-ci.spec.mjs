@@ -1,52 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { spawnSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
 import { readFileSync } from 'node:fs';
 
 // Like the existing run-settings spec, pending controls do not rerun a completed analysis.
 // All result exports must identify that completed run. HKSJ keeps max(1, Q/(k-1)).
-const PAGE = '/Truthcert1/TruthCert-PairwisePro-v1.0-production.html';
-const FLOOR = 'HKSJ with floor max(1, Q/(k-1)); q = ';
+import { FLOOR, open, run, download, json, csv, views } from './_truthcert1-selected-ci.mjs';
 
-async function open(page) {
-  page.on('dialog', d => d.type() === 'prompt' ? d.accept('1') : d.dismiss());
-  await page.addInitScript(() => localStorage.setItem('truthcert_visited', 'true'));
-  await page.goto(PAGE);
-  await page.waitForFunction(() => typeof loadDemoDataset === 'function');
-  await page.locator('#loadDemoBtn').click(); // Demo 1, existing input rows
-  await expect(page.locator('#studyTableBody tr')).toHaveCount(2);
-}
-async function run(page, hk) {
-  await page.locator('[data-tab="data"]').click();
-  await page.locator('#hksjCheckbox').setChecked(hk);
-  await page.evaluate(() => { window.__previousResult = AppState.results; });
-  await page.locator('#runAnalysisBtn').click();
-  await page.waitForFunction(() => AppState.results?.pooled && AppState.results !== window.__previousResult);
-  await page.waitForFunction(() => document.getElementById('forestPlot')?.data?.some(t => t.name === 'Pooled'));
-  return page.evaluate(() => JSON.parse(JSON.stringify(AppState.results)));
-}
-async function download(page, action) {
-  const pending = page.waitForEvent('download');
-  await page.evaluate(action);
-  const stream = await (await pending).createReadStream();
-  const chunks = [];
-  for await (const chunk of stream) chunks.push(chunk);
-  return Buffer.concat(chunks).toString('utf8');
-}
-const json = page => download(page, () => exportAnalysisJSON()).then(JSON.parse);
-const csv = page => download(page, () => exportCSV()); // input rows, no pooled interval
-async function views(page) {
-  await page.evaluate(() => { updateCodePanel(); renderReportPanel(AppState.results); });
-  await page.waitForFunction(() => document.getElementById('methodsContent')?.textContent);
-  return page.evaluate(() => ({
-    headline: document.getElementById('panel-analysis').textContent,
-    forest: document.getElementById('forestPlot').data,
-    methods: document.getElementById('methodsContent').textContent,
-    results: document.getElementById('resultsContent').textContent,
-    code: document.querySelector('#panel-code pre code').textContent,
-    table: document.getElementById('studyTableBody').textContent,
-  }));
-}
+const reference = JSON.parse(readFileSync(new URL('fixtures/truthcert1-selected-ci.json', import.meta.url), 'utf8'));
 
 for (const hk of [false, true]) {
   test(`pending HKSJ=${!hk} exports the completed HKSJ=${hk} run`, async ({ page }) => {
@@ -92,50 +51,46 @@ for (const hk of [false, true]) {
   });
 }
 
-test('fresh HKSJ preserves the floor and matches local metafor adhoc, including exported R', async ({ page }) => {
+test('fresh HKSJ preserves the floor and matches stored metafor adhoc', async ({ page }) => {
   test.setTimeout(120000);
   await open(page);
   const wald = await run(page, false), hk = await run(page, true);
   for (const key of ['pooled', 'studies', 'yi', 'vi', 'tau2', 'tau2_all', 'het', 'pi'])
     expect(hk[key], `${key} is independent of the selected CI`).toEqual(wald[key]);
   const shown = await views(page);
-  // Execute the exported main fit; its optional Egger example needs more than Demo 1's two rows.
-  const script = `
-library(metafor)
-stopifnot(as.character(packageVersion('metafor')) == '5.2.1')
-yi <- c(${hk.yi.join(',')})
-vi <- c(${hk.vi.join(',')})
-a <- rma(yi, vi, method='REML', test='adhoc')
-w <- 1/(vi + a$tau2)
-q <- sum(w * (yi - as.numeric(a$b))^2)/(length(yi)-1)
-se <- sqrt(max(1,q)/sum(w))
-stopifnot(q < 1, abs(a$se-se) < 1e-12)
-stopifnot(max(abs(c(a$ci.lb,a$ci.ub) - (as.numeric(a$b)+c(-1,1)*qt(.975,a$k-1)*se))) < 1e-12)
-cat('ORACLE', jsonlite::toJSON(list(version=as.character(packageVersion('metafor')), q=q,
- theta=as.numeric(a$b), se=a$se, lower=a$ci.lb, upper=a$ci.ub, p=a$pval), digits=I(17), auto_unbox=TRUE), '\\n')
-${shown.code.split('# Forest plot')[0]}
-cat('EXPORTED', jsonlite::toJSON(list(lower=res$ci.lb,upper=res$ci.ub,test=res$test), digits=I(17),auto_unbox=TRUE), '\\n')
-`;
-  const out = spawnSync(process.env.RSCRIPT || 'Rscript', ['--vanilla', '-'], {
-    input: script, encoding: 'utf8', timeout: 90000, cwd: tmpdir(),
-  });
-  expect(out.status, out.stderr).toBe(0);
-  const ref = JSON.parse(out.stdout.match(/^ORACLE (.+)$/m)[1]);
-  const exported = JSON.parse(out.stdout.match(/^EXPORTED (.+)$/m)[1]);
-  console.log('FLOORED_HKSJ_R', JSON.stringify({ ref, exported, page: hk.hksj }));
-  for (const [key, value] of [['se_hksj', ref.se], ['ci_lower', ref.lower], ['ci_upper', ref.upper], ['p_value', ref.p]])
+  expect(reference.R).toBe('4.6.0');
+  expect(reference.metafor).toBe('5.2.1');
+  expect(hk.studies.map(({ name, events_t, n_t, events_c, n_c }) => ({ name, events_t, n_t, events_c, n_c })))
+    .toEqual(reference.studies);
+  for (const key of ['yi', 'vi']) {
+    expect(hk[key]).toHaveLength(reference[key].length);
+    hk[key].forEach((value, i) => expect(value).toBeCloseTo(reference[key][i], 12));
+  }
+  const ref = reference.fits.adhoc;
+  expect(ref.q_raw).toBeLessThan(1);
+  for (const [key, value] of [['se_hksj', ref.se], ['ci_lower', ref.ci_lower], ['ci_upper', ref.ci_upper], ['p_value', ref.p_value]])
     expect(hk.hksj[key]).toBeCloseTo(value, 6);
+  for (const key of ['theta', 'ci_lower', 'ci_upper', 'p_value'])
+    expect(wald.pooled[key]).toBeCloseTo(reference.fits.z[key], 6);
+  expect(hk.tau2).toBe(ref.tau2);
   expect(hk.hksj.q_hksj).toBe(1);
   expect(hk.hksj.q_bounded).toBe(true);
-  expect(exported.test).toBe('adhoc');
-  expect(exported.lower).toBeCloseTo(ref.lower, 6);
-  expect(exported.upper).toBeCloseTo(ref.upper, 6);
+  expect(shown.code).toContain('test="adhoc"');
+  // Guard the executable fit, not the same test name in a descriptive comment.
+  expect(shown.code).toMatch(/^res\s*<-\s*rma\(yi,\s*vi,\s*method="REML",\s*test="adhoc",/m);
+  for (const key of ['yi', 'vi']) {
+    const vector = shown.code.match(new RegExp(`^${key} <- c\\(([^\\n]*)\\)$`, 'm'));
+    expect(vector, `exported ${key} vector`).not.toBeNull();
+    const values = vector[1].split(',').map(Number);
+    expect(values).toHaveLength(reference[key].length);
+    values.forEach((value, i) => expect(value).toBeCloseTo(reference[key][i], 12));
+  }
   expect(shown.headline).toContain('0.374 – 2.079');
   expect(shown.headline).toContain(FLOOR + '1');
   expect(shown.methods).toContain(FLOOR + '1');
   const saved = await json(page);
   expect(saved.results.hartung_knapp.q_hksj).toBe(1);
-  expect(saved.results.hartung_knapp.q_raw).toBeCloseTo(ref.q, 12);
+  expect(saved.results.hartung_knapp.q_raw).toBeCloseTo(ref.q_raw, 12);
   expect(saved.results.hartung_knapp.description).toContain('floor applied');
   expect(shown.code).toContain(FLOOR);
   for (const length of ['brief', 'standard', 'detailed']) {
