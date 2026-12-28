@@ -1,0 +1,13 @@
+{
+  "description": "Artificial software test inputs, not review data. Shapes follow the remaining input gaps; no clinical findings or source identifiers are invented.",
+  "smd": "study,SMD,n1,n2\nA,0.4,25,28\nB,-0.2,43,40\nC,0.8,18,22\nD,0.1,60,55",
+  "paired": "study,mean difference,sd,n\nA,4,12,25\nB,7,15,43\nC,-2,9,18\nD,6,11,60",
+  "wide": "study,treatment1,treatment2,treatment3,n1,resp1,n2,resp2,n3,resp3\nA,Alpha,Beta,Gamma,80,20,75,25,90,36\nB,Alpha,Beta,,100,30,95,38,NA,NA\nC,Beta,Gamma,,85,22,80,32,NA,NA\nD,Alpha,Gamma,,70,14,80,24,NA,NA",
+  "percent": "study,treatment,pct,n\nA,Alpha,25%,80\nA,Beta,33.3333333333333%,75\nA,Gamma,40%,90\nB,Alpha,30%,100\nB,Beta,40%,95\nC,Beta,25.8823529411765%,85\nC,Gamma,40%,80\nD,Alpha,20%,70\nD,Gamma,30%,80",
+  "filter": "study,yi,se,Outcome,Include\nA,0.4,0.2,pain,yes\nB,-0.2,0.25,pain,no\nC,0.8,0.3,pain,yes\nD,0.1,0.15,pain,yes\nE,2,0.1,sleep,yes",
+  "revman": "analysis,study,events_e,n_e,mean_e,sd_e,events_c,n_c,mean_c,sd_c,estimate,se\n1.1,A,,25,10,3,,28,8,4,,\n1.1,B,,43,12,4,,40,10,3,,\n1.1,C,,18,9,2,,22,8,3,,\n1.2,D,,60,11,4,,55,8,3,,",
+  "smcr": "studyid,esid,Outcome,Postmean,Premean,Presd,Pren\nA,a,pain,15,10,4,20\nA,b,pain,13,10,5,20\nB,c,pain,8,9,3,30\nC,d,pain,17,12,6,45",
+  "rawarms": "Study_ID,ID,X_mined,SD_mined,N_mined,XC,SDC,NC\nA,a,12,3,25,10,4,28\nA,b,14,4,25,10,4,28\nB,c,8,2,40,9,3,42\nC,d,15,5,60,11,4,55",
+  "cells": "study,tpos,tneg,cpos,cneg,sex\nA,4,21,8,20,combined\nB,8,35,10,30,combined\nC,1,17,5,17,combined\nD,9,51,12,43,female",
+  "widecontinuous": "study,x_1,x_2,x_3,SD_1,SD_2,SD_3,n\nA,12,10,11,3,4,5,25\nB,8,9,7,2,3,4,40\nC,15,11,12,5,4,3,60"
+}

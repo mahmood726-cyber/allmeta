@@ -42,7 +42,13 @@ test('fixture provenance: metafor 4.8.0 over the pinned inputs, both methods for
   const p = fixture.provenance;
   assert.equal(p.metafor, '4.8.0');
   // The page itself is not pinned: any edit to it would fail here. The fits below compare its data with R's.
-  for (const [k, s] of Object.entries(sources).filter(([, s]) => !s.endsWith('index.html'))) assert.equal(p.sources[k].md5, crypto.createHash('md5').update(read(s)).digest('hex'), `${s} changed since the R reference was made`);
+  // The pinned tiny CSV was hashed with CRLF; Git can check out the same text
+  // with LF. Accept only that line-ending difference, not changes to the data.
+  for (const [k, s] of Object.entries(sources).filter(([, s]) => !s.endsWith('index.html'))) {
+    const raw = read(s), lf = raw.replace(/\r\n/g, '\n');
+    const hashes = [raw, lf, lf.replace(/\n/g, '\r\n')].map(text => crypto.createHash('md5').update(text).digest('hex'));
+    assert.ok(hashes.includes(p.sources[k].md5), `${s} changed since the R reference was made`);
+  }
   assert.equal(fixture.cases.length, all.length * 2);
   assert.ok(all.filter((c) => c.id.startsWith('dat.')).length >= 8, 'at least eight real metadat datasets');
 });

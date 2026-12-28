@@ -212,7 +212,7 @@
   // ---------- the plan in words ----------
   function protocolText(plan, table, det) {
     var ctx = context(plan, table, det), D = defs(plan), L = [], pr = item(plan, plan.primary), said = function (i) { return D[i.id].text ? D[i.id].text(valuesOf(i), ctx) : i.title + "."; };
-    var only = table.reading && table.reading.rows.length ? table.reading.rows.map(function (f) { return (typeof f.column === "number" ? table.headers[f.column] : f.column) + " = " + f.value; }) : [];
+    var only = table.reading && table.reading.rows.length ? table.reading.rows.map(function (f) { return A().rowChoice(f,table.headers); }) : [];
     if (only.length) L.push("Data used. Only the rows of the table with " + only.join(" and ") + ".");
     L.push("Main analysis. " + said(pr));
     if (plan.design.countText && ctx.S && A().independenceText(ctx.S)) L.push("Data used. " + A().countText(ctx.S) + ". " + A().independenceText(ctx.S));
