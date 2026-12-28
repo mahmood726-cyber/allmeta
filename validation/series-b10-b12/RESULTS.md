@@ -177,6 +177,18 @@ The 267 still missed are listed one by one in `rerun-2026-12-26/MISSED_SITES.md`
 
 Wording for the paper (B11, passage 19): "On 26 December 2026 we repeated the planted changes on the current code of the three pages, at every candidate site rather than a sample (835 changes). The checks that existed caught 432. We added checks written from the stated formulas (an independent exact maximum-likelihood solver, an independent re-pooling of the snapshot page, an independent combination rule for the cross-design page); these caught 136 more, 568 in all. We read each of the 267 that remain: none changes any output field on a battery of test datasets by more than 1e-9, apart from 46 that change only the iteration count the page prints (in 32 of them also the convergence flag) of the iteration that precedes the exact solution; \"output field\" here means every field of the returned result except that count. This is evidence that they cannot alter a result, not a proof. The new checks also showed that the joint model with outcome-specific variances could stop at the lower of two likelihood maxima on small data sets; this is corrected in the version reported here." (True only once #2195 is on main.)
 
+## 2c. Rerun of the planted changes on four network pages (28 Dec 2026)
+
+The 19 Dec scores of `bucher`, `nma-global-inconsistency`, `bayesian-nma` and `transitivity` in section 2 describe older code or a sample of the sites. This rerun uses main at 82ffa0cd2, every candidate site and every unit test that runs the file. It includes the new tests `b4-missed-*`, which caught 27 changes that the earlier tests missed. Files: `rerun-2026-12-28/`.
+
+| Page | Changes | Caught | Missed | Calculation or shown result | Limit or numerical setting | Reading of the input | Message or drawing |
+|---|---|---|---|---|---|---|---|
+| bucher | 58 | 17 | 41 | 0 | 0 | 23 | 18 |
+| nma-global-inconsistency | 292 | 204 | 88 | 2 | 58 | 9 | 19 |
+| bayesian-nma | 209 | 120 | 89 | 4 | 24 | 16 | 45 |
+| transitivity | 43 | 29 | 14 | 1 | 8 | 0 | 5 |
+| Total | 602 | 370 | 232 | 7 | 90 | 48 | 87 |
+
 ## 3. B12 conformance (53 checks, 10 instruments)
 Re-run 23 Dec 2026 on the PR #1238 head merged with main d9eead9c (Chromium via Playwright): `node validation/series-b10-b12/b12-conformance.cjs "$PWD" validation/series-b10-b12/results/b12-conformance-main.json` from the repository root. Result: 53 checks, 0 departures (`results/b12-conformance-main.json`, written by this run; instrument labels come from the runner).
 
