@@ -159,7 +159,7 @@
     if (k === 1) Q = 0; // one study: the weighted mean is the study, up to rounding
     var tau2;
     if (k < 2) tau2 = NaN;
-    else if (tauM === 'DL') tau2 = Q <= df ? 0 : (Q - df) / (sw - sw2 / sw);
+    else if (tauM === 'DL') tau2 = Q <= df ? 0 : (Q - df) / (/* dl-scale:69b1a4334a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wf, sw));
     else { var C = core(); tau2 = { REML: C.tau2REML, PM: C.tau2PM, ML: C.tau2ML, HE: C.tau2HE, SJ: C.tau2SJ, HS: C.tau2HS, EB: C.tau2PM }[tauM](yi, vi); }
     var H = k >= 2 ? Math.max(1, Math.sqrt(Q / df)) : NaN, I2 = k >= 2 ? (H * H - 1) / (H * H) : NaN;
     var t2 = isFinite(tau2) ? tau2 : 0, w = vi.map(function (v) { return 1 / (v + t2); }), swr = 0, swry = 0;

@@ -4564,7 +4564,7 @@
       const Q = sum(yi.map((y, i) => wi[i] * Math.pow(y - theta_FE, 2)));
       
       // DL estimator
-      const C = sumW - sumW2 / sumW;
+      const C = /* dl-scale:d8d0e746fc */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);
       const tau2 = Math.max(0, (Q - (k - 1)) / C);
       
       return {
@@ -4829,7 +4829,7 @@
         
         // Update formula from PM algorithm
         const sumW2 = sum(wi.map(w => w * w));
-        const C = sumW - sumW2 / sumW;
+        const C = /* dl-scale:b99edfd152 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);
         tau2 = Math.max(0, tau2 + (Q - (k - 1)) / C);
       }
       
@@ -14172,7 +14172,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
             const wi = vi_out.map(v => 1 / (v + tau2_outcomes[oidx]));
             const sumW = wi.reduce((s, w) => s + w, 0);
             const Q = resid_out.reduce((s, r, i) => s + wi[i] * r * r, 0);
-            const c = sumW - wi.reduce((s, w) => s + w * w, 0) / sumW;
+            const c = /* dl-scale:a4585b640a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);
             
             if (c > 0) {
               tau2_outcomes[oidx] = Math.max(0, (Q - (indices.length - 1)) / c);

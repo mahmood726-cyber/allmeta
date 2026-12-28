@@ -128,7 +128,7 @@ class MetaAnalysisMethods {
         let tauSq;
         switch (method) {
             case 'DL':
-                tauSq = this.estimateTauDL(Q, df, sumW, sumW2);
+                tauSq = this.estimateTauDL(Q, df, sumW, sumW2, w);
                 break;
             case 'REML':
                 tauSq = this.estimateTauREML(studies, thetaFE);
@@ -142,7 +142,7 @@ class MetaAnalysisMethods {
                 tauSq = this.estimateTauPM(studies, thetaFE, w);
                 break;
             default:
-                tauSq = this.estimateTauDL(Q, df, sumW, sumW2);
+                tauSq = this.estimateTauDL(Q, df, sumW, sumW2, w);
         }
 
         tauSq = Math.max(0, tauSq);
@@ -236,8 +236,9 @@ class MetaAnalysisMethods {
     /**
      * DerSimonian-Laird τ² estimator
      */
-    estimateTauDL(Q, df, sumW, sumW2) {
-        const C = sumW - sumW2 / sumW;
+    estimateTauDL(Q, df, sumW, sumW2, weights) {
+        const C = weights ? /* dl-scale:353466f143 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW) : sumW - sumW2 / sumW;
+        if (!weights && !(C > 1e-8 * sumW)) throw new RangeError("Individual weights are required for a stable DL scale");
         return (Q - df) / C;
     }
 
@@ -278,8 +279,9 @@ class MetaAnalysisMethods {
     /**
      * Empirical Bayes τ² estimator
      */
-    estimateTauEB(Q, df, sumW, sumW2) {
-        const C = sumW - sumW2 / sumW;
+    estimateTauEB(Q, df, sumW, sumW2, weights) {
+        const C = weights ? /* dl-scale:fc2ef1762d */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW) : sumW - sumW2 / sumW;
+        if (!weights && !(C > 1e-8 * sumW)) throw new RangeError("Individual weights are required for a stable DL scale");
         return Math.max(0, (Q - df) / C);
     }
 
@@ -1202,7 +1204,7 @@ class MetaAnalysisMethods {
         const sumW = w.reduce((a, b) => a + b, 0);
         const sumW2 = w.reduce((a, b) => a + b ** 2, 0);
 
-        return sumW - sumW2 / sumW;
+        return /* dl-scale:a078518ad2 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
     }
 
     /**
@@ -1238,7 +1240,7 @@ class MetaAnalysisMethods {
             const w = subset.map(s => 1 / (s.se ** 2));
             const sumWi = w.reduce((a, b) => a + b, 0);
             const sumWi2 = w.reduce((a, b) => a + b ** 2, 0);
-            CWithinTotal += sumWi - sumWi2 / sumWi;
+            CWithinTotal += /* dl-scale:20ab536d30 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumWi);
         }
 
         // Pooled within-group τ² estimate

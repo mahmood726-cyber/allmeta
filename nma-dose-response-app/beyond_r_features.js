@@ -386,7 +386,7 @@ class HeterogeneityDetector {
     }
     const Q = sumWY2 - (sumWY * sumWY) / sumW;
     const df = studies.length - 1;
-    const C = sumW - sumW2 / sumW;
+    const C = /* dl-scale:2d07b0d647 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW);
     return Math.max(0, (Q - df) / C);
   }
 }
@@ -820,7 +820,7 @@ class GOSHAnalysis {
     const Q = sumWY2 - (sumWY * sumWY) / sumW;
     const df = studies.length - 1;
     const I2 = df > 0 ? Math.max(0, (Q - df) / Q * 100) : 0;
-    const C = sumW - sumW2 / sumW;
+    const C = /* dl-scale:026cab019d */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW);
     const tau2 = Math.max(0, (Q - df) / C);
 
     return { effect, Q, I2, tau2 };

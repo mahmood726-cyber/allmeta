@@ -587,7 +587,7 @@ class LivingHTAEngine {
         const df = studies.length - 1;
 
         // DL tau2
-        const c = sumW - wi.reduce((s, w) => s + w * w, 0) / sumW;
+        const c = /* dl-scale:131d59357c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);
         const tau2 = Math.max(0, (Q - df) / c);
 
         // Random-effects weights

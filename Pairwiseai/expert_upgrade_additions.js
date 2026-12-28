@@ -689,7 +689,7 @@
     if (!(sumW > 0)) return 0;
     const thetaFE = yi.reduce((acc, y, i) => acc + w[i] * y, 0) / sumW;
     const Q = yi.reduce((acc, y, i) => acc + w[i] * Math.pow(y - thetaFE, 2), 0);
-    const c = sumW - (sumW2 / sumW);
+    const c = /* dl-scale:3ab1dd3ced */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
     if (!(c > 0)) return 0;
     return Math.max(0, (Q - (k - 1)) / c);
   }

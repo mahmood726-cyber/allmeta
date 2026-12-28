@@ -186,7 +186,7 @@ function computeIPWEstimate(effects, variances, weights, options) {
 
   // Estimate tau² using method of moments (DerSimonian-Laird)
   const df = k - 1;
-  const C = sumW - ivWeights.reduce((s, w) => s + w * w, 0) / sumW;
+  const C = /* dl-scale:0e703df9f9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(ivWeights, sumW);
   let tau2 = Math.max(0, (Q - df) / C);
 
   // Iterate to convergence
@@ -201,7 +201,7 @@ function computeIPWEstimate(effects, variances, weights, options) {
 
     // Update tau² using method of moments
     const Qre = reWeights.reduce((s, w, i) => s + w * Math.pow(effects[i] - effect, 2), 0);
-    const Cre = sumRew - reWeights.reduce((s, w) => s + w * w, 0) / sumRew;
+    const Cre = /* dl-scale:1ad2f5ee4a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(reWeights, sumRew);
     const newTau2 = Math.max(0, (Qre - df) / Cre);
 
     // Check convergence
@@ -267,7 +267,7 @@ function computeRandomEffects(effects, variances) {
 
   const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixed, 2), 0);
   const df = k - 1;
-  const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+  const C = /* dl-scale:155598940a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
   const tau2 = Math.max(0, (Q - df) / C);
 
   const reWeights = variances.map(v => 1 / (v + tau2));

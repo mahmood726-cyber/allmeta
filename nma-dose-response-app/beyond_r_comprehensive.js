@@ -70,7 +70,7 @@ class CopasSelectionModel {
     const muInit = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
 
     const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - muInit, 2), 0);
-    const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+    const C = /* dl-scale:e0c02e9533 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
     const tau2Init = Math.max(0, (Q - (this.n - 1)) / C);
 
     let bestLL = -Infinity;
@@ -131,7 +131,7 @@ class CopasSelectionModel {
     const sumW = weights.reduce((a, b) => a + b, 0);
     const muInit = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
     const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - muInit, 2), 0);
-    const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+    const C = /* dl-scale:ea730bc083 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
     const tau2Init = Math.max(0, (Q - (this.n - 1)) / C);
 
     let bestLL = -Infinity;
@@ -601,7 +601,7 @@ class RobustBayesianMA {
     const muInit = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
 
     const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - muInit, 2), 0);
-    const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+    const C = /* dl-scale:194de03ce6 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
     const tau2 = Math.max(0, (Q - (this.n - 1)) / C);
 
     const weightsRE = this.ses.map(se => 1 / (se * se + tau2));

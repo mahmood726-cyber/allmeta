@@ -386,7 +386,7 @@ function derSimonianLaird(effects, variances) {
 
   const df = n - 1;
   const sumW2 = weights.reduce((sum, w) => sum + w * w, 0);
-  let tau2 = (Q - df) / (sumW - sumW2 / sumW);
+  let tau2 = (Q - df) / (/* dl-scale:220a0b9dd9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW));
   if (tau2 < 0) tau2 = 0;
 
   const reWeights = weights.map(w => 1 / (w + 1 / tau2));

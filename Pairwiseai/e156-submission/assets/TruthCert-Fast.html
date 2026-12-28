@@ -281,7 +281,7 @@
       const sumW = wi_fe.reduce((a,b) => a+b, 0);
       const theta_fe = yi.reduce((s, y, i) => s + wi_fe[i] * y, 0) / sumW;
       const Q = yi.reduce((s, y, i) => s + wi_fe[i] * (y - theta_fe)**2, 0);
-      const C = sumW - wi_fe.reduce((s, w) => s + w*w, 0) / sumW;
+      const C = /* dl-scale:911375f44e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi_fe, sumW);
       const tau2 = Math.max(0, (Q - (k-1)) / C);
 
       // Random effects

@@ -138,7 +138,7 @@ function estimateTau2DL(studies) {
 
     var sumW2 = weights.reduce(function(s, w) { return s + w * w; }, 0);
 
-    var C = sumW - sumW2 / sumW;
+    var C = /* dl-scale:d803f95485 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
     return Math.max(0, (Q - df) / C);
 
@@ -522,7 +522,7 @@ function runRandomEffectsDL(studies) {
 
     const sumW2 = weights.reduce((s, w) => s + w * w, 0);
 
-    const C = sumW - sumW2 / sumW;
+    const C = /* dl-scale:e570f5eda8 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
     const tau2 = Math.max(0, (Q - df) / C);
 
@@ -576,7 +576,7 @@ function runRandomEffectsREML(studies) {
 
     const sumW2F = weightsFixed.reduce((s, w) => s + w * w, 0);
 
-    const C = sumWF - sumW2F / sumWF;
+    const C = /* dl-scale:ab51f52046 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weightsFixed, sumWF);
 
     let tau2 = Math.max(0, (Q - (k - 1)) / C);
 
@@ -674,7 +674,7 @@ function runRandomEffectsPM(studies) {
 
     const sumW2F = weightsFixed.reduce((s, w) => s + w * w, 0);
 
-    const C = sumWF - sumW2F / sumWF;
+    const C = /* dl-scale:c50c3add0b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weightsFixed, sumWF);
 
     let tau2 = Math.max(0, (Q - (k - 1)) / C);
 

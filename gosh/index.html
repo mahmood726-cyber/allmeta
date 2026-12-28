@@ -241,7 +241,7 @@
       }
       // DL tau2
       var swSq = fitNumber(w.reduce(function (a, b) { return a + b * b; }, 0), true);
-      var denominator = fitNumber(sw - swSq / sw, true);
+      var denominator = fitNumber(/* dl-scale:b32b8d7b99 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw), true);
       // Validate before clamping, which would otherwise conceal -Infinity.
       var tau2 = Math.max(0, fitNumber((Q - df) / denominator));
       var wRE = rows.map(function (r) { return fitNumber(1 / fitNumber(r.se * r.se + tau2, true), true); });

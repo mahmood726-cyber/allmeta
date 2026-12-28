@@ -1589,7 +1589,7 @@ class AdvancedPublicationBias {
         if (model.randomEffects) {
             // Estimate tau2
             const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - mu) ** 2, 0);
-            const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+            const c = /* dl-scale:285647b9b2 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
             tau = Math.sqrt(Math.max(0, (Q - (n - 1)) / c));
         }
 
@@ -1657,7 +1657,7 @@ class AdvancedPublicationBias {
         const sumW = weights.reduce((a, b) => a + b, 0);
         const mu = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - mu) ** 2, 0);
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+        const c = /* dl-scale:b3e036c73f */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
         const tau2 = Math.max(0, (Q - (effects.length - 1)) / c);
 
         const wStar = ses.map(s => 1 / (s * s + tau2));
@@ -2997,7 +2997,7 @@ class HistoricalBorrowing {
         const muFE = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
 
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+        const c = /* dl-scale:8609e70854 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
         const tau2 = Math.max(0, (Q - (historicalStudies.length - 1)) / c);
 
         // MAP prior parameters
@@ -3609,7 +3609,7 @@ class FederatedMetaAnalysis {
         const muFE = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
 
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+        const c = /* dl-scale:8a091ba2ff */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
         const tau2 = Math.max(0, (Q - (siteSummaries.length - 1)) / c);
 
         const wStar = variances.map(v => 1 / (v + tau2));
@@ -3793,7 +3793,7 @@ class EditorialStandards {
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
 
         // Henmi-Copas uses the distribution of Q
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+        const c = /* dl-scale:361fea7a5b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
         // For exact CI, solve Q = qchisq(p, k-1) for tau2
         const qLower = this._chiSquareQuantile(0.025, k - 1);
@@ -3829,7 +3829,7 @@ class EditorialStandards {
         const sumW = weights.reduce((a, b) => a + b, 0);
         const muFE = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+        const c = /* dl-scale:f51bc105b3 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
         // The shared core (shared/ma-core.js, checked against metafor) supplies the
         // iterative and moment estimators. The local versions below are kept only
@@ -4178,7 +4178,7 @@ class EditorialStandards {
             const muHat = effects.reduce((s, y, i) => s + weights[i] * y, 0) / sumW;
 
             const Q = effects.reduce((s, y, i) => s + weights[i] * (y - muHat) ** 2, 0);
-            const c = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+            const c = /* dl-scale:13e857060e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
             const newTau2 = Math.max(0, (Q - (k - 1)) / c);
 
             if (Math.abs(newTau2 - tau2Hat) < 1e-8) break;

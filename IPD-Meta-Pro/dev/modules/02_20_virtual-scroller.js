@@ -3548,7 +3548,7 @@ const MetaAnalyticSEM = {
 
                 const df = k - 1;
 
-                const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+                const C = /* dl-scale:bb28f6fad5 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
                 const tau2 = df > 0 ? Math.max(0, (Q - df) / C) : 0;   // one study: 0/0
 
@@ -7692,7 +7692,7 @@ const FederatedMetaAnalysis = {
 
         if (Q > df) {
 
-            const C = totalWeight - weights.reduce((a, w) => a + w*w, 0) / totalWeight;
+            const C = /* dl-scale:d93469b9c9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
 
             tau2 = (Q - df) / C;
 
@@ -8922,7 +8922,7 @@ const PowerMonitor = {
 
         const I2 = Math.max(0, (Q - (k-1)) / Q * 100);
 
-        const tau2 = Math.max(0, (Q - (k-1)) / (totalWeight - weights.reduce((a,w) => a + w*w, 0)/totalWeight));
+        const tau2 = Math.max(0, (Q - (k-1)) / (/* dl-scale:c6b506c4e4 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight)));
 
 
 
@@ -10492,7 +10492,7 @@ function runPowerSimulation() {
         const sumW0 = w0.reduce((a, b) => a + b, 0);
         const fixedEst = effects.reduce((sum, e, j) => sum + e * w0[j], 0) / sumW0;
         const Q = effects.reduce((sum, e, j) => sum + w0[j] * (e - fixedEst) * (e - fixedEst), 0);
-        const cDL = sumW0 - w0.reduce((a, b) => a + b * b, 0) / sumW0;
+        const cDL = /* dl-scale:2d7a5a076a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w0, sumW0);
         const tau2Hat = Math.max(0, (Q - (k - 1)) / cDL);
         const weights = ses.map(se => 1 / (se * se + tau2Hat));
         const totalW = weights.reduce((a, b) => a + b, 0);

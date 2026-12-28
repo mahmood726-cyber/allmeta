@@ -125,7 +125,7 @@ const FallbackExecutor = {
             sumW2 += w * w;
         }
 
-        const C = sumW - sumW2 / sumW;
+        const C = /* dl-scale:f10df06b9e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(variances.map(function (v) { return 1 / v; }), sumW);
         const tau2 = Math.max(0, (Q - (n - 1)) / C);
 
         let sumWRE = 0, sumWREY = 0;
@@ -772,7 +772,7 @@ class WorkerPoolManager {
                         sumW2 += w[i] * w[i];
                     }
 
-                    const C = sumW - sumW2 / sumW;
+                    const C = /* dl-scale:52d2b79fac */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
                     const tau2 = Math.max(0, (Q - (n - 1)) / C);
 
                     // Random-effects weights
@@ -2474,7 +2474,7 @@ class PerformanceEngine {
                 sumW2 += w * w;
             }
 
-            const C = sumW - sumW2 / sumW;
+            const C = /* dl-scale:0654b3b2c2 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(variances.map(function (v) { return 1 / v; }), sumW);
             const tau2 = Math.max(0, (Q - (n - 1)) / C);
 
             let sumWRE = 0, sumWREY = 0;

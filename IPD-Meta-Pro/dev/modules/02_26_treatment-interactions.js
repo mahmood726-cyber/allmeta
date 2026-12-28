@@ -60,7 +60,7 @@ var TreatmentInteraction = (function() {
         var est = w.reduce(function(a, wi, i) { return a + wi * studies[i].yi; }, 0) / sumW;
         var Q = w.reduce(function(a, wi, i) { return a + wi * Math.pow(studies[i].yi - est, 2); }, 0);
         var k = studies.length;
-        var C = sumW - w.reduce(function(a, wi) { return a + wi * wi; }, 0) / sumW;
+        var C = /* dl-scale:76debf4689 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
         var tau2 = Math.max(0, (Q - (k - 1)) / C);
         var wStar = studies.map(function(s) { return 1 / (s.vi + tau2); });
         var sumWStar = wStar.reduce(function(a, b) { return a + b; }, 0);

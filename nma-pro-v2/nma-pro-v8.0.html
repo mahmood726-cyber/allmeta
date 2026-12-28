@@ -2885,7 +2885,7 @@ const wi=vi.map(v=>1/v),sumW=Stats.sum(wi);
 const pooledFE=Stats.sum(yi.map((y,i)=>wi[i]*y))/sumW;
 const Q=Stats.sum(yi.map((y,i)=>wi[i]*(y-pooledFE)**2));
 const df=yi.length-1;
-const C=sumW-Stats.sum(wi.map(w=>w*w))/sumW;
+const C=/* dl-scale:fe23ac64c9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);
 const tau2DL=Math.max(0,(Q-df)/C);
 const I2=df>0?Math.max(0,(Q-df)/Q*100):0;
 check('Q statistic',Q,this.rReference.pairwiseSKtPA.Q,0.05);
@@ -3996,7 +3996,7 @@ let wFESum=0,wFEEffSum=0;
 members.forEach(m=>{const w=1/(m.se*m.se);wFESum+=w;wFEEffSum+=w*m.effect;});
 const feEffect=wFEEffSum/wFESum;
 let tauWithin=0;
-if(members.length>1){const Qw=members.reduce((s,m)=>{const w=1/(m.se*m.se);return s+w*(m.effect-feEffect)**2;},0);const C=wFESum-members.reduce((s,m)=>{const w=1/(m.se*m.se);return s+w*w;},0)/wFESum;tauWithin=Math.max(0,(Qw-(members.length-1))/C);}
+if(members.length>1){const Qw=members.reduce((s,m)=>{const w=1/(m.se*m.se);return s+w*(m.effect-feEffect)**2;},0);const C=/* dl-scale:15a5411b5c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(members.map(function (m) { return 1 / (m.se * m.se); }), wFESum);tauWithin=Math.max(0,(Qw-(members.length-1))/C);}
 // Step 2: RE pooling with tauWithin
 let wRESum=0,wREEffSum=0;
 members.forEach(m=>{const w=1/(m.se*m.se+tauWithin);wRESum+=w;wREEffSum+=w*m.effect;});

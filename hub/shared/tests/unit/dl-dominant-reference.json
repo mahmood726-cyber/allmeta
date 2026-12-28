@@ -1,0 +1,14 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "metafor": "5.2.1",
+  "tau2": 49.5,
+  "scale": 2,
+  "Q": 100,
+  "df": 1,
+  "rawRDL_literalV": 74,
+  "rawRDL_fromSE": 25.002990540128167,
+  "PM_literalV": 49.500000009080594,
+  "REML_literalV": 49.50000000000001,
+  "PM_fromSE": 49.49999997730525,
+  "REML_fromSE": 49.50000000000001
+}

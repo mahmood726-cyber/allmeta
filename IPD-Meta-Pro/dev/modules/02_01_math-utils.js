@@ -972,7 +972,7 @@ function recalculatePooledEffect(studies, tauPrior, weightCap) {
 
 
 
- var C = totalWeight - weights.reduce(function(a, w) { return a + w * w; }, 0) / totalWeight;
+ var C = /* dl-scale:90f5f171c2 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
 
  var tau2 = (C > 1e-10) ? Math.max(0, (Q - (n - 1)) / C) : 0;
 
@@ -5605,7 +5605,7 @@ function fitModelToStudies(studies, method) {
 
 
 
- var C = totalWeight - weights.reduce(function(a, w) { return a + w * w; }, 0) / totalWeight;
+ var C = /* dl-scale:62af651c88 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
 
 
 
@@ -5787,7 +5787,7 @@ function estimatePM(effects, variances) {
 
  var sumW2_0 = weights0.reduce(function(a, w) { return a + w * w; }, 0);
 
- var C0 = totalW0 - sumW2_0 / totalW0;
+ var C0 = /* dl-scale:cdd5df6458 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights0, totalW0);
 
  var tau2 = Math.max(0, (Q0 - (n - 1)) / C0);
 
@@ -5823,7 +5823,7 @@ function estimatePM(effects, variances) {
 
  var sumW2 = weights.reduce(function(a, w) { return a + w * w; }, 0);
 
- var C = totalWeight - sumW2 / totalWeight;
+ var C = /* dl-scale:18e99c4070 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
 
  if (C <= 0) break;
 
@@ -12074,11 +12074,7 @@ function runFederatedMA(siteResults) {
 
  }, 0);
 
- var tau2 = Math.max(0, (Q - (k - 1)) / (sumW - siteResults.reduce(function(sum, s, i) {
-
- return sum + weights[i] * weights[i];
-
- }, 0) / sumW));
+ var tau2 = Math.max(0, (Q - (k - 1)) / (/* dl-scale:7d6ee18118 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
 
 

@@ -48,7 +48,7 @@
  features.push({id:'i2',label:'Relative heterogeneity I2 at chosen tau',render:(r,g)=>table(['Tau','Conditional I2 (fraction, 0 to 1)'],[[g('tau').value,Number.isNaN(api.I2(r,g('tau').value))?'NA (negative tau)':api.I2(r,g('tau').value)]])});
 
 
- api.DL=r=>{check(r);r.forEach((x,i)=>{if(x.se===0)throw Error('Row '+(i+1)+' SE = 0: DL requires positive sampling variance.');});const k=r.length;if(k===1)return 0;const w=r.map(x=>1/(x.se*x.se)),sw=sum(w);return Math.max(0,(weighted(r,0).Q-(k-1))/(sw-sum(w.map(x=>x*x))/sw));};
+ api.DL=r=>{check(r);r.forEach((x,i)=>{if(x.se===0)throw Error('Row '+(i+1)+' SE = 0: DL requires positive sampling variance.');});const k=r.length;if(k===1)return 0;const w=r.map(x=>1/(x.se*x.se)),sw=sum(w);return Math.max(0,(weighted(r,0).Q-(k-1))/(/* dl-scale:c1ef83cd62 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw)));};
  features.push({id:'dl',label:'Comparison tau2 estimator: DL',render:r=>table(['Method','Tau squared'],[['DL',api.DL(r)]])});
 
 

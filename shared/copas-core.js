@@ -2585,7 +2585,7 @@
     for (i = 0; i < k; i++) { var wi = 1 / (seTE[i] * seTE[i]); sw += wi; swy += wi * TE[i]; sw2 += wi * wi; }
     var mu0 = swy / sw, Q = 0;
     for (i = 0; i < k; i++) Q += (TE[i] - mu0) * (TE[i] - mu0) / (seTE[i] * seTE[i]);
-    var tau2 = mMax(0, (Q - (k - 1)) / (sw - sw2 / sw));
+    var tau2 = mMax(0, (Q - (k - 1)) / (/* dl-scale:0ed10ecef0 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(seTE.map(function (s) { return 1 / (s * s); }), sw)));
     var m = metagenPool(TE, seTE, tau2);
     // Not a start metagen() can be said to give, so NOT converged (the page then
     // refuses instead of fitting from it):
@@ -2849,7 +2849,7 @@
       for (i = 0; i < k; i++) { var w0 = 1 / vi[i]; sw0 += w0; sw0y += w0 * TE[i]; sw0sq += w0 * w0; }
       var mu0 = sw0y / sw0, Q = 0;
       for (i = 0; i < k; i++) Q += (1 / vi[i]) * (TE[i] - mu0) * (TE[i] - mu0);
-      t2 = mMax(0, (Q - (k - 1)) / (sw0 - sw0sq / sw0));
+      t2 = mMax(0, (Q - (k - 1)) / (/* dl-scale:298028df57 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(vi.map(function (v) { return 1 / v; }), sw0)));
       var sw = 0, swy = 0;
       for (i = 0; i < k; i++) { var w = 1 / (vi[i] + t2); sw += w; swy += w * TE[i]; }
       TErandom = swy / sw; seTErandom = mSqrt(1 / sw); tau = mSqrt(t2);

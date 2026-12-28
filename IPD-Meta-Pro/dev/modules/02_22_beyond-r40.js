@@ -42,7 +42,7 @@ const BeyondR40 = {
 
         const df = k - 1;
 
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+        const C = /* dl-scale:4094a3c3af */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
         const tau2 = Math.max(0, (Q - df) / C);
 
@@ -521,7 +521,7 @@ const BeyondR40 = {
 
         // Comparison with additive (random effects) model
 
-        const tau2 = Math.max(0, (Q - df) / (sumW - weights.reduce((s, w) => s + w * w, 0) / sumW));
+        const tau2 = Math.max(0, (Q - df) / (/* dl-scale:94ed040f3e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
 
 
@@ -5161,7 +5161,7 @@ const BeyondR40 = {
 
         // DL tau2
 
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+        const C = /* dl-scale:99a51e0c62 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
         const tau2 = Math.max(0, (Q - df) / C);
 
@@ -7210,7 +7210,7 @@ const BeyondR40 = {
         const sumW = weights.reduce((a, b) => a + b, 0);
         const fixedEst = effects.reduce((s, yi, i) => s + weights[i] * yi, 0) / sumW;
         const Q = effects.reduce((s, yi, i) => s + weights[i] * Math.pow(yi - fixedEst, 2), 0);
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+        const C = /* dl-scale:36e8962adf */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
         return (C > 0) ? Math.max(0, (Q - (effects.length - 1)) / C) : 0;
 
     },

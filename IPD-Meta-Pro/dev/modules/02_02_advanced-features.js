@@ -426,7 +426,7 @@ function poolRandomEffects(effects, variances) {
 
 
 
- var C = sumW - w.reduce(function(sum, wi) { return sum + wi*wi; }, 0) / sumW;
+ var C = /* dl-scale:80b3f9f6d1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
 
  var tau2 = Math.max(0, (Q - (k - 1)) / C);
 
@@ -2519,7 +2519,7 @@ function recalculatePooled(results, method) {
 
 
 
- var C = sumW - w.reduce(function(s,wi) { return s + wi*wi; }, 0) / sumW;
+ var C = /* dl-scale:98585c8918 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
 
  var tau2 = Math.max(0, (Q - (effects.length - 1)) / C);
 

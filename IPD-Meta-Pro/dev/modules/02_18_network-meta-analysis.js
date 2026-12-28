@@ -2976,7 +2976,7 @@ function runDLAnalysis() {
 
 
 
- const c = sumW - sumW2 / sumW;
+ const c = /* dl-scale:57e16bbb71 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW);
 
  const tau2 = Math.max(0, (Q - (k - 1)) / c);
 
@@ -7006,7 +7006,7 @@ function fitMetaModel(studies, model) {
 
  });
 
- tau2 = Math.max(0, (Q - (k - 1)) / (sumW - sumW2 / sumW));
+ tau2 = Math.max(0, (Q - (k - 1)) / (/* dl-scale:80b002aa03 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW)));
 
  } else {
 
@@ -7034,7 +7034,7 @@ function fitMetaModel(studies, model) {
 
  });
 
- tau2 = Math.max(0, (Q - (k - 1)) / (sumW - sumW2 / sumW));
+ tau2 = Math.max(0, (Q - (k - 1)) / (/* dl-scale:eb61841ee6 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW)));
 
 
 
@@ -23174,7 +23174,7 @@ function remlFisherScoring(effects, variances, maxIter, tol) {
 
  const Q = effects.reduce(function(s, e, i) { return s + weights_fe[i] * Math.pow(e - theta_fe, 2); }, 0);
 
- const c = sumW - weights_fe.reduce(function(s, w) { return s + w * w; }, 0) / sumW;
+ const c = /* dl-scale:fc580179bb */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights_fe, sumW);
 
 
 
@@ -29254,7 +29254,7 @@ function estimateTau2(effects, variances, method) {
 
  if (method === 'DL') {
 
- const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+ const C = /* dl-scale:f5fae61cd9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
  return Math.max(0, (Q - df) / C);
 
@@ -33209,7 +33209,7 @@ window.showTutorialMenu = showTutorialMenu;
 
 
 
- const C = sumW - weights.reduce((sum, w) => sum + w*w, 0) / sumW;
+ const C = /* dl-scale:650a8fbcca */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
  const tau2 = Math.max(0, (Q - df) / C);
 
@@ -35075,7 +35075,7 @@ window.showTutorialMenu = showTutorialMenu;
 
 
 
- const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+ const C = /* dl-scale:3f066d877b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
  const tau2 = df > 0 ? Math.max(0, (Q - df) / C) : 0;
 
@@ -35845,7 +35845,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  const df = k - 1;
 
- const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+ const C = /* dl-scale:f165aabad5 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
  const tau2 = Math.max(0, (Q - df) / C);
 
@@ -36495,7 +36495,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  const Q = effects.reduce((sum, e, i) => sum + weights[i] * (e - fixedEffect) ** 2, 0);
 
- const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+ const C = /* dl-scale:916fb8b6b6 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
  const tau2 = Math.max(0, (Q - (k - 1)) / C);
 
