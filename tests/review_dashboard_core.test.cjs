@@ -115,5 +115,24 @@ test("plan fingerprint depends on the plan and the data, not on order", () => {
 test("a plan survives the share link and unknown ids are dropped", () => {
   const plan = { 0: { ids: ["primary", "egger", "evil"], added: ["trimfill", "<b>"], at: "2026-12-28T20:00:00.000Z", fp: "0123abcd" }, x: { ids: ["primary"], at: "2026-12-28T20:00:00.000Z" }, 1: { ids: ["primary"], at: "not a time" } };
   const back = D.decodeState(D.encodeState({ text: "x", plan })).plan;
-  assert.deepStrictEqual(back, { 0: { ids: ["primary", "egger"], added: ["trimfill"], at: "2026-12-28T20:00:00.000Z", fp: "0123abcd" } });
+  assert.deepStrictEqual(back, { 0: { ids: ["primary", "egger"], added: ["trimfill"], at: "2026-12-28T20:00:00.000Z", fp: "0123abcd", seen: true, set: "" } });
+});
+test("a locked plan says when results were already shown and when data or settings changed", () => {
+  const cfg = { method: "REML", knha: true, exclude: [] }, pl = { ids: ["primary"], fp: D.planFingerprint(["primary"], "x"), seen: false, set: D.settingsKey(cfg) };
+  assert.deepStrictEqual(D.planNotes(pl, "x", cfg), ["Locked before this page had shown any result."]);
+  assert.match(D.planNotes({ ...pl, seen: true }, "x", cfg)[0], /after this page had already shown results/);
+  assert.match(D.planNotes(pl, "y", cfg)[1], /fingerprint does not match/);
+  assert.match(D.planNotes(pl, "x", { ...cfg, exclude: [2] })[1], /changed after the plan was locked/);
+});
+test("leave-one-out on proportions does not speak of a conclusion", () => {
+  const s = [.1, .2, .2, .4].map((q, i) => ({ yi: Math.log(q / (1 - q)), vi: .1, label: "s" + i }));
+  const r = D.runAnalysis("loo", s, { method: "REML", knha: true, exclude: [], scale: "logit" });
+  assert.doesNotMatch(r.text + r.rows.map(x => x.label).join(), /conclusion/);
+});
+
+test("trim and fill uses the chosen random-effects method (metafor 4.8: BCG trials, REML, none filled)", () => {
+  const a = [4,6,3,62,33,180,8,505,29,17,186,5,27], n = [123,306,231,13598,5069,1541,2545,88391,7499,1716,50634,2498,16913], c = [11,29,11,248,47,372,10,499,45,65,141,3,29], m = [139,303,220,12867,5808,1451,629,88391,7277,1665,27338,2341,17854];
+  const s = a.map((x, i) => ({ label: "s" + i, yi: Math.log(x * (m[i] - c[i]) / (n[i] - x) / c[i]), vi: 1 / x + 1 / c[i] + 1 / (n[i] - x) + 1 / (m[i] - c[i]) }));
+  const r = D.runAnalysis("trimfill", s, { method: "REML", knha: true, exclude: [] });
+  assert.equal(r.extra.k0, 0); assert.ok(Math.abs(Math.exp(r.rows[1].mu) - 0.4746499) < 1e-5);
 });

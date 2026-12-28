@@ -179,7 +179,8 @@
     if (id === "primary") { var f = fit(studies, { method: "REML", knha: true, exclude: cfg.exclude }); if (f) { row("REML with Hartung-Knapp", f); if (f.pi) rows.push({ label: "Prediction interval", mu: f.mu, lo: f.pi.lo, hi: f.pi.hi }); text = "\u03c4\u00b2 " + f.tau2.toFixed(3) + ", I\u00b2 " + f.I2.toFixed(0) + "%."; } }
     else if (id === "estimators") methodSweep(studies, { exclude: cfg.exclude }).forEach(function (x) { if (x.method !== "FE") row(x.method + (x.knha ? " with Hartung-Knapp" : ""), x.fit); });
     else if (id === "fixed") { var g = fit(studies, { method: "FE", exclude: cfg.exclude }); if (g) row("Fixed effect", g); }
-    else if (id === "loo") { var l = leaveOneOut(studies, { method: cfg.method, knha: cfg.knha, exclude: cfg.exclude }); l.forEach(function (x) { row("Without " + x.label + (x.flips ? "  (conclusion changes)" : ""), x.fit); }); extra.flips = l.filter(function (x) { return x.flips; }).length; text = extra.flips ? extra.flips + " of " + l.length + " omissions change the conclusion." : "No single omission changes the conclusion."; }
+    else if (id === "loo") { var l = leaveOneOut(studies, { method: cfg.method, knha: cfg.knha, exclude: cfg.exclude }); l.forEach(function (x) { row("Without " + x.label + (x.flips ? "  (conclusion changes)" : ""), x.fit); }); if (cfg.scale !== undefined && nullOf(cfg.scale) === null) { rows.forEach(function (r) { r.label = r.label.replace("  (conclusion changes)", ""); }); extra.flips = 0; text = "Compare each row with the pooled estimate: proportions have no \"no effect\" value to change sides of."; }
+      else { extra.flips = l.filter(function (x) { return x.flips; }).length; text = extra.flips ? extra.flips + " of " + l.length + " omissions change the conclusion." : "No single omission changes the conclusion."; } }
     else if (id === "robonly") { var lowS = kept.filter(function (s) { return s.rob === "low"; }), h = fit(lowS, { method: cfg.method, knha: cfg.knha }); if (h) { row("Low risk of bias only (" + lowS.length + " studies)", h); } }
     else if (id === "robgroups") {
       var gr = groupsByRob(studies, ex), fits = gr.map(function (q) { return { key: q.key, f: fit(q.studies, { method: cfg.method, knha: cfg.knha }) }; }).filter(function (q) { return q.f; });
@@ -189,8 +190,9 @@
     else if (id === "egger") { var pts = kept.map(function (s) { return { y: s.yi, se: Math.sqrt(s.vi) }; }), e = (global.AlmEgger || (typeof require !== "undefined" ? require("./egger.js") : null)).eggerTest(pts); if (e) { extra.p = e.p; text = "Egger intercept " + e.intercept.toFixed(2) + " (SE " + e.se.toFixed(2) + "), p = " + e.p.toFixed(3) + "."; } else text = "Could not be computed (the studies are too alike in precision)."; }
     else if (id === "trimfill") {
       var TF = global.AlmTrimFill || (typeof require !== "undefined" ? require("./trimfill.js") : null), method = cfg.method === "FE" ? "FE" : (["DL", "PM", "REML"].indexOf(cfg.method) >= 0 ? cfg.method : "DL");
+      if (!global.AlmMaCore) global.AlmMaCore = core(); // trimfill.js reads the pooling engine from here and otherwise falls back to a fixed-effect fit
       var r = TF.trimAndFill(kept.map(function (s) { return s.yi; }), kept.map(function (s) { return s.vi; }), { method: method });
-      var u = fit(studies, { method: method, knha: false, exclude: cfg.exclude }); row("Observed studies (" + method + ")", u); row("After filling " + r.k0 + " missing", { mu: r.mu, lo: r.ciLo, hi: r.ciHi }); extra.k0 = r.k0; text = r.k0 ? r.k0 + " studies imputed." : "No studies imputed.";
+      var u = fit(studies, { method: method, knha: false, exclude: cfg.exclude }); row("Observed studies (" + method + ")", u); row("After filling " + r.k0 + " missing", { mu: r.mu, lo: r.ciLo, hi: r.ciHi }); extra.k0 = r.k0; text = r.sideUndetermined ? "Not computed: all standard errors are equal, so there is no side on which studies could be missing." : r.k0 ? r.k0 + (r.k0 === 1 ? " study" : " studies") + " imputed." : "No studies imputed.";
     }
     else if (id === "cumulative") { var cu = cumulative(studies, { method: cfg.method, knha: cfg.knha, exclude: cfg.exclude }); cu.steps.forEach(function (s) { row(s.n + " studies" + (isFinite(s.year) ? ", to " + s.year : ""), s.fit); }); }
     return { id: id, rows: rows, text: text, extra: extra };
@@ -198,6 +200,14 @@
   /* The plan is what was chosen before the results were shown. Its fingerprint ties the choice to the data. */
   function fnv(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ("00000000" + h.toString(16)).slice(-8); }
   function planFingerprint(ids, dataText) { return fnv(ids.slice().sort().join("|") + "#" + fnv(dataText)); }
+  function settingsKey(cfg) { return cfg.method + "|" + (cfg.knha && cfg.method !== "FE" ? 1 : 0) + "|" + (cfg.exclude || []).slice().sort(function (a, b) { return a - b; }).join(","); }
+  /* What must be said about a locked plan: whether results were already on screen, and whether data or settings changed since. */
+  function planNotes(pl, dataText, cfg) {
+    var out = [pl.seen === false ? "Locked before this page had shown any result." : "Locked after this page had already shown results, so it does not count as chosen in advance."];
+    if (planFingerprint(pl.ids, dataText) !== pl.fp) out.push("The data or the plan are not the ones that were locked: the fingerprint does not match.");
+    if (pl.set !== settingsKey(cfg)) out.push("The method or the studies left out were changed after the plan was locked; the results shown use the present settings.");
+    return out;
+  }
   function multiplicity(items, ids) { var n = 0; items.forEach(function (x) { if (ids.indexOf(x.id) >= 0 && x.kind === "exploratory") n++; }); return n; }
 
   /* Share link: the data and the settings, kept in the address after #, so nothing leaves the browser. */
@@ -208,7 +218,7 @@
     Object.keys(pl).forEach(function (k) {
       if (!/^\d{1,3}$/.test(k) || !pl[k] || typeof pl[k] !== "object") return; var x = pl[k], ids = Array.isArray(x.ids) ? x.ids.filter(function (i) { return PLAN_IDS.indexOf(i) >= 0; }) : [], added = Array.isArray(x.added) ? x.added.filter(function (i) { return PLAN_IDS.indexOf(i) >= 0; }) : [];
       if (!ids.length || typeof x.at !== "string" || !/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(x.at)) return;
-      out[k] = { ids: ids, added: added, at: x.at, fp: typeof x.fp === "string" && /^[0-9a-f]{8}$/.test(x.fp) ? x.fp : "" };
+      out[k] = { ids: ids, added: added, at: x.at, fp: typeof x.fp === "string" && /^[0-9a-f]{8}$/.test(x.fp) ? x.fp : "", seen: x.seen !== false, set: typeof x.set === "string" && /^[A-Z]{2,4}\|[01]\|[\d,]*$/.test(x.set) ? x.set : "" };
     });
     return out;
   }
@@ -232,7 +242,7 @@
     } catch (e) { return null; }
   }
 
-  var api = { METHODS: METHODS, back: back, nullOf: nullOf, fit: fit, side: side, leaveOneOut: leaveOneOut, methodSweep: methodSweep, cumulative: cumulative, checks: checks, suggest: suggest, cleanPlan: cleanPlan, PLAN_IDS: PLAN_IDS, runAnalysis: runAnalysis, chisqSf: chisqSf, planFingerprint: planFingerprint, multiplicity: multiplicity, KIND: KIND, specCurve: specCurve, verdict: verdict, encodeState: encodeState, decodeState: decodeState };
+  var api = { METHODS: METHODS, back: back, nullOf: nullOf, fit: fit, side: side, leaveOneOut: leaveOneOut, methodSweep: methodSweep, cumulative: cumulative, checks: checks, suggest: suggest, cleanPlan: cleanPlan, PLAN_IDS: PLAN_IDS, runAnalysis: runAnalysis, chisqSf: chisqSf, planFingerprint: planFingerprint, planNotes: planNotes, settingsKey: settingsKey, multiplicity: multiplicity, KIND: KIND, specCurve: specCurve, verdict: verdict, encodeState: encodeState, decodeState: decodeState };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmReviewDash = api;
 })(typeof window !== "undefined" ? window : globalThis);
