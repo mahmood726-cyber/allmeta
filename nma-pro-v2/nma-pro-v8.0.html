@@ -616,7 +616,10 @@ buildMatrices(studies,reference,options={}){const effectMeasure=options.effectMe
 if(['OR','RR','HR'].includes(effectMeasure)){const byStudy=new Map();studies.forEach((s,i)=>{const key=s.name&&String(s.name).trim()?String(s.name).trim():`__row_${i}`;if(!byStudy.has(key))byStudy.set(key,[]);byStudy.get(key).push({idx:i,study:s})});const calcCC=(eVal,nVal)=>{const hasZero=eVal===0||eVal===nVal;let cc=0;if(hasZero){if(zeroCellCorrection==='haldane')cc=0.5;else if(zeroCellCorrection==='tacc')cc=0.5;else if(zeroCellCorrection==='reciprocal')cc=1/(2*Math.max(1,nVal));else if(zeroCellCorrection==='sweeting')cc=0.5;else if(zeroCellCorrection==='none')cc=0.001;else cc=0.5}return cc};
 byStudy.forEach(group=>{if(group.length<2)return;const studyZero=group.some(({study:st})=>{const e1=st.events1||0,e2=st.events2||0;return e1===0||e2===0||(st.n1-e1)===0||(st.n2-e2)===0});const armVarRaw=new Map();group.forEach(({study})=>{const addArm=(trt,e,n)=>{const nVal=Number(n);if(!trt||!Number.isFinite(nVal)||nVal<=0)return;const eRaw=Number(e);const eVal=Number.isFinite(eRaw)?Math.max(0,Math.min(nVal,eRaw)):0;const cc=calcCC(studyZero?0:eVal,nVal);const a=eVal+cc,b=(nVal-eVal)+cc;if(!(a>0&&b>0))return;const armV=effectMeasure==='RR'?1/a-1/(nVal+cc):1/a+1/b;// RR: var log risk (netmeta pairwise); until 2026-11-14 the log-odds variance
 if(!Number.isFinite(armV))return;const key=String(trt);if(!armVarRaw.has(key))armVarRaw.set(key,{sum:0,count:0});const slot=armVarRaw.get(key);slot.sum+=armV;slot.count+=1};addArm(study.treatment1,study.events1,study.n1);addArm(study.treatment2,study.events2,study.n2)});const armVar=new Map();armVarRaw.forEach((val,key)=>{armVar.set(key,val.count>0?val.sum/val.count:0)});
-for(let a=0;a<group.length;a++)for(let b=a+1;b<group.length;b++){const ga=group[a],gb=group[b];const sa=ga.study,sb=gb.study;let cov=0;const accumulate=t=>{if(!armVar.has(t))return;const va=armVar.get(t);const signA=sa.treatment1===t?1:sa.treatment2===t?-1:0;const signB=sb.treatment1===t?1:sb.treatment2===t?-1:0;if(signA!==0&&signB!==0)cov+=signA*signB*va};accumulate(String(sa.treatment1));if(sa.treatment2!==sa.treatment1)accumulate(String(sa.treatment2));if(Math.abs(cov)>0){const maxAbs=0.99*Math.sqrt(v[ga.idx]*v[gb.idx]);const clipped=Math.max(-maxAbs,Math.min(maxAbs,cov));V[ga.idx][gb.idx]=clipped;V[gb.idx][ga.idx]=clipped}}})}
+// Shared-arm covariance must use exactly the same corrected counts as the diagonal.
+// A zero-event arm can legitimately give correlation > .99. Capping it changes the
+// implied variance of the other two arms' contrast and makes the fit pivot-dependent.
+for(let a=0;a<group.length;a++)for(let b=a+1;b<group.length;b++){const ga=group[a],gb=group[b];const sa=ga.study,sb=gb.study;let cov=0;const accumulate=t=>{if(!armVar.has(t))return;const va=armVar.get(t);const signA=sa.treatment1===t?1:sa.treatment2===t?-1:0;const signB=sb.treatment1===t?1:sb.treatment2===t?-1:0;if(signA!==0&&signB!==0)cov+=signA*signB*va};accumulate(String(sa.treatment1));if(sa.treatment2!==sa.treatment1)accumulate(String(sa.treatment2));V[ga.idx][gb.idx]=cov;V[gb.idx][ga.idx]=cov}})}
 // V9-01: track per-row study id for τ²/2 off-diagonal correction in fitGLS.
 const studyIds=studies.map((s,i)=>s&&s.name&&String(s.name).trim()?String(s.name).trim():`__row_${i}`);
 // Multi-arm studies (netmeta 3.7.0). A study whose rows are ALL k(k-1)/2 pairwise contrasts of its k >= 3 arms has
@@ -647,7 +650,24 @@ if(!hasCov||allEventRR){const bad=FrequentistNMA.checkMultiArmStudy(studyIds[row
 for(const a of rows)for(const b of rows){if(a===b)continue;let c=0;const sa=studies[a],sb=studies[b];[String(sa.treatment1),String(sa.treatment2)].forEach(t=>{c+=sgn(sa,t)*sgn(sb,t)*va[t]});V[a][b]=c}}
 rows.forEach(i=>{if(sgn(studies[i],arms[0])===0)keep[i]=false})})}
 const dfQ=keep.filter(Boolean).length-p;
+this.assertCovariancePositiveDefinite(V,studyIds,keep,studies);
 return{X,y,v,V,W:v.map(vi=>1/vi),treatments,n,p,studies,studyIds,keep,Rre,dfQ,multiArm}},
+// Check only the independent contrasts: the full all-pairs covariance is singular
+// by construction. Scale each study block to correlations, then use strict Cholesky
+// pivots (no floor, clipping or jitter). Refuse invalid or numerically singular input
+// with its study name rather than silently changing the specified sampling model.
+assertCovariancePositiveDefinite(V,studyIds,keep,studies){
+const blocks=new Map();studyIds.forEach((id,i)=>{if(!keep[i])return;if(!blocks.has(id))blocks.set(id,[]);blocks.get(id).push(i)});
+blocks.forEach((rows,id)=>{const n=rows.length,L=Matrix.zeros(n,n),sd=rows.map(i=>Math.sqrt(V[i][i]));const tol=64*Number.EPSILON*n;
+const pairKey=i=>studies&&studies[i]?[String(studies[i].treatment1),String(studies[i].treatment2)].sort().join('|'):null;const repeated=rows.length>1&&new Set(rows.map(pairKey)).size<rows.length&&pairKey(rows[0])!==null;const refuse=()=>{if(repeated){const err=new Error(`Study "${id}" compares the same two treatments twice. If the rows are separate groups of people, give them different study names (separate trials need separate names).`);err.name='InvalidStudyCovariance';err.study=id;err.repeatedComparison=true;throw err}const err=new Error(`Study "${id}": sampling covariance of the independent contrasts is not positive definite (or is numerically singular). Check the arm counts and contrast variances; no covariance was clipped.`);err.name='InvalidStudyCovariance';err.study=id;throw err};
+if(sd.some(s=>!Number.isFinite(s)||!(s>0)))refuse();
+for(let i=0;i<n;i++)for(let j=0;j<=i;j++){
+let pivot=(V[rows[i]][rows[j]]/sd[i])/sd[j];
+if(!Number.isFinite(pivot))refuse();
+for(let k=0;k<j;k++)pivot-=L[i][k]*L[j][k];
+if(i===j){if(!(pivot>tol))refuse();L[i][j]=Math.sqrt(pivot)}else L[i][j]=pivot/L[j][j];
+}
+})},
 fitGLS(matrices,tau2=0){const{X,y,V,n,p,studyIds}=matrices;const Sigma=Matrix.zeros(n,n);
 // V9-01: random-effects heterogeneity covariance — diag = τ²; off-diag = τ²/2
 // for contrasts from the same multi-arm trial (advanced-stats.md "Multi-arm
