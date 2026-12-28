@@ -109,6 +109,16 @@
       else if (measure === "OR" && nAll === A.length) full.push(id); // meta::pairwise keeps all-event RR pairs (with a special sampling variance below).
       else S.push({ id: id, arms: A, zero: zero });
     });
+    // The all-event pair correction can make a reconstructed arm variance negative
+    // even with two all-event arms. Keep the engine's netmeta validity check; omit
+    // the whole count-derived study here, before graph, fit and R export are built.
+    if (measure === "RR") S = S.filter(function (s) {
+      if (s.arms.length < 3) return true;
+      var problem = E().checkStudies(contrasts({ measure: measure, S: [s] })).filter(function (p) { return /negative variance/.test(p); })[0];
+      if (!problem) return true;
+      notes.push("RR " + problem + "; left out of the pooled fit. netmeta refuses these multi-arm standard errors; this page continues with the remaining studies.");
+      return false;
+    });
     if (twice.length) notes.push(plural(twice.length, "study") + " left out because a treatment is listed twice: " + list(twice) + ". Add the rows together, or give them different names.");
     if (single.length) notes.push(plural(single.length, "study") + " left out with a single usable arm, so nothing to compare: " + list(single) + ".");
     if (none.length) notes.push(plural(none.length, "study") + " left out with no events in any arm, which says nothing about " + LONG[measure] + "s: " + list(none) + ".");

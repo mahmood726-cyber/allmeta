@@ -18,3 +18,21 @@ For three-arm boundary inputs, the fixture records both default netmeta REML and
 | Production results | Dynamic | Computed from entered counts; no review estimates are embedded in production code |
 
 The existing `empty-cells~RR` entry in the analysis-plan network reference was regenerated from the page's R check script after restoring its all-event two-arm study. R reported `MATCH 90/90`. Other entries were left unchanged.
+
+## PR 2223 second check
+
+`second-check.mjs` adds the owner's synthetic 21/21, 29/29, 61/64 three-arm input to the existing synthetic base network. It is not clinical evidence. The corrected pair variances imply a negative variance for arm C. Both count-input pages now omit that entire study before fitting and display its name and reason; direct TE/SE input still fails the original validity checks. The graph, study count and fit use the remaining studies. Empty or disconnected remaining networks are still refused.
+
+This is an explicit page omission policy, not an automatic R omission rule. `meta::pairwise` computes the corrected pair effects and standard errors, but `netmeta` refuses a negative reconstructed arm variance. `metafor::rma.mv` can fit these two independent contrasts when their supplied covariance is positive definite: that does not establish a valid independent-arm decomposition. `metafor::escalc(add=.5, to="only0", drop00=FALSE)` retains the all-event pair under its own correction convention; `drop00=TRUE` removes it. These conventions are not interchangeable.
+
+`second-check.R` corroborates these distinctions without installing anything. The separate `rr-multiarm-exclusion-live-r.test.mjs` skips if `Rscript` is absent; `RSCRIPT` can name an existing local executable. It passed locally with R 4.6.0 and the installed packages. The ordinary regression tests need no R executable and continue to use the original stored references. No values in `reference.json`, the review CSVs, or the original PR's reference table were changed.
+
+The optional 0.99 covariance cap is unchanged. The supplied second-check note gives rounded page/R estimates but no input for that particular zero-event study, and no matching stored R reference was found. The stored 0/10, 7/10, 6/10 case does not trigger the cap; it cannot verify the claimed 0.918 versus 0.906 case. Default netmeta covariance and the page's contrast-covariance REML are also distinct, as documented above, so a numerical correction here would need a matching reference.
+
+| Component | Static or dynamic | Disclosure |
+|---|---|---|
+| Second-check counts and names | Static synthetic input | Owner's counts; adversarial test label, not a clinical identifier |
+| Remaining test network | Static synthetic input | Read from the existing stored R fixture |
+| Expected omission fit | Dynamic control | Same page fit after physically removing the invalid study |
+| Live R diagnostic | Optional dynamic check | Separate test; no installation or network; absence skips cleanly |
+| Production exclusion and fit | Dynamic | Derived from entered counts and their contrast variances |
