@@ -3,8 +3,9 @@ import { armCsv, pairRows, wideCsv } from './fixtures/rr-boundary/second-check.m
 import { orderCases, sixOrders } from './fixtures/rr-boundary/arm-orders.mjs';
 
 // Keep this regression offline, including page assets and browser-side validation.
-test.beforeEach(async ({ context }) => {
-  await context.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+test.beforeEach(async ({ context, baseURL }) => {
+  const allowed = new Set(['127.0.0.1', 'localhost', new URL(baseURL || 'http://127.0.0.1').hostname]);
+  await context.route('**/*', route => allowed.has(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
 });
 
 for (const c of orderCases) for (const arms of sixOrders(c.arms)) {
