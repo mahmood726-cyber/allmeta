@@ -1,0 +1,2068 @@
+TAP version 13
+# Subtest: design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool
+ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool
+  ---
+  duration_ms: 123.5914
+  type: 'test'
+  ...
+# Subtest: fitAll: alpha defaults to 0.5, a value outside [0, 1] or not a number falls back to 0.5, 0 and 1 are kept; biasPrior is optional
+ok 2 - fitAll: alpha defaults to 0.5, a value outside [0, 1] or not a number falls back to 0.5, 0 and 1 are kept; biasPrior is optional
+  ---
+  duration_ms: 6.947
+  type: 'test'
+  ...
+# Subtest: power prior: the "fewer than two RCTs" warning appears exactly for 0 < alpha < 1, k_rct < 2, k_obs > 0
+ok 3 - power prior: the "fewer than two RCTs" warning appears exactly for 0 < alpha < 1, k_rct < 2, k_obs > 0
+  ---
+  duration_ms: 0.417
+  type: 'test'
+  ...
+# Subtest: weighted tau2 at 0 < alpha < 1 = generalised-Q moment estimate (an independent formula), including tau2 = 0 and one RCT
+ok 4 - weighted tau2 at 0 < alpha < 1 = generalised-Q moment estimate (an independent formula), including tau2 = 0 and one RCT
+  ---
+  duration_ms: 10.6035
+  type: 'test'
+  ...
+# Subtest: DL tau2 for large and small variance scales (no absolute cutoff) and the guards
+ok 5 - DL tau2 for large and small variance scales (no absolute cutoff) and the guards
+  ---
+  duration_ms: 0.5638
+  type: 'test'
+  ...
+# Subtest: stability flag: levels, MIN_OBS = 5, leave-one-out ranges and the two instability reasons follow the stated rules
+ok 6 - stability flag: levels, MIN_OBS = 5, leave-one-out ranges and the two instability reasons follow the stated rules
+  ---
+  duration_ms: 60.5524
+  type: 'test'
+  ...
+# Subtest: no observational studies: no bias estimate (null), bias variance 0, no stability flag
+ok 7 - no observational studies: no bias estimate (null), bias variance 0, no stability flag
+  ---
+  duration_ms: 0.2141
+  type: 'test'
+  ...
+# Subtest: tau2 does not lose precision for effects far from zero (centred sums of squares, 1e7 offset)
+ok 8 - tau2 does not lose precision for effects far from zero (centred sums of squares, 1e7 offset)
+  ---
+  duration_ms: 0.3823
+  type: 'test'
+  ...
+# Subtest: empty input and all-observational at alpha 0: no estimate, tau2 reported as 0, a warning
+ok 9 - empty input and all-observational at alpha 0: no estimate, tau2 reported as 0, a warning
+  ---
+  duration_ms: 0.3367
+  type: 'test'
+  ...
+# Subtest: fit: the final estimates are the exact maximum-likelihood solution (independent solver): tau2, outcome means, time effects, SEs, limits, log-likelihood
+ok 10 - fit: the final estimates are the exact maximum-likelihood solution (independent solver): tau2, outcome means, time effects, SEs, limits, log-likelihood
+  ---
+  duration_ms: 1366.1603
+  type: 'test'
+  ...
+# Subtest: fit: reference time, RoB shifts (map and scale), input filtering, and the two-row minimum
+ok 11 - fit: reference time, RoB shifts (map and scale), input filtering, and the two-row minimum
+  ---
+  duration_ms: 162.936
+  type: 'test'
+  ...
+# Subtest: fitOutcomeVar: outcome-specific variances, means, SEs, limits, log-likelihood = independent exact ML (DIAG structure)
+ok 12 - fitOutcomeVar: outcome-specific variances, means, SEs, limits, log-likelihood = independent exact ML (DIAG structure)
+  ---
+  duration_ms: 6732.0689
+  type: 'test'
+  ...
+# Subtest: fitOutcomeVar: input rules and options match fit (reference time, RoB shift, two-row minimum)
+ok 13 - fitOutcomeVar: input rules and options match fit (reference time, RoB shift, two-row minimum)
+  ---
+  duration_ms: 665.2202
+  type: 'test'
+  ...
+# Subtest: optimum property (GLS beta, zero score, non-negative variance) at every data scale, with homogeneous data, one outcome, few studies
+ok 14 - optimum property (GLS beta, zero score, non-negative variance) at every data scale, with homogeneous data, one outcome, few studies
+  ---
+  duration_ms: 561.2667
+  type: 'test'
+  ...
+# Subtest: study effects (BLUP) with RoB shifts: tau2 * sum((y - bias - mu - gamma) / v) / (1 + tau2 * sum(1 / v))
+ok 15 - study effects (BLUP) with RoB shifts: tau2 * sum((y - bias - mu - gamma) / v) / (1 + tau2 * sum(1 / v))
+  ---
+  duration_ms: 51.5626
+  type: 'test'
+  ...
+# Subtest: default bias map shifts nothing (only a map given by the user shifts); rows with variance 0 are not valid rows
+ok 16 - default bias map shifts nothing (only a map given by the user shifts); rows with variance 0 are not valid rows
+  ---
+  duration_ms: 30.0451
+  type: 'test'
+  ...
+# Subtest: information matrix with an entry of exactly 1: the inverse still eliminates it (3 rows, 2 outcomes, 2 periods)
+ok 17 - information matrix with an entry of exactly 1: the inverse still eliminates it (3 rows, 2 outcomes, 2 periods)
+  ---
+  duration_ms: 24.8623
+  type: 'test'
+  ...
+# Subtest: identical effects: a result with variance 0, not a refusal
+ok 18 - identical effects: a result with variance 0, not a refusal
+  ---
+  duration_ms: 0.5626
+  type: 'test'
+  ...
+# Subtest: two maxima in one outcome (variance 0 and a large variance): the higher one is found, between the right grid neighbours
+ok 19 - two maxima in one outcome (variance 0 and a large variance): the higher one is found, between the right grid neighbours
+  ---
+  duration_ms: 2.9334
+  type: 'test'
+  ...
+# Subtest: few rows with very unequal variances: the first iteration does not end in "cannot be separated"
+ok 20 - few rows with very unequal variances: the first iteration does not end in "cannot be separated"
+  ---
+  duration_ms: 5.224
+  type: 'test'
+  ...
+# Subtest: snapshot page: unrated lists the 1-based input rows with no rating in force, only for studies published by the snapshot
+ok 21 - snapshot page: unrated lists the 1-based input rows with no rating in force, only for studies published by the snapshot
+  ---
+  duration_ms: 3.1181
+  type: 'test'
+  ...
+# Subtest: joint model: warning for one study, as many effects as rows, study effects absorbed by outcome or time; none for ordinary data
+ok 22 - joint model: warning for one study, as many effects as rows, study effects absorbed by outcome or time; none for ordinary data
+  ---
+  duration_ms: 36.6048
+  type: 'test'
+  ...
+# Subtest: joint model: no warning for 5 studies reporting 2 outcomes at 2 times (19 rows); study effects are not absorbed
+ok 23 - joint model: no warning for 5 studies reporting 2 outcomes at 2 times (19 rows); study effects are not absorbed
+  ---
+  duration_ms: 109.9258
+  type: 'test'
+  ...
+# Subtest: pool at a snapshot equals the independent PM re-pool; prediction interval = mu +/- qt(.975, k-1) * sqrt(tau2 + se^2)
+ok 24 - pool at a snapshot equals the independent PM re-pool; prediction interval = mu +/- qt(.975, k-1) * sqrt(tau2 + se^2)
+  ---
+  duration_ms: 604.2772
+  type: 'test'
+  ...
+# Subtest: rating on the snapshot date counts; a tie keeps the first rating; unknown rating = bias 0; exclusion reports k = 0
+ok 25 - rating on the snapshot date counts; a tie keeps the first rating; unknown rating = bias 0; exclusion reports k = 0
+  ---
+  duration_ms: 0.7869
+  type: 'test'
+  ...
+# Subtest: drift: first snapshot 0, then differences, null next to a snapshot without an estimate
+ok 26 - drift: first snapshot 0, then differences, null next to a snapshot without an estimate
+  ---
+  duration_ms: 1.2846
+  type: 'test'
+  ...
+# Subtest: defaultSnapshots: 90-day grid from the first to the last date, last date always included, own interval honoured
+ok 27 - defaultSnapshots: 90-day grid from the first to the last date, last date always included, own interval honoured
+  ---
+  duration_ms: 2.5396
+  type: 'test'
+  ...
+# Subtest: biasSensitivity: default scales, table = independent re-pool, tipping scale found by an independent scan
+ok 28 - biasSensitivity: default scales, table = independent re-pool, tipping scale found by an independent scan
+  ---
+  duration_ms: 16448.1552
+  type: 'test'
+  ...
+# Subtest: biasSensitivity: own scales, own null, own maxScale; maxScale limits the search; grid step and bisection are exact
+ok 29 - biasSensitivity: own scales, own null, own maxScale; maxScale limits the search; grid step and bisection are exact
+  ---
+  duration_ms: 1031.4666
+  type: 'test'
+  ...
+# Subtest: sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording
+ok 30 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording
+  ---
+  duration_ms: 560.1117
+  type: 'test'
+  ...
+# Subtest: updateForecast: refuses a snapshot without an estimate (SE zero too); notes RoB down-weighting only when some bias > 0
+ok 31 - updateForecast: refuses a snapshot without an estimate (SE zero too); notes RoB down-weighting only when some bias > 0
+  ---
+  duration_ms: 1.3025
+  type: 'test'
+  ...
+# Subtest: tipping factor between 1 and 1.01 is found by bisection (not reported as the first grid step)
+ok 32 - tipping factor between 1 and 1.01 is found by bisection (not reported as the first grid step)
+  ---
+  duration_ms: 4.7899
+  type: 'test'
+  ...
+# Subtest: the null value on a limit of the interval does not exclude it (both limits); the same for the tipping search
+ok 33 - the null value on a limit of the interval does not exclude it (both limits); the same for the tipping search
+  ---
+  duration_ms: 590.5039
+  type: 'test'
+  ...
+# Subtest: maxScale below 1 is honoured; a required information or target effect of 0 is not taken as given
+ok 34 - maxScale below 1 is honoured; a required information or target effect of 0 is not taken as given
+  ---
+  duration_ms: 243.4343
+  type: 'test'
+  ...
+# Subtest: first look with information below 1 (SE above 1) is kept; equal or relatively-1e-12 larger information is skipped, clearly larger is kept
+ok 35 - first look with information below 1 (SE above 1) is kept; equal or relatively-1e-12 larger information is skipped, clearly larger is kept
+  ---
+  duration_ms: 17.1219
+  type: 'test'
+  ...
+# Subtest: default snapshot grid: one step is exactly intervalDays * 24 * 3600 * 1000 ms over a long span
+ok 36 - default snapshot grid: one step is exactly intervalDays * 24 * 3600 * 1000 ms over a long span
+  ---
+  duration_ms: 65.9824
+  type: 'test'
+  ...
+# Subtest: a null value equal to the upper limit does not count as excluded in the tipping search either
+ok 37 - a null value equal to the upper limit does not count as excluded in the tipping search either
+  ---
+  duration_ms: 145.0192
+  type: 'test'
+  ...
+# Subtest: a z exactly on the fixed-sample line or on the sequential boundary counts as reached
+ok 38 - a z exactly on the fixed-sample line or on the sequential boundary counts as reached
+  ---
+  duration_ms: 0.5573
+  type: 'test'
+  ...
+#   exact-reference: 374 compared (267 independent), 66 correctly refused, min-norm refused 160 estimable, worst rel err 5.12e-9
+# Subtest: multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused
+ok 39 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused
+  ---
+  duration_ms: 64.4915
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: a 3-arm study given as all three pairs is refused (rows >= arms)
+ok 40 - multi-outcome-nma: a 3-arm study given as all three pairs is refused (rows >= arms)
+  ---
+  duration_ms: 0.3671
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit
+ok 41 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit
+  ---
+  duration_ms: 0.6383
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma page: shows the refusal and says how to enter a multi-arm study
+ok 42 - multi-outcome-nma page: shows the refusal and says how to enter a multi-arm study
+  ---
+  duration_ms: 8.3176
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma page: a study name with markup or & in a refusal is shown as text, not HTML
+ok 43 - multi-outcome-nma page: a study name with markup or & in a refusal is shown as text, not HTML
+  ---
+  duration_ms: 38.6024
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma page: a treatment name with markup is shown as text in the refusal and in the results
+ok 44 - multi-outcome-nma page: a treatment name with markup is shown as text in the refusal and in the results
+  ---
+  duration_ms: 4.8305
+  type: 'test'
+  ...
+# Subtest: nmi: both subgroups at the same EM level are pooled by inverse variance (R rma FE + netmeta)
+ok 45 - nmi: both subgroups at the same EM level are pooled by inverse variance (R rma FE + netmeta)
+  ---
+  duration_ms: 4.3691
+  type: 'test'
+  ...
+# Subtest: nmi: an overall-first design (reference convention) still passes row 0 through
+ok 46 - nmi: an overall-first design (reference convention) still passes row 0 through
+  ---
+  duration_ms: 0.3479
+  type: 'test'
+  ...
+# Subtest: nmi page: asks for subgroup pooling and labels it (driven in the browser spec)
+ok 47 - nmi page: asks for subgroup pooling and labels it (driven in the browser spec)
+  ---
+  duration_ms: 117.0064
+  type: 'test'
+  ...
+# Subtest: cross-design: power-prior tau^2 uses alpha-scaled weights (R GENQ)
+ok 48 - cross-design: power-prior tau^2 uses alpha-scaled weights (R GENQ)
+  ---
+  duration_ms: 1.5419
+  type: 'test'
+  ...
+# Subtest: cross-design: continuous at alpha = 0 and equal to the naive DL pool at alpha = 1
+ok 49 - cross-design: continuous at alpha = 0 and equal to the naive DL pool at alpha = 1
+  ---
+  duration_ms: 117.2211
+  type: 'test'
+  ...
+# Subtest: cross-design: with one RCT the power prior says tau^2 comes from the observational studies
+ok 50 - cross-design: with one RCT the power prior says tau^2 comes from the observational studies
+  ---
+  duration_ms: 0.5155
+  type: 'test'
+  ...
+# Subtest: nma-global-inconsistency: bus names with commas, quotes or a leading \# keep their identity
+ok 51 - nma-global-inconsistency: bus names with commas, quotes or a leading \# keep their identity
+  ---
+  duration_ms: 63.7133
+  type: 'test'
+  ...
+# Subtest: nma-global-inconsistency: quoted fields are read as one name; a broken quote is refused by line
+ok 52 - nma-global-inconsistency: quoted fields are read as one name; a broken quote is refused by line
+  ---
+  duration_ms: 6.0369
+  type: 'test'
+  ...
+# Subtest: network pages: a first line of words is skipped with a visible warning; documented headers quietly; missing markers refused
+ok 53 - network pages: a first line of words is skipped with a visible warning; documented headers quietly; missing markers refused
+  ---
+  duration_ms: 163.4428
+  type: 'test'
+  ...
+# Subtest: cross-network page: a contrast name with markup is shown as text in the table and the warnings
+ok 54 - cross-network page: a contrast name with markup is shown as text in the table and the warnings
+  ---
+  duration_ms: 67.9692
+  type: 'test'
+  ...
+# Subtest: network pages: a number too large to be finite (1e309) is refused, never read as Infinity
+ok 55 - network pages: a number too large to be finite (1e309) is refused, never read as Infinity
+  ---
+  duration_ms: 9.457
+  type: 'test'
+  ...
+# Subtest: nma-global-inconsistency: design labels and treatments named like Object.prototype members are ordinary names
+ok 56 - nma-global-inconsistency: design labels and treatments named like Object.prototype members are ordinary names
+  ---
+  duration_ms: 6.5307
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: a treatment named __proto__ gets its own effect row
+ok 57 - multi-outcome-nma: a treatment named __proto__ gets its own effect row
+  ---
+  duration_ms: 0.5085
+  type: 'test'
+  ...
+# Subtest: nmi: a rank-deficient design is not pooled: observed target row, estimable target (R), refusal otherwise
+ok 58 - nmi: a rank-deficient design is not pooled: observed target row, estimable target (R), refusal otherwise
+  ---
+  duration_ms: 2.1014
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: complementary outcome rows for one contrast are merged; an outcome given twice is refused
+ok 59 - multi-outcome-nma: complementary outcome rows for one contrast are merged; an outcome given twice is refused
+  ---
+  duration_ms: 37.5949
+  type: 'test'
+  ...
+# Subtest: nmi: a rank-deficient design is fitted by regression even at an observed target (R lm)
+ok 60 - nmi: a rank-deficient design is fitted by regression even at an observed target (R lm)
+  ---
+  duration_ms: 0.3686
+  type: 'test'
+  ...
+# Subtest: nma-global-inconsistency: a \# line that is a complete row is read as data (as main did) and warned about
+ok 61 - nma-global-inconsistency: a \# line that is a complete row is read as data (as main did) and warned about
+  ---
+  duration_ms: 8.5549
+  type: 'test'
+  ...
+# Subtest: cross-design, cross-network: \# lines are comments, as on main
+ok 62 - cross-design, cross-network: \# lines are comments, as on main
+  ---
+  duration_ms: 32.4456
+  type: 'test'
+  ...
+# Subtest: cross-design page: the power prior shows its fewer-than-two-RCTs warning
+ok 63 - cross-design page: the power prior shows its fewer-than-two-RCTs warning
+  ---
+  duration_ms: 58.8779
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B
+ok 64 - multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B
+  ---
+  duration_ms: 32.9615
+  type: 'test'
+  ...
+# Subtest: nma-global-inconsistency: a typed design label cannot merge with another comparison's generated name
+ok 65 - nma-global-inconsistency: a typed design label cannot merge with another comparison's generated name
+  ---
+  duration_ms: 6.2503
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names
+ok 66 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names
+  ---
+  duration_ms: 583.5804
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE
+ok 67 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE
+  ---
+  duration_ms: 92.4303
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: no ok:true fit has an SE of 0 or a non-PSD Sigma (seeded random 3-outcome networks, missing outcomes)
+ok 68 - multi-outcome-nma: no ok:true fit has an SE of 0 or a non-PSD Sigma (seeded random 3-outcome networks, missing outcomes)
+  ---
+  duration_ms: 513.7423
+  type: 'test'
+  ...
+# Subtest: nmi: decimal collinear subgroups are detected as rank-deficient (R lm 1.0, SE 0.057735026919)
+ok 69 - nmi: decimal collinear subgroups are detected as rank-deficient (R lm 1.0, SE 0.057735026919)
+  ---
+  duration_ms: 17.9478
+  type: 'test'
+  ...
+# Subtest: nmi: interpolation is invariant to modifier units, shifts and subgroup order (rounds 8 and 9)
+ok 70 - nmi: interpolation is invariant to modifier units, shifts and subgroup order (rounds 8 and 9)
+  ---
+  duration_ms: 199.1029
+  type: 'test'
+  ...
+# Subtest: nmi: distinct close levels are distinct; every cov mode survives large origins and tiny spreads without throwing
+ok 71 - nmi: distinct close levels are distinct; every cov mode survives large origins and tiny spreads without throwing
+  ---
+  duration_ms: 55.764
+  type: 'test'
+  ...
+# Subtest: nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 seeded designs + rounds 8-11)
+ok 72 - nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 seeded designs + rounds 8-11)
+  ---
+  duration_ms: 1963.0296
+  type: 'test'
+  ...
+# Subtest: nma-global-inconsistency: two-arm bus studies whose names hold ":" are not read as one multi-arm design (Codex repro)
+ok 73 - nma-global-inconsistency: two-arm bus studies whose names hold ":" are not read as one multi-arm design (Codex repro)
+  ---
+  duration_ms: 4.0169
+  type: 'test'
+  ...
+# Subtest: nma-global-inconsistency: treatment names holding ":", ",", "|", "\\" or spaces never change the fit (bus import)
+ok 74 - nma-global-inconsistency: treatment names holding ":", ",", "|", "\\" or spaces never change the fit (bus import)
+  ---
+  duration_ms: 254.6628
+  type: 'test'
+  ...
+# Subtest: only the first content line can be a header, on all five text-input pages
+ok 75 - only the first content line can be a header, on all five text-input pages
+  ---
+  duration_ms: 145.1363
+  type: 'test'
+  ...
+# Subtest: cross-design page: a pooled result warning is escaped in the results row
+ok 76 - cross-design page: a pooled result warning is escaped in the results row
+  ---
+  duration_ms: 0.9094
+  type: 'test'
+  ...
+# Subtest: balanced studies (same levels, same SEs): the shift is not put down to imbalance
+ok 77 - balanced studies (same levels, same SEs): the shift is not put down to imbalance
+  ---
+  duration_ms: 101.1627
+  type: 'test'
+  ...
+# Subtest: a comparison that has a direct study is not called indirect, even when the studies differ
+ok 78 - a comparison that has a direct study is not called indirect, even when the studies differ
+  ---
+  duration_ms: 19.1626
+  type: 'test'
+  ...
+# Subtest: the example (unbalanced studies, indirect B→C) still points to the imbalance, with the levels
+ok 79 - the example (unbalanced studies, indirect B→C) still points to the imbalance, with the levels
+  ---
+  duration_ms: 15.5561
+  type: 'test'
+  ...
+# Subtest: a shift within one standard error carries no explanation
+ok 80 - a shift within one standard error carries no explanation
+  ---
+  duration_ms: 15.4117
+  type: 'test'
+  ...
+# \# 2083 limit pairs checked
+# Subtest: cross-design: every estimator reports limits = estimate -/+ z * SE
+ok 81 - cross-design: every estimator reports limits = estimate -/+ z * SE
+  ---
+  duration_ms: 215.7886
+  type: 'test'
+  ...
+# Subtest: cross-network: synthesis limits = estimate -/+ z * SE
+ok 82 - cross-network: synthesis limits = estimate -/+ z * SE
+  ---
+  duration_ms: 42.9967
+  type: 'test'
+  ...
+# Subtest: everything-model: outcome limits = estimate -/+ z * SE
+ok 83 - everything-model: outcome limits = estimate -/+ z * SE
+  ---
+  duration_ms: 3719.2588
+  type: 'test'
+  ...
+# Subtest: living-rob-pool: snapshot limits = estimate -/+ z * SE
+ok 84 - living-rob-pool: snapshot limits = estimate -/+ z * SE
+  ---
+  duration_ms: 242.2422
+  type: 'test'
+  ...
+# Subtest: enough limits were checked
+ok 85 - enough limits were checked
+  ---
+  duration_ms: 1.1227
+  type: 'test'
+  ...
+# \# prior fit vs rma.mv: 2292 values, max scaled difference 3.23e-15
+# \# stability: 291 datasets, max scaled difference 9.61e-14
+# Subtest: informative bias prior: mu and SE equal rma.mv(y - m*obs, V, "FE") for 400 datasets x 3 priors (1e-9 of the data scale)
+ok 86 - informative bias prior: mu and SE equal rma.mv(y - m*obs, V, "FE") for 400 datasets x 3 priors (1e-9 of the data scale)
+  ---
+  duration_ms: 87.7375
+  type: 'test'
+  ...
+# Subtest: limits of the prior: sd -> large gives the RCT pool, sd = 0 and a known bias treats the observational pool as corrected
+ok 87 - limits of the prior: sd -> large gives the RCT pool, sd = 0 and a known bias treats the observational pool as corrected
+  ---
+  duration_ms: 5.6408
+  type: 'test'
+  ...
+# Subtest: prior input and sample refusals: bad sd, no RCTs, no observational studies, user sigma2
+ok 88 - prior input and sample refusals: bad sd, no RCTs, no observational studies, user sigma2
+  ---
+  duration_ms: 0.6544
+  type: 'test'
+  ...
+# Subtest: stability: leave-one-out sigma2 and delta equal metafor for every dataset with >= 2 observational studies
+ok 89 - stability: leave-one-out sigma2 and delta equal metafor for every dataset with >= 2 observational studies
+  ---
+  duration_ms: 91.8448
+  type: 'test'
+  ...
+# Subtest: stability levels: none / not-estimable / unstable / ok, with the reason in words
+ok 90 - stability levels: none / not-estimable / unstable / ok, with the reason in words
+  ---
+  duration_ms: 0.6149
+  type: 'test'
+  ...
+# Subtest: page: with two observational studies the instability flag is shown, with its leave-one-out ranges
+ok 91 - page: with two observational studies the instability flag is shown, with its leave-one-out ranges
+  ---
+  duration_ms: 40.4205
+  type: 'test'
+  ...
+# Subtest: page: the prior row appears only when mean and SD are given, equals the engine, and says how much the observational studies carry
+ok 92 - page: the prior row appears only when mean and SD are given, equals the engine, and says how much the observational studies carry
+  ---
+  duration_ms: 7.3749
+  type: 'test'
+  ...
+# Subtest: page: half a prior, or a non-number, is refused by name; the R code has no prior block without a prior
+ok 93 - page: half a prior, or a non-number, is refused by name; the R code has no prior block without a prior
+  ---
+  duration_ms: 49.6157
+  type: 'test'
+  ...
+# \# naive pool equals rma(method = "DL") with the t(k-1) prediction interval: 2794 values, max scaled difference 3.30e-12
+# \# power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior: 1196 values, max scaled difference 1.47e-14
+# \# design bias: mu, SE, tau2 equal rma(RCTs, "DL"): 1146 values, max scaled difference 7.33e-15
+# \# design bias: biasVar equals the DL moment estimate on the observational studies (any units): 341 values, max scaled difference 3.63e-15
+# \# design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances: 682 values, max scaled difference 1.92e-14
+# Subtest: fixture: 400 cases from metafor 4.8
+ok 94 - fixture: 400 cases from metafor 4.8
+  ---
+  duration_ms: 2.6482
+  type: 'test'
+  ...
+# Subtest: naive pool equals rma(method = "DL") with the t(k-1) prediction interval
+ok 95 - naive pool equals rma(method = "DL") with the t(k-1) prediction interval
+  ---
+  duration_ms: 190.664
+  type: 'test'
+  ...
+# Subtest: power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior
+ok 96 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior
+  ---
+  duration_ms: 228.6091
+  type: 'test'
+  ...
+# Subtest: design bias: mu, SE, tau2 equal rma(RCTs, "DL")
+ok 97 - design bias: mu, SE, tau2 equal rma(RCTs, "DL")
+  ---
+  duration_ms: 199.2135
+  type: 'test'
+  ...
+# Subtest: design bias: biasVar equals the DL moment estimate on the observational studies (any units)
+ok 98 - design bias: biasVar equals the DL moment estimate on the observational studies (any units)
+  ---
+  duration_ms: 115.7315
+  type: 'test'
+  ...
+# Subtest: design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances
+ok 99 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances
+  ---
+  duration_ms: 143.7846
+  type: 'test'
+  ...
+# Subtest: design bias without observational studies: no bias estimate
+ok 100 - design bias without observational studies: no bias estimate
+  ---
+  duration_ms: 0.2652
+  type: 'test'
+  ...
+# Subtest: header "label, yi, se, design": the column is read as SE (same results as the variances), and the page says so
+ok 101 - header "label, yi, se, design": the column is read as SE (same results as the variances), and the page says so
+  ---
+  duration_ms: 107.0712
+  type: 'test'
+  ...
+# Subtest: header "label, yi, sei, design": the column is read as SE (same results as the variances), and the page says so
+ok 102 - header "label, yi, sei, design": the column is read as SE (same results as the variances), and the page says so
+  ---
+  duration_ms: 14.6806
+  type: 'test'
+  ...
+# Subtest: header "label, yi, seTE, design": the column is read as SE (same results as the variances), and the page says so
+ok 103 - header "label, yi, seTE, design": the column is read as SE (same results as the variances), and the page says so
+  ---
+  duration_ms: 48.9424
+  type: 'test'
+  ...
+# Subtest: header "label, yi, SE, design": the column is read as SE (same results as the variances), and the page says so
+ok 104 - header "label, yi, SE, design": the column is read as SE (same results as the variances), and the page says so
+  ---
+  duration_ms: 49.8656
+  type: 'test'
+  ...
+# Subtest: header "label, yi, std.err, design": the column is read as SE (same results as the variances), and the page says so
+ok 105 - header "label, yi, std.err, design": the column is read as SE (same results as the variances), and the page says so
+  ---
+  duration_ms: 59.0959
+  type: 'test'
+  ...
+# Subtest: header "label, yi, stderr, design": the column is read as SE (same results as the variances), and the page says so
+ok 106 - header "label, yi, stderr, design": the column is read as SE (same results as the variances), and the page says so
+  ---
+  duration_ms: 33.4868
+  type: 'test'
+  ...
+# Subtest: header "label, yi, se_logOR, design": the column is read as SE (same results as the variances), and the page says so
+ok 107 - header "label, yi, se_logOR, design": the column is read as SE (same results as the variances), and the page says so
+  ---
+  duration_ms: 103.5725
+  type: 'test'
+  ...
+# Subtest: the R script of an SE-header input carries variances
+ok 108 - the R script of an SE-header input carries variances
+  ---
+  duration_ms: 41.9734
+  type: 'test'
+  ...
+# Subtest: a variance header, or no header, is read as before, without the SE note
+ok 109 - a variance header, or no header, is read as before, without the SE note
+  ---
+  duration_ms: 229.5946
+  type: 'test'
+  ...
+# Subtest: header "label, yi, se_squared, design": already a variance, so it is not squared again
+ok 110 - header "label, yi, se_squared, design": already a variance, so it is not squared again
+  ---
+  duration_ms: 88.099
+  type: 'test'
+  ...
+# Subtest: header "label, yi, SE_sq, design": already a variance, so it is not squared again
+ok 111 - header "label, yi, SE_sq, design": already a variance, so it is not squared again
+  ---
+  duration_ms: 58.5505
+  type: 'test'
+  ...
+# Subtest: header "label, yi, se2, design": already a variance, so it is not squared again
+ok 112 - header "label, yi, se2, design": already a variance, so it is not squared again
+  ---
+  duration_ms: 25.3186
+  type: 'test'
+  ...
+# Subtest: header "label,y_o1,se_squared_o1,design": already a variance, so it is not squared again
+ok 113 - header "label,y_o1,se_squared_o1,design": already a variance, so it is not squared again
+  ---
+  duration_ms: 19.6262
+  type: 'test'
+  ...
+# Subtest: header "label, logOR, SE_sq_logOR, design": already a variance, so it is not squared again
+ok 114 - header "label, logOR, SE_sq_logOR, design": already a variance, so it is not squared again
+  ---
+  duration_ms: 12.1256
+  type: 'test'
+  ...
+# Subtest: header "label, y1, se_sq1, design": already a variance, so it is not squared again
+ok 115 - header "label, y1, se_sq1, design": already a variance, so it is not squared again
+  ---
+  duration_ms: 29.6953
+  type: 'test'
+  ...
+# Subtest: header "label, yi, squared_se, design": already a variance, so it is not squared again
+ok 116 - header "label, yi, squared_se, design": already a variance, so it is not squared again
+  ---
+  duration_ms: 34.6284
+  type: 'test'
+  ...
+# Subtest: header "label, yi, SE^2, design": already a variance, so it is not squared again
+ok 117 - header "label, yi, SE^2, design": already a variance, so it is not squared again
+  ---
+  duration_ms: 76.1964
+  type: 'test'
+  ...
+# Subtest: header "label, logOR, selogOR, design": the column is read as SE
+ok 118 - header "label, logOR, selogOR, design": the column is read as SE
+  ---
+  duration_ms: 144.8945
+  type: 'test'
+  ...
+# Subtest: header "label, logOR, SE(logOR), design": the column is read as SE
+ok 119 - header "label, logOR, SE(logOR), design": the column is read as SE
+  ---
+  duration_ms: 25.2428
+  type: 'test'
+  ...
+# Subtest: header "label, logRR, SE (log RR), design": the column is read as SE
+ok 120 - header "label, logRR, SE (log RR), design": the column is read as SE
+  ---
+  duration_ms: 66.2746
+  type: 'test'
+  ...
+# Subtest: header "label, y2, se2, design": the column is read as SE
+ok 121 - header "label, y2, se2, design": the column is read as SE
+  ---
+  duration_ms: 88.2618
+  type: 'test'
+  ...
+# Subtest: header "label, y_o1, se_o1, design": the column is read as SE
+ok 122 - header "label, y_o1, se_o1, design": the column is read as SE
+  ---
+  duration_ms: 60.0818
+  type: 'test'
+  ...
+# Subtest: se_squared_o1 with variance 0.04: SE 0.1 and an interval that includes zero (it was SE 0.02, 0.061 to 0.139)
+ok 123 - se_squared_o1 with variance 0.04: SE 0.1 and an interval that includes zero (it was SE 0.02, 0.061 to 0.139)
+  ---
+  duration_ms: 95.4985
+  type: 'test'
+  ...
+# Subtest: no RCTs: the design-bias row says it is the naive pool
+ok 124 - no RCTs: the design-bias row says it is the naive pool
+  ---
+  duration_ms: 64.0366
+  type: 'test'
+  ...
+# Subtest: alpha 50 is refused and leaves no result
+ok 125 - alpha 50 is refused and leaves no result
+  ---
+  duration_ms: 35.0984
+  type: 'test'
+  ...
+# Subtest: alpha -1 is refused and leaves no result
+ok 126 - alpha -1 is refused and leaves no result
+  ---
+  duration_ms: 41.213
+  type: 'test'
+  ...
+# Subtest: alpha 1.2 is refused and leaves no result
+ok 127 - alpha 1.2 is refused and leaves no result
+  ---
+  duration_ms: 3.8067
+  type: 'test'
+  ...
+# Subtest: alpha 0, 0.5, 1 and the empty field (0.5) still compute, labelled with the alpha used
+ok 128 - alpha 0, 0.5, 1 and the empty field (0.5) still compute, labelled with the alpha used
+  ---
+  duration_ms: 80.0005
+  type: 'test'
+  ...
+# Subtest: cross-design: no observational studies means no bias estimate, not 0.000
+ok 129 - cross-design: no observational studies means no bias estimate, not 0.000
+  ---
+  duration_ms: 4.813
+  type: 'test'
+  ...
+# Subtest: cross-network: a bias offset is shown only for a stream that has studies
+ok 130 - cross-network: a bias offset is shown only for a stream that has studies
+  ---
+  duration_ms: 5.0809
+  type: 'test'
+  ...
+# Subtest: cross-network: default A_vs_B synthesis SE equals the R design-offset model (0.08288684)
+ok 131 - cross-network: default A_vs_B synthesis SE equals the R design-offset model (0.08288684)
+  ---
+  duration_ms: 52.7432
+  type: 'test'
+  ...
+# Subtest: cross-network: page renders the corrected SE in the table
+ok 132 - cross-network: page renders the corrected SE in the table
+  ---
+  duration_ms: 95.303
+  type: 'test'
+  ...
+# Subtest: cross-network: with sigma2_obs > 0 the synthesis is never more precise than the RCT anchor
+ok 133 - cross-network: with sigma2_obs > 0 the synthesis is never more precise than the RCT anchor
+  ---
+  duration_ms: 1.265
+  type: 'test'
+  ...
+# Subtest: cross-network: cited GetReal review is Res Synth Methods 2016;7:236-263 (PubMed 26754852)
+ok 134 - cross-network: cited GetReal review is Res Synth Methods 2016;7:236-263 (PubMed 26754852)
+  ---
+  duration_ms: 1.3041
+  type: 'test'
+  ...
+# cross-network bias prior max relative difference vs rma.mv: 5.658633702226055e-16
+# Subtest: bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts
+ok 135 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts
+  ---
+  duration_ms: 172.0288
+  type: 'test'
+  ...
+# Subtest: bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not
+ok 136 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not
+  ---
+  duration_ms: 0.7975
+  type: 'test'
+  ...
+# Subtest: bias prior: a stream without a prior is left out with a warning; a single observational row is used when its bias is given
+ok 137 - bias prior: a stream without a prior is left out with a warning; a single observational row is used when its bias is given
+  ---
+  duration_ms: 1.5132
+  type: 'test'
+  ...
+# Subtest: bias prior: no RCT, no prior effect (no anchor to correct against); invalid prior fields are ignored by the engine
+ok 138 - bias prior: no RCT, no prior effect (no anchor to correct against); invalid prior fields are ignored by the engine
+  ---
+  duration_ms: 0.3577
+  type: 'test'
+  ...
+# Subtest: bias prior: largest relative difference vs R (printed for the record)
+ok 139 - bias prior: largest relative difference vs R (printed for the record)
+  ---
+  duration_ms: 1.559
+  type: 'test'
+  ...
+# cross-network max relative differences vs R: {"mu_synthesis":2.418052579308973e-15,"se_synthesis":6.093228944619304e-16,"mu_anchor":9.443719018340157e-16,"se_anchor":5.650781466656945e-16,"delta_ipd":9.202072979878649e-14,"delta_obs":1.0587911840678758e-13,"tau2_rct":1.8098975311877142e-15,"sigma2_ipd":7.056947193455961e-13,"sigma2_obs":1.2360714214121547e-14,"pi":5.346895479542771e-12,"gls":7.254157737926885e-15}
+# Subtest: cross-network fixture
+ok 140 - cross-network fixture
+  ---
+  duration_ms: 1.5079
+  type: 'test'
+  ...
+# Subtest: cross-network: anchor, offsets, bias variances and synthesis equal the R reference
+ok 141 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference
+  ---
+  duration_ms: 77.3726
+  type: 'test'
+  ...
+# Subtest: cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression
+ok 142 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression
+  ---
+  duration_ms: 109.6938
+  type: 'test'
+  ...
+# Subtest: cross-network: largest differences (printed for the record)
+ok 143 - cross-network: largest differences (printed for the record)
+  ---
+  duration_ms: 1.2146
+  type: 'test'
+  ...
+# Subtest: cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)
+ok 144 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)
+  ---
+  duration_ms: 0.776
+  type: 'test'
+  ...
+# Subtest: cross-network: with sigma2 > 0 the SE is strictly larger than the anchor SE
+ok 145 - cross-network: with sigma2 > 0 the SE is strictly larger than the anchor SE
+  ---
+  duration_ms: 15.2189
+  type: 'test'
+  ...
+# Subtest: cross-network: the obs rows carry no information about mu (shifting them all leaves the synthesis unchanged)
+ok 146 - cross-network: the obs rows carry no information about mu (shifting them all leaves the synthesis unchanged)
+  ---
+  duration_ms: 1.1335
+  type: 'test'
+  ...
+# Subtest: cross-network: the page note states the sigma2 > 0 case (SE larger than the anchor, no gain in precision)
+ok 147 - cross-network: the page note states the sigma2 > 0 case (SE larger than the anchor, no gain in precision)
+  ---
+  duration_ms: 0.8937
+  type: 'test'
+  ...
+# Subtest: decimal commas are not read as other numbers: the lines are named and nothing is fitted from them
+ok 148 - decimal commas are not read as other numbers: the lines are named and nothing is fitted from them
+  ---
+  duration_ms: 34.2343
+  type: 'test'
+  ...
+# Subtest: a value that is not a whole number field is refused by line, not truncated or dropped silently
+ok 149 - a value that is not a whole number field is refused by line, not truncated or dropped silently
+  ---
+  duration_ms: 30.6295
+  type: 'test'
+  ...
+# Subtest: effects in small units: tau2, estimates and SEs are not printed as 0.0000
+ok 150 - effects in small units: tau2, estimates and SEs are not printed as 0.0000
+  ---
+  duration_ms: 45.5447
+  type: 'test'
+  ...
+# Subtest: editing the data or the bias scale clears the previous fit
+ok 151 - editing the data or the bias scale clears the previous fit
+  ---
+  duration_ms: 106.1081
+  type: 'test'
+  ...
+# Subtest: fitOutcomeVar returns the highest maximum: one outcome, five studies
+ok 152 - fitOutcomeVar returns the highest maximum: one outcome, five studies
+  ---
+  duration_ms: 30.8593
+  type: 'test'
+  ...
+# Subtest: fitOutcomeVar returns the highest maximum: two outcomes, a
+ok 153 - fitOutcomeVar returns the highest maximum: two outcomes, a
+  ---
+  duration_ms: 25.3396
+  type: 'test'
+  ...
+# Subtest: fitOutcomeVar returns the highest maximum: two outcomes, b
+ok 154 - fitOutcomeVar returns the highest maximum: two outcomes, b
+  ---
+  duration_ms: 77.7079
+  type: 'test'
+  ...
+# Subtest: with one outcome in one period, the separate-variances fit and the shared fit are the same model and agree
+ok 155 - with one outcome in one period, the separate-variances fit and the shared fit are the same model and agree
+  ---
+  duration_ms: 5.0923
+  type: 'test'
+  ...
+# \# outcome-specific variances: 76 cases; same optimum as R in 76 (max scaled difference mu 8.1e-6, se 1.1e-5, tau2 2.0e-4), higher log-likelihood than R in 0
+# Subtest: fixture: generated and real cases, every one fitted by rma.mv
+ok 156 - fixture: generated and real cases, every one fitted by rma.mv
+  ---
+  duration_ms: 1.6935
+  type: 'test'
+  ...
+# Subtest: log-likelihood reaches the best of rma.mv and optim in every case; where it is the same optimum, estimates and SEs agree
+ok 157 - log-likelihood reaches the best of rma.mv and optim in every case; where it is the same optimum, estimates and SEs agree
+  ---
+  duration_ms: 2236.8863
+  type: 'test'
+  ...
+# Subtest: the optimum is a stationary point: the profile score of every positive tau2_o is ~0, and moving a tau2 does not raise the likelihood
+ok 158 - the optimum is a stationary point: the profile score of every positive tau2_o is ~0, and moving a tau2 does not raise the likelihood
+  ---
+  duration_ms: 805.6782
+  type: 'test'
+  ...
+# Subtest: one outcome: outcome-specific variances equal the shared fit; time effects and refusals as in fit()
+ok 159 - one outcome: outcome-specific variances equal the shared fit; time effects and refusals as in fit()
+  ---
+  duration_ms: 61.756
+  type: 'test'
+  ...
+# Subtest: few studies per outcome are warned about
+ok 160 - few studies per outcome are warned about
+  ---
+  duration_ms: 203.0418
+  type: 'test'
+  ...
+# Subtest: page: the box gives one tau2 per outcome (equal to the engine), the default stays the shared tau2
+ok 161 - page: the box gives one tau2 per outcome (equal to the engine), the default stays the shared tau2
+  ---
+  duration_ms: 213.025
+  type: 'test'
+  ...
+# \# very precise studies vs exact optimum: tau2 1.4e-9, estimates 1.7e-9 of the range, SEs 1.2e-8 (relative)
+# Subtest: very precise studies: tau2, estimates and SEs equal the exact ML optimum
+ok 162 - very precise studies: tau2, estimates and SEs equal the exact ML optimum
+  ---
+  duration_ms: 91.0104
+  type: 'test'
+  ...
+# Subtest: everything-model default: mu, SE, CI and logLik equal rma.mv(ML)
+ok 163 - everything-model default: mu, SE, CI and logLik equal rma.mv(ML)
+  ---
+  duration_ms: 213.7486
+  type: 'test'
+  ...
+# Subtest: everything-model heterogeneous data: tau2 and SEs equal rma.mv(ML)
+ok 164 - everything-model heterogeneous data: tau2 and SEs equal rma.mv(ML)
+  ---
+  duration_ms: 125.9016
+  type: 'test'
+  ...
+# \# page vs exact ML optimum: 4066 values, max scaled difference 1.36e-14
+# Subtest: fixture: 240 cases, every one fitted by rma.mv
+ok 165 - fixture: 240 cases, every one fitted by rma.mv
+  ---
+  duration_ms: 1.7892
+  type: 'test'
+  ...
+# Subtest: the exact reference is the ML optimum: rma.mv never exceeds its log-likelihood
+ok 166 - the exact reference is the ML optimum: rma.mv never exceeds its log-likelihood
+  ---
+  duration_ms: 24.0312
+  type: 'test'
+  ...
+# Subtest: page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects
+ok 167 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects
+  ---
+  duration_ms: 4260.4906
+  type: 'test'
+  ...
+# Subtest: RoB shift: fitting with a bias map equals fitting the shifted effects
+ok 168 - RoB shift: fitting with a bias map equals fitting the shifted effects
+  ---
+  duration_ms: 88.8663
+  type: 'test'
+  ...
+# Subtest: effects in metres: tau2, estimates, SEs, delta and log-likelihood equal rma.mv
+ok 169 - effects in metres: tau2, estimates, SEs, delta and log-likelihood equal rma.mv
+  ---
+  duration_ms: 37.0735
+  type: 'test'
+  ...
+# Subtest: the fit does not depend on the units of the effects
+ok 170 - the fit does not depend on the units of the effects
+  ---
+  duration_ms: 47.0485
+  type: 'test'
+  ...
+# Subtest: an outcome reported in only one period cannot be separated from that period: refused, no estimates
+ok 171 - an outcome reported in only one period cannot be separated from that period: refused, no estimates
+  ---
+  duration_ms: 5.0292
+  type: 'test'
+  ...
+# Subtest: a refused input clears the previous result from the page
+ok 172 - a refused input clears the previous result from the page
+  ---
+  duration_ms: 244.4331
+  type: 'test'
+  ...
+# Subtest: reject missing publication date  with explicit snapshots
+ok 173 - reject missing publication date  with explicit snapshots
+  ---
+  duration_ms: 7.2792
+  type: 'test'
+  ...
+# Subtest: reject missing publication date  with automatic snapshots
+ok 174 - reject missing publication date  with automatic snapshots
+  ---
+  duration_ms: 1.0168
+  type: 'test'
+  ...
+# Subtest: reject missing publication date null with explicit snapshots
+ok 175 - reject missing publication date null with explicit snapshots
+  ---
+  duration_ms: 1.0751
+  type: 'test'
+  ...
+# Subtest: reject missing publication date null with automatic snapshots
+ok 176 - reject missing publication date null with automatic snapshots
+  ---
+  duration_ms: 0.2647
+  type: 'test'
+  ...
+# Subtest: reject missing publication date undefined with explicit snapshots
+ok 177 - reject missing publication date undefined with explicit snapshots
+  ---
+  duration_ms: 0.3539
+  type: 'test'
+  ...
+# Subtest: reject missing publication date undefined with automatic snapshots
+ok 178 - reject missing publication date undefined with automatic snapshots
+  ---
+  duration_ms: 0.1567
+  type: 'test'
+  ...
+# Subtest: page rejects blank publication date with 2023-01-15 snapshots
+ok 179 - page rejects blank publication date with 2023-01-15 snapshots
+  ---
+  duration_ms: 2110.5419
+  type: 'test'
+  ...
+# Subtest: page rejects blank publication date with automatic snapshots
+ok 180 - page rejects blank publication date with automatic snapshots
+  ---
+  duration_ms: 2025.2655
+  type: 'test'
+  ...
+# Subtest: reject padded publication date: " 2023-01-01"
+ok 181 - reject padded publication date: " 2023-01-01"
+  ---
+  duration_ms: 0.8129
+  type: 'test'
+  ...
+# Subtest: reject padded rating date: " 2023-01-01"
+ok 182 - reject padded rating date: " 2023-01-01"
+  ---
+  duration_ms: 0.7648
+  type: 'test'
+  ...
+# Subtest: reject padded snapshot date: " 2023-01-01"
+ok 183 - reject padded snapshot date: " 2023-01-01"
+  ---
+  duration_ms: 0.3526
+  type: 'test'
+  ...
+# Subtest: reject padded publication date: "2023-01-01 "
+ok 184 - reject padded publication date: "2023-01-01 "
+  ---
+  duration_ms: 0.2572
+  type: 'test'
+  ...
+# Subtest: reject padded rating date: "2023-01-01 "
+ok 185 - reject padded rating date: "2023-01-01 "
+  ---
+  duration_ms: 0.2747
+  type: 'test'
+  ...
+# Subtest: reject padded snapshot date: "2023-01-01 "
+ok 186 - reject padded snapshot date: "2023-01-01 "
+  ---
+  duration_ms: 0.2273
+  type: 'test'
+  ...
+# Subtest: reject padded publication date: "\\t2023-01-01\\n"
+ok 187 - reject padded publication date: "\\t2023-01-01\\n"
+  ---
+  duration_ms: 0.287
+  type: 'test'
+  ...
+# Subtest: reject padded rating date: "\\t2023-01-01\\n"
+ok 188 - reject padded rating date: "\\t2023-01-01\\n"
+  ---
+  duration_ms: 0.251
+  type: 'test'
+  ...
+# Subtest: reject padded snapshot date: "\\t2023-01-01\\n"
+ok 189 - reject padded snapshot date: "\\t2023-01-01\\n"
+  ---
+  duration_ms: 0.1926
+  type: 'test'
+  ...
+# Subtest: reject padded October snapshot before it can reverse chronological drift
+ok 190 - reject padded October snapshot before it can reverse chronological drift
+  ---
+  duration_ms: 3.7077
+  type: 'test'
+  ...
+# Subtest: reject non-ISO publication date: 01/02/2023
+ok 191 - reject non-ISO publication date: 01/02/2023
+  ---
+  duration_ms: 0.3288
+  type: 'test'
+  ...
+# Subtest: reject non-ISO rating date: 01/02/2023
+ok 192 - reject non-ISO rating date: 01/02/2023
+  ---
+  duration_ms: 0.1265
+  type: 'test'
+  ...
+# Subtest: reject non-ISO snapshot date: 01/02/2023
+ok 193 - reject non-ISO snapshot date: 01/02/2023
+  ---
+  duration_ms: 0.1008
+  type: 'test'
+  ...
+# Subtest: reject non-ISO publication date: 2023-2-30
+ok 194 - reject non-ISO publication date: 2023-2-30
+  ---
+  duration_ms: 0.1323
+  type: 'test'
+  ...
+# Subtest: reject non-ISO rating date: 2023-2-30
+ok 195 - reject non-ISO rating date: 2023-2-30
+  ---
+  duration_ms: 0.1286
+  type: 'test'
+  ...
+# Subtest: reject non-ISO snapshot date: 2023-2-30
+ok 196 - reject non-ISO snapshot date: 2023-2-30
+  ---
+  duration_ms: 0.0978
+  type: 'test'
+  ...
+# Subtest: reject non-ISO publication date: 2023-02-01T00:00:00Z
+ok 197 - reject non-ISO publication date: 2023-02-01T00:00:00Z
+  ---
+  duration_ms: 0.1025
+  type: 'test'
+  ...
+# Subtest: reject non-ISO rating date: 2023-02-01T00:00:00Z
+ok 198 - reject non-ISO rating date: 2023-02-01T00:00:00Z
+  ---
+  duration_ms: 0.1338
+  type: 'test'
+  ...
+# Subtest: reject non-ISO snapshot date: 2023-02-01T00:00:00Z
+ok 199 - reject non-ISO snapshot date: 2023-02-01T00:00:00Z
+  ---
+  duration_ms: 0.0941
+  type: 'test'
+  ...
+# Subtest: ISO publication dates preserve eligibility and snapshots sort chronologically
+ok 200 - ISO publication dates preserve eligibility and snapshots sort chronologically
+  ---
+  duration_ms: 1.6476
+  type: 'test'
+  ...
+# Subtest: automatic snapshots validate every row before deriving dates
+ok 201 - automatic snapshots validate every row before deriving dates
+  ---
+  duration_ms: 0.4631
+  type: 'test'
+  ...
+# Subtest: page reports all-invalid automatic dates and clears the previous chart
+ok 202 - page reports all-invalid automatic dates and clears the previous chart
+  ---
+  duration_ms: 1675.8534
+  type: 'test'
+  ...
+# Subtest: page rejects ambiguous publication dates instead of reporting k=3 and mu=4
+ok 203 - page rejects ambiguous publication dates instead of reporting k=3 and mu=4
+  ---
+  duration_ms: 2124.7086
+  type: 'test'
+  ...
+# Subtest: page rejects non-ISO snapshot dates instead of sorting October before February
+ok 204 - page rejects non-ISO snapshot dates instead of sorting October before February
+  ---
+  duration_ms: 2649.2521
+  type: 'test'
+  ...
+# Subtest: page escapes invalid automatic dates in the error message
+ok 205 - page escapes invalid automatic dates in the error message
+  ---
+  duration_ms: 2554.4456
+  type: 'test'
+  ...
+# Subtest: "some concerns" is down-weighted as some concerns (R: -0.2379)
+ok 206 - "some concerns" is down-weighted as some concerns (R: -0.2379)
+  ---
+  duration_ms: 2814.7476
+  type: 'test'
+  ...
+# Subtest: "Some Concerns" is down-weighted as some concerns (R: -0.2379)
+ok 207 - "Some Concerns" is down-weighted as some concerns (R: -0.2379)
+  ---
+  duration_ms: 2957.4439
+  type: 'test'
+  ...
+# Subtest: "some-concerns" is down-weighted as some concerns (R: -0.2379)
+ok 208 - "some-concerns" is down-weighted as some concerns (R: -0.2379)
+  ---
+  duration_ms: 2891.7153
+  type: 'test'
+  ...
+# Subtest: "some" is down-weighted as some concerns (R: -0.2379)
+ok 209 - "some" is down-weighted as some concerns (R: -0.2379)
+  ---
+  duration_ms: 4138.7886
+  type: 'test'
+  ...
+# Subtest: "moderate" is down-weighted as some concerns (R: -0.2379)
+ok 210 - "moderate" is down-weighted as some concerns (R: -0.2379)
+  ---
+  duration_ms: 4621.3589
+  type: 'test'
+  ...
+# Subtest: "serious" is down-weighted as high (R: -0.2538)
+ok 211 - "serious" is down-weighted as high (R: -0.2538)
+  ---
+  duration_ms: 2581.1855
+  type: 'test'
+  ...
+# Subtest: "high" is down-weighted as high (R: -0.2538)
+ok 212 - "high" is down-weighted as high (R: -0.2538)
+  ---
+  duration_ms: 3723.0497
+  type: 'test'
+  ...
+# Subtest: "High risk" is down-weighted as high (R: -0.2538)
+ok 213 - "High risk" is down-weighted as high (R: -0.2538)
+  ---
+  duration_ms: 2827.9617
+  type: 'test'
+  ...
+# Subtest: an unknown RoB rating is named and nothing is pooled
+ok 214 - an unknown RoB rating is named and nothing is pooled
+  ---
+  duration_ms: 3550.9316
+  type: 'test'
+  ...
+# Subtest: a day-first publication date is named and nothing is pooled
+ok 215 - a day-first publication date is named and nothing is pooled
+  ---
+  duration_ms: 3272.5565
+  type: 'test'
+  ...
+# Subtest: an impossible rating date is named and nothing is pooled
+ok 216 - an impossible rating date is named and nothing is pooled
+  ---
+  duration_ms: 5858.906
+  type: 'test'
+  ...
+# Subtest: a snapshot that is not a date is named and nothing is pooled
+ok 217 - a snapshot that is not a date is named and nothing is pooled
+  ---
+  duration_ms: 6850.9074
+  type: 'test'
+  ...
+# Subtest: a snapshot after one with fewer than 2 studies has no change, not 0.0000
+ok 218 - a snapshot after one with fewer than 2 studies has no change, not 0.0000
+  ---
+  duration_ms: 7053.3426
+  type: 'test'
+  ...
+# Subtest: too few studies clears the earlier plot
+ok 219 - too few studies clears the earlier plot
+  ---
+  duration_ms: 5042.2955
+  type: 'test'
+  ...
+# Subtest: an unknown rating after a row without numbers is refused at the row without numbers (main refuses non-finite rows)
+ok 220 - an unknown rating after a row without numbers is refused at the row without numbers (main refuses non-finite rows)
+  ---
+  duration_ms: 3181.0518
+  type: 'test'
+  ...
+# Subtest: an impossible date after a row without numbers is refused at the row without numbers (main refuses non-finite rows)
+ok 221 - an impossible date after a row without numbers is refused at the row without numbers (main refuses non-finite rows)
+  ---
+  duration_ms: 2588.4784
+  type: 'test'
+  ...
+# Subtest: an impossible date after a row without numbers (automatic snapshots) is refused at the row without numbers (main refuses non-finite rows)
+ok 222 - an impossible date after a row without numbers (automatic snapshots) is refused at the row without numbers (main refuses non-finite rows)
+  ---
+  duration_ms: 2194.3791
+  type: 'test'
+  ...
+# Subtest: a custom bias map keyed as on main ("some concerns") still applies (as main: -0.2379)
+ok 223 - a custom bias map keyed as on main ("some concerns") still applies (as main: -0.2379)
+  ---
+  duration_ms: 30.5644
+  type: 'test'
+  ...
+# Subtest: page pools a header after leading comment with 2023-02-01 snapshots
+ok 224 - page pools a header after leading comment with 2023-02-01 snapshots
+  ---
+  duration_ms: 3768.988
+  type: 'test'
+  ...
+# Subtest: page pools a header after leading comment with automatic snapshots
+ok 225 - page pools a header after leading comment with automatic snapshots
+  ---
+  duration_ms: 3292.1385
+  type: 'test'
+  ...
+# Subtest: page pools a header after leading blank line with 2023-02-01 snapshots
+ok 226 - page pools a header after leading blank line with 2023-02-01 snapshots
+  ---
+  duration_ms: 3440.4247
+  type: 'test'
+  ...
+# Subtest: page pools a header after leading blank line with automatic snapshots
+ok 227 - page pools a header after leading blank line with automatic snapshots
+  ---
+  duration_ms: 3308.1573
+  type: 'test'
+  ...
+# Subtest: page pools a header after mixed leading blanks and comments with 2023-02-01 snapshots
+ok 228 - page pools a header after mixed leading blanks and comments with 2023-02-01 snapshots
+  ---
+  duration_ms: 4159.8299
+  type: 'test'
+  ...
+# Subtest: page pools a header after mixed leading blanks and comments with automatic snapshots
+ok 229 - page pools a header after mixed leading blanks and comments with automatic snapshots
+  ---
+  duration_ms: 3445.4795
+  type: 'test'
+  ...
+# Subtest: page rejects short row with missing date with 2023-02-01 snapshots
+ok 230 - page rejects short row with missing date with 2023-02-01 snapshots
+  ---
+  duration_ms: 2265.8391
+  type: 'test'
+  ...
+# Subtest: page rejects extra column with 2023-02-01 snapshots
+ok 231 - page rejects extra column with 2023-02-01 snapshots
+  ---
+  duration_ms: 2726.2678
+  type: 'test'
+  ...
+# Subtest: page rejects invalid number with 2023-02-01 snapshots
+ok 232 - page rejects invalid number with 2023-02-01 snapshots
+  ---
+  duration_ms: 2599.7075
+  type: 'test'
+  ...
+# Subtest: page rejects malformed history 2023-13-01|high| with 2023-02-01 snapshots
+ok 233 - page rejects malformed history 2023-13-01|high| with 2023-02-01 snapshots
+  ---
+  duration_ms: 3188.4957
+  type: 'test'
+  ...
+# Subtest: page rejects malformed history 2023-01-01 with 2023-02-01 snapshots
+ok 234 - page rejects malformed history 2023-01-01 with 2023-02-01 snapshots
+  ---
+  duration_ms: 2614.9138
+  type: 'test'
+  ...
+# Subtest: page rejects malformed history 2023-01-01| with 2023-02-01 snapshots
+ok 235 - page rejects malformed history 2023-01-01| with 2023-02-01 snapshots
+  ---
+  duration_ms: 2479.7883
+  type: 'test'
+  ...
+# Subtest: page rejects malformed history 2023-01-01|low;;2023-02-01|high with 2023-02-01 snapshots
+ok 236 - page rejects malformed history 2023-01-01|low;;2023-02-01|high with 2023-02-01 snapshots
+  ---
+  duration_ms: 2310.2467
+  type: 'test'
+  ...
+# Subtest: page rejects short row with missing date with automatic snapshots
+ok 237 - page rejects short row with missing date with automatic snapshots
+  ---
+  duration_ms: 2419.5943
+  type: 'test'
+  ...
+# Subtest: page rejects extra column with automatic snapshots
+ok 238 - page rejects extra column with automatic snapshots
+  ---
+  duration_ms: 3478.8326
+  type: 'test'
+  ...
+# Subtest: page rejects invalid number with automatic snapshots
+ok 239 - page rejects invalid number with automatic snapshots
+  ---
+  duration_ms: 3514.9842
+  type: 'test'
+  ...
+# Subtest: page rejects malformed history 2023-13-01|high| with automatic snapshots
+ok 240 - page rejects malformed history 2023-13-01|high| with automatic snapshots
+  ---
+  duration_ms: 3733.7327
+  type: 'test'
+  ...
+# Subtest: page rejects malformed history 2023-01-01 with automatic snapshots
+ok 241 - page rejects malformed history 2023-01-01 with automatic snapshots
+  ---
+  duration_ms: 3210.085
+  type: 'test'
+  ...
+# Subtest: page rejects malformed history 2023-01-01| with automatic snapshots
+ok 242 - page rejects malformed history 2023-01-01| with automatic snapshots
+  ---
+  duration_ms: 2596.5539
+  type: 'test'
+  ...
+# Subtest: page rejects malformed history 2023-01-01|low;;2023-02-01|high with automatic snapshots
+ok 243 - page rejects malformed history 2023-01-01|low;;2023-02-01|high with automatic snapshots
+  ---
+  duration_ms: 2706.8734
+  type: 'test'
+  ...
+# Subtest: page keeps empty histories, blank lines and comments, and applies valid high ratings
+ok 244 - page keeps empty histories, blank lines and comments, and applies valid high ratings
+  ---
+  duration_ms: 3033.5032
+  type: 'test'
+  ...
+# Subtest: living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)
+ok 245 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)
+  ---
+  duration_ms: 151.2999
+  type: 'test'
+  ...
+# Subtest: page identifies the R and metafor versions recorded in the shipped archive
+ok 246 - page identifies the R and metafor versions recorded in the shipped archive
+  ---
+  duration_ms: 1.0976
+  type: 'test'
+  ...
+# Subtest: living-rob-pool: the page itself reproduces R on its default example
+ok 247 - living-rob-pool: the page itself reproduces R on its default example
+  ---
+  duration_ms: 2461.8001
+  type: 'test'
+  ...
+# Subtest: living-rob-pool: a published date that is not a date is refused, not silently dropped
+ok 248 - living-rob-pool: a published date that is not a date is refused, not silently dropped
+  ---
+  duration_ms: 0.7845
+  type: 'test'
+  ...
+# Subtest: living-rob-pool: a RoB rating whose date is not a date is refused, not applied from day one
+ok 249 - living-rob-pool: a RoB rating whose date is not a date is refused, not applied from day one
+  ---
+  duration_ms: 0.3769
+  type: 'test'
+  ...
+# Subtest: living-rob-pool: the page names the bad row instead of pooling without it
+ok 250 - living-rob-pool: the page names the bad row instead of pooling without it
+  ---
+  duration_ms: 5.8254
+  type: 'test'
+  ...
+# \# sensitivity: 455 values, max relative difference 5.33e-15
+# \# tipping: 8 cases with a tipping multiplier, 5 without
+# \# overlay vs exact R: 56 boundaries
+# Subtest: bias-size sensitivity equals metafor for 13 cases x 7 multipliers (1e-9)
+ok 251 - bias-size sensitivity equals metafor for 13 cases x 7 multipliers (1e-9)
+  ---
+  duration_ms: 900.0571
+  type: 'test'
+  ...
+# Subtest: the tipping multiplier equals the one found with rma() (1e-6), including whether a study is dropped there
+ok 252 - the tipping multiplier equals the one found with rma() (1e-6), including whether a study is dropped there
+  ---
+  duration_ms: 701.6932
+  type: 'test'
+  ...
+# Subtest: multiplier 1 is the page pool, multiplier 0 is the plain random-effects pool, a negative multiplier is refused
+ok 253 - multiplier 1 is the page pool, multiplier 0 is the plain random-effects pool, a negative multiplier is refused
+  ---
+  duration_ms: 44.0972
+  type: 'test'
+  ...
+# Subtest: overlay feeds the sequential engine: z = mu/se, t = (1/se^2)/required information
+ok 254 - overlay feeds the sequential engine: z = mu/se, t = (1/se^2)/required information
+  ---
+  duration_ms: 456.8533
+  type: 'test'
+  ...
+# Subtest: overlay boundaries equal the archived exact R solution at the same information fractions (1e-6 in z)
+ok 255 - overlay boundaries equal the archived exact R solution at the same information fractions (1e-6 in z)
+  ---
+  duration_ms: 1943.5996
+  type: 'test'
+  ...
+# Subtest: required information from a target effect: (z_{1-a/2}+z_{1-b})^2 / delta^2; none given: the last snapshot is the full information, said
+ok 256 - required information from a target effect: (z_{1-a/2}+z_{1-b})^2 / delta^2; none given: the last snapshot is the full information, said
+  ---
+  duration_ms: 44.316
+  type: 'test'
+  ...
+# Subtest: a snapshot that adds no information is left out and listed; information beyond the requirement has no alpha left
+ok 257 - a snapshot that adds no information is left out and listed; information beyond the requirement has no alpha left
+  ---
+  duration_ms: 56.7552
+  type: 'test'
+  ...
+# Subtest: the same z is inside the boundary early and beyond it late: significance at 1.96 alone is flagged provisional
+ok 258 - the same z is inside the boundary early and beyond it late: significance at 1.96 alone is flagged provisional
+  ---
+  duration_ms: 49.6772
+  type: 'test'
+  ...
+# Subtest: the page shows the sensitivity table, the tipping sentence and the boundary table for its default data
+ok 259 - the page shows the sensitivity table, the tipping sentence and the boundary table for its default data
+  ---
+  duration_ms: 2152.3582
+  type: 'test'
+  ...
+# Subtest: overlay boundaries equal gsDesign 4.0.0 (sfLDOF, one-sided alpha 0.025, timing as below) to 5e-4 (the R output is printed to 3 dp)
+ok 260 - overlay boundaries equal gsDesign 4.0.0 (sfLDOF, one-sided alpha 0.025, timing as below) to 5e-4 (the R output is printed to 3 dp)
+  ---
+  duration_ms: 130.207
+  type: 'test'
+  ...
+# Subtest: without a target effect the note states the last boundary that was calculated, not "the usual 1.96"
+ok 261 - without a target effect the note states the last boundary that was calculated, not "the usual 1.96"
+  ---
+  duration_ms: 3511.4395
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)
+ok 262 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)
+  ---
+  duration_ms: 77.3728
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: default example equals netmeta common effects (tau = 0)
+ok 263 - multi-outcome-nma: default example equals netmeta common effects (tau = 0)
+  ---
+  duration_ms: 8.4747
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: Achana 2014 cited as BMC Med Res Methodol 14:92
+ok 264 - multi-outcome-nma: Achana 2014 cited as BMC Med Res Methodol 14:92
+  ---
+  duration_ms: 0.9886
+  type: 'test'
+  ...
+# multi-outcome-nma multi-arm tau2: max relative difference to netmeta with independent rows 6.8698061086763e-15
+# multi-outcome-nma multi-arm tau2 vs netmeta multi-arm: 20/24 differ by more than 5%, largest relative difference 0.825
+# Subtest: multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9
+ok 265 - multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9
+  ---
+  duration_ms: 37.1164
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: with three-arm trials tau2 is not netmeta's multi-arm tau2
+ok 266 - multi-outcome-nma: with three-arm trials tau2 is not netmeta's multi-arm tau2
+  ---
+  duration_ms: 26.4451
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma page states exactly which netmeta tau2 it equals
+ok 267 - multi-outcome-nma page states exactly which netmeta tau2 it equals
+  ---
+  duration_ms: 2.049
+  type: 'test'
+  ...
+# multi-outcome-nma max relative differences vs R: {"tau2":2.0085200663837576e-13,"netmeta_tau2":1.062297288946371e-7,"rho":1.3322676295501878e-13,"beta":6.574648576577176e-14,"se":4.7304771820223365e-15}
+# Subtest: multi-outcome-nma fixture
+ok 268 - multi-outcome-nma fixture
+  ---
+  duration_ms: 1.3772
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference
+ok 269 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference
+  ---
+  duration_ms: 214.5527
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: the result does not depend on the units, with outcomes missing
+ok 270 - multi-outcome-nma: the result does not depend on the units, with outcomes missing
+  ---
+  duration_ms: 3.4679
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: largest differences (printed for the record)
+ok 271 - multi-outcome-nma: largest differences (printed for the record)
+  ---
+  duration_ms: 1.2609
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: a typed reference that is not in the table is refused, naming the treatments
+ok 272 - multi-outcome-nma: a typed reference that is not in the table is refused, naming the treatments
+  ---
+  duration_ms: 52.458
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: a reference that is in the table is used; a blank box means the first by name
+ok 273 - multi-outcome-nma: a reference that is in the table is used; a blank box means the first by name
+  ---
+  duration_ms: 5.2237
+  type: 'test'
+  ...
+# Subtest: a reversed label is named in a warning (it is still pooled separately: the sign cannot be guessed)
+ok 274 - a reversed label is named in a warning (it is still pooled separately: the sign cannot be guessed)
+  ---
+  duration_ms: 10.0703
+  type: 'test'
+  ...
+# Subtest: labels that differ only in capitals, spaces or underscores are named in a warning
+ok 275 - labels that differ only in capitals, spaces or underscores are named in a warning
+  ---
+  duration_ms: 2.1584
+  type: 'test'
+  ...
+# Subtest: different comparisons are never merged or warned about, whatever characters their names hold
+ok 276 - different comparisons are never merged or warned about, whatever characters their names hold
+  ---
+  duration_ms: 15.0651
+  type: 'test'
+  ...
+# Subtest: row order, sign and unit: the synthesis is unchanged, mirrored and rescaled
+ok 277 - row order, sign and unit: the synthesis is unchanged, mirrored and rescaled
+  ---
+  duration_ms: 8.0665
+  type: 'test'
+  ...
+# studies where the reference shifted its eigenvalues: 0
+# nmi authors example max differences vs R: {"blup":0,"teA":7.51766898792042e-16,"seA":3.5499229322682073e-13,"nmaA":3.5499229322682073e-13,"nmaA_netmeta":3.4950978144164207e-13,"teB":0,"seB":0,"covB":0,"mf":0,"nmaB":0,"nmaB_netmeta":0,"netmetaFits":84}
+# Subtest: nmi authors' example: fixture present, 13 targets from two examples
+ok 278 - nmi authors' example: fixture present, 13 targets from two examples
+  ---
+  duration_ms: 1.4097
+  type: 'test'
+  ...
+# Subtest: nmi: BLUP design equals the authors' BLUP_impute (aggregate studies)
+ok 279 - nmi: BLUP design equals the authors' BLUP_impute (aggregate studies)
+  ---
+  duration_ms: 1.8016
+  type: 'test'
+  ...
+# Subtest: nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)
+ok 280 - nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)
+  ---
+  duration_ms: 29.5727
+  type: 'test'
+  ...
+# Subtest: nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts
+ok 281 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts
+  ---
+  duration_ms: 68.848
+  type: 'test'
+  ...
+# Subtest: nmi authors' example: largest differences (printed for the record)
+ok 282 - nmi authors' example: largest differences (printed for the record)
+  ---
+  duration_ms: 0.6047
+  type: 'test'
+  ...
+# Subtest: nmi minEig: scale-free (k * A has k times the smallest eigenvalue of A)
+ok 283 - nmi minEig: scale-free (k * A has k times the smallest eigenvalue of A)
+  ---
+  duration_ms: 1.9159
+  type: 'test'
+  ...
+# Subtest: nmi min-norm SE in small units equals the R value of the authors' formula (case E3, study S2)
+ok 284 - nmi min-norm SE in small units equals the R value of the authors' formula (case E3, study S2)
+  ---
+  duration_ms: 1.6439
+  type: 'test'
+  ...
+# Subtest: the dependence is real: min-norm SE changes with the coding, the estimate does not
+ok 285 - the dependence is real: min-norm SE changes with the coding, the estimate does not
+  ---
+  duration_ms: 54.7416
+  type: 'test'
+  ...
+# Subtest: min-norm: every fit warns that the SEs depend on the coding
+ok 286 - min-norm: every fit warns that the SEs depend on the coding
+  ---
+  duration_ms: 4.4793
+  type: 'test'
+  ...
+# Subtest: min-norm: studies with modifier values outside 0 to 1 are named; inside, none is
+ok 287 - min-norm: studies with modifier values outside 0 to 1 are named; inside, none is
+  ---
+  duration_ms: 4.1942
+  type: 'test'
+  ...
+# Subtest: independent covariance: no such warning, and estimates and SEs are the same in every coding (pin)
+ok 288 - independent covariance: no such warning, and estimates and SEs are the same in every coding (pin)
+  ---
+  duration_ms: 16.6815
+  type: 'test'
+  ...
+# Subtest: default covariance (none given) is the independent one: no warning
+ok 289 - default covariance (none given) is the independent one: no warning
+  ---
+  duration_ms: 0.6548
+  type: 'test'
+  ...
+# nmi max differences vs R: {"blup":0,"teA":1.6247931713986344e-15,"seA":6.721775601245534e-13,"nmaA":7.614767579759667e-10,"nmaA_netmeta":4.339841912308881e-9,"teB":2.167472099201197e-14,"seB":6.115810200132338e-16,"covB":7.457164000692219e-15,"mf":3.198453524986342e-9,"nmaB":3.45581197864954e-13,"nmaB_netmeta":4.9200394431650136e-15,"netmetaFits":120}
+# Subtest: nmi fixture: versions and counts
+ok 290 - nmi fixture: versions and counts
+  ---
+  duration_ms: 1.5014
+  type: 'test'
+  ...
+# Subtest: nmi: BLUP design equals the authors' BLUP_impute (aggregate studies)
+ok 291 - nmi: BLUP design equals the authors' BLUP_impute (aggregate studies)
+  ---
+  duration_ms: 6.1944
+  type: 'test'
+  ...
+# Subtest: nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)
+ok 292 - nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)
+  ---
+  duration_ms: 84.0227
+  type: 'test'
+  ...
+# Subtest: nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts
+ok 293 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts
+  ---
+  duration_ms: 138.5526
+  type: 'test'
+  ...
+# Subtest: nmi: default path (independent covariance) equals base-R sandwich OLS and metafor FE meta-regression
+ok 294 - nmi: default path (independent covariance) equals base-R sandwich OLS and metafor FE meta-regression
+  ---
+  duration_ms: 32.7512
+  type: 'test'
+  ...
+# Subtest: nmi: default path end-to-end equals the R network fit (common and DL random effects; netmeta on a subset)
+ok 295 - nmi: default path end-to-end equals the R network fit (common and DL random effects; netmeta on a subset)
+  ---
+  duration_ms: 38.5955
+  type: 'test'
+  ...
+# Subtest: nmi: largest differences (printed for the record)
+ok 296 - nmi: largest differences (printed for the record)
+  ---
+  duration_ms: 1.7812
+  type: 'test'
+  ...
+# Subtest: R2: DL tau2 and the PI are scale invariant (variances 1e14), cross-design and cross-network
+ok 297 - R2: DL tau2 and the PI are scale invariant (variances 1e14), cross-design and cross-network
+  ---
+  duration_ms: 24.4805
+  type: 'test'
+  ...
+# Subtest: R2: quantile-ma does not pool a missing effect as 0 (no PI from one real study)
+ok 298 - R2: quantile-ma does not pool a missing effect as 0 (no PI from one real study)
+  ---
+  duration_ms: 3.8794
+  type: 'test'
+  ...
+# Subtest: PD2 multi-outcome NMA: both confidence limits use SE, not inverse SE, for each outcome
+ok 299 - PD2 multi-outcome NMA: both confidence limits use SE, not inverse SE, for each outcome
+  ---
+  duration_ms: 12.5323
+  type: 'test'
+  ...
+# Subtest: PD2 NMI: exported inverse has the analytic 2x2 inverse, including a pivot swap
+ok 300 - PD2 NMI: exported inverse has the analytic 2x2 inverse, including a pivot swap
+  ---
+  duration_ms: 1.8203
+  type: 'test'
+  ...
+# Subtest: PD2 NMI: IPD Pearson matrix has unit diagonals and the hand-calculated correlation -1/2
+ok 301 - PD2 NMI: IPD Pearson matrix has unit diagonals and the hand-calculated correlation -1/2
+  ---
+  duration_ms: 0.5385
+  type: 'test'
+  ...
+# Subtest: PD2 NMI: triangular covariance vector reconstructs all eight dimensions
+ok 302 - PD2 NMI: triangular covariance vector reconstructs all eight dimensions
+  ---
+  duration_ms: 0.6187
+  type: 'test'
+  ...
+# Subtest: PD2 NMI: raw subgroup summaries recover an independently constructed two-modifier response plane
+ok 303 - PD2 NMI: raw subgroup summaries recover an independently constructed two-modifier response plane
+  ---
+  duration_ms: 18.2736
+  type: 'test'
+  ...
+# Subtest: PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels
+ok 304 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels
+  ---
+  duration_ms: 20.8261
+  type: 'test'
+  ...
+# Subtest: PD2 NMI: fallback normal quantile handles the lower tail without ma-core
+ok 305 - PD2 NMI: fallback normal quantile handles the lower tail without ma-core
+  ---
+  duration_ms: 3.2201
+  type: 'test'
+  ...
+# Subtest: PD2 NMI: fallback normal quantile handles the upper tail without ma-core
+ok 306 - PD2 NMI: fallback normal quantile handles the upper tail without ma-core
+  ---
+  duration_ms: 2.0609
+  type: 'test'
+  ...
+# Subtest: one study with four rows: tau2 = 0 is flagged as not estimable
+ok 307 - one study with four rows: tau2 = 0 is flagged as not estimable
+  ---
+  duration_ms: 52.0664
+  type: 'test'
+  ...
+# Subtest: two studies, two outcomes, two rows (as many means as rows): flagged
+ok 308 - two studies, two outcomes, two rows (as many means as rows): flagged
+  ---
+  duration_ms: 4.4192
+  type: 'test'
+  ...
+# Subtest: three studies on one outcome: no warning, tau2 estimated as before
+ok 309 - three studies on one outcome: no warning, tau2 estimated as before
+  ---
+  duration_ms: 20.7444
+  type: 'test'
+  ...
+# Subtest: page default example: no warning; the page shows a warning for both model choices
+ok 310 - page default example: no warning; the page shows a warning for both model choices
+  ---
+  duration_ms: 10.0462
+  type: 'test'
+  ...
+# Subtest: each study has its own time (6 rows, 4 means; study levels -0.2, 1.45, -2.95): tau2 = 0 is flagged
+ok 311 - each study has its own time (6 rows, 4 means; study levels -0.2, 1.45, -2.95): tau2 = 0 is flagged
+  ---
+  duration_ms: 4.1822
+  type: 'test'
+  ...
+# Subtest: each study has its own outcome (6 rows, 4 means): tau2 = 0 is flagged
+ok 312 - each study has its own outcome (6 rows, 4 means): tau2 = 0 is flagged
+  ---
+  duration_ms: 29.2868
+  type: 'test'
+  ...
+# Subtest: studies that share outcomes and times are not flagged, also when one study is alone on an outcome
+ok 313 - studies that share outcomes and times are not flagged, also when one study is alone on an outcome
+  ---
+  duration_ms: 3.8492
+  type: 'test'
+  ...
+# Subtest: one study per comparison: tau is "not estimable", not 0.000, and the page says the results are common-effect
+ok 314 - one study per comparison: tau is "not estimable", not 0.000, and the page says the results are common-effect
+  ---
+  duration_ms: 26.1534
+  type: 'test'
+  ...
+# Subtest: a single study: tau is "not estimable"
+ok 315 - a single study: tau is "not estimable"
+  ---
+  duration_ms: 4.0675
+  type: 'test'
+  ...
+# Subtest: one outcome replicated, the other not: only the unreplicated one is "not estimable"
+ok 316 - one outcome replicated, the other not: only the unreplicated one is "not estimable"
+  ---
+  duration_ms: 3.94
+  type: 'test'
+  ...
+# Subtest: with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000
+ok 317 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000
+  ---
+  duration_ms: 6.3077
+  type: 'test'
+  ...
+# real-networks max differences vs R: {"sucra":1.5987211554602254e-14,"est_se":3.9991162640208905e-13,"tau2":2.0109514646530316e-15,"I2":2.7755575615628914e-16,"gi_Q":2.6834942549909135e-14,"gi_p":4.7658478032855935e-14,"bucher_link":8.673617379884035e-15,"bucher_ind":5.5281186034366934e-14,"bucher_netmeta":7.186554184462934e-13,"mo_tau2":2.096255618143242e-15,"mo_sigma":1.3877787807814457e-14,"mo_beta":4.5954749091559355e-14}
+# Subtest: real-network fixture: 14 data sets, every one fitted by netmeta
+ok 318 - real-network fixture: 14 data sets, every one fitted by netmeta
+  ---
+  duration_ms: 2.6787
+  type: 'test'
+  ...
+# Subtest: bayesian-nma: effects, SEs, tau2, I2 and SUCRA (= P-score, both directions) equal netmeta/netrank on every real network
+ok 319 - bayesian-nma: effects, SEs, tau2, I2 and SUCRA (= P-score, both directions) equal netmeta/netrank on every real network
+  ---
+  duration_ms: 211.3739
+  type: 'test'
+  ...
+# Subtest: nma-global-inconsistency: Q total / within / between designs, df and p equal netmeta decomp.design on every real network
+ok 320 - nma-global-inconsistency: Q total / within / between designs, df and p equal netmeta decomp.design on every real network
+  ---
+  duration_ms: 360.5203
+  type: 'test'
+  ...
+# Subtest: bucher: link pools, indirect estimate, SE, 95% interval and p equal metafor (and netmeta) on triples taken from real networks
+ok 321 - bucher: link pools, indirect estimate, SE, 95% interval and p equal metafor (and netmeta) on triples taken from real networks
+  ---
+  duration_ms: 7.2484
+  type: 'test'
+  ...
+# Subtest: multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference
+ok 322 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference
+  ---
+  duration_ms: 199.8222
+  type: 'test'
+  ...
+# Subtest: real networks: largest differences (printed for the record)
+ok 323 - real networks: largest differences (printed for the record)
+  ---
+  duration_ms: 17.5172
+  type: 'test'
+  ...
+# Subtest: rve-meta: a headerless third column is read as a variance, and the result says so
+ok 324 - rve-meta: a headerless third column is read as a variance, and the result says so
+  ---
+  duration_ms: 27.2544
+  type: 'test'
+  ...
+# Subtest: umbrella-overlap: ids that look the same but are written differently are named
+ok 325 - umbrella-overlap: ids that look the same but are written differently are named
+  ---
+  duration_ms: 20.0461
+  type: 'test'
+  ...
+# Subtest: transitivity: a first line that is a trial is reported, a header is not
+ok 326 - transitivity: a first line that is a trial is reported, a header is not
+  ---
+  duration_ms: 13.635
+  type: 'test'
+  ...
+# Subtest: tsa: a negative target effect is refused with the reason
+ok 327 - tsa: a negative target effect is refused with the reason
+  ---
+  duration_ms: 10.0313
+  type: 'test'
+  ...
+# Subtest: km-reconstructor: "survival, time" columns are refused, a normal curve is not
+ok 328 - km-reconstructor: "survival, time" columns are refused, a normal curve is not
+  ---
+  duration_ms: 17.5975
+  type: 'test'
+  ...
+# Subtest: tsa: one render solves the boundaries once, not once for the numbers and again for the plot
+ok 329 - tsa: one render solves the boundaries once, not once for the numbers and again for the plot
+  ---
+  duration_ms: 170.5109
+  type: 'test'
+  ...
+# Subtest: examples that carry real trial or drug names say that the numbers are illustrative
+ok 330 - examples that carry real trial or drug names say that the numbers are illustrative
+  ---
+  duration_ms: 27.5746
+  type: 'test'
+  ...
+# Subtest: the example label follows the data on screen, not the last button pressed
+ok 331 - the example label follows the data on screen, not the last button pressed
+  ---
+  duration_ms: 26.0789
+  type: 'test'
+  ...
+# Subtest: cross-design: the page advises choosing the method before seeing the results
+ok 332 - cross-design: the page advises choosing the method before seeing the results
+  ---
+  duration_ms: 10.1442
+  type: 'test'
+  ...
+# Subtest: engine: lists a study with an empty history and one first rated after the snapshot
+ok 333 - engine: lists a study with an empty history and one first rated after the snapshot
+  ---
+  duration_ms: 7.9731
+  type: 'test'
+  ...
+# Subtest: page: names the snapshot and the studies
+ok 334 - page: names the snapshot and the studies
+  ---
+  duration_ms: 479.052
+  type: 'test'
+  ...
+# Subtest: page: says nothing when every study is rated, and clears an earlier note
+ok 335 - page: says nothing when every study is rated, and clears an earlier note
+  ---
+  duration_ms: 1296.5034
+  type: 'test'
+  ...
+# Subtest: page: rows with an empty time label are named as not analysed, not dropped in silence
+ok 336 - page: rows with an empty time label are named as not analysed, not dropped in silence
+  ---
+  duration_ms: 98.845
+  type: 'test'
+  ...
+# Subtest: page: an empty study or outcome label is named too
+ok 337 - page: an empty study or outcome label is named too
+  ---
+  duration_ms: 36.9452
+  type: 'test'
+  ...
+# Subtest: page: with the first period labelled, the fit equals the hand ML-GLS reference
+ok 338 - page: with the first period labelled, the fit equals the hand ML-GLS reference
+  ---
+  duration_ms: 35.2457
+  type: 'test'
+  ...
+# Subtest: engine: a numeric code 0 for time, study or outcome is a label, not a missing value
+ok 339 - engine: a numeric code 0 for time, study or outcome is a label, not a missing value
+  ---
+  duration_ms: 86.5314
+  type: 'test'
+  ...
+1..339
+# tests 339
+# suites 0
+# pass 339
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 261536.1927

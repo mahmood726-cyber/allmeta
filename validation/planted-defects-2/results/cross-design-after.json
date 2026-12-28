@@ -1,0 +1,1049 @@
+{
+  "id": "cross-design",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "1fcbc52a5620a7f36b5ee1a7ba6116e794e2d375e068eb584e38530e19adf1af",
+  "tests": [
+    "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+    "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+    "hub/shared/tests/unit/b12-network-review.test.mjs",
+    "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+    "hub/shared/tests/unit/cross-design-prior.test.mjs",
+    "hub/shared/tests/unit/cross-design-se-header.test.mjs",
+    "hub/shared/tests/unit/cross-design-unestimated.test.mjs",
+    "hub/shared/tests/unit/pi-audit-round2.test.mjs",
+    "hub/shared/tests/unit/referee-input-notes.test.mjs"
+  ],
+  "testHashes": {
+    "hub/shared/tests/unit/cross-design-r-validation.test.mjs": "f36dc316488c00ea85b8dba4087662e4aa75b48dc3734f0c0154a223b7b190be",
+    "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs": "5eb2dd3df4d078ea07bbc24ce7bf0675467bb97a5bc3c9194f822a26caae5969",
+    "hub/shared/tests/unit/b12-network-review.test.mjs": "87f18f3d8f295009f703b544d977bca4e59a5c7cbecc2debaba1717fc53b49ed",
+    "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs": "70285586b9137e6bcb21fc11722689a1fbdd39020a5dc098a8576f56c457b78f",
+    "hub/shared/tests/unit/cross-design-prior.test.mjs": "ab933e71e2cb6b5685dffcb0cefee33e481aaf5061cedf4213a1bcd9b3ddd3a4",
+    "hub/shared/tests/unit/cross-design-se-header.test.mjs": "07fda0526f358629c07a092632c2331227016934fa0f7ba5d376826efec032b5",
+    "hub/shared/tests/unit/cross-design-unestimated.test.mjs": "7c4a3da1d21a2486b2634f72f8017d41cf5d2eb5fb154e04f53399275674a274",
+    "hub/shared/tests/unit/pi-audit-round2.test.mjs": "4bf596ee0fa648e8e4d32c21ed4e753ca9cf33d94f890fb589443825016380c0",
+    "hub/shared/tests/unit/referee-input-notes.test.mjs": "d7a9b75346fead925d28fe13ed85f47ba8db09e7deff02a1dd2dba7fc0d7dd56"
+  },
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 108,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "c330168b51fe2b2a76b31c6e8d79cdf5e2fcaf79d63634d1c7e89477bcb3f90f"
+      },
+      {
+        "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 9,
+        "skipped": 0,
+        "tapSha256": "8a8701dcf4b7c2fda57ce9cb2b26b16e02e4002ad9d5132b0167f9b0bf798ae3"
+      },
+      {
+        "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 38,
+        "skipped": 0,
+        "tapSha256": "baf265a17382228c0d97a70de8aca979a8eda62e0f5dccf7d8ec3592bbebf359"
+      },
+      {
+        "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "02f31aa2a696d2f3ec9b66a56f41e6a24b6c8e6d6c57a4a8b2fbb8b3c89a23b3"
+      },
+      {
+        "file": "hub/shared/tests/unit/cross-design-prior.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 8,
+        "skipped": 0,
+        "tapSha256": "52f72d9d4b3199f6dca4cd081f17e5694fd61b466b99c5ff114b81be438b8a87"
+      },
+      {
+        "file": "hub/shared/tests/unit/cross-design-se-header.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 23,
+        "skipped": 0,
+        "tapSha256": "5b290b964a6693ac628beab8e3a580b7b106764ab404760affa0bd26fa9f6b89"
+      },
+      {
+        "file": "hub/shared/tests/unit/cross-design-unestimated.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "ffe1397f59fca86a0afdaf7fb6790a96a564856b85ef95fd2189591cdc16398a"
+      },
+      {
+        "file": "hub/shared/tests/unit/pi-audit-round2.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "788487d73ccab1cd2af4eeb3d34217bdbe9a4a18a6fbabd3bfece765bfe2dd75"
+      },
+      {
+        "file": "hub/shared/tests/unit/referee-input-notes.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 9,
+        "skipped": 0,
+        "tapSha256": "c4039f018e1ef89b6fb902cce8fa5810fad32f38bcc9e26f86c3b4f7c6f053de"
+      }
+    ]
+  },
+  "addedBaseline": null,
+  "planted": 30,
+  "killed": 30,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 43,
+      "context": "    var w = vi.map(function (v) { return 1 / v; });",
+      "from": "1 / v",
+      "to": "1 * v",
+      "killed": true,
+      "failures": [
+        "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+        "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior",
+        "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+        "not ok 5 - design bias: biasVar equals the DL moment estimate on the observational studies (any units)",
+        "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+            "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior",
+            "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+            "not ok 5 - design bias: biasVar equals the DL moment estimate on the observational studies (any units)",
+            "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "e27dcd74c1c80745bf7357b18314aa39197d5ad8e95dbeabcec8905a930112e8"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 47,
+      "context": "    var muFE = swy / sw;",
+      "from": "swy / sw",
+      "to": "swy * sw",
+      "killed": true,
+      "failures": [
+        "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+        "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior",
+        "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+        "not ok 5 - design bias: biasVar equals the DL moment estimate on the observational studies (any units)",
+        "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+            "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior",
+            "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+            "not ok 5 - design bias: biasVar equals the DL moment estimate on the observational studies (any units)",
+            "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "31a4f613984fcd0ad5031fea3d72e500322a7341624c8ac1fb450cfe4272b734"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 57,
+      "context": "    return Math.max(0, (Q - (k - 1)) / denom);",
+      "from": "Q - (k - 1)",
+      "to": "Q + (k - 1)",
+      "killed": true,
+      "failures": [
+        "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+        "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior",
+        "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+        "not ok 5 - design bias: biasVar equals the DL moment estimate on the observational studies (any units)",
+        "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+            "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior",
+            "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+            "not ok 5 - design bias: biasVar equals the DL moment estimate on the observational studies (any units)",
+            "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "e0315e946b7c963f1c8a790ee07741e5d81c9a8199f110c1f97cfec0f24131dc"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 63,
+      "context": "      var w = 1 / (vi[i] + tau2);",
+      "from": "vi[i] + tau2",
+      "to": "vi[i] - tau2",
+      "killed": true,
+      "failures": [
+        "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+        "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+        "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+            "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+            "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "6a37fc867dc260baaaf07643c34d7d72fca16d102479971cfc07096deaa8f158"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 64,
+      "context": "      sw += w; swy += w * yi[i];",
+      "from": "w * yi[i]",
+      "to": "w + yi[i]",
+      "killed": true,
+      "failures": [
+        "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+        "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+        "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+            "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+            "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "ac53f463558400bbc43a2be5d3171ab6d04bf78a4087b6e3c7500170878f602d"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 70,
+      "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw) };",
+      "from": "swy / sw",
+      "to": "swy * sw",
+      "killed": true,
+      "failures": [
+        "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+        "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+        "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+            "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+            "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "8e0dcdc0efb42830b852351b82810bff6c704183437ce9cf75398d94b15981d5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 70,
+      "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw) };",
+      "from": "1 / sw",
+      "to": "2 / sw",
+      "killed": true,
+      "failures": [
+        "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+        "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+        "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
+            "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
+            "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "e0953f06d250777296f3f42ccd93b75a01b9f4129702387af082effcaa54b212"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 93,
+      "context": "    var pi = core ? core.predictionInterval({ mu: p.mu, se: p.se, tau2: tau2, k: yi.length }, 0.95) : null;",
+      "from": "0.95",
+      "to": "0.90",
+      "killed": true,
+      "failures": [
+        "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "e15a365edc67cbee742535f58579eff851579859020c0c49b863ec2ac10c467e"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 97,
+      "context": "      ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,",
+      "from": "ci_lo: p.mu - Z975 * p.se",
+      "to": "ci_lo: p.mu + Z975 * p.se",
+      "killed": true,
+      "failures": [
+        "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "db101fad124ec12a9519c7a5c10ee5420d1aec1002e5b18c0c5cf61c1f327b35"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 97,
+      "context": "      ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,",
+      "from": "ci_hi: p.mu + Z975 * p.se",
+      "to": "ci_hi: p.mu - Z975 * p.se",
+      "killed": true,
+      "failures": [
+        "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "490f8d474f4880bbc184d6b134fc0f487e340ff66bac66287041cd5304646f39"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 117,
+      "context": "      w[i] = ai[i] / vi[i];",
+      "from": "ai[i] / vi[i]",
+      "to": "ai[i] * vi[i]",
+      "killed": true,
+      "failures": [
+        "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "c378028f2c3ea8cf9761235402a0eb9558911b94bdf6ad727fad6d89656d0f28"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 119,
+      "context": "      sw2v += w[i] * w[i] * vi[i]; sw2 += w[i] * w[i];",
+      "from": "w[i] * w[i] * vi[i]",
+      "to": "w[i] * w[i] + vi[i]",
+      "killed": true,
+      "failures": [
+        "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "9b5f320b6b2fb88de97f8980a975e6aa3d4411f2ad43f5ac2369473174377e8b"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 124,
+      "context": "    var denom = sw - sw2 / sw;",
+      "from": "sw - sw2 / sw",
+      "to": "sw + sw2 / sw",
+      "killed": true,
+      "failures": [
+        "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "941aa33d2f5610718008dc7460a122576e2c633bbf83a887cbc2d65690c9d1fa"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 126,
+      "context": "    return Math.max(0, (Q - (swv - sw2v / sw)) / denom);",
+      "from": "Q - (swv - sw2v / sw)",
+      "to": "Q + (swv - sw2v / sw)",
+      "killed": true,
+      "failures": [
+        "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "ed34ea0757c637c39051115421ff0a13f4fb3f4d2d035fc1641b3e881740ed8b"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 142,
+      "context": "      var w = mult / (vi[i] + tau2);",
+      "from": "mult / (vi[i] + tau2)",
+      "to": "mult * (vi[i] + tau2)",
+      "killed": true,
+      "failures": [
+        "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "7625f8656fe9cc54158fcd79f69f3bba6da3a76aead7cf77f17de20fcd30905f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 161,
+      "context": "      ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
+      "from": "ci_lo: mu - Z975 * se",
+      "to": "ci_lo: mu + Z975 * se",
+      "killed": true,
+      "failures": [
+        "not ok 1 - cross-design: every estimator reports limits = estimate -/+ z * SE",
+        "not ok 5 - enough limits were checked"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "d1a4c526d1a3e72075fd7616e6fd0545ab8da0d0516ffa87275924fd046ba735"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "6b72b8e089c463018b76d1246a9cc2b929750d6959be8855a85cf90489470a7b"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "e267e3264614fbdf551335510b22064923a178ec36741672a3c5032c3bb707ad"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - cross-design: every estimator reports limits = estimate -/+ z * SE",
+            "not ok 5 - enough limits were checked"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "8dd846b6f6bfaa6105bfc66decef6e96c13b608289968d0e702f0bd21530fb1a"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 161,
+      "context": "      ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
+      "from": "ci_hi: mu + Z975 * se",
+      "to": "ci_hi: mu - Z975 * se",
+      "killed": true,
+      "failures": [
+        "not ok 1 - cross-design: every estimator reports limits = estimate -/+ z * SE",
+        "not ok 5 - enough limits were checked"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "185c4714d67e92fb030ac269b5d0bfd297588ce2ded2e3159eddda125cde2143"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "1aef7a800c74d5974325458ca1a29285e333027d095c675819f5b95de672538d"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "676941e2978822f02d4fe7b8c6c12c99f9e14f4252c09f3aef35523fbbac5117"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - cross-design: every estimator reports limits = estimate -/+ z * SE",
+            "not ok 5 - enough limits were checked"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "1fbaf65d0ebbf799db1dabb58e9373238753872cac912618580b591e207c9798"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 216,
+      "context": "        deltaObs = poolO.mu - poolR.mu;",
+      "from": "poolO.mu - poolR.mu",
+      "to": "poolO.mu + poolR.mu",
+      "killed": true,
+      "failures": [
+        "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "34c138f71e58092d63e8e2720c9418ec92a6d1955c12774809609411addf9549"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 217,
+      "context": "        deltaSE = Math.sqrt(poolO.se * poolO.se + poolR.se * poolR.se);",
+      "from": "poolO.se * poolO.se +",
+      "to": "poolO.se * poolO.se -",
+      "killed": true,
+      "failures": [
+        "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "365985a1c229208f91288e4ce68fb7dcbd7e163759d3c732488c89454fa9097e"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 232,
+      "context": "      ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,",
+      "from": "ci_lo: mu - Z975 * sePost",
+      "to": "ci_lo: mu + Z975 * sePost",
+      "killed": true,
+      "failures": [
+        "not ok 1 - cross-design: every estimator reports limits = estimate -/+ z * SE",
+        "not ok 5 - enough limits were checked"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "8bc89468f533b56b023c820c14de9996c9608ec081713493f07701391eadb280"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "8639688bc0f90294414ceac7e1b885b2f2528db5c6c3538b42b89fe3d31f6ef4"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "6ec970fc3873eec7faaa6c0c9bc252f1a8332406024ddd042375d295c795ef62"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - cross-design: every estimator reports limits = estimate -/+ z * SE",
+            "not ok 5 - enough limits were checked"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "07507f2d21e71c86b79d598b96f8f0dfe5b16f92d06cda656c9250101dfc3aae"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M21",
+      "line": 232,
+      "context": "      ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,",
+      "from": "ci_hi: mu + Z975 * sePost",
+      "to": "ci_hi: mu - Z975 * sePost",
+      "killed": true,
+      "failures": [
+        "not ok 1 - cross-design: every estimator reports limits = estimate -/+ z * SE",
+        "not ok 5 - enough limits were checked"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "63e62b3649ae244aff43d22b0a1a8577f73d14897d8cc8690f5ec5dedd1f7907"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "6de2eb8392ff3d383345a5731c41472d46bc1c5ad31ba5c37c895f19bd95172e"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "2cd714c2327f84e6bf18642e342f3948f3a93e70d5d00d784deb053648d2b0ae"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - cross-design: every estimator reports limits = estimate -/+ z * SE",
+            "not ok 5 - enough limits were checked"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "49da7521e8f269b3c89264a2da7d0812a4b1a4d09acf5ac071d3a41723acc957"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M22",
+      "line": 252,
+      "context": "    return { biasVar: bv, delta: pO.mu === null ? null : pO.mu - poolR.mu };",
+      "from": "pO.mu - poolR.mu",
+      "to": "pO.mu + poolR.mu",
+      "killed": true,
+      "failures": [
+        "not ok 6 - stability flag: levels, MIN_OBS = 5, leave-one-out ranges and the two instability reasons follow the stated rules"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "4f80760092d24a2fec6f1de6fcaa1269dd561575a73189009f38bebdae072e89"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - stability flag: levels, MIN_OBS = 5, leave-one-out ranges and the two instability reasons follow the stated rules"
+          ],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "8fa8ad19c9332c1d7601cf1bddd25567b105b5ade2c8904a319bd1c93f498f74"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M23",
+      "line": 270,
+      "context": "      if (deltaSE !== null && ds.some(function (d) { return Math.abs(d - deltaObs) > deltaSE; })) {",
+      "from": "Math.abs(d - deltaObs)",
+      "to": "Math.abs(d + deltaObs)",
+      "killed": true,
+      "failures": [
+        "not ok 6 - stability flag: levels, MIN_OBS = 5, leave-one-out ranges and the two instability reasons follow the stated rules"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "48886bbb04d2a9364b10d9512b3ef021f90c737f19e3b2d74d15016427c13f7f"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - stability flag: levels, MIN_OBS = 5, leave-one-out ranges and the two instability reasons follow the stated rules"
+          ],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "bca2ab78a33366fa136dcf011dc3226fbb81553449b052bade8d52ac9963877b"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M24",
+      "line": 309,
+      "context": "      var z0 = Object.assign(base, { mu: pR.mu, sePost: pR.se, ci_lo: pR.mu - Z975 * pR.se, ci_hi: pR.mu + Z975 * pR.se, obs_share: 0, biasVar: null });",
+      "from": "ci_lo: pR.mu - Z975 * pR.se",
+      "to": "ci_lo: pR.mu + Z975 * pR.se",
+      "killed": true,
+      "failures": [
+        "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "5b07754f1a73161b9761d69d265cbdb6672a0bbd766e3ad23fcf97de49ea04e3"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+          ],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "c5d8235d1235642730d122a418662bf8fb90d2fdf185b794a7ee903f8e03d816"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M25",
+      "line": 309,
+      "context": "      var z0 = Object.assign(base, { mu: pR.mu, sePost: pR.se, ci_lo: pR.mu - Z975 * pR.se, ci_hi: pR.mu + Z975 * pR.se, obs_share: 0, biasVar: null });",
+      "from": "ci_hi: pR.mu + Z975 * pR.se",
+      "to": "ci_hi: pR.mu - Z975 * pR.se",
+      "killed": true,
+      "failures": [
+        "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "2a748c4b3a84bebb1dbd15994c3830766cef55c5e2025336a7277e443284d4da"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+          ],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "de4a1db4713b47ac2fa7a6ffb10a0f37131af29390cb9dfbc565952e4d8ae8e6"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M26",
+      "line": 316,
+      "context": "    var wR = 1 / (pR.se * pR.se), vO = pO.se * pO.se + prior.sd * prior.sd;",
+      "from": "pO.se * pO.se +",
+      "to": "pO.se * pO.se -",
+      "killed": true,
+      "failures": [
+        "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "cd0eee6a8480344f58233027c80434d398460ab0fcaa62927d26a0a1cfecce2f"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+          ],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "6a9182642b4782b2b52d0f03b6b2cf02e9f5f7e703f12d45db193485533fcd29"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M27",
+      "line": 317,
+      "context": "    var wO = vO > 0 ? 1 / vO : Infinity, muO = pO.mu - prior.mean;",
+      "from": "pO.mu - prior.mean",
+      "to": "pO.mu + prior.mean",
+      "killed": true,
+      "failures": [
+        "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "90788a7afd6adf378e375430d16f8a1f5feeb3d738d16fbf0cb8dabcce6b4394"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+          ],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "c2ec0f89573ddf803448ea543ed099ed301e024750f7df4be26f2e240a9f3cbf"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M28",
+      "line": 320,
+      "context": "    else { var sw = wR + wO; mu = (wR * pR.mu + wO * muO) / sw; se = Math.sqrt(1 / sw); share = wO / sw; }",
+      "from": "wR + wO",
+      "to": "wR - wO",
+      "killed": true,
+      "failures": [
+        "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "ba04dfe9282011cabc67ca815c8bee8bc88d47038eeef7f534847c008df2a39f"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+          ],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "e1980a4312778f3943c99d9910eb4232d0fe6af9018add6e6fc587ae31f67b87"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M29",
+      "line": 320,
+      "context": "    else { var sw = wR + wO; mu = (wR * pR.mu + wO * muO) / sw; se = Math.sqrt(1 / sw); share = wO / sw; }",
+      "from": "share = wO / sw",
+      "to": "share = wO * sw",
+      "killed": true,
+      "failures": [
+        "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "684835d2f55a9cca9bdadfc20e2321aaeba51f55108dd4dbf1e5132c61edb870"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+          ],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "c1ff8eb2400be9376ff3d41392f09a5c215c24b87c27dd895c0bcf1078a1f775"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M30",
+      "line": 321,
+      "context": "    return Object.assign(base, { mu: mu, sePost: se, ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se, biasVar: bv, obs_share: share, mu_rct: pR.mu, se_rct: pR.se, mu_obs_corrected: muO, se_obs_corrected: Math.sqrt(vO) });",
+      "from": "ci_hi: mu + Z975 * se",
+      "to": "ci_hi: mu - Z975 * se",
+      "killed": true,
+      "failures": [
+        "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "cb2d368c6a96f510b5b33dd84c99373dfb61349740f41a9d8c81c950479d8b8b"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
+          ],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "c7ad6f7b2afb6d3d0f6179e748e937786b6fc068529586d554fca8a4a723daba"
+        }
+      ],
+      "proof": null
+    }
+  ]
+}

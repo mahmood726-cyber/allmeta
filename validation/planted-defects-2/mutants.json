@@ -1,0 +1,1365 @@
+{
+  "selection": "Curated computational sites; fixed before running, not random or exhaustive",
+  "pages": {
+    "nmi": {
+      "file": "shared/nmi.js",
+      "sourceSha256": "5360a9e31199846fd476e042afd3a4a6192705d493f5143daa6be9a5b369bebb",
+      "tests": [
+        "nmi-r-validation.test.mjs",
+        "b12-network-review.test.mjs",
+        "bt5-nmi-imbalance-claim.test.mjs",
+        "nmi-authors-example.test.mjs",
+        "nmi-mineig-scale.test.mjs",
+        "nmi-minnorm-modifier-units.test.mjs"
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "line": 108,
+          "context": "      var inv = 1 / M[i][i];",
+          "from": "1 / M[i][i]",
+          "to": "1 * M[i][i]"
+        },
+        {
+          "id": "M02",
+          "line": 130,
+          "context": "      var phi = 0.5 * Math.atan2(2 * apq, aqq - app), c = Math.cos(phi), s = Math.sin(phi);",
+          "from": "2 * apq",
+          "to": "3 * apq"
+        },
+        {
+          "id": "M03",
+          "line": 145,
+          "context": "      R[j][k] = (cov / (n - 1)) / (sd[j] * sd[k]);",
+          "from": "n - 1",
+          "to": "n + 1"
+        },
+        {
+          "id": "M04",
+          "line": 156,
+          "context": "    var Sbar = xbar.map(function (x) { return Math.sqrt(x * (1 - x) / n); });",
+          "from": "1 - x",
+          "to": "1 + x"
+        },
+        {
+          "id": "M05",
+          "line": 167,
+          "context": "          else temp = Sbar[j] / Sbar[ind] * rho[ind][j] * (level - xbar[ind]) + xbar[j];",
+          "from": "level - xbar[ind]",
+          "to": "level + xbar[ind]"
+        },
+        {
+          "id": "M06",
+          "line": 178,
+          "context": "    var M = sigma.length, K = Math.round((Math.sqrt(1 + 8 * M) - 1) / 2), C = zeros(K, K), i, j, t = K;",
+          "from": "8 * M",
+          "to": "9 * M"
+        },
+        {
+          "id": "M07",
+          "line": 223,
+          "context": "        var ze = (be - al) / (2 * ga), tt = (ze >= 0 ? 1 : -1) / (Math.abs(ze) + Math.sqrt(1 + ze * ze));",
+          "from": "be - al",
+          "to": "be + al"
+        },
+        {
+          "id": "M08",
+          "line": 224,
+          "context": "        var c = 1 / Math.sqrt(1 + tt * tt), sn = c * tt, x, y;",
+          "from": "1 + tt * tt",
+          "to": "1 - tt * tt"
+        },
+        {
+          "id": "M09",
+          "line": 232,
+          "context": "    var ord = sv.map(function (_, j) { return j; }).sort(function (x, y) { return sv[y] - sv[x]; });",
+          "from": "sv[y] - sv[x]",
+          "to": "sv[y] + sv[x]"
+        },
+        {
+          "id": "M10",
+          "line": 235,
+          "context": "      U: W.map(function (row) { return ord.map(function (j) { return sv[j] > 0 ? row[j] / sv[j] : 0; }); }),",
+          "from": "row[j] / sv[j]",
+          "to": "row[j] * sv[j]"
+        },
+        {
+          "id": "M11",
+          "line": 261,
+          "context": "      var c = X[0][j], sp = hi - lo;",
+          "from": "hi - lo",
+          "to": "hi + lo"
+        },
+        {
+          "id": "M12",
+          "line": 268,
+          "context": "        xt[j] = (xTarget[j] - c) / sp;",
+          "from": "xTarget[j] - c",
+          "to": "xTarget[j] + c"
+        },
+        {
+          "id": "M13",
+          "line": 275,
+          "context": "    idx.forEach(function (i) { var w = 1 / (se[i] * se[i]); sw += w; swy += w * TE[i]; });",
+          "from": "se[i] * se[i]",
+          "to": "se[i] + se[i]"
+        },
+        {
+          "id": "M14",
+          "line": 276,
+          "context": "    return { TE: swy / sw, se: Math.sqrt(1 / sw) };",
+          "from": "swy / sw",
+          "to": "swy * sw"
+        },
+        {
+          "id": "M15",
+          "line": 276,
+          "context": "    return { TE: swy / sw, se: Math.sqrt(1 / sw) };",
+          "from": "1 / sw",
+          "to": "2 / sw"
+        },
+        {
+          "id": "M16",
+          "line": 298,
+          "context": "    var p = X[0].length, n = X.length, k = p + 1, xs = [1].concat(xTarget), i, j;",
+          "from": "p + 1",
+          "to": "p + 2"
+        },
+        {
+          "id": "M17",
+          "line": 357,
+          "context": "      var s2 = se.map(function (sx) { return sx * sx; }), m = M2[0].length, h = new Array(rm), vech = new Array(m).fill(0);",
+          "from": "sx * sx",
+          "to": "sx + sx"
+        },
+        {
+          "id": "M18",
+          "line": 381,
+          "context": "    var Sbar = xbar.map(function (x) { return Math.sqrt(x * (1 - x) / n); });",
+          "from": "1 - x",
+          "to": "1 + x"
+        },
+        {
+          "id": "M19",
+          "line": 389,
+          "context": "        else t = Sbar[j] / Sbar[ind] * rho[ind][j] * (sg.level - xbar[ind]) + xbar[j];",
+          "from": "sg.level - xbar[ind]",
+          "to": "sg.level + xbar[ind]"
+        },
+        {
+          "id": "M20",
+          "line": 445,
+          "context": "    var z = _qnorm(1 - alpha / 2);",
+          "from": "1 - alpha / 2",
+          "to": "1 + alpha / 2"
+        },
+        {
+          "id": "M21",
+          "line": 445,
+          "context": "    var z = _qnorm(1 - alpha / 2);",
+          "from": "alpha / 2",
+          "to": "alpha / 3"
+        },
+        {
+          "id": "M22",
+          "line": 451,
+          "context": "        return va + vb - 2 * cab;",
+          "from": "va + vb",
+          "to": "va - vb"
+        },
+        {
+          "id": "M23",
+          "line": 451,
+          "context": "        return va + vb - 2 * cab;",
+          "from": "2 * cab",
+          "to": "3 * cab"
+        },
+        {
+          "id": "M24",
+          "line": 455,
+          "context": "      var a = treats[i], b = treats[j], est = dOf(b) - dOf(a), v = varOf(b, a), se = Math.sqrt(Math.max(0, v));",
+          "from": "dOf(b) - dOf(a)",
+          "to": "dOf(b) + dOf(a)"
+        },
+        {
+          "id": "M25",
+          "line": 455,
+          "context": "      var a = treats[i], b = treats[j], est = dOf(b) - dOf(a), v = varOf(b, a), se = Math.sqrt(Math.max(0, v));",
+          "from": "Math.max(0, v)",
+          "to": "Math.min(0, v)"
+        },
+        {
+          "id": "M26",
+          "line": 456,
+          "context": "      contrasts.push({ from: a, to: b, est: est, se: se, lo: est - z * se, hi: est + z * se, z: se > 0 ? est / se : null });",
+          "from": "lo: est - z * se",
+          "to": "lo: est + z * se"
+        },
+        {
+          "id": "M27",
+          "line": 456,
+          "context": "      contrasts.push({ from: a, to: b, est: est, se: se, lo: est - z * se, hi: est + z * se, z: se > 0 ? est / se : null });",
+          "from": "hi: est + z * se",
+          "to": "hi: est - z * se"
+        },
+        {
+          "id": "M28",
+          "line": 456,
+          "context": "      contrasts.push({ from: a, to: b, est: est, se: se, lo: est - z * se, hi: est + z * se, z: se > 0 ? est / se : null });",
+          "from": "est / se",
+          "to": "est * se"
+        },
+        {
+          "id": "M29",
+          "line": 82,
+          "context": "    if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); x = (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }",
+          "from": "-2 * Math.log(p)",
+          "to": "-3 * Math.log(p)"
+        },
+        {
+          "id": "M30",
+          "line": 84,
+          "context": "    else { q = Math.sqrt(-2 * Math.log(1 - p)); x = -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }",
+          "from": "Math.log(1 - p)",
+          "to": "Math.log(1 + p)"
+        }
+      ]
+    },
+    "multi-outcome-nma": {
+      "file": "shared/multi-outcome-nma.js",
+      "sourceSha256": "6dc8e2a4cba8e81cf69195778fedb1a3bbc5d9528f1fdd85ecd31b9c96be6d3e",
+      "tests": [
+        "multi-outcome-nma-r-validation.test.mjs",
+        "b12-network-review.test.mjs",
+        "multi-outcome-nma-audit6.test.mjs",
+        "multi-outcome-nma-multiarm-tau2.test.mjs",
+        "multi-outcome-nma-reference.test.mjs",
+        "rbug-mixmeta-multi-outcome-nma-tau-not-estimable.test.mjs",
+        "real-networks-r-validation.test.mjs"
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "line": 106,
+          "context": "    var n = kArms * K;",
+          "from": "kArms * K",
+          "to": "kArms + K"
+        },
+        {
+          "id": "M02",
+          "line": 113,
+          "context": "            Sigma[a * K + o][b * K + op] = G[a][b] * SigmaOutcomes[o][op];",
+          "from": "G[a][b] * SigmaOutcomes[o][op]",
+          "to": "G[a][b] + SigmaOutcomes[o][op]"
+        },
+        {
+          "id": "M03",
+          "line": 128,
+          "context": "        var th = (M[q][q] - M[p][p]) / (2 * M[p][q]);",
+          "from": "2 * M[p][q]",
+          "to": "3 * M[p][q]"
+        },
+        {
+          "id": "M04",
+          "line": 129,
+          "context": "        var t = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1));",
+          "from": "th * th + 1",
+          "to": "th * th - 1"
+        },
+        {
+          "id": "M05",
+          "line": 130,
+          "context": "        var c = 1 / Math.sqrt(t * t + 1), sn = t * c, a, b;",
+          "from": "t * t + 1",
+          "to": "t * t - 1"
+        },
+        {
+          "id": "M06",
+          "line": 195,
+          "context": "      var df = rows.length - nBasic;",
+          "from": "rows.length - nBasic",
+          "to": "rows.length + nBasic"
+        },
+        {
+          "id": "M07",
+          "line": 209,
+          "context": "        w[i] = 1 / rows[i].vi;",
+          "from": "1 / rows[i].vi",
+          "to": "1 * rows[i].vi"
+        },
+        {
+          "id": "M08",
+          "line": 210,
+          "context": "        if (rows[i].iA > 0) Xk[i][rows[i].iA - 1] = -1;",
+          "from": "= -1",
+          "to": "= +1"
+        },
+        {
+          "id": "M09",
+          "line": 211,
+          "context": "        if (rows[i].iB > 0) Xk[i][rows[i].iB - 1] = +1;",
+          "from": "= +1",
+          "to": "= -1"
+        },
+        {
+          "id": "M10",
+          "line": 221,
+          "context": "          XtWy[a] += Xk[i2][a] * w[i2] * rows[i2].yi;",
+          "from": "w[i2] * rows[i2].yi",
+          "to": "w[i2] + rows[i2].yi"
+        },
+        {
+          "id": "M11",
+          "line": 223,
+          "context": "            XtWX[a][b] += Xk[i2][a] * w[i2] * Xk[i2][b];",
+          "from": "w[i2] * Xk[i2][b]",
+          "to": "w[i2] + Xk[i2][b]"
+        },
+        {
+          "id": "M12",
+          "line": 224,
+          "context": "            XtW2X[a][b] += Xk[i2][a] * w[i2] * w[i2] * Xk[i2][b];",
+          "from": "w[i2] * w[i2]",
+          "to": "w[i2] + w[i2]"
+        },
+        {
+          "id": "M13",
+          "line": 243,
+          "context": "        var e = rows[i3].yi - fitv;",
+          "from": "rows[i3].yi - fitv",
+          "to": "rows[i3].yi + fitv"
+        },
+        {
+          "id": "M14",
+          "line": 244,
+          "context": "        Q += w[i3] * e * e;",
+          "from": "e * e",
+          "to": "e + e"
+        },
+        {
+          "id": "M15",
+          "line": 250,
+          "context": "      var denom = trW - trTerm;",
+          "from": "trW - trTerm",
+          "to": "trW + trTerm"
+        },
+        {
+          "id": "M16",
+          "line": 252,
+          "context": "      taus.push(Math.sqrt(denom > 1e-12 * trW ? Math.max(0, (Q - df) / denom) : 0));",
+          "from": "Q - df",
+          "to": "Q + df"
+        },
+        {
+          "id": "M17",
+          "line": 333,
+          "context": "        into.outcomes[mk] = { yi: sign * mo.yi, sei: mo.sei };",
+          "from": "sign * mo.yi",
+          "to": "sign + mo.yi"
+        },
+        {
+          "id": "M18",
+          "line": 385,
+          "context": "        return { yi: r.outcomes[k].yi, vi: r.outcomes[k].sei * r.outcomes[k].sei,",
+          "from": "r.outcomes[k].sei * r.outcomes[k].sei",
+          "to": "r.outcomes[k].sei + r.outcomes[k].sei"
+        },
+        {
+          "id": "M19",
+          "line": 399,
+          "context": "      return r.outcomes[k].yi - f;",
+          "from": "r.outcomes[k].yi - f",
+          "to": "r.outcomes[k].yi + f"
+        },
+        {
+          "id": "M20",
+          "line": 429,
+          "context": "          num += rx * ry; dx += rx * rx; dy += ry * ry;",
+          "from": "rx * ry",
+          "to": "rx + ry"
+        },
+        {
+          "id": "M21",
+          "line": 431,
+          "context": "        var rho = (dx > 0 && dy > 0) ? num / Math.sqrt(dx * dy) : 0;",
+          "from": "dx * dy",
+          "to": "dx + dy"
+        },
+        {
+          "id": "M22",
+          "line": 434,
+          "context": "        SigmaOut[k3][k4] = rho * seedTaus[k3] * seedTaus[k4];",
+          "from": "rho * seedTaus[k3]",
+          "to": "rho + seedTaus[k3]"
+        },
+        {
+          "id": "M23",
+          "line": 470,
+          "context": "          SigmaOut[ka][kb] = nc.mat[la][lb] * seedTaus[ka] * seedTaus[kb];",
+          "from": "seedTaus[ka] * seedTaus[kb]",
+          "to": "seedTaus[ka] + seedTaus[kb]"
+        },
+        {
+          "id": "M24",
+          "line": 495,
+          "context": "          v[row] = r.outcomes[ko].sei * r.outcomes[ko].sei;",
+          "from": "r.outcomes[ko].sei * r.outcomes[ko].sei",
+          "to": "r.outcomes[ko].sei + r.outcomes[ko].sei"
+        },
+        {
+          "id": "M25",
+          "line": 498,
+          "context": "          if (iA > 0) X[row][baseCol + (iA - 1)] = -1;",
+          "from": "= -1",
+          "to": "= +1"
+        },
+        {
+          "id": "M26",
+          "line": 499,
+          "context": "          if (iB > 0) X[row][baseCol + (iB - 1)] = +1;",
+          "from": "= +1",
+          "to": "= -1"
+        },
+        {
+          "id": "M27",
+          "line": 521,
+          "context": "      var kArms = rowIdx.length + 1;   // a study with c contrasts has c+1 arms (assuming a hub design)",
+          "from": "rowIdx.length + 1",
+          "to": "rowIdx.length + 2"
+        },
+        {
+          "id": "M28",
+          "line": 588,
+          "context": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
+          "from": "ci_lo: b - Z975 * se",
+          "to": "ci_lo: b + Z975 * se"
+        },
+        {
+          "id": "M29",
+          "line": 588,
+          "context": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
+          "from": "ci_hi: b + Z975 * se",
+          "to": "ci_hi: b - Z975 * se"
+        },
+        {
+          "id": "M30",
+          "line": 588,
+          "context": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
+          "from": "ci_hi: b + Z975 * se",
+          "to": "ci_hi: b + Z975 / se"
+        }
+      ]
+    },
+    "cross-network": {
+      "file": "shared/cross-network-synthesis.js",
+      "sourceSha256": "47c87813e8546db4fa6040a8ebcf437f9e9729d5d7dcad7ef62f6d36d03c16c3",
+      "tests": [
+        "cross-network-r-validation.test.mjs",
+        "b12-network-review.test.mjs",
+        "ci-limits-b10-b11.test.mjs",
+        "cross-design-unestimated.test.mjs",
+        "cross-network-audit6.test.mjs",
+        "cross-network-bias-prior.test.mjs",
+        "cross-network-rrevfix.test.mjs",
+        "nma-pkg-bugs-b-cross-network-labels.test.mjs",
+        "pi-audit-round2.test.mjs"
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "line": 52,
+          "context": "      var w = 1 / (rows[i].vi + tau2);",
+          "from": "rows[i].vi + tau2",
+          "to": "rows[i].vi - tau2"
+        },
+        {
+          "id": "M02",
+          "line": 53,
+          "context": "      sw += w; swy += w * rows[i].yi;",
+          "from": "w * rows[i].yi",
+          "to": "w + rows[i].yi"
+        },
+        {
+          "id": "M03",
+          "line": 55,
+          "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw), k: rows.length };",
+          "from": "swy / sw",
+          "to": "swy * sw"
+        },
+        {
+          "id": "M04",
+          "line": 55,
+          "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw), k: rows.length };",
+          "from": "1 / sw",
+          "to": "2 / sw"
+        },
+        {
+          "id": "M05",
+          "line": 61,
+          "context": "    var w = rows.map(function (r) { return 1 / r.vi; });",
+          "from": "1 / r.vi",
+          "to": "1 * r.vi"
+        },
+        {
+          "id": "M06",
+          "line": 65,
+          "context": "    var muFE = swy / sw;",
+          "from": "swy / sw",
+          "to": "swy * sw"
+        },
+        {
+          "id": "M07",
+          "line": 75,
+          "context": "    return Math.max(0, (Q - (k - 1)) / denom);",
+          "from": "Q - (k - 1)",
+          "to": "Q + (k - 1)"
+        },
+        {
+          "id": "M08",
+          "line": 155,
+          "context": "        var resI = ipds.map(function (r) { return r.yi - anchor.mu; });",
+          "from": "r.yi - anchor.mu",
+          "to": "r.yi + anchor.mu"
+        },
+        {
+          "id": "M09",
+          "line": 158,
+          "context": "          var wI = 1 / (ipds[k].vi + tau2Rct);",
+          "from": "ipds[k].vi + tau2Rct",
+          "to": "ipds[k].vi - tau2Rct"
+        },
+        {
+          "id": "M10",
+          "line": 161,
+          "context": "        deltaIpd = swyI / swI;",
+          "from": "swyI / swI",
+          "to": "swyI * swI"
+        },
+        {
+          "id": "M11",
+          "line": 170,
+          "context": "          var denomI = swI - sw2I / swI;",
+          "from": "swI - sw2I / swI",
+          "to": "swI + sw2I / swI"
+        },
+        {
+          "id": "M12",
+          "line": 171,
+          "context": "          sigma2Ipd = denomI > 1e-12 * swI ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;",
+          "from": "ipds.length - 1",
+          "to": "ipds.length + 1"
+        },
+        {
+          "id": "M13",
+          "line": 178,
+          "context": "        var resO = obs.map(function (r) { return r.yi - anchor.mu; });",
+          "from": "r.yi - anchor.mu",
+          "to": "r.yi + anchor.mu"
+        },
+        {
+          "id": "M14",
+          "line": 181,
+          "context": "          var wO = 1 / (obs[m].vi + tau2Rct);",
+          "from": "obs[m].vi + tau2Rct",
+          "to": "obs[m].vi - tau2Rct"
+        },
+        {
+          "id": "M15",
+          "line": 184,
+          "context": "        deltaObs = swyO / swO;",
+          "from": "swyO / swO",
+          "to": "swyO * swO"
+        },
+        {
+          "id": "M16",
+          "line": 191,
+          "context": "          var denomO = swO - sw2O / swO;",
+          "from": "swO - sw2O / swO",
+          "to": "swO + sw2O / swO"
+        },
+        {
+          "id": "M17",
+          "line": 192,
+          "context": "          sigma2Obs = denomO > 1e-12 * swO ? Math.max(0, (Qo - (obs.length - 1)) / denomO) : 0;",
+          "from": "obs.length - 1",
+          "to": "obs.length + 1"
+        },
+        {
+          "id": "M18",
+          "line": 214,
+          "context": "          var vEffI = ipds[rr2].vi + tau2Rct + sigma2Ipd;",
+          "from": "tau2Rct + sigma2Ipd",
+          "to": "tau2Rct - sigma2Ipd"
+        },
+        {
+          "id": "M19",
+          "line": 215,
+          "context": "          allYi.push(ipds[rr2].yi - deltaIpd); allVi.push(vEffI);",
+          "from": "ipds[rr2].yi - deltaIpd",
+          "to": "ipds[rr2].yi + deltaIpd"
+        },
+        {
+          "id": "M20",
+          "line": 221,
+          "context": "          var vEffO = obs[rr3].vi + tau2Rct + sigma2Obs;",
+          "from": "tau2Rct + sigma2Obs",
+          "to": "tau2Rct - sigma2Obs"
+        },
+        {
+          "id": "M21",
+          "line": 222,
+          "context": "          allYi.push(obs[rr3].yi - deltaObs); allVi.push(vEffO);",
+          "from": "obs[rr3].yi - deltaObs",
+          "to": "obs[rr3].yi + deltaObs"
+        },
+        {
+          "id": "M22",
+          "line": 235,
+          "context": "        muSyn = swyA / swA;",
+          "from": "swyA / swA",
+          "to": "swyA * swA"
+        },
+        {
+          "id": "M23",
+          "line": 261,
+          "context": "          var ar = (1 / vr) * (1 + sumB / WR) / swA;",
+          "from": "1 + sumB / WR",
+          "to": "1 - sumB / WR"
+        },
+        {
+          "id": "M24",
+          "line": 267,
+          "context": "            var as = (1 / vs - st.B * (1 / (r.vi + tau2Rct)) / st.U) / swA;",
+          "from": "1 / vs - st.B",
+          "to": "1 / vs + st.B"
+        },
+        {
+          "id": "M25",
+          "line": 302,
+          "context": "          rr.forEach(function (r) { var D = r.vi + tau2Rct + s2; B += 1 / D; Sy += (r.yi - pr.mean) / D; });",
+          "from": "r.yi - pr.mean",
+          "to": "r.yi + pr.mean"
+        },
+        {
+          "id": "M26",
+          "line": 303,
+          "context": "          var f = 1 + pr.sd * pr.sd * B;",
+          "from": "1 + pr.sd",
+          "to": "1 - pr.sd"
+        },
+        {
+          "id": "M27",
+          "line": 304,
+          "context": "          Wt += B / f; numT += Sy / f; used.push(nm);",
+          "from": "B / f",
+          "to": "B * f"
+        },
+        {
+          "id": "M28",
+          "line": 307,
+          "context": "          muSyn = numT / Wt; seSyn = Math.sqrt(1 / Wt); priorUsed = used;",
+          "from": "numT / Wt",
+          "to": "numT * Wt"
+        },
+        {
+          "id": "M29",
+          "line": 320,
+          "context": "        ci_lo: muSyn - Z975 * seSyn, ci_hi: muSyn + Z975 * seSyn,",
+          "from": "ci_lo: muSyn - Z975 * seSyn",
+          "to": "ci_lo: muSyn + Z975 * seSyn"
+        },
+        {
+          "id": "M30",
+          "line": 320,
+          "context": "        ci_lo: muSyn - Z975 * seSyn, ci_hi: muSyn + Z975 * seSyn,",
+          "from": "ci_hi: muSyn + Z975 * seSyn",
+          "to": "ci_hi: muSyn - Z975 * seSyn"
+        }
+      ]
+    },
+    "living-rob-pool": {
+      "file": "shared/living-rob-pool.js",
+      "sourceSha256": "8bdc9eddd606b6f61914192f61396f3e74ad16f81d9625d73e85b8519f23a5ef",
+      "tests": [
+        "living-rob-pool-r-validation.test.mjs",
+        "b11-planted-gaps-new-features.test.mjs",
+        "b11-planted-gaps-rob.test.mjs",
+        "ci-limits-b10-b11.test.mjs",
+        "living-rob-pool-dates.test.mjs",
+        "living-rob-pool-labels-dates.test.mjs",
+        "living-rob-pool-parser.test.mjs",
+        "living-rob-pool-sensitivity.test.mjs",
+        "referee-living-rob-unrated.test.mjs"
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "line": 93,
+          "context": "      if (rd > asOfMs) continue;",
+          "from": "rd > asOfMs",
+          "to": "rd >= asOfMs"
+        },
+        {
+          "id": "M02",
+          "line": 113,
+          "context": "      return pubMs <= asOfMs;",
+          "from": "pubMs <= asOfMs",
+          "to": "pubMs < asOfMs"
+        },
+        {
+          "id": "M03",
+          "line": 115,
+          "context": "    if (eligible.length < 2) {",
+          "from": "eligible.length < 2",
+          "to": "eligible.length <= 2"
+        },
+        {
+          "id": "M04",
+          "line": 127,
+          "context": "      var bias = rob ? biasFromRob(rob.rob, biasMap) * biasScale : 0;",
+          "from": "* biasScale",
+          "to": "+ biasScale"
+        },
+        {
+          "id": "M05",
+          "line": 128,
+          "context": "      if (!rob) unrated.push(rows.indexOf(r) + 1);",
+          "from": "rows.indexOf(r) + 1",
+          "to": "rows.indexOf(r) + 2"
+        },
+        {
+          "id": "M06",
+          "line": 129,
+          "context": "      if (bias >= 1) continue;   // exclusion",
+          "from": "bias >= 1",
+          "to": "bias > 1"
+        },
+        {
+          "id": "M07",
+          "line": 132,
+          "context": "    if (prepared.length < 2) {",
+          "from": "prepared.length < 2",
+          "to": "prepared.length <= 2"
+        },
+        {
+          "id": "M08",
+          "line": 148,
+          "context": "      var w = (1 - prepared[m].bias) / (prepared[m].vi + tau2);",
+          "from": "1 - prepared[m].bias",
+          "to": "1 + prepared[m].bias"
+        },
+        {
+          "id": "M09",
+          "line": 148,
+          "context": "      var w = (1 - prepared[m].bias) / (prepared[m].vi + tau2);",
+          "from": "prepared[m].vi + tau2",
+          "to": "prepared[m].vi - tau2"
+        },
+        {
+          "id": "M10",
+          "line": 150,
+          "context": "      swy += w * prepared[m].yi;",
+          "from": "w * prepared[m].yi",
+          "to": "w + prepared[m].yi"
+        },
+        {
+          "id": "M11",
+          "line": 151,
+          "context": "      sww2 += w * w * (prepared[m].vi + tau2);",
+          "from": "w * w",
+          "to": "w + w"
+        },
+        {
+          "id": "M12",
+          "line": 151,
+          "context": "      sww2 += w * w * (prepared[m].vi + tau2);",
+          "from": "prepared[m].vi + tau2",
+          "to": "prepared[m].vi - tau2"
+        },
+        {
+          "id": "M13",
+          "line": 153,
+          "context": "    var mu = swy / sw;",
+          "from": "swy / sw",
+          "to": "swy * sw"
+        },
+        {
+          "id": "M14",
+          "line": 156,
+          "context": "    var se = Math.sqrt(sww2) / sw;",
+          "from": "Math.sqrt(sww2) / sw",
+          "to": "Math.sqrt(sww2) * sw"
+        },
+        {
+          "id": "M15",
+          "line": 157,
+          "context": "    var Z975 = 1.959963984540054;",
+          "from": "1.959963984540054",
+          "to": "1.6448536269514722"
+        },
+        {
+          "id": "M16",
+          "line": 159,
+          "context": "    var pi = global.AlmMaCore.predictionInterval({ mu: mu, se: se, tau2: tau2, k: prepared.length }, 0.95);",
+          "from": "0.95",
+          "to": "0.90"
+        },
+        {
+          "id": "M17",
+          "line": 163,
+          "context": "      ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
+          "from": "ci_lo: mu - Z975 * se",
+          "to": "ci_lo: mu + Z975 * se"
+        },
+        {
+          "id": "M18",
+          "line": 163,
+          "context": "      ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
+          "from": "ci_hi: mu + Z975 * se",
+          "to": "ci_hi: mu - Z975 * se"
+        },
+        {
+          "id": "M19",
+          "line": 222,
+          "context": "        ? (snap.mu - prev.mu) : (prev ? null : 0);",
+          "from": "snap.mu - prev.mu",
+          "to": "snap.mu + prev.mu"
+        },
+        {
+          "id": "M20",
+          "line": 243,
+          "context": "    for (var t = lo; t <= hi; t += intervalDays * 24 * 3600 * 1000) {",
+          "from": "intervalDays * 24",
+          "to": "intervalDays * 25"
+        },
+        {
+          "id": "M21",
+          "line": 276,
+          "context": "               excludes_null: isFinite(s.ci_lo) ? (s.ci_lo > nullV || s.ci_hi < nullV) : null, warning: s.warning };",
+          "from": "s.ci_lo > nullV",
+          "to": "s.ci_lo >= nullV"
+        },
+        {
+          "id": "M22",
+          "line": 291,
+          "context": "          var mid = (lo + hi) / 2;",
+          "from": "(lo + hi) / 2",
+          "to": "(lo + hi) / 3"
+        },
+        {
+          "id": "M23",
+          "line": 326,
+          "context": "      var I = 1 / (s.se * s.se);",
+          "from": "s.se * s.se",
+          "to": "s.se + s.se"
+        },
+        {
+          "id": "M24",
+          "line": 328,
+          "context": "      lastI = I; looks.push({ date: s.date, z: s.mu / s.se, I: I, mu: s.mu, se: s.se });",
+          "from": "s.mu / s.se",
+          "to": "s.mu * s.se"
+        },
+        {
+          "id": "M25",
+          "line": 334,
+          "context": "      var za = SM._qnorm(1 - alpha / 2), zb = SM._qnorm(1 - beta);",
+          "from": "1 - alpha / 2",
+          "to": "1 + alpha / 2"
+        },
+        {
+          "id": "M26",
+          "line": 334,
+          "context": "      var za = SM._qnorm(1 - alpha / 2), zb = SM._qnorm(1 - beta);",
+          "from": "1 - beta",
+          "to": "1 + beta"
+        },
+        {
+          "id": "M27",
+          "line": 335,
+          "context": "      req = Math.pow(za + zb, 2) / (opts.delta * opts.delta); source = \"delta\";",
+          "from": "za + zb",
+          "to": "za - zb"
+        },
+        {
+          "id": "M28",
+          "line": 335,
+          "context": "      req = Math.pow(za + zb, 2) / (opts.delta * opts.delta); source = \"delta\";",
+          "from": "opts.delta * opts.delta",
+          "to": "opts.delta + opts.delta"
+        },
+        {
+          "id": "M29",
+          "line": 337,
+          "context": "    var res = SM.computeBoundary(looks.map(function (l) { return { t: l.I / req, z: l.z }; }),",
+          "from": "l.I / req",
+          "to": "l.I * req"
+        },
+        {
+          "id": "M30",
+          "line": 343,
+          "context": "      l.fixed_sample_significant = Math.abs(l.z) >= SM._qnorm(1 - alpha / 2);",
+          "from": "Math.abs(l.z) >=",
+          "to": "Math.abs(l.z) >"
+        }
+      ]
+    },
+    "everything-model": {
+      "file": "shared/everything-model.js",
+      "sourceSha256": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
+      "tests": [
+        "everything-model-r-validation.test.mjs",
+        "b11-planted-gaps-everything-model.test.mjs",
+        "b11-planted-gaps-new-features.test.mjs",
+        "ci-limits-b10-b11.test.mjs",
+        "everything-model-input-reading.test.mjs",
+        "everything-model-outcomevar-global.test.mjs",
+        "everything-model-outcomevar.test.mjs",
+        "everything-model-precise-studies.test.mjs",
+        "everything-model-r-audit7.test.mjs",
+        "everything-model-tau2-scale.test.mjs",
+        "rbug-mixmeta-everything-model-no-information.test.mjs",
+        "robma-bench-b-everything-model-empty-label.test.mjs"
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "line": 56,
+          "context": "    return b * (isFinite(biasScale) ? biasScale : 1);",
+          "from": "b * (isFinite",
+          "to": "b + (isFinite"
+        },
+        {
+          "id": "M02",
+          "line": 83,
+          "context": "        var r = rows[idx[i]], e = r.yi - rowBias[idx[i]];",
+          "from": "r.yi - rowBias[idx[i]]",
+          "to": "r.yi + rowBias[idx[i]]"
+        },
+        {
+          "id": "M03",
+          "line": 85,
+          "context": "        eArr[i] = e; sInv += 1 / r.vi; logDet += Math.log(r.vi); se += e / r.vi;",
+          "from": "1 / r.vi",
+          "to": "1 * r.vi"
+        },
+        {
+          "id": "M04",
+          "line": 87,
+          "context": "      var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;",
+          "from": "1 + tau2",
+          "to": "1 - tau2"
+        },
+        {
+          "id": "M05",
+          "line": 88,
+          "context": "      logDet += Math.log1p(tau2 * sInv);",
+          "from": "tau2 * sInv",
+          "to": "tau2 + sInv"
+        },
+        {
+          "id": "M06",
+          "line": 90,
+          "context": "      q += sInv * eBar * eBar / d;",
+          "from": "eBar * eBar",
+          "to": "eBar + eBar"
+        },
+        {
+          "id": "M07",
+          "line": 91,
+          "context": "      ll += -0.5 * (n * Math.log(2 * Math.PI) + logDet + q);",
+          "from": "-0.5 *",
+          "to": "-0.6 *"
+        },
+        {
+          "id": "M08",
+          "line": 93,
+          "context": "        var yBar = 0, g = sInv / d;",
+          "from": "sInv / d",
+          "to": "sInv * d"
+        },
+        {
+          "id": "M09",
+          "line": 96,
+          "context": "          var ci = col[idx[i]], wi = 1 / rows[idx[i]].vi;",
+          "from": "1 / rows[idx[i]].vi",
+          "to": "1 * rows[idx[i]].vi"
+        },
+        {
+          "id": "M10",
+          "line": 97,
+          "context": "          yBar += wi * (rows[idx[i]].yi - rowBias[idx[i]]);",
+          "from": "rows[idx[i]].yi - rowBias[idx[i]]",
+          "to": "rows[idx[i]].yi + rowBias[idx[i]]"
+        },
+        {
+          "id": "M11",
+          "line": 102,
+          "context": "          var cj = col[idx[i]], wj = 1 / rows[idx[i]].vi, yc = rows[idx[i]].yi - rowBias[idx[i]] - yBar;",
+          "from": "rowBias[idx[i]] - yBar",
+          "to": "rowBias[idx[i]] + yBar"
+        },
+        {
+          "id": "M12",
+          "line": 131,
+          "context": "        var e = rows[idx[i]].yi - rowBias[idx[i]];",
+          "from": "rows[idx[i]].yi - rowBias[idx[i]]",
+          "to": "rows[idx[i]].yi + rowBias[idx[i]]"
+        },
+        {
+          "id": "M13",
+          "line": 133,
+          "context": "        S += 1 / rows[idx[i]].vi; r += e / rows[idx[i]].vi;",
+          "from": "1 / rows[idx[i]].vi",
+          "to": "1 * rows[idx[i]].vi"
+        },
+        {
+          "id": "M14",
+          "line": 135,
+          "context": "      var d = 1 + tau2 * S;",
+          "from": "1 + tau2",
+          "to": "1 - tau2"
+        },
+        {
+          "id": "M15",
+          "line": 136,
+          "context": "      sc += S / d - (r / d) * (r / d);",
+          "from": "S / d -",
+          "to": "S / d +"
+        },
+        {
+          "id": "M16",
+          "line": 138,
+          "context": "    return -0.5 * sc;",
+          "from": "-0.5 *",
+          "to": "-0.6 *"
+        },
+        {
+          "id": "M17",
+          "line": 368,
+          "context": "          sInvB += 1 / rr0.vi;",
+          "from": "1 / rr0.vi",
+          "to": "1 * rr0.vi"
+        },
+        {
+          "id": "M18",
+          "line": 369,
+          "context": "          seB += (rr0.yi - rowBias[ri] - mu[oIdx[rr0.outcome]] - gamma[tIdx[rr0.time]]) / rr0.vi;",
+          "from": "rr0.yi - rowBias[ri]",
+          "to": "rr0.yi + rowBias[ri]"
+        },
+        {
+          "id": "M19",
+          "line": 371,
+          "context": "        delta[sb] = tau2 * seB / (1 + tau2 * sInvB);",
+          "from": "tau2 * seB",
+          "to": "tau2 + seB"
+        },
+        {
+          "id": "M20",
+          "line": 371,
+          "context": "        delta[sb] = tau2 * seB / (1 + tau2 * sInvB);",
+          "from": "1 + tau2",
+          "to": "1 - tau2"
+        },
+        {
+          "id": "M21",
+          "line": 383,
+          "context": "        ci_lo: mu[oo] - Z975 * se, ci_hi: mu[oo] + Z975 * se,",
+          "from": "ci_lo: mu[oo] - Z975 * se",
+          "to": "ci_lo: mu[oo] + Z975 * se"
+        },
+        {
+          "id": "M22",
+          "line": 383,
+          "context": "        ci_lo: mu[oo] - Z975 * se, ci_hi: mu[oo] + Z975 * se,",
+          "from": "ci_hi: mu[oo] + Z975 * se",
+          "to": "ci_hi: mu[oo] - Z975 * se"
+        },
+        {
+          "id": "M23",
+          "line": 238,
+          "context": "          var w = 1 / rows[i].vi;",
+          "from": "1 / rows[i].vi",
+          "to": "1 * rows[i].vi"
+        },
+        {
+          "id": "M24",
+          "line": 239,
+          "context": "          swM += w; swyM += w * (rows[i].yi - rowBias[i]);",
+          "from": "rows[i].yi - rowBias[i]",
+          "to": "rows[i].yi + rowBias[i]"
+        },
+        {
+          "id": "M25",
+          "line": 255,
+          "context": "          var resid = r2.yi - mu[oIdx[r2.outcome]] - gamma[tIdx[r2.time]] - rowBias[i2];",
+          "from": "r2.yi - mu[oIdx[r2.outcome]]",
+          "to": "r2.yi + mu[oIdx[r2.outcome]]"
+        },
+        {
+          "id": "M26",
+          "line": 256,
+          "context": "          num += resid / r2.vi;",
+          "from": "resid / r2.vi",
+          "to": "resid * r2.vi"
+        },
+        {
+          "id": "M27",
+          "line": 260,
+          "context": "        Vpost[s] = 1 / denom;",
+          "from": "1 / denom",
+          "to": "2 / denom"
+        },
+        {
+          "id": "M28",
+          "line": 266,
+          "context": "      tau2 = Math.max(1e-8, sumD2 / studies.length);",
+          "from": "sumD2 / studies.length",
+          "to": "sumD2 * studies.length"
+        },
+        {
+          "id": "M29",
+          "line": 281,
+          "context": "        gamma[t] = swG > 0 ? swyG / swG : 0;",
+          "from": "swyG / swG",
+          "to": "swyG * swG"
+        },
+        {
+          "id": "M30",
+          "line": 294,
+          "context": "        mu[o] = swO > 0 ? swyO / swO : 0;",
+          "from": "swyO / swO",
+          "to": "swyO * swO"
+        }
+      ]
+    },
+    "cross-design": {
+      "file": "shared/cross-design.js",
+      "sourceSha256": "1fcbc52a5620a7f36b5ee1a7ba6116e794e2d375e068eb584e38530e19adf1af",
+      "tests": [
+        "cross-design-r-validation.test.mjs",
+        "b11-planted-gaps-cross-design.test.mjs",
+        "b12-network-review.test.mjs",
+        "ci-limits-b10-b11.test.mjs",
+        "cross-design-prior.test.mjs",
+        "cross-design-se-header.test.mjs",
+        "cross-design-unestimated.test.mjs",
+        "pi-audit-round2.test.mjs",
+        "referee-input-notes.test.mjs"
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "line": 43,
+          "context": "    var w = vi.map(function (v) { return 1 / v; });",
+          "from": "1 / v",
+          "to": "1 * v"
+        },
+        {
+          "id": "M02",
+          "line": 47,
+          "context": "    var muFE = swy / sw;",
+          "from": "swy / sw",
+          "to": "swy * sw"
+        },
+        {
+          "id": "M03",
+          "line": 57,
+          "context": "    return Math.max(0, (Q - (k - 1)) / denom);",
+          "from": "Q - (k - 1)",
+          "to": "Q + (k - 1)"
+        },
+        {
+          "id": "M04",
+          "line": 63,
+          "context": "      var w = 1 / (vi[i] + tau2);",
+          "from": "vi[i] + tau2",
+          "to": "vi[i] - tau2"
+        },
+        {
+          "id": "M05",
+          "line": 64,
+          "context": "      sw += w; swy += w * yi[i];",
+          "from": "w * yi[i]",
+          "to": "w + yi[i]"
+        },
+        {
+          "id": "M06",
+          "line": 70,
+          "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw) };",
+          "from": "swy / sw",
+          "to": "swy * sw"
+        },
+        {
+          "id": "M07",
+          "line": 70,
+          "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw) };",
+          "from": "1 / sw",
+          "to": "2 / sw"
+        },
+        {
+          "id": "M08",
+          "line": 93,
+          "context": "    var pi = core ? core.predictionInterval({ mu: p.mu, se: p.se, tau2: tau2, k: yi.length }, 0.95) : null;",
+          "from": "0.95",
+          "to": "0.90"
+        },
+        {
+          "id": "M09",
+          "line": 97,
+          "context": "      ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,",
+          "from": "ci_lo: p.mu - Z975 * p.se",
+          "to": "ci_lo: p.mu + Z975 * p.se"
+        },
+        {
+          "id": "M10",
+          "line": 97,
+          "context": "      ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,",
+          "from": "ci_hi: p.mu + Z975 * p.se",
+          "to": "ci_hi: p.mu - Z975 * p.se"
+        },
+        {
+          "id": "M11",
+          "line": 117,
+          "context": "      w[i] = ai[i] / vi[i];",
+          "from": "ai[i] / vi[i]",
+          "to": "ai[i] * vi[i]"
+        },
+        {
+          "id": "M12",
+          "line": 119,
+          "context": "      sw2v += w[i] * w[i] * vi[i]; sw2 += w[i] * w[i];",
+          "from": "w[i] * w[i] * vi[i]",
+          "to": "w[i] * w[i] + vi[i]"
+        },
+        {
+          "id": "M13",
+          "line": 124,
+          "context": "    var denom = sw - sw2 / sw;",
+          "from": "sw - sw2 / sw",
+          "to": "sw + sw2 / sw"
+        },
+        {
+          "id": "M14",
+          "line": 126,
+          "context": "    return Math.max(0, (Q - (swv - sw2v / sw)) / denom);",
+          "from": "Q - (swv - sw2v / sw)",
+          "to": "Q + (swv - sw2v / sw)"
+        },
+        {
+          "id": "M15",
+          "line": 142,
+          "context": "      var w = mult / (vi[i] + tau2);",
+          "from": "mult / (vi[i] + tau2)",
+          "to": "mult * (vi[i] + tau2)"
+        },
+        {
+          "id": "M16",
+          "line": 161,
+          "context": "      ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
+          "from": "ci_lo: mu - Z975 * se",
+          "to": "ci_lo: mu + Z975 * se"
+        },
+        {
+          "id": "M17",
+          "line": 161,
+          "context": "      ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
+          "from": "ci_hi: mu + Z975 * se",
+          "to": "ci_hi: mu - Z975 * se"
+        },
+        {
+          "id": "M18",
+          "line": 216,
+          "context": "        deltaObs = poolO.mu - poolR.mu;",
+          "from": "poolO.mu - poolR.mu",
+          "to": "poolO.mu + poolR.mu"
+        },
+        {
+          "id": "M19",
+          "line": 217,
+          "context": "        deltaSE = Math.sqrt(poolO.se * poolO.se + poolR.se * poolR.se);",
+          "from": "poolO.se * poolO.se +",
+          "to": "poolO.se * poolO.se -"
+        },
+        {
+          "id": "M20",
+          "line": 232,
+          "context": "      ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,",
+          "from": "ci_lo: mu - Z975 * sePost",
+          "to": "ci_lo: mu + Z975 * sePost"
+        },
+        {
+          "id": "M21",
+          "line": 232,
+          "context": "      ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,",
+          "from": "ci_hi: mu + Z975 * sePost",
+          "to": "ci_hi: mu - Z975 * sePost"
+        },
+        {
+          "id": "M22",
+          "line": 252,
+          "context": "    return { biasVar: bv, delta: pO.mu === null ? null : pO.mu - poolR.mu };",
+          "from": "pO.mu - poolR.mu",
+          "to": "pO.mu + poolR.mu"
+        },
+        {
+          "id": "M23",
+          "line": 270,
+          "context": "      if (deltaSE !== null && ds.some(function (d) { return Math.abs(d - deltaObs) > deltaSE; })) {",
+          "from": "Math.abs(d - deltaObs)",
+          "to": "Math.abs(d + deltaObs)"
+        },
+        {
+          "id": "M24",
+          "line": 309,
+          "context": "      var z0 = Object.assign(base, { mu: pR.mu, sePost: pR.se, ci_lo: pR.mu - Z975 * pR.se, ci_hi: pR.mu + Z975 * pR.se, obs_share: 0, biasVar: null });",
+          "from": "ci_lo: pR.mu - Z975 * pR.se",
+          "to": "ci_lo: pR.mu + Z975 * pR.se"
+        },
+        {
+          "id": "M25",
+          "line": 309,
+          "context": "      var z0 = Object.assign(base, { mu: pR.mu, sePost: pR.se, ci_lo: pR.mu - Z975 * pR.se, ci_hi: pR.mu + Z975 * pR.se, obs_share: 0, biasVar: null });",
+          "from": "ci_hi: pR.mu + Z975 * pR.se",
+          "to": "ci_hi: pR.mu - Z975 * pR.se"
+        },
+        {
+          "id": "M26",
+          "line": 316,
+          "context": "    var wR = 1 / (pR.se * pR.se), vO = pO.se * pO.se + prior.sd * prior.sd;",
+          "from": "pO.se * pO.se +",
+          "to": "pO.se * pO.se -"
+        },
+        {
+          "id": "M27",
+          "line": 317,
+          "context": "    var wO = vO > 0 ? 1 / vO : Infinity, muO = pO.mu - prior.mean;",
+          "from": "pO.mu - prior.mean",
+          "to": "pO.mu + prior.mean"
+        },
+        {
+          "id": "M28",
+          "line": 320,
+          "context": "    else { var sw = wR + wO; mu = (wR * pR.mu + wO * muO) / sw; se = Math.sqrt(1 / sw); share = wO / sw; }",
+          "from": "wR + wO",
+          "to": "wR - wO"
+        },
+        {
+          "id": "M29",
+          "line": 320,
+          "context": "    else { var sw = wR + wO; mu = (wR * pR.mu + wO * muO) / sw; se = Math.sqrt(1 / sw); share = wO / sw; }",
+          "from": "share = wO / sw",
+          "to": "share = wO * sw"
+        },
+        {
+          "id": "M30",
+          "line": 321,
+          "context": "    return Object.assign(base, { mu: mu, sePost: se, ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se, biasVar: bv, obs_share: share, mu_rct: pR.mu, se_rct: pR.se, mu_obs_corrected: muO, se_obs_corrected: Math.sqrt(vO) });",
+          "from": "ci_hi: mu + Z975 * se",
+          "to": "ci_hi: mu - Z975 * se"
+        }
+      ]
+    }
+  }
+}

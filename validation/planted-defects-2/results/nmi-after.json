@@ -1,0 +1,688 @@
+{
+  "id": "nmi",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "5360a9e31199846fd476e042afd3a4a6192705d493f5143daa6be9a5b369bebb",
+  "tests": [
+    "hub/shared/tests/unit/nmi-r-validation.test.mjs",
+    "hub/shared/tests/unit/b12-network-review.test.mjs",
+    "hub/shared/tests/unit/bt5-nmi-imbalance-claim.test.mjs",
+    "hub/shared/tests/unit/nmi-authors-example.test.mjs",
+    "hub/shared/tests/unit/nmi-mineig-scale.test.mjs",
+    "hub/shared/tests/unit/nmi-minnorm-modifier-units.test.mjs",
+    "hub/shared/tests/unit/planted-defects-2-nmi.test.mjs"
+  ],
+  "testHashes": {
+    "hub/shared/tests/unit/nmi-r-validation.test.mjs": "88cd9d58e25b0614d1f395633ea046861eff8b994f80a80444adb9a19f4f20ca",
+    "hub/shared/tests/unit/b12-network-review.test.mjs": "87f18f3d8f295009f703b544d977bca4e59a5c7cbecc2debaba1717fc53b49ed",
+    "hub/shared/tests/unit/bt5-nmi-imbalance-claim.test.mjs": "56364349abc33d7cf6a4edd2b091684623aab64f90b84e4ea862cbee7e894b1b",
+    "hub/shared/tests/unit/nmi-authors-example.test.mjs": "812e7a06bec3b8f2db45fbb7062218acd31522150ee42aa54bdc119912dad7d8",
+    "hub/shared/tests/unit/nmi-mineig-scale.test.mjs": "e5fc69573785dfc1ceb798a9f77fd0ff50a7cf8101748636d1ee8703e393c0c1",
+    "hub/shared/tests/unit/nmi-minnorm-modifier-units.test.mjs": "9463b3d4531728630a644e081640f4f755ae2744972bd0bf5a81cef31c45bc57",
+    "hub/shared/tests/unit/planted-defects-2-nmi.test.mjs": "1deee49f8351e6c538d120704103dbdd09677ca0a6f6d969de3164b98b231237"
+  },
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 68,
+    "skipped": 0,
+    "tapSha256": "4139431f71d1cdfb2936cda6df90ff476f5f172696574ad7d31506a7b3cdd4c2"
+  },
+  "addedBaseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 7,
+    "skipped": 0,
+    "tapSha256": "cc2efa10db21dccbdab206bd56989b7d7ea8681ecc0f5044b92ed4856a268cac"
+  },
+  "planted": 30,
+  "killed": 30,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 108,
+      "context": "      var inv = 1 / M[i][i];",
+      "from": "1 / M[i][i]",
+      "to": "1 * M[i][i]",
+      "killed": true,
+      "failures": [
+        "not ok 62 - PD2 NMI: exported inverse has the analytic 2x2 inverse, including a pivot swap"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "7a87d20bb1709174d48aaf37d44b708e13af05f53d392c5136ac0e443f0373c0",
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD2 NMI: exported inverse has the analytic 2x2 inverse, including a pivot swap"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "d21497d3e2c9b428eabeedb294397a3973c58f7bda9babb1f4b66d8baa43ecd5"
+      }
+    },
+    {
+      "id": "M02",
+      "line": 130,
+      "context": "      var phi = 0.5 * Math.atan2(2 * apq, aqq - app), c = Math.cos(phi), s = Math.sin(phi);",
+      "from": "2 * apq",
+      "to": "3 * apq",
+      "killed": true,
+      "failures": [
+        "not ok 57 - nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)",
+        "not ok 58 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "8c9502101289ed30a78abab2872937d6a6e962aea7d010d905e4a418400d3742",
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 145,
+      "context": "      R[j][k] = (cov / (n - 1)) / (sd[j] * sd[k]);",
+      "from": "n - 1",
+      "to": "n + 1",
+      "killed": true,
+      "failures": [
+        "not ok 63 - PD2 NMI: IPD Pearson matrix has unit diagonals and the hand-calculated correlation -1/2"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "28402bd5bb39423bea43a6b73c80b7015dac621aa8424bbd3d9de25bdc671ddd",
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD2 NMI: IPD Pearson matrix has unit diagonals and the hand-calculated correlation -1/2"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "9341235b894b0ea9e762baaa17b4b4bc58ff5e148a5c599fa8d20e13c17cf914"
+      }
+    },
+    {
+      "id": "M04",
+      "line": 156,
+      "context": "    var Sbar = xbar.map(function (x) { return Math.sqrt(x * (1 - x) / n); });",
+      "from": "1 - x",
+      "to": "1 + x",
+      "killed": true,
+      "failures": [
+        "not ok 44 - nmi: BLUP design equals the authors' BLUP_impute (aggregate studies)",
+        "not ok 56 - nmi: BLUP design equals the authors' BLUP_impute (aggregate studies)"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "caef33c0955575a9abd295af1861eb44630fb05449e633dc07cd91d77f9f1b2f",
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 167,
+      "context": "          else temp = Sbar[j] / Sbar[ind] * rho[ind][j] * (level - xbar[ind]) + xbar[j];",
+      "from": "level - xbar[ind]",
+      "to": "level + xbar[ind]",
+      "killed": true,
+      "failures": [
+        "not ok 44 - nmi: BLUP design equals the authors' BLUP_impute (aggregate studies)",
+        "not ok 56 - nmi: BLUP design equals the authors' BLUP_impute (aggregate studies)"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "7d1c11df687ef1fecd29d3caaa56298bec4e475b4d414ae51b37d1db34825e2d",
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 178,
+      "context": "    var M = sigma.length, K = Math.round((Math.sqrt(1 + 8 * M) - 1) / 2), C = zeros(K, K), i, j, t = K;",
+      "from": "8 * M",
+      "to": "9 * M",
+      "killed": true,
+      "failures": [
+        "not ok 64 - PD2 NMI: triangular covariance vector reconstructs all eight dimensions"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "b9992dd1c73fd61294232eae8e66cd3838befdb87c7d440d714d7ede82b41998",
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD2 NMI: triangular covariance vector reconstructs all eight dimensions"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "eb97ecdd0d4c0f79d368cf28aaea309c66bd6aa1ebceb06a6a6e9386cf663ef4"
+      }
+    },
+    {
+      "id": "M07",
+      "line": 223,
+      "context": "        var ze = (be - al) / (2 * ga), tt = (ze >= 0 ? 1 : -1) / (Math.abs(ze) + Math.sqrt(1 + ze * ze));",
+      "from": "be - al",
+      "to": "be + al",
+      "killed": true,
+      "failures": [
+        "not ok 32 - nmi: interpolation is invariant to modifier units, shifts and subgroup order (rounds 8 and 9)",
+        "not ok 34 - nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 seeded designs + rounds 8-11)",
+        "not ok 45 - nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)",
+        "not ok 46 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 57 - nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)",
+        "not ok 58 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "dd94ffa23d9315c228fec21eada23ff380385ea898ab9f50e7cd2057c3a85e67",
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 224,
+      "context": "        var c = 1 / Math.sqrt(1 + tt * tt), sn = c * tt, x, y;",
+      "from": "1 + tt * tt",
+      "to": "1 - tt * tt",
+      "killed": true,
+      "failures": [
+        "not ok 20 - nmi: a rank-deficient design is not pooled: observed target row, estimable target (R), refusal otherwise",
+        "not ok 22 - nmi: a rank-deficient design is fitted by regression even at an observed target (R lm)",
+        "not ok 31 - nmi: decimal collinear subgroups are detected as rank-deficient (R lm 1.0, SE 0.057735026919)",
+        "not ok 32 - nmi: interpolation is invariant to modifier units, shifts and subgroup order (rounds 8 and 9)",
+        "not ok 34 - nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 seeded designs + rounds 8-11)",
+        "not ok 51 - min-norm: every fit warns that the SEs depend on the coding",
+        "not ok 52 - min-norm: studies with modifier values outside 0 to 1 are named; inside, none is"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "08e93066e72920c76724f51780d891a88e491188ee707af31246d833de5135f5",
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 232,
+      "context": "    var ord = sv.map(function (_, j) { return j; }).sort(function (x, y) { return sv[y] - sv[x]; });",
+      "from": "sv[y] - sv[x]",
+      "to": "sv[y] + sv[x]",
+      "killed": true,
+      "failures": [
+        "not ok 20 - nmi: a rank-deficient design is not pooled: observed target row, estimable target (R), refusal otherwise",
+        "not ok 32 - nmi: interpolation is invariant to modifier units, shifts and subgroup order (rounds 8 and 9)",
+        "not ok 33 - nmi: distinct close levels are distinct; every cov mode survives large origins and tiny spreads without throwing",
+        "not ok 34 - nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 seeded designs + rounds 8-11)"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "823f2e5a312558a93034ae110e0b0690a24edf230f1b7bb02a6ecef8f2093147",
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 235,
+      "context": "      U: W.map(function (row) { return ord.map(function (j) { return sv[j] > 0 ? row[j] / sv[j] : 0; }); }),",
+      "from": "row[j] / sv[j]",
+      "to": "row[j] * sv[j]",
+      "killed": true,
+      "failures": [
+        "not ok 7 - nmi: both subgroups at the same EM level are pooled by inverse variance (R rma FE + netmeta)",
+        "not ok 20 - nmi: a rank-deficient design is not pooled: observed target row, estimable target (R), refusal otherwise",
+        "not ok 22 - nmi: a rank-deficient design is fitted by regression even at an observed target (R lm)",
+        "not ok 31 - nmi: decimal collinear subgroups are detected as rank-deficient (R lm 1.0, SE 0.057735026919)",
+        "not ok 32 - nmi: interpolation is invariant to modifier units, shifts and subgroup order (rounds 8 and 9)",
+        "not ok 33 - nmi: distinct close levels are distinct; every cov mode survives large origins and tiny spreads without throwing",
+        "not ok 34 - nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 seeded designs + rounds 8-11)",
+        "not ok 39 - balanced studies (same levels, same SEs): the shift is not put down to imbalance",
+        "not ok 41 - the example (unbalanced studies, indirect B→C) still points to the imbalance, with the levels",
+        "not ok 42 - a shift within one standard error carries no explanation",
+        "not ok 45 - nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)",
+        "not ok 46 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 49 - nmi min-norm SE in small units equals the R value of the authors' formula (case E3, study S2)",
+        "not ok 57 - nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)",
+        "not ok 58 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 59 - nmi: default path (independent covariance) equals base-R sandwich OLS and metafor FE meta-regression",
+        "not ok 60 - nmi: default path end-to-end equals the R network fit (common and DL random effects; netmeta on a subset)",
+        "not ok 65 - PD2 NMI: raw subgroup summaries recover an independently constructed two-modifier response plane",
+        "not ok 66 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "14fcc4d5961227a94562fdd7aaa6fc37c2ce9c4095fc2ba52390010b62db7fa0",
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 261,
+      "context": "      var c = X[0][j], sp = hi - lo;",
+      "from": "hi - lo",
+      "to": "hi + lo",
+      "killed": true,
+      "failures": [
+        "not ok 33 - nmi: distinct close levels are distinct; every cov mode survives large origins and tiny spreads without throwing",
+        "not ok 34 - nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 seeded designs + rounds 8-11)",
+        "not ok 51 - min-norm: every fit warns that the SEs depend on the coding",
+        "not ok 52 - min-norm: studies with modifier values outside 0 to 1 are named; inside, none is",
+        "not ok 53 - independent covariance: no such warning, and estimates and SEs are the same in every coding (pin)"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "3414e7c59c178e72d0a0533733ed16dccd3ebea50f18a5dd9d4b2464742d7b5e",
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 268,
+      "context": "        xt[j] = (xTarget[j] - c) / sp;",
+      "from": "xTarget[j] - c",
+      "to": "xTarget[j] + c",
+      "killed": true,
+      "failures": [
+        "not ok 31 - nmi: decimal collinear subgroups are detected as rank-deficient (R lm 1.0, SE 0.057735026919)",
+        "not ok 32 - nmi: interpolation is invariant to modifier units, shifts and subgroup order (rounds 8 and 9)",
+        "not ok 33 - nmi: distinct close levels are distinct; every cov mode survives large origins and tiny spreads without throwing",
+        "not ok 34 - nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 seeded designs + rounds 8-11)",
+        "not ok 45 - nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)",
+        "not ok 46 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 50 - the dependence is real: min-norm SE changes with the coding, the estimate does not",
+        "not ok 53 - independent covariance: no such warning, and estimates and SEs are the same in every coding (pin)",
+        "not ok 57 - nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)",
+        "not ok 58 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 59 - nmi: default path (independent covariance) equals base-R sandwich OLS and metafor FE meta-regression",
+        "not ok 60 - nmi: default path end-to-end equals the R network fit (common and DL random effects; netmeta on a subset)",
+        "not ok 65 - PD2 NMI: raw subgroup summaries recover an independently constructed two-modifier response plane"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "320f6c5780a4250fa53b51de365a2ad063e8b1bfd7becc4837d03a930b80b416",
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 275,
+      "context": "    idx.forEach(function (i) { var w = 1 / (se[i] * se[i]); sw += w; swy += w * TE[i]; });",
+      "from": "se[i] * se[i]",
+      "to": "se[i] + se[i]",
+      "killed": true,
+      "failures": [
+        "not ok 7 - nmi: both subgroups at the same EM level are pooled by inverse variance (R rma FE + netmeta)",
+        "not ok 20 - nmi: a rank-deficient design is not pooled: observed target row, estimable target (R), refusal otherwise",
+        "not ok 34 - nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 seeded designs + rounds 8-11)"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "0d8b93c78ba016bebbbaa961fbec39ec4238fec63a99bdbf1053ecf416865cef",
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 276,
+      "context": "    return { TE: swy / sw, se: Math.sqrt(1 / sw) };",
+      "from": "swy / sw",
+      "to": "swy * sw",
+      "killed": true,
+      "failures": [
+        "not ok 7 - nmi: both subgroups at the same EM level are pooled by inverse variance (R rma FE + netmeta)",
+        "not ok 20 - nmi: a rank-deficient design is not pooled: observed target row, estimable target (R), refusal otherwise",
+        "not ok 34 - nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 seeded designs + rounds 8-11)"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "e44c47ca84aacfe7e430f445534989c615b7161b0446c35684f69ce7bc5195bd",
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 276,
+      "context": "    return { TE: swy / sw, se: Math.sqrt(1 / sw) };",
+      "from": "1 / sw",
+      "to": "2 / sw",
+      "killed": true,
+      "failures": [
+        "not ok 7 - nmi: both subgroups at the same EM level are pooled by inverse variance (R rma FE + netmeta)",
+        "not ok 20 - nmi: a rank-deficient design is not pooled: observed target row, estimable target (R), refusal otherwise",
+        "not ok 34 - nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 seeded designs + rounds 8-11)"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "b5e86fee70410b6163fc04ade30580aa96126f4be2b2828e4b78861721f8bb29",
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 298,
+      "context": "    var p = X[0].length, n = X.length, k = p + 1, xs = [1].concat(xTarget), i, j;",
+      "from": "p + 1",
+      "to": "p + 2",
+      "killed": true,
+      "failures": [
+        "not ok 7 - nmi: both subgroups at the same EM level are pooled by inverse variance (R rma FE + netmeta)",
+        "not ok 20 - nmi: a rank-deficient design is not pooled: observed target row, estimable target (R), refusal otherwise",
+        "not ok 22 - nmi: a rank-deficient design is fitted by regression even at an observed target (R lm)",
+        "not ok 31 - nmi: decimal collinear subgroups are detected as rank-deficient (R lm 1.0, SE 0.057735026919)",
+        "not ok 32 - nmi: interpolation is invariant to modifier units, shifts and subgroup order (rounds 8 and 9)",
+        "not ok 33 - nmi: distinct close levels are distinct; every cov mode survives large origins and tiny spreads without throwing",
+        "not ok 34 - nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 seeded designs + rounds 8-11)",
+        "not ok 39 - balanced studies (same levels, same SEs): the shift is not put down to imbalance",
+        "not ok 40 - a comparison that has a direct study is not called indirect, even when the studies differ",
+        "not ok 41 - the example (unbalanced studies, indirect B→C) still points to the imbalance, with the levels",
+        "not ok 42 - a shift within one standard error carries no explanation",
+        "not ok 45 - nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)",
+        "not ok 46 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 49 - nmi min-norm SE in small units equals the R value of the authors' formula (case E3, study S2)",
+        "not ok 50 - the dependence is real: min-norm SE changes with the coding, the estimate does not",
+        "not ok 51 - min-norm: every fit warns that the SEs depend on the coding",
+        "not ok 52 - min-norm: studies with modifier values outside 0 to 1 are named; inside, none is",
+        "not ok 53 - independent covariance: no such warning, and estimates and SEs are the same in every coding (pin)",
+        "not ok 54 - default covariance (none given) is the independent one: no warning",
+        "not ok 57 - nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)",
+        "not ok 58 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 59 - nmi: default path (independent covariance) equals base-R sandwich OLS and metafor FE meta-regression",
+        "not ok 60 - nmi: default path end-to-end equals the R network fit (common and DL random effects; netmeta on a subset)",
+        "not ok 65 - PD2 NMI: raw subgroup summaries recover an independently constructed two-modifier response plane",
+        "not ok 66 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "9977c206749343c24c812fc09912a94108529a800141798b008f49edcad234cb",
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 357,
+      "context": "      var s2 = se.map(function (sx) { return sx * sx; }), m = M2[0].length, h = new Array(rm), vech = new Array(m).fill(0);",
+      "from": "sx * sx",
+      "to": "sx + sx",
+      "killed": true,
+      "failures": [
+        "not ok 45 - nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)",
+        "not ok 46 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 49 - nmi min-norm SE in small units equals the R value of the authors' formula (case E3, study S2)",
+        "not ok 57 - nmi: min-norm interpolation equals the authors' NMI_interpolation (TE* and SE*)",
+        "not ok 58 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "9db91407ee55cd9bf6e8fe2f5e1b4d79f247935639dea0bf25a439702a557126",
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 381,
+      "context": "    var Sbar = xbar.map(function (x) { return Math.sqrt(x * (1 - x) / n); });",
+      "from": "1 - x",
+      "to": "1 + x",
+      "killed": true,
+      "failures": [
+        "not ok 65 - PD2 NMI: raw subgroup summaries recover an independently constructed two-modifier response plane"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "7bd2dbde63e2173c4d3db19408176d7ebe4af9ed92ee39554df05e9982e40d9a",
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD2 NMI: raw subgroup summaries recover an independently constructed two-modifier response plane"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "5373e14016a0ddb8844a6a0eec9b3dc1cc83e2d89db5ac3a93182f7459757b5d"
+      }
+    },
+    {
+      "id": "M19",
+      "line": 389,
+      "context": "        else t = Sbar[j] / Sbar[ind] * rho[ind][j] * (sg.level - xbar[ind]) + xbar[j];",
+      "from": "sg.level - xbar[ind]",
+      "to": "sg.level + xbar[ind]",
+      "killed": true,
+      "failures": [
+        "not ok 65 - PD2 NMI: raw subgroup summaries recover an independently constructed two-modifier response plane"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "70755ad7a6ab9025a5a96d61c6d09d0610164120afad19bc3fbc95f60967c8c8",
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD2 NMI: raw subgroup summaries recover an independently constructed two-modifier response plane"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "35057e24969ea8817023fb532e7aee65eb5db740069787dd4a903abdfc089cc1"
+      }
+    },
+    {
+      "id": "M20",
+      "line": 445,
+      "context": "    var z = _qnorm(1 - alpha / 2);",
+      "from": "1 - alpha / 2",
+      "to": "1 + alpha / 2",
+      "killed": true,
+      "failures": [
+        "not ok 66 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "c3ab37f1b71dce94f59409d4e58a4892c656348c60901d319f0b40d91f15d4d1",
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 5 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "151f45ff46ec5a62bdf3627cbaef44533c529cdf0a836c3b66e41c86206e1524"
+      }
+    },
+    {
+      "id": "M21",
+      "line": 445,
+      "context": "    var z = _qnorm(1 - alpha / 2);",
+      "from": "alpha / 2",
+      "to": "alpha / 3",
+      "killed": true,
+      "failures": [
+        "not ok 66 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "64d17e6d2db1092ee8d78f87a11fd49ffa38f8fa411ff99e7bbdd50d7ac86f7b",
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 5 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "69ddb39e274d6a93d9466736d45c4e614f6aa4d1a5881dc4dd78f07707c3e3a7"
+      }
+    },
+    {
+      "id": "M22",
+      "line": 451,
+      "context": "        return va + vb - 2 * cab;",
+      "from": "va + vb",
+      "to": "va - vb",
+      "killed": true,
+      "failures": [
+        "not ok 7 - nmi: both subgroups at the same EM level are pooled by inverse variance (R rma FE + netmeta)",
+        "not ok 46 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 58 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 60 - nmi: default path end-to-end equals the R network fit (common and DL random effects; netmeta on a subset)"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "bbb4b0055ad36d5414a9dbd7b732c33344aaa62679a60beb1d967d0a79b28d56",
+      "proof": null
+    },
+    {
+      "id": "M23",
+      "line": 451,
+      "context": "        return va + vb - 2 * cab;",
+      "from": "2 * cab",
+      "to": "3 * cab",
+      "killed": true,
+      "failures": [
+        "not ok 58 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 60 - nmi: default path end-to-end equals the R network fit (common and DL random effects; netmeta on a subset)"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "b843546df4e0d100a5fc47683e3b303f418a5be3a4d56c826baffb4934205ca3",
+      "proof": null
+    },
+    {
+      "id": "M24",
+      "line": 455,
+      "context": "      var a = treats[i], b = treats[j], est = dOf(b) - dOf(a), v = varOf(b, a), se = Math.sqrt(Math.max(0, v));",
+      "from": "dOf(b) - dOf(a)",
+      "to": "dOf(b) + dOf(a)",
+      "killed": true,
+      "failures": [
+        "not ok 7 - nmi: both subgroups at the same EM level are pooled by inverse variance (R rma FE + netmeta)",
+        "not ok 39 - balanced studies (same levels, same SEs): the shift is not put down to imbalance",
+        "not ok 41 - the example (unbalanced studies, indirect B→C) still points to the imbalance, with the levels",
+        "not ok 42 - a shift within one standard error carries no explanation",
+        "not ok 46 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 58 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 60 - nmi: default path end-to-end equals the R network fit (common and DL random effects; netmeta on a subset)"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "ecd503436a906be6f8138de1aec06ce61636aa14ae8d53347c588c06161d9fe8",
+      "proof": null
+    },
+    {
+      "id": "M25",
+      "line": 455,
+      "context": "      var a = treats[i], b = treats[j], est = dOf(b) - dOf(a), v = varOf(b, a), se = Math.sqrt(Math.max(0, v));",
+      "from": "Math.max(0, v)",
+      "to": "Math.min(0, v)",
+      "killed": true,
+      "failures": [
+        "not ok 7 - nmi: both subgroups at the same EM level are pooled by inverse variance (R rma FE + netmeta)",
+        "not ok 46 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 50 - the dependence is real: min-norm SE changes with the coding, the estimate does not",
+        "not ok 58 - nmi: end-to-end fit (min-norm) equals the R network fit of the reference's interpolated contrasts",
+        "not ok 60 - nmi: default path end-to-end equals the R network fit (common and DL random effects; netmeta on a subset)",
+        "not ok 66 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "337ad9f136b15fc9a2b189adfae9f3b6bd330e9ce622c96815fc3f3785e4d0e3",
+      "proof": null
+    },
+    {
+      "id": "M26",
+      "line": 456,
+      "context": "      contrasts.push({ from: a, to: b, est: est, se: se, lo: est - z * se, hi: est + z * se, z: se > 0 ? est / se : null });",
+      "from": "lo: est - z * se",
+      "to": "lo: est + z * se",
+      "killed": true,
+      "failures": [
+        "not ok 66 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "7c74508b222cd2f98d8d7fd74f1c6ab4d7b6ddc688336c26c78d71c549e3a652",
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 5 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "7f482922b2b84eb9d3c26f52347d25be2038bcb8a7ed5fb9fb710f2696d1d298"
+      }
+    },
+    {
+      "id": "M27",
+      "line": 456,
+      "context": "      contrasts.push({ from: a, to: b, est: est, se: se, lo: est - z * se, hi: est + z * se, z: se > 0 ? est / se : null });",
+      "from": "hi: est + z * se",
+      "to": "hi: est - z * se",
+      "killed": true,
+      "failures": [
+        "not ok 66 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "3e95ad4de2829ddeea0de5c3f7bb0b515a8d9626dff38d04e1822b0ba0f2d692",
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 5 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "9762f019c292fb2006c86d62d7c5b849eba04ca65c55159f163b70141a04d1e1"
+      }
+    },
+    {
+      "id": "M28",
+      "line": 456,
+      "context": "      contrasts.push({ from: a, to: b, est: est, se: se, lo: est - z * se, hi: est + z * se, z: se > 0 ? est / se : null });",
+      "from": "est / se",
+      "to": "est * se",
+      "killed": true,
+      "failures": [
+        "not ok 66 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "4a12e22d5394b50728ec87e580f8aa43fbbfbb30629631c50aa4d4671b338f8e",
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 5 - PD2 NMI: confidence limits and z statistic follow analytic independent subgroup pooling at two alpha levels"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "bbb0f55fcc3679b94334cb3bf4102cc3612552b2e7f336aa1e5d728cf85e0e16"
+      }
+    },
+    {
+      "id": "M29",
+      "line": 82,
+      "context": "    if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); x = (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }",
+      "from": "-2 * Math.log(p)",
+      "to": "-3 * Math.log(p)",
+      "killed": true,
+      "failures": [
+        "not ok 67 - PD2 NMI: fallback normal quantile handles the lower tail without ma-core"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "88bc094b47baf5169d46d2cede8867af0092f409466612b73e6b448f134c2a13",
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 6 - PD2 NMI: fallback normal quantile handles the lower tail without ma-core"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "7532364d172c6f2f5735685d482933bfe209640b3a3beaf213b07515e2b21821"
+      }
+    },
+    {
+      "id": "M30",
+      "line": 84,
+      "context": "    else { q = Math.sqrt(-2 * Math.log(1 - p)); x = -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }",
+      "from": "Math.log(1 - p)",
+      "to": "Math.log(1 + p)",
+      "killed": true,
+      "failures": [
+        "not ok 68 - PD2 NMI: fallback normal quantile handles the upper tail without ma-core"
+      ],
+      "tests": 68,
+      "skipped": 0,
+      "tapSha256": "59771bfda8cd25aa58f6cf11a757e0ca9e3259ba994206b8b689f250a26f9e3f",
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 7 - PD2 NMI: fallback normal quantile handles the upper tail without ma-core"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "1c8e68bab15026b7ad21dc76f4dfbbc57a0116ee38a56419198954091856e7e9"
+      }
+    }
+  ]
+}
