@@ -9,8 +9,30 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 function load() {
-  const window = { location: { hash: '', pathname: '/page/', search: '' } };
-  window.history = { replaceState: () => { window.location.hash = ''; } };
+  const entries = [new URL('https://example.test/page/?mode=test')];
+  let index = 0;
+  const push = value => {
+    entries.splice(index + 1);
+    entries.push(new URL(value, entries[index]));
+    index++;
+  };
+  const window = { location: {
+    get hash() { return entries[index].hash; },
+    set hash(value) {
+      const next = new URL(entries[index]);
+      next.hash = value;
+      if (next.href !== entries[index].href) push(next);
+    },
+    get pathname() { return entries[index].pathname; },
+    get search() { return entries[index].search; }
+  } };
+  window.history = {
+    pushState: (_state, _title, value) => push(value),
+    replaceState: (_state, _title, value) => { entries[index] = new URL(value, entries[index]); },
+    back: () => { if (index > 0) index--; },
+    forward: () => { if (index + 1 < entries.length) index++; },
+    get length() { return entries.length; }
+  };
   const warned = [];
   const ctx = vm.createContext({ window, btoa, atob, escape, unescape, encodeURIComponent, decodeURIComponent,
     console: { warn: (m) => warned.push(String(m)) } });
@@ -56,4 +78,28 @@ test('without the option the earlier link is left (pages that handle it themselv
   const before = window.location.hash;
   assert.equal(url.write({ src: 'x'.repeat(6000) }), false);
   assert.equal(window.location.hash, before);
+});
+
+test('dropping an oversized state preserves the earlier shareable analysis through Back and Forward', () => {
+  const { window, url } = load();
+  url.write({ src: 'data set A' });
+  const small = window.location.hash;
+  const length = window.history.length;
+  const oversized = { src: 'x'.repeat(9000) };
+  assert.equal(url.write(oversized, { dropStaleOnOversize: true }), false);
+  assert.equal(window.location.hash, '');
+  assert.equal(window.location.pathname, '/page/');
+  assert.equal(window.location.search, '?mode=test');
+  assert.equal(window.history.length, length + 1);
+  // Further oversized writes must not insert empty entries before the earlier analysis.
+  url.write(oversized, { dropStaleOnOversize: true });
+  assert.equal(window.history.length, length + 1);
+  for (let i = 0; i < 2; i++) {
+    window.history.back();
+    assert.equal(window.location.hash, small);
+    assert.equal(url.read().src, 'data set A');
+    window.history.forward();
+    assert.equal(window.location.hash, '');
+    assert.equal(url.read(), null);
+  }
 });

@@ -18,3 +18,21 @@ for (const [page_, run] of [['meta-regression', /^Run analysis/], ['multilevel-m
     expect(page.url().split('#')[1] || '').toBe('');
   });
 }
+
+test('the earlier, shareable state stays in history when an oversized one drops the hash', async ({ page }) => {
+  await page.goto('/meta-regression/index.html');
+  const seen = await page.evaluate(async () => {
+    window.alm.urlState.write({ a: 1 });
+    const small = location.hash;
+    window.alm.urlState.write({ a: 'x'.repeat(9000) }, { dropStaleOnOversize: true });
+    const dropped = location.hash;
+    await new Promise(resolve => {
+      addEventListener('popstate', resolve, { once: true });
+      history.back();
+    });
+    return { small, dropped, back: location.hash };
+  });
+  expect(seen.small.length).toBeGreaterThan(1);
+  expect(seen.dropped).toBe('');
+  expect(seen.back).toBe(seen.small);
+});
