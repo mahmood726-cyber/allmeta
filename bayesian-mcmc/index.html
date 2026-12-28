@@ -58,6 +58,10 @@
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -340,7 +344,9 @@
     function settingsError() { return readSettings().error; }
 
     async function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       document.getElementById("analysis-stale").hidden = true;
+      const methodsInputs = window.AlmPageMethods && window.AlmPageMethods.inputs();
       const parsed = parse(document.getElementById("src").value);
       const rows = parsed.rows;
       const settings = readSettings();
@@ -465,6 +471,7 @@
           pred_lo: sPred.lo, pred_hi: sPred.hi,
           rhat_mu: rMu, rhat_tau: rTau, ess_mu: Math.round(essMu), ess_tau: Math.round(essTau),
           converged: gate.converged };
+        if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastMCMC, methodsInputs, { input_notes: parsed.notes.map(e => "Input note, line " + e.line + ": " + e.reason + ".") });
 
         const meanEst = rows.reduce((a, r) => a + r.te, 0) / rows.length;
         const spread = Math.sqrt(rows.reduce((a, r) => a + (r.te - meanEst) ** 2, 0) / (rows.length - 1));

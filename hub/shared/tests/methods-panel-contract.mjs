@@ -1,0 +1,56 @@
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+export function methodsContract(o) {
+  for (const width of [1280,390]) test(o.slug+' methods and results at '+width+'px',async({page,context})=>{
+    await page.setViewportSize({width,height:900});
+    await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'||new URL(route.request().url()).hostname==='localhost'?route.continue():route.abort());
+    await page.addInitScript(()=>{Date.now=()=>1730000000000;});
+    const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+    await page.goto('/'+o.slug+'/');
+    if(o.slug==='bayesian-mcmc') await expect(page.locator('#btn-run')).toBeEnabled();
+    await page.locator(o.data).fill('');
+    if(o.run) await page.locator(o.run).click();
+    await expect(page.locator('#alm-mp-blocked')).toBeVisible();
+    await expect(page.locator('#alm-mp-copy')).toHaveCount(0);
+    await o.load(page);
+    await expect(page.locator('#alm-mp-results')).toBeVisible();
+    await expect(page.locator('#alm-mp-methods')).toContainText(o.method);
+    for(const change of o.changes||[]) {
+      await change.run(page);
+      await expect(page.locator('#alm-mp-methods')).toContainText(change.method);
+      if(change.absent) await expect(page.locator('#alm-mp-methods')).not.toContainText(change.absent);
+    }
+    const value=(await page.locator(o.value).first().textContent()).trim();
+    const numeric=o.extract?o.extract(value):value;
+    expect(numeric).toMatch(/-?\d/);
+    await expect(page.locator('#alm-mp-results')).toContainText(numeric);
+    const text=await page.evaluate(()=>window.__almMethodsPanel.current().text);
+    if (o.slug==='correlation-ma' || o.slug==='cumulative-subgroup') {
+      await page.evaluate(slug=>{
+        const corr=slug==='correlation-ma';
+        const saved=corr?window.__almCorrValidationBegin():window.__almCumSubValidationSnapshot();
+        document.getElementById('f-data').value='';
+        if(corr) window.__almCorrValidationRun(); else window.__almCumSubValidationRun();
+        if(corr) window.__almCorrValidationRestore(saved); else window.__almCumSubValidationRestore(saved);
+      },o.slug);
+      await expect.poll(()=>page.evaluate(()=>window.__almMethodsPanel.current()?.text)).toBe(text);
+    }
+    await page.locator('#alm-mp-copy').click();
+    await expect(page.locator('#alm-mp-copy')).toHaveText('Copied');
+    expect((await page.evaluate(()=>navigator.clipboard.readText())).replace(/\r\n/g,'\n')).toBe(text);
+    for(const ext of ['txt','md']) {
+      const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#alm-mp-'+ext).click()]);
+      expect(d.suggestedFilename()).toBe(o.slug+'-methods-and-results.'+ext);
+      const body=await readFile(await d.path(),'utf8');
+      expect(body).toBe(await page.evaluate(ext=>{const c=window.__almMethodsPanel.current();return ext==='txt'?c.text:c.markdown;},ext));
+      expect(body).toContain(numeric);
+    }
+    const box=await page.locator('#methods-panel').boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x+box.width).toBeLessThanOrEqual(width+1);
+    await page.locator(o.data).fill('invalid input');
+    if(o.run) await page.locator(o.run).click();
+    await expect(page.locator('#alm-mp-blocked')).toBeVisible();
+    await expect(page.locator('#alm-mp-copy')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}
