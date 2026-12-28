@@ -214,6 +214,7 @@
   function run() { planning = false; go(); }
   function plan() { planning = true; go(); }
   function go() {
+    clearShare(); // All analysis paths, including saved outcomes and programmatic table replacements.
     gen++; var out = $("out"); out.textContent = "";
     var text = $("data").value, table = A.parseTable(text);
     if (!table.rows.length) { var p0 = panel("Nothing to analyse"); p0.appendChild(msg("warn", (table.notes[0] || "No data.") + " Paste a header row and at least two data rows, or choose an example.")); out.appendChild(p0); return; }
@@ -359,6 +360,7 @@
   function closeBook() { book = null; bookNo++; $("sheet-row").hidden = true; $("sheet-note").textContent = ""; }
   function known(t) { return !!A.detect(A.parseTable(t)).type; }
   function takeSheet(i) {
+    clearShare(); // An empty sheet returns before the shared analysis path runs.
     var s = book.sheets[i], t = window.AlmXlsx.table(s, known); $("sheet").value = String(i); V.fresh(false);
     $("sheet-note").textContent = ["Read from the sheet \"" + s.name + "\"."].concat(t ? t.notes : []).join(" ");
     if (!t) { $("data").value = ""; fileTrouble("Nothing to read in this sheet", "The sheet \"" + s.name + "\" has no table with a header row and at least one row below it."); return; }
@@ -386,11 +388,10 @@
   $("data").addEventListener("paste", function () { closeBook(); setTimeout(plan, 50); });
   // Saved outcomes and shared links enter through the same checks and plan UI.
   function restore(o) { closeBook(); $("data").value = o.text; $("example").value = ""; $("opts").hidden = true; wanted = o.measure; saved = o.plan; plan(); }
-  V.start(restore);
-
   var SHARE_MAX_CHARS = 200000, SHARE_MAX_PACKED = 7000, SHARE_MAX_BYTES = 1000000, shareNo = 0;
   function shareMsg(kind, text) { var o = $("share-out"); o.textContent = ""; if (text) o.appendChild(msg(kind, text)); return o; }
   function clearShare() { shareNo++; shareMsg("info", ""); }
+  V.start(restore);
   $("data").addEventListener("input", clearShare);
   ["clear", "go", "go-plan"].forEach(function (id) { $(id).addEventListener("click", clearShare); });
   ["example", "mbin", "file", "sheet"].forEach(function (id) { $(id).addEventListener("change", clearShare); });

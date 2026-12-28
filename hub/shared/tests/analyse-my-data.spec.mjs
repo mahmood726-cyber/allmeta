@@ -2,6 +2,28 @@
 // pasted messy data is caught, and the page does not scroll sideways on a phone.
 import { test, expect } from '@playwright/test';
 
+test('share output clears when opening a saved outcome, editing data or changing measure', async ({ page }) => {
+  await open(page);
+  await page.locator('#data').fill(await page.evaluate(() => window.AlmAnalyseExamples['binary-bcg'].text));
+  await page.locator('#outcome-name').fill('Binary outcome');
+  await page.locator('#go').click();
+  await page.locator('#example').selectOption('continuous');
+  await page.locator('#share').click();
+  await expect(page.locator('#share-url')).toBeVisible();
+  await page.getByRole('button', { name: 'Open Binary outcome', exact: true }).click();
+  await expect(page.locator('#share-out')).toBeEmpty();
+
+  await page.locator('#share').click();
+  await expect(page.locator('#share-url')).toBeVisible();
+  await page.locator('#mbin').selectOption('RR');
+  await expect(page.locator('#share-out')).toBeEmpty();
+
+  await page.locator('#share').click();
+  await expect(page.locator('#share-url')).toBeVisible();
+  await page.locator('#data').fill('study,yi,sei\nA,0.2,0.1\nB,0.3,0.2');
+  await expect(page.locator('#share-out')).toBeEmpty();
+});
+
 test('share link round trip keeps measure and saved plan, and recomputes after checks', async ({ page }) => {
   await open(page);
   await page.locator('#example').selectOption('binary-bcg');
