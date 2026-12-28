@@ -134,14 +134,25 @@
       return rows;
     }
 
-    function run() {
+    function run(testOverride) {
       var rows = parse(document.getElementById("f-data").value);
       var method = document.getElementById("f-method").value;
+      // Share the selected analysis with every renderer/export. The pinned Wald
+      // replay can explicitly request z without changing the user's choice.
+      var test = typeof testOverride === "string" ? testOverride :
+        (window.AlmCorrPlusUI ? window.AlmCorrPlusUI.snapshot().test : "z");
       var body = document.getElementById("res-body");
       var head = document.getElementById("headline");
       if (rows.length < 2) {
         head.textContent = "Enter at least 2 studies (label, r, n).";
         body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; _last = null; return;
+      }
+      if (method === "FE" && test !== "z") {
+        _last = { _schema: "corr-ma-results-v1", k: rows.length, method: method, test: test,
+          applicable: false, reason: "HKSJ is not applicable to the fixed-effect model",
+          studies: rows.map(function (s) { return { label: s.label, r: s.r, n: s.n }; }) };
+        head.textContent = _last.reason + ". Choose Wald z for the fixed-effect model.";
+        body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; return;
       }
       // Share the plotted study bounds with the forest's text table.
       rows.forEach(function (s) {
@@ -150,7 +161,8 @@
       });
       var pooled;
       try {
-        pooled = window.AlmMaCore.pool(rows.map(function (s) { return s.z; }), rows.map(function (s) { return s.v; }), { method: method, pi: true });
+        pooled = window.AlmMaCore.pool(rows.map(function (s) { return s.z; }), rows.map(function (s) { return s.v; }),
+          { method: method, pi: true, knha: test !== "z", knhaFloor: test === "adhoc" });
       } catch (e) {
         if (!(e instanceof RangeError) || e.code !== "ERR_MA_WEIGHT_RANGE") throw e;
         head.textContent = "Cannot pool: " + e.message + ".";
@@ -168,7 +180,7 @@
       }).join("") + "<tr class='pooled-row'><td>Pooled</td><td>" + fmt(r_pool) + "</td><td>—</td><td>" + fmt(pooled.mu) + "</td><td>100%</td><td>[" + fmt(r_lo) + ", " + fmt(r_hi) + "]</td></tr>";
       document.getElementById("forest-host").innerHTML = forest(rows, { r: r_pool, lo: r_lo, hi: r_hi });
       _last = {
-        _schema: "corr-ma-results-v1", k: rows.length, method: method,
+        _schema: "corr-ma-results-v1", k: rows.length, method: method, test: test, applicable: true,
         mu_z: pooled.mu, se_z: pooled.se, tau2_z: pooled.tau2, I2: pooled.I2,
         r: r_pool, r_lo: r_lo, r_hi: r_hi, r_pi_lo: r_piLo, r_pi_hi: r_piHi,
         studies: rows.map(function (s) { return { label: s.label, r: s.r, n: s.n }; }),
@@ -206,6 +218,7 @@
       return p.join("");
     }
 
+    window.AlmCorrMain = { run: run };
     // Observation/replay hooks only: use the same parser, calculation and renderer as input events.
     window.__almCorrValidationRun = run;
     var replayBusy = false;
@@ -241,9 +254,8 @@
           methods: function () {
             var last = _almLastCorrMA();
             if (!last) return "No main results. Enter at least 2 studies (label, r, n).";
-            // The main payload always uses Wald, independent of the panel's interval selection.
-            var cell = Object.assign({}, last, { applicable: true, test: "z" });
-            return "Main analysis (" + last.method + "). " + window.AlmCorrPlus.methodsText(cell).methods;
+            return "Main analysis (" + last.method + "). " + (last.applicable ?
+              window.AlmCorrPlus.methodsText(last).methods : last.reason + ".");
           }
         });
       }
