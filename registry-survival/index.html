@@ -190,7 +190,7 @@
     }
 
     // Nothing of an earlier trial may stay on screen beside a message that this one could not be read.
-    function clearResults() { $("km").innerHTML = ""; renderSurvivalSummary({}, { arms: [] }); renderCIF({}, { arms: [] }); }
+    function clearResults() { $("km").innerHTML = ""; $("cif").innerHTML = ""; renderSurvivalSummary({}, { arms: [] }); renderCIF({}, { arms: [] }); }
     // The engine and every check below find an arm by its arm_id, and take the first that matches. So each arm gets its own, as text:
     // a missing one is numbered (0 is not missing), a repeated one is refused. Names shown twice get the arm_id added.
     function nameArms(trial, errs, notes) {
