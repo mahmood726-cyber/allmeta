@@ -25,33 +25,52 @@
    *   # columns: kind="effect" label="Study" est="Hedges" se="se_Hedges" scale="difference"
    *   # rows: "Outcome"="Mortality"
    * A column is given by its name, or by its number (est=3) when the name is empty or used twice. */
+  /* A comment line is a reading line only when it holds a column (quoted, numbered, or for columns a plain name) followed by =, != or in.
+   * Other comments such as "# rows: 20 studies" stay ordinary comments and are ignored. */
+  function readingLine(l) {
+    var h = /^\s*#\s*(columns|rows)\s*:(.*)$/i.exec(l); if (!h) return null;
+    var key = h[1].toLowerCase() === "rows" ? /(?:("(?:[^"\\]|\\.)*"|\d+)\s*(?:!=|\bin\b|=)|\b\w+\s*(?:!=|=)\s*"|\b\w+\s+in\s*\[)/ : /("(?:[^"\\]|\\.)*"|\w+)\s*(?:!=|\bin\b|=)/;
+    return key.test(h[2]) ? h : null;
+  }
   function readingOf(text) {
     var o = { columns: {}, rows: [], any: false };
     String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).forEach(function (l) {
-      var h = /^\s*#\s*(columns|rows)\s*:(.*)$/i.exec(l), re = /("(?:[^"\\]|\\.)*"|\w+)\s*=\s*("(?:[^"\\]|\\.)*"|\d+)/g, q; if (!h) return;
+      var h = readingLine(l), re = /("(?:[^"\\]|\\.)*"|\w+)\s*(!=|\bin\b|=)\s*(\[(?:"(?:[^"\\]|\\.)*"\s*,?\s*)*\]|"(?:[^"\\]|\\.)*"|\d+)/g, q; if (!h) return;
       function un(x) { return x.charAt(0) === '"' ? x.slice(1, -1).replace(/\\(.)/g, "$1") : x; }
-      while ((q = re.exec(h[2]))) { o.any = true; var v = q[2].charAt(0) === '"' ? un(q[2]) : Number(q[2]) - 1; if (h[1].toLowerCase() === "rows") o.rows.push({ column: /^\d+$/.test(q[1]) ? Number(q[1]) - 1 : un(q[1]), value: String(v) }); else o.columns[un(q[1])] = v; }
+      var isRows=h[1].toLowerCase()==='rows', end=0, invalid=false;
+      while ((q = re.exec(h[2]))) {
+        if(h[2].slice(end,q.index).trim()) invalid=true; end=re.lastIndex; o.any = true; var v;
+        try {v = q[3].charAt(0) === '[' ? JSON.parse(q[3]) : q[3].charAt(0) === '"' ? un(q[3]) : Number(q[3]) - 1;} catch(e) {invalid=true;continue;}
+        if(isRows) {var f={column:/^\d+$/.test(q[1])?Number(q[1])-1:un(q[1]),value:Array.isArray(v)?v:String(v)};if(q[2]!=='=') f.op=q[2];if((f.op==='in')!==Array.isArray(v)) invalid=true;o.rows.push(f);}
+        else {if(q[2]!=='=' || Array.isArray(v)) invalid=true;o.columns[un(q[1])]=v;}
+      }
+      if((isRows || end) && (invalid || h[2].slice(end).trim())) {o.any=true;o.problems=(o.problems||[]).concat('The '+h[1].toLowerCase()+' reading line is incomplete or invalid. Use Columns and rows to choose it again.');}
     });
     return o.any ? o : null;
   }
   function withReading(text, o) { // the text with its reading lines replaced by o (null: none)
-    var q = function (x) { return '"' + String(x).replace(/["\\]/g, "\\$&") + '"'; }, L = [], body = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).filter(function (l) { return !/^\s*#\s*(columns|rows)\s*:.*=/i.test(l); });
+    var q = function (x) { return '"' + String(x).replace(/["\\]/g, "\\$&") + '"'; }, L = [], body = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).filter(function (l) { return !readingLine(l); });
     if (o && Object.keys(o.columns).length) L.push("# columns: " + Object.keys(o.columns).map(function (k) { var v = o.columns[k]; return k + "=" + (typeof v === "number" ? v + 1 : q(v)); }).join(" "));
-    if (o && o.rows.length) L.push("# rows: " + o.rows.map(function (f) { return (typeof f.column === "number" ? f.column + 1 : q(f.column)) + "=" + q(f.value); }).join(" "));
+    if (o && o.rows.length) L.push("# rows: " + o.rows.map(function (f) { return (typeof f.column === "number" ? f.column + 1 : q(f.column)) + (f.op === 'in' ? ' in ' : f.op || '=') + (Array.isArray(f.value) ? JSON.stringify(f.value) : q(f.value)); }).join(" "));
     return L.concat(body).join("\n");
   }
   function columnAt(headers, c) { if (typeof c === "number") return c >= 0 && c < headers.length ? c : -1; var i = headers.indexOf(String(c).trim()); return i >= 0 ? i : headers.map(function (h) { return h.toLowerCase(); }).indexOf(String(c).trim().toLowerCase()); }
   function same(a, b) { return String(a === undefined ? "" : a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
+  function rowChoice(f, headers) { return (typeof f.column === "number" ? headers[f.column] : f.column) + (f.op === '!=' ? ' != ' : f.op === 'in' ? ' is one of ' : ' = ') + (Array.isArray(f.value) ? f.value.join(', ') : f.value); }
   // Keep the rows the reader chose, and turn percentages into numbers of people, before anything else looks at the table.
   function applyReading(t, o) {
-    t.reading = o; t.problems = [];
+    t.reading = o; t.problems = (o.problems||[]).slice();
     o.rows.forEach(function (f) {
       var j = columnAt(t.headers, f.column); if (j < 0) { t.problems.push("There is no column \"" + f.column + "\" to choose rows by."); return; }
-      var keep = [], n = t.rows.length; t.rows.forEach(function (r, i) { if (same(r[j], f.value)) keep.push(i); });
+      if (f.op && f.op !== '!=' && f.op !== 'in' || f.op === 'in' && (!Array.isArray(f.value) || !f.value.length)) { t.problems.push('The row selection for ' + t.headers[j] + ' is incomplete.'); return; }
+      var keep = [], n = t.rows.length; t.rows.forEach(function (r, i) { if (f.op === 'in' ? f.value.some(function (v) { return same(r[j],v); }) : f.op === '!=' ? !same(r[j],f.value) : same(r[j], f.value)) keep.push(i); });
       t.widthErrors = t.widthErrors.filter(function (w) { return keep.indexOf(w.row - 1) >= 0; }).map(function (w) { return { row: keep.indexOf(w.row - 1) + 1, found: w.found, expected: w.expected }; });
       t.rows = keep.map(function (i) { return t.rows[i]; }); if (!t.rows.length) t.problems.push("No row has \"" + f.value + "\" in the column " + t.headers[j] + ".");
-      t.notes.push("Only the rows with " + t.headers[j] + " = " + f.value + " are used: " + t.rows.length + " of " + n + ". Row numbers on this page count these rows.");
+      t.notes.push("Only the rows with " + rowChoice(f,t.headers) + " are used: " + t.rows.length + " of " + n + ". Row numbers on this page count these rows.");
     });
+    if (o.columns.kind === 'smcr' || o.columns.kind === 'prepare-continuous' || o.columns.kind === 'binary-cells') return prepareInput(t,o);
+    if (o.columns.kind === 'network-wide') return expandWide(t,o);
+    if (o.columns.kind === 'smd-groups' || o.columns.kind === 'paired-md') return deriveUncertainty(t,o);
     if (o.columns.events !== undefined || o.columns.ev1 !== undefined) if (o.columns.counts === "percent") {
       var wide = badWidth(t), n = 0; t.rows = t.rows.map(function (r) { return r.slice(); });
       [["ev1", "n1"], ["ev0", "n0"], ["events", "total"]].forEach(function (p) { if (o.columns[p[0]] === undefined || o.columns[p[1]] === undefined) return; var e = columnAt(t.headers, o.columns[p[0]]), m = columnAt(t.headers, o.columns[p[1]]);
@@ -67,7 +86,122 @@
     }
     return t;
   }
-  function parseTable(text) { var t = parseLines(text), o = t.rows.length ? readingOf(text) : null; return o ? applyReading(t, o) : t; }
+  // Explicit readings only: an SMD's correction and the meaning of a paired SD cannot be inferred from numbers.
+  function deriveUncertainty(t,o) {
+    var c=o.columns, smd=c.kind==='smd-groups', keys=smd?['est','n1','n0']:['est','sd','n'], m={}, at=t.headers.length;
+    keys.concat(c.label===undefined?[]:['label']).forEach(function(k){
+      m[k]=columnAt(t.headers,c[k]);
+      if(c[k]===undefined || m[k]<0) t.problems.push('Still to match: '+WORD[k]+'.');
+      else if(typeof c[k]!=='number' && t.headers.filter(function(h){return same(h,c[k]);}).length!==1) t.problems.push('Ambiguous column '+c[k]+': choose it by column number.');
+    });
+    if(new Set(keys.map(function(k){return m[k];})).size!==keys.length) t.problems.push('The effect, SD and group sizes must use separate columns.');
+    if(smd && c.definition!=='g' && c.definition!=='d') t.problems.push("Say whether the SMD is Cohen's d or Hedges' g. Their sampling variances differ.");
+    if(t.problems.length) return t;
+    var bad=badWidth(t);
+    t.rows=t.rows.map(function(r,i){
+      var y=num(r[m.est]), a=num(r[m[smd?'n1':'n']]), b=num(r[m[smd?'n0':'sd']]), v;
+      if(bad[i+1] || ![y,a,b].every(isFinite) || a<2 || a%1 || (smd?(b<2 || b%1):b<=0)) { t.problems.push('Row '+(i+1)+': '+(smd?'SMD needs finite effects and whole group sizes of at least 2.':'Paired mean difference needs a positive SD of differences and a whole number of pairs of at least 2.')); return r.concat(['NA','NA']); }
+      if(smd) { if(c.definition==='d') y*=hedgesJ(a+b-2); v=1/a+1/b+y*y/(2*(a+b)); } else v=b*b/a;
+      return r.concat([String(y),String(v)]);
+    });
+    t.headers=t.headers.concat(['Derived effect','Derived sampling variance']);
+    var columns={kind:'effect',est:at,vi:at+1,scale:'difference'};
+    if(m.label!==undefined) columns.label=m.label;
+    keys.filter(function(k){return k!=='est';}).forEach(function(k){columns[k]=m[k];});
+    t.reading={columns:columns,rows:o.rows}; t.derivedMeasure=smd?'SMD':'MD';
+    t.notes.push(smd?(c.definition==='d'?"Cohen's d was converted to Hedges' g using the exact small-sample correction. ":"The supplied Hedges' g was kept unchanged. ")+"Variance = 1/n1 + 1/n2 + g^2 / (2*(n1+n2)), metafor's LS convention for independent groups.":'You selected paired mean differences: SD means the SD of within-person differences, n the number of pairs. Variance = SD^2/n; the within-person correlation is already represented in that SD.');
+    return t;
+  }
+  // Explicit preparation does not pool rows: they can share subjects, outcomes or controls.
+  function prepareInput(t,o) {
+    var c=o.columns, change=c.kind==='smcr', cells=c.kind==='binary-cells', measure=change?'SMCR':c.measure;
+    var keys=['label'].concat(c.effectid===undefined?[]:['effectid']).concat(cells?['ev1','none1','ev0','none0']:change?['post','pre','sd','n']:['m1','sd1','n1','m0','sd0','n0']);
+    var m={},used={},rho=num(c.rho),bad=badWidth(t),S=[],totals=[];
+    keys.forEach(function(k){
+      var j=columnAt(t.headers,c[k]);m[k]=j;
+      if(c[k]===undefined || j<0) t.problems.push('Still to match: '+WORD[k]+'.');
+      else if(typeof c[k]!=='number' && t.headers.filter(function(h){return same(h,c[k]);}).length!==1) t.problems.push('Ambiguous column '+c[k]+': choose it by column number.');
+      else if(used[j] && !(k==='n0' && used[j]==='n1' && c.people==='each')) t.problems.push('Ambiguous mapping: '+WORD[k]+' and '+WORD[used[j]]+' use the same column. For shared n, confirm the size of EACH group.');
+      else used[j]=k;
+    });
+    if(change && (!isFinite(rho) || rho< -1 || rho>=1)) t.problems.push('Choose an assumed pre/post correlation from -1 to less than 1. No correlation is inferred from the table.');
+    if(!change && !cells && ['SMD','MD','ROM'].indexOf(measure)<0) t.problems.push('Choose the effect measure: SMD, mean difference or log ratio of means.');
+    if(t.problems.length) return t;
+    t.rows.forEach(function(r,i){
+      function v(k){return num(r[m[k]]);}
+      var yi,vi,label=r[m.label],id=c.effectid===undefined?String(i+1):r[m.effectid];
+      if(bad[i+1] || !label || !id || /^(NA|N\/A)$/i.test(label) || /^(NA|N\/A)$/i.test(id)) {t.problems.push('Row '+(i+1)+': a complete row and nonempty study/effect identifiers are required.');return;}
+      if(cells) {
+        var counts=['ev1','none1','ev0','none0'].map(v),n1=counts[0]+counts[1],n0=counts[2]+counts[3];
+        if(counts.some(function(x){return !Number.isSafeInteger(x) || x<0;}) || !Number.isSafeInteger(n1) || !Number.isSafeInteger(n0) || n1<=0 || n0<=0) t.problems.push('Row '+(i+1)+': events and non-events must be nonnegative whole counts with positive totals.');
+        totals.push([String(n1),String(n0)]);return;
+      }
+      if(change) {
+        var n=v('n'),sd=v('sd'),post=v('post'),pre=v('pre');
+        if(![post,pre,sd,n].every(isFinite) || sd<=0 || n<3 || !Number.isSafeInteger(n)) {t.problems.push('Row '+(i+1)+': SMCR needs finite pre/post means, a positive pre SD and at least 3 paired observations.');return;}
+        yi=hedgesJ(n-1)*(post-pre)/sd;vi=2*(1-rho)/n+yi*yi/(2*n);
+      } else {
+        var a=v('m1'),b=v('m0'),sa=v('sd1'),sb=v('sd0'),na=v('n1'),nb=v('n0');
+        if(![a,b,sa,sb,na,nb].every(isFinite) || sa<0 || sb<0 || sa+sb===0 || !Number.isSafeInteger(na) || !Number.isSafeInteger(nb) || na<2 || nb<2 || measure==='ROM' && (a<=0 || b<=0)) {t.problems.push('Row '+(i+1)+': require finite means, nonnegative SDs (not both zero), whole group sizes of at least 2; log ratios also need positive means.');return;}
+        if(measure==='ROM') {yi=Math.log(a/b);vi=sa*sa/(na*a*a)+sb*sb/(nb*b*b);}
+        else if(measure==='MD') {yi=a-b;vi=sa*sa/na+sb*sb/nb;}
+        else {var sp=Math.sqrt(((na-1)*sa*sa+(nb-1)*sb*sb)/(na+nb-2));yi=hedgesJ(na+nb-2)*(a-b)/sp;vi=1/na+1/nb+yi*yi/(2*(na+nb));}
+      }
+      if(!isFinite(yi) || !isFinite(vi) || vi<=0) {t.problems.push('Row '+(i+1)+': effect or sampling variance is not finite and positive.');return;}
+      S.push({label:label,id:id,yi:yi,vi:vi,row:i+1});
+    });
+    if(t.problems.length) return t;
+    if(cells) {
+      var at=t.headers.length;t.headers=t.headers.concat(['Derived group 1 total','Derived group 2 total']);t.rows=t.rows.map(function(r,i){return r.concat(totals[i]);});
+      t.reading={columns:{kind:'binary',label:m.label,ev1:m.ev1,ev0:m.ev0,n1:at,n0:at+1},rows:o.rows};
+      t.notes.push('You selected events and non-events. Each total is their sum within that group; no cells were exchanged.');return t;
+    }
+    var seen=Object.create(null);S.forEach(function(s){var key=JSON.stringify([s.label,s.id]);if(seen[key]) t.problems.push('Duplicate study/effect identifiers: '+s.label+' / '+s.id+'. Choose unique effect IDs.');seen[key]=true;});
+    if(t.problems.length || !S.length) return t;
+    // Text a spreadsheet would run as a formula gets a leading apostrophe; numbers stay as they are.
+    var quote=function(x){x=String(x);if(/^[=+\-@\t\r]/.test(x) && isNaN(Number(x))) x="'"+x;return /[",\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;};
+    var headers=['study','effect_id','yi','vi','sei'].concat(t.headers.map(function(h,i){return 'source_'+(i+1)+'_'+h;}));
+    var csv=[headers].concat(S.map(function(s){return [s.label,s.id,s.yi,s.vi,Math.sqrt(s.vi)].concat(t.rows[s.row-1]);})).map(function(r){return r.map(quote).join(',');}).join('\n');
+    t.prepared={measure:measure,studies:S,csv:csv,rho:change?rho:null};
+    t.notes.push(change?'SMCR: corrected (post minus pre) / pre SD, with table-wide assumed correlation r = '+rho+'. Variance uses metafor LS: 2*(1-r)/n + g^2/(2*n). Changing r recalculates every variance.':'Independent-group '+(measure==='ROM'?'lnRR (uncorrected log ratio of means), group 1 / group 2':measure)+': group 1 minus group 2 for differences; metafor LS sampling variances.');
+    if(!change && m.n1===m.n0) t.notes.push('You confirmed that the shared n column is the size of EACH group.');
+    if(c.effectid===undefined) t.notes.push('No effect ID column was chosen; effect_id is the selected row number, not a source identifier.');
+    t.notes.push('Effects are prepared only, not pooled. Repeated effects, outcomes or shared controls need a dependence model. The CSV keeps every source column; sampling covariances are not computed.');return t;
+  }
+  function wideArms(t) { return t.headers.filter(function(h){return /^(treatment|treat|arm)\d+$/.test(norm(h));}).length>=3; }
+  function expandWide(t,o) {
+    var c=o.columns, count=c.events!==undefined, keys=count?['treat','events','total']:['treat','mean','sd','n'], series={}, label=columnAt(t.headers,c.label), out=[], bad=badWidth(t);
+    if(count && (c.mean!==undefined || c.sd!==undefined || c.n!==undefined)) t.problems.push('Ambiguous wide outcome: choose events and totals OR means, SDs and n, not both.');
+    if(c.label===undefined || label<0) t.problems.push('Choose the study column for this wide arm table.');
+    keys.forEach(function(k){var j=columnAt(t.headers,c[k]), h=j>=0?t.headers[j]:'', match=/^(.*?)(\d+)$/.exec(h); if(!match) {t.problems.push('Choose a numbered column for '+WORD[k]+' (for example '+(k==='treat'?'treatment1':k+'1')+').');return;} var stem=match[1]; series[k]={}; t.headers.forEach(function(x,i){var q=/^(.*?)(\d+)$/.exec(x); if(q && same(q[1],stem)) { if(series[k][q[2]]!==undefined) t.problems.push('Ambiguous duplicate column '+x+'.'); series[k][q[2]]=i; }});});
+    if(t.problems.length) return t;
+    var chosen=keys.map(function(k){return Object.values(series[k]);}).reduce(function(a,b){return a.concat(b);},[]);
+    if(new Set(chosen).size!==chosen.length || chosen.indexOf(label)>=0) {t.problems.push('Ambiguous wide columns: the study, treatments and outcome numbers must use separate columns.');return t;}
+    var arms=Object.keys(series.treat).sort(function(a,b){return Number(a)-Number(b);});
+    keys.slice(1).forEach(function(k){Object.keys(series[k]).forEach(function(a){if(series.treat[a]===undefined) t.problems.push('Selected outcome data for arm '+a+' have no matching treatment column.');});});
+    if(arms.length<2) t.problems.push('A wide arm table needs at least two numbered treatment columns.');
+    arms.forEach(function(a){keys.forEach(function(k){if(series[k][a]===undefined) t.problems.push('Missing '+WORD[k]+' column for arm '+a+'.');});});
+    if(t.problems.length) return t;
+    var missing=function(x){return x===undefined || /^(|NA|N\/A)$/i.test(String(x).trim());}, seen=Object.create(null);
+    t.rows.forEach(function(r,i){
+      if(bad[i+1]) {t.problems.push('Row '+(i+1)+': wrong number of fields in the wide table.');return;}
+      var id=r[label], idKey=String(id).toLowerCase(), used=Object.create(null), n=0;
+      if(missing(id) || seen[idKey]) t.problems.push('Row '+(i+1)+': wide tables need one row per study and a unique, nonempty study label.'); seen[idKey]=true;
+      arms.forEach(function(a){var cells=keys.map(function(k){return r[series[k][a]];}); if(cells.every(missing)) return;
+        if(cells.some(missing)) {t.problems.push('Row '+(i+1)+', arm '+a+': treatment or selected outcome data are missing.');return;}
+        var name=String(cells[0]).toLowerCase(); if(used[name]) t.problems.push('Row '+(i+1)+': treatment '+cells[0]+' occurs twice; combine or distinguish those arms first.'); used[name]=true;
+        out.push([id].concat(cells));n++;
+      }); if(n<2) t.problems.push('Row '+(i+1)+': fewer than two complete arms.');
+    });
+    if(t.problems.length) return t;
+    t.headers=['study'].concat(count?['treatment','events','total']:['treatment','mean','sd','n']); t.rows=out;t.widthErrors=[];
+    t.notes.push('The selected wide columns were expanded to '+out.length+' arm rows, keeping every numbered arm of each study. Only the selected outcome is used.');
+    var columns={kind:'network-arms',label:0,treat:1}; keys.slice(1).forEach(function(k,i){columns[k]=i+2;}); if(c.counts) columns.counts=c.counts;
+    var originalRows=o.rows.map(function(f){return Object.assign({},f,{column:typeof f.column==='number'?o.sourceHeaders[f.column]:f.column});});
+    applyReading(t,{columns:columns,rows:[]}); t.reading.rows=originalRows;
+    return t;
+  }
+  function parseTable(text) { var t = parseLines(text), o = t.rows.length ? readingOf(text) : null; if(o) o.sourceHeaders=t.headers.slice(); return o ? applyReading(t, o) : t; }
   function parseLines(text) {
     var lines = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).filter(function (l) { return l.trim() && !/^\s*#/.test(l); });
     if (lines.length < 2) return { headers: [], rows: [], delimiter: "", notes: ["Need a header line and at least one data row."] };
@@ -204,12 +338,15 @@
   // The kinds of data and the columns each needs; one of the alternatives must be complete.
   var EFFECT = [["est", "se"], ["est", "vi"], ["est", "lo", "hi"]];
   var KINDS = {
+    smcr:{need:[['label','post','pre','sd','n']]}, 'prepare-continuous':{need:[['label','m1','sd1','n1','m0','sd0','n0']]}, 'binary-cells':{need:[['label','ev1','none1','ev0','none0']]},
+    'smd-groups': {need:[['est','n1','n0']]}, 'paired-md': {need:[['est','sd','n']]}, 'network-wide': {need:[['label','treat','events','total'],['label','treat','mean','sd','n']]},
     binary: { need: [["ev1", "n1", "ev0", "n0"]] }, continuous: { need: [["m1", "sd1", "n1", "m0", "sd0", "n0"]] }, effect: { need: EFFECT }, correlation: { need: [["r", "n"]] }, proportion: { need: [["events", "total"]] },
     dta: { need: [["tp", "fp", "fn", "tn"]] }, "network-arms": { need: [["label", "treat", "events", "total"], ["label", "treat", "mean", "sd", "n"]] }, "network-effects": { need: EFFECT.map(function (e) { return ["t1", "t2"].concat(e); }) },
     "network-groups": { need: [["t1", "t2", "ev1", "n1", "ev0", "n0"], ["t1", "t2", "m1", "sd1", "n1", "m0", "sd0", "n0"]] }, dose: { need: [["label", "dose", "est", "se"], ["label", "dose", "est", "lo", "hi"], ["label", "dose", "events", "total"], ["label", "dose", "mean", "sd", "n"]] }
   };
   var WORD = { label: "study", year: "year", est: "effect", se: "standard error", vi: "variance", lo: "lower limit", hi: "upper limit", ev1: "events in group 1", n1: "people in group 1", ev0: "events in group 2", n0: "people in group 2", m1: "mean in group 1", sd1: "SD in group 1", m0: "mean in group 2", sd0: "SD in group 2",
     r: "correlation", n: "number of people", tp: "true positives", fp: "false positives", fn: "false negatives", tn: "true negatives", treat: "treatment", t1: "first treatment", t2: "second treatment", dose: "dose", events: "events", total: "people", mean: "mean", sd: "SD" };
+  Object.assign(WORD,{effectid:'effect ID (optional)',post:'post mean',pre:'pre mean',none1:'non-events in group 1',none0:'non-events in group 2'});
   function kindOf(det) { return det.type === "effect-se" || det.type === "effect-ci" ? "effect" : det.type === "network" ? (det.layout === "contrast" ? "network-effects" : det.layout === "wide" ? "network-groups" : "network-arms") : det.type === "dose-response" ? "dose" : det.type; }
   function blankColumns(table) { var o = {}; table.headers.forEach(function (_, j) { if (table.rows.length && table.rows.every(function (r) { return r[j] === undefined || r[j] === ""; })) o[j] = true; }); return o; }
   // The columns as the reader matched them.
@@ -229,7 +366,19 @@
   }
   function detect(table) {
     if (table.problems && table.problems.length) return { type: null, mapping: {}, confidence: "none", reasons: table.problems.slice(), headers: table.headers };
+    if(table.prepared) return {type:null,mapping:{},confidence:'none',headers:table.headers,reasons:['Prepared '+table.prepared.studies.length+' '+table.prepared.measure+' effects. Download or copy the table below; no pooled estimate has been calculated.']};
     var pair = treatPair(table.headers), named = pair && namedPairs(table, pair), empty = blankColumns(table), H = table.headers, d;
+    if(!(table.reading && table.reading.columns.kind)) {
+      var packed=H.filter(function(h,j){return table.rows.some(function(r){return /(?:\bE\d*|\bC)\s*:\s*[+-]?\d.*(?:±|\+\/-|\d\s*\/\s*\d)/i.test(r[j]||'');});});
+      if(packed.length) return {type:null,mapping:mapColumns(H,null,empty),confidence:'none',headers:H,reasons:['Ambiguous packed arm cells in '+packed.join(', ')+'. Separate means, SDs and group sizes, or events and totals, into numeric columns and identify each treatment. The page does not infer arm identities, combine arms or guess whether ± is SD or SE.']};
+    }
+    if (!(table.reading && table.reading.columns.kind) && wideArms(table)) return {type:null,mapping:mapColumns(H,null,empty),confidence:'none',headers:H,reasons:['This is a wide table with several numbered treatment arms. Choose Network: numbered arm columns under Columns and rows, then choose the outcome columns. No arm or outcome is selected automatically.']};
+    // RevMan exports can contain several analyses, including different outcomes for the same study.
+    var analysis=H.findIndex(function(h){return /^(analysis|analysisid|analysisname|analysisnumber)$/.test(norm(h));});
+    if(analysis>=0 && H.some(function(h,j){return norm(h)==='estimate' && empty[j];}) && H.some(function(h,j){return norm(h)==='se' && empty[j];})) {
+      var values=Array.from(new Set(table.rows.map(function(r){return r[analysis];}).filter(Boolean)));
+      if(values.length>1) return {type:null,mapping:mapColumns(H,null,empty),confidence:'none',headers:H,reasons:['Column '+H[analysis]+' contains several analyses: '+values.join(', ')+'. Choose one analysis under Columns and rows before pooling. The empty estimate and se columns are not used.']};
+    }
     if (table.reading && table.reading.columns.kind) { d = detectAs(table); if (d.layout === "contrast") d.reasons.push(direction(table, d)); }
     else if (named) {
       var q = mapColumns(H, pair, empty), effect = has(q, "est") && (has(q, "se") || has(q, "vi") || has(q, "lo", "hi")), arms = has(q, "ev1", "n1", "ev0", "n0") || has(q, "m1", "sd1", "n1", "m0", "sd0", "n0");
@@ -241,6 +390,8 @@
       if (effect || arms) { delete q.t1; delete q.t2; d = detectPlain(table, q); }
     }
     if (!d) d = detectPlain(table, mapColumns(H, null, empty));
+    if(pair && (!d.type || d.type==='network' && d.layout==='contrast' && d.mapping.est===undefined)) return {type:null,mapping:mapColumns(H,null,empty),confidence:'none',headers:H,reasons:['Ambiguous wide table: '+H[pair[0]]+' and '+H[pair[1]]+' name treatments, but no complete outcome columns were selected. Choose one outcome and its events/totals or means/SDs/n under Columns and rows; treatment names alone cannot define a network.']};
+    if(table.derivedMeasure) d.derivedMeasure=table.derivedMeasure;
     if (named && named.pairs > 1 && /^(effect-se|effect-ci|binary|continuous)$/.test(d.type)) d.pooled = named.pairs;
     return d;
   }
@@ -293,6 +444,8 @@
         "Effect column: " + table.headers[m.est] + "; " + (m.se !== undefined ? "standard error column: " + table.headers[m.se] : "variance column: " + table.headers[m.vi]) + "."];
       return fin("effect-se", why.concat(othersNotUsed(table, m)));
     }
+    if(has(m,'est') && /^(smd|cohensd|hedgesg|hedges|g|d)$/.test(norm(table.headers[m.est])) && has(m,'n1','n0')) return {type:null,mapping:m,confidence:'none',headers:table.headers,reasons:["SMD with group sizes: is the effect Cohen's d or Hedges' g? Choose SMD and group sizes under Columns and rows and confirm the definition; no standard error is guessed."]};
+    if(has(m,'est') && /^(md|meandifference|diff)$/.test(norm(table.headers[m.est]))) return {type:null,mapping:m,confidence:'none',headers:table.headers,reasons:['A mean difference cannot get a standard error from group sizes alone. For paired observations choose Paired mean difference and confirm that SD is the SD of within-person differences and n is the number of pairs. For independent groups, give both SDs and group sizes, or an SE or confidence limits.']};
     if (has(m, "events", "total") && !has(m, "treat")) return fin("proportion", ["Events out of a total in one group: pooling proportions."], "medium");
     return { type: null, mapping: m, confidence: "none", reasons: ["Could not tell what kind of data this is. Expected columns such as events1, n1, events0, n0 (binary), mean/sd/n per arm (continuous), yi and sei (effect and standard error), r and n (correlations), or TP/FP/FN/TN (diagnostic accuracy). Found: " + table.headers.join(", ")], headers: table.headers };
   }
@@ -512,6 +665,7 @@
         var ratio = RATIO_NAME.test(hdr);
         var isLog = /^(log|ln)/.test(hdr);
         measure = opts.measure || (ratio ? (/^(or|oddsratio)$/.test(hdr) ? "OR" : /^(rr|riskratio)$/.test(hdr) ? "RR" : /^(hr|hazardratio)$/.test(hdr) ? "HR" : "ratio") : isLog ? (det.effectIs && { logor: "OR", logrr: "RR", loghr: "HR" }[hdr]) || "ratio" : "effect"); scale = (ratio || isLog) ? "log" : "identity";
+        if(det.derivedMeasure) measure=det.derivedMeasure;
         if (type === "effect-se") {
           var se = m.se !== undefined ? g(r, "se") : Math.sqrt(g(r, "vi"));
           if (ratio && !(est > 0)) ok = false;
@@ -691,6 +845,7 @@
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
   var api = { studyCounts: studyCounts, countText: countText, independenceText: independenceText, shortName: shortName, parseTable: parseTable, readingOf: readingOf, withReading: withReading, kindOf: kindOf, KINDS: KINDS, WORD: WORD, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret, rangeNote: rangeNote,
     figures: figures, _fmt: f, methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
+  api.rowChoice=rowChoice;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmAnalyse = api;
 })(typeof window !== "undefined" ? window : globalThis);
