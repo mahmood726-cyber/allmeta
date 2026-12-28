@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 export function methodsContract(o) {
   for (const width of [1280,390]) test(o.slug+' methods and results at '+width+'px',async({page,context})=>{
     await page.setViewportSize({width,height:900});
+    if (context.browser()?.browserType().name()==='chromium') await context.grantPermissions(['clipboard-read','clipboard-write']);
     await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'||new URL(route.request().url()).hostname==='localhost'?route.continue():route.abort());
     await page.addInitScript(()=>{Date.now=()=>1730000000000;});
     const errors=[]; page.on('pageerror',e=>errors.push(e.message));
