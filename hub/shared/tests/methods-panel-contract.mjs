@@ -6,6 +6,14 @@ export function methodsContract(o) {
     if (context.browser()?.browserType().name()==='chromium') await context.grantPermissions(['clipboard-read','clipboard-write']);
     await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'||new URL(route.request().url()).hostname==='localhost'?route.continue():route.abort());
     await page.addInitScript(()=>{Date.now=()=>1730000000000;});
+    // WebKit in automation refuses navigator.clipboard.readText() (NotAllowedError) and has no permission to grant for it.
+    // There the text handed to the page's own writeText is recorded on its way through; elsewhere the clipboard itself is read.
+    const readable=context.browser()?.browserType().name()!=='webkit';
+    if(!readable) await page.addInitScript(()=>{
+      if(!window.Clipboard) return;
+      const write=Clipboard.prototype.writeText;
+      Clipboard.prototype.writeText=function(t){window.__copiedText=String(t);return write.call(this,t);};
+    });
     const errors=[]; page.on('pageerror',e=>errors.push(e.message));
     await page.goto('/'+o.slug+'/');
     if(o.slug==='bayesian-mcmc') await expect(page.locator('#btn-run')).toBeEnabled();
@@ -38,7 +46,7 @@ export function methodsContract(o) {
     }
     await page.locator('#alm-mp-copy').click();
     await expect(page.locator('#alm-mp-copy')).toHaveText('Copied');
-    expect((await page.evaluate(()=>navigator.clipboard.readText())).replace(/\r\n/g,'\n')).toBe(text);
+    expect((await page.evaluate(r=>r?navigator.clipboard.readText():window.__copiedText,readable)).replace(/\r\n/g,'\n')).toBe(text);
     for(const ext of ['txt','md']) {
       const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#alm-mp-'+ext).click()]);
       expect(d.suggestedFilename()).toBe(o.slug+'-methods-and-results.'+ext);
