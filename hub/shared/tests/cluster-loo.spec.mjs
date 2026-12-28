@@ -2,9 +2,8 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 const rows=JSON.parse(readFileSync(new URL('./fixtures/cluster-loo-input.json',import.meta.url))).rows;
 const refs=JSON.parse(readFileSync(new URL('./fixtures/cluster-loo-reference.json',import.meta.url))).cases;
-const base=(process.env.ALM_BASE_URL||'http://127.0.0.1:8000').replace(/\/+$/,'');
 async function input(page,slug,model='CORR') {
-  await page.goto(`${base}/${slug}/`);
+  await page.goto(`/${slug}/`);
   await page.locator('#src').fill(rows.map(r=>slug==='multilevel-ma'?[r.cluster,r.yi,Math.sqrt(r.vi)].join(','):[r.cluster,r.yi,r.vi,r.X[1]].join(',')).join('\n'));
   if(slug==='rve-meta') {await page.locator('#f-names').fill('dose'); await page.locator('#f-model').selectOption(model);}
   await page.locator('#btn-run').click();

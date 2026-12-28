@@ -155,8 +155,7 @@ test.describe(`${APP} usability`, () => {
   });
 
   test('5c 375 px: no horizontal page scroll', async ({ page }) => {
-    // Not a B2 item. Passes in Windows Chrome but still fails on the Linux CI runner (fonts), so the marker stays.
-    test.fail(process.platform !== 'win32', 'ISSUE: the page scrolls horizontally at 375 px (wider than the viewport; export button row does not wrap; grid column sized by content).');
+    // Not a B2 item. Fits at 375 px in any font: the study table scrolls inside its own box.
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(PAGE);
     await coreVisible(page);

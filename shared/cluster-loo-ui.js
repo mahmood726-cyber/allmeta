@@ -19,7 +19,7 @@
       '<p id="loo-progress" role="status" aria-live="polite"></p>' +
       '<p style="font-size:.85rem">Reference checks: a 19-effect, eight-cluster teaching fixture, with every cluster omitted; ' +
       (isML ? 'metafor rma.mv nested REML.' : 'robumeta CORR/HIER with CR2 inference, with and without a moderator or fixed centring.') +
-      ' Absolute agreement within 1e-4. <a href="../docs/package-2a-cluster-loo.md">Inputs and scope</a>.</p>' +
+      ' Absolute agreement within 1e-4. <a href="https://github.com/mahmood726-cyber/allmeta/blob/main/docs/package-2a-cluster-loo.md" rel="noopener">Inputs and scope</a>.</p>' +
       '<div id="loo" role="region" tabindex="0" aria-label="Leave-one-cluster-out results" style="overflow-x:auto;max-width:100%"></div>' +
       (isML ? '<svg id="loo-forest" style="display:none" role="img" aria-label="Leave-one-study-out pooled estimates and 95% confidence intervals" hidden></svg><div id="loo-plot-download" hidden></div>' : '');
     var el = function (id) { return document.getElementById(id); };

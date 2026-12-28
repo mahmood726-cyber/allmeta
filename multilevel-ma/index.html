@@ -27,7 +27,9 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 26rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
+    main > * { min-width: 0; }
+    #summary, #cluster-loo { overflow-x: auto; max-width: 100%; }
     .panel { min-width:0; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -113,10 +115,10 @@
       <h2>Pooled estimate</h2>
       <div id="summary"></div>
       <h2 style="margin-top:0.6rem">Effect sizes</h2>
-      <table>
+      <div style="overflow-x:auto;max-width:100%"><table>
         <thead><tr><th>Study</th><th>Label</th><th>Effect</th><th>SE</th><th>Weight</th></tr></thead>
         <tbody id="body"></tbody>
-      </table>
+      </table></div>
       <h2 style="margin-top:0.4rem">Forest (grouped by study)</h2>
       <p id="forest-axis-error" role="status" aria-live="polite" hidden></p>
       <svg id="forest" viewBox="0 0 600 400" role="img" aria-label="Forest plot with per-study grouping"></svg>
