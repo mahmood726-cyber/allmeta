@@ -66,3 +66,19 @@ test('wide arms and percentage arms match stored netmeta common effects to 1e-6'
     assert.equal(main.est.length,2);
   }
 });
+
+test('a comment line such as "# rows: 20 studies" stays an ordinary comment; a real but broken reading line is still reported', () => {
+  const text = '# rows: 20 studies\n# columns: all of them\nStudy,Events1,N1,Events2,N2\nA,1,10,2,10\nB,2,12,3,12\n';
+  assert.equal(A.readingOf(text), null);
+  const t = A.parseTable(text);
+  assert.ok(!t.problems || t.problems.length === 0);
+  assert.equal(t.rows.length, 2);
+  const w = A.withReading(text, { columns: {}, rows: [{ column: 'Study', value: 'A' }] });
+  assert.ok(/^# rows: "Study"="A"/m.test(w));
+  assert.ok(/# rows: 20 studies/.test(w), 'plain comments are kept');
+  const bad = A.readingOf('# rows: "Study"=');
+  assert.ok(bad && bad.problems && bad.problems.length, 'a quoted column with no value is still reported');
+  // a stale broken reading line is removed when the reading is replaced, so it cannot linger
+  const w2 = A.withReading('# rows: "Study"=\nStudy,N\nA,1\n', { columns: {}, rows: [] });
+  assert.ok(!/# rows:/.test(w2));
+});

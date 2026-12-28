@@ -25,10 +25,17 @@
    *   # columns: kind="effect" label="Study" est="Hedges" se="se_Hedges" scale="difference"
    *   # rows: "Outcome"="Mortality"
    * A column is given by its name, or by its number (est=3) when the name is empty or used twice. */
+  /* A comment line is a reading line only when it holds a column (quoted, numbered, or for columns a plain name) followed by =, != or in.
+   * Other comments such as "# rows: 20 studies" stay ordinary comments and are ignored. */
+  function readingLine(l) {
+    var h = /^\s*#\s*(columns|rows)\s*:(.*)$/i.exec(l); if (!h) return null;
+    var key = h[1].toLowerCase() === "rows" ? /("(?:[^"\\]|\\.)*"|\d+)\s*(?:!=|\bin\b|=)/ : /("(?:[^"\\]|\\.)*"|\w+)\s*(?:!=|\bin\b|=)/;
+    return key.test(h[2]) ? h : null;
+  }
   function readingOf(text) {
     var o = { columns: {}, rows: [], any: false };
     String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).forEach(function (l) {
-      var h = /^\s*#\s*(columns|rows)\s*:(.*)$/i.exec(l), re = /("(?:[^"\\]|\\.)*"|\w+)\s*(!=|\bin\b|=)\s*(\[(?:"(?:[^"\\]|\\.)*"\s*,?\s*)*\]|"(?:[^"\\]|\\.)*"|\d+)/g, q; if (!h) return;
+      var h = readingLine(l), re = /("(?:[^"\\]|\\.)*"|\w+)\s*(!=|\bin\b|=)\s*(\[(?:"(?:[^"\\]|\\.)*"\s*,?\s*)*\]|"(?:[^"\\]|\\.)*"|\d+)/g, q; if (!h) return;
       function un(x) { return x.charAt(0) === '"' ? x.slice(1, -1).replace(/\\(.)/g, "$1") : x; }
       var isRows=h[1].toLowerCase()==='rows', end=0, invalid=false;
       while ((q = re.exec(h[2]))) {
@@ -42,7 +49,7 @@
     return o.any ? o : null;
   }
   function withReading(text, o) { // the text with its reading lines replaced by o (null: none)
-    var q = function (x) { return '"' + String(x).replace(/["\\]/g, "\\$&") + '"'; }, L = [], body = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).filter(function (l) { return !/^\s*#\s*(columns|rows)\s*:.*(?:=|\bin\b)/i.test(l); });
+    var q = function (x) { return '"' + String(x).replace(/["\\]/g, "\\$&") + '"'; }, L = [], body = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).filter(function (l) { return !readingLine(l); });
     if (o && Object.keys(o.columns).length) L.push("# columns: " + Object.keys(o.columns).map(function (k) { var v = o.columns[k]; return k + "=" + (typeof v === "number" ? v + 1 : q(v)); }).join(" "));
     if (o && o.rows.length) L.push("# rows: " + o.rows.map(function (f) { return (typeof f.column === "number" ? f.column + 1 : q(f.column)) + (f.op === 'in' ? ' in ' : f.op || '=') + (Array.isArray(f.value) ? JSON.stringify(f.value) : q(f.value)); }).join(" "));
     return L.concat(body).join("\n");
