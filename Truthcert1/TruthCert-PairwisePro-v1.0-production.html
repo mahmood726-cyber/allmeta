@@ -2688,7 +2688,7 @@ function updateCodePanel() {
   // rounded to 4 decimals.
   const R_METHODS = ['REML', 'DL', 'PM', 'ML', 'HS', 'SJ', 'HE', 'EB'];
   const tr = r.tau2Result || {};
-  const runMethod = tr.method || AppState.settings.tau2Method;   // the estimator of this run, not of the menu
+  const runMethod = pwRunMethod(r);   // the estimator of this run, not of the menu
   let rMethod = R_METHODS.includes(runMethod) ? runMethod : 'REML';
   let methodNote = '';
   if (tr.fallback === 'DL') {
@@ -2717,6 +2717,7 @@ yi <- c(${yi})
 vi <- c(${vi})
 names <- c(${names})
 # Random-effects model: tau2 estimator ${rMethod}; ${r.hksj ? 'Hartung-Knapp-Sidik-Jonkman CI with q floored at 1 (test="adhoc")' : 'z-based CI'}, as on the page
+# ${pwHKSJDescription(r)}
 # control: the page solves the estimating equations to ~1e-8; metafor's defaults stop earlier (e.g. PM to ~1e-4)
 ${methodNote}res <- rma(yi, vi, method="${rMethod}", test="${rTest}", slab=names,
            control=list(threshold=1e-12, tol=1e-13, maxiter=10000, stepadj=0.5))

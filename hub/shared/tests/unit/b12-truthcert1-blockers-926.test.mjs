@@ -35,6 +35,8 @@ function exportedPython(method, hksj) {
     pwIsRatio: () => false, pwStudyN: () => NaN,
     document: { getElementById: () => ({ querySelector: () => body }), createElement: element },
   });
+  // Load the code panel's completed-run helpers from production, just as the page does.
+  for (const name of ['pwRunMethod', 'pwHKSJDescription']) vm.runInContext(fn(app, name), c);
   vm.runInContext(fn(html, 'updateCodePanel'), c);
   c.updateCodePanel();
   const panel = body.children[1];
