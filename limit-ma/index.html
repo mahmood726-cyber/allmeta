@@ -1001,8 +1001,9 @@
     });
     if (window.TruthCertUI) {
       TruthCertUI.attachSettingsButton({ btn: "#btn-truthcert-key" });
+      // Validate current input exactly as Verify in R does; refused input has no receipt.
       TruthCertUI.attachReceiptButton({ btn: "#btn-truthcert", basename: "limit-ma",
-        getStudies: function () { return window.__almReceiptStudies ? window.__almReceiptStudies() : []; } });
+        getStudies: function () { try { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; } catch (_) { return []; } } });
     }
   });
 })();
