@@ -60,7 +60,7 @@
       p.appendChild(el("p", "hint", "Same method and numbers as robumeta (small-sample correction) and clubSandwich in R. It is a check on the interval, not a better estimate of the effect. For a full model with study-level variance use the multilevel page."));
       host.appendChild(p);
     }
-    var fs = null; try { fs = G.fewStudies(fx.studies, { back: back, method: an.method }); } catch (e) { fs = null; }
+    var fs = null; try { fs = G.fewStudies(fx.studies, { back: back, method: an.method, nullValue: sc === "logit" ? null : 0 }); } catch (e) { fs = null; }
     if (fs && !cc) {
       var q = panel("Few studies: how much the interval depends on the method"); q.id = "few-studies";
       q.appendChild(el("p", "hint", "With " + fs.k + " studies the choice of interval matters. The same data, " + fs.method + " between-study variance:"));
@@ -69,6 +69,25 @@
       q.appendChild(tbl(["Interval", "Pooled", "95% interval"], r2, "Intervals for few studies"));
       fs.notes.forEach(function (n) { q.appendChild(msg("warn", n)); });
       host.appendChild(q);
+    }
+    var AP = window.AlmAsPublished;
+    if (AP && fx.studies.length >= 2) {
+      var ap = panel("Match the paper's method"); ap.id = "as-published";
+      ap.appendChild(el("p", "hint", "Papers differ in how they estimate the between-study variance and the interval, and the answer moves with it. Choose what the paper used to see this data analysed that way; the result above is not changed. The table shows every combination."));
+      var row = el("div", "row"), se = el("select"), sc2 = el("select"), out2 = el("div"); se.id = "ap-est"; sc2.id = "ap-ci"; se.setAttribute("aria-label", "Between-study variance estimator"); sc2.setAttribute("aria-label", "Interval");
+      AP.ESTIMATORS.forEach(function (e) { var o = el("option", null, e[1]); o.value = e[0]; se.appendChild(o); }); AP.INTERVALS.forEach(function (c) { var o = el("option", null, c[1]); o.value = c[0]; sc2.appendChild(o); });
+      se.value = "DL"; sc2.value = "z"; row.appendChild(se); row.appendChild(sc2); ap.appendChild(row); ap.appendChild(out2);
+      function drawAP() {
+        out2.textContent = ""; var r = AP.compare(fx.studies, { estimator: se.value, ci: sc2.value, back: back, scale: sc });
+        if (!r || !r.chosen || r.chosen.error) { out2.appendChild(msg("warn", "This setting could not be fitted for these data.")); return; }
+        var c = r.chosen; out2.appendChild(el("p", "big", "As published (" + se.options[se.selectedIndex].text + ", " + sc2.options[sc2.selectedIndex].text + "): " + fmt(c.est) + " (95% CI " + ci(c) + ")"));
+        out2.appendChild(el("p", "hint", "Between-study variance " + fmt(c.tau2) + ", I-squared " + fmt(c.I2) + "%" + (c.pi ? "; 95% prediction interval " + ci(c.pi) : "") + ". In R: " + r.rCall));
+        if (r.spread && r.spread.excludesNull !== null && r.spread.excludesNull > 0 && r.spread.excludesNull < r.spread.n) out2.appendChild(msg("warn", "The conclusion depends on the method: the interval excludes no effect in " + r.spread.excludesNull + " of the " + r.spread.n + " combinations and includes it in the rest."));
+        else if (r.spread && r.spread.excludesNull !== null) out2.appendChild(el("p", "hint", "The conclusion about no effect is the same in all " + r.spread.n + " combinations."));
+        var rows = r.grid.filter(function (g) { return !g.error; }).map(function (g) { return [AP.ESTIMATORS.filter(function (e) { return e[0] === g.estimator; })[0][1], AP.INTERVALS.filter(function (i) { return i[0] === g.ci; })[0][1], fmt(g.est), ci(g)]; });
+        out2.appendChild(tbl(["Variance estimator", "Interval", "Pooled", "95% CI"], rows, "All combinations of estimator and interval"));
+      }
+      se.addEventListener("change", drawAP); sc2.addEventListener("change", drawAP); drawAP(); host.appendChild(ap);
     }
     return host;
   }

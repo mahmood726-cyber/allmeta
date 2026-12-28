@@ -49,6 +49,11 @@
     var ratio = hk.width / wald.width;
     if (ratio > 1.0001) out.notes.push('With ' + k + ' studies the Hartung-Knapp interval is ' + Math.round((ratio - 1) * 100) + '% wider than the usual z interval, because the z interval ignores that the between-study variance is estimated from very few studies. The page shows the Hartung-Knapp one.');
     else if (ratio < 0.9999) out.notes.push('Here the Hartung-Knapp interval is narrower than the z interval, which happens when the studies agree more than chance allows. Hartung-Knapp with the floor (variance factor at least 1, never narrower than the fixed-effect-style interval) is shown as a cautious alternative. The page shows the plain Hartung-Knapp one, as R metafor does.');
+    var nv = opts.nullValue === undefined ? 0 : opts.nullValue;
+    if (nv !== null) {
+      var ex = function (x) { return x.p.ciLo > nv || x.p.ciHi < nv; };
+      if (ex(wald) !== ex(hk)) out.notes.push('The conclusion depends on the interval: the usual z interval ' + (ex(wald) ? 'excludes' : 'includes') + ' no effect, the Hartung-Knapp interval ' + (ex(hk) ? 'excludes' : 'includes') + ' it. With few studies the z interval is the one that misleads; do not report a significant result on the z interval alone.');
+    }
     if (k < 5) out.notes.push('With fewer than 5 studies even this interval is wide and fragile: do not rely on the between-study variance or on I-squared.');
     return out;
   }
