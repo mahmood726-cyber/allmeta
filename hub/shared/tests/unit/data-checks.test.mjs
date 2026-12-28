@@ -46,3 +46,18 @@ test('effect with CI: asymmetric limit and p that does not fit; correct rounded 
 test('check() dispatches by type and ignores unknown types',()=>{
   assert.deepEqual(D.check('network',[]),[]); assert.deepEqual(D.check('binary',BCG),[]);
 });
+
+test('effect + SE: SE far off scale, duplicate row, quiet on clean data',()=>{
+  const d=[];for(let i=0;i<12;i++)d.push({label:'s'+i,est:0.2+0.05*(i%4),se:0.1+0.02*(i%5)});
+  assert.deepEqual(D.checkEffectSE(d),[]);
+  const a=d.map(x=>({...x}));a[3].se=0.01;a[7].se=3;a[9]={...a[2],label:'s9'};
+  const f=D.checkEffectSE(a);
+  assert.deepEqual(f.filter(x=>x.code==='SE_SCALE_ODD').map(x=>x.rows),[[4],[8]]);
+  assert.deepEqual(f.find(x=>x.code==='DUPLICATE_STUDY').rows,[10]);
+  assert.deepEqual(D.check('effect-se',d.slice(0,5)),[]); // too few studies for the scale test
+});
+test('effect + SE: ratio rows use the log scale and skip bad SEs without throwing',()=>{
+  const d=[];for(let i=0;i<8;i++)d.push({label:'r'+i,est:Math.exp(-0.2+0.03*i),se:0.1+0.01*i,ratio:true});
+  d[2].est=-1; d[4].se=0;
+  assert.doesNotThrow(()=>D.checkEffectSE(d));
+});

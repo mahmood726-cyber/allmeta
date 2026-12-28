@@ -1,0 +1,288 @@
+{
+  "generator": "b4-missed-reference.R",
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "method": "Independent base-R closed forms: qnorm, pnorm, lm.wfit, qchisq/pchisq, sd and counts",
+  "ranking": {
+    "rows": [
+      {
+        "A": "B",
+        "B": "A",
+        "te": -0.8,
+        "se": 0.4
+      },
+      {
+        "A": "B",
+        "B": "A",
+        "te": -0.8,
+        "se": 0.4
+      },
+      {
+        "A": "C",
+        "B": "A",
+        "te": 0.3,
+        "se": 0.7
+      },
+      {
+        "A": "C",
+        "B": "A",
+        "te": 0.3,
+        "se": 0.7
+      }
+    ],
+    "reference": "A",
+    "reference_estimate": 0,
+    "reference_se": 0,
+    "effects": [
+      {
+        "contrast": "B vs A",
+        "estimate": -0.8,
+        "se": 0.282842712474619,
+        "lower": -1.35436152973987,
+        "upper": -0.245638470260129
+      },
+      {
+        "contrast": "C vs A",
+        "estimate": 0.3,
+        "se": 0.494974746830583,
+        "lower": -0.670132677044774,
+        "upper": 1.27013267704477
+      }
+    ],
+    "order": ["B", "A", "C"],
+    "scores": [
+      {
+        "treatment": "B",
+        "sucra": 0.985414218298198,
+        "sucra_pct": 98.5
+      },
+      {
+        "treatment": "A",
+        "sucra": 0.365055939426586,
+        "sucra_pct": 36.5
+      },
+      {
+        "treatment": "C",
+        "sucra": 0.149529842275216,
+        "sucra_pct": 15
+      }
+    ]
+  },
+  "global": {
+    "rows": [
+      {
+        "A": "A",
+        "B": "B",
+        "te": -0.3,
+        "se": 0.1
+      },
+      {
+        "A": "A",
+        "B": "B",
+        "te": -0.6,
+        "se": 0.2
+      },
+      {
+        "A": "A",
+        "B": "C",
+        "te": -0.2,
+        "se": 0.15
+      },
+      {
+        "A": "B",
+        "B": "C",
+        "te": 0.4,
+        "se": 0.25
+      },
+      {
+        "A": "B",
+        "B": "C",
+        "te": 0.1,
+        "se": 0.3
+      }
+    ],
+    "predictions": [
+      {
+        "design": "A vs B",
+        "prediction": -0.373896119693468
+      },
+      {
+        "design": "A vs C",
+        "prediction": -0.160917163362121
+      },
+      {
+        "design": "B vs C",
+        "prediction": 0.212978956331347
+      }
+    ],
+    "thresholds": [
+      {
+        "target_p": 0.049,
+        "rows": [
+          {
+            "A": "A",
+            "B": "B",
+            "te": 0,
+            "se": 1
+          },
+          {
+            "A": "A",
+            "B": "C",
+            "te": 0,
+            "se": 1
+          },
+          {
+            "A": "B",
+            "B": "C",
+            "te": 3.409700790388,
+            "se": 1
+          }
+        ],
+        "Q": 3.87535315999086,
+        "p": 0.0490000000000002,
+        "inconsistent": true
+      },
+      {
+        "target_p": 0.05,
+        "rows": [
+          {
+            "A": "A",
+            "B": "B",
+            "te": 0,
+            "se": 1
+          },
+          {
+            "A": "A",
+            "B": "C",
+            "te": 0,
+            "se": 1
+          },
+          {
+            "A": "B",
+            "B": "C",
+            "te": 3.39475720222852,
+            "se": 1
+          }
+        ],
+        "Q": 3.84145882069413,
+        "p": 0.05,
+        "inconsistent": false
+      },
+      {
+        "target_p": 0.052,
+        "rows": [
+          {
+            "A": "A",
+            "B": "B",
+            "te": 0,
+            "se": 1
+          },
+          {
+            "A": "A",
+            "B": "C",
+            "te": 0,
+            "se": 1
+          },
+          {
+            "A": "B",
+            "B": "C",
+            "te": 3.36560638281587,
+            "se": 1
+          }
+        ],
+        "Q": 3.77576877468364,
+        "p": 0.0520000000000002,
+        "inconsistent": false
+      },
+      {
+        "target_p": 0.056,
+        "rows": [
+          {
+            "A": "A",
+            "B": "B",
+            "te": 0,
+            "se": 1
+          },
+          {
+            "A": "A",
+            "B": "C",
+            "te": 0,
+            "se": 1
+          },
+          {
+            "A": "B",
+            "B": "C",
+            "te": 3.31001083663036,
+            "se": 1
+          }
+        ],
+        "Q": 3.65205724620347,
+        "p": 0.0560000000000002,
+        "inconsistent": false
+      }
+    ]
+  },
+  "transitivity": {
+    "spread_values": ["10000000000000000", "10000000000000002", "10000000000000004"],
+    "spread": 2,
+    "range_values": [-0.123456, 0.234567],
+    "range": 0.358023,
+    "short_range": 0.358,
+    "not_screened": 1,
+    "zero_trial": 0,
+    "zero_target": 0,
+    "zero_diff": 0,
+    "zero_status": "ok",
+    "positive_trial": 0.5,
+    "positive_target": 0,
+    "positive_diff": 0.5,
+    "positive_direction": "over"
+  },
+  "bucher": {
+    "rows": [
+      {
+        "study": "synthetic-1",
+        "treat1": "A",
+        "treat2": "C",
+        "TE": 0.2,
+        "seTE": 0.1
+      },
+      {
+        "study": "synthetic-2",
+        "treat1": "A",
+        "treat2": "C",
+        "TE": 0.3,
+        "seTE": 0.2
+      },
+      {
+        "study": "synthetic-3",
+        "treat1": "B",
+        "treat2": "C",
+        "TE": 0.1,
+        "seTE": 0.2
+      },
+      {
+        "study": "synthetic-4",
+        "treat1": "B",
+        "treat2": "C",
+        "TE": 0.15,
+        "seTE": 0.3
+      },
+      {
+        "study": "synthetic-5",
+        "treat1": "B",
+        "treat2": "C",
+        "TE": 0.2,
+        "seTE": 0.4
+      },
+      {
+        "study": "synthetic-6",
+        "treat1": "A",
+        "treat2": "B",
+        "TE": 0.1,
+        "seTE": 0.2
+      }
+    ],
+    "contributingTrials": 5,
+    "excludedDirectAB": 1
+  }
+}
