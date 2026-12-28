@@ -59,7 +59,7 @@
   /* Data checks for the report: Analyse my data's validation plus the extra checks in shared/data-checks.js (same rules as its page). */
   var NEW_CODES = { ARMS_SWAPPED: 1, IDENTICAL_ARMS: 1, SD_TOO_SMALL: 1, CI_ASYMMETRIC: 1, SE_SCALE_ODD: 1 };
   function dataFindings(tb, det, fx) {
-    var f = []; try { f = A.validate(tb, det).slice(); } catch (e) { f = []; }
+    var f = []; try { f = A.validate(tb, det).slice(); } catch (e) { f = [{ severity: "warn", code: "NOT_CHECKED", rows: [], msg: "the checks could not be run on this outcome (" + e.message + ")." }]; }
     if (window.AlmDataChecks && ["binary", "continuous", "effect-ci", "effect-se"].indexOf(det.type) >= 0) {
       var m = det.mapping, ids = [], recs = [];
       fx.studies.forEach(function (s) {
@@ -100,9 +100,11 @@
     st.outcomes.forEach(function (o, i) {
       try {
         var ex = (st.excludeAll && st.excludeAll[i]) || [], kept = o.studies.filter(function (s, j) { return ex.indexOf(j) < 0; }), fx2 = { type: o.fx.type, measure: o.fx.measure, scale: o.fx.scale, studies: kept, dropped: o.fx.dropped };
-        var an = A.analyse(fx2, { method: st.method === "FE" ? "REML" : st.method, knha: st.knha });
+        var an = A.analyse(fx2, { method: st.method === "FE" ? "REML" : st.method, knha: st.method !== "FE" && st.knha });
         if (st.outcomes.length > 1) rs.appendChild(el("h3", null, o.name));
-        rs.appendChild(el("pre", null, A.rScript(o.tb, o.det, fx2, an)));
+        var code = A.rScript(o.tb, o.det, fx2, an).replace(/^# R reference:.*$/m, "# R reference: metafor::rma. Run with Rscript --vanilla <this file>");
+        if (st.method === "FE") code = code.replace('method = "REML"', 'method = "FE"'); // the shared engine has no fixed-effect option
+        rs.appendChild(el("pre", null, code));
       } catch (e) { rs.appendChild(el("p", "hint", (o.name || "Outcome") + ": no R script could be written (" + e.message + ").")); }
     });
   }
@@ -118,7 +120,7 @@
         var state = { text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, generated: new Date().toISOString() };
         function safe(x) { return x.replace(/<\/(script)/gi, "<\\/$1"); }
         var out = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, function (m0, s) { return "<style>" + map[s].replace(/<\/style/gi, "<\\/style") + "</style>"; }).replace(/<script src="([^"]+)"><\/script>/g, function (m0, s) {
-          if (s === "page.js") return "<script>window.__REPORT__ = " + safe(JSON.stringify(state)) + ";<\/script>\n<script>" + safe(map[s]) + "<\/script>";
+          if (s === "page.js") return "<script>window.__REPORT__ = " + JSON.stringify(state).replace(/</g, "\\u003c") + ";<\/script>\n<script>" + safe(map[s]) + "<\/script>";
           return "<script>" + safe(map[s]) + "<\/script>";
         }).replace("<body>", '<body class="report">').replace("<title>Review dashboard</title>", "<title>Review report</title>");
         var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([out], { type: "text/html" })); a.download = "review-report-" + fnv(st.text) + ".html"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -271,7 +273,7 @@
   window.AlmDashSync = function () { if (!st) return; $("method").value = st.method; $("knha").checked = st.knha; $("knha").disabled = st.method === "FE"; };
   var reviewFilter = {};
   var dirty = true;
-  function draw() { dirty = true; if (!$("explore").hidden) paintExplore(); else if (window.AlmStory) { dirty = false; window.AlmStory.render($("article"), st); } }
+  function draw() { dirty = true; if (window.__REPORT__) renderReportExtras(window.__REPORT__); if (!$("explore").hidden) paintExplore(); else if (window.AlmStory) { dirty = false; window.AlmStory.render($("article"), st); } }
   function paintExplore() { dirty = false; drawStory(); drawForest(); drawFunnel(); drawCum(); drawSweep(); $("reviewpanel").hidden = st.outcomes.length < 2; if (st.outcomes.length > 1) window.AlmStory.drawOverview($("reviewbox"), st, window.AlmDashPick, reviewFilter);
     if (D.nullOf(st.scale) !== null) window.AlmStory.drawSpec($("specbox"), st, function () { $("method").value = st.method; $("knha").checked = st.knha; draw(); }); }
   function tab(which) {
@@ -300,7 +302,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); }); else done(false);
   });
 
-  if (window.__REPORT__) { var R0 = window.__REPORT__; $("data").value = R0.text; if (load(R0.text, R0)) renderReportExtras(R0); }
+  if (window.__REPORT__) { var R0 = window.__REPORT__; $("data").value = R0.text; if (load(R0.text, R0)) renderReportExtras(R0); } // draw() renews it when a setting changes
   else {
   var m = /^#v=(.+)$/.exec(location.hash);
   if (m) { var s0 = D.decodeState(m[1]); if (s0) { $("data").value = s0.text; load(s0.text, s0); } else note($("load-msg"), "warn", "That link could not be read."); }
