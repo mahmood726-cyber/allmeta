@@ -1,0 +1,4 @@
+Frozen candidate and harness: commit 27f2819a835758fcdf0e90d27bff896b25f3c0c1
+shared/mh-jackknife.js sha256 c39272fce2a33d4f837996071cbc1da633867862ee8f429d384b9cdfe8f7a515
+Protocol commit d74409b536187fa7e56b9d35ca1f3931629a2143
+No benchmark run (seedBase 20261229) existed at this commit; only smoke seedBase 20260101.
