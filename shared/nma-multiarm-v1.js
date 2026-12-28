@@ -73,6 +73,28 @@
     }
     var Inv = zeros(n, n);
     for (i = 0; i < n; i++) for (j = 0; j < n; j++) Inv[i][j] = M[i][n + j];
+    // A nonzero pivot does not guarantee usable precision. Inverting a nearly
+    // singular multi-arm covariance, then its information matrix, can silently
+    // change a supplied SE. Estimate conditioning after diagonal equilibration:
+    // B = D^-1 A D^-1, B^-1 = D Inv D, D_ii = sqrt(|A_ii|).
+    // This guards correlation, not outcome units or unequal diagonal variances.
+    // 8*n*epsilon*kappa_inf is a conservative roundoff screen, not an error
+    // certificate. Refuse above a 1e-6 relative precision budget; never ridge,
+    // cap, or substitute a different covariance or effect estimate.
+    var scales = A.map(function (row, k) { return Math.sqrt(Math.abs(row[k])); });
+    if (scales.every(function (s) { return s > 0; })) {
+      var norm = 0, invNorm = 0;
+      for (i = 0; i < n; i++) {
+        var rowNorm = 0, invRowNorm = 0;
+        for (j = 0; j < n; j++) {
+          rowNorm += Math.abs(A[i][j] / scales[i] / scales[j]);
+          invRowNorm += Math.abs(Inv[i][j] * scales[i] * scales[j]);
+        }
+        norm = Math.max(norm, rowNorm); invNorm = Math.max(invNorm, invRowNorm);
+      }
+      if (!(8 * n * Number.EPSILON * norm * invNorm <= 1e-6))
+        throw numericalRange("ill-conditioned covariance/design matrix; insufficient numerical precision");
+    }
     return Inv;
   }
   function trace(A) { var s = 0; for (var i = 0; i < A.length; i++) s += A[i][i]; return s; }
