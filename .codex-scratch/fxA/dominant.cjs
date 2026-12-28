@@ -1,0 +1,4 @@
+const fs=require('fs'); const {setup}=require('./browser.cjs');
+(async()=>{const h=await setup();await h.page.goto(h.base+'/Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html');h.page.on('dialog',d=>d.dismiss());
+await h.page.evaluate(()=>{AppState.results=null;Object.assign(AppState.settings,{dataType:'generic',effectMeasure:'MD',tau2Method:'DL',hksj:false,bayesian:false});document.getElementById('studyTableBody').innerHTML='';addStudyRow({name:'precise',yi:0,vi:1e-20},false);addStudyRow({name:'other',yi:10,vi:1},false);runAnalysis()});
+await h.page.waitForTimeout(1500);const out=await h.page.evaluate(()=>({result:AppState.results,dl:JSON.stringify(estimateTau2_DL([0,10],[1e-20,1]),(k,v)=>typeof v==='number'&&!Number.isFinite(v)?String(v):v),text:document.body.innerText}));fs.writeFileSync(__dirname+'/dominant-before.json',JSON.stringify(out,null,2));console.log(out.dl,out.result.pooled);await h.close()})().catch(e=>{console.error(e);process.exitCode=1});

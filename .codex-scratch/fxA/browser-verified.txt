@@ -1,0 +1,13 @@
+
+Running 4 tests using 1 worker
+
+(node:22156) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22156) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-bundle.html, 1280px: H005-H007 exact inputs and visible refusal (2.8s)
+  ok 2 hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-bundle.html, 390px: H005-H007 exact inputs and visible refusal (3.3s)
+  ok 3 hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-fast.html, 1280px: H005-H007 exact inputs and visible refusal (3.4s)
+  ok 4 hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-fast.html, 390px: H005-H007 exact inputs and visible refusal (3.4s)
+
+  4 passed (14.7s)

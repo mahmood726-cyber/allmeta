@@ -1,0 +1,124 @@
+During startup - Warning messages:
+1: Setting LC_COLLATE=C.UTF-8 failed 
+2: Setting LC_CTYPE=C.UTF-8 failed 
+3: Setting LC_MONETARY=C.UTF-8 failed 
+4: Setting LC_TIME=C.UTF-8 failed 
+$R
+[1] "R version 4.6.0 (2026-04-24 ucrt)"
+
+$EB
+$EB$tau2
+[1] 9999
+
+$EB$theta
+[1] 0
+
+$EB$se
+[1] 57.73503
+
+$EB$ci_lower
+[1] -113.1586
+
+$EB$ci_upper
+[1] 113.1586
+
+
+$DL
+$DL$tau2
+[1] 49.5
+
+$DL$theta
+[1] 4.95
+
+$DL$se
+[1] 4.99975
+
+$DL$ci_lower
+[1] -4.84933
+
+$DL$ci_upper
+[1] 14.74933
+
+$DL$C
+[1] 2
+
+$DL$I2
+[1] 99
+
+
+$missing
+$missing$events_t
+[1] NA
+
+$missing$valid
+[1] FALSE
+
+$missing$complete_only
+$missing$complete_only$tau2
+[1] 0
+
+$missing$complete_only$theta
+[1] 1.092496
+
+$missing$complete_only$se
+[1] 0.2879561
+
+$missing$complete_only$ci_lower
+[1] 0.5281119
+
+$missing$complete_only$ci_upper
+[1] 1.656879
+
+
+
+$ordinary
+$ordinary$tau2
+[1] 1
+
+$ordinary$theta
+[1] 1
+
+$ordinary$se
+[1] 1
+
+$ordinary$ci_lower
+[1] -0.959964
+
+$ordinary$ci_upper
+[1] 2.959964
+
+
+$zero
+$zero$tau2
+[1] 0
+
+$zero$theta
+[1] 0
+
+$zero$se
+[1] 0.7071068
+
+$zero$ci_lower
+[1] -1.385904
+
+$zero$ci_upper
+[1] 1.385904
+
+
+$singleton
+$singleton$tau2
+[1] 0
+
+$singleton$theta
+[1] 2
+
+$singleton$se
+[1] 2
+
+$singleton$ci_lower
+[1] -1.919928
+
+$singleton$ci_upper
+[1] 5.919928
+
+

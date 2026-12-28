@@ -1,0 +1,31 @@
+{
+  "engine_copies": [
+    "Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html",
+    "Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html",
+    "Pairwiseai/TruthCert-PairwisePro-v1.0-min.html",
+    "Pairwiseai/TruthCert-PairwisePro-v1.0-optimized.html",
+    "Pairwiseai/_archive/TruthCert-PairwisePro-v1.0-bundle.backup-20260118-215949.html",
+    "Pairwiseai/_archive/TruthCert-PairwisePro-v1.0-bundle.backup-20260118.html",
+    "Pairwiseai/_archive/TruthCert-PairwisePro-v1.0-bundle.backup-pre-features.html",
+    "Pairwiseai/_archive/app_beautified.js",
+    "Pairwiseai/_archive/app_fixed.js",
+    "Pairwiseai/_archive/app_test.js",
+    "Pairwiseai/app.js",
+    "Pairwiseai/app.min.js",
+    "Pairwiseai/e156-submission/assets/Main screen.html",
+    "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.backup-20260118-215949.html",
+    "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.backup-20260118.html",
+    "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.backup-pre-features.html",
+    "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.html",
+    "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-dist.html",
+    "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-min.html",
+    "Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-optimized.html",
+    "Pairwiseai/e156-submission/assets/pairwise-pro-v2_2_evalue (5).html",
+    "Pairwiseai/pairwise-pro-v2_2_evalue (5).html",
+    "Truthcert1/app.min.js",
+    "dosehtml/archive/pairwise-pro-v2_2_evalue (5).html"
+  ],
+  "app_js_consumers": [
+    "Pairwiseai/TruthCert-PairwisePro-v1.0-fast.html"
+  ]
+}

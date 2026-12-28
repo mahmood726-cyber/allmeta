@@ -1,0 +1,99 @@
+✔ Pairwiseai/app.js: H005 EB brackets the exact input above the old cap (2.4666ms)
+✔ Pairwiseai/app.js: H006 blank event remains missing, explicit zero remains zero (1.1793ms)
+✔ Pairwiseai/app.js: H007 stable DL coefficient, pooling and I2 (1.0163ms)
+✔ Pairwiseai/app.js: pooling refuses invalid or unconverged tau2 instead of substituting FE (0.8214ms)
+✔ Pairwiseai/app.js: unchanged ordinary and zero-heterogeneity closed forms (0.7709ms)
+✖ Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html: H005 EB brackets the exact input above the old cap (1.8352ms)
+✖ Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html: H006 blank event remains missing, explicit zero remains zero (0.6926ms)
+✖ Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html: H007 stable DL coefficient, pooling and I2 (0.3752ms)
+✖ Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html: pooling refuses invalid or unconverged tau2 instead of substituting FE (0.5812ms)
+✔ Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html: unchanged ordinary and zero-heterogeneity closed forms (0.6085ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 6
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 316.1897
+
+✖ failing tests:
+
+test at hub\shared\tests\unit\pairwise-h005-h007.test.mjs:27:3
+✖ Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html: H005 EB brackets the exact input above the old cap (1.8352ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxA/hub/shared/tests/unit/pairwise-h005-h007.test.mjs:29:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\pairwise-h005-h007.test.mjs:33:3
+✖ Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html: H006 blank event remains missing, explicit zero remains zero (0.6926ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxA/hub/shared/tests/unit/pairwise-h005-h007.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\pairwise-h005-h007.test.mjs:46:3
+✖ Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html: H007 stable DL coefficient, pooling and I2 (0.3752ms)
+  AssertionError [ERR_ASSERTION]: 0 vs reference 2
+      at near (file:///S:/cx-review-2026-12-26/fxA/hub/shared/tests/unit/pairwise-h005-h007.test.mjs:24:35)
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxA/hub/shared/tests/unit/pairwise-h005-h007.test.mjs:48:43)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\pairwise-h005-h007.test.mjs:54:3
+✖ Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html: pooling refuses invalid or unconverged tau2 instead of substituting FE (0.5812ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxA/hub/shared/tests/unit/pairwise-h005-h007.test.mjs:56:14)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /tau|converg|fit/i,
+    operator: 'throws',
+    diff: 'simple'
+  }

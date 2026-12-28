@@ -1,0 +1,117 @@
+
+Running 20 tests using 2 workers
+
+(node:21788) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21560) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21788) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21560) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  2 hub\shared\tests\rbug-dmmv-pages.spec.mjs:10:1 › dmetar find.outliers / InfluenceAnalysis (wrong study removed): influence page drops the study it names (2.1s)
+  ok  3 hub\shared\tests\rbug-dmmv-pages.spec.mjs:30:1 › dmetar pcurve: z values, the half-curve flatness test, and no crash when no p-value is below .025 (1.7s)
+  ok  4 hub\shared\tests\rbug-dmmv-pages.spec.mjs:54:1 › metaviz viz_tlma_forest (estimates beside the wrong study): multilevel page keeps every row together (884ms)
+  x   1 hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-bundle.html, 1280px: H005-H007 exact inputs and visible refusal (3.4s)
+(node:3376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  5 hub\shared\tests\rbug-dmmv-pages.spec.mjs:76:1 › metaviz viz_forest (Hartung-Knapp interval ignored, sensitivity rows): forest-plot leave-one-out (1.5s)
+(node:3376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  6 hub\shared\tests\rbug-dmmv-pages.spec.mjs:93:1 › dmetar InfluenceAnalysis (Freeman-Tukey sample sizes on the wrong rows): proportion page without each study (1.7s)
+  ok  8 hub\shared\tests\rbug-dmmv-pages.spec.mjs:108:1 › dmetar rob.summary (fails with one domain): rob-traffic-light draws one domain (970ms)
+  ok  9 hub\shared\tests\rbug-dmmv-pages.spec.mjs:121:1 › Pairwiseai Code tab: the Python and Stata scripts carry the run's measure, direction and full precision (2.5s)
+  x   7 hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-bundle.html, 390px: H005-H007 exact inputs and visible refusal (2.5s)
+(node:3828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 10 hub\shared\tests\rbug-msem-b-pairwiseai-metareg.spec.mjs:41:1 › Run Meta-Regression: a study with no year, or no sample size, is not given an invented value (1.5s)
+(node:3828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 11 hub\shared\tests\rbug-msem-b-pairwiseai-metareg.spec.mjs:49:1 › Run Meta-Regression on the 22 complete studies: slope, SE and R2 are those of a meta-regression with its own residual tau2 (2.0s)
+  ok 13 hub\shared\tests\rbug-msem-b-pairwiseai-metareg.spec.mjs:56:1 › metaRegression(): R2 and residual tau2 against the REML null model on the same 22 studies, not 100% and 0 (2.4s)
+  ok 14 hub\shared\tests\rbug-msem-b-pairwiseai-metareg.spec.mjs:70:3 › Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html, SJ: the Meta-Regression card names the estimator of its residual tau2 (2.7s)
+  ok 15 hub\shared\tests\rbug-msem-b-pairwiseai-metareg.spec.mjs:70:3 › Pairwiseai/TruthCert-PairwisePro-v1.0-fast.html, SJ: the Meta-Regression card names the estimator of its residual tau2 (2.8s)
+  x  12 hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-fast.html, 1280px: H005-H007 exact inputs and visible refusal (6.2s)
+(node:12500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 16 hub\shared\tests\rbug-msem-b-pairwiseai-metareg.spec.mjs:70:3 › Pairwiseai/TruthCert-PairwisePro-v1.0-fast.html, GENQ: the Meta-Regression card names the estimator of its residual tau2 (2.3s)
+  ok 18 hub\shared\tests\rbug-msem-b-pairwiseai-metareg.spec.mjs:70:3 › Truthcert1/TruthCert-PairwisePro-v1.0-production.html, SJ: the Meta-Regression card names the estimator of its residual tau2 (2.3s)
+  x  17 hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-fast.html, 390px: H005-H007 exact inputs and visible refusal (2.6s)
+  ok 19 hub\shared\tests\rbug-msem-c-pairwiseai-threelevel.spec.mjs:32:1 › Pairwiseai three-level card: estimates and I2 per level agree with a three-level REML fit (1.5s)
+  ok 20 hub\shared\tests\rbug-msem-c-pairwiseai-threelevel.spec.mjs:51:1 › Pairwiseai three-level card: I2 per level does not depend on the unit of the outcome (1.5s)
+
+
+  1) hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-bundle.html, 1280px: H005-H007 exact inputs and visible refusal 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      27 |         await expect(page.locator('#dataStatusAlert')).toBeVisible();
+      28 |       } else {
+    > 29 |         expect(out.result.tau2Result.converged).toBe(true);
+         |                                                 ^
+      30 |         const tol=name==='EB'?1e-4:1e-6;
+      31 |         expect(Math.abs(out.result.tau2-R[name].tau2)).toBeLessThanOrEqual(tol);
+      32 |         for(const k of ['theta','se','ci_lower','ci_upper']) expect(Math.abs(out.result.pooled[k]-R[name][k]),k).toBeLessThanOrEqual(tol);
+        at S:\cx-review-2026-12-26\fxA\hub\shared\tests\pairwise-h005-h007.spec.mjs:29:49
+
+    Error Context: .codex-scratch\fxA\browser-results\pairwise-h005-h007-TruthCe-1ca3d--inputs-and-visible-refusal\error-context.md
+
+  2) hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-bundle.html, 390px: H005-H007 exact inputs and visible refusal 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      27 |         await expect(page.locator('#dataStatusAlert')).toBeVisible();
+      28 |       } else {
+    > 29 |         expect(out.result.tau2Result.converged).toBe(true);
+         |                                                 ^
+      30 |         const tol=name==='EB'?1e-4:1e-6;
+      31 |         expect(Math.abs(out.result.tau2-R[name].tau2)).toBeLessThanOrEqual(tol);
+      32 |         for(const k of ['theta','se','ci_lower','ci_upper']) expect(Math.abs(out.result.pooled[k]-R[name][k]),k).toBeLessThanOrEqual(tol);
+        at S:\cx-review-2026-12-26\fxA\hub\shared\tests\pairwise-h005-h007.spec.mjs:29:49
+
+    Error Context: .codex-scratch\fxA\browser-results\pairwise-h005-h007-TruthCe-4e615--inputs-and-visible-refusal\error-context.md
+
+  3) hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-fast.html, 1280px: H005-H007 exact inputs and visible refusal 
+
+    TypeError: Cannot read properties of undefined (reading 'I2')
+
+      31 |         expect(Math.abs(out.result.tau2-R[name].tau2)).toBeLessThanOrEqual(tol);
+      32 |         for(const k of ['theta','se','ci_lower','ci_upper']) expect(Math.abs(out.result.pooled[k]-R[name][k]),k).toBeLessThanOrEqual(tol);
+    > 33 |         if(name==='DL') expect(Math.abs(out.result.heterogeneity.I2-R.DL.I2)).toBeLessThanOrEqual(1e-6);
+         |                                                                  ^
+      34 |         expect(out.status).not.toContain('Fell back');
+      35 |       }
+      36 |     }
+        at S:\cx-review-2026-12-26\fxA\hub\shared\tests\pairwise-h005-h007.spec.mjs:33:66
+
+    Error Context: .codex-scratch\fxA\browser-results\pairwise-h005-h007-TruthCe-d5100--inputs-and-visible-refusal\error-context.md
+
+  4) hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-fast.html, 390px: H005-H007 exact inputs and visible refusal 
+
+    TypeError: Cannot read properties of undefined (reading 'I2')
+
+      31 |         expect(Math.abs(out.result.tau2-R[name].tau2)).toBeLessThanOrEqual(tol);
+      32 |         for(const k of ['theta','se','ci_lower','ci_upper']) expect(Math.abs(out.result.pooled[k]-R[name][k]),k).toBeLessThanOrEqual(tol);
+    > 33 |         if(name==='DL') expect(Math.abs(out.result.heterogeneity.I2-R.DL.I2)).toBeLessThanOrEqual(1e-6);
+         |                                                                  ^
+      34 |         expect(out.status).not.toContain('Fell back');
+      35 |       }
+      36 |     }
+        at S:\cx-review-2026-12-26\fxA\hub\shared\tests\pairwise-h005-h007.spec.mjs:33:66
+
+    Error Context: .codex-scratch\fxA\browser-results\pairwise-h005-h007-TruthCe-39f7c--inputs-and-visible-refusal\error-context.md
+
+  4 failed
+    hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-bundle.html, 1280px: H005-H007 exact inputs and visible refusal 
+    hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-bundle.html, 390px: H005-H007 exact inputs and visible refusal 
+    hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-fast.html, 1280px: H005-H007 exact inputs and visible refusal 
+    hub\shared\tests\pairwise-h005-h007.spec.mjs:10:3 › TruthCert-PairwisePro-v1.0-fast.html, 390px: H005-H007 exact inputs and visible refusal 
+  16 passed (32.6s)
