@@ -11,6 +11,15 @@ Reconstructs individual participant data from published Kaplan-Meier curves usin
 - **Two arms** (Set as arm 1 / arm 2): what `IPDfromKM::survreport(arms = 2)` reports, Cox HR of arm 2 vs arm 1
   (`coxph`, Efron ties) with 95% CI, log HR (SE), Wald p, the coxph score test, and the `survdiff` log-rank test, equal
   to R to about 1e-13 (`km-compare.js`, MIT; `tests/b5_two_arm.test.cjs`).
+- **RMST difference** (arm 2 minus arm 1): choose a horizon no later than either arm's last observation.
+  Reports arm RMSTs and standard errors, the usual normal 95% interval, and a complementary log-log/MOVER
+  small-sample interval. Chen et al. (2025, doi:10.1186/s12874-025-02563-9) give tests; the difference interval
+  is this page's combination. It is not guaranteed to improve coverage. Both intervals omit reconstruction
+  uncertainty and are withheld if either arm has zero estimated variance. The separate downloaded R script
+  checks the results with `survival` and additionally `survRM2` when installed. The 120 simulated fixtures in
+  `tests/fixtures/rmst-difference/` retain the draft's survRM2 1.0.5 references; `reference.R` regenerates them
+  when run from that fixture folder. For an offline live R check from the repository root, run
+  `node km-reconstructor/tests/rmst_r_check.cjs .repair-rmst-check.R`, then `Rscript .repair-rmst-check.R`.
 - Inputs are read as R users read them (decimal point, or `;` / tab with a decimal comma); a line that is not two
   numbers, an at-risk count that is negative, not whole or rising, a cohort of 0, or a reported total of events outside
   0..cohort is refused with a message rather than reconstructed.
