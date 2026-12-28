@@ -1,0 +1,1474 @@
+{
+ "id": "bayesian-nma",
+ "file": "bayesian-nma/index.html",
+ "sourceSha256": "9ab19647d424d65c9532a6701ab8375c9a9ad26aca25f2882982deeab7462ac7",
+ "candidateSites": 209,
+ "mutants": [
+  {
+   "line": 123,
+   "col": 16,
+   "change": "const 1.959963984540054 -> 2.15596",
+   "status": "survived",
+   "text": "var Z975 = 1.959963984540054;"
+  },
+  {
+   "line": 143,
+   "col": 22,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (t.charAt(0) !== \"#\") {"
+  },
+  {
+   "line": 144,
+   "col": 52,
+   "change": "const 4 -> 5",
+   "status": "killed",
+   "text": "const header = first && parts.length === 4 && EFFECT_NAME.test(parts[2]) && SE_NAME.test(parts[3]);"
+  },
+  {
+   "line": 152,
+   "col": 22,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "for (let j = 2; raw.length > 4 && j + 1 < raw.length && !reason; j++) {"
+  },
+  {
+   "line": 152,
+   "col": 35,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "for (let j = 2; raw.length > 4 && j + 1 < raw.length && !reason; j++) {"
+  },
+  {
+   "line": 152,
+   "col": 38,
+   "change": "const 4 -> 5",
+   "status": "survived",
+   "text": "for (let j = 2; raw.length > 4 && j + 1 < raw.length && !reason; j++) {"
+  },
+  {
+   "line": 152,
+   "col": 44,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "for (let j = 2; raw.length > 4 && j + 1 < raw.length && !reason; j++) {"
+  },
+  {
+   "line": 152,
+   "col": 47,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "for (let j = 2; raw.length > 4 && j + 1 < raw.length && !reason; j++) {"
+  },
+  {
+   "line": 152,
+   "col": 48,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (let j = 2; raw.length > 4 && j + 1 < raw.length && !reason; j++) {"
+  },
+  {
+   "line": 153,
+   "col": 68,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "if (/^\\s*[+-]?\\d+$/.test(raw[j]) && /^\\d+\\s*$/.test(raw[j + 1]))"
+  },
+  {
+   "line": 161,
+   "col": 47,
+   "change": "> -> >=",
+   "status": "killed",
+   "text": "else if (!reason && !(Number(parts[3]) > 0)) reason = \"SE must be positive\";"
+  },
+  {
+   "line": 161,
+   "col": 50,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "else if (!reason && !(Number(parts[3]) > 0)) reason = \"SE must be positive\";"
+  },
+  {
+   "line": 164,
+   "col": 22,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (t.charAt(0) === \"#\") {"
+  },
+  {
+   "line": 169,
+   "col": 39,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "if (reason && !(parts.length >= 4 && numberish(parts[2]) && numberish(parts[3]))) { hashed.push({ line: i + 1, name: parts[0], reason }); re"
+  },
+  {
+   "line": 169,
+   "col": 43,
+   "change": "const 4 -> 5",
+   "status": "survived",
+   "text": "if (reason && !(parts.length >= 4 && numberish(parts[2]) && numberish(parts[3]))) { hashed.push({ line: i + 1, name: parts[0], reason }); re"
+  },
+  {
+   "line": 169,
+   "col": 116,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "if (reason && !(parts.length >= 4 && numberish(parts[2]) && numberish(parts[3]))) { hashed.push({ line: i + 1, name: parts[0], reason }); re"
+  },
+  {
+   "line": 169,
+   "col": 119,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (reason && !(parts.length >= 4 && numberish(parts[2]) && numberish(parts[3]))) { hashed.push({ line: i + 1, name: parts[0], reason }); re"
+  },
+  {
+   "line": 170,
+   "col": 46,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "if (reason) { errors.push({ line: i + 1, reason }); return; }"
+  },
+  {
+   "line": 170,
+   "col": 49,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (reason) { errors.push({ line: i + 1, reason }); return; }"
+  },
+  {
+   "line": 173,
+   "col": 44,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "if (reason) { errors.push({ line: i + 1, reason }); return; }"
+  },
+  {
+   "line": 173,
+   "col": 47,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (reason) { errors.push({ line: i + 1, reason }); return; }"
+  },
+  {
+   "line": 183,
+   "col": 35,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "errors.sort((x, y) => x.line - y.line);"
+  },
+  {
+   "line": 188,
+   "col": 81,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "function zeros(n, m) { return Array.from({ length: n }, () => Array(m).fill(0)); }"
+  },
+  {
+   "line": 193,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (let p = 0; p < k; p++) C[i][j] += A[i][p] * B[p][j];"
+  },
+  {
+   "line": 193,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (let p = 0; p < k; p++) C[i][j] += A[i][p] * B[p][j];"
+  },
+  {
+   "line": 193,
+   "col": 48,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (let p = 0; p < k; p++) C[i][j] += A[i][p] * B[p][j];"
+  },
+  {
+   "line": 193,
+   "col": 76,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (let p = 0; p < k; p++) C[i][j] += A[i][p] * B[p][j];"
+  },
+  {
+   "line": 193,
+   "col": 109,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (let p = 0; p < k; p++) C[i][j] += A[i][p] * B[p][j];"
+  },
+  {
+   "line": 197,
+   "col": 48,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "return A.map(r => r.reduce((s, x, j) => s + x * v[j], 0));"
+  },
+  {
+   "line": 197,
+   "col": 52,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "return A.map(r => r.reduce((s, x, j) => s + x * v[j], 0));"
+  },
+  {
+   "line": 197,
+   "col": 61,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return A.map(r => r.reduce((s, x, j) => s + x * v[j], 0));"
+  },
+  {
+   "line": 199,
+   "col": 49,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "function diagInv(vec) { return vec.map(v => 1 / v); }"
+  },
+  {
+   "line": 199,
+   "col": 50,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "function diagInv(vec) { return vec.map(v => 1 / v); }"
+  },
+  {
+   "line": 200,
+   "col": 64,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "function identity(n) { const I = zeros(n, n); for (let i = 0; i < n; i++) I[i][i] = 1; return I; }"
+  },
+  {
+   "line": 200,
+   "col": 68,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "function identity(n) { const I = zeros(n, n); for (let i = 0; i < n; i++) I[i][i] = 1; return I; }"
+  },
+  {
+   "line": 200,
+   "col": 89,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "function identity(n) { const I = zeros(n, n); for (let i = 0; i < n; i++) I[i][i] = 1; return I; }"
+  },
+  {
+   "line": 207,
+   "col": 89,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "const A = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);"
+  },
+  {
+   "line": 207,
+   "col": 93,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const A = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);"
+  },
+  {
+   "line": 208,
+   "col": 17,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "let big = 0;"
+  },
+  {
+   "line": 209,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) big = Math.max(big, Math.abs(M[i][j]));"
+  },
+  {
+   "line": 209,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) big = Math.max(big, Math.abs(M[i][j]));"
+  },
+  {
+   "line": 209,
+   "col": 48,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) big = Math.max(big, Math.abs(M[i][j]));"
+  },
+  {
+   "line": 209,
+   "col": 69,
+   "change": "Math.max( -> Math.min(",
+   "status": "survived",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) big = Math.max(big, Math.abs(M[i][j]));"
+  },
+  {
+   "line": 210,
+   "col": 23,
+   "change": "const 12 -> 13",
+   "status": "survived",
+   "text": "const tiny = 1e-12 * big;"
+  },
+  {
+   "line": 210,
+   "col": 25,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const tiny = 1e-12 * big;"
+  },
+  {
+   "line": 211,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) {"
+  },
+  {
+   "line": 211,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) {"
+  },
+  {
+   "line": 213,
+   "col": 23,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[pr][i])) pr = k;"
+  },
+  {
+   "line": 213,
+   "col": 26,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[pr][i])) pr = k;"
+  },
+  {
+   "line": 213,
+   "col": 30,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[pr][i])) pr = k;"
+  },
+  {
+   "line": 213,
+   "col": 62,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[pr][i])) pr = k;"
+  },
+  {
+   "line": 216,
+   "col": 28,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(Math.abs(piv) > tiny)) throw new Error(\"singular matrix\");"
+  },
+  {
+   "line": 217,
+   "col": 22,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (let j = 0; j < 2 * n; j++) A[i][j] /= piv;"
+  },
+  {
+   "line": 217,
+   "col": 26,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let j = 0; j < 2 * n; j++) A[i][j] /= piv;"
+  },
+  {
+   "line": 217,
+   "col": 29,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "for (let j = 0; j < 2 * n; j++) A[i][j] /= piv;"
+  },
+  {
+   "line": 217,
+   "col": 30,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (let j = 0; j < 2 * n; j++) A[i][j] /= piv;"
+  },
+  {
+   "line": 218,
+   "col": 22,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let k = 0; k < n; k++) if (k !== i) {"
+  },
+  {
+   "line": 218,
+   "col": 26,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let k = 0; k < n; k++) if (k !== i) {"
+  },
+  {
+   "line": 220,
+   "col": 24,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (let j = 0; j < 2 * n; j++) A[k][j] -= f * A[i][j];"
+  },
+  {
+   "line": 220,
+   "col": 28,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let j = 0; j < 2 * n; j++) A[k][j] -= f * A[i][j];"
+  },
+  {
+   "line": 220,
+   "col": 31,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "for (let j = 0; j < 2 * n; j++) A[k][j] -= f * A[i][j];"
+  },
+  {
+   "line": 220,
+   "col": 32,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (let j = 0; j < 2 * n; j++) A[k][j] -= f * A[i][j];"
+  },
+  {
+   "line": 235,
+   "col": 33,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const nBasic = trts.length - 1;  // contrasts vs ref"
+  },
+  {
+   "line": 235,
+   "col": 36,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "const nBasic = trts.length - 1;  // contrasts vs ref"
+  },
+  {
+   "line": 245,
+   "col": 31,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "const w = rows.map(r => 1 / (r.se * r.se));"
+  },
+  {
+   "line": 245,
+   "col": 32,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "const w = rows.map(r => 1 / (r.se * r.se));"
+  },
+  {
+   "line": 245,
+   "col": 40,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const w = rows.map(r => 1 / (r.se * r.se));"
+  },
+  {
+   "line": 248,
+   "col": 15,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (iA > 0) X[i][iA - 1] = +1;"
+  },
+  {
+   "line": 248,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (iA > 0) X[i][iA - 1] = +1;"
+  },
+  {
+   "line": 248,
+   "col": 28,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "if (iA > 0) X[i][iA - 1] = +1;"
+  },
+  {
+   "line": 248,
+   "col": 37,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "if (iA > 0) X[i][iA - 1] = +1;"
+  },
+  {
+   "line": 249,
+   "col": 15,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (iB > 0) X[i][iB - 1] = -1;"
+  },
+  {
+   "line": 249,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (iB > 0) X[i][iB - 1] = -1;"
+  },
+  {
+   "line": 249,
+   "col": 28,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "if (iB > 0) X[i][iB - 1] = -1;"
+  },
+  {
+   "line": 249,
+   "col": 37,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "if (iB > 0) X[i][iB - 1] = -1;"
+  },
+  {
+   "line": 256,
+   "col": 50,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const XtW = Xt.map(r => r.map((x, j) => x * W[j]));"
+  },
+  {
+   "line": 265,
+   "col": 38,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const res = y.map((yi, i) => yi - X[i].reduce((s, x, j) => s + x * beta[j], 0));"
+  },
+  {
+   "line": 265,
+   "col": 67,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "const res = y.map((yi, i) => yi - X[i].reduce((s, x, j) => s + x * beta[j], 0));"
+  },
+  {
+   "line": 265,
+   "col": 71,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const res = y.map((yi, i) => yi - X[i].reduce((s, x, j) => s + x * beta[j], 0));"
+  },
+  {
+   "line": 265,
+   "col": 83,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const res = y.map((yi, i) => yi - X[i].reduce((s, x, j) => s + x * beta[j], 0));"
+  },
+  {
+   "line": 266,
+   "col": 42,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "const Q = res.reduce((s, r, i) => s + w[i] * r * r, 0);"
+  },
+  {
+   "line": 266,
+   "col": 49,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const Q = res.reduce((s, r, i) => s + w[i] * r * r, 0);"
+  },
+  {
+   "line": 266,
+   "col": 59,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const Q = res.reduce((s, r, i) => s + w[i] * r * r, 0);"
+  },
+  {
+   "line": 267,
+   "col": 18,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "const df = Math.max(0, n - nBasic);"
+  },
+  {
+   "line": 267,
+   "col": 27,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "const df = Math.max(0, n - nBasic);"
+  },
+  {
+   "line": 267,
+   "col": 31,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const df = Math.max(0, n - nBasic);"
+  },
+  {
+   "line": 273,
+   "col": 40,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "const sumW = w.reduce((a, b) => a + b, 0);"
+  },
+  {
+   "line": 273,
+   "col": 46,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const sumW = w.reduce((a, b) => a + b, 0);"
+  },
+  {
+   "line": 274,
+   "col": 57,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const XtWX0 = matMul(Xt.map(r => r.map((x, j) => x * w[j])), X);"
+  },
+  {
+   "line": 275,
+   "col": 57,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const XtW2X = matMul(Xt.map(r => r.map((x, j) => x * w[j] * w[j])), X);"
+  },
+  {
+   "line": 277,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "let trTerm = 0;"
+  },
+  {
+   "line": 278,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let a = 0; a < nBasic; a++) for (let b = 0; b < nBasic; b++) trTerm += XtWXinv0[a][b] * XtW2X[b][a];"
+  },
+  {
+   "line": 278,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let a = 0; a < nBasic; a++) for (let b = 0; b < nBasic; b++) trTerm += XtWXinv0[a][b] * XtW2X[b][a];"
+  },
+  {
+   "line": 278,
+   "col": 53,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let a = 0; a < nBasic; a++) for (let b = 0; b < nBasic; b++) trTerm += XtWXinv0[a][b] * XtW2X[b][a];"
+  },
+  {
+   "line": 278,
+   "col": 97,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (let a = 0; a < nBasic; a++) for (let b = 0; b < nBasic; b++) trTerm += XtWXinv0[a][b] * XtW2X[b][a];"
+  },
+  {
+   "line": 279,
+   "col": 27,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const denomDL = sumW - trTerm;"
+  },
+  {
+   "line": 280,
+   "col": 22,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;"
+  },
+  {
+   "line": 280,
+   "col": 25,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;"
+  },
+  {
+   "line": 280,
+   "col": 40,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;"
+  },
+  {
+   "line": 280,
+   "col": 44,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;"
+  },
+  {
+   "line": 280,
+   "col": 53,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;"
+  },
+  {
+   "line": 280,
+   "col": 58,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;"
+  },
+  {
+   "line": 280,
+   "col": 64,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;"
+  },
+  {
+   "line": 280,
+   "col": 78,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;"
+  },
+  {
+   "line": 282,
+   "col": 33,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "const wRE = rows.map(r => 1 / (r.se * r.se + tau2));"
+  },
+  {
+   "line": 282,
+   "col": 34,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "const wRE = rows.map(r => 1 / (r.se * r.se + tau2));"
+  },
+  {
+   "line": 282,
+   "col": 42,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const wRE = rows.map(r => 1 / (r.se * r.se + tau2));"
+  },
+  {
+   "line": 282,
+   "col": 49,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "const wRE = rows.map(r => 1 / (r.se * r.se + tau2));"
+  },
+  {
+   "line": 284,
+   "col": 74,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: df > 0 && Q > df ? 100 * (Q - df) / Q : 0 };   // df = 0 (a tree): Q is rou"
+  },
+  {
+   "line": 284,
+   "col": 77,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: df > 0 && Q > df ? 100 * (Q - df) / Q : 0 };   // df = 0 (a tree): Q is rou"
+  },
+  {
+   "line": 284,
+   "col": 91,
+   "change": "const 100 -> 101",
+   "status": "killed",
+   "text": "return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: df > 0 && Q > df ? 100 * (Q - df) / Q : 0 };   // df = 0 (a tree): Q is rou"
+  },
+  {
+   "line": 284,
+   "col": 94,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: df > 0 && Q > df ? 100 * (Q - df) / Q : 0 };   // df = 0 (a tree): Q is rou"
+  },
+  {
+   "line": 284,
+   "col": 99,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: df > 0 && Q > df ? 100 * (Q - df) / Q : 0 };   // df = 0 (a tree): Q is rou"
+  },
+  {
+   "line": 284,
+   "col": 105,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: df > 0 && Q > df ? 100 * (Q - df) / Q : 0 };   // df = 0 (a tree): Q is rou"
+  },
+  {
+   "line": 284,
+   "col": 112,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: df > 0 && Q > df ? 100 * (Q - df) / Q : 0 };   // df = 0 (a tree): Q is rou"
+  },
+  {
+   "line": 305,
+   "col": 28,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "const n = beta.length + 1, d = [0, ...beta];"
+  },
+  {
+   "line": 305,
+   "col": 31,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "const n = beta.length + 1, d = [0, ...beta];"
+  },
+  {
+   "line": 306,
+   "col": 43,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const C = (i, j) => (i && j) ? cov[i - 1][j - 1] : 0;"
+  },
+  {
+   "line": 306,
+   "col": 58,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const C = (i, j) => (i && j) ? cov[i - 1][j - 1] : 0;"
+  },
+  {
+   "line": 308,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {"
+  },
+  {
+   "line": 308,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {"
+  },
+  {
+   "line": 308,
+   "col": 48,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {"
+  },
+  {
+   "line": 310,
+   "col": 30,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "const sd = Math.sqrt(Math.max(0, C(i, i) + C(j, j) - 2 * C(i, j)));"
+  },
+  {
+   "line": 310,
+   "col": 39,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const sd = Math.sqrt(Math.max(0, C(i, i) + C(j, j) - 2 * C(i, j)));"
+  },
+  {
+   "line": 310,
+   "col": 49,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "const sd = Math.sqrt(Math.max(0, C(i, i) + C(j, j) - 2 * C(i, j)));"
+  },
+  {
+   "line": 310,
+   "col": 59,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const sd = Math.sqrt(Math.max(0, C(i, i) + C(j, j) - 2 * C(i, j)));"
+  },
+  {
+   "line": 310,
+   "col": 62,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "const sd = Math.sqrt(Math.max(0, C(i, i) + C(j, j) - 2 * C(i, j)));"
+  },
+  {
+   "line": 310,
+   "col": 63,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const sd = Math.sqrt(Math.max(0, C(i, i) + C(j, j) - 2 * C(i, j)));"
+  },
+  {
+   "line": 311,
+   "col": 26,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const diff = d[i] - d[j];"
+  },
+  {
+   "line": 313,
+   "col": 27,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "pBetter[i][j] = sd > 0 ? pUpper((direction === \"negative\" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direction === \"negative\" ? diff < 0 "
+  },
+  {
+   "line": 313,
+   "col": 30,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "pBetter[i][j] = sd > 0 ? pUpper((direction === \"negative\" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direction === \"negative\" ? diff < 0 "
+  },
+  {
+   "line": 313,
+   "col": 82,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "pBetter[i][j] = sd > 0 ? pUpper((direction === \"negative\" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direction === \"negative\" ? diff < 0 "
+  },
+  {
+   "line": 313,
+   "col": 101,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "pBetter[i][j] = sd > 0 ? pUpper((direction === \"negative\" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direction === \"negative\" ? diff < 0 "
+  },
+  {
+   "line": 313,
+   "col": 105,
+   "change": "const 0.5 -> 0.55",
+   "status": "survived",
+   "text": "pBetter[i][j] = sd > 0 ? pUpper((direction === \"negative\" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direction === \"negative\" ? diff < 0 "
+  },
+  {
+   "line": 313,
+   "col": 144,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "pBetter[i][j] = sd > 0 ? pUpper((direction === \"negative\" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direction === \"negative\" ? diff < 0 "
+  },
+  {
+   "line": 313,
+   "col": 147,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "pBetter[i][j] = sd > 0 ? pUpper((direction === \"negative\" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direction === \"negative\" ? diff < 0 "
+  },
+  {
+   "line": 313,
+   "col": 158,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "pBetter[i][j] = sd > 0 ? pUpper((direction === \"negative\" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direction === \"negative\" ? diff < 0 "
+  },
+  {
+   "line": 313,
+   "col": 163,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "pBetter[i][j] = sd > 0 ? pUpper((direction === \"negative\" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direction === \"negative\" ? diff < 0 "
+  },
+  {
+   "line": 313,
+   "col": 167,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "pBetter[i][j] = sd > 0 ? pUpper((direction === \"negative\" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direction === \"negative\" ? diff < 0 "
+  },
+  {
+   "line": 315,
+   "col": 90,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "const sucraScores = pBetter.map((row, i) => row.reduce((s, x, j) => j === i ? s : s + x, 0) / (n - 1));"
+  },
+  {
+   "line": 315,
+   "col": 96,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const sucraScores = pBetter.map((row, i) => row.reduce((s, x, j) => j === i ? s : s + x, 0) / (n - 1));"
+  },
+  {
+   "line": 315,
+   "col": 98,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "const sucraScores = pBetter.map((row, i) => row.reduce((s, x, j) => j === i ? s : s + x, 0) / (n - 1));"
+  },
+  {
+   "line": 315,
+   "col": 103,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const sucraScores = pBetter.map((row, i) => row.reduce((s, x, j) => j === i ? s : s + x, 0) / (n - 1));"
+  },
+  {
+   "line": 315,
+   "col": 106,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "const sucraScores = pBetter.map((row, i) => row.reduce((s, x, j) => j === i ? s : s + x, 0) / (n - 1));"
+  },
+  {
+   "line": 344,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (rows.length < 10 && rows.length >= 2) {"
+  },
+  {
+   "line": 344,
+   "col": 27,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "if (rows.length < 10 && rows.length >= 2) {"
+  },
+  {
+   "line": 344,
+   "col": 44,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "if (rows.length < 10 && rows.length >= 2) {"
+  },
+  {
+   "line": 344,
+   "col": 48,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "if (rows.length < 10 && rows.length >= 2) {"
+  },
+  {
+   "line": 385,
+   "col": 20,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (seen.size < allTrts.length) {"
+  },
+  {
+   "line": 402,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let i = 0; i < fit.beta.length; i++) {"
+  },
+  {
+   "line": 402,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let i = 0; i < fit.beta.length; i++) {"
+  },
+  {
+   "line": 405,
+   "col": 23,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "const lo = est - Z975 * se, hi = est + Z975 * se;"
+  },
+  {
+   "line": 405,
+   "col": 30,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "const lo = est - Z975 * se, hi = est + Z975 * se;"
+  },
+  {
+   "line": 405,
+   "col": 45,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const lo = est - Z975 * se, hi = est + Z975 * se;"
+  },
+  {
+   "line": 407,
+   "col": 37,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "const pBetter = rk.pBetter[i + 1][0];"
+  },
+  {
+   "line": 413,
+   "col": 99,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "const ranked = fit.trts.map((t, i) => ({ t, sucra: sucraScores[i] })).sort((a, b) => b.sucra - a.sucra);"
+  },
+  {
+   "line": 422,
+   "col": 32,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": "const noHet = rows.length <= fit.trts.length - 1;"
+  },
+  {
+   "line": 422,
+   "col": 51,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "const noHet = rows.length <= fit.trts.length - 1;"
+  },
+  {
+   "line": 422,
+   "col": 54,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "const noHet = rows.length <= fit.trts.length - 1;"
+  },
+  {
+   "line": 428,
+   "col": 66,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "effects: fit.beta.map((est, i) => ({ contrast: fit.trts[i + 1] + \" vs \" + fit.refTrt,"
+  },
+  {
+   "line": 430,
+   "col": 80,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };"
+  },
+  {
+   "line": 430,
+   "col": 83,
+   "change": "const 1000 -> 1001",
+   "status": "survived",
+   "text": "sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };"
+  },
+  {
+   "line": 430,
+   "col": 88,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };"
+  },
+  {
+   "line": 430,
+   "col": 91,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };"
+  },
+  {
+   "line": 437,
+   "col": 17,
+   "change": "const 600 -> 601",
+   "status": "survived",
+   "text": "const W = 600, H = Math.max(150, 30 + ranked.length * 32);"
+  },
+  {
+   "line": 437,
+   "col": 26,
+   "change": "Math.max( -> Math.min(",
+   "status": "survived",
+   "text": "const W = 600, H = Math.max(150, 30 + ranked.length * 32);"
+  },
+  {
+   "line": 437,
+   "col": 35,
+   "change": "const 150 -> 151",
+   "status": "survived",
+   "text": "const W = 600, H = Math.max(150, 30 + ranked.length * 32);"
+  },
+  {
+   "line": 437,
+   "col": 40,
+   "change": "const 30 -> 31",
+   "status": "survived",
+   "text": "const W = 600, H = Math.max(150, 30 + ranked.length * 32);"
+  },
+  {
+   "line": 437,
+   "col": 42,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const W = 600, H = Math.max(150, 30 + ranked.length * 32);"
+  },
+  {
+   "line": 437,
+   "col": 58,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "const W = 600, H = Math.max(150, 30 + ranked.length * 32);"
+  },
+  {
+   "line": 437,
+   "col": 61,
+   "change": "const 32 -> 33",
+   "status": "survived",
+   "text": "const W = 600, H = Math.max(150, 30 + ranked.length * 32);"
+  },
+  {
+   "line": 440,
+   "col": 20,
+   "change": "const 100 -> 101",
+   "status": "survived",
+   "text": "const padL = 100, padR = 50;"
+  },
+  {
+   "line": 440,
+   "col": 32,
+   "change": "const 50 -> 51",
+   "status": "survived",
+   "text": "const padL = 100, padR = 50;"
+  },
+  {
+   "line": 441,
+   "col": 22,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "const plotW = W - padL - padR;"
+  },
+  {
+   "line": 443,
+   "col": 19,
+   "change": "const 20 -> 21",
+   "status": "survived",
+   "text": "const y = 20 + i * 30;"
+  },
+  {
+   "line": 443,
+   "col": 21,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const y = 20 + i * 30;"
+  },
+  {
+   "line": 443,
+   "col": 25,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "const y = 20 + i * 30;"
+  },
+  {
+   "line": 443,
+   "col": 28,
+   "change": "const 30 -> 31",
+   "status": "survived",
+   "text": "const y = 20 + i * 30;"
+  },
+  {
+   "line": 444,
+   "col": 26,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "const w = r.sucra * plotW;"
+  },
+  {
+   "line": 455,
+   "col": 17,
+   "change": "const 600 -> 601",
+   "status": "survived",
+   "text": "const W = 600, H = 340;"
+  },
+  {
+   "line": 455,
+   "col": 26,
+   "change": "const 340 -> 341",
+   "status": "survived",
+   "text": "const W = 600, H = 340;"
+  },
+  {
+   "line": 456,
+   "col": 19,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.35;"
+  },
+  {
+   "line": 456,
+   "col": 22,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.35;"
+  },
+  {
+   "line": 456,
+   "col": 34,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.35;"
+  },
+  {
+   "line": 456,
+   "col": 41,
+   "change": "Math.min( -> Math.max(",
+   "status": "survived",
+   "text": "const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.35;"
+  },
+  {
+   "line": 456,
+   "col": 55,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.35;"
+  },
+  {
+   "line": 456,
+   "col": 58,
+   "change": "const 0.35 -> 0.385",
+   "status": "survived",
+   "text": "const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.35;"
+  },
+  {
+   "line": 459,
+   "col": 23,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "const ang = (i / trts.length) * 2 * Math.PI - Math.PI / 2;"
+  },
+  {
+   "line": 459,
+   "col": 38,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "const ang = (i / trts.length) * 2 * Math.PI - Math.PI / 2;"
+  },
+  {
+   "line": 459,
+   "col": 41,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "const ang = (i / trts.length) * 2 * Math.PI - Math.PI / 2;"
+  },
+  {
+   "line": 459,
+   "col": 52,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "const ang = (i / trts.length) * 2 * Math.PI - Math.PI / 2;"
+  },
+  {
+   "line": 459,
+   "col": 65,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "const ang = (i / trts.length) * 2 * Math.PI - Math.PI / 2;"
+  },
+  {
+   "line": 460,
+   "col": 26,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "return { t, x: cx + R * Math.cos(ang), y: cy + R * Math.sin(ang) };"
+  },
+  {
+   "line": 460,
+   "col": 30,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "return { t, x: cx + R * Math.cos(ang), y: cy + R * Math.sin(ang) };"
+  },
+  {
+   "line": 468,
+   "col": 43,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "tally.set(key, (tally.get(key) || 0) + 1);"
+  },
+  {
+   "line": 468,
+   "col": 45,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "tally.set(key, (tally.get(key) || 0) + 1);"
+  },
+  {
+   "line": 468,
+   "col": 48,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "tally.set(key, (tally.get(key) || 0) + 1);"
+  },
+  {
+   "line": 475,
+   "col": 19,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "const w = 1 + Math.log2(count + 1) * 1.2;"
+  },
+  {
+   "line": 475,
+   "col": 20,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const w = 1 + Math.log2(count + 1) * 1.2;"
+  },
+  {
+   "line": 475,
+   "col": 41,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "const w = 1 + Math.log2(count + 1) * 1.2;"
+  },
+  {
+   "line": 475,
+   "col": 43,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "const w = 1 + Math.log2(count + 1) * 1.2;"
+  },
+  {
+   "line": 475,
+   "col": 46,
+   "change": "const 1.2 -> 1.32",
+   "status": "survived",
+   "text": "const w = 1 + Math.log2(count + 1) * 1.2;"
+  },
+  {
+   "line": 497,
+   "col": 24,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "est[t] = i === 0 ? { est: 0, se: 0 }"
+  },
+  {
+   "line": 497,
+   "col": 35,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "est[t] = i === 0 ? { est: 0, se: 0 }"
+  },
+  {
+   "line": 497,
+   "col": 42,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "est[t] = i === 0 ? { est: 0, se: 0 }"
+  },
+  {
+   "line": 498,
+   "col": 30,
+   "change": "- -> +",
+   "status": "killed",
+   "text": ": { est: fit.beta[i - 1],"
+  },
+  {
+   "line": 499,
+   "col": 29,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "se: Math.sqrt(Math.max(0, fit.cov[i - 1][i - 1])) };"
+  },
+  {
+   "line": 499,
+   "col": 38,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "se: Math.sqrt(Math.max(0, fit.cov[i - 1][i - 1])) };"
+  },
+  {
+   "line": 499,
+   "col": 50,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "se: Math.sqrt(Math.max(0, fit.cov[i - 1][i - 1])) };"
+  }
+ ],
+ "killed": 108,
+ "survived": 101,
+ "syntax": 0
+}

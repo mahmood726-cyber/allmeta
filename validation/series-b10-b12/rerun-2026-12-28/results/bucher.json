@@ -1,0 +1,417 @@
+{
+ "id": "bucher",
+ "file": "bucher/contrast-engine.js",
+ "sourceSha256": "84c827f6b0ee226fb42331c698f02f103937e97ab1713fc19b7f1850a5dd4248",
+ "candidateSites": 58,
+ "mutants": [
+  {
+   "line": 9,
+   "col": 32,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(name + ' is missing');"
+  },
+  {
+   "line": 13,
+   "col": 32,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(name + ' must be a decimal number');"
+  },
+  {
+   "line": 16,
+   "col": 55,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "if (!Number.isFinite(n)) throw new RangeError(name + ' must be a finite number');"
+  },
+  {
+   "line": 21,
+   "col": 14,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "let sw = 0, swy = 0;"
+  },
+  {
+   "line": 21,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "let sw = 0, swy = 0;"
+  },
+  {
+   "line": 23,
+   "col": 21,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const v = r.se * r.se, w = 1 / v;"
+  },
+  {
+   "line": 23,
+   "col": 34,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "const v = r.se * r.se, w = 1 / v;"
+  },
+  {
+   "line": 23,
+   "col": 35,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "const v = r.se * r.se, w = 1 / v;"
+  },
+  {
+   "line": 24,
+   "col": 14,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(v > 0 && Number.isFinite(w) && Number.isFinite(r.te * w))) {"
+  },
+  {
+   "line": 24,
+   "col": 17,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(v > 0 && Number.isFinite(w) && Number.isFinite(r.te * w))) {"
+  },
+  {
+   "line": 24,
+   "col": 64,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "if (!(v > 0 && Number.isFinite(w) && Number.isFinite(r.te * w))) {"
+  },
+  {
+   "line": 25,
+   "col": 34,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(name + ': invalid or unrepresentable variance');"
+  },
+  {
+   "line": 28,
+   "col": 15,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "swy += w * r.te;"
+  },
+  {
+   "line": 30,
+   "col": 19,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "const mu = swy / sw, se = Math.sqrt(1 / sw);"
+  },
+  {
+   "line": 30,
+   "col": 41,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "const mu = swy / sw, se = Math.sqrt(1 / sw);"
+  },
+  {
+   "line": 31,
+   "col": 59,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(Number.isFinite(mu) && Number.isFinite(se) && se > 0)) {"
+  },
+  {
+   "line": 31,
+   "col": 62,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(Number.isFinite(mu) && Number.isFinite(se) && se > 0)) {"
+  },
+  {
+   "line": 32,
+   "col": 32,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(name + ': fixed-effect pooling is numerically undefined');"
+  },
+  {
+   "line": 41,
+   "col": 55,
+   "change": "const 3 -> 4",
+   "status": "killed",
+   "text": "if (!A || !B || !C || new Set([A, B, C]).size !== 3) {"
+  },
+  {
+   "line": 44,
+   "col": 44,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (!Array.isArray(rows) || rows.length < 2) {"
+  },
+  {
+   "line": 44,
+   "col": 47,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (!Array.isArray(rows) || rows.length < 2) {"
+  },
+  {
+   "line": 49,
+   "col": 22,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "let missingIds = 0;"
+  },
+  {
+   "line": 51,
+   "col": 40,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const prefix = 'CSV/network row ' + (i + 1);"
+  },
+  {
+   "line": 51,
+   "col": 48,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "const prefix = 'CSV/network row ' + (i + 1);"
+  },
+  {
+   "line": 52,
+   "col": 67,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "if (!r || typeof r !== 'object') throw new RangeError(prefix + ': invalid record');"
+  },
+  {
+   "line": 55,
+   "col": 63,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "if (!t1 || !t2 || t1 === t2) throw new RangeError(prefix + ': two distinct treatments required');"
+  },
+  {
+   "line": 57,
+   "col": 36,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(prefix + ': treatment outside chosen A/B/C comparison');"
+  },
+  {
+   "line": 59,
+   "col": 90,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const te = requireNumber(r.TE != null ? r.TE : (r.te != null ? r.te : r.yi), prefix + ' TE');"
+  },
+  {
+   "line": 60,
+   "col": 95,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const se = requireNumber(r.seTE != null ? r.seTE : (r.se != null ? r.se : r.sei), prefix + ' SE');"
+  },
+  {
+   "line": 61,
+   "col": 15,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(se > 0 && Number.isFinite(se * se) && Number.isFinite(1 / (se * se)))) {"
+  },
+  {
+   "line": 61,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(se > 0 && Number.isFinite(se * se) && Number.isFinite(1 / (se * se)))) {"
+  },
+  {
+   "line": 61,
+   "col": 41,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "if (!(se > 0 && Number.isFinite(se * se) && Number.isFinite(1 / (se * se)))) {"
+  },
+  {
+   "line": 61,
+   "col": 67,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (!(se > 0 && Number.isFinite(se * se) && Number.isFinite(1 / (se * se)))) {"
+  },
+  {
+   "line": 61,
+   "col": 68,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "if (!(se > 0 && Number.isFinite(se * se) && Number.isFinite(1 / (se * se)))) {"
+  },
+  {
+   "line": 62,
+   "col": 36,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(prefix + ': SE must be strictly positive and its variance representable');"
+  },
+  {
+   "line": 67,
+   "col": 38,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(prefix + ': study ' + study + ' appears in multiple contrasts (possible multi-arm dependence)');"
+  },
+  {
+   "line": 77,
+   "col": 36,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const ac = summary(byPair.AC, A + ' vs ' + C);"
+  },
+  {
+   "line": 78,
+   "col": 36,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const bc = summary(byPair.BC, B + ' vs ' + C);"
+  },
+  {
+   "line": 79,
+   "col": 21,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const mu = ac.mu - bc.mu;"
+  },
+  {
+   "line": 81,
+   "col": 59,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(Number.isFinite(mu) && Number.isFinite(se) && se > 0)) {"
+  },
+  {
+   "line": 81,
+   "col": 62,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(Number.isFinite(mu) && Number.isFinite(se) && se > 0)) {"
+  },
+  {
+   "line": 87,
+   "col": 48,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "independentStudyIdsUnverified: missingIds > 0,"
+  },
+  {
+   "line": 87,
+   "col": 51,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "independentStudyIdsUnverified: missingIds > 0,"
+  },
+  {
+   "line": 88,
+   "col": 31,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "contributingTrials: ac.n + bc.n,"
+  },
+  {
+   "line": 97,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (let i = 0; i < text.length; i++) {"
+  },
+  {
+   "line": 97,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (let i = 0; i < text.length; i++) {"
+  },
+  {
+   "line": 117,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (matrix.length < 3) throw new RangeError('At least two CSV records are required');"
+  },
+  {
+   "line": 117,
+   "col": 27,
+   "change": "const 3 -> 4",
+   "status": "survived",
+   "text": "if (matrix.length < 3) throw new RangeError('At least two CSV records are required');"
+  },
+  {
+   "line": 126,
+   "col": 77,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "if (cells.length !== headers.length) throw new RangeError('CSV row ' + (i + 2) + ': column count differs from header');"
+  },
+  {
+   "line": 126,
+   "col": 85,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "if (cells.length !== headers.length) throw new RangeError('CSV row ' + (i + 2) + ': column count differs from header');"
+  },
+  {
+   "line": 137,
+   "col": 58,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "!Array.isArray(env.studies) || env.studies.length < 2) {"
+  },
+  {
+   "line": 137,
+   "col": 61,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "!Array.isArray(env.studies) || env.studies.length < 2) {"
+  },
+  {
+   "line": 146,
+   "col": 55,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "if (!Array.isArray(s.arms) || s.arms.length !== 2) {"
+  },
+  {
+   "line": 152,
+   "col": 46,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": "if (!Number.isSafeInteger(a.n) || a.n <= 0 || !Number.isSafeInteger(a.events) ||"
+  },
+  {
+   "line": 152,
+   "col": 50,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (!Number.isSafeInteger(a.n) || a.n <= 0 || !Number.isSafeInteger(a.events) ||"
+  },
+  {
+   "line": 153,
+   "col": 21,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "a.events < 0 || a.events > a.n) throw new RangeError('Network events and totals must be valid integer counts');"
+  },
+  {
+   "line": 153,
+   "col": 24,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "a.events < 0 || a.events > a.n) throw new RangeError('Network events and totals must be valid integer counts');"
+  },
+  {
+   "line": 153,
+   "col": 37,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "a.events < 0 || a.events > a.n) throw new RangeError('Network events and totals must be valid integer counts');"
+  }
+ ],
+ "killed": 16,
+ "survived": 42,
+ "syntax": 0
+}

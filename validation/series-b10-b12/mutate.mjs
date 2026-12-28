@@ -22,6 +22,11 @@ const id = process.argv[2]; const [file, N0] = T[id];
 // 26 Dec 2026: N=all mutates every candidate site; PAGE_TESTS=1 runs every unit test of the page (see PAGE_TESTS below).
 const N = process.env.N === 'all' ? Infinity : Number(process.env.N || N0);
 const PAGE_TESTS = {
+  // 28 Dec 2026: the four B4 pages, every unit test that runs the mutated file (cheapest first).
+  'bucher': ['bucher-r-validation', 'real-networks-r-validation', 'nma-pkg-bugs-a-frequentist'],
+  'nma-global-inconsistency': ['nma-global-inconsistency-r-validation', 'bt5-ngi-i2-df0', 'ngi-tau2-audit4', 'ngi-upper-tail', 'rbug-nm-core-nma-global-residual-unit', 'real-networks-r-validation', 'b12-network-review', 'nma-pkg-bugs-a-frequentist'],
+  'bayesian-nma': ['bayesian-nma-r-validation', 'brms-bench-c-fix-nma-pair-keys', 'rbug-nm-comp-fix-bayesian-nma-names-handoff', 'real-networks-r-validation', 'nma-pkg-bugs-b-bnma-copy-contrasts', 'nma-pkg-bugs-b-bnma-input-guards', 'b12-network-review', 'nma-pkg-bugs-b-bnma-direction', 'csv-formula-guard-all-writers', 'robma-bench-c-fix-bayesian-nma-rank-prob-display', 'nma-pkg-bugs-b-bnma-no-heterogeneity-info', 'ranking-quick-vs-mcmc', 'nma-pkg-bugs-b-bnma-baseline-prior'],
+  'transitivity': ['transitivity-r-validation', 'transitivity-example-audit7', 'transitivity-labels-notscreened', 'bt5-transitivity-misread', 'bt5-transitivity-quote', 'b10-judgement-rationale', 'referee-input-notes', 'csv-formula-guard-all-writers'],
   'living-rob-pool': ['living-rob-pool-r-validation', 'b11-planted-gaps-rob', 'living-rob-pool-sensitivity', 'living-rob-pool-dates', 'living-rob-pool-labels-dates', 'living-rob-pool-parser', 'b11-planted-gaps-new-features'],
   'cross-design': ['cross-design-r-validation', 'b11-planted-gaps-cross-design', 'cross-design-prior', 'pi-audit-round2'],
   'everything-model': ['everything-model-r-validation', 'b11-planted-gaps-everything-model', 'everything-model-input-reading', 'everything-model-outcomevar', 'everything-model-precise-studies', 'everything-model-r-audit7', 'everything-model-tau2-scale', 'everything-model-outcomevar-global', 'b11-planted-gaps-new-features'],
@@ -88,7 +93,9 @@ for (let i = sites.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1
 // 26 Dec 2026: ONLY=<earlier result json> reruns only the sites that survived there (same line, column and change).
 let chosen = sites;
 if (process.env.ONLY) { const prev = JSON.parse(readFileSync(process.env.ONLY, 'utf8')); const keep = new Set(prev.mutants.filter(m => m.status === 'survived').map(m => `${m.line}:${m.col}:${m.change}`)); chosen = sites.filter(x => keep.has(`${x.line + 1}:${x.idx + 1}:${x.desc}`)); }
-const pick = chosen.slice(0, N);
+// 28 Dec 2026: SHARD=i/n runs every n-th chosen site from i (use one worktree a shard and join the files).
+const [shard, shards] = (process.env.SHARD || '0/1').split('/').map(Number);
+const pick = chosen.slice(0, N).filter((_, i) => i % shards === shard);
 const sourceSha256 = createHash('sha256').update(lines.join('\n')).digest('hex');
 const res = { id, file, sourceSha256, candidateSites: sites.length, mutants: [] };
 try {
