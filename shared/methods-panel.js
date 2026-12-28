@@ -23,6 +23,11 @@
   // spec -> { r, text, markdown }; r.missing / r.warnings are shown on the page but not put in the copied text
   function build(spec, title) {
     var W = writer(), r = W.write(spec);
+    // Page-supplied sentences for things the shared writer has no wording for (a moderator, a slope). They are the page's own
+    // facts about what it did, so they are appended after the writer's sentences; resultsText replaces the pooled-effect sentence.
+    if (spec.extraMethods && spec.extraMethods.length) r.paragraph = (r.paragraph ? r.paragraph + ' ' : '') + spec.extraMethods.join(' ');
+    if (spec.resultsText) r.results = spec.resultsText;
+    if (spec.coveredByExtra) r.missing = r.missing.filter(function (m) { return !spec.coveredByExtra.some(function (c) { return m.indexOf(c) >= 0; }); });
     var c = compose(r, title);
     return { r: r, text: c.text, markdown: c.markdown };
   }

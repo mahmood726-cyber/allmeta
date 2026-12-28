@@ -70,6 +70,8 @@
     @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
   <script src="../hub/shared/csv-upload.js"></script>
   <script src="../hub/shared/axis-controls.js"></script>
   <script src="../hub/shared/results-export.js"></script>
@@ -804,6 +806,27 @@
           window.alm.urlState.write(window.__almSnapshot(), { dropStaleOnOversize: true });
         }
       } catch(e) {}
+      if (window.__almMethodsPanel) window.__almMethodsPanel.refresh();
+    }
+
+    // Methods and results text (shared/methods-panel.js): describes only the single-moderator PM + HKSJ fit shown above.
+    function methodsSpec() {
+      const f = _lastFitted, hk = _lastHK, k = _lastStudies.length;
+      if (!f || !hk) return null;
+      const b = f.fit, tc = tQuantile975(hk.df), se1 = Math.sqrt(hk.varB1), t = _lastSlopeTest;
+      const num = (x, d) => isFinite(x) ? x.toFixed(d) : "NA";
+      let r = "In the random-effects meta-regression of " + k + " studies, the slope per one-unit increase in the moderator was " + num(b.b1, 4) +
+        " (95% CI " + num(b.b1 - tc * se1, 4) + " to " + num(b.b1 + tc * se1, 4) + "; t(" + hk.df + ") = " + num(t.t, 2) + ", " + pEq(t.p) + "), on the scale of the entered effects" +
+        "; residual tau-squared " + num(f.tau2, 4) + (_lastR2 !== null && _lastR2 !== undefined ? ", R-squared " + num(100 * _lastR2, 1) + "%" : "") +
+        (_lastQE ? "; residual heterogeneity Q_E = " + num(_lastQE.qE, 2) + " on " + _lastQE.dfE + " df (" + pEq(_lastQE.pQE) + ")" : "") + ".";
+      return { k: k, measure: "GEN", model: "random", estimator: "PM", heterogeneity: false, coveredByExtra: ["heterogeneity", "confidence interval"], resultsText: r,
+        extraMethods: ["The effect sizes were regressed on one study-level moderator; the slope and intercept intervals and the slope test use the Hartung-Knapp-Sidik-Jonkman adjustment (variance multiplier not allowed to fall below 1, as in metafor test='adhoc') with a t distribution on k-2 degrees of freedom.",
+          "R-squared is the proportion of the Paule-Mandel tau-squared of the intercept-only model that the moderator explains, and the residual heterogeneity statistic Q_E is computed with equal (inverse sampling variance) weights on k-2 degrees of freedom."] };
+    }
+    if (window.AlmMethodsPanel) {
+      const host = document.createElement("section"); host.id = "methods-panel"; host.className = "panel"; host.setAttribute("data-alm-noautosave", "");
+      const pv = document.querySelector(".preview-wrap"); (pv && pv.parentNode ? pv.parentNode : document.body).appendChild(host);
+      window.__almMethodsPanel = AlmMethodsPanel.mount({ container: host, page: "Meta-regression", filename: "meta-regression-methods-and-results", title: "Meta-regression: methods and results", getSpec: methodsSpec });
     }
 
     function rScript(studies, state) {

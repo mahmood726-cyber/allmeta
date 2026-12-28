@@ -29,3 +29,10 @@ test('no result yet: no invented numbers',()=>{
   assert.match(b.text,/no pooled result to report yet/);
   assert.ok(!/\d\.\d\d \(95% CI/.test(b.text));
 });
+test('page-supplied sentences and results text replace the pooled-effect wording',()=>{
+  const b=P.build({k:8,measure:'GEN',model:'random',estimator:'PM',heterogeneity:false,coveredByExtra:['heterogeneity','confidence interval'],
+    resultsText:'Slope 0.01.',extraMethods:['One moderator was used.']});
+  assert.match(b.text,/One moderator was used\./);
+  assert.match(b.text,/Results\nSlope 0\.01\./);
+  assert.ok(!b.r.missing.some(m=>/heterogeneity|confidence interval/.test(m)));
+});
