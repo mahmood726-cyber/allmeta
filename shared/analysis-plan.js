@@ -197,7 +197,7 @@
     });
     return L;
   }
-  function rBase(plan, out) { var f = families[plan.type].r; return (f.packages || []).map(function (p) { return "suppressPackageStartupMessages(library(" + p + "))"; }).concat(["one <- function(x) if (length(x)) as.numeric(x)[1] else NA_real_"], f.prelude(out.ctx)); }
+  function rBase(plan, out) { var f = families[plan.type].r, S = plan.design.countText && out.ctx.S, note = S && A().independenceText(S); return (note ? ["# " + A().countText(S) + ". " + note] : []).concat((f.packages || []).map(function (p) { return "suppressPackageStartupMessages(library(" + p + "))"; }).concat(["one <- function(x) if (length(x)) as.numeric(x)[1] else NA_real_"], f.prelude(out.ctx))); }
   function rScript(plan, out) {
     return ["# Analysis plan as run on the Ahmadmeta page 'Analyse my data': the same analyses in R.", "# Run with: Rscript --vanilla plan.R"].concat(rBase(plan, out),
       ["show <- function(title, x) { cat('\\n==', title, '==\\n'); print(round(x, 6)) }", ""], blocks(plan, out, false)).join("\n") + "\n";
@@ -215,6 +215,7 @@
     var only = table.reading && table.reading.rows.length ? table.reading.rows.map(function (f) { return (typeof f.column === "number" ? table.headers[f.column] : f.column) + " = " + f.value; }) : [];
     if (only.length) L.push("Data used. Only the rows of the table with " + only.join(" and ") + ".");
     L.push("Main analysis. " + said(pr));
+    if (plan.design.countText && ctx.S && A().independenceText(ctx.S)) L.push("Data used. " + A().countText(ctx.S) + ". " + A().independenceText(ctx.S));
     var rest = plan.items.filter(function (i) { return i.on && i !== pr; }); if (rest.length) L.push("Also planned. " + rest.map(said).join(" "));
     var off = plan.items.filter(function (i) { return !i.on && i.advised; }); if (off.length) L.push("Suggested by the page but left out: " + off.map(function (i) { return i.title.toLowerCase(); }).join("; ") + ".");
     L.push("How the plan was made. The page proposed it from the kind of data, the number of studies, the columns and the presence of empty cells, not from any result. " + changesText(plan));
@@ -230,7 +231,7 @@
 
   // ---------- save and reuse ----------
   function save(plan) {
-    return JSON.stringify({ format: "allmeta-analysis-plan", version: 1, type: plan.type, measure: plan.measure, studies: plan.design.k, primary: plan.primary, seen: plan.seen, log: plan.log,
+    return JSON.stringify({ format: "allmeta-analysis-plan", version: 1, type: plan.type, measure: plan.measure, studies: plan.design.k, countText: plan.design.countText, studiesMeaning: plan.design.countText ? "effect rows (legacy field); see countText for distinct study labels" : undefined, primary: plan.primary, seen: plan.seen, log: plan.log,
       items: plan.items.filter(function (i) { return i.state !== "no"; }).map(function (i) { return { id: i.id, on: i.on, options: valuesOf(i) }; }) }, null, 1);
   }
   // Where the plan now differs from what the page proposed.
@@ -261,7 +262,9 @@
     plan.log = seenHere ? was.concat([{ key: "load", after: true, text: "a saved plan was applied" }]) : fromFile;
     differences(plan).forEach(function (l) { if (!plan.log.some(function (q) { return q.key === l.key && (!seenHere || q.text === l.text); })) plan.log.push({ key: l.key, after: seenHere, text: l.text + " (from the saved plan)" }); });
     plan.seen = plan.seen || s.seen || false;
-    return { missing: missing, studiesThen: s.studies };
+    var loaded = { missing: missing, studiesThen: s.studies };
+    if (s.countText || plan.design.countText) loaded.countThen = s.countText || s.studies + " effect rows (study count not recorded)";
+    return loaded;
   }
 
   // The R packages the check script loads.

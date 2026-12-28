@@ -580,9 +580,9 @@
     } else out.primary = p("forest-plot", t === "continuous" ? "Continuous outcome in two groups: pool the standardised mean differences and look at the forest plot first." : "Effect sizes with standard errors: pool them by inverse variance and look at the forest plot first.");
     if (fx && fx.studies.length >= 2) {
       out.also.push(p("heterogeneity", "How much the studies disagree (tau-squared, I-squared, prediction interval)."), p("influence", "Whether one study drives the result."));
-      if (fx.studies.length >= 10) out.also.push(p("funnel-plot", "10 or more studies: small-study effects can be looked at."));
-      else out.cautions.push("Fewer than 10 studies: tests for small-study effects (funnel plot, Egger) have too little power to be informative, so they are not suggested.");
-      if (fx.studies.length < 5) out.cautions.push("Fewer than 5 studies: the between-study variance is very uncertain. The interval uses the Hartung-Knapp adjustment, which is wider and safer here; do not read much into I-squared.");
+      if (fx.studies.length >= 10) out.also.push(p("funnel-plot", independenceText(fx.studies) ? countText(fx.studies) + ": small-study checks here treat the rows as independent." : "10 or more studies: small-study effects can be looked at."));
+      else out.cautions.push((independenceText(fx.studies) ? countText(fx.studies) + "; fewer than 10 effect rows" : "Fewer than 10 studies") + ": tests for small-study effects (funnel plot, Egger) have too little power to be informative, so they are not suggested.");
+      if (fx.studies.length < 5) out.cautions.push((independenceText(fx.studies) ? countText(fx.studies) + "; fewer than 5 effect rows" : "Fewer than 5 studies") + ": the between-study variance is very uncertain. The interval uses the Hartung-Knapp adjustment, which is wider and safer here; do not read much into I-squared.");
     }
     return out;
   }
@@ -598,8 +598,9 @@
   }
   function interpret(fx, an) {
     var ratio = fx.scale === "log", nullV = ratio ? 1 : fx.scale === "fisher" ? 0 : fx.scale === "logit" ? null : 0, name = measureName(fx), S = an.shown, g = figures(S.lo, S.hi), out = [];
-    var intro = "Across " + an.k + " studies the pooled " + name + " is " + g(S.est) + " (95% CI " + g(S.lo) + " to " + g(S.hi) + ").";
+    var intro = "Across " + countText(fx.studies) + " the pooled " + name + " is " + g(S.est) + " (95% CI " + g(S.lo) + " to " + g(S.hi) + ").";
     out.push(intro);
+    if (independenceText(fx.studies)) out.push(independenceText(fx.studies));
     if (nullV !== null) {
       var excl = S.lo > nullV || S.hi < nullV;
       if (excl) out.push("The interval excludes " + nullV + ", so the average effect is statistically distinguishable from no effect at the 5% level.");
@@ -628,12 +629,13 @@
   }
   function methodsText(fx, an, ctx) {
     ctx = ctx || {}; var meas = { OR: "odds ratios", RR: "risk ratios", RD: "risk differences", SMD: "standardised mean differences (Hedges' g)", MD: "mean differences", ZCOR: "Fisher's z-transformed correlations", PLO: "logit-transformed proportions" }[fx.measure] || "the supplied effect sizes and standard errors";
-    var t = "We pooled " + an.k + " studies using a random-effects model (" + an.method + " estimator for the between-study variance) on " + (fx.scale === "log" ? "the log scale, " : "") + meas + ". " +
+    var t = "We pooled " + countText(fx.studies) + " using a random-effects model (" + an.method + " estimator for the between-study variance) on " + (fx.scale === "log" ? "the log scale, " : "") + meas + ". " +
       (an.knha ? "Confidence intervals use the Hartung-Knapp adjustment with a t distribution on k-1 degrees of freedom. " : "") +
       (an.pi ? "The 95% prediction interval uses t(k-1) with the variance tau-squared plus the squared standard error of the pooled effect (Cochrane Handbook v6.5). " : "") +
       "Heterogeneity is reported as tau-squared and I-squared. ";
     if (fx.type === "binary" && fx.studies.some(function (s) { return s.zero; })) t += "Studies with a zero cell received a continuity correction of 0.5 in all cells (metafor default, add = 1/2, only for those studies). ";
     if (fx.dropped.length) t += fx.dropped.length + " row" + (fx.dropped.length > 1 ? "s were" : " was") + " excluded because the data could not be used (" + fx.dropped.map(function (d) { return d.label; }).join(", ") + "). ";
+    if (independenceText(fx.studies)) t += independenceText(fx.studies) + " ";
     t += "Calculations were done with the Ahmadmeta 'Analyse my data' page" + (ctx.verified ? ", and the pooled estimate, interval, tau-squared and I-squared were checked in the browser against R's metafor." : "; they have not been checked against R in this session.") + " This paragraph was written automatically from the settings used; check it against what you did before you reuse it.";
     return t;
   }
@@ -643,6 +645,7 @@
     var m = det.mapping, rows = table.rows, L = [], col = function (role) { return rv(rows.map(function (r) { return num(r[m[role]]); })); };
     var use = fx.studies.map(function (s) { return s.row - 1; }), sub = function (role) { return rv(use.map(function (i) { return num(rows[i][m[role]]); })); };
     L.push("# Analyse my data: R script for the analysis shown on the page", "# R reference: metafor::rma (REML, Hartung-Knapp) . Run with Rscript --vanilla <this file>", "suppressPackageStartupMessages(library(metafor))");
+    if (independenceText(fx.studies)) L.push("# " + countText(fx.studies) + ". " + independenceText(fx.studies));
     L.push("lab <- c(" + fx.studies.map(function (s) { return rq(s.label); }).join(", ") + ")");
     var call;
     if (det.type === "binary") { L.push("ai <- " + sub("ev1") + "; n1i <- " + sub("n1") + "; ci <- " + sub("ev0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", ai = ai, n1i = n1i, ci = ci, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "' + (an.knha ? "knha" : "z") + '", add = 1/2, to = "only0", drop00 = FALSE)'; }
@@ -670,8 +673,23 @@
     return fx.studies.map(function (s) { var o = { label: s.label, est: s.yi, se: Math.sqrt(s.vi) }; if (tag) o.measure = tag; return o; });
   }
 
+  // Presentation only: keep k, input rows and every estimator untouched. Match DUP_LABEL's case-insensitive labels.
+  function studyCounts(studies) {
+    var seen = Object.create(null);
+    studies.forEach(function (s) { seen[String(s.label).toLowerCase()] = true; });
+    return { effects: studies.length, studies: Object.keys(seen).length };
+  }
+  function countText(studies) {
+    var c = studyCounts(studies);
+    return (c.effects > c.studies ? c.effects + " effects from " : "") + c.studies + (c.studies === 1 ? " study" : " studies");
+  }
+  function independenceText(studies) {
+    var c = studyCounts(studies);
+    return c.effects > c.studies ? "This pooled figure treats the " + c.effects + " rows as independent; it does not account for effects from the same study being related." : "";
+  }
+
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
-  var api = { shortName: shortName, parseTable: parseTable, readingOf: readingOf, withReading: withReading, kindOf: kindOf, KINDS: KINDS, WORD: WORD, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret, rangeNote: rangeNote,
+  var api = { studyCounts: studyCounts, countText: countText, independenceText: independenceText, shortName: shortName, parseTable: parseTable, readingOf: readingOf, withReading: withReading, kindOf: kindOf, KINDS: KINDS, WORD: WORD, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret, rangeNote: rangeNote,
     figures: figures, _fmt: f, methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmAnalyse = api;

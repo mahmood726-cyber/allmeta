@@ -45,15 +45,16 @@
     var model = spec.model;
     if (!model) { missing.push('model (random- or common-effect)'); }
     else if (model === 'fixed' || model === 'common') {
-      say('model', 'We pooled ' + (k >= 1 ? k + ' studies' : 'the studies') + ' with a common-effect (inverse-variance) model on ' + (logScale ? 'the log scale, ' : '') + name + '.', ['handbook'], 'PRISMA 13d');
+      say('model', 'We pooled ' + (k >= 1 ? (spec.countText || k + ' studies') : 'the studies') + ' with a common-effect (inverse-variance) model on ' + (logScale ? 'the log scale, ' : '') + name + '.', ['handbook'], 'PRISMA 13d');
       if (k >= 2) warnings.push('A common-effect model assumes one true effect; say why that was reasonable, or use a random-effects model.');
     } else {
       var e = EST[spec.estimator] || null;
       if (!spec.estimator) missing.push('between-study variance estimator');
       else if (!e) { warnings.push('Estimator "' + spec.estimator + '" is not one this writer knows, so it is named without a reference.'); }
-      say('model', 'We pooled ' + (k >= 1 ? k + ' studies' : 'the studies') + ' with a random-effects model on ' + (logScale ? 'the log scale, ' : '') + name +
+      say('model', 'We pooled ' + (k >= 1 ? (spec.countText || k + ' studies') : 'the studies') + ' with a random-effects model on ' + (logScale ? 'the log scale, ' : '') + name +
         (spec.estimator ? ', estimating the between-study variance (tau-squared) by ' + (e ? e[0] : spec.estimator) : '') + '.', e && e[1] ? [e[1]] : [], 'PRISMA 13d');
     }
+    if (spec.independence) say('independence', spec.independence, [], 'PRISMA 13d');
     // CI method
     if (spec.ci === 'hksj') say('ci', 'Confidence intervals for the pooled effect use the Hartung-Knapp-Sidik-Jonkman adjustment with a t distribution on k-1 degrees of freedom.', ['hksj', 'intHout'], 'PRISMA 13d');
     else if (spec.ci === 'wald') say('ci', 'Confidence intervals for the pooled effect are Wald-type (normal approximation).', [], 'PRISMA 13d');
@@ -65,7 +66,7 @@
     if (spec.heterogeneity) say('het', 'Heterogeneity is reported as tau-squared and I-squared.', ['i2'], 'PRISMA 13e');
     else missing.push('how heterogeneity was assessed (PRISMA 13e)');
     // data preparation
-    if (spec.zeroCells && spec.zeroCells.studies > 0) say('zero', 'In ' + spec.zeroCells.studies + ' stud' + (spec.zeroCells.studies > 1 ? 'ies' : 'y') + ' with a zero cell, ' + (has(spec.zeroCells.correction) ? spec.zeroCells.correction + ' was added to the cells' : 'a continuity correction was applied') + (spec.zeroCells.onlyZero ? ' of those studies only' : '') + '.', [], 'PRISMA 13b');
+    if (spec.zeroCells && spec.zeroCells.studies > 0) say('zero', 'In ' + (spec.zeroCells.countText || spec.zeroCells.studies + ' stud' + (spec.zeroCells.studies > 1 ? 'ies' : 'y')) + ' with a zero cell, ' + (has(spec.zeroCells.correction) ? spec.zeroCells.correction + ' was added to the cells' : 'a continuity correction was applied') + (spec.zeroCells.onlyZero ? ' of those studies only' : '') + '.', [], 'PRISMA 13b');
     if (spec.excluded && spec.excluded.length) say('excl', spec.excluded.length + ' row' + (spec.excluded.length > 1 ? 's were' : ' was') + ' left out of the synthesis because the data could not be used (' + spec.excluded.join(', ') + ').', [], 'PRISMA 13b');
     // subgroup / meta-regression / sensitivity
     if (spec.subgroup) say('sub', 'Subgroups were compared by ' + spec.subgroup + '.', [], 'PRISMA 13e');
@@ -98,7 +99,7 @@
       var dp = width > 0 && width < 0.05 ? Math.min(15, Math.ceil(-Math.log10(width)) + 1) : 2;
       var f = function (x) { var v = onScale(x); return bt && v !== 0 && Math.abs(v) < 0.001 && isFinite(v) ? v.toPrecision(2) : num(v, Math.max(dp, bt ? 3 : 2)); };
       var label = bt ? (r.backTransform === 'fisher' ? 'correlation' : 'proportion') : (meas && meas !== 'GEN' ? meas : 'effect');
-      results = (k >= 1 ? 'Across ' + k + ' studies, the pooled ' : 'The pooled ') + label + ' was ' + f(r.estimate) + ' (95% CI ' + f(r.lo) + ' to ' + f(r.hi) + ')' +
+      results = (k >= 1 ? 'Across ' + (spec.countText || k + ' studies') + ', the pooled ' : 'The pooled ') + label + ' was ' + f(r.estimate) + ' (95% CI ' + f(r.lo) + ' to ' + f(r.hi) + ')' +
         (has(r.tau2) ? '; tau-squared ' + (r.tau2 > 0 && r.tau2 < 0.0005 ? r.tau2.toPrecision(2) : num(r.tau2, 3)) + (bt ? ' (on the ' + (r.backTransform === 'fisher' ? "Fisher's z" : 'logit') + ' scale)' : '') : '') + (has(r.I2) ? ', I-squared ' + num(r.I2, 0) + '%' : '') +
         (r.piLo != null && r.piHi != null ? '; 95% prediction interval ' + f(r.piLo) + ' to ' + f(r.piHi) : '') + '.';
     }

@@ -18,6 +18,14 @@
   "use strict";
   var KEY = "alm-review-v1", EXAMPLE = "example";
 
+  // This script also runs on receiving pages that do not load the analysis engine.
+  // Match Analyse my data / DUP_LABEL: case-insensitive labels, without changing the rows sent.
+  function repeatedCount(studies) {
+    var seen = Object.create(null); studies.forEach(function (s) { seen[String(s.label).toLowerCase()] = true; });
+    var n = Object.keys(seen).length;
+    return n < studies.length ? studies.length + " effects from " + n + (n === 1 ? " study" : " studies") : undefined;
+  }
+
   // ---------- store ----------
   function read() { try { var e = JSON.parse(global.localStorage.getItem(KEY)); return e && e._schema === KEY && Array.isArray(e.outcomes) ? e.outcomes.filter(function (o) { return o && typeof o.id === "string" && typeof o.text === "string"; }) : []; } catch (x) { return []; } }
   function write(list) { try { global.localStorage.setItem(KEY, JSON.stringify({ _schema: KEY, _savedAt: new Date().toISOString(), outcomes: list })); return true; } catch (x) { return false; } }
@@ -60,6 +68,7 @@
       return s;
     }).filter(function (s) { return a.fx || cells.every(function (c) { return s[c] >= 0 && Math.floor(s[c]) === s[c]; }); });
     var o = { id: a.id, name: a.name, text: a.text, type: type, measure: a.fx ? a.fx.measure : type.toUpperCase(), scale: a.fx ? a.fx.scale : null, k: studies.length, studies: studies,
+      countText: a.fx ? repeatedCount(studies) : undefined,
       columns: mods.map(function (x) { return { name: x.name, kind: x.kind, year: !!x.year }; }), plan: a.plan || null, savedAt: new Date().toISOString() };
     var main = a.out && a.out.results.filter(function (r) { return r.primary && !r.error; })[0], e = main && main.est && main.est[0];
     o.model = modelOf(a, main);
@@ -201,6 +210,11 @@
   function told(o) { var f = function (x) { return Math.abs(x) >= 0.001 || x === 0 ? x.toFixed(3) : x.toPrecision(2); }, r = o.result; return (LONG[o.measure] && o.measure.length < 4 ? o.measure + " " : "") + f(r.est) + " (" + f(r.lo) + " to " + f(r.hi) + ")"; }
   function fill(page, o, by) { var p = Object.prototype.hasOwnProperty.call(PAGES, page) && PAGES[page]; if (!p || !p.when(o)) return null; if (p.by && !o.columns.some(function (c) { return p.by(c) && c.name === by; })) return null;
     var q = p.names ? named(o, p.names) : o, f = p.fill(q, by), m = p.model && o.model ? p.model(o.model) : null; f.renamed = q.studies.some(function (s) { return s.renamed; });
+    if (pair(o) && repeatedCount(o.studies)) {
+      var used = f.left ? o.studies.filter(function (s) { return page === "meta-regression" ? isFinite(s.by[by]) && s.by[by] !== null && s.by[by] !== undefined : !blank(s.by[by]); }) : o.studies;
+      f.countText = repeatedCount(used) || used.length + (used.length === 1 ? " study" : " studies");
+      f.effectRows = true;
+    }
     if (m) { f.set = (m.set || []).concat(f.set); f.panel = m.panel; f.model = "Your main result: " + settings(o.model) + (pair(o) && o.result ? ", " + told(o) : "") + ". " + m.say; }
     else if (p.model && !o.model) f.model = "Save this outcome again on the page Analyse my data to bring its model along; the settings here are this page's own.";
     return f;
@@ -231,7 +245,7 @@
     else {
       (f.set || []).forEach(function (s) { var n = d.querySelector(s[0]); if (n && n.tagName === "TEXTAREA") { box = n; before = n.value !== n.defaultValue && n.value !== s[1] && n.value.trim() ? n.value : null; } put(d, s[0], s[1]); });
       if (f.lend) lend(f.lend, press); else press();
-      text.textContent = "Loaded from your review: " + o.name + ", " + (o.k - (f.left || 0)) + " studies." + (f.left ? " " + f.left + (f.left === 1 ? " study has" : " studies have") + " no value in this column and " + (f.left === 1 ? "is" : "are") + " left out." : "") + (f.logs && o.scale === "log" ? " Effects here are " + onScale(o).toLowerCase() + "s: 0 means no difference." : "") + (f.renamed ? " Commas and quotation marks are left out of study names here, because this page splits lines at them." : "") + (f.model ? " " + f.model : "") + (f.note ? " " + f.note : "") + (f.lend ? "" : " Changes made here stay on this page.");
+      text.textContent = "Loaded from your review: " + o.name + ", " + (f.countText || (o.k - (f.left || 0)) + " studies") + "." + (f.left ? " " + f.left + (f.effectRows ? (f.left === 1 ? " effect row has" : " effect rows have") : (f.left === 1 ? " study has" : " studies have")) + " no value in this column and " + (f.left === 1 ? "is" : "are") + " left out." : "") + (f.logs && o.scale === "log" ? " Effects here are " + onScale(o).toLowerCase() + "s: 0 means no difference." : "") + (f.renamed ? " Commas and quotation marks are left out of study names here, because this page splits lines at them." : "") + (f.model ? " " + f.model : "") + (f.note ? " " + f.note : "") + (f.lend ? "" : " Changes made here stay on this page.");
       if (f.panel) { var go = d.createElement("a"); go.id = "alm-review-panel"; go.href = "#" + f.panel.id; go.textContent = f.panel.link; go.style.cssText = back.style.cssText; row.appendChild(go); runPanel(d, f.panel, 0, 0); }
       if (before !== null) {
         var b = d.createElement("button"); b.type = "button"; b.id = "alm-review-undo"; b.textContent = "Put back what this page had before"; b.style.cssText = "font:inherit;min-height:2rem;padding:.2rem .6rem;border:1px solid var(--border-strong,#7a8294);border-radius:6px;background:transparent;color:inherit;cursor:pointer;box-shadow:none";
