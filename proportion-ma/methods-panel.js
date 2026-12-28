@@ -6,7 +6,7 @@
     m = m || {};
     if (![r.poolP,r.poolLo,r.poolHi].every(Number.isFinite)) return {blocked:'No finite completed proportion estimate and interval are available.'};
     var fixed = r.tauEstimator === 'FE', pct = function(x){return (100*x).toFixed(1)+'%';};
-    return {k:r.k, measure:'GEN', model:fixed?'common':'random', estimator:fixed?undefined:r.tauEstimator, ci:'wald',
+    return {k:r.k, measure:({ft:'PFT',logit:'PLO',raw:'PRAW'})[r.transform], model:fixed?'common':'random', estimator:fixed?undefined:r.tauEstimator, ci:'wald',
       coveredByExtra:fixed?['how heterogeneity']:[], heterogeneity:!fixed,
       extraMethods:['Proportions were analysed using '+({ft:'the Freeman-Tukey double-arcsine transformation with harmonic-mean sample size for the inverse transformation',logit:'the logit transformation',raw:'the untransformed proportion scale'})[r.transform]+'.',
         r.transform==='ft'?'Pooled estimates and limits were back-transformed.':(m.boundaryCount ? 'Boundary proportions used a 0.5 correction to the event count and 1 to the total. ' : 'No continuity correction was needed. ')+'Pooled limits were '+(r.transform==='logit'?'back-transformed.':'clipped to [0, 1].')],

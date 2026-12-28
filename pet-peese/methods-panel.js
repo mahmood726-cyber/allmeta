@@ -17,7 +17,7 @@
     if (r.conditional) {methods.push('The conditional choice used the one-sided PET intercept test at alpha '+r.alpha+'.');results.push('Conditional choice: '+r.conditional+'.');}
     if (r.tf && !r.tf.refused && r.tf.adjusted) {
       methods.push('Trim-and-fill used the '+r.tfEst+' missing-study estimator and common-effect pooling as a sensitivity analysis.');
-      results.push('Trim-and-fill adjusted estimate '+f(r.tf.adjusted.mean)+' (95% CI '+f(r.tf.adjusted.ci[0])+' to '+f(r.tf.adjusted.ci[1])+'); '+r.tf.k0+' studies imputed.');
+      results.push('Trim-and-fill adjusted estimate '+f(r.tf.adjusted.mean)+' (95% CI '+f(r.tf.adjusted.ci[0])+' to '+f(r.tf.adjusted.ci[1])+'); '+r.tf.k0+(r.tf.k0===1?' study':' studies')+' imputed.');
     }
     return {k:m.k,measure:'GEN',coveredByExtra:['model (','how heterogeneity'],extraMethods:methods,resultsText:results.join(' ')};
   }

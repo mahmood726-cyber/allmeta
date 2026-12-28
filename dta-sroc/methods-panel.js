@@ -17,7 +17,7 @@
     if (r.deeks && Number.isFinite(r.deeks.p)) methods.push('Small-study effects were assessed with Deeks regression test.');
     var f=function(x){return x.toFixed(3);};
     return {k:r.studies.length,measure:'GEN',coveredByExtra:['model (','how heterogeneity'],extraMethods:methods,
-      resultsText:'Across '+r.studies.length+' studies, summary sensitivity was '+f(b.sens)+' (95% CI '+f(b.sensCI[0])+' to '+f(b.sensCI[1])+') and specificity was '+f(b.spec)+' (95% CI '+f(b.specCI[0])+' to '+f(b.specCI[1])+').'+(r.deeks&&Number.isFinite(r.deeks.p)?' Deeks p = '+f(r.deeks.p)+'.':'')};
+      resultsText:'Across '+r.studies.length+' studies, summary sensitivity was '+f(b.sens)+' (95% CI '+f(b.sensCI[0])+' to '+f(b.sensCI[1])+') and specificity was '+f(b.spec)+' (95% CI '+f(b.specCI[0])+' to '+f(b.specCI[1])+').'+(r.deeks&&Number.isFinite(r.deeks.p)?' Deeks p '+(r.deeks.p<0.001?'< 0.001':'= '+f(r.deeks.p))+'.':'')};
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = build;
   if (global.document) global.AlmPageMethods = global.AlmMethodsPanelState.create({
