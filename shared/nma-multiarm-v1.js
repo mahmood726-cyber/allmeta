@@ -77,30 +77,33 @@
   }
   function trace(A) { var s = 0; for (var i = 0; i < A.length; i++) s += A[i][i]; return s; }
 
-  // Last N-K columns of a full, unweighted Householder QR of X: X'Z = 0.
-  // Working in residual coordinates avoids subtracting nearly equal inverse
-  // variances in W - WX(X'WX)^-1X'W when a study has overwhelming precision.
-  function residualBasis(X) {
-    var N = X.length, K = X[0].length, A = X.map(function (r) { return r.slice(); }), Q = zeros(N, N);
-    var i, j, k;
-    for (i = 0; i < N; i++) Q[i][i] = 1;
-    for (k = 0; k < K; k++) {
-      var v = new Array(N - k), norm = 0;
-      for (i = k; i < N; i++) { v[i - k] = A[i][k]; norm = Math.hypot(norm, A[i][k]); }
-      if (!(norm > 0)) throw numericalRange("DL residual basis");
-      v[0] += (v[0] < 0 ? -norm : norm);
-      var vn = 0; for (i = 0; i < v.length; i++) vn = Math.hypot(vn, v[i]);
-      for (i = 0; i < v.length; i++) v[i] /= vn;
-      for (j = k; j < K; j++) {
-        var dot = 0; for (i = k; i < N; i++) dot += v[i - k] * A[i][j];
-        for (i = k; i < N; i++) A[i][j] -= 2 * v[i - k] * dot;
-      }
+  // Residual contrasts Z (X'Z = 0): every row is compared with the K most precise linearly independent rows.
+  // Working with residual contrasts avoids subtracting nearly equal inverse variances in W - WX(X'WX)^-1X'W when
+  // one study has overwhelming precision. Taking the most precise rows as the reference also keeps the variance
+  // of a contrast between two very precise studies apart from the much larger variance of an ordinary study; a
+  // basis that ignores V mixes them, and rounding then loses the small one.
+  function residualBasis(X, V) {
+    var N = X.length, K = X[0].length, A = X.map(function (r) { return r.slice(); }), i, j, k;
+    var order = X.map(function (r, n) { return n; }).sort(function (p, q) { return V[p][p] - V[q][q] || p - q; });
+    // Column operations bring X to A with A[pivot rows] = I, so row i of X is A[i] times the pivot rows.
+    var pivots = [];
+    for (var o = 0; o < N && pivots.length < K; o++) {
+      var row = order[o], c = -1, best = 1e-9;
+      for (j = pivots.length; j < K; j++) if (Math.abs(A[row][j]) > best) { best = Math.abs(A[row][j]); c = j; }
+      if (c < 0) continue;
+      k = pivots.length;
+      for (i = 0; i < N; i++) { var t = A[i][c]; A[i][c] = A[i][k]; A[i][k] = t; }
+      var piv = A[row][k], rowValues = A[row].slice();
       for (i = 0; i < N; i++) {
-        var qv = 0; for (j = k; j < N; j++) qv += Q[i][j] * v[j - k];
-        for (j = k; j < N; j++) Q[i][j] -= 2 * qv * v[j - k];
+        A[i][k] /= piv;
+        for (j = 0; j < K; j++) if (j !== k) A[i][j] -= rowValues[j] * A[i][k];
       }
+      pivots.push(row);
     }
-    return Q.map(function (r) { return r.slice(K); });
+    if (pivots.length < K) throw numericalRange("DL residual basis");
+    var rest = order.filter(function (r) { return pivots.indexOf(r) < 0; }), Z = zeros(N, N - K);
+    rest.forEach(function (r, col) { Z[r][col] = 1; pivots.forEach(function (p, m) { Z[p][col] = -A[r][m]; }); });
+    return Z;
   }
 
   // Key of an unordered pair of treatments. Joining the two names with "|" gave "A" + "B|C" and "A|B" + "C" one key,
@@ -332,10 +335,13 @@
     // generalised DL denominator without cancellation of large weights.
     var C = 0;
     if (df > 0) {
-      var Z = residualBasis(X), Zt = transpose(Z);
-      var S = invert(matmul(matmul(Zt, V), Z));
-      if (!S) throw numericalRange("DL residual covariance");
-      C = trace(matmul(S, matmul(matmul(Zt, R), Z)));
+      var Z = residualBasis(X, V), Zt = transpose(Z), S = matmul(matmul(Zt, V), Z), T = matmul(matmul(Zt, R), Z);
+      // Scale to unit diagonal first, so that contrasts of very different variance are inverted accurately.
+      var scale = S.map(function (r, m) { return 1 / Math.sqrt(finite(r[m], "DL residual covariance")); });
+      var unit = function (r, m) { return r.map(function (x, n) { return x * scale[m] * scale[n]; }); };
+      var Si = invert(S.map(unit));
+      if (!Si) throw numericalRange("DL residual covariance");
+      C = trace(matmul(Si, T.map(unit)));
       if (!(C > 0)) throw numericalRange("DL variance denominator");
     }
     finite(C, "DL variance denominator");

@@ -49,7 +49,7 @@ Each numeric entry is max `abs(page - reference) / D`; the final column specifie
 | nmi | blup | 0 | A (design-matrix entries) |
 | nmi | teA | 1.62e-15 | max(abs(b), largest abs(study TE), 1e-300) |
 | nmi | seA | 6.72e-13 | R(1e-300) |
-| nmi | nmaA | 7.61e-10 | Network normalization described below |
+| nmi | nmaA | 2.96e-10 | Network normalization described below |
 | nmi | nmaA_netmeta | 4.34e-9 | Network normalization (estimates and SEs only) |
 | nmi | teB | 2.17e-14 | max(abs(b), largest abs(study TE), 1e-300) |
 | nmi | seB | 6.12e-16 | R(1e-300) |

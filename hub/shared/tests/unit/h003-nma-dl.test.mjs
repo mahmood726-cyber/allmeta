@@ -39,3 +39,16 @@ test('H003 ML still agrees with independent R profiling (iterative 1e-4)', () =>
   near(r.tau2,e.tau2,'ML tau2',1e-4);near(r.d[0],e.d,'ML effect',1e-4);
   near(Math.sqrt(r.cov[0][0]),e.se,'ML SE',1e-4);
 });
+
+// Two very precise studies beside ordinary ones. For two treatments the DL estimate has a closed form without subtraction:
+// C = 2 sum(i<j) w_i w_j / sum(w), Q = sum(i<j) w_i w_j (y_i - y_j)^2 / sum(w).
+for (const e of [1e-6, 1e-12, 1e-14, 1e-20]) for (const [y, v] of [[[0, .5, 10], [e, 2 * e, 1]], [[0, 10, .5, 4], [e, 1, 3 * e, 2]]]) {
+  test(`H003 two precise studies (variance ${e}) among ${y.length}: DL equals the closed form`, () => {
+    const w = v.map(x => 1 / x), sw = w.reduce((a, b) => a + b, 0);
+    let C = 0, Q = 0;
+    for (let i = 0; i < y.length; i++) for (let j = 0; j < i; j++) { C += 2 * w[i] * (w[j] / sw); Q += w[i] * (w[j] / sw) * (y[i] - y[j]) ** 2; }
+    const r = N.fit(y.map((est, i) => ({ study: 's' + i, t1: 'A', t2: 'B', est, se: Math.sqrt(v[i]) })), { ref: 'A', model: 're', method: 'DL' });
+    assert.equal(r.ok, true, r.error);
+    near(r.tau2, Math.max(0, (Q - (y.length - 1)) / C), 'tau2');
+  });
+}
