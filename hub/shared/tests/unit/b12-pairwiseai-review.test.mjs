@@ -44,7 +44,7 @@ function fn(f, name, head = new RegExp(`function\\s+${name}\\s*\\(`)) {
 const PROB = ['lgamma', 'betainc', 'regularizedBeta', 'erf', 'dnorm', 'pnorm', 'qnorm', 'dt', 'pt', 'qt'];
 // The helpers that show a value on the scale of its measure.
 const SCALE = ['pooledScale', 'pooledDirection', 'pwIsRatio', 'pwBack', 'pwPlotX', 'pwNull', 'pwAxis', 'pwPad', 'pooledChange', 'pwCrossDisc', 'pwExportNnt', 'pwExportCode', 'pwExportPy', 'pwNoVerdict', 'pwDdmaText', 'pwMcidText', 'pwMcidMethods', 'pwDdmaReport', 'pwBayesMcid',
-  'pwIpft', 'pwHm', 'pwPftN', 'pwSetPftN', 'pwStudyN', 'pwSel'];
+  'pwIpft', 'pwHm', 'pwPftN', 'pwSetPftN', 'pwStudyN', 'pwSel', 'pwRunSettings', 'pwCIMethodText'];
 function page(f, names, extra = {}) {
   const els = {}, calls = { toast: [], alert: [], rows: [], plots: [] };
   const el = id => els[id] ??= { id, innerHTML: '', value: '', style: {}, click() {} };
@@ -81,9 +81,10 @@ const BCG = [[4, 123, 11, 139, 1948], [6, 306, 29, 303, 1949], [3, 231, 11, 220,
 // --- B1 -----------------------------------------------------------------------------------------------------------
 // R: rma(yi, vi, method="DL", data=escalc("MD", m1i=c(128,130,126), sd1i=c(14,14,15), n1i=c(40,60,50),
 //    m2i=c(138,139,138), sd2i=c(14,14,15), n2i=c(40,55,52)))  ->  -10.2216 (-13.4804, -6.9629)
+// Synthetic rendering fixture: both methods are significant; q metadata is deliberately absent for legacy fits.
 const result = (measure, theta, lo, hi) => ({
   measure, direction: 'lower', k: 3, tau2: 0, tau2Result: { method: 'DL' }, studies: [], yi: [], vi: [], sei: [], names: [],
-  pooled: { theta, ci_lower: lo, ci_upper: hi, p_value: 1e-4, se: 1, weights: [], weightsPercent: [] }, hksj: { ci_lower: lo - 1, ci_upper: hi + 1 },
+  pooled: { theta, ci_lower: lo, ci_upper: hi, p_value: 1e-4, se: 1, weights: [], weightsPercent: [] }, hksj: { ci_lower: lo - 1, ci_upper: hi + 1, p_value: 1e-4, df: 2 },
   het: { I2: 0, Q: 1, df: 2, p_Q: 0.5, interpretation: 'Low', I2_ci: { lower: 0, upper: 1 } },
   pi: Object.fromEntries(['standard', 'noma', 'conformal', 'ensemble'].map(k => [k, { lower: lo, upper: hi, df: 2, valid: true }])),
   bayesian: { summary: { theta: { mean: theta, ci_lower: lo, ci_upper: hi, exp_mean: Math.exp(theta), exp_ci: [Math.exp(lo), Math.exp(hi)] }, tau2: null }, diagnostics: null },
