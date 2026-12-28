@@ -41,6 +41,8 @@
     "hub/shared/tests/unit/nmi-minnorm-modifier-units.test.mjs",
     "hub/shared/tests/unit/nmi-r-validation.test.mjs",
     "hub/shared/tests/unit/pi-audit-round2.test.mjs",
+    "hub/shared/tests/unit/planted-defects-2-cross-design.test.mjs",
+    "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma-cancellation.test.mjs",
     "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma.test.mjs",
     "hub/shared/tests/unit/planted-defects-2-nmi.test.mjs",
     "hub/shared/tests/unit/rbug-mixmeta-everything-model-no-information.test.mjs",
@@ -51,19 +53,19 @@
     "hub/shared/tests/unit/robma-bench-b-everything-model-empty-label.test.mjs"
   ],
   "node": "v24.15.0",
-  "commit": "5165290f7af7f14cafe9488a9adb09a9a39dce5e",
-  "files": 45,
-  "tests": 339,
-  "pass": 339,
+  "commit": "732298ee7aabba742bb8432e23f4c731cb96afc8",
+  "files": 47,
+  "tests": 341,
+  "pass": 341,
   "fail": 0,
   "skipped": 0,
   "sourceSha256": {
     "shared/nmi.js": "5360a9e31199846fd476e042afd3a4a6192705d493f5143daa6be9a5b369bebb",
-    "shared/multi-outcome-nma.js": "6dc8e2a4cba8e81cf69195778fedb1a3bbc5d9528f1fdd85ecd31b9c96be6d3e",
+    "shared/multi-outcome-nma.js": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
     "shared/cross-network-synthesis.js": "47c87813e8546db4fa6040a8ebcf437f9e9729d5d7dcad7ef62f6d36d03c16c3",
     "shared/living-rob-pool.js": "8bdc9eddd606b6f61914192f61396f3e74ad16f81d9625d73e85b8519f23a5ef",
     "shared/everything-model.js": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
-    "shared/cross-design.js": "1fcbc52a5620a7f36b5ee1a7ba6116e794e2d375e068eb584e38530e19adf1af"
+    "shared/cross-design.js": "96ace1dc29c77415f27c53913ee29272479f1656db6b72c68be3a25b2ece4721"
   },
-  "tapSha256": "e3efd741a05a4747c308ed46610d8af0ad3bffdeeb11b9f19addf83b75a45961"
+  "tapSha256": "edd46d7cfec21aa3f63f23ab60e35899c218f7f023dce643ccb8f9b3fe0b598e"
 }

@@ -2,15 +2,23 @@
   "multi-outcome-nma": [
     {
       "id": "M03",
-      "sourceSha256": "6dc8e2a4cba8e81cf69195778fedb1a3bbc5d9528f1fdd85ecd31b9c96be6d3e",
-      "maxScaledDifference": 2.7621760916507355e-14,
+      "sourceSha256": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
+      "maxScaledDifference": 9.667616320777308e-14,
       "maxPath": ".fits.66.effects.1.D.ci_lo",
       "material": [],
       "diagnostics": []
     },
     {
       "id": "M27",
-      "sourceSha256": "6dc8e2a4cba8e81cf69195778fedb1a3bbc5d9528f1fdd85ecd31b9c96be6d3e",
+      "sourceSha256": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
+      "maxScaledDifference": 0,
+      "maxPath": null,
+      "material": [],
+      "diagnostics": []
+    },
+    {
+      "id": "M29",
+      "sourceSha256": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
       "maxScaledDifference": 0,
       "maxPath": null,
       "material": [],
@@ -18,7 +26,7 @@
     },
     {
       "id": "M30",
-      "sourceSha256": "6dc8e2a4cba8e81cf69195778fedb1a3bbc5d9528f1fdd85ecd31b9c96be6d3e",
+      "sourceSha256": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
       "maxScaledDifference": 23559.166317877876,
       "maxPath": ".fits.16.effects.1.B.ci_hi",
       "material": [

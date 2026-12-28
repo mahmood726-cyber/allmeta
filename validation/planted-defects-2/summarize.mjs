@@ -8,7 +8,7 @@ const comparison = json('results/comparison-multi-outcome-nma_everything-model.j
 const verification = json('results/final-verification.json');
 assert.equal(verification.fail, 0);
 const equivalent = {
-  'multi-outcome-nma/M03': 'Changes the Jacobi rotation angle, but each step remains an orthogonal similarity transform and converges to the same eigensystem. All output fields on 72 archived networks and 70 seeded 2-to-8 dimensional correlation probes agree to 2.77e-14 (scaled); convergence flags agree. Numerical equivalence at 1e-6, not bit identity or a proof beyond the tested domain.',
+  'multi-outcome-nma/M03': 'Changes the Jacobi rotation angle, but each step remains an orthogonal similarity transform and converges to the same eigensystem. All output fields on 72 archived networks and 70 seeded 2-to-8 dimensional correlation probes agree to 9.67e-14 (scaled); convergence flags agree. Numerical equivalence at 1e-6, not bit identity or a proof beyond the tested domain.',
   'multi-outcome-nma/M27': 'The local kArms value is never read: buildStudySigma receives rowIdx.length directly. Changing this unused local cannot affect an output. The differential battery has exactly zero differences.',
   'everything-model/M11': 'Changing -yBar to +yBar adds the same constant to all centred responses in a study. Its contribution is zero because the precision-weighted centred design columns sum to zero. All battery outputs agree within 3.11e-15 (scaled).',
   'everything-model/M16': 'Multiplying the score by -0.6 instead of -0.5 preserves its sign and zeros. Every caller uses only >0, <0 or <=0, never the magnitude. The finite numerical battery has exactly zero differences.'
@@ -32,7 +32,9 @@ for (const [id, spec] of Object.entries(manifest.pages)) {
   for (const [file, digest] of Object.entries(before.testHashes)) assert.equal(after.testHashes[file], digest, file);
   assert.equal(before.mutants.length, 30); assert.equal(after.mutants.length, 30);
   const newFile = new URL(`hub/shared/tests/unit/planted-defects-2-${id}.test.mjs`, root);
-  const testsAdded = existsSync(newFile) ? [...readFileSync(newFile, 'utf8').matchAll(/^test\(/gm)].length : 0;
+  const addedFiles = [...new Set([...(existsSync(newFile) ? [newFile.href] : []),
+    ...(spec.addedTests || []).map(t => new URL(`hub/shared/tests/unit/${t}`, root).href)])];
+  const testsAdded = addedFiles.reduce((n, f) => n + [...readFileSync(new URL(f), 'utf8').matchAll(/^test\(/gm)].length, 0);
   let eq = 0, cos = 0, gaps = 0;
   for (const old of before.mutants) {
     const now = after.mutants.find(m => m.id === old.id);
@@ -75,8 +77,9 @@ text += `Final direct verification on original sources: **${verification.pass}/$
 text += '- [Manifest](mutants.json): all 180 edits and frozen existing-test lists. [Raw results](results/): per-mutant before/after outcomes and passing original baselines. Scratch TAP logs retain complete failure diagnostics.\n';
 text += '- NMI additions use analytic matrix, correlation, covariance, response-plane and independent subgroup examples, plus standard normal quantiles. Multi-outcome NMA additions use three identical-effect independent study inputs, reducing exactly to SE/sqrt(3). These are declared artificial unit fixtures, not study findings. No archived R reference was regenerated or changed.\n';
 text += '- [Differential runner](compare-survivors.mjs) compares every output field and records numeric differences separately from diagnostics. Multi-outcome inputs: 72 unchanged archived networks plus 70 seeded matrix probes. Everything-model inputs: the unchanged historical battery-em.mjs (98 shared-variance fits and 34 outcome-specific fits). All numerical equivalence judgements use 1e-6 scaled tolerance; finite batteries are not universal proofs.\n';
-text += '- Cross-network and cross-design needed no new tests for these selected sites; existing CI, prior and corpus tests already kill them. Existing tests have not been weakened or edited.\n';
+text += '- Cross-network needed no new tests for these selected sites. Cross-design and multi-outcome NMA now also use analytic two-study dominant-weight fixtures, checking heterogeneity, pooled effects and confidence limits in both row orders. Existing tests have not been weakened or edited.\n';
 text += '- One living-pool run was interrupted to enable early stopping after the first failing file; a subsequent aggregate baseline timed out under concurrent load. Neither published counts. The completed runner gives each test file 120 seconds and fails closed on timeout. Only complete successful page experiments enter this table.\n';
+text += '- The first all-six verification after the arithmetic review timed out at 300 seconds under concurrent mutation load; it was not counted as a pass. The final verification was rerun after mutation work completed.\n';
 text += '- This is an offline computing-code test campaign, not new browser E2E, full-page validation, a new R comparison, a release or an Overmind certification.\n\n';
 text += '## Pages left for the next batch\n\nSee [NEXT_BATCH.md](NEXT_BATCH.md) for the remaining mapped pages/panels and sources, including nonnumeric pages that need a different mutation method. The next six numerical candidates are living-meta, grade-sof, gsdesign, tsa, HTA and pubbias-tests. No result is claimed for them here.\n';
 writeFileSync(new URL('RESULTS.md', here), text);

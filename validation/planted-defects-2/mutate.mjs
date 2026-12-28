@@ -26,7 +26,8 @@ for (const [id, spec] of Object.entries(manifest.pages)) {
   const src = canonical(source.toString('utf8'));
   if (hash(src) !== spec.sourceSha256) throw new Error(`${id}: source changed; re-review manifest`);
   const beforeTests = spec.tests.map(t => unit + t);
-  const added = readdirSync(path.join(root, unit)).filter(t => t === `planted-defects-2-${id}.test.mjs`).map(t => unit + t);
+  const added = [...new Set([...readdirSync(path.join(root, unit)).filter(t => t === `planted-defects-2-${id}.test.mjs`),
+    ...(spec.addedTests || [])])].map(t => unit + t);
   const tests = phase === 'before' ? beforeTests : [...beforeTests, ...added];
   for (const t of tests) if (!existsSync(path.join(root, t))) throw new Error(`Missing test: ${t}`);
   const runDir = path.join(scratch, `${id}-${phase}-${process.pid}`);

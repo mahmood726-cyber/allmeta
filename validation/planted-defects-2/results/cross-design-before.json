@@ -2,7 +2,7 @@
   "id": "cross-design",
   "phase": "before",
   "node": "v24.15.0",
-  "sourceSha256": "1fcbc52a5620a7f36b5ee1a7ba6116e794e2d375e068eb584e38530e19adf1af",
+  "sourceSha256": "96ace1dc29c77415f27c53913ee29272479f1656db6b72c68be3a25b2ece4721",
   "tests": [
     "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
     "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -30,11 +30,84 @@
     "failures": [],
     "tests": 108,
     "skipped": 0,
-    "tapSha256": "89e7d9ffa094d1c316aa3b9c86db8aee5c9625fb98c7eb300b00278f71ce5c34"
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "23bb07cfd1ddc3f3743d34e28ac2c6ad8f0e43ae26576d353f135ef60e5bb86a"
+      },
+      {
+        "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 9,
+        "skipped": 0,
+        "tapSha256": "f050b07f605fdab2352c635d5c69ef104bf4b96c4500c91378559082d0ca12f0"
+      },
+      {
+        "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 38,
+        "skipped": 0,
+        "tapSha256": "a0718729ef0b2ee7a08118e081bf810fb5349cd7686a49f3ddfcf61d8b442c1a"
+      },
+      {
+        "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "9a105f5a5fca30c424129a321a867f1f2073813cdcd0cef40947b18b6c46a41e"
+      },
+      {
+        "file": "hub/shared/tests/unit/cross-design-prior.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 8,
+        "skipped": 0,
+        "tapSha256": "c29485273c6a5c2d59350418937f79bad3d6a50851956798dd33f0de6c43fa8e"
+      },
+      {
+        "file": "hub/shared/tests/unit/cross-design-se-header.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 23,
+        "skipped": 0,
+        "tapSha256": "7d7c695f06193de18271e2b42c75b6515d7b4807df132dec1a3cc524266cd3c5"
+      },
+      {
+        "file": "hub/shared/tests/unit/cross-design-unestimated.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "1fffcb98a929d937fa6c2843334ecd4fa16fcda2b59914076c380636a92b8c54"
+      },
+      {
+        "file": "hub/shared/tests/unit/pi-audit-round2.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "4839750adab587e3f4297a08b714de2f7be6ebebd2679aa69666e4e5b7ef9f67"
+      },
+      {
+        "file": "hub/shared/tests/unit/referee-input-notes.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 9,
+        "skipped": 0,
+        "tapSha256": "6ea4148bd0e22859b062c3a8e97341228928c88727c347ca7362f08165d7e11b"
+      }
+    ]
   },
   "addedBaseline": null,
   "planted": 30,
-  "killed": 30,
+  "killed": 29,
   "mutants": [
     {
       "id": "M01",
@@ -42,6 +115,11 @@
       "context": "    var w = vi.map(function (v) { return 1 / v; });",
       "from": "1 / v",
       "to": "1 * v",
+      "review": {
+        "disposition": "retained",
+        "reason": "DL inverse-variance weights become variances.",
+        "previousLine": 43
+      },
       "killed": true,
       "failures": [
         "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
@@ -63,7 +141,7 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "cb5d186f2b92ac0ba73603cc3032da5f18089f0dff1f43432022398e13217db7"
+          "tapSha256": "1224d275e09fd7886fa0dd614382cb7fd94b070129016011a833001c35d74e22"
         }
       ],
       "proof": null
@@ -74,6 +152,11 @@
       "context": "    var muFE = swy / sw;",
       "from": "swy / sw",
       "to": "swy * sw",
+      "review": {
+        "disposition": "retained",
+        "reason": "DL fixed-effect mean multiplies by total precision instead of dividing.",
+        "previousLine": 47
+      },
       "killed": true,
       "failures": [
         "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
@@ -95,7 +178,7 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "f47502b39a452685b22293451e7c6cb2b72da22d04245f604e01a3fec103b104"
+          "tapSha256": "2fdf0636ae8c0057d81d1810245b35560bdf5eff99bb98e0abb266a63b2dafed"
         }
       ],
       "proof": null
@@ -106,6 +189,11 @@
       "context": "    return Math.max(0, (Q - (k - 1)) / denom);",
       "from": "Q - (k - 1)",
       "to": "Q + (k - 1)",
+      "review": {
+        "disposition": "retained",
+        "reason": "DL adds rather than subtracts residual degrees of freedom.",
+        "previousLine": 57
+      },
       "killed": true,
       "failures": [
         "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
@@ -127,7 +215,7 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "45d018f0acfcefc60120805cdae7085cd8f9af84af0a700bf3a40b1a41c08441"
+          "tapSha256": "b6dcc4a3be24da9e296a491e7136bace6cd8ba718a0b48d352a174ecbe9d807a"
         }
       ],
       "proof": null
@@ -138,6 +226,11 @@
       "context": "      var w = 1 / (vi[i] + tau2);",
       "from": "vi[i] + tau2",
       "to": "vi[i] - tau2",
+      "review": {
+        "disposition": "retained",
+        "reason": "Random-effects pool subtracts heterogeneity from sampling variance.",
+        "previousLine": 63
+      },
       "killed": true,
       "failures": [
         "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
@@ -155,7 +248,7 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "a403f140bb0ed07e910512e319343afcc5da25417027599f32bf641a6ca23fbf"
+          "tapSha256": "bd5fe5734d2f01d7f5331d7b13ccbb6a212009ccda894c88c1cdbee6003a8cd1"
         }
       ],
       "proof": null
@@ -166,6 +259,11 @@
       "context": "      sw += w; swy += w * yi[i];",
       "from": "w * yi[i]",
       "to": "w + yi[i]",
+      "review": {
+        "disposition": "retained",
+        "reason": "IV pool adds weights to responses instead of weighting responses; retained in _ivPool, not the identical power-prior line.",
+        "previousLine": 64
+      },
       "killed": true,
       "failures": [
         "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
@@ -183,7 +281,7 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "22193a5e659fd7ee5b9bf31835e034a389e6573890ed97c39b71bee9090787b2"
+          "tapSha256": "d6cb908a58348f78a08dcc1581b3f46024527585729c2b689381e0924d7e9b39"
         }
       ],
       "proof": null
@@ -194,6 +292,11 @@
       "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw) };",
       "from": "swy / sw",
       "to": "swy * sw",
+      "review": {
+        "disposition": "retained",
+        "reason": "IV pooled mean multiplies by total precision.",
+        "previousLine": 70
+      },
       "killed": true,
       "failures": [
         "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
@@ -211,35 +314,101 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "e68bb98e8f0c1fd1c4f8ab98cc277d5ed4f4f39285cdc9f5901e3451d0e7bca4"
+          "tapSha256": "fcfb6a412982b752e3522c3f0c2ce34d06d7eb8485d2dfc3d38019aa2578187f"
         }
       ],
       "proof": null
     },
     {
       "id": "M07",
-      "line": 70,
-      "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw) };",
-      "from": "1 / sw",
-      "to": "2 / sw",
-      "killed": true,
-      "failures": [
-        "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
-        "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
-        "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
-      ],
+      "line": 129,
+      "context": "      var term = w[i] * ((before + suffix[i + 1]) / sw);",
+      "from": "before + suffix[i + 1]",
+      "to": "sw - w[i]",
+      "review": {
+        "disposition": "replaced",
+        "reason": "Replace the redundant IV SE numerator mutation with subtraction of the dominant weight from the total in the new weighted trace; this reintroduces cancellation.",
+        "previousLine": 70,
+        "previousContext": "    return { mu: swy / sw, se: Math.sqrt(1 / sw) };",
+        "previousFrom": "1 / sw",
+        "previousTo": "2 / sw"
+      },
+      "killed": false,
+      "failures": [],
+      "tests": 108,
+      "skipped": 0,
       "files": [
         {
           "file": "hub/shared/tests/unit/cross-design-r-validation.test.mjs",
-          "killed": true,
-          "failures": [
-            "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval",
-            "not ok 4 - design bias: mu, SE, tau2 equal rma(RCTs, \"DL\")",
-            "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
-          ],
+          "killed": false,
+          "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "a84720575e893824f176a7ecaf01e05164a0a927371458ea2435a9c68311dc05"
+          "tapSha256": "f016fe169ddf250f91bbc4fa14e93261818602229e5751a579cf840160806a62"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "d6bfaa4e1facae9e13f72bc287bef58142692fc61f9a6d778301060aade5203e"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "5419776c9befff923d886104495ae995eb408ccd608abd9ec047d52253f51640"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "cebce48063d1f2df890b6d453b60e54cdfe0f5fc5ce3deea9968bfe91abfd33f"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-design-prior.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "06763a0608d5c63dc1a7c0e7669d7735ccde2d0b67b6b9f54ca97bd2b815ed21"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-design-se-header.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 23,
+          "skipped": 0,
+          "tapSha256": "c1885f23a13773d9a2f5c5f9a3ac728640d2cb0a83c8fc4322dc24e44a948d83"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-design-unestimated.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "e93a90eb6f3f65d45a8453785179708140407a38e0ddaba494d8a7df7d742d22"
+        },
+        {
+          "file": "hub/shared/tests/unit/pi-audit-round2.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "4a0d37af6e526f17c111aa9a063f2749dbc98ebc7ab14923fe4cfeedada1ac93"
+        },
+        {
+          "file": "hub/shared/tests/unit/referee-input-notes.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "e4325a27bbbe9e64c5ccd3676ec24216699ba2bfd75f44bfc9e85e2fdfe2a4f9"
         }
       ],
       "proof": null
@@ -250,6 +419,11 @@
       "context": "    var pi = core ? core.predictionInterval({ mu: p.mu, se: p.se, tau2: tau2, k: yi.length }, 0.95) : null;",
       "from": "0.95",
       "to": "0.90",
+      "review": {
+        "disposition": "retained",
+        "reason": "Naive prediction interval uses 90% instead of 95% coverage.",
+        "previousLine": 93
+      },
       "killed": true,
       "failures": [
         "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval"
@@ -263,7 +437,7 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "c7a86dc2348d3816134ed88a7fb5a91ba6e1ef9e265e0f75bd25dcfd567835fe"
+          "tapSha256": "1b1f7be13d42b2d8e9b75ae03edf0b5dd0a4909085d08ab58a61e643d1037271"
         }
       ],
       "proof": null
@@ -274,6 +448,11 @@
       "context": "      ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,",
       "from": "ci_lo: p.mu - Z975 * p.se",
       "to": "ci_lo: p.mu + Z975 * p.se",
+      "review": {
+        "disposition": "retained",
+        "reason": "Naive lower confidence limit has the wrong sign.",
+        "previousLine": 97
+      },
       "killed": true,
       "failures": [
         "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval"
@@ -287,7 +466,7 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "5631c602e8dfa8b85e50809e75d3367eda3945e5b9a7793c0b0c2b269cad803b"
+          "tapSha256": "f4324b6965e0be6539f6a03908e4acbd9a1667d0c50c84d542f77a37dc03aeb3"
         }
       ],
       "proof": null
@@ -298,6 +477,11 @@
       "context": "      ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,",
       "from": "ci_hi: p.mu + Z975 * p.se",
       "to": "ci_hi: p.mu - Z975 * p.se",
+      "review": {
+        "disposition": "retained",
+        "reason": "Naive upper confidence limit has the wrong sign.",
+        "previousLine": 97
+      },
       "killed": true,
       "failures": [
         "not ok 2 - naive pool equals rma(method = \"DL\") with the t(k-1) prediction interval"
@@ -311,7 +495,7 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "3ba983a8633ed6abc0e0d81bc516826e289e95bbb1c8d61724c8979ed98b43ae"
+          "tapSha256": "ed61fc81b89832cb76388a795d9703ac153b44cde88bc05cef8c935aceb5efa7"
         }
       ],
       "proof": null
@@ -322,6 +506,11 @@
       "context": "      w[i] = ai[i] / vi[i];",
       "from": "ai[i] / vi[i]",
       "to": "ai[i] * vi[i]",
+      "review": {
+        "disposition": "retained",
+        "reason": "Power-prior generalized-Q weights multiply by variance.",
+        "previousLine": 117
+      },
       "killed": true,
       "failures": [
         "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
@@ -335,17 +524,25 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "d96b6dcd75eb1bddc29b2249af8378c3b677fb5498a06ffd1a7a8ee08fbd4334"
+          "tapSha256": "6470228038039ed9e8f23e35e54a021ac4e92321b58579a857257f2dd229650d"
         }
       ],
       "proof": null
     },
     {
       "id": "M12",
-      "line": 119,
-      "context": "      sw2v += w[i] * w[i] * vi[i]; sw2 += w[i] * w[i];",
-      "from": "w[i] * w[i] * vi[i]",
-      "to": "w[i] * w[i] + vi[i]",
+      "line": 130,
+      "context": "      denom += term; expectedQ += term * vi[i]; before += w[i];",
+      "from": "term * vi[i]",
+      "to": "term + vi[i]",
+      "review": {
+        "disposition": "replaced",
+        "reason": "Replace removed sw2v mutation with addition instead of multiplication by sampling variance in the new expected-Q trace.",
+        "previousLine": 119,
+        "previousContext": "      sw2v += w[i] * w[i] * vi[i]; sw2 += w[i] * w[i];",
+        "previousFrom": "w[i] * w[i] * vi[i]",
+        "previousTo": "w[i] * w[i] + vi[i]"
+      },
       "killed": true,
       "failures": [
         "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
@@ -359,17 +556,25 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "d460338b3a5f57336ed61cce269b0179eba8055e8858db083fe8575d03653f17"
+          "tapSha256": "6248f8eeeea96e9aedb7c813b3780456ae08aba8fc680ed1bcf2a1846a035c64"
         }
       ],
       "proof": null
     },
     {
       "id": "M13",
-      "line": 124,
-      "context": "    var denom = sw - sw2 / sw;",
-      "from": "sw - sw2 / sw",
-      "to": "sw + sw2 / sw",
+      "line": 129,
+      "context": "      var term = w[i] * ((before + suffix[i + 1]) / sw);",
+      "from": "before + suffix[i + 1]",
+      "to": "before - suffix[i + 1]",
+      "review": {
+        "disposition": "replaced",
+        "reason": "Replace removed subtractive denominator mutation with subtraction of the suffix from the prefix in the new positive cross-product denominator.",
+        "previousLine": 124,
+        "previousContext": "    var denom = sw - sw2 / sw;",
+        "previousFrom": "sw - sw2 / sw",
+        "previousTo": "sw + sw2 / sw"
+      },
       "killed": true,
       "failures": [
         "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
@@ -383,17 +588,25 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "2dfe66d48938426c7f7a6d2d5951e154856f4b0efe7145d14c700328a70059e2"
+          "tapSha256": "2a27998719975a3af148302178ba8131fc4c0273d3b059b63451ec854e139a56"
         }
       ],
       "proof": null
     },
     {
       "id": "M14",
-      "line": 126,
-      "context": "    return Math.max(0, (Q - (swv - sw2v / sw)) / denom);",
-      "from": "Q - (swv - sw2v / sw)",
-      "to": "Q + (swv - sw2v / sw)",
+      "line": 136,
+      "context": "    return Math.max(0, (Q - expectedQ) / denom);",
+      "from": "Q - expectedQ",
+      "to": "Q + expectedQ",
+      "review": {
+        "disposition": "adapted",
+        "reason": "Adapt the expected-Q sign reversal to its new named accumulator: add expectedQ rather than subtract it.",
+        "previousLine": 126,
+        "previousContext": "    return Math.max(0, (Q - (swv - sw2v / sw)) / denom);",
+        "previousFrom": "Q - (swv - sw2v / sw)",
+        "previousTo": "Q + (swv - sw2v / sw)"
+      },
       "killed": true,
       "failures": [
         "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
@@ -407,17 +620,22 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "e7756419e4d25977a61f753052c3dbdde2ee4325745259dec7f29d3e7c5ae1ff"
+          "tapSha256": "e415d82562e740a345fc656d25d53f497a84b608d2a6a0b7d8e1d14216501cd4"
         }
       ],
       "proof": null
     },
     {
       "id": "M15",
-      "line": 142,
+      "line": 152,
       "context": "      var w = mult / (vi[i] + tau2);",
       "from": "mult / (vi[i] + tau2)",
       "to": "mult * (vi[i] + tau2)",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Posterior power-prior weights multiply by total variance.",
+        "previousLine": 142
+      },
       "killed": true,
       "failures": [
         "not ok 3 - power prior: tau2 equals rma(GENQ, weights = a / v); mu and SE equal the power-prior posterior"
@@ -431,17 +649,22 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "12d058e99212436d81810873bd37a1d34bb54e8cafd8904a8a511b095205c6bf"
+          "tapSha256": "c7a6cd4df2f44150b53c302261ad8185f48d852541b8d1218fa0cde0900d9ed5"
         }
       ],
       "proof": null
     },
     {
       "id": "M16",
-      "line": 161,
+      "line": 172,
       "context": "      ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
       "from": "ci_lo: mu - Z975 * se",
       "to": "ci_lo: mu + Z975 * se",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Power-prior lower confidence limit has the wrong sign.",
+        "previousLine": 161
+      },
       "killed": true,
       "failures": [
         "not ok 1 - cross-design: every estimator reports limits = estimate -/+ z * SE",
@@ -454,7 +677,7 @@
           "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "14069906a8c0e7155b27f2170806752114b6ed1a446f8ee03cdbe59c5217f2f5"
+          "tapSha256": "ffa8e5261ce14817a17ad33b4215b8e0f22266301062e60900542b01ec9530fb"
         },
         {
           "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -462,7 +685,7 @@
           "failures": [],
           "tests": 9,
           "skipped": 0,
-          "tapSha256": "960d0be22663510771a6b8691f3e3e8ceb918fc758b8d7166921b6c52ae1ce6f"
+          "tapSha256": "014ef4ee253170070844151f78737df576fed05a1c880de1c47cac7c1f280e86"
         },
         {
           "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
@@ -470,7 +693,7 @@
           "failures": [],
           "tests": 38,
           "skipped": 0,
-          "tapSha256": "10cfe1edb18648d5c284149a8e5a2b203d2ccc703e92e5ec10d76081b9d23bd2"
+          "tapSha256": "80ac1ce7db9c9991b818e4c83c861d6369cd37be6d9d20eb4d26e5922a8ca924"
         },
         {
           "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
@@ -481,17 +704,22 @@
           ],
           "tests": 5,
           "skipped": 0,
-          "tapSha256": "6b1f387e9a015d16f0f8d240efde6c299fc051ae30a068e5a09bba60741ee009"
+          "tapSha256": "4728b463a233637e28e496db8c5a39f6254e54a2560ee24733dea66c22118245"
         }
       ],
       "proof": null
     },
     {
       "id": "M17",
-      "line": 161,
+      "line": 172,
       "context": "      ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
       "from": "ci_hi: mu + Z975 * se",
       "to": "ci_hi: mu - Z975 * se",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Power-prior upper confidence limit has the wrong sign.",
+        "previousLine": 161
+      },
       "killed": true,
       "failures": [
         "not ok 1 - cross-design: every estimator reports limits = estimate -/+ z * SE",
@@ -504,7 +732,7 @@
           "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "79483ce6cb41a6603f3abb708d8dc92ebdd69a33d3a8bfd3c5e714da858fd64a"
+          "tapSha256": "c2fc4f92e2bc25038f97d606881df8f47501f6b5d0ff6574946e2e70d241086a"
         },
         {
           "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -512,7 +740,7 @@
           "failures": [],
           "tests": 9,
           "skipped": 0,
-          "tapSha256": "5e891af73a53f0f1f7d85635d5288fd75d2e2f5b37d5e78965282d789e18c641"
+          "tapSha256": "55323042782c06bebc8e6c540d711119eb2be86bd2ca9420cb0903ada3a3dad5"
         },
         {
           "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
@@ -520,7 +748,7 @@
           "failures": [],
           "tests": 38,
           "skipped": 0,
-          "tapSha256": "21c78e315c2f31b7f64e743882916ab74bfc68cafc77ff4fee725cb20e92f62b"
+          "tapSha256": "4ad49f1400f57bce1285b66d4e985c9012d15df169c677282268b7923ab03a0b"
         },
         {
           "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
@@ -531,17 +759,22 @@
           ],
           "tests": 5,
           "skipped": 0,
-          "tapSha256": "e08b43acb26f94d4f4a2b32dc8ae3a8dadae1c018785e4cb9892dc0e21ec2f0d"
+          "tapSha256": "644cbe276e16f552d587ddb869a340568ee4fa097b7e3c3f578f8bef554ffa78"
         }
       ],
       "proof": null
     },
     {
       "id": "M18",
-      "line": 216,
+      "line": 227,
       "context": "        deltaObs = poolO.mu - poolR.mu;",
       "from": "poolO.mu - poolR.mu",
       "to": "poolO.mu + poolR.mu",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Estimated observational bias adds the RCT mean.",
+        "previousLine": 216
+      },
       "killed": true,
       "failures": [
         "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
@@ -555,17 +788,22 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "b028ca35c5d020792fa00896259cab7413a93c980b7b9cb11cadb193e0aa71cf"
+          "tapSha256": "b55c5807b1f96e6064ff9c90128a426e05a855e7aada8ea11d343bbc8515e2e2"
         }
       ],
       "proof": null
     },
     {
       "id": "M19",
-      "line": 217,
+      "line": 228,
       "context": "        deltaSE = Math.sqrt(poolO.se * poolO.se + poolR.se * poolR.se);",
       "from": "poolO.se * poolO.se +",
       "to": "poolO.se * poolO.se -",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Bias variance subtracts the independent RCT variance.",
+        "previousLine": 217
+      },
       "killed": true,
       "failures": [
         "not ok 6 - design bias: deltaObs and its SE equal the meta-regression on design at the fitted variances"
@@ -579,17 +817,22 @@
           ],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "782fc0d1e9452bda88d4e5d983e124d8f30335477a2b795c000d8245e41a0c48"
+          "tapSha256": "53b1f30bb239b0e01cb97ef4b5763b131863e7b7251f99d9bc04fd0ec2c6b61a"
         }
       ],
       "proof": null
     },
     {
       "id": "M20",
-      "line": 232,
+      "line": 243,
       "context": "      ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,",
       "from": "ci_lo: mu - Z975 * sePost",
       "to": "ci_lo: mu + Z975 * sePost",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Design-bias lower confidence limit has the wrong sign.",
+        "previousLine": 232
+      },
       "killed": true,
       "failures": [
         "not ok 1 - cross-design: every estimator reports limits = estimate -/+ z * SE",
@@ -602,7 +845,7 @@
           "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "76b9e6eea9526e0b5ae3faec6e2f8072a4b21048f21f85dc1f3fed24e64680e4"
+          "tapSha256": "f2b0e3f3c629521fdb7b880a51c6a957fb22c8f3937f3ae402c07fca068c7c3e"
         },
         {
           "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -610,7 +853,7 @@
           "failures": [],
           "tests": 9,
           "skipped": 0,
-          "tapSha256": "68c114597ab094ea12d7a1bfe0d09314a9c4d90a4c45f67fd0a7c43fddab8a6b"
+          "tapSha256": "71ff0dfb17c4277eb551a23f8b00745834a98b59195c1778324cce1110409867"
         },
         {
           "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
@@ -618,7 +861,7 @@
           "failures": [],
           "tests": 38,
           "skipped": 0,
-          "tapSha256": "6300f2ed40ba2bd30e1be7d24443ddcb3ad2a6f3eb0f49d811f8cea4261ceb71"
+          "tapSha256": "257121f18abd6ada99b5f911b5a40880208fd550673b79c34bffe40744356830"
         },
         {
           "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
@@ -629,17 +872,22 @@
           ],
           "tests": 5,
           "skipped": 0,
-          "tapSha256": "6f29b8073bda1a6aa35ba8a72b362c287ce2b7e24722195f00ef94cf8ea92726"
+          "tapSha256": "9c907000660ca844bd6a0f4e0dcd4b8704c64da36bd03f297051f4124c5394cc"
         }
       ],
       "proof": null
     },
     {
       "id": "M21",
-      "line": 232,
+      "line": 243,
       "context": "      ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,",
       "from": "ci_hi: mu + Z975 * sePost",
       "to": "ci_hi: mu - Z975 * sePost",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Design-bias upper confidence limit has the wrong sign.",
+        "previousLine": 232
+      },
       "killed": true,
       "failures": [
         "not ok 1 - cross-design: every estimator reports limits = estimate -/+ z * SE",
@@ -652,7 +900,7 @@
           "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "0f990f895f6d3813d118a692a4df5054a13277d834bfdb0a57001d02949b6222"
+          "tapSha256": "d33a4017632c5d302d0182938a0c749ad56b9b757747a80c1c17807d03301429"
         },
         {
           "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -660,7 +908,7 @@
           "failures": [],
           "tests": 9,
           "skipped": 0,
-          "tapSha256": "f52c2137a30b8d5324afa49e97d1264225d097e592156d19b2758449c463c3f6"
+          "tapSha256": "66728e26c35b7299eb46b284d9648608aeb39d659f920c1aab8bf4f42d0fb539"
         },
         {
           "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
@@ -668,7 +916,7 @@
           "failures": [],
           "tests": 38,
           "skipped": 0,
-          "tapSha256": "6a3b7f8817cf61637622ca46930315f4f7a2a74e48c793e775e8672917113bb6"
+          "tapSha256": "941f0ba71215f292b9ca70a2f3f61a6cebff304366a6283d3a72552c77f9cf2c"
         },
         {
           "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
@@ -679,17 +927,22 @@
           ],
           "tests": 5,
           "skipped": 0,
-          "tapSha256": "a1ac33eb1dc01ab24bdbd4f3cb9a08b15134170af7bb58bfa6da735ef37dd3bf"
+          "tapSha256": "bb53abec7a13e1f2cbd345c754f0376825e3a2242c69d598c3dba5dfa3f4d34c"
         }
       ],
       "proof": null
     },
     {
       "id": "M22",
-      "line": 252,
+      "line": 263,
       "context": "    return { biasVar: bv, delta: pO.mu === null ? null : pO.mu - poolR.mu };",
       "from": "pO.mu - poolR.mu",
       "to": "pO.mu + poolR.mu",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Leave-one-out bias adds the RCT mean.",
+        "previousLine": 252
+      },
       "killed": true,
       "failures": [
         "not ok 6 - stability flag: levels, MIN_OBS = 5, leave-one-out ranges and the two instability reasons follow the stated rules"
@@ -701,7 +954,7 @@
           "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "3f57529b3fb06b1093c96391b08d6bb18aef731524dd519cccfe0d2cc89952a5"
+          "tapSha256": "fb6ba677795a973fca25a33f7ebd246280e8ca53fe097367159ee4c243a2c68f"
         },
         {
           "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -711,17 +964,22 @@
           ],
           "tests": 9,
           "skipped": 0,
-          "tapSha256": "d5d7d299334f889fde49cf82601ecf30dbd0054dfa2263fe83a63f4a159c0052"
+          "tapSha256": "19720ad24605fbb0885ba630059b0ca471de5c6e8c9b2a6de25fe99fc046e04c"
         }
       ],
       "proof": null
     },
     {
       "id": "M23",
-      "line": 270,
+      "line": 281,
       "context": "      if (deltaSE !== null && ds.some(function (d) { return Math.abs(d - deltaObs) > deltaSE; })) {",
       "from": "Math.abs(d - deltaObs)",
       "to": "Math.abs(d + deltaObs)",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Bias stability measures a sum instead of a deviation from the full estimate.",
+        "previousLine": 270
+      },
       "killed": true,
       "failures": [
         "not ok 6 - stability flag: levels, MIN_OBS = 5, leave-one-out ranges and the two instability reasons follow the stated rules"
@@ -733,7 +991,7 @@
           "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "f1a1a0009eeb381470b0425270f15692174d0823f7fe7c7c3d8aca45f9b0d125"
+          "tapSha256": "339c13151ffab1832568d710bc86a36ab412a259beedf3c192ccab210f12ae55"
         },
         {
           "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -743,17 +1001,22 @@
           ],
           "tests": 9,
           "skipped": 0,
-          "tapSha256": "d4e5bec3f774ef78ef731583ae489ac88a9e6c631fdd27fcee73619e81dcc72f"
+          "tapSha256": "e4f8d1b24ed255387461632d302243964c65f30fb1b7bdebdd13b46c85cb85e8"
         }
       ],
       "proof": null
     },
     {
       "id": "M24",
-      "line": 309,
+      "line": 320,
       "context": "      var z0 = Object.assign(base, { mu: pR.mu, sePost: pR.se, ci_lo: pR.mu - Z975 * pR.se, ci_hi: pR.mu + Z975 * pR.se, obs_share: 0, biasVar: null });",
       "from": "ci_lo: pR.mu - Z975 * pR.se",
       "to": "ci_lo: pR.mu + Z975 * pR.se",
+      "review": {
+        "disposition": "relocated",
+        "reason": "No-observational-study prior fallback lower limit has the wrong sign.",
+        "previousLine": 309
+      },
       "killed": true,
       "failures": [
         "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
@@ -765,7 +1028,7 @@
           "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "b6ece549d4eda569bb4b9d975287dae741e40c4953568e8de69ac013ea3f2f03"
+          "tapSha256": "88b01ed80092803a3fa52a1a9686f91d1c702e59da967279e03860e821826dda"
         },
         {
           "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -775,17 +1038,22 @@
           ],
           "tests": 9,
           "skipped": 0,
-          "tapSha256": "468e733617047d5891c39c32c230e09ad884eb5f52343ce70de71a8adc5608fb"
+          "tapSha256": "aaa062047dc866eb02d4406b0c65919675c984171cdbe6232cafd784df4c6aa0"
         }
       ],
       "proof": null
     },
     {
       "id": "M25",
-      "line": 309,
+      "line": 320,
       "context": "      var z0 = Object.assign(base, { mu: pR.mu, sePost: pR.se, ci_lo: pR.mu - Z975 * pR.se, ci_hi: pR.mu + Z975 * pR.se, obs_share: 0, biasVar: null });",
       "from": "ci_hi: pR.mu + Z975 * pR.se",
       "to": "ci_hi: pR.mu - Z975 * pR.se",
+      "review": {
+        "disposition": "relocated",
+        "reason": "No-observational-study prior fallback upper limit has the wrong sign.",
+        "previousLine": 309
+      },
       "killed": true,
       "failures": [
         "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
@@ -797,7 +1065,7 @@
           "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "3ccd5e2fece3ac885ba46de5c0a04b5a68a476e6974afdf6ec24e36ef4bcefb1"
+          "tapSha256": "bbb1308ab24dd5071c082933e6d1d541a3b28efd5c9c124c3d40d9e084f77992"
         },
         {
           "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -807,17 +1075,22 @@
           ],
           "tests": 9,
           "skipped": 0,
-          "tapSha256": "e67815e8d1f768b3dd5a6581dcba0714c53a516998d614274cc3675178fe5fb4"
+          "tapSha256": "c05992556ccee69bdf730c8018ae9aeed15193d38fa60403c9f5222a16e8acc8"
         }
       ],
       "proof": null
     },
     {
       "id": "M26",
-      "line": 316,
+      "line": 327,
       "context": "    var wR = 1 / (pR.se * pR.se), vO = pO.se * pO.se + prior.sd * prior.sd;",
       "from": "pO.se * pO.se +",
       "to": "pO.se * pO.se -",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Prior-adjusted observational variance subtracts prior variance.",
+        "previousLine": 316
+      },
       "killed": true,
       "failures": [
         "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
@@ -829,7 +1102,7 @@
           "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "a68ef6843f462cfdbf27529256598ea70960c1ef5845c880def03d6514b461f3"
+          "tapSha256": "69e9138adc0516a2f40930a4240c3bb98c2242c6c828a7bff1dcd9c0d23ad888"
         },
         {
           "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -839,17 +1112,22 @@
           ],
           "tests": 9,
           "skipped": 0,
-          "tapSha256": "7a86d98a1daf96affaa950cf2accb65fd40de2cb55ae402e4f1cba85af858558"
+          "tapSha256": "81b379e13c193eb8bb768f7b296e7fd52eb15b3ac1ba3c312caae0694b5293e2"
         }
       ],
       "proof": null
     },
     {
       "id": "M27",
-      "line": 317,
+      "line": 328,
       "context": "    var wO = vO > 0 ? 1 / vO : Infinity, muO = pO.mu - prior.mean;",
       "from": "pO.mu - prior.mean",
       "to": "pO.mu + prior.mean",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Observational mean adds instead of subtracting prior bias.",
+        "previousLine": 317
+      },
       "killed": true,
       "failures": [
         "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
@@ -861,7 +1139,7 @@
           "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "df6893d640804c1f53e233cb7916f7b63532d9a8f460fe05cecb4f93e964c8dc"
+          "tapSha256": "66909508aa59fdeca722b82958dc2e57bc94b649bc6fe7688f48ff62d4396364"
         },
         {
           "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -871,17 +1149,22 @@
           ],
           "tests": 9,
           "skipped": 0,
-          "tapSha256": "50d094bb5f37ea63c8a81d89b5eabbab06319f9cbacd5494affcb332ecae7971"
+          "tapSha256": "4c59606401c17d17880f8757b41c8b534f640e578793985e325b40418390b733"
         }
       ],
       "proof": null
     },
     {
       "id": "M28",
-      "line": 320,
+      "line": 331,
       "context": "    else { var sw = wR + wO; mu = (wR * pR.mu + wO * muO) / sw; se = Math.sqrt(1 / sw); share = wO / sw; }",
       "from": "wR + wO",
       "to": "wR - wO",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Prior pooling subtracts observational precision from RCT precision.",
+        "previousLine": 320
+      },
       "killed": true,
       "failures": [
         "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
@@ -893,7 +1176,7 @@
           "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "fa5f65acad1099fbbfddd5d36a0d06110ef85e45a6514c11342375e41144bdec"
+          "tapSha256": "644eb0cbd0e77359f440cfd152c4ce315a3fbf7d00ee6f92dd445cf24ec7123d"
         },
         {
           "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -903,17 +1186,22 @@
           ],
           "tests": 9,
           "skipped": 0,
-          "tapSha256": "d89d91932cb626914d3fac6356fccfcbec987d1a14fe39fd3726037a93fa960a"
+          "tapSha256": "b1eb64d28a3c708a059766d9d8b5b70a4aa8672db4152bea8520353c2c8922f1"
         }
       ],
       "proof": null
     },
     {
       "id": "M29",
-      "line": 320,
+      "line": 331,
       "context": "    else { var sw = wR + wO; mu = (wR * pR.mu + wO * muO) / sw; se = Math.sqrt(1 / sw); share = wO / sw; }",
       "from": "share = wO / sw",
       "to": "share = wO * sw",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Observational share multiplies by total precision.",
+        "previousLine": 320
+      },
       "killed": true,
       "failures": [
         "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
@@ -925,7 +1213,7 @@
           "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "5335ce1b819d64ce1d67962de02ecf031a352e744dfb0cc6cafe9670a207f2c0"
+          "tapSha256": "37dc41f0882e715957c2b4cea16776516793b23a0d938a19a4d9b63e1806432a"
         },
         {
           "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -935,17 +1223,22 @@
           ],
           "tests": 9,
           "skipped": 0,
-          "tapSha256": "a493088cc8d6238bccc97204560a882618f434379021b65055b137551a3245e2"
+          "tapSha256": "f02a2dde76fa491eac065beaeda29a1a69cce7c1adb23e290fd8bc4573db812f"
         }
       ],
       "proof": null
     },
     {
       "id": "M30",
-      "line": 321,
+      "line": 332,
       "context": "    return Object.assign(base, { mu: mu, sePost: se, ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se, biasVar: bv, obs_share: share, mu_rct: pR.mu, se_rct: pR.se, mu_obs_corrected: muO, se_obs_corrected: Math.sqrt(vO) });",
       "from": "ci_hi: mu + Z975 * se",
       "to": "ci_hi: mu - Z975 * se",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Combined prior upper confidence limit has the wrong sign.",
+        "previousLine": 321
+      },
       "killed": true,
       "failures": [
         "not ok 1 - design bias with an informative prior = the GLS combination of the RCT pool and the bias-corrected observational pool"
@@ -957,7 +1250,7 @@
           "failures": [],
           "tests": 7,
           "skipped": 0,
-          "tapSha256": "188eb94c739dc9d3b919f499866ca515115d1cbb13d3e1bace7d1523e888aa4c"
+          "tapSha256": "dfa41156d63d77036c2c78f00fe810ca252fea6ebdc318f89c1e6e09238ea938"
         },
         {
           "file": "hub/shared/tests/unit/b11-planted-gaps-cross-design.test.mjs",
@@ -967,7 +1260,7 @@
           ],
           "tests": 9,
           "skipped": 0,
-          "tapSha256": "177b55e8d4f8b6bed69a756a9cbbddbdbddf71eb1f3dd8541106cc5fb2241315"
+          "tapSha256": "9f0be2a716dff2ba99243d3309edfd65e4feaa9c5fead94ebf575c8d187e8e4b"
         }
       ],
       "proof": null

@@ -2,7 +2,7 @@
   "id": "multi-outcome-nma",
   "phase": "before",
   "node": "v24.15.0",
-  "sourceSha256": "6dc8e2a4cba8e81cf69195778fedb1a3bbc5d9528f1fdd85ecd31b9c96be6d3e",
+  "sourceSha256": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
   "tests": [
     "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
     "hub/shared/tests/unit/b12-network-review.test.mjs",
@@ -26,11 +26,68 @@
     "failures": [],
     "tests": 60,
     "skipped": 0,
-    "tapSha256": "79bd267900b94648a19a30ba000711879f0c76864852827deb1912f1f639b1ff"
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "8b58e4dc6778acd8efcb2c05bdd5410de2dc5ed4f87b6360957a8264447011ba"
+      },
+      {
+        "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 38,
+        "skipped": 0,
+        "tapSha256": "fb72b84279b9d462ac786973df741bbcb6c7e77ca7e964615477055a3e9af22b"
+      },
+      {
+        "file": "hub/shared/tests/unit/multi-outcome-nma-audit6.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "48fd8df47823053067cd1034b7a82bbe02e63300cfe4ea09d36b2bc29dccd210"
+      },
+      {
+        "file": "hub/shared/tests/unit/multi-outcome-nma-multiarm-tau2.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "d0c9b1951191b0f69f22b9558cb9412dede581702ad3abcb19efc6bc4e09b31f"
+      },
+      {
+        "file": "hub/shared/tests/unit/multi-outcome-nma-reference.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "628af43a4961de72b854a30c74617198e01902807a0b24d547c64fba1a75ad11"
+      },
+      {
+        "file": "hub/shared/tests/unit/rbug-mixmeta-multi-outcome-nma-tau-not-estimable.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "fa749a11ecabaddbb55a54f4b5055ff4378a013d6c12157584d82c38218b9192"
+      },
+      {
+        "file": "hub/shared/tests/unit/real-networks-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 6,
+        "skipped": 0,
+        "tapSha256": "30df3a100e617982c0331d9487f7d5c201b865b69093753affbd06a07e3f1518"
+      }
+    ]
   },
   "addedBaseline": null,
   "planted": 30,
-  "killed": 27,
+  "killed": 26,
   "mutants": [
     {
       "id": "M01",
@@ -38,14 +95,27 @@
       "context": "    var n = kArms * K;",
       "from": "kArms * K",
       "to": "kArms + K",
+      "review": {
+        "disposition": "retained",
+        "reason": "Study covariance dimension adds arm-contrast and outcome counts.",
+        "previousLine": 106
+      },
       "killed": true,
       "failures": [
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "9b16e01f6109526450eecf241456dc43318aa1acadc4f60717c092c953b5c195",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "5fdd415029be7606a79d3870a9f629314c7c788e32d27837235cd78d8f19ed98"
+        }
+      ],
       "proof": null
     },
     {
@@ -54,22 +124,29 @@
       "context": "            Sigma[a * K + o][b * K + op] = G[a][b] * SigmaOutcomes[o][op];",
       "from": "G[a][b] * SigmaOutcomes[o][op]",
       "to": "G[a][b] + SigmaOutcomes[o][op]",
+      "review": {
+        "disposition": "retained",
+        "reason": "Kronecker covariance combines factors by addition.",
+        "previousLine": 113
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 21 - multi-outcome-nma: complementary outcome rows for one contrast are merged; an outcome given twice is refused",
-        "not ok 40 - multi-outcome-nma: default example equals netmeta common effects (tau = 0)",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 47 - multi-outcome-nma: the result does not depend on the units, with outcomes missing",
-        "not ok 51 - one study per comparison: tau is \"not estimable\", not 0.000, and the page says the results are common-effect",
-        "not ok 54 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "e27a70c5bac81e2a1e9d86077733eb58e8554b950e18a3c3523764194d31e8a5",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "428703958b67e83fde29055db9f6c1f4da996e99573c72fa8b0e0c76535adea0"
+        }
+      ],
       "proof": null
     },
     {
@@ -78,11 +155,73 @@
       "context": "        var th = (M[q][q] - M[p][p]) / (2 * M[p][q]);",
       "from": "2 * M[p][q]",
       "to": "3 * M[p][q]",
+      "review": {
+        "disposition": "retained",
+        "reason": "Jacobi rotation changes the angle denominator; the orthogonal-similarity interpretation still applies and requires renewed differential evidence.",
+        "previousLine": 128
+      },
       "killed": false,
       "failures": [],
       "tests": 60,
       "skipped": 0,
-      "tapSha256": "196503eed1ab1f6950920cab5eb2c3e7ca3e6a3dcd4a47218f59c09e1e53736e",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "d5f0178072165debde602a27eb2f1e6926b1b3cc6f54f74745165f08699aca17"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "a9dc202f013da8155a7d6f6caba8227b501e6aa609ad99c7ffab5fc195b54919"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-audit6.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "3b0758a830d66902b8a02364c46c2321ed4c9edf916b3658f6412d90b6683401"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-multiarm-tau2.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "e38ce1f5ad6ea32e90f7fad6a3cb9b8f446fde16278e773fa3944b2fed13513c"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-reference.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "76b9b663a0e171c15364847f762fae5dc5bbdda56f30d60231bcdf5ea39cdb4a"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-multi-outcome-nma-tau-not-estimable.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "310f263c874aad65c91ef3a481d21490def0705246ddd6a60ea9572f61d8b9f1"
+        },
+        {
+          "file": "hub/shared/tests/unit/real-networks-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "03c2156436f6b0729d3876e17b1872147a67a67ea5e85411f642e80077dcc6ae"
+        }
+      ],
       "proof": null
     },
     {
@@ -91,15 +230,27 @@
       "context": "        var t = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1));",
       "from": "th * th + 1",
       "to": "th * th - 1",
+      "review": {
+        "disposition": "retained",
+        "reason": "Jacobi tangent loses the positive radicand offset.",
+        "previousLine": 129
+      },
       "killed": true,
       "failures": [
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 30 - multi-outcome-nma: no ok:true fit has an SE of 0 or a non-PSD Sigma (seeded random 3-outcome networks, missing outcomes)",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "bdcd60762b5142cfe88a30abe40b3a5163b164ad092c8b2b755bc80b40fdee53",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "1a10904115d3a9c93bc884a5dc15920dc9a0f6ada30178ec5a7e82b778b4472f"
+        }
+      ],
       "proof": null
     },
     {
@@ -108,15 +259,27 @@
       "context": "        var c = 1 / Math.sqrt(t * t + 1), sn = t * c, a, b;",
       "from": "t * t + 1",
       "to": "t * t - 1",
+      "review": {
+        "disposition": "retained",
+        "reason": "Jacobi cosine loses the positive normalization offset.",
+        "previousLine": 130
+      },
       "killed": true,
       "failures": [
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 30 - multi-outcome-nma: no ok:true fit has an SE of 0 or a non-PSD Sigma (seeded random 3-outcome networks, missing outcomes)",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "0bc6199dfc7db02fd002320a932875fa0ad97a2e312b18f9ff68b1a968acae5f",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "3fba4e5b6d325b67b36bf406a3235a4c2df6ab2dfcca0d10b90e2f8a96c13bad"
+        }
+      ],
       "proof": null
     },
     {
@@ -125,23 +288,27 @@
       "context": "      var df = rows.length - nBasic;",
       "from": "rows.length - nBasic",
       "to": "rows.length + nBasic",
+      "review": {
+        "disposition": "retained",
+        "reason": "Generalized DL residual degrees of freedom add the parameter count.",
+        "previousLine": 195
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 42 - multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 51 - one study per comparison: tau is \"not estimable\", not 0.000, and the page says the results are common-effect",
-        "not ok 53 - one outcome replicated, the other not: only the unreplicated one is \"not estimable\"",
-        "not ok 54 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "02390c4f587feb2292262fdbd371ecdda46a85a8e101eed5d08e2e28261f3cb7",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "ebd8ac45f91782b094304986dc96e74323593a8c30d4b674c2754cbf1ed6a5b1"
+        }
+      ],
       "proof": null
     },
     {
@@ -150,24 +317,29 @@
       "context": "        w[i] = 1 / rows[i].vi;",
       "from": "1 / rows[i].vi",
       "to": "1 * rows[i].vi",
+      "review": {
+        "disposition": "retained",
+        "reason": "Generalized DL weights use variance instead of precision.",
+        "previousLine": 209
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names",
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 42 - multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 47 - multi-outcome-nma: the result does not depend on the units, with outcomes missing",
-        "not ok 53 - one outcome replicated, the other not: only the unreplicated one is \"not estimable\"",
-        "not ok 54 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "5dab04dfc2420dad1406e42f6028f70b92a36211ad32abd45cf2dc38346c0117",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "8c2b96a527a2080c1f2bb636de63dfa3f568b5d5bacc5803cabcc8c3ea1b7251"
+        }
+      ],
       "proof": null
     },
     {
@@ -176,22 +348,27 @@
       "context": "        if (rows[i].iA > 0) Xk[i][rows[i].iA - 1] = -1;",
       "from": "= -1",
       "to": "= +1",
+      "review": {
+        "disposition": "retained",
+        "reason": "Generalized DL treatment-A design coefficient reverses sign.",
+        "previousLine": 210
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 26 - multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B",
-        "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 40 - multi-outcome-nma: default example equals netmeta common effects (tau = 0)",
-        "not ok 42 - multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "622c5d2ec9c4d480180c4e026dc2eba692d6f2a15aef1fd9345e2d194958681d",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "8a28824f3dff257202ed41ac85852d514d3875705e761918019454fb59e0953d"
+        }
+      ],
       "proof": null
     },
     {
@@ -200,472 +377,826 @@
       "context": "        if (rows[i].iB > 0) Xk[i][rows[i].iB - 1] = +1;",
       "from": "= +1",
       "to": "= -1",
+      "review": {
+        "disposition": "retained",
+        "reason": "Generalized DL treatment-B design coefficient reverses sign.",
+        "previousLine": 211
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 26 - multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B",
-        "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names",
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 40 - multi-outcome-nma: default example equals netmeta common effects (tau = 0)",
-        "not ok 42 - multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "1204a151ff215fd02e4ae4b4f6e32f30207400fdd28c441665954dcd4b302d30",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "5d2f51e1ad8a8940b2bb186e959dfe05dd5d6a589e57f84adb1830241b382b8e"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M10",
-      "line": 221,
+      "line": 218,
       "context": "          XtWy[a] += Xk[i2][a] * w[i2] * rows[i2].yi;",
       "from": "w[i2] * rows[i2].yi",
       "to": "w[i2] + rows[i2].yi",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Weighted outcome normal equation adds weight and response.",
+        "previousLine": 221
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 26 - multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B",
-        "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names",
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 40 - multi-outcome-nma: default example equals netmeta common effects (tau = 0)",
-        "not ok 42 - multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 47 - multi-outcome-nma: the result does not depend on the units, with outcomes missing",
-        "not ok 53 - one outcome replicated, the other not: only the unreplicated one is \"not estimable\"",
-        "not ok 54 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "3345dd34e392229d31563a1aa507abd217e95ac85727607823589253d9531cf5",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "b44f2a71f928167016aa0aed716ae4145be98f3522f2dfab4fdc77e125a94516"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M11",
-      "line": 223,
+      "line": 220,
       "context": "            XtWX[a][b] += Xk[i2][a] * w[i2] * Xk[i2][b];",
       "from": "w[i2] * Xk[i2][b]",
       "to": "w[i2] + Xk[i2][b]",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Weighted design normal equation adds weight and design coefficient.",
+        "previousLine": 223
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 26 - multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B",
-        "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names",
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 40 - multi-outcome-nma: default example equals netmeta common effects (tau = 0)",
-        "not ok 42 - multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 53 - one outcome replicated, the other not: only the unreplicated one is \"not estimable\"",
-        "not ok 54 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "a08ded19c4575427bcac3c2e5254b52f1f3b9ef3c8bef80076934a91ad2915d5",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "5d681d5860547b4b653060fb0b1cf5f294f231a68d9d6b2bf5292eb668389b87"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M12",
-      "line": 224,
-      "context": "            XtW2X[a][b] += Xk[i2][a] * w[i2] * w[i2] * Xk[i2][b];",
-      "from": "w[i2] * w[i2]",
-      "to": "w[i2] + w[i2]",
+      "line": 248,
+      "context": "          for (var b3 = 0; b3 < nBasic; b3++) Xi[i4][a3] += Xk[i4][b3] * XtWXinv[b3][a3];",
+      "from": "Xk[i4][b3] * XtWXinv[b3][a3]",
+      "to": "Xk[i4][b3] + XtWXinv[b3][a3]",
+      "review": {
+        "disposition": "replaced",
+        "reason": "Replace removed X-prime-W-squared-X mutation with addition in the new X-times-inverse-information projection product.",
+        "previousLine": 224,
+        "previousContext": "            XtW2X[a][b] += Xk[i2][a] * w[i2] * w[i2] * Xk[i2][b];",
+        "previousFrom": "w[i2] * w[i2]",
+        "previousTo": "w[i2] + w[i2]"
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 26 - multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B",
-        "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names",
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 42 - multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 47 - multi-outcome-nma: the result does not depend on the units, with outcomes missing",
-        "not ok 53 - one outcome replicated, the other not: only the unreplicated one is \"not estimable\"",
-        "not ok 54 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "360247f485d5e048f29edb233cc74118f93e4f72afa5efaee72a694574d0d905",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "8ea4ae1538bb0447a5842a2e4cf8c7f4329a350578f7797ff1c3f3128da59d18"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M13",
-      "line": 243,
+      "line": 239,
       "context": "        var e = rows[i3].yi - fitv;",
       "from": "rows[i3].yi - fitv",
       "to": "rows[i3].yi + fitv",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Generalized DL residual adds fitted response.",
+        "previousLine": 243
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 40 - multi-outcome-nma: default example equals netmeta common effects (tau = 0)",
-        "not ok 42 - multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 53 - one outcome replicated, the other not: only the unreplicated one is \"not estimable\"",
-        "not ok 54 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "048332b387b44f926e167af1994a11abcca1ac756bb53399c94e3d2518ebfd1f",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "f05ffca1eb83d4bdf9f49217ff63aee2120c277b3ff21f3c548c75108b064b26"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M14",
-      "line": 244,
+      "line": 240,
       "context": "        Q += w[i3] * e * e;",
       "from": "e * e",
       "to": "e + e",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Generalized DL Q uses a doubled residual instead of its square.",
+        "previousLine": 244
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names",
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 42 - multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 47 - multi-outcome-nma: the result does not depend on the units, with outcomes missing",
-        "not ok 53 - one outcome replicated, the other not: only the unreplicated one is \"not estimable\"",
-        "not ok 54 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "5789ff685a977f61d0a64b241842fb59bc80cca2bed82fef50ef5021c1ab35d3",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "b63eac94cd60d15dc7d7efa43e40485d0c57d973f5bf9b9f24263ab21461db52"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M15",
-      "line": 250,
-      "context": "      var denom = trW - trTerm;",
-      "from": "trW - trTerm",
-      "to": "trW + trTerm",
+      "line": 254,
+      "context": "          denom += w[i5] * residual * residual;",
+      "from": "w[i5] * residual * residual",
+      "to": "w[j] * residual * residual",
+      "review": {
+        "disposition": "replaced",
+        "reason": "Replace removed trace-subtraction mutation with the wrong row weight in the new sum of weighted squared residual-matrix entries.",
+        "previousLine": 250,
+        "previousContext": "      var denom = trW - trTerm;",
+        "previousFrom": "trW - trTerm",
+        "previousTo": "trW + trTerm"
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 42 - multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 53 - one outcome replicated, the other not: only the unreplicated one is \"not estimable\"",
-        "not ok 54 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "5e719d132ca81c948205fec620679fa02dca0152989ebe93a98462682852be6a",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "6f7436609b731d6b603b7789e031fc597c6e7a1128f8e62fd6195711ca5e4b62"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M16",
-      "line": 252,
-      "context": "      taus.push(Math.sqrt(denom > 1e-12 * trW ? Math.max(0, (Q - df) / denom) : 0));",
+      "line": 260,
+      "context": "      taus.push(Math.sqrt(Math.max(0, (Q - df) / denom)));",
       "from": "Q - df",
       "to": "Q + df",
+      "review": {
+        "disposition": "adapted",
+        "reason": "Adapt degrees-of-freedom sign reversal to the new cancellation-free tau expression.",
+        "previousLine": 252,
+        "previousContext": "      taus.push(Math.sqrt(denom > 1e-12 * trW ? Math.max(0, (Q - df) / denom) : 0));",
+        "previousFrom": "Q - df",
+        "previousTo": "Q + df"
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 40 - multi-outcome-nma: default example equals netmeta common effects (tau = 0)",
-        "not ok 42 - multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 53 - one outcome replicated, the other not: only the unreplicated one is \"not estimable\"",
-        "not ok 54 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "be14c911464f4f4a51046b4f2e76d8261091b12e802b4a0c71bb1df00ad27b11",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "6615158f7ca84af26d0c35f7f51a1f0d33a12c2e0d1be768ad0991b691296c27"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M17",
-      "line": 333,
+      "line": 341,
       "context": "        into.outcomes[mk] = { yi: sign * mo.yi, sei: mo.sei };",
       "from": "sign * mo.yi",
       "to": "sign + mo.yi",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Merged contrast orientation adds rather than multiplies the direction sign.",
+        "previousLine": 333
+      },
       "killed": true,
       "failures": [
         "not ok 21 - multi-outcome-nma: complementary outcome rows for one contrast are merged; an outcome given twice is refused",
         "not ok 26 - multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B",
         "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "3f01b839fdd48ce03163382cf3e3b921546160b1f7c1ed020a170eb91517fabf",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a1d24419adac830c7b56e053cd19333579fd0b01814c80757e31b6ee3f64c54a"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 21 - multi-outcome-nma: complementary outcome rows for one contrast are merged; an outcome given twice is refused",
+            "not ok 26 - multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B",
+            "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names"
+          ],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "54a0cc173c4efeb6615d61d243d2890157c45cf5058a86fedf43e2eb51e0137d"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M18",
-      "line": 385,
+      "line": 393,
       "context": "        return { yi: r.outcomes[k].yi, vi: r.outcomes[k].sei * r.outcomes[k].sei,",
       "from": "r.outcomes[k].sei * r.outcomes[k].sei",
       "to": "r.outcomes[k].sei + r.outcomes[k].sei",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Seed sampling variance doubles the SE rather than squaring it.",
+        "previousLine": 385
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names",
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 42 - multi-outcome-nma: tau2 equals netmeta DL with every contrast row its own study, at 1e-9",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 47 - multi-outcome-nma: the result does not depend on the units, with outcomes missing",
-        "not ok 53 - one outcome replicated, the other not: only the unreplicated one is \"not estimable\"",
-        "not ok 54 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "4a4f33403a918fedb8ce0b086333a585001316835bb0c82df5be16ee431da798",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "09fafb6fff00e849e4ed211434f1ab4f44816262416fb49b5980d4bc356deac3"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M19",
-      "line": 399,
+      "line": 407,
       "context": "      return r.outcomes[k].yi - f;",
       "from": "r.outcomes[k].yi - f",
       "to": "r.outcomes[k].yi + f",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Between-outcome residual adds fitted network response.",
+        "previousLine": 399
+      },
       "killed": true,
       "failures": [
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "b36ed44fd90cbaf514d6c122f7d3b3a6fcb90a40b4c7586400288ab7f1d31662",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "444e5aa06eeea6ee3fc743091ac03f72350d44f9d902a98f8f2aadfbd1fac786"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M20",
-      "line": 429,
+      "line": 437,
       "context": "          num += rx * ry; dx += rx * rx; dy += ry * ry;",
       "from": "rx * ry",
       "to": "rx + ry",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Residual cross-product uses addition.",
+        "previousLine": 429
+      },
       "killed": true,
       "failures": [
-        "not ok 26 - multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B",
-        "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names",
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 47 - multi-outcome-nma: the result does not depend on the units, with outcomes missing",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "e87630dc25b47ffa801fe55cf2fb79be3f655effd1ed6325245e31d01ee381d2",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "f925a8727a0bc13af6ce60a0aa6dce1a973346da7d8025e3f4521ac3daaa44f8"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M21",
-      "line": 431,
+      "line": 439,
       "context": "        var rho = (dx > 0 && dy > 0) ? num / Math.sqrt(dx * dy) : 0;",
       "from": "dx * dy",
       "to": "dx + dy",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Residual correlation normalization sums the squared norms.",
+        "previousLine": 431
+      },
       "killed": true,
       "failures": [
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 47 - multi-outcome-nma: the result does not depend on the units, with outcomes missing",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "6d9adddb3c7850b68065e79604a0a5578339ea052f7bf21cebdda8a9595cb840",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "123eaa0d1d1aeaf413a7483f225417744da3272accbcd0b09c26c6a6769ab3a2"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M22",
-      "line": 434,
+      "line": 442,
       "context": "        SigmaOut[k3][k4] = rho * seedTaus[k3] * seedTaus[k4];",
       "from": "rho * seedTaus[k3]",
       "to": "rho + seedTaus[k3]",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Between-outcome covariance adds correlation to the first heterogeneity SD.",
+        "previousLine": 434
+      },
       "killed": true,
       "failures": [
-        "not ok 30 - multi-outcome-nma: no ok:true fit has an SE of 0 or a non-PSD Sigma (seeded random 3-outcome networks, missing outcomes)",
-        "not ok 39 - multi-outcome-nma: rho_between is the uncentred residual correlation (R -0.9185357017), not cor(raw y)",
-        "not ok 40 - multi-outcome-nma: default example equals netmeta common effects (tau = 0)",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 47 - multi-outcome-nma: the result does not depend on the units, with outcomes missing",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "7cd6912d86593f7f9f8c676dfee0fcef9f64db98dde38c78ecce7ef1c0d9a95b",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "2dbf3049aed2ce28ca32530597065f7e60270ab8ce0570f6fc383a3615f804b1"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M23",
-      "line": 470,
+      "line": 478,
       "context": "          SigmaOut[ka][kb] = nc.mat[la][lb] * seedTaus[ka] * seedTaus[kb];",
       "from": "seedTaus[ka] * seedTaus[kb]",
       "to": "seedTaus[ka] + seedTaus[kb]",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Repaired covariance sums the heterogeneity SDs.",
+        "previousLine": 470
+      },
       "killed": true,
       "failures": [
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 30 - multi-outcome-nma: no ok:true fit has an SE of 0 or a non-PSD Sigma (seeded random 3-outcome networks, missing outcomes)",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "2b1c9963089dcb78d65dcf4efe9f7fd5ed7def01a4d5e4d1e7c8e7d6664447d1",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "220b7e86531809bc5634b6cc092d892e23a2018f5396ac9de9696efe2135f776"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M24",
-      "line": 495,
+      "line": 503,
       "context": "          v[row] = r.outcomes[ko].sei * r.outcomes[ko].sei;",
       "from": "r.outcomes[ko].sei * r.outcomes[ko].sei",
       "to": "r.outcomes[ko].sei + r.outcomes[ko].sei",
+      "review": {
+        "disposition": "relocated",
+        "reason": "GLS sampling variance doubles the SE rather than squaring it.",
+        "previousLine": 495
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 21 - multi-outcome-nma: complementary outcome rows for one contrast are merged; an outcome given twice is refused",
-        "not ok 40 - multi-outcome-nma: default example equals netmeta common effects (tau = 0)",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 47 - multi-outcome-nma: the result does not depend on the units, with outcomes missing",
-        "not ok 51 - one study per comparison: tau is \"not estimable\", not 0.000, and the page says the results are common-effect",
-        "not ok 54 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "22b80f07d216c554c0d70262e74b177ef978f205a1e6e3d0c5cae644e1891a76",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "81a1cf9ad8fc947613aaf99077de28f78c808112507dfea000d166c21d72f3d4"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M25",
-      "line": 498,
+      "line": 506,
       "context": "          if (iA > 0) X[row][baseCol + (iA - 1)] = -1;",
       "from": "= -1",
       "to": "= +1",
+      "review": {
+        "disposition": "relocated",
+        "reason": "GLS treatment-A design coefficient reverses sign.",
+        "previousLine": 498
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 26 - multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B",
-        "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names",
-        "not ok 40 - multi-outcome-nma: default example equals netmeta common effects (tau = 0)",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "63e5cd7316507cc4fab259631a81c42c49b8fb21230ecb7be86c033975fdef3f",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "38c22b5434bead8548682f7294bd7da5f786ed14782c10215c548744740078ac"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M26",
-      "line": 499,
+      "line": 507,
       "context": "          if (iB > 0) X[row][baseCol + (iB - 1)] = +1;",
       "from": "= +1",
       "to": "= -1",
+      "review": {
+        "disposition": "relocated",
+        "reason": "GLS treatment-B design coefficient reverses sign.",
+        "previousLine": 499
+      },
       "killed": true,
       "failures": [
-        "not ok 1 - multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused",
-        "not ok 3 - multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit",
-        "not ok 19 - multi-outcome-nma: a treatment named __proto__ gets its own effect row",
-        "not ok 21 - multi-outcome-nma: complementary outcome rows for one contrast are merged; an outcome given twice is refused",
-        "not ok 26 - multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B",
-        "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names",
-        "not ok 40 - multi-outcome-nma: default example equals netmeta common effects (tau = 0)",
-        "not ok 46 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
-        "not ok 51 - one study per comparison: tau is \"not estimable\", not 0.000, and the page says the results are common-effect",
-        "not ok 54 - with replication nothing changes: tau as netmeta (0.2645751), B vs A 0.7 (SE 0.2); an estimated tau of 0 stays 0.000",
-        "not ok 59 - multi-outcome-nma: Linde 2015 (response, remission, dropout; 66 studies, 9 drug classes, 3-arm studies, missing outcomes) equals the R reference"
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "59b9d3bc175bbbb19fd7775f543d1cec253658ccbf2b1e8d0f13861dbff7749b",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "13f7040d2c60cc9a2c4c89af20e55ff4dc95dd2bf4b46987ff9a8e306625c868"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M27",
-      "line": 521,
+      "line": 529,
       "context": "      var kArms = rowIdx.length + 1;   // a study with c contrasts has c+1 arms (assuming a hub design)",
       "from": "rowIdx.length + 1",
       "to": "rowIdx.length + 2",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Unused local arm count still has no readers; buildStudySigma still receives rowIdx.length.",
+        "previousLine": 521
+      },
       "killed": false,
       "failures": [],
       "tests": 60,
       "skipped": 0,
-      "tapSha256": "b1c4f0c7fdf3364bf071e4cf9719d4f5f82daadc4fcfb48e2ec61837451d0fa4",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "830968a8a6a7d0b7ef4bbca9d0e3f5066c29f7316496fbd802f743fb856d2474"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "d56fccdddaffcf06a00b33a77806e55cf4a63aae3592ff44545cab3d6f59ffde"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-audit6.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "edb8a73d4593ea1bda10ae8a732cc2ac83f03006b0e3c6f5a5643f5db81ecada"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-multiarm-tau2.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "787fbceab4be109f1979653e3906f4cfa583a668e8e310de531778d23d1639ce"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-reference.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "6464a20548c2a7eb68087c8b0ff32066b5919607c6d0e8f60017cbd9c8eba925"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-multi-outcome-nma-tau-not-estimable.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "549e0c6aed0b00b2fb59d7d069e92268adb1532f2ffd35e8a7685501d8c872d9"
+        },
+        {
+          "file": "hub/shared/tests/unit/real-networks-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "d0d2ecd0d3554ea6c58fa319165cb1fe1f5a42bd9baa52096d7d1be2df1f1a77"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M28",
-      "line": 588,
+      "line": 596,
       "context": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
       "from": "ci_lo: b - Z975 * se",
       "to": "ci_lo: b + Z975 * se",
+      "review": {
+        "disposition": "relocated",
+        "reason": "GLS lower confidence limit has the wrong sign.",
+        "previousLine": 588
+      },
       "killed": true,
       "failures": [
         "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
         "not ok 30 - multi-outcome-nma: no ok:true fit has an SE of 0 or a non-PSD Sigma (seeded random 3-outcome networks, missing outcomes)"
       ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "f8cd83319ba238672c2395917ff5a3c0f73febcd26fa561d01404ffedc71a087",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "55792949cc99ddc2919f41831df7ca009f49a65ed2058a923803bbc9ea4e0ddd"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
+            "not ok 30 - multi-outcome-nma: no ok:true fit has an SE of 0 or a non-PSD Sigma (seeded random 3-outcome networks, missing outcomes)"
+          ],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "24392400635ed118b0e3a7df6df5e77fd3a4bf8d00df1b38d69fd9e855d3c528"
+        }
+      ],
       "proof": null
     },
     {
       "id": "M29",
-      "line": 588,
-      "context": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
-      "from": "ci_hi: b + Z975 * se",
-      "to": "ci_hi: b - Z975 * se",
-      "killed": true,
-      "failures": [
-        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
-        "not ok 30 - multi-outcome-nma: no ok:true fit has an SE of 0 or a non-PSD Sigma (seeded random 3-outcome networks, missing outcomes)"
-      ],
-      "tests": 60,
-      "skipped": 0,
-      "tapSha256": "4ce682e2ef6ea27c6c5d00c039e1f662165a59dba961257e284da627f8736c21",
-      "proof": null
-    },
-    {
-      "id": "M30",
-      "line": 588,
-      "context": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
-      "from": "ci_hi: b + Z975 * se",
-      "to": "ci_hi: b + Z975 / se",
+      "line": 260,
+      "context": "      taus.push(Math.sqrt(Math.max(0, (Q - df) / denom)));",
+      "from": "Math.max(0, (Q - df) / denom)",
+      "to": "denom > 1e-12 * w.reduce(function (sum, value) { return sum + value; }, 0) ? Math.max(0, (Q - df) / denom) : 0",
+      "review": {
+        "disposition": "replaced",
+        "reason": "Replace redundant upper-limit sign reversal with the removed relative-trace cutoff in the new tau calculation, suppressing valid dominant-weight heterogeneity.",
+        "previousLine": 588,
+        "previousContext": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
+        "previousFrom": "ci_hi: b + Z975 * se",
+        "previousTo": "ci_hi: b - Z975 * se"
+      },
       "killed": false,
       "failures": [],
       "tests": 60,
       "skipped": 0,
-      "tapSha256": "59bf531e127dfeda35aad4f7836ca98a5e11b6a7d1c5e2b8e61a6be60cb4680b",
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a5d36dca705e3165da42ba016cfdfdfd5a46b43f0521aa6853adef469600ee1a"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "18021e61566e6b692328563143a4464a8ab5d89ba7556edfa05057402214a701"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-audit6.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "6b4038d5c2bf628d54518f0e213da7eabcbd612926badd57d9b3ee615060e2d3"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-multiarm-tau2.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "492f3d67e3498bc922acd9ae8e1e2d9c54b24b5dfd6812df1c7c909e68f2e1ed"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-reference.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "ce03e1b54205caac5633aa60f549606e3aae2da5f3078b1c23896ca68ded17ef"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-multi-outcome-nma-tau-not-estimable.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "95104667ab4175d1171aee9b612840300cfe6511177b371edccd03c38914d7b6"
+        },
+        {
+          "file": "hub/shared/tests/unit/real-networks-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "2d2dd8d188c8547f622e3a3613ebd1681f3e96ab5f60a8bdf473c62f6d73fa00"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M30",
+      "line": 596,
+      "context": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
+      "from": "ci_hi: b + Z975 * se",
+      "to": "ci_hi: b + Z975 / se",
+      "review": {
+        "disposition": "relocated",
+        "reason": "GLS upper confidence limit divides by SE instead of multiplying.",
+        "previousLine": 588
+      },
+      "killed": false,
+      "failures": [],
+      "tests": 60,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "c518d670b025355b9fcdf4b8aa48ec59349288069d1ac56d805c32cb7f4f9aae"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "cc42c000446dba0cbc4a80f5ddf7b3ee3f517fa9b8a18a166d02a95a65b20650"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-audit6.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "bb7302fd80c0e4b573e9eee5f78f1ffbf76f61d8c91684dd9993e1917967d40a"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-multiarm-tau2.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "c24c8c1e0bbb0002e78f1122209e0eea9cde1b464b737e43885579ed6bdefb5c"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-reference.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "3c05cd5fa382cba6736b34c4b2766068c0bd53c762b36fda61840e951a0ee3bb"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-multi-outcome-nma-tau-not-estimable.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "9c4ece23df6a7d9590bfd8e6263939a97f8503e0f3ecb825568f7780b21e0282"
+        },
+        {
+          "file": "hub/shared/tests/unit/real-networks-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "4a3d6e46d5d35b656b56cb2dde35ae3bf13aa29eaf3c64725489f902870633ff"
+        }
+      ],
       "proof": null
     }
   ]

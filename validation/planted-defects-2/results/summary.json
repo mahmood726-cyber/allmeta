@@ -13,12 +13,12 @@
     {
       "page": "multi-outcome-nma",
       "planted": 30,
-      "killedBefore": 27,
+      "killedBefore": 26,
       "killedAfter": 28,
       "equivalent": 2,
       "cosmetic": 0,
-      "testsAdded": 1,
-      "gapsClosed": 1
+      "testsAdded": 2,
+      "gapsClosed": 2
     },
     {
       "page": "cross-network",
@@ -53,20 +53,20 @@
     {
       "page": "cross-design",
       "planted": 30,
-      "killedBefore": 30,
+      "killedBefore": 29,
       "killedAfter": 30,
       "equivalent": 0,
       "cosmetic": 0,
-      "testsAdded": 0,
-      "gapsClosed": 0
+      "testsAdded": 1,
+      "gapsClosed": 1
     }
   ],
   "totals": {
     "planted": 180,
-    "killedBefore": 158,
+    "killedBefore": 156,
     "killedAfter": 171,
     "equivalent": 4,
     "cosmetic": 5,
-    "testsAdded": 8
+    "testsAdded": 10
   }
 }

@@ -227,7 +227,7 @@
     },
     "multi-outcome-nma": {
       "file": "shared/multi-outcome-nma.js",
-      "sourceSha256": "6dc8e2a4cba8e81cf69195778fedb1a3bbc5d9528f1fdd85ecd31b9c96be6d3e",
+      "sourceSha256": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
       "tests": [
         "multi-outcome-nma-r-validation.test.mjs",
         "b12-network-review.test.mjs",
@@ -243,211 +243,394 @@
           "line": 106,
           "context": "    var n = kArms * K;",
           "from": "kArms * K",
-          "to": "kArms + K"
+          "to": "kArms + K",
+          "review": {
+            "disposition": "retained",
+            "reason": "Study covariance dimension adds arm-contrast and outcome counts.",
+            "previousLine": 106
+          }
         },
         {
           "id": "M02",
           "line": 113,
           "context": "            Sigma[a * K + o][b * K + op] = G[a][b] * SigmaOutcomes[o][op];",
           "from": "G[a][b] * SigmaOutcomes[o][op]",
-          "to": "G[a][b] + SigmaOutcomes[o][op]"
+          "to": "G[a][b] + SigmaOutcomes[o][op]",
+          "review": {
+            "disposition": "retained",
+            "reason": "Kronecker covariance combines factors by addition.",
+            "previousLine": 113
+          }
         },
         {
           "id": "M03",
           "line": 128,
           "context": "        var th = (M[q][q] - M[p][p]) / (2 * M[p][q]);",
           "from": "2 * M[p][q]",
-          "to": "3 * M[p][q]"
+          "to": "3 * M[p][q]",
+          "review": {
+            "disposition": "retained",
+            "reason": "Jacobi rotation changes the angle denominator; the orthogonal-similarity interpretation still applies and requires renewed differential evidence.",
+            "previousLine": 128
+          }
         },
         {
           "id": "M04",
           "line": 129,
           "context": "        var t = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1));",
           "from": "th * th + 1",
-          "to": "th * th - 1"
+          "to": "th * th - 1",
+          "review": {
+            "disposition": "retained",
+            "reason": "Jacobi tangent loses the positive radicand offset.",
+            "previousLine": 129
+          }
         },
         {
           "id": "M05",
           "line": 130,
           "context": "        var c = 1 / Math.sqrt(t * t + 1), sn = t * c, a, b;",
           "from": "t * t + 1",
-          "to": "t * t - 1"
+          "to": "t * t - 1",
+          "review": {
+            "disposition": "retained",
+            "reason": "Jacobi cosine loses the positive normalization offset.",
+            "previousLine": 130
+          }
         },
         {
           "id": "M06",
           "line": 195,
           "context": "      var df = rows.length - nBasic;",
           "from": "rows.length - nBasic",
-          "to": "rows.length + nBasic"
+          "to": "rows.length + nBasic",
+          "review": {
+            "disposition": "retained",
+            "reason": "Generalized DL residual degrees of freedom add the parameter count.",
+            "previousLine": 195
+          }
         },
         {
           "id": "M07",
           "line": 209,
           "context": "        w[i] = 1 / rows[i].vi;",
           "from": "1 / rows[i].vi",
-          "to": "1 * rows[i].vi"
+          "to": "1 * rows[i].vi",
+          "review": {
+            "disposition": "retained",
+            "reason": "Generalized DL weights use variance instead of precision.",
+            "previousLine": 209
+          }
         },
         {
           "id": "M08",
           "line": 210,
           "context": "        if (rows[i].iA > 0) Xk[i][rows[i].iA - 1] = -1;",
           "from": "= -1",
-          "to": "= +1"
+          "to": "= +1",
+          "review": {
+            "disposition": "retained",
+            "reason": "Generalized DL treatment-A design coefficient reverses sign.",
+            "previousLine": 210
+          }
         },
         {
           "id": "M09",
           "line": 211,
           "context": "        if (rows[i].iB > 0) Xk[i][rows[i].iB - 1] = +1;",
           "from": "= +1",
-          "to": "= -1"
+          "to": "= -1",
+          "review": {
+            "disposition": "retained",
+            "reason": "Generalized DL treatment-B design coefficient reverses sign.",
+            "previousLine": 211
+          }
         },
         {
           "id": "M10",
-          "line": 221,
+          "line": 218,
           "context": "          XtWy[a] += Xk[i2][a] * w[i2] * rows[i2].yi;",
           "from": "w[i2] * rows[i2].yi",
-          "to": "w[i2] + rows[i2].yi"
+          "to": "w[i2] + rows[i2].yi",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Weighted outcome normal equation adds weight and response.",
+            "previousLine": 221
+          }
         },
         {
           "id": "M11",
-          "line": 223,
+          "line": 220,
           "context": "            XtWX[a][b] += Xk[i2][a] * w[i2] * Xk[i2][b];",
           "from": "w[i2] * Xk[i2][b]",
-          "to": "w[i2] + Xk[i2][b]"
+          "to": "w[i2] + Xk[i2][b]",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Weighted design normal equation adds weight and design coefficient.",
+            "previousLine": 223
+          }
         },
         {
           "id": "M12",
-          "line": 224,
-          "context": "            XtW2X[a][b] += Xk[i2][a] * w[i2] * w[i2] * Xk[i2][b];",
-          "from": "w[i2] * w[i2]",
-          "to": "w[i2] + w[i2]"
+          "line": 248,
+          "context": "          for (var b3 = 0; b3 < nBasic; b3++) Xi[i4][a3] += Xk[i4][b3] * XtWXinv[b3][a3];",
+          "from": "Xk[i4][b3] * XtWXinv[b3][a3]",
+          "to": "Xk[i4][b3] + XtWXinv[b3][a3]",
+          "review": {
+            "disposition": "replaced",
+            "reason": "Replace removed X-prime-W-squared-X mutation with addition in the new X-times-inverse-information projection product.",
+            "previousLine": 224,
+            "previousContext": "            XtW2X[a][b] += Xk[i2][a] * w[i2] * w[i2] * Xk[i2][b];",
+            "previousFrom": "w[i2] * w[i2]",
+            "previousTo": "w[i2] + w[i2]"
+          }
         },
         {
           "id": "M13",
-          "line": 243,
+          "line": 239,
           "context": "        var e = rows[i3].yi - fitv;",
           "from": "rows[i3].yi - fitv",
-          "to": "rows[i3].yi + fitv"
+          "to": "rows[i3].yi + fitv",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Generalized DL residual adds fitted response.",
+            "previousLine": 243
+          }
         },
         {
           "id": "M14",
-          "line": 244,
+          "line": 240,
           "context": "        Q += w[i3] * e * e;",
           "from": "e * e",
-          "to": "e + e"
+          "to": "e + e",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Generalized DL Q uses a doubled residual instead of its square.",
+            "previousLine": 244
+          }
         },
         {
           "id": "M15",
-          "line": 250,
-          "context": "      var denom = trW - trTerm;",
-          "from": "trW - trTerm",
-          "to": "trW + trTerm"
+          "line": 254,
+          "context": "          denom += w[i5] * residual * residual;",
+          "from": "w[i5] * residual * residual",
+          "to": "w[j] * residual * residual",
+          "review": {
+            "disposition": "replaced",
+            "reason": "Replace removed trace-subtraction mutation with the wrong row weight in the new sum of weighted squared residual-matrix entries.",
+            "previousLine": 250,
+            "previousContext": "      var denom = trW - trTerm;",
+            "previousFrom": "trW - trTerm",
+            "previousTo": "trW + trTerm"
+          }
         },
         {
           "id": "M16",
-          "line": 252,
-          "context": "      taus.push(Math.sqrt(denom > 1e-12 * trW ? Math.max(0, (Q - df) / denom) : 0));",
+          "line": 260,
+          "context": "      taus.push(Math.sqrt(Math.max(0, (Q - df) / denom)));",
           "from": "Q - df",
-          "to": "Q + df"
+          "to": "Q + df",
+          "review": {
+            "disposition": "adapted",
+            "reason": "Adapt degrees-of-freedom sign reversal to the new cancellation-free tau expression.",
+            "previousLine": 252,
+            "previousContext": "      taus.push(Math.sqrt(denom > 1e-12 * trW ? Math.max(0, (Q - df) / denom) : 0));",
+            "previousFrom": "Q - df",
+            "previousTo": "Q + df"
+          }
         },
         {
           "id": "M17",
-          "line": 333,
+          "line": 341,
           "context": "        into.outcomes[mk] = { yi: sign * mo.yi, sei: mo.sei };",
           "from": "sign * mo.yi",
-          "to": "sign + mo.yi"
+          "to": "sign + mo.yi",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Merged contrast orientation adds rather than multiplies the direction sign.",
+            "previousLine": 333
+          }
         },
         {
           "id": "M18",
-          "line": 385,
+          "line": 393,
           "context": "        return { yi: r.outcomes[k].yi, vi: r.outcomes[k].sei * r.outcomes[k].sei,",
           "from": "r.outcomes[k].sei * r.outcomes[k].sei",
-          "to": "r.outcomes[k].sei + r.outcomes[k].sei"
+          "to": "r.outcomes[k].sei + r.outcomes[k].sei",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Seed sampling variance doubles the SE rather than squaring it.",
+            "previousLine": 385
+          }
         },
         {
           "id": "M19",
-          "line": 399,
+          "line": 407,
           "context": "      return r.outcomes[k].yi - f;",
           "from": "r.outcomes[k].yi - f",
-          "to": "r.outcomes[k].yi + f"
+          "to": "r.outcomes[k].yi + f",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Between-outcome residual adds fitted network response.",
+            "previousLine": 399
+          }
         },
         {
           "id": "M20",
-          "line": 429,
+          "line": 437,
           "context": "          num += rx * ry; dx += rx * rx; dy += ry * ry;",
           "from": "rx * ry",
-          "to": "rx + ry"
+          "to": "rx + ry",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Residual cross-product uses addition.",
+            "previousLine": 429
+          }
         },
         {
           "id": "M21",
-          "line": 431,
+          "line": 439,
           "context": "        var rho = (dx > 0 && dy > 0) ? num / Math.sqrt(dx * dy) : 0;",
           "from": "dx * dy",
-          "to": "dx + dy"
+          "to": "dx + dy",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Residual correlation normalization sums the squared norms.",
+            "previousLine": 431
+          }
         },
         {
           "id": "M22",
-          "line": 434,
+          "line": 442,
           "context": "        SigmaOut[k3][k4] = rho * seedTaus[k3] * seedTaus[k4];",
           "from": "rho * seedTaus[k3]",
-          "to": "rho + seedTaus[k3]"
+          "to": "rho + seedTaus[k3]",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Between-outcome covariance adds correlation to the first heterogeneity SD.",
+            "previousLine": 434
+          }
         },
         {
           "id": "M23",
-          "line": 470,
+          "line": 478,
           "context": "          SigmaOut[ka][kb] = nc.mat[la][lb] * seedTaus[ka] * seedTaus[kb];",
           "from": "seedTaus[ka] * seedTaus[kb]",
-          "to": "seedTaus[ka] + seedTaus[kb]"
+          "to": "seedTaus[ka] + seedTaus[kb]",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Repaired covariance sums the heterogeneity SDs.",
+            "previousLine": 470
+          }
         },
         {
           "id": "M24",
-          "line": 495,
+          "line": 503,
           "context": "          v[row] = r.outcomes[ko].sei * r.outcomes[ko].sei;",
           "from": "r.outcomes[ko].sei * r.outcomes[ko].sei",
-          "to": "r.outcomes[ko].sei + r.outcomes[ko].sei"
+          "to": "r.outcomes[ko].sei + r.outcomes[ko].sei",
+          "review": {
+            "disposition": "relocated",
+            "reason": "GLS sampling variance doubles the SE rather than squaring it.",
+            "previousLine": 495
+          }
         },
         {
           "id": "M25",
-          "line": 498,
+          "line": 506,
           "context": "          if (iA > 0) X[row][baseCol + (iA - 1)] = -1;",
           "from": "= -1",
-          "to": "= +1"
+          "to": "= +1",
+          "review": {
+            "disposition": "relocated",
+            "reason": "GLS treatment-A design coefficient reverses sign.",
+            "previousLine": 498
+          }
         },
         {
           "id": "M26",
-          "line": 499,
+          "line": 507,
           "context": "          if (iB > 0) X[row][baseCol + (iB - 1)] = +1;",
           "from": "= +1",
-          "to": "= -1"
+          "to": "= -1",
+          "review": {
+            "disposition": "relocated",
+            "reason": "GLS treatment-B design coefficient reverses sign.",
+            "previousLine": 499
+          }
         },
         {
           "id": "M27",
-          "line": 521,
+          "line": 529,
           "context": "      var kArms = rowIdx.length + 1;   // a study with c contrasts has c+1 arms (assuming a hub design)",
           "from": "rowIdx.length + 1",
-          "to": "rowIdx.length + 2"
+          "to": "rowIdx.length + 2",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Unused local arm count still has no readers; buildStudySigma still receives rowIdx.length.",
+            "previousLine": 521
+          }
         },
         {
           "id": "M28",
-          "line": 588,
+          "line": 596,
           "context": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
           "from": "ci_lo: b - Z975 * se",
-          "to": "ci_lo: b + Z975 * se"
+          "to": "ci_lo: b + Z975 * se",
+          "review": {
+            "disposition": "relocated",
+            "reason": "GLS lower confidence limit has the wrong sign.",
+            "previousLine": 588
+          }
         },
         {
           "id": "M29",
-          "line": 588,
-          "context": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
-          "from": "ci_hi: b + Z975 * se",
-          "to": "ci_hi: b - Z975 * se"
+          "line": 260,
+          "context": "      taus.push(Math.sqrt(Math.max(0, (Q - df) / denom)));",
+          "from": "Math.max(0, (Q - df) / denom)",
+          "to": "denom > 1e-12 * w.reduce(function (sum, value) { return sum + value; }, 0) ? Math.max(0, (Q - df) / denom) : 0",
+          "review": {
+            "disposition": "replaced",
+            "reason": "Replace redundant upper-limit sign reversal with the removed relative-trace cutoff in the new tau calculation, suppressing valid dominant-weight heterogeneity.",
+            "previousLine": 588,
+            "previousContext": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
+            "previousFrom": "ci_hi: b + Z975 * se",
+            "previousTo": "ci_hi: b - Z975 * se"
+          }
         },
         {
           "id": "M30",
-          "line": 588,
+          "line": 596,
           "context": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
           "from": "ci_hi: b + Z975 * se",
-          "to": "ci_hi: b + Z975 / se"
+          "to": "ci_hi: b + Z975 / se",
+          "review": {
+            "disposition": "relocated",
+            "reason": "GLS upper confidence limit divides by SE instead of multiplying.",
+            "previousLine": 588
+          }
         }
+      ],
+      "review": {
+        "date": "2026-12-28",
+        "reason": "Main merged draft #2282 dominant-weight cancellation fix. Re-reviewed all 30 sites against the new functions and callers before renewing this LF-normalized source hash. Removed trace sites were adapted/replaced; one redundant SE/CI site was exchanged for a dominant-weight regression. Existing test lists and test files are unchanged; result test hashes will be recaptured only by fresh runs.",
+        "previousSourceSha256": "6dc8e2a4cba8e81cf69195778fedb1a3bbc5d9528f1fdd85ecd31b9c96be6d3e",
+        "reviewedMutants": 30,
+        "changedArithmeticMutants": [
+          "M12",
+          "M15",
+          "M16",
+          "M29"
+        ],
+        "previousCounts": {
+          "killedBefore": 27,
+          "killedAfter": 28,
+          "equivalent": 2,
+          "cosmetic": 0
+        }
+      },
+      "addedTests": [
+        "planted-defects-2-multi-outcome-nma-cancellation.test.mjs"
       ]
     },
     "cross-network": {
@@ -1136,7 +1319,7 @@
     },
     "cross-design": {
       "file": "shared/cross-design.js",
-      "sourceSha256": "1fcbc52a5620a7f36b5ee1a7ba6116e794e2d375e068eb584e38530e19adf1af",
+      "sourceSha256": "96ace1dc29c77415f27c53913ee29272479f1656db6b72c68be3a25b2ece4721",
       "tests": [
         "cross-design-r-validation.test.mjs",
         "b11-planted-gaps-cross-design.test.mjs",
@@ -1154,212 +1337,392 @@
           "line": 43,
           "context": "    var w = vi.map(function (v) { return 1 / v; });",
           "from": "1 / v",
-          "to": "1 * v"
+          "to": "1 * v",
+          "review": {
+            "disposition": "retained",
+            "reason": "DL inverse-variance weights become variances.",
+            "previousLine": 43
+          }
         },
         {
           "id": "M02",
           "line": 47,
           "context": "    var muFE = swy / sw;",
           "from": "swy / sw",
-          "to": "swy * sw"
+          "to": "swy * sw",
+          "review": {
+            "disposition": "retained",
+            "reason": "DL fixed-effect mean multiplies by total precision instead of dividing.",
+            "previousLine": 47
+          }
         },
         {
           "id": "M03",
           "line": 57,
           "context": "    return Math.max(0, (Q - (k - 1)) / denom);",
           "from": "Q - (k - 1)",
-          "to": "Q + (k - 1)"
+          "to": "Q + (k - 1)",
+          "review": {
+            "disposition": "retained",
+            "reason": "DL adds rather than subtracts residual degrees of freedom.",
+            "previousLine": 57
+          }
         },
         {
           "id": "M04",
           "line": 63,
           "context": "      var w = 1 / (vi[i] + tau2);",
           "from": "vi[i] + tau2",
-          "to": "vi[i] - tau2"
+          "to": "vi[i] - tau2",
+          "review": {
+            "disposition": "retained",
+            "reason": "Random-effects pool subtracts heterogeneity from sampling variance.",
+            "previousLine": 63
+          }
         },
         {
           "id": "M05",
           "line": 64,
           "context": "      sw += w; swy += w * yi[i];",
           "from": "w * yi[i]",
-          "to": "w + yi[i]"
+          "to": "w + yi[i]",
+          "review": {
+            "disposition": "retained",
+            "reason": "IV pool adds weights to responses instead of weighting responses; retained in _ivPool, not the identical power-prior line.",
+            "previousLine": 64
+          }
         },
         {
           "id": "M06",
           "line": 70,
           "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw) };",
           "from": "swy / sw",
-          "to": "swy * sw"
+          "to": "swy * sw",
+          "review": {
+            "disposition": "retained",
+            "reason": "IV pooled mean multiplies by total precision.",
+            "previousLine": 70
+          }
         },
         {
           "id": "M07",
-          "line": 70,
-          "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw) };",
-          "from": "1 / sw",
-          "to": "2 / sw"
+          "line": 129,
+          "context": "      var term = w[i] * ((before + suffix[i + 1]) / sw);",
+          "from": "before + suffix[i + 1]",
+          "to": "sw - w[i]",
+          "review": {
+            "disposition": "replaced",
+            "reason": "Replace the redundant IV SE numerator mutation with subtraction of the dominant weight from the total in the new weighted trace; this reintroduces cancellation.",
+            "previousLine": 70,
+            "previousContext": "    return { mu: swy / sw, se: Math.sqrt(1 / sw) };",
+            "previousFrom": "1 / sw",
+            "previousTo": "2 / sw"
+          }
         },
         {
           "id": "M08",
           "line": 93,
           "context": "    var pi = core ? core.predictionInterval({ mu: p.mu, se: p.se, tau2: tau2, k: yi.length }, 0.95) : null;",
           "from": "0.95",
-          "to": "0.90"
+          "to": "0.90",
+          "review": {
+            "disposition": "retained",
+            "reason": "Naive prediction interval uses 90% instead of 95% coverage.",
+            "previousLine": 93
+          }
         },
         {
           "id": "M09",
           "line": 97,
           "context": "      ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,",
           "from": "ci_lo: p.mu - Z975 * p.se",
-          "to": "ci_lo: p.mu + Z975 * p.se"
+          "to": "ci_lo: p.mu + Z975 * p.se",
+          "review": {
+            "disposition": "retained",
+            "reason": "Naive lower confidence limit has the wrong sign.",
+            "previousLine": 97
+          }
         },
         {
           "id": "M10",
           "line": 97,
           "context": "      ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,",
           "from": "ci_hi: p.mu + Z975 * p.se",
-          "to": "ci_hi: p.mu - Z975 * p.se"
+          "to": "ci_hi: p.mu - Z975 * p.se",
+          "review": {
+            "disposition": "retained",
+            "reason": "Naive upper confidence limit has the wrong sign.",
+            "previousLine": 97
+          }
         },
         {
           "id": "M11",
           "line": 117,
           "context": "      w[i] = ai[i] / vi[i];",
           "from": "ai[i] / vi[i]",
-          "to": "ai[i] * vi[i]"
+          "to": "ai[i] * vi[i]",
+          "review": {
+            "disposition": "retained",
+            "reason": "Power-prior generalized-Q weights multiply by variance.",
+            "previousLine": 117
+          }
         },
         {
           "id": "M12",
-          "line": 119,
-          "context": "      sw2v += w[i] * w[i] * vi[i]; sw2 += w[i] * w[i];",
-          "from": "w[i] * w[i] * vi[i]",
-          "to": "w[i] * w[i] + vi[i]"
+          "line": 130,
+          "context": "      denom += term; expectedQ += term * vi[i]; before += w[i];",
+          "from": "term * vi[i]",
+          "to": "term + vi[i]",
+          "review": {
+            "disposition": "replaced",
+            "reason": "Replace removed sw2v mutation with addition instead of multiplication by sampling variance in the new expected-Q trace.",
+            "previousLine": 119,
+            "previousContext": "      sw2v += w[i] * w[i] * vi[i]; sw2 += w[i] * w[i];",
+            "previousFrom": "w[i] * w[i] * vi[i]",
+            "previousTo": "w[i] * w[i] + vi[i]"
+          }
         },
         {
           "id": "M13",
-          "line": 124,
-          "context": "    var denom = sw - sw2 / sw;",
-          "from": "sw - sw2 / sw",
-          "to": "sw + sw2 / sw"
+          "line": 129,
+          "context": "      var term = w[i] * ((before + suffix[i + 1]) / sw);",
+          "from": "before + suffix[i + 1]",
+          "to": "before - suffix[i + 1]",
+          "review": {
+            "disposition": "replaced",
+            "reason": "Replace removed subtractive denominator mutation with subtraction of the suffix from the prefix in the new positive cross-product denominator.",
+            "previousLine": 124,
+            "previousContext": "    var denom = sw - sw2 / sw;",
+            "previousFrom": "sw - sw2 / sw",
+            "previousTo": "sw + sw2 / sw"
+          }
         },
         {
           "id": "M14",
-          "line": 126,
-          "context": "    return Math.max(0, (Q - (swv - sw2v / sw)) / denom);",
-          "from": "Q - (swv - sw2v / sw)",
-          "to": "Q + (swv - sw2v / sw)"
+          "line": 136,
+          "context": "    return Math.max(0, (Q - expectedQ) / denom);",
+          "from": "Q - expectedQ",
+          "to": "Q + expectedQ",
+          "review": {
+            "disposition": "adapted",
+            "reason": "Adapt the expected-Q sign reversal to its new named accumulator: add expectedQ rather than subtract it.",
+            "previousLine": 126,
+            "previousContext": "    return Math.max(0, (Q - (swv - sw2v / sw)) / denom);",
+            "previousFrom": "Q - (swv - sw2v / sw)",
+            "previousTo": "Q + (swv - sw2v / sw)"
+          }
         },
         {
           "id": "M15",
-          "line": 142,
+          "line": 152,
           "context": "      var w = mult / (vi[i] + tau2);",
           "from": "mult / (vi[i] + tau2)",
-          "to": "mult * (vi[i] + tau2)"
+          "to": "mult * (vi[i] + tau2)",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Posterior power-prior weights multiply by total variance.",
+            "previousLine": 142
+          }
         },
         {
           "id": "M16",
-          "line": 161,
+          "line": 172,
           "context": "      ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
           "from": "ci_lo: mu - Z975 * se",
-          "to": "ci_lo: mu + Z975 * se"
+          "to": "ci_lo: mu + Z975 * se",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Power-prior lower confidence limit has the wrong sign.",
+            "previousLine": 161
+          }
         },
         {
           "id": "M17",
-          "line": 161,
+          "line": 172,
           "context": "      ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
           "from": "ci_hi: mu + Z975 * se",
-          "to": "ci_hi: mu - Z975 * se"
+          "to": "ci_hi: mu - Z975 * se",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Power-prior upper confidence limit has the wrong sign.",
+            "previousLine": 161
+          }
         },
         {
           "id": "M18",
-          "line": 216,
+          "line": 227,
           "context": "        deltaObs = poolO.mu - poolR.mu;",
           "from": "poolO.mu - poolR.mu",
-          "to": "poolO.mu + poolR.mu"
+          "to": "poolO.mu + poolR.mu",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Estimated observational bias adds the RCT mean.",
+            "previousLine": 216
+          }
         },
         {
           "id": "M19",
-          "line": 217,
+          "line": 228,
           "context": "        deltaSE = Math.sqrt(poolO.se * poolO.se + poolR.se * poolR.se);",
           "from": "poolO.se * poolO.se +",
-          "to": "poolO.se * poolO.se -"
+          "to": "poolO.se * poolO.se -",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Bias variance subtracts the independent RCT variance.",
+            "previousLine": 217
+          }
         },
         {
           "id": "M20",
-          "line": 232,
+          "line": 243,
           "context": "      ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,",
           "from": "ci_lo: mu - Z975 * sePost",
-          "to": "ci_lo: mu + Z975 * sePost"
+          "to": "ci_lo: mu + Z975 * sePost",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Design-bias lower confidence limit has the wrong sign.",
+            "previousLine": 232
+          }
         },
         {
           "id": "M21",
-          "line": 232,
+          "line": 243,
           "context": "      ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,",
           "from": "ci_hi: mu + Z975 * sePost",
-          "to": "ci_hi: mu - Z975 * sePost"
+          "to": "ci_hi: mu - Z975 * sePost",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Design-bias upper confidence limit has the wrong sign.",
+            "previousLine": 232
+          }
         },
         {
           "id": "M22",
-          "line": 252,
+          "line": 263,
           "context": "    return { biasVar: bv, delta: pO.mu === null ? null : pO.mu - poolR.mu };",
           "from": "pO.mu - poolR.mu",
-          "to": "pO.mu + poolR.mu"
+          "to": "pO.mu + poolR.mu",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Leave-one-out bias adds the RCT mean.",
+            "previousLine": 252
+          }
         },
         {
           "id": "M23",
-          "line": 270,
+          "line": 281,
           "context": "      if (deltaSE !== null && ds.some(function (d) { return Math.abs(d - deltaObs) > deltaSE; })) {",
           "from": "Math.abs(d - deltaObs)",
-          "to": "Math.abs(d + deltaObs)"
+          "to": "Math.abs(d + deltaObs)",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Bias stability measures a sum instead of a deviation from the full estimate.",
+            "previousLine": 270
+          }
         },
         {
           "id": "M24",
-          "line": 309,
+          "line": 320,
           "context": "      var z0 = Object.assign(base, { mu: pR.mu, sePost: pR.se, ci_lo: pR.mu - Z975 * pR.se, ci_hi: pR.mu + Z975 * pR.se, obs_share: 0, biasVar: null });",
           "from": "ci_lo: pR.mu - Z975 * pR.se",
-          "to": "ci_lo: pR.mu + Z975 * pR.se"
+          "to": "ci_lo: pR.mu + Z975 * pR.se",
+          "review": {
+            "disposition": "relocated",
+            "reason": "No-observational-study prior fallback lower limit has the wrong sign.",
+            "previousLine": 309
+          }
         },
         {
           "id": "M25",
-          "line": 309,
+          "line": 320,
           "context": "      var z0 = Object.assign(base, { mu: pR.mu, sePost: pR.se, ci_lo: pR.mu - Z975 * pR.se, ci_hi: pR.mu + Z975 * pR.se, obs_share: 0, biasVar: null });",
           "from": "ci_hi: pR.mu + Z975 * pR.se",
-          "to": "ci_hi: pR.mu - Z975 * pR.se"
+          "to": "ci_hi: pR.mu - Z975 * pR.se",
+          "review": {
+            "disposition": "relocated",
+            "reason": "No-observational-study prior fallback upper limit has the wrong sign.",
+            "previousLine": 309
+          }
         },
         {
           "id": "M26",
-          "line": 316,
+          "line": 327,
           "context": "    var wR = 1 / (pR.se * pR.se), vO = pO.se * pO.se + prior.sd * prior.sd;",
           "from": "pO.se * pO.se +",
-          "to": "pO.se * pO.se -"
+          "to": "pO.se * pO.se -",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Prior-adjusted observational variance subtracts prior variance.",
+            "previousLine": 316
+          }
         },
         {
           "id": "M27",
-          "line": 317,
+          "line": 328,
           "context": "    var wO = vO > 0 ? 1 / vO : Infinity, muO = pO.mu - prior.mean;",
           "from": "pO.mu - prior.mean",
-          "to": "pO.mu + prior.mean"
+          "to": "pO.mu + prior.mean",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Observational mean adds instead of subtracting prior bias.",
+            "previousLine": 317
+          }
         },
         {
           "id": "M28",
-          "line": 320,
+          "line": 331,
           "context": "    else { var sw = wR + wO; mu = (wR * pR.mu + wO * muO) / sw; se = Math.sqrt(1 / sw); share = wO / sw; }",
           "from": "wR + wO",
-          "to": "wR - wO"
+          "to": "wR - wO",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Prior pooling subtracts observational precision from RCT precision.",
+            "previousLine": 320
+          }
         },
         {
           "id": "M29",
-          "line": 320,
+          "line": 331,
           "context": "    else { var sw = wR + wO; mu = (wR * pR.mu + wO * muO) / sw; se = Math.sqrt(1 / sw); share = wO / sw; }",
           "from": "share = wO / sw",
-          "to": "share = wO * sw"
+          "to": "share = wO * sw",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Observational share multiplies by total precision.",
+            "previousLine": 320
+          }
         },
         {
           "id": "M30",
-          "line": 321,
+          "line": 332,
           "context": "    return Object.assign(base, { mu: mu, sePost: se, ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se, biasVar: bv, obs_share: share, mu_rct: pR.mu, se_rct: pR.se, mu_obs_corrected: muO, se_obs_corrected: Math.sqrt(vO) });",
           "from": "ci_hi: mu + Z975 * se",
-          "to": "ci_hi: mu - Z975 * se"
+          "to": "ci_hi: mu - Z975 * se",
+          "review": {
+            "disposition": "relocated",
+            "reason": "Combined prior upper confidence limit has the wrong sign.",
+            "previousLine": 321
+          }
         }
-      ]
+      ],
+      "review": {
+        "date": "2026-12-28",
+        "reason": "Main merged draft #2282 dominant-weight cancellation fix. Re-reviewed all 30 sites against the new functions and callers before renewing this LF-normalized source hash. Removed trace sites were adapted/replaced; one redundant SE/CI site was exchanged for a dominant-weight regression. Existing test lists and test files are unchanged; result test hashes will be recaptured only by fresh runs.",
+        "previousSourceSha256": "1fcbc52a5620a7f36b5ee1a7ba6116e794e2d375e068eb584e38530e19adf1af",
+        "reviewedMutants": 30,
+        "changedArithmeticMutants": [
+          "M07",
+          "M12",
+          "M13",
+          "M14"
+        ],
+        "previousCounts": {
+          "killedBefore": 30,
+          "killedAfter": 30,
+          "equivalent": 0,
+          "cosmetic": 0
+        }
+      }
     }
   }
 }
