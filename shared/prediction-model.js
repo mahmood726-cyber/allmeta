@@ -43,17 +43,22 @@
   // c = 2 * integral over x > 0 of expit(sqrt(2) * sd * x) * dnorm(x).
   function cFromSdLP(sd) {
     if (na(sd)) return NaN;
-    var total = 0, panels = 48, width = 12 / panels, k = Math.SQRT2 * sd, c0 = 1 / Math.sqrt(2 * Math.PI);
+    // For sd > 1 integrate 1-c with u = sqrt(2)*sd*x. Its transition then has
+    // unit scale even for very large sd; fixed x panels can miss it entirely.
+    // The omitted u > 50 tail is < 2*dnorm(0)*exp(-50)/(sqrt(2)*sd).
+    var complement = sd > 1;
+    var total = 0, panels = 48, width = (complement ? 50 : 12) / panels, k = Math.SQRT2 * sd, c0 = 1 / Math.sqrt(2 * Math.PI);
     for (var p = 0; p < panels; p++) {
       var mid = (p + 0.5) * width, half = width / 2;
       for (var j = 0; j < 10; j++) {
         for (var s = -1; s <= 1; s += 2) {
           var x = mid + s * half * GLX[j];
-          total += GLW[j] * half * expit(k * x) * c0 * Math.exp(-0.5 * x * x);
+          var normalX = complement ? x / k : x;
+          total += GLW[j] * half * expit(complement ? -x : k * x) * c0 * Math.exp(-0.5 * normalX * normalX);
         }
       }
     }
-    return 2 * total;
+    return complement ? 1 - 2 * total / k : 2 * total;
   }
 
   // Variance of a c-statistic from the numbers of participants and events. method 4: Newcombe's
