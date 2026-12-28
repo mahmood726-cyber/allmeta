@@ -86,6 +86,8 @@
 <script src="cwb.js"></script>
 <script src="cwb-ui.js"></script>
   <script src="../shared/build-info.js"></script>
+  <script src="../shared/cluster-loo.js"></script>
+  <script src="../shared/cluster-loo-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
 </head>
@@ -326,6 +328,7 @@
           <tbody id="coef-body"></tbody>
         </table>
       </div>
+      <section id="cluster-loo" style="margin-top:1.5rem;min-width:0"></section>
       <div class="sens-bar">
         <button type="button" class="secondary" id="btn-rho-sens" aria-describedby="rho-sens-help">ρ sensitivity (ρ = 0 to 1)</button>
         <span class="help" id="rho-sens-help">Refits at ρ = 0, 0.2, 0.4, 0.6, 0.8 and 1 (robumeta's <code>sensitivity()</code> grid) and adds df, confidence intervals and p-values, flagging any coefficient whose sign or 5% significance changes.</span>
@@ -398,8 +401,10 @@
       $("rho-slider").disabled = live; $("btn-rho-tip").disabled = live;
     }
     var keepTip = false, lastTip = null;
+    var clusterLoo = window.AlmClusterLooUI && window.AlmClusterLooUI.mount({target:'cluster-loo',basename:'rve-meta',watch:['src','f-model','f-rho','f-names','f-centre']});
 
     function clearResults() {
+      if (clusterLoo) clusterLoo.reset();
       window.__almLastRVE = null; lastResult = null; lastState = null; lastSens = null;
       $("coef-body").innerHTML = "";
       $("rho-sens").hidden = true; $("rho-sens").innerHTML = "";
@@ -541,6 +546,7 @@
       lastState = { rows: parsed.rows, fitRows: fitRows, names: names, coefNames: coefNames, rho: rho, centred: centred, model: model };
       lastResult = E.buildResult({ rawRows: parsed.rows, names: names, rho: rho, model: model, centred: centred, means: means, fit: fit, summary: summary,
         kappa: kappa, warnings: warnings, parseInfo: parsed, buildInfo: window.AlmBuildInfo });
+      if (clusterLoo) clusterLoo.set({rows:fitRows,model:model,rho:rho,names:coefNames,fit:fit,summary:summary});
       var frozen = lastResult;
       window.__almLastRVE = function () { return frozen; };
       setExportsEnabled(true);
