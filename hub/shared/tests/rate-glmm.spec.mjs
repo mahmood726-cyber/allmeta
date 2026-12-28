@@ -3,10 +3,44 @@
 // change, and the CSV / R script / JSON downloads carry the same numbers.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { cases as cmelCases } from './fixtures/cmel-likelihood-cases.mjs';
 
 const ref = JSON.parse(readFileSync(new URL('../../../rate-glmm/validate/rate-glmm-reference.json', import.meta.url), 'utf8'));
 const refCase = (set, model, nAGQ, group) => ref.cases.find(c => c.set === set && c.model === model && c.nAGQ === nAGQ && (group == null || c.group === group));
 const state = page => page.evaluate(() => window.__almRateGlmm.fit);
+
+for (const [name, rows] of Object.entries(cmelCases).filter(([name]) => name !== 'single')) {
+  test(`CM.EL accuracy guard and result state: ${name}`, async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#btn-json')).toBeEnabled();
+    await page.selectOption('#f-model', 'CM.EL');
+    await page.fill('#f-data', 'study,events_1,time_1,events_2,time_2\n' + rows.map((r,i)=>[`S${i}`,...r].join(',')).join('\n'));
+    await page.click('#btn-run');
+    if (['ratio 1.2','eight varying ratios'].includes(name)) {
+      const f=await state(page);
+      expect(f.likelihoodCheck.difference).toBeLessThanOrEqual(.05);
+      await expect(page.locator('#btn-json')).toBeEnabled();
+      return;
+    }
+    await expect(page.locator('#result')).toContainText(/CM\.EL.*(?:not identifiable|likelihood accuracy)/);
+    for (const selector of ['#tbl-main','#tbl-studies','#tbl-het','#plot svg']) await expect(page.locator(selector)).toHaveCount(0);
+    for (const id of ['btn-csv','btn-json','btn-r']) await expect(page.locator('#'+id)).toBeDisabled();
+    await expect(page.locator('#analysis-status')).toBeHidden();
+    expect(await page.evaluate(()=>window.__almRateGlmm)).toBeNull();
+  });
+}
+
+test('accepted CM.EL reports the independent final likelihood in JSON', async ({page}) => {
+  await open(page);
+  await page.selectOption('#f-model','CM.EL');
+  await page.fill('#f-data','study,events_1,time_1,events_2,time_2\nS1,1,1,3,1');
+  await page.click('#btn-run');
+  const f=await state(page);
+  expect(Math.abs(f.likelihoodCheck.logLik-Math.log(27/64))).toBeLessThan(1e-6);
+  const [download]=await Promise.all([page.waitForEvent('download'),page.click('#btn-json')]);
+  const exported=JSON.parse(readFileSync(await download.path(),'utf8')).result;
+  expect(exported.likelihoodCheck).toEqual(f.likelihoodCheck);
+});
 
 test('H008: nonidentifiable CM.EL clears the prior result and disables all exports', async ({ page }) => {
   await open(page);
