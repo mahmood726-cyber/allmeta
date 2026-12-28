@@ -75,7 +75,20 @@ test('DTA GLMM: shuffle, margin swap, reported log-likelihood equals logLikAt, n
 // Found by the margin-swap check: on the boundary (between-study correlation near +-1) the bivariate fit can stop
 // below the highest REML value; swapping sensitivity and specificity then reaches a higher one. The page is a port
 // of mada/mvmeta (BFGS from the same start), which probably stops at the same place, so the number is left as it is
-// until it is decided. Reported as a todo, not a failure.
+// until it is decided. Reported as a todo, not a failure. mada 0.5.12 gives the same lower value (checked on pc2). Opt-in repair: fit(rows, { highestStart: true }).
 test('bivariate DTA: the same optimum whichever margin is called "sensitivity" (known gap, todo)', { todo: 'boundary optimum; changing it changes shown numbers' }, () => {
   assert.equal(gaps.length, 0, gaps.length + ' data set(s):\n' + gaps.join('\n'));
+});
+
+// The opt-in repair: with highestStart the fit no longer depends on which margin is called "sensitivity".
+// mada 0.5.12 (R 4.6.0) gives the lower value for the same data (checked on pc2: 15.388978 and 39.568533, as the page).
+test('bivariate DTA with highestStart: same likelihood whichever margin is called "sensitivity"', () => {
+  const c = collector(); let n = 0, changed = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const rows = studies(seed, 5 + (seed % 14)); let a, b, d; try { a = D.fit(rows, { method: 'reml', highestStart: true }); b = D.fit(swap(rows), { method: 'reml', highestStart: true }); d = D.fit(rows, { method: 'reml' }); } catch (e) { continue; } n++;
+    if (a.logLik > d.logLik + 1e-3) changed++;
+    c.ok(`seed=${seed} highest start`, Math.abs(a.logLik - b.logLik) < 1e-5 && a.logLik >= d.logLik - 1e-9, `as given ${a.logLik}, swapped ${b.logLik}, mada-style ${d.logLik}`);
+  }
+  assert.ok(n >= 30 && changed >= 1, `fits ${n}, changed ${changed}`);
+  c.done(assert);
 });
