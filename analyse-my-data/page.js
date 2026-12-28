@@ -353,10 +353,29 @@
   });
   $("mbin").addEventListener("change", go);
   $("clear").addEventListener("click", function () { V.fresh(false); closeBook(); earlier = ""; $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Plan my analysis.")); $("out").appendChild(p); state = null; gen++; });
-  // ---- files: text, or an Excel workbook (shared/xlsx-read.js) ----
-  var book = null, bookNo = 0;
+  // ---- files: text, Excel (shared/xlsx-read.js), or RevMan (shared/revman-reader.js) ----
+  var book = null, bookNo = 0, revman = null, revmanChoices = [];
   function fileTrouble(title, text) { $("out").textContent = ""; var p = panel(title); p.appendChild(msg("err", text)); $("out").appendChild(p); }
-  function closeBook() { book = null; bookNo++; $("sheet-row").hidden = true; $("sheet-note").textContent = ""; }
+  function closeBook() { book = null; revman = null; revmanChoices = []; bookNo++; $("sheet-row").hidden = true; $("sheet-note").textContent = ""; $("revman-row").hidden = true; $("revman-note").textContent = ""; }
+  function takeRevman() {
+    V.fresh(false); saved = null; wanted = undefined; $("opts").hidden = true;
+    $("data").value = ""; state = null; gen++;
+    if ($("revman-choice").value === "") { fileTrouble("Choose a RevMan outcome", "Choose one comparison, outcome and subgroup above. Subgroups are not merged."); return; }
+    var t = window.AlmRevman.table(revman, revmanChoices[Number($("revman-choice").value)]);
+    $("revman-note").textContent = t.notes.join(" ");
+    if (!t.read) { fileTrouble("Not carried over", "This selection has no supported complete arm rows. See the import note above."); return; }
+    $("data").value = t.text; $("outcome-name").value = t.name; wanted = t.measure; plan();
+  }
+  function openRevman(review) {
+    revman = review; revmanChoices = window.AlmRevman.choices(review);
+    var sel = $("revman-choice"); sel.textContent = "";
+    var empty = el("option", null, "Choose an outcome and subgroup..."); empty.value = ""; sel.appendChild(empty);
+    revmanChoices.forEach(function (c, i) { var option = el("option", null, c.label); option.value = String(i); sel.appendChild(option); });
+    $("revman-row").hidden = false;
+    $("revman-note").textContent = review.title + ". " + revmanChoices.length + " selections available. Only one selection is carried over; subgroups are not merged.";
+    takeRevman();
+  }
+  $("revman-choice").addEventListener("change", function () { if (revman) takeRevman(); });
   function known(t) { return !!A.detect(A.parseTable(t)).type; }
   function takeSheet(i) {
     var s = book.sheets[i], t = window.AlmXlsx.table(s, known); $("sheet").value = String(i); V.fresh(false);
@@ -369,12 +388,16 @@
     if (f.size > max * 1e6) { fileTrouble("File too large", "The file is larger than " + max + " MB; paste the study rows instead."); return; }
     f.arrayBuffer().then(function (b) {
       b = new Uint8Array(b); if (mine !== bookNo) return;
-      if (!excel && !(b[0] === 0x50 && b[1] === 0x4b && b[2] === 3) && !(b[0] === 0xd0 && b[1] === 0xcf)) { $("data").value = window.AlmXlsx.decode(b); V.fresh(false); plan(); return; }
-      return window.AlmXlsx.open(b).then(function (w) {
-        if (mine !== bookNo) return; book = w; var sel = $("sheet"), at = -1; sel.textContent = "";
-        w.sheets.forEach(function (s, i) { var o = el("option", null, s.name + (s.hidden ? " (hidden)" : "")); o.value = String(i); sel.appendChild(o); var t = at < 0 && !s.hidden && window.AlmXlsx.table(s, known); if (t && t.recognised) at = i; });
-        if (at < 0) w.sheets.forEach(function (s, i) { if (at < 0 && !s.hidden && window.AlmXlsx.table(s, known)) at = i; });
-        $("sheet-row").hidden = w.sheets.length < 2; takeSheet(Math.max(at, 0));
+      return window.AlmRevman.recognises(b, f.name).then(function (isRevman) {
+        if (mine !== bookNo) return;
+        if (isRevman) return window.RevmanReader.parse(b.buffer, { jszip: window.JSZip }).then(function (review) { if (mine === bookNo) openRevman(review); });
+        if (!excel && !(b[0] === 0x50 && b[1] === 0x4b && b[2] === 3) && !(b[0] === 0xd0 && b[1] === 0xcf)) { $("data").value = window.AlmXlsx.decode(b); V.fresh(false); plan(); return; }
+        return window.AlmXlsx.open(b).then(function (w) {
+          if (mine !== bookNo) return; book = w; var sel = $("sheet"), at = -1; sel.textContent = "";
+          w.sheets.forEach(function (s, i) { var o = el("option", null, s.name + (s.hidden ? " (hidden)" : "")); o.value = String(i); sel.appendChild(o); var t = at < 0 && !s.hidden && window.AlmXlsx.table(s, known); if (t && t.recognised) at = i; });
+          if (at < 0) w.sheets.forEach(function (s, i) { if (at < 0 && !s.hidden && window.AlmXlsx.table(s, known)) at = i; });
+          $("sheet-row").hidden = w.sheets.length < 2; takeSheet(Math.max(at, 0));
+        });
       });
     }).catch(function (e) { if (mine === bookNo) fileTrouble("The file could not be opened", e.message); });
   }

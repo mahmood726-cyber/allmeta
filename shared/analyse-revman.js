@@ -1,0 +1,73 @@
+/* RevManReader output to the existing Analyse table input. No effect-size calculations. */
+(function (global) {
+  "use strict";
+  function reason(o) {
+    return o.type === "iv" ? "generic inverse-variance: effects and SEs, not arm data" :
+      o.type === "o_e_var" ? "O-E and variance: summary effects, not arm data" :
+      ["binary", "continuous"].indexOf(o.type) < 0 ? "unsupported outcome type" : "";
+  }
+  function choices(review) {
+    var result = [];
+    review.comparisons.forEach(function (c, ci) {
+      c.outcomes.forEach(function (o, oi) {
+        var groups = [];
+        o.studies.forEach(function (s) { if (groups.indexOf(s.subgroup || null) < 0) groups.push(s.subgroup || null); });
+        if (!groups.length || reason(o)) groups = [null];
+        groups.forEach(function (g) {
+          result.push({ comparison: ci, outcome: oi, subgroup: g,
+            label: c.name + " / " + o.name + (g ? " / " + g : " / ungrouped rows") + (reason(o) ? " (not carried over)" : "") });
+        });
+      });
+    });
+    return result;
+  }
+  function clean(x) { return String(x == null ? "" : x).replace(/[\r\n\t]+/g, " "); }
+  function cell(x) { return '"' + clean(x).replace(/"/g, '""') + '"'; }
+  function table(review, choice) {
+    var c = review.comparisons[choice.comparison], o = c.outcomes[choice.outcome];
+    var notes = [], rows = [], total = 0, invalid = 0, otherGroup = 0;
+    review.comparisons.forEach(function (co, ci) {
+      co.outcomes.forEach(function (out, oi) {
+        var n = out.studies.length + (out.notReadRows || 0); total += n;
+        if (ci !== choice.comparison || oi !== choice.outcome) {
+          notes.push("Not carried over: " + clean(co.name) + " / " + clean(out.name) + ": " + n + " rows (" + (reason(out) || "another outcome; not selected") + ").");
+        }
+      });
+    });
+    if (reason(o)) notes.push("Not carried over: " + reason(o) + ".");
+    else o.studies.forEach(function (s) {
+      if ((s.subgroup || null) !== choice.subgroup) { otherGroup++; return; }
+      var a = s.arms[0], b = s.arms[1];
+      var valid = a && b && [a, b].every(function (arm) {
+        return Number.isInteger(arm.n) && arm.n > 0 && (o.type === "binary" ?
+          Number.isInteger(arm.events) && arm.events >= 0 && arm.events <= arm.n :
+          Number.isFinite(arm.mean) && Number.isFinite(arm.sd) && arm.sd > 0);
+      });
+      if (!valid) { invalid++; return; }
+      var label = clean(s.name || s.id) + (s.year == null ? "" : " " + s.year);
+      rows.push([label].concat(o.type === "binary" ? [a.events, a.n, b.events, b.n] : [a.mean, a.sd, a.n, b.mean, b.sd, b.n]));
+    });
+    notes.unshift(rows.length + " rows read; " + (total - rows.length) + " rows left out across the file.");
+    notes.push("RevMan arm order retained: treatment = " + clean(o.arm1Name) + "; control = " + clean(o.arm2Name) + ".");
+    notes.push("Subgroups are not merged. Selected: " + clean(choice.subgroup || "ungrouped rows") + "; " + otherGroup + " readable rows in other subgroups left out.");
+    notes.push((o.notReadRows || 0) + " rows in this outcome not read by the RevMan reader (missing or invalid counts, means or SDs); their subgroup is not available.");
+    if (invalid) notes.push(invalid + " additional rows left out: impossible arm counts or non-positive SDs.");
+    if (o.sharedArms && o.sharedArms.length) notes.push("Shared arms flagged in this outcome: " + o.sharedArms.map(function (s) { return clean(s.study) + " / " + clean(s.arm); }).join(", ") + ". Rows may not be independent; shared-arm covariance is not modelled.");
+    notes.push("RevMan model settings, weights and pooled results are not imported. Review the analysis plan.");
+    var header = o.type === "binary" ? "study,events_treatment,n_treatment,events_control,n_control" : "study,mean_treatment,sd_treatment,n_treatment,mean_control,sd_control,n_control";
+    var text = rows.length ? notes.map(function (n) { return "# " + n; }).join("\n") + "\n" + header + "\n" + rows.map(function (r) { return r.map(cell).join(","); }).join("\n") : "";
+    return { text: text, notes: notes, read: rows.length, left: total - rows.length, measure: o.effectMeasure, name: choice.label };
+  }
+  function recognises(bytes, name) {
+    if (/\.(rm5|rm6|revman)$/i.test(name)) return Promise.resolve(true);
+    var raw = new TextDecoder().decode(bytes);
+    if (/<COCHRANE_REVIEW(?:\s|>)/.test(raw)) return Promise.resolve(true);
+    if (global.RevmanReader._isZip(bytes.buffer)) {
+      return global.JSZip.loadAsync(bytes).then(function (zip) { return !zip.file("xl/workbook.xml"); });
+    }
+    return Promise.resolve(false);
+  }
+  var api = { choices: choices, table: table, recognises: recognises };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  global.AlmRevman = api;
+})(typeof window !== "undefined" ? window : globalThis);
