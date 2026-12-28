@@ -337,8 +337,9 @@
       const df = k - 1;
       // Q-based I2 is the historical output convention; retain it explicitly.
       const I2 = df > 0 && Q0 > df ? 100*(Q0-df)/Q0 : 0;
-      const fixed=weightedSums(studies,0);
-      const typical=df>0 ? df/(fixed.sw-fixed.sw2/fixed.sw) : NaN;
+      let sw=0, cross=0;
+      for (const s of studies) { const w=1/s.v; cross+=w*sw; sw+=w; }
+      const typical=df>0 ? df/(2*(cross/sw)) : NaN;
       const I2Model=df>0 && tau2>0 ? 100*tau2/(tau2+typical) : 0;
       const pQ = df > 0 ? chiSqSF(Q0, df) : NaN; // upper tail computed directly: 1-CDF cancels to 0 for large Q
       // V6-04: HKSJ small-sample correction (Hartung-Knapp-Sidik-Jonkman) on

@@ -355,7 +355,9 @@ class MetaAnalysisMethods {
 
         // Convert to I² bounds
         // I² = τ² / (τ² + typical_variance)
-        const typicalVar = (n - 1) * sumW / (sumW ** 2 - sumW2);
+        let prefix = 0, cross = 0;
+        for (const wi of w) { cross += wi * prefix; prefix += wi; }
+        const typicalVar = (n - 1) / (2 * (cross / sumW));
 
         const I2_lower = tauSq_lower / (tauSq_lower + typicalVar) * 100;
         const I2_upper = tauSq_upper / (tauSq_upper + typicalVar) * 100;

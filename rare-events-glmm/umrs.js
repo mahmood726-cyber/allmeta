@@ -335,8 +335,10 @@
     // I2 / H2 from escalc(measure = "OR") with add = 1/2, to = "only0": vt = (k - 1) / tr(P)
     const vi = sts.map((s) => { const z0 = s.a === 0 || s.b === 0 || s.c === 0 || s.d === 0 ? 0.5 : 0;
       return 1 / (s.a + z0) + 1 / (s.b + z0) + 1 / (s.c + z0) + 1 / (s.d + z0); });
-    const sw = vi.reduce((x, v) => x + 1 / v, 0), sw2 = vi.reduce((x, v) => x + 1 / (v * v), 0);
-    const vt = (k - 1) / (sw - sw2 / sw);
+    const sw = vi.reduce((x, v) => x + 1 / v, 0);
+    let prefix = 0, cross = 0;
+    for (const v of vi) { const w = 1 / v; cross += w * prefix; prefix += w; }
+    const vt = (k - 1) / (2 * (cross / sw));
     const llML = -ml.f / 2, llFE = -fe.f / 2, llQE = qe ? -qe.f / 2 : NaN, parms = 4, n = 2 * k;
     let QEW = null, QEWnote = null;
     const sepLabels = sts.filter((s) => s.sepT).map((s) => s.label);

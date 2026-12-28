@@ -280,9 +280,9 @@
       const I2 = df > 0 ? Math.max(0, 100 * (Q0 - df) / Q0) : 0;
       let I2tau = 0;
       if (df > 0) {
-        let sw = 0, sw2 = 0;
-        for (const s of studies) { const w = 1 / s.v; sw += w; sw2 += w * w; }
-        const s2 = df * sw / (sw * sw - sw2);
+        let sw = 0, cross = 0;
+        for (const s of studies) { const w = 1 / s.v; cross += w * sw; sw += w; }
+        const s2 = df / (2 * (cross / sw));
         I2tau = (tau2 + s2) > 0 ? 100 * tau2 / (tau2 + s2) : 0;
       }
       // Q-profile (Viechtbauer 2007) 95% CI for I²/τ² via the shared module.

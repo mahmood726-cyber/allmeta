@@ -48,9 +48,9 @@
   // test: "z" | "t" | "knha" | "adhoc" (knha/adhoc intervals already come from pool()).
   function extend(fit, yi, vi, test, level) {
     var core = global.AlmMaCore, k = yi.length, df = k - 1, alpha = 1 - (level || 0.95);
-    var sw = 0, swsq = 0;
-    for (var i = 0; i < k; i++) { var w = 1 / vi[i]; sw += w; swsq += w * w; }
-    var s2 = df * sw / (sw * sw - swsq);          // Higgins-Thompson typical within-study variance (metafor vt)
+    var sw = 0, cross = 0;
+    for (var i = 0; i < k; i++) { var w = 1 / vi[i]; cross += w * sw; sw += w; }
+    var s2 = df / (2 * (cross / sw));          // Higgins-Thompson typical within-study variance (metafor vt)
     var ciLo = fit.ciLo, ciHi = fit.ciHi;
     if (test === "t") { var tq = core._qt(1 - alpha / 2, df); ciLo = fit.mu - tq * fit.se; ciHi = fit.mu + tq * fit.se; }
     var pi = core.predictionInterval({ mu: fit.mu, se: fit.se, tau2: fit.tau2, k: k }, level || 0.95);
