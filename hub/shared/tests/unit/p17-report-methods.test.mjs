@@ -120,14 +120,18 @@ for (const format of formats) {
 
   test(`plant P17-R2: ${format} Methods follows model and interval changes after registration`, async () => {
     const h = setup();
-    for (const [model, interval, estimator] of [['PM', 'adhoc', /Paule–Mandel/], ['DL', 'z', /DerSimonian–Laird/], ['FE', 'z', /fixed-effect/]]) {
+    for (const [model, interval, estimator] of [['REML', 'z', /REML/], ['REML', 'knha', /REML/], ['PM', 'adhoc', /Paule–Mandel/], ['DL', 'z', /DerSimonian–Laird/], ['FE', 'z', /fixed-effect/]]) {
       h.model(model); h.interval(interval);
       const main = methods((await h.download('main', format)).text, format);
       assert.match(main, model === 'FE' ? /fixed-effect/ : new RegExp(model));
-      assert.match(main, /Wald/); assert.doesNotMatch(main, /HKSJ/);
+      assert.match(main, interval === 'z' ? /normal \(Wald\)/ : /HKSJ/);
+      assert.doesNotMatch(main, interval === 'z' ? /HKSJ/ : /Wald/);
+      if (interval !== 'z') assert.match(main, /k − 1 degrees of freedom/);
+      if (interval === 'adhoc') assert.match(main, /scaling factor floored at 1/);
       const panel = methods((await h.download('sensitivity', format)).text, format);
       assert.match(panel, estimator);
       if (interval === 'adhoc') assert.match(panel, /scaling factor floored at 1/);
+      else if (interval === 'knha') assert.match(panel, /confidence interval used.*HKSJ/);
       else assert.match(panel, /normal \(Wald\)/);
     }
   });
@@ -138,6 +142,9 @@ for (const format of formats) {
     assert.match(m, /HKSJ is not applicable to the fixed-effect model/);
     assert.match(m, /compar(?:es|ison).*REML.*PM.*DL.*FE/s);
     assert.doesNotMatch(m, /confidence interval used.*HKSJ|Random-effects pooling/);
+    const main = methods((await h.download('main', format)).text, format);
+    assert.match(main, /HKSJ is not applicable to the fixed-effect model/);
+    assert.doesNotMatch(main, /Wald|confidence interval used/);
   });
 
   test(`plant P17-R2: empty ${format} reports do not claim a completed pooling analysis`, async () => {
@@ -165,18 +172,36 @@ test('control: on-screen Methods follows selected FE, HKSJ and ad-hoc intervals'
   h.interval('adhoc'); assert.match(h.nodes.get('alm-plus-prose').innerHTML, /scaling factor floored at 1/);
 });
 
-test('control: selecting HKSJ preserves main Wald results and every main export payload', async () => {
-  const h = setup(), before = clone(h.window._almLastCorrMA()), exports = new Map();
+test('control: selecting HKSJ updates main intervals and every export while preserving estimates and sensitivity cells', async () => {
+  const h = setup(), before = clone(h.window._almLastCorrMA()), cells = clone(h.window._almCorrPlus().cells), exports = new Map();
   for (const format of ['json', 'csv', 'md', ...formats]) exports.set(format, await h.download('main', format));
-  h.interval('knha');
-  assert.deepEqual(clone(h.window._almLastCorrMA()), before);
-  const panel = h.window._almCorrPlus();
-  assert.notEqual(panel.cells.find(c => c.method === 'REML' && c.test === 'knha').r_lo, before.r_lo);
-  for (const format of ['json', 'csv', 'md', ...formats]) {
-    const after = await h.download('main', format), expected = exports.get(format);
-    assert.equal(after.name, expected.name);
-    assert.equal(formats.includes(format) ? results(after.text, format) : after.text,
-      formats.includes(format) ? results(expected.text, format) : expected.text, format);
+  for (const interval of ['knha', 'adhoc', 'z']) {
+    h.interval(interval);
+    const main = clone(h.window._almLastCorrMA());
+    const cell = cells.find(c => c.method === 'REML' && c.test === interval);
+    assert.equal(main.test, interval);
+    assert.deepEqual(clone(h.window._almCorrPlus().cells), cells, 'the sensitivity grid is unchanged');
+    const changed = ['test', 'se_z', 'r_lo', 'r_hi', 'r_pi_lo', 'r_pi_hi'];
+    for (const key of Object.keys(before).filter(key => !changed.includes(key)))
+      assert.deepEqual(main[key], before[key], key + ' is unchanged');
+    for (const key of changed.filter(key => key !== 'test')) assert.equal(main[key], cell[key], key);
+    if (interval !== 'z') assert.notEqual(main.r_lo, before.r_lo, 'fixture distinguishes HKSJ from Wald');
+    for (const format of ['json', 'csv', 'md', ...formats]) {
+      const after = await h.download('main', format), original = exports.get(format);
+      assert.equal(after.name, original.name);
+      const content = formats.includes(format) ? results(after.text, format) : after.text;
+      if (format === 'json') assert.deepEqual(JSON.parse(content), main);
+      else for (const key of ['test', 'se_z', 'r_lo', 'r_hi', 'r_pi_lo', 'r_pi_hi']) {
+        const line = format === 'csv' ? `${key},${main[key]}` : format === 'report-txt' ? `${key}: ${main[key]}` : `| ${key} | ${main[key]} |`;
+        if (format === 'md' || format === 'report-md') {
+          const row = content.split('\n').find(line => line.split('|')[1]?.trim() === key);
+          assert.ok(row, `${interval} ${format} ${key}`);
+          assert.equal(row.split('|')[2].trim(), String(main[key]), `${interval} ${format} ${key}`);
+        } else assert.ok(content.split(/\r?\n/).includes(line), `${interval} ${format} ${key}`);
+      }
+      if (interval !== 'z') assert.ok(!content.includes(String(before.r_lo)), `${format}: old Wald lower bound is absent`);
+      else assert.equal(content, formats.includes(format) ? results(original.text, format) : original.text, `${format}: returning to Wald restores the export`);
+    }
   }
 });
 
