@@ -719,7 +719,10 @@
         // Begg-Mazumdar denominator can be zero or near-zero when v_i ≈ v*;
         // in that degenerate case skip (tStar undefined).
         var tStar = diff > 0 ? ((r.te - origin) - thetaOffset) / Math.sqrt(diff) : null;
-        return { tStar: tStar, v: v[i] };
+        // Allow rounding in centering/studentization, relative to the input
+        // magnitudes: an absolute residual tolerance invents ties near zero.
+        var tieTol = 16 * Number.EPSILON * (Math.abs(r.te) + Math.abs(origin) + Math.abs(thetaOffset)) / Math.sqrt(diff);
+        return { tStar: tStar, v: v[i], tieTol: tieTol };
       }).filter(function (p) { return p.tStar !== null; });
 
       var m = pairs.length;
@@ -730,8 +733,12 @@
       // its minimum to avoid order-dependent or transitive tolerance chains.
       var sorted = pairs.slice().sort(function (a, b) { return a.tStar - b.tStar; });
       var anchor = sorted[0].tStar;
+      var anchorTol = sorted[0].tieTol;
       for (var a = 0; a < sorted.length; a++) {
-        if (sorted[a].tStar - anchor > 1e-12) anchor = sorted[a].tStar;
+        if (sorted[a].tStar - anchor > anchorTol + sorted[a].tieTol) {
+          anchor = sorted[a].tStar;
+          anchorTol = sorted[a].tieTol;
+        }
         sorted[a].tStar = anchor;
       }
 
