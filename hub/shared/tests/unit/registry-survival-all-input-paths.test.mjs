@@ -78,7 +78,7 @@ const CASES = [
   ["two survival values for one time", A, (t) => { t.arms[0].km_points.splice(4, 0, { t: 9, S: .3 }); }, "warn", /Arm e: survival not met at \d of \d points, most at time/],
   ["curve point before time 0", A, (t) => { t.arms[0].km_points.unshift({ t: -2, S: 1 }); }, "warn", /km_points before time 0/],
   ["events not met", A, (t) => { t.arms[0].total_events = 200; t.arms[1].total_events = 128; }, "warn", /registry total is 200 events/],
-  ["events for every arm, table and total constraints both met", A, (t) => { t.arms[0].total_events = 86; t.arms[1].total_events = 128; }, "warn", /QP used the number-at-risk table.*Both constraints met/],
+  ["events for every arm, curve and table constraints checked first", A, (t) => { t.arms[0].total_events = 86; t.arms[1].total_events = 128; }, "warn", /Curve kept within.*number-at-risk table kept.*difference/],
   ["more events than patients", A, (t) => { t.arms[0].total_events = 201; }, "refuse", /201/],
   ["events that are not whole", A, (t) => { t.arms[0].total_events = 86.5; }, "refuse", /86\.5/],
   ["competing events", A, (t) => { t.arms.forEach((a) => { a.competing_events = 20; }); }, "warn", /times of the (\d+ )?competing events are not posted/],

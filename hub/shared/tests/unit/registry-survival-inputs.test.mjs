@@ -57,9 +57,10 @@ test("QP uses the table and totals and displays their constraint report", () => 
   const t = TRIAL(); t.arms[0].total_events = 150; t.arms[1].total_events = 128;
   const p = page(), r = p.run(t);
   assert.equal(r.method, "qp");
-  assert.equal(events(r)[0], 150);
+  assert.notEqual(events(r)[0], 150, 'wrong total cannot override the curve and table');
   assert.equal(r.arms[0].constraints.nar.met, true);
-  assert.match(p.text("verdict-box"), /QP used the number-at-risk table.*Both constraints met/i);
+  assert.ok(r.arms[0].constraints.curve.max_deviation<=.01);
+  assert.match(p.text("verdict-box"), /Curve kept within.*difference.*Constraint not met: total_events/i);
 });
 
 test("survival in percent is refused, not clamped to 1", () => {

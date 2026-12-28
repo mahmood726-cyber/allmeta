@@ -472,21 +472,23 @@
     return { ipd, tS, Svec };
   }
 
-  // Table-constrained extension of the total-only QP (local draft, December 2026).
-  // Project its event/censor schedule onto the risk-table constraints:
-  //   min 1/2 ||x - x_QP||^2, x >= 0,
-  //   sum_{j in risk interval b} (d_j+c_j) = n_b-n_{b+1}, sum_j d_j = E.
-  // Event support is restricted to intervals where the posted curve falls; the
-  // unobserved tail is censor-only. Thus E can exceed the supported capacity.
-  // In that case retain the table and use the closest feasible E, reporting it.
-  // This fits a schedule, not an exact KM curve; C2 separately reports curve error.
-  // NAR means time >= t (just BEFORE t); all departures lie inside [t_b,t_{b+1}).
-  function reconstructArmQPNar(arm, flags) {
-    const N = arm.N, nar = arm.nar_points.slice().sort((a, b) => a.t - b.t);
+  // Curve/table-first extension of the QP route. Fractional censor mass is solved
+  // per risk interval; phi is the fraction censored before that cell's events.
+  // Bisection tunes phi to the posted total. A bounded integer beam then keeps
+  // the actual KM within 0.01 at EVERY posted point and the risk table exact.
+  // Feasibility below is for this censor-placement model/search, not a proof
+  // about all possible IPD. No events are invented beyond the observed curve.
+  function reconstructArmQPNar(arm, flags, riskTargets) {
+    const N = arm.N, nar = (riskTargets || arm.nar_points).slice().sort((a, b) => a.t - b.t);
+    const pts = arm.km_points.slice().sort((a, b) => a.t - b.t);
     if (!Number.isInteger(N) || N <= 0) throw new Error('Number at risk requires a positive integer N');
-    const base = reconstructArmQP(Object.assign({}, arm, { nar_points: [] }), flags);
-    const end = arm.follow_up_max == null ? base.tS[base.tS.length - 1] : arm.follow_up_max;
-    if (!Number.isFinite(end) || end < base.tS[base.tS.length - 1]) throw new Error('Risk table/curve exceeds follow-up');
+    if (!pts.length || pts.some((p, i) => !Number.isFinite(p.t) || p.t < 0 || !Number.isFinite(p.S) ||
+        p.S < 0 || p.S > 1 || (i && (p.t <= pts[i-1].t || p.S > pts[i-1].S))))
+      throw new Error('Curve requires distinct times and nonincreasing survival in [0,1]');
+    if (pts[0].t > 0) pts.unshift({ t: 0, S: 1 });
+    if (Math.abs(pts[0].S - 1) > .01) throw new Error('Curve at zero is incompatible with N at risk');
+    const last = pts[pts.length-1].t, end = arm.follow_up_max == null ? last : arm.follow_up_max;
+    if (!Number.isFinite(end) || end < last) throw new Error('Risk table/curve exceeds follow-up');
     let prev = { t: -1, n: N };
     for (const p of nar) {
       if (!Number.isFinite(p.t) || p.t < 0 || p.t > end || p.t <= prev.t ||
@@ -495,105 +497,201 @@
       prev = p;
     }
     if (nar[0].t > 0) nar.unshift({ t: 0, n: N });
-    if (arm.total_events != null && (!Number.isInteger(arm.total_events) || arm.total_events < 0 || arm.total_events > N))
+    const requested = arm.total_events;
+    if (requested != null && (!Number.isInteger(requested) || requested < 0 || requested > N))
       throw new Error('Invalid total_events for risk-table reconstruction');
-    const groups = nar.map((p, i) => {
-      const hi = i + 1 < nar.length ? nar[i + 1].t : end;
-      const budget = i + 1 < nar.length ? p.n - nar[i + 1].n : p.n;
-      const times = [p.t, ...base.tS.filter(t => t > p.t && t < hi), hi];
+    // Preserve an already feasible total-only solution, including its times.
+    // Unlike the rejected projection's shortcut, this checks the KM too.
+    if (!riskTargets) {
+      const base = reconstructArmQP(Object.assign({}, arm, {nar_points:[]}), []);
+      const km = kmFromIPD(base.ipd);
+      if (base.ipd.length === N && base.ipd.reduce((s,x)=>s+x.status,0) === requested &&
+          arm.nar_points.every(p=>Math.abs(base.ipd.filter(x=>x.time>=p.t).length-p.n)<=1) &&
+          arm.km_points.every(p=>Math.abs(evalKM(km,p.t)-p.S)<=.01+1e-12))
+        return finish(base.ipd,{method:'retained-feasible-total-only',iterations:0,residual:0});
+    }
+    function survival(t) {
+      if (t >= last) return pts[pts.length-1].S;
+      const k = pts.findIndex(p => p.t >= t);
+      if (k === 0) return pts[0].S;
+      const a = pts[k-1], b = pts[k], w = (t-a.t)/(b.t-a.t);
+      // A zero endpoint cannot be interpolated on the log scale.
+      return b.S === 0 ? a.S*(1-w) : Math.exp(Math.log(a.S)*(1-w)+Math.log(b.S)*w);
+    }
+    const groups = nar.map((p, b) => {
+      const hi = b+1 < nar.length ? nar[b+1].t : end;
+      const dep = b+1 < nar.length ? p.n-nar[b+1].n : p.n;
+      const times = [p.t, ...pts.map(x => x.t).filter(t => t > p.t && t < hi), hi];
+      return { n: p.n, dep, lo: p.t, hi, cells: times.slice(1).map((t, j) => ({
+        lo: times[j], hi: t, S: survival(t), h: survival(times[j]) > 0 ? 1-survival(t)/survival(times[j]) : 0,
+        anchor: pts.some(p => p.t === t), tail: times[j] >= last
+      })) };
+    });
+    function fit(phi) {
       const cells = [];
-      for (let j = 1; j < times.length; j++) {
-        const lo = times[j - 1], up = times[j];
-        if (up <= lo) continue;
-        const k = base.tS.findIndex(t => t >= up);
-        const event = k > 0 && base.Svec[k] < base.Svec[k - 1];
-        // Priors are the unchanged total-only schedule, partitioned at actual
-        // risk times rather than snapped to the nearest KM point.
-        for (const status of (event ? [1, 0] : [0])) {
-          const v = base.ipd.filter(r => r.status === status && r.time >= lo &&
-            (r.time < up || (i === nar.length - 1 && up === end && r.time === end))).length;
-          cells.push({ lo, hi: up, status, v });
+      groups.forEach((g, b) => {
+        function run(C) {
+          let n = g.n, sum = 0;
+          const rows = g.cells.map(x => {
+            const c = g.hi > g.lo ? C*(x.hi-x.lo)/(g.hi-g.lo) : C;
+            const d = x.h*Math.max(0, n-phi*c);
+            n -= d+c; sum += d+c;
+            return Object.assign({}, x, { d, c, b });
+          });
+          return { rows, sum };
+        }
+        let lo = 0, hi = g.dep;
+        for (let k = 0; k < 50; k++) {
+          const mid = (lo+hi)/2;
+          if (run(mid).sum > g.dep) hi = mid; else lo = mid;
+        }
+        const r = run(lo);
+        // Do not scale the hazard to force an incompatible table. Integer
+        // feasibility is checked against the original posted curve below.
+        cells.push(...r.rows);
+      });
+      return cells;
+    }
+    const total = cells => cells.reduce((s,x) => s+x.d,0);
+    const high = fit(0), low = fit(1), target = requested == null ? total(fit(.5)) : requested;
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 36; k++) {
+      const mid = (lo+hi)/2;
+      if (total(fit(mid)) > target) lo = mid; else hi = mid;
+    }
+    const phi = (lo+hi)/2;
+    // Integer risk budgets are exact. Candidate early censors p and events d
+    // give S_new = S_old * (1-d/(n-p)); late censors do not change KM.
+    // Retain several survival paths per (risk count,event count), because
+    // rounding a fractional schedule without this guard can exceed 0.01.
+    function integerFit(cells, phi) {
+      let beam = [{ n: N, e: 0, S: 1, score: 0, path: [] }], cum = 0, b = -1;
+      let remaining = total(cells);
+      for (let i = 0; i < cells.length; i++) {
+        const x = cells[i], g = groups[x.b], final = i+1 === cells.length || cells[i+1].b !== x.b;
+        if (b !== x.b) { b = x.b; cum = 0; }
+        cum += x.d+x.c; remaining -= x.d;
+        const next = [];
+        for (const q of beam) {
+          const idealGo = Math.round(cum) - (g.n-q.n);
+          const maxGo = q.n-(g.n-g.dep);
+          const gos = final ? [maxGo] : Array.from({length:5},(_,j)=>idealGo+j-2);
+          for (const go of gos) {
+            if (go < 0 || go > maxGo) continue;
+            const h = q.S > 0 ? Math.max(0,1-x.S/q.S) : 0;
+            const idealD = Math.round(h*(q.n-phi*go)/Math.max(1e-12,1-phi*h));
+            const ds = x.tail || x.h === 0 ? [0] : Array.from({length:5},(_,j)=>idealD+j-2);
+            for (const d of ds) {
+              if (d < 0 || d > go) continue;
+              const c = go-d, optimalP = h > 0 ? q.n-d/h : phi*c;
+              const ps = [...new Set([0,c,Math.round(phi*c),Math.floor(optimalP),Math.ceil(optimalP)])];
+              for (const p of ps) {
+                if (p < 0 || p > c || (d && q.n-p < d)) continue;
+                const S = d ? q.S*(1-d/(q.n-p)) : q.S, error = Math.abs(S-x.S);
+                if (x.anchor && error > .01+1e-12) continue;
+                const e = q.e+d;
+                const score = q.score + error*error*1e4 + .02*Math.pow(go-idealGo,2) + .002*Math.pow(p-phi*c,2);
+                next.push({ n:q.n-go, e, S, score,
+                  rank:score+.5*Math.pow(e+remaining-target,2), path:q.path.concat([{lo:x.lo,hi:x.hi,d,c,p}]) });
+              }
+            }
+          }
+        }
+        next.sort((a,b)=>a.rank-b.rank || a.score-b.score || a.e-b.e);
+        const seen = new Set(); beam = [];
+        for (const q of next) {
+          const key = q.n+':'+q.e+':'+Math.round(q.S*2000);
+          if (seen.has(key)) continue;
+          seen.add(key); beam.push(q); if (beam.length === 64) break;
+        }
+        if (!beam.length) return null;
+      }
+      beam.sort((a,b)=>Math.abs(a.e-target)-Math.abs(b.e-target) || a.score-b.score);
+      return beam[0];
+    }
+    let best = null, attempts = 0;
+    const phis = [...new Set([phi,0,1,.5])];
+    for (const p of phis) {
+      const q = integerFit(p === 0 ? high : p === 1 ? low : fit(p),p); attempts++;
+      if (q && (!best || Math.abs(q.e-target) < Math.abs(best.e-target) ||
+          (Math.abs(q.e-target) === Math.abs(best.e-target) && q.score < best.score))) best = Object.assign(q,{phi:p});
+      if (best && best.e === target) break;
+    }
+    if (!best && !riskTargets) {
+      // Rounded posted KM and integer risk counts can conflict by one patient
+      // (e.g. 43/60 > .70+.01). Use the existing +/-1 table tolerance only
+      // when exact counts cannot satisfy the curve guard.
+      let relaxed = null;
+      for (let i = 0; i < nar.length; i++) for (const delta of [-1,1]) {
+        if (nar[i].t === 0) continue;
+        const alt = nar.map((p,j)=>({t:p.t,n:p.n+(j===i?delta:0)}));
+        try {
+          const r = reconstructArmQPNar(arm, [], alt);
+          if (!relaxed || Math.abs(r.constraints.total_events.difference) < Math.abs(relaxed.constraints.total_events.difference)) relaxed = r;
+        } catch (e) {
+          if (!/risk|Curve/.test(e.message)) throw e;
         }
       }
-      // A table at the final time counts administrative censors at that time.
-      if (!cells.length) cells.push({ lo: hi, hi, status: 0, v: budget });
-      return { budget, cells, capacity: cells.some(c => c.status === 1) ? budget : 0 };
-    });
-    const capacity = groups.reduce((s, g) => s + g.capacity, 0);
-    const requested = arm.total_events == null ? base.ipd.reduce((s, r) => s + r.status, 0) : arm.total_events;
-    // The existing schedule is already a zero-distance optimum if it meets
-    // both counts within the published +/-1 NAR tolerance. Keep its times.
-    const basePoints = arm.nar_points.map(p => ({ t: p.t, posted: p.n, reconstructed: base.ipd.filter(r => r.time >= p.t).length }));
-    if (base.ipd.reduce((s, r) => s + r.status, 0) === requested &&
-        basePoints.every(p => Math.abs(p.reconstructed - p.posted) <= 1)) {
-      return Object.assign({}, base, { constraints: {
-        nar: { tolerance: 1, met: true, points: basePoints },
-        total_events: { posted: arm.total_events == null ? null : requested, reconstructed: requested,
-          met: arm.total_events == null ? null : true, feasible_max: capacity },
-        unmet: [], reason: null, solver: { iterations: 0, residual: 0, tolerance: 1e-8 }
-      } });
-    }
-    const target = Math.min(requested, capacity);
-    // Euclidean simplex projection. One global event multiplier couples the
-    // otherwise independent table intervals; monotone bisection solves its dual.
-    function simplex(v, total) {
-      if (!total) return v.map(() => 0);
-      const sorted = v.slice().sort((a, b) => b - a);
-      let sum = 0, theta = 0;
-      for (let i = 0; i < sorted.length; i++) {
-        sum += sorted[i];
-        const t = (sum - total) / (i + 1);
-        if (i === sorted.length - 1 || sorted[i + 1] <= t) { theta = t; break; }
+      if (relaxed) {
+        if (relaxed.constraints.unmet.length) flags.push('qp_constraint_unmet:'+arm.arm_id+':total_events');
+        return relaxed;
       }
-      return v.map(x => Math.max(0, x - theta));
     }
-    function project(lambda) {
-      return groups.map(g => simplex(g.cells.map(c => c.v - lambda * c.status), g.budget));
-    }
-    let lo = -4 * N, hi = 4 * N, fitted, residual = Infinity, iterations = 0;
-    for (; iterations < 100; iterations++) {
-      const mid = (lo + hi) / 2;
-      fitted = project(mid);
-      residual = fitted.reduce((s, xs, b) => s + xs.reduce((v, x, j) => v + x * groups[b].cells[j].status, 0), 0) - target;
-      if (Math.abs(residual) <= 1e-8) break;
-      if (residual > 0) lo = mid; else hi = mid;
-    }
-    if (Math.abs(residual) > 1e-6) throw new Error('Risk-table QP did not converge');
-    // Deterministic largest-remainder integerisation, first between intervals,
-    // then within each interval. It preserves BOTH integer equality constraints.
-    function integers(values, total) {
-      const out = values.map(x => Math.floor(x + 1e-9));
-      let left = total - out.reduce((s, x) => s + x, 0);
-      const order = values.map((x, i) => ({ i, f: x - out[i] })).sort((a, b) => b.f - a.f || a.i - b.i);
-      if (left < 0 || left > order.length) throw new Error('Risk-table QP integerisation failed');
-      for (let j = 0; j < left; j++) out[order[j].i]++;
-      return out;
-    }
-    const events = integers(fitted.map((xs, b) => xs.reduce((s, x, j) => s + x * groups[b].cells[j].status, 0)), target);
+    if (!best) throw new Error('Curve and number-at-risk constraints incompatible with integer censor-placement search; no pseudo-IPD emitted');
     const ipd = [];
-    groups.forEach((g, b) => {
-      for (const status of [1, 0]) {
-        const idx = g.cells.map((c, j) => c.status === status ? j : -1).filter(j => j >= 0);
-        const counts = integers(idx.map(j => fitted[b][j]), status ? events[b] : g.budget - events[b]);
-        idx.forEach((j, k) => {
-          const c = g.cells[j], count = counts[k];
-          for (let z = 0; z < count; z++) ipd.push({ time: c.lo + (c.hi - c.lo) * (z + .5) / count, status });
-        });
-      }
+    best.path.forEach(x => {
+      const span = x.hi-x.lo;
+      for (let j=0;j<x.p;j++) ipd.push({time:x.lo+span*.01*(j+.5)/x.p,status:0});
+      for (let j=0;j<x.d;j++) ipd.push({time:x.lo+span*(.02+.96*(j+.5)/x.d),status:1});
+      for (let j=0;j<x.c-x.p;j++) ipd.push({time:x.hi-span*.01*(j+.5)/(x.c-x.p),status:0});
     });
-    const points = arm.nar_points.map(p => ({ t: p.t, posted: p.n, reconstructed: ipd.filter(r => r.time >= p.t).length }));
-    const met = requested === target;
-    const constraints = {
-      nar: { tolerance: 1, met: points.every(p => Math.abs(p.reconstructed - p.posted) <= 1), points },
-      total_events: { posted: arm.total_events == null ? null : requested, reconstructed: target,
-        met: arm.total_events == null ? null : met, feasible_max: capacity },
-      unmet: arm.total_events != null && !met ? ['total_events'] : [],
-      reason: !met ? 'Total exceeds event capacity on falling curve intervals while preserving the risk table; tail is censor-only.' : null,
-      solver: { iterations: iterations + 1, residual, tolerance: 1e-8 }
-    };
-    if (!constraints.nar.met) throw new Error('Risk-table QP failed the number-at-risk constraint');
-    if (constraints.unmet.length) flags.push('qp_constraint_unmet:' + arm.arm_id + ':total_events');
-    return { ipd, tS: base.tS, Svec: base.Svec, constraints };
+    // Do not leave an avoidable one-patient total miss after integerisation.
+    // Changing a departure's status leaves every risk count unchanged. Accept
+    // only changes on observed falling cells that pass every original KM guard;
+    // choose the smallest squared curve error deterministically. Each accepted
+    // change reduces the event difference by one, so at most N are possible.
+    let refinements = 0, events = best.e;
+    while (requested != null && events !== requested) {
+      const status = events < requested ? 1 : 0;
+      let pick = -1, score = Infinity;
+      for (let i = 0; i < ipd.length; i++) {
+        const row = ipd[i], k = pts.findIndex(p=>p.t>=row.time);
+        if (row.status === status || k <= 0 || pts[k].S === pts[k-1].S) continue;
+        const old = row.status; row.status = status;
+        const km = kmFromIPD(ipd), errors = arm.km_points.map(p=>Math.abs(evalKM(km,p.t)-p.S));
+        row.status = old;
+        if (errors.some(e=>e>.01+1e-12)) continue;
+        const loss = errors.reduce((s,e)=>s+e*e,0);
+        if (loss < score) { score = loss; pick = i; }
+      }
+      if (pick < 0) break;
+      ipd[pick].status = status; events += status ? 1 : -1; refinements++;
+    }
+    return finish(ipd, {method:'censor-position-bisection-integer-beam',phi:best.phi,iterations:36,attempts,
+      beam_width:64,fractional_range:[total(low),total(high)],integer_refinements:refinements,residual:0,tolerance:1e-8});
+    function finish(ipd, solver) {
+      const km = kmFromIPD(ipd), rebuilt = ipd.reduce((s,x)=>s+x.status,0);
+      const deviation = Math.max(...arm.km_points.map(p => Math.abs(evalKM(km,p.t)-p.S)));
+      const points = arm.nar_points.map(p => ({t:p.t,posted:p.n,reconstructed:ipd.filter(r=>r.time>=p.t).length}));
+      if (ipd.length !== N || deviation > .01+1e-12 || points.some(p=>Math.abs(p.posted-p.reconstructed)>1))
+        throw new Error('Curve/risk-table postcondition failed; no pseudo-IPD emitted');
+      const difference = requested == null ? null : rebuilt-requested, met = difference === 0;
+      const reason = requested != null && !met ?
+        (difference < 0 ? 'Upper event limit: curve tolerance (0.01), risk-table departures and censor-only unobserved tail bind. ' :
+          'Lower event limit: the posted curve requires more failures with these risk-table departures. ') +
+        'Closest total found by bounded integer censor placement, not a global infeasibility proof.' : null;
+      const constraints = {
+        curve: {tolerance:.01,met:true,max_deviation:deviation},
+        nar: {tolerance:1,met:true,points},
+        total_events: {posted:requested == null ? null : requested,rebuilt,difference,
+          feasible:requested == null ? null : met,reason,reconstructed:rebuilt,met:requested == null ? null : met,
+          scope:'bounded integer censor-placement model'},
+        unmet:reason ? ['total_events'] : [], reason,
+        solver
+      };
+      if (reason) flags.push('qp_constraint_unmet:'+arm.arm_id+':total_events');
+      return {ipd,tS:pts.map(p=>p.t),Svec:pts.map(p=>p.S),constraints};
+    }
   }
 
   // right-continuous survival step from sparse registry anchors

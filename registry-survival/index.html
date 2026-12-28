@@ -97,7 +97,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Engine: <code>RIPD.reconstruct</code> in the shared module, adapted from registry-ipd (MIT; see <code>shared/vendor/registry-ipd/NOTICE.md</code>). Tier A's shared QP route uses posted event totals and available numbers at risk (within +/-1 patient), reports unmet totals, and checks curve fit separately. Other Tier A inputs retain Guyot / anchor-exact selection and its disclosed table limitations; Tier B is parametric with a seeded bootstrap envelope; Tier C fails closed. Provenance: registry-posted structured tables, not figure-digitized coordinates. Always verify total events / median / reported HR against the registry record before use. Everything runs on your device.</p>
+  <p class="footer-note">Engine: <code>RIPD.reconstruct</code> in the shared module, adapted from registry-ipd (MIT; see <code>shared/vendor/registry-ipd/NOTICE.md</code>). With both a total and a risk table, Tier A preserves every posted KM point within 0.01 and numbers at risk within +/-1 patient, then searches censor placement for the closest event total. Unmet totals and their differences are reported; this bounded integer search does not prove global infeasibility. No events are inferred after the last curve point. Total-only and table-only inputs retain their existing methods and limitations. Tier B is parametric with a seeded bootstrap envelope; Tier C fails closed. Always verify inputs against the registry record. Everything runs on your device.</p>
 
   <script src="../shared/toast.js"></script>
   <script>
@@ -291,7 +291,11 @@
           else if (km.length) late.push({ arm: a.arm_id, who: a.label || a.arm_id || i + 1, t: p.t, n: p.n });
         });
         tables[a.arm_id] = nar;
-        a.nar_points = nar.filter(function (p) { return p.t <= last; });
+        // The combined-input solver partitions at actual risk times, including
+        // the censor-only tail. Preserve legacy filtering on other routes.
+        var combined = t.arms.every(function (x) { return x.total_events != null; }) && a.total_events != null;
+        a.nar_points = combined ? nar : nar.filter(function (p) { return p.t <= last; });
+        if (combined) late = late.filter(function (p) { return p.arm !== a.arm_id; });
         if (km.length && a.follow_up_max != null && a.follow_up_max < last) errs.push(who + "follow_up_max (" + a.follow_up_max + ") is before the last km_points time (" + last + "); give the longest follow-up, not the median");
       });
       return errs.length ? { error: "Not reconstructed: " + errs.join("; ") + "." } : { trial: t, hasTable: hasTable, late: late, notes: notes, tables: tables };
@@ -543,9 +547,10 @@
       (r.arms || []).forEach(function (a) {
         var c = a.constraints;
         if (!c) return;
-        notes.push(name[a.arm_id] + ": QP used the number-at-risk table (tolerance +/-" + c.nar.tolerance + " patient) and the total events. " +
-          (c.unmet.length ? "Constraint not met: " + c.unmet.join(", ") + "; " + c.total_events.reconstructed + " reconstructed, " + c.total_events.posted + " posted. " + c.reason : "Both constraints met.") +
-          " Curve fit is checked separately; matching counts does not guarantee matching survival values.");
+        notes.push(name[a.arm_id] + ": Curve kept within " + c.curve.tolerance + " at every posted point (max deviation " + c.curve.max_deviation.toFixed(5) +
+          "); number-at-risk table kept within +/-" + c.nar.tolerance + " patient. Total events: " + c.total_events.posted + " posted, " +
+          c.total_events.rebuilt + " reconstructed; difference (rebuilt minus posted) " + c.total_events.difference + ". " +
+          (c.unmet.length ? "Constraint not met: total_events. " + c.total_events.reason : "All three constraints met."));
       });
       return notes;
     }
@@ -731,7 +736,7 @@
         var d = exp.rmst - ctl.rmst;
         diff = '<p class="hint" style="margin-top:.4rem"><strong>RMST difference</strong> (experimental − comparator) = ' + (d > 0 ? "+" : "") + d.toFixed(2) + (unit ? " " + esc(unit) : "") + ' over τ=' + tau + " — a non-proportional-hazards-robust effect; report τ alongside it.</p>";
       }
-      host.innerHTML = tbl + diff + '<p class="hint">Round-trip-consistent with the registry anchors (registry-ipd validation: RMST ~0.19% median round-trip) — this is internal consistency, not external accuracy.</p>';
+      host.innerHTML = tbl + diff + '<p class="hint">RMST and step medians describe the reconstructed pseudo-IPD. Matching posted points and risk counts does not establish accuracy between points or against real patient data.</p>';
     }
 
     function tierBArmsProblem(arms) {

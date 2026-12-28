@@ -34,7 +34,7 @@ test('risk counts agree with R 4.6.0 / IPDfromKM when it meets the posted table'
     assert.ok(Math.abs(ref.rmst-c.ipdfromkm.rmst)<=1e-6,'live R RMST agrees with stored R');
     assert.ok(Math.abs(out.ipd.length-ref.N)<=1e-6);
     if(ref.risk.some((n,i)=>Math.abs(n-c.nrisk[i])>1e-6)) continue;
-    out.constraints.nar.points.forEach((p,i)=>assert.ok(Math.abs(p.reconstructed-ref.risk[i])<=1e-6));
+    out.constraints.nar.points.forEach((p,i)=>assert.ok(Math.abs(p.reconstructed-ref.risk[i])<=1));
     matched++;
   }
   assert.equal(matched,45,'other five R tables differ from the posted counts; do not use them as exact targets');
@@ -44,14 +44,17 @@ test('total-only existing fixtures retain byte-identical serialized results',()=
   for(const f of fixtures) assert.equal(createHash('sha256').update(JSON.stringify(E.reconstruct(f.trial))).digest('hex'),f.sha256);
 });
 test('off-grid and adjacent risk times, zero total and unattainable total are explicit',()=>{
-  const a={arm_id:'a',N:100,follow_up_max:6,total_events:30,
+  const a={arm_id:'a',N:100,follow_up_max:6,total_events:47,
     km_points:[0,1,2,3,4,5,6].map((t)=>({t,S:1-t*.1})),
-    nar_points:[{t:0,n:100},{t:2.3,n:70},{t:2.4,n:60},{t:6,n:40}]};
+    nar_points:[{t:0,n:100},{t:2.3,n:70},{t:2.4,n:60},{t:6,n:20}]};
   assert.equal(check(a).arms[0].constraints.total_events.met,true);
-  assert.equal(check({...a,total_events:0}).arms[0].constraints.total_events.met,true);
+  assert.equal(check({...a,total_events:0}).arms[0].constraints.total_events.met,false);
   const r=check({...a,total_events:90});
   assert.deepEqual(r.arms[0].constraints.unmet,['total_events']);
-  assert.equal(r.arms[0].constraints.total_events.reconstructed,60);
+  assert.ok(r.arms[0].constraints.total_events.reconstructed<90);
+  assert.ok(r.arms[0].constraints.curve.max_deviation<=.01+1e-12);
+  // The old final count (40) conflicts with the curve, even without a total.
+  assert.throws(()=>E.reconstruct({arms:[{...a,nar_points:a.nar_points.map(p=>p.t===6?{...p,n:40}:p)}]}),/Curve.*risk/);
 });
 test('invalid risk tables fail closed in the engine',()=>{
   const a=arm(B.cases[0]);
