@@ -1,0 +1,293 @@
+✔ numbers at risk: events, censorings and AICs equal the patient data (aml, R) (606.7474ms)
+✔ without a full, falling column of numbers at risk the import is what it was (0.5508ms)
+✔ a risk table at set times: exact without censoring, close to the patient data with it (5.4941ms)
+✔ a risk table is recognised when nobody is lost in the first interval, and refused without its time 0 row (1.0171ms)
+✔ patient-level rows stay exact: an early censoring without its own row, and equally spaced times (0.4397ms)
+✔ survival rounded to two decimals does not create patients or add up its rounding (0.7125ms)
+✔ HTA/src has script files to check (4.0845ms)
+✔ HTA\src\engine\advancedEnhancements.js parses (136.1853ms)
+✔ HTA\src\engine\advancedMeta.js parses (117.178ms)
+✔ HTA\src\engine\advancedPerformance.js parses (109.6883ms)
+✔ HTA\src\engine\advancedStatistics.js parses (192.3777ms)
+✔ HTA\src\engine\advancedValidation.js parses (182.5159ms)
+✔ HTA\src\engine\aiInterpretation.js parses (165.0069ms)
+✔ HTA\src\engine\automatedReportGen.js parses (111.6399ms)
+✔ HTA\src\engine\budgetImpact.js parses (144.046ms)
+✔ HTA\src\engine\calibration.js parses (128.0712ms)
+✔ HTA\src\engine\collaboration.js parses (132.2568ms)
+✔ HTA\src\engine\competingRisks.js parses (88.4397ms)
+✔ HTA\src\engine\correlatedPSA.js parses (95.5748ms)
+✔ HTA\src\engine\countryProfiles.js parses (93.7779ms)
+✔ HTA\src\engine\coxRegression.js parses (93.0868ms)
+✔ HTA\src\engine\cureModels.js parses (96.9788ms)
+✔ HTA\src\engine\decisionTree.js parses (132.0789ms)
+✔ HTA\src\engine\des.js parses (112.1167ms)
+✔ HTA\src\engine\distributionalCEA.js parses (90.9525ms)
+✔ HTA\src\engine\editorialRevisions.js parses (89.5528ms)
+✔ HTA\src\engine\evppi.js parses (95.5001ms)
+✔ HTA\src\engine\evsi.js parses (91.2076ms)
+✔ HTA\src\engine\expectedLoss.js parses (92.2983ms)
+✔ HTA\src\engine\fpNMA.js parses (102.1675ms)
+✔ HTA\src\engine\frontierMeta.js parses (108.7888ms)
+✔ HTA\src\engine\gradeAutomation.js parses (92.0063ms)
+✔ HTA\src\engine\guyotIPD.js parses (84.4813ms)
+✔ HTA\src\engine\headroomAnalysis.js parses (90.6594ms)
+✔ HTA\src\engine\jointModel.js parses (87.3189ms)
+✔ HTA\src\engine\livingHTA.js parses (142.4223ms)
+✔ HTA\src\engine\maicSTC.js parses (134.9119ms)
+✔ HTA\src\engine\markov.js parses (98.9294ms)
+✔ HTA\src\engine\mcda.js parses (87.7945ms)
+✔ HTA\src\engine\metaMethods.js parses (133.0858ms)
+✔ HTA\src\engine\microsimulation.js parses (108.2754ms)
+✔ HTA\src\engine\modelAveraging.js parses (89.1207ms)
+✔ HTA\src\engine\modelLibrary.js parses (83.9529ms)
+✔ HTA\src\engine\multiStateModel.js parses (84.1356ms)
+✔ HTA\src\engine\networkMCDA.js parses (88.96ms)
+✔ HTA\src\engine\nma.js parses (91.1063ms)
+✔ HTA\src\engine\nmaThreshold.js parses (86.766ms)
+✔ HTA\src\engine\partitioned_survival.js parses (84.0931ms)
+✔ HTA\src\engine\performanceEngine.js parses (88.0891ms)
+✔ HTA\src\engine\performanceWrapper.js parses (90.0704ms)
+✔ HTA\src\engine\probabilisticBIA.js parses (87.2256ms)
+✔ HTA\src\engine\psa.js parses (96.0886ms)
+✔ HTA\src\engine\regulatoryTemplates.js parses (118.304ms)
+✔ HTA\src\engine\reporting.js parses (117.7081ms)
+✔ HTA\src\engine\scenarioAnalysis.js parses (84.0617ms)
+✔ HTA\src\engine\semiMarkov.js parses (82.8804ms)
+✔ HTA\src\engine\survival.js parses (88.4905ms)
+✔ HTA\src\engine\thresholdAnalysis.js parses (88.4044ms)
+✔ HTA\src\engine\winRatio.js parses (92.1357ms)
+✔ HTA\src\engine\worldDataIntegration.js parses (90.8961ms)
+✔ HTA\src\parser\expression.js parses (90.4277ms)
+✔ HTA\src\ui\advancedSynthesis.js parses (89.5255ms)
+✔ HTA\src\ui\advancedUI.js parses (94.9742ms)
+✔ HTA\src\ui\advancedVisualization.js parses (86.2386ms)
+✔ HTA\src\ui\app.js parses (85.2114ms)
+✔ HTA\src\ui\beginnerMode.js parses (136.4731ms)
+✔ HTA\src\ui\enhancedUI.js parses (103.1452ms)
+✔ HTA\src\ui\interactiveNetworkViz.js parses (116.9171ms)
+✔ HTA\src\ui\methodLabels.js parses (86.5575ms)
+✔ HTA\src\ui\outputFormat.js parses (94.0863ms)
+✔ HTA\src\ui\synthesisPlots.js parses (91.7688ms)
+✔ HTA\src\utils\audit.js parses (86.7999ms)
+✔ HTA\src\utils\interoperability.js parses (85.9097ms)
+✔ HTA\src\utils\kahan.js parses (88.1858ms)
+✔ HTA\src\utils\lifetable.js parses (86.0699ms)
+✔ HTA\src\utils\mathUtils.js parses (85.4002ms)
+✔ HTA\src\utils\newEngineExports.js parses (84.8277ms)
+✔ HTA\src\utils\omanGuidance.js parses (87.3594ms)
+✔ HTA\src\utils\pcg32.js parses (87.6785ms)
+✔ HTA\src\utils\rCheck.js parses (93.2362ms)
+✔ HTA\src\utils\reporting.js parses (161.5435ms)
+✔ HTA\src\utils\sanitize.js parses (200.1808ms)
+✔ HTA\src\utils\taskScheduler.js parses (193.5852ms)
+✔ HTA\src\utils\workerPool.js parses (155.0665ms)
+✔ HTA\src\validator\schema.js parses (151.3905ms)
+✔ HTA\src\validator\semantic.js parses (162.3482ms)
+✔ HTA\src\validator\validator.js parses (109.1385ms)
+✖ H024 exact input: Gompertz shape 1e-16 has H(1)=1, not zero (4.6633ms)
+✖ H024 zero and near-zero shapes: survival, hazard, density and likelihood match R (0.3586ms)
+✖ H024 Gompertz formula copy: SurvivalModelSelection (0.5559ms)
+✖ H024 Gompertz formula copy: BayesianModelAveraging (0.3666ms)
+✖ H024 Gompertz formula copy: PartitionedSurvivalEngine (0.4406ms)
+✖ H024 Gompertz formula copy: ModelAveragingEngine (0.3482ms)
+✖ H025 exact input: linear waning integrates the hazard, retaining accrued benefit (0.6719ms)
+✖ H025 linear/exponential waning, beneficial/harmful HRs and Weibull baselines match independent integration (0.3173ms)
+✔ constant HR and pre-waning survival retain the original power transformation (0.5115ms)
+✖ waning refuses invalid schedules or an unevaluable cumulative hazard (0.6565ms)
+✔ Delta AIC is measured from the best model, whatever the order of the list (768.8212ms)
+✔ the patient-level rows rebuilt from each curve are the reference rows (patients alive at the end are censored there) (4.2266ms)
+✔ exponential and Weibull fits are the maximum-likelihood estimates (1.9213ms)
+✔ log-normal, log-logistic and Gompertz fits reach the reference optimum (2.2897ms)
+✔ generalised gamma fit is never materially below the reference optimum (4.1419ms)
+✔ AIC and BIC use the number of patients, as R AIC() and BIC() (1.4106ms)
+✔ survival and density functions equal R at fixed parameters (all six distributions) (2.9873ms)
+✔ RMST of an imported curve runs from time 0 even when the first digitised point is later (1.7923ms)
+✔ the same curve gives the same RMST in months and in years (rescaled by 12) (0.4005ms)
+✔ median: a first point already at or below 0.5 is interpolated from (0, 1) (0.3322ms)
+✔ a horizon inside an interval integrates up to the horizon (0.2639ms)
+✔ a horizon that is not one positive number is refused, not read as something else (1.1363ms)
+✔ row order does not matter, and survival never rises along the imported curve (0.3145ms)
+✔ exponential baseline, os_hr 0.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle (6.8191ms)
+✔ os_hr 0.5: survival never rises and nobody returns from the dead state (4.8787ms)
+✔ exponential baseline, os_hr 2: the trace is exp(-integral of HR(u) h0(u)) at every cycle (3.0635ms)
+✔ os_hr 2: survival never rises and nobody returns from the dead state (2.1801ms)
+✔ exponential baseline, os_hr 0.25: the trace is exp(-integral of HR(u) h0(u)) at every cycle (2.6088ms)
+✔ os_hr 0.25: survival never rises and nobody returns from the dead state (2.6616ms)
+✔ exponential baseline, os_hr 1.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle (2.8142ms)
+✔ os_hr 1.5: survival never rises and nobody returns from the dead state (2.9194ms)
+✔ a benefit accrued before and during waning is kept: the treated curve stays above the comparator curve (2.6083ms)
+✔ before waning starts, with os_hr 1, and with no waning, the numbers are the ones the engine gave before (6.7318ms)
+✔ Weibull baseline: the trace agrees with an independent Simpson integration of HR(u) h0(u) (7.0248ms)
+✔ median, RMST and landmark survival in extrapolation_info describe the waned curve of the trace (4.561ms)
+✔ the result does not depend on the cycle length beyond the trapezoid rule (weekly vs monthly cycles) (9.6848ms)
+ℹ tests 123
+ℹ suites 0
+ℹ pass 114
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18099.9505
+
+✖ failing tests:
+
+test at hub\shared\tests\unit\hta-survival-boundary-waning.test.mjs:15:1
+✖ H024 exact input: Gompertz shape 1e-16 has H(1)=1, not zero (4.6633ms)
+  AssertionError [ERR_ASSERTION]: H: got 0, R 1
+      at close (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:12:48)
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:18:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.start (node:internal/test_runner/test:1096:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\hta-survival-boundary-waning.test.mjs:23:1
+✖ H024 zero and near-zero shapes: survival, hazard, density and likelihood match R (0.3586ms)
+  AssertionError [ERR_ASSERTION]: 0,0.1: cumHazard: got NaN, R 0.1
+      at close (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:12:48)
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:27:7)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\hta-survival-boundary-waning.test.mjs:33:40
+✖ H024 Gompertz formula copy: SurvivalModelSelection (0.5559ms)
+  AssertionError [ERR_ASSERTION]: SurvivalModelSelection: {"a":0,"b":1,"t":1,"s":0.36787944117144233}: got NaN, R 0.36787944117144233
+      at close (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:12:48)
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:39:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\hta-survival-boundary-waning.test.mjs:33:40
+✖ H024 Gompertz formula copy: BayesianModelAveraging (0.3666ms)
+  AssertionError [ERR_ASSERTION]: BayesianModelAveraging: {"a":0,"b":1,"t":1,"s":0.36787944117144233}: got NaN, R 0.36787944117144233
+      at close (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:12:48)
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:39:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\hta-survival-boundary-waning.test.mjs:33:40
+✖ H024 Gompertz formula copy: PartitionedSurvivalEngine (0.4406ms)
+  AssertionError [ERR_ASSERTION]: PartitionedSurvivalEngine: {"a":1e-10,"b":1000000,"t":0.000001,"s":0.36787944117144233}: got 1, R 0.36787944117144233
+      at close (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:12:48)
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:39:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\hta-survival-boundary-waning.test.mjs:33:40
+✖ H024 Gompertz formula copy: ModelAveragingEngine (0.3482ms)
+  AssertionError [ERR_ASSERTION]: ModelAveragingEngine: {"a":1e-10,"b":1000000,"t":0.000001,"s":0.36787944117144233}: got 1, R 0.36787944117144233
+      at close (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:12:48)
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:39:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\hta-survival-boundary-waning.test.mjs:43:1
+✖ H025 exact input: linear waning integrates the hazard, retaining accrued benefit (0.6719ms)
+  AssertionError [ERR_ASSERTION]: S(2): got 0.22313016014842985, R 0.32465246735834974
+      at close (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:12:48)
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:47:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\hta-survival-boundary-waning.test.mjs:52:1
+✖ H025 linear/exponential waning, beneficial/harmful HRs and Weibull baselines match independent integration (0.3173ms)
+  TypeError: d.cumHazard is not a function
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:58:13)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7)
+
+test at hub\shared\tests\unit\hta-survival-boundary-waning.test.mjs:71:1
+✖ waning refuses invalid schedules or an unevaluable cumulative hazard (0.6565ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///S:/cx-review-2026-12-26/fxD/hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs:74:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /waning/i,
+    operator: 'throws',
+    diff: 'simple'
+  }
