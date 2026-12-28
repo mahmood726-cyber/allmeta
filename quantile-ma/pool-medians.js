@@ -152,7 +152,7 @@
     var w = vi.map(function (v) { return 1 / v; }), fe = wmeanR(yi, w), est, v2 = vi, tau = null;
     if (method === "FE") est = fe;
     else { var Qs = 0, A1 = 0, A2 = 0; for (i = 0; i < k; i++) { Qs += (yi[i] - fe) * (yi[i] - fe) / vi[i]; A1 += w[i]; A2 += w[i] * w[i]; }
-      tau = Math.max((Qs - (k - 1)) / (/* dl-scale:4de469ae0c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, A1)), 0); v2 = vi.map(function (v) { return v + tau; }); est = wmeanR(yi, v2.map(function (v) { return 1 / v; })); }
+      tau = Math.max((function (dlScale) { return (w).length < 2 || !(dlScale > 0) ? 0 : (Qs - (k - 1)) / dlScale; })(/* dl-scale:4de469ae0c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, A1)), 0); v2 = vi.map(function (v) { return v + tau; }); est = wmeanR(yi, v2.map(function (v) { return 1 / v; })); }
     var jv = jackknife(yi, v2, est), tq = qtUpper((1 - level) / 2, k - 1), se = Math.sqrt(jv);
     var lb = est - tq * se, ub = est + tq * se;
     if (![est, jv, se, lb, ub].every(finite) || (tau !== null && !finite(tau))) refuse("The confidence-distribution calculation exceeds the supported numerical range. Rescale the input units and try again.");

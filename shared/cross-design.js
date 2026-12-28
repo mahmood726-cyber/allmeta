@@ -123,7 +123,7 @@
     for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);
     var denom = /* dl-scale:ae1adc54ae */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw);
     if (!(denom > 0)) return 0;
-    return Math.max(0, (Q - (swv - sw2v / sw)) / denom);
+    return Math.max(0, ((w).length < 2 || !(denom > 0) ? 0 : (Q - (swv - sw2v / sw)) / denom));
   }
 
   function fit_powerPrior(rows, alpha) {

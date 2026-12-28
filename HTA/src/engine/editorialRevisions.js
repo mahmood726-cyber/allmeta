@@ -189,7 +189,7 @@ class HKSJMetaAnalysis {
         if (this.method === 'DL' || this.method === 'dl') {
             // DerSimonian-Laird
             const C = /* dl-scale:79b545f326 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
-            return Math.max(0, (Q - (n - 1)) / C);
+            return Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
         }
 
         // REML (default): the root of the restricted score
@@ -206,7 +206,7 @@ class HKSJMetaAnalysis {
         };
         if (!(score(0) > 0)) return 0;
         const vMean = variances.reduce((a, b) => a + b, 0) / n;
-        let lo = 0, hi = Math.max((Q - (n - 1)) / (/* dl-scale:2751f1659a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW)), vMean);
+        let lo = 0, hi = Math.max((function (dlScale) { return (w).length < 2 || !(dlScale > 0) ? 0 : (Q - (n - 1)) / dlScale; })(/* dl-scale:2751f1659a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW)), vMean);
         let guard = 0;
         while (score(hi) > 0 && guard++ < 2000) { lo = hi; hi *= 2; }
         if (score(hi) > 0) return hi;

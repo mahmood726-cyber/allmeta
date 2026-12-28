@@ -312,7 +312,7 @@ function DerSimonianLairdie(effects, variances) {
   // DerSimonian-Laird tau²
   const df = n - 1;
   const sumW2 = weights.reduce((sum, w) => sum + w * w, 0);
-  let tau2 = (Q - df) / (/* dl-scale:404cf7ec00 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW));
+  let tau2 = (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:404cf7ec00 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW));
   if (tau2 < 0) tau2 = 0;
 
   // Random effects weights

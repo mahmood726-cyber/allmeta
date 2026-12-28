@@ -44,7 +44,7 @@ const BeyondR40 = {
 
         const C = /* dl-scale:4094a3c3af */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-        const tau2 = Math.max(0, (Q - df) / C);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -521,7 +521,7 @@ const BeyondR40 = {
 
         // Comparison with additive (random effects) model
 
-        const tau2 = Math.max(0, (Q - df) / (/* dl-scale:94ed040f3e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
+        const tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:94ed040f3e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
 
 
@@ -5163,7 +5163,7 @@ const BeyondR40 = {
 
         const C = /* dl-scale:99a51e0c62 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-        const tau2 = Math.max(0, (Q - df) / C);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 

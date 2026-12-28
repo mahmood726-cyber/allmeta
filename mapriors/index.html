@@ -1314,7 +1314,7 @@ function deriveMAPBinary(w, confLevel) {
   const mu_fe = wi.reduce((s,w,i) => s+w*yi[i], 0) / sumW;
   const Q = wi.reduce((s,w,i) => s+w*(yi[i]-mu_fe)**2, 0);
   const C = /* dl-scale:55d70e2135 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);
-  const tau2_dl = Math.max(0, (Q - (k-1)) / C);
+  const tau2_dl = Math.max(0, ((wi).length < 2 || !(C > 0) ? 0 : (Q - (k-1)) / C));
 
   // REML refinement
   let tau2 = tau2_dl;
@@ -1409,7 +1409,7 @@ function deriveMAPContinuous(w, confLevel) {
   const mu_fe = wi.reduce((s,w,i)=>s+w*yi[i],0)/sumW;
   const Q = wi.reduce((s,w,i)=>s+w*(yi[i]-mu_fe)**2,0);
   const C = /* dl-scale:97950a798b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);
-  let tau2 = Math.max(0, (Q-(k-1))/C);
+  let tau2 = Math.max(0, ((wi).length < 2 || !(C > 0) ? 0 : (Q-(k-1))/C));
 
   // REML
   for (let iter = 0; iter < 50; iter++) {
@@ -2833,7 +2833,7 @@ function animStep() {
     if (nStudies >= 2) {
       const Q = wi.reduce((s, w, i) => s + w * (yi_sub[i] - mu_fe) ** 2, 0);
       const C = /* dl-scale:518c98a2c3 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);
-      tau2 = Math.max(0, (Q - (nStudies - 1)) / C);
+      tau2 = Math.max(0, ((wi).length < 2 || !(C > 0) ? 0 : (Q - (nStudies - 1)) / C));
       // Quick REML
       for (let iter = 0; iter < 20; iter++) {
         const wi2 = vi_sub.map(v => 1 / (v + tau2));
@@ -3317,7 +3317,7 @@ cat(paste(
       const muFE = wiDL.reduce((s,w,i)=>s+w*yiArr[i],0)/sumWDL;
       const QDL = wiDL.reduce((s,w,i)=>s+w*(yiArr[i]-muFE)**2,0);
       const CDL = /* dl-scale:0f10f14591 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wiDL, sumWDL);
-      const tau2DL = Math.max(0, (QDL-(k-1))/CDL);
+      const tau2DL = Math.max(0, ((wiDL).length < 2 || !(CDL > 0) ? 0 : (QDL-(k-1))/CDL));
       const wiDL2 = viArr.map(v=>1/(v+tau2DL));
       const sumWDL2 = wiDL2.reduce((a,b)=>a+b,0);
       const muDL = wiDL2.reduce((s,w,i)=>s+w*yiArr[i],0)/sumWDL2;

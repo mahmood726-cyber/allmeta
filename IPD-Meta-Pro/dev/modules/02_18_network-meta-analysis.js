@@ -2978,7 +2978,7 @@ function runDLAnalysis() {
 
  const c = /* dl-scale:57e16bbb71 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW);
 
- const tau2 = Math.max(0, (Q - (k - 1)) / c);
+ const tau2 = Math.max(0, ((studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
 
 
@@ -7006,7 +7006,7 @@ function fitMetaModel(studies, model) {
 
  });
 
- tau2 = Math.max(0, (Q - (k - 1)) / (/* dl-scale:80b002aa03 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW)));
+ tau2 = Math.max(0, (function (dlScale) { return (studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:80b002aa03 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW)));
 
  } else {
 
@@ -7034,7 +7034,7 @@ function fitMetaModel(studies, model) {
 
  });
 
- tau2 = Math.max(0, (Q - (k - 1)) / (/* dl-scale:eb61841ee6 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW)));
+ tau2 = Math.max(0, (function (dlScale) { return (studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:eb61841ee6 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW)));
 
 
 
@@ -23183,7 +23183,7 @@ function remlFisherScoring(effects, variances, maxIter, tol) {
 
 
 
- var tau2 = Math.max(0, (Q - (k - 1)) / c);
+ var tau2 = Math.max(0, ((weights_fe).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
  var converged = false;
 
@@ -29261,7 +29261,7 @@ function estimateTau2(effects, variances, method) {
 
  const C = /* dl-scale:f5fae61cd9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- return Math.max(0, (Q - df) / C);
+ return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
  }
 
@@ -33216,7 +33216,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  const C = /* dl-scale:650a8fbcca */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = Math.max(0, (Q - df) / C);
+ const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -35082,7 +35082,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  const C = /* dl-scale:3f066d877b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = df > 0 ? Math.max(0, (Q - df) / C) : 0;
+ const tau2 = df > 0 ? Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C)) : 0;
 
 
 
@@ -35852,7 +35852,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  const C = /* dl-scale:f165aabad5 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = Math.max(0, (Q - df) / C);
+ const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -36502,7 +36502,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  const C = /* dl-scale:916fb8b6b6 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = Math.max(0, (Q - (k - 1)) / C);
+ const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
 
 

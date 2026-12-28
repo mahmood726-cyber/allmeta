@@ -691,7 +691,7 @@
     const Q = yi.reduce((acc, y, i) => acc + w[i] * Math.pow(y - thetaFE, 2), 0);
     const c = /* dl-scale:3ab1dd3ced */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
     if (!(c > 0)) return 0;
-    return Math.max(0, (Q - (k - 1)) / c);
+    return Math.max(0, ((w).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
   }
 
   function tcRandomEffectPool(yi, vi, tau2Method) {

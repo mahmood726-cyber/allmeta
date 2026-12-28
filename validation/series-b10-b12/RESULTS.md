@@ -70,7 +70,7 @@ Each numeric entry is max `abs(page - reference) / D`; the final column specifie
 | cross-network | delta_obs | 1.06e-13 | R(s * 1e-3) |
 | cross-network | tau2_rct | 1.81e-15 | R(s squared * 1e-6) |
 | cross-network | sigma2_ipd | 7.06e-13 | R(s squared * 1e-6) |
-| cross-network | sigma2_obs | 1.24e-14 | R(s squared * 1e-6) |
+| cross-network | sigma2_obs | 1.28e-14 | R(s squared * 1e-6) |
 | cross-network | pi | 5.35e-12 | R(s * 1e-3), both prediction limits |
 | cross-network | gls | 7.25e-15 | R(s * 1e-3), synthesis estimate and SE |
 | transitivity | means, min/max, range, spread, CV; representativeness diff/stdDiff/relDiff | 1.34e-14 | R(1e-12), single combined maximum |

@@ -94,7 +94,7 @@ class REMLEstimator {
     const yBar = weights.reduce((sum, w, i) => sum + w * this.y[i], 0) / sumW;
     const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(this.y[i] - yBar, 2), 0);
     const C = /* dl-scale:caebdc2429 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
-    return Math.max(0, (Q - (this.n - 1)) / C);
+    return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
   }
 
   computeQ(effect) {

@@ -237,9 +237,10 @@ class MetaAnalysisMethods {
      * DerSimonian-Laird τ² estimator
      */
     estimateTauDL(Q, df, sumW, sumW2, weights) {
+        if (df < 1 || (weights && weights.length < 2)) return 0;
         const C = weights ? /* dl-scale:353466f143 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW) : sumW - sumW2 / sumW;
         if (!weights && !(C > 1e-8 * sumW)) throw new RangeError("Individual weights are required for a stable DL scale");
-        return (Q - df) / C;
+        return (!(C > 0) ? 0 : (Q - df) / C);
     }
 
     /** Use Ahmadmeta's canonical profile-likelihood-checked REML estimator.
@@ -280,9 +281,10 @@ class MetaAnalysisMethods {
      * Empirical Bayes τ² estimator
      */
     estimateTauEB(Q, df, sumW, sumW2, weights) {
+        if (df < 1 || (weights && weights.length < 2)) return 0;
         const C = weights ? /* dl-scale:fc2ef1762d */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW) : sumW - sumW2 / sumW;
         if (!weights && !(C > 1e-8 * sumW)) throw new RangeError("Individual weights are required for a stable DL scale");
-        return Math.max(0, (Q - df) / C);
+        return Math.max(0, (!(C > 0) ? 0 : (Q - df) / C));
     }
 
     /**
@@ -1244,7 +1246,8 @@ class MetaAnalysisMethods {
         }
 
         // Pooled within-group τ² estimate
-        const tauSqWithin = Math.max(0, (QWithinTotal - dfWithinTotal) / CWithinTotal);
+        const tauSqWithin = dfWithinTotal < 1 || !(CWithinTotal > 0)
+            ? 0 : Math.max(0, (QWithinTotal - dfWithinTotal) / CWithinTotal);
 
         // Analyze each subgroup with proper weights
         for (const group of groups) {

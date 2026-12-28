@@ -5617,7 +5617,7 @@ function fitModelToStudies(studies, method) {
 
  } else if (method === 'DL') {
 
- tau2 = Math.max(0, (Q - (n - 1)) / C);
+ tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
  } else if (method === 'REML') {
 
@@ -5789,7 +5789,7 @@ function estimatePM(effects, variances) {
 
  var C0 = /* dl-scale:cdd5df6458 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights0, totalW0);
 
- var tau2 = Math.max(0, (Q0 - (n - 1)) / C0);
+ var tau2 = Math.max(0, ((weights0).length < 2 || !(C0 > 0) ? 0 : (Q0 - (n - 1)) / C0));
 
 
 
@@ -5827,7 +5827,7 @@ function estimatePM(effects, variances) {
 
  if (C <= 0) break;
 
- var newTau2 = Math.max(0, tau2 + (Q - (n - 1)) / C);
+ var newTau2 = Math.max(0, tau2 + ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
  if (Math.abs(newTau2 - tau2) < 1e-8) break;
 
@@ -12074,7 +12074,7 @@ function runFederatedMA(siteResults) {
 
  }, 0);
 
- var tau2 = Math.max(0, (Q - (k - 1)) / (/* dl-scale:7d6ee18118 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
+ var tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:7d6ee18118 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
 
 

@@ -126,7 +126,7 @@ const FallbackExecutor = {
         }
 
         const C = /* dl-scale:f10df06b9e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(variances.map(function (v) { return 1 / v; }), sumW);
-        const tau2 = Math.max(0, (Q - (n - 1)) / C);
+        const tau2 = Math.max(0, ((variances.map(function (v) { return 1 / v; })).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
         let sumWRE = 0, sumWREY = 0;
         for (let i = 0; i < n; i++) {
@@ -2475,7 +2475,7 @@ class PerformanceEngine {
             }
 
             const C = /* dl-scale:0654b3b2c2 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(variances.map(function (v) { return 1 / v; }), sumW);
-            const tau2 = Math.max(0, (Q - (n - 1)) / C);
+            const tau2 = Math.max(0, ((variances.map(function (v) { return 1 / v; })).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
             let sumWRE = 0, sumWREY = 0;
             for (let i = 0; i < n; i++) {

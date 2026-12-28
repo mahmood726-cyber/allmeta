@@ -76,6 +76,12 @@ function context(c, weights, original = false) {
   return env;
 }
 for (const c of cases) {
+  test(`${c.file}:${c.line} ${c.function}: singleton scale stays zero (including subgroup contributions)`, () => {
+    for (const weights of [[1], [1e20]]) {
+      const expr = expression(c);
+      assert.equal(vm.runInNewContext(expr, context(c, weights, expr === c.old)), 0);
+    }
+  });
   test(`${c.file}:${c.line} ${c.function}: dominant DL scale agrees with independent reference`, () => {
     for (const weights of [[1e20,1],[1,1e20]]) {
       const expr = expression(c);

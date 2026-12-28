@@ -39,7 +39,7 @@ class TrimAndFill {
     // Heterogeneity
     const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEffect, 2), 0);
     const C = /* dl-scale:19c310a664 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
-    const tau2 = Math.max(0, (Q - (n - 1)) / C);
+    const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
     // Random effects
     const reWeights = ses.map(se => 1 / (se * se + tau2));
@@ -656,7 +656,7 @@ class OutlierDiagnostics {
 
     const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - fixedEffect, 2), 0);
     const C = /* dl-scale:03609a74d4 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
-    const tau2 = Math.max(0, (Q - (this.n - 1)) / C);
+    const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
 
     const reWeights = this.variances.map(v => 1 / (v + tau2));
     const sumREW = reWeights.reduce((a, b) => a + b, 0);

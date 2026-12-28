@@ -300,7 +300,7 @@ function fitStandardNMA(studies, treatments, outcomeType) {
 
   const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - mean, 2), 0);
   const k = effects.length;
-  const tau2 = Math.max(0, (Q - (k - 1)) / (/* dl-scale:e17ae3590b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
+  const tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:e17ae3590b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
   return {
     beta: [mean],
