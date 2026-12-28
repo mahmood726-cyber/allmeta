@@ -41,3 +41,27 @@ for(const file of ['TruthCert-PairwisePro-v1.0-bundle.html','TruthCert-PairwiseP
     await page.screenshot({path:test.info().outputPath('incomplete-input.png')});
   });
 }
+
+for(const file of ['TruthCert-PairwisePro-v1.0-bundle.html','TruthCert-PairwisePro-v1.0-fast.html']) {
+  test(`${file}: untouched starter rows do not block a run and are not studies`,async({page})=>{
+    await page.addInitScript(()=>localStorage.setItem('truthcert_visited','true'));
+    const dialogs=[];page.on('dialog',async d=>{dialogs.push(d.message());await d.dismiss()});
+    await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(test.info().project.use.baseURL).origin?r.continue():r.abort());
+    await page.goto('/Pairwiseai/'+file);
+    await page.locator('[data-tab="data"]').click();
+    const out=await page.evaluate(()=>{
+      Object.assign(AppState.settings,{dataType:'generic',effectMeasure:'MD',tau2Method:'DL',hksj:false,bayesian:false});
+      document.getElementById('studyTableBody').innerHTML='';
+      [-1,0,1].forEach((yi,i)=>addStudyRow({name:'s'+i,yi,vi:1},false));
+      addStudyRow({},false);addStudyRow({},false); // two untouched rows, as the page's starter table has
+      const rows=getStudyData();
+      _updateDataSummary();runAnalysis();
+      return {empty:rows.filter(r=>r.empty).length,valid:rows.filter(r=>r.valid).length,status:document.getElementById('dataStatusAlert').innerText};
+    });
+    await page.waitForFunction(()=>!document.getElementById('runAnalysisBtn').classList.contains('btn--loading'));
+    const res=await page.evaluate(()=>!!AppState.results);
+    expect(out.empty).toBe(2);expect(out.valid).toBe(3);
+    expect(out.status).not.toMatch(/blocked/i);
+    expect(res).toBe(true);expect(dialogs).toEqual([]);
+  });
+}

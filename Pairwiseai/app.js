@@ -1025,7 +1025,7 @@ function _updateDataSummary() {
     const s = "generic" === t || "hr" === t ? "hr" === t ? "total events" : "studies" : "total participants";
     a.innerHTML = `\n          <span class="alert__icon">✓</span>\n          <div class="alert__content">\n            <div class="alert__text">${e.length} valid studies${n>0?", "+n.toLocaleString()+" "+s:""}. Ready for analysis.</div>\n          </div>\n        `
   }
-  const invalid = getStudyData().filter(row => !row.valid);
+  const invalid = getStudyData().filter(row => !row.valid && !row.empty); // untouched rows are not studies
   if (invalid.length) {
     a.className = "alert alert--warning";
     a.textContent = `Analysis blocked: incomplete or invalid data in row(s) ${invalid.map(row => row.index).join(", ")}. Correct or remove these rows.`;
@@ -1155,7 +1155,8 @@ function getStudyData() {
   return Array.from(e.children).forEach((e, s) => {
     const i = e.querySelectorAll("input"),
       r = {
-        index: s + 1
+        index: s + 1,
+        empty: Array.from(i).every(x => String(x.value).trim() === "")
       };
     switch (a.forEach((e, t) => {
         const n = i[t];
@@ -9898,9 +9899,9 @@ function runAnalysis() {
     t = e.innerHTML;
   e.classList.add("btn--loading"), e.innerHTML = '<span class="btn-spinner">⟳</span> Running...', setTimeout(() => {
     try {
-      const rows = getStudyData(), invalid = rows.filter(row => !row.valid);
+      const rows = getStudyData(), invalid = rows.filter(row => !row.valid && !row.empty);
       if (invalid.length) throw new Error(`Incomplete or invalid data in row(s) ${invalid.map(row => row.index).join(", ")}. Correct or remove these rows before analysis.`);
-      const a = rows;
+      const a = rows.filter(row => row.valid);
       if (a.length < 2) return alert("At least 2 valid studies are required for meta-analysis."), e.classList.remove("btn--loading"), void(e.innerHTML = t);
       const s = AppState.settings.effectMeasure,
         i = convertToEffectSizes(a, s),
