@@ -77,6 +77,32 @@
   }
   function trace(A) { var s = 0; for (var i = 0; i < A.length; i++) s += A[i][i]; return s; }
 
+  // Last N-K columns of a full, unweighted Householder QR of X: X'Z = 0.
+  // Working in residual coordinates avoids subtracting nearly equal inverse
+  // variances in W - WX(X'WX)^-1X'W when a study has overwhelming precision.
+  function residualBasis(X) {
+    var N = X.length, K = X[0].length, A = X.map(function (r) { return r.slice(); }), Q = zeros(N, N);
+    var i, j, k;
+    for (i = 0; i < N; i++) Q[i][i] = 1;
+    for (k = 0; k < K; k++) {
+      var v = new Array(N - k), norm = 0;
+      for (i = k; i < N; i++) { v[i - k] = A[i][k]; norm = Math.hypot(norm, A[i][k]); }
+      if (!(norm > 0)) throw numericalRange("DL residual basis");
+      v[0] += (v[0] < 0 ? -norm : norm);
+      var vn = 0; for (i = 0; i < v.length; i++) vn = Math.hypot(vn, v[i]);
+      for (i = 0; i < v.length; i++) v[i] /= vn;
+      for (j = k; j < K; j++) {
+        var dot = 0; for (i = k; i < N; i++) dot += v[i - k] * A[i][j];
+        for (i = k; i < N; i++) A[i][j] -= 2 * v[i - k] * dot;
+      }
+      for (i = 0; i < N; i++) {
+        var qv = 0; for (j = k; j < N; j++) qv += Q[i][j] * v[j - k];
+        for (j = k; j < N; j++) Q[i][j] -= 2 * qv * v[j - k];
+      }
+    }
+    return Q.map(function (r) { return r.slice(K); });
+  }
+
   // Key of an unordered pair of treatments. Joining the two names with "|" gave "A" + "B|C" and "A|B" + "C" one key,
   // so a four-arm study with such names was refused as holding a duplicated comparison. The maps keyed by a label
   // have no prototype: a treatment called "__proto__" was otherwise not counted as an arm.
@@ -290,17 +316,6 @@
     var Q = extraQ == null ? 0 : finite(extraQ, "multi-arm residual Q");
     for (var a = 0; a < N; a++) { var wr = 0; for (var b = 0; b < N; b++) wr += W[a][b] * resid[b]; Q = finite(Q + resid[a] * wr, "residual Q"); }
     var df = N - K;
-    // P = W − W X (XᵀWX)⁻¹ Xᵀ W
-    var Xt = transpose(X);
-    var WX = matmul(W, X);                     // N×K
-    var XtWX = matmul(Xt, WX);                 // K×K
-    var XtWXinv = invert(XtWX);
-    var WXinv = matmul(WX, XtWXinv);           // N×K
-    var P = zeros(N, N);
-    // P = W - WXinv * (WX)ᵀ
-    var WXt = transpose(WX);                   // K×N
-    var corr = matmul(WXinv, WXt);             // N×N
-    for (i = 0; i < N; i++) for (j = 0; j < N; j++) P[i][j] = W[i][j] - corr[i][j];
     // R: 1 on diagonal, 0.5 on within-multi-arm-study off-diagonals.
     var R = zeros(N, N);
     for (i = 0; i < N; i++) R[i][i] = 1;
@@ -313,9 +328,16 @@
         }
       }
     }
-    // C = tr(P R) = Σ_ij P[i][j] R[i][j]   (R symmetric)
+    // P = Z (Z' V Z)^-1 Z', where X'Z=0. Cyclic trace gives the same
+    // generalised DL denominator without cancellation of large weights.
     var C = 0;
-    for (i = 0; i < N; i++) for (j = 0; j < N; j++) C += P[i][j] * R[i][j];
+    if (df > 0) {
+      var Z = residualBasis(X), Zt = transpose(Z);
+      var S = invert(matmul(matmul(Zt, V), Z));
+      if (!S) throw numericalRange("DL residual covariance");
+      C = trace(matmul(S, matmul(matmul(Zt, R), Z)));
+      if (!(C > 0)) throw numericalRange("DL variance denominator");
+    }
     finite(C, "DL variance denominator");
     var tau2 = finite(C > 0 ? Math.max(0, (Q - df) / C) : 0, "DL tau2");
     return { tau2: tau2, Q: Q, df: df, C: C };
