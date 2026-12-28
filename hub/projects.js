@@ -13,6 +13,19 @@ window.HTML_APPS_PROJECTS = [
     tags: ["start-here", "data-import", "validation", "guided", "metafor", "methods-text", "plain-language"]
   },
   {
+    name: "Review dashboard",
+    featured: true,
+    folder: "allmeta/review-dashboard",
+    path: "./review-dashboard/",
+    added: "2026-12-28",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Forest plot, funnel plot, cumulative story and summary on one screen, all updating together. Click a study to leave it out, switch the method, and read in plain words whether the conclusion changes (one study drives it, the method matters, a new study could land on the other side). A link shares the same view.",
+    note: "First version. Pooling is shared/ma-core.js (checked against R metafor); this page adds sensitivity views and a plain-language verdict, not new estimators. Data stay in the browser; the share link carries the data after the #.",
+    tags: ["dashboard", "interactive", "sensitivity", "leave-one-out", "funnel", "cumulative", "share-link", "plain-language"]
+  },
+  {
     name: "RoB (automated)",
     featured: true,
     course: "https://mahmood726-cyber.github.io/synthesis-courses/risk-of-bias-mastery-course.html",
