@@ -13,6 +13,7 @@ const PublicationBias = {
 
 
  const reg = Stats.linearRegression(precision, standardized);
+ if (reg.error) return { error: reg.error, intercept: NaN, se: NaN, t: NaN, p: NaN };
 
  const t = reg.intercept / reg.seIntercept;
 
@@ -29,51 +30,34 @@ const PublicationBias = {
  // Begg\'s rank correlation
 
  beggTest: (effects, variances) => {
-
  const n = effects.length;
-
- const se = variances.map(v => Math.sqrt(v));
-
-
-
- const fe = MetaAnalysis.fixedEffect(effects, variances);
-
- const standardized = effects.map((e, i) => (e - fe.pooled) / se[i]);
-
-
-
- // Kendall's tau
-
- let concordant = 0, discordant = 0;
-
- for (let i = 0; i < n; i++) {
-
- for (let j = i + 1; j < n; j++) {
-
- const sign1 = Math.sign(standardized[i] - standardized[j]);
-
- const sign2 = Math.sign(variances[i] - variances[j]);
-
- if (sign1 * sign2 > 0) concordant++;
-
- else if (sign1 * sign2 < 0) discordant++;
-
+ const refuse = () => ({ error: 'Not computed: Begg rank correlation is undefined for these effects or variances.', tau: NaN, z: NaN, p: NaN });
+ if (n < 2 || variances.length !== n || !effects.every(Number.isFinite) ||
+ !variances.every(v => Number.isFinite(v) && v > 0)) return refuse();
+ const weights = variances.map(v => 1 / v);
+ const meanVariance = 1 / weights.reduce((a, b) => a + b, 0);
+ const pooled = Stats.weightedMean(effects, weights);
+ const standardized = effects.map((e, i) => (e - pooled) / Math.sqrt(variances[i] - meanVariance));
+ if (!standardized.every(Number.isFinite)) return refuse();
+ let score = 0;
+ for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+ score += Math.sign(standardized[i] - standardized[j]) * Math.sign(variances[i] - variances[j]);
  }
-
- }
-
-
-
- const tau = (concordant - discordant) / (n * (n - 1) / 2);
-
- const z = tau * Math.sqrt(9 * n * (n - 1) / (2 * (2 * n + 5)));
-
+ // Kendall tau-b and tie-corrected asymptotic variance, as R cor.test(exact=FALSE).
+ const ties = values => {
+ const counts = new Map();
+ values.forEach(v => counts.set(v, (counts.get(v) || 0) + 1));
+ return [...counts.values()].reduce((a, t) => [a[0] + t*(t-1), a[1] + t*(t-1)*(2*t+5), a[2] + t*(t-1)*(t-2)], [0,0,0]);
+ };
+ const tx = ties(standardized), ty = ties(variances), pairs2 = n*(n-1);
+ const denom = Math.sqrt((pairs2-tx[0])*(pairs2-ty[0])) / 2;
+ if (!(denom > 0)) return refuse();
+ const variance = (pairs2*(2*n+5)-tx[1]-ty[1])/18 + tx[0]*ty[0]/(2*pairs2)
+ + (n > 2 ? tx[2]*ty[2]/(9*pairs2*(n-2)) : 0);
+ if (!(variance > 0)) return refuse();
+ const tau = score / denom, z = score / Math.sqrt(variance);
  const p = 2 * (1 - Stats.normalCDF(Math.abs(z)));
-
-
-
  return { tau, z, p };
-
  },
 
 

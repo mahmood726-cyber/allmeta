@@ -30884,67 +30884,33 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
 
 
  linearRegression: (x, y, weights = null) => {
-
  const n = x.length;
-
  const w = weights || new Array(n).fill(1);
-
-
-
- let sumW = 0, sumWX = 0, sumWY = 0, sumWXX = 0, sumWXY = 0;
-
-
-
+ const refuse = () => ({ error: 'Not computed: regression needs at least three finite observations and a varying predictor.',
+ slope: NaN, intercept: NaN, seSlope: NaN, seIntercept: NaN, rSquared: NaN, mse: NaN });
+ if (n < 3 || y.length !== n || w.length !== n ||
+ !x.every(Number.isFinite) || !y.every(Number.isFinite) || !w.every(v => Number.isFinite(v) && v > 0)) return refuse();
+ const sumW = w.reduce((a, b) => a + b, 0);
+ const xMean = Stats.weightedMean(x, w), yMean = Stats.weightedMean(y, w);
+ let sxx = 0, sxy = 0;
  for (let i = 0; i < n; i++) {
-
- sumW += w[i];
-
- sumWX += w[i] * x[i];
-
- sumWY += w[i] * y[i];
-
- sumWXX += w[i] * x[i] * x[i];
-
- sumWXY += w[i] * x[i] * y[i];
-
+ const dx = x[i] - xMean;
+ sxx += w[i] * dx * dx;
+ sxy += w[i] * dx * (y[i] - yMean);
  }
-
-
-
- const slope = (sumW * sumWXY - sumWX * sumWY) / (sumW * sumWXX - sumWX * sumWX);
-
- const intercept = (sumWY - slope * sumWX) / sumW;
-
-
-
+ if (!(sxx > 0) || !Number.isFinite(sxx)) return refuse();
+ const slope = sxy / sxx;
+ const intercept = yMean - slope * xMean;
  let ssRes = 0, ssTot = 0;
-
- const yMean = sumWY / sumW;
-
-
-
  for (let i = 0; i < n; i++) {
-
- const yPred = intercept + slope * x[i];
-
- ssRes += w[i] * Math.pow(y[i] - yPred, 2);
-
- ssTot += w[i] * Math.pow(y[i] - yMean, 2);
-
+ const dy = y[i] - yMean;
+ ssRes += w[i] * Math.pow(dy - slope * (x[i] - xMean), 2);
+ ssTot += w[i] * dy * dy;
  }
-
-
-
  const rSquared = 1 - ssRes / ssTot;
-
  const mse = ssRes / (n - 2);
-
- const seSlope = Math.sqrt(mse * sumW / (sumW * sumWXX - sumWX * sumWX));
-
- const seIntercept = Math.sqrt(mse * sumWXX / (sumW * sumWXX - sumWX * sumWX));
-
-
-
+ const seSlope = Math.sqrt(mse / sxx);
+ const seIntercept = Math.sqrt(mse * (1 / sumW + xMean * xMean / sxx));
  return { slope, intercept, rSquared, seSlope, seIntercept, mse };
 
  }
@@ -31089,7 +31055,7 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  const vTilde = fe.df / fe.C;
  if (vTilde > 0) {
  I2 = 100 * tau2Safe / (tau2Safe + vTilde);
- H2 = 1 / Math.max(MetaAnalysis.MIN_VARIANCE, 1 - I2 / 100);
+ H2 = 1 + tau2Safe / vTilde; // Avoid rounding I2 near 100% and an artificial upper cap.
  }
  }
 
@@ -31209,7 +31175,7 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  let tau2 = MetaAnalysis._estimateTau2HE(effects, variances);
  tau2 = Math.max(tau2Min, tau2);
 
- let change = threshold + 1;
+ let change = Infinity; // Always evaluate one update before testing scale-relative convergence.
  let iter = 0;
 
  while (change > thr && change > 1e-15 * Math.abs(tau2)) {
@@ -31844,19 +31810,8 @@ const Statistics = {
  Number.isFinite(Number(d[eventVar]))
  );
 
- if (rows.length < 5) {
- return {
- effect: 0,
- beta: 0,
- hr: 1,
- se: 1,
- lower: Math.exp(-getConfZ()),
- upper: Math.exp(getConfZ()),
- ci: [Math.exp(-getConfZ()), Math.exp(getConfZ())],
- p: 1,
- aic: 0
- };
- }
+ const refuse = reason => ({ error: 'Not computed: Cox regression ' + reason });
+ if (rows.length < 2) return refuse('needs at least two observations.');
 
  const times = rows.map(d => Number(d[timeVar]));
  const events = rows.map(d => Number(d[eventVar]) > 0 ? 1 : 0);
@@ -31873,8 +31828,9 @@ const Statistics = {
 
  try {
  const fit = SurvivalAnalysis.coxPH(times, events, covariates);
- const beta = (fit.beta && Number.isFinite(fit.beta[0])) ? Number(fit.beta[0]) : 0;
- const se = (fit.se && Number.isFinite(fit.se[0]) && fit.se[0] > 0) ? Number(fit.se[0]) : 1;
+ const beta = fit.beta && fit.beta[0];
+ const se = fit.se && fit.se[0];
+ if (!Number.isFinite(beta) || !Number.isFinite(se) || se <= 0) return refuse('has no identifiable finite estimate.');
  const hr = Math.exp(beta);
  const lower = Math.exp(beta - getConfZ() * se);
  const upper = Math.exp(beta + getConfZ() * se);
@@ -31891,29 +31847,7 @@ const Statistics = {
  aic: 0
  };
  } catch (e) {
- const fallbackRows = rows.map((d, idx) => ({
- time: Number(d[timeVar]),
- event: Number(d[eventVar]) > 0 ? 1 : 0,
- treatment: covariates[idx][0]
- }));
- const crude = calculateCoxPH(fallbackRows);
- const hr = Number.isFinite(crude.hr) && crude.hr > 0 ? crude.hr : 1;
- const se = Number.isFinite(crude.se) && crude.se > 0 ? crude.se : 1;
- const beta = Math.log(hr);
- const lower = Math.exp(beta - getConfZ() * se);
- const upper = Math.exp(beta + getConfZ() * se);
- const p = 2 * AlmTail.pnormUpper(Math.abs(beta / se));
- return {
- effect: beta,
- beta: beta,
- hr: hr,
- se: se,
- lower: lower,
- upper: upper,
- ci: [lower, upper],
- p: p,
- aic: 0
- };
+ return refuse('failed: ' + e.message);
  }
  }
 
@@ -32611,6 +32545,7 @@ const Statistics = {
 
 
  const reg = Stats.linearRegression(precision, standardized);
+ if (reg.error) return { error: reg.error, intercept: NaN, se: NaN, t: NaN, p: NaN };
 
  const t = reg.intercept / reg.seIntercept;
 
@@ -32627,51 +32562,34 @@ const Statistics = {
  // Begg\'s rank correlation
 
  beggTest: (effects, variances) => {
-
  const n = effects.length;
-
- const se = variances.map(v => Math.sqrt(v));
-
-
-
- const fe = MetaAnalysis.fixedEffect(effects, variances);
-
- const standardized = effects.map((e, i) => (e - fe.pooled) / se[i]);
-
-
-
- // Kendall's tau
-
- let concordant = 0, discordant = 0;
-
- for (let i = 0; i < n; i++) {
-
- for (let j = i + 1; j < n; j++) {
-
- const sign1 = Math.sign(standardized[i] - standardized[j]);
-
- const sign2 = Math.sign(variances[i] - variances[j]);
-
- if (sign1 * sign2 > 0) concordant++;
-
- else if (sign1 * sign2 < 0) discordant++;
-
+ const refuse = () => ({ error: 'Not computed: Begg rank correlation is undefined for these effects or variances.', tau: NaN, z: NaN, p: NaN });
+ if (n < 2 || variances.length !== n || !effects.every(Number.isFinite) ||
+ !variances.every(v => Number.isFinite(v) && v > 0)) return refuse();
+ const weights = variances.map(v => 1 / v);
+ const meanVariance = 1 / weights.reduce((a, b) => a + b, 0);
+ const pooled = Stats.weightedMean(effects, weights);
+ const standardized = effects.map((e, i) => (e - pooled) / Math.sqrt(variances[i] - meanVariance));
+ if (!standardized.every(Number.isFinite)) return refuse();
+ let score = 0;
+ for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+ score += Math.sign(standardized[i] - standardized[j]) * Math.sign(variances[i] - variances[j]);
  }
-
- }
-
-
-
- const tau = (concordant - discordant) / (n * (n - 1) / 2);
-
- const z = tau * Math.sqrt(9 * n * (n - 1) / (2 * (2 * n + 5)));
-
+ // Kendall tau-b and tie-corrected asymptotic variance, as R cor.test(exact=FALSE).
+ const ties = values => {
+ const counts = new Map();
+ values.forEach(v => counts.set(v, (counts.get(v) || 0) + 1));
+ return [...counts.values()].reduce((a, t) => [a[0] + t*(t-1), a[1] + t*(t-1)*(2*t+5), a[2] + t*(t-1)*(t-2)], [0,0,0]);
+ };
+ const tx = ties(standardized), ty = ties(variances), pairs2 = n*(n-1);
+ const denom = Math.sqrt((pairs2-tx[0])*(pairs2-ty[0])) / 2;
+ if (!(denom > 0)) return refuse();
+ const variance = (pairs2*(2*n+5)-tx[1]-ty[1])/18 + tx[0]*ty[0]/(2*pairs2)
+ + (n > 2 ? tx[2]*ty[2]/(9*pairs2*(n-2)) : 0);
+ if (!(variance > 0)) return refuse();
+ const tau = score / denom, z = score / Math.sqrt(variance);
  const p = 2 * AlmTail.pnormUpper(Math.abs(z));
-
-
-
  return { tau, z, p };
-
  },
 
 
@@ -48181,6 +48099,11 @@ function fitFlexibleParametricModel() {
 
 
  const hr = Statistics.coxRegression(APP.data, timeVar, eventVar, treatmentVar);
+ if (hr.error) {
+ hideLoadingOverlay();
+ showNotification(hr.error, 'error');
+ return;
+ }
 
  results.treatment = {
 
@@ -100348,14 +100271,3 @@ function exportIPDData() {
 </body>
 
 </html>
-
-
-
-
-
-
-
-
-
-
-
