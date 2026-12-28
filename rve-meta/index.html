@@ -83,6 +83,8 @@
   <script src="../shared/rve-eigen.js"></script>
   <script src="../shared/rve.js"></script>
   <script src="../shared/rve-extras.js"></script>
+  <script src="../shared/upper-tail.js"></script>
+  <script src="wald.js"></script>
 <script src="cwb.js"></script>
 <script src="cwb-ui.js"></script>
   <script src="../shared/build-info.js"></script>
@@ -339,6 +341,7 @@
         <span class="help" id="rho-live-help">The slider refits the model at each ρ you drop it on (the table above updates). The tipping-point search scans ρ in steps of 0.01 and then bisects every place where a coefficient's p &lt; 0.05 status or sign changes.</span>
       </div>
       <div id="rho-tip" role="region" aria-live="polite" aria-label="Working-correlation tipping points" hidden></div>
+      <section id="wald-panel" aria-labelledby="h-wald" data-alm-noautosave hidden></section>
       <div id="alm-export-mount" role="group" aria-label="Export results">
         <button type="button" class="secondary" data-action="report-md" title="Methods, results table, warnings and input data (Markdown)">Report (.md)</button>
         <button type="button" class="secondary" data-action="csv" title="One row per coefficient">Coefficients (.csv)</button>
@@ -403,6 +406,7 @@
       window.__almLastRVE = null; lastResult = null; lastState = null; lastSens = null;
       $("coef-body").innerHTML = "";
       $("rho-sens").hidden = true; $("rho-sens").innerHTML = "";
+      if (window.AlmRVEWald) AlmRVEWald.clearPanel($("wald-panel"));
       if (!keepTip) { $("rho-tip").hidden = true; $("rho-tip").innerHTML = ""; lastTip = null; }
       setExportsEnabled(false);
       if (window.AlmRveCwbUI) AlmRveCwbUI.invalidate();
@@ -544,6 +548,7 @@
       var frozen = lastResult;
       window.__almLastRVE = function () { return frozen; };
       setExportsEnabled(true);
+      if (model === "CORR" && window.AlmRVEWald) AlmRVEWald.renderPanel($("wald-panel"), { rows: fitRows, fit: fit, coefNames: coefNames, isStale: function () { return !$("stale-note").hidden; } });
       if (window.AlmRveCwbUI) AlmRveCwbUI.invalidate();
       if (model === "CORR") { $("rho-slider").value = String(rho); $("rho-slider-out").textContent = rho.toFixed(2); }
     }
