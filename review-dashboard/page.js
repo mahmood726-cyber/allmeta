@@ -12,32 +12,60 @@
   function show(v) { return D.back(v, st.scale); }
   function note(host, level, text) { var m = el("div", "msg" + (level === "warn" ? " warn" : level === "ok" ? " ok" : ""), text); host.appendChild(m); }
 
+  /* A table may hold several outcomes (column "outcome"), a "domain" (benefit / harm) and a per-study "rob" (low / some / high).
+   * Those columns are read here and removed before the rest goes to Analyse my data's reader, one outcome at a time. */
+  function q(c) { c = String(c === undefined ? "" : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }
+  function robOf(v) { v = String(v || "").toLowerCase().trim(); return /^(low|l)$/.test(v) ? "low" : /^(some|some concerns|moderate|unclear|medium)/.test(v) ? "some" : /^(high|serious|critical|h)/.test(v) ? "high" : null; }
+  function domainOf(v) { v = String(v || "").toLowerCase().trim(); return /benefit|efficacy/.test(v) ? "benefit" : /harm|safety|adverse/.test(v) ? "harm" : v ? "other" : "other"; }
+  function readOutcomes(text, msg) {
+    var table = A.parseTable(text);
+    if (!table.rows.length) { note(msg, "warn", "No data found. Paste a header row and at least two study rows, or load the example."); return null; }
+    var H = table.headers.map(function (h) { return String(h).toLowerCase().trim(); });
+    var oc = Math.max(H.indexOf("outcome"), H.indexOf("endpoint")), dc = H.indexOf("domain"), rc = Math.max(H.indexOf("rob"), H.indexOf("risk of bias"), H.indexOf("riskofbias"));
+    var drop = {}; [oc, dc, rc].forEach(function (c) { if (c >= 0) drop[c] = true; });
+    var keepCols = table.headers.map(function (h, j) { return j; }).filter(function (j) { return !drop[j]; });
+    var groups = [], by = {};
+    table.rows.forEach(function (r) { var name = oc >= 0 ? String(r[oc] || "").trim() || "(no outcome name)" : "All studies"; if (!by[name]) { by[name] = { name: name, domain: dc >= 0 ? domainOf(r[dc]) : "other", rows: [], rob: [] }; groups.push(by[name]); } by[name].rows.push(keepCols.map(function (j) { return r[j]; })); by[name].rob.push(rc >= 0 ? robOf(r[rc]) : null); });
+    var out = [];
+    groups.forEach(function (g) {
+      var sub = [keepCols.map(function (j) { return q(table.headers[j]); }).join(",")].concat(g.rows.map(function (r) { return r.map(q).join(","); })).join("\n");
+      var tb = oc < 0 && dc < 0 && rc < 0 ? table : A.parseTable(sub); if (!tb.rows.length) return;
+      var det = A.detect(tb);
+      if (!det.type || ["dta", "network", "dose-response"].indexOf(det.type) >= 0) { note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + (det.type ? "this is " + det.type + " data, which needs its own page; open Analyse my data and follow its pointer." : "could not tell what kind of data this is. Analyse my data explains the layouts it reads.")); return; }
+      var fx = A.toEffects(tb, det, {});
+      var yc = tb.headers.map(function (h) { return String(h).toLowerCase().trim(); }).indexOf("year");
+      fx.studies.forEach(function (s) {
+        var y = NaN; if (yc >= 0 && String(tb.rows[s.row - 1][yc]).trim() !== "") y = Number(tb.rows[s.row - 1][yc]); // an empty cell is not year 0
+        if (!isFinite(y)) { var m = /(?:^|\D)((?:19|20)\d\d)(?:\D|$)/.exec(s.label); if (m) y = Number(m[1]); }
+        s.year = y; s.rob = g.rob[s.row - 1] || null;
+      });
+      if (fx.dropped.length) note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.slice(0, 4).map(function (d) { return d.label; }).join(", ") + (fx.dropped.length > 4 ? ", ..." : "") + ".");
+      var seen = {}, repeated = []; fx.studies.forEach(function (s) { var key = "$" + String(s.label).trim().toLowerCase(); if (seen[key] === 1) repeated.push(s.label); seen[key] = (seen[key] || 0) + 1; });
+      if (repeated.length) note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + "several rows share a study name (" + repeated.slice(0, 3).join(", ") + (repeated.length > 3 ? ", ..." : "") + "). This page treats every row as a separate study: intervals can be too narrow if they are one study reported twice.");
+      if (fx.studies.length < 2) { note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + "fewer than two usable studies; left out."); return; }
+      out.push({ name: g.name, domain: g.domain, studies: fx.studies, scale: fx.scale, measure: fx.measure, type: det.type });
+    });
+    var ord = { benefit: 0, harm: 1, other: 2 }; out.forEach(function (o, i) { o.i0 = i; }); out.sort(function (a, b) { return ord[a.domain] - ord[b.domain] || a.i0 - b.i0; });
+    return out;
+  }
+  function pick(i) {
+    var o = st.outcomes[i]; st.outcome = i; st.studies = o.studies; st.scale = o.scale; st.measure = o.measure; st.exclude = [];
+    st.excludeAll = st.excludeAll || {}; st.exclude = (st.excludeAll[i] = st.excludeAll[i] || []);
+  }
   function load(text, keep) {
     var msg = $("load-msg"); msg.textContent = "";
     st = null; $("settings").hidden = true; $("out").hidden = true; // refused data must not leave the previous result on screen
-    var table = A.parseTable(text);
-    if (!table.rows.length) { note(msg, "warn", "No data found. Paste a header row and at least two study rows, or load the example."); return false; }
-    var det = A.detect(table);
-    if (!det.type || ["dta", "network", "dose-response"].indexOf(det.type) >= 0) { note(msg, "warn", det.type ? "This is " + det.type + " data, which needs its own page; open Analyse my data and follow its pointer." : "Could not tell what kind of data this is. Analyse my data explains the layouts it reads."); return false; }
-    var fx = A.toEffects(table, det, {});
-    var yc = table.headers.map(function (h) { return String(h).toLowerCase().trim(); }).indexOf("year");
-    fx.studies.forEach(function (s) {
-      var y = NaN;
-      if (yc >= 0 && String(table.rows[s.row - 1][yc]).trim() !== "") y = Number(table.rows[s.row - 1][yc]); // an empty cell is not year 0
-      if (!isFinite(y)) { var m = /(?:^|\D)((?:19|20)\d\d)(?:\D|$)/.exec(s.label); if (m) y = Number(m[1]); }
-      s.year = y;
-    });
-    if (fx.studies.length < 2) { note(msg, "warn", "Fewer than two usable studies."); return false; }
-    st = { text: text, studies: fx.studies, scale: fx.scale, measure: fx.measure, method: keep ? keep.method : "REML", knha: keep ? keep.knha : true, exclude: keep ? keep.exclude.filter(function (i) { return i < fx.studies.length; }) : [] };
-    if (fx.dropped.length) note(msg, "warn", fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.slice(0, 4).map(function (d) { return d.label; }).join(", ") + (fx.dropped.length > 4 ? ", ..." : "") + ".");
-    var seen = {}, repeated = []; fx.studies.forEach(function (s) { var key = "$" + String(s.label).trim().toLowerCase(); if (seen[key] === 1) repeated.push(s.label); seen[key] = (seen[key] || 0) + 1; });
-    if (repeated.length) note(msg, "warn", "Several rows share a study name (" + repeated.slice(0, 3).join(", ") + (repeated.length > 3 ? ", ..." : "") + "). This page treats every row as a separate study: intervals can be too narrow, and leaving one out removes one row, not the whole study. Analyse my data shows an interval that allows for this.");
-    note(msg, "ok", fx.studies.length + (repeated.length ? " rows read as " : " studies read as ") + (fx.measure || det.type) + (fx.scale === "log" ? " (analysed on the log scale)" : "") + ".");
+    var outs = readOutcomes(text, msg); if (!outs) return false; if (!outs.length) { note(msg, "warn", "Nothing could be analysed."); return false; }
+    st = { text: text, outcomes: outs, method: keep ? keep.method : "REML", knha: keep ? keep.knha : true, excludeAll: {} };
+    var at = keep && keep.outcome < outs.length ? keep.outcome : 0; if (keep) st.excludeAll[at] = keep.exclude.filter(function (i) { return i < outs[at].studies.length; });
+    pick(at);
+    note(msg, "ok", outs.length > 1 ? outs.length + " outcomes read: " + outs.map(function (o) { return o.name + " (" + o.studies.length + ")"; }).join(", ") + "." : outs[0].studies.length + " studies read as " + (outs[0].measure || outs[0].type) + (outs[0].scale === "log" ? " (analysed on the log scale)" : "") + ".");
     $("settings").hidden = false; $("out").hidden = false; $("method").value = st.method; $("knha").checked = st.knha; $("knha").disabled = st.method === "FE";
     // The story and the all-analyses panel speak of "no effect" throughout; proportions have no such value.
     var plain = D.nullOf(st.scale) === null; $("tab-story").disabled = plain; $("specbox").parentNode.hidden = plain; tab(plain || !$("explore").hidden ? "explore" : "story");
     return true;
   }
+  window.AlmDashPick = function (i) { if (!st || i === st.outcome) return; pick(i); draw(); window.scrollTo(0, 0); };
 
   function cfg() { return { method: st.method, knha: st.knha, exclude: st.exclude }; }
   function toggle(i) {
@@ -163,9 +191,11 @@
   }
 
   window.AlmDashSync = function () { if (!st) return; $("method").value = st.method; $("knha").checked = st.knha; $("knha").disabled = st.method === "FE"; };
+  var reviewFilter = {};
   var dirty = true;
   function draw() { dirty = true; if (!$("explore").hidden) paintExplore(); else if (window.AlmStory) { dirty = false; window.AlmStory.render($("article"), st); } }
-  function paintExplore() { dirty = false; drawStory(); drawForest(); drawFunnel(); drawCum(); drawSweep(); if (D.nullOf(st.scale) !== null) window.AlmStory.drawSpec($("specbox"), st, function () { $("method").value = st.method; $("knha").checked = st.knha; draw(); }); }
+  function paintExplore() { dirty = false; drawStory(); drawForest(); drawFunnel(); drawCum(); drawSweep(); $("reviewpanel").hidden = st.outcomes.length < 2; if (st.outcomes.length > 1) window.AlmStory.drawOverview($("reviewbox"), st, window.AlmDashPick, reviewFilter);
+    if (D.nullOf(st.scale) !== null) window.AlmStory.drawSpec($("specbox"), st, function () { $("method").value = st.method; $("knha").checked = st.knha; draw(); }); }
   function tab(which) {
     var ex = which === "explore"; $("explore").hidden = !ex; $("article").hidden = ex;
     $("tab-story").setAttribute("aria-selected", String(!ex)); $("tab-explore").setAttribute("aria-selected", String(ex));
@@ -176,13 +206,15 @@
   $("tab-explore").addEventListener("click", function () { tab("explore"); });
   window.AlmDashGoExplore = function () { tab("explore"); window.scrollTo(0, 0); };
 
-  function shareUrl() { return location.href.split("#")[0] + "#v=" + D.encodeState({ text: st.text, method: st.method, knha: st.knha, exclude: st.exclude }); }
+  function shareUrl() { return location.href.split("#")[0] + "#v=" + D.encodeState({ text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome }); }
 
   $("go").addEventListener("click", function () { load($("data").value); });
+  var MULTI = "outcome,domain,study,year,rob,events_treatment,n_treatment,events_control,n_control\nDeath from any cause,benefit,M1,2008,low,30,400,42,400\nDeath from any cause,benefit,M2,2010,low,22,350,31,340\nDeath from any cause,benefit,M3,2012,some,15,200,20,210\nDeath from any cause,benefit,M4,2014,low,80,1500,105,1500\nDeath from any cause,benefit,M5,2016,high,9,120,12,118\nDeath from any cause,benefit,M6,2018,low,41,800,55,790\nDeath from any cause,benefit,M7,2020,some,12,180,14,175\nHospital admission,benefit,H1,2009,low,20,300,24,300\nHospital admission,benefit,H2,2011,some,18,250,19,255\nHospital admission,benefit,H3,2013,high,25,400,24,405\nHospital admission,benefit,H4,2015,low,150,2000,210,2000\nHospital admission,benefit,H5,2017,some,14,220,15,215\nHospital admission,benefit,H6,2019,low,22,310,25,300\nSerious adverse events,harm,S1,2008,low,20,400,18,400\nSerious adverse events,harm,S2,2010,low,15,350,16,340\nSerious adverse events,harm,S3,2012,some,9,200,8,210\nSerious adverse events,harm,S4,2014,low,52,1500,45,1500\nSerious adverse events,harm,S5,2015,high,6,120,4,118\nSerious adverse events,harm,S6,2017,low,30,800,27,790\nSerious adverse events,harm,S7,2019,some,8,180,9,175\nSerious adverse events,harm,S8,2021,low,25,600,21,610\nNausea,harm,N1,2009,low,40,200,15,200\nNausea,harm,N2,2011,some,60,300,25,300\nNausea,harm,N3,2013,low,25,150,22,150\nNausea,harm,N4,2015,low,90,500,30,500\nNausea,harm,N5,2017,high,12,100,10,100\nNausea,harm,N6,2019,some,70,400,45,400\n"; // ARTIFICIAL numbers made up to show the layout; not from any real trial
+  $("ex2").addEventListener("click", function () { $("data").value = MULTI; load(MULTI); });
   $("ex").addEventListener("click", function () { $("data").value = window.AlmAnalyseExamples["binary-bcg"].text; load($("data").value); });
   $("method").addEventListener("change", function () { if (!st) return; st.method = this.value; $("knha").disabled = st.method === "FE"; draw(); });
   $("knha").addEventListener("change", function () { if (!st) return; st.knha = this.checked; draw(); });
-  $("reset").addEventListener("click", function () { if (!st) return; st.exclude = []; draw(); });
+  $("reset").addEventListener("click", function () { if (!st) return; st.exclude.length = 0; draw(); });
   $("share").addEventListener("click", function () {
     if (!st) return; var url = shareUrl(), m = $("share-msg");
     try { history.replaceState(null, "", url.slice(url.indexOf("#"))); } catch (e) { /* the address stays as it is */ }

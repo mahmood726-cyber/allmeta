@@ -111,6 +111,31 @@
     return lines;
   }
 
+  /* Seven stability checks for one outcome, each ok / mid / warn / na, with a plain reason. Signals, not a certainty rating:
+   * GRADE needs judgements about risk of bias, indirectness and imprecision that no formula here makes. studies may carry .rob = "low"|"some"|"high". */
+  function checks(studies, cfg, egger) {
+    var base = fit(studies, cfg); if (!base) return [];
+    var b = side(base), out = [];
+    function add(key, label, status, detail) { out.push({ key: key, label: label, status: status, detail: detail }); }
+    add("k", "Enough studies", base.k >= 10 ? "ok" : base.k >= 5 ? "mid" : "warn", base.k + " studies" + (base.k < 5 ? ": spread between studies is poorly estimated" : ""));
+    var flips = leaveOneOut(studies, cfg).filter(function (x) { return x.flips; });
+    add("loo", "Holds if any one study is dropped", flips.length ? "warn" : "ok", flips.length ? "changes without " + flips.slice(0, 2).map(function (x) { return x.label; }).join(" or ") : "no single study changes the conclusion");
+    var odd = methodSweep(studies, { exclude: cfg.exclude }).filter(function (x) { return x.side !== b; });
+    add("method", "Holds under other methods", odd.length ? "warn" : "ok", odd.length ? odd.length + " of the method settings disagree" : "all method settings agree");
+    var pb = base.pi ? (base.pi.hi < 0 ? "down" : base.pi.lo > 0 ? "up" : "unclear") : null;
+    add("pi", "A new study would likely agree", pb === null ? "na" : (pb === b && b !== "unclear") ? "ok" : b === "unclear" ? "warn" : "warn", pb === null ? "no prediction interval" : pb === b ? "prediction interval stays on the same side" : "prediction interval includes no effect");
+    add("i2", "Studies agree with each other", base.I2 < 50 ? "ok" : base.I2 < 75 ? "mid" : "warn", "I\u00b2 " + base.I2.toFixed(0) + "%");
+    add("funnel", "No funnel asymmetry", base.k < 10 ? "na" : (egger && egger.p < 0.1) ? "warn" : "ok", base.k < 10 ? "fewer than 10 studies: not tested" : egger ? "Egger p = " + egger.p.toFixed(2) : "not tested");
+    var hasRob = studies.some(function (s) { return s.rob; });
+    if (hasRob) {
+      var ex = {}; (cfg.exclude || []).forEach(function (i) { ex[i] = true; });
+      var lowIdx = studies.map(function (s, i) { return i; }).filter(function (i) { return studies[i].rob === "low" && !ex[i]; });
+      var low = lowIdx.length >= 2 ? fit(lowIdx.map(function (i) { return studies[i]; }), { method: cfg.method, knha: cfg.knha }) : null;
+      add("rob", "Holds in low-risk-of-bias studies only", !low ? "na" : side(low) === b ? "ok" : "warn", !low ? "fewer than two low-risk studies" : "low-risk only (" + low.k + " studies): " + (side(low) === b ? "same conclusion" : "different conclusion"));
+    } else add("rob", "Holds in low-risk-of-bias studies only", "na", "no risk-of-bias column in the data");
+    return out;
+  }
+
   /* Share link: the data and the settings, kept in the address after #, so nothing leaves the browser. */
   function encodeState(st) {
     var json = JSON.stringify(st), b;
@@ -125,11 +150,12 @@
       var o = JSON.parse(json);
       if (!o || typeof o.text !== "string") return null;
       return { text: o.text.slice(0, 200000), method: METHODS.indexOf(o.method) >= 0 ? o.method : "REML", knha: o.knha !== false,
+        outcome: Number.isInteger(o.outcome) && o.outcome >= 0 && o.outcome < 500 ? o.outcome : 0,
         exclude: Array.isArray(o.exclude) ? o.exclude.filter(function (i) { return Number.isInteger(i) && i >= 0 && i < 5000; }) : [] };
     } catch (e) { return null; }
   }
 
-  var api = { METHODS: METHODS, back: back, nullOf: nullOf, fit: fit, side: side, leaveOneOut: leaveOneOut, methodSweep: methodSweep, cumulative: cumulative, specCurve: specCurve, verdict: verdict, encodeState: encodeState, decodeState: decodeState };
+  var api = { METHODS: METHODS, back: back, nullOf: nullOf, fit: fit, side: side, leaveOneOut: leaveOneOut, methodSweep: methodSweep, cumulative: cumulative, checks: checks, specCurve: specCurve, verdict: verdict, encodeState: encodeState, decodeState: decodeState };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmReviewDash = api;
 })(typeof window !== "undefined" ? window : globalThis);

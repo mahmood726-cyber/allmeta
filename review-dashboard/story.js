@@ -52,6 +52,7 @@
 
   /* ---------- headline ---------- */
   function headline() {
+    if (S.outcomes.length > 1) { var rh = reviewHeadline(S); return { h: rh.h, d: rh.d }; }
     var r = fit(), s = D.side(r), name = S.measure || "effect";
     var dir = s === "down" ? "lower" : "higher", where = s === "down" ? "below" : "above", h, d;
     var kept = S.studies.filter(function (x, i) { return S.exclude.indexOf(i) < 0; }), same = kept.filter(function (x) { return s === "down" ? x.yi < 0 : x.yi > 0; }).length;
@@ -67,7 +68,7 @@
   function secForest() {
     var P = section("The evidence", "Every study, and what they add up to"), p = P.text();
     var W = 680, rowH = 25, left = 190, right = 20, n = S.studies.length, top = 34, H = top + (n + 2) * rowH + 40, svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Forest plot; click a study to leave it out" }); P.fig.appendChild(svg);
-    P.cap.textContent = "Squares: one study each, larger when it counts for more. Lines: 95% intervals. Click or press Enter on any study to leave it out and watch the number above change.";
+    P.cap.textContent = "Squares: one study each, larger when it counts for more. Lines: 95% intervals. Click or press Enter on any study to leave it out and watch the number above change." + (S.studies.some(function (s) { return s.rob; }) ? " Square colour shows risk of bias: blue low, grey some concerns, orange high." : "");
     P.update = function () {
       var r = fit(), ex = {}; S.exclude.forEach(function (i) { ex[i] = 1; });
       num(p, ["Taken together, the ", { n: String(r.k) }, " studies give a pooled effect"+(S.measure ? " (" + S.measure + ")" : "")+" of ", { n: f(show(r.mu)) }, " (95% interval ", { n: f(show(r.lo)) + " to " + f(show(r.hi)) }, ")." + (S.exclude.length ? " That is with " + S.exclude.length + " left out by you." : "")]);
@@ -81,7 +82,7 @@
         g.appendChild(sv("rect", { x: 0, y: y - rowH / 2, width: W, height: rowH, fill: "transparent" }));
         g.appendChild(sv("text", { x: left - 10, y: y + 4, "font-size": 12, "text-anchor": "end", "text-decoration": off ? "line-through" : "none" }, s.label.length > 28 ? s.label.slice(0, 27) + "…" : s.label));
         g.appendChild(sv("line", { x1: X(s.yi - h), x2: X(s.yi + h), y1: y, y2: y, stroke: "var(--accent)", "stroke-width": 1.8 }));
-        var z = off ? 3 : 3 + 7 * Math.sqrt(wts[i] / (wsum || 1)); g.appendChild(sv("rect", { x: X(s.yi) - z, y: y - z, width: 2 * z, height: 2 * z, fill: "var(--accent)" }));
+        var z = off ? 3 : 3 + 7 * Math.sqrt(wts[i] / (wsum || 1)); g.appendChild(sv("rect", { x: X(s.yi) - z, y: y - z, width: 2 * z, height: 2 * z, fill: s.rob === "high" ? "var(--warn)" : s.rob === "some" ? "var(--off)" : "var(--accent)" }));
         g.addEventListener("click", function () { toggle(i); }); g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(i); } });
         g.addEventListener("mousemove", function (e) { tip(e, s.label + ": " + f(show(s.yi)) + " (" + f(show(s.yi - h)) + " to " + f(show(s.yi + h)) + ")" + (off ? " — left out; click to put back" : " — click to leave out")); }); g.addEventListener("mouseleave", function () { tip(); });
         svg.appendChild(g);
@@ -127,7 +128,7 @@
     var W = 680, svg = sv("svg", { role: "group", "aria-label": "Leave-one-out estimates" }); P.fig.appendChild(svg);
     P.cap.textContent = "Each line is the pooled estimate with that one study removed. The shaded band is the interval you started with. Click a line to drop that study for good.";
     var top1 = null;
-    btn.addEventListener("click", function () { if (top1 !== null) toggle(top1); }); back.addEventListener("click", function () { S.exclude = []; update(); });
+    btn.addEventListener("click", function () { if (top1 !== null) toggle(top1); }); back.addEventListener("click", function () { S.exclude.length = 0; update(); });
     P.update = function () {
       var r = fit(), loo = D.leaveOneOut(S.studies, cfg()).sort(function (a, b) { return Math.abs(b.shift) - Math.abs(a.shift); }), flips = loo.filter(function (x) { return x.flips; }); top1 = loo.length ? loo[0].index : null;
       var t = loo[0];
@@ -262,10 +263,61 @@
     return P.done() && P;
   }
 
+
+  /* ---------- the whole review: every outcome, with its stability signals ---------- */
+  var SYM = { ok: ["\u2713", "var(--ok)", "holds"], mid: ["~", "var(--warn)", "partly"], warn: ["\u25b2", "var(--warn)", "does not hold"], na: ["\u2013", "var(--off)", "not applicable"] };
+  function outcomeInfo(st, i) {
+    var o = st.outcomes[i], ex = (st.excludeAll && st.excludeAll[i]) || [], c = { method: st.method, knha: st.knha, exclude: ex }, fx = D.fit(o.studies, c); if (!fx) return null;
+    var pts = o.studies.filter(function (s, j) { return ex.indexOf(j) < 0; }).map(function (s) { return { y: s.yi, se: Math.sqrt(s.vi) }; });
+    var eg = (pts.length >= 10 && window.AlmEgger) ? window.AlmEgger.eggerTest(pts) : null;
+    var ch = D.checks(o.studies, c, eg), app = ch.filter(function (x) { return x.status !== "na"; }), good = app.filter(function (x) { return x.status === "ok"; }).length;
+    return { o: o, fit: fx, side: D.side(fx), checks: ch, applicable: app.length, good: good, show: function (v) { return D.back(v, o.scale); } };
+  }
+  function allInfo(st) { return st.outcomes.map(function (o, i) { return outcomeInfo(st, i); }); }
+  var DOMW = { benefit: "Benefit", harm: "Harm", other: "Other" };
+  function drawOverview(box, st, onPick, filter) {
+    S = st; box.textContent = ""; var infos = allInfo(st), keys = infos[0] ? infos[0].checks.map(function (c) { return c.label; }) : [];
+    var chips = el("div", "row"); box.appendChild(chips);
+    ["all", "benefit", "harm"].forEach(function (k) { if (k !== "all" && !st.outcomes.some(function (o) { return o.domain === k; })) return; var b = el("button", null, k === "all" ? "All outcomes" : DOMW[k]); b.type = "button"; b.setAttribute("aria-pressed", String((filter.v || "all") === k)); if ((filter.v || "all") === k) b.className = "primary"; b.addEventListener("click", function () { filter.v = k; drawOverview(box, st, onPick, filter); }); chips.appendChild(b); });
+    var wrap = el("div", "tablewrap"), tb = el("table"), th = el("tr"); ["Outcome", "Pooled effect (95% CI)", "Reads as"].forEach(function (h) { th.appendChild(el("th", null, h)); });
+    keys.forEach(function (k, j) { var h = el("th", null, ""); h.title = k; h.setAttribute("aria-label", k); h.style.cssText = "writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;text-align:left;vertical-align:bottom;height:11.5rem;font-weight:600;font-size:.76rem"; h.textContent = k; th.appendChild(h); }); th.appendChild(el("th", null, "Signals")); var thd = el("thead"); thd.appendChild(th); tb.appendChild(thd);
+    var body = el("tbody");
+    infos.forEach(function (x, i) {
+      if (!x || (filter.v && filter.v !== "all" && x.o.domain !== filter.v)) return;
+      var tr = el("tr"); tr.style.cursor = "pointer"; tr.tabIndex = 0; tr.setAttribute("role", "button"); tr.setAttribute("aria-label", "Open " + x.o.name);
+      if (i === st.outcome) tr.style.background = "var(--accent-soft)";
+      var c1 = el("td", null, x.o.name); c1.appendChild(el("span", "hint", "  " + (DOMW[x.o.domain] || "") + " · " + x.o.studies.length + " studies")); c1.style.whiteSpace = "normal"; tr.appendChild(c1);
+      tr.appendChild(el("td", null, (x.o.measure || "Effect") + " " + f(x.show(x.fit.mu)) + " (" + f(x.show(x.fit.lo)) + " to " + f(x.show(x.fit.hi)) + ")"));
+      tr.appendChild(el("td", null, { down: "lower", up: "higher", unclear: "unclear" }[x.side]));
+      x.checks.forEach(function (c) { var s = SYM[c.status], td = el("td", null, s[0]); td.style.cssText = "text-align:center;font-weight:700;color:" + s[1]; td.title = c.label + " — " + s[2] + ": " + c.detail; td.setAttribute("aria-label", c.label + ": " + s[2]); tr.appendChild(td); });
+      tr.appendChild(el("td", null, x.good + " of " + x.applicable));
+      function go() { onPick(i); } tr.addEventListener("click", go); tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+      body.appendChild(tr);
+    });
+    tb.appendChild(body); wrap.appendChild(tb); box.appendChild(wrap);
+    box.appendChild(el("p", "hint", "\u2713 holds   ~ partly   \u25b2 does not hold   \u2013 not applicable. Hover a symbol for the reason; click a row to open that outcome. These are stability signals computed from the data, not a GRADE rating: certainty also depends on judgements (risk of bias, indirectness, imprecision) that only a reviewer can make."));
+    return infos;
+  }
+  function reviewHeadline(st) {
+    var infos = allInfo(st).filter(Boolean), n = infos.length, clear = infos.filter(function (x) { return x.side !== "unclear"; }).length, solid = infos.filter(function (x) { return x.side !== "unclear" && x.good === x.applicable; }).length;
+    var frag = infos.filter(function (x) { return x.side !== "unclear" && x.checks.some(function (c) { return (c.key === "loo" || c.key === "method") && c.status === "warn"; }); });
+    return { h: solid ? solid + " of " + n + " outcomes hold up under every check" : "No outcome passes every check", d: "Across " + n + " outcomes, " + clear + " show an effect whose interval excludes no effect and " + (n - clear) + (n - clear === 1 ? " does" : " do") + " not." + (frag.length ? " " + frag.map(function (x) { return x.o.name; }).join(" and ") + (frag.length === 1 ? " is" : " are") + " fragile: the conclusion changes when one study is dropped or the method changes." : " None of the clear ones changes when one study is dropped or the method changes.") };
+  }
+  function secReview() {
+    var P = section("The whole review", "Every outcome, and how well each one holds up"), p = P.text(), box = el("div"), filt = {}; P.fig.appendChild(box);
+    P.cap.textContent = "One row per outcome. The symbols are the seven checks used in the rest of this story, applied to each outcome with the method settings you have chosen.";
+    P.update = function () {
+      var infos = drawOverview(box, S, function (i) { window.AlmDashPick(i); }, filt), rh = reviewHeadline(S); p.textContent = rh.d + " Click an outcome to read its own story below.";
+    };
+    return P.done() && P;
+  }
+
   function build(h) {
     h.textContent = ""; var hl = headline.call(null);
-    var top = el("div"); top.appendChild(el("div", "byline", "Review dashboard · " + S.studies.length + " studies")); var H1 = el("h1", "headline"), deck = el("p", "deck"); top.appendChild(H1); top.appendChild(deck); h.appendChild(top);
-    parts = [secForest(), secCum(), secLOO(), secMethods(), secSpec(), secNext(), secFunnel()]; parts.forEach(function (x) { h.appendChild(x.sec); });
+    var top = el("div"); top.appendChild(el("div", "byline", "Review dashboard · " + S.studies.length + " studies")); var H1 = el("h1", "headline"), deck = el("p", "deck"); top.appendChild(H1); top.appendChild(deck);
+    var chips = el("div", "row"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Outcome"); if (S.outcomes.length > 1) { chips.appendChild(el("span", "hint", "Outcome: ")); S.outcomes.forEach(function (o, i) { var b = el("button", null, o.name); b.type = "button"; b.dataset.i = i; b.addEventListener("click", function () { window.AlmDashPick(i); }); chips.appendChild(b); }); top.appendChild(chips); }
+    h._chips = chips; h.appendChild(top);
+    parts = (S.outcomes.length > 1 ? [secReview()] : []).concat([secForest(), secCum(), secLOO(), secMethods(), secSpec(), secNext(), secFunnel()]); parts.forEach(function (x) { h.appendChild(x.sec); });
     var end = el("section", "pre"); end.appendChild(el("div", "k", "Your turn")); end.appendChild(el("h2", null, "Now try it on your own terms")); end.appendChild(el("p", null, "Everything above is live and shares one set of settings. Open the explorer for all panels side by side, or copy a link that opens exactly this view for a co-author."));
     var cta = el("div", "cta"), b1 = el("button", "primary", "Open the explorer"), b2 = el("button", null, "Copy a link to this view"); b1.type = b2.type = "button"; b1.addEventListener("click", function () { window.AlmDashGoExplore(); }); b2.addEventListener("click", function () { document.getElementById("share").click(); });
     cta.appendChild(b1); cta.appendChild(b2); end.appendChild(cta); h.appendChild(end);
@@ -274,6 +326,6 @@
     if (h.classList.contains("fx")) { var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.remove("pre"); io.unobserve(e.target); } }); }, { threshold: .08 }); h.querySelectorAll("section").forEach(function (s) { io.observe(s); }); } else h.querySelectorAll("section").forEach(function (s) { s.classList.remove("pre"); });
     var bar = document.getElementById("progress"); if (!window.__dashBar) { window.__dashBar = true; window.addEventListener("scroll", function () { var d = document.documentElement, m = d.scrollHeight - d.clientHeight; bar.style.width = (m > 0 && !document.getElementById("article").hidden ? 100 * d.scrollTop / m : 0) + "%"; }, { passive: true }); }
   }
-  function update() { var hl = headline(); host._head[0].textContent = hl.h; host._head[1].textContent = hl.d; parts.forEach(function (x) { x.update(); }); if (window.AlmDashSync) window.AlmDashSync(); }
-  window.AlmStory = { drawSpec: drawSpec, render: function (h, st) { S = st; host = h; if (h.__st !== st) { h.__st = st; build(h); } update(); } };
+  function update() { var hl = headline(); Array.prototype.forEach.call(host._chips.querySelectorAll("button"), function (b) { var on = +b.dataset.i === S.outcome; b.className = on ? "primary" : ""; b.setAttribute("aria-pressed", String(on)); }); host._head[0].textContent = hl.h; host._head[1].textContent = hl.d; parts.forEach(function (x) { x.update(); }); if (window.AlmDashSync) window.AlmDashSync(); }
+  window.AlmStory = { drawOverview: drawOverview, drawSpec: drawSpec, render: function (h, st) { S = st; host = h; if (h.__st !== st) { h.__st = st; build(h); } update(); } };
 })();

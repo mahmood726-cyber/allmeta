@@ -35,7 +35,7 @@ test("cumulative orders by year and starts at 2", () => {
   assert.ok(c.byYear); assert.strictEqual(c.steps.length, 12); assert.strictEqual(c.steps[0].label, "S2");
 });
 test("state round-trips and rejects junk", () => {
-  const st = { text: "study,yi,sei\nÄ,1,2", method: "DL", knha: false, exclude: [1, 2] };
+  const st = { text: "study,yi,sei\nÄ,1,2", method: "DL", knha: false, exclude: [1, 2], outcome: 0 };
   assert.deepStrictEqual(D.decodeState(D.encodeState(st)), st);
   assert.strictEqual(D.decodeState("%%%"), null);
   assert.deepStrictEqual(D.decodeState(D.encodeState({ text: "x", method: "evil", exclude: ["a", -1, 1] })).exclude, [1]);
@@ -50,4 +50,19 @@ test("proportions: no line speaks of an effect or a changed conclusion", () => {
   const a = [-2.2, -1.4, -1.4, -1.2].map((y, i) => ({ label: "P" + i, yi: y, vi: 0.1 }));
   const t = D.verdict(a, {}, "logit", null).map(l => l.text).join(" ");
   assert.ok(!/lower than|higher than|does not change the conclusion|same conclusion|depends on the method/.test(t), t);
+});
+test("checks: seven, planted fragile result warns, rob column used", () => {
+  const a = [{ label: "Big", yi: -1.0, vi: 0.01, rob: "low" }, { label: "B", yi: -0.1, vi: 0.2, rob: "high" }, { label: "C", yi: -0.05, vi: 0.2, rob: "high" }, { label: "D", yi: 0.05, vi: 0.2, rob: "low" }];
+  const c = D.checks(a, { method: "FE", knha: false }, null);
+  assert.strictEqual(c.length, 7);
+  assert.strictEqual(c.find(x => x.key === "loo").status, "warn");
+  assert.strictEqual(c.find(x => x.key === "k").status, "warn");
+  assert.notStrictEqual(c.find(x => x.key === "rob").status, "na");
+  const c2 = D.checks(S, { method: "REML", knha: true }, null);
+  assert.strictEqual(c2.find(x => x.key === "rob").status, "na");
+  assert.strictEqual(c2.find(x => x.key === "funnel").status, "ok");
+});
+test("state carries the outcome index", () => {
+  assert.strictEqual(D.decodeState(D.encodeState({ text: "x", outcome: 3 })).outcome, 3);
+  assert.strictEqual(D.decodeState(D.encodeState({ text: "x", outcome: -2 })).outcome, 0);
 });
