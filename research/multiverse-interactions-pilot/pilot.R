@@ -2,10 +2,11 @@
 # comes from main effects vs interactions? Open data only (metadat).
 suppressMessages({library(metafor); library(metadat)})
 set.seed(1)
-outdir <- "research/multiverse-interactions-pilot/results"
+outdir <- paste0("research/multiverse-interactions-pilot/results_", Sys.getenv("MODE", "all"))
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
-estimators <- c("FE", "DL", "REML", "PM")
+mode <- Sys.getenv("MODE", "all")
+estimators <- if (mode == "re") c("DL", "REML", "PM") else c("FE", "DL", "REML", "PM")
 cis        <- c("z", "knha")           # FE has no knha: collapses to z (noted)
 droprules  <- c("none", "influence")   # drop studies with |rstudent|>2 under baseline REML
 subsets    <- c("all", "drop_smallest_quartile", "drop_largest_weight")
@@ -83,7 +84,8 @@ analyse <- function(name, d, type, measures, zeros) {
     ss <- ss[nm != "Residuals"]; nm <- nm[nm != "Residuals"]
     ord <- lengths(strsplit(nm, ":"))
     tot <- sum(ss)
-    list(main = sum(ss[ord == 1]) / tot, two = sum(ss[ord == 2]) / tot,
+    shap <- sapply(facs, function(f) sum(ss[sapply(strsplit(nm, ":"), function(t) f %in% t)] / ord[sapply(strsplit(nm, ":"), function(t) f %in% t)])) / tot
+    list(shap = shap, main = sum(ss[ord == 1]) / tot, two = sum(ss[ord == 2]) / tot,
          three_plus = sum(ss[ord >= 3]) / tot,
          top = head(data.frame(term = nm, share = ss / tot)[order(-ss), ], 8))
   }
@@ -106,7 +108,7 @@ analyse <- function(name, d, type, measures, zeros) {
 sets <- list(
   bcg = analyse("bcg", dat.bcg |> transform(ai = tpos, bi = tneg, ci = cpos, di = cneg), "bin",
                 c("RR", "OR", "RD"), c("only0", "all", "none")),
-  colditz = analyse("colditz1994", dat.colditz1994 |> transform(ai = tpos, bi = tneg, ci = cpos, di = cneg), "bin",
+  yusuf = analyse("yusuf1985", dat.yusuf1985 |> transform(bi = n1i - ai, di = n2i - ci), "bin",
                 c("RR", "OR", "RD"), c("only0", "all", "none")),
   normand = analyse("normand1999", dat.normand1999, "cont", c("SMD", "SMDH", "MD"), "none")
 )
@@ -123,6 +125,7 @@ for (s in sets) {
     100 * s$dz$main, 100 * s$dz$two, 100 * s$dz$three_plus)
   w("Share of variance in conclusion (-1/0/+1): main %.1f%%, two-way %.1f%%, three-way+ %.1f%%.",
     100 * s$dc$main, 100 * s$dc$two, 100 * s$dc$three_plus)
+  w("Shapley shares of z variance: %s", paste(sprintf("%s %.1f%%", names(s$dz$shap), 100 * s$dz$shap), collapse = ", "))
   w("Top terms for z:"); print_top <- s$dz$top
   for (i in seq_len(nrow(print_top))) w("- %s: %.1f%%", print_top$term[i], 100 * print_top$share[i])
   w("Baseline conclusion %s; %d cells reach a different conclusion; nearest flips (changes needed):",
