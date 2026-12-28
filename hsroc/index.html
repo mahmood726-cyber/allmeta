@@ -92,6 +92,10 @@
   <!-- Audited Reitsma ML bivariate DTA engine (shared with dta-sroc). Drives the summary
        operating point, SROC curve, and confidence/prediction regions for k>=4. -->
   <script src="../shared/dta-bivariate.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -533,6 +537,8 @@
     }
 
     function render() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+      window.__almMethodsHsroc = null;
       var state = readState();
       var parsed = parseStudies(state.data);
       var studies = parsed.studies;
@@ -621,6 +627,9 @@
           : (!fm.mlUsed ? '<tr><td>SROC area under curve (AUC)</td><td>not available</td><td>Reported only for the bivariate ML fit (<code>mada::AUC</code>); the univariate DL fallback shown here has no mada counterpart.</td></tr>' : '')) +
         '</tbody></table>';
 
+      window.__almMethodsHsroc = {k:studies.length, fit:fit, mlUsed:fm.mlUsed, sens:sumSe, spec:sumSp, sensCI:ciSe, specCI:ciSp, warnings:warnings,
+        correction:anyCorrected ? (ccAll ? 'A zero cell triggered addition of 0.5 to all cells of all studies.' : 'Studies with a zero cell received 0.5 in all four cells.') : 'No continuity correction was needed.'};
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(window.__almMethodsHsroc);
       // Stat chips
       var rhoLabel = fm.mlUsed ? "ρ (between-study)" : "ρ (empirical)";
       var rhoTitle = fm.mlUsed

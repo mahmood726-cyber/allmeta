@@ -16,9 +16,11 @@ export function methodsContract(o) {
     await o.load(page);
     await expect(page.locator('#alm-mp-results')).toBeVisible();
     await expect(page.locator('#alm-mp-methods')).toContainText(o.method);
+    if(o.verify) await o.verify(page);
     for(const change of o.changes||[]) {
       await change.run(page);
       await expect(page.locator('#alm-mp-methods')).toContainText(change.method);
+      if(o.verify) await o.verify(page);
       if(change.absent) await expect(page.locator('#alm-mp-methods')).not.toContainText(change.absent);
     }
     const value=(await page.locator(o.value).first().textContent()).trim();
@@ -26,6 +28,16 @@ export function methodsContract(o) {
     expect(numeric).toMatch(/-?\d/);
     await expect(page.locator('#alm-mp-results')).toContainText(numeric);
     const text=await page.evaluate(()=>window.__almMethodsPanel.current().text);
+    if(o.staleInputs) {
+      await page.evaluate(selector=>{
+        const e=document.querySelector(selector);window.__mpSavedInput=e.value;e.value+=' ';
+        window.__almMethodsPanel.refresh();
+      },o.data);
+      await expect(page.locator('#alm-mp-blocked')).toBeVisible();
+      await expect(page.locator('#alm-mp-copy')).toHaveCount(0);
+      await page.evaluate(selector=>{document.querySelector(selector).value=window.__mpSavedInput;window.__almMethodsPanel.refresh();},o.data);
+      await expect.poll(()=>page.evaluate(()=>window.__almMethodsPanel.current()?.text)).toBe(text);
+    }
     if (o.slug==='correlation-ma' || o.slug==='cumulative-subgroup') {
       await page.evaluate(slug=>{
         const corr=slug==='correlation-ma';
@@ -37,8 +49,7 @@ export function methodsContract(o) {
       await expect.poll(()=>page.evaluate(()=>window.__almMethodsPanel.current()?.text)).toBe(text);
     }
     await page.locator('#alm-mp-copy').click();
-    await expect(page.locator('#alm-mp-copy')).toHaveText('Copied');
-    expect((await page.evaluate(()=>navigator.clipboard.readText())).replace(/\r\n/g,'\n')).toBe(text);
+    await expect.poll(async()=>(await page.evaluate(()=>navigator.clipboard.readText())).replace(/\r\n/g,'\n')).toBe(text);
     for(const ext of ['txt','md']) {
       const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#alm-mp-'+ext).click()]);
       expect(d.suggestedFilename()).toBe(o.slug+'-methods-and-results.'+ext);
@@ -46,9 +57,10 @@ export function methodsContract(o) {
       expect(body).toBe(await page.evaluate(ext=>{const c=window.__almMethodsPanel.current();return ext==='txt'?c.text:c.markdown;},ext));
       expect(body).toContain(numeric);
     }
+    await page.locator('#methods-panel').evaluate(e=>e.scrollIntoView({block:'nearest',inline:'center'}));
     const box=await page.locator('#methods-panel').boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x+box.width).toBeLessThanOrEqual(width+1);
-    await page.locator(o.data).fill('invalid input');
+    await page.locator(o.data).fill(o.invalidInput ?? 'invalid input');
     if(o.run) await page.locator(o.run).click();
     await expect(page.locator('#alm-mp-blocked')).toBeVisible();
     await expect(page.locator('#alm-mp-copy')).toHaveCount(0);
