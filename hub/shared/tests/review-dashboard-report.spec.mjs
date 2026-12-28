@@ -48,3 +48,41 @@ test.describe('Review dashboard: saved report', () => {
     expect(errors.filter(e => !/frame-ancestors/.test(e))).toEqual([]);
   });
 });
+
+test.describe('Review dashboard: plan the analyses', () => {
+  test('choose, lock, add one later, and the saved report records the plan', async ({ page, context }, testInfo) => {
+    await page.goto(PAGE); await page.click('#ex2'); await page.waitForSelector('#article h1');
+    await page.click('#tab-plan');
+    await expect(page.locator('#plan')).toContainText('Plan the analyses');
+    await page.getByRole('button', { name: 'Select all possible' }).click();
+    await expect(page.locator('#plan .msg.warn')).toContainText('exploratory analyses chosen');
+    await page.getByRole('button', { name: 'Planned and sensitivity only' }).click();
+    await page.getByRole('button', { name: 'Lock the plan and run' }).click();
+    await expect(page.locator('#plan .msg.ok')).toContainText('Plan locked');
+    await expect(page.locator('#plan')).toContainText('Random-effects pooled estimate');
+    await page.getByRole('button', { name: /^Run: Cumulative/ }).click();
+    await expect(page.locator('#plan')).toContainText('Added after seeing the results');
+    const file = await saveReport(page, testInfo), errors = [];
+    const rp = await openReport(context, file, errors);
+    await expect(rp.locator('#reportx')).toContainText('Analysis plan');
+    await expect(rp.locator('#reportx')).toContainText('Plan locked');
+    await expect(rp.locator('#reportx')).toContainText('Added after seeing the results');
+    expect(errors.filter(e => !/frame-ancestors/.test(e))).toEqual([]);
+  });
+
+  test('results stay hidden when planning first; every analysis runs; later changes are noted', async ({ page }) => {
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto(PAGE); await page.click('#ex');
+    await page.click('#tab-plan'); await expect(page.locator('#plan')).toContainText('Results have already been shown');
+    await page.click('#planfirst');
+    await expect(page.locator('#article')).toBeHidden(); await expect(page.locator('#explore')).toBeHidden();
+    await expect(page.locator('#plan')).toContainText('No result has been shown yet');
+    await page.getByRole('button', { name: 'Select all possible' }).click();
+    await page.getByRole('button', { name: 'Lock the plan and run' }).click();
+    await expect(page.locator('#plan')).toContainText('Locked before this page had shown any result.');
+    await expect(page.locator('#plan')).toContainText('Observed studies (REML)'); // trim and fill
+    await page.selectOption('#method', 'DL');
+    await expect(page.locator('#plan')).toContainText('changed after the plan was locked');
+    expect(errors).toEqual([]);
+  });
+});

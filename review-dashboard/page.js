@@ -96,6 +96,16 @@
     var w = el("div", "tablewrap"), tb = el("table"), parsed = A.parseTable(st.text), hr = el("tr"); parsed.headers.forEach(function (h) { hr.appendChild(el("th", null, h)); }); var th = el("thead"); th.appendChild(hr); tb.appendChild(th);
     var bd = el("tbody"); parsed.rows.forEach(function (r) { var tr = el("tr"); r.forEach(function (c) { tr.appendChild(el("td", null, c)); }); bd.appendChild(tr); }); tb.appendChild(bd); w.appendChild(tb); dat.appendChild(w);
     var det = el("details"); det.appendChild(el("summary", null, "The same data as text (copy into a spreadsheet)")); var pre = el("pre", null, st.text); det.appendChild(pre); dat.appendChild(det);
+    var pk = Object.keys(st.plan || {}).filter(function (k) { return +k < st.outcomes.length; });
+    var ps = sec("Analysis plan", pk.length ? "What was chosen, when it was locked, and what was added afterwards." : "No plan was locked in this report. Every analysis shown was chosen while looking at results, so read them all as exploratory.");
+    pk.forEach(function (k) {
+      var pl = st.plan[k], o = st.outcomes[+k], items = D.suggest(o.studies, { method: st.method, knha: st.knha, exclude: (st.excludeAll && st.excludeAll[k]) || [] }), title = {}; items.forEach(function (x) { title[x.id] = x; });
+      if (st.outcomes.length > 1) ps.appendChild(el("h3", null, o.name));
+      ps.appendChild(el("p", null, "Plan locked " + pl.at.replace("T", " ").slice(0, 16) + " UTC (fingerprint " + pl.fp + ", " + pl.ids.length + " analyses): " + pl.ids.map(function (i) { return title[i] ? title[i].title : i; }).join("; ") + "."));
+      D.planNotes(pl, st.text, { method: st.method, knha: st.knha, exclude: (st.excludeAll && st.excludeAll[k]) || [] }).forEach(function (t) { ps.appendChild(el("p", null, t)); });
+      if ((pl.added || []).length) ps.appendChild(el("p", null, "Added after seeing the results: " + pl.added.map(function (i) { return title[i] ? title[i].title : i; }).join("; ") + "."));
+      var nex = D.multiplicity(items, pl.ids.concat(pl.added || [])); ps.appendChild(el("p", "hint", nex + " exploratory " + (nex === 1 ? "analysis was" : "analyses were") + " run."));
+    });
     var rs = sec("Reproduce it in R", "Each script uses metafor and the numbers on this page should match it. Left-out studies are not in the script.");
     st.outcomes.forEach(function (o, i) {
       try {
@@ -117,7 +127,7 @@
       var css = []; html.replace(/<link rel="stylesheet" href="([^"]+)">/g, function (m0, s) { css.push(s); return m0; });
       return Promise.all(srcs.concat(css).map(function (s) { return get(new URL(s, base).href); })).then(function (texts) {
         var map = {}; srcs.concat(css).forEach(function (s, i) { map[s] = texts[i]; });
-        var state = { text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, generated: new Date().toISOString() };
+        var state = { text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, plan: st.plan, generated: new Date().toISOString() };
         function safe(x) { return x.replace(/<\/(script)/gi, "<\\/$1"); }
         var out = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, function (m0, s) { return "<style>" + map[s].replace(/<\/style/gi, "<\\/style") + "</style>"; }).replace(/<script src="([^"]+)"><\/script>/g, function (m0, s) {
           if (s === "page.js") return "<script>window.__REPORT__ = " + JSON.stringify(state).replace(/</g, "\\u003c") + ";<\/script>\n<script>" + safe(map[s]) + "<\/script>";
@@ -130,24 +140,24 @@
   }
   $("report").addEventListener("click", buildReport);
 
-  function load(text, keep) {
+  function load(text, keep, planFirst) {
     var msg = $("load-msg"); msg.textContent = "";
     st = null; $("settings").hidden = true; $("out").hidden = true; // refused data must not leave the previous result on screen
     var outs = readOutcomes(text, msg); if (!outs) return false; if (!outs.length) { note(msg, "warn", "Nothing could be analysed."); return false; }
-    st = { text: text, outcomes: outs, method: keep ? keep.method : "REML", knha: keep ? keep.knha : true, excludeAll: {} };
+    st = { text: text, outcomes: outs, method: keep ? keep.method : "REML", knha: keep ? keep.knha : true, excludeAll: {}, plan: keep && keep.plan ? keep.plan : {}, seen: !!keep, seenOf: {} }; draft = {};
     var at = keep && keep.outcome < outs.length ? keep.outcome : 0; if (keep) outs.forEach(function (o, j) { // never fewer than two studies left
       var ex = (j === at ? keep.exclude : (keep.excludeAll || {})[j] || []).filter(function (i, n, all) { return i < o.studies.length && all.indexOf(i) === n; }); if (o.studies.length - ex.length >= 2) st.excludeAll[j] = ex;
     });
     pick(at);
     note(msg, "ok", outs.length > 1 ? outs.length + " outcomes read: " + outs.map(function (o) { return o.name + " (" + o.studies.length + ")"; }).join(", ") + "." : outs[0].studies.length + " studies read as " + (outs[0].measure || outs[0].type) + (outs[0].scale === "log" ? " (analysed on the log scale)" : "") + ".");
     $("settings").hidden = false; $("out").hidden = false; $("method").value = st.method; $("knha").checked = st.knha; $("knha").disabled = st.method === "FE";
-    view(); return true;
+    view(planFirst); return true;
   }
   // The story and the all-analyses panel speak of "no effect" throughout; proportions have no such value.
-  function view() { var plain = D.nullOf(st.scale) === null; $("tab-story").disabled = plain; $("specbox").parentNode.hidden = plain; tab(plain || !$("explore").hidden ? "explore" : "story"); }
+  function view(planFirst) { var plain = D.nullOf(st.scale) === null; $("tab-story").disabled = plain; $("specbox").parentNode.hidden = plain; tab(planFirst ? "plan" : plain || !$("explore").hidden ? "explore" : "story"); }
   window.AlmDashPick = function (i) { if (!st || i === st.outcome) return; pick(i); $("article").__st = null; view(); window.scrollTo(0, 0); };
 
-  function cfg() { return { method: st.method, knha: st.knha, exclude: st.exclude }; }
+  function cfg() { return { method: st.method, knha: st.knha, exclude: st.exclude, scale: st.scale }; }
   function toggle(i) {
     var at = st.exclude.indexOf(i);
     if (at >= 0) st.exclude.splice(at, 1); else if (st.studies.length - st.exclude.length > 2) st.exclude.push(i);
@@ -273,22 +283,76 @@
   window.AlmDashSync = function () { if (!st) return; $("method").value = st.method; $("knha").checked = st.knha; $("knha").disabled = st.method === "FE"; };
   var reviewFilter = {};
   var dirty = true;
-  function draw() { dirty = true; if (window.__REPORT__) renderReportExtras(window.__REPORT__); if (!$("explore").hidden) paintExplore(); else if (window.AlmStory) { dirty = false; window.AlmStory.render($("article"), st); } }
+  function draw() { dirty = true; if (!$("plan").hidden) { if (window.__REPORT__) renderReportExtras(window.__REPORT__); renderPlan(); return; } if (window.__REPORT__) renderReportExtras(window.__REPORT__); if (!$("explore").hidden) paintExplore(); else if (window.AlmStory) { dirty = false; window.AlmStory.render($("article"), st); } }
   function paintExplore() { dirty = false; drawStory(); drawForest(); drawFunnel(); drawCum(); drawSweep(); $("reviewpanel").hidden = st.outcomes.length < 2; if (st.outcomes.length > 1) window.AlmStory.drawOverview($("reviewbox"), st, window.AlmDashPick, reviewFilter);
     if (D.nullOf(st.scale) !== null) window.AlmStory.drawSpec($("specbox"), st, function () { $("method").value = st.method; $("knha").checked = st.knha; draw(); }); }
-  function tab(which) {
-    var ex = which === "explore"; $("explore").hidden = !ex; $("article").hidden = ex;
-    $("tab-story").setAttribute("aria-selected", String(!ex)); $("tab-explore").setAttribute("aria-selected", String(ex));
-    $("tab-story").className = ex ? "" : "primary"; $("tab-explore").className = ex ? "primary" : "";
-    if (!st) return; if (ex) paintExplore(); else window.AlmStory.render($("article"), st);
+
+  /* ---------- plan the analyses: choose first, then lock, then see the results ---------- */
+  var DEFAULT_ON = { primary: 1, estimators: 1, fixed: 1, loo: 1, robonly: 1 }, draft = {};
+  function planOf() { st.plan = st.plan || {}; return st.plan[st.outcome]; }
+  function resultTable(host, o, res) {
+    var tb = el("table"), hr = el("tr"); if (!res.rows.length) { if (res.text) host.appendChild(el("p", null, res.text)); return; } ["", "Estimate", "95% interval"].forEach(function (h) { hr.appendChild(el("th", null, h)); }); var th = el("thead"); th.appendChild(hr); tb.appendChild(th);
+    var bd = el("tbody"); res.rows.forEach(function (r) { var tr = el("tr"); tr.appendChild(el("td", null, r.label)); tr.appendChild(el("td", null, f(D.back(r.mu, o.scale)))); tr.appendChild(el("td", null, f(D.back(r.lo, o.scale)) + " to " + f(D.back(r.hi, o.scale)))); bd.appendChild(tr); }); tb.appendChild(bd);
+    var w = el("div", "tablewrap"); w.appendChild(tb); host.appendChild(w); if (res.text) host.appendChild(el("p", "hint", res.text));
   }
+  function planResults(host, afterNote) {
+    st.seenOf[st.outcome] = true; var pl = planOf(), items = D.suggest(st.studies, cfg()), byId = {}; items.forEach(function (x) { byId[x.id] = x; });
+    function one(id, added) {
+      var x = byId[id], res = D.runAnalysis(id, st.studies, cfg()), s = el("section", "panel"); var h = el("h2", null, x.title); s.appendChild(h);
+      s.appendChild(el("p", "hint", (added ? "Added after seeing the results \u2014 treat as exploratory. " : "") + D.KIND[x.kind] + ". " + x.why)); resultTable(s, st.outcomes[st.outcome], res); host.appendChild(s);
+    }
+    pl.ids.forEach(function (id) { if (byId[id] && byId[id].available) one(id, false); });
+    (pl.added || []).forEach(function (id) { if (byId[id] && byId[id].available) one(id, true); });
+  }
+  function renderPlan() {
+    var host = $("plan"); host.textContent = ""; if (!st) return;
+    var items = D.suggest(st.studies, cfg()), pl = planOf(), o = st.outcomes[st.outcome];
+    var intro = el("section", "panel"); intro.appendChild(el("h2", null, "Plan the analyses" + (st.outcomes.length > 1 ? " \u2014 " + o.name : "")));
+    intro.appendChild(el("p", null, (st.seen || st.seenOf[st.outcome] ? "Results have already been shown on this page, so a plan locked now is recorded as chosen after seeing them. To plan first, load the data with \"Plan first, results hidden\". " : "No result has been shown yet. Choose what to run, then lock the plan. ") + "The report records the plan and when it was locked, and labels anything you add afterwards as added after seeing the results. Nothing is hidden: every analysis offered is labelled, and the page says why one is unavailable."));
+    if (st.outcomes.length > 1) { // plan each outcome without leaving this tab
+      var pr = el("div", "row"), pl0 = el("label", null, "Outcome "), sel = el("select"); sel.id = "plan-outcome"; st.outcomes.forEach(function (q, i) { var op = el("option", null, q.name + (st.plan[i] ? " (locked)" : "")); op.value = i; op.selected = i === st.outcome; sel.appendChild(op); });
+      sel.addEventListener("change", function () { pick(+sel.value); $("article").__st = null; view(true); $("plan-outcome").focus(); }); pl0.appendChild(sel); pr.appendChild(pl0); intro.appendChild(pr);
+    }
+    host.appendChild(intro);
+    if (pl) {
+      var ban = el("div", "msg ok", "Plan locked " + pl.at.replace("T", " ").slice(0, 16) + " UTC \u00b7 fingerprint " + pl.fp + " \u00b7 " + pl.ids.length + " analyses"); host.appendChild(ban); D.planNotes(pl, st.text, cfg()).forEach(function (t, i) { host.appendChild(el("div", "msg " + (i || pl.seen !== false ? "warn" : "ok"), t)); });
+      var ex = D.multiplicity(items, pl.ids.concat(pl.added || [])); if (ex > 1) host.appendChild(el("div", "msg warn", ex + " exploratory analyses have been run. Each extra look gives more chances of a chance finding, so read their p-values and intervals as hypothesis-generating."));
+      planResults(host);
+      var more = items.filter(function (x) { return x.available && pl.ids.indexOf(x.id) < 0 && (pl.added || []).indexOf(x.id) < 0; });
+      if (more.length) { var ms = el("section", "panel"); ms.appendChild(el("h2", null, "Other analyses available (these will be marked as added after seeing the results)"));
+        more.forEach(function (x) { var r = el("div", "row"); var b = el("button", null, "Run: " + x.title); b.type = "button"; b.addEventListener("click", function () { pl.added = (pl.added || []).concat([x.id]); renderPlan(); }); r.appendChild(b); r.appendChild(el("span", "hint", D.KIND[x.kind])); ms.appendChild(r); }); host.appendChild(ms); }
+      var un = el("button", null, "Start a new plan (clears this one)"); un.type = "button"; un.addEventListener("click", function () { delete st.plan[st.outcome]; renderPlan(); }); host.appendChild(un); return;
+    }
+    var key = st.outcome; if (!draft[key]) { draft[key] = {}; items.forEach(function (x) { draft[key][x.id] = !!(DEFAULT_ON[x.id] && x.available); }); } var ch = draft[key];
+    var list = el("section", "panel"), warn = el("div", "msg warn");
+    items.forEach(function (x) {
+      var row = el("div"); row.style.cssText = "padding:.45rem 0;border-bottom:1px solid var(--border)"; var lab = el("label"), cb = el("input"); cb.type = "checkbox"; cb.checked = !!ch[x.id] && x.available; cb.disabled = !x.available;
+      cb.addEventListener("change", function () { ch[x.id] = cb.checked; count(); }); lab.appendChild(cb); lab.appendChild(document.createTextNode(" " + x.title + " ")); var bg = el("span", "hint", "[" + D.KIND[x.kind] + "]"); lab.appendChild(bg); lab.style.fontWeight = "600"; row.appendChild(lab);
+      row.appendChild(el("p", "hint", x.available ? x.why : "Not available: " + x.unavailable)); list.appendChild(row);
+    });
+    function ids() { return items.filter(function (x) { return ch[x.id] && x.available; }).map(function (x) { return x.id; }); }
+    function count() { var n = D.multiplicity(items, ids()); warn.textContent = ""; warn.hidden = n < 2; warn.appendChild(document.createTextNode(n + " exploratory analyses chosen. Each extra look gives more chances of a chance finding; the report will say how many were run.")); }
+    var bar = el("div", "row"); function btn(t, fn, cls) { var b = el("button", cls || null, t); b.type = "button"; b.addEventListener("click", fn); bar.appendChild(b); return b; }
+    btn("Select all possible", function () { items.forEach(function (x) { ch[x.id] = x.available; }); renderPlan(); });
+    btn("Planned and sensitivity only", function () { items.forEach(function (x) { ch[x.id] = x.available && x.kind !== "exploratory"; }); renderPlan(); });
+    btn("Lock the plan and run", function () { var chosen = ids(); if (!chosen.length) return; st.plan = st.plan || {}; st.plan[st.outcome] = { ids: chosen, added: [], at: new Date().toISOString(), fp: D.planFingerprint(chosen, st.text), seen: !!(st.seen || st.seenOf[st.outcome]), set: D.settingsKey(cfg()) }; renderPlan(); }, "primary");
+    host.appendChild(list); host.appendChild(warn); host.appendChild(bar); count();
+  }
+
+  function tab(which) {
+    var ex = which === "explore", pl = which === "plan"; $("explore").hidden = !ex; $("article").hidden = ex || pl; $("plan").hidden = !pl;
+    ["story", "explore", "plan"].forEach(function (k) { var on = k === which; $("tab-" + k).setAttribute("aria-selected", String(on)); $("tab-" + k).className = on ? "primary" : ""; });
+    if (!st) return; if (!pl) st.seen = true; if (ex) paintExplore(); else if (pl) renderPlan(); else window.AlmStory.render($("article"), st);
+  }
+  $("tab-plan").addEventListener("click", function () { tab("plan"); });
   $("tab-story").addEventListener("click", function () { tab("story"); });
   $("tab-explore").addEventListener("click", function () { tab("explore"); });
   window.AlmDashGoExplore = function () { tab("explore"); window.scrollTo(0, 0); };
 
-  function shareUrl() { return location.href.split("#")[0] + "#v=" + D.encodeState({ text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll }); }
+  function shareUrl() { return location.href.split("#")[0] + "#v=" + D.encodeState({ text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, plan: st.plan }); }
 
   $("go").addEventListener("click", function () { load($("data").value); });
+  $("planfirst").addEventListener("click", function () { load($("data").value, null, true); });
   var MULTI = "outcome,domain,study,year,rob,events_treatment,n_treatment,events_control,n_control\nDeath from any cause,benefit,M1,2008,low,30,400,42,400\nDeath from any cause,benefit,M2,2010,low,22,350,31,340\nDeath from any cause,benefit,M3,2012,some,15,200,20,210\nDeath from any cause,benefit,M4,2014,low,80,1500,105,1500\nDeath from any cause,benefit,M5,2016,high,9,120,12,118\nDeath from any cause,benefit,M6,2018,low,41,800,55,790\nDeath from any cause,benefit,M7,2020,some,12,180,14,175\nHospital admission,benefit,H1,2009,low,20,300,24,300\nHospital admission,benefit,H2,2011,some,18,250,19,255\nHospital admission,benefit,H3,2013,high,25,400,24,405\nHospital admission,benefit,H4,2015,low,150,2000,210,2000\nHospital admission,benefit,H5,2017,some,14,220,15,215\nHospital admission,benefit,H6,2019,low,22,310,25,300\nSerious adverse events,harm,S1,2008,low,20,400,18,400\nSerious adverse events,harm,S2,2010,low,15,350,16,340\nSerious adverse events,harm,S3,2012,some,9,200,8,210\nSerious adverse events,harm,S4,2014,low,52,1500,45,1500\nSerious adverse events,harm,S5,2015,high,6,120,4,118\nSerious adverse events,harm,S6,2017,low,30,800,27,790\nSerious adverse events,harm,S7,2019,some,8,180,9,175\nSerious adverse events,harm,S8,2021,low,25,600,21,610\nNausea,harm,N1,2009,low,40,200,15,200\nNausea,harm,N2,2011,some,60,300,25,300\nNausea,harm,N3,2013,low,25,150,22,150\nNausea,harm,N4,2015,low,90,500,30,500\nNausea,harm,N5,2017,high,12,100,10,100\nNausea,harm,N6,2019,some,70,400,45,400\n"; // ARTIFICIAL numbers made up to show the layout; not from any real trial
   $("ex2").addEventListener("click", function () { $("data").value = MULTI; load(MULTI); });
   $("ex").addEventListener("click", function () { $("data").value = window.AlmAnalyseExamples["binary-bcg"].text; load($("data").value); });
@@ -302,7 +366,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); }); else done(false);
   });
 
-  if (window.__REPORT__) { var R0 = window.__REPORT__; $("data").value = R0.text; if (load(R0.text, R0)) renderReportExtras(R0); } // draw() renews it when a setting changes
+  if (window.__REPORT__) { var R0 = window.__REPORT__; R0.plan = D.cleanPlan(R0.plan); $("data").value = R0.text; if (load(R0.text, R0)) renderReportExtras(R0); } // draw() renews it when a setting changes
   else {
   var m = /^#v=(.+)$/.exec(location.hash);
   if (m) { var s0 = D.decodeState(m[1]); if (s0) { $("data").value = s0.text; load(s0.text, s0); } else note($("load-msg"), "warn", "That link could not be read."); }

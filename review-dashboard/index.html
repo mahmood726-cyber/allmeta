@@ -62,6 +62,7 @@
   </style>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/egger.js"></script>
+  <script src="../shared/trimfill.js"></script>
   <script src="../shared/analyse-my-data.js"></script>
   <script src="../shared/review-dashboard-core.js"></script>
   <script src="../shared/data-checks.js"></script>
@@ -79,7 +80,7 @@
     <section class="panel"><h2>1 Your data</h2>
       <label for="data" class="hint">Paste a table (any layout Analyse my data reads: events and totals, means, effect and SE, effect and limits). Optional columns: <b>year</b> (orders the story), <b>outcome</b> (one block per outcome), <b>domain</b> (benefit or harm) and <b>rob</b> (low, some, high).</label>
       <textarea id="data" spellcheck="false" aria-label="Study data"></textarea>
-      <div class="row"><button class="primary" id="go" type="button">Show dashboard</button><button id="ex" type="button">Example: one outcome</button><button id="ex2" type="button">Example: whole review (artificial)</button></div>
+      <div class="row"><button class="primary" id="go" type="button">Show dashboard</button><button id="planfirst" type="button">Plan first, results hidden</button><button id="ex" type="button">Example: one outcome</button><button id="ex2" type="button">Example: whole review (artificial)</button></div>
       <div id="load-msg" role="status"></div>
     </section>
     <section class="panel" id="settings" hidden><h2>2 Method</h2>
@@ -99,8 +100,9 @@
     </section>
   </div>
   <div id="out" hidden>
-    <div class="row tabs" role="tablist"><button type="button" role="tab" id="tab-story" aria-selected="true" class="primary">Read it as a story</button><button type="button" role="tab" id="tab-explore" aria-selected="false">Explore it yourself</button></div>
+    <div class="row tabs" role="tablist"><button type="button" role="tab" id="tab-story" aria-selected="true" class="primary">Read it as a story</button><button type="button" role="tab" id="tab-explore" aria-selected="false">Explore it yourself</button><button type="button" role="tab" id="tab-plan" aria-selected="false">Plan the analyses</button></div>
     <article id="article" class="article" aria-label="The result as a story"></article>
+    <div id="plan" hidden></div>
     <div id="explore" hidden>
     <section class="panel" id="story"></section>
     <section class="panel"><h2>Forest plot <span class="hint">(click or press Enter on a row to leave that study out)</span></h2><div id="forest"></div></section>
