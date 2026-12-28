@@ -109,6 +109,8 @@
   <script src="../shared/autosave.js"></script>
   <script src="../shared/seed-badge.js"></script>
   <script src="../shared/report-bundle.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
   <script src="henmi-copas.js"></script>
 </head>
 <body>
@@ -218,6 +220,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       <div id="svg-host"></div>
       <div id="alm-flow-mount" aria-live="polite"></div>
     </section>
+
+    <section id="methods-panel" class="panel" aria-label="Methods and results text" data-alm-noautosave></section>
 
     <section id="hc-panel" class="panel" aria-labelledby="hc-title" data-alm-noautosave>
       <h2 id="hc-title">Henmi&ndash;Copas confidence interval</h2>
@@ -1067,9 +1071,11 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
           pool: { mu: re.mu, se: re.se, ci_lb: re.lo, ci_ub: re.hi,
                   tau2: re.tau2, I2: re.I2, k: parsed.studies.length },
           opts: { method: "PM", test: "adhoc", title: state.title || "" },
+          scale: state.scale, measure: (document.getElementById("f-measure") || {}).value || "",
         };
       };
       renderStats(parsed.studies, fe, re);
+      if (window.__almMethodsPanel) window.__almMethodsPanel.refresh();
       const svg = parsed.studies.length ? buildSvg(state, parsed.studies, fe, re)
         : "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Paste at least one study row to render.</text></svg>";
       svgHost.innerHTML = svg;
@@ -1713,6 +1719,24 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         // this page's model where it is an inverse-variance pool.
         getStudies: function () { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; },
         getValidatorModel: function () { return window.__almValidatorModel && window.__almValidatorModel(); },
+      });
+    }
+    // Methods and results text (shared/methods-panel.js): only what the headline pooled row used.
+    if (window.AlmMethodsPanel) {
+      window.__almMethodsPanel = AlmMethodsPanel.mount({
+        container: "#methods-panel", page: "Forest plot", filename: "forest-plot-methods-and-results", title: "Forest plot: methods and results",
+        getSpec: function () {
+          var s = (typeof window._almForestState === "function") ? window._almForestState() : null;
+          if (!s || !s.re) return null;
+          var re = s.re, m = s.measure || "";
+          var meas = { OR: "OR", RR: "RR", HR: "HR", MD: "MD", SMD: "SMD", RD: "RD" }[m] || "GEN";
+          // OR, RR and HR rows are entered as logs (see the measure menu); the paper text reports the ratio.
+          var ratio = s.scale === "exp" || meas === "OR" || meas === "RR" || meas === "HR";
+          return { k: s.studies.length, measure: meas, scale: ratio ? "log" : "identity", model: "random", estimator: "PM", ci: "hksj-floor",
+            prediction: isFinite(re.piLo) && isFinite(re.piHi), heterogeneity: true,
+            result: { estimate: re.mu, lo: re.lo, hi: re.hi, tau2: re.tau2, I2: re.I2, onLogScale: ratio,
+              piLo: isFinite(re.piLo) ? re.piLo : null, piHi: isFinite(re.piHi) ? re.piHi : null } };
+        }
       });
     }
     // 2026-05-25 reproducibility: single-file HTML report exporter.
