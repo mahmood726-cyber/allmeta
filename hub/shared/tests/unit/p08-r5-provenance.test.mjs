@@ -65,6 +65,7 @@ function harness({ build = true } = {}) {
     _almLastStudies: () => [{}, {}, {}, {}],
     _almLastHK: () => ({ df: 2, varB0: 0.0625, varB1: 0.25, q: 1 }),
     _almLastR2: () => 0.5,
+    _almLastR2CI: () => ({ lo: 0.125, hi: 0.875 }), // Stub values: transport only.
     _almLastQE: () => ({ qE: 1.5, dfE: 2, pQE: 0.75 }),
     _almTQuantile975: () => 4, // Deliberate stub: exact adapter transport control.
   });
@@ -153,7 +154,7 @@ test('control: results JSON retains the schema and all existing computed fields'
     _schema: 'meta-regression-results-v1', k: 4,
     intercept: 0.25, intercept_se: 0.25, intercept_ci_lb: -0.75, intercept_ci_ub: 1.25,
     slope: -0.5, slope_se: 0.5, slope_ci_lb: -2.5, slope_ci_ub: 1.5,
-    tau2_pm: 0.125, hksj_q: 1, hksj_q_df: 2, R2_tau2: 0.5, QE: 1.5, QE_df: 2, QE_p: 0.75,
+    tau2_pm: 0.125, hksj_q: 1, hksj_q_df: 2, R2_tau2: 0.5, R2_lb: 0.125, R2_ub: 0.875, QE: 1.5, QE_df: 2, QE_p: 0.75,
   });
   assert.equal(h.downloads.at(-1).name, 'meta-regression-results.json');
 });
