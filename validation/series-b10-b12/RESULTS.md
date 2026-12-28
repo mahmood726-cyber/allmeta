@@ -59,7 +59,7 @@ Each numeric entry is max `abs(page - reference) / D`; the final column specifie
 | nmi | nmaB_netmeta | 4.92e-15 | Network normalization (estimates and SEs only) |
 | multi-outcome-nma | tau2 | 2.01e-13 | max(b, s squared * 1e-6) |
 | multi-outcome-nma | netmeta_tau2 | 1.06e-7 | max(b, s squared * 1e-6) |
-| multi-outcome-nma | rho | 1.33e-13 | s squared * 1e-2 (compares covariance entries, not raw rho) |
+| multi-outcome-nma | rho | 2.66e-13 | s squared * 1e-2 (compares covariance entries, not raw rho) |
 | multi-outcome-nma | beta | 6.57e-14 | R(s * 1e-2) |
 | multi-outcome-nma | se | 4.73e-15 | Reference SE |
 | cross-network | mu_synthesis | 2.42e-15 | R(s * 1e-3) |
