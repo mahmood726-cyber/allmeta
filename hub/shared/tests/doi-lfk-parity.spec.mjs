@@ -4,6 +4,7 @@
  * set → 0.63617512 ("no asymmetry"). Surfaced in funnel-plot (stat + Doi plot SVG).
  */
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
 const URL = ALM_BASE_URL + '/funnel-plot/index.html';
 const BENIGN = /frame-ancestors|ERR_CONNECTION/;
@@ -30,4 +31,23 @@ test('funnel-plot renders the Doi plot + exposes LFK accessor', async ({ page })
   expect(typeof o.lfk).toBe('number');
   const svgs = await page.$$eval('#doi-host svg', els => els.length);
   expect(svgs).toBe(1);
+});
+
+test('funnel-plot: H012 extreme precision gives finite R-backed LFK and Doi coordinates', async ({ page }) => {
+  const refs = JSON.parse(readFileSync(new globalThis.URL('./unit/doi-lfk-tail-reference.json', import.meta.url)));
+  await page.goto(URL, { waitUntil: 'load' });
+  for (const name of ['upper-1e-15', 'upper-1e-16', 'upper-1e-20']) {
+    const ref = refs.cases.find(c => c.name === name);
+    await page.evaluate(ref => window.__almLoad(ref.te.map((yi, i) => ({
+      study: ['precise', 'middle', 'last'][i], yi, sei: ref.se[i],
+    }))), ref);
+    const actual = await page.evaluate(() => window._almLastLFK());
+    expect(Number.isFinite(actual.lfk)).toBe(true);
+    expect(Math.abs(actual.lfk - ref.lfk)).toBeLessThan(1e-6);
+    actual.points.forEach((p, i) => expect(Math.abs(p.z - ref.z[i])).toBeLessThan(1e-6));
+    await expect(page.locator('#stats-wrap')).toContainText(`${ref.lfk.toFixed(2)} (major asymmetry)`);
+    await expect(page.locator('#doi-host')).toContainText(`LFK = ${ref.lfk.toFixed(2)}`);
+    expect(await page.locator('#doi-host').innerHTML()).not.toMatch(/NaN|Infinity/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });
