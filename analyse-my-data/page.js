@@ -25,8 +25,8 @@
       var r = table.rows[st.row - 1], o = { label: st.label };
       var roles = det.type === "binary" ? ["ev1", "n1", "ev0", "n0"] : det.type === "continuous" ? ["m1", "sd1", "n1", "m0", "sd0", "n0"] : ["est", "lo", "hi"];
       roles.forEach(function (k) { o[k] = g(r, k); });
-      if (det.type === "effect-se") { o.est = g(r, "est"); o.se = m.se !== undefined ? g(r, "se") : Math.sqrt(g(r, "vi")); }
-      if (det.type === "effect-ci" || det.type === "effect-se") o.ratio = fx.scale === "log";
+      if (det.type === "effect-se") { o.est = st.yi; o.se = Math.sqrt(st.vi); o.ratio = false; } // already on the analysis scale (log for ratios and for logOR/logRR/logHR columns)
+      else if (det.type === "effect-ci") o.ratio = fx.scale === "log";
       ids.push(st.row); recs.push(o);
     });
     var have = {}; findings.forEach(function (f) { have[f.code] = true; });

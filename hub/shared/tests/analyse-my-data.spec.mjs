@@ -129,3 +129,17 @@ test('several effects per study and few studies: the safeguard tables appear and
   await expect(page.locator('#cluster-check')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('effect + SE with log odds ratios (negative values): normal rows are not skipped or called outliers; a bad SE is still named', async ({ page }) => {
+  const errors = await open(page);
+  const rows = ['study,logOR,se']; const y = [-0.35, -0.2, 0.05, -0.5, -0.1, -0.3, -0.25, 0.1, -0.4, -0.15];
+  y.forEach((v, i) => rows.push('S' + i + ',' + v + ',' + (0.15 + 0.02 * (i % 4))));
+  await page.locator('#data').fill(rows.join('\n')); await page.locator('#go').click();
+  await expect(page.locator('#out')).toContainText('Pooled');
+  await expect(page.locator('#out')).not.toContainText('far from what the other studies predict');
+  await expect(page.locator('#out')).not.toContainText('much smaller than in the other studies');
+  rows[3] = 'S2,0.05,0.002';
+  await page.locator('#data').fill(rows.join('\n')); await page.locator('#go').click();
+  await expect(page.locator('#out')).toContainText('standard error in row 3 is much smaller');
+  expect(errors).toEqual([]);
+});
