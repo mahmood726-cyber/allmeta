@@ -39,6 +39,39 @@
     });
     var ok = host.querySelector(".msg.ok"); if (ok && findings.length) ok.remove();
   }
+  // ---- how safe is the shown result: several effects per study, few studies (shared/analysis-safeguards.js). Adds numbers; changes none. ----
+  function safeguardPanels(fx, an) {
+    var G = window.AlmSafeguards, host = el("div"); if (!G) return host;
+    var sc = fx.scale, back = function (v) { return sc === "log" ? Math.exp(v) : sc === "fisher" ? Math.tanh(v) : sc === "logit" ? 1 / (1 + Math.exp(-v)) : v; };
+    function tbl(head, rows, label) {
+      var wrap = el("div", "tablewrap"), t = el("table"), th = el("thead"), hr = el("tr"), b = el("tbody"); wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", label);
+      head.forEach(function (h) { var c = el("th", null, h); c.scope = "col"; hr.appendChild(c); }); th.appendChild(hr); t.appendChild(th);
+      rows.forEach(function (r) { var tr = el("tr"); r.forEach(function (c) { tr.appendChild(el("td", null, c)); }); b.appendChild(tr); }); t.appendChild(b); wrap.appendChild(t); return wrap;
+    }
+    function ci(x) { return fmt(x.lo) + " to " + fmt(x.hi); }
+    var cc = null; try { cc = G.clusterCheck(fx.studies, { back: back }); } catch (e) { cc = null; }
+    if (cc) {
+      var p = panel("Several results from one study: a cluster-robust check"); p.id = "cluster-check";
+      p.appendChild(el("p", "hint", cc.effects + " effects come from " + cc.studies + " studies, so they are not independent. The result above treats every row as independent, which usually makes the interval too narrow. Below, the same data are pooled with a cluster-robust (CR2, Satterthwaite) variance, which does not need the correlation between a study's effects to be known. The result depends a little on the assumed correlation, so three values are shown."));
+      var rows = [["Rows treated as independent (shown above)", fmt(an.shown.est), ci(an.shown), "-"]];
+      cc.fits.forEach(function (f) { rows.push(f.error ? ["Cluster-robust, correlation " + f.rho, "-", f.error, "-"] : ["Cluster-robust, correlation " + f.rho, fmt(f.est), ci(f), fmt(f.df)]); });
+      p.appendChild(tbl(["Method", "Pooled", "95% CI", "Degrees of freedom"], rows, "Cluster-robust check"));
+      cc.notes.forEach(function (n) { p.appendChild(msg("warn", n)); });
+      p.appendChild(el("p", "hint", "Same method and numbers as robumeta (small-sample correction) and clubSandwich in R. It is a check on the interval, not a better estimate of the effect. For a full model with study-level variance use the multilevel page."));
+      host.appendChild(p);
+    }
+    var fs = null; try { fs = G.fewStudies(fx.studies, { back: back, method: an.method }); } catch (e) { fs = null; }
+    if (fs && !cc) {
+      var q = panel("Few studies: how much the interval depends on the method"); q.id = "few-studies";
+      q.appendChild(el("p", "hint", "With " + fs.k + " studies the choice of interval matters. The same data, " + fs.method + " between-study variance:"));
+      var r2 = [["Usual z interval", fmt(fs.wald.est), ci(fs.wald)], ["Hartung-Knapp (shown above)", fmt(fs.hk.est), ci(fs.hk)], ["Hartung-Knapp, never narrower than the fixed-effect-style interval (variance factor at least 1)", fmt(fs.hkFloor.est), ci(fs.hkFloor)]];
+      if (fs.pi) r2.push(["95% prediction interval for a new study (t distribution)", "-", ci(fs.pi)]);
+      q.appendChild(tbl(["Interval", "Pooled", "95% interval"], r2, "Intervals for few studies"));
+      fs.notes.forEach(function (n) { q.appendChild(msg("warn", n)); });
+      host.appendChild(q);
+    }
+    return host;
+  }
   // ---- which typed numbers to double-check first (shared/entry-slips.js) ----
   function checkFirstPanel(table, det, measure) {
     var p = panel("Which numbers to double-check first"), E = window.AlmEntrySlips, SHOW = 10;
@@ -258,6 +291,7 @@
     var rn = A.rangeNote ? A.rangeNote(fx, an) : ""; if (rn) { var rne = msg("warn", rn); rne.id = "range-note"; p4.appendChild(rne); }
     if (fx.dropped.length) p4.appendChild(msg("warn", fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.map(function (d) { return d.label; }).join(", ") + "."));
     out.appendChild(p4);
+    out.appendChild(safeguardPanels(fx, an));
     out.appendChild(checkFirstPanel(table, det, measure));
     // 5 plain English
     var p5 = panel("What this means", 5); A.interpret(fx, an).forEach(function (s) { p5.appendChild(el("p", null, s)); }); out.appendChild(p5);

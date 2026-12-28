@@ -27,3 +27,12 @@ Only the study-level input files of the re-run sit in the project folder (raw de
 - Not compared with R: no R package gives this kind of warning, so there is no "better than R" claim, only "warns where it was silent".
 - Misread columns (the page reading the wrong column as SE) are not tested here: detection is by header names and was left unchanged.
 - Corpus is small and clustered; rates are rough.
+
+# Parts 2 and 3: several effects per study, few studies (same day)
+Script: `safeguards-eval.cjs <folder with runs/>`. 20 reviews have an effect + SE input in the project folder (not all 94).
+- New panels on Analyse my data (`shared/analysis-safeguards.js`), shown beside the result; the shown pooled number and interval are not changed.
+- **Several effects per study** (5 of 20 reviews): cluster-robust CR2 + Satterthwaite interval at working correlation 0.2 / 0.5 / 0.8, next to the "rows independent" interval. Width of the cluster-robust interval relative to the independent one: 1.00 (358 effects / 356 studies), 1.04, 1.25, 1.60 (112 / 31) and 3.34 (799 / 50). So for the worst cases the page's own interval was far too narrow; the panel now says so. Median ratio 1.25.
+- Parity: the module reproduces the frozen robumeta CR2 numbers of the project's own reference fixture (estimate, interval, df) to 1e-8 (unit test). Same engine as the rve-meta page (a port of robumeta, GPL-2 notice already in `shared/rve.js`). Not an accuracy gain over R; it makes R's method reachable from the first page.
+- **Few studies** (5 of 20 reviews with fewer than 10 studies and no repeated study): z interval, Hartung-Knapp (what the page already showed and still shows), Hartung-Knapp with the floor, and the t prediction interval. Hartung-Knapp is 1.17-1.25 times wider than z for k = 8-9, 6.5 times for k = 2, and narrower (0.58) for one k = 3 set; the panel says plainly which way it goes.
+- Not changed: the default method (REML + Hartung-Knapp, as metafor's `test="knha"`), the existing k < 5 caution.
+- Limits: cluster-robust intervals need roughly 4+ (better 10+) studies; the panel warns when df < 4. The three correlations give identical rows when the estimated between-study variance is 0 (the panel says so). No multilevel model is fitted here.

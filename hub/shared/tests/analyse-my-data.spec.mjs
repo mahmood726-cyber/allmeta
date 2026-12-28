@@ -115,3 +115,17 @@ test('effect + SE table: an SE far off scale and a repeated study are named, wit
   await expect(page.locator('#out')).toContainText('standard error in row 8 is much larger');
   expect(errors).toEqual([]);
 });
+
+test('several effects per study and few studies: the safeguard tables appear and the shown result is unchanged', async ({ page }) => {
+  const errors = await open(page);
+  const data = 'study,yi,sei\nA,0.30,0.20\nA,0.35,0.22\nB,0.10,0.18\nB,0.15,0.20\nC,0.50,0.25\nD,0.20,0.15\nD,0.25,0.17\nE,0.40,0.20';
+  await page.locator('#data').fill(data); await page.locator('#go').click();
+  await expect(page.locator('#cluster-check')).toContainText('cluster-robust');
+  await expect(page.locator('#cluster-check tbody tr')).toHaveCount(4);
+  await expect(page.locator('#out')).toContainText('0.258 (95% CI 0.156 to 0.360)');
+  await page.locator('#data').fill('study,yi,sei\nA,0.30,0.20\nB,0.10,0.18\nC,0.50,0.25\nD,0.20,0.15');
+  await page.locator('#go').click();
+  await expect(page.locator('#few-studies')).toContainText('Hartung-Knapp');
+  await expect(page.locator('#cluster-check')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
