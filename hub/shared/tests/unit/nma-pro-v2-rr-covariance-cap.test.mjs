@@ -52,3 +52,8 @@ test('non-positive-definite kept covariance is refused with the study named, nev
     assert.throws(() => F.buildMatrices(rows, 'A', options), /S1.*positive.definite/i);
   }
 });
+
+test('one study name used for the same two treatments twice is explained, not called non-positive-definite', () => {
+  const rows = [{name:'S',treatment1:'A',treatment2:'B',events1:10,n1:50,events2:20,n2:50},{name:'S',treatment1:'A',treatment2:'B',events1:12,n1:60,events2:25,n2:60},{name:'T',treatment1:'A',treatment2:'B',events1:5,n1:40,events2:9,n2:40},{name:'U',treatment1:'A',treatment2:'B',events1:8,n1:40,events2:9,n2:41}];
+  assert.throws(() => F.analyze(rows, options), e => e.name === 'InvalidStudyCovariance' && e.study === 'S' && /compares the same two treatments twice/.test(e.message) && /separate trials need separate names/.test(e.message) && !/positive definite/.test(e.message));
+});

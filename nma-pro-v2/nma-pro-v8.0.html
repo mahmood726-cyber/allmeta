@@ -650,16 +650,16 @@ if(!hasCov||allEventRR){const bad=FrequentistNMA.checkMultiArmStudy(studyIds[row
 for(const a of rows)for(const b of rows){if(a===b)continue;let c=0;const sa=studies[a],sb=studies[b];[String(sa.treatment1),String(sa.treatment2)].forEach(t=>{c+=sgn(sa,t)*sgn(sb,t)*va[t]});V[a][b]=c}}
 rows.forEach(i=>{if(sgn(studies[i],arms[0])===0)keep[i]=false})})}
 const dfQ=keep.filter(Boolean).length-p;
-this.assertCovariancePositiveDefinite(V,studyIds,keep);
+this.assertCovariancePositiveDefinite(V,studyIds,keep,studies);
 return{X,y,v,V,W:v.map(vi=>1/vi),treatments,n,p,studies,studyIds,keep,Rre,dfQ,multiArm}},
 // Check only the independent contrasts: the full all-pairs covariance is singular
 // by construction. Scale each study block to correlations, then use strict Cholesky
 // pivots (no floor, clipping or jitter). Refuse invalid or numerically singular input
 // with its study name rather than silently changing the specified sampling model.
-assertCovariancePositiveDefinite(V,studyIds,keep){
+assertCovariancePositiveDefinite(V,studyIds,keep,studies){
 const blocks=new Map();studyIds.forEach((id,i)=>{if(!keep[i])return;if(!blocks.has(id))blocks.set(id,[]);blocks.get(id).push(i)});
 blocks.forEach((rows,id)=>{const n=rows.length,L=Matrix.zeros(n,n),sd=rows.map(i=>Math.sqrt(V[i][i]));const tol=64*Number.EPSILON*n;
-const refuse=()=>{const err=new Error(`Study "${id}": sampling covariance of the independent contrasts is not positive definite (or is numerically singular). Check the arm counts and contrast variances; no covariance was clipped.`);err.name='InvalidStudyCovariance';err.study=id;throw err};
+const pairKey=i=>studies&&studies[i]?[String(studies[i].treatment1),String(studies[i].treatment2)].sort().join('|'):null;const repeated=rows.length>1&&new Set(rows.map(pairKey)).size<rows.length&&pairKey(rows[0])!==null;const refuse=()=>{if(repeated){const err=new Error(`Study "${id}" compares the same two treatments twice. If the rows are separate groups of people, give them different study names (separate trials need separate names).`);err.name='InvalidStudyCovariance';err.study=id;err.repeatedComparison=true;throw err}const err=new Error(`Study "${id}": sampling covariance of the independent contrasts is not positive definite (or is numerically singular). Check the arm counts and contrast variances; no covariance was clipped.`);err.name='InvalidStudyCovariance';err.study=id;throw err};
 if(sd.some(s=>!Number.isFinite(s)||!(s>0)))refuse();
 for(let i=0;i<n;i++)for(let j=0;j<=i;j++){
 let pivot=(V[rows[i]][rows[j]]/sd[i])/sd[j];
