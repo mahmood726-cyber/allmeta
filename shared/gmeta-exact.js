@@ -38,10 +38,21 @@
   // ---- Fisher's noncentral hypergeometric distribution (exact enumeration) ----
   function fnch(m1, m2, t, odds) {
     var lo = Math.max(0, t - m2), hi = Math.min(t, m1), lw = [], mx = -Infinity, i, lo1 = Math.log(odds);
-    for (i = lo; i <= hi; i++) { var v = lchoose(m1, i) + lchoose(m2, t - i) + i * lo1; lw.push(v); if (v > mx) mx = v; }
+    var lc = lchooseBase(m1, m2, t, lo, hi); // odds-free part, cached: identical values, no repeated lgamma
+    for (i = lo; i <= hi; i++) { var v = lc[i - lo] + i * lo1; lw.push(v); if (v > mx) mx = v; }
     var w = lw.map(function (v) { return Math.exp(v - mx); }), s = 0;
     w.forEach(function (v) { s += v; });
     return { lo: lo, hi: hi, p: w.map(function (v) { return v / s; }) };
+  }
+  var LC_CACHE = new Map();
+  function lchooseBase(m1, m2, t, lo, hi) {
+    var key = m1 + "," + m2 + "," + t, a = LC_CACHE.get(key), i;
+    if (a) return a;
+    a = [];
+    for (i = lo; i <= hi; i++) a.push(lchoose(m1, i) + lchoose(m2, t - i));
+    if (LC_CACHE.size > 5000) LC_CACHE.clear();
+    LC_CACHE.set(key, a);
+    return a;
   }
   function lchoose(n, k) { return lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1); }
   function dF(x, m1, m2, t, odds) { var r = fnch(m1, m2, t, odds); return x < r.lo || x > r.hi ? 0 : r.p[x - r.lo]; }
@@ -62,7 +73,12 @@
   // ---- distributions used by the weights ----
   // R's dbinom_raw / dbeta (nmath): saddle-point form, stable for huge shape parameters
   var LN_SQRT_2PI = 0.918938533204672741780329736406, LN_2PI = 1.837877066409345483560659472811;
+  var SE_CACHE = new Float64Array(2048).fill(NaN); // stirlerr at integers, computed once (same value as the direct call)
   function stirlerr(n) {
+    if (n >= 0 && n < 2048 && n === (n | 0)) { var c = SE_CACHE[n]; if (c === c) return c; return (SE_CACHE[n] = stirlerrRaw(n)); }
+    return stirlerrRaw(n);
+  }
+  function stirlerrRaw(n) {
     var S0 = 0.083333333333333333333, S1 = 0.00277777777777777777778, S2 = 0.00079365079365079365079365, S3 = 0.000595238095238095238095238, S4 = 0.0008417508417508417508417508, nn;
     if (n <= 15) return lgamma(n + 1) - (n + 0.5) * Math.log(n) + n - LN_SQRT_2PI;
     nn = n * n;
