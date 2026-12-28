@@ -19,3 +19,9 @@ test('Hartung-Knapp is wider than z here; back-transform and null count work',()
   assert.equal(r.spread.excludesNull,21); assert.ok(r.chosen.est>0.45&&r.chosen.est<0.52);
   assert.equal(P.compare([{yi:1,vi:1}],{}),null);
 });
+test('prediction interval follows the R call beside it: normal quantile with z, t on k-1 df with Hartung-Knapp (metafor 4.8 predict.rma)',()=>{
+  const r=P.compare(fx.studies,{estimator:'REML',ci:'z',scale:'log'}), z=g(r,'REML','z'), hk=g(r,'REML','hk'), n=fx.studies.length;
+  const half=1.959963984540054*Math.sqrt(z.tau2+((z.ciHi-z.ciLo)/(2*1.959963984540054))**2);
+  assert.ok(Math.abs(z.pi.hi-(z.mu+half))<1e-7&&Math.abs(z.pi.lo-(z.mu-half))<1e-7);
+  assert.equal(n,13); assert.ok(hk.pi.hi-hk.pi.lo>z.pi.hi-z.pi.lo);
+});

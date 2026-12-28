@@ -52,7 +52,7 @@
     var nv = opts.nullValue === undefined ? 0 : opts.nullValue;
     if (nv !== null) {
       var ex = function (x) { return x.p.ciLo > nv || x.p.ciHi < nv; };
-      if (ex(wald) !== ex(hk)) out.notes.push('The conclusion depends on the interval: the usual z interval ' + (ex(wald) ? 'excludes' : 'includes') + ' no effect, the Hartung-Knapp interval ' + (ex(hk) ? 'excludes' : 'includes') + ' it. With few studies the z interval is the one that misleads; do not report a significant result on the z interval alone.');
+      if (ex(wald) !== ex(hk)) out.notes.push('The conclusion depends on the interval: the usual z interval ' + (ex(wald) ? 'excludes' : 'includes') + ' no effect, the Hartung-Knapp interval ' + (ex(hk) ? 'excludes' : 'includes') + ' it. ' + (ex(wald) ? 'With few studies the z interval is the one that misleads; do not report a significant result on the z interval alone.' : 'It does so only because it is narrower here, which happens when the studies agree more than chance allows; do not report a significant result on it alone.'));
     }
     if (k < 5) out.notes.push('With fewer than 5 studies even this interval is wide and fragile: do not rely on the between-study variance or on I-squared.');
     return out;

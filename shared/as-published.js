@@ -9,10 +9,13 @@
   function core() { return global.AlmMaCore || global.MaCore || (typeof require === 'function' ? require('./ma-core.js') : null); }
   var EST = [['REML', 'Restricted maximum likelihood (REML)'], ['DL', 'DerSimonian-Laird'], ['PM', 'Paule-Mandel'], ['ML', 'Maximum likelihood'], ['HE', 'Hedges'], ['HS', 'Hunter-Schmidt'], ['SJ', 'Sidik-Jonkman']];
   var CI = [['z', 'Usual z interval'], ['hk', 'Hartung-Knapp'], ['hkf', 'Hartung-Knapp, variance factor at least 1']];
+  var Z975 = 1.959963984540054;
   var TEST = { z: 'z', hk: 'knha', hkf: 'adhoc' };
   function fit(C, yi, vi, est, ci, back) {
     var p = C.pool(yi, vi, { method: est, knha: ci !== 'z', knhaFloor: ci === 'hkf' }), k = yi.length;
     var pi = k >= 3 ? C.predictionInterval({ mu: p.mu, se: p.se, tau2: p.tau2, k: k }) : null;
+    // With test = "z", predict() in metafor uses the normal quantile; with Hartung-Knapp it uses t on k-1 df, as predictionInterval() does.
+    if (pi && ci === 'z') pi = { lo: p.mu - Z975 * pi.sePred, hi: p.mu + Z975 * pi.sePred };
     return { est: back(p.mu), lo: back(p.ciLo), hi: back(p.ciHi), tau2: p.tau2, I2: p.I2, pi: pi ? { lo: back(pi.lo), hi: back(pi.hi) } : null, mu: p.mu, ciLo: p.ciLo, ciHi: p.ciHi };
   }
   function rCall(est, ci) { return 'rma(yi, vi, method = "' + est + '", test = "' + TEST[ci] + '")'; }
