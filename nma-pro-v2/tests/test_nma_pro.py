@@ -172,7 +172,7 @@ def test_v9_01_within_study_covariance_in_buildmatrices():
     assert not re.search(
         r"0\.99\s*\*\s*Math\.sqrt", content
     ), "shared-arm covariance must not be capped at 0.99 correlation"
-    assert "this.assertCovariancePositiveDefinite(V,studyIds,keep)" in content
+    assert "this.assertCovariancePositiveDefinite(V,studyIds,keep,studies)" in content
 
 
 # ---------------------------------------------------------------------------
