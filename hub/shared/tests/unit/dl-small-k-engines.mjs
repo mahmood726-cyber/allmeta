@@ -70,7 +70,7 @@ export function probes(root = repository) {
   inline('hsroc/index.html', 'uniPool', (f,i)=>f(i.y,i.v).tau2);
   inline('gosh/index.html', 'pool', (f,i)=>f(i.y.map((te,j)=>({te,se:Math.sqrt(i.v[j])})),'DL').tau2, ['fitNumber']);
   for (const file of [...new Set(manifest.filter(c=>c.function==='estimateTau2_DL').map(c=>c.file))])
-    inline(file,'estimateTau2_DL',(f,i)=>f(i.y,i.v).tau2,['sum']);
+    inline(file,'estimateTau2_DL',(f,i)=>f(i.y,i.v).tau2,fs.readFileSync(path.join(root,file),'utf8').includes('function pairwiseDLCoefficient(')?['sum','pairwiseDLCoefficient']:['sum']);
   for (const file of ['IPD-Meta-Pro/dev/modules/02_21_benchmark-datasets.js','IPD-Meta-Pro/ipd-meta-pro.html'])
     inline(file,'runRandomEffectsDL',(f,i)=>f(rows(i)).tau2);
   for (const file of ['IPD-Meta-Pro/dev/modules/02_02_advanced-features.js','IPD-Meta-Pro/ipd-meta-pro.html'])
@@ -137,7 +137,7 @@ export function probes(root = repository) {
   for(const file of [...new Set(manifest.filter(c=>c.file.startsWith('Pairwiseai/')).map(c=>c.file))]) {
     if(out.some(p=>p.file===file))continue;
     if(fs.readFileSync(path.join(root,file),'utf8').includes('function estimateTau2_DL('))
-      inline(file,'estimateTau2_DL',(f,i)=>f(i.y,i.v).tau2,['sum']);
+      inline(file,'estimateTau2_DL',(f,i)=>f(i.y,i.v).tau2,fs.readFileSync(path.join(root,file),'utf8').includes('function pairwiseDLCoefficient(')?['sum','pairwiseDLCoefficient']:['sum']);
   }
 
   // Native count-table interfaces use opposite 2x2 tables with equal variances;

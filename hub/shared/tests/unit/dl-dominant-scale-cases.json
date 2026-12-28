@@ -160,16 +160,6 @@
     "function": "ivPoolWithCC"
   },
   {
-    "file": "shared/cross-design.js",
-    "line": 124,
-    "old": "sw - sw2 / sw",
-    "weights": "w",
-    "total": "sw",
-    "id": "ae1adc54ae",
-    "anchor": "(i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);\r\n    var denom = ",
-    "function": "_tau2_weighted"
-  },
-  {
     "file": "shared/cross-network-synthesis.js",
     "line": 170,
     "old": "swI - sw2I / swI",
@@ -276,7 +266,7 @@
     "weights": "wi",
     "total": "sumW",
     "id": "1a344bbe27",
-    "anchor": "       // Tau² estimation\r\n        let tau2;\r\n        if (method === 'DL') {\r\n            const c = ",
+    "anchor": "       // Tau\u00b2 estimation\r\n        let tau2;\r\n        if (method === 'DL') {\r\n            const c = ",
     "function": "randomEffects"
   },
   {
@@ -1056,7 +1046,7 @@
     "weights": "w",
     "total": "sumW",
     "id": "618633b6a3",
-    "anchor": "ard DL tau²\r\n  const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);\r\n  const c = ",
+    "anchor": "ard DL tau\u00b2\r\n  const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);\r\n  const c = ",
     "function": "robustTau2"
   },
   {
@@ -1076,7 +1066,7 @@
     "weights": "w_fe",
     "total": "sumW_fe",
     "id": "02135a507c",
-    "anchor": " tau²\r\n  const Q = yi.reduce((s, y, i) => s + w_fe[i] * Math.pow(y - theta_fe, 2), 0);\r\n  const c = ",
+    "anchor": " tau\u00b2\r\n  const Q = yi.reduce((s, y, i) => s + w_fe[i] * Math.pow(y - theta_fe, 2), 0);\r\n  const c = ",
     "function": "profileLikelihood"
   },
   {
@@ -1476,7 +1466,7 @@
     "weights": "w",
     "total": "sumW",
     "id": "3d24753a49",
-    "anchor": "ard DL tau²\r\n  const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);\r\n  const c = ",
+    "anchor": "ard DL tau\u00b2\r\n  const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);\r\n  const c = ",
     "function": "robustTau2"
   },
   {
@@ -1496,7 +1486,7 @@
     "weights": "w_fe",
     "total": "sumW_fe",
     "id": "3b9bb7b727",
-    "anchor": " tau²\r\n  const Q = yi.reduce((s, y, i) => s + w_fe[i] * Math.pow(y - theta_fe, 2), 0);\r\n  const c = ",
+    "anchor": " tau\u00b2\r\n  const Q = yi.reduce((s, y, i) => s + w_fe[i] * Math.pow(y - theta_fe, 2), 0);\r\n  const c = ",
     "function": "profileLikelihood"
   },
   {
@@ -1736,7 +1726,7 @@
     "weights": "w",
     "total": "sumW",
     "id": "18f3ee6d0f",
-    "anchor": "ard DL tau²\r\n  const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);\r\n  const c = ",
+    "anchor": "ard DL tau\u00b2\r\n  const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);\r\n  const c = ",
     "function": "robustTau2"
   },
   {
@@ -1756,7 +1746,7 @@
     "weights": "w_fe",
     "total": "sumW_fe",
     "id": "e74652253e",
-    "anchor": " tau²\r\n  const Q = yi.reduce((s, y, i) => s + w_fe[i] * Math.pow(y - theta_fe, 2), 0);\r\n  const c = ",
+    "anchor": " tau\u00b2\r\n  const Q = yi.reduce((s, y, i) => s + w_fe[i] * Math.pow(y - theta_fe, 2), 0);\r\n  const c = ",
     "function": "profileLikelihood"
   },
   {
@@ -1876,7 +1866,7 @@
     "weights": "w",
     "total": "sumW",
     "id": "87263f87d1",
-    "anchor": "rd DL tauÂ²\r\n  const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);\r\n  const c = ",
+    "anchor": "rd DL tau\u00c2\u00b2\r\n  const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);\r\n  const c = ",
     "function": "robustTau2"
   },
   {
@@ -1896,7 +1886,7 @@
     "weights": "w_fe",
     "total": "sumW_fe",
     "id": "591cee64f3",
-    "anchor": "tauÂ²\r\n  const Q = yi.reduce((s, y, i) => s + w_fe[i] * Math.pow(y - theta_fe, 2), 0);\r\n  const c = ",
+    "anchor": "tau\u00c2\u00b2\r\n  const Q = yi.reduce((s, y, i) => s + w_fe[i] * Math.pow(y - theta_fe, 2), 0);\r\n  const c = ",
     "function": "profileLikelihood"
   },
   {
@@ -2466,7 +2456,7 @@
     "weights": "w",
     "total": "sumW",
     "id": "318d94b790",
-    "anchor": ") - sum(w²)/sum(w)))\r\n      const numerator = Q - df + 2 * sumW2 / sumW;\r\n      const denominator = ",
+    "anchor": ") - sum(w\u00b2)/sum(w)))\r\n      const numerator = Q - df + 2 * sumW2 / sumW;\r\n      const denominator = ",
     "function": "estimate"
   },
   {
@@ -3136,7 +3126,7 @@
     "weights": "ivWeights",
     "total": "sumW",
     "id": "0e703df9f9",
-    "anchor": "\n\r\n  // Estimate tau² using method of moments (DerSimonian-Laird)\r\n  const df = k - 1;\r\n  const C = ",
+    "anchor": "\n\r\n  // Estimate tau\u00b2 using method of moments (DerSimonian-Laird)\r\n  const df = k - 1;\r\n  const C = ",
     "function": "computeIPWEstimate"
   },
   {
@@ -3156,7 +3146,7 @@
     "weights": "weights",
     "total": "sumW",
     "id": "353466f143",
-    "anchor": "DerSimonian-Laird τ² estimator\r\n     */\r\n    estimateTauDL(Q, df, sumW, sumW2) {\r\n        const C = ",
+    "anchor": "DerSimonian-Laird \u03c4\u00b2 estimator\r\n     */\r\n    estimateTauDL(Q, df, sumW, sumW2) {\r\n        const C = ",
     "function": "estimateTauDL"
   },
   {
@@ -3166,7 +3156,7 @@
     "weights": "weights",
     "total": "sumW",
     "id": "fc2ef1762d",
-    "anchor": "* Empirical Bayes τ² estimator\r\n     */\r\n    estimateTauEB(Q, df, sumW, sumW2) {\r\n        const C = ",
+    "anchor": "* Empirical Bayes \u03c4\u00b2 estimator\r\n     */\r\n    estimateTauEB(Q, df, sumW, sumW2) {\r\n        const C = ",
     "function": "estimateTauEB"
   },
   {
@@ -3601,16 +3591,6 @@
   },
   {
     "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html",
-    "line": 3746,
-    "old": "s - i / s",
-    "total": "s",
-    "weights": "a",
-    "function": "estimateTau2_DL",
-    "id": "a0559c8818",
-    "anchor": "   s = sum(a),\r\n    i = sum(a.map(e => e * e)),\r\n    r = sum(e.map((e, t) => a[t] * e)) / s,\r\n    o = sum(e.map((e, t) => a[t] * Math.pow(e - r, 2))),\r\n    l = "
-  },
-  {
-    "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html",
     "line": 4124,
     "old": "s - l / s",
     "total": "s",
@@ -3718,16 +3698,6 @@
     "function": "estimateTau2_QG",
     "id": "f0d79da3a8",
     "anchor": ");return(Math.abs(a)<=1.345?1:1.345/Math.abs(a))/t[n]}),d=sum(l),c=sum(l.map(e=>e*e)),u=sum(e.map((e,t)=>l[t]*e))/d,p=sum(e.map((e,t)=>l[t]*Math.pow(e-u,2))),m="
-  },
-  {
-    "file": "Pairwiseai/app.js",
-    "line": 1503,
-    "old": "s - i / s",
-    "total": "s",
-    "weights": "a",
-    "function": "estimateTau2_DL",
-    "id": "183927dc87",
-    "anchor": "   s = sum(a),\r\n    i = sum(a.map(e => e * e)),\r\n    r = sum(e.map((e, t) => a[t] * e)) / s,\r\n    o = sum(e.map((e, t) => a[t] * Math.pow(e - r, 2))),\r\n    l = "
   },
   {
     "file": "Pairwiseai/app.js",
@@ -4007,7 +3977,7 @@
     "weights": "reWeights",
     "function": "computeIPWEstimate",
     "id": "1ad2f5ee4a",
-    "anchor": "ew;\r\n\r\n    // Update tau² using method of moments\r\n    const Qre = reWeights.reduce((s, w, i) => s + w * Math.pow(effects[i] - effect, 2), 0);\r\n    const Cre = "
+    "anchor": "ew;\r\n\r\n    // Update tau\u00b2 using method of moments\r\n    const Qre = reWeights.reduce((s, w, i) => s + w * Math.pow(effects[i] - effect, 2), 0);\r\n    const Cre = "
   },
   {
     "file": "quantile-ma/pool-medians.js",
