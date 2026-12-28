@@ -56,12 +56,15 @@
     .tabs button[aria-selected="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
     @media (prefers-color-scheme:dark){.tabs button[aria-selected="true"]{color:#0d1520}}
     #forest,#specbox,.article figure{overflow-x:auto} #forest svg,#specbox svg,.article figure svg{min-width:42rem}
+    body.report .layout{grid-template-columns:1fr} body.report .layout>div:first-child>section:first-child{display:none} body.report #shareblock{display:none} body.report header p{display:none}
+    @media print{.tabs,#settings,#progress{display:none!important} #explore{display:block!important} #article{display:none} .panel{break-inside:avoid}}
     [hidden]{display:none!important}
   </style>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/egger.js"></script>
   <script src="../shared/analyse-my-data.js"></script>
   <script src="../shared/review-dashboard-core.js"></script>
+  <script src="../shared/data-checks.js"></script>
   <script src="story.js"></script>
   <script src="../analyse-my-data/examples.js"></script>
 </head>
@@ -83,10 +86,16 @@
       <div class="row"><label for="method">Between-study variance</label><select id="method"><option>REML</option><option>DL</option><option>PM</option><option>ML</option><option value="FE">Fixed effect</option></select></div>
       <div class="row"><label><input type="checkbox" id="knha" checked> Hartung-Knapp interval</label></div>
       <div class="row"><button id="reset" type="button">Put all studies back</button></div>
+      <div id="shareblock">
       <h2>3 Share</h2>
       <div class="row"><button id="share" type="button">Copy a link to this view</button></div>
       <p class="hint">The link carries the data and the settings in its address after the #, so it opens the same view for a co-author. Anyone with the link can read the data in it.</p>
       <div id="share-msg" role="status" class="hint"></div>
+      <h2>4 Report</h2>
+      <div class="row"><button id="report" type="button">Save as one HTML report</button></div>
+      <p class="hint">One file with the data, the checks, every interactive chart and an R script. It opens offline in any browser, so you can send it to co-authors or attach it as a supplement.</p>
+      <div id="report-msg" role="status"></div>
+      </div>
     </section>
   </div>
   <div id="out" hidden>
@@ -103,6 +112,7 @@
     <section class="panel"><h2>Every reasonable analysis at once <span class="hint">(hover; click to adopt)</span></h2><div id="specbox"></div></section>
     <section class="panel"><h2>Does the method matter?</h2><div class="tablewrap" id="sweep"></div></section>
     </div>
+    <div id="reportx" hidden></div>
     <p class="hint">Pooling is the same code the other pages use (shared/ma-core.js, checked against R metafor). This page reports sensitivity; it does not judge study quality or decide what the result means for care.</p>
   </div>
 </main>

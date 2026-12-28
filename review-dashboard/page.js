@@ -47,7 +47,7 @@
       var seen = {}, repeated = []; fx.studies.forEach(function (s) { var key = "$" + String(s.label).trim().toLowerCase(); if (seen[key] === 1) repeated.push(s.label); seen[key] = (seen[key] || 0) + 1; });
       if (repeated.length) note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + "several rows share a study name (" + repeated.slice(0, 3).join(", ") + (repeated.length > 3 ? ", ..." : "") + "). This page treats every row as a separate study: intervals can be too narrow if they are one study reported twice.");
       if (fx.studies.length < 2) { note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + "fewer than two usable studies; left out."); return; }
-      out.push({ name: g.name, domain: g.domain, studies: fx.studies, scale: fx.scale, measure: fx.measure, type: det.type });
+      out.push({ name: g.name, domain: g.domain, studies: fx.studies, scale: fx.scale, measure: fx.measure, type: det.type, tb: tb, det: det, fx: fx, findings: dataFindings(tb, det, fx) });
     });
     var ord = { benefit: 0, harm: 1, other: 2 }; out.forEach(function (o, i) { o.i0 = i; }); out.sort(function (a, b) { return ord[a.domain] - ord[b.domain] || a.i0 - b.i0; });
     return out;
@@ -56,6 +56,78 @@
     var o = st.outcomes[i]; st.outcome = i; st.studies = o.studies; st.scale = o.scale; st.measure = o.measure; st.exclude = [];
     st.excludeAll = st.excludeAll || {}; st.exclude = (st.excludeAll[i] = st.excludeAll[i] || []);
   }
+  /* Data checks for the report: Analyse my data's validation plus the extra checks in shared/data-checks.js (same rules as its page). */
+  var NEW_CODES = { ARMS_SWAPPED: 1, IDENTICAL_ARMS: 1, SD_TOO_SMALL: 1, CI_ASYMMETRIC: 1, SE_SCALE_ODD: 1 };
+  function dataFindings(tb, det, fx) {
+    var f = []; try { f = A.validate(tb, det).slice(); } catch (e) { f = []; }
+    if (window.AlmDataChecks && ["binary", "continuous", "effect-ci", "effect-se"].indexOf(det.type) >= 0) {
+      var m = det.mapping, ids = [], recs = [];
+      fx.studies.forEach(function (s) {
+        var r = tb.rows[s.row - 1], o = { label: s.label };
+        (det.type === "binary" ? ["ev1", "n1", "ev0", "n0"] : det.type === "continuous" ? ["m1", "sd1", "n1", "m0", "sd0", "n0"] : ["est", "lo", "hi"]).forEach(function (k) { o[k] = Number(String(r[m[k]]).replace(",", ".")); });
+        if (det.type === "effect-se") { o.est = s.yi; o.se = Math.sqrt(s.vi); o.ratio = false; } else if (det.type === "effect-ci") o.ratio = fx.scale === "log";
+        ids.push(s.row); recs.push(o);
+      });
+      var have = {}; f.forEach(function (x) { have[x.code] = true; });
+      window.AlmDataChecks.check(det.type, recs).forEach(function (x) {
+        if (!(NEW_CODES[x.code] || (x.code === "EFFECT_OUTLIER" && !have.OUTLIER) || (x.code === "DUPLICATE_STUDY" && det.type === "effect-se" && !have.DUP_ROW))) return;
+        var rows = x.rows.map(function (i) { return ids[i - 1]; });
+        f.push({ severity: x.severity, code: x.code, rows: rows, msg: x.msg.replace(/Row \d+(?:, \d+)*/, "Row " + rows.join(", ")).replace(/row \d+(?:, \d+)*/, "row " + rows.join(", ")) });
+      });
+    }
+    return f;
+  }
+
+  /* ---------- the report: the same page with the data and settings inside it, as one file ---------- */
+  function fnv(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ("00000000" + h.toString(16)).slice(-8); }
+  function renderReportExtras(meta) {
+    var host = $("reportx"); host.textContent = ""; host.hidden = false;
+    function sec(title, hint) { var s = el("section", "panel"); s.appendChild(el("h2", null, title)); if (hint) s.appendChild(el("p", "hint", hint)); host.appendChild(s); return s; }
+    var about = sec("About this report");
+    about.appendChild(el("p", null, "Made " + (meta.generated || "").replace("T", " ").slice(0, 16) + " UTC with the Ahmadmeta Review dashboard. The data, the settings and the code that draws every chart are inside this one file; nothing is fetched when you open it, and nothing leaves your browser."));
+    about.appendChild(el("p", "hint", "Data fingerprint " + fnv(st.text) + " (changes if any character of the data changes). Method: " + st.method + (st.method === "FE" ? "" : st.knha ? " with Hartung-Knapp" : " without Hartung-Knapp") + ". Pooling code is shared/ma-core.js, checked against R metafor."));
+    var chk = sec("Checks on the data", "Run when the report was made, on the data as entered.");
+    st.outcomes.forEach(function (o) {
+      if (st.outcomes.length > 1) chk.appendChild(el("h3", null, o.name));
+      if (!o.findings.length) { note(chk, "ok", "No problems found: no impossible values, duplicates or outliers."); return; }
+      o.findings.forEach(function (x) { note(chk, x.severity === "error" ? "warn" : x.severity === "warn" ? "warn" : "info", (x.severity === "error" ? "Problem: " : x.severity === "warn" ? "Check: " : "Note: ") + x.msg); });
+    });
+    var dat = sec("The data", "Exactly as entered, so a co-author can check it against the source.");
+    var w = el("div", "tablewrap"), tb = el("table"), parsed = A.parseTable(st.text), hr = el("tr"); parsed.headers.forEach(function (h) { hr.appendChild(el("th", null, h)); }); var th = el("thead"); th.appendChild(hr); tb.appendChild(th);
+    var bd = el("tbody"); parsed.rows.forEach(function (r) { var tr = el("tr"); r.forEach(function (c) { tr.appendChild(el("td", null, c)); }); bd.appendChild(tr); }); tb.appendChild(bd); w.appendChild(tb); dat.appendChild(w);
+    var det = el("details"); det.appendChild(el("summary", null, "The same data as text (copy into a spreadsheet)")); var pre = el("pre", null, st.text); det.appendChild(pre); dat.appendChild(det);
+    var rs = sec("Reproduce it in R", "Each script uses metafor and the numbers on this page should match it. Left-out studies are not in the script.");
+    st.outcomes.forEach(function (o, i) {
+      try {
+        var ex = (st.excludeAll && st.excludeAll[i]) || [], kept = o.studies.filter(function (s, j) { return ex.indexOf(j) < 0; }), fx2 = { type: o.fx.type, measure: o.fx.measure, scale: o.fx.scale, studies: kept, dropped: o.fx.dropped };
+        var an = A.analyse(fx2, { method: st.method === "FE" ? "REML" : st.method, knha: st.knha });
+        if (st.outcomes.length > 1) rs.appendChild(el("h3", null, o.name));
+        rs.appendChild(el("pre", null, A.rScript(o.tb, o.det, fx2, an)));
+      } catch (e) { rs.appendChild(el("p", "hint", (o.name || "Outcome") + ": no R script could be written (" + e.message + ").")); }
+    });
+  }
+  function buildReport() {
+    var msg = $("report-msg"); msg.textContent = ""; if (!st) return;
+    var base = location.href.split("#")[0].replace(/[^\/]*$/, "");
+    function get(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.text(); }); }
+    get(base + "index.html").then(function (html) {
+      var srcs = []; html.replace(/<script src="([^"]+)"><\/script>/g, function (m0, s) { srcs.push(s); return m0; });
+      var css = []; html.replace(/<link rel="stylesheet" href="([^"]+)">/g, function (m0, s) { css.push(s); return m0; });
+      return Promise.all(srcs.concat(css).map(function (s) { return get(new URL(s, base).href); })).then(function (texts) {
+        var map = {}; srcs.concat(css).forEach(function (s, i) { map[s] = texts[i]; });
+        var state = { text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, generated: new Date().toISOString() };
+        function safe(x) { return x.replace(/<\/(script)/gi, "<\\/$1"); }
+        var out = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, function (m0, s) { return "<style>" + map[s].replace(/<\/style/gi, "<\\/style") + "</style>"; }).replace(/<script src="([^"]+)"><\/script>/g, function (m0, s) {
+          if (s === "page.js") return "<script>window.__REPORT__ = " + safe(JSON.stringify(state)) + ";<\/script>\n<script>" + safe(map[s]) + "<\/script>";
+          return "<script>" + safe(map[s]) + "<\/script>";
+        }).replace("<body>", '<body class="report">').replace("<title>Review dashboard</title>", "<title>Review report</title>");
+        var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([out], { type: "text/html" })); a.download = "review-report-" + fnv(st.text) + ".html"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        note(msg, "ok", "Report saved (" + Math.round(out.length / 1024) + " KB). Open it in any browser; it works offline.");
+      });
+    }).catch(function (e) { note(msg, "warn", "Could not build the report (" + e.message + "). Saving a report works from the hosted page; a page opened straight from a local file cannot read its own scripts."); });
+  }
+  $("report").addEventListener("click", buildReport);
+
   function load(text, keep) {
     var msg = $("load-msg"); msg.textContent = "";
     st = null; $("settings").hidden = true; $("out").hidden = true; // refused data must not leave the previous result on screen
@@ -228,6 +300,9 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); }); else done(false);
   });
 
+  if (window.__REPORT__) { var R0 = window.__REPORT__; $("data").value = R0.text; if (load(R0.text, R0)) renderReportExtras(R0); }
+  else {
   var m = /^#v=(.+)$/.exec(location.hash);
   if (m) { var s0 = D.decodeState(m[1]); if (s0) { $("data").value = s0.text; load(s0.text, s0); } else note($("load-msg"), "warn", "That link could not be read."); }
+  }
 })();
