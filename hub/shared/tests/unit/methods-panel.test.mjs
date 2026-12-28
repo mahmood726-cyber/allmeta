@@ -36,3 +36,9 @@ test('page-supplied sentences and results text replace the pooled-effect wording
   assert.match(b.text,/Results\nSlope 0\.01\./);
   assert.ok(!b.r.missing.some(m=>/heterogeneity|confidence interval/.test(m)));
 });
+test('forest plot: a difference measure with exponentiated axis writes no text',()=>{
+  const fs=require('node:fs');
+  const html=fs.readFileSync(new URL('../../../../forest-plot/index.html',import.meta.url),'utf8');
+  assert.match(html,/meas === "MD" \|\| meas === "SMD" \|\| meas === "RD"\)\) \{\s*return \{ blocked:/);
+  assert.match(html,/var ratio = s\.scale === "exp" \|\| isRatio;/);
+});

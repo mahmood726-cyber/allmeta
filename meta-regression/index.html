@@ -663,7 +663,7 @@
 
     // Last-computed result cache — populated by render(), read by __almResults().
     // Exposed on window so the alm-init IIFE (separate script block) can access them.
-    let _lastFitted = null, _lastStudies = [], _lastHK = null, _lastSlopeTest = null, _lastR2 = 0, _lastQE = null, _lastPI = null, _lastPerm = null, _lastLocScale = null;
+    let _lastSkipped = 0, _lastFitted = null, _lastStudies = [], _lastHK = null, _lastSlopeTest = null, _lastR2 = 0, _lastQE = null, _lastPI = null, _lastPerm = null, _lastLocScale = null;
     function _pnorm(x){ var t=1/(1+0.2316419*Math.abs(x)); var d=0.3989422804014327*Math.exp(-x*x/2); var p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429)))); return x>=0?1-p:p; }
     window.__almLocScale = function(){ return _lastLocScale; };
     window._almLastPerm = function () { return _lastPerm; };
@@ -700,6 +700,7 @@
 
       // Populate last-computed cache for __almResults() (read by alm-init IIFE).
       _lastStudies = parsed.studies;
+      _lastSkipped = parsed.warnings.length;
       _lastFitted  = fitted;
 
       const extras = [];
@@ -820,7 +821,7 @@
         " (95% CI " + num(b.b1 - tc * se1, 4) + " to " + num(b.b1 + tc * se1, 4) + "; t(" + hk.df + ") = " + num(t.t, 2) + ", " + pStr(t.p) + "), on the scale of the entered effects" +
         "; residual tau-squared " + num(f.tau2, 4) + (_lastR2 !== null && _lastR2 !== undefined ? ", R-squared " + num(100 * _lastR2, 1) + "%" : "") +
         (_lastQE ? "; residual heterogeneity Q_E = " + num(_lastQE.qE, 2) + " on " + _lastQE.dfE + " df (" + pStr(_lastQE.pQE) + ")" : "") + ".";
-      return { k: k, measure: "GEN", model: "random", estimator: "PM", heterogeneity: false, coveredByExtra: ["heterogeneity", "confidence interval"], resultsText: r,
+      return { assumption: "rows are effect, standard error and moderator on the analysis scale; " + (_lastSkipped ? _lastSkipped + " input warning(s) (see Notes above, usually lines that could not be read) were raised, so check that every study you intended is in the " + k + "." : "no input lines were skipped."), k: k, measure: "GEN", model: "random", estimator: "PM", heterogeneity: false, coveredByExtra: ["heterogeneity", "confidence interval"], resultsText: r,
         extraMethods: ["The effect sizes were regressed on one study-level moderator; the slope and intercept intervals and the slope test use the Hartung-Knapp-Sidik-Jonkman adjustment (variance multiplier not allowed to fall below 1, as in metafor test='adhoc') with a t distribution on k-2 degrees of freedom.",
           "R-squared is the proportion of the Paule-Mandel tau-squared of the intercept-only model that the moderator explains, and the residual heterogeneity statistic Q_E is computed with equal (inverse sampling variance) weights on k-2 degrees of freedom."] };
     }

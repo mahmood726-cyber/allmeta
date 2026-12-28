@@ -1731,8 +1731,13 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
           var re = s.re, m = s.measure || "";
           var meas = { OR: "OR", RR: "RR", HR: "HR", MD: "MD", SMD: "SMD", RD: "RD" }[m] || "GEN";
           // OR, RR and HR rows are entered as logs (see the measure menu); the paper text reports the ratio.
-          var ratio = s.scale === "exp" || meas === "OR" || meas === "RR" || meas === "HR";
-          return { k: s.studies.length, measure: meas, scale: ratio ? "log" : "identity", model: "random", estimator: "PM", ci: "hksj-floor",
+          var isRatio = meas === "OR" || meas === "RR" || meas === "HR";
+          if (s.scale === "exp" && (meas === "MD" || meas === "SMD" || meas === "RD")) {
+            return { blocked: "The settings contradict each other: the effect measure is a difference (" + meas + ") but the axis labels are exponentiated, which only suits ratio measures. No text is written; set the axis scale to Linear or choose a ratio measure." };
+          }
+          var ratio = s.scale === "exp" || isRatio;
+          var assumption = (meas === "GEN" ? "no effect measure selected, so the text says \u201ceffect\u201d" : "effect measure " + meas) + "; rows entered as " + (isRatio ? "log " + meas + " with their standard errors" : ratio ? "log-scale effects with their standard errors" : "effects on the analysis scale with their standard errors") + ".";
+          return { assumption: assumption, k: s.studies.length, measure: meas, scale: ratio ? "log" : "identity", model: "random", estimator: "PM", ci: "hksj-floor",
             prediction: isFinite(re.piLo) && isFinite(re.piHi), heterogeneity: true,
             result: { estimate: re.mu, lo: re.lo, hi: re.hi, tau2: re.tau2, I2: re.I2, onLogScale: ratio,
               piLo: isFinite(re.piLo) ? re.piLo : null, piHi: isFinite(re.piHi) ? re.piHi : null } };

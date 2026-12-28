@@ -55,9 +55,11 @@
       try { spec = o.getSpec(); } catch (e) { spec = null; }
       host.setAttribute('data-alm-methods-panel', '1');
       host.appendChild(el('h2', null, 'Methods and results text'));
+      if (spec && spec.blocked) { var bl = el('p', 'hint', spec.blocked); bl.id = 'alm-mp-blocked'; host.appendChild(bl); last = null; return; }
       if (!spec) { host.appendChild(el('p', 'hint', 'Run an analysis first. The text is written from the settings and numbers the page used.')); last = null; return; }
       spec.software = spec.software || softwareName(o.page || 'this');
       last = build(spec, o.title);
+      if (spec.assumption) { var as = el('p', 'hint', 'Assumed by this text: ' + spec.assumption); as.id = 'alm-mp-assumption'; host.appendChild(as); }
       host.appendChild(el('p', 'hint', 'Written from what this page computed, in PRISMA 2020 / MOOSE wording. Check it against your protocol before you paste it.'));
       var m = el('p', null, last.r.paragraph); m.id = 'alm-mp-methods'; host.appendChild(el('h3', null, 'Methods')); host.appendChild(m);
       var rs = el('p', null, last.r.results || 'No pooled result to report yet.'); rs.id = 'alm-mp-results'; host.appendChild(el('h3', null, 'Results')); host.appendChild(rs);
