@@ -21,7 +21,9 @@
   function toggle(i) {
     var at = S.exclude.indexOf(i);
     if (at >= 0) S.exclude.splice(at, 1); else if (S.studies.length - S.exclude.length > 2) S.exclude.push(i); else return;
+    var from = document.activeElement, svg = from && from.closest ? from.closest("#article svg") : null, at2 = svg ? Array.prototype.indexOf.call(svg.querySelectorAll("[tabindex]"), from) : -1;
     update();
+    if (svg) { var stops = svg.querySelectorAll("[tabindex]"), again = stops[Math.min(at2, stops.length - 1)]; if (again) again.focus({ preventScroll: true }); } // redrawing dropped the keyboard focus
   }
   function axis(svg, X, lo, hi, y, W, L) {
     var ticks = [];
@@ -51,11 +53,13 @@
   /* ---------- headline ---------- */
   function headline() {
     var r = fit(), s = D.side(r), name = S.measure || "effect";
-    var dir = s === "down" ? "lower" : "higher";
-    var h, d;
-    if (s === "unclear") { h = "The studies do not settle the question"; d = "Pooling " + r.k + " studies gives a " + name + " of " + f(show(r.mu)) + ", but the range of plausible values includes no effect at all."; }
-    else if (r.I2 >= 75) { h = "The studies agree on the direction, not on the size"; d = "All told, " + r.k + " studies point to a " + dir + " " + name + " than no effect, but they differ so much from one another that no single number describes them well."; }
-    else { h = "The studies agree: a " + dir + " " + name; d = "Pooling " + r.k + " studies gives " + ci(r) + ", and they differ little from one another."; }
+    var dir = s === "down" ? "lower" : "higher", where = s === "down" ? "below" : "above", h, d;
+    var kept = S.studies.filter(function (x, i) { return S.exclude.indexOf(i) < 0; }), same = kept.filter(function (x) { return s === "down" ? x.yi < 0 : x.yi > 0; }).length;
+    var tally = same === r.k ? "every study lies " + where + " no effect" : same + " of the " + r.k + " studies lie " + where + " no effect";
+    if (s === "unclear") { h = "The studies do not settle the question"; d = "Pooling " + r.k + " studies gives " + ci(r) + ", a range that includes no effect."; }
+    else if (r.I2 >= 75) { h = same === r.k ? "The studies agree on the direction, not on the size" : "A clear average, but the studies differ widely"; d = "Pooling " + r.k + " studies gives " + ci(r) + ", and " + tally + ". They differ so much from one another that no single number describes them well."; }
+    else if (r.I2 >= 40) { h = "On average, a " + dir + " " + name; d = "Pooling " + r.k + " studies gives " + ci(r) + "; " + tally + ". They differ from one another more than chance alone would explain well (I² " + f(r.I2, 0) + "%)."; }
+    else { h = "The studies point the same way: a " + dir + " " + name; if (same < r.k) h = "On average, a " + dir + " " + name; d = "Pooling " + r.k + " studies gives " + ci(r) + "; " + tally + ", and they differ little from one another beyond chance."; }
     return { h: h, d: d };
   }
 
@@ -99,7 +103,7 @@
     P.update = function () {
       var cu = D.cumulative(S.studies, cfg()); if (!cu.steps.length) return; rng.max = cu.steps.length + 1; if (+rng.value > cu.steps.length + 1) rng.value = cu.steps.length + 1;
       var upto = +rng.value, sel = cu.steps[upto - 2], first = null; cu.steps.forEach(function (s) { if (!first && (s.fit.lo > 0 || s.fit.hi < 0)) first = s; });
-      num(p, [cu.byYear ? "Studies are added in order of year. " : "Studies are added in the order given. ", first ? "The interval first ruled out no effect after " : "The interval never ruled out no effect", first ? { n: String(first.n) + " studies" + (isFinite(first.year) ? " (" + first.year + ")" : "") } : "", "."]);
+      num(p, [cu.byYear ? "Studies are added in order of year. " : "Studies are added in the order given. ", first ? "The interval first ruled out no effect after " : "The interval never ruled out no effect", first ? { n: String(first.n) + " studies" + (isFinite(first.year) ? " (" + first.year + ")" : "") } : "", first && D.side(cu.steps[cu.steps.length - 1].fit) === "unclear" ? ", but no longer does with all of them." : "."]);
       num(q, ["Drag the slider. With ", { n: String(upto) }, " studies" + (isFinite(sel.year) ? " (through " + sel.year + ")" : "") + " the estimate is ", { n: ci(sel.fit) }, "."]);
       lab.textContent = upto + " of " + (cu.steps.length + 1);
       svg.textContent = ""; var lo = Infinity, hi = -Infinity; cu.steps.forEach(function (s) { lo = Math.min(lo, s.fit.lo); hi = Math.max(hi, s.fit.hi); }); var rg = range(lo, hi); lo = rg[0]; hi = rg[1];
@@ -152,7 +156,7 @@
     P.cap.textContent = "Click a row to make it the method for the whole page. Orange: the conclusion would differ from the one you are using.";
     P.update = function () {
       var r = fit(), sw = D.methodSweep(S.studies, { exclude: S.exclude }), cur = D.side(r), odd = sw.filter(function (x) { return x.side !== cur; });
-      num(p, [odd.length ? "It can. " : "Not here. ", odd.length ? odd.map(function (x) { return x.method + (x.knha ? "+HK" : ""); }).join(", ") + " would not give the same conclusion. " : "All " + sw.length + " settings reach the same conclusion. ", "Estimates range from ", { n: f(show(Math.min.apply(null, sw.map(function (x) { return x.fit.mu; })))) }, " to ", { n: f(show(Math.max.apply(null, sw.map(function (x) { return x.fit.mu; })))) }, "."]);
+      num(p, [odd.length ? "It can. " : "Not here. ", odd.length ? "The conclusion would be different with " + odd.map(function (x) { return x.method + (x.method === "FE" ? "" : x.knha ? " with Hartung-Knapp" : " without Hartung-Knapp"); }).join(", ") + ". " : "All " + sw.length + " settings reach the same conclusion. ", "Estimates range from ", { n: f(show(Math.min.apply(null, sw.map(function (x) { return x.fit.mu; })))) }, " to ", { n: f(show(Math.max.apply(null, sw.map(function (x) { return x.fit.mu; })))) }, "."]);
       svg.textContent = ""; var lo = Infinity, hi = -Infinity; sw.forEach(function (x) { lo = Math.min(lo, x.fit.lo); hi = Math.max(hi, x.fit.hi); }); var rg = range(lo, hi); lo = rg[0]; hi = rg[1];
       var left = 170, top = 30, rowH = 28, X = function (v) { return left + (v - lo) / (hi - lo) * (W - left - 20); }; zeroLine(svg, X, top - 8, top + sw.length * rowH, "no effect");
       sw.forEach(function (x, i) {
@@ -173,16 +177,18 @@
     go.type = clr.type = "button"; P.ctrl.appendChild(go); P.ctrl.appendChild(clr);
     var W = 680, H = 230, svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Prediction interval with simulated new studies" }); P.fig.appendChild(svg);
     P.cap.textContent = "Dots are simulated, not real: each draws a new study's true effect from the model's prediction distribution. They show what the prediction interval means, not what will happen.";
-    var draws = [], seed = 12345;
+    var draws = [], drawnFor = "", seed = 12345;
     function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
     function norm() { var u = rnd() || 1e-9, v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-    go.addEventListener("click", function () { var r = fit(), sd = Math.sqrt(r.tau2 + r.se * r.se); for (var i = 0; i < 20; i++) draws.push(r.mu + sd * norm()); P.update(); });
+    go.addEventListener("click", function () { var r = fit(), sd = Math.sqrt(r.tau2 + r.se * r.se); // t with k-1 df, the distribution behind the prediction interval shown
+      for (var i = 0; i < 20; i++) { var chi = 0; for (var j = 1; j < r.k; j++) { var e = norm(); chi += e * e; } draws.push(r.mu + sd * norm() / Math.sqrt(chi / (r.k - 1))); } P.update(); });
     clr.addEventListener("click", function () { draws = []; P.update(); });
     P.update = function () {
-      var r = fit(), s = D.side(r), pi = r.pi; var other = draws.filter(function (v) { return s === "down" ? v >= 0 : s === "up" ? v <= 0 : true; }).length;
+      var r = fit(), s = D.side(r), pi = r.pi, key = [r.mu, r.se, r.tau2, r.k].join(); if (key !== drawnFor) { draws = []; drawnFor = key; } // dots drawn from another model would be miscounted
+      var other = draws.filter(function (v) { return s === "down" ? v >= 0 : s === "up" ? v <= 0 : true; }).length;
       if (!pi) { num(p, ["With fewer than three studies, or a fixed-effect model, there is no prediction interval to show."]); svg.textContent = ""; return; }
       var sideTxt = s === "unclear" ? "" : (pi.lo < 0 && pi.hi > 0) ? "The average is clear, but a single new study could still land on either side of no effect. " : "A new study would be expected to land on the same side of no effect. ";
-      num(p, [sideTxt, "The 95% interval for the average is ", { n: f(show(r.lo)) + " to " + f(show(r.hi)) }, "; the range for one new study is wider: ", { n: f(show(pi.lo)) + " to " + f(show(pi.hi)) }, "." + (draws.length && s !== "unclear" ? " Of " + draws.length + " simulated studies, " + other + " landed on the other side of no effect." : "")]);
+      num(p, [sideTxt, "The 95% interval for the average is ", { n: f(show(r.lo)) + " to " + f(show(r.hi)) }, pi.hi - pi.lo > (r.hi - r.lo) * 1.001 ? "; the range for one new study is wider: " : "; the range for one new study is the same, because no spread between studies was found: ", { n: f(show(pi.lo)) + " to " + f(show(pi.hi)) }, "." + (draws.length && s !== "unclear" ? " Of " + draws.length + " simulated studies, " + other + " landed on the other side of no effect." : "")]);
       svg.textContent = ""; var rg = range(Math.min(pi.lo, r.lo), Math.max(pi.hi, r.hi), draws.length ? [Math.min.apply(null, draws), Math.max.apply(null, draws)] : []), lo = rg[0], hi = rg[1], L = 20, X = function (v) { return L + (v - lo) / (hi - lo) * (W - L - 20); };
       zeroLine(svg, X, 22, 150, "no effect");
       svg.appendChild(sv("rect", { x: X(pi.lo), y: 100, width: X(pi.hi) - X(pi.lo), height: 14, fill: "var(--accent-soft)", stroke: "var(--accent)" })); svg.appendChild(sv("rect", { x: X(r.lo), y: 96, width: X(r.hi) - X(r.lo), height: 22, fill: "var(--accent)" }));
@@ -196,11 +202,11 @@
   function secFunnel() {
     var P = section("Small studies", "Do the small studies tell a different story?"), p = P.text();
     var W = 680, H = 340, svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Funnel plot" }); P.fig.appendChild(svg);
-    P.cap.textContent = "Each dot is a study: precise ones near the top. With no bias, dots scatter evenly inside the funnel. Click a dot to leave it out.";
+    P.cap.textContent = "Each dot is a study: precise ones near the top. With no bias and no real differences between studies, dots scatter evenly inside the funnel. Click a dot to leave it out.";
     P.update = function () {
       var r = fit(), ex = {}; S.exclude.forEach(function (i) { ex[i] = 1; });
       var pts = S.studies.filter(function (s, i) { return !ex[i]; }).map(function (s) { return { y: s.yi, se: Math.sqrt(s.vi) }; }), eg = (pts.length >= 10 && window.AlmEgger) ? window.AlmEgger.eggerTest(pts) : null;
-      num(p, [eg === null ? "With " + pts.length + " studies a test for lopsidedness would have too little power to say anything, so none is run. Look at the picture, and treat any pattern as a question rather than an answer." : eg.p < 0.1 ? "The funnel looks lopsided (Egger test p = " + f(eg.p, 3) + "): small studies lean toward larger effects. That can mean selective reporting, or simply that small studies differ from large ones." : "The funnel looks reasonably balanced (Egger test p = " + f(eg.p, 2) + ")."]);
+      num(p, [eg === null ? "With " + pts.length + " studies a test for lopsidedness would have too little power to say anything, so none is run. Look at the picture, and treat any pattern as a question rather than an answer." : eg.p < 0.1 ? "The funnel looks lopsided (Egger test p = " + f(eg.p, 3) + "): small studies give different effects from large ones. That can mean selective reporting, or simply that small studies differ from large ones." : "The funnel looks reasonably balanced (Egger test p = " + f(eg.p, 2) + ")."]);
       svg.textContent = ""; var maxSe = 0, lo = Infinity, hi = -Infinity; S.studies.forEach(function (s) { var se = Math.sqrt(s.vi); maxSe = Math.max(maxSe, se); lo = Math.min(lo, s.yi); hi = Math.max(hi, s.yi); });
       lo = Math.min(lo, r.mu - 1.96 * maxSe, 0); hi = Math.max(hi, r.mu + 1.96 * maxSe, 0); var L = 30, T = 16, B = 44, X = function (v) { return L + (v - lo) / (hi - lo) * (W - L - 20); }, Y = function (se) { return T + se / maxSe * (H - T - B); };
       svg.appendChild(sv("polygon", { points: X(r.mu) + "," + Y(0) + " " + X(r.mu - 1.96 * maxSe) + "," + Y(maxSe) + " " + X(r.mu + 1.96 * maxSe) + "," + Y(maxSe), fill: "var(--accent-soft)" })); svg.appendChild(sv("line", { x1: X(r.mu), x2: X(r.mu), y1: Y(0), y2: Y(maxSe), stroke: "var(--ink)" }));

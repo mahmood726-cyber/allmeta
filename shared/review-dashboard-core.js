@@ -85,25 +85,28 @@
   function verdict(studies, cfg, scale, egger) {
     var base = fit(studies, cfg), lines = [];
     if (!base) return [{ level: "warn", text: "At least two studies are needed." }];
-    var b = side(base), word = { down: "lower than", up: "higher than", unclear: "not clearly different from" }[b];
-    lines.push({ level: "info", text: "With " + base.k + " studies the pooled effect is " + word + " no effect (the interval " + (b === "unclear" ? "includes" : "excludes") + " it)." });
+    var neutral = nullOf(scale) === null, b = side(base), word = { down: "lower than", up: "higher than", unclear: "not clearly different from" }[b];
+    if (neutral) lines.push({ level: "info", text: "Proportions have no value that means \"no effect\", so this page does not say whether a conclusion changes; compare the estimates and intervals themselves." });
+    else lines.push({ level: "info", text: "With " + base.k + " studies the pooled effect is " + word + " no effect (the interval " + (b === "unclear" ? "includes" : "excludes") + " it)." });
     var loo = leaveOneOut(studies, cfg), flips = loo.filter(function (x) { return x.flips; });
+    if (neutral) flips = loo = [];
     if (flips.length === 1) lines.push({ level: "warn", text: "One study drives this result: without " + flips[0].label + " the conclusion changes." });
     else if (flips.length > 1) lines.push({ level: "warn", text: "The conclusion changes when any one of " + flips.length + " studies is left out (" + flips.slice(0, 3).map(function (x) { return x.label; }).join(", ") + (flips.length > 3 ? ", ..." : "") + ")." });
     else if (loo.length) lines.push({ level: "ok", text: "Leaving out any single study does not change the conclusion." });
     var sw = methodSweep(studies, cfg), kinds = {}; sw.forEach(function (x) { kinds[x.side] = true; });
-    if (Object.keys(kinds).length > 1) {
-      var odd = sw.filter(function (x) { return x.side !== b; }).map(function (x) { return x.method + (x.knha ? "+HK" : ""); });
-      lines.push({ level: "warn", text: "The conclusion depends on the method: " + odd.join(", ") + " would not give the same answer." });
+    if (neutral) { /* nothing to compare with */ }
+    else if (Object.keys(kinds).length > 1) {
+      var odd = sw.filter(function (x) { return x.side !== b; }).map(function (x) { return x.method + (x.method === "FE" ? "" : x.knha ? " with Hartung-Knapp" : " without Hartung-Knapp"); });
+      lines.push({ level: "warn", text: "The conclusion depends on the method: it would be different with " + odd.join(", ") + "." });
     } else lines.push({ level: "ok", text: "All " + sw.length + " method settings tried (REML, DL, PM, ML, fixed effect, with and without Hartung-Knapp) give the same conclusion." });
-    if (base.pi) {
+    if (base.pi && !neutral) {
       var pb = base.pi.hi < 0 ? "down" : base.pi.lo > 0 ? "up" : "unclear";
       if (pb !== b) lines.push({ level: "warn", text: "A new study could land on the other side of no effect (the prediction interval includes it), even though the average is clear." });
     }
     if (base.k < 5) lines.push({ level: "warn", text: "Only " + base.k + " studies: the between-study spread is poorly estimated; read the intervals with care." });
     if (base.I2 >= 75) lines.push({ level: "warn", text: "Heterogeneity is high (I\u00b2 " + base.I2.toFixed(0) + "%): the studies disagree more than chance explains." });
     if (egger === null || egger === undefined) { if (base.k < 10) lines.push({ level: "info", text: "Fewer than 10 studies: a funnel-asymmetry test would have too little power to be informative, so none is run." }); }
-    else if (egger.p < 0.1) lines.push({ level: "warn", text: "The funnel is asymmetric (Egger p = " + egger.p.toFixed(3) + "); small studies may be reporting larger effects. This has other causes besides reporting bias." });
+    else if (egger.p < 0.1) lines.push({ level: "warn", text: "The funnel is asymmetric (Egger p = " + egger.p.toFixed(3) + "); small studies give different effects from large ones. Reporting bias is one possible cause, not the only one." });
     else lines.push({ level: "ok", text: "No clear funnel asymmetry (Egger p = " + egger.p.toFixed(2) + ")." });
     return lines;
   }

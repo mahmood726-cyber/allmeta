@@ -46,3 +46,8 @@ test("spec curve has 9 settings x (1 + k) analyses, sorted", () => {
   for (let i = 1; i < sc.items.length; i++) assert.ok(sc.items[i].fit.mu >= sc.items[i - 1].fit.mu);
   assert.strictEqual(D.specCurve(S, { exclude: [0] }).n, 9 * 13);
 });
+test("proportions: no line speaks of an effect or a changed conclusion", () => {
+  const a = [-2.2, -1.4, -1.4, -1.2].map((y, i) => ({ label: "P" + i, yi: y, vi: 0.1 }));
+  const t = D.verdict(a, {}, "logit", null).map(l => l.text).join(" ");
+  assert.ok(!/lower than|higher than|does not change the conclusion|same conclusion|depends on the method/.test(t), t);
+});

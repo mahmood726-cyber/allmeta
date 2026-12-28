@@ -14,6 +14,7 @@
 
   function load(text, keep) {
     var msg = $("load-msg"); msg.textContent = "";
+    st = null; $("settings").hidden = true; $("out").hidden = true; // refused data must not leave the previous result on screen
     var table = A.parseTable(text);
     if (!table.rows.length) { note(msg, "warn", "No data found. Paste a header row and at least two study rows, or load the example."); return false; }
     var det = A.detect(table);
@@ -22,16 +23,20 @@
     var yc = table.headers.map(function (h) { return String(h).toLowerCase().trim(); }).indexOf("year");
     fx.studies.forEach(function (s) {
       var y = NaN;
-      if (yc >= 0) y = Number(table.rows[s.row - 1][yc]);
+      if (yc >= 0 && String(table.rows[s.row - 1][yc]).trim() !== "") y = Number(table.rows[s.row - 1][yc]); // an empty cell is not year 0
       if (!isFinite(y)) { var m = /(?:^|\D)((?:19|20)\d\d)(?:\D|$)/.exec(s.label); if (m) y = Number(m[1]); }
       s.year = y;
     });
     if (fx.studies.length < 2) { note(msg, "warn", "Fewer than two usable studies."); return false; }
     st = { text: text, studies: fx.studies, scale: fx.scale, measure: fx.measure, method: keep ? keep.method : "REML", knha: keep ? keep.knha : true, exclude: keep ? keep.exclude.filter(function (i) { return i < fx.studies.length; }) : [] };
     if (fx.dropped.length) note(msg, "warn", fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.slice(0, 4).map(function (d) { return d.label; }).join(", ") + (fx.dropped.length > 4 ? ", ..." : "") + ".");
-    note(msg, "ok", fx.studies.length + " studies read as " + (fx.measure || det.type) + (fx.scale === "log" ? " (analysed on the log scale)" : "") + ".");
+    var seen = {}, repeated = []; fx.studies.forEach(function (s) { var key = "$" + String(s.label).trim().toLowerCase(); if (seen[key] === 1) repeated.push(s.label); seen[key] = (seen[key] || 0) + 1; });
+    if (repeated.length) note(msg, "warn", "Several rows share a study name (" + repeated.slice(0, 3).join(", ") + (repeated.length > 3 ? ", ..." : "") + "). This page treats every row as a separate study: intervals can be too narrow, and leaving one out removes one row, not the whole study. Analyse my data shows an interval that allows for this.");
+    note(msg, "ok", fx.studies.length + (repeated.length ? " rows read as " : " studies read as ") + (fx.measure || det.type) + (fx.scale === "log" ? " (analysed on the log scale)" : "") + ".");
     $("settings").hidden = false; $("out").hidden = false; $("method").value = st.method; $("knha").checked = st.knha; $("knha").disabled = st.method === "FE";
-    draw(); return true;
+    // The story and the all-analyses panel speak of "no effect" throughout; proportions have no such value.
+    var plain = D.nullOf(st.scale) === null; $("tab-story").disabled = plain; $("specbox").parentNode.hidden = plain; tab(plain || !$("explore").hidden ? "explore" : "story");
+    return true;
   }
 
   function cfg() { return { method: st.method, knha: st.knha, exclude: st.exclude }; }
@@ -39,7 +44,9 @@
     var at = st.exclude.indexOf(i);
     if (at >= 0) st.exclude.splice(at, 1); else if (st.studies.length - st.exclude.length > 2) st.exclude.push(i);
     else { var m = $("load-msg"); m.textContent = ""; note(m, "warn", "Two studies must stay in."); return; }
+    var from = document.activeElement && document.activeElement.closest ? document.activeElement.closest("#forest, #funnel") : null;
     draw();
+    if (from) { var again = $(from.id).querySelectorAll("[role=button]")[i]; if (again) again.focus({ preventScroll: true }); } // redrawing dropped the keyboard focus
   }
 
   /* ---------- story / verdict ---------- */
@@ -47,7 +54,7 @@
     var host = $("story"); host.textContent = ""; var c = cfg(), r = D.fit(st.studies, c), all = D.fit(st.studies, { method: st.method, knha: st.knha, exclude: [] });
     var ratio = st.scale === "log", ex = st.exclude.length;
     var hook = el("div", "hook"); hook.appendChild(el("div", "kicker", "The result"));
-    var head = (st.measure || "Effect") + " " + f(show(r.mu)) + " (95% CI " + f(show(r.lo)) + " to " + f(show(r.hi)) + ")";
+    var head = ({ PLO: "Proportion", ZCOR: "Correlation" }[st.measure] || st.measure || "Effect") + " " + f(show(r.mu)) + " (95% CI " + f(show(r.lo)) + " to " + f(show(r.hi)) + ")";
     hook.appendChild(el("div", "big", head));
     var sub = r.k + " studies" + (ex ? ", " + ex + " left out by you" : "") + "; " + r.method + (r.knha ? " with Hartung-Knapp" : "") + ". τ² " + f(r.tau2, 3) + ", I² " + f(r.I2, 0) + "%" + (r.pi ? "; prediction interval " + f(show(r.pi.lo)) + " to " + f(show(r.pi.hi)) : "") + ".";
     hook.appendChild(el("div", "hint", sub));
@@ -67,13 +74,13 @@
     var n = st.studies.length, rowH = 24, left = 190, plotW = 330, right = 190, top = 28, H = top + (n + 2) * rowH + 30, W = left + plotW + right;
     var lo = Infinity, hi = -Infinity;
     st.studies.forEach(function (s) { var h = 1.96 * Math.sqrt(s.vi); lo = Math.min(lo, s.yi - h); hi = Math.max(hi, s.yi + h); });
-    lo = Math.min(lo, fitAll.lo, 0); hi = Math.max(hi, fitAll.hi, 0); var pad = (hi - lo) * .05; lo -= pad; hi += pad;
+    lo = Math.min(lo, fitAll.lo); hi = Math.max(hi, fitAll.hi); if (D.nullOf(st.scale) !== null) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); } var pad = (hi - lo) * .05; lo -= pad; hi += pad;
     function X(v) { return left + (v - lo) / (hi - lo) * plotW; }
     var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Forest plot of " + n + " studies" });
     svg.appendChild(sv("text", { x: 4, y: 16, "font-size": 11, "font-weight": 700 }, "Study"));
     svg.appendChild(sv("text", { x: left + plotW + 10, y: 16, "font-size": 11, "font-weight": 700 }, "Effect (95% CI)"));
     svg.appendChild(sv("text", { x: left + plotW + 130, y: 16, "font-size": 11, "font-weight": 700 }, "Without it"));
-    var z = X(0); svg.appendChild(sv("line", { x1: z, x2: z, y1: top - 4, y2: top + n * rowH + rowH, stroke: "var(--border-strong)", "stroke-dasharray": "3 3" }));
+    var z = X(0), marked = D.nullOf(st.scale) !== null; if (marked) svg.appendChild(sv("line", { x1: z, x2: z, y1: top - 4, y2: top + n * rowH + rowH, stroke: "var(--border-strong)", "stroke-dasharray": "3 3" }));
     var wsum = 0, wts = st.studies.map(function (s, i) { var w = st.exclude.indexOf(i) < 0 ? 1 / (s.vi + fitAll.tau2) : 0; wsum += w; return w; });
     st.studies.forEach(function (s, i) {
       var y = top + i * rowH + rowH / 2, off = st.exclude.indexOf(i) >= 0, h = 1.96 * Math.sqrt(s.vi);
@@ -85,7 +92,7 @@
       g.appendChild(sv("rect", { "class": "ci", x: X(s.yi) - sz, y: y - sz, width: 2 * sz, height: 2 * sz, fill: "var(--accent)" }));
       g.appendChild(sv("text", { x: left + plotW + 10, y: y + 4, "font-size": 11 }, f(show(s.yi)) + " (" + f(show(s.yi - h)) + " to " + f(show(s.yi + h)) + ")"));
       var l = loo[i];
-      if (l && !off) { var t = sv("text", { x: left + plotW + 130, y: y + 4, "font-size": 11 }, f(show(l.fit.mu)) + (l.flips ? "  ⚠ changes" : "")); if (l.flips) t.setAttribute("font-weight", 700); g.appendChild(t); }
+      if (l && !off) { var t = sv("text", { x: left + plotW + 130, y: y + 4, "font-size": 11 }, f(show(l.fit.mu)) + (l.flips && marked ? "  ⚠ changes" : "")); if (l.flips && marked) t.setAttribute("font-weight", 700); g.appendChild(t); }
       g.addEventListener("click", function () { toggle(i); });
       g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(i); } });
       svg.appendChild(g);
@@ -127,21 +134,21 @@
   function drawCum() {
     var host = $("cum"); host.textContent = ""; var cu = D.cumulative(st.studies, cfg()); if (!cu.steps.length) return;
     var W = 360, H = 300, L = 70, T = 10, B = 28, R = 10, lo = Infinity, hi = -Infinity;
-    cu.steps.forEach(function (s) { lo = Math.min(lo, s.fit.lo); hi = Math.max(hi, s.fit.hi); }); lo = Math.min(lo, 0); hi = Math.max(hi, 0);
+    cu.steps.forEach(function (s) { lo = Math.min(lo, s.fit.lo); hi = Math.max(hi, s.fit.hi); }); var marked = D.nullOf(st.scale) !== null; if (marked) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
     function X(v) { return L + (v - lo) / (hi - lo) * (W - L - R); } var rh = (H - T - B) / cu.steps.length;
     var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Cumulative meta-analysis" });
-    svg.appendChild(sv("line", { x1: X(0), x2: X(0), y1: T, y2: H - B, stroke: "var(--border-strong)", "stroke-dasharray": "3 3" }));
+    if (marked) svg.appendChild(sv("line", { x1: X(0), x2: X(0), y1: T, y2: H - B, stroke: "var(--border-strong)", "stroke-dasharray": "3 3" }));
     cu.steps.forEach(function (s, i) {
-      var y = T + i * rh + rh / 2, clear = s.fit.hi < 0 || s.fit.lo > 0;
+      var y = T + i * rh + rh / 2, clear = marked && (s.fit.hi < 0 || s.fit.lo > 0);
       svg.appendChild(sv("line", { x1: X(s.fit.lo), x2: X(s.fit.hi), y1: y, y2: y, stroke: clear ? "var(--ok)" : "var(--muted)", "stroke-width": 1.8 }));
       svg.appendChild(sv("circle", { cx: X(s.fit.mu), cy: y, r: 3.2, fill: clear ? "var(--ok)" : "var(--muted)" }));
       if (rh >= 11) svg.appendChild(sv("text", { x: 2, y: y + 3.5, "font-size": 9.5 }, s.n + " · " + (isFinite(s.year) ? s.year : s.label).toString().slice(0, 10)));
     });
-    svg.appendChild(sv("text", { x: (L + W) / 2, y: H - 6, "font-size": 10, "text-anchor": "middle" }, "Green = interval excludes no effect"));
+    if (marked) svg.appendChild(sv("text", { x: (L + W) / 2, y: H - 6, "font-size": 10, "text-anchor": "middle" }, "Green = interval excludes no effect"));
     host.appendChild(svg);
     var first = null; cu.steps.forEach(function (s) { if (first === null && (s.fit.hi < 0 || s.fit.lo > 0)) first = s; });
     var last = cu.steps[cu.steps.length - 1], lastClear = last.fit.hi < 0 || last.fit.lo > 0;
-    var txt = "Studies added " + (cu.byYear ? "in order of year" : "in the order given (no year found)") + ". " + (first && lastClear ? "The interval first excluded no effect after " + first.n + " studies" + (isFinite(first.year) ? " (" + first.year + ")" : "") + "." : lastClear ? "" : "The interval never excluded no effect.");
+    var txt = "Studies added " + (cu.byYear ? "in order of year" : "in the order given (not every study has a year)") + ". " + (!marked ? "" : first && lastClear ? "The interval first excluded no effect after " + first.n + " studies" + (isFinite(first.year) ? " (" + first.year + ")" : "") + "." : first ? "The interval excluded no effect after " + first.n + " studies" + (isFinite(first.year) ? " (" + first.year + ")" : "") + ", but no longer does with all of them." : "The interval never excluded no effect.");
     host.appendChild(el("p", "hint", txt));
   }
 
@@ -150,15 +157,15 @@
     var host = $("sweep"); host.textContent = ""; var rows = D.methodSweep(st.studies, cfg());
     var t = el("table"), hr = el("tr"); ["Method", "Estimate", "95% CI", "τ²", "I²", "Conclusion"].forEach(function (h) { hr.appendChild(el("th", null, h)); }); var th = el("thead"); th.appendChild(hr); t.appendChild(th);
     var tb = el("tbody"); var cur = D.fit(st.studies, cfg()), curSide = D.side(cur);
-    rows.forEach(function (r) { var tr = el("tr"); var ff = r.fit, same = r.side === curSide;
-      [r.method + (r.knha ? " + Hartung-Knapp" : ""), f(show(ff.mu)), f(show(ff.lo)) + " to " + f(show(ff.hi)), f(ff.tau2, 3), f(ff.I2, 0) + "%", { down: "below no effect", up: "above no effect", unclear: "includes no effect" }[r.side] + (same ? "" : " ⚠")].forEach(function (v, j) { var td = el("td", j === 5 && !same ? "flip" : "", v); tr.appendChild(td); }); tb.appendChild(tr); });
+    rows.forEach(function (r) { var tr = el("tr"); var ff = r.fit, marked = D.nullOf(st.scale) !== null, same = !marked || r.side === curSide;
+      [r.method + (r.knha ? " + Hartung-Knapp" : ""), f(show(ff.mu)), f(show(ff.lo)) + " to " + f(show(ff.hi)), f(ff.tau2, 3), f(ff.I2, 0) + "%", marked ? { down: "below no effect", up: "above no effect", unclear: "includes no effect" }[r.side] + (same ? "" : " ⚠") : "–"].forEach(function (v, j) { var td = el("td", j === 5 && !same ? "flip" : "", v); tr.appendChild(td); }); tb.appendChild(tr); });
     t.appendChild(tb); host.appendChild(t);
   }
 
   window.AlmDashSync = function () { if (!st) return; $("method").value = st.method; $("knha").checked = st.knha; $("knha").disabled = st.method === "FE"; };
   var dirty = true;
   function draw() { dirty = true; if (!$("explore").hidden) paintExplore(); else if (window.AlmStory) { dirty = false; window.AlmStory.render($("article"), st); } }
-  function paintExplore() { dirty = false; drawStory(); drawForest(); drawFunnel(); drawCum(); drawSweep(); window.AlmStory.drawSpec($("specbox"), st, function () { $("method").value = st.method; $("knha").checked = st.knha; draw(); }); }
+  function paintExplore() { dirty = false; drawStory(); drawForest(); drawFunnel(); drawCum(); drawSweep(); if (D.nullOf(st.scale) !== null) window.AlmStory.drawSpec($("specbox"), st, function () { $("method").value = st.method; $("knha").checked = st.knha; draw(); }); }
   function tab(which) {
     var ex = which === "explore"; $("explore").hidden = !ex; $("article").hidden = ex;
     $("tab-story").setAttribute("aria-selected", String(!ex)); $("tab-explore").setAttribute("aria-selected", String(ex));
