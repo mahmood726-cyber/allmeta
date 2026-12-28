@@ -218,6 +218,7 @@
 
     const fields = { data:"f-data", title:"f-title", method:"f-method", cc:"f-cc", cov:"f-cov" };
     let renderedHash = null;
+    let bestStart = false;  // set by the button in the notes; mada's single start otherwise
     const METHOD_LABEL = { reml:"REML", ml:"ML", mm:"method of moments", vc:"variance components", fixed:"fixed effect" };
     const EXAMPLE = "# Example: TP, FP, FN, TN per study\nStudy A, 85, 10, 15, 140\nStudy B, 62, 12, 18, 108\nStudy C, 110, 25, 40, 200\nStudy D, 55, 6, 8, 90\nStudy E, 130, 40, 30, 300\nStudy F, 92, 18, 25, 185\nStudy G, 74, 8, 12, 130";
     const EXAMPLE_TITLE = "Example SROC - diagnostic test";  // ASCII-safe for btoa/url-state
@@ -457,7 +458,7 @@
     function analyse(state) {
       const B = window.AlmDTABivariate;
       const parsed = parseStudies(state.data, state.cov);
-      const opts = { method: state.method || "reml", correctionControl: state.cc || "all" };
+      const opts = { method: state.method || "reml", correctionControl: state.cc || "all", highestStart: bestStart };
       const rows = parsed.studies.map(s => ({ tp: s.tp, fp: s.fp, fn: s.fn, tn: s.tn }));
       const errors = [];
       const studies = withPoints(parsed.studies, opts.correctionControl);
@@ -481,6 +482,7 @@
         const b = out.bivar;
         if (b && b.negeigen) out.warnings.push("The " + METHOD_LABEL[b.method] + " estimate of the between-study covariance was not positive definite and was truncated (as mada does).");
         // A second look from other starting values. The fit shown stays mada's; the note says when a higher likelihood exists.
+        if (b && b.startNote) out.warnings.push("Starting values: the fit shown is the " + b.startNote + ". This is not what mada::reitsma returns for these data, which stops at the lower value.");
         if (b && (b.method === "ml" || b.method === "reml") && typeof B.startCheck === "function") {
           try {
             const sc = B.startCheck(rows, opts); out.startCheck = sc ? { higher: sc.higher, gap: sc.gap, logLik: sc.logLik, sens: sc.sens, spec: sc.spec, starts: sc.starts } : null;
@@ -678,7 +680,17 @@
       else if (studies.length && studies.length < 10) extras.push("k = " + studies.length + " — with fewer than about 10 studies the between-study covariance, and hence the prediction region, is imprecise.");
       const all = a.parsed.warnings.concat(extras);
       if (!all.length) { warnEl.classList.remove("is-visible"); warnEl.innerHTML = ""; }
-      else { warnEl.innerHTML = "<strong>Notes</strong><ul>" + all.map(w => "<li>" + escapeXml(w) + "</li>").join("") + "</ul>"; warnEl.classList.add("is-visible"); }
+      else {
+        warnEl.innerHTML = "<strong>Notes</strong><ul>" + all.map(w => "<li>" + escapeXml(w) + "</li>").join("") + "</ul>"; warnEl.classList.add("is-visible");
+        // Offered only where it matters: a higher likelihood exists (or is already in use). Default stays mada's single start.
+        const higher = a && a.startCheck && a.startCheck.higher, inUse = b && b.startNote;
+        if (higher || inUse) {
+          const btn = document.createElement("button"); btn.type = "button"; btn.id = "start-switch";
+          btn.textContent = inUse ? "Back to the fit mada::reitsma returns" : "Show the highest-likelihood fit instead (best of 28 starts)";
+          btn.addEventListener("click", function () { bestStart = !bestStart; render(); });
+          warnEl.appendChild(btn);
+        }
+      }
 
       const svg = studies.length
         ? buildSvg(state, studies, a.moses ? { alpha: a.moses.A1, beta: a.moses.B1 } : null, b)
