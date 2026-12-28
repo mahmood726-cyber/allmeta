@@ -25,11 +25,20 @@
     for (const t of [logit, prop]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
     return tr;
   }
-  function render(r) {
+  function plsbcRow(studies, r) {
+    const label = 'Few-study 95% CI: profile likelihood + simplified Bartlett correction';
+    try {
+      const b = window.AlmGlmmPlsbc.plsbc(studies, { nAGQ: r.nAGQ });
+      if (b.status !== 'ok') return row('plsbc', label, 'not available: ' + b.message, '');
+      return row('plsbc', label, fmt(b.mu) + ' ' + ci(b.ciLo, b.ciHi), fmt(b.estimate) + ' ' + ci(b.estimateLo, b.estimateHi));
+    } catch (err) { return row('plsbc', label, 'not available: ' + err.message, ''); }
+  }
+  function render(r, studies) {
     const rows = [row('k', 'Studies (events / total)', String(r.k), r.events + ' / ' + r.total)];
     if (r.status === 'ok') {
       rows.push(
         row('random', 'Random-effects model (GLMM), 95% CI', fmt(r.mu) + ' ' + ci(r.ciLo, r.ciHi), fmt(r.estimate) + ' ' + ci(r.estimateLo, r.estimateHi)),
+        plsbcRow(studies, r),
         row('test', 'z, p-value (pooled logit = 0)', fmt(r.z, 2) + ', ' + pfmt(r.p), ''),
         row('common', 'Common-effect model (logistic regression), 95% CI', fmt(r.common.mu) + ' ' + ci(r.common.ciLo, r.common.ciHi), fmt(r.common.estimate) + ' ' + ci(r.common.estimateLo, r.common.estimateHi)),
         row('predict', 'Prediction interval (t, k−1 df)', ci(r.piLo, r.piHi), ci(r.predictLo, r.predictHi)),
@@ -46,7 +55,7 @@
     let rows;
     try { rows = G.parse(el('src').value); } catch (e) { clear('Not fitted: ' + e.message); return null; }
     const nAGQ = Number(el('gb-nagq').value), r = G.fit(rows, { nAGQ });
-    render(r);
+    render(r, rows);
     last = r; lastSig = signature();
     el('gb-rcode').textContent = G.rCode(rows, { nAGQ });
     el('gb-csv').disabled = false;
