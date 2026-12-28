@@ -67,3 +67,14 @@ test('RMST errors versus synthetic truth and R are measured, not assumed superio
     results.forEach(x=>assert.ok(Number.isFinite(x)));
   }
 });
+
+test('a large arm stops after a capped number of single-patient corrections and reports the remaining event difference',()=>{
+  const c=B.cases[0],f=8000/c.N,x={arm_id:'a',N:8000,total_events:Math.round(c.total_events*f)+7,follow_up_max:c.follow_up_max,km_points:c.t.map((t,i)=>({t,S:c.S[i]})),nar_points:c.trisk.map((t,i)=>({t,n:Math.round(c.nrisk[i]*f)}))};
+  const t0=Date.now(),out=E.reconstruct({arms:[x]}).arms[0],ms=Date.now()-t0;
+  check(x,out);
+  const s=out.constraints.solver;
+  assert.ok(s.integer_refinements<=s.max_refinements&&s.max_refinements<=100,JSON.stringify(s));
+  assert.ok(s.max_refinements<=5,'cap falls with arm size');
+  assert.ok(ms<60000,`took ${ms} ms`);
+  if(out.constraints.total_events.difference!==0) assert.equal(s.refinement_capped,true);
+});

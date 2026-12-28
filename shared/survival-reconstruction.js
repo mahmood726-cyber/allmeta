@@ -650,13 +650,21 @@
     // only changes on observed falling cells that pass every original KM guard;
     // choose the smallest squared curve error deterministically. Each accepted
     // change reduces the event difference by one, so at most N are possible.
-    let refinements = 0, events = best.e;
+    // At most MAX_REFINEMENTS single-patient corrections per arm: each trial of a correction rebuilds the curve, so a
+    // large arm would otherwise take minutes. A capped arm reports the remaining event difference instead.
+    const MAX_REFINEMENTS = Math.max(4, Math.min(100, Math.floor(40000 / Math.max(1, ipd.length))));
+    let refinements = 0, events = best.e, refinementCapped = false;
     while (requested != null && events !== requested) {
+      if (refinements >= MAX_REFINEMENTS) { refinementCapped = true; break; }
       const status = events < requested ? 1 : 0;
-      let pick = -1, score = Infinity;
+      let pick = -1, score = Infinity, seenBlock = '', block = 0;
       for (let i = 0; i < ipd.length; i++) {
         const row = ipd[i], k = pts.findIndex(p=>p.t>=row.time);
+        if (i && row.status !== ipd[i-1].status) block++;
         if (row.status === status || k <= 0 || pts[k].S === pts[k-1].S) continue;
+        // Neighbours of the same status in one cell change the curve almost alike: try one of them.
+        if (seenBlock === k+':'+block) continue;
+        seenBlock = k+':'+block;
         const old = row.status; row.status = status;
         const km = kmFromIPD(ipd), errors = arm.km_points.map(p=>Math.abs(evalKM(km,p.t)-p.S));
         row.status = old;
@@ -668,7 +676,7 @@
       ipd[pick].status = status; events += status ? 1 : -1; refinements++;
     }
     return finish(ipd, {method:'censor-position-bisection-integer-beam',phi:best.phi,iterations:36,attempts,
-      beam_width:64,fractional_range:[total(low),total(high)],integer_refinements:refinements,residual:0,tolerance:1e-8});
+      beam_width:64,fractional_range:[total(low),total(high)],integer_refinements:refinements,refinement_capped:refinementCapped,max_refinements:MAX_REFINEMENTS,residual:0,tolerance:1e-8});
     function finish(ipd, solver) {
       const km = kmFromIPD(ipd), rebuilt = ipd.reduce((s,x)=>s+x.status,0);
       const deviation = Math.max(...arm.km_points.map(p => Math.abs(evalKM(km,p.t)-p.S)));
