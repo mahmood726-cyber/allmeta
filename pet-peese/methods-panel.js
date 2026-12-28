@@ -19,7 +19,7 @@
       methods.push('Trim-and-fill used the '+r.tfEst+' missing-study estimator and common-effect pooling as a sensitivity analysis.');
       results.push('Trim-and-fill adjusted estimate '+f(r.tf.adjusted.mean)+' (95% CI '+f(r.tf.adjusted.ci[0])+' to '+f(r.tf.adjusted.ci[1])+'); '+r.tf.k0+(r.tf.k0===1?' study':' studies')+' imputed.');
     }
-    return {k:m.k,measure:'GEN',coveredByExtra:['model (','how heterogeneity'],extraMethods:methods,resultsText:results.join(' ')};
+    return {k:m.k,measure:'GEN',coveredByExtra:['model (','how heterogeneity'].concat(methods.length>1?['how reporting bias']:[]),extraMethods:methods,resultsText:results.join(' ')};
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = build;
   if (global.document) global.AlmPageMethods = global.AlmMethodsPanelState.create({

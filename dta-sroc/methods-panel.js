@@ -16,12 +16,14 @@
     if (r.moses) methods.push('A Moses-Littenberg SROC regression was also fitted.');
     if (r.deeks && Number.isFinite(r.deeks.p)) methods.push('Small-study effects were assessed with Deeks regression test.');
     var f=function(x){return x.toFixed(3);};
-    return {k:r.studies.length,measure:'GEN',coveredByExtra:['model (','how heterogeneity'],extraMethods:methods,
+    return {k:r.studies.length,measure:'GEN',coveredByExtra:['model (','how heterogeneity'].concat(r.deeks&&Number.isFinite(r.deeks.p)?['how reporting bias']:[]),extraMethods:methods,
       resultsText:'Across '+r.studies.length+' studies, summary sensitivity was '+f(b.sens)+' (95% CI '+f(b.sensCI[0])+' to '+f(b.sensCI[1])+') and specificity was '+f(b.spec)+' (95% CI '+f(b.specCI[0])+' to '+f(b.specCI[1])+').'+(r.deeks&&Number.isFinite(r.deeks.p)?' Deeks p '+(r.deeks.p<0.001?'< 0.001':'= '+f(r.deeks.p))+'.':'')};
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = build;
   if (global.document) global.AlmPageMethods = global.AlmMethodsPanelState.create({
-    page:"dta-sroc", slug:"dta-sroc", inputs:"[id^=\"f-\"]",
+    // After the "alm-plus" section, not after <main>: the dta-sroc-pixels job freezes screenshots of that section,
+    // and a panel above it moves them by a fraction of a pixel.
+    page:"dta-sroc", slug:"dta-sroc", after:"#alm-plus", inputs:"[id^=\"f-\"]",
     read:function(){return global.__almMethodsDtaSroc;}, build:build
   });
 })(typeof window !== 'undefined' ? window : globalThis);
