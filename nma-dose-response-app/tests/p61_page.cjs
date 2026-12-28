@@ -52,7 +52,7 @@ function noop() {
 function attrDefaults(html) {
   // initial value / checked state of every element with an id, as the browser would parse them
   const d = new Map();
-  const tagRe = /<(input|select|textarea|button|canvas|div|span|table|tbody|section|p|label|h\d|ul|li|a|form|output)\b([^>]*)>/gi;
+  const tagRe = /<(input|select|textarea|button|canvas|div|span|table|tbody|section|p|pre|label|h\d|ul|li|a|form|output)\b([^>]*)>/gi;
   let m;
   while ((m = tagRe.exec(html))) {
     const attrs = m[2];
