@@ -82,3 +82,14 @@ test('a comment line such as "# rows: 20 studies" stays an ordinary comment; a r
   const w2 = A.withReading('# rows: "Study"=\nStudy,N\nA,1\n', { columns: {}, rows: [] });
   assert.ok(!/# rows:/.test(w2));
 });
+
+test('an unquoted column name in a "# rows:" line is still a reading line, not a comment', () => {
+  const text = '# rows: outcome="x"\nStudy,outcome,Events1,N1,Events2,N2\nA,x,1,10,2,10\nB,y,2,12,3,12\n';
+  const o = A.readingOf(text);
+  assert.ok(o, 'read as a reading line (the old reader gave an invalid or incomplete reading, never silence)');
+  assert.ok((o.problems && o.problems.length) || o.rows.length, 'not silently pooled over all rows');
+  const t = A.parseTable(text);
+  assert.ok((t.problems && t.problems.length) || t.rows.length === 1, 'either one row kept or the line is reported');
+  assert.ok(A.readingOf('# rows: outcome in ["x","y"]'), 'unquoted name with in [');
+  assert.equal(A.readingOf('# rows: 20 studies'), null);
+});

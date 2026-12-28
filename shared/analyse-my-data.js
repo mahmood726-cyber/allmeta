@@ -29,7 +29,7 @@
    * Other comments such as "# rows: 20 studies" stay ordinary comments and are ignored. */
   function readingLine(l) {
     var h = /^\s*#\s*(columns|rows)\s*:(.*)$/i.exec(l); if (!h) return null;
-    var key = h[1].toLowerCase() === "rows" ? /("(?:[^"\\]|\\.)*"|\d+)\s*(?:!=|\bin\b|=)/ : /("(?:[^"\\]|\\.)*"|\w+)\s*(?:!=|\bin\b|=)/;
+    var key = h[1].toLowerCase() === "rows" ? /(?:("(?:[^"\\]|\\.)*"|\d+)\s*(?:!=|\bin\b|=)|\b\w+\s*(?:!=|=)\s*"|\b\w+\s+in\s*\[)/ : /("(?:[^"\\]|\\.)*"|\w+)\s*(?:!=|\bin\b|=)/;
     return key.test(h[2]) ? h : null;
   }
   function readingOf(text) {
