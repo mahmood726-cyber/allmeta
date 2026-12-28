@@ -1,0 +1,114 @@
+/* shared/review-dashboard-core.js — the arithmetic behind the Review dashboard (review-dashboard/index.html).
+ * Pure functions on studies [{label, yi, vi, year?}] on the analysis scale (log for ratios). Pooling is shared/ma-core.js,
+ * so every number here is one the other pages would also show for the same studies and settings.
+ * Nothing here decides for the reader: it reports whether the conclusion changes when a study is left out or the method is switched.
+ */
+(function (global) {
+  "use strict";
+  var core = function () { return global.AlmMaCore || (typeof require !== "undefined" ? require("./ma-core.js") : null); };
+  var METHODS = ["REML", "DL", "PM", "ML", "FE"];
+  function back(v, scale) { return scale === "log" ? Math.exp(v) : scale === "fisher" ? Math.tanh(v) : scale === "logit" ? 1 / (1 + Math.exp(-v)) : v; }
+  function nullOf(scale) { return scale === "log" ? 1 : scale === "logit" ? null : 0; }
+
+  /* Pool the studies that are switched on. cfg: {method, knha, exclude:[indices]} */
+  function fit(studies, cfg) {
+    cfg = cfg || {}; var ex = {}; (cfg.exclude || []).forEach(function (i) { ex[i] = true; });
+    var use = studies.filter(function (s, i) { return !ex[i]; });
+    if (use.length < 2) return null;
+    var yi = use.map(function (s) { return s.yi; }), vi = use.map(function (s) { return s.vi; });
+    var method = cfg.method || "REML", knha = cfg.knha !== false && method !== "FE";
+    var f = core().pool(yi, vi, { method: method, knha: knha });
+    var pi = (use.length >= 3 && method !== "FE") ? core().predictionInterval({ mu: f.mu, se: f.se, tau2: f.tau2, k: use.length }) : null;
+    return { k: use.length, method: method, knha: knha, mu: f.mu, se: f.se, lo: f.ciLo, hi: f.ciHi, tau2: f.tau2, I2: f.I2, Q: f.Q, pi: pi ? { lo: pi.lo, hi: pi.hi } : null };
+  }
+  /* "down" / "up": the whole interval is on one side of no effect; "unclear": it contains no effect. Always on the analysis scale (null = 0). */
+  function side(f) { return f.hi < 0 ? "down" : f.lo > 0 ? "up" : "unclear"; }
+
+  function leaveOneOut(studies, cfg) {
+    var base = fit(studies, cfg), skip = {}; (cfg.exclude || []).forEach(function (i) { skip[i] = true; });
+    if (!base) return [];
+    var out = [];
+    studies.forEach(function (s, i) {
+      if (skip[i]) return;
+      var f = fit(studies, { method: cfg.method, knha: cfg.knha, exclude: (cfg.exclude || []).concat([i]) });
+      if (!f) return;
+      out.push({ index: i, label: s.label, fit: f, shift: f.mu - base.mu, flips: side(f) !== side(base) });
+    });
+    return out;
+  }
+
+  /* Same studies, each estimator with and without Hartung-Knapp: does the conclusion move? */
+  function methodSweep(studies, cfg) {
+    var out = [];
+    METHODS.forEach(function (m) {
+      [false, true].forEach(function (k) {
+        if (m === "FE" && k) return;
+        var f = fit(studies, { method: m, knha: k, exclude: cfg.exclude });
+        if (f) out.push({ method: m, knha: k, fit: f, side: side(f) });
+      });
+    });
+    return out;
+  }
+
+  /* Studies in order (by year when every study has one), pooled one more at a time from the second. */
+  function cumulative(studies, cfg) {
+    var idx = studies.map(function (s, i) { return i; }).filter(function (i) { return (cfg.exclude || []).indexOf(i) < 0; });
+    var byYear = idx.every(function (i) { return isFinite(studies[i].year); });
+    if (byYear) idx.sort(function (a, b) { return studies[a].year - studies[b].year || a - b; });
+    var out = [];
+    for (var n = 2; n <= idx.length; n++) {
+      var f = fit(idx.slice(0, n).map(function (i) { return studies[i]; }), { method: cfg.method, knha: cfg.knha });
+      out.push({ n: n, label: studies[idx[n - 1]].label, year: studies[idx[n - 1]].year, fit: f });
+    }
+    return { byYear: byYear, steps: out };
+  }
+
+  /* The plain lines. Each says what the result depends on, or that nothing tested moved it. */
+  function verdict(studies, cfg, scale, egger) {
+    var base = fit(studies, cfg), lines = [];
+    if (!base) return [{ level: "warn", text: "At least two studies are needed." }];
+    var b = side(base), word = { down: "lower than", up: "higher than", unclear: "not clearly different from" }[b];
+    lines.push({ level: "info", text: "With " + base.k + " studies the pooled effect is " + word + " no effect (the interval " + (b === "unclear" ? "includes" : "excludes") + " it)." });
+    var loo = leaveOneOut(studies, cfg), flips = loo.filter(function (x) { return x.flips; });
+    if (flips.length === 1) lines.push({ level: "warn", text: "One study drives this result: without " + flips[0].label + " the conclusion changes." });
+    else if (flips.length > 1) lines.push({ level: "warn", text: "The conclusion changes when any one of " + flips.length + " studies is left out (" + flips.slice(0, 3).map(function (x) { return x.label; }).join(", ") + (flips.length > 3 ? ", ..." : "") + ")." });
+    else if (loo.length) lines.push({ level: "ok", text: "Leaving out any single study does not change the conclusion." });
+    var sw = methodSweep(studies, cfg), kinds = {}; sw.forEach(function (x) { kinds[x.side] = true; });
+    if (Object.keys(kinds).length > 1) {
+      var odd = sw.filter(function (x) { return x.side !== b; }).map(function (x) { return x.method + (x.knha ? "+HK" : ""); });
+      lines.push({ level: "warn", text: "The conclusion depends on the method: " + odd.join(", ") + " would not give the same answer." });
+    } else lines.push({ level: "ok", text: "All " + sw.length + " method settings tried (REML, DL, PM, ML, fixed effect, with and without Hartung-Knapp) give the same conclusion." });
+    if (base.pi) {
+      var pb = base.pi.hi < 0 ? "down" : base.pi.lo > 0 ? "up" : "unclear";
+      if (pb !== b) lines.push({ level: "warn", text: "A new study could land on the other side of no effect (the prediction interval includes it), even though the average is clear." });
+    }
+    if (base.k < 5) lines.push({ level: "warn", text: "Only " + base.k + " studies: the between-study spread is poorly estimated; read the intervals with care." });
+    if (base.I2 >= 75) lines.push({ level: "warn", text: "Heterogeneity is high (I\u00b2 " + base.I2.toFixed(0) + "%): the studies disagree more than chance explains." });
+    if (egger === null || egger === undefined) { if (base.k < 10) lines.push({ level: "info", text: "Fewer than 10 studies: a funnel-asymmetry test would have too little power to be informative, so none is run." }); }
+    else if (egger.p < 0.1) lines.push({ level: "warn", text: "The funnel is asymmetric (Egger p = " + egger.p.toFixed(3) + "); small studies may be reporting larger effects. This has other causes besides reporting bias." });
+    else lines.push({ level: "ok", text: "No clear funnel asymmetry (Egger p = " + egger.p.toFixed(2) + ")." });
+    return lines;
+  }
+
+  /* Share link: the data and the settings, kept in the address after #, so nothing leaves the browser. */
+  function encodeState(st) {
+    var json = JSON.stringify(st), b;
+    if (typeof Buffer !== "undefined") b = Buffer.from(json, "utf8").toString("base64");
+    else b = btoa(unescape(encodeURIComponent(json)));
+    return b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decodeState(s) {
+    try {
+      var b = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "=";
+      var json = typeof Buffer !== "undefined" ? Buffer.from(b, "base64").toString("utf8") : decodeURIComponent(escape(atob(b)));
+      var o = JSON.parse(json);
+      if (!o || typeof o.text !== "string") return null;
+      return { text: o.text.slice(0, 200000), method: METHODS.indexOf(o.method) >= 0 ? o.method : "REML", knha: o.knha !== false,
+        exclude: Array.isArray(o.exclude) ? o.exclude.filter(function (i) { return Number.isInteger(i) && i >= 0 && i < 5000; }) : [] };
+    } catch (e) { return null; }
+  }
+
+  var api = { METHODS: METHODS, back: back, nullOf: nullOf, fit: fit, side: side, leaveOneOut: leaveOneOut, methodSweep: methodSweep, cumulative: cumulative, verdict: verdict, encodeState: encodeState, decodeState: decodeState };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  global.AlmReviewDash = api;
+})(typeof window !== "undefined" ? window : globalThis);
