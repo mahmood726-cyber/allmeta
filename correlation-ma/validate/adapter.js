@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 const METHODS = ['REML', 'PM', 'DL', 'FE'];
 const OPTIONS = [['REML','REML'],['PM','Paule-Mandel'],['DL','DerSimonian-Laird'],['FE','Fixed-effect']];
 const NUMBERS = ['mu_z','se_z','tau2_z','I2','r','r_lo','r_hi','r_pi_lo','r_pi_hi'];
-const FIELDS = ['_schema','k','method',...NUMBERS,'studies'];
+const FIELDS = ['_schema','k','method','test','applicable',...NUMBERS,'studies'];
 const REFUSAL = 'Enter at least 2 studies (label, r, n).';
 const fmt = (n, d = 3) => Number.isFinite(n) ? n.toFixed(d) : '—';
 const serial = x => JSON.stringify(x);
@@ -118,8 +118,8 @@ function evaluate(c,r,page,check,replaying) {
   if(r.status==='refused') return;
   // Validate provenance within the existing field check to retain the pinned count.
   const build=window.AlmBuildInfo;
-  const actual={fields:a ? Object.keys(a).sort():[]};
-  const expected={fields:(build ? [...FIELDS,'producedBy']:FIELDS).slice().sort()};
+  const actual={fields:a ? Object.keys(a).sort():[],test:a?.test,applicable:a?.applicable};
+  const expected={fields:(build ? [...FIELDS,'producedBy']:FIELDS).slice().sort(),test:'z',applicable:true};
   if(build) {
     const p=a?.producedBy;
     actual.producedBy=p && typeof p==='object' && !Array.isArray(p)
@@ -164,7 +164,7 @@ async function replay(files,progress=()=>{}) {
     for(let i=0;i<cs.length;i++) {
       const c=cs[i],r=rs.configurations[i];
       $('f-data').value=c.text; $('f-method').value=c.method;
-      window.__almCorrValidationRun();
+      window.__almCorrValidationRun('z');
       window.alm.chartExportAuto.scan();
       // Let the shared chart export observer finish before checking its controls.
       await new Promise(resolve=>setTimeout(resolve,0));
@@ -191,6 +191,7 @@ function currentState() {
   window.__almCorrValidationRun();
   const a=window._almLastCorrMA();
   if(!a) throw Error('Page refused current analysis: need at least 2 valid studies');
+  if(!a.applicable) throw Error(a.reason);
   if(!METHODS.includes(a.method)) throw Error('Invalid method');
   const values=[],kind={},tolerance={default:1e-9};
   function add(key,value,how='rel',tol=1e-9){values.push({key,label:key,value});kind[key]=how;tolerance[key]=tol;}
@@ -201,15 +202,16 @@ function currentState() {
   add('display',displayOK,'exact');
   add('controls',controls(a.method,$('f-data').value,false),'exact');
   adapter.live.compare={kind,tolerance};
-  return {method:a.method,studies:a.studies,values,note:'Live metafor uses the current accepted studies. Numerical results, table/headline consistency and analysis controls are checked. Replay additionally checks the pinned static text, forest geometry and refusal corpus. Paper metafor 5.2-1; the self-hosted live build is 4.8-0.'};
+  return {method:a.method,test:a.test,studies:a.studies,values,note:'Live metafor uses the current accepted studies. Numerical results, table/headline consistency and analysis controls are checked. Replay additionally checks the pinned static text, forest geometry and refusal corpus. Paper metafor 5.2-1; the self-hosted live build is 4.8-0.'};
 }
 function buildScript(s) {
   const nums=key=>s.studies.map(v=>{if(!finite(v[key]))throw Error('Nonfinite input');return String(v[key]);}).join(',');
   if(!METHODS.includes(s.method))throw Error('Invalid method');
+  if(!['z','knha','adhoc'].includes(s.test))throw Error('Invalid CI method');
   return `
 r <- c(${nums('r')}); n <- c(${nums('n')}); k <- length(r)
 e <- metafor::escalc(measure='ZCOR',ri=r,ni=n)
-m <- metafor::rma(yi=e$yi,vi=e$vi,method='${s.method}',test='z',control=list(threshold=1e-12,maxiter=10000,stepadj=.5,tol=.Machine$double.eps^0.75))
+m <- metafor::rma(yi=e$yi,vi=e$vi,method='${s.method}',test='${s.test}',control=list(threshold=1e-12,maxiter=10000,stepadj=.5,tol=.Machine$double.eps^0.75))
 mu <- as.numeric(coef(m)); se <- m[['se',exact=TRUE]]; tau <- m[['tau2',exact=TRUE]]
 pi <- if('${s.method}'=='FE') c(NA_real_,NA_real_) else mu+c(-1,1)*qt(.975,k-1)*sqrt(tau+se^2)
 out <- list(mu_z=mu,se_z=se,tau2_z=tau,I2=m[['I2',exact=TRUE]]/100,r=tanh(mu),r_lo=tanh(m[['ci.lb',exact=TRUE]]),r_hi=tanh(m[['ci.ub',exact=TRUE]]),r_pi_lo=tanh(pi[1]),r_pi_hi=tanh(pi[2]),k=k,display=TRUE,controls=TRUE)
