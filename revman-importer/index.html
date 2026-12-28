@@ -97,7 +97,7 @@
       <select id="outcome-pick" style="width:100%;padding:0.5rem;border-radius:6px;border:1px solid var(--border);background:var(--input-bg);color:var(--ink)" disabled aria-label="3. Pick an outcome">
         <option value="">(load a file first)</option>
       </select>
-      <p style="font-size:0.78rem;color:var(--muted);margin:0.3rem 0 0">The bus carries one outcome (one effect measure) at a time, so a comparison with a binary and a continuous outcome is sent in two pushes.</p>
+      <p id="carry-note" style="font-size:0.78rem;color:var(--muted);margin:0.3rem 0 0">The bus carries one outcome (one effect measure) per push. Other outcomes in the comparison are listed as not carried over. Each push replaces the current bus contents.</p>
 
       <h2 style="margin-top:1rem">4. Send to bus</h2>
       <button type="button" id="btn-push" class="primary" style="width:100%" disabled>Push selected outcome to ma-comparisons-v1 bus</button>
@@ -114,6 +114,7 @@
       <div id="meta" style="font-size:0.88rem;color:var(--muted)">Drop a file to see the review title, version, comparisons, and outcomes.</div>
 
       <h2 style="margin-top:1.2rem">Studies in selected outcome</h2>
+      <div class="note" id="outcome-summary" aria-live="polite" hidden></div>
       <div id="preview-host"></div>
     </section>
   </main>
@@ -137,6 +138,7 @@
     var metaEl = document.getElementById("meta");
     var previewEl = document.getElementById("preview-host");
     var outcomeSel = document.getElementById("outcome-pick");
+    var outcomeSummary = document.getElementById("outcome-summary");
     var pushBtn = document.getElementById("btn-push");
     var pushStatus = document.getElementById("push-status");
 
@@ -174,11 +176,45 @@
         '(Cochrane Handbook 23.3.4) or keep one row per study before pooling.</div>';
     }
 
-    // Rows of the picked outcome only: the bus takes one outcome per push, so the preview matches what a push sends.
+    function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+
+    // Keep reporting local to this page and use the current reader's explicit-selection API.
+    // An unsupported selection must never fall back to a different outcome.
+    function planPush(comparison, outcomeIdx) {
+      var outcome = comparison.outcomes[outcomeIdx];
+      var env = outcome ? window.RevmanReader.comparisonToBus(comparison, { outcomeIndex: outcomeIdx }) : null;
+      var notCarried = comparison.outcomes.filter(function (_, i) { return i !== outcomeIdx; }).map(function (o) {
+        var reason = o.type === "o_e_var" ? "O\u2013E & variance: a summary effect, not arm-level counts or means"
+          : o.type === "iv" ? "generic inverse-variance: a summary effect, not arm-level counts or means"
+          : !o.studies.length ? "no complete data rows"
+          : outcome && o.type !== outcome.type ? "different data type (" + o.type + "); the bus holds one outcome per push"
+          : "not selected: the bus holds one outcome per push";
+        return escapeHtml(o.name || "Outcome") + " (" + plural(o.studies.length, "row") + "; " + escapeHtml(reason) + ")";
+      });
+      return { outcome: outcome, env: env, notCarried: notCarried };
+    }
+
+    function notCarriedText(plan, pushed) {
+      if (!plan.notCarried.length) return "";
+      var prefix = pushed ? "Not sent (one outcome per push): "
+        : "Not carried over: " + plural(plan.notCarried.length, "outcome") + ": ";
+      return prefix + plan.notCarried.join("; ") + ".";
+    }
+
+    // Show only the picked outcome, including when it cannot be pushed.
     function renderPreview(comparison, outcomeIdx) {
-      if (!comparison) { previewEl.innerHTML = ""; return; }
+      if (!comparison) { previewEl.innerHTML = ""; outcomeSummary.innerHTML = ""; outcomeSummary.hidden = true; return; }
+      var plan = planPush(comparison, outcomeIdx), env = plan.env, picked = plan.outcome;
+      var count = env && env.studies ? env.studies.length : 0;
+      var summary = picked ? '<strong>' + (count ? 'Will push: ' : 'Cannot push: ') + escapeHtml(picked.name || "Outcome") + '</strong> (' +
+        escapeHtml(picked.type) + ', ' + escapeHtml(picked.effectMeasure) + ', ' + plural(count, "row") + '). ' : 'No outcome selected. ';
+      if (env && env._unsupported) summary += 'This is a summary effect, not arm-level counts or means. ';
+      else if (picked && !count) summary += 'No complete, valid data rows. ';
+      if (env && env._dropped) summary += plural(env._dropped, "row") + ' will be skipped (incomplete or impossible counts). ';
+      outcomeSummary.innerHTML = summary + notCarriedText(plan, false);
+      outcomeSummary.hidden = false;
       var shared = [];
-      var show = Number.isInteger(outcomeIdx) && comparison.outcomes[outcomeIdx] ? [outcomeIdx] : comparison.outcomes.map(function (_, k) { return k; });
+      var show = picked ? [outcomeIdx] : [];
       show.forEach(function (k) { shared = shared.concat(comparison.outcomes[k].sharedArms || []); });
       var rows = [];
       for (var ii = 0; ii < show.length; ii++) {
@@ -217,7 +253,7 @@
       outcomeSel.innerHTML = opts.length ? opts.join("") : '<option value="">(no outcomes found)</option>';
       outcomeSel.disabled = !opts.length;
       if (first >= 0) outcomeSel.value = String(first);
-      renderPreview(comparison, first >= 0 ? first : undefined);
+      renderPreview(comparison, parseInt(outcomeSel.value, 10));
     }
     outcomeSel.addEventListener("change", function () {
       pushStatus.style.display = "none";
@@ -238,6 +274,9 @@
         STATE.selectedComparisonIdx = 0;
         comparisonSel.value = "0";
         populateOutcomes(parsed.comparisons[0]);
+      } else {
+        STATE.selectedComparisonIdx = null;
+        populateOutcomes(null);
       }
     }
 
@@ -259,7 +298,8 @@
       }
       var comparison = STATE.parsed.comparisons[STATE.selectedComparisonIdx];
       var oi = parseInt(outcomeSel.value, 10);
-      var env = window.RevmanReader.comparisonToBus(comparison, isNaN(oi) ? undefined : { outcomeIndex: oi });
+      var plan = planPush(comparison, oi);
+      var env = plan.env;
       if (env && env._unsupported === "iv") {
         pushStatus.style.display = "block";
         pushStatus.innerHTML = '<strong class="err">Not pushed.</strong> This is a generic inverse-variance outcome (' + escapeHtml(env.effectMeasure || "effect") + ' and SE per study), not arm-level counts or means, so it cannot go on the arm-based bus. Pool the estimates and SEs in a pairwise tool.';
@@ -285,12 +325,9 @@
           : '';
         // The bus carries one outcome per push: the one picked in step 3. Name it, and name every other
         // outcome of the comparison that was left out.
-        var esc = escapeHtml;
-        var sent = comparison.outcomes[oi] || null;
-        var withRows = comparison.outcomes.filter(function (o) { return o.studies && o.studies.length; });
-        var left = withRows.filter(function (o) { return o !== sent; }).map(function (o) { return o.name; });
-        var outNote = sent ? ' Outcome sent: <strong>' + esc(sent.name) + '</strong> (' + esc(sent.effectMeasure) + ').' : '';
-        if (left.length) outNote += ' <span class="err">Not sent (one outcome per push): ' + left.map(esc).join(', ') + '.</span>';
+        var sent = plan.outcome;
+        var outNote = sent ? ' Outcome sent: <strong>' + escapeHtml(sent.name) + '</strong> (' + escapeHtml(sent.effectMeasure) + ').' : '';
+        if (plan.notCarried.length) outNote += ' <span class="err">' + notCarriedText(plan, true) + '</span>';
         note += outNote;
         pushStatus.innerHTML = '<strong style="color:var(--ok)">✓ Saved.</strong> ' +
           env.studies.length + ' studies pushed to <code>ma-comparisons-v1</code>.' + note + ' ' +
@@ -303,6 +340,7 @@
     function handleFile(file) {
       if (!file) return;
       pushStatus.style.display = "none"; pushStatus.innerHTML = "";
+      renderPreview(null);
       setStatus("Reading " + file.name + " (" + Math.round(file.size / 1024) + " KB)…");
       file.arrayBuffer().then(function (buf) {
         return window.RevmanReader.parse(buf, { jszip: window.JSZip });
@@ -319,7 +357,7 @@
         outcomeSel.disabled = true;
         pushBtn.disabled = true;
         metaEl.textContent = "Drop a file to see the review title, version, comparisons, and outcomes.";
-        previewEl.innerHTML = '';
+        renderPreview(null);
         setStatus("Parse failed: " + (err && err.message ? err.message : String(err)), "err");
       });
     }
