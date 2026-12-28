@@ -11,5 +11,6 @@ CSV dispersion column: the exact names `sd`, `std`, `stdev`, `stddev`, `standard
 read as underscores) are an SD and win over everything else. Otherwise a header that names a standard error (`se`,
 `sei`, `sem`, `stderr`, `std_err`, `Std. Error` ...) is read as an SE, converted to sd = se x sqrt(n), and the import
 says so. Otherwise one header with an sd/std/stdev word is an SD (whole words only: `USD` is not); several such headers
-are refused and named. Other columns (events, n, mean) keep the original matching, except that they never take a header
-that names a standard error.
+are refused and named. Other columns match an exact alias first, then a whole word (split at non-letter/digit
+characters), and never take a header that names a standard error. Each matched column is reserved for one field:
+`arm_mean` names a mean, `N_total` names N, and `n_events` cannot also supply N after it has supplied events.
