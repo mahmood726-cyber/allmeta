@@ -22,7 +22,8 @@
 (function (root, factory) {
   // From registry-ipd/src/engine.js (R-validated, 22/22; goldstandard benchmarked vs ~55
   // real IPD datasets). guyotCore() was rewritten here on 26 December 2026 and differs from
-  // upstream; keep it when copying a newer version. This is a VALIDATED module (oracle/parity-spec-backed), not Experimental.
+  // upstream; keep it when copying a newer version. QP with risk tables is a local draft
+  // extension (December 2026): constraint-tested and compared with IPDfromKM, not equivalent to it.
   // (Convention note: future *claim-only* ports into Ahmadmeta should carry an "Experimental"
   // label; this module is exempt because it ships with a numerical-baseline parity spec.)
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -427,6 +428,7 @@
   // the curve under the event-count constraint. Beats anchor-exact under heavy administrative censoring
   // (validate/titman_qp.js). Degrades to curve-only when no total_events is posted.
   function reconstructArmQP(arm, flags) {
+    if ((arm.nar_points || []).length) return reconstructArmQPNar(arm, flags);
     let pts = arm.km_points.slice().filter(p => isFinite(p.t) && isFinite(p.S)).sort((a, b) => a.t - b.t);
     if (!(pts[0] && Math.abs(pts[0].t) < 1e-9)) pts = [{ t: 0, S: 1 }].concat(pts);
     const tS = pts.map(p => p.t);
@@ -468,6 +470,130 @@
     const tailT = arm.follow_up_max != null ? arm.follow_up_max : tS[nt - 1];
     for (let i = 0; i < Math.max(0, Math.round(n)); i++) ipd.push({ time: tailT, status: 0 });
     return { ipd, tS, Svec };
+  }
+
+  // Table-constrained extension of the total-only QP (local draft, December 2026).
+  // Project its event/censor schedule onto the risk-table constraints:
+  //   min 1/2 ||x - x_QP||^2, x >= 0,
+  //   sum_{j in risk interval b} (d_j+c_j) = n_b-n_{b+1}, sum_j d_j = E.
+  // Event support is restricted to intervals where the posted curve falls; the
+  // unobserved tail is censor-only. Thus E can exceed the supported capacity.
+  // In that case retain the table and use the closest feasible E, reporting it.
+  // This fits a schedule, not an exact KM curve; C2 separately reports curve error.
+  // NAR means time >= t (just BEFORE t); all departures lie inside [t_b,t_{b+1}).
+  function reconstructArmQPNar(arm, flags) {
+    const N = arm.N, nar = arm.nar_points.slice().sort((a, b) => a.t - b.t);
+    if (!Number.isInteger(N) || N <= 0) throw new Error('Number at risk requires a positive integer N');
+    const base = reconstructArmQP(Object.assign({}, arm, { nar_points: [] }), flags);
+    const end = arm.follow_up_max == null ? base.tS[base.tS.length - 1] : arm.follow_up_max;
+    if (!Number.isFinite(end) || end < base.tS[base.tS.length - 1]) throw new Error('Risk table/curve exceeds follow-up');
+    let prev = { t: -1, n: N };
+    for (const p of nar) {
+      if (!Number.isFinite(p.t) || p.t < 0 || p.t > end || p.t <= prev.t ||
+          !Number.isInteger(p.n) || p.n < 0 || p.n > prev.n || (p.t === 0 && p.n !== N))
+        throw new Error('Invalid number-at-risk table: require distinct times, decreasing integer counts and N at zero within follow-up');
+      prev = p;
+    }
+    if (nar[0].t > 0) nar.unshift({ t: 0, n: N });
+    if (arm.total_events != null && (!Number.isInteger(arm.total_events) || arm.total_events < 0 || arm.total_events > N))
+      throw new Error('Invalid total_events for risk-table reconstruction');
+    const groups = nar.map((p, i) => {
+      const hi = i + 1 < nar.length ? nar[i + 1].t : end;
+      const budget = i + 1 < nar.length ? p.n - nar[i + 1].n : p.n;
+      const times = [p.t, ...base.tS.filter(t => t > p.t && t < hi), hi];
+      const cells = [];
+      for (let j = 1; j < times.length; j++) {
+        const lo = times[j - 1], up = times[j];
+        if (up <= lo) continue;
+        const k = base.tS.findIndex(t => t >= up);
+        const event = k > 0 && base.Svec[k] < base.Svec[k - 1];
+        // Priors are the unchanged total-only schedule, partitioned at actual
+        // risk times rather than snapped to the nearest KM point.
+        for (const status of (event ? [1, 0] : [0])) {
+          const v = base.ipd.filter(r => r.status === status && r.time >= lo &&
+            (r.time < up || (i === nar.length - 1 && up === end && r.time === end))).length;
+          cells.push({ lo, hi: up, status, v });
+        }
+      }
+      // A table at the final time counts administrative censors at that time.
+      if (!cells.length) cells.push({ lo: hi, hi, status: 0, v: budget });
+      return { budget, cells, capacity: cells.some(c => c.status === 1) ? budget : 0 };
+    });
+    const capacity = groups.reduce((s, g) => s + g.capacity, 0);
+    const requested = arm.total_events == null ? base.ipd.reduce((s, r) => s + r.status, 0) : arm.total_events;
+    // The existing schedule is already a zero-distance optimum if it meets
+    // both counts within the published +/-1 NAR tolerance. Keep its times.
+    const basePoints = arm.nar_points.map(p => ({ t: p.t, posted: p.n, reconstructed: base.ipd.filter(r => r.time >= p.t).length }));
+    if (base.ipd.reduce((s, r) => s + r.status, 0) === requested &&
+        basePoints.every(p => Math.abs(p.reconstructed - p.posted) <= 1)) {
+      return Object.assign({}, base, { constraints: {
+        nar: { tolerance: 1, met: true, points: basePoints },
+        total_events: { posted: arm.total_events == null ? null : requested, reconstructed: requested,
+          met: arm.total_events == null ? null : true, feasible_max: capacity },
+        unmet: [], reason: null, solver: { iterations: 0, residual: 0, tolerance: 1e-8 }
+      } });
+    }
+    const target = Math.min(requested, capacity);
+    // Euclidean simplex projection. One global event multiplier couples the
+    // otherwise independent table intervals; monotone bisection solves its dual.
+    function simplex(v, total) {
+      if (!total) return v.map(() => 0);
+      const sorted = v.slice().sort((a, b) => b - a);
+      let sum = 0, theta = 0;
+      for (let i = 0; i < sorted.length; i++) {
+        sum += sorted[i];
+        const t = (sum - total) / (i + 1);
+        if (i === sorted.length - 1 || sorted[i + 1] <= t) { theta = t; break; }
+      }
+      return v.map(x => Math.max(0, x - theta));
+    }
+    function project(lambda) {
+      return groups.map(g => simplex(g.cells.map(c => c.v - lambda * c.status), g.budget));
+    }
+    let lo = -4 * N, hi = 4 * N, fitted, residual = Infinity, iterations = 0;
+    for (; iterations < 100; iterations++) {
+      const mid = (lo + hi) / 2;
+      fitted = project(mid);
+      residual = fitted.reduce((s, xs, b) => s + xs.reduce((v, x, j) => v + x * groups[b].cells[j].status, 0), 0) - target;
+      if (Math.abs(residual) <= 1e-8) break;
+      if (residual > 0) lo = mid; else hi = mid;
+    }
+    if (Math.abs(residual) > 1e-6) throw new Error('Risk-table QP did not converge');
+    // Deterministic largest-remainder integerisation, first between intervals,
+    // then within each interval. It preserves BOTH integer equality constraints.
+    function integers(values, total) {
+      const out = values.map(x => Math.floor(x + 1e-9));
+      let left = total - out.reduce((s, x) => s + x, 0);
+      const order = values.map((x, i) => ({ i, f: x - out[i] })).sort((a, b) => b.f - a.f || a.i - b.i);
+      if (left < 0 || left > order.length) throw new Error('Risk-table QP integerisation failed');
+      for (let j = 0; j < left; j++) out[order[j].i]++;
+      return out;
+    }
+    const events = integers(fitted.map((xs, b) => xs.reduce((s, x, j) => s + x * groups[b].cells[j].status, 0)), target);
+    const ipd = [];
+    groups.forEach((g, b) => {
+      for (const status of [1, 0]) {
+        const idx = g.cells.map((c, j) => c.status === status ? j : -1).filter(j => j >= 0);
+        const counts = integers(idx.map(j => fitted[b][j]), status ? events[b] : g.budget - events[b]);
+        idx.forEach((j, k) => {
+          const c = g.cells[j], count = counts[k];
+          for (let z = 0; z < count; z++) ipd.push({ time: c.lo + (c.hi - c.lo) * (z + .5) / count, status });
+        });
+      }
+    });
+    const points = arm.nar_points.map(p => ({ t: p.t, posted: p.n, reconstructed: ipd.filter(r => r.time >= p.t).length }));
+    const met = requested === target;
+    const constraints = {
+      nar: { tolerance: 1, met: points.every(p => Math.abs(p.reconstructed - p.posted) <= 1), points },
+      total_events: { posted: arm.total_events == null ? null : requested, reconstructed: target,
+        met: arm.total_events == null ? null : met, feasible_max: capacity },
+      unmet: arm.total_events != null && !met ? ['total_events'] : [],
+      reason: !met ? 'Total exceeds event capacity on falling curve intervals while preserving the risk table; tail is censor-only.' : null,
+      solver: { iterations: iterations + 1, residual, tolerance: 1e-8 }
+    };
+    if (!constraints.nar.met) throw new Error('Risk-table QP failed the number-at-risk constraint');
+    if (constraints.unmet.length) flags.push('qp_constraint_unmet:' + arm.arm_id + ':total_events');
+    return { ipd, tS: base.tS, Svec: base.Svec, constraints };
   }
 
   // right-continuous survival step from sparse registry anchors
@@ -938,7 +1064,9 @@
       // because censoring is invisible to the anchors (it does not change the KM at the posted points),
       // so a method that fits anchors equally well but mis-places censoring would be chosen instead.
       // Without an event count, fall back to the curve-only best-of (Guyot vs anchor-exact).
-      const hasEvents = trial.arms.length > 0 && trial.arms.every(a => a.total_events != null && a.total_events > 0);
+      const hasTable = trial.arms.some(a => (a.nar_points || []).length);
+      const hasEvents = trial.arms.length > 0 && trial.arms.every(a => a.total_events != null &&
+        (a.total_events > 0 || (a.total_events === 0 && hasTable)));
       const METHODS = (opts.method === 'guyot') ? { guyot: reconstructArmGuyot }
         : (opts.method === 'anchor-exact') ? { 'anchor-exact': reconstructArmAnchorExact }
           : (opts.method === 'qp') ? { qp: reconstructArmQP }
@@ -949,7 +1077,9 @@
         const f2 = [], arms = []; let w = 0;
         for (const a of trial.arms) {
           const r = METHODS[name](a, f2);
-          arms.push({ arm_id: a.arm_id, label: a.label, role: a.role, ipd: r.ipd });
+          const out = { arm_id: a.arm_id, label: a.label, role: a.role, ipd: r.ipd };
+          if (r.constraints) out.constraints = r.constraints;
+          arms.push(out);
           w += armAnchorWasserstein(a, r.ipd);
         }
         if (!best || w < best.w) best = { name, arms, w, f2 };
@@ -966,7 +1096,10 @@
       result = { tier, arms: b.arms, expIdx: b.expIdx, ctlIdx: b.ctlIdx, envelope: b.envelope };
     }
 
-    if (opts.calibrateHR && tier === 'A') calibrateHR(trial, result, flags);
+    if (opts.calibrateHR && tier === 'A') {
+      if (result.arms.some(a => a.constraints)) flags.push('hr_calibration_skipped:qp_nar_constraints');
+      else calibrateHR(trial, result, flags);
+    }
 
     const audit = selfAudit(trial, result);
     return {

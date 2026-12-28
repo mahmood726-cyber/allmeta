@@ -2,6 +2,25 @@
 // reconstruct survival IPD from CT.gov/AACT tables, no figure, tiered + fail-closed.
 import { test, expect } from "@playwright/test";
 
+test('QP reports table and total constraints, including conflicts', async ({ page }) => {
+  await page.goto('/registry-survival/index.html');
+  await expect(page.locator('script[src="../shared/survival-reconstruction.js"]')).toHaveCount(1);
+  const trial = { nct_id:'SYNTHETIC-QP-CONSTRAINT-TEST', arms:[{
+    arm_id:'a', N:100, follow_up_max:6, total_events:30,
+    km_points:[0,1,2,3,4,5,6].map(t=>({t,S:1-.1*t})),
+    nar_points:[{t:0,n:100},{t:2.3,n:70},{t:2.4,n:60},{t:6,n:40}]
+  }] };
+  for (const total of [30,90]) {
+    trial.arms[0].total_events=total;
+    await page.locator('#f-trial').fill(JSON.stringify(trial));
+    const r=await page.evaluate(()=>window.__almRegistryIpd.run());
+    expect(r.arms[0].constraints.nar.met).toBe(true);
+    expect(r.arms[0].constraints.unmet).toEqual(total===30?[]:['total_events']);
+    await expect(page.locator('#verdict-box')).toContainText(total===30?'Both constraints met':'Constraint not met: total_events');
+    await expect(page.locator('#verdict-box')).not.toContainText('The number at risk was not used');
+  }
+});
+
 test("registry-native survival reconstructs tiers and fails closed at Tier C", async ({ page }) => {
   await page.goto("/registry-survival/index.html");
   const ready = await page.evaluate(() => ({

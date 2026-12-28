@@ -44,7 +44,7 @@
     .footer-note{margin:0;color:var(--muted);font-size:.76rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:92ch}
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
-  <script src="../shared/vendor/registry-ipd/engine.js"></script>
+  <script src="../shared/survival-reconstruction.js"></script>
   <script src="../shared/vendor/registry-ipd/examples.js"></script>
 </head>
 <body>
@@ -52,7 +52,7 @@
 
   <header>
     <h1>Registry-native survival IPD <span style="font-size:.8rem;color:var(--muted);font-weight:400">· no figure digitization</span></h1>
-    <p>Reconstruct pseudo individual-patient time-to-event data from <strong>ClinicalTrials.gov / AACT structured tables</strong> — posted KM-estimate points, number-at-risk, and event counts — with <strong>zero pixel error</strong> because there is no figure to digitize. Richness-aware tiers: <strong>A</strong> (KM points + at-risk → Guyot / anchor-exact / QP), <strong>B</strong> (median + HR → parametric), <strong>C</strong> (HR only → <strong>refused</strong>, never fabricated). Output is always <em>pseudo</em>-IPD. Engine vendored from the registry-ipd project (MIT); runs offline.</p>
+    <p>Reconstruct pseudo individual-patient time-to-event data from <strong>ClinicalTrials.gov / AACT structured tables</strong> — posted KM-estimate points, number-at-risk, and event counts — with <strong>zero pixel error</strong> because there is no figure to digitize. Richness-aware tiers: <strong>A</strong> (KM points + at-risk → Guyot / anchor-exact / QP), <strong>B</strong> (median + HR → parametric), <strong>C</strong> (HR only → <strong>refused</strong>, never fabricated). Output is always <em>pseudo</em>-IPD. Shared engine adapted from the registry-ipd project (MIT); runs offline.</p>
   </header>
 
   <div class="toolbar">
@@ -97,7 +97,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Engine: <code>RIPD.reconstruct</code> taken from the registry-ipd project (MIT; see <code>shared/vendor/registry-ipd/NOTICE.md</code>). Tier A picks the best of Guyot inverse-KM / censoring-informed anchor-exact / QP by minimum 1-Wasserstein to the registry anchors; Tier B is parametric with a seeded bootstrap envelope; Tier C fails closed. Provenance: registry-posted structured tables, not figure-digitized coordinates. Always verify total events / median / reported HR against the registry record before use. Everything runs on your device.</p>
+  <p class="footer-note">Engine: <code>RIPD.reconstruct</code> in the shared module, adapted from registry-ipd (MIT; see <code>shared/vendor/registry-ipd/NOTICE.md</code>). Tier A's shared QP route uses posted event totals and available numbers at risk (within +/-1 patient), reports unmet totals, and checks curve fit separately. Other Tier A inputs retain Guyot / anchor-exact selection and its disclosed table limitations; Tier B is parametric with a seeded bootstrap envelope; Tier C fails closed. Provenance: registry-posted structured tables, not figure-digitized coordinates. Always verify total events / median / reported HR against the registry record before use. Everything runs on your device.</p>
 
   <script src="../shared/toast.js"></script>
   <script>
@@ -540,7 +540,13 @@
       var c1 = r.audit && r.audit.checks && r.audit.checks.C1_total_events;
       var miss = c1 ? c1.detail.filter(function (d) { return d.recon !== d.reg; }) : [];
       if (miss.length) notes.push("Total events — " + miss.map(function (d) { return name[d.arm] + ": " + d.recon + " reconstructed, " + d.reg + " posted"; }).join("; ") + ".");
-      if (r.method === "qp" && trial.arms.some(function (a) { return a.nar_points.length; })) notes.push("The number at risk was not used: with total_events posted for every arm, the reconstruction uses the curve and the event counts.");
+      (r.arms || []).forEach(function (a) {
+        var c = a.constraints;
+        if (!c) return;
+        notes.push(name[a.arm_id] + ": QP used the number-at-risk table (tolerance +/-" + c.nar.tolerance + " patient) and the total events. " +
+          (c.unmet.length ? "Constraint not met: " + c.unmet.join(", ") + "; " + c.total_events.reconstructed + " reconstructed, " + c.total_events.posted + " posted. " + c.reason : "Both constraints met.") +
+          " Curve fit is checked separately; matching counts does not guarantee matching survival values.");
+      });
       return notes;
     }
 

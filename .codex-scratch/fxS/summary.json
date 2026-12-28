@@ -1,0 +1,38 @@
+{
+  "exactTables": 50,
+  "oldMaxMiss": 88,
+  "newMaxMiss": 0,
+  "totalMatches": 47,
+  "regimes": {
+    "coarse": {
+      "before": {
+        "meanAbsEventError": 1,
+        "meanRelRMSTError": 0.006381192588049992
+      },
+      "after": {
+        "meanAbsEventError": 0.4666666666666667,
+        "meanRelRMSTError": 0.02444334098194381
+      },
+      "R": {
+        "meanAbsEventError": 31.433333333333334,
+        "meanRelRMSTError": 0.0819343083692516
+      },
+      "meanMaxCurveErrorAfter": 0.07132168617571642
+    },
+    "dense": {
+      "before": {
+        "meanAbsEventError": 3.75,
+        "meanRelRMSTError": 0.013810563375636718
+      },
+      "after": {
+        "meanAbsEventError": 0.3,
+        "meanRelRMSTError": 0.029431070561013527
+      },
+      "R": {
+        "meanAbsEventError": 10.8,
+        "meanRelRMSTError": 0.016059559176498175
+      },
+      "meanMaxCurveErrorAfter": 0.05560984853102598
+    }
+  }
+}
