@@ -45,7 +45,16 @@ cases <- list(case("bcg",b,b$ablat,ifelse(b$ablat<30,"low","high"),"metadat::dat
   case("constant",b,rep(1,nrow(b)),rep("one",nrow(b)),"dat.bcg; constant artificial moderator"),
   case("collinear",b,1e12+b$ablat,b$alloc,"dat.bcg; latitude shifted by 1e12, numerically rank deficient"),
   case("singleton",b,b$ablat,c("single",rep("other",nrow(b)-1)),"dat.bcg; artificial singleton grouping"))
+# Synthetic numerical regression fixture, not study evidence. Subtracting a
+# known affine trend leaves residual REML unchanged and avoids cancellation in
+# metafor on the raw million-unit outcomes.
+trend_x <- 1:5
+trend_y <- c(1000000.2,1999999.7,3000000.4,3999999.6,5000000.1)
+trend_v <- rep(.01,5)
+trend_fit <- rma(trend_y-1e6*trend_x,trend_v,mods=~trend_x,method="REML",control=ctl)
 out <- list(reference=list(R=R.version.string,metafor=as.character(packageVersion("metafor")),
   metadat=as.character(packageVersion("metadat")),convention="Separate REML tau2; normal-theory inverse-variance Q-between; KH group intervals"),
-  bcgRows=unname(as.matrix(cbind(b$tpos,b$tpos+b$tneg,b$cpos,b$cpos+b$cneg,b$ablat))),cases=cases)
+  bcgRows=unname(as.matrix(cbind(b$tpos,b$tpos+b$tneg,b$cpos,b$cpos+b$cneg,b$ablat))),cases=cases,
+  largeTrend=list(source="Synthetic numerical fixture; metafor on yi - 1e6*x (REML affine invariance)",
+    x=trend_x,yi=trend_y,vi=trend_v,tau2=trend_fit$tau2))
 writeLines(toJSON(out,auto_unbox=TRUE,digits=16,na="null",pretty=TRUE),commandArgs(TRUE)[1],useBytes=TRUE)

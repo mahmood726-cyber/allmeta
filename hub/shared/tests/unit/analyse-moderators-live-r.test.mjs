@@ -16,7 +16,7 @@ test('live metafor regenerates frozen moderator references',{skip:available.erro
     assert.equal(run.status,0,run.stderr);
     const got=JSON.parse(readFileSync(out));
     function compare(a,b,p='') {if(typeof b==='number') assert.ok(Math.abs(a-b)<=1e-6,`${p}: ${a} vs ${b}`);else if(Array.isArray(b)) {assert.equal(a.length,b.length);b.forEach((x,i)=>compare(a[i],x,p+'.'+i));} else if(b && typeof b==='object') for(const k of Object.keys(b)) compare(a[k],b[k],p+'.'+k);else assert.equal(a,b,p);}
-    compare(got.cases,ref.cases);compare(got.bcgRows,ref.bcgRows);
+    compare(got.cases,ref.cases);compare(got.bcgRows,ref.bcgRows);compare(got.largeTrend,ref.largeTrend);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
 for(const c of ref.cases) test(`live R download and rCheckScript retain MATCH 5/5: ${c.id}`,{skip:available.error?'Rscript unavailable':false},()=>{

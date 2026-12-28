@@ -301,5 +301,12 @@
         "ok": false
       }
     }
-  ]
+  ],
+  "largeTrend": {
+    "source": "Synthetic numerical fixture; metafor on yi - 1e6*x (REML affine invariance)",
+    "x": [1, 2, 3, 4, 5],
+    "yi": [1000000.2, 1999999.7, 3000000.3999999999, 3999999.6000000001, 5000000.0999999996],
+    "vi": [0.01, 0.01, 0.01, 0.01, 0.01],
+    "tau2": 0.14033333325168729
+  }
 }

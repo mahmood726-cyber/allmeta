@@ -29,12 +29,15 @@
 
   // ---- column classification ----
   function extraColumns(table, det) {
-    // detect() also guesses roles irrelevant to the chosen input type (e.g.
-    // "group" as treatment). Only actual effect/uncertainty/label inputs are used.
+    // Exclude every mapped outcome/uncertainty/count input, including redundant
+    // CI bounds in effect/SE tables. Unused treatment guesses (e.g. "group")
+    // remain valid candidates, as do year and other explanatory columns.
     var roles = {binary:['ev1','n1','ev0','n0'], continuous:['m1','sd1','n1','m0','sd0','n0'],
       correlation:['r','n'], proportion:['events','total'], 'effect-se':['est','se','vi'], 'effect-ci':['est','lo','hi']}[det.type];
     if (!roles) return [];
-    var used = {}; roles.concat(['label']).forEach(function(k) { if(det.mapping[k] !== undefined) used[det.mapping[k]]=true; });
+    var used = {}; roles.concat(['label','est','se','vi','lo','hi','n','events','total',
+      'ev1','n1','ev0','n0','m1','sd1','m0','sd0','r','mean','sd','tp','fp','fn','tn',
+      'post','pre','none1','none0']).forEach(function(k) { if(det.mapping[k] !== undefined) used[det.mapping[k]]=true; });
     var out = [];
     table.headers.forEach(function (h, j) {
       if (used[j] || !String(h).trim()) return;
@@ -83,21 +86,43 @@
   function remlLL(y, v, x, t2) { var f = wls(y, v, x, t2), s = 0; for (var i = 0; i < y.length; i++) s += Math.log(v[i] + t2); return -0.5 * (s + Math.log(f.det) + f.rss); }
   function remlTau2(y, v, x) {
     var k = y.length, m = y.reduce(function (a, b) { return a + b; }, 0) / k, vy = y.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / Math.max(1, k - 1);
-    var hi = Math.max(10 * vy, 10 * Math.max.apply(null, v), 1e-6), best = 0, bl = remlLL(y, v, x, 0), N = 400, i;
-    for (i = 1; i <= N; i++) { var t = hi * Math.pow(i / N, 3), l = remlLL(y, v, x, t); if (l > bl) { bl = l; best = t; } }
-    var lo2 = best === 0 ? 0 : hi * Math.pow(Math.max(0, (Math.round(Math.cbrt(best / hi) * N) - 1)) / N, 3), hi2 = hi * Math.pow(Math.min(N, Math.round(Math.cbrt(best / hi) * N) + 1) / N, 3);
-    if (best === 0 && remlLL(y, v, x, hi2) <= bl) return 0;
-    var g = (Math.sqrt(5) - 1) / 2, a = lo2, b = hi2, c = b - g * (b - a), d = a + g * (b - a), fc = remlLL(y, v, x, c), fd = remlLL(y, v, x, d);
-    for (i = 0; i < 200; i++) { if (fc > fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = remlLL(y, v, x, c); } else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = remlLL(y, v, x, d); } if (b - a < 1e-14 * Math.max(1, b)) break; }
-    var t2 = (a + b) / 2;
-    // Polish the selected likelihood mode with the REML score, whose zero is
-    // better resolved than the flat likelihood (notably for year moderators).
-    var left = Math.max(0,t2-Math.max(1e-8,t2*1e-3)), right = t2+Math.max(1e-8,t2*1e-3);
-    if (wls(y,v,x,left).score > 0 && wls(y,v,x,right).score < 0) {
-      for (i=0;i<100;i++) { var mid=(left+right)/2; if(wls(y,v,x,mid).score>0) left=mid; else right=mid; }
-      t2=(left+right)/2;
+    // Normalize variance units and remove an affine trend (which leaves REML
+    // unchanged). This avoids cancellation when the fitted trend dwarfs noise.
+    var scale = Math.max(vy, Math.max.apply(null, v)), rootScale = Math.sqrt(scale);
+    if (!(scale > 0) || !isFinite(scale)) return NaN;
+    var trend = wls(y, v, x, 0);
+    y = y.map(function (a, i) { return (a - trend.b0 - trend.b1*x[i]) / rootScale; });
+    v = v.map(function (a) { return a / scale; });
+    var best = 0, bl = remlLL(y,v,x,0), left = 0, sl = wls(y,v,x,0).score;
+    if (!isFinite(bl) || !isFinite(sl)) return NaN;
+    var positiveAtZero = sl > 0, found = false;
+    // Search score sign changes, not sampled likelihood values. Begin below
+    // the smallest sampling variance, even when raw outcome variance is huge.
+    // Continue after the first mode: unequal variances can give multiple modes.
+    var upper = 1e12, right = Math.min.apply(null,v)*1e-8;
+    if (!(right > 0)) return NaN;
+    while (left < upper) {
+      right = Math.min(right,upper);
+      var sr = wls(y,v,x,right).score;
+      if (!isFinite(sr)) return NaN;
+      if (sl > 0 && sr <= 0) {
+        var a = left, b = right;
+        for (var i=0;i<100;i++) {
+          var mid = a+(b-a)/2, sm = wls(y,v,x,mid).score;
+          if (!isFinite(sm)) return NaN;
+          if (mid === a || mid === b) break;
+          if (sm > 0) a=mid; else b=mid;
+        }
+        var t2 = a+(b-a)/2, ll = remlLL(y,v,x,t2);
+        if (!isFinite(ll)) return NaN;
+        if (ll > bl || (positiveAtZero && !found)) { best=t2; bl=ll; }
+        found=true;
+      }
+      left=right; sl=sr; right*=2;
     }
-    return remlLL(y, v, x, t2) >= bl - 1e-12 ? t2 : best;
+    // A missing bracket must not masquerade as a zero-heterogeneity estimate.
+    if (sl > 0 || (positiveAtZero && !found)) return NaN;
+    return best*scale;
   }
   function metaReg(fx, xOf) {
     var C = core(), S = fx.studies.filter(function (s) { return isFinite(num(xOf(s))); }), k = S.length;

@@ -1,6 +1,16 @@
 import {test,expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 const ref=JSON.parse(readFileSync(new URL('./unit/analyse-moderators-r-validation.json',import.meta.url)));
+
+test('effect/SE confidence limits are not offered as exploratory moderators',async({page})=>{
+  await page.goto('/analyse-my-data/');
+  const text='study,yi,sei,lower,upper\nA,.1,.1,-.096,.296\nB,.3,.2,-.092,.692\nC,.2,.1,.004,.396\nD,.4,.3,-.188,.988';
+  await page.locator('#data').fill(text); await page.locator('#go').click();
+  await expect(page.locator('#mod-col')).toHaveCount(0);
+  await page.locator('#data').fill(text.split('\n').map((l,i)=>l+(i?`,${2000+i}`:',year')).join('\n'));
+  await page.locator('#go').click();
+  await expect(page.locator('#mod-col option')).toHaveText(['year (number: regression)']);
+});
 test('moderators: BCG regression, subgroups, missing values, refusals and unchanged main result',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   await page.goto('/analyse-my-data/');
