@@ -16,6 +16,7 @@
   var isNode = typeof module !== "undefined" && module.exports;
   var P = global.AlmPlan || require("./analysis-plan.js"), U = P.u, dep = U.dep, fmt = U.fmt, fmtP = U.fmtP, plural = U.plural;
   var E = function () { return dep("AlmNmaMultiarm", "nma-multiarm-v1.js"); }, T = function () { return dep("AlmTail", "upper-tail.js"); }, MA = function () { return dep("AlmMaCore", "ma-core.js"); };
+  var RR = function () { return dep("AlmRrCountPolicy", "rr-count-policy.js"); };
   var Z = 1.959963984540054, YES = [["yes", "Yes"], ["no", "No"]];
   var EST = [["REML", "REML"], ["DL", "DerSimonian-Laird"], ["ML", "Maximum likelihood"]];
   var NAME = { OR: "OR", RR: "RR", RD: "RD", MD: "MD", SMD: "SMD (Hedges' g)", HR: "HR", ratio: "ratio", effect: "effect" }, LONG = { HR: "hazard ratio", ratio: "ratio", effect: "effect", OR: "odds ratio", RR: "risk ratio", RD: "risk difference", MD: "mean difference", SMD: "standardised mean difference (Hedges' g)" };
@@ -105,7 +106,7 @@
       var nAll = counts ? A.filter(function (a) { return a.e === a.n; }).length : 0;
       if (dup) twice.push(id + " (" + dup + ")"); else if (A.length < 2) single.push(id);
       else if (counts && measure !== "RD" && A.every(function (a) { return a.e === 0; })) none.push(id);
-      else if (measure === "RR" && A.length > 2 && nAll === 1) rrBoundary.push(id); // preserve the netmeta compatibility limit for a zero arm variance
+      else if (measure === "RR" && RR().singleAllEvent(A)) rrBoundary.push(id);
       else if (measure === "OR" && nAll === A.length) full.push(id); // meta::pairwise keeps all-event RR pairs (with a special sampling variance below).
       else S.push({ id: id, arms: A, zero: zero });
     });
@@ -123,7 +124,7 @@
     if (single.length) notes.push(plural(single.length, "study") + " left out with a single usable arm, so nothing to compare: " + list(single) + ".");
     if (none.length) notes.push(plural(none.length, "study") + " left out with no events in any arm, which says nothing about " + LONG[measure] + "s: " + list(none) + ".");
     if (full.length) notes.push(plural(full.length, "study") + " left out because everyone had the event in every arm: " + list(full) + ".");
-    if (rrBoundary.length) notes.push(plural(rrBoundary.length, "study") + " left out: RR studies with three or more arms and exactly one all-event arm are not supported here because netmeta can fail on the zero arm variance: " + list(rrBoundary) + ". This compatibility limit does not apply to all-event pairs.");
+    if (rrBoundary.length) notes.push(plural(rrBoundary.length, "study") + " left out: " + RR().reason + ": " + list(rrBoundary) + ". This compatibility limit does not apply to all-event pairs.");
     return { counts: counts, measure: measure, scale: measure === "OR" || measure === "RR" ? "log" : "identity", S: S, notes: notes, graph: graph(S) };
   }
   function graph(S) { // who is compared with whom; nothing here looks at an outcome

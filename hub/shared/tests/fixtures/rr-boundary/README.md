@@ -36,3 +36,19 @@ The optional 0.99 covariance cap is unchanged. The supplied second-check note gi
 | Expected omission fit | Dynamic control | Same page fit after physically removing the invalid study |
 | Live R diagnostic | Optional dynamic check | Separate test; no installation or network; absence skips cleanly |
 | Production exclusion and fit | Dynamic | Derived from entered counts and their contrast variances |
+
+## PR 2223 arm-order repair
+
+`arm-orders.mjs` records the owner's synthetic S (35/35, 37/44, 81/99) and
+b1/b2/b3 network verbatim, plus two additional synthetic one-all-event studies.
+Unit and browser regressions exercise all six arm orders of each and of the
+earlier 21/21, 29/29, 61/64 study on both pages. Expected fits are computed from
+the retained base network; no research estimates are hardcoded.
+
+Both pages share the exact-count compatibility rule: an RR study with three or
+more arms and exactly one all-event arm is left out, with a visible reason.
+Reconstructing that arm's mathematically zero variance can round to either side
+of zero, so its computed sign must not decide inclusion. The existing
+negative-variance check still applies to other count-derived multi-arm studies;
+valid two-all-event studies, all-event pairs, other measures and supplied
+contrasts keep their existing rules. Golden R export carries the same exclusions.

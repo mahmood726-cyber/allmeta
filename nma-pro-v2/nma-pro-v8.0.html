@@ -249,6 +249,7 @@ R netmeta (v3.2-0) Reference:
 </div>
 <input type="file" id="fileInput" style="display:none" accept=".json,.csv" aria-label="File Input">
 <script src="../shared/poth.js"></script>
+<script src="../shared/rr-count-policy.js"></script>
 <script src="../shared/upper-tail.js"></script>
 <script>
 'use strict';
@@ -508,6 +509,12 @@ if(effectMeasure!=='RR')return[];
 const direct=s=>s.yi!=null&&String(s.yi).trim()!==''&&Number.isFinite(Number(s.yi))&&[s.vi,s.se].some(v=>v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>0);
 const excluded=[];this.studyUnits(input).forEach(u=>{
 if(u.indices.some(i=>direct(input[i])))return;
+// Match analyse-my-data's exact-count boundary before any variance arithmetic.
+// Deduplicate the same arm across pair rows; conflicting counts retain validation.
+const arms=new Map();let consistent=true;
+const num=v=>v==null||String(v).trim()===''?NaN:Number(v);
+u.indices.forEach(i=>{const s=input[i];[1,2].forEach(j=>{const t=String(s['treatment'+j]),a={e:num(s['events'+j]),n:num(s['n'+j])},previous=arms.get(t);if(previous&&(previous.e!==a.e||previous.n!==a.n))consistent=false;arms.set(t,a)})});
+if(consistent&&AlmRrCountPolicy.singleAllEvent([...arms.values()])){excluded.push({study:u.label,indices:u.indices,reason:AlmRrCountPolicy.reason+'; this page continues with the remaining studies'});return}
 const rows=u.indices.map(i=>computed[i]);
 if(rows.some(s=>s.yi===null||!Number.isFinite(s.yi)||!(s.vi>0)))return;
 const problem=this.checkMultiArmStudy(u.label,rows);
@@ -9695,7 +9702,7 @@ container.innerHTML=`<div class="alert alert--info mb-3"><span class="alert__ico
 container.innerHTML='<p class="text-secondary text-center">Export script, run in R, import JSON, then compare to produce golden parity summary.</p>'
 }}
 function exportRBenchmarkScript(){if(AppState.studies.length<2){Toast.show('Need at least 2 studies', "warn");return}const script=ExternalBenchmark.makeRScript(AppState.studies,{excludedStudies:rScriptOptions().excludedStudies,reference:AppState.reference,effectMeasure:AppState.effectMeasure,estimator:AppState.estimator,direction:AppState.direction});ExternalBenchmark.download(`nma-benchmark-${Date.now()}.R`,script,'text/plain');recordAudit('export_r_benchmark_script',{studies:AppState.studies.length,effectMeasure:AppState.effectMeasure,estimator:AppState.estimator});announce('R benchmark script exported')}
-function exportGoldenParityScript(){if(AppState.studies.length<2){Toast.show('Need at least 2 studies', "warn");return}let script=ExternalBenchmark.makeRScript(AppState.studies,{reference:AppState.reference,effectMeasure:AppState.effectMeasure,estimator:AppState.estimator,direction:AppState.direction});script=script.replace(/nma_external_benchmark\\.json/g,'nma_golden_parity.json');script=`# Golden Parity Harness Script (NMA Pro v8.1)\n# Run this script in R, then import nma_golden_parity.json into the Golden Parity panel.\n${script}`;ExternalBenchmark.download(`nma-golden-parity-${Date.now()}.R`,script,'text/plain');recordAudit('export_golden_parity_script',{studies:AppState.studies.length,effectMeasure:AppState.effectMeasure,estimator:AppState.estimator});announce('Golden parity R script exported')}
+function exportGoldenParityScript(){if(AppState.studies.length<2){Toast.show('Need at least 2 studies', "warn");return}let script=ExternalBenchmark.makeRScript(AppState.studies,{excludedStudies:rScriptOptions().excludedStudies,reference:AppState.reference,effectMeasure:AppState.effectMeasure,estimator:AppState.estimator,direction:AppState.direction});script=script.replace(/nma_external_benchmark\\.json/g,'nma_golden_parity.json');script=`# Golden Parity Harness Script (NMA Pro v8.1)\n# Run this script in R, then import nma_golden_parity.json into the Golden Parity panel.\n${script}`;ExternalBenchmark.download(`nma-golden-parity-${Date.now()}.R`,script,'text/plain');recordAudit('export_golden_parity_script',{studies:AppState.studies.length,effectMeasure:AppState.effectMeasure,estimator:AppState.estimator});announce('Golden parity R script exported')}
 function exportBenchmarkTemplate(){const payload=ExternalBenchmark.template();ExternalBenchmark.download(`nma-benchmark-template-${Date.now()}.json`,JSON.stringify(payload,null,2),'application/json');recordAudit('export_benchmark_template',{});announce('Benchmark template exported')}
 function importExternalBenchmark(){const input=document.createElement('input');input.type='file';input.accept='.json';input.onchange=e=>{const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const raw=JSON.parse(String(ev.target?.result||''));const normalized=ExternalBenchmark.normalize(raw);AppState.externalBenchmark=normalized;AppState.externalComparison=null;const container=document.getElementById('externalBenchmarkContainer');if(container){const scoreCount=Object.keys(normalized.pscores||{}).length;container.innerHTML=`<div class="alert alert--info mb-3"><span class="alert__icon"></span><div class="alert__text"><strong>External benchmark loaded</strong><br>Source: ${Security.escapeHtml(normalized.source)} | Treatments with p-scores: ${scoreCount}</div></div><p class="text-sm text-secondary">Click "Compare vs External" to compute concordance.</p>`}renderGoldenParitySummary(null,normalized);recordAudit('import_external_benchmark',{filename:file.name,source:normalized.source,pscoreCount:Object.keys(normalized.pscores||{}).length});refreshPostAnalysisSynthesis('external_import',true);announce('External benchmark imported')}catch(err){Toast.show('Benchmark import failed: '+err.message, "warn")}};reader.readAsText(file)};input.click()}
 function importGoldenParityResults(){importExternalBenchmark()}
