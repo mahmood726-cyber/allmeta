@@ -24,7 +24,11 @@ test('gosh live sampled DL uses all 37 captured draws',async({page})=>{
  test.setTimeout(300000);await page.goto(url);
  // Explicit deterministic software fixture; no clinical source claims.
  await page.locator('#src').fill(Array.from({length:16},(_,i)=>`${(13+137*i)/100}, ${(231+70*i)/1000}, Fixture ${i+1}`).join('\n'));
- await page.locator('#model').selectOption('DL');await page.locator('#btn-run').click();await page.locator('#n-sample').fill('37');
+ await page.locator('#model').selectOption('DL');await page.locator('#btn-run').click();
+ // Auto also starts background exact enumeration for 16 studies. Explicitly rerun in
+ // sampling-only mode so live validation checks the 37 draws shown on screen.
+ await page.locator('#enum-mode').selectOption('sample');await page.locator('#n-sample').fill('37');await page.locator('#btn-run').click();
+ await expect(page.locator('#m-n')).toHaveText('37');
  const r=await page.evaluate(()=>AlmGoshValidation.runLive());expect(r.rows.filter(x=>!x.pass)).toEqual([]);expect(r.rows).toHaveLength(37*7+11);
  console.log('GOSH LIVE SAMPLED DL',r.rows.length+'/'+r.rows.length);
 });
