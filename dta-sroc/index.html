@@ -458,7 +458,7 @@
     function analyse(state) {
       const B = window.AlmDTABivariate;
       const parsed = parseStudies(state.data, state.cov);
-      const opts = { method: state.method || "reml", correctionControl: state.cc || "all", highestStart: bestStart };
+      const opts = { method: state.method || "reml", correctionControl: state.cc || "all", highestStart: typeof bestStart !== "undefined" && bestStart };
       const rows = parsed.studies.map(s => ({ tp: s.tp, fp: s.fp, fn: s.fn, tn: s.tn }));
       const errors = [];
       const studies = withPoints(parsed.studies, opts.correctionControl);
