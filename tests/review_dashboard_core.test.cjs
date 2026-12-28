@@ -40,3 +40,9 @@ test("state round-trips and rejects junk", () => {
   assert.strictEqual(D.decodeState("%%%"), null);
   assert.deepStrictEqual(D.decodeState(D.encodeState({ text: "x", method: "evil", exclude: ["a", -1, 1] })).exclude, [1]);
 });
+test("spec curve has 9 settings x (1 + k) analyses, sorted", () => {
+  const sc = D.specCurve(S, {});
+  assert.strictEqual(sc.n, 9 * (1 + 13)); assert.strictEqual(sc.counts.down + sc.counts.up + sc.counts.unclear, sc.n);
+  for (let i = 1; i < sc.items.length; i++) assert.ok(sc.items[i].fit.mu >= sc.items[i - 1].fit.mu);
+  assert.strictEqual(D.specCurve(S, { exclude: [0] }).n, 9 * 13);
+});

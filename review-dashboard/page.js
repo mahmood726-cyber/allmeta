@@ -155,7 +155,19 @@
     t.appendChild(tb); host.appendChild(t);
   }
 
-  function draw() { drawStory(); drawForest(); drawFunnel(); drawCum(); drawSweep(); }
+  window.AlmDashSync = function () { if (!st) return; $("method").value = st.method; $("knha").checked = st.knha; $("knha").disabled = st.method === "FE"; };
+  var dirty = true;
+  function draw() { dirty = true; if (!$("explore").hidden) paintExplore(); else if (window.AlmStory) { dirty = false; window.AlmStory.render($("article"), st); } }
+  function paintExplore() { dirty = false; drawStory(); drawForest(); drawFunnel(); drawCum(); drawSweep(); window.AlmStory.drawSpec($("specbox"), st, function () { $("method").value = st.method; $("knha").checked = st.knha; draw(); }); }
+  function tab(which) {
+    var ex = which === "explore"; $("explore").hidden = !ex; $("article").hidden = ex;
+    $("tab-story").setAttribute("aria-selected", String(!ex)); $("tab-explore").setAttribute("aria-selected", String(ex));
+    $("tab-story").className = ex ? "" : "primary"; $("tab-explore").className = ex ? "primary" : "";
+    if (!st) return; if (ex) paintExplore(); else window.AlmStory.render($("article"), st);
+  }
+  $("tab-story").addEventListener("click", function () { tab("story"); });
+  $("tab-explore").addEventListener("click", function () { tab("explore"); });
+  window.AlmDashGoExplore = function () { tab("explore"); window.scrollTo(0, 0); };
 
   function shareUrl() { return location.href.split("#")[0] + "#v=" + D.encodeState({ text: st.text, method: st.method, knha: st.knha, exclude: st.exclude }); }
 

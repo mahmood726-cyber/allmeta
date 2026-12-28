@@ -50,6 +50,24 @@
     return out;
   }
 
+  /* Every analysis a reader could defend at once: each method setting, with all studies and with each one study left out.
+   * Sorted by estimate, so the spread of answers is one picture (a specification curve). */
+  function specCurve(studies, cfg) {
+    var skip = {}, out = [];
+    (cfg.exclude || []).forEach(function (i) { skip[i] = true; });
+    var drops = [null]; studies.forEach(function (s, i) { if (!skip[i]) drops.push(i); });
+    METHODS.forEach(function (m) { [false, true].forEach(function (k) {
+      if (m === "FE" && k) return;
+      drops.forEach(function (d) {
+        var f = fit(studies, { method: m, knha: k, exclude: (cfg.exclude || []).concat(d === null ? [] : [d]) });
+        if (f) out.push({ method: m, knha: k, dropped: d, fit: f, side: side(f) });
+      });
+    }); });
+    out.sort(function (a, b) { return a.fit.mu - b.fit.mu; });
+    var n = out.length, cnt = { down: 0, up: 0, unclear: 0 }; out.forEach(function (x) { cnt[x.side]++; });
+    return { items: out, n: n, counts: cnt };
+  }
+
   /* Studies in order (by year when every study has one), pooled one more at a time from the second. */
   function cumulative(studies, cfg) {
     var idx = studies.map(function (s, i) { return i; }).filter(function (i) { return (cfg.exclude || []).indexOf(i) < 0; });
@@ -108,7 +126,7 @@
     } catch (e) { return null; }
   }
 
-  var api = { METHODS: METHODS, back: back, nullOf: nullOf, fit: fit, side: side, leaveOneOut: leaveOneOut, methodSweep: methodSweep, cumulative: cumulative, verdict: verdict, encodeState: encodeState, decodeState: decodeState };
+  var api = { METHODS: METHODS, back: back, nullOf: nullOf, fit: fit, side: side, leaveOneOut: leaveOneOut, methodSweep: methodSweep, cumulative: cumulative, specCurve: specCurve, verdict: verdict, encodeState: encodeState, decodeState: decodeState };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmReviewDash = api;
 })(typeof window !== "undefined" ? window : globalThis);

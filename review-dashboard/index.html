@@ -38,15 +38,34 @@
     .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(24rem,100%),1fr));gap:1rem}
     table{border-collapse:collapse;font-size:.84rem;width:100%} th,td{padding:.25rem .5rem;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} th:first-child,td:first-child{text-align:left}
     .tablewrap{overflow-x:auto} td.flip{color:var(--warn);font-weight:700}
+    .article{max-width:46rem;margin:.5rem auto 2rem;font-family:Georgia,"Times New Roman",serif}
+    .article .headline{font-size:clamp(1.9rem,4.4vw,2.8rem);line-height:1.12;font-weight:700;margin:1.2rem 0 .6rem;letter-spacing:-.01em}
+    .article .deck{font-size:1.2rem;color:var(--muted);margin:0 0 1.2rem;line-height:1.45}
+    .article .byline{font:600 .7rem system-ui,sans-serif;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);border-top:3px solid var(--ink);padding-top:.5rem}
+    .article section{margin:3.2rem 0;opacity:1;transition:opacity .6s,transform .6s}
+    .article.fx section.pre{opacity:0;transform:translateY(14px)}
+    .article h2{font-size:1.55rem;line-height:1.2;margin:.2rem 0 .6rem}
+    .article .k{font:800 .68rem system-ui,sans-serif;text-transform:uppercase;letter-spacing:.16em;color:var(--accent)}
+    .article p{font-size:1.14rem;line-height:1.6;margin:.5rem 0}
+    .article figure{margin:1rem 0 0;padding:0}
+    .article figcaption{font:.78rem/1.4 system-ui,sans-serif;color:var(--muted);margin-top:.3rem}
+    .article .num{font-weight:700;border-bottom:2px solid var(--accent)}
+    .article .note{font:.86rem/1.5 system-ui,sans-serif;color:var(--muted);border-top:1px solid var(--border);padding-top:.6rem;margin-top:3rem}
+    .article .cta{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.2rem}
+    #progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:9}
+    .tabs button[aria-selected="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+    @media (prefers-color-scheme:dark){.tabs button[aria-selected="true"]{color:#0d1520}}
     [hidden]{display:none!important}
   </style>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/egger.js"></script>
   <script src="../shared/analyse-my-data.js"></script>
   <script src="../shared/review-dashboard-core.js"></script>
+  <script src="story.js"></script>
   <script src="../analyse-my-data/examples.js"></script>
 </head>
 <body>
+<div id="progress" aria-hidden="true"></div>
 <header>
   <h1>Review dashboard</h1>
   <p>Forest plot, funnel plot, cumulative story and summary on one screen, all updating together. Click a study to leave it out, change the method, and read in plain words whether the conclusion moves. Your data stay in this browser.</p>
@@ -70,13 +89,18 @@
     </section>
   </div>
   <div id="out" hidden>
+    <div class="row tabs" role="tablist"><button type="button" role="tab" id="tab-story" aria-selected="true" class="primary">Read it as a story</button><button type="button" role="tab" id="tab-explore" aria-selected="false">Explore it yourself</button></div>
+    <article id="article" class="article" aria-label="The result as a story"></article>
+    <div id="explore" hidden>
     <section class="panel" id="story"></section>
     <section class="panel"><h2>Forest plot <span class="hint">(click or press Enter on a row to leave that study out)</span></h2><div id="forest"></div></section>
     <div class="grid2">
       <section class="panel"><h2>Funnel plot <span class="hint">(click a point)</span></h2><div id="funnel"></div></section>
       <section class="panel"><h2>Cumulative: how the answer built up</h2><div id="cum"></div></section>
     </div>
+    <section class="panel"><h2>Every reasonable analysis at once <span class="hint">(hover; click to adopt)</span></h2><div id="specbox"></div></section>
     <section class="panel"><h2>Does the method matter?</h2><div class="tablewrap" id="sweep"></div></section>
+    </div>
     <p class="hint">Pooling is the same code the other pages use (shared/ma-core.js, checked against R metafor). This page reports sensitivity; it does not judge study quality or decide what the result means for care.</p>
   </div>
 </main>
