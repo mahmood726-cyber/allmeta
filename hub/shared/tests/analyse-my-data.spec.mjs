@@ -104,3 +104,14 @@ test('a row with more fields than the header is named and left out, never analys
   await expect(out).not.toContainText('does not have the 3 fields');
   expect(errors).toEqual([]);
 });
+
+test('effect + SE table: an SE far off scale and a repeated study are named, with the row numbers intact', async ({ page }) => {
+  const errors = await open(page);
+  const rows = ['study,yi,sei']; for (let i = 0; i < 12; i++) rows.push('S' + i + ',' + (0.2 + 0.05 * (i % 4)) + ',' + (0.1 + 0.02 * (i % 5)));
+  rows[4] = 'S3,0.25,0.01'; rows[8] = 'S7,0.3,3';
+  await page.locator('#data').fill(rows.join('\n'));
+  await page.locator('#go').click();
+  await expect(page.locator('#out')).toContainText('standard error in row 4 is much smaller');
+  await expect(page.locator('#out')).toContainText('standard error in row 8 is much larger');
+  expect(errors).toEqual([]);
+});

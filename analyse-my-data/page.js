@@ -16,23 +16,24 @@
   function fmt(x) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); if (a > 0 && a < 0.001) return x.toPrecision(2); return x.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3); }
   function download(text, name, type) { var u = URL.createObjectURL(new Blob([text], { type: type || "text/plain;charset=utf-8" })), a = el("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(u); }, 1500); }
     // ---- extra data checks (shared/data-checks.js): only findings the built-in checks do not already give ----
-  var NEW_CODES = { ARMS_SWAPPED: 1, IDENTICAL_ARMS: 1, SD_TOO_SMALL: 1, CI_ASYMMETRIC: 1 };
+  var NEW_CODES = { ARMS_SWAPPED: 1, IDENTICAL_ARMS: 1, SD_TOO_SMALL: 1, CI_ASYMMETRIC: 1, SE_SCALE_ODD: 1 };
   function addDataChecks(table, det, fx, findings, host) {
-    if (!window.AlmDataChecks || ["binary", "continuous", "effect-ci"].indexOf(det.type) < 0) return;
+    if (!window.AlmDataChecks || ["binary", "continuous", "effect-ci", "effect-se"].indexOf(det.type) < 0) return;
     var m = det.mapping, ids = [], recs = [];
     function g(row, role) { var x = String(row[m[role]]).replace(",", "."); return Number(x); }
     fx.studies.forEach(function (st) {
       var r = table.rows[st.row - 1], o = { label: st.label };
       var roles = det.type === "binary" ? ["ev1", "n1", "ev0", "n0"] : det.type === "continuous" ? ["m1", "sd1", "n1", "m0", "sd0", "n0"] : ["est", "lo", "hi"];
       roles.forEach(function (k) { o[k] = g(r, k); });
-      if (det.type === "effect-ci") o.ratio = fx.scale === "log";
+      if (det.type === "effect-se") { o.est = g(r, "est"); o.se = m.se !== undefined ? g(r, "se") : Math.sqrt(g(r, "vi")); }
+      if (det.type === "effect-ci" || det.type === "effect-se") o.ratio = fx.scale === "log";
       ids.push(st.row); recs.push(o);
     });
     var have = {}; findings.forEach(function (f) { have[f.code] = true; });
     window.AlmDataChecks.check(det.type, recs).forEach(function (f) {
-      if (!(NEW_CODES[f.code] || (f.code === "EFFECT_OUTLIER" && !have.OUTLIER))) return;
+      if (!(NEW_CODES[f.code] || (f.code === "EFFECT_OUTLIER" && !have.OUTLIER) || (f.code === "DUPLICATE_STUDY" && det.type === "effect-se" && !have.DUP_ROW))) return;
       var rows = f.rows.map(function (i) { return ids[i - 1]; });
-      var nf = { severity: f.severity, code: f.code, rows: rows, msg: f.msg.replace(/Row [\d, ]+/, "Row " + rows.join(", ")).replace(/row [\d, ]+/, "row " + rows.join(", ")) };
+      var nf = { severity: f.severity, code: f.code, rows: rows, msg: f.msg.replace(/Row \d+(?:, \d+)*/, "Row " + rows.join(", ")).replace(/row \d+(?:, \d+)*/, "row " + rows.join(", ")) };
       findings.push(nf);
       host.appendChild(msg(nf.severity === "error" ? "err" : "warn", (nf.severity === "error" ? "Problem: " : "Check: ") + nf.msg));
     });
