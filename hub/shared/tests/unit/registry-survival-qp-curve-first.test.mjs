@@ -77,4 +77,5 @@ test('a large arm stops after a capped number of single-patient corrections and 
   assert.ok(s.max_refinements<=5,'cap falls with arm size');
   assert.ok(ms<60000,`took ${ms} ms`);
   if(out.constraints.total_events.difference!==0) assert.equal(s.refinement_capped,true);
+  if(s.refinement_capped){const r=out.constraints.total_events.reason;assert.match(r,/stopped at its limit/);assert.match(r,/closer total may exist/);assert.doesNotMatch(r,/bind/);}
 });

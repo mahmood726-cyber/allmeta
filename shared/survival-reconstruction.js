@@ -684,7 +684,10 @@
       if (ipd.length !== N || deviation > .01+1e-12 || points.some(p=>Math.abs(p.posted-p.reconstructed)>1))
         throw new Error('Curve/risk-table postcondition failed; no pseudo-IPD emitted');
       const difference = requested == null ? null : rebuilt-requested, met = difference === 0;
-      const reason = requested != null && !met ?
+      const capped = !!(solver && solver.refinement_capped);
+      const reason = requested != null && !met && capped ?
+        'The search for a closer total stopped at its limit of ' + solver.max_refinements + ' single-patient corrections for an arm of this size; a closer total may exist. The curve and risk table were kept.' :
+        requested != null && !met ?
         (difference < 0 ? 'Upper event limit: curve tolerance (0.01), risk-table departures and censor-only unobserved tail bind. ' :
           'Lower event limit: the posted curve requires more failures with these risk-table departures. ') +
         'Closest total found by bounded integer censor placement, not a global infeasibility proof.' : null;
