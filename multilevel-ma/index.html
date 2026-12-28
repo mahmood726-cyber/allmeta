@@ -28,7 +28,7 @@
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 26rem) 1fr; align-items: start; }
     @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
-    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
+    .panel { min-width:0; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     textarea { width: 100%; min-height: 11rem; padding: 0.5rem 0.65rem;
@@ -60,6 +60,8 @@
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/multilevel-reml.js"></script>
   <script src="../shared/build-info.js"></script>
+  <script src="../shared/cluster-loo.js"></script>
+  <script src="../shared/cluster-loo-ui.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/ma-pooled-v1.js"></script>
@@ -131,10 +133,11 @@
         <div id="alm-export-mount"></div>
       </div>
       <div id="alm-grade-push" class="actions" style="margin-top:0.5rem;"></div>
+      <section id="cluster-loo" style="margin-top:1.5rem;min-width:0"></section>
     </section>
   </main>
   <footer>
-    For moderators (including categories) or leave-one-study-out on a three-level model, use <a href="../crossed-ma/">crossed and multilevel random effects</a> with <code>study/esid</code> as the random effects. Head the table there <code>study, esid, yi, vi</code>, then any moderator columns; <code>esid</code> numbers the effect sizes (a column headed <code>effect</code> would be read as the effect size itself). Variance decomposition: var(&theta;_ij) = &sigma;&sup2;_ij (within-effect sampling) + <span data-gloss="tau2">&tau;&sup2;_within</span> (within-study heterogeneity across effect sizes) + &tau;&sup2;_study (between-study). Foundational 3-level MA: Konstantopoulos S. <em>Res Synth Methods</em> 2011;2:61&ndash;76. Two estimators are shown: an iterated method-of-moments per Cheung MWL. <em>Psychol Methods</em> 2014;19:211&ndash;229 (MoM), and an <strong>exact REML</strong> fit (<code>shared/multilevel-reml.js</code>) that matches <code>metafor::rma.mv(yi, vi, random=~1|study/effect)</code> to ~1e-7 on μ, SE, both variance components and the log-likelihood (verified &mdash; <code>multilevel-reml-parity.spec.mjs</code>). REML is the recommended result, and the forest-plot diamond, the pooled row and the exports use it. For robust inference with highly clustered data, RVE is the gold standard: Hedges LV, Tipton E, Johnson MC. <em>Res Synth Methods</em> 2010;1:39&ndash;65 &mdash; the REML CI uses the normal 0.975 quantile; the MoM block also shows a floored residual-scale t interval with cluster degrees of freedom, which is not cluster-robust inference, so small-cluster Type-I error is inflated; treat the report as descriptive when number-of-clusters &lt; 10.
+    For moderators (including categories) on a three-level model, use <a href="../crossed-ma/">crossed and multilevel random effects</a> with <code>study/esid</code> as the random effects. Head the table there <code>study, esid, yi, vi</code>, then any moderator columns; <code>esid</code> numbers the effect sizes (a column headed <code>effect</code> would be read as the effect size itself). Variance decomposition: var(&theta;_ij) = &sigma;&sup2;_ij (within-effect sampling) + <span data-gloss="tau2">&tau;&sup2;_within</span> (within-study heterogeneity across effect sizes) + &tau;&sup2;_study (between-study). Foundational 3-level MA: Konstantopoulos S. <em>Res Synth Methods</em> 2011;2:61&ndash;76. Two estimators are shown: an iterated method-of-moments per Cheung MWL. <em>Psychol Methods</em> 2014;19:211&ndash;229 (MoM), and an <strong>exact REML</strong> fit (<code>shared/multilevel-reml.js</code>) that matches <code>metafor::rma.mv(yi, vi, random=~1|study/effect)</code> to ~1e-7 on μ, SE, both variance components and the log-likelihood (verified &mdash; <code>multilevel-reml-parity.spec.mjs</code>). REML is the recommended result, and the forest-plot diamond, the pooled row and the exports use it. For robust inference with highly clustered data, RVE is the gold standard: Hedges LV, Tipton E, Johnson MC. <em>Res Synth Methods</em> 2010;1:39&ndash;65 &mdash; the REML CI uses the normal 0.975 quantile; the MoM block also shows a floored residual-scale t interval with cluster degrees of freedom, which is not cluster-robust inference, so small-cluster Type-I error is inflated; treat the report as descriptive when number-of-clusters &lt; 10.
   </footer>
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -410,6 +413,7 @@
 
     // ---- results storage for export ----
     var _lastResults = null, _lastReml = null;
+    var clusterLoo = window.AlmClusterLooUI && window.AlmClusterLooUI.mount({target:'cluster-loo',model:'REML',basename:'multilevel-ma',watch:['src']});
     window.__almReml = function () { return _lastReml; };
 
     // Validation uses the same parser and render path as the Fit button.
@@ -428,6 +432,7 @@
     function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); }
     // The reason for a refusal is shown where the results were, so it cannot be missed.
     function clearOutputs(reason) {
+      if (clusterLoo) clusterLoo.reset();
       _lastResults = null; _lastReml = null;
       document.getElementById('summary').innerHTML = reason ? '<p class="refusal" role="alert">' + escHtml(reason) + '</p>' : '';
       document.getElementById('body').innerHTML = '';
@@ -519,6 +524,7 @@
     function fmtP(p) { return !Number.isFinite(p) ? '—' : p < 1e-4 ? '&lt; 0.0001' : p.toFixed(4); }
 
     function run() {
+      if (clusterLoo) clusterLoo.reset();
       var parsed = parseDetailed(document.getElementById('src').value);
       var rows = parsed.rows;
       var notes = parsed.refused.map(function (r) { return 'line ' + r.line + ': ' + r.why; });
@@ -566,6 +572,7 @@
 
       // Exact REML fit (matches metafor::rma.mv ~1|study/effect): the headline result.
       _lastReml = reml;
+      if (clusterLoo) clusterLoo.set({rows:rows.map(function (r) { return {cluster:r.study,y:r.te,v:r.se*r.se}; }),fit:reml});
       {
         document.getElementById('summary').innerHTML +=
           '<table style="margin-top:.6rem"><caption style="text-align:left;font-weight:600;font-size:.85rem;padding:.2rem 0">REML (exact &mdash; matches <code>metafor::rma.mv</code>)</caption><tbody>' +
@@ -896,7 +903,7 @@
       // The #alm-plus extras and the #alm-lik likelihood panel are kept out of the original autosave
       // so its keys and positional idx:N indices stay exactly as before the extras were added.
       AlmAutosave.install({ appKey: 'multilevel-ma', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-lik *):not(#alm-che *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-lik *):not(#alm-che *):not(#cluster-loo *)'; }) });
     }
   });
 })();

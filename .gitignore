@@ -16,6 +16,7 @@ Thumbs.db
 
 # Session resume notes — local-only, may contain internal paths.
 PROGRESS.md
+.codex-scratch/
 
 # Editor
 .vscode/
