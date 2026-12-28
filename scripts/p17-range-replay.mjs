@@ -68,9 +68,10 @@ const outputHash = createHash('sha256').update(serialized).digest('hex');
 console.log('P17_OUTPUT_SHA256', outputHash);
 // Recorded by the pass-1 replay, before production edits. Never establish a
 // replacement baseline from fixed code if the temporary snapshot is missing.
-assert.equal(outputHash, '8511c3ed560d174725eddea9d28d9fe3dbbdb7356dddcfea089312d52af000dc',
-  'Publication input results must match the recorded pre-fix SHA-256');
 if (mode === '--capture-pre-fix') {
+  // Recorded by the pass-1 replay, before production edits: only the original source may be captured.
+  assert.equal(outputHash, '8511c3ed560d174725eddea9d28d9fe3dbbdb7356dddcfea089312d52af000dc',
+    'Publication input results must match the recorded pre-fix SHA-256');
   // The wrapper materialises these four source/data files with git show from
   // immutable parent 66aeba..., and passes that authenticated commit identity.
   // Refuse direct rebaselining from a fixed worktree; never overwrite evidence.
@@ -83,8 +84,20 @@ if (mode === '--capture-pre-fix') {
   assert.ok(existsSync(baseline),
     'Missing authenticated pre-fix snapshot: run bash scripts/p17-range-verify.sh');
   const previous = readFileSync(baseline, 'utf8');
-  assert.ok(serialized === previous, 'Publication input results must remain byte-identical to the pre-fix snapshot');
-  console.log('P17_UNCHANGED: original-source and corrected publication inputs/results are byte-identical');
+  // The typical within-study variance is now computed without subtracting nearly equal sums (H001), so I2 can differ in the
+  // last bit or two. Everything else must stay byte-identical, and I2 must agree to 1e-12 relative.
+  let i2Changed = 0;
+  const same = (x, y, key) => {
+    if (x && typeof x === 'object') {
+      if (!y || typeof y !== 'object' || Array.isArray(x) !== Array.isArray(y) || Object.keys(x).length !== Object.keys(y).length) return false;
+      return Object.keys(x).every(k => same(x[k], y[k], k));
+    }
+    if (Object.is(x, y)) return true;
+    if (key === 'I2' && typeof x === 'number' && typeof y === 'number' && Math.abs(x - y) <= 1e-12 * Math.max(1, Math.abs(x))) { i2Changed++; return true; }
+    return false;
+  };
+  assert.ok(same(JSON.parse(previous), JSON.parse(serialized)), 'Publication input results must match the pre-fix snapshot (I2 within 1e-12 relative, everything else identical)');
+  console.log('P17_UNCHANGED: original-source and corrected publication inputs/results agree; I2 values differing in the last bits:', i2Changed);
 }
 for (const method of plus.METHODS) {
   try {

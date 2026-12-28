@@ -3220,16 +3220,6 @@
     "function": "pool"
   },
   {
-    "file": "dta-sroc/uni-panel.js",
-    "line": 152,
-    "old": "swf - sum(wf.map((w) => w * w)) / swf",
-    "weights": "wf",
-    "total": "swf",
-    "id": "762487ddf2",
-    "anchor": "((w, i) => w * y[i])) / swr, vr = 1 / swr;\r\n      const ci = qProfile(y, v, level), vt = (k - 1) / (",
-    "function": "pool"
-  },
-  {
     "file": "nma-dose-response-app/e156-submission/assets/nma-studio-standalone.html",
     "line": 1474,
     "old": "a-n.reduce((e,t)=>e+t*t,0)/a",

@@ -213,8 +213,9 @@
     }, tol, function (t) { return ll(mu, t, y, se); });
   }
   function i2h(se, tau2h) {
-    var k = se.length, wi = se.map(function (s) { return 1 / (s * s); }), sw = sum(wi), sw2 = sum(wi.map(function (w) { return w * w; }));
-    var s2h = sw * (k - 1) / (sw * sw - sw2);
+    var k = se.length, sw = 0, cross = 0;
+    se.forEach(function (s) { var w = 1 / (s * s); cross += w * sw; sw += w; });
+    var s2h = (k - 1) / (2 * (cross / sw));
     return 100 * tau2h / (s2h + tau2h);
   }
 

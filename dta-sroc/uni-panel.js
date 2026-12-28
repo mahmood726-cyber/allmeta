@@ -149,7 +149,9 @@
       const muF = sum(wf.map((w, i) => w * y[i])) / swf, Q = sum(wf.map((w, i) => w * (y[i] - muF) * (y[i] - muF)));
       const tau2 = Q < k - 1 ? 0 : (function (dlScale) { return (wf).length < 2 || !(dlScale > 0) ? 0 : (Q - k + 1) / dlScale; })(/* dl-scale:f8670b86de */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wf, swf));
       const wr = v.map((x) => 1 / (x + tau2)), swr = sum(wr), est = sum(wr.map((w, i) => w * y[i])) / swr, vr = 1 / swr;
-      const ci = qProfile(y, v, level), vt = (k - 1) / (/* dl-scale:762487ddf2 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wf, swf));
+      let prefix = 0, cross = 0;
+      for (const w of wf) { cross += w * prefix; prefix += w; }
+      const ci = qProfile(y, v, level), vt = (k - 1) / (2 * (cross / swf));
       Object.assign(out, { estimate: est, se: Math.sqrt(vr), tau2, tau: Math.sqrt(tau2), tau2_lower: ci.lower, tau2_upper: ci.upper,
         Q, Qdf: k - 1, Qp: pchisqUpper(Q, k - 1), I2: Q > 0 ? Math.max(0, 100 * (Q - (k - 1)) / Q) : 0,
         I2_lower: 100 * ci.lower / (ci.lower + vt), I2_upper: 100 * ci.upper / (ci.upper + vt), weights: wr.map((w) => 100 * w / swr) });

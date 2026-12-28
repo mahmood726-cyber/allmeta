@@ -85,7 +85,9 @@ class AdvancedMetaAnalysis {
         const totalVar = tau2Between + tau2Within;
         const fw = data.map(d => 1 / d[opts.viVar]);
         const sumFw = fw.reduce((a, b) => a + b, 0);
-        const typicalV = (n - 1) * sumFw / (sumFw * sumFw - fw.reduce((a, w) => a + w * w, 0));
+        let prefix = 0, cross = 0;
+        for (const w of fw) { cross += w * prefix; prefix += w; }
+        const typicalV = (n - 1) / (2 * (cross / sumFw));
         const I2Level2 = tau2Within / (totalVar + typicalV) * 100;
         const I2Level3 = tau2Between / (totalVar + typicalV) * 100;
         const I2Total = I2Level2 + I2Level3;

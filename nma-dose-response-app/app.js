@@ -5591,11 +5591,12 @@ S4,DrugC,35,1.02,0.16`;
   function rmaHeterogeneity(y, v, tau2) {
     const w = v.map(vi => 1 / vi);
     const sw = w.reduce((a, b) => a + b, 0);
-    const sw2 = w.reduce((a, b) => a + b * b, 0);
+    let prefix = 0, cross = 0;
+    for (const wi of w) { cross += wi * prefix; prefix += wi; }
     const k = y.length;
     const mu = w.reduce((s, wi, i) => s + wi * y[i], 0) / sw;
     const Q = w.reduce((s, wi, i) => s + wi * (y[i] - mu) * (y[i] - mu), 0);
-    const s2 = (k - 1) * sw / (sw * sw - sw2);
+    const s2 = (k - 1) / (2 * (cross / sw));
     if (!(k > 1) || !Number.isFinite(s2) || !(s2 > 0)) return { Q, I2: 0, H2: 1 };
     const t2 = Math.max(0, tau2);
     return { Q, I2: 100 * t2 / (t2 + s2), H2: (t2 + s2) / s2 };

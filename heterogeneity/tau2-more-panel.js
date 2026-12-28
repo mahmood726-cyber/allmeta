@@ -78,9 +78,9 @@
     return ci.uniroot(f, 0, hi, 0);
   }
   function typicalVar(vi) {
-    var sw = 0, sw2 = 0, k = vi.length;
-    for (var i = 0; i < k; i++) { var w = 1 / vi[i]; sw += w; sw2 += w * w; }
-    return (k - 1) * sw / (sw * sw - sw2);
+    var sw = 0, cross = 0, k = vi.length;
+    for (var i = 0; i < k; i++) { var w = 1 / vi[i]; cross += w * sw; sw += w; }
+    return (k - 1) / (2 * (cross / sw));
   }
   // pooled estimate with weights 1/(v + t2), or with user weights a (rma(weights = a)): b = sum(a y)/sum(a),
   // var(b) = sum(a^2 (v + t2)) / sum(a)^2

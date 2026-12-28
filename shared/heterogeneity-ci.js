@@ -75,9 +75,9 @@
     var k = studies.length, df = k - 1;
     if (df < 1) return null;
     var w0 = studies.map(function (s) { return 1 / _v(s); });
-    var sw0 = w0.reduce(function (a, b) { return a + b; }, 0);
-    var sw0sq = w0.reduce(function (a, b) { return a + b * b; }, 0);
-    var s2 = (k - 1) * sw0 / (sw0 * sw0 - sw0sq); // Higgins-Thompson typical within-study variance
+    var sw0 = 0, cross = 0;
+    w0.forEach(function (w) { cross += w * sw0; sw0 += w; });
+    var s2 = (k - 1) / (2 * (cross / sw0)); // Higgins-Thompson typical within-study variance
     var Q0 = _genQ(studies, 0);
     var qLo = chiSqQuantile(alpha / 2, df);       // small target → large τ² (upper bound)
     var qHi = chiSqQuantile(1 - alpha / 2, df);   // large target → small τ² (lower bound)

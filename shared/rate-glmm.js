@@ -490,7 +490,7 @@
     return q;
   }
   // "Typical" sampling variance (Higgins & Thompson), as metafor: (k - 1) * sum(w) / (sum(w)^2 - sum(w^2)).
-  function typicalV(v) { var sw = 0, sw2 = 0; v.forEach(function (x) { sw += 1 / x; sw2 += 1 / (x * x); }); return (v.length - 1) * sw / (sw * sw - sw2); }
+  function typicalV(v) { var sw = 0, cross = 0; v.forEach(function (x) { var w = 1 / x; cross += w * sw; sw += w; }); return (v.length - 1) / (2 * (cross / sw)); }
 
   function finish(out, est, se, tau2, opts, k) {
     var level = opts.level || 0.95, crit = opts.test === "t" ? qt(1 - (1 - level) / 2, k - 1) : qnorm(1 - (1 - level) / 2);

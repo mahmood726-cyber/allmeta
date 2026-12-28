@@ -94,19 +94,26 @@
     if (usable.length >= 2) {
       var theta = usable.map(function (r) { return r.est; });
       var V = usable.map(function (r) { return r.se * r.se; });
-      var q = theta.length, m = q - 1;
-      var d = []; for (var a = 0; a < m; a++) d.push(theta[a + 1] - theta[a]);   // adjacent diffs
-      var M = []; for (var aa = 0; aa < m; aa++) { M[aa] = []; for (var bb = 0; bb < m; bb++) M[aa][bb] = 0; }
-      for (aa = 0; aa < m; aa++) {
-        M[aa][aa] = V[aa] + V[aa + 1];
-        if (aa + 1 < m) { M[aa][aa + 1] = -V[aa + 1]; M[aa + 1][aa] = -V[aa + 1]; }
+      var m = theta.length - 1;
+      // For diagonal V, the adjacent-contrast Wald test equals weighted residual Q
+      // about the common mean. Avoid inverting the ill-conditioned contrast matrix.
+      if (theta.some(function (v) { return !isFinite(v); }) ||
+          V.some(function (v) { return !(v > 0) || !isFinite(v); })) {
+        return { ok: false, error: "Cannot compute the profile Wald test: nonfinite estimates or invalid pooled variances." };
       }
-      var Mi = _inv(M);
-      if (Mi) {
-        var W = 0;
-        for (aa = 0; aa < m; aa++) for (bb = 0; bb < m; bb++) W += d[aa] * Mi[aa][bb] * d[bb];
-        wald = { statistic: W, df: m, p: chi2sf(W, m) };
+      var vmin = Math.min.apply(null, V), origin = theta[V.indexOf(vmin)];
+      var sw = 0, sy = 0;
+      for (var a = 0; a < theta.length; a++) {
+        var w = vmin / V[a]; // scaled precision; centering preserves small differences
+        sw += w; sy += w * (theta[a] - origin);
       }
+      var center = sy / sw, W = 0;
+      for (a = 0; a < theta.length; a++) {
+        var z = ((theta[a] - origin) - center) / usable[a].se;
+        W += z * z;
+      }
+      if (!isFinite(W)) return { ok: false, error: "Cannot compute the profile Wald test: numerical overflow." };
+      wald = { statistic: W, df: m, p: chi2sf(W, m) };
     }
 
     var hte = wald && wald.p < 0.05;
