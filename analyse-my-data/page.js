@@ -211,6 +211,36 @@
     $("data").value = text; go(); var h = $("out").querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); }
   }
   function pairFx(table, det, measure) { return ["dta", "network", "dose-response"].indexOf(det.type) < 0 ? A.toEffects(table, det, { measure: measure }) : null; }
+  function addModerators(table, det, fx, out) {
+    var M = window.AlmModerators, cols = M.extraColumns(table, det);
+    if (!cols.length) return;
+    var p = panel("Does something explain the differences between studies?"), row = el("div", "row"), lab = el("label", "hint", "Compare by column: "), sel = el("select"), body = el("div");
+    p.id = "moderators"; p.appendChild(el("p", "hint", "These are exploratory, observational comparisons, separate from the main result and any saved analysis plan. Numeric columns use one-moderator regression; text categories use subgroup analysis. The quick-analysis R download includes all candidate columns; the main R check still checks only the main pooled result. Moderator results are not included in the report or saved plan."));
+    lab.setAttribute("for", "mod-col"); sel.id = "mod-col"; body.id = "mod-out"; body.setAttribute("aria-live", "polite");
+    cols.forEach(function (c) { var o = el("option", null, c.name + (c.kind === "numeric" ? " (number: regression)" : " (groups: subgroup analysis)")); o.value = String(c.index); sel.appendChild(o); });
+    row.appendChild(lab); row.appendChild(sel); p.appendChild(row); p.appendChild(body); out.appendChild(p);
+    function show() {
+      body.textContent = ""; var c = cols.filter(function (q) { return String(q.index) === sel.value; })[0], cell = function (s) { return table.rows[s.row - 1][c.index]; };
+      if (c.kind === "numeric") {
+        var r = M.metaReg(fx, function (s) { return M._num(cell(s)); });
+        if (!r.ok) { body.appendChild(msg("warn", r.error)); return; }
+        body.appendChild(el("p", "big", "Slope per unit of " + c.name + ": " + fmt(r.slope) + " (95% CI " + fmt(r.ciLo) + " to " + fmt(r.ciHi) + "), p = " + (r.p < 0.001 ? "<0.001" : r.p.toFixed(3))));
+        body.appendChild(el("p", "hint", "Effect is on the " + (fx.scale === "log" ? "log" : fx.scale === "identity" ? "original" : fx.scale) + " scale. " + r.k + " studies. Between-study variance without / with the moderator: " + fmt(r.tau2None) + " / " + fmt(r.tau2) + " (R-squared " + fmt(r.R2) + "%); residual heterogeneity Q = " + fmt(r.QE) + " on " + r.df + " df."));
+        body.appendChild(el("p", "hint", "Slope SE = " + fmt(r.se) + "; t = " + fmt(r.t) + "; QM (F, 1 and " + r.df + " df) = " + fmt(r.QM) + ". Excluded " + r.excluded + " rows with missing or non-numeric moderator values."));
+        body.appendChild(msg("info", r.note));
+      } else {
+        var g = M.subgroups(fx, cell);
+        if (!g.ok) { body.appendChild(msg("warn", g.error)); return; }
+        body.appendChild(el("p", "big", "Test for difference between groups: Q = " + fmt(g.Qb) + " on " + g.df + " df, p = " + (g.p < 0.001 ? "<0.001" : g.p.toFixed(3))));
+        var tw = el("div", "tablewrap"), tb = el("table"), hr = el("tr"); ["Group", "Studies", "Pooled " + A.shortName(fx), "95% CI", "I-squared %"].forEach(function (h) { var th = el("th", null, h); th.scope = "col"; hr.appendChild(th); }); tb.appendChild(hr);
+        g.groups.forEach(function (q) { var tr = el("tr"); [q.name, String(q.k), fmt(q.shown.est), fmt(q.shown.lo) + " to " + fmt(q.shown.hi), fmt(q.I2)].forEach(function (t) { tr.appendChild(el("td", null, t)); }); tb.appendChild(tr); });
+        tw.tabIndex = 0; tw.setAttribute("role", "region"); tw.setAttribute("aria-label", "Subgroup estimates"); tw.appendChild(tb); body.appendChild(tw);
+        if (g.unlabelled.length) body.appendChild(msg("warn", "Excluded " + g.unlabelled.length + " rows with missing group values: " + g.unlabelled.join(", ") + "."));
+        body.appendChild(msg("info", g.note));
+      }
+    }
+    sel.addEventListener("change", show); show();
+  }
   function run() { planning = false; go(); }
   function plan() { planning = true; go(); }
   function go() {
@@ -246,6 +276,8 @@
         shown[text.trim()] = true; extra.textContent = ""; if (!SRC_ROLES[det.type]) return;
         extra.appendChild(el("p", "hint", "The next two checks use the standard analysis (" + res.name + ", random effects, REML, Hartung-Knapp interval), whatever was chosen in the plan."));
         extra.appendChild(checkFirstPanel(table, det, res.measure)); extra.appendChild(whatChangedPanel(text, res.measure));
+        var modFx = pairFx(table, det, res.measure || measure);
+        if (window.AlmModerators && modFx) addModerators(table, det, modFx, extra);
       };
       if (!window.AlmPlanUI.mount(out, { table: table, det: det, measure: measure, seen: !!shown[text.trim()], onRun: onRun, planText: saved })) { var pn = panel("Your analysis plan"); pn.appendChild(msg("warn", "No study in these rows can be used, so there is nothing to plan. See the checks above.")); out.appendChild(pn); }
       out.appendChild(foot); out.appendChild(extra); saved = null; return;
@@ -293,6 +325,7 @@
     if (fx.dropped.length) p4.appendChild(msg("warn", fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.map(function (d) { return d.label; }).join(", ") + "."));
     out.appendChild(p4);
     out.appendChild(safeguardPanels(fx, an));
+    if (window.AlmModerators) addModerators(table, det, fx, out);
     out.appendChild(checkFirstPanel(table, det, measure));
     // 5 plain English
     var p5 = panel("What this means", 5); A.interpret(fx, an).forEach(function (s) { p5.appendChild(el("p", null, s)); }); out.appendChild(p5);
