@@ -1025,6 +1025,11 @@ function _updateDataSummary() {
     const s = "generic" === t || "hr" === t ? "hr" === t ? "total events" : "studies" : "total participants";
     a.innerHTML = `\n          <span class="alert__icon">✓</span>\n          <div class="alert__content">\n            <div class="alert__text">${e.length} valid studies${n>0?", "+n.toLocaleString()+" "+s:""}. Ready for analysis.</div>\n          </div>\n        `
   }
+  const invalid = getStudyData().filter(row => !row.valid && !row.empty); // untouched rows are not studies
+  if (invalid.length) {
+    a.className = "alert alert--warning";
+    a.textContent = `Analysis blocked: incomplete or invalid data in row(s) ${invalid.map(row => row.index).join(", ")}. Correct or remove these rows.`;
+  }
   AppState.studies = e
 }
 document.addEventListener("DOMContentLoaded", function() {
@@ -1150,14 +1155,15 @@ function getStudyData() {
   return Array.from(e.children).forEach((e, s) => {
     const i = e.querySelectorAll("input"),
       r = {
-        index: s + 1
+        index: s + 1,
+        empty: Array.from(i).every(x => String(x.value).trim() === "")
       };
     switch (a.forEach((e, t) => {
         const n = i[t];
-        n && ("text" === e.type ? r[e.key] = n.value.trim() || ("name" === e.key ? `Study ${s+1}` : "") : (r[e.key] = "any" === e.step ? parseFloat(n.value) : parseInt(n.value), isNaN(r[e.key]) && (r[e.key] = e.key.includes("mean") || "yi" === e.key ? NaN : 0)))
+        n && ("text" === e.type ? r[e.key] = n.value.trim() || ("name" === e.key ? `Study ${s+1}` : "") : (r[e.key] = n.value.trim() === "" ? NaN : Number(n.value), (!Number.isFinite(r[e.key]) || ("any" !== e.step && !Number.isInteger(r[e.key]))) && (r[e.key] = NaN)))
       }), n) {
       case "binary":
-        r.valid = r.n_t > 0 && r.n_c > 0 && r.events_t <= r.n_t && r.events_c <= r.n_c;
+        r.valid = r.n_t > 0 && r.n_c > 0 && r.events_t >= 0 && r.events_c >= 0 && r.events_t <= r.n_t && r.events_c <= r.n_c;
         break;
       case "continuous":
         r.valid = r.n_t > 0 && r.n_c > 0 && r.sd_t > 0 && r.sd_c > 0 && !isNaN(r.mean_t) && !isNaN(r.mean_c);
@@ -1493,14 +1499,33 @@ function convertToEffectSizes(e, t = "OR") {
   }).filter(e => null !== e.yi)
 }
 
+// DL C = sum(w) - sum(w^2)/sum(w). Sum positive cross terms when subtraction
+// loses precision (as in shared/ma-core.js); use the same C for typical variance.
+function pairwiseDLCoefficient(vi) {
+  const w = vi.map(v => 1 / v), W = sum(w), W2 = sum(w.map(v => v * v));
+  let C = W - W2 / W;
+  if (!(C > 1e-8 * W) || !(W2 > 1e-280) || !Number.isFinite(W2)) {
+    C = 0;
+    for (let i = 0; i < w.length; i++) {
+      let other = 0;
+      for (let j = 0; j < w.length; j++) if (j !== i) other += w[j];
+      C += w[i] * (other / W);
+    }
+  }
+  return C;
+}
+
 function estimateTau2_DL(e, t) {
+  // A cumulative first-study prefix is just that study; heterogeneity is not estimable.
+  if (e.length === 1 && t.length === 1 && Number.isFinite(e[0]) && Number.isFinite(t[0]) && t[0] > 0)
+    return { tau2: 0, Q: 0, df: 0, C: 0, method: "DL", converged: true, note: "One study: heterogeneity not estimable" };
   const n = e.length,
     a = t.map(e => 1 / e),
     s = sum(a),
-    i = sum(a.map(e => e * e)),
     r = sum(e.map((e, t) => a[t] * e)) / s,
     o = sum(e.map((e, t) => a[t] * Math.pow(e - r, 2))),
-    l = /* dl-scale:183927dc87 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(a, s);
+    l = pairwiseDLCoefficient(t);
+  if (!(l > 0) || !Number.isFinite(l) || !Number.isFinite(o)) throw new RangeError("DL fit is not numerically resolvable");
   return {
     tau2: Math.max(0, ((a).length < 2 || !(l > 0) ? 0 : (o - (n - 1)) / l)),
     Q: o,
@@ -2056,9 +2081,13 @@ function estimateTau2_EB(e, t, maxIter = 100, tol = 1e-8) {
   let tau2_lo = 0;
   let tau2_hi = 10;
 
-  while (Q_tau(tau2_hi) > k - p && tau2_hi < 1000) {
+  // No absolute cap: the bracket must contain the root on the supplied scale.
+  let expansions = 0;
+  while (Q_tau(tau2_hi) > k - p) {
     tau2_hi *= 2;
+    if (++expansions > 1100 || !Number.isFinite(tau2_hi)) throw new RangeError("EB tau2 could not be bracketed");
   }
+  if (k < 2 || !Number.isFinite(Q_tau(0)) || !Number.isFinite(Q_tau(tau2_hi))) throw new RangeError("EB fit is not numerically resolvable");
 
   if (Q_tau(0) <= k - p) {
     return { tau2: 0, converged: true, iterations: 0, method: "EB" };
@@ -2620,8 +2649,8 @@ function calculatePooledEstimate(e, t, n = 0, a = null, s = null) {
   let i = n,
     r = a,
     o = s;
-  "object" == typeof n && null !== n && (i = isFinite(n.tau2) ? Number(n.tau2) : 0, r = r || n.method || null, Array.isArray(n.weights) && (o = n.weights));
-  isFinite(i) && i >= 0 || (i = 0);
+  "object" == typeof n && null !== n && (i = n.tau2, r = r || n.method || null, Array.isArray(n.weights) && (o = n.weights));
+  if (!Number.isFinite(i) || i < 0 || (n && n.converged === false)) throw new RangeError("Cannot pool an invalid or unconverged tau2 fit");
   const l = resolveGenQWeights(t, r, o);
   let d, c, u, p;
   if (l) {
@@ -4311,11 +4340,9 @@ function calculateI2Metafor(e, t, n = null) {
   if (!isFinite(e) || e <= 0 || a < 2 || !Array.isArray(t) || 0 === t.length) return 0;
   const s = t.map(e => 1 / e).filter(e => isFinite(e) && e > 0);
   if (0 === s.length) return 0;
-  const i = sum(s),
-    r = sum(s.map(e => e * e)),
-    o = i * i - r;
-  if (!(o > 0)) return 0;
-  const l = (a - 1) * i / o;
+  const C = pairwiseDLCoefficient(t);
+  if (!(C > 0) || !Number.isFinite(C)) throw new RangeError("I2 typical variance is not numerically resolvable");
+  const l = (a - 1) / C;
   if (!isFinite(l) || l <= 0) return 0;
   const d = 100 * e / (e + l);
   return Math.max(0, Math.min(100, d))
@@ -9872,7 +9899,9 @@ function runAnalysis() {
     t = e.innerHTML;
   e.classList.add("btn--loading"), e.innerHTML = '<span class="btn-spinner">⟳</span> Running...', setTimeout(() => {
     try {
-      const a = getStudyData().filter(e => e.valid);
+      const rows = getStudyData(), invalid = rows.filter(row => !row.valid && !row.empty);
+      if (invalid.length) throw new Error(`Incomplete or invalid data in row(s) ${invalid.map(row => row.index).join(", ")}. Correct or remove these rows before analysis.`);
+      const a = rows.filter(row => row.valid);
       if (a.length < 2) return alert("At least 2 valid studies are required for meta-analysis."), e.classList.remove("btn--loading"), void(e.innerHTML = t);
       const s = AppState.settings.effectMeasure,
         i = convertToEffectSizes(a, s),
@@ -9884,10 +9913,7 @@ function runAnalysis() {
         u = estimateTau2(r, o, AppState.settings.tau2Method),
         p = u.tau2;
       let m;
-      !1 === u.converged && setTimeout(() => {
-        const e = document.getElementById("dataStatusAlert");
-        e && (e.className = "alert alert--warning", e.innerHTML = `\n                <span class="alert__icon">⚠️</span>\n                <div class="alert__content">\n                  <div class="alert__text">\n                    <strong>${AppState.settings.tau2Method} convergence issue:</strong> \n                    ${u.note||"Fell back to DL estimate"}. Results may vary.\n                  </div>\n                </div>\n              `)
-      }, 100);
+      if (u.converged === false || !Number.isFinite(p) || p < 0) throw new Error(`${AppState.settings.tau2Method} fit is invalid or did not converge. No pooled result reported.`);
       try {
         m = calculateTau2_CI_QProfile(r, o, p)
       } catch (e) {
@@ -10300,6 +10326,13 @@ function runAnalysis() {
       }
       renderResults(), document.querySelector('[data-tab="analysis"]').click(), e.classList.remove("btn--loading"), e.innerHTML = t
     } catch (n) {
+      AppState.results = null;
+      const status = document.getElementById("dataStatusAlert");
+      if (status) { status.className = "alert alert--warning"; status.textContent = "Analysis blocked: " + n.message; }
+      for (const id of ["panel-analysis", "panel-heterogeneity", "panel-bias"]) {
+        const panel = document.getElementById(id);
+        if (panel) panel.textContent = "No result: " + n.message;
+      }
       log.error("Analysis failed:", n), alert("Analysis failed: " + n.message + "\n\nCheck console for details."), e.classList.remove("btn--loading"), e.innerHTML = t
     }
   }, 50)

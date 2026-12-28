@@ -16,7 +16,7 @@ function page() {
   const ctx = { console, document: { getElementById: node } };
   ctx.window = ctx; ctx.self = ctx;
   vm.createContext(ctx);
-  for (const f of ["engine.js", "examples.js"]) vm.runInContext(read("shared/vendor/registry-ipd/" + f), ctx);
+  for (const f of ["shared/survival-reconstruction.js", "shared/vendor/registry-ipd/examples.js"]) vm.runInContext(read(f), ctx);
   // The bootstrap only feeds the Tier B envelope; it is drawn after the pseudo-IPD and takes seconds.
   vm.runInContext("RIPD = Object.assign({}, RIPD, { reconstruct: (f => (t, o) => f(t, Object.assign({}, o, { bootstrap: 2 })))(RIPD.reconstruct) })", ctx);
   vm.runInContext(read("registry-survival/index.html").match(/<script>([\s\S]*?)<\/script>/)[1], ctx);

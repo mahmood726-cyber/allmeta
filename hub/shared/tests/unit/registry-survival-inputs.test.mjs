@@ -16,7 +16,7 @@ function page() {
   const ctx = { console, document: { getElementById: node } };
   ctx.window = ctx; ctx.self = ctx;
   vm.createContext(ctx);
-  vm.runInContext(read("shared/vendor/registry-ipd/engine.js"), ctx);
+  vm.runInContext(read("shared/survival-reconstruction.js"), ctx);
   const html = read("registry-survival/index.html");
   vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], ctx);
   return {
@@ -53,12 +53,14 @@ test("a number at risk after the last KM point is not read as if it were at that
   assert.equal(ipd(page().run(a)), ipd(page().run(b)));
 });
 
-test("when the event count decides the method, the page says the at-risk table was not used and names missed counts", () => {
+test("QP uses the table and totals and displays their constraint report", () => {
   const t = TRIAL(); t.arms[0].total_events = 150; t.arms[1].total_events = 128;
   const p = page(), r = p.run(t);
   assert.equal(r.method, "qp");
-  assert.match(p.text("verdict-box"), new RegExp(`e: ${events(r)[0]} reconstructed, 150 posted`));
-  assert.match(p.text("verdict-box"), /number at risk was not used/i);
+  assert.notEqual(events(r)[0], 150, 'wrong total cannot override the curve and table');
+  assert.equal(r.arms[0].constraints.nar.met, true);
+  assert.ok(r.arms[0].constraints.curve.max_deviation<=.01);
+  assert.match(p.text("verdict-box"), /Curve kept within.*difference.*Constraint not met: total_events/i);
 });
 
 test("survival in percent is refused, not clamped to 1", () => {
@@ -312,13 +314,13 @@ test("arms are told apart: a missing arm_id is numbered, a repeated one is refus
 });
 
 test("an events total is compared with its own arm, whatever the arm_id fields hold", () => {
-  // Posted 135 and 50, reconstructed 142 and 47: the page said "Arm B: the registry total is 135 events".
-  const make = (ids) => { const t = TRIAL(); t.arms.forEach((a, i) => { a.label = "AB"[i]; a.arm_id = ids[i]; a.total_events = [135, 50][i]; }); return t; };
+  // Different totals: arm B must have a conflict so a cross-arm lookup is observable.
+  const make = (ids) => { const t = TRIAL(); t.arms.forEach((a, i) => { a.label = "AB"[i]; a.arm_id = ids[i]; a.total_events = [135, 200][i]; }); return t; };
   const total = (p, l) => (p.text("verdict-box").match(new RegExp(`Arm ${l}: the registry total is (\\d+) events; the reconstruction has (\\d+)`)) || []).slice(1).map(Number);
   for (const ids of [["a", "b"], [undefined, undefined], [null, "b"], ["", ""], ["arm 2", undefined]]) {
     const p = page(), ev = events(p.run(make(ids)));
-    ["A", "B"].forEach((l, i) => assert.deepEqual(total(p, l), ev[i] === [135, 50][i] ? [] : [[135, 50][i], ev[i]], `${JSON.stringify(ids)} arm ${l}`));
-    assert.notEqual(ev[1], 50, "arm B must miss its total for this test to see a mix-up");
+    ["A", "B"].forEach((l, i) => assert.deepEqual(total(p, l), ev[i] === [135, 200][i] ? [] : [[135, 200][i], ev[i]], `${JSON.stringify(ids)} arm ${l}`));
+    assert.notEqual(ev[1], 200, "arm B must miss its total for this test to see a mix-up");
   }
   const q = page(); q.run(make(["a", "a"]));
   assert.match(q.text("verdict-box"), /arm_id a is given to 2 arms/);

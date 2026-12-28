@@ -7,7 +7,7 @@ import { loadPage } from './helpers/page-vm.mjs';
 
 for (const tier of ['A', 'B']) {
   test(`example ${tier}: the median shown is the step median of the reconstructed patients`, () => {
-    const p = loadPage('registry-survival/index.html', { shared: ['shared/vendor/registry-ipd/engine.js', 'shared/vendor/registry-ipd/examples.js'] });
+    const p = loadPage('registry-survival/index.html', { shared: ['shared/survival-reconstruction.js', 'shared/vendor/registry-ipd/examples.js'] });
     p.fire('btn-ex-' + tier.toLowerCase());
     const r = p.ctx.__almRegistryIpd.run(), E = p.ctx.RIPD._;
     const shown = [...p.el('surv-summary').innerHTML.matchAll(/<tr><td>[^<]*<\/td><td>([^<]*)<\/td>/g)].map(m => m[1]);

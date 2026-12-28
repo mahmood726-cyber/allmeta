@@ -4424,13 +4424,13 @@ function ess(m,method='moment',sigma=m.sigma){m={...m,sigma};const s=summary(m);
 function config(o){let family=['binary','binomial'].includes(o.family)?'binomial':'normal';let sigma=o.sigma||1;let c={...o,family,sigma,tauScale:o.tauScale??o.priors?.tau?.scale??(family==='normal'?sigma/2:1),betaMean:o.betaMean??o.priors?.beta?.mean??0,betaSD:o.betaSD??o.priors?.beta?.sd??(family==='normal'?10*sigma:2)};if(!(c.data?.length&&c.tauScale>0&&c.betaSD>0))throw Error('Invalid gMAP data/priors');for(const d of c.data)if(family==='normal'?!(Number.isFinite(d.y)&&d.se>0):!(Number.isInteger(d.r)&&Number.isInteger(d.n)&&d.n>0&&d.r>=0&&d.r<=d.n))throw Error('Invalid study');return c;}
 function marginal(d,b,t){if(t<1e-10)return d.r*b-d.n*softplus(b);let mode=b,lo=b-(d.n-d.r)*t*t,hi=b+d.r*t*t;for(let i=0;i<80;i++){let p=expit(mode),grad=d.r-d.n*p-(mode-b)/(t*t);if(grad>0)lo=mode;else hi=mode;let next=mode+grad/(d.n*p*(1-p)+1/(t*t));if(!(next>lo&&next<hi))next=(lo+hi)/2;if(Math.abs(next-mode)<1e-12){mode=next;break;}mode=next;}let p=expit(mode),s=1/Math.sqrt(d.n*p*(1-p)+1/(t*t));const f=x=>d.r*x-d.n*softplus(x)-.5*((x-b)/t)**2,base=f(mode);let previous;for(const n of [16,32,64,128,256,512]){let sum=0;for(const v of gh(n)){let x=mode+s*v.x;sum+=v.aw*Math.exp(f(x)-base);}let ans=Math.log(s/t)+base+Math.log(sum);if(previous!==undefined&&Math.abs(ans-previous)<1e-11)return ans;previous=ans;}return previous;}
 function weightedQuantile(nodes,p,key){let a=nodes.map(v=>({x:v[key],w:v.w})).sort((a,b)=>a.x-b.x),s=0;for(const v of a){s+=v.w;if(s>=p)return v.x;}return a[a.length-1].x;}
-function tauMedian(nodes,scale){
+function tauMedian(nodes,half){
  let grouped=[];for(const v of nodes){let last=grouped[grouped.length-1];if(last&&last.t===v.t)last.w+=v.w;else grouped.push({t:v.t,w:v.w});}
- const n=grouped.length,coeff=new Float64Array(n);for(const v of grouped){let x=v.t/(6*scale)-1,a=1,b=x;coeff[0]+=v.w;coeff[1]+=v.w*x;for(let k=2;k<n;k++){let c=((2*k-1)*x*b-(k-1)*a)/k;coeff[k]+=v.w*c;a=b;b=c;}}
- function F(x){let ps=[1,x];for(let k=2;k<=n;k++)ps[k]=((2*k-1)*x*ps[k-1]-(k-1)*ps[k-2])/k;let sum=(x+1)/2;for(let k=1;k<n;k++)sum+=coeff[k]*(ps[k+1]-ps[k-1])/2;return sum;}let lo=-1,hi=1;for(let i=0;i<60;i++){let x=(lo+hi)/2;if(F(x)<.5)lo=x;else hi=x;}return 6*scale*(1+(lo+hi)/2);
+ const n=grouped.length,coeff=new Float64Array(n);for(const v of grouped){let x=v.t/half-1,a=1,b=x;coeff[0]+=v.w;coeff[1]+=v.w*x;for(let k=2;k<n;k++){let c=((2*k-1)*x*b-(k-1)*a)/k;coeff[k]+=v.w*c;a=b;b=c;}}
+ function F(x){let ps=[1,x];for(let k=2;k<=n;k++)ps[k]=((2*k-1)*x*ps[k-1]-(k-1)*ps[k-2])/k;let sum=(x+1)/2;for(let k=1;k<n;k++)sum+=coeff[k]*(ps[k+1]-ps[k-1])/2;return sum;}let lo=-1,hi=1;for(let i=0;i<60;i++){let x=(lo+hi)/2;if(F(x)<.5)lo=x;else hi=x;}return half*(1+(lo+hi)/2);
 }
-function posterior(c,n){let nodes=[],max=-Infinity,groups=[];if(c.family==='binomial'){for(const d of c.data){let g=groups.find(g=>g.r===d.r&&g.n===d.n);if(g)g.count++;else groups.push({...d,count:1});}}
- for(const v of gl(n)){let t=6*c.tauScale*(v.x+1),base=Math.log(v.w*6*c.tauScale)-.5*(t/c.tauScale)**2;
+function posterior(c,n,scale){let nodes=[],max=-Infinity,groups=[];if(c.family==='binomial'){for(const d of c.data){let g=groups.find(g=>g.r===d.r&&g.n===d.n);if(g)g.count++;else groups.push({...d,count:1});}}
+ for(const v of gl(n)){let t=6*scale*(v.x+1),base=Math.log(v.w*6*scale)-.5*(t/c.tauScale)**2;
  if(c.family==='normal'){ // estimates and prior mean are taken about y0 (the mean estimate): ss-h*h*bv cancels when they are far from zero
  let y0=0,least=Infinity;for(const d of c.data){y0+=d.y/c.data.length;least=Math.min(least,d.se);}
  // only when the estimates sit more than 1000 of the smallest standard error from zero (one imprecise study must not hide it), so that ordinary data keep the archived draws bit for bit
@@ -4447,8 +4447,13 @@ function posterior(c,n){let nodes=[],max=-Infinity,groups=[];if(c.family==='bino
  a=mode;b=upper;for(let i=0;i<26;i++){let x=(a+b)/2;if(logBeta(x)>threshold)a=x;else b=x;}let right=b;
  for(const u of gl(n)){let b=(left+right)/2+(right-left)/2*u.x,logw=base+Math.log(u.w*(right-left)/2)+logBeta(b);nodes.push({t,b,bv:0,s:t,logw,left,right});max=Math.max(max,logw);}}}
 
- let z=0;for(const v of nodes){v.w=Math.exp(v.logw-max);z+=v.w;}for(const v of nodes)v.w/=z;if(c.family==='binomial')preparePredictive(nodes,n);return nodes;
+ let z=0;for(const v of nodes){v.w=Math.exp(v.logw-max);z+=v.w;}nodes.logZ=max+Math.log(z);if(!Number.isFinite(nodes.logZ))throw Error('gMAP posterior normalization is not finite');for(const v of nodes)v.w/=z;if(c.family==='binomial')preparePredictive(nodes,n);return nodes;
 }
+// Upper bound on the omitted integral in posterior()'s unnormalized units.
+// For t >= T, normal marginal likelihood <= betaSD / T^k. For binomial,
+// each likelihood <= its saturated value and the beta prior integrates to sqrt(2*pi)*betaSD.
+// Mills' inequality bounds the remaining half-normal integral by a^2/T * exp(-T^2/(2*a^2)).
+function logTauTailBound(c,T){let ll=Math.log(c.betaSD);if(c.family==='normal')ll-=c.data.length*Math.log(T);else{ll+=Math.log(SQRT2PI);for(const d of c.data){if(d.r)ll+=d.r*Math.log(d.r/d.n);if(d.r<d.n)ll+=(d.n-d.r)*Math.log1p(-d.r/d.n);}}return ll+2*Math.log(c.tauScale)-Math.log(T)-.5*(T/c.tauScale)**2;}
 // For tau approaching zero, a sum of narrow Gaussian kernels at beta nodes
 // gives spurious steps. Integrate the conditional beta density spectrally first,
 // then convolve its CDF with the small Gaussian. This is the same quadrature,
@@ -4462,8 +4467,13 @@ function describe(nodes,binary){let bm=0,bs=0,tm=0,mean=0,second=0;for(const v o
  // second moments about the mean (second pass), see summary(); the binary scale is [0, 1] and keeps the direct form
  let bs2=0;for(const v of nodes)bs2+=v.w*(v.bv+(v.b-bm)**2);if(binary)second-=mean*mean;else{second=0;for(const v of nodes)second+=v.w*(v.s*v.s+(v.b-mean)**2);}
  return{predictive:{mean,sd:Math.sqrt(Math.max(0,second)),q2_5:predQuantile(nodes,.025,binary),q50:predQuantile(nodes,.5,binary),q97_5:predQuantile(nodes,.975,binary)},beta:{mean:bm,sd:Math.sqrt(Math.max(0,bs2))},tau:{mean:tm}};}
-function gMAP(options){const c=config(options),binary=c.family==='binomial';let previous,result,nodes,delta=Infinity,order=0;const tolerance=binary?1e-8:1e-10;for(const n of [32,64,128,256,512]){nodes=posterior(c,n);result=describe(nodes,binary);result.tau.median=tauMedian(nodes,c.tauScale);let values=[...Object.values(result.predictive),...Object.values(result.beta),result.tau.mean,result.tau.median];if(previous)delta=Math.max(...values.map((x,i)=>Math.abs(x-previous[i])/Math.max(1,Math.abs(x))));order=n;if(options.trace)console.log('quadrature',n,delta,result.predictive);if(delta<tolerance)break;previous=values;}
- result.convergence={converged:delta<tolerance,order,relativeChange:delta,tolerance,tauMedian:'integrated Legendre expansion of marginal density'};result.settings=c;
+function gMAP(options){const c=config(options),binary=c.family==='binomial';let previous,result,nodes,delta=Infinity,order=0,half=6*c.tauScale,expansions=0,tailMassBound;const tolerance=binary?1e-8:1e-10,tailTolerance=1e-12;for(const n of (binary?[32,64,128,256,512]:[32,64,128,256,512,1024])){
+ if(n>512&&!expansions)break; // The extra refinement is only for an expanded integration domain.
+ // Retain the original grid when its tail is negligible, preserving archived draws.
+ // Recheck at every order; order convergence alone cannot detect a truncated posterior.
+ for(;;){nodes=posterior(c,n,c.tauScale*2**expansions);tailMassBound=Math.exp(logTauTailBound(c,2*half)-nodes.logZ);if(tailMassBound<=tailTolerance)break;if(++expansions>20)throw Error('gMAP could not bound the omitted tau posterior mass');half*=2;previous=undefined;delta=Infinity;}
+ result=describe(nodes,binary);result.tau.median=tauMedian(nodes,half);let values=[...Object.values(result.predictive),...Object.values(result.beta),result.tau.mean,result.tau.median];if(previous)delta=Math.max(...values.map((x,i)=>Math.abs(x-previous[i])/Math.max(1,Math.abs(x))));order=n;if(options.trace)console.log('quadrature',n,delta,result.predictive);if(delta<tolerance)break;previous=values;}
+ result.convergence={converged:delta<tolerance&&tailMassBound<=tailTolerance,order,relativeChange:delta,tolerance,tauUpper:2*half,tailMassBound,tailTolerance,tauMedian:'integrated Legendre expansion of marginal density'};result.settings=c;
  let lo=predQuantile(nodes,.000001,binary),hi=predQuantile(nodes,.999999,binary);result.density=[];for(let i=0;i<=400;i++){let x=lo+(hi-lo)*i/400,y=binary?logit(x):x,d=latent(nodes,y,true)/(binary?x*(1-x):1);result.density.push({x,density:d});}
  // Deterministic equal-mass grid for EM; each point represents a stratum of the
  // predictive CDF, not pseudo-random Monte Carlo draws.

@@ -36,3 +36,9 @@ Script: `safeguards-eval.cjs <folder with runs/>`. 20 reviews have an effect + S
 - **Few studies** (5 of 20 reviews with fewer than 10 studies and no repeated study): z interval, Hartung-Knapp (what the page already showed and still shows), Hartung-Knapp with the floor, and the t prediction interval. Hartung-Knapp is 1.17-1.25 times wider than z for k = 8-9, 6.5 times for k = 2, and narrower (0.58) for one k = 3 set; the panel says plainly which way it goes.
 - Not changed: the default method (REML + Hartung-Knapp, as metafor's `test="knha"`), the existing k < 5 caution.
 - Limits: cluster-robust intervals need roughly 4+ (better 10+) studies; the panel warns when df < 4. The three correlations give identical rows when the estimated between-study variance is 0 (the panel says so). No multilevel model is fitted here.
+
+# "As published" setting and few-study conclusion note (28 Dec, after #2228)
+- `shared/as-published.js`, panel "Match the paper's method" on Analyse my data: pick the between-study variance estimator (REML, DL, PM, ML, HE, HS, SJ) and interval (z, Hartung-Knapp, Hartung-Knapp with variance factor >= 1); the choice is shown beside the page's own result (unchanged) with the matching `metafor::rma` call, and a table of all 21 combinations. It says when the conclusion about no effect depends on the method.
+- Check: BCG log risk ratio, REML and DL with z intervals equal the metafor documentation values (-0.7145, CI -1.0669 to -0.3622, tau2 0.3132; DL -0.7141, tau2 0.3088) to 5e-5 (unit test). All other cells come from the same `ma-core.js` pooling that is checked against metafor; the 21-cell grid itself was not compared with R cell by cell.
+- Few-study panel now also says when the z interval excludes no effect and Hartung-Knapp does not.
+- No claim of beating R: this makes R's alternatives visible and reproducible in one place.

@@ -111,19 +111,29 @@
   //   τ² = max(0, (Q_w − (Σw v − Σw² v / Σw)) / (Σw − Σw² / Σw)).
   // With every a_i = 1 this is exactly DL; a_i → 0 removes study i smoothly.
   function _tau2_weighted(yi, vi, ai) {
-    var sw = 0, swy = 0, swv = 0, sw2v = 0, sw2 = 0, i;
+    var sw = 0, swy = 0, i;
     var w = new Array(yi.length);
     for (i = 0; i < yi.length; i++) {
       w[i] = ai[i] / vi[i];
-      sw += w[i]; swy += w[i] * yi[i]; swv += w[i] * vi[i];
-      sw2v += w[i] * w[i] * vi[i]; sw2 += w[i] * w[i];
+      sw += w[i]; swy += w[i] * yi[i];
     }
     if (!(sw > 0)) return 0;
     var mu = swy / sw, Q = 0;
     for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);
-    var denom = /* dl-scale:ae1adc54ae */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw);
-    if (!(denom > 0)) return 0;
-    return Math.max(0, ((w).length < 2 || !(denom > 0) ? 0 : (Q - (swv - sw2v / sw)) / denom));
+    // Both traces are sums of positive cross-products. Subtracting the dominant
+    // weight (or imposing a cutoff relative to sw) loses valid heterogeneity.
+    var denom = 0, expectedQ = 0, before = 0;
+    var suffix = new Array(w.length + 1); suffix[w.length] = 0;
+    for (i = w.length - 1; i >= 0; i--) suffix[i] = suffix[i + 1] + w[i];
+    for (i = 0; i < w.length; i++) {
+      var term = w[i] * ((before + suffix[i + 1]) / sw);
+      denom += term; expectedQ += term * vi[i]; before += w[i];
+    }
+    if (w.length < 2) return 0;
+    if (!(denom > 0) || !isFinite(denom) || !isFinite(Q) || !isFinite(expectedQ)) {
+      return null;
+    }
+    return Math.max(0, (Q - expectedQ) / denom);
   }
 
   function fit_powerPrior(rows, alpha) {
@@ -137,7 +147,7 @@
     var ai = activeRows.map(function (r) { return r.design === "obs" ? alpha : 1; });
     var tau2 = alpha === 1 || alpha === 0 ? _tau2_DL(yi, vi) : _tau2_weighted(yi, vi, ai);
     var sw = 0, swy = 0;
-    for (var i = 0; i < activeRows.length; i++) {
+    for (var i = 0; tau2 !== null && i < activeRows.length; i++) {
       var mult = activeRows[i].design === "obs" ? alpha : 1;
       var w = mult / (vi[i] + tau2);
       sw += w; swy += w * yi[i];
@@ -151,7 +161,8 @@
         method: "POWER_PRIOR",
         mu: null, sePost: null, ci_lo: null, ci_hi: null,
         tau2: tau2, alpha: alpha, k_rct: k_rct, k_obs: k_obs,
-        warning: "no poolable studies (empty input or all weights zero; e.g. all-observational with alpha=0)",
+        warning: tau2 === null ? "Power-prior heterogeneity could not be calculated at this numerical scale." :
+          "no poolable studies (empty input or all weights zero; e.g. all-observational with alpha=0)",
       };
     }
     var mu = swy / sw, se = Math.sqrt(1 / sw);

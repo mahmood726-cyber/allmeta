@@ -44,7 +44,7 @@
     .footer-note{margin:0;color:var(--muted);font-size:.76rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:92ch}
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
-  <script src="../shared/vendor/registry-ipd/engine.js"></script>
+  <script src="../shared/survival-reconstruction.js"></script>
   <script src="../shared/vendor/registry-ipd/examples.js"></script>
 </head>
 <body>
@@ -52,7 +52,7 @@
 
   <header>
     <h1>Registry-native survival IPD <span style="font-size:.8rem;color:var(--muted);font-weight:400">· no figure digitization</span></h1>
-    <p>Reconstruct pseudo individual-patient time-to-event data from <strong>ClinicalTrials.gov / AACT structured tables</strong> — posted KM-estimate points, number-at-risk, and event counts — with <strong>zero pixel error</strong> because there is no figure to digitize. Richness-aware tiers: <strong>A</strong> (KM points + at-risk → Guyot / anchor-exact / QP), <strong>B</strong> (median + HR → parametric), <strong>C</strong> (HR only → <strong>refused</strong>, never fabricated). Output is always <em>pseudo</em>-IPD. Engine vendored from the registry-ipd project (MIT); runs offline.</p>
+    <p>Reconstruct pseudo individual-patient time-to-event data from <strong>ClinicalTrials.gov / AACT structured tables</strong> — posted KM-estimate points, number-at-risk, and event counts — with <strong>zero pixel error</strong> because there is no figure to digitize. Richness-aware tiers: <strong>A</strong> (KM points + at-risk → Guyot / anchor-exact / QP), <strong>B</strong> (median + HR → parametric), <strong>C</strong> (HR only → <strong>refused</strong>, never fabricated). Output is always <em>pseudo</em>-IPD. Shared engine adapted from the registry-ipd project (MIT); runs offline.</p>
   </header>
 
   <div class="toolbar">
@@ -97,7 +97,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Engine: <code>RIPD.reconstruct</code> taken from the registry-ipd project (MIT; see <code>shared/vendor/registry-ipd/NOTICE.md</code>). Tier A picks the best of Guyot inverse-KM / censoring-informed anchor-exact / QP by minimum 1-Wasserstein to the registry anchors; Tier B is parametric with a seeded bootstrap envelope; Tier C fails closed. Provenance: registry-posted structured tables, not figure-digitized coordinates. Always verify total events / median / reported HR against the registry record before use. Everything runs on your device.</p>
+  <p class="footer-note">Engine: <code>RIPD.reconstruct</code> in the shared module, adapted from registry-ipd (MIT; see <code>shared/vendor/registry-ipd/NOTICE.md</code>). With both a total and a risk table, Tier A preserves every posted KM point within 0.01 and numbers at risk within +/-1 patient, then searches censor placement for the closest event total. Unmet totals and their differences are reported; this bounded integer search does not prove global infeasibility. No events are inferred after the last curve point. Total-only and table-only inputs retain their existing methods and limitations. Tier B is parametric with a seeded bootstrap envelope; Tier C fails closed. Always verify inputs against the registry record. Everything runs on your device.</p>
 
   <script src="../shared/toast.js"></script>
   <script>
@@ -291,7 +291,11 @@
           else if (km.length) late.push({ arm: a.arm_id, who: a.label || a.arm_id || i + 1, t: p.t, n: p.n });
         });
         tables[a.arm_id] = nar;
-        a.nar_points = nar.filter(function (p) { return p.t <= last; });
+        // The combined-input solver partitions at actual risk times, including
+        // the censor-only tail. Preserve legacy filtering on other routes.
+        var combined = t.arms.every(function (x) { return x.total_events != null; }) && a.total_events != null;
+        a.nar_points = combined ? nar : nar.filter(function (p) { return p.t <= last; });
+        if (combined) late = late.filter(function (p) { return p.arm !== a.arm_id; });
         if (km.length && a.follow_up_max != null && a.follow_up_max < last) errs.push(who + "follow_up_max (" + a.follow_up_max + ") is before the last km_points time (" + last + "); give the longest follow-up, not the median");
       });
       return errs.length ? { error: "Not reconstructed: " + errs.join("; ") + "." } : { trial: t, hasTable: hasTable, late: late, notes: notes, tables: tables };
@@ -540,7 +544,14 @@
       var c1 = r.audit && r.audit.checks && r.audit.checks.C1_total_events;
       var miss = c1 ? c1.detail.filter(function (d) { return d.recon !== d.reg; }) : [];
       if (miss.length) notes.push("Total events — " + miss.map(function (d) { return name[d.arm] + ": " + d.recon + " reconstructed, " + d.reg + " posted"; }).join("; ") + ".");
-      if (r.method === "qp" && trial.arms.some(function (a) { return a.nar_points.length; })) notes.push("The number at risk was not used: with total_events posted for every arm, the reconstruction uses the curve and the event counts.");
+      (r.arms || []).forEach(function (a) {
+        var c = a.constraints;
+        if (!c) return;
+        notes.push(name[a.arm_id] + ": Curve kept within " + c.curve.tolerance + " at every posted point (max deviation " + c.curve.max_deviation.toFixed(5) +
+          "); number-at-risk table kept within +/-" + c.nar.tolerance + " patient. Total events: " + c.total_events.posted + " posted, " +
+          c.total_events.rebuilt + " reconstructed; difference (rebuilt minus posted) " + c.total_events.difference + ". " +
+          (c.unmet.length ? "Constraint not met: total_events. " + c.total_events.reason : "All three constraints met."));
+      });
       return notes;
     }
 
@@ -725,7 +736,7 @@
         var d = exp.rmst - ctl.rmst;
         diff = '<p class="hint" style="margin-top:.4rem"><strong>RMST difference</strong> (experimental − comparator) = ' + (d > 0 ? "+" : "") + d.toFixed(2) + (unit ? " " + esc(unit) : "") + ' over τ=' + tau + " — a non-proportional-hazards-robust effect; report τ alongside it.</p>";
       }
-      host.innerHTML = tbl + diff + '<p class="hint">Round-trip-consistent with the registry anchors (registry-ipd validation: RMST ~0.19% median round-trip) — this is internal consistency, not external accuracy.</p>';
+      host.innerHTML = tbl + diff + '<p class="hint">RMST and step medians describe the reconstructed pseudo-IPD. Matching posted points and risk counts does not establish accuracy between points or against real patient data.</p>';
     }
 
     function tierBArmsProblem(arms) {

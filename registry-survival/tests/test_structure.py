@@ -23,9 +23,9 @@ def test_hub_back():
     assert 'id="hub-back"' in _h()
 
 
-def test_loads_vendored_engine():
+def test_loads_shared_engine():
     h = _h()
-    assert "../shared/vendor/registry-ipd/engine.js" in h
+    assert "../shared/survival-reconstruction.js" in h
     assert "RIPD.reconstruct" in h
 
 

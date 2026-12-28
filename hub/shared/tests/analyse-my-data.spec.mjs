@@ -143,3 +143,15 @@ test('effect + SE with log odds ratios (negative values): normal rows are not sk
   await expect(page.locator('#out')).toContainText('standard error in row 3 is much smaller');
   expect(errors).toEqual([]);
 });
+
+test('match the paper: choose DerSimonian-Laird with the z interval, see it beside the shown result and the R call', async ({ page }) => {
+  const errors = await open(page);
+  await page.locator('#example').selectOption('binary-bcg');
+  await expect(page.locator('#out')).toContainText('Pooled OR: 0.475 (95% CI 0.316 to 0.713)');
+  await expect(page.locator('#as-published')).toContainText('rma(yi, vi, method = "DL", test = "z")');
+  await page.locator('#ap-est').selectOption('PM'); await page.locator('#ap-ci').selectOption('hk');
+  await expect(page.locator('#as-published')).toContainText('rma(yi, vi, method = "PM", test = "knha")');
+  await expect(page.locator('#as-published tbody tr')).toHaveCount(21);
+  await expect(page.locator('#out')).toContainText('Pooled OR: 0.475 (95% CI 0.316 to 0.713)');
+  expect(errors).toEqual([]);
+});
