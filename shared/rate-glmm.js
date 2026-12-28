@@ -481,6 +481,21 @@
     var ta = keep.map(function (j) { return t1[j]; }), tb = keep.map(function (j) { return t2[j]; }), k = keep.length;
     var s1 = 0, s2 = 0; for (i = 0; i < k; i++) { s1 += a[i]; s2 += b[i]; }
     if (!k || s1 === 0 || s2 === 0) fail("The rate ratio cannot be estimated: " + (!k ? "no study has an event." : "one group has no events in any study."));
+    // With one event per informative study and a common exposure ratio, CM.EL is
+    // Bernoulli with one shared marginal probability. That probability cannot
+    // identify both theta and tau2. Adaptive quadrature can create a spurious
+    // optimum along this ridge; refuse it before optimisation at any node count.
+    if (model === "CM.EL") {
+      var bernoulli = true, exposureRatio = null;
+      for (i = 0; i < k; i++) {
+        if (a[i] + b[i] === 0) continue; // zero-total studies add no information
+        var ratioTime = ta[i] / tb[i];
+        if (a[i] + b[i] !== 1 || !(ratioTime > 0) || !isFinite(ratioTime)) { bernoulli = false; break; }
+        if (exposureRatio === null) exposureRatio = ratioTime;
+        else if (ratioTime !== exposureRatio) { bernoulli = false; break; }
+      }
+      if (bernoulli) fail("CM.EL random-effects parameters are not identifiable: every informative study has one total event and the same person-time ratio. No random-effects result is reported.");
+    }
     var nq = opts.nAGQ || (model === "UM.RS" ? 1 : 7);
     var out = { model: model, k: k, nAGQ: nq, dropped: dropped, kept: keep };
     // Common effect: the conditional (binomial) maximum-likelihood estimate; identical to the Poisson fit with study effects.

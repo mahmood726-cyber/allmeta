@@ -8,6 +8,22 @@ const ref = JSON.parse(readFileSync(new URL('../../../rate-glmm/validate/rate-gl
 const refCase = (set, model, nAGQ, group) => ref.cases.find(c => c.set === set && c.model === model && c.nAGQ === nAGQ && (group == null || c.group === group));
 const state = page => page.evaluate(() => window.__almRateGlmm.fit);
 
+test('H008: nonidentifiable CM.EL clears the prior result and disables all exports', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#btn-json')).toBeEnabled();
+  await page.selectOption('#f-kind', 'ratio');
+  await page.selectOption('#f-model', 'CM.EL');
+  await page.fill('#f-data', 'study,events_1,time_1,events_2,time_2\ns0,0,1,1,1\ns1,1,1,0,1\ns2,1,2,0,2');
+  await page.click('#btn-run');
+  await expect(page.locator('#result')).toContainText(/CM\.EL.*not identifiable/);
+  await expect(page.locator('#tbl-main')).toHaveCount(0);
+  await expect(page.locator('#tbl-studies')).toHaveCount(0);
+  await expect(page.locator('#plot svg')).toHaveCount(0);
+  await expect(page.locator('#analysis-status')).toBeHidden();
+  for (const id of ['btn-csv', 'btn-r', 'btn-json']) await expect(page.locator('#' + id)).toBeDisabled();
+  expect(await page.evaluate(() => window.__almRateGlmm)).toBeNull();
+});
+
 async function open(page) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
