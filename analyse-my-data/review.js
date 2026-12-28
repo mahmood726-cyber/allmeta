@@ -12,7 +12,7 @@
     var host = $("review"), all = R.list().filter(function (o) { return o.id !== R.EXAMPLE; }); host.textContent = ""; host.hidden = !all.length; if (!all.length) return;
     var p = panel("Your review"), ul = el("ul"); p.appendChild(ul);
     all.forEach(function (o) {
-      var li = el("li"), t = el("span", null, o.name); if (o.id === current) li.setAttribute("aria-current", "true"); li.appendChild(t); t.appendChild(el("span", "hint", " " + o.k + (o.k === 1 ? " study" : " studies")));
+      var li = el("li"), t = el("span", null, o.name); if (o.id === current) li.setAttribute("aria-current", "true"); li.appendChild(t); t.appendChild(el("span", "hint", " " + (o.countText || o.k + (o.k === 1 ? " study" : " studies"))));
       if (o.id !== current) { var b = btn("Open", function () { open(R.get(o.id)); }); b.setAttribute("aria-label", "Open " + o.name); li.appendChild(b); }
       var x = btn("Remove", function () { if (x.dataset.sure) { R.remove(o.id); if (current === o.id) current = null; list(); $("data").focus(); return; } x.dataset.sure = "1"; x.textContent = "Remove for good?"; }); x.setAttribute("aria-label", "Remove " + o.name); x.addEventListener("blur", function () { delete x.dataset.sure; x.textContent = "Remove"; x.setAttribute("aria-label", "Remove " + o.name); });
       x.addEventListener("click", function () { if (x.dataset.sure) x.setAttribute("aria-label", "Remove " + o.name + " for good?"); });
@@ -44,7 +44,7 @@
       p.appendChild(el("h3", null, x.title)); var ul = el("ul"); x.links.forEach(function (l) { var li = el("li"), a = el("a", null, l.label); a.href = l.href; a.target = "_blank"; a.rel = "noopener"; li.appendChild(a); li.appendChild(document.createTextNode(". " + l.why)); ul.appendChild(li); }); p.appendChild(ul);
     });
     if (!g.groups.length) p.appendChild(el("p", "hint", "No separate page can take this kind of data yet."));
-    if (g.held.length) p.appendChild(el("p", "hint", "Not listed: " + g.held.join(", ") + ". They need about 10 studies to say anything useful; you have " + o.k + "."));
+    if (g.held.length) p.appendChild(el("p", "hint", "Not listed: " + g.held.join(", ") + ". They need about 10 studies to say anything useful; you have " + (o.countText || o.k) + "."));
     return p;
   }
 

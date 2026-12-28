@@ -76,9 +76,9 @@
   // ---- methods paragraph (shared/methods-text.js) ----
   function renderMethods(fx, an, verified, mt, notes) {
     if (!window.AlmMethodsText) { mt.textContent = A.methodsText(fx, an, { verified: !!verified }); return; }
-    var r = window.AlmMethodsText.write({ k: an.k, measure: ({ OR: "OR", RR: "RR", RD: "RD", HR: "HR", SMD: "SMD", MD: "MD", ZCOR: "ZCOR", PLO: "PLO" })[fx.measure] || "GEN", scale: fx.scale === "log" ? "log" : "identity",
+    var r = window.AlmMethodsText.write({ k: an.k, countText: A.countText(fx.studies), independence: A.independenceText(fx.studies), measure: ({ OR: "OR", RR: "RR", RD: "RD", HR: "HR", SMD: "SMD", MD: "MD", ZCOR: "ZCOR", PLO: "PLO" })[fx.measure] || "GEN", scale: fx.scale === "log" ? "log" : "identity",
       model: "random", estimator: an.method, ci: an.knha ? "hksj" : "wald", prediction: !!an.pi, heterogeneity: true,
-      zeroCells: { studies: fx.studies.filter(function (s) { return s.zero; }).length, correction: 0.5, onlyZero: true },
+      zeroCells: { countText: A.independenceText(fx.studies) ? A.countText(fx.studies.filter(function (s) { return s.zero; })) : undefined, studies: fx.studies.filter(function (s) { return s.zero; }).length, correction: 0.5, onlyZero: true },
       excluded: fx.dropped.map(function (d) { return d.label; }), software: { name: "the Ahmadmeta 'Analyse my data' page" }, rVerified: verified || undefined,
       result: { estimate: an.mu, lo: an.lo, hi: an.hi, tau2: an.tau2, I2: an.I2, onLogScale: fx.scale === "log", backTransform: fx.scale === "fisher" ? "fisher" : fx.scale === "logit" ? "logit" : undefined, piLo: an.pi ? an.pi.lo : null, piHi: an.pi ? an.pi.hi : null } });
     mt.textContent = r.paragraph + (r.results ? " " + r.results : "");
@@ -137,7 +137,7 @@
     d.appendChild(el("p", "hint", "For each number you typed, this shows the sentence it is in, or says that it is not there and names a number one typing slip away. It reads numbers, not characters (0\u00b778, 12,345, \"twelve\"). The text stays in this tab. It cannot tell whether a sentence is about the right outcome or group: read the sentence."));
     var names = Object.create(null), studies = table.rows.map(function (r, i) {
       var s = m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1); names[s] = (names[s] || 0) + 1; if (names[s] > 1) s += " (row " + (i + 1) + ")";
-      var seen = {}; return { name: s, cells: SRC_ROLES[det.type].filter(function (k) { if (m[k] === undefined || r[m[k]] === undefined || seen[m[k]]) return false; seen[m[k]] = 1; return true; }).map(function (k) { return { role: k, column: table.headers[m[k]], typed: r[m[k]] }; }) };
+      var seen = {}; return { name: s, label: m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1), cells: SRC_ROLES[det.type].filter(function (k) { if (m[k] === undefined || r[m[k]] === undefined || seen[m[k]]) return false; seen[m[k]] = 1; return true; }).map(function (k) { return { role: k, column: table.headers[m[k]], typed: r[m[k]] }; }) };
     });
     var l1 = el("label", "hint", "Study"), sel = el("select"), l2 = el("label", "hint", "Text from its paper"), ta = el("textarea"), res = el("div"), tot = el("p", "hint");
     l1.htmlFor = sel.id = "sc-study"; l2.htmlFor = ta.id = "sc-text"; ta.spellcheck = false; ta.style.minHeight = "7rem"; res.id = "sc-out"; res.setAttribute("role", "status"); tot.id = "sc-total";
@@ -145,7 +145,7 @@
     function options() { var v = sel.value; sel.textContent = ""; studies.forEach(function (s) { var r = verdicts(s), bad = r && r.filter(function (x) { return !C.ok(x.verdict); }).length, o = el("option", null, s.name + (r ? (bad ? " \u2013 " + bad + " to look at" : " \u2013 all found") : "")); o.value = s.name; sel.appendChild(o); }); if (v) sel.value = v; }
     function total() {
       var done = 0, n = 0, bad = 0; studies.forEach(function (s) { var r = verdicts(s); if (r) { done++; n += r.length; bad += r.filter(function (x) { return !C.ok(x.verdict); }).length; } });
-      tot.textContent = done ? done + " of " + studies.length + " studies checked: " + (n - bad) + " of " + n + " numbers found where they belong" + (bad ? ", " + bad + " to look at." : ".") : ""; cp.hidden = !done;
+      tot.textContent = done ? (A.independenceText(studies) ? done + " effect rows checked out of " + A.countText(studies) : done + " of " + studies.length + " studies checked") + ": " + (n - bad) + " of " + n + " numbers found where they belong" + (bad ? ", " + bad + " to look at." : ".") : ""; cp.hidden = !done;
     }
     function show() {
       res.textContent = ""; var s = studies.filter(function (x) { return x.name === sel.value; })[0], r = s && verdicts(s); if (!r) return;
@@ -244,7 +244,8 @@
     var p4 = panel("Result", 4), S = an.shown;
     var fp = A.figures(S.lo, S.hi);
     p4.appendChild(el("p", "big", "Pooled " + A.shortName(fx) + ": " + fp(S.est) + " (95% CI " + fp(S.lo) + " to " + fp(S.hi) + ")"));
-    p4.appendChild(el("p", "hint", an.k + " studies; random effects, " + an.method + (an.knha ? ", Hartung-Knapp interval" : "") + (S.pi ? "; 95% prediction interval " + fp(S.pi.lo) + " to " + fp(S.pi.hi) : "") + "; I-squared " + fmt(an.I2) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : fmt(an.tau2))));
+    p4.appendChild(el("p", "hint", A.countText(fx.studies) + "; random effects, " + an.method + (an.knha ? ", Hartung-Knapp interval" : "") + (S.pi ? "; 95% prediction interval " + fp(S.pi.lo) + " to " + fp(S.pi.hi) : "") + "; I-squared " + fmt(an.I2) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : fmt(an.tau2))));
+    var dependence = window.AlmPlanUI.dependenceHint(fx.studies); if (dependence) p4.appendChild(dependence);
     var tw = el("div", "tablewrap"), tb = el("table"), th = el("thead"), hr = el("tr");
     ["Study", "Effect", "95% CI", "Weight %"].forEach(function (h) { hr.appendChild(el("th", null, h)); }); th.appendChild(hr); tb.appendChild(th);
     var body = el("tbody"), wsum = 0, w = fx.studies.map(function (s) { var t = 1 / (s.vi + an.tau2); wsum += t; return t; });

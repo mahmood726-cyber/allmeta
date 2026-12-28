@@ -1,0 +1,76 @@
+{
+  "small": {
+    "quick": {
+      "mu": 0.3865253350171364,
+      "lo": 0.1551302058221038,
+      "hi": 0.617920464212169,
+      "tau2": 0.027795483309411347,
+      "I2": 31.907810900587847
+    },
+    "plan": {
+      "estimate": 0.3865253350171364,
+      "lower": 0.1551302058221038,
+      "upper": 0.617920464212169,
+      "tau2": 0.027795483309411347,
+      "I2": 31.907810900587847,
+      "prediction lower": -0.0705968600677575,
+      "prediction upper": 0.8436475301020303
+    },
+    "numericBytes": "81d0f10c175c90a532e71887e8bd8f569c11c1735d366ac9500ea14a2d871b06",
+    "quickR": "2e9d41ce588597fd896ac73d214d216456f675043ce78a3a5aac3c153f535c00",
+    "quickCheckR": "e189e169b84cbefbd7f882b00f40a956ae2508f394ad10b33f22f46e017f149b",
+    "planR": "98e921c61431f0ab9f654413e0ee25c42162b2c2588d72937575a8886c6f9c25",
+    "planCheckR": "fbf1d8e5110c9da327fd1b3e751e27db176f22cb5dd7227cc99f4eb34d8008f3",
+    "csv": [
+      [
+        "het",
+        "7001ebcb591d44e6b3559ea324870f344cbefc2ff6a8fcb4c020b2f0d7b03624"
+      ],
+      [
+        "loo",
+        "d7e258a5b9ad1fa5dcd0c21cd61943d93a28992e22aef793e7313d07f67c4f79"
+      ],
+      [
+        "models",
+        "75a04ba5a2a140d5621e4ee1e1ed85a76aae409f2d1f96d20b78c161f2308a6b"
+      ]
+    ]
+  },
+  "reproduction": {
+    "quick": {
+      "mu": 0.5642864373744167,
+      "lo": 0.4506132130855986,
+      "hi": 0.6779596616632348,
+      "tau2": 0.25656777030901545,
+      "I2": 78.47529236954345
+    },
+    "plan": {
+      "estimate": 0.5642864373744167,
+      "lower": 0.4506132130855986,
+      "upper": 0.6779596616632348,
+      "tau2": 0.25656777030901545,
+      "I2": 78.47529236954345,
+      "prediction lower": -0.4458434338532773,
+      "prediction upper": 1.5744163086021108
+    },
+    "numericBytes": "b39e39f7ac5bef5db49c9b4d8662dafeb3e3a9c062d7427aae3d8b71c18e21f8",
+    "quickR": "d2e1ab2762c472a80e449d092bc5798cf084ddf23fc6212f277597a907497041",
+    "quickCheckR": "1b49900331ec0a0da1e4c5ef25333d4c02c46424d77fca3ab7af292f72f7bf0f",
+    "planR": "93b6c0ce0d9b33ed105e6d41798c94c7fbc0db860ce0403777fe95b5f91b5af1",
+    "planCheckR": "44d107fac5803001dd0113ad5a11a3285bf2a5714c97f62007ddf3a8237afe42",
+    "csv": [
+      [
+        "het",
+        "dbe9e6b0dfa595ead46df6b433abf1ffe1c78a13cb24747995a886b045eb0c44"
+      ],
+      [
+        "loo",
+        "12d2a1026d515cf16323d074bcaa4f3833c0ea98688ea95c391f64a3bc3aeefa"
+      ],
+      [
+        "models",
+        "5c63f5d91509b143b93b1c435ab2020e135e8706c1e1019e6e144f2a67d709e7"
+      ]
+    ]
+  }
+}

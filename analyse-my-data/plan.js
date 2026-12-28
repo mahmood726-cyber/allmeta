@@ -12,6 +12,17 @@
   function save(text, name, type) { var u = URL.createObjectURL(new Blob([text], { type: type || "text/plain;charset=utf-8" })), a = el("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(u); }, 1500); }
   function copy(text, b) { if (!navigator.clipboard || !navigator.clipboard.writeText) return; navigator.clipboard.writeText(text).then(function () { var t = b.textContent; b.textContent = "Copied"; setTimeout(function () { b.textContent = t; }, 1200); }, function () {}); }
 
+  // Same plain link and hint styling as the other routes; enter the clustered data on the target page.
+  function dependenceHint(studies) {
+    var note = window.AlmAnalyse.independenceText(studies); if (!note) return null;
+    var p = el("p", "hint", note + " For related effects, use ");
+    [["multilevel-ma", "Multilevel meta-analysis"], ["crossed-ma", "nested or crossed effects"]].forEach(function (q, i) {
+      if (i) p.appendChild(document.createTextNode(" or "));
+      var a = el("a", null, q[1]); a.href = "../" + q[0] + "/"; a.target = "_blank"; a.rel = "noopener"; p.appendChild(a);
+    });
+    p.appendChild(document.createTextNode(". Enter the data and study grouping on that page.")); return p;
+  }
+
   // host: where to draw. o: { table, det, measure, seen: a result of these data was already on screen, onRun, planText: a saved plan to start from, onReport(plan, out, script, rcheck) }
   function mount(host, o) {
     var d = P.design(o.table, o.det, o.measure); if (!d) return null;
@@ -20,6 +31,7 @@
     box.setAttribute("aria-live", "off"); after.setAttribute("aria-live", "off"); box.id = "plan"; list.id = "plan-list"; after.id = "plan-results"; host.appendChild(box); host.appendChild(after);
     var intro = el("p", "big"), status = el("div", "hint"); intro.id = "plan-count"; status.id = "plan-status"; status.setAttribute("role", "status");
     box.appendChild(intro); box.appendChild(el("p", "hint", o.seen ? "You have already seen a result for these data; the plan will say so." : "Nothing has been calculated for you to see yet. The suggestions come from the kind of data, the number of studies and your columns, not from the results, so the plan cannot lean towards a wanted answer."));
+    var dependence = d.countText && dependenceHint(window.AlmAnalyse.toEffects(o.table, o.det, { measure: o.measure }).studies); if (dependence) box.appendChild(dependence);
     if (plan.primaryWhy) box.appendChild(msg("info", plan.primaryWhy));
     function bar(second) {
       var r = el("div", "row"), run = btn("Run the plan", second ? null : "plan-run", "primary"); run.addEventListener("click", go); r.appendChild(run); if (second) return r;
@@ -28,10 +40,10 @@
       back.addEventListener("click", function () { P.setPrimary(plan, plan.advisedPrimary); plan.items.forEach(function (i) { P.setOn(plan, i.id, i.advised); i.options.forEach(function (x) { P.setOption(plan, i.id, x.id, x.advised); }); }); changed(); draw(); });
       sv.addEventListener("click", function () { save(P.save(plan), "analysis-plan.json", "application/json"); });
       ld.addEventListener("click", function () { f.click(); });
-      f.addEventListener("change", function () { var q = f.files[0]; if (!q) return; var rd = new FileReader(); rd.onload = function () { f.value = ""; try { var fresh = P.propose(d); if (plan.seen) { fresh.seen = plan.seen; fresh.log = plan.log; } var r = P.load(String(rd.result), fresh); plan = fresh; changed(); draw(); status.textContent = "Saved plan applied (made for " + r.studiesThen + " studies; these data have " + d.k + ")." + (r.missing.length ? " Could not be applied: " + r.missing.join("; ") + "." : ""); } catch (e) { status.textContent = e.message; } }; rd.readAsText(q); });
+      f.addEventListener("change", function () { var q = f.files[0]; if (!q) return; var rd = new FileReader(); rd.onload = function () { f.value = ""; try { var fresh = P.propose(d); if (plan.seen) { fresh.seen = plan.seen; fresh.log = plan.log; } var r = P.load(String(rd.result), fresh); plan = fresh; changed(); draw(); status.textContent = "Saved plan applied (made for " + (r.countThen || r.studiesThen + " studies") + "; these data have " + (d.countText || d.k) + ")." + (r.missing.length ? " Could not be applied: " + r.missing.join("; ") + "." : ""); } catch (e) { status.textContent = e.message; } }; rd.readAsText(q); });
       [all, back, sv, ld, f].forEach(function (b) { r.appendChild(b); }); return r;
     }
-    function count() { var on = plan.items.filter(function (i) { return i.on; }).length; intro.textContent = on + (on === 1 ? " analysis" : " analyses") + " ticked, for " + d.k + (d.k === 1 ? " study" : " studies") + ". Change anything, then run."; }
+    function count() { var on = plan.items.filter(function (i) { return i.on; }).length; intro.textContent = on + (on === 1 ? " analysis" : " analyses") + " ticked, for " + (d.countText || d.k + (d.k === 1 ? " study" : " studies")) + ". Change anything, then run."; }
     function changed() { count(); status.textContent = ""; if (ran && !stale) { stale = msg("warn", "The plan was changed after these results were made. Press Run the plan to update them; the plan will record the change as made after seeing results."); stale.id = "plan-stale"; after.insertBefore(stale, after.firstChild); } n++; }
     function row(i) {
       var r = el("div", "plan-item" + (i.state === "no" ? " no" : "")), id = "pl-" + i.id.replace(/[^A-Za-z0-9]/g, function (c) { return "_" + c.charCodeAt(0); }), top = el("div", "plan-top"), c = el("input"), l = el("label", null, i.title), b = el("span", "badge " + i.state, BADGE[i.state]);
@@ -75,6 +87,7 @@
       var p = panel(r.title + (r.primary ? " (main analysis)" : "")); p.dataset.result = r.id;
       if (r.error) { p.appendChild(msg("warn", "Not done: " + r.error)); return p; }
       r.say.forEach(function (s, i) { p.appendChild(el("p", r.primary && i === 0 ? "big" : null, s)); }); r.warn.forEach(function (s) { p.appendChild(msg("warn", s)); });
+      var hint = r.primary && out.ctx.S && dependenceHint(out.ctx.S); if (hint) p.appendChild(hint);
       var f = null; try { f = figure(F.forResult(r, out), r.title); } catch (e) { p.appendChild(msg("warn", "The figure could not be drawn: " + e.message)); } if (f) p.appendChild(f);
       if (r.curve && r.curve.note) p.appendChild(el("p", "hint", r.curve.note)); if (r.head && r.rows && r.rows.length) { p.appendChild(table(r.head, r.rows, r.title)); if (window.AlmPlanPackage) { var tb = btn("Download table (CSV)"); tb.setAttribute("aria-label", "Download table (CSV): " + r.title); tb.addEventListener("click", function () { save(window.AlmPlanPackage.csv(r.head, r.rows), window.AlmPlanPackage.fileName(r.title) + ".csv", "text/csv;charset=utf-8"); }); p.appendChild(tb); } }
       return p;
@@ -109,5 +122,5 @@
     box.appendChild(bar(false)); box.appendChild(status); box.appendChild(list); draw();
     return { plan: function () { return plan; }, run: go };
   }
-  window.AlmPlanUI = { mount: mount };
+  window.AlmPlanUI = { mount: mount, dependenceHint: dependenceHint };
 })();
