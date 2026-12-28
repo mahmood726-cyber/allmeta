@@ -156,10 +156,11 @@
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        var study = "study " + (rows.length + 1);
+        var study = "Input refused, nothing was computed. Line " + (i + 1) + ": study " + (rows.length + 1);
         if (parts.length !== 4) throw new Error(study + ": expected 4 comma-separated fields (yi, vi, published_date, rob_history)");
-        var yi = parseFloat(parts[0]);
-        var vi = parseFloat(parts[1]);
+        var number = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+        var yi = number.test(parts[0]) ? Number(parts[0]) : NaN;
+        var vi = number.test(parts[1]) ? Number(parts[1]) : NaN;
         var pub = parts[2];
         var hist = parts[3] === "" ? [] : parts[3].split(/\s*;\s*/).map(function (h, j) {
           var bits = h.split(/\s*\|\s*/);

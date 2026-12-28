@@ -149,7 +149,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
           anyObserved = true;
           outcomes.push({ yi: yv, sei: sv });
         }
-        if (!anyObserved) continue;
+        if (!anyObserved) return bad(i, "no observed outcome; give at least one effect and positive SE.");
         rows.push({ studyId: studyId, trtA: trtA, trtB: trtB, outcomes: outcomes });
       }
       return { rows: rows, K: K || 0, warn: warn };

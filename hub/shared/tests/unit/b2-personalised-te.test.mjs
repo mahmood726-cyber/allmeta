@@ -201,14 +201,14 @@ test('R2: malformed numbers, short rows and repeated study/subgroup pairs refuse
     assert.match(said, why, said);
   }
 });
-test('R2 control: a header line is skipped, extra fields warn and keep the first four (main reading)', () => {
+test('R2 control: a header line is skipped, extra fields refuse the run by line', () => {
   const { runWith } = open();
   const ok = runWith('S1,A,0,1\nS2,B,2,1', 'A');
   const h = runWith('study,subgroup,yi,vi\nS1,A,0,1\nS2,B,2,1', 'A');
   assert.equal(h.acc.fit.overall.mu, ok.acc.fit.overall.mu);
   const w = runWith('S1,A,0,5,0,04\nS2,B,1,5,0,04', 'A');
-  assert.ok(w.acc && w.acc.fit.ok);
-  assert.match(w.overall, /Warning: line 1: 6 fields, only the first four are read/);
+  assert.equal(w.acc, null);
+  assert.match(w.overall, /Input refused: Line 1: 6 fields, expected 4/);
 });
 test('agy/Codex #781 r3: column names holding digits are a header; a first row of missing values or without a label is refused', () => {
   const { runWith } = open();

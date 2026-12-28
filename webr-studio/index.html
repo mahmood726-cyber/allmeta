@@ -417,84 +417,110 @@ print(summary(res))`,
       },
     };
 
-    // A field is a number only if the whole field is one: "0.2x" and "12 mg" are not, and a count is
-    // a whole number. A line with a field that cannot be read is left out and named under the data box.
-    function num(t) { t = String(t || "").replace(/^\u2212/, "-"); return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN; }
-    function count(t) { return /^\d+(\.0*)?$/.test(t || "") ? Number(t) : NaN; }
-    function rest(p, i) { return p.slice(i).join(", ").replace(/[,\s]+$/, ""); }   // the last field, which may contain commas
+    function csvRows(text, cols) {
+      var lines = String(text == null ? "" : text).replace(/^\uFEFF/, "").split(/\r\n|\n|\r/), data = [];
+      // Preserve boundary tabs: they separate empty cells.
+      for (var i = 0; i < lines.length; i++) { var t = lines[i].trim(); if (t && t.charAt(0) !== "#") data.push({ n: i + 1, t: t, r: lines[i].replace(/^[ \u00a0]+|[ \u00a0]+$/g, "") }); }
+      // Delimiters inside quoted labels do not choose the table's separator.
+      function separators(x) { return x.r.replace(/"(?:[^"]|"")*"/g, ""); }
+      var d = data.some(function (x) { return separators(x).indexOf("\t") >= 0; }) ? "\t"
+        : (data.length && data.slice(data.length > 1 ? 1 : 0).every(function (x) { return separators(x).indexOf(";") >= 0; }) ? ";" : ",");
+      if (d === "\t") data.forEach(function (x) { x.t = x.r; });
+      function split(s) {
+        var out = [], quoted = [], f = "", q = false, wasQuoted = false, closed = false, bad = false;
+        for (var k = 0; k < s.length; k++) {
+          var c = s.charAt(k);
+          if (q) { if (c === '"' && s.charAt(k + 1) === '"') { f += '"'; k++; } else if (c === '"') { q = false; closed = true; } else f += c; }
+          else if (c === '"' && f.trim() === "" && !closed) { f = ""; q = true; wasQuoted = true; }
+          else if (c === d) { out.push(f.trim()); quoted.push(wasQuoted); f = ""; closed = false; wasQuoted = false; }
+          else { if (closed && !/\s/.test(c)) bad = true; f += c; }
+        }
+        out.push(f.trim()); quoted.push(wasQuoted); out.quoted = quoted; out.badQuote = q || bad; return out;
+      }
+      function num(s) {
+        var v = String(s == null ? "" : s).trim().replace(/^\u2212/, "-");
+        if (d !== "," && /^[+-]?\d*,\d+([eE][+-]?\d+)?$/.test(v)) v = v.replace(",", ".");
+        return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(v) ? Number(v) : NaN;
+      }
+      var rows = [], errors = [], names = cols.map(function (c) { return c.name; }).join(", ");
+      data.forEach(function (x, j) {
+        var c = split(x.t);
+        if (c.badQuote) { errors.push("Line " + x.n + ": malformed quoted field"); return; }
+        while (c.length > cols.length && c[c.length - 1] === "") c.pop();
+        // Only recognised numeric column names form a header; unreadable data is never skipped.
+        if (j === 0 && cols.every(function (cl, m) {
+          return !cl.num || /^(?:te|yi?|est|estimate|effect|se|sei|mod|moderator|e[12]|n[12]|TP|FP|FN|TN)$/i.test(c[m] || "");
+        })) return;
+        var last = cols[cols.length - 1];
+        if (c.length > cols.length && last.rest && !c.quoted[cols.length - 1] && !isFinite(num(c[cols.length - 1]))) c = c.slice(0, cols.length - 1).concat([c.slice(cols.length - 1).join(d === "," ? ", " : d)]);
+        if (c.length > cols.length) {
+          errors.push("Line " + x.n + ": " + c.length + " fields, expected " + cols.length + " (" + names + "); quote text that contains the delimiter, e.g. \"Smith, 2001\"");
+          return;
+        }
+        var r = {}, bad = [];
+        cols.forEach(function (cl, m) {
+          var v = m < c.length ? c[m] : "";
+          if (!cl.num) {
+            r[cl.name] = v;
+            if (!v && !cl.opt) bad.push(cl.name + " is empty");
+            if (cl.rest && !(c.quoted && c.quoted[m]) && isFinite(num(v.split(/\s*,\s*/)[0]))) bad.push(cl.name + " \"" + v.slice(0, 20) + "\" is a number: a decimal comma or an extra column shifted this row");
+            return;
+          }
+          if (v === "" || /^(NA|NaN|\.)$/i.test(v)) { r[cl.name] = NaN; if (!cl.opt) bad.push(cl.name + " is missing"); return; }
+          r[cl.name] = num(v);
+          if (!isFinite(r[cl.name])) bad.push(cl.name + " \"" + v.slice(0, 20) + "\" is not a number");
+        });
+        if (bad.length) errors.push("Line " + x.n + ": " + bad.join("; ")); else { r.line = x.n; r.nf = c.length; rows.push(r); }
+      });
+      return { rows: rows, errors: errors };
+    }
+    // Keep the parser's array API for previews; the run gate refuses the entire input on any error.
+    function studioRows(text, cols, map) {
+      const r = csvRows(text, cols);
+      const rows = r.rows.map((x, i) => {
+        if ('se' in x && !(x.se > 0)) r.errors.push(`Line ${x.line}: SE must be positive`);
+        for (const k of ['e1', 'n1', 'e2', 'n2', 'TP', 'FP', 'FN', 'TN']) {
+          if (k in x && (!Number.isSafeInteger(x[k]) || x[k] < 0)) r.errors.push(`Line ${x.line}: ${k} must be a nonnegative integer`);
+        }
+        if ('n1' in x && (!(x.n1 > 0) || !(x.n2 > 0) || x.e1 > x.n1 || x.e2 > x.n2)) r.errors.push(`Line ${x.line}: events must not exceed positive totals`);
+        if ('TP' in x && (!(x.TP + x.FN > 0) || !(x.FP + x.TN > 0))) r.errors.push(`Line ${x.line}: both diagnostic groups need observations`);
+        return map(x, i);
+      });
+      rows.errors = r.errors;
+      return rows;
+    }
     function parseTESE(text) {
-      return text.trim().split(/\n/).map(l => {
-        const p = l.split(/,/).map(s => s.trim());
-        const te = num(p[0]), se = num(p[1]);
-        if (!Number.isFinite(te) || !Number.isFinite(se)) return null;
-        return { te, se };
-      }).filter(Boolean);
+      return studioRows(text, [{name: 'te', num: 1}, {name: 'se', num: 1}], x => ({te: x.te, se: x.se}));
     }
     function parseTESELabel(text) {
-      return text.trim().split(/\n/).map((l, i) => {
-        const p = l.split(/,/).map(s => s.trim());
-        const te = num(p[0]), se = num(p[1]);
-        if (!Number.isFinite(te) || !Number.isFinite(se)) return null;
-        return { te, se, label: rest(p, 2) || `Study ${i + 1}` };
-      }).filter(Boolean);
+      return studioRows(text, [{name: 'te', num: 1}, {name: 'se', num: 1}, {name: 'label', opt: 1, rest: 1}], x => ({te: x.te, se: x.se, label: x.label || `Study ${x.line}`}));
     }
     function parseTESEmodLabel(text) {
-      return text.trim().split(/\n/).map((l, i) => {
-        const p = l.split(/,/).map(s => s.trim());
-        const te = num(p[0]), se = num(p[1]), mod = num(p[2]);
-        if (![te, se, mod].every(Number.isFinite)) return null;
-        return { te, se, mod, label: rest(p, 3) || `Study ${i + 1}` };
-      }).filter(Boolean);
+      return studioRows(text, [{name: 'te', num: 1}, {name: 'se', num: 1}, {name: 'mod', num: 1}, {name: 'label', opt: 1, rest: 1}], x => ({te: x.te, se: x.se, mod: x.mod, label: x.label || `Study ${x.line}`}));
     }
     function parse2x2(text) {
-      return text.trim().split(/\n/).map((l, i) => {
-        const p = l.split(/,/).map(s => s.trim());
-        const e1 = count(p[0]), n1 = count(p[1]), e2 = count(p[2]), n2 = count(p[3]);
-        if ([e1, n1, e2, n2].some(v => !Number.isFinite(v))) return null;
-        return { e1, n1, e2, n2, label: rest(p, 4) || `Study ${i + 1}` };
-      }).filter(Boolean);
+      const rows = studioRows(text, [{name: 'e1', num: 1}, {name: 'n1', num: 1}, {name: 'e2', num: 1}, {name: 'n2', num: 1}, {name: 'label', opt: 1, rest: 1}], x => ({e1: x.e1, n1: x.n1, e2: x.e2, n2: x.n2, label: x.label || `Study ${x.line}`}));
+      const valid = rows.filter(x => [x.e1, x.n1, x.e2, x.n2].every(Number.isSafeInteger));
+      valid.errors = rows.errors;
+      return valid;
     }
     function parseMulti(text) {
-      return text.trim().split(/\n/).map((l, i) => {
-        const p = l.split(/,/).map(s => s.trim());
-        const study = p[0], te = num(p[1]), se = num(p[2]);
-        if (!study || !Number.isFinite(te) || !Number.isFinite(se)) return null;
-        return { study, te, se, label: rest(p, 3) || "" };
-      }).filter(Boolean);
+      return studioRows(text, [{name: 'study'}, {name: 'te', num: 1}, {name: 'se', num: 1}, {name: 'label', opt: 1, rest: 1}], x => ({study: x.study, te: x.te, se: x.se, label: x.label || ''}));
     }
     function parseContrasts(text) {
-      return text.trim().split(/\n/).map((l, i) => {
-        const p = l.split(/,/).map(s => s.trim());
-        const te = num(p[2]), se = num(p[3]);
-        if (!p[0] || !p[1] || !Number.isFinite(te) || !Number.isFinite(se)) return null;
-        return { A: p[0], B: p[1], te, se, study: rest(p, 4) || `S${i + 1}` };
-      }).filter(Boolean);
+      return studioRows(text, [{name: 'A'}, {name: 'B'}, {name: 'te', num: 1}, {name: 'se', num: 1}, {name: 'study', opt: 1, rest: 1}], x => ({A: x.A, B: x.B, te: x.te, se: x.se, study: x.study || `S${x.line}`}));
     }
     function parseDTA(text) {
-      return text.trim().split(/\n/).map((l, i) => {
-        const p = l.split(/,/).map(s => s.trim());
-        const TP = num(p[0]), FP = num(p[1]), FN = num(p[2]), TN = num(p[3]);
-        if ([TP, FP, FN, TN].some(v => !Number.isFinite(v))) return null;
-        const tsens = TP / (TP + FN), tfpr = FP / (FP + TN);
-        return { TP, FP, FN, TN, tsens, tfpr, label: rest(p, 4) || `Study ${i + 1}` };
-      }).filter(Boolean);
+      return studioRows(text, [{name: 'TP', num: 1}, {name: 'FP', num: 1}, {name: 'FN', num: 1}, {name: 'TN', num: 1}, {name: 'label', opt: 1, rest: 1}], x => ({TP: x.TP, FP: x.FP, FN: x.FN, TN: x.TN, tsens: x.TP / (x.TP + x.FN), tfpr: x.FP / (x.FP + x.TN), label: x.label || `Study ${x.line}`}));
     }
 
     // What the reader has to know about the lines: which were left out, and which look like decimal commas.
     function describeLines(tpl, text) {
-      const out = [], commas = [];
-      text.split(/\n/).forEach((l, i) => {
-        if (!l.trim()) return;
-        const where = "line " + (i + 1) + " (" + l.trim().slice(0, 40) + ")";
-        if (!tpl.parse(l).length) out.push(where);
-        // "0,25, 0,08" splits into whole numbers and would be read as effect 0, SE 25. "0,0.1" is effect 0, SE 0.1.
-        else if (!/TP|events1/.test(tpl.hint) && /(^|[\s,;])[+-]?0,\d+(?![\d.]|[eE][+-]?\d)/.test(l)) commas.push(where);
-      });
-      const list = a => a.slice(0, 5).join("; ") + (a.length > 5 ? "; and " + (a.length - 5) + " more" : "");
-      return [
-        out.length ? "Not used, because a field is missing or is not a number: " + list(out) + "." : "",
-        commas.length ? "Looks like decimal commas, which are read as separate fields; use decimal points: " + list(commas) + "." : "",
-      ].filter(Boolean).join(" ");
+      const rows = tpl.parse(text);
+      if (!rows.errors.length) return "";
+      const lines = text.split(/\r\n|\n|\r/);
+      const out = rows.errors.map(e => e.replace(/^Line (\d+):/, (_, n) => "line " + n + " (" + lines[n - 1].trim().slice(0, 40) + "):"));
+      return "Not used. Input refused, nothing was computed; check decimal commas and missing fields: " + out.slice(0, 5).join("; ");
     }
 
     // Build a WebR data frame from parsed JSON.
@@ -698,7 +724,13 @@ print(summary(res))`,
       const tpl = TEMPLATES[key];
       const parsed = tpl.parse(document.getElementById("data").value);
       noteLines();
-      if (parsed.length === 0) { outEl.textContent = "No valid rows parsed from input."; return; }
+      if (parsed.errors.length || parsed.length === 0) {
+        outEl.textContent = parsed.errors.length ? "Input refused, nothing was computed. " + parsed.errors.join(" | ") : "No valid rows parsed from input.";
+        plotWrap.style.display = "none";
+        plotHost.replaceChildren();
+        plotHost.dataset.plotCount = "0";
+        return;
+      }
       const dfCode = toRDataFrame(parsed);
       const userCode = document.getElementById("r-code").value;
       btnRun.disabled = true;

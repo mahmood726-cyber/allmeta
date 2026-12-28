@@ -37,7 +37,8 @@ test('page: an empty study or outcome label is named too', () => {
   fit(p, csv(false) + '\n,1,pain,2.5,0.02\nS6,1,,2.5,0.02');
   const t = p.el('input-issues').textContent;
   assert.match(t, /line 12: no study label/); assert.match(t, /line 13: no outcome label/);
-  assert.equal(p.ctx.__almLastEverything().studies.length, 5);
+  assert.equal(p.ctx.__almLastEverything(), null);
+  assert.equal(p.el('qs:#mu tbody').innerHTML, '');
 });
 
 test('page: with the first period labelled, the fit equals the hand ML-GLS reference', () => {

@@ -113,16 +113,72 @@
     Adapted from Olkin–Dahabreh–Trikalinos GOSH (<em>Res Synth Methods</em> 2012) with a meta-regression layer per <em>Cochrane Handbook v6.5 §10.11</em>. Random-effects DerSimonian–Laird τ² estimated from the <strong>moderated residual</strong> Q with the trace denominator (the standard meta-regression DL, not the intercept-only Q); for k&lt;10 prefer REML or Paule–Mandel (DL underestimates τ² with few studies — see <em>§10.10.4</em>). Test of moderator effect is z (large k); for small k consider HKSJ-corrected SE. <strong>R-parity:</strong> τ², β, SE(β) match <code>metafor::rma(mods=~mod, method="DL")</code> to 1e-6 for residual τ²=0 and τ²&gt;0 (<code>hub/shared/tests/gosh-metareg-parity.spec.mjs</code>).
   </footer>
   <script>
+    function csvRows(text, cols) {
+      var lines = String(text == null ? "" : text).replace(/^\uFEFF/, "").split(/\r\n|\n|\r/), data = [];
+      // Preserve boundary tabs: they separate empty cells.
+      for (var i = 0; i < lines.length; i++) { var t = lines[i].trim(); if (t && t.charAt(0) !== "#") data.push({ n: i + 1, t: t, r: lines[i].replace(/^[ \u00a0]+|[ \u00a0]+$/g, "") }); }
+      // Delimiters inside quoted labels do not choose the table's separator.
+      function separators(x) { return x.r.replace(/"(?:[^"]|"")*"/g, ""); }
+      var d = data.some(function (x) { return separators(x).indexOf("\t") >= 0; }) ? "\t"
+        : (data.length && data.slice(data.length > 1 ? 1 : 0).every(function (x) { return separators(x).indexOf(";") >= 0; }) ? ";" : ",");
+      if (d === "\t") data.forEach(function (x) { x.t = x.r; });
+      function split(s) {
+        var out = [], quoted = [], f = "", q = false, wasQuoted = false, closed = false, bad = false;
+        for (var k = 0; k < s.length; k++) {
+          var c = s.charAt(k);
+          if (q) { if (c === '"' && s.charAt(k + 1) === '"') { f += '"'; k++; } else if (c === '"') { q = false; closed = true; } else f += c; }
+          else if (c === '"' && f.trim() === "" && !closed) { f = ""; q = true; wasQuoted = true; }
+          else if (c === d) { out.push(f.trim()); quoted.push(wasQuoted); f = ""; closed = false; wasQuoted = false; }
+          else { if (closed && !/\s/.test(c)) bad = true; f += c; }
+        }
+        out.push(f.trim()); quoted.push(wasQuoted); out.quoted = quoted; out.badQuote = q || bad; return out;
+      }
+      function num(s) {
+        var v = String(s == null ? "" : s).trim().replace(/^\u2212/, "-");
+        if (d !== "," && /^[+-]?\d*,\d+([eE][+-]?\d+)?$/.test(v)) v = v.replace(",", ".");
+        return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(v) ? Number(v) : NaN;
+      }
+      var rows = [], errors = [], names = cols.map(function (c) { return c.name; }).join(", ");
+      data.forEach(function (x, j) {
+        var c = split(x.t);
+        if (c.badQuote) { errors.push("Line " + x.n + ": malformed quoted field"); return; }
+        while (c.length > cols.length && c[c.length - 1] === "") c.pop();
+        // Only recognised numeric column names form a header; unreadable data is never skipped.
+        if (j === 0 && cols.every(function (cl, m) {
+          return !cl.num || /^(?:te|yi?|est|estimate|effect|se|sei|mod|moderator|e[12]|n[12]|TP|FP|FN|TN)$/i.test(c[m] || "");
+        })) return;
+        var last = cols[cols.length - 1];
+        if (c.length > cols.length && last.rest && !c.quoted[cols.length - 1] && !isFinite(num(c[cols.length - 1]))) c = c.slice(0, cols.length - 1).concat([c.slice(cols.length - 1).join(d === "," ? ", " : d)]);
+        if (c.length > cols.length) {
+          errors.push("Line " + x.n + ": " + c.length + " fields, expected " + cols.length + " (" + names + "); quote text that contains the delimiter, e.g. \"Smith, 2001\"");
+          return;
+        }
+        var r = {}, bad = [];
+        cols.forEach(function (cl, m) {
+          var v = m < c.length ? c[m] : "";
+          if (!cl.num) {
+            r[cl.name] = v;
+            if (!v && !cl.opt) bad.push(cl.name + " is empty");
+            if (cl.rest && !(c.quoted && c.quoted[m]) && isFinite(num(v.split(/\s*,\s*/)[0]))) bad.push(cl.name + " \"" + v.slice(0, 20) + "\" is a number: a decimal comma or an extra column shifted this row");
+            return;
+          }
+          if (v === "" || /^(NA|NaN|\.)$/i.test(v)) { r[cl.name] = NaN; if (!cl.opt) bad.push(cl.name + " is missing"); return; }
+          r[cl.name] = num(v);
+          if (!isFinite(r[cl.name])) bad.push(cl.name + " \"" + v.slice(0, 20) + "\" is not a number");
+        });
+        if (bad.length) errors.push("Line " + x.n + ": " + bad.join("; ")); else { r.line = x.n; r.nf = c.length; rows.push(r); }
+      });
+      return { rows: rows, errors: errors };
+    }
+    function csvRefuse(errors) {
+      var e = new Error("Input refused, nothing was computed. " + errors.slice(0, 6).join(" | ") + (errors.length > 6 ? " | and " + (errors.length - 6) + " more" : ""));
+      e.csvErrors = errors; throw e;
+    }
     function parse(text) {
-      return text.trim().split(/\n/).map((l, i) => {
-        const parts = l.split(/,/).map(s => s.trim());
-        const te = parseFloat(parts[0]), se = parseFloat(parts[1]), mod = parseFloat(parts[2]);
-        if (![te, se, mod].every(Number.isFinite) || se <= 0) return null;
-        // The label is everything after the third comma, so a label may itself contain commas
-        // ("Smith, 2010"); it used to be cut at its first comma.
-        const label = l.split(",").slice(3).join(",").trim();
-        return { te, se, mod, label: label || `S${i + 1}` };
-      }).filter(Boolean);
+      const r = csvRows(text, [{ name: "te", num: 1 }, { name: "se", num: 1 }, { name: "mod", num: 1 }, { name: "label", opt: 1, rest: 1 }]);
+      r.rows.forEach(x => { if (!(x.se > 0)) r.errors.push("Line " + x.line + ": se must be greater than 0"); });
+      if (r.errors.length) csvRefuse(r.errors);
+      return r.rows.map(x => ({ te: x.te, se: x.se, mod: x.mod, label: x.label || `S${x.line}` }));
     }
 
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
@@ -209,7 +265,7 @@
 
     async function run() {
       document.getElementById("analysis-stale").hidden = true;
-      const rows = parse(document.getElementById("src").value);
+      let rows;
       // Lane fix556: a refused or in-progress run has no analysed set to sign or send.
       _analysedRows = null;
       // ... and no result to export: the previous run's summary used to stay in __almLastMetaregGosh.
@@ -221,6 +277,8 @@
         ["m-b", "m-sd", "m-sign"].forEach(i => { document.getElementById(i).textContent = "—"; });
         document.getElementById("plot").innerHTML = "";
       };
+      try { rows = parse(document.getElementById("src").value); }
+      catch (e) { if (!e.csvErrors) throw e; clearSummary(); msg.textContent = e.message; return; }
       if (rows.length < 3) { clearSummary(); msg.textContent = "Need at least 3 studies."; return; }
       if (rows.length > 18) { clearSummary(); msg.textContent = `Cap: k ≤ 18 studies (your input has ${rows.length}).`; return; }
       const k = rows.length;

@@ -101,10 +101,13 @@
 
     // Lines that cannot be read are listed (kind, line number, text, reason) instead of vanishing.
     function parse(text, kind, skipped) {
-      var out = [];
+      var out = [], first = true;
       String(text || "").split(/\r?\n/).forEach(function (raw, i) {
         var ln = raw.trim(); if (!ln || ln[0] === "#") return;
         var c = ln.split(",").map(function (x) { return x.trim(); });
+        var header = first && c.length === 3 && /^(?:est|estimate|effect|yi|te|logOR)$/i.test(c[1]) && /^(?:se|sei|seTE)$/i.test(c[2]);
+        first = false;
+        if (header) return;
         var why = null;
         if (c.length < 3) why = "needs label, effect, SE";
         else if (c.length > 3) why = "has " + c.length + " fields; a label with a comma is not read (remove the comma)";
@@ -132,6 +135,7 @@
       var pub = parse($("f-pub").value, "published", skipped), ghost = parse($("f-ghost").value, "ghost", skipped);
       var host = $("result");
       var skipHtml = skipped.length ? '<ul class="hint" style="color:var(--warn)">' + skipped.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul>" : "";
+      if (skipped.length) { host.innerHTML = '<p role="alert">Input refused, nothing was computed.</p>' + skipHtml; return; }
       if (pub.length < 2) { host.innerHTML = '<p class="hint">Need ≥2 published studies (label, effect, SE).</p>' + skipHtml; return; }
       var r = window.AlmRegistryPubbias.assess({ published: pub, ghosts: ghost });
       if (!r.ok) { host.innerHTML = '<p class="hint">' + esc(r.error) + "</p>"; return; }
