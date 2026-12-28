@@ -35,7 +35,7 @@ test("cumulative orders by year and starts at 2", () => {
   assert.ok(c.byYear); assert.strictEqual(c.steps.length, 12); assert.strictEqual(c.steps[0].label, "S2");
 });
 test("state round-trips and rejects junk", () => {
-  const st = { text: "study,yi,sei\nÄ,1,2", method: "DL", knha: false, exclude: [1, 2], outcome: 0 };
+  const st = { text: "study,yi,sei\nÄ,1,2", method: "DL", knha: false, exclude: [1, 2], outcome: 0, excludeAll: { 0: [1, 2] } };
   assert.deepStrictEqual(D.decodeState(D.encodeState(st)), st);
   assert.strictEqual(D.decodeState("%%%"), null);
   assert.deepStrictEqual(D.decodeState(D.encodeState({ text: "x", method: "evil", exclude: ["a", -1, 1] })).exclude, [1]);
@@ -65,4 +65,16 @@ test("checks: seven, planted fragile result warns, rob column used", () => {
 test("state carries the outcome index", () => {
   assert.strictEqual(D.decodeState(D.encodeState({ text: "x", outcome: 3 })).outcome, 3);
   assert.strictEqual(D.decodeState(D.encodeState({ text: "x", outcome: -2 })).outcome, 0);
+});
+test("checks: two studies, unclear results and proportions are not called stable", () => {
+  const get = (s, cfg, key, scale) => D.checks(s, cfg, null, scale).find(x => x.key === key);
+  const two = [{ label: "A", yi: 0.3, vi: 0.01 }, { label: "B", yi: 0.31, vi: 0.01 }];
+  assert.strictEqual(get(two, {}, "loo", "log").status, "na"); // nothing can be dropped
+  const unclear = [0.3, -0.2, 0.1, -0.3].map((y, i) => ({ label: "U" + i, yi: y, vi: 0.05 }));
+  assert.strictEqual(get(unclear, {}, "pi", "log").status, "na");
+  const prop = [-2.2, -1.4, -1.4, -1.2].map((y, i) => ({ label: "P" + i, yi: y, vi: 0.1, rob: "low" }));
+  for (const k of ["loo", "method", "pi", "rob"]) assert.strictEqual(get(prop, {}, k, "logit").status, "na", k);
+});
+test("state keeps the studies left out of every outcome", () => {
+  assert.deepStrictEqual(D.decodeState(D.encodeState({ text: "x", outcome: 1, exclude: [2], excludeAll: { 0: [1, -1, "a"], 1: [2], x: [3] } })).excludeAll, { 0: [1], 1: [2] });
 });

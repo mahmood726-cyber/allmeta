@@ -113,17 +113,19 @@
 
   /* Seven stability checks for one outcome, each ok / mid / warn / na, with a plain reason. Signals, not a certainty rating:
    * GRADE needs judgements about risk of bias, indirectness and imprecision that no formula here makes. studies may carry .rob = "low"|"some"|"high". */
-  function checks(studies, cfg, egger) {
+  function checks(studies, cfg, egger, scale) {
     var base = fit(studies, cfg); if (!base) return [];
-    var b = side(base), out = [];
+    var b = side(base), out = [], neutral = nullOf(scale) === null, NONE = "proportions have no value that means \"no effect\"";
     function add(key, label, status, detail) { out.push({ key: key, label: label, status: status, detail: detail }); }
     add("k", "Enough studies", base.k >= 10 ? "ok" : base.k >= 5 ? "mid" : "warn", base.k + " studies" + (base.k < 5 ? ": spread between studies is poorly estimated" : ""));
-    var flips = leaveOneOut(studies, cfg).filter(function (x) { return x.flips; });
-    add("loo", "Holds if any one study is dropped", flips.length ? "warn" : "ok", flips.length ? "changes without " + flips.slice(0, 2).map(function (x) { return x.label; }).join(" or ") : "no single study changes the conclusion");
+    var loo = leaveOneOut(studies, cfg), flips = loo.filter(function (x) { return x.flips; });
+    if (neutral || !loo.length) add("loo", "Holds if any one study is dropped", "na", neutral ? NONE : "only " + base.k + " studies: none can be dropped");
+    else add("loo", "Holds if any one study is dropped", flips.length ? "warn" : "ok", flips.length ? "changes without " + flips.slice(0, 2).map(function (x) { return x.label; }).join(" or ") + (flips.length > 2 ? " (or " + (flips.length - 2) + " more)" : "") : "no single study changes the conclusion");
     var odd = methodSweep(studies, { exclude: cfg.exclude }).filter(function (x) { return x.side !== b; });
-    add("method", "Holds under other methods", odd.length ? "warn" : "ok", odd.length ? odd.length + " of the method settings disagree" : "all method settings agree");
+    if (neutral) add("method", "Holds under other methods", "na", NONE);
+    else add("method", "Holds under other methods", odd.length ? "warn" : "ok", odd.length ? odd.length + " of the 9 method settings " + (odd.length === 1 ? "gives" : "give") + " a different conclusion" : "all method settings agree");
     var pb = base.pi ? (base.pi.hi < 0 ? "down" : base.pi.lo > 0 ? "up" : "unclear") : null;
-    add("pi", "A new study would likely agree", pb === null ? "na" : (pb === b && b !== "unclear") ? "ok" : b === "unclear" ? "warn" : "warn", pb === null ? "no prediction interval" : pb === b ? "prediction interval stays on the same side" : "prediction interval includes no effect");
+    add("pi", "A new study would likely agree", neutral || pb === null || b === "unclear" ? "na" : pb === b ? "ok" : "warn", neutral ? NONE : pb === null ? "no prediction interval" : b === "unclear" ? "the pooled interval already includes no effect" : pb === b ? "prediction interval stays on the same side" : "prediction interval includes no effect");
     add("i2", "Studies agree with each other", base.I2 < 50 ? "ok" : base.I2 < 75 ? "mid" : "warn", "I\u00b2 " + base.I2.toFixed(0) + "%");
     add("funnel", "No funnel asymmetry", base.k < 10 ? "na" : (egger && egger.p < 0.1) ? "warn" : "ok", base.k < 10 ? "fewer than 10 studies: not tested" : egger ? "Egger p = " + egger.p.toFixed(2) : "not tested");
     var hasRob = studies.some(function (s) { return s.rob; });
@@ -131,7 +133,7 @@
       var ex = {}; (cfg.exclude || []).forEach(function (i) { ex[i] = true; });
       var lowIdx = studies.map(function (s, i) { return i; }).filter(function (i) { return studies[i].rob === "low" && !ex[i]; });
       var low = lowIdx.length >= 2 ? fit(lowIdx.map(function (i) { return studies[i]; }), { method: cfg.method, knha: cfg.knha }) : null;
-      add("rob", "Holds in low-risk-of-bias studies only", !low ? "na" : side(low) === b ? "ok" : "warn", !low ? "fewer than two low-risk studies" : "low-risk only (" + low.k + " studies): " + (side(low) === b ? "same conclusion" : "different conclusion"));
+      add("rob", "Holds in low-risk-of-bias studies only", neutral || !low ? "na" : side(low) === b ? "ok" : "warn", neutral ? NONE : !low ? "fewer than two low-risk studies" : "low-risk only (" + low.k + " studies): " + (side(low) === b ? "same conclusion" : side(low) === "unclear" ? "the interval includes no effect" : "the interval excludes no effect on the " + (side(low) === "down" ? "lower" : "higher") + " side"));
     } else add("rob", "Holds in low-risk-of-bias studies only", "na", "no risk-of-bias column in the data");
     return out;
   }
@@ -149,9 +151,11 @@
       var json = typeof Buffer !== "undefined" ? Buffer.from(b, "base64").toString("utf8") : decodeURIComponent(escape(atob(b)));
       var o = JSON.parse(json);
       if (!o || typeof o.text !== "string") return null;
+      var indices = function (a) { return Array.isArray(a) ? a.filter(function (i) { return Number.isInteger(i) && i >= 0 && i < 5000; }) : []; };
+      var excl = {}; if (o.excludeAll && typeof o.excludeAll === "object") Object.keys(o.excludeAll).forEach(function (k) { if (/^\d{1,3}$/.test(k)) excl[k] = indices(o.excludeAll[k]); }); // studies left out, per outcome
       return { text: o.text.slice(0, 200000), method: METHODS.indexOf(o.method) >= 0 ? o.method : "REML", knha: o.knha !== false,
         outcome: Number.isInteger(o.outcome) && o.outcome >= 0 && o.outcome < 500 ? o.outcome : 0,
-        exclude: Array.isArray(o.exclude) ? o.exclude.filter(function (i) { return Number.isInteger(i) && i >= 0 && i < 5000; }) : [] };
+        exclude: indices(o.exclude), excludeAll: excl };
     } catch (e) { return null; }
   }
 

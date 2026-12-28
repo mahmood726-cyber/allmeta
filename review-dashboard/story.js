@@ -78,13 +78,13 @@
       zeroLine(svg, X, top - 8, top + n * rowH + 4, "no effect");
       var wts = S.studies.map(function (s, i) { var w = ex[i] ? 0 : 1 / (s.vi + r.tau2); wsum += w; return w; });
       S.studies.forEach(function (s, i) {
-        var y = top + i * rowH + rowH / 2, h = 1.96 * Math.sqrt(s.vi), off = !!ex[i], g = sv("g", { tabindex: 0, role: "button", "aria-pressed": String(off), "aria-label": s.label + " " + f(show(s.yi)) + (off ? ", left out" : ""), style: "cursor:pointer", opacity: off ? .4 : 1 });
+        var y = top + i * rowH + rowH / 2, h = 1.96 * Math.sqrt(s.vi), off = !!ex[i], g = sv("g", { tabindex: 0, role: "button", "aria-pressed": String(off), "aria-label": s.label + " " + f(show(s.yi)) + (s.rob ? ", risk of bias " + { low: "low", some: "some concerns", high: "high" }[s.rob] : "") + (off ? ", left out" : ""), style: "cursor:pointer", opacity: off ? .4 : 1 });
         g.appendChild(sv("rect", { x: 0, y: y - rowH / 2, width: W, height: rowH, fill: "transparent" }));
         g.appendChild(sv("text", { x: left - 10, y: y + 4, "font-size": 12, "text-anchor": "end", "text-decoration": off ? "line-through" : "none" }, s.label.length > 28 ? s.label.slice(0, 27) + "…" : s.label));
         g.appendChild(sv("line", { x1: X(s.yi - h), x2: X(s.yi + h), y1: y, y2: y, stroke: "var(--accent)", "stroke-width": 1.8 }));
         var z = off ? 3 : 3 + 7 * Math.sqrt(wts[i] / (wsum || 1)); g.appendChild(sv("rect", { x: X(s.yi) - z, y: y - z, width: 2 * z, height: 2 * z, fill: s.rob === "high" ? "var(--warn)" : s.rob === "some" ? "var(--off)" : "var(--accent)" }));
         g.addEventListener("click", function () { toggle(i); }); g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(i); } });
-        g.addEventListener("mousemove", function (e) { tip(e, s.label + ": " + f(show(s.yi)) + " (" + f(show(s.yi - h)) + " to " + f(show(s.yi + h)) + ")" + (off ? " — left out; click to put back" : " — click to leave out")); }); g.addEventListener("mouseleave", function () { tip(); });
+        g.addEventListener("mousemove", function (e) { tip(e, s.label + ": " + f(show(s.yi)) + " (" + f(show(s.yi - h)) + " to " + f(show(s.yi + h)) + ")" + (s.rob ? "; risk of bias " + { low: "low", some: "some concerns", high: "high" }[s.rob] : "") + (off ? " — left out; click to put back" : " — click to leave out")); }); g.addEventListener("mouseleave", function () { tip(); });
         svg.appendChild(g);
       });
       var py = top + n * rowH + rowH / 2 + 6;
@@ -270,8 +270,8 @@
     var o = st.outcomes[i], ex = (st.excludeAll && st.excludeAll[i]) || [], c = { method: st.method, knha: st.knha, exclude: ex }, fx = D.fit(o.studies, c); if (!fx) return null;
     var pts = o.studies.filter(function (s, j) { return ex.indexOf(j) < 0; }).map(function (s) { return { y: s.yi, se: Math.sqrt(s.vi) }; });
     var eg = (pts.length >= 10 && window.AlmEgger) ? window.AlmEgger.eggerTest(pts) : null;
-    var ch = D.checks(o.studies, c, eg), app = ch.filter(function (x) { return x.status !== "na"; }), good = app.filter(function (x) { return x.status === "ok"; }).length;
-    return { o: o, fit: fx, side: D.side(fx), checks: ch, applicable: app.length, good: good, show: function (v) { return D.back(v, o.scale); } };
+    var ch = D.checks(o.studies, c, eg, o.scale), app = ch.filter(function (x) { return x.status !== "na"; }), good = app.filter(function (x) { return x.status === "ok"; }).length;
+    return { o: o, fit: fx, side: D.nullOf(o.scale) === null ? "none" : D.side(fx), checks: ch, applicable: app.length, good: good, show: function (v) { return D.back(v, o.scale); } };
   }
   function allInfo(st) { return st.outcomes.map(function (o, i) { return outcomeInfo(st, i); }); }
   var DOMW = { benefit: "Benefit", harm: "Harm", other: "Other" };
@@ -287,8 +287,8 @@
       var tr = el("tr"); tr.style.cursor = "pointer"; tr.tabIndex = 0; tr.setAttribute("role", "button"); tr.setAttribute("aria-label", "Open " + x.o.name);
       if (i === st.outcome) tr.style.background = "var(--accent-soft)";
       var c1 = el("td", null, x.o.name); c1.appendChild(el("span", "hint", "  " + (DOMW[x.o.domain] || "") + " · " + x.o.studies.length + " studies")); c1.style.whiteSpace = "normal"; tr.appendChild(c1);
-      tr.appendChild(el("td", null, (x.o.measure || "Effect") + " " + f(x.show(x.fit.mu)) + " (" + f(x.show(x.fit.lo)) + " to " + f(x.show(x.fit.hi)) + ")"));
-      tr.appendChild(el("td", null, { down: "lower", up: "higher", unclear: "unclear" }[x.side]));
+      tr.appendChild(el("td", null, ({ PLO: "Proportion", ZCOR: "Correlation" }[x.o.measure] || x.o.measure || "Effect") + " " + f(x.show(x.fit.mu)) + " (" + f(x.show(x.fit.lo)) + " to " + f(x.show(x.fit.hi)) + ")"));
+      tr.appendChild(el("td", null, { down: "lower", up: "higher", unclear: "unclear", none: "\u2013" }[x.side]));
       x.checks.forEach(function (c) { var s = SYM[c.status], td = el("td", null, s[0]); td.style.cssText = "text-align:center;font-weight:700;color:" + s[1]; td.title = c.label + " — " + s[2] + ": " + c.detail; td.setAttribute("aria-label", c.label + ": " + s[2]); tr.appendChild(td); });
       tr.appendChild(el("td", null, x.good + " of " + x.applicable));
       function go() { onPick(i); } tr.addEventListener("click", go); tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
@@ -299,9 +299,13 @@
     return infos;
   }
   function reviewHeadline(st) {
-    var infos = allInfo(st).filter(Boolean), n = infos.length, clear = infos.filter(function (x) { return x.side !== "unclear"; }).length, solid = infos.filter(function (x) { return x.side !== "unclear" && x.good === x.applicable; }).length;
-    var frag = infos.filter(function (x) { return x.side !== "unclear" && x.checks.some(function (c) { return (c.key === "loo" || c.key === "method") && c.status === "warn"; }); });
-    return { h: solid ? solid + " of " + n + " outcomes hold up under every check" : "No outcome passes every check", d: "Across " + n + " outcomes, " + clear + " show an effect whose interval excludes no effect and " + (n - clear) + (n - clear === 1 ? " does" : " do") + " not." + (frag.length ? " " + frag.map(function (x) { return x.o.name; }).join(" and ") + (frag.length === 1 ? " is" : " are") + " fragile: the conclusion changes when one study is dropped or the method changes." : " None of the clear ones changes when one study is dropped or the method changes.") };
+    var infos = allInfo(st).filter(function (x) { return x && x.side !== "none"; }), n = infos.length, clear = infos.filter(function (x) { return x.side !== "unclear"; }), solid = clear.filter(function (x) { return x.good === x.applicable; }).length;
+    if (!n) return { h: st.outcomes.length + " outcomes", d: "These are proportions, which have no value that means \"no effect\"; compare the estimates themselves." };
+    var frag = clear.filter(function (x) { return x.checks.some(function (c) { return (c.key === "loo" || c.key === "method") && c.status === "warn"; }); });
+    var names = frag.map(function (x) { return x.o.name; }), list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0], c = clear.length;
+    return { h: solid ? solid + " of " + n + " outcomes " + (solid === 1 ? "holds" : "hold") + " up under every check that could be run" : "No outcome passes every check",
+      d: (c === 0 ? "In none of the " + n + " outcomes does the interval exclude no effect." : c === n ? "In all " + n + " outcomes the interval excludes no effect." : "In " + c + " of " + n + " outcomes the interval excludes no effect.") +
+        (frag.length ? " " + list + (frag.length === 1 ? " is" : " are") + " fragile: the conclusion changes when one study is dropped or the method changes." : c ? " None of these conclusions changes when one study is dropped or the method changes." : "") };
   }
   function secReview() {
     var P = section("The whole review", "Every outcome, and how well each one holds up"), p = P.text(), box = el("div"), filt = {}; P.fig.appendChild(box);

@@ -15,8 +15,8 @@
   /* A table may hold several outcomes (column "outcome"), a "domain" (benefit / harm) and a per-study "rob" (low / some / high).
    * Those columns are read here and removed before the rest goes to Analyse my data's reader, one outcome at a time. */
   function q(c) { c = String(c === undefined ? "" : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }
-  function robOf(v) { v = String(v || "").toLowerCase().trim(); return /^(low|l)$/.test(v) ? "low" : /^(some|some concerns|moderate|unclear|medium)/.test(v) ? "some" : /^(high|serious|critical|h)/.test(v) ? "high" : null; }
-  function domainOf(v) { v = String(v || "").toLowerCase().trim(); return /benefit|efficacy/.test(v) ? "benefit" : /harm|safety|adverse/.test(v) ? "harm" : v ? "other" : "other"; }
+  function robOf(v) { v = String(v || "").toLowerCase().trim(); return /^(low|l)\b/.test(v) ? "low" : /^(some|moderate|unclear|medium)\b/.test(v) ? "some" : /^(high|serious|critical|h)\b/.test(v) ? "high" : null; }
+  function domainOf(v) { v = String(v || "").toLowerCase().trim(); return /harm|safety|adverse/.test(v) ? "harm" : /benefit|efficacy/.test(v) ? "benefit" : "other"; }
   function readOutcomes(text, msg) {
     var table = A.parseTable(text);
     if (!table.rows.length) { note(msg, "warn", "No data found. Paste a header row and at least two study rows, or load the example."); return null; }
@@ -24,8 +24,12 @@
     var oc = Math.max(H.indexOf("outcome"), H.indexOf("endpoint")), dc = H.indexOf("domain"), rc = Math.max(H.indexOf("rob"), H.indexOf("risk of bias"), H.indexOf("riskofbias"));
     var drop = {}; [oc, dc, rc].forEach(function (c) { if (c >= 0) drop[c] = true; });
     var keepCols = table.headers.map(function (h, j) { return j; }).filter(function (j) { return !drop[j]; });
-    var groups = [], by = {};
-    table.rows.forEach(function (r) { var name = oc >= 0 ? String(r[oc] || "").trim() || "(no outcome name)" : "All studies"; if (!by[name]) { by[name] = { name: name, domain: dc >= 0 ? domainOf(r[dc]) : "other", rows: [], rob: [] }; groups.push(by[name]); } by[name].rows.push(keepCols.map(function (j) { return r[j]; })); by[name].rob.push(rc >= 0 ? robOf(r[rc]) : null); });
+    var groups = [], by = Object.create(null), oddRob = [], mixed = [];
+    table.rows.forEach(function (r) { var name = oc >= 0 ? String(r[oc] || "").trim() || "(no outcome name)" : "All studies"; var id = name.toLowerCase(); if (!by[id]) { by[id] = { name: name, domain: dc >= 0 ? domainOf(r[dc]) : "other", rows: [], rob: [] }; groups.push(by[id]); } var g = by[id]; if (dc >= 0 && String(r[dc] || "").trim() && domainOf(r[dc]) !== g.domain && mixed.indexOf(g.name) < 0) mixed.push(g.name);
+      if (rc >= 0 && String(r[rc] || "").trim() && !robOf(r[rc]) && oddRob.indexOf(String(r[rc]).trim()) < 0) oddRob.push(String(r[rc]).trim());
+      g.rows.push(keepCols.map(function (j) { return r[j]; })); g.rob.push(rc >= 0 ? robOf(r[rc]) : null); });
+    if (oddRob.length) note(msg, "warn", "Risk of bias not understood for: " + oddRob.slice(0, 4).join(", ") + (oddRob.length > 4 ? ", ..." : "") + ". Use low, some or high; those studies count as not rated.");
+    if (mixed.length) note(msg, "warn", "More than one domain is given for " + mixed.slice(0, 3).join(", ") + "; the first one is used.");
     var out = [];
     groups.forEach(function (g) {
       var sub = [keepCols.map(function (j) { return q(table.headers[j]); }).join(",")].concat(g.rows.map(function (r) { return r.map(q).join(","); })).join("\n");
@@ -57,15 +61,17 @@
     st = null; $("settings").hidden = true; $("out").hidden = true; // refused data must not leave the previous result on screen
     var outs = readOutcomes(text, msg); if (!outs) return false; if (!outs.length) { note(msg, "warn", "Nothing could be analysed."); return false; }
     st = { text: text, outcomes: outs, method: keep ? keep.method : "REML", knha: keep ? keep.knha : true, excludeAll: {} };
-    var at = keep && keep.outcome < outs.length ? keep.outcome : 0; if (keep) st.excludeAll[at] = keep.exclude.filter(function (i) { return i < outs[at].studies.length; });
+    var at = keep && keep.outcome < outs.length ? keep.outcome : 0; if (keep) outs.forEach(function (o, j) { // never fewer than two studies left
+      var ex = (j === at ? keep.exclude : (keep.excludeAll || {})[j] || []).filter(function (i, n, all) { return i < o.studies.length && all.indexOf(i) === n; }); if (o.studies.length - ex.length >= 2) st.excludeAll[j] = ex;
+    });
     pick(at);
     note(msg, "ok", outs.length > 1 ? outs.length + " outcomes read: " + outs.map(function (o) { return o.name + " (" + o.studies.length + ")"; }).join(", ") + "." : outs[0].studies.length + " studies read as " + (outs[0].measure || outs[0].type) + (outs[0].scale === "log" ? " (analysed on the log scale)" : "") + ".");
     $("settings").hidden = false; $("out").hidden = false; $("method").value = st.method; $("knha").checked = st.knha; $("knha").disabled = st.method === "FE";
-    // The story and the all-analyses panel speak of "no effect" throughout; proportions have no such value.
-    var plain = D.nullOf(st.scale) === null; $("tab-story").disabled = plain; $("specbox").parentNode.hidden = plain; tab(plain || !$("explore").hidden ? "explore" : "story");
-    return true;
+    view(); return true;
   }
-  window.AlmDashPick = function (i) { if (!st || i === st.outcome) return; pick(i); draw(); window.scrollTo(0, 0); };
+  // The story and the all-analyses panel speak of "no effect" throughout; proportions have no such value.
+  function view() { var plain = D.nullOf(st.scale) === null; $("tab-story").disabled = plain; $("specbox").parentNode.hidden = plain; tab(plain || !$("explore").hidden ? "explore" : "story"); }
+  window.AlmDashPick = function (i) { if (!st || i === st.outcome) return; pick(i); $("article").__st = null; view(); window.scrollTo(0, 0); };
 
   function cfg() { return { method: st.method, knha: st.knha, exclude: st.exclude }; }
   function toggle(i) {
@@ -206,7 +212,7 @@
   $("tab-explore").addEventListener("click", function () { tab("explore"); });
   window.AlmDashGoExplore = function () { tab("explore"); window.scrollTo(0, 0); };
 
-  function shareUrl() { return location.href.split("#")[0] + "#v=" + D.encodeState({ text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome }); }
+  function shareUrl() { return location.href.split("#")[0] + "#v=" + D.encodeState({ text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll }); }
 
   $("go").addEventListener("click", function () { load($("data").value); });
   var MULTI = "outcome,domain,study,year,rob,events_treatment,n_treatment,events_control,n_control\nDeath from any cause,benefit,M1,2008,low,30,400,42,400\nDeath from any cause,benefit,M2,2010,low,22,350,31,340\nDeath from any cause,benefit,M3,2012,some,15,200,20,210\nDeath from any cause,benefit,M4,2014,low,80,1500,105,1500\nDeath from any cause,benefit,M5,2016,high,9,120,12,118\nDeath from any cause,benefit,M6,2018,low,41,800,55,790\nDeath from any cause,benefit,M7,2020,some,12,180,14,175\nHospital admission,benefit,H1,2009,low,20,300,24,300\nHospital admission,benefit,H2,2011,some,18,250,19,255\nHospital admission,benefit,H3,2013,high,25,400,24,405\nHospital admission,benefit,H4,2015,low,150,2000,210,2000\nHospital admission,benefit,H5,2017,some,14,220,15,215\nHospital admission,benefit,H6,2019,low,22,310,25,300\nSerious adverse events,harm,S1,2008,low,20,400,18,400\nSerious adverse events,harm,S2,2010,low,15,350,16,340\nSerious adverse events,harm,S3,2012,some,9,200,8,210\nSerious adverse events,harm,S4,2014,low,52,1500,45,1500\nSerious adverse events,harm,S5,2015,high,6,120,4,118\nSerious adverse events,harm,S6,2017,low,30,800,27,790\nSerious adverse events,harm,S7,2019,some,8,180,9,175\nSerious adverse events,harm,S8,2021,low,25,600,21,610\nNausea,harm,N1,2009,low,40,200,15,200\nNausea,harm,N2,2011,some,60,300,25,300\nNausea,harm,N3,2013,low,25,150,22,150\nNausea,harm,N4,2015,low,90,500,30,500\nNausea,harm,N5,2017,high,12,100,10,100\nNausea,harm,N6,2019,some,70,400,45,400\n"; // ARTIFICIAL numbers made up to show the layout; not from any real trial
