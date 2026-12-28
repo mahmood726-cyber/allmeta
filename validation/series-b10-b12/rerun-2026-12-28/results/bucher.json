@@ -309,8 +309,9 @@
    "line": 88,
    "col": 31,
    "change": "+ -> -",
-   "status": "survived",
-   "text": "contributingTrials: ac.n + bc.n,"
+   "status": "killed",
+   "text": "contributingTrials: ac.n + bc.n,",
+   "caughtBy": "b4-missed-bucher"
   },
   {
    "line": 97,
@@ -411,7 +412,7 @@
    "text": "a.events < 0 || a.events > a.n) throw new RangeError('Network events and totals must be valid integer counts');"
   }
  ],
- "killed": 16,
- "survived": 42,
+ "killed": 17,
+ "survived": 41,
  "syntax": 0
 }

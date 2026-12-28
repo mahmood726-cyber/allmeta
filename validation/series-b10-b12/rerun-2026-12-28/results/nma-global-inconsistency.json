@@ -1597,15 +1597,17 @@
    "line": 371,
    "col": 61,
    "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "return isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;"
+   "status": "killed",
+   "text": "return isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;",
+   "caughtBy": "b4-missed-global"
   },
   {
    "line": 374,
    "col": 25,
    "change": "const 3 -> 4",
-   "status": "survived",
-   "text": "function fmt(x, d = 3 + MORE) {"
+   "status": "killed",
+   "text": "function fmt(x, d = 3 + MORE) {",
+   "caughtBy": "b4-missed-global"
   },
   {
    "line": 374,
@@ -1674,29 +1676,33 @@
    "line": 410,
    "col": 21,
    "change": "< -> <=",
-   "status": "survived",
-   "text": "const flag = p < 0.05 ? \"incon\" : \"cons\";"
+   "status": "killed",
+   "text": "const flag = p < 0.05 ? \"incon\" : \"cons\";",
+   "caughtBy": "b4-missed-global"
   },
   {
    "line": 410,
    "col": 24,
    "change": "const 0.05 -> 0.055",
-   "status": "survived",
-   "text": "const flag = p < 0.05 ? \"incon\" : \"cons\";"
+   "status": "killed",
+   "text": "const flag = p < 0.05 ? \"incon\" : \"cons\";",
+   "caughtBy": "b4-missed-global"
   },
   {
    "line": 411,
    "col": 22,
    "change": "< -> <=",
-   "status": "survived",
-   "text": "const label = p < 0.05 ? \"evidence of inconsistency\" : \"no evidence of inconsistency\";"
+   "status": "killed",
+   "text": "const label = p < 0.05 ? \"evidence of inconsistency\" : \"no evidence of inconsistency\";",
+   "caughtBy": "b4-missed-global"
   },
   {
    "line": 411,
    "col": 25,
    "change": "const 0.05 -> 0.055",
-   "status": "survived",
-   "text": "const label = p < 0.05 ? \"evidence of inconsistency\" : \"no evidence of inconsistency\";"
+   "status": "killed",
+   "text": "const label = p < 0.05 ? \"evidence of inconsistency\" : \"no evidence of inconsistency\";",
+   "caughtBy": "b4-missed-global"
   },
   {
    "line": 424,
@@ -1772,22 +1778,25 @@
    "line": 427,
    "col": 52,
    "change": "+ -> -",
-   "status": "survived",
-   "text": "const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;"
+   "status": "killed",
+   "text": "const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;",
+   "caughtBy": "b4-missed-global"
   },
   {
    "line": 427,
    "col": 58,
    "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;"
+   "status": "killed",
+   "text": "const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;",
+   "caughtBy": "b4-missed-global"
   },
   {
    "line": 427,
    "col": 60,
    "change": "/ -> *",
-   "status": "survived",
-   "text": "const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;"
+   "status": "killed",
+   "text": "const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;",
+   "caughtBy": "b4-missed-global"
   },
   {
    "line": 433,
@@ -2049,7 +2058,7 @@
    "text": "const y = padT + 10 + i * ((plotH - 20) / Math.max(residuals.length - 1, 1));"
   }
  ],
- "killed": 195,
- "survived": 97,
+ "killed": 204,
+ "survived": 88,
  "syntax": 0
 }

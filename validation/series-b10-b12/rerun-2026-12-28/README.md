@@ -7,10 +7,10 @@
 
 | Page | Changes | Caught | Missed | Calculation or shown result | Limit or numerical setting | Reading of the input | Message or drawing |
 |---|---|---|---|---|---|---|---|
-| bucher | 58 | 16 | 42 | 1 | 0 | 23 | 18 |
-| nma-global-inconsistency | 292 | 195 | 97 | 9 | 60 | 9 | 19 |
-| bayesian-nma | 209 | 108 | 101 | 16 | 24 | 16 | 45 |
-| transitivity | 43 | 24 | 19 | 6 | 8 | 0 | 5 |
-| Total | 602 | 343 | 259 | 32 | 92 | 48 | 87 |
+| bucher | 58 | 17 | 41 | 0 | 0 | 23 | 18 |
+| nma-global-inconsistency | 292 | 204 | 88 | 2 | 58 | 9 | 19 |
+| bayesian-nma | 209 | 120 | 89 | 4 | 24 | 16 | 45 |
+| transitivity | 43 | 29 | 14 | 1 | 8 | 0 | 5 |
+| Total | 602 | 370 | 232 | 7 | 90 | 48 | 87 |
 
-Known gap: no unit test covers the confidence limits in the table of the ranking page (`bayesian-nma/index.html`, line 405) or the 0.05 threshold of the verdict on the global inconsistency page (lines 410 and 411). These are gaps in the tests, not faults found in the pages.
+The tests that existed before caught 343 changes. The new tests `hub/shared/tests/unit/b4-missed-*.test.mjs` were then run on the 259 missed ones and caught 27 more, 25 of them in a calculation or a shown result (`caughtBy` in the results). The seven of that kind still missed change no number; `MISSED_SITES.md` gives the reason for each.

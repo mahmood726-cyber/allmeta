@@ -8,8 +8,9 @@
    "line": 123,
    "col": 16,
    "change": "const 1.959963984540054 -> 2.15596",
-   "status": "survived",
-   "text": "var Z975 = 1.959963984540054;"
+   "status": "killed",
+   "text": "var Z975 = 1.959963984540054;",
+   "caughtBy": "b4-missed-ranking"
   },
   {
    "line": 143,
@@ -1065,22 +1066,25 @@
    "line": 405,
    "col": 23,
    "change": "- -> +",
-   "status": "survived",
-   "text": "const lo = est - Z975 * se, hi = est + Z975 * se;"
+   "status": "killed",
+   "text": "const lo = est - Z975 * se, hi = est + Z975 * se;",
+   "caughtBy": "b4-missed-ranking"
   },
   {
    "line": 405,
    "col": 30,
    "change": "* -> /",
-   "status": "survived",
-   "text": "const lo = est - Z975 * se, hi = est + Z975 * se;"
+   "status": "killed",
+   "text": "const lo = est - Z975 * se, hi = est + Z975 * se;",
+   "caughtBy": "b4-missed-ranking"
   },
   {
    "line": 405,
    "col": 45,
    "change": "+ -> -",
-   "status": "survived",
-   "text": "const lo = est - Z975 * se, hi = est + Z975 * se;"
+   "status": "killed",
+   "text": "const lo = est - Z975 * se, hi = est + Z975 * se;",
+   "caughtBy": "b4-missed-ranking"
   },
   {
    "line": 407,
@@ -1093,8 +1097,9 @@
    "line": 413,
    "col": 99,
    "change": "- -> +",
-   "status": "survived",
-   "text": "const ranked = fit.trts.map((t, i) => ({ t, sucra: sucraScores[i] })).sort((a, b) => b.sucra - a.sucra);"
+   "status": "killed",
+   "text": "const ranked = fit.trts.map((t, i) => ({ t, sucra: sucraScores[i] })).sort((a, b) => b.sucra - a.sucra);",
+   "caughtBy": "b4-missed-ranking"
   },
   {
    "line": 422,
@@ -1121,36 +1126,41 @@
    "line": 428,
    "col": 66,
    "change": "+ -> -",
-   "status": "survived",
-   "text": "effects: fit.beta.map((est, i) => ({ contrast: fit.trts[i + 1] + \" vs \" + fit.refTrt,"
+   "status": "killed",
+   "text": "effects: fit.beta.map((est, i) => ({ contrast: fit.trts[i + 1] + \" vs \" + fit.refTrt,",
+   "caughtBy": "b4-missed-ranking"
   },
   {
    "line": 430,
    "col": 80,
    "change": "* -> /",
-   "status": "survived",
-   "text": "sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };"
+   "status": "killed",
+   "text": "sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };",
+   "caughtBy": "b4-missed-ranking"
   },
   {
    "line": 430,
    "col": 83,
    "change": "const 1000 -> 1001",
-   "status": "survived",
-   "text": "sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };"
+   "status": "killed",
+   "text": "sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };",
+   "caughtBy": "b4-missed-ranking"
   },
   {
    "line": 430,
    "col": 88,
    "change": "/ -> *",
-   "status": "survived",
-   "text": "sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };"
+   "status": "killed",
+   "text": "sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };",
+   "caughtBy": "b4-missed-ranking"
   },
   {
    "line": 430,
    "col": 91,
    "change": "const 10 -> 11",
-   "status": "survived",
-   "text": "sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };"
+   "status": "killed",
+   "text": "sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };",
+   "caughtBy": "b4-missed-ranking"
   },
   {
    "line": 437,
@@ -1429,15 +1439,17 @@
    "line": 497,
    "col": 35,
    "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "est[t] = i === 0 ? { est: 0, se: 0 }"
+   "status": "killed",
+   "text": "est[t] = i === 0 ? { est: 0, se: 0 }",
+   "caughtBy": "b4-missed-ranking"
   },
   {
    "line": 497,
    "col": 42,
    "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "est[t] = i === 0 ? { est: 0, se: 0 }"
+   "status": "killed",
+   "text": "est[t] = i === 0 ? { est: 0, se: 0 }",
+   "caughtBy": "b4-missed-ranking"
   },
   {
    "line": 498,
@@ -1468,7 +1480,7 @@
    "text": "se: Math.sqrt(Math.max(0, fit.cov[i - 1][i - 1])) };"
   }
  ],
- "killed": 108,
- "survived": 101,
+ "killed": 120,
+ "survived": 89,
  "syntax": 0
 }

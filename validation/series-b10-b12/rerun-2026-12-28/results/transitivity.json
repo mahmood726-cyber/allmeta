@@ -57,8 +57,9 @@
    "line": 23,
    "col": 62,
    "change": "- -> +",
-   "status": "survived",
-   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));"
+   "status": "killed",
+   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));",
+   "caughtBy": "b4-missed-transitivity"
   },
   {
    "line": 23,
@@ -92,8 +93,9 @@
    "line": 25,
    "col": 59,
    "change": "const 4 -> 5",
-   "status": "survived",
-   "text": "function _short(v) { return String(Number(v.toPrecision(4))); }"
+   "status": "killed",
+   "text": "function _short(v) { return String(Number(v.toPrecision(4))); }",
+   "caughtBy": "b4-missed-transitivity"
   },
   {
    "line": 36,
@@ -162,8 +164,9 @@
    "line": 69,
    "col": 88,
    "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var notScreened = rows.filter(function (r) { return r.status === \"na\" && r.range > 0; });"
+   "status": "killed",
+   "text": "var notScreened = rows.filter(function (r) { return r.status === \"na\" && r.range > 0; });",
+   "caughtBy": "b4-missed-transitivity"
   },
   {
    "line": 72,
@@ -260,8 +263,9 @@
    "line": 103,
    "col": 42,
    "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "var status = !scalable ? (diff !== 0 ? \"na\" : \"ok\") : (big ? \"flag\" : \"ok\");"
+   "status": "killed",
+   "text": "var status = !scalable ? (diff !== 0 ? \"na\" : \"ok\") : (big ? \"flag\" : \"ok\");",
+   "caughtBy": "b4-missed-transitivity"
   },
   {
    "line": 106,
@@ -274,8 +278,9 @@
    "line": 106,
    "col": 63,
    "change": "const 0 -> 1",
-   "status": "survived",
-   "text": "stdDiff: stdDiff, relDiff: relDiff, direction: diff > 0 ? \"over\" : \"under\", status: status,"
+   "status": "killed",
+   "text": "stdDiff: stdDiff, relDiff: relDiff, direction: diff > 0 ? \"over\" : \"under\", status: status,",
+   "caughtBy": "b4-missed-transitivity"
   },
   {
    "line": 107,
@@ -306,7 +311,7 @@
    "text": "? (flags + \" modifier\" + (flags === 1 ? \"\" : \"s\") + \" differ substantially from the target \u2014 the evidence may not be representative; effects"
   }
  ],
- "killed": 24,
- "survived": 19,
+ "killed": 29,
+ "survived": 14,
  "syntax": 0
 }

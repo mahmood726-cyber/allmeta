@@ -33,7 +33,6 @@ Each line is one planted change that no unit test of the page caught. See `READM
 | 81:59 | `> -> >=` | input | `if (!(Number.isFinite(mu) && Number.isFinite(se) && se > 0)) {` |
 | 87:48 | `> -> >=` | input | `independentStudyIdsUnverified: missingIds > 0,` |
 | 87:51 | `const 0 -> 1` | input | `independentStudyIdsUnverified: missingIds > 0,` |
-| 88:31 | `+ -> -` | result | `contributingTrials: ac.n + bc.n,` |
 | 97:20 | `const 0 -> 1` | input | `for (let i = 0; i < text.length; i++) {` |
 | 97:24 | `< -> <=` | input | `for (let i = 0; i < text.length; i++) {` |
 | 117:24 | `< -> <=` | input | `if (matrix.length < 3) throw new RangeError('At least two CSV records are required');` |
@@ -62,7 +61,7 @@ Each line is one planted change that no unit test of the page caught. See `READM
 | 178:30 | `const 5 -> 6` | input | `if (parts.length === 5 && /^[+-]?\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]) && strictNum(parts[4]) > 0)` |
 | 178:111 | `> -> >=` | input | `if (parts.length === 5 && /^[+-]?\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]) && strictNum(parts[4]) > 0)` |
 | 178:114 | `const 0 -> 1` | input | `if (parts.length === 5 && /^[+-]?\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]) && strictNum(parts[4]) > 0)` |
-| 219:70 | `+ -> -` | result | `function matVec(A, v) { return A.map(r => r.reduce((s, x, j) => s + x * v[j], 0)); }` |
+| 219:70 | `+ -> -` | result (applied twice, so the sign cancels) | `function matVec(A, v) { return A.map(r => r.reduce((s, x, j) => s + x * v[j], 0)); }` |
 | 227:20 | `const 0 -> 1` | limit or setting | `for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) big = Math.max(big, Math.abs(M[i][j]));` |
 | 227:48 | `const 0 -> 1` | limit or setting | `for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) big = Math.max(big, Math.abs(M[i][j]));` |
 | 227:69 | `Math.max( -> Math.min(` | limit or setting | `for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) big = Math.max(big, Math.abs(M[i][j]));` |
@@ -120,17 +119,8 @@ Each line is one planted change that no unit test of the page caught. See `READM
 | 371:38 | `Math.min( -> Math.max(` | limit or setting | `return isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;` |
 | 371:48 | `const 1 -> 2` | limit or setting | `return isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;` |
 | 371:55 | `const 90 -> 91` | limit or setting | `return isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;` |
-| 371:61 | `const 0 -> 1` | limit or setting | `return isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;` |
-| 374:25 | `const 3 -> 4` | limit or setting | `function fmt(x, d = 3 + MORE) {` |
 | 402:20 | `> -> >=` | limit or setting | `const p = dDf > 0 ? pchiSF(dQ, dDf) : NaN;` |
-| 410:21 | `< -> <=` | result | `const flag = p < 0.05 ? "incon" : "cons";` |
-| 410:24 | `const 0.05 -> 0.055` | result | `const flag = p < 0.05 ? "incon" : "cons";` |
-| 411:22 | `< -> <=` | result | `const label = p < 0.05 ? "evidence of inconsistency" : "no evidence of inconsistency";` |
-| 411:25 | `const 0.05 -> 0.055` | result | `const label = p < 0.05 ? "evidence of inconsistency" : "no evidence of inconsistency";` |
-| 427:52 | `+ -> -` | result | `const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;` |
-| 427:58 | `const 0 -> 1` | result | `const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;` |
-| 427:60 | `/ -> *` | result | `const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;` |
-| 434:48 | `const 0 -> 1` | result | `const diff = ind ? meanObs - ind.est : 0, v = ind ? vDir + ind.v : NaN;` |
+| 434:48 | `const 0 -> 1` | result (the value is multiplied by a missing one and not shown) | `const diff = ind ? meanObs - ind.est : 0, v = ind ? vDir + ind.v : NaN;` |
 | 465:17 | `const 600 -> 601` | message or drawing | `const W = 600, H = 260, padL = 80, padR = 70, padT = 20, padB = 50;` |
 | 465:26 | `const 260 -> 261` | message or drawing | `const W = 600, H = 260, padL = 80, padR = 70, padT = 20, padB = 50;` |
 | 465:38 | `const 80 -> 81` | message or drawing | `const W = 600, H = 260, padL = 80, padR = 70, padT = 20, padB = 50;` |
@@ -155,7 +145,6 @@ Each line is one planted change that no unit test of the page caught. See `READM
 
 | Line:column | Change | Kind | Code |
 |---|---|---|---|
-| 123:16 | `const 1.959963984540054 -> 2.15596` | result | `var Z975 = 1.959963984540054;` |
 | 143:22 | `const 0 -> 1` | input | `if (t.charAt(0) !== "#") {` |
 | 152:22 | `const 2 -> 3` | input | `for (let j = 2; raw.length > 4 && j + 1 < raw.length && !reason; j++) {` |
 | 152:35 | `> -> >=` | input | `for (let j = 2; raw.length > 4 && j + 1 < raw.length && !reason; j++) {` |
@@ -172,9 +161,9 @@ Each line is one planted change that no unit test of the page caught. See `READM
 | 170:49 | `const 1 -> 2` | input | `if (reason) { errors.push({ line: i + 1, reason }); return; }` |
 | 173:47 | `const 1 -> 2` | input | `if (reason) { errors.push({ line: i + 1, reason }); return; }` |
 | 183:35 | `- -> +` | input | `errors.sort((x, y) => x.line - y.line);` |
-| 197:48 | `+ -> -` | result | `return A.map(r => r.reduce((s, x, j) => s + x * v[j], 0));` |
-| 199:49 | `const 1 -> 2` | result | `function diagInv(vec) { return vec.map(v => 1 / v); }` |
-| 199:50 | `/ -> *` | result | `function diagInv(vec) { return vec.map(v => 1 / v); }` |
+| 197:48 | `+ -> -` | result (applied twice, so the sign cancels) | `return A.map(r => r.reduce((s, x, j) => s + x * v[j], 0));` |
+| 199:49 | `const 1 -> 2` | result (function not used) | `function diagInv(vec) { return vec.map(v => 1 / v); }` |
+| 199:50 | `/ -> *` | result (function not used) | `function diagInv(vec) { return vec.map(v => 1 / v); }` |
 | 200:64 | `const 0 -> 1` | limit or setting | `function identity(n) { const I = zeros(n, n); for (let i = 0; i < n; i++) I[i][i] = 1; return I; }` |
 | 200:68 | `< -> <=` | limit or setting | `function identity(n) { const I = zeros(n, n); for (let i = 0; i < n; i++) I[i][i] = 1; return I; }` |
 | 200:89 | `const 1 -> 2` | limit or setting | `function identity(n) { const I = zeros(n, n); for (let i = 0; i < n; i++) I[i][i] = 1; return I; }` |
@@ -191,7 +180,7 @@ Each line is one planted change that no unit test of the page caught. See `READM
 | 249:15 | `> -> >=` | limit or setting | `if (iB > 0) X[i][iB - 1] = -1;` |
 | 267:27 | `const 0 -> 1` | limit or setting | `const df = Math.max(0, n - nBasic);` |
 | 280:22 | `> -> >=` | limit or setting | `const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;` |
-| 284:74 | `> -> >=` | result | `return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: df > 0 && Q > df ? 100 * (Q - df) / Q : 0 }; ` |
+| 284:74 | `> -> >=` | result (Q equal to df gives 0 either way) | `return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: df > 0 && Q > df ? 100 * (Q - df) / Q : 0 }; ` |
 | 313:27 | `> -> >=` | limit or setting | `pBetter[i][j] = sd > 0 ? pUpper((direction === "negative" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direct` |
 | 313:101 | `const 0 -> 1` | limit or setting | `pBetter[i][j] = sd > 0 ? pUpper((direction === "negative" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direct` |
 | 313:105 | `const 0.5 -> 0.55` | limit or setting | `pBetter[i][j] = sd > 0 ? pUpper((direction === "negative" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direct` |
@@ -204,18 +193,9 @@ Each line is one planted change that no unit test of the page caught. See `READM
 | 344:27 | `const 10 -> 11` | message or drawing | `if (rows.length < 10 && rows.length >= 2) {` |
 | 344:44 | `>= -> >` | message or drawing | `if (rows.length < 10 && rows.length >= 2) {` |
 | 344:48 | `const 2 -> 3` | message or drawing | `if (rows.length < 10 && rows.length >= 2) {` |
-| 405:23 | `- -> +` | result | `const lo = est - Z975 * se, hi = est + Z975 * se;` |
-| 405:30 | `* -> /` | result | `const lo = est - Z975 * se, hi = est + Z975 * se;` |
-| 405:45 | `+ -> -` | result | `const lo = est - Z975 * se, hi = est + Z975 * se;` |
-| 413:99 | `- -> +` | result | `const ranked = fit.trts.map((t, i) => ({ t, sucra: sucraScores[i] })).sort((a, b) => b.sucra - a.sucra);` |
 | 422:32 | `<= -> <` | message or drawing | `const noHet = rows.length <= fit.trts.length - 1;` |
 | 422:51 | `- -> +` | message or drawing | `const noHet = rows.length <= fit.trts.length - 1;` |
 | 422:54 | `const 1 -> 2` | message or drawing | `const noHet = rows.length <= fit.trts.length - 1;` |
-| 428:66 | `+ -> -` | result | `effects: fit.beta.map((est, i) => ({ contrast: fit.trts[i + 1] + " vs " + fit.refTrt,` |
-| 430:80 | `* -> /` | result | `sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };` |
-| 430:83 | `const 1000 -> 1001` | result | `sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };` |
-| 430:88 | `/ -> *` | result | `sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };` |
-| 430:91 | `const 10 -> 11` | result | `sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };` |
 | 437:17 | `const 600 -> 601` | message or drawing | `const W = 600, H = Math.max(150, 30 + ranked.length * 32);` |
 | 437:26 | `Math.max( -> Math.min(` | message or drawing | `const W = 600, H = Math.max(150, 30 + ranked.length * 32);` |
 | 437:35 | `const 150 -> 151` | message or drawing | `const W = 600, H = Math.max(150, 30 + ranked.length * 32);` |
@@ -254,18 +234,13 @@ Each line is one planted change that no unit test of the page caught. See `READM
 | 475:41 | `const 1 -> 2` | message or drawing | `const w = 1 + Math.log2(count + 1) * 1.2;` |
 | 475:43 | `* -> /` | message or drawing | `const w = 1 + Math.log2(count + 1) * 1.2;` |
 | 475:46 | `const 1.2 -> 1.32` | message or drawing | `const w = 1 + Math.log2(count + 1) * 1.2;` |
-| 497:35 | `const 0 -> 1` | result | `est[t] = i === 0 ? { est: 0, se: 0 }` |
-| 497:42 | `const 0 -> 1` | result | `est[t] = i === 0 ? { est: 0, se: 0 }` |
 
 ## transitivity (`shared/transitivity-v1.js`)
 
 | Line:column | Change | Kind | Code |
 |---|---|---|---|
 | 21:30 | `const 0 -> 1` | limit or setting | `if (a.length < 2) return 0;` |
-| 23:62 | `- -> +` | result | `return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));` |
-| 25:59 | `const 4 -> 5` | result | `function _short(v) { return String(Number(v.toPrecision(4))); }` |
 | 61:36 | `> -> >=` | limit or setting | `status: positiveScale ? (cv > thr ? "flag" : "ok") : "na",` |
-| 69:88 | `const 0 -> 1` | result | `var notScreened = rows.filter(function (r) { return r.status === "na" && r.range > 0; });` |
 | 77:17 | `+ -> -` | message or drawing | `? (flags + " modifier" + (flags === 1 ? "" : "s") + " vary substantially across the network — transitivity is ` |
 | 77:45 | `const 1 -> 2` | message or drawing | `? (flags + " modifier" + (flags === 1 ? "" : "s") + " vary substantially across the network — transitivity is ` |
 | 90:49 | `const 0.5 -> 0.55` | limit or setting | `var z = input.flagZ != null ? input.flagZ : 0.5;` |
@@ -274,9 +249,7 @@ Each line is one planted change that no unit test of the page caught. See `READM
 | 96:43 | `const 0 -> 1` | limit or setting | `var sdRef = isNum(gv.sd) && gv.sd > 0 ? gv.sd : (isNum(tv.sd) && tv.sd > 0 ? tv.sd : null);` |
 | 96:80 | `const 0 -> 1` | limit or setting | `var sdRef = isNum(gv.sd) && gv.sd > 0 ? gv.sd : (isNum(tv.sd) && tv.sd > 0 ? tv.sd : null);` |
 | 100:52 | `> -> >=` | limit or setting | `var big = stdDiff != null ? Math.abs(stdDiff) > z : (relDiff != null ? Math.abs(relDiff) > rel : false);` |
-| 103:42 | `const 0 -> 1` | result | `var status = !scalable ? (diff !== 0 ? "na" : "ok") : (big ? "flag" : "ok");` |
-| 106:60 | `> -> >=` | result | `stdDiff: stdDiff, relDiff: relDiff, direction: diff > 0 ? "over" : "under", status: status,` |
-| 106:63 | `const 0 -> 1` | result | `stdDiff: stdDiff, relDiff: relDiff, direction: diff > 0 ? "over" : "under", status: status,` |
+| 106:60 | `> -> >=` | result (only the word "over" or "under" beside a difference of 0) | `stdDiff: stdDiff, relDiff: relDiff, direction: diff > 0 ? "over" : "under", status: status,` |
 | 107:38 | `const 0 -> 1` | message or drawing | `note: (!scalable && diff !== 0) ? "difference present but no SD/relative scale to assess" : undefined` |
 | 120:17 | `+ -> -` | message or drawing | `? (flags + " modifier" + (flags === 1 ? "" : "s") + " differ substantially from the target — the evidence may ` |
 | 120:45 | `const 1 -> 2` | message or drawing | `? (flags + " modifier" + (flags === 1 ? "" : "s") + " differ substantially from the target — the evidence may ` |
