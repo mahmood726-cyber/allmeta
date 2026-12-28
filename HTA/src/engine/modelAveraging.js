@@ -476,7 +476,7 @@ class ModelAveragingEngine {
                 if (Math.abs(params.eta) < 1e-10) {
                     cumHaz = params.b * t + 0.5 * params.b * params.eta * t * t;
                 } else {
-                    cumHaz = (params.b / params.eta) * (Math.exp(etaT) - 1);
+                    cumHaz = params.b * (Math.expm1(etaT) / params.eta);
                 }
                 // Cap cumHaz to prevent -Infinity from exp(-cumHaz)
                 if (cumHaz > 700) return 0;

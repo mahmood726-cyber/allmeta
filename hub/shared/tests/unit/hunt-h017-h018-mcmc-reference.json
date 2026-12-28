@@ -1,0 +1,86 @@
+{
+  "reference": "R 4.6.0 base variance / stats::acf; biased ACF, full Geyer positive monotone pairs",
+  "rhat": [
+    {
+      "n": 5,
+      "offset": 100,
+      "rhat": 81.689452603544026
+    },
+    {
+      "n": 1001,
+      "offset": 100,
+      "rhat": 2.2728133752515967
+    },
+    {
+      "n": 1000,
+      "offset": 100,
+      "rhat": 2.2692942970858643
+    }
+  ],
+  "ess": [
+    {
+      "id": "trend10000",
+      "n": 10000,
+      "ess": 2.8729341184899213,
+      "tau": 3480.7620319731609,
+      "positivePairs": 1830,
+      "monotoneClamps": 0
+    },
+    {
+      "id": "trend1000",
+      "n": 1000,
+      "ess": 2.8729354756652916,
+      "tau": 348.07603876603872,
+      "positivePairs": 183,
+      "monotoneClamps": 0
+    },
+    {
+      "id": "sine",
+      "n": 1000,
+      "ess": 49.892347249961439,
+      "tau": 20.043154012978871,
+      "positivePairs": 8,
+      "monotoneClamps": 0
+    },
+    {
+      "id": "blocks",
+      "n": 1000,
+      "ess": 7.0000560004480041,
+      "tau": 142.85599999999999,
+      "positivePairs": 72,
+      "monotoneClamps": 0
+    },
+    {
+      "id": "mixed",
+      "n": 1000,
+      "ess": 9.3038681274774824,
+      "tau": 107.48217690732959,
+      "positivePairs": 70,
+      "monotoneClamps": 53
+    },
+    {
+      "id": "odd",
+      "n": 1001,
+      "ess": 2.8729448563039708,
+      "tau": 348.42297714261787,
+      "positivePairs": 183,
+      "monotoneClamps": 0
+    },
+    {
+      "id": "short",
+      "n": 6,
+      "ess": 3,
+      "tau": 2,
+      "positivePairs": 1,
+      "monotoneClamps": 0
+    },
+    {
+      "id": "alternating",
+      "n": 1000,
+      "ess": null,
+      "tau": -1.0325074129013956e-13,
+      "positivePairs": 500,
+      "monotoneClamps": 0
+    }
+  ]
+}
