@@ -10,7 +10,7 @@ test.beforeEach(async ({ context }) => {
 for (const c of orderCases) for (const arms of sixOrders(c.arms)) {
   const label = `${c.name} ${arms.map(a => a.treatment).join(',')}`;
   test(`analyse-my-data visibly excludes ${label}`, async ({ page }) => {
-    await page.goto('http://127.0.0.1:8000/analyse-my-data/');
+    await page.goto('/analyse-my-data/');
     await page.locator('#data').fill(armCsv([...arms, ...c.base]));
     await page.locator('#go-plan').click();
     await page.locator('#pl-main-measure').selectOption('RR');
@@ -25,7 +25,7 @@ for (const c of orderCases) for (const arms of sixOrders(c.arms)) {
     await expect(page.locator('trial')).toHaveCount(0);
   });
   test(`NMA Pro visibly excludes and exports ${label}`, async ({ page }) => {
-    await page.goto('http://127.0.0.1:8000/nma-pro-v2/nma-pro-v8.0.html');
+    await page.goto('/nma-pro-v2/nma-pro-v8.0.html');
     await page.locator('#fileInput').setInputFiles({ name: 'rr-orders.csv', mimeType: 'text/csv', buffer: Buffer.from(wideCsv([...arms, ...c.base])) });
     await page.locator('#effectMeasureSelect').selectOption('RR');
     await page.locator('#referenceSelect').selectOption('A');
