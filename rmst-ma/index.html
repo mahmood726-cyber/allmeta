@@ -36,6 +36,10 @@
   <script src="qnorm-as241.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../hub/shared/chart-export-auto.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px'">Skip to main content</a>
@@ -180,6 +184,7 @@
     }
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       // Clear first: if this run fails (e.g. the pooling throws), neither the R check nor the export may
       // offer the previous analysis as if it were the current one.
       _last = null; _rstate = null;
@@ -215,6 +220,7 @@
         page: { mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2, I2: r.I2, piLo: r.piLo, piHi: r.piHi, weights: w.map(function (x) { return 100 * x / sw; }) } };
       _last = { _schema: "rmst-ma-results-v1", k: rows.length, method: method, mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2, I2: r.I2, piLo: r.piLo, piHi: r.piHi, studies: rows.map(function (s) { var o = { label: s.label, diff: s.diff, se: s.se }; if ("horizon" in s) o.horizon = s.horizon; return o; }) };
       if (hc.status !== "none") _last.horizonCheck = { status: hc.status, text: hc.text };
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_last, undefined, {rejected:rejected, horizon:hc.text});
     }
 
     function showRejected(rej, nUsed) {
