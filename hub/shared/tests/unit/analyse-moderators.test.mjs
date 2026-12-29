@@ -59,12 +59,15 @@ test('BCG example cells including latitude match the R source; existing pooled r
   const old=A.parseTable(EX['binary-bcg'].text);
   assert.deepEqual(A.analyse(A.toEffects(t,d,{measure:'RR'})),A.analyse(A.toEffects(old,A.detect(old),{measure:'RR'})));
 });
-test('R download appends moderator fits in a local scope and preserves the five-number check contract',()=>{
+test('R download appends moderator fits in a local scope and adds nothing to the R check',()=>{
   const c=ref.cases[0],t=A.parseTable('study,yi,sei,latitude\n'+c.yi.map((y,i)=>`S${i},${y},${Math.sqrt(c.vi[i])},${c.x[i]}`).join('\n'));
   const d=A.detect(t),f=A.toEffects(t,d),a=A.analyse(f),script=A.rScript(t,d,f,a),check=A.rCheckScript(t,d,f,a);
   assert.match(script,/local\(\{/);assert.match(script,/mods\s*=\s*~x/);assert.match(script,/observational/i);
   assert.match(check,/chk\('pooled \(analysis scale\)', as.numeric\(res\$b\)/);
-  assert.equal((check.match(/chk\('/g)||[]).length,5);
+  // Only the main analysis is checked, whichever of its numbers the check script lists; never a moderator number.
+  const names=[...check.matchAll(/chk\('([^']*)'/g)].map(m=>m[1]),needed=['pooled (analysis scale)','CI lower','CI upper','tau2','I2 (%)'];
+  assert.deepEqual(needed.filter(n=>!names.includes(n)),[]);
+  assert.deepEqual(names.filter(n=>![...needed,'SE','PI lower','PI upper'].includes(n)),[]);
 });
 
 test('a group column is not lost to an unused treatment-role guess in pairwise data',()=>{
