@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore meta-analysis assumptions offline and find where estimates and intervals cross decision thresholds.">
+<title>Assumption sliders · Ahmadmeta</title><link rel="stylesheet" href="style.css"></head>
+<body><main><a href="../index.html">← All tools</a><header><p class="eyebrow">AHMADMETA / SENSITIVITY LAB</p>
+<h1>What would change your conclusion?</h1><p>Move an assumption. See the pooled estimate, interval and verdict. Find the value where the conclusion changes.</p>
+<p class="subtle">Works offline. Data stay in this browser. R offers no single control that shows every tipping point; this page brings existing sensitivity engines together.</p></header>
+<section aria-labelledby="input-heading"><h2 id="input-heading">1. Load your analysis</h2>
+<label for="data">Study table (the same CSV, TSV and reading lines as Analyse my data)</label>
+<textarea id="data" rows="7" spellcheck="false" placeholder="study,yi,sei&#10;Study A,0.2,0.1&#10;Study B,0.3,0.15"></textarea>
+<div class="actions"><button id="load">Analyse table</button><label class="file">Load local CSV / TSV <input id="file" type="file" accept=".csv,.tsv,.txt"></label>
+<button class="secondary" id="example">Artificial effects example</button><button class="secondary" id="binary-example">Artificial binary example</button><button class="secondary" id="cluster-example">Artificial multi-outcome example</button></div>
+<p id="error" role="alert"></p><p id="input-note" class="subtle">At least two studies and positive SEs are required. Nothing is pooled until you load a table.</p>
+<details><summary>Input details and optional columns</summary><p>For effects use <code>study,yi,sei</code>; for binary arms use <code>study,events1,n1,events0,n0</code> (odds ratios). Ratios are analysed on the log scale. All displayed estimates and thresholds use the analysis scale: the null is 0, including log ratios.</p>
+<p>Add <code>rob</code> (low / some / high) for RoB weighting; <code>cluster</code> for repeated outcomes from the same study; or <code>me,mc</code> for missing outcomes in the treatment and control arms. For missing-outcome analysis, n1 and n0 are observed participants and me and mc are additional missing participants. Each repeated-outcome row must have a label and a cluster ID. The rho model pools a common effect across outcomes on a comparable scale; it does not estimate separate outcome effects.</p><p>Use explicit reading lines from Analyse my data for custom column mappings. Diagnostic, network and dose-response models belong on their existing pages.</p></details></section>
+<section aria-labelledby="settings-heading"><h2 id="settings-heading">2. Set your decision</h2><div class="settings">
+<label for="method">Reference tau² method<select id="method"><option>REML</option><option>DL</option><option>PM</option><option>ML</option><option>HE</option><option>HS</option><option>SJ</option></select></label>
+<label for="hk">Reference interval<select id="hk"><option value="0">Wald (z)</option><option value="1">Knapp–Hartung</option><option value="2">Knapp–Hartung with floor</option></select></label>
+<label for="threshold">Clinically important threshold (analysis scale)<input id="threshold" type="number" step="any" value="0.2"></label>
+<label for="favor">Publication selection favours<select id="favor"><option value="positive">Positive effects</option><option value="negative">Negative effects</option></select></label></div>
+<p>Each card varies one assumption from its stated reference model. These models are separate sensitivity analyses; their adjustments are not stacked. Changing reference settings resets the cards. CI means 95% confidence interval; CrI means 95% Bayesian credible interval.</p>
+<div class="actions"><button id="find" disabled>Find all tipping points</button><button id="stop" class="secondary" disabled>Stop search</button><button id="fragility" class="secondary" disabled>Calculate greedy event path</button></div>
+<p id="search-status" role="status">Load data to begin.</p>
+<p class="subtle">Continuous values are bracketed on a 256-cell grid and refined numerically, reported to six significant digits. A finite scan can miss two crossings inside one cell or a tangency. “No tipping point found” applies only to the displayed range and scan resolution. Discrete choices are enumerated exactly.</p></section>
+<section id="active" class="active" aria-live="polite"><h2>Current result</h2><p id="active-result">No analysis loaded.</p><p id="latency" class="subtle"></p></section>
+<div id="cards" class="cards"></div>
+<section id="methods"></section>
+<section><h2>Coverage and limits</h2><p>Reused: <code>shared/analyse-my-data.js</code> (parser and effects), <code>ma-core.js</code> (seven tau² estimators, Wald / HK / floored HK and omission fits), <code>prior-sensitivity.js</code> (half-normal tau prior), <code>rve.js</code> (working rho and CR2), <code>pubbias-sensitivity.js</code> (selection ratio), <code>living-rob-pool.js</code> (RoB weight discounts), <code>missing-outcome.js</code> (IMOR), and <code>fragility.js</code> (greedy event changes).</p>
+<p>Missing input disables the corresponding card; it is never imputed. No requested assumption category lacked a tested engine. This page uses IMOR for missing outcomes and a selection-ratio model for publication bias; Copas and ORB likelihood models exist but are alternative models outside this page's selected controls. An exact global event-change minimum is not claimed: the existing greedy algorithm supplies a path, not a proof. Negative rho and arbitrary joint adjustments are not implemented.</p>
+<p><a href="https://github.com/mahmood726-cyber/allmeta/blob/main/validation/assumption-sliders/README.md">Validation, reproducibility and measured timings</a> · <a href="../analyse-my-data/">Analyse my data</a></p></section>
+</main>
+<script src="../shared/ma-core.js"></script><script src="../shared/stats-qt.js"></script><script src="../shared/analyse-my-data.js"></script>
+<script src="../shared/prior-sensitivity.js"></script><script src="../shared/upper-tail.js"></script><script src="../shared/pubbias-sensitivity.js"></script>
+<script src="../shared/living-rob-pool.js"></script><script src="../shared/missing-outcome.js"></script><script src="../shared/fragility.js"></script>
+<script src="../shared/rve-eigen.js"></script><script src="../shared/rve.js"></script>
+<script src="../shared/methods-text.js"></script><script src="../shared/methods-panel.js"></script><script src="engine.js"></script><script src="app.js"></script>
+</body></html>

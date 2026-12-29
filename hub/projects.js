@@ -1,5 +1,18 @@
 window.HTML_APPS_PROJECTS = [
   {
+    name: "Assumption sliders",
+    featured: true,
+    folder: "allmeta/assumption-sliders",
+    path: "./assumption-sliders/",
+    added: "2026-12-29",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Move assumptions and see pooled estimates, intervals and verdicts change. Find numerical tipping points for the null, interval inclusion and a clinical threshold using the existing shared engines, entirely offline.",
+    note: "Separate sensitivity models with explicit input requirements; finite-grid search limits disclosed. Event fragility follows a greedy path and is not a proven global minimum.",
+    tags: ["sensitivity", "tipping-point", "assumptions", "prior", "fragility", "offline"]
+  },
+  {
     name: "Analyse my data",
     featured: true,
     folder: "allmeta/analyse-my-data",
