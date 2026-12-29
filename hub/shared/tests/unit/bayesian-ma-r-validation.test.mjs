@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../../../..');
 const require = createRequire(import.meta.url);
 const core = require(path.join(root, 'shared/ma-core.js'));
-const html = fs.readFileSync(path.join(root, 'bayesian-ma/index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'bayesian-ma/index.html'), 'utf8').replace(/\r\n/g, '\n');
 const grab = (name) => {
   const a = html.indexOf('    function ' + name + '(');
   assert.ok(a > 0, name + ' not found in bayesian-ma/index.html');
