@@ -2,7 +2,9 @@
 """Sliced R comparison runner. Synthetic inputs only (seeded). Usage:
   python validation/sweep/run_slice.py --slice smoke|engine --n 200 --seed 20261230 --out DIR
 Writes DIR/inputs.json, DIR/page.json, DIR/r.json, DIR/report.json and exits 1 if any finite result differs
-beyond the tolerance. Refusals (page or R gives no answer) are counted, not hidden."""
+beyond the tolerance, the page refuses data R answers, or nothing was compared. R refusals are counted, not hidden.
+The ML and REML likelihood of tau2 can have two peaks. Where page and R stop at different ones and the page's likelihood
+is the higher, the page is not at fault: counted as page_higher_likelihood and listed, not failed."""
 import argparse, json, math, os, random, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 METHODS = ['DL', 'REML', 'PM', 'ML', 'HE', 'HS', 'SJ', 'EB']
@@ -19,6 +21,12 @@ def make(n, seed):
         yi = [rnd.gauss(mu, math.sqrt(v + tau * tau)) for v in vi]
         out.append(dict(id=i, yi=yi, vi=vi))
     return out
+
+def loglik(d, tau2, reml):
+    s = [v + tau2 for v in d['vi']]; w = [1 / x for x in s]; W = sum(w)
+    mu = sum(a * y for a, y in zip(w, d['yi'])) / W
+    ll = -0.5 * sum(math.log(x) for x in s) - 0.5 * sum(a * (y - mu) ** 2 for a, y in zip(w, d['yi']))
+    return (ll - 0.5 * math.log(W) if reml else ll), mu
 
 def main():
     ap = argparse.ArgumentParser()
@@ -37,21 +45,26 @@ def main():
     if a.skip_r: print('R skipped'); return
     subprocess.run([a.rscript, '--vanilla', os.path.join(ROOT, 'validation/sweep/' + re_), p('inputs.json'), p('r.json')], check=True)
     page, r = json.load(open(p('page.json'))), json.load(open(p('r.json')))
-    cnt = dict(compared=0, agree=0, differ=0, both_refused=0, page_refused_R_answered=0, R_refused_page_answered=0)
-    diffs = []
+    cnt = dict(compared=0, agree=0, differ=0, both_refused=0, page_refused_R_answered=0, R_refused_page_answered=0, page_higher_likelihood=0)
+    diffs, higher = [], []; byid = {str(d["id"]): d for d in data["datasets"]}
+    num = lambda v: isinstance(v, (int, float)) and math.isfinite(v)
     for key, pv in page.items():
         rv = r.get(key)
         if pv is None and rv is None: cnt['both_refused'] += 1; continue
         if pv is None: cnt['page_refused_R_answered'] += 1; diffs.append((key, 'page refused')); continue
         if rv is None: cnt['R_refused_page_answered'] += 1; continue
         cnt['compared'] += 1
-        bad = [f for f in FIELDS_ if not (abs(pv[f] - rv[f]) <= a.tol * max(1.0, abs(rv[f])))]
+        bad = [f for f in FIELDS_ if not (num(pv[f]) and num(rv[f]) and abs(pv[f] - rv[f]) <= a.tol * max(1.0, abs(rv[f])))]
+        i, m, _ = key.split('|')
+        if 'tau2' in bad and 'Q' not in bad and m in ('ML', 'REML') and all(num(pv[f]) for f in FIELDS) and num(rv['tau2']) and pv['tau2'] >= 0:
+            (lp, mu), (lr, _) = loglik(byid[i], pv['tau2'], m == 'REML'), loglik(byid[i], rv['tau2'], m == 'REML')
+            if lp > lr + 1e-6 and abs(pv['mu'] - mu) <= a.tol: cnt['page_higher_likelihood'] += 1; higher.append(dict(key=key, page_tau2=pv['tau2'], r_tau2=rv['tau2'], page_loglik=lp, r_loglik=lr)); continue
         if bad: cnt['differ'] += 1; diffs.append((key, bad))
         else: cnt['agree'] += 1
-    rep = dict(slice=a.slice, seed=a.seed, n=n, tol=a.tol, counts=cnt, differences=diffs[:200])
+    rep = dict(slice=a.slice, seed=a.seed, n=n, tol=a.tol, counts=cnt, differences=diffs[:200], page_higher_likelihood=higher)
     json.dump(rep, open(p('report.json'), 'w'), indent=1); print(json.dumps(rep['counts']))
     for key, what in diffs[:60]:
         pv, rv = page.get(key), r.get(key)
         print(key, what, {f: (pv[f], rv[f]) for f in (what if isinstance(what, list) else []) if pv and rv})
-    sys.exit(1 if cnt['differ'] else 0)
+    sys.exit(1 if cnt['differ'] or cnt['page_refused_R_answered'] or not cnt['compared'] else 0)
 main()
