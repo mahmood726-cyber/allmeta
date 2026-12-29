@@ -1,0 +1,82 @@
+name: R boundary coverage
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  boundary-comparisons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install browser and formula-check dependencies
+        run: |
+          python -m pip install numpy scipy psutil
+          npm install --prefix "${{ runner.temp }}/r-coverage-node" playwright
+          "${{ runner.temp }}/r-coverage-node/node_modules/.bin/playwright" install --with-deps chromium
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::metafor
+            any::meta
+            any::mada
+            any::netmeta
+            any::jsonlite
+            any::lme4
+            any::robumeta
+            any::numDeriv
+            any::gmeta
+            any::metasens
+            any::mvtnorm
+            any::dosresmeta
+            any::clubSandwich
+      - name: Regenerate both rounds from synthetic inputs
+        run: >-
+          python validation/r-coverage/run_all.py --full --rscript Rscript
+          --playwright-module "${{ runner.temp }}/r-coverage-node/node_modules/playwright"
+          --output-dir "${{ runner.temp }}/r-coverage-raw"
+      - name: Verify complete regenerated bundle
+        run: >-
+          python validation/r-coverage/verify.py --full
+          --raw-dir "${{ runner.temp }}/r-coverage-raw"
+          --manifest "${{ runner.temp }}/r-coverage-raw/raw-manifest.json"
+      - name: Stage a self-contained verification artifact
+        if: always()
+        env:
+          RAW_ROOT: ${{ runner.temp }}/r-coverage-raw
+          ARTIFACT_ROOT: ${{ runner.temp }}/r-coverage-artifact
+        run: |
+          python - <<'PY'
+          import os, shutil
+          from pathlib import Path
+          dest = Path(os.environ['ARTIFACT_ROOT'])
+          shutil.copytree('validation/r-coverage', dest/'reports', ignore=shutil.ignore_patterns('__pycache__'))
+          raw = Path(os.environ['RAW_ROOT'])
+          if raw.exists():
+              shutil.copytree(raw, dest/'raw')
+          PY
+      - name: Upload raw outputs and compact reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r-boundary-coverage
+          retention-days: 14
+          path: ${{ runner.temp }}/r-coverage-artifact/
