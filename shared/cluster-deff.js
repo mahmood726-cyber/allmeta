@@ -58,7 +58,9 @@
     var hasDefault = defaultIcc != null;
     return rows.map(function (r) {
       var icc = r.icc == null ? (hasDefault ? defaultIcc : undefined) : r.icc;
-      var mBar = isFinite(r.m_bar) ? r.m_bar : 1;
+      // A blank cluster size (null, or "" from a table) is an individually randomised trial, not a size of 0.
+      var blank = r.m_bar == null || String(r.m_bar).trim() === "";
+      var mBar = !blank && isFinite(r.m_bar) ? r.m_bar : 1;
       if (icc === undefined) return Object.assign({}, r);
       var opts = { vi: r.vi, m_bar: mBar, icc: icc };
       var deff = computeDeff(opts);

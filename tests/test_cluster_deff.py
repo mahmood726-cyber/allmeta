@@ -134,3 +134,13 @@ def test_adjustRows_rejects_out_of_range_icc(icc, use_default):
     """)
     assert out["error"] is not None and "icc" in out["error"]
     assert out["valid"]["vi"] == pytest.approx(2 * (1 + (1.5 - 1) * 0.5))
+
+
+@pytest.mark.parametrize("blank", ["null", '""', '" "', "undefined"])
+def test_adjustRows_reads_a_blank_cluster_size_as_individually_randomised(blank):
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        console.log(JSON.stringify(M.adjustRows([{{ vi: 0.04, m_bar: {blank} }}, {{ vi: 0.04, m_bar: 20 }}], 0.05)));
+    """)
+    assert out[0]["vi"] == 0.04 and "deff" not in out[0]
+    assert abs(out[1]["vi"] - 0.078) < 1e-12
