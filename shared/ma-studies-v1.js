@@ -231,6 +231,34 @@
 
   // ----- CSV interop ------------------------------------------------------
 
+  // Preserve quoted whitespace; tolerate padding around unquoted fields.
+  // Malformed quoting rejects the line rather than shifting study columns.
+  function _splitCSVLine(line) {
+    var parts = [], field = "", quoted = false, inQuotes = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line.charAt(i);
+      if (inQuotes) {
+        if (ch === '"') {
+          if (line.charAt(i + 1) === '"') { field += '"'; i++; }
+          else inQuotes = false;
+        } else field += ch;
+      } else if (ch === ",") {
+        parts.push(quoted ? field : field.trim());
+        field = "";
+        quoted = false;
+      } else if (ch === '"') {
+        if (quoted || field.trim()) return null;
+        field = "";
+        quoted = inQuotes = true;
+      } else if (quoted) {
+        if (!/\s/.test(ch)) return null;
+      } else field += ch;
+    }
+    if (inQuotes) return null;
+    parts.push(quoted ? field : field.trim());
+    return parts;
+  }
+
   /**
    * Parse a permissive CSV of `label, est, se[, year[, group[, moderator]]]`.
    * Blank lines and lines starting with `#` are ignored.
@@ -241,13 +269,15 @@
     if (typeof text !== "string") return [];
     var lines = text.split(/\r?\n/);
     var rows = [];
+    var numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
       if (!line || line.charAt(0) === "#") continue;
-      var parts = line.split(/\s*,\s*/);
-      if (parts.length < 3) continue;
-      var est = parseFloat(parts[1]);
-      var se = parseFloat(parts[2]);
+      var parts = _splitCSVLine(line);
+      if (!parts || parts.length < 3) continue;
+      if (!numeric.test(parts[1].trim()) || !numeric.test(parts[2].trim())) continue;
+      var est = Number(parts[1]);
+      var se = Number(parts[2]);
       if (!isFiniteNumber(est) || !isFiniteNumber(se) || se <= 0) continue;
       var year = parts.length > 3 && parts[3].length ? parseFloat(parts[3]) : null;
       var group = parts.length > 4 && parts[4].length ? parts[4] : null;
@@ -267,7 +297,7 @@
   function _csvQuote(s) {
     if (s == null) return "";
     var x = String(s);
-    return /[,"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
+    return /[,"\n]|^\s|\s$/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
   }
 
   function toCSV(studies) {
