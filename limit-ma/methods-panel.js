@@ -2,7 +2,8 @@
 (function(global) {
   'use strict';
   // These adapters describe their scoped analysis explicitly; generic pooling advice is inapplicable.
-  var covered=['number of studies','effect measure','model (','how heterogeneity','sensitivity analyses','how reporting bias'];
+  // The page is given effects without their measure, so 'effect measure' stays on the list of what the reader must add.
+  var covered=['number of studies','model (','how heterogeneity','sensitivity analyses','how reporting bias'];
   function build(r,m) {
     m=m||{};
 

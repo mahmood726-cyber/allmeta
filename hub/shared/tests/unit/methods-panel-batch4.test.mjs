@@ -59,3 +59,15 @@ test('P-curve t family does not relabel z p-uniform; absent half-curve tests are
  t=text('p-curve',{...r,pu_est:0.2,pu_ci_lb:0.1,pu_ci_ub:0.3});assert.match(t,/p-uniform estimate and interval used the z family/);
  assert.ok(build('p-curve')({...r,fisher_p:NaN}).blocked);
 });
+test('Sample size names its assumptions; studies without events, unknown measures and small p-values are stated',()=>{
+ const r={outcome:'binary',alpha:0.05,power:0.8,d2_pct:25,single_study_total_n:4572,ris_total_n:6096};
+ assert.match(text('powerma',r,{inputs:{p0:0.12,rrr:0.2,ratio:2}}),/control event rate of 12% and a relative risk reduction of 20%, with 2 participants in the experimental group for each control/);
+ assert.match(text('powerma',{...r,outcome:'continuous'},{inputs:{md:5,sdC:10,ratio:1}}),/mean difference of 5 with a standard deviation of 10, with 1 participant in/);
+ const mh={k:4,measure:'OR',mh_est:0.4,mh_lo:0.2,mh_hi:0.9};
+ assert.match(text('mh-peto',{...mh,k_double_zero:1}),/1 study had no events, or no non-events, in both groups/);
+ assert.doesNotMatch(text('mh-peto',{...mh,k_double_zero:0}),/no non-events/);
+ const missing=P.build(build('limit-ma')({k:4,limit_est:0.4,limit_ci_lo:0.2,limit_ci_hi:0.6})).r.missing;
+ assert.ok(missing.some(x=>/effect measure/.test(x)));
+ const t=text('p-curve',{k:3,fisher_chisq:45,fisher_p:1e-6,n_numeric_excluded:1,n_invalid:2});
+ assert.match(t,/45\.00, p < 0\.001\./);assert.doesNotMatch(t,/= </);assert.match(t,/1 numeric token outside the significant range was/);assert.match(t,/2 nonnumeric tokens were/);
+});

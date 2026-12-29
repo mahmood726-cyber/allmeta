@@ -280,7 +280,7 @@
         events_target: base.eventsTarget || null,
         ris_total_n: isFinite(d2Adj) ? Math.ceil(base.totalN * d2Adj) : null };
       if (inputs.binaryMethod === "pooled") _lastPowerMA.binary_method = "pooled";
-      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastPowerMA);
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastPowerMA, undefined, {inputs: inputs});
     }
     var _lastPowerMA = null;
     window.__almLastPowerMA = function () { return _lastPowerMA; };

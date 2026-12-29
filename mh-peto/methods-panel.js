@@ -9,6 +9,8 @@
     if (!r || ![r.mh_est,r.mh_lo,r.mh_hi].every(Number.isFinite)) return {blocked:'No estimable Mantel-Haenszel result is available.'};
     var f=function(x){return x.toFixed(m.decimals == null ? 3 : m.decimals);};
     var methods=['The common-effect Mantel-Haenszel '+r.measure+' was calculated without a continuity correction, with a normal-approximation 95% confidence interval.'];
+    var none=r.k_double_zero||0;
+    if(none) methods.push(none+(none===1?' study':' studies')+' had no events, or no non-events, in both groups.');
     var result='Across '+r.k+' studies, Mantel-Haenszel '+r.measure+' was '+f(r.mh_est)+' (95% CI '+f(r.mh_lo)+' to '+f(r.mh_hi)+').';
     if(r.measure==='OR' && [r.peto_est,r.peto_lo,r.peto_hi].every(Number.isFinite)) {
       methods.push('A common-effect Peto odds ratio was also calculated without a continuity correction, with a normal-approximation 95% confidence interval.');
