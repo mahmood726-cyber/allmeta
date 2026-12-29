@@ -1,0 +1,1118 @@
+{
+  "selection": "Curated single-site computational edits frozen before execution; not random or exhaustive.",
+  "commit": "e119962d4173ce37d698b9081c738cfa7267096e",
+  "pages": {
+    "grade-sof": {
+      "file": "shared/integrity-panel-v1.js",
+      "sourceSha256": "d3ae47be6e1204093578a27604c2bc75175408b4d106fccf76ec78eee5aa5161",
+      "tests": [
+        "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+        "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs"
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "line": 26,
+          "context": "    if (studies.length < 4)",
+          "from": "< 4",
+          "to": "< 5",
+          "review": "Reject exactly four studies from the multiverse grid."
+        },
+        {
+          "id": "M02",
+          "line": 29,
+          "context": "      var sc = global.AlmSpecCollapse.analyze(studies.map(function (s) { return { est: s.est, se: s.se }; }));",
+          "from": "est: s.est",
+          "to": "est: -s.est",
+          "review": "Reverse the study effect passed to multiverse analysis."
+        },
+        {
+          "id": "M03",
+          "line": 29,
+          "context": "      var sc = global.AlmSpecCollapse.analyze(studies.map(function (s) { return { est: s.est, se: s.se }; }));",
+          "from": "se: s.se",
+          "to": "se: s.se * s.se",
+          "review": "Pass variance where SE is required."
+        },
+        {
+          "id": "M04",
+          "line": 31,
+          "context": "      var falseRobust = naive.verdict === \"robust\" && wl.verdict === \"fragile\";",
+          "from": "&&",
+          "to": "||",
+          "review": "Flag either verdict instead of their false-robust conjunction."
+        },
+        {
+          "id": "M05",
+          "line": 33,
+          "context": "        status: falseRobust ? \"flag\" : (naive.verdict === \"robust\" ? \"ok\" : \"warn\"),",
+          "from": "falseRobust ?",
+          "to": "!falseRobust ?",
+          "review": "Invert the multiverse flag decision."
+        },
+        {
+          "id": "M06",
+          "line": 46,
+          "context": "    var eg = global.AlmEgger.eggerTest(studies.map(function (s) { return { y: s.est, se: s.se }; }));",
+          "from": "y: s.est",
+          "to": "y: -s.est",
+          "review": "Reverse Egger response direction."
+        },
+        {
+          "id": "M07",
+          "line": 46,
+          "context": "    var eg = global.AlmEgger.eggerTest(studies.map(function (s) { return { y: s.est, se: s.se }; }));",
+          "from": "se: s.se",
+          "to": "se: s.se * s.se",
+          "review": "Pass variance to Egger as SE."
+        },
+        {
+          "id": "M08",
+          "line": 48,
+          "context": "    var asym = eg.p < 0.10;",
+          "from": "< 0.10",
+          "to": "<= 0.10",
+          "review": "Include the exact p=0.10 boundary."
+        },
+        {
+          "id": "M09",
+          "line": 48,
+          "context": "    var asym = eg.p < 0.10;",
+          "from": "0.10",
+          "to": "0.05",
+          "review": "Use the wrong asymmetry significance threshold."
+        },
+        {
+          "id": "M10",
+          "line": 54,
+          "context": "        + (eg.k < 10 ? \" \u2014 low power (k<10), interpret cautiously\" : \"\")",
+          "from": "< 10",
+          "to": "<= 10",
+          "review": "Warn at ten studies instead of fewer than ten."
+        },
+        {
+          "id": "M11",
+          "line": 66,
+          "context": "      var ev = global.AlmEValue.eValues(meas, pooled.pointEstimate, pooled.ciLo, pooled.ciHi, {});",
+          "from": "pooled.ciLo, pooled.ciHi",
+          "to": "pooled.ciHi, pooled.ciLo",
+          "review": "Swap confidence limits sent to E-value engine."
+        },
+        {
+          "id": "M12",
+          "line": 67,
+          "context": "      if (ev.ci == null) // the CI limit nearest the null is missing: NA, not a null crossing",
+          "from": "ev.ci == null",
+          "to": "ev.ci === 0",
+          "review": "Confuse missing confidence limit with zero."
+        },
+        {
+          "id": "M13",
+          "line": 76,
+          "context": "        detail: ev.ci <= 1",
+          "from": "<= 1",
+          "to": "< 1",
+          "review": "Miss a CI exactly reaching the null."
+        },
+        {
+          "id": "M14",
+          "line": 85,
+          "context": "    var studies = (input.studies || []).filter(function (s) { return s && num(s.est) && num(s.se) && s.se > 0; });",
+          "from": "s.se > 0",
+          "to": "s.se >= 0",
+          "review": "Accept zero precision denominator."
+        },
+        {
+          "id": "M15",
+          "line": 85,
+          "context": "    var studies = (input.studies || []).filter(function (s) { return s && num(s.est) && num(s.se) && s.se > 0; });",
+          "from": "num(s.est)",
+          "to": "num(s.est) && s.est !== 0",
+          "review": "Discard valid null study effects."
+        },
+        {
+          "id": "M16",
+          "line": 96,
+          "context": "    var flags = checks.filter(function (c) { return c.status === \"flag\"; }).length;",
+          "from": "c.status === \"flag\"",
+          "to": "c.status === \"ok\"",
+          "review": "Count passing checks as flags."
+        },
+        {
+          "id": "M17",
+          "line": 97,
+          "context": "    var warns = checks.filter(function (c) { return c.status === \"warn\"; }).length;",
+          "from": "c.status === \"warn\"",
+          "to": "c.status === \"flag\"",
+          "review": "Count flags as warnings."
+        },
+        {
+          "id": "M18",
+          "line": 98,
+          "context": "    var ran = checks.filter(function (c) { return c.status !== \"na\"; }).length;",
+          "from": "c.status !== \"na\"",
+          "to": "c.status === \"na\"",
+          "review": "Count unavailable checks as completed."
+        },
+        {
+          "id": "M19",
+          "line": 100,
+          "context": "      flags: flags, warns: warns, ran: ran, k: studies.length,",
+          "from": "k: studies.length",
+          "to": "k: studies.length + 1",
+          "review": "Off-by-one included study count."
+        },
+        {
+          "id": "M20",
+          "line": 62,
+          "context": "    var meas = String(pooled.measure || \"\").toUpperCase();",
+          "from": ".toUpperCase()",
+          "to": ".toLowerCase()",
+          "review": "Break case-normalized measure dispatch."
+        }
+      ]
+    },
+    "gsdesign": {
+      "file": "shared/gsdesign.js",
+      "sourceSha256": "a7ea03271778ff73242f27bebe66cf0ce135d3b329f49286705e8775dd502b44",
+      "tests": [
+        "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+        "hub/shared/tests/unit/gsdesign-close-looks.test.mjs",
+        "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+        "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+        "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+        "hub/shared/tests/unit/rbug-td-close-looks.test.mjs"
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "line": 111,
+          "context": "    return 2 * pnormUpper(-qnormLower(alpha / 2) / Math.pow(t, rho / 2));",
+          "from": "alpha / 2",
+          "to": "alpha",
+          "review": "Use one-sided quantile in OBF spending."
+        },
+        {
+          "id": "M02",
+          "line": 111,
+          "context": "    return 2 * pnormUpper(-qnormLower(alpha / 2) / Math.pow(t, rho / 2));",
+          "from": "rho / 2",
+          "to": "rho",
+          "review": "Wrong information exponent in OBF spending."
+        },
+        {
+          "id": "M03",
+          "line": 116,
+          "context": "    return alpha * Math.log(1 + (Math.E - 1) * t);",
+          "from": "Math.E - 1",
+          "to": "Math.E + 1",
+          "review": "Wrong Pocock spending normalization."
+        },
+        {
+          "id": "M04",
+          "line": 121,
+          "context": "    return alpha * Math.pow(t, rho);",
+          "from": "Math.pow(t, rho)",
+          "to": "Math.pow(t, 1 / rho)",
+          "review": "Invert power spending parameter."
+        },
+        {
+          "id": "M05",
+          "line": 126,
+          "context": "    if (gamma === 0) return t * alpha;",
+          "from": "t * alpha",
+          "to": "alpha",
+          "review": "Spend all alpha at every HSD zero-gamma look."
+        },
+        {
+          "id": "M06",
+          "line": 127,
+          "context": "    return alpha * (1 - Math.exp(-t * gamma)) / (1 - Math.exp(-gamma));",
+          "from": "-t * gamma",
+          "to": "t * gamma",
+          "review": "Wrong HSD exponent sign."
+        },
+        {
+          "id": "M07",
+          "line": 149,
+          "context": "  function diffs(cum) { return cum.map(function (v, i) { return i === 0 ? v : v - cum[i - 1]; }); }",
+          "from": "v - cum[i - 1]",
+          "to": "v + cum[i - 1]",
+          "review": "Use cumulative sum instead of incremental spend."
+        },
+        {
+          "id": "M08",
+          "line": 218,
+          "context": "      plo[0] = pnormUpper(mu - a[0]);",
+          "from": "mu - a[0]",
+          "to": "mu + a[0]",
+          "review": "Wrong lower-tail boundary sign."
+        },
+        {
+          "id": "M09",
+          "line": 219,
+          "context": "      phi[0] = pnormUpper(b[0] - mu);",
+          "from": "b[0] - mu",
+          "to": "b[0] + mu",
+          "review": "Wrong upper-tail drift sign."
+        },
+        {
+          "id": "M10",
+          "line": 235,
+          "context": "      e += I[K - 1] * (1 - sp - sf);",
+          "from": "1 - sp - sf",
+          "to": "1 - sp + sf",
+          "review": "Double-count futility mass in expected information."
+        },
+        {
+          "id": "M11",
+          "line": 583,
+          "context": "    out.timing = timing.slice(); out.nFix = nfix; out.inflation = out.nI[K - 1] / nfix;",
+          "from": "out.nI[K - 1] / nfix",
+          "to": "out.nI[K - 1] * nfix",
+          "review": "Wrong information inflation scale."
+        },
+        {
+          "id": "M12",
+          "line": 602,
+          "context": "      testType: tt, alpha: twoSided ? alpha / 2 : alpha, beta: opts.beta != null ? opts.beta : 0.1,",
+          "from": "alpha / 2",
+          "to": "alpha",
+          "review": "Fail to split two-sided alpha."
+        },
+        {
+          "id": "M13",
+          "line": 637,
+          "context": "    var th = (theta == null) ? zObs / Math.sqrt(tm) : theta;",
+          "from": "zObs / Math.sqrt(tm)",
+          "to": "zObs * Math.sqrt(tm)",
+          "review": "Wrong observed-trend conditional-power drift."
+        },
+        {
+          "id": "M14",
+          "line": 638,
+          "context": "    var num = zK - zObs * Math.sqrt(tm) - th * (1 - tm);",
+          "from": "- th * (1 - tm)",
+          "to": "+ th * (1 - tm)",
+          "review": "Reverse future drift in conditional power."
+        },
+        {
+          "id": "M15",
+          "line": 639,
+          "context": "    return pnormUpper(num / Math.sqrt(1 - tm));",
+          "from": "1 - tm",
+          "to": "tm",
+          "review": "Wrong remaining information variance."
+        },
+        {
+          "id": "M16",
+          "line": 699,
+          "context": "    var overall = sw / Math.sqrt(sn), value;",
+          "from": "sw / Math.sqrt(sn)",
+          "to": "sw / sn",
+          "review": "Wrong pooled Z normalization."
+        },
+        {
+          "id": "M17",
+          "line": 704,
+          "context": "      for (i = 1; i < k; i++) acc += Math.sqrt(S.ir[i] - S.ir[i - 1]) * z[i];",
+          "from": "S.ir[i] - S.ir[i - 1]",
+          "to": "S.ir[i] + S.ir[i - 1]",
+          "review": "Use cumulative sum instead of stage information increment."
+        },
+        {
+          "id": "M18",
+          "line": 719,
+          "context": "    if (isNA(S.cp)) n = S.planned[k - 1] - S.planned[k - 2];",
+          "from": "S.planned[k - 1] - S.planned[k - 2]",
+          "to": "S.planned[k - 1]",
+          "review": "Use cumulative subjects as additional subjects."
+        },
+        {
+          "id": "M19",
+          "line": 741,
+          "context": "      var rej = ts.value >= S.cv[k - 1], fut = false;",
+          "from": ">=",
+          "to": ">",
+          "review": "Miss exact efficacy boundary equality."
+        },
+        {
+          "id": "M20",
+          "line": 777,
+          "context": "    out.expectedNumberOfSubjects = A.totalN / N;",
+          "from": "A.totalN / N",
+          "to": "Math.round(A.totalN / N)",
+          "review": "Round expected sample size prematurely."
+        }
+      ]
+    },
+    "tsa": {
+      "file": "shared/sequential-ma.js",
+      "sourceSha256": "d9ae3407ac0053134b303831ddba596fb0cea17b81445ba41e01d8bd06f4531d",
+      "tests": [
+        "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+        "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+        "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs",
+        "hub/shared/tests/unit/referee-input-notes.test.mjs",
+        "hub/shared/tests/unit/sequential-ma-rscript-grid-width.test.mjs",
+        "hub/shared/tests/unit/sequential-ma-futility-speed.test.mjs",
+        "hub/shared/tests/unit/rbug-td-close-looks.test.mjs",
+        "hub/shared/tests/unit/sequential-ma-r-validation.test.mjs",
+        "hub/shared/tests/unit/tsa-r-validation.test.mjs"
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "line": 98,
+          "context": "    if (family === \"OBF\") return 2 * pnormUpper(qnorm(1 - a / 2) / Math.sqrt(t));",
+          "from": "a / 2",
+          "to": "a",
+          "review": "Wrong OBF sidedness."
+        },
+        {
+          "id": "M02",
+          "line": 98,
+          "context": "    if (family === \"OBF\") return 2 * pnormUpper(qnorm(1 - a / 2) / Math.sqrt(t));",
+          "from": "Math.sqrt(t)",
+          "to": "t",
+          "review": "Wrong information scaling."
+        },
+        {
+          "id": "M03",
+          "line": 99,
+          "context": "    if (family === \"POCOCK\") return a * Math.log(1 + (Math.E - 1) * t);",
+          "from": "Math.E - 1",
+          "to": "Math.E + 1",
+          "review": "Wrong Pocock normalization."
+        },
+        {
+          "id": "M04",
+          "line": 100,
+          "context": "    return a * t;",
+          "from": "a * t",
+          "to": "a * t * t",
+          "review": "Quadratic rather than linear spending."
+        },
+        {
+          "id": "M05",
+          "line": 96,
+          "context": "    if (t >= 1) return a;",
+          "from": "return a",
+          "to": "return a / 2",
+          "review": "Spend only half alpha at full information."
+        },
+        {
+          "id": "M06",
+          "line": 107,
+          "context": "    return convention === \"per-side\" ? _f(family, alpha / 2, t) : _f(family, alpha, t) / 2;",
+          "from": "_f(family, alpha / 2, t)",
+          "to": "_f(family, alpha, t)",
+          "review": "Drop per-side alpha split."
+        },
+        {
+          "id": "M07",
+          "line": 107,
+          "context": "    return convention === \"per-side\" ? _f(family, alpha / 2, t) : _f(family, alpha, t) / 2;",
+          "from": "_f(family, alpha, t) / 2",
+          "to": "_f(family, alpha, t)",
+          "review": "Drop total spending split."
+        },
+        {
+          "id": "M08",
+          "line": 348,
+          "context": "    var incSide = cumSide.map(function (c, i) { return Math.max(0, i ? c - cumSide[i - 1] : c); });",
+          "from": "c - cumSide[i - 1]",
+          "to": "c + cumSide[i - 1]",
+          "review": "Wrong incremental spending."
+        },
+        {
+          "id": "M09",
+          "line": 337,
+          "context": "    var sided = opts.sided === 1 ? 1 : 2;",
+          "from": "opts.sided === 1",
+          "to": "opts.sided === 2",
+          "review": "Swap one- and two-sided designs."
+        },
+        {
+          "id": "M10",
+          "line": 341,
+          "context": "    var drift = isFinite(opts.drift) ? opts.drift : qnorm(1 - alpha / sided) + qnorm(1 - beta);",
+          "from": "qnorm(1 - beta)",
+          "to": "qnorm(beta)",
+          "review": "Wrong power quantile sign."
+        },
+        {
+          "id": "M11",
+          "line": 381,
+          "context": "        var rej = sided === 2 ? Math.abs(z) >= b : z >= b;",
+          "from": "Math.abs(z) >= b",
+          "to": "z >= b",
+          "review": "Lose negative two-sided efficacy crossings."
+        },
+        {
+          "id": "M12",
+          "line": 381,
+          "context": "        var rej = sided === 2 ? Math.abs(z) >= b : z >= b;",
+          "from": "z >= b;",
+          "to": "z > b;",
+          "review": "Miss one-sided equality crossing."
+        },
+        {
+          "id": "M13",
+          "line": 382,
+          "context": "        var fu = l !== null && (sided === 2 ? Math.abs(z) < l : z < l);",
+          "from": "Math.abs(z) < l",
+          "to": "Math.abs(z) > l",
+          "review": "Invert two-sided futility comparison."
+        },
+        {
+          "id": "M14",
+          "line": 384,
+          "context": "        if (decision !== \"continue\") decisionTaken = decision;",
+          "from": "!==",
+          "to": "===",
+          "review": "Fail to retain first stopping decision."
+        },
+        {
+          "id": "M15",
+          "line": 386,
+          "context": "      out.push({ t: t[k], z: z, spend_alpha: incSide[k] * sided, alpha_boundary: b, futility_boundary: l, decision: decision });",
+          "from": "incSide[k] * sided",
+          "to": "incSide[k]",
+          "review": "Report per-side alpha as total."
+        },
+        {
+          "id": "M16",
+          "line": 410,
+          "context": "      var info = fractionMode === \"weight_cum\" ? (r.weight_cum || 1 / (r.se_cum * r.se_cum)) : r.n_cum;",
+          "from": "r.weight_cum ||",
+          "to": "0 ||",
+          "review": "Ignore supplied statistical information."
+        },
+        {
+          "id": "M17",
+          "line": 410,
+          "context": "      var info = fractionMode === \"weight_cum\" ? (r.weight_cum || 1 / (r.se_cum * r.se_cum)) : r.n_cum;",
+          "from": "r.se_cum * r.se_cum",
+          "to": "r.se_cum",
+          "review": "Treat inverse SE as information."
+        },
+        {
+          "id": "M18",
+          "line": 411,
+          "context": "      return { t: info / ris, z: r.y_cum / r.se_cum };",
+          "from": "info / ris",
+          "to": "info * ris",
+          "review": "Wrong required-information fraction."
+        },
+        {
+          "id": "M19",
+          "line": 411,
+          "context": "      return { t: info / ris, z: r.y_cum / r.se_cum };",
+          "from": "r.y_cum / r.se_cum",
+          "to": "r.y_cum * r.se_cum",
+          "review": "Wrong cumulative Z."
+        },
+        {
+          "id": "M20",
+          "line": 404,
+          "context": "    if (!Array.isArray(rows) || !rows.length) return [];",
+          "from": "return [];",
+          "to": "return [{t: 1, z: 0}];",
+          "review": "Invent a look for empty input."
+        }
+      ],
+      "executionNote": "Unpublished original baseline interrupted after 78-second first file; same nine files reordered cheapest-first before any TSA mutant result. Mutation sites unchanged."
+    },
+    "benefit-risk": {
+      "file": "shared/benefit-risk-v1.js",
+      "sourceSha256": "d2a4192d8dcb499c1a03c3c74feef4067d5e94e7b2b1e36138a35f9f20778caf",
+      "tests": [
+        "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+        "hub/shared/tests/unit/benefit-risk-weight-sensitivity.test.mjs",
+        "hub/shared/tests/unit/bt5-benefit-risk-weight-ties.test.mjs"
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "line": 39,
+          "context": "    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);",
+          "from": "-2",
+          "to": "-1",
+          "review": "Halve normal sampling variance."
+        },
+        {
+          "id": "M02",
+          "line": 47,
+          "context": "    if (best === worst) return 0.5;",
+          "from": "0.5",
+          "to": "0",
+          "review": "Wrong equal-endpoint neutral value."
+        },
+        {
+          "id": "M03",
+          "line": 48,
+          "context": "    return clamp01((x - worst) / (best - worst));",
+          "from": "x - worst",
+          "to": "worst - x",
+          "review": "Reverse partial value direction."
+        },
+        {
+          "id": "M04",
+          "line": 66,
+          "context": "          var h = isFinite(p.se) && p.se > 0 ? Z95 * p.se : 0;",
+          "from": "Z95 * p.se",
+          "to": "p.se",
+          "review": "Use one-SE automatic range."
+        },
+        {
+          "id": "M05",
+          "line": 70,
+          "context": "        if (c.type === \"harm\") { w = hi; b = lo; } else { w = lo; b = hi; }",
+          "from": "w = hi; b = lo",
+          "to": "w = lo; b = hi",
+          "review": "Treat harms as benefits."
+        },
+        {
+          "id": "M06",
+          "line": 77,
+          "context": "    if (!(s > 0)) return criteria.map(function () { return 1 / criteria.length; });",
+          "from": "1 / criteria.length",
+          "to": "1",
+          "review": "Fail to normalize zero weights."
+        },
+        {
+          "id": "M07",
+          "line": 78,
+          "context": "    return criteria.map(function (c) { return Math.max(0, c.weight || 0) / s; });",
+          "from": " / s",
+          "to": " * s",
+          "review": "Wrong weight normalization."
+        },
+        {
+          "id": "M08",
+          "line": 85,
+          "context": "    return (x - range.worst) / (range.best - range.worst);",
+          "from": "(x - range.worst) / (range.best - range.worst)",
+          "to": "clamp01((x - range.worst) / (range.best - range.worst))",
+          "review": "Clamp draws to automatic endpoints and bias tails."
+        },
+        {
+          "id": "M09",
+          "line": 89,
+          "context": "    var v = 0;",
+          "from": "var v = 0;",
+          "to": "var v = 0.5;",
+          "review": "Add spurious baseline value to each treatment."
+        },
+        {
+          "id": "M10",
+          "line": 144,
+          "context": "    det.forEach(function (d) { d.rank = 1 + det.filter(function (o) { return o.value > d.value; }).length; });",
+          "from": "o.value > d.value",
+          "to": "o.value >= d.value",
+          "review": "Count ties as strictly better."
+        },
+        {
+          "id": "M11",
+          "line": 161,
+          "context": "          var sampled = isFinite(se) && se > 0 ? m + se * normal(rng) : m;",
+          "from": "m + se * normal(rng)",
+          "to": "m + se * se * normal(rng)",
+          "review": "Use variance instead of SD for sampling."
+        },
+        {
+          "id": "M12",
+          "line": 167,
+          "context": "        var dlt = vals[k] - (it > 0 ? sumV[k] / it : 0);",
+          "from": "sumV[k] / it",
+          "to": "sumV[k] / (it + 1)",
+          "review": "Wrong Welford previous mean denominator."
+        },
+        {
+          "id": "M13",
+          "line": 169,
+          "context": "        m2V[k] += dlt * (vals[k] - sumV[k] / (it + 1));",
+          "from": "(it + 1)",
+          "to": "(it + 2)",
+          "review": "Off-by-one updated mean denominator."
+        },
+        {
+          "id": "M14",
+          "line": 177,
+          "context": "        for (var j2 = 0; j2 < K; j2++) if (vals[j2] > vals[k2]) better++;",
+          "from": "vals[j2] > vals[k2]",
+          "to": "vals[j2] >= vals[k2]",
+          "review": "Wrong stochastic ranks at ties."
+        },
+        {
+          "id": "M15",
+          "line": 179,
+          "context": "        if (better === 0) winCount[k2]++;",
+          "from": "better === 0",
+          "to": "better === 1",
+          "review": "Count second rank as winning."
+        },
+        {
+          "id": "M16",
+          "line": 183,
+          "context": "    var meanV = sumV.map(function (s) { return s / iters; });",
+          "from": "s / iters",
+          "to": "s / (iters + 1)",
+          "review": "Off-by-one expected value."
+        },
+        {
+          "id": "M17",
+          "line": 187,
+          "context": "        pBest: winCount[k] / iters,",
+          "from": "winCount[k] / iters",
+          "to": "winCount[k] / (iters + 1)",
+          "review": "Off-by-one acceptability denominator."
+        },
+        {
+          "id": "M18",
+          "line": 189,
+          "context": "        valueSE: Math.sqrt(Math.max(0, m2V[k] / iters)),   // SD of the simulated value (divisor N)",
+          "from": "m2V[k] / iters",
+          "to": "m2V[k] / (iters - 1)",
+          "review": "Use sample divisor instead of declared simulated-population SD."
+        },
+        {
+          "id": "M19",
+          "line": 195,
+          "context": "    var evpi = sumPerfect / iters - maxMeanV;   // E[max V] \u2212 max E[V] \u2265 0",
+          "from": " - maxMeanV",
+          "to": " + maxMeanV",
+          "review": "Wrong EVPI subtraction."
+        },
+        {
+          "id": "M20",
+          "line": 104,
+          "context": "    if (criteria.length < 1 || treatments.length < 2) return { ok: false, error: \"need \u22651 criterion and \u22652 treatments\" };",
+          "from": "treatments.length < 2",
+          "to": "treatments.length < 3",
+          "review": "Refuse valid two-treatment analyses."
+        }
+      ]
+    },
+    "living-meta": {
+      "file": "living-meta/living-meta-complete.html",
+      "sourceSha256": "4114cac96dbd22a7afc93247a18e1656008a6643737e1974faff99d0b7fcc7f8",
+      "tests": [
+        "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+        "hub/shared/tests/unit/living-meta-real-corpus.test.mjs",
+        "hub/shared/tests/unit/living-meta-r-audit5.test.mjs",
+        "hub/shared/tests/unit/living-meta-tails.test.mjs",
+        "hub/shared/tests/unit/living-meta-pcurve.test.mjs",
+        "hub/shared/tests/unit/living-meta-fsn-rosenthal.test.mjs",
+        "hub/shared/tests/unit/dl-small-k.test.mjs",
+        "hub/shared/tests/unit/h001-dominant-i2.test.mjs"
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "line": 1482,
+          "context": "    const Q = w.reduce((sum, wi, i) => sum + wi * (yi[i] - thetaFE) ** 2, 0);",
+          "from": "** 2",
+          "to": "** 1",
+          "review": "Signed residuals instead of Q squares."
+        },
+        {
+          "id": "M02",
+          "line": 1483,
+          "context": "    const df = k - 1;",
+          "from": "k - 1",
+          "to": "k",
+          "review": "Wrong heterogeneity degrees of freedom."
+        },
+        {
+          "id": "M03",
+          "line": 1506,
+          "context": "    const I2 = Q > 0 ? Math.max(0, (Q - df) / Q * 100) : 0;",
+          "from": "Math.max(0,",
+          "to": "Math.min(0,",
+          "review": "Wrong I-squared truncation."
+        },
+        {
+          "id": "M04",
+          "line": 1544,
+          "context": "    const tau2 = Math.max(0, (Q - df) / C);",
+          "from": "Q - df",
+          "to": "Q + df",
+          "review": "Wrong DL heterogeneity numerator."
+        },
+        {
+          "id": "M05",
+          "line": 1547,
+          "context": "    const wRE = vi.map(v => 1 / (v + tau2));",
+          "from": "v + tau2",
+          "to": "v - tau2",
+          "review": "Subtract heterogeneity from variance."
+        },
+        {
+          "id": "M06",
+          "line": 1550,
+          "context": "    const se = Math.sqrt(1 / sumWRE);",
+          "from": "1 / sumWRE",
+          "to": "sumWRE",
+          "review": "Invert pooled standard error."
+        },
+        {
+          "id": "M07",
+          "line": 1537,
+          "context": "    if (k === 1) {",
+          "from": "k === 1",
+          "to": "k === 2",
+          "review": "Wrong single-study branch."
+        },
+        {
+          "id": "M08",
+          "line": 1653,
+          "context": "    const pi = (core && res.k >= 2) ? core.predictionInterval({ mu: res.estimate, se: res.se, tau2: res.tau2, k: res.k }, level) : null;",
+          "from": "res.k >= 2",
+          "to": "res.k > 2",
+          "review": "Omit valid two-study prediction interval."
+        },
+        {
+          "id": "M09",
+          "line": 1653,
+          "context": "    const pi = (core && res.k >= 2) ? core.predictionInterval({ mu: res.estimate, se: res.se, tau2: res.tau2, k: res.k }, level) : null;",
+          "from": "k: res.k",
+          "to": "k: res.k - 1",
+          "review": "Pass k-1 to engine, producing t_(k-2) instead of t_(k-1)."
+        },
+        {
+          "id": "M10",
+          "line": 1656,
+          "context": "    res.pi_df = pi ? res.k - 1 : null;",
+          "from": "res.k - 1",
+          "to": "res.k - 2",
+          "review": "Misreport prediction-interval degrees of freedom."
+        },
+        {
+          "id": "M11",
+          "line": 1687,
+          "context": "    const df = n1 + n2 - 2;",
+          "from": "n1 + n2 - 2",
+          "to": "n1 + n2",
+          "review": "Wrong SMD pooled degrees of freedom."
+        },
+        {
+          "id": "M12",
+          "line": 1689,
+          "context": "    const d = (m1 - m2) / sp;",
+          "from": "m1 - m2",
+          "to": "m2 - m1",
+          "review": "Swap SMD arm direction."
+        },
+        {
+          "id": "M13",
+          "line": 1691,
+          "context": "    const g = d * J;",
+          "from": "d * J",
+          "to": "d / J",
+          "review": "Invert Hedges correction."
+        },
+        {
+          "id": "M14",
+          "line": 1708,
+          "context": "    const logOR = Math.log((aa * dd) / (bb * cc_));",
+          "from": "(aa * dd) / (bb * cc_)",
+          "to": "(bb * cc_) / (aa * dd)",
+          "review": "Swap odds-ratio direction."
+        },
+        {
+          "id": "M15",
+          "line": 1704,
+          "context": "    const needsCorrection = a === 0 || b === 0 || c === 0 || d === 0;",
+          "from": "a === 0 || b === 0 || c === 0 || d === 0",
+          "to": "false",
+          "review": "Drop OR continuity correction."
+        },
+        {
+          "id": "M16",
+          "line": 1722,
+          "context": "    const nn1 = n1 + (needsCorrection ? 2 * cc : 0);",
+          "from": "2 * cc",
+          "to": "cc",
+          "review": "Add correction to only one treatment cell total."
+        },
+        {
+          "id": "M17",
+          "line": 1726,
+          "context": "    const logRR = Math.log(p1 / p2);",
+          "from": "p1 / p2",
+          "to": "p2 / p1",
+          "review": "Swap risk-ratio arms."
+        },
+        {
+          "id": "M18",
+          "line": 1743,
+          "context": "    const rd = p1 - p2;",
+          "from": "p1 - p2",
+          "to": "p2 - p1",
+          "review": "Swap risk-difference arms."
+        },
+        {
+          "id": "M19",
+          "line": 1754,
+          "context": "    const variance = 1 / (n - 3);",
+          "from": "n - 3",
+          "to": "n - 2",
+          "review": "Wrong Fisher-z variance degrees of freedom."
+        },
+        {
+          "id": "M20",
+          "line": 1753,
+          "context": "    const z = 0.5 * Math.log((1 + r) / (1 - r));",
+          "from": "0.5",
+          "to": "1",
+          "review": "Double Fisher-z effect."
+        }
+      ]
+    },
+    "copas": {
+      "file": "shared/copas-core.js",
+      "sourceSha256": "38e024f2d44b264d0ffc558e9d7bd6fdd4b8aa9b8dcfc519559f36ed00adc109",
+      "tests": [
+        "copas/tests/copas-core-rbase.test.mjs",
+        "copas/tests/copas-core-start.test.mjs",
+        "copas/tests/copas-worstcase.test.mjs",
+        "hub/shared/tests/unit/b3-copas-orbbound.test.mjs",
+        "hub/shared/tests/unit/b3-codex-870-copas-orbbound.test.mjs",
+        "hub/shared/tests/unit/b3-agy-870-copas-orbbound.test.mjs",
+        "copas/tests/copas-cases.test.mjs"
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "line": 489,
+          "context": "      return 0.5 + temp;",
+          "from": "+ temp",
+          "to": "- temp",
+          "review": "Reverse central normal CDF direction."
+        },
+        {
+          "id": "M02",
+          "line": 539,
+          "context": "    if (x < 5) return M_1_SQRT_2PI * mExp(-0.5 * x * x);",
+          "from": "-0.5 * x * x",
+          "to": "-x * x",
+          "review": "Wrong normal density exponent."
+        },
+        {
+          "id": "M03",
+          "line": 659,
+          "context": "    var q = p - 0.5, r, val;",
+          "from": "p - 0.5",
+          "to": "0.5 - p",
+          "review": "Reverse quantile sign."
+        },
+        {
+          "id": "M04",
+          "line": 703,
+          "context": "    return 2 * pnorm(-mSqrt(q));",
+          "from": "2 *",
+          "to": "1 *",
+          "review": "Use one tail for chi-square one-df survival."
+        },
+        {
+          "id": "M05",
+          "line": 708,
+          "context": "  function lambda(x) { return dnorm(x) / pnorm(x); }",
+          "from": "dnorm(x) / pnorm(x)",
+          "to": "dnorm(x) * pnorm(x)",
+          "review": "Wrong inverse Mills ratio."
+        },
+        {
+          "id": "M06",
+          "line": 1062,
+          "context": "    var slope = Sxy / Sxx, intercept = my - slope * mx;",
+          "from": "Sxy / Sxx",
+          "to": "Sxy / Syy",
+          "review": "Wrong regression slope denominator."
+        },
+        {
+          "id": "M07",
+          "line": 1062,
+          "context": "    var slope = Sxy / Sxx, intercept = my - slope * mx;",
+          "from": "my - slope * mx",
+          "to": "my + slope * mx",
+          "review": "Wrong regression intercept."
+        },
+        {
+          "id": "M08",
+          "line": 1066,
+          "context": "    var rdf = n - 2;",
+          "from": "n - 2",
+          "to": "n - 1",
+          "review": "Wrong regression residual degrees of freedom."
+        },
+        {
+          "id": "M09",
+          "line": 1081,
+          "context": "      var w = 1 / (se[i] * se[i]);",
+          "from": "se[i] * se[i]",
+          "to": "se[i]",
+          "review": "Use inverse-SE weighting."
+        },
+        {
+          "id": "M10",
+          "line": 1084,
+          "context": "    return swy / sw;",
+          "from": "swy / sw",
+          "to": "Math.round(swy / sw)",
+          "review": "Round common-effect estimate."
+        },
+        {
+          "id": "M11",
+          "line": 1090,
+          "context": "    var zq = qnorm(1 - alpha / 2);",
+          "from": "alpha / 2",
+          "to": "alpha",
+          "review": "Wrong two-sided CI quantile."
+        },
+        {
+          "id": "M12",
+          "line": 1091,
+          "context": "    var statistic = TE / seTE;",
+          "from": "TE / seTE",
+          "to": "TE * seTE",
+          "review": "Wrong test statistic normalization."
+        },
+        {
+          "id": "M13",
+          "line": 1093,
+          "context": "      lower: TE - zq * seTE, upper: TE + zq * seTE,",
+          "from": "TE - zq * seTE",
+          "to": "TE + zq * seTE",
+          "review": "Reverse lower CI sign."
+        },
+        {
+          "id": "M14",
+          "line": 1093,
+          "context": "      lower: TE - zq * seTE, upper: TE + zq * seTE,",
+          "from": "TE + zq * seTE",
+          "to": "TE - zq * seTE",
+          "review": "Reverse upper CI sign."
+        },
+        {
+          "id": "M15",
+          "line": 2556,
+          "context": "      w[i] = 1 / (seTE[i] * seTE[i] + tau2);",
+          "from": "+ tau2",
+          "to": "- tau2",
+          "review": "Subtract heterogeneity from pooling variance."
+        },
+        {
+          "id": "M16",
+          "line": 2560,
+          "context": "    return { TE_random: ldsum(xw) / sw, seTE_random: mSqrt(1 / sw), tau: mSqrt(tau2) };",
+          "from": "ldsum(xw) / sw",
+          "to": "ldsum(xw) * sw",
+          "review": "Wrong pooled estimate normalization."
+        },
+        {
+          "id": "M17",
+          "line": 2560,
+          "context": "    return { TE_random: ldsum(xw) / sw, seTE_random: mSqrt(1 / sw), tau: mSqrt(tau2) };",
+          "from": "mSqrt(1 / sw)",
+          "to": "1 / sw",
+          "review": "Return variance instead of SE."
+        },
+        {
+          "id": "M18",
+          "line": 2560,
+          "context": "    return { TE_random: ldsum(xw) / sw, seTE_random: mSqrt(1 / sw), tau: mSqrt(tau2) };",
+          "from": "tau: mSqrt(tau2)",
+          "to": "tau: tau2",
+          "review": "Return tau-squared as tau."
+        },
+        {
+          "id": "M19",
+          "line": 2557,
+          "context": "      if (w[i] !== 0) xw.push(TE[i] * w[i]);",
+          "from": "TE[i] * w[i]",
+          "to": "-TE[i] * w[i]",
+          "review": "Reverse pooled effect direction."
+        },
+        {
+          "id": "M20",
+          "line": 2563,
+          "context": "    var vi = new Array(TE.length);",
+          "from": "new Array(TE.length)",
+          "to": "new Array(TE.length + 1)",
+          "review": "Spurious missing variance in exact starting estimator."
+        },
+        {
+          "id": "M21",
+          "file": "copas/copas-worstcase.js",
+          "tests": [
+            "copas/tests/copas-worstcase.test.mjs"
+          ],
+          "line": 126,
+          "context": "    var p = n / (n + missing), v = se.map(function (s) { return s * s; });",
+          "from": "n + missing",
+          "to": "n + missing + 1",
+          "review": "Off-by-one unpublished-study denominator, including the no-missing case."
+        },
+        {
+          "id": "M22",
+          "file": "copas/copas-worstcase.js",
+          "tests": [
+            "copas/tests/copas-worstcase.test.mjs"
+          ],
+          "line": 127,
+          "context": "    var w = v.map(function (x) { return 1 / (x + tau2); }), sw = w.reduce(function (a, b) { return a + b; }, 0);",
+          "from": "x + tau2",
+          "to": "x - tau2",
+          "review": "Subtract between-study variance from inverse-variance weights in the bound."
+        },
+        {
+          "id": "M23",
+          "file": "copas/copas-worstcase.js",
+          "tests": [
+            "copas/tests/copas-worstcase.test.mjs"
+          ],
+          "line": 129,
+          "context": "    var a0 = at(tau2), tSel = missing > 0 ? Math.max(tau2, tau2Selected(y, v, p)) : tau2;",
+          "from": "Math.max(tau2, tau2Selected(y, v, p))",
+          "to": "Math.min(tau2, tau2Selected(y, v, p))",
+          "review": "Use the smaller variance instead of the required selection-corrected variance floor."
+        },
+        {
+          "id": "M24",
+          "file": "copas/copas-worstcase.js",
+          "tests": [
+            "copas/tests/copas-worstcase.test.mjs"
+          ],
+          "line": 62,
+          "context": "    return 1 + c * l - l * l;",
+          "from": "+ c * l",
+          "to": "- c * l",
+          "review": "Reverse the truncation contribution to the retained variance."
+        },
+        {
+          "id": "M25",
+          "file": "copas/copas-worstcase.js",
+          "tests": [
+            "copas/tests/copas-worstcase.test.mjs"
+          ],
+          "line": 138,
+          "context": "    function reached(M) { return Math.abs(est) - crit * estSe - bounds(y, se, tau2, M)[key] <= 0; }",
+          "from": "<= 0",
+          "to": "< 0",
+          "review": "Miss exact contact with the null when finding the first tipping number."
+        }
+      ],
+      "extraSourceSha256": {
+        "copas/copas-worstcase.js": "80ced8e3de392aa3e214a8786cd7146343f0a071b8ea96da9a00a555f70042ce"
+      },
+      "scopeReview": "Before the first Copas campaign execution, added five sites in the actual script-attached worst-case formulas alongside the requested shared core. The original 20 sites are retained; no Copas kill outcomes informed selection.",
+      "testNamePatterns": {
+        "copas/tests/copas-cases.test.mjs": "commonEffect matches metagen"
+      },
+      "testScopeReview": "Source review after the first before run found existing commonEffect parity cases in copas-cases.test.mjs outside the initial bounds-oriented test list. Added those two arithmetic cases, retained all 25 mutation sites, and reran the entire Copas before phase. Full selection-model fits remain outside this campaign. This expansion prevents reporting already-covered common-effect arithmetic as a new gap."
+    }
+  }
+}
