@@ -35,7 +35,8 @@ jobs:
           use-public-rspm: true
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          # Hard dependencies only: suggested packages (for example netmeta, which wants a newer meta) made pak report a conflict for every package.
+          # gmeta was archived on CRAN, so the package index no longer lists it; pak then reported a dependency conflict
+          # for every other package too. Keep comments out of the packages block: each word there is read as a package.
           dependencies: '"hard"'
           packages: |
             any::metafor
@@ -46,7 +47,6 @@ jobs:
             any::lme4
             any::robumeta
             any::numDeriv
-            # gmeta was archived on CRAN, so the current package index no longer lists it and one missing package made pak report a conflict for all of them.
             url::https://cran.r-project.org/src/contrib/Archive/gmeta/gmeta_2.3-1.tar.gz
             any::metasens
             any::mvtnorm
