@@ -35,6 +35,14 @@ R is located through `RSCRIPT`, the Windows ProgramFiles R 4.6.0 installation, o
 
 `run-round2.cjs --benchmark --out <new-directory>` is the only official mode: fixed seedBase 20261229, all 192 settings, repetitions 1?1000, followed by the same native-R and scoring entry points. There is no seed override, setting selection, candidate selection or continuation over stale output. No execution on 20261230 is implemented. The supervisor must commit/freeze the candidate and harness before that later run.
 
+## Manual one-shot GitHub Actions run
+
+After supervisor authorization and once the workflow is available on the default branch, open **Actions > Sparse round 2 benchmark (one shot) > Run workflow** and select the intended frozen-descendant ref. The workflow records the exact dispatched commit SHA, checks `FREEZE.txt`, its commit ancestry, candidate SHA-256, protocol, conditions and computational sources, then invokes the official JS generator once, native R on its exports, and the unchanged scorer. It pins Node 24.15.0, R 4.6.0, metafor 5.2-1, meta 8.5-0 and jsonlite 2.0.0; installed R dependencies and session details are recorded. Freeze evidence, JS exports, R outputs and scoring outputs have separate artifacts named with the run ID and commit SHA; the final verdict appears in the log and run summary. Only synthetic data are generated.
+
+This is **one-shot**: do not dispatch again or use **Re-run jobs** to select results. Execution steps reject rerun attempts; concurrency serializes dispatches but cannot enforce a permanent once-ever lock with read-only permissions. There is no automatic trigger, retry, seed override, partial-repetition fallback or stale-output continuation.
+
+**Runtime limitation: do not treat this workflow as ready for the official run on a standard hosted runner.** The frozen JS and R entry points have no slicing interface. On the local Windows smoke set (16 datasets, seedBase 20260101), JS took 0.527 seconds (repeat timings 0.600 and 0.660): scaling to 192,000 datasets gives about 1.76-2.20 hours, or 4.18-5.23 hours when weighted by study-row count. Native R took 7.783 seconds including startup, with a separately timed 3.57-second body after package loading: even the latter extrapolates to about 11.9 hours. These are rough estimates, not Ubuntu guarantees; larger settings and memory growth may cost more. R therefore needs validated slicing or a faster/longer-lived execution environment to fit; neither is introduced into the frozen harness here. Generation and R jobs have the maximum six-hour timeout, with earlier process timeouts to leave time for artifact uploads. A timed-out R run produces no benchmark verdict. All 1,000 repetitions remain required for a complete verdict.
+
 ## Static versus dynamic disclosure
 
 | Item | Static or dynamic | Basis |
