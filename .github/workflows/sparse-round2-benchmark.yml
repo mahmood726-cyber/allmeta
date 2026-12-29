@@ -64,7 +64,6 @@ jobs:
       - name: Generate official datasets once and hash every exported file
         run: |
           set -euo pipefail
-          test "$GITHUB_RUN_ATTEMPT" = 1
           test "$(git rev-parse HEAD)" = "$BENCHMARK_COMMIT"
           test "$(node --version)" = v24.15.0
           mkdir round2-js
@@ -111,7 +110,6 @@ jobs:
       - name: Verify dataset artifact before installing or fitting
         run: |
           set -euo pipefail
-          test "$GITHUB_RUN_ATTEMPT" = 1
           test "$(git rev-parse HEAD)" = "$BENCHMARK_COMMIT"
           test "$(cat round2-r/commit.txt)" = "$BENCHMARK_COMMIT"
           test "$(cat round2-r/run-id.txt)" = "$GITHUB_RUN_ID"
@@ -152,7 +150,6 @@ jobs:
       - name: Fit one whole-setting slice without regenerating data
         run: |
           set -euo pipefail
-          test "$GITHUB_RUN_ATTEMPT" = 1
           /usr/bin/time -v -o round2-slice/timing.txt \
             timeout --signal=TERM --kill-after=30s 230m \
             node benchmark/known-truth/sparse-round2/r-run-round2.cjs \
@@ -194,7 +191,6 @@ jobs:
       - name: Verify all artifacts and collect exactly twelve unique slices
         run: |
           set -euo pipefail
-          test "$GITHUB_RUN_ATTEMPT" = 1
           test "$(git rev-parse HEAD)" = "$BENCHMARK_COMMIT"
           test "$(cat round2-r/commit.txt)" = "$BENCHMARK_COMMIT"
           test "$(cat round2-r/run-id.txt)" = "$GITHUB_RUN_ID"
@@ -223,7 +219,6 @@ jobs:
       - name: Merge then score once with unchanged rules
         run: |
           set -euo pipefail
-          test "$GITHUB_RUN_ATTEMPT" = 1
           mkdir round2-score
           node benchmark/known-truth/sparse-round2/r-run-round2.cjs \
             --input round2-r/data --merge 12 2>&1 | tee round2-score/merge.log

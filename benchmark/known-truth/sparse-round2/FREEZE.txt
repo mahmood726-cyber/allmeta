@@ -15,12 +15,12 @@ fits, candidate, rules, grid, seeds, generator, scorer and bars are unchanged.
 The protocol change is only the dated Additions entry. Native-R identity checks
 use development seedBase 20260101 only (16 and 64 datasets; N=2,3,4; smoke N=5).
 Changed files:
-sha256 70ce5264e1b822930dbf49de005cb8bb7fa5803303e1ae49a1c12e200845880d .github/workflows/sparse-round2-benchmark.yml
-sha256 bf98dcb2e66e5ede1215899fc71a0897afdde85e2101268cab25653903a426d1 .github/scripts/sparse_round2_gate.py
+sha256 760a813b1fa986ae871ec4b230100601d476993f69accc87e1992b6fd708af00 .github/workflows/sparse-round2-benchmark.yml
+sha256 51a962b1526a04bf967f2174198d41a7c21225618ff0641190592fc49f8cebed .github/scripts/sparse_round2_gate.py
 sha256 1e67776e591e21a86fab10ac69c7f73141ccc025207bdcfd4af21a18174424a3 benchmark/known-truth/sparse-round2/r-run-round2.cjs
 sha256 e0427b4b3fde28e696c74b58edbfa1bcdccc062ec8e832a4c72930adcf6cb2ec benchmark/known-truth/sparse-round2/slicing.test.cjs
 sha256 ca0045146d8898d22cc7f3074ceed3919f5c99a85054d7fec1dfed678dc3426d benchmark/known-truth/sparse-round2/PROTOCOL-round2.md
-sha256 57f458b84dc9e78d6d646bc77de4ea4d6b01233b82daa7e282e50e1e400b6844 benchmark/known-truth/sparse-round2/README.md
+sha256 03abb0a078c58342067ecbcb5fab3dad769545f98586998b51f73974d78668bc benchmark/known-truth/sparse-round2/README.md
 Also changed: benchmark/known-truth/sparse-round2/FREEZE.txt (this appended section).
 Its full-file SHA-256 is recorded externally in the review report and workflow
 freeze artifact; embedding a full-file self-hash here is not possible. The gate

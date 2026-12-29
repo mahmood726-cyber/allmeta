@@ -36,7 +36,8 @@ def digest(data):
 
 def freeze():
     require(os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch', 'Manual dispatch required')
-    require(os.environ['GITHUB_RUN_ATTEMPT'] == '1', 'One shot: reruns forbidden')
+    # Re-running failed jobs after a technical failure (runner shut down, power) is allowed; artifact names carry the run id and
+    # upload-artifact v4 refuses an existing name, so a finished job's output can never be replaced.
     commit = os.environ['BENCHMARK_COMMIT']
     require(re.fullmatch('[0-9a-f]{40}', commit), 'commit must be a full lowercase 40-character SHA')
     require(git('rev-parse', 'HEAD').decode().strip() == commit, 'Checkout differs from input commit')

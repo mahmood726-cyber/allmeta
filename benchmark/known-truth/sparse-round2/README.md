@@ -56,11 +56,12 @@ read-only. Node 24.15.0, R 4.6.0, metafor 5.2-1, meta 8.5-0 and jsonlite 2.0.0 a
 packages come through the public CRAN/Posit Package Manager setup. Transitive package versions
 are recorded in each slice's installed-package inventory, not fully locked.
 
-**One-shot:** do not dispatch again or select **Re-run jobs**. Each execution checks attempt 1;
-concurrency serializes dispatches but cannot impose a permanent once-ever lock with read-only
-permissions. There is no automatic trigger or retry. A timeout, installation error, bad artifact
-or failed validation is an execution failure, never a benchmark verdict. Score runs only after
-all R jobs succeed. All 1,000 repetitions are retained; there is no fallback to 300.
+**One-shot:** do not dispatch again. Use **Re-run failed jobs** only after a technical failure (runner shut down, installation
+error, lost artifact transport); a job that finished is never re-run, and artifact names carry the run id and refuse an existing
+name, so a finished job's output cannot be replaced. Nobody looks at any slice result, interim or otherwise, before all twelve
+slices exist and the scorer has run once on them together. There is no automatic trigger or retry. A timeout, installation error,
+bad artifact or failed validation is an execution failure, never a benchmark verdict. Score runs only after all R jobs succeed.
+All 1,000 repetitions are retained; there is no fallback to 300. A finished scorer result stands, pass or fail.
 
 **Runtime estimate:** 192 settings ? 1,000 repetitions = 192,000 datasets. Round-robin assignment
 gives 16 settings / 16,000 datasets per slice. Using the owner's Windows measurement of 0.33 s
