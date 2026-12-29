@@ -172,6 +172,7 @@
       a("cumulative", "Cumulative meta-analysis", "exploratory", "Shows how the answer built up as evidence arrived; descriptive, not a test.", k >= 3 && allYear, k < 3 ? "Needs at least three studies." : "Not every study has a year.")
     ];
   }
+  function pTxt(p) { return p < 0.001 ? "p < 0.001" : "p = " + p.toFixed(3); }
   function runAnalysis(id, studies, cfg) {
     var ex = {}; (cfg.exclude || []).forEach(function (i) { ex[i] = true; });
     var kept = studies.filter(function (s, i) { return !ex[i]; }), rows = [], text = "", extra = {};
@@ -185,9 +186,9 @@
     else if (id === "robgroups") {
       var gr = groupsByRob(studies, ex), fits = gr.map(function (q) { return { key: q.key, f: fit(q.studies, { method: cfg.method, knha: cfg.knha }) }; }).filter(function (q) { return q.f; });
       if (fits.length >= 2) { var sw = 0, sm = 0; fits.forEach(function (q) { var w = 1 / (q.f.se * q.f.se); sw += w; sm += w * q.f.mu; }); var mb = sm / sw, Q = 0; fits.forEach(function (q) { Q += Math.pow(q.f.mu - mb, 2) / (q.f.se * q.f.se); row({ low: "Low risk", some: "Some concerns", high: "High risk" }[q.key] + " (" + q.f.k + " studies)", q.f); });
-        extra.Q = Q; extra.df = fits.length - 1; extra.p = chisqSf(Q, extra.df); text = "Test for subgroup differences: Q = " + Q.toFixed(2) + ", df = " + extra.df + ", p = " + extra.p.toFixed(3) + ". Exploratory; interpret with the number of analyses run in mind."; }
+        extra.Q = Q; extra.df = fits.length - 1; extra.p = chisqSf(Q, extra.df); text = "Test for subgroup differences: Q = " + Q.toFixed(2) + ", df = " + extra.df + ", " + pTxt(extra.p) + ". Exploratory; interpret with the number of analyses run in mind."; }
     }
-    else if (id === "egger") { var pts = kept.map(function (s) { return { y: s.yi, se: Math.sqrt(s.vi) }; }), e = (global.AlmEgger || (typeof require !== "undefined" ? require("./egger.js") : null)).eggerTest(pts); if (e) { extra.p = e.p; text = "Egger intercept " + e.intercept.toFixed(2) + " (SE " + e.se.toFixed(2) + "), p = " + e.p.toFixed(3) + "."; } else text = "Could not be computed (the studies are too alike in precision)."; }
+    else if (id === "egger") { var pts = kept.map(function (s) { return { y: s.yi, se: Math.sqrt(s.vi) }; }), e = (global.AlmEgger || (typeof require !== "undefined" ? require("./egger.js") : null)).eggerTest(pts); if (e) { extra.p = e.p; text = "Egger intercept " + e.intercept.toFixed(2) + " (SE " + e.se.toFixed(2) + "), " + pTxt(e.p) + "."; } else text = "Could not be computed (the studies are too alike in precision)."; }
     else if (id === "trimfill") {
       var TF = global.AlmTrimFill || (typeof require !== "undefined" ? require("./trimfill.js") : null), method = cfg.method === "FE" ? "FE" : (["DL", "PM", "REML"].indexOf(cfg.method) >= 0 ? cfg.method : "DL");
       if (!global.AlmMaCore) global.AlmMaCore = core(); // trimfill.js reads the pooling engine from here and otherwise falls back to a fixed-effect fit
