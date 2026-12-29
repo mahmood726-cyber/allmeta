@@ -135,7 +135,8 @@ jobs:
             meta@8.5-0
             jsonlite@2.0.0
           working-directory: benchmark/known-truth/sparse-round2
-          cache-version: sparse-round2-amended-v2
+          dependencies: '"hard"'
+          cache-version: sparse-round2-amended-v3
       - name: Verify pinned native versions and record complete environment
         run: |
           set -euo pipefail
