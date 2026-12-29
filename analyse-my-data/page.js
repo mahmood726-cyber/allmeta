@@ -396,7 +396,7 @@
   ["clear", "go", "go-plan"].forEach(function (id) { $(id).addEventListener("click", clearShare); });
   ["example", "mbin", "file", "sheet"].forEach(function (id) { $(id).addEventListener("change", clearShare); });
   $("share").addEventListener("click", function () {
-    var text = $("data").value, mine = ++shareNo, o = V.current() || incomingShare;
+    var text = $("data").value, mine = ++shareNo, kept = V.current(), o = kept || incomingShare;
     shareMsg("info", "");
     if (!text.trim()) { shareMsg("warn", "Nothing to share yet: paste data or pick an example first."); return; }
     if (text.length > SHARE_MAX_CHARS) { shareMsg("warn", "This table is too large for a link (limit: " + SHARE_MAX_CHARS + " text characters). Share a data file instead."); return; }
@@ -408,7 +408,7 @@
     window.AlmUrlPack.pack(payload, { maxLen: SHARE_MAX_PACKED }).then(function (s) {
       if (mine !== shareNo) return;
       var url = new URL(location.href); url.search = ""; url.hash = "a=" + s;
-      var host = shareMsg("ok", "Link ready. It contains your data inside the address itself, so anyone who has the link can read it. " + (planText ? "Includes the plan last saved with this outcome." : "Includes text and measure only; no saved plan is available for these data."));
+      var host = shareMsg("ok", "Link ready. It contains your data inside the address itself, so anyone who has the link can read it. " + (planText ? kept ? "Includes the plan last saved with this outcome." : "Includes the plan from the link you opened; changes you made to it since are left out until you run the plan." : "Includes text and measure only; no saved plan is available for these data."));
       var inp = el("input"); inp.type = "text"; inp.readOnly = true; inp.value = url.href; inp.id = "share-url"; inp.setAttribute("aria-label", "Link to this analysis"); inp.style.cssText = "width:100%;margin:.3rem 0";
       inp.addEventListener("focus", function () { inp.select(); }); host.appendChild(inp);
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url.href).catch(function () {});

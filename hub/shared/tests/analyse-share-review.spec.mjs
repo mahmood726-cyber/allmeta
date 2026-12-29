@@ -24,6 +24,7 @@ test('an opened link can be shared again before running without losing its plan'
   const onward = await page.locator('#share-url').inputValue();
   const next = await page.evaluate(url => window.AlmUrlPack.unpack(new URL(url).hash.slice(3)), onward);
   expect.soft(next).toEqual(payload);
+  await expect(page.locator('#share-out')).toContainText('changes you made to it since are left out until you run the plan');
   // A new document even when the lossless onward URL is identical.
   await page.goto('/analyse-my-data/index.html');
   await page.goto(onward);
