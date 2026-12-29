@@ -41,7 +41,7 @@ Paste text from a study's paper and `shared/source-check.js` shows, for each num
 ## Limits (v1)
 - Diagnostic, network and dose-response data are recognised and checked only lightly, then routed by "Analyse"; "Plan my analysis" pools them here. See "Your review" below for which other pages receive the data.
 - Column recognition is by header name; when a name is unusual the reader matches the columns by hand (see below).
-- No RevMan file import (`.rm5`); RevMan Web's CSV export is read. Old Excel files (`.xls`) must be saved as `.xlsx` first.
+- RevMan `.rm5`, `.rm6` and `.revman` XML files (including ZIP-wrapped files) use `shared/revman-reader.js`. Choose one comparison, outcome and subgroup; dichotomous counts or continuous means/SDs/sample sizes become the existing table input, with study names and years. ZIP archives offer outcomes from every review document, labelled by file and review title; exclusion counts span the archive. Non-review XML files are counted and named separately. Arm 1 is treatment and arm 2 control, as stated in the import note. Subgroups are not merged. Counts and reasons identify rows left out, including generic inverse-variance and O-E/variance outcomes and incomplete rows. Unrecognised analysis elements ending in `_OUTCOME` or `_DATA` are counted and named in the “Not carried over” note; data nodes count as excluded rows, while outcome containers are reported separately. RevMan model settings and pooled results are not imported; review the analysis plan. RevMan Web's CSV export is also read. Old Excel files (`.xls`) must be saved as `.xlsx` first.
 - Interpretation text is rule-based wording, not a substitute for judgement; it never claims causation.
 
 ## Which numbers to double-check first

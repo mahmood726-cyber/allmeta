@@ -77,6 +77,9 @@
   <script src="../shared/analysis-safeguards.js"></script>
   <script src="../shared/as-published.js"></script>
   <script src="../shared/xlsx-read.js"></script>
+  <script src="../shared/vendor/jszip-3.10.1.min.js"></script>
+  <script src="../shared/revman-reader.js"></script>
+  <script src="../shared/analyse-revman.js"></script>
   <script src="../shared/data-checks.js"></script>
   <script src="../shared/upper-tail.js"></script>
   <script src="../shared/heterogeneity-ci.js"></script>
@@ -115,7 +118,9 @@
       <div id="review" hidden></div>
       <div class="panel">
         <h2 id="in-h"><span class="step">1</span>Your data</h2>
-        <div class="drop" id="drop">Drop an Excel (.xlsx), CSV or tab-separated file here, or <label for="file" style="text-decoration:underline;cursor:pointer">choose a file</label><input type="file" id="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
+        <div class="drop" id="drop">Drop an Excel (.xlsx), RevMan (.rm5, .rm6, .revman, including ZIP), CSV or tab-separated file here, or <label for="file" style="text-decoration:underline;cursor:pointer">choose a file</label><input type="file" id="file" accept=".xlsx,.xlsm,.rm5,.rm6,.revman,.zip,.xml,.csv,.tsv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
+        <div id="revman-row" hidden><label for="revman-choice">RevMan comparison / outcome / subgroup</label><select id="revman-choice" style="max-width:100%"></select></div>
+        <p class="hint" id="revman-note" role="status"></p>
         <div class="row" id="sheet-row" hidden><label class="hint" for="sheet">Sheet of the workbook</label><select id="sheet" style="max-width:14rem"></select></div>
         <p class="hint" id="sheet-note" role="status"></p>
         <label for="data" class="hint">Or paste it, with a header row (from Excel, copy and paste works):</label>
