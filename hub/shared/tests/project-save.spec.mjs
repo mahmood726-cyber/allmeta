@@ -74,3 +74,17 @@ test('install() mounts save + load controls', async ({ page }) => {
   await expect(page.locator('#proj-mount .alm-proj-load')).toBeVisible();
   await expect(page.locator('#proj-mount .alm-proj-load input[type=file]')).toHaveCount(1);
 });
+
+test('the same project file can be loaded a second time', async ({ page }) => {
+  await page.goto(URL, { waitUntil: 'load' });
+  const file = { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ _schema: 'allmeta-project-v1', entries: { 'ma-studies-v1': '[1]' } })) };
+  const input = page.locator('#proj-mount .alm-proj-load input');
+  await input.setInputFiles(file);
+  await expect(page.locator('.alm-proj-status')).toContainText('Loaded 1');
+  // Clearing the selection allows the native picker to fire change for the same file.
+  await expect(input).toHaveValue('');
+  await page.evaluate(() => localStorage.setItem('ma-studies-v1', '[2]'));
+  await input.setInputFiles(file);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('ma-studies-v1'))).toBe('[1]');
+  await expect(input).toHaveValue('');
+});
