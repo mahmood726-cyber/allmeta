@@ -131,11 +131,11 @@ jobs:
         timeout-minutes: 30
         with:
           packages: |
-            any::metafor@5.2-1
-            any::meta@8.5-0
-            any::jsonlite@2.0.0
+            metafor@5.2-1
+            meta@8.5-0
+            jsonlite@2.0.0
           working-directory: benchmark/known-truth/sparse-round2
-          cache-version: sparse-round2-amended-v1
+          cache-version: sparse-round2-amended-v2
       - name: Verify pinned native versions and record complete environment
         run: |
           set -euo pipefail
