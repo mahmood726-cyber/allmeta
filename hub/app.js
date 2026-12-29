@@ -820,13 +820,21 @@
     window.addEventListener(type, function () { touched = true; }, { once: true, passive: true });
   });
   // A link like #card-gosh-plot: render() replaced the card the browser had scrolled to.
+  // The browser's own scroll to the link is a smooth one (styles.css) and can still be running then; it would carry the
+  // page on past the card. So the card is put back until it has stayed in place for ten frames.
   function showLinkedCard() {
-    const card = !touched && location.hash.startsWith("#card-") && document.getElementById(location.hash.slice(1));
-    if (card) {
-      const sec = card.closest ? card.closest("details.group-section") : null;
+    const id = location.hash.startsWith("#card-") && location.hash.slice(1);
+    let still = 0, left = 180; // about three seconds at most
+    (function place() {
+      const card = !touched && id && location.hash.slice(1) === id && document.getElementById(id);
+      if (!card) return;
+      const sec = left === 180 && card.closest ? card.closest("details.group-section") : null;
       if (sec) sec.open = true;
+      const before = window.scrollY;
       card.scrollIntoView({ behavior: "instant", block: "start" });
-    }
+      still = Math.abs(window.scrollY - before) < 1 ? still + 1 : 0;
+      if (still < 10 && --left > 0) requestAnimationFrame(place);
+    })();
   }
   loadTriage().then(function () {
     // Re-render the parts that depend on tier data.

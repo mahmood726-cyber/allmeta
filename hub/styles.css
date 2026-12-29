@@ -956,3 +956,6 @@ select:focus-visible, textarea:focus-visible, .filter-chip:focus-visible {
 
 /* contrast: the count inside the selected (rust) chip was 3:1 at 55% opacity */
 .filter-chip.is-active .filter-chip-count { opacity: 1; }
+/* and in the other chips it was 3.8:1, 3:1 in the last two: at least 4.5:1 for text of this size */
+.filter-chip:not(.is-active) .filter-chip-count { opacity: 0.75; }
+.filter-chip-set { opacity: 1; }
