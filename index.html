@@ -62,7 +62,7 @@
         </a>
       </section>
 
-      <section class="featured-strip" id="featured-strip" aria-label="Common starting points" hidden></section>
+      <section class="featured-strip" id="featured-strip" aria-label="Recommended starting points" hidden></section>
 
       <!-- Recently-added strip: 5 newest catalog entries. Sourced from the
            `added` field in hub/projects.js (backfilled by scripts/backfill-added-dates.mjs
@@ -187,6 +187,8 @@
     // mean-single-group) load from cache on first click. requestIdleCallback
     // keeps this well off the hub's critical-render path.
     function _almPrefetchShinylive() {
+      var connection = navigator.connection;
+      if (connection && (connection.saveData || /^(slow-2g|2g|3g)$/.test(connection.effectiveType))) return;
       var targets = [
         './r-shiny/shinylive/shinylive.js',
         './r-shiny/shinylive/shinylive.css',

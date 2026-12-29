@@ -259,7 +259,7 @@
       projects.filter((p) => (triageByKey[projectKey(p)] || {}).tier === 1).length
     );
     counts.categories.textContent = String(categories.size);
-    const vli = counts.validated.closest("li");
+    const vli = counts.validated.closest ? counts.validated.closest("li") : null;
     if (vli) vli.hidden = counts.validated.textContent === "0";
   }
 
@@ -410,6 +410,7 @@
       project.summary,
       project.note,
       project.category,
+      project.subcategory,
       project.topic,
       (project.tags || []).join(" "),
       (project.keywords || []).join(" "),
@@ -420,7 +421,8 @@
   }
   function matchesSearch(project, query) {
     if (!query) return true;
-    return _haystackFor(project).includes(query);
+    const haystack = _haystackFor(project);
+    return query.split(/\s+/).every((token) => haystack.includes(token));
   }
 
   function makeTag(text) {
@@ -586,11 +588,11 @@
     fbox.open = false;
     const heading = document.createElement("summary");
     heading.className = "featured-strip-heading";
-    heading.textContent = "Common starting points (" + featured.length + ")";
+    heading.textContent = "Recommended starting points (" + featured.length + ")";
     fbox.appendChild(heading);
     const sub = document.createElement("p");
     sub.className = "featured-strip-sub";
-    sub.textContent = "Hand-picked entry points, not a usage ranking. Every tool is in the list below.";
+    sub.textContent = "Recommended starting points: hand-picked entry points, not a usage ranking. Every tool is in the list below.";
     fbox.appendChild(sub);
     featuredStrip.appendChild(fbox);
 
@@ -709,7 +711,7 @@
           sec.className = "group-section";
           // Phones start with the stage list collapsed (133 cards would be ~36,000 px of scrolling);
           // tapping a stage opens it. Search and the stage chips still show everything.
-          sec.open = !window.matchMedia("(max-width: 720px)").matches;
+          sec.open = !(window.matchMedia && window.matchMedia("(max-width: 720px)").matches);
           const hid = "group-" + g.id;
           const hd = document.createElement("summary"); hd.className = "group-head";
           const h = document.createElement("span");
@@ -748,7 +750,7 @@
     // potential race where a filter-clear couldn't unhide if .hidden=true).
     if (featuredStrip) {
       const filtering = activeFilter !== "All" || !!query;
-      const noFeatured = !featuredStrip.firstChild;
+      const noFeatured = !featuredStrip.children.length;
       featuredStrip.hidden = filtering || noFeatured;
     }
     // Recent strip mirrors the featured strip's hide-when-filtering behaviour
@@ -769,6 +771,8 @@
       const sub = params.get("sub") || "All";
       if (q && searchInput) searchInput.value = q;
       const valid = new Set(getFilters());
+      // Keep this deep-link pending until the asynchronous triage data arrives.
+      valid.add("Needs polish");
       activeFilter = valid.has(cat) ? cat : "All";
       const validSubs = new Set(getSubcategories(activeFilter));
       activeSubcategory = validSubs.has(sub) ? sub : "All";
@@ -814,13 +818,15 @@
   function showLinkedCard() {
     const card = !touched && location.hash.startsWith("#card-") && document.getElementById(location.hash.slice(1));
     if (card) {
-      const sec = card.closest("details.group-section");
+      const sec = card.closest ? card.closest("details.group-section") : null;
       if (sec) sec.open = true;
       card.scrollIntoView({ behavior: "instant", block: "start" });
     }
   }
   loadTriage().then(function () {
     // Re-render the parts that depend on tier data.
+    if (!getFilters().includes(activeFilter)) activeFilter = "All";
+    createFilterButtons();
     updateMetrics();
     renderFeaturedStrip();
     render();
