@@ -1378,6 +1378,8 @@ class AdvancedPublicationBias {
             otherMaxima: fit.otherMaxima,
             unboundedDirection: fit.unboundedDirection,
             converged: fit.converged,
+            // true when no study lies in the top cell and the bottom (most negative) cell is the reference
+            referenceIsLowestCell: fit.referenceCell === 0,
             level,
             nStudies: fit.k,
             fit
