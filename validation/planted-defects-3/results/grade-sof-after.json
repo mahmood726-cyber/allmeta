@@ -1,0 +1,734 @@
+{
+  "id": "grade-sof",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "d3ae47be6e1204093578a27604c2bc75175408b4d106fccf76ec78eee5aa5161",
+  "tests": [
+    "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+    "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+    "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs"
+  ],
+  "testHashes": {
+    "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs": "5a35c3addb84c75ea604468e8e082da48dfc9e8e72682a84f284ffada8ccc940",
+    "hub/shared/tests/unit/grade-sof-r-validation.test.mjs": "185aaaacb9503cc3d08902e5e5882e8fa4233ff561e38017908c7b1b28092c03",
+    "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs": "f074368bd3d113c47c0d0dd5ebe5ced36caba0915cb7d37b04a0a9f0e1bc3bb2"
+  },
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 20,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "aad71033f2f214acf5d92fa1a8445a879ccde31b0422196d8f304b81bb7efd62"
+      },
+      {
+        "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "963ba3dae6db84e9fe9b83f49149f9e34d5e5969a9403e93e36088a95b2638f9"
+      },
+      {
+        "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 9,
+        "skipped": 0,
+        "tapSha256": "54cdbf3f72970d3aa990d04cc311fd29b2522b6fd3e596af6631b05236cc46eb"
+      }
+    ]
+  },
+  "addedBaseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 7,
+    "skipped": 0,
+    "tapSha256": "f20c3a43d40305eabf7521202ae31068d0ee2a353fdcb8e29a616e9ca16c3a1a"
+  },
+  "planted": 20,
+  "killed": 20,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 26,
+      "context": "    if (studies.length < 4)",
+      "from": "< 4",
+      "to": "< 5",
+      "review": "Reject exactly four studies from the multiverse grid.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 GRADE: exactly four studies run the grid; three cannot",
+        "not ok 2 - PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements",
+        "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 GRADE: exactly four studies run the grid; three cannot",
+            "not ok 2 - PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements",
+            "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "1e5eb86b211bdc88120d25fc0240d6a18a0505de8f10f3658f4f08a0bf6a40e1"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD3 GRADE: exactly four studies run the grid; three cannot",
+          "not ok 2 - PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements",
+          "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "f6c0a5a8b992afdb3646273998b4eae011fd29376eeda15a91cfa852bdfae9d4"
+      }
+    },
+    {
+      "id": "M02",
+      "line": 29,
+      "context": "      var sc = global.AlmSpecCollapse.analyze(studies.map(function (s) { return { est: s.est, se: s.se }; }));",
+      "from": "est: s.est",
+      "to": "est: -s.est",
+      "review": "Reverse the study effect passed to multiverse analysis.",
+      "killed": true,
+      "failures": [
+        "not ok 7 - PD3 GRADE: effect signs are preserved when equal-SE trim-and-fill fixes the missing side to left"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 7 - PD3 GRADE: effect signs are preserved when equal-SE trim-and-fill fixes the missing side to left"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "dc067a5424d75bf9cd5afd9956918ad8c176fdb22bffc333c9e48151bca9cfe4"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 7 - PD3 GRADE: effect signs are preserved when equal-SE trim-and-fill fixes the missing side to left"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "203b09283246df26b7f19f1f458d498fd1910dc3d2a63df67c3139842a175db6"
+      }
+    },
+    {
+      "id": "M03",
+      "line": 29,
+      "context": "      var sc = global.AlmSpecCollapse.analyze(studies.map(function (s) { return { est: s.est, se: s.se }; }));",
+      "from": "se: s.se",
+      "to": "se: s.se * s.se",
+      "review": "Pass variance where SE is required.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "5b4d7f62ce5b0af12c1df219081ad12af7b68eb77074e4d8c3ec4035fa7a53e1"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "c4fa6ed384887f645a2a5deb4e9f364779af7e1fe02b6f2197295d029723025b"
+      }
+    },
+    {
+      "id": "M04",
+      "line": 31,
+      "context": "      var falseRobust = naive.verdict === \"robust\" && wl.verdict === \"fragile\";",
+      "from": "&&",
+      "to": "||",
+      "review": "Flag either verdict instead of their false-robust conjunction.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 GRADE: exactly four studies run the grid; three cannot",
+        "not ok 2 - PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements",
+        "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks",
+        "not ok 7 - PD3 GRADE: effect signs are preserved when equal-SE trim-and-fill fixes the missing side to left"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 GRADE: exactly four studies run the grid; three cannot",
+            "not ok 2 - PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements",
+            "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks",
+            "not ok 7 - PD3 GRADE: effect signs are preserved when equal-SE trim-and-fill fixes the missing side to left"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "54bedc1d69c2b0e0f9d96d630d092996e4600c555557f76756a7c98811389a5d"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD3 GRADE: exactly four studies run the grid; three cannot",
+          "not ok 2 - PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements",
+          "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks",
+          "not ok 7 - PD3 GRADE: effect signs are preserved when equal-SE trim-and-fill fixes the missing side to left"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "a46e284a77706184b5f6bbcf760398d8834745686cc260db9ccedbbe45fb62dc"
+      }
+    },
+    {
+      "id": "M05",
+      "line": 33,
+      "context": "        status: falseRobust ? \"flag\" : (naive.verdict === \"robust\" ? \"ok\" : \"warn\"),",
+      "from": "falseRobust ?",
+      "to": "!falseRobust ?",
+      "review": "Invert the multiverse flag decision.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 GRADE: exactly four studies run the grid; three cannot",
+        "not ok 2 - PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements",
+        "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks",
+        "not ok 7 - PD3 GRADE: effect signs are preserved when equal-SE trim-and-fill fixes the missing side to left"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 GRADE: exactly four studies run the grid; three cannot",
+            "not ok 2 - PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements",
+            "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks",
+            "not ok 7 - PD3 GRADE: effect signs are preserved when equal-SE trim-and-fill fixes the missing side to left"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "1f4082c80d0e13cde3f6275e7492ce9039cfba96e6ed15a7acff19855e812d8a"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD3 GRADE: exactly four studies run the grid; three cannot",
+          "not ok 2 - PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements",
+          "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks",
+          "not ok 7 - PD3 GRADE: effect signs are preserved when equal-SE trim-and-fill fixes the missing side to left"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "18ba1118b7a6ade050761e4898129377d86a464a2cd2d705758e397d2fad78e7"
+      }
+    },
+    {
+      "id": "M06",
+      "line": 46,
+      "context": "    var eg = global.AlmEgger.eggerTest(studies.map(function (s) { return { y: s.est, se: s.se }; }));",
+      "from": "y: s.est",
+      "to": "y: -s.est",
+      "review": "Reverse Egger response direction.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "5ad9f9436891587e045e0cb3d246d9a10ff17a52775ce26f0b9d1f5662adbe54"
+        },
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a297fb81bb23354e0821c6fd54b0fd5fb4b2e4e16f55ffdab55ecfe4285289d2"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 46,
+      "context": "    var eg = global.AlmEgger.eggerTest(studies.map(function (s) { return { y: s.est, se: s.se }; }));",
+      "from": "se: s.se",
+      "to": "se: s.se * s.se",
+      "review": "Pass variance to Egger as SE.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "27f06893822126ed5464ffe55d2c06e097290b9c8167534e18a1e52756c56016"
+        },
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "7397660ccfbe97a9f86f575a7b5f3cbe562a2999939f73c3726cdb847f359619"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 48,
+      "context": "    var asym = eg.p < 0.10;",
+      "from": "< 0.10",
+      "to": "<= 0.10",
+      "review": "Include the exact p=0.10 boundary.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD3 GRADE: exact Egger p=0.10 is not flagged and ten studies do not carry the k<10 caution"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD3 GRADE: exact Egger p=0.10 is not flagged and ten studies do not carry the k<10 caution"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "6ef7b573c796a3537867a98621cff289d5f7c33913bd85501d32dffb81034d65"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD3 GRADE: exact Egger p=0.10 is not flagged and ten studies do not carry the k<10 caution"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "c932d5c1daedaa56bf00dd3f96be2a1774b0c935ea1c498b05d40cfaeb78139d"
+      }
+    },
+    {
+      "id": "M09",
+      "line": 48,
+      "context": "    var asym = eg.p < 0.10;",
+      "from": "0.10",
+      "to": "0.05",
+      "review": "Use the wrong asymmetry significance threshold.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "cf1e65c67c94eaa00471a8f56546098ce7091f4c28a1e158e726d5fb870bf3a8"
+        },
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "b6bb9901b546eed2eee8e1223f9e2923bc1ef4c8615855bd91244d693faff67f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 54,
+      "context": "        + (eg.k < 10 ? \" — low power (k<10), interpret cautiously\" : \"\")",
+      "from": "< 10",
+      "to": "<= 10",
+      "review": "Warn at ten studies instead of fewer than ten.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD3 GRADE: exact Egger p=0.10 is not flagged and ten studies do not carry the k<10 caution"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD3 GRADE: exact Egger p=0.10 is not flagged and ten studies do not carry the k<10 caution"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "05b97b9d7bece20871c5d1a615409c132471d83d855aa27f26b46b80045b648f"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD3 GRADE: exact Egger p=0.10 is not flagged and ten studies do not carry the k<10 caution"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "234b09254ec129e0bcfff393b866d0a136655e660a4ddb2d68c4e8e4f69c1fa8"
+      }
+    },
+    {
+      "id": "M11",
+      "line": 66,
+      "context": "      var ev = global.AlmEValue.eValues(meas, pooled.pointEstimate, pooled.ciLo, pooled.ciHi, {});",
+      "from": "pooled.ciLo, pooled.ciHi",
+      "to": "pooled.ciHi, pooled.ciLo",
+      "review": "Swap confidence limits sent to E-value engine.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD3 GRADE: missing nearest E-value limit is available as point-only, while a null-touching CI includes the null",
+        "not ok 6 - PD3 GRADE: flags include a real Egger signal, and successful E-value checks count as run"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD3 GRADE: missing nearest E-value limit is available as point-only, while a null-touching CI includes the null",
+            "not ok 6 - PD3 GRADE: flags include a real Egger signal, and successful E-value checks count as run"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "e6ce5a54f4af5f524d285d872d9583149714521eb1ece8a6642a4f37a5d5a4f6"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 67,
+      "context": "      if (ev.ci == null) // the CI limit nearest the null is missing: NA, not a null crossing",
+      "from": "ev.ci == null",
+      "to": "ev.ci === 0",
+      "review": "Confuse missing confidence limit with zero.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD3 GRADE: missing nearest E-value limit is available as point-only, while a null-touching CI includes the null"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD3 GRADE: missing nearest E-value limit is available as point-only, while a null-touching CI includes the null"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "dcb8354ba5dd2ab70b98b9846029d2f6b8df0cecc128f71050036d61fb6079bd"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD3 GRADE: missing nearest E-value limit is available as point-only, while a null-touching CI includes the null"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "9fc2d76c319514a77c3a68106e67621c5113244b6171deac47267f7d17a6cbd6"
+      }
+    },
+    {
+      "id": "M13",
+      "line": 76,
+      "context": "        detail: ev.ci <= 1",
+      "from": "<= 1",
+      "to": "< 1",
+      "review": "Miss a CI exactly reaching the null.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD3 GRADE: missing nearest E-value limit is available as point-only, while a null-touching CI includes the null"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD3 GRADE: missing nearest E-value limit is available as point-only, while a null-touching CI includes the null"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "db7dfb9b3ef2ad8905965cd4adc6b3d8898b4147223c21c99c5794aef2e64e26"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD3 GRADE: missing nearest E-value limit is available as point-only, while a null-touching CI includes the null"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "1990e544588eadfbd40c0b7ed0e95bdd8760593c1dd462548016e2c727580de3"
+      }
+    },
+    {
+      "id": "M14",
+      "line": 85,
+      "context": "    var studies = (input.studies || []).filter(function (s) { return s && num(s.est) && num(s.se) && s.se > 0; });",
+      "from": "s.se > 0",
+      "to": "s.se >= 0",
+      "review": "Accept zero precision denominator.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "8c59dc1d4f9f845a171046a81c95e0ff6f2637c4097a1ea502f03359800b5637"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "6f9753acaa173eb4746f0f22f6cc5c46d97320c352a4ae689d6550aea7ffcd1c"
+      }
+    },
+    {
+      "id": "M15",
+      "line": 85,
+      "context": "    var studies = (input.studies || []).filter(function (s) { return s && num(s.est) && num(s.se) && s.se > 0; });",
+      "from": "num(s.est)",
+      "to": "num(s.est) && s.est !== 0",
+      "review": "Discard valid null study effects.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "b57e259ee93fce6ec677e9248353abcd677f97a72894345d6a6a8099ce4bbce0"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "31ebd39df6900f4b256125d19435efc343d29215b2c15a003a9af0d649284e33"
+      }
+    },
+    {
+      "id": "M16",
+      "line": 96,
+      "context": "    var flags = checks.filter(function (c) { return c.status === \"flag\"; }).length;",
+      "from": "c.status === \"flag\"",
+      "to": "c.status === \"ok\"",
+      "review": "Count passing checks as flags.",
+      "killed": true,
+      "failures": [
+        "not ok 6 - PD3 GRADE: flags include a real Egger signal, and successful E-value checks count as run"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - PD3 GRADE: flags include a real Egger signal, and successful E-value checks count as run"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "ad0df4d0862670280ecdff0e7dc1b3f611a22a3ca8a8ecffc88c07a51aed6edc"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 6 - PD3 GRADE: flags include a real Egger signal, and successful E-value checks count as run"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "baa740c294d6d9b6cc12cad99d736f6ed9a90cbe25707c2fa9381517a686b4d8"
+      }
+    },
+    {
+      "id": "M17",
+      "line": 97,
+      "context": "    var warns = checks.filter(function (c) { return c.status === \"warn\"; }).length;",
+      "from": "c.status === \"warn\"",
+      "to": "c.status === \"flag\"",
+      "review": "Count flags as warnings.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "f65ae0800b4a13b89852cfa0f32590028abaea0a8fe3941b9f7963a3539df27e"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "36d6b3d587033bd75229eb7980f13476cc3f12745ccf60aa2a69c934823faf6f"
+      }
+    },
+    {
+      "id": "M18",
+      "line": 98,
+      "context": "    var ran = checks.filter(function (c) { return c.status !== \"na\"; }).length;",
+      "from": "c.status !== \"na\"",
+      "to": "c.status === \"na\"",
+      "review": "Count unavailable checks as completed.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks",
+        "not ok 6 - PD3 GRADE: flags include a real Egger signal, and successful E-value checks count as run"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks",
+            "not ok 6 - PD3 GRADE: flags include a real Egger signal, and successful E-value checks count as run"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "c336e9e1e3647c98339619c76e0e5f5ecc723c4594b39584c8e3e93445cbad7c"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks",
+          "not ok 6 - PD3 GRADE: flags include a real Egger signal, and successful E-value checks count as run"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "9c976891c38a8c32a9f03ea0fa27761545f962b0cd226495d3a2cdcb6b676878"
+      }
+    },
+    {
+      "id": "M19",
+      "line": 100,
+      "context": "      flags: flags, warns: warns, ran: ran, k: studies.length,",
+      "from": "k: studies.length",
+      "to": "k: studies.length + 1",
+      "review": "Off-by-one included study count.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "b6eb5825751180fb3d3b0db1f6e0fabc36d40faa6a18e2e776386d9ab8c55014"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks"
+        ],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "7812c4e7c900bdedc6b97bf3a1bad4ceffe70dbc27312d74165e5cf335ed3cb2"
+      }
+    },
+    {
+      "id": "M20",
+      "line": 62,
+      "context": "    var meas = String(pooled.measure || \"\").toUpperCase();",
+      "from": ".toUpperCase()",
+      "to": ".toLowerCase()",
+      "review": "Break case-normalized measure dispatch.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD3 GRADE: missing nearest E-value limit is available as point-only, while a null-touching CI includes the null",
+        "not ok 6 - PD3 GRADE: flags include a real Egger signal, and successful E-value checks count as run"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD3 GRADE: missing nearest E-value limit is available as point-only, while a null-touching CI includes the null",
+            "not ok 6 - PD3 GRADE: flags include a real Egger signal, and successful E-value checks count as run"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "05edfb42bfb37d0f4d54b137eb60494e8337bfa09dbdfbb3ccec2ebcb3453c58"
+        }
+      ],
+      "proof": null
+    }
+  ]
+}
