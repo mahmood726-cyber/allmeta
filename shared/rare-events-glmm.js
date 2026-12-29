@@ -360,6 +360,13 @@
     var f = totalObj(model, sts, gp, sps), lam = 0, it, conv = false, h = 1e-4;
     for (it = 0; it < 300; it++) {
       var r = derivsAll(model, sts, gp, sps, P, S, h, false), i, g;
+      // A boundary candidate must re-fit the nuisance parameters with the
+      // selected SD held at zero, even when its unrestricted curvature is negative.
+      (opts && opts.fixed || []).forEach(function (v) {
+        r.G[v] = 0;
+        for (var j = 0; j < P; j++) r.A[v][j] = r.A[j][v] = v === j ? 1 : 0;
+        r.B.forEach(function (b) { b[v] = 0; });
+      });
       var tried = 0, accepted = false, maxStep = 0;
       while (tried < 40) {
         tried++;
@@ -396,6 +403,39 @@
     var mx = 0; r.G.forEach(function (v) { mx = Math.max(mx, Math.abs(v)); });
     if (S) r.Gs.forEach(function (v) { mx = Math.max(mx, Math.abs(v)); });
     return mx < 1e-6;
+  }
+
+  function candidateFits(model, sts, start) {
+    var M = MODELS[model], tau = model === "UM.RS" ? 1 : 0, fits = [];
+    function add(gp, sps, fixed) {
+      var f = minimise(model, sts, gp, sps, { fixed: fixed || [] });
+      if (f.conv && isFinite(f.f)) { f.fixed = fixed || []; fits.push(f); }
+      return f;
+    }
+    add(start.gp, start.sps);
+    var gp0 = start.gp.slice(); gp0[tau] = 0;
+    var fe = add(gp0, start.sps, [tau]);
+    if (model === "UM.RS") { var zero = gp0.slice(); zero[0] = 0; add(zero, start.sps, [0, 1]); }
+    [0.1, 1, 2].forEach(function (sd) {
+      var gp = (fe.conv ? fe.gp : start.gp).slice(); gp[tau] = sd;
+      add(gp, fe.conv ? fe.sps : start.sps);
+    });
+    if (!fits.length) return null;
+    fits.sort(function (a, b) { return a.f - b.f; });
+    var best = fits[0];
+    // A constrained boundary can be a saddle of the full model. Only label
+    // competing maxima when the boundary's profiled SD curvature is nonnegative.
+    var local = fits.filter(function (f) {
+      if (!f.fixed.length) return true;
+      var r = derivsAll(model, sts, f.gp, f.sps, M.nGlobal, M.perStudy, 1e-4, false);
+      var A = schur(r, M.nGlobal).A;
+      return f.fixed.every(function (i) { return A[i][i] >= -1e-5; });
+    });
+    best.multiple = local.some(function (f) {
+      return Math.abs(f.f - best.f) > 1e-5 && Math.abs(f.gp[M.thetaIdx] - best.gp[M.thetaIdx]) > 1e-3;
+    });
+    best.candidate_deviances = fits.map(function (f) { return f.f; });
+    return best;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -485,7 +525,8 @@
     if (bad) return bad;
     var sts = pr.studies;
     if (model === "CM.EL") return fitCMELprepared(pr);
-    var st = startValues(model, sts), fit = minimise(model, sts, st.gp, st.sps);
+    var st = startValues(model, sts), fit = candidateFits(model, sts, st);
+    if (!fit) return refuse(model, pr, "The optimiser did not converge from any candidate start; use R to diagnose this dataset.");
     // lme4-style boundary check: compare with the variance parameter(s) at zero.
     var M = MODELS[model];
     M.varIdx.forEach(function (vi) {
@@ -499,7 +540,8 @@
     var se = seLme4(model, sts, fit), th = fit.gp[M.thetaIdx];
     var extra = { tau2: model === "UM.RS" ? fit.gp[1] * fit.gp[1] : fit.gp[0] * fit.gp[0], se_method: se.method,
                   boundary: M.varIdx.some(function (i) { return fit.gp[i] < SING_TOL; }), iterations: fit.iterations,
-                  deviance: fit.f, params: fit.gp.concat(fit.sps || []) };
+                  deviance: fit.f, params: fit.gp.concat(fit.sps || []),
+                  multiple_maxima: fit.multiple, candidate_deviances: fit.candidate_deviances };
     if (model === "UM.RS") extra.sigma2 = fit.gp[0] * fit.gp[0];
     return result(model, pr, th, se.se, extra);
   }
@@ -517,17 +559,29 @@
       if (Math.abs(step) < 1e-14 * Math.max(1, Math.abs(b))) break;
     }
     var infoFE = 0; for (i = 0; i < sts.length; i++) if (sts[i].lc.length > 1) infoFE -= fnch(sts[i], b).d2;
-    var fit = minimise("CM.EL", sts, [b, 0.5], null);
+    // The same optimiser serves CM.EL: compare several interior starts too.
+    var candidates = [0.1, 0.5, 1, 2].map(function (sd) { return minimise("CM.EL", sts, [b, sd], null); });
+    var fit = candidates.filter(function (f) { return f.conv && isFinite(f.f); }).sort(function (a, b) { return a.f - b.f; })[0] || candidates[0];
     var fitFE = { gp: [b, 0], f: totalObj("CM.EL", sts, [b, 0], null) };
     if (!fit.conv && !(fitFE.f <= fit.f)) return refuse("CM.EL", pr, "The optimiser did not converge; use R (metafor::rma.glmm) to diagnose this dataset.");
     if (fitFE.f <= fit.f) fit = { gp: [b, 0], f: fitFE.f, iterations: fit.iterations, conv: true };
     var tau2 = fit.gp[1] * fit.gp[1];
+    var valid = candidates.filter(function (f) { return f.conv && isFinite(f.f); });
+    var candidateDeviances = [fitFE.f].concat(valid.map(function (f) { return f.f; }));
+    // At tau=0 the variance-SD derivative is zero by symmetry. Check its
+    // curvature before describing that constrained candidate as a local maximum.
+    var feIsLocal = totalObj("CM.EL", sts, [b, 1e-4], null) >= fitFE.f - 1e-12;
+    var multiple = valid.concat(feIsLocal ? [fitFE] : []).some(function (f) {
+      return Math.abs(f.f - fit.f) > 1e-5 && Math.abs(f.gp[0] - fit.gp[0]) > 1e-3;
+    });
     if (tau2 < CMEL_T0)       // metafor: fixed-effect estimate and SE are reported
       return result("CM.EL", pr, b, Math.sqrt(1 / infoFE), { tau2: tau2, se_method: "hessian-FE", boundary: true,
-        iterations: fit.iterations, deviance: fitFE.f, params: [b, null] });
+        iterations: fit.iterations, deviance: fitFE.f, params: [b, null],
+        multiple_maxima: multiple, candidate_deviances: candidateDeviances });
     var r = derivsAll("CM.EL", sts, fit.gp, null, 2, 0, 2e-4, true), V = invN(r.A);
     return result("CM.EL", pr, fit.gp[0], V ? Math.sqrt(V[0][0]) : NaN, { tau2: tau2, se_method: "hessian", boundary: false,
-      iterations: fit.iterations, deviance: fit.f, params: [fit.gp[0], Math.log(tau2)] });
+      iterations: fit.iterations, deviance: fit.f, params: [fit.gp[0], Math.log(tau2)],
+      multiple_maxima: multiple, candidate_deviances: candidateDeviances });
   }
 
   // Objective at given parameters, in R's parameterisation (for validation):

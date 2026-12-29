@@ -246,9 +246,20 @@
     }
     return { gp, sps, f, conv, iterations: it + 1 };
   }
-  function best(M, sts, starts, sps) {
-    let out = null;
-    for (const s of starts) { const r = minimise(M, sts, s, sps); if (r.conv && (!out || r.f < out.f)) out = r; }
+  function best(M, sts, starts, sps, boundary) {
+    let out = boundary || null;
+    const candidates = boundary ? [boundary] : [];
+    for (const s of starts) { const r = minimise(M, sts, s, sps); if (r.conv && isFinite(r.f)) { candidates.push(r); if (!out || r.f < out.f) out = r; } }
+    if (out && boundary) {
+      out.candidate_deviances = candidates.map(r => r.f);
+      out.multiple_maxima = candidates.some(r => {
+        if (Math.abs(r.f - out.f) <= 1e-5 || Math.abs(r.gp[2] - out.gp[2]) <= 1e-3) return false;
+        // A zero-tau constrained solution is not a full-model maximum if
+        // increasing tau decreases the deviance.
+        if (r === boundary) return derivs(M, sts, r.gp, null, 1e-4).A[1][1] >= -1e-5;
+        return true;
+      });
+    }
     return out;
   }
 
@@ -324,7 +335,8 @@
     // FE (sigma only), ML (sigma, tau), QE (saturated)
     const fe = best(MODELS.FE, sts, [[1, th0, mu0], [0.3, th0, mu0], [2, th0, mu0]]);
     if (!fe) throw Error('The fixed-effect (sigma only) model did not converge; use R to diagnose this dataset.');
-    const ml = best(MODELS.ML, sts, [[fe.gp[0], 0.5, fe.gp[1], fe.gp[2]], [fe.gp[0], 0.1, fe.gp[1], fe.gp[2]], [fe.gp[0] || 1, 1, fe.gp[1], fe.gp[2]]]);
+    const boundary = { gp: [fe.gp[0], 0, fe.gp[1], fe.gp[2]], sps: null, f: fe.f, conv: true };
+    const ml = best(MODELS.ML, sts, [[fe.gp[0], 0.5, fe.gp[1], fe.gp[2]], [fe.gp[0], 0.1, fe.gp[1], fe.gp[2]], [fe.gp[0] || 1, 1, fe.gp[1], fe.gp[2]], [fe.gp[0] || 1, 2, th0, mu0]], null, boundary);
     if (!ml) throw Error('The ML model did not converge; use R to diagnose this dataset.');
     const sp0 = sts.map((s, g) => (s.sepT ? 0 : lor[g]));
     const qe = best(MODELS.QE, sts, [[fe.gp[0], fe.gp[2]], [fe.gp[0] || 1, mu0]], sp0);
@@ -367,6 +379,7 @@
     const cut = (v) => (v == null || !isFinite(v) ? null : v);
     return {
       model: 'UM.RS', k, dropped: pr.dropped, level,
+      multiple_maxima: ml.multiple_maxima, candidate_deviances: ml.candidate_deviances,
       beta, se, zval: z, pval: pnorm2(z), ci_lb: beta - crit * se, ci_ub: beta + crit * se,
       OR: Math.exp(beta), OR_lb: Math.exp(beta - crit * se), OR_ub: Math.exp(beta + crit * se),
       tau2, sigma2, I2: 100 * tau2 / (vt + tau2), H2: tau2 / vt + 1,
@@ -483,6 +496,7 @@
       if (rows.header) el('p', 'Line ' + rows.header.line + ' (“' + rows.header.text + '”) was read as a row of column names and is not a study.', out);
       if (r.dropped.length) el('p', 'Not used (no events, or only events, in both arms; metafor drop00): ' + r.dropped.join(', ') + '.', out);
       if (r.singular) el('p', 'Boundary fit: tau² or sigma² is (near) 0, as lme4 reports "boundary (singular) fit".', out);
+      if (r.multiple_maxima) el('p', 'Two or more likelihood maxima were found. The highest likelihood is shown after comparing several starts and the zero-heterogeneity fit.', out);
       const pre = el('pre', rScript(rows, r), out); pre.id = 'umrs-rcode'; pre.style.whiteSpace = 'pre-wrap';
       const dl = el('button', 'Download results (JSON)', out); dl.type = 'button';
       dl.addEventListener('click', () => {
