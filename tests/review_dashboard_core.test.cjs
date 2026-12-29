@@ -136,3 +136,12 @@ test("trim and fill uses the chosen random-effects method (metafor 4.8: BCG tria
   const r = D.runAnalysis("trimfill", s, { method: "REML", knha: true, exclude: [] });
   assert.equal(r.extra.k0, 0); assert.ok(Math.abs(Math.exp(r.rows[1].mu) - 0.4746499) < 1e-5);
 });
+
+test("Hartung-Knapp factor q is reported, and the floored interval is never narrower than the usual one", () => {
+  const s = [0.10, 0.12, 0.09, 0.11, 0.10].map((y, i) => ({ label: "h" + i, yi: y, vi: 0.01 }));
+  const r = D.fit(s, { method: "REML", knha: true });
+  assert.ok(r.hk && r.hk.q < 1, "q " + (r.hk && r.hk.q));
+  assert.ok(r.hk.lo <= r.hk.waldLo + 1e-9 && r.hk.hi >= r.hk.waldHi - 1e-9);
+  assert.ok(r.lo > r.hk.lo && r.hi < r.hk.hi);
+  assert.equal(D.fit(s, { method: "FE", knha: true }).hk, null);
+});
