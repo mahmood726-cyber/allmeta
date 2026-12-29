@@ -69,7 +69,7 @@
     var P = section("The evidence", "Every study, and what they add up to"), p = P.text();
     var pAbs = P.text(), absIn = el("input"); absIn.type = "number"; absIn.min = "0.1"; absIn.max = "999"; absIn.step = "any"; absIn.id = "baseline-risk"; absIn.setAttribute("aria-label", "Assumed baseline risk, events per 1,000 without treatment");
     var absLab = el("label", null, "Assumed baseline risk (events per 1,000 without treatment): "); absLab.appendChild(absIn); absLab.hidden = true; P.ctrl.appendChild(absLab);
-    absIn.addEventListener("input", function () { var v = Number(absIn.value); S.baseline = absIn.value !== "" && v >= 0.1 && v < 1000 ? v : undefined; P.absUpdate(); });
+    absIn.addEventListener("input", function () { var v = Number(absIn.value); window.AlmDashBaseline(absIn.value !== "" && v >= 0.1 && v < 1000 ? v : undefined); P.absUpdate(); });
     P.absUpdate = function () {
       var r = fit(), cr = D.controlRisk(S.studies, S.exclude), ok = (S.measure === "OR" || S.measure === "RR") && cr; pAbs.hidden = absLab.hidden = !ok; if (!ok) { pAbs.textContent = ""; return; }
       var base = S.baseline !== undefined ? S.baseline : Math.round(cr.median * 1000 * 10) / 10, a = D.absoluteRisk(S.measure, r, base / 1000); if (document.activeElement !== absIn) absIn.value = S.baseline !== undefined ? S.baseline : String(base);

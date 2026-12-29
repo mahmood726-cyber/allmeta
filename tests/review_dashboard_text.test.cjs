@@ -88,6 +88,7 @@ test("write-up carries the absolute-terms sentence for 2x2 odds ratios, follows 
   assert.ok(a.limitations.some(x => /assumed baseline risk/.test(x.t)));
   const b = T.write({ studies: S, scale: "log", measure: "OR", method: "REML", knha: true, exclude: [], baseline: 200 });
   assert.match(b.results.map(x => x.t).join(" "), /taking 200 events per 1,000 without treatment \(the baseline risk chosen by the authors\)/);
+  assert.match(txt, /negative is fewer\)\. The number needed to treat for one fewer event is about \d+/); assert.doesNotMatch(txt, /to harm|to avoid/);
   const c = T.write({ studies: S.map(x => ({ label: x.label, yi: x.yi, vi: x.vi })), scale: "log", measure: "OR", method: "REML", knha: true, exclude: [] });
   assert.ok(!/absolute terms/.test(c.results.map(x => x.t).join(" ")));
 });

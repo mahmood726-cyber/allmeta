@@ -106,6 +106,20 @@ test.describe('Review dashboard: write it up', () => {
     await expect(rp.locator('#reportx')).toContainText('In absolute terms, taking');
     expect(errors.filter(e => !/frame-ancestors/.test(e))).toEqual([]);
   });
+  test('a typed baseline risk stays with its outcome in the write-up, the saved report and the link', async ({ page, context }, testInfo) => {
+    await page.goto(PAGE); await page.click('#ex'); await page.waitForSelector('#article h1');
+    await page.locator('#baseline-risk').fill('200');
+    await page.click('#tab-write'); const results = page.locator('#write textarea').nth(1), want = 'taking 200 events per 1,000 without treatment (the baseline risk chosen by the authors)';
+    expect(await results.inputValue()).toContain(want);
+    await results.fill(await results.inputValue() + ' Checked.');
+    const rp = await openReport(context, await saveReport(page, testInfo), []);
+    await expect(rp.locator('#reportx')).toContainText(want);
+    await expect(rp.locator('#reportx .msg.warn')).toHaveCount(0);
+    await expect(rp.locator('#baseline-risk')).toHaveValue('200');
+    const link = await page.evaluate(() => { const r = AlmReviewDash; return '#v=' + r.encodeState({ text: document.getElementById('data').value, baselines: { 0: 200 } }); });
+    const lp = await context.newPage(); await lp.goto(PAGE + link); await lp.waitForSelector('#article h1');
+    await expect(lp.locator('#baseline-risk')).toHaveValue('200');
+  });
   test('follows the settings, flags an edit whose numbers changed (also in the saved report), and writes up each outcome', async ({ page, context }, testInfo) => {
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.goto(PAGE); await page.click('#ex'); await page.waitForSelector('#article h1');

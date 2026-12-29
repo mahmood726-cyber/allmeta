@@ -56,7 +56,7 @@
     return out;
   }
   function pick(i) {
-    var o = st.outcomes[i]; st.outcome = i; st.baseline = undefined; st.studies = o.studies; st.scale = o.scale; st.measure = o.measure; st.exclude = [];
+    var o = st.outcomes[i]; st.outcome = i; st.baselines = st.baselines || {}; st.baseline = st.baselines[i]; st.studies = o.studies; st.scale = o.scale; st.measure = o.measure; st.exclude = [];
     st.excludeAll = st.excludeAll || {}; st.exclude = (st.excludeAll[i] = st.excludeAll[i] || []);
   }
   /* Data checks for the report: Analyse my data's validation plus the extra checks in shared/data-checks.js (same rules as its page). */
@@ -137,7 +137,7 @@
       var css = []; html.replace(/<link rel="stylesheet" href="([^"]+)">/g, function (m0, s) { css.push(s); return m0; });
       return Promise.all(srcs.concat(css).map(function (s) { return get(new URL(s, base).href); })).then(function (texts) {
         var map = {}; srcs.concat(css).forEach(function (s, i) { map[s] = texts[i]; });
-        var state = { text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, plan: st.plan, edits: st.edits, generated: new Date().toISOString() };
+        var state = { text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, baselines: st.baselines, plan: st.plan, edits: st.edits, generated: new Date().toISOString() };
         function safe(x) { return x.replace(/<\/(script)/gi, "<\\/$1"); }
         var out = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, function (m0, s) { return "<style>" + map[s].replace(/<\/style/gi, "<\\/style") + "</style>"; }).replace(/<script src="([^"]+)"><\/script>/g, function (m0, s) {
           if (s === "page.js") return "<script>window.__REPORT__ = " + JSON.stringify(state).replace(/</g, "\\u003c") + ";<\/script>\n<script>" + safe(map[s]) + "<\/script>";
@@ -154,7 +154,7 @@
     var msg = $("load-msg"); msg.textContent = "";
     st = null; $("settings").hidden = true; $("out").hidden = true; // refused data must not leave the previous result on screen
     var outs = readOutcomes(text, msg); if (!outs) return false; if (!outs.length) { note(msg, "warn", "Nothing could be analysed."); return false; }
-    st = { text: text, outcomes: outs, method: keep ? keep.method : "REML", knha: keep ? keep.knha : true, excludeAll: {}, plan: keep && keep.plan ? keep.plan : {}, seen: !!keep, seenOf: {} }; draft = {};
+    st = { text: text, outcomes: outs, method: keep ? keep.method : "REML", knha: keep ? keep.knha : true, excludeAll: {}, baselines: keep ? D.cleanBaselines(keep.baselines) : {}, plan: keep && keep.plan ? keep.plan : {}, seen: !!keep, seenOf: {} }; draft = {};
     var at = keep && keep.outcome < outs.length ? keep.outcome : 0; if (keep) outs.forEach(function (o, j) { // never fewer than two studies left
       var ex = (j === at ? keep.exclude : (keep.excludeAll || {})[j] || []).filter(function (i, n, all) { return i < o.studies.length && all.indexOf(i) === n; }); if (o.studies.length - ex.length >= 2) st.excludeAll[j] = ex;
     });
@@ -165,6 +165,8 @@
   }
   // The story and the all-analyses panel speak of "no effect" throughout; proportions have no such value.
   function view(planFirst) { var plain = D.nullOf(st.scale) === null; $("tab-story").disabled = plain; $("specbox").parentNode.hidden = plain; tab(planFirst ? "plan" : plain || !$("explore").hidden ? "explore" : "story"); }
+  // The baseline risk the reader typed belongs to one outcome; the write-up, the share link and the saved report use it too.
+  window.AlmDashBaseline = function (v) { if (!st) return; st.baseline = v; if (v === undefined) delete st.baselines[st.outcome]; else st.baselines[st.outcome] = v; if (window.__REPORT__) renderReportExtras(window.__REPORT__); };
   window.AlmDashPick = function (i) { if (!st || i === st.outcome) return; pick(i); $("article").__st = null; view(); window.scrollTo(0, 0); };
 
   function cfg() { return { method: st.method, knha: st.knha, exclude: st.exclude, scale: st.scale }; }
@@ -356,7 +358,7 @@
   function writeInput(i) {
     i = i === undefined ? st.outcome : i; var o = st.outcomes[i], ex = (st.excludeAll && st.excludeAll[i]) || [], pl = (st.plan || {})[i] || null, kept = o.studies.filter(function (s, j) { return ex.indexOf(j) < 0; }), eg = null;
     if (kept.length >= 10 && window.AlmEgger) eg = window.AlmEgger.eggerTest(kept.map(function (s) { return { y: s.yi, se: Math.sqrt(s.vi) }; }));
-    return { name: o.name, measure: o.measure, scale: o.scale, studies: o.studies, method: st.method, knha: st.knha, exclude: ex, plan: pl, planNotes: pl ? D.planNotes(pl, st.text, { method: st.method, knha: st.knha, exclude: ex }) : null, egger: eg, baseline: i === st.outcome ? st.baseline : undefined };
+    return { name: o.name, measure: o.measure, scale: o.scale, studies: o.studies, method: st.method, knha: st.knha, exclude: ex, plan: pl, planNotes: pl ? D.planNotes(pl, st.text, { method: st.method, knha: st.knha, exclude: ex }) : null, egger: eg, baseline: (st.baselines || {})[i] };
   }
   function renderWrite() {
     var host = $("write"); host.textContent = ""; if (!st) return; st.edits = st.edits || {};
@@ -397,7 +399,7 @@
   $("tab-explore").addEventListener("click", function () { tab("explore"); });
   window.AlmDashGoExplore = function () { tab("explore"); window.scrollTo(0, 0); };
 
-  function shareUrl() { return location.href.split("#")[0] + "#v=" + D.encodeState({ text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, plan: st.plan }); }
+  function shareUrl() { return location.href.split("#")[0] + "#v=" + D.encodeState({ text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, baselines: st.baselines, plan: st.plan }); }
 
   $("go").addEventListener("click", function () { load($("data").value); });
   $("planfirst").addEventListener("click", function () { load($("data").value, null, true); });
