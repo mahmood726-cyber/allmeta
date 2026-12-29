@@ -74,6 +74,10 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -550,6 +554,8 @@
     window._almLastRows    = function () { return _lastRows; };
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+
       document.getElementById("analysis-stale").hidden = true;
       const text = document.getElementById("src").value;
       const tfEst = document.getElementById("tf-est").value;
@@ -644,6 +650,8 @@
       warnSlot.innerHTML += `<div class="note" role="note"><strong>Conditional estimator:</strong> ${conditional}.</div>`;
       drawFunnel(rows, pet, peese, tf);
       body.innerHTML = __bodyParts.join("");
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastRest, undefined, {fe:fe, pet:pet, peese:peese, k:rows.length, decimals:_effectDp});
+
 
       // Notify url-state of new snapshot after every run
       if (window.alm && window.alm.urlState && window.__almSnapshot) {
