@@ -212,7 +212,6 @@ code {
 }
 
 .search-field input:focus {
-  outline: 2px solid rgba(199, 91, 57, 0.18);
   border-color: var(--accent);
 }
 

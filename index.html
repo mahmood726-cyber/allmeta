@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <meta name="description" content="Ahmadmeta — open browser-only tools for evidence synthesis: pairwise & network meta-analysis, DTA, RoB 2, GRADE, PRISMA, trial sequential analysis, HTA. No backend; data stays on your device.">
   <meta property="og:title" content="Ahmadmeta — open tools for evidence synthesis">
-  <meta property="og:description" content="76 browser-only research tools for systematic reviews, meta-analysis, RoB, GRADE, PRISMA reporting, living evidence, and R/Shinylive pilots. No backend; your data stays on your device.">
+  <meta property="og:description" content="Open browser-only tools for systematic reviews, meta-analysis, RoB, GRADE, PRISMA reporting, living evidence, and R/Shinylive pilots. No backend; your data stays on your device.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mahmood726-cyber.github.io/allmeta/">
   <meta name="twitter:card" content="summary_large_image">
@@ -125,7 +125,7 @@
         </article>
       </section>
 
-      <section class="featured-strip" id="featured-strip" aria-label="Most-used tools" hidden></section>
+      <section class="featured-strip" id="featured-strip" aria-label="Recommended starting points" hidden></section>
 
       <!-- Recently-added strip: 5 newest catalog entries. Sourced from the
            `added` field in hub/projects.js (backfilled by scripts/backfill-added-dates.mjs
@@ -194,6 +194,8 @@
     // mean-single-group) load from cache on first click. requestIdleCallback
     // keeps this well off the hub's critical-render path.
     function _almPrefetchShinylive() {
+      var connection = navigator.connection;
+      if (connection && (connection.saveData || /^(slow-2g|2g|3g)$/.test(connection.effectiveType))) return;
       var targets = [
         './r-shiny/shinylive/shinylive.js',
         './r-shiny/shinylive/shinylive.css',
