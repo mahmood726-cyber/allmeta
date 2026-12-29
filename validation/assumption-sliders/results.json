@@ -1,0 +1,507 @@
+{
+  "source": "v24.15.0",
+  "platform": "win32",
+  "cpu": "Intel(R) Core(TM) i5-6400 CPU @ 2.70GHz",
+  "checks": [
+    {
+      "id": "method",
+      "threshold": 0.217,
+      "source": "R / metafor brute-force grid",
+      "sixSignificantDigits": true,
+      "tippingPoints": [
+        {
+          "kind": "clinical",
+          "value": 3,
+          "from": 2,
+          "before": -1,
+          "after": 1,
+          "label": "ML"
+        },
+        {
+          "kind": "clinical",
+          "value": 6,
+          "from": 5,
+          "before": 1,
+          "after": -1,
+          "label": "SJ"
+        }
+      ],
+      "gridPoints": 7
+    },
+    {
+      "id": "hk",
+      "threshold": 0.217,
+      "source": "R / metafor brute-force grid",
+      "sixSignificantDigits": true,
+      "tippingPoints": [
+        {
+          "kind": "interval",
+          "value": 1,
+          "from": 0,
+          "before": false,
+          "after": true,
+          "label": "Knapp–Hartung"
+        }
+      ],
+      "gridPoints": 3
+    },
+    {
+      "id": "leave",
+      "threshold": 0.217,
+      "source": "R / metafor brute-force grid",
+      "sixSignificantDigits": true,
+      "tippingPoints": [
+        {
+          "kind": "interval",
+          "value": 3,
+          "from": 0,
+          "before": true,
+          "after": false,
+          "label": "Omit 3: Artificial C"
+        },
+        {
+          "kind": "clinical",
+          "value": 3,
+          "from": 0,
+          "before": -1,
+          "after": 1,
+          "label": "Omit 3: Artificial C"
+        },
+        {
+          "kind": "clinical",
+          "value": 4,
+          "from": 0,
+          "before": -1,
+          "after": 1,
+          "label": "Omit 4: Artificial D"
+        }
+      ],
+      "gridPoints": 5
+    },
+    {
+      "id": "influence",
+      "threshold": 0.2,
+      "source": "R / metafor brute-force grid",
+      "sixSignificantDigits": true,
+      "tippingPoints": [
+        {
+          "kind": "clinical",
+          "value": 1,
+          "from": 0,
+          "before": 1,
+          "after": -1,
+          "label": "Omit most influential"
+        }
+      ],
+      "gridPoints": 2
+    },
+    {
+      "id": "correction",
+      "threshold": -1.1,
+      "source": "R / metafor brute-force grid",
+      "sixSignificantDigits": true,
+      "tippingPoints": [
+        {
+          "kind": "clinical",
+          "value": 0.20070331205860392,
+          "before": [
+            -1,
+            false,
+            1
+          ],
+          "after": [
+            -1,
+            false,
+            -1
+          ],
+          "bracket": [
+            0.20070331205854713,
+            0.2007033120586607
+          ]
+        }
+      ],
+      "gridPoints": 1025
+    },
+    {
+      "id": "rob",
+      "threshold": 0.2,
+      "source": "R / metafor brute-force grid",
+      "sixSignificantDigits": true,
+      "tippingPoints": [
+        {
+          "kind": "clinical",
+          "value": 0.31546057578169107,
+          "before": [
+            1,
+            true,
+            1
+          ],
+          "after": [
+            1,
+            true,
+            -1
+          ],
+          "bracket": [
+            0.31546057578158304,
+            0.31546057578179904
+          ]
+        }
+      ],
+      "gridPoints": 1025
+    },
+    {
+      "id": "selection",
+      "threshold": 0.217,
+      "source": "R / metafor brute-force grid",
+      "sixSignificantDigits": true,
+      "tippingPoints": [
+        {
+          "kind": "clinical",
+          "value": 1.8943845295651016,
+          "before": [
+            1,
+            false,
+            1
+          ],
+          "after": [
+            1,
+            false,
+            -1
+          ],
+          "bracket": [
+            1.8943845295644053,
+            1.894384529565798
+          ]
+        },
+        {
+          "kind": "interval",
+          "value": 3.496621516157262,
+          "before": [
+            1,
+            false,
+            -1
+          ],
+          "after": [
+            1,
+            true,
+            -1
+          ],
+          "bracket": [
+            3.4966215161558694,
+            3.4966215161586547
+          ]
+        }
+      ],
+      "gridPoints": 1025
+    },
+    {
+      "id": "prior",
+      "threshold": 0.217,
+      "source": "Node same-engine fine grid",
+      "sixSignificantDigits": true,
+      "tippingPoints": [
+        {
+          "kind": "interval",
+          "value": 0.11064222905589126,
+          "before": [
+            1,
+            false,
+            1
+          ],
+          "after": [
+            1,
+            true,
+            1
+          ],
+          "bracket": [
+            0.11064222905586285,
+            0.11064222905591967
+          ]
+        },
+        {
+          "kind": "clinical",
+          "value": 0.37798838448374766,
+          "before": [
+            1,
+            true,
+            1
+          ],
+          "after": [
+            1,
+            true,
+            -1
+          ],
+          "bracket": [
+            0.37798838448363403,
+            0.3779883844838613
+          ]
+        }
+      ],
+      "gridPoints": 1025
+    },
+    {
+      "id": "rho",
+      "threshold": 0.217,
+      "source": "Node same-engine fine grid",
+      "sixSignificantDigits": true,
+      "tippingPoints": [
+        {
+          "kind": "estimate",
+          "value": 0.7279714440471707,
+          "before": [
+            1,
+            true,
+            -1
+          ],
+          "after": [
+            -1,
+            true,
+            -1
+          ],
+          "bracket": [
+            0.7279714440469434,
+            0.7279714440473981
+          ]
+        }
+      ],
+      "gridPoints": 1025
+    },
+    {
+      "id": "imorE",
+      "threshold": -1.1,
+      "source": "Node same-engine fine grid",
+      "sixSignificantDigits": true,
+      "tippingPoints": [
+        {
+          "kind": "clinical",
+          "value": 1.2254598233238077,
+          "before": [
+            -1,
+            false,
+            -1
+          ],
+          "after": [
+            -1,
+            false,
+            1
+          ],
+          "bracket": [
+            1.2254598233232405,
+            1.2254598233243745
+          ]
+        },
+        {
+          "kind": "interval",
+          "value": 2.780442729396694,
+          "before": [
+            -1,
+            false,
+            1
+          ],
+          "after": [
+            -1,
+            true,
+            1
+          ],
+          "bracket": [
+            2.7804427293955603,
+            2.780442729397828
+          ]
+        }
+      ],
+      "gridPoints": 1025
+    },
+    {
+      "id": "imorC",
+      "threshold": -1.1,
+      "source": "Node same-engine fine grid",
+      "sixSignificantDigits": true,
+      "tippingPoints": [
+        {
+          "kind": "clinical",
+          "value": 0.6327160553183924,
+          "before": [
+            -1,
+            false,
+            1
+          ],
+          "after": [
+            -1,
+            false,
+            -1
+          ],
+          "bracket": [
+            0.6327160553181089,
+            0.6327160553186759
+          ]
+        }
+      ],
+      "gridPoints": 1025
+    },
+    {
+      "id": "events",
+      "threshold": -1.1,
+      "source": "Node same-engine fine grid",
+      "sixSignificantDigits": true,
+      "tippingPoints": [
+        {
+          "kind": "clinical",
+          "value": 1,
+          "from": 0,
+          "before": -1,
+          "after": 1,
+          "label": "1"
+        },
+        {
+          "kind": "interval",
+          "value": 2,
+          "from": 1,
+          "before": false,
+          "after": true,
+          "label": "2"
+        }
+      ],
+      "gridPoints": 3
+    }
+  ],
+  "timing": [
+    {
+      "id": "method",
+      "k": 2,
+      "repetitions": 30,
+      "medianMs": 0.0021999999953550287,
+      "p95Ms": 0.021600000000034925,
+      "maxMs": 0.026200000000244472
+    },
+    {
+      "id": "hk",
+      "k": 2,
+      "repetitions": 30,
+      "medianMs": 0.0025000000023283064,
+      "p95Ms": 0.0031000000017229468,
+      "maxMs": 0.018000000003667083
+    },
+    {
+      "id": "prior",
+      "k": 2,
+      "repetitions": 30,
+      "medianMs": 22.35740000000078,
+      "p95Ms": 25.036299999999756,
+      "maxMs": 25.65509999999631
+    },
+    {
+      "id": "selection",
+      "k": 2,
+      "repetitions": 30,
+      "medianMs": 0.00789999999688007,
+      "p95Ms": 0.022199999999429565,
+      "maxMs": 0.06169999999838183
+    },
+    {
+      "id": "rob",
+      "k": 2,
+      "repetitions": 30,
+      "medianMs": 0.0037999999985913746,
+      "p95Ms": 0.01989999999932479,
+      "maxMs": 0.02079999999841675
+    },
+    {
+      "id": "method",
+      "k": 50,
+      "repetitions": 30,
+      "medianMs": 0.01239999999961583,
+      "p95Ms": 0.3032000000021071,
+      "maxMs": 0.3401000000012573
+    },
+    {
+      "id": "hk",
+      "k": 50,
+      "repetitions": 30,
+      "medianMs": 0.20900000000256114,
+      "p95Ms": 0.42369999999937136,
+      "maxMs": 0.6562000000049011
+    },
+    {
+      "id": "prior",
+      "k": 50,
+      "repetitions": 30,
+      "medianMs": 6.3487999999997555,
+      "p95Ms": 8.456300000005285,
+      "maxMs": 9.308799999998882
+    },
+    {
+      "id": "selection",
+      "k": 50,
+      "repetitions": 30,
+      "medianMs": 0.038500000002386514,
+      "p95Ms": 0.04170000000158325,
+      "maxMs": 0.051800000001094304
+    },
+    {
+      "id": "rob",
+      "k": 50,
+      "repetitions": 30,
+      "medianMs": 0.051200000001699664,
+      "p95Ms": 0.06079999999928987,
+      "maxMs": 0.10399999999935972
+    },
+    {
+      "id": "leave",
+      "k": 50,
+      "repetitions": 30,
+      "medianMs": 0.07050000000162981,
+      "p95Ms": 0.13070000000152504,
+      "maxMs": 0.2010999999984051
+    },
+    {
+      "id": "influence",
+      "k": 50,
+      "repetitions": 30,
+      "medianMs": 0.05610000000160653,
+      "p95Ms": 0.08559999999852153,
+      "maxMs": 0.09010000000125729
+    },
+    {
+      "id": "correction",
+      "k": 50,
+      "repetitions": 30,
+      "medianMs": 0.07229999999981374,
+      "p95Ms": 0.18869999999878928,
+      "maxMs": 0.2713999999978114
+    },
+    {
+      "id": "imorE",
+      "k": 50,
+      "repetitions": 30,
+      "medianMs": 0.15829999999550637,
+      "p95Ms": 0.577000000004773,
+      "maxMs": 0.5944000000017695
+    },
+    {
+      "id": "imorC",
+      "k": 50,
+      "repetitions": 30,
+      "medianMs": 0.1419000000023516,
+      "p95Ms": 0.19239999999990687,
+      "maxMs": 0.21530000000348082
+    },
+    {
+      "id": "events",
+      "k": 50,
+      "repetitions": 30,
+      "medianMs": 0.0006999999968684278,
+      "p95Ms": 0.000800000001618173,
+      "maxMs": 0.014599999994970858
+    },
+    {
+      "id": "rho",
+      "k": 50,
+      "repetitions": 30,
+      "medianMs": 1.3214000000007218,
+      "p95Ms": 2.2062000000005355,
+      "maxMs": 2.7523000000001048
+    }
+  ],
+  "fragilityPreparationMs": 10.066500000000815,
+  "allSliderUpdatesUnder100ms": true
+}
