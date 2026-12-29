@@ -10,6 +10,8 @@
 
 Open, browser-only tools for evidence synthesis.
 
+Analyse my data includes [a what-if tool checked against R](analyse-my-data/README.md) for fixed tau-squared, fixed step-function selection strength, and MCID thresholds, with a live forest and tipping search using conditional Wald intervals. Not built: rho for dependent effects; baseline risk.
+
 **Live:** https://mahmood726-cyber.github.io/allmeta/
 
 A catalog of research tools for systematic review, meta-analysis, trial design, diagnostic test accuracy, risk-of-bias assessment, GRADE, PRISMA, TSA, and clinical decision support. Each app is self-contained HTML + JS + CSS. No backend. Data stays on your device.

@@ -1,5 +1,18 @@
 # Analyse my data
 
+The Assumptions panel is **a what-if tool checked against R**: fixed tau-squared (0–3 times the analysed estimate), fixed step-function selection weight d (1–0.05), and an MCID threshold with a live forest. It uses conditional Wald intervals, not Hartung–Knapp; the main pooled result is unchanged. **Not built:** rho for dependent effects; baseline risk. A tipping point is not a probability.
+
+Selection favours positive one-sided p < 0.025, matching `selmodel(type="stepfun", steps=0.025, delta=c(1,d))` on an `rma` fit with fixed tau-squared. Only the mean is estimated; tau-squared is not refitted under selection. The forest is on the analysis scale; MCID input can also be back-transformed (log ratios, Fisher correlations, logit proportions). Null 0 on a logit scale means 50%.
+
+Each tipping search varies one assumption from the analysed tau-squared, d=1, or the typed starting MCID, holding the others at those starting values. It finds entry of the 95% CI into the selected target (null or MCID). It searches both directions over the displayed range with 256 brackets per direction, then bisects to 1e-8; very narrow excursions between nodes can be missed. The selection likelihood uses a bounded 128-bracket stationary-point search. “No tipping point inside the range” means none detected by this search, not a general robustness guarantee. MCID changes a decision threshold, not an estimate.
+
+Native R references: [script](../hub/shared/tests/unit/tipping-point-r-validation.R), [frozen JSON](../hub/shared/tests/unit/tipping-point-r-validation.json). These cover BCG log RR, Hackshaw log OR, and the explicitly labelled first five Hackshaw studies, with 101 points on each assumption grid and `uniroot` crossings. Checks concern these fixtures, not every possible dataset. The existing Check in R button does not run this panel.
+
+| Static definition | Computed from entered/source data |
+| --- | --- |
+| One-sided cutoff .025, d range .05–1, tau multiplier 3, normal 95% quantile, scan sizes and bisection tolerance | Pooled mean, conditional SE/CI, tau range endpoints, forest bounds, MCID conversions and tipping points |
+| Frozen R validation fixtures from named metadat records | Browser fits use only `fx.studies` yi/vi and the analysed tau-squared; no fixture results are loaded by the app |
+
 Copy link shares the entered table, effect measure and plan last saved with the outcome (within size limits); anyone with the address can read the data, and opening it repeats the checks and lets them rerun the plan.
 
 A front door for people who do not know which of the ~150 pages to open. Paste or drop a spreadsheet; the page:

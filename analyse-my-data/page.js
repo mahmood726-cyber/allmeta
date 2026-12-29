@@ -92,6 +92,110 @@
     }
     return host;
   }
+  // 2026-12-29: exploratory fixed-assumption fits never write to fx, an or the bus.
+  function tippingPanel(fx, an) {
+    var p = panel("Assumptions: a what-if tool checked against R"), T = window.AlmTipping;
+    p.id = "what-if";
+    p.appendChild(el("p", "hint", "Random-effects pooling of the effect sizes and variances on the analysis scale. Tau-squared and selection weight are fixed by you; only the mean is fitted. These are conditional 95% Wald intervals; Hartung-Knapp is NOT used here. The main analysis above is unchanged. A tipping point is not a probability."));
+    p.appendChild(el("p", "hint", "Selection model: step function, positive one-sided p < 0.025, delta = (1, d). d is the weight of non-significant results relative to significant positive results, fixed rather than estimated. Positive does not necessarily mean beneficial. Rows are treated as independent. Not built: rho for dependent effects; baseline risk."));
+    if (!T || !Number.isFinite(an.tau2)) { p.appendChild(msg("err", "The what-if module or analysed variance is unavailable.")); return p; }
+    function control(label, id, type, value) {
+      var box = el("div", "row"), lab = el("label", null, label), input = el("input");
+      input.id = id; lab.htmlFor = id; input.type = type; input.value = value; input.style.maxWidth = "100%";
+      if (type === "range") input.style.width = "100%";
+      box.appendChild(lab); box.appendChild(input); p.appendChild(box); return input;
+    }
+    var tau = control("Fixed tau-squared (0 to 3 times the analysed estimate)", "wi-tau", "range", an.tau2);
+    tau.min = 0; tau.max = 3 * an.tau2; tau.step = an.tau2 > 0 ? an.tau2 / 100 : 1; tau.value = an.tau2; tau.disabled = an.tau2 === 0;
+    if (an.tau2 === 0) p.appendChild(el("p", "hint", "Analysed tau-squared is zero, so its requested range is [0, 0]."));
+    var delta = control("Selection weight d (1 to 0.05)", "wi-d", "range", 1); delta.min = .05; delta.max = 1; delta.step = .01; delta.value = 1;
+    var mcid = control("MCID starting threshold (optional)", "wi-mcid", "number", ""); mcid.step = "any";
+    var scale = el("select"), scaleLabel = el("label", null, "MCID input scale"); scale.id = "wi-scale"; scaleLabel.htmlFor = scale.id;
+    [["analysis", "Analysis scale (" + fx.scale + ")"], ["shown", "Back-transformed / displayed scale"]].forEach(function (v) { var opt = el("option", null, v[1]); opt.value = v[0]; scale.appendChild(opt); });
+    p.appendChild(scaleLabel); p.appendChild(scale);
+    var threshold = control("Explore MCID threshold (analysis scale)", "wi-threshold", "range", 0); threshold.disabled = true;
+    var targetLabel = el("label", null, "Tipping target for tau-squared and selection"), target = el("select"); target.id = "wi-target"; targetLabel.htmlFor = target.id;
+    [["null", "Null: 0 on the analysis scale"], ["mcid", "MCID: your starting threshold"]].forEach(function (v) { var opt = el("option", null, v[1]); opt.value = v[0]; target.appendChild(opt); });
+    p.appendChild(targetLabel); p.appendChild(target);
+    p.appendChild(el("p", "hint", "The forest uses the analysis scale (null 0; for logit proportions this is 50%, not absence of an event). MCID changes the threshold, not the fitted estimate. Each tipping search starts from the analysed tau-squared, d = 1, and your typed MCID, varying one assumption while holding the others at those starting values. It finds entry of the CI into the target; an interval already covering it needs no change."));
+    var result = el("p", "big"), forest = el("div"), status = el("p", "hint"), go = el("button", null, "Find tipping points"), tips = el("div");
+    result.id = "wi-result"; result.setAttribute("role", "status"); forest.id = "wi-forest"; status.id = "wi-status"; go.id = "wi-find"; go.type = "button"; tips.id = "wi-tips"; tips.setAttribute("aria-live", "polite");
+    [result,forest,status,go,tips].forEach(function (e) { p.appendChild(e); });
+    p.appendChild(el("p", "hint", "Search: 256 brackets in each direction followed by bisection to 1e-8 in assumption units. The nearest detected crossing is reported; very narrow excursions between grid points can be missed. No crossing found is not proof of robustness outside this range. Selection fits also use a bounded stationary-point scan. R checks cover the three frozen datasets linked in the README, not all possible inputs."));
+    var baseMCID = null, baseline, low, high;
+    try { baseline = T.pool(fx.studies, {tau2:an.tau2,d:1}); }
+    catch (e) { result.textContent = e.message; go.disabled = true; return p; }
+    low = Math.min(0,baseline.lo); high = Math.max(0,baseline.hi);
+    fx.studies.forEach(function (s) { low = Math.min(low,s.yi-T.Z*Math.sqrt(s.vi)); high = Math.max(high,s.yi+T.Z*Math.sqrt(s.vi)); });
+    var pad = Math.max((high-low)*.1,1e-6); low -= pad; high += pad;
+    function number(x) { return Number(x).toPrecision(9); }
+    function readMCID() {
+      baseMCID = null;
+      if (mcid.value.trim() !== "") {
+        var v = Number(mcid.value);
+        if (scale.value === "shown") {
+          if (fx.scale === "log") v = v > 0 ? Math.log(v) : NaN;
+          else if (fx.scale === "fisher") v = Math.abs(v) < 1 ? Math.atanh(v) : NaN;
+          else if (fx.scale === "logit") v = v > 0 && v < 1 ? Math.log(v/(1-v)) : NaN;
+        }
+        if (!Number.isFinite(v)) { status.textContent = "MCID is invalid for this scale."; threshold.disabled = true; draw(); return; }
+        baseMCID = v;
+      }
+      threshold.min = Math.min(low,baseMCID === null ? low : baseMCID-pad); threshold.max = Math.max(high,baseMCID === null ? high : baseMCID+pad);
+      threshold.step = "any"; threshold.value = baseMCID === null ? 0 : baseMCID; threshold.disabled = baseMCID === null;
+      status.textContent = ""; draw();
+    }
+    function svgEl(tag, attrs, text) {
+      var e = document.createElementNS("http://www.w3.org/2000/svg",tag);
+      Object.keys(attrs).forEach(function (k) { e.setAttribute(k,attrs[k]); }); if (text !== undefined) e.textContent = text; return e;
+    }
+    function draw() {
+      tips.textContent = ""; forest.textContent = "";
+      try {
+        var r = T.pool(fx.studies,{tau2:Number(tau.value),d:Number(delta.value)}), m = baseMCID === null ? null : Number(threshold.value);
+        tau.setAttribute("aria-valuetext", "Tau-squared " + number(r.tau2)); delta.setAttribute("aria-valuetext", "Relative selection weight " + number(r.d));
+        threshold.setAttribute("aria-valuetext", m === null ? "No MCID set" : "MCID " + number(m) + " on analysis scale");
+        result.textContent = "What-if pooled: " + number(r.mu) + " (95% Wald CI " + number(r.lo) + " to " + number(r.hi) + "); tau-squared " + number(r.tau2) + ", d " + number(r.d) + ".";
+        var min = Math.min(low,r.lo,m === null ? low : m), max = Math.max(high,r.hi,m === null ? high : m), height = 35 + (fx.studies.length+1)*22;
+        function x(v) { return 95 + 390*(v-min)/(max-min); }
+        var svg = svgEl("svg",{viewBox:"0 0 500 " + height,role:"img","aria-label":"What-if forest on the analysis scale",width:"100%"});
+        svg.appendChild(svgEl("title",{},"Individual study intervals and conditional pooled Wald interval; null 0"));
+        svg.appendChild(svgEl("line",{x1:x(0),x2:x(0),y1:5,y2:height-20,stroke:"currentColor","stroke-dasharray":"3 3"}));
+        if (m !== null) { svg.appendChild(svgEl("line",{x1:x(m),x2:x(m),y1:5,y2:height-20,stroke:"var(--accent)","stroke-width":2,"data-mcid":number(m)})); svg.appendChild(svgEl("text",{x:x(m),y:height-5,"text-anchor":"middle",fill:"currentColor","font-size":10},"MCID")); }
+        fx.studies.concat([{label:"Pooled",yi:r.mu,vi:r.se*r.se}]).forEach(function (s,i) {
+          var y = 16+22*i, l = s.yi-T.Z*Math.sqrt(s.vi), h = s.yi+T.Z*Math.sqrt(s.vi), pooled = i === fx.studies.length;
+          var label = svgEl("text",{x:0,y:y+4,fill:"currentColor","font-size":11},String(s.label || "Study " +(i+1)).slice(0,13));
+          label.appendChild(svgEl("title",{},String(s.label || "Study " +(i+1)) + ": " + number(s.yi) + " ["+number(l)+", "+number(h)+"]")); svg.appendChild(label);
+          svg.appendChild(svgEl("line",{x1:x(l),x2:x(h),y1:y,y2:y,stroke:"currentColor","stroke-width":pooled?3:1}));
+          svg.appendChild(svgEl("circle",{cx:x(s.yi),cy:y,r:pooled?5:3,fill:"var(--accent)"}));
+        });
+        svg.appendChild(svgEl("text",{x:95,y:height-5,fill:"currentColor","font-size":10},fmt(min)));
+        svg.appendChild(svgEl("text",{x:485,y:height-5,"text-anchor":"end",fill:"currentColor","font-size":10},fmt(max)));
+        forest.appendChild(svg);
+      } catch (e) { result.textContent = "What-if fit unavailable: " + e.message; }
+    }
+    function report(name,r,label,range) {
+      var text = name + " toward " + label + ": ";
+      if (r.status === "already") text += "starting 95% Wald CI already crosses the target; change 0, no direction.";
+      else if (r.status === "none") text += "no tipping point inside the range detected by this search (" + range + ").";
+      else text += r.direction + " to " + number(r.value) + " (change " + number(r.change) + "; nearest detected crossing).";
+      tips.appendChild(el("p",null,text));
+    }
+    go.addEventListener("click",function () {
+      tips.textContent = "";
+      if (target.value === "mcid" && baseMCID === null) { tips.textContent = "Enter a valid MCID first."; return; }
+      var t = target.value === "mcid" ? baseMCID : 0, name = target.value === "mcid" ? "MCID " + number(t) : "null 0";
+      try {
+        report("Tau-squared",T.find({fit:function (v) {return T.pool(fx.studies,{tau2:v,d:1});},from:an.tau2,min:0,max:3*an.tau2,target:t}),name,"0 to " + number(3*an.tau2));
+        report("Selection weight d",T.find({fit:function (v) {return T.pool(fx.studies,{tau2:an.tau2,d:v});},from:1,min:.05,max:1,target:t}),name,"0.05 to 1");
+        if (baseMCID !== null) report("MCID threshold",T.find({fit:function (v) {return {lo:baseline.lo-v,hi:baseline.hi-v};},from:baseMCID,min:Number(threshold.min),max:Number(threshold.max),target:0}),"starting pooled CI",number(threshold.min) + " to " + number(threshold.max));
+        else tips.appendChild(el("p",null,"MCID tipping search: enter a starting threshold to define a change and direction."));
+      } catch (e) { tips.textContent = "Tipping search unavailable: " + e.message; }
+    });
+    [tau,delta,threshold].forEach(function (c) { c.addEventListener("input",draw); });
+    mcid.addEventListener("input",readMCID); scale.addEventListener("change",readMCID); target.addEventListener("change",function () { tips.textContent = ""; }); readMCID();
+    return p;
+  }
   // ---- which typed numbers to double-check first (shared/entry-slips.js) ----
   function checkFirstPanel(table, det, measure) {
     var p = panel("Which numbers to double-check first"), E = window.AlmEntrySlips, SHOW = 10;
@@ -352,6 +456,7 @@
     if (fx.dropped.length) p4.appendChild(msg("warn", fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.map(function (d) { return d.label; }).join(", ") + "."));
     out.appendChild(p4);
     out.appendChild(safeguardPanels(fx, an));
+    out.appendChild(tippingPanel(fx, an));
     if (window.AlmModerators) addModerators(table, det, fx, out);
     out.appendChild(checkFirstPanel(table, det, measure));
     // 5 plain English
