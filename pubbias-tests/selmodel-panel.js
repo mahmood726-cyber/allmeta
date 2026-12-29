@@ -577,6 +577,7 @@
     if (!el('selp-body')) return;
     el('selp-body').innerHTML = ''; el('selp-delta-body').innerHTML = ''; el('selp-rcall').textContent = ''; el('selp-warn').textContent = '';
     if (el('selp-unit')) { el('selp-unit').textContent = ''; el('selp-unit').hidden = true; }
+    if (el('selp-wplot')) { el('selp-wplot').innerHTML = ''; el('selp-wplot').hidden = true; }
     el('selp-csv').disabled = true; el('selp-status').textContent = msg || 'Not calculated for the current input.';
   }
   function currentRows() {
@@ -589,6 +590,32 @@
     el('selp-run').disabled = true;
     // Let the status paint before the (possibly long) fit; the button is disabled meanwhile.
     setTimeout(() => { try { compute(); } finally { el('selp-run').disabled = false; } }, 20);
+  }
+  // Selection weight function w(p) of a fitted model, as the plot draws it: the step heights (stepfun) or the continuous
+  // weight at the fitted delta. Numbers are the fit's own delta estimates, which are checked against metafor 4.8-0.
+  function weightCurve(type, r, n) {
+    n = n || 101; const d = r.delta.map((x) => x.estimate);
+    if (type === 'stepfun') {
+      const steps = r.steps.slice(); const pts = []; let lo = 0;
+      steps.forEach((hi, j) => { pts.push({ p: lo, w: d[j] }, { p: hi, w: d[j] }); lo = hi; });
+      return pts;
+    }
+    const c = CONT[type], out = [];
+    for (let i = 0; i < n; i++) { const p = i / (n - 1), q = Math.min(Math.max(p, c.pmin || 0), 1 - (type === 'beta' ? 1e-5 : 0)); out.push({ p, w: c.w(q, d) }); }
+    return out;
+  }
+  function weightSvg(pts) {
+    const W = 420, H = 220, L = 46, B = 34, T = 12, R = 12, ymax = Math.max(1, ...pts.map((q) => q.w).filter(Number.isFinite)) * 1.08;
+    const sx = (p) => L + p * (W - L - R), sy = (w) => T + (1 - w / ymax) * (H - T - B);
+    const path = pts.map((q, i) => (i ? 'L' : 'M') + sx(q.p).toFixed(1) + ',' + sy(q.w).toFixed(1)).join(' ');
+    let ticks = '';
+    for (const v of [0, 0.25, 0.5, 0.75, 1]) ticks += '<text x="' + sx(v) + '" y="' + (H - B + 14) + '" text-anchor="middle">' + v + '</text>';
+    for (const v of [0, ymax / 2, ymax]) ticks += '<text x="' + (L - 4) + '" y="' + (sy(v) + 3) + '" text-anchor="end">' + v.toFixed(2) + '</text>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="Selection weight function" font-family="sans-serif" font-size="10" style="background:#fff">' +
+      '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(1) + '" y2="' + sy(1) + '" stroke="#999" stroke-dasharray="3 3"/>' +
+      '<path d="' + path + '" fill="none" stroke="#c0392b" stroke-width="2"/>' + ticks +
+      '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 4) + '" text-anchor="middle">One-sided p-value</text>' +
+      '<text transform="rotate(-90 12 ' + ((T + H - B) / 2) + ')" x="12" y="' + ((T + H - B) / 2) + '" text-anchor="middle">Relative selection weight</text></svg>';
   }
   function compute() {
     try {
@@ -605,6 +632,7 @@
         '. Log-likelihood ' + fmt(r.ll) + ' (unadjusted ML model ' + fmt(r.ll0) + ').';
       el('selp-warn').textContent = (r.warnings.length ? 'Warning (as metafor): ' + r.warnings.join(' ') : '') + (r.notes.length ? (r.warnings.length ? ' ' : '') + 'Note: ' + r.notes.join(' ') : '');
       el('selp-rcall').textContent = r.rcall;
+      if (el('selp-wplot')) { el('selp-wplot').innerHTML = weightSvg(weightCurve(type, r)); el('selp-wplot').hidden = false; }
       last = r; el('selp-csv').disabled = false;
       // The unit check is a second fit, so it runs after the result is on screen and only if that result is still the current one.
       const check = () => {
@@ -639,7 +667,7 @@
     for (const id of ['src', 'format']) if (el(id)) el(id).addEventListener(id === 'src' ? 'input' : 'change', () => clear());
     if (el('btn-run')) el('btn-run').addEventListener('click', () => clear());
   }
-  g.AlmSelPanel = { fit, unitCheck, unitWarning, TYPES, pnorm, qnorm, rCall, parseSteps, run, clear, last: () => last, _nll: nll, _prepare: prepare, _spec: spec, _integrate: integrate };
+  g.AlmSelPanel = { weightCurve, weightSvg, fit, unitCheck, unitWarning, TYPES, pnorm, qnorm, rCall, parseSteps, run, clear, last: () => last, _nll: nll, _prepare: prepare, _spec: spec, _integrate: integrate };
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach); else attach(); }
   if (typeof module !== 'undefined' && module.exports) module.exports = g.AlmSelPanel;
 })(typeof window !== 'undefined' ? window : globalThis);
