@@ -57,6 +57,10 @@
   <script src="rcheck.js"></script>
   <script src="metapower.js"></script>
   <script src="metapower-ui.js" defer></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -237,6 +241,7 @@
     }
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       const outcome = document.getElementById("outcome").value;
       const alpha = parseFloat(document.getElementById("alpha").value);
       const power = parseFloat(document.getElementById("power").value);
@@ -275,6 +280,7 @@
         events_target: base.eventsTarget || null,
         ris_total_n: isFinite(d2Adj) ? Math.ceil(base.totalN * d2Adj) : null };
       if (inputs.binaryMethod === "pooled") _lastPowerMA.binary_method = "pooled";
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastPowerMA);
     }
     var _lastPowerMA = null;
     window.__almLastPowerMA = function () { return _lastPowerMA; };
