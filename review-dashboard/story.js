@@ -67,9 +67,23 @@
   /* ---------- sections ---------- */
   function secForest() {
     var P = section("The evidence", "Every study, and what they add up to"), p = P.text();
+    var pAbs = P.text(), absIn = el("input"); absIn.type = "number"; absIn.min = "0.1"; absIn.max = "999"; absIn.step = "any"; absIn.id = "baseline-risk"; absIn.setAttribute("aria-label", "Assumed baseline risk, events per 1,000 without treatment");
+    var absLab = el("label", null, "Assumed baseline risk (events per 1,000 without treatment): "); absLab.appendChild(absIn); absLab.hidden = true; P.ctrl.appendChild(absLab);
+    absIn.addEventListener("input", function () { var v = Number(absIn.value); S.baseline = absIn.value !== "" && v >= 0.1 && v < 1000 ? v : undefined; P.absUpdate(); });
+    P.absUpdate = function () {
+      var r = fit(), cr = D.controlRisk(S.studies, S.exclude), ok = (S.measure === "OR" || S.measure === "RR") && cr; pAbs.hidden = absLab.hidden = !ok; if (!ok) { pAbs.textContent = ""; return; }
+      var base = S.baseline !== undefined ? S.baseline : Math.round(cr.median * 1000 * 10) / 10, a = D.absoluteRisk(S.measure, r, base / 1000); if (document.activeElement !== absIn) absIn.value = S.baseline !== undefined ? S.baseline : String(base);
+      var bad = document.activeElement === absIn && absIn.value !== "" && S.baseline === undefined && Number(absIn.value) !== base;
+      if (!a || bad) { pAbs.textContent = bad ? "Enter a baseline risk from 0.1 to below 1,000 events per 1,000 people." : "In absolute terms: the middle control-group risk across these studies is close to 0, so there is no baseline to start from. Enter one that fits your population to see events per 1,000."; return; }
+      // One decimal below 10, and two significant figures below 1, so that rare events do not all read "0.1".
+      var r1 = function (v) { v = Math.abs(v); return v >= 10 ? f(v, 0) : v >= 1 || v < 5e-4 ? f(v, 1) : String(Number(v.toPrecision(2))); }, sg = function (v) { return (v < 0 && Number(r1(v)) !== 0 ? "\u2212" : "") + r1(v); };
+      var none = Number(r1(a.diff)) === 0, low = Math.ceil(a.nntLo - 1e-9), high = Math.ceil(a.nntHi - 1e-9), mid = Math.ceil(a.nnt - 1e-9);
+      var nnt = a.nntSigned ? " So about " + mid + " people would need treatment for one " + (a.nntSigned === "benefit" ? "fewer" : "more") + " to have the event (95% interval " + low + " to " + high + "); this is the number needed to treat" + (a.nntSigned === "benefit" ? "." : " for one more event.") : " The interval includes no change, so no number needed to treat is given.";
+      num(pAbs, ["In absolute terms, if ", { n: String(base) }, " in 1,000 people have the event without treatment, the pooled result means ", { n: none ? "no change in" : r1(a.diff) + (a.diff < 0 ? " fewer" : " more") }, " events per 1,000 with treatment (95% interval ", { n: sg(a.lo) + " to " + sg(a.hi) }, "; negative is fewer)." + nnt + " " + (S.baseline === undefined ? "This starts from the middle control-group risk" : "The middle control-group risk is " + r1(cr.median * 1000)) + " across these studies (range " + r1(cr.min * 1000) + " to " + r1(cr.max * 1000) + " per 1,000)" + (S.baseline === undefined ? "; change it to match your population. " : ". ") + "The interval is that of the pooled ratio only: it takes the baseline risk as known. The same ratio gives a different absolute change at another baseline."]);
+    };
     var W = 680, rowH = 25, left = 190, right = 20, n = S.studies.length, top = 34, H = top + (n + 2) * rowH + 40, svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Forest plot; click a study to leave it out" }); P.fig.appendChild(svg);
     P.cap.textContent = "Squares: one study each, larger when it counts for more. Lines: 95% intervals. Click or press Enter on any study to leave it out and watch the number above change." + (S.studies.some(function (s) { return s.rob; }) ? " Square colour shows risk of bias: blue low, grey some concerns, orange high." : "");
-    P.update = function () {
+    P.update = function () { P.absUpdate();
       var r = fit(), ex = {}; S.exclude.forEach(function (i) { ex[i] = 1; });
       num(p, ["Taken together, the ", { n: String(r.k) }, " studies give a pooled effect"+(S.measure ? " (" + S.measure + ")" : "")+" of ", { n: f(show(r.mu)) }, " (95% interval ", { n: f(show(r.lo)) + " to " + f(show(r.hi)) }, ")." + (S.exclude.length ? " That is with " + S.exclude.length + " left out by you." : "")]);
       svg.textContent = ""; var lo = Infinity, hi = -Infinity, wsum = 0;

@@ -42,6 +42,7 @@
         var y = NaN; if (yc >= 0 && String(tb.rows[s.row - 1][yc]).trim() !== "") y = Number(tb.rows[s.row - 1][yc]); // an empty cell is not year 0
         if (!isFinite(y)) { var m = /(?:^|\D)((?:19|20)\d\d)(?:\D|$)/.exec(s.label); if (m) y = Number(m[1]); }
         s.year = y; s.rob = g.rob[s.row - 1] || null;
+        if (fx.type === "binary" && det.mapping.ev0 !== undefined) { var e0 = Number(tb.rows[s.row - 1][det.mapping.ev0]), n0 = Number(tb.rows[s.row - 1][det.mapping.n0]); if (isFinite(e0) && isFinite(n0) && n0 > 0) s.c0 = e0 / n0; } // control-group risk, for absolute terms
         if (fx.type === "proportion") s.edge = (function (e, n) { return e === 0 || e === n; })(Number(tb.rows[s.row - 1][det.mapping.events]), Number(tb.rows[s.row - 1][det.mapping.total])); // 0.5 was added to this study's counts
       });
       if (fx.dropped.length) note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.slice(0, 4).map(function (d) { return d.label; }).join(", ") + (fx.dropped.length > 4 ? ", ..." : "") + ".");
@@ -55,7 +56,7 @@
     return out;
   }
   function pick(i) {
-    var o = st.outcomes[i]; st.outcome = i; st.studies = o.studies; st.scale = o.scale; st.measure = o.measure; st.exclude = [];
+    var o = st.outcomes[i]; st.outcome = i; st.baseline = undefined; st.studies = o.studies; st.scale = o.scale; st.measure = o.measure; st.exclude = [];
     st.excludeAll = st.excludeAll || {}; st.exclude = (st.excludeAll[i] = st.excludeAll[i] || []);
   }
   /* Data checks for the report: Analyse my data's validation plus the extra checks in shared/data-checks.js (same rules as its page). */
