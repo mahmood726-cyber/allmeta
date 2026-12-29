@@ -465,7 +465,8 @@
     const isServer = project.mode === "server";
     const pill = document.createElement("span");
     pill.className = "pill " + (isNew ? "pill-new" : isServer ? "pill-server" : "pill-ready");
-    pill.textContent = isNew ? "New App" : isServer ? "Needs HTTP" : "Launchable";
+    const needsSetup = /^requires?\b[^.]*\b(install|python|server|local)/i.test((project.note || "").trim());
+    pill.textContent = isNew ? "New App" : isServer ? "Needs HTTP" : needsSetup ? "Needs setup" : "Launchable";
     head.appendChild(pill);
     // Triage atlas — only Tier 1 is positively badged on the main grid.
     // Tiers 2–5 stay unbadged; the improvement queue is in triage.html.
