@@ -1,6 +1,6 @@
 # Round 2 implementation (Part A)
 
-The frozen `PROTOCOL-round2.md` is authoritative and unchanged. This directory implements Steps 1 and 2 only. No official-seed results are part of this change.
+The frozen rules in `PROTOCOL-round2.md` are authoritative; its dated Additions entry records the execution-only R slicing amendment. This directory implements Steps 1 and 2 only. No official-seed results are part of this change.
 
 ## Entry points
 
@@ -37,11 +37,64 @@ R is located through `RSCRIPT`, the Windows ProgramFiles R 4.6.0 installation, o
 
 ## Manual one-shot GitHub Actions run
 
-After supervisor authorization and once the workflow is available on the default branch, open **Actions > Sparse round 2 benchmark (one shot) > Run workflow** and select the intended frozen-descendant ref. The workflow records the exact dispatched commit SHA, checks `FREEZE.txt`, its commit ancestry, candidate SHA-256, protocol, conditions and computational sources, then invokes the official JS generator once, native R on its exports, and the unchanged scorer. It pins Node 24.15.0, R 4.6.0, metafor 5.2-1, meta 8.5-0 and jsonlite 2.0.0; installed R dependencies and session details are recorded. Freeze evidence, JS exports, R outputs and scoring outputs have separate artifacts named with the run ID and commit SHA; the final verdict appears in the log and run summary. Only synthetic data are generated.
+After the owner commits the amended freeze on `claude/project-thread-p2bqz2-sparse-round2-workflow`
+and places the workflow on main, open **Actions > Sparse round 2 benchmark (one shot) > Run workflow**.
+Use the main workflow and enter the **full lowercase 40-character amended-freeze commit SHA** in
+required input **commit**. Every job checks out that input, independently of main's `github.sha`.
+The freeze job rejects an incorrect branch ancestry, file inventory, original freeze, amendment
+hash, original computational source, or protocol edit beyond the dated addition. The changed-file
+SHA-256 inventory is in `FREEZE.txt`; its own hash is recorded externally in the freeze artifact
+because a file cannot contain its own complete SHA-256. The original freeze lines remain intact.
 
-This is **one-shot**: do not dispatch again or use **Re-run jobs** to select results. Execution steps reject rerun attempts; concurrency serializes dispatches but cannot enforce a permanent once-ever lock with read-only permissions. There is no automatic trigger, retry, seed override, partial-repetition fallback or stale-output continuation.
+The workflow generates official datasets once (`--benchmark`, seedBase 20261229), records a SHA-256
+inventory of every artifact file, then runs **12 native-R jobs**, followed by one merge and the
+unchanged scorer. Each R job verifies the downloaded dataset inventory before fitting and emits
+its own checksummed slice artifact. Score verifies all 12 distinct artifacts before copying their
+raw files, merging, and printing the scorer's verdict. All outputs, logs and package metadata are
+retained in artifacts named with the run ID and input commit. No secrets are used; contents are
+read-only. Node 24.15.0, R 4.6.0, metafor 5.2-1, meta 8.5-0 and jsonlite 2.0.0 are pinned; native
+packages come through the public CRAN/Posit Package Manager setup. Transitive package versions
+are recorded in each slice's installed-package inventory, not fully locked.
 
-**Runtime limitation: do not treat this workflow as ready for the official run on a standard hosted runner.** The frozen JS and R entry points have no slicing interface. On the local Windows smoke set (16 datasets, seedBase 20260101), JS took 0.527 seconds (repeat timings 0.600 and 0.660): scaling to 192,000 datasets gives about 1.76-2.20 hours, or 4.18-5.23 hours when weighted by study-row count. Native R took 7.783 seconds including startup, with a separately timed 3.57-second body after package loading: even the latter extrapolates to about 11.9 hours. These are rough estimates, not Ubuntu guarantees; larger settings and memory growth may cost more. R therefore needs validated slicing or a faster/longer-lived execution environment to fit; neither is introduced into the frozen harness here. Generation and R jobs have the maximum six-hour timeout, with earlier process timeouts to leave time for artifact uploads. A timed-out R run produces no benchmark verdict. All 1,000 repetitions remain required for a complete verdict.
+**One-shot:** do not dispatch again or select **Re-run jobs**. Each execution checks attempt 1;
+concurrency serializes dispatches but cannot impose a permanent once-ever lock with read-only
+permissions. There is no automatic trigger or retry. A timeout, installation error, bad artifact
+or failed validation is an execution failure, never a benchmark verdict. Score runs only after
+all R jobs succeed. All 1,000 repetitions are retained; there is no fallback to 300.
+
+**Runtime estimate:** 192 settings ? 1,000 repetitions = 192,000 datasets. Round-robin assignment
+gives 16 settings / 16,000 datasets per slice. Using the owner's Windows measurement of 0.33 s
+per dataset and assuming Ubuntu is 1.5? slower gives `16,000 ? 0.33 ? 1.5 = 7,920 s = 2.2 h`
+per slice (26.4 h total serial time). Twelve jobs fit within the stated 20-job free-plan allowance.
+The R process timeout is 230 minutes, with a 300-minute job budget including setup and uploads.
+JS is estimated at about two hours and remains unsliced (290-minute process / 320-minute job
+budget). Freeze and score have 15- and 90-minute budgets; every job is below 330 minutes.
+These are planning estimates, not measured hosted performance guarantees. Hosted installs,
+artifact transport and full-scale memory/runtime remain unvalidated locally.
+
+## R slicing and identity verification
+
+Unsliced invocation is unchanged. For slicing, run `--input <exports> --slice K/N` once for
+each zero-based K, then `--input <exports> --merge N`. For example, smoke can use `0/2`, `1/2`,
+then `--merge 2`. Each produces `r-raw.slice-K-of-N.json`; merge produces `r-raw.json` and
+`r-results.json`. Output files must not already exist. A setting belongs to slice
+`position-in-manifest-conditions % N`; CSV rows stay in their original order. The R script
+and all six per-dataset package fits are unchanged. Empty slices run the same script and
+explicitly report zero settings/fits. Merge requires matching hashes, versions, startup text,
+limits and slice identity, rejects duplicates/missing records/wrong within-slice order, and
+restores R's numeric repetition ? numeric setting ID ? arm order.
+
+Local development evidence uses **only seedBase 20260101**. Unsliced and sliced+merged
+`r-results.json` were byte-identical for N=2,3,4 on four settings ? four reps (16 datasets),
+and eight settings ? eight reps (64 datasets, with reversed conditions order to test ordering).
+N=5 on smoke also matched with one empty slice. Full SHA-256 evidence and commands are in the
+local review notes `.codex-scratch/fxS4/REPORT.md` (not for commit). Run the original suite plus
+new merge contracts with:
+
+```powershell
+$env:ROUND2_SMOKE_DIR = '<completed-smoke-directory>'
+node --test hub/shared/tests/unit/mh-jackknife.test.mjs benchmark/known-truth/sparse-round2/harness.test.cjs benchmark/known-truth/sparse-round2/slicing.test.cjs
+```
 
 ## Static versus dynamic disclosure
 
@@ -55,3 +108,5 @@ This is **one-shot**: do not dispatch again or use **Re-run jobs** to select res
 | Estimates, intervals, errors, warnings | Dynamic | Actual JS calls and native R calls on identical exported counts |
 | Bias, RMSE, coverage, widths, MCSEs, verdict | Dynamic | Scorer over saved outputs; no hardcoded research findings |
 | Package versions, source and dataset hashes | Dynamic | Read from executing environment and saved files |
+| Slice assignment and runtime budgets | Static execution configuration | Conditions position modulo 12; measured Windows cost ? explicit 1.5 Ubuntu factor |
+| Byte-identity evidence | Dynamic development verification | Actual native R on saved exports, seedBase 20260101 only |
