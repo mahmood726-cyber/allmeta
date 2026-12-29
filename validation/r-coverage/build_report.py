@@ -13,7 +13,7 @@ def main(report_dir=D):
     D = Path(report_dir)
     for name in ('COVERAGE', 'DIFFERENCES'):
         text = (D/(name.lower()+'-round1.md')).read_text(encoding='utf-8')
-        (D/(name+'.md')).write_text(text, encoding='utf-8')
+        (D/(name+'.md')).write_text(text, encoding='utf-8', newline='\n')
     if (D/'round2-summary.json').exists():
         from round2_report import render
         render(D)

@@ -50,7 +50,7 @@ def load(p):
 
 
 def save(p, x):
-    p.write_text(json.dumps(x,indent=2,ensure_ascii=False,allow_nan=False)+'\n',encoding='utf-8')
+    p.write_text(json.dumps(x,indent=2,ensure_ascii=False,allow_nan=False)+'\n',encoding='utf-8',newline='\n')
 
 
 def finite(x):
@@ -164,7 +164,7 @@ def render(report_dir=D):
             r['fresh_engine_scope']=SCOPES[r['page']];r['fresh_records']=sum(x['page']==r['page'] for x in ledger)
     fields+= [c+'_round2' for c in CL if c+'_round2' not in fields]
     with (D/'coverage.csv').open('w',encoding='utf-8',newline='') as f:
-        writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(rows)
+        writer=csv.DictWriter(f,fieldnames=fields,lineterminator='\n');writer.writeheader();writer.writerows(rows)
     first=['HTA','nma-inconsistency','forest-plot','multi-outcome-ma','rare-events-glmm']
     summary=dict(base['summary']);summary.update(after_by_class=s['after_by_class'],after_total=s['after_total'],new_page_class_cells=s['after_total']-summary['before_total'],round2=s,
         first_round_candidate_defects=5,first_round_candidate_pages=first,
@@ -186,7 +186,7 @@ def render(report_dir=D):
         classes=[c for c in CL if any(r['page']==p and c in r['classes'] for r in ledger)]
         text.append('| '+p+' | '+esc(SCOPES[p])+' | '+', '.join(classes)+' |')
     text += ['','Applicability: zero/all-zero/all-one cells require a native count interface; generic effect/variance engines do not receive invented event counts. Native count models cannot accept arbitrary huge variances. Fisher-z correlations with valid integer n>3 cannot attain vi≥1e10. Rate inputs have unbounded counts: all-zero events are exercised, but “all patients had an event” is not a binomial rate model boundary.','',
-        'Reproduce from the repository root: `python validation/r-coverage/run_all.py --rscript <Rscript-path>`. No Playwright, WebR, package installation or network calls. Raw JSON is recreated in `.codex-scratch/fxY/raw/` (or `--output-dir`). The compact [per-case ledger](round2-ledger.jsonl) and [summary/provenance](round2-summary.json) are tracked; raw files are uploaded by the manual/weekly workflow.','',
+        'Reproduce from the repository root: `python validation/r-coverage/run_all.py --rscript <Rscript-path>`. No Playwright, WebR, package installation or network calls. Raw JSON is recreated in `.codex-scratch/fxY/raw/` (or `--output-dir`). The compact [per-case ledger](round2-ledger.jsonl) and [summary/provenance](round2-summary.json) are tracked; raw files are uploaded by the manual workflow.','',
         '| Component | Static choices | Dynamic evidence |','|---|---|---|',
         '| Fixtures | Explicit synthetic vectors/counts, no trial IDs or study dates | Same input hash used for both engines |',
         '| Transport | Inert DOM for inline function capture; numeric source unchanged | Canonical-LF source SHA256 and actual engine outputs |',
@@ -196,10 +196,10 @@ def render(report_dir=D):
     text += ['| '+p+' | '+esc(reason)+' |' for p,reason in sorted(s['skipped'].items())]
     text += ['','### Remaining queue','',', '.join(s['deferred'])+'. These pages are deferred, not claimed as covered in this round.','']
     coverage=(D/'coverage-round1.md').read_text(encoding='utf-8');pos=coverage.index('## How to read this map')
-    (D/'COVERAGE.md').write_text(coverage[:pos]+'\n'.join(text)+'\n'+coverage[pos:],encoding='utf-8')
+    (D/'COVERAGE.md').write_text(coverage[:pos]+'\n'.join(text)+'\n'+coverage[pos:],encoding='utf-8',newline='\n')
     diff=['## Round 2 — deterministic synthetic boundary checks','',
         f"{s['records']} configurations across {s['page_count']} pages. Dispositions: "+', '.join(f'{k}: {v}' for k,v in s['decisions'].items())+'.','',
-        'Every raw mismatch, refusal, formula comparison and unavailable oracle is retained in [round2-ledger.jsonl](round2-ledger.jsonl). Candidate engine defects below require source/UI follow-up before a user-visible defect is asserted; no page code was changed. Unresolved specialized likelihood discrepancies are labelled oracle unavailable, not silently resolved in favour of R.','',
+        'Every raw mismatch, refusal, formula comparison and unavailable oracle is retained in [round2-ledger.jsonl](round2-ledger.jsonl). Candidate engine defects below require source/UI follow-up before a user-visible defect is asserted; no page code was changed. The pages were run as they were at commit '+s['audited_commit'][:9]+'; later repairs are named where known. Unresolved specialized likelihood discrepancies are labelled oracle unavailable, not silently resolved in favour of R.','',
         'Formula adjudication uses positive-sum DL C (no catastrophic subtraction), scaled PM Q-root, and a scalar profile ML/REML likelihood including the zero boundary. k=2 REML has tau2=max(0,((y2−y1)^2−v1−v2)/2). UWLS uses the fixed-effect weighted mean and residual Q/(k−1) overdispersion. Generic effects are independently reconstructed from count inputs in R.','',
         '### New candidate engine defects','', '| Page | Input / method | Field | Page | R | Independent formula |','|---|---|---|---:|---:|---:|']
     candidates=[r for r in ledger if r['decision']=='page defect']
@@ -209,8 +209,8 @@ def render(report_dir=D):
     explanations={
         'dose-response-ma': 'The independent-covariance two-stage linear model has one dose-1 slope per study, so it reduces exactly to univariate REML on the supplied effects and variances. With equal variances, tau2=max(0, sample_variance(y)-v). With two studies, tau2=max(0,((y2-y1)^2-v1-v2)/2). The executed fitDR returns materially different uncertainty/heterogeneity at the tiny, huge and dominant boundaries; the table retains both raw R and formula values.',
         'multilevel-ma': 'With one effect per independent cluster, the two variance components are not separately identifiable, but their sum is the ordinary univariate REML tau2. For y=[0,10], v=[1e-20,1], that sum is 49.5; the mean is 4.95. The engine returns a much smaller variance sum and uncertainty. This is a total-variance error, not a disagreement about how to split unidentifiable components.',
-        'gosh': 'The actual inline DL pooling kernel refuses y=[0,10], v=[1e-20,1] when its subtraction-based C denominator cancels. Positive cross-products or the two-study DL formula give tau2=49.5 and mean=4.95. The refusal is fail-closed; it is a candidate numerical-range limitation, not a fabricated displayed estimate. Subset enumeration was not claimed as covered.',
-        'prediction-interval-ma': 'The HTS engine was additionally called with three studies to satisfy its k>=3 guard: y=[0,10,-3], v=[1e-20,1,2]. Positive-sum DL gives tau2=34.1666666667, mean=2.35971002119, SE=3.42284989493. The page returns nonfinite values. Raw metafor can also lose precision at this weight ratio; the independent stable formula adjudicates, not the default package output.'
+        'gosh': 'The actual inline DL pooling kernel refuses y=[0,10], v=[1e-20,1] when its subtraction-based C denominator cancels. Positive cross-products or the two-study DL formula give tau2=49.5 and mean=4.95. The refusal is fail-closed; it is a candidate numerical-range limitation, not a fabricated displayed estimate. Subset enumeration was not claimed as covered. Since repaired on main (#2297): run on main at 9751351ec, the same input gives tau2=49.5 and mean=4.95.',
+        'prediction-interval-ma': 'The HTS engine was additionally called with three studies to satisfy its k>=3 guard: y=[0,10,-3], v=[1e-20,1,2]. Positive-sum DL gives tau2=34.1666666667, mean=2.35971002119, SE=3.42284989493. The page returns nonfinite values. Raw metafor can also lose precision at this weight ratio; the independent stable formula adjudicates, not the default package output. Since repaired on main (#2297): run on main at 9751351ec, the same input gives tau2=34.1667, mean=2.35971 and SE=3.42285.'
     }
     for number,p in enumerate([p for p in s['selected_pages'] if p in s['candidate_pages']],6):
         diff+=['',f'### D{number:02d} - {p}', '', SCOPES[p], '', explanations.get(p,'The recorded engine result disagrees with the independent matched formula in the table above.'), '', 'Reproduce with `node validation/r-coverage/runs/round2-node.cjs '+p+' <output-directory>`. Exact vectors, normalized outputs and R warnings are regenerated by the root run_all.py command; the compact ledger records their input hashes.']
@@ -220,4 +220,4 @@ def render(report_dir=D):
         diff.append('| '+r['page']+' | '+r['case']+' / '+r['method']+' | '+(', '.join(r['raw_fields']) or 'unavailable')+' | '+(', '.join(r['formula_fields']) or 'none')+' | '+esc(r['decision']+'; '+r['note']+' '+(r['page_error'] or '')+' '+(r['R_error'] or ''))+' |')
     diff+=['','## First-round adjudication (preserved second-check text)','']
     old=(D/'differences-round1.md').read_text(encoding='utf-8');pos=old.index('## D01')
-    (D/'DIFFERENCES.md').write_text(old[:pos]+'\n'.join(diff)+'\n'+old[pos:],encoding='utf-8')
+    (D/'DIFFERENCES.md').write_text(old[:pos]+'\n'.join(diff)+'\n'+old[pos:],encoding='utf-8',newline='\n')
