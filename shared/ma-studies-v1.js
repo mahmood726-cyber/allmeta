@@ -231,6 +231,34 @@
 
   // ----- CSV interop ------------------------------------------------------
 
+  // Preserve quoted whitespace; tolerate padding around unquoted fields.
+  // A quote inside a name (5" tube, Smith "Tom") is part of the name, as spreadsheets read it. Only a quote that
+  // is never closed rejects the line, because the commas after it cannot be placed.
+  function _splitCSVLine(line) {
+    // After a closing quote, blanks up to the next comma are padding; anything else belongs to the field.
+    function moreText(l, k) { var end = l.indexOf(",", k); return l.slice(k, end < 0 ? l.length : end).trim() !== ""; }
+    var parts = [], field = "", quoted = false, inQuotes = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line.charAt(i);
+      if (inQuotes) {
+        if (ch === '"') {
+          if (line.charAt(i + 1) === '"') { field += '"'; i++; }
+          else inQuotes = false;
+        } else field += ch;
+      } else if (ch === ",") {
+        parts.push(quoted ? field : field.trim());
+        field = "";
+        quoted = false;
+      } else if (ch === '"' && !quoted && !field.trim()) {
+        field = "";
+        quoted = inQuotes = true;
+      } else if (!quoted || moreText(line, i)) field += ch;
+    }
+    if (inQuotes) return null;
+    parts.push(quoted ? field : field.trim());
+    return parts;
+  }
+
   /**
    * Parse a permissive CSV of `label, est, se[, year[, group[, moderator]]]`.
    * Blank lines and lines starting with `#` are ignored.
@@ -241,13 +269,15 @@
     if (typeof text !== "string") return [];
     var lines = text.split(/\r?\n/);
     var rows = [];
+    var numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
       if (!line || line.charAt(0) === "#") continue;
-      var parts = line.split(/\s*,\s*/);
-      if (parts.length < 3) continue;
-      var est = parseFloat(parts[1]);
-      var se = parseFloat(parts[2]);
+      var parts = _splitCSVLine(line);
+      if (!parts || parts.length < 3) continue;
+      if (!numeric.test(parts[1].trim()) || !numeric.test(parts[2].trim())) continue;
+      var est = Number(parts[1]);
+      var se = Number(parts[2]);
       if (!isFiniteNumber(est) || !isFiniteNumber(se) || se <= 0) continue;
       var year = parts.length > 3 && parts[3].length ? parseFloat(parts[3]) : null;
       var group = parts.length > 4 && parts[4].length ? parts[4] : null;
@@ -266,8 +296,8 @@
 
   function _csvQuote(s) {
     if (s == null) return "";
-    var x = String(s);
-    return /[,"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
+    var x = String(s).replace(/[\r\n]+/g, " "); // one study per line: the reader splits lines first
+    return /[,"]|^\s*#|^\s|\s$/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
   }
 
   function toCSV(studies) {
