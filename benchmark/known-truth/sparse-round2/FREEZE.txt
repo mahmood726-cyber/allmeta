@@ -15,7 +15,7 @@ fits, candidate, rules, grid, seeds, generator, scorer and bars are unchanged.
 The protocol change is only the dated Additions entry. Native-R identity checks
 use development seedBase 20260101 only (16 and 64 datasets; N=2,3,4; smoke N=5).
 Changed files:
-sha256 ed5544f65bfac8e43e9963dbbda6e859553710f14e18bac91cd566c991413409 .github/workflows/sparse-round2-benchmark.yml
+sha256 d20f5d88d6062123f4a2e7ac19ba7545b749d166775811c52901b6d452a698f7 .github/workflows/sparse-round2-benchmark.yml
 sha256 51a962b1526a04bf967f2174198d41a7c21225618ff0641190592fc49f8cebed .github/scripts/sparse_round2_gate.py
 sha256 1e67776e591e21a86fab10ac69c7f73141ccc025207bdcfd4af21a18174424a3 benchmark/known-truth/sparse-round2/r-run-round2.cjs
 sha256 e0427b4b3fde28e696c74b58edbfa1bcdccc062ec8e832a4c72930adcf6cb2ec benchmark/known-truth/sparse-round2/slicing.test.cjs
