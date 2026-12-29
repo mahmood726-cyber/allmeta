@@ -46,7 +46,7 @@ not an automatic replacement of historical findings with current-main results.
 
 `build_report.py` and `round2_report.render()` use only committed small inputs and
 write only their specified report directory. Verification renders twice in a
-temporary directory and compares bytes. `round2_report.summarize()` needs raw
+temporary directory and compares bytes (line endings aside). `round2_report.summarize()` needs raw
 engine/R outputs; invoke it through `run_all.py --summarize-only --raw-dir <bundle>`
 (round-two files live in `<bundle>/round2/`). Partial `--pages` runs cannot claim a
 full regeneration.

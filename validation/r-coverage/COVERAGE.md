@@ -61,7 +61,7 @@ The first-round narrative and its five candidates are preserved below verbatim. 
 
 Applicability: zero/all-zero/all-one cells require a native count interface; generic effect/variance engines do not receive invented event counts. Native count models cannot accept arbitrary huge variances. Fisher-z correlations with valid integer n>3 cannot attain vi≥1e10. Rate inputs have unbounded counts: all-zero events are exercised, but “all patients had an event” is not a binomial rate model boundary.
 
-Reproduce from the repository root: `python validation/r-coverage/run_all.py --rscript <Rscript-path>`. No Playwright, WebR, package installation or network calls. Raw JSON is recreated in `.codex-scratch/fxY/raw/` (or `--output-dir`). The compact [per-case ledger](round2-ledger.jsonl) and [summary/provenance](round2-summary.json) are tracked; raw files are uploaded by the manual/weekly workflow.
+Reproduce from the repository root: `python validation/r-coverage/run_all.py --rscript <Rscript-path>`. No Playwright, WebR, package installation or network calls. Raw JSON is recreated in `.codex-scratch/fxY/raw/` (or `--output-dir`). The compact [per-case ledger](round2-ledger.jsonl) and [summary/provenance](round2-summary.json) are tracked; raw files are uploaded by the manual workflow.
 
 | Component | Static choices | Dynamic evidence |
 |---|---|---|

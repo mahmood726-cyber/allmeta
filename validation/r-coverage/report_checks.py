@@ -90,11 +90,13 @@ def check_render(d, check):
     from build_report import main
     names = ['COVERAGE.md', 'DIFFERENCES.md', 'coverage.csv', 'summary.json']
     inputs = names + ['coverage-round1.md', 'differences-round1.md', 'round1-baseline.json', 'round2-summary.json', 'round2-ledger.jsonl']
-    before = {name: (d/name).read_bytes() for name in names}
+    # Git may check the reports out with Windows line endings; only the content is compared.
+    lf = lambda path: path.read_bytes().replace(b'\r\n', b'\n')
+    before = {name: lf(d/name) for name in names}
     with tempfile.TemporaryDirectory(prefix='r-coverage-reports-') as tmp:
         output = Path(tmp)
         for name in inputs:
             shutil.copyfile(d/name, output/name)
         for _ in range(2):
             main(output)
-            check('report builder is byte-identical to committed reports', all((output/name).read_bytes() == data for name, data in before.items()))
+            check('report builder is byte-identical to committed reports', all(lf(output/name) == data for name, data in before.items()))
