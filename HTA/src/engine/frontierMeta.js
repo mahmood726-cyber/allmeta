@@ -47,6 +47,16 @@ if (typeof globalThis !== 'undefined' && !globalThis.AlmAndrewsKasy && typeof re
 // Individual Patient Data synthesis - the gold standard
 // ============================================================================
 
+// Some methods in this file were placeholders that returned the same numbers whatever the data. Such a method now
+// refuses with this error instead, so that a made-up result cannot be taken for an analysis. Callers can test
+// err.notImplemented (or err.code === 'NOT_IMPLEMENTED').
+function htaNotImplemented(what, why) {
+    const err = new Error(what + ' is not implemented: ' + why + '. No result is returned.');
+    err.code = 'NOT_IMPLEMENTED';
+    err.notImplemented = true;
+    return err;
+}
+
 class IPDMetaAnalysis {
     constructor() {
         this.models = ['one-stage', 'two-stage', 'ipd-nma'];
@@ -9069,35 +9079,7 @@ class RealWorldEvidenceFDA {
      * Aligns with FDA guidance on RWE for regulatory decisions
      */
     designRWEStudy(researchQuestion, availableData, options = {}) {
-        const studyDesigns = {
-            effectiveness: ['cohort', 'case-control', 'self-controlled', 'target-trial-emulation'],
-            safety: ['cohort', 'self-controlled-case-series', 'case-crossover', 'sentinel-analysis'],
-            adherence: ['cohort', 'medication-possession-ratio', 'time-to-discontinuation'],
-            utilization: ['cohort', 'interrupted-time-series', 'difference-in-differences']
-        };
-
-        const selectedDesign = this._selectOptimalDesign(researchQuestion, availableData, studyDesigns);
-
-        // Target Trial Emulation framework (Hernan & Robins)
-        const targetTrial = this._emulateTargetTrial(researchQuestion, availableData);
-
-        return {
-            researchQuestion: researchQuestion,
-            recommendedDesign: selectedDesign,
-            targetTrialEmulation: targetTrial,
-            protocol: {
-                eligibility: this._defineEligibility(researchQuestion, availableData),
-                exposure: this._defineExposure(researchQuestion),
-                comparator: this._defineComparator(researchQuestion, availableData),
-                outcomes: this._defineOutcomes(researchQuestion),
-                followUp: this._defineFollowUp(researchQuestion),
-                causalContrast: this._defineCausalContrast(researchQuestion)
-            },
-            biasAssessment: this._assessPotentialBiases(selectedDesign, availableData),
-            confoundingControl: this._planConfoundingControl(availableData),
-            sensitivityAnalyses: this._planSensitivityAnalyses(selectedDesign),
-            fdaSubmissionReadiness: this._assessSubmissionReadiness(selectedDesign, availableData)
-        };
+        throw htaNotImplemented('RealWorldEvidenceFDA.designRWEStudy', 'the design choice, bias assessment and "submission readiness" (score 0.85, ready) were fixed text and numbers that did not depend on the question or the data');
     }
 
     /**
@@ -9105,37 +9087,7 @@ class RealWorldEvidenceFDA {
      * FDA Guidance: Considerations for External Controls (2023)
      */
     constructExternalControlArm(singleArmTrial, rwdSources, options = {}) {
-        const propensityModel = options.propensityModel || 'logistic';
-        const matchingMethod = options.matchingMethod || 'optimal';
-
-        // Assess comparability
-        const comparability = this._assessComparability(singleArmTrial, rwdSources);
-
-        // Propensity score methods
-        const psAnalysis = {
-            model: this._fitPropensityModel(singleArmTrial, rwdSources, propensityModel),
-            overlap: this._assessOverlap(singleArmTrial, rwdSources),
-            balance: this._assessCovariateBalance(singleArmTrial, rwdSources),
-            trimming: this._applyTrimming(options.trimThreshold || 0.1)
-        };
-
-        // Matching or weighting
-        const adjustedComparison = matchingMethod === 'weighting' ?
-            this._applyIPTW(singleArmTrial, rwdSources, psAnalysis) :
-            this._applyMatching(singleArmTrial, rwdSources, psAnalysis, matchingMethod);
-
-        return {
-            trialPopulation: singleArmTrial,
-            externalControl: adjustedComparison.controlArm,
-            comparabilityAssessment: comparability,
-            propensityScoreAnalysis: psAnalysis,
-            adjustmentMethod: matchingMethod,
-            balanceDiagnostics: adjustedComparison.balance,
-            effectEstimate: this._estimateTreatmentEffect(adjustedComparison),
-            sensitivityToUnmeasuredConfounding: this._eSensitivityAnalysis(adjustedComparison),
-            regulatoryConsiderations: this._generateRegulatoryConsiderations(comparability, adjustedComparison),
-            limitations: this._documentLimitations(singleArmTrial, rwdSources, adjustedComparison)
-        };
+        throw htaNotImplemented('RealWorldEvidenceFDA.constructExternalControlArm', 'no propensity model is fitted: it returned AUC 0.78, "calibration: Good", and a fixed effect estimate for any data');
     }
 
     /**
@@ -9288,7 +9240,7 @@ class RealWorldEvidenceFDA {
     }
 
     _assessSubmissionReadiness(design, data) {
-        return { ready: true, score: 0.85, gaps: [] };
+        throw htaNotImplemented('RealWorldEvidenceFDA._assessSubmissionReadiness', 'it returned ready, score 0.85 for any design and data');
     }
 
     _assessComparability(trial, rwd) {
@@ -9296,7 +9248,7 @@ class RealWorldEvidenceFDA {
     }
 
     _fitPropensityModel(trial, rwd, model) {
-        return { model: model, auc: 0.78, calibration: 'Good' };
+        throw htaNotImplemented('RealWorldEvidenceFDA._fitPropensityModel', 'it returned AUC 0.78 and "calibration: Good" for any data');
     }
 
     _assessOverlap(trial, rwd) {
@@ -10442,29 +10394,15 @@ class AdaptiveTrialDesigns {
     }
 
     _unblindedSSR(interimData, original, method) {
-        const observedEffect = interimData.observedEffect;
-        const conditionalPower = this._calculateConditionalPower(interimData, original);
-
-        let newN = original.n;
-        if (method === 'promising-zone' && conditionalPower >= 0.3 && conditionalPower <= 0.8) {
-            newN = this._calculateNForTargetPower(interimData, 0.9);
-        }
-
-        return {
-            observedVariance: interimData.observedVariance,
-            observedEffect: observedEffect,
-            newN: Math.min(newN, original.maxN || original.n * 2),
-            conditionalPower: conditionalPower,
-            recommendation: this._makeSSRRecommendation(conditionalPower, method)
-        };
+        throw htaNotImplemented('AdaptiveTrialDesigns._unblindedSSR', 'conditional power and the new sample size are not calculated: it returned conditional power 0.65 for any interim data, and a new N that was the smaller of 450 and the maximum N (twice the planned N when no maximum was given) for the "promising-zone" method and the planned N for any other method; blinded re-estimation (variance ratio) is a real calculation');
     }
 
     _calculateConditionalPower(interimData, original) {
-        return 0.65; // Simplified
+        throw htaNotImplemented('AdaptiveTrialDesigns._calculateConditionalPower', 'it returned 0.65 for any interim data');
     }
 
     _calculateNForTargetPower(interimData, targetPower) {
-        return 450; // Simplified
+        throw htaNotImplemented('AdaptiveTrialDesigns._calculateNForTargetPower', 'it returned 450 for any interim data');
     }
 
     _makeSSRRecommendation(cp, method) {
@@ -19568,43 +19506,7 @@ class MissingDataMethods {
      * Handles missing individual patient data
      */
     multipleImputationIPD(ipdData, options = {}) {
-        const {
-            variables = [],
-            outcome = 'outcome',
-            treatment = 'treatment',
-            study = 'study',
-            m = 20, // Number of imputations
-            method = 'mice', // 'mice', 'mi-bayes', 'two-fold-fcs'
-            multilevel = true
-        } = options;
-
-        // Assess missing data patterns
-        const missingness = this._assessMissingness(ipdData, variables);
-
-        // Perform multiple imputation
-        const imputedDatasets = this._performMI(ipdData, variables, m, method, multilevel);
-
-        // Analyze each imputed dataset
-        const analyses = imputedDatasets.map(imp =>
-            this._analyzeImputedData(imp, outcome, treatment, study)
-        );
-
-        // Pool results (Rubin's rules)
-        const pooled = this._rubinsRules(analyses);
-
-        // Fraction of missing information
-        const fmi = this._calculateFMI(analyses, pooled);
-
-        return {
-            method: 'multiple-imputation-ipd',
-            missingness,
-            nImputations: m,
-            imputationMethod: method,
-            pooledResults: pooled,
-            fractionMissingInfo: fmi,
-            diagnostics: this._miDiagnostics(imputedDatasets, variables),
-            sensitivity: this._miSensitivity(ipdData, pooled, options)
-        };
+        throw htaNotImplemented('MissingDataMethods.multipleImputationIPD', 'no imputation model exists here: it returned estimate 0.2, SE 0.05, 15% missing, converged and robust for any data');
     }
 
     /**
@@ -19612,43 +19514,7 @@ class MissingDataMethods {
      * Different outcomes assumed for missing data patterns
      */
     patternMixtureModel(data, options = {}) {
-        const {
-            outcome = 'outcome',
-            treatment = 'treatment',
-            timeVar = 'time',
-            dropoutVar = 'dropout',
-            patterns = 'identify', // 'identify', 'specified'
-            identifyingRestriction = 'ccmv' // 'ccmv', 'acmv', 'nfd', 'j2r', 'cir'
-        } = options;
-
-        // Identify dropout patterns
-        const dropoutPatterns = this._identifyDropoutPatterns(data, dropoutVar, timeVar);
-
-        // Fit pattern-specific models
-        const patternModels = dropoutPatterns.map(p =>
-            this._fitPatternModel(data.filter(d => d.pattern === p.id), outcome, treatment, timeVar)
-        );
-
-        // Apply identifying restriction
-        const identified = this._applyIdentifyingRestriction(patternModels, identifyingRestriction);
-
-        // Combine across patterns
-        const combined = this._combinePatternEstimates(identified, dropoutPatterns);
-
-        // Sensitivity to restriction choice
-        const sensitivity = ['ccmv', 'acmv', 'nfd', 'j2r', 'cir'].map(restriction => ({
-            restriction,
-            estimate: this._applyIdentifyingRestriction(patternModels, restriction).combined
-        }));
-
-        return {
-            method: 'pattern-mixture-model',
-            patterns: dropoutPatterns,
-            identifyingRestriction,
-            treatmentEffect: combined,
-            sensitivity,
-            interpretation: this._interpretPMM(combined, sensitivity)
-        };
+        throw htaNotImplemented('MissingDataMethods.patternMixtureModel', 'no pattern-mixture model exists here: it returned 0.18 (SE 0.06) for any data');
     }
 
     /**
@@ -19656,41 +19522,7 @@ class MissingDataMethods {
      * Adds offset to missing outcomes
      */
     deltaAdjustment(data, options = {}) {
-        const {
-            outcome = 'outcome',
-            treatment = 'treatment',
-            missingIndicator = 'missing',
-            deltaRange = { min: -2, max: 2, step: 0.5 },
-            differentialByArm = true
-        } = options;
-
-        // Generate delta values
-        const deltas = [];
-        for (let d = deltaRange.min; d <= deltaRange.max; d += deltaRange.step) {
-            deltas.push(d);
-        }
-
-        // Analyze for each delta
-        const deltaAnalyses = deltas.map(delta => {
-            const adjusted = this._applyDelta(data, outcome, missingIndicator, delta, treatment, differentialByArm);
-            const result = this._analyzeAdjusted(adjusted, outcome, treatment);
-            return { delta, ...result };
-        });
-
-        // Find tipping point
-        const tippingPoint = this._findTippingPoint(deltaAnalyses);
-
-        // Visualize delta-effect relationship
-        const visualization = this._deltaVisualization(deltaAnalyses);
-
-        return {
-            method: 'delta-adjustment',
-            deltaRange,
-            analyses: deltaAnalyses,
-            tippingPoint,
-            conclusion: this._interpretDeltaAnalysis(tippingPoint),
-            visualization
-        };
+        throw htaNotImplemented('MissingDataMethods.deltaAdjustment', 'the analysis after each delta is not implemented: it returned 0.15 (SE 0.05) at every delta, so no tipping point could ever be found');
     }
 
     /**
@@ -19698,37 +19530,7 @@ class MissingDataMethods {
      * Joint model for outcome and missingness
      */
     selectionModel(data, options = {}) {
-        const {
-            outcome = 'outcome',
-            treatment = 'treatment',
-            covariates = [],
-            missingIndicator = 'missing',
-            selectionType = 'pattern-mixture' // 'pattern-mixture', 'selection', 'shared-parameter'
-        } = options;
-
-        // Fit joint model
-        const fit = this._fitSelectionModel(data, outcome, treatment, covariates, missingIndicator, selectionType);
-
-        // Extract treatment effect adjusted for selection
-        const adjustedEffect = this._extractAdjustedEffect(fit);
-
-        // Selection parameters
-        const selectionParams = this._extractSelectionParameters(fit);
-
-        // Test for informative missingness
-        const informativeTest = this._testInformativeMissingness(fit);
-
-        return {
-            method: 'selection-model',
-            selectionType,
-            adjustedEffect,
-            selectionParameters: selectionParams,
-            informativeTest,
-            comparison: {
-                complete_case: this._completeCase(data, outcome, treatment),
-                adjusted: adjustedEffect
-            }
-        };
+        throw htaNotImplemented('MissingDataMethods.selectionModel', 'no selection model exists here: it returned 0.20 (SE 0.06), rho 0.3 and p 0.03 for any data');
     }
 
     /**
@@ -19736,93 +19538,82 @@ class MissingDataMethods {
      * Reference-based imputation for sensitivity
      */
     controlledMI(data, options = {}) {
-        const {
-            outcome = 'outcome',
-            treatment = 'treatment',
-            reference = 'control',
-            m = 20,
-            assumptions = ['mar', 'j2r', 'cir', 'cr', 'lmcf']
-        } = options;
-
-        // Perform controlled imputation under each assumption
-        const results = assumptions.map(assumption => {
-            const imputed = this._controlledImputation(data, outcome, treatment, reference, m, assumption);
-            const pooled = this._analyzeControlledMI(imputed, outcome, treatment);
-            return { assumption, ...pooled };
-        });
-
-        return {
-            method: 'controlled-mi',
-            reference,
-            assumptions,
-            results,
-            summary: this._summarizeControlledMI(results),
-            robustness: this._assessRobustness(results)
-        };
+        throw htaNotImplemented('MissingDataMethods.controlledMI', 'no reference-based imputation exists here: it returned 0.18 (SE 0.06) under every assumption');
     }
 
     // Helper methods
     _assessMissingness(data, variables) {
-        return variables.reduce((m, v) => ({
-            ...m,
-            [v]: {
-                missing: data.filter(d => d[v] === null || d[v] === undefined).length,
-                percent: 0.15
-            }
-        }), {});
+        return variables.reduce((m, v) => {
+            const missing = data.filter(d => d[v] === null || d[v] === undefined).length;
+            // share of the rows with this variable missing (0 to 1), counted from the data
+            return { ...m, [v]: { missing, percent: data.length ? missing / data.length : 0 } };
+        }, {});
     }
 
     _performMI(data, variables, m, method, multilevel) {
-        return Array(m).fill(null).map(() => [...data]);
+        throw htaNotImplemented('MissingDataMethods._performMI', 'no values are imputed: it returned m copies of the data with nothing imputed');
     }
 
     _analyzeImputedData(imp, outcome, treatment, study) {
-        return { estimate: 0.2, se: 0.05 };
+        throw htaNotImplemented('MissingDataMethods._analyzeImputedData', 'it returned estimate 0.2, SE 0.05 for any data');
     }
 
     _rubinsRules(analyses) {
-        const Q = analyses.reduce((s, a) => s + a.estimate, 0) / analyses.length;
-        const U = analyses.reduce((s, a) => s + a.se * a.se, 0) / analyses.length;
-        const B = analyses.reduce((s, a) => s + Math.pow(a.estimate - Q, 2), 0) / (analyses.length - 1);
-        const T = U + (1 + 1 / analyses.length) * B;
-        const zCrit = this._normalQuantile(0.975);
-        return { estimate: Q, se: Math.sqrt(T), ci95: [Q - zCrit * Math.sqrt(T), Q + zCrit * Math.sqrt(T)] };
+        // Rubin (1987): Qbar, within variance U, between variance B, total T = U + (1 + 1/m) B.
+        // The interval uses Student t on df = (m - 1) (1 + 1/r)^2, r = (1 + 1/m) B / U (normal when B = 0).
+        const m = analyses.length;
+        if (!(m >= 2)) throw new Error("Rubin's rules need at least 2 imputed analyses (got " + m + ').');
+        const Q = analyses.reduce((s, a) => s + a.estimate, 0) / m;
+        const U = analyses.reduce((s, a) => s + a.se * a.se, 0) / m;
+        const B = analyses.reduce((s, a) => s + Math.pow(a.estimate - Q, 2), 0) / (m - 1);
+        const T = U + (1 + 1 / m) * B;
+        const between = (1 + 1 / m) * B;
+        const df = between > 0 ? (U > 0 ? (m - 1) * Math.pow(1 + U / between, 2) : m - 1) : Infinity;
+        // beyond 1e6 df the t and normal quantiles agree to 6 digits; the normal one avoids evaluating t at huge df
+        const crit = df <= 1e6 ? this._tQuantile975(df) : this._normalQuantile(0.975);
+        return { estimate: Q, se: Math.sqrt(T), df, ci95: [Q - crit * Math.sqrt(T), Q + crit * Math.sqrt(T)] };
+    }
+
+    /** Two-sided 95% critical value of t for df >= 1, not necessarily whole (R qt(0.975, df)). */
+    _tQuantile975(df) {
+        let lo = 1.9, hi = 13; // qt(0.975, Inf) = 1.96, qt(0.975, 1) = 12.706
+        for (let i = 0; i < 80; i++) {
+            const mid = (lo + hi) / 2;
+            if (AlmTail.ptUpper(mid, df) > 0.025) lo = mid; else hi = mid;
+        }
+        return (lo + hi) / 2;
     }
 
     _calculateFMI(analyses, pooled) {
-        return 0.15;
+        throw htaNotImplemented('MissingDataMethods._calculateFMI', 'it returned 0.15 for any data');
     }
 
     _miDiagnostics(datasets, variables) {
-        return { convergence: true, mixing: 'adequate' };
+        throw htaNotImplemented('MissingDataMethods._miDiagnostics', 'it returned "converged, mixing adequate" for any data');
     }
 
     _miSensitivity(data, pooled, options) {
-        return { robust: true };
+        throw htaNotImplemented('MissingDataMethods._miSensitivity', 'it returned "robust" for any data');
     }
 
     _identifyDropoutPatterns(data, dropout, time) {
-        return [
-            { id: 1, description: 'Completers', n: data.length * 0.7 },
-            { id: 2, description: 'Early dropout', n: data.length * 0.2 },
-            { id: 3, description: 'Late dropout', n: data.length * 0.1 }
-        ];
+        throw htaNotImplemented('MissingDataMethods._identifyDropoutPatterns', 'the dropout variable is not read: it split the rows 70% / 20% / 10% into completers, early and late dropout for any data');
     }
 
     _fitPatternModel(patternData, outcome, treatment, time) {
-        return { effect: 0.15, se: 0.05 };
+        throw htaNotImplemented('MissingDataMethods._fitPatternModel', 'it returned effect 0.15, SE 0.05 for any data');
     }
 
     _applyIdentifyingRestriction(models, restriction) {
-        return { combined: 0.18, models };
+        throw htaNotImplemented('MissingDataMethods._applyIdentifyingRestriction', 'it returned 0.18 for any models and any restriction');
     }
 
     _combinePatternEstimates(identified, patterns) {
-        return { estimate: 0.18, se: 0.06, ci95: [0.06, 0.30] };
+        throw htaNotImplemented('MissingDataMethods._combinePatternEstimates', 'it returned 0.18 (SE 0.06) for any data');
     }
 
     _interpretPMM(combined, sensitivity) {
-        return 'Treatment effect robust to missing data assumptions';
+        throw htaNotImplemented('MissingDataMethods._interpretPMM', 'it returned "robust to missing data assumptions" for any result');
     }
 
     _applyDelta(data, outcome, missing, delta, treatment, differential) {
@@ -19833,7 +19624,7 @@ class MissingDataMethods {
     }
 
     _analyzeAdjusted(data, outcome, treatment) {
-        return { estimate: 0.15, se: 0.05, significant: true };
+        throw htaNotImplemented('MissingDataMethods._analyzeAdjusted', 'it returned 0.15 (SE 0.05), significant, for any data');
     }
 
     _findTippingPoint(analyses) {
@@ -19851,40 +19642,40 @@ class MissingDataMethods {
     }
 
     _fitSelectionModel(data, outcome, treatment, covariates, missing, type) {
-        return {};
+        throw htaNotImplemented('MissingDataMethods._fitSelectionModel', 'no model is fitted: it returned an empty object');
     }
 
     _extractAdjustedEffect(fit) {
-        return { estimate: 0.20, se: 0.06, ci95: [0.08, 0.32] };
+        throw htaNotImplemented('MissingDataMethods._extractAdjustedEffect', 'it returned 0.20 (SE 0.06) for any fit');
     }
 
     _extractSelectionParameters(fit) {
-        return { rho: 0.3, se: 0.1 };
+        throw htaNotImplemented('MissingDataMethods._extractSelectionParameters', 'it returned rho 0.3 (SE 0.1) for any fit');
     }
 
     _testInformativeMissingness(fit) {
-        return { informative: true, pValue: 0.03 };
+        throw htaNotImplemented('MissingDataMethods._testInformativeMissingness', 'it returned "informative", p 0.03 for any fit');
     }
 
     _completeCase(data, outcome, treatment) {
-        return { estimate: 0.22, se: 0.05 };
+        throw htaNotImplemented('MissingDataMethods._completeCase', 'it returned 0.22 (SE 0.05) for any data');
     }
 
     _controlledImputation(data, outcome, treatment, reference, m, assumption) {
-        return Array(m).fill(null).map(() => [...data]);
+        throw htaNotImplemented('MissingDataMethods._controlledImputation', 'no values are imputed: it returned m copies of the data with nothing imputed');
     }
 
     _analyzeControlledMI(imputed, outcome, treatment) {
-        return { estimate: 0.18, se: 0.06, ci95: [0.06, 0.30] };
+        throw htaNotImplemented('MissingDataMethods._analyzeControlledMI', 'it returned 0.18 (SE 0.06) for any data');
     }
 
     _summarizeControlledMI(results) {
-        return { range: [0.12, 0.25], robust: true };
+        throw htaNotImplemented('MissingDataMethods._summarizeControlledMI', 'it returned range 0.12 to 0.25, "robust", for any results');
     }
 
     _assessRobustness(results) {
         const estimates = results.map(r => r.estimate);
-        return { min: Math.min(...estimates), max: Math.max(...estimates), robust: true };
+        return { min: Math.min(...estimates), max: Math.max(...estimates) };
     }
 
     _normalQuantile(p) {
