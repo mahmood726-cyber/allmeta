@@ -223,6 +223,28 @@ def test_parseCSV_requires_complete_numeric_tokens(column, token):
                    for label in ["valid", "quoted"]]
 
 
+@pytest.mark.parametrize("line,label", [
+    ('Smith "Tom" 2020,0.2,0.1', 'Smith "Tom" 2020'), ('5" tube,0.2,0.1', '5" tube'),
+    ('"Smith" 2020 ,0.2,0.1', 'Smith 2020'),
+])
+def test_parseCSV_keeps_studies_with_a_quote_inside_the_name(line, label):
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        console.log(JSON.stringify([M.parseCSV({json.dumps(line)}), M.parseCSV('"never closed, 0.2,0.1')]));
+    """)
+    assert [(r["label"], r["est"], r["se"]) for r in out[0]] == [(label, 0.2, 0.1)]
+    assert out[1] == []
+
+
+@pytest.mark.parametrize("label,back", [("#3 trial", "#3 trial"), ("two\nlines", "two lines")])
+def test_toCSV_never_loses_a_study_through_its_name(label, back):
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        console.log(JSON.stringify(M.parseCSV(M.toCSV([{{label: {json.dumps(label)}, est: 0.2, se: 0.1}}]))));
+    """)
+    assert [r["label"] for r in out] == [back]
+
+
 def test_parseCSV_drops_bad_rows():
     out = _run_node(f"""
         const M = require({json.dumps(str(MODULE))});

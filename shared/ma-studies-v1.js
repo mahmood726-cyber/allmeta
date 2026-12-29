@@ -232,8 +232,11 @@
   // ----- CSV interop ------------------------------------------------------
 
   // Preserve quoted whitespace; tolerate padding around unquoted fields.
-  // Malformed quoting rejects the line rather than shifting study columns.
+  // A quote inside a name (5" tube, Smith "Tom") is part of the name, as spreadsheets read it. Only a quote that
+  // is never closed rejects the line, because the commas after it cannot be placed.
   function _splitCSVLine(line) {
+    // After a closing quote, blanks up to the next comma are padding; anything else belongs to the field.
+    function moreText(l, k) { var end = l.indexOf(",", k); return l.slice(k, end < 0 ? l.length : end).trim() !== ""; }
     var parts = [], field = "", quoted = false, inQuotes = false;
     for (var i = 0; i < line.length; i++) {
       var ch = line.charAt(i);
@@ -246,13 +249,10 @@
         parts.push(quoted ? field : field.trim());
         field = "";
         quoted = false;
-      } else if (ch === '"') {
-        if (quoted || field.trim()) return null;
+      } else if (ch === '"' && !quoted && !field.trim()) {
         field = "";
         quoted = inQuotes = true;
-      } else if (quoted) {
-        if (!/\s/.test(ch)) return null;
-      } else field += ch;
+      } else if (!quoted || moreText(line, i)) field += ch;
     }
     if (inQuotes) return null;
     parts.push(quoted ? field : field.trim());
@@ -296,8 +296,8 @@
 
   function _csvQuote(s) {
     if (s == null) return "";
-    var x = String(s);
-    return /[,"\n]|^\s|\s$/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
+    var x = String(s).replace(/[\r\n]+/g, " "); // one study per line: the reader splits lines first
+    return /[,"]|^\s*#|^\s|\s$/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
   }
 
   function toCSV(studies) {
