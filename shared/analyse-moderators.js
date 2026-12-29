@@ -46,8 +46,13 @@
       var nd = Object.keys(distinct).length;
       // A malformed cell must not hide a numeric candidate. The fit filters
       // individual rows and explains exclusions, including insufficient data.
-      if (numeric) out.push({ index: j, name: String(h), kind: "numeric" });
-      else if (nd <= Math.max(2, Math.floor(filled.length / 2))) out.push({ index: j, name: String(h), kind: "group" });
+      // Categories can hold numbers too ("2", "2/3", "3"), so a mixed column that
+      // repeats its values is offered both ways, the more likely reading first.
+      var nNum = nums.filter(isFinite).length, asNumber = { index: j, name: String(h), kind: "numeric" }, asGroup = { index: j, name: String(h), kind: "group" };
+      var grouped = nNum < filled.length && nd <= Math.max(2, Math.floor(filled.length / 2));
+      if (numeric && grouped) out.push.apply(out, nNum * 2 > filled.length ? [asNumber, asGroup] : [asGroup, asNumber]);
+      else if (numeric) out.push(asNumber);
+      else if (grouped) out.push(asGroup);
     });
     return out;
   }

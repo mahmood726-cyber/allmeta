@@ -33,6 +33,16 @@ test('partly numeric moderator excludes named rows, keeps the fit, and explains 
   expect(errors).toEqual([]);
 });
 
+test('a phase column holding 2 and 2/3 can be read as groups or as a number',async({page})=>{
+  await page.goto('/analyse-my-data/');
+  const ph=['2','2/3','2/3','2','2/3','2/3'];
+  await page.locator('#data').fill('study,yi,sei,phase\n'+ph.map((x,i)=>`S${i},${[.1,.3,.2,.8,.5,.9][i]},.2,${x}`).join('\n')); await page.locator('#go').click();
+  await expect(page.locator('#mod-col option')).toHaveText(['phase (groups: subgroup analysis)','phase (number: regression)']);
+  await expect(page.locator('#mod-out')).toContainText('Test for difference between groups');
+  await page.locator('#mod-col').selectOption({label:'phase (number: regression)'});
+  await expect(page.locator('#mod-out')).toContainText('at least 3');
+});
+
 test('effect/SE confidence limits are not offered as exploratory moderators',async({page})=>{
   await page.goto('/analyse-my-data/');
   const text='study,yi,sei,lower,upper\nA,.1,.1,-.096,.296\nB,.3,.2,-.092,.692\nC,.2,.1,.004,.396\nD,.4,.3,-.188,.988';

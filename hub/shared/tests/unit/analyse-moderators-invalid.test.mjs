@@ -37,9 +37,19 @@ test('missing and invalid cells are accounted for with original data rows and re
 
 for (const k of [0,1,2]) test(`fewer than 3 numeric rows: ${k} remain; candidate and exclusion details survive refusal`,()=>{
   const {table,det,fx,cell}=input(ref.moderator.map((v,i)=>i<k?v:(k?'oops':'')));
-  assert.equal(M.extraColumns(table,det).find(c=>c.name==='moderator')?.kind,'numeric');
+  assert.ok(M.extraColumns(table,det).some(c=>c.name==='moderator'&&c.kind==='numeric'));
   const r=M.metaReg(fx,cell);
   assert.equal(r.ok,false); assert.match(r.error,/at least 3/);
   assert.equal(r.k,k); assert.equal(r.excluded,6-k);
   assert.deepEqual(r.excludedRows.map(s=>s.row),Array.from({length:6-k},(_,i)=>i+k+1));
+});
+
+test('a category column that holds some numbers is still offered as groups',()=>{
+  const kinds=x=>{const {table,det}=input(x);return M.extraColumns(table,det).filter(c=>c.name==='moderator').map(c=>c.kind);};
+  assert.deepEqual(kinds(['2','2/3','2/3','2','2/3','2/3']),['group','numeric']);
+  assert.deepEqual(kinds(['2','2/3','2','2','2/3','2']),['numeric','group']);
+  assert.deepEqual(kinds(['1','2','1','2','1','2']),['numeric']);
+  const {table,det,fx,cell}=input(['2','2/3','2/3','2','2/3','2/3']);
+  assert.equal(M.subgroups(fx,cell).groups.length,2);
+  assert.match(M.rScript(table,det,fx),/group <- c\("2", "2\/3"/);
 });
