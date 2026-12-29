@@ -26,6 +26,18 @@ window.HTML_APPS_PROJECTS = [
     tags: ["start-here", "data-import", "validation", "guided", "metafor", "methods-text", "plain-language"]
   },
   {
+    name: "Published-review checker",
+    folder: "allmeta/review-checker",
+    path: "./review-checker/",
+    added: "2026-12-29",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Paste a published review's study table and the pooled result it reports. Says whether the numbers match, match with a different method (and which), or do not follow from the table, with the reason. Never calls a review faulty.",
+    note: "First version. Pooling is shared/ma-core.js (checked against R metafor) through the Match-the-paper's-method grid, plus the fixed-effect model. Agreement means within one unit of the last printed digit. It checks the reported numbers against the table you typed, not the table against the paper.",
+    tags: ["reproduce", "published-review", "as-published", "metafor", "validation", "plain-language"]
+  },
+  {
     name: "Review dashboard",
     featured: true,
     folder: "allmeta/review-dashboard",
