@@ -98,3 +98,7 @@ The final verification deduplicates files. Before/after archives retain test has
 All real survivors in this selected campaign are closed by new offline tests. Remaining equivalent/cosmetic cases are individually justified above. See [RUN_NOTES.md](RUN_NOTES.md) for execution limits and corrected harness/test-development failures. No browser E2E, new R run, full-page coverage, release or Overmind certification is claimed. Only the named engines and curated sites are covered; binary-asymmetry and other dependencies remain outside this scope.
 
 See [NEXT_BATCH.md](NEXT_BATCH.md) for remaining pages and panels.
+
+## Correction (29 Dec 2026, second check): existing tests counted
+
+The table above counts the recorded Node tests only. Re-running all 56 survivors against every existing test that names the touched files found six already caught: HTA/M16 (HTA/tests/engine/partitioned_survival.test.js), pubbias-tests/M14 (hub/shared/tests/pubbias-clustered-selection.spec.mjs), and p-curve M09, M13, M14, M15 (hub/shared/tests/hmp.spec.mjs). No Python test names any of the seven source files. Corrected figures: **69 caught before by any existing test found** (63 by Node alone, unchanged), **50 real gaps closed**, 1 equivalent, 0 cosmetic. Evidence: existing-tests-kills.json in this folder.
