@@ -99,11 +99,11 @@ design,5 No single R method to compare (workflow / instrument / text),,no R comp
 extract,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,2,0,,,"checked by hand 29 Dec: question builder / extraction / file importer, no R method to compare"
 revman-importer,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,2,0,,Import/conversion path not independently exercised.,"checked by hand 29 Dec: question builder / extraction / file importer, no R method to compare"
 webr-studio,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,8,0,,WebR runtime/console path not exercised under the no-network constraint.,checked by hand 29 Dec: runs real R itself; netmeta reference test exists (tests/test_netmeta_reference.py)
-Truthcert1,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,3,0,False,False,14,0,,Artifact/verification page; no statistical calculation independently exercised.,re-labelled by hand: no single R oracle; any reference files are not an R method comparison (verify)
+Truthcert1,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,3,0,False,False,14,0,,Artifact/verification page; no statistical calculation independently exercised.,Hand-checked from the coverage ledger: artifact and verification page; no statistical calculation independently exercised. The listed metafor references come from the shared engine.
 amstar-2,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 cerqual,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 citation-chaser,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
-citation-dedup,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,2,0,False,False,0,0,,,re-labelled by hand: no single R oracle; any reference files are not an R method comparison (verify)
+citation-dedup,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,2,0,False,False,0,0,,,"Hand-checked: the only reference is ASySD (a de-duplication tool, not a meta-analysis method); score on labelled data, not R agreement."
 courses,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 diff,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,Snapshot comparison utility; statistical outputs not independently exercised.,
 evidence-board,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
@@ -112,32 +112,32 @@ focus-studio,5 No single R method to compare (workflow / instrument / text),,no 
 kanban-lab,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 local-ai,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 local-install,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
-paper,5 No single R method to compare (workflow / instrument / text),,agreement count not recorded,11,0,False,False,0,0,,,re-labelled by hand: no single R oracle; any reference files are not an R method comparison (verify)
+paper,5 No single R method to compare (workflow / instrument / text),,agreement count not recorded,11,0,False,False,0,0,,,Hand-checked: listed metafor references belong to the shared pooling engine the page embeds; the page itself was not run against R in the recorded runs.
 pico,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 prisma-checklist,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 prisma-flow,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 prisma-nma,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 prisma-screen,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
-project,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,5,0,False,False,4,0,,,re-labelled by hand: no single R oracle; any reference files are not an R method comparison (verify)
+project,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,5,0,False,False,4,0,,,Hand-checked: no R reference recorded; workflow page.
 prospero-templater,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 protocols,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 quadas-2,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 rct-extractor,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
-review-dashboard,5 No single R method to compare (workflow / instrument / text),,agreement count not recorded,6,0,False,False,1,0,,,re-labelled by hand: no single R oracle; any reference files are not an R method comparison (verify)
-review-project,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,6,0,False,False,4,0,,,re-labelled by hand: no single R oracle; any reference files are not an R method comparison (verify)
-rob,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,1,0,False,False,0,0,,,re-labelled by hand: no single R oracle; any reference files are not an R method comparison (verify)
-rob-traffic-light,5 No single R method to compare (workflow / instrument / text),,agreement count not recorded,8,0,False,False,1,0,,"H020; independent exact score root, boundary and profile-likelihood calculations. Traffic-light ratings and other selection assumptions not ",re-labelled by hand: no single R oracle; any reference files are not an R method comparison (verify)
+review-dashboard,5 No single R method to compare (workflow / instrument / text),,agreement count not recorded,6,0,False,False,1,0,,,"Hand-checked: ledger records an actual CSV conversion and AlmReviewDash.fit run for DL/HK, PM and REML; sensitivity story and navigation are not R-comparable."
+review-project,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,6,0,False,False,4,0,,,Hand-checked: metafor references belong to the shared engine; page not run against R in the recorded runs.
+rob,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,1,0,False,False,0,0,,,"Hand-checked: reference is robvis::rob_traffic_light (a plot); a figure comparison, not numeric agreement."
+rob-traffic-light,5 No single R method to compare (workflow / instrument / text),,agreement count not recorded,8,0,False,False,1,0,,"H020; independent exact score root, boundary and profile-likelihood calculations. Traffic-light ratings and other selection assumptions not ","Hand-checked: metafor references belong to the shared engine; ledger records an exact score root, boundary and profile-likelihood calculation for H020; the traffic-light display is not R-comparable."
 rob2,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 robins-e,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 robins-i,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
-screen,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,1,0,False,False,4,0,,,re-labelled by hand: no single R oracle; any reference files are not an R method comparison (verify)
+screen,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,1,0,False,False,4,0,,,Hand-checked: no R reference recorded; screening tool.
 search,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 search-completeness,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 search-translator,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
-synthesis-journal,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,6,0,False,False,1,0,,,re-labelled by hand: no single R oracle; any reference files are not an R method comparison (verify)
+synthesis-journal,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,6,0,False,False,1,0,,,Hand-checked: metafor references belong to the shared engine; page not run against R in the recorded runs.
 thematic-synthesis,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 webr-pilot,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,WebR runtime path not exercised under the no-network constraint.,
-webr-validator,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,7,0,False,False,17,0,,WebR validation path not exercised under the no-network constraint.,re-labelled by hand: no single R oracle; any reference files are not an R method comparison (verify)
+webr-validator,5 No single R method to compare (workflow / instrument / text),,not run here; has R reference files,7,0,False,False,17,0,,WebR validation path not exercised under the no-network constraint.,Hand-checked: ledger says the WebR validation path was not exercised (no network in the recorded run); references belong to the shared engine.
 workflow,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 workflow/diagnostic-test-accuracy,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
 workflow/network-meta-analysis,5 No single R method to compare (workflow / instrument / text),,no R comparison found,0,0,False,False,0,0,,,
