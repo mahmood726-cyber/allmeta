@@ -131,3 +131,16 @@ test.describe('Review dashboard: write it up', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('Review dashboard: absolute terms', () => {
+  test('shows events per 1,000 at the studies\' middle control risk and follows an entered baseline', async ({ page }) => {
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto(PAGE); await page.click('#ex'); await page.waitForSelector('#article h1');
+    await expect(page.locator('#baseline-risk')).toBeVisible();
+    await expect(page.locator('#article')).toContainText('In absolute terms, if 16 in 1,000 people');
+    await page.fill('#baseline-risk', '200');
+    await expect(page.locator('#article')).toContainText('In absolute terms, if 200 in 1,000 people');
+    await expect(page.locator('#article')).toContainText('events per 1,000 with treatment');
+    expect(errors).toEqual([]);
+  });
+});

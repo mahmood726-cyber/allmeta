@@ -155,3 +155,16 @@ test("Hartung-Knapp caution: says narrower only when it is, and stays away when 
   const pm = D.fit(mk([-0.9, 0.1, 0.8, 0.4], [0.02, 0.03, 0.05, 0.02]), { method: "PM", knha: true });
   assert.ok(pm.tau2 > 0 && Math.abs(pm.hk.q - 1) < 1e-6 && !pm.hk.low);
 });
+
+test("Absolute risk per 1,000: OR and RR translate at a baseline risk, NNT only when the interval keeps one sign", () => {
+  // OR 0.5 at 10% baseline: 0.5*0.1/(0.9+0.05)=0.05263 -> -47.4 per 1,000
+  const a = D.absoluteRisk("OR", { mu: Math.log(0.5), lo: Math.log(0.4), hi: Math.log(0.625) }, 0.1);
+  assert.ok(Math.abs(a.diff - (-47.368)) < 0.01 && a.diff < 0 && a.nntSigned === "benefit" && a.nntLo < a.nnt && a.nnt < a.nntHi);
+  const r = D.absoluteRisk("RR", { mu: Math.log(0.8), lo: Math.log(0.6), hi: Math.log(1.1) }, 0.2);
+  assert.ok(Math.abs(r.diff - (-40)) < 1e-9 && r.nntSigned === null && r.nntLo === null);
+  assert.equal(D.absoluteRisk("HR", { mu: 0, lo: 0, hi: 0 }, 0.1), null);
+  assert.equal(D.absoluteRisk("OR", { mu: 0, lo: 0, hi: 0 }, 0), null);
+  const cr = D.controlRisk([{ c0: 0.1 }, { c0: 0.3 }, { c0: 0.2 }, { yi: 0 }], [1]);
+  assert.ok(Math.abs(cr.median - 0.15) < 1e-12 && cr.n === 2);
+  assert.equal(D.controlRisk([{ yi: 0 }], []), null);
+});
