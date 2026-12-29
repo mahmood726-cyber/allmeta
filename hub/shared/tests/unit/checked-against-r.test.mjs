@@ -50,17 +50,30 @@ test('inventory membership, totals and per-page round-two counts match source re
   assert.equal(data.tools.reduce((n,t)=>n+(t.agreements||0),0),summary.round2.decisions.agreement);
 });
 
-test('unknown agreement counts, absent oracles and never-run tools do not become passes',()=> {
+test('unknown counts do not become passes, and existing R checks are not called missing',()=> {
   const tool=name=>data.tools.find(t=>t.page===name);
   assert.equal(tool('HTA').agreements,null);
-  assert.equal(tool('webr-validator').status,'not covered');
-  assert.deepEqual(tool('webr-validator').compared_with,[]);
-  assert.equal(tool('courses').status,'no R comparison available');
+  assert.equal(tool('courses').status,'no R comparison found');
   assert.equal(tool('courses').configurations,0);
+  // These have their own R checks in the repository, although these two rounds did not run them.
+  for(const name of ['gsdesign','median-to-mean','evalue','km-reconstructor','pet-peese','webr-validator']) {
+    assert.equal(tool(name).status,'not run here; has R reference files',name);
+    assert.ok(tool(name).reference_files>0,name);
+    assert.deepEqual(tool(name).compared_with,[],name);
+  }
+  for(const t of data.tools) assert.ok(!t.references.some(r=>/^(base|tools|jsonlite)::|inspect source/.test(r)),t.page);
+  assert.doesNotMatch(html,/never run|never checked/i);
   assert.equal(data.last_regenerated,null,'R release date is not the regeneration date');
   assert.equal(tool('exact-rare-events').agreements,0);
   assert.equal(tool('exact-rare-events').decisions['oracle unavailable'],
     ledger.filter(r=>r.page==='exact-rare-events' && r.decision==='oracle unavailable').length);
+});
+
+test('folders that are not on the public site are marked, so the page neither lists nor links them',()=> {
+  const off=data.tools.filter(t=>!t.published).map(t=>t.page);
+  for(const name of ['Truthcert1/e156-submission','HTA/Submission','triage/tests/fixtures/clean-app','nma-dose-response-app/backup_2026_01_13']) assert.ok(off.includes(name),name);
+  for(const name of ['.','HTA','gosh','test-power']) { const t=data.tools.find(x=>x.page===name); if(t) assert.equal(t.published,true,name); }
+  assert.ok(data.tools.filter(t=>t.configurations).every(t=>t.published),'every page that was run is listed');
 });
 
 test('candidates retain source precision, input hashes, refusals and the recorded fixing PR',()=> {
@@ -72,7 +85,7 @@ test('candidates retain source precision, input hashes, refusals and the recorde
   assert.match(candidate('rare-events-glmm').value_table,/-1.0936/);
   for(const record of ledger.filter(r=>r.decision==='page defect')) {
     const c=candidate(record.page), r=c.cases.find(x=>x.case===record.case && x.method===record.method);
-    assert.equal(c.status,'open');
+    assert.equal(c.status,['gosh','prediction-interval-ma'].includes(record.page) ? 'fixed in PR #2297' : 'open');
     for(const key of Object.keys(r)) assert.deepEqual(r[key],record[key]);
   }
   assert.equal(candidate('dose-response-ma').input,null,'do not invent vectors from a case name');

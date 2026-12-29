@@ -8,7 +8,9 @@ const root=fileURLToPath(new URL('../../../',import.meta.url));
 const summary=JSON.parse(readFileSync(join(root,'validation/r-coverage/summary.json'),'utf8'));
 const html=readFileSync(join(root,'checked-against-r/index.html'),'utf8');
 const data=JSON.parse(html.match(/<script id="coverage-data" type="application\/json">(.*?)<\/script>/s)[1]);
-const base=(process.env.ALM_BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'');
+const listed=data.tools.filter(t=>t.published);
+// The same default address as playwright.config.mjs, which starts the server.
+const base=(process.env.ALM_BASE_URL||'http://localhost:8088').replace(/\/+$/,'');
 const url=base+'/checked-against-r/';
 
 for(const width of [390,1280]) test(`recorded coverage, filters, keyboard and layout at ${width}px`,async({page,context},testInfo)=> {
@@ -20,7 +22,7 @@ for(const width of [390,1280]) test(`recorded coverage, filters, keyboard and la
   });
   await page.setViewportSize({width,height:900});
   await page.goto(url);
-  await expect(page.locator('details.tool')).toHaveCount(summary.pages_mapped);
+  await expect(page.locator('details.tool')).toHaveCount(listed.length);
   for(const key of ['pages_mapped','all_generic_comparison_records','after_total','fresh_attempted_total','fresh_numeric_total','candidate_defects']) {
     await expect(page.locator(`[data-total="${key}"] strong`)).toHaveText(String(summary[key]));
   }
@@ -62,11 +64,11 @@ for(const width of [390,1280]) test(`recorded coverage, filters, keyboard and la
   await expect(page.locator('#tools')).toHaveText('No tools match these filters.');
   await page.getByLabel('Search tools, R references or inputs').fill('');
   for(const [filter, expected] of [
-    ['no-oracle',data.tools.filter(t=>t.status==='no R comparison available').length],
-    ['not-covered',data.tools.filter(t=>!t.configurations&&!t.historical_inputs).length],
-    ['agreement',data.tools.filter(t=>t.agreements>0).length],
-    ['unknown',data.tools.filter(t=>t.agreements===null).length],
-    ['other',data.tools.filter(t=>Object.keys(t.decisions).some(k=>k!=='agreement')).length]
+    ['no-oracle',listed.filter(t=>t.status==='no R comparison found').length],
+    ['not-covered',listed.filter(t=>t.status==='not run here; has R reference files').length],
+    ['agreement',listed.filter(t=>t.agreements>0).length],
+    ['unknown',listed.filter(t=>t.agreements===null).length],
+    ['other',listed.filter(t=>Object.keys(t.decisions).some(k=>k!=='agreement')).length]
   ]) { await page.getByLabel('Agreement status').selectOption(filter); await expect(page.locator('details.tool')).toHaveCount(expected); }
   await page.getByLabel('Agreement status').selectOption('all');
   await page.getByRole('combobox',{name:'Sort',exact:true}).selectOption('configurations');
@@ -74,18 +76,19 @@ for(const width of [390,1280]) test(`recorded coverage, filters, keyboard and la
   expect(data.tools.find(t=>t.page===first).configurations).toBe(Math.max(...data.tools.map(t=>t.configurations)));
   await page.getByRole('combobox',{name:'Sort',exact:true}).selectOption('name-desc');
   const order=await page.locator('details.tool').evaluateAll(nodes=>nodes.map(n=>n.dataset.page));
-  expect(order).toEqual(data.tools.map(t=>t.page).sort((a,b)=>b.localeCompare(a,'en')));
+  expect(order).toEqual(listed.map(t=>t.page).sort((a,b)=>b.localeCompare(a,'en')));
   expect(errors).toEqual([]); expect(external).toEqual([]);
 });
 
 test('file URL renders and filters with all network access disabled',async({page,context})=> {
-  await context.setOffline(true);
+  // WebKit cannot open a file address while it is set offline, so web requests are blocked instead.
+  await context.route(/^https?:/,route=>route.abort());
   await page.goto(pathToFileURL(join(root,'checked-against-r/index.html')).href);
-  await expect(page.locator('details.tool')).toHaveCount(summary.pages_mapped);
+  await expect(page.locator('details.tool')).toHaveCount(listed.length);
   await page.getByLabel('Search tools, R references or inputs').fill('webr-validator');
   await page.locator('details.tool > summary').click();
-  await expect(page.locator('details.tool')).toContainText('not covered');
-  await expect(page.locator('details.tool')).toContainText('not compared');
+  await expect(page.locator('details.tool')).toContainText('not run in these two rounds');
+  await expect(page.locator('details.tool')).toContainText('R reference files in the repository; not rerun or counted here');
 });
 
 test('hub lists and links the page',async({page,context})=> {

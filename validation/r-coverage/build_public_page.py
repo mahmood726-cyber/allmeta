@@ -23,6 +23,22 @@ def require(condition, message):
         raise ValueError(message)
 
 
+# Folders that pages.yml leaves out of the public site. The records keep them; the page does not list them.
+UNPUBLISHED = re.compile(r'(^|/)(tests|docs|scripts|node_modules|_archive|archive|dev|Submission|e156-submission|backup_[^/]*)(/|$)')
+# Helpers that appear in R reference files but are not what a tool is compared with.
+R_HELPERS = ('base', 'tools', 'utils', 'jsonlite', 'remotes', 'digest', 'dplyr', 'stats', 'metadat')
+
+
+def r_references(text):
+    """R packages and functions named in the inventoried reference files, without helpers and placeholders."""
+    names = []
+    for item in text.split('; '):
+        name = item.replace(' (function: inspect source)', '').strip()
+        if name and name.split('::')[0] not in R_HELPERS and name not in names:
+            names.append(name)
+    return [n for n in names if '::' in n or not any(m.startswith(n + '::') for m in names)]
+
+
 def candidate_sections(markdown):
     matches = list(re.finditer(r'^#{2,3} (D\d{2}) [—-] ([\w-]+)[^\n]*\n', markdown, re.M))
     result = {}
@@ -93,6 +109,8 @@ def build_payload(sources):
         historical = int(row['input_records'])
         require(not records or len(records) == configurations, 'Per-page ledger count drift: ' + page)
         no_oracle = row['oracles'] in ('none located', 'not identified; inspect evidence', '')
+        references = [] if no_oracle else r_references(row['oracles'])
+        reference_files = int(row['reference_files'] or 0)
         compared = bool(configurations or historical)
         decisions = dict(sorted(Counter(r['decision'] for r in records).items()))
         agreements = decisions.get('agreement', 0) if records else (None if compared else 0)
@@ -114,13 +132,16 @@ def build_payload(sources):
                                     'page_values', 'R_values', 'formula', 'page_error', 'R_error', 'note')}
                                    for r in records if r['decision'] == 'page defect']
             defects.append(defect)
-        state = ('no R comparison available' if no_oracle else 'not covered' if not compared
-                 else 'candidate differences' if defects else 'agreement recorded' if agreements
-                 else 'other recorded outcomes' if records else 'agreement count not recorded')
+        # "Not run" is about these two rounds only. Many tools have their own R checks in the repository, which this
+        # audit did not rerun; saying that they were never checked would be false.
+        state = ('candidate differences' if defects else 'agreement recorded' if agreements
+                 else 'other recorded outcomes' if records else 'agreement count not recorded' if compared
+                 else 'not run here; has R reference files' if reference_files or references
+                 else 'no R comparison found')
         tools.append({'page': page, 'entry': row['entry'], 'status': state,
-                      'compared_with': sorted({r['oracle'] for r in records}) if records else
-                          ([row['oracles']] if compared and not no_oracle else []),
-                      'references': row['oracles'] if not no_oracle else None,
+                      'published': not UNPUBLISHED.search(page),
+                      'compared_with': sorted({r['oracle'] for r in records}),
+                      'references': references, 'reference_files': reference_files,
                       'configurations': configurations, 'historical_inputs': historical,
                       'agreements': agreements, 'agreement_scope': 'round 2' if records else None,
                       'tolerances': tolerances, 'decisions': decisions,
