@@ -1,0 +1,11 @@
+[
+  {
+    "case": "dominant_binary",
+    "method": "UM.FS",
+    "result": {
+      "error": "Cannot fit ML model (set 'verbose=TRUE' to obtain further details)."
+    },
+    "warnings": ["glm.fit: algorithm did not converge", "glm.fit: algorithm did not converge"],
+    "implied_vi": [8.2222222222222218e-12, 0.65883190883190879, 0.35232843137254899]
+  }
+]

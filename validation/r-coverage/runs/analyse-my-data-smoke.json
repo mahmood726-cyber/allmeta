@@ -1,0 +1,88 @@
+[
+  {
+    "page": "analyse-my-data",
+    "case": "ordinary",
+    "classes": [
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "DL",
+      "knha": false
+    },
+    "result": {
+      "csv": "study,yi,sei\ns0,0.1,0.2\ns1,0.3,0.3\ns2,-0.2,0.4\ns3,0.7,0.15811388300841897\ns4,0.4,0.34641016151377546",
+      "detection": "effect-se",
+      "effects": [
+        {
+          "label": "s0",
+          "yi": 0.1,
+          "vi": 0.04000000000000001,
+          "row": 1,
+          "zero": false,
+          "group": null
+        },
+        {
+          "label": "s1",
+          "yi": 0.3,
+          "vi": 0.09,
+          "row": 2,
+          "zero": false,
+          "group": null
+        },
+        {
+          "label": "s2",
+          "yi": -0.2,
+          "vi": 0.16000000000000003,
+          "row": 3,
+          "zero": false,
+          "group": null
+        },
+        {
+          "label": "s3",
+          "yi": 0.7,
+          "vi": 0.025,
+          "row": 4,
+          "zero": false,
+          "group": null
+        },
+        {
+          "label": "s4",
+          "yi": 0.4,
+          "vi": 0.12,
+          "row": 5,
+          "zero": false,
+          "group": null
+        }
+      ],
+      "validation": [],
+      "fit": {
+        "k": 5,
+        "method": "DL",
+        "knha": false,
+        "mu": 0.3226820514832101,
+        "se": 0.16534272624548815,
+        "lo": -0.0013837373248770102,
+        "hi": 0.6467478402912972,
+        "tau2": 0.0661857945425361,
+        "I2": 51.27698932085618,
+        "Q": 8.209673302705461,
+        "pi": {
+          "lo": -0.5264019440270538,
+          "hi": 1.171766046993474
+        },
+        "shown": {
+          "est": 0.3226820514832101,
+          "lo": -0.0013837373248770102,
+          "hi": 0.6467478402912972,
+          "pi": {
+            "lo": -0.5264019440270538,
+            "hi": 1.171766046993474
+          }
+        },
+        "scale": "identity",
+        "measure": "OR"
+      }
+    },
+    "elapsed_ms": 22
+  }
+]

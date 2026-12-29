@@ -1,0 +1,1082 @@
+[
+  {
+    "case": "ordinary",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "p": 0.25762717577404043,
+        "stat": -1.3939969326095947,
+        "slope": -2.379737736787604,
+        "slope_se": 1.707132692417536
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "p": 0.25762717577404054,
+        "stat": -1.3939969326095945,
+        "slope": -2.379737736787604,
+        "slope_se": 1.7071326924175365
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "ordinary",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": -0.19999999999999996,
+        "p": 0.8166666666666667
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "tau": -0.19999999999999996,
+        "p": 0.8166666666666667
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "ordinary",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "mu": 0.3953484874869623,
+        "se": 0.15622103664787895,
+        "tau2": 0.0662638141241343,
+        "k0": 1
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "mu": 0.39534844244332407,
+        "se": 0.15622120169538783,
+        "tau2": 0.06626408685202724,
+        "k0": 1
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "ordinary",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "p": 0.2261400926762263,
+        "stat": -1.2103618015401625,
+        "slope": -2.116591544264346,
+        "slope_se": 1.7487263242866913,
+        "mu": 0.8532924377899129,
+        "tau2": 0.047289279816103855
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "p": 0.22613277922853398,
+        "stat": -1.2103808694258176,
+        "slope": -2.116596816883251,
+        "slope_se": 1.7487031316740207,
+        "mu": 0.8532937998243159,
+        "tau2": 0.04728620288430142
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "one",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "one",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "error": "not enough finite observations"
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "error": "not enough finite observations"
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "one",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "error": "Stopped because k = 1."
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "error": "Stopped because k = 1."
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "one",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "two",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "p": null,
+        "stat": null,
+        "slope": 10.000000000000005,
+        "slope_se": null
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "NaNs produced",
+        "NaNs produced"
+      ]
+    },
+    "scaled": {
+      "result": {
+        "p": null,
+        "stat": null,
+        "slope": 10.000000000000004,
+        "slope_se": null
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "NaNs produced",
+        "NaNs produced"
+      ]
+    }
+  },
+  {
+    "case": "two",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": 0.9999999999999998,
+        "p": 1
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "tau": 0.9999999999999998,
+        "p": 1
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "two",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "two",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "tiny",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "tiny",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": null,
+        "p": null
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "tau": null,
+        "p": null
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "tiny",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "error": "missing value where TRUE/FALSE needed"
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "error": "missing value where TRUE/FALSE needed"
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "tiny",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "huge10",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "huge10",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": null,
+        "p": null
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "tau": null,
+        "p": null
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "huge10",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "error": "Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies."
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "error": "missing value where TRUE/FALSE needed"
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "huge10",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "huge150",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "huge150",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": null,
+        "p": null
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "tau": null,
+        "p": null
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "huge150",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "error": "missing value where TRUE/FALSE needed"
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "error": "missing value where TRUE/FALSE needed"
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "huge150",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "identical",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "identical",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": null,
+        "p": null
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "tau": null,
+        "p": null
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "identical",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "error": "missing value where TRUE/FALSE needed"
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "error": "missing value where TRUE/FALSE needed"
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "identical",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "error": "Model matrix no longer of full rank after addition of predictor. Cannot fit model."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "large1000",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "p": 0.9563663475899012,
+        "stat": -0.05472770862553269,
+        "slope": -0.014118279789014606,
+        "slope_se": 0.2579731573564887
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "p": 0.9563663475899502,
+        "stat": -0.054727708625471154,
+        "slope": -0.014118279788998772,
+        "slope_se": 0.25797315735648946
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "large1000",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": -0.009808785068545649,
+        "p": 0.665638848713054
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "tau": -0.009808785068545649,
+        "p": 0.665638848713054
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "large1000",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "mu": -0.00037702810180144895,
+        "se": 0.010186480137293404,
+        "tau2": 0.03760828051235816,
+        "k0": 0
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "mu": -0.0003770281018014916,
+        "se": 0.010186480137295348,
+        "tau2": 0.03760828051239718,
+        "k0": 0
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "large1000",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "p": 0.9529094597074004,
+        "stat": -0.0590535450487286,
+        "slope": -0.01550110901234858,
+        "slope_se": 0.26249243799940697,
+        "mu": 0.0035643107331635423,
+        "tau2": 0.03770495146479366
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "p": 0.9529095010340967,
+        "stat": -0.05905349316300371,
+        "slope": -0.015501115211794125,
+        "slope_se": 0.26249277361132267,
+        "mu": 0.0035643123380306825,
+        "tau2": 0.03770520679681347
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "missing_effect",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "p": null,
+        "stat": null,
+        "slope": 2.9999999999999996,
+        "slope_se": null
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "1 study with NAs omitted from the test.",
+        "NaNs produced",
+        "NaNs produced"
+      ]
+    },
+    "scaled": {
+      "result": {
+        "p": null,
+        "stat": null,
+        "slope": 3,
+        "slope_se": null
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "1 study with NAs omitted from the test.",
+        "NaNs produced",
+        "NaNs produced"
+      ]
+    }
+  },
+  {
+    "case": "missing_effect",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": 0.9999999999999998,
+        "p": 1
+      },
+      "warnings": "1 study with NAs omitted from the test."
+    },
+    "scaled": {
+      "result": {
+        "tau": 0.9999999999999998,
+        "p": 1
+      },
+      "warnings": "1 study with NAs omitted from the test."
+    }
+  },
+  {
+    "case": "missing_effect",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": "1 study with NAs omitted from model fitting."
+    },
+    "scaled": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": "1 study with NAs omitted from model fitting."
+    }
+  },
+  {
+    "case": "missing_effect",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "1 study with NAs omitted from the test."
+      ]
+    },
+    "scaled": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "1 study with NAs omitted from the test."
+      ]
+    }
+  },
+  {
+    "case": "missing_variance",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "p": null,
+        "stat": null,
+        "slope": 2.9999999999999996,
+        "slope_se": null
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "1 study with NAs omitted from the test.",
+        "NaNs produced",
+        "NaNs produced"
+      ]
+    },
+    "scaled": {
+      "result": {
+        "p": null,
+        "stat": null,
+        "slope": 3,
+        "slope_se": null
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "1 study with NAs omitted from the test.",
+        "NaNs produced",
+        "NaNs produced"
+      ]
+    }
+  },
+  {
+    "case": "missing_variance",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": 0.9999999999999998,
+        "p": 1
+      },
+      "warnings": "1 study with NAs omitted from the test."
+    },
+    "scaled": {
+      "result": {
+        "tau": 0.9999999999999998,
+        "p": 1
+      },
+      "warnings": "1 study with NAs omitted from the test."
+    }
+  },
+  {
+    "case": "missing_variance",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": "1 study with NAs omitted from model fitting."
+    },
+    "scaled": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": "1 study with NAs omitted from model fitting."
+    }
+  },
+  {
+    "case": "missing_variance",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "1 study with NAs omitted from the test."
+      ]
+    },
+    "scaled": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "1 study with NAs omitted from the test."
+      ]
+    }
+  },
+  {
+    "case": "dominant",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "p": null,
+        "stat": null,
+        "slope": 10.000000001,
+        "slope_se": null
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "NaNs produced",
+        "NaNs produced"
+      ]
+    },
+    "scaled": {
+      "result": {
+        "p": null,
+        "stat": null,
+        "slope": 10.000000001,
+        "slope_se": null
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "NaNs produced",
+        "NaNs produced"
+      ]
+    }
+  },
+  {
+    "case": "dominant",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": 0.9999999999999998,
+        "p": 1
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "tau": 0.9999999999999998,
+        "p": 1
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "dominant",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": "Ratio of largest to smallest sampling variance extremely large. May not be able to obtain stable results."
+    },
+    "scaled": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": "Ratio of largest to smallest sampling variance extremely large. May not be able to obtain stable results."
+    }
+  },
+  {
+    "case": "dominant",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "zero_cell",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "p": 0.23881119820895955,
+        "stat": -2.539556704424385,
+        "slope": -3.075939002053922,
+        "slope_se": 1.2112109946964593
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "p": 0.23881119820895952,
+        "stat": -2.5395567044243856,
+        "slope": -3.075939002053921,
+        "slope_se": 1.2112109946964589
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "zero_cell",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": -1,
+        "p": 0.3333333333333333
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "tau": -1,
+        "p": 0.3333333333333333
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "zero_cell",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "mu": 0.0659300454355713,
+        "se": 0.4568255145388831,
+        "tau2": 4.3591851510623434e-13,
+        "k0": 0
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "mu": 0.06593004543557113,
+        "se": 0.45682551453888304,
+        "tau2": 4.361449798906491e-13,
+        "k0": 0
+      },
+      "warnings": []
+    }
+  },
+  {
+    "case": "zero_cell",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "p": 0.07717186718842496,
+        "stat": -1.7673366395304182,
+        "slope": -3.0759390020539192,
+        "slope_se": 1.740437522345034,
+        "mu": 2.361937237277277,
+        "tau2": 0
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "p": 0.07717186718842492,
+        "stat": -1.7673366395304184,
+        "slope": -3.07593900205392,
+        "slope_se": 1.7404375223450341,
+        "mu": 2.361937237277277,
+        "tau2": 0
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  },
+  {
+    "case": "all_zero",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "error": "0 (non-NA) cases"
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "3 studies with NAs omitted from the test."
+      ]
+    },
+    "scaled": {
+      "result": {
+        "error": "0 (non-NA) cases"
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "3 studies with NAs omitted from the test."
+      ]
+    }
+  },
+  {
+    "case": "all_zero",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "error": "not enough finite observations"
+      },
+      "warnings": "3 studies with NAs omitted from the test."
+    },
+    "scaled": {
+      "result": {
+        "error": "not enough finite observations"
+      },
+      "warnings": "3 studies with NAs omitted from the test."
+    }
+  },
+  {
+    "case": "all_zero",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "error": "Processing terminated since k = 0."
+      },
+      "warnings": "3 studies with NAs omitted from model fitting."
+    },
+    "scaled": {
+      "result": {
+        "error": "Processing terminated since k = 0."
+      },
+      "warnings": "3 studies with NAs omitted from model fitting."
+    }
+  },
+  {
+    "case": "all_zero",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "error": "0 (non-NA) cases"
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "3 studies with NAs omitted from the test."
+      ]
+    },
+    "scaled": {
+      "result": {
+        "error": "0 (non-NA) cases"
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "3 studies with NAs omitted from the test."
+      ]
+    }
+  },
+  {
+    "case": "all_one",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "error": "0 (non-NA) cases"
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "3 studies with NAs omitted from the test."
+      ]
+    },
+    "scaled": {
+      "result": {
+        "error": "0 (non-NA) cases"
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "3 studies with NAs omitted from the test."
+      ]
+    }
+  },
+  {
+    "case": "all_one",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "error": "not enough finite observations"
+      },
+      "warnings": "3 studies with NAs omitted from the test."
+    },
+    "scaled": {
+      "result": {
+        "error": "not enough finite observations"
+      },
+      "warnings": "3 studies with NAs omitted from the test."
+    }
+  },
+  {
+    "case": "all_one",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "error": "Processing terminated since k = 0."
+      },
+      "warnings": "3 studies with NAs omitted from model fitting."
+    },
+    "scaled": {
+      "result": {
+        "error": "Processing terminated since k = 0."
+      },
+      "warnings": "3 studies with NAs omitted from model fitting."
+    }
+  },
+  {
+    "case": "all_one",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "error": "0 (non-NA) cases"
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "3 studies with NAs omitted from the test."
+      ]
+    },
+    "scaled": {
+      "result": {
+        "error": "0 (non-NA) cases"
+      },
+      "warnings": [
+        "Extra argument ('control') disregarded.",
+        "3 studies with NAs omitted from the test."
+      ]
+    }
+  }
+]

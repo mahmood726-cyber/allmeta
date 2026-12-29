@@ -1,0 +1,20 @@
+[
+  {
+    "case": "zero_cell",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": -1,
+        "p": 0.33333333333333331
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "tau": -1,
+        "p": 0.33333333333333331
+      },
+      "warnings": []
+    }
+  }
+]

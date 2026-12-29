@@ -1,0 +1,154 @@
+[
+  {
+    "case": "ordinary_binary",
+    "method": "CM.EL",
+    "result": {
+      "error": "Cannot fit ML model. Optimizer (nlminb) did not achieve convergence (convergence = 1)."
+    },
+    "warnings": [],
+    "implied_vi": [
+      0.8222222222222222,
+      0.6588319088319088,
+      0.352328431372549
+    ]
+  },
+  {
+    "case": "zero_cell",
+    "method": "CM.EL",
+    "result": {
+      "mu": -0.47341591013960826,
+      "se": 0.9060277665822507,
+      "lo": -2.249197701634082,
+      "hi": 1.3023658813548658,
+      "p": 0.6013096452097385,
+      "tau2": 1.0517291598695804,
+      "I2": 57.665233281753736,
+      "k": 3
+    },
+    "warnings": [],
+    "implied_vi": [
+      2.2951147986553178,
+      0.6588319088319088,
+      0.352328431372549
+    ]
+  },
+  {
+    "case": "all_zero",
+    "method": "CM.EL",
+    "result": {
+      "error": "Processing terminated since k = 0."
+    },
+    "warnings": "3 studies with NAs omitted from model fitting.",
+    "implied_vi": [
+      4.097560975609756,
+      4.0655737704918025,
+      4.049382716049383
+    ]
+  },
+  {
+    "case": "all_one",
+    "method": "CM.EL",
+    "result": {
+      "error": "Processing terminated since k = 0."
+    },
+    "warnings": "3 studies with NAs omitted from model fitting.",
+    "implied_vi": [
+      4.097560975609756,
+      4.065573770491803,
+      4.049382716049383
+    ]
+  },
+  {
+    "case": "one_binary",
+    "method": "CM.EL",
+    "result": {
+      "error": "Number of parameters to be estimated is larger than the number of observations."
+    },
+    "warnings": [],
+    "implied_vi": 0.8222222222222222
+  },
+  {
+    "case": "two_binary",
+    "method": "CM.EL",
+    "result": {
+      "error": "Cannot fit ML model (set 'verbose=TRUE' to obtain further details)."
+    },
+    "warnings": [],
+    "implied_vi": [
+      0.8222222222222222,
+      0.6588319088319088
+    ]
+  },
+  {
+    "case": "identical_binary",
+    "method": "CM.EL",
+    "result": {
+      "error": "Cannot fit ML model (set 'verbose=TRUE' to obtain further details)."
+    },
+    "warnings": [],
+    "implied_vi": [
+      0.8222222222222222,
+      0.8222222222222222,
+      0.8222222222222222,
+      0.8222222222222222
+    ]
+  },
+  {
+    "case": "large1000_binary",
+    "method": "CM.EL",
+    "result": {
+      "error": "R execution exceeded the per-case deadline"
+    },
+    "execution": {
+      "kind": "rare",
+      "case": "large1000_binary",
+      "timeout_s": 60,
+      "error": "R execution exceeded the per-case deadline"
+    }
+  },
+  {
+    "case": "missing_binary",
+    "method": "CM.EL",
+    "result": {
+      "error": "Cannot fit ML model (set 'verbose=TRUE' to obtain further details)."
+    },
+    "warnings": [
+      "1 study with NAs omitted from model fitting.",
+      "Some yi/vi values are NA."
+    ],
+    "implied_vi": [
+      "NA",
+      0.6588319088319088,
+      0.352328431372549
+    ]
+  },
+  {
+    "case": "dominant_binary",
+    "method": "UM.FS",
+    "result": {
+      "error": "Cannot fit ML model (set 'verbose=TRUE' to obtain further details)."
+    },
+    "warnings": [
+      "glm.fit: algorithm did not converge",
+      "glm.fit: algorithm did not converge"
+    ],
+    "implied_vi": [
+      8.222222222222222e-12,
+      0.6588319088319088,
+      0.352328431372549
+    ]
+  },
+  {
+    "case": "tiny_binary",
+    "method": "UM.FS",
+    "result": {
+      "error": "Cannot fit ML model (set 'verbose=TRUE' to obtain further details)."
+    },
+    "warnings": "glm.fit: algorithm did not converge",
+    "implied_vi": [
+      1.0000000000031251e-10,
+      1e-10,
+      1.0000000000031251e-10
+    ]
+  }
+]

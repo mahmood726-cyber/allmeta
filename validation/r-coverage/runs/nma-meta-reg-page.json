@@ -1,0 +1,1608 @@
+[
+  {
+    "page": "nma-meta-reg",
+    "case": "ordinary",
+    "classes": [
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "FE",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "FE",
+      "xMean": 0.4,
+      "xRange": {
+        "min": 0.4,
+        "max": 0.4
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 0.31469107551487424,
+          "se": 0.1105674980485403,
+          "ci_lo": 0.09798276147903254,
+          "ci_hi": 0.531399389550716
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": 0.49725400457665914,
+          "se": 0.211727124587383,
+          "ci_lo": 0.08227646583516351,
+          "ci_hi": 0.9122315433181547
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.4,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 0.31469107551487424,
+              "se": 0.1105674980485403,
+              "ci_lo": 0.09798276147903254,
+              "ci_hi": 0.531399389550716
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          0.012225171624713961,
+          -0.007331807780320367
+        ],
+        [
+          -0.0073318077803203666,
+          0.044828375286041194
+        ]
+      ],
+      "tau2": 0,
+      "Q": 2.693935926773456,
+      "QE": 2.693935926773456,
+      "QEdf": 3,
+      "n": 5,
+      "p": 2,
+      "studies": 5,
+      "droppedRows": [],
+      "loglik": 5.2873049804044765,
+      "converged": true,
+      "iterations": 0
+    },
+    "elapsed_ms": 13
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "ordinary",
+    "classes": [
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "REML",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "REML",
+      "xMean": 0.4,
+      "xRange": {
+        "min": 0.4,
+        "max": 0.4
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 0.31469107551487424,
+          "se": 0.1105674980485403,
+          "ci_lo": 0.09798276147903254,
+          "ci_hi": 0.531399389550716
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": 0.49725400457665914,
+          "se": 0.211727124587383,
+          "ci_lo": 0.08227646583516351,
+          "ci_hi": 0.9122315433181547
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.4,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 0.31469107551487424,
+              "se": 0.1105674980485403,
+              "ci_lo": 0.09798276147903254,
+              "ci_hi": 0.531399389550716
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          0.012225171624713961,
+          -0.007331807780320367
+        ],
+        [
+          -0.0073318077803203666,
+          0.044828375286041194
+        ]
+      ],
+      "tau2": 0,
+      "Q": 2.693935926773456,
+      "QE": 2.693935926773456,
+      "QEdf": 3,
+      "n": 5,
+      "p": 2,
+      "studies": 5,
+      "droppedRows": [],
+      "loglik": 1.4810999472076953,
+      "converged": true,
+      "iterations": 0
+    },
+    "elapsed_ms": 5
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "one",
+    "classes": [
+      "one_study"
+    ],
+    "cfg": {
+      "method": "FE",
+      "knha": false
+    },
+    "result": {
+      "error": "Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.",
+      "stack": [
+        "Error: Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.",
+        "    at prepare (http://127.0.0.1:8000/shared/nma-meta-regression.js:198:33)",
+        "    at Object.fit (http://127.0.0.1:8000/shared/nma-meta-regression.js:582:16)"
+      ]
+    },
+    "elapsed_ms": 6
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "one",
+    "classes": [
+      "one_study"
+    ],
+    "cfg": {
+      "method": "REML",
+      "knha": false
+    },
+    "result": {
+      "error": "Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.",
+      "stack": [
+        "Error: Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.",
+        "    at prepare (http://127.0.0.1:8000/shared/nma-meta-regression.js:198:33)",
+        "    at Object.fit (http://127.0.0.1:8000/shared/nma-meta-regression.js:582:16)"
+      ]
+    },
+    "elapsed_ms": 3
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "two",
+    "classes": [
+      "two_studies",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "FE",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "FE",
+      "xMean": 0.5,
+      "xRange": {
+        "min": 0.5,
+        "max": 0.5
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 0.30000000000000004,
+          "se": 0.18027756377319948,
+          "ci_lo": -0.05333753221609372,
+          "ci_hi": 0.6533375322160938
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": 0.9999999999999999,
+          "se": 0.3605551275463989,
+          "ci_lo": 0.2933249355678125,
+          "ci_hi": 1.7066750644321873
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.5,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 0.30000000000000004,
+              "se": 0.18027756377319948,
+              "ci_lo": -0.05333753221609372,
+              "ci_hi": 0.6533375322160938
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          0.0325,
+          0.024999999999999998
+        ],
+        [
+          0.024999999999999994,
+          0.12999999999999998
+        ]
+      ],
+      "tau2": 0,
+      "Q": 3.0814879110195774e-31,
+      "QE": 3.0814879110195774e-31,
+      "QEdf": 0,
+      "n": 2,
+      "p": 2,
+      "studies": 2,
+      "droppedRows": [],
+      "loglik": 2.8134107167600364,
+      "converged": true,
+      "iterations": 0
+    },
+    "elapsed_ms": 3
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "two",
+    "classes": [
+      "two_studies",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "REML",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "REML",
+      "xMean": 0.5,
+      "xRange": {
+        "min": 0.5,
+        "max": 0.5
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 0.30000000000000004,
+          "se": 0.18027756377319948,
+          "ci_lo": -0.05333753221609372,
+          "ci_hi": 0.6533375322160938
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": 0.9999999999999999,
+          "se": 0.3605551275463989,
+          "ci_lo": 0.2933249355678125,
+          "ci_hi": 1.7066750644321873
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.5,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 0.30000000000000004,
+              "se": 0.18027756377319948,
+              "ci_lo": -0.05333753221609372,
+              "ci_hi": 0.6533375322160938
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          0.0325,
+          0.024999999999999998
+        ],
+        [
+          0.024999999999999994,
+          0.12999999999999998
+        ]
+      ],
+      "tau2": 0,
+      "Q": 3.0814879110195774e-31,
+      "QE": 3.0814879110195774e-31,
+      "QEdf": 0,
+      "n": 2,
+      "p": 2,
+      "studies": 2,
+      "droppedRows": [],
+      "loglik": 0,
+      "converged": true,
+      "iterations": 0
+    },
+    "elapsed_ms": 4
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "tiny",
+    "classes": [
+      "tiny_variances",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "FE",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "FE",
+      "xMean": 0.3333333333333333,
+      "xRange": {
+        "min": 0.3333333333333333,
+        "max": 0.3333333333333333
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 0.0000066666666666666675,
+          "se": 0.000005773502691896259,
+          "ci_lo": -0.000004649190674095052,
+          "ci_hi": 0.000017982524007428386
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": -0.000009999999999999999,
+          "se": 0.00001224744871391589,
+          "ci_lo": -0.00003400455838177655,
+          "ci_hi": 0.00001400455838177655
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.3333333333333333,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 0.0000066666666666666675,
+              "se": 0.000005773502691896259,
+              "ci_lo": -0.000004649190674095052,
+              "ci_hi": 0.000017982524007428386
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          3.333333333333334e-11,
+          -4.768371582031252e-27
+        ],
+        [
+          -4.768371582031252e-27,
+          1.5e-10
+        ]
+      ],
+      "tau2": 0,
+      "Q": 18.000000000000004,
+      "QE": 18.000000000000004,
+      "QEdf": 1,
+      "n": 3,
+      "p": 2,
+      "studies": 3,
+      "droppedRows": [],
+      "loglik": 25.538776394910684,
+      "converged": true,
+      "iterations": 0
+    },
+    "elapsed_ms": 4
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "tiny",
+    "classes": [
+      "tiny_variances",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "REML",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "REML",
+      "xMean": 0.3333333333333333,
+      "xRange": {
+        "min": 0.3333333333333333,
+        "max": 0.3333333333333333
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 0.000006666666666666665,
+          "se": 0.00002449489742783178,
+          "ci_lo": -0.000041342450096886436,
+          "ci_hi": 0.00005467578343021976
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": -0.000009999999999999999,
+          "se": 0.00005196152422706632,
+          "ci_lo": -0.00011184271606685545,
+          "ci_hi": 0.00009184271606685545
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.3333333333333333,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 0.000006666666666666665,
+              "se": 0.00002449489742783178,
+              "ci_lo": -0.000041342450096886436,
+              "ci_hi": 0.00005467578343021976
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          6e-10,
+          -9.655952453613282e-26
+        ],
+        [
+          -9.655952453613282e-26,
+          2.6999999999999998e-9
+        ]
+      ],
+      "tau2": 1.7000000000000001e-9,
+      "Q": 0.9999999999999999,
+      "QE": 18.000000000000004,
+      "QEdf": 1,
+      "n": 3,
+      "p": 2,
+      "studies": 3,
+      "droppedRows": [],
+      "loglik": 9.221165995742172,
+      "converged": true,
+      "iterations": 2
+    },
+    "elapsed_ms": 4
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "huge10",
+    "classes": [
+      "huge_variances",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "FE",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "FE",
+      "xMean": 0.3333333333333333,
+      "xRange": {
+        "min": 0.3333333333333333,
+        "max": 0.3333333333333333
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 66666.66666666667,
+          "se": 57735.026918962576,
+          "ci_lo": -46491.90674095049,
+          "ci_hi": 179825.24007428385
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": -100000.00000000001,
+          "se": 122474.48713915891,
+          "ci_lo": -340045.5838177655,
+          "ci_hi": 140045.58381776547
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.3333333333333333,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 66666.66666666667,
+              "se": 57735.026918962576,
+              "ci_lo": -46491.90674095049,
+              "ci_hi": 179825.24007428385
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          3333333333.333333,
+          -6.46234853557053e-7
+        ],
+        [
+          -6.46234853557053e-7,
+          15000000000.000002
+        ]
+      ],
+      "tau2": 0,
+      "Q": 18,
+      "QE": 18,
+      "QEdf": 1,
+      "n": 3,
+      "p": 2,
+      "studies": 3,
+      "droppedRows": [],
+      "loglik": -43.538776394910684,
+      "converged": true,
+      "iterations": 0
+    },
+    "elapsed_ms": 4
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "huge10",
+    "classes": [
+      "huge_variances",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "REML",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "REML",
+      "xMean": 0.3333333333333333,
+      "xRange": {
+        "min": 0.3333333333333333,
+        "max": 0.3333333333333333
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 66666.66666666667,
+          "se": 244948.97427831774,
+          "ci_lo": -413424.50096886413,
+          "ci_hi": 546757.8343021974
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": -100000,
+          "se": 519615.242270663,
+          "ci_lo": -1118427.1606685543,
+          "ci_hi": 918427.1606685541
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.3333333333333333,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 66666.66666666667,
+              "se": 244948.97427831774,
+              "ci_lo": -413424.50096886413,
+              "ci_hi": 546757.8343021974
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          59999999999.99996,
+          -0.000013086255784530302
+        ],
+        [
+          -0.000013086255784530302,
+          269999999999.9998
+        ]
+      ],
+      "tau2": 169999999999.9999,
+      "Q": 1.0000000000000007,
+      "QE": 18,
+      "QEdf": 1,
+      "n": 3,
+      "p": 2,
+      "studies": 3,
+      "droppedRows": [],
+      "loglik": -13.804684934198285,
+      "converged": true,
+      "iterations": 2
+    },
+    "elapsed_ms": 7
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "huge150",
+    "classes": [
+      "huge_variances",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "FE",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "FE",
+      "xMean": 0.3333333333333333,
+      "xRange": {
+        "min": 0.3333333333333333,
+        "max": 0.3333333333333333
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 6.666666666666667e+74,
+          "se": 5.773502691896257e+74,
+          "ci_lo": -4.649190674095049e+74,
+          "ci_hi": 1.7982524007428385e+75
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": -1.0000000000000001e+75,
+          "se": 1.224744871391589e+75,
+          "ci_lo": -3.4004558381776548e+75,
+          "ci_hi": 1.4004558381776545e+75
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.3333333333333333,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 6.666666666666667e+74,
+              "se": 5.773502691896257e+74,
+              "ci_lo": -4.649190674095049e+74,
+              "ci_hi": 1.7982524007428385e+75
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          3.333333333333333e+149,
+          -6.783321379043815e+133
+        ],
+        [
+          -6.783321379043814e+133,
+          1.4999999999999999e+150
+        ]
+      ],
+      "tau2": 0,
+      "Q": 18,
+      "QE": 18,
+      "QEdf": 1,
+      "n": 3,
+      "p": 2,
+      "studies": 3,
+      "droppedRows": [],
+      "loglik": -527.0816459236603,
+      "converged": true,
+      "iterations": 0
+    },
+    "elapsed_ms": 4
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "huge150",
+    "classes": [
+      "huge_variances",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "REML",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "REML",
+      "xMean": 0.3333333333333333,
+      "xRange": {
+        "min": 0.3333333333333333,
+        "max": 0.3333333333333333
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 6.666666666666666e+74,
+          "se": 2.4494897427831254e+75,
+          "ci_lo": -4.13424500968854e+75,
+          "ci_hi": 5.467578343021873e+75
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": -1e+75,
+          "se": 5.196152422706519e+75,
+          "ci_lo": -1.1184271606685324e+76,
+          "ci_hi": 9.184271606685325e+75
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.3333333333333333,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 6.666666666666666e+74,
+              "se": 2.4494897427831254e+75,
+              "ci_lo": -4.13424500968854e+75,
+              "ci_hi": 5.467578343021873e+75
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          5.9999999999997415e+150,
+          -1.373622579256254e+135
+        ],
+        [
+          -1.3736225792562542e+135,
+          2.699999999999883e+151
+        ]
+      ],
+      "tau2": 1.6999999999999224e+151,
+      "Q": 1.000000000000043,
+      "QE": 18,
+      "QEdf": 1,
+      "n": 3,
+      "p": 2,
+      "studies": 3,
+      "droppedRows": [],
+      "loglik": -174.9856414437815,
+      "converged": true,
+      "iterations": 126
+    },
+    "elapsed_ms": 9
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "identical",
+    "classes": [
+      "identical_studies"
+    ],
+    "cfg": {
+      "method": "FE",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "FE",
+      "xMean": 0.5,
+      "xRange": {
+        "min": 0.5,
+        "max": 0.5
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 0.2,
+          "se": 0.1,
+          "ci_lo": 0.004003601545994606,
+          "ci_hi": 0.3959963984540054
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": 0,
+          "se": 0.2,
+          "ci_lo": -0.3919927969080108,
+          "ci_hi": 0.3919927969080108
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.5,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 0.2,
+              "se": 0.1,
+              "ci_lo": 0.004003601545994606,
+              "ci_hi": 0.3959963984540054
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          0.01,
+          0
+        ],
+        [
+          0,
+          0.04
+        ]
+      ],
+      "tau2": 0,
+      "Q": 0,
+      "QE": 0,
+      "QEdf": 2,
+      "n": 4,
+      "p": 2,
+      "studies": 4,
+      "droppedRows": [],
+      "loglik": 6.437751649736401,
+      "converged": true,
+      "iterations": 0
+    },
+    "elapsed_ms": 4
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "identical",
+    "classes": [
+      "identical_studies"
+    ],
+    "cfg": {
+      "method": "REML",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "REML",
+      "xMean": 0.5,
+      "xRange": {
+        "min": 0.5,
+        "max": 0.5
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 0.2,
+          "se": 0.1,
+          "ci_lo": 0.004003601545994606,
+          "ci_hi": 0.3959963984540054
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": 0,
+          "se": 0.2,
+          "ci_lo": -0.3919927969080108,
+          "ci_hi": 0.3919927969080108
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.5,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 0.2,
+              "se": 0.1,
+              "ci_lo": 0.004003601545994606,
+              "ci_hi": 0.3959963984540054
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          0.01,
+          0
+        ],
+        [
+          0,
+          0.04
+        ]
+      ],
+      "tau2": 0,
+      "Q": 0,
+      "QE": 0,
+      "QEdf": 2,
+      "n": 4,
+      "p": 2,
+      "studies": 4,
+      "droppedRows": [],
+      "loglik": 2.5257286443082547,
+      "converged": true,
+      "iterations": 0
+    },
+    "elapsed_ms": 3
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "large1000",
+    "classes": [
+      "large_k",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "FE",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "FE",
+      "xMean": 0.5,
+      "xRange": {
+        "min": 0.5,
+        "max": 0.5
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": -0.00031828892720818606,
+          "se": 0.007991673956137367,
+          "ci_lo": -0.015981682057424156,
+          "ci_hi": 0.015345104203007784
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": 0.0037323050003527274,
+          "se": 0.015983347912274733,
+          "ci_lo": -0.027594481260079216,
+          "ci_hi": 0.03505909126078467
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.5,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": -0.00031828892720818606,
+              "se": 0.007991673956137367,
+              "ci_lo": -0.015981682057424156,
+              "ci_hi": 0.015345104203007784
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          0.00006386685262120427,
+          7.15439017529731e-8
+        ],
+        [
+          7.15439017529731e-8,
+          0.00025546741048481703
+        ]
+      ],
+      "tau2": 0,
+      "Q": 1564.2018119402403,
+      "QE": 1564.2018119402403,
+      "QEdf": 998,
+      "n": 1000,
+      "p": 2,
+      "studies": 1000,
+      "droppedRows": [],
+      "loglik": 569.7807826453346,
+      "converged": true,
+      "iterations": 0
+    },
+    "elapsed_ms": 26
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "large1000",
+    "classes": [
+      "large_k",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "REML",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "REML",
+      "xMean": 0.5,
+      "xRange": {
+        "min": 0.5,
+        "max": 0.5
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": -0.00037669641034915454,
+          "se": 0.010191220319375681,
+          "ci_lo": -0.020351121194838277,
+          "ci_hi": 0.01959772837413997
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": 0.00266992737042617,
+          "se": 0.020382440638751362,
+          "ci_lo": -0.03727892219855208,
+          "ci_hi": 0.04261877693940442
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.5,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": -0.00037669641034915454,
+              "se": 0.010191220319375681,
+              "ci_lo": -0.020351121194838277,
+              "ci_hi": 0.01959772837413997
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          0.00010386097159805577,
+          6.651543935168681e-8
+        ],
+        [
+          6.651543935168682e-8,
+          0.00041544388639222306
+        ]
+      ],
+      "tau2": 0.037701383157781626,
+      "Q": 961.7178348081701,
+      "QE": 1564.2018119402403,
+      "QEdf": 998,
+      "n": 1000,
+      "p": 2,
+      "studies": 1000,
+      "droppedRows": [],
+      "loglik": 633.883905274646,
+      "converged": true,
+      "iterations": 10
+    },
+    "elapsed_ms": 120
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "missing_effect",
+    "classes": [
+      "missing_values"
+    ],
+    "cfg": {
+      "method": "FE",
+      "knha": false
+    },
+    "result": {
+      "error": "Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.",
+      "stack": [
+        "Error: Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.",
+        "    at prepare (http://127.0.0.1:8000/shared/nma-meta-regression.js:198:33)",
+        "    at Object.fit (http://127.0.0.1:8000/shared/nma-meta-regression.js:582:16)"
+      ]
+    },
+    "elapsed_ms": 3
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "missing_effect",
+    "classes": [
+      "missing_values"
+    ],
+    "cfg": {
+      "method": "REML",
+      "knha": false
+    },
+    "result": {
+      "error": "Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.",
+      "stack": [
+        "Error: Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.",
+        "    at prepare (http://127.0.0.1:8000/shared/nma-meta-regression.js:198:33)",
+        "    at Object.fit (http://127.0.0.1:8000/shared/nma-meta-regression.js:582:16)"
+      ]
+    },
+    "elapsed_ms": 4
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "missing_variance",
+    "classes": [
+      "missing_values"
+    ],
+    "cfg": {
+      "method": "FE",
+      "knha": false
+    },
+    "result": {
+      "error": "Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.",
+      "stack": [
+        "Error: Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.",
+        "    at prepare (http://127.0.0.1:8000/shared/nma-meta-regression.js:198:33)",
+        "    at Object.fit (http://127.0.0.1:8000/shared/nma-meta-regression.js:582:16)"
+      ]
+    },
+    "elapsed_ms": 2
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "missing_variance",
+    "classes": [
+      "missing_values"
+    ],
+    "cfg": {
+      "method": "REML",
+      "knha": false
+    },
+    "result": {
+      "error": "Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.",
+      "stack": [
+        "Error: Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.",
+        "    at prepare (http://127.0.0.1:8000/shared/nma-meta-regression.js:198:33)",
+        "    at Object.fit (http://127.0.0.1:8000/shared/nma-meta-regression.js:582:16)"
+      ]
+    },
+    "elapsed_ms": 2
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "dominant",
+    "classes": [
+      "two_studies",
+      "dominant_weight"
+    ],
+    "cfg": {
+      "method": "FE",
+      "knha": false
+    },
+    "result": {
+      "error": "numerically unstable GLS covariance",
+      "stack": [
+        "Error: numerically unstable GLS covariance",
+        "    at cholesky (http://127.0.0.1:8000/shared/nma-meta-regression.js:68:45)",
+        "    at evaluate (http://127.0.0.1:8000/shared/nma-meta-regression.js:447:22)"
+      ]
+    },
+    "elapsed_ms": 4
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "dominant",
+    "classes": [
+      "two_studies",
+      "dominant_weight"
+    ],
+    "cfg": {
+      "method": "REML",
+      "knha": false
+    },
+    "result": {
+      "error": "numerically unstable GLS covariance",
+      "stack": [
+        "Error: numerically unstable GLS covariance",
+        "    at cholesky (http://127.0.0.1:8000/shared/nma-meta-regression.js:68:45)",
+        "    at evaluate (http://127.0.0.1:8000/shared/nma-meta-regression.js:447:22)"
+      ]
+    },
+    "elapsed_ms": 2
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "dominant_three",
+    "classes": [
+      "dominant_weight",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "FE",
+      "knha": false
+    },
+    "result": {
+      "error": "numerically unstable GLS covariance",
+      "stack": [
+        "Error: numerically unstable GLS covariance",
+        "    at cholesky (http://127.0.0.1:8000/shared/nma-meta-regression.js:68:45)",
+        "    at evaluate (http://127.0.0.1:8000/shared/nma-meta-regression.js:447:22)"
+      ]
+    },
+    "elapsed_ms": 3
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "dominant_three",
+    "classes": [
+      "dominant_weight",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "REML",
+      "knha": false
+    },
+    "result": {
+      "error": "numerically unstable GLS covariance",
+      "stack": [
+        "Error: numerically unstable GLS covariance",
+        "    at cholesky (http://127.0.0.1:8000/shared/nma-meta-regression.js:68:45)",
+        "    at evaluate (http://127.0.0.1:8000/shared/nma-meta-regression.js:447:22)"
+      ]
+    },
+    "elapsed_ms": 3
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "missing_four",
+    "classes": [
+      "missing_values",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "FE",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "FE",
+      "xMean": 0.3333333333333333,
+      "xRange": {
+        "min": 0.3333333333333333,
+        "max": 0.3333333333333333
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 0.08000000000000006,
+          "se": 0.20493901531919195,
+          "ci_lo": -0.3216730890527186,
+          "ci_hi": 0.4816730890527187
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": -0.4199999999999999,
+          "se": 0.5310367218940701,
+          "ci_lo": -1.4608128493805903,
+          "ci_hi": 0.6208128493805904
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.3333333333333333,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 0.08000000000000006,
+              "se": 0.20493901531919195,
+              "ci_lo": -0.3216730890527186,
+              "ci_hi": 0.4816730890527187
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          0.04199999999999999,
+          0.06199999999999997
+        ],
+        [
+          0.061999999999999965,
+          0.282
+        ]
+      ],
+      "tau2": 0,
+      "Q": 1.7999999999999994,
+      "QE": 1.7999999999999994,
+      "QEdf": 1,
+      "n": 3,
+      "p": 2,
+      "studies": 3,
+      "droppedRows": [
+        {
+          "studyId": "s1",
+          "trtA": "A",
+          "trtB": "B",
+          "reason": "non-finite yi, sei, or covariate"
+        }
+      ],
+      "loglik": 2.3188758248682007,
+      "converged": true,
+      "iterations": 0
+    },
+    "elapsed_ms": 3
+  },
+  {
+    "page": "nma-meta-reg",
+    "case": "missing_four",
+    "classes": [
+      "missing_values",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "REML",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "treatments": [
+        "A",
+        "B"
+      ],
+      "reference": "A",
+      "method": "REML",
+      "xMean": 0.3333333333333333,
+      "xRange": {
+        "min": 0.3333333333333333,
+        "max": 0.3333333333333333
+      },
+      "covariateObserved": {
+        "min": 0,
+        "max": 1
+      },
+      "beta_at_mean": {
+        "B": {
+          "estimate": 0.1333333333333333,
+          "se": 0.26874192494328486,
+          "ci_lo": -0.3933911606914714,
+          "ci_hi": 0.660057827358138
+        }
+      },
+      "gamma": {
+        "B": {
+          "estimate": -0.4999999999999998,
+          "se": 0.6403124237432846,
+          "ci_lo": -1.7549892893903873,
+          "ci_hi": 0.7549892893903878
+        }
+      },
+      "predictions": [
+        {
+          "x": 0.3333333333333333,
+          "perTreatment": {
+            "A": {
+              "estimate": 0,
+              "se": 0,
+              "ci_lo": 0,
+              "ci_hi": 0
+            },
+            "B": {
+              "estimate": 0.1333333333333333,
+              "se": 0.26874192494328486,
+              "ci_lo": -0.3933911606914714,
+              "ci_hi": 0.660057827358138
+            }
+          }
+        }
+      ],
+      "cov": [
+        [
+          0.07222222222222215,
+          0.056666666666666615
+        ],
+        [
+          0.056666666666666615,
+          0.4099999999999996
+        ]
+      ],
+      "tau2": 0.07999999999999984,
+      "Q": 1.0000000000000007,
+      "QE": 1.7999999999999994,
+      "QEdf": 1,
+      "n": 3,
+      "p": 2,
+      "studies": 3,
+      "droppedRows": [
+        {
+          "studyId": "s1",
+          "trtA": "A",
+          "trtB": "B",
+          "reason": "non-finite yi, sei, or covariate"
+        }
+      ],
+      "loglik": 0.0108256237659905,
+      "converged": true,
+      "iterations": 2
+    },
+    "elapsed_ms": 3
+  }
+]

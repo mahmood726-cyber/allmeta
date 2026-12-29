@@ -1,0 +1,444 @@
+[
+  {
+    "page": "personalised-te",
+    "case": "ordinary",
+    "classes": [
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "PM",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "overall": {
+        "mu": 0.3346864441836673,
+        "se": 0.1497827832710138,
+        "ci_lo": 0.041117583468311736,
+        "ci_hi": 0.6282553048990228,
+        "pi_lo": null,
+        "pi_hi": null,
+        "k": 1,
+        "tau2": 0
+      },
+      "subgroups": {
+        "single_subgroup": {
+          "yi_pooled": 0.3346864441836673,
+          "se_pooled": 0.1497827832710138,
+          "theta_shrunk": 0.3346864441836673,
+          "se_shrunk": 0.1497827832710138,
+          "ci_lo": 0.041117583468311736,
+          "ci_hi": 0.6282553048990228,
+          "shrinkage_weight": 0,
+          "k": 5,
+          "tau2_within": 0.04461523941031753
+        }
+      },
+      "sigma2_between": 0,
+      "tau2_method": "PM",
+      "n_subgroups": 1,
+      "n_rows": 5
+    },
+    "elapsed_ms": 12
+  },
+  {
+    "page": "personalised-te",
+    "case": "one",
+    "classes": [
+      "one_study"
+    ],
+    "cfg": {
+      "method": "PM",
+      "knha": false
+    },
+    "result": {
+      "ok": false,
+      "error": "need ≥ 2 valid rows"
+    },
+    "elapsed_ms": 4
+  },
+  {
+    "page": "personalised-te",
+    "case": "two",
+    "classes": [
+      "two_studies",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "PM",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "overall": {
+        "mu": 0.275,
+        "se": 0.4993746088859544,
+        "ci_lo": -0.7037562482102463,
+        "ci_hi": 1.2537562482102462,
+        "pi_lo": null,
+        "pi_hi": null,
+        "k": 1,
+        "tau2": 0
+      },
+      "subgroups": {
+        "single_subgroup": {
+          "yi_pooled": 0.275,
+          "se_pooled": 0.4993746088859544,
+          "theta_shrunk": 0.275,
+          "se_shrunk": 0.4993746088859544,
+          "ci_lo": -0.7037562482102463,
+          "ci_hi": 1.2537562482102462,
+          "shrinkage_weight": 0,
+          "k": 2,
+          "tau2_within": 0.43499999999999994
+        }
+      },
+      "sigma2_between": 0,
+      "tau2_method": "PM",
+      "n_subgroups": 1,
+      "n_rows": 2
+    },
+    "elapsed_ms": 4
+  },
+  {
+    "page": "personalised-te",
+    "case": "tiny",
+    "classes": [
+      "tiny_variances",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "PM",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "overall": {
+        "mu": 0.000006666666666666667,
+        "se": 0.000017638342073763937,
+        "ci_lo": -0.00002790384854490818,
+        "ci_hi": 0.00004123718187824152,
+        "pi_lo": null,
+        "pi_hi": null,
+        "k": 1,
+        "tau2": 0
+      },
+      "subgroups": {
+        "single_subgroup": {
+          "yi_pooled": 0.000006666666666666667,
+          "se_pooled": 0.000017638342073763937,
+          "theta_shrunk": 0.000006666666666666667,
+          "se_shrunk": 0.000017638342073763937,
+          "ci_lo": -0.00002790384854490818,
+          "ci_hi": 0.00004123718187824152,
+          "shrinkage_weight": 0,
+          "k": 3,
+          "tau2_within": 8.333333333333334e-10
+        }
+      },
+      "sigma2_between": 0,
+      "tau2_method": "PM",
+      "n_subgroups": 1,
+      "n_rows": 3
+    },
+    "elapsed_ms": 3
+  },
+  {
+    "page": "personalised-te",
+    "case": "huge10",
+    "classes": [
+      "huge_variances",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "PM",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "overall": {
+        "mu": 66666.66666666667,
+        "se": 176383.42073763936,
+        "ci_lo": -279038.48544908175,
+        "ci_hi": 412371.8187824151,
+        "pi_lo": null,
+        "pi_hi": null,
+        "k": 1,
+        "tau2": 0
+      },
+      "subgroups": {
+        "single_subgroup": {
+          "yi_pooled": 66666.66666666667,
+          "se_pooled": 176383.42073763936,
+          "theta_shrunk": 66666.66666666667,
+          "se_shrunk": 176383.42073763936,
+          "ci_lo": -279038.48544908175,
+          "ci_hi": 412371.8187824151,
+          "shrinkage_weight": 0,
+          "k": 3,
+          "tau2_within": 83333333333.33331
+        }
+      },
+      "sigma2_between": 0,
+      "tau2_method": "PM",
+      "n_subgroups": 1,
+      "n_rows": 3
+    },
+    "elapsed_ms": 4
+  },
+  {
+    "page": "personalised-te",
+    "case": "huge150",
+    "classes": [
+      "huge_variances",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "PM",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "overall": {
+        "mu": 6.666666666666666e+74,
+        "se": 1.7638342073763935e+75,
+        "ci_lo": -2.7903848544908173e+75,
+        "ci_hi": 4.1237181878241506e+75,
+        "pi_lo": null,
+        "pi_hi": null,
+        "k": 1,
+        "tau2": 0
+      },
+      "subgroups": {
+        "single_subgroup": {
+          "yi_pooled": 6.666666666666666e+74,
+          "se_pooled": 1.7638342073763935e+75,
+          "theta_shrunk": 6.666666666666666e+74,
+          "se_shrunk": 1.7638342073763935e+75,
+          "ci_lo": -2.7903848544908173e+75,
+          "ci_hi": 4.1237181878241506e+75,
+          "shrinkage_weight": 0,
+          "k": 3,
+          "tau2_within": 8.33333333333333e+150
+        }
+      },
+      "sigma2_between": 0,
+      "tau2_method": "PM",
+      "n_subgroups": 1,
+      "n_rows": 3
+    },
+    "elapsed_ms": 4
+  },
+  {
+    "page": "personalised-te",
+    "case": "identical",
+    "classes": [
+      "identical_studies"
+    ],
+    "cfg": {
+      "method": "PM",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "overall": {
+        "mu": 0.20000000000000004,
+        "se": 0.1,
+        "ci_lo": 0.004003601545994634,
+        "ci_hi": 0.39599639845400547,
+        "pi_lo": null,
+        "pi_hi": null,
+        "k": 1,
+        "tau2": 0
+      },
+      "subgroups": {
+        "single_subgroup": {
+          "yi_pooled": 0.2,
+          "se_pooled": 0.1,
+          "theta_shrunk": 0.20000000000000004,
+          "se_shrunk": 0.1,
+          "ci_lo": 0.004003601545994634,
+          "ci_hi": 0.39599639845400547,
+          "shrinkage_weight": 0,
+          "k": 4,
+          "tau2_within": 0
+        }
+      },
+      "sigma2_between": 0,
+      "tau2_method": "PM",
+      "n_subgroups": 1,
+      "n_rows": 4
+    },
+    "elapsed_ms": 4
+  },
+  {
+    "page": "personalised-te",
+    "case": "large1000",
+    "classes": [
+      "large_k",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "PM",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "overall": {
+        "mu": -0.0003731643189829815,
+        "se": 0.009999394949298059,
+        "ci_lo": -0.019971618286798897,
+        "ci_hi": 0.019225289648832935,
+        "pi_lo": null,
+        "pi_hi": null,
+        "k": 1,
+        "tau2": 0
+      },
+      "subgroups": {
+        "single_subgroup": {
+          "yi_pooled": -0.0003731643189829815,
+          "se_pooled": 0.009999394949298059,
+          "theta_shrunk": -0.0003731643189829815,
+          "se_shrunk": 0.009999394949298059,
+          "ci_lo": -0.019971618286798897,
+          "ci_hi": 0.019225289648832935,
+          "shrinkage_weight": 0,
+          "k": 1000,
+          "tau2_within": 0.03397301706732514
+        }
+      },
+      "sigma2_between": 0,
+      "tau2_method": "PM",
+      "n_subgroups": 1,
+      "n_rows": 1000
+    },
+    "elapsed_ms": 33
+  },
+  {
+    "page": "personalised-te",
+    "case": "missing_effect",
+    "classes": [
+      "missing_values"
+    ],
+    "cfg": {
+      "method": "PM",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "overall": {
+        "mu": 0.29999999999999993,
+        "se": 0.28284271247461895,
+        "ci_lo": -0.25436152973987103,
+        "ci_hi": 0.8543615297398709,
+        "pi_lo": null,
+        "pi_hi": null,
+        "k": 1,
+        "tau2": 0
+      },
+      "subgroups": {
+        "single_subgroup": {
+          "yi_pooled": 0.29999999999999993,
+          "se_pooled": 0.28284271247461895,
+          "theta_shrunk": 0.29999999999999993,
+          "se_shrunk": 0.28284271247461895,
+          "ci_lo": -0.25436152973987103,
+          "ci_hi": 0.8543615297398709,
+          "shrinkage_weight": 0,
+          "k": 2,
+          "tau2_within": 0.07999999999999996
+        }
+      },
+      "sigma2_between": 0,
+      "tau2_method": "PM",
+      "n_subgroups": 1,
+      "n_rows": 2
+    },
+    "elapsed_ms": 3
+  },
+  {
+    "page": "personalised-te",
+    "case": "missing_variance",
+    "classes": [
+      "missing_values"
+    ],
+    "cfg": {
+      "method": "PM",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "overall": {
+        "mu": 0.29999999999999993,
+        "se": 0.28284271247461895,
+        "ci_lo": -0.25436152973987103,
+        "ci_hi": 0.8543615297398709,
+        "pi_lo": null,
+        "pi_hi": null,
+        "k": 1,
+        "tau2": 0
+      },
+      "subgroups": {
+        "single_subgroup": {
+          "yi_pooled": 0.29999999999999993,
+          "se_pooled": 0.28284271247461895,
+          "theta_shrunk": 0.29999999999999993,
+          "se_shrunk": 0.28284271247461895,
+          "ci_lo": -0.25436152973987103,
+          "ci_hi": 0.8543615297398709,
+          "shrinkage_weight": 0,
+          "k": 2,
+          "tau2_within": 0.07999999999999996
+        }
+      },
+      "sigma2_between": 0,
+      "tau2_method": "PM",
+      "n_subgroups": 1,
+      "n_rows": 2
+    },
+    "elapsed_ms": 5
+  },
+  {
+    "page": "personalised-te",
+    "case": "dominant",
+    "classes": [
+      "two_studies",
+      "dominant_weight"
+    ],
+    "cfg": {
+      "method": "PM",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "overall": {
+        "mu": 4.95,
+        "se": 4.999749993749687,
+        "ci_lo": -4.849329919453747,
+        "ci_hi": 14.749329919453746,
+        "pi_lo": null,
+        "pi_hi": null,
+        "k": 1,
+        "tau2": 0
+      },
+      "subgroups": {
+        "single_subgroup": {
+          "yi_pooled": 4.95,
+          "se_pooled": 4.999749993749687,
+          "theta_shrunk": 4.95,
+          "se_shrunk": 4.999749993749687,
+          "ci_lo": -4.849329919453747,
+          "ci_hi": 14.749329919453746,
+          "shrinkage_weight": 0,
+          "k": 2,
+          "tau2_within": 49.5
+        }
+      },
+      "sigma2_between": 0,
+      "tau2_method": "PM",
+      "n_subgroups": 1,
+      "n_rows": 2
+    },
+    "elapsed_ms": 4
+  }
+]

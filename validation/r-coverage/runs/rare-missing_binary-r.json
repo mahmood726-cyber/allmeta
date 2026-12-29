@@ -1,0 +1,11 @@
+[
+  {
+    "case": "missing_binary",
+    "method": "CM.EL",
+    "result": {
+      "error": "Cannot fit ML model (set 'verbose=TRUE' to obtain further details)."
+    },
+    "warnings": ["1 study with NAs omitted from model fitting.", "Some yi/vi values are NA."],
+    "implied_vi": ["NA", 0.65883190883190879, 0.35232843137254899]
+  }
+]

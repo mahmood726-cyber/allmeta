@@ -1,0 +1,24 @@
+[
+  {
+    "case": "zero_cell",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "p": 0.23881119820895955,
+        "stat": -2.5395567044243852,
+        "slope": -3.0759390020539219,
+        "slope_se": 1.2112109946964593
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "p": 0.23881119820895952,
+        "stat": -2.5395567044243856,
+        "slope": -3.075939002053921,
+        "slope_se": 1.2112109946964589
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  }
+]

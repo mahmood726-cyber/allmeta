@@ -1,0 +1,48 @@
+{
+  "formula": "Observed information of integrated conditional hypergeometric likelihood; derivatives evaluated under the integral",
+  "page_parameters": {
+    "beta": -0.47341574240673906,
+    "tau": 1.0255380788311965,
+    "loglik": -6.1858908499719227,
+    "score": [9.4417473839314425e-11, -3.5600223324827596e-09],
+    "information": [
+      [1.6888166542154743, 0.60166543373052106],
+      [0.60166543373052106, 1.0450067074146099]
+    ],
+    "covariance": [
+      [0.74493102964762392, -0.42889605193169034],
+      [-0.42889605193169039, 1.203869716992785]
+    ],
+    "se": 0.86309387070446975,
+    "lo": -2.1650486442647692,
+    "hi": 1.2182171594512912
+  },
+  "R_parameters": {
+    "beta": -0.47341591013960826,
+    "tau": 1.0255384731298871,
+    "loglik": -6.1858908499719902,
+    "score": [4.6128566522085634e-08, -3.1468563882475209e-07],
+    "information": [
+      [1.6888157670038282, 0.60166516489743527],
+      [0.60166516489743527, 1.0450061370607047]
+    ],
+    "covariance": [
+      [0.74493145511572834, -0.42889633934604832],
+      [-0.42889633934604832, 1.2038704291967866]
+    ],
+    "se": 0.8630941171828993,
+    "lo": -2.1650492950864835,
+    "hi": 1.2182174748072669
+  },
+  "zero_cell_REML_boundary": {
+    "score_at_zero": -0.18199313635916869,
+    "explanation": "Nonpositive restricted-likelihood derivative at tau2=0 supports the zero boundary for this case; tiny positive R estimate is stopping tolerance."
+  },
+  "forest_huge150_Qprofile": {
+    "sum_squared_deviations": 1.8666666666666669e+151,
+    "lower": 1.5301269530302908e+150,
+    "upper": 3.6764697524860065e+152,
+    "page_search_max": 1.6069380442589903e+60,
+    "formula": "Equal vi: tau2 bound = sum((yi-mean(yi))^2)/qchisq(prob,k-1) - vi, truncated at zero."
+  }
+}

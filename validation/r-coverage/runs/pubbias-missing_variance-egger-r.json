@@ -1,0 +1,24 @@
+[
+  {
+    "case": "missing_variance",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "p": null,
+        "stat": null,
+        "slope": 2.9999999999999996,
+        "slope_se": null
+      },
+      "warnings": ["Extra argument ('control') disregarded.", "1 study with NAs omitted from the test.", "NaNs produced", "NaNs produced"]
+    },
+    "scaled": {
+      "result": {
+        "p": null,
+        "stat": null,
+        "slope": 3,
+        "slope_se": null
+      },
+      "warnings": ["Extra argument ('control') disregarded.", "1 study with NAs omitted from the test.", "NaNs produced", "NaNs produced"]
+    }
+  }
+]

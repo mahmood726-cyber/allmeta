@@ -1,0 +1,18 @@
+[
+  {
+    "case": "all_one",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "error": "0 (non-NA) cases"
+      },
+      "warnings": ["Extra argument ('control') disregarded.", "3 studies with NAs omitted from the test."]
+    },
+    "scaled": {
+      "result": {
+        "error": "0 (non-NA) cases"
+      },
+      "warnings": ["Extra argument ('control') disregarded.", "3 studies with NAs omitted from the test."]
+    }
+  }
+]

@@ -1,0 +1,5 @@
+args <- commandArgs(trailingOnly=TRUE)
+pkgs <- c('metafor','meta','mada','netmeta','jsonlite','metasens','lme4','mvtnorm','dosresmeta','robumeta','clubSandwich')
+results <- lapply(pkgs,function(p) {msg <- NULL; ok <- tryCatch({loadNamespace(p);TRUE},error=function(e){msg<<-conditionMessage(e);FALSE}); list(package=p,loaded=ok,version=if(ok) as.character(packageVersion(p)) else NA,error=msg)})
+if(requireNamespace('jsonlite',quietly=TRUE)) jsonlite::write_json(list(R=R.version.string,packages=results),args[1],auto_unbox=TRUE,pretty=TRUE,null='null')
+print(results)

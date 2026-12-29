@@ -1,0 +1,71 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "packages": [
+    {
+      "package": "metafor",
+      "loaded": true,
+      "version": "5.2.1",
+      "error": null
+    },
+    {
+      "package": "meta",
+      "loaded": true,
+      "version": "8.5.0",
+      "error": null
+    },
+    {
+      "package": "mada",
+      "loaded": true,
+      "version": "0.5.12",
+      "error": null
+    },
+    {
+      "package": "netmeta",
+      "loaded": true,
+      "version": "3.6.1",
+      "error": null
+    },
+    {
+      "package": "jsonlite",
+      "loaded": true,
+      "version": "2.0.0",
+      "error": null
+    },
+    {
+      "package": "metasens",
+      "loaded": true,
+      "version": "1.5.3",
+      "error": null
+    },
+    {
+      "package": "lme4",
+      "loaded": true,
+      "version": "2.0.1",
+      "error": null
+    },
+    {
+      "package": "mvtnorm",
+      "loaded": true,
+      "version": "1.4.1",
+      "error": null
+    },
+    {
+      "package": "dosresmeta",
+      "loaded": true,
+      "version": "2.2.0",
+      "error": null
+    },
+    {
+      "package": "robumeta",
+      "loaded": true,
+      "version": "2.1",
+      "error": null
+    },
+    {
+      "package": "clubSandwich",
+      "loaded": true,
+      "version": "0.7.0",
+      "error": null
+    }
+  ]
+}

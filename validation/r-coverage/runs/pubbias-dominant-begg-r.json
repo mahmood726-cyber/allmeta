@@ -1,0 +1,20 @@
+[
+  {
+    "case": "dominant",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": 0.99999999999999978,
+        "p": 1
+      },
+      "warnings": []
+    },
+    "scaled": {
+      "result": {
+        "tau": 0.99999999999999978,
+        "p": 1
+      },
+      "warnings": []
+    }
+  }
+]

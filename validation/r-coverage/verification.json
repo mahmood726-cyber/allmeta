@@ -1,0 +1,1039 @@
+{
+  "status": "PASS",
+  "checks_passed": 258,
+  "scope": "Artifact integrity, real page execution and recorded-output completeness; not a declaration of numerical correctness. Four candidate defects remain.",
+  "checks": [
+    {
+      "check": "exactly one CSV row for every tracked index page",
+      "pass": true
+    },
+    {
+      "check": "reported page count",
+      "pass": true
+    },
+    {
+      "check": "one_study before count",
+      "pass": true
+    },
+    {
+      "check": "one_study after count",
+      "pass": true
+    },
+    {
+      "check": "two_studies before count",
+      "pass": true
+    },
+    {
+      "check": "two_studies after count",
+      "pass": true
+    },
+    {
+      "check": "tiny_variances before count",
+      "pass": true
+    },
+    {
+      "check": "tiny_variances after count",
+      "pass": true
+    },
+    {
+      "check": "huge_variances before count",
+      "pass": true
+    },
+    {
+      "check": "huge_variances after count",
+      "pass": true
+    },
+    {
+      "check": "zero_cells before count",
+      "pass": true
+    },
+    {
+      "check": "zero_cells after count",
+      "pass": true
+    },
+    {
+      "check": "all_zero_or_one before count",
+      "pass": true
+    },
+    {
+      "check": "all_zero_or_one after count",
+      "pass": true
+    },
+    {
+      "check": "identical_studies before count",
+      "pass": true
+    },
+    {
+      "check": "identical_studies after count",
+      "pass": true
+    },
+    {
+      "check": "large_k before count",
+      "pass": true
+    },
+    {
+      "check": "large_k after count",
+      "pass": true
+    },
+    {
+      "check": "missing_values before count",
+      "pass": true
+    },
+    {
+      "check": "missing_values after count",
+      "pass": true
+    },
+    {
+      "check": "mixed_sign before count",
+      "pass": true
+    },
+    {
+      "check": "mixed_sign after count",
+      "pass": true
+    },
+    {
+      "check": "dominant_weight before count",
+      "pass": true
+    },
+    {
+      "check": "dominant_weight after count",
+      "pass": true
+    },
+    {
+      "check": "aggregate before/after counts",
+      "pass": true
+    },
+    {
+      "check": "a multivariate outcome vector is not two studies",
+      "pass": true
+    },
+    {
+      "check": "two multivariate study records really are two studies",
+      "pass": true
+    },
+    {
+      "check": "a single zero cell is not all-zero events",
+      "pass": true
+    },
+    {
+      "check": "SE squared identifies a tiny variance",
+      "pass": true
+    },
+    {
+      "check": "JavaScript imports are not R packages",
+      "pass": true
+    },
+    {
+      "check": "ten selected pages",
+      "pass": true
+    },
+    {
+      "check": "selected pages are top priorities",
+      "pass": true
+    },
+    {
+      "check": "analyse-my-data actual page transport",
+      "pass": true
+    },
+    {
+      "check": "analyse-my-data recorded cases have exact input",
+      "pass": true
+    },
+    {
+      "check": "analyse-my-data no duplicate case/method/test",
+      "pass": true
+    },
+    {
+      "check": "HTA actual page transport",
+      "pass": true
+    },
+    {
+      "check": "HTA recorded cases have exact input",
+      "pass": true
+    },
+    {
+      "check": "HTA no duplicate case/method/test",
+      "pass": true
+    },
+    {
+      "check": "review-dashboard actual page transport",
+      "pass": true
+    },
+    {
+      "check": "review-dashboard recorded cases have exact input",
+      "pass": true
+    },
+    {
+      "check": "review-dashboard no duplicate case/method/test",
+      "pass": true
+    },
+    {
+      "check": "forest-plot actual page transport",
+      "pass": true
+    },
+    {
+      "check": "forest-plot recorded cases have exact input",
+      "pass": true
+    },
+    {
+      "check": "forest-plot no duplicate case/method/test",
+      "pass": true
+    },
+    {
+      "check": "pubbias-tests actual page transport",
+      "pass": true
+    },
+    {
+      "check": "pubbias-tests recorded cases have exact input",
+      "pass": true
+    },
+    {
+      "check": "pubbias-tests no duplicate case/method/test",
+      "pass": true
+    },
+    {
+      "check": "nma-meta-reg actual page transport",
+      "pass": true
+    },
+    {
+      "check": "nma-meta-reg recorded cases have exact input",
+      "pass": true
+    },
+    {
+      "check": "nma-meta-reg no duplicate case/method/test",
+      "pass": true
+    },
+    {
+      "check": "rare-events-glmm actual page transport",
+      "pass": true
+    },
+    {
+      "check": "rare-events-glmm recorded cases have exact input",
+      "pass": true
+    },
+    {
+      "check": "rare-events-glmm no duplicate case/method/test",
+      "pass": true
+    },
+    {
+      "check": "multi-outcome-ma actual page transport",
+      "pass": true
+    },
+    {
+      "check": "multi-outcome-ma recorded cases have exact input",
+      "pass": true
+    },
+    {
+      "check": "multi-outcome-ma no duplicate case/method/test",
+      "pass": true
+    },
+    {
+      "check": "nma-inconsistency actual page transport",
+      "pass": true
+    },
+    {
+      "check": "nma-inconsistency recorded cases have exact input",
+      "pass": true
+    },
+    {
+      "check": "nma-inconsistency no duplicate case/method/test",
+      "pass": true
+    },
+    {
+      "check": "cumulative-subgroup actual page transport",
+      "pass": true
+    },
+    {
+      "check": "cumulative-subgroup recorded cases have exact input",
+      "pass": true
+    },
+    {
+      "check": "cumulative-subgroup no duplicate case/method/test",
+      "pass": true
+    },
+    {
+      "check": "living-rob-pool actual page transport",
+      "pass": true
+    },
+    {
+      "check": "living-rob-pool recorded cases have exact input",
+      "pass": true
+    },
+    {
+      "check": "living-rob-pool no duplicate case/method/test",
+      "pass": true
+    },
+    {
+      "check": "personalised-te actual page transport",
+      "pass": true
+    },
+    {
+      "check": "personalised-te recorded cases have exact input",
+      "pass": true
+    },
+    {
+      "check": "personalised-te no duplicate case/method/test",
+      "pass": true
+    },
+    {
+      "check": "every generic page result is compared or explicitly unavailable",
+      "pass": true
+    },
+    {
+      "check": "no missing R output silently credited",
+      "pass": true
+    },
+    {
+      "check": "build_report.py no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "coverage.csv no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "COVERAGE.md no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "DIFFERENCES.md no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "evidence.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "inventory-metadata.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "inventory.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "inventory.py no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "provenance.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "selection-initial.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "selection.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "source-catalog.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "STUCK_FAILURES.md no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "summary.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "verification.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "verify.py no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\all-differences.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\analyse-my-data-browser.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\analyse-my-data-inputs.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\analyse-my-data-page.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\analyse-my-data-run.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\analyse-my-data-runner-error.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\analyse-my-data-smoke.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\augment-p-values.R no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\bounded-R-execution.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\compare-joint.py no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\compare.py no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\comparison-counts.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\comparisons.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\cumulative-subgroup-browser.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\cumulative-subgroup-inputs.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\cumulative-subgroup-page.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\differences.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\environment.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\execution.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\finish-pubbias.py no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\forest-plot-browser.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\forest-plot-inputs.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\forest-plot-page.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\forest-plot-run.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\forest-plot-smoke.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\formula-checks.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\formula-checks.R no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\HTA-browser.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\HTA-inputs.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\HTA-page.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\HTA-run.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\HTA-smoke.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\inputs.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-comparisons.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-dominant-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-dominant.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-formula-checks.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-formula-checks.py no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-huge10-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-huge10.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-huge150-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-huge150.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-identical-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-identical.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-large1000-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-large1000.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-missing_effect-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-missing_effect.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-missing_variance-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-missing_variance.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-one-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-one.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-ordinary-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-ordinary.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-reference.R no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-tiny-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-tiny.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-two-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\joint-two.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\living-rob-pool-browser.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\living-rob-pool-inputs.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\living-rob-pool-page.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\living-rob-pool-run.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\living-rob-pool-smoke.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\multi-outcome-ma-browser.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\multi-outcome-ma-inputs.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\multi-outcome-ma-page.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\multi-outcome-ma-run.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\multi-outcome-ma-smoke.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\nma-inconsistency-browser.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\nma-inconsistency-inputs.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\nma-inconsistency-page.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\nma-inconsistency-run.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\nma-inconsistency-smoke.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\nma-meta-reg-browser.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\nma-meta-reg-inputs.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\nma-meta-reg-page.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\nma-meta-reg-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\nma-meta-reg-run.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\nma-meta-reg-smoke.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\page-runner.cjs no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "page-runner.cjs syntax",
+      "pass": true
+    },
+    {
+      "check": "runs\\personalised-te-browser.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\personalised-te-inputs.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\personalised-te-page.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\personalised-te-run.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\personalised-te-smoke.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\preflight.R no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-all_one-begg-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-all_one-egger-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-all_one-thompson-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-all_one-trimfill-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-all_zero-begg-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-all_zero-egger-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-all_zero-thompson-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-all_zero-trimfill-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-continuation.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-default-and-augmented.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-dominant-begg-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-dominant-egger-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-dominant-thompson-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-dominant-trimfill-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-formula-checks.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-formula-checks.py no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-formula.R no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-large1000-thompson-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-missing_effect-begg-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-missing_effect-egger-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-missing_effect-thompson-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-missing_effect-trimfill-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-missing_variance-begg-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-missing_variance-egger-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-missing_variance-thompson-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-missing_variance-trimfill-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-reference.R no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-tests-browser.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-tests-inputs.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-tests-page.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-tests-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-zero_cell-begg-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-zero_cell-egger-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-zero_cell-thompson-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\pubbias-zero_cell-trimfill-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\r-output.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\R-session.txt no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\rare-dominant_binary-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\rare-dominant_binary.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\rare-events-glmm-browser.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\rare-events-glmm-inputs.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\rare-events-glmm-page.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\rare-events-glmm-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\rare-events-glmm-run.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\rare-events-glmm-smoke.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\rare-large1000_binary-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\rare-missing_binary-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\rare-missing_binary.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\rare-tiny_binary-r.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\reference.R no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\review-dashboard-browser.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\review-dashboard-inputs.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\review-dashboard-page.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\review-dashboard-run.log no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\review-dashboard-smoke.json no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\run_all.py no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "runs\\specialized-reference.R no UTF8 BOM",
+      "pass": true
+    },
+    {
+      "check": "COVERAGE.md link evidence.json",
+      "pass": true
+    },
+    {
+      "check": "COVERAGE.md link source-catalog.json",
+      "pass": true
+    },
+    {
+      "check": "COVERAGE.md link inventory-metadata.json",
+      "pass": true
+    },
+    {
+      "check": "COVERAGE.md link selection.json",
+      "pass": true
+    },
+    {
+      "check": "COVERAGE.md link coverage.csv",
+      "pass": true
+    },
+    {
+      "check": "COVERAGE.md link DIFFERENCES.md",
+      "pass": true
+    },
+    {
+      "check": "COVERAGE.md link runs/all-differences.json",
+      "pass": true
+    },
+    {
+      "check": "COVERAGE.md link runs/environment.json",
+      "pass": true
+    },
+    {
+      "check": "DIFFERENCES.md link runs/inputs.json",
+      "pass": true
+    },
+    {
+      "check": "DIFFERENCES.md link runs/rare-events-glmm-inputs.json",
+      "pass": true
+    },
+    {
+      "check": "DIFFERENCES.md link runs/all-differences.json",
+      "pass": true
+    },
+    {
+      "check": "DIFFERENCES.md link runs/formula-checks.json",
+      "pass": true
+    },
+    {
+      "check": "DIFFERENCES.md link runs/multi-outcome-ma-page.json",
+      "pass": true
+    },
+    {
+      "check": "DIFFERENCES.md link runs/joint-formula-checks.py",
+      "pass": true
+    },
+    {
+      "check": "DIFFERENCES.md link runs/joint-comparisons.json",
+      "pass": true
+    },
+    {
+      "check": "DIFFERENCES.md link runs/formula-checks.R",
+      "pass": true
+    },
+    {
+      "check": "DIFFERENCES.md link STUCK_FAILURES.md",
+      "pass": true
+    },
+    {
+      "check": "DIFFERENCES.md link runs/page-runner.cjs",
+      "pass": true
+    },
+    {
+      "check": "audited HEAD unchanged",
+      "pass": true
+    },
+    {
+      "check": "all mapped source files unchanged",
+      "pass": true
+    },
+    {
+      "check": "no tracked file changes",
+      "pass": true
+    },
+    {
+      "check": "no scratch/config files tracked",
+      "pass": true
+    },
+    {
+      "check": "all four defect pages have actual results",
+      "pass": true
+    },
+    {
+      "check": "one-study bivariate UI refusal actually exercised",
+      "pass": true
+    },
+    {
+      "check": "living missing-input UI guards actually exercised",
+      "pass": true
+    },
+    {
+      "check": "publication-bias k<5 guard exercised in actual UI",
+      "pass": true
+    },
+    {
+      "check": "documented trim-and-fill defaults match actual R reruns",
+      "pass": true
+    }
+  ]
+}

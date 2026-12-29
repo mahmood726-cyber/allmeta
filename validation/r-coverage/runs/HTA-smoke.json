@@ -1,0 +1,75 @@
+[
+  {
+    "page": "HTA",
+    "case": "ordinary",
+    "classes": [
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "DL",
+      "knha": false
+    },
+    "result": {
+      "fixed": {
+        "effect": 0.3960183767228178,
+        "se": 0.10500492222109638,
+        "ci_lower": 0.19021251080411672,
+        "ci_upper": 0.6018242426415189,
+        "z": 3.7714267897743783,
+        "pValue": 0.00016231678170513283
+      },
+      "random": {
+        "effect": 0.3226820514832101,
+        "se": 0.16534272624548815,
+        "ci_lower": -0.0013837373248770102,
+        "ci_upper": 0.6467478402912972,
+        "z": 1.9515950825929689,
+        "pValue": 0.050986297531768435
+      },
+      "heterogeneity": {
+        "Q": 8.209673302705461,
+        "df": 4,
+        "pValueQ": 0.08419260417238394,
+        "tau": 0.25726599958512997,
+        "tauSquared": 0.0661857945425361,
+        "I2": 51.276989320856195,
+        "I2_lower": 0,
+        "I2_upper": 77.78079732459639,
+        "H": 1.4326263733703792,
+        "H2": 2.0524183256763653,
+        "predictionInterval": {
+          "lower": -0.5264019440270544,
+          "upper": 1.1717660469934745,
+          "method": "t-distribution (df=4)"
+        }
+      },
+      "weights": {
+        "fixed": [
+          27.565084226646245,
+          12.251148545176111,
+          6.891271056661561,
+          44.104134762634,
+          9.188361408882084
+        ],
+        "random": [
+          25.74564445278905,
+          17.50365146994534,
+          12.086619841702415,
+          29.98078512057903,
+          14.68329911498416
+        ]
+      },
+      "nStudies": 5,
+      "method": "DL",
+      "warnings": [
+        {
+          "type": "HKSJ_RECOMMENDED",
+          "message": "For small meta-analyses (k=5), HKSJ adjustment is recommended for more accurate coverage. Set useHKSJ: true to apply.",
+          "severity": "info",
+          "recommendation": "HKSJ"
+        }
+      ]
+    },
+    "elapsed_ms": 13
+  }
+]

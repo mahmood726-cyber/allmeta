@@ -1,0 +1,20 @@
+{
+  "case": "one",
+  "oracle": "metafor::rma.mv REML UN, scaled units",
+  "result": {
+    "mu": [0.29999999999999999, -0.34999999999999998],
+    "se": [0.19999999999999996, 0.39999999999999991],
+    "lo": [-0.091992796908010724, -1.1339855938160213],
+    "hi": [0.69199279690801063, 0.43398559381602148],
+    "tau2": [0, 0],
+    "rho": 0,
+    "logLik": -2.2204460492503131e-16,
+    "covariance": [
+      [0.039999999999999987, -0],
+      [-0, 0.15999999999999995]
+    ],
+    "p": [0.13361440253771603, 0.3815739057050212]
+  },
+  "scale": 0.40000000000000002,
+  "warnings": ["Inner factor has k=1 for one or more levels. Corresponding 'tau2' value(s) fixed to 0.", "diag(V) had non-positive or NA entries; the non-finite result may be dubious"]
+}

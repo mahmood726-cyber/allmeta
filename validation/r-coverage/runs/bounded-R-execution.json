@@ -1,0 +1,86 @@
+[
+  {
+    "kind": "rare",
+    "case": "large1000_binary",
+    "timeout_s": 60,
+    "error": "R execution exceeded the per-case deadline"
+  },
+  {
+    "kind": "rare",
+    "case": "missing_binary",
+    "exit_code": 0,
+    "elapsed_s": 2.35
+  },
+  {
+    "kind": "rare",
+    "case": "dominant_binary",
+    "exit_code": 0,
+    "elapsed_s": 2.441
+  },
+  {
+    "kind": "joint",
+    "case": "ordinary",
+    "exit_code": 0,
+    "elapsed_s": 2.479
+  },
+  {
+    "kind": "joint",
+    "case": "one",
+    "exit_code": 0,
+    "elapsed_s": 1.709
+  },
+  {
+    "kind": "joint",
+    "case": "two",
+    "exit_code": 0,
+    "elapsed_s": 4.068
+  },
+  {
+    "kind": "joint",
+    "case": "tiny",
+    "exit_code": 0,
+    "elapsed_s": 3.205
+  },
+  {
+    "kind": "joint",
+    "case": "huge10",
+    "exit_code": 0,
+    "elapsed_s": 3.112
+  },
+  {
+    "kind": "joint",
+    "case": "huge150",
+    "exit_code": 0,
+    "elapsed_s": 2.9
+  },
+  {
+    "kind": "joint",
+    "case": "identical",
+    "exit_code": 0,
+    "elapsed_s": 2.282
+  },
+  {
+    "kind": "joint",
+    "case": "large1000",
+    "exit_code": 0,
+    "elapsed_s": 43.591
+  },
+  {
+    "kind": "joint",
+    "case": "missing_effect",
+    "exit_code": 0,
+    "elapsed_s": 2.086
+  },
+  {
+    "kind": "joint",
+    "case": "missing_variance",
+    "exit_code": 0,
+    "elapsed_s": 1.457
+  },
+  {
+    "kind": "joint",
+    "case": "dominant",
+    "exit_code": 0,
+    "elapsed_s": 4.672
+  }
+]

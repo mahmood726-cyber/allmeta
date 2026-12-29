@@ -1,0 +1,28 @@
+[
+  {
+    "case": "zero_cell",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "p": 0.077171867188424961,
+        "stat": -1.7673366395304182,
+        "slope": -3.0759390020539192,
+        "slope_se": 1.7404375223450339,
+        "mu": 2.3619372372772771,
+        "tau2": 0
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    },
+    "scaled": {
+      "result": {
+        "p": 0.07717186718842492,
+        "stat": -1.7673366395304184,
+        "slope": -3.0759390020539201,
+        "slope_se": 1.7404375223450341,
+        "mu": 2.3619372372772771,
+        "tau2": 0
+      },
+      "warnings": "Extra argument ('control') disregarded."
+    }
+  }
+]
