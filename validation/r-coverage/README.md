@@ -66,6 +66,18 @@ baseline is local scratch, not part of the evidence bundle. Source provenance is
 checked against commits reachable in local Git history, including another branch
 when a report is copied onto a branch that does not descend from its audit commit.
 
+## Later checks of single pages
+
+These were written by hand after the two rounds. They are not part of the generated reports: DIFFERENCES.md is rebuilt from the ledger and must not be edited.
+
+Focused follow-up (29 Dec 2026): `node --test hub/shared/tests/unit/dose-response-sparse-one-stage-r.test.mjs`
+checks sparse one-stage fixed-effect four-knot splines on 3 synthetic cases against R 4.6.0,
+`dosresmeta` 2.2.0 + `Hmisc` 5.3.0 (independent covariance; coefficient, vcov, log-likelihood,
+prediction and prediction SE absolute tolerance 1e-6). All agree; each study alone is underdetermined
+and both engines refuse two-stage fitting. Reference/generator: `dose-response-ma/validate/sparse-one-stage-spline.{json,R}`.
+Deliberately adding 0.01 to a returned coefficient (`node hub/shared/tests/unit/dose-response-sparse-one-stage-r.test.mjs --mutate`) fails all 3 checks.
+This adds a narrow spline/one-stage check to the historical audit limits; it does not resolve D06 or cover random effects/FP.
+
 | Component | Static input | Derived / checked |
 |---|---|---|
 | Reports | Reviewed first-round prose and baseline | Combined tables from the compact ledger |
