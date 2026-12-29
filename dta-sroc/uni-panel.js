@@ -147,7 +147,7 @@
     const N = cells.map((c) => c.TP + c.FN + c.FP + c.TN);
     if (method === 'DSL') {
       const muF = sum(wf.map((w, i) => w * y[i])) / swf, Q = sum(wf.map((w, i) => w * (y[i] - muF) * (y[i] - muF)));
-      const tau2 = Q < k - 1 ? 0 : (Q - k + 1) / (swf - sum(wf.map((w) => w * w)) / swf);
+      const tau2 = Q < k - 1 ? 0 : (function (dlScale) { return (wf).length < 2 || !(dlScale > 0) ? 0 : (Q - k + 1) / dlScale; })(/* dl-scale:f8670b86de */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wf, swf));
       const wr = v.map((x) => 1 / (x + tau2)), swr = sum(wr), est = sum(wr.map((w, i) => w * y[i])) / swr, vr = 1 / swr;
       let prefix = 0, cross = 0;
       for (const w of wf) { cross += w * prefix; prefix += w; }

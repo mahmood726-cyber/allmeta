@@ -2,12 +2,18 @@
 (function (global) {
   'use strict';
   function create(o) {
-    var saved = new WeakMap(), pending = false, panel;
+    var saved = new WeakMap(), pending = false, panel, renderedInputs, refreshQueued = false;
     function inputs() {
       return JSON.stringify(Array.from(document.querySelectorAll(o.inputs)).map(function (e) { return [e.id, e.value, e.checked]; }));
     }
-    function refresh() { if (panel) panel.refresh(); }
-    function later() { Promise.resolve().then(refresh); }
+    function refresh() { if (panel) { renderedInputs = inputs(); panel.refresh(); } }
+    // Validation replays may run many synchronous fits. Render only the final state
+    // once per turn; do not enqueue one DOM rebuild per replayed result.
+    function later() {
+      if (refreshQueued) return;
+      refreshQueued = true;
+      Promise.resolve().then(function () { refreshQueued = false; refresh(); });
+    }
     var api = {
       inputs: inputs,
       restore: function () { pending = false; later(); },
@@ -28,9 +34,14 @@
       var main = document.querySelector(o.after || 'main') || document.querySelector('main');
       main.insertAdjacentElement('afterend', host);
       panel = global.AlmMethodsPanel.mount({ container: host, page: o.page, filename: o.slug + '-methods-and-results', getSpec: getSpec });
+      renderedInputs = inputs();
       global.__almMethodsPanel = panel;
       ['input', 'change'].forEach(function (type) {
-        document.addEventListener(type, function (e) { if (e.target.matches(o.inputs)) later(); });
+        document.addEventListener(type, function (e) {
+          // A blur-time change event with unchanged values must not replace a button
+          // between pointer-down and click (notably Copy after editing an auto-run page).
+          if (e.target.matches(o.inputs) && inputs() !== renderedInputs) later();
+        });
       });
     });
     return api;

@@ -69,6 +69,10 @@
   <script src="copula-panel.js"></script>
   <script src="copas-t.js"></script>
   <script src="copas-t-panel.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
@@ -185,6 +189,8 @@
     }
 
     function runOnce() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+
       document.dispatchEvent(new Event("dta-glmm-analysis"));
       var inp = readInputs();
       $("input-issues").innerHTML = "";
@@ -227,6 +233,8 @@
         S.map(function (d, j) { return [d.label, d.tp, d.fn, d.fp, d.tn, w(fit.studies[j].sens), w(fit.studies[j].spec)]; }), { id: "tbl-studies" });
       last = { studies: S, opts: inp.opts, fit: fit, rawInput: $("f-data").value };
       window.__almDtaGlmm = last;
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(last);
+
       ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
       return true;
     }

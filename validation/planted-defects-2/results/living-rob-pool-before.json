@@ -1,0 +1,1135 @@
+{
+  "id": "living-rob-pool",
+  "phase": "before",
+  "node": "v24.15.0",
+  "sourceSha256": "8bdc9eddd606b6f61914192f61396f3e74ad16f81d9625d73e85b8519f23a5ef",
+  "tests": [
+    "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+    "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+    "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+    "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+    "hub/shared/tests/unit/living-rob-pool-dates.test.mjs",
+    "hub/shared/tests/unit/living-rob-pool-labels-dates.test.mjs",
+    "hub/shared/tests/unit/living-rob-pool-parser.test.mjs",
+    "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs",
+    "hub/shared/tests/unit/referee-living-rob-unrated.test.mjs"
+  ],
+  "testHashes": {
+    "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs": "cac8a136931c3e0de7e7152c02e27f54550d5883264bc81c7ebffcd7c5a2e4b5",
+    "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs": "f8cd8a56a52a72fbb2f9dccb5c0ed881e3dd1935ebc749261a082f905b6aa86c",
+    "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs": "e14cb0d3a4e018f846d702ac2a65cce9bb87fe4da8df90d9c5a2c60293877f5b",
+    "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs": "70285586b9137e6bcb21fc11722689a1fbdd39020a5dc098a8576f56c457b78f",
+    "hub/shared/tests/unit/living-rob-pool-dates.test.mjs": "f65bb3a1e8ba04734be35772e3eb7bfe0347ea4b2822b88211647d9581025d7b",
+    "hub/shared/tests/unit/living-rob-pool-labels-dates.test.mjs": "db529fab17e84e794b67409ad0eda0e2b1751a759c84749cd72249e898d2257f",
+    "hub/shared/tests/unit/living-rob-pool-parser.test.mjs": "526a1b2e1fa868e71048b594ad77a1cfe30c99a09ab08fdb2cf33563747f3df1",
+    "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs": "2c679544b153b84b16e5a194aa47d256e637021246b9b0e883518c569da0e6e7",
+    "hub/shared/tests/unit/referee-living-rob-unrated.test.mjs": "5e1f3d43f60289e3e27b018bcdf2cfc57b11fffc0c2d03cae13204b98f256211"
+  },
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 115,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 6,
+        "skipped": 0,
+        "tapSha256": "7dd6c001c48d07a129bfba4280f8eb0d337ab57d45984ba6835866e43235af46"
+      },
+      {
+        "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "6753a24d5cafb6d771b03e3703765096bcbe1de4e67756a40deaa1a38c0d2cd0"
+      },
+      {
+        "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 15,
+        "skipped": 0,
+        "tapSha256": "845fb6a26a208ea06499b0275c54d8a9bc29c7785f210b8a8b61e4465fb80a71"
+      },
+      {
+        "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "c3e8b822a9b75377f0baa1c2969fffdcb02eaf1d68722a4021f41184fd590721"
+      },
+      {
+        "file": "hub/shared/tests/unit/living-rob-pool-dates.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 33,
+        "skipped": 0,
+        "tapSha256": "df81966bb8f6a09fec5ba0f34715556507b2500fc9b39c6d0abbedf79349d4aa"
+      },
+      {
+        "file": "hub/shared/tests/unit/living-rob-pool-labels-dates.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 18,
+        "skipped": 0,
+        "tapSha256": "17955d5c5cb5dc463c64433a3e6100cd3129854bae7698a22b827b8b19ac94f4"
+      },
+      {
+        "file": "hub/shared/tests/unit/living-rob-pool-parser.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 21,
+        "skipped": 0,
+        "tapSha256": "9fc3efdb1c57b9531235634e3c9b9fbb6519eb57e80c75743360876fa0703a34"
+      },
+      {
+        "file": "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 11,
+        "skipped": 0,
+        "tapSha256": "a062e07a87b688466ac5b183c0aaef9cf14cb4ee11546d42699b21b27bb6f9b1"
+      },
+      {
+        "file": "hub/shared/tests/unit/referee-living-rob-unrated.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "772bf479b2b501258c5c6caa1ef5c6753d667e22260f6fc84705e1de7f736110"
+      }
+    ]
+  },
+  "addedBaseline": null,
+  "planted": 30,
+  "killed": 30,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 93,
+      "context": "      if (rd > asOfMs) continue;",
+      "from": "rd > asOfMs",
+      "to": "rd >= asOfMs",
+      "killed": true,
+      "failures": [
+        "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "917c8334bb130c9cc6df1078ef5c41bda2fa87fcd039fb9b6eb0a11205165efb"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 113,
+      "context": "      return pubMs <= asOfMs;",
+      "from": "pubMs <= asOfMs",
+      "to": "pubMs < asOfMs",
+      "killed": true,
+      "failures": [
+        "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+        "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+            "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "262f75216e222d4f21ad63110960353a2dd073e68bda59ccbebe9e4ede43d8d3"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 115,
+      "context": "    if (eligible.length < 2) {",
+      "from": "eligible.length < 2",
+      "to": "eligible.length <= 2",
+      "killed": true,
+      "failures": [
+        "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+        "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+            "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "752d24f5bc1910ed93f908e2f174aa6d6df609f877082a7a0c6cafb8abf3d245"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 127,
+      "context": "      var bias = rob ? biasFromRob(rob.rob, biasMap) * biasScale : 0;",
+      "from": "* biasScale",
+      "to": "+ biasScale",
+      "killed": true,
+      "failures": [
+        "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+        "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+            "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "981a13b0cd889be7809596117ac72b5a6b7f551df9b4b098d0767a765bfb9530"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 128,
+      "context": "      if (!rob) unrated.push(rows.indexOf(r) + 1);",
+      "from": "rows.indexOf(r) + 1",
+      "to": "rows.indexOf(r) + 2",
+      "killed": true,
+      "failures": [
+        "not ok 1 - snapshot page: unrated lists the 1-based input rows with no rating in force, only for studies published by the snapshot"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "4f55bcd0032c8a4dd5da37792d7e0d2abf74b91c012de24d78d4c39a3d7bd996"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - snapshot page: unrated lists the 1-based input rows with no rating in force, only for studies published by the snapshot"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "377a6d75b96cae75257e585b9c22a322bb712582b01425ebea3006ee1820e1d1"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 129,
+      "context": "      if (bias >= 1) continue;   // exclusion",
+      "from": "bias >= 1",
+      "to": "bias > 1",
+      "killed": true,
+      "failures": [
+        "not ok 1 - snapshot page: unrated lists the 1-based input rows with no rating in force, only for studies published by the snapshot"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "a5092f5048bb47f0f543eb245c062209215489eca198f4fa7e52a40c5b4a9c4c"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - snapshot page: unrated lists the 1-based input rows with no rating in force, only for studies published by the snapshot"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "1d1faed4b3162fce83fd8f8e01353f472f1dd9af01a8e270a6352ea8c87a5bff"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 132,
+      "context": "    if (prepared.length < 2) {",
+      "from": "prepared.length < 2",
+      "to": "prepared.length <= 2",
+      "killed": true,
+      "failures": [
+        "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+        "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+            "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "8738dec8fe47d3c1ad3104fb5ca3424cda3eae21f9a2a919ba09dfdd31762a52"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 148,
+      "context": "      var w = (1 - prepared[m].bias) / (prepared[m].vi + tau2);",
+      "from": "1 - prepared[m].bias",
+      "to": "1 + prepared[m].bias",
+      "killed": true,
+      "failures": [
+        "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+        "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+            "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "43eba25282e12369d34aedaab30efd895d8f4d9ba9c291273f4727e0ac8f05f2"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 148,
+      "context": "      var w = (1 - prepared[m].bias) / (prepared[m].vi + tau2);",
+      "from": "prepared[m].vi + tau2",
+      "to": "prepared[m].vi - tau2",
+      "killed": true,
+      "failures": [
+        "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+        "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+            "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "ccba960f34bc2e59b12166197776ac40420194ba5c39db9afa92aeab211a7c92"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 150,
+      "context": "      swy += w * prepared[m].yi;",
+      "from": "w * prepared[m].yi",
+      "to": "w + prepared[m].yi",
+      "killed": true,
+      "failures": [
+        "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+        "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+            "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "dcf6e437119985097d40626a876f86755f8c0b7bf0d21ad239eccadca93da64f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 151,
+      "context": "      sww2 += w * w * (prepared[m].vi + tau2);",
+      "from": "w * w",
+      "to": "w + w",
+      "killed": true,
+      "failures": [
+        "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+        "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+            "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "b8c39231c988a471492160a70499e11799858c81452b0fe6ff1288f66d1a6fb1"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 151,
+      "context": "      sww2 += w * w * (prepared[m].vi + tau2);",
+      "from": "prepared[m].vi + tau2",
+      "to": "prepared[m].vi - tau2",
+      "killed": true,
+      "failures": [
+        "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+        "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+            "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "da0363cdfd3406212003b1e3ad31ff86214ec3988f8bfe0518ab1c2bcd9366a3"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 153,
+      "context": "    var mu = swy / sw;",
+      "from": "swy / sw",
+      "to": "swy * sw",
+      "killed": true,
+      "failures": [
+        "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+        "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+            "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "433a0d61c71f0d5db6afe99163210cbafc4407d0ea312bc198fb26281e6a540d"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 156,
+      "context": "    var se = Math.sqrt(sww2) / sw;",
+      "from": "Math.sqrt(sww2) / sw",
+      "to": "Math.sqrt(sww2) * sw",
+      "killed": true,
+      "failures": [
+        "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+        "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)",
+            "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "d11488e781486e6a41ab0bc75d7104ab26b184508d7dd2dabc201ac483dd89f3"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 157,
+      "context": "    var Z975 = 1.959963984540054;",
+      "from": "1.959963984540054",
+      "to": "1.6448536269514722",
+      "killed": true,
+      "failures": [
+        "not ok 5 - biasSensitivity: default scales, table = independent re-pool, tipping scale found by an independent scan",
+        "not ok 6 - biasSensitivity: own scales, own null, own maxScale; maxScale limits the search; grid step and bisection are exact",
+        "not ok 9 - tipping factor between 1 and 1.01 is found by bisection (not reported as the first grid step)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "620d5d98bfb42e6d9ddca4d338d32a034816b6695a70cbb6c68fc559e6e11ad0"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "ab9c25b9b2467e9b6e08be09d1757d83f98fbda20ebfa348d74f8b3ec3e950c7"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - biasSensitivity: default scales, table = independent re-pool, tipping scale found by an independent scan",
+            "not ok 6 - biasSensitivity: own scales, own null, own maxScale; maxScale limits the search; grid step and bisection are exact",
+            "not ok 9 - tipping factor between 1 and 1.01 is found by bisection (not reported as the first grid step)"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "40de2f791cf06c935fd746a21dfb2cf93a8c42933d56a1427e2748045abd912c"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 159,
+      "context": "    var pi = global.AlmMaCore.predictionInterval({ mu: mu, se: se, tau2: tau2, k: prepared.length }, 0.95);",
+      "from": "0.95",
+      "to": "0.90",
+      "killed": true,
+      "failures": [
+        "not ok 1 - pool at a snapshot equals the independent PM re-pool; prediction interval = mu +/- qt(.975, k-1) * sqrt(tau2 + se^2)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "579c0271cd25791fdfdb9b224b0e594764a8db86cea809e38466948f0a86dd0e"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "13ffe9c6fb5682b5ed3e46e2ca17e82e7dd597352ca2086ac4c022ad004718be"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - pool at a snapshot equals the independent PM re-pool; prediction interval = mu +/- qt(.975, k-1) * sqrt(tau2 + se^2)"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "0e0a4585f173f3532f5aab408bc538805b616b1d82f7533b79c4c0fc2cad92ab"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 163,
+      "context": "      ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
+      "from": "ci_lo: mu - Z975 * se",
+      "to": "ci_lo: mu + Z975 * se",
+      "killed": true,
+      "failures": [
+        "not ok 5 - biasSensitivity: default scales, table = independent re-pool, tipping scale found by an independent scan",
+        "not ok 6 - biasSensitivity: own scales, own null, own maxScale; maxScale limits the search; grid step and bisection are exact",
+        "not ok 9 - tipping factor between 1 and 1.01 is found by bisection (not reported as the first grid step)",
+        "not ok 10 - the null value on a limit of the interval does not exclude it (both limits); the same for the tipping search"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "e1f0a8f4d19018f8c1ae1a3a8dcf1dc96d4ad7ce115fab84cdc8e920c1a4df25"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "d9506ecef037b4f2b09f1aaee1b8409c8841c01e10002cc4a75133e882d77699"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - biasSensitivity: default scales, table = independent re-pool, tipping scale found by an independent scan",
+            "not ok 6 - biasSensitivity: own scales, own null, own maxScale; maxScale limits the search; grid step and bisection are exact",
+            "not ok 9 - tipping factor between 1 and 1.01 is found by bisection (not reported as the first grid step)",
+            "not ok 10 - the null value on a limit of the interval does not exclude it (both limits); the same for the tipping search"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "6ac3d10f2b4429c170f73ff29d244183549cac6e9763d495e8b5a15a189cf1dc"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 163,
+      "context": "      ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
+      "from": "ci_hi: mu + Z975 * se",
+      "to": "ci_hi: mu - Z975 * se",
+      "killed": true,
+      "failures": [
+        "not ok 5 - biasSensitivity: default scales, table = independent re-pool, tipping scale found by an independent scan",
+        "not ok 6 - biasSensitivity: own scales, own null, own maxScale; maxScale limits the search; grid step and bisection are exact",
+        "not ok 9 - tipping factor between 1 and 1.01 is found by bisection (not reported as the first grid step)",
+        "not ok 10 - the null value on a limit of the interval does not exclude it (both limits); the same for the tipping search"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "b7155283076b8b444f5d6cd1eeb6f7814935e0b6f80989a3c8c7eaf970d8b78e"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "5adf8ef8f4be860983f3f19113065f468eeaa1e53e7d451f85fca96681ee7d98"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - biasSensitivity: default scales, table = independent re-pool, tipping scale found by an independent scan",
+            "not ok 6 - biasSensitivity: own scales, own null, own maxScale; maxScale limits the search; grid step and bisection are exact",
+            "not ok 9 - tipping factor between 1 and 1.01 is found by bisection (not reported as the first grid step)",
+            "not ok 10 - the null value on a limit of the interval does not exclude it (both limits); the same for the tipping search"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "60014103dfb68cdf984188af7265977e4b4e6c8a5d037d48e4b099c22a96bd8e"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 222,
+      "context": "        ? (snap.mu - prev.mu) : (prev ? null : 0);",
+      "from": "snap.mu - prev.mu",
+      "to": "snap.mu + prev.mu",
+      "killed": true,
+      "failures": [
+        "not ok 3 - drift: first snapshot 0, then differences, null next to a snapshot without an estimate"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "4833690892d6fea93187e0600a423e71a30e11e84e1f55e305a84d5af0f9690b"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "8e05a93cdc11cfe5c36ad031ddbcf320e096d335954fe3a522f0d22a6ef0e069"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - drift: first snapshot 0, then differences, null next to a snapshot without an estimate"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "94425df853d0a58d66628881e7b3dc59b8214b1bd0e2fe3d7a6da35d57a5e29f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 243,
+      "context": "    for (var t = lo; t <= hi; t += intervalDays * 24 * 3600 * 1000) {",
+      "from": "intervalDays * 24",
+      "to": "intervalDays * 25",
+      "killed": true,
+      "failures": [
+        "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - living-rob-pool: the page itself reproduces R on its default example"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "8b9f1d0ba564f7421c5f704efd4081bb27008ae3b737764cd058c3c0774b41d6"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M21",
+      "line": 276,
+      "context": "               excludes_null: isFinite(s.ci_lo) ? (s.ci_lo > nullV || s.ci_hi < nullV) : null, warning: s.warning };",
+      "from": "s.ci_lo > nullV",
+      "to": "s.ci_lo >= nullV",
+      "killed": true,
+      "failures": [
+        "not ok 10 - the null value on a limit of the interval does not exclude it (both limits); the same for the tipping search"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "4dc252267d21e5de162446fade48d84c41be315fc81e8366a3ff79c0428a71e3"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "a287ae383ad9a467bc06f6f96e92800a4ce1bdc23931ebd5e4f9a8049017fc29"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 10 - the null value on a limit of the interval does not exclude it (both limits); the same for the tipping search"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "aa61f903a58e0e1b1b1223f1d30f40fda82f37e112128a8d11a63d572a055e71"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M22",
+      "line": 291,
+      "context": "          var mid = (lo + hi) / 2;",
+      "from": "(lo + hi) / 2",
+      "to": "(lo + hi) / 3",
+      "killed": true,
+      "failures": [
+        "not ok 5 - biasSensitivity: default scales, table = independent re-pool, tipping scale found by an independent scan",
+        "not ok 6 - biasSensitivity: own scales, own null, own maxScale; maxScale limits the search; grid step and bisection are exact",
+        "not ok 9 - tipping factor between 1 and 1.01 is found by bisection (not reported as the first grid step)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "1eb6cd77564e51bd66ffd8473bf339a39a86fb23f5015aae7df79695a3558e80"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "d3094e2d5171c9398882d4ca946f90fe9763c38b6845271669ef0e9b68980fa3"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - biasSensitivity: default scales, table = independent re-pool, tipping scale found by an independent scan",
+            "not ok 6 - biasSensitivity: own scales, own null, own maxScale; maxScale limits the search; grid step and bisection are exact",
+            "not ok 9 - tipping factor between 1 and 1.01 is found by bisection (not reported as the first grid step)"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "d754afee0a8e99e3a7fdacc264dace13b5302c90c296304125ce8b730dc62549"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M23",
+      "line": 326,
+      "context": "      var I = 1 / (s.se * s.se);",
+      "from": "s.se * s.se",
+      "to": "s.se + s.se",
+      "killed": true,
+      "failures": [
+        "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "5ec8e233cb4e11c0855a4914d18f7a4734aeb0188f721b01746a079d8fb1f947"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "6c9321eaf1a4c2b4aaf1275b4b551eb0c5b741d8dfcc56ca92966c2ce5488bdf"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "40ca8e2d8daba02f951de32849bc03168efd1c998a5615012ac95767877c970a"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M24",
+      "line": 328,
+      "context": "      lastI = I; looks.push({ date: s.date, z: s.mu / s.se, I: I, mu: s.mu, se: s.se });",
+      "from": "s.mu / s.se",
+      "to": "s.mu * s.se",
+      "killed": true,
+      "failures": [
+        "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "e70ba2f1f2e18ef27699beda18a7281ecee98ac85d5c19772be032fd6da385d1"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "ac03f0ec51b3987104ef602915d06b25bb26267e14b51791c98e6344e7c2a3ba"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "369fe5e75feaf4738095c5c647b8db327e11849204bdd59183771bc141a4286a"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M25",
+      "line": 334,
+      "context": "      var za = SM._qnorm(1 - alpha / 2), zb = SM._qnorm(1 - beta);",
+      "from": "1 - alpha / 2",
+      "to": "1 + alpha / 2",
+      "killed": true,
+      "failures": [
+        "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording",
+        "not ok 11 - maxScale below 1 is honoured; a required information or target effect of 0 is not taken as given"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "0fc78a58e9d768f0482fbbcecf25430338c17de40227aea6d3fda9ff57e9873e"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "14a728a40bb356db57b1d0c3862a1f0a29d769e11ff7e3bf45093f3a35a75383"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording",
+            "not ok 11 - maxScale below 1 is honoured; a required information or target effect of 0 is not taken as given"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "9208cb4198edc68958f88d186f7fd363fe5de230960df430de6662484593e6e5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M26",
+      "line": 334,
+      "context": "      var za = SM._qnorm(1 - alpha / 2), zb = SM._qnorm(1 - beta);",
+      "from": "1 - beta",
+      "to": "1 + beta",
+      "killed": true,
+      "failures": [
+        "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording",
+        "not ok 11 - maxScale below 1 is honoured; a required information or target effect of 0 is not taken as given"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "1a6e35313646289013a632222f6945ccb054d497d38ee9f60e93afdf5b7e6d25"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "ea10892b4db4bab4b534d234495c7e5cafad2c8c6d9ac1c20f88e59414602860"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording",
+            "not ok 11 - maxScale below 1 is honoured; a required information or target effect of 0 is not taken as given"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "b61b940e7a9666fecf92bf8ebaee548b5101f2740deb159bf549982314045052"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M27",
+      "line": 335,
+      "context": "      req = Math.pow(za + zb, 2) / (opts.delta * opts.delta); source = \"delta\";",
+      "from": "za + zb",
+      "to": "za - zb",
+      "killed": true,
+      "failures": [
+        "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "ee6cd2bbf9ba4d53733d16582df2c1fbc14b6dcf30c6f8247ba923a77e760acf"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "a01449ee1960b9ca72071c8c563934e1d11c93de1558538b48389cfd5c379011"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "acf457ca27fea8bdee52bd7481889ee650caa3907a0850ed6d7f04d40bc3b8e3"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M28",
+      "line": 335,
+      "context": "      req = Math.pow(za + zb, 2) / (opts.delta * opts.delta); source = \"delta\";",
+      "from": "opts.delta * opts.delta",
+      "to": "opts.delta + opts.delta",
+      "killed": true,
+      "failures": [
+        "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "236f2352c9d8ee9c3e56e520087643b1e2de129f7b066a24c4c2640fb4b30853"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "45a2706a4992b813557e0990284690ba40b2f005e2a3e745e65966811087c1ca"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "81e4e1538763c0a8b8f73c6c5b9d3f9af9950cb8b51b0ffde253980b834ea5c3"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M29",
+      "line": 337,
+      "context": "    var res = SM.computeBoundary(looks.map(function (l) { return { t: l.I / req, z: l.z }; }),",
+      "from": "l.I / req",
+      "to": "l.I * req",
+      "killed": true,
+      "failures": [
+        "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "4de7a44528ef008546bf79232423bff4c4992f4a4eba607b04641979442fd657"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "c3a7b83e970e971c7c645384a864931dc71abb7aa8952bf5c137ad9fd37487a0"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "24daf8b872ea3500250f9efb9a03b0e9d69c347feb7c08155aa6a358830eb312"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M30",
+      "line": 343,
+      "context": "      l.fixed_sample_significant = Math.abs(l.z) >= SM._qnorm(1 - alpha / 2);",
+      "from": "Math.abs(l.z) >=",
+      "to": "Math.abs(l.z) >",
+      "killed": true,
+      "failures": [
+        "not ok 15 - a z exactly on the fixed-sample line or on the sequential boundary counts as reached"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "95d508f60adaa5d2cb67fd3fb64d83f849b8c446dee921b267b4c5442d3b848f"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "88dc90c676641f3b3874975577a5f88a1abe864b63eec8d416b1dd6cbf0e2052"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 15 - a z exactly on the fixed-sample line or on the sequential boundary counts as reached"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "e9c1e4c50ee6c1cb4eccebc3b1bba98a40140b6b023dd8535301424e7f56d867"
+        }
+      ],
+      "proof": null
+    }
+  ]
+}
