@@ -953,3 +953,6 @@ select:focus-visible, textarea:focus-visible, .filter-chip:focus-visible {
 }
 .featured-strip-heading { font-size: 1.15rem; font-weight: 700; cursor: pointer; margin: 0; }
 .jump-link { display: inline-block; margin: 10px 0 0; min-height: 24px; font-size: 0.9rem; color: var(--accent-cool); font-weight: 600; }
+
+/* contrast: the count inside the selected (rust) chip was 3:1 at 55% opacity */
+.filter-chip.is-active .filter-chip-count { opacity: 1; }

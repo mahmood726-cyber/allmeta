@@ -539,7 +539,8 @@
     if (canLaunch) {
       launch.href = href;
       // WCAG 2.4.4 — link purpose disambiguated for screen readers
-      launch.setAttribute("aria-label", "Open " + project.name);
+      // WCAG 2.5.3: the accessible name must contain the visible text "Open App".
+      launch.setAttribute("aria-label", "Open App: " + project.name);
       // Open external (URL-mode) cards in a new tab
       if (project.mode === "url") {
         launch.target = "_blank";
@@ -556,7 +557,7 @@
       courseLink.target = "_blank";
       courseLink.rel = "noopener noreferrer";
       courseLink.textContent = "Learn the theory →";
-      courseLink.setAttribute("aria-label", "Companion course for " + project.name + " (opens in new tab)");
+      courseLink.setAttribute("aria-label", "Learn the theory: companion course for " + project.name + " (opens in new tab)");
       more.appendChild(courseLink);
     }
 
@@ -605,7 +606,6 @@
       const card = document.createElement("a");
       card.className = "featured-card";
       card.href = href;
-      card.setAttribute("aria-label", "Open " + p.name);
       card.appendChild(makeThumb(p, "project-thumb-lg"));
       const cardBody = document.createElement("span");
       cardBody.className = "featured-card-body";
@@ -658,7 +658,6 @@
       const card = document.createElement("a");
       card.className = "recent-card";
       card.href = safeHref(p.path);
-      card.setAttribute("aria-label", "Open " + p.name);
 
       const head = document.createElement("span");
       head.className = "recent-card-head";
