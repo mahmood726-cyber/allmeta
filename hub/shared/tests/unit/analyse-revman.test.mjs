@@ -160,3 +160,23 @@ test('RevMan fixture converts only the chosen outcome and subgroup, with complet
     }
   } finally { await browser.close(); }
 });
+
+test('the year is not written twice when the study name already ends in it', async () => withReader(async page => {
+  const text = await page.evaluate(async () => {
+    const names = [['a', 'Smith 2001', 2001], ['b', 'Smith 2001a', 2001], ['c', 'Jones', 2002], ['d', 'Trial 120010', 2001]];
+    const xml = '<COCHRANE_REVIEW><STUDIES_AND_REFERENCES><STUDIES>' + names.map(n => `<STUDY ID="${n[0]}" NAME="${n[1]}" YEAR="${n[2]}"/>`).join('') +
+      '</STUDIES></STUDIES_AND_REFERENCES><ANALYSES_AND_DATA><COMPARISON><NAME>C</NAME><DICH_OUTCOME EFFECT_MEASURE="RR"><NAME>O</NAME>' +
+      names.map(n => `<DICH_DATA STUDY_ID="${n[0]}" EVENTS_1="2" TOTAL_1="20" EVENTS_2="4" TOTAL_2="21"/>`).join('') + '</DICH_OUTCOME></COMPARISON></ANALYSES_AND_DATA></COCHRANE_REVIEW>';
+    const r = await AlmRevman.parse(new TextEncoder().encode(xml));
+    return AlmRevman.table(r, AlmRevman.choices(r)[0]).text;
+  });
+  assert.deepEqual([...text.matchAll(/^"([^"]*)","2"/gm)].map(m => m[1]), ['Smith 2001', 'Smith 2001a', 'Jones 2002', 'Trial 120010 2001']);
+}));
+
+test('Office files that are not named xl/workbook.xml go to the Excel reader, not to RevMan', async () => withReader(async page => {
+  const got = await page.evaluate(async () => {
+    const make = async names => { const z = new JSZip(); names.forEach(n => z.file(n, 'x')); const b = await z.generateAsync({ type: 'uint8array' }); return AlmRevman.recognises(b, 'file.bin'); };
+    return [await make(['[Content_Types].xml', 'xl/workbook2.xml']), await make(['mimetype', 'content.xml']), await make(['review.rm5']), await make(['review.revman', 'metadata.xml'])];
+  });
+  assert.deepEqual(got, [false, false, true, true]);
+}));

@@ -57,7 +57,9 @@
           Number.isFinite(arm.mean) && Number.isFinite(arm.sd) && arm.sd > 0);
       });
       if (!valid) { invalid++; return; }
-      var label = clean(s.name || s.id) + (s.year == null ? "" : " " + s.year);
+      // RevMan study names usually end in the year already ("Smith 2001", "Smith 2001a").
+      var label = clean(s.name || s.id);
+      if (s.year != null && !new RegExp("(^|\\D)" + s.year + "[a-z]?(\\D|$)", "i").test(label)) label += " " + s.year;
       rows.push([label].concat(o.type === "binary" ? [a.events, a.n, b.events, b.n] : [a.mean, a.sd, a.n, b.mean, b.sd, b.n]));
     });
     notes.unshift(rows.length + " rows read; " + (total - rows.length) + " rows left out across the " + (review.archive ? "archive" : "file") + ".");
@@ -126,7 +128,11 @@
     var raw = new TextDecoder().decode(bytes);
     if (/<COCHRANE_REVIEW(?:\s|>)/.test(raw)) return Promise.resolve(true);
     if (global.RevmanReader._isZip(bytes.buffer)) {
-      return global.JSZip.loadAsync(bytes).then(function (zip) { return !zip.file("xl/workbook.xml"); });
+      return global.JSZip.loadAsync(bytes).then(function (zip) {
+        // Office and OpenDocument files are ZIPs of XML too; the Excel reader opens them or says what to do.
+        var office = zip.file("[Content_Types].xml") || zip.file("content.xml") || zip.file("xl/workbook.xml");
+        return !office || Object.keys(zip.files).some(function (n) { return /\.(rm5|rm6|revman)$/i.test(n); });
+      });
     }
     return Promise.resolve(false);
   }
