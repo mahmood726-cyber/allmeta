@@ -168,6 +168,7 @@
   }
 
   const counts = {
+    total: document.getElementById("total-count"),
     launchable: document.getElementById("launchable-count"),
     server: document.getElementById("server-count"),
     validated: document.getElementById("validated-count"),
@@ -215,7 +216,7 @@
       return n + ((t === 3 || t === 4 || t === 5) ? 1 : 0);
     }, 0);
     const polish = polishCount > 0 ? ["Needs polish"] : [];
-    return ["All", "Existing", "New"].concat(polish).concat(categoryFilters);
+    return ["All"].concat(polish).concat(categoryFilters).concat(["Existing", "New"]);
   }
 
   // Subcategory chips appear when a top-level category that has subcategorised
@@ -250,6 +251,7 @@
 
   function updateMetrics() {
     const categories = new Set(projects.map((project) => project.category));
+    if (counts.total) counts.total.textContent = String(projects.length);
     counts.launchable.textContent = String(projects.filter((project) => project.mode === "file").length);
     counts.server.textContent = String(projects.filter((project) => project.mode === "url").length);
     // Validated apps = tier 1. Falls back to 0 when triage.json hasn't loaded yet.
@@ -257,7 +259,12 @@
       projects.filter((p) => (triageByKey[projectKey(p)] || {}).tier === 1).length
     );
     counts.categories.textContent = String(categories.size);
+    const vli = counts.validated.closest("li");
+    if (vli) vli.hidden = counts.validated.textContent === "0";
   }
+
+  // "Existing"/"New" are release-set filters, not review stages: show them last and say what they are.
+  const FILTER_TEXT = { All: "All tools", Existing: "Original set", New: "Later additions" };
 
   function createFilterButtons() {
     filterBar.innerHTML = "";
@@ -266,10 +273,10 @@
       const button = document.createElement("button");
       button.type = "button";
       const isActive = label === activeFilter;
-      button.className = `filter-chip${isActive ? " is-active" : ""}`;
+      button.className = `filter-chip${isActive ? " is-active" : ""}${(label === "Existing" || label === "New") ? " filter-chip-set" : ""}`;
       button.setAttribute("aria-pressed", isActive ? "true" : "false");
       button.dataset.filter = label;
-      const labelSpan = document.createElement("span"); labelSpan.textContent = label;
+      const labelSpan = document.createElement("span"); labelSpan.textContent = FILTER_TEXT[label] || label;
       const count = document.createElement("span");
       count.className = "filter-chip-count";
       count.textContent = " (" + countForFilter(label) + ")";
@@ -278,7 +285,7 @@
       button.appendChild(count);
       // D1-P2-01: pluralisation — "1 tool" not "1 tools".
       const filterCount = countForFilter(label);
-      button.setAttribute("aria-label", label + ", " + filterCount + (filterCount === 1 ? " tool" : " tools"));
+      button.setAttribute("aria-label", (FILTER_TEXT[label] || label) + ", " + filterCount + (filterCount === 1 ? " tool" : " tools"));
       button.addEventListener("click", function () {
         activeFilter = label;
         activeSubcategory = "All"; // top-level change resets subcategory
@@ -480,19 +487,32 @@
     summary.textContent = project.summary || "";
     article.appendChild(summary);
 
+    // Tags and the limits/setup note sit in a native disclosure so the card stays
+    // short; the setup note is NOT clipped, it is one click away (and searchable).
+    const more = document.createElement("details");
+    more.className = "card-more";
+    const moreSum = document.createElement("summary");
+    moreSum.textContent = (project.note || (project.summary || "").length > 170) ? "Full description, setup and tags" : "Tags";
+    more.appendChild(moreSum);
+    if ((project.summary || "").length > 170) {
+      const full = document.createElement("p");
+      full.className = "card-full";
+      full.textContent = project.summary;
+      more.appendChild(full);
+    }
     const tagRow = document.createElement("div");
     tagRow.className = "meta-row";
     [project.category].concat(project.tags || []).slice(0, 4).forEach((tag) => {
       if (tag) tagRow.appendChild(makeTag(tag));
     });
-    article.appendChild(tagRow);
-
+    more.appendChild(tagRow);
     if (project.note) {
       const note = document.createElement("div");
       note.className = "project-note";
       note.textContent = project.note;
-      article.appendChild(note);
+      more.appendChild(note);
     }
+    article.appendChild(more);
 
     const actions = document.createElement("div");
     actions.className = "project-actions";
@@ -522,7 +542,7 @@
       courseLink.rel = "noopener noreferrer";
       courseLink.textContent = "Learn the theory →";
       courseLink.setAttribute("aria-label", "Companion course for " + project.name + " (opens in new tab)");
-      actions.appendChild(courseLink);
+      more.appendChild(courseLink);
     }
 
     article.appendChild(actions);
@@ -538,23 +558,10 @@
     // Triage atlas teeth: a project is featured if it's Tier 1 OR has an explicit
     // featured=true flag in projects.js (backward compat for when triage.json is
     // missing or hasn't been generated yet).
-    function isFeatured(p) {
-      const t = (triageByKey[projectKey(p)] || {}).tier;
-      if (t === 1) return true;
-      // No triage data for this app? Fall back to legacy featured flag.
-      if (t == null && p.featured) return true;
-      return false;
-    }
-    const featured = projects
-      .filter((p) => isFeatured(p) && p.mode !== "server")
-      .map((p, i) => ({ p, i }))
-      .sort((a, b) => {
-        const ra = (a.p.featuredRank == null) ? 99 : a.p.featuredRank;
-        const rb = (b.p.featuredRank == null) ? 99 : b.p.featuredRank;
-        if (ra !== rb) return ra - rb;
-        return a.i - b.i;
-      })
-      .map((x) => x.p);
+    const startKeys = Array.isArray(window.HUB_STARTING_POINTS) ? window.HUB_STARTING_POINTS : [];
+    const byKey = {};
+    projects.forEach((p) => { byKey[hubKey(p)] = p; });
+    const featured = startKeys.map((k) => byKey[k]).filter((p) => p && p.mode !== "server");
     if (!featured.length) {
       featuredStrip.hidden = true;
       featuredStrip.innerHTML = "";
@@ -565,12 +572,12 @@
 
     const heading = document.createElement("h2");
     heading.className = "featured-strip-heading";
-    heading.textContent = "Start here";
+    heading.textContent = "Common starting points";
     featuredStrip.appendChild(heading);
 
     const sub = document.createElement("p");
     sub.className = "featured-strip-sub";
-    sub.textContent = "The most-used tools — direct entry points for the common workflows.";
+    sub.textContent = "Hand-picked entry points, not a usage ranking. Every tool is in the list below.";
     featuredStrip.appendChild(sub);
 
     const row = document.createElement("div");
@@ -617,15 +624,15 @@
     recentStrip.hidden = false;
     recentStrip.innerHTML = "";
 
-    const heading = document.createElement("h2");
+    // Native disclosure: open on desktop, closed on phones so it does not push the catalogue down.
+    const box = document.createElement("details");
+    box.className = "recent-box";
+    box.open = !window.matchMedia("(max-width: 720px)").matches;
+    const heading = document.createElement("summary");
     heading.className = "recent-strip-heading";
-    heading.textContent = "Recently added";
-    recentStrip.appendChild(heading);
-
-    const sub = document.createElement("p");
-    sub.className = "recent-strip-sub";
-    sub.textContent = "The newest tools in the catalog.";
-    recentStrip.appendChild(sub);
+    heading.textContent = "Recently added (" + top.length + ")";
+    box.appendChild(heading);
+    recentStrip.appendChild(box);
 
     const row = document.createElement("div");
     row.className = "recent-strip-row";
@@ -661,7 +668,7 @@
 
       row.appendChild(card);
     });
-    recentStrip.appendChild(row);
+    box.appendChild(row);
   }
 
   function render() {
@@ -673,22 +680,58 @@
     if (!visible.length) {
       const empty = document.createElement("div");
       empty.className = "empty-state";
-      empty.textContent = "No projects match the current search and filter. Try clearing one of them, or browse a workflow.";
+      empty.textContent = "No tools match the current search and filter. Try clearing one of them, or browse a workflow.";
       grid.appendChild(empty);
     } else {
       const frag = document.createDocumentFragment();
-      visible.forEach((project) => frag.appendChild(renderCard(project)));
+      const grouped = activeFilter === "All" && !query;
+      grid.classList.toggle("is-grouped", grouped);
+      if (grouped) {
+        // One headed section per review stage so the long list has landmarks to scan and jump to.
+        HUB_GROUPS.forEach((g) => {
+          const members = visible.filter((p) => p.category === g.label);
+          if (!members.length) return;
+          const sec = document.createElement("details");
+          sec.className = "group-section";
+          // Phones start with the stage list collapsed (133 cards would be ~36,000 px of scrolling);
+          // tapping a stage opens it. Search and the stage chips still show everything.
+          sec.open = !window.matchMedia("(max-width: 720px)").matches;
+          const hid = "group-" + g.id;
+          const hd = document.createElement("summary"); hd.className = "group-head";
+          const h = document.createElement("span");
+          h.id = hid; h.className = "group-heading";
+          h.setAttribute("role", "heading"); h.setAttribute("aria-level", "3");
+          h.textContent = g.label + " (" + members.length + ")";
+          hd.appendChild(h);
+          sec.appendChild(hd);
+          const inner = document.createElement("div"); inner.className = "group-grid";
+          members.forEach((project) => inner.appendChild(renderCard(project)));
+          sec.appendChild(inner);
+          const up = document.createElement("a");
+          up.className = "group-top"; up.href = "#search-input"; up.textContent = "Back to search";
+          sec.appendChild(up);
+          frag.appendChild(sec);
+        });
+        const other = visible.filter((p) => !HUB_GROUPS.some((g) => g.label === p.category));
+        if (other.length) {
+          const inner = document.createElement("div"); inner.className = "group-grid";
+          other.forEach((project) => inner.appendChild(renderCard(project)));
+          frag.appendChild(inner);
+        }
+      } else {
+        visible.forEach((project) => frag.appendChild(renderCard(project)));
+      }
       grid.appendChild(frag);
     }
 
-    resultsSummary.textContent = `${visible.length} project${visible.length === 1 ? "" : "s"} shown`;
+    resultsSummary.textContent = `${visible.length} tool${visible.length === 1 ? "" : "s"} shown`;
     // Hide featured strip when actively filtering / searching — it's a "browse" affordance.
     // V9-E13: use the .hidden attribute consistently (was previously mixing
     // .hidden in renderFeaturedStrip with style.display here, which created a
     // potential race where a filter-clear couldn't unhide if .hidden=true).
     if (featuredStrip) {
       const filtering = activeFilter !== "All" || !!query;
-      const noFeatured = !projects.some((p) => p.featured);
+      const noFeatured = !featuredStrip.firstChild;
       featuredStrip.hidden = filtering || noFeatured;
     }
     // Recent strip mirrors the featured strip's hide-when-filtering behaviour
@@ -753,7 +796,11 @@
   // A link like #card-gosh-plot: render() replaced the card the browser had scrolled to.
   function showLinkedCard() {
     const card = !touched && location.hash.startsWith("#card-") && document.getElementById(location.hash.slice(1));
-    if (card) card.scrollIntoView({ behavior: "instant", block: "start" });
+    if (card) {
+      const sec = card.closest("details.group-section");
+      if (sec) sec.open = true;
+      card.scrollIntoView({ behavior: "instant", block: "start" });
+    }
   }
   loadTriage().then(function () {
     // Re-render the parts that depend on tier data.
