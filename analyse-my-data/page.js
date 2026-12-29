@@ -388,15 +388,15 @@
   $("data").addEventListener("paste", function () { closeBook(); setTimeout(plan, 50); });
   // Saved outcomes and shared links enter through the same checks and plan UI.
   function restore(o) { closeBook(); $("data").value = o.text; $("example").value = ""; $("opts").hidden = true; wanted = o.measure; saved = o.plan; plan(); }
-  var SHARE_MAX_CHARS = 200000, SHARE_MAX_PACKED = 7000, SHARE_MAX_BYTES = 1000000, shareNo = 0;
+  var SHARE_MAX_CHARS = 200000, SHARE_MAX_PACKED = 7000, SHARE_MAX_BYTES = 1000000, shareNo = 0, incomingShare = null;
   function shareMsg(kind, text) { var o = $("share-out"); o.textContent = ""; if (text) o.appendChild(msg(kind, text)); return o; }
-  function clearShare() { shareNo++; shareMsg("info", ""); }
+  function clearShare() { shareNo++; incomingShare = null; shareMsg("info", ""); }
   V.start(restore);
   $("data").addEventListener("input", clearShare);
   ["clear", "go", "go-plan"].forEach(function (id) { $(id).addEventListener("click", clearShare); });
   ["example", "mbin", "file", "sheet"].forEach(function (id) { $(id).addEventListener("change", clearShare); });
   $("share").addEventListener("click", function () {
-    var text = $("data").value, mine = ++shareNo, o = V.current();
+    var text = $("data").value, mine = ++shareNo, o = V.current() || incomingShare;
     shareMsg("info", "");
     if (!text.trim()) { shareMsg("warn", "Nothing to share yet: paste data or pick an example first."); return; }
     if (text.length > SHARE_MAX_CHARS) { shareMsg("warn", "This table is too large for a link (limit: " + SHARE_MAX_CHARS + " text characters). Share a data file instead."); return; }
@@ -428,8 +428,20 @@
         if (typeof o.plan !== "string") throw new Error("invalid plan");
         var p = JSON.parse(o.plan);
         if (!p || p.format !== "allmeta-analysis-plan" || p.type !== A.detect(A.parseTable(o.text)).type || !Array.isArray(p.items) || p.items.some(function (i) { return !i || typeof i.id !== "string"; })) throw new Error("invalid plan");
+        // Validate against this data's choices, including unticked items: loading
+        // a plan otherwise silently replaces unknown values with the suggestion.
+        var table = A.parseTable(o.text), det = A.detect(table), proposal = window.AlmPlan.propose(window.AlmPlan.design(table, det, o.measure));
+        p.items.forEach(function (i) {
+          var item = window.AlmPlan.item(proposal, i.id);
+          if (!item || (i.options != null && (typeof i.options !== "object" || Array.isArray(i.options)))) throw new Error("invalid plan options");
+          Object.keys(i.options || {}).forEach(function (key) {
+            var option = item.options.filter(function (q) { return q.id === key; })[0];
+            if (!option || !option.choices.some(function (q) { return q[0] === i.options[key]; })) throw new Error("invalid plan option");
+          });
+        });
       }
       V.fresh(false); restore({ text: o.text, measure: o.measure, plan: o.plan || null });
+      incomingShare = o; // Keep the validated plan for re-sharing before a run saves an outcome.
       shareMsg("info", "Opened from a shared link. Data checks and the analysis plan are shown below. Run the plan to recompute results here; no results from the link are trusted.");
     }).catch(function () {
       if (mine !== shareNo) return;
