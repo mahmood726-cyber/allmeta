@@ -32,7 +32,7 @@
     L.push("#   binary, arcsine (Cohen h):   n = (z_a + z_b)^2 / (2 asin sqrt(p1) - 2 asin sqrt(p0))^2 * (1 + 1/ratio)");
     L.push("#   binary, pooled variance (RTSA ris(), TSA program): n = (z_a + z_b)^2 pbar (1 - pbar) (1 + 1/ratio) / (p0 - p1)^2");
     L.push("#   continuous:                  n = (z_a + z_b)^2 (1 + 1/ratio) / (MD / SD)^2");
-    L.push("#   n is per control arm; totals sum whole rounded arms for every allocation. Adjusted control n = ceiling(n_control / (1 - I2 or D2)); total again sums whole arms.");
+    L.push("#   n is per control arm; total = n (1 + ratio), with unequal arms the two whole arms added up; sizes are rounded UP; adjusted rows = ceiling(row * 1 / (1 - I2 or D2)).");
     L.push("");
     L.push("## Inputs (as analysed by the page)");
     L.push("outcome <- \"" + (st.outcome === "continuous" ? "continuous" : "binary") + "\"");
@@ -63,9 +63,9 @@
     "  n <- (za + zb)^2 * (1 + 1 / ratio) / (md / sd)^2",
     "  events <- NA",
     "}",
-    "nc <- ceiling(n); total <- nc + ceiling(ratio * nc - 1e-9)   # sum of whole arms, including equal allocation",
+    "nc <- ceiling(n); total <- if (ratio == 1) ceiling(2 * n) else nc + ceiling(ratio * nc - 1e-9)   # whole arms",
     "base <- c(nc, total, if (is.na(events) || events == 0) NA else events)",
-    "adj <- function(f) { if (f >= 1) return(rep(NA, 3)); a <- ceiling(base * (1 / (1 - f))); a[2] <- a[1] + ceiling(ratio * a[1] - 1e-9); a }",
+    "adj <- function(f) if (f < 1) ceiling(base * (1 / (1 - f))) else rep(NA, 3)",
     "r <- rbind(base, adj(I2), adj(D2))",
     "",
     "## Comparison (integers: exact)",

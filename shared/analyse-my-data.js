@@ -645,7 +645,7 @@
         measure = opts.measure || "OR"; scale = measure === "RD" ? "identity" : "log";
         var a = g(r, "ev1"), n1 = g(r, "n1"), c = g(r, "ev0"), n0 = g(r, "n0");
         if (![a, n1, c, n0].every(isFinite) || a > n1 || c > n0 || a < 0 || c < 0 || n1 <= 0 || n0 <= 0) ok = false;
-        else { var e = escalcBinary(a, n1 - a, c, n0 - c, measure); yi = e.yi; vi = e.vi; extra = { zero: (a === 0 || c === 0 || a === n1 || c === n0), doubleZero: a === 0 && c === 0 }; }
+        else { var e = escalcBinary(a, n1 - a, c, n0 - c, measure); yi = e.yi; vi = e.vi; extra = { zero: (a === 0 || c === 0 || a === n1 || c === n0), doubleZero: measure !== "RD" && ((a === 0 && c === 0) || (measure === "OR" && a === n1 && c === n0)) }; }
       } else if (type === "continuous") {
         measure = opts.measure || "SMD"; scale = "identity";
         var m1 = g(r, "m1"), s1 = g(r, "sd1"), N1 = g(r, "n1"), m0 = g(r, "m0"), s0 = g(r, "sd0"), N0 = g(r, "n0");
@@ -697,11 +697,15 @@
   // ---------- analysis ----------
   function core() { return global.AlmMaCore || (typeof require !== "undefined" ? require("./ma-core.js") : null); }
   function back(v, scale) { return scale === "log" ? Math.exp(v) : scale === "fisher" ? Math.tanh(v) : scale === "logit" ? 1 / (1 + Math.exp(-v)) : v; }
+  // Studies without events in either arm (for an odds ratio also: with events only) say nothing about a relative effect.
+  function uninformative(fx) {
+    return fx.type === "binary" && fx.studies.length && fx.studies.every(function (s) { return s.doubleZero; })
+      ? "All studies have no events in either arm" + (fx.measure === "OR" ? ", or only events in both" : "") + ": no pooled relative effect can be estimated." : null;
+  }
   function analyse(fx, opts) {
     opts = opts || {}; var C = core(), k = fx.studies.length;
     if (k < 2) throw new RangeError("Need at least 2 usable studies; got " + k + ".");
-    if (fx.type === "binary" && fx.measure !== "RD" && fx.studies.every(function (s) { return s.doubleZero; }))
-      throw new RangeError("All studies have no events in either arm (double-zero): no pooled relative effect is estimable.");
+    var noInfo = uninformative(fx); if (noInfo) throw new RangeError(noInfo);
     var yi = fx.studies.map(function (s) { return s.yi; }), vi = fx.studies.map(function (s) { return s.vi; });
     var knha = k >= 2 && opts.knha !== false, method = opts.method || "REML";
     var fit = C.pool(yi, vi, { method: method, knha: knha });
@@ -730,7 +734,7 @@
     else if (t === "proportion") { out.primary = p("proportion-ma", "Single-group proportions are pooled on the logit scale."); }
     else if (t === "binary" && fx && fx.studies.length) {
       var doubleZeros = fx.studies.filter(function (s) { return s.doubleZero; }).length;
-      if (doubleZeros && fx.measure !== "RD") out.cautions.push(doubleZeros + " double-zero studies (no events in either arm) are included with a 0.5 correction. They provide no observed relative-effect information; unequal arm sizes can make the correction drive the pooled result. Check an analysis excluding them.");
+      if (doubleZeros && !uninformative(fx)) out.cautions.push(doubleZeros + (doubleZeros === 1 ? " study" : " studies") + " with no events in either arm" + (fx.measure === "OR" ? ", or only events in both," : "") + (doubleZeros === 1 ? " is" : " are") + " included with a 0.5 correction. Such studies provide no observed relative-effect information; unequal arm sizes can make the correction drive the pooled result. Check an analysis excluding them.");
       var zeroShare = fx.studies.filter(function (s) { return s.zero; }).length / fx.studies.length;
       if (zeroShare >= 0.25) { out.primary = p("exact-rare-events", zeroShare >= 0.5 ? "More than half the studies have a zero cell, so continuity corrections would drive the result; the exact method needs none." : "A quarter or more of the studies have a zero cell; the exact method needs no continuity correction."); out.also.push(p("mh-peto", "Classic alternatives for sparse 2x2 tables."), p("rare-events-glmm", "Mixed-model alternative.")); }
       else out.primary = p("forest-plot", "Binary outcome in two groups: pool the odds ratios and look at the forest plot first.");
@@ -802,10 +806,10 @@
   function rScript(table, det, fx, an) {
     var m = det.mapping, rows = table.rows, L = [], col = function (role) { return rv(rows.map(function (r) { return num(r[m[role]]); })); };
     // metafor's convergence thresholds have variance units. A fixed threshold can stop
-    // before convergence when the input variances are tiny, giving a false check failure.
+    // before convergence when the input variances are tiny, and can never be reached when they are huge.
     var mean = fx.studies.reduce(function (s, r) { return s + r.yi / fx.studies.length; }, 0);
     var varianceScale = fx.studies.reduce(function (s, r) { return Math.max(s, r.vi, Math.pow(r.yi - mean, 2)); }, 0);
-    var convergence = 1e-10 * Math.min(1, varianceScale);
+    var convergence = 1e-10 * varianceScale;
     var use = fx.studies.map(function (s) { return s.row - 1; }), sub = function (role) { return rv(use.map(function (i) { return num(rows[i][m[role]]); })); };
     L.push("# Analyse my data: R script for the analysis shown on the page", "# R reference: metafor::rma (REML, Hartung-Knapp) . Run with Rscript --vanilla <this file>", "suppressPackageStartupMessages(library(metafor))");
     if (independenceText(fx.studies)) L.push("# " + countText(fx.studies) + ". " + independenceText(fx.studies));
@@ -857,7 +861,7 @@
   }
 
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
-  var api = { studyCounts: studyCounts, countText: countText, independenceText: independenceText, shortName: shortName, parseTable: parseTable, readingOf: readingOf, withReading: withReading, kindOf: kindOf, KINDS: KINDS, WORD: WORD, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret, rangeNote: rangeNote,
+  var api = { studyCounts: studyCounts, countText: countText, independenceText: independenceText, shortName: shortName, parseTable: parseTable, readingOf: readingOf, withReading: withReading, kindOf: kindOf, KINDS: KINDS, WORD: WORD, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, uninformative: uninformative, recommend: recommend, interpret: interpret, rangeNote: rangeNote,
     figures: figures, _fmt: f, methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
   api.rowChoice=rowChoice;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
