@@ -36,7 +36,7 @@ test("cumulative orders by year and starts at 2", () => {
   assert.ok(c.byYear); assert.strictEqual(c.steps.length, 12); assert.strictEqual(c.steps[0].label, "S2");
 });
 test("state round-trips and rejects junk", () => {
-  const st = { text: "study,yi,sei\nÄ,1,2", method: "DL", knha: false, exclude: [1, 2], outcome: 0, excludeAll: { 0: [1, 2] }, plan: {} };
+  const st = { text: "study,yi,sei\nÄ,1,2", method: "DL", knha: false, exclude: [1, 2], outcome: 0, excludeAll: { 0: [1, 2] }, baselines: { 0: 200 }, plan: {} };
   assert.deepStrictEqual(D.decodeState(D.encodeState(st)), st);
   assert.strictEqual(D.decodeState("%%%"), null);
   assert.deepStrictEqual(D.decodeState(D.encodeState({ text: "x", method: "evil", exclude: ["a", -1, 1] })).exclude, [1]);
@@ -167,4 +167,10 @@ test("Absolute risk per 1,000: OR and RR translate at a baseline risk, NNT only 
   const cr = D.controlRisk([{ c0: 0.1 }, { c0: 0.3 }, { c0: 0.2 }, { yi: 0 }], [1]);
   assert.ok(Math.abs(cr.median - 0.15) < 1e-12 && cr.n === 2);
   assert.equal(D.controlRisk([{ yi: 0 }], []), null);
+});
+
+test("typed baseline risks survive a link by outcome; damaged ones are dropped", () => {
+  const D = require("../shared/review-dashboard-core.js");
+  const back = D.decodeState(D.encodeState({ text: "a", baselines: { 0: 200, 1: 0.5, 2: 1000, 3: "9", x: 5, 4: null } }));
+  assert.deepStrictEqual(back.baselines, { 0: 200, 1: 0.5 }); assert.deepStrictEqual(D.decodeState(D.encodeState({ text: "a" })).baselines, {});
 });
