@@ -16,7 +16,11 @@
     var chosen = $("measure").value, others = { binary: ["OR", "RR", "RD"], continuous: ["SMD", "MD"] }[det.type] || [];
     if (chosen && others.length && others.indexOf(chosen) < 0) { warn("The measure " + chosen + " does not fit this table, which holds " + (det.type === "binary" ? "event counts" : "means and SDs") + "."); return; }
     function effects(m) { return A.toEffects(table, det, m ? { measure: m } : {}); }
-    var fx = effects(others.length ? chosen : "");
+    var fx = effects(others.length ? chosen : ""), tsc = $("tscale").value;
+    if (tsc) {
+      if (det.type !== "effect-se") { warn("The scale of the table can be set only for effects with standard errors; for other tables it is read from the columns."); return; }
+      fx.scale = tsc; // the effects are taken as typed, on the scale you name; results are shown back-transformed from it
+    }
     (table.notes || []).forEach(warn);
     if (fx.dropped.length) warn(fx.dropped.length + (fx.dropped.length > 1 ? " rows were" : " row was") + " left out because the numbers could not be read or used: " + fx.dropped.map(function (d) { return d.label + " (row " + d.row + ")"; }).join(", ") + ". The result below is without " + (fx.dropped.length > 1 ? "them." : "it."));
     if (!fx.studies || fx.studies.length < 2) { warn("Fewer than two usable studies were read from the table."); return; }
@@ -27,6 +31,10 @@
       if (m !== fx.measure) variants.push(variant(f, "as " + m, true));
       if (some.length > 1 && some.length < f.studies.length) variants.push(variant({ studies: some, scale: f.scale }, "as " + m + " without the " + (f.studies.length - some.length) + " with no events (or only events) in both groups"));
     });
+    if (det.type === "proportion" && det.mapping.events !== undefined && det.mapping.total !== undefined) {
+      var items = [], rows = []; fx.studies.forEach(function (s) { var r = table.rows[s.row - 1], x = Number(r[det.mapping.events]), n = Number(r[det.mapping.total]); if (isFinite(x) && isFinite(n) && n > 0) { items.push({ x: x, n: n, label: s.label }); rows.push(s.row); } });
+      if (items.length === fx.studies.length) RC.proportionVariants(items, rows).forEach(function (v) { variants.push(v); });
+    }
     var typed = { est: $("r-est").value, lo: $("r-lo").value, hi: $("r-hi").value, k: $("r-k").value, I2: $("r-i2").value, estimator: $("r-est-m").value, ci: $("r-ci").value };
     var res = RC.checkTable(variants, typed), used = res.variant || variants[0]; digits = Math.max(3, RC.decimals(typed.est) || 0);
     var cls = res.verdict === "matches" || res.verdict === "matches-their-method" ? "ok" : "warn", box = el("section", "panel");
@@ -34,8 +42,9 @@
     box.appendChild(el("p", "verdict", res.label));
     res.reasons.forEach(function (r) { box.appendChild(el("div", "msg " + cls, r)); });
     box.appendChild(el("p", "hint", "Read from the table: " + fx.studies.length + " studies, " + ({ binary: "event counts", continuous: "means and SDs", "effect-se": "effects with standard errors", "effect-ci": "effects with intervals" }[det.type] || det.type + "s") + (used.what ? ", pooled " + used.what : "") + "."));
-    if (res.call) box.appendChild(el("p", "hint", "In R (metafor)" + (used.scale === "identity" ? "" : ", on the " + ({ log: "log", logit: "logit", fisher: "Fisher z" }[used.scale]) + " scale") + ": res <- " + res.call + "; res"));
-    if (fx.scale === "fisher" || fx.scale === "logit") box.appendChild(el("p", "hint", "Results are shown back-transformed from " + (fx.scale === "fisher" ? "Fisher's z" : "logit") + "; a paper may have used another transformation (for example Freeman-Tukey), which would not reproduce here."));
+    if (res.call && used.scale === "proportion") box.appendChild(el("p", "hint", "In R the table is first turned into effects with escalc(measure = \"" + (/PFT/.test(used.what) ? "PFT" : /PAS/.test(used.what) ? "PAS" : "PR") + "\", xi = events, ni = total); the pooled value is then back-transformed (transf.ipft.hm for Freeman-Tukey, with the harmonic mean of the totals)."));
+    if (res.call) box.appendChild(el("p", "hint", "In R (metafor)" + (used.scale === "identity" || used.scale === "proportion" ? "" : ", on the " + ({ log: "log", logit: "logit", fisher: "Fisher z", proportion: "transformed proportion" }[used.scale]) + " scale") + ": res <- " + res.call + "; res"));
+    if (used.scale === "fisher" || used.scale === "logit") box.appendChild(el("p", "hint", "Results are shown back-transformed from " + (used.scale === "fisher" ? "Fisher's z" : "logit") + "; if the numbers do not reproduce, the paper may have used another transformation, which is tried when you type both limits."));
     out.appendChild(box);
     if (res.grid && res.grid.length) {
       var p = el("section", "panel"), w = el("div", "tablewrap"), t = el("table"), th = el("thead"), h = el("tr"), b = el("tbody");

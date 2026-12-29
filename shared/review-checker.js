@@ -42,7 +42,7 @@
     if (haveCI && !(lo < hi)) return cannot('The lower limit is not below the upper limit. Check the two boxes.');
     if (!blank(reported.k) && !isFinite(num(reported.k))) return cannot('The number of studies is not a number.');
     if (!blank(reported.I2) && !isFinite(num(reported.I2))) return cannot('I-squared is not a number.');
-    if (o.scale === 'logit' && Math.max(Math.abs(est), haveCI ? hi : 0) > 1) return cannot('Type a proportion between 0 and 1 (0.234, not 23.4%).');
+    if ((o.scale === 'logit' || o.scale === 'proportion') && Math.max(Math.abs(est), haveCI ? hi : 0) > 1) return cannot('Type a proportion between 0 and 1 (0.234, not 23.4%).');
     var yi = studies.map(function (s) { return s.yi; }), vi = studies.map(function (s) { return s.vi; });
     var r = A.compare(studies, { estimator: 'REML', ci: 'z', back: back, scale: o.scale }), grid = r.grid.filter(function (g) { return !g.error; });
     try { var f = C.pool(yi, vi, { method: 'FE' }); grid.push({ estimator: 'FE', ci: 'z', est: back(f.mu), lo: back(f.ciLo), hi: back(f.ciHi), tau2: 0, I2: f.I2, mu: f.mu, ciLo: f.ciLo, ciHi: f.ciHi, pi: null }); } catch (e) { /* fixed effect not available */ }
@@ -77,6 +77,7 @@
       var near = grid.slice().sort(function (a, b) { return a.dist - b.dist; })[0], estOnly = grid.filter(function (g) { return g.okEst; });
       var mn = Math.min.apply(null, grid.map(function (g) { return g.est; })), mx = Math.max.apply(null, grid.map(function (g) { return g.est; }));
       if (estOnly.length && haveCI) reasons.push('The estimate follows from this table (' + list(estOnly) + ') but the reported interval does not follow from any combination of method and interval tried.');
+      else if (!haveCI) reasons.push('No combination of method and interval reproduces the reported estimate' + (est < mn - uE - eps || est > mx + uE + eps ? ' (the combinations give ' + mn.toFixed(4) + ' to ' + mx.toFixed(4) + ')' : '') + '. No interval was typed, so only the estimate was compared and the other readings of the table (another effect measure, another transformation) were not tried; type both limits for the fuller check.');
       else if (est < mn - uE - eps || est > mx + uE + eps) reasons.push('The reported estimate ' + est + ' lies outside every combination tried (' + mn.toFixed(4) + ' to ' + mx.toFixed(4) + '). Check that the table holds the studies, outcome and effect measure that were pooled.');
       else reasons.push('No combination of method and interval reproduces the reported numbers.');
       reasons.push('Closest: ' + name(near) + ' gives ' + show(near) + ' against reported ' + est + (haveCI ? ' (' + lo + ' to ' + hi + ')' : '') + '.');
@@ -91,12 +92,25 @@
     return { verdict: verdict, label: LABEL[verdict], reasons: reasons, matches: matches, nearest: grid.slice().sort(function (a, b) { return a.dist - b.dist; })[0], grid: grid, k: k, reportedK: isFinite(kRep) ? kRep : null, call: matches[0] ? call(sm[0] || matches.filter(isDef)[0] || matches[0]) : null };
     function show(g) { var d = Math.max(3, decimals(reported.est) || 0); return g.est.toFixed(d) + ' (' + g.lo.toFixed(d) + ' to ' + g.hi.toFixed(d) + ')'; }
   }
+  // Proportion transformations a paper may have pooled on, with metafor's formulae (escalc measure PFT, PAS, PR) and back-transforms.
+  // items: [{ x, n }]. Freeman-Tukey: yi = (asin(sqrt(x/(n+1))) + asin(sqrt((x+1)/(n+1)))) / 2, vi = 1/(4(n+0.5)); the back-transform
+  // is Miller's (1978) with the harmonic mean of the sample sizes, as transf.ipft.hm. Arcsine: yi = asin(sqrt(x/n)), vi = 1/(4n), back = sin^2.
+  function proportionVariants(items, rows) {
+    var n = items.length, hm = n / items.reduce(function (a, it) { return a + 1 / it.n; }, 0), cl = function (t) { return Math.min(Math.max(t, 0), Math.PI / 2); };
+    function mk(what, f, bk, scale) { return { studies: items.map(function (it, i) { var r = f(it.x, it.n); return { yi: r[0], vi: r[1], label: it.label, row: rows ? rows[i] : undefined }; }), back: bk, scale: scale || 'proportion', what: what, auto: true, noflip: true }; }
+    function ipft(t) { t = 2 * cl(t); var st = Math.sin(t), v = 1 - Math.pow(st + (st - 1 / st) / hm, 2); if (!(st > 0) || v < 0) return Math.cos(t) > 0 ? 0 : 1; /* metafor gives NA beyond the range of the inverse; the nearest end is used here */ return 0.5 * (1 - Math.sign(Math.cos(t)) * Math.sqrt(v)); }
+    return [
+      mk('on the Freeman-Tukey double-arcsine scale (metafor PFT)', function (x, m) { return [(Math.asin(Math.sqrt(x / (m + 1))) + Math.asin(Math.sqrt((x + 1) / (m + 1)))) / 2, 1 / (4 * (m + 0.5))]; }, ipft),
+      mk('on the arcsine square-root scale (metafor PAS)', function (x, m) { return [Math.asin(Math.sqrt(x / m)), 1 / (4 * m)]; }, function (t) { return Math.pow(Math.sin(cl(t)), 2); }),
+      mk('as raw proportions (metafor PR)', function (x, m) { var a = x, b = m - x; if (a === 0 || b === 0) { a += 0.5; b += 0.5; } var q = a / (a + b); return [q, q * (1 - q) / (a + b)]; }, function (t) { return t; }, 'proportion')
+    ];
+  }
   function flip(v) { return { studies: v.studies.map(function (s) { return { yi: -s.yi, vi: s.vi }; }), back: v.back, scale: v.scale, what: 'with the two groups the other way round' + (v.what ? ', ' + v.what : '') }; }
   function checkTable(variants, reported, o) {
     var first = variants[0], run = function (v) { return check(v.studies, reported, { back: v.back, scale: v.scale, units: (o || {}).units }); }, res = run(first);
     // Without an interval, one number would agree with one of so many combinations too easily.
     if (blank(reported.lo) || blank(reported.hi) || !(res.verdict === 'does-not-match' || (res.verdict === 'cannot-check' && res.grid.length && !res.matches.length))) return res;
-    var all = variants.slice(1); variants.forEach(function (v) { if (v.scale === 'log' || v.scale === 'identity') all.push(flip(v)); });
+    var all = variants.slice(1); variants.forEach(function (v) { if ((v.scale === 'log' || v.scale === 'identity') && !v.noflip) all.push(flip(v)); });
     for (var i = 0; i < all.length; i++) {
       var r = run(all[i]);
       if (/^matches/.test(r.verdict)) {
@@ -109,7 +123,7 @@
     }
     return res;
   }
-  var api = { check: check, checkTable: checkTable, LABEL: LABEL, name: name, call: call, decimals: decimals };
+  var api = { check: check, checkTable: checkTable, proportionVariants: proportionVariants, LABEL: LABEL, name: name, call: call, decimals: decimals };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.AlmReviewChecker = api;
 })(typeof window !== 'undefined' ? window : globalThis);

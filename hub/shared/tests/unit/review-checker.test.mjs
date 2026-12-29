@@ -80,3 +80,28 @@ test('another measure or the groups the other way round is found, named, and nee
 test('every no-match answer carries the sentence that this does not show the review is wrong',()=>{
   for(const x of [{est:'5'},{est:'0.49',lo:'0.10',hi:'0.90'},{est:'0.60',lo:'0.50',hi:'0.72'}]) assert.ok(R.check(fx.studies,x,opt).reasons.some(y=>/does not show the review is wrong/.test(y)));
 });
+// Proportions (Europe PMC 32736635, six studies). Reference values worked out in Python from metafor's formulae (PFT, PAS; DL, z interval; Miller back-transform with the harmonic mean of n), not by running metafor.
+const prop=[[3,16],[6,47],[95,4045],[22,1254],[232,5097],[2,61]].map(([x,n])=>({x,n}));
+test('Freeman-Tukey and arcsine pooling reproduce the Python reference; a paper pooled that way is recognised',()=>{
+  const v=R.proportionVariants(prop), ft=v[0], pas=v[1];
+  const g=(vv,e)=>R.check(vv.studies,{est:'0.0316',lo:'0.0153',hi:'0.0522'},{back:vv.back,scale:vv.scale}).grid.find(x=>x.estimator===e&&x.ci==='z');
+  const a=g(ft,'DL'); assert.ok(Math.abs(a.est-0.031560)<5e-6&&Math.abs(a.lo-0.015329)<5e-6&&Math.abs(a.hi-0.052197)<5e-6);
+  const b=R.check(pas.studies,{est:'0.0372',lo:'0.0214',hi:'0.0570'},{back:pas.back,scale:pas.scale}).grid.find(x=>x.estimator==='DL'&&x.ci==='z');
+  assert.ok(Math.abs(b.est-0.037154)<5e-6&&Math.abs(b.lo-0.021385)<5e-6&&Math.abs(b.hi-0.057044)<5e-6);
+  // as typed on the logit scale the numbers are not reproduced, with the Freeman-Tukey reading they are
+  const t=A.parseTable('study,events,total\n'+prop.map((p,i)=>'S'+i+','+p.x+','+p.n).join('\n')), d=A.detect(t), f=A.toEffects(t,d,{});
+  const logit={studies:f.studies,back:x=>1/(1+Math.exp(-x)),scale:'logit',what:'',auto:true};
+  const res=R.checkTable([logit].concat(v),{est:'0.0316',lo:'0.0153',hi:'0.0522',estimator:'DL',ci:'z'});
+  assert.ok(/^matches/.test(res.verdict)); assert.ok(res.variant&&/Freeman-Tukey/.test(res.variant.what));
+});
+test('Freeman-Tukey back-transform is monotone and stays in 0..1; flip is not tried for proportions',()=>{
+  const v=R.proportionVariants(prop)[0]; let last=-1; for(let t=0;t<=1.5;t+=0.05){const p=v.back(t); assert.ok(p>=last-1e-12&&p<=1); last=p;}
+  assert.equal(v.noflip,true);
+});
+test('a point-only report says only the estimate was compared, not "outside every combination"',()=>{
+  const r=R.check(fx.studies,{est:'0.90'},opt); assert.equal(r.verdict,'does-not-match');
+  assert.ok(r.reasons.some(x=>/No interval was typed/.test(x))); assert.ok(!r.reasons.some(x=>/outside every combination/.test(x)));
+});
+test('a proportion above 1 is refused on the transformed scales too',()=>{
+  const v=R.proportionVariants(prop)[0]; assert.equal(R.check(v.studies,{est:'23.4',lo:'1',hi:'2'},{back:v.back,scale:v.scale}).verdict,'cannot-check');
+});

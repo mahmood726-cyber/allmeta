@@ -62,7 +62,7 @@
     <section class="panel"><h2>1. The paper's study table</h2>
       <p class="hint">Header row then one row per study, in any form Analyse my data reads (event counts, means and SDs, effect with standard error or confidence interval, correlations).</p>
       <textarea id="data" aria-label="Study table" spellcheck="false"></textarea>
-      <div class="row"><label>Effect measure for counts or means <select id="measure"><option value="">Automatic</option><option>OR</option><option>RR</option><option>RD</option><option>SMD</option><option>MD</option></select></label><button type="button" id="ex">Load an example</button></div>
+      <div class="row"><label>Effect measure for counts or means <select id="measure"><option value="">Automatic</option><option>OR</option><option>RR</option><option>RD</option><option>SMD</option><option>MD</option></select></label><button type="button" id="ex">Load an example</button><label>Scale of effects with standard errors <select id="tscale"><option value="">As read from the column name</option><option value="identity">Plain (not transformed)</option><option value="log">Log (log odds, log risk or log hazard ratios)</option><option value="logit">Logit (proportions)</option><option value="fisher">Fisher z (correlations)</option></select></label></div>
     </section>
     <section class="panel"><h2>2. What the paper reports</h2>
       <div class="grid">
