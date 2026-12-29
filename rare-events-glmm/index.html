@@ -160,7 +160,7 @@ Trial 8, 1, 210, 3, 215</textarea>
       var Q = 0;
       for (var k2 = 0; k2 < yi.length; k2++) Q += w[k2] * (yi[k2] - muFE) * (yi[k2] - muFE);
       var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
-      var denom = sw - sw2 / sw;
+      var denom = /* dl-scale:a08edd34c9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw);
       var tau2 = denom > 1e-12 ? Math.max(0, (Q - (yi.length - 1)) / denom) : 0;
       // RE pool
       var w_re = vi.map(function (v) { return 1 / (v + tau2); });

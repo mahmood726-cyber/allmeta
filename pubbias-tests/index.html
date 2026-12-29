@@ -58,6 +58,9 @@
                padding-top: 0.75rem; border-top: 1px dashed var(--border); align-items: center; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
+      #methods-panel { max-width:calc(100vw - 2rem); box-sizing:border-box; }
+    #methods-panel .row { display:flex; flex-wrap:wrap; }
+    #methods-panel button { max-width:100%; white-space:normal; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <!-- Cycle 2.8 Task 3 shared UX modules — wired per RETROFIT_AUDIT.md:
@@ -82,6 +85,10 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -1173,6 +1180,7 @@
     window._almPubbiasMainIsCurrent = function () { return _lastInput === inputText(); };
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       _lastResults = null;
       _lastInput = inputText();
       document.getElementById('tf-pi').textContent = '';
@@ -1331,6 +1339,7 @@
         thompson_converged: unitChk.thompsonStrict, tf_converged: unitChk.trimfillStrict,
       };
 
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults);
       drawFunnel(rows);
 
       // URL state

@@ -26,7 +26,7 @@
     cd: 'Kronthaler F, Held L. Confidence-distribution Edgington random-effects meta-analysis. arXiv:2510.12301 (title as listed on arXiv should be checked before submission).'
   };
   var MEAS = { OR: 'odds ratios', RR: 'risk ratios', RD: 'risk differences', HR: 'hazard ratios', MD: 'mean differences', SMD: "standardised mean differences (Hedges' g)",
-    ZCOR: "Fisher's z-transformed correlations", PLO: 'logit-transformed proportions', GEN: 'the supplied effect sizes' };
+    ZCOR: "Fisher's z-transformed correlations", PLO: 'logit-transformed proportions', PRAW: 'untransformed proportions', PFT: 'Freeman-Tukey double-arcsine transformed proportions', GEN: 'the supplied effect sizes' };
   var EST = { REML: ['restricted maximum likelihood (REML)', 'reml'], DL: ['the DerSimonian-Laird method', 'dl'], PM: ['the Paule-Mandel method', 'pm'], ML: ['maximum likelihood', null], SJ: ['the Sidik-Jonkman method', null], HE: ['the Hedges method', null] };
 
   function num(x, d) { return (typeof x === 'number' && isFinite(x)) ? x.toFixed(d == null ? 2 : d) : null; }

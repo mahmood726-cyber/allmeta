@@ -8773,7 +8773,7 @@ function fitModelToStudies(studies, method) {
 
 
 
- var C = totalWeight - weights.reduce(function(a, w) { return a + w * w; }, 0) / totalWeight;
+ var C = /* dl-scale:7efd9e702d */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
 
 
 
@@ -8785,7 +8785,7 @@ function fitModelToStudies(studies, method) {
 
  } else if (method === 'DL') {
 
- tau2 = Math.max(0, (Q - (n - 1)) / C);
+ tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
  } else if (method === 'REML') {
 
@@ -15124,11 +15124,7 @@ function runFederatedMA(siteResults) {
 
  }, 0);
 
- var tau2 = Math.max(0, (Q - (k - 1)) / (sumW - siteResults.reduce(function(sum, s, i) {
-
- return sum + weights[i] * weights[i];
-
- }, 0) / sumW));
+ var tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:6f22818845 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
 
 
@@ -16009,9 +16005,9 @@ function poolRandomEffects(effects, variances) {
 
 
 
- var C = sumW - w.reduce(function(sum, wi) { return sum + wi*wi; }, 0) / sumW;
+ var C = /* dl-scale:0de879aedb */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
 
- var tau2 = Math.max(0, (Q - (k - 1)) / C);
+ var tau2 = Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
 
 
@@ -18135,9 +18131,9 @@ function recalculatePooled(results, method) {
 
 
 
- var C = sumW - w.reduce(function(s,wi) { return s + wi*wi; }, 0) / sumW;
+ var C = /* dl-scale:906458ecf4 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
 
- var tau2 = Math.max(0, (Q - (effects.length - 1)) / C);
+ var tau2 = Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - (effects.length - 1)) / C));
 
 
 
@@ -43575,9 +43571,9 @@ function runDLAnalysis() {
 
 
 
- const c = sumW - sumW2 / sumW;
+ const c = /* dl-scale:3252add978 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW);
 
- const tau2 = Math.max(0, (Q - (k - 1)) / c);
+ const tau2 = Math.max(0, ((studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
 
 
@@ -47522,7 +47518,7 @@ function fitMetaModel(studies, model) {
 
  });
 
- tau2 = Math.max(0, (Q - (k - 1)) / (sumW - sumW2 / sumW));
+ tau2 = Math.max(0, (function (dlScale) { return (studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:8cd77652da */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW)));
 
  } else {
 
@@ -47550,7 +47546,7 @@ function fitMetaModel(studies, model) {
 
  });
 
- tau2 = Math.max(0, (Q - (k - 1)) / (sumW - sumW2 / sumW));
+ tau2 = Math.max(0, (function (dlScale) { return (studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:9373ec39ff */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW)));
 
 
 
@@ -52721,9 +52717,9 @@ window.showTutorialMenu = showTutorialMenu;
 
 
 
- const C = sumW - weights.reduce((sum, w) => sum + w*w, 0) / sumW;
+ const C = /* dl-scale:c3356020cc */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = Math.max(0, (Q - df) / C);
+ const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -54383,9 +54379,9 @@ window.showTutorialMenu = showTutorialMenu;
 
 
 
- const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+ const C = /* dl-scale:046d0453c1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = df > 0 ? Math.max(0, (Q - df) / C) : 0;
+ const tau2 = df > 0 ? Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C)) : 0;
 
 
 
@@ -55102,9 +55098,9 @@ window.showTutorialMenu = showTutorialMenu;
 
  const df = k - 1;
 
- const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+ const C = /* dl-scale:c7f5317e7e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = Math.max(0, (Q - df) / C);
+ const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -55752,9 +55748,9 @@ window.showTutorialMenu = showTutorialMenu;
 
  const Q = effects.reduce((sum, e, i) => sum + weights[i] * (e - fixedEffect) ** 2, 0);
 
- const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+ const C = /* dl-scale:194cee69d1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = Math.max(0, (Q - (k - 1)) / C);
+ const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
 
 
@@ -61407,9 +61403,9 @@ const MetaAnalyticSEM = {
 
                 const df = k - 1;
 
-                const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+                const C = /* dl-scale:451a992284 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-                const tau2 = df > 0 ? Math.max(0, (Q - df) / C) : 0;   // one study: 0/0
+                const tau2 = df > 0 ? Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C)) : 0;   // one study: 0/0
 
 
 
@@ -65428,9 +65424,9 @@ const FederatedMetaAnalysis = {
 
         if (Q > df) {
 
-            const C = totalWeight - weights.reduce((a, w) => a + w*w, 0) / totalWeight;
+            const C = /* dl-scale:6f7b67abab */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
 
-            tau2 = (Q - df) / C;
+            tau2 = ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C);
 
         }
 
@@ -66616,7 +66612,7 @@ const PowerMonitor = {
 
         // with one study I2 and tau2 are not defined (they were 0/0 = NaN, printed as "NaN%")
         const I2 = k > 1 ? (Q > 0 ? Math.max(0, (Q - (k-1)) / Q * 100) : 0) : NaN;
-        const tau2 = k > 1 ? Math.max(0, (Q - (k-1)) / (totalWeight - weights.reduce((a,w) => a + w*w, 0)/totalWeight)) : NaN;
+        const tau2 = k > 1 ? Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (k-1)) / dlScale; })(/* dl-scale:9107a31160 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight))) : NaN;
 
 
 
@@ -68195,8 +68191,8 @@ function runPowerSimulation() {
         const sumW0 = w0.reduce((a, b) => a + b, 0);
         const fixedEst = effects.reduce((sum, e, j) => sum + e * w0[j], 0) / sumW0;
         const Q = effects.reduce((sum, e, j) => sum + w0[j] * (e - fixedEst) * (e - fixedEst), 0);
-        const cDL = sumW0 - w0.reduce((a, b) => a + b * b, 0) / sumW0;
-        const tau2Hat = Math.max(0, (Q - (k - 1)) / cDL);
+        const cDL = /* dl-scale:ddf1dc86f0 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w0, sumW0);
+        const tau2Hat = Math.max(0, ((w0).length < 2 || !(cDL > 0) ? 0 : (Q - (k - 1)) / cDL));
         const weights = ses.map(se => 1 / (se * se + tau2Hat));
         const totalW = weights.reduce((a, b) => a + b, 0);
         const pooled = effects.reduce((sum, e, j) => sum + e * weights[j], 0) / totalW;
@@ -74206,9 +74202,9 @@ function estimateTau2DL(studies) {
 
     var sumW2 = weights.reduce(function(s, w) { return s + w * w; }, 0);
 
-    var C = sumW - sumW2 / sumW;
+    var C = /* dl-scale:eaea9511d1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-    return Math.max(0, (Q - df) / C);
+    return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 }
 
@@ -74533,9 +74529,9 @@ function runRandomEffectsDL(studies) {
 
     const sumW2 = weights.reduce((s, w) => s + w * w, 0);
 
-    const C = sumW - sumW2 / sumW;
+    const C = /* dl-scale:aeb27ca107 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-    const tau2 = Math.max(0, (Q - df) / C);
+    const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -74587,7 +74583,7 @@ function runRandomEffectsREML(studies) {
 
     const sumW2F = weightsFixed.reduce((s, w) => s + w * w, 0);
 
-    const C = sumWF - sumW2F / sumWF;
+    const C = /* dl-scale:3837df1638 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weightsFixed, sumWF);
 
     // IPD-Left fix: this was its own Fisher scoring from the DL start, stopped on an absolute |step| < 1e-8, so with
     // variances of order 1e-8 (data in small units) it returned the DL start (survival x 1e-4: 2.568e-10, metafor
@@ -74641,7 +74637,7 @@ function runRandomEffectsPM(studies) {
 
     const sumW2F = weightsFixed.reduce((s, w) => s + w * w, 0);
 
-    const C = sumWF - sumW2F / sumWF;
+    const C = /* dl-scale:9721a842c8 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weightsFixed, sumWF);
 
     // IPD-Left fix: this was its own bisection on [0, 3 DL + 1], stopped on |Q* - (k-1)| < 1e-8 or a bracket width
     // < 1e-10 (both absolute), so in small units it returned a point of a 1e-10 grid (survival x 1e-4: 2.619e-10,
@@ -79033,9 +79029,9 @@ function displayValidationResults(results) {
 
         const df = k - 1;
 
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+        const C = /* dl-scale:0a9993f741 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-        const tau2 = Math.max(0, (Q - df) / C);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -79512,7 +79508,7 @@ function displayValidationResults(results) {
 
         // Comparison with additive (random effects) model
 
-        const tau2 = Math.max(0, (Q - df) / (sumW - weights.reduce((s, w) => s + w * w, 0) / sumW));
+        const tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:43a4e7ce3a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
 
 
@@ -84153,9 +84149,9 @@ function displayValidationResults(results) {
 
         // DL tau2
 
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+        const C = /* dl-scale:41bdd428fd */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-        const tau2 = Math.max(0, (Q - df) / C);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -86218,7 +86214,7 @@ function displayValidationResults(results) {
         const sumW = weights.reduce((a, b) => a + b, 0);
         const fixedEst = effects.reduce((s, yi, i) => s + weights[i] * yi, 0) / sumW;
         const Q = effects.reduce((s, yi, i) => s + weights[i] * Math.pow(yi - fixedEst, 2), 0);
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+        const C = /* dl-scale:39a2bbd004 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
         return (C > 0) ? Math.max(0, (Q - (effects.length - 1)) / C) : 0;
 
     },
@@ -95412,8 +95408,8 @@ var TreatmentInteraction = (function() {
         var est = w.reduce(function(a, wi, i) { return a + wi * studies[i].yi; }, 0) / sumW;
         var Q = w.reduce(function(a, wi, i) { return a + wi * Math.pow(studies[i].yi - est, 2); }, 0);
         var k = studies.length;
-        var C = sumW - w.reduce(function(a, wi) { return a + wi * wi; }, 0) / sumW;
-        var tau2 = Math.max(0, (Q - (k - 1)) / C);
+        var C = /* dl-scale:55e1a48d93 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+        var tau2 = Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
         var wStar = studies.map(function(s) { return 1 / (s.vi + tau2); });
         var sumWStar = wStar.reduce(function(a, b) { return a + b; }, 0);
         var pooled = wStar.reduce(function(a, wi, i) { return a + wi * studies[i].yi; }, 0) / sumWStar;
