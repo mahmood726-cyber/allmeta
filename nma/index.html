@@ -766,7 +766,7 @@
             for (const col of treatments) {
               if (row === col) { tbl.push("<td class=\"diag\">—</td>"); continue; }
               const e = relEffect(a, model, row, col);
-              const cls = e.est > 0 ? "pos" : (e.est < 0 ? "neg" : "");
+              const cls = e.est === 0 ? "" : ((smaller ? e.est < 0 : e.est > 0) ? "pos" : "neg"); // green = row treatment better than column, by the chosen direction
               tbl.push("<td class=\"" + cls + "\">" + tv(e.est) + "<br><span style=\"color:var(--muted);font-size:0.72rem\">[" + tv(e.lo) + ", " + tv(e.hi) + "]</span></td>");
             }
             tbl.push("</tr>");
