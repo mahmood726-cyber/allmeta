@@ -19,7 +19,8 @@ test('fiducial interval, sipuleucel-T (paper Fig 6: 3.01 [0.71, 16.89]); Monte C
   const r=m.fiducialCI(ex2[0],ex2[1],{B:60000,seed:3});
   assert.ok(Math.abs(ex(r.lo)-0.71)<0.08,'lo '+ex(r.lo));
   assert.ok(Math.abs(ex(r.hi)-16.89)<2.0,'hi '+ex(r.hi));
-  assert.ok(Math.abs(ex(r.estimate)-3.01)<0.15,'est '+ex(r.estimate));
+  assert.ok(Math.abs(ex(r.mean)-3.01)<0.15,'mean '+ex(r.mean)); // the paper's point estimate agrees with the mean of the draws, not the median
+  assert.ok(Math.abs(ex(r.estimate)-2.78)<0.1,'median '+ex(r.estimate));
 });
 test('small-sample asymptotics, sipuleucel-T: same ballpark as the paper (Asym I 0.68 to 15.20, Asym II 0.80 to 14.46); NOT an exact reproduction',()=>{
   // Bootstrap noise at B = 2000 is about +-0.1 on the lower and +-1.5 on the upper limit; ours sit 0.1-0.25 above the paper's lower limits.
@@ -35,4 +36,13 @@ test('inputs are validated',()=>{
   assert.throws(()=>m.fiducialCI([1],[1]),RangeError);
   assert.throws(()=>m.fiducialCI([1,2],[1,0]),RangeError);
   assert.throws(()=>m.ssaCI([1,2],[1,NaN]),RangeError);
+});
+test('exact fiducial limits agree with the simulated ones; the k = 2 estimate is the median and does not move with the seed',()=>{
+  const near=(a,b,e)=>assert.ok(Math.abs(a-b)<e,a+' '+b);
+  for(const [y,v] of [ex1,ex2,[[.1,.5,-.3,.9,.2,.4],[.04,.02,.09,.05,.03,.1]]]){
+    const e=m.fiducialExact(y,v),r=m.fiducialCI(y,v,{B:200000,seed:5}),fine=m.fiducialExact(y,v,{n:12000});
+    near(e.estimate,r.estimate,.02);near(e.lo,r.lo,.08);near(e.hi,r.hi,.08);near(e.lo,fine.lo,1e-4);near(e.hi,fine.hi,1e-4);
+  }
+  const e=m.fiducialExact(ex1[0],ex1[1]);near(ex(e.lo),.072,.001);near(ex(e.hi),3.69,.01);
+  for(const seed of [1,2,3,4,5,6]){const r=m.fiducialCI(ex1[0],ex1[1],{seed});near(r.estimate,e.estimate,.03);assert.equal(r.mean,null);}
 });

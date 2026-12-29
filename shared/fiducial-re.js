@@ -9,7 +9,9 @@
  * Seeded generators and common random numbers across the search for the limits, so results are reproducible.
  *
  *   y: study effects, v: their variances (k >= 2). opts: level (0.95), B (draws / bootstrap samples), seed.
- *   fiducialCI(y, v, opts)  -> {estimate, lo, hi, tau2Median, ...}
+ *   fiducialCI(y, v, opts)  -> {estimate, lo, hi, tau2Median, mean, ...} by simulation, as in the paper; estimate is the median.
+ *       With k = 2 the fiducial distribution has no mean (its tails are like a Cauchy's), so mean is null there.
+ *   fiducialExact(y, v, opts) -> {estimate, lo, hi}: the same distribution by numerical integration, without random draws.
  *   ssaCI(y, v, opts)       -> {mod1:{lo,hi}, mod2:{lo,hi}, mle, tau2mle}
  */
 (function (global) {
@@ -79,7 +81,30 @@
     }
     const s = Array.from(mus).sort((a, b) => a - b), ts = Array.from(t2s).sort((a, b) => a - b), a = (1 - level) / 2;
     let mean = 0; for (const m of mus) mean += m; mean /= B;
-    return { k, B, estimate: mean, median: quantile(s, 0.5), lo: quantile(s, a), hi: quantile(s, 1 - a), tau2Median: quantile(ts, 0.5), seed: opts.seed === undefined ? 20261229 : opts.seed };
+    return { k, B, estimate: quantile(s, 0.5), median: quantile(s, 0.5), mean: k > 2 ? mean : null, lo: quantile(s, a), hi: quantile(s, 1 - a), tau2Median: quantile(ts, 0.5), seed: opts.seed === undefined ? 20261229 : opts.seed };
+  }
+
+  function Phi(x) { // standard normal distribution function: series for small |x|, continued fraction for the tails
+    const z = Math.abs(x), d = Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI); let p;
+    if (z > 38) p = 1;
+    else if (z < 3) { let s = z, t = z; for (let i = 1; i < 200 && t > 1e-17; i++) { t *= z * z / (2 * i + 1); s += t; } p = 0.5 + s * d; }
+    else { let f = 0; for (let i = 60; i > 0; i--) f = i / (z + f); p = 1 - d / (z + f); }
+    return x > 0 ? p : 1 - p;
+  }
+  // Given tau2 the fiducial quantity is normal, so its distribution is a mixture over U2 ~ chi-square(k - 1), here over s = sqrt(U2).
+  function fiducialExact(y, v, opts) {
+    check(y, v, 'fiducialExact'); opts = opts || {};
+    const d = y.length - 1, level = opts.level || 0.95, n = opts.n || 4000, R0 = wq(y, v, 0).q, S = Math.min(Math.sqrt(R0), Math.sqrt(d) + 9);
+    let lg = d % 2 ? 0.5 * Math.log(Math.PI) : 0; for (let g = d % 2 ? 0.5 : 1; g < d / 2 - 0.25; g++) lg += Math.log(g);
+    const parts = []; let tot = 0;
+    for (let i = 0; i < n && S > 0; i++) {
+      const s = (i + 0.5) * S / n, p = 2 * Math.exp((d - 1) * Math.log(s) - s * s / 2 - d / 2 * Math.LN2 - lg) * S / n, w = wq(y, v, tau2Fid(y, v, s * s, R0));
+      tot += p; parts.push([p, w.mu, 1 / Math.sqrt(w.sw)]);
+    }
+    const w0 = wq(y, v, 0); parts.push([Math.max(0, 1 - tot), w0.mu, 1 / Math.sqrt(w0.sw)]);
+    const F = (x) => { let a = 0; for (const q of parts) a += q[0] * Phi((x - q[1]) / q[2]); return a; };
+    const q = (p) => { let h = Math.max(...v.map(Math.sqrt)) + Math.max(...y) - Math.min(...y), lo = w0.mu - h, hi = w0.mu + h; while (F(lo) > p) lo -= (h *= 2); while (F(hi) < p) hi += (h *= 2); for (let i = 0; i < 80; i++) { const c = (lo + hi) / 2; if (F(c) < p) lo = c; else hi = c; } return (lo + hi) / 2; };
+    const a = (1 - level) / 2; return { k: d + 1, estimate: q(0.5), lo: q(a), hi: q(1 - a) };
   }
 
   /* ---- Small-sample asymptotics (Algorithms 2 and 3) ---- */
@@ -102,10 +127,6 @@
     const o = rRoot(y, v, mu0), rs = bootR(y, v, mu0, o.tau2mu0, Zs);
     let ge = 0, le = 0; for (const x of rs) { if (x >= o.r) ge++; if (x <= o.r) le++; }
     return [ge / rs.length, le / rs.length];
-  }
-  function solveLimit(f, lo, hi, target) { // f decreasing in mu0; find mu0 with f = target
-    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (f(m) > target) lo = m; else hi = m; }
-    return (lo + hi) / 2;
   }
   function ssaCI(y, v, opts) {
     check(y, v, 'ssaCI'); opts = opts || {};
@@ -136,7 +157,7 @@
     else { const q = p - 0.5, t = q * q; x = (((((a[0] * t + a[1]) * t + a[2]) * t + a[3]) * t + a[4]) * t + a[5]) * q / (((((b[0] * t + b[1]) * t + b[2]) * t + b[3]) * t + b[4]) * t + 1); }
     return x;
   }
-  const api = { fiducialCI, ssaCI, _mle: mle, _tau2Given: tau2Given, _rRoot: rRoot, _normalQuantile: normalQuantile, _wq: wq, _ll: ll };
+  const api = { fiducialCI, fiducialExact, ssaCI, _mle: mle, _tau2Given: tau2Given, _rRoot: rRoot, _normalQuantile: normalQuantile, _wq: wq, _ll: ll };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.AlmFiducialRE = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,7 +3,7 @@ function ex(rows){const y=[],v=[];for(const [e,l,u] of rows){y.push(Math.log(e))
 const ex1=ex([[0.44,0.32,0.61],[0.60,0.47,0.77]]), ex2=ex([[2.14,1.41,3.24],[7.68,1.92,30.76],[3.02,0.97,9.44]]);
 for(const [n,[y,v]] of [['belatacept',ex1],['sipuleucel',ex2]]){
  const f=m.fiducialCI(y,v,{B:100000,seed:1});
- console.log(n,'fid',Math.exp(f.estimate).toFixed(2),Math.exp(f.lo).toFixed(2),Math.exp(f.hi).toFixed(2),'median',Math.exp(f.median).toFixed(2));
+ console.log(n,'fid',Math.exp(f.estimate).toFixed(2),Math.exp(f.lo).toFixed(2),Math.exp(f.hi).toFixed(2),'median',Math.exp(f.median).toFixed(2),'exact',(x=>[x.estimate,x.lo,x.hi].map(q=>Math.exp(q).toFixed(3)).join(' '))(m.fiducialExact(y,v)));
  const t=Date.now();const s=m.ssaCI(y,v,{B:2000,seed:1});
  console.log(n,'mle',Math.exp(s.mle).toFixed(2),'m1',Math.exp(s.mod1.lo).toFixed(2),Math.exp(s.mod1.hi).toFixed(2),'m2',Math.exp(s.mod2.lo).toFixed(2),Math.exp(s.mod2.hi).toFixed(2),(Date.now()-t)+'ms');
 }
