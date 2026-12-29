@@ -1589,8 +1589,8 @@ class AdvancedPublicationBias {
         if (model.randomEffects) {
             // Estimate tau2
             const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - mu) ** 2, 0);
-            const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
-            tau = Math.sqrt(Math.max(0, (Q - (n - 1)) / c));
+            const c = /* dl-scale:285647b9b2 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+            tau = Math.sqrt(Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - (n - 1)) / c)));
         }
 
         // Log-likelihood
@@ -1657,8 +1657,8 @@ class AdvancedPublicationBias {
         const sumW = weights.reduce((a, b) => a + b, 0);
         const mu = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - mu) ** 2, 0);
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (effects.length - 1)) / c);
+        const c = /* dl-scale:b3e036c73f */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - (effects.length - 1)) / c));
 
         const wStar = ses.map(s => 1 / (s * s + tau2));
         const sumWStar = wStar.reduce((a, b) => a + b, 0);
@@ -2997,8 +2997,8 @@ class HistoricalBorrowing {
         const muFE = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
 
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (historicalStudies.length - 1)) / c);
+        const c = /* dl-scale:8609e70854 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - (historicalStudies.length - 1)) / c));
 
         // MAP prior parameters
         const wStar = variances.map(v => 1 / (v + tau2));
@@ -3609,8 +3609,8 @@ class FederatedMetaAnalysis {
         const muFE = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
 
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (siteSummaries.length - 1)) / c);
+        const c = /* dl-scale:8a091ba2ff */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - (siteSummaries.length - 1)) / c));
 
         const wStar = variances.map(v => 1 / (v + tau2));
         const sumWStar = wStar.reduce((a, b) => a + b, 0);
@@ -3793,15 +3793,15 @@ class EditorialStandards {
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
 
         // Henmi-Copas uses the distribution of Q
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+        const c = /* dl-scale:361fea7a5b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
         // For exact CI, solve Q = qchisq(p, k-1) for tau2
         const qLower = this._chiSquareQuantile(0.025, k - 1);
         const qUpper = this._chiSquareQuantile(0.975, k - 1);
 
         // Invert to get tau2 bounds (simplified)
-        const tau2Lower = Math.max(0, (Q - qUpper) / c);
-        const tau2Upper = Math.max(0, (Q - qLower) / c);
+        const tau2Lower = Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - qUpper) / c));
+        const tau2Upper = Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - qLower) / c));
 
         // Compute corresponding effect estimates
         const computeEffect = (tau2) => {
@@ -3829,7 +3829,7 @@ class EditorialStandards {
         const sumW = weights.reduce((a, b) => a + b, 0);
         const muFE = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+        const c = /* dl-scale:f51bc105b3 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
         // The shared core (shared/ma-core.js, checked against metafor) supplies the
         // iterative and moment estimators. The local versions below are kept only
@@ -3855,7 +3855,7 @@ class EditorialStandards {
 
         return {
             DL: {
-                estimate: Math.max(0, (Q - (k - 1)) / c),
+                estimate: Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c)),
                 reference: 'DerSimonian & Laird (1986)'
             },
             PM: this._pauleMandel(effects, variances),
@@ -4178,8 +4178,8 @@ class EditorialStandards {
             const muHat = effects.reduce((s, y, i) => s + weights[i] * y, 0) / sumW;
 
             const Q = effects.reduce((s, y, i) => s + weights[i] * (y - muHat) ** 2, 0);
-            const c = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-            const newTau2 = Math.max(0, (Q - (k - 1)) / c);
+            const c = /* dl-scale:13e857060e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+            const newTau2 = Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
             if (Math.abs(newTau2 - tau2Hat) < 1e-8) break;
             tau2Hat = newTau2;

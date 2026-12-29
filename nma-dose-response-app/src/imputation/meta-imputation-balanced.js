@@ -157,7 +157,7 @@ function fitNMAComplete(studies, treatments) {
 
   const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEffect, 2), 0);
   const k = effects.length;
-  const tau2 = Math.max(0, (Q - (k - 1)) / (sumW - weights.reduce((s, w) => s + w * w, 0) / sumW));
+  const tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:7feaeb035d */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
   const reWeights = variances.map(v => 1 / (v + tau2));
   const sumRew = reWeights.reduce((a, b) => a + b, 0);
@@ -231,7 +231,7 @@ function fitNMABalanced(data, completeNMA, nTreatments) {
 
   const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEffect, 2), 0);
   const k = effects.length;
-  const tau2 = Math.max(0, (Q - (k - 1)) / (sumW - weights.reduce((s, w) => s + w * w, 0) / sumW));
+  const tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:c40c1dd862 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
   const reWeights = variances.map(v => 1 / (v + tau2));
   const sumRew = reWeights.reduce((a, b) => a + b, 0);

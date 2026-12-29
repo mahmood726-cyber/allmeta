@@ -231,8 +231,8 @@ class CumulativeMetaAnalysis {
     const fixedEst = weights.reduce((s, w, i) => s + w * effects[i], 0) / sumW;
 
     const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEst, 2), 0);
-    const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-    const tau2 = Math.max(0, (Q - (n - 1)) / C);
+    const C = /* dl-scale:a3d74d202a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+    const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
     const weightsRE = ses.map(se => 1 / (se * se + tau2));
     const sumWRE = weightsRE.reduce((a, b) => a + b, 0);

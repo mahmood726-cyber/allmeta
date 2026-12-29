@@ -181,7 +181,7 @@
     var tau2;
     if (typeof opts.tau2 === 'number') tau2 = opts.tau2;
     else if (k < 2) tau2 = NaN;
-    else if (qCochrane) tau2 = Q <= df ? 0 : (Q - df) / (sw - sw2 / sw);
+    else if (qCochrane) tau2 = Q <= df ? 0 : (function (dlScale) { return (wf).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:a1436823c0 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wf, sw));
     else {
       var C = core(), f = { REML: C.tau2REML, PM: C.tau2PM, ML: C.tau2ML, HE: C.tau2HE, SJ: C.tau2SJ, HS: C.tau2HS, EB: C.tau2PM }[method];
       tau2 = f(yi, vi);

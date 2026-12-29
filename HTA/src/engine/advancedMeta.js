@@ -1013,8 +1013,8 @@ class AdvancedMetaAnalysis {
         // Tau² estimation
         let tau2;
         if (method === 'DL') {
-            const c = sumW - wi.reduce((s, w) => s + w * w, 0) / sumW;
-            tau2 = Math.max(0, (Q - df) / c);
+            const c = /* dl-scale:1a344bbe27 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);
+            tau2 = Math.max(0, ((wi).length < 2 || !(c > 0) ? 0 : (Q - df) / c));
         } else if (method === 'REML') {
             tau2 = this.estimateTauREML(yi, vi, muFE);
         } else if (method === 'PM') {
