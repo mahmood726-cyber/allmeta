@@ -6,6 +6,14 @@ All numeric values below come from the recorded runs. The generic inputs are `ru
 
 ## Round 2 — deterministic synthetic boundary checks
 
+Focused follow-up (29 Dec 2026): `node --test hub/shared/tests/unit/dose-response-sparse-one-stage-r.test.mjs`
+checks sparse one-stage fixed-effect four-knot splines on 3 synthetic cases against R 4.6.0,
+`dosresmeta` 2.2.0 + `Hmisc` 5.3.0 (independent covariance; coefficient, vcov, log-likelihood,
+prediction and prediction SE absolute tolerance 1e-6). All agree; each study alone is underdetermined
+and both engines refuse two-stage fitting. Reference/generator: `dose-response-ma/validate/sparse-one-stage-spline.{json,R}`.
+Deliberately adding 0.01 to a returned coefficient (`node hub/shared/tests/unit/dose-response-sparse-one-stage-r.test.mjs --mutate`) fails all 3 checks.
+This adds a narrow spline/one-stage check to the historical audit limits; it does not resolve D06 or cover random effects/FP.
+
 328 configurations across 30 pages. Dispositions: agreement: 183, documented choice: 88, oracle unavailable: 32, R numerics: 18, page defect: 7.
 
 Every raw mismatch, refusal, formula comparison and unavailable oracle is retained in [round2-ledger.jsonl](round2-ledger.jsonl). Candidate engine defects below require source/UI follow-up before a user-visible defect is asserted; no page code was changed. The pages were run as they were at commit d091fe82b; later repairs are named where known. Unresolved specialized likelihood discrepancies are labelled oracle unavailable, not silently resolved in favour of R.
