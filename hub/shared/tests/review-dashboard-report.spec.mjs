@@ -95,6 +95,7 @@ test.describe('Review dashboard: write it up', () => {
     const results = page.locator('#write textarea').nth(1);
     expect(await results.inputValue()).toMatch(/The pooled odds ratio from 13 studies was \d\.\d\d \(95% CI/);
     await expect(page.locator('#write')).toContainText('Reading level of the computed text');
+    expect(await results.inputValue()).toMatch(/In absolute terms, taking \d+(\.\d)? events per 1,000 without treatment/);
     const plain = page.locator('#write textarea').nth(3); await plain.fill('My own plain summary: BCG helped on average.');
     const file = await saveReport(page, testInfo), errors = [];
     const rp = await openReport(context, file, errors);
@@ -102,6 +103,7 @@ test.describe('Review dashboard: write it up', () => {
     await expect(rp.locator('#reportx')).toContainText('My own plain summary: BCG helped on average.');
     await expect(rp.locator('#reportx')).toContainText('(edited by the author)');
     await expect(rp.locator('#reportx')).toContainText('The pooled odds ratio from 13 studies');
+    await expect(rp.locator('#reportx')).toContainText('In absolute terms, taking');
     expect(errors.filter(e => !/frame-ancestors/.test(e))).toEqual([]);
   });
   test('follows the settings, flags an edit whose numbers changed (also in the saved report), and writes up each outcome', async ({ page, context }, testInfo) => {

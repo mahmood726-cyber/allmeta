@@ -356,7 +356,7 @@
   function writeInput(i) {
     i = i === undefined ? st.outcome : i; var o = st.outcomes[i], ex = (st.excludeAll && st.excludeAll[i]) || [], pl = (st.plan || {})[i] || null, kept = o.studies.filter(function (s, j) { return ex.indexOf(j) < 0; }), eg = null;
     if (kept.length >= 10 && window.AlmEgger) eg = window.AlmEgger.eggerTest(kept.map(function (s) { return { y: s.yi, se: Math.sqrt(s.vi) }; }));
-    return { name: o.name, measure: o.measure, scale: o.scale, studies: o.studies, method: st.method, knha: st.knha, exclude: ex, plan: pl, planNotes: pl ? D.planNotes(pl, st.text, { method: st.method, knha: st.knha, exclude: ex }) : null, egger: eg };
+    return { name: o.name, measure: o.measure, scale: o.scale, studies: o.studies, method: st.method, knha: st.knha, exclude: ex, plan: pl, planNotes: pl ? D.planNotes(pl, st.text, { method: st.method, knha: st.knha, exclude: ex }) : null, egger: eg, baseline: i === st.outcome ? st.baseline : undefined };
   }
   function renderWrite() {
     var host = $("write"); host.textContent = ""; if (!st) return; st.edits = st.edits || {};

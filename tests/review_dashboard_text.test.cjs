@@ -76,3 +76,18 @@ test("edited text is flagged once the computed text behind it changes", () => {
   assert.equal(T.stale(ed, a, "results"), false); assert.equal(T.stale(ed, b, "results"), true); assert.equal(T.stale({}, b, "results"), false);
   assert.deepStrictEqual(T.cleanEdits({ 0: ed }), { 0: ed });
 });
+
+test("write-up carries the absolute-terms sentence for 2x2 odds ratios, follows a chosen baseline, and says nothing for other data", () => {
+  const T = require("../shared/review-dashboard-text.js");
+  const mk = (a, n1, c, n0, i) => ({ label: "s" + i, yi: Math.log(a * (n0 - c) / ((n1 - a) * c)), vi: 1 / a + 1 / (n1 - a) + 1 / c + 1 / (n0 - c), c0: c / n0 });
+  const S = [mk(10, 100, 20, 100, 0), mk(8, 120, 18, 118, 1), mk(15, 200, 30, 190, 2)];
+  const a = T.write({ studies: S, scale: "log", measure: "OR", method: "REML", knha: true, exclude: [] });
+  const txt = a.results.map(x => x.t).join(" ");
+  assert.match(txt, /In absolute terms, taking \d+(\.\d)? events per 1,000 without treatment \(the middle control-group risk/);
+  assert.match(txt, /fewer events per 1,000 with treatment \(95% CI/);
+  assert.ok(a.limitations.some(x => /assumed baseline risk/.test(x.t)));
+  const b = T.write({ studies: S, scale: "log", measure: "OR", method: "REML", knha: true, exclude: [], baseline: 200 });
+  assert.match(b.results.map(x => x.t).join(" "), /taking 200 events per 1,000 without treatment \(the baseline risk chosen by the authors\)/);
+  const c = T.write({ studies: S.map(x => ({ label: x.label, yi: x.yi, vi: x.vi })), scale: "log", measure: "OR", method: "REML", knha: true, exclude: [] });
+  assert.ok(!/absolute terms/.test(c.results.map(x => x.t).join(" ")));
+});
