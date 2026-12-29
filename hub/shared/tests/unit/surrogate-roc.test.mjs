@@ -32,3 +32,15 @@ test('inputs are validated',()=>{
   assert.throws(()=>m.rocAuc([1,2,3,4],[0,0,1,2]),RangeError);
   assert.throws(()=>m.rocAuc([1,2,3],[0,1,1]),RangeError);
 });
+test('intervals at levels above 95% use the right normal quantile; an interval of zero width is marked',()=>{
+  for(const [level,z] of [[.9,1.644854],[.95,1.959964],[.99,2.575829],[.999,3.290527]]){const r=m.rocAuc([1,2,3,4,5,6,7,8,9,10],[0,1,0,1,0,1,0,1,0,1],{level:.5});
+    const a=m._aucDeLong([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].concat([1.5,2.5,3.5,4.5,5.5,6.5,7.5,8.5,9.5,10.5]),Array.from({length:30},(_,i)=>i%2),level);
+    assert.ok(a.lo>0&&a.hi<1&&Math.abs((a.auc-a.lo)/a.se-z)<1e-5);assert.equal(r.intervalUsable,true);}
+  assert.equal(m.rocAuc([1,2,3,4],[0,0,1,1]).intervalUsable,false);
+});
+test('split validation reports medians with percentiles, and the means beside them',()=>{
+  const y=[],d=[];for(let i=0;i<40;i++){y.push((i*7)%40);d.push(((i*7)%40)+((i*13)%17)>28?1:0);}
+  const s=m.splitValidation(y,d,{R:400,seed:3});
+  for(const k of ['sensitivity','specificity','accuracy','ste']){assert.ok(s.interval[k][0]<=s[k]&&s[k]<=s.interval[k][1]);assert.ok(isFinite(s.mean[k]));}
+  assert.throws(()=>m.splitValidation([1,2],[1,1]),RangeError);
+});
