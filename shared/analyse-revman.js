@@ -40,6 +40,13 @@
         }
       });
     });
+    ["outcome", "data"].forEach(function (kind) {
+      var unread = (review.unrecognisedNodes || []).filter(function (n) { return n.kind === kind; });
+      if (kind === "data") total += unread.length;
+      if (unread.length) notes.push("Not carried over: " + unread.length + " unrecognised " + kind + " node(s): " + unread.map(function (n) {
+        return (n.file ? clean(n.file) + " / " : "") + clean(n.tag) + (n.name ? " (" + (kind === "data" ? "study " : "") + clean(n.name) + ")" : "") + (n.outcome ? " in " + clean(n.outcome) : "");
+      }).join(", ") + ".");
+    });
     if (reason(o)) notes.push("Not carried over: " + reason(o) + ".");
     else o.studies.forEach(function (s) {
       if (groupId(s) !== choice.subgroup) { otherGroup++; return; }
@@ -53,7 +60,8 @@
       var label = clean(s.name || s.id) + (s.year == null ? "" : " " + s.year);
       rows.push([label].concat(o.type === "binary" ? [a.events, a.n, b.events, b.n] : [a.mean, a.sd, a.n, b.mean, b.sd, b.n]));
     });
-    notes.unshift(rows.length + " rows read; " + (total - rows.length) + " rows left out across the file.");
+    notes.unshift(rows.length + " rows read; " + (total - rows.length) + " rows left out across the " + (review.archive ? "archive" : "file") + ".");
+    if (review.skippedFiles && review.skippedFiles.length) notes.push("Not carried over: " + review.skippedFiles.length + " non-review XML files: " + review.skippedFiles.map(clean).join(", ") + ". Row counts cover RevMan review documents only.");
     notes.push("RevMan arm order retained: treatment = " + clean(o.arm1Name) + "; control = " + clean(o.arm2Name) + ".");
     notes.push("Subgroups are not merged. Selected: " + clean(choice.subgroupLabel || choice.subgroup || "ungrouped rows") + "; " + otherGroup + " readable rows in other subgroups left out.");
     notes.push((o.notReadRows || 0) + " rows in this outcome not read by the RevMan reader (missing or invalid counts, means or SDs); their subgroup is not available.");
@@ -76,17 +84,38 @@
       return rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0);
     });
     if (!entries.length) throw new Error("No RevMan XML file was found in this ZIP.");
-    var entry = zip.files[entries[0]];
     // JSZip exposes the central-directory size on loaded entries. Check it
-    // before allocating the inflated XML, then check the actual byte length.
+    // before allocating any XML, then enforce the same cap on actual total bytes.
     var maxXmlBytes = 40 * 1e6;
     var refusal = "The XML inside this ZIP is larger than 40 MB; paste the study rows instead.";
-    var declared = entry._data && entry._data.uncompressedSize;
-    if (declared != null && (!Number.isSafeInteger(declared) || declared < 0)) throw new Error("The ZIP has an invalid XML size; paste the study rows instead.");
-    if (declared > maxXmlBytes) throw new Error(refusal);
-    var xml = await entry.async("arraybuffer");
-    if (xml.byteLength > maxXmlBytes) throw new Error(refusal);
-    return global.RevmanReader.parse(xml);
+    var declaredTotal = 0;
+    entries.forEach(function (name) {
+      var data = zip.files[name]._data, declared = data && data.uncompressedSize;
+      if (declared != null && (!Number.isSafeInteger(declared) || declared < 0)) throw new Error("The ZIP has an invalid XML size; paste the study rows instead.");
+      declaredTotal += declared || 0;
+      if (declaredTotal > maxXmlBytes) throw new Error(refusal);
+    });
+    var combined = { title: "ZIP archive", comparisons: [], archive: true, skippedFiles: [], unrecognisedNodes: [] };
+    var actualTotal = 0, reviews = 0;
+    for (var i = 0; i < entries.length; i++) {
+      var name = entries[i], xml = await zip.files[name].async("arraybuffer");
+      actualTotal += xml.byteLength;
+      if (actualTotal > maxXmlBytes) throw new Error(refusal);
+      var review;
+      try { review = await global.RevmanReader.parse(xml); }
+      catch (e) {
+        if (/\.xml$/i.test(name) && /^Not a RevMan file/.test(e.message)) { combined.skippedFiles.push(name); continue; }
+        throw new Error(clean(name) + ": " + e.message);
+      }
+      reviews++;
+      (review.unrecognisedNodes || []).forEach(function (n) { n.file = name; combined.unrecognisedNodes.push(n); });
+      review.comparisons.forEach(function (c) {
+        c.name = clean(name) + (review.title ? " (" + clean(review.title) + ")" : "") + " / " + c.name;
+        combined.comparisons.push(c);
+      });
+    }
+    if (!reviews) throw new Error("No RevMan review document was found in this ZIP.");
+    return combined;
   }
   function recognises(bytes, name) {
     if (/\.(rm5|rm6|revman)$/i.test(name)) return Promise.resolve(true);

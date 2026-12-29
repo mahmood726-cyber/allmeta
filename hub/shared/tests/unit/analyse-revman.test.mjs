@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
+import { reviewXml, unknownOutcome } from '../fixtures/analyse-revman-review.mjs';
 const require = createRequire(import.meta.url);
 const A = require('../../../../shared/analyse-my-data.js');
 async function withReader(run) {
@@ -15,6 +16,45 @@ async function withReader(run) {
     await run(page);
   } finally { await browser.close(); }
 }
+
+test('every review in a ZIP is selectable by file and keeps its own rows and accounting', async () => withReader(async page => {
+  const result = await page.evaluate(async documents => {
+    const zip = new JSZip();
+    zip.file('b.rm5', documents[1]); zip.file('a.rm5', documents[0]);
+    const review = await AlmRevman.parse(await zip.generateAsync({type:'uint8array'}));
+    const choices = AlmRevman.choices(review);
+    return {choices, tables: choices.map(c => AlmRevman.table(review, c))};
+  }, [reviewXml(), reviewXml('Other outcome', 'second')]);
+  assert.equal(result.choices.length, 2, JSON.stringify(result));
+  for (const [i, file, name, study] of [[0, 'a.rm5', 'Events', 'a'], [1, 'b.rm5', 'Other outcome', 'second']]) {
+    assert.ok(result.choices[i].label.includes(file));
+    assert.ok(result.choices[i].label.includes(name));
+    assert.equal(result.tables[i].read, 2);
+    assert.equal(result.tables[i].left, 2);
+    assert.deepEqual(A.parseTable(result.tables[i].text).rows, [[study,'2','20','4','20'],['b','3','20','5','20']]);
+    assert.match(result.tables[i].notes.join(' '), /Not carried over:.*another outcome; not selected/);
+    assert.ok(result.tables[i].notes.join(' ').includes(i ? 'a.rm5' : 'b.rm5'));
+  }
+}));
+
+test('unrecognised outcome and data nodes are counted and named without inventing rows', async () => withReader(async page => {
+  const inputs = [
+    {xml: reviewXml('Events', 'a', unknownOutcome), left: 1, outcomes: 1, data: 1},
+    {xml: reviewXml().replace('</DICH_OUTCOME>', '<UNKNOWN_DATA STUDY_ID="c" VALUE="9"/></DICH_OUTCOME>'), left: 1, outcomes: 0, data: 1},
+    {xml: reviewXml('Events', 'a', '<UNKNOWN_OUTCOME NAME="Unsupported"/>'), left: 0, outcomes: 1, data: 0},
+  ];
+  for (const input of inputs) {
+    const result = await page.evaluate(async xml => {
+      const review = await AlmRevman.parse(new TextEncoder().encode(xml));
+      return AlmRevman.table(review, AlmRevman.choices(review)[0]);
+    }, input.xml);
+    assert.equal(result.read, 2);
+    assert.equal(result.left, input.left, JSON.stringify(result));
+    const notes = result.notes.join(' ');
+    if (input.outcomes) assert.match(notes, /Not carried over:.*1 unrecognised outcome node.*UNKNOWN_OUTCOME.*Unsupported/);
+    if (input.data) assert.match(notes, /Not carried over:.*1 unrecognised data node.*UNKNOWN_DATA.*c/);
+  }
+}));
 
 test('same-name subgroups retain distinct identities for binary and continuous rows', async () => withReader(async page => {
   const result = await page.evaluate(() => {

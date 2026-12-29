@@ -364,7 +364,36 @@
     var notReadRows = comparisons.reduce(function (n, c) {
       return n + c.outcomes.reduce(function (m, o) { return m + (o.notReadRows || 0); }, 0);
     }, 0);
-    return { title: title, version: version, studies: studyIndex, comparisons: comparisons, studyCount: studyCount, notReadRows: notReadRows };
+    var unrecognisedNodes = _unrecognisedAnalysisNodes(doc);
+    notReadRows += unrecognisedNodes.filter(function (n) { return n.kind === "data"; }).length;
+    return { title: title, version: version, studies: studyIndex, comparisons: comparisons, studyCount: studyCount, notReadRows: notReadRows, unrecognisedNodes: unrecognisedNodes };
+  }
+
+  // Account for analysis-shaped elements which none of the readers above visit.
+  // Outcome containers are warnings, not extra rows; only data nodes add rows.
+  function _unrecognisedAnalysisNodes(doc) {
+    var dataTags = {
+      DICH_OUTCOME: ["DICH_DATA"],
+      CONT_OUTCOME: ["CONT_DATA", "CONTINUOUS_DATA"],
+      CONTINUOUS_OUTCOME: ["CONT_DATA", "CONTINUOUS_DATA"],
+      IPD_OUTCOME: ["IPD_DATA", "O_E_AND_VARIANCE_DATA"],
+      O_E_AND_VARIANCE_OUTCOME: ["IPD_DATA", "O_E_AND_VARIANCE_DATA"],
+      IV_OUTCOME: ["IV_DATA"]
+    };
+    return [].slice.call(doc.getElementsByTagName("*")).reduce(function (unread, node) {
+      var tag = node.nodeName, kind = /_OUTCOME$/.test(tag) ? "outcome" : /_DATA$/.test(tag) ? "data" : null;
+      if (!kind || tag === "ANALYSES_AND_DATA") return unread;
+      var comparison = false, analysis = false, readData = false, outcomeName = null;
+      for (var p = node.parentNode; p; p = p.parentNode) {
+        if (p.nodeName === "COMPARISON") comparison = true;
+        if (p.nodeName === "ANALYSES_AND_DATA") analysis = true;
+        if (!outcomeName && /_OUTCOME$/.test(p.nodeName)) outcomeName = _label(p, "NAME") || p.nodeName;
+        if (dataTags[p.nodeName] && dataTags[p.nodeName].indexOf(tag) >= 0) readData = true;
+      }
+      if ((!comparison && !analysis) || (comparison && (kind === "outcome" ? dataTags[tag] : readData))) return unread;
+      unread.push({ kind: kind, tag: tag, name: kind === "outcome" ? _label(node, "NAME") : _attr(node, "STUDY_ID"), outcome: outcomeName });
+      return unread;
+    }, []);
   }
 
   // ----- Public entry point ----------------------------------------------

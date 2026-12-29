@@ -1,6 +1,41 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { reviewXml, unknownOutcome } from './fixtures/analyse-revman-review.mjs';
 const xml = readFileSync(new URL('./fixtures/analyse-revman.rm5', import.meta.url));
+test.beforeEach(async ({context, baseURL}) => {
+  const origin = new URL(baseURL).origin;
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+});
+
+test('a two-review archive offers both files and accounts for the unselected review', async ({page}) => {
+  await page.goto('/analyse-my-data/');
+  const bytes = await page.evaluate(async documents => {
+    const zip = new JSZip(); zip.file('a.rm5', documents[0]); zip.file('b.rm5', documents[1]);
+    return Array.from(await zip.generateAsync({type:'uint8array', compression:'DEFLATE'}));
+  }, [reviewXml(), reviewXml('Other outcome', 'second')]);
+  await page.locator('#file').setInputFiles({name:'reviews.zip', mimeType:'application/zip', buffer:Buffer.from(bytes)});
+  await expect(page.locator('#revman-choice option')).toHaveCount(3);
+  await expect(page.locator('#revman-choice option').nth(1)).toContainText('a.rm5');
+  await expect(page.locator('#revman-choice option').nth(2)).toContainText('b.rm5');
+  for (const value of ['0', '1']) {
+    await page.locator('#revman-choice').selectOption(value);
+    await expect(page.locator('#revman-note')).toContainText('2 rows read; 2 rows left out across the archive');
+    await expect(page.locator('#revman-note')).toContainText(value === '0' ? 'b.rm5' : 'a.rm5');
+    await expect(page.locator('#data')).toHaveValue(value === '0' ? /"a","2","20","4","20"/ : /"second","2","20","4","20"/);
+    await expect(page.locator('#mbin')).toHaveValue('RR');
+  }
+});
+
+test('unknown outcome and data tags appear in the not-carried-over note', async ({page}) => {
+  await page.goto('/analyse-my-data/');
+  await page.locator('#file').setInputFiles({name:'unknown.rm5', mimeType:'application/xml', buffer:Buffer.from(reviewXml('Events', 'a', unknownOutcome))});
+  await page.locator('#revman-choice').selectOption('0');
+  const note = page.locator('#revman-note');
+  await expect(note).toContainText('2 rows read; 1 rows left out');
+  await expect(note).toContainText(/Not carried over:.*1 unrecognised outcome node.*UNKNOWN_OUTCOME.*Unsupported/);
+  await expect(note).toContainText(/Not carried over:.*1 unrecognised data node.*UNKNOWN_DATA.*c/);
+  await expect(page.locator('#data')).toHaveValue(/"a","2","20","4","20"/);
+});
 test('upload RevMan, choose subgroup and outcome, disclose every exclusion', async ({page}) => {
   await page.goto('/analyse-my-data/');
   await page.locator('#file').setInputFiles({name:'review.rm5', mimeType:'application/xml', buffer:xml});
