@@ -70,6 +70,17 @@
     var pAbs = P.text(), absIn = el("input"); absIn.type = "number"; absIn.min = "0.1"; absIn.max = "999"; absIn.step = "any"; absIn.id = "baseline-risk"; absIn.setAttribute("aria-label", "Assumed baseline risk, events per 1,000 without treatment");
     var absLab = el("label", null, "Assumed baseline risk (events per 1,000 without treatment): "); absLab.appendChild(absIn); absLab.hidden = true; P.ctrl.appendChild(absLab);
     absIn.addEventListener("input", function () { var v = Number(absIn.value); window.AlmDashBaseline(absIn.value !== "" && v >= 0.1 && v < 1000 ? v : undefined); P.absUpdate(); });
+    var pThr = P.text(), thrIn = el("input"); thrIn.type = "number"; thrIn.step = "any"; thrIn.id = "importance-threshold"; thrIn.setAttribute("aria-label", "Smallest effect that matters");
+    var thrLab = el("label", null, "Smallest effect that matters (optional, " + (S.scale === "log" ? "e.g. 0.85 for a ratio" : "in the units of the effect") + "): "); thrLab.appendChild(thrIn); thrLab.hidden = true; P.ctrl.appendChild(thrLab);
+    thrIn.addEventListener("input", function () { var v = Number(thrIn.value); window.AlmDashThreshold(thrIn.value !== "" && D.validThreshold(v, S.scale) ? v : undefined); P.thrUpdate(); });
+    P.thrUpdate = function () {
+      var r = fit(), ok = D.nullOf(S.scale) !== null; pThr.hidden = thrLab.hidden = !ok; if (!ok) { pThr.textContent = ""; return; }
+      if (document.activeElement !== thrIn) thrIn.value = S.threshold !== undefined ? String(S.threshold) : "";
+      var bad = thrIn.value !== "" && S.threshold === undefined; if (bad) { pThr.textContent = S.scale === "log" ? "Enter a ratio above 0 and not equal to 1, such as 0.85." : "Enter a number that is not 0."; return; }
+      var im = D.importance(r, S.threshold, S.scale); if (!im) { pThr.textContent = ""; return; }
+      var b = im.band.map(function (v) { return f(v, 2); }).join(" to "), msg = { beyond: "The whole 95% interval lies beyond the band of trivial effects, so the effect is large enough to matter on this threshold.", small: "The interval rules out no effect, but it lies entirely inside the band of trivial effects: statistically clear, yet smaller than the effect you said matters.", trivial: "The interval includes no effect and lies entirely inside the band of trivial effects, so it rules out effects as large as the one you said matters.", straddle: "The interval reaches both trivial values and values that would matter, so these data cannot say which side of the threshold the effect is on." }[im.kind];
+      num(pThr, ["Against your threshold, effects between ", { n: b }, " count as too small to matter. " + msg]);
+    };
     P.absUpdate = function () {
       var r = fit(), cr = D.controlRisk(S.studies, S.exclude), ok = (S.measure === "OR" || S.measure === "RR") && cr; pAbs.hidden = absLab.hidden = !ok; if (!ok) { pAbs.textContent = ""; return; }
       var base = S.baseline !== undefined ? S.baseline : Math.round(cr.median * 1000 * 10) / 10, a = D.absoluteRisk(S.measure, r, base / 1000); if (document.activeElement !== absIn) absIn.value = S.baseline !== undefined ? S.baseline : String(base);
@@ -83,7 +94,7 @@
     };
     var W = 680, rowH = 25, left = 190, right = 20, n = S.studies.length, top = 34, H = top + (n + 2) * rowH + 40, svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Forest plot; click a study to leave it out" }); P.fig.appendChild(svg);
     P.cap.textContent = "Squares: one study each, larger when it counts for more. Lines: 95% intervals. Click or press Enter on any study to leave it out and watch the number above change." + (S.studies.some(function (s) { return s.rob; }) ? " Square colour shows risk of bias: blue low, grey some concerns, orange high." : "");
-    P.update = function () { P.absUpdate();
+    P.update = function () { P.absUpdate(); P.thrUpdate();
       var r = fit(), ex = {}; S.exclude.forEach(function (i) { ex[i] = 1; });
       num(p, ["Taken together, the ", { n: String(r.k) }, " studies give a pooled effect"+(S.measure ? " (" + S.measure + ")" : "")+" of ", { n: f(show(r.mu)) }, " (95% interval ", { n: f(show(r.lo)) + " to " + f(show(r.hi)) }, ")." + (S.exclude.length ? " That is with " + S.exclude.length + " left out by you." : "")]);
       svg.textContent = ""; var lo = Infinity, hi = -Infinity, wsum = 0;

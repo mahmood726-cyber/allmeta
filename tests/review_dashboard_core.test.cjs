@@ -36,7 +36,7 @@ test("cumulative orders by year and starts at 2", () => {
   assert.ok(c.byYear); assert.strictEqual(c.steps.length, 12); assert.strictEqual(c.steps[0].label, "S2");
 });
 test("state round-trips and rejects junk", () => {
-  const st = { text: "study,yi,sei\nÄ,1,2", method: "DL", knha: false, exclude: [1, 2], outcome: 0, excludeAll: { 0: [1, 2] }, baselines: { 0: 200 }, plan: {} };
+  const st = { text: "study,yi,sei\nÄ,1,2", method: "DL", knha: false, exclude: [1, 2], outcome: 0, excludeAll: { 0: [1, 2] }, baselines: { 0: 200 }, thresholds: {}, plan: {} };
   assert.deepStrictEqual(D.decodeState(D.encodeState(st)), st);
   assert.strictEqual(D.decodeState("%%%"), null);
   assert.deepStrictEqual(D.decodeState(D.encodeState({ text: "x", method: "evil", exclude: ["a", -1, 1] })).exclude, [1]);
@@ -173,4 +173,18 @@ test("typed baseline risks survive a link by outcome; damaged ones are dropped",
   const D = require("../shared/review-dashboard-core.js");
   const back = D.decodeState(D.encodeState({ text: "a", baselines: { 0: 200, 1: 0.5, 2: 1000, 3: "9", x: 5, 4: null } }));
   assert.deepStrictEqual(back.baselines, { 0: 200, 1: 0.5 }); assert.deepStrictEqual(D.decodeState(D.encodeState({ text: "a" })).baselines, {});
+});
+
+test("Smallest effect that matters: where the interval sits against the band, cleaned for links", () => {
+  const f = (lo, hi) => ({ lo: Math.log(lo), hi: Math.log(hi) });
+  assert.equal(D.importance(f(0.5, 0.7), 0.85, "log").kind, "beyond");
+  assert.equal(D.importance(f(1.4, 2), 1 / 0.85, "log").kind, "beyond");
+  assert.equal(D.importance(f(0.9, 0.98), 0.85, "log").kind, "small");
+  assert.equal(D.importance(f(0.9, 1.05), 0.85, "log").kind, "trivial");
+  assert.equal(D.importance(f(0.6, 1.0), 0.85, "log").kind, "straddle");
+  assert.equal(D.importance({ lo: 0.1, hi: 0.5 }, -0.3, "identity").kind, "straddle");
+  assert.equal(D.importance(f(0.5, 0.7), 1, "log"), null);
+  assert.equal(D.importance({ lo: 0, hi: 1 }, 0.5, "logit"), null);
+  assert.deepEqual(D.cleanThresholds({ 0: 0.85, 1: 0, 2: "x", 99999: 1, a: 3 }), { 0: 0.85 });
+  assert.equal(D.decodeState(D.encodeState({ text: "a,b\n1,2", method: "REML", knha: true, exclude: [], outcome: 0, excludeAll: {}, thresholds: { 0: 0.85, 1: 0 } })).thresholds[0], 0.85);
 });
