@@ -46,7 +46,8 @@ jobs:
             any::lme4
             any::robumeta
             any::numDeriv
-            any::gmeta
+            # gmeta was archived on CRAN, so the current package index no longer lists it and one missing package made pak report a conflict for all of them.
+            url::https://cran.r-project.org/src/contrib/Archive/gmeta/gmeta_2.3-1.tar.gz
             any::metasens
             any::mvtnorm
             any::dosresmeta
