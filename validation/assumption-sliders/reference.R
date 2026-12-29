@@ -44,7 +44,7 @@ for(id in names(fits)){
   points[[length(points)+1]] <<- list(kind=kind,value=value,bracket=bracket)
  }
  for(i in 2:length(xs)){
-  prev <- if(id %in% c('leave','influence'))1 else i-1
+  prev <- if(discrete)1 else i-1   # every choice is compared with the reference choice, which comes first
   a <- vals[prev,]; b <- vals[i,]
   if(discrete){
    sa <- get_states(a); sb <- get_states(b)

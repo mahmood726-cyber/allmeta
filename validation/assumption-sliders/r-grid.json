@@ -13,7 +13,12 @@
         },
         {
           "kind": "clinical",
-          "value": 6,
+          "value": 4,
+          "bracket": {}
+        },
+        {
+          "kind": "clinical",
+          "value": 5,
           "bracket": {}
         }
       ],
@@ -68,6 +73,11 @@
         {
           "kind": "interval",
           "value": 1,
+          "bracket": {}
+        },
+        {
+          "kind": "interval",
+          "value": 2,
           "bracket": {}
         }
       ],

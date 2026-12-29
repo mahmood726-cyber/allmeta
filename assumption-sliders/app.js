@@ -50,10 +50,11 @@
   catch(e){$('error').textContent=e.message;$('input-note').textContent='Input refused; no rows were silently dropped.';invalidate('Input refused.');}
  }
  function describe(p,d){
-  const value=d.values?p.label||d.values[p.value]:f(p.value),what=`${d.label} ${d.values?'changes to':'reaches'} ${value}`;
+  // Read from the slider's starting value: a point below it is reached by moving down, so the state beyond it is the one on its left.
+  const down=!d.values&&p.value<d.value,value=d.values?p.label||d.values[p.value]:f(p.value),what=`${d.label} ${d.values?'changes to':down?'falls to':'rises to'} ${value}`;
   if(p.kind==='estimate')return `The pooled estimate crosses or reaches the null when ${what}.`;
   if(p.kind==='clinical')return `The estimate crosses or reaches the clinical threshold (${f(threshold())}) when ${what}.`;
-  const after=Array.isArray(p.after)?p.after[1]:p.after;
+  const beyond=down?p.before:p.after,after=Array.isArray(beyond)?beyond[1]:beyond;
   if(d.id==='prior')return `The credible interval ${after===true?'starts containing':after===false?'stops containing':'reaches'} the null when ${what}.`;
   return after===true?`The result stops being statistically significant when ${what}.`:after===false?`The result becomes statistically significant when ${what}.`:`The confidence interval reaches the null when ${what}.`;
  }

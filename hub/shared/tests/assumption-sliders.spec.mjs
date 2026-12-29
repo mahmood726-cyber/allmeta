@@ -85,3 +85,11 @@ test('k=50 fit and DOM slider updates remain under 100 ms',async({page})=>{
  await test.info().attach('slider-latency',{body:JSON.stringify(samples,null,2),contentType:'application/json'});
  for(const s of samples)expect(s.maxMs,s.id).toBeLessThan(100);
 });
+test('a tipping point below the starting value is read moving down from it',async({page})=>{
+ // Significant at the starting odds ratio of 1; the interval reaches the null when the treatment ratio rises, and the
+ // sentences below 1 must describe the change met on the way down.
+ await page.locator('#data').fill('study,events1,n1,events0,n0,me,mc\nA,30,100,18,100,40,5\nB,33,110,20,110,40,5\nC,28,95,17,95,35,5');
+ await page.locator('#load').click();await expect(page.locator('#result-imorE')).toContainText('excludes');
+ await page.locator('#find').click();await expect(page.locator('#search-status')).toContainText('Search complete',{timeout:120000});
+ await expect(page.locator('#tips-imorE')).toContainText('stops being statistically significant when Missing-outcome odds ratio: treatment falls to');
+});

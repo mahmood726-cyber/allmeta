@@ -19,6 +19,7 @@
   const table=A.parseTable(text),det=A.detect(table);
   need(det.type,(det.reasons||['Unrecognised input']).join(' '));
   need(!['network','dta','dose-response'].includes(det.type),'Use a pairwise analysis with study effects and SEs, or binary arms.');
+  need(det.type!=='proportion','Single-group proportions have no “no effect” value, so there is no conclusion to tip. Use the proportion page.');
   const findings=A.validate(table,det),bad=findings.filter(x=>x.severity==='error');
   need(!bad.length,bad.map(x=>x.code==='TOO_FEW'?'At least 2 studies are required (k < 2 cannot be pooled here).':x.msg||x.message||x.text||x.code).join(' '));
   const fx=A.toEffects(table,det,{});
@@ -35,6 +36,7 @@
    const m=det.mapping;
    binary=table.rows.map((r,i)=>({label:fx.studies[i].label,e1:+r[m.ev1],n1:+r[m.n1],e0:+r[m.ev0],n0:+r[m.n0]}));
    need(binary.every(s=>[s.e1,s.n1,s.e0,s.n0].every(Number.isInteger)),'Binary arms need integer participant/event counts.');
+   need(binary.some(s=>!(s.e1===0&&s.e0===0)&&!(s.e1===s.n1&&s.e0===s.n0)),'All studies have no events in either arm, or only events in both: no pooled relative effect can be estimated.');
    if(me||mc){need(me&&mc,'Supply both me and mc: missing participants in each arm.');
     need([...me,...mc].every(x=>x!==''&&Number.isInteger(+x)&&+x>=0),'Missing counts me and mc must be nonnegative integers.');
     missing=binary.map((s,i)=>({label:s.label,ee:s.e1,ne:s.n1,ec:s.e0,nc:s.n0,me:+me[i],mc:+mc[i]}));
@@ -50,7 +52,7 @@
   const pool=(yy=y,vv=v,mm=method,hh=hk)=>fromCore(C.pool(yy,vv,{method:mm,knha:hh>0,knhaFloor:hh===2}));
   const controls=[];
   function add(id,label,min,max,value,note,disabled,values){const d={id,label,min,max,value,note,disabled:disabled||'',values};controls.push(d);return d;}
-  add('method','Between-study variance method',0,METHODS.length-1,METHODS.indexOf(method),'Shared ma-core; categorical choices, in display order.',null,METHODS);
+  add('method','Between-study variance method',0,METHODS.length-1,METHODS.indexOf(method),'Shared ma-core; each choice is compared with the reference method.',null,METHODS);
   add('hk','Interval choice',0,2,hk,'Shared ma-core; the unfloored HK interval can be narrower than Wald.',null,HK);
   add('prior','Half-normal prior scale on tau',.001,2,.5,'Shared prior-sensitivity: flat prior on the pooled effect; 95% credible interval. This is a separate Bayesian fit.');
   add('rho','Within-study correlation (rho)',0,1,.8,'Shared rve: intercept-only CORR model, CR2 small-sample interval. cluster identifies repeated outcomes in a study.',!data.cluster?'Needs a cluster column identifying studies with multiple effects.':new Set(data.cluster).size===k?'No repeated cluster IDs: correlation is not identified here.':'');
@@ -123,11 +125,13 @@
   function at(x){try{return finiteFit(evaluate(x));}catch(e){refused.push({value:x,reason:e.message});return null;}}
   const targets=[['estimate',f=>f.mu],['interval',f=>f.lo],['interval',f=>f.hi],['clinical',f=>f.mu-threshold]];
   function push(p){if(!points.some(q=>q.kind===p.kind&&Math.abs(q.value-p.value)<=1e-10*Math.max(1,Math.abs(p.value))))points.push(p);}
+  // Method and interval choices are compared with the chosen one, omissions with the full pool; only the event path is cumulative.
+  const base=range.id==='events'?null:Number.isInteger(range.value)?range.value:0,baseFit=discrete&&base!==null?at(base):null;
   for(let i=0;i<xs.length;i++){
    if(options.cancelled&&options.cancelled())return {status:'cancelled',points:[],refused};
-   const x=xs[i],f=at(x);samples.push(f);
-   if(i&&f){
-    const previous=range.id==='leave'||range.id==='influence'?0:i-1,prev=samples[previous];
+   const againstBase=discrete&&base!==null,x=xs[i],f=againstBase&&i===base?baseFit:at(x);samples.push(f);
+   if(f&&(againstBase?i!==base:i)){
+    const previous=againstBase?base:i-1,prev=againstBase?baseFit:samples[previous];
     if(prev){
      if(discrete){const a=state(prev,threshold),b=state(f,threshold);['estimate','interval','clinical'].forEach((kind,j)=>{if(a[j]!==b[j])push({kind,value:x,from:xs[previous],before:a[j],after:b[j],label:range.values[i]});});}
      else for(const [kind,g] of targets){

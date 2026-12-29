@@ -93,3 +93,15 @@ test('binary and metadata-free inputs retain explicit disabled assumptions',()=>
  assert.throws(()=>m.evaluate('selection',2),/nonaffirmative/);
  assert.throws(()=>m.evaluate('prior',0),/range/);
 });
+test('method and interval choices are compared with the chosen one, not with their neighbour in the list',async()=>{
+ const sig=[1,0,0,1,1],values=['a','b','c','d','e'];
+ const r=await S.findTips(x=>({mu:1,lo:sig[x]?.1:-.1,hi:2}),{id:'method',min:0,max:4,value:0,values},.2);
+ assert.deepEqual(r.points.map(p=>p.value),[1,2]);
+ const e=await S.findTips(x=>({mu:1,lo:sig[x]?.1:-.1,hi:2}),{id:'events',min:0,max:4,value:0,values},.2);
+ assert.deepEqual(e.points.map(p=>p.value),[1,3]);
+});
+test('studies without any information, and single-group proportions, are refused',()=>{
+ for(const [c,n] of [['A,0,25,0,100\nB,0,30,0,90',/no pooled relative effect/],['A,25,25,100,100\nB,30,30,90,90',/no pooled relative effect/]])assert.throws(()=>S.parse('study,events1,n1,events0,n0\n'+c),n);
+ assert.ok(S.parse('study,events1,n1,events0,n0\nA,0,25,0,100\nB,3,30,9,90'));
+ assert.throws(()=>S.parse('study,events,n\nA,5,20\nB,6,20'),/no effect/);
+});
