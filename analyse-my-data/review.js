@@ -65,6 +65,7 @@
   $("outcome-name").addEventListener("change", function () { var o = current && R.get(current); if (!o || isExample) return; o.name = $("outcome-name").value = R.freeName($("outcome-name").value, current); R.save(o); list(); });
   window.AlmReviewUI = {
     fresh: fresh, keep: keep, next: next, pack: pack,
+    current: function () { return current && R.get(current); },
     start: function (show) { open = function (o) { if (!o) { list(); return; } current = o.id; isExample = o.id === R.EXAMPLE; $("outcome-name").value = isExample ? "" : o.name; list(); show(o); }; list(); var id = new URLSearchParams(location.search).get("review"); if (id && R.get(id)) open(R.get(id)); }
   };
 })();

@@ -822,7 +822,8 @@
     else { L.push("yi <- " + rv(fx.studies.map(function (s) { return s.yi; })) + "   # analysis scale" + (fx.scale === "log" ? " (log)" : ""), "vi <- " + rv(fx.studies.map(function (s) { return s.vi; }))); call = 'rma(yi = yi, vi = vi, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "' + (an.knha ? "knha" : "z") + '")'; }
     call = call.replace("threshold = 1e-8, maxiter = 1000", "threshold = " + convergence + ", tol = " + convergence + ", maxiter = 10000");
     L.push("res <- " + call, "print(res)", "predict(res" + (fx.scale === "log" ? ", transf = exp" : fx.scale === "fisher" ? ", transf = transf.ztor" : fx.scale === "logit" ? ", transf = transf.ilogit" : "") + ")", "forest(res" + (fx.scale === "log" ? ", atransf = exp" : "") + ")");
-    return L.join("\n") + "\n";
+    var moderators = global.AlmModerators || (typeof require !== "undefined" ? require("./analyse-moderators.js") : null);
+    return L.join("\n") + "\n" + (moderators ? moderators.rScript(table, det, fx) : "");
   }
   // Script for the in-browser check: prints each quantity next to the page's, then MATCH n/n or MISMATCH.
   function rCheckScript(table, det, fx, an) {

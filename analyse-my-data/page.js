@@ -231,9 +231,46 @@
     $("data").value = text; go(); var h = $("out").querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); }
   }
   function pairFx(table, det, measure) { return ["dta", "network", "dose-response"].indexOf(det.type) < 0 ? A.toEffects(table, det, { measure: measure }) : null; }
+  function addModerators(table, det, fx, out) {
+    var M = window.AlmModerators, cols = M.extraColumns(table, det);
+    if (!cols.length) return;
+    var p = panel("Does something explain the differences between studies?"), row = el("div", "row"), lab = el("label", "hint", "Compare by column: "), sel = el("select"), body = el("div");
+    p.id = "moderators"; p.appendChild(el("p", "hint", "These are exploratory, observational comparisons, separate from the main result and any saved analysis plan. Numeric columns use one-moderator regression; text categories use subgroup analysis. The quick-analysis R download includes all candidate columns; the main R check still checks only the main pooled result. Moderator results are not included in the report or saved plan."));
+    lab.setAttribute("for", "mod-col"); sel.id = "mod-col"; body.id = "mod-out"; body.setAttribute("aria-live", "polite");
+    cols.forEach(function (c, i) { var o = el("option", null, c.name + (c.kind === "numeric" ? " (number: regression)" : " (groups: subgroup analysis)")); o.value = String(i); sel.appendChild(o); });
+    row.appendChild(lab); row.appendChild(sel); p.appendChild(row); p.appendChild(body); out.appendChild(p);
+    function show() {
+      body.textContent = ""; var c = cols[Number(sel.value)], cell = function (s) { return table.rows[s.row - 1][c.index]; };
+      if (c.kind === "numeric") {
+        var r = M.metaReg(fx, cell);
+        if (r.excluded) {
+          body.appendChild(msg("warn", "Excluded " + r.excluded + " rows with missing or non-numeric moderator values (data rows counted after the header):"));
+          var excluded = el("ul");
+          r.excludedRows.forEach(function (s) { excluded.appendChild(el("li", null, "Data row " + s.row + " (" + s.label + "): " + s.reason + ".")); });
+          body.appendChild(excluded);
+        }
+        if (!r.ok) { body.appendChild(msg("warn", r.error)); return; }
+        body.appendChild(el("p", "big", "Slope per unit of " + c.name + ": " + fmt(r.slope) + " (95% CI " + fmt(r.ciLo) + " to " + fmt(r.ciHi) + "), p = " + (r.p < 0.001 ? "<0.001" : r.p.toFixed(3))));
+        body.appendChild(el("p", "hint", "Effect is on the " + (fx.scale === "log" ? "log" : fx.scale === "identity" ? "original" : fx.scale) + " scale. " + r.k + " studies. Between-study variance without / with the moderator: " + fmt(r.tau2None) + " / " + fmt(r.tau2) + " (R-squared " + fmt(r.R2) + "%); residual heterogeneity Q = " + fmt(r.QE) + " on " + r.df + " df."));
+        body.appendChild(el("p", "hint", "Slope SE = " + fmt(r.se) + "; t = " + fmt(r.t) + "; QM (F, 1 and " + r.df + " df) = " + fmt(r.QM) + "."));
+        body.appendChild(msg("info", r.note));
+      } else {
+        var g = M.subgroups(fx, cell);
+        if (!g.ok) { body.appendChild(msg("warn", g.error)); return; }
+        body.appendChild(el("p", "big", "Test for difference between groups: Q = " + fmt(g.Qb) + " on " + g.df + " df, p = " + (g.p < 0.001 ? "<0.001" : g.p.toFixed(3))));
+        var tw = el("div", "tablewrap"), tb = el("table"), hr = el("tr"); ["Group", "Studies", "Pooled " + A.shortName(fx), "95% CI", "I-squared %"].forEach(function (h) { var th = el("th", null, h); th.scope = "col"; hr.appendChild(th); }); tb.appendChild(hr);
+        g.groups.forEach(function (q) { var tr = el("tr"); [q.name, String(q.k), fmt(q.shown.est), fmt(q.shown.lo) + " to " + fmt(q.shown.hi), fmt(q.I2)].forEach(function (t) { tr.appendChild(el("td", null, t)); }); tb.appendChild(tr); });
+        tw.tabIndex = 0; tw.setAttribute("role", "region"); tw.setAttribute("aria-label", "Subgroup estimates"); tw.appendChild(tb); body.appendChild(tw);
+        if (g.unlabelled.length) body.appendChild(msg("warn", "Excluded " + g.unlabelled.length + " rows with missing group values: " + g.unlabelled.join(", ") + "."));
+        body.appendChild(msg("info", g.note));
+      }
+    }
+    sel.addEventListener("change", show); show();
+  }
   function run() { planning = false; go(); }
   function plan() { planning = true; go(); }
   function go() {
+    clearShare(); // All analysis paths, including saved outcomes and programmatic table replacements.
     gen++; var out = $("out"); out.textContent = "";
     var text = $("data").value, table = A.parseTable(text);
     if (!table.rows.length) { var p0 = panel("Nothing to analyse"); p0.appendChild(msg("warn", (table.notes[0] || "No data.") + " Paste a header row and at least two data rows, or choose an example.")); out.appendChild(p0); return; }
@@ -266,6 +303,8 @@
         shown[text.trim()] = true; extra.textContent = ""; if (!SRC_ROLES[det.type]) return;
         extra.appendChild(el("p", "hint", "The next two checks use the standard analysis (" + res.name + ", random effects, REML, Hartung-Knapp interval), whatever was chosen in the plan."));
         extra.appendChild(checkFirstPanel(table, det, res.measure)); extra.appendChild(whatChangedPanel(text, res.measure));
+        var modFx = pairFx(table, det, res.measure || measure);
+        if (window.AlmModerators && modFx) addModerators(table, det, modFx, extra);
       };
       if (!window.AlmPlanUI.mount(out, { table: table, det: det, measure: measure, seen: !!shown[text.trim()], onRun: onRun, planText: saved })) { var pn = panel("Your analysis plan"); pn.appendChild(msg("warn", "No study in these rows can be used, so there is nothing to plan. See the checks above.")); out.appendChild(pn); }
       out.appendChild(foot); out.appendChild(extra); saved = null; return;
@@ -313,6 +352,7 @@
     if (fx.dropped.length) p4.appendChild(msg("warn", fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.map(function (d) { return d.label; }).join(", ") + "."));
     out.appendChild(p4);
     out.appendChild(safeguardPanels(fx, an));
+    if (window.AlmModerators) addModerators(table, det, fx, out);
     out.appendChild(checkFirstPanel(table, det, measure));
     // 5 plain English
     var p5 = panel("What this means", 5); A.interpret(fx, an).forEach(function (s) { p5.appendChild(el("p", null, s)); }); out.appendChild(p5);
@@ -373,12 +413,32 @@
   });
   $("mbin").addEventListener("change", go);
   $("clear").addEventListener("click", function () { V.fresh(false); closeBook(); earlier = ""; $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Plan my analysis.")); $("out").appendChild(p); state = null; gen++; });
-  // ---- files: text, or an Excel workbook (shared/xlsx-read.js) ----
-  var book = null, bookNo = 0;
+  // ---- files: text, Excel (shared/xlsx-read.js), or RevMan (shared/revman-reader.js) ----
+  var book = null, bookNo = 0, revman = null, revmanChoices = [];
   function fileTrouble(title, text) { $("out").textContent = ""; var p = panel(title); p.appendChild(msg("err", text)); $("out").appendChild(p); }
-  function closeBook() { book = null; bookNo++; $("sheet-row").hidden = true; $("sheet-note").textContent = ""; }
+  function closeBook() { book = null; revman = null; revmanChoices = []; bookNo++; $("sheet-row").hidden = true; $("sheet-note").textContent = ""; $("revman-row").hidden = true; $("revman-note").textContent = ""; }
+  function takeRevman() {
+    V.fresh(false); saved = null; wanted = undefined; $("opts").hidden = true;
+    $("data").value = ""; state = null; gen++;
+    if ($("revman-choice").value === "") { fileTrouble("Choose a RevMan outcome", "Choose one comparison, outcome and subgroup above. Subgroups are not merged."); return; }
+    var t = window.AlmRevman.table(revman, revmanChoices[Number($("revman-choice").value)]);
+    $("revman-note").textContent = t.notes.join(" ");
+    if (!t.read) { fileTrouble("Not carried over", "This selection has no supported complete arm rows. See the import note above."); return; }
+    $("data").value = t.text; $("outcome-name").value = t.name; wanted = t.measure; plan();
+  }
+  function openRevman(review) {
+    revman = review; revmanChoices = window.AlmRevman.choices(review);
+    var sel = $("revman-choice"); sel.textContent = "";
+    var empty = el("option", null, "Choose an outcome and subgroup..."); empty.value = ""; sel.appendChild(empty);
+    revmanChoices.forEach(function (c, i) { var option = el("option", null, c.label); option.value = String(i); sel.appendChild(option); });
+    $("revman-row").hidden = false;
+    $("revman-note").textContent = review.title + ". " + revmanChoices.length + " selections available. Only one selection is carried over; subgroups are not merged.";
+    takeRevman();
+  }
+  $("revman-choice").addEventListener("change", function () { if (revman) takeRevman(); });
   function known(t) { return !!A.detect(A.parseTable(t)).type; }
   function takeSheet(i) {
+    clearShare(); // An empty sheet returns before the shared analysis path runs.
     var s = book.sheets[i], t = window.AlmXlsx.table(s, known); $("sheet").value = String(i); V.fresh(false);
     $("sheet-note").textContent = ["Read from the sheet \"" + s.name + "\"."].concat(t ? t.notes : []).join(" ");
     if (!t) { $("data").value = ""; fileTrouble("Nothing to read in this sheet", "The sheet \"" + s.name + "\" has no table with a header row and at least one row below it."); return; }
@@ -389,12 +449,16 @@
     if (f.size > max * 1e6) { fileTrouble("File too large", "The file is larger than " + max + " MB; paste the study rows instead."); return; }
     f.arrayBuffer().then(function (b) {
       b = new Uint8Array(b); if (mine !== bookNo) return;
-      if (!excel && !(b[0] === 0x50 && b[1] === 0x4b && b[2] === 3) && !(b[0] === 0xd0 && b[1] === 0xcf)) { $("data").value = window.AlmXlsx.decode(b); V.fresh(false); plan(); return; }
-      return window.AlmXlsx.open(b).then(function (w) {
-        if (mine !== bookNo) return; book = w; var sel = $("sheet"), at = -1; sel.textContent = "";
-        w.sheets.forEach(function (s, i) { var o = el("option", null, s.name + (s.hidden ? " (hidden)" : "")); o.value = String(i); sel.appendChild(o); var t = at < 0 && !s.hidden && window.AlmXlsx.table(s, known); if (t && t.recognised) at = i; });
-        if (at < 0) w.sheets.forEach(function (s, i) { if (at < 0 && !s.hidden && window.AlmXlsx.table(s, known)) at = i; });
-        $("sheet-row").hidden = w.sheets.length < 2; takeSheet(Math.max(at, 0));
+      return window.AlmRevman.recognises(b, f.name).then(function (isRevman) {
+        if (mine !== bookNo) return;
+        if (isRevman) return window.AlmRevman.parse(b).then(function (review) { if (mine === bookNo) openRevman(review); });
+        if (!excel && !(b[0] === 0x50 && b[1] === 0x4b && b[2] === 3) && !(b[0] === 0xd0 && b[1] === 0xcf)) { $("data").value = window.AlmXlsx.decode(b); V.fresh(false); plan(); return; }
+        return window.AlmXlsx.open(b).then(function (w) {
+          if (mine !== bookNo) return; book = w; var sel = $("sheet"), at = -1; sel.textContent = "";
+          w.sheets.forEach(function (s, i) { var o = el("option", null, s.name + (s.hidden ? " (hidden)" : "")); o.value = String(i); sel.appendChild(o); var t = at < 0 && !s.hidden && window.AlmXlsx.table(s, known); if (t && t.recognised) at = i; });
+          if (at < 0) w.sheets.forEach(function (s, i) { if (at < 0 && !s.hidden && window.AlmXlsx.table(s, known)) at = i; });
+          $("sheet-row").hidden = w.sheets.length < 2; takeSheet(Math.max(at, 0));
+        });
       });
     }).catch(function (e) { if (mine === bookNo) fileTrouble("The file could not be opened", e.message); });
   }
@@ -404,5 +468,69 @@
   ["dragleave", "drop"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.remove("over"); }); });
   d.addEventListener("drop", function (e) { readFile(e.dataTransfer && e.dataTransfer.files[0]); });
   $("data").addEventListener("paste", function () { closeBook(); setTimeout(plan, 50); });
-  V.start(function (o) { closeBook(); $("data").value = o.text; $("example").value = ""; $("opts").hidden = true; wanted = o.measure; saved = o.plan; plan(); });
+  // Saved outcomes and shared links enter through the same checks and plan UI.
+  function restore(o) { closeBook(); $("data").value = o.text; $("example").value = ""; $("opts").hidden = true; wanted = o.measure; saved = o.plan; plan(); }
+  var SHARE_MAX_CHARS = 200000, SHARE_MAX_PACKED = 7000, SHARE_MAX_BYTES = 1000000, shareNo = 0, incomingShare = null;
+  function shareMsg(kind, text) { var o = $("share-out"); o.textContent = ""; if (text) o.appendChild(msg(kind, text)); return o; }
+  function clearShare() { shareNo++; incomingShare = null; shareMsg("info", ""); }
+  V.start(restore);
+  $("data").addEventListener("input", clearShare);
+  ["clear", "go", "go-plan"].forEach(function (id) { $(id).addEventListener("click", clearShare); });
+  ["example", "mbin", "file", "sheet"].forEach(function (id) { $(id).addEventListener("change", clearShare); });
+  $("share").addEventListener("click", function () {
+    var text = $("data").value, mine = ++shareNo, kept = V.current(), o = kept || incomingShare;
+    shareMsg("info", "");
+    if (!text.trim()) { shareMsg("warn", "Nothing to share yet: paste data or pick an example first."); return; }
+    if (text.length > SHARE_MAX_CHARS) { shareMsg("warn", "This table is too large for a link (limit: " + SHARE_MAX_CHARS + " text characters). Share a data file instead."); return; }
+    var planText = o && o.text === text ? o.plan : null;
+    var payload = { v: 1, text: text, measure: $("opts").hidden ? null : $("mbin").value, plan: planText || null };
+    // The stored plan may choose a different measure from the quick-analysis selector.
+    if (planText) payload.measure = o.measure;
+    if (new TextEncoder().encode(JSON.stringify(payload)).length > SHARE_MAX_BYTES) { shareMsg("warn", "This table and plan are too large for a link. Share a data file instead."); return; }
+    window.AlmUrlPack.pack(payload, { maxLen: SHARE_MAX_PACKED }).then(function (s) {
+      if (mine !== shareNo) return;
+      var url = new URL(location.href); url.search = ""; url.hash = "a=" + s;
+      var host = shareMsg("ok", "Link ready. It contains your data inside the address itself, so anyone who has the link can read it. " + (planText ? kept ? "Includes the plan last saved with this outcome." : "Includes the plan from the link you opened; changes you made to it since are left out until you run the plan." : "Includes text and measure only; no saved plan is available for these data."));
+      var inp = el("input"); inp.type = "text"; inp.readOnly = true; inp.value = url.href; inp.id = "share-url"; inp.setAttribute("aria-label", "Link to this analysis"); inp.style.cssText = "width:100%;margin:.3rem 0";
+      inp.addEventListener("focus", function () { inp.select(); }); host.appendChild(inp);
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url.href).catch(function () {});
+    }, function (e) { if (mine === shareNo) shareMsg("warn", e && e.code === "TOO_LARGE" ? "This table and plan are too large for a link (packed limit: " + SHARE_MAX_PACKED + " characters). Share a data file instead." : "Could not make a link: " + e.message); });
+  });
+  function openShared() {
+    if (!/^#a=/.test(location.hash)) return;
+    var mine = ++shareNo, m = /^#a=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    Promise.resolve().then(function () {
+      if (!m) throw new Error("damaged link");
+      return window.AlmUrlPack.unpack(m[1], { maxLen: SHARE_MAX_PACKED, maxBytes: SHARE_MAX_BYTES });
+    }).then(function (o) {
+      if (mine !== shareNo) return;
+      if (!o || o.v !== 1 || typeof o.text !== "string" || !o.text.trim() || o.text.length > SHARE_MAX_CHARS ||
+          (o.measure != null && ["OR", "RR", "RD", "MD", "SMD", "HR", "effect", "ratio", "ZCOR", "PLO", "DTA", "NETWORK", "DOSE-RESPONSE"].indexOf(o.measure) < 0)) throw new Error("invalid data");
+      if (o.plan != null) {
+        if (typeof o.plan !== "string") throw new Error("invalid plan");
+        var p = JSON.parse(o.plan);
+        if (!p || p.format !== "allmeta-analysis-plan" || p.type !== A.detect(A.parseTable(o.text)).type || !Array.isArray(p.items) || p.items.some(function (i) { return !i || typeof i.id !== "string"; })) throw new Error("invalid plan");
+        // Validate against this data's choices, including unticked items: loading
+        // a plan otherwise silently replaces unknown values with the suggestion.
+        var table = A.parseTable(o.text), det = A.detect(table), proposal = window.AlmPlan.propose(window.AlmPlan.design(table, det, o.measure));
+        p.items.forEach(function (i) {
+          var item = window.AlmPlan.item(proposal, i.id);
+          if (!item || (i.options != null && (typeof i.options !== "object" || Array.isArray(i.options)))) throw new Error("invalid plan options");
+          Object.keys(i.options || {}).forEach(function (key) {
+            var option = item.options.filter(function (q) { return q.id === key; })[0];
+            if (!option || !option.choices.some(function (q) { return q[0] === i.options[key]; })) throw new Error("invalid plan option");
+          });
+        });
+      }
+      V.fresh(false); restore({ text: o.text, measure: o.measure, plan: o.plan || null });
+      incomingShare = o; // Keep the validated plan for re-sharing before a run saves an outcome.
+      shareMsg("info", "Opened from a shared link. Data checks and the analysis plan are shown below. Run the plan to recompute results here; no results from the link are trusted.");
+    }).catch(function () {
+      if (mine !== shareNo) return;
+      V.fresh(false); closeBook(); $("data").value = ""; $("opts").hidden = true; wanted = undefined; saved = null; state = null; gen++;
+      fileTrouble("Link could not be opened", "This link is damaged or was not made by this page, so nothing was loaded. Paste your data above instead.");
+      shareMsg("info", "");
+    });
+  }
+  openShared(); window.addEventListener("hashchange", openShared);
 })();

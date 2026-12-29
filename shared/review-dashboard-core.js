@@ -234,6 +234,11 @@
     else b = btoa(unescape(encodeURIComponent(json)));
     return b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
+  /* Baseline risks the reader typed (events per 1,000), by outcome number; anything else in a link or a report is dropped. */
+  function cleanBaselines(b) {
+    var out = {}; if (b && typeof b === "object") Object.keys(b).forEach(function (k) { if (/^\d{1,3}$/.test(k) && typeof b[k] === "number" && b[k] >= 0.1 && b[k] < 1000) out[k] = b[k]; });
+    return out;
+  }
   function decodeState(s) {
     try {
       var b = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "=";
@@ -244,11 +249,25 @@
       var excl = {}; if (o.excludeAll && typeof o.excludeAll === "object") Object.keys(o.excludeAll).forEach(function (k) { if (/^\d{1,3}$/.test(k)) excl[k] = indices(o.excludeAll[k]); }); // studies left out, per outcome
       return { text: o.text.slice(0, 200000), method: METHODS.indexOf(o.method) >= 0 ? o.method : "REML", knha: o.knha !== false,
         outcome: Number.isInteger(o.outcome) && o.outcome >= 0 && o.outcome < 500 ? o.outcome : 0,
-        exclude: indices(o.exclude), excludeAll: excl, plan: cleanPlan(o.plan) };
+        exclude: indices(o.exclude), excludeAll: excl, baselines: cleanBaselines(o.baselines), plan: cleanPlan(o.plan) };
     } catch (e) { return null; }
   }
 
-  var api = { METHODS: METHODS, back: back, nullOf: nullOf, fit: fit, side: side, leaveOneOut: leaveOneOut, methodSweep: methodSweep, cumulative: cumulative, checks: checks, suggest: suggest, cleanPlan: cleanPlan, PLAN_IDS: PLAN_IDS, runAnalysis: runAnalysis, chisqSf: chisqSf, planFingerprint: planFingerprint, planNotes: planNotes, settingsKey: settingsKey, multiplicity: multiplicity, KIND: KIND, specCurve: specCurve, verdict: verdict, encodeState: encodeState, decodeState: decodeState };
+  /* Absolute terms for a ratio effect at an assumed baseline (control-group) risk p0 (0 to 1). measure: "OR" or "RR" only; r: {mu, lo, hi} on the log scale.
+     Returns events per 1,000 without and with treatment, the change per 1,000 with its interval, and a number needed to treat (benefit) or harm only when the interval keeps one sign. */
+  function absoluteRisk(measure, r, p0) {
+    if ((measure !== "OR" && measure !== "RR") || !r || !(p0 > 0 && p0 < 1)) return null;
+    var P1 = function (v) { var x = Math.exp(v); return measure === "OR" ? x * p0 / (1 - p0 + x * p0) : Math.min(1, x * p0); };
+    var d = function (v) { return (P1(v) - p0) * 1000; }, mu = d(r.mu), lo = d(r.lo), hi = d(r.hi), one = lo > 0 || hi < 0;
+    return { base: p0 * 1000, treated: P1(r.mu) * 1000, diff: mu, lo: lo, hi: hi, nnt: mu !== 0 ? 1000 / Math.abs(mu) : null, nntSigned: one ? (mu < 0 ? "benefit" : "harm") : null, nntLo: one ? 1000 / Math.max(Math.abs(lo), Math.abs(hi)) : null, nntHi: one ? 1000 / Math.min(Math.abs(lo), Math.abs(hi)) : null };
+  }
+  /* Median control-group risk (and range) over the studies in use; studies carry c0 when the data were 2x2 counts. */
+  function controlRisk(studies, exclude) {
+    var ex = {}; (exclude || []).forEach(function (i) { ex[i] = true; });
+    var v = studies.filter(function (x, i) { return !ex[i] && isFinite(x.c0); }).map(function (x) { return x.c0; }).sort(function (a, b) { return a - b; }); if (!v.length) return null;
+    var m = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2; return { median: m, min: v[0], max: v[v.length - 1], n: v.length };
+  }
+  var api = { absoluteRisk: absoluteRisk, controlRisk: controlRisk, cleanBaselines: cleanBaselines, METHODS: METHODS, back: back, nullOf: nullOf, fit: fit, side: side, leaveOneOut: leaveOneOut, methodSweep: methodSweep, cumulative: cumulative, checks: checks, suggest: suggest, cleanPlan: cleanPlan, PLAN_IDS: PLAN_IDS, runAnalysis: runAnalysis, chisqSf: chisqSf, planFingerprint: planFingerprint, planNotes: planNotes, settingsKey: settingsKey, multiplicity: multiplicity, KIND: KIND, specCurve: specCurve, verdict: verdict, encodeState: encodeState, decodeState: decodeState };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmReviewDash = api;
 })(typeof window !== "undefined" ? window : globalThis);
