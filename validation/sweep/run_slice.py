@@ -47,5 +47,8 @@ def main():
         else: cnt['agree'] += 1
     rep = dict(slice=a.slice, seed=a.seed, n=n, tol=a.tol, counts=cnt, differences=diffs[:200])
     json.dump(rep, open(p('report.json'), 'w'), indent=1); print(json.dumps(rep['counts']))
+    for key, what in diffs[:60]:
+        pv, rv = page.get(key), r.get(key)
+        print(key, what, {f: (pv[f], rv[f]) for f in (what if isinstance(what, list) else []) if pv and rv})
     sys.exit(1 if cnt['differ'] else 0)
 main()
