@@ -1,6 +1,6 @@
 # R-comparison coverage audit
 
-**Answer: the breadth of R comparisons is substantial, but it is not enough to claim numerical reliability across boundary inputs.** The new runs found four candidate page defects, and also cases where the page is more accurate than the default R result. No page code was changed.
+**Answer: the breadth of R comparisons is substantial, but it is not enough to claim numerical reliability across boundary inputs.** The new runs found five candidate page defects (one since repaired on main), and also cases where the page is more accurate than the default R result. No page code was changed.
 
 Mapped **172 tracked index pages** at `d091fe82baaa3bdbbb8ed03275397e61c8d5e324`. This includes nested landing pages, archives and aliases; they remain individually labelled. The engines each page loads are recorded in the CSV and dependency evidence. The root landing page loads `hub/projects.js`; `hub/index.html` does not exist in this checkout.
 

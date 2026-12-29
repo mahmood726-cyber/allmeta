@@ -6,7 +6,9 @@ def check(name,ok):
  checks.append({'check':name,'pass':bool(ok)})
  if not ok:raise AssertionError(name)
 def load(p):return json.loads(p.read_text(encoding='utf-8'),parse_constant=lambda s:(_ for _ in ()).throw(ValueError('Invalid JSON numeric token '+s)))
-tracked=subprocess.check_output(['git','ls-files'],cwd=ROOT,text=True).splitlines();expected={str(Path(f).parent).replace('\\','/') for f in tracked if f=='index.html' or f.endswith('/index.html')}
+# Everything about the pages is checked at the audited commit, so later commits and Windows line endings do not matter.
+prov=load(D/'provenance.json');HEAD=prov['head']
+tracked=subprocess.check_output(['git','ls-tree','-r','--name-only',HEAD],cwd=ROOT,text=True).splitlines();expected={str(Path(f).parent).replace('\\','/') for f in tracked if f=='index.html' or f.endswith('/index.html')}
 with (D/'coverage.csv').open(encoding='utf-8',newline='') as f:rows=list(csv.DictReader(f))
 check('exactly one CSV row for every tracked index page',len(rows)==len(expected) and {r['page'] for r in rows}==expected)
 summary=load(D/'summary.json');check('reported page count',summary['pages_mapped']==len(rows))
@@ -44,8 +46,11 @@ for p in D.rglob('*'):
 for p in [D/'COVERAGE.md',D/'DIFFERENCES.md']:
  for target in re.findall(r'\]\(([^)]+)\)',p.read_text(encoding='utf-8')):
   if not target.startswith(('http','#')):check(p.name+' link '+target,(p.parent/target.split('#')[0]).exists())
-prov=load(D/'provenance.json');check('audited HEAD unchanged',subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()==prov['head'])
-check('all mapped source files unchanged',all(hashlib.sha256((ROOT/f).read_bytes()).hexdigest()==sha for f,sha in prov['source_sha256'].items()))
+check('audited commit is part of this history',subprocess.run(['git','merge-base','--is-ancestor',HEAD,'HEAD'],cwd=ROOT).returncode==0)
+def matches(f,sha):
+ b=subprocess.check_output(['git','show',f'{HEAD}:{f}'],cwd=ROOT)
+ return sha in (hashlib.sha256(b).hexdigest(),hashlib.sha256(b.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')).hexdigest())
+check('all mapped source files match the audited commit',all(matches(f,sha) for f,sha in prov['source_sha256'].items()))
 changed=subprocess.check_output(['git','diff','--name-only'],cwd=ROOT,text=True).splitlines();check('no tracked file changes',not changed)
 check('no scratch/config files tracked',not any(f.startswith('.codex-scratch/') for f in tracked))
 check('all four defect pages have actual results',all(p in selection['selected'] for p in summary['candidate_pages']))
@@ -55,5 +60,5 @@ pb=load(D/'runs/pubbias-tests-page.json');pg=next(x['result']['ui_guard'] for x 
 check('publication-bias k<5 guard exercised in actual UI','at least 5' in pg['text'] and pg['result'] is None)
 defaults=load(D/'runs/pubbias-default-and-augmented.json')
 check('documented trim-and-fill defaults match actual R reruns',all(abs(next(r['result']['fit'][{'mu':'est'}.get(f,f)] for r in pb if r['case']==c and r['cfg']['method']=='trimfill')-v)<=1e-6*abs(v)+1e-12 for c,d in defaults.items() for f,v in d['default_R'].items()))
-out={'status':'PASS','checks_passed':len(checks),'scope':'Artifact integrity, real page execution and recorded-output completeness; not a declaration of numerical correctness. Four candidate defects remain.','checks':checks}
+out={'status':'PASS','checks_passed':len(checks),'scope':'Artifact integrity, real page execution and recorded-output completeness; not a declaration of numerical correctness. Five candidate defects were found, see DIFFERENCES.md.','checks':checks}
 (D/'verification.json').write_text(json.dumps(out,indent=2)+'\n',encoding='utf-8');print(json.dumps({k:v for k,v in out.items() if k!='checks'},indent=2))

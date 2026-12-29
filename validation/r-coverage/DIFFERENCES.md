@@ -1,6 +1,6 @@
 # R/page differences and formula adjudication
 
-**Four candidate page defects; no fixes made.** These are grouped by affected page/implementation, not by every differing output field. Raw disagreements caused by R numerics, documented choices, invalid internal calls, and unavailable oracles are separate below.
+**Five candidate page defects; no fixes made here (D01 has since been repaired on main).** These are grouped by affected page/implementation, not by every differing output field. Raw disagreements caused by R numerics, documented choices, invalid internal calls, and unavailable oracles are separate below.
 
 All numeric values below come from the recorded runs. The generic inputs are [runs/inputs.json](runs/inputs.json); native count inputs are [runs/rare-events-glmm-inputs.json](runs/rare-events-glmm-inputs.json). Full raw and adjudicated differences, including nonfinite values and every R failure, are in [runs/all-differences.json](runs/all-differences.json).
 
@@ -10,7 +10,7 @@ All numeric values below come from the recorded runs. The generic inputs are [ru
 
 The page returns tau2=Infinity, mu=NaN, SE=Infinity. The independently evaluated stable formula gives tau2=49.5, mu=4.95, SE=4.99974999375, CI [-4.84932991945, 14.7493299195], p=0.322149923155.
 
-For two studies, DL tau2 = max(0, ((y2−y1)^2−v1−v2)/2). Re-pooling with 1/(vi+tau2) gives the finite values above. `HTA/src/engine/metaMethods.js:239` subtracts sumW2/sumW from sumW and divides by the cancelled denominator. **The page is wrong; the stable base-R formula is right.** Default unscaled R is not accepted as truth when its own diagnostics lose precision. Historical hunt H003 already described this implementation family; this is a current-checkout reproduction.
+For two studies, DL tau2 = max(0, ((y2−y1)^2−v1−v2)/2). Re-pooling with 1/(vi+tau2) gives the finite values above. `HTA/src/engine/metaMethods.js:239` subtracts sumW2/sumW from sumW and divides by the cancelled denominator. **The page is wrong; the stable base-R formula is right.** Default unscaled R is not accepted as truth when its own diagnostics lose precision. Historical hunt H003 already described this implementation family; this is a reproduction at the audited commit. **Repaired on main since then by #2297**: the page now returns the stable-formula values.
 
 ## D02 — nma-inconsistency: dominant-weight generalized DL collapses to FE
 
@@ -53,6 +53,22 @@ For two complete studies, let d=y2−y1 and D=V1+V2. When s=dᵀD⁻¹d>1, the R
 
 **Neither default numerical fit reaches the 1e-6 relative criterion on all fields.** The page is substantially closer than R, but its tau2 and uncertainty still differ from the closed form; record this as a precision candidate, not evidence that R is automatically right. Other identifiable bivariate configurations with formula references agree at the screening tolerance. Ordinary/large-k formula checks use the profile REML objective and analytic score; equal-variance and two-study checks have closed forms. See [runs/joint-formula-checks.py](runs/joint-formula-checks.py) and [runs/joint-comparisons.json](runs/joint-comparisons.json).
 
+## D05 — rare-events-glmm: one very large study, two likelihood maxima
+
+The `dominant_binary` / `UM.FS` record is not reproducible. The recorded Windows run gives a log odds ratio of 0.520 (OR 1.68, tau2 0.923); the same page and input in Chromium on Linux gives -0.230 (OR 0.79, tau2 0.259). R could not fit it, so the table below lists it only as unavailable.
+
+With one large study the likelihood can have two maxima. A realistic input, events / patients per arm `2000/20000 v 5000/20000`, `4/30 v 3/30`, `8/40 v 6/40`:
+
+| Fit | log OR | SE | tau2 | Deviance |
+|---|---:|---:|---:|---:|
+| Page UM.FS | -0.4303 | 0.5059 | 0.3620 | 10.025 |
+| R rma.glmm UM.FS | -0.4303 | 0.5059 | 0.3620 | |
+| Same model with tau2 = 0 (independent calculation) | -1.0936 | | 0 | 8.968 |
+| Page UM.RS | -0.4237 | 0.4333 | 0.3590 | |
+| R rma.glmm UM.RS | -1.0936 | 0.0286 | 0 | |
+
+A lower deviance is a higher likelihood, so page and R both stop at the lesser maximum for UM.FS. For UM.RS the page and R choose different maxima. **Candidate defect:** the page should compare its fit with tau2 = 0 and say when two maxima exist.
+
 ## Differences resolved without a page defect
 
 - **Extreme-weight Q and I2:** raw/scaled metafor projection arithmetic disagrees with direct positive weighted sums. The page Q/I2 for PM/REML is supported by the stable formula. The DL implementation defects above are separate.
@@ -70,7 +86,7 @@ For two complete studies, let d=y2−y1 and D=V1+V2. When s=dᵀD⁻¹d>1, the R
 
 ## R could not run / oracle limitations
 
-Raw R nonconvergence, singular systems and boundary refusals are preserved per configuration. For huge-unit REML, scaling units supplies an additional reference and is labelled as such. For CM.EL, several default ML fits fail even when the page returns a finite fit. The k>=1000 exact conditional GLMM was attempted and exceeded the per-case deadline; its spawned R child was stopped specifically, without global process cleanup. No R result is invented for it. The publication-bias batch was interrupted after a slow large-k step; its completed trim-and-fill JSON had already been written and was retained. Remaining configurations were completed in bounded subprocesses. The two-study/constant-moderator network regressions are sometimes unidentifiable; both refusals are retained. [STUCK_FAILURES.md](STUCK_FAILURES.md) records the bounded-run limitation.
+Raw R nonconvergence, singular systems and boundary refusals are preserved per configuration. For huge-unit REML, scaling units supplies an additional reference and is labelled as such. For CM.EL, several default ML fits fail even when the page returns a finite fit. The k>=1000 exact conditional GLMM was attempted and exceeded the per-case deadline; its spawned R child was stopped specifically, without global process cleanup. No R result is invented for it. The publication-bias batch was interrupted after a slow large-k step; its completed trim-and-fill JSON had already been written and was retained. Remaining configurations were completed in bounded subprocesses. The two-study/constant-moderator network regressions are sometimes unidentifiable; both refusals are retained.
 
 ## Every recorded disagreement / refusal
 
