@@ -37,6 +37,24 @@ test('every review in a ZIP is selectable by file and keeps its own rows and acc
   }
 }));
 
+test('a Mac ZIP opens, and a damaged file beside a good review is named instead of stopping the import', async () => withReader(async page => {
+  const open = files => page.evaluate(async files => {
+    const zip = new JSZip(); files.forEach(([name, text]) => zip.file(name, text));
+    try {
+      const review = await AlmRevman.parse(await zip.generateAsync({type:'uint8array'})), choices = AlmRevman.choices(review);
+      return {n: choices.length, ...AlmRevman.table(review, choices[0])};
+    } catch (e) { return {error: e.message}; }
+  }, files);
+  const mac = await open([['review.rm5', reviewXml()], ['__MACOSX/._review.rm5', '\0\x05\x16\x07']]);
+  assert.equal(mac.n, 1, JSON.stringify(mac));
+  assert.equal(mac.read, 2);
+  assert.doesNotMatch(mac.notes.join(' '), /MACOSX/);
+  const damaged = await open([['a.rm5', reviewXml()], ['b.rm5', '<COCHRANE_REVIEW><x>']]);
+  assert.equal(damaged.read, 2, JSON.stringify(damaged));
+  assert.match(damaged.notes.join(' '), /Not carried over: 1 file\(s\) in this ZIP could not be read: b\.rm5/);
+  assert.match((await open([['b.rm5', '<COCHRANE_REVIEW><x>']])).error, /b\.rm5: Malformed XML/);
+}));
+
 test('unrecognised outcome and data nodes are counted and named without inventing rows', async () => withReader(async page => {
   const inputs = [
     {xml: reviewXml('Events', 'a', unknownOutcome), left: 1, outcomes: 1, data: 1},

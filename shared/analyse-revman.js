@@ -62,6 +62,7 @@
     });
     notes.unshift(rows.length + " rows read; " + (total - rows.length) + " rows left out across the " + (review.archive ? "archive" : "file") + ".");
     if (review.skippedFiles && review.skippedFiles.length) notes.push("Not carried over: " + review.skippedFiles.length + " non-review XML files: " + review.skippedFiles.map(clean).join(", ") + ". Row counts cover RevMan review documents only.");
+    if (review.unreadableFiles && review.unreadableFiles.length) notes.push("Not carried over: " + review.unreadableFiles.length + " file(s) in this ZIP could not be read: " + review.unreadableFiles.map(clean).join(", ") + ". Their rows are not in the counts above.");
     notes.push("RevMan arm order retained: treatment = " + clean(o.arm1Name) + "; control = " + clean(o.arm2Name) + ".");
     notes.push("Subgroups are not merged. Selected: " + clean(choice.subgroupLabel || choice.subgroup || "ungrouped rows") + "; " + otherGroup + " readable rows in other subgroups left out.");
     notes.push((o.notReadRows || 0) + " rows in this outcome not read by the RevMan reader (missing or invalid counts, means or SDs); their subgroup is not available.");
@@ -77,7 +78,8 @@
     if (!global.RevmanReader._isZip(buffer)) return global.RevmanReader.parse(buffer);
     var zip = await global.JSZip.loadAsync(bytes);
     var entries = Object.keys(zip.files).filter(function (name) {
-      return !zip.files[name].dir && /\.(rm5|rm6|revman|xml)$/i.test(name);
+      // A ZIP made on a Mac holds "__MACOSX/._name" beside each file; those are not XML.
+      return !zip.files[name].dir && !/(^|\/)(__MACOSX\/|\._)/.test(name) && /\.(rm5|rm6|revman|xml)$/i.test(name);
     });
     entries.sort(function (a, b) {
       function rank(name) { return /\.(rm5|rm6|revman)$/i.test(name) ? 0 : /(^|\/)review[^/]*\.xml$/i.test(name) ? 1 : 2; }
@@ -95,8 +97,8 @@
       declaredTotal += declared || 0;
       if (declaredTotal > maxXmlBytes) throw new Error(refusal);
     });
-    var combined = { title: "ZIP archive", comparisons: [], archive: true, skippedFiles: [], unrecognisedNodes: [] };
-    var actualTotal = 0, reviews = 0;
+    var combined = { title: "ZIP archive", comparisons: [], archive: true, skippedFiles: [], unreadableFiles: [], unrecognisedNodes: [] };
+    var actualTotal = 0, reviews = 0, firstError = null;
     for (var i = 0; i < entries.length; i++) {
       var name = entries[i], xml = await zip.files[name].async("arraybuffer");
       actualTotal += xml.byteLength;
@@ -105,7 +107,9 @@
       try { review = await global.RevmanReader.parse(xml); }
       catch (e) {
         if (/\.xml$/i.test(name) && /^Not a RevMan file/.test(e.message)) { combined.skippedFiles.push(name); continue; }
-        throw new Error(clean(name) + ": " + e.message);
+        // One damaged file must not stop the others; it is named in the note.
+        firstError = firstError || new Error(clean(name) + ": " + e.message);
+        combined.unreadableFiles.push(name); continue;
       }
       reviews++;
       (review.unrecognisedNodes || []).forEach(function (n) { n.file = name; combined.unrecognisedNodes.push(n); });
@@ -114,7 +118,7 @@
         combined.comparisons.push(c);
       });
     }
-    if (!reviews) throw new Error("No RevMan review document was found in this ZIP.");
+    if (!reviews) throw firstError || new Error("No RevMan review document was found in this ZIP.");
     return combined;
   }
   function recognises(bytes, name) {
