@@ -19,9 +19,11 @@
     var method = cfg.method || "REML", knha = cfg.knha !== false && method !== "FE";
     var f = core().pool(yi, vi, { method: method, knha: knha });
     var pi = (use.length >= 3 && method !== "FE") ? core().predictionInterval({ mu: f.mu, se: f.se, tau2: f.tau2, k: use.length }) : null;
-    /* Hartung-Knapp scaling factor q: below 1 the adjusted interval is narrower than the usual one, which can be too optimistic. Floor = the same interval with q held at 1 (Roever, Knapp & Friede 2015). */
+    /* Hartung-Knapp scaling factor q: below 1 it narrows the interval, which can be too optimistic. Because the t distribution widens it, the result is not always
+       narrower than the unadjusted interval: `narrower` says so. `low`: q below 1 after rounding to two decimals (Paule-Mandel gives q = 1 apart from rounding error).
+       lo, hi = the same interval with q held at 1 (Roever, Knapp & Friede 2015). */
     var hk = null;
-    if (knha && use.length >= 3) { var f0 = core().pool(yi, vi, { method: method, knha: false }), ff = core().pool(yi, vi, { method: method, knha: true, knhaFloor: true }); if (f0 && f0.se > 0 && isFinite(f.se)) hk = { q: (f.se / f0.se) * (f.se / f0.se), lo: ff.ciLo, hi: ff.ciHi, waldLo: f0.ciLo, waldHi: f0.ciHi }; }
+    if (knha && use.length >= 3) { var f0 = core().pool(yi, vi, { method: method, knha: false }), ff = core().pool(yi, vi, { method: method, knha: true, knhaFloor: true }); if (f0 && f0.se > 0 && isFinite(f.se)) { var q = (f.se / f0.se) * (f.se / f0.se); hk = { q: q, low: q < 0.995, narrower: f.ciHi - f.ciLo < f0.ciHi - f0.ciLo, lo: ff.ciLo, hi: ff.ciHi, waldLo: f0.ciLo, waldHi: f0.ciHi }; } }
     return { k: use.length, method: method, knha: knha, hk: hk, mu: f.mu, se: f.se, lo: f.ciLo, hi: f.ciHi, tau2: f.tau2, I2: f.I2, Q: f.Q, pi: pi ? { lo: pi.lo, hi: pi.hi } : null };
   }
   /* "down" / "up": the whole interval is on one side of no effect; "unclear": it contains no effect. Always on the analysis scale (null = 0). */

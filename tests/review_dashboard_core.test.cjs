@@ -145,3 +145,13 @@ test("Hartung-Knapp factor q is reported, and the floored interval is never narr
   assert.ok(r.lo > r.hk.lo && r.hi < r.hk.hi);
   assert.equal(D.fit(s, { method: "FE", knha: true }).hk, null);
 });
+
+test("Hartung-Knapp caution: says narrower only when it is, and stays away when q is 1 but for rounding", () => {
+  const mk = (y, v) => y.map((x, i) => ({ label: "h" + i, yi: x, vi: v[i] }));
+  const w = D.fit(mk([0.1, 0.3, 0.45], [0.04, 0.04, 0.04]), { method: "REML", knha: true }); // q = 0.77, t(2) = 4.30
+  assert.ok(w.hk.low && !w.hk.narrower && w.hi - w.lo > w.hk.waldHi - w.hk.waldLo);
+  const n = D.fit(mk([0.10, 0.12, 0.09], [0.04, 0.04, 0.04]), { method: "REML", knha: true });
+  assert.ok(n.hk.low && n.hk.narrower);
+  const pm = D.fit(mk([-0.9, 0.1, 0.8, 0.4], [0.02, 0.03, 0.05, 0.02]), { method: "PM", knha: true });
+  assert.ok(pm.tau2 > 0 && Math.abs(pm.hk.q - 1) < 1e-6 && !pm.hk.low);
+});
