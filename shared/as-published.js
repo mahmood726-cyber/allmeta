@@ -10,11 +10,14 @@
   var EST = [['REML', 'Restricted maximum likelihood (REML)'], ['DL', 'DerSimonian-Laird'], ['PM', 'Paule-Mandel'], ['ML', 'Maximum likelihood'], ['HE', 'Hedges'], ['HS', 'Hunter-Schmidt'], ['SJ', 'Sidik-Jonkman']];
   var CI = [['z', 'Usual z interval'], ['hk', 'Hartung-Knapp'], ['hkf', 'Hartung-Knapp, variance factor at least 1']];
   // Settings a paper may have used, to set both menus at once. Labelled as possibilities, never as a claim about any paper.
-  var PRESETS = [['', 'Choose what the paper may have used'], ['DL|z', 'DerSimonian-Laird with the usual interval (RevMan random effects, many older reviews)'], ['REML|z', 'REML with the usual interval (metafor default)'], ['REML|hk', 'REML with Hartung-Knapp (this page\'s default)'], ['DL|hk', 'DerSimonian-Laird with Hartung-Knapp'], ['PM|z', 'Paule-Mandel with the usual interval']];
+  var PRESETS = [['', 'Choose what the paper may have used'], ['DL|z', 'DerSimonian-Laird with the usual interval (RevMan inverse variance, many older reviews)'], ['REML|z', 'REML with the usual interval (metafor default)'], ['REML|hk', 'REML with Hartung-Knapp (this page\'s default)'], ['DL|hk', 'DerSimonian-Laird with Hartung-Knapp'], ['PM|z', 'Paule-Mandel with the usual interval']];
   // With few studies Hartung-Knapp uses a t distribution on k-1 degrees of freedom, which is why such intervals look very wide. The q below 1 case is handled by the dashboard caution.
   function fewNote(r) {
     if (!r || !r.chosen || r.chosen.error || r.ci === 'z' || r.k >= 5) return null;
-    return { k: r.k, text: 'With ' + r.k + ' studies Hartung-Knapp uses a t distribution on ' + (r.k - 1) + ' degree' + (r.k === 2 ? '' : 's') + ' of freedom, so its interval is much wider than the usual z interval from the same variance estimator. A paper that reports it is not at fault; the width mostly reflects how few studies there are.' };
+    // Very similar results can make Hartung-Knapp narrower than z, so the note compares the two instead of assuming it.
+    var z = r.grid.filter(function (g) { return g.estimator === r.estimator && g.ci === 'z' && !g.error; })[0], c = r.chosen;
+    if (!z || c.ciHi - c.ciLo <= z.ciHi - z.ciLo) return null;
+    return { k: r.k, text: 'With ' + r.k + ' studies Hartung-Knapp uses a t distribution on ' + (r.k - 1) + ' degree' + (r.k === 2 ? '' : 's') + ' of freedom, so its interval is wider than the usual z interval from the same variance estimator. A paper that reports it is not at fault; the extra width mostly reflects how few studies there are.' };
   }
   var Z975 = 1.959963984540054;
   var TEST = { z: 'z', hk: 'knha', hkf: 'adhoc' };
@@ -36,7 +39,7 @@
     var ok = grid.filter(function (g) { return !g.error; }), spread = null;
     if (ok.length) {
       var lo = function (f) { return Math.min.apply(null, ok.map(f)); }, hi = function (f) { return Math.max.apply(null, ok.map(f)); };
-      var nullV = o.scale === 'logit' ? null : 0, excl = nullV === null ? null : ok.filter(function (g) { return g.ciLo > nullV || g.ciHi < nullV; }).length;
+      var nullV = o.scale === 'logit' || o.scale === 'proportion' ? null : 0, excl = nullV === null ? null : ok.filter(function (g) { return g.ciLo > nullV || g.ciHi < nullV; }).length;
       spread = { n: ok.length, estMin: lo(function (g) { return g.est; }), estMax: hi(function (g) { return g.est; }), loMin: lo(function (g) { return g.lo; }), hiMax: hi(function (g) { return g.hi; }), excludesNull: excl,
         tau2Min: lo(function (g) { return g.tau2; }), tau2Max: hi(function (g) { return g.tau2; }) };
     }

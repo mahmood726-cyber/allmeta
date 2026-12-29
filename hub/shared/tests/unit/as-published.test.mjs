@@ -36,3 +36,9 @@ test('a proportion table keeps events and total on each study, other tables do n
   const t2=A.parseTable('study,events,total\nA,3,16\nB,6,47\nC,9,100'), f2=A.toEffects(t2,A.detect(t2),{});
   assert.deepEqual(f2.studies.map(s=>[s.px,s.pn]),[[3,16],[6,47],[9,100]]); assert.equal(fx.studies[0].px,undefined);
 });
+test('no "no effect" count for proportions on any scale; no "wider" note when Hartung-Knapp is the narrower one',()=>{
+  const s=[[0,40],[5,90],[12,120],[30,200]].map(([x,n])=>({yi:Math.asin(Math.sqrt(x/n)),vi:1/(4*n)}));
+  assert.equal(P.compare(s,{scale:'proportion'}).spread.excludesNull,null);
+  const same=[.5,.501,.499].map(yi=>({yi,vi:.01})), at=ci=>P.compare(same,{estimator:'DL',ci,scale:'identity'});
+  assert.equal(P.fewNote(at('hk')),null); assert.match(P.fewNote(at('hkf')).text,/wider than the usual z interval/);
+});
