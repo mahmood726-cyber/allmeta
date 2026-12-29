@@ -42,9 +42,11 @@
     table.headers.forEach(function (h, j) {
       if (used[j] || !String(h).trim()) return;
       var vals = table.rows.map(function (r) { return r[j]; }), filled = vals.filter(function (v) { return !missing(v); });
-      var nums = filled.map(num), allNum = nums.every(isFinite), distinct = Object.create(null); filled.forEach(function (v) { distinct[String(v).trim()] = 1; });
+      var nums = filled.map(num), numeric = !filled.length || nums.some(isFinite), distinct = Object.create(null); filled.forEach(function (v) { distinct[String(v).trim()] = 1; });
       var nd = Object.keys(distinct).length;
-      if (allNum) out.push({ index: j, name: String(h), kind: "numeric" });
+      // A malformed cell must not hide a numeric candidate. The fit filters
+      // individual rows and explains exclusions, including insufficient data.
+      if (numeric) out.push({ index: j, name: String(h), kind: "numeric" });
       else if (nd <= Math.max(2, Math.floor(filled.length / 2))) out.push({ index: j, name: String(h), kind: "group" });
     });
     return out;
@@ -125,18 +127,25 @@
     return best*scale;
   }
   function metaReg(fx, xOf) {
-    var C = core(), S = fx.studies.filter(function (s) { return isFinite(num(xOf(s))); }), k = S.length;
-    if (k < 3) return { ok: false, error: "Meta-regression needs at least 3 studies with a moderator value; " + k + " have one." };
-    var x = S.map(function(s) { return num(xOf(s)); }), y = S.map(function (s) { return s.yi; }), v = S.map(function (s) { return s.vi; });
-    if (Math.max.apply(null, x) === Math.min.apply(null, x)) return { ok: false, error: "The moderator is constant (the same value in every study), so there is nothing to regress on." };
+    var C = core(), S = [], x = [], excludedRows = [];
+    fx.studies.forEach(function (s) {
+      var value = xOf(s), n = num(value);
+      if (isFinite(n)) { S.push(s); x.push(n); }
+      else excludedRows.push({ row: s.row, label: s.label, reason: missing(value) ? "missing moderator value" : "non-numeric moderator value" });
+    });
+    var k = S.length;
+    function refuse(error) { return { ok: false, error: error, k: k, excluded: excludedRows.length, excludedRows: excludedRows }; }
+    if (k < 3) return refuse("Meta-regression needs at least 3 studies with a numeric moderator value; " + k + " remain after exclusions.");
+    var y = S.map(function (s) { return s.yi; }), v = S.map(function (s) { return s.vi; });
+    if (Math.max.apply(null, x) === Math.min.apply(null, x)) return refuse("The moderator is constant (the same value in every study), so there is nothing to regress on.");
     var mean = x.reduce(function(a,b){return a+b;},0)/k;
     var centered = x.reduce(function(a,b){return a+Math.pow(b-mean,2);},0), raw = x.reduce(function(a,b){return a+b*b;},0);
-    if (!(centered > 1e-14*raw)) return {ok:false,error:"The moderator is numerically collinear with the intercept; recenter or rescale the column."};
+    if (!(centered > 1e-14*raw)) return refuse("The moderator is numerically collinear with the intercept; recenter or rescale the column.");
     var t2 = remlTau2(y, v, x), f = wls(y, v, x, t2), df = k - 2, s2 = f.rss / df;
     var se = Math.sqrt(s2 * f.v11), se0 = Math.sqrt(s2 * f.v00), tcrit = C._qt(0.975, df), t = f.b1 / se, p = tTwoSided(t, df);
-    if (![t2,f.b1,se,t,p].every(isFinite) || !(se > 0)) return {ok:false,error:"The moderator fit is degenerate or numerically collinear; no reliable test can be reported."};
+    if (![t2,f.b1,se,t,p].every(isFinite) || !(se > 0)) return refuse("The moderator fit is degenerate or numerically collinear; no reliable test can be reported.");
     var fe = wls(y, v, x, 0), t20 = C.pool(y, v, { method: "REML" }).tau2, R2 = t20 > 0 ? Math.max(0, 100 * (t20 - t2) / t20) : 0;
-    return { ok: true, k: k, slope: f.b1, se: se, ciLo: f.b1 - tcrit * se, ciHi: f.b1 + tcrit * se, t: t, df: df, p: p, QM: t*t, excluded: fx.studies.length-k, intercept: f.b0, seIntercept: se0, tau2: t2, tau2None: t20, R2: R2, QE: fe.rss, QEp: chisqUpper(fe.rss, df),
+    return { ok: true, k: k, slope: f.b1, se: se, ciLo: f.b1 - tcrit * se, ciHi: f.b1 + tcrit * se, t: t, df: df, p: p, QM: t*t, excluded: excludedRows.length, excludedRows: excludedRows, intercept: f.b0, seIntercept: se0, tau2: t2, tau2None: t20, R2: R2, QE: fe.rss, QEp: chisqUpper(fe.rss, df),
       xmin: Math.min.apply(null, x), xmax: Math.max.apply(null, x), points: S.map(function (s, i) { return { label: s.label, x: x[i], y: y[i], v: v[i] }; }),
       note: "Random-effects REML with one moderator; slope test and interval use the Knapp-Hartung adjustment (t with k-2 df). The omnibus moderator statistic QM is F = t-squared with 1 and k-2 df." + caution(k) };
   }

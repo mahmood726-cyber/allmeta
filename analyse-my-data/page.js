@@ -222,11 +222,17 @@
     function show() {
       body.textContent = ""; var c = cols.filter(function (q) { return String(q.index) === sel.value; })[0], cell = function (s) { return table.rows[s.row - 1][c.index]; };
       if (c.kind === "numeric") {
-        var r = M.metaReg(fx, function (s) { return M._num(cell(s)); });
+        var r = M.metaReg(fx, cell);
+        if (r.excluded) {
+          body.appendChild(msg("warn", "Excluded " + r.excluded + " rows with missing or non-numeric moderator values (data rows counted after the header):"));
+          var excluded = el("ul");
+          r.excludedRows.forEach(function (s) { excluded.appendChild(el("li", null, "Data row " + s.row + " (" + s.label + "): " + s.reason + ".")); });
+          body.appendChild(excluded);
+        }
         if (!r.ok) { body.appendChild(msg("warn", r.error)); return; }
         body.appendChild(el("p", "big", "Slope per unit of " + c.name + ": " + fmt(r.slope) + " (95% CI " + fmt(r.ciLo) + " to " + fmt(r.ciHi) + "), p = " + (r.p < 0.001 ? "<0.001" : r.p.toFixed(3))));
         body.appendChild(el("p", "hint", "Effect is on the " + (fx.scale === "log" ? "log" : fx.scale === "identity" ? "original" : fx.scale) + " scale. " + r.k + " studies. Between-study variance without / with the moderator: " + fmt(r.tau2None) + " / " + fmt(r.tau2) + " (R-squared " + fmt(r.R2) + "%); residual heterogeneity Q = " + fmt(r.QE) + " on " + r.df + " df."));
-        body.appendChild(el("p", "hint", "Slope SE = " + fmt(r.se) + "; t = " + fmt(r.t) + "; QM (F, 1 and " + r.df + " df) = " + fmt(r.QM) + ". Excluded " + r.excluded + " rows with missing or non-numeric moderator values."));
+        body.appendChild(el("p", "hint", "Slope SE = " + fmt(r.se) + "; t = " + fmt(r.t) + "; QM (F, 1 and " + r.df + " df) = " + fmt(r.QM) + "."));
         body.appendChild(msg("info", r.note));
       } else {
         var g = M.subgroups(fx, cell);
