@@ -188,3 +188,14 @@ test("Smallest effect that matters: where the interval sits against the band, cl
   assert.deepEqual(D.cleanThresholds({ 0: 0.85, 1: 0, 2: "x", 99999: 1, a: 3 }), { 0: 0.85 });
   assert.equal(D.decodeState(D.encodeState({ text: "a,b\n1,2", method: "REML", knha: true, exclude: [], outcome: 0, excludeAll: {}, thresholds: { 0: 0.85, 1: 0 } })).thresholds[0], 0.85);
 });
+test("Smallest effect that matters: correlations are compared as correlations; the band shows the threshold as typed", () => {
+  const z = (lo, hi) => ({ lo: Math.atanh(lo), hi: Math.atanh(hi) });
+  assert.equal(D.importance(z(0.48, 0.6), 0.5, "fisher").kind, "straddle"); // 0.48 is z = 0.523, above 0.5 only on the z scale
+  assert.equal(D.importance(z(0.51, 0.6), 0.5, "fisher").kind, "beyond");
+  assert.deepEqual(D.importance(z(0.1, 0.2), 0.5, "fisher").text, ["-0.50", "0.50"]);
+  assert.equal(D.importance(z(0.1, 0.2), 1, "fisher"), null); assert.equal(D.validThreshold(-1.2, "fisher"), false);
+  const r = { lo: Math.log(0.5), hi: Math.log(0.7) };
+  assert.deepEqual(D.importance(r, 0.85, "log").text, ["0.85", "1.18"]); assert.deepEqual(D.importance(r, 0.875, "log").text, ["0.875", "1.143"]);
+  assert.deepEqual(D.importance(r, 0.995, "log").text, ["0.9950", "1.0050"]); assert.deepEqual(D.importance(r, 0.001, "identity").text, ["-0.0010", "0.0010"]);
+  assert.equal(D.importance(r, 0.85, "log").side, "below"); assert.equal(D.importance({ lo: 0.4, hi: 0.7 }, 0.85, "log").side, "above");
+});

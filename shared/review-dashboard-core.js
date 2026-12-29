@@ -243,12 +243,16 @@
   function cleanThresholds(b) {
     var out = {}; if (b && typeof b === "object") Object.keys(b).forEach(function (k) { if (/^\d{1,3}$/.test(k) && typeof b[k] === "number" && isFinite(b[k]) && b[k] !== 0 && Math.abs(b[k]) < 1e6) out[k] = b[k]; }); return out;
   }
-  function validThreshold(v, scale) { return typeof v === "number" && isFinite(v) && v !== 0 && Math.abs(v) < 1e6 && (scale !== "log" || (v > 0 && v !== 1)); }
-  /* Where the pooled interval sits against the smallest effect that matters. The band is symmetric around no effect (ratio: t and 1/t). Returns null for scales with no no-effect value. */
+  function validThreshold(v, scale) { return typeof v === "number" && isFinite(v) && v !== 0 && Math.abs(v) < 1e6 && (scale !== "log" || (v > 0 && v !== 1)) && (scale !== "fisher" || Math.abs(v) < 1); }
+  /* Where the pooled interval sits against the smallest effect that matters. The band is symmetric around no effect (ratio: t and 1/t).
+     fitR is on the analysis scale, so a correlation threshold is taken to Fisher's z first. text: the band with enough decimals to show the
+     threshold as typed and to keep both ends apart from no effect. Returns null for scales with no no-effect value. */
   function importance(fitR, thr, scale) {
     if (nullOf(scale) === null || !fitR || !validThreshold(thr, scale)) return null;
-    var h = scale === "log" ? Math.abs(Math.log(thr)) : Math.abs(thr), lo = fitR.lo, hi = fitR.hi, inside = lo > -h && hi < h, beyond = hi < -h || lo > h, zero = lo <= 0 && hi >= 0;
-    return { kind: beyond ? "beyond" : inside ? (zero ? "trivial" : "small") : "straddle", band: scale === "log" ? [Math.exp(-h), Math.exp(h)] : [-h, h] };
+    var h = Math.abs(scale === "log" ? Math.log(thr) : scale === "fisher" ? Math.atanh(thr) : thr), lo = fitR.lo, hi = fitR.hi, inside = lo > -h && hi < h, beyond = hi < -h || lo > h, zero = lo <= 0 && hi >= 0;
+    var band = [back(-h, scale), back(h, scale)], nul = nullOf(scale), near = Math.min(Math.abs(band[0] - nul), Math.abs(band[1] - nul), scale === "log" ? band[0] : Infinity);
+    var typed = (/^-?\d+\.(\d+)$/.exec(String(thr)) || ["", ""])[1].length, d = Math.min(8, Math.max(2, Math.min(typed, 6), Math.ceil(-Math.log10(near)) + 1));
+    return { kind: beyond ? "beyond" : inside ? (zero ? "trivial" : "small") : "straddle", side: beyond ? (lo > h ? "above" : "below") : null, band: band, text: band.map(function (v) { return v.toFixed(d); }) };
   }
   function decodeState(s) {
     try {
