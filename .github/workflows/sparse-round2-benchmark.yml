@@ -1,0 +1,247 @@
+name: Sparse round 2 benchmark (one shot)
+
+'on':
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full 40-character amended-freeze commit on the benchmark branch
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sparse-round2-official-one-shot
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_OPTIONS: --max-old-space-size=4096
+  BENCHMARK_COMMIT: ${{ inputs.commit }}
+
+# 192 settings * 1000 repetitions = 192000 datasets. Twelve round-robin slices
+# have 16 settings / 16000 datasets each. At 0.33 s/dataset measured on Windows,
+# with Ubuntu assumed 1.5x slower: 16000 * 0.33 * 1.5 = 7920 s = 2.2 h/slice.
+# This leaves headroom below four hours and uses 12 of the free-plan 20 slots.
+# No retries. A timeout/install/artifact/validation error is execution failure,
+# never a benchmark verdict. All 1000 repetitions are required.
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify amended freeze, original sources and one-shot attempt
+        run: python3 .github/scripts/sparse_round2_gate.py freeze
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sparse-round2-freeze-${{ github.run_id }}-${{ inputs.commit }}
+          path: round2-freeze/
+          if-no-files-found: error
+          retention-days: 90
+
+  js:
+    needs: freeze
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+      - name: Generate official datasets once and hash every exported file
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BENCHMARK_COMMIT"
+          test "$(node --version)" = v24.15.0
+          mkdir round2-js
+          git rev-parse HEAD > round2-js/commit.txt
+          printf '%s\n' "$GITHUB_RUN_ID" > round2-js/run-id.txt
+          /usr/bin/time -v -o round2-js/timing.txt \
+            timeout --signal=TERM --kill-after=30s 290m \
+            node benchmark/known-truth/sparse-round2/run-round2.cjs \
+              --benchmark --out round2-js/data 2>&1 | tee round2-js/generation.log
+          python3 .github/scripts/sparse_round2_gate.py hash round2-js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sparse-round2-js-${{ github.run_id }}-${{ inputs.commit }}
+          path: round2-js/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 1
+
+  r:
+    needs: [freeze, js]
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        slice: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env:
+      SLICE: ${{ matrix.slice }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sparse-round2-js-${{ github.run_id }}-${{ inputs.commit }}
+          path: round2-r/
+      - name: Verify dataset artifact before installing or fitting
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BENCHMARK_COMMIT"
+          test "$(cat round2-r/commit.txt)" = "$BENCHMARK_COMMIT"
+          test "$(cat round2-r/run-id.txt)" = "$GITHUB_RUN_ID"
+          python3 .github/scripts/sparse_round2_gate.py verify round2-r
+      - uses: r-lib/actions/setup-r@v2
+        timeout-minutes: 10
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        timeout-minutes: 30
+        with:
+          packages: |
+            any::metafor@5.2-1
+            any::meta@8.5-0
+            any::jsonlite@2.0.0
+          working-directory: benchmark/known-truth/sparse-round2
+          cache-version: sparse-round2-amended-v1
+      - name: Verify pinned native versions and record complete environment
+        run: |
+          set -euo pipefail
+          mkdir round2-slice
+          Rscript --vanilla - <<'RS'
+          expected <- c(metafor="5.2-1", meta="8.5-0", jsonlite="2.0.0")
+          stopifnot(as.character(getRversion()) == "4.6.0")
+          for (pkg in names(expected)) {
+            stopifnot(requireNamespace(pkg, quietly=TRUE))
+            stopifnot(packageVersion(pkg) == package_version(expected[[pkg]]))
+          }
+          writeLines(capture.output(sessionInfo()), "round2-slice/sessionInfo.txt")
+          write.csv(installed.packages()[, c("Package", "Version", "LibPath", "Built")],
+                    "round2-slice/installed-packages.csv", row.names=FALSE)
+          jsonlite::write_json(list(R=R.version.string, requested=as.list(expected),
+            actual=lapply(names(expected), function(pkg) list(package=pkg,
+              version=as.character(packageVersion(pkg))))),
+            "round2-slice/r-versions.json", auto_unbox=TRUE, pretty=TRUE)
+          RS
+      - name: Fit one whole-setting slice without regenerating data
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v -o round2-slice/timing.txt \
+            timeout --signal=TERM --kill-after=30s 230m \
+            node benchmark/known-truth/sparse-round2/r-run-round2.cjs \
+              --input round2-r/data --slice "$SLICE/12" 2>&1 | tee round2-slice/native-r.log
+          cp "round2-r/data/r-raw.slice-$SLICE-of-12.json" round2-slice/
+          cp round2-r/commit.txt round2-r/run-id.txt round2-slice/
+          python3 .github/scripts/sparse_round2_gate.py hash round2-slice
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sparse-round2-slice-${{ matrix.slice }}-${{ github.run_id }}-${{ inputs.commit }}
+          path: round2-slice/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 1
+
+  score:
+    needs: [freeze, js, r]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sparse-round2-js-${{ github.run_id }}-${{ inputs.commit }}
+          path: round2-r/
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sparse-round2-slice-*-${{ github.run_id }}-${{ inputs.commit }}
+          path: round2-slices/
+          merge-multiple: false
+      - name: Verify all artifacts and collect exactly twelve unique slices
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BENCHMARK_COMMIT"
+          test "$(cat round2-r/commit.txt)" = "$BENCHMARK_COMMIT"
+          test "$(cat round2-r/run-id.txt)" = "$GITHUB_RUN_ID"
+          python3 .github/scripts/sparse_round2_gate.py verify round2-r
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import sys
+          commit, run = os.environ['BENCHMARK_COMMIT'], os.environ['GITHUB_RUN_ID']
+          root = Path('round2-slices')
+          names = [f'sparse-round2-slice-{k}-{run}-{commit}' for k in range(12)]
+          assert set(p.name for p in root.iterdir()) == set(names), 'Missing/duplicate/unexpected artifacts'
+          for k, name in enumerate(names):
+              folder = root / name
+              subprocess.run([sys.executable, '.github/scripts/sparse_round2_gate.py', 'verify', str(folder)], check=True)
+              assert (folder / 'commit.txt').read_text().strip() == commit
+              assert (folder / 'run-id.txt').read_text().strip() == run
+              raw = f'r-raw.slice-{k}-of-12.json'
+              assert [p.name for p in folder.glob('r-raw*.json')] == [raw]
+              target = Path('round2-r/data') / raw
+              assert not target.exists(), 'Duplicate slice destination'
+              shutil.copyfile(folder / raw, target)
+          PY
+      - name: Merge then score once with unchanged rules
+        run: |
+          set -euo pipefail
+          mkdir round2-score
+          node benchmark/known-truth/sparse-round2/r-run-round2.cjs \
+            --input round2-r/data --merge 12 2>&1 | tee round2-score/merge.log
+          /usr/bin/time -v -o round2-score/timing.txt \
+            node benchmark/known-truth/sparse-round2/score-round2.cjs \
+              --input round2-r/data --out round2-score/report 2>&1 | tee round2-score/scorer.log
+      - name: Print the unchanged scorer verdict
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const result = JSON.parse(fs.readFileSync('round2-score/report/results-round2.json', 'utf8'));
+          console.log(result.verdict);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            `Commit: ${process.env.BENCHMARK_COMMIT}\n\nRun: ${process.env.GITHUB_RUN_ID}\n\n${result.verdict}\n`);
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sparse-round2-score-${{ github.run_id }}-${{ inputs.commit }}
+          path: |
+            round2-score/
+            round2-r/
+            round2-slices/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 1
