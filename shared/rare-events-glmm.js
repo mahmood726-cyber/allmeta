@@ -67,6 +67,9 @@
   // the log OR by 5e-5 (P30 probe::heterogeneous); 128 agrees to ~4e-12 relative (tests/zero-events.test.cjs R5).
   // This Newton/recurrence rule is accurate to at least n = 150 (weights sum to sqrt(pi)) and breaks by n = 200.
   var GH_CMEL = gaussHermite(128);
+  // With a wide tau and studies without events in one arm the 128 nodes leave ripples in the CM.EL likelihood that look
+  // like extra maxima. fitCMELprepared() sets this to integrate finely before it calls two candidates different maxima.
+  var CMEL_FINE = false;
 
   function log1pexp(x) { return x > 0 ? x + Math.log1p(Math.exp(-x)) : Math.log1p(Math.exp(x)); }
   function plogis(e) { return e >= 0 ? 1 / (1 + Math.exp(-e)) : Math.exp(e) / (1 + Math.exp(e)); }
@@ -262,6 +265,19 @@
     }
     f = fnch(st, x);
     var sig = Math.sqrt(-1 / (f.d2 - 1 / t2)), terms = new Array(GH_CMEL.x.length);
+    if (CMEL_FINE) {
+      // Trapezoid sum outward from the mode. exp(ll) = t^a / P(t), t = e^x, where P has only real negative zeros, so
+      // the nearest pole in x is pi away and a step of 0.25 or less leaves an error far below rounding.
+      var step2 = Math.min(0.25, sig / 3), g0 = f.ll - (x - beta) * (x - beta) / (2 * t2), sum = 1;
+      [1, -1].forEach(function (dir) {
+        for (var n = 1; n < 100000; n++) {
+          var u = x + dir * n * step2, e = fnch(st, u).ll - (u - beta) * (u - beta) / (2 * t2) - g0;
+          if (e < -46) break;
+          sum += Math.exp(e);
+        }
+      });
+      return -(g0 + Math.log(sum * step2) - Math.log(tau) - 0.5 * Math.log(2 * Math.PI));
+    }
     for (var k = 0; k < GH_CMEL.x.length; k++) {
       var xk = x + Math.SQRT2 * sig * GH_CMEL.x[k], dk = xk - beta;
       terms[k] = Math.log(GH_CMEL.w[k]) + GH_CMEL.x[k] * GH_CMEL.x[k] + fnch(st, xk).ll - dk * dk / (2 * t2);
@@ -426,10 +442,11 @@
     // A constrained boundary can be a saddle of the full model. Only label
     // competing maxima when the boundary's profiled SD curvature is nonnegative.
     var local = fits.filter(function (f) {
-      if (!f.fixed.length) return true;
+      var held = M.varIdx.filter(function (i) { return f.fixed.indexOf(i) >= 0 || Math.abs(f.gp[i]) < 1e-3; });
+      if (!held.length) return true;
       var r = derivsAll(model, sts, f.gp, f.sps, M.nGlobal, M.perStudy, 1e-4, false);
       var A = schur(r, M.nGlobal).A;
-      return f.fixed.every(function (i) { return A[i][i] >= -1e-5; });
+      return held.every(function (i) { return A[i][i] >= -1e-5; });
     });
     best.multiple = local.some(function (f) {
       return Math.abs(f.f - best.f) > 1e-5 && Math.abs(f.gp[M.thetaIdx] - best.gp[M.thetaIdx]) > 1e-3;
@@ -561,6 +578,17 @@
     var infoFE = 0; for (i = 0; i < sts.length; i++) if (sts[i].lc.length > 1) infoFE -= fnch(sts[i], b).d2;
     // The same optimiser serves CM.EL: compare several interior starts too.
     var candidates = [0.1, 0.5, 1, 2].map(function (sd) { return minimise("CM.EL", sts, [b, sd], null); });
+    var ends = candidates.filter(function (f) { return f.conv && isFinite(f.f); });
+    var fine = ends.some(function (f) { return Math.abs(f.f - ends[0].f) > 1e-5 && Math.abs(f.gp[0] - ends[0].gp[0]) > 1e-3; });
+    if (!fine) return finishCMEL(pr, sts, b, infoFE, candidates);
+    CMEL_FINE = true;       // the starts ended in different places: settle it with the fine integral
+    try {
+      candidates = ends.map(function (f) { return minimise("CM.EL", sts, f.gp, null); });
+      return finishCMEL(pr, sts, b, infoFE, candidates);
+    } finally { CMEL_FINE = false; }
+  }
+
+  function finishCMEL(pr, sts, b, infoFE, candidates) {
     var fit = candidates.filter(function (f) { return f.conv && isFinite(f.f); }).sort(function (a, b) { return a.f - b.f; })[0] || candidates[0];
     var fitFE = { gp: [b, 0], f: totalObj("CM.EL", sts, [b, 0], null) };
     if (!fit.conv && !(fitFE.f <= fit.f)) return refuse("CM.EL", pr, "The optimiser did not converge; use R (metafor::rma.glmm) to diagnose this dataset.");
@@ -568,10 +596,13 @@
     var tau2 = fit.gp[1] * fit.gp[1];
     var valid = candidates.filter(function (f) { return f.conv && isFinite(f.f); });
     var candidateDeviances = [fitFE.f].concat(valid.map(function (f) { return f.f; }));
-    // At tau=0 the variance-SD derivative is zero by symmetry. Check its
-    // curvature before describing that constrained candidate as a local maximum.
-    var feIsLocal = totalObj("CM.EL", sts, [b, 1e-4], null) >= fitFE.f - 1e-12;
-    var multiple = valid.concat(feIsLocal ? [fitFE] : []).some(function (f) {
+    // At tau=0 the variance-SD derivative is zero by symmetry. The derivative in tau2 is -(ll'' + ll'^2)/2 summed over
+    // the studies; tau=0 is a local maximum of the likelihood only when that is not negative.
+    var slope0 = 0;
+    sts.forEach(function (st) { if (st.lc.length > 1) { var d = fnch(st, b); slope0 -= d.d2 + d.d1 * d.d1; } });
+    var feIsLocal = slope0 >= 0;
+    // A start can also stop exactly at tau=0, so candidates there need the same condition.
+    var multiple = valid.concat([fitFE]).filter(function (f) { return feIsLocal || Math.abs(f.gp[1]) > 1e-3; }).some(function (f) {
       return Math.abs(f.f - fit.f) > 1e-5 && Math.abs(f.gp[0] - fit.gp[0]) > 1e-3;
     });
     if (tau2 < CMEL_T0)       // metafor: fixed-effect estimate and SE are reported

@@ -496,7 +496,7 @@
       if (rows.header) el('p', 'Line ' + rows.header.line + ' (“' + rows.header.text + '”) was read as a row of column names and is not a study.', out);
       if (r.dropped.length) el('p', 'Not used (no events, or only events, in both arms; metafor drop00): ' + r.dropped.join(', ') + '.', out);
       if (r.singular) el('p', 'Boundary fit: tau² or sigma² is (near) 0, as lme4 reports "boundary (singular) fit".', out);
-      if (r.multiple_maxima) el('p', 'Two or more likelihood maxima were found. The highest likelihood is shown after comparing several starts and the zero-heterogeneity fit.', out);
+      if (r.multiple_maxima) el('p', 'Two or more likelihood maxima were found. The highest likelihood is shown after comparing several starts and the zero-heterogeneity fit. R (rma.glmm or glmer) can stop at the other one and then prints a different result.', out);
       const pre = el('pre', rScript(rows, r), out); pre.id = 'umrs-rcode'; pre.style.whiteSpace = 'pre-wrap';
       const dl = el('button', 'Download results (JSON)', out); dl.type = 'button';
       dl.addEventListener('click', () => {
