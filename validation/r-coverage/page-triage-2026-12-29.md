@@ -1,22 +1,19 @@
-# What is validated against R: page-by-page audit, 29 Dec 2026
-Main at e9fe806. Read-only; no numbers changed, nothing merged. Table: page_by_page.csv (145 pages and sub-pages; e156-submission copies, r-shiny stubs and fixtures left out).
+# How each page is checked against R: page-by-page triage, 29 December 2026
 
-Method: static triage from (a) the committed R-coverage ledger behind the public page, (b) parity/parity-ledger.js, (c) R-related tests found in each page's folder and hub/shared/tests, (d) which CI jobs run R. No R was run for this audit.
+Main at e9fe806. Table: [page-triage-2026-12-29.csv](page-triage-2026-12-29.csv), 145 pages and sub-pages. Left out: e156-submission copies, r-shiny stubs, fixtures, and three pages added after the recorded runs or not tools themselves (assumption-sliders, review-checker, checked-against-r).
+
+Method: static triage from (a) the committed R-coverage ledger behind the public page, (b) parity/parity-ledger.js, (c) R-related tests found in each page's folder and hub/shared/tests, (d) the CI jobs and browser tests that run R. No R was run to build the table, and a class describes which checks exist, not that every method on the page agrees with R.
 
 ## Counts (145 pages)
-- 1 live R re-run in CI on main: 1 (forest-plot; forest-integrity runs pinned R on push)
-- 2 validated vs saved R references: 79 (2a, 49: parity-ledger row or recorded round-2 agreement; 2b, 30: R reference files exist but no agreement count is recorded)
-- 3 weak (0 after hand check: design, extract, revman-importer are not R-method pages; webr-studio runs R itself)
-- (was) 3 weak (4) (R-related test, no recorded agreement or reference count): design, extract, revman-importer, webr-studio
-- 4 partly matching / candidate differences recorded (8): dose-response-ma, gosh, HTA, multi-outcome-ma, multilevel-ma, nma-inconsistency, prediction-interval-ma, rare-events-glmm
-- 5 no R equivalent: 57. Workflow, instruments (RoB 2, ROBINS, QUADAS-2, AMSTAR-2), search, PRISMA, screening, text pages, plus hand-relabelled pages
-- 6 not validated and with an R equivalent: 0 found by this method
+- 1, checked against saved R references, and R is also re-run in the CI browser tests: 14
+- 2, checked against saved R references, R not re-run in CI: 74 (2a, 38: parity-ledger row or recorded round-2 agreement; 2b, 36: R reference files exist but agreement is not recorded)
+- 4, candidate differences recorded, partly matching: 8 (dose-response-ma, gosh, HTA, multi-outcome-ma, multilevel-ma, nma-inconsistency, prediction-interval-ma, rare-events-glmm)
+- 5, no single R method to compare: 49 (workflow, risk-of-bias and reporting instruments, search, screening, text). 11 of these hold R reference files or use a shared engine that has them; they are marked "verify" in the table and were not looked at one by one.
 
 ## Key findings
-1. Nothing is "re-run now" except forest-plot. r-coverage.yml is manual-only and has never run on GitHub; the public page's numbers come from a bundle generated at d091fe8, 105 commits behind main. The unwired-tests job skips every R test (no Rscript). sparse-round2 (29 Dec) re-ran R but on the engine, not per page.
-2. The public page counts 64 pages as 'no R comparison found'. About 34 are genuinely no-R-equivalent pages, but its method note says repository R tests were not counted, so some pages with parity-ledger rows show weak status there. In the other direction, 'has R reference files' (33 pages) is not evidence of agreement.
-3. Six apps are on the parity ledger's own uncovered list: everything-model, cross-network, cross-design, sequential-ma, bma-tau-priors, nma-dose-response-app (no packaged R oracle).
-4. Partial pages carry exact limits in the CSV (e.g. gosh enumeration/clustering, nma-inconsistency node splitting, HTA decision/Markov/PSA not covered).
-5. Wording rule: "checked on recorded inputs against saved R results" is supportable; "validated against R" for every page is not.
-
-Next step if wanted: dispatch r-coverage.yml on current main (needs a token that may dispatch; this cloud token gets 403, pc2 gh can) to produce a true re-run.
+1. R is re-run in the CI browser tests for 19 pages: the site's own copy of R (webR, metafor 4.8-0) refits the page's analysis and the test fails if they differ. The table names each test in the column live_R_test. These tests use a few examples per page, not the extreme inputs of the coverage runs.
+2. The coverage runs themselves are older: they come from commit d091fe8, 105 commits behind this main. Their workflow, r-coverage.yml, is started by hand. Its first runs on GitHub, on 29 December, stopped while installing R packages, so it has not yet completed there.
+3. The public page counts 64 of its 172 entries as "no R comparison found". Its method note says that the repository's own R tests were not counted, so this is not a count of unchecked pages. In the other direction, "has R reference files" is not evidence of agreement.
+4. Six apps are on the parity ledger's own uncovered list: everything-model, cross-network, cross-design, sequential-ma, bma-tau-priors, nma-dose-response-app.
+5. Pages carry exact limits in the table (for example gosh enumeration and clustering, nma-inconsistency node splitting, HTA decision, Markov and PSA engines not covered).
+6. Wording rule: "checked on recorded inputs against saved R results" is supportable; "validated against R" for every page is not.
